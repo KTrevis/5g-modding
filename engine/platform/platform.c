@@ -170,7 +170,8 @@ static int console_event(EidosPlatform *p, const SDL_Event *ev)
         case SDL_SCANCODE_TAB: action = CONSOLE_TAB; break;
         case SDL_SCANCODE_PAGEUP: action = CONSOLE_PAGE; x = 5; break;
         case SDL_SCANCODE_PAGEDOWN: action = CONSOLE_PAGE; x = -5; break;
-        case SDL_SCANCODE_F2: action = CONSOLE_MOD; break;
+        case SDL_SCANCODE_LEFT: action = CONSOLE_MOD; x = -1; break;
+        case SDL_SCANCODE_RIGHT: action = CONSOLE_MOD; x = 1; break;
         default: break;
         }
         if (!was_open && action != CONSOLE_TOGGLE) return 0;

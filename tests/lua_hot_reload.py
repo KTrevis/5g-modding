@@ -54,7 +54,7 @@ Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
 pckey F1
 type Mod.Session
 pckey Return
-pckey F2
+pckey Right
 type Mod.Session
 pckey Return
 type $BAD_SYNTAX

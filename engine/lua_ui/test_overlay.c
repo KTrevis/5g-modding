@@ -9,9 +9,15 @@
 #define CHECK(test) do { if (!(test)) { fprintf(stderr, "line %d: %s\n", __LINE__, #test); exit(1); } } while (0)
 
 static const char *entry;
+static int extra_mods;
 static u64 generation = 1;
 int bw_mod_loader_lua(u32 slot, BwModLua *out)
 {
+    if (entry && slot > 0 && slot <= (u32)extra_mods) {
+        static const char *names[] = {"Clock", "Three", "Four", "Five"};
+        *out = (BwModLua){generation, entry, ".", names[slot-1], "extra", NULL, NULL};
+        return 1;
+    }
     if (slot || !entry) return 0;
     *out = (BwModLua){generation, entry, ".", "Test", "test", NULL, NULL};
     return 1;
@@ -37,7 +43,7 @@ void ui_panel(EidosUiCtx *c, int x, int y, int w, int h, int cut, int corner,
               u32 fill, u32 edge, int a)
 {
     (void)c; (void)cut; (void)corner; (void)fill; (void)edge; (void)a;
-    if (a == 230) return;
+    if (a == 230 || h == 21) return;
     if (a == 212) {
         console_width = w;
         console_height = h;
@@ -185,6 +191,33 @@ int main(int argc, char **argv)
     visible[0] = 0;
     lua_ui_draw_mods(&ctx);
     CHECK(strstr(visible, "Reload failed"));
+    extra_mods = 1;
+    bw_lua_sync(61);
+    visible[0] = 0;
+    lua_ui_draw_mods(&ctx);
+    CHECK(strstr(visible, "Test\nClock\n"));
+    CHECK(lua_console_input(CONSOLE_TEXT, 0, 0, "Mod.name"));
+    CHECK(lua_console_input(CONSOLE_DOWN, 2400, 6000, NULL));
+    CHECK(lua_console_input(CONSOLE_PREV, 0, 0, NULL));
+    CHECK(lua_console_input(CONSOLE_TEXT, 0, 0, "Mod.name"));
+    CHECK(lua_console_input(CONSOLE_ENTER, 0, 0, NULL));
+    CHECK(!strcmp(bw_lua_log(0)->text, "= Clock"));
+    CHECK(lua_console_input(CONSOLE_DOWN, 600, 6000, NULL));
+    CHECK(lua_console_input(CONSOLE_ENTER, 0, 0, NULL));
+    CHECK(!strcmp(bw_lua_log(0)->text, "= Test"));
+    visible[0] = 0;
+    lua_ui_draw_mods(&ctx);
+    CHECK(strstr(visible, "[Test] = Test") && strstr(visible, "[Clock] = Clock"));
+    extra_mods = 4;
+    bw_lua_sync(61);
+    lua_ui_draw_mods(&ctx);
+    CHECK(lua_console_input(CONSOLE_DOWN, 6000, 6000, NULL));
+    CHECK(lua_console_input(CONSOLE_TEXT, 0, 0, "Mod.name"));
+    CHECK(lua_console_input(CONSOLE_ENTER, 0, 0, NULL));
+    CHECK(!strcmp(bw_lua_log(0)->text, "= Four"));
+    extra_mods = 0;
+    bw_lua_sync(61);
+    lua_ui_draw_mods(&ctx);
     CHECK(!lua_console_input(CONSOLE_TOGGLE, 0, 0, NULL));
     generation++;
     write_script(path, "local =");
