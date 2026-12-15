@@ -37,6 +37,7 @@
 
 
 struct EidosPlatform {
+    int console_open;
     SDL_Window   *window;
     SDL_Renderer *renderer;        /* NULL when the GPU presenter runs      */
     EidosGpu     *gl;              /* the GPU backend (plat_gpu.h)          */
@@ -148,6 +149,68 @@ struct EidosPlatform {
     int screen3d;               /* the screen the frame's 3D is on (EidosUiView.follow_3d) */
 };
 
+#ifdef EIDOS_LUA_UI
+#include "../lua_ui/console.h"
+
+static int console_event(EidosPlatform *p, const SDL_Event *ev)
+{
+    int action = CONSOLE_QUERY, x = 0, y = 0;
+    const char *text = NULL;
+    int was_open = p->console_open;
+    switch (ev->type) {
+    case SDL_EVENT_KEY_DOWN:
+        switch (ev->key.scancode) {
+        case SDL_SCANCODE_F1: if (!ev->key.repeat) action = CONSOLE_TOGGLE; break;
+        case SDL_SCANCODE_ESCAPE: action = CONSOLE_CLOSE; break;
+        case SDL_SCANCODE_BACKSPACE: action = CONSOLE_BACKSPACE; break;
+        case SDL_SCANCODE_KP_ENTER:
+        case SDL_SCANCODE_RETURN: action = CONSOLE_ENTER; break;
+        case SDL_SCANCODE_UP: action = CONSOLE_PREV; break;
+        case SDL_SCANCODE_DOWN: action = CONSOLE_NEXT; break;
+        case SDL_SCANCODE_TAB: action = CONSOLE_TAB; break;
+        case SDL_SCANCODE_PAGEUP: action = CONSOLE_PAGE; x = 5; break;
+        case SDL_SCANCODE_PAGEDOWN: action = CONSOLE_PAGE; x = -5; break;
+        case SDL_SCANCODE_LEFT: action = CONSOLE_MOD; x = -1; break;
+        case SDL_SCANCODE_RIGHT: action = CONSOLE_MOD; x = 1; break;
+        default: break;
+        }
+        if (!was_open && action != CONSOLE_TOGGLE) return 0;
+        break;
+    case SDL_EVENT_TEXT_INPUT:
+        action = CONSOLE_TEXT;
+        text = ev->text.text;
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_MOTION: {
+        int motion = ev->type == SDL_EVENT_MOUSE_MOTION;
+        if (motion && !was_open) return 0;
+        if (!motion && ev->button.button != SDL_BUTTON_LEFT) return was_open;
+        int w, h;
+        if (!SDL_GetWindowSize(p->window, &w, &h) || w <= 0 || h <= 0) return was_open;
+        x = (int)((motion ? ev->motion.x : ev->button.x) * 10000 / w);
+        y = (int)((motion ? ev->motion.y : ev->button.y) * 10000 / h);
+        action = motion ? CONSOLE_DRAG : CONSOLE_DOWN;
+        break;
+    }
+    case SDL_EVENT_MOUSE_BUTTON_UP: action = CONSOLE_UP; break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        action = CONSOLE_PAGE;
+        x = ev->wheel.integer_y * (ev->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -3 : 3);
+        break;
+    case SDL_EVENT_KEY_UP:
+    case SDL_EVENT_TEXT_EDITING: return was_open;
+    default: return 0;
+    }
+    if (!was_open && action != CONSOLE_TOGGLE && action != CONSOLE_DOWN) return 0;
+    p->console_open = lua_console_input(action, x, y, text);
+    if (p->console_open != was_open && !p->text_mode) {
+        if (p->console_open) SDL_StartTextInput(p->window);
+        else SDL_StopTextInput(p->window);
+    }
+    return was_open || p->console_open;
+}
+#endif
+
 /* ------------------------------------------------------------------ */
 /* Keyboard                                                            */
 /* ------------------------------------------------------------------ */
@@ -197,7 +260,7 @@ static u32 read_keyboard(const EidosPlatform *p)
     u32 word = 0;
     u32 i;
 
-    if (keys == NULL) {
+    if (p->console_open || keys == NULL) {
         return 0;
     }
     for (i = 0; i < p->keymap_count; i++) {
@@ -819,7 +882,7 @@ static void read_stylus(EidosPlatform *p)
                                                     : SDL_GetMouseState(&fx, &fy);
     int mx = (int)fx, my = (int)fy, ww = 0, wh = 0, x = 0, y = 0, inside;
 
-    if (!(buttons & SDL_BUTTON_MASK(SDL_BUTTON_LEFT)) || p->window == NULL ||
+    if (p->console_open || !(buttons & SDL_BUTTON_MASK(SDL_BUTTON_LEFT)) || p->window == NULL ||
         world_active(p) || p->m_swallow) {
         /* In the world view the mouse belongs to the interface layer
          * (eidos_platform_mouse); the stylus is only the fallback's. */
@@ -964,7 +1027,7 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
         int f = speed == 2 ? EIDOS_FAST_FORWARD_MAX : speed == 1 ? EIDOS_FAST_FORWARD_X4 : EIDOS_FAST_FORWARD;
 
         keys = SDL_GetKeyboardState(NULL);
-        if (keys != NULL && (SDL_GetWindowFlags(p->window) & SDL_WINDOW_INPUT_FOCUS)) {
+        if (!p->console_open && keys != NULL && (SDL_GetWindowFlags(p->window) & SDL_WINDOW_INPUT_FOCUS)) {
             if (keys[SDL_SCANCODE_LSHIFT]) {
                 f = EIDOS_FAST_FORWARD_MAX;
             } else if (keys[SDL_SCANCODE_F] && f < EIDOS_FAST_FORWARD_X4) {
@@ -2267,6 +2330,9 @@ int eidos_platform_pump(EidosPlatform *p)
         }
     }
     while (SDL_PollEvent(&ev)) {
+#ifdef EIDOS_LUA_UI
+        if (console_event(p, &ev)) continue;
+#endif
         switch (ev.type) {
         case SDL_EVENT_QUIT:
             p->quit = 1;
@@ -2936,6 +3002,7 @@ int eidos_platform_mouse(const EidosPlatform *p, struct EidosUiMouse *m)
     if (p == NULL || p->window == NULL) {
         return 0;
     }
+    if (p->console_open) return 0;
     m->pressed = p->m_pressed;
     m->released = p->m_released;
     m->right_pressed = p->m_rpressed;
@@ -3092,6 +3159,7 @@ void eidos_platform_text_mode(EidosPlatform *p, int on)
     }
     p->text_mode = on != 0;
     p->text_len = 0;
+    if (p->console_open) return;
     if (on) {
         SDL_StartTextInput(p->window);
     } else {

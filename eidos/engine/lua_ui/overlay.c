@@ -158,42 +158,6 @@ static void paint(EidosUiCtx ctx, YGNodeRef node, int x, int y)
         paint(ctx, YGNodeGetChild(node, i), x, y);
 }
 
-/* Draw after all mod trees, including when a mod failed on its first load.
- * The host bridge has no text measurement call. Budget eight pixels per byte. */
-static int draw_error(EidosUiCtx ctx, const BwLuaError *error, int width, int bottom)
-{
-    if (width < 64 || bottom - ctx.safe_t < 46) return bottom;
-    int columns = (width - 16) / 8;
-    if (columns > 110) columns = 110;
-    char lines[4][116];
-    int count = 0;
-    const char *p = error->message;
-    while (*p && count < 4 && bottom - ctx.safe_t >= 46 + count * 14) {
-        size_t n = strcspn(p, "\r\n");
-        if (n > (size_t)columns) {
-            n = columns;
-            while (n && p[n] != ' ') --n;
-            if (!n) {
-                n = columns;
-                while (n && ((unsigned char)p[n] & 0xc0) == 0x80) --n;
-                if (!n) n = columns;
-            }
-        }
-        snprintf(lines[count++], sizeof lines[0], "%.*s", (int)n, p);
-        p += n;
-        p += strspn(p, " \r\n");
-    }
-    if (*p && count) strcat(lines[count-1], "...");
-    int height = 32 + 14 * count;
-    int y = bottom - height, x = ctx.safe_l;
-    ui_clip(&ctx, x, y, width, height);
-    ui_panel(&ctx, x, y, width, height, 0, 4, UI_BODY, UI_EDGE, 240);
-    ui_text(&ctx, x+8, y+6, error->title, 0xffad81, UI_INK, UI_FONT_MEDIUM, 1);
-    for (int j = 0; j < count; ++j)
-        ui_text(&ctx, x+8, y+22+j*14, lines[j], UI_WHITE, UI_INK, UI_FONT_MEDIUM, 1);
-    return y - 4;
-}
-
 void lua_ui_draw_mods(EidosUiCtx *ctx)
 {
     EidosUiCtx c = *ctx;
@@ -209,9 +173,5 @@ void lua_ui_draw_mods(EidosUiCtx *ctx)
         YGNodeCalculateLayout(root, width, height, YGDirectionLTR);
         paint(c, root, c.safe_l, c.safe_t);
     }
-    int bottom = c.safe_t + height;
-    for (u32 slot = 0; slot < BW_MOD_LOADER_MAX; ++slot) {
-        const BwLuaError *error = bw_lua_error(slot);
-        if (error) bottom = draw_error(c, error, width, bottom);
-    }
+    lua_console_draw(c);
 }

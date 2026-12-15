@@ -16,3 +16,16 @@ typedef struct {
     char message[512];
 } BwLuaError;
 const BwLuaError *bw_lua_error(u32 slot);
+
+/* Game thread only. Log entries are borrowed until the next append. */
+enum { BW_LUA_INFO = 1, BW_LUA_ERROR, BW_LUA_COMMAND, BW_LUA_INPUT = 512 };
+typedef struct {
+    u32 slot;
+    int level;
+    char name[80], text[768];
+} BwLuaLog;
+const BwLuaLog *bw_lua_log(unsigned age);
+const char *bw_lua_name(u32 slot);
+int bw_lua_eval(u32 slot, const char *source);
+/* Replace the last SDK identifier with its longest unambiguous prefix. */
+int bw_lua_complete(u32 slot, char input[BW_LUA_INPUT]);

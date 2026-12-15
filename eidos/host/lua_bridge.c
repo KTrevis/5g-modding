@@ -85,7 +85,9 @@ static u32 send_command(int kind, LuaPaint *cmd, const EidosUiCtx *ctx)
         cmd->clip[3] = ctx->clip.h;
     }
     memcpy(dst, cmd, sizeof *dst);
-    return w2c_game_lua_command(&g_game, kind);
+    u32 result = w2c_game_lua_command(&g_game, kind);
+    if (kind == LUA_MEASURE) return dst->w;
+    return result;
 }
 
 const char *bw_mod_strings_get(const char *root, const char *key)
@@ -111,9 +113,16 @@ void ui_clip(EidosUiCtx *c, int x, int y, int w, int h)
 
 void ui_panel(EidosUiCtx *c, int x, int y, int w, int h, int cut, int corner, u32 fill, u32 edge, int a)
 {
-    (void)cut; (void)corner; (void)fill; (void)edge; (void)a;
-    LuaPaint cmd = {.x=x, .y=y, .w=w, .h=h};
+    (void)cut; (void)corner;
+    LuaPaint cmd = {.x=x, .y=y, .w=w, .h=h, .color=fill, .shadow=edge, .scale=a};
     send_command(LUA_PANEL, &cmd, c);
+}
+
+int ui_text_w(const char *text, int font)
+{
+    LuaPaint cmd = {.font=font};
+    snprintf(cmd.text, sizeof cmd.text, "%s", text);
+    return (int)send_command(LUA_MEASURE, &cmd, NULL);
 }
 
 int ui_text(EidosUiCtx *c, int x, int y, const char *s, u32 color, s32 shadow, int font, int k)
@@ -122,7 +131,7 @@ int ui_text(EidosUiCtx *c, int x, int y, const char *s, u32 color, s32 shadow, i
     snprintf(cmd.text, sizeof cmd.text, "%s", s);
     send_command(LUA_LABEL, &cmd, c);
     static int trace = -1;
-    static char last[256];
+    static char last[sizeof cmd.text];
     if (trace < 0) trace = getenv("EIDOS_LUA_TRACE") != NULL;
     if (trace && strcmp(last, cmd.text)) {
         snprintf(last, sizeof last, "%s", cmd.text);
@@ -182,4 +191,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         memcpy(bytes, buf, r->result);
     }
     return 1;
+}
+
+#include "../engine/lua_ui/console.h"
+u32 w2c_eidos_lua_input(struct w2c_eidos *e, u32 action, u32 x, u32 y, u32 text)
+{
+    (void)e;
+    return lua_console_input(action, (int)x, (int)y, module_string(text));
 }

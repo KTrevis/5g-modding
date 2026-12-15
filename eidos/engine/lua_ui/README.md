@@ -66,7 +66,9 @@ and clock continuity. It deletes the temporary profile on exit.
 python3 tests/lua_hot_reload.py --data "$DATA" --save "$SAVE"
 ```
 
-Add `--window` to watch the test or `--game path/to/eidos` for another build.
+Add `--console` to exercise F1, both mod contexts, syntax errors, the instruction
+limit and the alert in a window. Use `--window` to watch only the reload test
+or `--game path/to/eidos` for another build.
 Keep saves, extracted assets and personal mods outside version control.
 
 ## Lifecycle
@@ -319,11 +321,23 @@ The avatar has no dialogue or collision and does not control an existing
 story character. See `sdk/lua/types/patrol.lua` for the editor types.
 
 
-## Lua errors in game
+## In-game Lua console
 
-With Lua UI enabled, the bottom of the screen shows the last error for each
-mod, including the mod name, the failing callback or load phase and the Lua
-source location when available. This also works if a mod has no UI or fails
-on its first load. A failed reload keeps the previous instance running.
-A callback error disables that callback. Save a corrected Lua file to reload
-the mod and clear its error. The log retains the full message.
+Press **F1** to toggle the console, or click the top-right alert. The number
+counts mods with an unresolved load or callback error. A failed reload keeps
+the previous instance running. A callback error disables that callback.
+Saving a corrected script clears the alert after a successful reload.
+
+- Click a mod tab or use **Left/Right** to see only that mod's entries.
+  **F1** reopens the last selected tab. Clicking the alert opens the first
+  mod with an unresolved error. A red tab with **!** marks each affected mod.
+  Commands run in the target mod's live Lua state and can change it. Each mod
+  keeps its own draft and command history.
+- Enter an expression such as `Mod.Session` or a statement and press **Enter**.
+  Tables show up to 32 fields. Commands use the same sandbox, memory limit
+  and instruction budget as callbacks. Command errors stay in the log.
+- Use **Tab** to complete a dotted SDK name, **Up/Down** to recall commands,
+  and **Escape** to close. Each mod keeps 32 commands of up to 511 bytes.
+- Scroll with the wheel or **Page Up/Down**. Drag the lower-right corner to resize.
+- The last 256 entries include commands, results, errors and `print` output
+  with source locations when available. Long entries are truncated.
