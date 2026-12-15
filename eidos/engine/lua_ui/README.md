@@ -291,6 +291,30 @@ end
 - SetTexture accepts `game://ui/icons/bag` or `game://ui/icons/back`.
   The host resolves these at draw time. Missing images draw nothing.
 
+## Zone scripts
+
+Register one callback per zone per mod at load time. The SDK calls it on
+the first ready field tick of each visit, before `Mod.OnFrame`. The current
+zone counts as a new visit when loading a save or reloading the mod.
+A menu or battle in the same zone does not restart the script. Zones
+without native NPCs work too.
+
+```lua
+local Game = Mod.Game
+
+Game.OnZoneEnter(391, function(zone)
+    local iris = Game.SpawnNPC({id="iris", zone=zone, sprite=4, x=3, z=4})
+    if not iris then return false end
+    iris:Face(3)
+    return true
+end)
+```
+
+The callback receives the zone ID (integer, 0..65535). Return nothing or
+`true` to finish setup. Return `false` to retry on the next ready tick,
+for example when a tile is occupied. Release any actors already created
+before requesting a retry. An error is reported once for that visit.
+
 ## Field actors
 
 Use a live callback or the F1 console in the mod's tab. The

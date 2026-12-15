@@ -64,6 +64,7 @@ static int data(u16 id, u32 field, u32 *out) { *out = id + field; return 0; }
 u32 bw_limit_get(int id) { (void)id; return 700; }
 
 static u16 map = 391;
+static int field_busy, empty_zone;
 static u16 zone(void) { return map; }
 static int frames, stops, once, active, native;
 static char storage[80];
@@ -101,7 +102,8 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
         if (op == ACTOR_NEXT) {
-            if (k) { r->result = ACTOR_STALE; return 1; }
+            if (field_busy) { r->result = ACTOR_BUSY; return 1; }
+            if (k || empty_zone) { r->result = ACTOR_STALE; return 1; }
             r->args[1] = 1;
             r->args[2] = 12;
             return 1;
@@ -277,6 +279,42 @@ int main(void)
     CHECK(f && fputs("assert(not Mod.Game.GetNPC('b'))", f) >= 0 && !fclose(f));
     for (int i = 0; i < 12; ++i) bw_lua_tick();
     CHECK(!active && !native && stops == 4 && !bw_lua_error(0));
+    bw_lua_stop(0);
+    f = fopen("main.lua", "wb");
+    CHECK(f);
+    fputs("local retry = true\n"
+          "Mod.Game.OnZoneEnter(391, function(zone)\n"
+          " assert(zone == 391)\n"
+          " Mod.GetString('done')\n"
+          " if retry then retry = false; return false end\n"
+          "end)\n"
+          "Mod.Game.OnZoneEnter(390, function() Mod.GetString('done') end)", f);
+    CHECK(!fclose(f));
+    done = 0;
+    bw_lua_tick(); /* Unregistered zone 392. */
+    map = 391;
+    field_busy = 1;
+    bw_lua_tick();
+    CHECK(!done && !bw_lua_error(0));
+    field_busy = 0;
+    empty_zone = 1;
+    for (int i = 0; i < 4; ++i) bw_lua_tick();
+    CHECK(done == 2 && !bw_lua_error(0));
+    field_busy = 1;
+    bw_lua_tick();
+    field_busy = 0;
+    bw_lua_tick();
+    CHECK(done == 2);
+    map = 390;
+    bw_lua_tick();
+    CHECK(done == 3);
+    map = 391;
+    bw_lua_tick();
+    CHECK(done == 4);
+    bw_lua_event(BW_EVENT_SAVE_LOAD, &load.h);
+    bw_lua_tick();
+    bw_lua_tick();
+    CHECK(done == 5 && !bw_lua_error(0));
     bw_lua_stop(0);
     CHECK(!remove("main.lua"));
     return 0;

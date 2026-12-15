@@ -187,14 +187,14 @@ local function compile(plan, x0, z0)
 end
 
 local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP, LEGACY = 0,1,2,3,4,5,6,7,8
-local OK, MOVING = 0, 5
+local OK, STALE, MOVING = 0, 3, 5
 local reasons = {"blocked", "busy", "stale", "full", "moving"}
 local actors, serial = {}, 0
 
 local function request(a, op, dir, run, x, z)
     if actors[a.id] ~= a then return "stale" end
     local status, _, _, facing, gx, gy, gz = sdk.Actor(op, a.token, dir, run and 1 or 0, x, z)
-    if status == 3 or op == STOP then actors[a.id] = nil end
+    if status == STALE or op == STOP then actors[a.id] = nil end
     if status == OK or status == MOVING then
         a.x, a.y, a.z, a.dir = gx, gy, gz, facing
     end
@@ -343,11 +343,34 @@ local function advance(a)
     if finished and sequence then sequence(a.ref, result, at) end
 end
 
-local function update()
+local entries, entered = {}, nil
+
+function game.OnZoneEnter(zone, callback)
+    integer(zone, 0, 65535, "zone")
+    assert(type(callback) == "function", "expected zone callback")
+    assert(not entries[zone], "zone callback already registered")
+    sdk.WatchZones()
+    entries[zone] = callback
+end
+
+local function update(reset)
+    if reset then entered = nil end
     local batch = {}
     for _, a in pairs(actors) do batch[#batch+1] = a end
     table.sort(batch, function(a,b) return a.token < b.token end)
     for _, a in ipairs(batch) do advance(a) end
+
+    if not next(entries) then return end
+    local zone = sdk.Zone()
+    if zone == entered then return end
+    entered = nil
+    local callback = entries[zone]
+    if not callback then return end
+    -- NEXT distinguishes a busy field from a ready field with no native actors.
+    local status = sdk.Actor(NEXT, 0)
+    if status ~= OK and status ~= STALE then return end
+    entered = zone
+    if callback(zone) == false then entered = nil end
 end
 
 function game.Patrol(spec)

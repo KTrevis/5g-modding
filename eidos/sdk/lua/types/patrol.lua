@@ -1,5 +1,12 @@
 ---@meta
 
+---Register once per zone at mod load. Runs on the first ready field tick
+---of each visit, including save loads and hot reloads in the same zone.
+---Return false to retry on the next ready tick. Undo partial setup first.
+---@param zone integer Zone ID (0..65535).
+---@param callback fun(zone:integer):boolean? Receives the current zone ID.
+function Mod.Game.OnZoneEnter(zone, callback) end
+
 ---@class (exact) EidosPatrolStep
 ---@field dir 0|1|2|3|4 Up, down, left, right or wait, respectively.
 ---@field run? boolean Use the faster walk animation. Ignored for waits.

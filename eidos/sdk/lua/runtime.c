@@ -683,11 +683,13 @@ void bw_lua_tick(void)
         Instance *i = slots[j].live;
         if (!i) continue;
         lua_State *L = i->L;
-        if (i->bindings.actors) {
+        if (i->bindings.actors || i->bindings.watch_zones) {
             bw_lua_budget(L);
             lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.update);
             i->bindings.busy = 1;
-            if (lua_pcall(L, 0, 0, 0)) {
+            lua_pushboolean(L, i->bindings.reset_zone);
+            i->bindings.reset_zone = 0;
+            if (lua_pcall(L, 1, 0, 0)) {
                 bw_lua_report(j, L, "NPC");
                 lua_pop(L, 1);
             }

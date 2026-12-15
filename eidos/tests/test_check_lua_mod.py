@@ -48,6 +48,8 @@ class CheckLuaMod(unittest.TestCase):
         self.check_mod("param-type-mismatch")
         self.entry.write_text('local a=assert(Mod.Game.GetNPC("iris"))\na:Teleport("east", 4)')
         self.check_mod("param-type-mismatch")
+        self.entry.write_text('Mod.Game.OnZoneEnter("391", function() end)')
+        self.check_mod("param-type-mismatch")
         self.entry.write_text("Mod.OnUnload(42)")
         self.check_mod("param-type-mismatch")
 

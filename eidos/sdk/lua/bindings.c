@@ -62,6 +62,14 @@ static int mon_field(lua_State *L, int place, int write)
     }
 }
 
+static int watch_zones(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    if (b->live) return luaL_error(L, "register zone callbacks at load time");
+    b->watch_zones = 1;
+    return 0;
+}
+
 static int access_call(lua_State *L)
 {
     BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
@@ -297,6 +305,9 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
     /* Only the embedded library receives the raw reference accessors. */
     lua_newtable(L);
     bind_access(L, b);
+    lua_pushlightuserdata(L, b);
+    lua_pushcclosure(L, watch_zones, 1);
+    lua_setfield(L, -2, "WatchZones");
     lua_getglobal(L, "setmetatable");
     lua_call(L, 3, 2);
     b->update = luaL_ref(L, LUA_REGISTRYINDEX);
@@ -424,8 +435,10 @@ int bw_lua_event(u32 kind, BwEvent *event)
     if (kind == BW_EVENT_SAVE_LOAD) {
         for (u32 j = 0; j < BW_MOD_LOADER_MAX; j++) {
             BwLuaBindings *b = bw_lua_bindings(j);
-            if (!b || !b->actors) continue;
+            if (!b || (!b->actors && !b->watch_zones)) continue;
             if (!event) return 1 + dispatch(-1, kind, &events[kind], NULL);
+            b->reset_zone = 1;
+            if (!b->actors) continue;
             BwLuaRequest request = {0};
             bw_lua_service(j, LUA_ACTORS_CLEAR, &request, NULL);
         }

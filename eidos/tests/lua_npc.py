@@ -55,10 +55,9 @@ end)
 
 RESTORE = """
 local G = Mod.Game
-local restored
-Mod.OnFrame(function()
-    if restored or G.Zone() ~= 391 or #G.ListNPCs() == 0 then return end
-    restored = assert(G.RestoreNPC(assert(Mod.Storage.Load())))
+G.OnZoneEnter(391, function(zone)
+    assert(zone == 391)
+    local restored = assert(G.RestoreNPC(assert(Mod.Storage.Load())))
     local state = restored:Inspect()
     assert(state.id == 'iris' and state.x == 4 and state.z == 4 and state.dir == 3)
     assert(#G.ListNPCs() == 4 and restored:Stop() and #G.ListNPCs() == 3)
