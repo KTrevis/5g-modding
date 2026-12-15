@@ -1,0 +1,39 @@
+/*
+ * function: procScene
+ * address:  0x021CB4BC
+ * packet:   pkt_021CA980
+ * region:   ov016
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   procScene   0x021CB4BC  arm
+ *   DWCi_SceneSetRakuReady_draw  0x021CB514  arm
+ *   OS_Sleep  0x02085A38  arm  arm9
+ *
+ * Set r0 to 0xa, call OS_Sleep, then run the four ov016 steps.
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/procScene.c \
+ *       --func procScene --addr 0x021CB4BC --region ov016 --cc dsi/1.1p1 --arm
+ */
+
+typedef unsigned int   u32;
+extern void OS_Sleep(u32 msec);
+extern void func_021CB6A4(void);
+extern void func_021CB4DC(void);
+extern void DWCi_SceneSetRakuReady_draw(void);
+extern void func_021CB518(void);
+
+void procScene(void)
+{
+    OS_Sleep(0xa);
+    func_021CB6A4();
+    func_021CB4DC();
+    DWCi_SceneSetRakuReady_draw();
+    func_021CB518();
+}

@@ -1,0 +1,219 @@
+function: func_0209128C
+address:  0x0209128C..0x020912A8 (28 bytes, ARM)
+packet:   pkt_020911D8
+status:   DIFF, one concrete byte, not filed (not byte-correct, so not
+          eligible for src/pending)
+
+Original:
+  0209128C  cmp r0, #0
+  02091290  movne r1, #1
+  02091294  ldr r0, [pc, #8]        -> pool word 0x02153B88
+  02091298  moveq r1, #0
+  0209129C  strb r1, [r0]
+  020912A0  bx lr
+
+Best C reached (28 bytes, matches every instruction except +0004):
+
+  extern unsigned char g_02153B88;
+
+  void func_0209128C(int x)
+  {
+      unsigned char v = (x != 0) ? 1 : 0;
+      g_02153B88 = v;
+  }
+
+Every attempted shape (if/else assigning a local, if/else storing to the
+global directly, two independent `if`s, a ternary) reproduces `moveq r1,
+#0` and the shared `ldr`/`strb`/`bx lr` tail exactly, but the compiler
+always materialises the "true" arm as a plain `mov r1, #1` instead of the
+original's predicated `movne r1, #1`: -O4,p treats a 0/1 assignment
+guarded by a comparison as "unconditional default, then override" and
+elides the leading predicate whenever it can prove dominance, which it can
+for a two-way boolean write regardless of how the source spells it. The
+two-if shape (`if (x!=0) v=1; if (x==0) v=0;`) is the only one that
+recovers the predicated `movne`, but it also duplicates the leading `cmp`
+(32 bytes instead of 28) because the second `if` re-evaluates the
+condition instead of reusing the flags from the first.
+
+Separately, the relocation at +0018 (the pool word naming 0x02153B88) has
+no outside witness: grep across every generated `.s` listing under `asm/`
+shows exactly one occurrence of `0x02153B88` in the whole image, this pool
+word itself, so even a byte-correct C here would cap at MATCH under the
+literal-class rule (a witness must be a second, different address). Not
+worth another pass without a second caller of this global appearing
+elsewhere.
+re-verified 2026-09-21: no recoverable source in this note
+
+================================================================
+APPENDED 2026-09-23, wave 17 lane untried_small: still DIFF 1 out
+================================================================
+Measured (all 1 out at +0004, plain mov r1,#1 where the image has movne):
+(u8)(x != 0); x ? 1 : 0; u8 parameter; if (x == 0) v = 0; else v = 1; !!x;
+enum-typed parameter with an enum ternary; front ends 1.2, 1.2p1, 1.3,
+1.6sp2 at -O4,p / -O4,s / -O2. Worse: pointer local (5), int v = 0 default
+(4), volatile global with a store in each arm (26). The pool word now
+resolves (sole-ref). Remaining hypothesis: hand-written TWL SDK asm, like
+its neighbour 0x02084D98 class; not filed without a tell.
+
+================================================================
+APPENDED 2026-09-24, wave 18 lane ties_b: still DIFF 1 under 1.1p1
+================================================================
+Measured the note's best C (the ternary into a u8 local) with the global
+declared `g_02153B88  0x02153B88  data  a1`: EXACT under ../2.0/sp2,
+../2.0/base, ../1.2/sp4 and ../1.2/base; DIFF 1 under dsi/1.1 (and 1.1p1,
+1.2, 1.2p1, 1.3, 1.6sp2 per the wave 17 section). Every non-dsi front end
+keeps the leading predicate on `movne r1, #1`; every dsi front end drops it.
+NOT FILED: the lane's pin rule admits ../2.0/sp2 only on a kept-branch tell,
+and this is a kept-predicate tell with no other witness. Integrator ruling
+needed on whether "movne kept where every dsi build emits a plain mov" is a
+pin tell; if yes, the C above plus the symbols line files as EXACT under
+../2.0/sp2.
+
+================================================================
+APPENDED 2026-09-24, wave 19 lane 19B mcss_onebyte: still DIFF 1 under 1.1p1
+================================================================
+Per the integrator's ruling (a kept predicate is not a pin tell by itself),
+1.1p1 spellings, with `g_02153B88 0x02153B88 data a1`, measured once each:
+the ternary (1); if (x) v = 1; else v = 0; (1); `v = (x != 0) ? 1 : x;`
+(22, the x register is returned in the eq arm); int v = x; v = v ? 1 : v;
+(22); switch with case 0 / default (4); a static inline set(u8) called in
+each arm (22); a u8 *p local storing in each arm (5); goto arms joining at
+the store (1); the ternary plus `v = v;` (1); int v with `v = x` in the else
+arm (22); `v = 1; if (x == 0) v = 0;` (1); signed char v (1).
+Every 1.1p1 form drops the predicate on `mov r1, #1`.  Left as is: the
+../2.0/sp2 result stands as the only exact build.
+
+================================================================
+APPENDED 2026-09-24, wave 19 lane 19K mcss_small_3: still DIFF 1 under 1.1p1
+================================================================
+With `g_02153B88 0x02153B88 data a1`, measured once each (10):
+  unsigned long v = (x != 0) ? 1 : 0;                         1
+  long v; if (x != 0) v = 1; else v = 0;                     1
+  long x parameter with the u8 ternary                        1
+  v from a static inline `nz(x)` returning int (x != 0)       1
+  static inline long nz() with two returns, stored directly   1
+  static inline unsigned long nz(unsigned long) ternary       1
+  unsigned long x, `v = 0; if (x) v = 1;`                     4
+  struct { u8 f; } global, ternary into the field             1
+  enum Flag local with if/else                                1
+  int return type, no return (missing-return idea)           11
+Final position: every 1.1p1 spelling measured in four waves emits a plain
+`mov r1, #1` at +0004; the image's `movne` is reproduced only by the
+../2.0 and ../1.2 builds (wave 18). No long, call-result or type lever
+moves it. Best source unchanged (the ternary into a u8 local, 1 out).
+
+================================================================
+APPENDED 2026-09-24, wave 19 lane 19R mcss_4: still DIFF 1 under 1.1p1
+================================================================
+(a) Translation-unit check.  Every matched neighbour is 1.1p1: packet
+pkt_020911D8 (func_020911D8, 020911F0, 02091200, 02091220, 02091230,
+0209124C, 0209125C, 020912A8, 02091374, 0209138C, 020913A4) and pkt_02091284
+(func_02091284) all carry `compiler: 1.1p1`, as does the whole 0x02090F18 to
+0x02092F0C run in src/matched.  So there is no sp2 / 1.2 pin to inherit; the
+../2.0/sp2 exact build stays unfiled.
+(b) 1.1p1 spellings, `g_02153B88 0x02153B88 data a1`, measured once each (8):
+  1. u8 f = (x != 0); store f ? 1 : 0                      1
+  2. if (!(x == 0)) v = 1; else v = 0;                     1
+  3. u8 v = 0; if (x != 0) { v = 1; store; return; } store
+                                                           32 bytes, 22 (predicated
+                                                           pool load per arm)
+  4. u8 f = (x != 0); u8 v = f ? 1 : 0;                    1
+  5. goto arms, inverted test (if (x == 0) goto z)         1
+  6. u8 f = (x != 0); if (!f) v = 0; else v = 1;           1
+  7. if (!(x != 0)) v = 0; else v = 1;                     1
+  8. u8 f; f = x != 0; v = !f ? 0 : 1;                     40 bytes, 27
+     (movne r0 / moveq r0 then tst r0, #0xff: the flag is materialised)
+Every 1.1p1 form still emits the plain `mov r1, #1` at +0004.  Best source
+unchanged (the ternary into a u8 local, 1 out).
+
+================================================================
+APPENDED 2026-09-24, wave 20 lane setaside_b: still DIFF 1 under 1.1p1
+================================================================
+The last look (a narrow flag compared against a narrow constant), with
+`g_02153B88 0x02153B88 data a1`, measured once each:
+  1  u8 parameter, `if (x != (u8)0) v = 1; else v = 0;`           28/1
+  2  s8 parameter, `v = (x != (s8)0) ? 1 : 0;`                    28/1
+  3  int x, `if ((u8)(x != 0) != (u8)0) v = 1; else v = 0;`       40/27
+     (the flag is materialised and tested with tst #0xff)
+  4  `s8 f = (x != 0); if (f == (s8)1) v = 1; else v = 0;`        48/32
+No narrow flag or narrow constant keeps the predicate on `mov r1, #1`
+under 1.1p1.  Best source unchanged (the ternary into a u8 local, 1 out);
+the ../2.0/sp2 exact build stays unfiled per the standing ruling.
+
+================================================================
+APPENDED 2026-09-24, wave 21 lane F: still DIFF 1 under 1.1p1
+================================================================
+With `g_02153B88 0x02153B88 data a1`, 1.1p1 only, measured once each:
+  volatile global, the u8 ternary                              28/1
+  void *p parameter, if/else into u8 v                         28/1
+  void *p parameter, `g = p ? 1 : 0;`                          28/1
+  u8 *g = &global local, ternary into v, *g = v                28/1
+  extern u8 g[], `g[0] = x ? 1 : 0;`                           28/1
+  if/else into v, store `v & 1`                                28/1
+  u8 *x parameter, `v = (x != 0)`                              28/1
+  function-pointer parameter, a store in each arm              32/22
+  static inline set(u8 *p, int x) { *p = x ? 1 : 0; }          28/1
+  do { if (x) d = 1; else d = 0; } while (0) macro             28/1
+  short x parameter, the ternary                               28/1
+  the ternary plus an explicit `return;`                       28/1
+Every one emits the plain `mov r1, #1` at +0004.  Best source unchanged;
+the ../2.0/sp2 build stays unfiled under the standing ruling.
+
+================================================================
+APPENDED 2026-09-24, wave 21 lane F3: EXACT under 1.1p1, filed
+================================================================
+Filed as src/matched/func_0209128C.c (pkt_02091284), `if (x && x) v = 1;
+else v = 0; g = v;`.  match.py one: EXACT, 28 bytes, ABS32 resolved
+sole-ref.  manifest --verify --shard pkt_02091284 run twice: EXACT both
+times, second run 0 rewritten.  src/pending/func_0209128C.c removed.
+
+How it was found: a scan of the asm listings for `cmp/tst` then a
+predicated mov then the opposite predicated mov to the same register, in
+functions whose shard says dsi/1.1p1, found 1.1p1 keeping BOTH predicates
+in three shapes:
+  - the destination register is also a compare operand
+    (0x0204C3A8, 0x02050934, 0x02096E04, 0x02036F8C);
+  - the condition is a `tst` (0x020921E0, 0x02070434, 0x02044740);
+  - the condition is a `&&` chain (0x0203772C in func_02037700,
+    `if (a && b) flag = 1;`; also 0x020378E8 and 0x02037988).
+1.1p1 drops the first predicate only for a single `cmp rX, #0` into a
+different register (0x02036ED4, 0x0203FA60, 0x02097194, and this function).
+A two-term `&&` goes through the short-circuit if-conversion, which
+predicates both arms. The second, redundant test is folded after that
+point, so only one `cmp r0, #0` is left.
+
+Measured this lane, 1.1p1, bytes/out (+0004 is the byte in question):
+  a01 (int x, int y) dead 2nd param, if/else into u8 v          28/1
+  a02 (int x, u8 v) v as the parameter, if/else                 28/1
+  a03 (int x, int v) same, int                                   28/1
+  a04 (int x, u8 v) ternary                                      28/1
+  a05 (int x, int y) g = x != 0 ? 1 : 0                          28/1
+  b01 { x = 0; v = 1; } else v = 0                               28/1
+  b02 { v = 1; x--; } else v = 0                                 28/1
+  b03 { x -= 1; v = 1; } else v = 0                              28/1
+  b04 else { v = 0; x = 1; }                                     28/1
+  b05 both arms with a dead store to x                           28/1
+  b06 (int x, int y) { v = 1; y = 0; } else v = 0                28/1
+  b07 u32 x, if (x & 1) { x -= 1; v = 1; } else v = 0            28/2 (tst r0,#1 at +0000; movne KEPT)
+  c01 u32 x, if (x & 1) v = 1; else v = 0                        28/2 (tst; movne KEPT)
+  c02 if (x & 0xffffffff)                                        28/1
+  c03 if (x & ~0)                                                28/1
+  c04 if ((x & -1) != 0)                                         28/1
+  c05 v = (x & 0xffffffffu) ? 1 : 0                              28/1
+  c06 if (x | 0)                                                 28/1
+  c07 if (x >> 0)                                                28/1
+  c08 u32 x, if (x & 0x80000000)                                 28/3 (tst; movne KEPT)
+  d01 if (x != 0 && x != 0) v = 1; else v = 0                    EXACT
+  d02 if (x || x)                                                EXACT
+  d03 if (x && x)                                                EXACT  <- filed
+  d04 v = (x && x) ? 1 : 0                                       28/1
+  d05 u32 flag = 0; if (x != 0 && x != 0) flag = 1               28/1
+  d06 if (x != 0 && &g != 0)                                     28/1 (folded early)
+  d07 g = x && x                                                 28/1
+  e01 nested if (x) { if (x) v = 1; else v = 0; } else v = 0     40/27
+  e02 if (x != 0 && x == x)                                      28/1 (folded early)
+  e03 static inline on(x) { return x != 0; } if (on(x) && x)     EXACT
+  e04 if (x && x) g = 1; else g = 0  (a store in each arm)       36/26
+So the lever is a two-term `&&`/`||` chain that is still two tests when
+if-conversion runs, in an if/else statement (not a ternary, and not a
+default-then-override).  The ../2.0/sp2 pin question is moot.

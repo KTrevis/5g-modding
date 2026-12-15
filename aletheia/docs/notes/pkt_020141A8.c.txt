@@ -1,0 +1,304 @@
+========================================================================
+pkt_020141A8 -- lane 2 of the 0-64 byte band: DIFF residues
+========================================================================
+
+------------------------------------------------------------------------
+func_020141A8  0x020141A8  (verdict DIFF       func_020141A8 @ 020141A8 (arm9, Thumb))
+------------------------------------------------------------------------
+
+harness output:
+
+    DIFF       func_020141A8 @ 020141A8 (arm9, Thumb)
+      compiler dsi/1.1p1  flags: -proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb
+      compiled 56 bytes, 2 relocation site(s)
+      relocations: 2 of 2 resolved
+        +0028 THM_CALL func_02014274       -> 02014274  [label x2, e.g. 0201415E]
+        +002C THM_CALL func_0201441C       -> 0201441C  [label x2, e.g. 02014162]
+      listing extent for the original: 92 bytes
+      note: listing says the original is 92 bytes, compiled 56
+      10 concrete byte(s) differ
+      offset     ORIGINAL @ 020141A8                    | COMPILED                              
+      ------------------------------------------------------------------------------------------
+        +0000    push {r3, r4, r5, lr}                  | push {r3, r4, r5, lr}                  
+      * +0002    movs r5, #1                            | adds r4, r0, #0                        
+      * +0004    adds r4, r0, #0                        | movs r5, #1                            
+      * +0006    subs r0, r5, #2                        | ldr r0, [pc, #0x2c]                    
+        +0008    strh r1, [r4, #4]                      | strh r1, [r4, #4]                      
+        +000A    strh r0, [r4, #6]                      | strh r0, [r4, #6]                      
+        +000C    movs r0, #0                            | movs r0, #0                            
+        +000E    str r5, [r4]                           | str r5, [r4]                           
+        +0010    strh r2, [r4, #8]                      | strh r2, [r4, #8]                      
+        +0012    str r5, [r4, #0xc]                     | str r5, [r4, #0xc]                     
+        +0014    strb r5, [r4, #0x12]                   | strb r5, [r4, #0x12]                   
+        +0016    strh r3, [r4, #0x10]                   | strh r3, [r4, #0x10]                   
+        +0018    add r1, sp, #0x10                      | add r1, sp, #0x10                      
+        +001A    strh r0, [r4, #0xa]                    | strh r0, [r4, #0xa]                    
+        +001C    ldrh r0, [r1]                          | ldrh r0, [r1]                          
+        +001E    strh r0, [r4, #0x16]                   | strh r0, [r4, #0x16]                   
+        +0020    movs r0, #4                            | movs r0, #4                            
+        +0022    ldrsh r0, [r1, r0]                     | ldrsh r0, [r1, r0]                     
+        +0024    strh r0, [r4, #0x14]                   | strh r0, [r4, #0x14]                   
+        +0026    adds r0, r2, #0                        | adds r0, r2, #0                        
+        +0028    bl #0x2014274                          | bl #0x2014274                          <- THM_CALL func_02014274 [resolved: label]
+        +002C    bl #0x201441c                          | bl #0x201441c                          <- THM_CALL func_0201441C [resolved: label]
+        +0030    strb r0, [r4, #0x13]                   | strb r0, [r4, #0x13]                   
+        +0032    pop {r3, r4, r5, pc}                   | pop {r3, r4, r5, pc}                   
+      * +0034    ldr r0, [r0, #0xc]                     | .byte ff ff 00 00                      
+      * +0036    bx lr                                  | 00 00                                  
+      legend: '*' concrete mismatch, '~' relocation field (wildcarded)
+
+C currently tried (scratch/scratch/w_020141A8.c):
+
+    /*
+     * function: func_020141A8
+     * address:  0x020141A8
+     * packet:   pkt_020141A8
+     * region:   arm9
+     * compiler: 1.1p1
+     * flags:    -O4,p
+     * lang:     c99
+     * isa:      thumb
+     * status:   EXACT
+     */
+    
+    typedef unsigned char u8;
+    typedef unsigned short u16;
+    typedef unsigned int u32;
+    typedef signed short s16;
+    typedef signed char s8;
+    typedef signed int s32;
+    
+    extern u32  func_02014274(u32 a);
+    extern u32  func_0201441C(u32 i);
+    
+    void func_020141A8(u8 *p, u16 b, u16 c, u16 d, u16 e, s16 f)
+    {
+        *(u32 *)p = 1;
+        *(u16 *)(p + 4) = b;
+        *(u16 *)(p + 6) = -1;
+        *(u16 *)(p + 8) = c;
+        *(u16 *)(p + 0xa) = 0;
+        *(u32 *)(p + 0xc) = 1;
+        *(u8 *)(p + 0x12) = 1;
+        *(u16 *)(p + 0x10) = d;
+        *(u16 *)(p + 0x16) = e;
+        *(u16 *)(p + 0x14) = f;
+        *(u8 *)(p + 0x13) = func_0201441C(func_02014274(c));
+    }
+
+
+
+========================================================================
+
+func_020141A8 @ 0x020141A8  -- DIFF residue (lane 2, 0-64 byte band)
+
+Compiler 1.1p1, -O4,p -proc arm946e, thumb.  The body below
+is byte-identical to the original everywhere except the rows
+listed after it, so it is a near miss, not a codegen failure.
+Residue: constant materialisation and store order: the original builds
+    -1 as `movs r5, #1; subs r0, r5, #2` and reuses r5 for the
+    three 1 stores; this front end loads 0x0000FFFF from the
+    pool instead and re-orders the first four stores.
+
+---- source (scratch/lane2/func_020141A8.c) ----
+/*
+ * function: func_020141A8
+ * address:  0x020141A8
+ * packet:   pkt_020141A8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef short s16;
+
+extern u32 func_02014274(int a0);
+extern u8 func_0201441C(int a0);
+
+void func_020141A8(char *p, u16 a1, u16 a2, u16 a3, u16 a4, s16 a5)
+{
+    *(u16 *)(p + 4) = a1;
+    *(u16 *)(p + 6) = -1;
+    *(u32 *)(p + 0) = 1;
+    *(u16 *)(p + 8) = a2;
+    *(u32 *)(p + 0xc) = 1;
+    *(u8 *)(p + 0x12) = 1;
+    *(u16 *)(p + 0x10) = a3;
+    *(u16 *)(p + 0xa) = 0;
+    *(u16 *)(p + 0x16) = a4;
+    *(u16 *)(p + 0x14) = a5;
+    *(u8 *)(p + 0x13) = func_0201441C(func_02014274(a2));
+}
+
+---- mismatching rows (ORIGINAL | COMPILED) ----
+* +0000 push {r3, r4, r5, lr} | push {r4, lr}
+* +0002 movs r5, #1 | adds r4, r0, #0
+* +0004 adds r4, r0, #0 | ldr r0, [pc, #0x2c]
+* +0006 subs r0, r5, #2 | strh r1, [r4, #4]
+* +0008 strh r1, [r4, #4] | strh r0, [r4, #6]
+* +000A strh r0, [r4, #6] | movs r0, #1
+* +000C movs r0, #0 | str r0, [r4]
+* +000E str r5, [r4] | strh r2, [r4, #8]
+* +0010 strh r2, [r4, #8] | str r0, [r4, #0xc]
+* +0012 str r5, [r4, #0xc] | strb r0, [r4, #0x12]
+* +0014 strb r5, [r4, #0x12] | movs r0, #0
+* +0018 add r1, sp, #0x10 | add r1, sp, #8
+* +0032 pop {r3, r4, r5, pc} | pop {r4, pc}
+* +0034 ldr r0, [r0, #0xc] | .byte ff ff 00 00
+* +0036 bx lr | 00 00
+
+packet pkt_020141A8  function sub_02014204 (0x02014204 thumb)
+verdict DIFF: compiled 100 bytes, original extent 112, 56 concrete byte(s) differ.
+closest C below is verbatim from src/matched/sub_02014204.c at the time of the note.
+unresolved relocation sites:
+  (none)
+
+---- closest C ----
+/*
+ * function: sub_02014204
+ * address:  0x02014204
+ * packet:   pkt_020141A8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   sub_02013B74   0x02013B74  thumb
+ *   sub_02013B90   0x02013B90  thumb
+ *   sub_02013C70   0x02013C70  thumb
+ *   sub_020140F8   0x020140F8  thumb
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+struct Blk12_02014204 {
+    u32 w[3];
+};
+
+extern void sub_020140F8(void);
+extern int  sub_02013C70(int a);
+extern void sub_02013B90(int a, void *buf);
+extern void sub_02013B74(int a, void *buf);
+
+void sub_02014204(u8 *p, int a1)
+{
+    u16 buf[6];
+
+    sub_020140F8();
+    *(u16 *)(p + 6) = 0xffff;
+    *(u16 *)(p + 8) = 2;
+    *(u32 *)p = 1;
+    *(u16 *)(p + 4) = (u16)a1;
+    *(u16 *)(p + 0xa) = 0;
+    if (sub_02013C70(a1) != 0) {
+        sub_02013B90(a1, buf);
+        *(u32 *)(p + 0xc) = 1;
+        *(u8 *)(p + 0x12) = 1;
+        *(u16 *)(p + 0x10) = buf[0];
+        *(u16 *)(p + 0x16) = buf[2];
+        *(u16 *)(p + 0x14) = buf[4];
+    } else {
+        sub_02013B74(a1, buf);
+        *(u32 *)(p + 0xc) = 0;
+        *(struct Blk12_02014204 *)(p + 0x10) = *(struct Blk12_02014204 *)buf;
+    }
+}
+
+
+========================================================================
+2026-09-21 -- func_02014204 (0x02014204, 94 bytes) filed at MATCH*
+========================================================================
+
+New work; appended, nothing above changed.  Every concrete byte is
+correct on the first draft.  Filed as src/pending/func_02014204.c,
+status MATCH*, because one relocation site cannot be attested and no cut
+moves it.
+
+BLOCKER
+-------
+    +0020  func_02013C70   no witness outside 02014204..02014262
+The call at 0x02014224 is the *only* branch to 0x02013C70 anywhere in
+the image, so the `label` class has nothing outside the range, and
+src/pending/func_02013C70.c is itself only MATCH (its pool word for
+tbl_0209E010 has no outside witness either), so the `matched` class
+cannot stand in.  `--suggest-split` agrees: "the whole range as one file
+is NOT viable", best partition 0 pieces, this function left out.  It is
+a two-deep evidence chain, not something a different C spelling fixes.
+
+The other two calls DO resolve, and how they resolve is the reusable
+lesson: sub_02013B74 and sub_02013B90 are members of the EXACT
+unit_02013AD0 entry, but they only attest once (a) the file spells them
+`sub_`, the name the unit's `functions:` list uses, with a symbols:
+line each, and (b) the file under test is under src/, because
+attest_matched takes the source path in manifest spelling and refuses
+the whole class when it is missing.  Compiled from /tmp the same source
+reports 1 of 4 resolved; compiled from src/ it reports 3 of 4.
+
+WHAT IT IS
+----------
+Zero the 0x1c-byte record through func_020140F8, then fill it:
+
+    p->a = 1; p->b = id; p->c = -1; p->d = 2; p->e = 0;
+    if (func_02013C70(id)) {
+        sub_02013B90(id, &v);          /* three u32s, low halfwords */
+        p->f = 1; p[0x12] = 1;
+        p->g = v.x; p->i = v.y; p->h = v.z;
+    } else {
+        sub_02013B74(id, &v);          /* same three, pre-shifted <<16 */
+        p->f = 0;
+        *(struct v3 *)((u8 *)p + 0x10) = v;   /* ldm/stm, 12 bytes */
+    }
+
+The else arm's `ldm r4!,{r0,r1} / adds r5,#0x10 / stm r5!,{r0,r1} / ldr /
+str` at +0x50 is the inlined aggregate assignment idiom: writing the
+three fields out individually there does not reproduce it, because
+sub_02013B74 has already shifted each value into the high halfword, so
+the arm copies whole words while the if arm copies halfwords.  That
+asymmetry between the two callees is the whole reason the two arms look
+different.
+
+Field 0x06 must be `s16` and written `-1`: as `u16` with 0xffff it costs
+a pool word (the same finding the func_020141A8 section above records
+for the sibling function, which is still open on exactly that point).
+
+MATCH* not MATCH: the inferred extent runs to 0x02014262 but the real
+function ends at 0x02014262 with an unlabelled follower at 0x02014264 --
+a four-instruction `ldr r1,[pc,#4]; ldr r3,[pc,#8]; bx r3` tail-call
+thunk, not compiled C.  Worth seeding into layout/function_starts.txt.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_020141A8.c:56: declaration syntax error
+
+================================================================
+APPENDED 2026-09-23, wave 16 tail lane: func_020141A8 still DIFF
+================================================================
+The image keeps the constant 1 live in callee-saved r5 (three stores) and
+derives the +6 halfword's -1 from it (`subs r0, r5, #2`), which is why it
+pushes {r3, r4, r5, lr}.  With the +6 field s16 and -1 (struct or cast
+spelling), 1.1p1 materialises -1 with `movs #0; mvns` and never keeps 1 in a
+register: 47 out, push {r4, lr}.  A named `u32 on = 1` local for the three
+stores: 47.  ../2.0/sp2, sp2p2: 49; ../1.2/sp2: 55.  permuter anneal 1000
+--types: nothing (its score is polluted by the 92-byte listing extent, which
+runs over the unlabelled leaves 0x020141DC.. after the 52 bytes of code; the
+integrator should seed 0x020141DC so the extent is right).  The earlier u16
+spelling (0xFFFF) is the one that keeps 1 in r5 but costs the pool word;
+the combination the image has, a live 1 AND a derived -1, has not been found.
+
+================================================================
+APPENDED 2026-09-23, wave 17 tail lane: EXACT, src/matched/func_020141A8.c
+================================================================
+Re-measured on the real 52-byte extent (0x020141DC seeded in round 9): the
+original first draft (u16 field written -1, a pool word) is SIZE 56/52,
+10 out; the same body with the +6 field written through an s16 is EXACT
+(the -1 comes out as `subs r0, r5, #2` off the 1 kept in r5).  The wave 16
+"47 out" was the 92-byte extent.  Filed as a struct spelling that matches
+func_02014204's record.

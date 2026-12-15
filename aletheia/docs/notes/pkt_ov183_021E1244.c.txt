@@ -1,0 +1,95 @@
+/*
+ * function: func_021E1244
+ * address: 0x021E1244
+ * packet: pkt_ov183_021E1244
+ * region: ov183
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * retry: exhausted final wave66 retry.
+ * checks: 1 own 11D0 is void(char *,int), no hidden stack argument; 2 fresh 06D0/1850/11D0 confirm allocation and count field, no table twin; 3 long and enum j and unsigned-int row all flat at DIFF28; 4 cast-buffer storage and raw byte-offset row reads flat at DIFF28, struct/local-copy idioms re-read; 5 unfiltered idiom listing and same-region neighbours re-read. Next named hypothesis: distinct arithmetic row/column types, outside this exhausted retry.
+ * residual: 304/304 bytes, 28 concrete bytes differ; table-copy and row-index colours plus final j r2 versus original r3.
+ * Permuter caveat: scorer omits region in resolve_relocations and reports one unresolved data site; one resolves d_021E3868 by sole-ref.
+ * Bound: original copies six words to a 24-byte local, selects one of two three-word rows, and loops across its three columns.
+ * symbols:
+ *   d_021E3868 0x021E3868 data a4
+ *   func_021E11D0 0x021E11D0 thumb ov183
+ */
+typedef unsigned short u16;
+typedef unsigned long u32;
+typedef struct 
+{
+  int v[3];
+} Row;
+typedef struct 
+{
+  Row row[2];
+} Table;
+typedef struct 
+{
+  char pad[0x328];
+  int count;
+} State;
+extern const Table d_021E3868;
+extern void func_021E11D0(char *, int);
+void func_021E1244(State *p)
+{
+  int i;
+  int sum;
+  int prefix;
+  int group;
+  int k;
+  int j;
+  u32 row;
+  u16 truncated;
+  char *tmp;
+  *((int *) (((char *) p) + 0x2FC)) = 1;
+  *((u16 *) (((char *) p) + 0x21C)) = 0;
+  sum = *((int *) (((char *) p) + 0x328));
+  truncated = sum;
+  *((u16 *) (((char *) p) + 0x21E)) = truncated;
+  *((u16 *) (((char *) p) + 0x220)) = truncated;
+  sum += *((int *) (((char *) p) + 0x32C));
+  tmp = ((char *) p) + 0x222;
+  truncated = sum;
+  *((u16 *) tmp) = truncated;
+  *((u16 *) (((char *) p) + 0x224)) = truncated;
+  sum = (*((int *) (((char *) p) + 0x330))) + ((int) sum);
+  *((u16 *) (((char *) p) + 0x226)) = sum;
+  func_021E11D0((char *) p, 1);
+  for (i = 0; i < 3; i++)
+    *((int *) (((char *) p) + 0x23C)) += *((int *) ((((u32) p) + (i * 4)) + 0x328));
+
+  {
+    const Table table = d_021E3868;
+    row = 0;
+    if ((*((int *) (((char *) p) + 0x328))) != 4)
+      row = 1;
+    for (i = 0; i < 3; i++)
+      *((u16 *) ((((u32) p) + (i * 2)) + 0x214)) = table.row[row].v[i];
+
+    *((u16 *) ((((u32) p) + (i * 2)) + 0x214)) = table.row[row].v[i - 1];
+    prefix = 0;
+    for (group = 0; group < 2; group++)
+    {
+      prefix += *((int *) ((((u32) p) + (group * 4)) + 0x328));
+      *((int *) ((((u32) p) + (group * 28)) + 0x150)) = prefix - 1;
+    }
+
+    group = 0;
+    j = 0;
+    do
+    {
+      for (k = 0; k < ((State *) (((u32) p) + (group * 4)))->count; k++)
+      {
+        *((int *) ((((u32) p) + (j * 28)) + 4)) = group + 1;
+        j++;
+      }
+
+      group++;
+    }
+    while (j < (*((int *) (((char *) p) + 0x23C))));
+  }
+}

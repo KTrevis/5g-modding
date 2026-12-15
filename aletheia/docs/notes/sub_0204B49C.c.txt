@@ -1,0 +1,206 @@
+sub_0204B49C @ 0x0204B49C (arm9, ARM, 80 bytes, packet pkt_0204B454)
+
+Closed near miss: four bytes short, one register copy.  Every instruction and
+every register matches except that the original parks the s16 sum in r6, the
+home register of the `value` parameter, and then copies it into the argument
+register, while every spelling tried compiles the `asr` straight into r1 and
+drops the copy.
+
+    ORIGINAL                            COMPILED (all spellings below)
+    +0030  add r0, r6, r0               add r0, r6, r0
+    +0034  lsl r0, r0, #0x10            lsl r0, r0, #0x10
+    +0038  asr r6, r0, #0x10            asr r1, r0, #0x10
+    +003C  mov r0, r5                   mov r0, r5
+    +0040  mov r1, r6                   bl  #0x204b550
+    +0044  bl  #0x204b550               add sp, sp, #4
+    +0048  add sp, sp, #4               pop {r3, r4, r5, r6, pc}
+    +004C  pop {r3, r4, r5, r6, pc}
+
+Everything above +0x0030 is byte-identical in all of them, including the
+predicated `ldrsheq r0, [sp]` / `ldrshne r0, [sp, #2]` pair, the early
+`mov r2, r4` and the parameter-to-callee-saved moves `mov r6, r1` /
+`mov r5, r0`.  So the function is understood; only the allocator's coalescing
+decision on the last definition is not reachable.
+
+What the function does, from the matched neighbours:
+
+    void sub_0204B49C(Actor *actor, s16 value, u32 space, u32 axis)
+    {
+        PtS origin;
+
+        func_0204CF74(actor, space, &origin);     /* space origin */
+        value = value + (axis == 0 ? origin.x : origin.y);
+        sub_0204B550(actor, value, axis);         /* src/matched/sub_0204B550.c */
+    }
+
+It is the write side of src/matched/sub_0204B4EC.c, which is EXACT and has the
+identical call-then-pick-then-arithmetic shape with a subtraction instead of an
+addition and a return instead of a setter call.  sub_0204B4EC keeps its picked
+origin in a named s16 local and reaches EXACT that way, so the shape is not in
+doubt.
+
+Spellings tried, all 76 bytes and all differing only in the two instructions
+above:
+
+  1. s16 o; if/else assigning o = origin.x / origin.y; then
+     sub_0204B550(actor, value + o, axis);            (the sub_0204B4EC shape)
+  2. as 1 but with an extra `s16 v = value + o;` before the call
+  3. value = value + o;  then sub_0204B550(actor, value, axis);
+  4. if/else assigning o = value + origin.x / value + origin.y
+  5. if/else assigning value = value + origin.x / value + origin.y
+  6. s16 v = value; declared before func_0204CF74 so that v is live across it,
+     then v = v + origin.x / v + origin.y in the arms
+  7. one expression, no local:
+     sub_0204B550(actor, value + (axis == 0 ? origin.x : origin.y), axis);
+
+Spelling 6 is the interesting one: making the local live across the earlier call
+does pin it to r6 as the original does, and mwccarm still rewrites the final
+definition to r1 and elides the copy, because that definition is the only one
+reaching the use.  Nothing in the source can give the use a second reaching
+definition without also breaking the if-conversion of the two `ldrsh`es, which
+is what spellings 4 and 5 test.
+
+Two spellings that make it worse rather than closer, recorded so they are not
+retried:
+
+  - declaring sub_0204B550's second parameter `u16` while the local stays s16
+    adds a `lsl`/`lsr` pair and takes the function to 84 bytes.
+  - factoring `base += idx`-style shared tails is not applicable here; there is
+    only one arm body.
+
+Verdict: allocator class, per
+docs/idioms/a-materialised-shift-temporary-is-not-reachable-from-c-or-from-flags.md
+("same instructions, same order, registers swapped: allocator, reachable
+through nothing in the matrix").  This is the copy-elision variant of the same
+residue.  Do not re-run the flag matrix on it; -O4,p / dsi/1.1p1 is pinned and
+the whole matrix is already documented as byte-identical for this class.
+re-verified 2026-09-21: no recoverable source in this note
+
+
+2026-09-22 second pass: permuter run on the copy-elision residue
+-----------------------------------------------------------------
+
+The note's verdict ("allocator class ... the copy-elision variant of the same
+residue") is confirmed by the tool built for exactly this class, which did not
+exist when the seven spellings above were measured.
+
+Baseline rebuilt from this note's spelling 1 (the sub_0204B4EC shape):
+DIFF, 76 bytes compiled against the original's 80, 2 of 2 sites resolved,
+20 concrete bytes out.  The residue is as recorded -- the final `asr` writes r1
+directly and the `mov r1, r6` copy at +0x40 is elided, so the compile is one
+instruction short and r5/r6 are also swapped at the two parameter saves.
+
+    tools/permuter.py --mode hill --budget 800 --jobs 8 --types
+        116 single mutations.  One improves: `type:ret-var(actor)`, which turns
+        the function into `struct Actor *` and appends `return actor;`.  That
+        reaches the correct 80 bytes at 15 out, because the extra live copy of
+        `actor` forces the tail copy the image has.  It is a WRONG SOURCE --
+        the image is void, `pop {r3, r4, r5, r6, pc}` with r0 never set at the
+        epilogue -- but it confirms the diagnosis precisely: the missing
+        instruction is a forced copy, and the only thing that produces one is a
+        second live use of a value the compiler would otherwise coalesce away.
+        No further single mutation improves on that point either.
+
+Three more hand spellings this pass, all 76 bytes and all 20 out (i.e. all
+no-ops), added to the seven in the list above: assigning the sum back into the
+`value` parameter; binding it to a fresh named `s16 r`; and the same with a dead
+read `if (r) {}` between the assignment and the call.
+
+The same `type:ret-var` diagnostic fired on func_0204BE84 in this family the
+same pass (see docs/notes/pkt_0204BE84.c.txt), and there it DID lead to an
+honest fix, because that function has a real second consumer of the pointer to
+hang the copy on.  Here there is none: the sum is defined once and used once,
+and nothing in the C can give that use a second reaching definition without
+breaking the if-conversion of the two `ldrsh`es, which spellings 4 and 5 above
+already tested.
+
+CONFIRMED CLOSED at 4 bytes / one elided copy.  Do not re-run the permuter on
+this row; both modes are spent.
+
+
+==============================================================================
+2026-09-23, wave 15 (register-tie lane): 0x0204B49C unchanged, 76 against 80, 20 out
+==============================================================================
+
+Wave 14 levers, one at a time, from spelling 1 above (76 bytes, 20 out):
+  cast read `(s16)(value + o)` at the call; value as u16 / int parameter;
+  `value = (s16)(value + o)` and `(s16)((int)value + o)`; o declared before
+  origin; `enum Axis` for axis (callee and parameter); an inline set_()
+  wrapper around sub_0204B550; const on value/space/axis with an s16 r
+  local; const Actor * throughout; `const s16 *o` into origin (72, worse);
+  `struct PtS origin = {0, 0}` (92, worse); callee second parameter int /
+  s32 with and without the narrowing assign.  All 76 / 20 except where
+  noted; int value with the (s16) assign reaches 84 (double narrowing).
+permuter anneal 2000 --types (seed 1501): best is again the invalid
+`type:ret-var(actor)` point, 80 bytes, 15 out.  Flat.
+The class lever that closed three siblings this wave (const on a read-only
+source pointer, real callee arity) has nothing to act on here: the only
+pointer is the actor, passed through to two callees, and both callee
+arities are already right (r0-r2 at both calls).
+/* best source, 76 bytes against 80, 20 concrete bytes out, dsi/1.1p1 -- spelling 1 above, unchanged */
+
+
+==============================================================================
+2026-09-23, wave 16 (declaration-facts lane): unchanged, 76 against 80, 20 out
+==============================================================================
+Callee bodies re-read: func_0204CF74 is three arguments (forwards
+actor->f8->f8, space, out to func_0204B0C8), sub_0204B550 is three
+(strh to +0xc / +0xe by axis, returns nothing).  Caller func_0204CED8
+passes ldrsh values, so s16 value is right.  const on the actor in the
+callee prototypes: 76 / 20.  ../2.0/sp2 and sp2p2 76 / 20; ../1.2/sp2 80
+bytes but a different frame (26).  permuter anneal 2000 --types (seed
+1603): best again the invalid ret-var point (80, 15).
+/* best source, 76 bytes against 80, 20 concrete bytes out, dsi/1.1p1 -- spelling 1 above, unchanged */
+
+
+==============================================================================
+2026-09-23, wave 17 (clact_ties lane): 76 against 80, 20 -> 13
+==============================================================================
+Diagnosis: the image's value sits in ONE web from the parameter to the
+call (value in r6, actor in r5); every earlier spelling splits the sum
+into its own web, which coalesces with r1 and also swaps r5/r6.  Proof:
+`if (axis == 0) value += origin.x; else if (axis != 0) value += origin.y;`
+(a path where the parameter reaches the call) gives `asr r6` + `mov r1,
+r6` exactly, but 96 bytes (the arms are not if-converted).
+Measured: the call in both arms (112), an unprototyped callee (20),
+`o = value; if (axis == 0) o += origin.x; else o += origin.y;` passing o
+or `value = o` (13: parameter homes right, only the final asr still
+into r1, the copy elided).  permuter anneal 800 --types (seed 1705) from
+it: best is again an invalid ret-var point (return axis, 80 bytes, 8).
+/* best source, 76 bytes against 80, 13 concrete bytes out, dsi/1.1p1 */
+typedef unsigned char u8;
+typedef signed short  s16;
+typedef unsigned int  u32;
+struct PtS { s16 x; s16 y; };
+struct Actor { u8 pad_00[0x10]; };
+extern void func_0204CF74(struct Actor *actor, u32 space, struct PtS *out);
+extern void sub_0204B550(struct Actor *actor, s16 value, u32 axis);
+
+void sub_0204B49C(struct Actor *actor, s16 value, u32 space, u32 axis)
+{
+    struct PtS origin;
+    s16        o;
+
+    func_0204CF74(actor, space, &origin);
+
+    o = value;
+    if (axis == 0) {
+        o += origin.x;
+    } else {
+        o += origin.y;
+    }
+
+    sub_0204B550(actor, o, axis);
+}
+
+==============================================================================
+2026-09-24, wave 18 (ties_b lane): CLOSED, EXACT (80/80)
+==============================================================================
+Measured: the 13-out source with the arms swapped (`axis != 0` first, 76);
+`if (axis != 0) value += origin.y; else value += origin.x;` (80, 4 out:
+only the ldrsheq/ldrshne pair in the wrong order); `if (!axis) value +=
+origin.x; else value += origin.y;` EXACT; the same with `axis == 0` EXACT;
+the same with `value = value + origin.x` in the arms 76 (spelling 5 above).
+The lever is the compound assignment on the s16 parameter. Filed as
+src/matched/sub_0204B49C.c; idiom
+docs/idioms/a-compound-add-to-a-narrow-parameter-keeps-the-sum-in-its-home-register.md.

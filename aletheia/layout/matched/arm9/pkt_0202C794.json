@@ -1,0 +1,112 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0202C794",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "WEATHER_GetZoneWeatherId",
+   "address": "0x0202C794",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202C794.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WEATHER_IsSeasonSynced",
+   "address": "0x0202C824",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202C824.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WEATHER_StoreZoneWeatherId",
+   "address": "0x0202C83C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202C83C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "BGWINFRM_SetFrameData",
+   "address": "0x0202CAC4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202CAC4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BGWINFRM_SetFrameDataArc",
+   "address": "0x0202CAE4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202CAE4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BGWINFRM_SetFrameDataArcHandle",
+   "address": "0x0202CB18",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202CB18.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BGWINFRM_PutFrame",
+   "address": "0x0202CB4C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202CB4C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0202CC58",
+   "address": "0x0202CC58",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202CC58.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BGWINFRM_ShowFrame"
+   ],
+   "addresses": [
+    "0x0202CC58"
+   ]
+  }
+ ]
+}

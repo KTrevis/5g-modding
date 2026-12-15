@@ -1,0 +1,38 @@
+/*
+ * region: ov093
+ * address: 0x021B9A40
+ * packet: pkt_ov093_021B9A40
+ * status: EXACT
+ * checks: resolved by fresh enum result lever with byte return; prior variants preserved below.
+ */
+Resolved at EXACT in wave50 S11: src/matched/ov/ov093_func_021B9A40.c.
+packet: pkt_ov093_021B9A40
+checks: prior variants below retained; enum-result lever is fresh, no prior spelling repeated.
+The successful C uses enum BOOL result, sets FALSE/TRUE in the x<12 if/else,
+then returns result through unsigned char. The enum local preserves zero-first
+arms while the byte return keeps the original lsls/lsrs #24 pair.
+Evidence: scratchpad/overlay-goal-20261001-w50/S11/021B9A40-r1.log (EXACT, 16 bytes);
+tu-021B9A00-r1.log also EXACT across the 3-function contiguous run.
+Existing idiom: docs/idioms/an-enum-boolean-return-keeps-the-zero-arm-first.md.
+
+Prior residual evidence follows:
+func_021B9A40 (ov093, Thumb, 16 bytes), tree_ov093 lane, 2026-09-28
+
+Original:
+    cmp r0, #0xc ; bhs L1 ; movs r0, #0 ; b L2 ; L1: movs r0, #1 ; L2: lsls/lsrs #0x18 ; bx lr
+
+Semantics: u8 f(u32 x) { return x >= 12; }. Every spelling tried compiles to the
+same bytes with the arms swapped (blo, movs #1 on the fall-through, movs #0 on the
+branch target), 3 bytes out:
+    return x >= 12;              return x > 11;           return 12 <= x;
+    return !(x < 12);            return (x < 12) == 0;    return (x < 12) ^ 1;
+    return 1 - (x < 12);         return x < 12 ? 0 : 1;   return x >= 12 ? 1 : 0;
+    if (x < 12) return 0; return 1;    if (x >= 12) return 1; return 0;
+    u8/int result local set in if/else (both polarities)
+    parameter typed u32, u8, u16, int;  enum-typed constants;  x / 12 != 0
+    switch with cases 0..11 returning 0 (different shape)
+Note for comparison: in the same overlay `(flags & 1) == 0` keeps the source arm
+order where `!(flags & 1)` does not (func_021B8C20, func_021B8C38), and
+`return *out != 6;` reproduces the branch-on-false form (func_021B8778). No spelling
+found that branches on the true condition for an unsigned `>=` constant compare.
+Status: DIFF, no source filed.

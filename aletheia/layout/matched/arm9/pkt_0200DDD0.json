@@ -1,0 +1,66 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200DDD0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0200DE5C",
+   "address": "0x0200DE5C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200DE5C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BSUBWAY_SAVEDATA_GetTrainersPresent",
+    "BSUBWAY_SAVEDATA_GetHistoryPresent",
+    "BSUBWAY_SAVEDATA_SetTrainers",
+    "BSUBWAY_SAVEDATA_GetTrainersTagA",
+    "BSUBWAY_SAVEDATA_GetTrainersTagB"
+   ],
+   "addresses": [
+    "0x0200DE5C",
+    "0x0200DE64",
+    "0x0200DE6C",
+    "0x0200DE94",
+    "0x0200DEA0"
+   ]
+  },
+  {
+   "name": "unit_0200DF10",
+   "address": "0x0200DF10",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200DF10.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BSUBWAY_SAVEDATA_SetHistory",
+    "BSUBWAY_SAVEDATA_GetHistoryTagA",
+    "BSUBWAY_SAVEDATA_GetHistoryTagB",
+    "BSUBWAY_SAVEDATA_AllocHistoryCopy",
+    "BSUBWAY_SAVEDATA_CountHistoryEntries",
+    "BSUBWAY_SAVEDATA_GetHistoryEntryScore",
+    "BSUBWAY_SAVEDATA_InitStats"
+   ],
+   "addresses": [
+    "0x0200DF10",
+    "0x0200DF40",
+    "0x0200DF4C",
+    "0x0200DF58",
+    "0x0200DF94",
+    "0x0200DFB4",
+    "0x0200DFCC"
+   ]
+  }
+ ]
+}

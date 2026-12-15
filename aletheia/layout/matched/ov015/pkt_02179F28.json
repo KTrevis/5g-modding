@@ -1,0 +1,62 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov015",
+ "shard": "pkt_02179F28",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "IRCi_Restore",
+   "address": "0x02179F28",
+   "kind": "sdk",
+   "region": "ov015",
+   "source": "src/matched/ov_sdk/ov015_func_02179F28.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x0217ABA8"
+    ]
+   }
+  },
+  {
+   "name": "IRCi_ResetState",
+   "address": "0x02179F48",
+   "kind": "game",
+   "region": "ov015",
+   "source": "src/matched/ov/ov015_func_02179F48.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x0217ABA8"
+    ]
+   }
+  },
+  {
+   "name": "IRC_Send",
+   "address": "0x0217A148",
+   "kind": "sdk",
+   "region": "ov015",
+   "source": "src/matched/ov_sdk/ov015_func_0217A148.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x0217AAB0",
+     "data:0x0217ABA8"
+    ]
+   }
+  }
+ ]
+}

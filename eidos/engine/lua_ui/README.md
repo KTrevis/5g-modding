@@ -1,0 +1,329 @@
+# Lua mods and optional Yoga UI
+
+Run these commands from Eidos with the pinned Aletheia checkout next to
+it, SDL 3.4+, CMake 3.24+, a C compiler and C++20. The first configure
+downloads hash-checked Lua 5.4.8 and Yoga 3.2.1 archives.
+
+```sh
+cmake -S . -B build-sdk -DEIDOS_BOOT=OFF -DEIDOS_LUA_UI=ON
+cmake --build build-sdk --target lua_ui_preview test_lua_overlay test_lua_runtime test_lua_game test_lua_objects
+ctest --test-dir build-sdk -R '^lua_' --output-on-failure
+```
+
+Open `build-sdk/engine/lua_ui/layout.png`. The preview runs the SDK
+loader and native panel renderer with an SDL debug font and sample bag.
+It takes a single snapshot. Run the preview test again after editing.
+The host polls scripts on its frame tick. The SDK-only option is
+`-DEIDOS_LUA=ON` without `EIDOS_LUA_UI`. It needs no Yoga.
+
+## Validate a mod without the game
+
+After building `lua_ui_preview` above, install `uv` and `lua-language-server`
+on PATH. Run the following from the Eidos checkout.
+
+```sh
+uv run --script tools/check_lua_mod.py ../mods/session-clock ../mods/patrol
+python3 tests/test_check_lua_mod.py
+```
+
+The first command validates one or more trusted Lua-only mod directories.
+Pass dependencies along with the mods that use them. For a different build
+directory, pass `--preview path/to/lua_ui_preview`. The command exits nonzero
+for invalid manifests, missing entries, LuaLS warnings or errors, unresolved
+dependencies, or errors during SDK initialization and cleanup.
+
+The checker uses the [JSON schema](../../docs/eidos_mod.schema.json), the
+[LuaLS definitions](../../sdk/lua/types) and the real loader. It stages
+temporary copies of the manifest, top-level Lua files and string catalogs.
+It evaluates the entry and required modules with default settings, including
+event registration and route validation. The checker executes trusted Lua
+code. It does not run frames or test game data, map geometry, profile overrides
+or deferred callbacks. Native code, rules, tables, overrides and legacy TXT
+manifests are outside the checker’s scope.
+
+## Run the examples and test hot reload
+
+The [clock](../../../mods/session-clock/main.lua) shows session state.
+The [patrol](../../../mods/patrol/main.lua) demonstrates a closed route
+in the starting bedroom. For the desktop game, add `--lua-ui` to the usual
+`tools/build64.py` invocation. Use a single semicolon-separated argument
+to run both examples.
+
+```sh
+build-play/run/host/eidos --window --windowed --layout one \
+  --profile-dir "$PROFILE" --data-root "$DATA" \
+  --mod "$PWD/../mods/session-clock;$PWD/../mods/patrol"
+```
+
+For the regression test, set `DATA` to the extracted Pokémon Black data
+directory and `SAVE` to a bedroom save in zone 391. The test uses an
+isolated temporary profile and copies of the save and mods. It starts
+the game with scripted inputs, introduces an invalid loop, verifies the
+old callback still runs, restores a valid script and verifies cleanup
+and clock continuity. It deletes the temporary profile on exit.
+
+```sh
+python3 tests/lua_hot_reload.py --data "$DATA" --save "$SAVE"
+```
+
+Add `--window` to watch the test or `--game path/to/eidos` for another build.
+Keep saves, extracted assets and personal mods outside version control.
+
+## Lifecycle
+
+Register each lifecycle callback once in the entry or a required module.
+
+```lua
+Mod.OnLoad(function(reason)
+    print("Preparing", Mod.name, reason)
+    Mod.Session.loads = (Mod.Session.loads or 0) + 1
+end)
+
+Mod.OnUnload(function(reason)
+    print("Leaving", Mod.name, reason)
+end)
+```
+
+1. The runtime prepares a separate state, copies session scalars, runs the
+   entry and calls `OnLoad("load")` or `OnLoad("reload")`. A failure discards
+   this candidate without calling its unload handler.
+2. On success, the old instance receives `OnUnload("reload")`. Its session
+   has already been copied. Cleanup always releases its avatar, UI and
+   subscriptions, even if the callback raises an error.
+3. The new instance takes over. Perform game writes in active callbacks.
+   Both lifecycle handlers run under the instruction limit with game
+   writes disabled.
+4. Disabling an active mod calls `OnUnload("stop")` and clears its session.
+   A failed reload never unloads the active instance.
+
+## Mod entry point
+
+Keep mods outside the Eidos checkout. Pass the mod directory to `--mod`.
+Declare `"lua": "main.lua"` in [eidos_mod.json](../../docs/mods.md#the-per-mod-manifest).
+Legacy `eidos_mod.txt` accepts `lua = main.lua`.
+The original `ui_lua` spelling remains an alias. Use one declaration.
+A mod can also declare native code. Each loaded mod gets its own state.
+The loader tears it down on disable. A failed initial load stays registered
+so a corrected script can load on the next poll.
+
+```lua
+local step = require("step") -- step.lua beside main.lua returns a number
+Mod.OnFrame(function(frame)
+    Mod.Session.count = (Mod.Session.count or 0) + step
+end)
+```
+
+- The SDK evaluates the entry at load time. It checks files every 12 ticks.
+  A valid replacement takes over together with its callback and UI.
+  A failed evaluation leaves the previous instance running. A callback
+  error disables that callback until the next successful reload.
+- Use one frame callback per mod. Mod.name and Mod.namespace come from
+  the loader. Mod.GetString(key) resolves the mod's localized strings,
+  falling back to the key.
+- Mod.Session copies string-keyed booleans, numbers and strings across
+  reloads. It is cleared on unload. Use Mod.Storage for persistent data.
+- Use require during initialization with a bare module name containing
+  letters, digits, underscores or hyphens. Only direct children of the
+  mod folder are accepted. Modules must be text Lua, up to 64 KiB each
+  and 32 files including the entry. Changes to manifests require a mod reload.
+- Use trusted local scripts. The runtime provides Lua's basic functions
+  except load, loadfile, dofile, pcall, xpcall, collectgarbage and metatable
+  access. It also provides math, string, table and utf8.
+  The Lua allocator caps each state at 4 MiB. The instruction hook limits
+  entry evaluation and each callback. These limits are not a security sandbox.
+
+## Gameplay scripts
+
+The only global for Eidos is `Mod`. For older scripts, replace the global
+`Game` with `local Game = Mod.Game` and use `Mod.UI.CreateFrame` and
+`Mod.UI.Parent` in place of `CreateFrame` and `UIParent`. The old `SDK`
+table is private. All examples below use local aliases.
+
+A mod can run entirely without widgets. Register handlers in the entry file
+or in a module loaded with `require`. The loader replaces all subscriptions
+together on a successful reload. A failed reload keeps the last working ones.
+
+```lua
+local Game = Mod.Game
+Mod.On("route.change", function(event)
+    print("Zone", event.zone, "party size", Game.PartyCount())
+end)
+
+Mod.On("money.change", function(event)
+    if event.delta > 0 then event.delta = event.delta // 2 end
+end)
+```
+
+- [Game and event types](../../sdk/lua/types/game.lua) list all supported
+  names, fields and constants. Add `sdk/lua/types` to LuaLS's
+  `workspace.library`. Regenerate with `python3 tools/apigen.py --aletheia ../aletheia`.
+- Lua receives local events after native and Wasm mod handlers, in Lua
+  mod order, then registration order. Up to 128 subscriptions per mod.
+  A callback cannot re-enter its own mod. Return `true` or
+  `Game.EVENT_REFUSE` to refuse a refusable event.
+- Only fields marked writable are copied back. Arrays start at 1.
+  Invalid numeric writes discard the handler's payload changes and disable
+  that handler. Calls already made to the SDK are not rolled back.
+- Game queries work at load time. Use callbacks for mutations, including
+  `Game.RunScript`. This prevents a broken reload from modifying the game.
+  Scalar results keep the SDK's integer conventions, including 0 for false.
+  A C output parameter becomes the return value, or nil on failure.
+  Void calls return 0. An unavailable service returns nil.
+
+### Game objects
+
+Use `Mod.Game` for objects, functions and constants. Raw C references
+stay internal to the runtime. [Object types](../../sdk/lua/types/objects.lua)
+and the [generated fields](../../sdk/lua/types/game.lua) provide completion.
+
+```lua
+local Game = Mod.Game
+Mod.On("route.change", function(event)
+    local player = Game.GetPlayer()
+    local pos = player.position
+    if pos then print(event.zone, pos.x, pos.y, pos.z) end
+    for _, mon in ipairs(Game.GetParty()) do
+        print(mon.species, mon.level, mon.hp, mon.maxHp)
+    end
+end)
+```
+
+- Lua slots and box numbers start at **1**. Content IDs and event
+  payloads keep the game's values. Use `Game.GetPartyMember(1)` to
+  access the first member.
+- `Game.GetBoxMember(box, slot)` and `Game.GetBattler("opponent", slot)`
+  return nil for missing records. The other battle side is `"player"`.
+  `Game.GetBox(box)` returns a sparse slot table. Use `pairs` or iterate
+  1 through 30. A battle uses a separate copy of each Pokémon.
+- Pokémon properties read live data. The SDK checks the slot and
+  personality again before each operation. A stale record returns nil on
+  reads, rejects writes and reports false from `mon:IsValid()`. Refresh the
+  list after a party change. Keep scalar data in `Mod.Session`, not objects.
+- In a callback, set `mon.hp` (0 through maxHp), `mon.level` (1 through
+  100) or `mon.item`. Boxes derive level from experience and have no
+  current HP. Outside battle, `exp`, `friendship`, `move1` through
+  `move4` and `pp1` through `pp4` are writable. Level writes change
+  the level field only. To recalculate party stats from experience,
+  update `mon.exp` and call `mon:Recalculate()`. An invalid property
+  write raises a Lua error.
+- `mon:ToBox(box)`, `mon:TakeItem()`, `mon:Withdraw()` and `mon:Release()`
+  return whether the SDK accepted the request. The game applies queued
+  changes at a quiet moment. Release permanently removes a Pokémon.
+- `Game.GetPlayer()` exposes money, zone, badges, the SDK profile name
+  (possibly empty) and a position snapshot or nil when off the field.
+  Only money is writable. `Game.GetInventory():Count(id)` returns nil if
+  the bag is unavailable. `Game.GetInventory():Add(id, count)` defaults
+  to one and returns a boolean. The SDK has no item removal operation.
+- `Game.GetSpecies(id)`, `Game.GetItem(id)` and `Game.GetMove(id)` expose
+  read-only data, or nil if unavailable. Species stats are base values.
+- `Game.ShowMessage(text)` submits a message to the SDK. It cannot
+  guarantee display. `Game.Ask(text, tag)` queues a yes/no question and
+  returns a ticket or nil. Match `event.ticket` in `Mod.On("confirm.done", ...)`.
+  The answer is 1 for yes and 0 for no. Messages accept up to 512 UTF-8 bytes
+  and the game displays at most 128 code units.
+
+The build embeds [objects.lua](../../sdk/lua/objects.lua) into the runtime.
+After editing this SDK file or the ABI, run the generator above and rebuild.
+Mod scripts still reload without rebuilding.
+
+### Field scripts and battle effects
+
+`Game.RunScript(id)` queues an existing field script when the field is ready.
+Use a valid script ID for the current map. Match completion by ticket.
+The job belongs to the game and can outlive a Lua reload.
+
+```lua
+local Game = Mod.Game
+local function startScript(id)
+    Mod.Session.ticket = Game.RunScript(id)
+end
+
+Mod.On("script.done", function(event)
+    if event.ticket == Mod.Session.ticket then
+        Mod.Session.ticket = nil
+        print("Finished", event.script_id)
+    end
+end)
+```
+
+To inspect individual commands use `Mod.OnScript("field", opcode, callback)`
+or `"battle"` for the effect VM. The callback receives a command copy.
+Its `pc`, `opcode` and `nargs` are read only. Use `GetU8`, `GetU16`,
+`GetU32` and the matching setters with **zero-based byte offsets**.
+Values are little-endian. Out-of-bounds accesses reject the handler's changes.
+Return `Game.SCRIPT_REPLACE` or true to skip the game's implementation.
+Returning nothing lets the game execute the edited command.
+
+### Persistence
+
+`Mod.Storage.Load()` reads the SDK state for this save and namespace.
+It returns a binary string, an empty string on a new save, or nil on
+failure. `Mod.Storage.Store(bytes)` returns a boolean and accepts up to
+64 KiB. Call it from a callback such as `save.begin` to participate in the
+SDK's save cycle. It replaces the entire payload. Native code and Lua in
+a hybrid mod share this payload and must agree on its format.
+
+## UI extension
+
+`Mod.UI` is absent in builds without the UI extension.
+
+```lua
+local UI = Mod.UI
+if UI then
+    local label = UI.CreateFrame("Text", nil, UI.Parent)
+    label:SetStyle({width = 120, height = 16})
+    label:SetText(Mod.name)
+end
+```
+
+- Use `UI.CreateFrame(kind, nil, parent)` with `UI.Parent` or another widget.
+  Kinds are Frame, Panel, Text and Texture.
+- SetStyle accepts numeric width, height, padding, gap and flexGrow,
+  plus flexDirection (row or column), flexWrap (wrap or nowrap) and
+  alignItems (flex-start, center, flex-end or stretch).
+- SetText accepts up to 255 UTF-8 bytes. Give text and images explicit
+  dimensions. Contents clip to the box.
+- SetTexture accepts `game://ui/icons/bag` or `game://ui/icons/back`.
+  The host resolves these at draw time. Missing images draw nothing.
+
+## Field patrols
+
+Use one temporary, non-blocking avatar per Lua mod. The sprite is a field
+object code. Coordinates are absolute tiles in the specified zone. The
+route can repeat or play once. It does not check walls, other
+characters or map boundaries. Use a clear strip of level ground.
+
+```lua
+local Move = Mod.Game.Move
+local patrol = Mod.Game.Patrol({
+    zone = 391, sprite = 4, x = 4, z = 3,
+    steps = Move.loop({
+        Move.right(3), Move.wait(60),
+        Move.left(3), Move.wait(60),
+    }),
+})
+Mod.OnFrame(patrol)
+```
+
+Use `Move.loop({...})` for a closed route. The last step must return to
+the starting tile. A plain step list still behaves as a loop.
+Use `steps = Move.sequence({Move.down(3), Move.wait(30), Move.right(1)})`
+to play once and hold the final tile. Re-entering the zone or reloading
+the mod starts the sequence again.
+
+Call the returned function once in your existing frame handler if you
+already have one. Walk counts are tiles. Wait counts are game ticks.
+Use `up` and `down` for the Z axis. A successful reload restarts at the
+origin. Invalid routes fail at load time and keep the last valid patrol.
+The avatar has no dialogue or collision and does not control an existing
+story character. See `sdk/lua/types/patrol.lua` for the editor types.
+
+
+## Lua errors in game
+
+With Lua UI enabled, the bottom of the screen shows the last error for each
+mod, including the mod name, the failing callback or load phase and the Lua
+source location when available. This also works if a mod has no UI or fails
+on its first load. A failed reload keeps the previous instance running.
+A callback error disables that callback. Save a corrected Lua file to reload
+the mod and clear its error. The log retains the full message.

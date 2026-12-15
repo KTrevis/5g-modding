@@ -1,0 +1,34 @@
+/*
+ * function: func_021B1588
+ * address: 0x021B1588
+ * packet: pkt_ov013_021B1588
+ * region: ov013
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: arm
+ * status: DIFF
+ * residual: DIFF 172/172 bytes, 26 concrete bytes differ; table relocation resolved.
+ * evidence: fresh mask helper gave 176/120 and struct normalization 200/176, both rejected; mask self-assignment tied 26. Enum mask type check tied 26. Mask and clip/segment colours remain swapped.
+ * checks: 1 no external callees; signed segment-search loads checked; 2 fresh matched 1688 is a different encoder with no mu-law twin; 3 enum 0x7f/0xff mask compiled and tied 26, const short source retained; 4 inline-allocation, no-code self-assignment and reused-local idioms read; 5 full directory and fresh ov013 neighbours reread, no addressed stack aggregate; next hypothesis inline clip parameter type from independently established vendor evidence.
+ * permuter: first recorded budget-300 baseline agreed and search consumed without improvement; not repeated.
+ * prior evidence: encode/clip helpers, reused clip/segment local, u8 mask and const source/table tied 26. Narrow inline return adds four bytes; omitted contested data overlay hint resolves table.
+ * symbols:
+ *   d_021B3C28 0x021B3C28 data a4
+
+ */
+extern const int d_021B3C28[8];
+static inline int seg_search(int v,const int *tab,int size) { int i; for(i=0;i<size;i++) if(v<=*tab++)return i; return size; }
+static inline int clip(int s) { if(s>8159)s=8159; return s; }
+static inline int encode(short sample) {
+ int s,seg; unsigned char mask;
+ s=sample>>2;
+ if(s<0){mask=0x7f;s=-s;}else mask=0xff;
+ seg=8159; if(s>seg)s=seg;
+ seg=seg_search(s+0x21,d_021B3C28,8);
+ if(seg>=8)return 0x7f^mask;
+ return ((seg<<4)|(((s+0x21)>>(seg+1))&0xf))^mask;
+}
+void func_021B1588(unsigned char *dst,const short *src,unsigned int n) {
+ unsigned int i; for(i=0;i<n;i++) dst[i]=encode(src[i]);
+}

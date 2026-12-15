@@ -1,0 +1,41 @@
+pkt_0206DC00 (0x0206DC00..0x0206DF14), wave4-3
+Nothing filed and nothing parked: this packet has three open functions and all
+three are over the 128-byte budget (0x0206DC00, 404 bytes; 0x0206DDA4, 220;
+0x0206DE88, 132).
+
+The three gaps between them (0x0206DD94..0x0206DDA4, 0x0206DE80..0x0206DE88,
+0x0206DF0C..0x0206DF14) are literal pools, not unlabelled leaves - checked byte
+by byte with match.py show.  There is therefore nothing in this range to file
+at this budget and no shard exists for it.
+
+The same is true of the two containers on either side of it that this lane did
+not own: 0x0206DF14 is pkt_0206DB40's last function and 0x0206DB80 is the next
+packet's.
+re-verified 2026-09-21: no recoverable source in this note
+
+==============================================================================
+APPENDED 2026-09-22 (wave 8, second lane on pkt_0206BEA0): CLOSED
+==============================================================================
+func_0206DC00 (NNS_G3dGeSendDL) is byte-correct and parked MATCH in src/pending/func_0206DC00.c. It is blocked on two TWL-only bl targets (0x027300F0, 0x0272FEF4), which no listing labels, and on the unlabelled DMA-callback leaf at 0x0206DBF4. func_0206DDA4 in this range is EXACT.
+
+==============================================================================
+2026-09-23, wave 13 leftovers lane: re-verified, still MATCH
+==============================================================================
+src/pending/func_0206DC00.c re-verified under ../2.0/sp2: MATCH, 420 bytes,
+every concrete byte right, 11 of 14 relocations resolved.  Still blocked on
+three sites, unchanged: PC24 0x027300F0 and 0x0272FEF4 (TWL-ltd code outside
+every delinked region, no label) and ABS32 0x0206DBF4 (an unlabelled 12-byte
+leaf inside func_0206DBDC's listing extent).  layout/symbols_sdk.txt names
+0x0206DBF4 (NHTTPi_InitRequestInfo) but layout/symbols_sdk.json does not,
+so the `sdk` class does not fire; the .txt row looks like a stale false
+signature hit.  Seeding 0x0206DBF4 in layout/function_starts.txt remains the
+integrator action that clears one of the three.
+
+==============================================================================
+2026-09-23, wave 16 (dec2num + NNS lane)
+==============================================================================
+The DMA-completion leaf 0x0206DBF4 (mov r1,#0; str r1,[r0]; bx lr) is filed
+EXACT as src/matched/func_0206DBF4.c (1.1p1, shard pkt_0206DC00).  With it
+func_0206DC00's ABS32 site resolves as `matched`: the pending file is MATCH
+with 12 of 14 relocations resolved, capped only by the two TWL-ltd PC24
+targets 0x027300F0 / 0x0272FEF4.  Integrator: seed 0x0206DBF4 (ARM).

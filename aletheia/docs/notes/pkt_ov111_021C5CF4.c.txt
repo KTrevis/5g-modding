@@ -1,0 +1,56 @@
+/*
+ * function: func_021C5CF4
+ * address:  0x021C5CF4
+ * packet:   pkt_ov111_021C5CF4
+ * region:   ov111
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * residual: 190 versus196 bytes; 125 concrete bytes differ; no relocations.
+ * checks: 1 no calls; all eight inputs live; 2 own 5DB8 and current ov111 neighbours confirm signed coordinates/clipping; 3 enum k, enum mode, long w/h and long side all 190/125; no narrower coordinate evidence; 4 guard/cross-jump/zero-counter idioms read, prior structural variants exhausted; 5 fresh full idiom listing/neighbours read, no passed stack aggregate. Prior seed8502 types300 permuter consumed, rejected structural mutants, never repeated.
+ * permuter: prior seed8502 types300 consumed; best680 asm/73 byte diff, no structural gain; never repeated.
+ * blockers: guard skip trampolines and k/xx register allocation; three nongaining renewed variants.
+ *
+ * symbols:
+
+ *
+ * Addresses are Black-image addresses.
+ */
+
+typedef unsigned char u8;
+
+void func_021C5CF4(u8 *dst, const u8 *src, long x, long y, int w, int h, int mode, long side)
+{
+    int j;
+    int i;
+    int k = 0;
+    int xx;
+    int yy;
+    int ofs;
+
+    for (j = 0; j < 4; j++) {
+        yy = y + j;
+        for (i = 0; i < 4; i++, k++) {
+            xx = x + i;
+            if (xx < 0 || yy < 0) {
+                continue;
+            }
+            if (xx >= w || yy >= h) {
+                continue;
+            }
+            if (mode == 1) {
+                if ((side == 0 && xx >= 0x60) || (side == 1 && xx <= 0x5F)) {
+                    continue;
+                }
+            }
+            ofs = xx % 8 + ((yy % 8) * 8 + (xx / 8 + (yy / 8) * 0x18) * 64);
+            if (src[k] == 1) {
+                dst[ofs] = 7;
+            } else if (src[k] == 2) {
+                dst[ofs] = 0;
+            }
+        }
+    }
+}

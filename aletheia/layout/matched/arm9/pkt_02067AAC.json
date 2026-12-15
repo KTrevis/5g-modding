@@ -1,0 +1,70 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02067AAC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNS_G2dSetRndCoreOamRegisterFunc",
+   "address": "0x02067AAC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02067AAC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G2dSetRndCoreAffineOverwriteMode",
+   "address": "0x02067AB8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02067AB8.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02067B40",
+   "address": "0x02067B40",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02067B40.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "NNS_G2dSetRndCore3DSoftSpriteZvalue",
+    "NNS_G2dSetRndCoreSurface",
+    "NNSi_G2dIsRndCoreFlipH",
+    "NNSi_G2dIsRndCoreFlipV"
+   ],
+   "addresses": [
+    "0x02067B40",
+    "0x02067B48",
+    "0x02067B50",
+    "0x02067B64"
+   ]
+  },
+  {
+   "name": "NNS_G2dSetRndCoreFlipMode",
+   "address": "0x02067B78",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02067B78.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

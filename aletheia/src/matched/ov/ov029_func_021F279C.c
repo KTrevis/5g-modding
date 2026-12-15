@@ -1,0 +1,27 @@
+/*
+ * function: C_GEAR_Create
+ * address: 0x021F279C
+ * packet: pkt_ov029_021F279C
+ * region: ov029
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: EXACT
+ * symbols:
+ *   func_02030734 0x02030734 arm
+ *   C_GEAR_Init 0x021F251C thumb ov029
+ *   d_021F3554 0x021F3554 data a4
+ */
+typedef unsigned int u32;
+typedef unsigned char u8;
+extern int d_021F3554;
+extern void *func_02030734(u32 heapId, u32 size, int clear, const char *site, unsigned short tag);
+extern void C_GEAR_Init(u8 *, int, int, int, int);
+void *C_GEAR_Create(int a, int b, int c, int d)
+{
+    u8 *p;
+    p = func_02030734(0x70, 0x468, 1, (const char *)&d_021F3554, 0x1147);
+    C_GEAR_Init(p, a, b, c, d);
+    return p;
+}

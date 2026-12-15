@@ -1,0 +1,106 @@
+"""Run an opt-in Pokemon Black smoke test on copies of a zone 391 save and both mods."""
+import argparse
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def replace(path, source):
+    pending = path.with_suffix(".tmp")
+    pending.write_text(source, encoding="utf-8")
+    pending.replace(path)
+
+
+def run(args, temp):
+    profile = temp / "profile"
+    (profile / "saves").mkdir(parents=True)
+    shutil.copyfile(args.save, profile / "saves/pokeblack.sav")
+    (profile / "settings.ini").write_text("[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n")
+    for name in ("patrol", "session-clock"):
+        shutil.copytree(ROOT.parent / "mods" / name, temp / name)
+    patrol = temp / "patrol/main.lua"
+    clock = temp / "session-clock/main.lua"
+    original = patrol.read_text()
+    # Instrument each example in its own VM, keeping its actual frame handler.
+    def probe(source, checks):
+        return """
+local register = Mod.OnFrame
+Mod.OnFrame = function(callback)
+    register(function(t)
+        callback(t)
+        %s
+    end)
+end
+""" % checks + source
+
+    replace(patrol, probe(original, "if t == 1000 then print('old-patrol-alive') end") + """
+Mod.OnLoad(function(reason) print('patrol-load', reason) end)
+Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
+""")
+    replace(clock, probe(clock.read_text(),
+                         "if t == 1000 or t == 1200 then print('clock', t, Mod.Session.ticks, Mod.Game.Zone()) end"))
+    cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
+           "--mod", f"{temp / 'session-clock'};{temp / 'patrol'}", "--volume", "0",
+           "--frames", "1320", "--screenshot", "910,1060,1250", "--screenshot-dir", temp]
+    if args.window:
+        cmd.extend(["--window", "--windowed", "--layout", "one"])
+    for frame in range(40, 531, 35):
+        cmd.extend(["--press", f"A@{frame}:4"])
+    log = temp / "game.log"
+    with log.open("wb") as stream:
+        game = subprocess.Popen(cmd, cwd=temp, stdout=stream, stderr=subprocess.STDOUT)
+        try:
+            def checkpoint(frame):
+                deadline = time.monotonic() + 60
+                while not (temp / f"eidos_boot_frame{frame}.png").exists():
+                    if game.poll() is not None or time.monotonic() > deadline:
+                        raise RuntimeError(f"Missed frame {frame}")
+                    time.sleep(0.005)
+
+            checkpoint(910)
+            replace(patrol, "local M = Mod.Game.Move\nMod.Game.Patrol({zone=391,sprite=4,"
+                    "x=3,z=4,steps=M.loop({M.down(3)})})")
+            checkpoint(1060)
+            replace(patrol, original + """
+Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
+""")
+            if game.wait(timeout=60):
+                raise RuntimeError("Game exited with an error")
+        finally:
+            if game.poll() is None:
+                game.kill()
+                game.wait()
+    output = log.read_text(errors="replace")
+    expected = ["patrol-load\tload", "main.lua:2: Loop ends at (3, 7)", "old-patrol-alive", "clock\t1000\t1000\t391",
+                "patrol-recovered\treload", "patrol-unload\treload", "clock\t1200\t1200\t391"]
+    for marker in expected:
+        if output.count(marker) != 1:
+            raise RuntimeError(f"Expected one occurrence of {marker!r}")
+    if output.count("Lua error |") != 1 or not (temp / "eidos_boot_frame1250.png").stat().st_size:
+        raise RuntimeError("Unexpected Lua errors or missing final capture")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", type=Path, default=ROOT / "build-play/run/host/eidos")
+    parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--save", type=Path, required=True)
+    parser.add_argument("--window", action="store_true")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="eidos-reload-") as directory:
+        temp = Path(directory)
+        try:
+            run(args, temp)
+        except Exception:
+            if (temp / "game.log").exists():
+                print((temp / "game.log").read_text(errors="replace")[-3000:])
+            raise
+    print("Hot reload OK: rejected loop, recovery, cleanup and independent clock in zone 391")
+
+
+if __name__ == "__main__":
+    main()

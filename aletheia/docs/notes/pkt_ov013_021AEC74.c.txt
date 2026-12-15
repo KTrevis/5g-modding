@@ -1,0 +1,58 @@
+/*
+ * function: func_021AEC74
+ * address: 0x021AEC74
+ * packet: pkt_ov013_021AEC74
+ * region: ov013
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 own 021B1F2C/021B20B0/021B1F54 rederive arities 1/2/1; 2 021AECC4/021AEDEC/021AEE14/021AF13C reread, no twin; 3 const Node local and unsigned-long input both unchanged 80/24, input stays full-width; 4 enum-zero/enum-return/const-record idioms read; 5 unfiltered idiom directory and ov013 neighbours refreshed, no stack object residue. Next unrun hypothesis: explicit distinct success/failure labels preserving the original entry-path branch.
+ * Final wave76 retry: duplicated per-path call expands to 104 bytes;
+ * compound null/allocation guard stays 80/24. Retain the original best C.
+ * All four relocations resolve; consumed once-300 permuter not repeated.
+ * Renewed wave75: corrected input i removes 3 original byte differences;
+ * remaining 24 bytes are zero hoist, p register and merge-path shape.
+ * Enum zero/return and integer field/local types were unchanged DIFF24.
+ * Permuter baseline emitted and fixed-one confirmed DIFF24, 80B, 4/4 resolved;
+ * once-300 --types search best remained DIFF24 with no winning mutations.
+ * Final clean pointer spelling reconfirmed DIFF24; no volatile or assumptions.
+ * symbols:
+ *   d_021B3C80 0x021B3C80 data ov013 a4
+ *   func_021B1F2C 0x021B1F2C arm ov013
+ *   func_021B20B0 0x021B20B0 arm ov013
+ *   func_021B1F54 0x021B1F54 arm ov013
+ */
+typedef unsigned char u8;
+struct Node;
+
+struct W {
+    u8 pad[0x1A1C];
+    struct Node *f1A1C;
+};
+
+extern struct W *d_021B3C80;
+
+extern struct Node *func_021B1F2C(unsigned int i);
+extern int func_021B20B0(int p, int x);
+extern int func_021B1F54(struct Node *p);
+
+int func_021AEC74(unsigned int i)
+{
+    struct Node *p = d_021B3C80->f1A1C;
+
+    if (p == 0) {
+        p = func_021B1F2C(i);
+        if (p == 0) {
+            return 0;
+        }
+    }
+    if (func_021B20B0((int)p, 0) != 0) {
+        func_021B1F54(p);
+        d_021B3C80->f1A1C = 0;
+        return 0;
+    }
+    d_021B3C80->f1A1C = p;
+    return 1;
+}

@@ -1,0 +1,83 @@
+/*
+ * function: gpiSendFromBuffer
+ * address:  0x0218998C
+ * packet:   pkt_0219091C
+ * region:   ov009
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * gpiSendFromBuffer: push outputBuffer's pending bytes [pos, len) at the
+ * socket through gpiSendData (gpiSendData), looping until nothing more is
+ * sent or the buffer is drained.  With clipSentData the sent prefix is
+ * memmoved out and len shrinks; otherwise pos advances.  Publishes the new
+ * len/pos and, when connClosed is non-NULL, the closed flag.
+ *
+ * GPIBuffer here is DWC's field order {buffer, size, len, pos}: gpiAppendCharToBuffer
+ * treats +4 as size and +8 as len, while this routine reads len at +8 and
+ * pos at +0xc.
+ *
+ * symbols:
+ *   gpiSendData  0x021894D8  arm  ov009
+ *   memmove  0x02092364  arm
+ */
+
+typedef struct {
+    char *buffer;
+    int size;
+    int len;
+    int pos;
+} GPIBuffer;
+
+extern int gpiSendData(int *connection, int sock, char *buffer, int bufferLen,
+                         int *closed, int *sent, char *id);
+extern void *memmove(void *dest, const void *src, unsigned int n);
+
+int gpiSendFromBuffer(int *connection, int sock, GPIBuffer *outputBuffer,
+                  int *connClosed, int clipSentData, char *id)
+{
+    int closed;
+    int sent;
+    int total;
+    int remaining;
+    char *buffer;
+    int pos;
+    int len;
+    int result;
+
+    buffer = outputBuffer->buffer;
+    len = outputBuffer->len;
+    pos = outputBuffer->pos;
+    remaining = len - pos;
+    total = 0;
+
+    if (remaining == 0)
+        return 0;
+
+    do {
+        result = gpiSendData(connection, sock, &buffer[pos + total], remaining, &closed, &sent, id);
+        if (result != 0)
+            return result;
+        if (sent) {
+            total += sent;
+            remaining -= sent;
+        }
+    } while (sent && remaining);
+
+    if (clipSentData) {
+        if (total > 0) {
+            memmove(buffer, &buffer[total], remaining + 1);
+            len -= total;
+        }
+    } else {
+        pos += total;
+    }
+
+    outputBuffer->len = len;
+    outputBuffer->pos = pos;
+    if (connClosed != 0)
+        *connClosed = closed;
+    return 0;
+}

@@ -1,0 +1,318 @@
+/*
+ * function: func_0202271C
+ * address:  0x0202271C
+ * packet:   pkt_0202271C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF (documented near miss)
+ * symbols:
+ *   data_020A73D0  0x020A73D0  data
+ *   data_0209F570  0x0209F570  data
+ *   func_020222A8  0x020222A8  thumb
+ *   func_020238B4  0x020238B4  thumb
+ *   func_0202390C  0x0202390C  thumb
+ *
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+extern u8  data_020A73D0[];
+extern const u8 data_0209F570[];
+
+extern void func_020222A8(u32 v);
+extern void func_020238B4(void *o, const void *src);
+extern void func_0202390C(void *o);
+
+void func_0202271C(u8 *o)
+{
+    if (*(u32 *)(o + 0xc) != 0) {
+        func_0202390C(o);
+        return;
+    }
+    *(u32 *)data_020A73D0 = (u32)data_0209F570;
+    func_020222A8(*(u16 *)(o + 0x24));
+    func_020238B4(o, data_020A73D0);
+    *(u32 *)(o + 0x28) = 1;
+    *(u32 *)(o + 0x2c) = 0;
+}
+
+/*
+ * NEAR MISS (DIFF)
+ */
+
+======================================================================
+// 0x0202271c  func_0202271C  size 46  isa thumb
+// verdict: DIFF
+//   +0030 ABS32 func_0209F570          -> unresolved: 0209F570 (arm, from header) has no witness outside 0202271C..02022758
+//   * +0038    strb r0, [r2, #0xf]                    | strb r0, [r4, #0xf]                    <- ABS32 g_020A73E0 [resolved: literal]
+/*
+ * function: func_0202271C
+ * address:  0x0202271C
+ * packet:   pkt_0202271C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_020222A8  0x020222A8  thumb
+ *   func_020238B4  0x020238B4  thumb
+ *   func_0202390C  0x0202390C  thumb
+ *   func_0209F568  0x0209F568  arm
+ *   func_0209F56C  0x0209F56C  arm
+ *   func_0209F570  0x0209F570  arm
+ *   func_0209F574  0x0209F574  arm
+ *   g_020A73D0     0x020A73D0  data
+ *   g_020A73E0     0x020A73E0  data
+ *   g_020A73F0     0x020A73F0  data
+ *   g_020A73F8     0x020A73F8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+
+struct T {
+    u8  pad00[0xc];
+    u32 f0c;
+    u8  pad10[0x14];
+    u16 f24;
+    u8  pad26[2];
+    u32 f28;
+    u32 f2c;
+};
+
+struct G {
+    u32 f00;
+    u8  pad04[0xc];
+    u32 f10;
+    u8  pad14[0xc];
+    u32 f20;
+    u32 pad24;
+    u32 f28;
+};
+
+extern void func_020222A8(u32 v);
+extern void func_020238B4(struct T *p, void *g);
+extern void func_0202390C(struct T *p);
+extern void func_0209F568(void);
+extern void func_0209F56C(void);
+extern void func_0209F570(void);
+extern void func_0209F574(void);
+extern struct G g_020A73D0;
+extern char g_020A73E0[];
+extern char g_020A73F0[];
+extern char g_020A73F8[];
+
+void func_0202271C(struct T *p)
+{
+    if (p->f0c == 0) {
+        g_020A73D0.f00 = (u32)func_0209F570;
+        func_020222A8(p->f24);
+        func_020238B4(p, g_020A73E0);
+        p->f28 = 1;
+        p->f2c = 0;
+    } else {
+        func_0202390C(p);
+    }
+}
+======================================================================
+// 0x02022758  func_02022758  size 44  isa thumb
+// verdict: DIFF
+//   +002C ABS32 func_0209F56C          -> unresolved: 0209F56C (arm, from header) has no witness outside 02022758..02022790
+//   * +0034    strb r0, [r4, #0xf]                    | strb r0, [r6, #0xf]                    <- ABS32 g_020A73F0 [resolved: literal]
+/*
+ * function: func_02022758
+ * address:  0x02022758
+ * packet:   pkt_0202271C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_020222A8  0x020222A8  thumb
+ *   func_020238B4  0x020238B4  thumb
+ *   func_0202390C  0x0202390C  thumb
+ *   func_0209F568  0x0209F568  arm
+ *   func_0209F56C  0x0209F56C  arm
+ *   func_0209F570  0x0209F570  arm
+ *   func_0209F574  0x0209F574  arm
+ *   g_020A73D0     0x020A73D0  data
+ *   g_020A73E0     0x020A73E0  data
+ *   g_020A73F0     0x020A73F0  data
+ *   g_020A73F8     0x020A73F8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+
+struct T {
+    u8  pad00[0xc];
+    u32 f0c;
+    u8  pad10[0x14];
+    u16 f24;
+    u8  pad26[2];
+    u32 f28;
+    u32 f2c;
+};
+
+struct G {
+    u32 f00;
+    u8  pad04[0xc];
+    u32 f10;
+    u8  pad14[0xc];
+    u32 f20;
+    u32 pad24;
+    u32 f28;
+};
+
+extern void func_020222A8(u32 v);
+extern void func_020238B4(struct T *p, void *g);
+extern void func_0202390C(struct T *p);
+extern void func_0209F568(void);
+extern void func_0209F56C(void);
+extern void func_0209F570(void);
+extern void func_0209F574(void);
+extern struct G g_020A73D0;
+extern char g_020A73E0[];
+extern char g_020A73F0[];
+extern char g_020A73F8[];
+
+void func_02022758(struct T *p)
+{
+    if (p->f0c == 0) {
+        g_020A73D0.f10 = (u32)func_0209F56C;
+        func_020222A8(p->f24);
+        func_020238B4(p, g_020A73F0);
+        p->f28 = 0;
+        p->f2c = 0;
+    } else {
+        func_0202390C(p);
+    }
+}
+
+
+========================================================================
+
+func_0202271C @ 0x0202271C  -- DIFF residue (lane 2, 0-64 byte band)
+
+Compiler 1.1p1, -O4,p -proc arm946e, thumb.  Everything
+outside the rows at the bottom is byte-identical, so this is
+a near miss, not a codegen failure.  Residue: four bytes: the leading store of the table word is ordered
+    differently against the u16 load.
+
+---- source (scratch/lane2/func_0202271C.c) ----
+/*
+ * function: func_0202271C
+ * address:  0x0202271C
+ * packet:   pkt_0202271C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ * symbols:
+ *   sub_0209F570_Obj  0x0209F570  data
+ *   sub_020A73D0_Sys  0x020A73D0  data
+ */
+
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+extern char sub_0209F570_Obj[];
+extern char sub_020A73D0_Sys[];
+extern void func_020222A8(u16 a0);
+extern void func_020238B4(char *a0, int a1);
+extern void func_0202390C(char *a0);
+
+void func_0202271C(char *p)
+{
+    if (*(u32 *)(p + 0xc) != 0) {
+        func_0202390C(p);
+        return;
+    }
+    *(u32 *)sub_020A73D0_Sys = (u32)sub_0209F570_Obj;
+    func_020222A8(*(u16 *)(p + 0x24));
+    func_020238B4(p, (int)sub_020A73D0_Sys);
+    *(u32 *)(p + 0x28) = 1;
+    *(u32 *)(p + 0x2c) = 0;
+}
+
+---- mismatching rows (ORIGINAL | COMPILED) ----
+* +0000 push {r4, lr} | push {r3, r4, r5, lr}
+* +0008 bne #0x2022744 | beq #0x202272c
+* +000A ldr r1, [pc, #0x24] | bl #0x202390c <- THM_CALL func_0202390C [resolved: label]
+* +000C ldr r0, [pc, #0x24] | f1 f8
+* +000E str r1, [r0] | pop {r3, r4, r5, pc}
+* +0010 ldrh r0, [r4, #0x24] | ldr r0, [pc, #0x1c]
+* +0012 bl #0x20222a8 | ldr r5, [pc, #0x20]
+* +0014 bb fd | str r0, [r5]
+* +0016 ldr r1, [pc, #0x20] | ldrh r0, [r4, #0x24]
+* +0018 adds r0, r4, #0 | bl #0x20222a8 <- THM_CALL func_020222A8 [resolved: label]
+* +001A bl #0x20238b4 | b8 fd 20 1c
+* +001C bd f8 | adds r0, r4, #0
+* +001E movs r0, #1 | adds r1, r5, #0
+* +0020 str r0, [r4, #0x28] | bl #0x20238b4 <- THM_CALL func_020238B4 [resolved: label]
+* +0022 movs r0, #0 | ba f8
+* +0024 str r0, [r4, #0x2c] | movs r0, #1
+* +0026 pop {r4, pc} | str r0, [r4, #0x28]
+* +0028 bl #0x202390c | movs r0, #0
+* +002A e2 f8 | str r0, [r4, #0x2c]
+* +002C pop {r4, pc} | pop {r3, r4, r5, pc}
+~ +0030 sbcs r2, r0, #0x890000 | movs r0, r0 <- ABS32 sub_0209F570_Obj [wildcard]
+~ +0032 09 02 | movs r0, r0
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_0202271C.c:38: declaration syntax error
+
+================================================================
+APPENDED 2026-09-23, wave 15 tail lane (wipe.c)
+================================================================
+0x02022758, 0x02022790, 0x020227CC are EXACT (src/matched): 0x0209F568..74
+are rodata words, declared `data` they resolve sole-ref/self.  The table
+pointer is stored into and passed as `&g_020A73D0.fNN`.
+0x0202271C (slot f00) stays DIFF: the store address and the passed
+address are both g_020A73D0+0, 1.1p1 CSEs them into r5 (push {r3,r4,r5,lr},
+9 bytes out); ../2.0/sp2 and sp2p2 reload but share ONE pool word where the
+image has two (1 byte out, the second ldr's offset).  Passing
+`&g_020A73D0` instead of `&g_020A73D0.f00` changes nothing.
+Best source: the sibling template (src/matched/func_02022758.c) with f00,
+d_0209F570 and `p->f28 = 1`.
+
+================================================================
+APPENDED 2026-09-23, wave 16 tail lane (wipe.c)
+================================================================
+FRONTEND-PINS check for 0x0202271C.  The image has the "kept constants"
+tell (the address g_020A73D0 is re-materialised from the pool for the
+second use where 1.1p1 keeps it in r5 and pushes one register wider), so a
+2.0 pin is justified by the table, but no 2.0 build reaches EXACT: every
+one tried (base, sp1p7, sp2, sp2p2, sp2p3, sp2p4) is 1 byte out, the second
+`ldr r1, [pc, #..]` offset, because each dedups the two references into ONE
+pool word where the image carries 0x020A73D0 twice (pool 0x02022750 and
+0x02022754).  Passing `&g_020A73D0` against a `.f00` store does not split
+the pool entry under 1.1p1 or sp2.  Not pinned.  The duplicate pool word
+says the two references are distinct relocations in the original (two
+symbols, or two addends that fold to the same address); that is the next
+lever, not the front end.
+
+================================================================
+APPENDED 2026-09-24, wave 18 lane ties_b: 0x0202271C CLOSED, EXACT
+================================================================
+The duplicate pool word is two source names. The func_02022758 template
+with f00 / d_0209F570 / `p->f28 = 1` is 9 out under 1.1p1; `&g.f10 - 4`,
+`(u8 *)&g + 0x10 - 0x10` and `*(u32 *)&g` for the store all stay at 9 (the
+front end folds them to one relocation). A second extern `g_wipe_slot0` at
+0x020A73D0 for the argument is EXACT under 1.1p1 (and ../2.0/sp2), the same
+reading as src/matched/func_02023F98.c. Filed as src/matched/func_0202271C.c.

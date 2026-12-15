@@ -1,0 +1,111 @@
+/*
+ * function: func_021B01FC
+ * address: 0x021B01FC
+ * packet: pkt_ov013_021B01FC
+ * region: ov013
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: arm
+ * status: DIFF
+ * Two-bit ADPCM encoder: four s16 samples per output byte, low pair first.
+ * residual: DIFF 576/576 bytes, 272 concrete bytes differ; both table relocations resolved.
+ * evidence: reusing the int sample parameter for encoded code gave 273, versus 279 for pointer helper/long count; s16 reused parameter gave 274. Long index and nonconst source stayed 273.
+ * permuter: first typed budget-300 pass emitted baseline 273 and best 272; initialized temporaries for the second/final sample and commuted final OR retained. Fresh one verified 272. Calls and src increments remain sequential; code values are 0..3, so u8 intermediates preserve values.
+ * prior evidence: accumulated byte, src++ calls and separate np preserve size/frame; pred-read and extern order, step-load placement, add spelling and final OR already tried. A four-sample j-loop was 252 bytes and not unrolled.
+ * checks: 1 no out-of-line calls; 2 exact own-overlay decoder and 021B043C/021B04A8 wrappers reread, no exact encoder twin; 3 enum index, long sample and long np all unchanged 576/272; 4 inline/width/table/long-index idioms read; 5 unfiltered idiom directory and ov013 neighbours refreshed, scalar frame has no addressed stack aggregate. Next unrun hypothesis: typed inline boundary around the final packed-byte expression.
+ * Final wave76 retry: sample/state helper argument reversal also stays
+ * 576/272. All new spellings tie; best initialized-temporary C retained.
+ * Both relocations resolve; consumed once-300 search not repeated.
+ * symbols:
+ *   d_021B3A00     0x021B3A00  data  ov013  a1
+ *   d_021B3A1C     0x021B3A1C  data  ov013  a2
+ */
+typedef unsigned char u8;
+typedef signed char s8;
+typedef short s16;
+typedef unsigned int u32;
+typedef struct AdpcmState
+{
+  s16 pred;
+  u8 index;
+} AdpcmState;
+extern const s16 d_021B3A1C[89];
+extern const s8 d_021B3A00[4];
+inline static u8 Adpcm2EncodeSample(AdpcmState *st, int sample)
+{
+  int idx;
+  int pred;
+  int diff;
+  int step;
+  int np;
+  pred = st->pred;
+  idx = st->index;
+  step = d_021B3A1C[idx];
+  diff = sample - pred;
+  if (diff < 0)
+  {
+    sample = 2;
+    diff = -diff;
+  }
+  else
+  {
+    sample = 0;
+  }
+  if (diff >= step)
+  {
+    sample |= 1;
+  }
+  if (!(sample & 1))
+  {
+    step = 0;
+  }
+  if (sample & 2)
+  {
+    step = -step;
+  }
+  np = pred + step;
+  if (np < (-32768))
+  {
+    np = -32768;
+  }
+  if (np > 32767)
+  {
+    np = 32767;
+  }
+  idx += d_021B3A00[sample];
+  if (idx < 0)
+  {
+    idx = 0;
+  }
+  else
+    if (idx > 88)
+  {
+    idx = 88;
+  }
+  st->pred = (s16) np;
+  st->index = idx;
+  return sample;
+}
+
+void func_021B01FC(u8 *dst, const s16 *src, u32 n, AdpcmState *st)
+{
+  u32 i;
+  u32 count;
+  u8 b;
+  u8 tmp;
+  u8 tmp1;
+  u8 tmp2;
+  count = n / 4;
+  for (i = 0; i < count; i++)
+  {
+    b = Adpcm2EncodeSample(st, *(src++));
+    tmp2 = Adpcm2EncodeSample(st, *(src++));
+    tmp1 = tmp2 << 2;
+    b |= (u8) tmp1;
+    b |= (u8) (Adpcm2EncodeSample(st, *(src++)) << 4);
+    tmp = (u8) (Adpcm2EncodeSample(st, *(src++)) << 6);
+    *(dst++) = tmp | b;
+  }
+
+}

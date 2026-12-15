@@ -1,0 +1,815 @@
+/*
+ * file:     gx_vramcnt.c
+ * unit:     yes
+ * function: GX_VRAMCNT_SetLCDC_, GX_SetBankForBG, GX_SetBankForOBJ, GX_SetBankForBGExtPltt, GX_SetBankForOBJExtPltt, GX_SetBankForTex, GX_SetBankForTexPltt, GX_SetBankForClearImage, GX_SetBankForARM7, GX_SetBankForLCDC, GX_SetBankForSubBG, GX_SetBankForSubOBJ, GX_SetBankForSubBGExtPltt, GX_SetBankForSubOBJExtPltt, resetBankForX_, GX_ResetBankForBG, GX_ResetBankForOBJ, GX_ResetBankForBGExtPltt, GX_ResetBankForOBJExtPltt, GX_ResetBankForTex, GX_ResetBankForTexPltt, GX_ResetBankForClearImage, GX_ResetBankForSubBG, GX_ResetBankForSubOBJ, GX_ResetBankForSubBGExtPltt, GX_ResetBankForSubOBJExtPltt, disableBankForX_, GX_DisableBankForBG, GX_DisableBankForOBJ, GX_DisableBankForBGExtPltt, GX_DisableBankForOBJExtPltt, GX_DisableBankForTex, GX_DisableBankForTexPltt, GX_DisableBankForClearImage, GX_DisableBankForARM7, GX_DisableBankForLCDC, GX_DisableBankForSubBG, GX_DisableBankForSubOBJ, GX_DisableBankForSubBGExtPltt, GX_DisableBankForSubOBJExtPltt, GX_GetBankForOBJ, GX_GetBankForOBJExtPltt, GX_GetBankForTex, GX_GetBankForLCDC, GX_GetBankForSubOBJ, GX_GetBankForSubOBJExtPltt
+ * address:  0x0207FD34
+ * region:   arm9
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * symbols:
+ *   gGXState             0x02150E4C  data
+ *   g_02150E4C 0x02150E4C data
+ *   GX_VRAMCNT_SetLCDC_ 0x0207FD34 arm
+ *   g_02150E5A 0x02150E5A data
+ *   g_02150E5C 0x02150E5C data
+ *   g_02150E62 0x02150E62 data
+ *   g_02150E64 0x02150E64 data
+ *   OSi_UnlockVram    0x02087EDC  arm
+ *   GXi_VRamLockId    0x02150E0E  data
+ *   disableBankForX_   0x02080A18  arm
+ */
+#define reg_GX_VRAMCNT_A (*(vu8 *)REG_VRAMCNT_A_ADDR)
+#define reg_GX_VRAMCNT_B (*(vu8 *)REG_VRAMCNT_B_ADDR)
+#define reg_GX_VRAMCNT_C (*(vu8 *)REG_VRAMCNT_C_ADDR)
+#define reg_GX_VRAMCNT_D (*(vu8 *)REG_VRAMCNT_D_ADDR)
+#define reg_GX_VRAMCNT_E (*(vu8 *)REG_VRAMCNT_E_ADDR)
+#define reg_GX_VRAMCNT_F (*(vu8 *)REG_VRAMCNT_F_ADDR)
+#define reg_GX_VRAMCNT_G (*(vu8 *)REG_VRAMCNT_G_ADDR)
+#define reg_GX_VRAMCNT_H (*(vu8 *)REG_VRAMCNT_H_ADDR)
+#define reg_GX_VRAMCNT_I (*(vu8 *)REG_VRAMCNT_I_ADDR)
+#define VRAMCNT_LCDC 0x80
+#define VRAMCNT_BG(ofs) (0x80 | 1 | ((ofs) << 3))
+#define VRAMCNT_OBJ(ofs) (0x80 | 2 | ((ofs) << 3))
+#define reg_GX_DISPCNT     (*(vu32 *)REG_DISPCNT_ADDR)
+#define reg_GXS_DB_DISPCNT (*(vu32 *)REG_DB_DISPCNT_ADDR)
+#define reg_G3X_DISP3DCNT (*(vu16 *)REG_DISP3DCNT_ADDR)
+#define REG_G3X_DISP3DCNT_TME_MASK 0x0001
+#define REG_G3X_DISP3DCNT_RO_MASK  0x3000
+#define VRAMCNT_TEX(ofs) (0x80 | 3 | ((ofs) << 3))
+#include "../types.h"
+#include "../sdk_ioreg.h"
+
+#include "gx_vramcnt_types.h"
+
+typedef struct {
+    u16 lcdc;
+    u16 bg;
+    u16 obj;
+    u16 arm7;
+    u16 tex;
+    u16 texPltt;
+    u16 clrImg;
+    u16 bgExtPltt;
+    u16 objExtPltt;
+    u16 sub_bg;
+    u16 sub_obj;
+    u16 sub_bgExtPltt;
+    u16 sub_objExtPltt;
+} GX_VRAMCnt;
+
+#include "../sdk_fx.h"
+
+#include "../sdk_gx.h"
+
+#include "os_vramexclusive.h"
+extern int disableBankForX_(u16 *g3bit);
+void GX_SetBankForBG(GXVRamBG bg);
+void GX_SetBankForOBJ(GXVRamOBJ obj);
+void GX_SetBankForBGExtPltt(int bgExtPltt);
+void GX_SetBankForOBJExtPltt(int objExtPltt);
+void GX_SetBankForTex(GXVRamTex tex);
+void GX_SetBankForTexPltt(int texPltt);
+void GX_SetBankForClearImage(int clrImg);
+void GX_SetBankForARM7(int arm7);
+void GX_SetBankForLCDC(int lcdc);
+void GX_SetBankForSubBG(int sub_bg);
+void GX_SetBankForSubOBJ(int sub_obj);
+void GX_SetBankForSubBGExtPltt(int sub_bgExtPltt);
+void GX_SetBankForSubOBJExtPltt(int sub_objExtPltt);
+int resetBankForX_(u16 *g3bit);
+int GX_ResetBankForBG(void);
+int GX_ResetBankForOBJ(void);
+int GX_ResetBankForBGExtPltt(void);
+int GX_ResetBankForOBJExtPltt(void);
+int GX_ResetBankForTex(void);
+int GX_ResetBankForTexPltt(void);
+int GX_ResetBankForClearImage(void);
+int GX_ResetBankForSubBG(void);
+int GX_ResetBankForSubOBJ(void);
+int GX_ResetBankForSubBGExtPltt(void);
+int GX_ResetBankForSubOBJExtPltt(void);
+GXVRam GX_DisableBankForBG(void);
+GXVRam GX_DisableBankForOBJ(void);
+GXVRam GX_DisableBankForBGExtPltt(void);
+GXVRam GX_DisableBankForOBJExtPltt(void);
+GXVRam GX_DisableBankForTex(void);
+GXVRam GX_DisableBankForTexPltt(void);
+GXVRam GX_DisableBankForClearImage(void);
+GXVRam GX_DisableBankForARM7(void);
+GXVRam GX_DisableBankForLCDC(void);
+GXVRam GX_DisableBankForSubBG(void);
+GXVRam GX_DisableBankForSubOBJ(void);
+GXVRam GX_DisableBankForSubBGExtPltt(void);
+GXVRam GX_DisableBankForSubOBJExtPltt(void);
+u16 GX_GetBankForOBJ(void);
+u16 GX_GetBankForOBJExtPltt(void);
+u16 GX_GetBankForTex(void);
+u16 GX_GetBankForLCDC(void);
+u16 GX_GetBankForSubOBJ(void);
+u16 GX_GetBankForSubOBJExtPltt(void);
+extern GX_State gGXState;
+extern u16 GXi_VRamLockId;
+
+static void GX_VRAMCNT_SetLCDC_(int lcdc)
+{
+    if (lcdc & 0x001) {
+        reg_GX_VRAMCNT_A = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x002) {
+        reg_GX_VRAMCNT_B = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x004) {
+        reg_GX_VRAMCNT_C = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x008) {
+        reg_GX_VRAMCNT_D = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x010) {
+        reg_GX_VRAMCNT_E = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x020) {
+        reg_GX_VRAMCNT_F = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x040) {
+        reg_GX_VRAMCNT_G = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x080) {
+        reg_GX_VRAMCNT_H = VRAMCNT_LCDC;
+    }
+    if (lcdc & 0x100) {
+        reg_GX_VRAMCNT_I = VRAMCNT_LCDC;
+    }
+}
+
+void GX_SetBankForBG(GXVRamBG bg)
+{
+    gGXState.vramCnt.lcdc = (u16)(~bg & (gGXState.vramCnt.lcdc | gGXState.vramCnt.bg));
+    gGXState.vramCnt.bg = (u16)bg;
+
+    switch (bg) {
+    case GX_VRAM_BG_128_D:
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_256_CD:
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(1);
+    case GX_VRAM_BG_128_C:
+        reg_GX_VRAMCNT_C = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_384_BCD:
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(2);
+    case GX_VRAM_BG_256_BC:
+        reg_GX_VRAMCNT_C = VRAMCNT_BG(1);
+    case GX_VRAM_BG_128_B:
+        reg_GX_VRAMCNT_B = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_512_ABCD:
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(3);
+    case GX_VRAM_BG_384_ABC:
+        reg_GX_VRAMCNT_C = VRAMCNT_BG(2);
+    case GX_VRAM_BG_256_AB:
+        reg_GX_VRAMCNT_B = VRAMCNT_BG(1);
+    case GX_VRAM_BG_128_A:
+        reg_GX_VRAMCNT_A = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_384_ABD:
+        reg_GX_VRAMCNT_A = VRAMCNT_BG(0);
+        reg_GX_VRAMCNT_B = VRAMCNT_BG(1);
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(2);
+        break;
+    case GX_VRAM_BG_384_ACD:
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(2);
+    case GX_VRAM_BG_256_AC:
+        reg_GX_VRAMCNT_A = VRAMCNT_BG(0);
+        reg_GX_VRAMCNT_C = VRAMCNT_BG(1);
+        break;
+    case GX_VRAM_BG_256_AD:
+        reg_GX_VRAMCNT_A = VRAMCNT_BG(0);
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(1);
+        break;
+    case GX_VRAM_BG_256_BD:
+        reg_GX_VRAMCNT_B = VRAMCNT_BG(0);
+        reg_GX_VRAMCNT_D = VRAMCNT_BG(1);
+        break;
+    case GX_VRAM_BG_96_EFG:
+        reg_GX_VRAMCNT_G = VRAMCNT_BG(3);
+    case GX_VRAM_BG_80_EF:
+        reg_GX_VRAMCNT_F = VRAMCNT_BG(2);
+    case GX_VRAM_BG_64_E:
+        reg_GX_VRAMCNT_E = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_80_EG:
+        reg_GX_VRAMCNT_G = VRAMCNT_BG(2);
+        reg_GX_VRAMCNT_E = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_32_FG:
+        reg_GX_VRAMCNT_G = VRAMCNT_BG(1);
+    case GX_VRAM_BG_16_F:
+        reg_GX_VRAMCNT_F = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_16_G:
+        reg_GX_VRAMCNT_G = VRAMCNT_BG(0);
+        break;
+    case GX_VRAM_BG_NONE:
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+void GX_SetBankForOBJ(GXVRamOBJ obj)
+{
+    gGXState.vramCnt.lcdc = (u16)(~obj & (gGXState.vramCnt.lcdc | gGXState.vramCnt.obj));
+    gGXState.vramCnt.obj = (u16)obj;
+
+    switch (obj) {
+    case GX_VRAM_OBJ_256_AB:
+        reg_GX_VRAMCNT_B = VRAMCNT_OBJ(1);
+    case GX_VRAM_OBJ_128_A:
+        reg_GX_VRAMCNT_A = VRAMCNT_OBJ(0);
+        break;
+    case GX_VRAM_OBJ_128_B:
+        reg_GX_VRAMCNT_B = VRAMCNT_OBJ(0);
+        break;
+    case GX_VRAM_OBJ_96_EFG:
+        reg_GX_VRAMCNT_G = VRAMCNT_OBJ(3);
+    case GX_VRAM_OBJ_80_EF:
+        reg_GX_VRAMCNT_F = VRAMCNT_OBJ(2);
+    case GX_VRAM_OBJ_64_E:
+        reg_GX_VRAMCNT_E = VRAMCNT_OBJ(0);
+        break;
+    case GX_VRAM_OBJ_80_EG:
+        reg_GX_VRAMCNT_G = VRAMCNT_OBJ(2);
+        reg_GX_VRAMCNT_E = VRAMCNT_OBJ(0);
+        break;
+    case GX_VRAM_OBJ_32_FG:
+        reg_GX_VRAMCNT_G = VRAMCNT_OBJ(1);
+    case GX_VRAM_OBJ_16_F:
+        reg_GX_VRAMCNT_F = VRAMCNT_OBJ(0);
+        break;
+    case GX_VRAM_OBJ_16_G:
+        reg_GX_VRAMCNT_G = VRAMCNT_OBJ(0);
+        break;
+    case GX_VRAM_OBJ_NONE:
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForBGExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForBGExtPltt(int bgExtPltt)
+{
+    gGXState.vramCnt.lcdc = (u16)(~bgExtPltt & (gGXState.vramCnt.lcdc | gGXState.vramCnt.bgExtPltt));
+    gGXState.vramCnt.bgExtPltt = (u16)bgExtPltt;
+
+    switch (bgExtPltt) {
+    case 0:
+        reg_GX_DISPCNT &= ~0x40000000;
+        break;
+    case 0x010:
+        reg_GX_DISPCNT |= 0x40000000;
+        reg_GX_VRAMCNT_E = 0x84;
+        break;
+    case 0x040:
+        reg_GX_DISPCNT |= 0x40000000;
+        reg_GX_VRAMCNT_G = 0x8c;
+        break;
+    case 0x060:
+        reg_GX_VRAMCNT_G = 0x8c;
+        /* fall through */
+    case 0x020:
+        reg_GX_VRAMCNT_F = 0x84;
+        reg_GX_DISPCNT |= 0x40000000;
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForOBJExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForOBJExtPltt(int objExtPltt)
+{
+    gGXState.vramCnt.lcdc = (u16)(~objExtPltt & (gGXState.vramCnt.lcdc | gGXState.vramCnt.objExtPltt));
+    gGXState.vramCnt.objExtPltt = (u16)objExtPltt;
+
+    switch (objExtPltt) {
+    case 0x020:
+        reg_GX_DISPCNT |= 0x80000000;
+        reg_GX_VRAMCNT_F = 0x85;
+        break;
+    case 0x040:
+        reg_GX_DISPCNT |= 0x80000000;
+        reg_GX_VRAMCNT_G = 0x85;
+        break;
+    case 0:
+        reg_GX_DISPCNT &= ~0x80000000;
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+void GX_SetBankForTex(GXVRamTex tex)
+{
+    gGXState.vramCnt.lcdc = (u16)(~tex & (gGXState.vramCnt.lcdc | gGXState.vramCnt.tex));
+    gGXState.vramCnt.tex = (u16)tex;
+
+    if (tex == GX_VRAM_TEX_NONE) {
+        reg_G3X_DISP3DCNT &= ~(REG_G3X_DISP3DCNT_RO_MASK | REG_G3X_DISP3DCNT_TME_MASK);
+    } else {
+        reg_G3X_DISP3DCNT = (u16)((reg_G3X_DISP3DCNT & ~REG_G3X_DISP3DCNT_RO_MASK) | REG_G3X_DISP3DCNT_TME_MASK);
+
+        switch (tex) {
+        case GX_VRAM_TEX_01_AC:
+            reg_GX_VRAMCNT_A = VRAMCNT_TEX(0);
+            reg_GX_VRAMCNT_C = VRAMCNT_TEX(1);
+            break;
+        case GX_VRAM_TEX_01_AD:
+            reg_GX_VRAMCNT_A = VRAMCNT_TEX(0);
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(1);
+            break;
+        case GX_VRAM_TEX_01_BD:
+            reg_GX_VRAMCNT_B = VRAMCNT_TEX(0);
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(1);
+            break;
+        case GX_VRAM_TEX_012_ABD:
+            reg_GX_VRAMCNT_A = VRAMCNT_TEX(0);
+            reg_GX_VRAMCNT_B = VRAMCNT_TEX(1);
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(2);
+            break;
+        case GX_VRAM_TEX_012_ACD:
+            reg_GX_VRAMCNT_A = VRAMCNT_TEX(0);
+            reg_GX_VRAMCNT_C = VRAMCNT_TEX(1);
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(2);
+            break;
+        case GX_VRAM_TEX_0_D:
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(0);
+            break;
+        case GX_VRAM_TEX_01_CD:
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(1);
+        case GX_VRAM_TEX_0_C:
+            reg_GX_VRAMCNT_C = VRAMCNT_TEX(0);
+            break;
+        case GX_VRAM_TEX_012_BCD:
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(2);
+        case GX_VRAM_TEX_01_BC:
+            reg_GX_VRAMCNT_C = VRAMCNT_TEX(1);
+        case GX_VRAM_TEX_0_B:
+            reg_GX_VRAMCNT_B = VRAMCNT_TEX(0);
+            break;
+        case GX_VRAM_TEX_0123_ABCD:
+            reg_GX_VRAMCNT_D = VRAMCNT_TEX(3);
+        case GX_VRAM_TEX_012_ABC:
+            reg_GX_VRAMCNT_C = VRAMCNT_TEX(2);
+        case GX_VRAM_TEX_01_AB:
+            reg_GX_VRAMCNT_B = VRAMCNT_TEX(1);
+        case GX_VRAM_TEX_0_A:
+            reg_GX_VRAMCNT_A = VRAMCNT_TEX(0);
+            break;
+        default:
+            break;
+        }
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForTexPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForTexPltt(int texPltt)
+{
+    gGXState.vramCnt.lcdc = (u16)(~texPltt & (gGXState.vramCnt.lcdc | gGXState.vramCnt.texPltt));
+    gGXState.vramCnt.texPltt = (u16)texPltt;
+
+    switch (texPltt) {
+    case 0:
+        break;
+    case 0x060:
+        reg_GX_VRAMCNT_G = 0x8b;
+        /* fall through */
+    case 0x020:
+        reg_GX_VRAMCNT_F = 0x83;
+        break;
+    case 0x040:
+        reg_GX_VRAMCNT_G = 0x83;
+        break;
+    case 0x070:
+        reg_GX_VRAMCNT_G = 0x9b;
+        /* fall through */
+    case 0x030:
+        reg_GX_VRAMCNT_F = 0x93;
+        /* fall through */
+    case 0x010:
+        reg_GX_VRAMCNT_E = 0x83;
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForClearImage (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForClearImage(int clrImg)
+{
+    gGXState.vramCnt.lcdc = (u16)(~clrImg & (gGXState.vramCnt.lcdc | gGXState.vramCnt.clrImg));
+    gGXState.vramCnt.clrImg = (u16)clrImg;
+
+    switch (clrImg) {
+    case 0x003:
+        reg_GX_VRAMCNT_A = 0x93;
+        /* fall through */
+    case 0x002:
+        reg_GX_VRAMCNT_B = 0x9b;
+        reg_G3X_DISP3DCNT |= 0x4000;
+        break;
+    case 0x00c:
+        reg_GX_VRAMCNT_C = 0x93;
+        /* fall through */
+    case 0x008:
+        reg_GX_VRAMCNT_D = 0x9b;
+        reg_G3X_DISP3DCNT |= 0x4000;
+        break;
+    case 0:
+        reg_G3X_DISP3DCNT &= ~0x4000;
+        break;
+    case 0x001:
+        reg_GX_VRAMCNT_A = 0x9b;
+        reg_G3X_DISP3DCNT |= 0x4000;
+        break;
+    case 0x004:
+        reg_GX_VRAMCNT_C = 0x9b;
+        reg_G3X_DISP3DCNT |= 0x4000;
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForARM7 (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForARM7(int arm7)
+{
+    gGXState.vramCnt.lcdc = (u16)(~arm7 & (gGXState.vramCnt.lcdc | gGXState.vramCnt.arm7));
+    gGXState.vramCnt.arm7 = (u16)arm7;
+
+    switch (arm7) {
+    case 0:
+        break;
+    case 0x004:
+        reg_GX_VRAMCNT_C = 0x82;
+        break;
+    case 0x00c:
+        reg_GX_VRAMCNT_D = 0x8a;
+        reg_GX_VRAMCNT_C = 0x82;
+        break;
+    case 0x008:
+        reg_GX_VRAMCNT_D = 0x82;
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+void GX_SetBankForLCDC(int lcdc)
+{
+    gGXState.vramCnt.lcdc |= (u16)lcdc;
+    GX_VRAMCNT_SetLCDC_(lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForSubBG (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForSubBG(int sub_bg)
+{
+    gGXState.vramCnt.lcdc = (u16)(~sub_bg & (gGXState.vramCnt.lcdc | gGXState.vramCnt.sub_bg));
+    gGXState.vramCnt.sub_bg = (u16)sub_bg;
+
+    switch (sub_bg) {
+    case 0x004:
+        reg_GX_VRAMCNT_C = 0x84;
+        break;
+    case 0x180:
+        reg_GX_VRAMCNT_I = 0x81;
+        /* fall through */
+    case 0x080:
+        reg_GX_VRAMCNT_H = 0x81;
+        break;
+    case 0:
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForSubOBJ (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForSubOBJ(int sub_obj)
+{
+    gGXState.vramCnt.lcdc = (u16)(~sub_obj & (gGXState.vramCnt.lcdc | gGXState.vramCnt.sub_obj));
+    gGXState.vramCnt.sub_obj = (u16)sub_obj;
+
+    switch (sub_obj) {
+    case 0x008:
+        reg_GX_VRAMCNT_D = 0x84;
+        break;
+    case 0x100:
+        reg_GX_VRAMCNT_I = 0x82;
+        break;
+    case 0:
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForSubBGExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForSubBGExtPltt(int sub_bgExtPltt)
+{
+    gGXState.vramCnt.lcdc = (u16)(~sub_bgExtPltt & (gGXState.vramCnt.lcdc | gGXState.vramCnt.sub_bgExtPltt));
+    gGXState.vramCnt.sub_bgExtPltt = (u16)sub_bgExtPltt;
+
+    switch (sub_bgExtPltt) {
+    case 0x080:
+        reg_GXS_DB_DISPCNT |= 0x40000000;
+        reg_GX_VRAMCNT_H = 0x82;
+        break;
+    case 0:
+        reg_GXS_DB_DISPCNT &= ~0x40000000;
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      GX_SetBankForSubOBJExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+void GX_SetBankForSubOBJExtPltt(int sub_objExtPltt)
+{
+    gGXState.vramCnt.lcdc = (u16)(~sub_objExtPltt & (gGXState.vramCnt.lcdc | gGXState.vramCnt.sub_objExtPltt));
+    gGXState.vramCnt.sub_objExtPltt = (u16)sub_objExtPltt;
+
+    switch (sub_objExtPltt) {
+    case 0x100:
+        reg_GXS_DB_DISPCNT |= 0x80000000;
+        reg_GX_VRAMCNT_I = 0x83;
+        break;
+    case 0:
+        reg_GXS_DB_DISPCNT &= ~0x80000000;
+        break;
+    default:
+        break;
+    }
+    GX_VRAMCNT_SetLCDC_(gGXState.vramCnt.lcdc);
+}
+
+/*
+ * sdk:      resetBankForX_ (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+int resetBankForX_(u16 *g3bit)
+{
+    int rval = *g3bit;
+
+    *g3bit = 0;
+    gGXState.vramCnt.lcdc |= rval;
+    GX_VRAMCNT_SetLCDC_(rval);
+    return rval;
+}
+
+int GX_ResetBankForBG(void){ return resetBankForX_((u16 *)((int)0x2150E4E)); }
+
+int GX_ResetBankForOBJ(void){ return resetBankForX_((u16 *)((int)0x2150E50)); }
+
+int GX_ResetBankForBGExtPltt(void)
+{
+    reg_GX_DISPCNT &= ~0x40000000;
+    return resetBankForX_((u16 *)((int)0x2150E5A));
+}
+
+int GX_ResetBankForOBJExtPltt(void)
+{
+    reg_GX_DISPCNT &= ~0x80000000;
+    return resetBankForX_((u16 *)((int)0x2150E5C));
+}
+
+int GX_ResetBankForTex(void){ return resetBankForX_((void *)0x02150E54); }
+
+int GX_ResetBankForTexPltt(void){ return resetBankForX_((u16 *)((int)0x2150E56)); }
+
+int GX_ResetBankForClearImage(void){ return resetBankForX_((u16 *)((int)0x2150E58)); }
+
+int GX_ResetBankForSubBG(void){ return resetBankForX_((u16 *)((int)0x2150E5E)); }
+
+int GX_ResetBankForSubOBJ(void){ return resetBankForX_((u16 *)((int)0x2150E60)); }
+
+int GX_ResetBankForSubBGExtPltt(void)
+{
+    reg_GXS_DB_DISPCNT &= ~0x40000000;
+    return resetBankForX_((u16 *)((int)0x2150E62));
+}
+
+int GX_ResetBankForSubOBJExtPltt(void)
+{
+    reg_GXS_DB_DISPCNT &= ~0x80000000;
+    return resetBankForX_((u16 *)((int)0x2150E64));
+}
+
+/*
+ * sdk:      disableBankForX_ (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+int disableBankForX_(u16 *g3bit)
+{
+    int rval = *g3bit;
+
+    *g3bit = 0;
+    if (rval & GX_VRAM_A) {
+        reg_GX_VRAMCNT_A = 0;
+    }
+    if (rval & GX_VRAM_B) {
+        reg_GX_VRAMCNT_B = 0;
+    }
+    if (rval & GX_VRAM_C) {
+        reg_GX_VRAMCNT_C = 0;
+    }
+    if (rval & GX_VRAM_D) {
+        reg_GX_VRAMCNT_D = 0;
+    }
+    if (rval & GX_VRAM_E) {
+        reg_GX_VRAMCNT_E = 0;
+    }
+    if (rval & GX_VRAM_F) {
+        reg_GX_VRAMCNT_F = 0;
+    }
+    if (rval & GX_VRAM_G) {
+        reg_GX_VRAMCNT_G = 0;
+    }
+    if (rval & GX_VRAM_H) {
+        reg_GX_VRAMCNT_H = 0;
+    }
+    if (rval & GX_VRAM_I) {
+        reg_GX_VRAMCNT_I = 0;
+    }
+    OSi_UnlockVram((u16)rval, GXi_VRamLockId);
+    return rval;
+}
+
+/*
+ * sdk:      GX_DisableBankForBG (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForBG(void)
+{
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.bg);
+}
+
+/*
+ * sdk:      GX_DisableBankForOBJ (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForOBJ(void)
+{
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.obj);
+}
+
+/*
+ * sdk:      GX_ResetBankForBGExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForBGExtPltt(void)
+{
+    reg_GX_DISPCNT &= ~0x40000000;
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.bgExtPltt);
+}
+
+/*
+ * sdk:      GX_ResetBankForOBJExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForOBJExtPltt(void)
+{
+    reg_GX_DISPCNT &= ~0x80000000;
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.objExtPltt);
+}
+
+/*
+ * sdk:      GX_DisableBankForTex (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForTex(void)
+{
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.tex);
+}
+
+/*
+ * sdk:      GX_DisableBankForTexPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForTexPltt(void)
+{
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.texPltt);
+}
+
+/*
+ * sdk:      GX_DisableBankForClearImage (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForClearImage(void)
+{
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.clrImg);
+}
+
+/*
+ * sdk:      GX_DisableBankForARM7 (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForARM7(void)
+{
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.arm7);
+}
+
+GXVRam GX_DisableBankForLCDC(void){ return (GXVRam)disableBankForX_((void *)0x02150E4C); }
+
+GXVRam GX_DisableBankForSubBG(void){ return (GXVRam)disableBankForX_((u16 *)((int)0x2150E5E)); }
+
+GXVRam GX_DisableBankForSubOBJ(void){ return (GXVRam)disableBankForX_((u16 *)((int)0x2150E60)); }
+
+/*
+ * sdk:      GX_ResetBankForSubBGExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForSubBGExtPltt(void)
+{
+    reg_GXS_DB_DISPCNT &= ~0x40000000;
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.sub_bgExtPltt);
+}
+
+/*
+ * sdk:      GX_ResetBankForSubOBJExtPltt (libgx.TWL.HYB.a gx_vramcnt.o)
+ */
+GXVRam GX_DisableBankForSubOBJExtPltt(void)
+{
+    reg_GXS_DB_DISPCNT &= ~0x80000000;
+    return (GXVRam)disableBankForX_(&gGXState.vramCnt.sub_objExtPltt);
+}
+
+/*
+ * note:     gx_vramcnt.o GX_GetBankForOBJ; gGXState.vramCnt at 0x02150E4C.
+ */
+u16 GX_GetBankForOBJ(void)
+{
+    return gGXState.vramCnt.obj;
+}
+
+/*
+ * note:     gx_vramcnt.o GX_GetBankForOBJExtPltt.
+ */
+u16 GX_GetBankForOBJExtPltt(void)
+{
+    return gGXState.vramCnt.objExtPltt;
+}
+
+/*
+ * note:     gx_vramcnt.o GX_GetBankForTex.
+ */
+u16 GX_GetBankForTex(void)
+{
+    return gGXState.vramCnt.tex;
+}
+
+/*
+ * note:     gx_vramcnt.o GX_GetBankForLCDC.
+ */
+u16 GX_GetBankForLCDC(void)
+{
+    return gGXState.vramCnt.lcdc;
+}
+
+/*
+ * note:     gx_vramcnt.o GX_GetBankForSubOBJ.
+ */
+u16 GX_GetBankForSubOBJ(void)
+{
+    return gGXState.vramCnt.sub_obj;
+}
+
+/*
+ * note:     gx_vramcnt.o GX_GetBankForSubOBJExtPltt.
+ */
+u16 GX_GetBankForSubOBJExtPltt(void)
+{
+    return gGXState.vramCnt.sub_objExtPltt;
+}

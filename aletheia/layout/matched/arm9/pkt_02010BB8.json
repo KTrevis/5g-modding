@@ -1,0 +1,137 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02010BB8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GFL_NET_SAVE_CreateScreenWork",
+   "address": "0x02010BB8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02010BB8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_NET_SAVE_ScreenMain",
+   "address": "0x02010C34",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02010C34.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0220B294"
+    ]
+   }
+  },
+  {
+   "name": "GPOWER_GetSpecialPowerId",
+   "address": "0x020111E8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020111E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02011330",
+   "address": "0x02011330",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02011330.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "VM_ReadU16",
+    "VM_GetU32",
+    "VM_PushStack",
+    "VM_PopStack",
+    "VM_Jump",
+    "VM_Call",
+    "VM_Return"
+   ],
+   "addresses": [
+    "0x02011330",
+    "0x0201134C",
+    "0x0201137C",
+    "0x02011398",
+    "0x020113B0",
+    "0x020113B4",
+    "0x020113C4"
+   ]
+  },
+  {
+   "name": "TIMEZONE_GetNowTimeZone",
+   "address": "0x020113D8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020113D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02011D28",
+   "address": "0x02011D28",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02011D28.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAMESYSTEM_CallIfSet",
+    "GAMESYSTEM_RandTwice"
+   ],
+   "addresses": [
+    "0x02011D28",
+    "0x02011D34"
+   ]
+  },
+  {
+   "name": "GAMESYSTEM_ApplyTamperPenalty",
+   "address": "0x02011D40",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02011D40.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAMESYSTEM_ApplyTamperPenaltyRepeat",
+   "address": "0x02011D7C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02011D7C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+/*
+ * function: func_02185588
+ * address:  0x02185588
+ * packet:   pkt_ov020_02185588
+ * region:   ov020
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * checks: 1 own callee bodies confirm live 02012138 -> 02158344 and six-arg 02014184; 2 fresh 02184E40 confirms const vector, no exact twin; 3 const a0 first CCERR then 164/18 with explicit casts; 4 delayed zero, long/enum adjustment all 164/18; 5 fresh unfiltered idiom listing/neighbours, declared S3 copy preserved.
+ * Final retry R14: 5 runs including one CCERR; old best C retained.
+ * Safe residual: 164 bytes, DIFF18, r4/r5 exchange plus final asrs schedule.
+ * Runs: 6 + permuter300 (baseline DIFF18); unsafe DIFF10 winner rejected:
+ * use(r6) reads r6 before assignment. No further permuter search permitted.
+ * symbols:
+ *   func_020120F4  0x020120F4  thumb
+ *   func_020122C0  0x020122C0  thumb
+ *   func_020124E8  0x020124E8  thumb
+ *   func_02013D5C  0x02013D5C  thumb
+ *   func_02012138  0x02012138  thumb
+ *   func_02012B58  0x02012B58  thumb
+ *   func_020142A4  0x020142A4  thumb
+ *   func_02014184  0x02014184  thumb
+ *   func_0218466C  0x0218466C  thumb  ov020
+ *   func_02184CEC  0x02184CEC  thumb  ov020
+ *   func_02158344  0x02158344  thumb  ov010
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef struct { int a, b, c; } S3;
+void *func_020120F4(void *a);
+void *func_020122C0(void *a, int b, void (*cb)(void), u32 n);
+void *func_020124E8(void *p);
+void func_0218466C(void);
+int func_02013D5C(int a);
+u32 func_02012138(void *a);
+char *func_02158344(u32 a);
+u8 func_02012B58(void *a);
+void func_02184CEC(void *obj, void *p);
+u32 func_020142A4(u32 v);
+void func_02014184(void *d, int a, short b, u32 c, u32 e, u32 f);
+void *func_02185588(void *a0, u32 a1, const S3 *a2)
+{
+    int r5;
+    S3 s = *a2;
+    void *r10 = func_020120F4(a0);
+    void *h;
+    char *r6;
+    r5 = 0;
+    h = func_020122C0(a0, 0, func_0218466C, 0x9c);
+    r6 = func_020124E8(h);
+    if (func_02013D5C(a1) == 1) {
+        char *r7;
+        r7 = func_02158344(func_02012138(a0));
+        if (r7 != 0) {
+            r5 = (unsigned)(*(u16 *)(r7 + 0x86) << 29) >> 29;
+            r5 -= func_02012B58(r10);
+            if (r5 < 0)
+                r5 += *(u8 *)(r7 + 0x902);
+        }
+        s.a += r5 << 22;
+    }
+    func_02184CEC(r6, a0);
+    func_02014184(r6 + 0x10, a1, func_020142A4(0), s.a, s.b, s.c);
+    *(int *)(r6 + 0x2c) = 0;
+    *(int *)(r6 + 0x40) = 0;
+    return h;
+}

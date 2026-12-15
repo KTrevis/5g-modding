@@ -1,0 +1,279 @@
+Near miss: func_0200725C (0x0200725C, 68 code bytes) and func_020072CC
+(0x020072CC, 82 code bytes), packet pkt_02007248, both `-O4,p`, Thumb,
+compiler dsi/1.1p1.
+
+Both reproduce every byte except a five-instruction block at the top, and in
+both cases the residue is the same thing: *where* the third parameter is
+spilled relative to the argument-address arithmetic.
+
+func_0200725C, original against the best source found:
+
+    0006  movs r0, #0x18          |  movs r0, #0x18
+    0008  adds r5, r7, #0        |  adds r5, r7, #0
+    000A  ldr r1, [pc, #0x38]    |  ldr r1, [pc, #0x38]
+    000C  muls r0, r6, r0        |  muls r0, r6, r0
+    000E  str r2, [sp]           |  adds r0, r1, r0
+    0010  adds r0, r1, r0        |  adds r5, #0x14
+    0012  ldr r1, [sp]           |  lsls r4, r6, #2
+    0014  adds r5, #0x14         |  adds r1, r2, #0
+    0016  lsls r4, r6, #2        |  str r2, [sp]
+    0018  blx func_0203192C      |  blx func_0203192C
+
+The original spills r2 (the third parameter, which has to survive the two
+calls for the final func_02031DC0) *before* the `adds` that completes the
+callee's first argument, and then reloads it into r1 as the call's second
+argument.  The compiler instead keeps it in r2 for the call, materialises r1
+with `adds r1, r2, #0`, and spills it afterwards.  Same instruction count
+(10 bytes differ in func_0200725C because the following four instructions
+shift, 7 in func_020072CC).
+
+Spellings tried against both functions, none of which changes the order:
+
+  * the address expression inline in the call argument
+    (`func(g_0209D950 + 0x18 * a1, a2)`) - committed spelling, 10/7 bytes;
+  * the address bound to a `char *` local first - identical residue;
+  * the third parameter bound to a local `u32 v = a2;` and `v` used as the
+    argument - identical residue.
+
+All five relocation sites of each resolve (`label` for func_0203192C /
+func_02031948, func_02008784, func_020087D4, func_02031DC0; `literal` for
+g_0209D950 at 0x0209D950), and the guard arm and tail are byte-identical in
+both.  That makes this a pure argument-scheduling residue of the class
+docs/idioms/a-materialised-shift-temporary-is-not-reachable-from-c-or-from-flags.md
+describes, so both files are parked in `src/pending/` with `status: DIFF`
+rather than ground further.
+
+Both sources are otherwise complete and can be dropped into `src/matched/`
+unchanged if a later wave finds the spelling that pins the spill order.
+
+==============================================================================
+func_0200725C.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_0200725C
+ * address:  0x0200725C
+ * packet:   pkt_02007248
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * blocker:  codegen: 10 bytes - the spill of the third argument lands two instructions later than the original's; the callee's argument address is computed into a register in the original after the spill.  See docs/notes/pkt_02007248.c.txt
+ *
+ * symbols:
+ *   g_0209D950     0x0209D950  data
+ *   func_0203192C  0x0203192C  arm
+ *   func_02008784  0x02008784  thumb
+ *   func_020087D4  0x020087D4  thumb
+ *   func_02031DC0  0x02031DC0  arm
+ *
+ * Open slot `a1` of a 0x14-stride table hanging off the object: create the
+ * resource at 0x18*a1 into g_0209D950 and store its handle at
+ * `obj[0x14 + 4*a1]`, then register it.  The `if (...) return 0;` arm runs
+ * *after* the table entry is written, so the guard cannot be moved up; the
+ * slot is re-loaded for the final call rather than kept in a register
+ * because func_020087D4 is extern and may write it.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_0200725C.c \
+ *       --func func_0200725C --addr 0x0200725C --cc 1.1p1 --thumb
+ */
+
+typedef unsigned int u32;
+
+extern char  g_0209D950[];
+extern u32   func_0203192C(char *p, u32 a);
+extern u32   func_02008784(char *p, u32 idx);
+extern u32  *func_020087D4(char *p, u32 idx);
+extern u32   func_02031DC0(u32 handle, u32 a, u32 b);
+
+u32 func_0200725C(char *a0, u32 a1, u32 a2)
+{
+    u32 *slot = (u32 *)(a0 + 0x14);
+    char *tbl;
+    u32 *q;
+
+    tbl = g_0209D950 + 0x18 * a1;
+    slot[a1] = func_0203192C(tbl, a2);
+    if (func_02008784(a0, a1) == 0) {
+        return 0;
+    }
+    q = func_020087D4(a0, a1);
+    return func_02031DC0(slot[a1], a2, q[0]);
+}
+
+==============================================================================
+func_020072CC.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_020072CC
+ * address:  0x020072CC
+ * packet:   pkt_02007248
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * blocker:  codegen: 7 bytes - same spill-order residue as func_0200725C
+ *
+ * symbols:
+ *   g_0209D950     0x0209D950  data
+ *   func_02031948  0x02031948  arm
+ *   func_02008784  0x02008784  thumb
+ *   func_020087D4  0x020087D4  thumb
+ *   func_02031DC0  0x02031DC0  arm
+ *
+ * The five-argument sibling of func_0200725C: a fourth register parameter
+ * plus a literal 1 in the callee's stack slot, which is why the frame opens
+ * with `sub sp, #8` and the `movs r0, #1` is stored before the address
+ * arithmetic.  Everything else is the same shape, the re-load of the slot
+ * for the final call included.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_020072CC.c \
+ *       --func func_020072CC --addr 0x020072CC --cc 1.1p1 --thumb
+ */
+
+typedef unsigned int u32;
+
+extern char  g_0209D950[];
+extern u32   func_02031948(char *p, u32 a, u32 b, u32 c, u32 d);
+extern u32   func_02008784(char *p, u32 idx);
+extern u32  *func_020087D4(char *p, u32 idx);
+extern u32   func_02031DC0(u32 handle, u32 a, u32 b);
+
+u32 func_020072CC(char *a0, u32 a1, u32 a2, u32 a3, u32 a4)
+{
+    u32 *slot = (u32 *)(a0 + 0x14);
+    char *tbl;
+    u32 *q;
+
+    tbl = g_0209D950 + 0x18 * a1;
+    slot[a1] = func_02031948(tbl, a2, a3, a4, 1);
+    if (func_02008784(a0, a1) == 0) {
+        return 0;
+    }
+    q = func_020087D4(a0, a1);
+    return func_02031DC0(slot[a1], a2, q[0]);
+}
+
+packet pkt_02007248  function sub_0200725C (0x0200725C thumb)
+verdict DIFF: compiled 68 bytes, original extent 72, 38 concrete byte(s) differ.
+closest C below is verbatim from src/matched/sub_0200725C.c at the time of the note.
+unresolved relocation sites:
+  (none)
+
+---- closest C ----
+/*
+ * function: sub_0200725C
+ * address:  0x0200725C
+ * packet:   pkt_02007248
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   sub_02008784   0x02008784  thumb
+ *   sub_020087D4   0x020087D4  thumb
+ *   func_0203192C  0x0203192C  arm
+ *   func_02031DC0  0x02031DC0  arm
+ *   g0209D950      0x0209D950  data
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+extern int   sub_02008784(void *a, int b);
+extern u8   *sub_020087D4(void *a, int b);
+extern void *func_0203192C(void *a, void *b);
+extern void  func_02031DC0(void *a, void *b, void *c);
+extern u8    g0209D950[];
+
+void sub_0200725C(void *a0, int a1, void *a2)
+{
+    u8 *p = a0;
+    void *slot = (u8 *)a0 + 0x14 + a1 * 4;
+    *(void **)slot = func_0203192C(g0209D950 + a1 * 0x18, a2);
+    if (sub_02008784(a0, a1) == 0) {
+        return;
+    }
+    {
+        u8 *q = sub_020087D4(a0, a1);
+        func_02031DC0(*(void **)slot, *(void **)q, a2);
+    }
+}
+re-verified 2026-09-21 by tools/match.py: DIFF, 68 bytes against 72, 38 concrete bytes out, 1.1p1
+
+
+================================================================
+APPENDED 2026-09-22, family wave 6 (save_control.c).  CORRECTION + CLOSED.
+================================================================
+
+CORRECTION FIRST.  The block at line 164ff of this file ("packet
+pkt_02007248  function sub_0200725C") carries `status:   EXACT` in its
+header at line 180 for a source that compiles to DIFF -- the corpus check
+that flagged this note was right, and the 2026-09-21 re-verification line
+at the end of that block (DIFF, 68 bytes against 72, 38 concrete bytes
+out) is the trustworthy verdict.  That header's EXACT is FALSE and must
+not be read as a filing.  It is left in place as the historical record;
+this section supersedes it.
+
+BOTH FUNCTIONS ARE NOW EXACT and are filed:
+
+    src/matched/func_0200725C.c   EXACT   72 bytes
+    src/matched/func_020072CC.c   EXACT   88 bytes
+
+Two findings closed them.  This note, the block above and the header of
+src/matched/unit_020072A4.c all diagnosed the residue as a spill-order
+codegen defect that "all nine front ends agree on"; that diagnosis was
+wrong on both counts, and the whole residue was in the DECLARATIONS.
+
+1. func_02031DC0's arguments are (stream, HEAP, BUF), not (stream, buf,
+   heap).  The image names the order outright: heap is loaded into r1 from
+   its stack home (`ldr r1, [sp]` / `ldr r1, [sp, #4]`) while the
+   func_020087D4 result is dereferenced into r2.  With the order backwards
+   the compile is flat at 5 concrete bytes out across EVERY body shape --
+   statement reordering, a named pointer temporary, a named value
+   temporary, hoisting the stream load, void* vs u32* return types,
+   void vs int return on func_02031DC0 -- and tools/permuter.py could not
+   move it at all (74 mutations tried on func_0200725C, 90 on
+   func_020072CC, "no single mutation improves").  That flatness IS the
+   tell the brief names: a residue the permuter cannot move at all is in
+   the declarations, and `cmp`/operand order names which operand.
+   src/matched/func_02031DC0.c spells its own parameters (Obj *, u32 a1,
+   u32 a2) and passes a1 straight through to func_02031FE0/func_02032688;
+   this fixes which of the two is the heap id.  Swapping them alone takes
+   func_0200725C to EXACT.
+
+2. The heap parameter is u8, not u32.  This is what closes the OTHER
+   residue, the one unit_020072A4.c's header describes at length as
+   unexplained: with a u32 heap the constant set-up sinks past the
+   incoming spill, so `str r2, [sp, #4]` lands four halfwords later than
+   the original (7 bytes out on func_020072CC).  A u32 parameter with a u8
+   local copy does NOT work, and u8 in the func_02031948 prototype alone
+   does NOT work -- it has to be the PARAMETER of the function itself.
+   tools/permuter.py found this one directly: `--mode hill --budget 800
+   --jobs 8 --types` ranked `type:p(heap:u32->u8)` first, taking
+   func_020072CC from 12 concrete bytes out to 5 in 91 mutations.  The
+   matched callers (src/matched/unit_0200B4E0.c, unit_0200B5CC.c) declare
+   the argument u32; that is a caller-side widening of a small byte id and
+   does not contradict this, but the conflict is recorded in both filed
+   sources and in docs/families/save_control.h rather than resolved
+   silently.
+
+Both functions needed BOTH findings together: func_0200725C is EXACT with
+(1) alone only because its heap never reaches a second spill, while
+func_020072CC needs (1) for its tail and (2) for its prologue.  The
+"thirty source shapes were tried against each" sweep recorded in
+unit_020072A4.c's header never varied the callee's argument ORDER or the
+parameter's WIDTH, which is why it read as a compiler defect.
+
+No new evidence was invented: all five relocation sites in each function
+resolve as `label` or `literal`, unchanged from the earlier attempts.

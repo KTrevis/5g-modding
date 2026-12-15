@@ -1,0 +1,68 @@
+/*
+ * function: func_021F91CC
+ * address: 0x021F91CC
+ * packet: pkt_ov132_021F91CC
+ * region: ov132
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 own 02061CA4 int(void*,u32,u32,int) reread, exact declaration retained; 2 879C caller reread, no full twin; 3 u16 counter with explicit byte step unchanged166, u16 color unchanged166; 4 phase shared-store252/240 and fullword masks252/204 worsened; 5 unfiltered directory and neighbours refreshed, no stack aggregate.
+ * wave78: FINAL retry exhausted; 5 one runs. Best DIFF256/256166 retained; prior P300 consumed, not repeated. No declaration repair or protected writes.
+ * residual: Wave77 seven runs; best DIFF256/256166. Named offset body221, unsigned offset/mask223, raw-u32 base216; corrected ABI unchanged166; width/const185; named green unchanged166; strict prototype unchanged166. Prior permuter300 not repeated; p/offset homes and channel temporary lifetimes remain.
+ * ABI: Own 02061CA4 definition is int(void*,u32,u32,int); caller's output address is kept as a full-word unsigned local.
+ * symbols:
+ *   d_020A1B38 0x020A1B38 data a2
+ *   func_02061CA4 0x02061CA4 arm
+ */
+typedef unsigned char u8;
+typedef signed char s8;
+typedef unsigned short u16;
+typedef signed short s16;
+typedef enum 
+{
+  PHASE_ZERO
+} Phase;
+extern const s16 d_020A1B38[];
+extern int func_02061CA4(void *, unsigned int, unsigned int, int);
+void func_021F91CC(u8 *p)
+{
+  int factor;
+  u8 i;
+  u16 tmp;
+  u16 tmp1;
+  s8 *tmp2;
+  u8 *tmp3;
+  int tmp4;
+  unsigned int output;
+  if (((*((u16 *) (p + 0x168))) + 0x160) >= 65536)
+    *((u16 *) (p + 0x168)) = (*((u16 *) (p + 0x168))) - 0xFEA0;
+  else
+    *((u16 *) (p + 0x168)) = (*((u16 *) (p + 0x168))) + 0x160;
+  factor = (d_020A1B38[((*((u16 *) (p + 0x168))) >> 4) * 2] + 4096) / 2;
+  for (i = 0; i < 16; i++)
+  {
+    s16 color;
+    int red;
+    int green;
+    int blue;
+    color = *((u16 *) ((p + 0x16A) + (i * 2)));
+    tmp = (color & 0x7C00) >> 10;
+    blue = ((u8) tmp) + ((s8) (((*((s8 *) ((p + 0x1AA) + i))) * factor) >> 12));
+    tmp4 = (*((s8 *) ((p + 0x18A) + i))) * factor;
+    red = ((u8) (color & 31)) + ((s8) (tmp4 >> 12));
+    tmp3 = p + 0x19A;
+    if (1)
+    {
+      tmp1 = color & 0x3E0;
+    }
+    tmp3 = tmp3 + i;
+    tmp2 = (s8 *) tmp3;
+    green = ((u8) (tmp1 >> 5)) + ((s8) (((*tmp2) * factor) >> 12));
+    *((u16 *) ((p + 0x1BA) + (i * 2))) = (blue << 10) | (red | ((((u8) (tmp1 >> 5)) + ((s8) (((*tmp2) * factor) >> 12))) << 5));
+  }
+
+  output = (unsigned int)p + 0x1BA;
+  func_02061CA4((void *)31, 0, output, 32);
+}

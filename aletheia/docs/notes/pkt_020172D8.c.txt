@@ -1,0 +1,554 @@
+========================================================================
+pkt_020172D8 -- func_020172D8 @ 0x020172D8, 214 bytes: judged, not tried
+========================================================================
+2026-09-21.  New note; this packet had none.  No C was written, so this
+is a triage record rather than a DIFF residue.
+
+One `show` and a one-line judgment, per the brief's oversized-function
+rule.  It is neither a mechanical accessor nor a short leaf: a triple
+nest whose two outermost induction variables live in the *high*
+registers, which is the expensive part.
+
+    020172E2  mov lr, r0        <- outer counter i, 0..3, in lr
+    020172EC  mov ip, r0        <- inner table cursor in ip
+    020172E4  mov r0, lr        ... reloaded through r0 at every use
+    020173A0  mov r0, lr
+    020173A4  mov lr, r0
+
+mwcc only spends lr and ip on a local when every low register is
+committed across the whole loop body, so the C has to present at least
+seven simultaneously live values for 214 bytes and get their declaration
+order right as well; the "declaration order decides which register a
+local gets" idiom applies to r4-r7 but says nothing about which two
+locals get promoted to lr/ip, and there is no idiom file for that yet.
+Getting it wrong is a whole-function diff, not a trimmable residue, so
+this is a poor use of a slot next to the shorter open work in the
+neighbouring packets.
+
+Shape, for whoever does take it:
+  - outer loop i = 0..3 over a table of 4 pointers at the pool word
+    loaded by `ldr r0, [pc, #0xc4]` (0x020173B0, = 0x020A72D4);
+    a1 is shifted right by 8 at the end of each pass (0201739C), so the
+    four passes consume one byte of a1 each.
+  - each table entry is a list of 2-byte records terminated by 0xFF in
+    byte 0 (+0x1A and +0xBE both test `cmp r0, #0xff`).
+  - per record: byte 0 plus (a1 & 0xF) - 8, and byte 1 plus
+    ((a1 & 0xF0) >> 4) - 8, both truncated to u8 (`lsls/lsrs #0x18`),
+    become two indices written to sp+0x10 and sp+0x14; bit 0 of the
+    first selects between the two inner bodies.
+  - inner loop k = 0..1 reads a0[idx] and, gated on the low nibble
+    being in [0x10,0x30] (bit-0 arm) or [1,3] (bit-0-clear arm), adds
+    0x50 or 5 to the byte in place.
+
+The `subs r0, #8` pairs at +0x2A/+0x3C are each stored twice to the same
+frame slot (`str` at 0x02017300 then again at 0x02017304), which is the
+dead-store-to-a-spilled-local idiom: the second assignment recomputes
+from the stored value, so both stores survive.  Worth writing the two
+nibble extractions as two statements, not one expression, if someone
+attempts it.
+
+Nothing filed under src/.
+re-verified 2026-09-21: no recoverable source in this note
+
+================================================================================
+2026-09-22 (second pass, mcss.c family).  TRANSCRIBED.  Size-exact, 183 out.
+================================================================================
+
+The note above judged this row and wrote no C.  A full transcription now
+exists and compiles to 220 bytes against the listing's 220, with 183
+concrete bytes wrong.  The shape the note sketched is confirmed in every
+particular; the wall it predicted (which two locals reach lr and ip) is
+exactly what is left, and nothing in the body reaches it.
+
+THE ALGORITHM, read off the image and now spelled in C.
+
+  func_020172D8(u8 *a0, u32 a1)   -- a0 arrives in r0 and is copied to r2
+                                     for the whole body, a1 is spilled to
+                                     sp+0 and SHIFTED RIGHT BY 8 once per
+                                     outer pass (0x0201739C), so the four
+                                     passes eat one byte of a1 each.
+
+  for (i = 0; i < 4; i++) {            /* i in lr */
+      cur = sMcssTable[i];             /* cur in ip; the pool word at
+                                          0x020173B0 is 0x020A72D4, the
+                                          4-entry pointer table
+                                          docs/families/mcss.h declares  */
+      n = 0;                           /* sp+0xc, truncated to u8 each
+                                          increment (lsls/lsrs #0x18)    */
+      while (cur[0] != 0xff) {         /* 0xFF in byte 0 ends a list     */
+          lo = a1 & 0xf;   lo = lo - 8;        /* sp+8, TWO stores       */
+          hi = (a1 & 0xf0) >> 4;  hi = hi - 8; /* sp+4, TWO stores       */
+          do {
+              b0 = (u8)(lo + cur[n * 2]);
+              b1 = (u8)(hi + cur[n * 2 + 1]);
+              idx[1] = (b0 >> 1) + ((b1 + 0x28) << 7);   /* sp+0x14 */
+              idx[0] = (b0 >> 1) + (b1 << 7);            /* sp+0x10 */
+              for (k = 0; k < 2; k++) {
+                  if ((b0 & 1) != 0) {         /* bit 0 of the FIRST
+                                                  index picks the arm    */
+                      v = a0[idx[k]] & 0xf0;
+                      if (v >= 0x10 && v <= 0x30) a0[idx[k]] += 0x50;
+                  } else {
+                      v = 0xf & a0[idx[k]];
+                      if (v >= 1 && v <= 3)       a0[idx[k]] += 5;
+                  }
+              }
+              n = (u8)(n + 1);
+          } while (cur[n * 2] != 0xff);
+      }
+      a1 = a1 >> 8;
+  }
+
+Three details the bytes fix and a reader would otherwise get wrong:
+
+  * `b0 >> 1` is a plain LOGICAL shift (`lsrs r4, r3, #1` at 0x02017330),
+    not the signed `/2` of func_02016C60, because b0 is already truncated
+    to u8.  `u8 b0;` as the declared type is what produces it; `u32 b0`
+    with a cast at each use gives 236 bytes (16 over).  tools/permuter.py
+    named this one as `type:l(b0:u32->u8)` and it is the single change
+    that makes the function size-exact.
+  * the `<< 7` pair is TWO separate shifts of the same b1 (`lsls r1,r0,#7`
+    at 0x02017338 and `adds r0,#0x28 / lsls r0,r0,#7` at 0x0201733A), and
+    idx[1] is written BEFORE idx[0] (`str r0,[sp,#0x14]` at 0x02017342
+    then `str r1,[sp,#0x10]`).
+  * the bit-0 test of b0 is hoisted OUT of the k loop in the image
+    (`movs r0,#1 / adds r5,r3,#0 / ands r5,r0` at 0x02017346, with the
+    `cmp r5,#0` inside), but writing `(b0 & 1) != 0` at each use produces
+    exactly that; binding it to a local does not change the bytes.
+  * the two masks are separate constants: `0xf0` is kept live in r7 for
+    the whole body (`adds r7,r1,#0` at 0x0201733E) and `0xf` is
+    rematerialised (`movs r3,#0xf` at 0x0201736E).  Hoisting 0xf0 into a
+    named local changes nothing (183 either way).
+
+THE RESIDUE, 183 of 220, IS THE lr/ip PROMOTION AND NOTHING ELSE.
+The image spends lr on `i` and ip on `cur`, and homes `lo`, `hi`, `n` and
+`a1` in the frame (`sub sp, #0x18`, six slots plus the two-word `idx`).
+This build spends lr on `lo` and ip on `hi`, keeps `cur` in r7, and needs
+only `sub sp, #0x14` -- one slot fewer and one register narrower in the
+prologue push (`push {r4,r5,r6,r7,lr}` against the image's
+`push {r3,r4,r5,r6,r7,lr}`).  Every instruction after the promotion is
+the same instruction with different registers.
+
+Measured against the 183-byte baseline, each a full recompile:
+  - `0xf0` hoisted into a named local so r7 is committed the way the image
+    commits it (183);
+  - both `u8 b0; u32 b1;` and `u8 b0, b1;` (183 each);
+  - tools/permuter.py --mode hill --budget 800 --jobs 8 --types: 220-byte
+    size reached at compile 247 via `type:l(b0:u32->u8)`, then 183 -> 163
+    over 800 compiles via expand/temp/decl-order, and flat after;
+  - tools/permuter.py --mode anneal --budget 2000 --jobs 8 --types: 162,
+    one byte better than hill over 2000 compiles.  Neither search ever
+    changes which locals reach lr/ip, which is the whole residue.
+
+NEXT LEVER, unchanged from the note above and now measured rather than
+predicted: find what makes mwcc promote the OUTER induction variable and
+the table cursor rather than the two nibble offsets.  The spill-cost model
+is flow_weight * (2 * uses + definitions) (docs/notes/permuter.md), so the
+shape to look for is one that raises `i` and `cur`'s use counts inside the
+inner loops, or lowers `lo`/`hi`'s -- e.g. `lo` and `hi` folded into the
+`cur[n*2]` reads at their single use each rather than named at all.  That
+was not tried and is the cheapest untried thing.
+
+---- best source, 220 bytes against 220, 183 concrete bytes out, dsi/1.1p1 ----
+/*
+ * function: func_020172D8
+ * address:  0x020172D8
+ * packet:   pkt_020172D8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * symbols:
+ *   sMcssTable  0x020A72D4  data
+ */
+typedef unsigned char  u8;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+extern const u8 *sMcssTable[4];
+
+void func_020172D8(u8 *a0, u32 a1)
+{
+    s32 i;
+    const u8 *cur;
+    s32 n;
+    s32 lo, hi;
+    u32 idx[2];
+    s32 k;
+    u8 b0;
+    u32 b1;
+    u32 v;
+
+    for (i = 0; i < 4; i++) {
+        cur = sMcssTable[i];
+        n = 0;
+        while (cur[0] != 0xff) {
+            lo = a1 & 0xf;
+            lo = lo - 8;
+            hi = (a1 & 0xf0) >> 4;
+            hi = hi - 8;
+            do {
+                b0 = (u8)(lo + cur[n * 2]);
+                b1 = (u8)(hi + cur[n * 2 + 1]);
+                idx[1] = (b0 >> 1) + ((b1 + 0x28) << 7);
+                idx[0] = (b0 >> 1) + (b1 << 7);
+                for (k = 0; k < 2; k++) {
+                    if ((b0 & 1) != 0) {
+                        v = a0[idx[k]] & 0xf0;
+                        if (v >= 0x10 && v <= 0x30) {
+                            a0[idx[k]] = (u8)(a0[idx[k]] + 0x50);
+                        }
+                    } else {
+                        v = 0xf & a0[idx[k]];
+                        if (v >= 1 && v <= 3) {
+                            a0[idx[k]] = (u8)(a0[idx[k]] + 5);
+                        }
+                    }
+                }
+                n = (u8)(n + 1);
+            } while (cur[n * 2] != 0xff);
+        }
+        a1 = a1 >> 8;
+    }
+}
+
+================================================================================
+2026-09-23 (wave 11, third lane on mcss.c).  183 -> 82 bytes out, 220/220.
+================================================================================
+
+Baseline re-verified from the source above: DIFF, 220 against 220, 183 out,
+dsi/1.1p1.  The earlier transcription had three STRUCTURAL errors that no
+allocator search could see, all read off the image:
+
+ 1. The list guard is an `if`, not a `while`: the image tests cur[0] once
+    (+0x1A..+0x20) and the do-while's back edge (+0xC0) goes to the body,
+    never back to a top test.  The `while` form emits a second guard.
+ 2. The nibble tests are SIGNED (`blt` / `bgt` at +0x86, +0x8A, +0x9E,
+    +0xA2), so `v` is `s32`, not `u32` (`blo` / `bhi`).
+ 3. The byte is read ONCE per k into a local and written back from it:
+    `ldr r4, [r6, r0] / ldrb r0, [r2, r4] / ... / adds r0, #0x50 / strb r0,
+    [r2, r4]` -- `p = idx[k]; val = a0[p]; ... a0[p] = val + 0x50;`.
+Plus `b0 >> 1` is a LOGICAL shift (`lsrs r4, r3, #1`): `(u32)b0 >> 1`.
+And both nibble offsets follow the dead-store idiom the first note
+predicted, but each must RECOMPUTE from a1 on its second assignment
+(`lo = a1 & 0xf; lo = (a1 & 0xf) - 8;`), or the first store is dropped and
+the value goes to a high register instead of sp+8 / sp+4.
+
+With those: permuter hill (split-assign lo, expand hi, a temp for the table
+load) took 190 -> 95; the recompute spelling of lo and dropping the temp
+gave the image's own frame (push {r3-r7,lr}, sub sp #0x18, i in lr, lo and
+hi homed at sp+8/sp+4 with both stores each) at 142; a 250-compile random
+search over declaration order then gave 82 (hi declared first, cur last).
+
+WHAT IS LEFT, 82 bytes: `cur` should live in ip and is homed at sp+4
+instead, with hi in ip; and a0 lands in r3 not r2, which renames the inner
+loop.  Measured flat against 82: permuter --mode anneal --budget 2000
+--types (81 at best, `cast(s32) ; expand(hi x1) ; expand(b0 x1)`); u8 n;
+u32 or u8 lo/hi; u32 i / k; s32 a1; s32 idx/p/b1; a non-const table; a
+`struct { u8 x, y; }` record type for the lists; `sMcssTable[i]` never
+bound to cur (224 bytes, worse).  The idx[] statement order is fixed:
+swapping the two stores gives 216 bytes.
+
+/* best source, 220 bytes against 220, 82 concrete bytes out, dsi/1.1p1 */
+/* permuter best: DIFF   asm=2025  bytes-out=81   size=220/220  (anneal 2000: cast(s32) ; expand(hi x1) ; expand(b0 x1)) */
+/*
+ * function: func_020172D8
+ * address:  0x020172D8
+ * packet:   pkt_020172D8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * symbols:
+ *   sMcssTable  0x020A72D4  data
+ */
+typedef unsigned char u8;
+typedef unsigned int u32;
+typedef signed int s32;
+extern const u8 *sMcssTable[4];
+void func_020172D8(u8 *a0, u32 a1)
+{
+  s32 hi;
+  u32 p;
+  u32 idx[2];
+  u8 b0;
+  s32 i;
+  s32 n;
+  s32 lo;
+  u32 b1;
+  s32 v;
+  s32 k;
+  const u8 *cur;
+  u8 val;
+  for (i = 0; i < 4; i++)
+  {
+    cur = sMcssTable[i];
+    n = 0;
+    if (cur[0] != 0xff)
+    {
+      lo = a1 & 0xf;
+      lo = (a1 & 0xf) - 8;
+      hi = (a1 & 0xf0) >> 4;
+      hi = ((a1 & 0xf0) >> 4) - 8;
+      do
+      {
+        b0 = (u8) (lo + cur[n * 2]);
+        b1 = (u8) (hi + cur[(n * 2) + 1]);
+        idx[1] = (((u32) b0) >> 1) + ((b1 + 0x28) << 7);
+        idx[0] = (((u32) b0) >> 1) + (b1 << 7);
+        for (k = 0; k < 2; k++)
+        {
+          if ((b0 & 1) != 0)
+          {
+            p = idx[k];
+            val = a0[p];
+            v = val & 0xf0;
+            if ((v >= 0x10) && (v <= 0x30))
+            {
+              a0[p] = (u8) (val + 0x50);
+            }
+          }
+          else
+          {
+            p = idx[k];
+            val = a0[p];
+            v = 0xf & val;
+            if ((v >= 1) && (v <= 3))
+            {
+              a0[p] = (u8) (val + 5);
+            }
+          }
+        }
+
+        n = (u8) (n + 1);
+      }
+      while (cur[n * 2] != 0xff);
+    }
+    a1 = a1 >> 8;
+  }
+
+}
+
+================================================================================
+2026-09-23 (wave 12, fourth lane on mcss.c).  82 -> 47 bytes out, 220/220.
+================================================================================
+
+Baseline re-verified: DIFF, 220 against 220, 82 out, dsi/1.1p1 (../2.0/sp2:
+179, ../1.2/sp4: 240 bytes).  Permuter hill 800 --types on it: 81, flat.
+
+WHAT MOVED IT: THE idx[] STATEMENT ORDER IS idx[0] FIRST.  The image
+computes `b1 << 7` before `b1 + 0x28` and stores sp+0x14 then sp+0x10; that
+is `idx[0] = (b0 >> 1) + (b1 << 7); idx[1] = (b0 >> 1) + ((b1 + 0x28) << 7);`
+with the scheduler reordering the two stores.  On the previous source that
+order came out 216 bytes (which is why the last note fixed the opposite
+order), but the 216 is only hi losing its first (dead) store because it was
+in a register: the idx block itself is instruction-for-instruction the
+image's.  From that base, permuter hill (expand hi, decl-order) + anneal
+2000 --types (decl-order n<->i, hi<->cur) gave 47 at 220/220, frame and all
+four spill slots exactly the image's (lo sp+8, hi sp+4, n sp+0xc, a1 sp+0).
+The readable spelling below (b0 = lo + cur[..], no expanded lo/hi) is also
+47.
+
+WHAT IS LEFT, 47 bytes: one register rotation.  a0 is in r3 (image r2), k
+in r2 (image r1), b0 in r1 (image r3), so the inner loop's val/v/p
+temporaries shift by one register.  Measured flat at 47: permuter anneal
+2500 --types from the readable source; a 300-compile random declaration
+order search (47 floor); every combination of an explicit `odd` local,
+`if (b0 & 1)`, pointer form of cur[..+1], while-form k loop, u8 n with n++
+(64 compiles); `b0 / 2`, `b1 * 128`, `(b0 % 2)`; the list table as
+`const u8 (*)[2]`; a0 as u32 with casts; s32 p; the inner body as a static
+inline helper (3 parameter shapes: 118); b0 reused as v (136).  The residue
+is below every spelling tried; per the wave-10 lesson it is most likely a
+declaration this file does not see (the caller func_020172BC passes exactly
+two arguments, so not the parameter count).
+
+/* best source, 220 bytes against 220, 47 concrete bytes out, dsi/1.1p1 */
+/* permuter best: DIFF   asm=630   bytes-out=47   size=220/220  (anneal 2500 --types from this source: flat) */
+/*
+ * function: func_020172D8
+ * address:  0x020172D8
+ * packet:   pkt_020172D8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * symbols:
+ *   sMcssTable  0x020A72D4  data
+ */
+typedef unsigned char u8;
+typedef unsigned int u32;
+typedef signed int s32;
+extern const u8 *sMcssTable[4];
+void func_020172D8(u8 *a0, u32 a1)
+{
+  const u8 *cur;
+  u32 p;
+  u32 idx[2];
+  s32 i;
+  s32 n;
+  u8 b0;
+  s32 lo;
+  u32 b1;
+  s32 v;
+  s32 k;
+  s32 hi;
+  u8 val;
+  for (i = 0; i < 4; i++)
+  {
+    cur = sMcssTable[i];
+    n = 0;
+    if (cur[0] != 0xff)
+    {
+      lo = a1 & 0xf;
+      lo = (a1 & 0xf) - 8;
+      hi = (a1 & 0xf0) >> 4;
+      hi = ((a1 & 0xf0) >> 4) - 8;
+      do
+      {
+        b0 = (u8) (lo + cur[n * 2]);
+        b1 = (u8) (hi + cur[(n * 2) + 1]);
+        idx[0] = (((u32) b0) >> 1) + (b1 << 7);
+        idx[1] = (((u32) b0) >> 1) + ((b1 + 0x28) << 7);
+        for (k = 0; k < 2; k++)
+        {
+          if ((b0 & 1) != 0)
+          {
+            p = idx[k];
+            val = a0[p];
+            v = val & 0xf0;
+            if ((v >= 0x10) && (v <= 0x30))
+            {
+              a0[p] = (u8) (val + 0x50);
+            }
+          }
+          else
+          {
+            p = idx[k];
+            val = a0[p];
+            v = 0xf & val;
+            if ((v >= 1) && (v <= 3))
+            {
+              a0[p] = (u8) (val + 5);
+            }
+          }
+        }
+
+        n = (u8) (n + 1);
+      }
+      while (cur[n * 2] != 0xff);
+    }
+    a1 = a1 >> 8;
+  }
+
+}
+
+
+
+================================================================================
+2026-09-23 (wave 15, mcss.c lane).  47 bytes out, 220/220; no move.
+================================================================================
+
+Baseline re-verified: DIFF, 220 against 220, 47 out, dsi/1.1p1 (../2.0/sp2
+and sp2p2: 224 bytes, 171 out).  The residue is the same three-register
+rotation (a0 r3 for r2, k r2 for r1, b0 r1 for r3).  Measured flat at 47:
+block-scoped b0/b1/idx/k/p/val/v declarations; an initialised
+`u32 idx[2] = {...}` (rejected by the front end: "illegal constant
+expression", non-constant aggregate initialisers are not accepted here);
+a local copy of a0, a void * a0 with a u8 * local, `u8 a0[]`, `u8 * const
+a0`; a record pointer `e = &cur[n * 2]`; u32 b0, u8 b1; a pointer form of
+the inner read-modify-write; `const u8 *const sMcssTable[4]`; a
+`struct { u8 x, y; }` record type; lo/hi as an `s32 d[2]` array assigned
+once each (47: the array reproduces the image's paired stores to sp+8 and
+sp+4 without the recompute trick, so it is recorded below as the tidier
+spelling).  Worse: enum-typed i (224 bytes, 200 out) or k (224, 141): the
+image has no entry guard on either loop.  Permuter on the block-scoped
+source: hill --types 235 singles flat, anneal 2000 --types flat; on the
+array source: anneal 2000 --types flat.
+
+/* best source, 220 bytes against 220, 47 concrete bytes out, dsi/1.1p1 */
+/* permuter best: DIFF   asm=630   bytes-out=47   size=220/220  (anneal 2000 --types from this source: flat) */
+/*
+ * function: func_020172D8
+ * address:  0x020172D8
+ * packet:   pkt_020172D8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * symbols:
+ *   sMcssTable  0x020A72D4  data
+ */
+typedef unsigned char u8;
+typedef unsigned int u32;
+typedef signed int s32;
+extern const u8 *sMcssTable[4];
+void func_020172D8(u8 *a0, u32 a1)
+{
+  const u8 *cur;
+  s32 i;
+  s32 n;
+  s32 d[2];
+  for (i = 0; i < 4; i++)
+  {
+    cur = sMcssTable[i];
+    n = 0;
+    if (cur[0] != 0xff)
+    {
+      d[1] = (a1 & 0xf) - 8;
+      d[0] = ((a1 & 0xf0) >> 4) - 8;
+      do
+      {
+        u8 b0 = (u8) (d[1] + cur[n * 2]);
+        u32 b1 = (u8) (d[0] + cur[(n * 2) + 1]);
+        u32 idx[2];
+        s32 k;
+        idx[0] = (((u32) b0) >> 1) + (b1 << 7); idx[1] = (((u32) b0) >> 1) + ((b1 + 0x28) << 7);
+        for (k = 0; k < 2; k++)
+        {
+          if ((b0 & 1) != 0)
+          {
+            u32 p = idx[k];
+            u8 val = a0[p];
+            s32 v = val & 0xf0;
+            if ((v >= 0x10) && (v <= 0x30))
+              a0[p] = (u8) (val + 0x50);
+          }
+          else
+          {
+            u32 p = idx[k];
+            u8 val = a0[p];
+            s32 v = 0xf & val;
+            if ((v >= 1) && (v <= 3))
+              a0[p] = (u8) (val + 5);
+          }
+        }
+        n = (u8) (n + 1);
+      }
+      while (cur[n * 2] != 0xff);
+    }
+    a1 = a1 >> 8;
+  }
+}
+
+================================================================================
+2026-09-23 (wave 16, mcss/backup lane).  47 -> 0: CLOSED, EXACT.
+================================================================================
+
+src/matched/func_020172D8.c, shard pkt_020172D8 (verified twice).  The one
+change from the wave-15 best source above: the read-modify-write is a
+compound assignment, `a0[p] += 0x50;` and `a0[p] += 5;` in place of
+`a0[p] = (u8)(val + 0x50);` / `(u8)(val + 5)`.  The instruction stream is
+the same (the add still runs on val's register); the a0/k/b0 rotation goes.
+Measured flat before it (once each): an unused third parameter (47),
+`a1 >>= 8` (47), `b0 >> 1` as its own local (46), an explicit odd local
+(50), all block locals at function scope (47), `{ val += 0x50; a0[p] = val; }`
+(47), enum n or v (47), enum d[] (168), lo/hi with `-= 8` (224 bytes).
+New idiom: docs/idioms/compound-assignment-on-a-loaded-byte-settles-a-register-rotation.md.

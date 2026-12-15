@@ -1,0 +1,1156 @@
+/*
+ * file:     intrude_comm_view.c
+ * unit:     yes
+ * function: INTRUDE_COMM_VIEW_StoreCallback, INTRUDE_COMM_VIEW_SetCallback, INTRUDE_COMM_VIEW_SetupBackgrounds, INTRUDE_COMM_VIEW_BuildRowList, INTRUDE_COMM_VIEW_RebuildRow, INTRUDE_COMM_VIEW_DeleteRowSlot, INTRUDE_COMM_VIEW_ResetRowSlot, INTRUDE_COMM_VIEW_DeleteRows, INTRUDE_COMM_VIEW_InvokeCallback, INTRUDE_COMM_VIEW_BrightenPalette, INTRUDE_COMM_VIEW_CreateActors, INTRUDE_COMM_VIEW_CreateResources, INTRUDE_COMM_VIEW_InitMenu, INTRUDE_COMM_VIEW_DeleteResources, INTRUDE_COMM_VIEW_WaitExitWipe, INTRUDE_COMM_VIEW_BeginExit, INTRUDE_COMM_VIEW_StartExit, INTRUDE_COMM_VIEW_Noop, INTRUDE_COMM_VIEW_AnimateSelectedRow, INTRUDE_COMM_VIEW_SelectRow, INTRUDE_COMM_VIEW_DrawRowText, INTRUDE_COMM_VIEW_UpdatePeerList, INTRUDE_COMM_VIEW_Update, INTRUDE_COMM_VIEW_InitStatusText, INTRUDE_COMM_VIEW_UpdateActorAnim, INTRUDE_COMM_VIEW_SetFoundPeerMac, INTRUDE_COMM_VIEW_ClearFoundPeerMac, INTRUDE_COMM_VIEW_OnScanResult, INTRUDE_COMM_VIEW_StorePeerRecord, INTRUDE_COMM_VIEW_TickPeerTimers, INTRUDE_COMM_VIEW_SumPeerTimers, INTRUDE_COMM_VIEW_VBlankHandler, INTRUDE_COMM_VIEW_Create, INTRUDE_COMM_VIEW_Main, INTRUDE_COMM_VIEW_Exit
+ * address:  0x021D4240
+ * region:   ov122
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * symbols:
+ *   d_021D5780 0x021D5780 data a4
+ *   d_021D57A0 0x021D57A0 data a4
+ *   d_021D57C0 0x021D57C0 data a4
+ *   d_021D57E0 0x021D57E0 data a4
+ *   d_021D5800 0x021D5800 data a4
+ *   BG_SYS_InitBgLayer 0x0203FCA0 arm
+ *   BG_SYS_FreeSlot 0x020414AC arm
+ *   BG_SYS_PushTile 0x020409B4 arm
+ *   BG_SYS_SetPriority 0x0204047C arm
+ *   BG_SYS_SetPlaneVisible 0x02040588 arm
+ *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_SetTileEntry 0x02041300 arm
+ *   ARC_UTIL_UploadPaletteFromArchiveWhole 0x02049B40 arm
+ *   BMP_WIN_ClearScreen 0x020456F8 arm
+ *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_WIN_Delete 0x020452E8 arm
+ *   BMP_WIN_Create 0x020450F0 arm
+ *   BMP_WIN_GetBmp 0x02045770 arm
+ *   BMP_Clear 0x02043B5C arm
+ *   MSGDATA_ReadString 0x02045CAC arm
+ *   PRINTSYS_MeasureWidestLine 0x0201D304 thumb
+ *   PRINTSYS_CountLines 0x0201D42C thumb
+ *   PRINTSYS_PrintColor 0x0201C7D0 thumb
+ *   BMP_WIN_TransferChars 0x02045334 arm
+ *   BMP_WIN_MakeScreen 0x02045374 arm
+ *   BUTTON_MAN_Delete 0x02051C6C arm
+ *   BG_SYS_MarkTileDirty 0x02041B6C arm
+ *   data_021D5708 0x021D5708 data a1
+ *   data_021D5704 0x021D5704 data a1
+ *   data_021D570C 0x021D570C data a1
+ *   CLACT_CreateActor 0x0204B294 arm
+ *   CLACT_SetActorAutoAnim 0x0204B92C arm
+ *   CLACT_SetActorDrawEnable 0x0204B3DC arm
+ *   CLACT_SetActorObjMode 0x0204B688 arm
+ *   STRBUF_Create 0x020457B0 arm
+ *   MSGDATA_CreateFromArchive 0x02045B38 arm
+ *   ARC_TOOL_CreateHandle 0x020490F4 arm
+ *   ARC_UTIL_UploadPaletteFromHandleWhole 0x02049B68 arm
+ *   ARC_UTIL_LoadPaletteBlockFromHandle 0x02049F78 arm
+ *   MI_CpuCopy8 0x02082D44 arm
+ *   GFL_HEAP_Free 0x020307B0 arm
+ *   ARC_UTIL_RegisterObjCharFromHandle 0x02049740 arm
+ *   ARC_UTIL_UploadBgPaletteAddFromHandle 0x02049990 arm
+ *   CLACT_RegisterCharacter 0x0204A6C8 arm
+ *   CLACT_RegisterPaletteEx 0x0204AC18 arm
+ *   CLACT_RegisterCellAnim 0x0204AF28 arm
+ *   ARC_TOOL_DeleteHandle 0x02049238 arm
+ *   data_021D5870 0x021D5870 data a2
+ *   d_021D575C 0x021D575C data a4
+ *   d_021D5890 0x021D5890 data a4
+ *   d_021D5720 0x021D5720 data a4
+ *   d_021D5718 0x021D5718 data a4
+ *   d_021D5728 0x021D5728 data a4
+ *   BUTTON_MAN_Create 0x02051B84 arm
+ *   GF_FONT_SetDefaultTextColor 0x0201DD68 thumb
+ *   BG_SYS_FreeTiles 0x02040DA8 arm
+ *   BG_SYS_FreeTileRun 0x0203FB44 arm
+ *   BG_SYS_FreeLayerBuf 0x020403F4 arm
+ *   MSGDATA_Delete 0x02045C04 arm
+ *   STRBUF_Delete 0x02045808 arm
+ *   NET_WHPIPE_SetNotifyCallback 0x02178118 thumb ov014
+ *   CLACT_ApplyActorAnimCommand 0x0204BA00 arm
+ *   CLACT_RestartActorAnim 0x0204B9A0 arm
+ *   INTRUDE_COMM_GetRequestState 0x02158630 thumb ov010
+ *   data_021D58E0 0x021D58E0 data a4
+ *   INTRUDE_COMM_CountEventPeers 0x02158678 thumb ov010
+ *   INTRUDE_COMM_GetRequesterStatus 0x021586C8 thumb ov010
+ *   data_021D5714 0x021D5714 data ov122 a4
+ *   data_021D5840 0x021D5840 data a4
+ *   data_021D5850 0x021D5850 data a4
+ *   data_021D5860 0x021D5860 data a4
+ *   data_021D5710 0x021D5710 data a4
+ *   WIPE_SYS_EndCheck 0x020221A4 thumb
+ *   BUTTON_MAN_UpdateSlots 0x02051C88 arm
+ *   CLACT_GetActorAnimSeq 0x0204B898 arm
+ *   CLACT_SetActorAnimSeq 0x0204B878 arm
+ *   GFL_NET_GetInitParam 0x0203D798 arm
+ *   GFL_NET_GetScanResultMac 0x0203CF3C arm
+ *   GFL_NET_GetScanResult 0x0203CF10 arm
+ *   STRBUF_SetStringN 0x02045994 arm
+ *   CLACT_GetActorDrawEnable 0x0204B3F4 arm
+ *   GF_STANDARD_CompareBytes 0x0203EFC8 arm
+ *   CLACT_VBlankSystem 0x0204A648 arm
+ *   GFL_HEAP_CreateChildHeap 0x0203064C arm
+ *   PROCSYS_AllocProcWork 0x0203159C arm
+ *   MI_CpuFill8 0x02082BCC arm
+ *   BG_SYS_SetLcdSwap 0x0204363C arm
+ *   GX_DispOn 0x0207D46C arm
+ *   BG_SYS_Create 0x0203F8F4 arm
+ *   BMP_WIN_Init 0x02045088 arm
+ *   BG_SYS_SetVramBanks 0x020433E0 arm
+ *   BG_SYS_SetGraphicsMode 0x0203FC28 arm
+ *   BG_SYS_SetMainVisiblePlanes 0x02043534 arm
+ *   BG_SYS_SetSubVisiblePlanes 0x020435F4 arm
+ *   CLACT_InitSystem 0x0204A48C arm
+ *   CLACT_CreateUnit 0x0204B100 arm
+ *   TCBL_Create 0x0203101C arm
+ *   G2x_SetBlendAlpha_ 0x0207D63C arm
+ *   GFL_NET_RefreshWmIconAtTopRight 0x0203D34C arm
+ *   GFL_NET_GetRunState 0x0203CD98 arm
+ *   UI_SetInputMode 0x020355D8 arm
+ *   data_021D58B0 0x021D58B0 data a4
+ *   data_021D5770 0x021D5770 data a4
+ *   data_021D5740 0x021D5740 data a4
+ *   APP_TASKMENU_UpdateMenu 0x02027974 thumb
+ *   CLACT_DrawSystem 0x0204A600 arm
+ *   GAME_DATA_GetWifiList 0x0201283C thumb
+ *   WIH_DWC_PollStatus 0x0201058C thumb
+ *   TCBL_Main 0x020310C4 arm
+ *   PRINTSYS_QUE_Main 0x0201C4E4 thumb
+ *   BG_SYS_ChangeScrollImmediate 0x02040618 arm
+ *   GAMESYSTEM_TryStartAutoComm 0x020121CC thumb
+ *   GAMESYSTEM_IsNetOffBySleep 0x02012204 thumb
+ *   WIPE_SetBrightnessFadeOut 0x0202223C thumb
+ *   GAME_BEACON_GetNextNewLogIndex  0x02026CA0  thumb  arm9
+ *   FIELD_SOUND_SYSTEM_StartRingtone  0x02028A64  thumb  arm9
+ *   COMM_PLAYER_SUPPORT_GetRecordFieldPtr  0x0202E930  thumb  arm9
+ *   GF_FONT_Create  0x0201D7EC  thumb  arm9
+ *   GF_FONT_Delete  0x0201D83C  thumb  arm9
+ *   WIPE_SYS_Start  0x0202208C  thumb  arm9
+ *   GAME_COMM_RequestExitNoCallback  0x02026400  thumb  arm9
+ *   APP_TASKMENU_RES_Create  0x02027F60  thumb  arm9
+ *   GFL_USE_PlaySeDefaultVolume  0x020061E4  thumb  arm9
+ *   PRINTSYS_QUE_Create  0x0201C440  thumb  arm9
+ *   GAME_COMM_GetKind  0x02026454  thumb  arm9
+ *   GAMESYSTEM_GetGameComm  0x02012138  thumb  arm9
+ *   GAME_DATA_GetBgmInfo  0x02012A30  thumb  arm9
+ *   WORDSET_Create  0x0201EC74  thumb  arm9
+ *   WORDSET_Delete  0x0201ED04  thumb  arm9
+ *   BG_SYS_Delete  0x0203F9B4  arm  arm9
+ *   GF_FONT_InitTextColor  0x0201DD60  thumb  arm9
+ *   WORDSET_SetSlotNumber  0x0201EFA4  thumb  arm9
+ *   WORDSET_CopyTaggedText  0x0201F250  thumb  arm9
+ *   BMP_MENUWORK_LoadFrameGfx  0x0201F5DC  thumb  arm9
+ *   GFL_HEAP_DeleteChecked  0x020306F0  arm  arm9
+ *   GFL_USE_AddMainTask  0x020056A0  thumb  arm9
+ *   TCB_DeleteTask  0x02030EAC  arm  arm9
+ *   PROCSYS_FreeProcWork  0x020315D4  arm  arm9
+ *   WIH_DWC_FindSlotByKey  0x020107FC  thumb  arm9
+ *   FIELD_SOUND_SYSTEM_StopRingtone  0x02028A70  thumb  arm9
+ *   PRINTSYS_PrintStreamDelete   0x0201CE48  thumb
+ *   PRINTSYS_QUE_Clear           0x0201C6EC  thumb
+ *   PRINTSYS_QUE_Delete          0x0201C4C0  thumb
+ */
+
+struct BgTemplate;
+struct Cfg;
+struct CharBuf;
+struct Descriptor;
+struct MsgBank;
+struct StrObj;
+struct ClactActor;
+struct ClactActor;
+struct GfFont;
+struct U16Vec;
+struct Rec;
+struct Ctx;
+struct Comm;
+struct Cmd;
+struct WordSet;
+struct BigObj;
+struct SoundSys;
+struct Strbuf;
+struct Proc;
+struct DispConfig;
+struct DispVram;
+struct Bank;
+struct TaskMenuRes;
+struct Tcbl;
+struct IcaAnime;
+struct PrintSys;
+struct Node;
+struct Rec3;
+struct S02031140;
+struct Proc;
+struct TaskMenu;
+struct TaskMenuState;
+#include "../version.h"
+#include "../types.h"
+#include "../sdk_ioreg.h"
+
+typedef struct IntrudeCommViewConfig { u32 w[8]; } IntrudeCommViewConfig;
+
+typedef struct { int x, y, w, h; } Row;
+
+typedef struct { u8 addr[8]; u16 timer; u16 tag; } IntrudeCommViewPeer;
+
+typedef struct IntrudeCommViewArgs {
+    void *icaAnime;
+    void *gameData;
+    u32 reserved08;
+    void *owner;
+    int active;
+    u8 foundMac[6];
+    u8 pad1A[2];
+    u32 reserved1C;
+    u32 reserved20;
+    u32 reserved24;
+    int requestState;
+} IntrudeCommViewArgs;
+
+typedef struct IntrudeCommView {
+    void (*step)(struct IntrudeCommView *p);
+    int (*invokeCallback)(int, struct IntrudeCommView *);
+    int state;
+    u16 heapId;
+    u16 pad00E;
+    void *rows[11];
+    void *rowWin;
+    void *buttonMan;
+    void *msgBank;
+    void *wordSet;
+    void *font;
+    void *textBufAlt;
+    void *textBuf;
+    void *textBuf3;
+    u32 frameGfx;
+    u32 frameParam;
+    IntrudeCommViewPeer peers[16];
+    int peerCacheMode;
+    int peerCount;
+    u16 paletteMain[112];
+    u16 paletteBright[112];
+    u8 pad2EC[0x20];
+    void *clactUnit;
+    void *vblankTask;
+    void *bmpWin;
+    void *printStream;
+    void *tcbl;
+    void *printQueue;
+    void *taskMenu;
+    void *statusText;
+    u16 statusColor;
+    u16 pad32E;
+    u32 statusFlags;
+    u8 pad334[0xC];
+    void *taskMenuRes;
+    IntrudeCommViewArgs *args;
+    int rowCount;
+    u8 pad34C[4];
+    void *gameData;
+    void *icaAnime;
+    u32 wipeDelay;
+    int selectedRow;
+    u8 pad360[4];
+    u32 peerTimer;
+    u32 peerTimerPrev;
+    u32 peerSum;
+    u32 peerSumPrev;
+    int newLogSeen;
+    u32 paletteId;
+    u32 charId;
+    u32 cellId;
+    u8 pad384[8];
+    int exitStarted;
+    void *actors[6];
+} IntrudeCommView;
+
+typedef char IntrudeCommView_size_check[(sizeof(void *) != 4 || ((sizeof(IntrudeCommView) == 0x3A8))) ? 1 : -1];
+
+typedef struct { u8 reserved[32]; int state; } IntrudeCommViewExitState;
+
+typedef struct { u8 reserved[12]; void *data; } IntrudeCommViewPalette;
+
+typedef int (*Fn)(int,u32 *);
+
+typedef struct { u8 v[3]; } IntrudeCommViewTriple;
+
+typedef struct { u16 x, y, z; u8 mode, layer; } IntrudeCommViewRequest;
+
+typedef struct { int v[2]; } IntrudeCommViewPair;
+
+typedef struct { u32 v[4]; } Display;
+
+#include "../arm9/bg_sys.h"
+#include "../arm9/arc_util.h"
+struct BmpWin;
+#include "../arm9/bmp_win.h"
+#include "../arm9/bmp_menuwork.h"
+struct Bmp;
+typedef short s16_p07;
+#include "../arm9/bmp.h"
+#include "../arm9/msgdata.h"
+#ifdef __MWERKS__
+#define PRINTSYS_PrintColor PRINTSYS_PrintColor_hdr
+#endif
+#include "../arm9/printsys.h"
+#ifdef __MWERKS__
+#undef PRINTSYS_PrintColor
+void PRINTSYS_PrintColor(struct Bmp *bmp, s16 x, s16 y, struct Strbuf *str, struct GfFont *font, u16 color);
+#endif
+struct Bmp;
+struct ButtonMan;
+#include "../arm9/button_man.h"
+#include "../arm9/clact.h"
+#include "../arm9/strbuf.h"
+#include "../arm9/gf_font.h"
+#include "../arm9/arc_tool.h"
+#include "../arm9/mi_memory.h"
+#include "../arm9/gfl_heap_wrap.h"
+#include "../arm9/wipe.h"
+struct GameSystem;
+struct GameComm;
+#include "../arm9/gamesystem.h"
+struct GameComm;
+#include "../arm9/game_comm.h"
+#include "../ov014/net_whpipe.h"
+#include "../ov010/intrude_comm_query.h"
+#include "../arm9/gfl_use.h"
+#include "../arm9/wordset.h"
+#include "../arm9/game_beacon.h"
+struct MyStatus;
+struct GFLNetSession;
+#include "../arm9/net.h"
+struct GameData;
+struct FieldState;
+#include "../arm9/game_data.h"
+#include "../arm9/wih_dwc.h"
+#include "../arm9/comm_player_support.h"
+struct FieldSoundSystem;
+#include "../arm9/field_sound_system.h"
+#include "../arm9/gf_standard.h"
+#include "../arm9/gfl_heap.h"
+#include "../arm9/procsys.h"
+#include "../arm9/gx.h"
+struct DispVramCfg;
+struct SysInit;
+struct TcblSystem;
+#include "../arm9/tcbl.h"
+struct PrintQueue;
+struct GFont;
+#include "../arm9/app_taskmenu.h"
+#include "../arm9/g2.h"
+#include "../arm9/ui.h"
+struct TaskMenuWork;
+struct GameSystem;
+struct TcbTask;
+#include "../arm9/tcb_list.h"
+struct TextPrinter;
+void INTRUDE_COMM_VIEW_StoreCallback(void (**slot)(IntrudeCommView *), void (*value)(IntrudeCommView *));
+void INTRUDE_COMM_VIEW_SetCallback(IntrudeCommView *p, void (*callback)(IntrudeCommView *), int id);
+void INTRUDE_COMM_VIEW_SetupBackgrounds(void *unused);
+#if LANGUAGE == LANGUAGE_JAPANESE
+void INTRUDE_COMM_VIEW_BuildRowList(int count, int *values, IntrudeCommView *p, Row *rows);
+#else
+void INTRUDE_COMM_VIEW_BuildRowList(int count, int *values, IntrudeCommView *p, Row *rows, const int *xs, const int *ys);
+#endif
+#if LANGUAGE == LANGUAGE_JAPANESE
+void INTRUDE_COMM_VIEW_RebuildRow(int i, IntrudeCommView *p, Row *row);
+#else
+void INTRUDE_COMM_VIEW_RebuildRow(int i, IntrudeCommView *p, Row *row, const int *xs, const int *ys);
+#endif
+void INTRUDE_COMM_VIEW_DeleteRowSlot(u32 i,IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_ResetRowSlot(u32 i,IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_DeleteRows(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_InvokeCallback(u32 value, s32 index, void *);
+void INTRUDE_COMM_VIEW_BrightenPalette(u16 *p, const u16 *add, int count);
+void INTRUDE_COMM_VIEW_CreateActors(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_CreateResources(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_InitMenu(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_DeleteResources(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_WaitExitWipe(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_BeginExit(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_StartExit(void *param, u32 frame);
+void INTRUDE_COMM_VIEW_Noop(IntrudeCommView *unused0);
+void INTRUDE_COMM_VIEW_AnimateSelectedRow(IntrudeCommView *p);
+int INTRUDE_COMM_VIEW_SelectRow(int value, IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_DrawRowText(int i, int value, int force, int mode, IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_UpdatePeerList(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_Update(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_InitStatusText(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_UpdateActorAnim(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_SetFoundPeerMac(IntrudeCommView *p, u32 peerIndex);
+void INTRUDE_COMM_VIEW_ClearFoundPeerMac(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_OnScanResult(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_StorePeerRecord(void *arg, struct WhPipeEntry *entry, u32 kind, u32 connectedNum);
+void INTRUDE_COMM_VIEW_TickPeerTimers(IntrudeCommView *p);
+u32 INTRUDE_COMM_VIEW_SumPeerTimers(IntrudeCommView *p);
+void INTRUDE_COMM_VIEW_VBlankHandler(struct TcbTask *unused0, void *unused1);
+int INTRUDE_COMM_VIEW_Create(void *owner, void *unused, char *args);
+int INTRUDE_COMM_VIEW_Main(void *owner, void *unused1, void *unused2, IntrudeCommView *p);
+extern const IntrudeCommViewConfig d_021D5780, d_021D57A0, d_021D57C0, d_021D57E0, d_021D5800;
+extern const IntrudeCommViewTriple data_021D5708, data_021D5704, data_021D570C;
+extern u16 data_021D5870[];
+extern const IntrudeCommViewPair d_021D575C;
+extern int d_021D5890[], d_021D5720[], d_021D5718[], d_021D5728[];
+extern Row data_021D58E0[];
+extern int data_021D5714[], data_021D5710[];
+extern Row data_021D5840, data_021D5850, data_021D5860;
+extern u32 data_021D58B0[], data_021D5740[];
+extern const Display data_021D5770;
+
+void INTRUDE_COMM_VIEW_StoreCallback(void (**slot)(IntrudeCommView *), void (*value)(IntrudeCommView *)) {*slot=value;}
+
+void INTRUDE_COMM_VIEW_SetCallback(IntrudeCommView *p, void (*callback)(IntrudeCommView *), int id) {INTRUDE_COMM_VIEW_StoreCallback(&p->step,callback);}
+
+void INTRUDE_COMM_VIEW_SetupBackgrounds(void *unused)
+{
+    IntrudeCommViewConfig bg0, bg4, bg5, bg6, bg7;
+    bg0 = d_021D5780;
+    BG_SYS_InitBgLayer(0, (const struct BgTemplate *)(&bg0), 0);
+    BG_SYS_FreeSlot(0);
+    BG_SYS_PushTile(0);
+    BG_SYS_SetPriority(0, 0);
+    BG_SYS_SetPlaneVisible(0, 1);
+    bg4 = d_021D57A0;
+    BG_SYS_InitBgLayer(4, (const struct BgTemplate *)(&bg4), 0);
+    BG_SYS_SetPlaneVisible(4, 1);
+    BG_SYS_PushTile(4);
+    bg5 = d_021D57C0;
+    BG_SYS_InitBgLayer(5, (const struct BgTemplate *)(&bg5), 0);
+    BG_SYS_Init(5, 0, 1, 0);
+    BG_SYS_SetTileEntry(5, 0, 0, 0, 32, 32, 17);
+    BG_SYS_PushTile(5);
+    BG_SYS_SetPlaneVisible(5, 1);
+    bg6 = d_021D57E0;
+    BG_SYS_InitBgLayer(6, (const struct BgTemplate *)(&bg6), 0);
+    BG_SYS_SetPlaneVisible(6, 1);
+    BG_SYS_PushTile(6);
+    bg7 = d_021D5800;
+    BG_SYS_InitBgLayer(7, (const struct BgTemplate *)(&bg7), 0);
+    BG_SYS_SetPlaneVisible(7, 1);
+    BG_SYS_PushTile(7);
+}
+
+#if LANGUAGE == LANGUAGE_JAPANESE
+void INTRUDE_COMM_VIEW_BuildRowList(int count, int *values, IntrudeCommView *p, Row *rows)
+#else
+void INTRUDE_COMM_VIEW_BuildRowList(int count, int *values, IntrudeCommView *p, Row *rows, const int *xs, const int *ys)
+#endif
+{
+    int i, x, y;
+    p->rowCount = count;
+    ARC_UTIL_UploadPaletteFromArchiveWhole(23, 5, 4, 384, 32, p->heapId);
+    for (i = 0; i < 11; i++) {
+        if (p->rows[i]) {
+            BMP_WIN_ClearScreen(p->rows[i]);
+            BMP_MENUWORK_DrawWindowBorder(p->rows[i], 2);
+            BMP_WIN_Delete(p->rows[i]);
+        }
+        p->rows[i] = 0;
+    }
+    for (i = 0; i < count; i++) {
+        p->rows[i] = (void *)BMP_WIN_Create(7, (u8)rows[i].x, (u8)rows[i].y, (u8)rows[i].w, rows[i].h, 13, 0);
+        BMP_Clear(BMP_WIN_GetBmp(p->rows[i]), 0);
+        MSGDATA_ReadString(p->msgBank, (int)values[i], p->textBuf);
+#if LANGUAGE == LANGUAGE_JAPANESE
+        PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rows[i]), 0, 0, p->textBuf, p->font, 0x39e3);
+#else
+        if (xs) x = xs[i] - (PRINTSYS_MeasureWidestLine(p->textBuf, p->font, 0) >> 1);
+        else x = 0;
+        if (ys) y = ys[i] - (PRINTSYS_CountLines(p->textBuf, p->font) >> 1);
+        else y = 0;
+        PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rows[i]), x, y, p->textBuf, p->font, 0x39e3);
+#endif
+        BMP_WIN_TransferChars(p->rows[i]);
+        BMP_WIN_MakeScreen(p->rows[i]);
+    }
+    if (p->buttonMan) BUTTON_MAN_Delete(p->buttonMan);
+    p->buttonMan = 0;
+    BG_SYS_MarkTileDirty(7);
+}
+
+/*
+ * lever: x initialized after construction lets its zero share the outgoing stack argument.
+ */
+#if LANGUAGE == LANGUAGE_JAPANESE
+void INTRUDE_COMM_VIEW_RebuildRow(int i, IntrudeCommView *p, Row *row)
+#else
+void INTRUDE_COMM_VIEW_RebuildRow(int i, IntrudeCommView *p, Row *row, const int *xs, const int *ys)
+#endif
+{
+    int x, y;
+    if (p->rows[i]) {
+        BMP_WIN_ClearScreen(p->rows[i]);
+        BMP_MENUWORK_DrawWindowBorder(p->rows[i], 2);
+        BMP_WIN_Delete(p->rows[i]);
+        p->rows[i] = 0;
+    }
+    p->rows[i] = (void *)BMP_WIN_Create(7, (u8)row->x, (u8)row->y, (u8)row->w, row->h, 13, 0);
+#if LANGUAGE == LANGUAGE_JAPANESE
+    BMP_Clear(BMP_WIN_GetBmp(p->rows[i]), 0);
+    PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rows[i]), 0, 0, ((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->font, 0x39e3);
+#else
+    x = 0;
+    BMP_Clear(BMP_WIN_GetBmp(p->rows[i]), 0);
+    if (xs) x = xs[i] - (PRINTSYS_MeasureWidestLine(((IntrudeCommView *)p)->textBuf, (struct GfFont *)(((IntrudeCommView *)p)->font), 0) >> 1);
+    if (ys) y = ys[i] - (PRINTSYS_CountLines(((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->font) >> 1);
+    else y = 0;
+    PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rows[i]), x, y, ((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->font, 0x39e3);
+#endif
+    BMP_WIN_TransferChars(p->rows[i]);
+    BMP_WIN_MakeScreen(p->rows[i]);
+    BG_SYS_MarkTileDirty(7);
+}
+
+void INTRUDE_COMM_VIEW_DeleteRowSlot(u32 i,IntrudeCommView *p) {if(p->rows[i]) {BMP_WIN_ClearScreen(p->rows[i]);BMP_MENUWORK_DrawWindowBorder(p->rows[i],2);BMP_WIN_Delete(p->rows[i]);}p->rows[i]=0;BG_SYS_MarkTileDirty(5);}
+
+void INTRUDE_COMM_VIEW_ResetRowSlot(u32 i,IntrudeCommView *p) {if(p->rows[i]) {BMP_WIN_ClearScreen(p->rows[i]);BMP_MENUWORK_DrawWindowBorder(p->rows[i],2);BMP_WIN_Delete(p->rows[i]);}p->rows[i]=0;BG_SYS_MarkTileDirty(7);}
+
+/*
+ * extent: Two zero padding bytes after the return, next function 021D4630.
+ */
+void INTRUDE_COMM_VIEW_DeleteRows(IntrudeCommView *p)
+{
+    int i;
+    if (p->buttonMan) BUTTON_MAN_Delete(p->buttonMan);
+    p->buttonMan = 0;
+    for (i = 0; i < 11; i++) {
+        if (p->rows[i]) {
+            BMP_WIN_ClearScreen(p->rows[i]);
+            BG_SYS_MarkTileDirty(5);
+            BMP_MENUWORK_DrawWindowBorder(p->rows[i], 2);
+            BMP_WIN_Delete(p->rows[i]);
+        }
+        p->rows[i] = 0;
+    }
+    p->rowCount = 0;
+}
+
+void INTRUDE_COMM_VIEW_InvokeCallback(u32 value, s32 index, void *arg) { IntrudeCommView *p = arg;if(index==0 && p->invokeCallback!=0) {if(p->invokeCallback(value,p)==0)return;}}
+
+void INTRUDE_COMM_VIEW_BrightenPalette(u16 *p, const u16 *add, int count)
+{
+    int i, j;
+    for (i = 0; i < count; i++) {
+        u16 *q = p + i * 16;
+        for (j = 0; j < 16; j++) {
+            u16 color = q[j];
+            u16 r = color & 31;
+            u16 g = (color & 0x3e0) >> 5;
+            u16 b = (color & 0x7c00) >> 10;
+            r += add[j];
+            g += add[j];
+            b += add[j];
+            if (r > 31) r = 31;
+            if (g > 31) g = 31;
+            if (b > 31) b = 31;
+            q[j] = r + (g << 5) + (b << 10);
+        }
+    }
+}
+
+void INTRUDE_COMM_VIEW_CreateActors(IntrudeCommView *p)
+{
+    IntrudeCommViewTriple x = data_021D5708;
+    IntrudeCommViewTriple y = data_021D5704;
+    IntrudeCommViewTriple z = data_021D570C;
+    IntrudeCommViewRequest req;
+    int i, charIdOfs, palIdOfs, cellIdOfs, actorOfs0, actorOfs1, actorOfs2, actorOfs3;
+    i = 0;
+    charIdOfs = 0x37c;
+    palIdOfs = 0x378;
+    cellIdOfs = 0x380;
+    actorOfs0 = 0x390;
+    actorOfs1 = 0x390;
+    actorOfs2 = 0x390;
+    actorOfs3 = 0x390;
+    for (; i < 3; i++) {
+        req.x = x.v[i]; req.y = y.v[i]; req.z = z.v[i];
+        req.mode = 1; req.layer = 2;
+        p->actors[i] = CLACT_CreateActor((struct Unit *)((void *)p->clactUnit), p->charId, p->paletteId, p->cellId, (const struct ActorInitParam *)&req, 1, p->heapId);
+        CLACT_SetActorAutoAnim(p->actors[i], 0);
+        CLACT_SetActorDrawEnable(p->actors[i], 1);
+        CLACT_SetActorObjMode(p->actors[i], 1);
+    }
+    req.x = 128; req.y = 96; req.z = 15; req.mode = 0; req.layer = 2;
+    p->actors[3] = CLACT_CreateActor((struct Unit *)((void *)p->clactUnit), p->charId, p->paletteId, p->cellId, (const struct ActorInitParam *)&req, 1, p->heapId);
+    CLACT_SetActorAutoAnim(p->actors[3], 1);
+    CLACT_SetActorDrawEnable(p->actors[3], 1);
+    CLACT_SetActorObjMode((struct ClactActor *)(p->actors[3]), 1);
+    req.x = 128; req.y = 96; req.z = 18; req.mode = 0; req.layer = 2;
+    p->actors[4] = CLACT_CreateActor((struct Unit *)((void *)p->clactUnit), p->charId, p->paletteId, p->cellId, (const struct ActorInitParam *)&req, 1, p->heapId);
+    CLACT_SetActorAutoAnim(p->actors[4], 1);
+    CLACT_SetActorDrawEnable(p->actors[4], 0);
+    CLACT_SetActorObjMode((struct ClactActor *)(p->actors[4]), 1);
+    req.x = 128; req.y = 96; req.z = 25; req.mode = 0; req.layer = 2;
+    p->actors[5] = CLACT_CreateActor((struct Unit *)((void *)p->clactUnit), p->charId, p->paletteId, p->cellId, (const struct ActorInitParam *)&req, 1, p->heapId);
+    CLACT_SetActorAutoAnim(p->actors[5], 1);
+    CLACT_SetActorDrawEnable(p->actors[5], 0);
+    CLACT_SetActorObjMode(p->actors[5], 1);
+}
+
+/*
+ * ABI: 02049990 argument 5 is u16: original truncates the value at 021D49B4/49D2.
+ */
+void INTRUDE_COMM_VIEW_CreateResources(IntrudeCommView *p)
+{
+    void *arc;
+    void *resource;
+    char *palette;
+    p->textBuf = STRBUF_Create(200, p->heapId);
+    p->textBuf3 = STRBUF_Create(200, p->heapId);
+    p->textBufAlt = STRBUF_Create(200, p->heapId);
+    p->rowWin = (void *)BMP_WIN_Create(5, 16, 10, 10, 2, 13, 0);
+    p->font = GF_FONT_Create(23, 0, 0, 0, p->heapId);
+    p->msgBank = MSGDATA_CreateFromArchive(0, 2, PM_LANG_JA(23, 24), p->heapId);
+    arc = ARC_TOOL_CreateHandle(29, p->heapId);
+    ARC_UTIL_UploadPaletteFromHandleWhole(arc, 0, 0, 0, 0, p->heapId);
+    ARC_UTIL_UploadPaletteFromHandleWhole(arc, 1, 4, 0, 0, p->heapId);
+    resource = ARC_UTIL_LoadPaletteBlockFromHandle(arc, 1, &palette, p->heapId);
+    MI_CpuCopy8(((IntrudeCommViewPalette *)palette)->data, p->paletteMain, 0xe0);
+    MI_CpuCopy8(((IntrudeCommViewPalette *)palette)->data, p->paletteBright, 0xe0);
+    INTRUDE_COMM_VIEW_BrightenPalette(p->paletteBright, data_021D5870, 7);
+    GFL_HEAP_Free(resource);
+    p->frameParam = ARC_UTIL_RegisterObjCharFromHandle(arc, 4, 4, 0, 0, p->heapId);
+    ARC_UTIL_UploadBgPaletteAddFromHandle(arc, 9, 4, 0, (u16)(p->frameParam), 0, 0, p->heapId);
+    ARC_UTIL_UploadBgPaletteAddFromHandle(arc, 15, 6, 0, (u16)(p->frameParam), 0, 0, p->heapId);
+    p->charId = CLACT_RegisterCharacter(arc, 5, 0, 1, p->heapId);
+    p->paletteId = CLACT_RegisterPaletteEx(arc, 3, 1, 0, 0, 10, p->heapId);
+    p->cellId = CLACT_RegisterCellAnim(arc, 7, 16, p->heapId);
+    ARC_TOOL_DeleteHandle(arc);
+    p->frameGfx = BMP_MENUWORK_LoadFrameGfx(5, 11, 0, p->heapId);
+    ARC_UTIL_UploadPaletteFromArchiveWhole(23, 5, 4, 384, 32, p->heapId);
+    INTRUDE_COMM_VIEW_CreateActors(p);
+}
+
+void INTRUDE_COMM_VIEW_InitMenu(IntrudeCommView *p)
+{
+    IntrudeCommViewPair pair = d_021D575C;
+    #if LANGUAGE == LANGUAGE_JAPANESE
+    INTRUDE_COMM_VIEW_BuildRowList(2, (int *)&pair, (IntrudeCommView *)p, (Row *)d_021D5890);
+#else
+    INTRUDE_COMM_VIEW_BuildRowList(2, (int *)&pair, (IntrudeCommView *)p, (Row *)d_021D5890, (const int *)d_021D5720, (const int *)d_021D5718);
+#endif
+    p->buttonMan = BUTTON_MAN_Create((u8 *)d_021D5728, INTRUDE_COMM_VIEW_InvokeCallback, p, p->heapId);
+    p->invokeCallback = INTRUDE_COMM_VIEW_SelectRow;
+    INTRUDE_COMM_VIEW_InitStatusText(p);
+    INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_Update, PM_LANG_JA(0x31b, 0x304));
+}
+
+void INTRUDE_COMM_VIEW_DeleteResources(IntrudeCommView *p)
+{
+    unsigned ranges;
+    GF_FONT_SetDefaultTextColor();
+    INTRUDE_COMM_VIEW_DeleteRows(p);
+    BG_SYS_FreeTiles(5, 1, 0);
+    ranges = p->frameGfx;
+    BG_SYS_FreeTileRun(5, (u16)ranges, (u16)(ranges >> 16));
+    BG_SYS_FreeLayerBuf(5);
+    BG_SYS_FreeLayerBuf(4);
+    MSGDATA_Delete(p->msgBank);
+    GF_FONT_Delete(p->font);
+    STRBUF_Delete(p->textBuf);
+    STRBUF_Delete(p->textBufAlt);
+    STRBUF_Delete(p->textBuf3);
+    BMP_WIN_Delete(p->rowWin);
+}
+
+void INTRUDE_COMM_VIEW_WaitExitWipe(IntrudeCommView *p)
+{
+    if (WIPE_SYS_EndCheck()) {
+        if (p->state == 1) {
+            if (!GAME_COMM_GetKind((void *)GAMESYSTEM_GetGameComm(p->icaAnime)))
+                INTRUDE_COMM_VIEW_SetCallback(p, 0, PM_LANG_JA(0x341, 0x32a));
+        } else {
+            INTRUDE_COMM_VIEW_SetCallback(p, 0, PM_LANG_JA(0x345, 0x32e));
+        }
+    }
+}
+
+/*
+ * evidence: unlabelled ov014 Thumb setter 0x02178118 is filed separately.
+ * extent: unit includes tail-call stub 0x021D4BDC and return stub 0x021D4BF0;
+ *   two zero padding bytes at 0x021D4BF2 follow the intended code.
+ */
+void INTRUDE_COMM_VIEW_BeginExit(IntrudeCommView *p)
+{
+    p->exitStarted = 1;
+    WIPE_SYS_Start(0, 0, 0, 0, 6, 1, p->heapId);
+    NET_WHPIPE_SetNotifyCallback(0, 0);
+    if (p->state == 1 && GAME_COMM_GetKind((void *)GAMESYSTEM_GetGameComm(p->icaAnime)))
+        GAME_COMM_RequestExitNoCallback((struct GameComm *)GAMESYSTEM_GetGameComm(p->icaAnime));
+    INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_WaitExitWipe, PM_LANG_JA(0x35e, 0x347));
+}
+
+void INTRUDE_COMM_VIEW_StartExit(void *param, u32 frame)
+{
+    IntrudeCommView *p = (IntrudeCommView *)param;
+    INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_BeginExit, PM_LANG_JA(0x36f, 0x358));
+}
+
+void INTRUDE_COMM_VIEW_Noop(IntrudeCommView *unused0)
+{
+}
+
+void INTRUDE_COMM_VIEW_AnimateSelectedRow(IntrudeCommView *p)
+{
+    int i;
+    struct ClactAnimCommand args;
+    void **base;
+    i = p->selectedRow;
+    args.op = 0;
+    args.param = p;
+    args.func = INTRUDE_COMM_VIEW_StartExit;
+    if (i == 3) i = 0;
+    else if (i == 4) i = 1;
+    base = p->actors;
+    CLACT_SetActorAutoAnim((struct ClactActor *)base[i], 1);
+    CLACT_ApplyActorAnimCommand((struct ClactActor *)base[i], &args);
+    CLACT_RestartActorAnim(base[i]);
+    INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_Noop, PM_LANG_JA(0x390, 0x379));
+}
+
+int INTRUDE_COMM_VIEW_SelectRow(int value, IntrudeCommView *p)
+{
+    void *obj;
+    obj = (void *)GAMESYSTEM_GetGameComm(p->icaAnime);
+    p->selectedRow = value;
+    switch (value) {
+    case 0:
+    case 3:
+        p->args->requestState = INTRUDE_COMM_GetRequestState(obj);
+        p->state = 0;
+        GFL_USE_PlaySeDefaultVolume(0x73b);
+        INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_AnimateSelectedRow, PM_LANG_JA(0x3c4, 0x3ad));
+        break;
+    case 1:
+    case 4:
+        p->state = 1;
+        GFL_USE_PlaySeDefaultVolume(0x73b);
+        INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_AnimateSelectedRow, PM_LANG_JA(0x3cd, 0x3b6));
+        break;
+    case 2:
+        GFL_USE_PlaySeDefaultVolume(0x73c);
+        p->state = 2;
+        INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_AnimateSelectedRow, PM_LANG_JA(0x3d3, 0x3bc));
+        break;
+    }
+    return 1;
+}
+
+void INTRUDE_COMM_VIEW_DrawRowText(int i, int value, int force, int mode, IntrudeCommView *p)
+{
+    if (p->rows[i] && !force) return;
+    if (!p->rows[i])
+        p->rows[i] = (void *)BMP_WIN_Create((int)7, (u8)data_021D58E0[i].x, (u8)data_021D58E0[i].y,
+            (u8)data_021D58E0[i].w, data_021D58E0[i].h, (int)13, (int)0);
+    BMP_Clear(BMP_WIN_GetBmp(p->rows[i]), 0);
+    if (mode) {
+        MSGDATA_ReadString(((IntrudeCommView *)p)->msgBank, value, ((IntrudeCommView *)p)->textBufAlt);
+        WORDSET_CopyTaggedText(((IntrudeCommView *)p)->wordSet, ((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->textBufAlt);
+    } else {
+        MSGDATA_ReadString(((IntrudeCommView *)p)->msgBank, value, ((IntrudeCommView *)p)->textBuf);
+    }
+    PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rows[i]), 0, 0, ((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->font, 0x39e3);
+    BMP_WIN_TransferChars(p->rows[i]);
+    BMP_WIN_MakeScreen(p->rows[i]);
+}
+
+/*
+ * lever: explicit if/else calls preserve the shared stack home and call ordering.
+ * tables: original pool maps y=5714, x=5710, rows=5840/5860, extra=5850.
+ */
+void INTRUDE_COMM_VIEW_UpdatePeerList(IntrudeCommView *p)
+{
+    int force = 0;
+    int scratch = 0;
+    struct GameComm *object; int mode, count;
+    object = GAMESYSTEM_GetGameComm(p->icaAnime);
+    mode = INTRUDE_COMM_GetRequestState(object);
+    if (!p->newLogSeen) {
+        scratch = 0;
+        if (GAME_BEACON_GetNextNewLogIndex(&scratch) != 30) p->newLogSeen = 1;
+    }
+    if (p->peerSum != p->peerSumPrev) force = 1;
+    if (p->peerTimerPrev != p->peerTimer) force = 1;
+    INTRUDE_COMM_VIEW_DrawRowText(4, 2, 0, 0, (IntrudeCommView *)p);
+    INTRUDE_COMM_VIEW_DrawRowText(6, 4, 0, 0, (IntrudeCommView *)p);
+    INTRUDE_COMM_VIEW_DrawRowText(8, 12, 0, 0, (IntrudeCommView *)p);
+    if (mode == 0) {
+        WORDSET_SetSlotNumber(p->wordSet, 0, p->peerSum, 2, 0, PM_LANG_HALF_WIDTH_DIGITS);
+        INTRUDE_COMM_VIEW_DrawRowText(5, 3, force, 1, (IntrudeCommView *)p);
+        if (p->peerTimer & 32) INTRUDE_COMM_VIEW_DrawRowText(7, 5, force, 1, (IntrudeCommView *)p);
+        else INTRUDE_COMM_VIEW_DrawRowText(7, 6, force, 1, (IntrudeCommView *)p);
+        if (p->newLogSeen) INTRUDE_COMM_VIEW_DrawRowText(9, 5, force, 1, (IntrudeCommView *)p);
+        else INTRUDE_COMM_VIEW_DrawRowText(9, 6, force, 1, (IntrudeCommView *)p);
+    } else {
+        INTRUDE_COMM_VIEW_DeleteRowSlot(5, p); INTRUDE_COMM_VIEW_DeleteRowSlot(7, p); INTRUDE_COMM_VIEW_DeleteRowSlot(9, p);
+    }
+    if (mode == 2 && p->peerCount != INTRUDE_COMM_CountEventPeers((void *)object)) p->peerCacheMode = 0;
+    if (p->peerCacheMode != mode) {
+        switch (mode) {
+        case 0:
+            CLACT_SetActorDrawEnable(p->actors[5], 0);
+            INTRUDE_COMM_VIEW_ResetRowSlot(10, p);
+            MSGDATA_ReadString(p->msgBank, 0, p->textBuf);
+#if LANGUAGE == LANGUAGE_JAPANESE
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5840);
+#else
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5840, data_021D5710, data_021D5714);
+#endif
+            break;
+        case 1:
+            CLACT_SetActorDrawEnable(p->actors[5], 0);
+            INTRUDE_COMM_VIEW_ResetRowSlot(10, p);
+            MSGDATA_ReadString(p->msgBank, 15, p->textBuf);
+#if LANGUAGE == LANGUAGE_JAPANESE
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5860);
+#else
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5860, data_021D5710, data_021D5714);
+#endif
+            break;
+        case 2:
+            count = INTRUDE_COMM_CountEventPeers((void *)object);
+            p->peerCount = count;
+            CLACT_SetActorDrawEnable(p->actors[5], 0);
+            INTRUDE_COMM_VIEW_ResetRowSlot(10, p);
+            WORDSET_SetSlotNumber(p->wordSet, 0, count, 1, 0, PM_LANG_HALF_WIDTH_DIGITS);
+            MSGDATA_ReadString(p->msgBank, 16, p->textBufAlt);
+            WORDSET_CopyTaggedText(p->wordSet, p->textBuf, p->textBufAlt);
+#if LANGUAGE == LANGUAGE_JAPANESE
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5860);
+#else
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5860, data_021D5710, data_021D5714);
+#endif
+            break;
+        case 3:
+            MSGDATA_ReadString(p->msgBank, 17, p->textBuf);
+#if LANGUAGE == LANGUAGE_JAPANESE
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5860);
+#else
+            INTRUDE_COMM_VIEW_RebuildRow(0, (IntrudeCommView *)p, &data_021D5860, data_021D5710, data_021D5714);
+#endif
+            if (INTRUDE_COMM_GetRequesterStatus(object, (struct MyStatus *)(p->textBuf))) {
+#if LANGUAGE == LANGUAGE_JAPANESE
+                INTRUDE_COMM_VIEW_RebuildRow(10, (IntrudeCommView *)p, &data_021D5850);
+#else
+                INTRUDE_COMM_VIEW_RebuildRow(10, (IntrudeCommView *)p, &data_021D5850, 0, 0);
+#endif
+                CLACT_SetActorDrawEnable(p->actors[5], 1);
+            }
+            break;
+        }
+        p->peerCacheMode = mode;
+    }
+    BG_SYS_MarkTileDirty(7);
+}
+
+void INTRUDE_COMM_VIEW_Update(IntrudeCommView *p) {if(WIPE_SYS_EndCheck())BUTTON_MAN_UpdateSlots(p->buttonMan);INTRUDE_COMM_VIEW_UpdateActorAnim(p);INTRUDE_COMM_VIEW_UpdatePeerList(p);}
+
+/*
+ * typedef unsigned char u8;
+ * typedef unsigned short u16;
+ * typedef unsigned int u32;
+ * struct MsgEntry { u32 off; u16 len; u16 pad_06; };
+ * struct MsgFile {
+ *     u16 langCount; u16 count; u32 unk_04; u32 unk_08; u32 langOff[1];
+ * };
+ * struct MsgBank {
+ *     const struct MsgFile *file;
+ *     void *base;
+ *     struct MsgEntry cache;
+ *     u32 origin;
+ *     void *stream;
+ *     u16 heapId;
+ *     u8 langIndex;
+ *     u8 resident;
+ * };
+ * extern char MSGDATA_AllocSite[];
+ * extern void *GFL_HEAP_Alloc(u32,u32,int,const char *,u16);
+ * extern void GFL_HEAP_Free(void *);
+ * extern void ARC_TOOL_ReadHandle(void *,u32,void *);
+ * extern void ARC_TOOL_SeekHandle(void *,u32);
+ * extern void STRBUF_Clear(void *);
+ * extern void STRBUF_SetChars(void *,const void *,u16);
+ * extern void MSGDATA_DecryptStrbuf(void *,u32);
+ * extern void MSGDATA_RefreshLanguage(struct MsgBank *);
+ * void MSGDATA_ReadString(struct MsgBank *bank,u32 index,void *dest)
+ * {
+ *     u32 size;
+ *     struct MsgEntry *e;
+ *     if (index >= bank->file->count) {
+ *         STRBUF_Clear(dest);
+ *         return;
+ *     }
+ *     MSGDATA_RefreshLanguage(bank);
+ *     if (bank->resident == 0) {
+ *         u32 pos = bank->origin + bank->file->langOff[bank->langIndex];
+ *         ARC_TOOL_SeekHandle(bank->stream,pos + (index * 8 + 4));
+ *         ARC_TOOL_ReadHandle(bank->stream,8,&bank->cache);
+ *         e = &bank->cache;
+ *     } else {
+ *         e = (struct MsgEntry *)((u8 *)bank->base + 4) + index;
+ *     }
+ *     if (bank->resident == 0) {
+ *         void *buf;
+ *         size = e->len * 2;
+ *         buf = GFL_HEAP_Alloc((u16)((bank->heapId & 0x7fff) | 0x8000),size,
+ *                            0,MSGDATA_AllocSite,0xd6);
+ *         if (buf != 0) {
+ *             ARC_TOOL_SeekHandle(bank->stream,
+ *                           e->off + (bank->origin
+ *                               + bank->file->langOff[bank->langIndex]));
+ *             ARC_TOOL_ReadHandle(bank->stream,size,buf);
+ *             STRBUF_SetChars(dest,buf,e->len);
+ *             GFL_HEAP_Free(buf);
+ *         }
+ *     } else {
+ *         STRBUF_SetChars(dest,(u8 *)bank->base + e->off,e->len);
+ *     }
+ *     MSGDATA_DecryptStrbuf(dest,index);
+ * }
+ */
+void INTRUDE_COMM_VIEW_InitStatusText(IntrudeCommView *p) {void *t;t=STRBUF_Create(100,p->heapId);p->statusText=t;MSGDATA_ReadString(p->msgBank,9,t);p->statusColor=0x39e3;p->statusFlags=1;STRBUF_Delete(p->statusText);}
+
+/*
+ * extent: zero padding at 0x021D50B2; next function at 0x021D50B4.
+ */
+void INTRUDE_COMM_VIEW_UpdateActorAnim(IntrudeCommView *p)
+{
+    switch (INTRUDE_COMM_GetRequestState(GAMESYSTEM_GetGameComm(p->icaAnime))) {
+    case 0:
+    case 1:
+        if (CLACT_GetActorAnimSeq(p->actors[0]) == 20) {
+            CLACT_SetActorAutoAnim(p->actors[0], 0);
+            CLACT_SetActorAnimSeq(p->actors[0], 12);
+        }
+        break;
+    case 2:
+    case 3:
+        if (CLACT_GetActorAnimSeq(p->actors[0]) == 12) {
+            CLACT_SetActorAutoAnim(p->actors[0], 1);
+            CLACT_SetActorAnimSeq(p->actors[0], 20);
+        }
+        break;
+    }
+}
+
+void INTRUDE_COMM_VIEW_SetFoundPeerMac(IntrudeCommView *p, u32 peerIndex) {void *q;GFL_NET_GetInitParam();q=GFL_NET_GetScanResultMac(peerIndex);p->args->active=2;MI_CpuCopy8(q,p->args->foundMac,6);}
+
+void INTRUDE_COMM_VIEW_ClearFoundPeerMac(IntrudeCommView *p) {u8 buf[6]={0};GFL_NET_GetInitParam();p->args->active=1;MI_CpuCopy8(buf,p->args->foundMac,6);}
+
+void INTRUDE_COMM_VIEW_OnScanResult(IntrudeCommView *p)
+{
+    int index;
+    void *record, *text;
+    index = WIH_DWC_FindSlotByKey((void *)GAME_DATA_GetWifiList(p->gameData));
+    if (index != -1) {
+        record = (void *)GFL_NET_GetScanResult(index);
+        text = STRBUF_Create(200, p->heapId);
+        STRBUF_SetStringN(text, COMM_PLAYER_SUPPORT_GetRecordFieldPtr(record), 8);
+        if (!CLACT_GetActorDrawEnable(p->actors[4])) {
+            STRBUF_SetStringN(p->textBuf3, COMM_PLAYER_SUPPORT_GetRecordFieldPtr(record), 8);
+            BMP_Clear(BMP_WIN_GetBmp(p->rowWin), 0);
+            PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rowWin), 0, 0, p->textBuf3, p->font, 0x39e3);
+            BMP_WIN_TransferChars(p->rowWin);
+            BMP_WIN_MakeScreen(p->rowWin);
+            CLACT_SetActorDrawEnable(p->actors[4], 1);
+            BG_SYS_MarkTileDirty(5);
+            INTRUDE_COMM_VIEW_SetFoundPeerMac(p, index);
+        }
+        STRBUF_Delete(text);
+        FIELD_SOUND_SYSTEM_StartRingtone(GAME_DATA_GetBgmInfo(p->gameData));
+        if (CLACT_GetActorAnimSeq(p->actors[3]) == 15)
+            CLACT_SetActorAnimSeq(p->actors[3], 16);
+        if (CLACT_GetActorAnimSeq(p->actors[1]) == 11) {
+            CLACT_SetActorAutoAnim(p->actors[1], 1);
+            CLACT_SetActorAnimSeq(p->actors[1], 19);
+        }
+    } else {
+        FIELD_SOUND_SYSTEM_StopRingtone(GAME_DATA_GetBgmInfo(p->gameData));
+        CLACT_SetActorDrawEnable(p->actors[4], 0);
+        BMP_Clear(BMP_WIN_GetBmp(p->rowWin), 0);
+        BMP_WIN_TransferChars(p->rowWin);
+        INTRUDE_COMM_VIEW_ClearFoundPeerMac(p);
+        if (CLACT_GetActorAnimSeq(p->actors[1]) == 19) {
+            CLACT_SetActorAutoAnim(p->actors[1], 0);
+            CLACT_SetActorAnimSeq(p->actors[1], 11);
+        }
+        if (CLACT_GetActorAnimSeq(p->actors[3]) == 16)
+            CLACT_SetActorAnimSeq(p->actors[3], 15);
+    }
+}
+
+/*
+ * extent: zero padding at 0x021D530E; next function at 0x021D5310.
+ */
+void INTRUDE_COMM_VIEW_StorePeerRecord(void *arg, struct WhPipeEntry *entry, u32 kind, u32 connectedNum)
+{
+    IntrudeCommView *p = arg;
+    int i;
+    int value = kind;
+    if (value >= 20 && value <= 27) {
+        for (i = 0; i < 16; i++) {
+            if (p->peers[i].timer && !GF_STANDARD_CompareBytes((const u8 *)p->peers[i].addr, (const u8 *)entry->bssid, 6)) {
+                p->peers[i].timer = 600;
+                p->peers[i].tag = connectedNum;
+                return;
+            }
+        }
+        for (i = 0; i < 16; i++) {
+            if (!p->peers[i].timer) {
+                MI_CpuCopy8(entry->bssid, p->peers[i].addr, 6);
+                p->peers[i].timer = 600;
+                p->peers[i].tag = connectedNum;
+                return;
+            }
+        }
+    }
+}
+
+void INTRUDE_COMM_VIEW_TickPeerTimers(IntrudeCommView *p) { int i; for(i=0;i<16;i++) if(p->peers[i].timer) --p->peers[i].timer; }
+
+u32 INTRUDE_COMM_VIEW_SumPeerTimers(IntrudeCommView *p) { int i; int sum; sum=0; for(i=0;i<16;i++) if(p->peers[i].timer) sum+=p->peers[i].tag; return sum; }
+
+/*
+ * leaf: root-claimed sole callback witness for INTRUDE_COMM_VIEW_Create.
+ */
+void INTRUDE_COMM_VIEW_VBlankHandler(struct TcbTask *unused0, void *unused1)
+{
+    CLACT_VBlankSystem();
+}
+
+/*
+ * volatile: 021D53BA reads hardware DISPCNT, 021D53C0 writes the update.
+ * ABI: 0203159C leaves the allocator result in r0 (020315BC/15C0); caller uses it.
+ */
+int INTRUDE_COMM_VIEW_Create(void *owner, void *unused, char *args)
+{
+    IntrudeCommView *p;
+    Display display;
+    GFL_HEAP_CreateChildHeap(1, 31, 0x18000);
+    p = PROCSYS_AllocProcWork(owner, sizeof(IntrudeCommView), 31);
+    MI_CpuFill8(p, 0, sizeof(*p));
+    p->heapId = 31;
+    p->gameData = ((IntrudeCommViewArgs *)args)->gameData;
+    p->icaAnime = ((IntrudeCommViewArgs *)args)->icaAnime;
+    BG_SYS_SetLcdSwap(1);
+    *(volatile u32 *)REG_DB_DISPCNT_ADDR |= 0x10000;
+    GX_DispOn();
+    BG_SYS_Create(p->heapId);
+    BMP_WIN_Init(p->heapId);
+    GF_FONT_InitTextColor();
+    BG_SYS_SetVramBanks((const struct DispVram *)data_021D58B0);
+    display = data_021D5770;
+    BG_SYS_SetGraphicsMode((struct DispConfig *)(&display));
+    BG_SYS_SetMainVisiblePlanes(0);
+    BG_SYS_SetSubVisiblePlanes(0);
+    CLACT_InitSystem((const struct ClactSysInit *)data_021D5740, (const struct DispVramCfg *)data_021D58B0, p->heapId);
+    p->clactUnit = CLACT_CreateUnit(40, 0, p->heapId);
+    p->vblankTask = GFL_USE_AddMainTask(INTRUDE_COMM_VIEW_VBlankHandler, p, 0);
+    INTRUDE_COMM_VIEW_SetupBackgrounds(p);
+    INTRUDE_COMM_VIEW_CreateResources(p);
+    p->wordSet = WORDSET_Create(11, 200, p->heapId);
+    p->tcbl = TCBL_Create(p->heapId, p->heapId, 1, 0);
+    p->printQueue = (void *)PRINTSYS_QUE_Create((u32)(p->heapId));
+    p->taskMenuRes = APP_TASKMENU_RES_Create(5, 13, (struct GFont *)(p->font), (struct PrintQueue *)p->printQueue, p->heapId);
+    G2x_SetBlendAlpha_((void *)REG_DB_BLDCNT_ADDR, 4, 1, 15, 4);
+    WIPE_SYS_Start((void *)4, 1, 1, 0, 6, 1, p->heapId);
+    BG_SYS_SetSubVisiblePlanes(31);
+    INTRUDE_COMM_VIEW_SetCallback(p, INTRUDE_COMM_VIEW_InitMenu, PM_SRC_LINE(0x6cb, 0x6af));
+    p->args = (IntrudeCommViewArgs *)args;
+    GFL_NET_GetInitParam();
+    p->args->active = 1;
+    p->args->owner = p->gameData;
+    GFL_NET_RefreshWmIconAtTopRight(0, p->heapId);
+#if LANGUAGE == LANGUAGE_JAPANESE
+    NET_WHPIPE_SetNotifyCallback(INTRUDE_COMM_VIEW_StorePeerRecord, p);
+#else
+    if (GFL_NET_GetRunState()) NET_WHPIPE_SetNotifyCallback(INTRUDE_COMM_VIEW_StorePeerRecord, p);
+#endif
+    UI_SetInputMode(1);
+    return 1;
+}
+
+/*
+ * extent: two-byte zero alignment at 021D55FA, then next labelled function.
+ */
+int INTRUDE_COMM_VIEW_Main(void *owner, void *unused1, void *unused2, IntrudeCommView *p)
+{
+    int result = 1;
+    if (p->step) {
+        p->step(p);
+        result = 0;
+    }
+    if (p->taskMenu) APP_TASKMENU_UpdateMenu(p->taskMenu);
+    if (p->state != 1) INTRUDE_COMM_VIEW_OnScanResult(p);
+    INTRUDE_COMM_VIEW_TickPeerTimers(p);
+    CLACT_DrawSystem();
+    if (GFL_NET_GetRunState()) {
+        p->peerTimerPrev = p->peerTimer;
+        p->peerTimer = WIH_DWC_PollStatus((void *)GAME_DATA_GetWifiList(p->gameData));
+        p->peerSumPrev = p->peerSum;
+        p->peerSum = INTRUDE_COMM_VIEW_SumPeerTimers(p);
+    }
+    TCBL_Main(p->tcbl);
+    PRINTSYS_QUE_Main(p->printQueue);
+    BG_SYS_ChangeScrollImmediate(4, 3, p->wipeDelay);
+    p->wipeDelay = p->wipeDelay - 1;
+    if (WIPE_SYS_EndCheck() && p->exitStarted == 0) GAMESYSTEM_TryStartAutoComm(p->icaAnime);
+    if (WIPE_SYS_EndCheck() && GAMESYSTEM_IsNetOffBySleep(p->icaAnime)) {
+        p->state = 2;
+        result = 1;
+        WIPE_SetBrightnessFadeOut(0, 0);
+        WIPE_SetBrightnessFadeOut(1, 0);
+    }
+    return result;
+}
+
+/*
+ * function: INTRUDE_COMM_VIEW_Exit
+ * address: 0x021D55FC
+ * extent: intended code ends 021D5704; remaining handed extent is rodata.
+ * leaf: callback blocker of INTRUDE_COMM_VIEW_Main.
+ */
+int INTRUDE_COMM_VIEW_Exit(void *owner, void *unused, char *out, IntrudeCommView *p)
+{
+    int i;
+    if (!WIPE_SYS_EndCheck()) return 0;
+    if (GFL_NET_GetRunState()) NET_WHPIPE_SetNotifyCallback(0, 0);
+    INTRUDE_COMM_VIEW_DeleteResources(p);
+    ((IntrudeCommViewExitState *)out)->state = p->state;
+    TCBL_Destroy(p->tcbl);
+    BG_SYS_FreeLayerBuf(5);
+    PRINTSYS_QUE_Clear(p->printQueue);
+    PRINTSYS_QUE_Delete(p->printQueue);
+    for (i = 0; i < 3; i++) CLACT_DeleteActor(p->actors[i]);
+    CLACT_DeleteActor(p->actors[3]);
+    CLACT_DeleteActor(p->actors[4]);
+    CLACT_DeleteActor(p->actors[5]);
+    CLACT_ReleasePalette((u32)(p->paletteId));
+    CLACT_ReleaseCharacter((u32)(p->charId));
+    CLACT_ReleaseCellAnim((u32)(p->cellId));
+    TCB_DeleteTask(p->vblankTask);
+    CLACT_DeleteUnit(p->clactUnit);
+    CLACT_ExitSystem();
+    if (p->printStream) PRINTSYS_PrintStreamDelete(p->printStream);
+    WORDSET_Delete(p->wordSet);
+    if (p->taskMenu) {
+        APP_TASKMENU_CloseMenu(p->taskMenu);
+        p->taskMenu = 0;
+    }
+    if (p->bmpWin) BMP_WIN_Delete(p->bmpWin);
+    APP_TASKMENU_RES_Delete(p->taskMenuRes);
+    BMP_WIN_Exit();
+    BG_SYS_Delete();
+    PROCSYS_FreeProcWork(owner);
+    GFL_HEAP_DeleteChecked(31);
+    return 1;
+}

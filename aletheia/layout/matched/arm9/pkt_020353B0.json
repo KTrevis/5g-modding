@@ -1,0 +1,119 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020353B0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "UI_IsPowerConnected",
+   "address": "0x020353B0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020353B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "UI_RunWakePoweredHook",
+   "address": "0x020353C8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020353C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "UI_IsSleepInhibited",
+   "address": "0x020353F8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020353F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "UI_SetBottomBackLight",
+   "address": "0x02035428",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02035428.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "UI_ServiceLidSleep",
+   "address": "0x0203545C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0203545C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x0208C154"
+    ]
+   }
+  },
+  {
+   "name": "unit_020355C4",
+   "address": "0x020355C4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020355C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "UI_GetInputMode",
+    "UI_SetInputMode",
+    "UI_ResetFrameCounterOf",
+    "UI_SetFrameRateOf",
+    "UI_GetFrameRateOf",
+    "UI_SetFrameRate",
+    "UI_GetFrameRate",
+    "UI_ResetFrameCounter"
+   ],
+   "addresses": [
+    "0x020355C4",
+    "0x020355D8",
+    "0x020355EC",
+    "0x020355F8",
+    "0x0203560C",
+    "0x02035614",
+    "0x02035630",
+    "0x02035648"
+   ]
+  },
+  {
+   "name": "UI_ChangeFrameRate",
+   "address": "0x02035660",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02035660.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

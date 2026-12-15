@@ -1,0 +1,423 @@
+pkt_021B9500 (ov114) — residue notes, lane O9
+
+85 of ov114's 462 functions are filed EXACT (77 EXACT + 8 EXACT*), 2084 of its 74,896 code bytes (2.8%) in
+src/matched/, shards/layout/matched/ov114/pkt_021B9500.json.  This file
+records what stopped the rest, with the measured residue where a function
+was chased to a concrete diff.
+
+ov114 is an ARM overlay apart from its first 17 functions (0x021B95D4
+.. 0x021B9B00, thumb, 1400 bytes).  All 74,896 bytes of it were untraced
+before this lane; nothing here was matched elsewhere.
+
+--------------------------------------------------------------------
+1. DIFF, parked — func_021BAB24 @ 0x021BAB24 (52 bytes)
+
+    +0000    add r0, r0, #1                         ok
+    +0004    and r0, r0, #0xff                      ok
+    +0008    cmp r0, #0x7b                          ok
+    +000C    moveq r0, #0x30                        ok
+    * +0010    beq #0x21bab4c                         | bxeq lr
+    * +001C    beq #0x21bab4c                         | bxeq lr
+    * +0028    lsl r0, r0, #0x18                      | bx lr
+
+  The image returns through a single shared epilogue that sign-extends
+  r0 (`lsl r0, r0, #0x18` + `asr`), i.e. the function's return type is a
+  signed narrow type, and the three `return <const>` statements branch to
+  it.  With `signed char` as the return type the compiler still folded
+  each arm into `bxeq lr`, so the branch-to-epilogue shape was not
+  reproduced in 4 attempts.  Body that produced the residue:
+
+      c = (c + 1) & 0xff;
+      if (c == 0x7b) return 0x30;
+      if (c == 0x5b) return 0x61;
+      if (c == 0x3a) return 0x41;
+      return c;
+
+--------------------------------------------------------------------
+2. DIFF, parked — func_021BEA20 @ 0x021BEA20 (68 bytes)
+
+  The image reads the guard word with
+      ldr r0, pool(0x021CF984) ; ldr r0, [r0, #8] ; cmp r0, #0
+  whereas the compiled form folds the load and compares the *address*
+  of the bss block:
+      ldr r0, [pc, #0x24] ; cmp r0, #0
+  2-3 compiles with `u8 g[]`/`u32 *` spellings all took the folded path,
+  so the +0x08 double indirection is the open site.  The tail of the
+  function (the three stores into the 0x021CF98C block) agreed.
+
+--------------------------------------------------------------------
+3. DIFF, parked — func_021BA100 @ 0x021BA100 (24 bytes)
+
+    +0000    mov r3, r0                             | mov r2, r0
+    +000C    mov r1, r3                             | mov r1, r2
+  Argument swap for a tail call: the image keeps the old r0 in r3, the
+  compiler always chose the scratch r2 (5 spellings tried: 2-argument,
+  3-argument, 4-argument, pointer-typed, named temporary).  Register
+  choice only, both bytes otherwise identical.
+
+--------------------------------------------------------------------
+4. Tooling gap: same-name func_ labels in two overlays with different ISA
+   → "ISA conflict ... the image says thumb (the func_%08X label in
+   ovNNN); refusing to resolve the call".
+
+  113 of ov114's 462 function addresses also carry a `func_%08X` label in
+  an *earlier* overlay whose listing marks it thumb.  match.py's
+  isa_evidence() resolves an overlay label through overlay_label(addr),
+  which returns the first region in regions_containing() order and
+  ignores the `ov114` region token on the `symbols:` line, so every call
+  to one of those addresses is refused even though the ov114 listing
+  answers the question directly.  Blocked outright by this, all 6 with
+  only that site open:
+
+      0x021BE648  func_021BE648   (56 bytes)  calls 0x021BEF08
+      0x021BE6BC  func_021BE6BC   (48)        calls 0x021BEF08
+      0x021BE7FC  func_021BE7FC   (60)        calls 0x021BEF08
+      0x021BE880  func_021BE880   (56)        calls 0x021BEF08
+      0x021BE8B8  func_021BE8B8   (48)        calls 0x021BEF08
+      0x021BE9C8  func_021BE9C8   (48)        calls 0x021BEF08
+      0x021B9BD4  func_021B9BD4   (32)        calls 0x021B9C08
+      0x021BA820  func_021BA820   (48)        calls 0x021BEF08
+      0x021BA850  func_021BA850   (36)        calls 0x021BEF08
+
+  All nine have their complete C written out (scratch/ov_ov114/tbl2.py,
+  tbl4.py); the only unresolved field is the BL/BLX encoding of that one
+  callee.  Fixing isa_evidence() to honour the declared region token
+  would recover them — and the same class will hit every overlay lane.
+
+--------------------------------------------------------------------
+5. Unlabelled code inside the assigned extent (EXACT*, 3 entries)
+
+  func_021B9B4C, func_021BBEA0 and func_021C1C80 are shorter than the
+  extent disasm.py assigned them: the trailing words are second-level
+  `ldr ip, pool; bx ip` thunks / pool words for a neighbouring function,
+  emitted as data.  match.py reports the extent difference as EXACT*;
+  the compared bytes are exact.
+
+--------------------------------------------------------------------
+6. Untouched remainder
+
+  The remaining 392 functions are the larger half (median 106, mean 181
+  bytes) and are dominated by three repeated wrapper templates that need
+  one further callee each:
+    * func_021BA88C / func_021BA988 / func_021BAA1C — the 250-byte
+      list/registry primitives; every third function above 0x021BA000 is
+      a wrapper over one of them.
+    * func_021BBCF0 (268) and func_021BEAB8 (208) — switch-heavy keyed
+      dispatch; func_021BEAB8 uses a `addls pc, pc, r5, lsl #2` jump
+      table at 0x021BEB10 whose five entries are data words.
+    * func_021BAE90's callee func_021BADE0 and friends.
+  These are the right next targets: they are the callees the 70 filed
+  functions already name, so each one closed unlocks its whole wrapper
+  family.
+
+--------------------------------------------------------------------
+7. Second-wave DIFFs, parked (all four are register-choice only)
+
+  func_021B9C1C @ 0x021B9C1C (100) — the enable/disable logic reproduces
+    (v == 0 -> return; b == 0 ? v != a+0x2c : v == a+0x2c -> call
+    0x02088234), only the register carrying `a + 0x2c` differs.
+
+  func_021BEBC8 @ 0x021BEBC8 (24) — `return p ? *(u32 *)(p + 0x14) : 0`
+    with p = func_021BEC00(a, b); the merged conditional load came out
+    as a branch pair.
+
+  func_021BFAF0 @ 0x021BFAF0 (48) — keyed list walk of 0x021D3B20+4 by
+    the +0x18 key, stepping +0x1c; 2-3 compiles, the loop head/exit
+    layout differs while every instruction matches.
+
+  func_021B9F94 @ 0x021B9F94 (128) — the null-guard return (-1001) needs
+    to be sunk out of line to 0x021B9FD0 (`beq` over the whole call
+    sequence) while the post-call path falls through; both the early
+    `return -1001` and the single-return/`goto` spellings emitted it
+    inline (3 compiles).
+
+--------------------------------------------------------------------
+8. Thumb half (0x021B95D4..0x021B9B00) — filed and parked
+
+  Filed EXACT: func_021B9800, func_021B98A0, func_021B98D8,
+    func_021B99B8, func_021B99DC, func_021B9A64, func_021B9774,
+    func_021B9838.
+  Parked DIFF:
+    func_021B9748 (44)  — the only residue is the branch polarity of
+      `if (h == 0) return 0;`; every instruction matches.
+    func_021B9790 (112) — status query with three stack locals; the
+      outer branch layout differs.
+    func_021B984C (84) — name-field rewrite; the string copy loop and
+      the two appended bytes all land, the cursor arithmetic does not.
+    func_021B9AA8 (88) — allocate-or-assert; the two arm9 calls and the
+      pool constants match, the spill/reload order does not.
+    func_021B9B00 (76) — FILED EXACT (listed here only to close the
+      thumb census).
+    func_021B9A1C, func_021B95D4 — not attempted (72 and 372 bytes).
+
+
+====================================================================
+Lane O34 (retry after the ISA-resolution fix) — 125 filed, 5009 bytes
+
+The isa_evidence() fix landed: a call target's ISA is now resolved from
+the region token on the site's own `symbols:` line, so the nine functions
+section 4 listed as "blocked outright" all compiled.
+
+RECOVERED by the fix (all filed EXACT, ARM):
+  func_021B9BD4  0x021B9BD4  32 B    func_021BE648  0x021BE648  56 B
+  func_021BA820  0x021BA820  48 B    func_021BE6BC  0x021BE6BC  48 B
+  func_021BA850  0x021BA850  36 B    func_021BE7FC  0x021BE7FC  60 B
+  func_021BE880  0x021BE880  56 B    func_021BE8B8  0x021BE8B8  48 B
+  func_021BE9C8  0x021BE9C8  48 B                     (filed as
+  src/matched/ov114_func_021BE9C8.c — the plain name holds an ov208 source)
+  func_021BE880 needed one correction beyond the ISA fix: the +0x14
+  guard returns **-1**, not 0 (`mvneq r0, #0`), and the test must be
+  written inverted (`if (*(u32*)(p+0x14) != 0) return ...; return -1;`)
+  to get `ldrne` before `mvneq`.  Same inversion fixes func_021C22D4.
+
+NEW residues (lane O34)
+
+1. DIFF — func_021C00FC @ 0x021C00FC (32 B, 6 bytes)
+   Pure register naming: image keeps the loaded +0x20 word in r1 and the
+   constant 0 in r2; every spelling tried (literal 0, named zero
+   variable, either declaration order, byte-store form) produced the
+   mirror image (value r2, zero r1).  No instruction differs.
+
+2. DIFF — func_021CDAC0 @ 0x021CDAC0 (40 B, 8 bytes)
+   `for (i = n - 1; i >= 0; i--)` reproduces the loop shape but the
+   compiler counts in lr rather than r2, picks popmi/bpl for poplt/bge
+   and emits the 64-bit store high-word-first (`str r2,[r0,#4]` then
+   `str r3,[r0],#8`) where the image stores low first.
+
+3. DIFF — func_021BAA1C @ 0x021BAA1C (264 B, 106 bytes)
+   The full ring-insert body matches instruction for instruction with
+   `Node {prev@0, next@4, key@8, val@0xc}` and a separate cursor
+   (`q = n; ...`) — the prologue, both match probes, the ring link-up
+   and the alloc path all agree.  The residue is block placement: the
+   image sinks the first `found = 1` to a shared epilogue at
+   0x021BAA94 and branches to it, while the compiler inlines it at the
+   `beq`.  Register allocation must be forced with `int found` declared
+   before the cursor.  Source is complete in scratch/ov_ov114/cand11/.
+
+4. MATCH, parked in src/pending/ — two thunks whose only relocation has
+   no witness:
+     func_021BEFCC (12 B) -> 0x021B9B58, an unnamed `ldr ip,pool; bx ip`
+       stub living inside a data blob (it forwards to 0x02086028).
+     func_021BF5B8 (32 B) -> 0x02059F38, an unlabelled `.inst` bl in
+       asm/arm9/main.s.
+   Both are byte-identical; a `symbols:` witness for either address
+   promotes them.
+
+5. DISMISSED, not a wall — func_021BA88C / func_021BA988 (the 252/140 B
+   list primitives): their reported DIFF is two instruction-free
+   differences that are also block placement plus one register swap, not
+   missing callees.  func_021BAA1C, the third primitive named in section
+   6, is written and sits 106 bytes out for the reason above.
+
+6. Repo-level, not ov114: `manifest --shard pkt_021B9500` was refused for
+   several minutes with "func_021653E8 is in both
+   layout/matched/ov010/pkt_021650F4.json and
+   layout/matched/ov010/pkt_021653E8.json" — a concurrent ov010 lane
+   mid-write, not an ov114 problem. It cleared on retry.
+
+
+====================================================================
+Lane O47 - the shared-epilogue sink, and the three blocked bodies
+
+Filed EXACT (1 function, 264 bytes):
+  func_021BAA1C  0x021BAA1C  src/matched/func_021BAA1C.c
+Shard layout/matched/ov114/pkt_021B9500.json: 126 entries (116 EXACT,
+10 EXACT*), up from 125; the 10 are the extent-only EXACT* entries of
+section 5 above, not failures.
+
+1. THE SHARED-EPILOGUE SINK IS CLOSED (func_021BAA1C, 264 B, was 106 B
+   out).  The residue was never the returns; it is two source-shape
+   changes, each inert alone, and the second is what moves the block:
+
+   a. INVERT THE HEAD PROBE so the MATCH is the else arm:
+        if (func_021BA590((const char *)c, q->key) != 0) {
+            q = q->next;
+            while (q != *head) { ... found = 1; break; ... }
+        } else {
+            found = 1;
+        }
+      With the match in the then arm the compiler if-converts the first
+      `found = 1` in place (`moveq r5, #1`); inverted, it emits
+      `beq loc_021BAA94` and lays the block down immediately before the
+      join, which is the image.  `else found = 1;` without braces gives
+      the same bytes.
+
+   b. ONE `return 1` AT THE END, and the found path only stores:
+        if (found != 0) { q->val = d; }
+        else { p = func_021BA820(0x18, 4); ... link ... }
+        return 1;
+      That is what makes the streq chain end in `beq 0x021BAB1C` and
+      leaves a single shared `mov r0, #1; pop` at the end of the
+      function.  `return 1;` inside the found arm is compiled to its own
+      conditional pop and costs 4 bytes (268 vs 264).
+
+   c. Registers: `found` must be declared before `q` (either
+      `n, found, q, p` or `found, n, q, p`).  With `found` last the flag
+      lands in r5 and the cursor in r4, the mirror of the image.
+
+   Measured: 7 return/decl shapes (best 75 bytes out), then a 5 decl
+   order x 3 tail grid (best 73), then 10 arm-inversion shapes, of which
+   2 are EXACT and 4 sit at 12 to 107 bytes.  The winning lever was the
+   arm inversion, not the returns: no return shape alone gets below 73.
+
+2. func_021BA88C (252 B) - 3 bytes, ONE instruction, after the test
+   inversion.  Inverting the null test (fail path first as an early
+   `return 0`, good path out of line at 0x021BA948) fixed the whole
+   layout, the same lesson as func_021BE880.  What is left is the test:
+   the image has `movs r2, r0` (h's home register is r2, so the
+   assignment to h is a move that also sets the flags), the compile
+   folds h into r0 and emits `cmp r0, #0`.  Making h live past the first
+   `bl` moves the register to a callee-saved r4 and costs 11 bytes with
+   a `mov r0, r4` where the image reloads [r6+0x1c].  8 spellings tried
+   (int/u32/pointer h, reload vs h at the later call, both arm orders).
+
+3. func_021BA988 (140 B) - 2 bytes.  The sign test loads p+0xc into r0;
+   the image uses r2.  All of: a named local (int and u32, declared at
+   the point of use and at the top of the block), the inverted test, and
+   assigning the func_021BEC48 result to a dead variable (the
+   deleted-value lever of references/register-residues.md section 1)
+   reproduce the same two bytes.  8 spellings, none breaks it.
+
+4. func_021C00FC (32 B) - 6 bytes, register names only, unchanged from
+   lane O34: the image keeps the +0x20 word in r1 and the zero in r2,
+   every spelling tried (u32, int, s32, void *, u8 * for the loaded
+   value; literal vs named zero; either declaration order) is the exact
+   mirror.  5 further spellings this lane, all identical.
+
+5. func_021CDAC0 (40 B) - 17 bytes, down from 19.  `while (--n >= 0)`
+   (the parameter itself as the counter) fixes the counter register that
+   `for (i = n - 1; i >= 0; i--)` moved into lr, and the loop is now in
+   the image's shape.  The residue is three things at once: the umull
+   pair (image r4/r5 with `push {r4, r5, lr}`, compile r3/ip with
+   `push {r3, lr}`), the predicate (image `poplt`/`bge`, compile
+   `popmi`/`bpl`, so the reference kept the full signed compare where
+   the compile simplified `>= 0` to "N clear"), and the two stores
+   (image `str lo, [r0], #4; str hi, [r0], #4`, compile
+   `str hi, [r0, #4]; str lo, [r0], #8`, i.e. the compiler recognised a
+   64-bit store pair and reordered it).  A named `u64 s`, a
+   post-decrement test (`n-- > 0`) and `for (k = n; k-- > 0; )` all
+   leave it at 17, so the pair register is not the lever.
+
+Compiles run: about 75 (61 scripted variants plus the batch sweeps).
+Work files: scratch/ov_ov114/o47/ (t.py, t2.py, gA to gG.py).
+
+NEXT for this group, in order: 021BA88C's `movs` residue and
+021BA988's r0/r2 are both "the reference had a value at allocation time
+that leaves no instruction" (register-residues.md section 1); the
+compensation idea worth one pass is a source line that makes r2 (resp.
+r0) live at the residue without adding an instruction, which neither
+the named-local nor the dead-value shape does here.
+
+
+
+====================================================================
+Lane O54 - the inversion lever applied to the remaining sunk blocks
+
+Filed EXACT (5 functions, 296 bytes), all in
+src/matched/, all in layout/matched/ov114/pkt_021B9500.json:
+
+  func_021B9F94  0x021B9F94  128 B  (was 89 bytes out, the O9 wall)
+  func_021BAB24  0x021BAB24   52 B  (was DIFF, 3 beq to a shared epilogue)
+  func_021B9748  0x021B9748   44 B  (was 29 out, branch polarity)
+  func_021BFAF0  0x021BFAF0   48 B  (was 2-3 bytes out, loop layout)
+  func_021BEBC8  0x021BEBC8   24 B  (was 6 out, merged conditional load)
+Shard now 131 functions (121 EXACT + 10 EXACT*), up from 126.
+
+THE LEVER, GENERALISED.  O47's arm inversion is not about returns; it is
+about WHICH ARM OF A TEST FALLS THROUGH.  A small block that the image
+places out of line needs to be the ELSE arm of its test, and the whole
+rest of the body the THEN arm.  The same source reaches EXACT in five
+different shapes:
+
+1. func_021B9F94 (the O9 wall).  Write the guard as the else arm:
+
+       if (p != 0) { r = func_021B9ECC(p, c, d, e, f); }
+       else return -1001;
+       if (r >= 0) return r; ...
+
+   First compile EXACT (f94_a/b, both with and without braces).
+   `if (p == 0) return -1001;` alone emits the block inline and costs 8
+   instructions of shift; the explicit else sinks it to 0x021B9FD0 with
+   the `beq` over the whole call sequence, as the image has it.  The
+   body-after-the-if stays at top level, so the join sits at 0x021B9FDC.
+
+2. func_021B9748.  Same for BOTH early exits at once: the whole body as
+   the then arm of `if (p != 0)`, each tiny return an else.  Both return
+   blocks land where the image has them (0x021B9766 then 0x021B976A).
+   The flat form (`if (p == 0) return 1;` + `if (h != 0) {...}`) is 29
+   bytes out; only the second test's polarity differs.
+
+3. func_021BAB24.  Not a block sink but the same family: return type
+   `signed char` plus ASSIGN to the variable and return ONCE
+
+       c = (c + 1) & 0xff;
+       if (c == 0x7b) c = 0x30; else if (c == 0x5b) c = 0x61; else ...
+
+   The three arms then branch to the single sign-extending epilogue
+   (lsl/asr/bx lr at 0x021BAB4C) exactly as the image does.  `return
+   0x30;` arms if-convert to `moveq r0,#0x30; ... ; bxeq lr`, which is
+   the O9 residue.  A `switch` over the same constants is 60 bytes, so
+   the chain must stay an if/else-if.
+
+4. func_021BEBC8.  A merged conditional read wants the conditional
+   EXPRESSION: `return p ? *(u32 *)(p + 0x14) : 0;` emits `ldrne` then
+   `moveq` (the image); the if/else statement form emits them in the
+   other order.  (The O9 note called this a branch pair; it is the
+   expression form.)
+
+5. func_021BFAF0.  A `while` with a `break` duplicates the test at the
+   top and at the bottom (52 B); the compound condition
+   `while (p != 0 && *(u32 *)(p + 0x18) != key) p = *(u8 **)(p + 0x1c);`
+   leaves ONE test block at 0x021BFB00 with the entry jumping to it and
+   the latch falling into it (48 B).  Also: the base must be a named
+   pointer (`u8 **base = (u8 **)0x021d3b20; p = base[1];`), because
+   `*(u8 **)(0x021d3b20 + 4)` folds the +4 into the pool word and gives
+   0x021d3b24.
+
+RESIDUES (0 of the 4 closed; 2 of them advanced with new evidence)
+
+A. func_021BA88C - 3 bytes, unchanged and now well covered.  The single
+   difference is `movs r2, r0` (image) against `cmp r0, #0` (compile) at
+   0x021BA928; the tested value is the func_021BA820 result, whose home
+   the compile folds into r0.  A further 14 shapes across four
+   dimensions leave it identical: chained assignment
+   (`*(u32*)(r6+0x1c) = h = call`), assignment-inside-the-condition,
+   re-loading the field for the test, `!h` and `0 == h`, `u32`/`long`
+   `h`, the field reloaded through a named pointer, a goto form, and
+   u32-returning / pointer-returning callee declarations.  r2 is dead at
+   that point in the image and every use of the value is a single node,
+   so this is the phantom-register case of register-residues.md section
+   1: the reference reserved r2 for a value whose instructions left no
+   trace.  Not a spelling target.
+
+B. func_021BA988 - 2 bytes, MOVED for the first time.  The image is
+   `bl func_021BEC48; ldr r2, [r5, #0xc]; cmp r2, #0; poplt` at
+   0x021BA9E8.  Both prior spellings put the load in r0, i.e. they
+   treated the func_021BEC48 result as dead.  It is not: the `poplt`
+   exit returns r0, so the reference RETURNS the func_021BEC48 value on
+   the field-negative path.  Making it live
+   (`int r = func_021BEC48(); ... if (*(int *)(p + 0xc) < 0) return r;`)
+   moves the load from r0 to r1 - the right direction, one register
+   short.  r2 therefore means that at 0x021BA9EC BOTH r0 and r1 are
+   occupied in the reference; r0 is the returned call result, and the r1
+   occupant is the next thing to find.  That is the state to resume
+   from, not `cand5/func_021BA988.c`.
+
+C. func_021C00FC - 6 bytes, unchanged.  r1/r2 are exactly mirrored
+   (image: value r1, zero r2).  The zero constant is what takes the low
+   register in the compile, so the value never gets r1.  No further
+   spellings tried this lane.
+
+D. func_021CDAC0 - 17 bytes, untouched this lane (umull pair, predicate,
+   and store order); see O47 item 5 for the three-way residue.
+
+NOT residues - size gaps, these need statements, not registers:
+
+  func_021B9C1C (100 B) compiles 68.  The enable/disable body is missing
+  roughly eight instructions; the O34 note's "register choice" is the
+  tail of a body that is 32 bytes short.  func_021B9790 (112 B)
+  compiles 100.  Both are the best remaining leads in this packet.
+
+Compiles run: 52.  Work files: scratch/ov_ov114/o54/ (r.py prints one
+verdict line per candidate, sweep.py a whole glob; the a88c*, f748*,
+f94*, faf0*, bc8*, b24* and a988* families are the measured cells).

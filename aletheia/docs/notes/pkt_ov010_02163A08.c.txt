@@ -1,0 +1,39 @@
+/*
+ * function: func_02163A08
+ * address: 0x02163A08
+ * packet: pkt_ov010_02163A08
+ * region: ov010
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * blocker: six concrete bytes exchange x/y in r5/r6; 54 code bytes plus two alignment bytes.
+ * checks: 1 current own getters take one int address and explicitly return bytes, u8 extern returns DIFF6; 2 current 02163C04/02163AF0 confirm full-word coordinates and four signed halfwords, no twin; 3 u16 coordinates DIFF6/54, only low halfwords consumed; 4 inline/enum/register-set idioms reread; 5 unfiltered idiom listing and current neighbours reread, no aggregate local.
+ * attempted: inline clamp DIFF6; parameter reassignment DIFF38/64; full-word coordinates DIFF6; signed getters, enum coordinates, long coordinates and integer object parameter each DIFF6. Seven fixed compiles in the prior pass.
+ * permuter: consumed once300 --types in wave50 R1, not repeated. No manual sweep run; final retry exhausted.
+ * final-retry: w76 R3 exhausted: by-value Coord DIFF44/62; reordered inline wrapper DIFF6/54; short coordinates DIFF6/54; u8 getter return and u16 coordinate checks each DIFF6/54. Five one calls; wave50 once300 remains spent.
+ * evidence-final: scratchpad/overlay-newpass-20261003-w76/R3/; every invocation exited before its complete verdict was read.
+ * symbols:
+ *   func_0216D91C 0x0216D91C thumb ov010
+ *   func_0216D924 0x0216D924 thumb ov010
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef signed short s16;
+typedef unsigned int u32;
+extern int func_0216D91C(int p);
+extern int func_0216D924(int p);
+typedef struct { s16 x0, y0, x1, y1; } Rect;
+static inline s16 clamp(s16 v) { if (v < 0) v = 0; return v; }
+void func_02163A08(int p, int x, int y, Rect *out)
+{
+    s16 w;
+    s16 h;
+    w = clamp(func_0216D91C(p) - 1);
+    out->x1 = x + w;
+    out->x0 = x;
+    h = clamp(func_0216D924(p) - 1);
+    out->y0 = y - h;
+    out->y1 = y;
+}

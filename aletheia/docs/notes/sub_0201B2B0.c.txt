@@ -1,0 +1,557 @@
+sub_0201B2B0 @ 0x0201B2B0, 1116 bytes, shinka_check.c
+NOT ATTEMPTED AS C.  Structural and content map only.
+
+This is the evolution checker itself, the largest function in pkt_0201B038 and
+the single most version-divergence-prone routine in the territory.  It was read
+out of the bytes and mapped rather than reconstructed: at 1116 bytes with two
+nested jump tables and about forty content constants it is a wave of work on
+its own, and the map below is what that wave needs so that it does not start
+from the disassembly again.
+
+WHY IT IS ALSO ATTESTATION-BLOCKED
+----------------------------------
+Even a byte perfect reconstruction caps at MATCH as the image stands.  The
+`bl` at 0x0201B360 passes 0x020A7330 to the debug allocator, and those bytes
+spell "shinka_check.c", which is the first direct evidence of this file's
+name.  0x020A7330 appears in exactly one literal pool in the 3.9 MB image, the
+pool word at 0x0201B5D4 inside this function, so the `literal` class discards
+its only witness; and the `string` class refuses as well, because the sixteen
+bytes in front of the string are a static table rather than a string:
+
+  020A731C  6C 2E 63 00 | CB 00 9B 00 C3 00 C4 00 C5 00 C3 00
+  020A732C  C4 00 C5 00 | 73 68 69 6E 6B 61 ...
+                          ^ 020A7330
+
+The single NUL at 0x020A732F satisfies condition 3 of the rule and condition 4
+holds, but condition 5 fails: the byte before it is 0xC5, not the last
+character of a printable run.  That is exactly the case
+docs/idioms/a-string-after-a-data-table-has-no-witness.md records for "mail.c"
+and "wifilist.c", and it is right to refuse.  No cut helps, because the range
+cannot be smaller than the one function that passes the pointer.  It closes if
+anything else in the image is ever found to load 0x020A7330.
+
+The allocation itself is 0x2A bytes at line 106, which puts this function near
+the top of shinka_check.c.
+
+SHAPE
+-----
+Seven parameters, which is why the prologue re-homes two of them:
+
+    sub_0201B2B0(r0, mon, context, param,
+                 [sp+0x60] u8, [sp+0x64] u16 *methodOut, [sp+0x68] heap)
+
+`methodOut` is allowed to be NULL and is redirected to a local at sp+0x48 when
+it is (0x0201B346).  The `ldr`/`str` pairs at 0x0201B2B6 and 0x0201B2BC that
+read a stack parameter and write it back to its own slot are the dead-store
+behaviour of
+docs/idioms/a-dead-store-to-a-spilled-local-survives-when-the-second-assignment-recomputes.md,
+not homing; the same shape recurs at 0x0201B5F6 for the two species constants.
+
+The body is a 0x2A byte record read through sub_0201B764
+(src/matched/unit_0201B70C.c), i.e. seven six byte evolution rows, walked by a
+`for` whose bound is the literal 7, with the whole walk inside a four arm
+switch on `context`:
+
+    context 0   0x0201B388   level up, twenty two methods
+    context 1   0x0201B5F6   trade, three methods
+    context 2   0x0201B6A2   item use, three methods
+    context 3   0x0201B6A2   the same block as context 2
+
+The level up arm holds the second jump table, `cmp r0, #0x1C` and 29 signed
+halfwords at 0x0201B3D4, and its entries for 0, 5, 6, 7, 8, 17 and 18 point at
+the arm's exit.  Those are genuine gaps in the middle of the range and not
+empty case labels, because the range is set from 0 by the `cmp` and the real
+arms start at 1; the distinction is
+docs/idioms/empty-switch-arms-are-what-make-the-table.md, and it matters here
+because ids 5 to 8, 17 and 18 are exactly the methods the other three contexts
+handle.
+
+THE GATE, BEFORE ANY ROW IS READ
+--------------------------------
+    if (func_02017E1C(mon, 0x4C, 0) != 0) return 0;        /* egg */
+    species    = (u16)read(mon, 5);
+    heldItem   = (u16)read(mon, 6);
+    pid        =      read(mon, 0);
+    level      = (u8) read(mon, 0x14);
+    pidHigh    = (u16)((pid & 0xFFFF0000) >> 16);
+    holdEffect = (u8)func_02020FE4(heldItem, 1, heap);
+    if (species != 64 && holdEffect == 0x40 && context != 3) return 0;
+
+Both of those 0x40s are content and they are not the same 0x40: the first is a
+species id and the second is an item hold effect.
+
+VERSION SENSITIVITY: THE CONTENT CONSTANTS, IN ADDRESS ORDER
+------------------------------------------------------------
+Every one of these is a number the game's data decides, and every one is a
+thing to re-read against IRAO.  Nothing else in the function is content.
+
+  0x0201B334  64        the species that evolves by trade and is exempt from
+                        the everstone rule.
+  0x0201B338  0x40      the item hold effect that prevents evolution.
+  0x0201B33C  3         the context that is also exempt from it.
+  0x0201B350  0x6A      the __LINE__ of the allocation, i.e. line 106 of
+                        shinka_check.c.
+  0x0201B35C  0x2A      the size of the evolution record, and with it the seven
+                        rows of six bytes.
+  0x0201B410  0xDC      220, the friendship threshold, used by methods 1, 2
+                        and 3.
+  0x0201B4C4  5         the split point of the personality value's low nibble,
+                        used by methods 12 and 13.
+  0x0201B4E6  0xF       the method id written straight into *methodOut by
+                        method 15, which is the "and create a second Pokemon"
+                        case.
+  0x0201B646  0x40      the hold effect again, re-tested inside the trade
+                        method 7.
+  0x0201B5F8  0x24C      588, and 0x0201B5FC +0x1C gives 616: the two species
+  0x0201B604  0x24C      that evolve only when traded for each other.  Each is
+  0x0201B608  +0x1C      written twice into its own stack slot, which is the
+                        dead-store shape, so there are two locals and four
+                        stores for two numbers.
+  0x0201B6AE  8         the item-use method id.
+  0x0201B6BA  0x11      17, item use restricted to one gender.
+  0x0201B6D6  0x12      18, item use restricted to the other.
+  0x0201B56E, 0x0201B584, 0x0201B59A, 0x0201B5B0
+                        four pc-relative pools holding location id tables,
+                        walked with bounds 3, 1, 1 and 3 respectively: the
+                        methods that fire only in particular places.  The
+                        tables themselves are pure content.
+
+THE METHOD MAP, read off the level-up jump table
+------------------------------------------------
+Row layout is `u16 method; u16 param; u16 species;` and `species` is what is
+written to *methodOut; the walk stops at the first row that fires.  What each
+arm tests, with the record's `param` written as p:
+
+   1  friendship >= 220
+   2  friendship >= 220 and func_02011410(map) == 0            (one time of day)
+   3  friendship >= 220 and func_02011410(map) == 1            (the other)
+   4  level >= p
+   9  level >= p and stat 0xA2 >  stat 0xA3
+  10  level >= p and stat 0xA2 == stat 0xA3
+  11  level >= p and stat 0xA2 <  stat 0xA3
+  12  level >= p and (pid low nibble) >= 5
+  13  level >= p and (pid low nibble) <  5
+  14  level >= p                                    (the arm that also arms 15)
+  15  no test: writes 0xF into *methodOut and stops
+  16  level >= p, compared against a different field of the record
+  19  func_02011410(map) == 0 and heldItem == p
+  20  func_02011410(map) == 1 and heldItem == p
+  21  sub_0201B774(mon, p) == 1                     (knows the move p)
+  22  sub_0201AC44(party, p) == 1                   (party holds species p)
+  23  gender 0 and level >= p
+  24  gender 1 and level >= p
+  25  current location in a three entry table
+  26  current location in a one entry table
+  27  current location in a one entry table
+  28  current location in a three entry table
+
+  trade context:
+   5  trade, unconditionally
+   6  trade while holding item p
+   7  trade for the other of the 588/616 pair, everstone re-checked
+
+  item context:
+   8  item p used
+  17  item p used, gender 0
+  18  item p used, gender 1
+
+Three of those are worth flagging on their own for a White port: 15 is the
+Nincada-shaped "evolve and also produce something else" method whose id the
+function hands back rather than a species; 22 reads the *party* rather than the
+Pokemon, through sub_0201AC44, so it depends on a second object; and the four
+location tables are the only content in the function that is not an immediate.
+
+WHAT A RECONSTRUCTION WILL NEED
+-------------------------------
+* the two tables are ordinary dense switches and reproduce from plain C
+  (docs/idioms/dense-switch-is-a-pc-relative-halfword-table.md); the gaps must
+  be left as gaps and the arms written in the table's order, which is the
+  numeric order here;
+* the seven-row walk is one `for` with the bound 7 written out, shared by all
+  four contexts, and each context's arm is a separate copy of it;
+* sub_0201B764 and sub_0201B774 are already matched
+  (src/matched/unit_0201B70C.c), so both calls resolve through the `matched`
+  class;
+* the entry will still be MATCH until 0x020A7330 acquires a witness, so it
+  belongs in src/pending/ when it is byte correct, not in the manifest.
+re-verified 2026-09-21: no recoverable source in this note
+
+========================================================================
+APPENDED 2026-09-23, wave 14 (small bundle lane): FIRST TRANSCRIPTION.
+DIFF, 1116 bytes against 1116 of code, 12 concrete bytes out, 1.1p1.
+========================================================================
+
+The listing extent (1128) includes the unlabelled 12-byte tail-call leaf at
+0x0201B70C (already matched in src/matched/unit_0201B70C.c), so the
+function is 1116 bytes and the compile is size-exact.  ALL 39 relocation
+sites resolve, including the "shinka_check.c" string at 0x020A7330 (now
+sole-ref/string) and the four u16 location tables 0x020A7320 / 22 / 24 /
+2A (sole-ref/self), so this is no longer evidence-capped: a byte-exact
+source files EXACT.
+
+Levers found (each measured):
+  * `pidHigh % 10` written at its two uses (cases 12 and 13), not bound to
+    a local: the compiler hoists it out of the row loop (LICM) and that is
+    what puts the u8 timezone copy (`add r0, sp, #0x60; ldrb; str [sp,
+    #0x18]`) BEFORE the _s32_div_f call as in the image.  A pidMod local
+    computes it after the copy (28 -> 12 bytes).  The timezone copy is the
+    compiler's own; the source uses the parameter directly.
+  * trade method 7 is ONE disjunction
+    `(mon==588 && other==616) || (other==588 && mon==616)`; the if/else-if
+    shape is 2 bytes long and flips which constant the compiler parks in
+    the [sp,#0x40]/[sp,#0x44] loop-invariant temps (the 588-then-+0x1c
+    double store is those temps, not source locals).
+  * methodOut is a u32 * (both stores are `str`); the Shedinja arm (15)
+    writes 15 through it and does not set result.
+
+RESIDUE (12 bytes, +0x6A..+0x77): the gate's `ldr r2, [sp, #0x68]` (heap,
+third argument of func_02020FE4) is hoisted above the pidHigh
+`ands/lsrs/lsls/lsrs/str` in every compile; the image loads it after the
+held-item load.  Flat under: pidHigh u16/u32 with cast, pid s32, holdEffect
+inlined into the test (20) or through an inline helper, heap = heap, four
+declaration orders, focused permuter hill (153 tried).  Worse: volatile
+heap (dead-store homing disappears), int heap (162), u16 heap (size),
+volatile pidHigh, ../2.0/sp2 and sp2p2 (1146 bytes).  1.2p2 identical.
+
+/* best source, 1116 bytes against 1116, 12 concrete bytes out, 1.1p1 */
+/*
+ * function: sub_0201B2B0
+ * address:  0x0201B2B0
+ * packet:   pkt_0201B038
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   WIP
+ *
+ * symbols:
+ *   func_02017E1C   0x02017E1C  thumb
+ *   func_02020FE4   0x02020FE4  thumb
+ *   func_02030734   0x02030734  arm
+ *   func_020307B0   0x020307B0  arm
+ *   sub_0201B764    0x0201B764  thumb
+ *   sub_0201B774    0x0201B774  thumb
+ *   sub_0201AC44    0x0201AC44  thumb
+ *   func_02011410   0x02011410  thumb
+ *   _s32_div_f      0x0209C0A4  arm
+ *   s_shinka_check_c 0x020A7330 data  a1
+ *   g_020A7320      0x020A7320  data  a2
+ *   g_020A7322      0x020A7322  data  a2
+ *   g_020A7324      0x020A7324  data  a2
+ *   g_020A732A      0x020A732A  data  a2
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct EvoRow {
+    u16 method;
+    u16 param;
+    u16 target;
+};
+
+extern u32   func_02017E1C(void *mon, u32 id, u32 v);
+extern u32   func_02020FE4(u32 id, u32 sel, u32 heap);
+extern void *func_02030734(u32 heap, u32 size, u32 c, void *file, u32 line);
+extern void  func_020307B0(void *p);
+extern void  sub_0201B764(u32 species, struct EvoRow *table);
+extern u32   sub_0201B774(void *mon, u32 move);
+extern u32   sub_0201AC44(void *party, u32 species);
+extern u32   func_02011410(u32 tz);
+
+extern u8 s_shinka_check_c[];
+extern const u16 g_020A7320[1];
+extern const u16 g_020A7322[1];
+extern const u16 g_020A7324[3];
+extern const u16 g_020A732A[3];
+
+u32 sub_0201B2B0(void *party, void *mon, u32 context, u32 param,
+                 u8 timezone, u32 *methodOut, u32 heap)
+{
+    u32 dummy;
+    u32 a3c;
+    u32 a38;
+    u32 a34;
+    u32 pid;
+    struct EvoRow *table;
+    u16 species;
+    u16 held;
+    u16 friendship;
+    u16 pidHigh;
+    u8  level;
+    u8  beauty;
+    int i;
+    u16 result;
+    u8  holdEffect;
+    struct EvoRow *row;
+    u32 j;
+
+    result = 0;
+    if (func_02017E1C(mon, 0x4C, 0) != 0) {
+        return result;
+    }
+    species = func_02017E1C(mon, 5, 0);
+    held = func_02017E1C(mon, 6, 0);
+    pid = func_02017E1C(mon, 0, 0);
+    beauty = func_02017E1C(mon, 0x14, 0);
+    pidHigh = (pid & 0xFFFF0000) >> 16;
+    holdEffect = func_02020FE4(held, 1, heap);
+    if (species != 0x40 && holdEffect == 0x40 && context != 3) {
+        return result;
+    }
+    if (methodOut == 0) {
+        methodOut = &dummy;
+    }
+    i = 0;
+    table = func_02030734(heap, 0x2A, 0, s_shinka_check_c, 0x6A);
+    sub_0201B764(species, table);
+
+    switch (context) {
+    case 0:
+        level = func_02017E1C(mon, 0x9E, i);
+        friendship = func_02017E1C(mon, 9, i);
+        for (i = 0; i < 7; i++) {
+            row = &table[i];
+            switch (row->method) {
+            case 1:
+                if (friendship >= 220) {
+                    result = row->target;
+                }
+                break;
+            case 2:
+                if (func_02011410(timezone) == 0 && friendship >= 220) {
+                    result = row->target;
+                }
+                break;
+            case 3:
+                if (func_02011410(timezone) == 1 && friendship >= 220) {
+                    result = row->target;
+                }
+                break;
+            case 4:
+                if (row->param <= level) {
+                    result = row->target;
+                }
+                break;
+            case 9:
+                if (row->param <= level) {
+                    a34 = func_02017E1C(mon, 0xA2, 0);
+                    if (a34 > func_02017E1C(mon, 0xA3, 0)) {
+                        result = row->target;
+                    }
+                }
+                break;
+            case 10:
+                if (row->param <= level) {
+                    a38 = func_02017E1C(mon, 0xA2, 0);
+                    if (a38 == func_02017E1C(mon, 0xA3, 0)) {
+                        result = row->target;
+                    }
+                }
+                break;
+            case 11:
+                if (row->param <= level) {
+                    a3c = func_02017E1C(mon, 0xA2, 0);
+                    if (a3c < func_02017E1C(mon, 0xA3, 0)) {
+                        result = row->target;
+                    }
+                }
+                break;
+            case 12:
+                if (row->param <= level && pidHigh % 10 < 5) {
+                    result = row->target;
+                }
+                break;
+            case 13:
+                if (row->param <= level && pidHigh % 10 >= 5) {
+                    result = row->target;
+                }
+                break;
+            case 14:
+                if (row->param <= level) {
+                    result = row->target;
+                }
+                break;
+            case 15:
+                *methodOut = 15;
+                break;
+            case 16:
+                if (row->param <= beauty) {
+                    result = row->target;
+                }
+                break;
+            case 19:
+                if (func_02011410(timezone) == 0 && held == row->param) {
+                    result = row->target;
+                }
+                break;
+            case 20:
+                if (func_02011410(timezone) == 1 && held == row->param) {
+                    result = row->target;
+                }
+                break;
+            case 21:
+                if (sub_0201B774(mon, row->param) == 1) {
+                    result = row->target;
+                }
+                break;
+            case 22:
+                if (party != 0 && sub_0201AC44(party, row->param) == 1) {
+                    result = row->target;
+                }
+                break;
+            case 23:
+                if (func_02017E1C(mon, 0x6E, 0) == 0 && row->param <= level) {
+                    result = row->target;
+                }
+                break;
+            case 24:
+                if (func_02017E1C(mon, 0x6E, 0) == 1 && row->param <= level) {
+                    result = row->target;
+                }
+                break;
+            case 25:
+                for (j = 0; j < 3; j++) {
+                    if (param == g_020A7324[j]) {
+                        result = row->target;
+                        break;
+                    }
+                }
+                break;
+            case 26:
+                for (j = 0; j < 1; j++) {
+                    if (param == g_020A7322[j]) {
+                        result = row->target;
+                        break;
+                    }
+                }
+                break;
+            case 27:
+                for (j = 0; j < 1; j++) {
+                    if (param == g_020A7320[j]) {
+                        result = row->target;
+                        break;
+                    }
+                }
+                break;
+            case 28:
+                for (j = 0; j < 3; j++) {
+                    if (param == g_020A732A[j]) {
+                        result = row->target;
+                        break;
+                    }
+                }
+                break;
+            }
+            if (result != 0) {
+                *methodOut = row->method;
+                break;
+            }
+        }
+        break;
+    case 1:
+        for (i = 0; i < 7; i++) {
+            row = &table[i];
+            switch (row->method) {
+            case 5:
+                result = row->target;
+                break;
+            case 6:
+                if (held == row->param) {
+                    result = row->target;
+                }
+                break;
+            case 7:
+                if (func_02020FE4((u16)func_02017E1C((void *)param, 6, 0), 1, heap) != 0x40) {
+                    if ((func_02017E1C(mon, 0xAB, 0) == 588
+                         && func_02017E1C((void *)param, 0xAB, 0) == 616)
+                     || (func_02017E1C((void *)param, 0xAB, 0) == 588
+                         && func_02017E1C(mon, 0xAB, 0) == 616)) {
+                        result = row->target;
+                    }
+                }
+                break;
+            }
+            if (result != 0) {
+                *methodOut = row->method;
+                break;
+            }
+        }
+        break;
+    case 2:
+    case 3:
+        for (i = 0; i < 7; i++) {
+            row = &table[i];
+            if (row->method == 8 && param == row->param) {
+                result = row->target;
+            }
+            if (row->method == 0x11 && func_02017E1C(mon, 0x6E, 0) == 0 && param == row->param) {
+                result = row->target;
+            }
+            if (row->method == 0x12 && func_02017E1C(mon, 0x6E, 0) == 1 && param == row->param) {
+                result = row->target;
+            }
+            if (result != 0) {
+                *methodOut = row->method;
+                break;
+            }
+        }
+        break;
+    }
+    func_020307B0(table);
+    return result;
+}
+
+re-verified 2026-09-23 by tools/match.py: DIFF, 1116 bytes against 1128 (1116 + 12-byte follower), 12 concrete bytes out, 1.1p1
+
+========================================================================
+APPENDED 2026-09-23, wave 15 (anime/shinka/print lane): 12 holds
+========================================================================
+Flat at 1116/12: `(u16)((pid & 0xFFFF0000) >> 16)`, unsigned mask
+literals, a local copy of heap (in the block, and at function scope with a
+renamed parameter), `(u16)held` at the call, a label before the gate call.
+Worse: `u32 pid[1]` (CCERR), dummy initialised (1120), const heap (162),
+u32 held / pidHigh / holdEffect (1112), the gate call before or beauty after
+the pidHigh line (1118, 1114).  Permuter anneal 1200: no gain (it also
+chases the 1128 listing extent, which includes the unit_0201B70C follower).
+
+==============================================================================
+APPENDED 2026-09-23, wave 16 (print/font/anime lane): 12 holds
+==============================================================================
+Flat at 12: `(void)&pidHigh`, `*&heap` at the call, a block temp for the
+mask, u16 id/sel in func_02020FE4's prototype, const mon/party (and const
+callee prototypes), a const row pointer, a HeapID enum on both the
+parameter and the two heap prototypes.  Worse: const heap (162), a HeapID
+parameter with a u32 prototype or the reverse (162: the dead-store homing of
+heap disappears and the frame grows), a u8 return for func_02020FE4 (1112).
+
+==============================================================================
+APPENDED 2026-09-23, wave 17 (text_font_anime lane): 12 holds
+==============================================================================
+  - func_02020FE4's prototype from its own body, `(void *a, u32 sel, u32
+    id)`, with `(void *)held` and `(void *)(u16)...` at the two sites: 12.
+Reading: the image's `ldr r2, [sp, #0x68]` (heap) is not hoisted over the
+`str r0, [sp, #0x1c]` (pidHigh), and the same pattern shows in
+func_0201FDA0 and func_02013528 (a parameter stack store or load that the
+image keeps behind a stack store the compile moves it across).
+
+==============================================================================
+APPENDED 2026-09-24, wave 18 (backup_shinka lane): CLOSED, EXACT*
+==============================================================================
+src/matched/sub_0201B2B0.c, shard pkt_0201B038 verified twice (second pass
+0 rewritten).  The wave-14 best source with ONE change: the seventh
+parameter is `u16 heap` and func_02020FE4 is declared
+`u32 func_02020FE4(u32 id, u32 sel, u16 heap)`.  The gate's heap load then
+stays behind the pidHigh store as in the image.  Measured this wave:
+  - wave-14 source re-verified: 1116, 12 out;
+  - dsi/1.2: 12;
+  - u8 heap parameter: 1120 bytes, 1036 out;
+  - local copy `heap = heapId;` as the first statement: 12;
+  - u16 heap parameter, u32 prototype: 1120 bytes, 1036 out;
+  - u32 heap parameter, u16 prototype: 1128 bytes, 979 out;
+  - u16 heap parameter AND u16 prototype: EXACT* (1116; the star is the
+    12-byte follower unit_0201B70C in the listing extent).
+Idiom: docs/idioms/a-u16-stack-parameter-passed-to-a-u16-callee-stays-behind-a-spill-store.md

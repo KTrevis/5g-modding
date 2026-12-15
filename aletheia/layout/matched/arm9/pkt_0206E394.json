@@ -1,0 +1,48 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0206E394",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0206E394",
+   "address": "0x0206E394",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0206E394.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "NNS_G3dMdlSetMdlLightEnableFlag",
+    "NNS_G3dMdlSetMdlPolygonMode",
+    "NNS_G3dMdlSetMdlCullMode",
+    "NNS_G3dMdlSetMdlPolygonID",
+    "NNS_G3dMdlSetMdlAlpha"
+   ],
+   "addresses": [
+    "0x0206E394",
+    "0x0206E40C",
+    "0x0206E484",
+    "0x0206E4FC",
+    "0x0206E574"
+   ]
+  },
+  {
+   "name": "NNS_G3dMdlSetMdlPolygonIDAll",
+   "address": "0x0206E5EC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206E5EC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

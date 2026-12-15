@@ -1,0 +1,3054 @@
+pkt_02066E30 - DIFF residue (lane 5, 0-64 byte band)
+====================================================
+
+func_02067A60 @ 0x02067A60 (64 bytes, arm9, ARM) - DIFF, 42 concrete bytes
+-------------------------------------------------------------------------
+
+The function is a constructor: MIi_CpuClear16(0, p, 0x70) and then seven field
+stores.  Image:
+
+  02067A60  push  {r4, lr}
+  02067A64  mov   r4, r0
+  02067A68  mov   r1, r4            ; destination
+  02067A6C  mov   r0, #0            ; the zero, as an immediate
+  02067A70  mov   r2, #0x70
+  02067A74  bl    MIi_CpuClear16
+  02067A78  mov   r1, #0            ; the zero again, in a scratch register
+  02067A7C  str   r1, [r4]
+  02067A80  mov   r0, #2
+  02067A84  stmib r4, {r0, r1}
+  02067A88  str   r1, [r4, #0xc]
+  02067A8C  str   r1, [r4, #0x24]
+  02067A90  mov   r0, #1
+  02067A94  str   r0, [r4, #0x30]
+  02067A98  str   r1, [r4, #0x28]
+
+Every spelling tried compiles to the same 60 bytes with the constant shared
+across the call instead of rematerialised:
+
+  push {r3, r4, r5, lr} / mov r5, r0 / mov r4, #0 / mov r0, r4 / mov r1, r5 /
+  bl / ... every zero store is `str r4, [r5, ...]`
+
+so the compiler spends a second callee-saved register (r4) on the zero, which
+is live across the call, and the leaf is four bytes short of the original.
+Tried: the call written as `MIi_CpuClear16(0, p, 0x70)` with the argument
+spelled `0`, `0u` and `(u16)0`; the SDK wrapper `MI_CpuFill16(p, 0, 0x70)`
+(source order dest-first, both via a hand-written inline and via
+`#include <nitro/mi/memory.h>`); a `u16`/`u32` local holding the zero; a
+`struct S *q = p` alias used by the stores; the fields declared `void *`; the
+chained assignment `p->f00 = p->f08 = p->f0c = p->f24 = p->f28 = 0`; and the
+two plausible store orders (the image stores 0x24, then 0x30, then 0x28, which
+is what the C below follows).
+
+The offset table is pinned by the stores: 0x00, 0x04, 0x08, 0x0c, 0x24, 0x28,
+0x30, and `stmib r4, {r0, r1}` is the compiler's merge of the two adjacent
+word stores at +4 and +8, so those are two separate u32 fields, not one
+8-byte object.
+
+Not filed anywhere: DIFF.  No source in src/matched/ or src/pending/.
+
+Addresses are Black-image addresses.
+
+==============================================================================
+2026-09-21 - second pass (ARM lane, large-function slot). 0x02067080 only.
+==============================================================================
+
+func_02067080 @ 0x02067080 (676 code bytes, listing extent 704 with the
+28-byte pool) - DIFF, 644 compiled, 422 concrete out.
+
+NEW row; the first pass never reached it.  It is the OAM affine-placement
+step of the same NNS G2D cell composer that unit_02067B40 documents, and
+that unit's note is what decodes it: the two tables at 0x020A17F0 (objWidth)
+and 0x020A17D8 (objHeight), three rows of four u16 on an 8-byte row stride,
+indexed by shape (attr0 bits 14-15) and size (attr1 bits 14-15).
+
+WHAT IT IS, fully decoded.  The single word at *oam is attr0 in bits 0-15 and
+attr1 in bits 16-31.  The six pool words at 0x02067324..0x0206733C are
+0x01ff0000, 0xc000c000, 0x020A17F0, 0x020A17D8, 0x02148B48, 0xc1fffcff and
+0xfe00ff00, and they pin every field:
+
+  x  = 9-bit signed, attr1 bits 0-8   (mask 0x01ff0000, >> 16)
+  y  = 8-bit signed, attr0 bits 0-7   (mask 0x000000ff)
+  mode = attr0 bits 8-9 (0x300); when it is neither 0x100 nor 0x300 the
+         attr1 bits 12-13 (0x30000000) are OR'd in before the 0x300 test
+  shape = attr0 bits 14-15, size = attr1 bits 14-15, both out of one
+          `and r3, v, 0xc000c000`
+
+and the body is:
+
+  1. sign-extend x and y out of the word, each << 12 into a 12.12 pair held
+     at [sp,#8] / [sp,#0xc];
+  2. if mode == 0x300 (the double-size affine case) add
+     objWidth[shape][size] << 11 and objHeight[shape][size] << 11;
+  3. multiply the pair by the 2x2 matrix at r0 (m00 +0x00, m01 +0x04,
+     m10 +0x08, m11 +0x0c) in 64-bit, rounding with +0x1000 and shifting
+     back by 12: smull / adds #0x1000 / adc / smlal / lsr #0xc / orr lsl #20,
+     twice;
+  4. re-read g_02148B48->f04; when non-zero, force mode to 0x300 if it is 2
+     and to 0x100 otherwise, writing it back through mask 0xc1fffcff;
+  5. re-read the word, recompute shape/size, take HALF of each table entry
+     (`asr #1`) and add m*(halfW,halfH) - (half << 12) to the pair, then, if
+     mode is still 0x300, subtract the two halves again;
+  6. add the caller's offset pair at r2 and pack the result back into the
+     word through mask 0xfe00ff00: the y goes in as `(py >> 12) & 0xff` and
+     the x as `(px << 23) >> 7`, i.e. 9 bits into attr1 bits 0-8.
+
+STATE REACHED: 644 bytes against 704, and offsets +0x0008..+0x00C4 are
+BYTE-IDENTICAL -- the whole field extraction, the mode fold, both table
+lookups and both `add rD, rS, rT, lsl #11` are exactly right, with all three
+ABS32 sites resolving by `literal`.
+
+FOUR LEVERS that each moved it, in the order found:
+  * the `oam` parameter must be `volatile u32 *`.  The image RE-READS the
+    word at 0x02067088, 0x020670B8, 0x020670D8, 0x0206720C and again at
+    0x020672FC; without volatile 1.1p1 CSEs all five into one load and the
+    body is 592 bytes.
+  * the y extraction must be spelled off a FRESH read, `*oam & 0xff`, not off
+    the local the x extraction already read.  With the shared local the
+    `and r3, r3, #0xff` is hoisted next to the x mask and the first 0x34
+    bytes shift.
+  * the mode==0x300 test at step 5 must be a materialised boolean,
+    `u32 dbl = (mode == 0x300); if (dbl != 0) {...}`.  The image emits
+    `moveq r0, #1` / `movne r0, #0` / `cmp r0, #0` / `beq` at
+    0x020672AC..0x020672B8, reusing the flags of a `cmp r4, #0x300` set
+    fourteen instructions earlier at 0x0206727C; a plain `if (mode == 0x300)`
+    re-tests and loses the pair.
+  * the step-5 offsets must be written as `-(half << 12)` bound to its own
+    local and added first, so the image's `rsb r7, r5, #0` / `mla r7, r6, ip,
+    r7` / `mla r7, r6, r3, r7` chain comes out; `a*hw + b*hh - ox` folds the
+    shift into a `sub rD, rS, rT, lsl #12` and splits the mlas into muls.
+
+THE RESIDUE IS ONE SOURCE SHAPE, NOT A FRONT END.  It is the alias guard at
+0x020670CC..0x020670D8 and 0x02067120..0x02067140:
+
+  020670CC  add r3, sp, #8
+  020670D4  cmp r3, r3          <- a DEAD compare, both operands the same reg
+  020670D8  addeq r3, sp, #0
+  ...
+  02067120  add r4, sp, #0
+  0206712C  cmp r3, r4
+  02067130  bne 0x020671C4
+  02067134  ldr r4, [sp]  / ldr r3, [sp, #4]
+  0206713C  str r4, [sp, #8] / str r3, [sp, #0xc]
+
+That is an inlined matrix-times-vector helper with a runtime `if (out == in)
+use a temporary, then copy back` guard, partially constant-folded: the
+compiler proved the two pointers equal enough to turn the first compare into
+`cmp r3, r3` but kept BOTH the compare and the copy.  The consequence is
+visible and is the whole remaining 60 bytes: because `d` is an unresolved
+pointer, the image must STORE `d->x` before it may start the second 64-bit
+chain (`str r4, [r3]` at 0x020670F8 sits between the two `smull` groups),
+while every spelling measured here lets 1.1p1 prove `d` is the temporary,
+interleave the two smull/smlal chains and drop one callee-saved register
+(`push {r3, r4, r5, r6, r7, lr}` against the image's
+`push {r4, r5, r6, r7, r8, lr}`).  Writing the guard as `(&p == &p) ? &t :
+&p` reproduces the copy-back block and the doubled `f04` arms -- it took the
+body from 616 to 644 -- but not the compare, because the condition folds at
+compile time.  Three chain spellings were measured after that (two separate
+`s64 a` assignments, the sum written as one expression, and each product
+bound to its own s64 local) and all three interleave.
+
+The thing to find is a spelling in which the destination pointer is genuinely
+opaque to 1.1p1 at the point of the two stores.  A second `volatile`, or the
+helper taking its out-pointer through a parameter that is not provably `&t`,
+are the two untried directions.
+
+THE PIN WAS PROBED AND REFUSED.  `--cc ../2.0/sp2 -O4,p -proc arm946e` on the
+same source is 644 bytes -- the SAME size as 1.1p1 -- with 422 concrete out
+against 1.1p1's 422 at the same count but a worse distribution, and it does
+not reproduce the dead compare either.  So despite the dead `cmp r3, r3` and
+the doubled `andeq/orreq/streq` + `and/orr/str` arms at
+0x02067170..0x02067188 both reading like the "kept branches" tell that
+pinned func_02069AC4, 0x02067080 is NOT a 2.0 row.  Do not spend the probe
+again.
+
+Not filed anywhere: DIFF, by rule 6.  The source as it stood is in
+/tmp only; the shape above is the complete record.
+
+The source that reaches 644/704 follows.
+
+    /*
+     * function: func_02067080
+     * address:  0x02067080
+     * packet:   pkt_02066E30
+     * region:   arm9
+     * compiler: 1.1p1
+     * flags:    -O4,p
+     * lang:     c99
+     * isa:      arm
+     * status:   DIFF
+     *
+     * symbols:
+     *   g_02148B48      0x02148B48  data
+     *   tbl_020A17F0    0x020A17F0  data
+     *   tbl_020A17D8    0x020A17D8  data
+     */
+
+    typedef unsigned short u16;
+    typedef unsigned int   u32;
+    typedef short          s16;
+    typedef int            s32;
+    typedef long long      s64;
+
+    struct Vec2 { s32 x; s32 y; };
+    struct Mtx22 { s32 m00; s32 m01; s32 m10; s32 m11; };
+    struct Work { u32 f00; u32 f04; };
+
+    extern struct Work *g_02148B48;
+    extern const u16 tbl_020A17F0[3][4];
+    extern const u16 tbl_020A17D8[3][4];
+
+    void func_02067080(const struct Mtx22 *m, volatile u32 *oam, const struct Vec2 *ofs)
+    {
+        struct Vec2 p;
+        struct Vec2 t;
+        u32 v;
+        u32 mode;
+        s32 sx;
+        s32 sy;
+        u32 shape;
+        u32 size;
+        u32 f04;
+
+        v = *oam;
+        sx = (s32)(s16)((v & 0x01ff0000) >> 16);
+        if (sx > 0xff)
+            sx = (s32)(s16)(sx | 0xff00);
+        p.x = sx << 12;
+
+        sy = (s32)(*oam & 0xff);
+        if (sy > 0x7f)
+            sy = (s32)(s16)(sy | 0xff00);
+        p.y = sy << 12;
+
+        v = *oam;
+        mode = v & 0x300;
+        if (mode != 0x100 && mode != 0x300)
+            mode |= (v & 0x30000000);
+        if (mode == 0x300) {
+            u32 w = v & 0xc000c000;
+
+            size = (w & 0xc0000000) >> 30;
+            shape = (s32)(w & 0xc000) >> 14;
+            p.x = p.x + (tbl_020A17F0[shape][size] << 11);
+            p.y = p.y + (tbl_020A17D8[shape][size] << 11);
+        }
+
+        {
+            struct Vec2 *d = (&p == &p) ? &t : &p;
+
+            s64 a;
+
+            a = (s64)m->m10 * p.y;
+            a = a + 0x1000;
+            a = a + (s64)m->m00 * p.x;
+            d->x = (s32)(a >> 12);
+            a = (s64)m->m11 * p.y;
+            a = a + 0x1000;
+            a = a + (s64)m->m01 * p.x;
+            d->y = (s32)(a >> 12);
+            if (d != &p)
+                p = *d;
+        }
+
+        f04 = g_02148B48->f04;
+        if (f04 != 0) {
+            u32 nm = (f04 == 2) ? 0x300 : 0x100;
+            u32 ov = *oam;
+
+            if (nm == 0x100)
+                *oam = (ov & 0xc1fffcff) | nm;
+            else
+                *oam = (ov & 0xc1fffcff) | nm;
+        }
+
+        v = *oam;
+        mode = v & 0x300;
+        if (mode != 0x100 && mode != 0x300)
+            mode |= (v & 0x30000000);
+        {
+            u32 w = v & 0xc000c000;
+            s32 hw;
+            s32 hh;
+            s32 ox;
+            s32 oy;
+            u32 dbl;
+
+            size = (w & 0xc0000000) >> 30;
+            shape = (s32)(w & 0xc000) >> 14;
+
+            hw = (s32)tbl_020A17F0[shape][size] >> 1;
+            ox = hw << 12;
+            hh = (s32)tbl_020A17D8[shape][size] >> 1;
+            p.x = p.x + (m->m00 * hw + m->m10 * hh + -ox);
+            oy = hh << 12;
+            p.y = p.y + (m->m01 * hw + m->m11 * hh + -oy);
+            dbl = (mode == 0x300);
+            if (dbl != 0) {
+                p.x = p.x - ox;
+                p.y = p.y - oy;
+            }
+        }
+
+        p.x = p.x + ofs->x;
+        p.y = p.y + ofs->y;
+        *oam = (*oam & 0xfe00ff00) | ((p.y >> 12) & 0xff)
+             | (((u32)(p.x << 23)) >> 7);
+    }
+
+==============================================================================
+2026-09-21 - wave 19 ARM lane.  0x02067998 (MATCH, parked) and 0x0206775C (DIFF)
+==============================================================================
+
+func_02067998 @ 0x02067998 (200 bytes, arm9, ARM) - MATCH, BYTE-CORRECT
+----------------------------------------------------------------------
+
+The list driver of this subsystem: walks the u16-counted row list, copies
+each six-byte row into the rig's +0x38..+0x3c scratch triple, and calls the
+caller's optional +0x20 pre hook and +0x24 post hook around func_0206775C,
+which runs only while the rig's +0x30 gate is still set.  The gate is
+re-armed to 1 at the TOP of every iteration, so a hook may clear it to skip
+exactly one row.
+
+200 bytes, 0 concrete mismatches, under the DEFAULT 1.1p1 -O4,p --arm.
+FILED at src/pending/func_02067998.c, status MATCH.  Parked, not filed to
+matched: the sole wildcard is the +0x0088 PC24 to func_0206775C, whose only
+branch anywhere in the image is the `bl` at 0x02067A20 inside this very
+function (checked by grep over asm/arm9/: four hits, all the same address).
+`one --suggest-split` does not exist as a flag on this tool version, and no
+cut could help anyway -- the site is inside the single function.  It promotes
+with NO edit the moment 0x0206775C has a `matched` entry.
+
+Two levers, both needed for the 0 mismatches:
+  * the gate store `g_02148B48->gate = 1;` must come BEFORE the read of
+    `lst->rows`.  Reading the row base first permutes the first 0x10 bytes
+    of the loop body (`ldr r2, [sb, #4]` lands above the `str r6, [r0, #0x30]`).
+  * the entry test is `lst->count <= i` against the ZERO counter, not
+    `lst->count == 0`.  The image's `popls` at 0x020679B8 is the UNSIGNED
+    compare of the loop's own pre-test hoisted to the entry; spelling it
+    `== 0` gives `popeq` and is the only byte wrong.
+
+
+func_0206775C @ 0x0206775C (572 bytes, arm9, ARM) - DIFF, 568/99
+----------------------------------------------------------------
+
+NEW row; neither earlier pass reached it.  The per-row entry of the same
+composer: sign-extends the 9-bit x (attr1 bits 0..8, `lsl #7` / `lsr #0x17`)
+and the 8-bit y (attr0 bits 0..7, `lsl #0x18` / `lsr #0x18`) out of the row's
+packed word, and when the rig's +0x24 flip mask is live, mirrors each axis
+about the sprite's own extent -- objWidth[shape][size] from 0x020A17F0 and
+objHeight[shape][size] from 0x020A17D8, the same two 3x4 u16 tables on the
+8-byte row stride that 0x02067080 and unit_02067B40 use, indexed out of one
+`and r4, v, 0xc000c000` -- then writes the two flip bits back into the word
+through masks 0x10000000 / 0x20000000 and tails into func_02066E30 with
+three stacked arguments (rig->f08 + 0xc, rig->f14, rig->f18).
+
+The two arms are separate tails: the `f24 == 0` arm has its OWN `bl
+func_02066E30` at 0x0206797C and its own epilogue, and must be written as an
+early `return` rather than as an `else` feeding a shared tail (the shared
+tail is 44 bytes short).
+
+THE PIN IS TAKEN HERE AND IT IS `../2.0/sp2` -- the "kept constants" tell, in
+the pool-reload form that pinned `src/pending/func_020727B4.c`.  The image
+RELOADS the &g_02148B48 pool word SIX separate times, at 0x02067764,
+0x02067778, 0x02067808, 0x02067888, 0x020678D8 and 0x02067918, six distinct
+pool entries for ONE symbol, which is why the frame is the seven-register
+`push {r3, r4, r5, r6, r7, r8, lr}` (`f8 41 2d e9`).  1.1p1 -O4,p hoists the
+base into a callee-saved register and folds the pool, giving 564 bytes
+against the original's 572 with 130 concrete out and the WHOLE register
+allocation permuted (row r7->r4, mask r4->r5, x r5->r6, y r6->r7, and an
+eight-register `push {r4, r5, r6, r7, r8, sb, lr}`).  Under the pin the SAME
+source is 568 bytes with 99 out and the prologue, `mov r7, r0` and every
+callee-saved assignment BYTE-EXACT.  This does not contradict the 0x02067080
+row above, which was probed and refused: these are two different rows and
+0x02067080 is still not a 2.0 row.
+
+The volatile lever this note already records for 0x02067080 carries over and
+is worth 40 bytes here: `row` must be `volatile u32 *`.  The image re-reads
+the packed word at 0x0206778C, 0x020677A0, 0x02067820, 0x0206788C, 0x0206789C,
+0x020678B4, 0x0206791C and 0x02067928; without volatile 1.1p1 CSEs them and
+the body is 524.
+
+THE RESIDUE, 4 bytes and a scheduling permutation, is ONE decision repeated
+on both axes.  The image emits, per axis:
+
+  02067840  cmp r0, #0          <- the flip-getter's result
+  02067844  ldr r0, [r7]        <- the packed word, read AFTER the cmp
+  02067848  lsl r0, r0, #7      <- and shifted, still before the branch
+  0206784C  beq <else arm>
+
+i.e. the load and the shift are SHARED by both arms and sit between the
+compare and the branch, while the clamp (`cmp #0xff` / `orrgt` / `lslgt` /
+`asrgt`) is written out per arm.  Spellings measured, all under the pin:
+
+  * the call inline in the `if` and `(*row << 7) >> 23` written out in both
+    arms: 576/102, and the load is duplicated into each arm (the arms are
+    each 4 bytes long, the whole tail shifts).
+  * the flip bound to a local and the shift hoisted above the `if`
+    (`fx = call(); wx = *row << 7; if (fx != 0)`): 568/108 on the x axis
+    alone, and this is the shape that FIXES the branch target -- it is the
+    best measured.  Applying the SAME shape to the y axis as well drops it
+    back to 560/108, so the two axes do not want the same spelling.
+  * the clamp hoisted above the branch too (shared `t` computed once):
+    544/116, too much sharing -- the image duplicates the clamp.
+  * a `flip` local with the shift inside the `if` scope: 556/133.
+  * the shift sequenced after the call by a comma expression in the
+    condition, `call() != 0 ? (wx = *row << 7, 1) : (wx = *row << 7, 0)`:
+    584/131.
+  * a dead `if (fx != 0 || 1) wx = *row << 7;` between the call and the
+    test, which is the only spelling that puts the `cmp` BEFORE the `ldr`:
+    568/99, the lowest count reached.  Not kept -- it is a hack, not a
+    recoverable source shape, and it still leaves the y axis and the
+    register naming of the `rsb` out.
+
+The best clean source is at 568 bytes, 99 concrete out, all 10 relocation
+sites resolving (func_0207D8E0 / func_02067B50 x2 / func_02067B64 x2 /
+func_02066E30 x2 by `label`, g_02148B48 / tbl_020A17F0 / tbl_020A17D8 by
+`literal`).  Not filed anywhere: DIFF, by rule 6.
+
+WHAT IS LEFT is a source shape, not a front end: the pin is settled and
+correct.  The untried direction is whichever spelling makes the flip getter's
+result a live flag consumed by the branch while the word read is an ordinary
+statement between them -- the compiler is sinking the load below the compare
+under every natural spelling and the image sinks the compare instead.
+
+CONSEQUENCE FOR THE PACKET: src/pending/func_02067998.c stays MATCH.  Only a
+`matched` entry at 0x0206775C promotes it, and this row is not one yet.  It
+is the single highest-value row left in this packet for exactly that reason:
+it converts a byte-correct 200-byte park for free.
+
+==============================================================================
+2026-09-21 - closer lane, 0x0206775C re-derived from scratch.  Still DIFF.
+==============================================================================
+
+The wave-19 section above records the best clean shape as 568 bytes / 99
+concrete out but does NOT print that source, so this pass rebuilt the C from
+the disassembly and the note's decode.  It reaches the original's EXACT 572
+bytes with 228 concrete out, all ten relocation sites resolving (func_0207D8E0
+/ func_02067B50 x2 / func_02067B64 x2 / func_02066E30 x2 by `label`,
+g_02148B48 / tbl_020A17F0 / tbl_020A17D8 by `literal`), under the note's pin
+`--cc ../2.0/sp2 --arm`.  The first 0x124 bytes -- the prologue, the
+func_0207D8E0 call, the f24 guard, BOTH flip-getter dispatches, both clamps,
+both table lookups, both `rsb` negations and both join blocks -- are
+BYTE-IDENTICAL.  The 228 is the tail alone and is register naming that
+cascades from the two residues below.
+
+FOUR NEW DECODE FACTS this pass established, none of them in the note above,
+and all four are needed to reach 572 at all:
+
+  * THE func_0207D8E0 ARGUMENT IS THE GLOBAL POINTER PLUS 0x40, NOT A FIELD.
+    The image is `ldr r0, [r1]` / `add r0, r0, #0x40` at 0x0206776C/0x02067770,
+    i.e. `(char *)g_02148B48 + 0x40`.  Spelling it `g_02148B48->f00 + 0x40`
+    inserts a second `ldr r0, [r0]` and costs 4 bytes plus the whole pool
+    displacement.
+  * EACH AXIS IS TRUNCATED TWICE, NOT ONCE.  The join at 0x02067800/0x02067804
+    is `lsl r0, r0, #0x10` / `lsr r1, r0, #0x10` and is followed at
+    0x0206780C/0x02067814 by `lsl r1, r1, #0x10` / `asr r5, r1, #0x10`: a
+    `(u16)` narrowing and then a `(s16)` sign-extend, written
+    `x = (s32)(s16)(u16)x;`.  A single `(s32)(s16)x` gives one shift pair and
+    is 8 bytes short on the pair of axes; this single change took the body
+    from 556 to 572 and the count from 363 to 228.
+  * THE SIMPLE (f24 == 0) ARM RE-READS THE GLOBAL.  `ldr r2, [pc, #0x68]` /
+    `ldr r5, [r2]` at 0x020677BC/0x020677C4 is a THIRD pool entry for
+    g_02148B48, after the two at 0x02067764 and 0x02067778.  Under the pin the
+    compiler still CSEs the guard's pointer into the arm and the arm is one
+    instruction short; see the negative list below.
+  * THE `w = *row & 0xc000c000` SHAPE/SIZE EXTRACT IS ONE READ SHARED BY BOTH
+    AXES, computed before the first getter call (`and r4, r2, r1` at
+    0x02067798), and both axes index it with `size = (w & 0xc0000000) >> 30;`
+    `shape = (s32)(w & 0xc000) >> 14;` written INSIDE each flip arm.  Hoisting
+    the pair above the axes costs the two `and` duplications.
+
+THE TWO RESIDUES THAT REMAIN, and the new measurements against them:
+
+ (a) THE SIMPLE ARM'S POOL RELOAD, 4 bytes.  Documented above.  Measured this
+     pass, all under the pin, all at 568 or worse:
+       - the guard's read left unbound (`if (g_02148B48->f24 != 0)`) with the
+         arm reading `g_02148B48` plainly                             568/219
+       - the arm's read through `*(struct Rig *volatile *)&g_02148B48` 568/232
+       - the guard's read through the same volatile view instead      572/375
+       - BOTH reads through the volatile view                         572/375
+       - `extern struct Rig *const volatile g_02148B48;`              572/375
+       - `*(volatile u32 *)&g_02148B48->f24` for the guard only        568/219
+       - the arm's three stacked arguments bound to three locals
+         (a8/a14/a18) before the x/y computation                      564/222
+       - the arm's global read moved between the x and y statements    568/219
+       - the arm's two shifted words bound to wx/wy locals first       568/225
+     The volatile-view spellings DO restore the reload and reach the
+     original's 572, but at 375 -- volatile on this pointer also defeats the
+     pin's own six reloads in the affine arm and permutes everything.  The
+     clean 572 (228) comes from the plain reads.
+
+ (b) THE FLIP GETTER'S `cmp` BEFORE THE WORD RE-READ, 2 instructions x 2 axes.
+     The image is `cmp r0, #0` / `ldr r0, [r7]` / `lsl r0, r0, #7` / `beq` at
+     0x0206779C..0x020677A8 and the identical shape on the y axis at
+     0x0206781C..0x02067828: the compare of the call result is emitted BEFORE
+     the shared word load, and the load and its shift then sit between the
+     compare and the branch.  Every natural spelling sinks the load above the
+     compare instead.  Measured this pass, on top of the 572-byte source:
+       - the call bound to `fx`, the shift a separate statement, `if (fx != 0)`
+         (the note's best-clean shape)                                 572/228
+       - the same with `fx = call() != 0;` and `if (fx)`               592/463
+       - the call inline in the condition with the shift written out in
+         both arms                                                     576/363
+       - `wx`/`wy` declared BEFORE `fx`/`fy`                           568/219
+     The note's own dead-`|| 1` hack is not re-measured here; it remains a
+     hack and is not a recoverable source shape.
+
+ (c) NEW, and coupled to (a): THE y SIGN-EXTEND IS DEFERRED TO THE CALL.  The
+     image keeps y as the UNSIGNED halfword in r4 from `lsr r4, r0, #0x10` at
+     0x02067884 across BOTH remaining getter calls and the flip-bit
+     write-back, and sign-extends it only at 0x0206786C/0x02067888
+     (`lsl r1, r4, #0x10` interleaved into the bic/orr chain, then
+     `asr r1, r1, #0x10` after the rig reload).  Writing that deferral --
+     `y = (s32)(u16)y;` at the join and `(s32)(s16)y` at the call -- is
+     correct and reproduces the interleave, but costs exactly the 4 bytes that
+     (a) is short, so the compile falls to 568.  Measured: deferral alone
+     568/219; deferral + volatile arm reload 568/219; deferral + both
+     568/232.  y kept `(s32)(s16)(u16)y` at the join is the 572/228 shape.
+     (a) and (c) trade against each other exactly as (a) and (b) do in
+     docs/notes/pkt_02091D38.c.txt's 0x02091E44 row.
+
+Also measured and rejected: x deferred the same way as y (564/359); the flip
+write-back's two stores hoisted above the y truncation (564/289); the rig
+bound before the write-back rather than after (564/286); the second store's
+value bound to its own local before the pair (568/219, unchanged).
+
+THE PIN IS CONFIRMED, AGAIN.  Under the default `--cc 1.1p1` the 572-byte
+source is 564 bytes with the whole callee-saved allocation permuted, exactly
+as the wave-19 section reports.  Nothing here disturbs the note's pin
+reasoning; 0x0206775C is a `../2.0/sp2` row.
+
+CONSEQUENCE UNCHANGED: src/pending/func_02067998.c stays MATCH, because only a
+`matched` entry at 0x0206775C promotes it and this row is still DIFF.  No pin
+row was added to docs/FRONTEND-PINS.md, since that file's rule 2 requires the
+pinned front end to produce THE BYTES and it does not yet.
+
+Not filed anywhere: DIFF, by rule 6.  Addresses are Black-image addresses.
+
+==============================================================================
+2026-09-21 - chain lane (large-ARM witness screen follow-up).  0x02067080.
+==============================================================================
+
+Attempted because docs/notes/large_arm_witness_screen_20260921.c.txt names
+0x02067080 as the ONE code callee gating 0x02067340 (the other gate being a
+data word, 0x020A18AC).  Still DIFF, but the second-pass residue above --
+"the alias guard is the whole remaining 60 bytes" -- IS NOW LARGELY CLOSED,
+and the note's own "two untried directions" are resolved: one works.
+
+THE LEVER: the alias guard's compare must be spelled through a POINTER CAST
+that 1.1p1 will not fold, not through a `volatile`:
+
+    struct Vec2 *d = &p;
+    if (d == (struct Vec2 *)(void *)&p) d = &t;
+
+That reproduces the image's dead compare and its predicated select EXACTLY --
+`add r3, sp, #8` at 0x020670CC, `cmp r3, r3` (both operands the same
+register) at 0x020670D4 and `addeq r3, sp, #0` at 0x020670D8 are now
+byte-identical, as is the whole 64-bit matrix chain that follows, including
+the `str r4, [r3]` at 0x020670F8 the second pass identified as the
+consequence.  The frame is the image's own `sub sp, sp, #0x10` with p at
+sp+8 and t at sp+0.
+
+WHAT THE TWO UNTRIED DIRECTIONS ACTUALLY DID, both measured:
+  * `struct Vec2 * volatile dv = &p;` then `d = (dv == &p) ? &t : &p;`
+    DOES keep the compare and does reach 676 code bytes, but the volatile
+    pointer needs a spill slot of its own: `sub sp, sp, #0x14` against the
+    image's #0x10, every stack offset shifted by four, 414 out.  Right
+    shape, wrong frame.
+  * `volatile struct Vec2 *d` on the target: 652 bytes, 412 out.  Worse.
+  * a `struct Vec2 **pd = &d;` indirection: folds anyway, 644 bytes.
+  * two plain pointer locals both `= &p` compared against each other:
+    folds, 644 bytes, unchanged from the baseline.
+The `(void *)` cast is the only one that keeps the compare without the
+spill.
+
+SECOND LEVER, worth 11 bytes: the copy-back guard is written against the
+TEMPORARY, `if (d == &t) p = t;`, not against `&p`.  The image's
+`add r4, sp, #0` at 0x02067120 is the address of t, and the `cmp r3, r4` /
+`bne` pair at 0x0206712C/0x02067130 skips the four-instruction copy; the
+`!= &p` spelling gives the same four instructions predicated instead.
+
+STATE REACHED: 668 bytes against the original's 704 (676 code + 28 pool),
+330 of 676 concrete out, down from the second pass's 644 / 410.  Offsets
++0x0008..+0x012C are now byte-identical EXCEPT for a single callee-saved
+register: the image takes r8 for the 64-bit accumulator's low half
+(`adds r8, r4, #0x1000` at 0x020670DC, `smlal r8, r6, r5, r4` at
+0x020670EC) and therefore pushes six, `push {r4, r5, r6, r7, r8, lr}`,
+where every spelling here takes ip and pushes five, `push {r3, r4, r5, r6,
+r7, lr}`.
+
+THE REMAINING RESIDUE IS TWO THINGS, both past +0x0130:
+  (a) the accumulator register above (r8 vs ip), which costs the prologue
+      word and eight scattered instructions;
+  (b) the f04 write-back arms at 0x0206716C..0x0206718C, which the image
+      writes out TWICE -- `cmp r5, #0x100` / `andeq r3, r4, r3` /
+      `orreq r3, r3, r5` / `streq r3, [r1]` / `beq 0x0206720c`, then the
+      unpredicated `and` / `orr` / `str` -- where both front ends
+      cross-jump the identical pair into one.  Doubling the arms
+      textually, adding a `goto` past the join and re-reading the volatile
+      word per arm all cross-jump the same way.
+
+THE PIN WAS RE-PROBED ON THE NEW BASELINE AND IS STILL REFUSED, but the
+numbers moved and are recorded so nobody probes a third time.  The second
+pass measured 2.0 on the 644-byte source and got 644 / 422.  On this
+668-byte source `--cc ../2.0/sp2 -O4,p -proc arm946e` gives 672 bytes and
+301 concrete out, against 1.1p1's 668 / 330.  Better on both axes and
+nearer the original's 676, but nowhere near 0, and it does not fix either
+(a) or (b) -- so this is still NOT a 2.0 row and the difference is not a
+front-end tell.  DO NOT PROBE AGAIN.
+
+PERMUTER, both modes, no material improvement.  124 mutations available.
+`--mode hill --budget 40 --seed 1`: 40 compiles, best 329 (baseline 330) at
+680 bytes via `swap'|'@L91` -- four bytes PAST the original's 676, which is
+the nearest any variant gets on size.
+`--mode random --budget 40 --seed 7`: 41 compiles, best 318, but at 644
+bytes (`param-signedness[dbl]@L106`), i.e. it buys the count back by
+re-collapsing the alias guard and is a worse point, not a better one.
+Neither (a) nor (b) is reachable by a spelling rewrite.
+
+Verdict: DIFF, 668 bytes, 330 of 676 concrete out.  0x02067340 was NOT
+attempted: it needs this function EXACT plus a sole-ref or second-pool
+witness for 0x020A18AC.
+
+The source that reaches 668 / 330 follows.
+
+```c
+/*
+ * function: func_02067080
+ * address:  0x02067080
+ * packet:   pkt_02066E30
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   g_02148B48      0x02148B48  data
+ *   tbl_020A17F0    0x020A17F0  data
+ *   tbl_020A17D8    0x020A17D8  data
+ */
+
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef short          s16;
+typedef int            s32;
+typedef long long      s64;
+
+struct Vec2 { s32 x; s32 y; };
+struct Mtx22 { s32 m00; s32 m01; s32 m10; s32 m11; };
+struct Work { u32 f00; u32 f04; };
+
+extern struct Work *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];
+extern const u16 tbl_020A17D8[3][4];
+
+void func_02067080(const struct Mtx22 *m, volatile u32 *oam, const struct Vec2 *ofs)
+{
+    struct Vec2 p;
+    struct Vec2 t;
+    u32 v;
+    u32 mode;
+    s32 sx;
+    s32 sy;
+    u32 shape;
+    u32 size;
+    u32 f04;
+
+    v = *oam;
+    sx = (s32)(s16)((v & 0x01ff0000) >> 16);
+    if (sx > 0xff)
+        sx = (s32)(s16)(sx | 0xff00);
+    p.x = sx << 12;
+
+    sy = (s32)(*oam & 0xff);
+    if (sy > 0x7f)
+        sy = (s32)(s16)(sy | 0xff00);
+    p.y = sy << 12;
+
+    v = *oam;
+    mode = v & 0x300;
+    if (mode != 0x100 && mode != 0x300)
+        mode |= (v & 0x30000000);
+    if (mode == 0x300) {
+        u32 w = v & 0xc000c000;
+
+        size = (w & 0xc0000000) >> 30;
+        shape = (s32)(w & 0xc000) >> 14;
+        p.x = p.x + (tbl_020A17F0[shape][size] << 11);
+        p.y = p.y + (tbl_020A17D8[shape][size] << 11);
+    }
+
+    {
+        struct Vec2 *d = &p;
+        s64 a;
+
+        if (d == (struct Vec2 *)(void *)&p) d = &t;
+        a = (s64)m->m10 * p.y;
+        a = a + 0x1000;
+        a = a + (s64)m->m00 * p.x;
+        d->x = (s32)(a >> 12);
+        a = (s64)m->m11 * p.y;
+        a = a + 0x1000;
+        a = a + (s64)m->m01 * p.x;
+        d->y = (s32)(a >> 12);
+        if (d == &t)
+            p = t;
+    }
+
+    f04 = g_02148B48->f04;
+    if (f04 != 0) {
+        u32 nm = (f04 == 2) ? 0x300 : 0x100;
+        u32 ov = *oam;
+
+        if (nm == 0x100)
+            *oam = (ov & 0xc1fffcff) | nm;
+        else
+            *oam = (ov & 0xc1fffcff) | nm;
+    }
+
+    v = *oam;
+    mode = v & 0x300;
+    if (mode != 0x100 && mode != 0x300)
+        mode |= (v & 0x30000000);
+    {
+        u32 w = v & 0xc000c000;
+        s32 hw;
+        s32 hh;
+        s32 ox;
+        s32 oy;
+        u32 dbl;
+
+        size = (w & 0xc0000000) >> 30;
+        shape = (s32)(w & 0xc000) >> 14;
+
+        hw = (s32)tbl_020A17F0[shape][size] >> 1;
+        ox = hw << 12;
+        hh = (s32)tbl_020A17D8[shape][size] >> 1;
+        p.x = p.x + (m->m00 * hw + m->m10 * hh + -ox);
+        oy = hh << 12;
+        p.y = p.y + (m->m01 * hw + m->m11 * hh + -oy);
+        dbl = (mode == 0x300);
+        if (dbl != 0) {
+            p.x = p.x - ox;
+            p.y = p.y - oy;
+        }
+    }
+
+    p.x = p.x + ofs->x;
+    p.y = p.y + ofs->y;
+    *oam = (*oam & 0xfe00ff00) | ((p.y >> 12) & 0xff)
+         | (((u32)(p.x << 23)) >> 7);
+}
+```
+
+==============================================================================
+2026-09-21 - wave 26 ARM lane.  0x02066E30 itself (DIFF, not filed)
+==============================================================================
+
+func_02066E30 @ 0x02066E30 (592 listing bytes, 564 code + a 28-byte pool)
+verdict: DIFF, 576 bytes / 386 concrete out, all 5 relocation sites resolving
+(func_02066B84 by `sole-ref/code`, g_02148B2C / tbl_020A17F0 / tbl_020A17D8 /
+g_020A8218 by `literal`), under the DEFAULT dsi/1.1p1 -O4,p --arm.
+
+NEW row; the packet's earlier passes documented its callee (0x02066B84), its
+callers (0x0206775C, 0x02067080) and unit_02067B40, never this address.
+
+WHAT IT IS, decoded in full.  The 3D-geometry emitter of the composer: seven
+parameters (x, y, z, the OAM row pointer, and three descriptor words that are
+forwarded untouched), a 0x1c-byte frame of which sp+4..sp+0x18 is a six-word
+texture-coordinate buffer that func_02066B84 fills -- the buffer's address is
+passed as the call's FIFTH, stacked argument (`add ip, sp, #4` / `str ip,
+[sp]` at 0x02066E38/0x02066E5C).
+
+The seven pool words at 0x02067064..0x0206707C resolve as:
+
+  0x02067064  0xC000C000   the shape/size mask, the same one 0x02067080,
+                           0x0206775C and unit_02067B40 use
+  0x02067068  0x020A17F0   objWidth[3][4],  u16, 8-byte row stride
+  0x0206706C  0x02148B2C   the render context (f04 polygon counter, f08 gate)
+  0x02067070  0x020A17D8   objHeight[3][4], same shape
+  0x02067074  0x04000470   MTX_TRANSLATE
+  0x02067078  0x0400046C   MTX_SCALE  (the +0x1c, +0x24, +0x94 and +0x98
+                           displacements off it are TEXCOORD 0x04000488,
+                           VTX_10 0x04000490, BEGIN_VTXS 0x04000500 and
+                           END_VTXS 0x04000504)
+  0x0206707C  0x020A8218   the per-quad polygon-counter increment
+
+and the body is:
+
+  1. func_02066B84(oam, a4, a5, a6, uv);
+  2. mode = *oam & 0x300; when it is neither 0x100 nor 0x300, OR in
+     *oam & 0x30000000 -- the same fold 0x02067080's note records;
+  3. if mode == 0x300, mask the word with 0xC000C000 and index both tables
+     with shape = (v & 0xc000) >> 14 (an ASR, 0x02066E98) and
+     size = (v & 0xc0000000) >> 30 (an LSR, 0x02066E9C), the row base as
+     `tbl + (shape << 3)` and the element as a REGISTER-OFFSET load whose
+     BASE is `size << 1` (`ldrh ip, [lr, r3]` at 0x02066EC0), then offset the
+     pen by HALF each entry (`asr #1`);
+  4. three MTX_TRANSLATE words: x << 12, y << 12 and the depth, which is
+     `ctx->f04 + (z << 12)` when ctx->f08 is set and `z << 12` otherwise --
+     emitted as the predicated pair `addne r4, r0, r4, lsl #12` /
+     `lsleq r4, r4, #0xc` at 0x02066EC8/0x02066EE4;
+  5. three MTX_SCALE words: uv[4] << 12, uv[5] << 12, 0x1000;
+  6. BEGIN_VTXS(1), then four TEXCOORD / VTX_10 pairs of a unit quad, the
+     TEXCOORD each `((u16)((s32)(uv[i] << 8) >> 16) << 16) | (u16)(...)`
+     (the image's own `lsl #8` / `asr #0x10` / `lsl #0x10` / `lsr #0x10`
+     quartet, NOT a plain `(s16)(uv[i] << 8) >> 8`), the VTX_10 words
+     0x10000, 0x10040, 0x40, 0 -- x and y of 0x40 = 1.0 in 4.6;
+  7. END_VTXS, and ctx->f04 += g_020A8218 when ctx->f08 is set.
+
+STATE REACHED: 576 against 592.  The mode fold at +0x38..+0x50 is
+BYTE-IDENTICAL (`and r1, r2, #0x300` / `cmp r1, #0x100` / `cmpne r1, #0x300`
+/ `andne r0, r2, #0x30000000` / `orrne r1, r1, r0` / `cmp r1, #0x300` /
+`bne`), as are `sub sp, sp, #0x1c`, `mov r4, r2` and the whole depth
+predication.
+
+THE RESIDUE is ONE register.  The image's frame is the four-callee-saved
+`push {r4, r5, r6, r7, lr}` (`f0 40 2d e9`) with x, y, z and oam in r6, r5,
+r4, r7, and it RELOADS the &g_02148B2C pool word at every use (0x02066EA0,
+0x02066EF4, 0x02067030) -- three references to the ONE pool entry at
+0x0206706C.  1.1p1 -O4,p hoists that base into a callee-saved register and
+needs `push {r3, r4, r5, r6, r7, r8, lr}`, which permutes every other
+assignment (x r6->r7, oam r7->r8).
+
+THE PIN WAS PROBED ONCE AND IS REFUSED.  `--cc ../2.0/sp2 --arm` on the same
+source gives 624 bytes / 454 concrete out, WORSE than the default's 576/386,
+so the pool-reload here is not the 2.0 "kept constants" tell that pinned
+src/pending/func_020727B4.c and 0x0206775C in this same packet.  Both rows in
+this file that are pinned stay pinned; this one is a dsi/1.1p1 row and the
+missing lever is a source shape.
+
+Levers measured (compiled size / concrete out, all --cc 1.1p1 --arm):
+  - the port as a `volatile u32 *g` local reused across all the stores: 576/386
+  - the port as a cast constant per store, `*(volatile u32 *)(0x0400046C+n)`,
+    so nothing holds the base:                                         576/386
+  - the context through `*(volatile Ctx *)&g_02148B2C`:                576/386
+  - the tables as `tbl[i1][i2]` subscripts instead of the byte-offset
+    register form:                                                     576/386
+  - `i2` extracted with a signed `>> 30` (gives `asr`, one byte wrong) 576/386
+  - the depth computed as a plain `pz` local before the branch:        432/375
+    (collapses the predication; much worse)
+  - permuter, hill, budget 30 (30 compiles, 2981 untried):             no
+    improvement on the baseline
+
+Next agent: the wanted lever is whatever stops 1.1p1 hoisting &g_02148B2C
+into a callee-saved register across the mode branch, WITHOUT collapsing the
+`addne`/`lsleq` depth predication -- the same pool-reload question the
+0x0206775C row above answers with a pin and this row cannot.
+
+Not filed anywhere: DIFF, by rule 6.  Addresses are Black-image addresses.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_02066E30.c:128: declaration syntax error
+
+==============================================================================
+2026-09-22 - wave 8 (cluster_02066740 remainder).  0x02066E30 CLOSED,
+0x0206775C to 572/108.
+==============================================================================
+
+func_02066E30 is EXACT under ../2.0/sp2 and filed (src/matched/func_02066E30.c,
+pin row in docs/FRONTEND-PINS.md).  The wave-26 section's refusal of the pin
+was measured on a different source.  What closed it: writing the body with
+the TwlSDK inlines reproduced locally (G3_Translate, G3_Scale, G3_TexCoord,
+G3_Vtx10, G3_Begin, G3_End, G2_GetOBJEffect, G2_GetOBJShape) -- the mode fold
+is G2_GetOBJEffect, the TEXCOORD quartet is GX_ST's (s16)(x >> 8) packing, the
+vertices are G3_Vtx10(0/FX16_ONE...) -- with w and h as named locals (h
+declared before w) and the two extent-table reads as byte offsets,
+`*(u16 *)((u8 *)tbl + shape * 8 + size * 2)`.  The `[shape][size]` subscript
+form is the same code with ip/lr swapped (10 bytes out).  The tell is kept
+branches: the image's `addeq sp / popeq` early exit over the five-instruction
+counter update, which 1.1p1 predicates (584 against 592).
+
+func_0206775C -- still DIFF, 572 against 572, 108 out under ../2.0/sp2 (the
+closer lane's best was 572/228).  Same approach: SDK GXOamAttr BITFIELD
+layout (x:9 at bit 16 and y:8 read as `oam->b.x` / `oam->b.y`, which gives the
+image's `lsl #7 / lsr #23` and `lsl #24 / lsr #24` pairs; flipH / flipV as
+1-bit fields), the flip bits read into hf/vf BEFORE each getter call
+(`hf = oam->f.flipH; hf = func_02067B50(rig) ^ hf;`), y truncated to (u16)
+at its join and sign-extended only at the call (the deferral the closer lane
+measured as a 4-byte loss is a gain on this base), and x as (s16)(u16) at its
+join.  The two flip stores both survive as written.  Residue is two registers:
+the image keeps y in r4 and hf in r6, the compile has them swapped; no
+declaration order moves it.
+
+/* best source, 572 bytes against 572, 108 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_0206775C
+ * address:  0x0206775C
+ * packet:   pkt_02066E30
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   func_0207D8E0   0x0207D8E0  arm
+ *   func_02067B50   0x02067B50  arm
+ *   func_02067B64   0x02067B64  arm
+ *   func_02066E30   0x02066E30  arm
+ *   g_02148B48      0x02148B48  data
+ *   tbl_020A17F0    0x020A17F0  data
+ *   tbl_020A17D8    0x020A17D8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed short   s16;
+typedef int            s32;
+
+typedef enum { GX_OAM_SHAPE_8x8 = 0 } GXOamShape;
+typedef union {
+    u32 attr01;
+    struct {
+        u32 y:8; u32 rsMode:2; u32 objMode:2; u32 mosaic:1; u32 colorMode:1; u32 shape:2;
+        u32 x:9; u32 rsParam:5; u32 size:2;
+    } b;
+    struct { u32 _0:28; u32 flipH:1; u32 flipV:1; u32 _1:2; } f;
+} Attr01;
+typedef struct { Attr01 a; u16 attr2; u16 _3; } GXOamAttr;
+
+struct Rig {
+    u32 pad_00[2];
+    u32 f08;        /* +0x08 */
+    u32 pad_0c[2];
+    u32 f14;        /* +0x14 */
+    u32 f18;        /* +0x18 */
+    u32 pad_1c[2];
+    u32 f24;        /* +0x24 */
+    u32 pad_28[6];
+    u32 mtx[12];    /* +0x40 */
+};
+
+extern struct Rig *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];
+extern const u16 tbl_020A17D8[3][4];
+extern void func_0207D8E0(const void *m);
+extern u32 func_02067B50(const struct Rig *r);
+extern u32 func_02067B64(const struct Rig *r);
+extern void func_02066E30(int x, int y, int z, const GXOamAttr *oam, u32 a4, u32 a5, u32 a6);
+
+static inline GXOamShape G2_GetOBJShape(const GXOamAttr *oam)
+{
+    return (GXOamShape)(oam->a.attr01 & (0x0000c000 | 0xc0000000));
+}
+
+static inline int OamX(const GXOamAttr *oam)
+{
+    int x = oam->a.b.x;
+    if (x > 0xff)
+        x = (s16)(x | 0xff00);
+    return x;
+}
+
+static inline int OamY(const GXOamAttr *oam)
+{
+    int y = oam->a.b.y;
+    if (y > 0x7f)
+        y = (s16)(y | 0xff00);
+    return y;
+}
+
+void func_0206775C(GXOamAttr *oam)
+{
+    func_0207D8E0(g_02148B48->mtx);
+    if (g_02148B48->f24 != 0) {
+        GXOamShape shape = G2_GetOBJShape(oam);
+        int x, y;
+        u32 hf, vf;
+
+        if (func_02067B50(g_02148B48)) {
+            x = OamX(oam);
+            x = -(x + *(u16 *)((u8 *)tbl_020A17F0 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2));
+        } else {
+            x = OamX(oam);
+        }
+        x = (s16)(u16)x;
+        if (func_02067B64(g_02148B48)) {
+            y = OamY(oam);
+            y = -(y + *(u16 *)((u8 *)tbl_020A17D8 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2));
+        } else {
+            y = OamY(oam);
+        }
+        y = (u16)y;
+        hf = oam->a.f.flipH;
+        hf = func_02067B50(g_02148B48) ^ hf;
+        vf = oam->a.f.flipV;
+        vf = func_02067B64(g_02148B48) ^ vf;
+        oam->a.attr01 = (oam->a.attr01 & ~0x10000000) | (hf << 28);
+        oam->a.attr01 = (oam->a.attr01 & ~0x20000000) | (vf << 29);
+        func_02066E30(x, (s16)y, -1, oam, g_02148B48->f08 + 0xc, g_02148B48->f14, g_02148B48->f18);
+    } else {
+        func_02066E30(OamX(oam), OamY(oam), -1, oam, g_02148B48->f08 + 0xc, g_02148B48->f14, g_02148B48->f18);
+    }
+}
+
+permuter best result line (hill 800, ../2.0/sp2, from this source):
+  best      DIFF   asm=1765  bytes-out=104  size=572/572
+  mutations type:l(hf:u32->int)
+
+==============================================================================
+2026-09-22 - wave 9 third lane (cluster_02066740).  0x02067080 to 704/37,
+0x0206775C to 572/95.  Both still DIFF, both ../2.0/sp2.
+==============================================================================
+
+func_02067080 -- 704 against 704 (676 code + 28 pool), 37 concrete out,
+../2.0/sp2 (../2.0/base gives the same 704/37; 1.1p1 is 680/559 on this
+source, so this IS a 2.0 row once the body is written with the SDK/NNS
+inlines -- the earlier "DO NOT PROBE AGAIN" was measured on a hand-rolled
+body).  What moved it from 668/330:
+  * the whole body rewritten with inlines: RepeatX/RepeatY (s16 |= 0xff00),
+    G2_GetOBJEffect, G2_GetOBJShape, a MulVec22(m, &pos, &pos) inline whose
+    `if (src == dst) p = &tmp; ... if (p == &tmp) *dst = tmp;` IS the alias
+    guard (no pointer-cast trick needed), and G2_SetOBJPosition.  Frame and
+    first half then come out right with no further levers.
+  * G2_SetOBJEffect's two arms must NOT be textually identical or 2.0 merges
+    them (no compare left at all).  The image's `cmp r5,#0x100 / andeq /
+    orreq / streq / beq` then the unpredicated copy is reproduced by
+    `if (eff != AFFINE) oam->attr01 = ...; else *(u32 *)oam = ...;` (same
+    value, different lvalue spelling).  A switch keeps the arms but does not
+    if-convert (+4 bytes); `||` conditions are folded away.
+  * the recentring block needs `-ox` MATERIALISED (`rsb` then two `mla`):
+    `fx32 dx = -ox; dx += m->_00 * hw; hh = h >> 1; dx += m->_10 * hh;`
+    as separate statements; any single expression gets reassociated into
+    `sub ..., lsl #12`.
+  * the double-size flag must be a materialised byte:
+    `u32 dbl; ... dbl = (effect == DOUBLE); if (dbl & 1) {...}` placed after
+    the pos.y update.  That is what gives the image's moveq/movne/cmp and
+    the reload of pos inside the arm.  BOOL/int flags are threaded away
+    (684 bytes).
+  * permuter lever applied: the 17D8 table base bound to a local
+    (`const u8 *tblH`) before the effect read; oy expanded.
+RESIDUE (permuter hill 800 + anneal 1400/2000 flat at 30-37): the image keeps
+the 64-bit accumulator low half and the 17D8 base in r8 (push r4-r8), the
+compile uses ip (push r3-r7).  One colouring choice; everything else is
+knock-on.  Not a front-end tell (sp1/sp2/sp2p4/base agree).
+permuter best result line: best DIFF asm=155 bytes-out=30 size=704/704
+  (anneal, mutations temp/split-assign/hoist of m->_10*hh and a `do{}while(0)`
+  block -- not a source anyone would write; the readable 37 below is filed).
+
+/* best source, 704 bytes against 704, 37 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02067080
+ * address:  0x02067080
+ * packet:   pkt_02066E30
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF (704/704, 37 out)
+ *
+ * symbols:
+ *   g_02148B48      0x02148B48  data
+ *   tbl_020A17F0    0x020A17F0  data
+ *   tbl_020A17D8    0x020A17D8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed short   s16;
+typedef int            s32;
+typedef long long      s64; typedef int BOOL;
+#define TRUE 1
+#define FALSE 0
+typedef s32            fx32;
+typedef s64            fx64;
+
+typedef enum {
+    GX_OAM_EFFECT_NONE = 0x0000,
+    GX_OAM_EFFECT_AFFINE = 0x0100,
+    GX_OAM_EFFECT_NODISPLAY = 0x0200,
+    GX_OAM_EFFECT_AFFINE_DOUBLE = 0x0300
+} GXOamEffect;
+
+typedef enum {
+    GX_OAM_SHAPE_8x8 = 0
+} GXOamShape;
+
+typedef struct { u32 attr01; u16 attr2; u16 _3; } GXOamAttr;
+typedef struct { fx32 x; fx32 y; } FVec2;
+typedef struct { fx32 _00; fx32 _01; fx32 _10; fx32 _11; } MtxFx22;
+
+struct Rig { u32 f00; u32 f04; };
+extern struct Rig *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];
+extern const u16 tbl_020A17D8[3][4];
+
+static inline GXOamEffect G2_GetOBJEffect(const GXOamAttr *oam)
+{
+    GXOamEffect effect;
+    effect = (GXOamEffect)(oam->attr01 & 0x0300);
+    if (effect == GX_OAM_EFFECT_AFFINE || effect == GX_OAM_EFFECT_AFFINE_DOUBLE)
+        return effect;
+    return (GXOamEffect)(effect | (oam->attr01 & 0x30000000));
+}
+static inline GXOamShape G2_GetOBJShape(const GXOamAttr *oam)
+{
+    return (GXOamShape)(oam->attr01 & (0x0000c000 | 0xc0000000));
+}
+static inline void G2_SetOBJEffect(GXOamAttr *oam, GXOamEffect eff, int rsParam)
+{
+    if (eff != GX_OAM_EFFECT_AFFINE)
+        oam->attr01 = (oam->attr01 & ~(0x0300 | 0x3e000000)) | eff;
+    else
+        *(u32 *)oam = (*(u32 *)oam & ~(0x0300 | 0x3e000000)) | eff;
+}
+static inline void G2_SetOBJPosition(GXOamAttr *oam, int x, int y)
+{
+    oam->attr01 = (oam->attr01 & ~(0x01ff0000 | 0x000000ff)) | ((u32)y & 0xff) | (((u32)x << 23) >> 7);
+}
+static inline s16 RepeatX(s16 x)
+{
+    if (x > 0xff)
+        x |= 0xff00;
+    return x;
+}
+static inline s16 RepeatY(s16 y)
+{
+    if (y > 0x7f)
+        y |= 0xff00;
+    return y;
+}
+static inline void MulVec22(const MtxFx22 *m, const FVec2 *src, FVec2 *dst)
+{
+    FVec2 tmp;
+    FVec2 *p;
+    if (src == dst)
+        p = &tmp;
+    else
+        p = dst;
+    p->x = (fx32)(((fx64)m->_10 * src->y + 0x1000 + (fx64)m->_00 * src->x) >> 12);
+    p->y = (fx32)(((fx64)m->_11 * src->y + 0x1000 + (fx64)m->_01 * src->x) >> 12);
+    if (p == &tmp)
+        *dst = tmp;
+}
+
+void func_02067080(const MtxFx22 *m, GXOamAttr *oam, const FVec2 *ofs)
+{
+    FVec2 pos;
+
+    pos.x = RepeatX((s16)((oam->attr01 & 0x01ff0000) >> 16)) << 12;
+    pos.y = RepeatY((s16)(oam->attr01 & 0xff)) << 12;
+    if (G2_GetOBJEffect(oam) == GX_OAM_EFFECT_AFFINE_DOUBLE) {
+        GXOamShape shape = G2_GetOBJShape(oam);
+        pos.x += *(u16 *)((u8 *)tbl_020A17F0 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2) << 11;
+        pos.y += *(u16 *)((u8 *)tbl_020A17D8 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2) << 11;
+    }
+    MulVec22(m, &pos, &pos);
+    if (g_02148B48->f04 != 0)
+        G2_SetOBJEffect(oam, g_02148B48->f04 == 2 ? GX_OAM_EFFECT_AFFINE_DOUBLE : GX_OAM_EFFECT_AFFINE, 0);
+    {
+        const u8 *tblH = (const u8 *)tbl_020A17D8;
+        GXOamEffect effect = G2_GetOBJEffect(oam);
+        GXOamShape shape = G2_GetOBJShape(oam);
+        int w = *(u16 *)((u8 *)tbl_020A17F0 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2);
+        int h = *(u16 *)(tblH + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2);
+        int hw = w >> 1;
+        fx32 ox = hw << 12;
+        int hh;
+        fx32 dx = -ox;
+        fx32 dy;
+        u32 dbl;
+        dx += m->_00 * hw;
+        hh = h >> 1;
+        dx += m->_10 * hh;
+        pos.x += dx;
+        dy = -(hh << 12);
+        dy += m->_01 * hw;
+        dy += m->_11 * hh;
+        pos.y += dy;
+        dbl = (effect == GX_OAM_EFFECT_AFFINE_DOUBLE);
+        if (dbl & 1) {
+            pos.x -= ox;
+            pos.y -= hh << 12;
+        }
+    }
+    pos.x += ofs->x;
+    pos.y += ofs->y;
+    G2_SetOBJPosition(oam, pos.x >> 12, pos.y >> 12);
+}
+
+func_0206775C -- 572 against 572, 95 out (was 108), ../2.0/sp2.  New reading
+of the flip write-back: the image's FIRST store already has flipV cleared
+(`bic r2,r1,#0x10000000 / orr r2,r2,r6,lsl #28 / bic r2,r2,#0x20000000` then
+`str r2` and `str r3` = r2 | vf<<29).  So it is
+    oam->attr01 = ((oam->attr01 & ~HF) | (hf << 28)) & ~VF;
+    oam->attr01 = oam->attr01 | (vf << 29);
+(three-statement `&= ~VF; |= vf<<29` spelling measures the same, 106).  hf as
+int (permuter type mutation) gives 95.  Remaining: y(u16) and hf swapped
+between r4/r6, and the pre-join y in r1 not r0.  Tried and flat: split u16
+locals for y, an s16-parameter prototype for func_02066E30 (worse, 299-387),
+all x/y type combinations, declaration orders.
+permuter best result line (hill 800 + anneal 2000 on the new reading):
+  best DIFF asm=1190 bytes-out=95 size=572/572  mutations type:l(hf:u32->int)
+
+/* best source, 572 bytes against 572, 95 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_0206775C
+ * address:  0x0206775C
+ * packet:   pkt_02066E30
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF (572/572, 95 out)
+ *
+ * symbols:
+ *   func_0207D8E0   0x0207D8E0  arm
+ *   func_02067B50   0x02067B50  arm
+ *   func_02067B64   0x02067B64  arm
+ *   func_02066E30   0x02066E30  arm
+ *   g_02148B48      0x02148B48  data
+ *   tbl_020A17F0    0x020A17F0  data
+ *   tbl_020A17D8    0x020A17D8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed short   s16;
+typedef int            s32;
+
+typedef enum { GX_OAM_SHAPE_8x8 = 0 } GXOamShape;
+typedef union {
+    u32 attr01;
+    struct {
+        u32 y:8; u32 rsMode:2; u32 objMode:2; u32 mosaic:1; u32 colorMode:1; u32 shape:2;
+        u32 x:9; u32 rsParam:5; u32 size:2;
+    } b;
+    struct { u32 _0:28; u32 flipH:1; u32 flipV:1; u32 _1:2; } f;
+} Attr01;
+typedef struct { Attr01 a; u16 attr2; u16 _3; } GXOamAttr;
+
+struct Rig {
+    u32 pad_00[2];
+    u32 f08;        /* +0x08 */
+    u32 pad_0c[2];
+    u32 f14;        /* +0x14 */
+    u32 f18;        /* +0x18 */
+    u32 pad_1c[2];
+    u32 f24;        /* +0x24 */
+    u32 pad_28[6];
+    u32 mtx[12];    /* +0x40 */
+};
+
+extern struct Rig *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];
+extern const u16 tbl_020A17D8[3][4];
+extern void func_0207D8E0(const void *m);
+extern u32 func_02067B50(const struct Rig *r);
+extern u32 func_02067B64(const struct Rig *r);
+extern void func_02066E30(int x, int y, int z, const GXOamAttr *oam, u32 a4, u32 a5, u32 a6);
+
+static inline GXOamShape G2_GetOBJShape(const GXOamAttr *oam)
+{
+    return (GXOamShape)(oam->a.attr01 & (0x0000c000 | 0xc0000000));
+}
+
+static inline int OamX(const GXOamAttr *oam)
+{
+    int x = oam->a.b.x;
+    if (x > 0xff)
+        x = (s16)(x | 0xff00);
+    return x;
+}
+
+static inline int OamY(const GXOamAttr *oam)
+{
+    int y = oam->a.b.y;
+    if (y > 0x7f)
+        y = (s16)(y | 0xff00);
+    return y;
+}
+
+void func_0206775C(GXOamAttr *oam)
+{
+    func_0207D8E0(g_02148B48->mtx);
+    if (g_02148B48->f24 != 0) {
+        GXOamShape shape = G2_GetOBJShape(oam);
+        int x, y;
+        int hf; u32 vf;
+
+        if (func_02067B50(g_02148B48)) {
+            x = OamX(oam);
+            x = -(x + *(u16 *)((u8 *)tbl_020A17F0 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2));
+        } else {
+            x = OamX(oam);
+        }
+        x = (s16)(u16)x;
+        if (func_02067B64(g_02148B48)) {
+            y = OamY(oam);
+            y = -(y + *(u16 *)((u8 *)tbl_020A17D8 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2));
+        } else {
+            y = OamY(oam);
+        }
+        y = (u16)y;
+        hf = oam->a.f.flipH;
+        hf = func_02067B50(g_02148B48) ^ hf;
+        vf = oam->a.f.flipV;
+        vf = func_02067B64(g_02148B48) ^ vf;
+        oam->a.attr01 = ((oam->a.attr01 & ~0x10000000) | (hf << 28)) & ~0x20000000;
+        oam->a.attr01 = oam->a.attr01 | (vf << 29);
+        func_02066E30(x, (s16)y, -1, oam, g_02148B48->f08 + 0xc, g_02148B48->f14, g_02148B48->f18);
+    } else {
+        func_02066E30(OamX(oam), OamY(oam), -1, oam, g_02148B48->f08 + 0xc, g_02148B48->f14, g_02148B48->f18);
+    }
+}
+
+==============================================================================
+2026-09-22 - wave 10 singles lane: 0x02067080 and 0x0206775C re-measured.
+==============================================================================
+Both rebuilt from the wave-9 sources above under ../2.0/sp2 and put through
+the permuter again (hill 800 + anneal 2000, --types, --jobs 6).
+
+func_02067080: 704/37 reproduces.  hill: "no single mutation improves (352
+tried)".  anneal: 704/29 via temps on the two DOUBLE-branch table indices
+(`sz = (shape & 0xc0000000) >> 30; sh = ((shape & 0xc000) >> 14) * 8;`
+typed GXOamShape, i.e. SIGNED) plus a hoisted `m->_10 * hh`.  The first of
+those is a real lever by itself: with the two indices as GXOamShape temps
+the whole first half (+0x98..+0xB4, the shape*8 register) comes right, 32
+out; the u32 spelling stays at 37.  What is left is the 64-bit MulVec22
+accumulator low word (image r8, compile ip) and, knock-on, the 17D8 base in
+the second half.  The image never touches ip before +0x258 in a leaf with
+no calls, so ip was not free to the original's allocator there: look for a
+value the original keeps live across the MulVec22 block that this source
+does not (a second pointer to pos, or the effect/shape word read once
+before it).  hill from the 32 point: flat (372 tried).
+/* best source, 704 bytes against 704, 29 concrete bytes out, ../2.0/sp2 */
+permuter best result line: best DIFF asm=145 bytes-out=29 size=704/704
+  mutations temp(tmp=ofs->y) ; temp(tmp1=(shape & 0xc0000000) >> ) ;
+  temp(tmp2=((shape & 0x0000c000) >>) ; temp(tmp3=m->_10 * hh) ;
+  split-assign(tmp3) ; hoist-up(tmp3,-2) ; decl-order(hh<->dx)
+  (the anneal output declares `s32 tmp` mid-block; ../2.0/sp2 compiles as
+   C89 here, move it to the top of the function to compile it.)
+
+func_0206775C: 572/95 reproduces.  hill: flat (234 tried).  anneal 2000:
+572/81 via temps (`oam->attr01 | (vf << 29)` and `g_02148B48->f08` bound
+early, the 17D8 base bound, decl-order).  Hand respellings of the x
+truncation (u16 temp, two statements, s16 local) are 95 or break size.
+permuter best result line: best DIFF asm=1185 bytes-out=81 size=572/572
+  mutations temp(tmp=oam->a.attr01 | (vf << 2) ; temp(tmp1=g_02148B48->f08)
+  ; decl-order(tmp1<->tmp) ; temp(tmp2=((u8 *) tbl_020A17D8) + ) ;
+  hoist-up(tmp1,-3)
+Lever from the sibling func_02067340 (docs/notes/func_02067340.c.txt) worth
+trying here: read each flip bit into its own temp BEFORE the B50/B64 call
+(`fh = oam->flipH; hf = B50(g) ^ fh;`), which is what 0x02067340's image
+does, and route the instance reads through a small inline taking the
+instance pointer.
+
+==============================================================================
+2026-09-23 - wave 11 third lane (cluster_02066740).  0x0206775C CLOSED
+(src/matched/func_0206775C.c, EXACT under ../2.0/sp2 and sp2p2).
+0x02067080 still DIFF, 704/704, 37 out readable / 29 permuter.
+==============================================================================
+func_0206775C: three levers on top of the 572/95 source above: the
+mirrored x/y come from two inlines RETURNING u16 bound to s16 locals (95 ->
+65); inside each, the coordinate is read into its own local before the
+extent is added (65 -> 61); and the flip write-back is FOUR compound
+statements `&= ~HF; |= hf << 28; &= ~VF; |= vf << 29;` (61 -> EXACT).  The
+two-, three-statement and single-local spellings all leave the second
+stored value in r1 and push the y argument's `lsl` past the stores.  The
+file header records the measurements.
+
+func_02067080: re-verified 2026-09-23 by tools/match.py: DIFF, 704 bytes
+against 704, 37 concrete bytes out under ../2.0/sp2 (1.1p1: 680 bytes, 559
+out).  Measured this pass, all 37 or worse:
+  - MulVec22 accumulation orders: `_00*x + _10*y + 0x1000` (98),
+    `_10*y + _00*x + 0x1000` (103), `0x1000 + _10*y + _00*x` (37),
+    `_00*x + (_10*y + 0x1000)` (77); an explicit fx64 accumulator, block
+    or function scope (37);
+  - hw computed before the height lookup (37); dropping the tblH local
+    (78);
+  - the note's GXOamShape index temps (sz, sh*8) on the DOUBLE branch (37,
+    not the 32 recorded above on its own).
+READING OF THE RESIDUE this pass: the image needs FIVE callee-saved
+registers (push r4-r8) and the compile four plus pad (r3-r7).  The extra one
+is in the SECOND half: the image never gives the 17D8 base ip even though
+ip is free over its visible live range, so pre-scheduling some value that
+the image colours to ip (hw, `asr ip, r5, #1`) overlaps the base.  The first
+half's r8 (accumulator low word) is only the knock-on: once r8 is pushed the
+allocator prefers it over ip.  The lever is therefore in the recentring
+block's statement order or in how w/h are produced (NNS spells them
+through `NNS_G2dGetOamSizeX(&shape)`-style helpers taking the shape by
+pointer), not in MulVec22.
+permuter: anneal 2000 --types from the 37 source: plateau at 29 again.
+permuter best result line: best DIFF asm=145 bytes-out=29 size=704/704
+
+/* best source, 704 bytes against 704, 37 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02067080
+ * address:  0x02067080
+ * packet:   pkt_02066740
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF (704/704, 37 out)
+ *
+ * symbols:
+ *   g_02148B48      0x02148B48  data
+ *   tbl_020A17F0    0x020A17F0  data
+ *   tbl_020A17D8    0x020A17D8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed short   s16;
+typedef int            s32;
+typedef long long      s64; typedef int BOOL;
+#define TRUE 1
+#define FALSE 0
+typedef s32            fx32;
+typedef s64            fx64;
+
+typedef enum {
+    GX_OAM_EFFECT_NONE = 0x0000,
+    GX_OAM_EFFECT_AFFINE = 0x0100,
+    GX_OAM_EFFECT_NODISPLAY = 0x0200,
+    GX_OAM_EFFECT_AFFINE_DOUBLE = 0x0300
+} GXOamEffect;
+
+typedef enum {
+    GX_OAM_SHAPE_8x8 = 0
+} GXOamShape;
+
+typedef struct { u32 attr01; u16 attr2; u16 _3; } GXOamAttr;
+typedef struct { fx32 x; fx32 y; } FVec2;
+typedef struct { fx32 _00; fx32 _01; fx32 _10; fx32 _11; } MtxFx22;
+
+struct Rig { u32 f00; u32 f04; };
+extern struct Rig *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];
+extern const u16 tbl_020A17D8[3][4];
+
+static inline GXOamEffect G2_GetOBJEffect(const GXOamAttr *oam)
+{
+    GXOamEffect effect;
+    effect = (GXOamEffect)(oam->attr01 & 0x0300);
+    if (effect == GX_OAM_EFFECT_AFFINE || effect == GX_OAM_EFFECT_AFFINE_DOUBLE)
+        return effect;
+    return (GXOamEffect)(effect | (oam->attr01 & 0x30000000));
+}
+static inline GXOamShape G2_GetOBJShape(const GXOamAttr *oam)
+{
+    return (GXOamShape)(oam->attr01 & (0x0000c000 | 0xc0000000));
+}
+static inline void G2_SetOBJEffect(GXOamAttr *oam, GXOamEffect eff, int rsParam)
+{
+    if (eff != GX_OAM_EFFECT_AFFINE)
+        oam->attr01 = (oam->attr01 & ~(0x0300 | 0x3e000000)) | eff;
+    else
+        *(u32 *)oam = (*(u32 *)oam & ~(0x0300 | 0x3e000000)) | eff;
+}
+static inline void G2_SetOBJPosition(GXOamAttr *oam, int x, int y)
+{
+    oam->attr01 = (oam->attr01 & ~(0x01ff0000 | 0x000000ff)) | ((u32)y & 0xff) | (((u32)x << 23) >> 7);
+}
+static inline s16 RepeatX(s16 x)
+{
+    if (x > 0xff)
+        x |= 0xff00;
+    return x;
+}
+static inline s16 RepeatY(s16 y)
+{
+    if (y > 0x7f)
+        y |= 0xff00;
+    return y;
+}
+static inline void MulVec22(const MtxFx22 *m, const FVec2 *src, FVec2 *dst)
+{
+    FVec2 tmp;
+    FVec2 *p;
+    if (src == dst)
+        p = &tmp;
+    else
+        p = dst;
+    p->x = (fx32)(((fx64)m->_10 * src->y + 0x1000 + (fx64)m->_00 * src->x) >> 12);
+    p->y = (fx32)(((fx64)m->_11 * src->y + 0x1000 + (fx64)m->_01 * src->x) >> 12);
+    if (p == &tmp)
+        *dst = tmp;
+}
+
+void func_02067080(const MtxFx22 *m, GXOamAttr *oam, const FVec2 *ofs)
+{
+    FVec2 pos;
+
+    pos.x = RepeatX((s16)((oam->attr01 & 0x01ff0000) >> 16)) << 12;
+    pos.y = RepeatY((s16)(oam->attr01 & 0xff)) << 12;
+    if (G2_GetOBJEffect(oam) == GX_OAM_EFFECT_AFFINE_DOUBLE) {
+        GXOamShape shape = G2_GetOBJShape(oam);
+        pos.x += *(u16 *)((u8 *)tbl_020A17F0 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2) << 11;
+        pos.y += *(u16 *)((u8 *)tbl_020A17D8 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2) << 11;
+    }
+    MulVec22(m, &pos, &pos);
+    if (g_02148B48->f04 != 0)
+        G2_SetOBJEffect(oam, g_02148B48->f04 == 2 ? GX_OAM_EFFECT_AFFINE_DOUBLE : GX_OAM_EFFECT_AFFINE, 0);
+    {
+        const u8 *tblH = (const u8 *)tbl_020A17D8;
+        GXOamEffect effect = G2_GetOBJEffect(oam);
+        GXOamShape shape = G2_GetOBJShape(oam);
+        int w = *(u16 *)((u8 *)tbl_020A17F0 + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2);
+        int h = *(u16 *)(tblH + ((shape & 0x0000c000) >> 14) * 8 + ((shape & 0xc0000000) >> 30) * 2);
+        int hw = w >> 1;
+        fx32 ox = hw << 12;
+        int hh;
+        fx32 dx = -ox;
+        fx32 dy;
+        u32 dbl;
+        dx += m->_00 * hw;
+        hh = h >> 1;
+        dx += m->_10 * hh;
+        pos.x += dx;
+        dy = -(hh << 12);
+        dy += m->_01 * hw;
+        dy += m->_11 * hh;
+        pos.y += dy;
+        dbl = (effect == GX_OAM_EFFECT_AFFINE_DOUBLE);
+        if (dbl & 1) {
+            pos.x -= ox;
+            pos.y -= hh << 12;
+        }
+    }
+    pos.x += ofs->x;
+    pos.y += ofs->y;
+    G2_SetOBJPosition(oam, pos.x >> 12, pos.y >> 12);
+}
+
+==============================================================================
+2026-09-23 - wave 12, fourth lane (cluster_02066740).  0x02067080 still
+DIFF, 704/704, 37 -> 12 out under ../2.0/sp2 (sp2p2 and every 2.0 build
+identical; 1.1p1 672 bytes).  Its three siblings 0x02066B84, 0x02067340 and
+0x020643CC CLOSED this pass from the same source (below).
+==============================================================================
+THE SOURCE.  PART 2 of this cluster (and cluster_020640DC) is NitroSystem
+g2d, and a decompiled NitroSystem exists: github.com/ntrtwl/NitroSystem
+(rev 21c8fd0, "NitroSystem-071126", the one pret/pokeplatinum builds
+against).  0x02067080 is g2d_RendererCore.c DoAffineTransforme_, with the
+inlines from libraries/g2d/include/g2di_OamUtil.h (NNS_G2dGetOamTransFx32,
+NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ -- this image is built
+WITH NNS_G2D_ASSUME_DOUBLEAFFINE_OBJPOS_ADJUSTED -- and
+NNSi_G2dAdjustDifferenceOfRotateOrientation) and g2di_Mtx32.h MulMtx22
+(`(_00*x + 0x800) + (_10*y + 0x800)`, which folds to the image's single
++0x1000).  Transcribed verbatim that is 696 bytes: the 071126 spelling
+`pV->x += -(halfW << 12) + pM->_00 * halfW + pM->_10 * halfH;` is
+canonicalised to `mul; sub ..., lsl #12; mla` where the image has `rsb;
+mla; mla`.  So Black's NitroSystem differs from 071126 in that one inline.
+Writing the recentring as a separate negated accumulator
+    fx32 dx = -(halfW << 12); dx += _00*halfW; dx += _10*halfH; pV->x += dx;
+(same for y) inside the inline gives 704 bytes, push {r4-r8} as the image,
+the whole first half and all of MulMtx22 byte-exact: 12 out.
+
+RESIDUE, 12 bytes: two tie-breaks inside the recentring block.  x: the
+image keeps dx in r7 through both mla (loads _10 into r6, x into lr); the
+compile moves the accumulator to lr after the first mla.  y: the image
+loads _11 into r0 (pM's own register) and y into r6; the compile uses ip
+and r0.  Everything else is identical, so this is value numbering, not
+code shape.
+Measured flat (12) or worse:
+  - the adjust inline written by hand into the function (684 bytes: the
+    inline boundary is load-bearing, as is `const BOOL bShouldAdjust` in
+    its own block -- passing the compare directly is 684);
+  - one shared accumulator for both axes; dy initialised early; dx/dy at
+    the inline's outer scope; a NNSG2dFVec2 temp (scalar-replaced, 12);
+    `x = pV->x` read into a local; `pV->x = pV->x + dx`; `dx = a*b + dx`;
+    halfW/halfH named `ofsW = halfW << 12` for both uses; halfH computed
+    before halfW (34); `halfW * pM->_00` (42);
+  - negation spellings in the single-expression form: `halfW * -0x1000`
+    (696), `(-halfW << 12)` (704/133), `-(halfW * 0x1000)` (696),
+    `0 - (halfW << 12)` (696);
+  - the real TwlSDK G2_SetOBJEffect / G2_SetOBJPosition / G2_GetOBJEffect
+    (sdk/TwlSDK/include/nitro/gx/g2_oam.h) instead of the hand versions:
+    same 12 (kept below, it is the faithful spelling);
+  - every 2.0 build (base .. sp2p4): identical 12.
+permuter: hill 800 + anneal 2000 --types on func_02067080: flat.  The
+permuter only mutates the --func body, so a scratch copy was pointed (by
+an env override, tools/ untouched) at each inline in turn:
+AdjustDifference hill 800 + anneal 2000, MulMtx22 / RemovePosition /
+GetOamTransFx32 hill 400: all flat at 12.
+permuter best result line: best DIFF asm=60 bytes-out=12 size=704/704
+  (no mutation improves; baseline is the hand source below)
+
+/* best source, 704 bytes against 704, 12 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02067080
+ * address:  0x02067080
+ * packet:   pkt_02066740
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF (704/704, 12 out)
+ *
+ * symbols:
+ *   g_02148B48      0x02148B48  data
+ *   tbl_020A17F0    0x020A17F0  data
+ *   tbl_020A17D8    0x020A17D8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed short   s16;
+typedef int            s32;
+typedef long long      s64;
+typedef int            BOOL;
+typedef s32            fx32;
+
+typedef enum {
+    GX_OAM_EFFECT_NONE = 0x0000,
+    GX_OAM_EFFECT_AFFINE = 0x0100,
+    GX_OAM_EFFECT_NODISPLAY = 0x0200,
+    GX_OAM_EFFECT_AFFINE_DOUBLE = 0x0300
+} GXOamEffect;
+
+typedef enum { GX_OAM_SHAPE_8x8 = 0 } GXOamShape;
+
+typedef struct { u32 attr01; u16 attr2; u16 _3; } GXOamAttr;
+typedef struct { fx32 x; fx32 y; } NNSG2dFVec2;
+typedef struct { fx32 _00; fx32 _01; fx32 _10; fx32 _11; } MtxFx22;
+
+typedef struct RndCore { u32 f00; u32 affineOverwriteMode; } RndCore;
+extern RndCore *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];   /* NNSi_objSizeWTbl */
+extern const u16 tbl_020A17D8[3][4];   /* NNSi_objSizeHTbl */
+
+static inline GXOamEffect G2_GetOBJEffect(const GXOamAttr *oam)
+{
+    GXOamEffect effect;
+    effect = (GXOamEffect)(oam->attr01 & 0x0300);
+    if (effect == GX_OAM_EFFECT_AFFINE || effect == GX_OAM_EFFECT_AFFINE_DOUBLE)
+        return effect;
+    return (GXOamEffect)(effect | (oam->attr01 & 0x30000000));
+}
+static inline void G2_SetOBJEffect(GXOamAttr *oam, GXOamEffect eff, int rsParam)
+{
+    if (GX_OAM_EFFECT_AFFINE != eff && GX_OAM_EFFECT_AFFINE_DOUBLE != eff)
+    {
+        oam->attr01 = ((oam->attr01 & ~(0x00000300 | 0x3e000000)) |
+                       eff);
+    }
+    else
+    {
+        oam->attr01 = ((oam->attr01 & ~(0x00000300 | 0x3e000000)) |
+                       eff | (rsParam << 25));
+    }
+}
+static inline void G2_SetOBJPosition(GXOamAttr *oam, int x, int y)
+{
+    oam->attr01 = ((oam->attr01 & ~(0x000000ff | 0x01ff0000)) |
+                   (y & 0x000000ff) |
+                   ((x & (0x01ff0000 >> 16)) << 16));
+}
+
+static inline GXOamShape NNS_G2dGetOAMSize(const GXOamAttr *oamAttr)
+{
+    const GXOamShape result = (GXOamShape)((0x0000c000 | 0xc0000000) & oamAttr->attr01);
+    return result;
+}
+static inline int NNS_G2dGetOamSizeX(const GXOamShape *oamShape)
+{
+    return tbl_020A17F0[(*oamShape & 0x0000c000) >> 14][(*oamShape & 0xc0000000) >> 30];
+}
+static inline int NNS_G2dGetOamSizeY(const GXOamShape *oamShape)
+{
+    return tbl_020A17D8[(*oamShape & 0x0000c000) >> 14][(*oamShape & 0xc0000000) >> 30];
+}
+static inline s16 NNS_G2dRepeatXinCellSpace(s16 srcX)
+{
+    if (srcX > 255) {
+        srcX |= 0xFF00;
+    }
+    return srcX;
+}
+static inline s16 NNS_G2dRepeatYinCellSpace(s16 srcY)
+{
+    if (srcY > 127) {
+        srcY |= 0xFF00;
+    }
+    return srcY;
+}
+static inline s16 NNSi_G2dGetOamX(const GXOamAttr *oamAttr)
+{
+    {
+        s16 val = (s16)((0x01ff0000 & oamAttr->attr01) >> 16);
+        return val;
+    }
+}
+static inline s16 NNSi_G2dGetOamY(const GXOamAttr *oamAttr)
+{
+    {
+        s16 val = (s16)((0x000000ff & oamAttr->attr01) >> 0);
+        return val;
+    }
+}
+static inline void NNS_G2dGetOamTransFx32(const GXOamAttr *pOam, NNSG2dFVec2 *pRet)
+{
+    pRet->x = (fx32)(NNS_G2dRepeatXinCellSpace(NNSi_G2dGetOamX(pOam)) * 0x1000);
+    pRet->y = (fx32)(NNS_G2dRepeatYinCellSpace(NNSi_G2dGetOamY(pOam)) * 0x1000);
+}
+static inline void NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ(const GXOamAttr *pOam, NNSG2dFVec2 *pV)
+{
+    if (G2_GetOBJEffect(pOam) == GX_OAM_EFFECT_AFFINE_DOUBLE) {
+        const GXOamShape oamShape = NNS_G2dGetOAMSize(pOam);
+        const int halfW = NNS_G2dGetOamSizeX(&oamShape) << (12 - 1);
+        const int halfH = NNS_G2dGetOamSizeY(&oamShape) << (12 - 1);
+
+        pV->x += halfW;
+        pV->y += halfH;
+    }
+}
+static inline void NNSi_G2dAdjustDifferenceOfRotateOrientation(const GXOamAttr *pOam, const MtxFx22 *pM, NNSG2dFVec2 *pV, BOOL adjustDoubleAffine)
+{
+    {
+        const GXOamShape oamShape = NNS_G2dGetOAMSize(pOam);
+        const int halfW = NNS_G2dGetOamSizeX(&oamShape) >> 1;
+        const int halfH = NNS_G2dGetOamSizeY(&oamShape) >> 1;
+
+        fx32 dx = -(halfW << 12);
+        fx32 dy;
+        dx += pM->_00 * halfW;
+        dx += pM->_10 * halfH;
+        pV->x += dx;
+        dy = -(halfH << 12);
+        dy += pM->_01 * halfW;
+        dy += pM->_11 * halfH;
+        pV->y += dy;
+
+        if (adjustDoubleAffine) {
+            pV->x -= halfW << 12;
+            pV->y -= halfH << 12;
+        }
+    }
+}
+static inline void MulMtx22(const MtxFx22 *m, const NNSG2dFVec2 *pSrc, NNSG2dFVec2 *pDst)
+{
+    NNSG2dFVec2 temp;
+    NNSG2dFVec2 *pV = pDst;
+    if (pDst == pSrc) {
+        pV = &temp;
+    }
+
+    pV->x = (fx32)((((s64)(m->_00) * pSrc->x + 0x800LL)
+                    + ((s64)(m->_10) * pSrc->y + 0x800LL)) >> 12);
+    pV->y = (fx32)((((s64)(m->_01) * pSrc->x + 0x800LL)
+                    + ((s64)(m->_11) * pSrc->y + 0x800LL)) >> 12);
+
+    if (pV == &temp) {
+        *pDst = temp;
+    }
+}
+
+void func_02067080(const MtxFx22 *pMtxSR, GXOamAttr *pOam, NNSG2dFVec2 *pBaseTrans)
+{
+    NNSG2dFVec2 objTrans;
+    GXOamEffect effectTypeAfter;
+
+    NNS_G2dGetOamTransFx32(pOam, &objTrans);
+    NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ(pOam, &objTrans);
+    MulMtx22(pMtxSR, &objTrans, &objTrans);
+
+    if (g_02148B48->affineOverwriteMode != 0) {
+        if (g_02148B48->affineOverwriteMode == 2) {
+            effectTypeAfter = GX_OAM_EFFECT_AFFINE_DOUBLE;
+        } else {
+            effectTypeAfter = GX_OAM_EFFECT_AFFINE;
+        }
+
+        G2_SetOBJEffect(pOam, effectTypeAfter, 0);
+    }
+
+    {
+        const BOOL bShouldAdjust = G2_GetOBJEffect(pOam) == GX_OAM_EFFECT_AFFINE_DOUBLE;
+
+        NNSi_G2dAdjustDifferenceOfRotateOrientation(pOam, pMtxSR, &objTrans, bShouldAdjust);
+    }
+
+    objTrans.x += pBaseTrans->x;
+    objTrans.y += pBaseTrans->y;
+    G2_SetOBJPosition(pOam, objTrans.x >> 12, objTrans.y >> 12);
+}
+
+==============================================================================
+2026-09-23 - wave 13 (NitroSystem residues lane).  0x02067080
+DoAffineTransforme_ DIFF 12 -> 2 under ../2.0/sp2 (sp2p2, base, sp1
+identical; 1.1p1 676 bytes).
+==============================================================================
+The lever is inside NNSi_G2dAdjustDifferenceOfRotateOrientation: the
+negated accumulator takes ONE of the two products and the second product is
+added in the same expression as the store,
+
+    fx32 dx = -(halfW << 12);
+    dx += pM->_00 * halfW;
+    pV->x += dx + pM->_10 * halfH;      (same for y with _01 / _11)
+
+which keeps the image's `rsb r7; mla r7; mla r7` chain in one register
+(x now byte-exact).  Measured alongside: accumulating both products into dx
+first (12, the wave-12 form), the whole sum in one expression (696..708),
+`dx = -(h<<12) + _00*h` in the declaration (700), a shared `d`, block-scoped
+dx/dy, dy declared early, swapped product order (40..91), every y-side
+operand order, `pV->y = pV->y + ...` (19), a struct temp (700), the adjust
+block reordered (8), the GXOamAttr union instead of the attr01 struct (12
+on the old base).
+RESIDUE, 2 bytes: the y read.  The image loads _11 into r0 (pM's own
+register) and y into r6, then `add r0, r6, r3`; the compile loads _11 into
+ip and y into r0 and coalesces y with the sum.  Pure tie-break.
+permuter: explain / hill 800 / anneal 2000 --types on func_02067080, plus
+hill 800 + anneal 2000 on the adjust inline (scratch copy retargeted with
+MUTFUNC, tools/ untouched): all flat.
+permuter best result line: best DIFF asm=10 bytes-out=2 size=704/704
+
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02067080
+ * address:  0x02067080
+ * packet:   pkt_02066740
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF (704/704, 2 out)
+ *
+ * symbols:
+ *   g_02148B48      0x02148B48  data
+ *   tbl_020A17F0    0x020A17F0  data
+ *   tbl_020A17D8    0x020A17D8  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed short   s16;
+typedef int            s32;
+typedef long long      s64;
+typedef int            BOOL;
+typedef s32            fx32;
+
+typedef enum {
+    GX_OAM_EFFECT_NONE = 0x0000,
+    GX_OAM_EFFECT_AFFINE = 0x0100,
+    GX_OAM_EFFECT_NODISPLAY = 0x0200,
+    GX_OAM_EFFECT_AFFINE_DOUBLE = 0x0300
+} GXOamEffect;
+
+typedef enum { GX_OAM_SHAPE_8x8 = 0 } GXOamShape;
+
+typedef struct { u32 attr01; u16 attr2; u16 _3; } GXOamAttr;
+typedef struct { fx32 x; fx32 y; } NNSG2dFVec2;
+typedef struct { fx32 _00; fx32 _01; fx32 _10; fx32 _11; } MtxFx22;
+
+typedef struct RndCore { u32 f00; u32 affineOverwriteMode; } RndCore;
+extern RndCore *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];   /* NNSi_objSizeWTbl */
+extern const u16 tbl_020A17D8[3][4];   /* NNSi_objSizeHTbl */
+
+static inline GXOamEffect G2_GetOBJEffect(const GXOamAttr *oam)
+{
+    GXOamEffect effect;
+    effect = (GXOamEffect)(oam->attr01 & 0x0300);
+    if (effect == GX_OAM_EFFECT_AFFINE || effect == GX_OAM_EFFECT_AFFINE_DOUBLE)
+        return effect;
+    return (GXOamEffect)(effect | (oam->attr01 & 0x30000000));
+}
+static inline void G2_SetOBJEffect(GXOamAttr *oam, GXOamEffect eff, int rsParam)
+{
+    if (GX_OAM_EFFECT_AFFINE != eff && GX_OAM_EFFECT_AFFINE_DOUBLE != eff)
+    {
+        oam->attr01 = ((oam->attr01 & ~(0x00000300 | 0x3e000000)) |
+                       eff);
+    }
+    else
+    {
+        oam->attr01 = ((oam->attr01 & ~(0x00000300 | 0x3e000000)) |
+                       eff | (rsParam << 25));
+    }
+}
+static inline void G2_SetOBJPosition(GXOamAttr *oam, int x, int y)
+{
+    oam->attr01 = ((oam->attr01 & ~(0x000000ff | 0x01ff0000)) |
+                   (y & 0x000000ff) |
+                   ((x & (0x01ff0000 >> 16)) << 16));
+}
+
+static inline GXOamShape NNS_G2dGetOAMSize(const GXOamAttr *oamAttr)
+{
+    const GXOamShape result = (GXOamShape)((0x0000c000 | 0xc0000000) & oamAttr->attr01);
+    return result;
+}
+static inline int NNS_G2dGetOamSizeX(const GXOamShape *oamShape)
+{
+    return tbl_020A17F0[(*oamShape & 0x0000c000) >> 14][(*oamShape & 0xc0000000) >> 30];
+}
+static inline int NNS_G2dGetOamSizeY(const GXOamShape *oamShape)
+{
+    return tbl_020A17D8[(*oamShape & 0x0000c000) >> 14][(*oamShape & 0xc0000000) >> 30];
+}
+static inline s16 NNS_G2dRepeatXinCellSpace(s16 srcX)
+{
+    if (srcX > 255) {
+        srcX |= 0xFF00;
+    }
+    return srcX;
+}
+static inline s16 NNS_G2dRepeatYinCellSpace(s16 srcY)
+{
+    if (srcY > 127) {
+        srcY |= 0xFF00;
+    }
+    return srcY;
+}
+static inline s16 NNSi_G2dGetOamX(const GXOamAttr *oamAttr)
+{
+    {
+        s16 val = (s16)((0x01ff0000 & oamAttr->attr01) >> 16);
+        return val;
+    }
+}
+static inline s16 NNSi_G2dGetOamY(const GXOamAttr *oamAttr)
+{
+    {
+        s16 val = (s16)((0x000000ff & oamAttr->attr01) >> 0);
+        return val;
+    }
+}
+static inline void NNS_G2dGetOamTransFx32(const GXOamAttr *pOam, NNSG2dFVec2 *pRet)
+{
+    pRet->x = (fx32)(NNS_G2dRepeatXinCellSpace(NNSi_G2dGetOamX(pOam)) * 0x1000);
+    pRet->y = (fx32)(NNS_G2dRepeatYinCellSpace(NNSi_G2dGetOamY(pOam)) * 0x1000);
+}
+static inline void NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ(const GXOamAttr *pOam, NNSG2dFVec2 *pV)
+{
+    if (G2_GetOBJEffect(pOam) == GX_OAM_EFFECT_AFFINE_DOUBLE) {
+        const GXOamShape oamShape = NNS_G2dGetOAMSize(pOam);
+        const int halfW = NNS_G2dGetOamSizeX(&oamShape) << (12 - 1);
+        const int halfH = NNS_G2dGetOamSizeY(&oamShape) << (12 - 1);
+
+        pV->x += halfW;
+        pV->y += halfH;
+    }
+}
+static inline void NNSi_G2dAdjustDifferenceOfRotateOrientation(const GXOamAttr *pOam, const MtxFx22 *pM, NNSG2dFVec2 *pV, BOOL adjustDoubleAffine)
+{
+    {
+        const GXOamShape oamShape = NNS_G2dGetOAMSize(pOam);
+        const int halfW = NNS_G2dGetOamSizeX(&oamShape) >> 1;
+        const int halfH = NNS_G2dGetOamSizeY(&oamShape) >> 1;
+
+        fx32 dx = -(halfW << 12);
+        fx32 dy;
+        dx += pM->_00 * halfW;
+        pV->x += dx + pM->_10 * halfH;
+        dy = -(halfH << 12);
+        dy += pM->_01 * halfW;
+        pV->y += dy + pM->_11 * halfH;
+
+        if (adjustDoubleAffine) {
+            pV->x -= halfW << 12;
+            pV->y -= halfH << 12;
+        }
+    }
+}
+static inline void MulMtx22(const MtxFx22 *m, const NNSG2dFVec2 *pSrc, NNSG2dFVec2 *pDst)
+{
+    NNSG2dFVec2 temp;
+    NNSG2dFVec2 *pV = pDst;
+    if (pDst == pSrc) {
+        pV = &temp;
+    }
+
+    pV->x = (fx32)((((s64)(m->_00) * pSrc->x + 0x800LL)
+                    + ((s64)(m->_10) * pSrc->y + 0x800LL)) >> 12);
+    pV->y = (fx32)((((s64)(m->_01) * pSrc->x + 0x800LL)
+                    + ((s64)(m->_11) * pSrc->y + 0x800LL)) >> 12);
+
+    if (pV == &temp) {
+        *pDst = temp;
+    }
+}
+
+void func_02067080(const MtxFx22 *pMtxSR, GXOamAttr *pOam, NNSG2dFVec2 *pBaseTrans)
+{
+    NNSG2dFVec2 objTrans;
+    GXOamEffect effectTypeAfter;
+
+    NNS_G2dGetOamTransFx32(pOam, &objTrans);
+    NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ(pOam, &objTrans);
+    MulMtx22(pMtxSR, &objTrans, &objTrans);
+
+    if (g_02148B48->affineOverwriteMode != 0) {
+        if (g_02148B48->affineOverwriteMode == 2) {
+            effectTypeAfter = GX_OAM_EFFECT_AFFINE_DOUBLE;
+        } else {
+            effectTypeAfter = GX_OAM_EFFECT_AFFINE;
+        }
+
+        G2_SetOBJEffect(pOam, effectTypeAfter, 0);
+    }
+
+    {
+        const BOOL bShouldAdjust = G2_GetOBJEffect(pOam) == GX_OAM_EFFECT_AFFINE_DOUBLE;
+
+        NNSi_G2dAdjustDifferenceOfRotateOrientation(pOam, pMtxSR, &objTrans, bShouldAdjust);
+    }
+
+    objTrans.x += pBaseTrans->x;
+    objTrans.y += pBaseTrans->y;
+    G2_SetOBJPosition(pOam, objTrans.x >> 12, objTrans.y >> 12);
+}
+
+==============================================================================
+2026-09-23, wave 15 (button_man residues lane).  0x02067080 unchanged, DIFF 2.
+==============================================================================
+re-verified: the wave-13 source above is 704/704, 2 out under ../2.0/sp2 (the
+y read lands in ip where the image uses r6, +0x21C/+0x224).  Measured, all 2
+or worse: dy declared before dx (2), the _11 product through a block temp
+(2), `pV->y = y + (...)` through a local y (2), a (fx32) cast on the sum (2),
+a `const MtxFx22 *m = pM` alias (2), dy completed before the store (4),
+halfH declared before halfW (22).  0x02067A60 of this note's first section
+is closed this wave (src/matched/func_02067A60.c, ../2.0/sp2).
+
+
+==============================================================================
+2026-09-23, wave 16 (declaration-facts lane): 0x02067080 unchanged, DIFF 2
+==============================================================================
+The OBJ size tables are already const here (the lever that closed
+0x0204C2C8, which reads the same two tables).  Measured, all 2: const
+NNSG2dFVec2 *pBaseTrans (it is only read), const RndCore through
+g_02148B48, non-const tables, [4][4] table shape.  permuter anneal 2000
+--types (seed 1607, ../2.0/sp2) from the const-pBaseTrans source: best 2.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+
+==============================================================================
+2026-09-23, wave 17 (clact_ties lane): 0x02067080 unchanged, DIFF 2
+==============================================================================
+The adjust inline as `fxHalfW = halfW << 12` / `fxHalfH` named locals with
+`pV->x += -fxHalfW + _00 * halfW + _10 * halfH` (and y) in one expression
+each: 696 bytes (the whole-sum form the wave-13 note already records as
+696..708).  The residue is a dead-register tie: at +0x21C the y read can
+take ip (halfW, dead) or r6 (_01, dead); nothing after uses either.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 18 (lane ties_a): 0x02067080 unchanged, DIFF 2
+==============================================================================
+0x02067080 (2, ../2.0/sp2): affineOverwriteMode if/else arms swapped (!= 2
+first) 6; dsi/1.2 676 bytes/560; dy declared at a block after the x store
+(C99 initialiser) 2; bShouldAdjust inlined into the call 684 bytes; const
+BOOL adjust parameter 684 bytes. Unchanged 2.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above -- unchanged */
+
+
+==============================================================================
+2026-09-24, wave 19 (lane 19B mcss_onebyte): 0x02067080 unchanged, DIFF 2
+==============================================================================
+../2.0/sp2, from the wave-13 source: self-assignment sweep inside the adjust
+inline (`dx = dx;`, `dy = dy;`, `pM = pM;`, `pV = pV;` at eight points, 32
+compiles) all 2; halfW/halfH made non-const with `halfW = halfW;` /
+`halfH = halfH;` at four points all 2; halfW/halfH as long 2; dx/dy as long
+2; `pV->y = dy + pM->_11 * halfH + pV->y;` 2.  Unchanged.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 19 (lane 19K mcss_small_3): 0x02067080 unchanged, DIFF 2
+==============================================================================
+../2.0/sp2, from the wave-13 source (re-verified 2).  The adjust inline's
+declarations rewritten as halfW, halfH, `dx; dy;` with `dx = -(halfW << 12);`
+as a statement (same 2), then every order of the four swept (24 each):
+  1. long dy: 2 (12 orders) / 22 (halfH before halfW).
+  2. long dx: 2 / 22.
+  3. long dx and dy: 2 / 22.
+  4. const long halfH: 2 / 22.
+  5. NNSG2dFVec2 with `long y`: 2.
+  6. NNSG2dFVec2 with long x and y: 2.
+The function has no index variable; the y web is the only candidate and no
+width or order of it moves the +0x21C tie (y read into ip against the
+image's r6).  Unchanged.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 19 (lane 19R mcss_4): 0x02067080 unchanged, DIFF 2
+==============================================================================
+../2.0/sp2, from the wave-13 source (re-verified 704/704, 2 out), one change
+each, bytes out:
+   1. bShouldAdjust as `const u8` (narrow flag): 4 (adds tst r0, #0xff)
+   2. adjustDoubleAffine parameter as u8: 4 (same)
+   3. Repeat X/Y clamps inverted (`if (srcX <= 255) return srcX; srcX |=
+      0xFF00;`, same for Y): 2
+   4. adjust block inverted (`if (!adjustDoubleAffine) return;` then the two
+      subtractions): 2
+   5. dying local t: `t = pM->_01; dy += t * halfW; t = pV->y;
+      pV->y = t + (dy + pM->_11 * halfH);`: 2 (t coalesced away)
+   6. y side computed in dx (dx dead after the x store): 2
+   7. clamp as a plain assignment `srcX = (s16)(srcX | 0xFF00)` (and Y): 2
+   8. 6 and 5 together (dx for the sum, dy for _01 then for y): 2
+   9. Remove-adjustment inline inverted (`if (effect != DOUBLE) return;`): 2
+  10. G2_GetOBJEffect inverted (non-affine arm returned first): 2
+  11. dsi/1.2 (re-measured): 676 bytes, 560 (not a 1.2 row)
+  12. `pV->x -= halfW * 4096` to keep halfW live past the y read: 2 (CSE'd
+      to the shifted value, ip still free)
+The +0x21C tie (y read into ip against the image's r6) survives every
+inverted guard, narrow flag, compound and dying-local form.  Permuter not
+run (nothing moved).
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 20 (lane 20C mcss_5): 0x02067080 unchanged, DIFF 2
+==============================================================================
+REGISTERS AT +0x214..+0x224 (../2.0/sp2), live across the y read at +0x21C:
+  r0 = _11 (loaded at +0x218), r1 = pOam, r2 = pBaseTrans, r3 = halfH,
+  r4 = the effect bits (cmp r4, #0x300 feeds the adjust test), r5 =
+  halfW << 12 and lr = halfH << 12 (both used by the adjust subtractions at
+  +0x244/+0x248), r7 = dy.  Dead at +0x21C in both builds: ip (halfW, last
+  use the dy mla at +0x214), r6 (_01, same mla), r8.  So r6 is NOT held in
+  our compile; both builds free the same set {r6, r8, ip}.  The allocator
+  takes ip whenever ip is free: this build gives it to the y read.
+  The image uses ip for neither the dy mla result nor the y read, which
+  would need halfW live past +0x21C at allocation time; no instruction in
+  the image reads ip after +0x214.
+Measured from the wave-13 source (704/704, 2):
+   1. `fx32 y = pV->y;` (or `y = pV->y;`) before the x store, then
+      `pV->y = y + (dy + _11 * halfH)`: 2, but a DIFFERENT 2: the y read now
+      lands in r6 as in the image and the dy mla result moves to ip
+      (`mla ip, r6, ip, r7` / `mla r3, r0, r3, ip` at +0x214/+0x220 against
+      the image's r7).  The two ties trade: whichever of {dy after the _01
+      mla, the y read} is coloured first takes ip.
+   2. y read after the x store (every point up to the y store), with and
+      without a dead `= 0` initialiser, `y = y;` before dy: 2 (the old
+      residue, y in ip).
+   3. sweep, declaration orders of dx, dy, y (6) x six read points: 2
+      everywhere; read before the x store gives the item-1 residue, after it
+      the old one.
+   4. sweep, every dependency-legal order of the seven statements (dx init,
+      dx +=, x store, dy init, dy +=, y read, y store), 105 orders: best 2
+      (12 orders, one of the two residues), others 8, 76, 100, 116.
+   5. on item 1: dy as one expression (either operand order): 700 bytes,
+      181; dx reused for the y side, `y += ...; pV->y = y;`, `dy += _11 *
+      halfH` separately, sum operand order swapped, `dy = dy + ...`, dy
+      block-scoped: 2 each (dy still ip); `pV->y = y + dy + _11 * halfH`
+      (no parentheses): 20.
+   6. on item 1: halfW / halfH non-const with a self-assignment after the y
+      store, inside the adjust block, after it, before the y store (8): 2
+      each; halfW << 12 as a named const hw12 used by dx and the adjust:
+      2; hw12 and hh12: 22; `fx32 dy = 0;`: 2.
+   7. the inline flattened into func_02067080 (scratch only, for the
+      permuter): 684 bytes, 214 (the inline boundary is load-bearing).
+   8. permuter on the inline (scratch copy of tools/permuter.py with the
+      mutation target read from MUTFUNC, tools/ untouched), anneal --types,
+      800 compiles, seed 4101, from item 1: best 2.
+For the next lane: both residues are the same ip preference.  To match,
+ip must be unavailable to both the dy mla and the y read, that is halfW
+(or another value in ip) live past +0x21C at allocation time with no
+emitted use.  Item 1's source (y read hoisted) is an equal alternative.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged (item 1 is an equal-score alternative) */
+
+==============================================================================
+2026-09-24, wave 20 (lane nns_fresh): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Rewritten from the start in the NNS G2D shape (DoAffineTransforme_ with the
+SDK G2_* OAM inlines, NNS_G2dGetOamTransFx32, the remove-double-affine and
+adjust-rotate-orientation inlines, MulMtx22 with its src==dst temp, GX_OAM_*
+masks as named constants).  The first draft (ternary effect select, MulMtx22
+as one un-parenthesised rounded sum, `pSrc == pDst ? &tmp : pDst`) is 684
+bytes; with the image-read corrections (effect select as if/else, each
+product rounded in its own parentheses, the temp chosen by `if`) it lands on
+704/704, 2 out, the SAME residue: y read at +0x21C in ip, image r6.  The
+library shape converges on the wave-13 source; nothing about the rewrite
+moves the tie.
+Measured on the rewrite (../2.0/sp2), bytes out: effect passed into the
+adjust inline instead of a BOOL 684 bytes; sizes named before halving 2; a
+`(void)halfW;` after the double block 2; `(fx32)halfW` casts 2; matrix read
+into four const locals 688 bytes; dx/dy init as `-halfW * 4096` 133, as
+`halfW * -4096` 74, as `(-halfW) << 12` 133 (these stop the CSE of
+halfW << 12 with the double block, so halfW DOES stay live past +0x21C, but
+through an emitted `sub r4, r5, r4, lsl #12`, and the 64-bit accumulator
+moves from r8 to ip); the overwrite as its own inline helper 2; the body as a
+static inline DoAffineTransforme_ under a wrapper 200 bytes (mwcc stops
+inlining at that depth: DoAffineTransforme_ is its own function in the
+image, as filed); x/y through `fx32 *const px/py` 712 bytes.
+permuter: scratch copy with the mutation target read from MUTFUNC
+(tools/ untouched), adjust inline, anneal --types 1000 each, seeds 5201 and
+5202: best 2 both.
+Diagnosis unchanged from 20C: in the image ip is excluded from the y read's
+colour choice although nothing emitted after +0x214 reads ip.  Every source
+that keeps halfW live past +0x21C does so through an emitted use.  Not a
+source-order tie that any inline-internal spelling reaches.
+/* equal-score library-shape source (704/704, 2 out, ../2.0/sp2), not a new best */
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed short   s16;
+typedef int            s32;
+typedef long long      s64;
+typedef int            BOOL;
+typedef s32            fx32;
+typedef s64            fx64;
+
+#define FX32_SHIFT 12
+#define FX64_ROUND (1LL << (FX32_SHIFT - 1))
+
+typedef enum {
+    GX_OAM_EFFECT_NONE          = 0x0000,
+    GX_OAM_EFFECT_AFFINE        = 0x0100,
+    GX_OAM_EFFECT_NODISPLAY     = 0x0200,
+    GX_OAM_EFFECT_AFFINE_DOUBLE = 0x0300
+} GXOamEffect;
+
+typedef enum { GX_OAM_SHAPE_8x8 = 0 } GXOamShape;
+
+#define GX_OAM_ATTR01_Y_MASK        0x000000ff
+#define GX_OAM_ATTR01_RS_MASK       0x00000300
+#define GX_OAM_ATTR01_SHAPE_MASK    0x0000c000
+#define GX_OAM_ATTR01_X_MASK        0x01ff0000
+#define GX_OAM_ATTR01_X_SHIFT       16
+#define GX_OAM_ATTR01_RSPARAM_MASK  0x3e000000
+#define GX_OAM_ATTR01_RSPARAM_SHIFT 25
+#define GX_OAM_ATTR01_FLIP_MASK     0x30000000
+#define GX_OAM_ATTR01_SIZE_MASK     0xc0000000
+
+typedef struct { u32 attr01; u16 attr2; u16 _3; } GXOamAttr;
+typedef struct { fx32 x; fx32 y; } NNSG2dFVec2;
+typedef struct { fx32 _00, _01, _10, _11; } MtxFx22;
+
+typedef struct { u32 flags; u32 affineOverwriteMode; } NNSG2dRndCore;
+extern NNSG2dRndCore *g_02148B48;
+extern const u16 tbl_020A17F0[3][4];
+extern const u16 tbl_020A17D8[3][4];
+
+static inline GXOamEffect G2_GetOBJEffect(const GXOamAttr *oam)
+{
+    GXOamEffect effect = (GXOamEffect)(oam->attr01 & GX_OAM_ATTR01_RS_MASK);
+    if (effect == GX_OAM_EFFECT_AFFINE || effect == GX_OAM_EFFECT_AFFINE_DOUBLE)
+        return effect;
+    return (GXOamEffect)(effect | (oam->attr01 & GX_OAM_ATTR01_FLIP_MASK));
+}
+
+static inline void G2_SetOBJEffect(GXOamAttr *oam, GXOamEffect effect, int rsParam)
+{
+    if (GX_OAM_EFFECT_AFFINE != effect && GX_OAM_EFFECT_AFFINE_DOUBLE != effect)
+    {
+        oam->attr01 = (oam->attr01 & ~(GX_OAM_ATTR01_RS_MASK | GX_OAM_ATTR01_RSPARAM_MASK)) | effect;
+    }
+    else
+    {
+        oam->attr01 = (oam->attr01 & ~(GX_OAM_ATTR01_RS_MASK | GX_OAM_ATTR01_RSPARAM_MASK)) | effect
+                    | (rsParam << GX_OAM_ATTR01_RSPARAM_SHIFT);
+    }
+}
+
+static inline void G2_SetOBJPosition(GXOamAttr *oam, int x, int y)
+{
+    oam->attr01 = (oam->attr01 & ~(GX_OAM_ATTR01_Y_MASK | GX_OAM_ATTR01_X_MASK))
+                | (y & GX_OAM_ATTR01_Y_MASK)
+                | ((x & (GX_OAM_ATTR01_X_MASK >> GX_OAM_ATTR01_X_SHIFT)) << GX_OAM_ATTR01_X_SHIFT);
+}
+
+static inline GXOamShape NNS_G2dGetOAMSize(const GXOamAttr *pOam)
+{
+    return (GXOamShape)(pOam->attr01 & (GX_OAM_ATTR01_SHAPE_MASK | GX_OAM_ATTR01_SIZE_MASK));
+}
+
+static inline int NNS_G2dGetOamSizeX(const GXOamShape *pShape)
+{
+    return tbl_020A17F0[(*pShape & GX_OAM_ATTR01_SHAPE_MASK) >> 14][(*pShape & GX_OAM_ATTR01_SIZE_MASK) >> 30];
+}
+
+static inline int NNS_G2dGetOamSizeY(const GXOamShape *pShape)
+{
+    return tbl_020A17D8[(*pShape & GX_OAM_ATTR01_SHAPE_MASK) >> 14][(*pShape & GX_OAM_ATTR01_SIZE_MASK) >> 30];
+}
+
+static inline s16 NNS_G2dRepeatXinCellSpace(s16 srcX)
+{
+    if (srcX > 255) srcX |= 0xFF00;
+    return srcX;
+}
+
+static inline s16 NNS_G2dRepeatYinCellSpace(s16 srcY)
+{
+    if (srcY > 127) srcY |= 0xFF00;
+    return srcY;
+}
+
+static inline s16 NNSi_G2dGetOamX(const GXOamAttr *pOam)
+{
+    return (s16)((pOam->attr01 & GX_OAM_ATTR01_X_MASK) >> GX_OAM_ATTR01_X_SHIFT);
+}
+
+static inline s16 NNSi_G2dGetOamY(const GXOamAttr *pOam)
+{
+    return (s16)(pOam->attr01 & GX_OAM_ATTR01_Y_MASK);
+}
+
+static inline void NNS_G2dGetOamTransFx32(const GXOamAttr *pOam, NNSG2dFVec2 *pRet)
+{
+    pRet->x = NNS_G2dRepeatXinCellSpace(NNSi_G2dGetOamX(pOam)) << FX32_SHIFT;
+    pRet->y = NNS_G2dRepeatYinCellSpace(NNSi_G2dGetOamY(pOam)) << FX32_SHIFT;
+}
+
+static inline void NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ(const GXOamAttr *pOam, NNSG2dFVec2 *pPos)
+{
+    if (G2_GetOBJEffect(pOam) == GX_OAM_EFFECT_AFFINE_DOUBLE)
+    {
+        const GXOamShape shape = NNS_G2dGetOAMSize(pOam);
+        pPos->x += NNS_G2dGetOamSizeX(&shape) << (FX32_SHIFT - 1);
+        pPos->y += NNS_G2dGetOamSizeY(&shape) << (FX32_SHIFT - 1);
+    }
+}
+
+static inline void NNSi_G2dAdjustDifferenceOfRotateOrientation(const GXOamAttr *pOam, const MtxFx22 *pMtx, NNSG2dFVec2 *pPos, BOOL bDoubleAffine)
+{
+    const GXOamShape shape = NNS_G2dGetOAMSize(pOam);
+    const int halfW = NNS_G2dGetOamSizeX(&shape) >> 1;
+    const int halfH = NNS_G2dGetOamSizeY(&shape) >> 1;
+    fx32 dx, dy;
+
+    dx = -(halfW << FX32_SHIFT);
+    dx += pMtx->_00 * halfW;
+    pPos->x += dx + pMtx->_10 * halfH;
+
+    dy = -(halfH << FX32_SHIFT);
+    dy += pMtx->_01 * halfW;
+    pPos->y += dy + pMtx->_11 * halfH;
+
+    if (bDoubleAffine)
+    {
+        pPos->x -= halfW << FX32_SHIFT;
+        pPos->y -= halfH << FX32_SHIFT;
+    }
+}
+
+static inline void MulMtx22(const MtxFx22 *pM, const NNSG2dFVec2 *pSrc, NNSG2dFVec2 *pDst)
+{
+    NNSG2dFVec2 tmp;
+    NNSG2dFVec2 *pV = pDst;
+
+    if (pDst == pSrc)
+    {
+        pV = &tmp;
+    }
+
+    pV->x = (fx32)((((fx64)pM->_00 * pSrc->x + FX64_ROUND) + ((fx64)pM->_10 * pSrc->y + FX64_ROUND)) >> FX32_SHIFT);
+    pV->y = (fx32)((((fx64)pM->_01 * pSrc->x + FX64_ROUND) + ((fx64)pM->_11 * pSrc->y + FX64_ROUND)) >> FX32_SHIFT);
+
+    if (pV == &tmp)
+    {
+        *pDst = tmp;
+    }
+}
+
+void func_02067080(const MtxFx22 *pMtxSR, GXOamAttr *pOam, const NNSG2dFVec2 *pBaseTrans)
+{
+    NNSG2dFVec2 objTrans;
+
+    NNS_G2dGetOamTransFx32(pOam, &objTrans);
+    NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ(pOam, &objTrans);
+    MulMtx22(pMtxSR, &objTrans, &objTrans);
+
+    if (g_02148B48->affineOverwriteMode != 0)
+    {
+        GXOamEffect effect;
+
+        if (g_02148B48->affineOverwriteMode == 2)
+        {
+            effect = GX_OAM_EFFECT_AFFINE_DOUBLE;
+        }
+        else
+        {
+            effect = GX_OAM_EFFECT_AFFINE;
+        }
+        G2_SetOBJEffect(pOam, effect, 0);
+    }
+
+    {
+        const BOOL bDoubleAffine = G2_GetOBJEffect(pOam) == GX_OAM_EFFECT_AFFINE_DOUBLE;
+
+        NNSi_G2dAdjustDifferenceOfRotateOrientation(pOam, pMtxSR, &objTrans, bDoubleAffine);
+    }
+
+    objTrans.x += pBaseTrans->x;
+    objTrans.y += pBaseTrans->y;
+
+    G2_SetOBJPosition(pOam, objTrans.x >> FX32_SHIFT, objTrans.y >> FX32_SHIFT);
+}
+
+
+==============================================================================
+2026-09-24, wave 21 (lane C): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Every figure is a match.py output (../2.0/sp2 -O4,p unless stated); the base is
+the wave-13 source above, which re-verified at 704/704, 2 out (y read at +0x21C in
+ip where the image has r6).  "item 1" is the wave-20C hoisted-y form (y in r6 as
+the image, the dy mla moves to ip).
+PROVENANCE: while doing this lane I read the ntrtwl/NitroSystem reconstruction
+(g2di_OamUtil.h, g2d_RendererCore.c/.h, its meson.build) before the owner ruled
+external decompilations out.  The measurements that came from it are marked [ext]
+below.  None of them moved the residue, and nothing filed depends on them.
+
+Front ends, same source: ../2.0/base, sp1, sp1p2, sp1p5, sp1p6, sp1p7, sp2p2,
+sp2p3, sp2p4 all 704/2 (the same residue, so no 2.0 build separates it).
+dsi/1.2p1, 1.2p2, 1.3, 1.3p1, 1.6sp1, 1.6sp2: 676 bytes, 560 out.
+../1.2/sp4: 740 bytes, 607 out.
+Flags [ext, the library's own build line]: -ipa file; -inline on,noauto; both;
+both plus -gccext,on: 2 each.  The verbatim single-expression adjust inline under
+-ipa file -inline on,noauto: 696 bytes, 237 out (the same as under plain -O4,p).
+Static DoAffineTransforme_ with a global caller, plain and with -ipa file: 2.
+
+Spellings, bytes out:
+  overwrite arm: switch on the mode 696/311; RndCore pointer in a local 2; mode in
+  a const u32 local 2; mode as an enum field with named constants [ext] 2; a
+  G2_SetOBJEffect call in each arm 692/302; effectTypeAfter as int 2; objTrans
+  declared after effectTypeAfter 2.
+  flag: bShouldAdjust at function scope (not const) 684/214; non-const in its
+  block 684/214; through a const GXOamEffect local 2; `DOUBLE == eff` 2; ternary
+  1:0 or inverted 0:1 696/220; `(BOOL)` cast on the argument 2; `!= FALSE` test
+  2; the flag computed inside the inline (at the if, at the top, after the y
+  store) 696/271, 684/214, 696/271.
+  y side: `(&pV->x)[1] +=` 2; volatile y read at the store 2; volatile read
+  into a const local after a const _11 local 2; volatile store 708/254; y
+  through `fx32 *py` 2; const _11 / const product / const sum / const y read
+  in a block 2 each; x_new and y in one reused local t (four shapes, plus t
+  also carrying _01) 2 each; dy as const chains 700/168 (dy1 = dy + p, whole
+  sum), 2 (const dy0 copied into dy, const copy of dy before the store); dx as
+  a const with the whole x sum 700/232.
+  item 1 plus: const y 2 (item-1 residue); x and y both read early, either
+  order 2 (item-1 residue); only x read early 2 (old residue); y read before
+  the table loads 2 (item-1), the same without parentheses 20; dy0/dy1 locals
+  700/181; y accumulated through dy 2 (item-1).
+  per-axis nested inline helper (five shapes: value, pointer, returned delta,
+  two-statement delta, matrix-column pointer): 704/74..87.  The double-block
+  `halfW << 12` stops CSE-ing with the rsb operand across the helper, so the
+  64-bit accumulator falls to ip and the frame loses r8.
+  double block: `(u32)halfW << 12` 68, both axes 74, `(s64)` cast 68 (CSE broken,
+  emitted `sub ..., lsl #12`); `halfW * (1 << 12)` 2; locals for x and y 2; plain
+  assignment 2; y read first 12.  The base with `halfW << 13` (diagnostic):
+  every register in the block recoloured.
+  types: MtxFx22 as the SDK union (fields, m[][] and a[] access) 2; GXOamAttr as
+  the SDK union 2; both 2; non-const pM (inline or everywhere) 2; `const MtxFx22
+  *const pM` 2; `NNSG2dFVec2 *const pV` 712/256 (both together also 712/256);
+  `const GXOamAttr *const pOam` in the adjust inline 708/212; *const on
+  MulMtx22 m 2; *const on GetOamTransFx32 2; sizes by value 2; non-const
+  shape 2; non-const halfW/halfH 2; the four-statement core in a nested
+  block 2.
+  caller: objTrans through a pointer local 708/578; a pointer local for the
+  adjust call 708/177 (const 708/249, declared before the flag 708/224); a
+  const pM local 2; position args in const locals 2; plain `=` adds 2;
+  base adds y first 33.
+Permuter (scratch copy with the mutation target read from MUTFUNC, tools/
+untouched), anneal --types, jobs 3: the adjust inline 3000 (seed 2101) and
+from item 1 3000 (2102); MulMtx22 2000 (2103);
+NNSi_G2dRemovePositionAdjustmentFromDoubleAffineOBJ 1000 (2104);
+G2_GetOBJEffect 600 (2105); func body 3000 (2106).  All best
+`DIFF asm=10 bytes-out=2 size=704/704`.
+Reading for the next lane: the pattern of colour choices in this block (halfW
+and the y read take ip, the x load takes lr over a free r6) fits greedy
+colouring in the order r0-r3, ip, lr, r4..., with `dy +=` coalesced.  Under that
+order the image's r6 for the y read needs ip held by a value live across
++0x21C, and no instruction in the image names one.  No front end, library flag,
+type or statement spelling measured here creates such a value without also
+emitting a use of it.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 21 (lane C2): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Every figure is a match.py output, ../2.0/sp2 -O4,p, ~115 compiles, no
+permuter.  Base: the wave-13 source above, re-verified 704/704, 2 out (y read
+at +0x21C in ip, image r6).  Angle: a value live in ip across +0x21C that the
+image never names.  Bytes out, one change each against the base:
+
+Hidden-value candidates:
+  dead store kept: `pV->y += 0;` after the y store 2; `dead = halfW;` into an
+  unused local 2; `fx32 dead = halfW; ... dead = dead;` 2; `pV->x = pV->x;`
+  after the y store 2 (all folded before allocation, residue unchanged).
+  volatile read, result unused, `(void)*(volatile fx32 *)&pV->y;` before or
+  after the y store: 708/143, 708/138 (the load is emitted; y still ip).
+  struct copy: the adjust core on a local `v = *pV; v.y += ...; pV->y = v.y`
+  712/237; the tail on a copy `t = objTrans` 704/79; pBaseTrans copied to a
+  const struct at the top 720/637, in a block at the tail 712/125.
+  argument evaluated early and held: pBaseTrans->x/y read into const locals at
+  the top 704/552, only y 704/512 (the loads stay early; no downward move).
+  64-bit intermediate: `s64 dy` with the sum truncated 712/196, `(fx32)dy +`
+  708/161; `(s64)halfW` local cast back at the mla 2 (folded); `(fx32)((s64)
+  _01 * halfW)` 708/162; `(fx32)((s64)_11 * halfH)` 708/198 (y DOES land in
+  r6 there, but through smull and a reordered block); `(fx32)(dy + (s64)_11 *
+  halfH)` 708/147; `(fx32)((s64)pV->y + sum)` 704/43 (`adds` replaces the add,
+  so the post-RA scheduler can no longer hoist `cmp r4, #0x300` over it).
+  parameter kept live: an unused fourth parameter on func_02067080 2; an
+  unused local at function scope 2; `register` on dy, dx, halfW, halfH and
+  all four 2 each.
+  adjust-inline parameter order: all 23 non-identity permutations of
+  (pOam, pM, pV, flag), prototype and call together: 2 each.
+Enum typing (the an-enum-typed-zero idiom; the permuter's --types set has no
+enum, so this dimension was unmeasured): dy, dx, halfW, halfH, a y local
+read at the store, the _11 operand, the flag parameter and bShouldAdjust:
+2 each (base residue).  NNSG2dFVec2 {E x, E y} 2, {fx32 x, E y} 2; MtxFx22 all
+four fields E 2, _11 only 2, _01 only 2.  An enum y local read EARLY (at the
+declaration, before the dx statements, after the x store, after `dy = -(..)`)
+gives the item-1 residue (y r6, the dy mla result in ip), read after the dy
+mla the base residue: the split point is the dy mla, exactly as with an int
+y (wave 20C), and enum dy on top of the early read changes nothing.
+Copy-terminated redefinition (the an-arithmetic-loop-carried idiom):
+`n = dy + _01 * halfW; dy = n;` (either operand order) 700/168, the same on
+dx 700/232, on both 696/237 (mwcc re-associates to the whole-sum form);
+through the initialiser only (`n = -(halfH << 12); dy = n;`) 2; m/n chain
+700/168.
+Translation unit (match.py tu, the three matched neighbours' own sources
+merged with the base, types unified on the union GXOamAttr of 0x02067340):
+0x02067080+0x02067340 (1756 bytes): only the same 2 bytes out, both other
+functions byte-exact inside the unit; 0x02066E30+0x02067080+0x02067340 (2348
+bytes): the same 2 only; the pair with func_02067080 static: the same 2 (not
+inlined into its caller, allocation unchanged).  Neighbours in one file do
+not move the tie.
+Diagnostics (not candidates): the double block removed 612 bytes; only its x
+half 688 bytes, y read in ip; only its y half 688 bytes, y read in ip.
+Reading: the base, item 1 and the enum sweep agree that the dy mla is the
+only statement boundary that moves the tie, and that it trades ip between
+the dy mla result and the y read.  In the image both avoid ip.  Under the
+first-free order r0-r3, ip, lr, r4... that the choices in the adjust block
+fit, a node the image does not name would have to be coloured ip across
++0x21C, and every node coloured ip in the image (halfW, +0x1D8..+0x214) dies
+at the same mla as _01, which shares r6 with the y read, so no pre-RA order
+of the image's instructions can have halfW live across the y read.  The
+hidden value would have to be one whose instructions are all deleted after
+allocation.  Every candidate measured here was either folded before
+allocation (residue unchanged) or emitted (bytes changed).  The first block
+(+0x008..+0x1D4) never uses ip or lr while they are free, so the order is not
+uniform for every node either: a model of the allocator that explains both
+halves is still missing.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 21 (lane C3): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Base: the wave-13 source above, re-verified with match.py one under ../2.0/sp2
+-O4,p at the start of the lane: 704/704, 2 out (y read at +0x21C in ip, image
+r6).  This lane was cut short by the integrator after the allocator probes
+and before any spelling of the target was measured, so no new bytes-out
+figures for the function exist here; the best source is unchanged.  About
+25 compiles in all (one match.py verification, the rest scratch probes under
+/tmp/aletheia_laneC3/p, compiled with the same mwccarm command line match.py
+uses: ../2.0/sp2, -proc arm946e -enum int -Cpp_exceptions off -interworking
+-char signed -msgstyle gcc -lang c99 -O4,p, ARM).  Each probe is one small C
+file; the registers below are read from objdump of the .o.
+
+Allocator probes (what each asked, what the compiler did):
+  p01: nine loads from a[] all live to a final sum, r0-r2 live to the end.
+       Hand-out in emitted order: v0 r8, v1 r6, v2 r4, v3 r5, v4 r7, then
+       r6/r5/lr/r4 reused as earlier ones die; the partial-sum chain sits
+       in r3, moves to r9 at the fourth add and back to r3 at the last;
+       one product in ip.  NOT lowest-first, NOT a rotation: long webs go
+       high (r8, r9), short ones low (r3, ip).
+  p05_1..6: n loads, r0-r2 live, summed.  n=1: v -> ip (r3 free, taken by
+       the zero constant later).  n=2: v0 -> lr, v1 -> ip.  n=3: v0 ip,
+       v1 r3, v2 lr (ldmib pair).  n=4..6: the extra loads alternate ip, lr
+       with the sum in r3.
+  p08f/g (volatile loads, order pinned, three webs u,v,w live together,
+       r0-r2 live): u -> lr, v -> ip, w -> r3, whichever order they are
+       used in.  So with lr, ip, r3 all free the fresh-web order is
+       lr, ip, r3: scratch registers are handed out HIGH first.
+  p08a/b/c: use count does not move a web (u 1 use vs 3 uses: lr either
+       way; the more-used one is loaded first).
+  p06: no params live.  p06: v2 r2, v3 r1, v0 r3, v1 r0 (the mul rd != rm
+       rule of ARMv5 forces the return-value operand out of r0: `eor r1`
+       then `mul r0, r1, r0`, also seen in p07c).  p06b: ip, r2, r4/lr.
+  p07: eight independent `b[i] = a[i] + 1` temporaries, two params live:
+       every one takes r2 (the last takes r0 as a dies).  No rotation
+       between free registers; a short web reuses the same register.
+  p07d: the target's mla shape with a, b as parameters: `mla lr, ip, r2, lr`
+       frees ip; `ldr r0, [r0, #12]`; the v[1] read takes ip.
+  p02/p03/p04: the adjust inline as its own function (p03) and with
+       halfW/halfH as parameters (p04): the dying-operand reuse is
+       inconsistent even here: p02 `asr r3, r3, #1` in place, p03 halfW
+       `asr r4, r4, #1` in place but halfH `asr lr, r7, #1` fresh, and in
+       the target halfW `asr ip, r5, #1` fresh but halfH `asr r3, r3, #1`
+       in place.  In p04 the y read (after the mla) takes r0, the register
+       _11 freed at that mla.
+  Options: mwccarm 2.0/sp2 -help lists no scheduling switch (-scheduling,
+       -schedule, -sched, -opt nosched* all rejected); -opt display says
+       only "global optimizer level 4, speed".  -O4,s and -O1 stop
+       inlining the helpers, so they cannot show the block unscheduled.
+
+Models tested against the image's adjust block (+0x1D8..+0x228) and the
+probes, all refuted:
+  fixed lowest-first in any order: halfW takes ip over free r6/r7 but
+    hw12 then takes r5 over lr, x takes lr over free r6, y takes r6 over
+    ip in the image and ip over r6 in ours: no single order fits.
+  FIFO free list: r7 (free since the first block) would be handed out
+    first; it is not.  LIFO: r6 (freed at +0x1C4) would precede ip for
+    halfW.  Rotation: refuted by p07.
+  Chaitin colouring with a fixed try-order: y's coloured neighbours never
+    include an ip node, so y would take ip in the image as well.
+What the probes do say: fresh scratch webs are handed out lr, ip, r3 (high
+first) when all are free, long webs prefer high callee-saved registers
+(r8, r9 in p01), a def frequently but not always takes a dying operand's
+register, and use count is not the priority.  The order in which the
+allocator visits webs is still unknown; the flip between r6 and ip for the
+y read (both freed by the same mla at +0x214, in both builds) needs that
+visiting order, which none of the probes above isolates.  Suggested next
+probe: a volatile-pinned straight line with two webs freed by one mla and
+a load after it, varying which operand of the mla each web is, to see
+whether the operand slot (rm vs rs) decides which freed register the next
+load takes.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 21 (lane C4): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Base: the wave-13 source above, re-verified with match.py one under ../2.0/sp2
+-O4,p: 704/704, 2 out (y read at +0x21C in ip, image r6).  About 72 compiles:
+51 match.py one, 7 probe TUs (44 probe functions) and 7 variant TUs, plus 2
+-proc diagnostics.  Probes and variant TUs used the match.py command line
+(/tmp/aletheia_laneC4/probe.py, copied from lane C3's).  A variant TU holds
+several renamed copies of the whole function, each with its own copy of the
+adjust inline.  One scratch point: match.py one passes no -lang unless asked.
+The base gives 2 either way, but `restrict` is only a keyword under
+--lang c99.  The D rows below were measured that way.
+
+ALLOCATOR MODEL (probes p10-p16, /tmp/aletheia_laneC4/p):
+ 1. Visit order is the reverse of web creation, and creation follows the
+    source (IR) order, not the final instruction order.  p15d: a short web A
+    sits between two blocks.  B1 is earlier in the source and uses r4-r6; B2
+    is later and uses r0/ip/lr.  A takes ip because B1 is coloured after A.
+    p15a/p14e: a zero constant written last in the source but hoisted to the
+    top is coloured before everything.
+ 2. The colour is the first free register in a DYNAMIC list:
+      r0 r1 r2 r3, then the callee-saved registers some web coloured earlier
+      already holds (ascending), then ip, lr, then fresh callee-saved
+      (ascending).
+    p14a/b: A takes ip when the later block used only ip/lr/r0.  p14c, p15a,
+    p15c: A takes r4 once the later block has r4 (and r5..r7), although ip
+    is free for A's whole life.  This explains lane C3's hand-out "lr, ip, r3"
+    (it is the reverse visit of r3, ip, lr).  It also explains why the first
+    block and MulMtx22 never touch ip/lr while r4-r8 are in use (MulMtx22's
+    64-bit accumulator takes r8 over a free ip).
+ 3. mla/mul: rd never equals rm; rd may equal rs or rn.  p16a/b: after
+    `D += A*B` the result avoids A (rm).  With B*A it lands on B's old
+    register (ip there).  The operand slot does NOT decide which freed
+    register a later load takes: in p10/p11/p16 the load takes the first free
+    register in the list (r3 in every form).
+ 4. A single-use local whose read has no store between the read and the use
+    is re-created at the use (late index).  A store in between keeps the
+    early index.  For a stack field (objTrans.y) the scheduler still sinks
+    the load to its use, so the colour changes and the bytes do not: item 1
+    against B6/B2/B7 below.  For a pointer parameter the load stays early and
+    lives long (p16d: k and Y loaded before the store, r5/lr).
+ 5. Scheduling runs before allocation as well as after (allocation changes
+    with -proc).  The -proc v4 compile of the base (diagnostic only, 708
+    bytes/354) is nearly unscheduled: x and y are loaded before their matrix
+    operand, and `cmp r4, #0x300` sits just before `moveq`.  The effect (r4)
+    is therefore live across the y read at allocation time; the scheduler
+    hoists the cmp afterwards.
+ Negative: a whole-function simulator (/tmp/aletheia_laneC4/sim.py, fit_t.py)
+ rebuilds webs from the listing and runs Chaitin simplify/select with rules
+ 1-3.  Creation order was taken from the v4 listing, K was 3..14, with and
+ without operand biasing.  It still mismatches 64 of 116 webs, mostly the
+ long high-degree webs (effect, table bases, the MulMtx22 pointer) and their
+ cascades.  Rules 1-3 hold on the probes, not yet on the whole function.
+ C4 below is also unexplained: dy1 skips a free ip there.
+
+WHAT THE MODEL SAYS ABOUT THE RESIDUE:
+ base  : y is created after dy1, so it is visited first.  No r6 web has been
+         coloured yet, so y takes ip.  dy1 then sees ip taken (y), lr (hh12),
+         r4 (effect), r5 (hw12) and r6 barred as rm, so it takes r7.
+ item 1: y's index is early (a store sits between the read and the use), so
+         it is visited after xs/_01.  r6 is already given out, so y takes r6.
+         dy1 is visited first and takes ip.
+ image : y r6 needs r6 already given out when y is visited (item-1 order).
+         dy1 r7 then needs ip barred, or r7 already given out when dy1 is
+         visited.  Every r7 web (dx0..dx2, dy0, MulMtx22, +0x0A8) is created
+         before dy1, and nothing after dy1 holds r7 or ip.  So under rules
+         1-4, no ordering of the image's own instructions gives both.  This
+         agrees with lanes C2/C3, now from the list rule rather than a fixed
+         order.  The one observed way to make dy1 skip a free ip is to define
+         it before a store it is used after (C4).  That keeps `_01` and dy0
+         live across the x store (r8/r9), which costs 76 bytes.
+
+SPELLINGS (match.py one, ../2.0/sp2, bytes out; 704 bytes unless stated).
+Inside the adjust inline; "item 1" = `fx32 y = pV->y;` before the x store,
+y stored as `y + (dy + _11*halfH)`:
+  A  dy computed early (y register in brackets):
+     A1 dy init+update before dx 76 (dy0 r9, _01 r8, dy1 r6);
+     A2 after dx init 76; A3 before the x store 76; A4-A6 the same three with
+     the item-1 y 76 each (y r7); A8 dy first and the y store before the x
+     store 116.  The dy mla is sunk, but the rsb and `_01` stay early and
+     live long.
+  B  y read point against a separate `_01` read (m01 local):
+     B1 m01 then y, after the x store 2 (y ip); B2 y then m01 after the x
+     store 2 (y ip: a store, not the `_01` load, is the split point);
+     B3 m01 at the top 82; B4/B5 y and m01 both at the top 82;
+     B6 y read after the x store, before dy init 2 (y ip); B7 y between the
+     dy init and the mla 2 (y ip); B8 `_11` into m11 then y, after the dy
+     mla 2 (y ip).
+  C  dy (or y) across the x store (the x sum in a local xs, stored later):
+     C1 y at the top 76; C2 base y 76; C3 dy init before xs 76;
+     C4 y read between dy1 and the store 76.  In C4 dy1 is r7 and y is r6,
+     the image's pair, but `_01` is r8 and dy0 r9.
+     C5 only the dy mla after the store 8 (dx chain in lr, dy1 ip);
+     C6 xs local, stored at once, item-1 y 2 (item-1 residue).
+  D  restrict (--lang c99): D1 `restrict pM` 2 (base residue); D2
+     `restrict pV` 712/256; D3 both 712/256; D4 item 1 + restrict pM 2
+     (item-1 residue); D5 item 1 + both 712/257; D6 C4 + restrict pM 76;
+     D7 C4 + both 712/253; D8 C4 + restrict pV 712/253.
+  E  store barriers and copies:
+     E1 C4 with y first 76; E2 the whole y sum into dy before the store
+     700/240; E3 xs, y read, x store, dy after 2 (item-1 residue);
+     E4 item 1 with dy through a late copy d2 2 (item-1); E5 item 1 with a
+     self-store `pV->x = pV->x;` between dy and the y store 2 (item-1);
+     E6 the same self-store on the base 2 (base residue); E7 item 1 with dy
+     held in a stack struct field 2 (item-1).
+  F  mla operand slots (the rd != rm rule): F1 `halfW * pM->_01` on the base
+     6 (`mla r6, ip, r6, r7`; dy1 is barred from ip and takes r6, y ip);
+     F2 the same on item 1 6 (dy1 r6, y r7, as predicted); F3
+     `halfH * pM->_11` on the base 6; F4 the same on item 1 5; F7 both
+     swaps on item 1 9.  The encoding follows the source order (rm = first
+     factor), so the image fixes `_01 * halfW`.
+  G  hidden-live-value tests: F5 hw/hh as block-scope consts declared after
+     the y store, used by the double block 2 (CSE'd to the dx/dy shift, base
+     residue); F6 the same on item 1 2 (item-1).
+  Reductions (scratch only, whole-function cuts): without the overwrite
+  block, the remove-adjustment inline or the attr-to-trans inline, the
+  adjust block's colours are unchanged (y ip).  Without the tail or MulMtx22
+  everything is recoloured.  The residue is local to the adjust block and
+  the tail.
+Reading for the next lane: rules 1-4 reproduce the base, item 1, F1, F2 and
+the B split exactly.  Under them the image needs a callee-saved r7 already
+given out before dy1 is visited, or ip barred across +0x214..+0x224, and the
+image's own instructions supply neither.  What would close it is the
+mechanism behind C4 (dy1 skipping a free ip) without `_01`/dy0 living across
+a store, or a value live in ip across +0x21C whose instructions are all
+deleted after allocation.  p13 looked for post-allocation deletion of a
+recomputed shift and saw none: every recomputation was CSE'd before
+allocation (p13a-e: `(unsigned)h << 12` and `h * 4096` both merge with
+`h << 12`).  The long-web rule still missing from
+sim.py is the next probe: which webs take callee-saved registers ahead of the
+list order.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 21 (lane C5): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Base: the wave-13 source above, re-verified with match.py one under ../2.0/sp2
+-O4,p: 704/704, 2 out (y read at +0x21C in ip, image r6).  About 45 compiles:
+20 match.py one, 6 probe TUs, 7 whole-function -proc compiles (diagnostic),
+3 pragma checks, and 10 variant TUs (478 renamed copies of the function, scored
+instruction by instruction against the image).  Scratch and scripts are in
+/tmp/aletheia_laneC5 (sim/ holds the simulator: sim2.py, show4.py, cross.py,
+preorder.py, localenum.py, vh2.py).
+
+SIMULATOR (rewritten from lane C4's sim.py):
+ - Predicated runs are expanded into a cond-true and a cond-false path.  So
+   moveq/movne and addeq each kill on their own path, and a predicated def no
+   longer merges with an older web.  (C4's sim merged `moveq r5` with the
+   MulMtx22 `_01` r5 web through a phantom use.)  Branch targets are made
+   relative; C4's listing had absolute targets, so its CFG had no
+   branch edges.
+ - Simplify is a Chaitin SWEEP.  Each pass walks the webs in creation order
+   and removes every web whose degree is below K.  A web that only drops
+   below K after the sweep has passed it waits for the next pass.  Visit
+   order is the reverse of the push order.  So a long, high-degree web
+   (effect, halfW, halfH, the MulMtx22 pV pointer, hw12, hh12) is pushed in
+   pass 2 and coloured before every short web, whatever its creation index.
+   This is the "long values take callee-saved early" gap.  K anywhere from 9
+   to 15 fits.  Removing the lowest-index web one at a time instead (C4's
+   version) does not fit.
+ - Numbering (creation index), measured on the -proc v4 listing (near
+   source order): first def in source order, except for these.
+   (b) A multiply result (mla/mul/smull/smlal) is numbered just BEFORE an
+       operand loaded fresh inside the same expression: the result is
+       allocated before the operand is evaluated.  This settles the
+       rd != rm pairs, e.g. `ldr r5,[r0]` / `mla r6, r5, ip, r6`.  p32c/d show
+       it does not apply to a named local operand.
+   (c) smull hi is numbered after lo.
+   (d) hw12 and hh12 (the `halfW << 12` / `halfH << 12` shared by the dx/dy
+       init and the double block) have to be numbered below everything,
+       with hh12 below hw12.  This was fitted, not derived.  p32/p33 show a
+       plain CSE'd or named shift keeps its source number (same block or
+       across an if), so the cause is still open.
+ - Colour list as in lane C4: r0-r3, then callee-saved already handed out
+   (ascending), then ip, lr, then fresh callee-saved (ascending).
+   mla/smull rd != rm.  The -proc v4 listing never breaks "r0-r3 first".
+ACCURACY (mismatched webs out of all webs):
+   C4 sim.py on our arm946e listing                       70/119 (C4: 64/116)
+   new sim, -proc v4 listing, reverse creation only       36/122
+     + sweep simplify (K 10-13)                           21/122
+     + (b) and (c)                                        14/122
+     + (d)                                                 0/122  (K 9..15)
+   -proc xscale listing, numbering carried over from v4     0/122
+   -proc arm7tdmi                                          24/122
+   -proc arm946e (the match.py build) and arm9tdmi         35/122
+ The arm946e/arm9tdmi/arm7tdmi misses come from post-allocation scheduling.
+ Example: `cmp r4,#0x300` is hoisted to +0x1FC after allocation, so the final
+ listing understates effect's live range.  Another: +0x1BC `asr lr` takes lr
+ while nothing in the final listing holds ip there, which is impossible under
+ the list rule.  So the final order is not the order the allocator saw.
+ preorder.py searched for a pre-allocation order: dependency-legal adjacent
+ swaps of a virtualised listing, annealed, 4 seeds x 30000 swaps.  Best
+ 24/122.  The arm946e pre-allocation order cannot be recovered from the
+ final listing, so the whole-function arm946e simulation CLEARLY FAILS
+ (24-35 misses).  The model is exact only where the final order is the
+ allocation order (v4, xscale).
+
+WHAT THE MODEL SAYS ABOUT THE RESIDUE (localenum.py):
+ Every web outside +0x20C..+0x228 is fixed to its actual register, and all
+ 5040 visit orders of the seven window webs (_01, dy0, dy1, _11, y, s,
+ y-new) are tried against every set of callee-saved registers already
+ handed out.  The results:
+   base (y ip, dy1 r7), none of r6-r8 handed out:  visit _11 < y < _01 <
+     dy0/dy1.  Reverse creation with rule (b) gives exactly this.
+   image (y r6, dy1 r7):
+     - none handed out: needs _01 < dy0 < dy1 and _01 < y.  So dy0 (the
+       rsb) must be numbered ABOVE dy1 (the mla).
+     - r7 handed out: needs only _01 < y and _11 < y/s.  That is item 1's
+       numbering.
+     - r6 and r7 handed out: needs only _01 < dy0.  That is the base
+       numbering.
+ Getting dy0 above dy1 needs the rsb created inside the mla's own
+ expression, after the result is allocated.  The IR serialises that away
+ (measured below).  A register handed out before the window means an r6 or
+ r7 web coloured earlier.  In the image that would be a later-created web or
+ a pass-2 (high-degree) web.  Every later-created web and every pass-2 web
+ has an image register in r0-r5/ip/lr (tail r0-r4, double block r0/r3,
+ effect r4, hw12 r5, hh12 lr, halfW ip, halfH/pV r3).  So from the image's
+ own instruction stream, the model reaches the image pair only through a web
+ the image never shows.  Lanes C2-C4 reached the same conclusion; it now
+ follows from sweep order + list rule + numbering.
+
+SPELLINGS (match.py one, ../2.0/sp2, bytes out, 704 bytes unless stated;
+"b" = on the base, "i" = on item 1):
+  dy through an inline helper returning the result (aim: result numbered
+  before the accumulator): `return acc + a * b` form M1 (i) 700/181, M2 (b)
+  700/168 (re-associated into mul + sub lsl #12); `r = acc; r += a*b;
+  return r` H1 b 2, i 2 (item-1 residue); H2 (`fx32 r; r = acc; ...`),
+  H3 (`void madd(fx32 *d, ...)`), H4 (acc last parameter), H5 (`acc +=
+  a*b; return acc`): 2 each on i (item-1 residue), 2 on b (base residue).
+  assignment inside the dy expression: E1 `dy = (dy = -(hh)) + _01*hw` i 2
+  (b 2); E2 `(t = -(hh)) + ...` b 700/168, i 700/181; E3 operands swapped,
+  E4 comma `(t = -(hh), t + _01*hw)`, E5 `(dy = -(hh), dy + ...)`: same
+  instructions as E2 (variant TU); E6 `(dy = -(hh), dy += ...)` i 2; E7
+  `dy += (dy = -(hh), _01*hw)` i 2 (b residue for b forms).
+  product split into a local `p = pM->_01 * halfW; ... dy += p;` (still
+  emits the mla), all 448 dependency-legal orders of the eight statements
+  (dx init, dx +=, x store, dy init, p, dy += p, y read into a local, y
+  store), variant TUs: 23 orders give the 2-byte residue (17 base, 6
+  item-1), 12 give 6 instructions out, the rest 23-46.  match.py on
+  representatives: O_ABCDEFGH 2, O_GABCDEFH 2 (item 1), O_ABDGCEFH 8,
+  O_ABDECFGH 76, O_ABECDFGH 82, O_ADEFGHBC 100, O_ABDEFGHC 116.
+Probes and diagnostics:
+  `#pragma scheduling off` and `#pragma peephole off`: output identical to the
+  base.  The strings exist in the binary, but the pragmas do nothing here.
+  The dumpir/dumpphases/dumpir_postiro/debug_listing pragmas write nothing.
+  -proc v5te is byte-identical to arm946e.  arm9tdmi keeps the same order and
+  registers; only the return differs.  v4, arm7tdmi and xscale reorder and
+  recolour.
+  p20 (arm946e against v4): under v4 a long local and short temps follow
+  reverse creation exactly.  Under arm946e the scheduler hoists `L+1` early,
+  and the hoisted web keeps its late number, so it is coloured first.  This
+  is the mechanism behind lane C4's rule 4.
+  p30-p33 (-proc v4): see (b) and (d) above.
+Reading for the next lane: the arm946e allocation order is hidden behind
+post-allocation scheduling.  With the -proc v4/xscale numbering and the
+sweep, the model is exact, and the image pair needs a callee-saved r6/r7 web
+coloured before the dy window, or the rsb numbered after the dy mla.  No
+spelling measured here produces either.  Probing the allocation order
+directly is the likely next step: a -proc arm946e probe whose final order
+provably equals its allocation order (no load-use hazards to fill).  Probing
+the origin of rule (d) is the other.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 21 (lane C6): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Base: the wave-13 source above, re-verified with match.py one under ../2.0/sp2
+-O4,p: 704/704, 2 out (y read at +0x21C in ip, image r6).  65 match.py one
+runs, all from the wave-13 source.  Scratch is in /tmp/aletheia_laneC6
+(gen.py builds every variant from base.c by text substitution; mone.sh runs
+match.py one).  I worked through the research lane's five untried spellings
+in order, then combined them.  Each result is classed by the compiled
+instruction stream: BASE (identical to the wave-13 output), ITEM1 (identical
+to wave 20C's item 1: y in r6, dy in ip), or new.
+
+SPELLINGS (bytes out, 704 bytes unless stated):
+ 1. Variable identity: reuse effectTypeAfter for the effect read.
+    e1a `effectTypeAfter = G2_GetOBJEffect(pOam); { const BOOL bShouldAdjust =
+        effectTypeAfter == GX_OAM_EFFECT_AFFINE_DOUBLE; ... }`: 2, BASE.
+    e1b `const BOOL bShouldAdjust = (effectTypeAfter = G2_GetOBJEffect(pOam))
+        == GX_OAM_EFFECT_AFFINE_DOUBLE;`: 2, BASE.
+    e1c e1a with the comparison passed straight as the inline's argument (no
+        bShouldAdjust): 684 bytes, 214 (the same shape as flattening).
+    The merged web gives byte-identical code.  Under sp2 the effect web's
+    colour does not depend on which variable holds it.
+ 2. A one-line nested inline for the y read or the final add only (the
+    halfW << 12 shift is never wrapped):
+    g2a `pV->y = GetY_(pV) + (dy + pM->_11 * halfH);`: 5, NEW.  _11 goes to
+        ip and y to r0, then `add r0, r3, r0`.  The y read now coalesces with
+        the sum, which is further from the image than the base.
+    g2c `(dy + _11*halfH) + GetY_(pV)`, g2k `GetY_(pV) + (_11*halfH + dy)`:
+        5, the same NEW residue.
+    g2g `GetY_(pV) + dy + _11*halfH` (no parentheses): 9 (re-associated to
+        add then mla).
+    g2b `AddY_(pV, dy + _11*halfH)` with `p->y += d`; g2e with
+        `p->y = p->y + d`; g2f with `p->y = d + p->y`: 2, BASE.
+    g2h `pV->y = Add_(pV->y, dy + ...)`, g2i with the arguments swapped:
+        2, BASE.
+    g2j `pV->y += Sum_(dy, pM->_11, halfH)` (`return d + m * h`): 2, BASE.
+    g2d `AddX_(pV, dx + _10*halfH)` on the x side: 2, BASE.
+ 3. Split the compound add (func_0206775C precedent):
+    s3y `pV->y += dy; pV->y += _11*halfH;`: 708 bytes, 150.  The front end
+        keeps the intermediate store (`add r4, ip, r7; str r4, [sp,#0xc]`
+        then the mla and a second str).
+    s3x (x side): 708, 190.  Both: 712, 208.  Discarded: the instruction
+        count changes.
+ 4. A fresh block-scope local for y, opened right after the dy mla:
+    l4a `{ fx32 y = pV->y; pV->y = y + (dy + _11*halfH); }`, l4b with the
+    sum first, l4c `y += dy + ...; pV->y = y;`, l4d `const fx32 y`, l4g
+    `fx32 y = GetY_(pV)`: 2 each, BASE (C4 rule 4 holds: the read is
+    re-created at the use).
+ 5. short halfW / halfH:
+    h5w 708, 228; h5h 708, 201; both 712, 219.  Each adds a sign-extension
+    pair (`lsl r3, r3, #0xf; asr r3, r3, #0x10` for halfH), so the u16
+    table value >> 1 is NOT range-known to sp2.  Stopped there.
+COMBINATIONS (e1a and e1b on each; all 704):
+    e1a/e1b x {g2b, g2d, g2e, g2h, g2i, g2j, l4a, l4b, l4c, l4g, g2b+g2d}:
+      2, BASE.
+    e1a/e1b x {g2a, g2c, g2k}: 5, the g2a residue.
+    e1a/e1b x {i1 (wave 20C item 1: y read hoisted before the x store),
+      i1g (the same, with the read spelled GetY_)}: 2, ITEM1.
+    i1+g2d, i1g+g2d: 2, ITEM1.  g2a+g2d, g2c+g2d: 5.  l4g+g2d: 2, BASE.
+Summary: all five levers are either inert (1, 2 when AddY_/Add_/Sum_ is used,
+4), change the instruction count (3, 5), or move to a worse tie (GetY_ in
+the expression: the y read coalesces into r0).  No spelling separates the
+two ip ties that wave 20C described.  This agrees with lane C5's model: the
+image pair needs an r6/r7 web coloured before the dy window, and none of
+these spellings creates one.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 21 (lane C7): 0x02067080 unchanged, DIFF 2
+==============================================================================
+Base: the wave-13 source above, re-verified with match.py one under ../2.0/sp2
+-O4,p: 704/704, 2 out (y read at +0x21C in ip, image r6).  About 320 compiles,
+all match.py one, all scripted from base.c by text substitution
+(/tmp/aletheia_laneC7: run.py scores a file list, runf.py a flag list,
+gen*.py build the variants).  Each result is classed by a hash of the whole
+compiled column: BASE = byte-identical to the wave-13 output, ITEM1 =
+byte-identical to wave 20C item 1.
+
+1. Optimizer pragmas.  No source in src/matched or src/pending uses any
+   #pragma (the only hit is a comment in func_020613D8.c), so nothing here
+   could be filed even if it matched.  Each pragma was wrapped with
+   `#pragma push` / `#pragma X off|on` before the first inline and
+   `#pragma pop` after the function, one at a time.  Names were taken from
+   the sp2 mwccarm.exe string table.
+   BASE (byte-identical), both off and on: opt_lifetimes, opt_loop_invariants,
+   opt_strength_reduction(_strict), opt_scalarize, opt_scalarizeliveranges,
+   opt_serializeassignments, opt_treetransformation,
+   opt_addtogetherconstantpartsoftreeexpressions,
+   opt_useexpressioncostswhenlinearizingassignments,
+   opt_propagatemultiplydivideassignments, opt_marknonregtemps,
+   opt_defineargorder, opt_decomposeaggregates, opt_recomposeaggregates,
+   opt_optimizenonregaccess, opt_pulloutconstants, opt_rebuildconditionals,
+   opt_rebuildlogicals, opt_movepostops, opt_propagateequivalentscalartypes,
+   opt_dospecialmultiplyunpromotion, opt_moveinvariantsinaddressexpr,
+   opt_econdsfromarithmeticexpressions, opt_obeyfunceffects,
+   opt_collapselogicalselectionintobittest, opt_unpromoteenumtointconversions,
+   opt_unpromotemultipliestochartype, opt_classresults, opt_scalarizebitfields,
+   global_optimizer, register_coloring, auto_inline, inline_bottom_up(_once),
+   scheduling, peephole, opt_vectorize_loops; opt_usedef_mem_limit and
+   opt_defuse_mem_limit at 1..500 (0 is rejected); opt_pointer_analysis_mode
+   addr/fast/smart/off; inline_depth 2..64; optimization_level 2, 3, 4.
+   Changed: opt_common_subs off 712/493; opt_propagation off 696/238;
+   opt_dead_code off 684/301; opt_dead_assignments off 716/494;
+   opt_arithtransformation off 744/467; opt_foldconstants off 740/471;
+   opt_optimizecontrolflow off 712/320; opt_repositioncode on 744/582;
+   opt_unpromotetypes on 668/554; opt_unroll_loops on 684/301;
+   optimization_level 0 1092/962, 1 752/631; optimize_for_size on 592/509;
+   inline_depth(1) 600/518; opt_pointer_analysis on and
+   opt_generateconditionalassignments on are rejected (CCERR).
+   opt_prelinearize off is 704/13: it recolours the first block at
+   +0x098..+0x0B8 and leaves the residue alone.  Adding
+   opt_scalarizeliveranges off to it also gives 13.
+   So no pragma moves the y read.  The ones that act either leave the
+   adjust block alone or change the size.
+2. Command-line flags (--flags, the match.py base flags plus the switch):
+   -O4,p, -O3,p, -O2,p, `-opt level=2|3|4,speed`, `-opt all`: all BASE.
+   -O2,p being byte-identical to -O4,p matters: the level-4 repeated CSE
+   pass does not create the tie.  `-opt no{cse,prop,lifetimes,loop,strength,
+   deadstore,deadcode}`, after -O4,p or inside `-opt level=N,speed,...`,
+   are BASE.  These command-line switches do nothing in this build, while the
+   matching pragmas do act.  -O4, -O4,s, -O3, -O2, `level=4,space` and
+   `-inline off` all stop inlining (200/158).  -O1 216/171.
+   `-inline all|deferred|auto|level=8`, `-ipa function|file`,
+   -nointerworking, -[no]constpool, -g, `-sym on`, `-str reuse`, `-lang
+   c|c99|c++`, `-strict on`, -relax_pointers, `-bool on`, `-gccext on`,
+   `-fp soft`, `-RTTI off`, `-wchar_t off`: BASE.  -pid 704/4 (the residue
+   plus `[r3, sb]`), -pic 720/486, -profile 744/648, `-enum min` 760/598.
+3. Compilers not yet swept: ../1.2/base, sp2, sp2p3 744/612; ../1.2/sp3
+   740/607; dsi/1.1 684/323; dsi/1.1p1 and dsi/1.2 676/560.  With lane C's
+   sweep, every mwccarm build in tools/ has now been measured, and only
+   the 2.0 family reaches 704.
+4. Types (one change each):
+   BASE: fx32 as long or int; s32 as long; NNSG2dFVec2 or MtxFx22 fields as
+   long; halfW/halfH as u32, long, fx32 or s32; dx/dy as u32, long or int, dy
+   alone as u32; the size inlines returning u16; BOOL as u32; effectTypeAfter
+   as u32; a non-const pOam in the adjust inline; matrix members read as
+   `((const fx32 *)pM)[i]`.
+   Same residue plus a sign/shift change: size inlines returning u32 4
+   (lsr for asr); GXOamShape as u32 4; attr01 as s32 3; BOOL as u8 4
+   (`tst r0, #0xff`).
+   Other: BOOL as s16 708/135.  MtxFx22 or NNSG2dFVec2 fields as u32
+   772/531.  `const volatile MtxFx22 *pM` 704/89.  `volatile NNSG2dFVec2
+   *pV` 704/17 (the residue kept, the double block reordered).  `const
+   volatile GXOamAttr *pOam` 712/487.  `const BOOL` flag parameter 684/214.
+   All four parameters `*const` with a const flag 692/232.  By-value matrix:
+   `const MtxFx22 m = *pM` inside the inline 724/646, the matrix passed by
+   value 724/645, a const copy in the caller 728/636.  Each copies the
+   struct to the stack.
+5. Declaration order of the inlines: all 14 inline definitions behind
+   prototypes, in the identity order, reversed, 24 random orders, the adjust
+   inline first, MulMtx22 last, and MulMtx22 then adjust last: all 28 BASE.
+   Definitions placed after func_02067080 are not inlined (200/158).
+   Numbering does not depend on the order of the definitions.  With lane C2's
+   neighbour TUs (0x02066E30/0x02067340, static or not), the translation-unit
+   angle is closed.  Expanding the function into its matched caller
+   func_02067340 would drop the separate function the image has at
+   0x02067080 (lane C and nns_fresh saw mwcc refuse that inlining anyway).
+6. Shift and axis spellings (aimed at lane C5's fitted rule (d), hh12/hw12
+   numbered below everything):
+   BASE: named `hw12`/`hh12` locals in either order, used everywhere or only
+   in the double block, const or not, only hh12, only hw12; dx and dy both
+   initialised at declaration (either order, also with named shifts).  All
+   are CSE'd back to the same web.  halfH computed before halfW 22 (the table
+   loads swap), with named shifts also 22.
+   Single-statement dy: `dy = -(hh<<12) + _01*hw` and `dy = _01*hw +
+   -(hh<<12)` 700/168; `dy = _01*hw; dy -= hh<<12` and `dy += -(..)`
+   700/164; `dy = dy + _01*hw` and `dy = _01*hw + dy` 2 BASE.  The dx
+   one-liner 700/232.
+   ITEM1 residue: item 1 alone, and item 1 with named shifts in either order.
+   Item 1 with dx/dy initialised at declaration: 8.
+7. Layout of the vector: the adjust inline taking `fx32 *pX, fx32 *pY`
+   (called with &objTrans.x, &objTrans.y); one `fx32 *` indexed [0]/[1];
+   objTrans as `NNSG2dFVec2 objTrans[1]`; NNSG2dFVec2 as `{ fx32 p[2]; }`.
+   All BASE.
+Reading: with these angles added, the residue does not move under any
+pragma, command-line switch, compiler build, scalar type, qualifier,
+definition order or vector layout.  Every lever that acts at all either
+changes code elsewhere or reproduces one of the two known ip ties.  This
+agrees with lanes C2-C5: the image's r6 needs a web the image never
+shows.  The one mechanism left untested at source level is lane C5's
+suggestion of a web deleted after allocation, such as a copy coalesced
+away.  opt_propagation off is the only switch that keeps such copies to
+allocation time, and it changes 238 bytes elsewhere.
+/* best source, 704 bytes against 704, 2 concrete bytes out, ../2.0/sp2 -- the wave-13 source above, unchanged */

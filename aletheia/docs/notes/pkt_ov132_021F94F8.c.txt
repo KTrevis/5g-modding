@@ -1,0 +1,56 @@
+/*
+ * function: func_021F94F8
+ * address:  0x021F94F8
+ * packet:   pkt_ov132_021F94F8
+ * region:   ov132
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * checks: 1 FA558/FA56C own definitions reread, exact arity/types retained; 2 879C caller reread, no full twin; 3 u16 j explicit byte increments worsened216/138; 4 enum count worsened218/193, enum-zero/copy idioms read; 5 unfiltered directory and neighbours refreshed, no stack aggregate.
+ * wave78: FINAL retry exhausted; 3 one runs; best DIFF212/2124 retained. Prior P300 consumed, not repeated. Zero copies remain folded to immediates.
+ * blocker: Wave77 five runs, best DIFF212/212 four bytes: r4/r2 zero copies become immediates. Enum zero-to-byte224/198; enum j224/159; own int callee prototype212/4; unsigned j216/138; enum call-zero212/12. Prior permuter300 not repeated.
+ * symbols:
+ *   func_021FA558 0x021FA558 thumb ov132
+ *   func_021FA56C 0x021FA56C thumb ov132
+ */
+typedef unsigned char u8;
+typedef enum { ZERO } Zero;
+extern void func_021FA558(char *, int, int);
+extern void func_021FA56C(char *, u8);
+void func_021F94F8(char *p)
+{
+    u8 count, i, j, selected, index;
+    if (*(int *)(p + 0xEC) != 1) return;
+    count = 0;
+    i = 0;
+    j = count;
+    for (; i < 4; i++) func_021FA558(*(char **)(p + 0xB8), i, j);
+    func_021FA56C(*(char **)(p + 0xB8), 255);
+    *(u8 *)(p + 0xF1) = 4;
+    *(u8 *)(p + 0xF2) = 4;
+    for (; j < 4; j = (u8)(j + 1)) {
+        if (*(int *)(p + 0x94 + j * 4) != 0) {
+            selected = j;
+            count = (u8)(count + 1);
+        }
+    }
+    index = *(u8 *)(p + 0x11C);
+    if (index < 4) {
+        *(u8 *)(p + 0xF1) = index;
+        func_021FA558(*(char **)(p + 0xB8), index, 1);
+    } else if ((index = *(u8 *)(p + 0xF0)) < 4) {
+        *(u8 *)(p + 0xF1) = index;
+        func_021FA558(*(char **)(p + 0xB8), index, 1);
+    } else if (count == 1) {
+        *(u8 *)(p + 0xF2) = selected;
+        func_021FA56C(*(char **)(p + 0xB8), selected);
+    } else {
+        for (j = 0; j < 4; j = (u8)(j + 1)) {
+            if (*(u8 *)(p + 0xF3 + j) == 0)
+                func_021FA558(*(char **)(p + 0xB8), j, 1);
+        }
+    }
+    *(int *)(p + 0xEC) = 0;
+}

@@ -1,0 +1,242 @@
+/*
+ * function: func_02070360
+ * address:  0x02070360
+ * packet:   pkt_0207010C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   MATCH
+ *
+ * symbols:
+ *   MIi_CpuClear16   0x02082A48  arm
+ *   func_0206E7EC    0x0206E7EC  arm
+ *   data_020A8230    0x020A8230  data
+ *
+ * Binds one animation channel's per-node slot table: clears the halfword
+ * array at +0x1a, then for each of the source record's `b09` entries resolves
+ * the entry name through func_0206E7EC and stores the matching slot index,
+ * flagged with bit 8, at its position in the table.
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct Src70360 {
+    u8  pad00[8];
+    u8  b08;
+    u8  b09;
+    u8  pad0a[4];
+    u16 h0e;
+};
+
+struct Ctx70360 {
+    u8  pad00[8];
+    u32 f08;
+    u32 f0c;
+    u8  pad10[9];
+    u8  b19;
+    u16 h1a[1];
+};
+
+struct Arg70360 {
+    u8  pad00[8];
+    u32 f08;
+    u8  pad0c[12];
+    u8  b18;
+};
+
+extern u32 data_020A8230;
+
+void MIi_CpuClear16(u16 value, void *dest, u32 size);
+s32 func_0206E7EC(void *name, void *ent);
+
+void func_02070360(struct Ctx70360 *ctx, struct Src70360 *src, struct Arg70360 *arg)
+{
+    u32 i;
+    u8 *names;
+    u8 *base;
+    u8 *zero;
+    u32 step;
+    s32 slot;
+    s32 none;
+
+    if (arg != 0 && arg->f08 != 0)
+        names = (u8 *)arg + arg->f08;
+    else
+        names = 0;
+
+    ctx->f0c = data_020A8230;
+    ctx->b19 = arg->b18;
+    MIi_CpuClear16(0, ctx->h1a, (u32)ctx->b19 * 2);
+
+    {
+        u32 n = src->b09;
+        if (n <= 0)
+            return;
+    }
+
+    i = 0;
+    step = 0;
+    base = (u8 *)src + 8;
+    zero = 0;
+    none = -1;
+    do {
+        u8 *p;
+
+        if (base != 0 && i < src->b09) {
+            u8 *q = base + src->h0e;
+            p = q + *(u16 *)(q + 2) + step;
+        } else {
+            p = (u8 *)zero;
+        }
+
+        if (names != 0)
+            slot = func_0206E7EC(names + 4, p);
+        else
+            slot = none;
+
+        if (slot >= 0)
+            ctx->h1a[slot] = (u16)(i | 0x100);
+
+        i++;
+        step += 0x10;
+    } while (i < src->b09);
+}
+
+=== 2026-09-21: probed under the per-file pin `--cc ../2.0/sp2`, NOT pinnable ===
+
+One probe of the C above under `../2.0/sp2 -O4,p -proc arm946e --arm`: DIFF,
+208 bytes against the original's 212, 109 concrete bytes out -- still 4 bytes
+short, and far WORSE than at the pinned default. The pin is refused.
+
+The shortfall is not a predicated guard block at all. Two structural holes:
+
+ 1. +0x0048/+0x004C: the image emits `mov r6, #0` then `cmp r0, #0` then
+    `popls {...}`, an UNSIGNED `ls` early-out that keeps the induction
+    variable initialised ahead of the test. 2.0 emits `cmp r0, #0` then
+    `popeq {...}` and sinks the `mov` after it. The note's C spells the
+    guard `if (n <= 0) return;` on a u32, which is the `ls`; the extra word
+    the image spends is the hoisted `mov`, and 2.0 declines to hoist it.
+ 2. +0x006C: the image RE-READS `ldrb r0, [sb, #9]` at the top of the loop
+    before `cmp r6, r0`, where 2.0 keeps the count live from the entry load
+    and compares straight away. That single dropped re-read is the 4 bytes.
+
+Both are the pinned front end's own habits (hoist the zero, re-read the
+volatile-looking byte field each iteration), so this body reads as 1.1p1 and
+everything after +0x0064 is a register-numbering cascade from the two holes
+rather than independent evidence. Work it at the default compiler. No other
+front end was tried.
+re-verified 2026-09-21 by tools/match.py: DIFF, 208 bytes against 212, 130 concrete bytes out, 1.1p1
+
+=== 2026-09-22, wave 7 pseudo-family lane (pkt_02070360): THE 4-BYTE HOLE IS
+    CLOSED. Size-exact at 212 bytes, residue down to 10 instructions, all of
+    them one prologue scheduling window ===
+
+/* best source, 212 bytes against 212, 10 concrete bytes out, 1.1p1 */
+
+THE LEVER, and it is the whole of the size question the two sections above
+spent their passes on: `src->b09` must be declared `volatile`.
+
+    struct Src70360 {
+        u8  pad00[8];
+        u8  b08;
+        volatile u8 b09;        /* <-- was plain u8 */
+        u8  pad0a[4];
+        u16 h0e;
+    };
+
+The section above diagnosed hole 2 exactly right -- "the image RE-READS
+`ldrb r0, [sb, #9]` at the top of the loop before `cmp r6, r0`, where the
+compile keeps the count live from the entry load" -- and then attributed it to
+the front end. It is not the front end; it is the field. The image reads
+`[sb,#9]` THREE times (0x020703A4 at entry, 0x020703CC at the loop top,
+0x02070418 at the loop bottom), which is only what a C compiler emits when it
+may not prove the count unchanged across the `bl func_0206E7EC` in the loop
+body. `volatile` is what says so, and it buys exactly the missing four bytes:
+208 -> 212, the original's size, on the unchanged body of the section above.
+This also means hole 1 (the "hoisted `mov r6, #0`" / `popls` early-out) was
+never an independent hole at all -- it is downstream of the same decision and
+comes right on its own once the size is right.
+
+`../2.0/sp2` is still REFUSED, and now for a better reason than the earlier
+probe had: under the pin the same volatile body is the WRONG SIZE again. The
+"NOT pinnable" verdict of the 2026-09-21 section stands; work this at 1.1p1.
+
+TWO FURTHER LEVERS, both found by tools/permuter.py --mode hill --budget 800
+--jobs 8 --types (45 -> 29 on its own score, 23 -> 11 differing instructions),
+and both worth carrying:
+
+  1. `expand(base x2)`: the loop's `base` local must NOT exist. Substituting
+     its single assignment into its two uses -- writing `((u8 *)src + 8)` at
+     both the null test and the `q` computation, rather than binding it once
+     before the loop -- is what fixes the r5/r6/r7 three-cycle rotation the
+     `--explain` map named (r6->r5 x7, r7->r6 x4, r5->r7 x3). The `add r5,
+     sb, #8` at 0x020703B8 is still emitted once, hoisted out of the loop by
+     the compiler; binding it in the C is what mis-orders the value numbering.
+  2. `temp(tmp=arg->b18)`: the `arg->b18` read must be bound to its own local
+     before the `ctx->f0c` store, `tmp = arg->b18; ctx->f0c = data_020A8230;
+     ctx->b19 = tmp;`, not read at the point of the `ctx->b19` store.
+
+And one more, measured by hand on top of those two: the count guard must be
+written against the induction variable AFTER it is initialised,
+
+    i = 0;
+    { u32 n = src->b09; if (n <= i) return; }
+
+not `if (n <= 0) return;` before `i = 0;`. That is the difference between the
+image's `popls` at 0x020703B0 and a `popeq`, and it is the last of the three
+the earlier sections were reading as front-end behaviour. 11 -> 10.
+
+RESIDUE, 10 instructions, ONE cause, no relocation or operand differences
+
+Everything from 0x02070360 to +0x001C and from +0x004C to the end of the
+function is byte-for-byte identical, the loop body and both epilogues
+included, and all three relocation sites resolve (MIi_CpuClear16 `label x136`,
+func_0206E7EC `label x10`, data_020A8230). The whole residue is the ORDER of
+the eight instructions between the `ldr r0,[pc,#0xac]` pool load and the
+`bl MIi_CpuClear16`, i.e. one scheduling window in the prologue:
+
+      offset  ORIGINAL                  COMPILED (1.1p1)
+      +0020   add r1, sl, #0x1a         ldrb r2, [r2, #0x18]
+      +0024   ldr r3, [r0]              ldr r1, [r0]
+      +0028   mov r0, #0                mov r6, #0
+      +002C   str r3, [sl, #0xc]        str r1, [sl, #0xc]
+      +0030   ldrb r2, [r2, #0x18]      strb r2, [sl, #0x19]
+      +0034   moveq r7, #0              mov r0, r6
+      +0038   strb r2, [sl, #0x19]      add r1, sl, #0x1a
+      +0040   bl #0x2082a48             moveq r7, #0
+      +0044   ldrb r0, [sb, #9]         bl #0x2082a48
+      +0048   mov r6, #0                ldrb r0, [sb, #9]
+
+The same ten instructions, the same operands, one position apart. Two coupled
+sub-decisions: the image materialises MIi_CpuClear16's first argument as a
+fresh `mov r0, #0` at +0x0028 and its `&ctx->h1a` second argument EARLY at
++0x0020, where the compile shares the zero with the loop counter's r6
+(`mov r0, r6`) and sinks the `add r1` to +0x0038; and the image reads
+`arg->b18` LATE, at +0x0030, between the two stores, where lever 2 above puts
+it first. Lever 2 is still a net gain (it fixed four downstream registers),
+but it buys the read position at the wrong end of the window.
+
+RULED OUT this run for the window: reading `arg->b18` after the `ctx->f0c`
+store (`ctx->f0c = ...; tmp = arg->b18; ctx->b19 = tmp;`) -- 212 bytes, the
+identical 10 instructions, so the statement order in the C does not reach the
+scheduler here.
+
+NEXT ATTEMPT should go at the SHARED ZERO alone, since that is what pins the
+window: find a spelling in which MIi_CpuClear16's fill argument cannot be the
+same value as the loop counter's initialiser (the image spends two separate
+`mov #0`, at +0x0028 and +0x0048, for what the compile CSEs into one r6). The
+untried shapes are a differently-typed zero at the call (`(u16)0`), and
+initialising `i` from something the compiler cannot constant-fold to zero
+until after the call. This is the same class as
+docs/idioms/a-small-constant-is-rematerialised-off-a-zero-register-unless-an-argument-shares-it.md
+read in the opposite direction.
+
+Status DIFF at 10 instructions, so this stays a note and not a file; but the
+row is now SIZE-EXACT with a byte-identical loop, which it has never been.
+
+filed 2026-09-22 (wave 10): EXACT, see the src/matched file of this address for the source and the levers that closed it.

@@ -1,0 +1,78 @@
+/*
+ * function: func_021F1290
+ * address: 0x021F1290
+ * packet: pkt_ov029_021F1290
+ * region: ov029
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * residual: 172/172 bytes, 19 concrete mismatches, all six relocations resolved.
+ * W76: eight runs; k=0 before palette lookup improves25 to19. Long s/c
+ * unchanged19; named entry temporary expands176/DIFF116. Three later
+ * nonshrinking changes stopped iteration; two scheduling variants used.
+ * checks: 1 own 0C70 pointer signature and 4162C unsigned return corrected
+ * unchanged19, 0C00/133C callers prove four out-coordinate args;
+ * 2 1010/0C00/133C and table layouts re-read, no full twin;
+ * 3 signed/unsigned long palette locals and read-only h const unchanged;
+ * 4 counter-before-base, row/column and loop-invariant field idioms read;
+ * 5 recent directory and scoped neighbours refreshed, copied24B table
+ * and A/B stack addresses still agree. Lookup/register web remains.
+ * Prior types searches300 and600(seed7) consumed, never repeated.
+ * Preserve tmp initializer, direct buf index and two-dimensional byte table.
+ * Next: descriptor-table base type distinct from copied tile table index.
+ * symbols:
+ *   func_0204162C  0x0204162C  arm
+ *   func_021F0D14  0x021F0D14  thumb  ov029
+ *   func_021F0C70  0x021F0C70  thumb  ov029
+ *   d_021F3354     0x021F3354  data  a4
+ *   d_021F31D4     0x021F31D4  data  a2
+ *   d_021F323C     0x021F323C  data  a1
+ */
+
+typedef struct {
+    int v[6];
+} S13Tbl;
+typedef enum { CounterZero } Counter;
+
+extern unsigned int func_0204162C(int);
+extern void func_021F0D14(int, int, int *, int *);
+extern int func_021F0C70(void *, int, int, int);
+extern const S13Tbl d_021F3354;
+extern const unsigned short d_021F31D4[];
+extern const unsigned char d_021F323C[][5];
+
+void func_021F1290(const void *h, int x, int y, int w)
+{
+    int A;
+    unsigned short *buf;
+    int aa;
+    int B;
+    unsigned int c;
+    int t;
+    int s;
+    int bb;
+    int j;
+    S13Tbl tbl = d_021F3354;
+    int k;
+    unsigned short *tmp = (unsigned short *)func_0204162C(4);
+
+    buf = tmp;
+    func_021F0D14(x, y, &A, &B);
+    c = d_021F31D4[w];
+    t = func_021F0C70((void *)h, c, x, y);
+    bb = B;
+    k = 0;
+    s = d_021F323C[c][t];
+    s = s << 12;
+    for (; k < 4; k++) {
+        aa = A;
+        for (j = 0; j < 4; j++) {
+            if (aa >= 0 && aa < 32)
+                buf[bb * 32 + aa] = (tbl.v[w] + k * 32 + j) | s;
+            aa++;
+        }
+        bb++;
+    }
+}

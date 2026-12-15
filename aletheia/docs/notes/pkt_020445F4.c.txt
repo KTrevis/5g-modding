@@ -1,0 +1,896 @@
+pkt_020445F4 -- DIFF residue
+
+func_02044BF0 @ 0x02044BF0, 240 bytes, arm.  STATUS: DIFF (register allocation).
+
+Shape is understood exactly; the residue is allocation, not semantics.
+
+  surface at a0: u32 base @+0, u16 w @+4, u16 h @+6
+  xend = min(a1 + a3, w);  yend = min(a2 + a4, h);  rowbytes = (w + (w & 7)) >> 3
+  if (a2 >= yend) return;
+  for (y = a2; y < yend; y++)
+    for (x = a1; x < xend; x++)
+      if (x >= 0 && y >= 0) {
+        p = (u8*)base + ((x>>1)&3) + ((x<<2)&0x3fe0) + ((y<<2)&0x3fe0)*rowbytes
+                       + ((y<<2)&0x1c);
+        if (x & 1) *p = (*p & 0x0f) | (u8)(a5 << 4);
+        else       *p = (*p & 0xf0) | a5;
+      }
+
+That reproduces every branch, every constant and every mask; the 4bpp tiled
+offset arithmetic is confirmed by the masks (0x3fe0 = tile row, 0x1c = row in
+tile, (x>>1)&3 = byte in tile row).
+
+What is wrong is only which values live in registers.  The original runs out
+of registers and spills BOTH loop-invariants it computed before the loops:
+
+  02044BF4  sub sp, sp, #8                 <- a frame; every spelling tried gives none
+  02044C28  ldr sl, [sp, #0x34]            a5
+  02044C30  str r3, [sp, #4]               rowbytes, reloaded at 02044C54
+  02044C3C  lsl r3, sl, #4
+  02044C40  str r3, [sp]                   (a5<<4), reloaded at 02044C60
+  02044C4C  ldr r3, [pc, #0x84]            0x3FE0 reloaded from the pool each
+                                           outer iteration, not held
+
+and it re-reads the surface's base pointer INSIDE the inner loop
+(`ldr r5, [r0]` at 02044C80, every iteration), which only happens when the
+field is spelled `volatile` (that variant did move the load into the loop, but
+still allocated a5/(a5<<4) into r8/r5 instead of spilling, giving 212 bytes).
+
+Spellings tried, all landing 212-220 bytes against the original 240:
+  plain struct member vs `volatile u32` base member;
+  rowbytes computed before vs after the two clamps;
+  `u8 *p = ...` local vs the address inline at both the load and the store;
+  address operands in the original's addition order;
+  `int`/`u16` mixes for w, h and a4.
+
+So the missing lever is the source-level one that costs mwcc two stack slots
+here.  Every constant, branch and byte of the body is accounted for; nothing
+about the semantics is in doubt.  Next agent: the two spilled values are both
+loop-invariants computed *between* the clamps and the `if (a2 >= yend) return`,
+so a spelling that makes them live across the whole loop (rather than
+rematerialised) is what is wanted.
+
+
+================================================================
+near miss: func_02044F64 @ 0x02044F64, 292 bytes, pkt_020445F4
+verdict: DIFF, 14 concrete bytes, CORRECT SIZE, all 7 relocation sites resolve
+appended 2026-09-21
+
+Unlike the func_02044BF0 row above, nothing here is spilled or scheduled
+wrong.  The 14 residual bytes are ONE consistent register renaming and
+nothing else: every instruction, every shift amount, every multiply, both
+`mla`s, the four `_s32_div_f` calls, the loop bound and the whole tail are
+byte-identical in position and opcode.
+
+At the 14-byte floor only TWO registers are still swapped, plus the pair of
+u16 loads that feeds them:
+
+  ORIGINAL          COMPILED
+  dep -> sb         dep -> r7
+  w*d -> r7         w*d -> sb
+  f04 -> r3         f04 -> r4      (and f06 the other way round)
+
+w, h, d, i, n and dst all land in the image's own registers.
+
+What the function is
+--------------------
+De-tile an 8bpp tiled surface into a fresh linear one.  The descriptor is the
+same three-u16 shape the rest of this packet uses:
+
+    +0x00  u8 *pixels
+    +0x04  u16 f04      tile-grid width
+    +0x06  u16 f06      tile-grid height
+    +0x08  u16 f08      depth / bytes per texel
+
+The pixel dimensions are NOT `f * 8`.  The image computes each as
+`lsl #0xd` then `lsr #0x10`, which is `(u32)(f * 8192) >> 16`, i.e. the
+multiply-then-truncate-to-u16 form.  Writing `(u16)(f * 8)` instead compiles
+to `lsl #0x13` and is 219 bytes out; the `lsr` (not `asr`) is what forces the
+cast to be through `u32`.
+
+The C that reaches 25
+---------------------
+    struct Surf *func_02044F64(struct Surf *src, u32 keep, u32 a3)
+    {
+        struct Surf *dst;
+        s32 i, h, d, dep, w, n;     /* THIS ORDER; see the sweep below */
+
+        dep = src->f08;
+        w = (u32)(src->f04 * 8192) >> 16;
+        h = (u32)(src->f06 * 8192) >> 16;
+        d = (u32)(dep * 8192) >> 16;
+
+        dst = func_02043678(w, h, dep, a3);     /* FOUR arguments, see below */
+        n = w * h * dep;
+
+        for (i = 0; i < n; i++) {
+            s32 q, r, x, y;
+            q = i / (w * d);
+            r = i % (w * d);
+            y = r % d;                          /* remainder FIRST, see below */
+            x = r / d;
+            dst->pixels[i] =
+                src->pixels[(q % 8) * d + y + (q / 8 * w + x) * dep];
+        }
+
+        if (keep == 0) {
+            func_02043814(dst, src);
+            func_020437AC(dst);
+            dst = 0;
+        }
+        return dst;
+    }
+
+Three levers that each moved this a long way, all confirmed by compile:
+
+1. func_02043678 takes FOUR arguments, not three.  The image's `mov r3, r2`
+   at +0x0028 passes this function's own third parameter straight through as
+   the callee's fourth.  A three-argument declaration leaves that `mov` dead
+   and costs four bytes (296 against 292).
+
+2. The divisions are SIGNED.  `u32` dimensions give `_u32_div_f`, which has
+   no address in symbols_sdk.json and leaves four sites unresolved; `s32`
+   gives `_s32_div_f` at 0x0209C0A4 (`runtime` class, layout/runtime_arm9.txt)
+   and all four resolve.  `/` and `%` on the same pair are two separate calls
+   (docs/idioms/div-and-mod-are-two-calls.md), which is why four calls make
+   two divisions.
+
+3. The value added to `src->pixels` is the REMAINDER, not the quotient.  The
+   image's third `_s32_div_f` keeps r1 (`mov sl, r1`) and feeds `sl` into the
+   `add r3, r1, sl` against the base pointer, while the fourth call's r0
+   quotient goes into the `mla`.  Writing `y = r / d; x = r % d;` is 133
+   bytes out; swapping them to `y = r % d; x = r / d;` drops straight to 29.
+
+4. DECLARATION ORDER IS THE WHOLE REGISTER ALLOCATION HERE.  An exhaustive
+   sweep of all 720 permutations of the six locals (i, w, h, d, dep, n) was
+   run; the minimum is `i, h, d, dep, w, n` at 16 bytes, and flipping the
+   product to `n = w * h * dep` on top of it gives 14.  The obvious orders
+   are all much worse: `w, h, d, dep, n, i` is 25 and `dep, i, h, d, w, n`
+   is 29.  Nothing but declaration order moves these registers.
+
+Levers measured that did NOT help (all on the 14-byte source):
+  - `n = h * w * dep` instead of `w * h * dep`:             16
+  - the three next-best declaration orders from the sweep:  19 each
+  - `w * d` bound to a named loop-invariant local:          33
+    (the image RECOMPUTES `mul r7, r8, r6` inside the loop)
+  - `src->f08` re-read at the func_02043678 call
+    instead of `dep`:                                       14 (identical)
+  - `src->f08` re-read for `n`:                             296 bytes
+  - `h` assigned before `w`:                                27
+  - `i / (d * w)` / `i % (d * w)`:                          33
+  - `n = dep * (h * w)`:                                    32
+  - the index as `(src->pixels + ...)[...]` rather than one
+    flat subscript:                                         137
+
+Not filed: DIFF sources never go in src/matched.  Next agent: only `dep` and
+the `w * d` product are still swapped (sb vs r7).  Declaration order has been
+swept exhaustively and 14 is its floor, so the remaining lever is somewhere
+else -- most likely the SHAPE of the `dep` read, since `dep` is the one value
+that is both an argument to func_02043678 and a multiplicand in the loop.
+
+
+================================================================
+near miss: func_02044D88 @ 0x02044D88, 308 bytes, pkt_020445F4
+verdict: DIFF, 259 concrete bytes at 312 compiled against the original's 308
+appended 2026-09-21
+
+The HALFWORD twin of the func_02044BF0 row at the top of this file.  Identical
+outer shape -- the same two clamps, the same `(w + (w & 7)) >> 3` rowbytes, the
+same `if (y0 >= yend) return;` early exit, the same `sub sp, sp, #8` two-slot
+spill frame and the same 4bpp tiled address arithmetic with the 0x3fe0 / 0x1c /
+(x>>1)&3 masks -- but it plots through a `u16 *` and a `strh` rather than a
+byte, which is what buys the extra 68 bytes and the two-arm nibble merge.
+
+Semantics of the inner block, decoded in full and NOT in doubt:
+
+    a  = base + ((x>>1)&3) + ((x<<2)&0x3fe0)
+              + ((y<<2)&0x3fe0)*rowbytes + ((y<<2)&0x1c);
+    odd = a & 1;  if (odd) a -= 1;     /* halfword-align downward */
+    p  = (u16 *)a;  c = *p;
+    hi = (c << 8) >> 16;               /* high byte, via the image's own
+                                          shift pair, not `c >> 8`     */
+    lo = (c & 0xff) << 16;             /* low byte parked in the high half */
+    sh = ((u32)(x << 0x1f)) >> 0x1d;   /* (x & 1) * 4 */
+    if (odd) *p = (((hi & (0xf0 >> sh)) | (val << sh)) << 8) | (lo >> 16);
+    else     *p = (((0xf0 >> sh) & (lo >> 16)) | (val << sh)) | (hi << 8);
+
+with `fp = 0xf0` hoisted out of both arms as the image does, `dy` a `u16`
+parameter (it is `ldrh`ed from [sp, #0x30]) and `val` a `u8` one (`ldrb` from
+[sp, #0x34]).  Every branch, every mask, every shift amount and both arms'
+instruction sequences reproduce; the whole outer loop, both clamps, the early
+exit and the entire tail are correct in shape.
+
+The residue is the SAME class the func_02044BF0 row records, and for the same
+reason: the original runs out of registers and the compiler does not spill
+where it did.  The image holds the loop-invariant 0xf0 in fp and spills two
+values to [sp] and [sp, #4]; mwcc keeps an extra value live instead, which
+costs it four bytes in the inner block and permutes most of the allocation.
+
+Measured, by compiled size / concrete mismatches:
+  - the shape above, `odd` as `(s32)(a & 1)`:       312 / 272
+  - permuter, hill, budget 40 (39 compiles):        312 / 259, `decl-reverse`
+                                                    on the local block plus one
+                                                    operand swap; still DIFF
+  - `odd` as a `!= 0` boolean, `a -= odd;`:         316 / 266
+  - both arms written as separate `(u16)` halves
+    rather than one u32 expression:                 324 / 278
+  - the same, with the low byte NOT parked in the
+    high half (`lo & 0xff` used directly):          332 / 277
+  - `dy`/`val` left as `s32`/`u32` parameters:      332 / 276 (the `ldrh`/`ldrb`
+                                                    at [sp,#0x30]/[sp,#0x34] are
+                                                    what name the two widths)
+
+NOT probed under `--cc ../2.0/sp2`: no kept constant, no kept branch and no
+re-read tell appears -- the residue is a spill decision, which the pin policy
+does not cover, and this packet has no pin.
+
+Next agent: the wanted lever is whatever makes mwcc spill the 0xf0 and the
+rowbytes the way the image does -- the same open question the func_02044BF0
+row at the top of this file ends on, on the byte-granularity twin.
+
+================================================================
+near miss: func_02044954 @ 0x02044954, 668 bytes, pkt_020445F4
+verdict: DIFF, 574 concrete bytes at 640 compiled against the original's 668
+appended 2026-09-21 (wave 26 ARM lane)
+
+The 16bpp member of the same tiled-blit family as the func_02044BF0 (4bpp),
+func_02044D88 (halfword-plot) and func_02044F64 (de-tile) rows above, and it
+fails on the SAME class they do: the residue is register allocation and one
+spill slot, not semantics.
+
+NO RELOCATIONS AT ALL (0 sites), so nothing here is evidence-blocked; this is
+purely a codegen row.
+
+Shape, decoded in full and not in doubt.  The descriptor is the family's own
+three-u16 one (u8 *pixels +0x00, u16 w +0x04, u16 h +0x06) and the signature
+is nine arguments, four in registers and five stacked at sp+0x48..sp+0x58
+after the ten-register push and the 0x20 frame:
+
+    void f(Surf *src, Surf *dst, s32 dx, s32 dy,
+           s16 sx, s16 sy, u16 cw, u16 ch, u16 key)
+
+    xend = dst->w - sx;  xend = (xend < cw) ? dx + xend : cw + dx;
+    yend = dst->h - sy;  yend = (yend < ch) ? dy + yend : ch + dy;
+    srow = (src->w + (src->w & 7)) >> 3;      /* 8bpp tile row stride */
+    drow = (dst->w + (dst->w & 7)) >> 3;
+    if (key != 0xFFFF) goto keyed;            /* the 0x02044ADC copy */
+    ... plain copy ...
+
+and the inner block, both copies, is
+
+    q = dst->pixels + (x & 7) + ((x << 3) & 0x7fc0)
+                    + ((dy << 3) & 0x38) + ((dy << 3) & 0x7fc0) * drow;
+    p = src->pixels + (sxx & 7) + ((sxx << 3) & 0x7fc0)
+                    + ((sy << 3) & 0x38) + ((sy << 3) & 0x7fc0) * srow;
+    if ((u32)p & 1) { c = p[-1] | (p[0] << 8); p -= 1; }
+    else            { c = p[0]  | (p[1] << 8); }
+    *(u16 *)q = (u16)c;                       /* keyed copy: only when
+                                                 (u16)c != key */
+
+The two pool words at 0x02044BE8/0x02044BEC are 0x0000FFFF (the colour key
+sentinel, `cmp r4, r5` at 0x020449C8) and 0x00007FC0 (the tile-row mask,
+loaded fresh at 0x02044A08, 0x02044A24, 0x02044A4C, 0x02044A6C, 0x02044B08,
+0x02044B18, 0x02044B4C and 0x02044B78 -- EIGHT references to the one word),
+which is what confirms the mask is 0x7fc0 and not a shifted 0x3fe0.
+
+STATE REACHED: 640 bytes / 574 out.  What already reproduces exactly: the
+ten-register `push {r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}`, the
+`str r4, [sp]` spill of sx at 0x02044968, both clamps with their
+`addge`/`addlt` predication, the `strlt`/`strge [sp, #0x18]` pair, the two
+`asr #3` row strides stored to [sp, #0x14] and [sp, #0x10], the `bne
+#0x2044adc` dispatch to the keyed copy, and both `addge sp, sp, #0x20` /
+`popge` early exits.
+
+THE RESIDUE, as on every other row of this family: the original spends a
+0x20 frame (five spill slots: [sp], [sp,#4], [sp,#0xc], [sp,#0x10],
+[sp,#0x14], [sp,#0x18]) and mwcc spends 0x1c, keeping one more value live in
+a register instead.  Specifically the image RE-READS sx through the stack --
+`str r4, [sp]` at 0x02044968 immediately followed by `ldr r5, [sp]` at
+0x02044970 -- and reloads the key through `str r5, [sp, #0xc]` /
+`ldr r4, [sp, #0xc]` at 0x02044968/0x02044A24, where every spelling tried
+forwards the register it already holds.
+
+Measured:
+  - the shape above:                                   640 / 574
+  - permuter, hill, budget 30 (29 compiles, 15110
+    untried mutations remaining):                      640 / 573, best
+                                                       mutation `stmt-swap@L126`
+                                                       alone; the whole top ten
+                                                       are 573 and DIFF
+
+NOT probed under `--cc ../2.0/sp2`: no kept constant, no kept branch and no
+re-read tell appears -- the residue is the spill decision this packet's other
+three rows already end on, which the pin policy does not cover, and this
+packet has no pin.
+
+Next agent: this is the fourth row of the packet to end on exactly the same
+open question, and it is the cheapest one to experiment on because it has no
+relocations at all -- any spelling that makes mwcc spill sx and the key to
+the stack across the two loops closes it, and closing it here very likely
+closes func_02044BF0 and func_02044D88 with the same lever.
+
+Not filed anywhere: DIFF, by rule 6.  Addresses are Black-image addresses.
+
+================================================================
+near miss: func_020445F4 @ 0x020445F4, 856 bytes (+8 pool), pkt_020445F4
+verdict: DIFF, 314 concrete bytes at 864 compiled against the original's 864
+appended 2026-09-21
+================================================================
+
+THE FIFTH row of the tiled-blit family this note already covers, and the one
+the func_02044954 entry above nominated as the place to experiment.  It is
+the 4bpp DOUBLE copy: the same plain/keyed pair that func_02044954 has at
+16bpp, here at nibble granularity, so the two inner blocks are the
+func_02044BF0 body duplicated with one `cmp r5, r6` / `beq` colour-key test
+inserted in the second.
+
+NO RELOCATIONS AT ALL (0 sites), like func_02044954: nothing here is
+evidence-blocked, this is purely a codegen row.
+
+COMPILER: dsi/1.1p1, THE DEFAULT.  The 2.0 pin was probed ONCE and is
+decisively WRONG: 1136 bytes / 1023 mismatches against the default's 864 /
+314.  Do not re-probe it on this function.  This matters because the
+prologue LOOKS like the documented 1.2 "frame padding" tell -- the image is a
+NINE-register `push {r4, r5, r6, r7, r8, sb, sl, fp, lr}` with `sub sp, sp,
+#0x34`, an odd-register frame, exactly the shape that pinned func_020525A0.
+It is not the tell here: the correct C reaches the same nine-register push
+and the same 0x34 under plain 1.1p1.  The earlier rows' "no tell appears"
+reading of this packet is confirmed, now against a measured probe.
+
+Shape, and the THREE levers that closed 578 of the 892-byte starting gap.
+
+    void f(Surf *src, Surf *dst, int dx, int dy,
+           s16 sx, s16 sy, u16 cw, u16 ch, u16 key)
+
+with the family's own descriptor (u8 *pixels +0x00, u16 w +0x04, u16 h +0x06),
+four register arguments and five stacked at sp+0x58..sp+0x68 after the
+nine-register push and the 0x34 frame.  Clamps and strides are the family's:
+
+    xend = dst->w - sx;  xend = (xend < cw) ? dx + xend : cw + dx;
+    yend = dst->h - sy;  yend = (yend < ch) ? dy + yend : ch + dy;
+    srow = (src->w + (src->w & 7)) >> 3;
+    drow = (dst->w + (dst->w & 7)) >> 3;
+    if (key != 0xFFFF) goto keyed;
+
+  * THE GUARD TESTS THE SOURCE COORDINATES, NOT THE DESTINATION ONES.  This
+    is the single biggest lever on the row, worth 24 bytes of SIZE and 106
+    concrete (884 -> 860), and it is the thing four earlier passes over this
+    family got wrong.  The image's `cmp r8, #0` / `cmpge ip, #0` at
+    0x020446E0/E4 is `if (sxx >= 0 && syy >= 0)`, where sxx/syy are the
+    SOURCE cursors that run alongside x/y, not `if (x >= 0 && y >= 0)`.
+    Written on x/y the compiler still produces a plausible two-instruction
+    predicated guard and every constant and mask still matches, which is why
+    it survived this long; it costs 24 bytes in the address arithmetic
+    because the wrong pair of values has to stay live.
+  * THE ARMS ARE EVEN-FIRST.  The image predicates the ODD arm
+    (`andne/orrne/lslne/orrne/strhne` at 0x02044788..0x02044798) and lets the
+    EVEN arm fall through to 0x020447A0.  So the source is
+    `if (odd == 0) { even } else { odd }`, the fall-through-arm idiom again.
+    Written odd-first both arms invert and the block is 4 bytes long with
+    every following byte shifted.
+  * THE ROW INVARIANTS MUST BE NAMED LOCALS IN THE OUTER LOOP.  The four
+    values `(y<<2)&0x1c`, `((y<<2)&0x3fe0)*srow`, `(syy<<2)&0x1c` and
+    `((syy<<2)&0x3fe0)*drow` are what the image computes at
+    0x020446A0..0x020446DC and spills to [sp,#0xc], [sp,#0x10], [sp,#4] and
+    [sp,#8].  Written inline in the inner block they are rematerialised.
+    The `(y<<2)&0x1c` one must be applied AT THE LOAD as a subscript
+    (`sp[ry]`), not folded into the pointer: the image's `ldrb r6, [r4, r5]`
+    at 0x02044758 is a register-offset load, and folding ry into the address
+    gives a plain `ldrb [rN]` and 11 bytes.
+  * `0xf0` is a function-scope local (`u32 mfp = 0xf0;`), matching the
+    image's `mov sl, #0xf0` hoisted to 0x02044710, ABOVE the odd/even test.
+    Written as the literal `0xf0` inside both arms it is materialised twice.
+
+and the nibble block itself, which reproduces exactly:
+
+    a = ...tiled address...;  odd = (a & 1) != 0;  if (odd) a -= 1;
+    v  = (*sp >> (((u32)(x << 31)) >> 29)) & 0xf;   /* nibble select */
+    c  = *(u16 *)a;
+    hi = ((u32)(c << 8)) >> 16;      /* the image's own shift pair */
+    lo = (u32)((c & 0xff) << 16);    /* low byte parked in the high half */
+    sh = ((u32)(sxx << 31)) >> 29;
+    even: *(u16*)a = (((int)mfp >> sh) & (lo >> 16)) | (v << sh) | (hi << 8);
+    odd:  *(u16*)a = ((((hi & ((int)mfp >> sh)) | (v << sh)) << 8)) | (lo>>16);
+
+THE RESIDUE, 314 bytes, and it is the SAME spill class the other four rows of
+this packet end on -- but this row got FURTHER than any of them, and the
+permuter found the lever the earlier entries were asking for:
+
+  `volatile Surf *src` IS PART OF THE ANSWER.  The func_02044BF0 entry at the
+  top of this file guessed this ("only happens when the field is spelled
+  volatile") and then rejected it because it "still allocated a5/(a5<<4) into
+  r8/r5 instead of spilling".  On THIS row it is worth 24 bytes of size and
+  313 concrete (884/733 -> 864/314): it forces the duplicate `ldrh` of
+  src->w that the image has at 0x02044600, and it stops the base pointer
+  being hoisted out of the inner loop.  It is necessary and not sufficient.
+
+Measured, by compiled size / concrete mismatches:
+  - the shape above, non-volatile src:                 860 / 627
+  - + `volatile Surf *src` (permuter, hill, budget 30,
+    21902 untried mutations remaining):                864 / 314  <- SIZE EXACT
+  - second hill round from that baseline, budget 30:   864 / 312, best
+                                                       mutation `swap'*'@L75`
+                                                       alone; top eight all 312
+  - `yend = yend + dy` instead of `dy + yend`:         848 / 715 (the size
+                                                       breaks; the image's
+                                                       `addlt r5, r3, r6` is
+                                                       dy-first and load-bearing)
+  - src->w bound to a block-scoped temporary:          860 / 616
+  - `int mfp` instead of `u32 mfp`:                    864 / 314 (identical)
+  - the inner-loop bound test hoisted above the four
+    invariants (`if (dx >= xend) continue;`):          876 / 604
+
+At 864/314 the prologue is byte-exact through 0x0204468C except for two
+scheduling slips (the second `ldrh [r0,#4]` lands one slot early, the
+`add r7, r8, r7` one slot late) and one commutative order (`addlt r5, r3, r6`
+against the compiled `addlt r5, r6, r3`).  Everything from 0x02044690 on is
+the right instructions in the right order with the registers permuted.
+
+Next agent: this row is now the CHEAPEST in the family by a wide margin --
+size-exact, no relocations, and 314 bytes that are a register permutation
+rather than a missing instruction.  The remaining question is the packet's
+standing one, unchanged since the func_02044BF0 entry: what makes mwcc spend
+the extra spill slot the image spends.  But the search space is much smaller
+here than on the other four rows, and `volatile` on the source descriptor is
+now a MEASURED lever rather than a guess, so start from the source below.
+
+/* best source, 864 bytes against 864, 314 concrete bytes out, dsi/1.1p1 */
+typedef unsigned int   u32;
+typedef unsigned short u16;
+typedef signed short   s16;
+typedef unsigned char  u8;
+
+typedef struct {
+    u8  *pixels;
+    u16  w;
+    u16  h;
+} Surf;
+
+void func_020445F4(volatile Surf *src, Surf *dst, u32 dx, int dy,
+                   s16 sx, s16 sy, u16 cw, u16 ch, u16 key)
+{
+    int xend, yend;
+    int srow, drow;
+    int x, y;
+    int sxx, syy;
+    u32 mfp = 0xf0;
+
+    xend = dst->w - sx;
+    if (xend < cw) xend = dx + xend; else xend = cw + dx;
+
+    yend = dst->h - sy;
+    if (yend < ch) yend = dy + yend; else yend = ch + dy;
+
+    srow = (src->w + (src->w & 7)) >> 3;
+    drow = (dst->w + (dst->w & 7)) >> 3;
+
+    if (key != 0xFFFF) goto keyed;
+
+    if (dy >= yend) return;
+    for (y = dy, syy = sy; y < yend; y++, syy++) {
+        int ry = (y << 2) & 0x1c;
+        int py = ((y << 2) & 0x3fe0) * srow;
+        int rz = (syy << 2) & 0x1c;
+        int pz = ((syy << 2) & 0x3fe0) * drow;
+        for (x = dx, sxx = sx; x < xend; x++, sxx++) {
+            if (sxx >= 0 && syy >= 0) {
+                u8 *sp = src->pixels + ((x >> 1) & 3) + ((x << 2) & 0x3fe0) + py;
+                u8 *dp = dst->pixels + ((sxx >> 1) & 3) + ((sxx << 2) & 0x3fe0)
+                       + pz + rz;
+                u32 c, hi, lo, sh, v;
+                int odd;
+                if (((u32)dp & 1) != 0) { odd = 1; dp = dp - 1; } else odd = 0;
+                c = *(u16 *)dp;
+                v = (sp[ry] >> ((((u32)(x << 31)) >> 29))) & 0xf;
+                hi = ((u32)(c << 8)) >> 16;
+                lo = ((u32)((c & 0xff) << 16));
+                sh = ((u32)(sxx << 31)) >> 29;
+                if (odd == 0) {
+                    *(u16 *)dp = (u16)(((((int)mfp >> sh) & (lo >> 16)) | (v << sh)) | (hi << 8));
+                } else {
+                    *(u16 *)dp = (u16)(((((hi & ((int)mfp >> sh)) | (v << sh)) << 8)) | (lo >> 16));
+                }
+            }
+        }
+    }
+    return;
+keyed:
+    if (dy >= yend) return;
+    for (y = dy, syy = sy; y < yend; y++, syy++) {
+        int pz = ((syy << 2) & 0x3fe0) * drow;
+        int rz = (syy << 2) & 0x1c;
+        int ry = (y << 2) & 0x1c;
+        int py = ((y << 2) & 0x3fe0) * srow;
+        for (x = dx, sxx = sx; x < xend; x++, sxx++) {
+            if (sxx >= 0 && syy >= 0) {
+                u8 *sp = src->pixels + ((x >> 1) & 3) + ((x << 2) & 0x3fe0) + py;
+                u8 *dp = dst->pixels + ((sxx >> 1) & 3) + ((sxx << 2) & 0x3fe0)
+                       + pz + rz;
+                u32 c, hi, lo, sh, v;
+                int odd;
+                if (((u32)dp & 1) != 0) { odd = 1; dp = dp - 1; } else odd = 0;
+                v = (sp[ry] >> ((((u32)(x << 31)) >> 29))) & 0xf;
+                if (v == key) continue;
+                c = *(u16 *)dp;
+                hi = ((u32)(c << 8)) >> 16;
+                lo = ((u32)((c & 0xff) << 16));
+                sh = ((u32)(sxx << 31)) >> 29;
+                if (odd == 0) {
+                    *(u16 *)dp = (u16)(((((int)mfp >> sh) & (lo >> 16)) | (v << sh)) | (hi << 8));
+                } else {
+                    *(u16 *)dp = (u16)(((((hi & ((int)mfp >> sh)) | (v << sh)) << 8)) | (lo >> 16));
+                }
+            }
+        }
+    }
+}
+
+================================================================
+re-measured, appended 2026-09-21 (bmp.c family wave, header pass)
+
+All four rows above were re-measured against a fresh compile before any new
+work, per the brief's warning that notes go stale.  THREE ARE CONFIRMED
+EXACTLY AS RECORDED; one row's baseline is slightly better than written.
+
+  func_02044F64  CONFIRMED at 292/14.  The recorded source reproduces its
+                 recorded number on the nose.
+  func_02044D88  baseline is 312/260, BETTER than the row's recorded
+                 312/272 (the row's own permuter line said 312/259, so 260
+                 is where a clean rebuild of the shape lands).
+  func_02044BF0  the row says every spelling landed 212-220 against 240.
+                 Rebuilt with the new 0x02044CE0 lever (below) it lands
+                 200-208, i.e. FURTHER from the size, not nearer.
+  func_02044954  not re-attempted this wave.
+
+THE ONE TRANSFERABLE LEVER FOUND THIS WAVE lives in
+docs/notes/sub_02044CE0.c.txt: writing the tiled address as
+`rowInTile[pixels + ...]` rather than `pixels[... + rowInTile]` keeps the
+row-in-tile term out of the address sum and hands it to the store as the
+register offset, which is what every worker's `strb rX, [rBase, rIdx]` /
+`strh` actually is.  On 0x02044CE0 it fixes the SIZE (164 -> a correct 168).
+
+It does NOT transfer to the two 4bpp workers:
+  - on func_02044BF0 the same rewrite gives 200/183 (worse than the row's
+    212-220 band): the nibble merge's two arms are what dominate there, not
+    the address shape.
+  - on func_02044D88 it is inert.
+
+func_02044F64: THE 14-BYTE FLOOR IS NOW CONFIRMED EXHAUSTED ON THE SOURCE
+AXIS.  The row above swept all 720 declaration permutations.  This wave
+added, on top of that source, a sweep of the one lever the row named as
+still open (the SHAPE of the `dep` read):
+  - all four orderings of the three initial u16 reads:      14 each (INERT)
+  - `src->f08` re-read at the mla instead of `dep`:         87
+  - `dep` declared u32 in its own declaration block:        45
+  - `n = w * h * dep` computed BEFORE the func_02043678
+    call rather than after:                                 288 bytes, 225
+  - the mla product written `dep * (q / 8 * w + x)`:        14 (INERT)
+  - `i / (d * w)` / `i % (d * w)`:                          16
+and a permuter pass (hill, budget 40, 39 compiles) in which the ENTIRE TOP
+TEN ties at 14 -- including the baseline itself, `param-signedness`,
+`const-param`, `volatile-param`, `decl-split` and three `swap'*'`
+mutations.  A permuter whose every mutation ties is the signature of a
+residue that is not source-level at all.
+
+So the `dep` read shape is now measured and is NOT the lever; the row's
+closing guess should be treated as refuted.  The 14 residual bytes are two
+registers swapped (dep: sb vs r7, w*d: r7 vs sb) plus the f04/f06 load pair
+that feeds them, and nothing in the C reaches them.
+
+func_02044D88: the one NEW lever measured this wave is `volatile` on the
+rowbytes local, which is the only thing that moved it at all:
+  - baseline shape:                                  312 / 260
+  - `volatile s32 rowbytes`:                          300 / 241
+  - `volatile` on the pixels FIELD (the brief's
+    documented store-merge lever):                    312 / 260 (INERT)
+  - `volatile u32 fp = 0xf0`:                         316 / 272
+  - permuter on the volatile-rowbytes source
+    (hill, budget 40):                                300 / 240
+It is recorded rather than adopted: 300 is FOUR BYTES FURTHER from the
+original's 308 than the 312 baseline is, so it trades size for mismatch
+count and is not a genuine advance.  It does confirm that rowbytes is one
+of the two values the image spills, which is what the row at the top of
+this file predicted.
+
+VERDICT FOR THE WHOLE PACKET, unchanged and now measured twice: every one of
+these six workers fails on ONE class -- the image spends more registers
+and/or more spill slots than mwcc chooses to, and no source spelling reaches
+that decision.  Three independent permuter runs this wave (0x02044CE0,
+0x02044F64, 0x02044D88) each plateau with their whole top ten tied.  Nothing
+here is evidence-blocked: 0x02044CE0, 0x02044EBC, 0x02044D88, 0x02044BF0 and
+0x02044954 have ZERO relocations, and 0x02044F64's seven all resolve.
+re-verified 2026-09-21 by tools/match.py: could not re-run, isa unknown in header
+
+================================================================
+SECOND PASS, appended 2026-09-22 (bmp.c family, permuter-led)
+
+THE COMPILER-PIN HYPOTHESIS IS REFUTED FOR THIS WHOLE PACKET, and it is now
+MEASURED rather than assumed.  The standing suggestion was that "the image
+pushes ten registers where 1.1p1 pushes eight" is the front-end tell that
+pinned other families to `../2.0/sp2`.  Every function in this packet with a
+usable source was compiled under all three front ends this pass, and 1.1p1
+wins every time, usually by a wide margin:
+
+  function      1.1p1            ../2.0/sp2        ../1.2/sp2
+  0x02044CE0    168 / 85         188 / 135         204 / 185
+  0x02044F64    292 / 6          292 / 14          292 / 131
+  0x02044BF0    208 / 188        260 / 217         (not run)
+  0x02044D88    312 / 272        356 / 313         384 / 342
+
+This CLOSES the "NOT probed under --cc ../2.0/sp2" gap the func_02044D88 row
+left open: it is now probed and the pin is wrong there too, despite the
+`mov fp, #0xf0` at 0x02044E00 looking like the documented "kept constants"
+tell.  Do not spend another pass on the pin for this packet.
+
+
+func_02044F64: 14 -> 6, AND THE NEW LEVER IS A PARAMETER TYPE
+-------------------------------------------------------------
+The previous pass called 14 "the confirmed exhausted floor on the source
+axis" after an exhaustive 720-permutation declaration sweep and a budget-40
+permuter run whose whole top ten tied.  Both conclusions were premature: a
+budget-800 `--mode hill --types` run found a single mutation, `type:l(h:
+s32->u32)`, that takes the residue from 14 to 6 in one step.
+
+    s32 i, d, dep, w, n;
+    u32 h;                    /* <- THIS, and only this */
+
+That alone fixes the `dep -> sb` / `w*d -> r7` swap the old row named as the
+whole residue: after it, ALL of the `mul`/`mov` rows and the +0x0010 `ldrh`
+of f08 are byte-identical.  Verified by isolation (the other three
+signedness combinations of w and h give 14, 40 and 40) and by a confirming
+2000-compile `--mode anneal --types` pass that never beat 6.
+
+Declaration order is INERT once `h` is u32: a 4-order x 21-type-subset sweep
+(84 compiles) puts every `h`-is-u32 case at 6 and every other case at 14 or
+worse.  So the old row's "declaration order is the whole register allocation
+here" is superseded; it was the *type* of one local all along.
+
+WHAT IS LEFT, and it is exactly six bytes -- the f04/f06 load-register pair:
+
+  * +0008  ldrh r3, [r0, #4]      | ldrh r4, [r0, #4]
+  * +000C  ldrh r4, [r0, #6]      | ldrh r3, [r0, #6]
+  * +0018  lsl  r0, r4, #0xd      | lsl  r0, r3, #0xd
+  * +001C  lsl  r3, r3, #0xd      | lsl  r4, r4, #0xd
+  * +0020  lsr  r8, r3, #0x10     | lsr  r8, r4, #0x10
+
+The image puts f04 in r3 and f06 in r4 although f06's shift issues FIRST;
+the compiler colours them the other way.  Measured and inert against this
+(all still 6): dep read last, d read from src->f08 directly, both reads
+lifted into named temporaries in either order, `8192 * f` operand order,
+d computed immediately after dep.  Measured and WORSE: reading h before w
+as a statement (20), `(u16)` cast in place of the u32 shift (300 bytes/220).
+
+ALSO FIXED THIS PASS: `_s32_div_f` must be declared in the `symbols:` block
+as `_s32_div_f  0x0209C0A4  arm`.  Without it all four division sites report
+"unresolved: no address" -- the `runtime` class does NOT fire on a name the
+header never declares.  With it, all seven relocation sites resolve.
+
+/* best source, 292 bytes against 292, 6 concrete bytes out, dsi/1.1p1 */
+    typedef unsigned char  u8;
+    typedef unsigned short u16;
+    typedef unsigned int   u32;
+    typedef signed int     s32;
+    struct Surf { u8 *pixels; u16 f04; u16 f06; u16 f08; };
+    extern struct Surf *func_02043678(u32 w, u32 h, u32 d, u32 heap);
+    extern void func_02043814(struct Surf *dst, struct Surf *src);
+    extern void func_020437AC(struct Surf *s);
+    struct Surf *func_02044F64(struct Surf *src, u32 keep, u32 a3)
+    {
+        struct Surf *dst;
+        s32 i, d, dep, w, n;
+        u32 h;
+        dep = src->f08;
+        w = (u32)(src->f04 * 8192) >> 16;
+        h = (u32)(src->f06 * 8192) >> 16;
+        d = (u32)(dep * 8192) >> 16;
+        dst = func_02043678(w, h, dep, a3);
+        n = w * h * dep;
+        for (i = 0; i < n; i++) {
+            s32 q, r, x, y;
+            q = i / (w * d);
+            r = i % (w * d);
+            y = r % d;
+            x = r / d;
+            dst->pixels[i] = src->pixels[(q % 8) * d + y + (q / 8 * w + x) * dep];
+        }
+        if (keep == 0) {
+            func_02043814(dst, src);
+            func_020437AC(dst);
+            dst = 0;
+        }
+        return dst;
+    }
+permuter best result line:
+    best      DIFF   asm=30    bytes-out=6    size=292/292
+    mutations type:l(h:s32->u32)
+
+
+func_02044BF0: SIZE REACHED FOR THE FIRST TIME, but on a refuted spelling
+-------------------------------------------------------------------------
+Rebuilt with the 0x02044CE0 tiled-address lever the baseline is 208/188
+(the previous pass measured 200-208 and called it "further from the size").
+A budget-700 hill run found `volatile-add(j)` -- i.e. `volatile s32 j` for
+the inner loop counter -- which takes the compile to the CORRECT 240 bytes,
+the first spelling in three passes to reach the original's size.
+
+IT IS NOT THE ANSWER AND SHOULD NOT BE ADOPTED.  240/216 is worse on
+mismatches than 208/188, and the reason is plain: `volatile` forces j into a
+memory home, whereas the image plainly keeps j in r6 (`mov r6, r1` at
+0x02044C44, `add r6, r6, #1` at 0x02044CBC).  The extra 32 bytes are
+volatile's reload traffic and happen to equal the gap.  Recorded so the next
+agent does not rediscover it and mistake a size coincidence for a match.
+
+Isolated volatile probes on the same source, for completeness:
+  volatile s32 j          240 / 216   (correct size, wrong mechanism)
+  volatile s32 i          252 / 178
+  volatile s32 tilesWide  228 / 162   (best mismatch count on this function
+                                       to date, but 12 bytes short)
+
+The 228/162 `volatile tilesWide` row is the genuinely interesting one: it is
+the closest this function has come on the mismatch axis, and it confirms the
+previous pass's prediction that rowbytes/tilesWide is one of the two values
+the image spills.  It is still not adopted (12 bytes short).
+
+
+func_02044D88: `u32 x` IS A SIZE COINCIDENCE AND IS REFUTED ON SEMANTICS
+------------------------------------------------------------------------
+A budget-600 hill run on a fresh rebuild (312/272 baseline, matching the
+previous pass's 312/260 band) reported `type:l(x:s32->u32)` at the CORRECT
+308 bytes and 204 mismatches, then `compare(const)` at 308/192.
+
+REFUTED.  Making the inner loop counter unsigned deletes the clipping guard
+the image demonstrably has.  Under `u32 x` the compiled code emits
+
+    cmp r1, r6 / bhs #0x2044ea0       (one unsigned compare)
+
+where the image has
+
+    cmp lr, #0 / cmpge r2, #0 / blt #0x2044e94     (0x02044E04..0x02044E0C)
+
+i.e. the image tests BOTH counters against zero with a signed `blt`, which is
+only reachable from signed counters.  `u32 x` also makes `x >= 0` a tautology
+the front end folds away.  The 4-byte size agreement is the deleted guard,
+not a match.  The same objection applies to any `u32`/unsigned spelling of
+the inner counter in the three sibling workers, which all carry the identical
+`cmp/cmpge/blt` triple.
+
+This is the general shape of this packet's permuter results: `--types` will
+happily propose an unsigned counter because it shrinks the code, and on a
+clipped blitter that is always a semantic change.  Check the `cmpge` triple
+before accepting any `type:` mutation on a loop counter here.
+
+
+A PERMUTER DEFECT THAT COST REAL TIME THIS PASS
+------------------------------------------------
+`tools/permuter.py`'s `temp` and `copy` mutations can hoist an expression or
+a copy of a local to a point where the value it reads is NOT YET LIVE, which
+is not value-preserving and silently produces a different function that
+scores better.  Three separate runs this pass produced sources containing
+
+    s32 tmp;  ...  tmp = i;  tmp = tmp * 8;     /* before `for (i = y; ...)` */
+    s32 tilesWide_;  ...  tilesWide_ = tilesWide;  /* before tilesWide is set */
+
+and the subsequent uses were rewritten to read the stale/uninitialised copy
+(`(tmp & 0x38)[...]` in place of `rowInTile[...]`).  These scored 85 -> 62
+on 0x02044CE0 and 81 -> 58 on a 0x02044CE0 variant, i.e. they look like the
+best results of the pass, and they are worthless.  ALWAYS read the `--out`
+source before believing a `temp(...)` or `copy(...)` mutation on a function
+whose locals are assigned after the declaration block.  The `type:` and
+`decl-order` mutations did not show this defect.
+
+re-verified 2026-09-22 by tools/match.py: func_02044F64 292/292 bytes, 6
+concrete out, 7/7 relocations resolved, dsi/1.1p1 -O4,p -proc arm946e, ARM.
+
+================================================================
+WAVE 10, appended 2026-09-23 (bmp.c family, third lane)
+
+CLOSED THIS PASS, all EXACT in src/matched (shard pkt_020445F4):
+func_020445F4, func_02044954, func_02044BF0, func_02044CE0, func_02044D88
+and func_02044EBC.  Every near-miss row above on those six is superseded;
+each source's header lists the levers, and docs/families/bmp.h records the
+family-wide ones.  The one that opened all of them: the tiled address is
+ONE INTEGER SUM over `(u32)s->pixels`, with only the tile-row mask lifted
+into a function-scope local, instead of pointer arithmetic or per-row
+locals.  The "missing spill" every row above ends on was never a
+register-pressure mystery: it came from those spellings letting the
+compiler fold the tile-row product and the in-tile row into one mla.
+
+The rest of the levers were per function: the in-tile row added to the
+pointer afterwards (`p += row`) wherever the image addresses [p, row];
+func_02044BF0's `hi = value << 4` assigned inside the guarded body;
+func_02044D88's right clamp done before bottom is computed; and in the two
+blits a fresh temporary t for the clip with u16 x/y parameters (reusing
+xend/yend swaps the operands of the conditional add).
+
+
+func_02044F64: STILL 6 OUT, NOW MEASURED AGAINST THE PERMUTER AS WELL
+---------------------------------------------------------------------
+Source unchanged from the 2026-09-22 block above (`u32 h`, the other four
+locals s32).  The residue is the same f04/f06 load-register pair.
+permuter this pass: `--explain` (r3 -> r4 x4, r4 -> r3 x2, one swapped
+pair), `--mode hill --budget 800 --types` (no single mutation of 248
+improves), `--mode anneal --budget 2000 --types` (flat at 6 throughout).
+Hand spellings measured this pass, all 292 bytes:
+  - `u16 pw = src->f04, ph = src->f06` read first:                 6
+  - `(u32)(f << 13) >> 16` in place of `* 8192`:                    6
+  - dep read after w and h:                                          6
+  - static inline u16 accessors, multiply form:                     6
+  - static inline u16 accessors, `(u16)(GetW(src) >> 3)`:           13
+  - h read before w:                                                20
+  - `n = dep * (w * h)`:                                             6
+  - `n = h * w * dep`:                                               8
+  - w/h passed to func_02043678 as the inline expressions:          14
+  - dep passed as src->f08 directly:                                19
+  - `((u32)f * 8192) >> 16`:                                         16
+The lever the other five workers gave up (a fresh temporary where a
+variable was reused) has no counterpart here: w, h, d and dep are already
+distinct.  The residue survives every order, type and temporary spelling
+of the three reads.  So it is most likely the prototype of func_02044F64
+itself (only three parameters are visible, and a fourth dead one changes
+nothing in the body).  Or it is how the extents reach the u16 truncation
+(the lsl #13 / lsr #16 pair reads like `(u16)(width / 8)` through
+something the compiler cannot prove fits).
+
+/* best source, 292 bytes against 292, 6 concrete bytes out, dsi/1.1p1 */
+    typedef unsigned char  u8;
+    typedef unsigned short u16;
+    typedef unsigned int   u32;
+    typedef signed int     s32;
+    struct Surf { u8 *pixels; u16 f04; u16 f06; u16 f08; };
+    extern struct Surf *func_02043678(u32 w, u32 h, u32 d, u32 heap);
+    extern void func_02043814(struct Surf *dst, struct Surf *src);
+    extern void func_020437AC(struct Surf *s);
+    struct Surf *func_02044F64(struct Surf *src, u32 keep, u32 a3)
+    {
+        struct Surf *dst;
+        s32 i, d, dep, w, n;
+        u32 h;
+        dep = src->f08;
+        w = (u32)(src->f04 * 8192) >> 16;
+        h = (u32)(src->f06 * 8192) >> 16;
+        d = (u32)(dep * 8192) >> 16;
+        dst = func_02043678(w, h, dep, a3);
+        n = w * h * dep;
+        for (i = 0; i < n; i++) {
+            s32 q, r, x, y;
+            q = i / (w * d);
+            r = i % (w * d);
+            y = r % d;
+            x = r / d;
+            dst->pixels[i] = src->pixels[(q % 8) * d + y + (q / 8 * w + x) * dep];
+        }
+        if (keep == 0) {
+            func_02043814(dst, src);
+            func_020437AC(dst);
+            dst = 0;
+        }
+        return dst;
+    }
+permuter best result line:
+    best      DIFF   asm=30    bytes-out=6    size=292/292
+
+re-verified 2026-09-23 by tools/match.py: func_02044F64 292/292 bytes, 6
+concrete out, 7/7 relocations resolved, dsi/1.1p1 -O4,p -proc arm946e, ARM.
+
+================================================================
+WAVE 12, appended 2026-09-23 (bg_sys/bmp/bmp_win lane): func_02044F64 CLOSED
+
+EXACT, filed as src/matched/func_02044F64.c (shard pkt_02044F64).  The
+6-byte f04/f06 register pair above was never an allocation tie: the
+`lsl #13 / lsr #16` pair is the u16 truncation of an unsigned divide by 8,
+so all four extents are u16 LOCALS, not `(u32)(f * 8192) >> 16` into
+s32/u32 locals.  Sweep (81 type combinations of w, h, d, dep with the
+`/ 8` spelling): all-u16 is the only point below 18 (13 out).  Then a
+declaration x assignment order sweep (24 x 4): every declaration order is
+EXACT once the assignments run h, w, dep, d (height first); w, h, dep, d
+stays at 13.  The winning body:
+
+    u16 w; u16 h; u16 d; u16 dep;
+    h = src->height / 8;
+    w = src->width / 8;
+    dep = src->depth;
+    d = dep / 8;
+
+The loop, the keep == 0 tail and the prototype are unchanged from the
+2026-09-22 source.  `_s32_div_f 0x0209C0A4 arm` in the symbols block, 7/7
+relocations resolve.

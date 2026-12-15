@@ -1,0 +1,55 @@
+/*
+ * function: func_021CBEA8
+ * address:  0x021CBEA8
+ * packet:   pkt_ov093_021CBEA8
+ * hint:     pin the quotient across the func_021D78AC call so `>> 12` lands after it (a named quotient local reused after the call)
+ * region:   ov093
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ *
+ * checks: 1 func_021D78AC takes one arg and returns u32 (matched callers 021C2D10, 021C6A9C, 021BD60C); func_021B873C(char **) from EXACT sibling func_021CBCF4; 2 sibling func_021CBCF4 shares the ladder; func_021BD60C has the same `t = ...; if (func_021D78AC(0x100) >= t)` shape with a bare variable; 3 x/k/r int vs u32, r as u32 with (int)r >> 12, s16 cast, s64 q: no gain; 4 consecutive-line-numbers-are-one-pool-word-and-adds explains the 6+250: the constant 256 is derived from the nearest earlier constant, so it comes from the divisor 6 only when the call follows the divide in IR (from 0x800 via lsrs #3 otherwise); an-inline-wrappers-arguments-are-evaluated-last-to-first: inline Check(rnd, q) / Check(q, rnd) / Roll(q) all evaluate the call first; 5 re-listed idioms, nothing else fits. Permuter (--types, 300) from this spelling: nothing better (it only trades bytes for size).
+ *
+ * Residue: 16 bytes, compiled 134 vs 136. With the product assigned to x, the
+ * quotient to r and `x = r >> 12` as its own statement, everything through the
+ * divide matches (push {r4,r5,r6,lr}, r6 = 0 shared by adcs and `return 0`,
+ * 256 = 6 + 250 in a callee-saved register) and only the shift is misplaced:
+ * the original keeps the quotient in r4 across the call and does
+ * `asrs r1,r4,#12` after it; this spelling shifts before the call (`asrs r5,r0,#12`)
+ * and saves one move. Every spelling with the shift inside the compare
+ * (`func_021D78AC(256) < (u32)(r >> 12)` with r, x, a u32 q, an inline Div6 or
+ * a call result stored first in a local) pulls the divide in after the call too
+ * (33 bytes); the note's original `(u32)(r >> 12) > func_021D78AC(256)` hoists the
+ * call above the multiply (65).
+ *
+ * symbols:
+ *   func_021B873C  0x021B873C  thumb  ov093
+ *   func_021D78AC  0x021D78AC  thumb  ov093
+ */
+typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
+typedef signed char s8; typedef signed short s16; typedef signed int s32;
+
+extern u32 func_021B873C(char **p);
+extern u32 func_021D78AC(u32 range);
+
+int func_021CBEA8(u8 *p, int x)
+{
+    u32 v = func_021B873C(*(char ***)(p + 4));
+    int k;
+    int r;
+    if (v > 600) k = 0x2800;
+    else if (v > 450) k = 0x2000;
+    else if (v > 300) k = 0x1800;
+    else if (v > 150) k = 0x1000;
+    else if (v > 30) k = 0x800;
+    else return 0;
+    if (x > 0xff000) x = 0xff000;
+    x = (int)(((long long)x * k + 0x800) >> 12);
+    r = x / 6;
+    x = r >> 12;
+    if (func_021D78AC(256) < (u32)x)
+        return 1;
+    return 0;
+}

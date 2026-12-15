@@ -1,0 +1,804 @@
+packet pkt_021B95A0 -- ov099 lane O3, functions parked with a residue
+====================================================================
+
+Filed functions (EXACT / EXACT*) live in src/matched/ and in
+layout/matched/ov099/pkt_021B95A0.json.  The three sections below are the
+functions of ov099 that were reconstructed and measured but did NOT come out
+byte-exact within the budget.  Their sources are kept under
+scratch/ov099/parked/ rather than src/matched/, because only EXACT belongs
+there.  A fourth, func_021BF03C, came out MATCH and is in src/pending/.
+
+Every residue below is a codegen fact, not an evidence problem, and every one
+of them is 2 to 6 bytes out on a function of 16 bytes or less.
+
+------------------------------------------------------------------------------
+func_021BA168  0x021BA168  40 bytes target, 36 compiled  DIFF
+------------------------------------------------------------------------------
+
+    push {r3, r4}; movs r4, #0; movs r1, #0x1c
+  loop:
+    adds r3, r4, #0 ; muls r3, r1, r3 ; adds r2, r0, r3 ; ldr r2, [r2, #0x30]
+    cmp r2, #0 ; bne next
+    adds r0, #0x30 ; adds r0, r0, r3 ; pop {r3, r4} ; bx lr
+  next:
+    adds r4, r4, #1 ; cmp r4, #0x30 ; blt loop
+    movs r0, #0 ; pop {r3, r4} ; bx lr
+
+Semantics: scans the 0x30 records of 0x1C bytes starting at +0x30 and returns
+the address of the first whose leading word is 0, else 0.  The C in
+scratch/ov099/parked/func_021BA168.c reproduces the size and every instruction
+multiset, but the compiler homes the `i * 0x1C` product in r2 rather than r3
+and so prints the record address as `adds r3, r0, r2` where the original has
+`adds r2, r0, r3`.  Two spellings of the address expression
+(`p + i * 0x1C + 0x30` and `p + 0x30 + i * 0x1C`) were measured; both give the
+same register choice.
+
+    ORIGINAL   adds r3, r4, #0 ; muls r3, r1, r3 ; adds r2, r0, r3
+    COMPILED   adds r2, r4, #0 ; muls r2, r1, r2 ; adds r3, r0, r2
+
+Blocking class: codegen, register allocation of the scaled index.  6 bytes out.
+
+------------------------------------------------------------------------------
+func_021BA858  0x021BA858  24 bytes target, 24 compiled  DIFF
+------------------------------------------------------------------------------
+
+    push {r3, r4, r5, lr}; movs r5, #0x42; adds r4, r0, #0; lsls r5, r5, #2
+    ldr r0, [r4, r5]; bl func_0201FEBC
+    movs r1, #0; mvns r1, r1; cmp r0, r1; beq end
+    movs r1, #0; str r1, [r4, r5]
+  end:
+    pop {r3, r4, r5, pc}
+
+Semantics: when the arm9 predicate on the pointer at +0x108 does not answer
+-1, clear that pointer.  Size and mnemonics are right; the single relocation
+resolves (func_0201FEBC, thumb, `label`).  The only residue is which register
+receives the stored zero:
+
+    ORIGINAL   movs r1, #0 ; str r1, [r4, r5]
+    COMPILED   movs r0, #0 ; str r0, [r4, r5]
+
+Three spellings were measured: a cached local, an `int`-returning predicate
+against -1, and a `void *`-returning predicate against `(void *)-1`; all three
+pick r0.  The original re-zeroes r1, the register the -1 constant was built in.
+
+Blocking class: codegen, constant-materialisation register.  2 bytes out.
+
+------------------------------------------------------------------------------
+func_021BF068  0x021BF068  28 bytes target  DIFF (correct source is MATCH)
+------------------------------------------------------------------------------
+
+    push {r3, lr}; blx 0x0203C3EC; cmp r0, #3; beq true; cmp r0, #4; beq true
+    cmp r0, #5; bne false; movs r0, #1; pop {r3, pc}; movs r0, #0; pop {r3, pc}
+
+Semantics: true when sub_0203C3EC() answers 3, 4 or 5.  The first source
+written for this address omitted the call (the call sits on an `.inst.w` line
+the listing prints for a `blx`), which is why the first attempt was 14 bytes
+against 28.  The corrected source is in src/pending/func_021BF068.c and is
+MATCH: right bytes, right size, one unresolved relocation.
+
+Blocking class: missing witness for 0x0203C3EC -- the same blocker as
+func_021BF03C, see below.
+
+------------------------------------------------------------------------------
+the shared blocker: 0x0203C3EC
+------------------------------------------------------------------------------
+
+ov099 calls 0x0203C3EC from 0x021BF03C and 0x021BF06A with `blx`, so the target
+is ARM.  It is not a matched entry, not a symbol of layout/symbols_sdk.json,
+and not a `func_` label of arm9's listing, so no class attests it:
+`matched` has nothing, and `sole-ref/code` wants a traced function start.  Both
+entries turn EXACT by themselves the moment 0x0203C3EC is matched in arm9 --
+no source change is needed.
+
+------------------------------------------------------------------------------
+func_021BE384  0x021BE384  54 bytes target  DIFF
+------------------------------------------------------------------------------
+
+Two null-guarded releases of the pointers at +0x00 and +0x08 through
+sub_020307B0, then two arm9 calls that take the halfword at +0x10 (with
+selector 1) and at +0x14 (with selector 6) twice each.
+
+Everything matches but the double truncation of the field before the call.
+The original converts the same word twice, once per argument:
+
+    ORIGINAL   ldr r2, [r4, #0x10] ; lsls r1, r2, #0x10 ; lsrs r2, r2, #0x10
+               lsls r2, r2, #0x10 ; lsrs r1, r1, #0x10 ; lsrs r2, r2, #0x10
+    COMPILED   ldr r2, [r4, #0x10] ; lsls r1, r2, #0x10 ; lsrs r1, r1, #0x10
+               adds r2, r1, #0                    ; lsls r0, r0, #0x10 ; lsrs r0, r0, #0x10
+
+so the compiler in the original did not reuse the already-truncated first
+argument for the second.  Measured spellings: `s->f10` with `u16` parameters,
+and explicit `(u16)s->f10, (u16)(u16)s->f10` double casts; both fold.
+
+Blocking class: codegen, redundant-conversion elimination.  8 bytes out.
+
+------------------------------------------------------------------------------
+func_021BBD80  0x021BBD80  62 bytes target  DIFF
+------------------------------------------------------------------------------
+
+Release loop over the twelve pointers at +0x150 (each paired with the pointer
+at +0x118 through sub_0204B3B4 and sub_0204A8D4), the slot cleared whether or
+not it was set, then two single releases at +0x148 and +0x14C through
+sub_0204ADA4 and sub_0204AFD8, all under one guard on the first slot.
+
+The loop body itself matches; the residue is register allocation around it.
+The original materialises the zero in r1 and the store offset in r0 in that
+order, after the `adds r4, r4, #1`, and keeps the table base in r6/r7:
+
+    ORIGINAL   movs r0, #0x15 ; movs r1, #0 ; lsls r0, r0, #4
+               adds r4, r4, #1 ; str r1, [r5, r0]
+    COMPILED   movs r0, #0   ; str r0, [r6, r5] ; cmp r4, #0xc ; blt
+
+and the two tail releases are addressed off r4 (0x150 - 8, then + 4) where the
+compiled version recomputes 0x148 from `0x52 << 2`.
+
+Blocking class: codegen, register allocation and scheduling.  14 bytes out.
+
+
+==============================================================================
+lane O13 (continuation)
+==============================================================================
+
+37 further functions of ov099 were reconstructed and came out EXACT or EXACT*;
+they live in src/matched/ and in layout/matched/ov099/pkt_021B95A0.json, which
+now holds 78 entries (56 EXACT, 22 EXACT*).  What follows is only what did NOT close.
+
+------------------------------------------------------------------------------
+the three parked MATCH files: re-checked, all three still blocked
+------------------------------------------------------------------------------
+
+src/pending/func_021BF03C.c (0x021BF03C), src/pending/func_021BF068.c
+(0x021BF068), src/pending/func_021BE6B0.c (0x021BE6B0) were re-measured
+against the current arm9 material and the current overlay shards.  The two
+blocking addresses are still unsharded:
+
+    0x0203C3EC   not a matched entry of layout/matched/arm9/, not an SDK
+                 symbol, not a `func_` label of asm/arm9/main.s (it appears
+                 only as the pool word at 0x0203C3EC, i.e. as data)
+    0x0204047C   same, and the entries nearest it in the shards are
+                 func_0204044C and sub_02040588
+
+so both members of the 0x0203C3EC pair (func_021BF03C and func_021BF068) and
+func_021BE6B0 stay MATCH.  Nothing in this lane changed that: promotion is
+automatic once arm9 matches those two addresses.
+
+------------------------------------------------------------------------------
+func_021BF068  0x021BF068  -- the stored source is DIFF, not MATCH
+------------------------------------------------------------------------------
+
+Correction to the section above.  src/pending/func_021BF068.c as it stands
+compiles to 20 bytes against the original's 28 and 13 concrete bytes differ:
+1.1p1 at -O4,p folds the `v == 3 || v == 4 || v == 5` chain into a range test
+
+    ORIGINAL   cmp r0, #3 ; beq ; cmp r0, #4 ; beq ; cmp r0, #5 ; bne
+    COMPILED   subs r0, r0, #3 ; cmp r0, #2 ; bhi
+
+A second spelling -- three separate `if (v == n) return 1;` statements -- is
+34 bytes with the same fold, so the chained `||` form is the closer of the two
+and is the one left in place.  The rewrite has to defeat the range fold, and
+it is worth nothing until 0x0203C3EC is attested, so it is parked rather than
+spent on.
+
+------------------------------------------------------------------------------
+func_021C1A30  0x021C1A30  20 bytes target, 20 compiled  DIFF
+------------------------------------------------------------------------------
+
+    push {r3, lr}; ldr r2, [pc, #0xc]; ldrb r2, [r0, r2]; cmp r2, #0
+    beq end; bl func_021C19DC; end: pop {r3, pc}
+
+Semantics: when the byte 0x8EF bytes into the block is set, hand the block to
+func_021C19DC.  Size, pool word and the call all match; the residue is which
+register holds the offset and the loaded byte:
+
+    ORIGINAL   ldr r2, [pc, #0xc] ; ldrb r2, [r0, r2] ; cmp r2, #0
+    COMPILED   ldr r1, [pc, #0xc] ; ldrb r1, [r0, r1] ; cmp r1, #0
+
+Three bytes, a register name.  Measured spellings: `char *` with
+`*(u8 *)(p + 0x8EF)` and `u8 *` with `p[0x8EF]`; both pick r1, the lowest
+register the interval wants.  The original's r2 says its version also had a
+byte-width expression kept in r1 first.
+
+Blocking class: codegen, register allocation of the offset.  3 bytes out.
+
+------------------------------------------------------------------------------
+func_021BA228  0x021BA228  32 bytes target, 28 compiled  DIFF
+------------------------------------------------------------------------------
+
+    adds r2, r1, #0 ; ldr r1, =func_021BA418 ; ldr r3, =func_021BA5B4
+    str r1, [r2, #0x10] ; ldr r1, =func_021BA2D4 ; str r1, [r2, #0x18]
+    movs r1, #0 ; strh r1, [r2, #0xc] ; bx r3
+
+Semantics: homes the two handlers at +0x10 and +0x18, clears the halfword at
++0x0C, then tail-calls func_021BA5B4 with the first argument (r0 is never
+touched).  The source in scratch/ov099/cand/func_021BA228.c reproduces the
+call shape, all three pool words and the store order; the residue is the
+register pair:
+
+    ORIGINAL   base in r2 (copied out of the r1 parameter), values in r1
+    COMPILED   base kept in r1, values in r2 and r3
+
+and the copy at +0000 is the tell: the image moves the parameter off r1 before
+it stores anything, so its allocator wanted r1 free for the values, and
+1.1p1 -O4,p does the opposite.  Its sibling func_021BA248 (0x021BA248) closes
+EXACT with the same three stores once the block is the SECOND argument
+(`(int unused, S *s)`), which is the shape func_021BA228 is written with too.
+
+Blocking class: codegen, register allocation of the block base.  4 bytes out.
+
+
+------------------------------------------------------------------------------
+three new MATCH files parked by this lane
+------------------------------------------------------------------------------
+
+src/pending/func_021BF050.c (0x021BF050), src/pending/func_021B9A60.c
+(0x021B9A60) and src/pending/func_021B98F0.c (0x021B98F0) are byte-correct
+with one unwitnessed relocation each: 0x02156B8C (no label in any listing),
+0x021C4A8C (no label, and nine overlays overlap the address) and
+0x021B9FD0 (ov099 code the disassembler emits as data at 0x021B9FD0).  Each turns EXACT
+with no source change the moment its target is matched or labelled.
+
+
+==============================================================================
+lane O42 (continuation)
+==============================================================================
+
+46 further functions closed EXACT / EXACT*, all from the small end of the
+unfiled set (8 to 36 bytes each, 1238 bytes).  The shard now holds 123 entries
+(82 EXACT, 41 EXACT*).  What follows is only what did NOT close, plus the one
+codegen rule this lane had to learn.
+
+------------------------------------------------------------------------------
+what made the lane pay: three reusable shapes, all pattern-generated
+------------------------------------------------------------------------------
+
+1. The selector wrappers.  ov099 has one family per call target, all of the
+   shape
+
+       int f(char *p, int v) { <call>(p); *(u32 *)(p + 0x1CC) = SEL; return v; }
+
+   with `func_021BC940 / 021BC9FC / 021BCAB8 / 021BCF9C / 021C15FC`, a guard
+   variant `if (func_021BA928(p, v) == 0) return v; ...` (021BC1C4, 021BC29C,
+   021BC5FC, 021BD5D8, 021BD864, 021BDAA4, 021BC43C, 021BC4A8, 021BE94C,
+   021C1614, 021C17D4, 021BCF4C) and a re-arm variant that also calls
+   func_021B9B64(p + 0x274) (021C0254, 021C017C).  Marginal cost after the
+   first is zero: change the callee and the selector.
+
+2. The func_021BAC24 setup family (func_021BB9C8, 021BB9F4, 021BBA20,
+   021BAD50) writes two halfwords through a named `u16 *` and then calls
+   func_021BAC24(a, TAB1, TAB2, n, x, y).
+
+3. func_021BE21C / func_021BE244 / func_021BF29C are the same 0x21-slot table
+   walk at +0x814; func_021B9B80 / 021B97CC are the same 0x30-record walk at
+   +0x30 with stride 0x1C.
+
+------------------------------------------------------------------------------
+the one new codegen fact: literal address casts fold, extern data symbols do not
+------------------------------------------------------------------------------
+
+`func_021BAD50` measured DIFF at 14 bytes with the second script address spelled
+`(void *)0x021C3A50`: 1.1p1 -O4,p had put `0x021C3B00` in the pool and printed
+the second constant as `adds r2, r1, #0 ; subs r2, #0xb0`.  The same fold shows
+up in func_021BB9C8 (`subs r2, #0xbc`) and in func_021C205C, where
+`*(u32 *)(p + 0x8F4) = 1` is printed as `adds r2, r2, #5` off the 0x8EF base.
+
+The fix for the func_021BAC24 family is to give the addresses independent
+witnesses and let the compiler see them as symbols, not as integers:
+
+    extern u8 data_021C3B00[];      /* 0x021C3B00  data  */
+    ...
+    func_021BAC24(a, data_021C3B00, (void *)0x021C3A50, 5, 4, 0x11);
+
+An extern object address is a relocation, so no delta arithmetic is possible and
+the three pool words come out independent, which is what the image has.  Only
+the address that stays a literal can still be folded.  All four then close
+EXACT with the data symbol on the `symbols:` line as plain `data` (rule 8, no
+region token).
+
+------------------------------------------------------------------------------
+residues, all codegen, all measured
+------------------------------------------------------------------------------
+
+func_021C24D4  0x021C24D4  22 bytes  2-byte DIFF
+
+    The image branches `cmp r1, #4 ; bne else ; movs r2, #0x2a ; b else`.
+    1.1p1 emits the inverted layout `movs r2, #0x2a ; cmp r1, #4 ; beq`.
+    Measured: the ternary, the if/else on a shared local, and the two-store
+    if/else all give the same inverted block.  The `ldrb` half of the function
+    is right and came free once the base pointer was `u8 *` rather than
+    `char *` (`char` is signed here, so the first spelling produced `ldrsb`).
+
+func_021C205C  0x021C205C  20 bytes  2-byte DIFF
+
+    ORIGINAL   movs r3, #1 ; adds r1, r2, #5 ; str r3, [r0, r1]
+    COMPILED   movs r3, #1 ; adds r2, r2, #5 ; str r3, [r0, r2]
+
+    The tail of the 0x8EF offset register is reused as the address scratch in
+    the compiled version; the image wants a fresh r1.  Measured with the store
+    spelled `p + 0x8EF + 5` and `p + 0x8F4`; both pick r2.
+
+func_021C1BEC  0x021C1BEC  30 bytes  5-byte DIFF
+
+    Same shape, one register out: the compiled version keeps the loaded flag
+    byte in r2 where the image keeps it in r1.  The branch structure is right
+    once the body is written as two early `return`s (the image uses `bne` to a
+    shared epilogue, not the `beq` an `&&` produces) and the pointer is `u8 *`.
+    Measured with `char *` / `u8 *` and with `p[0x8EF+2]` / `p[0x8F1]`.
+
+func_021BF29C  0x021BF29C  32 bytes  2-byte DIFF
+
+    ORIGINAL   ldr r1, [r0, r7] ; cmp r1, #0
+    COMPILED   ldr r0, [r0, r7] ; cmp r0, #0
+
+    Its twin func_021BE21C (same table walk, same constant) closes EXACT, so
+    this is pure register allocation of the loaded slot; the loop, the pool
+    word and the call all match.
+
+func_021BA794  0x021BA794  36 bytes  8-byte DIFF
+
+    Two tells.  The image loads the byte at +0x0D with `ldrb r1, [r5, #0xd]`
+    (an immediate-offset unsigned load) where the compiled version prints
+    `movs r1, #0xd ; ldrsb r1, [r5, r1]`; and the image computes `1 << b` in
+    r0 with a single `lsls/lsrs` pair where the compiled version uses r1 and an
+    extra `lsls/asrs` pair, i.e. it treats the shifted value as signed.  The
+    source spelling was `u8 b` with `p[0x8] ^= (u8)(1 << b)`; the shift width
+    and the signedness of the loaded byte are both still wrong.
+
+------------------------------------------------------------------------------
+the previous lanes' residues, re-checked, unchanged
+------------------------------------------------------------------------------
+
+func_021BA168 (37 bytes), func_021BA858 (24 bytes), func_021BE384 (54 bytes),
+func_021BBD80 (62 bytes) and func_021C1A30 (20 bytes) are still out by 2 to 14
+bytes on register allocation, exactly as recorded above.  0x0203C3EC and
+0x0204047C are still not labels in any listing, so func_021BF03C,
+func_021BF068 and func_021BE6B0 stay MATCH.
+
+------------------------------------------------------------------------------
+the brief's region-token rule, re-measured
+------------------------------------------------------------------------------
+
+Not one relocation in this lane's 46 entries was left wildcarded.  Every
+cross-region callee was declared with its overlay and closed: func_021C5A4C
+(ov093), func_021C5F44 and func_021C49A4 (ov127), func_021B639C's neighbours
+in the parked set.  The two arm9 leaf targets went on as `arm` with no region
+token (func_020399A8, func_0203A574) and neither cost a byte.  The three
+unlabelled addresses this lane met -- 0x02156860, 0x02156BC4, 0x021C584C --
+are all reached by an unconditional tail call and are still unreachable as
+labels, so their callers stay unparked rather than filed.
+
+
+==============================================================================
+lane O68 (continuation): the five residues, closed
+==============================================================================
+
+All five of the residues lane O42 left are EXACT, and so is func_021C1A30
+from lane O13.  Every one of them was a source-shape fact that the ORIGINAL /
+COMPILED pairs had hidden, not an allocator tiebreak:
+
+func_021C24D4  0x021C24D4  22 bytes  EXACT
+    O42 wrote it as a ternary and as a two-store if/else and read the
+    inverted block both times.  The form the image has is the if/else that
+    stores to `p[0x1342]` inside each arm and copies afterwards:
+
+        if (v == 4) { p[0x1342] = 0x2A; } else { p[0x1342] = 0x7F; }
+        p[0x1341] = p[0x1342];
+
+    With `u8 *p` (the copy is an `ldrb`, not an `ldrsb`) this is EXACT.  The
+    only other change from O42's spelling is `char *` -> `u8 *`.
+
+func_021C205C  0x021C205C  20 bytes  EXACT
+    The residue looked like "the image wants a fresh r1".  It is not: the
+    original takes the selector and passes it to func_021BB2F0 - it stays
+    live into that branch, so the compiler has to materialise the 0x8EF
+    pool word in r2 and cannot reuse it for the +5.  Write the early return:
+
+        if (p[0x8EF] != 0) { func_021BB2F0(p, v); return; }
+        *(u32 *)(p + 0x8F4) = 1;
+        func_021C2090(p);
+
+    func_021C2090 takes ONE argument at every one of its five call sites in
+    the overlay, and func_021BB2F0 takes two.
+
+func_021C1BEC  0x021C1BEC  30 bytes  EXACT
+    The mirror image of the above.  Here the image uses r1 for both the
+    loaded flag byte and the 0x8F1 index, which only happens if r1 is free,
+    i.e. if the function has NO trailing parameter.  O42's source declared
+    `(char *p, int v)` and called `func_021C2090(p, v)`, which parks r1 and
+    forces r2.  Drop the parameter and the one-argument call and it closes.
+
+func_021BF29C  0x021BF29C  32 bytes  EXACT
+    The lane before read the r1-vs-r0 on the load as allocator taste.  It is
+    the argument list: func_021B98E4 takes TWO arguments and the slot value
+    loaded from the table is the second one, so it is live across the call:
+
+        void *v = *(void **)(p + i * 4 + 0x814);
+        if (v != 0) { func_021B98E4(p + 0x274, v); }
+
+    Nothing else about the loop changes.  Lesson worth keeping: before
+    calling a register a codegen residue, check which registers are live at
+    the `bl` - an "unexplained" live register is usually an argument the
+    source had and the write-up did not.
+
+func_021BA794  0x021BA794  36 bytes  EXACT
+    Both tells were the width of the pointee.  `u8 *p` gives the
+    `ldrb r1, [r5, #0xd]` immediate-offset load and the zero-extended
+    `lsls/lsrs #0x18` pair around `1 << b`; with `char *p` the byte load is
+    signed and the shift is widened with `asrs`.  `u8 b` was already right.
+
+func_021C1A30  0x021C1A30  20 bytes  EXACT
+    Same mechanism as func_021C1BEC, in the other direction.  O13 called the
+    r2-vs-r1 on the 0x8EF pool word a residue; the function actually has a
+    second parameter and hands it to func_021C19DC, so r1 is live at the
+    pool load and the constant must go to r2:
+
+        void func_021C1A30(u8 *p, int v)
+        { if (p[0x8EF] != 0) { func_021C19DC(p, v); } }
+
+------------------------------------------------------------------------------
+15 further functions of the small strata, all newly filed by this lane
+------------------------------------------------------------------------------
+
+  0x021B9CD0  38  EXACT   the 0x30-record walk at +0x30 with the handler at
+                          +0x48 of each record called as f(p, record)
+  0x021BA5F0  24  EXACT   dispatch on the class byte; see the switch note below
+  0x021BD41C  36  EXACT*  guard, then age +0x1E0 and stamp 0x6A on underflow
+  0x021BD838  42  EXACT   class byte at +0x45 picks 0x49/0x48, stamps 0x7E
+  0x021BC73C  38  EXACT*  age +0x1E0 into the guard call itself, stamp 0x79 in
+                          the byte at +0x1353 and selector 0x8A
+  0x021BCE80  38  EXACT*  re-arm, hand the owner class byte to func_021BBEB4,
+                          stamp 0x5D
+  0x021BEE64  38  EXACT   two objects agree under func_021C27D8
+  0x021BF24C  38  EXACT   the +0x8EF flag route again, under a positive
+                          func_021BE7EC
+  0x021C01A0  36  EXACT*  re-arm + guard + stamp 0x21
+  0x021C04A4  36  EXACT*  the same with 0xA1
+  0x021C0528  36  EXACT*  the same with 0xA3
+  0x021C047C  36  EXACT   age +0x1E0, stamp 0x9E on underflow
+  0x021C19DC  40  EXACT*  the ordered teardown call list (its sixth callee is
+                          func_021BF29C, filed above)
+  0x021C23D8  40  EXACT   raise +0x9B4 once, re-arm, six/zero when the
+                          selector is 1
+  0x021BD838  see above
+
+------------------------------------------------------------------------------
+three codegen facts this lane measured on fresh shapes
+------------------------------------------------------------------------------
+
+1. A dispatch with two contiguous cases is a `switch`, not an if/else-if.
+   func_021BA5F0 is the proof: as `if (c==0) f1; else if (c==1) f2;` 1.1p1
+   inlines the c==0 body and inverts the test (`bne`); as a `switch (c)` with
+   `case 0:` / `case 1:` it lays both case bodies out of line behind
+   `beq`/`beq`, which is the image.  Same 24 bytes, 18 of them different.
+
+2. The image reuses the `subs` flags of a decrement, so write the decrement
+   as the condition.  func_021C047C and func_021BC73C both show
+   `ldr r1,[r5,r4]; subs r1,r1,#1; str r1,[r5,r4]; bpl` with no `cmp`:
+   `if (--*(s32 *)(p + 0x1E0) < 0)` reproduces it, while
+   `x = *(s32*)...; x - 1; if (x < 0)` adds the compare and the register.
+
+3. `if/else` on a named local beats the ternary when the image's first
+   `movs` is the DEFAULT value, not the equal value.  func_021BD838 wants
+   `movs r1,#0x48; cmp r0,#0; bne ahead` and only the if/else form gives it;
+   the ternary emits `movs r1,#0x49; ...; beq`.
+
+------------------------------------------------------------------------------
+one residue this lane did not close
+------------------------------------------------------------------------------
+
+func_021BD744  0x021BD744  42 bytes target  DIFF (31 bytes, 1 relocation)
+func_021BD7A0  0x021BD7A0  42 bytes target  DIFF (31 bytes, 1 relocation)
+
+    The complementary pair on the state word at +0x135C: each reads it, runs
+    func_021BAAB8 with one of 0x7D/0x7C (the two swap which side of the range
+    test they sit on), clears +0x135C and stamps selector 0x8E.
+
+        ORIGINAL   ldr r1,[pc] =0x135C ; ldr r1,[r5,r1] ; subs r1,r1,#2
+                   cmp r1,#1 ; bhi ahead ; movs r1,#0x7D ; b ahead2
+                   ahead: movs r1,#0x7C ; ahead2: movs r2,#0 ; bl
+        COMPILED   loads into r0 and keeps the constant in r1, adds an extra
+                   `adds r0,r5,#0` round trip for the first argument, and
+                   hoists the `movs r2,#0` third argument into r6, which
+                   pushes the frame from `push {r3,r4,r5,lr}` to
+                   `push {r4,r5,r6,lr}`
+
+    Both spellings measured - `u32 x = *(u32 *)(p + 0x135C);` as a local and
+    the whole expression inlined into the call - give the r6 frame.  The
+    source the image came from keeps everything in r1/r2 and leaves r0 as
+    the first argument untouched, so it is a shape this lane did not find;
+    it is parked here rather than spent on.
+
+==============================================================================
+lane O78 (continuation): the complementary pair, closed
+==============================================================================
+
+Both halves of the 0x135C pair are EXACT, and so are five further functions of
+the small strata, one of them a residue two earlier lanes had parked.
+
+func_021BD744  0x021BD744  42 bytes  EXACT
+func_021BD7A0  0x021BD7A0  42 bytes  EXACT*
+    The lane before read the r6 frame as a shape it could not find: both
+    halves hoisted the third argument's zero into r6 and pushed
+    {r4,r5,r6,lr} where the image pushes {r3,r4,r5,lr}.  It is not the zero
+    and not the register.  The source computes no selector at all; it
+    duplicates the call, one per arm:
+
+        u32 x = *(u32 *)(p + 0x135C);
+
+        if (x - 2 <= 1) { func_021BAAB8(p, 0x7D, 0); }
+        else            { func_021BAAB8(p, 0x7C, 0); }
+
+        *(u32 *)(p + 0x135C) = 0;
+        *(u32 *)(p + 0x1CC) = 0x8E;
+        return v;
+
+    and 1.1p1 tail-merges the two calls into the image's single
+    `movs r2,#0 ; bl`, behind `subs r1,r1,#2 ; cmp r1,#1 ; bhi` with a fresh
+    `movs r1,#0` after it.  func_021BD7A0 is the same body with 0x7C and 0x7D
+    exchanged.
+
+    All of the following were measured and all of them produce the same 52
+    bytes with the r6 frame: the ternary `(x - 2 <= 1) ? 0x7D : 0x7C`, as a
+    named local and inlined into the call; the if/else on a named selector
+    (declared bare, and pre-set to 0x7C with a one-sided if); the same with
+    the third argument spelled `(void *)0` against a `void *` parameter; the
+    store cast `(u16)0` or `(u8)0`; the store through a `void *` lvalue; the
+    callee declared with an empty prototype; and a two-case `switch`.  The
+    switch is the closest - it reproduces the fallthrough-first layout - but
+    its test is `cmp #2 ; beq ; cmp #3 ; bne`, not the folded range test.
+
+    Codegen fact: with a computed selector passed to one call and a zero
+    stored afterwards, 1.1p1 shares the constant 0 across the call and has to
+    park it in a callee-saved register.  A source that calls once per arm has
+    no such value.  The r6 frame is therefore the tell for "the image had two
+    call sites here", just as the inverted `bls`/`bhi` is the tell for "the
+    image did not hoist the first arm".
+
+func_021BD014  0x021BD014  36 bytes  EXACT
+    One arm9 predicate on the block, then the byte at +0x1353 = 0x6E and
+    selector 0x8A; returns the second argument.  func_020362DC goes on the
+    symbols line as `arm` with no region token and costs nothing.
+
+func_021BA594  0x021BA594  32 bytes  EXACT
+    The three value arguments are packed into a four-byte stack record and
+    handed, with the pointer at +0x59C, to ov127's 0x021C5F44.  The struct
+    spelling (`struct S { u16 a; u8 b; u8 c; } s;`) and a `u16 buf[2]` with
+    explicit stores both give the image's `sub sp,#4 ; add r4,sp,#0 ; strh ;
+    strb [r4,#2] ; strb [r4,#3]`.  func_021C5F44 needs its region token: it
+    is a label of ov136 as well.
+
+func_021B9CF8  0x021B9CF8  56 bytes  EXACT
+
+func_021BA168  0x021BA168  40 bytes  EXACT*
+    The residue lanes O3 and O42 both left as "codegen, register allocation of
+    the scaled index", 6 bytes out with the product in r2 where the image has
+    it in r3.  It is the same fact as func_021B9CF8 and it is not allocation:
+    it is the two address spellings.  Write the load field-last and the exit
+    field-first.
+
+        if (*(u32 *)(p + i * 0x1C + 0x30) == 0) {
+            return (u8 *)(p + 0x30) + i * 0x1C;
+        }
+
+    With both expressions written `p + 0x30 + i * 0x1C` - which is what both
+    earlier lanes measured - 1.1p1 homes the product in r2 and prints
+    `adds r3, r0, r2 ; ldr r2, [r3, #0x30]`.  With the split spelling the
+    image's `adds r2, r0, r3 ; ldr r2, [r2, #0x30]` comes out and the exit
+    `adds r0,#0x30 ; adds r0,r0,r3` with it.  The same split closed
+    func_021B9CF8, whose record walk has the identical shape, on the first
+    compile.
+
+func_021BE2A8  0x021BE2A8  52 bytes  EXACT
+    Walks the 0x21 pointers at +0x814 for the first whose func_021B9A50
+    answer is the second argument.  Here too the table address is written
+    `p + i * 4 + 0x814` on the test and the call and `p + 0x814 + i * 4` on
+    the return; written all one way 1.1p1 keeps `p + i * 4` in r7 across the
+    call (`adds r7, r5, r0`) where the image keeps the bare scaled index
+    (`lsls r7, r4, #2 ; adds r1, r5, r7`).
+
+    The rule, now measured on three record walks of this overlay: when the
+    two uses of a walked address are written with the same association the
+    base is CSE'd into a callee-saved register across the intervening call,
+    and the image's allocator instead keeps the bare scaled index there.
+    Giving the two uses different associations (constant first in one,
+    constant last in the other) is what reproduces it.  Before calling a
+    register choice here allocator taste, try the other spelling.
+
+------------------------------------------------------------------------------
+one residue this lane did not close
+------------------------------------------------------------------------------
+
+func_021C1FE8  0x021C1FE8  64 bytes target  DIFF
+
+    A leaf: for each of the h = (*(u16 *)(p + 2) >> 3) rows it adds the
+    second argument to the w = (*(u16 *)p >> 3) halfwords of the block at
+    +0x0C, `q[i * w + j] += d`.  Size and instruction multiset are right;
+    every residue is a register name or a scheduling slot:
+
+        ORIGINAL   adds r5,r1,#0 ; adds r1,r0,#0 ; adds r1,#0xC ;
+                   mov ip,r1 ; ldrh r1,[r0] ; ldrh r0,[r0,#2] ;
+                   lsrs r3,r1,#3 ; lsrs r7,r0,#3 ; movs r1,#0
+        COMPILED   ldrh r2,[r0,#2] ; adds r5,r1,#0 ; ldrh r1,[r0] ;
+                   lsrs r7,r2,#3 ; adds r0,#0xC ; lsrs r1,r1,#3 ;
+                   movs r2,#0 ; mov ip,r0
+
+    The image homes the second argument first, keeps the width in r3 (i in
+    r1, j in r2, h in r7) and shifts logically; the compiled version takes
+    r1 = w, r2 = i, r3 = j and hoists the two halfword loads above the
+    prologue.  Measured: `p[0] >> 3` on a promoted `u16` compiles to `asrs`
+    unless the left operand is cast, `(u32)p[0] >> 3`; a `u16` second
+    argument avoids the `lsls/lsrs #0x10` truncation an `int` one costs; and
+    `u32` counters turn the two `ble`/`blt` into `bls`/`blo`, so the counters
+    are signed.  Left: the order of the two halfword loads and the w/i/j
+    register names read as scheduler and declaration-order choices rather
+    than source shapes.
+
+------------------------------------------------------------------------------
+the pre-existing MATCH files, re-checked
+------------------------------------------------------------------------------
+
+0x0203C3EC and 0x0204047C are still not labels in any listing, so
+func_021BF03C, func_021BF068 and func_021BE6B0 stay MATCH.  0x02156860,
+0x02156BC4, 0x021C584C, 0x021C4948, 0x021C57D8 and 0x021C4BC8 are unlabelled
+in every listing too, so the eight-byte thunks that only tail-call them
+(func_021C23B8, func_021B98E4, func_021C0C7C, func_021B9A34, func_021B9AE0)
+cap at MATCH as well and are left unfiled rather than parked.
+
+func_021BDB08  0x021BDB08  40 bytes  EXACT*
+    Two arm9 predicates chained (0x020399A8 then 0x02039CB4 with 0x18/0x0A)
+    and selector 0x79 when the chain answers non-zero; returns the second
+    argument.  Both arm9 callees go on the symbols line as `arm` with no
+    region token.  The early return `if (r == 0) return v; <stamp>; return v;`
+    is the shape - `if (r != 0) { stamp }` makes 1.1p1 inline the stamp block
+    and invert to `beq`, where the image branches out of line with `bne`.
+    Same lesson as func_021BD838 and the pair above: the
+    layout of the arm is a source-shape fact, not an optimizer mood.
+
+------------------------------------------------------------------------------
+two blockers that are not source shapes
+------------------------------------------------------------------------------
+
+func_021BEE94  0x021BEE94  40 bytes  unfiled
+    `if (func_0203CB00(p) != 0 || func_0203C628(r0) != 0) selector 0xA`, with
+    the second call fed the first one's answer (r0 is passed straight
+    through).  0x0203CB00 and 0x0203C628 have no label in any listing, so the
+    entry caps at MATCH; left unfiled.
+
+func_021B9D30  0x021B9D30  44 bytes  unfiled
+    Seven-argument ov127 setup: `x = func_021C5590(*(void **)(p + 0x14), 0,
+    0x30, a2, 0, 0, a3); *(u32 *)(p + 0x590) = x; func_021C5664(x, 2, a3);`.
+    The harness refuses the call outright:
+        ISA conflict for func_021C5590 at 021C5590: the source declares thumb,
+        the image says arm (the func_021C5590 label in ov016).
+    0x021C5590 is a label of both ov016 (arm) and ov127 (thumb), and the
+    resolver takes the ov016 one, so no region token rescues it and the entry
+    cannot be filed either way.  Worth knowing before spending a lane on the
+    0x021C5xxx contested addresses: the same address can be a different ISA
+    ISA in each overlay, which is a harder blocker than an unwitnessed label.
+
+==============================================================================
+lane O88: the two rules applied, and the 0x021C5xxx band measured
+==============================================================================
+
+Four functions filed (three of them from the parked set); two closed on the
+first compile of the rule that fits.
+
+func_021C1FE8  0x021C1FE8  64 bytes  EXACT
+    The residue O78 left as "register names and scheduling slots".  It is
+    neither: the header halfwords must be read into named u16 locals before
+    the shifts.
+
+        u16 *q = (u16 *)((u8 *)p + 0xC);
+        u16 w0 = p[0];
+        u16 h0 = p[1];
+        int i, j;
+        int w = (u32)w0 >> 3;
+        int h = (u32)h0 >> 3;
+
+    The image keeps the raw halfwords in r1/r0 while the shifts write fresh
+    r3/r7, so r1 is then free for the i counter; with `int w = (u32)p[0] >> 3`
+    (measured, 14 bytes over seven instructions) 1.1p1 reuses r1 for the width
+    and pushes i into r2.  The index form `q[i * w + j] += d` is the image's,
+    not a row pointer, and q is computed before the two loads.  `int` counters
+    keep the two signed `ble`/`blt` (u32 counters give `bls`/`blo`), the (u32)
+    cast on the shifted operand is what makes it `lsrs` rather than `asrs`, and
+    `u16 d` avoids the lsls/lsrs truncation an int second argument costs.  12
+    spellings measured; two are EXACT (the same body with `int i, j;` before or
+    after w/h).
+
+func_021BBD80  0x021BBD80  80 bytes  EXACT
+    Parked by an earlier lane.  It is the two-spelling rule exactly: every
+    walked address is index-first (`s + i * 4 + 0x150`, `+ 0x118`, and the exit
+    pair), which lets 1.1p1 compute `s + i * 4` into r5 once and keep the field
+    constant in a register (`ldr r0, [r5, r0]`).  The constant-first spelling it
+    was parked with pulls the whole offset into the loop head and is a
+    different allocation.  The +0x150 constant is materialised once and reused
+    to derive +0x118 as -0x38 and the exit pair as -0x08/+0x04.
+
+func_021BBDD0  0x021BBDD0  128 bytes  EXACT
+    The twin of the above: the twelve pointers at +0x150 in two halves of six,
+    first half handed over with 1/0, second half with 0/1.  Both of this
+    overlay's rules are load-bearing, and each was measured against its
+    opposite:
+      - duplicated call per arm.  A computed selector (`int k = flag ? 1 : 0;`
+        passed to one call site) compiles to 116 bytes against the image's 128,
+        with the selector parked in a callee-saved register - the same fact as
+        O78's r6 frame, from the other direction.
+      - index-first walked address, as above.
+    The two halves share ONE counter: re-initialising it (`for (i = 6; ...)`
+    with the same i) is the image's shape; a second counter variable costs 8
+    bytes and swaps r4/r5.
+
+ov099/func_021BE384  0x021BE384  70 bytes  EXACT*
+    0x021BE384 is also a function of ov217, so this one is filed as
+    src/matched/ov099_func_021BE384.c (rule 2 of the brief).  The listing's
+    extent to the next label is 72 bytes; the last two are the
+    `.byte 0x00, 0x00` alignment before func_021BE3CC.  Both residues in the
+    parked source were source shapes:
+      - the fields are at +0x10 and +0x14, not +0x0C and +0x10.  The parked
+        struct was one word short (f08 then immediately f10) and 1.1p1 loaded
+        the wrong word.
+      - the two arguments are the LOW and the HIGH half of the one u32, not the
+        same truncated value twice.  `(u16)v, (u16)v` lets the compiler common
+        the two and drop both extra shifts and the load: 62 bytes against 70.
+
+------------------------------------------------------------------------------
+the 0x021C5xxx band, measured address by address
+------------------------------------------------------------------------------
+
+19 ov099 functions call 25 distinct addresses in 0x021C5xxx.  Eight are usable
+today, seventeen are not, and the blocker is per-address rather than per-band:
+
+    0x021C5664 0x021C5704 0x021C5840 0x021C5864 0x021C5994 0x021C5A60
+    0x021C5F44 0x021C5F80        <- usable (attests as `label`)
+    0x021C5370 0x021C5680 0x021C571C 0x021C57F4 0x021C59F4 0x021C5EEC
+    0x021C5F30                   <- only ever called from inside the one
+                                    function being compared, so no branch
+                                    targets it from outside lo..hi
+    0x021C57D8 0x021C57DC 0x021C57E8 0x021C5814 0x021C5834 0x021C584C
+    0x021C5858 0x021C5898 0x021C59D0
+                                 <- no func_ label in ANY of the nine overlays
+                                    whose window holds the address, though ov099
+                                    reaches them with a direct `bl`
+    0x021C5590                   <- the ISA split (below)
+
+Recipe for a call into the band, all three needed:
+  (a) isa_evidence(addr, "ov099") must be thumb.  The cross-check runs at
+      match.py:3638 BEFORE attest(), on the site's own region, so a `bl` from
+      ov099 (which does not hold these addresses) falls back to the load-window
+      order and takes whichever overlay answers first.
+  (b) some overlay in the window must carry a func_ label at the address with
+      the ISA the source declares - ov127 for most of them, ov093 for
+      func_021C5840 - and that overlay's bytes must not be ciphertext.
+  (c) the address must be branched to from outside the compared function's
+      range.  Put the region token on the `symbols:` line naming a
+      thumb-labelled overlay (func_021C5F44, func_021C5F80 and the func_021C5664
+      sites are multi-labelled and need it).
+
+0x021C5590 is refused permanently, not for want of a token: it is `arm` in
+ov016 and `thumb` in ov127, ov016 comes first in the window order, and
+isa_evidence() has no hint parameter - the hint is read only by attest(), which
+runs after the refusal.  No region token can rescue it.  The rest of the band is
+work, not a wall: the nine no-label addresses are the residue of a `bl` into an
+overlay whose listing never traced that entry point, and they need the TARGET
+filed (or a listing fix) before any ov099 caller can leave MATCH.
+
+------------------------------------------------------------------------------
+two residues left unspent, both named
+------------------------------------------------------------------------------
+
+func_021BA858  0x021BA858  28 bytes  DIFF (2 bytes)
+    `if (func_0201FEBC(p + 0x108) != (void *)-1) *(void **)(p + 0x108) = 0;`
+    Eight spellings measured - named result local, named zero local, `(void *)0`,
+    early return, `u32 *` lvalue, `u32` compare, struct field - and every one
+    compiles the same 28 bytes with the zero in r0: `movs r0, #0 ; str r0, [r4, r5]`
+    where the image has r1 (`movs r1, #0 ; str r1, [r4, r5]`).  The image reuses
+    the register that held the -1 across the compare; nothing about the source
+    shape moves it.  A one-instruction tie-break, left for a lane with a
+    compiler-level lever.
+
+func_021B9E0C  0x021B9E0C  68 bytes  DIFF (60 compiled)
+    The first call takes the u16 second argument on the stack as a sixth
+    argument: the image stores 0x100 at [sp] and the truncated b at [sp+4]
+    before the first blx, then re-stores 0/0/b before the third.  Adding b as
+    the sixth argument got 60 bytes of the 68; the remaining 8 bytes are in the
+    stack-slot scheduling around the two calls, not in the two rules.

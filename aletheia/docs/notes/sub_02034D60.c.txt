@@ -1,0 +1,146 @@
+sub_02034D60 @ 0x02034D60 (arm9, ARM, 100 bytes) -- DIFF, 5 bytes, closed near miss
+packet: pkt_02034978
+
+What it is
+----------
+Maps an overlay id onto the areaman table index that owns it.  It asks
+FS_LoadOverlayInfo (0x02078D34) for the overlay header into a 0x2c-byte stack
+struct, reads ram_address at +4, and classifies it: 0x01000000..0x02000000 is
+table 1, 0x02FE0000..0x02FE4000 is table 2, anything else is 0.  The two range
+guards are sequential, not if/else: failing the first range's lower bound falls
+straight into the second range's upper test, which is why each `hs` arm carries
+its own epilogue.
+
+Everything except three register nibbles is reproduced by:
+
+    typedef unsigned int u32;
+
+    struct OverlayInfo {
+        u32 id, ram_address, ram_size, bss_size;
+        u32 sinit_init, sinit_init_end, file_id, compressed;
+        u32 unk20, unk24, unk28;
+    };
+
+    extern int FS_LoadOverlayInfo(struct OverlayInfo *info, u32 target, u32 id);
+
+    int sub_02034D60(u32 id)
+    {
+        struct OverlayInfo info;
+        const unsigned char *lo;
+
+        FS_LoadOverlayInfo(&info, 0, id);
+
+        id = info.ram_address;
+        if (id <= 0x02000000 && id >= 0x01000000) {
+            return 1;
+        }
+        lo = (const unsigned char *)0x02FE0000;
+        if ((const unsigned char *)id <= lo + 0x4000 &&
+            (const unsigned char *)id >= lo) {
+            return 2;
+        }
+        return 0;
+    }
+
+Two things this pins down, both reusable
+----------------------------------------
+1. `id = info.ram_address;` assigning back into the *parameter* is what puts the
+   loaded address in r2 rather than r1.  Writing it to a fresh local `addr`
+   gives `ldr r1, [sp, #4]` and shifts every following compare by one register.
+   Worth four bytes on its own, and the same tell should apply anywhere a
+   function reuses an argument as a scratch variable.
+
+2. Which of a pair of near constants lands in the literal pool follows the
+   *machine* use order, not the source spelling.  Written with plain literals
+   (or any spelling the front end constant-folds, including `0x02FE0000 +
+   0x4000` and a `hi = lo + 0x4000` pair of u32 locals), the upper bound is
+   needed first, so the pool holds 0x02FE4000 and the lower is derived with
+   `sub r0, r0, #0x4000` placed after the branch.  The original pools
+   0x02FE0000 and derives upward with `add`.  Only *pointer* arithmetic defeats
+   the fold: casting the base to `const unsigned char *` and writing
+   `lo + 0x4000` keeps the dependency, and then the pool word is right.
+
+The residue
+-----------
+    * +0034    ldr r1, [pc, #0x24]   | ldr r0, [pc, #0x24]
+    * +0038    add r0, r1, #0x4000   | add r1, r0, #0x4000
+    * +003C    cmp r2, r0            | cmp r2, r1
+      +0040    bhi #0x2034db4        | bhi #0x2034db4
+    * +0044    cmp r2, r1            | cmp r2, r0
+
+The original gives the pooled base r1 and the derived bound r0; the compiler
+gives the base r0 and the derived bound r1.  Every other byte, the pool word
+0x02FE0000 included, is identical.
+
+Tried and rejected for the r0/r1 assignment (all still 5 bytes, unless noted):
+  - `hi`/`lo` declared in either order, assigned before or after the guard;
+  - the bound as `&lo[0x4000]`, as `w->b + 0x4000` on a struct/array base, and
+    as `w->end` of a `struct { u8 lo[0x4000]; u8 end[1]; }`;
+  - a separate `span = 0x4000` local;
+  - a named `p = (const u8 *)id` for the left operand;
+  - negated guards `!(p > hi) && !(p < lo)`, and the goto spelling
+    `if (p > hi) goto out;`;
+  - `u32`-typed `lo` with the add cast back (14 bytes: loses the pool word too);
+  - hoisting `lo`/`hi` above the first range guard (64 bytes: the constants go
+    live across the FS call and the whole body reallocates);
+  - swapping the compare operand order, `lo + 0x4000 >= p && lo <= p`
+    (23 bytes: both compares invert, as the cmp-operand-order idiom predicts).
+
+Conclusion: the base/derived register pair is chosen by the allocator and is not
+steerable from the two-guard shape.  Something structural is different, most
+likely a third use of the base that is not visible in 100 bytes of output; it is
+not a spelling of the guard itself.  Not worth further budget without a caller
+or a sibling copy of the same window test elsewhere in the image to compare
+against.
+
+Addresses are Black-image addresses.
+re-verified 2026-09-21: no recoverable source in this note
+
+================================================================
+APPENDED 2026-09-23, wave 17 lane untried_small: still DIFF 5 out
+================================================================
+SDK types (MIProcessor enum target, u8 *ram_address) with the id-parameter
+reuse: 5 out (the pointer local p or direct field compares: 18 out). Block-
+scoped lo, a block-scoped hi = lo + 0x4000, a named r = 0 return: all 5
+out. Casting the literal inline instead of a lo local: 14 out. Permuter
+800 compiles with --types from the 5-out form: flat at 5.
+
+================================================================
+APPENDED 2026-09-24, wave 18 lane ties_b: still DIFF 5 out
+================================================================
+From the best source above (5), measured once each: the second window as
+nested ifs (upper test outside, lower inside, like the first block): 5;
+`const u32 *lo` with `lo + 0x1000` (same add #0x4000): 5; the second window
+inverted to `if (p > hi || p < lo) return 0; return 2;` (104 bytes);
+dsi/1.2: 5. Only one parameter (id), already reused; no callee arity to fix.
+
+================================================================
+APPENDED 2026-09-24, wave 19 lane 19B mcss_onebyte: still DIFF 5 out
+================================================================
+From the best source (5), once each: self-assignment of id / lo at four
+points (8 compiles) 5; `lo = lo;` 5; const volatile u8 *lo 5; u16 *lo with
++0x2000 5; register lo 5; lo initialised at its declaration 5; the second
+window as a static inline (p, lo) helper returning the && 5, as a helper
+with its own if/return 37.
+One informative result: the base as an extern symbol (`extern const u8
+g_02FE0000[]`, symbols line data) gives the image's registers (base r1,
+bound r0, compares right) but the bound becomes a second pool word
+(g+0x4000) instead of `add r0, r1, #0x4000`: 10 out.  So the colouring
+follows which of the two values is defined first, and in the image the
+bound's def is coloured before the base's; the literal spelling defines the
+base first.
+
+================================================================
+APPENDED 2026-09-24, wave 19 lane 19K mcss_small_3: EXACT, filed
+================================================================
+Filed as src/matched/sub_02034D60.c (dsi/1.1p1, 100/100, 2/2 relocations,
+the base word attested literal x17).  The lever: the region base written as
+`u32 lo = (u32)SDK_AUTOLOAD_MAIN_TWL_START;` (extern data at 0x02FE0000) and
+the guard as `id <= lo + 0x4000 && id >= lo`.  Measured once each:
+  extern pointer base, `lo + 0x4000`            10 out, 104 bytes
+  extern pointer base, `lo + off` (long off)    10 out, 104 bytes
+  pointer difference `(long)(p - SYM) <= 0x4000` 11 out, 100 bytes
+  `&lo[0x4000]` on the extern pointer base       10 out, 104 bytes
+  u32 lo = (u32)SYM                              EXACT
+  unsigned long lo = (unsigned long)SYM          EXACT
+Idiom: docs/idioms/a-region-symbol-cast-to-u32-keeps-the-bound-an-add.md.

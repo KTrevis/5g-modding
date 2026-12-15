@@ -1,0 +1,109 @@
+/*
+ * function: func_021BB498
+ * address: 0x021BB498
+ * packet: pkt_ov100_021BB498
+ * region: ov100
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 own bodies rederived, 02040618 three u32 inputs and FB24 u32 result; SDK7E3D0 original full body reads three words; 2 current BB414/BB584 no full twin; 3 const frame receiver unchanged56/236; main p writes forbid const receiver; 4 flag enum/shared done unchanged56; dead parameter and repeated-field idioms read; 5 unfiltered idioms and BB414/BB584 reread. Next would be separate typed storage for frame and callback.
+ * residual: 236/236, 56 concrete bytes, 11/11 resolved; hardware boolean normalization and repeated frame offsets.
+ * renewed: wave77 final retry: C99 bool with own prototype types56/236; modular setter address56/236; dead entry parameter masked state176/228; const frame check56/236; enum flag/shared done check56/236; own anonymous Obj pointer declaration represented as void* check56/236. Three iteration nonshrinks plus three checks. Historical types300 consumed (wave76 R25), never repeated. Best const getter with own callee types retained.
+ * volatile: original hardware status read at021BB49E; existing register access only.
+ * symbols:
+ *   func_0207E3D0 0x0207E3D0 arm
+ *   func_02027974 0x02027974 thumb
+ *   func_02028178 0x02028178 thumb
+ *   func_02040618 0x02040618 arm
+ *   func_0204A600 0x0204A600 arm
+ *   func_0201C4E4 0x0201C4E4 thumb
+ *   func_0200FB24 0x0200FB24 thumb
+ *   func_0200FB38 0x0200FB38 thumb
+ *   func_0202223C 0x0202223C thumb
+  */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+struct PrintSys;
+extern void func_0207E3D0(void *, u32, u32);
+extern void func_02027974(void *);
+extern void func_02028178(u8 *);
+extern void func_02040618(u32, u32, u32);
+extern void func_0204A600(void);
+extern u32 func_0201C4E4(struct PrintSys *);
+extern u32 func_0200FB24(void);
+extern void func_0200FB38(void);
+extern void func_0202223C(u32, u32);
+enum Offset
+{
+  Callback = 0x248
+};
+inline static u16 frame(const u8 *p)
+{
+  enum Offset t = Callback;
+  return *((u16 *) (p + (t - 8)));
+}
+
+inline static void setFrame(u8 *p, u16 v)
+{
+  enum Offset t = Callback;
+  *((u16 *) (p + (t - 8))) = v;
+}
+
+enum Flag { FlagZero, FlagOne };
+int func_021BB498(int a, int b, int c, u8 *p)
+{
+  u16 off = Callback;
+  void (*callback)(u8 *);
+  enum Flag done = FlagOne;
+  u32 flag;
+  int tmp;
+  tmp = ((*((volatile u32 *) 0x02fffc3c)) & 7) == 1;
+  callback = *((void (**)(u8 *)) (p + off));
+  if (tmp)
+  {
+    func_0207E3D0(p + (frame(p) << 5), 0, 32);
+    setFrame(p, frame(p) + 1);
+    if (frame(p) == 9)
+      flag = 1;
+    else
+    {
+      if (frame(p) >= 18)
+        setFrame(p, 0);
+      flag = 0;
+    }
+  }
+  else
+    flag = 0;
+  if (callback)
+  {
+  }
+  *((int *) (p + 0xcec)) = flag;
+  if (callback)
+  {
+    callback(p);
+    if (*((void (**)(u8 *)) (p + 0x248)))
+      done = 0;
+  }
+  if (*((void **) (p + 0xcc0)))
+    func_02027974(*((void **) (p + 0xcc0)));
+  if (*((u8 **) (p + 0xce0)))
+    func_02028178(*((u8 **) (p + 0xce0)));
+  if (*((u8 **) (p + 0xce4)))
+    func_02028178(*((u8 **) (p + 0xce4)));
+  func_02040618(4, 3, *((int *) (p + 0xc9c)));
+  *((u32 *) (p + 0xc9c)) = (*((u32 *) (p + 0xc9c))) - 1;
+  func_0204A600();
+  func_0201C4E4(*((struct PrintSys **) (p + 0xcb8)));
+  if (func_0200FB24())
+  {
+    func_0200FB38();
+    *((int *) ((*((u8 **) (p + 0x244))) + 0x1c)) = 12;
+    done = 1;
+    func_0202223C(0, 0);
+    func_0202223C(1, 0);
+  }
+  return done;
+}

@@ -1,0 +1,52 @@
+/*
+ * function: func_021C088C
+ * address: 0x021C088C
+ * packet: pkt_ov110_021C088C
+ * region: ov110
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * isa: thumb
+ * status: DIFF
+ * prior-checks: 1 own ARM9 queue body confirms four full-word args; 2 current ov110 neighbours retain table/ABI and no closer twin; 3 fresh u16/s16 red local flat at 9, u16 second color 64, int red 252/122, enum second color flat 9; prior const rows consumed; 4 reversing RGB packing OR order gives 19, extracting green before red gives 9; 5 fresh neighbours and idiom scan, no local aggregate/SP-address residue. Prior 300 permuter consumed, accepted red hoist retained; not repeated.
+ * prior-best: DIFF9, compiled256/original256, both relocations resolved (w76/R29/e2.log).
+ * Residue: red channel and second-color word swap r1/r2 at 021C08FA/021C08FE and dependent instructions through 021C094E; all other instructions agree.
+ * Original u8 counter against full u32 count retained, including wraparound;
+ * caller 098C passes3, which is not proof permitting count narrowing.
+ * ratio is s16; bounded 5-bit channel differences multiply without overflow.
+ * No local arrays, out-of-array accesses or uninitialized reads introduced.
+ * checks: 1 current own ARM9 02061CA4 body confirms exact four-word prototype; 2 current ov110/111 queue callers no closer blend twin; 3 full-width unsigned-long count gives256/9, retains original u8 index wrap; const rows already tried; 4 inline red helper and reversed helper argument order both256/55, not retained; 5 full unfiltered idiom directory and current matched/pending neighbours reread, no stack aggregate.
+ * runs: wave77 R8 6 one calls; iteration long second color9, signed-short second color160, enum red252/122. Prior permuter300 consumed, not repeated.
+ * best: DIFF256/9; red and second-color R1/R2 swap remains; both relocations resolve. Original full count and byte wrap preserved.
+ * symbols:
+ *   FX_SinCosTable_ 0x020A1B38 data a2
+ *   func_02061CA4 0x02061CA4 arm
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef short s16;
+typedef unsigned int u32;
+typedef struct { u16 slot,pal,a,b; } ColorRow;
+extern const s16 FX_SinCosTable_[];
+extern int func_02061CA4(void *,u32,u32,int);
+void func_021C088C(u16 *phase,u16 *dst,const ColorRow *rows,u32 count)
+{
+    u8 i;
+    s16 ratio;
+    if(*phase+0x400>=0x10000) *phase=*phase-0xfc00;
+    else *phase=*phase+0x400;
+    ratio=(FX_SinCosTable_[((*phase>>4)<<1)+1]+0x1000)/2;
+    for(i=0;i<count;i++) {
+        int a,b;
+        u8 g,r,h;
+        a=rows[i].a;
+        g=(u8)((a&0x3e0)>>5);
+        r=(u8)(a&0x1f);
+        b=rows[i].b;
+        h=(u8)((a&0x7c00)>>10);
+        h=(u8)(h+((ratio*((u8)((b&0x7c00)>>10)-h))>>12));
+        r=(u8)(r+((ratio*((u8)(b&0x1f)-r))>>12));
+        g=(u8)(g+((ratio*((u8)((b&0x3e0)>>5)-g))>>12));
+        dst[i]=r|(g<<5)|(h<<10);
+        func_02061CA4((void *)15,rows[i].slot*32+rows[i].pal*2,(u32)(dst+i),2);
+    }
+}

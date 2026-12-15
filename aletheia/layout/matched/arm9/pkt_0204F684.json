@@ -1,0 +1,104 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0204F684",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "BILLBOARD_SetElemScale",
+   "address": "0x0204F684",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204F684.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0204F6B4",
+   "address": "0x0204F6B4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204F6B4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BILLBOARD_SetElemAlpha",
+    "BILLBOARD_SetElemPolyId",
+    "BILLBOARD_GetElemVisible"
+   ],
+   "addresses": [
+    "0x0204F6B4",
+    "0x0204F6DC",
+    "0x0204F704"
+   ]
+  },
+  {
+   "name": "BILLBOARD_SetElemVisible",
+   "address": "0x0204F720",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204F720.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BILLBOARD_GetElemFlipS",
+   "address": "0x0204F748",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204F748.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BILLBOARD_SetElemFlipS",
+   "address": "0x0204F764",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204F764.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BILLBOARD_SetElemFlipT",
+   "address": "0x0204F794",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204F794.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BILLBOARD_SetElemRotZ",
+   "address": "0x0204F7C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204F7C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

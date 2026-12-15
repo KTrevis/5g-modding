@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+mods=
+for dir in "$PWD"/mods/*; do
+    # Eidos also accepts data-only mods without a manifest.
+    [ -d "$dir" ] || continue
+    case "$dir" in
+        *';'*) echo "Chemin incompatible avec Eidos (séparateur ;) : $dir" >&2; exit 1 ;;
+    esac
+    mods=${mods:+$mods;}$dir
+    printf 'Mod détecté : %s\n' "${dir##*/}"
+done
+[ -n "$mods" ] || { echo "Aucun mod dans $PWD/mods" >&2; exit 1; }
+exec ./eidos/tools/play-mods.sh "$mods" "$@"

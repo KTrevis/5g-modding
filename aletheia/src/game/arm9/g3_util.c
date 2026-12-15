@@ -1,0 +1,171 @@
+/*
+ * file:     g3_util.c
+ * unit:     yes
+ * function: G3i_PerspectiveW_, G3i_OrthoW_, G3i_LookAt_, G3_RotX, G3_RotY, G3_RotZ
+ * address:  0x0207D704
+ * region:   arm9
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * symbols:
+ *   MTX_PerspectiveW   0x0207C408  arm
+ *   G3_LoadMtx44       0x0207D8C4  arm
+ *   MTX_OrthoW   0x0207C554  arm
+ *   MTX_LookAt     0x0207BCA0  arm
+ *   G3_LoadMtx43   0x0207D8E0  arm
+ */
+#include "../types.h"
+#include "../sdk_ioreg_reg.h"
+#include "../sdk_ioreg.h"
+
+#include "../sdk_fx.h"
+
+#include "fx_mtx44.h"
+#include "g3imm.h"
+#include "fx_mtx43.h"
+void G3i_PerspectiveW_(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx);
+void G3i_OrthoW_(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx);
+void G3i_LookAt_(const VecFx32 *camPos, const VecFx32 *camUp, const VecFx32 *target, BOOL draw, MtxFx43 *mtx);
+void G3_RotX(fx32 s, fx32 c);
+void G3_RotY(fx32 s, fx32 c);
+void G3_RotZ(fx32 s, fx32 c);
+
+#define reg_G3X_GXFIFO      (*(vu32 *)REG_GXFIFO_ADDR)
+
+#define reg_G3_MTX_MODE     (*(vu32 *)REG_MTX_MODE_ADDR)
+
+#define reg_G3_MTX_MULT_3x3 (*(vu32 *)REG_MTX_MULT_3x3_ADDR)
+
+/*
+ * sdk:      G3i_PerspectiveW_ (libgx.TWL.HYB.a g3_util.o)
+ */
+void G3i_PerspectiveW_(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx)
+{
+    MtxFx44 tmp[1];
+
+    if (!mtx) {
+        mtx = tmp;
+    }
+    MTX_PerspectiveW(fovySin, fovyCos, aspect, n, f, scaleW, mtx);
+    if (draw) {
+        reg_G3_MTX_MODE = 0;
+        G3_LoadMtx44(mtx);
+    }
+}
+
+#define reg_G3X_GXFIFO      (*(vu32 *)REG_GXFIFO_ADDR)
+
+#define reg_G3_MTX_MODE     (*(vu32 *)REG_MTX_MODE_ADDR)
+
+#define reg_G3_MTX_MULT_3x3 (*(vu32 *)REG_MTX_MULT_3x3_ADDR)
+
+/*
+ * sdk:      G3i_OrthoW_ (libgx.TWL.HYB.a g3_util.o)
+ */
+void G3i_OrthoW_(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx)
+{
+    MtxFx44 tmp[1];
+
+    if (!mtx) {
+        mtx = tmp;
+    }
+    MTX_OrthoW(t, b, l, r, n, f, scaleW, mtx);
+    if (draw) {
+        reg_G3_MTX_MODE = 0;
+        G3_LoadMtx44(mtx);
+    }
+}
+
+#define reg_G3X_GXFIFO      (*(vu32 *)REG_GXFIFO_ADDR)
+
+#define reg_G3_MTX_MODE     (*(vu32 *)REG_MTX_MODE_ADDR)
+
+#define reg_G3_MTX_MULT_3x3 (*(vu32 *)REG_MTX_MULT_3x3_ADDR)
+
+/*
+ * sdk:      G3i_LookAt_ (libgx.TWL.HYB.a g3_util.o)
+ */
+void G3i_LookAt_(const VecFx32 *camPos, const VecFx32 *camUp, const VecFx32 *target, BOOL draw, MtxFx43 *mtx)
+{
+    MtxFx43 tmp[1];
+
+    if (!mtx) {
+        mtx = tmp;
+    }
+    MTX_LookAt(camPos, camUp, target, mtx);
+    if (draw) {
+        reg_G3_MTX_MODE = 2;
+        G3_LoadMtx43(mtx);
+    }
+}
+
+#define reg_G3X_GXFIFO      (*(vu32 *)REG_GXFIFO_ADDR)
+
+#define reg_G3_MTX_MODE     (*(vu32 *)REG_MTX_MODE_ADDR)
+
+#define reg_G3_MTX_MULT_3x3 (*(vu32 *)REG_MTX_MULT_3x3_ADDR)
+
+/*
+ * sdk:      G3_RotX (libgx.TWL.HYB.a g3_util.o)
+ */
+void G3_RotX(fx32 s, fx32 c)
+{
+    reg_G3_MTX_MULT_3x3 = 0x1000;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = (u32)c;
+    reg_G3_MTX_MULT_3x3 = (u32)s;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = (u32)-s;
+    reg_G3_MTX_MULT_3x3 = (u32)c;
+}
+
+#define reg_G3X_GXFIFO      (*(vu32 *)REG_GXFIFO_ADDR)
+
+#define reg_G3_MTX_MODE     (*(vu32 *)REG_MTX_MODE_ADDR)
+
+#define reg_G3_MTX_MULT_3x3 (*(vu32 *)REG_MTX_MULT_3x3_ADDR)
+
+/*
+ * sdk:      G3_RotY (libgx.TWL.HYB.a g3_util.o)
+ */
+void G3_RotY(fx32 s, fx32 c)
+{
+    reg_G3_MTX_MULT_3x3 = (u32)c;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = (u32)-s;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = 0x1000;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = (u32)s;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = (u32)c;
+}
+
+#define reg_G3X_GXFIFO      (*(vu32 *)REG_GXFIFO_ADDR)
+
+#define reg_G3_MTX_MODE     (*(vu32 *)REG_MTX_MODE_ADDR)
+
+#define reg_G3_MTX_MULT_3x3 (*(vu32 *)REG_MTX_MULT_3x3_ADDR)
+
+/*
+ * sdk:      G3_RotZ (libgx.TWL.HYB.a g3_util.o)
+ */
+void G3_RotZ(fx32 s, fx32 c)
+{
+    reg_G3_MTX_MULT_3x3 = (u32)c;
+    reg_G3_MTX_MULT_3x3 = (u32)s;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = (u32)-s;
+    reg_G3_MTX_MULT_3x3 = (u32)c;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = 0;
+    reg_G3_MTX_MULT_3x3 = 0x1000;
+}

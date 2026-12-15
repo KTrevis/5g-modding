@@ -1,0 +1,210 @@
+pkt_02095B3C - func_02095EAC, one-instruction constant fold
+===========================================================
+
+0x02095EAC, 140 bytes of code (148-byte extent incl. the two pool words), ARM.
+The seven-argument sibling of src/matched/func_02095AA4.c: the same MSL
+string-to-number entry, calling the wide core func_02095B3C instead of
+func_02094B8C, returning int rather than u64.
+
+Everything but ONE instruction reproduces under the default 1.1p1 -O4,p, with
+both relocation sites resolved (`label` for the PC24 to 0x02095B3C, `literal`
+for the two ABS32 pool words 0x020946D8 / 0x02153FAC):
+
+    +0070  image    mvnne r0, #0            (00 00 e0 13)
+           1.1p1    subne r0, r1, #0x23
+
+That is, the image materialises the -1 return FRESH, while 1.1p1 derives it
+from the 0x22 it has just left live in r1 for the `g_02153FAC = 0x22` store two
+instructions earlier.  Shape, size (148), stack frame, register allocation and
+every other byte are identical.
+
+The C that gets there (locals declared len, sign, err, buf[2], r -- later
+declaration is the LOWER stack address, which is what puts buf at sp+0xc and
+the three out-params at sp+0x14/0x18/0x1c):
+
+    r = func_02095B3C(mode, 0x7FFFFFFFu, (u32)func_020946D8, buf,
+                      &len, &sign, &err);
+    if (a1 != 0) *a1 = a0 + len;
+    if (err != 0) { g_02153FAC = 0x22; return -1; }
+    if (sign != 0) r = -r;
+    return r;
+
+Six spellings measured, ALL fold the same way, all 1 instruction out:
+  1. `return -1;` (baseline)
+  2. `int e = 0x22; g_02153FAC = (u32)e; return ~0;`
+  3. `r = -1; return r;` (and the same with the store after the assignment)
+  4. `extern volatile u32 g_02153FAC;`
+  5. `return (int)0xFFFFFFFFu;`
+  6. `len = 0xFFFFFFFFu; return (int)len;` (a different local as the carrier)
+Inverting the guard (`if (err == 0) { ... } g_02153FAC = 0x22; return -1;`) is
+15 instructions out, not 1: it re-lays the whole tail and is strictly worse.
+
+This is the "kept constants" tell of docs/FRONTEND-PINS.md in its exact form,
+so the ../2.0/sp2 probe was taken once, as the pin rule allows.  IT DOES NOT
+HELP AND THE PIN IS NOT TAKEN: under ../2.0/sp2 the same C is 9 instructions
+out, because 2.0 refuses to predicate the error block at all (it emits
+`beq 0x02095F28` over a plain `ldr/mov/str/add sp/sub/pop` run) AND still
+folds `sub r0, r1, #0x23` for the -1.  The image predicates the block (the
+1.1p1 shape) and rematerialises the constant (the 2.0 shape); neither front end
+in the collection does both.
+
+Not filed.  DIFF, 4 bytes, one instruction.  No source written.
+
+==============================================================================
+2026-09-21, closer lane: still DIFF, one instruction, eleven more spellings
+==============================================================================
+
+Reproduced at 148 bytes, both relocation sites resolved, the same single
+`mvnne r0, #0` vs `subne r0, r1, #0x23` at +0x70.
+
+One correction to the note's recipe, needed before the residue is reachable
+at all: the buf initialisation must be written `buf[0] = a0;` BEFORE
+`buf[1] = 0;`.  The reverse order (which the note's prose implies) gives two
+extra mismatches at +0x1C/+0x20, the two `str` to sp+0xc / sp+0x10 swapped.
+With the stores in that order the file is exactly one instruction out.
+
+ELEVEN FURTHER SPELLINGS MEASURED, ALL FOLD `sub r0, r1, #0x23`:
+
+  on the returned -1:
+    7.  a named `int m1 = -1;` declared after `r` and assigned before the
+        guard, returned as `return m1;`
+    8.  `r = -1; g_02153FAC = 0x22; return r;` (the carrier is the call
+        result's own register)
+    9.  `return ~0;`
+   10.  `return 0 - 1;`
+   11.  `return (int)(a1 - a1 - 1);` -- derived from a pointer, so the
+        constant cannot be folded from the errno value at the source level
+  on the errno store, i.e. attempts to stop 0x22 being live in r1:
+   12.  `*(volatile u32 *)&g_02153FAC = 0x22u;`
+   13.  `extern volatile u32 g_02153FAC;`
+   14.  `extern int g_02153FAC;` (signed)
+   15.  `extern u32 g_02153FAC[1];` with `g_02153FAC[0] = 0x22;`
+   16.  `g_02153FAC = 34;` (decimal, same value, different token)
+  on the control flow:
+   17.  `if (err == 0) goto ok; g_02153FAC = 0x22; return -1; ok: ...`
+        -- unlike the note's rejected guard inversion this keeps the
+        predicated block and the 148 bytes, and is still exactly 1 out
+
+Seventeen spellings total across the two passes.  The fold is in the
+back end's constant-reuse pass and no source-level spelling of either the
+stored 0x22 or the returned -1 reaches it: the two values differ by 0x23,
+mwccarm notices, and it notices whatever the C calls them.
+
+Confirmed again that neither pin helps, for the reason the note gives: the
+image predicates the error block (the 1.1p1 shape) AND rematerialises the
+constant (the 2.0 shape).  Not filed.
+
+==============================================================================
+2026-09-21, second closer lane: still one instruction, permuter sweep added
+==============================================================================
+
+REPRODUCED from the recipe above, with the previous lane's correction applied
+(`buf[0] = a0;` BEFORE `buf[1] = 0;`): 148 bytes under `--cc 1.1p1 --arm`,
+all three relocation sites resolving, and exactly ONE concrete instruction out
+
+  * +0070    mvnne r0, #0            | subne r0, r1, #0x23
+
+Recorded here because the note carries no source file: the locals are
+`u32 len; u32 sign; u32 err; u32 buf[2]; int r;` in that order, the call is
+`func_02095B3C(mode, 0x7FFFFFFFu, (u32)func_020946D8, buf, &len, &sign, &err)`
+with prototype `int (u32, u32, u32, u32 *, u32 *, u32 *, u32 *)`, and the
+signature is `int func_02095EAC(u32 a0, u32 *a1, u32 mode)`.
+
+PERMUTER, two seeds:
+  `--mode hill --budget 40 --seed 1`   14 compiles, best = baseline at 3
+  `--mode random --budget 40 --seed 3` 41 compiles, best = baseline at 3
+
+(3 reported = the one instruction's three differing bytes.)  Fifty-five
+compiles; every ranked variant is 148/3 across `decl-join`, `decl-swap`,
+`volatile-param`, `swap'!='` and two-mutation pairs.  One `decl-swap@L28` is
+7, i.e. worse -- the local order is load-bearing for the stack layout, as the
+note's recipe says.
+
+FOUR STRUCTURAL SPELLINGS ON TOP, all on the ORDER of the two constants
+rather than on either one's spelling, which is the angle the note's seventeen
+had not taken (they all varied how -1 or 0x22 is written; these vary which is
+defined first):
+ 18.  `r = -1;` assigned BEFORE the errno store, `return r;` after it -- 3.
+ 19.  `volatile int m = -1;` in the arm, errno stored, `return m;` -- 160
+      bytes, 72 out.  The volatile forces a stack slot and re-lays the tail.
+ 20.  the -1 derived from a local that is live but unrelated,
+      `return ~(int)(len - len);` -- 3.
+ 21.  a plain `int m;` assigned -1 before the store, copied to `r` after it,
+      `return r;` -- 3.
+
+Twenty-one spellings total across the three passes.  Defining the -1 first
+does not help: mwccarm's constant-reuse pass runs after linearisation and sees
+the two values differ by 0x23 whatever order the source defines them in, and
+the only spelling that breaks the fold breaks the frame with it.
+
+Neither pin helps, for the reason the note gives (the image predicates the
+error block AND rematerialises the constant; no front end in the collection
+does both), so no probe was repeated.  Not filed: DIFF, by rule 6.
+re-verified 2026-09-21: no recoverable source in this note
+
+==============================================================================
+2026-09-22, wave 7 pseudo-family lane (pkt_020949F4): permuter exhausted
+==============================================================================
+
+Reproduced from the recipe above with the previous lane's correction
+(`buf[0] = a0;` before `buf[1] = 0;`): 148 bytes, three relocation sites all
+resolving, exactly ONE concrete instruction out at +0x0070,
+`mvnne r0, #0` against `subne r0, r1, #0x23`.  Third independent reproduction.
+
+`--explain` prints NO register-substitution map at all -- baseline
+`DIFF asm=10 bytes-out=3 size=148/148` and nothing else.  That is itself the
+finding: this residue is not an allocation tie, so the engine the permuter is
+built for has no purchase on it, which is consistent with the previous lane's
+55-compile result and with the diagnosis in the prose above.
+
+PERMUTER, 2132 compiles this pass on top of the previous lane's 55:
+  `--mode hill   --budget 800  --jobs 8 --types`   132 mutations tried,
+      "no single mutation improves"
+  `--mode anneal --budget 2000 --jobs 8 --types`   2000 compiles, 83s,
+      two plateau drifts, best never moved off the baseline
+Every one of the 2132 is 148/3.  With `--types` enabled this pass swept the
+integer type of every local and parameter as well, which the previous lane's
+run did not.
+
+FOUR FURTHER SPELLINGS BY HAND, none of them tried by the earlier passes,
+all still 3:
+ 22.  the whole function returned as `u32` with `return 0xFFFFFFFFu;` and the
+      negation as `r = (u32)(-(int)r);` -- an unsigned constant node rather
+      than a signed one, in case the fold is typed.  148/3.
+ 23.  `extern int g_02153FAC;` (signed errno).  148/3.
+ 24.  `int mode` rather than `u32 mode` -- the lever that closed
+      func_02094A60 two addresses away (see that file's header).  148/3.
+ 25.  the 0x22 through a block-local enum constant,
+      `{ enum { E = 0x22 }; g_02153FAC = E; }`.  148/3.
+Also re-measured: `extern u8 g_02153FAC;` is 4 out, WORSE (the byte store
+costs its own instruction), and inverting the guard so the error block is the
+fall-through is 152 bytes and 45 out, confirming the earlier lane's finding
+that the predicated block is what holds the size.
+
+TWENTY-FIVE SPELLINGS AND ~2200 PERMUTER COMPILES ACROSS FOUR LANES.  The
+conclusion does not change and this note should be treated as closed: the two
+constants differ by 0x23, mwccarm's constant-reuse pass runs after
+linearisation and notices whatever the C calls them, and the only front end in
+the collection that rematerialises the constant (../2.0/sp2) refuses to
+predicate the error block, which costs nine instructions instead of one.
+
+/* best source, 148 bytes against 148, 3 concrete bytes out, 1.1p1 */
+/* the source is the one the previous lane's section quotes in full:
+   `int func_02095EAC(u32 a0, u32 *a1, u32 mode)`, locals
+   `u32 len; u32 sign; u32 err; u32 buf[2]; int r;` in that order,
+   `buf[0] = a0;` before `buf[1] = 0;`, the call
+   `func_02095B3C(mode, 0x7FFFFFFFu, (u32)func_020946D8, buf, &len, &sign, &err)`. */
+
+2026-09-22, wave 9: CLOSED for the wave-9 rows.  0x02095B3C, 0x02095EAC,
+0x02096004, 0x020966B0, 0x02096774, 0x02096990 and 0x02096ED0 are now EXACT
+under 1.1p1 (0x02096594 and 0x020965B4 are NOT among them and stay open), all
+from the Metrowerks ansi_fp.c / strtoul.c source shapes: src/matched/
+func_02095B3C.c (__strtoul), func_02095EAC.c (strtoul: `value = ULONG_MAX;
+errno = ERANGE;` in the if-arm, `else if (negative)`, one return -- the fold
+never happens when the -1 is a definition of the result rather than a
+returned constant), func_02096004.c (__strtoull), func_020966B0.c (__ull2dec:
+`text[length++] = val % 10` is the "declined live-range split"),
+func_02096774.c (__timesdec), func_02096990.c (__two_exp, every string site
+resolves under the widened sole-ref class) and func_02096ED0.c (__minus_dec).
+The allocation-tie diagnoses recorded above were the wrong reading: the
+residues were source shape.  See docs/families/cluster_020949F4.h.

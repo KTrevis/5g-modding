@@ -1,0 +1,128 @@
+========================================================================
+pkt_02014D90 -- lane 2 of the 0-64 byte band: DIFF residues
+========================================================================
+
+------------------------------------------------------------------------
+func_02015590  0x02015590  (verdict DIFF       func_02015590 @ 02015590 (arm9, Thumb))
+------------------------------------------------------------------------
+
+harness output:
+
+    DIFF       func_02015590 @ 02015590 (arm9, Thumb)
+      compiler dsi/1.1p1  flags: -proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb
+      compiled 12 bytes, 1 relocation site(s)
+      relocations: 0 of 1 resolved
+        +0008 ABS32 g_04000448             -> unresolved: no address for 'g_04000448': not in the symbols: block, not an address-bearing name, not in layout/symbols_sdk.json
+      listing extent for the original: 16 bytes
+      note: listing says the original is 16 bytes, compiled 12
+      3 concrete byte(s) differ
+      offset     ORIGINAL @ 02015590                    | COMPILED                              
+      ------------------------------------------------------------------------------------------
+      * +0000    ldr r0, [pc, #8]                       | ldr r0, [pc, #4]                       
+        +0002    movs r1, #1                            | movs r1, #1                            
+        +0004    str r1, [r0]                           | str r1, [r0]                           
+      * +0006    add sp, #0x1b4                         | bx lr                                  
+      ~ +0008    pop {r4, r5, r6, r7, pc}               | movs r0, r0                            <- ABS32 g_04000448 [wildcard]
+      ~ +000A    mov r8, r8                             | movs r0, r0                            
+      legend: '*' concrete mismatch, '~' relocation field (wildcarded)
+
+C currently tried (scratch/scratch/w_02015590.c):
+
+    /*
+     * function: func_02015590
+     * address:  0x02015590
+     * packet:   pkt_02014D90
+     * region:   arm9
+     * compiler: 1.1p1
+     * flags:    -O4,p
+     * lang:     c99
+     * isa:      thumb
+     * status:   DIFF
+     */
+    
+    typedef unsigned char u8;
+    typedef unsigned short u16;
+    typedef unsigned int u32;
+    typedef signed short s16;
+    typedef signed char s8;
+    
+    extern volatile u32 g_04000448;
+    
+    void func_02015590(void)
+    {
+        g_04000448 = 1;
+        __asm__("");
+    }
+
+
+==========================================================================
+APPENDED, lane 3 of the 1025+ band (frontier probe)
+==========================================================================
+
+Rows of this packet: the Thumb entries 0x02014D90 (1984 code bytes, 946
+Thumb instructions) and 0x020155A0 (1022 code bytes, 479), plus 0x02015590
+(10 bytes, already documented above) and 0x020155A0's follower.
+
+VERTICAL SLICE, MEASURED (attest() over each row, src set so `matched`
+counts):
+
+  0x02014D90  5 call sites, 3 distinct targets, 0 capped.
+      +0x800  0x020155A0  label (2 witnesses outside the row)
+      0x020169D4, 0x02016FC8 both resolve `matched` -- pkt_02015F2C.json and
+      pkt_02016FC8.json already hold EXACT entries at those addresses.  The
+      13 pool words are all `literal`-attested; 0x02015438 = 0x0400044C and
+      0x020150B8 = 0x04000470 are hardware addresses spelled as integer
+      constants, so they raise no relocation at all.
+  0x020155A0  ZERO `bl` sites and zero `blx` in the row, 8 pool words, all
+      literal-attested (0x04000440, 0x04000450, 0x040004AC, 0x04000500 and
+      the four in-function constants 0xFFFA0000, 0xFFF80000, 0xFF000100,
+      0x010000C0).  It is a register writer: the whole body is str/strh to
+      the 0x04000xxx window with a few shape computations.
+
+VERDICT: both rows are attestation-clean and ISA-confirmed Thumb; neither was
+transcribed.  946 and 479 Thumb instructions are 1.6x and 3.5x the largest
+Thumb body this project has ever matched (604 bytes, 15 relocations), and the
+run's whole transcription budget went to two ARM bodies of the same packet
+family (see docs/notes/pkt_02031FE0.c.txt).  The blocking class is size, not
+evidence: 0x020155A0 is the cheapest row in this lane -- no call relocations
+at all, so a body that reproduces its bytes is EXACT on the first compile --
+and it should be the next thing attempted here.
+
+==========================================================================
+APPENDED, wave r8 lane small-3: 0x02015590 is a SPLIT ARTEFACT, not a body
+==========================================================================
+
+Re-derived from the image bytes, 2026-09-19.  The row's ten bytes are the
+fall-through tail of the function the worklist calls 0x02014D90, and no C
+function can carry them:
+
+    0201558C  f7ff fc00   bl #0x02014590      <- LAST instruction of 0x02014D90
+    02015590  0248        ldr r0, [pc, #8]    <- the "row" begins here
+    02015592  0121        movs r1, #1
+    02015594  0160        str r1, [r0]
+    02015596  6db0        add sp, #0x1b4
+    02015598  bdf0        pop {r4, r5, r6, r7, pc}
+    0201559A  46c0        mov r8, r8          <- padding
+    0201559C  04000448    .word 0x04000448
+
+  * the worklist's own cut agrees numerically: 0x02014D90 is listed as 2048
+    bytes with 1984 code bytes, i.e. it ends exactly at 0x02015590, and the
+    instruction immediately before the boundary is a `bl` that RETURNS, so
+    execution reaches 0x02015590 by fall-through;
+  * the `add sp, #0x1b4` / `pop {r4, r5, r6, r7, pc}` pair is that function's
+    epilogue, and a standalone function cannot emit a pop of registers it
+    never pushed nor an `add sp` with no matching frame.
+
+Compiled as a body in its own right, `*(volatile u32 *)0x04000448 = 1;` gives
+`ldr r0, [pc, #4]; movs r1, #1; str r1, [r0]; bx lr` (12 bytes with the pool
+word) against the original's 16: the two instructions that differ are exactly
+`+0006 add sp, #0x1b4` and `+0008 pop {r4, r5, r6, r7, pc}`, which the earlier
+DIFF table above already shows.  The 0x04000448 store itself is a plain
+integer constant, not a relocation (the frontier lane measured the same thing
+for 0x0400044C and 0x04000470 in this packet).
+
+Verdict: no source filed.  The address to report upstream is the spurious
+function start at 0x02015590 in layout/function_starts.txt (integrator's
+file); 0x02014D90's real extent is 0x02014D90..0x02015590 plus this tail, and
+the row contributes nothing that can be manifested.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_02014D90.c:27: declaration syntax error

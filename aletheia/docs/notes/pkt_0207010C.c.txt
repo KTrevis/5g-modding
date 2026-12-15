@@ -1,0 +1,284 @@
+pkt_0207010C - func_02070904, one scheduling swap
+================================================
+
+0x02070904, 68 bytes, ARM; one call site, to func_02070730 - which has NO
+witness outside this range (its only caller in the image is this function), so
+the best this file can reach is MATCH even when it is byte-correct.
+
+Body, from the listing:
+
+    void f(struct A *a, struct B *b, u32 n) {
+        func_02070730(b->f8, (u16)n, (int)b->f0 >> 12, a);
+        a->f10 = (a->f10 & ~0xc0000000u) | 0x40000000u;
+        a->f0 |= 8u;
+    }
+
+The argument setup reproduces exactly, including the `lsl #16` / `lsr #16` pair
+that the `(u16)n` narrowing costs.  What differs is scheduling of the last two
+statements: the original loads a->f10, masks, stores, and only THEN loads a->f0
+(`ldr r0,[r4,#0x10] / bic / orr / str / ldr r0,[r4] / orr #8 / str`), while this
+front end hoists the a->f0 load above the a->f10 read-modify-write and keeps both
+values in registers until the two stores.  19 concrete bytes, same size.
+
+The `a->hi = 1` bitfield spelling (a 2-bit field at bit 30, which is what the
+`bic #0xc0000000` + `orr #0x40000000` pair is) was tried and gives the same
+bytes for the mask, so the field access itself is not the problem; only the
+interleaving is.  Not filed, DIFF.
+
+The packet's other two small functions were not reached: 0x02070AFC (104) has an
+internal `loc_` (a mid-function label from a range-guard) and 0x02070B64 (116)
+is a five-call sequence; both are larger than they look and neither is a leaf.
+
+========================================================================
+wave r11 lane C: 0x02070524 (256 bytes, ARM) -- NOT TRANSCRIBED (budget)
+========================================================================
+
+First attempt on this row, abandoned to the lane budget before a C existed.
+No compiled comparison is claimed.  MAP from `match.py show --addr 0x02070524`
+(extent 0x02070524..0x02070624, 256 bytes, ARM):
+
+  * NO prologue at all: no `push`, no stack.  The function OPENS with its
+    exits -- `tst r1, #0x20000000` / `movne r0, r2` / `bxne lr`, so the
+    first source statement is an early return that replaces the result with
+    the third argument.  A leaf with three register arguments and four
+    `bx lr` epilogues (+0x08, +0x90, +0xA4, ...) at the ends of disjoint
+    arms.
+  * the whole body is one cascade of `tst`/`beq` on bits of r1, which is a
+    format/flag word: 0x20000000, 0xc0000000, 0x40000000, 0x10000000, then
+    `ands r2, r3, #3` and a two-bit `tst r3, #1` / `tst r3, #2` pair.
+  * the payload is a table gather and a weighted average: two pooled tables
+    indexed by <<2, then either `ldr` (32-bit samples) or `ldrsh` (16-bit
+    signed samples, on bit 0x10000000), then
+    `add r0, r2, r2, lsl #1` (= 3*a) / `add r0, r0, r1` /
+    `asr r0, r0, #2` -> `(3a + b) >> 2` in ONE expression, which is the
+    single strongest anchor in the row.
+  * `add r0, r0, r2` at +0x10 before the first `beq` is the accumulator
+    initialisation (`result = a + arg2`), so the tier is chosen first and
+    the average is computed per tier.
+
+Next attempt should write the `(3 * a + b) >> 2` arm first (it is six
+instructions and unambiguous), then build the flag cascade outward from it,
+with the early `tst #0x20000000` return first in source order.
+
+========================================================================
+wave r12 lane C: 0x02070524 (256 bytes, ARM) -- TRANSCRIBED, DIFF residue
+========================================================================
+
+Whole body written and compiled once per spelling (eight variants).  Pin
+dsi/1.1p1, `-O4,p -proc arm946e`, verbatim:
+
+  python tools/match.py one --src <f> --func func_02070524 --addr 0x02070524 \
+      --arm --cc 1.1p1 --flags "-O4,p -proc arm946e"
+
+No relocations at all (0 sites), so the row is EXACT the moment the bytes
+land: this is pure codegen.  Best body: 244 compiled against 256, 146
+concrete bytes differ, and the first 0x50 bytes are BYTE FOR BYTE identical.
+The skeleton that got there:
+
+    int func_02070524(u8 *data, u32 fmt, u32 ofs, u32 pos)
+    {
+        u32 lim;
+        u32 a, b;
+        s32 x, y;
+
+        if (fmt & 0x20000000)
+            return (s32)ofs;
+
+        data += ofs;
+
+        if ((fmt & 0xc0000000) == 0)
+            goto load;
+
+        lim = (u16)fmt;
+
+        if (fmt & 0x40000000) {
+            if (pos & 1) {
+                if (pos > lim) {
+                    pos = (lim >> 1) + 1;
+                    goto load;
+                }
+                pos >>= 1;
+                goto avg;
+            }
+            pos >>= 1;
+            goto load;
+        }
+
+        if ((pos & 3) == 0) {
+            pos >>= 2;
+            goto load;
+        }
+
+        if (pos > lim) {
+            pos = (pos & 3) + (lim >> 2);
+            goto load;
+        }
+
+        if ((pos & 1) == 0) {
+            pos >>= 2;
+            goto avg;
+        }
+
+        if (pos & 2) {
+            a = (pos >> 2) + 1;
+            b = pos >> 2;
+        } else {
+            a = pos >> 2;
+            b = (pos >> 2) + 1;
+        }
+
+        if (!(fmt & 0x10000000)) {
+            x = ((s32 *)data)[a];
+            y = ((s32 *)data)[b];
+        } else {
+            x = ((s16 *)data)[a];
+            y = ((s16 *)data)[b];
+        }
+        x *= 3;
+        x += y;
+        return x >> 2;
+
+    load:
+        if (fmt & 0x10000000)
+            return ((s16 *)data)[pos];
+        return ((s32 *)data)[pos];
+
+    avg:
+        if (!(fmt & 0x10000000)) {
+            x = ((s32 *)data)[pos];
+            y = ((s32 *)data)[pos + 1];
+        } else {
+            x = ((s16 *)data)[pos];
+            y = ((s16 *)data)[pos + 1];
+        }
+        return (x + y) >> 1;
+    }
+
+Settled by the bytes:
+
+  * the shared tails are real.  The image's LOAD block at +0xBC
+    (`tst r1,#0x10000000 / lslne r1,r3,#1 / ldrshne r0,[r0,r1] /
+    ldreq r0,[r0,r3,lsl #2] / bx lr`) is reached from FIVE sites and the AVG
+    block from two, so this front end only produces them when the arms end in
+    a real shared block: spelling the load/return out in every arm (variant 1)
+    compiled to 432 bytes with every tail duplicated, while `goto load` /
+    `goto avg` named labels reproduce the image's block set exactly.  The
+    LOAD block is instruction-for-instruction identical to the image's.
+  * `lim` is assigned AFTER the `(fmt & 0xc0000000) == 0` test, not declared
+    with an initialiser at the top: hoisting it above the early return costs
+    the row its first 0x18 bytes (`lsl ip,r1,#0x10 / lsr ip,ip,#0x10` appear
+    before `movne r0,r2`).
+  * the weighted arm's accumulate order is load-bearing: `x *= 3; x += y;`
+    gives the image's `add r0,r0,r1`; `(x * 3 + y)` and `(y + x * 3)` both
+    give `add r0,r1,r0` (the commutative-accumulator idiom).
+  * the weighted arm's index pair must be assigned in an if/else and the
+    loads/return written ONCE after it; duplicating the whole tail in both
+    arms (variants 2/3) makes the compiler branch over the else arm instead
+    of if-converting `tst r3,#2` into `lsrne/addne/lsreq/addeq`.
+
+RESIDUE (two spellings, both still open):
+
+  1. `pos >>= 2; goto load;` (+0x50) and `pos >>= 2; goto avg;` (+0x64) come
+     out as `lsreq r3,r3,#2` + `beq` (the shift predicated into the branch),
+     where the image has a bare `beq #+0x6C` / `beq #+0x64` to a SEPARATE
+     one-instruction block (`lsr r3,r3,#2`) that then falls into the shared
+     LOAD / jumps to AVG.  Two sites, 8 bytes.  Writing the arms with the
+     load/return duplicated instead (variant 6) does not merge — it goes the
+     other way: 308 compiled and the arm polarity flips (`bne`).
+  2. the AVG block's address form and its sum's register pair: the image does
+     `addeq r1,r0,r3,lsl #2 / ldreq r0,[r0,r3,lsl #2] / ldreq r1,[r1,#4]`
+     with the sum `add r0,r0,r1`, and every spelling here gets
+     `add r1,r3,#1 / ldreq r0,[r0,r1,lsl #2]` with the sum `add r0,r2,r0`.
+     Registering the two AVG values as fresh locals (`u`,`v`) and spelling the
+     tail `u += v; return u >> 1;` does not move it (variant 8), and a pointer
+     local `s32 *p = (s32 *)data + pos; x = p[0]; y = p[1];` takes it further
+     away (`ldreq r1,[r0,r3,lsl #2]!` writeback form), variant 7.
+
+Next attempt on this row should attack the AVG block's addressing form only
+(one change at a time): first try `y = ((s32 *)data)[pos] + 0;`-free spellings
+that force the `data + pos*4` address to be materialised, e.g.
+`y = *(s32 *)((u8 *)data + pos * 4 + 4);` with `x` written as the subscript
+form, since the image materialises the address for the SECOND load and then
+uses an immediate `#4` off it.  Do not re-run the duplicated-tail spelling.
+
+=====================================================================
+2026-09-21 -- ARM keyframe/animation subsystem, five functions worked
+=====================================================================
+
+The packet is one subsystem: a keyframe sampler family (0x0207010C u16,
+0x02070524 scalar u32/s16, 0x02070624 vector2), its driver 0x02070730, three
+near-identical slot-binding loops (0x02070360 / 0x02070830 / 0x02070948) and
+three small consumers (0x02070904, 0x02070A24, 0x02070AFC, 0x02070B64).
+
+Byte-correct, MATCH only:
+  0x02070904  src/pending/func_02070904.c
+              Blocked on evidence class `matched`: the single PC24 site is
+              the bl to 0x02070730, whose only branch in the image is this
+              one, so no `label` witness exists outside the compared range.
+              It unblocks the moment 0x02070730 reaches EXACT in a manifest.
+              Spelling note: BOTH struct fields the tail touches (+0x00 and
+              +0x10) must be `volatile`. With neither, or with only one,
+              mwcc hoists the +0x00 load above the +0x10 store and the last
+              five instructions reallocate.
+
+One shared codegen blocker, four functions, DIFF at exactly four bytes
+---------------------------------------------------------------------
+func_02070524, func_02070730, func_02070AFC and func_02070360 all reproduce
+every branch target, every register assignment and every instruction except
+one block, and each is exactly four bytes short.
+
+In every case the original spells a two-arm conditional as
+
+        <cond>eq  ...            /* the short arm, if-converted */
+        beq       join
+        <4 plain instructions>   /* the long arm, NOT if-converted */
+  join:
+
+while -O4,p if-converts BOTH arms, producing one fewer instruction:
+
+        <4 predicated instructions, ne>
+        <the short arm, eq>
+
+The four-instruction long arm sits exactly on this front end's
+if-conversion budget, and nothing tried moved it off:
+  - `goto` over the block with the label after it (the shared-exit idiom);
+  - the block's statements duplicated into each arm with its own `return`
+    (goes the other way: 12 bytes LONGER, the tail stops cross-jumping);
+  - the block ending in a `goto` to a join label with the tail written once;
+  - retyping the two narrowed locals u32 -> u16, which DOES produce the
+    `bne` skip the original has, but at the cost of a re-truncation
+    (`lsl #0x10 / lsr #0x10`) on every assignment: +16 bytes, not -4;
+  - splitting the narrowing into a named temporary re-assigned in place.
+
+For func_02070AFC the closest spelling is recorded in
+docs/notes/func_02070AFC.c.txt (100 of 104 bytes, first 0x40 exact, the sole
+PC24 to func_0206E62C resolves `label x9`). The same four-byte hole is at
++0x48 in func_02070AFC, +0xA0 in func_02070730, +0x8C in func_02070524 and
++0x6C in func_02070360.
+
+func_02070360 additionally has an unresolved guard spelling: the original
+exits the loop preamble with `cmp r0, #0 / popls`, and none of `== 0`
+(-> popeq), `(s32)x <= 0` (-> pople), `x < 1` (-> cmp #1 / poplo) or
+`u32 n = x; n <= 0` (-> popeq) reproduces the `ls`. All three relocations
+(MIi_CpuClear16 0x02082A48, func_0206E7EC 0x0206E7EC, data 0x020A8230)
+resolve cleanly, so the function is evidence-complete and only codegen-stuck.
+
+Two facts worth carrying forward
+--------------------------------
+  - func_0206E7EC takes TWO arguments. In func_02070360 the per-entry
+    pointer computed just before the call (r1) is not dead code; reading it
+    as a leftover costs the whole register plan (148 bytes instead of 208).
+  - the record pointer in func_02070730 is a local declared AFTER the three
+    parameter copies, which is what puts node/t/out in r7/r6/r5 and the
+    record in r4. Declared first, everything shifts one register.
+
+Untried in this run (oversized or out of budget): 0x0207010C (352 B),
+0x02070274, 0x02070434, 0x02070624, 0x02070830, 0x02070948, 0x02070A24,
+0x02070B64.
+
+Unlabelled follower: 0x02070BD8. `show --addr 0x02070B64` reports a 192-byte
+extent through 0x02070C24 while the worklist says 116; the run at 0x02070BD8
+(ldr r3,[pc,#0x40] ... bx lr, ending 0x02070C1C with a pool word at
+0x02070C20) is a separate leaf function with no `lr`-saving prologue and so
+no auto-label. It should be seeded into layout/function_starts.txt.
+re-verified 2026-09-21: no recoverable source in this note

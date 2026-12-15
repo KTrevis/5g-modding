@@ -1,0 +1,67 @@
+/*
+ * function: func_021FD14C
+ * address: 0x021FD14C
+ * packet: pkt_ov132_021FD14C
+ * region: ov132
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * followers: unlabelled leaves begin at 021FD208 and 021FD218.
+ * checks: 1 own allocator/sender/size definitions and SDK-copy matched callers reread; 2 D350/D2B8 reread, no closer twin; 3 unsigned-int s unchanged6, pointer s unchanged6; 4 reassigned q worsened176/121, allocator/inline/scope idioms read; 5 unfiltered directory/neighbours refreshed, no stack aggregate.
+ * wave78: FINAL retry exhausted; 4 one runs, best lead DIFF188/2246 retained,15/15 resolved. Permuter skipped for omitted D208/D218 followers. No leaves filed for a DIFF lead.
+ * renewed-pass: six compiles; lead188-byte DIFF6,15/15 resolved; q/s allocation-result colours r6/r4 instead of r4/r6; one manual inline scheduling variant used.
+ * permuter: skipped because224-byte extent includes omitted unlabelled D208/D218 followers; no historical search rerun.
+ * symbols:
+ *   func_020307B0 0x020307B0 arm
+ *   func_02030734 0x02030734 arm
+ *   func_02008468 0x02008468 thumb
+ *   func_020173E8 0x020173E8 thumb
+ *   func_02082D44 0x02082D44 arm
+ *   func_020399A8 0x020399A8 arm
+ *   func_0203D3F8 0x0203D3F8 arm
+ *   d_021FDE5C 0x021FDE5C data a4
+ */
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned char u8;
+typedef enum { SIZE_ZERO } Size;
+/* 021FC644 allocates and clears 0x1ac bytes; these fields are the copied block. */
+typedef struct {u16 heap;u8 pad[0x12a];u32 value;void *first,*second;char *buffer;u8 tail[0x70];} Owner;
+extern void func_020307B0(void *);
+extern void *func_02030734(u32,u32,int,const char *,u16);
+extern int func_02008468(void);
+extern u32 func_020173E8(void);
+extern void func_02082D44(void *,void *,u32);
+extern void *func_020399A8(void);
+extern u32 func_0203D3F8(u32,u32,u32,u32,u32,u32,u32,u32);
+extern const char d_021FDE5C[];
+static inline void Copy(void *src, void *dst, unsigned long size)
+{
+    func_02082D44(src,dst,size);
+}
+u32 func_021FD14C(Owner *p)
+{
+    Size m;
+    u32 n;
+    unsigned long s;
+    char *q;
+    u32 h;
+    if(p->buffer) func_020307B0(p->buffer);
+    m=func_02008468();
+    n=func_020173E8();
+    q=func_02030734(p->heap,m+4+n,0,d_021FDE5C,0x533);
+    p->buffer=(char *)q;
+    m=func_02008468();
+    s=(unsigned long)(q+4);
+    Copy(&p->value,(void *)q,4);
+    n=func_02008468();
+    Copy(p->first,(void *)s,n);
+    n=func_020173E8();
+    Copy(p->second,(void *)(s+m),n);
+    h=(u32)func_020399A8();
+    m=func_02008468();
+    n=func_020173E8();
+    return func_0203D3F8(h,0xff,0x1101,m+4+n,(u32)p->buffer,1,0,1);
+}

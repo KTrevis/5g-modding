@@ -1,0 +1,99 @@
+/*
+ * function: func_02162AA4
+ * address:  0x02162AA4
+ * packet:   pkt_ov010_02162AA4
+ * region:   ov010
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ *
+ * blocker: DIFF45, compiled190 versus extent196. The long cache restores
+ * final n stack reload; two branch-to-next stubs remain omitted (plus pad).
+ * checks: 1 leaf with no calls, fifth slot is ldrh; 2 current matched 02162C84/02162D90 use u16 n, no closing twin; 3 enum Direction plus const u16 n DIFF45/190; 4 inline/enum/branch idioms read, flip helper unchanged; 5 unfiltered idiom listing and current neighbours reread, no aggregate local.
+ * search: once300 --types emitted baseline DIFF45/190 agrees with one;
+ * best115/194 rejected: tmp/tmp1 assigned before case2 are bypassed by
+ * direct case dispatch, which reads uninitialized tmp1. Search spent.
+ * Original int cache42/186 retained in aa4-r1.log; this source is nearer
+ * in size and reproduces the original final ldrh from its parameter slot.
+ * evidence: scratchpad/overlay-newpass-20261003-w75/R5/aa4-*.log.
+ * final-retry: w76 R3 exhausted: shared goto flip DIFF99/188; inline flip DIFF45/190; enum Half DIFF45/190; final type check DIFF45/190. Four one calls; old once300 remains spent.
+ * evidence-final: scratchpad/overlay-newpass-20261003-w76/R3/; every invocation exited before its complete verdict was read.
+ * symbols:
+ */
+typedef unsigned short u16;
+u16 func_02162AA4(int v, int m, int flag, int dir, u16 n)
+{
+  int b;
+  int a;
+  int c;
+  unsigned hw;
+  unsigned h;
+  int d;
+  long w;
+  if (v == 0)
+    return 0;
+  b = (v & 0xf0) >> 4;
+  a = v & 0xf;
+  c = (v & 0xf00) >> 8;
+  if (((((c == 0) && (m == 3)) || ((c == 1) && (m == 2))) || ((c == 3) && (m == 0))) || ((c == 2) && (m == 1)))
+    a = (b - 1) - a;
+  if (flag != 0)
+  {
+    switch (dir)
+    {
+      case 0:
+        if (((unsigned) (c - 2)) <= 1)
+        a = (b - 1) - a;
+        break;
+
+      case 1:
+        if (((unsigned) c) <= 1)
+        a = (b - 1) - a;
+        break;
+
+      case 2:
+        a = (b - 1) - a;
+        break;
+
+    }
+
+  }
+  w = n;
+  h = ((unsigned) b) / 2;
+  d = w - b;
+  hw = ((unsigned) w) / 2;
+  if (d != 0)
+  {
+    if ((d % 2) != 0)
+    {
+      do
+      {
+        if ((w % 2) != 0)
+        {
+          if (a >= h)
+            break;
+          h = h - 1;
+        }
+        else
+        {
+          if (a > h)
+            break;
+          a = (hw - 1) + (a - h);
+          goto clamp;
+        }
+      }
+      while (0);
+    }
+    a = hw + (a - h);
+  }
+  clamp:
+  if (a < 0)
+    a = 0;
+  else
+    if (a >= n)
+    a = w - 1;
+
+  return a;
+}

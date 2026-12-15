@@ -1,0 +1,66 @@
+/*
+ * function: func_021B7368
+ * address: 0x021B7368
+ * packet: pkt_ov133_021B7368
+ * region: ov133
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * isa: thumb
+ * status: DIFF
+ * checks: W78 1 own BA188/19C/100/21C/218 and F4EB4 definitions reread; 2 current8140/8254 neighbours refreshed; 3 unsigned id unchanged4, previous const Context failure not repeated; 4 enum manager offset worsened62, named const Managers binding unchanged4, relevant stack/constant idioms read; 5 complete idiom directory/current neighbours refreshed, declared Vec stack object already correct. Prior permuter300 consumed, not repeated.
+ * residual: W78 DIFF4, compiled240/original240, 17/17 resolved; manager-offset load and Vec.y store swap at +98/+9A. Four one runs; three nonshrinking changes stopped iteration, best original retained; FINAL retry-exhausted.
+ * symbols:
+ *   func_021B7458 0x021B7458 thumb ov133
+ *   func_021BA188 0x021BA188 thumb ov133
+ *   func_021BA19C 0x021BA19C thumb ov133
+ *   func_021BA100 0x021BA100 thumb ov133
+ *   func_021BA21C 0x021BA21C thumb ov133
+ *   func_021BA218 0x021BA218 thumb ov133
+ *   func_021F4EB4 0x021F4EB4 thumb ov112
+ *   _fflt 0x0209BDBC arm
+ *   _fadd 0x0209C95C arm
+ *   _fsub 0x0209CB8C arm
+ *   _ffix 0x0209C494 arm
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef struct { int x,y,z; } Vec;
+typedef struct { u16 id; u16 pad; int a,b,c,d; } Record;
+typedef struct { u8 prefix[0xa8]; u16 count,pad; Record records[]; } Context;
+typedef struct { u8 prefix[0x1820]; void *manager; u8 gap[0x60]; void *display; } Managers;
+extern void func_021B7458(void *, int *);
+extern u16 func_021BA188(char *);
+extern u8 *func_021BA19C(unsigned int, void *, u8 *, int *);
+extern void func_021BA100(u8 *, u8 *);
+extern void func_021BA21C(u8 *, const u8 *);
+extern unsigned int func_021BA218(u8 *);
+extern void func_021F4EB4(unsigned int, unsigned int, short, short);
+void func_021B7368(Context *ctx, int id)
+{
+    int pos[2];
+    Vec v;
+    Record *record;
+    u8 i;
+    u8 *e;
+    const u8 *p = (const u8 *)ctx;
+    record = 0;
+    for (i = 0; i < ctx->count; i++) {
+        if (ctx->records[i].id == id) {
+            record = (Record *)&ctx->records[i];
+            break;
+        }
+    }
+    if (record) {
+        func_021B7458((void *)p, pos);
+        if (pos[0] > 0) v.x = (int)(0.5f + (float)(pos[0] << 12));
+        else v.x = (int)((float)(pos[0] << 12) - 0.5f);
+        if (pos[1] > 0) v.y = (int)(0.5f + (float)(pos[1] << 12));
+        else v.y = (int)((float)(pos[1] << 12) - 0.5f);
+        v.z = 0xa000 - (func_021BA188(((const Managers *)p)->manager) << 10);
+        e = func_021BA19C(*(u16 *)p, ((const Managers *)p)->display, (u8 *)record, (int *)&v);
+        func_021BA100(((const Managers *)p)->manager, e);
+        func_021BA21C(e, (const u8 *)pos);
+        func_021F4EB4((int)((const Managers *)p)->display, (int)func_021BA218(e), 4096, 4096);
+        record->c = 1;
+    }
+}

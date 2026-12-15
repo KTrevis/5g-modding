@@ -1,0 +1,54 @@
+/*
+ * function: func_021B96D8
+ * address: 0x021B96D8
+ * packet: pkt_ov133_021B96D8
+ * region: ov133
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * isa: thumb
+ * status: DIFF
+ * checks: W78 1 own BA184/258/20C/208, ARM9 unit0200A3FC and ov1125450 definitions rechecked; 2 current95AC/9784 agree; 3 unsigned-long index explicitly narrowed u16 DIFF7/172, const p DIFF154/176; 4 index function scope DIFF7/172, early slot/index declaration order DIFF10/172, function/block/stack-slot/extra-inline idioms read; 5 complete directory and current95AC/9784 refreshed; ordinary spills, no stack aggregate. No remaining scheduling sweep permitted.
+ * retry: FINAL W78 retry exhausted; 5 one runs; three nonshrinking hypotheses plus const check. Earlier permuter300 consumed and not repeated.
+ * residual: DIFF7/172; only index and slot spill homes swapped at sp+0/sp+4; baseline C retained.
+ * symbols:
+ *   func_0200A628 0x0200A628 thumb
+ *   func_0200A604 0x0200A604 thumb
+ *   func_021BA184 0x021BA184 thumb ov133
+ *   func_021BA258 0x021BA258 thumb ov133
+ *   func_021BA20C 0x021BA20C thumb ov133
+ *   func_021BA208 0x021BA208 thumb ov133
+ *   func_021F5450 0x021F5450 thumb ov112
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef signed short s16;
+typedef struct { u8 index, pad; u16 id; s16 value; } Slot;
+extern u8 *func_0200A628(void *);
+extern void func_0200A604(void *);
+extern void *func_021BA184(char *);
+extern unsigned int func_021BA258(char *);
+extern unsigned int func_021BA20C(u8 *);
+extern unsigned int func_021BA208(u8 *);
+extern u8 *func_021F5450(u8 *, int);
+void func_021B96D8(u8 *p)
+{
+    u8 *table = func_0200A628(*(void **)(*(u8 **)(p + 4) + 8));
+    u8 *e;
+    u8 i = 0;
+    Slot *slot;
+    func_0200A604(*(void **)(*(u8 **)(p + 4) + 8));
+    e = func_021BA184(*(void **)(p + 0x1824));
+    while (e && i < 8) {
+        u16 index;
+        index = func_021BA258((char *)e);
+        func_021F5450(*(u8 **)(p + 0x1880), index);
+        slot = (Slot *)(table + i * 6);
+        slot->index = index;
+        slot->id = *(u16 *)func_021BA20C(e);
+        slot->value = *(s16 *)(*(u8 **)(*(u8 **)(p + 4) + 4) + index * 6 + 0x16);
+        *(u16 *)(*(u8 **)(*(u8 **)(p + 4) + 4) + index * 6 + 0x14) = *(u16 *)func_021BA20C(e);
+        *(u8 *)(*(u8 **)(*(u8 **)(p + 4) + 4) + index * 6 + 0x18) = i;
+        e = (u8 *)func_021BA208(e);
+        i++;
+    }
+}

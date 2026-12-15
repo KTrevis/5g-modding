@@ -1,0 +1,45 @@
+/*
+ * function: func_021F4510
+ * address:  0x021F4510
+ * packet:   pkt_ov055_021F4510
+ * region:   ov055
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * prior checks: 1 no callees; 2 no twin; 3 const tables (pulls the ldrb up, matches original) and const struct pointer tried, stores then come out [4] before [0]; 4 none fits; 5 n/a
+ * checks: 1 no callees; 2 ov055 43D8 supplies a u16 index, refreshed 054/055/056 no twin; 3 signed byte tables gave 6 bytes (ldrsb), unsigned const tables retained; 4 field setter inline unchanged 4, chained zero assignment worse 22; 5 refreshed idioms/neighbours, no stack object. W75 first permuter300 baseline DIFF4, best DIFF2 required forbidden volatile pointer, rejected; no repeat. Next: source type for the two zero fields.
+ * final-retry: W76 R16, 3 iteration + 1 check3. Signed zero fields and caller-proven u32 index retain DIFF4/32; enum zero grows36/DIFF23; const slot pointer with u32 index unchanged4. Stop after three nonshrinks. Checks1 no callees; 2 current 43D8 declares u32 index and passes (u16)i, no twin; 3 u32 index and top-level const compiled unchanged; 4 enum-zero idiom tried, worse; 5 refreshed idioms/neighbours, no stack object. Earlier permuter300 consumed, not repeated. Final retry exhausted; retain best below.
+ * history: W57 five fixed runs; const tables, const struct pointer and source-order swaps already consumed. W75 four fixed runs, baseline explain, first permuter300 consumed. Fixed one resolves both sole-ref tables; permuter scorer reports two unresolved, although its concrete baseline agrees DIFF4/32. Do not repeat the search.
+ *
+ * Originally an unlabelled leaf found while working func_021F43D8, which
+ * resolves it as sole-ref/code so it is not a blocker). Fills an 8-byte slot
+ * from two byte tables. Original: ldr pool, movs r3,#0, ldrb r2,[r2,r1],
+ * strh r3,[r0], strh r1,[r0,#4], strb r2,[r0,#2], ldr pool2, strh r3,[r0,#6],
+ * ldrb r2,[r2,r1] (r2 not r1), strb r2,[r0,#3].
+ * Best (const u8 tables, struct S {u16 a; u8 b; u8 c; u16 d; u16 e;}): loads
+ * hoisted right, but strh [4] is emitted before strh [0] and the last ldrb
+ * lands in r1 instead of r2. Source-order swaps did not change either.
+ *
+ * symbols:
+ *   d_021F45E0  0x021F45E0  data  a1
+ *   d_021F45D0  0x021F45D0  data  a1
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+
+extern const u8 d_021F45E0[];
+extern const u8 d_021F45D0[];
+
+typedef struct { u16 a; u8 b; u8 c; u16 d; u16 e; } S;
+
+void func_021F4510(S *s, u16 i)
+{
+    s->a = 0;
+    s->d = i;
+    s->b = d_021F45E0[i];
+    s->e = 0;
+    s->c = d_021F45D0[i];
+}

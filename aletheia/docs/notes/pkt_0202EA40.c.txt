@@ -1,0 +1,203 @@
+DIFF residue: func_0202EA40 @ 0x0202EA40 (arm9, Thumb, 204 bytes)
+packet: pkt_0202EA40
+
+Verdict: DIFF, compiled 188 against 204, first concrete difference at +0x22.
+Nothing attests badly: both relocation sites resolve (the call at +0xB8 by
+`label` x8, the table word g_020A1B38 at +0xC0 by `literal` x113), so this
+row is a pure codegen wall, not an evidence wall.
+
+What the function is: a 5-bit-per-channel (BGR555) cross-fade of one row
+onto another.  A phase word at p->+0x10 advances by 0x400 with a wrap at
+0x10000 (storing phase - 0xFC00), the phase>>4 pairs index a *signed*
+halfword table at 0x020A1B38, and (table[..] + 0x1000) / 2 -- the signed
+divide by two, `lsrs #0x1f / adds / asrs #1` -- is the fade scale.  The loop
+walks p->count pixels of p->src and p->dst and writes
+`(red << 10) | (green << 5) | blue`, each channel
+`(u8)(c_a + (((c_b - c_a) * scale) >> 12))`, then tail-calls func_02061CA4
+(p->unk14, p->unk0c * 2, p->out, p->count * 2).
+
+Byte-identical in the current source: the prologue, the whole phase head
+including both arms' stores and the `b` to the join, the reload of p->phase
+for the table index, the table load, the signed halve, and the loop entry
+test (everything through +0x20).
+
+The residue from +0x22 on is a register-allocation chain, not a logic error:
+
+  ORIGINAL @ +0022   movs r5, #0        <- loop counter i
+  COMPILED           movs r6, #0
+  ... everything downstream shifts by one register (r6 holds the red<<10
+  accumulator in the original, r5 here) and the pool word's displacement
+  moves with it (+0x90 vs +0x88), which is also why the body comes out 16
+  bytes short at 188.
+
+Spellings tried for the counter/declaration order (all reproduce the head
+and all leave i in r6): `u32 i` declared first with `s32 scale` second;
+`scale` first and `i` second (kept, it is what puts scale in r4);
+`for (i = 0; i < p->count; i++)` with the bound re-read per iteration, which
+is what the original's re-load of p->+0xE at the loop bottom shows (the
+stores through p->out force the reload).  The `(u8)` masks on each channel
+are load-bearing: without them the `lsls #0x18 / lsrs #0x18` pairs and the
+green `lsls #0x18 / lsrs #0x13` (a `(u8)green << 5`) disappear.
+
+THE SOURCE AS IT STANDS (head through +0x20 byte-identical, 188 of 204)
+
+/*
+ * function: func_0202EA40
+ * address:  0x0202EA40
+ * packet:   pkt_0202EA40
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DRAFT
+ *
+ * symbols:
+ *   g_020A1B38  0x020A1B38  data
+ *   func_02061CA4  0x02061CA4  arm
+ *
+ * DRAFT: 5-bit BGR555 cross-fade of a source row onto a destination row with
+ * a decaying scale taken from a signed table, then a tail call on the output
+ * row.  All sites resolve (the one pool word has 113 witnesses, the call 8).
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef signed short s16;
+typedef unsigned int u32;
+typedef signed int s32;
+
+struct Row {
+    u16 *src;
+    u16 *dst;
+    u16 *out;
+    u16 unk0c;
+    u16 count;
+    u16 phase;
+    u32 unk14;
+};
+
+extern s16 g_020A1B38[];
+extern void func_02061CA4(u32, u32, u16 *, u32);
+
+void func_0202EA40(struct Row *p)
+{
+    s32 scale;
+    u32 i;
+    s32 a;
+    s32 b;
+    s32 r;
+    s32 g;
+    s32 bl;
+
+    if (p->phase + 0x400 >= 0x10000) {
+        p->phase = p->phase - 0xFC00;
+    } else {
+        p->phase = p->phase + 0x400;
+    }
+
+    scale = (g_020A1B38[((p->phase >> 4) << 1) + 1] + 0x1000) / 2;
+
+    for (i = 0; i < p->count; i++) {
+        a = p->src[i];
+        b = p->dst[i];
+        r = (u8)(((a >> 10) & 0x1f)
+                 + (((((b >> 10) & 0x1f) - ((a >> 10) & 0x1f)) * scale) >> 12));
+        bl = (u8)((a & 0x1f)
+                  + ((((b & 0x1f) - (a & 0x1f)) * scale) >> 12));
+        g = (u8)(((a >> 5) & 0x1f)
+                 + (((((b >> 5) & 0x1f) - ((a >> 5) & 0x1f)) * scale) >> 12));
+        p->out[i] = (u16)((r << 10) | (g << 5) | bl);
+    }
+
+    func_02061CA4(p->unk14, p->unk0c * 2, p->out, p->count * 2);
+}
+re-verified 2026-09-21 by tools/match.py: DIFF, 188 bytes against 204, 120 concrete bytes out, 1.1p1
+
+================================================================
+APPENDED 2026-09-22, family wave 6 (blink_palanm.c): permuter pass
+================================================================
+
+/* best source, 188 bytes against 204, 120 concrete bytes out, 1.1p1 */
+
+The source above was re-verified unchanged (DIFF, 188/204, 120 bytes out)
+and then put through the AST permuter.  It does not close, and the residue
+is NOT the single-register tie the note's prose suggests.
+
+    python3 tools/permuter.py --src <src> --func func_0202EA40 \
+        --addr 0x0202EA40 --thumb --explain
+    baseline  DIFF   asm=3530  bytes-out=120  size=188/204
+    register substitutions (image -> compiled), by count:
+      r0   -> r1    x15
+      r0   -> r5    x10
+      r1   -> r3    x5
+      r1   -> r0    x4
+      r5   -> r6    x3
+      r6   -> r0    x3
+      r1   -> r5    x1
+      r3   -> r1    x1
+
+Eight distinct substitutions with r0 splitting two ways is a GENERAL
+reshuffle of the loop body, not a swapped pair.  The note's account ("the
+counter lands in r6 instead of r5 and everything downstream shifts by one")
+understates it: the sixteen-byte shortfall is a differently shaped loop
+body, not a displaced pool word alone.  --explain is the cheap way to tell
+these apart and is worth running before any further hand sweep here.
+
+    --mode hill --budget 800 --jobs 8 --types
+      best DIFF asm=6300 bytes-out=169 size=204/204
+      mutations: temp(tmp=((b & 0x1f) - (a & 0x1f)) ; type:ret-var(p) ;
+                 temp(tmp1=b >> 10) ; temp(tmp2=p->phase - 0xFC00)
+    --mode anneal --budget 3000 --jobs 8 --types
+      best DIFF asm=6610  bytes-out=167 size=204/204
+      mutations: decl-order(g<->bl) ; addr(bl) ; temp(tmp=(b >> 5) & 0x1f) ;
+                 temp(tmp1=(b & 0x1f) - (a & 0x1f)) ; expand(tmp x1) ;
+                 temp(tmp2=a & 0x1f) ; commute(&) ; temp(tmp3=(b >> 5) & 0x1f) ;
+                 temp(tmp4=(tmp1 * scale) >> 12) ; ... ; type:l(a:s32->u16)
+      3000 compiles in 168s
+
+Every candidate that closed the sixteen-byte size gap did so by inflating
+the body and came out with MORE concrete bytes wrong (167-176 against the
+baseline's 120).  Nothing in the mutation table reaches the loop's shape.
+
+Reading for the next lane: the levers left are the ones outside the
+permuter's table, in the same class as the two that closed functions in the
+earlier permute.py field report -- a statement fusion in the channel
+expressions, or a different decomposition of the three channels (for
+instance computing the three deltas together before any of the additions, or
+hoisting the shared `(x >> k) & 0x1f` into a small inlined helper, which
+docs/idioms/four-shift-pairs-for-one-offset-are-an-inlined-u16-helper.md
+describes).  The head through +0x20 is byte-identical and should be left
+alone; all of the work is in the loop body.
+
+permuter best result line:
+  best      DIFF   asm=6610  bytes-out=167  size=204/204
+  (baseline, which remains the best real source: DIFF asm=3530 bytes-out=120 size=188/204)
+
+================================================================
+APPENDED 2026-09-23, wave 13 (blink_palanm.c): CLOSED, EXACT*,
+src/matched/func_0202EA40.c
+================================================================
+
+Two things the previous passes could not see:
+
+1.  THE EXTENT WAS WRONG, which poisoned the permuter's size term.  The
+    listing runs to 0x0202EB0C, but 0x0202EB04..0x0202EB0A is a separate
+    unlabelled leaf (`movs r1, #0 / strh r1, [r0, #0x10] / bx lr`, the
+    phase reset), now src/matched/func_0202EB04.c (EXACT).  The real
+    function is 196 bytes: the "188 against 204" of the sections above was
+    8 bytes short, not 16.  With a scratch wrapper that tells the permuter
+    196 (tools/ untouched), --mode hill --budget 800 --types reached 196/196
+    at 96 out via expand(bl) ; type:l(b:s32->u16), which pointed at both
+    levers below.
+
+2.  THE LEVERS.  (a) the pixels are u16 locals (`u16 a; u16 b;`; an s32
+    dst pixel is 46 out); (b) the pack is `(r << 10) | (bl | (g << 5))`.
+    The image blends red, then blue, then green, and ORs blue with green<<5
+    before red<<10: the compiler evaluates the operand that is ORed LAST
+    first.  A 12-shape grid of the OR nesting found exactly two EXACT*
+    spellings, `(r << 10) | (bl | (g << 5))` and its commuted twin.
+
+EXACT* only because of the follower in (1); the 196 bytes are all right and
+both sites resolve (label x20, literal x191).  The same shape closed
+func_02021C20 in palanm.c on the same pass.

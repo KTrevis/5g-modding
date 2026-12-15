@@ -1,0 +1,581 @@
+pkt_02057C9C - DIFF evidence, 2026-09-21 (ARM lane, large-function slot)
+========================================================================
+
+func_02057C9C @ 0x02057C9C (460 bytes, arm9, ARM) - DIFF
+--------------------------------------------------------
+The packet's only row. 468 bytes compiled under `../1.2/sp2` against the
+original's 460 (331 concrete out), 432 under the default 1.1p1 (343 out). All
+six relocation sites resolve, every one of them `_s32_div_f` at 0x0209C0A4 by
+`label`, so this row is codegen alone: the moment the C lands it is EXACT, not
+MATCH.
+
+THE PROC IS arm7tdmi, and it is load-bearing. layout/proc_hints.txt puts
+0x02057C9C inside the census band `packet pkt_02057830  0x02057830 0x02058300
+... arm7tdmi`, and the bytes agree: all four exits are the ARMv4T pair
+`pop {r4, r5, r6, r7, r8, sb, sl, fp, lr}` then `bx lr` (0x02057CCC/0x02057CD0,
+0x02057D28/0x02057D2C, 0x02057D8C/0x02057D90, 0x02057E4C/0x02057E50), never
+`pop {..., pc}`. Compile with `flags: -O4,p -proc arm7tdmi`; `match.py one`
+does NOT read the header's flags line, so pass `--flags '-O4,p -proc arm7tdmi'`
+explicitly or the run silently uses arm946e and reports a different size.
+
+Caution on FRONTEND-PINS.md: its "3D rig unit" section says wave r8 measured
+`-proc arm946e` correct for the pkt_02057830 rows. That is falsified HERE by
+the epilogues, which are unambiguous. Quote the proc per row, measured.
+
+What the function is: a two-segment RGB555 colour keyframe blend.
+
+    func_02057C9C(struct Out *out, struct Ctx *ctx, s32 t)
+
+    ctx->f00  struct Node *   the live rig node; its u16 at +0x22 is the
+                              current colour
+    ctx->f08  struct Key *    the keyframe record
+    out->f36  u16             where the result is written, by all four exits
+
+    key +0x00 u16 c0    +0x02 u16 c1
+        +0x04 u8  t0    +0x05 u8  t1    +0x06 u8  t2    +0x08 u16 flags
+
+  t <  t0   -> out->f36 = k->c0                       (predicated, `lt`)
+  t <  t1   -> blend k->c0 towards node->col          (predicated exit, `eq`)
+  t <  t2   -> blend k->c1 towards node->col          (predicated exit, `eq`)
+  otherwise -> out->f36 = k->c1
+
+Each blend is the same five-bit-per-channel shape: mask the three channels of
+both colours with `& 0x1f` after an `asr` by 0 / 5 / 10, then per channel
+`base + (t - ta) * (target - base) / (tb - ta)`, the division being three
+separate `bl _s32_div_f` calls in the order BLUE, RED, GREEN (0x02057D44,
+0x02057D58, 0x02057D6C). The reassembly is `r | (g << 5) | (b << 10)`.
+
+TWO TELLS SETTLED FROM THE BYTES:
+
+  * The flag test is `lsrs r4, r4, #0x1f` at 0x02057CFC -- a LOGICAL shift --
+    after `lsl r4, r0, #0x1d`. So the flags field must be read into an
+    UNSIGNED variable: `s32 f` gives `asrs` and is wrong. When bit 2 of the
+    flags is clear the blend is skipped entirely and the (already masked and
+    reassembled) colour is stored by the predicated `eq` exit.
+  * Which colour that short-circuit exit writes is NOT the same in the two
+    segments. In the first it writes the NODE's colour (`orreq r1, sb, r7,
+    lsl #5` with sb/r7/r0 all derived from node->col at 0x02057CDC); in the
+    second it writes the KEY's c1 (`orreq r1, r7, r5, lsl #5` with r7 from
+    `ldrh r7, [r4, #2]` at 0x02057D9C). Writing the same one in both costs
+    the whole second half.
+  * In the first segment the three MASKS of the base colour land AFTER the
+    predicated exit (0x02057D14..0x02057D20) while the three SHIFTS land
+    before it; declaring all six as initialisers in one run reproduces this,
+    declaring the base's three after the `if` does not.
+
+THE RESIDUE, 8 bytes, and it is the frame. The image is
+`push {r4..fp, lr}` (NINE registers) plus `sub sp, sp, #4`, i.e. exactly one
+spill slot, and each of the four exits pays one `add sp, sp, #4`. Under
+`../1.2/sp2 -proc arm7tdmi` the same C gets the nine-register push and the
+`sub sp` -- the frame SHAPE is right, and offsets +0x30/+0x34, +0x8C/+0x90 and
++0xA4/+0xA8 line up byte for byte -- but the frame is `#0xc`, three words, so
+1.2 spills two more values than the image does. The image keeps all three
+division results live in registers (sb, r7, r0) across the two remaining
+calls; 1.2 spills one (`str r0, [sp]` at 0x02057D48's offset) and 1.1p1
+collapses the frame to `push {r3, r4, ...}` + `#0x1c` and loses 28 bytes.
+
+Measured, all on the same source, all at `-proc arm7tdmi`:
+  dsi/1.1p1      432 bytes, 343 concrete out
+  ../1.2/sp2     468 bytes, 331 concrete out   <- closest
+  (2.0 not probed: neither documented pin tell is present -- there is no kept
+   branch over a short predicated guard and no rematerialised constant; the
+   difference is one spill slot.)
+
+Also measured and WORSE, do not repeat: splitting each channel's shift and
+mask into two statements (492/412 under 1.2); folding the three blends into
+compound assignments on the base channels, `bb = bb + (num * (db - bb)) / den`
+and friends (444/322 under 1.2, 416/358 under 1.1p1); reordering the six
+channel declarations so the base's shifts precede the target's.
+
+Next thing to try: force the three division results to be consumed in the
+image's assembly order by writing the three `orr` terms as one expression
+rather than three named locals, which is what removes 1.2's need for a home
+for the first result.
+
+Not filed anywhere: DIFF. The source as it stood follows.
+
+    /*
+     * function: func_02057C9C
+     * address:  0x02057C9C
+     * packet:   pkt_02057C9C
+     * region:   arm9
+     * compiler: 1.1p1
+     * flags:    -O4,p -proc arm7tdmi
+     * lang:     c99
+     * isa:      arm
+     * status:   DIFF
+     *
+     * The skeleton-math band 0x02052000..0x02058000 is compiled
+     * `-proc arm7tdmi` (layout/proc_hints.txt, packet band pkt_02057830), and
+     * the epilogues here are the ARMv4T `pop {..., lr}` + `bx lr` pair that names
+     * that proc.
+     *
+     * Two-segment colour keyframe blend in RGB555: below the first key time the
+     * key's own colour is written out, between the first and second key times the
+     * key colour is interpolated channel by channel towards the rig node's live
+     * colour, between the second and third the second key colour is, and past the
+     * third the second key colour is written out. Bit 2 of the key's flag word
+     * short-circuits the interpolation to the live colour.
+     *
+     * symbols:
+     *   _s32_div_f       0x0209C0A4  arm
+     *
+     * Verified with:
+     *   python tools/match.py one --src src/matched/func_02057C9C.c \
+     *       --func func_02057C9C --addr 0x02057C9C --cc 1.1p1 --arm \
+     *       --flags '-O4,p -proc arm7tdmi'
+     */
+
+    typedef unsigned char  u8;
+    typedef unsigned short u16;
+    typedef unsigned int   u32;
+    typedef int            s32;
+
+    struct Key {
+        u16 c0;   /* +0x00 */
+        u16 c1;   /* +0x02 */
+        u8  t0;   /* +0x04 */
+        u8  t1;   /* +0x05 */
+        u8  t2;   /* +0x06 */
+        u8  pad7;
+        u16 flg;  /* +0x08 */
+    };
+
+    struct Node { u8 pad_00[0x22]; u16 col; };
+
+    struct Ctx { struct Node *node; u8 pad_04[4]; struct Key *key; };
+
+    struct Out { u8 pad_00[0x36]; u16 col; };
+
+    void func_02057C9C(struct Out *out, struct Ctx *ctx, s32 t)
+    {
+        struct Key *k = ctx->key;
+        s32 t0 = k->t0;
+        struct Node *n = ctx->node;
+        s32 t1 = k->t1;
+        s32 t2 = k->t2;
+
+        if (t < t0) {
+            out->col = k->c0;
+            return;
+        }
+        if (t < t1) {
+            s32 d = n->col;
+            u32 f = k->flg;
+            s32 b = k->c0;
+            s32 dg = (d >> 5) & 0x1f;
+            s32 db = (d >> 10) & 0x1f;
+            s32 dr = d & 0x1f;
+            s32 bg = (b >> 5) & 0x1f;
+            s32 bb = (b >> 10) & 0x1f;
+            s32 br = b & 0x1f;
+            s32 num, den, ob, orr, og;
+
+            if (((f << 29) >> 31) == 0u) {
+                out->col = (u16)(dr | (dg << 5) | (db << 10));
+                return;
+            }
+            num = t - t0;
+            den = t1 - t0;
+            ob = (num * (db - bb)) / den;
+            orr = (num * (dr - br)) / den;
+            og = (num * (dg - bg)) / den;
+            out->col = (u16)((br + orr) | ((bg + og) << 5) | ((bb + ob) << 10));
+            return;
+        }
+        if (t < t2) {
+            s32 b = k->c1;
+            s32 d = n->col;
+            u32 f = k->flg;
+            s32 bg = (b >> 5) & 0x1f;
+            s32 bb = (b >> 10) & 0x1f;
+            s32 br = b & 0x1f;
+            s32 dg = (d >> 5) & 0x1f;
+            s32 db = (d >> 10) & 0x1f;
+            s32 dr = d & 0x1f;
+            s32 num, den, ob, orr, og;
+
+            if (((f << 29) >> 31) == 0u) {
+                out->col = (u16)(br | (bg << 5) | (bb << 10));
+                return;
+            }
+            num = t - t1;
+            den = t2 - t1;
+            ob = (num * (bb - db)) / den;
+            orr = (num * (br - dr)) / den;
+            og = (num * (bg - dg)) / den;
+            out->col = (u16)((dr + orr) | ((dg + og) << 5) | ((db + ob) << 10));
+            return;
+        }
+        out->col = k->c1;
+    }
+re-verified 2026-09-21 by tools/match.py: DIFF, 408 bytes against 460, 345 concrete bytes out, 1.1p1
+
+==========================================================================
+2026-09-22, wave 7 (pseudo-family cluster pkt_02052F58).
+*** THE PROC CONCLUSION ABOVE IS WRONG.  arm946e, not arm7tdmi. ***
+DIFF, 460/460 SIZE-EXACT, 73 concrete bytes out (was 331).
+==========================================================================
+
+This note pins 0x02057C9C to `-proc arm7tdmi` from its four ARMv4T
+`pop {r4..fp, lr}` / `bx lr` exits, and warns that FRONTEND-PINS.md's
+arm946e for the pkt_02057830 rows "is falsified HERE by the epilogues".
+It is not.  Under the range's family pin, `../1.2/sp2`, the 1.2 front end
+emits the v4T return form at arm946e too -- the same correction that closed
+0x02053A60 this wave (docs/notes/pkt_02053A60.c.txt, appended section).
+
+Measured on THIS NOTE'S OWN SOURCE, unchanged:
+
+    ../1.2/sp2 -proc arm7tdmi   468 bytes, 331 concrete out  (this note)
+    ../1.2/sp2 -proc arm946e    460 bytes, 118 concrete out  <- SIZE-EXACT
+
+So the 8-byte "residue, and it is the frame" the note diagnoses as an extra
+spill slot is not a spill slot at all: it is the wrong proc.  At arm946e the
+frame is `push {r4..fp, lr}` + `sub sp, sp, #4`, exactly the image's, and
+every one of the four exits pays its one `add sp, sp, #4`.
+
+Two permuter passes take 118 -> 87 -> 73:
+    --mode hill   --budget 400  --jobs 8 --types   -> 87  (decl-order(br<->db))
+    --mode anneal --budget 900  --jobs 8 --types   -> 75
+    --mode anneal --budget 900  --jobs 8 --types   -> 73
+  best      DIFF   asm=875   bytes-out=73   size=460/460
+  mutations cast(u32) ; temp(tmp1=(num * (bg - dg)) / den) ; decl-order(ob<->bb)
+
+/* best source, 460 bytes against 460, 73 concrete bytes out, ../1.2/sp2 */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+struct Key
+{
+  u16 c0;
+  u16 c1;
+  u8 t0;
+  u8 t1;
+  u8 t2;
+  u8 pad7;
+  u16 flg;
+};
+struct Node
+{
+  u8 pad_00[0x22];
+  u16 col;
+};
+struct Ctx
+{
+  struct Node *node;
+  u8 pad_04[4];
+  struct Key *key;
+};
+struct Out
+{
+  u8 pad_00[0x36];
+  u16 col;
+};
+void func_02057C9C(struct Out *out, struct Ctx *ctx, s32 t)
+{
+  struct Key *k = ctx->key;
+  s32 t2 = k->t2;
+  struct Node *n = ctx->node;
+  s32 t1 = k->t1;
+  s32 t0 = k->t0;
+  s32 tmp;
+  s32 tmp1;
+  if (t < t0)
+  {
+    out->col = k->c0;
+    return;
+  }
+  if (t < t1)
+  {
+    s32 d = n->col;
+    u32 f = k->flg;
+    s32 b = k->c0;
+    s32 dg = (d >> 5) & 0x1f;
+    s32 br = b & 0x1f;
+    s32 dr = d & 0x1f;
+    s32 bg = (b >> 5) & 0x1f;
+    s32 bb = (b >> 10) & 0x1f;
+    s32 db = (d >> 10) & 0x1f;
+    s32 num;
+    s32 den;
+    s32 ob;
+    s32 orr;
+    s32 og;
+    if (((f << 29) >> 31) == 0u)
+    {
+      out->col = (u16) ((dr | (dg << 5)) | (db << 10));
+      return;
+    }
+    num = t - t0;
+    den = t1 - t0;
+    ob = (num * (db - bb)) / den;
+    orr = (num * (dr - br)) / den;
+    if (bb)
+    {
+    }
+    og = (num * (dg - bg)) / den;
+    out->col = (u16) (((br + orr) | ((bg + og) << 5)) | ((bb + ob) << 10));
+    return;
+  }
+  if (t < t2)
+  {
+    s32 b = k->c1;
+    s32 d = n->col;
+    u32 f = k->flg;
+    s32 bg = (b >> 5) & 0x1f;
+    s32 ob;
+    s32 br = b & 0x1f;
+    s32 dg = (d >> 5) & 0x1f;
+    s32 db = (d >> 10) & 0x1f;
+    s32 dr = d & 0x1f;
+    s32 num;
+    s32 den;
+    s32 bb = (b >> 10) & 0x1f;
+    s32 orr;
+    s32 og;
+    tmp = br | (bg << 5);
+    if (((f << 29) >> 31) == 0u)
+    {
+      out->col = (u16) (tmp | (bb << 10));
+      return;
+    }
+    num = t - t1;
+    den = t2 - ((u32) t1);
+    ob = (num * (bb - db)) / den;
+    orr = (num * (br - dr)) / den;
+    tmp1 = (num * (bg - dg)) / den;
+    og = tmp1;
+    out->col = (u16) (((dr + orr) | ((dg + og) << 5)) | ((db + ob) << 10));
+    return;
+  }
+  out->col = k->c1;
+}
+
+
+
+WHAT IS STILL WRONG, and it is one shape, not many.  The image computes ALL
+FIVE shifts of a segment consecutively and only then the masks:
+
+    +004C  asr r7, sb, #5        dg = d >> 5
+    +0050  asr fp, sb, #0xa      db = d >> 10
+    +0054  lsl r4, r0, #0x1d     the flags << 29
+    +0058  asr r6, r8, #5        bg = b >> 5
+    +005C  asr r5, r8, #0xa      bb = b >> 10
+    +0060  lsrs r4, r4, #0x1f    the flag test
+    +0064  and sb, sb, #0x1f     dr, dg, db masked -- BEFORE the exit
+    +0068  and r7, r7, #0x1f
+    +006C  and r0, fp, #0x1f
+    +0070  orreq ...             the short-circuit exit
+    +0078  and r8, r8, #0x1f     br, bg, bb masked -- AFTER the exit
+    +007C  and r6, r6, #0x1f
+    +0080  and r5, r5, #0x1f
+
+Six initialisers of the form `(x >> n) & 0x1f` get the asr/and interleaved
+per channel instead.  RULED OUT, measured this wave at arm946e: splitting
+each channel into `dg = d >> 5;` at the declaration and `dg = dg & 0x1f;` as
+a later statement -- 492 bytes against 460, 371 out, which is the same
+finding the note already records at arm7tdmi and it survives the proc
+correction.  The masks-before-the-exit / masks-after-the-exit split has to
+come out of the initialiser run itself, so the lever is the DECLARATION
+ORDER of the six, not their shape; `decl-order(br<->db)` alone was worth 31
+bytes, and the search has not yet exhausted the 6! orderings.
+
+re-verified 2026-09-22 by tools/match.py: DIFF, 460 bytes against 460, 73
+concrete bytes out, ../1.2/sp2 -proc arm946e.
+
+==========================================================================
+WAVE 8 (second lane on pkt_02052F58): 73 -> 28 concrete out, ../1.2/sp2
+-proc arm946e.  NOT CLOSED.
+==========================================================================
+New reading of the row: it is a keyframed colour ramp, and each of the two
+middle segments is ONE shared routine inlined twice -- a static inline
+ColLerp(out, from, to, on, num, den) that splits both RGB555 colours into
+channels, returns the `to` colour recomposed when the key's bit-2 flag is
+clear, and otherwise stores GX_RGB(from + num * (to - from) / den) per channel
+(the three _s32_div_f calls come out in b, r, g order from the GX_RGB
+expression tree, as in the image).  Segment 1 is ColLerp(k->c0, n->col, ...),
+segment 2 is ColLerp(n->col, k->c1, ...).  Three findings:
+  * the helper must be VOID and store through `out` itself with an early
+    `return` (a value-returning helper merges the two exits: 436 bytes);
+  * GX_RGB without a (GXRgb) cast (the cast adds lsl/lsr 16 in the exit);
+  * t0, n, t1, t2 read into locals at the top, in that order.
+That is 460/460 at 95 out.  The channel DECLARATION ORDER inside the helper
+was then exhausted, all 720 orders: best is
+    tr, fr, tg, fg, fb, tb      -> 28 out (two orders tie)
+and with it SEGMENT 1 (0x02057CD4..0x02057D90) IS BYTE-EXACT.  Every remaining
+byte is in segment 2, a to/from register swap (image to=r7 from=r8, tg=r5
+fg=r6; ours the reverse).  Measured and flat, each at 28: helper parameter
+order (6 orders x 72 channel orders), parameter and local types (72 type
+combinations), pointer arguments (&k->c0 / &n->col) with loads inside the
+helper (1440 variants), permuter --mode hill (155 singles) and --mode anneal
+--budget 2000 on the top-level function.  Across all 720 channel orders
+segment 2 never gets below 13 differing instructions, so segment 2 is NOT the
+same inlined body as segment 1 in the original's eyes: the next thing to try
+is a second helper (or segment 2 written out by hand) with its own
+declaration order, or the from/to roles reversed in segment 2's parameter
+list with the lerp written `to + num * (from - to) / -den`-style.
+
+/* best source, 460 bytes against 460, 28 concrete bytes out, ../1.2/sp2 */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef u16 GXRgb;
+#define GX_RGB(r, g, b) (((r) << 0) | ((g) << 5) | ((b) << 10))
+struct KeyF { u16 b0 : 2; u16 on : 1; u16 rest : 13; };
+struct Key {
+    GXRgb c0;
+    GXRgb c1;
+    u8 t0;
+    u8 t1;
+    u8 t2;
+    u8 pad7;
+    struct KeyF f;
+};
+struct Node { u8 pad_00[0x22]; GXRgb col; };
+struct Ctx { struct Node *node; u8 pad_04[4]; struct Key *key; };
+struct Out { u8 pad_00[0x36]; GXRgb col; };
+
+static inline void ColLerp(struct Out *out, s32 from, s32 to, u32 on, s32 num, s32 den)
+{
+    s32 tr = to & 0x1f;
+    s32 fr = from & 0x1f;
+    s32 tg = (to >> 5) & 0x1f;
+    s32 fg = (from >> 5) & 0x1f;
+    s32 fb = (from >> 10) & 0x1f;
+    s32 tb = (to >> 10) & 0x1f;
+    if (!on) {
+        out->col = GX_RGB(tr, tg, tb);
+        return;
+    }
+    out->col = GX_RGB(fr + num * (tr - fr) / den, fg + num * (tg - fg) / den, fb + num * (tb - fb) / den);
+}
+void func_02057C9C(struct Out *out, struct Ctx *ctx, s32 t)
+{
+    struct Key *k = ctx->key;
+    s32 t0 = k->t0;
+    struct Node *n = ctx->node;
+    s32 t1 = k->t1;
+    s32 t2 = k->t2;
+    if (t < t0) {
+        out->col = k->c0;
+        return;
+    }
+    if (t < t1) {
+        ColLerp(out, k->c0, n->col, k->f.on, t - t0, t1 - t0);
+        return;
+    }
+    if (t < t2) {
+        ColLerp(out, n->col, k->c1, k->f.on, t - t1, t2 - t1);
+        return;
+    }
+    out->col = k->c1;
+}
+
+permuter best result line:
+  best      DIFF   asm=140   bytes-out=28   size=460/460
+
+re-verified 2026-09-22 by tools/match.py: DIFF, 460 bytes against 460, 28
+concrete bytes out, ../1.2/sp2 -proc arm946e.
+
+--------------------------------------------------------------------------
+WAVE 8 ADDENDUM: 28 -> 16.  The suggestion above was tested at once.
+--------------------------------------------------------------------------
+Giving segment 2 its OWN copy of the helper (ColLerp2, identical text) and
+exhausting ITS 720 channel declaration orders while ColLerp keeps
+tr, fr, tg, fg, fb, tb: best is ColLerp2 = tr, fr, fg, tg, fb, tb -> 16 out.
+Segment 1 stays exact.  What is left is ONE swap in segment 2: the image
+keeps `to` (k->c1) and tr in r7 and `from` (n->col) in r8, ours the reverse
+(13 instructions, 16 bytes).  Flat, each measured: all 720 ColLerp2
+parameter orders; the lerp written (tr - fr) * num / den, num * (..) / den + fr,
+fr - num * (fr - tr) / den (20); the `if (on)` arm first.  The two segments
+genuinely have different declaration orders in the original, which says they
+are two hand-written blocks (or two helpers), not one inline used twice.
+
+/* best source, 460 bytes against 460, 16 concrete bytes out, ../1.2/sp2 */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef u16 GXRgb;
+#define GX_RGB(r, g, b) (((r) << 0) | ((g) << 5) | ((b) << 10))
+struct KeyF { u16 b0 : 2; u16 on : 1; u16 rest : 13; };
+struct Key {
+    GXRgb c0;
+    GXRgb c1;
+    u8 t0;
+    u8 t1;
+    u8 t2;
+    u8 pad7;
+    struct KeyF f;
+};
+struct Node { u8 pad_00[0x22]; GXRgb col; };
+struct Ctx { struct Node *node; u8 pad_04[4]; struct Key *key; };
+struct Out { u8 pad_00[0x36]; GXRgb col; };
+
+static inline void ColLerp(struct Out *out, s32 from, s32 to, u32 on, s32 num, s32 den)
+{
+    s32 tr = to & 0x1f;
+    s32 fr = from & 0x1f;
+    s32 tg = (to >> 5) & 0x1f;
+    s32 fg = (from >> 5) & 0x1f;
+    s32 fb = (from >> 10) & 0x1f;
+    s32 tb = (to >> 10) & 0x1f;
+    if (!on) {
+        out->col = GX_RGB(tr, tg, tb);
+        return;
+    }
+    out->col = GX_RGB(fr + num * (tr - fr) / den, fg + num * (tg - fg) / den, fb + num * (tb - fb) / den);
+}
+static inline void ColLerp2(struct Out *out, s32 from, s32 to, u32 on, s32 num, s32 den)
+{
+    s32 tr = to & 0x1f;
+    s32 fr = from & 0x1f;
+    s32 fg = (from >> 5) & 0x1f;
+    s32 tg = (to >> 5) & 0x1f;
+    s32 fb = (from >> 10) & 0x1f;
+    s32 tb = (to >> 10) & 0x1f;
+    if (!on) {
+        out->col = GX_RGB(tr, tg, tb);
+        return;
+    }
+    out->col = GX_RGB(fr + num * (tr - fr) / den, fg + num * (tg - fg) / den, fb + num * (tb - fb) / den);
+}
+void func_02057C9C(struct Out *out, struct Ctx *ctx, s32 t)
+{
+    struct Key *k = ctx->key;
+    s32 t0 = k->t0;
+    struct Node *n = ctx->node;
+    s32 t1 = k->t1;
+    s32 t2 = k->t2;
+    if (t < t0) {
+        out->col = k->c0;
+        return;
+    }
+    if (t < t1) {
+        ColLerp(out, k->c0, n->col, k->f.on, t - t0, t1 - t0);
+        return;
+    }
+    if (t < t2) {
+        ColLerp2(out, n->col, k->c1, k->f.on, t - t1, t2 - t1);
+        return;
+    }
+    out->col = k->c1;
+}
+
+permuter best result line: not applicable to this residue (the permuter only
+mutates the top-level function; hill on the 28 body tried 155 singles flat).
+  best      DIFF   asm=140   bytes-out=28   size=460/460   (pre-ColLerp2)
+
+re-verified 2026-09-22 by tools/match.py: DIFF, 460 bytes against 460, 16
+concrete bytes out, ../1.2/sp2 -proc arm946e.
+
+==========================================================================
+WAVE 9 (third lane on pkt_02052F58): CLOSED, EXACT, see src/matched/.
+==========================================================================
+The cluster is the NitroSystem particle library (SPL).  The public
+pret/pokeplatinum decompilation of that library (lib/spl/) compiles byte-exact
+for this row at ../1.2/sp2 -proc arm946e; the matched source's header says
+which upstream function it is and what, if anything, was load-bearing.
+Everything above this line is superseded.

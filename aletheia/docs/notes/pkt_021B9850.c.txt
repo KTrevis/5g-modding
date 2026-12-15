@@ -1,0 +1,1011 @@
+pkt_021B9850  ov217 - residue of the functions that did NOT close
+
+Lane O1 (ov217 leaf sweep), 2026-09-24.  Every function below was compiled with
+  python tools/match.py one --src <src> --func <name> --addr <addr> --region ov217
+      --thumb --cc dsi/1.1p1 --diff
+and stayed DIFF at the last measurement.  No source for them is committed: the
+byte-level residue is what follows, `image | ours`, both streams the same size
+unless noted.
+
+func_021C18C4  0x021C18C4
+  initial verdict: DIFF       func_021C18C4 @ 021C18C4 (ov217, Thumb)
+  compiled 50 bytes, 0 relocation site(s)
+  note: listing says the original is 52 bytes, compiled 50
+  residue window:
+   * +0006    43 5c                                  | 42 5c
+   * +0008    00 24                                  | 1c 30
+   * +000A    00 22                                  | 00 23
+   * +000C    00 2b                                  | 00 24
+   * +000E    0e dd                                  | 00 2a
+   * +0010    1c 30                                  | 0d dd
+   * +0014    11 1c                                  | 21 1c
+   * +001A    4c 72                                  | 4b 72
+   * +001E    52 1c                                  | 64 1c
+   * +0020    a6 19                                  | 9e 19
+   * +0028    64 18                                  | 5b 18
+   * +002A    9a 42                                  | 94 42
+
+func_021C1A64  0x021C1A64
+  initial verdict: DIFF       func_021C1A64 @ 021C1A64 (ov217, Thumb)
+  compiled 32 bytes, 0 relocation site(s)
+  residue window:
+   * +0002    02 23                                  | 00 22
+   * +0004    cc 5e                                  | 8b 5e
+   * +0006    00 23                                  | 6d 22
+   * +0008    04 22                                  | 92 00
+   * +000A    cb 5e                                  | 83 52
+   * +000C    8a 5e                                  | 02 23
+   * +000E    6d 21                                  | cc 5e
+   * +0010    89 00                                  | 93 1c
+   * +0012    43 52                                  | c4 52
+   * +0014    8b 1c                                  | 04 23
+   * +0016    c4 52                                  | cb 5e
+   * +0018    09 1d                                  | 11 1d
+   * +001A    42 52                                  | 43 52
+
+func_021C1A84  0x021C1A84
+  initial verdict: DIFF       func_021C1A84 @ 021C1A84 (ov217, Thumb)
+  compiled 48 bytes, 0 relocation site(s)
+  residue window:
+   * +0006    85 5c                                  | 84 5c
+   * +0008    00 24                                  | 00 25
+   * +000A    00 2d                                  | 00 2c
+   * +0010    23 1c                                  | 2b 1c
+   * +0018    8b 42                                  | 99 42
+   * +001C    20 06                                  | 28 06
+   * +0024    64 1c                                  | 6d 1c
+   * +0026    ac 42                                  | a5 42
+
+func_021C1AD4  0x021C1AD4
+  initial verdict: DIFF       func_021C1AD4 @ 021C1AD4 (ov217, Thumb)
+  compiled 40 bytes, 0 relocation site(s)
+  residue window:
+   * +0006    44 5c                                  | 43 5c
+   * +0008    00 25                                  | 00 24
+   * +000A    00 23                                  | 00 25
+   * +000C    00 2c                                  | 00 2b
+   * +0012    1a 1c                                  | 2a 1c
+   * +001A    5b 1c                                  | 6d 1c
+   * +001C    ad 18                                  | a4 18
+   * +001E    a3 42                                  | 9d 42
+   * +0022    28 1c                                  | 20 1c
+
+func_021C1AFC  0x021C1AFC
+  initial verdict: DIFF       func_021C1AFC @ 021C1AFC (ov217, Thumb)
+  compiled 42 bytes, 0 relocation site(s)
+  note: listing says the original is 44 bytes, compiled 42
+  residue window:
+   * +0006    44 5c                                  | 43 5c
+   * +0008    00 25                                  | 00 24
+   * +000A    00 23                                  | 00 25
+   * +000C    00 2c                                  | 00 2b
+   * +0012    1a 1c                                  | 2a 1c
+   * +001C    5b 1c                                  | 6d 1c
+   * +001E    ad 18                                  | a4 18
+   * +0020    a3 42                                  | 9d 42
+   * +0024    28 1c                                  | 20 1c
+
+func_021C2194  0x021C2194
+  initial verdict: DIFF       func_021C2194 @ 021C2194 (ov217, Thumb)
+  compiled 46 bytes, 0 relocation site(s)
+  note: listing says the original is 48 bytes, compiled 46
+  residue window:
+   * +0006    44 5c                                  | 43 5c
+   * +0008    00 23                                  | 00 24
+   * +000A    00 2c                                  | 00 2b
+   * +0010    1a 1c                                  | 22 1c
+   * +0022    5b 1c                                  | 64 1c
+   * +0024    a3 42                                  | 9c 42
+
+func_021C2630  0x021C2630
+  initial verdict: DIFF       func_021C2630 @ 021C2630 (ov217, Thumb)
+  compiled 16 bytes, 0 relocation site(s)
+  note: listing says the original is 20 bytes, compiled 16
+  residue window:
+   * +0000    02 1c                                  | 0b 1c
+   * +0002    0b 1c                                  | 02 1c
+   * +0004    08 32                                  | 03 cb
+   * +0006    03 cb                                  | 08 32
+   * +000A    03 cb                                  | 18 68
+   * +000C    03 c2                                  | 10 60
+   * +000E    03 cb                                  | 70 47
+
+func_021C28CC  0x021C28CC
+  initial verdict: DIFF       func_021C28CC @ 021C28CC (ov217, Thumb)
+  compiled 14 bytes, 0 relocation site(s)
+  note: listing says the original is 16 bytes, compiled 14
+  residue window:
+   * +0000    43 68                                  | 83 68
+   * +0002    80 68                                  | 40 68
+   * +0004    14 33                                  | 08 3b
+   * +0006    0b 80                                  | 14 30
+   * +0008    08 38                                  | 08 80
+   * +000A    10 80                                  | 13 80
+
+func_021C28DC  0x021C28DC
+  initial verdict: DIFF       func_021C28DC @ 021C28DC (ov217, Thumb)
+  compiled 14 bytes, 0 relocation site(s)
+  note: listing says the original is 16 bytes, compiled 14
+  residue window:
+   * +0000    43 68                                  | 83 68
+   * +0002    80 68                                  | 40 68
+   * +0004    0f 33                                  | 08 3b
+   * +0006    0b 80                                  | 0f 30
+   * +0008    08 38                                  | 08 80
+   * +000A    10 80                                  | 13 80
+
+func_021C28EC  0x021C28EC
+  initial verdict: DIFF       func_021C28EC @ 021C28EC (ov217, Thumb)
+  compiled 14 bytes, 0 relocation site(s)
+  note: listing says the original is 16 bytes, compiled 14
+  residue window:
+   * +0000    43 68                                  | 83 68
+   * +0002    80 68                                  | 40 68
+   * +0004    0a 33                                  | 08 3b
+   * +0006    0b 80                                  | 0a 30
+   * +0008    08 38                                  | 08 80
+   * +000A    10 80                                  | 13 80
+
+Reading of the shared residue, for the next wave:
+
+* func_021C18C4 / 021C1A84 / 021C1AD4 / 021C1AFC / 021C2194 all begin with the same
+  `movs rX,#0x6b; lsls rX,rX,#2; ldrb rY,[r0,rX]` count load and then walk a record
+  array with a constant stride (0x14, 0x18 or 0xd4).  Ours matches the arithmetic
+  and the stride every time but colours the count / accumulator / induction webs
+  differently (the image puts the byte count in a callee-saved register, ours in a
+  caller-saved one, or vice versa).  This is the same class of residue as the ARM9
+  bands: a two-colour tie driven by web numbering, not by an expression shape - a
+  loop-counter or declaration-order variant did not move it in two rounds.
+
+* func_021C28CC / 021C28DC / 021C28EC are the same three instructions twice:
+  `ldr r3,[r0,#4]; ldr r0,[r0,#8]; adds r3,#K; strh r3,[r1]; subs r0,#8; strh r0,[r2]`.
+  The image hoists BOTH loads above the first store, which the front end only does
+  when it can see that *a and *b do not alias the fields; a two-local spelling does
+  hoist but then assigns the fields to the opposite registers (w -> r0, h -> r3).
+  The residue is that register swap plus the load placement.
+
+* func_021C2630 and func_021C29B4 are the same block copy from src to p+8 / p+0x20,
+  but only 021C29B4 closed: the 12-byte copy wants `adds r2,r0,#0; adds r3,r1,#0`
+  (destination first) while every spelling of the struct assignment emits the source
+  copy first.  Same trap for func_021C1A64, whose three s16 reads the image orders
+  2, 0, 4 (the middle element first).
+
+Tail-call veneers (a second class, 24 of them in ov217)
+-------------------------------------------------------
+
+24 functions in ov217 are the four-byte shape `ldr r3, =T; bx r3` plus one pool
+word, i.e. the interworking tail call mwcc emits for
+
+    extern void T(void);
+    void f(void) { T(); }
+
+Eleven of them closed EXACT in one compile each, because their target is an
+ARM9 function the ARM9 shards already pin (ten of the eleven jump to
+func_020307B0).  Thirteen did not: their target is an address *inside ov217*
+that no shard pins yet, so match.py wildcards the pool word and the entry is
+MATCH, not EXACT.  All thirteen are filed in src/pending/ with their blocking
+site named; they turn EXACT the moment their target is matched in ov217.  The
+targets, all Thumb entry points of this overlay:
+
+func_021C0E54  target 0x021C0EC1
+func_021C0E5C  target 0x021C0EDD
+func_021C0E64  target 0x021C0EE5
+func_021C1124  target 0x021C15B9
+func_021C1184  target 0x021C1A59
+func_021C118C  target 0x021C1A5D
+func_021C11C8  target 0x021C1A85
+func_021C11F4  target 0x021C1D29
+func_021C1D74  target 0x021C1E01
+func_021C20C4  target 0x021C20ED
+func_021C2740  target 0x021C2749
+func_021C2950  target 0x021C299D
+func_021C2A08  target 0x021C2D89
+
+That is a cheap second wave: five of these thirteen targets are functions this
+lane measured and did not close (0x021C1A84 -> func_021C1A84, 0x021C1D28 ->
+func_021C1D28, 0x021C1AFC is reached from 0x021C1AC8, ...), so closing one
+target closes its veneer too.
+
+Lane O11 (ov217 veneer promotion + residue), 2026-09-24
+------------------------------------------------------
+
+All thirteen parked veneers are now EXACT and in the shard. Two different
+things closed them, and the first is the one to remember.
+
+1. Eight of the thirteen targets ARE `func_` labels in asm/overlays/ov217.s.
+   The veneer source failed only because the pool word was resolved through
+   the address-bearing NAME, and symbol_address() reads an in-overlay
+   address as `arm` when evidence().labels (the ARM9 label index) has
+   nothing at it.  With kind `arm`, attest_overlay_label() finds no overlay
+   whose listing says ARM there and refuses.  An explicit `symbols:` line
+   fixes both the ISA and the overlay ambiguity at once:
+
+       symbols:
+         func_021C0EC0  0x021C0EC0  thumb  ov217
+
+   Note the address on that line is the EVEN target address; the pool word's
+   low bit is the interworking bit and match.py adds it (`val |= 1`) when
+   the declared kind is thumb.  Writing 0x021C0EC0 | 1 on the symbols line
+   makes the site unresolved again (the listing has no label at an odd
+   address).  With the line, the site resolves as `sole-ref/code` (target
+   labelled but nothing branches to it) or as `label` when something does.
+
+   Promoted this way: func_021C0E54, func_021C0E5C(*), func_021C0E64(*),
+   func_021C1124, func_021C1184(*), func_021C118C(*), func_021C11C8,
+   func_021C11F4, func_021C1D74(*), func_021C20C4, func_021C2740,
+   func_021C2950, func_021C2A08.  (*) = needed step 2 as well, see below.
+
+2. Five targets are NOT traced labels - they are code disasm.py left inside
+   a `.word` run (they sit between a pool label and the next func_ label):
+   0x021C0EDC, 0x021C0EE4, 0x021C1A58, 0x021C1A5C and 0x021C1E00.  No
+   listing-driven class can witness them, so they were matched FIRST and
+   their own manifest entries then witnessed the veneer pool words through
+   the `matched` class.  All five are tiny leaves with no relocation site,
+   so they came out EXACT on the first spelling and created the witness:
+
+       func_021C0EDC  `movs r1,#0; str r1,[r0,#8]; str r1,[r0,#0xc]; bx lr`
+       func_021C0EE4  `ldr r1,[r0,#8]; ldr r0,[r0,#0xc]; cmp; bne; movs
+                       r0,#1; bx lr / movs r0,#0; bx lr`  -> a == b
+       func_021C1A58  `str r1,[r0,#4]; bx lr`
+       func_021C1A5C  `movs r2,#1; str r2,[r0,#0x14]; str r1,[r0,#0x18]; bx lr`
+       func_021C1E00  `ldr r0,[r0,#0xc]; ldr r3,=0x021C0E3D; bx r3`
+
+   An untraced address is a perfectly good `--addr` for match.py: the
+   harness takes the extent from the next label, and src/pending/README.md's
+   graduation rule is satisfied - the target's bytes were verified before
+   anything leaned on them.
+
+That is the general recipe for the ~500 remaining unfiled ov217 functions:
+the listing is full of `ldr r3, =T; bx r3` and `ldr r0,[r0,#K]; ldr r3,=T;
+bx r3` shapes (`python scratch/ov_ov217/o11/next.py` lists them, smallest
+first, 513 of them).  Read the pool word to get T, put T on a `symbols:`
+line with `thumb  ov217` (or match T first when it has no label), and the
+veneer is one compile.  Two done at the end of this lane as the pattern
+check: func_021C29F0 (`matched`, T = func_021C2A30) and func_021BA68C
+(`label`, T = func_021C0E3C).
+
+Switch-with-jump-table residue (the seven large leaves)
+------------------------------------------------------
+
+Three of the seven closed this lane, all on the canonical pc-relative
+halfword-offset table mwcc emits for a dense switch:
+
+  func_021C1D28  60 B  EXACT*   switch (p->w8) { 0:0; 1:1; 2:1; 3:1; 4:0;
+                                5:1 } return 0;
+  func_021C1680  68 B  EXACT    p->counter++ then switch (p->type) over
+                                {0,4: -1; 1: 0x78; 2: 0x1e; 3: 0x14;
+                                5: 0x3c} and clamp: if (v < counter)
+                                counter = v -- with `case 0:` and `case 4:`
+                                written as SEPARATE labelled cases (writing
+                                `case 0: case 4:` shares one table entry and
+                                shifts every body; the image has two).
+  func_021C2A30  112 B EXACT    guard p->w4 && p->w14, then a ten-way
+                                switch on p->w18 calling func_021C2AA0,
+                                021C2B10, 021C2B80, 021C2BF0, 021C2C30,
+                                021C2C70, 021C2CB0, 021C2CF0, 021C2D28,
+                                021C2D68 in order.  Every callee is a
+                                labelled thumb entry of this overlay and
+                                took a `symbols:` line each.
+
+The two levers that mattered: (a) a duplicate case body must be spelled as
+two cases, never shared, or the block layout (and therefore every table
+offset) moves; (b) the tables are .word runs in the listing, so the case
+bodies' BL targets have to be decoded out of them - scratch/ov_ov217/o11/
+ovbytes.py assembles a listing region's bytes from its .org/.word/.byte
+lines and scratch/ov_ov217/o11/decode_021C2A30.py shows the halfword-offset
+table walk.
+
+Still open from the seven: func_021B970C (two stacked dispatchers),
+func_021B9774 (four stacked dispatchers; note src/matched/func_021B9774.c
+is ov114's function at the same address - an ov217 source must use the
+region-qualified name src/matched/ov217_func_021B9774.c), func_021C1720
+(store-heavy setter loop over the 0x14-stride array) and func_021C17C4
+(0x18-byte stack record copy inside the same loop).
+
+Lane O19 (ov217 veneer family, measured) 2026-09-24
+--------------------------------------------------
+
+RESULT: 66 functions filed, all EXACT/EXACT*.  The shard
+layout/matched/ov217/pkt_021B9850.json went 202 -> 268 entries
+(188 EXACT + 80 EXACT*), each verified by
+
+    python tools/match.py manifest --verify --shard pkt_021B9850
+
+Tooling: scratch/ov_ov217/o19/{inv,gen,stage2,disdump,chain}.py - inv.py
+classifies every unfiled label, gen.py synthesises the C from the listing's
+own instructions (no hand-writing), compiles 6-wide, and copies EXACT ones
+into src/matched/ with the region collision check.
+
+1. How big the family really is (measured, not estimated)
+
+   Of the 511 unfiled func_ labels, 60 (11.7%) are tail-call veneers: an
+   entire body of zero to six argument-setup instructions, exactly one pool
+   load into r3 and a final `bx r3`, with the chunks joined across the
+   listing's `.org` / `loc_` splits.  The shape census:
+   2 instr x2, 3 instr x36, 4 instr x5, 5 instr x11, 6 x2, 7 x2, 8 x2.
+   The earlier note's "the listing is full of them" overstates it: veneers
+   are a ten-percent family here, but they close at ~0.7 functions per
+   compile, which is still the cheapest class in the overlay.
+
+2. The recipe (one compile each, once the target is witnessed)
+
+   * kind comes from the POOL WORD's parity, not from the target's region:
+     odd -> `thumb`, even -> `arm`.  Six of the 60 target ARM9 addresses
+     (02040DA8 x6 callers, 0204B3B4, 02040804, 0209C0A4, 0204B1CC,
+     02030EAC) and one target inside ov217 (0x021C3F60) are EVEN.
+   * the symbols: line carries the EVEN target address plus the region
+     token, and match.py adds the Thumb bit:
+         func_021C0EC0  0x021C0EC0  thumb  ov217
+   * argument setup maps straight through the expression builder:
+     `movs rN,#imm` -> literal, `lsls rX,rX,#s` -> `x*2^s`,
+     `ldr rN,[rM,#K]` -> `*(u32*)((u8*)p + K)`, `adds rX,rY,rZ` ->
+     `base + index`.  Two mwcc constant-materialisation idioms to expect
+     rather than copy: `movs r1,#0x4b; lsls r1,#2` is just 0x12c, and
+     `movs r2,#0xa; lsls r2,#6` is just 0x280.
+   * 35 of the 60 closed on the first spelling, on the symbols line alone.
+
+3. The chain that closed the other 25 (the real lesson)
+
+   A veneer's pool word is only witnessed OUTSIDE its own range when its
+   target is already in the shard.  Twelve of the 60 targets were invisible
+   to every listing-driven class: they are bytes inside `.word` runs, with no
+   func_ label (O11's five cases were the same phenomenon).  Matching those
+   targets FIRST created the `matched`-class witness for every veneer that
+   points at them, and each target is itself 4 to 16 bytes:
+
+     0x021C09B0  `ldr r0,[r0,#4]; bx lr`                      3 veneers
+     0x021C09C4  `str r1,[r0,#0x38]; bx lr`                   3
+     0x021C2D9C  `ldr r0,[r0,#0x14]; bx lr`                   1
+     0x021C0D7C  indexed getter, tail call func_021C29F0       1
+     0x021C0D6C  indexed getter, tail call func_021C2A08       1
+     0x021C2A00  `ldr r3,=func_021C2A28; bx r3`               4
+     0x021C0D5C  indexed getter, tail call func_021C2A00       1   (2nd round)
+     0x021C0E4C  `ldr r3,=func_021C0EA4; bx r3`               4
+     0x021C16DC  word +0xc to func_021C0E4C                    4   (2nd round)
+     0x021BF580  indexed getter, tail call ARM 02025774        3
+
+   Three rounds, because a target can itself be a veneer: 021C0D5C and
+   021C16DC only became matchable after 021C2A00 and 021C0E4C were in the
+   shard, and their callers (021C09E0, 021C1154/1160/116C/1178) only after
+   that.  Re-running a MATCH batch after every `manifest --verify` is what
+   moves them; a stale shard in the same run will not.
+   To read the untraced bytes: scratch/ov_ov217/o19/disdump.py assembles a
+   listing region's .word/.byte runs (o11's ovbytes.py) and disassembles it
+   with capstone; chain.py resolves a target's pc-relative pool word.
+
+4. Residue, still open
+
+   func_021BA31C  MATCH  target 0x021C09D8, itself a veneer whose own pool
+   func_021BEC00  MATCH  word points at 0x021C0D38, an unlabelled 0x16-byte
+                         leaf (`adds/movs/muls/lsls ... ldrh/ldr ... ldr
+                         r3,=0x021C3F60; bx r3`, that last an EVEN target)
+                         that neither class can witness yet.
+   func_021BBAD0  MATCH  target 0x021BC574, unlabelled and unmatched.
+   func_021C0C50  MATCH  target func_02021540 (thumb, arm9): an ARM9 address
+                         no ARM9 shard pins.  Out of this lane's range.
+   All four are parked in src/pending/ with the blocker named; they graduate
+   on coverage growth alone.
+
+5. Tooling findings worth keeping
+
+   * A region-qualified source (src/matched/ov217_func_XXXXXXXX.c) must still
+     DEFINE func_XXXXXXXX.  Renaming the C symbol to ov217_func_... makes
+     `manifest --verify` fail with "function ... not found in tu.o"; the file
+     name alone carries the region distinction, and `function:`/`region:` in
+     the header stay correct.
+   * `manifest --verify --shard X` is gated by a GLOBAL check: it aborts with
+     "manifest shards disagree" if any two shard files anywhere hold the same
+     (region, address, kind, name).  It fired at 16:00 on
+     layout/matched/ov010/pkt_02156BCC.json vs pkt_02156BCC_b.json (a `_b`
+     shard written at 15:16-15:17) and blocked shard recording for every
+     lane; it had cleared by 16:19.  Nothing in this lane could fix it -
+     layout/ is out of bounds - so the receipt is the timestamps above.
+   * The "N entr(ies) are not EXACT" summary counts EXACT* entries; the
+     exit code is 1 for that reason alone (see OV-BRIEF.md item 3).
+
+6. Not reached: the four switch-shaped leaves (021B970C, 021B9774,
+   021C1720, 021C17C4).  The budget went to the veneer family, which paid
+   66 of 66 filed functions at roughly 0.7 functions per compile.
+
+Lane O29 (ov217 auto-synthesis sweep) 2026-09-24
+------------------------------------------------
+
+RESULT: 34 functions filed, all EXACT/EXACT*.  The shard
+layout/matched/ov217/pkt_021B9850.json went 268 -> 302 entries
+(205 EXACT + 97 EXACT*), each verified by
+
+    python tools/match.py manifest --verify --shard pkt_021B9850
+
+Tooling: scratch/ov_ov217/o29/{inv29,gen29,drv}.py.  inv29.py decodes every
+unfiled label into a uniform instruction stream (the listing emits raw
+`.inst.n`/`.inst.w` lines whose mnemonic only exists in the comment - 308 of
+the 455 unfiled functions contain at least one, so any parser that skips them
+sees a truncated body and a phantom class of "constant-only" leaves).
+gen29.py replays that stream through a small register/expression engine and
+emits C; drv.py compiles 8-wide, files the EXACT ones and parks MATCH.
+
+1. Measured shape census of the 455 unfiled labels
+
+   Instruction count after joining `.org`/`loc_` splits and decoding `.inst`:
+   105 have no `bl`/`blx`/`.inst`, but that number is a lie the raw text
+   tells - a body like `push {r3,lr}; movs r0,#3; movs r1,#0x10; movs r2,#0;
+   movs r3,#0; .inst.w ... ; pop {r3,pc}` is an ordinary four-argument call
+   to an ARM9 function.  With `.inst` decoded the true leaf count is 15.
+
+   Tail-call veneers of the O19 shape are exhausted: only 4 remained at lane
+   start (021BA31C, 021BBAD0, 021BEC00, 021C0C50) plus two long ones
+   (021BC580, 021BF594) and all six are blocked on unwitnessed targets.
+
+2. What closed (33 of 145 generated candidates per compile round)
+
+   * ARM9 calls written as plain C: `extern void func_0204E720();` plus a
+     call emits `blx` and the relocation resolves from the ARM9 label index.
+     A four-constant-argument wrapper (021BA354) was EXACT on the first
+     compile.  This is the largest coherent family left in the overlay.
+   * Two-call wrappers `void f(T *p){ A(); B(p); }` (021B9AF8 shape).
+   * `void f(T *p){ A(p); B(p); }` and `A(); B();` orderings.
+   * `p->wK = F(0xa, p->hJ);` field stores.
+   * `return F() + K;`, `return ((u8*)F())[K];` call-result forms.
+
+3. The one rule that flipped 37 ISA verdicts to EXACT
+
+   A `bl func_XXXXXXXX` whose target is a labelled Thumb entry of THIS
+   overlay still needs its own `symbols:` line with the region token:
+
+       symbols:
+         func_021BC740  0x021BC740  thumb  ov217
+
+   Without it match.py resolves the bare name against the ARM9 label index,
+   finds an ARM function at that address and aborts with
+   "ISA conflict: the source declares arm, the image says thumb".  O19 found
+   this for pool words; it is equally true for direct `bl` targets, and the
+   first generated batch lost 37 candidates to it.
+
+4. Parked in src/pending/ (MATCH, blocker named in the header)
+
+   func_021BBAD0  target 0x021BC574 (unlabelled, unmatched)
+   func_021BA31C  target 0x021C09D8 (unlabelled veneer)
+   func_021BEC00  target 0x021C09D8
+   func_021C0C50  target func_02021540 (thumb, ARM9 - out of range)
+   func_021BAB58  2 sites: 0x021BAB50 (ov217, unlabelled), 02005654
+   func_021C0AD8  2 sites: 0x021C3F64, 0x021C3F9C (ov217 data-region tables)
+   func_021BB978  0x021BB998 (ov217, unlabelled)
+   func_021C0D14  0x021C3F50 (ov217 data-region table)
+   func_021BF9CC  0x0200E458 (ARM9, unpinned)
+
+   The 0x021C3F5x/0x021C3F6x/0x021C3F9x family is the overlay's static data,
+   emitted as `.word` runs; the CALLER is byte-correct and only the pool word
+   is wildcarded, so these graduate the moment the data block is declared.
+
+5. Not reached
+
+   * the four switch leaves (021B970C, 021B9774, 021C1720, 021C17C4).
+     021B970C and 021B9774 are now fully decoded in
+     scratch/ov_ov217/o29/streams.txt: both are two/four stacked
+     pc-relative halfword-offset dispatchers, so they need the O11
+     jump-table recipe (case list and block order, duplicate bodies spelled
+     as separate cases) applied once per stacked switch.
+   * the remaining ~420 labels: gen29.py's templates cover one call per
+     statement and no control flow at all, so the 99 DIFF residue is
+     dominated by branches (cmp/blt loops, `if (x) return 0;` guards) and by
+     the two-register tie class already described for 021C18C4.
+   * 3 CCERR (021C2894, 021C28A4, 021C28BC): the engine emitted
+     `return <u32>;` for a body whose `lsls r0,r1,#0x18` result it did not
+     type; a one-line fix in the generator, not a wall.
+
+6. Rate, measured
+
+   145 candidates generated for 455 unfiled labels (the engine refuses 311
+   because they contain control flow), one compile each, 33 closed
+   EXACT/EXACT* - and the 4 hand-written ones from the first probe.
+   That is 37 of 149 compiles, 0.25 functions per compile; the loss is
+   entirely in the 99 DIFF, which are the templates reaching past what they
+   can express rather than the symbols layer.
+
+Lane O43 (ov217 .inst decode + auto-synthesis) 2026-09-24
+----------------------------------------------------------
+
+RESULT: 66 functions filed, all EXACT/EXACT*.  The shard
+layout/matched/ov217/pkt_021B9850.json went 302 -> 368 entries
+(244 EXACT + 124 EXACT*), verified by
+
+    python tools/match.py manifest --verify --shard pkt_021B9850
+
+Tooling: scratch/ov_ov217/o43/{inv43,gen43,drv43,file43}.py.  inv43.py
+re-decodes every `.inst.n`/`.inst.w` line from its BYTE field with capstone
+(the comment field is not trusted), so the stream is uniform; gen43.py replays
+that stream through a register/expression engine.
+
+1. What actually limited O29, measured
+
+   inv29.py did decode `.inst` (0 undecoded left in its output) - the loss was
+   in its ENGINE, not its decoder.  It set a call's result as a pending
+   expression and then dropped the statement: `bl X; adds r4,r0,#0; bl Y`
+   came out as a body with one call and no locals (O29's own results file shows
+   func_021B9AF8 compiled to 8 bytes against a 16-byte original).  Two
+   structural faults, both fixed here:
+
+   * a call result is a LAZY value that stays in r0 and is inlined into
+     whatever consumes it - the next call's argument list, a store's rhs, a
+     local initialiser, the return.  `bl X; movs r1,#0; bl Y` is `Y(X(), 0)`,
+     and that is the only spelling that reproduces the image order.  A pending
+     value that is never consumed is flushed as a plain statement.
+   * `is_plain_call()` must balance parens: `func_X(*(u32*)(a0+40))` is a
+     statement, and a regex like `[\w]+\([^()]*\)` says it is not, which moves
+     the call into a hoisted `u32 t0 = ...;` declaration and reorders the whole
+     body.  That single regex cost every body with a load-fed call.
+
+2. Bearing of the `.inst` decode
+
+   Of the 421 unfiled labels at lane start, 308 contain at least one `.inst`
+   line; with the byte-field decode the true leaf count is 15, not 105.  Of the
+   67 candidates this lane closed, 37 are `.inst`-bearing bodies and 30 are
+   plain listing bodies.  Nothing about the 37 is special: once decoded they
+   are ordinary call sequences (the "constant-only leaf" class O29 reported was
+   an artefact of the comment field).
+
+3. Rate, measured
+
+   126 candidates generated from 421 unfiled labels (gen43 refuses the other
+   295: 85 need a stack frame it does not model yet, ~50 have control flow,
+   the rest are holes in the argument set or a dead base register), one compile
+   each, 67 closed EXACT/EXACT* - 0.53 functions per compile, up from 0.25.
+   Compiles: 126 + 46 (first, buggier round) + 126 (second round) = 298.
+
+4. Residue, for the next wave
+
+   * 49 DIFF.  The dominant shape is the two-colour tie O1 described: the
+     engine picks the wrong saved register for a call result
+     (func_021B9AD0: original `adds r6,r0,#0; adds r4,r0,#0`, ours the
+     reverse, every later use swapped).  This is web numbering, not expression
+     shape; variant-generation on local declaration order is the lever.
+   * 85 unfiled bodies begin with `sub sp, #N` and address the frame through
+     `[sp, #k]` / `add rX, sp, #0`.  gen43 models the frame as `u8 s[N]` and
+     that class is where the next lane's mass is.
+   * `mvns`, `ands`, `tst`, `rors`, `[sp]` stores with no modelled frame: small
+     additions to arith() in gen43.py, each worth a few functions.
+   * 021B9774 and the remaining stacked-switch leaves are still on the O11
+     jump-table recipe and were not reached here.
+ * Addresses are Black-image addresses.
+
+Lane O53 (ov217 modelled stack frame + frame-pointer arithmetic) 2026-09-24
+--------------------------------------------------------------------------
+
+RESULT: 22 new functions filed, all EXACT/EXACT*.  The shard
+layout/matched/ov217/pkt_021B9850.json went 368 -> 390 entries, verified by
+
+    python tools/match.py manifest --verify --shard pkt_021B9850
+
+Tooling: scratch/ov_ov217/o53/{gen53,drv53}.py - gen53.py is gen43.py with the
+frame model finished; drv53.py compiles 10-wide, files EXACT ones, parks MATCH.
+
+1. What "modelling the stack frame" actually needed (the 85-body mass)
+
+   gen43 already *allocated* the frame (`sub sp, #N` -> `u8 s[N]`); what it
+   refused were the five ways the frame is *addressed* and the three ways a
+   frame value is *consumed*:
+
+   * `add rX, sp, #N` (21 bodies) - gen43 only knew `mov rX, sp`.  The value is
+     the expression `s + N` and every later `[rX, #k]` becomes `((u8*)s + N)`,
+     which is exactly the pointer arithmetic mwcc is asked to fold back into
+     `add rX, sp, #N`.  One line, 21 bodies generated.
+   * a pool word whose target is inside the overlay and has NO func_ label is
+     DATA until a `bx` says otherwise (29 bodies).  gen43 classified every
+     in-range pool word as a function pointer, so `ldr r1, =table; ldrb r1,
+     [r1, r5]` died as "bad base r1" and `func(tbl, ...)` died as "hole in args
+     at r1".  New kind POOL: base()/operand() yield the numeric address,
+     `bx` still names it.  This is also the only change that helped the
+     `s + N` bodies, whose tables sit at 0x021C2E30 upwards - i.e. inside the
+     code range, in the overlay's data block.
+   * `mov rN, r0` after a call (18 bodies).  gen43 raised "call into rN" for
+     N in 1..3 and, for N >= 4, killed r0 - which is wrong: after
+     `bl X; adds r5, r0, #0` the image still uses **r0** as the next call's
+     argument (`func_0204B3DC(v5, 1)` compiles to `adds r5,r0,#0; ...; blx`,
+     not to `adds r0,r5,#0`).  Keeping r0 as an alias of the materialised local
+     is what closed this class; it also removed the "hole in args at r0" family.
+   * `ands`/`orrs`/`tst`/`mvns` (25 bodies) and `str <ptr>,[sp]` needing a
+     `(u32)` cast.
+   * a call's resulting value can be *consumed* by a following arithmetic
+     instruction rather than flushed (`bl X; adds r0, #4` is `X() + 4`); and
+     `bl` argument registers that are read by a later argument's computation
+     (`ldr r1,=0x7fff; ands r2,r1; ...; orrs r1,r2; blx Y`) are scratch temps,
+     not arguments - gen43 emitted a phantom third argument there.
+
+2. The one genuine new modelling idea: promoted stack arguments
+
+   A body like `movs r0,#0x20; str r0,[sp]; movs r0,#0x18; str r0,[sp,#4];
+   ldr r1,[sp,#8]; ...` is NOT two frame stores; [sp] and [sp+4] are the
+   OUTGOING ARGUMENT AREA of the following call (args 5 and 6), which is why
+   the frame is 0xc with the pointer local at [sp+8].  gen53 emits the same
+   opcodes as a call with stack-passed arguments and drops the stores
+   (option `stackargs`, run as a second variant of every body).  It closed 13
+   functions.  This also explains the "load hoisted above the stores" residue
+   in this family: with the stores present as *statements*, mwcc proves the
+   `[sp+8]` load cannot alias them and schedules it first; in the image the
+   load belongs to the argument list.
+
+3. The 85-body mass, measured after this lane
+
+   Of the 84 bodies that begin `sub sp, #N` and address the frame through
+   `[sp, #k]` and that gen43 refused, gen53 now generates 24 and still refuses
+   60.  NEITHER NUMBER IS A WIN: 0 of the 84 closed.  The 24 that generate are
+   all DIFF, and their residue is not the frame at all - it is (a) the
+   two-colour saved-register tie O1/O43 describe (func_021B9AD0: original
+   `adds r6,r0,#0; adds r4,r0,#0`, ours the reverse) and (b) mwcc reordering
+   an argument-computation instruction across the stack-argument stores
+   (func_021B9920 at +0066, func_021BA4E0 at +0002).  Both are scheduling
+   ties, not expression shapes: the frame arithmetic, the offsets, the call
+   order and the relocations match byte for byte in every one of them.
+
+   The 60 still refused are dominated by control flow, as gen43 predicted.
+
+4. What the 22 that did close came from
+
+   Not the frame - the frame work unblocked bodies that had a frame *and*
+   something else (func_021BA328's `bl X; adds r5,r0,#0; ... ; blx Y` chain,
+   func_021BA1F8's `mvns r1, r1` argument, func_021BB9A0's same, the
+   `orrs`/`ands` masks).  Rate: 220 compiles (176 unique bodies, the 44
+   stack-argument variants included), 89 EXACT/EXACT* of which 67 were already
+   in the shard from O43 - so 22 new, 0.40 functions per compile measured
+   against candidates, 0.10 against new coverage.
+
+5. Tooling findings worth keeping
+
+   * `tools/match.py one` WITHOUT `--lang c99` compiles in the compiler's
+     default C mode, where a declaration after a statement is a syntax error
+     ("expression syntax error" + a cascade of "undefined identifier").  The
+     manifest path always passes `lang:` from the header, so the two disagree:
+     14 candidates of the first batch were CCERR for that reason alone and
+     compiled cleanly with `--lang c99`.
+   * two variants of one body must not share a source file name: the driver
+     passes `--func func_XXXX` for both, so the tag may only change the file.
+     The first sa batch lost 44 candidates to "function 'func_XXXXsa' not
+     found in tu.o".
+   * layout/symbols_sdk.json carries a per-symbol `thumb` flag.  An ARM9
+     address reached by `blx` is not automatically `arm`: 0207D63C
+     (G2x_SetBlendAlpha_) and 0207DCF8 (G3X_SetEdgeColorTable) are thumb
+     there, and declaring them `arm` is an ISA abort in 7 bodies.  The
+     override is in gen53.name_of(); those 7 bodies are still DIFF, so the
+     flag is proved by the abort, not by a match yet.
+
+
+Lane O63 (ov217 structured control flow in the generator) 2026-09-24
+--------------------------------------------------------------------
+
+RESULT: 5 functions filed, all EXACT/EXACT*.  The shard
+layout/matched/ov217/pkt_021B9850.json went 390 -> 395 entries
+(269 EXACT + 126 EXACT*), verified by
+
+    python tools/match.py manifest --verify --shard pkt_021B9850
+
+Tooling: scratch/ov_ov217/o63/{inv63,gen63,drv63}.py.  gen63.py is gen53.py
+with the control-flow layer the 84-body frame class and the ~50 loose
+branch bodies both needed; drv63.py compiles 12-wide, shows the residue and
+files.
+
+1. What the 212 branch refusals actually were (measured)
+
+   gen53 refuses 245 of the 332 unfiled bodies and 212 of the refusals are a
+   single branch instruction (blt 63, beq 59, bne 32, ble 17, bhi 14, bge 7,
+   bhs 6, blo 4, bls 4, bgt 3, bpl 2, bmi 1).  So the walk could not stay
+   linear: gen63 annotates branch targets in a pre-pass and opens/closes C
+   blocks as the replay passes them.  Three templates, each read off the
+   image's own block layout:
+
+   * switch - `cmp/b<cond> L1, cmp/b<cond> L2, ..., b END` with the case
+     bodies laid out inline in chain order right after the `b END`.  mwcc's
+     sparse-switch layout, and the source is a plain `switch`.  Bodies are
+     emitted as `case k:` at their label and `break;` where the body ends
+     with `b END`; the last case falls through.  THIS CLOSED func_021B95A0
+     (96 B, the two-case state machine on `*a1`).
+   * if - a `cmp` + forward conditional branch that is NOT a chain and whose
+     target is a join: the skipped range is the body, so the condition is
+     INVERTED (`bhi L` -> `if (x <= k) { ... }`).
+   * for - a backward conditional branch: the instruction before the loop
+     label is the init and the one before the `cmp` is the step, so it is a
+     rotated counted `for`.  func_021BA41C came out as
+     `for (i1 = 0; i1 < 5; i1++) func_021C29F0(*(u32*)((u8*)a0 + i1*4 + 0x38));`
+     and is byte-correct except for the tie below.
+
+   Three engine details the switch bodies proved necessary: (a) every case
+   body starts from the register state at the dispatch - the walk's state
+   after the previous body belongs to that path only - so the switch saves
+   `self.v` and restores it at each `case`; (b) a pending call whose value is
+   never consumed must be flushed BEFORE the block's `}`, or it lands outside
+   the braces; (c) every `pop {...pc}` is a `return <r0>;`, not just the last
+   one, and emitting one promotes the function to `u32` (a bare `void f(..)
+   { ... return 32; }` was 157 CCERR in the first batch).
+
+2. Rate, measured
+
+   208 unfiled candidates generated (gen53 generated 87 of the same 332),
+   one compile each: 5 EXACT, 7 MATCH, 1 MATCH*, 3 CCERR, 192 DIFF.  That is
+   0.024 functions per compile - the control-flow layer bought generation,
+   not closure.  Functions filed:
+
+     func_021B95A0  96 B  EXACT    two-case switch on *a1, 9 calls
+     func_021C1628  20 B  EXACT
+     func_021C1638  20 B  EXACT
+     func_021C1648  20 B  EXACT
+     func_021C1670  20 B  EXACT    the 021C16xx `blo` guard quads
+
+3. The residue, and what it is not
+
+   Of the 84-body frame class (`sub sp,#N` + `[sp,#k]`), gen63 now generates
+   34 unique bodies (63 candidate rows with the stack-argument variants)
+   where gen53 generated 24 - and 0 of the 84 closed.  The frame
+   arithmetic, the offsets, the call order and every relocation match; the
+   residue is the two-colour saved-register tie O1/O43/O53 describe and
+   mwcc re-scheduling an argument computation across the stack-argument
+   stores.  A control-flow body that closes nowhere is worth less than the
+   same body refused, so the templates should be judged on the 192 DIFF, not
+   on the generation count.  (242 of the unfiled bodies carry a conditional
+   branch; 100 of them now generate.)
+
+   The 3 CCERR and the 192 DIFF are the next lever, not the symbols layer:
+   `rors`, `mov lr/ip`, `add rX, pc` + `ldrh` + `add pc, rX` (the O11
+   jump-table dispatchers, func_021BE934 and the 021B9774 family) and the
+   `ldm rX!, {r0, r1}` runs are the instruction holes left in the walk.
+
+4. ISA finding worth keeping
+
+   layout/symbols_sdk.json records `thumb: False` for 0207D63C
+   (G2x_SetBlendAlpha_) and 0207DCF8 (G3X_SetEdgeColorTable) while match.py's
+   own ISA check calls both thumb and aborts on the extern we emit.  Forcing
+   those two keys true in the generator removed all 7 ISA aborts at once (they
+   became DIFF, so the abort had been masking a real residue - not a free
+   EXACT).  gen63 also emits a `symbols:` line with kind `thumb` and NO region
+   token for an ARM9 target that is reached by `blx` with the odd bit set,
+   which is the ISA-bearing case; the even-address ARM9 calls stay `arm`.
+
+Lane O73 (ov217 register-colour tie by variant generation, then the jump-table
+         dispatchers) 2026-09-24
+--------------------------------------------------------------------------
+
+RESULT: 0 new functions filed.  The shard
+layout/matched/ov217/pkt_021B9850.json is unchanged at 395 entries and still
+verifies:
+
+    python tools/match.py manifest --verify --shard pkt_021B9850
+
+Tooling: scratch/ov_ov217/o73/var73.py (re-spell one body, keep its generated
+header/symbols block, compile N variants 10-wide, print the differing rows) and
+scratch/ov_ov217/o73/dis73.py (assemble a listing region's .word/.byte runs via
+o11/ovbytes.py and disassemble them; the listing's `.inst` lines assemble as
+zeros, so pair it with the listing text).  Spec files: spec_tie1/2.txt,
+spec_disp1/2/3.txt.
+
+1. The tie's share of the O63 residue, measured (and smaller than O63 implied)
+
+   res_cand63u.json holds 156 unique DIFF addresses.  Reading the diff tables
+   position by position (`*` rows only, registers normalised):
+     7   are a pure register permutation of the whole body
+         (021B9AD0, 021BC740, 021BD5F4, 021BF11C, 021BF854, 021C097C, 021C0E08)
+     39  have their FIRST concrete divergence in the prologue register list
+         (26 `push/push`, 13 push against a ldr/other) - the tie seen at +0000
+     the rest are structural (22 beq/beq = code layout, 14 sub/sub = frame size,
+     11 blt/blo = signedness, ...)
+
+2. The tie does NOT yield to variant generation.  Measured, not argued.
+
+   func_021B9AD0 (40 B, the canonical shape: two call results live across a
+   third call) was re-spelled 22 ways - locals declared in both orders, split
+   from their initialisers, u32/s32/int, `register`, casts on the call result,
+   u32*/struct-typed locals, a dummy first local, an explicit parameter copy,
+   restructured return - and the compiled bytes are IDENTICAL in all 22.
+
+   `match.py sweep` was run on that same source: all nine dsi compilers
+   (1.1, 1.1p1, 1.2, 1.2p1, 1.2p2, 1.3, 1.3p1, 1.6sp1, 1.6sp2) crossed with
+   -O4,p / -O4,s / -O4 / -O3 / -O2 / -O1 / -O0 = 63 configurations, and with
+   --extra (11 columns, 99 configurations) - every one is the same D6 residue.
+   So the colour is not a compiler-build or flag artifact either.
+
+3. Why: the tie is a REVERSAL OF WEB CREATION ORDER, and creation order is the
+   image's instruction order, which is fixed.
+
+   Read off 021B9AD0 (a0 -> r5, first call -> r6, second call -> r4),
+   021BD5F4 (identical) and 021C097C (a0 -> r5, a1 -> r6, call result -> r4):
+   the image hands r4 to the LAST-created value, then r5, r6 to the earlier ones
+   in creation order.  gen63's compile hands r4 to the FIRST-created one.  Every
+   C-level ordering lever we have (declaration order, assignment order,
+   temporaries) leaves creation order untouched, because creation order is the
+   order the instructions appear in the image - so no spelling can reach it.
+   The same reversal is what pushes the prologue register list (`push/push`).
+
+4. The jump-table dispatcher func_021BE934: reproduced to the last byte except
+   ONE register pair.  132 bytes = the exact listing extent, 8 of 8 relocations
+   resolved, the halfword table, the case-body layout, the pool words and the
+   tail-merged call all byte-exact.  Residue, 11 concrete bytes, one place:
+
+     +0004  ldr r1,[r0,#0x34]   | ldr r0,[r0,#0x34]
+     +0006  cmp r1,#4           | cmp r0,#4
+     +000A  adds r2,r1,r1       | adds r1,r0,r0
+     +000C  add r2,pc           | add r1,pc
+     +000E  ldrh r2,[r2,#6]     | ldrh r1,[r1,#6]
+     +0010  lsls r2,r2,#0x10    | lsls r1,r1,#0x10
+     +0012  asrs r2,r2,#0x10    | asrs r1,r1,#0x10
+     +0014  add pc,r2           | add pc,r1
+     +0020  adds r3,r1,#0       | adds r3,r0,#0
+     +0022  movs r0,#0x24       | movs r1,#0x24
+     +0024  muls r3,r0,r3       | muls r3,r1,r3
+
+   i.e. everything in the function above and below is coloured one register
+   lower in ours: the image refuses to reuse the dying parameter r0 for the
+   switch value and takes r1, then r2 for the table scratch.  This is the same
+   phenomenon as 021BF854 (`ldr r1,[r0,r1]` against our `ldr r0,[r0,r1]`), and
+   here it is a 20-variant, 99-configuration dead end as well: parameter typed
+   u8*/u32/s32/s8*, parameter copy through a local, struct-field access, split
+   declaration, `(void)a0;` liveness nudge, unused second parameter, re-loading
+   the field (CSE'd), a cast on the switch value, a void-returning tail, a
+   guard `if (v > 4) return ...;` and a goto-out version were all tried; every
+   one reproduces the identical dispatch (the guard-if variant is worse - it
+   inverts the branch).  Source parked at
+   scratch/ov_ov217/o73/src2/func_021BE934.c; it is one register pair from
+   EXACT and should be re-measured after any harness or compiler change rather
+   than re-derived.
+
+5. Two new facts that made the dispatcher close, worth keeping for the
+   021B9774 / 021B970C / 021C1720 / 021C17C4 family
+
+   * A case body that indexes a byte table by an 0x24 stride through FOUR
+     separate addresses (0x021C3AC8, C9, CA, CB) must have all four declared as
+     `data` symbols on the `symbols:` line, with NO region token:
+         g_021C3AC8     0x021C3AC8  data
+     With the addresses written as literals mwcc folds them into one pool word
+     plus `subs rN,#3 / #2 / #1` derivations (7 of the 11 bytes above were that
+     folding, and declaring the symbols removed them).  Declared as symbols the
+     listing's four pool words come back in reference order - match.py resolves
+     each as `ABS32 ... [sole-ref x1]`, so the pool words count as EXACT.
+   * The table walk decodes as: switch value in rX, `cmp rX,#4; bhi <default>`,
+     then `adds rY,rX,rX; add rY,pc; ldrh rY,[rY,#6]; lsls; asrs; add pc,rY`.
+     The `ldrh` base is (`add rY,pc` address + 4) + 6 and the `add pc` base is
+     its own address + 4.  For 021BE934 that puts the table at 0x021BE94A with
+     entries 0x0008/0x002C/0x0008/0x0008/0x004E, i.e. cases 0, 2, 3 -> 0x021BE954
+     (shared body), case 1 -> 0x021BE978, case 4 -> 0x021BE99A, default (v > 4)
+     straight into the epilogue.  Cases 0 and 1 share the `blx` instruction at
+     0x021BE972 (mwcc tail-merged it); writing the two calls as plain
+     statements reproduces the `b #0x21be972` jump into the shared call.
+
+6. Where the next lane's mass is (opening the DIFF tables position by position)
+
+   26 `push/push` + 13 more prologue ties are the same reversal as (3) and are
+   not reachable from C.  The 22 `beq/beq` and the 6 `movs/bl`, 6 `adds/ldr`,
+   6 `ldr/adds` bodies are shape errors (mwcc moved a call or a load across the
+   value we kept in a saved register) and are worth reading whole-function, not
+   re-spelling; the 11 `blt/blo` are a signed/unsigned cast in the source.
+
+
+
+Lane O82 (ov217 structural residue: the generator's duplicate statement, the
+         `||`-chain block order, and the two-case entries) 2026-09-24
+--------------------------------------------------------------------------
+
+RESULT: 31 new functions filed, 1,478 bytes, all EXACT or EXACT*; the shard
+layout/matched/ov217/pkt_021B9850.json went from 395 to 426 entries and
+verifies:
+
+    python tools/match.py manifest --verify --shard pkt_021B9850
+
+The register-colour tie was NOT worked (measured shut by O73).  Every function
+below closed on a BODY-SHAPE change read off the listing; not one was a
+re-spelling, a flag sweep or a compiler sweep.
+
+1. The generator's duplicate statement - 18 of the 31, and the cheapest mass in
+   the overlay.
+
+   gen63 emits the guard call twice: once as the `if (...)` condition and once
+   again as the first statement of that if's body, so every guard-shaped
+   candidate compiled 4 to 24 bytes long.  Detecting the duplicate mechanically
+   - a statement whose call expression text also appears in the preceding
+   `if (` line - and deleting it turned 18 rows from DIFF to EXACT with no
+   other edit at all:
+
+     021B96A0 021B97F8 021B9824 021BA078 021BA158 021BA1D4 021BA3B4
+     021BB94C 021BC168 021BC5B8 021BC6F4 021BE4A4 021BE678 021BE704
+     021BF38C 021C112C 021C1610 021C1658
+
+   Two of those, func_021BE678 and func_021BE704, are 140-byte fixed-order
+   call lists that differ only in one call argument (+1 against -1) - the same
+   "run of one wrapper shape with different constants" that pays elsewhere.
+   Tooling: scratch/ov_ov217/o82/gen_var.py builds the variants,
+   run_one.py compiles them 4-wide.  A lane that regenerates the o63
+   candidate set should fix gen63 itself: one line deleted per guard.
+
+2. Block order is a source-shape decision, and `||` is what flips it - 5 rows.
+
+   Where the image's LAST test is inverted relative to the earlier ones (early
+   tests `bne <fail block>`, the last one `beq <ok block>`), the source is an
+   `||` chain returning the failure value late, not a `&&` chain returning the
+   success value early.  Both spellings compile to the same instruction
+   sequence but the compiler places the two return blocks in the opposite
+   order, which shows up as 20 to 60 shifted bytes:
+
+     if (A != 0 || B != 0 || C != 0) return 0;   -> ret0 inline, ret1 after
+     if (A == 0 && B == 0 && C == 0) return 1;   -> ret1 inline, ret0 after
+
+   func_021BF78C (64 B) pinned it: 20 spellings of that switch/if shape gave
+   DIFF 6 bytes at `12 d1 | 14 d1`; the `||` chain is EXACT.  The same rule
+   closed func_021C2748 (68 B, `if (f() != 0 || g() != 0)`), and the nested
+   form (`if (x != 0) { switch (...) {...} return 4; } return 1;` - the early
+   return written LAST) closed func_021B97BC (60 B).
+
+3. Materialise both operands before testing - 3 rows.
+
+   Short-circuit `a != 0 && b == 0` lets the compiler test the first call
+   before making the second, which loses the callee-saved save the image has.
+   Writing both calls into locals first forces the image's shape:
+
+     u32 a = func_021C09C8(v);
+     u32 b = func_021C09CC(v);
+     if (a != 0 && b == 0) return 3;
+
+   closed func_021BE46C (34 B) and func_021BA19C (34 B).  The same idea, with
+   the guard value held in a local across the call, closed func_021BE630
+   (70 B) and func_021BEEA4's siblings.
+
+4. A two-case dispatcher family: `switch (func_021BE4DC(a0))` - 5 rows.
+
+   Five functions in this overlay are the same 46 to 58 byte entry point -
+   switch on a query call, case 0 a short call run ending in func_021BE4E0,
+   case 1 one guarded call - and they close from one template:
+
+     021BD868 021BE094 021BE0D0 021BE33C 021BA094 (the query is
+     func_021BA190 there, and case 1 is the ARM9 query func_0204E804)
+
+   The generator had every one of them as nested ifs with the query call
+   repeated; a real `switch` reproduces the `cmp/beq` pair and the falling
+   default.  func_0204E804 is a `blx` target, so its symbols line is
+   `thumb` with no region token (the O63 note 4 rule).
+
+5. Two folding traps, both measured:
+
+   * `u8 v = 2; if (c) v = v - 1; return v;` constant-folds to `movs r4,#1`
+     and is 4 bytes short of the image's `subs/lsls/lsrs`; `v -= 1;` in the
+     same place keeps the arithmetic and is EXACT (func_021BBF04, 24 B).
+   * The image computes a value in a register and the compiler folds it when
+     the same value is written as a separate initialiser - check the CSE'd
+     form against the listing before believing a 4-byte residue.
+
+6. func_021BE934 did NOT move, and the reason is now measured from a second
+   direction.  132 bytes compiled, 132 in the listing, 8 of 8 relocations,
+   table, dispatch, case bodies, pools and the tail-merged call all exact, and
+   the same 11 concrete bytes in the same one place:
+
+     +0004 41 6b  ldr r1,[r0,#0x34]  |  40 6b  ldr r0,[r0,#0x34]
+     +000A 4a 18  adds r2,r1,r1      |  48 18  adds r1,r0,r0
+     ...and the two instructions that follow each of them
+
+   Four further body shapes were measured this lane, on top of O73's 20: the
+   switch value read through a pointer alias (`u8 *p = a0;`), an assignment
+   in the switch expression (`switch (v = *(u32*)(a0+0x34))`), a split index
+   temp (`k = v * 0x24;` used four times), and a `do { switch } while (0)`
+   wrapper.  All four give byte-identical output and the identical residue.
+   That is 26 variants, 99 configurations and now four structural rewrites
+   pointing at one mechanism: the image does not reuse the dying parameter r0
+   for the value loaded out of it, and no C-level liveness lever reaches that.
+   Re-measure, do not re-derive.
+
+7. Residue left standing (addresses are ov217, all DIFF as of this lane)
+
+   * func_021BF47C (48 B, 22 bytes): the exact `&&` shape and size, mirrored
+     block order - mode-0 inline in the image, mode-1 inline in ours.  Same
+     family as 021BF78C but the `||` rewrite does not flip it.
+   * func_021BEAF8 (72 B, 30 bytes): image keeps `bl func_021BF810` between
+     the two entry tests and case A; the if/else-if spelling puts it after A.
+   * func_021BDF58 (232 B), func_021BE108 (276 B), func_021BE21C (288 B):
+     three-case dispatchers on func_021BE4DC with long fixed call lists, str
+     to computed offsets, and pool constants - the highest byte value left in
+     the overlay and purely a transcription job from the listing.
+   * func_021BB190/021BB484/021BB534 (112/176/192 B), func_021BB69C and
+     func_021BB710 (116 B each, identical listings): same dispatcher family,
+     same transcription job.
+   * func_021BEEA4 (140 B): closes on shape but needs a 12-byte stack frame
+     and four pointer arguments modelled before the first-compile read
+     (O73's note 4: three other rows are a 12-byte `u8 s[12]` frame).
+   * func_021BF6D4, func_021C1090: 4-byte divergences at +0002, both a
+     register-arg difference rather than layout.
+
+   Two entries parked as MATCH, not EXACT: func_021BF6A4 (24 B, byte-exact,
+   one relocation with no witness) and func_021BC55C (22 B compiled against a
+   36-byte listing extent).  Both want an independent witness on their callee
+   before they can be recorded.

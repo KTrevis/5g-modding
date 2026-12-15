@@ -1,0 +1,82 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200F17C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NET_DEVICE_TABLE_Select",
+   "address": "0x0200F17C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200F17C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NET_DEVICE_TABLE_Reset",
+   "address": "0x0200F234",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200F234.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_NET_ERR_PollNetState",
+   "address": "0x0200F2D4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200F2D4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_NET_IsWifiGameKind",
+   "address": "0x0200F300",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0200F300.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "WIFILIST_CompareFriendData",
+   "address": "0x0200F34C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0200F34C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_NET_SetBgmTrackVolumeUnlessVoiceChat",
+   "address": "0x0200F698",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0200F698.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

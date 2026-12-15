@@ -1,0 +1,757 @@
+pkt_0209739C -- lane 3 of the 1025+ band (frontier probe)
+
+ROW: 0x0209739C, 1492 code bytes, ARM, 373 instructions, extent 1524 bytes
+(the listing's next label is 0x02097990).  One function in the packet.
+
+CALL SIDE, MEASURED (attest() with src set, over 0x0209739C..0x02097970):
+33 `bl` sites to 17 distinct targets, plus 6 pool words.  Sixteen of the
+seventeen targets attest; exactly ONE does not:
+
+  0x02096ED0   2 sites (both in this row)   *** NONE ***
+
+  0x02096ED0 has a traced func_ label, but the only two branches to it
+  anywhere in the image are inside this row, which the `label` class refuses,
+  and it is in neither layout/matched/arm9/*.json nor layout/runtime_arm9.txt.
+  Its packet-mates are all right: 0x02096D10 and 0x02096DF0 are EXACT entries
+  in pkt_02096990.json, and 0x02097170 is `label` with 5 witnesses outside
+  this row.  So the lane row's "file first: 0x02096ED0, 0x02097170,
+  0x0209A7A8, 0x0209AB80" list is now one short: 0x02097170, 0x0209A7A8 and
+  0x0209AB80 no longer cap this row.
+
+  Pool words: 0x02097970=0x3FF00000 (x4), 0x02097974=..., all six
+  `literal`-attested except the in-function doubles 0x3FF00000, 0x7FF00000,
+  0x40140000, which are plain constants and raise no relocation.
+
+VERDICT: not transcribed; blocking class is size first, then one attestation
+site.  A byte-perfect body here would come back MATCH with one wildcarded
+site (src/pending/, no shard entry, no coverage) until 0x02096ED0 gains a
+witness -- which needs its own packet, not this one.  This is the same shape
+as docs/notes/pkt_02094B8C.c.txt's 0x0209739C site, one level up: that packet
+is capped BY this function, and this function is capped by 0x02096ED0.
+0x0209739C is itself the MSL decimal-string-to-double routine that
+docs/notes/pkt_02094B8C.c.txt identifies ("the digit text is buffered and
+converted once, by func_0209739C at 0x020957E0"), with soft-float runtime
+calls 0x0209AF34 __dadd_dsub, 0x0209B2E8, 0x0209B750/0x0209B790, 0x0209BA3C,
+0x0209BD38 _f2d and 17 `label` game/SDK targets.
+
+NEXT STEP: do not re-dispatch this alone.  The order that pays is
+0x02096ED0 first (it lives in pkt_02096990, 343 bytes away from an already
+EXACT address in that same shard), because matching it converts this row from
+a MATCH ceiling to a fileable EXACT *and* removes the cap on 0x02094B8C.
+re-verified 2026-09-21: no recoverable source in this note
+
+==============================================================================
+2026-09-22, wave 9 (pkt_02096D10 remainder): transcribed, DIFF, hoisting wall
+==============================================================================
+
+WHAT IT IS: MSL __dec2num (ansi_fp.c), decimal record -> double, written from
+the Metrowerks source shape: length/'0'/'I'/'N' early returns through
+copysign (0x0209A368) with `d->sign == 0 ? 1.0 : -1.0` and `(double)
+__float_huge` (0x020A8814, via _f2d); `decimal dec = *d`, ASCII->digits,
+`dec.exp += (s16)(dec.sig.length - 1)` (the image's lsl/asr pair is that
+cast); the overflow guard against __str2dec(&max, "1797693134862315807937
+28714053034151", 308) via __less_dec; the 8-digit chunk accumulator over the
+static pow_10[8] table (0x020A8A7C); pow(5.0, +/-exponent) through _dflt/
+__ddiv/__dmul; ldexp; DBL_MAX on fpclassify == 2; then the refinement loop
+(__num2dec_internal / __equals_dec / __less_dec, ++/-- on the bit pattern
+through `u64 *ll = (u64 *)&guess`, a struct swap through diff1, and
+round-half-even on `*(u64 *)&first_guess & 1`).  The body below reproduces
+every instruction of the first 0x29C bytes except pool displacements, and
+every instruction of the refinement loop and tail in the same order.
+
+TWO FIXES THE FIRST DRAFT NEEDED, both now in the body: `u8 sign` (the image
+reads it with `ldrb`, a plain `char` gives `ldrsb`), and the chunk loop
+counts a SEPARATE index up to ndig and indexes pow_10 by `ndig - 1`
+(`add r2,r2,#1 / cmp r2,r7`, `add r3,r0,r7,lsl #3`), not by the count.
+
+THE RESIDUE (1520 bytes against 1524, 721 concrete bytes out, one
+instruction): pooled constants.  1.1p1 materialises &feval, &dec, &x64 and a
+zero (the high word of the `& 1` mask) together at the block after the digit
+loop (+0x2A0), and the zero is then shared with pow's 5.0 low word (one
+`mov r0, #0` lost -> the 4 bytes).  The image pools only &feval/&dec there;
+&dec (again, sb), &x64 (r4) and the zero (r8) are materialised separately at
+the refinement loop's preheader (+0x3A4..+0x3AC), and pow keeps its two
+immediate `mov r0, #0`.  Everything after +0x2A0 is the same instruction
+stream with the registers shifted by that choice.
+
+Measured, all 1520/721 (hoist point unchanged): found block after the loop
+or inside it (goto found / break), for(;;) / while(1) / goto-label loop /
+flag-controlled while(searching) with the found block inside, x64/diff
+declared in the loop body or in a nested block, guess/ll outer vs inner,
+equals-> `goto done` vs direct return vs structured `if (!equals) {...}`,
+an outer `for(;;){...break;}` wrapper, pointer locals for &x64/&dec (copy-
+propagated away), the loop as a static inline helper (inlined, 709 out,
+same hoist).  With the zero removed (a u32 `& 1` test, not the image) pow
+regains its immediates but &x64 still hoists to +0x2A0: the hoist point is
+not driven by the zero.  All dsi builds (1.1 .. 1.6sp2) give the identical
+1520/721; 1.2/* and 2.0/* are 1576..1660 bytes.  No pin.
+
+Witnesses: 35 of 36 sites resolve; 0x02096ED0 now resolves (sole-ref/code,
+and it is EXACT this wave in pkt_02096D10), so the old "capped by 0x02096ED0"
+note is obsolete.  The one open site is pow_10 at 0x020A8A7C, the only pool
+word naming it is this function's own; expect sole-ref/self once the bytes
+agree, otherwise it caps at MATCH.
+
+PERMUTER (1.1p1, --arm, --types):
+  --explain  baseline DIFF asm=1100 bytes-out=721 size=1520/1524,
+             map r5->r6 x10, r7->r8 x6, r6->r7 x5, r4->r5 x3, r8->sb x3
+  --mode hill   --budget 800  -> best DIFF asm=875 bytes-out=373
+             size=1524/1524 via type:l(nd:int->u8) ; reorder(-2) -- a size
+             compensation (the u8 counter adds an `and #0xff`), not a fix
+  --mode anneal --budget 2000 -> best DIFF asm=4025 bytes-out=595
+             size=1524/1524 via volatile/temp chains -- rejected, not the image
+
+/* best source, 1520 bytes against 1524, 721 concrete bytes out, 1.1p1 */
+/*
+ * function: func_0209739C
+ * address:  0x0209739C
+ * packet:   pkt_02096D10
+ * isa:      arm
+ * symbols:
+ *   func_0209A368  0x0209A368  arm
+ *   func_020968F4  0x020968F4  arm
+ *   func_02096DF0  0x02096DF0  arm
+ *   func_02096D10  0x02096D10  arm
+ *   func_02096ED0  0x02096ED0  arm
+ *   func_02097170  0x02097170  arm
+ *   func_0209AB80  0x0209AB80  arm
+ *   func_0209A7A8  0x0209A7A8  arm
+ *   func_020921F4  0x020921F4  arm
+ *   __float_huge   0x020A8814  data
+ *   _f2d           0x0209BD38  arm
+ *   _dfltu         0x0209B790  arm
+ *   _dmul          0x0209B2E8  arm
+ *   _dadd          0x0209AC04  arm
+ *   _deq           0x0209BA3C  arm
+ *   _dflt          0x0209B750  arm
+ *   _ddiv          0x0209D1E0  arm
+ *   _dsub          0x0209AF34  arm
+ *   pow_10         0x020A8A7C  data
+ *   s_020A8B90     0x020A8B90  data  a1
+ */
+typedef unsigned char u8;
+typedef signed short s16;
+typedef unsigned long long u64;
+
+typedef struct decimal {
+    u8 sign;
+    u8 unused;
+    s16 exp;
+    struct {
+        u8 length;
+        u8 text[32];
+        u8 unused;
+    } sig;
+} decimal;
+
+extern float __float_huge;
+extern const double pow_10[8];
+extern const char s_020A8B90[];
+
+extern double func_0209A368(double x, double y);          /* copysign */
+extern void func_020968F4(decimal *d, const char *s, s16 exp);
+extern int func_02096DF0(const decimal *a, const decimal *b); /* __less_dec */
+extern int func_02096D10(const decimal *a, const decimal *b); /* __equals_dec */
+extern void func_02096ED0(decimal *z, const decimal *x, const decimal *y);
+extern void func_02097170(decimal *d, double x);
+extern double func_0209AB80(double x, double y);          /* pow */
+extern double func_0209A7A8(double x, int n);             /* ldexp */
+extern int func_020921F4(double x);                       /* fpclassify */
+
+double func_0209739C(const decimal *d)
+{
+    if (d->sig.length <= 0)
+        return func_0209A368(0.0, d->sign == 0 ? 1.0 : -1.0);
+
+    switch (d->sig.text[0]) {
+    case '0':
+        return func_0209A368(0.0, d->sign == 0 ? 1.0 : -1.0);
+    case 'I':
+        return func_0209A368((double)__float_huge, d->sign == 0 ? 1.0 : -1.0);
+    case 'N': {
+        double result;
+        u64 *ll = (u64 *)&result;
+        *ll = 0x7FF0000000000000ULL;
+        if (d->sign)
+            *ll |= 0x8000000000000000ULL;
+        *ll |= 0x0008000000000000ULL;
+        return result;
+    }
+    }
+
+    {
+        decimal dec = *d;
+        u8 *i = dec.sig.text;
+        u8 *e = i + dec.sig.length;
+        double first_guess;
+        int exponent;
+
+        for (; i < e; ++i)
+            *i -= '0';
+        dec.exp += (s16)(dec.sig.length - 1);
+        exponent = dec.exp;
+
+        {
+            decimal max;
+            func_020968F4(&max, s_020A8B90, 308);
+            if (func_02096DF0(&max, &dec))
+                return func_0209A368((double)__float_huge, d->sign == 0 ? 1.0 : -1.0);
+        }
+
+        i = dec.sig.text;
+        first_guess = *i++;
+
+        while (i < e) {
+            unsigned long ival = 0;
+            int nd;
+            double temp1, temp2;
+            int ndig = (int)(e - i) % 8;
+
+            if (ndig == 0)
+                ndig = 8;
+            for (nd = 0; nd < ndig; ++nd, ++i)
+                ival = ival * 10 + *i;
+            temp1 = first_guess * pow_10[ndig - 1];
+            temp2 = temp1 + ival;
+            if (ival != 0 && temp1 == temp2)
+                break;
+            first_guess = temp2;
+            exponent -= ndig;
+        }
+
+        if (exponent < 0)
+            first_guess /= func_0209AB80(5.0, -exponent);
+        else
+            first_guess *= func_0209AB80(5.0, exponent);
+
+        first_guess = func_0209A7A8(first_guess, exponent);
+
+        if (func_020921F4(first_guess) == 2)
+            *(u64 *)&first_guess = 0x7FEFFFFFFFFFFFFFULL;
+
+        {
+            decimal feval;
+            double guess;
+            u64 *ll = (u64 *)&guess;
+            int is_low = 0;
+            int is_high;
+
+            func_02097170(&feval, first_guess);
+            if (func_02096D10(&feval, &dec))
+                goto done;
+            if (func_02096DF0(&feval, &dec))
+                is_low = 1;
+            is_high = 1;
+            if (is_low)
+                is_high = 0;
+            guess = first_guess;
+
+            {
+                decimal x64;
+                decimal diff1;
+                decimal diff2;
+
+                for (;;) {
+                    if (!is_high) {
+                        ++*ll;
+                        if (func_020921F4(guess) == 2)
+                            goto done;
+                    } else {
+                        --*ll;
+                    }
+                    func_02097170(&x64, guess);
+                    if (is_low && !func_02096DF0(&x64, &dec))
+                        goto found;
+                    if (!is_low && !func_02096DF0(&dec, &x64)) {
+                        double t;
+                        diff1 = feval;
+                        feval = x64;
+                        x64 = diff1;
+                        t = first_guess;
+                        first_guess = guess;
+                        guess = t;
+                        goto found;
+                    }
+                    feval = x64;
+                    first_guess = guess;
+                    continue;
+                found:
+                    func_02096ED0(&diff1, &dec, &feval);
+                    func_02096ED0(&diff2, &x64, &dec);
+                    if (func_02096D10(&diff1, &diff2)) {
+                        if (*(u64 *)&first_guess & 1)
+                            first_guess = guess;
+                    } else if (!func_02096DF0(&diff1, &diff2)) {
+                        first_guess = guess;
+                    }
+                    break;
+                }
+            }
+        }
+    done:
+        if (dec.sign)
+            first_guess = -first_guess;
+        return first_guess;
+    }
+}
+
+==============================================================================
+2026-09-23, wave 10 (pkt_02096D10, the cluster's last open row).  Unchanged.
+==============================================================================
+
+re-verified 2026-09-23 by tools/match.py: DIFF, 1520 bytes against 1524, 721
+concrete bytes out, 1.1p1 (the source above, extracted verbatim).  Under
+../2.0/sp2 and ../2.0/base it is 1576 bytes and wrong from +0x1C on (the
+copysign sign select becomes `ldreq/ldrne`, where the image has the 1.1p1
+`ldr` + `ldrne` pair), ../1.2/sp4 1636: the front end is 1.1p1, no pin.
+
+What this wave adds to the hoisting reading.  The image's three
+materialisation points are: &feval (r7) and &dec (r4) at +0x2A0, i.e. at the
+first block after the chunk loop, for the non-loop uses (num2dec / equals /
+less); then at the refinement loop's preheader (+0x3A4..+0x3AC) &dec AGAIN
+(sb), &x64 (r4, the same register reused) and the zero (r8).  The zero's only
+uses are the found block's 64-bit `& 1` test (`and r1, r1, r8 / cmp r1, r8 /
+cmpeq r0, r8`); the final negation and pow's 5.0 low words use fresh
+`mov r0, #0`.  So the image hoisted the loop's invariants into the loop's
+own preheader and did not merge them with the earlier block's constants;
+1.1p1 on this source merges all of them at +0x2A0 (and the zero with pow's).
+A source-side difference that would make the compiler see the found block
+and the num2dec(&x64) call as loop-resident only in the image has not been
+found (the twelve loop shapes of wave 9 all give 1520/721).
+permuter (1.1p1, --types): --explain baseline DIFF asm=1100 bytes-out=721
+size=1520/1524 unresolved=1; hill 600: best DIFF asm=875 bytes-out=373
+size=1524/1524 via type:l(nd:int->u8) ; reorder(-2) -- the same size
+compensation as wave 9 (an `and #0xff` pays for the lost `mov`), rejected.
+
+/* best source, 1520 bytes against 1524, 721 concrete bytes out, 1.1p1 -- the wave-9 source above, unchanged */
+
+==============================================================================
+2026-09-23, wave 11 (singles lane, pkt_02096D10).  Unchanged, DIFF.
+==============================================================================
+
+re-verified 2026-09-23 by tools/match.py: DIFF, 1520 bytes against 1524, 721
+concrete bytes out, 1.1p1 (the wave-9 source above, extracted verbatim).
+Other front ends re-measured on the same source: ../2.0/sp2, ../2.0/sp1 and
+../2.0/base 1576 bytes (1211/1211/1208 out, wrong from +0x1C: ldreq/ldrne
+sign select), ../1.2/sp4 1636, ../1.2/base 1660 (frame 0x104).  No pin; the
+whole library around it (parse_format 0x020924DC this wave, __pformatter
+0x02093BDC) is 1.1p1.
+
+Permuter, 1.1p1 --arm:
+  --explain  baseline DIFF asm=1100 bytes-out=721 size=1520/1524 unresolved=1
+             map r5->r6 x10, r7->r8 x6, r6->r7 x5, r4->r5 x3, r8->sb x3
+  --mode hill --budget 400 (no --types): best DIFF asm=3735 bytes-out=788
+             size=1524/1524 via volatile-add(temp2), "no single mutation
+             improves (57 tried)" -- a size compensation, rejected
+  --mode anneal --budget 1000 --types: best DIFF asm=1310 bytes-out=390
+             size=1524/1524 via type:l(ndig:int->u8) ; commute(&) ;
+             expand(ival x1) ; temp(fpclassify) ; block(do0) -- the same
+             u8-counter size compensation as waves 9/10, rejected
+  --mode anneal --budget 1000 --focus is_low,is_high,x64,guess,feval,ll:
+             best DIFF asm=3725 bytes-out=547 via volatile/hoist-down chains,
+             rejected (volatile is not the image)
+
+Hand probes this wave, all against the 1520/721 baseline:
+  do{...}while(0) or for(;;){...break;} around the pow/ldexp/fpclassify
+      section, or around the num2dec/equals/less/is_high section: 721, the
+      wrapper is folded before the hoist decision
+  `goto top; top:` label immediately before the refinement loop: 721
+  `is_high = !is_low;`: 721;  `is_low = less(...) != 0;`: 713 (not closer
+      in shape);  guess stored before the is_high computation: 724
+  the loop + found block as a static inline helper taking (dec, &feval,
+      &first_guess, &guess, is_low, is_high): 709, and the diff shows the
+      helper's constants (&diff2, &dec, 0) STILL materialised at +0x2A0, so
+      1.1p1 inlines before it places constants: a separate inline function
+      is not what separated the image's second constant group.
+
+Reading of the residue, sharpened.  The image has two groups of pointer/zero
+materialisations: {&feval r7, &dec r4} at +0x2A0 (the join block after the
+chunk loop, which has three predecessors: the guard, the break and the
+fall-through), and {&dec sb, &x64 r4, 0 r8} at +0x3A4, the refinement
+loop's preheader.  1.1p1 on every source tried places all five at +0x2A0 and
+CSEs the second &dec with the first and the zero with pow's 5.0 low word.
+The found block's &x64 and the loop's &dec are rematerialised with fresh
+`add rX, sp, #imm` in BOTH image and compile, so the split is not a use-site
+difference either.  No source-level construct yet found separates the loop's
+invariants from the earlier dominating copies.
+
+/* best source, 1520 bytes against 1524, 721 concrete bytes out, 1.1p1 -- the wave-9 source above, unchanged; permuter best DIFF asm=1310 bytes-out=390 size=1524/1524 (size compensation, rejected) */
+
+==============================================================================
+2026-09-23, wave 14 (net_irc_wireless + __dec2num lane).  Unchanged, DIFF.
+==============================================================================
+
+re-verified 2026-09-23 by tools/match.py: DIFF, 1520 bytes against 1524, 721
+concrete bytes out, 1.1p1, the wave-9 source (extracted verbatim, lines
+104..296 of this note).  The shape is MSL ansi_fp.c __dec2num with MSL's own
+helper split kept as calls: __str2dec (0x020968F4), __less_dec (0x02096DF0),
+__equals_dec (0x02096D10), __minus_dec (0x02096ED0), __num2dec_internal
+(0x02097170), copysign, pow, ldexp, __fpclassifyd for isinf.  Every one of
+them is a separate EXACT function in the image, so no inline split exists
+to change.
+
+Permuter, 1.1p1 --arm --types --jobs 4:
+  --explain  map r5->r6 x10, r7->r8 x6, r6->r7 x5, r4->r5 x3, r8->sb x3
+  --mode hill --budget 800: DIFF asm=875 bytes-out=373 size=1524/1524 via
+             type:l(nd:int->u8) ; reorder(-2), the known size compensation
+  anneal --budget 2000 --seed 11: DIFF asm=1300 bytes-out=380, the same
+             u8-counter compensation plus temps; rejected
+
+What this wave adds: the placement rule, measured by bisection.  The three
+loop invariants (&dec, &x64, the zero high word of the `& 1` mask) are not
+placed by the loop shape at all.  1.1p1 hoists them to the top of the
+region that has registers to spare: to +0x2A0 on this source, and to the
+function entry when the chunk loop (the high-pressure region that stops
+them) is deleted.  Deleting the struct swap (diff1 = feval; feval = x64;
+x64 = diff1) or the latch copy (feval = x64) removes &x64 from the hoist
+and leaves it rematerialised per use; deleting the in-loop isinf exit, the
+pow if/else, the equals early exit or the `& 1` test does not move the hoist
+point.  A toy with the same skeleton (scratch, not filed) shows 1.1p1 CAN
+place such an invariant exactly in the loop preheader, as the image does,
+when the loop body is small (one struct copy, no swap); the switch between
+"preheader" and "region top" follows the use count and register pressure,
+not the statement structure.  So the lever, if one exists, is a source
+difference that raises pressure across +0x2A0..+0x3A4 in the image (a value
+live there that 1.1p1 on this source does not keep), not a loop spelling.
+Four more -opt/-O diagnostics were compiled (-O4,s, -O3 1336 bytes; -O3,p and
+-O4,p with -opt nocse/nocodemotion identical 1520/721): no flag change.
+
+/* best source, 1520 bytes against 1524, 721 concrete bytes out, 1.1p1 -- the wave-9 source above, unchanged */
+
+==============================================================================
+2026-09-23, wave 15 (dec2num + button_man lane).  DIFF, 721 -> 718 out.
+==============================================================================
+
+re-verified: the wave-9 source is DIFF 1520/1524, 721 out (1.1p1; 1.6sp2
+identical; ../2.0/sp2 and sp2p2 1580 bytes, 1219 out).
+
+LEVER THAT MOVED IT (718, the source below): `decimal *px = &x64;` declared
+at the top of the refinement loop body and used for the num2dec call and the
+is_low less() call.  The pre-loop registers now match the image exactly
+(&feval r7, &dec r4, &guess r5, is_low r6, is_high r7); the residue is only
+the three loop invariants (&x64, the found-block &dec, the `& 1` zero) still
+materialised at +0x2A0 instead of the preheader +0x3A4.
+
+THE PLACEMENT RULE, measured this wave (toys and the full function):
+  * It is not a loop barrier: a simple loop, a loop with a call, a nested
+    loop and a loop with break, inserted between +0x2A0 and the preheader or
+    at the start of +0x2A0, are all crossed; the constants still land right
+    after the chunk loop.  The chunk loop blocks because it is at full
+    register pressure (all eight callee-saved registers).
+  * It is not branch frequency: wrapping the is_low test in a diamond, an
+    extra early exit before the loop, or a direct return instead of goto
+    done do not move it.
+  * It IS register pressure over +0x2A0..+0x3A4, resolved by the allocator
+    splitting the rematerialisable values: keeping three extra values live
+    to the end of that region (volatile stores of exponent, e, i after
+    `guess = first_guess;`, diagnostic only) splits &dec exactly as the
+    image does, a second `add r8, sp, #0xd6` at the preheader separate from
+    the one used by equals/less; one or two extra values do not.  So the
+    image had about three more live values over that region than this
+    source, and none of them is visible as a register in the image (r8, sb,
+    sl are idle there).  Not found: what those values are.
+Levers measured and rejected, each alone on the L2a base unless noted:
+  a pointer local for both &x64 and &dec in the loop (719); px reused for
+  the found &dec (718, copy-propagated); a `u8 sign` local held across the
+  chunk loop for the final negation (1528 B, 1058 out); first_guess not
+  address-taken (DBL_MAX as a double constant, the `& 1` through *ll:
+  1484 B, 987); `u64 *fl = (u64 *)&first_guess` for the DBL_MAX store and
+  the `& 1` test (1528 B); guess/ll declared at function scope (1532 B);
+  `first_guess = first_guess / pow(...)` (1512 B); the chunk loop as a
+  static inline helper (740; with the u8 counter 1524 B/398, the known size
+  compensation); the u8 counter on L2a (1524 B/383, same compensation); the
+  chunk loop as do-while (718) and as a goto loop (1528 B, 1247); guess
+  assigned before num2dec (1512 B) or before equals (716 at 1520, no split);
+  the swap through a block-scoped temp with diff1/diff2 scoped to the found
+  block (1524 B, frame 0x124, no slot sharing).
+permuter hill 500 on L2a: size compensation (volatile-add(temp2)), rejected.
+
+/* best source, 1520 bytes against 1524, 718 concrete bytes out, 1.1p1 */
+/*
+ * function: func_0209739C
+ * address:  0x0209739C
+ * packet:   pkt_02096D10
+ * isa:      arm
+ * symbols:
+ *   func_0209A368  0x0209A368  arm
+ *   func_020968F4  0x020968F4  arm
+ *   func_02096DF0  0x02096DF0  arm
+ *   func_02096D10  0x02096D10  arm
+ *   func_02096ED0  0x02096ED0  arm
+ *   func_02097170  0x02097170  arm
+ *   func_0209AB80  0x0209AB80  arm
+ *   func_0209A7A8  0x0209A7A8  arm
+ *   func_020921F4  0x020921F4  arm
+ *   __float_huge   0x020A8814  data
+ *   _f2d           0x0209BD38  arm
+ *   _dfltu         0x0209B790  arm
+ *   _dmul          0x0209B2E8  arm
+ *   _dadd          0x0209AC04  arm
+ *   _deq           0x0209BA3C  arm
+ *   _dflt          0x0209B750  arm
+ *   _ddiv          0x0209D1E0  arm
+ *   _dsub          0x0209AF34  arm
+ *   pow_10         0x020A8A7C  data
+ *   s_020A8B90     0x020A8B90  data  a1
+ */
+typedef unsigned char u8;
+typedef signed short s16;
+typedef unsigned long long u64;
+
+typedef struct decimal {
+    u8 sign;
+    u8 unused;
+    s16 exp;
+    struct {
+        u8 length;
+        u8 text[32];
+        u8 unused;
+    } sig;
+} decimal;
+
+extern float __float_huge;
+extern const double pow_10[8];
+extern const char s_020A8B90[];
+
+extern double func_0209A368(double x, double y);          /* copysign */
+extern void func_020968F4(decimal *d, const char *s, s16 exp);
+extern int func_02096DF0(const decimal *a, const decimal *b); /* __less_dec */
+extern int func_02096D10(const decimal *a, const decimal *b); /* __equals_dec */
+extern void func_02096ED0(decimal *z, const decimal *x, const decimal *y);
+extern void func_02097170(decimal *d, double x);
+extern double func_0209AB80(double x, double y);          /* pow */
+extern double func_0209A7A8(double x, int n);             /* ldexp */
+extern int func_020921F4(double x);                       /* fpclassify */
+
+double func_0209739C(const decimal *d)
+{
+    if (d->sig.length <= 0)
+        return func_0209A368(0.0, d->sign == 0 ? 1.0 : -1.0);
+
+    switch (d->sig.text[0]) {
+    case '0':
+        return func_0209A368(0.0, d->sign == 0 ? 1.0 : -1.0);
+    case 'I':
+        return func_0209A368((double)__float_huge, d->sign == 0 ? 1.0 : -1.0);
+    case 'N': {
+        double result;
+        u64 *ll = (u64 *)&result;
+        *ll = 0x7FF0000000000000ULL;
+        if (d->sign)
+            *ll |= 0x8000000000000000ULL;
+        *ll |= 0x0008000000000000ULL;
+        return result;
+    }
+    }
+
+    {
+        decimal dec = *d;
+        u8 *i = dec.sig.text;
+        u8 *e = i + dec.sig.length;
+        double first_guess;
+        int exponent;
+
+        for (; i < e; ++i)
+            *i -= '0';
+        dec.exp += (s16)(dec.sig.length - 1);
+        exponent = dec.exp;
+
+        {
+            decimal max;
+            func_020968F4(&max, s_020A8B90, 308);
+            if (func_02096DF0(&max, &dec))
+                return func_0209A368((double)__float_huge, d->sign == 0 ? 1.0 : -1.0);
+        }
+
+        i = dec.sig.text;
+        first_guess = *i++;
+
+        while (i < e) {
+            unsigned long ival = 0;
+            int nd;
+            double temp1, temp2;
+            int ndig = (int)(e - i) % 8;
+
+            if (ndig == 0)
+                ndig = 8;
+            for (nd = 0; nd < ndig; ++nd, ++i)
+                ival = ival * 10 + *i;
+            temp1 = first_guess * pow_10[ndig - 1];
+            temp2 = temp1 + ival;
+            if (ival != 0 && temp1 == temp2)
+                break;
+            first_guess = temp2;
+            exponent -= ndig;
+        }
+
+        if (exponent < 0)
+            first_guess /= func_0209AB80(5.0, -exponent);
+        else
+            first_guess *= func_0209AB80(5.0, exponent);
+
+        first_guess = func_0209A7A8(first_guess, exponent);
+
+        if (func_020921F4(first_guess) == 2)
+            *(u64 *)&first_guess = 0x7FEFFFFFFFFFFFFFULL;
+
+        {
+            decimal feval;
+            double guess;
+            u64 *ll = (u64 *)&guess;
+            int is_low = 0;
+            int is_high;
+
+            func_02097170(&feval, first_guess);
+            if (func_02096D10(&feval, &dec))
+                goto done;
+            if (func_02096DF0(&feval, &dec))
+                is_low = 1;
+            is_high = 1;
+            if (is_low)
+                is_high = 0;
+            guess = first_guess;
+
+            {
+                decimal x64;
+                decimal diff1;
+                decimal diff2;
+
+                for (;;) {
+                    decimal *px = &x64;
+                    if (!is_high) {
+                        ++*ll;
+                        if (func_020921F4(guess) == 2)
+                            goto done;
+                    } else {
+                        --*ll;
+                    }
+                    func_02097170(px, guess);
+                    if (is_low && !func_02096DF0(px, &dec))
+                        goto found;
+                    if (!is_low && !func_02096DF0(&dec, &x64)) {
+                        double t;
+                        diff1 = feval;
+                        feval = x64;
+                        x64 = diff1;
+                        t = first_guess;
+                        first_guess = guess;
+                        guess = t;
+                        goto found;
+                    }
+                    feval = x64;
+                    first_guess = guess;
+                    continue;
+                found:
+                    func_02096ED0(&diff1, &dec, &feval);
+                    func_02096ED0(&diff2, &x64, &dec);
+                    if (func_02096D10(&diff1, &diff2)) {
+                        if (*(u64 *)&first_guess & 1)
+                            first_guess = guess;
+                    } else if (!func_02096DF0(&diff1, &diff2)) {
+                        first_guess = guess;
+                    }
+                    break;
+                }
+            }
+        }
+    done:
+        if (dec.sign)
+            first_guess = -first_guess;
+        return first_guess;
+    }
+}
+
+
+==============================================================================
+2026-09-23, wave 16 (dec2num + NNS lane).  Unchanged, DIFF 718.
+==============================================================================
+
+re-verified: the wave-15 source above is DIFF, 1520 bytes against 1524, 718
+concrete bytes out, 1.1p1 (permuter --explain asm=1070 bytes-out=718).
+
+Brief's candidate MSL locals, each measured alone on the wave-15 base
+(permuter --explain line, asm / bytes-out / size):
+  chunk-loop locals (ival, nd, temp1/temp2, ndig) declared at the outer
+      block, C89 style: 1070/718/1520, identical output (and temp1/temp2
+      alone: identical).  Declaration scope does not feed the hoist.
+  `int sign = dec.sign;` read after `decimal dec = *d` and used for the
+      final negation: 2190/1059/1528 (held across the chunk loop).
+  the same int sign read after the DBL_MAX clamp, just before the feval
+      block: 1300/355/1520.  Bytes-out drops only because the extra live
+      value shifts registers onto the image's (&x64 lands in r4); the
+      constants are still materialised at +0x2A0 and the end tests a
+      register instead of `ldrb [sp,#0xd6]`, so not the image.
+  a separate digit pointer `p` for the chunk loop (i kept for the ASCII
+      pass): 1165/737/1520.
+  a chunk count `int n = (int)(e - i); ndig = n % 8;`: identical 1070/718.
+  is_low/is_high moved to the outer block: 2735/1078/1532.
+  `is_low = __less_dec(...) != 0; is_high = !is_low;`: 1305/713/1520
+      (the wave-11 713, not closer in shape).
+  the refinement loop as for(;;){... if (...) break; ... swap; break;}
+      with the found block after the loop: identical 1070/718, alone and
+      with the is_low spelling above (1305/713).
+  x64/diff1/diff2 declared in the feval block or at the outer block, in
+      either order: 718 (asm 1070..1145), frame unchanged.
+  DBL_MAX as the double constant 1.7976931348623157e+308 instead of the
+      u64 store: identical (first_guess stays address-taken through the
+      `& 1` test).
+  first_guess fully register-resident (the `& 1` test through a copy):
+      1504 bytes, 1000 out; it is spilled across the chunk loop at
+      sp+0xc/sp+4, so first_guess IS address-taken in the original.
+  diagnostic only: volatile stores of exponent, e, i after
+      `guess = first_guess` on this base: 1544 bytes, the zero still hoists.
+A temporary-struct swap cannot be the MSL shape here: the frame (0xfc) is
+exactly six decimals (dec 0xd6, max 0xb0, feval 0x8a, x64 0x64, diff1 0x3e,
+diff2 0x18) plus guess (sp+0), first_guess (sp+8) and the 'N' result
+(sp+0x10); a seventh decimal grows the frame (0x124, wave 15).
+
+permuter anneal 1500 (--jobs 4 --seed 16, --focus feval,guess,ll,is_low,
+is_high,exponent,first_guess,px): best DIFF asm=4175 bytes-out=850
+size=1524/1524 via temp/split-assign/decl-order chains, the known size
+compensation, rejected.
+
+/* best source, 1520 bytes against 1524, 718 concrete bytes out, 1.1p1 -- the wave-15 source above, unchanged */
+
+==========================================================================
+2026-09-23, wave 17 (lane 17I, library_code).  DIFF 718, unchanged.
+==========================================================================
+Pin check for the MSL double kernels (pow and rem_pio2 fit dsi/1.2): the
+wave-15 best source is 1520/1524, 718 out under dsi/1.1, 1.1p1, 1.2, 1.2p2,
+1.3 and 1.6sp2, identical output.  The dsi/1.2 pin does not touch this
+function; the residue remains the hoist point of the three loop invariants
+(+0x2A0 against the preheader +0x3A4).  No new source lever measured.
+/* best source: unchanged (the wave-15 source above) */
+
+==========================================================================
+2026-09-24, wave 18 fresh rewrite (lane dec2num_fresh).  EXACT, 718 -> 0.
+==========================================================================
+Written from the start in the MSL ansi_fp.c layout (C89 block locals, the
+ansi_fp.h decimal record, `unsigned long long *ll` over the doubles), from
+the image's control flow, not from the earlier source.  Measurements, all
+1.1p1 -O4,p unless noted (bytes out / size):
+  1  first draft, `char sign`, is_low = less() != 0, is_high = !is_low,
+     `if (is_high) --; else {++; isinf exit}`, swap temp read before the
+     struct swap: 272 / 1524.  The loop invariants already sit in the
+     preheader (+0x3A4): the hoist wall is absent in this shape.
+  2  + unsigned char sign: 260 / 1524
+  3  + is_low = 0 / if (less) is_low = 1, `if (!is_high) {inc} else dec`,
+     double swap after the struct swap: 689 / 1520 (wall back)
+  4  draft 2 + `if (!is_high)` + swap order, `!= 0` kept: 683 / 1520
+  5  draft 2 + swap order only: 98 / 1524
+  6  + is_low initialised at its declaration, set by if(less): 96 / 1524
+  7  + ll = (u64 *)&guess at its declaration: 29 / 1524 (only the loop-head
+     polarity left: moveq vs movne, decrement laid out first)
+  8  + `if (!is_high) {inc} else dec`: 721 / 1520 (wall)
+  9  `if (is_high == 0)`: 721 / 1520;  goto-spelled arms: 721 / 1520
+ 10  draft 7 under dsi/1.2: identical 29;  draft 8 under 1.2: 721
+ 11  draft 7 with `if (is_low) {inc} else dec` and NO is_high variable:
+     EXACT.  The image's r7 = !is_low before the loop is the compiler's
+     negated if-condition hoisted as an invariant, not a variable.
+ 12  the same under dsi/1.2: EXACT
+ 13  filed form (redundant brace block around the found code removed): EXACT
+No permuter run.  Filed src/matched/func_0209739C.c, packet pkt_0209739C,
+manifest --verify --shard pkt_0209739C twice (1 rewritten, then 0).  Idiom:
+docs/idioms/negated-if-condition-is-hoisted-as-a-loop-invariant.md.
+The earlier "three extra live values" reading was wrong: the split follows
+from the is_high variable, not from pressure.
+/* best source: src/matched/func_0209739C.c (EXACT) */

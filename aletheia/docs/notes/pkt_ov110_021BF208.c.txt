@@ -1,0 +1,68 @@
+/*
+ * function: func_021BF208
+ * address: 0x021BF208
+ * packet: pkt_ov110_021BF208
+ * region: ov110
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * isa: thumb
+ * status: DIFF
+ * prior-residual: 304 bytes, all 6 relocations resolved, 4 concrete bytes differ: independent subtracts at 021BF2B2/021BF2B4 schedule in the opposite order.
+ * prior-checks: 1 current own BEDD0 returns unsigned from one u8*; own F338/F360 take one pointer and return int, prototype refreshed; 2 current ov110 callers preserve input ABI, no closer twin; 3 fresh u16 keys flat 304/4, all observed keys tests use bits below 16; const p invalid because body writes through it; 4 branch-local delta initializer, unsigned halfword subtraction and typed State field variant all flat 4; 5 current neighbours/idioms reread, no stack object residue. Prior 300 permuter consumed at 304/4, not repeated.
+ * checks: 1 current own BEDD0/F338/F360 definitions agree with retained exact prototypes; 2 current navigation callers and pending F444 no closer twin; 3 full-word unsigned-long keys remains304/4, mutable p precludes const; 4 named 64 mask live into minus65, inline Backward and signed-long decrement all304/4; both scheduling variants consumed, no further sweep; 5 full idiom directory and current ov110/111 neighbours reread, no stack object residue.
+ * runs: wave77 R8 4 one calls; all6 relocations resolve. Previous permuter300 consumed, never repeated.
+ * best: DIFF304/4; independent subtracts at021BF2B2/021BF2B4 still reversed. Existing best body retained.
+ * symbols:
+ *   func_021BEDD0 0x021BEDD0 thumb ov110
+ *   func_021BF338 0x021BF338 thumb ov110
+ *   func_021BF360 0x021BF360 thumb ov110
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+extern unsigned func_021BEDD0(u8 *);
+extern int func_021BF338(u8 *);
+extern int func_021BF360(u8 *);
+int func_021BF208(u8 *p, u32 keys)
+{
+    u32 n;
+    if (keys & 128) {
+        if (*(u16 *)(p + 12)) return 4;
+        if (p[7] < 5) {
+            p[7]++;
+            n = func_021BEDD0(p);
+            if (n < *(u16 *)(p + 4) - 2) return 1;
+            else if (n == *(u16 *)(p + 4) - 2) {
+                if (n & 1) { p[6] = 0; return 1; }
+                else { p[7]--; return 4; }
+            } else { p[7]--; return 4; }
+        } else if (*(u16 *)p < *(u16 *)(p + 2)) {
+            *(u32 *)(p + 8) = 1;
+            (*(u16 *)p)++;
+            if ((u32)func_021BEDD0(p) < *(u16 *)(p + 4) - 2) return 2;
+            p[6] = 0;
+            return 3;
+        } else return 4;
+    } else if (keys & 64) {
+        if (*(u16 *)(p + 12)) { *(u16 *)(p + 12) = 0; return 1; }
+        else if (p[7]) { p[7]--; return 1; }
+        else if (*(u16 *)p) { u32 delta=-1; (*(u16 *)p)--; *(u32 *)(p + 8) = delta; return 2; }
+        else return 4;
+    } else if (keys & 32) {
+        if (p[6] == 1) {
+            p[6] ^= 1;
+            if ((u32)func_021BEDD0(p) < *(u16 *)(p + 4) - 2) return 1;
+            p[6] ^= 1;
+        }
+        return 4;
+    } else if (keys & 16) {
+        if (p[6] == 0) {
+            p[6] ^= 1;
+            if ((u32)func_021BEDD0(p) < *(u16 *)(p + 4) - 2) return 1;
+            p[6] ^= 1;
+        }
+        return 4;
+    } else if (keys & 512) return func_021BF338(p);
+    else if (keys & 256) return func_021BF360(p);
+    return 0;
+}

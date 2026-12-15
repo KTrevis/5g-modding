@@ -1,0 +1,264 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0202C4CC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0202C4CC",
+   "address": "0x0202C4CC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C4CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SWITCH_SET_GetZoneCount",
+    "ISS_SWITCH_SET_GetZone"
+   ],
+   "addresses": [
+    "0x0202C4CC",
+    "0x0202C4D0"
+   ]
+  },
+  {
+   "name": "ISS_SWITCH_SET_GetSwitch",
+   "address": "0x0202C510",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C510.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SWITCH_Delete",
+   "address": "0x0202C548",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202C548.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SWITCH_Setup",
+   "address": "0x0202C550",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202C550.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0202C558",
+   "address": "0x0202C558",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C558.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SWITCH_IsOn",
+    "ISS_SWITCH_On",
+    "ISS_SWITCH_Off",
+    "ISS_SWITCH_ForceOn",
+    "ISS_SWITCH_ForceOff",
+    "ISS_SWITCH_Main",
+    "ISS_SWITCH_SetVolume"
+   ],
+   "addresses": [
+    "0x0202C558",
+    "0x0202C560",
+    "0x0202C568",
+    "0x0202C570",
+    "0x0202C578",
+    "0x0202C580",
+    "0x0202C588"
+   ]
+  },
+  {
+   "name": "ISS_SWITCH_Free",
+   "address": "0x0202C5AC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202C5AC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SWITCH_Init",
+   "address": "0x0202C5B4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C5B4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "ISS_SWITCH_SetParam",
+   "address": "0x0202C5C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202C5C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "unit_0202C5CC",
+   "address": "0x0202C5CC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C5CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SWITCH_CountUpFade",
+    "ISS_SWITCH_IsFadeEnd"
+   ],
+   "addresses": [
+    "0x0202C5CC",
+    "0x0202C5E0"
+   ]
+  },
+  {
+   "name": "ISS_SWITCH_UpdateFadeIn",
+   "address": "0x0202C638",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202C638.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SWITCH_UpdateFadeOut",
+   "address": "0x0202C654",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202C654.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0202C670",
+   "address": "0x0202C670",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C670.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SWITCH_StartFadeIn"
+   ],
+   "addresses": [
+    "0x0202C670"
+   ]
+  },
+  {
+   "name": "ISS_SWITCH_StartFadeOut",
+   "address": "0x0202C688",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202C688.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "unit_0202C6A0",
+   "address": "0x0202C6A0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C6A0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SWITCH_SetOnState",
+    "ISS_SWITCH_SetOffState"
+   ],
+   "addresses": [
+    "0x0202C6A0",
+    "0x0202C6AC"
+   ]
+  },
+  {
+   "name": "unit_0202C6B8",
+   "address": "0x0202C6B8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C6B8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SWITCH_GetState",
+    "ISS_SWITCH_SetState"
+   ],
+   "addresses": [
+    "0x0202C6B8",
+    "0x0202C6BC"
+   ]
+  },
+  {
+   "name": "unit_0202C760",
+   "address": "0x0202C760",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202C760.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SWITCH_IsOffState"
+   ],
+   "addresses": [
+    "0x0202C760"
+   ]
+  }
+ ]
+}

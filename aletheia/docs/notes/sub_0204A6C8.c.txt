@@ -1,0 +1,322 @@
+sub_0204A6C8 @ 0x0204A6C8, fan_in 273, packet pkt_0204A03C.
+DIFF at 4 concrete bytes out of 216.  Right size, right control flow,
+right literal pool, every relocation resolved.  The residue is two
+adjacent `mov`s in the other order, nothing else in the function.
+
+WHAT IT IS
+----------
+Claim the first entry of the display-object table that is marked pending
+(top bit of +0x3C set), build the object for it, publish it through
+func_0204E0D0, then clear the pending mark and the counter at +0x24.
+The slot index is the return value; -1 means nothing was waiting.
+
+The owner block sits 0x104 bytes into the object at 0x02146A74 and
+carries two tables side by side: the 0x40-byte one at +0x08 with its
+count at +0x14 (this function), and a 0x18-byte one at +0x0C with its
+count at +0x16 (sub_0204AC18, the twin).  src/matched/func_0204E0D0.c
+already named the 0x40 stride and the +0x3C status word; the `>> 31`
+here is the other half of its `& ~0x80000000`.
+
+WHAT THE C IS
+-------------
+    struct Slot  { u8 pad_00[0x24]; u32 unk_24;
+                   u8 pad_28[0x14]; u32 unk_3c; };        /* 0x40 */
+    struct Slot2 { u8 pad_00[0x14]; u32 unk_14; };        /* 0x18 */
+
+    struct Owner {
+        u8            pad_00[8];
+        struct Slot  *slots;                              /* 0x08 */
+        struct Slot2 *slots2;                             /* 0x0C */
+        u8            pad_10[4];
+        volatile u16  count;                              /* 0x14 */
+        volatile u16  count2;                             /* 0x16 */
+    };
+
+    struct Sys { u8 pad_00[0x104]; struct Owner owner; };
+
+    extern struct Sys *unk_02146A74;
+
+    extern u32  func_0204D9D4(u32 a, u32 b, u32 c, u16 flags);
+    extern void func_0204E0D0(struct Owner *owner, u32 idx, u32 handle,
+                              u32 a3, u32 a4);
+    extern void func_020307B0(u32 handle);
+
+    s32 sub_0204A6C8(u32 a, u32 b, u32 c, u32 a3, u16 flags)
+    {
+        struct Sys   *sys;
+        struct Owner *owner;
+        struct Slot  *slot;
+        u32 i;
+        u32 handle;
+
+        sys   = unk_02146A74;
+        owner = &sys->owner;
+
+        for (i = 0; i < owner->count; i++) {
+            if ((owner->slots[i].unk_3c >> 31) != 0) {
+                goto found;
+            }
+        }
+        i = (u32)-1;
+
+    found:
+        if (i == (u32)-1) {
+            return -1;
+        }
+
+        slot   = &sys->owner.slots[i];
+        handle = func_0204D9D4(a, b, c, (u16)((flags & 0x7fff) | 0x8000));
+
+        func_0204E0D0(&unk_02146A74->owner, i, handle, a3, 0);
+        func_020307B0(handle);
+
+        slot->unk_24 = 0;
+        slot->unk_3c &= ~1;
+
+        return i;
+    }
+
+WHAT IS PINNED, AND HOW MUCH IT COST
+------------------------------------
+Four spellings are forced, and between them they took the residue from
+44 bytes to 4.  All four transfer to the twin, sub_0204AC18, which they
+close outright (that file is byte-correct, parked at MATCH in
+src/pending only for a missing witness, not for codegen).
+
+  `count` is `volatile`.  The loop reads it from memory on every
+  iteration (`ldrh r4, [r7, #0x14]` inside the body, after the entry test
+  has already read it) while the table pointer beside it is hoisted once.
+  Without `volatile` the compiler hoists the count as well and the loop
+  is four bytes short, with a register renaming cascading through the
+  rest of the function.  This is the reverse of the reading in
+  docs/idioms/a-global-reread-across-a-call-to-a-visible-static-needs-
+  volatile.md: there is no call in this loop at all, so nothing but the
+  qualifier can keep the load alive.
+
+  The outer pointer must be bound to a local (`sys`) and re-used after
+  the loop for the slot address.  That keeps it live across the loop,
+  which is what makes the compiler read the table once as +0x08 off the
+  owner and once as +0x10C off the outer object.  Dropping `sys` and
+  spelling the slot as `&owner->slots[i]` loses the outer pointer's live
+  range and costs 26 bytes of register renaming.
+
+  The not-found value is reached by falling out of the loop, so the exit
+  from the body is `goto` past `i = -1`, not `break` followed by
+  `if (i >= owner->count) i = -1;`.  The second form emits an extra count
+  read (now that the field is volatile it cannot be folded away) and a
+  predicated `mvnhs` where the original has a plain `mvn`.
+
+  The first `return` returns the literal -1, not `i`.  The original's
+  `moveq r0, r4` takes the register holding the -1 the comparison just
+  built, not r5 which holds `i`.  The twin is the opposite (`moveq r0,
+  r4` there is `i`), so each function's own bytes decide this and the two
+  must not be made to look alike.
+
+WHAT IS LEFT
+------------
+    * +0088  mov r8, r0    | mov r7, #0
+    * +008C  mov r7, #0    | mov r8, r0
+
+r8 is `handle`, the result of the func_0204D9D4 call at +0x84; r7 is the
+zero that becomes both the fifth argument of func_0204E0D0 (stored to
+[sp]) and the later `slot->unk_24 = 0`, shared across two calls in a
+callee-saved register.  The original saves the call result first and
+materialises the zero second; every C shape tried does it the other way
+round.  Both orders are the same two instructions and the same
+registers; only the schedule differs.
+
+Tried, all still 4 bytes: declaring `handle` before `i`; binding
+`&unk_02146A74->owner` to a local before the call; `void *` for `handle`
+and for `unk_24` (with the call's fifth argument as a pointer); moving
+the `&unk_02146A74->owner` re-read out of the argument list.  Swapping
+the two tail stores is much worse (40 bytes), which confirms `unk_24`
+really is written before `unk_3c`.
+
+The lever that closed the identical scheduling difference in
+sub_0204AC18 was the return-value spelling: there the fifth argument is
+a saved parameter that reuses the same register the call result lands
+in, so the order is forced by register reuse rather than chosen.  Here
+the zero and the handle live in different callee-saved registers and
+nothing forces anything.  Next thing to try is a caller of 0x0204A6C8
+that pins a fifth argument other than a bare literal zero.
+
+LATER ATTEMPTS (still 4 bytes)
+------------------------------
+Two more spellings of the zero's provenance, both on the theory that the
+order of `mov r8, r0` and `mov r7, #0` follows the order the two values
+are defined in the IR rather than any register preference:
+
+  * assign 0 back into the first parameter after the func_0204D9D4 call
+    (`a = 0;`, then pass and store `a`).  The parameter is dead from the
+    call onwards, so this is a live assign-back, not a copy; the schedule
+    did not move.
+  * a named local `zero` declared after `handle`, assigned on the
+    statement following the call.  Same two instructions, same order.
+
+Neither is the lever.  The constant is materialised after the call in
+every spelling tried, so its IR position is already right; what differs
+is only the tie-break between two independent defs, and nothing reachable
+from the C has moved it.  The remaining untried lever is still the one
+the note ends on: a caller that pins a fifth argument other than zero.
+
+WITNESS REGRESSION
+------------------
+Re-verified in wave 18: the relocation at +0x84 is no longer resolved.
+
+    +0084 PC24 func_0204D9D4  -> unresolved: 0204D9D4 (arm, from header)
+          has no witness outside 0204A6C8..0204A7A0
+
+So even with the four bytes closed this function is MATCH-capped, not
+EXACT, until 0x0204D9D4 gains a witness: it is called from inside this
+range only and has no matched entry of its own.  0x0204D9D4 sits in
+pkt_0204D768 and is the better target of the two.
+
+WHY THE WITNESS VANISHED (wave 19)
+----------------------------------
+It never was a `label` witness and it never regressed.  0x0204D9D4 has
+exactly one branch reference in the whole image:
+
+    bl func_0204D9D4                 /* 0204A74C */
+
+and 0x0204A74C is inside 0204A6C8..0204A7A0, the range under comparison.
+So the only caller is this function itself, `label` was never available, and
+whatever resolved the site in an earlier wave was reading the range under
+test as its own witness, which attest_matched now refuses by source identity.
+The earlier `EXACT` was the bug; the `MATCH` is the correct answer.
+
+CLOSED (wave 19)
+----------------
+src/matched/func_0204D9D4.c now reproduces 0204D9D4..0204DA5C EXACT, so the
+PC24 at +0x84 resolves in the `matched` class.  The remaining four bytes of
+codegen in this function are now the only thing between it and EXACT; the
+witness half of the problem is gone.  0x0204D9D4 turned out to be the
+archive load-and-decompress helper: both arms read the member through
+func_02049250 with the "allocate high" heap id, and the compressed arm
+expands it through func_020834C0 into a block sized from the header's top
+24 bits.  The uncompressed size shift is `>> 8`, not a masked field.
+
+2026-09-21 CAP RE-CHECKED, LIFTED: this note says 0x0204D9D4 "has no witness
+outside 0204A6C8..0204A7A0" and concludes "even with the four bytes closed this
+function is MATCH-capped, not EXACT". No longer true. Probed today:
+0204D9D4 -> [label x4, e.g. 0204A74C]. The row is capped by NOTHING but its own
+four-byte residue (two adjacent movs in the other order). Highest-value row in
+the family: 4 bytes from EXACT with every site attested.
+
+------------------------------------------------------------------------------
+2026-09-21, re-attacked once the cap lifted. Still 4 bytes; levers recorded.
+------------------------------------------------------------------------------
+
+The note body above was recompiled verbatim today:
+
+  DIFF  216 bytes compiled against the original's 216, 4 of 4 sites resolved
+    +0084 PC24  func_0204D9D4 -> [sole-ref x1]
+    +00AC PC24  func_0204E0D0 -> [sole-ref x1]
+    +00B4 PC24  func_020307B0 -> [label x756]
+    +00D4 ABS32 unk_02146A74  -> [literal x128]
+  4 concrete bytes differ
+
+So the WITNESS REGRESSION section above is now obsolete in both directions:
+0x0204D9D4 resolves (sole-ref/code) and so does 0x0204E0D0. This row is FOUR
+BYTES from EXACT with nothing else in the way. It is the best remaining target
+in the clact.c family.
+
+Nine further levers on the `mov r8, r0` / `mov r7, #0` tie-break, all measured
+today, NONE of which moves it:
+    volatile Slot.unk_24                 -> 4
+    volatile Slot.unk_3c                 -> 4
+    both slot fields volatile            -> 4
+    func_0204E0D0 5th arg as u16         -> 4
+    func_0204E0D0 5th arg as u8          -> 4
+    func_0204E0D0 5th arg as void*       -> 4
+    handle passed through a second local -> 4
+    func_020307B0 taking void*           -> 4
+    volatile u32 handle                  -> 25  (worse: forces a stack slot)
+
+Eight of the nine return EXACTLY 4, which is the same signature the
+func_0204D224 sweep produced: the residue is downstream of every source-level
+distinction, i.e. a pure allocator tie-break between two independent defs.
+The `volatile` lever that closed func_0204D224 does NOT transfer here, for the
+same structural reason it failed on func_0204BE84: there is no merged store to
+break, only an ordering choice between two moves.
+
+The one lever this note has always ended on -- a caller that pins a fifth
+argument other than a bare literal zero -- is still untried, and is NOT
+reachable from this function's own C. It needs a caller of 0x0204A6C8 to be
+decompiled first.
+re-verified 2026-09-21: no recoverable source in this note
+
+
+==============================================================================
+2026-09-23, wave 15 (register-tie lane): 0x0204A6C8 unchanged at 4
+==============================================================================
+
+Rebuilt the WHAT THE C IS source (216/216, 4 out, r7/r8 swap).  Measured,
+one at a time: `flags = (u16)((flags & 0x7fff) | 0x8000)` reuse (10);
+implicit u16 conversion through the callee prototype (4); u32 callee
+parameter (4); the real prototypes (void *handle, s32 idx,
+func_020307B0(void *)) (4); `const struct Owner *owner` (4); s32 i (6);
+all 120 declaration orders of sys/owner/slot/i/handle (64 at 4, 60 at 33).
+permuter anneal 2000 --types (seed 1503): best 4.  Flat.  The const and
+arity levers have no purchase: there are no pointer parameters, and both
+callee arities are settled by EXACT definitions.
+/* best source, 216 bytes against 216, 4 concrete bytes out, dsi/1.1p1 -- the WHAT THE C IS source above, unchanged */
+
+
+==============================================================================
+2026-09-23, wave 16 (declaration-facts lane): 0x0204A6C8 unchanged at 4
+==============================================================================
+Callee facts from the EXACT definitions: func_0204D9D4 returns void * and
+takes (u32, u32, u32, u32 heapId); func_0204E0D0 is (owner, s32 idx, void
+*handle, u32 mode, ovr pointer), the fifth argument being the ovr pointer
+it forwards as sub_0204DACC's fourth.  With those prototypes: 4.  The
+shared scan as an inline helper: 4.  count as a u16 bitfield (no volatile)
+216 bytes but hoisted and masked (38); plain u16 212 bytes.
+permuter anneal 2000 --types (seed 1601): best 4.
+/* best source, 216 bytes against 216, 4 concrete bytes out, dsi/1.1p1 -- the WHAT THE C IS source above, unchanged */
+
+
+==============================================================================
+2026-09-23, wave 17 (clact_ties lane): 0x0204A6C8 unchanged at 4
+==============================================================================
+Measured, all 4 (same `mov r7, #0` / `mov r8, r0` swap): the
+func_0204D9D4 call nested as the third argument of func_0204E0D0
+(`handle = func_0204D9D4(...)` in the argument list), the load call
+through a static inline returning its result, the publish pair
+(func_0204E0D0 + func_020307B0) through a static inline, `register u32
+handle`, the u16 cast on the flags argument dropped.
+/* best source, 216 bytes against 216, 4 concrete bytes out, dsi/1.1p1 -- the WHAT THE C IS source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 18 (lane ties_a): 0x0204A6C8 unchanged, DIFF 4
+==============================================================================
+0x0204A6C8 (4, 1.1p1): dsi/1.2 4; unsigned long i 4; unsigned long handle 4;
+the handle held in the dead parameter a (4) or c (4); u32 flags parameter
+26; the tail stores through a block-local slot copy 4; flags (the image's r7
+before the call) reused as the zero passed and stored 4. Unchanged 4.
+/* best source, 216 bytes against 216, 4 concrete bytes out, dsi/1.1p1 -- the WHAT THE C IS source above -- unchanged */
+
+
+==============================================================================
+2026-09-24, wave 19 (lane 19B mcss_onebyte): 0x0204A6C8 unchanged, DIFF 4
+==============================================================================
+1.1p1, from the WHAT THE C IS source: self-assignment sweep (handle, i,
+slot, a3, flags at six points around the call pair, 30 compiles) all 4; the
+shared zero as a named `u32 z` assigned before the E0D0 call, after the slot
+address, or initialised at its declaration, passed and stored: 4 each; slot
+address after the load call 188; flags masked by two compound statements
+on the u16 parameter 99; `unk_3c = unk_3c & ~1` 4.  Unchanged.
+/* best source, 216 bytes against 216, 4 concrete bytes out, dsi/1.1p1 -- the WHAT THE C IS source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 19 (lane 19K mcss_small_3): 0x0204A6C8 4 -> 0, EXACT, filed
+==============================================================================
+Filed as src/matched/sub_0204A6C8.c (dsi/1.1p1, 216/216, all sites
+resolved), packet pkt_0204A6C8 (the worklist packet holding 0x0204A6C8 and
+0x0204A7A0).  Measured:
+  1. the WHAT THE C IS source rebuilt: 4.
+  2. the guard inverted, `if (i != (u32)-1) { slot ...; return i; }
+     return -1;`: EXACT.  The same lever closed the sibling 0x0204A7A0 in
+     this lane.  The long recipe was not needed.
+Idiom: docs/idioms/an-inverted-guard-returns-the-compare-constant-register.md.

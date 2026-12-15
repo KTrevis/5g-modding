@@ -1,0 +1,20 @@
+/*
+ * function: FIELD_G3D_MAP_ClearPlacedModels
+ * address:  0x021693CC
+ * packet:   pkt_ov010_021693CC
+ * region:   ov010
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * Unlabelled leaf (no push, so disasm.py printed it as a .word run);
+ * called from ov021 FIELD_G3D_MAPPER_ReleaseBlocks.
+ */
+#include "../include/Obj19040.h"
+
+void FIELD_G3D_MAP_ClearPlacedModels(char *p)
+{
+    ((struct Obj19040 *)p)->f98 = 0;
+}

@@ -1,0 +1,224 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0202878C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0202878C",
+   "address": "0x0202878C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202878C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PLAYER_VOLUME_FADER_Update",
+    "PLAYER_VOLUME_FADER_SetTarget",
+    "PLAYER_VOLUME_FADER_SetMute",
+    "PLAYER_VOLUME_FADER_Init",
+    "PLAYER_VOLUME_FADER_StartFade",
+    "PLAYER_VOLUME_FADER_SetLevel",
+    "PLAYER_VOLUME_FADER_Tick",
+    "PLAYER_VOLUME_FADER_GetLevel",
+    "PLAYER_VOLUME_FADER_Apply"
+   ],
+   "addresses": [
+    "0x0202878C",
+    "0x02028794",
+    "0x020287A8",
+    "0x020287B4",
+    "0x020287CC",
+    "0x020287E4",
+    "0x020287F8",
+    "0x0202880C",
+    "0x02028828"
+   ]
+  },
+  {
+   "name": "func_0202889C",
+   "address": "0x0202889C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202889C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_Delete"
+   ],
+   "addresses": [
+    "0x0202889C"
+   ]
+  },
+  {
+   "name": "func_020288C4",
+   "address": "0x020288C4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020288C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth"
+   ],
+   "addresses": [
+    "0x020288C4"
+   ]
+  },
+  {
+   "name": "func_02028988",
+   "address": "0x02028988",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028988.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_IsStateActive"
+   ],
+   "addresses": [
+    "0x02028988"
+   ]
+  },
+  {
+   "name": "func_020289B8",
+   "address": "0x020289B8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020289B8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_IsBusy"
+   ],
+   "addresses": [
+    "0x020289B8"
+   ]
+  },
+  {
+   "name": "func_020289D4",
+   "address": "0x020289D4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020289D4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_CanAcceptRequest"
+   ],
+   "addresses": [
+    "0x020289D4"
+   ]
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_PostRequest",
+   "address": "0x020289F8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020289F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02028A50",
+   "address": "0x02028A50",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02028A50.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_Reset",
+    "FIELD_SOUND_SYSTEM_FadeVolume",
+    "FIELD_SOUND_SYSTEM_StartRingtone",
+    "FIELD_SOUND_SYSTEM_StopRingtone"
+   ],
+   "addresses": [
+    "0x02028A50",
+    "0x02028A58",
+    "0x02028A64",
+    "0x02028A70"
+   ]
+  },
+  {
+   "name": "func_02028A7C",
+   "address": "0x02028A7C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028A7C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_ClaimSlot"
+   ],
+   "addresses": [
+    "0x02028A7C"
+   ]
+  },
+  {
+   "name": "func_02028ACC",
+   "address": "0x02028ACC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028ACC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_ClaimSlotWithOwner"
+   ],
+   "addresses": [
+    "0x02028ACC"
+   ]
+  },
+  {
+   "name": "func_02028B18",
+   "address": "0x02028B18",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028B18.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_TransferSlot"
+   ],
+   "addresses": [
+    "0x02028B18"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,274 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02022174",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "WIPE_SYS_Main",
+   "address": "0x02022174",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022174.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SYS_EndCheck",
+   "address": "0x020221A4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020221A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SYS_ExeEnd",
+   "address": "0x020221B8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020221B8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_ResetWndMask",
+   "address": "0x02022224",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022224.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_ResetBrightness",
+   "address": "0x02022230",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022230.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SetBrightnessFadeOut",
+   "address": "0x0202223C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202223C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SetMstBrightColor",
+   "address": "0x02022268",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022268.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SetBrightness",
+   "address": "0x020222CC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020222CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SYS_Finish",
+   "address": "0x020222EC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020222EC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SYS_MainPanels",
+   "address": "0x02022340",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022340.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020223C0",
+   "address": "0x020223C0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020223C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WIPE_SYS_SetDivision",
+    "WIPE_SYS_SetDivisionFlags"
+   ],
+   "addresses": [
+    "0x020223C0",
+    "0x02022424"
+   ]
+  },
+  {
+   "name": "WIPE_SYS_InitPanel",
+   "address": "0x02022430",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022430.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "WIPE_InitHBlankSlots",
+   "address": "0x02022458",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022458.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_DummyHBlank",
+   "address": "0x020225F0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020225F0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "WIPE_SUB_ResolveColor",
+   "address": "0x020225F4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020225F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02022608",
+   "address": "0x02022608",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02022608.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WIPE_SUB_GetEndColor",
+    "WIPE_SUB_ResetBrightnessTask"
+   ],
+   "addresses": [
+    "0x02022608",
+    "0x0202262C"
+   ]
+  },
+  {
+   "name": "WIPE_SUB_RequestBrightnessReset",
+   "address": "0x02022640",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022640.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SUB_ApplyEndBrightness",
+   "address": "0x02022670",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02022670.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020226A0",
+   "address": "0x020226A0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020226A0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WIPE_SUB_ClearSys",
+    "WIPE_SUB_PatternFadeOut"
+   ],
+   "addresses": [
+    "0x020226A0",
+    "0x020226E0"
+   ]
+  },
+  {
+   "name": "WIPE_SUB_PatternFadeIn",
+   "address": "0x020226FC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020226FC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

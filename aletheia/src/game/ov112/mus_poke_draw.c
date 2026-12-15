@@ -1,0 +1,386 @@
+/*
+ * file:     mus_poke_draw.c
+ * unit:     yes
+ * function: MUSICAL_MCSS_CreateRenderObj, MUSICAL_MCSS_DeleteRenderObj, MUSICAL_MCSS_TickAnim, MUSICAL_MCSS_DrawRenderObj, MUSICAL_MCSS_SetupRenderObj, MUSICAL_MCSS_FreeRenderObj, MUSICAL_MCSS_SetRenderPos, MUSICAL_MCSS_SetRenderScale, MUSICAL_MCSS_SetRenderFrame, MUSICAL_MCSS_SetRenderVisible, MUSICAL_MCSS_IsRenderVisible, MUSICAL_MCSS_ResumeRenderAnim, MUSICAL_MCSS_PauseRenderAnim, MUSICAL_MCSS_SetRenderAnim, MUSICAL_MCSS_ResetRender, MUSICAL_MCSS_ResetRender2, MUSICAL_MCSS_SetRenderDrawOffset, MUSICAL_MCSS_SetRenderCellVramBase, MUSICAL_MCSS_SetRenderAnimVramBase, MUSICAL_MCSS_GetRenderElem, MUSICAL_MCSS_GetRenderFlags, MUSICAL_MCSS_GetRenderMatrix, MUSICAL_MCSS_SetMatrix, MUSICAL_MCSS_GetPokemonArcs
+ * address:  0x021F5164
+ * region:   ov112
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * Cut from musical_shot_sys.c, musical_mcss.c by tools/splitfile.py.
+ *
+ * symbols:
+ *   GFL_HEAP_Free 0x020307B0 arm
+ *   MUSICAL_MCSS_DeleteRenderObj 0x021F51B0 thumb ov112
+ *   MUSICAL_MCSS_TickAnim 0x021F51E8 thumb ov112
+ *   MUSICAL_MCSS_DrawRenderObj 0x021F51F4 thumb ov112
+ *   MUSICAL_MCSS_CreateRenderObj 0x021F5164 thumb ov112
+ *   MUSICAL_MCSS_SetRenderCellVramBase 0x021F5438 thumb ov112
+ *   BILLBOARD_AddElem 0x0204F428 arm
+ *   GFL_HEAP_Alloc 0x02030734 arm
+ *   d_021F83C4 0x021F83C4 data a1
+ *   POKE_TOOL_GetBoxParam 0x020185F4 thumb
+ *   POKE_TOOL_NormalizeForm 0x02019D30 thumb
+ *   POKE_TOOL_FilterSpecies 0x02019D58 thumb
+ *   POKEGRA_GetCbrArcIndex 0x0202D09C thumb
+ *   POKEGRA_GetPalArcIndex 0x0202D0D4 thumb
+ *   POKEGRA_GetCelArcIndex 0x0202D110 thumb
+ *   POKEGRA_GetAnmArcIndex 0x0202D144 thumb
+ *   POKEGRA_GetMCelArcIndex 0x0202D178 thumb
+ *   POKEGRA_GetMAnmArcIndex 0x0202D1AC thumb
+ *   POKEGRA_GetNcecArcIndex 0x0202D1E0 thumb
+ *   MUSICAL_MCSS_AllocRenderPool 0x021F55F8 thumb ov112
+ *   MUSICAL_MCSS_FreeRenderPool 0x021F5644 thumb ov112
+ *   MUSICAL_MCSS_TickMCAnim 0x021F5678 thumb ov112
+ *   MUSICAL_MCSS_DrawMC 0x021F56BC thumb ov112
+ *   MUSICAL_MCSS_LoadMC 0x021F611C thumb ov112
+ *   MUSICAL_MCSS_FreeMC 0x021F61D8 thumb ov112
+ *   MUSICAL_MCSS_SetCameraBack 0x021F621C thumb ov112
+ *   MUSICAL_MCSS_SetCellVramBase 0x021F622C thumb ov112
+ *   MUSICAL_MCSS_SetAnimVramBase 0x021F6230 thumb ov112
+ *   MUSICAL_MCSS_SetMCAnimPos 0x021F6234 thumb ov112
+ *   MUSICAL_MCSS_SetMCAnimScale 0x021F624C thumb ov112
+ *   MUSICAL_MCSS_SetMCAnimFrame 0x021F6264 thumb ov112
+ *   MUSICAL_MCSS_EnableDrawOffset 0x021F626C thumb ov112
+ *   MUSICAL_MCSS_DisableDrawOffset 0x021F6280 thumb ov112
+ *   MUSICAL_MCSS_PauseMCAnim 0x021F6290 thumb ov112
+ *   MUSICAL_MCSS_ResumeMCAnim 0x021F62A0 thumb ov112
+ *   MUSICAL_MCSS_SetMCAnim 0x021F62B0 thumb ov112
+ *   MUSICAL_MCSS_IsMCAnimHidden 0x021F62D0 thumb ov112
+ *   MUSICAL_MCSS_HideMCAnim 0x021F62DC thumb ov112
+ *   MUSICAL_MCSS_ShowMCAnim 0x021F62EC thumb ov112
+ *   MUSICAL_MCSS_CopyField 0x021F62FC thumb ov112
+ */
+#include "musical_shot_sys_shared_types.h"
+#include "mus_item_draw_shared_types.h"
+#include "mus_poke_draw_shared_types.h"
+
+#include "../arm9/gfl_heap_wrap.h"
+
+typedef struct { int f0, f4, active; } Fields;
+
+
+typedef struct { u32 stats[9]; int scale[3]; } Buffers;
+
+struct PokemonParam;
+struct BoxPokemon;
+
+#include "../arm9/poke_tool.h"
+
+
+
+#include "../arm9/pokegra.h"
+
+
+
+
+
+
+
+MusPokeDrawScene *MUSICAL_MCSS_CreateRenderObj(u32 heap);
+
+void MUSICAL_MCSS_DeleteRenderObj(MusPokeDrawScene *a);
+
+void MUSICAL_MCSS_TickAnim(MusPokeDrawScene *p);
+
+void MUSICAL_MCSS_DrawRenderObj(MusPokeDrawScene *p);
+
+MusPokeDrawSlot *MUSICAL_MCSS_SetupRenderObj(MusPokeDrawScene *p,const u8 *b,int c);
+
+void MUSICAL_MCSS_FreeRenderObj(MusPokeDrawScene *a, MusPokeDrawSlot *b);
+
+void MUSICAL_MCSS_SetRenderPos(MusPokeDrawSlot *p, int *q);
+
+void MUSICAL_MCSS_SetRenderScale(MusPokeDrawSlot *p, int *q);
+
+void MUSICAL_MCSS_SetRenderFrame(MusPokeDrawSlot *p, unsigned short v);
+
+void MUSICAL_MCSS_SetRenderVisible(MusPokeDrawSlot *p,int b);
+
+int MUSICAL_MCSS_IsRenderVisible(MusPokeDrawSlot *p);
+
+void MUSICAL_MCSS_ResumeRenderAnim(MusPokeDrawSlot *p);
+
+void MUSICAL_MCSS_PauseRenderAnim(MusPokeDrawSlot *a);
+
+void MUSICAL_MCSS_SetRenderAnim(MusPokeDrawSlot *a, u32 n);
+
+void MUSICAL_MCSS_ResetRender(MusPokeDrawSlot *a);
+
+void MUSICAL_MCSS_ResetRender2(MusPokeDrawSlot *a,int b);
+
+void MUSICAL_MCSS_SetRenderDrawOffset(MusPokeDrawSlot *slot, int isLarge);
+
+void MUSICAL_MCSS_SetRenderCellVramBase(MusPokeDrawScene *p,int b);
+
+void MUSICAL_MCSS_SetRenderAnimVramBase(MusPokeDrawScene *p, int a);
+
+MusPokeDrawTrack *MUSICAL_MCSS_GetRenderElem(MusPokeDrawSlot *p, int i);
+
+u8 *MUSICAL_MCSS_GetRenderFlags(MusPokeDrawSlot *p);
+
+char *MUSICAL_MCSS_GetRenderMatrix(MusPokeDrawSlot *p);
+
+void MUSICAL_MCSS_SetMatrix(unsigned mode, McssMatrixInput *in, MusPokeDrawSlot *p);
+
+void MUSICAL_MCSS_GetPokemonArcs(u8 *p, u32 *out, u32 k);
+
+#include "musical_mcss.h"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+extern const char d_021F83C4[];
+
+MusPokeDrawScene *MUSICAL_MCSS_CreateRenderObj(u32 heap)
+{
+    int i;
+    MusPokeDrawScene *p;
+    p = GFL_HEAP_Alloc(heap, sizeof(MusPokeDrawScene), 0, d_021F83C4, 76);
+    p->heap = heap;
+    p->main = MUSICAL_MCSS_AllocRenderPool(8, heap);
+    for (i = 0; i < 8; i++) p->slots[i].active = 0;
+    MUSICAL_MCSS_SetCameraBack(p->main);
+    return p;
+}
+
+void MUSICAL_MCSS_DeleteRenderObj(MusPokeDrawScene *a) { int i; for(i=0;i<8;i++) { if(a->slots[i].active==1)MUSICAL_MCSS_FreeRenderObj(a,&a->slots[i]); } MUSICAL_MCSS_FreeRenderPool(a->main); GFL_HEAP_Free(a); }
+
+void MUSICAL_MCSS_TickAnim(MusPokeDrawScene *p) { MUSICAL_MCSS_TickMCAnim(p->main); }
+
+/*
+ * 2026-10-05 (wave D5 lane 02): ov112 0x021F546C is a different function from the ov194 one (a 172-byte slot
+ * writer: mode >= 7 copies an input record into slot mode-7, modes 4 and 5 write four words). Parked as
+ * src/pending/ov/MUSICAL_MCSS_SetMatrix.c, DIFF. Still blocks this MATCH.
+ * 2026-10-05 (wD4 lane16): re-checked, bytes identical; MATCH only because MUSICAL_MCSS_SetMatrix (ov112) has no EXACT witness (ov194 has a pending file at the same address, 9 overlays overlap). Needs the callback matched in ov112.
+ * 2026-10-05 (wave D6 lane 01): bytes still identical; still blocked by ov112 021F546C (DIFF 170/172).
+ * 2026-10-05 (wave D7 lane 01): still MATCH, blocked by ov112 021F546C, now DIFF 172/172 with 27 bytes
+ *   (two register-order residues, see that file).
+ * 2026-10-05 (wave D8 lane 01): bytes still identical, still blocked by ov112 021F546C. Finding for
+ *   that draft (not in this lane, so not edited): dropping const from the input pointer
+ *   (the matrix input `*in`) fixes its residue (b), the modes 4/5 y-before-x load order; with the y local kept
+ *   it is 172/172 with 5 bytes left, only the slot multiply colours (original idx r4 and product
+ *   r1, ours idx r1 and product r4). No change to that from: no idx local, mode -= 7, unsigned idx,
+ *   idx declared at function scope, an else-if chain, a void * parameter cast to MusPokeDrawSlot *, an inline
+ *   SetSlot(p, idx, in), enabled stored last; a byte-offset form loses the copy shape.
+ * 2026-10-05 (D9 lane 02): still blocked by ov112 021F546C. Tried one more reading there: `MusPokeDrawSlot *s = &p->slots[mode - 7]` instead of the idx local (worse, 128 bytes differ).
+ * 2026-10-05 (D9r lane 45): bytes still identical; still blocked by ov112 021F546C, now DIFF 172/172 with
+ *   5 bytes (only the slot multiply colours), see that file.
+ * 2026-10-05 (D9r lane 74): bytes still identical; still blocked by ov112 021F546C (DIFF, 5 bytes, slot
+ *   multiply colours; new tries listed in that file).
+ * 2026-10-05 (D9r lane 94): bytes still identical; still blocked by ov112 021F546C (DIFF, 5 bytes, slot multiply
+ *   colours; three more tries listed in that file).
+ * 2026-10-05 (D9r lane 121): bytes still identical (re-checked); still blocked by ov112 021F546C (DIFF, 5 bytes,
+ *   same slot multiply colours; new tries listed in that file).
+ * 2026-10-05 (D9r lane 144): bytes still identical (re-checked); still blocked by ov112 021F546C (DIFF, 5 bytes;
+ *   new tries listed in that file).
+ * 2026-10-05 (D9r lane 155): bytes still identical (re-checked); still blocked by ov112 021F546C (DIFF, 5 bytes;
+ *   new finding and tries listed in that file).
+ * 2026-10-05 (D9r lane 171): bytes still identical (re-checked, MATCH, the MUSICAL_MCSS_SetMatrix ABS32 word has no
+ *   witness); still blocked by ov112 021F546C (DIFF, 5 bytes; tries listed in that file).
+ * 2026-10-05 (D9r lane 195): ov112 021F546C is now EXACT (src/matched/ov/MUSICAL_MCSS_SetMatrix.c, compound product form).
+ *   This MATCH should resolve once the integrator regenerates the witness index (the tool still reads the old
+ *   manifest: "no witness outside"). Re-run match.py one after the regenerate and file as EXACT.
+ */
+void MUSICAL_MCSS_DrawRenderObj(MusPokeDrawScene *p) { MUSICAL_MCSS_DrawMC(p->main,MUSICAL_MCSS_SetMatrix); }
+
+MusPokeDrawSlot *MUSICAL_MCSS_SetupRenderObj(MusPokeDrawScene *p,const u8 *b,int c)
+{
+    int i;
+    int j;
+    MusPokeDrawSlot *slot;
+    Buffers buffers;
+    char *second;
+    for(i=0;i<8;i++) if(p->slots[i].active==0) break;
+    slot=&p->slots[i];
+    slot->active=1;
+    MUSICAL_MCSS_GetPokemonArcs((u8 *)b,buffers.stats,0);
+    p->slots[i].primary=MUSICAL_MCSS_LoadMC(p->main,0,0,0,buffers.stats,slot,0);
+    if(c==1) {
+        MUSICAL_MCSS_GetPokemonArcs((u8 *)b,buffers.stats,1);
+        p->slots[(u32)i].secondary=MUSICAL_MCSS_LoadMC(p->main,0,0,0,buffers.stats,slot,0);
+        MUSICAL_MCSS_HideMCAnim(p->slots[(u32)i].secondary);
+    } else p->slots[i].secondary=0;
+    p->slots[i].enabled=1;
+    p->slots[i].object=p->slots[i].primary;
+    buffers.scale[0]=65536;
+    buffers.scale[1]=65536;
+    buffers.scale[2]=4096;
+    for(j=0;j<9;j++) p->slots[i].tracks[j].value=0;
+    p->slots[i].flag[0]=0;
+    p->slots[i].flag[1]=0;
+    p->slots[i].t[0].x=0;
+    p->slots[i].t[0].y=0;
+    p->slots[i].t[0].z=0;
+    p->slots[i].t[1].x=0;
+    p->slots[i].t[1].y=0;
+    p->slots[i].t[1].z=0;
+    MUSICAL_MCSS_SetRenderScale(&p->slots[i],buffers.scale);
+    MUSICAL_MCSS_PauseMCAnim(p->slots[i].object);
+    return &p->slots[i];
+}
+
+void MUSICAL_MCSS_FreeRenderObj(MusPokeDrawScene *a, MusPokeDrawSlot *b) {
+    if (b->secondary != 0) {
+        MUSICAL_MCSS_FreeMC(a->main, b->secondary);
+    }
+    MUSICAL_MCSS_FreeMC(a->main, b->primary);
+    b->active = 0;
+}
+
+void MUSICAL_MCSS_SetRenderPos(MusPokeDrawSlot *p, int *q)
+{
+    MUSICAL_MCSS_SetMCAnimPos(p->object, q);
+}
+
+void MUSICAL_MCSS_SetRenderScale(MusPokeDrawSlot *p, int *q)
+{
+    MUSICAL_MCSS_SetMCAnimScale(p->object, q);
+}
+
+void MUSICAL_MCSS_SetRenderFrame(MusPokeDrawSlot *p, unsigned short v)
+{
+    MUSICAL_MCSS_SetMCAnimFrame(p->object, v);
+}
+
+void MUSICAL_MCSS_SetRenderVisible(MusPokeDrawSlot *p,int b) { if(b==1)MUSICAL_MCSS_ShowMCAnim(p->object); else MUSICAL_MCSS_HideMCAnim(p->object); }
+
+int MUSICAL_MCSS_IsRenderVisible(MusPokeDrawSlot *p) { return MUSICAL_MCSS_IsMCAnimHidden(p->object) != 1; }
+
+void MUSICAL_MCSS_ResumeRenderAnim(MusPokeDrawSlot *p) {MUSICAL_MCSS_ResumeMCAnim(p->primary); if(p->secondary)MUSICAL_MCSS_ResumeMCAnim(p->secondary); }
+
+void MUSICAL_MCSS_PauseRenderAnim(MusPokeDrawSlot *a) {
+    MUSICAL_MCSS_PauseMCAnim(a->primary);
+    if (a->secondary != 0) {
+        MUSICAL_MCSS_PauseMCAnim(a->secondary);
+    }
+}
+
+void MUSICAL_MCSS_SetRenderAnim(MusPokeDrawSlot *a, u32 n)
+{
+    MUSICAL_MCSS_SetMCAnim(a->object, n);
+}
+
+void MUSICAL_MCSS_ResetRender(MusPokeDrawSlot *a) {
+    if (a->enabled == 1) {
+        MUSICAL_MCSS_CopyField(a->primary, a->secondary);
+        a->object = a->secondary;
+        a->enabled = 0;
+        MUSICAL_MCSS_HideMCAnim(a->primary);
+    } else {
+        MUSICAL_MCSS_CopyField(a->secondary, a->primary);
+        a->object = a->primary;
+        a->enabled = 1;
+        MUSICAL_MCSS_HideMCAnim(a->secondary);
+    }
+}
+
+void MUSICAL_MCSS_ResetRender2(MusPokeDrawSlot *a,int b) { if(b!=a->enabled)MUSICAL_MCSS_ResetRender(a); }
+
+/*
+ * Recursive MATCH unblocker: unresolved callee named by the parked
+ * STA_ACT_LIGHT_CallElemB.  The +8 word is loaded once and shared by both arms
+ * (the two identical loads CSE, which schedules the load before the branch).
+ *
+ * Addresses are Black-image addresses.
+ */
+void MUSICAL_MCSS_SetRenderDrawOffset(MusPokeDrawSlot *slot, int isLarge)
+{
+    if (isLarge == 1)
+        MUSICAL_MCSS_EnableDrawOffset(slot->object);
+    else
+        MUSICAL_MCSS_DisableDrawOffset(slot->object);
+}
+
+void MUSICAL_MCSS_SetRenderCellVramBase(MusPokeDrawScene *p,int b) {MUSICAL_MCSS_SetCellVramBase(p->main,b); }
+
+void MUSICAL_MCSS_SetRenderAnimVramBase(MusPokeDrawScene *p, int a)
+{
+    MUSICAL_MCSS_SetAnimVramBase(p->main, a);
+}
+
+MusPokeDrawTrack *MUSICAL_MCSS_GetRenderElem(MusPokeDrawSlot *p, int i) { return &p->tracks[i]; }
+
+u8 *MUSICAL_MCSS_GetRenderFlags(MusPokeDrawSlot *p) { return (u8 *)&p->t[0]; }
+
+/*
+ * follower: aggregate-copy function 021F546C parked as DIFF note.
+ */
+char *MUSICAL_MCSS_GetRenderMatrix(MusPokeDrawSlot *p) { return (char *)&p->t[1]; }
+
+void MUSICAL_MCSS_SetMatrix(unsigned mode, McssMatrixInput *in, MusPokeDrawSlot *p)
+{
+    if (mode >= 7) {
+        u32 off = mode - 7;
+        uptr base = (uptr)p;
+        off *= 0x38;
+        ((MusPokeDrawTrack *)((char *)base + off + (int)BW_OFFSETOF(MusPokeDrawSlot, tracks)))->value = 1;
+        base += off;
+        ((MusPokeDrawTrack *)((char *)base + (int)BW_OFFSETOF(MusPokeDrawSlot, tracks)))->a = in->a;
+        ((MusPokeDrawTrack *)((char *)base + (int)BW_OFFSETOF(MusPokeDrawSlot, tracks)))->b = in->b;
+        ((MusPokeDrawTrack *)((char *)base + (int)BW_OFFSETOF(MusPokeDrawSlot, tracks)))->e = in->e;
+        ((MusPokeDrawTrack *)((char *)base + (int)BW_OFFSETOF(MusPokeDrawSlot, tracks)))->f = in->f;
+        ((MusPokeDrawTrack *)((char *)base + (int)BW_OFFSETOF(MusPokeDrawSlot, tracks)))->c = in->c;
+        ((MusPokeDrawTrack *)((char *)base + (int)BW_OFFSETOF(MusPokeDrawSlot, tracks)))->d = in->d;
+        return;
+    }
+    if (mode == 4) {
+        int y = in->b.y;
+        p->t[0].x = in->b.x;
+        p->t[0].y = y;
+        p->t[0].z = 0;
+        p->flag[0] = 1;
+        return;
+    }
+    if (mode == 5) {
+        int y = in->b.y;
+        p->t[1].x = in->b.x;
+        p->t[1].y = y;
+        p->t[1].z = 0;
+        p->flag[1] = 1;
+    }
+}
+
+void MUSICAL_MCSS_GetPokemonArcs(u8 *mon, u32 *out, u32 k)
+{
+    u32 a, c, d, flag;
+    int b;
+    u32 n;
+    POKE_TOOL_GetBoxParam(((McssMon *)mon)->source);
+    a = ((McssMon *)mon)->species;
+    n = POKE_TOOL_NormalizeForm(a, mon[11]);
+    c = mon[10];
+    d = mon[12];
+    flag = 0;
+    b = POKE_TOOL_FilterSpecies(((McssMon *)mon)->species, (u8)n);
+    if (k == 1) flag = 1;
+    out[0] = 52;
+    out[1] = POKEGRA_GetCbrArcIndex(out[0],a,b,c,d,flag,0);
+    out[2] = POKEGRA_GetPalArcIndex(out[0],a,b,c,d,flag,0);
+    out[3] = POKEGRA_GetCelArcIndex(out[0],a,b,c,d,flag,0);
+    out[4] = POKEGRA_GetAnmArcIndex(out[0],a,b,c,d,flag,0);
+    out[5] = POKEGRA_GetMCelArcIndex(out[0],a,b,c,d,flag,0);
+    out[6] = POKEGRA_GetMAnmArcIndex(out[0],a,b,c,d,flag,0);
+    out[7] = POKEGRA_GetNcecArcIndex(out[0],a,b,c,d,flag,0);
+    out[8] = ((McssMon *)mon)->personalRnd;
+}

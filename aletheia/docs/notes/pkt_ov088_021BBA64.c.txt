@@ -1,0 +1,84 @@
+/*
+ * function: func_021BBA64
+ * address:  0x021BBA64
+ * packet:   pkt_ov088_021BBA64
+ * region:   ov088
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * checks:   1 func_02041300 takes 7 (layer, tile, x, y, w, h, pal; a2-a5 truncated at the call so u8 in the extern), func_02041B6C takes 1; 2 twin src/matched/arm9/func_0201F628.c (u32 locals for the derived edges: here that keeps x in r7 and is far worse, 100+ lines); 3 bg as int/u8/u16/enum, w/h as int/u16, all params const: none moves the load (u8/u16 bg loads first but as ldrb/ldrh), callee a1 u16/int, a6 u8, index int no change; 4 static inline helper with u8 params no change, local copy of bg no change; 5 idioms re-listed (narrow-parameter-pins-its-home-store, narrow-stack-parameters-and-callee-prototype) fit only a narrow bg; permuter --types 300: no candidate beats baseline (bytes-out 11)
+ *
+ * Nine-slice frame fill: corners, edges and centre of a w*h box at (x, y)
+ * with tiles 1..9 on bg layer `bg`, then commits the layer.
+ *
+ * Residue (same size, 288 B): one instruction scheduled differently at the
+ * top.  The original loads the stack parameter bg (`ldr r5, [sp, #0x38]`)
+ * right after the three parameter spills, ahead of `movs r4, #1` and the
+ * three `str r4, [sp, #k]` stack-argument stores; this C loads it after the
+ * second of those stores.  The rest of the function, spill slots of the
+ * CSE'd x+w-1 / w-2 / x+1 included, is byte-identical.  Writing the edge
+ * values inline (not as u32 locals, as the arm9 twin does) is what got
+ * here.  Untried: `y++` / `h -= 2` spellings for y+1 and h-2 (the original
+ * reuses y's register r6 for y+1).
+ *
+ * Lane P3 (2026-10-01), still 11 bytes: params x/y/w/h swept over
+ * u8/u16/int/u32 and bg over u32/int/u16/u8 (only u8 x..h with u32 or int
+ * bg stays at 11; everything else is 250+); callee a1 u32/u16/int/u8 x a6
+ * u32/u8/u16 x func_02041B6C(u32|u8) (a1/a6 inert, a u8 B6C arg is 22);
+ * callee index int/long/unsigned long/u8 x bg int/u32/long (only matching
+ * signedness pairs stay at 11); local copies `u32 b = bg; u8 yy = y;` no
+ * change; `y++; h -= 2;` before the last three calls is 237 B.  The bg load
+ * still lands after the second `str r4, [sp, #4]`.
+ *
+ * symbols:
+ *   func_02041300  0x02041300  arm
+ *   func_02041B6C  0x02041B6C  arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int u32;
+
+extern void func_02041300(u32 index, u32 a1, u8 a2, u8 a3, u8 a4, u8 a5,
+                          u32 a6);
+extern void func_02041B6C(u32);
+
+void func_021BBA64(u8 x, u8 y, u8 w, u8 h, u32 bg)
+{
+    func_02041300(bg, 1, x, y, 1, 1, 1);
+    func_02041300(bg, 3, x + w - 1, y, 1, 1, 1);
+    func_02041300(bg, 7, x, y + h - 1, 1, 1, 1);
+    func_02041300(bg, 9, x + w - 1, y + h - 1, 1, 1, 1);
+    func_02041300(bg, 2, x + 1, y, w - 2, 1, 1);
+    func_02041300(bg, 8, x + 1, y + h - 1, w - 2, 1, 1);
+    func_02041300(bg, 4, x, y + 1, 1, h - 2, 1);
+    func_02041300(bg, 6, x + w - 1, y + 1, 1, h - 2, 1);
+    func_02041300(bg, 5, x + 1, y + 1, w - 2, h - 2, 1);
+    func_02041B6C(bg);
+}
+
+Lane Q2 (2026-10-01): EXACT, src/matched/ov/ov088_func_021BBA64.c.  Lever:
+declare bg narrow (u8; s8 and u16 also work) and read it once as a whole
+word through its address, `u32 layer = *(u32 *)&bg;`, passing `layer` to
+all ten calls.  The punned read is a memory load the scheduler keeps ahead
+of the outgoing stack-argument stores, so `ldr r5, [sp, #0x38]` leads the
+body; with a u32/int/long/void * parameter the same read folds back into
+the parameter and is sunk below `str r4, [sp, #4]`.  Reading through the
+address at every call instead of once is 282 B.  Measured before that
+(all 11 B unless noted): `-opt noschedule` and every other -opt sub-option
+are ignored; -proc does change the schedule (generic hoists the load, but
+also Y), so it is the scheduler; all nine dsi compilers, c++ and the sweep
+matrix give 11; w and h as u8/s8/u16/s16/int/u32 (32 combos stay at 11);
+x+w-1 / y+h-1 / x+1 / y+1 operand orders (4 combos at 11, rest worse);
+bg as void * / const void * / enum / unsigned long / struct / union
+(struct and union 282 B); a 6th unused parameter; `register`, const and
+volatile local copies; identity expressions on bg in the first call
+(folded); dead uses (`(void)(bg == 0)`, `if (bg) {}`); labels, do/while(0)
+and one-trip loops around the copy; a static inline Draw() with all 120
+parameter orders (240 at 11); per-call macro temporaries; locals for the
+derived edges at the top (102 B or worse); wide callee a2..a5 with
+explicit (u8) casts (240+ B); permuter anneal 600 and random --types 3000
+(no candidate under 11).  The tell: none of the copies, volatile included,
+moved the load, and a narrow bg did (as ldrb), so the load had to be a
+narrow-typed memory access spelled as a word read.

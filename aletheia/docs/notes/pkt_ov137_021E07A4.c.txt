@@ -1,0 +1,54 @@
+/*
+ * function: func_021E07A4
+ * address: 0x021E07A4
+ * packet: pkt_ov137_021E07A4
+ * region: ov137
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * isa: thumb
+ * status: EXACT
+ * resolution: renewed Wave77 pass EXACT on run3; matched source src/matched/ov/ov137_func_021E07A4.c supersedes the historical sketch below. Initialize i, then assign count and base in separate statements, retaining signed Count enum; prior permuter not repeated.
+ * residual: 164 bytes, four concrete bytes differ at +6/+8: ldr count and movs r7 swap.
+ * runs: 6 cumulative iterations (4 prior + 2 wave29), C3 2/2 exhausted.
+ * budget: first nonshrink iteration 4; terminal nonshrinking streak 3,
+ *   so iteration exhausted. Two manual declaration/order variants remain
+ *   consumed from wave28. First types pass now spent: budget300, unchanged4.
+ * wave29: typed outer count member and outer Block member both unchanged4.
+ * checks: 1 callees rederived again from own B38/BC0 sources and 09C0 show,
+ *   4/3/3 args; 2 refreshed ov137 matched neighbours, no twin; 3 prior const p
+ *   CCERR then five-byte DIFF cap2/2 retained; 4 loop-member/const idioms read;
+ *   5 idiom directory and neighbours refreshed, no stack object. No permitted
+ *   principled next variant identified; need independent scheduling evidence.
+ * symbols:
+ *   func_021E09C0 0x021E09C0 thumb ov137
+ *   func_021E0B38 0x021E0B38 thumb ov137
+ *   func_021E0BC0 0x021E0BC0 thumb ov137
+ */
+typedef unsigned short u16;
+extern void func_021E09C0(char *,int *,int,int);
+extern void func_021E0B38(char *,char *,int);
+extern void func_021E0BC0(char *,char *,int);
+typedef struct { int active; char rest[0xb0]; } RecordA;
+typedef struct { int active; char rest[0x78]; } RecordB;
+typedef struct { int active; char rest[0x64]; } RecordC;
+typedef struct {
+    char pad[0x140];
+    RecordA a[5];
+    RecordB b[5];
+    RecordC c[5];
+} Block;
+void func_021E07A4(char *p)
+{
+    int count;
+    int i=0;
+    Block *base=(Block *)(p+0x1a0);
+    count=*(int *)(p+0x30);
+    for (;i<count;i++) {
+        if (base->a[i].active)
+            func_021E09C0((char *)&base->a[i],(int *)(p+0x110),*(u16 *)(p+0x60+i*2)<<12,*(int *)(p+0x5c));
+        if (base->b[i].active)
+            func_021E0B38(p,(char *)&base->b[i],*(int *)(p+0x5c));
+        if (base->c[i].active)
+            func_021E0BC0(p,(char *)&base->c[i],i);
+    }
+}

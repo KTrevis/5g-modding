@@ -1,0 +1,46 @@
+/*
+ * function: func_021B9674
+ * address: 0x021B9674
+ * region: ov223
+ * isa: thumb
+ * packet: pkt_ov223_021B9674
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * status: DIFF
+ * checks: 1 fresh full callee bodies confirm preserved inputs and 355D8 word caller untruncated; 2 matched same-overlay state neighbours re-read; 3 prior const p no change (1/2), no reset; 4 enum zero/shared-exit/dead-assignment idioms re-read; 5 fresh directory/neighbours; next requires new behavior-safe structural evidence, no automatic scheduling/types retry.
+ * retry: wave34 gpt-6.1-sol/high; once-only types budget300 consumed, baseline included; best21/108 rejected because switch labels skip tmp/tmp3 initialization; safe C below retained, final explicit-region DIFF53/104, 5/5 resolved.
+ * budgets: iterations6 total (wave33=5, wave34 unchanged diagnostic=1); first nongain4, runs-since-first3, consecutive nongain3 STOP; manual order/extraction2/2; C1=0 C2=0 C3=1 C4=0 C5=0; sweeps0; types300 used once.
+ * evidence: scratchpad/overlay-goal-20260930-w34/R2/permuter-021B9674.log and final-021B9674.log; no behavior-changing winner accepted, no C/shard filed.
+ * symbols:
+ *   func_0204E720 0x0204E720 arm
+ *   func_020355D8 0x020355D8 arm
+ *   func_0204E6F4 0x0204E6F4 arm
+ *   func_020315D4 0x020315D4 arm
+ *   func_020306F0 0x020306F0 arm
+ * 355D8 widened: original word input has no u8 truncation.
+ */
+typedef unsigned int u32;
+typedef unsigned short u16;
+extern void func_0204E720(u32,int,int,int);
+extern void func_020355D8(u32);
+extern void func_0204E6F4(int);
+extern void func_020315D4(void *);
+extern void func_020306F0(void *);
+int func_021B9674(void *a,int b,int c,char *p)
+{
+    enum Zero { ZERO=0 } zero=ZERO;
+    func_0204E720(12,16,16,0);
+    func_020355D8(*(u32 *)(p+8));
+    func_0204E6F4(*(int *)(p+2164));
+    switch(*(int *)(p+552)) {
+    case 0: goto reset;
+    case 1: ***(u16 ***)(p+4)=1; break;
+    case 2: ***(u16 ***)(p+4)=2; break;
+    default: reset: ***(u16 ***)(p+4)=zero; break;
+    }
+    *(u32 *)(*(char **)(p+4)+4)=*(u32 *)(p+552);
+    func_020315D4(a);
+    func_020306F0((void *)135);
+    return 1;
+}

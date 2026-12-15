@@ -1,0 +1,337 @@
+pkt_0206AA78 (0x0206AA78..0x0206AF08), wave4-3
+Filed EXACT: func_0206AA8C (0x0206AA8C, 32 + its pool word), func_0206AAB0
+(0x0206AAB0, 32 + its pool word) - both unlabelled leaves, see below.
+Parked (src/pending/, blockers in their headers): func_0206AA78, func_0206AAD4,
+func_0206AD20, func_0206AD64, func_0206ADBC, func_0206ADF4, func_0206AE2C,
+func_0206AE94.
+
+The packet is the flags object at 0x02148B4C and its sibling slots
+(0x02148C7C..0x02148D0C).  Nine of its twelve functions turn on one allocator
+behaviour, documented in docs/notes/pkt_0206A12C.c.txt from wave2-F and
+re-measured here: mwccarm keeps a *global's address* live across a call in a
+callee-saved register where the original re-materialises it from its pool word
+(func_0206ADBC / func_0206ADF4: 52 compiled against 56; func_0206DB80 in
+pkt_0206DB80: 88 against 92).  The address appears in one pool word in the
+original and is re-loaded from it after the call, which no spelling of the C
+reaches.
+
+Two of the parked functions are evidence-capped rather than codegen-capped and
+are worth recording as such:
+  * func_0206AA78: g_02148BF4 is named by exactly one pool word in the image,
+    its own, so the ABS32 can never be attested (MATCH*).
+  * func_0206AD20: g_02148D0C likewise, and its call to func_0206AB18 is the
+    only branch to that address anywhere in the image.
+func_0206AD64 is capped by func_0207B60C, whose only caller in the image is
+that function: the call site is its own witness, so no C can resolve it.
+
+The two filed functions are unlabelled leaves: disasm.py only auto-labels a
+prologue that saves lr, and these save nothing, so they sit invisibly in the
+76-byte gap between func_0206AA78 and func_0206AAD4, one on each side of their
+own pool word.  Both are eight instructions that pack a 16-bit field, a one-bit
+flag at bit 15 and a payload into 0x02148B4C + 0x94 and + 0x98, and both
+reproduce byte for byte on the first attempt.  The addresses to seed in
+layout/function_starts.txt are therefore 0x0206AA8C and 0x0206AAB0.
+
+======================================================================
+lane 6 residues, packet pkt_0206AA78
+======================================================================
+
+--- 0x0206AA78: DIFF
+ws note: listing says the original is 92 bytes, compiled 24
+typedef unsigned int u32;
+
+extern u32 g_02148B4C[];
+
+void func_0206AA78(u32 idx, u32 val)
+{
+    g_02148B4C[0x2a + idx] = val | (idx << 30);
+}
+
+--- 0x0206AAD4: DIFF
+ws note: listing says the original is 68 bytes, compiled 64
+typedef unsigned int u32;
+typedef unsigned char u8;
+
+extern u32 g_02148B4C[];
+extern u8  g_02148B98[];
+extern u8  g_02148C4C[];
+extern void MTX_Inverse43(const void *src, void *dst);
+
+void *func_0206AAD4(void)
+{
+    if ((g_02148B4C[0x3f] & 8) == 0) {
+        MTX_Inverse43(g_02148B98, g_02148C4C);
+        g_02148B4C[0x3f] |= 8;
+    }
+    return g_02148C4C;
+}
+
+--- 0x0206AD20: DIFF
+ws +001C PC24 func_0206AB18           -> unresolved: 0206AB18 (arm, from name) has no witness outside 0206AD20..0206AD60; note: listing says the original is 68 bytes, compiled 64
+typedef unsigned int u32;
+
+extern u32  g_02148B4C[];
+extern char g_02148B54[];
+extern char g_02148D0C[];
+extern void func_0206AB18(void *a, void *b);
+
+void *func_0206AD20(void)
+{
+    if ((g_02148B4C[63] & 16) == 0) {
+        func_0206AB18(g_02148B54, g_02148D0C);
+        g_02148B4C[63] |= 16;
+    }
+    return g_02148D0C;
+}
+
+--- 0x0206ADBC: DIFF
+ws note: listing says the original is 56 bytes, compiled 52
+typedef unsigned int u32;
+
+extern u32  g_02148B4C[];
+extern char g_02148C7C[];
+extern void func_0206AD64(void);
+
+void *func_0206ADBC(void)
+{
+    if ((g_02148B4C[63] & 0x80) == 0) {
+        func_0206AD64();
+        g_02148B4C[63] |= 0x80;
+    }
+    return g_02148C7C;
+}
+
+--- 0x0206ADF4: DIFF
+ws note: listing says the original is 56 bytes, compiled 52
+typedef unsigned int u32;
+
+extern u32  g_02148B4C[];
+extern char g_02148CAC[];
+extern void func_0206AD64(void);
+
+void *func_0206ADF4(void)
+{
+    if ((g_02148B4C[63] & 0x80) == 0) {
+        func_0206AD64();
+        g_02148B4C[63] |= 0x80;
+    }
+    return g_02148CAC;
+}
+
+The four DIFF sources an earlier pass had parked in src/pending/ for
+0x0206AAD4 / 0x0206AD20 / 0x0206ADBC / 0x0206ADF4 are folded into this note
+(above) and removed from src/pending/, which holds MATCH entries only.
+
+See also docs/notes/pkt_0206A12C.c.txt (wave2-F), which documents the same
+global-address-live-across-a-call wall that the four residues above hit.
+
+==============================================================================
+func_0206AD64.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_0206AD64
+ * address:  0x0206AD64
+ * packet:   pkt_0206AA78
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ * blocker:  DIFF/SIZE, 100 compiled against 88: the three calls and all five pool words are right, but mwccarm keeps g_02148C7C in a callee-saved register and reuses it for the second and third call (an extra push and twelve bytes); the original re-loads it from its pool word each time.  This is the same address-reload residue as docs/notes/pkt_0206A12C.c.txt records.  Evidence-capped as well: func_0207B60C's only caller in the image is this function, so that call site is its own witness.
+ *           function, so the call site is its own witness and the entry can
+ *           never reach EXACT.  (Deliberately left parked rather than split:
+ *           no cut can help a site whose only witness is the call itself.)
+ *
+ * symbols:
+ *   g_02148C08       0x02148C08  data
+ *   g_02148B98       0x02148B98  data
+ *   g_02148C7C       0x02148C7C  data
+ *   g_02148CAC       0x02148CAC  data
+ *   g_02148B4C       0x02148B4C  data
+ *   func_0207B9F0    0x0207B9F0  arm
+ *   func_0207B60C    0x0207B60C  arm
+ *   func_0207B67C    0x0207B67C  arm
+ *
+ * Builds the 0x02148C7C sub-object: one three-argument constructor call, then
+ * a five-argument one that takes three words of the flags object at
+ * 0x02148B4C + 0xEC..0xF4 and two pointers to the same block, and finally a
+ * two-argument registration call.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/pending/func_0206AD64.c \
+ *       --func func_0206AD64 --addr 0x0206AD64 --cc 1.1p1 --arm
+ */
+
+typedef unsigned int u32;
+
+extern char  g_02148C08[];
+extern char  g_02148B98[];
+extern char  g_02148C7C[];
+extern char  g_02148CAC[];
+extern u32   g_02148B4C[];
+extern void  func_0207B9F0(void *a, void *b, void *c);
+extern void  func_0207B60C(void *a, void *b, u32 c, u32 d, u32 e);
+extern void  func_0207B67C(void *a, void *b);
+
+void func_0206AD64(void)
+{
+    func_0207B9F0(g_02148C08, g_02148B98, g_02148C7C);
+    func_0207B60C(g_02148C7C, g_02148C7C, g_02148B4C[0x3B], g_02148B4C[0x3C],
+                  g_02148B4C[0x3D]);
+    func_0207B67C(g_02148C7C, g_02148CAC);
+}
+
+==============================================================================
+func_0206AE2C.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_0206AE2C
+ * address:  0x0206AE2C
+ * packet:   pkt_0206AA78
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ * blocker:  DIFF (SIZE), 112 compiled against 104: the 0x40-byte stack buffer, the two accessor results and the four pool words are all recognisable but the argument shuffle and the frame differ throughout.  Not a near miss - the reconstruction is short of the original's shape; parked for the next pass
+ *
+ * symbols:
+ *   g_02148B4C       0x02148B4C  data
+ *   g_02148D4C       0x02148D4C  data
+ *   func_0206AAD4    0x0206AAD4  arm
+ *   func_0206AD20    0x0206AD20  arm
+ *   func_0207B5C0    0x0207B5C0  arm
+ *   func_0207BE14    0x0207BE14  arm
+ *
+ * Lazy initialiser for the 0x40 sub-object: two accessors produce the two
+ * arguments, each is loaded in through its own call and a 0x40-byte stack
+ * buffer, and the "built" bit is the 0x40 mask of the flags word at
+ * 0x02148B4C + 0xFC.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/pending/func_0206AE2C.c \
+ *       --func func_0206AE2C --addr 0x0206AE2C --cc 1.1p1 --arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+extern u32   g_02148B4C[];
+extern char *g_02148D4C;
+extern void *func_0206AAD4(void);
+extern void *func_0206AD20(void);
+extern void  func_0207B5C0(void *a, void *buf);
+extern void  func_0207BE14(void *a, void *buf, void *tbl);
+
+char *func_0206AE2C(void)
+{
+    u8 buf[0x40];
+    void *a;
+    void *b;
+
+    if ((g_02148B4C[63] & 0x40) == 0) {
+        a = func_0206AAD4();
+        b = func_0206AD20();
+        func_0207B5C0(a, buf);
+        func_0207BE14(b, buf, g_02148D4C);
+        g_02148B4C[63] |= 0x40;
+    }
+    return g_02148D4C;
+}
+
+==============================================================================
+func_0206AE94.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_0206AE94
+ * address:  0x0206AE94
+ * packet:   pkt_0206AA78
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ * blocker:  DIFF, 96 compiled against 112: this front end predicates all four guarded stores (`ldrne`/`strne` chains) where the original keeps four `beq` branches and a final `bxeq lr`.  The arms are four instructions each, i.e. under the five-instruction predication budget of docs/idioms/an-arm-guard-block-of-five-instructions-or-fewer-is-predicated.md, so the branches are unreachable from plain C; `volatile` on the pointers, on the global, `if (p)` vs `if (p != 0)` and a hoisted word load were all tried
+ *
+ * symbols:
+ *   g_02148B4C       0x02148B4C  data
+ *
+ * Spreads the four bytes of the word at 0x02148B4C + 0xA0 into four optional
+ * out-parameters, little-endian first.  Each guard is independent and each
+ * byte extraction re-loads the word from its own pool word, which is why the
+ * address appears four times in the literal pool.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/pending/func_0206AE94.c \
+ *       --func func_0206AE94 --addr 0x0206AE94 --cc 1.1p1 --arm
+ */
+
+typedef unsigned int u32;
+
+extern u32 g_02148B4C[];
+
+void func_0206AE94(u32 *a, u32 *b, u32 *c, u32 *d)
+{
+    if (a != 0)
+        *a = g_02148B4C[0x28] & 0xFF;
+    if (b != 0)
+        *b = (g_02148B4C[0x28] >> 8) & 0xFF;
+    if (c != 0)
+        *c = (g_02148B4C[0x28] >> 16) & 0xFF;
+    if (d != 0)
+        *d = (g_02148B4C[0x28] >> 24) & 0xFF;
+}
+
+========================================================================
+APPENDED, wave r8 lane small-3 (0-128 byte band): the packet's dead end is the
+FRONT END, and the pin closes it
+========================================================================
+
+The "mwccarm keeps the global's address live across a call where the original
+re-materialises it from its pool word" behaviour recorded above is the 2.0
+"kept constants" tell in docs/FRONTEND-PINS.md, not an unreachable spelling.
+Measured 2026-09-19, per row, both front ends, same C:
+
+  0x0206ADBC  dsi/../2.0/sp2  EXACT  56/56, 0 concrete differences
+              dsi/1.1p1       21 concrete differences, frame push {r4, lr}
+  0x0206ADF4  dsi/../2.0/sp2  EXACT  56/56, 0 concrete differences
+  0x0206AE94  dsi/../2.0/sp2  EXACT  116/116, 0 concrete differences
+              dsi/1.1p1       if-converts all four guarded stores into
+                              predicated ldrne/andne/strne, 100 bytes, 81
+                              concrete differences
+  0x0206AAD4  dsi/../2.0/sp2  MATCH  68/68, 0 concrete differences (one
+                              own-pool site open)
+  0x0206AD20  dsi/../2.0/sp2  MATCH  68/68, 0 concrete differences (two sites
+                              open)
+
+So three of the eight rows the wave-4 lane parked here are EXACT under the pin
+and are filed in src/matched/ (func_0206ADBC.c, func_0206ADF4.c,
+func_0206AE94.c, all `compiler: ../2.0/sp2`); func_0206AAD4 and func_0206AD20
+are re-parked in src/pending/ with their C unchanged apart from the pin, each
+byte-correct with only its own-pool site(s) wildcarded:
+
+  func_0206AAD4  +0040 ABS32 g_02148C4C -> 0x02148C4C occurs exactly once in
+                 the whole arm9 image, at 0x0206AB14, this function's own pool
+  func_0206AD20  +001C PC24 func_0206AB18 -> the only branch to 0x0206AB18
+                 anywhere in the image is this one; +0040 ABS32 g_02148D0C ->
+                 0x02148D0C likewise occurs once, at 0x0206AD60, its own pool
+  func_0206AA78  unchanged (MATCH*): +0010 ABS32 g_02148BF4, one occurrence at
+                 0x0206AA88, its own pool
+  func_0206AD64  unchanged: +0030 PC24 func_0207B60C, the only branch to it
+  func_0206AE2C  unchanged: +0020 PC24 func_0206AD20 (still not EXACT, so
+                 `matched` cannot carry it) and +0064 ABS32 g_02148D4C, one
+                 occurrence at 0x0206AE90, its own pool
+
+Raw-word counts above are from a scan of the whole arm9 region
+(0x02004000+679552), not from the rows themselves.
+
+Two residues on the way, both ruled out: `volatile u32 *` destinations do not
+stop 1.1p1's if-conversion, and `-proc arm7tdmi` does not either (both still
+100 bytes / 81 differences for 0x0206AE94).
+re-verified 2026-09-21 by tools/match.py: DIFF, 100 bytes against 116, 81 concrete bytes out, 1.1p1

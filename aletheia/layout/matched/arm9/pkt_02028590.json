@@ -1,0 +1,75 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02028590",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "APP_KEYCURSOR_CreateDefault",
+   "address": "0x02028590",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028590.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0209FD10"
+    ]
+   }
+  },
+  {
+   "name": "APP_KEYCURSOR_Create",
+   "address": "0x020285A4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020285A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "APP_KEYCURSOR_Delete",
+   "address": "0x02028604",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028604.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "PLAYER_VOLUME_FADER_Create",
+   "address": "0x02028760",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028760.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PLAYER_VOLUME_FADER_Delete",
+   "address": "0x02028784",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028784.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

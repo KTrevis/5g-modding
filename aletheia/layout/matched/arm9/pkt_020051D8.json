@@ -1,0 +1,122 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020051D8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_020051D8",
+   "address": "0x020051D8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020051D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_IsNetQuiet",
+    "GFL_USE_HBlankHandler"
+   ],
+   "addresses": [
+    "0x020051D8",
+    "0x02005204"
+   ]
+  },
+  {
+   "name": "unit_0200530C",
+   "address": "0x0200530C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200530C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_ApplySoundModeFromConfig"
+   ],
+   "addresses": [
+    "0x0200530C"
+   ]
+  },
+  {
+   "name": "unit_02005430",
+   "address": "0x02005430",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02005430.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_DoVramTransfer"
+   ],
+   "addresses": [
+    "0x02005430"
+   ]
+  },
+  {
+   "name": "unit_0200560C",
+   "address": "0x0200560C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200560C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_NoOpFrameHook",
+    "GFL_USE_RunHBlankTasks",
+    "GFL_USE_AddHBlankTask",
+    "GFL_USE_CallVBlankHook",
+    "GFL_USE_SetVBlankHook",
+    "GFL_USE_ClearVBlankHook"
+   ],
+   "addresses": [
+    "0x0200560C",
+    "0x02005610",
+    "0x02005624",
+    "0x02005640",
+    "0x02005654",
+    "0x0200566C"
+   ]
+  },
+  {
+   "name": "unit_020056A0",
+   "address": "0x020056A0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020056A0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_AddMainTask",
+    "GFL_USE_GetMainTaskList",
+    "GFL_USE_InitRandomState",
+    "GFL_USE_InitRandom",
+    "GFL_USE_GetRandom",
+    "GFL_USE_GetRandomBelow"
+   ],
+   "addresses": [
+    "0x020056A0",
+    "0x020056BC",
+    "0x020056C8",
+    "0x020056D0",
+    "0x020056EC",
+    "0x02005728"
+   ]
+  }
+ ]
+}

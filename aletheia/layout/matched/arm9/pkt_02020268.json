@@ -1,0 +1,42 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02020268",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02020268",
+   "address": "0x02020268",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02020268.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BMP_MENULIST_SetColors",
+    "BMP_MENULIST_SetOverrideColors",
+    "BMP_MENULIST_GetListIndex",
+    "BMP_MENULIST_GetPos",
+    "BMP_MENULIST_GetCursorY",
+    "BMP_MENULIST_GetRowY",
+    "BMP_MENULIST_GetItemValue",
+    "BMP_MENULIST_GetAttr"
+   ],
+   "addresses": [
+    "0x02020268",
+    "0x02020298",
+    "0x020202EC",
+    "0x020202FC",
+    "0x02020314",
+    "0x02020324",
+    "0x02020344",
+    "0x02020350"
+   ]
+  }
+ ]
+}

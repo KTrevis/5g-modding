@@ -1,0 +1,124 @@
+/*
+ * function: func_0216F948
+ * address:  0x0216F948
+ * packet:   pkt_ov010_0216F948
+ * region:   ov010
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ *
+ * DIFF, 139 concrete bytes, 328/344 bytes, all 9 relocations resolved.
+ * checks: 1 current matched interfaces GetMon3/alloc5/learnset3/free1,
+ * allocator int clear and u16 tag fixed without byte change; 2 caller
+ * 5C89C confirms returned halfword list, no stack-copy twin; 3 const source
+ * aliases give144/328; 4 aggregate/inline-level/stack-slot idioms reread;
+ * 5 directory/neighbours refreshed, missing two Learn copies remain.
+ * Image frame 0x40 versus compiled 0x38: eight four-byte learnset copies,
+ * including before-loop and per-iteration pairs, collapse into six slots.
+ * Own/matched-caller evidence confirms GetMon 3, alloc 5, learnset 3,
+ * free 1 arguments. No matching stack-copy twin was found.
+ * By-value Know/List helpers, nested copy accessor, const identity and
+ * enum counters gave 182/296, 151/328, 156/332 and 241/324 respectively.
+ * Five fixed one runs. Relevant aggregate/inline/stack idioms were read.
+ * Best extent is 16 bytes short; the within-eight-byte permuter gate does
+ * not apply. Earlier manual sweeps are not claimed as a permuter run.
+ * wave76 final retry: scalar move accessor with per-iteration copies
+ * improves144 to139/328; before-loop scalar form gives207/320, helper-local
+ * copy and const source aliases give144/328. Five fixed one runs including
+ * corrected allocator prototype check. Renewed manual pass exhausted;
+ * best remains16B short, so the first once300 search gate still does not apply.
+ *
+ * symbols:
+ *   func_02017E1C  0x02017E1C  thumb
+ *   func_02030734  0x02030734  arm
+ *   func_0201ADD0  0x0201ADD0  thumb
+ *   func_020307B0  0x020307B0  arm
+ *   d_02172B74     0x02172B74  data
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+struct Learn { u16 move; u16 level; };
+
+extern u32 func_02017E1C(void *p, u32 id, u32 v);
+extern void *func_02030734(u32 heap, u32 size, int flags, const char *file, u16 line);
+extern void func_0201ADD0(u16 species, u16 form, void *dest);
+extern void func_020307B0(void *m);
+extern const char d_02172B74[];
+
+static inline int Learn_IsEnd(const struct Learn *t)
+{
+    int end = 0;
+    if (t->move == 0xFFFF && t->level == 0xFFFF)
+        end = 1;
+    return end;
+}
+
+static inline u16 Learn_Move(struct Learn l)
+{
+    return l.move;
+}
+
+u16 *func_0216F948(void *mon, u32 heap)
+{
+    u16 moves[4];
+    struct Learn t;
+    struct Learn e;
+    struct Learn f;
+    struct Learn c;
+    struct Learn a;
+    struct Learn cur;
+    struct Learn *tbl;
+    u16 species;
+    u8 form;
+    u8 level;
+    u16 *out;
+    u8 n;
+    u8 i;
+    u8 j;
+
+    species = func_02017E1C(mon, 5, 0);
+    form = func_02017E1C(mon, 0x6F, 0);
+    level = func_02017E1C(mon, 0x9E, 0);
+    for (j = 0; j < 4; j++)
+        moves[j] = func_02017E1C(mon, 0x36 + j, 0);
+    n = 0;
+    tbl = func_02030734(heap, 0x68, 0, d_02172B74, 0x55);
+    out = func_02030734(heap, 0x34, 0, d_02172B74, 0x56);
+    func_0201ADD0(species, form, tbl);
+
+    for (i = 0; i < 26; i++) {
+        cur = tbl[i];
+        t = cur;
+        if (Learn_IsEnd(&t)) {
+            out[n] = 0xFFFF;
+            break;
+        }
+        e = cur;
+        if (e.level > level)
+            continue;
+        for (j = 0; j < 4; j++) {
+            a = cur;
+            if (moves[j] == Learn_Move(a))
+                break;
+        }
+        if (j != 4)
+            continue;
+        for (j = 0; j < n; j++) {
+            c = cur;
+            if (out[j] == Learn_Move(c))
+                break;
+        }
+        if (j != n)
+            continue;
+        f = cur;
+        out[n] = f.move;
+        n++;
+    }
+    func_020307B0(tbl);
+    return out;
+}

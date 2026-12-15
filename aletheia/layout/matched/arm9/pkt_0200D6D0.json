@@ -1,0 +1,180 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200D6D0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0200D6EC",
+   "address": "0x0200D6EC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200D6EC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GDS_PROFILE_GetEggFlag",
+    "GDS_PROFILE_GetSpecies",
+    "GDS_PROFILE_GetFormSpecies",
+    "GDS_PROFILE_GetNicknameFlag",
+    "GDS_PROFILE_GetBadEggFlag"
+   ],
+   "addresses": [
+    "0x0200D6EC",
+    "0x0200D6FC",
+    "0x0200D70C",
+    "0x0200D72C",
+    "0x0200D73C"
+   ]
+  },
+  {
+   "name": "unit_0200D858",
+   "address": "0x0200D858",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200D858.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BSUBWAY_PLAYDATA_GetSize",
+    "BSUBWAY_PLAYDATA_Init",
+    "BSUBWAY_PLAYDATA_SetFlag01",
+    "BSUBWAY_PLAYDATA_GetFlag01",
+    "BSUBWAY_PLAYDATA_GetField",
+    "BSUBWAY_PLAYDATA_SetField",
+    "BSUBWAY_PLAYDATA_AddCounters",
+    "BSUBWAY_PLAYDATA_ClearRound",
+    "BSUBWAY_PLAYDATA_IncRound",
+    "BSUBWAY_PLAYDATA_GetRound"
+   ],
+   "addresses": [
+    "0x0200D858",
+    "0x0200D85C",
+    "0x0200D868",
+    "0x0200D87C",
+    "0x0200D884",
+    "0x0200D914",
+    "0x0200D9E8",
+    "0x0200DA14",
+    "0x0200DA28",
+    "0x0200DA54"
+   ]
+  },
+  {
+   "name": "unit_0200DA64",
+   "address": "0x0200DA64",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200DA64.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BSUBWAY_SCOREDATA_GetSize",
+    "BSUBWAY_SCOREDATA_Init",
+    "BSUBWAY_SCOREDATA_AddBattlePoints",
+    "BSUBWAY_SCOREDATA_SubBattlePoints",
+    "BSUBWAY_SCOREDATA_GetBattlePoints",
+    "BSUBWAY_SCOREDATA_MapPlayMode",
+    "BSUBWAY_SCOREDATA_GetWinCount",
+    "BSUBWAY_SCOREDATA_GetMaxWinCount",
+    "BSUBWAY_SCOREDATA_UpdateMaxWinCount",
+    "BSUBWAY_SCOREDATA_SetWinCount",
+    "BSUBWAY_SCOREDATA_ResetClearCount",
+    "BSUBWAY_SCOREDATA_SetFirstClear",
+    "BSUBWAY_SCOREDATA_HasCleared",
+    "BSUBWAY_SCOREDATA_IncClearCount",
+    "BSUBWAY_SCOREDATA_GetRepeatClearCount",
+    "BSUBWAY_SCOREDATA_AccessFlag",
+    "BSUBWAY_SCOREDATA_IncLevel",
+    "BSUBWAY_SCOREDATA_DecLevel",
+    "BSUBWAY_SCOREDATA_GetLevel",
+    "BSUBWAY_SCOREDATA_UpdateStreak",
+    "BSUBWAY_SCOREDATA_SetRecordBlob",
+    "BSUBWAY_SCOREDATA_GetRecordBlob",
+    "BSUBWAY_SCOREDATA_CalcRecordScore",
+    "BSUBWAY_SCOREDATA_GetRecordScore",
+    "BSUBWAY_SCOREDATA_GetRecordScoreTier"
+   ],
+   "addresses": [
+    "0x0200DA64",
+    "0x0200DA6C",
+    "0x0200DA80",
+    "0x0200DA98",
+    "0x0200DABC",
+    "0x0200DAC0",
+    "0x0200DAC4",
+    "0x0200DAD8",
+    "0x0200DAEC",
+    "0x0200DB08",
+    "0x0200DB1C",
+    "0x0200DB30",
+    "0x0200DB44",
+    "0x0200DB60",
+    "0x0200DB80",
+    "0x0200DBA0",
+    "0x0200DBF0",
+    "0x0200DBFC",
+    "0x0200DC08",
+    "0x0200DC0C",
+    "0x0200DC50",
+    "0x0200DC74",
+    "0x0200DC94",
+    "0x0200DCF8",
+    "0x0200DCFC"
+   ]
+  },
+  {
+   "name": "unit_0200DD10",
+   "address": "0x0200DD10",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200DD10.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BSUBWAY_WIFIDATA_GetSize",
+    "BSUBWAY_WIFIDATA_Init"
+   ],
+   "addresses": [
+    "0x0200DD10",
+    "0x0200DD18"
+   ]
+  },
+  {
+   "name": "unit_0200DD8C",
+   "address": "0x0200DD8C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200DD8C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BSUBWAY_WIFIDATA_ClearStampAndBitmap",
+    "BSUBWAY_WIFIDATA_IsStampNewer",
+    "BSUBWAY_WIFIDATA_GetTrainerBit"
+   ],
+   "addresses": [
+    "0x0200DD8C",
+    "0x0200DDA8",
+    "0x0200DDD0"
+   ]
+  }
+ ]
+}

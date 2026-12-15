@@ -1,0 +1,92 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02075794",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNSi_SndTrackStop",
+   "address": "0x02075994",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075994.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02150178"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndTrackClose",
+   "address": "0x02075A2C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075A2C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02150190"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndTrackReleaseRef",
+   "address": "0x02075A94",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075A94.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndFaderReset",
+   "address": "0x02075B94",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075B94.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndFaderUpdate",
+   "address": "0x02075C08",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075C08.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndFaderIsFinished",
+   "address": "0x02075C20",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075C20.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

@@ -1,0 +1,3303 @@
+function: func_02055498, func_02055B80, func_02055FD4
+address:  0x02055498
+packet:   pkt_02055498
+region:   arm9
+isa:      arm
+verdict:  not reachable under the pinned configuration - codegen wall, no
+          attestation cap and no byte difference attributable to the C
+
+All three open functions of pkt_02055498 (0x02055498 1752 B, 0x02055B80 1088 B,
+0x02055FD4 1080 B, 3920 B together) sit inside the 3D skeleton / rig-library
+translation unit at 0x0205429C..0x020584E0 that docs/idioms/
+an-arm-epilogue-of-pop-lr-then-bx-names-a-proc-arm7tdmi-unit.md already
+describes as "some further build difference is still unaccounted for".  That
+difference is now identified: the unit was built with the DS-era
+tools/mwccarm/mwccarm/1.2 tree, not with dsi/1.1p1, and `sweep` never crosses
+that tree (it walks `versions_dir()`, i.e. dsi/ only), which is why a
+project-wide sweep could not find it.
+
+Nothing here is an attestation problem.  Every external branch target of the
+three functions attests as `label` with witnesses outside the compared range
+(image_call_sites counts): 0x020565C8 (4 sites), 0x0207B51C MTX_MultVec33 (15),
+0x0207BC08 MTX_MultVec43 (12), 0x0207CAE8 VEC_CrossProduct (30), 0x0207CCA4
+VEC_Normalize (95), 0x0207D918 G3_MultMtx43 (21), 0x02082B60 MI_Copy36B (19).
+The four literal-pool words of func_02055498 (0x02055B70/B74/B78/B7C) hold
+0x040004A4, 0x04000454, 0x04000470, 0x04000480 - hardware addresses spelled as
+integer constants, so they produce no relocation at all.  The blocker is purely
+which instructions the compiler emits.
+
+## 1. The signature that dsi/1.1p1 cannot emit
+
+The open functions of this unit materialise 64-bit constants into registers and
+build 64x64 products from umull+mla: 47 `mov rX,#2048|#4096` sites in
+0x0205429C..0x020588E0, none of them inside a range this project has already
+matched.  From func_02055498:
+
+```
+02055514  e0c52094  smull r2, r5, r4, r0        ; (s64)r4 * r0
+0205551c  e3a03b02  mov   r3, #2048              ; the 64-bit addend 0x800,
+02055520  e0921003  adds  r1, r2, r3             ;   held in a register pair
+02055528  e2a59000  adc   r9, r5, #0             ;   (r3 = low, r9 = high)
+```
+
+```
+02055564  e1a0efc0  asr   lr, r0, #31            ; full 64x64 expansion of
+02055568  e08ac094  umull ip, sl, r4, r0         ;   (s64)r4 * (s64)r0,
+0205556c  e02aae94  mla   sl, r4, lr, sl         ;   not the single smull
+02055574  e02aa091  mla   sl, r1, r0, sl         ;   dsi/1.1p1 emits for it
+```
+
+Counts per target (`mov rX,#2048|#4096` as an arithmetic operand / umull+mla):
+
+```
+0x02055498  7 register-materialised constants, 2 umull + 4 mla, 18 `adds rD,rS,rC`
+0x02055B80  3                               , 2 umull + 4 mla,  6
+0x02055FD4  3                               , 2 umull + 4 mla,  2
+```
+
+One such instruction is enough: the immediate form and the register form are
+different bytes, so no amount of C reaches EXACT while the compiler folds the
+constant.
+
+## 2. What every available configuration does with the C that asks for it
+
+A TU of the exact expressions the unit needs (macro FX_Mul, a 64-bit local
+holding the constant, a static const fx64, an unsigned intermediate, compound
+assignment, a parameter of a static inline helper, a pointer to the local, the
+u64-literal and 1<<11 spellings, and the 2-product/3-arm shape func_02055498
+has) was compiled across the collection:
+
+* every compiler in tools/mwccarm (24 builds: dsi/1.1 1.1p1 1.2 1.2p1 1.2p2 1.3
+  1.3p1 1.6sp1 1.6sp2, 1.2/base sp2 sp2p3 sp3 sp4, 2.0/base sp1 sp1p2 sp1p5
+  sp1p6 sp1p7 sp2 sp2p2 sp2p3 sp2p4) at -O4,p with -proc arm946e and with
+  -proc arm7tdmi: `adds rD, rS, #2048` (immediate) everywhere except the five
+  1.2 builds.
+* the nine dsi builds additionally at -O4 -O4,s -O3,p -O2,p -O1,p: immediate in
+  every one of the 63 cells.
+* the five 1.2 builds at -O4,p: `mov rD, #2048` + `adds rD, rS, rD` (the
+  constant in a register, the original's bytes) - and this does not depend on
+  the -proc value.
+* only `-O0,p` puts the constant in a register in the other trees, and -O0
+  does not reproduce the rest of this unit's code at all.
+
+So the register-pair form is a property of the 1.2 front end, not of a source
+shape.  It survives every spelling tried here and every spelling tried by the
+two notes below.
+
+## 3. Proof: the same trees on this unit's own parked C
+
+The C embedded in five `docs/notes/func_02*.c.txt` files for this unit was
+written against dsi/1.1p1 and parked as DIFF.  Recompiling each unchanged:
+
+```
+note               dsi/1.1p1+arm7tdmi   mwccarm 1.2 + -proc arm946e
+func_02056460      118 of 148 bytes     10 of 172 (size now exact)
+func_02057B10       56 of  64            EXACT (76 bytes)
+func_02057EF8      111 of 144            EXACT (148 bytes)
+func_020583CC       47 of  72            EXACT (80 bytes)
+```
+
+and three of this unit's four already-EXACT entries are reproduced
+byte-for-byte by both configurations (func_02058300 128 B, func_02058380 76 B,
+func_020588FC).  The fourth, unit_0205841C, is the useful counter-example: under
+1.2+arm946e it lays out the original's 196 bytes but differs in 36 of them, and
+under 1.1p1+arm946e it is 188 bytes (12 short - the two-instruction returns), so
+its C has been tuned to 1.1p1+arm7tdmi and would need re-tuning for the 1.2
+tree.  That is a property of the source, not of the original bytes.
+
+That is the whole finding: the region's real configuration is
+
+```
+compiler: ../1.2/sp2          (tools/mwccarm/mwccarm/1.2/sp2, mwccarm.exe 2005-08-11)
+flags:    -O4,p -proc arm946e
+```
+
+`match.py --cc ../1.2/sp2` resolves it today (compiler_path joins the version
+below tools/mwccarm/mwccarm/dsi/, so `../1.2/sp2` lands on the 1.2 tree), and
+`manifest --verify`/`csrc.py` read the same two header fields back, so a file
+filed that way re-verifies and rebuilds with the compiler that actually
+produces its bytes.
+
+## 4. Correction to the arm7tdmi idiom
+
+`-proc arm7tdmi` is not what makes this unit's `pop {..., lr}; bx lr` epilogue.
+mwccarm 1.2 emits that two-instruction return under `-proc arm946e` as well
+(func_02058300 ends `bx lr` and is reproduced byte-for-byte by both
+1.1p1+arm7tdmi and 1.2+arm946e, and three of this unit's parked notes go from
+DIFF to EXACT under it).  Both of the two visible differences that the idiom
+file and the two neighbouring notes attributed to a missing build difference are
+explained by the compiler tree alone:
+
+* the two-instruction return: 1.2 does this at arm946e, 1.1p1 needs arm7tdmi;
+* 64-bit constant folding: 1.2 materialises, 1.1p1 folds.
+
+The unit is otherwise unchanged: register allocation, scheduling, literal pool
+placement and the `stm`-folding that the two notes work around with `volatile`
+are the same in both trees.
+
+## 5. The same tree dissolves the blx / pop-lr contradiction
+
+`docs/idioms/a-register-blx-with-a-pop-lr-return-is-a-toolchain-conflict-no-proc-value-emits-both.md`
+and `docs/notes/pkt_02053218.c.txt` / `pkt_0205429C.c.txt` (0x02053E1C, 0x0205429C,
+0x02054718 - the three packets immediately before this one) conclude that a
+function mixing register `blx rN` with a `pop {..., lr}; bx lr` return cannot be
+built by this tree at all: "The original unit was therefore built by a compiler
+this tree does not have."  That compiler is the 1.2 tree.  A probe TU with three
+indirect calls, compiled by tools/mwccarm/mwccarm/1.2/sp2/mwccarm.exe at
+-O4,p -proc arm946e, contains both idioms in the same functions:
+
+```
+   0: e92d4000  stmfd sp!, {lr}
+   4: e24dd004  sub   sp, sp, #4
+   8: e1a02000  mov   r2, r0
+   c: e1a00001  mov   r0, r1
+  10: e12fff32  blx   r2                 <- ARMv5T indirect call
+  14: e2800001  add   r0, r0, #1
+  18: e28dd004  add   sp, sp, #4
+  1c: e8bd4000  ldmfd sp!, {lr}          <- ARMv4T two-instruction return
+  20: e12fff1e  bx    lr
+```
+
+The five dsi builds and 2.0 reproduce the idiom file exactly (`blx rN` with
+`pop {rN, pc}`, or `mov lr, pc; bx rN` with `pop {..., lr}; bx lr`), so nothing
+there changes; it is the 1.2 tree that has both.  Concretely: the C embedded in
+`docs/notes/pkt_02053218.c.txt` for 0x02053E1C, compiled unchanged, lays out
+1128 bytes under dsi/1.1p1+arm946e (768 of them different) and exactly the
+original's 1136 bytes under 1.2/sp2+arm946e (563 different).  The function is
+not unreachable after all; its C needs re-tuning under the tree that produces
+its idioms, and the same re-check is worth running on the recovered C for
+0x0205429C and 0x02054718.
+
+## 6. What was not done
+
+No source was filed for the three targets, and no shard was written: under the
+pinned dsi/1.1p1 the best possible verdict for any of them is DIFF, so the
+honest result is this record rather than a file in src/matched/ or
+src/pending/.  The C itself has not been reconstructed; the wall is
+independent of the C, since the instruction forms above are already in the
+original bytes.  Recommended next step, for the orchestrator rather than a
+packet agent: re-dispatch this packet (and the rest of 0x0205429C..0x020584E0)
+with `compiler: ../1.2/sp2` / `flags: -O4,p -proc arm946e`, which also
+immediately converts the three parked notes above and almost certainly closes
+pkt_02056460's 10-byte residue.
+
+==========================================================================
+APPENDED, lane 3 of the 1025+ band (frontier probe): independent confirmation
+==========================================================================
+
+The three rows of this packet (0x02055498 1752 B, 0x02055B80 1088 B,
+0x02055FD4 1080 B) were re-checked from scratch this wave, and the finding in
+this note -- the unit was built by the DS-era 1.2 tree, not dsi/1.1p1 -- was
+reproduced with a probe TU rather than accepted from the note:
+
+  dsi/1.1p1  -O4,p -proc arm946e   `(s64)a * (s64)b + 2048) >> 12`
+      e2920b02  adds r0, r2, #2048          <- the immediate form
+  mwccarm/1.2/sp2 -O4,p -proc arm946e
+      e3a00b02  mov  r0, #2048
+      e0920000  adds r0, r2, r0             <- the register form, the bytes
+                                               every arm of 0x02055498 shows
+
+and the same probe under ../1.2/sp2 + -proc arm946e emits BOTH halves of the
+blx / two-instruction-return contradiction (e12fff31 `blx r1` with
+e28dd004/e8bd4000/e12fff1e `add sp,#4; ldmfd sp!, {lr}; bx lr`) that
+dsi/1.1p1 cannot produce at any -proc value.  So a re-dispatch of
+0x0205429C..0x020584E0 under
+
+    compiler: ../1.2/sp2      flags: -O4,p -proc arm946e
+
+is the right call for the whole region, exactly as this note recommends.
+Nothing was filed under it: this wave pins --cc 1.1p1, and pinning another
+front end from inside a packet run is the thing PROBE-RULES asks to report
+rather than do.  All three rows' call sides are clean (7, 3 and 3 distinct
+`bl` targets, every one `label`-attested outside the row; the pool words are
+hardware addresses spelled as integer constants and carry no relocation), so
+the tree is the only thing standing between these rows and an EXACT entry.
+
+==========================================================================
+APPENDED, wave r6 lane rig-b: the 1.2 pin is in force, all four rows taken to
+a verdict
+==========================================================================
+
+Lane rig-b worked every row of scratch/lanes_r6_rig-b.md under the per-file pin
+docs/FRONTEND-PINS.md authorises for this family (`compiler: ../1.2/sp2`,
+`flags: -O4,p -proc arm7tdmi` - the packet's own proc hint from
+layout/proc_hints.txt; `-proc arm946e` was also measured and is NOT the right
+value for these bodies, see row 2 below).  Result: one EXACT, three DIFF.  The
+closest body for each DIFF row is kept at the end of this note, and no shard
+entry was written for this packet because a DIFF has no home in
+src/matched/ and none of the three is a MATCH.
+
+The fourth row of the lane, 0x020583CC (packet pkt_020583CC), is EXACT and
+filed as src/matched/func_020583CC.c: 80 bytes, 0 relocation sites,
+`python tools/match.py one --src src/matched/func_020583CC.c --func
+func_020583CC --addr 0x020583CC --arm --cc ../1.2/sp2` -> EXACT, and the same
+body under the pinned `--cc 1.1p1` is 72 bytes / 47 bytes differing, exactly as
+section 3 of the older part of this note measured.  That address is the lane's
+only new manifest address.
+
+1. CORRECTION: three of the six "register blx" rows do not have one
+
+docs/FRONTEND-PINS.md (and the earlier part of this note, section 5) lists
+0x02055498, 0x02055B80 and 0x02055FD4 among the rows that carry a register
+`blx rN` beside a `pop {..., lr}` return.  They do not.  A raw word scan of
+every code byte of the three rows (ARM BLX-register encoding 0xE12FFF3N,
+scan of 1752 + 1088 + 1080 bytes) finds 12 + 5 + 5 `bl` and zero `blx`:
+
+    0x02055498  1752 B, 12 bl, 0 blx   (indirect-call-free)
+    0x02055B80  1088 B,  5 bl, 0 blx
+    0x02055FD4  1080 B,  5 bl, 0 blx
+
+The rows that really pair blx with a pop-lr return are 0x0205429C, 0x02054718
+and 0x02054A68 (blx r3 at 0x02054344 / 0x020547C0 / 0x02054B10, blx r4 at
+0x020546E4 / 0x02054A3C / 0x02054D8C, quoted in docs/notes/pkt_0205429C.c.txt).
+This packet's rows carry the SECOND tell of the same table instead - the
+64-bit constant materialised into a register - and the ARMv4T epilogue:
+
+    0x02055498  mov r3,#0x800 + adds r1,r2,r3   (0x0205551C/0x02055520)
+                umull+mla+mla 64x64             (0x02055568/6C/74)
+    0x02055B80  mov r8,#0x800 + adds r2,r3,r8   (0x02055C04/08)
+                mov r3,#0x800 + adds r2,lr,r3   (0x02055C5C/64)
+    0x02055FD4  mov r0,#0x800 + adds r7,r7,r0   (0x02056068/70)
+                umull+mla+mla 64x64             (0x02056094/98/9C)
+
+and the two-instruction return `pop {...}; bx lr` (twice in each row: once
+predicated, at 0x02055504 / 0x02055BEC / 0x0205605C, once at the end).  The pin
+stands on that tell, which is why the three rows are pinnable at all - but the
+"blx" half of the family evidence should be corrected to the three rows named
+above.  Probe re-run this wave, one probe TU compiled at -O4,p -proc arm946e,
+differing only in the binary:
+
+    dsi/1.1p1    e29e0b02 adds r0, lr, #2048      + pop {r3, pc}
+    ../1.2/sp2   e3a00b02 mov r0, #2048           + stmfd sp!, {lr}
+                 e09e0000 adds r0, lr, r0           sub sp, sp, #4 ... add sp, sp, #4
+                                                    ldmfd sp!, {lr}; bx lr
+
+so the immediate form and the register form are different bytes (as this note
+already recorded) and the return through lr is 1.2-only at arm946e.
+
+2. THE PROC HINT IS PART OF THE PIN, AND IT IS arm7tdmi
+
+layout/proc_hints.txt gives pkt_02055498 `arm7tdmi`, and the bytes agree: at
+`-proc arm946e` the 1.2 front end builds 0x02055B80 with a nine-register push
+(`push {r4-r8, sb, sl, fp, lr}`) and an 0x3c frame against the original's eight
+registers and 0x40 frame, and 0x02055FD4 with an 0x4c frame against 0x3c.  At
+`-proc arm7tdmi` the prologue of 0x02055B80 matches instruction for instruction
+(`push {r4, r5, r6, r7, r8, sb, sl, lr}` / `sub sp, sp, #0x40`) and that of
+0x02055498 matches the whole frame setup (`push {r4, r5, r6, r7, r8, sb, sl,
+lr}` / `sub sp, sp, #0x88`), so arm7tdmi is the value to keep in the header's
+`flags:` line.  The 1.2 tree's constant materialisation does not depend on
+-proc (this note's section 2), so the two decisions are independent.
+
+3. THE RESIDUES, ROW BY ROW
+
+Every number below is `match.py one --cc ../1.2/sp2 --flags "-O4,p -proc
+arm7tdmi" --diff` on the body printed at the end of this note.  A residual
+difference of this size (72-86 percent of the slots) is not a C error: the call
+side of each row resolves completely, every relocation is `label`- or
+`literal`-attested, and the instruction *kernels* agree (the s64 pre-switch
+block, the umull/mla 64x64 expansion of the arms, the smull/rsb/adds/adc/lsr/
+orr FXMUL quartet, the sin/cos table pair load, the 5-5-5 pack).  What differs
+is global register assignment and scheduling from the first prologue slot on.
+
+  0x02055B80  1088 code B (1088 + 20 pool against a 1108 extent)
+    compiled 1100 (1080 code + 20 pool), 900 of 1100 concrete bytes differ
+    first difference 0x02055B88  original `mov r6, r1` | ours `mov r7, r0`
+    (argument-move order), then 0x02055B8C `ldrh r1, [r6, #0x2e]` | `mov r6, r1`
+    longest identical run: 8 instructions from 0x02055CFC (the D arm's position
+    build); 8 of the first 70 slots identical, none in the middle two quarters
+    ruled out by compile: -proc arm946e (nine-register push, 0x3c frame, 898
+    differing bytes: same class); keeping the system pointer in a live local
+    (costs the fp push, 1.2 and 1.1 both); RESOBJ spelled per statement in the
+    arms (no better, no worse: 892 vs 891); `(b5 + 1) * b0` operand order to
+    move the b0 extract after the b5 extract (mwcc still folds the +1 before
+    extracting b0: 901)
+  0x02055FD4  1080 code B (1080 + 20 pool against a 1164 extent)
+    compiled 1136 (1116 code + 20 pool), 948 of 1136 concrete bytes differ
+    first difference 0x02055FD8  original `sub sp, sp, #0x3c` | ours `#0x4c`
+    (twelve bytes of extra frame: this body keeps six scalars live where the
+    original keeps fewer); the push itself matches (nine registers)
+    longest identical run: 7 instructions from 0x02056178
+    ruled out by compile: -proc arm946e (0x4c frame survives, and it breaks the
+    prologue's eight/nine-register split)
+  0x02055498  1752 code B (1752 + 16 pool against a 1768 extent)
+    compiled 1872 (1856 code + 16 pool), 1610 of 1872 concrete bytes differ,
+    all 15 relocation sites resolved (`label`: VEC_CrossProduct x65,
+    VEC_Normalize x190, MI_Copy36B x47, MTX_MultVec33 x17, MTX_MultVec43 x35,
+    G3_MultMtx43 x95, func_020565C8 x15)
+    first difference 0x020554A0  original `mov r6, r1` | ours `mov r8, r0`
+    longest identical run: 17 instructions from 0x02055660 - the D arm's
+    all-zero guard chain (`cmp`/`bne` x3) is byte-exact, which fixes the arms'
+    control flow as right
+    size: 104 bytes (26 instructions) LONG, and the extra is in the arms'
+    duplicated per-component RESOBJ re-derivation (the variant that keeps one
+    `res` live is shorter and was the 1.1p1 measurement in the older part of
+    this note: 1700 vs 1756)
+    ruled out by compile: -proc arm946e at 1.2 (this row's own history: the
+    older section measured 1828 there)
+
+4. WHAT THE NEXT ATTEMPT SHOULD TRY FIRST, PER ROW
+
+  0x02055B80: make the original's `ldrsh r0, [r4, #0x30]` land in the PROLOGUE
+    (0x02055BC8, before the `addeq`/`popeq` early return).  Everything else in
+    the prologue is a register-name permutation of a schedule this body already
+    reproduces; mwcc hoists that one load for the original and not for ours, so
+    try reading `*(s16*)(res + 0x30)` into a named local declared BEFORE the
+    0x040004A4 store, and `w` with it.
+  0x02055FD4: the frame gap is the whole story (0x4c vs 0x3c).  `t`, `c`, `d`
+    and `kind` are read once in the original's prologue, so keep all four as
+    named locals and drop every other local that can be spelled as an
+    expression; the twelve bytes should come back.
+  0x02055498: cut the 104-byte overshoot first - bind the resource chain to one
+    `res` local inside the arms (do not spell RESOBJ per component) and let the
+    `if (s < 0) s = -s;` abs stay exactly where it is; the 17-instruction
+    identical run at 0x02055660 shows the arms' control flow is already right,
+    so only the per-arm allocation is left.
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055B80  (0x02055B80, 1088 code bytes)
+(kept here because a DIFF has no home in src/matched/; the file was
+deleted from the tree after this copy was taken)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055B80
+ * address:  0x02055B80
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm946e
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Middle row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0).
+ * Same source shape as its neighbour 0x02055FD4 (which see): the u16 at q+0x2e
+ * is a 5/5/6 bitfield (b0, b5, b10), n = (b0 * (b5 + 1)) >> 5 is written into
+ * the low half of the 0x040004A4 word, and n == 0 returns early - the EQ comes
+ * from the `asrs` that computes n, so no cmp precedes the popeq.  Then
+ * w = *(s32*)(q+0x30), v5 = FXMUL(w, *(s16*)(res+0x30)), w64 = (s64)w, and a
+ * switch on the 3-bit field at bits 28..30 of *(u32*)(res+0x48) scales v5/w by
+ * t = *(s16*)(q+0x34).  Bit 23 of *(u32*)res picks the two arms: D builds
+ * pos = (q+8/0xc/0x10) + (q+0x38/0x3c/0x40) and E subtracts res+4/8/0xc from
+ * the same sum and additionally pushes res+4/8/0xc to 0x04000470; both then
+ * MTX_MultVec43 the position, build a 4x3 matrix whose 2x2 rotation block
+ * comes from the s16 sin/cos pair tbl_020A1B38[(*(u16*)(q+0x20)>>4)*2], scale
+ * it by v5/w, zero 0x04000454 and call G3_MultMtx43.  The common tail packs
+ * the 5-5-5 colour product of *(u16*)(q+0x36) and *(u16*)(sys+0x72) into
+ * 0x04000480 and calls func_020565C8(*(s16*)(sys+0x7c), *(s16*)(sys+0x7e), 0).
+ *
+ * FRONT END: pinned to ../1.2/sp2, see docs/FRONTEND-PINS.md (3D rig family,
+ * 0x0205429C..0x020584E0).  The pin is carried by the constant-materialisation
+ * tell, not by a register blx: this row contains NO register `blx rN` (raw
+ * word scan of all 1088 code bytes: 5 `bl` sites, 0 `blx`), but it does
+ * materialise 0x800 into a register and add it (`mov r8, #0x800` +
+ * `adds r2, r3, r8` at 0x02055C04/C08, `mov r3, #0x800` + `adds r2, lr, r3` at
+ * 0x02055C5C/C60), where every dsi build folds the same source to
+ * `adds rD, rS, #0x800`.  Its return is the ARMv4T pair
+ * `pop {r4,r5,r6,r7,r8,sb,sl,lr}; bx lr` (twice, the second predicated).
+ * Probe re-run this wave, same TU at -O4,p -proc arm946e: dsi/1.1p1 gives
+ * `e29e0b02 adds r0, lr, #2048` with `pop {r3, pc}`; ../1.2/sp2 gives
+ * `e3a00b02 mov r0, #2048` + `e09e0000 adds r0, lr, r0` with the two
+ * instruction return.  So the row is unreachable under the default pin and
+ * reachable under this one.
+ *
+ * Literal pool words 0x040004A4/A1B38/04000454/04000470/04000480: the four
+ * hardware addresses are spelled as integer constants and carry no relocation,
+ * tbl_020A1B38 is an ABS32 attested `literal` (x118 witnesses image-wide).
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055B80.c \
+ *       --func func_02055B80 --addr 0x02055B80 --arm --cc ../1.2/sp2 --diff
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RESOBJ  ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055B80(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    u8 *res;
+    MtxFx43 *mtx;
+    Q2E *blk;
+    s32 n, w, v5, t;
+    s64 w64;
+
+    res = 0;
+    mtx = 0;
+    blk = (Q2E *)(q + 0x2e);
+
+    n = (s32)(((blk->b5 + 1) * blk->b0) >> 5);
+    res = (u8 *)*(u32 *)(*(u32 *)((u8 *)self + 0x40) + 0x20);
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, *(s16 *)(res + 0x30));
+    w64 = (s64)w;
+
+    switch (((Res48 *)(res + 0x48))->kind) {
+    case 0:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        t = *(s16 *)(q + 0x34);
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)res)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(RESOBJ + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(RESOBJ + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(RESOBJ + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    v5 = (s32)*(u16 *)(q + 0x36);
+    w = (s32)*(u16 *)((u8 *)SYS + 0x72);
+    *(volatile u32 *)0x04000480 = (u16)((((v5 & 0x1f) * (w & 0x1f)) >> 5) |
+                                        ((((v5 & 0x3e0) * (w & 0x3e0)) >> 0xf) << 5) |
+                                        ((((v5 & 0x7c00) * (w & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x7c), *(s16 *)((u8 *)SYS + 0x7e), 0);
+}
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055FD4  (0x02055FD4, 1080 code bytes)
+(kept here because a DIFF has no home in src/matched/; the file was
+deleted from the tree after this copy was taken)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055FD4
+ * address:  0x02055FD4
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Third row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0), and
+ * the near-twin of 0x02055B80 (which see for the shared reading).  Differences
+ * measured in the original bytes:
+ *   - frame 0x3c, push {r4,r5,r6,r7,r8,sb,sl,fp,lr} (the twin is 0x40/8 regs);
+ *   - t = *(s16*)(q+0x34) is read ONCE in the prologue (0x02056034) and reused
+ *     by all three switch arms, where the twin re-reads it inside each arm;
+ *     c = *(u16*)(q+0x36) and d = *(u16*)(sys+0x72) are hoisted the same way;
+ *   - the switch dispatch is a cmp chain (0x0205607C `cmp r3,#0`,
+ *     0x020560C8 `cmp r3,#1`) because the kind field carries a u8 cast:
+ *     `lsl r2,r4,#1; lsr r2,r2,#0x1d; and r3,r2,#0xff`;
+ *   - the tail calls func_020565C8 with FOUR arguments
+ *     (*(s16*)(sys+0x78), *(s16*)(sys+0x7a), *(s16*)(res+0x50),
+ *     *(s16*)(res+0x52)) where the twin passes two and a zero.
+ *
+ * FRONT END: pinned ../1.2/sp2, see docs/FRONTEND-PINS.md (3D rig family).
+ * This row carries NO register `blx rN` (raw word scan of the 1080 code bytes:
+ * 5 `bl`, 0 `blx`); the pin rests on the constant-materialisation tell, as in
+ * the twin: `mov r0, #0x800` + `adds r7, r7, r0` at 0x02056068/70 (and the
+ * umull/mla 64x64 expansions at 0x02056094/98/9C), where every dsi build folds
+ * the same source to an immediate add, plus the ARMv4T return
+ * `pop {r4..sl, fp, lr}; bx lr`.
+ *
+ * Literal pool words 0x040004A4 / tbl_020A1B38 / 0x04000454 / 0x04000470 /
+ * 0x04000480 at 0x0205640C..0x0205641C.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055FD4.c \
+ *       --func func_02055FD4 --addr 0x02055FD4 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RESOBJ  ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055FD4(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    u32 *sys;
+    u8 *res;
+    MtxFx43 *mtx;
+    Q2E *blk;
+    s32 n, w, v5, t;
+    s64 w64;
+    u32 kind, c, d;
+
+    sys = *(u32 **)((u8 *)self + 0x40);
+    res = (u8 *)*(u32 *)((u8 *)sys + 0x20);
+    blk = (Q2E *)(q + 0x2e);
+
+    n = (s32)((blk->b0 * (blk->b5 + 1)) >> 5);
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    t = *(s16 *)(q + 0x34);
+    c = *(u16 *)(q + 0x36);
+    d = *(u16 *)((u8 *)sys + 0x72);
+    kind = (u32)(u8)((Res48 *)(res + 0x48))->kind;
+
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, *(s16 *)(res + 0x30));
+    w64 = (s64)w;
+
+    switch (kind) {
+    case 0:
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)res)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(RESOBJ + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(RESOBJ + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(RESOBJ + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    *(volatile u32 *)0x04000480 = (u16)((((c & 0x1f) * (d & 0x1f)) >> 5) |
+                                        ((((c & 0x3e0) * (d & 0x3e0)) >> 0xf) << 5) |
+                                        ((((c & 0x7c00) * (d & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x78), *(s16 *)((u8 *)SYS + 0x7a),
+                  *(s16 *)(RESOBJ + 0x50), *(s16 *)(RESOBJ + 0x52));
+}
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055498  (0x02055498, 1752 code bytes)
+(kept here because a DIFF has no home in src/matched/; the file was
+deleted from the tree after this copy was taken)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055498
+ * address:  0x02055498
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   MTX_MultVec33   0x0207B51C  arm
+ *   VEC_CrossProduct 0x0207CAE8 arm
+ *   VEC_Normalize   0x0207CCA4  arm
+ *   MI_Copy36B      0x02082B60  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Head row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0).
+ * Same source shape as the family's other rows: 5/5/6 bitfield at q+0x2e,
+ * n = (b0*(b5+1))>>5 into 0x040004A4 with an early return off the `asrs`, the
+ * 3-case switch on bits 28..30 of *(u32*)(res+0x48) scaling v5/w by
+ * *(s16*)(q+0x34), bit 23 of *(u32*)res picking the two arms, and the same
+ * 5-5-5 pack into 0x04000480.  Its arms carry the full billboard body:
+ * pos = (q+8/0xc/0x10) + (q+0x38/0x3c/0x40) (E arm subtracts res+4/8/0xc),
+ * vA = *(VecFx32*)(q+0x14), vB = (mtx->m[2], mtx->m[5], mtx->m[8]),
+ * VEC_CrossProduct, an all-zero exit, VEC_Normalize, MI_Copy36B,
+ * MTX_MultVec33, MTX_MultVec43, VEC_Normalize again, the
+ * s = |FXMUL(v0.z,-m[8]) + FXMUL(v0.x,-m[2]) + FXMUL(v0.y,-m[5])| sum and
+ * L = FXMUL(w, FXMUL(0x1000-s, k) + 0x1000), then the 4x3 matrix into
+ * sp+0x54 and G3_MultMtx43; E arm also pushes res+4/8/0xc to 0x04000470.
+ * Tail: func_020565C8(*(s16*)(sys+0x78), *(s16*)(sys+0x7a),
+ * *(s16*)(res+0x50), *(s16*)(res+0x52)).
+ *
+ * Body adapted from the 439-instruction transcription recorded in
+ * docs/notes/pkt_0205429C.c.txt (0x02054DB8, the same family, 1.1p1+arm7tdmi
+ * tuned); re-tuned here for the 1.2 pin and for this row's declaration order
+ * (whose stack layout the original fixes: v0 sp+0, pos sp+0xc, vA sp+0x18,
+ * vB sp+0x24, m33 sp+0x30, m43 sp+0x54, frame 0x88).
+ *
+ * FRONT END: pinned ../1.2/sp2, see docs/FRONTEND-PINS.md (3D rig family).
+ * No register `blx rN` in this row either (raw word scan of the 1752 code
+ * bytes: 12 `bl`, 0 `blx`); the pin rests on the constant-materialisation tell
+ * - `mov r3, #0x800` + `adds r1, r2, r3` at 0x0205551C/20 (and the umull/mla
+ * 64x64 expansion at 0x02055568/6C/74), where dsi/1.1p1 folds the same source
+ * to an immediate - and on the ARMv4T `pop {...lr}; bx lr` return.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055498.c \
+ *       --func func_02055498 --addr 0x02055498 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[9]; } MtxFx33;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 8; u32 k : 16; u32 f24 : 4; u32 kind : 3; u32 f31 : 1; } Res48; /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern void VEC_CrossProduct(const void *a, const void *b, void *out);
+extern void VEC_Normalize(const void *src, void *dst);
+extern void MTX_MultVec33(const void *vec, const void *mtx, void *dst);
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void MI_Copy36B(const void *src, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RESOBJ  ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055498(u32 *self, u8 *q)
+{
+    VecFx32 v0;
+    VecFx32 pos;
+    VecFx32 vA, vB;
+    MtxFx33 m33;
+    MtxFx43 m43;
+    MtxFx43 *mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    Q2E *blk = (Q2E *)(q + 0x2e);
+    s32 n = (s32)((blk->b0 * (blk->b5 + 1)) >> 5);
+    u32 w, v5, c, d;
+    s64 w64;
+    s32 t, s, L;
+
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(u32 *)(q + 0x30);
+    v5 = (u32)FXMUL(w, *(s16 *)(RESOBJ + 0x30));
+    w64 = (s64)(s32)w;
+
+    switch (((Res48 *)(RESOBJ + 0x48))->kind) {
+    case 0:
+        t = *(s16 *)(q + 0x34);
+        v5 = (u32)FXMUL(v5, t);
+        w = (u32)FXMUL(w64, t);
+        break;
+    case 1:
+        t = *(s16 *)(q + 0x34);
+        v5 = (u32)FXMUL(v5, t);
+        break;
+    case 2:
+        t = *(s16 *)(q + 0x34);
+        w = (u32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RESOBJ)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        vA = *(VecFx32 *)(q + 0x14);
+        vB.x = mtx->m[2];
+        vB.y = mtx->m[5];
+        vB.z = mtx->m[8];
+        VEC_CrossProduct(&vA, &vB, &vA);
+        if (vA.x == 0 && vA.y == 0 && vA.z == 0)
+            return;
+        VEC_Normalize(&vA, &vA);
+        MI_Copy36B(mtx, &m33);
+        MTX_MultVec33(&vA, &m33, &vA);
+        MTX_MultVec43(&pos, mtx, &pos);
+        v0 = *(VecFx32 *)(q + 0x14);
+        VEC_Normalize(&v0, &v0);
+        s = FXMUL(v0.z, -mtx->m[8]) +
+            (FXMUL(v0.x, -mtx->m[2]) + FXMUL(v0.y, -mtx->m[5]));
+        if (s < 0)
+            s = -s;
+        L = FXMUL(w, FXMUL(0x1000 - s, ((Res48 *)(RESOBJ + 0x48))->k) + 0x1000);
+        m43.m[0] = FXMUL(vA.x, v5);
+        m43.m[1] = FXMUL(vA.y, v5);
+        m43.m[3] = FXMUL(-vA.y, L);
+        m43.m[4] = FXMUL(vA.x, L);
+        m43.m[2] = 0;
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) - *(s32 *)(RESOBJ + 4) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) - *(s32 *)(RESOBJ + 8) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) - *(s32 *)(RESOBJ + 0xc) + *(s32 *)(q + 0x40);
+        vA = *(VecFx32 *)(q + 0x14);
+        vB.x = mtx->m[2];
+        vB.y = mtx->m[5];
+        vB.z = mtx->m[8];
+        VEC_CrossProduct(&vA, &vB, &vA);
+        if (vA.x == 0 && vA.y == 0 && vA.z == 0)
+            return;
+        VEC_Normalize(&vA, &vA);
+        MI_Copy36B(mtx, &m33);
+        MTX_MultVec33(&vA, &m33, &vA);
+        MTX_MultVec43(&pos, mtx, &pos);
+        v0 = *(VecFx32 *)(q + 0x14);
+        VEC_Normalize(&v0, &v0);
+        s = FXMUL(v0.z, -mtx->m[8]) +
+            (FXMUL(v0.x, -mtx->m[2]) + FXMUL(v0.y, -mtx->m[5]));
+        if (s < 0)
+            s = -s;
+        L = FXMUL(w, FXMUL(0x1000 - s, ((Res48 *)(RESOBJ + 0x48))->k) + 0x1000);
+        m43.m[0] = FXMUL(vA.x, v5);
+        m43.m[1] = FXMUL(vA.y, v5);
+        m43.m[3] = FXMUL(-vA.y, L);
+        m43.m[4] = FXMUL(vA.x, L);
+        m43.m[2] = 0;
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RESOBJ + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    c = *(u16 *)(q + 0x36);
+    d = *(u16 *)((u8 *)SYS + 0x72);
+    *(volatile u32 *)0x04000480 = (u16)((((c & 0x1f) * (d & 0x1f)) >> 5) |
+                                        ((((c & 0x3e0) * (d & 0x3e0)) >> 0xf) << 5) |
+                                        ((((c & 0x7c00) * (d & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x78), *(s16 *)((u8 *)SYS + 0x7a),
+                  *(s16 *)(RESOBJ + 0x50), *(s16 *)(RESOBJ + 0x52));
+}
+
+==========================================================================
+APPENDED, wave r8 lane rigB: all three rows measured under the 1.2 pin with
+-proc arm7tdmi, three DIFF verdicts, no shard
+==========================================================================
+
+Pin, verbatim in every compile below (and in every body at the end of this
+note):
+
+    compiler: ../1.2/sp2      ->  python tools/match.py one ... --cc ../1.2/sp2
+    flags:    -O4,p -proc arm7tdmi       (layout/proc_hints.txt, pkt_02055498)
+
+`-proc arm946e` was ALSO measured on the same three corrected bodies, so the
+proc is measured here and not carried over from wave r6; see section 2.
+
+Verdict: three DIFF, nothing else.  No row reaches EXACT or MATCH, so no file
+was left in src/matched/ or src/pending/ and no shard exists for this packet
+(`manifest --verify --shard pkt_02055498` reports `no such shard`, which is the
+honest result).  Every relocation of every row resolves - 6 of 6 (0x02055498
+has 15 of 15) - all `label` except tbl_020A1B38 (`literal` x113), so the
+residue is codegen, not attestation, exactly as the older part of this note
+concluded.
+
+1. TWO CORRECTIONS TO WAVE r6's BODIES (both measured, both applied below)
+
+(a) THE RESOURCE CHAIN IS A DOUBLE DEREFERENCE.  Wave r6's three bodies spelled
+    it once:  `res = *(u32*)(sys + 0x20)`.  The original never indexes that
+    value; it loads it and then indexes what it points at:
+
+        0x020554C8  ldr r2, [r4, #0x20]      ; P  = *(u32*)(sys + 0x20)
+        0x020554D4  ldr r4, [r2]             ; RES = *(u32*)P
+        0x020554E8  ldrsh r0, [r4, #0x30]    ; the s16 field
+        0x02055AC0  ldr r0, [r7, #0x40]      ;  |
+        0x02055AC8  ldr r2, [r0, #0x20]      ;  | re-derived for the E arm's
+        0x02055AD0  ldr r2, [r2]             ;  | 0x04000470 triple
+        0x02055AD4  ldr r4, [r2, #0xc]       ;  v
+        0x020563E0  ldr r2, [sb, #0x40]      ;  |
+        0x020563E4  ldr r1, [r2, #0x20]      ;  | and again for the tail call
+        0x020563EC  ldr r3, [r1]             ;  v   (RES+0x50 / RES+0x52)
+
+    The same three-instruction chain is in 0x02055B80 (0x02055BB0/B8/C8) and in
+    0x02055FD4 (0x02055FF8/0x02056000/0x02056024, 0x0205624C-0x02056260,
+    0x020563E0-0x020563F8).  A single dereference is a different instruction and
+    cannot reach the original's bytes; the bodies at the end of this note use
+    `#define RES0 ((u8 *)*(u32 *)((u8 *)SYS + 0x20))` /
+    `#define RES  ((u8 *)*(u32 *)RES0)`.
+
+(b) 0x02055FD4's 0x4c FRAME WAS A SOURCE ARTEFACT, NOT A PROC ONE.  Wave r6
+    measured `sub sp, sp, #0x4c` against the original's 0x3c at BOTH proc
+    values and concluded the proc was wrong.  The corrected body in this note
+    - no pointer locals for `sys`/`res`/`blk` at all, only the scalars the
+    original hoists into registers in its prologue (sv r7, t sl, c r5, d r4,
+    kind r3, n fp) - now emits the original's prologue exactly:
+
+        push {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+        sub  sp, sp, #0x3c
+
+    and it does so at arm7tdmi AND at arm946e.  The 0x3c frame is pos (12 B) at
+    sp+0 plus m43 (48 B) at sp+0xc with no spill at all; keeping `sys` and `res`
+    in named locals is what spent the extra 16 bytes, because both stay live to
+    the tail call.  So the frame is not a proc tell for this row.
+
+2. THE PROC, AS MEASURED THIS WAVE
+
+    0x02055B80   arm7tdmi: push {r4,r5,r6,r7,r8,sb,sl,lr} / sub sp,#0x40  <- the
+                            original's prologue, instruction for instruction
+                 arm946e:  push {r4,r5,r6,r7,r8,sb,sl,fp,lr} (NINE registers) /
+                            -           <- cannot be the original's build
+                 => arm7tdmi is required, and this row is the discriminator.
+    0x02055FD4   arm7tdmi and arm946e both reproduce the prologue (nine-register
+                 push, 0x3c frame); the two values differ only in register
+                 assignment (948 vs 927 differing bytes of 1136).
+    0x02055498   same: both reproduce `push {r4..sl,lr} / sub sp,#0x88`
+                 (1481 vs 1444 differing bytes of 1780).
+
+    So the packet's `-proc arm7tdmi` hint is confirmed, but after the
+    corrections above it is carried by 0x02055B80's prologue alone; for the
+    other two rows arm946e is refuted only by the register assignment, not by
+    the prologue.  That is the honest measurement.
+
+3. THE RESIDUES
+
+All numbers are
+`python tools/match.py one --src <body> --func <f> --addr <a> --arm
+ --cc ../1.2/sp2 --flags "-O4,p -proc arm7tdmi"`.
+
+  0x02055498  1752 code B + 16 B pool (1768 extent); compiled 1780 (1764 code
+    + 16 pool = 12 long), 1281 of 1780 concrete bytes differ.
+    first difference 0x020554A0  original `mov r6, r1` | ours `mov r8, r0`
+    (argument-move order), then 0x020554A4 `ldrh r1, [r6, #0x2e]` |
+    `mov r7, r1`.
+    res-binding variants measured on this row (this is the row's lever and it
+    is now quantified):
+      res bound in BOTH arms                     1720 B / 1481 differing
+      res bound in the E arm only                1732 B / 1434 differing
+      no res local (macro everywhere)            1804 B / 1312 differing
+      res bound for the E arm's store triple     1780 B / 1281 differing  <- filed
+    Longest identical run found this wave: the D arm's all-zero guard chain
+    (`cmp`/`bne` x3) at 0x02055654-0x0205567C, unchanged from wave r6.
+
+  0x02055B80  1088 code B + 20 pool (1108 extent); compiled 1128 (1108 code
+    + 20 pool = 20 long), 817 of 1128 concrete bytes differ.
+    first difference 0x02055B88  original `mov r6, r1` | ours `mov r7, r0`
+    (argument-move order), then 0x02055B8C `ldrh r1, [r6, #0x2e]` |
+    `mov r6, r1`.
+    The corrected `sv` hoist WORKS: the original's `ldrsh r0, [r4, #0x30]`
+    is now emitted at +0x3C (original +0x48) and stays live in r0 into the
+    `smull`, so the prologue's load order is the only thing left in the first
+    70 slots.  Variants this wave: with the `sv` local 1128 B / 817 differing;
+    with the read inlined 1116 B / 918 differing; declaration order
+    `s32 n, sv, w, v5, t` 1128 B / 817 differing (no change).
+
+  0x02055FD4  1080 code B + 20 pool (1100 real, listing extent 1164 because the
+    unlabelled follower at 0x02056420 is inside it); compiled 1136 (1116 code
+    + 20 pool = 36 long), 948 of 1136 concrete bytes differ.
+    first difference 0x02055FDC  original `mov r8, r1` | ours `mov sb, r0`
+    (argument-move order), then 0x02055FE0 `ldrh r3, [r8, #0x2e]` |
+    `mov r8, r1`.
+    prologue: MATCHES now (nine-register push, `sub sp, sp, #0x3c`), and
+    t/c/d/kind are in the original's registers (sl, r5, r4, r3).
+
+4. WHAT THE NEXT ATTEMPT SHOULD TRY FIRST, PER ROW
+
+  0x02055B80: the arg-move order at 0x02055B88.  The original moves q (r1) to r6
+    BEFORE self (r0) to r7, ours the reverse; both bodies then differ in which
+    caller-saved register holds the loaded halfword (original r1, ours r5).
+    Since mwcc emits the move for whichever parameter is dead last, try making
+    the first statement in the body take `q` through a path that does not also
+    mention `self` (the store's `*(u32*)((u8*)self + 0x3c)` sits in the same
+    expression as the q-derived `n`, so the two live ranges are born together
+    today).
+  0x02055FD4: the same arg-move order (0x02055FDC), then the register the
+    halfword lands in.  The frame and the push are done; do not re-tune them.
+  0x02055498: the arg-move order (0x020554A0) and then the 12-byte overshoot.
+    The res-binding table above is the lever and it is monotone: binding the
+    store triple only (filed) is the best size/byte compromise found; a
+    spelling that re-derives the chain once for the position triple but keeps
+    the store triple bound is the one combination not yet tried.
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055498  (0x02055498, 1752 code bytes)
+(kept here because a DIFF has no home in src/matched/; the file was deleted
+from the tree after this copy was taken)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055498
+ * address:  0x02055498
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   MTX_MultVec33    0x0207B51C  arm
+ *   MTX_MultVec43    0x0207BC08  arm
+ *   VEC_CrossProduct 0x0207CAE8  arm
+ *   VEC_Normalize    0x0207CCA4  arm
+ *   MI_Copy36B       0x02082B60  arm
+ *   G3_MultMtx43     0x0207D918  arm
+ *   func_020565C8    0x020565C8  arm
+ *
+ * Head row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0).
+ * wave r6's closest body (docs/notes/pkt_02055498.c.txt) with this wave's two
+ * measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference - the original loads
+ *       P = *(u32*)(sys+0x20) and indexes with *(u32*)P
+ *       (`ldr r2,[r4,#0x20]`/`ldr r4,[r2]`/`ldrsh r0,[r4,#0x30]` at
+ *       0x020554C8/D4/E8, again at 0x02055518/24/2C, and in the E arm at
+ *       0x020556xx).  wave r6's body used the single dereference;
+ *   (b) the resource chain is bound to ONE `res` local for the E arm's three
+ *       0x04000470 stores (the original derives the chain once for that triple,
+ *       0x02055AC0-0x02055AE8) and left as a macro everywhere else (the
+ *       original re-derives it once per component for the position triple,
+ *       0x0205585C/64/6C and 0x02055884/8C/94).  Measured alternatives:
+ *       res bound in both arms 1720 B / 1481 differing; E arm only 1732/1434;
+ *       no res local at all 1804/1312; this one 1780/1281.
+ *
+ * Stack layout fixed by the original (both arms identical): v0 sp+0, pos sp+0xc,
+ * vA sp+0x18, vB sp+0x24, m33 sp+0x30, m43 sp+0x54, frame 0x88.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055498.c \
+ *       --func func_02055498 --addr 0x02055498 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[9]; } MtxFx33;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 8; u32 k : 16; u32 f24 : 4; u32 kind : 3; u32 f31 : 1; } Res48;
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern void VEC_CrossProduct(const void *a, const void *b, void *out);
+extern void VEC_Normalize(const void *src, void *dst);
+extern void MTX_MultVec33(const void *vec, const void *mtx, void *dst);
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void MI_Copy36B(const void *src, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055498(u32 *self, u8 *q)
+{
+    VecFx32 v0;
+    VecFx32 pos;
+    VecFx32 vA, vB;
+    MtxFx33 m33;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    Q2E *blk;
+    u8 *res;
+    s32 n, w, v5, t, s, L;
+    u32 c, d;
+    s64 w64;
+
+    blk = (Q2E *)(q + 0x2e);
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    n = (s32)(((blk->b5 + 1) * blk->b0) >> 5);
+
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, *(s16 *)(RES + 0x30));
+    w64 = (s64)w;
+
+    switch (((Res48 *)(RES + 0x48))->kind) {
+    case 0:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        t = *(s16 *)(q + 0x34);
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        vA = *(VecFx32 *)(q + 0x14);
+        vB.x = mtx->m[2];
+        vB.y = mtx->m[5];
+        vB.z = mtx->m[8];
+        VEC_CrossProduct(&vA, &vB, &vA);
+        if (vA.x == 0 && vA.y == 0 && vA.z == 0)
+            return;
+        VEC_Normalize(&vA, &vA);
+        MI_Copy36B(mtx, &m33);
+        MTX_MultVec33(&vA, &m33, &vA);
+        MTX_MultVec43(&pos, mtx, &pos);
+        v0 = *(VecFx32 *)(q + 0x14);
+        VEC_Normalize(&v0, &v0);
+        s = FXMUL(v0.z, -mtx->m[8]) +
+            (FXMUL(v0.x, -mtx->m[2]) + FXMUL(v0.y, -mtx->m[5]));
+        if (s < 0)
+            s = -s;
+        L = FXMUL(w, FXMUL(0x1000 - s, ((Res48 *)(RES + 0x48))->k) + 0x1000);
+        m43.m[0] = FXMUL(vA.x, v5);
+        m43.m[1] = FXMUL(vA.y, v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-vA.y, L);
+        m43.m[4] = FXMUL(vA.x, L);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) - *(s32 *)(RES + 4) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) - *(s32 *)(RES + 8) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) - *(s32 *)(RES + 0xc) + *(s32 *)(q + 0x40);
+        vA = *(VecFx32 *)(q + 0x14);
+        vB.x = mtx->m[2];
+        vB.y = mtx->m[5];
+        vB.z = mtx->m[8];
+        VEC_CrossProduct(&vA, &vB, &vA);
+        if (vA.x == 0 && vA.y == 0 && vA.z == 0)
+            return;
+        VEC_Normalize(&vA, &vA);
+        MI_Copy36B(mtx, &m33);
+        MTX_MultVec33(&vA, &m33, &vA);
+        MTX_MultVec43(&pos, mtx, &pos);
+        v0 = *(VecFx32 *)(q + 0x14);
+        VEC_Normalize(&v0, &v0);
+        s = FXMUL(v0.z, -mtx->m[8]) +
+            (FXMUL(v0.x, -mtx->m[2]) + FXMUL(v0.y, -mtx->m[5]));
+        if (s < 0)
+            s = -s;
+        L = FXMUL(w, FXMUL(0x1000 - s, ((Res48 *)(RES + 0x48))->k) + 0x1000);
+        m43.m[0] = FXMUL(vA.x, v5);
+        m43.m[1] = FXMUL(vA.y, v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-vA.y, L);
+        m43.m[4] = FXMUL(vA.x, L);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        res = RES;
+        *(volatile u32 *)0x04000470 = *(u32 *)(res + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    c = *(u16 *)(q + 0x36);
+    d = *(u16 *)((u8 *)SYS + 0x72);
+    *(volatile u32 *)0x04000480 = (u16)((((c & 0x1f) * (d & 0x1f)) >> 5) |
+                                        ((((c & 0x3e0) * (d & 0x3e0)) >> 0xf) << 5) |
+                                        ((((c & 0x7c00) * (d & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x78), *(s16 *)((u8 *)SYS + 0x7a),
+                  *(s16 *)(RES + 0x50), *(s16 *)(RES + 0x52));
+}
+
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055B80  (0x02055B80, 1088 code bytes)
+(kept here because a DIFF has no home in src/matched/; the file was deleted
+from the tree after this copy was taken)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055B80
+ * address:  0x02055B80
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Middle row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0).
+ * Body is wave r6's closest version (docs/notes/pkt_02055498.c.txt) with this
+ * wave's two measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference - the original loads
+ *       P = *(u32*)(sys+0x20) and then the base it indexes with is
+ *       *(u32*)P (`ldr r2,[r4,#0x20]` / `ldr r4,[r2]` / `ldrsh r0,[r4,#0x30]`
+ *       at 0x02055BB0/B8/C8, and the same pair re-derived in the E arm at
+ *       0x02055DFC-0x02055E14 and 0x02055F18-0x02055F34).  wave r6's body used
+ *       the single dereference, which is a different instruction;
+ *   (b) *(s16*)(res+0x30) is bound to a named local read BEFORE the
+ *       0x040004A4 store, which is where the original issues it (0x02055BC8),
+ *       so the loaded value stays live across the volatile store in r0.
+ *
+ * Literal pool words 0x040004A4/A1B38/04000454/04000470/04000480: the four
+ * hardware addresses are spelled as integer constants and carry no relocation,
+ * tbl_020A1B38 is an ABS32 attested `literal`.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055B80.c \
+ *       --func func_02055B80 --addr 0x02055B80 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055B80(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    Q2E *blk;
+    s32 n, w, v5, t, sv;
+    s64 w64;
+
+    blk = (Q2E *)(q + 0x2e);
+    n = (s32)(((blk->b5 + 1) * blk->b0) >> 5);
+    sv = *(s16 *)(RES + 0x30);
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, sv);
+    w64 = (s64)w;
+
+    switch (((Res48 *)(RES + 0x48))->kind) {
+    case 0:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        t = *(s16 *)(q + 0x34);
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(RES + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(RES + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(RES + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    v5 = (s32)*(u16 *)(q + 0x36);
+    w = (s32)*(u16 *)((u8 *)SYS + 0x72);
+    *(volatile u32 *)0x04000480 = (u16)((((v5 & 0x1f) * (w & 0x1f)) >> 5) |
+                                        ((((v5 & 0x3e0) * (w & 0x3e0)) >> 0xf) << 5) |
+                                        ((((v5 & 0x7c00) * (w & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x7c), *(s16 *)((u8 *)SYS + 0x7e), 0);
+}
+
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055FD4  (0x02055FD4, 1080 code bytes)
+(kept here because a DIFF has no home in src/matched/; the file was deleted
+from the tree after this copy was taken)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055FD4
+ * address:  0x02055FD4
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Third row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0), the
+ * near-twin of 0x02055B80.  wave r6's closest body rebuilt with this wave's
+ * measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference everywhere - the original
+ *       loads P = *(u32*)(sys+0x20) then indexes with *(u32*)P
+ *       (`ldr r4,[r1,#0x20]`/`ldr r5,[r4]`/`ldrsh r7,[r5,#0x30]` at
+ *       0x02055FF8/0x02056000/0x02056024; re-derived in the E arm at
+ *       0x0205624C-0x02056260; re-derived for the tail call at
+ *       0x020563E0-0x020563F8).  wave r6's body used the single dereference;
+ *   (b) NO pointer local for sys/res/blk - the original re-derives the whole
+ *       chain at every use (0x0205624C, 0x02056274, 0x020563E0), so keeping
+ *       `sys`/`res` in named locals is what widens the frame.  Only the
+ *       scalars the original hoists into registers in the prologue are named
+ *       locals here: sv (r7), t (sl), c (r5), d (r4), kind (r3), n (fp).
+ *   Original frame 0x3c = pos (12) at sp+0 + m43 (48) at sp+0xc, no spills.
+ *
+ * Literal pool words 0x040004A4 / tbl_020A1B38 / 0x04000454 / 0x04000470 /
+ * 0x04000480 at 0x0205640C..0x0205641C; the four hardware addresses are
+ * integer constants and carry no relocation.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055FD4.c \
+ *       --func func_02055FD4 --addr 0x02055FD4 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055FD4(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    s32 n, w, v5, t, sv;
+    s64 w64;
+    u32 kind, c, d;
+
+    n = (s32)((((*(Q2E *)(q + 0x2e)).b5 + 1) * (*(Q2E *)(q + 0x2e)).b0) >> 5);
+    sv = *(s16 *)(RES + 0x30);
+    t = *(s16 *)(q + 0x34);
+    c = *(u16 *)(q + 0x36);
+    d = *(u16 *)((u8 *)SYS + 0x72);
+    kind = (u32)(u8)((Res48 *)(RES + 0x48))->kind;
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)(*(Q2E *)(q + 0x2e)).b10) << 24) |
+                                  ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, sv);
+    w64 = (s64)w;
+
+    switch (kind) {
+    case 0:
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(RES + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(RES + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(RES + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    *(volatile u32 *)0x04000480 = (u16)((((c & 0x1f) * (d & 0x1f)) >> 5) |
+                                        ((((c & 0x3e0) * (d & 0x3e0)) >> 0xf) << 5) |
+                                        ((((c & 0x7c00) * (d & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x78), *(s16 *)((u8 *)SYS + 0x7a),
+                  *(s16 *)(RES + 0x50), *(s16 *)(RES + 0x52));
+}
+
+==========================================================================
+APPENDED, wave r9 (one lane, tight budget): the res-triple lever measured,
+the argument-move slot named per row
+==========================================================================
+
+Pin and proc for all three rows, verbatim (re-measured this wave, no value
+carried over):
+    compiler: ../1.2/sp2        ->  --cc ../1.2/sp2
+    flags:    -O4,p -proc arm7tdmi
+Commands were `python tools/match.py one --src <body> --func <f> --addr <a>
+--arm --cc ../1.2/sp2 --flags "-O4,p -proc arm7tdmi" --diff`.
+
+  0x02055498  DIFF.  compiled 1768 against a 1768-byte extent - THE SIZE IS
+    NOW EXACT (r8 measured 1780, 12 long) - with 1223 of 1768 concrete bytes
+    differing (r8: 1281).  The combination the r8 section listed as "not yet
+    tried" is the one that did it: `res` is bound ONCE before the E arm's
+    position triple (`res = RES;` then the three components through
+    `*(s32*)(RES + 4/8/0xc)`) and the 0x04000470 store triple reuses that same
+    `res`.  Binding only the store triple was 1780/1281; binding the position
+    triple as well is 1768/1223.  First difference is unchanged:
+    0x020554A0  original `mov r6, r1` | ours `mov sb, r0`   (argument-move
+    order), then 0x020554A4 `ldrh r1, [r6, #0x2e]` | `mov r8, r1`.
+    The body at the end of this note is this wave's closest version.
+
+  0x02055B80  DIFF.  compiled 1128 (1108 code + 20 pool, 20 long), 817 of 1128
+    differ - byte-identical to the r8 measurement, so nothing regressed and
+    the `sv`-before-the-store hoist the r8 section asked for is in the body
+    and already reproduces the original's hoisted `ldrsh r0, [r4, #0x30]`.
+    First difference 0x02055B88 original `mov r6, r1` | ours `mov r7, r0`,
+    then 0x02055B8C `ldrh r1, [r6, #0x2e]` | `mov r6, r1`.  What this wave
+    adds: the original's halfword lands straight back in r1 - the parameter
+    register the `mov r6, r1` just freed - while ours spends a spare
+    callee-saved register (r5) on it, and the two argument copies come out in
+    the opposite order.  One scheduler/allocator choice at the top of the
+    prologue, not a body shape.
+
+  0x02055FD4  DIFF.  compiled 1136 (1116 code + 20 pool, 36 long), 948 of 1136
+    differ; push {r4..sl, fp, lr} and `sub sp, sp, #0x3c` both match the
+    original.  First difference 0x02055FDC original `mov r8, r1` | ours
+    `mov sb, r0` (argument-move order), then 0x02055FE0 `ldrh r3, [r8, #0x2e]`
+    | `mov r8, r1`.  Same class as its twin, and the halfword again wants the
+    freed parameter slot (image r3) where ours takes r2.
+
+NEXT ATTEMPT, per row (all three, same first thing).  The image's order is
+uniformly: copy `q` (r1) to its saved register FIRST, load the q+0x2e halfword
+immediately AFTER that copy - back into r1 - and only then copy `self` (r0).
+Ours copies self first and puts the halfword in a spare callee-saved register.
+The spelling not yet compiled for that slot: make the q+0x2e halfword read the
+body's first *value* statement (a named `u16 raw = *(u16 *)(q + 0x2e);`
+consumed by the b0/b5 extraction, instead of the `Q2E *blk` dereference inside
+the `n` expression), with `mtx = *(MtxFx43 **)((u8 *)self + 0x44)` after it and
+`sv` last before the 0x040004A4 store.  Every r6/r8/r9 body reads the halfword
+through the struct pointer inside `n = ...`, so the scheduler is free to sink
+that load past the self copy, which is exactly what it does.  Ruled out this
+wave: nothing new for these rows (the three bodies above are the r8 bodies
+re-measured, plus the res binding for 0x02055498).
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055498, wave r9  (1768/1768 bytes, 1223 differing)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055498
+ * address:  0x02055498
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   MTX_MultVec33    0x0207B51C  arm
+ *   MTX_MultVec43    0x0207BC08  arm
+ *   VEC_CrossProduct 0x0207CAE8  arm
+ *   VEC_Normalize    0x0207CCA4  arm
+ *   MI_Copy36B       0x02082B60  arm
+ *   G3_MultMtx43     0x0207D918  arm
+ *   func_020565C8    0x020565C8  arm
+ *
+ * Head row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0).
+ * wave r6's closest body (docs/notes/pkt_02055498.c.txt) with this wave's two
+ * measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference - the original loads
+ *       P = *(u32*)(sys+0x20) and indexes with *(u32*)P
+ *       (`ldr r2,[r4,#0x20]`/`ldr r4,[r2]`/`ldrsh r0,[r4,#0x30]` at
+ *       0x020554C8/D4/E8, again at 0x02055518/24/2C, and in the E arm at
+ *       0x020556xx).  wave r6's body used the single dereference;
+ *   (b) the resource chain is bound to ONE `res` local for the E arm's three
+ *       0x04000470 stores (the original derives the chain once for that triple,
+ *       0x02055AC0-0x02055AE8) and left as a macro everywhere else (the
+ *       original re-derives it once per component for the position triple,
+ *       0x0205585C/64/6C and 0x02055884/8C/94).  Measured alternatives:
+ *       res bound in both arms 1720 B / 1481 differing; E arm only 1732/1434;
+ *       no res local at all 1804/1312; this one 1780/1281.
+ *
+ * Stack layout fixed by the original (both arms identical): v0 sp+0, pos sp+0xc,
+ * vA sp+0x18, vB sp+0x24, m33 sp+0x30, m43 sp+0x54, frame 0x88.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055498.c \
+ *       --func func_02055498 --addr 0x02055498 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[9]; } MtxFx33;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 8; u32 k : 16; u32 f24 : 4; u32 kind : 3; u32 f31 : 1; } Res48;
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern void VEC_CrossProduct(const void *a, const void *b, void *out);
+extern void VEC_Normalize(const void *src, void *dst);
+extern void MTX_MultVec33(const void *vec, const void *mtx, void *dst);
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void MI_Copy36B(const void *src, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055498(u32 *self, u8 *q)
+{
+    VecFx32 v0;
+    VecFx32 pos;
+    VecFx32 vA, vB;
+    MtxFx33 m33;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    Q2E *blk;
+    u8 *res;
+    s32 n, w, v5, t, s, L;
+    u32 c, d;
+    s64 w64;
+
+    blk = (Q2E *)(q + 0x2e);
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    n = (s32)(((blk->b5 + 1) * blk->b0) >> 5);
+
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, *(s16 *)(RES + 0x30));
+    w64 = (s64)w;
+
+    switch (((Res48 *)(RES + 0x48))->kind) {
+    case 0:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        t = *(s16 *)(q + 0x34);
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        vA = *(VecFx32 *)(q + 0x14);
+        vB.x = mtx->m[2];
+        vB.y = mtx->m[5];
+        vB.z = mtx->m[8];
+        VEC_CrossProduct(&vA, &vB, &vA);
+        if (vA.x == 0 && vA.y == 0 && vA.z == 0)
+            return;
+        VEC_Normalize(&vA, &vA);
+        MI_Copy36B(mtx, &m33);
+        MTX_MultVec33(&vA, &m33, &vA);
+        MTX_MultVec43(&pos, mtx, &pos);
+        v0 = *(VecFx32 *)(q + 0x14);
+        VEC_Normalize(&v0, &v0);
+        s = FXMUL(v0.z, -mtx->m[8]) +
+            (FXMUL(v0.x, -mtx->m[2]) + FXMUL(v0.y, -mtx->m[5]));
+        if (s < 0)
+            s = -s;
+        L = FXMUL(w, FXMUL(0x1000 - s, ((Res48 *)(RES + 0x48))->k) + 0x1000);
+        m43.m[0] = FXMUL(vA.x, v5);
+        m43.m[1] = FXMUL(vA.y, v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-vA.y, L);
+        m43.m[4] = FXMUL(vA.x, L);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        res = RES;
+        pos.x = *(s32 *)(q + 8) - *(s32 *)(RES + 4) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) - *(s32 *)(RES + 8) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) - *(s32 *)(RES + 0xc) + *(s32 *)(q + 0x40);
+        vA = *(VecFx32 *)(q + 0x14);
+        vB.x = mtx->m[2];
+        vB.y = mtx->m[5];
+        vB.z = mtx->m[8];
+        VEC_CrossProduct(&vA, &vB, &vA);
+        if (vA.x == 0 && vA.y == 0 && vA.z == 0)
+            return;
+        VEC_Normalize(&vA, &vA);
+        MI_Copy36B(mtx, &m33);
+        MTX_MultVec33(&vA, &m33, &vA);
+        MTX_MultVec43(&pos, mtx, &pos);
+        v0 = *(VecFx32 *)(q + 0x14);
+        VEC_Normalize(&v0, &v0);
+        s = FXMUL(v0.z, -mtx->m[8]) +
+            (FXMUL(v0.x, -mtx->m[2]) + FXMUL(v0.y, -mtx->m[5]));
+        if (s < 0)
+            s = -s;
+        L = FXMUL(w, FXMUL(0x1000 - s, ((Res48 *)(RES + 0x48))->k) + 0x1000);
+        m43.m[0] = FXMUL(vA.x, v5);
+        m43.m[1] = FXMUL(vA.y, v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-vA.y, L);
+        m43.m[4] = FXMUL(vA.x, L);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(res + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    c = *(u16 *)(q + 0x36);
+    d = *(u16 *)((u8 *)SYS + 0x72);
+    *(volatile u32 *)0x04000480 = (u16)((((c & 0x1f) * (d & 0x1f)) >> 5) |
+                                        ((((c & 0x3e0) * (d & 0x3e0)) >> 0xf) << 5) |
+                                        ((((c & 0x7c00) * (d & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x78), *(s16 *)((u8 *)SYS + 0x7a),
+                  *(s16 *)(RES + 0x50), *(s16 *)(RES + 0x52));
+}
+
+==========================================================================
+APPENDED, wave r10 lane closeA: the r9 section's named next step is COMPILED
+and FALSIFIED on all three rows
+==========================================================================
+
+Pin, verbatim, unchanged this wave and used for every compile below:
+
+    compiler: ../1.2/sp2      ->  python tools/match.py one ... --cc ../1.2/sp2
+    flags:    -O4,p -proc arm7tdmi          (layout/proc_hints.txt, pkt_02055498)
+
+Verdict: three DIFF.  Nothing converts, so no source was filed, no shard exists
+for this packet and `manifest --verify --shard pkt_02055498` prints `no such
+shard` (run twice, same answer - the honest result).  Every relocation of every
+row resolves: 15 of 15 (0x02055498), 6 of 6 (0x02055B80, 0x02055FD4), all
+`label` except tbl_020A1B38 (`literal` x113).  The residue is codegen.
+
+1. THE CLOSEST STATE, RE-MEASURED FIRST-HAND THIS WAVE
+
+The bodies at the end of the r8/r9 sections of this note were recompiled
+unchanged (extracted from this note, compiled once each, then removed again):
+
+    0x02055498  compiled 1768 against a 1768 extent - SIZE EXACT - 1223 of 1768
+      concrete bytes differ.  relocations 15 of 15.
+      first difference 0x020554A0  original `mov r6, r1` | ours `mov sb, r0`
+                     0x020554A4  original `ldrh r1, [r6, #0x2e]` | `mov r8, r1`
+                     0x020554A8  original `mov r7, r0` | `ldr r7, [sb, #0x44]`
+                     0x020554AC  original `ldr r4, [r7, #0x40]` | `ldrh r2, [r8, #0x2e]`
+    0x02055B80  compiled 1128 against the 1108 extent (20 LONG: 1108 code + 20
+      pool), 817 of 1128 differ.
+      first difference 0x02055B88  original `mov r6, r1` | ours `mov r7, r0`
+                     0x02055B8C  original `ldrh r1, [r6, #0x2e]` | `mov r6, r1`
+                     0x02055B90  original `mov r7, r0` | `ldrh r5, [r6, #0x2e]`
+    0x02055FD4  compiled 1136 against the 1104 real extent (1164 listing extent,
+      the unlabelled follower at 0x02056420 is inside it) - 36 LONG - 948 of
+      1136 differ; push {r4..sl, fp, lr} and `sub sp, sp, #0x3c` both match.
+      first difference 0x02055FDC  original `mov r8, r1` | ours `mov sb, r0`
+                     0x02055FE0  original `ldrh r3, [r8, #0x2e]` | `mov r8, r1`
+                     0x02055FE4  original `mov sb, r0` | `ldrh r2, [r8, #0x2e]`
+
+So the r8/r9 numbers in this note reproduce exactly, and the shared residue is
+one slot: the argument-move order at the top of the prologue plus the register
+the q+0x2e halfword lands in.
+
+2. THE VARIANT THE r9 SECTION ASKED FOR, AND WHAT IT MEASURED
+
+One change per row, applied to that closest body: the q+0x2e halfword becomes
+the body's FIRST value statement, read into a named `u16 raw` local
+(`raw = *(u16 *)(q + 0x2e);`), with `mtx = *(MtxFx43 **)((u8 *)self + 0x44)`
+after it (0x02055B80 / 0x02055FD4: `sv` last before the 0x040004A4 store), and
+b0/b5/b10 extracted from `raw` with the image's own shift pairs
+(`((u32)raw << 22) >> 27` = b5, `((u32)raw << 27) >> 27` = b0,
+`((u32)raw << 16) >> 26` = b10), leaving NO `Q2E *` dereference in the `n`
+expression.
+
+  0x02055498  compiled 1764 against the 1768 extent (4 SHORT - the closest body
+    is size-exact), 1429 of 1764 differ (closest: 1223).  The argument-move
+    order did NOT move: 0x020554A0 original `mov r6, r1` | ours `mov sb, r0`,
+    0x020554A4 `ldrh r1, [r6, #0x2e]` | `mov r8, r1`, 0x020554A8 `mov r7, r0` |
+    `ldrh r3, [r8, #0x2e]`.  The extraction also lost the image's form: original
+    0x020554B0-BC `lsl r0,r1,#0x16` / `lsl r2,r1,#0x1b` / `lsr r0,r0,#0x1b` /
+    `lsr r2,r2,#0x1b`, ours `lsl r0,r3,#0x16` / `lsr r0,r0,#0x1b` /
+    `add r1,r0,#1` / `and r0,r3,#0x1f`.
+  0x02055B80  compiled 1124 (1104 code + 20 pool = 16 long), 913 of 1124 differ
+    (closest: 817).  0x02055B88 `mov r6, r1` | `mov r7, r0`; 0x02055B90
+    `mov r7, r0` | `mov r6, r1`; 0x02055B94 `ldr r4, [r7, #0x40]` |
+    `ldrh r3, [r6, #0x2e]`; extraction again `and r0, r3, #0x1f` where the image
+    has the `lsl #0x1b` / `lsr #0x1b` pair.
+  0x02055FD4  compiled 1132 (1112 code + 20 pool = 32 long), 932 of 1132 differ
+    (closest: 948).  first difference 0x02055FDC original `mov r8, r1` | ours
+    `mov sb, r0`; 0x02055FE0 `ldrh r3, [r8, #0x2e]` | `mov r8, r1`; 0x02055FE4
+    `mov sb, r0` | `ldrh r6, [r8, #0x2e]`.
+
+TWO THINGS THIS PROVES, both worth not re-deriving:
+
+  (a) Statement order at the top of the body does not decide the argument-move
+      slot.  With the halfword load as the body's first value statement mwccarm
+      1.2 still saves BOTH incoming parameters first (self to a callee-saved
+      register BEFORE q, the opposite order to the image) and then places the
+      halfword load where the allocator wants it - r2 with the struct body, r3
+      with the raw body on 0x02055498/0x02055B80, r6 here.  The image instead
+      interleaves: `mov r6,r1` (q), `ldrh r1,[r6,#0x2e]` into the freed
+      parameter register, then `mov r7,r0` (self).  That is an allocator
+      choice, not a spelling one.
+  (b) The `Q2E *` dereference is LOAD-BEARING.  It is what makes the b0/b5
+      extraction come out as the image's `lsl`/`lsr` PAIR.  Through a named
+      `u16` local mwcc knows the top sixteen bits are zero and folds
+      `((raw << 27) >> 27)` to a single `and r0, r3, #0x1f`, which is 4 bytes
+      shorter than the image (accounting for the 4-byte shift on 0x02055498 and
+      part of the change on the twins).  So the r9 recipe trades a size loss and
+      a lost instruction form for no change at the first differing slot.
+
+The variant is strictly worse on every row and is not kept; the closest body per
+row remains the one at the end of the previous section (r9 for 0x02055498, r8
+for 0x02055B80 and 0x02055FD4).
+
+3. WHAT THE NEXT ATTEMPT SHOULD TRY FIRST, PER ROW
+
+The blocker is named from the first differing instruction the tool printed, not
+from a guess: `mov r6, r1 | mov sb, r0` (0x020554A0 / 0x02055B88 / 0x02055FDC).
+
+  0x02055498 (size already exact, 1223 differing): the two pointer live ranges.
+    Both variants born from a q-first statement still saved self first, so what
+    is left is the ALLOCATION, not the order.  Try giving the two parameters
+    source-level locals (`u8 *qq = q; u32 *ss = self;` as the first two
+    statements, everything else re-expressed through them) so the ranges are
+    born at statements the allocator can order, and expect the frame to grow if
+    it does not work - revert immediately.
+  0x02055B80 (1128 vs 1108): same slot, then the 20-byte overshoot.  The
+    overshoot is in the arms' re-derived resource chain (0x02055DFC-0x02055E14,
+    0x02055F18-0x02055F34), so after the slot, bind RES once inside the E arm
+    exactly as 0x02055498 does (that took its twin from 1780/1281 to 1768/1223)
+    and re-measure which of that row's two arms the image re-derives.
+  0x02055FD4 (1136 vs 1104): the frame (0x3c), the push and the hoisted scalars
+    (sv r7, t sl, c r5, d r4, kind r3, n fp) already match; only this arg-move
+    slot is left, plus the 36-byte overshoot which is the same per-arm chain as
+    its twin.  Do not re-tune the frame.
+
+No idiom file was added: the two findings above are properties of this packet's
+prologue, not a new reusable compiler quirk (the `and`/`lsl-lsr` substitution is
+range analysis, and the argument-move order is the allocator).
+
+==========================================================================
+APPENDED, wave r11 lane A: the named allocation lever (bind the parameters
+to body locals) is COMPILED and FALSIFIED; the E arm's resource chain is
+re-measured and its binding is now split per triple
+==========================================================================
+
+Pin, verbatim in every compile below (no value carried over from r10):
+
+    compiler: ../1.2/sp2      ->  python tools/match.py one ... --cc ../1.2/sp2
+    flags:    -O4,p -proc arm7tdmi          (layout/proc_hints.txt, pkt_02055498)
+
+Verdict: three DIFF.  Nothing converts, no source was filed, no shard exists for
+this packet - `manifest --verify --shard pkt_02055498` prints `no such shard:
+pkt_02055498` (run twice, identical output).  Every relocation of every row
+resolves: 15 of 15 (0x02055498), 6 of 6 (0x02055B80, 0x02055FD4), all `label`
+except tbl_020A1B38 (`literal` x113).  The residue is codegen, as in r6/r8/r9/r10.
+
+1. THE r11 LEVER, MEASURED: `u8 *qq = q; u32 *ss = self;` - FALSIFIED
+
+Each of the three closest bodies (r9 for 0x02055498, r8 for the twins) was
+changed in exactly one way: a `u8 *qq` / `u32 *ss` pair declared with the body's
+other locals, assigned as the body's first two statements, and every `q`/`self`
+use in the body (and in the `SYS` macro) re-expressed through them.  Result, all
+three rows:
+
+    0x02055498  1768 compiled (size EXACT, unchanged)  1223 differing (unchanged)
+    0x02055B80  1128 compiled (unchanged)               817 differing (unchanged)
+    0x02055FD4  1136 compiled (unchanged)               948 differing (unchanged)
+
+Byte-for-byte identical to the closest bodies on all three rows: the allocator
+coalesces the two locals into the incoming parameters, so the copy order, the
+register the q+0x2e halfword lands in, the frame and every byte of the prologue
+are exactly as before.  The r10 note's section 3 named this as the next thing to
+try; it is now ruled out by compile, together with the r10 statement-order lever
+and the r9 `u16 raw` spelling.  The argument-move slot is NOT reachable through
+the source: it is a save/allocator decision of this front end.
+
+2. A SECOND FALSIFICATION ON 0x02055498: DEFERRING THE `mtx` LOAD
+
+Moving `mtx = *(MtxFx43 **)((u8 *)self + 0x44);` from before the 0x040004A4 store
+to after it (the image issues that load late, `ldr r1, [r7, #0x44]` at
+0x020554B0 in the image's own schedule) gives 1768 compiled / 1224 differing
+against the closest body's 1768 / 1223 - size unchanged, one byte worse.  Not
+kept.
+
+3. THE E ARM'S RESOURCE CHAIN: THE BINDING IS PER TRIPLE, NOT PER ARM
+
+r9 measured "bind RES once in the E arm" as one change.  Split into the two
+triples it uses, the two halves are NOT equivalent (all numbers
+`--cc ../1.2/sp2 --flags "-O4,p -proc arm7tdmi"`, closest bodies as the base):
+
+  0x02055B80 (original 1088 code + 20 pool = 1108 extent)
+    no res local (r8 closest)                       1128 / 817 differing
+    `res` bound for the POSITION triple only        1104 / 789   <- 4 short
+    `res` bound for the 0x04000470 store triple only 1092 / 795  (push gains fp:
+                                                                 nine registers)
+    `res` bound for the whole E arm (r9's lever)    1068 / 812   (40 short)
+  0x02055FD4 (original 1080 code + 20 pool = 1100 real, 1164 listing incl. the
+  unlabelled follower at 0x02056420)
+    no res local (r8 closest)                       1136 / 948
+    `res` bound for the POSITION triple only        1112 / 909   <- 12 long
+    `res` bound for the store triple only           1132 / 977   (frame 0x4c:
+                                                                 prologue broken)
+    `res` bound for the whole E arm                 1108 / 922   (8 long of the
+                                                                 listing extent)
+
+So binding the store triple is the variant that costs a callee-saved register
+(the push gains fp on 0x02055B80, the frame widens to 0x4c on 0x02055FD4) and it
+is strictly worse; binding the POSITION triple keeps the original's prologue
+instruction for instruction (`push {r4,r5,r6,r7,r8,sb,sl,lr}` / `sub sp,#0x40`
+and the nine-register push / `sub sp,sp,#0x3c`) and is the best byte count either
+twin has had.  It also reproduces the image's own shape: the image derives the
+chain twice in the E arm (0x02055DFC-0x02055E14 and 0x02055F18-0x02055F34), i.e.
+once for the position triple and once, re-derived, for the store triple - which
+is exactly what this variant emits.  The new closest body for each twin is at the
+end of this section; 0x02055498's closest body is still the r9 one (both changes
+tried on it this wave were falsified, and it is the only size-exact row).
+
+4. WHAT THE NEXT ATTEMPT SHOULD TRY FIRST, PER ROW
+
+The blocker is named from the first differing instruction the tool printed, not
+from a guess: `mov r6, r1 | mov sb, r0` (0x020554A0) and `mov r6, r1 |
+mov r7, r0` (0x02055B88) / `mov r8, r1 | mov sb, r0` (0x02055FDC).  In the image
+the schedule is uniformly: copy q to its saved register, load the q+0x2e halfword
+straight back into the just-freed parameter register r1, and copy self only then;
+ours saves both parameters first (self into the higher callee-saved register) and
+places the halfword load after them.  Statement order (r10) and parameter-bound
+locals (this wave) both leave it untouched, so the next lever has to be one that
+changes which values are LIVE across the top of the body rather than how they are
+spelled - e.g. a first statement that uses `self` through a call-free expression
+mwcc cannot fold away, or a shape where one of the two parameters is dead after
+its first use.
+  0x02055498: size is already exact - do not touch it.  If the slot is attacked
+    at all, attack it on this row last.
+  0x02055B80: keep the position-triple binding (1104, 4 short) and find the
+    missing instruction; the candidate is the second derivation of the chain in
+    the original's store triple (0x02055F18-0x02055F34), which our macro lets
+    mwcc CSE away - spell that one chain by hand through a second local and see
+    whether the 4 bytes come back.
+  0x02055FD4: same binding (1112, 12 long of the real 1100); the frame, the push
+    and the hoisted scalars (sv r7, t sl, c r5, d r4, kind r3, n fp) still match,
+    so do NOT re-tune the frame - look for the 12 bytes in the same second
+    derivation.
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055B80, wave r11  (compiled 1104 vs the 1108
+extent = 4 SHORT; 789 differing, r8 was 817; prologue exact)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055B80
+ * address:  0x02055B80
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * wave r11: `res` binds the resource chain for the E arm's position triple only
+ * (789 differing, 1104 compiled) - the best state this row has had.
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Middle row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0).
+ * Body is wave r6's closest version (docs/notes/pkt_02055498.c.txt) with this
+ * wave's two measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference - the original loads
+ *       P = *(u32*)(sys+0x20) and then the base it indexes with is
+ *       *(u32*)P (`ldr r2,[r4,#0x20]` / `ldr r4,[r2]` / `ldrsh r0,[r4,#0x30]`
+ *       at 0x02055BB0/B8/C8, and the same pair re-derived in the E arm at
+ *       0x02055DFC-0x02055E14 and 0x02055F18-0x02055F34).  wave r6's body used
+ *       the single dereference, which is a different instruction;
+ *   (b) *(s16*)(res+0x30) is bound to a named local read BEFORE the
+ *       0x040004A4 store, which is where the original issues it (0x02055BC8),
+ *       so the loaded value stays live across the volatile store in r0.
+ *
+ * Literal pool words 0x040004A4/A1B38/04000454/04000470/04000480: the four
+ * hardware addresses are spelled as integer constants and carry no relocation,
+ * tbl_020A1B38 is an ABS32 attested `literal`.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055B80.c \
+ *       --func func_02055B80 --addr 0x02055B80 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055B80(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    Q2E *blk;
+    s32 n, w, v5, t, sv;
+    s64 w64;
+    u8 *res;
+
+    blk = (Q2E *)(q + 0x2e);
+    n = (s32)(((blk->b5 + 1) * blk->b0) >> 5);
+    sv = *(s16 *)(RES + 0x30);
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, sv);
+    w64 = (s64)w;
+
+    switch (((Res48 *)(RES + 0x48))->kind) {
+    case 0:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        t = *(s16 *)(q + 0x34);
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        res = RES;
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(res + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(res + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(res + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    v5 = (s32)*(u16 *)(q + 0x36);
+    w = (s32)*(u16 *)((u8 *)SYS + 0x72);
+    *(volatile u32 *)0x04000480 = (u16)((((v5 & 0x1f) * (w & 0x1f)) >> 5) |
+                                        ((((v5 & 0x3e0) * (w & 0x3e0)) >> 0xf) << 5) |
+                                        ((((v5 & 0x7c00) * (w & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x7c), *(s16 *)((u8 *)SYS + 0x7e), 0);
+}
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055FD4, wave r11  (compiled 1112 vs the 1100
+real extent = 12 long; 909 differing, r8 was 948; prologue exact)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055FD4
+ * address:  0x02055FD4
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * wave r11: `res` binds the resource chain for the E arm's position triple only
+ * (909 differing, 1112 compiled) - the best state this row has had.
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Third row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0), the
+ * near-twin of 0x02055B80.  wave r6's closest body rebuilt with this wave's
+ * measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference everywhere - the original
+ *       loads P = *(u32*)(sys+0x20) then indexes with *(u32*)P
+ *       (`ldr r4,[r1,#0x20]`/`ldr r5,[r4]`/`ldrsh r7,[r5,#0x30]` at
+ *       0x02055FF8/0x02056000/0x02056024; re-derived in the E arm at
+ *       0x0205624C-0x02056260; re-derived for the tail call at
+ *       0x020563E0-0x020563F8).  wave r6's body used the single dereference;
+ *   (b) NO pointer local for sys/res/blk - the original re-derives the whole
+ *       chain at every use (0x0205624C, 0x02056274, 0x020563E0), so keeping
+ *       `sys`/`res` in named locals is what widens the frame.  Only the
+ *       scalars the original hoists into registers in the prologue are named
+ *       locals here: sv (r7), t (sl), c (r5), d (r4), kind (r3), n (fp).
+ *   Original frame 0x3c = pos (12) at sp+0 + m43 (48) at sp+0xc, no spills.
+ *
+ * Literal pool words 0x040004A4 / tbl_020A1B38 / 0x04000454 / 0x04000470 /
+ * 0x04000480 at 0x0205640C..0x0205641C; the four hardware addresses are
+ * integer constants and carry no relocation.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055FD4.c \
+ *       --func func_02055FD4 --addr 0x02055FD4 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055FD4(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    s32 n, w, v5, t, sv;
+    s64 w64;
+    u8 *res;
+    u32 kind, c, d;
+
+    n = (s32)((((*(Q2E *)(q + 0x2e)).b5 + 1) * (*(Q2E *)(q + 0x2e)).b0) >> 5);
+    sv = *(s16 *)(RES + 0x30);
+    t = *(s16 *)(q + 0x34);
+    c = *(u16 *)(q + 0x36);
+    d = *(u16 *)((u8 *)SYS + 0x72);
+    kind = (u32)(u8)((Res48 *)(RES + 0x48))->kind;
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)(*(Q2E *)(q + 0x2e)).b10) << 24) |
+                                  ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, sv);
+    w64 = (s64)w;
+
+    switch (kind) {
+    case 0:
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        res = RES;
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(res + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(res + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(res + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(RES + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    *(volatile u32 *)0x04000480 = (u16)((((c & 0x1f) * (d & 0x1f)) >> 5) |
+                                        ((((c & 0x3e0) * (d & 0x3e0)) >> 0xf) << 5) |
+                                        ((((c & 0x7c00) * (d & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x78), *(s16 *)((u8 *)SYS + 0x7a),
+                  *(s16 *)(RES + 0x50), *(s16 *)(RES + 0x52));
+}
+
+==========================================================================
+APPENDED, wave r12 lane A: the named store-triple lever is COMPILED on both
+twins and takes BOTH to a size-exact body; 498's version of the same
+combination is measured and FALSIFIED
+==========================================================================
+
+Pin and proc, verbatim in every compile below (no value carried over):
+
+    compiler: ../1.2/sp2      ->  python tools/match.py one ... --cc ../1.2/sp2
+    flags:    -O4,p -proc arm7tdmi          (layout/proc_hints.txt, pkt_02055498)
+
+Verdict: three DIFF.  Nothing converts, so no source is left in src/matched/,
+no shard for this packet, and `python tools/match.py manifest --verify --shard
+pkt_02055498` prints `no such shard: pkt_02055498` on both runs (the honest
+result).  Every relocation of every row still resolves: 15 of 15 (0x02055498),
+6 of 6 (0x02055B80, 0x02055FD4), all `label` except tbl_020A1B38 (`literal`
+x113).  The residue is codegen, as in r6/r8/r9/r10/r11.
+
+NOTE ON A TRANSIENT ARTEFACT (recorded because it moved the coverage check):
+the gate command was run once while the three DIFF bodies were still in
+src/matched/ (the pipeline keeps them there only while they are being
+measured).  That run wrote layout/matched/arm9/pkt_02055498.json with all
+three entries recorded `status: DIFF`, and a coverage check run right after it
+reports all three addresses as `covered`.  A DIFF has no home in a shard, the
+file was created by this lane and only by this lane, and it was removed again
+after the bodies were taken out to this note; with the sources gone the gate
+prints `no such shard` and the three addresses are `genuinely new` again.
+
+METHOD USED THIS WAVE (it is what found both levers): instead of eyeballing the
+two-column diff, split BOTH listings at the `bl` sites and compare the
+instruction COUNT of each segment.  That localises a structural error to one
+segment even when the first differing instruction is 4 bytes into the function
+and every byte after it is shifted.  Segment tables before this wave's changes:
+
+  0x02055B80 (1088 code B)   img 100 52 28 62 27 3 = 272 | ours 100 52 22 68 26 2 = 270
+  0x02055FD4 (1080 code B)   img  99 52 28 62 26 3 = 270 | ours 102 52 22 68 25 - = 273
+  0x02055498 (1752 code B)   img 435 instrs | ours 435, deltas only at segments
+                             0 (-2), 1 (+1), 6 (+3), 8 (+1)
+
+1. THE r12 LEVER, COMPILED: 0x02055B80 AND 0x02055FD4 BOTH SIZE EXACT
+
+The lever as written in scratch/R12-RULES.md is "spell the store triple's
+chain BY HAND (a second named local)".  Applied literally it is the pair of
+changes that matches the image's own shape, and it is the pair that works:
+
+  (a) the E arm's POSITION triple goes back to the MACRO (the image re-derives
+      the whole chain once per component: 0x02055DFC-0x02055E14 and
+      0x02055F18-0x02055F34 in 0x02055B80, 0x0205624C-0x02056260 in
+      0x02055FD4) - that is segment 2, +6 instructions;
+  (b) the 0x04000470 STORE triple gets its own named local `res2 = RES;` and
+      then three `*(u32 *)(res2 + 4/8/0xc)` stores - one derivation and three
+      loads, exactly the image's 0x02055F18-0x02055F40 / 0x0205625C-0x02056274
+      shape - that is segment 3, -6 instructions.
+
+The two halves cancel in size and the body lands on the extent:
+
+  0x02055B80  r11 best  `res` bound for the position triple   1104 / 789 differ
+              r12 (this)                                   SIZE EXACT 1108 / 740
+  0x02055FD4  r11 best  `res` bound for the position triple   1112 / 909 differ
+              r12 (this)                                   SIZE EXACT 1100 / 737
+
+The second change on 0x02055FD4 is separate and was needed on that row only:
+the `switch (kind)` became an if/else-if/else chain, because the image's
+dispatch is
+
+    0x0205607C cmp r3, #0      0x0205608C bne 0x020560C8
+    0x020560C8 cmp r3, #1      0x020560CC bne 0x020560E8
+    case-0 body inline ... b merge   case-1 body ... b merge   else-body falls
+    into the merge at 0x02056108
+
+i.e. case 0 is the fall-through arm, and the third body is the ELSE arm (it is
+reached for kind == 2 and for every other value, which a `switch` with
+`default: break;` cannot produce).  That is where that row's last 12 bytes were
+(segment 0 102 -> 99).  0x02055B80's dispatch was already the image's shape
+(segment 0 was 100/100), so its body keeps the switch.
+
+AFTER the change both twins have the image's instruction count in every
+segment:
+
+  0x02055B80   img 100 52 28 62 27 3 | ours 100 52 28 62 27 3   (272/272)
+  0x02055FD4   img  99 52 28 62 26 3 | ours  99 52 28 62 26 3   (270/270)
+
+2. THE RESIDUE, BOTH TWINS: ONE SCHEDULER/ALLOCATOR SLOT
+
+The blocker is named from the first differing instruction the tool printed, not
+from a guess:
+
+  0x02055B80  0x02055B88  original `mov r6, r1`  | ours `mov r7, r0`
+              0x02055B8C  original `ldrh r1, [r6, #0x2e]` | `mov r6, r1`
+              0x02055B90  original `mov r7, r0`  | `ldrh r5, [r6, #0x2e]`
+  0x02055FD4  0x02055FDC  original `mov r8, r1`  | ours `mov sb, r0`
+              0x02055FE0  original `ldrh r3, [r8, #0x2e]` | `mov r8, r1`
+              0x02055FE4  original `mov sb, r0`  | `ldrh r2, [r8, #0x2e]`
+
+The image copies q (r1) to its saved register FIRST, loads the q+0x2e halfword
+straight back into the just-freed parameter register r1, and only then copies
+self; ours saves both parameters first (self into a HIGHER callee-saved
+register) and parks the halfword in whatever spare register is free.  Same
+instruction count, same frame, same prologue - it is an allocation/scheduling
+choice, and five spelled-out levers have now failed to move it: statement order
+(r10), a named `u16 raw` (r10, which also loses the lsl/lsr pair), parameter-
+bound body locals `qq`/`ss` (r11, byte-identical), deferring the `mtx` load
+(r11), and now the whole E-arm chain rearrangement (this wave: it fixed the
+SIZE and 740/737 bytes, but the first difference is still this slot).
+
+3. 0x02055498: THE SAME COMBINATION IS FALSIFIED ON THIS ROW
+
+The size-exact body (1768/1223, the r9 body) was changed this wave in exactly
+one way - the same (a)+(b) pair as its twins.  Result:
+
+    1780 compiled against the 1768 extent (12 LONG again), 1281 of 1780 differ
+
+i.e. the r9 body's single `res` local, bound once and reused by the E arm's
+store triple, is worth 12 bytes on this row and the per-component position
+triple is NOT what its image shows.  This row's E arm has four further calls
+(VEC_CrossProduct, VEC_Normalize, MI_Copy36B, MTX_MultVec33) between the
+position triple and the store triple, so the chain's live range crosses four
+calls here where the twins have one.  The variant is reverted; the r9 body
+stands as this row's closest state and nothing else was compiled on this row
+this wave (the row is size-exact and the r12 rules say to attack its
+argument-move slot last).
+
+4. WHAT THE NEXT ATTEMPT SHOULD TRY FIRST, PER ROW
+
+The blocker is the same slot on all three, so the next lever has to change
+which values are LIVE across the top of the body, not how they are spelled.
+One shape is still untried on the twins: make the q+0x2e halfword a
+POINTER-typed local (`u16 *pq = (u16 *)(q + 0x2e);`, with the b0/b5/b10
+extraction written against `pq` in the `n` expression) - the r10 falsification
+used a `u16` VALUE local, which is what let range analysis fold the shift pair,
+and a pointer keeps the load's type.
+
+  0x02055B80 (size exact 1108, 740 differ): the slot only.
+  0x02055FD4 (size exact 1100, 737 differ): the slot only; the frame, the
+    push, the hoisted scalars and the dispatch are now all the image's.
+  0x02055498 (size exact 1768, 1223 differ): do NOT re-try the twins' per-arm
+    chain arrangement (measured above, 12 bytes worse).  Its segment table
+    (deltas -2 / +1 / +3 / +1 at segments 0, 1, 6 and 8) is the map: segment 0
+    is the top-of-body block, so its two missing instructions are in the same
+    arg-move/n region the twins' residue sits in.
+  0x02055B80 below is the r12 closest body; 0x02055FD4 below is its r12
+  closest body; 0x02055498's closest body is still the wave r9 one above.
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055B80, wave r12  (SIZE EXACT 1108/1108, 740
+differing; r11 was 1104 = 4 short, 789 differing)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055B80
+ * address:  0x02055B80
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * wave r12: the r12 lever (hand-spell the store triple's chain through a
+ * SECOND named local, `res2`, and let the position triple re-derive the chain
+ * per component as the image does) compiled SIZE EXACT: 1108 vs the 1108
+ * extent, 740 differing (r11 best: 1104 = 4 short, 789 differing).  Every
+ * instruction-count segment of the body now equals the image's:
+ * 100/100, 52/52, 28/28, 62/62, 27/27, 3/3.
+ *
+ * status:   DIFF
+ *
+ * wave r11: `res` binds the resource chain for the E arm's position triple only
+ * (789 differing, 1104 compiled) - the best state this row has had.
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Middle row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0).
+ * Body is wave r6's closest version (docs/notes/pkt_02055498.c.txt) with this
+ * wave's two measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference - the original loads
+ *       P = *(u32*)(sys+0x20) and then the base it indexes with is
+ *       *(u32*)P (`ldr r2,[r4,#0x20]` / `ldr r4,[r2]` / `ldrsh r0,[r4,#0x30]`
+ *       at 0x02055BB0/B8/C8, and the same pair re-derived in the E arm at
+ *       0x02055DFC-0x02055E14 and 0x02055F18-0x02055F34).  wave r6's body used
+ *       the single dereference, which is a different instruction;
+ *   (b) *(s16*)(res+0x30) is bound to a named local read BEFORE the
+ *       0x040004A4 store, which is where the original issues it (0x02055BC8),
+ *       so the loaded value stays live across the volatile store in r0.
+ *
+ * Literal pool words 0x040004A4/A1B38/04000454/04000470/04000480: the four
+ * hardware addresses are spelled as integer constants and carry no relocation,
+ * tbl_020A1B38 is an ABS32 attested `literal`.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055B80.c \
+ *       --func func_02055B80 --addr 0x02055B80 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055B80(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    Q2E *blk;
+    s32 n, w, v5, t, sv;
+    s64 w64;
+    u8 *res2;
+    s32 z;
+
+    blk = (Q2E *)(q + 0x2e);
+    n = (s32)(((blk->b5 + 1) * blk->b0) >> 5);
+    sv = *(s16 *)(RES + 0x30);
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)blk->b10) << 24) | ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, sv);
+    w64 = (s64)w;
+
+    switch (((Res48 *)(RES + 0x48))->kind) {
+    case 0:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+        break;
+    case 1:
+        t = *(s16 *)(q + 0x34);
+        v5 = FXMUL(v5, t);
+        break;
+    case 2:
+        t = *(s16 *)(q + 0x34);
+        w = (s32)FXMUL(w64, t);
+        break;
+    default:
+        break;
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(RES + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(RES + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(RES + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        res2 = RES;
+        *(volatile u32 *)0x04000470 = *(u32 *)(res2 + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res2 + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res2 + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    v5 = (s32)*(u16 *)(q + 0x36);
+    w = (s32)*(u16 *)((u8 *)SYS + 0x72);
+    z = 0;
+    *(volatile u32 *)0x04000480 = (u16)((((v5 & 0x1f) * (w & 0x1f)) >> 5) |
+                                        ((((v5 & 0x3e0) * (w & 0x3e0)) >> 0xf) << 5) |
+                                        ((((v5 & 0x7c00) * (w & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x7c), *(s16 *)((u8 *)SYS + 0x7e), z, z);
+}
+
+--------------------------------------------------------------------------
+THE CLOSEST BODY FOR func_02055FD4, wave r12  (SIZE EXACT 1100/1100, 737
+differing; r11 was 1112 = 12 long, 909 differing)
+--------------------------------------------------------------------------
+
+/*
+ * function: func_02055FD4
+ * address:  0x02055FD4
+ * packet:   pkt_02055498
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * wave r12: same lever, compiled SIZE EXACT: 1100 vs the real 1100 extent,
+ * 737 differing (r11 best: 1112 = 12 long, 909 differing); the switch on
+ * `kind` also became an if/else-if/else chain this wave (the image's dispatch
+ * is `cmp #0 / bne`, case 0 inline, `cmp #1 / bne`, else-body falling into the
+ * merge), which is where the 12 bytes were.  Segments now 99/99, 52/52, 28/28,
+ * 62/62, 26/26, 3/3.
+ *
+ * status:   DIFF
+ *
+ * wave r11: `res` binds the resource chain for the E arm's position triple only
+ * (909 differing, 1112 compiled) - the best state this row has had.
+ *
+ * symbols:
+ *   tbl_020A1B38    0x020A1B38  data
+ *   MTX_MultVec43   0x0207BC08  arm
+ *   G3_MultMtx43    0x0207D918  arm
+ *   func_020565C8   0x020565C8  arm
+ *
+ * Third row of pkt_02055498, the 3D rig family (0x0205429C..0x020584E0), the
+ * near-twin of 0x02055B80.  wave r6's closest body rebuilt with this wave's
+ * measured corrections:
+ *   (a) the resource chain is a DOUBLE dereference everywhere - the original
+ *       loads P = *(u32*)(sys+0x20) then indexes with *(u32*)P
+ *       (`ldr r4,[r1,#0x20]`/`ldr r5,[r4]`/`ldrsh r7,[r5,#0x30]` at
+ *       0x02055FF8/0x02056000/0x02056024; re-derived in the E arm at
+ *       0x0205624C-0x02056260; re-derived for the tail call at
+ *       0x020563E0-0x020563F8).  wave r6's body used the single dereference;
+ *   (b) NO pointer local for sys/res/blk - the original re-derives the whole
+ *       chain at every use (0x0205624C, 0x02056274, 0x020563E0), so keeping
+ *       `sys`/`res` in named locals is what widens the frame.  Only the
+ *       scalars the original hoists into registers in the prologue are named
+ *       locals here: sv (r7), t (sl), c (r5), d (r4), kind (r3), n (fp).
+ *   Original frame 0x3c = pos (12) at sp+0 + m43 (48) at sp+0xc, no spills.
+ *
+ * Literal pool words 0x040004A4 / tbl_020A1B38 / 0x04000454 / 0x04000470 /
+ * 0x04000480 at 0x0205640C..0x0205641C; the four hardware addresses are
+ * integer constants and carry no relocation.
+ *
+ * Addresses are Black-image addresses.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02055FD4.c \
+ *       --func func_02055FD4 --addr 0x02055FD4 --arm --cc ../1.2/sp2 \
+ *       --flags "-O4,p -proc arm7tdmi"
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef signed short s16;
+typedef signed long long s64;
+
+typedef struct { s32 x, y, z; } VecFx32;
+typedef struct { s32 m[12]; } MtxFx43;
+
+typedef struct { u16 b0 : 5; u16 b5 : 5; u16 b10 : 6; } Q2E;           /* q+0x2e   */
+typedef struct { u32 f0 : 28; u32 kind : 3; u32 f31 : 1; } Res48;      /* res+0x48 */
+typedef struct { u32 f0 : 23; u32 flag : 1; u32 f24 : 8; } Res00;      /* res+0x00 */
+
+extern s16 tbl_020A1B38[];
+extern void MTX_MultVec43(const void *vec, const void *mtx, void *dst);
+extern void G3_MultMtx43(const void *mtx);
+extern void func_020565C8(s32 a, s32 b, s32 c, s32 d);
+
+#define SYS     (*(u32 **)((u8 *)self + 0x40))
+#define RES0    ((u8 *)*(u32 *)((u8 *)SYS + 0x20))
+#define RES     ((u8 *)*(u32 *)RES0)
+#define FXMUL(a, b) ((s32)((((s64)(a) * (b)) + 0x800) >> 12))
+
+void func_02055FD4(u32 *self, u8 *q)
+{
+    VecFx32 pos;
+    MtxFx43 m43;
+    MtxFx43 *mtx;
+    s32 n, w, v5, t, sv;
+    s64 w64;
+    u8 *res2;
+    u32 kind, c, d;
+
+    n = (s32)((((*(Q2E *)(q + 0x2e)).b5 + 1) * (*(Q2E *)(q + 0x2e)).b0) >> 5);
+    sv = *(s16 *)(RES + 0x30);
+    t = *(s16 *)(q + 0x34);
+    c = *(u16 *)(q + 0x36);
+    d = *(u16 *)((u8 *)SYS + 0x72);
+    kind = (u32)(u8)((Res48 *)(RES + 0x48))->kind;
+    mtx = *(MtxFx43 **)((u8 *)self + 0x44);
+
+    *(volatile u32 *)0x040004A4 = (*(u32 *)((u8 *)self + 0x3c) | 0xc0) |
+                                  (((u32)(*(Q2E *)(q + 0x2e)).b10) << 24) |
+                                  ((u32)n << 16);
+    (void)*(volatile u32 *)0x040004A4;
+    if (n == 0)
+        return;
+
+    w = *(s32 *)(q + 0x30);
+    v5 = FXMUL(w, sv);
+    w64 = (s64)w;
+
+    if (kind == 0) {
+        v5 = FXMUL(v5, t);
+        w = (s32)FXMUL(w64, t);
+    } else if (kind == 1) {
+        v5 = FXMUL(v5, t);
+    } else {
+        w = (s32)FXMUL(w64, t);
+    }
+
+    if (!((Res00 *)RES)->flag) {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        G3_MultMtx43(&m43);
+    } else {
+        pos.x = *(s32 *)(q + 8) + *(s32 *)(q + 0x38) - *(s32 *)(RES + 4);
+        pos.y = *(s32 *)(q + 0xc) + *(s32 *)(q + 0x3c) - *(s32 *)(RES + 8);
+        pos.z = *(s32 *)(q + 0x10) + *(s32 *)(q + 0x40) - *(s32 *)(RES + 0xc);
+        MTX_MultVec43(&pos, mtx, &pos);
+
+        t = (s32)((*(u16 *)(q + 0x20) >> 4) * 2);
+        m43.m[0] = FXMUL(tbl_020A1B38[t + 1], v5);
+        m43.m[1] = FXMUL(tbl_020A1B38[t], v5);
+        m43.m[2] = 0;
+        m43.m[3] = FXMUL(-tbl_020A1B38[t], w);
+        m43.m[4] = FXMUL(tbl_020A1B38[t + 1], w);
+        m43.m[5] = 0;
+        m43.m[6] = 0;
+        m43.m[7] = 0;
+        m43.m[8] = 0x1000;
+        m43.m[9] = pos.x;
+        m43.m[10] = pos.y;
+        m43.m[11] = pos.z;
+        *(volatile u32 *)0x04000454 = 0;
+        res2 = RES;
+        *(volatile u32 *)0x04000470 = *(u32 *)(res2 + 4);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res2 + 8);
+        *(volatile u32 *)0x04000470 = *(u32 *)(res2 + 0xc);
+        G3_MultMtx43(&m43);
+    }
+
+    *(volatile u32 *)0x04000480 = (u16)((((c & 0x1f) * (d & 0x1f)) >> 5) |
+                                        ((((c & 0x3e0) * (d & 0x3e0)) >> 0xf) << 5) |
+                                        ((((c & 0x7c00) * (d & 0x7c00)) >> 0x19) << 10));
+    func_020565C8(*(s16 *)((u8 *)SYS + 0x78), *(s16 *)((u8 *)SYS + 0x7a),
+                  *(s16 *)(RES + 0x50), *(s16 *)(RES + 0x52));
+}
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_02055498.c:28: declaration syntax error
+
+==========================================================================
+WAVE 8 (second lane on pkt_02052F58), ../1.2/sp2 -proc arm946e.
+0x02055B80 and 0x02055FD4 are CLOSED (src/matched/func_02055B80.c EXACT,
+src/matched/func_02055FD4.c EXACT*); 0x02055498 is 286 out.
+==========================================================================
+All three rows here were measured at -proc arm7tdmi, which is wrong for this
+cluster (docs/families/cluster_02052F58.h: the 1.2 front end emits the v4T
+return at arm946e).  At the pin:
+
+  0x02055B80: a fresh transcription from the 0x02054DB8 template (row-major
+    billboard matrix, sin/cos from the Verts table, MTX_MultVec43 of the
+    position, direct bl to func_020565C8) is 1108/1108 with 9 out; the
+    9 bytes are the scale product's lo/hi register pair, and
+    `a64 = (s64)(s32)a;` BEFORE `n = (s32)((a64 * sc + 0x800) >> 12);`
+    closes it.  Permuter hill (399 singles) could not.
+  0x02055FD4: the same body with its own preloads (SubC->f30, the u8 scale
+    selector, SubB->f72, s->f34, s->f36, obj->f44 all read before the
+    POLYGON_ATTR store), the if / else-if / else dispatch this note already
+    identified, and the quad emitter fed f78/f7a/f50/f52: 69 out; the
+    permuter's hill pass found temp(tmp=p->f30), i.e. `sc = p->f30;` before
+    `sel = ...`, and that is EXACT* (the follower is the unlabelled leaf
+    0x02056420).
+  0x02055498: instruction-for-instruction the twin of 0x02054DB8 (a diff of
+    the two listings differs only in branch targets, pool offsets and the
+    final call's arguments: f78/f7a/SubC f50/f52 instead of f7c/f7e/0/0).
+    The 0x02054DB8 best body with that call is 1768/1768, 286 out, the same
+    residue (docs/notes/func_02054DB8.c.txt): solve one and the other
+    follows.
+
+/* best source, 1768 bytes against 1768, 286 concrete bytes out, ../1.2/sp2 */
+/*
+ * function: func_02055498
+ * address:  0x02055498
+ * packet:   pkt_02052F58
+ * region:   arm9
+ * compiler: ../1.2/sp2
+ * flags:    -O4,p -proc arm946e
+ * lang:     c99
+ * isa:      arm
+ * symbols:
+ *   func_0207B51C        0x0207B51C  arm
+ *   func_0207BC08        0x0207BC08  arm
+ *   func_0207CAE8        0x0207CAE8  arm
+ *   func_0207CCA4        0x0207CCA4  arm
+ *   func_0207D918        0x0207D918  arm
+ *   func_02082B60        0x02082B60  arm
+ *   func_020565C8        0x020565C8  arm
+ */
+typedef signed int s32;
+typedef unsigned int u32;
+typedef unsigned short u16;
+typedef signed short s16;
+typedef signed long long s64;
+typedef unsigned char u8;
+
+struct VecFx32 { s32 x, y, z; };
+struct MtxFx43 { s32 m[12]; };
+
+struct Bf16 {
+    u16 b0 : 5;
+    u16 b5 : 5;
+    u16 b10 : 6;
+};
+
+struct BfSel {
+    u32 lo : 6;
+    u32 sel : 1;
+    u32 hi : 25;
+};
+
+struct BfZero {
+    u32 f0 : 17;
+    u32 sel2 : 2;
+    u32 sel1 : 1;
+    u32 f20 : 3;
+    u32 flag : 1;
+    u32 f24 : 8;
+};
+
+struct Bf28 {
+    u32 lo : 8;
+    u32 k : 16;
+    u32 mid : 4;
+    u32 sel : 3;
+    u32 hi : 1;
+};
+
+struct SubD {
+    struct Bf16 hw;
+    u8 pad02[0x0e];
+    struct BfSel f10;
+};
+
+struct SubC {
+    struct BfZero f00;
+    u32 f04;
+    u32 f08;
+    u32 f0c;
+    u8 pad10[0x20];
+    s16 f30;
+    u8 pad32[0x16];
+    struct Bf28 f48;
+    u8 pad4c[0x04];
+    s16 f50;
+    s16 f52;
+};
+
+struct SubX {
+    struct SubC *f00;
+    u8 pad04[0x10];
+    struct SubD *f14;
+};
+
+struct SubB {
+    u8 pad00[0x20];
+    struct SubX *f20;
+    u8 pad24[0x4e];
+    u16 f72;
+    u8 pad74[0x04];
+    s16 f78;
+    s16 f7a;
+    s16 f7c;
+    s16 f7e;
+};
+
+struct Obj {
+    u8 pad00[0x3c];
+    u32 f3c;
+    struct SubB *f40;
+    struct MtxFx43 *f44;
+};
+
+struct S {
+    u8 pad00[0x08];
+    struct VecFx32 p1;
+    struct VecFx32 p2;
+    u16 f20;
+    u8 pad22[0x0c];
+    struct Bf16 w;
+    s32 f30;
+    s16 f34;
+    u16 f36;
+    u32 f38;
+    u32 f3c;
+    u32 f40;
+};
+
+struct MtxFx33 { s32 m[9]; };
+
+struct Frame {
+    struct VecFx32 c;
+    struct VecFx32 t;
+    struct VecFx32 a;
+    struct VecFx32 b;
+    struct MtxFx33 r;
+    struct MtxFx43 m;
+};
+
+extern void func_0207B51C(const void *v, const void *m, void *out);
+extern void func_0207BC08(const void *v, const void *m, void *out);
+extern void func_0207CAE8(const void *, const void *, void *);
+extern void func_0207CCA4(const void *, void *);
+extern void func_0207D918(const void *);
+extern void func_02082B60(const void *src, void *dst);
+extern void func_020565C8(s32, s32, s32, s32);
+
+static inline s32 FX_Mul(s32 a, s32 b)
+{
+    return (s32)(((s64)a * b + 0x800) >> 12);
+}
+
+void func_02055498(struct Obj *obj, struct S *s)
+{
+    struct Frame f;
+    struct SubC *p;
+    struct MtxFx43 *mtx;
+    s32 n;
+    s32 a;
+    s32 x;
+    s32 y;
+    s64 a64;
+    u32 v;
+    s32 d;
+    s32 sc;
+    s32 k;
+    s32 c1;
+    u32 q4, q8, qc;
+    s32 c2;
+
+    n = (s32)s->w.b0 * (s32)(s->w.b5 + 1);
+    sc = obj->f40->f20->f00->f30;
+    mtx = obj->f44;
+    v = ((u32)s->w.b10 << 24) | (obj->f3c | 0xc0) | ((u32)(n >> 5) << 16);
+    *(volatile u32 *)0x040004A4 = v;
+    v = *(volatile u32 *)0x040004A4;
+    if ((n >> 5) == 0)
+        return;
+
+    a = s->f30;
+    a64 = (s64)(s32)a;
+    n = (s32)((a64 * sc + 0x800) >> 12);
+    x = n;
+    y = a;
+    p = obj->f40->f20->f00;
+    switch (p->f48.sel) {
+    case 0:
+        x = (s32)(((s64)n * s->f34 + 0x800) >> 12);
+        y = (s32)(((a64 * s->f34) + 0x800) >> 12);
+        break;
+    case 1:
+        x = (s32)(((s64)n * s->f34 + 0x800) >> 12);
+        break;
+    case 2:
+        y = (s32)(((a64 * s->f34) + 0x800) >> 12);
+        break;
+    default:
+        break;
+    }
+
+    if (p->f00.flag == 0) {
+        f.t.x = s->p1.x + s->f38;
+        f.t.y = s->p1.y + s->f3c;
+        f.t.z = s->p1.z + s->f40;
+        f.a = s->p2;
+        f.b.x = mtx->m[2];
+        f.b.y = mtx->m[5];
+        f.b.z = mtx->m[8];
+        func_0207CAE8(&f.a, &f.b, &f.a);
+        if (f.a.x == 0 && f.a.y == 0 && f.a.z == 0)
+            return;
+        func_0207CCA4(&f.a, &f.a);
+        func_02082B60(mtx, &f.r);
+        func_0207B51C(&f.a, &f.r, &f.a);
+        func_0207BC08(&f.t, mtx, &f.t);
+        f.c = s->p2;
+        func_0207CCA4(&f.c, &f.c);
+        d = FX_Mul(f.c.z, -mtx->m[8]) + (FX_Mul(f.c.x, -mtx->m[2]) + FX_Mul(f.c.y, -mtx->m[5]));
+        if (d < 0)
+            d = -d;
+        k = FX_Mul(0x1000 - d, obj->f40->f20->f00->f48.k);
+        y = FX_Mul(y, k + 0x1000);
+        f.m.m[4] = FX_Mul(f.a.x, y);
+        f.m.m[0] = FX_Mul(f.a.x, x);
+        f.m.m[1] = FX_Mul(f.a.y, x);
+        f.m.m[3] = FX_Mul(-f.a.y, y);
+        f.m.m[6] = 0;
+        f.m.m[7] = 0;
+        f.m.m[2] = 0;
+        f.m.m[5] = 0;
+        f.m.m[8] = 0x1000;
+        f.m.m[9] = f.t.x;
+        f.m.m[10] = f.t.y;
+        f.m.m[11] = f.t.z;
+        *(volatile u32 *)0x04000454 = 0;
+        func_0207D918(&f.m);
+    } else {
+        f.t.x = s->p1.x + s->f38 - p->f04;
+        f.t.y = s->p1.y + s->f3c - obj->f40->f20->f00->f08;
+        f.t.z = s->p1.z + s->f40 - obj->f40->f20->f00->f0c;
+        f.a = s->p2;
+        f.b.x = mtx->m[2];
+        f.b.y = mtx->m[5];
+        f.b.z = mtx->m[8];
+        func_0207CAE8(&f.a, &f.b, &f.a);
+        if (f.a.x == 0 && f.a.y == 0 && f.a.z == 0)
+            return;
+        func_0207CCA4(&f.a, &f.a);
+        func_02082B60(mtx, &f.r);
+        func_0207B51C(&f.a, &f.r, &f.a);
+        func_0207BC08(&f.t, mtx, &f.t);
+        f.c = s->p2;
+        func_0207CCA4(&f.c, &f.c);
+        d = FX_Mul(f.c.z, -mtx->m[8]) + (FX_Mul(f.c.x, -mtx->m[2]) + FX_Mul(f.c.y, -mtx->m[5]));
+        if (d < 0)
+            d = -d;
+        k = FX_Mul(0x1000 - d, obj->f40->f20->f00->f48.k);
+        y = FX_Mul(y, k + 0x1000);
+        f.m.m[4] = FX_Mul(f.a.x, y);
+        f.m.m[0] = FX_Mul(f.a.x, x);
+        f.m.m[1] = FX_Mul(f.a.y, x);
+        f.m.m[3] = FX_Mul(-f.a.y, y);
+        f.m.m[6] = 0;
+        f.m.m[7] = 0;
+        f.m.m[2] = 0;
+        f.m.m[5] = 0;
+        f.m.m[8] = 0x1000;
+        f.m.m[9] = f.t.x;
+        f.m.m[10] = f.t.y;
+        f.m.m[11] = f.t.z;
+        *(volatile u32 *)0x04000454 = 0;
+        p = obj->f40->f20->f00;
+        qc = p->f0c;  q8 = p->f08;  q4 = p->f04;
+        *(volatile u32 *)0x04000470 = q4;
+        *(volatile u32 *)0x04000470 = q8;
+        *(volatile u32 *)0x04000470 = qc;
+        func_0207D918(&f.m);
+    }
+
+    c1 = s->f36;
+    c2 = obj->f40->f72;
+    v = ((c1 & 0x1f) * (c2 & 0x1f) >> 5)
+      | ((((c1 & 0x3e0) * (c2 & 0x3e0)) >> 15) << 5)
+      | ((((c1 & 0x7c00) * (c2 & 0x7c00)) >> 25) << 10);
+    *(volatile u32 *)0x04000480 = (u16)v;
+
+    p = obj->f40->f20->f00;
+    func_020565C8(obj->f40->f78, obj->f40->f7a, p->f50, p->f52);
+}
+
+permuter best result line (on the 0x02054DB8 twin, same residue):
+  best      DIFF   asm=3950  bytes-out=286  size=1760/1760
+
+re-verified 2026-09-22 by tools/match.py: DIFF, 1768 bytes against 1768, 286
+concrete bytes out, ../1.2/sp2 -proc arm946e.
+
+==========================================================================
+WAVE 9 (third lane on pkt_02052F58): CLOSED, EXACT, see src/matched/.
+==========================================================================
+The cluster is the NitroSystem particle library (SPL).  The public
+pret/pokeplatinum decompilation of that library (lib/spl/) compiles byte-exact
+for this row at ../1.2/sp2 -proc arm946e; the matched source's header says
+which upstream function it is and what, if anything, was load-bearing.
+Everything above this line is superseded.

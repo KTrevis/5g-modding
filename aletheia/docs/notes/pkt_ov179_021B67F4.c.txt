@@ -1,0 +1,76 @@
+/*
+ * unit: yes
+ * function: func_021B67F4, func_021B680C, func_021B6830, func_021B6854, func_021B6878
+ * address: 0x021B67F4
+ * packet: pkt_ov179_021B67F4
+ * region: ov179
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 lead u8 truncations proven and follower has no calls; 2 no same/sibling twin; 3 long offset gives 5-byte diff, int cast 20; 4 integer base 20, long source/stores 5; 5 fresh idioms/neighbours, stepped offset 5 and named unsigned next 20; no sweep planned.
+ * volatile: 021B685A SDK hardware register write to 0x04000050.
+ * symbols:
+ *   func_0204047C 0x0204047C arm
+ */
+extern void func_0204047C(unsigned char,unsigned char);
+int func_021B67F4(char *p,int *q) { func_0204047C(q[1],q[2]); return 1; }
+int func_021B680C(char *p,int *q) {
+ long offset;
+ int value;
+ offset=q[1];
+ value=q[2];
+ if(offset==0) offset=0x6024; else offset=0x602C;
+ *(int *)(p+offset)=value; *(int *)(p+(offset+4))=q[3]; return 1;
+}
+int func_021B6830(char *p,int *q) {
+ *(int *)(p+0x6034)=q[1]; *(int *)(p+0x6038)=q[2];
+ *(int *)(p+0x6050)=3; *(int *)(p+0x6054)=5; return 2;
+}
+int func_021B6854(char *p) {
+ *(volatile unsigned short *)0x04000050=0;
+ *(int *)(p+0x6024)=0; *(int *)(p+0x6028)=0;
+ *(int *)(p+0x602C)=0; *(int *)(p+0x6030)=0; return 1;
+}
+int func_021B6878(void) { return 1; }
+
+/*
+ * func_021B680C, lane P7 (2026-10-01), ~40 compiles, still DIFF at 5 bytes.
+ * Two forms each get one half right, never both:
+ *  - `long o` (any of: o += 4, long o2 = o + 4, p + 4 + o, (o + 4) + p,
+ *    sizeof(int), unsigned long, long *q): prologue/branch exact
+ *    (o stays in r2, bne/ldr/b/ldr), but the second store folds to
+ *    adds r0,r0,r2; str r1,[r0,#4] instead of adds r1,r2,#4; str r3,[r0,r1].
+ *  - any int-typed offset for the second store (int o, (int)(o + 4),
+ *    int o2 = o + 4, o += 4 on int/unsigned, &p[o + 4], (int)p + ...): the
+ *    tail is exact (adds r1,o,#4; str [r0,r1]), but the if/else is
+ *    if-converted: push {r3,r4}; ldr r4,=0x602C hoisted above cmp; beq; 20 out.
+ *  - switch on q[1]: 19 out; o | 4: 34; int index ((int *)p)[o]: 36;
+ *    short/u16 o: 35.  Every dsi compiler 1.1 .. 1.6sp2 gives the same 5/20.
+ * Untried: a register-pressure lever that blocks the hoist while keeping the
+ * int offset (e.g. an extra live value across the branch), or a 2-field struct
+ * array indexed by (q[1] != 0) with the base constant folded.
+ */
+
+/*
+ * func_021B680C, lane Q3 (2026-10-01), ~25 compiles: EXACT (36 bytes),
+ * filed as src/matched/ov/ov179_func_021B680C.c (pkt_ov179_021B680C).
+ * Closing lever: write both stores into EACH arm instead of selecting
+ * the offset into a local and storing once after the if/else
+ * (docs/idioms/a-constant-argument-selected-into-a-local-if-converts-
+ * where-a-call-in-each-arm-does-not.md, and a-factored-tail-lets-the-
+ * compiler-predicate-the-arms.md).  Cross-jumping merges the two arms
+ * into the single tail and recovers o+4 as adds r1,o,#4; str [r0,r1]
+ * without either the if-conversion or the [p+o,#4] fold.  The plain
+ * constant spelling (p + 0x6024 / 0x6028 and p + 0x602C / 0x6030), an
+ * int or long `o` assigned per arm, all give EXACT.
+ * Measured and not closing (single store after the select):
+ *  - long o + second-lever pairs, all 5: separate char *t = p + o for
+ *    the first store; o += 4 then volatile store; w = q[3] temporary;
+ *    goto layout; char *r = p copy for the base; (u8 *)p on either or
+ *    both stores; o + (long)&((int *)0)[1] null-pointer step.
+ *  - int-typed second offset, all 20: int o2 = o (copy) + 4; (int)p + ...;
+ *    (int)(char *)(o + 4); goto-join with int o; u8 * casts with int o.
+ *    Ternary select with int o: 22.
+ *  - early return in the then-arm with duplicated stores: 36.
+ */

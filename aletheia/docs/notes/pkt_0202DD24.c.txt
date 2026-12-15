@@ -1,0 +1,497 @@
+packet pkt_0202DD24  function func_0202DD24 (0x0202DD24 thumb)
+DIFF       func_0202DD24 @ 0202DD24 (arm9, Thumb)
+  compiler dsi/1.1p1  flags: -proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb
+  compiled 308 bytes, 18 relocation site(s)
+  relocations: 18 of 18 resolved
+    +001A THM_CALL func_02045758       -> 02045758  [label x7, e.g. 0201F750]
+    +0024 THM_CALL func_02045758       -> 02045758  [label x7, e.g. 0201F750]
+    +002C THM_CALL func_02045760       -> 02045760  [label x7, e.g. 0201F758]
+    +0036 THM_CALL func_02045760       -> 02045760  [label x7, e.g. 0201F758]
+
+The whole body from +0x86 (the two-iteration sprite-copy loop, the +0x18
+bitfield pair and the +0x20 copy loop) is instruction-for-instruction
+identical to the original; the residual is entirely in the prologue's
+register allocation.  The original keeps di = i*0x28 permanently in r7 and
+spills dj = j*0x28 to sp+0xc, reloading it before every `ldr r0,[r6,r0]`;
+every spelling tried below makes mwccarm choose the mirror image (dj in a
+register, di in the slot), which costs one extra frame word (sub sp,#0x24
+instead of #0x20, push {r4..} instead of push {r3,r4..}) and shifts the
+whole tail by two bytes.  Tried, all producing the same allocation:
+  - di/dj declared in both orders, with and without `register` on di;
+  - dst/src assigned in both orders;
+  - the shared *(u32 *)(base + dj) argument as a named local `t` and
+    respelled at each of the three 0x45334/0x45374/0x45730 call sites;
+  - dx/dy declared before and after dj/dst (stack-order idiom);
+  - ox/oy as (s16)(dx * 8) vs. a single interleaved pair.
+Consequence: the compiler schedules `lsls r0, r7, #0x13` (dx*8 folded with
+the s16 cast off the live register) where the original does
+`ldr r0,[sp,#4]; lsls r2,r0,#3; ... lsls r0,r2,#0x10; asrs r0,r0,#0x10`,
+i.e. reads dx back from the slot.  Getting dx and dy onto the stack, which
+is what forces that split shift pair, is the lever this needs.
+The 18 relocations all resolve (label class), so the function is not
+evidence-blocked: it is a pure codegen near miss, 20 bytes short.
+
+---- closest C ----
+/*
+ * unit:     no
+ * function: func_0202DD24
+ * address:  0x0202DD24
+ * packet:   pkt_0202DD24
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   sub_0202E430   0x0202E430  thumb
+ *   func_02045758  0x02045758  arm
+ *   func_02045760  0x02045760  arm
+ *   func_02045770  0x02045770  arm
+ *   func_02043814  0x02043814  arm
+ *   func_02045334  0x02045334  arm
+ *   func_02045374  0x02045374  arm
+ *   func_02045730  0x02045730  arm
+ *   func_02041B6C  0x02041B6C  arm
+ *   func_0204B454  0x0204B454  arm
+ *   func_0204B404  0x0204B404  arm
+ *   func_0204B898  0x0204B898  arm
+ *   func_0204B878  0x0204B878  arm
+ *   func_0204B3DC  0x0204B3DC  arm
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef signed short   s16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct Pt { s16 x; s16 y; };
+struct Ent { u32 pad[6]; u32 b0 : 1; u32 b1 : 1; };
+
+extern u32  sub_0202E430(u32 id);
+extern u32  func_02045730b(u32 a);
+extern u32  func_02045758(u32 a);
+extern u32  func_02045760(u32 a);
+extern u32  func_02045770(u32 a);
+extern void func_02043814(u32 a, u32 b);
+extern void func_02045334(u32 a);
+extern void func_02045374(u32 a);
+extern u32  func_02045730(u32 a);
+extern void func_02041B6C(void);
+extern void func_0204B454(void *h, struct Pt *p, u16 v);
+extern void func_0204B404(void *h, struct Pt *p, u16 v);
+extern u32  func_0204B898(void *h);
+extern void func_0204B878(void *h, u16 v);
+extern void func_0204B3DC(void *h, u32 v);
+
+void func_0202DD24(u8 *p, u32 i, u32 j)
+{
+    struct Pt pt;
+    s32 oy;
+    s32 ox;
+    u32 v;
+    u32 dj;
+    u8 *dst;
+    s32 dx;
+    s32 dy;
+    u8 *base = *(u8 **)(p + 0xc);
+    u32 di;
+    u8 *src;
+    u32 t;
+    s32 k;
+
+    di = i * 0x28;
+    dj = j * 0x28;
+    dst = base + dj;
+    src = base + di;
+
+    dx = (s32)func_02045758(*(u32 *)(base + dj)) -
+         (s32)func_02045758(*(u32 *)(base + di));
+    dy = (s32)func_02045760(*(u32 *)(base + dj)) -
+         (s32)func_02045760(*(u32 *)(base + di));
+    func_02043814(func_02045770(*(u32 *)(base + di)),
+                  func_02045770(*(u32 *)(base + dj)));
+
+    t = *(u32 *)(base + dj);
+    func_02045334(t);
+    func_02045374(t);
+    func_02045730(t);
+    func_02041B6C();
+
+    ox = (s16)(dx * 8);
+    oy = (s16)(dy * 8);
+
+    for (k = 0; k < 2; k++) {
+        v = sub_0202E430(func_02045730(*(u32 *)src));
+
+        func_0204B454(*(void **)(src + k * 4 + 8), &pt, (u16)v);
+        pt.x = (s16)(pt.x + ox);
+        pt.y = (s16)(pt.y + oy);
+        func_0204B404(*(void **)(dst + k * 4 + 8), &pt, (u16)v);
+        func_0204B878(*(void **)(dst + k * 4 + 8),
+                      (u16)func_0204B898(*(void **)(src + k * 4 + 8)));
+        func_0204B3DC(*(void **)(dst + k * 4 + 8),
+                      *(u32 *)(src + k * 4 + 0x20));
+    }
+
+    *(u8 *)(dst + 4) = *(u8 *)(src + 4);
+    ((struct Ent *)dst)->b0 = ((struct Ent *)src)->b0;
+    ((struct Ent *)dst)->b1 = ((struct Ent *)src)->b1;
+    for (k = 0; k < 2; k++) {
+        *(u32 *)(dst + k * 4 + 0x20) = *(u32 *)(src + k * 4 + 0x20);
+    }
+}
+re-verified 2026-09-21 by tools/match.py: DIFF, 308 bytes against 328, 255 concrete bytes out, 1.1p1
+
+
+================================================================
+APPENDED 2026-09-21, wave 5 (family pms_draw.c).
+================================================================
+
+The lever the previous section asked for -- "getting dx and dy onto the
+stack, which is what forces that split shift pair" -- is exactly right,
+and it is spelled `volatile`.  Declaring dx, dy AND dj volatile takes the
+file from 308 bytes / 255 concrete bytes out to 314 / 225, and drops the
+permuter's instruction-level score from 3835 to 2550.  With that, the
+whole call sequence from +0x16 onward is the original's instruction
+stream; what remains wrong is the stack SLOT assignment, not the code.
+
+  - `volatile s32 dx; volatile s32 dy;` alone: 310/328, 175 bytes out,
+    asm 3835.  This is what forces `ldr r0,[sp,#4]; lsls r2,r0,#3` in
+    place of the folded `lsls r0, r7, #0x13`.
+  - adding `volatile u32 dj`: 314/328, 225 bytes out, asm 2550, and the
+    original's `ldr r0,[sp,#0xc]` reload before each `ldr r0,[r6,r0]`
+    appears.  BEST POINT.
+  - `volatile u32 di` instead of dj: asm 5625, much worse -- di really
+    does live in a register, as the previous section said.
+  - `volatile` on `dst` as well: no change at all from the dx/dy point.
+
+Remaining residue at the best point: the original lays dy at sp+0x00, dx
+at sp+0x04, dst at sp+0x08 and dj at sp+0x0c; the compile puts dj at
+sp+0x18, dx at sp+0x14, dy at sp+0x10 and dst at sp+0x00, so every slot
+reference is wrong by a constant and the tail is fourteen bytes short.
+Re-ordering the four declarations (both directions, and with dst moved
+between them) does not move them: the compiler assigns the volatile
+group its own run above the non-volatile locals regardless of source
+order, which is what defeats
+docs/idioms/local-declaration-order-is-stack-order.md here.
+
+Permuter from the best point: hill 500 reached asm 1845 at 326/328 with
+`volatile-add(i)`, but that mutation takes the address of a parameter and
+opens the function with `push {r0,r1,r2,r3}` (the home-area idiom), which
+the original does not have -- a scorer artefact, not a real improvement.
+A second hill round reached 328/328 exactly, at asm 2380 and 302 bytes
+out, and the emitted source does not re-parse (the permuter wrote a
+`temp` of a cast expression that mwccarm rejects).  Neither is progress
+over the 314/2550 point below.
+
+What this still needs: a spelling that puts the three volatile locals in
+the LOW stack slots.  A candidate not tried for lack of budget is a
+single volatile struct holding dy/dx/dst/dj in that order, which would
+give the group one base and a fixed internal layout.
+
+---- best source, 314 bytes against 328, 225 concrete bytes out, 1.1p1 ----
+/*
+ * unit:     no
+ * function: func_0202DD24
+ * address:  0x0202DD24
+ * packet:   pkt_0202DD24
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   sub_0202E430   0x0202E430  thumb
+ *   func_02045758  0x02045758  arm
+ *   func_02045760  0x02045760  arm
+ *   func_02045770  0x02045770  arm
+ *   func_02043814  0x02043814  arm
+ *   func_02045334  0x02045334  arm
+ *   func_02045374  0x02045374  arm
+ *   func_02045730  0x02045730  arm
+ *   func_02041B6C  0x02041B6C  arm
+ *   func_0204B454  0x0204B454  arm
+ *   func_0204B404  0x0204B404  arm
+ *   func_0204B898  0x0204B898  arm
+ *   func_0204B878  0x0204B878  arm
+ *   func_0204B3DC  0x0204B3DC  arm
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef signed short   s16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct Pt { s16 x; s16 y; };
+struct Ent { u32 pad[6]; u32 b0 : 1; u32 b1 : 1; };
+
+extern u32  sub_0202E430(u32 id);
+extern u32  func_02045730b(u32 a);
+extern u32  func_02045758(u32 a);
+extern u32  func_02045760(u32 a);
+extern u32  func_02045770(u32 a);
+extern void func_02043814(u32 a, u32 b);
+extern void func_02045334(u32 a);
+extern void func_02045374(u32 a);
+extern u32  func_02045730(u32 a);
+extern void func_02041B6C(void);
+extern void func_0204B454(void *h, struct Pt *p, u16 v);
+extern void func_0204B404(void *h, struct Pt *p, u16 v);
+extern u32  func_0204B898(void *h);
+extern void func_0204B878(void *h, u16 v);
+extern void func_0204B3DC(void *h, u32 v);
+
+void func_0202DD24(u8 *p, u32 i, u32 j)
+{
+    struct Pt pt;
+    s32 oy;
+    s32 ox;
+    u32 v;
+    volatile u32 dj;
+    u8 *dst;
+    volatile s32 dx;
+    volatile s32 dy;
+    u8 *base = *(u8 **)(p + 0xc);
+    u32 di;
+    u8 *src;
+    u32 t;
+    s32 k;
+
+    di = i * 0x28;
+    dj = j * 0x28;
+    dst = base + dj;
+    src = base + di;
+
+    dx = (s32)func_02045758(*(u32 *)(base + dj)) -
+         (s32)func_02045758(*(u32 *)(base + di));
+    dy = (s32)func_02045760(*(u32 *)(base + dj)) -
+         (s32)func_02045760(*(u32 *)(base + di));
+    func_02043814(func_02045770(*(u32 *)(base + di)),
+                  func_02045770(*(u32 *)(base + dj)));
+
+    t = *(u32 *)(base + dj);
+    func_02045334(t);
+    func_02045374(t);
+    func_02045730(t);
+    func_02041B6C();
+
+    ox = (s16)(dx * 8);
+    oy = (s16)(dy * 8);
+
+    for (k = 0; k < 2; k++) {
+        v = sub_0202E430(func_02045730(*(u32 *)src));
+
+        func_0204B454(*(void **)(src + k * 4 + 8), &pt, (u16)v);
+        pt.x = (s16)(pt.x + ox);
+        pt.y = (s16)(pt.y + oy);
+        func_0204B404(*(void **)(dst + k * 4 + 8), &pt, (u16)v);
+        func_0204B878(*(void **)(dst + k * 4 + 8),
+                      (u16)func_0204B898(*(void **)(src + k * 4 + 8)));
+        func_0204B3DC(*(void **)(dst + k * 4 + 8),
+                      *(u32 *)(src + k * 4 + 0x20));
+    }
+
+    *(u8 *)(dst + 4) = *(u8 *)(src + 4);
+    ((struct Ent *)dst)->b0 = ((struct Ent *)src)->b0;
+    ((struct Ent *)dst)->b1 = ((struct Ent *)src)->b1;
+    for (k = 0; k < 2; k++) {
+        *(u32 *)(dst + k * 4 + 0x20) = *(u32 *)(src + k * 4 + 0x20);
+    }
+}
+
+re-verified 2026-09-21 by tools/match.py: DIFF, 314 bytes against 328, 225 concrete bytes out, 1.1p1
+
+================================================================
+APPENDED 2026-09-23, wave 12 (family pms_draw.c): 225 -> 8 bytes out,
+size-exact, NO volatile.
+================================================================
+
+The volatile locals of the section above were imitating ordinary spills.
+A plain rewrite gets the whole instruction stream right:
+
+  - cache the element base once, `e = p->elems`, and read the handles as
+    `e[j].handle` / `e[i].handle` (the image indexes `[r6, dj]` and
+    `[r6, di]` off one base; re-reading p->elems costs 222 bytes);
+  - `src = &e[i]` BEFORE `dst = &e[j]` (the other order is 75 out);
+  - NO ox/oy locals: the loop body is `pt.x += dx * 8; pt.y += dy * 8;`.
+    The compiler hoists `dx * 8` (the lone `lsls r2, r0, #3`) and narrows
+    it separately (`lsls #16; asrs #16`), which is exactly the unfolded
+    shift pair the section above attributed to volatile.  Spelled as
+    `ox = (s16)(dx * 8)` it folds to `lsls #19; asrs #16` and double-narrows;
+  - the three unlabelled setters after the function (0x0202DE5C,
+    0x0202DE64, 0x0202DE68) are now src/matched/unit_0202DE5C.c; they are
+    why the listing extent reads 328 against the real 312.
+
+RESIDUE, 8 bytes: two spill slots swapped.  The image puts dy at sp+0,
+dx at sp+4 and the CSE temporary &e[j] (dst) at sp+8; the compile puts
+dst at sp+0 and dy at sp+8.  dx/dy follow declaration order (declare dy
+before dx for the image's pair), but the dst temporary takes sp+0 under
+every one of the 24 orders of {src, dst, dx, dy}, 30 random orders of all
+nine locals, block scoping of dst or of dx/dy, dst assigned late, dst
+removed in favour of e[j] in the loop, dead uses and self-assignments of
+dst, dx/dy as a struct or an array (split back to scalars), and every
+width of dx/dy and of the func_02045758/60 return types.  ../2.0/sp2 is
+304 bytes, 226 out.
+
+  permuter.py --mode hill --budget 600 --focus dst,dx,dy,src,e: no single
+      mutation improves (176 tried).
+  permuter.py --mode hill --budget 800 --types and --mode anneal
+      --budget 1500: both walk to size=328 volatile-parameter candidates
+      (the long listing extent rewards the size gap); nothing at 310 beats
+      8 bytes.
+
+  best      DIFF   asm=980   bytes-out=8    size=310/328   (hill baseline, no mutation improves)
+
+/* best source, 310 bytes against 310 (listing extent 328), 8 concrete bytes out, dsi/1.1p1 -O4,p */
+/*
+ * function: func_0202DD24
+ * address:  0x0202DD24
+ * packet:   pkt_0202DD24
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF (8 bytes: dst/dy spill slots swapped)
+ * symbols:
+ *   sub_0202E430   0x0202E430  thumb
+ *   func_02045758  0x02045758  arm
+ *   func_02045760  0x02045760  arm
+ *   func_02045770  0x02045770  arm
+ *   func_02043814  0x02043814  arm
+ *   func_02045334  0x02045334  arm
+ *   func_02045374  0x02045374  arm
+ *   func_02045730  0x02045730  arm
+ *   func_02041B6C  0x02041B6C  arm
+ *   func_0204B454  0x0204B454  arm
+ *   func_0204B404  0x0204B404  arm
+ *   func_0204B898  0x0204B898  arm
+ *   func_0204B878  0x0204B878  arm
+ *   func_0204B3DC  0x0204B3DC  arm
+ */
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef signed short   s16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct Pt { s16 x; s16 y; };
+struct PmsFlags { u32 b0 : 1; u32 b1 : 1; u32 b2 : 1; u32 rest : 29; };
+struct PmsElem {
+    void *handle;
+    u8    live;
+    u8    pad05[3];
+    void *actor[2];
+    s32   x;
+    s32   y;
+    struct PmsFlags flags;
+    u32   unk1c;
+    u32   enabled[2];
+};
+struct PmsDraw { u8 pad[0xc]; struct PmsElem *elems; };
+
+extern u32  sub_0202E430(u32 id);
+extern s32  func_02045758(void *h);
+extern s32  func_02045760(void *h);
+extern u32  func_02045770(void *h);
+extern void func_02043814(u32 a, u32 b);
+extern void func_02045334(void *h);
+extern void func_02045374(void *h);
+extern u32  func_02045730(void *h);
+extern void func_02041B6C(void);
+extern void func_0204B454(void *a, struct Pt *p, u16 v);
+extern void func_0204B404(void *a, struct Pt *p, u16 v);
+extern u16  func_0204B898(void *a);
+extern void func_0204B878(void *a, u16 v);
+extern void func_0204B3DC(void *a, u32 v);
+
+void func_0202DD24(struct PmsDraw *p, u32 i, u32 j)
+{
+    struct PmsElem *src;
+    struct PmsElem *dst;
+    s32 dy;
+    s32 dx;
+    u32 v;
+    struct Pt pt;
+    int k;
+    void *h;
+    struct PmsElem *e;
+
+    e = p->elems;
+    src = &e[i];
+    dst = &e[j];
+    dx = func_02045758(e[j].handle) - func_02045758(e[i].handle);
+    dy = func_02045760(e[j].handle) - func_02045760(e[i].handle);
+    func_02043814(func_02045770(e[i].handle), func_02045770(e[j].handle));
+    h = e[j].handle;
+    func_02045334(h);
+    func_02045374(h);
+    func_02045730(h);
+    func_02041B6C();
+
+    for (k = 0; k < 2; k++) {
+        v = sub_0202E430(func_02045730(src->handle));
+        func_0204B454(src->actor[k], &pt, v);
+        pt.x += dx * 8;
+        pt.y += dy * 8;
+        func_0204B404(dst->actor[k], &pt, v);
+        func_0204B878(dst->actor[k], func_0204B898(src->actor[k]));
+        func_0204B3DC(dst->actor[k], src->enabled[k]);
+    }
+    dst->live = src->live;
+    dst->flags.b0 = src->flags.b0;
+    dst->flags.b1 = src->flags.b1;
+    for (k = 0; k < 2; k++) {
+        dst->enabled[k] = src->enabled[k];
+    }
+}
+
+================================================================
+APPENDED 2026-09-23, wave 13 (family pms_draw.c): 8 holds
+================================================================
+
+/* best source, 310 bytes against 310 (listing extent 328), 8 concrete bytes out, dsi/1.1p1 -O4,p */
+(the wave 12 source above, unchanged)
+
+New measurements, none below 8:
+  - i/j parameter widths, u32/int/u16/u8/s16 each (25 cells): all 8;
+  - dst defined as `&e[j]`, `e + j`, `dst = e; dst += j;`, `dst = e; dst =
+    dst + j;`, and a byte-offset cast, crossed with three declaration orders
+    of src/dst/dx/dy (15 cells): 8 or 10;
+  - src and dst both dropped for e[i]/e[j] (340/332), only dst dropped
+    (326/304), only src dropped (330/295);
+  - ../2.0/sp2: 304 bytes.
+Reading of the residue, for the next lane: in the image the four spilled
+values dj, dst, dx, dy take slots 0xC, 8, 4, 0 in exactly the order they are
+first stored; the compile gives dst slot 0 and dx/dy 4/8, i.e. the compile
+treats dst as a value created after dy (a copy-propagated / rematerialised
+address temp) while the image keeps it a named local created second.
+Nothing tried makes the front end keep `dst` as a variable.
+
+re-verified 2026-09-23 by tools/match.py: DIFF, 310 bytes against 328, 8 concrete bytes out, 1.1p1
+
+================================================================
+APPENDED 2026-09-23, wave 14 (pms_draw/bmp_win/bmp_oam lane): CLOSED.
+================================================================
+
+EXACT* in src/matched/func_0202DD24.c (310 bytes; the * is the listing
+extent running over the three setters of src/matched/unit_0202DE5C.c).
+From the wave-12 source (8 bytes, dst/dy slots swapped), three changes:
+  - handles read as src->handle / dst->handle instead of e[i]/e[j]: the
+    compiler still folds them to `ldr r0,[r6,r7]` / `ldr r0,[r6,dj]`, but
+    dst now stays a named value and takes the image's sp+8 (25 out, the
+    rest an r4/r5 swap and the dx/dy pair);
+  - no `e` local, src = &p->elems[i]; dst = &p->elems[j]; (same 25);
+  - dx declared before dy (21 out: only r4/r5 left, src vs the call temps);
+  - the loop counter `int k` declared FIRST, ahead of src: EXACT.  Also
+    EXACT with k declared after h (last), or k and h both first; with src
+    declared ahead of k, src takes r4 and the temps/k r5.
+The permuter (hill 800 from the 21-byte point) walked to 328-byte volatile
+candidates (the long listing extent rewards the size gap) and missed it;
+the lever was the declaration position of the loop counter.

@@ -1,0 +1,37 @@
+/*
+ * function: FIELD_PLAYER_NOGRID_CheckSlowFromTurn
+ * address:  0x021A61B0
+ * packet:   pkt_ov021_021A61B0
+ * region:   ov021
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT*
+ *
+ * 
+ *
+ * symbols:
+ *   FLDMMDL_CheckPossibleAcmd  0x0216D3CC  thumb  ov010
+ *   FIELD_PLAYER_NOGRID_CheckSlowFromStand  0x021A607C  thumb  ov021
+ *   FIELD_PLAYER_NOGRID_CheckSlowStep  0x021A60DC  thumb  ov021
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+extern int FLDMMDL_CheckPossibleAcmd(int a0);
+extern int FIELD_PLAYER_NOGRID_CheckSlowFromStand(void *a, void *b, int c, int d, u16 e, int f);
+extern int FIELD_PLAYER_NOGRID_CheckSlowStep(void *a, void *b, int c, int d, int e, int f);
+
+int FIELD_PLAYER_NOGRID_CheckSlowFromTurn(void *a, void *b, int c, int d, u16 e, int f)
+{
+    if (FLDMMDL_CheckPossibleAcmd((int)b) == 0) {
+        return 0;
+    }
+    if (e == 9) {
+        return FIELD_PLAYER_NOGRID_CheckSlowFromStand(a, b, c, d, e, f);
+    }
+    return FIELD_PLAYER_NOGRID_CheckSlowStep(a, b, c, d, e, f);
+}

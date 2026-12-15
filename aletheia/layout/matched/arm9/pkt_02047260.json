@@ -1,0 +1,164 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02047260",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "G3D_SYSTEM_AllocTexVramKeys",
+   "address": "0x02047260",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047260.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_AllocPlttVramKey",
+   "address": "0x020472F8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020472F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02047348",
+   "address": "0x02047348",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02047348.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "G3D_SYSTEM_IsTextureInVram",
+    "G3D_SYSTEM_GetTexVramKey",
+    "G3D_SYSTEM_GetPlttVramKey"
+   ],
+   "addresses": [
+    "0x02047348",
+    "0x02047388",
+    "0x020473B8"
+   ]
+  },
+  {
+   "name": "G3D_SYSTEM_GetTexDataAddr",
+   "address": "0x020473D8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020473D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetPlttDataAddr",
+   "address": "0x020473EC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020473EC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetRenderMdlRes",
+   "address": "0x0204754C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204754C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetRenderTexRes",
+   "address": "0x02047554",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047554.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetRenderObj",
+   "address": "0x0204755C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204755C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetObjectRender",
+   "address": "0x02047788",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047788.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetObjectAnime",
+   "address": "0x02047790",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047790.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetObjectAnimeCount",
+   "address": "0x0204779C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204779C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_EnableObjectAnime",
+   "address": "0x020477A4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020477A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

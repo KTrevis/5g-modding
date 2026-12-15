@@ -1,0 +1,331 @@
+docs/notes/func_02069BA0.c.txt
+
+2026-09-21 -- pkt_020694D8, func_02069BA0 (0x02069BA0, 96 code bytes; the
+listing extent runs 116 because the follower at 0x02069C00 is unlabelled).
+
+VERDICT: DIFF, 96/96 bytes compiled, 14 concrete bytes wrong, SAME SIZE.
+Not filed as a source; recorded here.
+
+What the function is: an MSB-first bit reader over the 6-byte cursor object
+{u8 *cur; signed char have; unsigned char acc;}. `n` bits are peeled off the
+8-bit accumulator at +0x05, whose remaining count is the signed byte at
++0x04; on a short accumulator it pulls the next input byte, recurses for the
+shortfall and ORs the already-taken high bits back on. The tail mask is
+`acc & (u32)(mask >> (8 - n))` with `mask` a signed 32-bit local holding
+0xff -- that spelling, and only that spelling, gives the original's
+`mov r1, #0xff` / `and r0, r2, r1, asr r0` pair; `~0`, `0xff` as an unsigned
+constant and `(signed char)0xff` all give `mvn r1, #0` instead.
+
+The C below is byte-correct at every instruction; what is wrong is TWO
+SCHEDULING DECISIONS, each a swapped adjacent pair, 8 bytes total:
+
+  +0018/+001C  original  lsrge r2, r4, r1 ; strbge r1, [r0, #4]
+               compiled  strbge r1, [r0, #4] ; lsrge r2, r4, r1
+  +0038/+003C  original  mov r1, r6 ; mov r2, #8
+               compiled  mov r2, #8 ; mov r1, r6
+
+i.e. the image computes the shift before committing the new bit count, and
+materialises the recursive call's argument before the literal 8; 1.1p1 -O4,p
+does both the other way round.
+
+Spellings measured under dsi/1.1p1 -O4,p -proc arm946e, all 96 bytes and all
+the same 14 wrong bytes:
+  - shift then store, store then shift, and both via a shared `shortfall`
+    local;
+  - `b->have = (signed char)(have - n)` with an explicit narrowing cast;
+  - `have -= n` in place before the shift;
+  - hoisting `held << shortfall` into `acc` before `b->have = 8` so the OR
+    is `func_02069BA0(b, shortfall) | acc`.
+An early-`return` in the then-branch instead of the merged `acc` is worse,
+not better: 112 bytes and 95 wrong (the two arms stop sharing the mask tail).
+
+Both differences are pure instruction ordering with identical size and
+register allocation, which is NOT the "kept branches"/"kept constants" shape
+that licenses a per-file front-end pin (docs/FRONTEND-PINS.md), so no
+compiler was swept. If a later wave establishes a scheduling tell for this
+family, this is the function to re-measure first.
+
+ALSO: 0x02069BA0's listing extent runs to 0x02069C14 because the leaf at
+0x02069C00 saves no lr and so carries no label. It is a 20-byte halfword
+post-increment reader over the same object's +0x00 cursor:
+    ldr r1,[r0] ; ldrh r2,[r1],#2 ; str r1,[r0] ; mov r0,r2 ; bx lr
+Worth seeding into layout/function_starts.txt (integrator's file).
+
+--- the C as measured ---
+
+typedef signed int s32;
+typedef unsigned int u32;
+typedef unsigned char u8;
+
+typedef struct Bits {
+    u8 *cur;
+    signed char have;
+    unsigned char acc;
+} Bits;
+
+u32 func_02069BA0(Bits *b, s32 n)
+{
+    s32 have;
+    u32 held;
+    s32 mask;
+    s32 shortfall;
+    u8 *p;
+    u32 acc;
+
+    have = b->have;
+    held = b->acc;
+    mask = 0xff;
+    if (have >= n) {
+        acc = held >> (have - n);
+        have = have - n;
+        b->have = have;
+    } else {
+        shortfall = n - have;
+        p = b->cur;
+        b->cur = p + 1;
+        b->acc = *p;
+        acc = held << shortfall;
+        b->have = 8;
+        acc = func_02069BA0(b, shortfall) | acc;
+    }
+    return acc & (u32)(mask >> (8 - n));
+}
+
+==============================================================================
+Appended 2026-09-21 (closer lane, wave 20)
+==============================================================================
+
+The C above was REPRODUCED exactly: 96 bytes compiled, 14 concrete out, the
+two swapped adjacent pairs at +0018/+001C and +0038/+003C, under `--cc 1.1p1`.
+New spellings tried this pass, all 96 bytes unless noted:
+  - the `b->have = 8` store spelled through a named `s32 eight = 8;` local
+    declared last (14);
+  - the recursive call's result bound to a named `u32 sub` local declared
+    after `acc`, with `acc = sub | acc;` as a separate statement (14);
+  - the parameter `n` overwritten with `shortfall` and the call written
+    `func_02069BA0(b, n)` (25, worse);
+  - the then-arm as `have = have - n; acc = held >> have; b->have = have;`
+    (14) and as `have -= n; acc = held >> have; b->have = (signed char)have;`
+    (14);
+  - the then-arm reading the just-stored count back through
+    `*(volatile signed char *)&b->have` (100 bytes, SIZE -- the re-read is
+    emitted, which the image does not do).
+ONE `--cc ../2.0/sp2` probe was run this pass, because the +0038/+003C pair is
+the constant-materialisation-order shape that FRONTEND-PINS records for
+func_020713A4 and func_02071EFC.  It is NOT a pin: ../2.0/sp2 gives 100 bytes
+(a SIZE miss) with 79 concrete out, much worse than 1.1p1's 96/14.  Do not
+probe the compiler on this function again.
+Floor stays 14.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, func_02069BA0.c:12: undefined identifier 'docs'
+
+
+==============================================================================
+2026-09-23, wave 16 (declaration-facts lane): 0x02069BA0 14 -> 8 (device), 0x02069C00 EXACT
+==============================================================================
+0x02069C00 (the unlabelled follower, now seeded) is filed EXACT:
+src/matched/func_02069C00.c, `u16 *p = (u16 *)b->cur; u16 v = *p++;
+b->cur = (u8 *)p; return v;`, shard pkt_02069BA0.
+
+0x02069BA0: the listing extent is now 96 (the follower is its own row).
+Callers (0x02068534, 0x02068550 ...) pass a stack Bits {cur, have = 0, acc
+= 0} and an int count; the prototype is right.  const u8 *cur (the input
+is only read), s32 return, Bits *const b / const s32 n: all 14.
+permuter anneal 2000 --types (seed 1609) found `volatile Bits *b`: the
++0x38/+0x3C pair (mov r1, r6 before mov r2, #8) comes out in the image's
+order, 8 left, only the then-arm pair (lsrge before strbge) still swapped.
+volatile on any single field is 14; four then-arm orders under the
+volatile parameter all 8; a second anneal from it (seed 1611) flat at 8.
+A volatile parameter is a device, not a reading, so this is not filed.
+/* best source, 96 bytes against 96, 8 concrete bytes out, dsi/1.1p1 (volatile device) */
+typedef signed int s32;
+typedef unsigned int u32;
+typedef unsigned char u8;
+
+typedef struct Bits {
+    u8 *cur;
+    signed char have;
+    unsigned char acc;
+} Bits;
+
+u32 func_02069BA0(volatile Bits *b, s32 n)
+{
+    s32 have;
+    u32 held;
+    s32 mask;
+    s32 shortfall;
+    u8 *p;
+    u32 acc;
+
+    have = b->have;
+    held = b->acc;
+    mask = 0xff;
+    if (have >= n) {
+        acc = held >> (have - n);
+        have = have - n;
+        b->have = have;
+    } else {
+        shortfall = n - have;
+        p = b->cur;
+        b->cur = p + 1;
+        b->acc = *p;
+        acc = held << shortfall;
+        b->have = 8;
+        acc = func_02069BA0(b, shortfall) | acc;
+    }
+    return acc & (u32)(mask >> (8 - n));
+}
+
+
+==============================================================================
+2026-09-23, wave 17 (clact_ties lane): 0x02069BA0 14 -> 6 without volatile
+==============================================================================
+Lever: the two arms swapped, `if (have < n) { refill; recurse } else
+{ shift; store }`.  That alone puts the then-arm pair in the image's order
+(`lsrge` before `strbge`), 14 -> 6 with a plain `Bits *b`; with the
+wave-16 `volatile Bits *b` device it is EXACT (not filed, the volatile is
+still a device).  Left: `mov r2, #8` before `mov r1, r6` ahead of the
+recursive call.  Measured flat at 6: `*b->cur++` for the refill, the
+recursive call first in the OR, the shortfall as `n - have` at both uses,
+the stores after the shortfall; `b->have = 8` before the refill store is
+25.  All 720 declaration orders of the six locals: 6.  permuter anneal 800
+--types (seed 1701) from the source below: 6.
+/* best source, 96 bytes against 96, 6 concrete bytes out, dsi/1.1p1 (no volatile; EXACT with `volatile Bits *b`) */
+typedef signed int s32;
+typedef unsigned int u32;
+typedef unsigned char u8;
+
+typedef struct Bits {
+    u8 *cur;
+    signed char have;
+    unsigned char acc;
+} Bits;
+
+u32 func_02069BA0(Bits *b, s32 n)
+{
+    s32 have;
+    u32 held;
+    s32 mask;
+    s32 shortfall;
+    u32 acc;
+
+    have = b->have;
+    held = b->acc;
+    mask = 0xff;
+    if (have < n) {
+        shortfall = n - have;
+        b->acc = *b->cur++;
+        b->have = 8;
+        acc = (held << shortfall) | func_02069BA0(b, shortfall);
+    } else {
+        have -= n;
+        acc = held >> have;
+        b->have = have;
+    }
+    return acc & (u32)(mask >> (8 - n));
+}
+
+==============================================================================
+2026-09-24, wave 18 (ties_b lane): 6 holds (no volatile)
+==============================================================================
+From the wave 17 source, measured once each, all 96/96 and 6 out (the
+`mov r2, #8` still ahead of `mov r1, r6`): `have` reused as the shortfall;
+the shortfall computed after the refill store; the recursion as
+`acc = f(b, s); acc |= held << s;`; the refill as a static inline helper;
+`const u8 *cur`; `volatile` on the have field alone; dsi/1.2.
+/* best source, 96 bytes against 96, 6 concrete bytes out, dsi/1.1p1 -- the wave 17 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 19 (lane ties_c): 6 holds
+==============================================================================
+From the wave 17 source (1.1p1), all 96/96 and 6 out: `signed long s32` /
+`unsigned long u32` typedefs; `long shortfall`; `long n`; `shortfall =
+shortfall;` after the have store and after its definition.
+/* best source, 96 bytes against 96, 6 concrete bytes out, dsi/1.1p1 -- the wave 17 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 19 (lane nns_small_2): 6 holds
+==============================================================================
+From the wave 17 source (1.1p1), all 96/96 and 6 out: long on have, held,
+mask and acc one at a time (signed long / unsigned long); all 120
+declaration orders with long shortfall; dying-local reuse for the constant
+8 (have = 8 then b->have = have, before and after the refill read; mask = 8
+with the 0xff inline); shortfall block-scoped. mask computed up front as
+0xff >> (8 - n) is 92 bytes. permuter anneal 1500 --types (seed 2952) from
+the long-shortfall source: best 6.
+/* best source, 96 bytes against 96, 6 concrete bytes out, dsi/1.1p1 -- the wave 17 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 19 (lane dying_local): 6 holds
+==============================================================================
+From the wave 17 source (1.1p1), all 96/96 and 6 out (`mov r2, #8` still
+ahead of `mov r1, r6`), 6 measurements: the refill byte read into the dying
+`have` and then stored; the refill byte into `mask` (0xff inline); 8 into
+`acc` (dead before the call) then b->have = acc; the shortfall computed
+into `acc` and passed as the argument; the shortfall into `mask`; the
+shortfall into `have` plus 8 through `acc`. The pair is two argument
+set-up moves ahead of the call, and their order does not depend on which
+local holds either value. Permuter not run (nothing moved).
+/* best source, 96 bytes against 96, 6 concrete bytes out, dsi/1.1p1 -- the wave 17 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 19 (lane mechanisms): 6 holds
+==============================================================================
+From the wave 17 source (1.1p1), 12 measurements aimed at the evaluation
+order of the `mov r1, r6` / `mov r2, #8` pair (the 8 is the have store's
+value, not an argument):
+  - the argument through a temporary on the line before the call (s =
+    shortfall): 6; `(s32)(u32)shortfall`: 6; `shortfall + 0`: 6;
+  - the argument as `n - have` in a call-first `acc = f(b, n - have); acc
+    |= held << shortfall;`: 6;
+  - the refill byte through a u8 local: 6; the refill as `b->cur[0]; b->cur++`: 23;
+  - 8 as a non-literal expression `(signed char)(mask >> 5) + 1`: 6;
+    8 stored through `*(u8 *)&b->have`: 6;
+  - shortfall as `-(have - n)`: 100 bytes; shortfall assigned in the
+    condition `(shortfall = n - have) > 0`: 52;
+  - `volatile` on the acc field alone: 14;
+  - the whole recursive arm returning directly: 112 bytes.
+Nothing reorders the two moves; only the whole-struct volatile (wave 16) does.
+Permuter not run (nothing moved).
+/* best source, 96 bytes against 96, 6 concrete bytes out, dsi/1.1p1 -- the wave 17 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 20 (lane setaside_b): 6 holds
+==============================================================================
+From the wave 17 source (1.1p1), measured once each:
+  1  `signed char have` (s8 narrow local of the s8 field): 112/94
+  2  `u8 held` (narrow local of the u8 field): 96/7 (the ge-arm shift
+     becomes asr, held is promoted signed; the move pair is unchanged)
+  3  both: 112/94
+  4  `u32 shortfall`: 6
+  5  the refill through a block `u8 *p` with the cur store first: 6
+  6  permuter anneal 800 --types --arm, seed 4503: best 6
+Scheduler-after-allocation reading: the pair is two independent moves both
+ready after `ldrb r3, [r2]` (r2 holds cur and then the 8; r1 holds cur + 1
+and then the argument), so neither register contention orders them; the
+order is the scheduler's tie-break, which only the whole-struct volatile
+(wave 16) has moved.  Inverted guard (already inverted), missing return,
+doubled guard and region cast do not apply; the 8 as a variable was
+measured in wave 19 (6).
+/* best source, 96 bytes against 96, 6 concrete bytes out, dsi/1.1p1 -- the wave 17 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 21 (lane G): 0x02069BA0 CLOSED EXACT under ../2.0/sp2
+==============================================================================
+Identification: NitroSystem g2d internal/g2di_BitReader.c,
+NNSi_G2dBitReaderRead, with struct NNSiG2dBitReader {const u8 *src; s8
+availableBits; u8 bits; u8 padding_[2];} and the static inline
+BitReaderReload (reader->bits = *(reader->src)++; availableBits = 8).
+Written in the library's shape (ntrtwl/NitroSystem 071126 reconstruction):
+`val <<= lack; BitReaderReload(reader); val |= Read(reader, lack);` in the
+short arm, `val >>= (nAvl - nBits); availableBits = (s8)(nAvl - nBits);`
+in the else arm, `val &= 0xFF >> (8 - nBits);`.
+Measured (5 compiles), that source:
+  dsi/1.1p1   96/96, 6 out (the same mov r1,r6 / mov r2,#8 swap as before)
+  ../2.0/sp2  96/96, EXACT
+  ../2.0/sp1  96/96, EXACT
+  ../1.2/sp2  108 bytes, 95 out
+Filed src/matched/func_02069BA0.c with compiler ../2.0/sp2 (the NNS G2D
+schedule-tell pin of func_02062BAC / func_02062BF4); shard pkt_02069BA0
+verified twice, EXACT.  The waves 16-20 floor of 6 was the front end, not
+the source: the whole-struct volatile was the only 1.1p1 device that moved
+the pair.

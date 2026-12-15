@@ -1,0 +1,114 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02023A50",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "WIPE_SUB_ShutterStep",
+   "address": "0x02023A50",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02023A50.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "WIPE_SUB_ShutterExit",
+   "address": "0x02023AAC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02023AAC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "WIPE_SUB_WindowVisibleTask",
+   "address": "0x02023D94",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02023D94.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "WIPE_SUB_WindowInsideTask",
+   "address": "0x02023DA8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02023DA8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "WIPE_SUB_WindowOutsideTask",
+   "address": "0x02023DC4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02023DC4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PMSI_PARAM_ClearSentence",
+   "address": "0x0202428C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202428C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PMSI_PARAM_InitSentence",
+   "address": "0x020242A4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020242A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020242D8",
+   "address": "0x020242D8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020242D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PMSI_PARAM_SetDefaultSentence",
+    "PMSI_PARAM_SetDefaultGreeting"
+   ],
+   "addresses": [
+    "0x020242D8",
+    "0x02024344"
+   ]
+  }
+ ]
+}

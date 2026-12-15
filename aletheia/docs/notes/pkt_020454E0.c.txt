@@ -1,0 +1,291 @@
+pkt_020454E0 -- DIFF residue (2026-09-21, ARM lane)
+=================================================
+
+func_020454E0 @ 0x020454E0 (536 bytes, arm9, ARM) -- DIFF, exactly 2 bytes.
+
+The packet's only row.  The body is SOLVED: 536 compiled against the
+original's 536, all 9 relocation sites resolved (`label` for both callees),
+and 534 of 536 bytes identical including every one of the eight call
+sequences instruction for instruction, the `stm sp, {r1, r5}` argument
+merges at 0x02045558 and 0x02045680, and the epilogue.
+
+What it is: the eight border pieces of a window frame, drawn from a run of
+eight consecutive tile numbers and skipping the centre.  func_02041680 on
+the layer answers 1 for 8bpp (no palette bits) and anything else puts
+(pal & 0xf) << 12 into the top nibble of every tile number.  Each piece is
+one func_02041300 fill with mode 0x11, laid out around the configuration
+block's x/y at +3/+4 and its width/height at +7/+8:
+
+       base+0   base+1 (w wide)   base+2
+       base+3                     base+4    (h tall)
+       base+5   base+6 (w wide)   base+7
+
+The struct is the `struct Cfg` of src/matched/sub_02045374.c unchanged, and
+func_02041300's prototype is the one src/matched/func_0201F7A8.c pins:
+  void func_02041300(u32 index, u16 tile, u8 x, u8 y, u8 w, u8 h, u8 m);
+
+The source that reaches 534/536:
+
+    void func_020454E0(struct Cfg *cfg, u32 base, u32 pal)
+    {
+        u32 pn;
+
+        if (func_02041680(cfg->unk_02) != 1)
+            pn = (pal & 0xf) << 12;
+        else
+            pn = 0;
+
+        func_02041300(cfg->unk_02, (u16)(pn | base), (u8)(cfg->unk_03 - 1),
+                      (u8)(cfg->unk_04 - 1), 1, 1, 0x11);
+        func_02041300(cfg->unk_02, (u16)(pn | (base + 1)), cfg->unk_03,
+                      (u8)(cfg->unk_04 - 1), cfg->unk_07, 1, 0x11);
+        func_02041300(cfg->unk_02, (u16)(pn | (base + 2)),
+                      (u8)(cfg->unk_03 + cfg->unk_07), (u8)(cfg->unk_04 - 1),
+                      1, 1, 0x11);
+        func_02041300(cfg->unk_02, (u16)(pn | (base + 3)),
+                      (u8)(cfg->unk_03 - 1), cfg->unk_04, 1, cfg->unk_08, 0x11);
+        func_02041300(cfg->unk_02, (u16)(pn | (base + 4)),
+                      (u8)(cfg->unk_03 + cfg->unk_07), cfg->unk_04,
+                      1, cfg->unk_08, 0x11);
+        func_02041300(cfg->unk_02, (u16)(pn | (base + 5)),
+                      (u8)(cfg->unk_03 - 1), (u8)(cfg->unk_04 + cfg->unk_08),
+                      1, 1, 0x11);
+        func_02041300(cfg->unk_02, (u16)(pn | (base + 6)), cfg->unk_03,
+                      (u8)(cfg->unk_04 + cfg->unk_08), cfg->unk_07, 1, 0x11);
+        func_02041300(cfg->unk_02, (u16)(pn | (base + 7)),
+                      (u8)(cfg->unk_03 + cfg->unk_07),
+                      (u8)(cfg->unk_04 + cfg->unk_08), 1, 1, 0x11);
+    }
+
+Two levers that are load-bearing and worth keeping:
+  * the x/y/w/h fields must be re-read from cfg at EVERY call site, not
+    hoisted into locals.  The image emits a fresh `ldrb r0, [r8, #2]` for the
+    layer and fresh `ldrb`s for +3/+4/+7/+8 at all eight sites; hoisting them
+    reorders every argument build.
+  * the tile number must be narrowed with an explicit `(u16)` cast on the
+    whole `pn | (base + k)` expression.  That is the image's
+    `lsl r1, r1, #0x10` / `lsr r1, r1, #0x10` pair at each site; a `u16`
+    local instead narrows once and loses the pair.
+
+THE RESIDUE IS TWO BYTES AND IT IS REGISTER NAMING ONLY:
+
+  orig +0014  mov r6, r2            | mine +0014  mov r4, r2
+  orig +0028  lslne r0, r6, #0x1c   | mine +0028  lslne r0, r4, #0x1c
+
+i.e. the incoming `pal` parameter is copied to r6 in the image and to r4 in
+every compile.  Everything else, including the `lsrne r6, r0, #0x10` and
+`moveq r6, #0` that WRITE r6 two instructions later, is already identical:
+the image lets `pn` overwrite the register `pal` was copied into, and 1.1p1
+gives `pal` its own r4 and then still writes `pn` to r6.  The image's r4 and
+r5 are the loop-invariant constants 0x11 and 1, both defined AFTER the
+func_02041680 call, so the image's allocator reserved the two low
+callee-saved registers for them ahead of the parameter copy and 1.1p1 does
+not.
+
+SEVEN spellings measured, every one 536 bytes and exactly these same 2 bytes:
+  1. `u32 pn;` with the if/else (the source above)
+  2. assigning back into the parameter, `pal = (pal & 0xf) << 12; else pal = 0;`
+  3. a named `u32 pn = pal;` copy reassigned in both arms
+  4. the shift written as the image spells it, `(pal << 28) >> 16`
+  5. `u8 m = 0x11;` as a named local declared before pn
+  6. `u32 one = 1; u32 mode = 0x11;` both hoisted as named locals declared
+     before pn and passed at all eight sites
+  7. the call result bound to a local, `u32 d = func_02041680(...); if (d != 1)`
+  8. the third parameter declared `u16`, `u8` and `int` in turn
+Two further shapes are strictly WORSE and are recorded so they are not
+retried: `pn = 0;` as an initialiser with a bare `if` (80 bytes out, the zero
+is hoisted above the call) and inverting the test to `== 1` first (17 bytes
+out, the arms swap and the `cmp`/`mov r5,#1` pair reorders).
+
+NO PIN PROBE WAS SPENT.  This is not any of the three tells
+docs/FRONTEND-PINS.md authorises: there is no kept branch (the whole
+selection is predicated `lslne`/`lsrne`/`moveq` in the image AND in every
+compile), no constant materialised where 1.1p1 forwards a live register, and
+no re-read of a just-loaded chain.  It is the allocator's choice of scratch
+for one parameter copy, which the pin policy does not cover.  Whoever picks
+this up should chase the allocation, not the front end.
+
+Not filed anywhere: DIFF, by rule 6.  Two bytes from EXACT on a 536-byte
+function, and the packet has no other row.
+
+
+2026-09-21 -- closer pass, EIGHT further spellings, still exactly 2 bytes
+========================================================================
+
+Baseline from the note above reproduced verbatim: 536 bytes, 9 of 9
+relocations resolved, 2 concrete bytes differ, and they are the same two
+the note names (+0014 `mov r6,r2` vs `mov r4,r2`, +0028 `lslne r0,r6,#0x1c`
+vs `lslne r0,r4,#0x1c`).
+
+One correction to the note's diagnosis, measured here: the compile does NOT
+withhold r4 from the constant.  It materialises `mov r4, #0x11` at +0040
+exactly as the image does; `pal`'s copy merely dies at +0028 and the
+allocator reuses r4 for the constant four instructions later.  So the two
+values genuinely share r4 in the compile and share nothing in the image,
+which gives `pal` its own r6 that `pn` then overwrites.  The lever, if one
+exists, has to lengthen or re-rank the parameter copy's live range without
+changing any other byte -- nothing in these eight did.
+
+Spellings measured on this pass, all 536 bytes, all the same 2 bytes out
+unless noted:
+
+  9.  a named `u32 t;` for the func_02041680 result, declared AFTER `u32 pn;`
+  10. the same `u32 t;` declared BEFORE `u32 pn;` (the declaration-order
+      lever that closed 0x02020A58; it does nothing here)
+  11. the third parameter NAMED `pn` and reassigned in place, with the
+      if/else kept intact (`pn = (pn & 0xf) << 12;` / `pn = 0;`)
+  12. the same, with the shift written the image's way, `(pn << 28) >> 16`
+  13. a second copy local `u32 p2 = pal;` feeding the shift, `pn` separate
+  14. `base` declared `u16` (the caller at 0x021EB130 narrows it with
+      `lsls r1,#0x10 / lsrs r1,#0x10`, so this is the caller's own type)
+  15. `pal` declared `u8`
+  16. the layer index bound to `u32 lay = cfg->unk_02;` before the call
+  17. the whole selection as one ternary initialiser on `u32 pn`
+
+Two further shapes are WORSE and are recorded so they are not retried:
+  * `u32 pn = pal;` initialiser then `if (...==1) pn = 0; else pn = (pn&0xf)<<12;`
+    -- 17 bytes out, the arms swap exactly as the note's "invert the test"
+    entry already reports.
+  * hoisting the mask, `u32 q = pal & 0xf;` before the call with `pn = q<<12;`
+    -- 408 bytes out, the `and` is computed unconditionally above the call
+    and the whole predicated selection collapses.
+
+Also confirmed from the image: func_020454E0 takes exactly three arguments.
+The two call sites image-wide are `blx 0x020454E0` at 0x021EB134 (ov093) and
+0x021B68B4 (ov098); the ov093 site sets r0/r1/r2 only and leaves r3 holding
+an unrelated value from two calls earlier, so no fourth-argument spelling is
+available to try.
+
+Still DIFF, still not filed.  Verdict unchanged after seventeen measured
+spellings across three lanes: this is register allocation for one parameter
+copy, and no source-level shape reached from the solved body moves it.
+
+
+2026-09-21 -- closer lane, permuter pass with param-signedness.  Still 2 bytes.
+==============================================================================
+
+Baseline reproduced from the note above verbatim: 536 bytes, 9 of 9
+relocations resolved, exactly 2 concrete bytes out, and they are the same
+two (+0014 `mov r6,r2` vs `mov r4,r2`, +0028 `lslne r0,r6,#0x1c` vs
+`lslne r0,r4,#0x1c`).
+
+tools/permute.py run twice on the solved body, post-fix build (the tool now
+spends its full budget, per the Fixes section of docs/notes/permuter.md):
+
+  --mode hill   --budget 40 --seed 5   28 mutations available, 40 compiles
+  --mode random --budget 40 --seed 11  41 compiles
+
+Both best-of-ten tables are entirely 536 bytes / 2 mismatches; the only rows
+worse than baseline are `swap'|'`-family rewrites at 4.  THE NEW MUTATION
+WAS EXERCISED AND DOES NOTHING HERE: `param-signedness[base]`,
+`param-signedness[pal]` and `param-signedness[pn]` all appear in the
+rankings at 2, so the toggle the earlier field report nominated (and which
+closed func_02021F64 by hand) is now measured on this target and refuted.
+Spelling 18 of the note's series, in effect, and the first machine-generated
+one to cover all three declarations.
+
+Combined with the seventeen hand spellings across the three earlier lanes,
+this residue has now survived every source-level lever this project has:
+statement order, declaration order, parameter naming, parameter type,
+parameter signedness, const/volatile qualification, operand order on `+`,
+`&`, `|` and `!=`, ternary versus if/else, and the call result bound to a
+local.  Nothing reaches the allocator's choice of scratch for the one
+`pal` copy.
+
+Still DIFF, still not filed.  Recommendation unchanged and now stronger:
+this is not worth another source-permutation pass.  The next useful move, if
+any, is evidence about how 1.1p1 ranks the two low callee-saved registers
+when a parameter copy competes with a loop-invariant constant defined after
+a call -- a compiler-behaviour question, not a spelling question.
+re-verified 2026-09-21: no recoverable source in this note
+
+APPENDED 2026-09-23, wave 12 (bg_sys/bmp/bmp_win lane).  Still 2 bytes.
+  The bmp_win.c family header now exists (docs/families/bmp_win.h); the
+  config block is struct BmpWin there (+3/+4 are the tilemap x/y, +7/+8
+  the on-screen extent).
+  NEW MEASUREMENTS, all 536 bytes and the same 2 bytes unless noted:
+    * tools/permuter.py (the AST engine, not run on this function before):
+      --explain  r6 -> r4 x2, one register;  hill 800 --types: 278 single
+      mutations, none improves.
+    * ../2.0/sp2 on the best source: 600 bytes, 486 out (push list five
+      registers, constants rematerialised) -- refused.
+    * pal parameter u8/u16/u32/int x pn local u32/int: 2 (every u16 pn is
+      544 bytes).
+    * the selection as a static inline helper returning the palette bits:
+      if/else or else-first `!= 1` form 2; early `return 0` on `== 1`: 17;
+      u16 helper: 540/416.
+    * func_02041680 declared returning u8/u16/u32/int and taking u8/u32/int
+      (12 combinations): 2.  func_02041300 with a u8 layer: 2.
+    * pal reassigned in place as a ternary (2), `* 0x1000` (2),
+      `(pal << 12) & 0xf000` (7), the mask and shift as two statements (55).
+  Verdict unchanged: a 2-byte parameter-copy allocation tie.
+
+/* best source, 536 bytes against 536, 2 concrete bytes out, dsi/1.1p1 */
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+struct Cfg {
+    u8  pad_00[2];
+    u8  unk_02;
+    u8  unk_03;
+    u8  unk_04;
+    u8  unk_05;
+    u8  unk_06;
+    u8  unk_07;
+    u8  unk_08;
+    u8  unk_09;
+    u16 unk_0a;
+};
+extern u8 func_02041680(u32 layer);
+extern void func_02041300(u32 index, u16 tile, u8 x, u8 y, u8 w, u8 h, u8 m);
+void func_020454E0(struct Cfg *cfg, u32 base, u32 pal)
+{
+    u32 pn;
+
+    if (func_02041680(cfg->unk_02) != 1)
+        pn = (pal & 0xf) << 12;
+    else
+        pn = 0;
+
+    func_02041300(cfg->unk_02, (u16)(pn | base), (u8)(cfg->unk_03 - 1),
+                  (u8)(cfg->unk_04 - 1), 1, 1, 0x11);
+    func_02041300(cfg->unk_02, (u16)(pn | (base + 1)), cfg->unk_03,
+                  (u8)(cfg->unk_04 - 1), cfg->unk_07, 1, 0x11);
+    func_02041300(cfg->unk_02, (u16)(pn | (base + 2)),
+                  (u8)(cfg->unk_03 + cfg->unk_07), (u8)(cfg->unk_04 - 1),
+                  1, 1, 0x11);
+    func_02041300(cfg->unk_02, (u16)(pn | (base + 3)),
+                  (u8)(cfg->unk_03 - 1), cfg->unk_04, 1, cfg->unk_08, 0x11);
+    func_02041300(cfg->unk_02, (u16)(pn | (base + 4)),
+                  (u8)(cfg->unk_03 + cfg->unk_07), cfg->unk_04,
+                  1, cfg->unk_08, 0x11);
+    func_02041300(cfg->unk_02, (u16)(pn | (base + 5)),
+                  (u8)(cfg->unk_03 - 1), (u8)(cfg->unk_04 + cfg->unk_08),
+                  1, 1, 0x11);
+    func_02041300(cfg->unk_02, (u16)(pn | (base + 6)), cfg->unk_03,
+                  (u8)(cfg->unk_04 + cfg->unk_08), cfg->unk_07, 1, 0x11);
+    func_02041300(cfg->unk_02, (u16)(pn | (base + 7)),
+                  (u8)(cfg->unk_03 + cfg->unk_07),
+                  (u8)(cfg->unk_04 + cfg->unk_08), 1, 1, 0x11);
+}
+
+permuter best result line:
+    best      DIFF   asm=10    bytes-out=2    size=536/536
+
+APPENDED 2026-09-23, wave 14 (pms_draw/bmp_win/bmp_oam lane).  Still 2 bytes.
+  permuter.py --mode anneal --budget 2000 --types --jobs 4 on the best
+  source above (the first anneal run on this function): flat,
+  best DIFF asm=10 bytes-out=2 size=536/536.  Reading for the next lane:
+  the image gives pal and pn the SAME register (r6: `lslne r0, r6, #0x1c;
+  lsrne r6, r0, #0x10`), the compile keeps pal in r4 and reuses r4 for the
+  0x11 constant.  The closing lever of 0x0202DD24 in the same wave was the
+  declaration position of a local relative to the others; this function has
+  only one local (pn), so there is no equivalent ordering left to try.
+
+APPENDED 2026-09-23, wave 15 (gamedata/pms lane).  CLOSED, EXACT.
+  src/matched/func_020454E0.c.  Two levers together: the palette bits are
+  built in place in the pal parameter as two compound statements
+  (`pal &= 0xf; pal <<= 12;` / `pal = 0;`), which coalesces pal with the
+  result (r6), and base is a u16 parameter.  In-place alone is 536/55 (the
+  sixth and seventh calls reschedule); u16 base alone is 536/2.  Found by
+  permuter.py hill --types (type:p base u32->u16) from the in-place source.

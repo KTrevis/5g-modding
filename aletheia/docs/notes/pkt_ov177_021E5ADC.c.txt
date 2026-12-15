@@ -1,0 +1,91 @@
+/*
+ * function: func_021E5ADC
+ * address: 0x021E5ADC
+ * packet: pkt_ov177_021E5ADC
+ * region: ov177
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 own ARM9 callee arities/returns and observed narrow heap/truncated print x re-derived; 2 6940/6BE8 and 7E3C twins reread; 3 enum style/x improves 39 to17, enum helper style unchanged17, enum helper x and enum length worsen39; p and sys mutate, so const unsupported; 4 enum/inline argument and repeated-print idioms read; 5 fresh unfiltered idiom list and ov176/177 neighbors reread; prior permuter300 baseline322/39 agreed, invalid best rejected; not repeated.
+ * Residual: final retry exhausted; DIFF 322/324 B, 17 concrete bytes differ.
+ * Lever: Style and Position enums fix the long-lived scalar register rotation.
+ * Remaining difference is third print argument scheduling and 2-byte listing padding.
+ * Print x is explicitly sign-truncated to 16 bits; heap reloads ldrh at each allocator.
+ * Iteration 5 runs (three nonshrinks after improvement); check3 1 run.
+ * The late-difference wrapper was tested from the integer baseline (39 unchanged).
+ * No further manual sweep: final retry and nonshrinking budget exhausted.
+ * symbols:
+ *   func_02045B38 0x02045B38 arm
+ *   func_0201EC64 0x0201EC64 thumb
+ *   func_020457B0 0x020457B0 arm
+ *   func_02045738 0x02045738 arm
+ *   func_02045EC0 0x02045EC0 arm
+ *   func_0201EFA4 0x0201EFA4 thumb
+ *   func_0201F250 0x0201F250 thumb
+ *   func_0201D304 0x0201D304 thumb
+ *   func_02045770 0x02045770 arm
+ *   func_0201C6FC 0x0201C6FC thumb
+ *   func_02045808 0x02045808 arm
+ *   func_0201ED04 0x0201ED04 thumb
+ *   func_02045C04 0x02045C04 arm
+ */
+typedef unsigned int u32;
+typedef unsigned short u16;
+typedef short s16;
+typedef unsigned char u8;
+typedef enum { STYLE_ZERO=0 } Style;
+typedef enum { X_ZERO=0 } Position;
+typedef struct { struct Descriptor *win; u8 shown; u8 pad[3]; } Slot;
+struct MsgBank; struct U16Vec; struct WordSet; struct Descriptor; struct StrObj; struct PrintSys; struct MsgRec;
+extern struct MsgBank *func_02045B38(u32, u32, u32, u16);
+extern struct WordSet *func_0201EC64(u16);
+extern struct U16Vec *func_020457B0(u32, u16);
+extern u8 func_02045738(struct Descriptor *);
+extern void *func_02045EC0(struct MsgBank *, u32);
+extern void func_0201EFA4(struct WordSet *, u32, u32, u32, u32, u32);
+extern void func_0201F250(struct WordSet *, void *, void *);
+extern u32 func_0201D304(struct StrObj *, u32, u32);
+extern void *func_02045770(struct Descriptor *);
+extern void func_0201C6FC(struct PrintSys *, u32, s16, u32, void *, u32);
+extern void func_02045808(struct U16Vec *);
+extern void func_0201ED04(struct WordSet *);
+extern void func_02045C04(struct MsgRec *);
+static inline void print_slot(Slot *p, struct PrintSys *sys, u32 x, void *s, u32 style)
+{
+    func_0201C6FC(sys, (u32)func_02045770(p->win), (s16)x, 0, s, style);
+    p->shown = 1;
+}
+void func_021E5ADC(Slot *p, struct PrintSys *sys, Style style, u32 value, u32 other, u16 heap)
+{
+    Position x;
+    u32 length;
+    struct MsgBank *bank;
+    struct WordSet *fmt;
+    struct U16Vec *buf;
+    void *s1, *s2, *s3;
+    bank = func_02045B38(0, 2, 0xa3, heap);
+    fmt = func_0201EC64(heap);
+    buf = func_020457B0(0x20, heap);
+    x = (u16)(func_02045738(p->win) << 3);
+    s1 = func_02045EC0(bank, 2);
+    func_0201EFA4(fmt, 0, other, 8, 0, 1);
+    func_0201F250(fmt, buf, s1);
+    x -= (u16)func_0201D304((struct StrObj *)buf, style, 0);
+    print_slot(p, sys, x, buf, style);
+    func_02045808(s1);
+    s2 = func_02045EC0(bank, 0);
+    x -= (u16)func_0201D304(s2, style, 0);
+    print_slot(p, sys, x, s2, style);
+    func_02045808(s2);
+    s3 = func_02045EC0(bank, 1);
+    func_0201EFA4(fmt, 0, value, 8, 0, 1);
+    func_0201F250(fmt, buf, s3);
+    length = (u16)func_0201D304((struct StrObj *)buf, style, 0);
+    print_slot(p, sys, x - length, buf, style);
+    func_02045808(s3);
+    func_02045808(buf);
+    func_0201ED04(fmt);
+    func_02045C04((struct MsgRec *)bank);
+}

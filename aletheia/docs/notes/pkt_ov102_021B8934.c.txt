@@ -1,0 +1,55 @@
+/*
+ * function: func_021B8934
+ * address: 0x021B8934
+ * packet: pkt_ov102_021B8934
+ * region: ov102
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 own 78EC/8810 and ARM9 A8AC/A8F8/05728 full bodies, exact prototype types; 2 current7560/89B8 bound848; 3 typed Buffer achieved initial EXACT132 but own-arity correction DIFF109/128; 4 enum/typed-bound/struct idioms; 5 unfiltered idioms and scoped current neighbours reread.
+ * renewed: wave77 byte parameter DIFF54/128, typed Buffer initial EXACT132, three-argument protofix DIFF109/128; 3 one runs, no spent permuter repeated. Initial four-argument matched source and shard removed; initial exact and verify logs preserved in wave77 R5 scratch.
+ * lever: typed 848-byte Buffer count member keeps the bound address as a pointer spill; byte-pointer spelling stayed DIFF54/128.
+ * extent: clear848 and count halfword at846; ov1027560 allocates the containing 0x4a4 bytes and passes its +0x118 subobject.
+ * prototype: own ov102 func_021B8810 defines void(int,int,int); caller original021B899C loads d into r3 before BL021B89A2. Correct declaration removes d spill/load, yielding DIFF109/128 versus original132. Callee not edited; arity discrepancy parked.
+ * permuter: wave76 R25 types300 consumed; no search repeated.
+ * symbols:
+ *   func_02082BCC  0x02082BCC  arm
+ *   func_0200A8AC  0x0200A8AC  thumb
+ *   func_021B78EC  0x021B78EC  thumb  ov102
+ *   func_02005728  0x02005728  thumb
+ *   func_0200A8F8  0x0200A8F8  thumb
+ *   func_021B8810  0x021B8810  thumb  ov102
+  */
+extern void func_02082BCC(void *, int, unsigned int);
+struct Rec;
+extern int func_0200A8AC(struct Rec *);
+extern unsigned int func_021B78EC(void *, int);
+extern unsigned int func_02005728(unsigned int);
+extern unsigned int func_0200A8F8(struct Rec *, unsigned int);
+extern void func_021B8810(int, int, int);
+
+struct Buffer { unsigned char records[0x34e]; unsigned short count; };
+void func_021B8934(struct Buffer *a, void *b, struct Rec *c, int d)
+{
+    long i;
+    enum { BufferSize=0x350 } size;
+    size=BufferSize;
+
+    func_02082BCC(a, 0, size);
+    if (c == 0)
+        *(unsigned short *)((unsigned int)a + (size - 2)) = 0x1e;
+    else
+        *(unsigned short *)((unsigned int)a + (size - 2)) = func_0200A8AC(c);
+    for (i = 0; i < a->count; i++) {
+        int t = func_021B78EC(b, i);
+        int u;
+
+        if (c == 0)
+            u = func_02005728(2);
+        else
+            u = (func_0200A8F8(c, i) == 1);
+        func_021B8810((int)((unsigned int)a + (unsigned int)i * 0x1c), t, u);
+    }
+}

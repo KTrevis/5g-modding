@@ -1,0 +1,38 @@
+/*
+ * function: func_021DC8B4
+ * address: 0x021DC8B4
+ * packet: pkt_ov175_021DC8B4
+ * region: ov175
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 all four callees freshly rederived from own sources and DC738; 2 DC738 fixes manager path, no pair-store twin; 3 signed int pair and long pair/u16 heap DIFF10 (2/2 carried); 4 typed object inert, const improved15 to10, clear-before-y DIFF12 and named clear address DIFF10 (2/2 carried); 5 freshly reread idioms/neighbours no new twin. High retry named Pair unchanged DIFF10; first types300 stopped at79 with copy(m) and temp(q->y), one printed EXACT but rejected early y-read alias semantics; alias-safe port DIFF10. Iterations5/checks4, consecutive nonshrink3, first position3. No further iteration/C3/type pass.
+ * residual: ten concrete bytes at +0030/+0038/+003A..+0040; 84/84 and all five relocations resolve.
+ * rejected: q=(Pair *)(p+0x1224) makes q->y alias the x destination at p+0x1228. Original x store at 021DC8EC (+0038) precedes y load at 021DC8F0 (+003C). Permuter reads y before x store in C; no disjoint caller-domain proof, so no source/shard filed. Moving temp after x store preserves behavior but loses EXACT.
+ * symbols:
+ *   func_02034714 0x02034714 arm
+ *   d_021E2EF8 0x021E2EF8 data a1
+ *   func_02012944 0x02012944 thumb
+ *   func_0200853C 0x0200853C thumb
+ *   func_021B9800 0x021B9800 thumb ov114
+ */
+extern void func_02034714(const char *,int,const char *);
+extern const char d_021E2EF8[];
+extern void *func_02012944(void *);
+extern void *func_0200853C(void *);
+extern void *func_021B9800(unsigned,void *,unsigned);
+typedef struct { unsigned x,y; } Pair;
+void func_021DC8B4(char *p,const Pair *q,unsigned heap)
+{
+    void *m;
+    unsigned x,y;
+    if(*(int *)(p+0x121c)!=0) func_02034714(d_021E2EF8,0,d_021E2EF8);
+    m=func_021B9800(heap,func_0200853C(func_02012944(*(void **)(p+8))),*(unsigned *)(p+0x10));
+    x=q->x;
+    *(void **)(p+0x121c)=m;
+    *(unsigned *)(p+0x1228)=x;
+    y=q->y;
+    *(unsigned *)(p+0x122c)=y;
+    *(int *)(p+0x12c)=0;
+}

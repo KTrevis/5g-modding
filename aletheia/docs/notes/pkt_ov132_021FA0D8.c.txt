@@ -1,0 +1,69 @@
+/*
+ * function: func_021FA0D8
+ * address: 0x021FA0D8
+ * packet: pkt_ov132_021FA0D8
+ * region: ov132
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 5725C/A3A8 own definitions and ARM9 unit020056A0 random u32(u32) reread, scalar signed divider retained; 2 A4AC/A3A8/9FEC reread, no full twin; 3 u16 round with explicit byte step unchanged5; 4 scoped round and inline shuffle both unchanged5; 5 unfiltered directory/neighbours refreshed, stack object and scope/inline idioms read.
+ * wave78: FINAL retry exhausted; 4 one runs; best DIFF414/4165 retained. Both manual scheduling variants consumed. Prior P300 consumed, not repeated.
+ * Wave77: five runs; best DIFF414/416 five stack-slot bytes. New byte/unsigned row bases182/8; byte round unchanged5; signed byte round199; count struct unchanged5. Prior permuter300 not repeated.
+ * residue: round and row-times-12 spill slots exchange sp+4/sp+8 at +B0/D4/DC/114/118; compiled body 414, original extent 416 includes 2 alignment bytes.
+ * next: row-times-12 CSE and round homes remain exchanged; independent scalar home versus CSE creation order remains.
+ * division: retain scalar signed runtime helper on the admitted zero-total path.
+ * symbols:
+ *   func_0215725C 0x0215725C thumb ov010
+ *   func_02005728 0x02005728 thumb
+ *   func_021FA3A8 0x021FA3A8 thumb ov132
+ *   _s32_div_f 0x0209C0A4 arm
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+extern u8 func_0215725C(u8 *,int);
+extern unsigned func_02005728(unsigned);
+extern int _s32_div_f(int,int);
+extern void func_021FA3A8(char *,u8 *,unsigned);
+void func_021FA0D8(char *p,const char *ctx)
+{
+    u16 total=0;
+    u8 bag[60];
+    u8 weights[4];
+    u8 counts[4]={0,0,0,0};
+    u8 row,col;
+    u8 round;
+    u8 n=0,i,j,k;
+    for(i=0;i<4;i++) {
+        weights[i]=func_0215725C(*(u8 **)(ctx+20),i);
+        total+=weights[i];
+    }
+    for(i=0;i<4;i++) {
+        counts[i]=_s32_div_f(60*weights[i],total);
+        n+=counts[i];
+    }
+    while(n<60) { counts[func_02005728(4)]++; n++; }
+    {
+        u8 pos=0;
+        for(i=0;i<4;i++) for(j=0;j<counts[i];j++) {bag[pos]=i;pos++;}
+    }
+    for(round=0;round<3;round=(u8)(round+1)) for(i=0;i<60;i++) {
+        j=func_02005728(60);
+        k=bag[i];
+        bag[i]=bag[j];
+        bag[j]=k;
+    }
+    for(row=0;row<5;row++) for(col=0;col<12;col++) {
+        u8 idx=col+row*12;
+        *(u8 *)(p+idx*8+0x20a)=col+2;
+        *(u8 *)(p+idx*8+0x20b)=row;
+        *(u8 *)(p+idx*8+0x206)=bag[idx];
+        *(u8 *)(p+idx*8+0x205)=func_02005728(60)+1;
+        *(u8 *)(p+idx*8+0x204)=255;
+        if(col<2) func_021FA3A8(p,(u8 *)p+0x204+idx*8,3);
+        else if(col<4) func_021FA3A8(p,(u8 *)p+0x204+idx*8,2);
+        else if(col<6) func_021FA3A8(p,(u8 *)p+0x204+idx*8,1);
+        else func_021FA3A8(p,(u8 *)p+0x204+idx*8,0);
+    }
+}

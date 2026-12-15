@@ -1,0 +1,70 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov021",
+ "shard": "pkt_021BD1CC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "PLACE_NAME_LETTER_Update",
+   "address": "0x021BD1CC",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021BD1CC.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PLACE_NAME_LETTER_Start",
+   "address": "0x021BD1D4",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021BD1D4.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PLACE_NAME_LETTER_GetBmp",
+   "address": "0x021BD1DC",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021BD1DC.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PLACE_NAME_LETTER_SetVisible",
+   "address": "0x021BD1E4",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021BD1E4.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PLACE_NAME_LETTER_FreeWork",
+   "address": "0x021BD22C",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021BD22C.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

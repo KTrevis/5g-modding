@@ -1,0 +1,75 @@
+/*
+ * function: func_02178F8C
+ * address: 0x02178F8C
+ * packet: pkt_ov014_02178F8C
+ * region: ov014
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * prior-checks: 1 matched own callees confirm int error/state, u16 channel argument;
+ *   2 no body twin in ov014 neighbours; 3 u16 t and const Msg both DIFF101;
+ *   4 unsigned field addresses DIFF101, shared-store goto worse 144B/DIFF107;
+ *   5 re-read ov014 neighbours/idioms: no twin; no stack-object residue.
+ * residual: fresh 136/132 bytes DIFF101; global base hoists before Msg fields,
+ *   register webs swap; store block is not tail-merged, moving later bytes.
+ * history: prior raw m and cached g, u16/u32 locals, t reloads unchanged;
+ *   old note reported 136B extent, current listing extent is 132B.
+ * permuter: first budget300 types; emitted baseline DIFF101/136B agrees;
+ *   best DIFF104/136B rejected: copy(r->r_@10) reads r before assignment.
+ * Wave 76 R13 final retry: integer-spelled loaded work base gives 132B/
+ * DIFF91, but removes the original global-pointer reload after first store:
+ * rejected. Pair substructure, u16 normalized F1C return and enum t stay 91
+ * on that diagnostic candidate. Explicit base refresh restores the reload
+ * but is 136B/DIFF104. Unsigned-long a on original best stays 136B/DIFF101.
+ * Six fresh compiles; best C retained; no consumed permuter repeated.
+ * checks: 1 own 814C/8138/F1C bodies confirm arities and normalized
+ * u16 F1C result; 2 F1C callback twin reread; 3 distinct-long a compiled,
+ * const Msg already retained; 4 pointer-reread, store-tail and byte-return
+ * idioms reread, two manual base variants exhausted; 5 latest idiom list
+ * and current neighbours refreshed, no stack-object residue or rescue.
+ * next: missing common store join is still a branch/allocation wall.
+ * symbols:
+ *   g_021797A8 0x021797A8 data ov014 a4
+ *   func_0217814C 0x0217814C thumb ov014
+ *   func_02178138 0x02178138 thumb ov014
+ *   func_02178F1C 0x02178F1C thumb ov014
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef struct { u16 f0, err, f4, f6, channel, level; } Msg;
+extern u8 *g_021797A8;
+extern void func_0217814C(int);
+extern void func_02178138(int);
+extern int func_02178F1C(u16);
+void func_02178F8C(const Msg *m)
+{
+    u32 a;
+    u32 b;
+    u32 t;
+    int r;
+    if (m->err != 0) {
+        func_0217814C(m->err);
+        func_02178138(9);
+        return;
+    }
+    a = m->channel;
+    b = m->level;
+    t = *(u16 *)((u32)g_021797A8+0x1EAE);
+    if (t > b) {
+        *(u16 *)((u32)g_021797A8+0x1EAE) = b;
+        t = 1 << (a-1);
+        *(u16 *)((u32)g_021797A8+0x1EB0) = t;
+    } else if (t == b) {
+        t = (u16)(1 << (a-1)) | *(u16 *)((u32)g_021797A8+0x1EB0);
+        *(u16 *)((u32)g_021797A8+0x1EB0) = t;
+    }
+    r = func_02178F1C(a+1);
+    if (r == 0x18 && *(u32 *)((u32)g_021797A8+0x1E70) != 9) {
+        func_02178138(7);
+        return;
+    }
+    if (r != 2) func_02178138(9);
+}

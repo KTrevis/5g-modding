@@ -1,0 +1,62 @@
+/*
+ * function: ghiNewPost
+ * address:  0x021C23E4
+ * packet:   pkt_ov114_021C23E4
+ * region:   ov114
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * sdk:      ghiNewPost (ghttppost.o)
+ *
+ * Closed (w5_nm): the 7x4 byte-store loop is memset(post, 0, sizeof(GHIPost))
+ * through string.h, placed after the null check; mwccarm expands it inline and
+ * shares the zero with the early return.
+ *
+ * symbols:
+ *   gsimalloc                  0x0217EAB0  arm ov009
+ *   func_02184144                  0x02184144  arm ov009
+ *   gsifree                  0x0217EAE0  arm ov009
+ *   ghiPostDataFree                  0x021C235C  arm ov114
+ */
+
+#include "../arm9_sdk/libc/string.h"
+
+typedef enum { GHTTPFalse, GHTTPTrue } GHTTPBool;
+
+struct DArrayImplementation;
+
+typedef struct GHIPost {
+    struct DArrayImplementation *data;
+    void (*callback)(int, int, int, int, int, void *);
+    void *param;
+    GHTTPBool hasFiles;
+    GHTTPBool hasSoap;
+    GHTTPBool useDIME;
+    GHTTPBool autoFree;
+} GHIPost;
+
+extern void *gsimalloc(unsigned long size);
+extern struct DArrayImplementation *func_02184144(int elemSize, int numElemsToAllocate,
+                                                  void (*elemFreeFn)(void *));
+extern void gsifree(void *ptr);
+extern void ghiPostDataFree(void *elem);
+
+GHIPost *ghiNewPost(void)
+{
+    GHIPost *post;
+
+    post = (GHIPost *)gsimalloc(sizeof(GHIPost));
+    if (post == 0)
+        return 0;
+    memset(post, 0, sizeof(GHIPost));
+    post->autoFree = GHTTPTrue;
+    post->data = func_02184144(0x18, 0, ghiPostDataFree);
+    if (post->data == 0) {
+        gsifree(post);
+        return 0;
+    }
+    return post;
+}

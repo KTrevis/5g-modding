@@ -1,0 +1,310 @@
+=== DIFF residue for 0x0204BE84 (156 bytes) -- lane r2a-5
+/*
+ * unit:     no
+ * function: func_0204BE84
+ * address:  0x0204BE84
+ * packet:   pkt_0204BE84
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF  (documented near miss; src/matched/ refuses DIFF)
+ *
+ * symbols:
+ *   func_02065B74   0x02065B74  arm
+ *   func_0204BF28   0x0204BF28  arm
+ *   g_020A1418      0x020A1418  data
+ *   g_020A13F4      0x020A13F4  data
+ *
+ * Four signed-16 bit inputs scaled by 12 into the object's first four
+ * words, then the third word of the 12-byte table record is replaced by a
+ * 4-byte-table lookup before the three words land at +0x28/+0x2c/+0x34
+ * (+0x30 is deliberately left alone).
+ */
+
+typedef unsigned int u32;
+typedef signed short s16;
+
+typedef struct { u32 w0, w1, w2; } S12;
+
+typedef struct {
+    s16 f0;
+    s16 f2;
+    s16 f4;
+    s16 f6;
+    u32 f8;
+    u32 fC;
+} T;
+
+extern void func_02065B74(int a0, T *a1);
+extern void func_0204BF28(int a0);
+extern S12  g_020A1418[];
+extern u32  g_020A13F4[];
+
+void func_0204BE84(int a0, T *a1)
+{
+    S12 t;
+
+    func_02065B74(a0, a1);
+    *(int *)(a0 + 0x00) = (int)a1->f0 << 12;
+    *(int *)(a0 + 0x04) = (int)a1->f2 << 12;
+    *(int *)(a0 + 0x08) = (int)a1->f4 << 12;
+    *(int *)(a0 + 0x0c) = (int)a1->f6 << 12;
+    func_0204BF28(a0);
+    t = g_020A1418[a1->f8];
+    t.w2 = g_020A13F4[a1->fC];
+    *(int *)(a0 + 0x28) = (int)t.w0;
+    *(int *)(a0 + 0x2c) = (int)t.w1;
+    *(int *)(a0 + 0x34) = (int)t.w2;
+}
+
+=== end 0x0204BE84
+
+==============================================================================
+wave r8 lane small-1: 0x0204BF28 re-verified (the row named after this packet)
+==============================================================================
+
+0x0204BF28  20 code + 4 pool = 24 bytes, ARM, src/pending/func_0204BF28.c,
+            status MATCH, unchanged.
+
+  Recompiled 2026-09-19 (1.1p1, --arm): 24 = 24, 0 of 1 sites resolved -
+    +0014 ABS32 g_020A1388 -> unresolved: 020A1388 (data, from header) has no
+            witness outside 0204BF28..0204BF40
+
+  Own-pool wall, confirmed by a raw word scan of the whole arm9 region:
+  0x020A1388 occurs exactly once, at 0x0204BF3C, which is this function's own
+  pool word and therefore inside the compared range.  `literal` needs the word
+  at a different address, and `matched` needs an EXACT manifest entry that
+  reproduces the bytes defining the target - and 0x020A1388 is a plain data
+  table, which nothing compiles.  Same wall the park's header names for
+  src/matched/func_0204C8B8.c and 0x020A138C
+  (docs/notes/clact_c_fan_in_1_blockers.c.txt).  No cut helps: the pool word is
+  inside the 24 bytes the function occupies.
+
+  Marked in this lane's report as parked, class own-pool, with the verbatim
+  unresolved line above.  No further transcription spent on it.
+
+
+==============================================================================
+FAMILY WAVE (clact.c), 2026-09-21: 0x0204BE84 re-measured, all sites resolve
+==============================================================================
+
+Re-verified the body transcribed above under dsi/1.1p1 -O4,p --arm with the
+symbols: block filled in:
+
+  DIFF  compiled 160 bytes against the original's 164, 4 of 4 sites resolved
+    +0010 PC24  func_02065B74 -> [sole-ref x1]
+    +0048 PC24  func_0204BF28 -> [sole-ref x1]
+    +0098 ABS32 g_020A1418    -> [data_table x2]
+    +009C ABS32 g_020A13F4    -> [literal x4]
+  110 concrete bytes differ
+
+Worth noting for whoever takes this next: this row is NOT evidence-blocked.
+All four sites resolve today (func_02065B74 and func_0204BF28 both by the
+widened sole-ref/code class).  A byte-exact result is EXACT.  That is a change
+from when the body above was written.
+
+WHAT THE RESIDUE ACTUALLY IS.  Everything from +0x50 to the end is already
+byte-identical; the diff only looks total because the compile is FOUR BYTES
+SHORT and the two-column view shifts every later row by one instruction.  The
+whole residue is the first store block: the image hoists all four `ldrsh`
+loads and the four `lsl #12` above the first `str`, interleaved as
+
+    ldrsh f0 ; ldrsh f2 ; ldrsh f6 ; lsl ; lsl ; ldrsh f4 ; ldr f8 ; lsl ;
+    str ; lsl ; mov ; str ; str ; str
+
+-- note the f8 word load lands INSIDE the block, before the stores -- while
+every spelling tried emits the natural load/shift/store quartet four times.
+
+TRIED THIS WAVE, both worse or neutral:
+  * four named temporaries for the shifted values, the lever that took
+    func_0204D224 from 115 bytes to 2 (see
+    docs/notes/pkt_0204D18C.func_0204D224.c.txt).  Here it lets mwcc CSE the
+    shifts instead: 156 bytes, EIGHT short, 95 out.
+  * store order permuted so f6 precedes f4 (matching the image's load order):
+    160 bytes, 109 out.  One byte better than the baseline, i.e. noise.
+
+Next lever to try, untested: force the f8 load to happen before the stores by
+binding `g_020A1418[a1->f8]`'s index to a local ABOVE the four stores, so the
+`ldr r1,[r4,#8]` is scheduled into the block the way the image has it.  The
+volatile trick that closed func_0204D224 is NOT applicable here -- the four
+stores are already separate, there is no stm to break.
+
+------------------------------------------------------------------------------
+2026-09-21, second full attempt on 0x0204BE84 now that it can file as EXACT.
+------------------------------------------------------------------------------
+
+Thirteen levers measured. Floor unchanged at 110 out, 160 bytes compiled
+against the original's 164. All four relocation sites resolve.
+
+THE `volatile` LEVER THAT CLOSED func_0204D224 IS A NO-OP HERE, as this note
+predicted. Measured to be sure, one slot at a time and then all together:
+    volatile dest +0x00 / +0x04 / +0x08 / +0x0c  -> 110, 110, 110, 110
+    volatile src   f0 / f2 / f4 / f6             -> 110, 110, 110, 110
+    all four destinations volatile               -> 110
+Nine variants, all EXACTLY 110. The reason is structural: volatile works on
+func_0204D224 because it breaks an unwanted `stmib` merge, and here there is
+no merge to break -- the four stores are already separate instructions.
+
+POINTER-SPELLING LEVERS, also all exactly 110 (i.e. all no-ops):
+    stores through a local `int *p = (int *)a0`, as p[0..3]
+    the source struct reached through a local `T *q = a1`
+    the three tail stores through named u32 locals
+
+THE REAL DEFECT IS THE FOUR-BYTE SHORTFALL, i.e. ONE MISSING INSTRUCTION.
+The image carries `mov r0, r5` at +0x3c -- a0 re-materialised into r0 for the
+func_0204BF28 call while r5 still holds it -- and no spelling tried emits it.
+Everything from +0x50 onward is byte-identical once that shift is accounted
+for. Closing this row means finding what makes 1.1p1 keep a second live copy
+of a0 across the four stores; it is not reachable through volatile, through
+the store spelling, or through the pointer types.
+re-verified 2026-09-21 by tools/match.py: DIFF, 160 bytes against 164, 110 concrete bytes out, 1.1p1
+
+==============================================================================
+SECOND PASS (clact.c), 2026-09-22: 0x0204BE84 driven 110 -> 104, the missing
+`mov r0, r5` FOUND and reproduced.  Still DIFF.
+==============================================================================
+
+The previous section ends: "The image carries `mov r0, r5` at +0x3c ... and no
+spelling tried emits it.  Closing this row means finding what makes 1.1p1 keep
+a second live copy of a0 across the four stores; it is not reachable through
+volatile, through the store spelling, or through the pointer types."
+
+IT IS REACHABLE, and the answer is that a0 must be a TYPED STRUCT POINTER whose
++0x04 member is `volatile`, with the four stores written through it as field
+assignments.  The two ingredients together:
+
+  * a0 declared `D *` (a real struct) instead of `int`, so both callees take
+    `D *` and the stores are `a0->f00 = ...` rather than `*(int *)(a0 + 0)`;
+  * `volatile int f04;` on that struct, which is the func_0204D224 lever this
+    note explicitly predicted would be a no-op here.  It is NOT a no-op once
+    a0 is a struct pointer: with the raw `*(int *)(a0 + n)` spelling there is
+    indeed no merge to break, but with field assignments mwcc DOES merge
+    f00/f04 into an `stm r5, {r0, r3}`, and the volatile breaks that merge.
+
+Measured, from this note's own baseline:
+
+    this note's C (a0 as int, raw pointer stores)        160 bytes, 110 out
+    + four loads hoisted into named temporaries          156 bytes,  95 out
+        (the stm merge appears -- EIGHT short)
+    + a0 as `D *` with volatile +0x04, loads hoisted     160 bytes, 104 out
+        *** `mov r0, r5` PRESENT at +0x38, for the first time ***
+
+At that point the function is four bytes short of 164 and the residue is the
+ORDER of the four `ldrsh` loads.  The image is f0, f2, f6, f4 with the `lsl`s
+interleaved and `ldr r1, [r4, #8]` (the f8 word) landing INSIDE the block:
+
+    ldrsh f0 ; ldrsh f2 ; ldrsh f6 ; lsl ; lsl ; lsl ; ldrsh f4 ; ldr f8 ;
+    str ; lsl ; mov r0,r5 ; str ; str ; str
+
+ALL 24 ASSIGNMENT ORDERS of the four shifted temporaries were swept against the
+struct+volatile source.  The spread is 102-105 bytes out and it is FLAT: mwcc
+re-sorts the loads itself, exactly as docs/notes/pkt_0204D18C.func_0204D224.c.txt
+records for its own four temporaries ("the declaration ORDER of the four
+temporaries does not matter -- mwcc re-sorts the loads itself").  Binding the
+f8 index to a local above the stores -- the "next lever to try, untested" this
+note ends its FAMILY WAVE section on -- WAS tried this pass and costs a whole
+register (r6 pushed, 103 out): that lever is now spent, and negative.
+
+tools/permuter.py on the original 110-byte source reaches 84 out at the correct
+164 bytes via `type:ret-var(a0)` -- it makes the function `int` and appends
+`return a0;`, which forces the second live copy of a0 and therefore emits
+`mov r0, r5`.  That is a VALUABLE DIAGNOSTIC and a WRONG SOURCE: the image is
+void (it leaves r0 holding the last loaded word and never sets it at the
+epilogue), so the return must not be kept.  It is what pointed at "a0 needs a
+second live copy" as the real defect, which the struct+volatile spelling then
+delivers honestly.
+
+STATE: 160 bytes against 164, 104 out, all four sites resolved (func_02065B74
+and func_0204BF28 by sole-ref/code, g_020A1418 by data_table, g_020A13F4 by
+literal).  One instruction short.  The remaining question is narrow and well
+posed: what makes 1.1p1 emit the f4 load AFTER the first three shifts rather
+than with its siblings.  It is not the assignment order (24/24 swept, flat).
+
+/* best source, 160 bytes against 164, 104 concrete bytes out, dsi/1.1p1 -O4,p */
+/*
+ * function: func_0204BE84
+ * address:  0x0204BE84
+ * packet:   pkt_0204BE84
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   func_02065B74  0x02065B74  arm
+ *   func_0204BF28  0x0204BF28  arm
+ *   g_020A1418     0x020A1418  data
+ *   g_020A13F4     0x020A13F4  data
+ */
+
+typedef unsigned char u8;
+typedef unsigned int u32;
+typedef signed short s16;
+
+typedef struct { u32 w0, w1, w2; } S12;
+
+typedef struct {
+    s16 f0;
+    s16 f2;
+    s16 f4;
+    s16 f6;
+    u32 f8;
+    u32 fC;
+} T;
+
+typedef struct {
+    int f00;
+    volatile int f04;
+    int f08;
+    int f0c;
+    u8  pad_10[0x28 - 0x10];
+    int f28;
+    int f2c;
+    int f30;
+    int f34;
+} D;
+
+extern void func_02065B74(D *a0, T *a1);
+extern void func_0204BF28(D *a0);
+extern S12  g_020A1418[];
+extern u32  g_020A13F4[];
+
+void func_0204BE84(D *a0, T *a1)
+{
+    S12 t;
+    int v0, v2, v4, v6;
+
+    func_02065B74(a0, a1);
+    v0 = (int)a1->f0 << 12;
+    v2 = (int)a1->f2 << 12;
+    v6 = (int)a1->f6 << 12;
+    v4 = (int)a1->f4 << 12;
+    a0->f00 = v0;
+    a0->f04 = v2;
+    a0->f08 = v4;
+    a0->f0c = v6;
+    func_0204BF28(a0);
+    t = g_020A1418[a1->f8];
+    t.w2 = g_020A13F4[a1->fC];
+    a0->f28 = (int)t.w0;
+    a0->f2c = (int)t.w1;
+    a0->f34 = (int)t.w2;
+}
+
+
+==============================================================================
+2026-09-23, wave 15 (register-tie lane): 0x0204BE84 CLOSED, EXACT
+==============================================================================
+
+src/matched/func_0204BE84.c.  The residue was a declaration fact, not
+scheduling: func_0204BF28 takes TWO arguments, (a0, a1->f8) (its body is
+`a0->f14 = tbl[idx]`).  The "f8 load inside the store block" that every
+section above chased is that second argument.  With the arity right the
+struct+volatile source is 164/164 at 35 out; `const T *a1` with plain
+field stores and no volatile gives 8 (r2/r3 swap on the f2/f6 halfwords);
+binding f2 and f6 to s16 locals at the image's load points (permuter
+anneal 2000 seed 1502 found it at 118 compiles, reduced by hand) is EXACT.

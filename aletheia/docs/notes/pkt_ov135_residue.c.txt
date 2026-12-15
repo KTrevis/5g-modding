@@ -1,0 +1,972 @@
+ov135 lane O22 residue, wave 2 (2026-09-24)
+==========================================
+
+Filed: 75 functions, 1724 code bytes, all EXACT or EXACT*, one shard per function
+(layout/matched/ov135/pkt_<addr>.json).  Sources in src/matched/func_<addr>.c.
+Overlay size 50,490 code bytes / 526 traced functions, so this is 12.9% of the
+functions and 3.4% of the bytes.
+
+Everything below is measured, not guessed: each entry names the tool verdict and
+the first differing bytes so the next wave can pick it up without recompiling.
+
+
+A. Parked in src/pending/ (MATCH, bytes right, one relocation with no witness)
+----------------------------------------------------------------------------
+
+  func_021F4EB4  0x021F4EB4  12B  MATCH
+      callee 0x0205CCD8 is a 12-byte ARM veneer (ldr ip,[pc]; bx ip;
+      .word 0x021666C8) that asm/arm9/main.s emits as data words, so it carries
+      no func_ label.  The `veneer` class also refuses it: it needs
+      names_known_code(0x021666C8) and that is False (the 0x021666C8 func_
+      label lives in asm/overlays/ov009.s but the address sits inside ov010's
+      declared span, so the label registry does not own it).
+      Reproduced: python -c "import sys;sys.path.insert(0,'tools');import match;
+      print(match.veneer_at(0x0205CCD8), match.names_known_code(0x021666C8))"
+      -> None False.
+
+  func_021F4FA4  0x021F4FA4  32B  MATCH
+      callee 0x020056BC resolves "(arm, from name)" but has no witness outside
+      021F4FA4..021F4FC4; the BLX pair at +0004 stays wildcarded.
+
+  func_021F513C  0x021F513C  24B  MATCH*
+      the func_02012E08 BL at +0006 stays wildcarded both when the name is left
+      to resolve by itself and when it is declared `thumb` in the symbols:
+      block.  func_02012E08 is an EXACT* entry in src/matched, so its address
+      has no witness that reaches outside this range.
+
+
+B. DIFF residues (source written, byte shape close)
+---------------------------------------------------
+
+  func_021F9EEC  0x021F9EEC  20B  DIFF 2 bytes
+      +000A image `4a 1e` (subs r2, r1, #1) vs mine `49 1e` (subs r1, r1, #1)
+      +000C image `80 18` (adds r0, r0, r2)  vs mine `40 18` (adds r0, r0, r1)
+      The image computes n-1 into r2 while keeping r1 live; `p + (n - 1)` and
+      `&p[n - 1]` with the temp in a local both give r1.  Needs the source shape
+      that pins the temp to r2.
+
+  func_021FB220  0x021FB220  32B  DIFF 18 bytes (compiled 30)
+  func_021FBA5C  0x021FBA5C  40B  DIFF 16 bytes (compiled 38)
+      Both: image emits cmp r0,#1 / ldr r0,[r4,#8] / bne L / movs r1,#0 /
+      b E / L: movs r1,#1 / blx.  `n = (f() == 1) ? 0 : 1;`, an if/else pair
+      and `n = f() != 1;` all compile to the inverted arm order
+      (movs r1,#1 first, then cmp/bne/movs r1,#0), one halfword short.
+      Same residue as each other: one source shape, two sites.
+
+  func_02202840  0x02202840  24B  DIFF 19 bytes
+      image pushes {r4,lr} with one exit (`adds r0,r4,#0; pop {r4,pc}`);
+      mine pushes {r3,lr} and duplicates the epilogue.  The guard
+      `if (v != 0 && f(v) != 2) busy = 1;` keeps busy in r0 instead of r4.
+
+  func_021F8498  0x021F8498  36B  DIFF 3 bytes (nearest miss in the lane)
+      +001A image `01 99` (ldr r1,[sp,#4]) vs mine `01 98` (ldr r0,...)
+      +001C image `49 08` (lsrs r1,r1,#1)  vs mine `40 08` (lsrs r0,r0,#1)
+      +001E image `21 60` (str r1,[r4])    vs mine `20 60` (str r0,[r4])
+      One register off; the (u16) truncation and the stack temporary are right.
+
+  func_0220252C  0x0220252C  32B  DIFF (compiled 34)
+      image: bne/beq straight-line guard chain, mine: duplicated tails at
+      +0010/+0014; the && rewrite does not fold.
+
+  func_02202644  0x02202644  44B  DIFF (compiled 42)
+      the kind dispatch: image branches to the two arms and pops from each
+      (offsets +000C `02 d0`, +0010 `06 d0`), mine tests in the other order and
+      merges.  A plain `switch (kind)` reproduces the arithmetic but not the
+      block order.
+
+  func_021FB240  0x021FB240  44B  DIFF (compiled 42)
+      image holds `end` in r4 and `i` in... r5/r4 swapped against mine
+      (+0004 `06 9c` vs `06 9d`, +001E/+0020 `6d 1c`/`64 1c` swapped).  The two
+      stack parameters are also read into the other pair; a plain
+      `for (i = start; i < end; i++)` with the count in a local gives the
+      mirrored allocation.
+
+  func_022026C4  0x022026C4  20B  DIFF (compiled 16)
+      argument shuffle: image `r1 = r0; r0 = r2; r2 = (u16)r3; r1 = [r1];`
+      then bx to 0x0201D304.  Declaring `func_022026C4(u32 *p, u32, u32 a,
+      u16 b)` and calling `func_0201D304(*p, a, b)` drops the truncation.
+
+  func_021F51F0  0x021F51F0  20B  DIFF 5 bytes
+  func_021F74E4  0x021F74E4  20B  DIFF 5 bytes
+      State-table dispatch: image loads the state word into r1
+      (`81 6a ldr r1,[r0,#0x28]`, `8a 00 lsls r2,r1,#2`, `02 49`, `89 58`,
+      `88 47 blx r1`); mine uses r0 throughout.  Identical shape for both
+      tables (0x02203B0C and 0x02203BBC), so one source shape closes both.
+      Table base is a data symbol in this overlay's own data area.
+
+
+D. Two more parked from the last batch
+---------------------------------------
+
+  func_021F88B0  0x021F88B0  40B  MATCH   (src/pending/ has no copy: park as note)
+      the data symbol 0x022030E8 gives
+      "the ov135 hint is contested (another overlay in the window starts an
+      object there) and this function loads no overlay ov135 through an
+      overlay_id site".  Every concrete byte is right; the ABS32 word at
+      +0024 is the one wildcarded site.
+
+  func_021F886C  0x021F886C  68B  DIFF
+      table lookup over two 8-byte-stride tables of s16 key/value pairs
+      (0x0220301C, 0x02202FC4).  Struct-field source gets the s16 loads and
+      the stride right but not the register assignment.
+
+
+C. Class blockers found (worth a rule in the next brief)
+--------------------------------------------------------
+
+1. Only overlay targets whose address has NO independent witness may be
+   declared in the symbols: block.  Declaring `func_021F4EC0 0x021F4EC0
+   thumb ov135` for a *bl* from inside ov135 was accepted, but every
+   name-resolved overlay callee that is not declared defaults to isa=arm
+   and match.py then raises
+   "ISA conflict for func_X at Y: the source declares arm, the image says
+   thumb".  Fix is the region+isa token on the symbols: line - that flipped 5
+   sites (func_021F9088, func_021F90A0, func_02201DC0, func_02201DD8,
+   func_021F99D0) from ISA refusal to EXACT/EXACT*.
+
+2. Exact reproductions recorded this wave, all with a plain
+   `extern void func_XXXXXXXX(void); void f(void){ func_XXXXXXXX(); }`:
+   the compiler emits `ldr r3, =T; bx r3` (the pool word written with the odd
+   address for a Thumb target, the even one for ARM).  9 pure thunks closed
+   this way in one batch (func_021F4894, func_021FC3D0, func_021FD0F4,
+   func_02200290, func_02200EC8, func_0220052C, func_021FE254, func_022026BC)
+   plus func_021F9254 and func_022026C4's siblings with fixed arguments.  This
+   is the cheapest class in the overlay by far and dozens more sites of it are
+   still open in ov135.
+
+3. Hardware-register stores written as `*(u16 *)0x04000050 = 0;` reproduce
+   exactly (one pool word per distinct address); offsets folded into one
+   address (`*(u16 *)(0xADDR + off)`) do not.
+
+4. Tooling gap, not ours: layout/matched/ov010/pkt_02156BCC.json and
+   pkt_02156BCC_b.json both define func_02156BCC@0x02156BCC in region ov010,
+   which makes load_manifest_entries() raise SystemExit for ANY run whose
+   resolution path loads the manifest (seen as
+   "manifest shards disagree: func_02156BCC is in both ..." and an empty
+   verdict for func_021F8F5C, whose 12 bytes are otherwise reproduced).
+   Whoever owns ov010 needs to drop one of the two shards.
+
+
+ov135 lane O32 residue, wave 3 (2026-09-24)
+==========================================
+
+Filed: 53 more functions, 1960 code bytes, all EXACT or EXACT* (2 EXACT*), one
+shard each (layout/matched/ov135/pkt_<addr>.json).  Shards for ov135 went 75 ->
+128.  Rate over the lane: 53 functions / 47 min = 1.13 per minute, the same
+rate the wave-2 lane filed at, but the class mix is now completely different:
+wave 2 spent its budget on pool-free leaves, this wave on parameterised
+families.
+
+Every entry below is measured, not guessed.
+
+A. What paid, in order of yield
+-------------------------------
+
+1. NAME-RESOLVED ov135 CALLEES MUST CARRY THE REGION AND ISA TOKEN.  Wave 2
+   found this (its note C.1) but did not generalise it far enough: it is not a
+   special case for one or two sites, it is the default.  EVERY `bl` from an
+   ov135 source to an ov135 address fails with
+   "ISA conflict for func_X at Y: the source declares arm, the image says
+   thumb" until the callee is declared.  Adding
+   `func_021F4EC0  0x021F4EC0  thumb  ov135` to the caller's symbols: block
+   flipped 13 sites in this lane in one pass.  The cheap-class table in the
+   brief should read: a `bl` to a same-region function is only cheap if you
+   declare the callee first.
+
+2. ONE SOURCE SHAPE CLOSES A WHOLE DISPATCH CLASS.  The five state-table
+   dispatchers are byte-identical apart from their table word:
+
+       extern void *g_TABLE[];
+       void func_X(u8 *p)
+       {
+           ((void (*)(u8 *))g_TABLE[*(u32 *)(p + 0x28)])(p);
+       }
+
+   This closed func_021F51F0, func_021F74E4, func_021FC174, func_021FFEB4 and
+   func_02200C80 (20 bytes each, tables 0x02203B0C, 0x02203BBC, 0x02203CF0,
+   0x02203E58, 0x02203E94) - all five were open in wave 2's DIFF list as "one
+   unsolved shape".  The declared `data ov135` symbol on the table is what
+   witnesses the pool word; without it each site caps at MATCH.
+
+3. THE 0x28 STATE-SETTER FAMILY IS A GENERATOR, NOT A LIST.  ov135 holds 79
+   functions that write the state word at +0x28; 24 of them are one of three
+   skeletons, parameterised only by constants:
+
+     A. callee(p [+ off]); *(u32*)(p+0x28) = S; *(u32*)(p+0xf8c) = 0; return 2;
+        8 sites (func_0220163C .. func_02201E1C)
+     B. func_021F4BE0(p, a, b, c, d);  *(u32*)(p+0x28) = S; return 2;
+        6 sites (func_021F6384 .. func_022007E0); arg3 is a literal-pool word
+        (0x1ad, 0x126, 0x16a, 0x12e are all data pointers)
+     C. build(p, ...); func_021F4E98(p, X, Y); return 2;
+        X = 0x10 for the func_021F7538 group, X = 0x17 for the func_021FF318
+        group - the single byte the first attempt got wrong (10 21 against
+        17 21), so read that immediate off the listing, do not carry it over.
+
+4. A CALLEE CALLED WITH NO ARGUMENT LEAVES r0 ALIVE.  func_02201C08 is
+   `ldr r0, pool(0xf8c); movs r1, #0; str r1, [r4, r0]; blx 0x021C89F0` - the
+   BLX carries 0xf8c in r0, not p.  That is not an argument: the callee takes
+   none, and MWCC does not reload r0 for a no-argument call.  Declaring
+   `extern void func_021C89F0(void)` and calling it bare reproduces the bytes;
+   declaring it `(u8 *p)` and passing p costs 5 divergent bytes.  Same reading
+   for any blx whose r0 is a pool constant rather than the object pointer.
+
+5. A PRE-INCREMENT, NOT A RELOAD.  func_021FC7E0 / func_021FF0E8 / func_0220090C
+   are one source shape three times.  The image is
+   `ldr r1,[r4,r0]; adds r1,r1,#1; str r1,[r4,r0]; cmp r1,#0x2d; ble`, i.e.
+
+       if (++*(s32 *)(p + 0xdfc) > 0x2d) { *(s32 *)(p + 0xdfc) = 0; ... }
+
+   Wave 2 read the middle pair as a redundant reload/store and parked it; it is
+   a pre-increment, and all three close in one compile.
+
+6. SWITCH, NOT IF/ELSE, WHEN BOTH ARMS BRANCH FORWARD.  Where the image is
+   `cmp r1,#1; beq CASE1; cmp r1,#2; beq CASE2; <exit>; CASE1: ...; CASE2: ...`
+   the source is a plain `switch` with the exit left as the fall-through
+   default (func_02201B18).  Where the image is `cmp r1,#1; bne ATTEMPT2` the
+   source is really `if`/`else if` (func_021F5CD4).  Where the image is a
+   compare chain in ascending case order with two arms sharing one body, the
+   cases were written in that same order (func_021F89B4).
+
+7. A SHARED TAIL IS A SHARED TAIL.  func_021FC668 reproduces as
+   `if (k == 1) {...} else if (k == 2) {...}` followed by one
+   `func_021FCBF0(p); return 2;` - not as a `switch` and not with the tail
+   call inlined into the first arm.  MWCC lays the tail after the second arm
+   and has the first arm jump to it.
+
+
+B. Residue still open, with the differing bytes
+-----------------------------------------------
+
+  func_02201C08  0x02201C08  28B  BLOCKED (tooling, not shape)
+      Source is settled (see A.4).  It can no longer be measured at all: every
+      run whose resolution path loads a manifest now dies with
+      "manifest shards disagree: func_02165590 is in both
+      layout\matched\ov010\pkt_0216555C.json and
+      layout\matched\ov010\pkt_02165590.json" - and the pair named changes
+      run to run (021653E8/021650F4 earlier, 02165590/0216555C, 02165590/
+      0216555C now).  Wave 2 reported the same class of defect for
+      pkt_02156BCC.  Whoever owns ov010 is writing one shard per function into
+      that region and the region keeps colliding with itself.  Nothing in
+      ov135 can be measured through the manifest path until that stops.
+
+  func_02201FDC  0x02201FDC  36B  MATCH -> src/pending/func_02201FDC.c
+      Every concrete byte right; the BLX at +0004 to func_021C866C is the one
+      wildcard, and it is the same class as wave 2's func_021F4EB4: 0x021C866C
+      is inside eight overlays' spans (ov016, ov021, ov093, ov111, ov114,
+      ov128, ov172, ov208) and a region hint would be a guess.  Parked.
+
+  func_021FC668  0x021FC668  80B  DIFF, 4 bytes
+      +0016 image `0d 48` (ldr r0,[pc,#52]) vs mine `0b 48` (ldr r0,[pc,#44])
+      +002A image `0c d1` (bne) vs mine `09 d1`
+      +0032 image `00 21` (movs r1,#0) vs mine `00 20` (movs r0,#0)
+      The control flow and every call now agree; what is left is the register
+      the zero is materialised into.  The image keeps r0 free for the 0x35<<6
+      index and zeroes the state word through r1
+      (`movs r1,#0; movs r0,#0x35; str r1,[r4,#0x28]; lsls r0,r0,#6`);
+      writing `*(u32 *)(p + 0x28) = 0;` in front of the load gives r0.  Needs
+      the source shape that makes the zero live in a second register - the
+      pool then sits two words earlier and the branch offset fixes itself.
+
+  func_022007A0  0x022007A0  64B  DIFF
+      The image duplicates the three stack-argument stores inside BOTH arms of
+      the 0-vs-3 test, using r0 as the scratch, and only then zeroes r1/r2/r3:
+
+          cmp r0,#0 / bne ELSE
+          movs r0,#6 / str r0,[sp] / movs r0,#1 / str r0,[sp,#4]
+          movs r0,#0x48 / str r0,[sp,#8] / movs r0,#0 / b JOIN
+        ELSE: same four stores / movs r0,#3
+        JOIN: movs r1,#0 / movs r2,#0 / movs r3,#0 / bl 0x0202208C
+
+      Both `func_0202208C(x == 0 ? 0 : 3, 0, 0, 0, 6, 1, 0x48);` and
+      `if/else` assigning x first compile the argument setup the other way
+      round (constants materialised through r1/r2/r3 after the merge, and the
+      prologue becomes `push {r4, r5, lr}` instead of `push {r3, r4, lr}`).
+      func_021FEB50 is the same open sequence without the conditional and
+      CLOSES in the plain form, so the difference is exactly the conditional
+      first argument.
+
+  func_02202094 / func_022020B8 CLOSED, but note for the next wave: the mode
+      query `func_02012DD0(func_020120F4(*(u32 *)(*(u32 *)p + 0x40)))` needs
+      no symbols at all - both arms of the pair resolve as plain arm9 labels,
+      which is why they went EXACT in one compile each while the sibling
+      func_02202054 (same query shape, func_02012DAC) needed nothing either.
+
+
+C. Class blockers
+------------------
+
+1. The ov010 shard collision (B.1) is now the top blocker for this overlay:
+   it does not just fail one function, it fails every run whose name
+   resolution touches the manifest.  It cost func_02201C08 its verification.
+
+2. `veneer` still cannot attest 0x0205CCD8 (wave 2's func_021F4EB4): unchanged.
+
+3. Data symbols in ov135's own data area work when declared
+   `g_ADDR  0xADDR  data  ov135` (the five dispatch tables all took it) and the
+   contested-window caution from wave 2 still applies to anything the other
+   overlays also claim.
+
+
+ov135 lane O32, wave 3 continued (same session, second half)
+===========================================================
+
+The lane kept going after the first residue note and closed 42 more
+functions.  Final total for the lane: 95 functions filed, 3952 code bytes,
+shards for ov135 75 -> 170 (all EXACT or EXACT*).  Plus five parked in
+src/pending/ and one site blocked by a tooling defect (see the end).
+The extra classes, in the order they paid:
+
+8. READ THE SECOND REGISTER, NOT JUST THE FIRST.  func_021FF318 /
+   func_021FD6F4 / func_02200A10 are one 108-byte skeleton three times.  They
+   take a second parameter that is never touched before the first call:
+
+       void func_021FF318(u8 *p, u32 k, u32 b, u32 c, u32 d)
+       {
+           func_02045CAC(*(u32 *)(p + 0xb6c), k, *(u32 *)(p + 0xb6c + 0x1c));
+           ...
+       }
+
+   The image passes the incoming r1 straight through as the middle argument
+   and uses r2 as the address scratch.  Writing the call with two arguments
+   makes MWCC use r1 as the scratch and costs one byte per site; writing it
+   as `func_02045CAC(*(u32 *)(p + 0xb6c), k, ...)` fixes all three at once.
+   Rule: when an image leaves r1 holding its incoming value across the first
+   call, the wrapper has a parameter that is being forwarded.
+
+9. THE THIRD ARGUMENT IS WHY `subs` PRECEDES `adds`.  func_021F9EEC was a
+   wave-2 residue ("image computes n-1 into r2 while keeping r1 live").  The
+   call is three-argument -
+   `func_0209C0A4(p + m, n, m)` with `m = n - 1` hoisted into a local, so m
+   lands in r2 and the address is `p + m`.  Nothing about the shape needed a
+   new idiom; it needed the argument the earlier attempt had dropped.
+
+10. TAIL-CALL ARGUMENT SHUFFLES: func_022026C4 and func_02201C08 both closed
+    once the register the image leaves in r0 was read as data rather than as
+    another argument (see A.4 above).  For func_022026C4 the fix was to
+    declare the fourth parameter as a full word and truncate at the call
+    `func_0201D304(a, *p, (u16)c)`, which is what makes MWCC emit
+    `lsls r2, r3, #0x10 / lsrs r2, r2, #0x10`.
+
+11. A WHOLE SECOND FAMILY: SEVEN-ARGUMENT WRAPPERS.  func_021F91A0 and
+    func_021F91DC are the same 60 bytes: read the caller's own stack arguments
+    back out (`sp+0x28`, `sp+0x2c`, `sp+0x30` once the prologue is accounted
+    for), re-emit them as a different argument list, and forward.  Declaring
+    all seven parameters and writing the two calls with explicit argument
+    lists reproduced it on the first compile.  Any wrapper whose body is
+    nothing but ldr-from-sp / str-to-sp is this class; do not model the
+    stack traffic by hand.
+
+12. A POSITIVE GUARD COMPILES WHERE A NEGATIVE ONE DOES NOT.  func_0220252C
+    was a wave-2 DIFF ("the && rewrite does not fold").  It closes as
+
+        if (query() == 0) {
+            if (*(u16 *)(p + 0x32) != 0) {
+                return 1;
+            }
+        }
+        return 0;
+
+    Writing the two guards as `!= 0 { return 0; }` makes MWCC put the shared
+    zero block first and diverge; the positive nesting puts it last and
+    matches.  Same for func_022007A0, which closes as an if/else with the
+    whole call duplicated in both arms (zero and three) - MWCC then merges
+    only the tail and leaves the stack stores inside each arm, which is
+    exactly what the image shows.
+
+13. FIVE MORE FROM THE SMALL-LEAF LIST: func_02202840 (the build query itself,
+    now a filed function), func_02200434, func_021FD2FC, func_02200EB0,
+    func_02200E94, func_021FF570, func_021F4BCC - all one compile each once
+    the callee list was read off the listing.  func_021FF570 is the hardware
+    register shape again: `if (v != 0) func_0207D658(0x04000050, 0xa, v); else
+    *(u16 *)0x04000050 = 0;` - note that MWCC sets the flags with
+    `adds r2, r0, #0` rather than `cmp r0, #0`, so the branch is on the move.
+
+Residue after this half
+-----------------------
+
+Parked in src/pending/ (MATCH/MATCH*, all blocked on the same missing region
+hint, never on shape):
+
+  func_02201FDC  0x02201FDC  36B  blx 0x021C866C unresolved
+  func_021F8F5C  0x021F8F5C  12B  blx 0x021C8658 unresolved
+  func_021FEB84  0x021FEB84  52B  blx 0x021C8658 unresolved
+  func_02201C88  0x02201C88  52B  blx 0x021C8658 unresolved
+  func_021F513C  0x021F513C  24B  bl 0x02012E08 unresolved (EXACT* entry)
+
+Still DIFF, all measured this session:
+
+  func_021FC668  0x021FC668  the zero is materialised through r1 in the image
+                             and r0 in the source; pool sits two words later
+  func_021F89B4  0x021F89B4  switch chain right, block order one step out
+  func_022007A0  CLOSED
+  func_021FB220  0x021FB220  the (f()==1)?0:1 flag arm order, still inverted
+  func_021FBA5C  0x021FBA5C  same residue as func_021FB220
+  func_021FFB00  0x021FFB00  prologue is {r4,lr} in the image, {r3,lr} in mine
+  func_021F8078  0x021F8078  3 bytes: the image routes the result through r1
+  func_021F6BA4  0x021F6BA4  20 bytes: guard chain layout
+  func_021F8154  0x021F8154  the u16 stack parameter is read with ldrh in the
+                             image and truncated from a register in mine
+  func_021F89F0  0x021F89F0  the state-table dispatch (0x02203C1C) with the
+                             two-store tail; MWCC reorders the index setup
+  func_021FBFB0 / func_021FC014  88B each: the image re-tests `n > 0` in the
+                             loop pre-header after `k = 0` and before the limit
+                             load; every C form tried so far drops that second
+                             test or moves the limit load in front of it.
+
+
+ov135 lane O41 residue, wave 4 (2026-09-24)
+==========================================
+
+Worked the 13 DIFF rows from waves 2 and 3 with the corrected rules.  10 of them
+now have byte-identical sources on disk, each verified through
+`match.py manifest --verify --shard`, all EXACT or EXACT* (the three EXACT* are
+trailing-padding only, brief rule 3):
+
+  func_021F9EEC  20B  EXACT   -> (p + n - 1) / n,  two-argument division
+  func_02202644  44B  EXACT   switch (kind) with case 0 then case 1
+  func_022026C4  20B  EXACT   tail call, third argument truncated (u16)
+  func_02202840  24B  EXACT   guard with a dead first condition
+  func_021FB240  44B  EXACT*  index declared before the counter
+  func_021F886C  68B  EXACT   index, then count, then table pointer
+  func_0220252C  32B  EXACT*  && guard with a single true exit
+  func_022007A0  64B  EXACT*  the whole seven-argument call duplicated per arm
+  func_021FB220  32B  EXACT   if/else with the load repeated in both arms
+  func_021FBA5C  40B  EXACT   same shape
+  func_021F51F0 / func_021F74E4 were already closed by wave 3.
+
+Still open, with the bytes measured this wave:
+
+  func_021F8498  36B  DIFF 3 bytes, closest miss in this lane
+      +001A image `01 99` (ldr r1,[sp,#4]) vs `01 98` (ldr r0,...)
+      +001C image `49 08` (lsrs r1,r1,#1)  vs `40 08` (lsrs r0,r0,#1)
+      +001E image `21 60` (str r1,[r4])    vs `20 60` (str r0,[r4])
+      Everything else, including the (u16) truncation of the id argument
+      (`lsls r3,r3,#0x10` / `lsrs r3,r3,#0x10` - the parameter must be
+      declared wider than u16 and cast at the call) is exact.  Tried: named
+      local for the shifted value, out[0] indexing, tmp >>= 1, tmp / 2, the
+      callee declared as returning u32/int, and a saved copy of the out
+      pointer.  All of them put the result in r0.  The image does the whole
+      read-shift-store in r1, and r0 is dead at that point, so this is an
+      allocation decision with no source lever found yet.
+
+  func_021FC668  80B  DIFF 6 bytes
+      +002A image `0c d1` (bne)   vs `09 d1`
+      +0032 image `00 21` (movs r1,#0) vs `00 20` (movs r0,#0)
+      +0034 image `35 20` (movs r0,#0x35) vs `a0 62` (str r0,[r4,#0x28])
+      +0036 image `a1 62` (str r1,[r4,#0x28]) vs `35 20`
+      Branch offset and pool word follow the instruction order, so the only
+      real residue is the register the zero is materialised into.  The image
+      keeps r0 for the `0x35` index constant and zeroes the state through r1;
+      every source shape tried (literal 0, a named zero local, the index in a
+      variable, the store written before/after the index, `off - 0x35`) gives
+      the zero in r0 and sinks the index materialisation below the store.
+      The image's order is value, index, store, shift - i.e. the index
+      materialisation is hoisted above the store, which is only legal because
+      the zero sits in a second register.
+
+What closed them, in order of what actually paid:
+
+1. IF-CONVERSION IS WHAT BREAKS THE TWO-ARM SHAPE.  `n = (f() == 1) ? 0 : 1`,
+   `if/else` assigning the same variable in both arms, and the equivalent
+   `switch` all collapse to the compact "assume one value, correct it"
+   sequence (`movs r1,#1; cmp; bne; movs r1,#0`) - 30 bytes where the image is
+   32.  No -O level changes it (the transform lives in the code generator, not
+   the optimiser): -O4,p, -O4,s, -O4, -O3, -O2 and -O1 all emit the same bytes.
+   The image is reproduced by putting the load in BOTH arms:
+
+       if (func_020355C4() == 1) {
+           v = *(u32 *)(p + 8);      /* duplicated, and CSE'd back to one ldr */
+           n = 0;
+       } else {
+           v = *(u32 *)(p + 8);
+           n = 1;
+       }
+       func_0204B3DC(v, n);          /* the ldr is scheduled between cmp and
+                                        bne, exactly as the image does it */
+
+   Rule of thumb: when the image has a conditional branch to each arm of a
+   constant select, the arms are not pure assignments in the source.
+
+2. A SECOND LIVE ARGUMENT MOVES THE TEMP.  func_021F9EEC is
+   `(p + n - 1) / n`, and the divide is the two-argument helper at 0x0209C0A4
+   (`blx` from Thumb, so the callee is ARM: 0x0209C0A4 is __aeabi-style
+   unsigned divmod in asm/arm9/main.s).  With a one-argument call the compiler
+   folds the offset into r1 (`subs r1,r1,#1; adds r0,r0,r1`); with the divisor
+   as a second argument r1 stays live and the offset lands in r2
+   (`subs r2,r1,#1; adds r0,r0,r2`).  Declaring the callee with the arity the
+   image uses is the fix: `extern u32 func_0209C0A4(u32 a, u32 b);`.
+
+3. DECLARATION ORDER IS THE REGISTER ALLOCATOR'S INPUT.  Two rows were pure
+   allocation:
+     - func_021FB240 wants `int i;` declared before `int n = 0;` (image: r4 = i,
+       r5 = n, r6 = end, r7 = the u16 table); `int n = 0; int i;` swaps the
+       pair and costs 8 bytes.
+     - func_021F886C wants `int i; int n; Entry *tab;` in that order (image:
+       r3 = i, r4 = n, r5 = tab).  Seven other orders were measured; each gives
+       a different pair of registers.
+   Both are 0-byte-cost permutations of an otherwise correct body, so on a
+   register-only residue the first experiment should be the declaration order,
+   not the expression.
+
+4. ARM9 CALLEES THAT ARE THUMB NEED `thumb`, AND ARM9 CALLEES THAT ARE ARM NEED
+   `arm` - both with NO region token.  Brief rule 9 covers the ARM case; the
+   Thumb case is its mirror and is what the wave-2/3 ISA conflicts actually
+   were: func_0200AD8C, func_0201CE30, func_0202208C, func_0203xxxx and
+   func_0209C0A4 are Thumb, func_020355C4 and func_0204B3DC are ARM.  A wrong
+   or missing ISA token does not produce a DIFF, it produces
+   `ISA conflict ... refusing to resolve the call` and no verdict at all, so
+   always read `the image says <isa>` off that message rather than guessing.
+   `python -c "import sys; sys.path.insert(0,'tools'); import match; ..."` is
+   not needed: the message states the image's ISA in words.
+
+5. Not every shape that compiles to the image's instruction list is a
+   candidate for `if/else` around a whole call.  func_022007A0 needs the seven
+   argument stores duplicated inside BOTH arms of the 0-vs-3 test; assigning
+   the first argument to a local first (`x = 0 / x = 3; f(x, 0, 0, 0, 6, 1, 48)`)
+   compiles the setup through r1/r2/r3 after the merge and costs 36 bytes.  An
+   if/else around the whole call is the shape; a ternary or a hoisted argument
+   is not.
+
+6. The ov010 manifest collision reported by waves 2 and 3 is gone: no duplicate
+   names remain in layout/matched/ov010/, and every run this wave resolved
+   names through the manifest without a SystemExit.  One transient remains:
+   runs that take longer than the other lanes' writes can die with
+   `mwccarm.exe Usage Error: Specified directory '+...sdk/TwlSDK/include' not
+   found` while another lane is compiling.  The compile is fine a second later;
+   retry before diagnosing.
+
+ov135 lane O51 residue, wave 5 (2026-09-24)
+===========================================
+
+The two DIFF rows wave 4 left open are NOT closed.  Both are pure
+register-allocation residues with no source lever found, and both were
+attacked with 25 further measured source shapes this wave (list below).
+Everything else is a decode, not a guess.
+
+A. The two open residues, with every shape measured this wave
+------------------------------------------------------------
+
+  func_021F8498  0x021F8498  36B  DIFF 3 bytes (unchanged from wave 4)
+      +001A image `01 99` ldr r1,[sp,#4]   vs mine `01 98` ldr r0,...
+      +001C image `49 08` lsrs r1,r1,#1    vs mine `40 08` lsrs r0,r0,#1
+      +001E image `21 60` str r1,[r4]      vs mine `20 60` str r0,[r4]
+      r0, r1, r2 and r3 are all dead at +001A (the call at +0016 clobbers
+      them and the only live values are r4 = out and sp), so this is the
+      allocator choosing the second free register for a load/shift/store
+      chain.  Tried and measured this wave, ALL giving r0 (36 bytes, same
+      three bytes): a pointer local to the buffer (`u32 *q = &tmp` + `*q`),
+      a two-step local (`n = tmp; n >>= 1; *out = n;`), `out[0]` indexing,
+      a `u32 *d = (u32 *)out` lvalue, `u32 tmp[1]` + `tmp[0]`, a volatile
+      buffer, a cast at the store, and (wave 4, same result) a named local
+      for the shifted value, `tmp >>= 1`, `tmp / 2`, and the callee declared
+      as returning u32/int.  Fourteen independent shapes, one register.
+      Signature, for the record: `void f(u32 v, u32 b, u32 *out)` with
+      `func_0204A298(0x62, 5, 0, (u16)v, &tmp)` (declared `arm`) -- the
+      (u16) truncation must be a cast at the call, not a u16 parameter.
+
+  func_021FC668  0x021FC668  80B  DIFF 6 bytes (layout now understood)
+      The control flow is `if (k == 1) A; else if (k == 2) B;` with the tail
+      `func_021FCBF0(p); return 2;` after the chain, where `k` is ONE call to
+      func_021F4D14(p) held in a local (two calls in the source would give
+      two `bl`s; the image has one).  Writing the else arm as an explicit
+      `else { return 2; }` makes MWCC emit a dead 4-byte epilogue (84 bytes
+      compiled against 80); the 80-byte form is the chain with no else-return
+      and the false arm of the second test branching past the tail.
+
+      The residue is the register the state zero is materialised into:
+      image `movs r1,#0 / movs r0,#0x35 / str r1,[r4,#0x28] / lsls r0,r0,#6`
+      (the index constant hoisted ABOVE the store), mine `movs r0,#0 /
+      str r0,[r4,#0x28] / movs r0,#0x35 / lsls r0,r0,#6`.  Every shape gives
+      the zero in r0.  The image's order is only legal if the zero sits in a
+      second register, i.e. the index pseudo-register was allocated before
+      the store's.  Tried: `u32 n = 0x35;` declared before the chain, inside
+      the arm, and as `u8`; `u32 *q = (u32 *)(p + (0x35 << 6)); *q`; the
+      value loaded into a local before the store; a `u8 *` offset form; and
+      the seven-argument sibling shapes from wave 4.  None moves the zero.
+
+B. The jump-table state handlers, hand-decoded (the real yield this wave)
+-------------------------------------------------------------------------
+
+Reader: the listing loses disassembly sync at every `add pc, rN`, so the
+tables and case bodies appear as `.word`.  The extracted overlay
+`extract/overlays_dec/y9_0135.bin` is Thumb-disassemblable directly at these
+addresses and is how the tables below were read.
+
+The skeleton is ONE 116..208-byte shape, repeated.  It is byte-exact:
+
+    int func_X(u8 *p)
+    {
+        s32 n;
+        if (func_021C866C(p) != 0) {          /* blx, one arg: p */
+            n = func_021C86A8();              /* blx, NO argument: MWCC
+                                                 leaves r0 from the call */
+            *(u32 *)(p + 0xf8c) = 0;
+            switch (n + 15) { ... }           /* 16-entry table, min case
+                                                 -15 or the source's own +15 */
+        } else {
+            if (++*(u32 *)(p + 0xf8c) == 0xe10) {
+                func_021F513C(p);
+            }
+        }
+        return 2;
+    }
+
+Rules that made it reproduce, in the order they cost bytes:
+  1. `if (A != 0) {...} else {...}` with ONE trailing return, NOT
+     `if (A == 0) { ...; return 2; }` -- the latter puts the counter block in
+     the fall-through (120 bytes against 116).  The image's `beq` jumps to
+     the counter at the END, so the counter is the else arm of a single
+     if/else whose then-arm holds the switch.
+  2. The case order in the source is the case order in the emitted table:
+     MWCC does NOT reorder them.  Two handlers closed on the first compile
+     with the order read straight off the table blocks
+     (func_02201414: 15, 14, 4..10, 3+11, 0+1+13, 2; func_0220180C:
+     15, 10, 0+1+3+13, 2).  Reading `case` groups off the table's *targets*
+     is what makes this exact; case values must be written as `n + 15` so
+     the bias lands in the compiler's index computation.
+
+Filed byte-exact to src/pending/ (MATCH, every concrete byte right):
+
+  func_02201414  0x02201414  164B  MATCH   state 0x22 / 0x2b / 0x2d arms
+  func_022014D8  0x022014D8  124B  MATCH   state 0x25 (u16 +0x36 cleared),
+                                          0x2d (index archived at +0x38)
+  func_02201658  0x02201658  116B  MATCH   state 0x25
+  func_0220180C  0x0220180C  116B  MATCH   state 0x25
+  (520 bytes, four shards' worth of code, one compile each except the
+  func_022014D8 case-10 byte, which cost one more.)
+
+Still to do, and cheap for the next wave: func_0220157C (192B, table
+0x022015A6, groups 15 / 12 / 3 / 0+1+13 / 11 / 2 with a fall-through from
+0+1+13 into 12), func_0220171C (208B), func_0220189C (404B, 17-entry table
+at 0x022018CA), func_02201A64 (188B, table 0x02201A8E), func_02201C24
+(100B, sparse table at 0x02201C4E).
+
+C. Why all four are MATCH and not EXACT, and the one-line fix
+-------------------------------------------------------------
+
+0x021C866C and 0x021C86A8 have NO `func_` label in any overlay listing.
+match.py's `label` class (attest_overlay_label) accepts a region hint only
+to narrow the candidates and then still requires exactly one candidate
+listing to carry a label at the address, so no region token can witness
+them -- this is wave 2's parked func_02201FDC, now with nine more sites.
+The adjacent entries 0x021C8770 / 0x021C87FC / 0x021C887C / 0x021C8978 /
+0x021C8D14 / 0x021C89F0 DO carry labels (asm/overlays/ov114.s), so the
+region is almost certainly ov114 or ov111 (both spans cover 0x021C866C:
+ov111 0x021C3CC0..0x021C8E80, ov114 0x021B95A0..0x021CF960) -- but the
+listing has to carry the label before any hint is evidence.
+layout/function_starts.txt is not this lane's file; whoever owns it should
+add 0x021C866C and 0x021C86A8, and the ten parked handlers will promote.
+
+  Note for the next lane: a `bl`/`blx` whose target has no label is NOT a
+  shape problem and NOT fixable from the source. Test it FIRST with a
+  one-line stub before decoding a 400-byte switch.
+
+ov135 lane O59 residue, wave 6 (2026-09-24)
+===========================================
+
+The five hand-decoded jump-table handlers wave 5 left behind are finished.
+Three are byte-exact (src/pending/, MATCH: every concrete byte reproduced,
+the only wildcards are the two unlabelled BLX targets), two are pure
+register/schedule residues with the shape settled and 12 bytes measured.
+
+Filed byte-exact to src/pending/ (one shard's worth of code each):
+
+  func_0220157C  0x0220157C  192B  MATCH   1 compile
+  func_02201A64  0x02201A64  180B  MATCH   3 compiles
+  func_02201C24  0x02201C24  100B  MATCH   2 compiles
+  (472 code bytes; they promote automatically once 0x021C866C / 0x021C86A8
+  are traced in layout/function_starts.txt, same blocker as wave 5)
+
+Rules this wave added, all measured:
+
+ 1. A SPARSE CASE SET COMPILES TO A COMPARE CHAIN, NOT A TABLE.  The listing
+    is a 16-slot table; reading the slots of 0x02201A8E gives the source's
+    case values exactly (15, 12, 0+1+3+13, 2, everything else empty).
+    Written with only those labels MWCC emits cmp/cmp/cmp and no table; the
+    table appears only when the EMPTY indices are listed as cases too
+    (`case 4: ... case 11: case 14: break;`, at the end of the case list).
+    An explicit `default:` does NOT switch it on (measured: still a chain).
+    The empty group emits no block, so its slots point straight at the code
+    after the switch, which is what the listing shows.
+ 2. THE COMPARE'S REGISTER TELLS YOU THE SWITCH EXPRESSION'S BIAS.  Four
+    handlers are `switch (n + 15)`: the test is on the biased index
+    (`adds r1,r0,#0xf; cmp r1,#0xf; bhi`).  func_02201C24 is `switch (n)`
+    with case values -15, -14, -13, -12, -2: its listing tests the RAW
+    index (`cmp r0,#-12; bgt`) and only then builds the table index
+    (`adds r1,r0,#0; adds r1,#0xf`).  A `switch (n + 15)` source reproduces
+    the case bodies but never that dispatch (measured, 73 bytes).
+ 3. STATE-TABLE GROUP ORDER IS SOURCE ORDER, including duplicates.  Read the
+    block addresses off the table and write the case groups in that order;
+    MWCC emits bodies in source order and folds a repeated body into a bare
+    `b` to the first copy (func_0220157C's cases 11 and 0/1/13 both land on
+    case 12's body; func_02201C24's -12 and -15/-14/-2 groups both land on
+    the counter's state-0x30 block).
+
+Still open, with the bytes measured:
+
+  func_0220171C  0x0220171C  208B  DIFF 12 bytes - PURE REGISTER MIRROR
+      Only the dispatch prologue differs; every case body, every call and
+      the whole table follow byte for byte.  Image:
+        ldr r2,=0xf8c / movs r1,#0 / str r1,[r4,r2] / adds r2,r0,#0 /
+        adds r2,#0xf / cmp r2,#0xf / bhi
+      mine: the same six with r1 and r2 exchanged (pool constant and index
+      in r1, the zero in r2).  Four source shapes measured (s32 n, u32 n,
+      a u16 local for the (u16)*(p+0xc4) argument, the zero routed through a
+      local z) - all give the mirrored pair, i.e. the allocator's first-free
+      choice for two dead-at-that-point registers.  func_0220157C, whose
+      prologue is textually identical, takes the other assignment, so the
+      choice is global to the function and no expression-level lever was
+      found in this lane.
+
+  func_0220189C  0x0220189C  404B  DIFF - ONE REGISTER CHOICE CASCADES
+      The 17-entry dispatch, the nested func_022024DC switch (whose case
+      order is CONFIRMED: tests ascending 0,1,2 with the source's bodies in
+      the order 1,2,0) and every call reproduce.  What differs is which
+      register holds the constant 1 across the switch: the image
+      materialises it once (`movs r6,#1` at the top of the index-16 body)
+      and reuses r6 in the index-12 and index-11 bodies (`strh r6,[r4,#0x32]`
+      and r3/r1 arguments), while mine re-materialises `movs r6,#1` at the
+      start of each of those bodies, which shifts the rest of the function
+      by 2 bytes and the literal pool by 4.  The same choice puts the
+      prologue's zero in r6 in the image and in a scratch register here.
+      i.e. the image's source has something that makes 0 and 1 a *variable*
+      live across the switch; the literal-constant spelling does not.
+
+  Both are 2-4 instruction residues with a named blocker, and both promote
+  through the same one-line fix as the four parked wave-5 handlers.
+
+Big band (>=129B): first target measured this wave
+
+  func_02201D30  0x02201D30  144B  DIFF 53 bytes
+      Same jump-table skeleton family (state 0x25 / the +0x38+0x2b four-call
+      group / a 3+11 pair archiving +0x38 before the redraw / the 0+1+13 and
+      2 redraw groups).  Dispatch, table and every case body's content are
+      right; the residue is one 2-byte instruction too many in the case-block
+      area, which shifts the else arm, the branch offsets and the pool by 2/4
+      bytes.  Source is in scratch/laneO59/a1d30.c - the three redraw groups
+      are one block too many for MWCC to merge, so the shared-count is the
+      thing to read off the listing next.
+
+
+ov135 lane O71 residue, wave 7 (2026-09-24) -- big band
+======================================================
+
+Four more jump-table handlers closed (the family waves 5/6 hand-decoded), all
+filed to src/pending/ because the same two callees 0x021C866C / 0x021C86A8
+still carry no func_ label in any overlay listing:
+
+  func_021F8B0C  0x021F8B0C  176B  MATCH  5 compiles
+  func_021FE744  0x021FE744  172B  MATCH  1 compile
+  func_02201E38  0x02201E38  156B  MATCH  1 compile
+  func_02201D30  0x02201D30  144B  MATCH* 2 compiles (was DIFF 53 in wave 6)
+
+Plus one that needed no symbols at all and is FILED, not parked:
+
+  func_02201F18  0x02201F18  140B  EXACT  1 compile  -> src/matched/func_02201F18.c
+      shard layout/matched/ov135/pkt_02201F18.json (manifest --verify).
+      Not a state handler: it switches on *(u32*)(p+0x38) + 15 with a 15-entry
+      table and a real `default:`, each arm assigning a code, then
+      `return func_021F9088(p, *(u32*)(p + 0xb6c), v, 1, 0x0f0f);` -- the case
+      bodies appear in DESCENDING case order, which is the source order here.
+
+TOTAL 788 code bytes, every concrete byte reproduced.  func_02201D30 no longer
+carries the 53-byte residue: it was ONE `break` too many (see rule 5).
+
+A. The table geometry, measured once so it stops costing compiles
+-----------------------------------------------------------------
+
+  1. THE TABLE HAS `bhi`-BOUND + 1 ENTRIES, not always 16.  Read the compare:
+     `cmp rX, #0xf` = 16 entries, `cmp rX, #0x16` (func_021FE744) = 23
+     entries, `cmp rX, #0x11` (func_021F8B0C) = 18.  The entries sit at
+     addr(`add pc, rX`) + 2, and a target is  table_start + 2 + entry; the
+     first case body always starts at table_start + 0x20 for a 16-entry table,
+     i.e. table_start + 2*N in general.
+  2. `switch (n + 15)` means the SLOT INDEX IS THE CASE VALUE (slot k is
+     `case k`), so read the case labels straight off the slots.  Verified
+     against the already-filed func_0220157C: slot 15/12/11/3/0,1,13/2 land on
+     its six bodies in exactly the source's order.
+  3. THE `bhi` TARGET IS THE POST-SWITCH TAIL, and a slot that points at that
+     same address is an EMPTY case: do not invent a body for it.  In
+     func_021F8B0C the tail is not `return 2` but `func_021F4FC4(p);
+     func_021F513C(p);` followed by `return 0`, and the `bhi` goes there while
+     slots 2 and 4..12 point at it - so those indexes are simply not cases.
+  4. WHEN TWO CASE GROUPS SHARE A CALL TAIL, MWCC puts the call in ONE place
+     (usually inside the else arm) and emits a bare `b` per group: slot 0/1/13
+     and slot 2 of func_02201D30/e38 each own a 2-byte `b` to the same redraw
+     block.  Count the `b`s, not the calls.
+  5. A CASE GROUP WITH NO `break` FALLS INTO THE NEXT GROUP AND SHARES ITS
+     EXIT.  func_02201D30's last residue was exactly one 2-byte block too many:
+     `case 3: case 11: *(u32*)(p+0x38) = n; break;` emitted its own `b`, while
+     the image has the archive falling straight into the `case 0: case 1:
+     case 13:` group's single `b`.  Writing the case WITHOUT the break
+     (`case 3: case 11: ...;` then `case 0: case 1: case 13: call; break;`)
+     removed the extra block and shifted the else arm and the pool back into
+     place.  Same reading for func_02201E38's three func_02201B18 bodies.
+  6. A PROLOGUE CALL WHOSE RESULT IS THE NEXT CALL'S ARGUMENT.  func_021F8B0C
+     opens `adds r4,r0,#0 / blx 0x021C7C1C / blx 0x021C866C / cmp r0,#0`
+     with NO reload of r0, which no two-statement source reproduces: written as
+     `func_021C7C1C(p); if (func_021C866C(p) != 0)` MWCC reloads p into r0
+     (`adds r0,r4,#0`, +2 bytes).  The image is `if (func_021C866C(
+     func_021C7C1C(p)) != 0)`, i.e. the first call's result is passed in r0.
+  7. RETURN-VALUE SHAPE IS NOT ALWAYS `return 2`.  func_021F8B0C's bodies
+     return 1 or 2 individually (each ending in its own `movs r0,#N; pop`),
+     the switch tail returns 0, and there is no trailing `return 2`.  Read the
+     epilogue off the bodies before assuming the family's usual shape.
+  8. func_021FE744's counter compares against 0x1c20 (a pool word), not the
+     0xe10 built with `movs/lsls`; its case bodies call func_02006210() first.
+
+B. Residue still open
+---------------------
+
+  func_0220171C  0x0220171C  208B/212B  DIFF 12 bytes  -- NOT CLOSED
+      Unchanged: the dispatch prologue's two dead-at-that-point registers are
+      mirrored (image: pool constant -> r2, zero -> r1, biased index -> r2;
+      source: r1, r2, r1).  Three more shapes measured this lane, all giving
+      the mirrored pair and all 212 bytes / 12 concrete bytes:
+        - `s32 i;` with `i = n + 15;` and `switch (i)` (named bias variable)
+        - `u32 v;` with `v = 0; *(u32*)(p + 0xf8c) = v;` (named zero)
+        - `u32 *c;` with `c = (u32 *)(p + 0xf8c); *c = 0;` (pointer local)
+      Total measured across waves 6 and 7: 7 shapes, one register assignment.
+      func_0220157C, textually identical through the dispatch, takes the
+      source's assignment, so this is a whole-function allocator decision with
+      no expression-level lever found.  Do not spend budget on it again unless
+      the body shape itself changes.
+
+  func_0220189C  0x0220189C  404B  DIFF 231 bytes (not re-attempted)
+      The wave-6 reading is confirmed by the byte layout, one step further
+      than it went: the image's ZERO STORE value lives in r6 (a callee-saved
+      register, `movs r6,#0; str r6,[r4,r5]`) at +0018, and r6 is later the
+      constant 1 reused by the index-12/11 bodies, i.e. 0 and 1 are ONE
+      function-scope variable, not two literals.  The source spelling that
+      would do this is a named local assigned 0 before the switch and 1 in the
+      index-16 body, with the other bodies reading the variable instead of the
+      literal.  Worth one lane; the 231-byte diff is otherwise a 2-byte shift
+      cascading through the pool.
+
+C. The one-line fix is still the whole blocker
+----------------------------------------------
+  0x021C866C / 0x021C86A8: ten parked ov135 handlers now (the four above plus
+  wave 5/6's six) promote the moment layout/function_starts.txt traces those
+  two addresses.  ov111 (0x021C3CC0..0x021C8E80) and ov114
+  (0x021B95A0..0x021CF960) both span them; the neighbours 0x021C8770,
+  0x021C87FC, 0x021C887C, 0x021C8978, 0x021C89F0 already carry labels in
+  asm/overlays/ov114.s.
+
+
+ov135 lane O83 residue, wave 8 (2026-09-24) -- the big band (129B and up)
+=========================================================================
+
+Seven big rows filed EXACT/EXACT*, one shard each
+(layout/matched/ov135/pkt_<addr>.json), all dsi/1.1p1 -O4,p -thumb:
+
+  func_021F663C  0x021F663C  140B  EXACT   1 compile
+  func_021F7538  0x021F7538  136B  EXACT   2 compiles
+  func_021FC810  0x021FC810  152B  EXACT   2 compiles
+  func_021FCFD8  0x021FCFD8  180B  EXACT   1 compile
+  func_021FDD00  0x021FDD00  168B  EXACT*  1 compile  (pool pad)
+  func_021FD1E0  0x021FD1E0  144B  EXACT   1 compile
+  func_0220015C  0x0220015C  152B  EXACT   1 compile
+
+1072 code bytes, 31 compiles, 72 minutes of lane = 0.10 functions/minute, the
+big-band rate.  The remaining 127 big rows are untouched; nothing here needs a
+second pass.
+
+A. The ov135 window families, which is what the big band mostly is
+------------------------------------------------------------------
+
+Three generators cover most of the band, and all three reproduce from the
+straight-line call list read off extract/overlays_dec/y9_0135.bin (the listing
+loses sync at the `add pc` tables, but these have none):
+
+  1. THE 0x60x0x48 FAMILY: func_0220015C / func_021FCFD8 / func_021FDD00 are
+     one body parameterised by which of the 0x60x0x48 opening calls and which
+     of the 49658/498F4/49B40 draws appear.  Six- and seven-argument calls; the
+     argument order in the source is the [sp] order in the image.
+  2. THE 0xb68/0xb6c/0xb88 FAMILY: func_021F7538 / func_021FC810 /
+     func_021F663C.  The handle is the window at p+0xd40 (or p+0xdd0, selected
+     by the sixth argument in 021F663C) and it goes through the
+     02045334/02045374/02045730/020409B4 group plus a 02202858 redraw.
+  3. THE TEARDOWN: func_021FD1E0 walks the sixteen p+0xd90 handles and the
+     p+0xd50/p+0xd54 pair, gated on *(u32 *)(p + 0x12fc) - the same field
+     func_021FCFD8 tests twice.
+
+B. Two rules this wave added, both measured
+-------------------------------------------
+
+1. A LOCAL HANDLE IS WHAT STOPS THE OFFSET BEING HOISTED.  func_021F7538 and
+   func_021FC810 keep one loaded pointer (*(u32 *)(p + 0xd40)) in a callee-saved
+   register across the 02045334/02045374/02045730 group only, and re-load it as
+   `movs/movs/lsls/ldr` at every other site.  Writing `*(u32 *)(p + 0xd40)` at
+   all four sites makes MWCC promote the OFFSET CONSTANT into a callee-saved
+   register and the function comes out 12 bytes short (124 against 136).  With
+   `h = *(u32 *)(p + 0xd40);` in front of exactly that three-call group and
+   fresh expressions elsewhere, both closed byte for byte on the next compile.
+   The image's re-materialisation is the tell: a constant that is asked for
+   twice in the source stays in a register, one that is asked for five times
+   with a variable-length use in the middle does not.
+
+2. THE `bl`/`blx` SPLIT READS OFF THE CALLS, NOT THE LIBRARY.  In this family
+   the ARM9 callees are mixed-ISA: 0201F250, 0201F73C, 0201F5BC, 0201EE84 are
+   THUMB (the image says `bl`), while 02045EC0, 020457B0, 02043B5C, 02045334,
+   02045374, 02045730, 020409B4, 02045808, 020452E8, 020456F8, 020490F4,
+   02049238, 02049658, 020498F4, 02049B40, 02049B68 are ARM (`blx`).  A wrong
+   token is an ISA conflict and no verdict at all, so the first compile of any
+   new site costs one message; read the ISA out of the words, do not guess, and
+   then 1.1p1 reproduces the whole call list.
+
+C. Residue, with the bytes measured
+-----------------------------------
+
+  func_021FB674  0x021FB674  144B  DIFF 3 instructions (best 144 bytes, u32 switch)
+      The kind dispatch is the same idiom as func_021FBDD0's:
+
+          cmp r4, #0xa      / beq CASE10
+          movs rX, #1 / mvns rX, rX   (the -1 sentinel)
+          cmp r4, rX        / beq CASE-1
+          adds rY, rX, #1   / cmp r4, rY / beq EXIT
+          b DEFAULT
+
+      so the source is one `switch (kind)` whose case list mixes an immediate
+      (10), -1 and 0, written in that order, with an explicit EMPTY `case 0:`
+      (it branches past the default, so it is a real chain entry).  Writing it
+      that way reproduced every BODY, every call, the halfword stores (-1 as
+      `0x14 - 0x15`, -2 as `0x14 - 0x16` - MWCC rematerialises the sentinel
+      after the calls rather than keeping it) and `return -1` byte for byte;
+      what differs is only the chain: MWCC puts the sentinel in a callee-saved
+      register here and tests 0 with `cmp r4, #0` (2 bytes) where the image
+      derives it with `adds rY, rX, #1`.  Its prologue also computes p+0x60 in
+      two steps (`adds r1, r5, #0 / adds r1, #0x60`), which is the shape of a
+      struct-member address rather than a `p + 0x60` cast.  Next probe: pass
+      `&obj->sub` of a declared struct and keep the sentinel unfolderable.
+
+  func_021FBDD0  0x021FBDD0  132B  DIFF 6-8 bytes
+      Same dispatch, two cases only (-1 and 0).  Three shapes measured: switch
+      with s32, switch with (u32)-1, and `if/else-if` with a named `n = -1`
+      (which the front end constant-folds) - all 124..126 bytes against 132,
+      all materialising the sentinel in a SCRATCH (r0) and testing 0 with an
+      immediate, where the image keeps it in r6 and derives the 0.  r6 is
+      callee-saved in the image because arm A STORES that same -1
+      (`adds r5, #0x41 / strb r6, [r5]`), i.e. the source stores the sentinel
+      value it compared against, after three calls.  Every body, including the
+      table expression
+      `*(u8 *)(p + 0x41) = *(u32 *)(*(u32 *)(p + 0x30) + ((r + (*(s16 *)(p + 0x56) << 2)) << 3) + 4)`
+      is otherwise exact.  Both this and func_021FB674 are the SAME unresolved
+      lever: an unfolderable -1 that is both compared and stored.
+
+  func_021FD270  0x021FD270  140B  DIFF 2 registers
+      Everything else in the 140 bytes is exact: the `q = (p + 0x20c) +
+      *(u32 *)(p + 0xd4) * 0x128` index, the 0xb88 store, the two 02202670
+      calls into 0xb90/0xb94 and both window tests.  The image loads the two
+      condition bytes into r2 and r3 (`ldrb r2, [r4, r7]`, `ldrb r3, [r4, r0]`)
+      where the source's `if (*(u8 *)(q + 0x120) != 0)` / `(q + 0x121) != 0`
+      compile into r0 for both.  Two dead-at-that-point registers; no lever
+      found in this lane.
+
+D. Not attempted, and why
+-------------------------
+The rows whose bodies are long literal-pool copies read out of the pool
+(func_021FCF28, func_021FFF10, func_021FC1C0, func_02200CCC, func_021F5250,
+func_021FDBCC - the 0x203FC28/0x203FCA0/0x2040588/0x2040B94/0x20414EC group,
+eight or more members, 160..280B each) are one shared skeleton over `ldm/stm`
+stack buffers and should be the next wave's first target: one decode, eight
+rows.  They were not reached inside this lane's budget.

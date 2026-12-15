@@ -1,0 +1,303 @@
+CLOSED 2026-09-18: the function now matches.  Filed as
+src/matched/sub_0202FC48.c, status EXACT, 380 bytes.  Everything below
+this line is the history of the two failed readings; the third reading
+at the end of the file says what actually closed it (the u16 parameter),
+and supersedes their conclusion.
+
+Near miss, not byte-correct: register allocation only.  Do not file this as
+MATCH; it is recorded here so the next agent does not re-derive it.
+
+sub_0202FC48 @ 0x0202FC48, arm9, ARM, 380 bytes, packet pkt_0202FC48.
+Best result: DIFF, 376 bytes compiled (4 short), 121 differing bytes, every
+one of them a register name.  All six relocations resolve.
+
+/*
+ * function: sub_0202FC48
+ * address:  0x0202FC48
+ * packet:   pkt_0202FC48
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   g_EnvModule   0x02146954  data
+ *   sub_02060C5C  0x02060C5C  arm
+ *   sub_02086788  0x02086788  arm
+ *
+ * The module initialiser named by src/matched/unit_0202FBAC.c: it allocates
+ * both arrays g_EnvModule reads and fills the header at +8.  The entry array
+ * is sized count+0x18, so the first `count` slots are the caller's resources
+ * and the remaining 0x18 are spares the binders in this file hand out.  The
+ * id table is at least as long as the entry array, the caller's own request
+ * being clamped up to it, and every byte starts at 0xff (free).
+ *
+ * The clearing loop reloads g_EnvModule.entries before every field store,
+ * which is what writing each store through the global rather than through a
+ * cached cursor produces: the stores may alias the pointer itself.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/sub_0202FC48.c \
+ *       --func sub_0202FC48 --addr 0x0202FC48 --cc 1.1p1 --arm
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+struct EnvEntry {
+    void *ptr00;
+    u32   field04;
+    u32   field08;
+    u16   field0c;
+    u8    field0e;
+    u8    pad_0f;
+};
+
+struct EnvModule {
+    struct EnvEntry *entries;
+    u8              *ids;
+    u16              idCount;
+    u16              resCount;
+    u16              entryCount;
+    u16              error;
+};
+
+struct EnvRes {
+    u32 size;
+    u32 unk_04;
+};
+
+extern struct EnvModule g_EnvModule;
+
+extern void *sub_02086788(u32 heap, u32 size, u32 align);
+extern void *sub_02060C5C(void *mem, u32 size, u32 mode);
+
+int sub_0202FC48(const struct EnvRes *res, u32 count, u32 idCount, u32 extra)
+{
+    u32   total;
+    u32   i;
+    void *mem;
+    u32   slot;
+
+    total = count + 0x18;
+    if (idCount < total) {
+        idCount = (u16)total;
+    }
+
+    if (extra != 0) {
+        while ((extra & 3) != 0) {
+            extra++;
+        }
+        sub_02086788(0, extra, 4);
+    }
+
+    g_EnvModule.entries = sub_02086788(0, total * 16, 4);
+    for (slot = 0; slot < total; slot++) {
+        g_EnvModule.entries[slot].ptr00 = 0;
+        g_EnvModule.entries[slot].field04 = 0;
+        g_EnvModule.entries[slot].field08 = 0;
+        g_EnvModule.entries[slot].field0c = 0;
+        g_EnvModule.entries[slot].field0e = 0;
+    }
+
+    g_EnvModule.ids = sub_02086788(0, idCount, 4);
+    for (i = 0; i < idCount; i++) {
+        g_EnvModule.ids[i] = 0xff;
+    }
+
+    g_EnvModule.idCount = idCount;
+    g_EnvModule.resCount = count;
+    g_EnvModule.entryCount = total;
+    g_EnvModule.error = 0;
+
+    for (i = 0; i < count; i++) {
+        mem = sub_02086788(0, res[i].size, 4);
+        if (mem != 0) {
+            g_EnvModule.entries[i].ptr00 = sub_02060C5C(mem, res[i].size, 0);
+            g_EnvModule.ids[i] = i;
+        } else {
+            g_EnvModule.error = i;
+            return 0;
+        }
+    }
+    return 1;
+}
+
+--------------------------------------------------------------------------
+What is left, exactly
+--------------------------------------------------------------------------
+
+The control flow, the instruction selection, the scheduling and the pool
+layout are all reproduced.  The whole delta is one instruction and the
+register names that follow from it:
+
+  original                         compiled
+  r4  = hoisted constant 0         sb  = hoisted constant 0
+  r8  = clear-loop index,          r4  = clear-loop index,
+        then &g_EnvModule                then coalesced with i
+  sb  = total (count + 0x18)       r8  = &g_EnvModule
+  (sb reloaded with 0 at +0x114    sl  = total
+   by `mov sb, r4`)                (no such copy needed)
+
+  push {r3, r4, r5, r6, r7, r8, sb, lr}   vs   push {r4..sl, lr}
+
+The original spends six callee-saved registers and therefore has to
+re-establish the constant zero for the final loop with `mov sb, r4` (r4
+holds the just-initialised loop counter, which the value numberer knows is
+0).  The compile spends seven, because the hoisted zero and `total` never
+share a register, so the copy is not needed and the function comes out four
+bytes short.
+
+Equivalently: in the original the zero's live range ends at the clearing
+loop and is coalesced with the following loop counter; in the compile it
+stays live to the end of the function and is coalesced with nothing.
+
+Ruled out, each re-verified as byte-identical output (376 bytes, 121 diffs):
+
+  - all 24 permutations of the four local declarations
+    (total / i / mem / slot), including making the clearing loop share the
+    counter with the two later loops (that one is worse: 368 bytes);
+  - binding the stored zero to its own named local defined at the top of the
+    function, so its definition point precedes the clearing loop's counter;
+  - spelling the null pointer store as `(void *)0` versus `0`;
+  - binding the heap id and the trailing `return 0` to a named local set to
+    zero late, so the final loop's zero is nominally a different object;
+  - `0u` versus `0` on the allocator's heap argument.
+
+The compiler treats a zero-valued local as a rematerialisable constant in
+every one of those spellings, so none of them changes the allocation order.
+Whatever fixes this is not a local declaration or a constant spelling; it is
+something that makes the clearing loop's stored zero a value the allocator
+must rank ahead of the loop counter.  That is the thing to look for next.
+
+Consequence for the neighbourhood: src/pending/sub_02030608.c is byte-correct
+but capped at MATCH because 0x0202FC48 is its only unresolved site and has no
+caller outside that range.  Closing this function graduates it.
+
+--------------------------------------------------------------------------
+Second reading, 2026-09-16 (wave 26A)
+--------------------------------------------------------------------------
+
+Re-verified: the C above still compiles to 376 bytes with 121 differing
+bytes, and the whole delta is still one instruction.  Three things are new.
+
+1. The delta is now located exactly.  It is `mov sb, r4` at +0x114 and
+   nothing else: every other differing byte is a register name that follows
+   from it.  The compile already reproduces the two loop-invariant constants
+   the original hoists for the final loop (`mov r5, #4` at +0x118, and the
+   copy of the zero into the heap-id argument), so the earlier description of
+   the compile as "no such copy needed" is only half the story.
+
+2. The accounting is a callee-saved register, not a live range in the
+   abstract.  The original pushes six (`r4, r5, r6, r7, r8, sb`, with r3 as
+   the stack-argument slot); the compile pushes seven (`r4` to `sl`).  The
+   original's register plan, read off the listing:
+
+     r4  clear-loop stored zero (+0x20..+0x0AC), then the ids counter
+         (+0x0B8), then the final counter and g_EnvModule.error (+0x0F8)
+     r5  idCount (+0x08..+0x0FC), then the hoisted alignment 4 (+0x118)
+     r6  count, whole function
+     r7  res, whole function
+     r8  clear-loop index (+0x50..+0x0B0), then &g_EnvModule (+0x0F4)
+     sb  total (+0x0C..+0x104), then the final loop's heap-id zero (+0x114)
+
+   Three registers are therefore reused for a second value after the first
+   one dies.  The compile reuses only two, because its zero is a single value
+   live from +0x20 to the last call site, which overlaps `total`'s range and
+   forces `total` into a seventh register.  The original's zero dies at the
+   clearing loop and is re-materialised twice.
+
+3. Six more spellings ruled out, each re-verified as the same 376 bytes and
+   121 differing bytes:
+
+     - the clearing loop's stored zero as a block-scoped local inside the
+       loop body, cast per field (`(void *)z`, `(u16)z`, `(u8)z`);
+     - the final loop's heap id as a local assigned from the loop counter's
+       own initial value (`i = 0; heap = i;`), which is literally what
+       `mov sb, r4` copies;
+     - the same local declared inside the final loop's body, so its live
+       range cannot start before the loop preheader;
+     - the alignment 4 bound to a local beside it, inside and outside the
+       loop;
+     - both of the above at once;
+     - the first two combined with the block-scoped clearing zero.
+
+   The compiler value-numbers every zero in the function into one constant
+   regardless of scope, type or definition point, so no spelling of "a
+   different zero" reaches it.  What is left to try is not another spelling
+   of the zero: it is something that makes `total`'s live range end before
+   the final loop, since the two values only conflict because they overlap.
+
+Still DIFF, still not filed as MATCH.  src/pending/sub_02030608.c remains
+capped at MATCH for want of this function.
+
+--------------------------------------------------------------------------
+Third reading, 2026-09-18 (wave 27): CLOSED, EXACT
+--------------------------------------------------------------------------
+
+Filed as src/matched/sub_0202FC48.c, status EXACT, 380 bytes (the original's
+extent exactly), 6 of 6 relocations resolved.  Shard pkt_0202FC48 rewritten
+with it.  The function is closed; the two readings above are kept because the
+reason the first two failed is instructive.
+
+The missing instruction was not a respelling of the zero and not a liveness
+change in the body.  It was the *type of the second parameter*: count is u16,
+not u32.
+
+    int sub_0202FC48(const struct EnvRes *res, u16 count, u16 idCount, u32 extra)
+
+Four spellings, each compiled and compared, everything else in the C identical:
+
+    count u32, idCount u32                     DIFF  376 bytes, 117 bytes differ
+    count u32, idCount u16                     DIFF  376 bytes, 117 bytes differ
+    count u16, idCount u32 (with (u16) cast)   EXACT 380 bytes
+    count u16, idCount u16 (with (u16) cast)   EXACT 380 bytes
+
+count u16 is what decides it; idCount's own type is free either way, because
+the `(u16)total` in the clamp spells the truncation explicitly in both.
+
+The mechanism, in the allocator's terms.  The u16 parameter makes the value
+that flows out of `count` a sub-word-typed one, and that is enough to change
+the colouring order of the two long-lived values that share the clearing loop.
+With u32 count the constant zero is given a callee-saved register of its own
+and stays live from the clearing loop all the way to the last call, so seven
+callee-saved registers are live at the header stores and the function is four
+bytes of prologue/epilogue plus a register rotation short:
+
+    compile (u32 count)              original (u16 count)
+    push {r4,r5,r6,r7,r8,r9,sl,lr}   push {r3,r4,r5,r6,r7,r8,r9,lr}
+    r4 = clear-loop index            r4 = hoisted zero, then error's zero
+    r9 = hoisted zero, live to end   r8 = clear-loop index, then &g_EnvModule
+    sl = total                       r9 = total
+    no copy at the preheader         mov r9, r4 at +0x114
+
+With count u16 the zero's live range ends at the clearing loop, `total` takes
+sb, the indexes take r4/r8 and the final loop's preheader re-materialises the
+zero as a copy of the r4 that `error = 0` has just set, which is the
+`mov sb, r4` the whole exercise was about.  Identical instruction selection;
+only the colouring moves.
+
+Corroboration from outside the function, which was there all along: the only
+caller, sub_02030608, truncates both middle arguments with a `lsl #16` /
+`lsr #16` pair before the call, i.e. it passes u16s
+(src/pending/sub_02030608.c already reads the signature that way).  The u16
+was visible in the caller and nobody had read the callee's parameters off it.
+
+Two consequences.
+
+* The first two readings' conclusion, that this was "not reachable by
+  respelling the zero", holds as stated but was the wrong search space: the
+  zero's live range was never the variable, the parameter's type was.  When a
+  register-allocation residue looks like a constant's live range, check the
+  parameter and field types before trying to move the constant.
+* src/pending/sub_02030608.c is unblocked: 0x0202FC48 now has an EXACT
+  manifest entry, so its PC24 can resolve through the `matched` class.  It is
+  another packet's file and was left untouched here.
+
+Still true and worth keeping: everything in the "Ruled out" lists above was
+re-verified as producing exactly 376 bytes and 121 differing bytes, so none of
+those spellings is a partial fix for anything else in this family.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, sub_0202FC48.c:100: declaration syntax error

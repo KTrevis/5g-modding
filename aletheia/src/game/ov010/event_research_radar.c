@@ -1,0 +1,481 @@
+/*
+ * file:     event_research_radar.c
+ * unit:     yes
+ * function: EVENT_RESEARCH_RADAR_TopTaskMain, EVENT_RESEARCH_RADAR_CreateTopTask, EVENT_RESEARCH_RADAR_ReportTaskMain, EVENT_RESEARCH_RADAR_CreateReportTask, EVENT_RESEARCH_RADAR_InitReportWork, EVENT_RESEARCH_RADAR_LoadReportMsgData, EVENT_RESEARCH_RADAR_DeleteReportMsgData, EVENT_RESEARCH_RADAR_CreateInfoWindow, EVENT_RESEARCH_RADAR_DeleteInfoWindow, EVENT_RESEARCH_RADAR_CreateWordSet, EVENT_RESEARCH_RADAR_DeleteWordSet, EVENT_RESEARCH_RADAR_PrintReport, EVENT_RESEARCH_RADAR_CloseInfoWindow, EVENT_RESEARCH_RADAR_GetReportKind, EVENT_RESEARCH_RADAR_GetReportNumberA, EVENT_RESEARCH_RADAR_GetReportNumberB, EVENT_RESEARCH_RADAR_GetReportMessageId
+ * address:  0x02166F9C
+ * region:   ov010
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * Cut from symbol_map_work.c by tools/splitfile.py.
+ *
+ * symbols:
+ *   GAMESYSTEM_GetGameData  0x020120F4  thumb
+ *   GFL_HEAP_Alloc  0x02030734  arm
+ *   GFL_HEAP_Free  0x020307B0  arm
+ *   GAME_EVENT_GetWork 0x020124E8 thumb
+ *   GAME_EVENT_Create  0x020122C0  thumb
+ *   FIELD_STATUS_CreateFieldCloseEvent  0x020144DC  thumb
+ *   GAME_EVENT_CallEvent  0x02012374  thumb
+ *   GAMESYSTEM_CallProc  0x020120B4  thumb
+ *   FIELD_STATUS_CreateFieldOpenEvent  0x020145CC  thumb
+ *   EVENT_FIELDMAP_CONTROL_StartFadeOut  0x021BE8D4  thumb  ov021
+ *   EVENT_FIELDMAP_CONTROL_StartFadeIn  0x021BE92C  thumb  ov021
+ *   GAME_DATA_GetMyStatus  0x02012944  thumb
+ *   MI_CpuFill8    0x02082BCC  arm
+ *   GAMESYSTEM_GetFieldMap  0x0201210C  thumb
+ *   ov217_id  0x000000D9  data
+ *   gResearchTopProcData  0x021C3FE0  data  ov217
+ *   g_ResearchRadarFileName 0x02172A00 data a1
+ *   FIELD_MSGBG_IsMsgWinTransDone  0x0219077C  thumb  ov021
+ *   KEY_GetTrg  0x020362DC  arm
+ *   FIELDMAP_GetHeapId 0x02188C84 thumb ov021
+ *   FIELDMAP_GetMsgBg 0x02188C54 thumb ov021
+ *   MSGDATA_CreateFromArchive  0x02045B38  arm
+ *   MSGDATA_Delete  0x02045C04  arm
+ *   FIELD_MSGBG_CreateMsgWin  0x02190708  thumb  ov021
+ *   FIELD_MSGBG_DeleteMsgWin  0x02190728  thumb  ov021
+ *   WORDSET_CreateDefault  0x0201EC64  thumb
+ *   WORDSET_Delete  0x0201ED04  thumb
+ *   STRBUF_Create  0x020457B0  arm
+ *   WORDSET_SetSlotMyStatus  0x0201F02C  thumb
+ *   WORDSET_SetSlotNumber  0x0201EFA4  thumb
+ *   MSGDATA_ReadString  0x02045CAC  arm
+ *   WORDSET_CopyTaggedText  0x0201F250  thumb
+ *   WORDSET_ClearAllSlots  0x0201F31C  thumb
+ *   FIELD_MSGBG_MsgWinPrintStr  0x02190758  thumb  ov021
+ *   FIELD_MSGBG_GetMsgWinBmpWin  0x021907C0  thumb  ov021
+ *   BMP_WIN_GetBgLayer  0x02045730  arm
+ *   BG_SYS_PushTile  0x020409B4  arm
+ *   STRBUF_Delete  0x02045808  arm
+ *   FIELD_MSGBG_ClearMsgWin  0x02190788  thumb  ov021
+ *   GAME_DATA_GetSaveControlWork  0x02012EC0  thumb
+ *   MISC_GetFromSave  0x0200C0E8  thumb
+ *   MISC_GetResearchRank  0x0200C224  thumb
+ *   MISC_GetPassByCount  0x0200C1DC  thumb
+ *   MISC_GetThankedCount  0x0200C1C4  thumb
+ */
+#include "symbol_map_shared_types.h"
+#include "../version.h"
+
+struct FieldMap;
+
+struct MsgBank;
+
+struct WordSet;
+
+struct InfoWindow;
+
+struct Strbuf;
+
+struct ReportBlock;
+
+/* Heap block handed to ov217: it holds the game system. */
+typedef struct ResearchTopParam {
+    struct GameSystem *gameSystem;
+} ResearchTopParam;
+
+/* Work of the ov217 task (close field, run ov217, open field). */
+typedef struct ResearchTopTaskWork {
+    struct GameSystem *gameSystem;  /* 0x00 */
+    struct FieldMap *transitionArg;            /* 0x04, argument of the field close and open events */
+    ResearchTopParam *param;        /* 0x08 */
+} ResearchTopTaskWork;
+
+/* Work of the research report task. */
+typedef struct ResearchReportWork {
+    u16 heapId;                     /* 0x00 */
+    u8 pad02[2];
+    struct GameSystem *gameSystem;  /* 0x04 */
+    struct GameData *gameData;      /* 0x08 */
+    struct FieldMap *fieldMap;      /* 0x0C */
+    void *fx;                       /* 0x10 */
+    struct InfoWindow *window;      /* 0x14 */
+    struct MsgBank *msgBank;        /* 0x18 */
+    struct WordSet *wordSet;        /* 0x1C */
+} ResearchReportWork;
+
+#include "../arm9/gamesystem.h"
+
+#include "../arm9/gfl_heap_wrap.h"
+
+struct GameEvent;
+
+
+
+#include "../arm9/field_status.h"
+
+
+
+
+#include "../ov021/event_fieldmap_control.h"
+
+struct MyStatus;
+
+#include "../arm9/game_data.h"
+
+#include "../arm9/mi_memory.h"
+
+struct FieldMsgWin;
+
+#include "../ov021/field_msgbg.h"
+
+#include "../arm9/key.h"
+
+#include "../ov021/fieldmap.h"
+struct FieldMsgBg;
+
+
+#include "../arm9/msgdata.h"
+
+struct MsgBank;
+
+
+
+#include "../arm9/gf_font.h"
+
+#include "../arm9/wordset.h"
+struct Strbuf;
+
+#include "../arm9/strbuf.h"
+
+
+
+
+
+
+struct BmpWin;
+
+
+#include "../arm9/bmp_win.h"
+
+#include "../arm9/bg_sys.h"
+
+
+struct SaveControl;
+
+struct MiscSave;
+
+#include "../arm9/beacon.h"
+#include "../arm9/game_event.h"
+#include "../arm9/procsys.h"
+
+
+
+
+int EVENT_RESEARCH_RADAR_TopTaskMain(struct GameEvent *task, int *state, void *work);
+
+void *EVENT_RESEARCH_RADAR_CreateTopTask(void *gameSystem, void *transitionArg);
+
+int EVENT_RESEARCH_RADAR_ReportTaskMain(void *task, int *state, ResearchReportWork *work, int extra);
+#ifndef __MWERKS__
+static int EVENT_RESEARCH_RADAR_ReportTaskMainEvent(struct GameEvent *event, int *state, void *work)
+{
+    return EVENT_RESEARCH_RADAR_ReportTaskMain(event, state, (ResearchReportWork *)work, 0);
+}
+#endif
+
+void *EVENT_RESEARCH_RADAR_CreateReportTask(void *gameSystem);
+
+void EVENT_RESEARCH_RADAR_InitReportWork(ResearchReportWork *work, void *gameSystem);
+
+struct MsgBank *EVENT_RESEARCH_RADAR_LoadReportMsgData(ResearchReportWork *work, int *stateRef, ResearchReportWork *workCopy, int extra);
+
+int EVENT_RESEARCH_RADAR_DeleteReportMsgData(ResearchReportWork *work);
+
+void EVENT_RESEARCH_RADAR_CreateInfoWindow(ResearchReportWork *work);
+
+int EVENT_RESEARCH_RADAR_DeleteInfoWindow(ResearchReportWork *work);
+
+struct WordSet *EVENT_RESEARCH_RADAR_CreateWordSet(ResearchReportWork *work);
+
+int EVENT_RESEARCH_RADAR_DeleteWordSet(ResearchReportWork *work);
+
+void EVENT_RESEARCH_RADAR_PrintReport(ResearchReportWork *work);
+
+void EVENT_RESEARCH_RADAR_CloseInfoWindow(ResearchReportWork *work);
+
+int EVENT_RESEARCH_RADAR_GetReportKind(ResearchReportWork *work);
+
+int EVENT_RESEARCH_RADAR_GetReportNumberA(ResearchReportWork *work);
+
+int EVENT_RESEARCH_RADAR_GetReportNumberB(ResearchReportWork *work);
+
+int EVENT_RESEARCH_RADAR_GetReportMessageId(unsigned int kind);
+
+extern char ov217_id[];
+
+extern const ProcData gResearchTopProcData;
+
+extern const char g_ResearchRadarFileName[];
+
+/*
+ * Task main of EVENT_RESEARCH_RADAR_CreateTopTask: closes the field, runs ov217 (pooled 0xD9)
+ * on the heap block, opens the field and frees the block.
+ */
+int EVENT_RESEARCH_RADAR_TopTaskMain(struct GameEvent *task, int *state, void *workPtr)
+{
+    ResearchTopTaskWork *work = workPtr;
+    struct GameSystem *gameSystem = work->gameSystem;
+    struct FieldMap *transitionArg = work->transitionArg;
+    switch (*state) {
+    case 0:
+        GAME_EVENT_CallEvent((struct GameEvent *)task, (struct GameEvent *)EVENT_FIELDMAP_CONTROL_StartFadeOut(gameSystem, (struct FieldMap *)transitionArg, 0, 0));
+        *state = 1;
+        break;
+    case 1:
+        GAME_EVENT_CallEvent((struct GameEvent *)task, (struct GameEvent *)FIELD_STATUS_CreateFieldCloseEvent((struct GameSystem *)gameSystem, (struct FieldMap *)transitionArg));
+        *state = 2;
+        break;
+    case 2:
+        GAMESYSTEM_CallProc(gameSystem, (uptr)ov217_id, &gResearchTopProcData, work->param);
+        *state = 3;
+        break;
+    case 3:
+        GAME_EVENT_CallEvent((struct GameEvent *)task, (struct GameEvent *)(FIELD_STATUS_CreateFieldOpenEvent(gameSystem)));
+        *state = 4;
+        break;
+    case 4:
+        GAME_EVENT_CallEvent((struct GameEvent *)task, (struct GameEvent *)EVENT_FIELDMAP_CONTROL_StartFadeIn(gameSystem, (struct FieldMap *)transitionArg, 0, 0, 1, 0, 0));
+        *state = 5;
+        break;
+    case 5:
+        GFL_HEAP_Free(work->param);
+        return 1;
+    }
+    return 0;
+}
+
+/* Creates the ov217 task (see EVENT_RESEARCH_RADAR_TopTaskMain) with a 4-byte heap block that holds the game system. */
+void *EVENT_RESEARCH_RADAR_CreateTopTask(void *gameSystem, void *transitionArg) {
+    struct GameTask *task;
+    ResearchTopTaskWork *work;
+    ResearchTopParam *param;
+    task = (struct GameTask *)GAME_EVENT_Create(gameSystem, 0, EVENT_RESEARCH_RADAR_TopTaskMain, sizeof(FieldMsgWin));
+    work = GAME_EVENT_GetWork((struct GameEvent *)task);
+    work->gameSystem = gameSystem;
+    work->transitionArg = transitionArg;
+    param = GFL_HEAP_Alloc(4, sizeof(*param), 0, g_ResearchRadarFileName, 117);
+    work->param = param;
+    param->gameSystem = gameSystem;
+    return task;
+}
+
+/*
+ * Task main of the research report: builds the message window (stage 0),
+ * waits for it to open (1), waits for a key press (2) and tears it all down (3).
+ */
+int EVENT_RESEARCH_RADAR_ReportTaskMain(void *task, int *state, ResearchReportWork *work, int extra)
+{
+    switch (*state) {
+    case 0:
+        EVENT_RESEARCH_RADAR_LoadReportMsgData(work, state, work, extra);
+        EVENT_RESEARCH_RADAR_CreateInfoWindow(work);
+        EVENT_RESEARCH_RADAR_CreateWordSet(work);
+        EVENT_RESEARCH_RADAR_PrintReport(work);
+        *state = *state + 1;
+        break;
+    case 1:
+        if (FIELD_MSGBG_IsMsgWinTransDone((struct FieldMsgWin *)work->window) == 1)
+            *state = *state + 1;
+        break;
+    case 2:
+        if (KEY_GetTrg() & 0xf3)
+            *state = *state + 1;
+        break;
+    case 3:
+        EVENT_RESEARCH_RADAR_CloseInfoWindow(work);
+        EVENT_RESEARCH_RADAR_DeleteWordSet(work);
+        EVENT_RESEARCH_RADAR_DeleteInfoWindow(work);
+        EVENT_RESEARCH_RADAR_DeleteReportMsgData(work);
+        return 1;
+    }
+    return 0;
+}
+
+void *EVENT_RESEARCH_RADAR_CreateReportTask(void *gameSystem) {
+    struct GameTask *task;
+#ifdef __MWERKS__
+    task = (struct GameTask *)GAME_EVENT_Create(gameSystem, 0, (GameEventFunc)EVENT_RESEARCH_RADAR_ReportTaskMain, sizeof(ResearchReportWork));
+#else
+    task = (struct GameTask *)GAME_EVENT_Create(gameSystem, 0, EVENT_RESEARCH_RADAR_ReportTaskMainEvent, sizeof(ResearchReportWork));
+#endif
+    EVENT_RESEARCH_RADAR_InitReportWork(GAME_EVENT_GetWork((struct GameEvent *)task), gameSystem);
+    return task;
+}
+
+/*
+ * extent: two zero alignment bytes at 0x02167152 precede the next function.
+ */
+void EVENT_RESEARCH_RADAR_InitReportWork(ResearchReportWork *work, void *gameSystem) {
+    void *fieldMap;
+    fieldMap = GAMESYSTEM_GetFieldMap(gameSystem);
+    MI_CpuFill8(work, 0, sizeof(*work));
+    work->heapId = FIELDMAP_GetHeapId(fieldMap);
+    work->gameSystem = gameSystem;
+    work->gameData = GAMESYSTEM_GetGameData(gameSystem);
+    work->fieldMap = fieldMap;
+    work->fx = (void *)FIELDMAP_GetMsgBg(fieldMap);
+}
+
+/* Loads the report message bank. */
+struct MsgBank *EVENT_RESEARCH_RADAR_LoadReportMsgData(ResearchReportWork *work, int *stateRef, ResearchReportWork *workCopy, int extra)
+{
+    struct MsgBank *bank;
+
+    bank = MSGDATA_CreateFromArchive(0, 3, 0x2f, work->heapId);
+    work->msgBank = bank;
+    return bank;
+}
+
+int EVENT_RESEARCH_RADAR_DeleteReportMsgData(ResearchReportWork *work)
+{
+    MSGDATA_Delete(work->msgBank);
+    work->msgBank = 0;
+    return 0;
+}
+
+/* Opens the info window; it is 4 lines high for report kind 0 and 8 lines for the others. */
+void EVENT_RESEARCH_RADAR_CreateInfoWindow(ResearchReportWork *work)
+{
+    int x;
+    int width;
+    int height;
+    switch (EVENT_RESEARCH_RADAR_GetReportKind(work)) {
+    case 0:
+        x = 1;
+        width = 0x1e;
+        height = 4;
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        x = 1;
+        width = 0x1e;
+        height = 8;
+        break;
+    }
+    work->window = (struct InfoWindow *)FIELD_MSGBG_CreateMsgWin(work->fx, (struct MsgBank *)work->msgBank, x, x, width, height);
+}
+
+int EVENT_RESEARCH_RADAR_DeleteInfoWindow(ResearchReportWork *work)
+{
+    FIELD_MSGBG_DeleteMsgWin((struct FieldMsgWin *)work->window);
+    work->window = 0;
+    return 0;
+}
+
+struct WordSet *EVENT_RESEARCH_RADAR_CreateWordSet(ResearchReportWork *work)
+{
+    struct WordSet *wordSet;
+
+    wordSet = WORDSET_CreateDefault(work->heapId);
+    work->wordSet = wordSet;
+    return wordSet;
+}
+
+int EVENT_RESEARCH_RADAR_DeleteWordSet(ResearchReportWork *work)
+{
+    WORDSET_Delete(work->wordSet);
+    work->wordSet = 0;
+    return 0;
+}
+
+/* Formats the report text (player name and two numbers) and prints it in the info window. */
+void EVENT_RESEARCH_RADAR_PrintReport(ResearchReportWork *work)
+{
+    struct Strbuf *rawText;
+    struct Strbuf *formattedText;
+    int messageId;
+    int numberA;
+    int numberB;
+    rawText = (struct Strbuf *)STRBUF_Create(0x100, work->heapId);
+    formattedText = (struct Strbuf *)STRBUF_Create(0x100, work->heapId);
+    messageId = EVENT_RESEARCH_RADAR_GetReportKind(work);
+    numberA = EVENT_RESEARCH_RADAR_GetReportNumberA(work);
+    numberB = EVENT_RESEARCH_RADAR_GetReportNumberB(work);
+    messageId = EVENT_RESEARCH_RADAR_GetReportMessageId(messageId);
+    WORDSET_SetSlotMyStatus(work->wordSet, 0, GAME_DATA_GetMyStatus(work->gameData));
+    WORDSET_SetSlotNumber(work->wordSet, 1, numberA, 5, 1, PM_LANG_HALF_WIDTH_DIGITS);
+    WORDSET_SetSlotNumber(work->wordSet, 2, numberB, 5, 1, PM_LANG_HALF_WIDTH_DIGITS);
+    MSGDATA_ReadString(work->msgBank, messageId, (struct Strbuf *)rawText);
+    WORDSET_CopyTaggedText(work->wordSet, (struct Strbuf *)formattedText, (struct Strbuf *)rawText);
+    WORDSET_ClearAllSlots(work->wordSet);
+    FIELD_MSGBG_MsgWinPrintStr((struct FieldMsgWin *)work->window, 8, 0, (struct Strbuf *)formattedText);
+    BG_SYS_PushTile(BMP_WIN_GetBgLayer((void *)FIELD_MSGBG_GetMsgWinBmpWin((struct FieldMsgWin *)work->window)));
+    STRBUF_Delete((struct Strbuf *)rawText);
+    STRBUF_Delete((struct Strbuf *)formattedText);
+}
+
+void EVENT_RESEARCH_RADAR_CloseInfoWindow(ResearchReportWork *work)
+{
+    FIELD_MSGBG_ClearMsgWin((struct FieldMsgWin *)work->window);
+    BG_SYS_PushTile(BMP_WIN_GetBgLayer((void *)FIELD_MSGBG_GetMsgWinBmpWin((struct FieldMsgWin *)work->window)));
+}
+
+/* Report kind (0..5) from the research report block. */
+int EVENT_RESEARCH_RADAR_GetReportKind(ResearchReportWork *work)
+{
+    void *gameDataSave;
+    void *block;
+    int result;
+
+    gameDataSave = GAME_DATA_GetSaveControlWork(work->gameData);
+    block = MISC_GetFromSave(gameDataSave);
+    result = MISC_GetResearchRank(block);
+    return result;
+}
+
+/* First number of the research report block. */
+int EVENT_RESEARCH_RADAR_GetReportNumberA(ResearchReportWork *work)
+{
+    void *gameDataSave;
+    void *block;
+    int result;
+
+    gameDataSave = GAME_DATA_GetSaveControlWork(work->gameData);
+    block = MISC_GetFromSave(gameDataSave);
+    result = MISC_GetPassByCount(block);
+    return result;
+}
+
+/* Second number of the research report block. */
+int EVENT_RESEARCH_RADAR_GetReportNumberB(ResearchReportWork *work)
+{
+    void *gameDataSave;
+    void *block;
+    int result;
+
+    gameDataSave = GAME_DATA_GetSaveControlWork(work->gameData);
+    block = MISC_GetFromSave(gameDataSave);
+    result = MISC_GetThankedCount(block);
+    return result;
+}
+
+/* First of the six report texts (the Japanese message file has them one earlier). */
+#define REPORT_MSG_FIRST PM_LANG_JA(0x174, 0x173)
+
+/* Message id of the report text for a report kind (0..5), 0 otherwise. */
+int EVENT_RESEARCH_RADAR_GetReportMessageId(unsigned int kind)
+{
+    switch (kind) {
+    case 0:
+        return REPORT_MSG_FIRST + 0;
+    case 1:
+        return REPORT_MSG_FIRST + 1;
+    case 2:
+        return REPORT_MSG_FIRST + 2;
+    case 3:
+        return REPORT_MSG_FIRST + 3;
+    case 4:
+        return REPORT_MSG_FIRST + 4;
+    case 5:
+        return REPORT_MSG_FIRST + 5;
+    }
+    return 0;
+}

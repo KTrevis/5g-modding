@@ -1,0 +1,279 @@
+packet pkt_0200F17C: DIFF residue for 1 function(s) of lane 1 (0-64 byte band)
+
+Every function below is byte-for-byte correct except for the residue listed.
+The C lives in src/pending/<name>.c (a DIFF has no home in src/matched/).
+
+==============================================================================
+func_0200F17C  0X0200F17C  size 22  compiled 200  compared 184  verdict DIFF
+
+residue (86 mismatching site(s)):
+  * +0000    08 b5                                  | 10 b5
+  * +0004    48 d8                                  | 54 d8
+  * +0012    6c 00                                  | 0c 00
+  * +0014    30 00                                  | 52 00
+  * +0016    4e 00                                  | 78 00
+  * +0018    78 00                                  | 46 00
+  * +001A    78 00                                  | 46 00
+  * +001C    6c 00                                  | 3a 00
+  * +0020    1e 48                                  | 24 4c
+  * +0022    25 f0                                  | 20 1c
+  * +0024    5e ec                                  | 25 f0                                  <- THM_CALL func_02034A5C [resolved: label]
+  * +0026    1e 48                                  | 5c ec
+  * +0028    25 f0                                  | 20 1c
+  * +002A    5a ec                                  | 20 30
+  * +002C    1d 48                                  | 25 f0                                  <- THM_CALL func_02034A5C [resolved: label]
+  * +002E    25 f0                                  | 58 ec
+  * +0030    8c ec                                  | 20 1c
+  * +0032    1d 48                                  | 20 38
+  * +0038    1c 48                                  | 20 1c
+  * +003A    25 f0                                  | 18 38
+  * +003C    86 ec                                  | 25 f0                                  <- THM_CALL func_02034AC4 [resolved: label]
+  * +003E    46 f1                                  | 84 ec
+  * +0040    d7 f8                                  | 28 3c
+  * +0042    08 bd                                  | 20 1c
+  ... 62 more
+
+C (src/pending/func_0200F17C.c):
+typedef unsigned int u32;
+
+extern void func_02034A5C(u32 v);
+extern void func_02034AC4(u32 v);
+extern void func_0215536C(void);
+extern void func_02177020(void);
+extern void func_021798D4(void);
+
+void func_0200F17C(u32 sel)
+{
+    switch (sel) {
+    case 0:
+    case 6:
+        func_02034A5C(0x02146208);
+        func_02034A5C(0x02146228);
+        func_02034AC4(0x021461E8);
+        func_02034AC4(0x021461F0);
+        func_02034AC4(0x021461E0);
+        func_0215536C();
+        break;
+    case 5:
+        func_02034AC4(0x02146248);
+        func_02177020();
+        break;
+    case 3:
+    case 4:
+        func_02034AC4(0x02146270);
+        func_021798D4();
+        break;
+    case 1:
+        func_02034A5C(0x02146280);
+        func_02034A5C(0x02146288);
+        func_02034AC4(0x02146290);
+        func_02034AC4(0x02146298);
+        func_0215536C();
+        break;
+    case 2:
+        func_02034A5C(0x021462A0);
+        func_02034A5C(0x021462A8);
+        func_02034AC4(0x021462B0);
+        func_02034AC4(0x021462B8);
+        func_0215536C();
+        break;
+    default:
+        break;
+    }
+}
+
+==============================================================================
+func_0200F17C.c    DIFF (moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_0200F17C
+ * address:  0x0200F17C
+ * packet:   pkt_0200F17C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * symbols:
+ *   func_02034A5C  0x02034A5C  arm
+ *   func_02034AC4  0x02034AC4  arm
+ *   func_0215536C  0x0215536C  thumb
+ *   func_02177020  0x02177020  thumb
+ *   func_021798D4  0x021798D4  thumb
+ * blocker:  unresolved relocation(s): 0215536C (thumb, from header); 02177020 (thumb, from header); 021798D4 (thumb, from header); 0215536C (thumb, from header); 0215536C (thumb, from header)*/
+
+typedef unsigned int u32;
+
+extern void func_02034A5C(u32 v);
+extern void func_02034AC4(u32 v);
+extern void func_0215536C(void);
+extern void func_02177020(void);
+extern void func_021798D4(void);
+
+void func_0200F17C(u32 sel)
+{
+    switch (sel) {
+    case 0:
+    case 6:
+        func_02034A5C(0x02146208);
+        func_02034A5C(0x02146228);
+        func_02034AC4(0x021461E8);
+        func_02034AC4(0x021461F0);
+        func_02034AC4(0x021461E0);
+        func_0215536C();
+        break;
+    case 5:
+        func_02034AC4(0x02146248);
+        func_02177020();
+        break;
+    case 3:
+    case 4:
+        func_02034AC4(0x02146270);
+        func_021798D4();
+        break;
+    case 1:
+        func_02034A5C(0x02146280);
+        func_02034A5C(0x02146288);
+        func_02034AC4(0x02146290);
+        func_02034AC4(0x02146298);
+        func_0215536C();
+        break;
+    case 2:
+        func_02034A5C(0x021462A0);
+        func_02034A5C(0x021462A8);
+        func_02034AC4(0x021462B0);
+        func_02034AC4(0x021462B8);
+        func_0215536C();
+        break;
+    default:
+        break;
+    }
+}
+
+==============================================================================
+duplicate park sub_0200F4E4.c (0x0200F4E4) removed; C differs from the kept file
+==============================================================================
+
+/*
+ * function: sub_0200F4E4
+ * address:  0x0200F4E4
+ * packet:   pkt_0200F17C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   MATCH
+ *
+ * symbols:
+ *   func_0203D610  0x0203D610  arm
+ *   func_0200F38C  0x0200F38C  thumb
+ *   func_0203D44   0x02082D44  arm
+ *
+ * Looks up a friend slot for `a` via func_0200F38C, which returns a status
+ * and, for status 1, a slot index through the out-parameter. Status 0
+ * reports "not found" (0); status 1 copies the 12-byte record at that
+ * index out of the table func_0203D610() returns into `a` and also
+ * reports 0; status 2 reports "found, no copy" (1). Anything else falls
+ * through to 0 as well.
+ *
+ * Every concrete byte matches; func_0200F38C (0x0200F38C, in this same
+ * packet, not yet matched) is called from exactly this one site in the
+ * whole ROM, so that relocation stays unresolved under the honesty rule.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/pending/sub_0200F4E4.c \
+ *       --func sub_0200F4E4 --addr 0x0200F4E4 --cc 1.1p1
+ *
+ * The `matched` class does not reach it: func_0200F38C is not matched, so
+ * no EXACT entry covers that address. Closes to EXACT the day it is
+ * matched, or gets a second caller elsewhere in the image.
+ */
+
+typedef unsigned char u8;
+typedef unsigned int u32;
+
+extern void *func_0203D610(void);
+extern int   func_0200F38C(void *a, u32 *out_idx);
+extern void  func_0203D44(void *dst, void *src, u32 len);
+
+int sub_0200F4E4(void *a)
+{
+    int flag = 0;
+    u8 *base = (u8 *)func_0203D610();
+    u32 idx;
+    int status = func_0200F38C(a, &idx);
+
+    if (status != 0) {
+        if (status == 1) {
+            func_0203D44(a, base + idx * 12, 12);
+        } else if (status == 2) {
+            flag = 1;
+        }
+    }
+    return flag;
+}
+
+========================================================================
+APPENDED, wave r8 lane small-2: the arms re-derived from the jump table --
+CLOSED to MATCH, 184/184 bytes, seven sites left.
+========================================================================
+
+The tabulated C above groups the arms wrongly, and that is why its residue is
+86 sites.  The jump table at 0x0200F18E (base 0x0200F190 = the `add pc, r0`'s
+PC + 4) is
+
+    selector: 0     1     2     3     4     5     6
+    entry:    006c  0030  004e  0078  0078  006c  000c
+    target:   1FC   1C0   1DE   208   208   1FC   19C
+
+so selectors 0 and 5 share the arm at 0x0200F1FC, 3 and 4 the one at
+0x0200F208, and 6, 1, 2 have their own (0x0200F19C, 0x0200F1C0, 0x0200F1DE).
+The note's C pairs 0 with 6 and gives 5 its own arm -- exactly the two sites
+the table contradicts.
+
+Two further things the note's C does not have:
+
+  * the arguments are absolute symbols, not addresses and not numbers.  Every
+    argument position loads its value from the pool (`ldr r0, [pc]`), and
+    mwccarm writes any literal in 0..255 with `movs`
+    (docs/idioms/a-pooled-small-constant-argument-is-a-linker-symbol.md).  The
+    pool holds seven words -- 0x0A, 0x0B, 9, 0x0D, 0x72, 0x0E, 0x0F -- and
+    all seven are loaded: the 5-call arm takes 0x0A, 0x0B, 9, 0x0D, 0x72, the
+    0/5 arm takes 0x0E and the 3/4 arm 0x0F.
+  * the function RETURNS INT.  The default arm at 0x0200F214 is
+    `movs r0, #0` + `pop {r3, pc}`, which only a `return 0` produces: each
+    case is `return <its last call>();` and the switch is followed by
+    `return 0;`.  Written as a void function with `break`s the file is four
+    bytes short (no `movs r0, #0`).
+
+With both corrections, and the cases written in the memory order of the arms
+(6, 1, 2, 0/5, 3/4 -- which is what puts each arm where the image has it), the
+function is byte-correct: compiled 184, original 184, and the pool comes out
+as the image's seven words in the image's order.
+
+Filed this pass: src/pending/func_0200F17C.c, status MATCH.
+
+Seven sites stay wildcarded, five of them permanent:
+
+    +003E, +005C, +007A  THM_CALL func_0215536C
+    +0086                THM_CALL func_02177020
+    +0092                THM_CALL func_021798D4
+    +00AC                ABS32    ov_id_72   (0x00000072, one pool word image-wide)
+    +00B0                ABS32    ov_id_0E   (0x0000000E, one pool word image-wide)
+
+For the three overlay calls, `image_call_sites()` returns exactly one site
+each and it is the call inside this range: two overlays hold each address
+(ov009, ov010) and neither carries a `func_` label, so `attest_overlay_label`
+fails at its third part.  A region hint on the symbols: line was tried for
+each (ov009 and ov010, and ov228/ov093 for the 0x021DFDC0 pair in
+pkt_0200A2B8) and changes nothing -- the missing witness is the outside
+branch, not the overlay identity, so no cut and no hint frees these sites.
+
+Verified with
+
+    python tools/match.py one --src src/pending/func_0200F17C.c \
+        --func func_0200F17C --addr 0x0200F17C --cc 1.1p1 --thumb
+re-verified 2026-09-21 by tools/match.py: EXACT, 60 bytes against 60, 0 concrete bytes out, 1.1p1

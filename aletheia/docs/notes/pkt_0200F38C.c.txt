@@ -1,0 +1,202 @@
+packet pkt_0200F38C: DIFF residue for 1 function(s) of lane 1 (0-64 byte band)
+
+Every function below is byte-for-byte correct except for the residue listed.
+The C lives in src/pending/<name>.c (a DIFF has no home in src/matched/).
+
+==============================================================================
+func_0200F698  0X0200F698  size 32  compiled 34  compared 32  verdict DIFF
+
+residue (15 mismatching site(s)):
+  * +0004    0c 1c                                  | 00 20
+  * +0006    2d f0                                  | 0c 1c
+  * +0008    fe ed                                  | 2d f0                                  <- THM_CALL func_0203D29C [resolved: label]
+  * +000A    00 28                                  | fc ed
+  * +000C    03 d0                                  | 00 28
+  * +000E    47 f1                                  | 03 d0
+  ~ +0010    63 fa                                  | 00 f0                                  <- THM_CALL func_02156B70 [wildcard]
+  ~ +0012    00 28                                  | 00 f8
+  * +0014    03 d1                                  | 00 28
+  * +0016    28 1c                                  | 03 d1
+  * +0018    21 1c                                  | 28 1c
+  * +001A    f6 f7                                  | 21 1c
+  * +001C    37 fc                                  | f6 f7                                  <- THM_CALL func_02005F24 [resolved: label]
+  * +001E    38 bd                                  | 36 fc
+  * +0020    08 b5                                  | 38 bd
+
+C (src/pending/func_0200F698.c):
+typedef unsigned int u32;
+
+extern int  func_0203D29C(u32 v);
+extern int  func_02156B70(void);
+extern void func_02005F24(void *a0, void *a1);
+
+void func_0200F698(void *a0, void *a1)
+{
+    if (func_0203D29C(0) != 0 && func_02156B70() != 0) {
+        return;
+    }
+    func_02005F24(a0, a1);
+}
+
+==============================================================================
+func_0200F698.c    DIFF (moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_0200F698
+ * address:  0x0200F698
+ * packet:   pkt_0200F38C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * symbols:
+ *   func_0203D29C  0x0203D29C  arm
+ *   func_02156B70  0x02156B70  thumb
+ *   func_02005F24  0x02005F24  thumb
+ * blocker:  unresolved relocation(s): 02156B70 (thumb, from header)*/
+
+typedef unsigned int u32;
+
+extern int  func_0203D29C(u32 v);
+extern int  func_02156B70(void);
+extern void func_02005F24(void *a0, void *a1);
+
+void func_0200F698(void *a0, void *a1)
+{
+    if (func_0203D29C(0) != 0 && func_02156B70() != 0) {
+        return;
+    }
+    func_02005F24(a0, a1);
+}
+
+==============================================================================
+APPENDED, lane 1 of the third 0-64 byte band pass (pass 3)
+==============================================================================
+
+Re-run this pass: func_0200F698 prints MATCH, one unresolved site.
+
+    +0010 THM_CALL func_02156B70  ->  no witness outside 0200F698..0200F6B8
+    (7 overlays overlap this address (ov009, ov010 are the two in the first
+     pass's write-up), none resolvable without a region hint)
+
+The harness offers the region-hint route (a fourth token on the symbols: line,
+see the `symbols:` parser and attest_overlay_label()), so it was checked
+directly this pass: no listing anywhere in the tree carries a func_ label at
+0x02156B70 - `grep -rn "func_02156B70" asm/` is empty, and the address appears
+only as an instruction operand and in the inst_index files.  Condition 2 of
+attest_overlay_label() can therefore never be satisfied for it, with or without
+a hint.  The site is a permanent MATCH, and so is this row and the chain that
+waits on it (0x02005230 -> 0x0200567C is a separate chain; this address's own
+callee is 0x02005F24, which is capped on 0x02072FE8).  0x0200F698 stays parked
+in src/pending/sub_0200F698.c.
+
+Housekeeping: that file names packet pkt_0200F17C in its header, but the row's
+packet is pkt_0200F38C and this note is the one for it.
+
+==============================================================================
+func_0200F43C @ 0x0200F43C, pkt_0200F38C - DIFF, 109 bytes, register allocation.
+==============================================================================
+
+All nine call sites resolve (`label`), so a byte-true C would file EXACT.  The
+body is one instruction shape off: the frame is 0x24 here against the
+original's 0x20, and the callee-saved assignment differs throughout --
+
+    ORIGINAL                                  COMPILED
+    +0000 push {r3, r4, r5, r6, r7, lr}        push {r4, r5, r6, r7, lr}
+    +0002 sub sp, #0x20                        sub sp, #0x24
+    +0004 adds r4, r0, #0          (a -> r4)   str r0, [sp]            (a spilled)
+    +0008 str r2, [sp, #4]                     str r2, [sp, #8]
+    +000A adds r6, r3, #0          (out -> r6) adds r5, r3, #0
+    +0010 str r0, [sp, #0xc]       (h spilled) adds r7, r0, #0        (h -> r7)
+    +0016 movs r5, #0              (i -> r5)   movs r4, #0
+
+i.e. the original saves the two parameters that cross the first call (a -> r4,
+out -> r6) and puts the first call's result h in a stack slot, while this
+front end keeps h in r7 and spills a.  Ruled out by measurement: declaring the
+loop index first, the 12-byte key first, key+index first, prev+key first, and
+interleaving the declarations with the calls -- all five come out identical to
+the baseline (`diff=109`).  The statement order and every instruction of the
+two loops match; only the register choice is left.
+
+Closest C (moved out of src/matched/, which takes EXACT only):
+/*
+ * function: func_0200F43C
+ * address:  0x0200F43C
+ * packet:   pkt_0200F38C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_02009860   0x02009860  thumb
+ *   func_020099C8   0x020099C8  thumb
+ *   func_02009A34   0x02009A34  thumb
+ *   func_02059354   0x02059354  arm
+ *   func_020596D8   0x020596D8  arm
+ *   func_020598EC   0x020598EC  arm
+ *   func_02059980   0x02059980  arm
+ *
+ * The install side of the same subsystem: a 12-byte key is built on the frame
+ * by func_02059980, one lookup (func_02059354) gates the whole thing and a
+ * second (func_020598EC) must find the key before the slot index is used.
+ * *out starts at -1, slots whose key equals the searched key report 0, the
+ * first slot the object does not name (func_020596D8) is remembered as a
+ * fallback, and an exhausted scan reports 2.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_0200F43C.c \
+ *       --func func_0200F43C --addr 0x0200F43C --cc 1.1p1 --thumb
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+typedef struct {
+    u32 w[3];
+} Key;
+
+extern void *func_02009860(void);
+extern void *func_020099C8(void *a, int b);
+extern int   func_02009A34(void *a);
+extern int   func_02059354(void *h, u32 b, u32 c);
+extern int   func_020596D8(void *p);
+extern int   func_020598EC(void *h, void *key);
+extern void  func_02059980(Key *k, u32 b, u32 c);
+
+int func_0200F43C(void *a, u32 b, u32 c, int *out)
+{
+    void *h = func_02009860();
+    void *rec = func_020099C8(a, 0);
+    int   n = func_02009A34(a);
+    Key   k;
+    int   i;
+    int   prev;
+
+    if (func_02059354(h, b, c) == 0)
+        return 3;
+    func_02059980(&k, b, c);
+    if (func_020598EC(h, &k) <= 0)
+        return 3;
+
+    *out = -1;
+    for (i = 0; i < n; i++) {
+        int off = i * 12;
+
+        prev = func_020598EC(h, &k);
+        if (prev == func_020598EC(h, (u8 *)rec + off)) {
+            *out = i;
+            return 0;
+        }
+        if (*out < 0 && func_020596D8((u8 *)rec + off) == 0)
+            *out = i;
+    }
+    return 2;
+}
+
+re-verified 2026-09-21 by tools/match.py: DIFF, 170 bytes against 168, 109 concrete bytes out, 1.1p1

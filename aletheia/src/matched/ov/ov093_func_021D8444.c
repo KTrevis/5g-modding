@@ -1,0 +1,16 @@
+/*
+ * function: BTL_ACTION_SetForcedSkip
+ * address: 0x021D8444
+ * packet: pkt_ov093_021D8444
+ * region: ov093
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: EXACT*
+ * follower: Two zero alignment bytes.
+ */
+typedef unsigned int u32;
+typedef unsigned short u16;
+typedef unsigned char u8;
+void BTL_ACTION_SetForcedSkip(u32 *p) { *p = (*p & ~15) | 7; }

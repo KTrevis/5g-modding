@@ -1,0 +1,174 @@
+pkt_02050A70 near miss: func_02050B14 @ 0x02050B14, 104 code bytes + pool
+=========================================================================
+
+verdict: DIFF, 44 concrete bytes (11 instructions), and every one of them is
+the same one-register shift.  No source was filed.
+
+WHAT IT IS.  Read the 3D engine's per-engine configuration word and repack it
+into a display register:
+
+    OS_DisableInterrupts();
+    v = g_02146A84[idx].unk_08;                 /* 16-byte records, field +8 */
+    *(volatile u32 *)(0x040000B8 + idx * 12) =
+        ((v << 30) >> 31) << 30 |               /* dest bit 30 = v bit 1  */
+        ((v << 26) >> 31) << 26 |               /* dest bit 26 = v bit 5  */
+        ((v << 23) >> 30) << 23 |               /* dest 23:24  = v 7:8    */
+        ((v << 21) >> 30) << 21 |               /* dest 21:22  = v 9:10   */
+        (v >> 11);                              /* dest 0:20   = v 11:31  */
+    OS_RestoreInterrupts();
+
+With that spelling the generated sequence is instruction-for-instruction the
+image's - every `lsl`/`lsr` pair, the ORDER of the four extracts, the OR chain
+and the final `orr r1, r3, r1, lsr #11` - and the size is 104+4 like the
+original.  What differs is only the register file: the image puts `v` in r1,
+the display base in r2 and the four temporaries in r3/ip/lr/r4, while the
+compiler puts `v` in r0, the base in r1 and the temporaries in r2/r3/ip/lr.
+Everything is one register lower, and `mov r0, #0` (the MIi_Clear data
+argument slot in the sibling functions) is left unused by the image.
+
+Deriving the OR chain order is the whole puzzle: it is NOT the natural
+descending order.  The compiler materialises the SECOND operand of a
+commutative chain
+(docs/idioms/the-accumulator-of-a-commutative-chain-is-its-second-operand.md),
+and the image fully materialises the *bit-26* term (`lsl #0x1a; lsr #0x1f;
+lsl #0x1a`) before the first OR while folding the other three placements into
+the OR's shifter.  So the bit-26 term has to be written second and the bit-30
+term first; written in descending destination order the compiler materialises
+the bit-30 term instead and mirrors every one of the four extracts (`lsr k`
+then `lsl 31`, with the placement folded as `lsr #k` at the OR), which is
+44 differing bytes.
+
+RULED OUT (all against the pinned --cc 1.1p1 -O4,p -proc arm946e):
+
+- mask form `((v >> 1) & 1) << 30` for the same chain order: identical
+  mirrored codegen, 44 bytes differ.
+- explicit double shifts for every term in both descending and ascending
+  order, `(v >> 11)` first and last: same 44 bytes.
+- the field read spelled inline five times instead of through a `u32 v`
+  local: identical codegen, so this is not the inline-argument idiom.
+- a second local for the store address, `u32 reg = 0x040000B8 + idx * 12;`:
+  identical codegen.
+- `int i = 0;`-style declaration placement of `v` (first vs last local): the
+  44-byte residue is unchanged, only the prologue's scheduling moves.
+
+Reading it as a bit-shifted struct copy (five bitfield reads of a source
+struct, destination fields at 0:20 / 21:22 / 23:24 / 26 / 30) reproduces the
+same extracts but costs 4 bytes extra (`struct` member reads force an extra
+`push`), so it is not the shape either.
+
+REMAINING LEVER for whoever picks this up: the image's allocation starts the
+first temporary at r3 and leaves r0 free after the OS_DisableInterrupts call;
+every spelling tried here starts it at r0.  A source shape that keeps one more
+value live across the interrupt pair would shift the file up by one register
+and close the function with no other change.
+
+======================================================================
+WAVE r7 pair 11 (and its chain into pair 3), 2026-09-19
+======================================================================
+
+func_02050A70 itself is now transcribed and parked: src/pending/
+func_02050A70.c, status MATCH, all 164 concrete bytes correct, packet
+pkt_02050A70.  Its only two unresolved sites are the `bl 0x02050B14` pair, and
+this function holds the ONLY two branches to 0x02050B14 anywhere in the image,
+so `label` has no witness for it and no cut frees it:
+
+    +0050 PC24 func_02050B14 -> unresolved: 02050B14 (arm, from header) has
+                                no witness outside 02050A70..02050B14
+    +008C PC24 func_02050B14 -> unresolved: (same)
+    +00A0 ABS32 g_02146A84  -> 02146A84 [literal x5, e.g. 02050B7C]
+
+So the chain row above is a wall for two waves running: 0x02050B14 is the
+near miss written up at the top of this file (44 differing bytes, one-register
+allocator shift, no source reaches it), and until it has a shard entry both
+`bl` sites stay wildcarded.  The pair this blocks is:
+
+  * pair 11: park 0x0200567C (src/pending/func_0200567C.c) - its single
+    unresolved site is func_02050A70, which cannot be filed EXACT.
+  * pair 3, transitively: park 0x02005230 (src/pending/func_02005230.c) waits
+    on 0x0200567C, which waits on 0x02050A70, which waits on 0x02050B14.
+
+Also measured while transcribing (useful for whoever closes 0x02050B14): the
+0x02050A70 counter is `int`, not `u32` - the loop back edge is `blt`, which is
+the only byte that separates the two spellings.
+
+re-verified 2026-09-21: no recoverable source in this note
+
+======================================================================
+WAVE 4 billboard_act, 2026-09-21: THE WALL IS CLOSED -- func_02050B14 is EXACT
+======================================================================
+
+func_02050B14 is filed at src/matched/func_02050B14.c, EXACT, 108 bytes, all
+three relocation sites resolved.  The two-wave chain this note describes is
+therefore unblocked at its root:
+
+  func_02050B14  EXACT (this wave)
+    -> func_02050A70  already EXACT (src/matched/func_02050A70.c); both its
+       `bl 0x02050B14` sites now resolve by the `matched` class
+    -> 0x0200567C (src/pending/func_0200567C.c), whose single unresolved site
+       is func_02050A70 -- re-verify it, it should promote
+    -> 0x02005230 (src/pending/func_02005230.c), transitively behind it
+
+THE 44-BYTE DIAGNOSIS ABOVE IS WRONG, and the correction is the useful part.
+
+The note concluded "what differs is only the register file ... everything is
+one register lower", classified it as an allocator shift, and left a
+"REMAINING LEVER" asking for a source shape that keeps one more value live
+across the interrupt pair.  That lever was never needed.  The residue was a
+WRONG RECORD STRIDE in the bank subscript, and every one of the 44 bytes was
+downstream of that single address computation.
+
+The image emits TWO different stride computations, and the note's
+reconstruction collapsed them into one:
+
+    02050B2C  mul r2, r4, r1            r1 = 0xc   -- the I/O REGISTER stride
+    02050B30  add r1, r3, r4, lsl #4               -- the BANK RECORD stride
+
+The bank record is 16 bytes, a power of two, so its subscript is a SHIFT; only
+the display register's 12-byte stride is a multiply.  Spell the bank record as
+four plain u32 words and subscript it normally and the shift appears, the
+multiply stays where it belongs, and the whole register file falls out
+identical with no other change:
+
+    typedef struct Slot { u32 unk00; u32 unk04; u32 unk08; u32 unk0C; } Slot;
+    extern Slot *g_02146A84;
+
+    void func_02050B14(u32 idx)
+    {
+        u32 s = OS_DisableInterrupts();
+        u32 v = g_02146A84[idx].unk08;
+
+        *(volatile u32 *)(0x040000B8 + idx * 12) =
+            ((v << 30) >> 31) << 30 |
+            ((v << 26) >> 31) << 26 |
+            ((v << 23) >> 30) << 23 |
+            ((v << 21) >> 30) << 21 |
+            (v >> 11);
+
+        OS_RestoreInterrupts(s);
+    }
+
+This is the note's own OR-chain spelling, unchanged -- so the note's hardest
+finding, the chain ORDER, was correct and is what made the one-line fix
+sufficient.  Recording both halves:
+
+  KEPT (the note was right): the bit-30 term is written FIRST and the bit-26
+  term SECOND, because mwcc fully materialises the SECOND operand of a
+  commutative chain
+  (docs/idioms/the-accumulator-of-a-commutative-chain-is-its-second-operand.md)
+  and the image materialises the bit-26 term while folding the other three
+  placements into the ORs' shifter operands.  Descending destination order
+  mirrors all four extracts.  Every "RULED OUT" line above still stands.
+
+  CORRECTED (the note was wrong): the residue was never an allocation tie.
+  "Everything is one register lower" is what a wrong address computation looks
+  like when it consumes one extra temporary early in the function -- the same
+  surface symptom as a colouring difference, and the reason this sat for two
+  waves.  GENERAL LESSON, worth carrying to the next residue that reads this
+  way: before classifying a whole-function register shift as an allocator tie,
+  check every stride and scale in the function against the image's OWN choice
+  of shift versus multiply.  A power-of-two stride that the compiler is
+  emitting as a `mul` (or vice versa) shifts the register file exactly like a
+  colouring difference does, and unlike a colouring difference it is fixable
+  from the source in one line.
+
+re-verified 2026-09-21 by tools/match.py: func_02050B14 EXACT, 108 bytes against 108, 0 concrete bytes out, 1.1p1

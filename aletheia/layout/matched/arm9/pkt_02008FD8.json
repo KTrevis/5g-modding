@@ -1,0 +1,184 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02008FD8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02008F80",
+   "address": "0x02008F80",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02008F80.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MAIL_GetWriterId",
+    "MAIL_GetWriterName",
+    "MAIL_SetWriterName",
+    "MAIL_GetGender",
+    "MAIL_SetGender",
+    "MAIL_GetDesign",
+    "MAIL_SetDesign",
+    "MAIL_GetLanguage",
+    "MAIL_SetLanguage",
+    "MAIL_GetVersion",
+    "MAIL_SetVersion",
+    "MAIL_GetMessageId",
+    "MAIL_SetMessageId",
+    "MAIL_GetMessage",
+    "MAIL_SetMessage",
+    "MAIL_GetBox"
+   ],
+   "addresses": [
+    "0x02008F80",
+    "0x02008F84",
+    "0x02008F88",
+    "0x02008F9C",
+    "0x02008FA0",
+    "0x02008FA4",
+    "0x02008FA8",
+    "0x02008FB0",
+    "0x02008FB4",
+    "0x02008FB8",
+    "0x02008FBC",
+    "0x02008FC0",
+    "0x02008FC4",
+    "0x02008FC8",
+    "0x02008FD8",
+    "0x02008FEC"
+   ]
+  },
+  {
+   "name": "unit_02008FFC",
+   "address": "0x02008FFC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02008FFC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MAIL_GetBoxSize",
+    "MAIL_InitBox"
+   ],
+   "addresses": [
+    "0x02008FFC",
+    "0x02009004"
+   ]
+  },
+  {
+   "name": "unit_0200902C",
+   "address": "0x0200902C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200902C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MAIL_ClearSlot",
+    "MAIL_SetSlot"
+   ],
+   "addresses": [
+    "0x0200902C",
+    "0x0200903C"
+   ]
+  },
+  {
+   "name": "unit_02009050",
+   "address": "0x02009050",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02009050.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MAIL_CreateSlotCopy",
+    "MAIL_FindEmptySlotInRange",
+    "MAIL_GetSlot"
+   ],
+   "addresses": [
+    "0x02009050",
+    "0x02009074",
+    "0x020090A0"
+   ]
+  },
+  {
+   "name": "CGEAR_SAVE_GetSize",
+   "address": "0x020090B0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020090B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020090D8",
+   "address": "0x020090D8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020090D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CGEAR_SAVE_SetObtained",
+    "CGEAR_SAVE_GetObtained",
+    "CGEAR_SAVE_SetPowerSetting",
+    "CGEAR_SAVE_GetPowerSetting",
+    "CGEAR_SAVE_SetGsyncState",
+    "CGEAR_SAVE_GetGsyncState",
+    "CGEAR_SAVE_SetGsyncId",
+    "CGEAR_SAVE_GetGsyncId"
+   ],
+   "addresses": [
+    "0x020090D8",
+    "0x020090E0",
+    "0x020090E8",
+    "0x020090F0",
+    "0x020090F8",
+    "0x02009100",
+    "0x02009108",
+    "0x0200910C"
+   ]
+  },
+  {
+   "name": "unit_02009110",
+   "address": "0x02009110",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02009110.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CGEAR_SAVE_GetPanelValue",
+    "CGEAR_SAVE_GetPanelFlag"
+   ],
+   "addresses": [
+    "0x02009110",
+    "0x02009134"
+   ]
+  }
+ ]
+}

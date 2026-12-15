@@ -1,0 +1,116 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0206A17C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNSi_G3dBindMdlTexInternal",
+   "address": "0x0206A19C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206A19C.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dBindMdlTex",
+   "address": "0x0206A2CC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206A2CC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_G3dBindMdlPlttInternal",
+   "address": "0x0206A3CC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206A3CC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dBindMdlPltt",
+   "address": "0x0206A4AC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206A4AC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dGlbFlush",
+   "address": "0x0206A854",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206A854.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dGlbFlushWVP",
+   "address": "0x0206A8FC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206A8FC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02148C44"
+    ]
+   }
+  },
+  {
+   "name": "NNS_G3dGlbBaseTrans",
+   "address": "0x0206A9DC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206A9DC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MTX_Inverse44",
+   "address": "0x0206AB18",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AB18.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x0207C788"
+    ]
+   }
+  }
+ ]
+}

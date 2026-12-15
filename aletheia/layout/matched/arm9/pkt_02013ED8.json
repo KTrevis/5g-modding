@@ -1,0 +1,162 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02013ED8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02013ED8",
+   "address": "0x02013ED8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013ED8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_GetFieldEffectSetId",
+    "ZONEDATA_GetFogId",
+    "ZONEDATA_GetLightId",
+    "ZONEDATA_GetFieldSkillMapEffect"
+   ],
+   "addresses": [
+    "0x02013ED8",
+    "0x02013EEC",
+    "0x02013F2C",
+    "0x02013F6C"
+   ]
+  },
+  {
+   "name": "unit_02013FD8",
+   "address": "0x02013FD8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013FD8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_GetExpObjSetId",
+    "ZONEDATA_IsZoneInTableDFDC",
+    "ZONEDATA_IsZoneInTableDFB8",
+    "ZONEDATA_IsRawZoneF6",
+    "ZONEDATA_IsRawZoneF7",
+    "ZONEDATA_IsZoneInTableDFD2",
+    "ZONEDATA_IsRawZoneGroup4CTo69",
+    "ZONEDATA_IsRawZone176Or17A",
+    "ZONEDATA_GetMapSubType",
+    "ZONEDATA_IsParentZoneD6"
+   ],
+   "addresses": [
+    "0x02013FD8",
+    "0x02013FEC",
+    "0x02013FFC",
+    "0x0201400C",
+    "0x02014018",
+    "0x02014024",
+    "0x02014034",
+    "0x02014044",
+    "0x0201405C",
+    "0x02014068"
+   ]
+  },
+  {
+   "name": "unit_020140B4",
+   "address": "0x020140B4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020140B4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_DeleteAreaData",
+    "ZONEDATA_GetAreaTexSetId",
+    "ZONEDATA_GetAreaItaAnimeId",
+    "ZONEDATA_GetAreaItpAnimeId",
+    "ZONEDATA_GetAreaInnerOuter",
+    "ZONEDATA_GetAreaLightType",
+    "ZONEDATA_GetAreaEdgeMarkType",
+    "ZONEDATA_GetAreaBillboardColor"
+   ],
+   "addresses": [
+    "0x020140B4",
+    "0x020140BC",
+    "0x020140C0",
+    "0x020140CC",
+    "0x020140D8",
+    "0x020140DC",
+    "0x020140E0",
+    "0x020140E4"
+   ]
+  },
+  {
+   "name": "ZONEDATA_IsSeasonArea",
+   "address": "0x020140E8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020140E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02014274",
+   "address": "0x02014274",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02014274.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_ExitDirToDir",
+    "ZONEDATA_DirToExitDir",
+    "ZONEDATA_GetEventWorkSize",
+    "ZONEDATA_InitEventWork"
+   ],
+   "addresses": [
+    "0x02014274",
+    "0x020142A4",
+    "0x020142D0",
+    "0x020142D8"
+   ]
+  },
+  {
+   "name": "unit_020143CC",
+   "address": "0x020143CC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020143CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_GetEventWorkAddress",
+    "ZONEDATA_ClearEventWorkRange",
+    "ZONEDATA_ClearTimeFlags",
+    "ZONEDATA_PopTimeFlagsCleared"
+   ],
+   "addresses": [
+    "0x020143CC",
+    "0x020143D8",
+    "0x020143F0",
+    "0x0201440C"
+   ]
+  }
+ ]
+}

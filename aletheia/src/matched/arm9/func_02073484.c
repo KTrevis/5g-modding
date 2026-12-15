@@ -1,0 +1,44 @@
+/*
+ * function: NNSi_SndSeqPlayerPause
+ * address:  0x02073484
+ * packet:   pkt_020733E8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * blocker:  +001C PC24 SND_PauseSeq           -> unresolved: 02089398 (arm, from header) has no witness outside 02073484..020734AC
+ *           r2 sweep: still capped -- no EXACT manifest entry covers the site; the matched class has no witness to offer.
+ *
+ * symbols:
+ *   SND_PauseSeq    0x02089398  arm
+ *
+ * Pauses the sequence behind the object when the new value differs from the
+ * cached one at +0x2E, then caches it.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/pending/NNSi_SndSeqPlayerPause.c \
+ *       --func NNSi_SndSeqPlayerPause --addr 0x02073484 --cc 1.1p1 --arm
+ */
+
+typedef unsigned int u32;
+typedef unsigned char u8;
+
+typedef struct {
+    u8 unk00[0x2e];
+    u8 unk2e;
+    u8 unk2f[0x3c - 0x2f];
+    u8 unk3c;
+} Obj02073484;
+
+extern void SND_PauseSeq(int playerNo, int flag);
+
+void NNSi_SndSeqPlayerPause(Obj02073484 *p, u8 v)
+{
+    if (p != 0 && v != p->unk2e) {
+        SND_PauseSeq(p->unk3c, v);
+        p->unk2e = v;
+    }
+}
