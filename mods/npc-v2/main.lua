@@ -1,10 +1,12 @@
 -- F1 → Mod.Game.GetNPC("iris"):Inspect()
 local Game, Move = Mod.Game, Mod.Game.Move
-local gauche, droite = 2, 3
+local LEFT, RIGHT = 2, 3
 
-local function lancerPatrouille(iris, leo)
-    -- Léo attend qu'Iris arrive devant lui pour lui céder le passage.
-    leo:Face(gauche)
+---@param iris EidosNPC
+---@param leo EidosNPC
+local function startPatrol(iris, leo)
+    -- Leo waits until Iris reaches him before stepping aside.
+    leo:Face(LEFT)
     leo:Play(Move.sequence({Move.wait(90), Move.right(1)}))
     leo:Pause()
 
@@ -15,17 +17,17 @@ local function lancerPatrouille(iris, leo)
 
     leo:On("sequence.done", function(_, result)
         if result ~= "done" then return end
-        print("Léo a laissé le passage. Iris commence sa patrouille.")
-        leo:Face(gauche)
+        print("Leo stepped aside. Iris is starting her patrol.")
+        leo:Face(LEFT)
         iris:Play(Move.loop({
-            Move.right(1), Move.wait(60), Move.run(gauche, 2),
+            Move.right(1), Move.wait(60), Move.run(LEFT, 2),
             Move.wait(60), Move.right(1), Move.wait(45),
         }))
     end)
-    iris:Run(droite, 3)
+    iris:Run(RIGHT, 3)
 end
 
-local function animerGuide()
+local function startGuideWalk()
     local guide = Game.ControlNPC("guide", 0)
     if not guide then return end
     guide:On("sequence.done", function(actor, result)
@@ -35,7 +37,9 @@ local function animerGuide()
     guide:Play(Move.sequence({Move.right(1), Move.wait(45), Move.left(1)}))
 end
 
-Game.OnZoneEnter(391, function(zone)
+---@param zone integer
+---@return boolean ready Return false to retry on the next ready tick.
+local function setupZone(zone)
     local iris = Game.SpawnNPC({id="iris", zone=zone, sprite=4, x=3, z=4})
     if not iris then return false end
     local leo = Game.SpawnNPC({id="leo", zone=zone, sprite=1, x=5, z=4})
@@ -44,7 +48,9 @@ Game.OnZoneEnter(391, function(zone)
         return false
     end
 
-    lancerPatrouille(iris, leo)
-    animerGuide()
+    startPatrol(iris, leo)
+    startGuideWalk()
     return true
-end)
+end
+
+Game.OnZoneEnter(391, setupZone)
