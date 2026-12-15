@@ -1,0 +1,139 @@
+# Automating Lua mods with eidosctl
+
+Use a desktop Unix build with `tools/build64.py --lua-ui`, Python 3.10+ and the
+[usual demo save and data](../../README.md). Run commands at the repository root.
+A hidden session still needs SDL, a desktop and a GPU. It starts silently.
+Only the optional local scenario runner needs a `lua` executable (5.4 or newer).
+
+```sh
+./eidosctl start
+./eidosctl mods list
+./eidosctl --mod patrol wait 'Mod.Game.GetNPC("patrol-1") ~= nil'
+./eidosctl pause
+./eidosctl --mod patrol npc get patrol-1
+./eidosctl step 30
+./eidosctl --mod patrol npc list
+./eidosctl show
+./eidosctl resume
+./eidosctl hide
+./eidosctl stop
+```
+
+## Select a session
+
+`./play` starts a visible development session by default. `./play --dev` remains
+an alias. Use `./play --no-dev` to play privately. Running the game binary
+directly also leaves the bridge disabled. For a visible background session,
+use `./eidosctl --visible start`. Showing and hiding keep the process and pause state.
+
+```sh
+./eidosctl sessions
+./eidosctl --session "$id" status
+./eidosctl --session "$id" --mod patrol npc list
+```
+
+Set `id` to the ID returned by `start` or `sessions`. Each launch gets a new
+ID. The list includes each worktree path, visibility, state, PID and tick
+when available. An unresponsive session is marked unavailable. An unknown
+or expired ID fails without switching to another game.
+
+Without an ID, commands on an existing game select this worktree first,
+then the only active session across all worktrees. With multiple remote
+choices, supply `--session ID`. This applies to writes and `stop` too.
+Scenarios pin their target across calls. Commands and scenario files come
+from the invoking checkout. Checkpoints belong to the selected game.
+`start` always launches in the invoking worktree.
+
+Each worktree gets one private Unix socket (0600) inside a directory under
+/tmp (0700, keyed by user and resolved repository path). Processes running
+as your user can control these sessions. No TCP port is opened.
+
+The launcher copies the save into a disposable profile. Stop the session to
+remove the profile, its checkpoints and the socket. The launcher retains
+`game.log` in the session directory for diagnostics. Mods are read directly from
+the worktree. Editing them changes your sources.
+
+## Results and time
+
+- Commands print one JSON response. Success returns `{"ok":true,"result":...}`.
+  Failure exits nonzero and includes `error` and `timeout`. Put `--timeout 60`
+  before a command to override the default 30 seconds. A timeout does not undo writes.
+- `start` waits for the bridge. Use `wait` with a read-only Lua expression for
+  game readiness. Polling does not advance a paused game. `step N` advances N
+  mod ticks and leaves the game paused. `status` gives the tick, PID and window state.
+- `--mod NAME` selects a namespace, display name or slot. The default is the
+  first live Lua mod. Actor IDs belong to that mod.
+- `mods reload NAME` runs the existing reload path immediately, even while
+  paused. It returns after the entry and OnLoad finish. Step the game for zone
+  callbacks. A rejected replacement leaves the previous instance running.
+- `errors` lists current Lua diagnostics. `logs` returns the last 256 Lua log
+  records, newest first. `events` returns the last 128 dispatched SDK events
+  with sequence, tick, kind and name. Events skipped by the engine are absent.
+
+## Runtime commands
+
+```sh
+./eidosctl player get
+./eidosctl player money 500
+./eidosctl bag add 17 2
+./eidosctl bag count 17
+./eidosctl party add 25 20
+./eidosctl party list
+./eidosctl party get 1
+./eidosctl party set 1 hp 5
+./eidosctl party heal
+./eidosctl checkpoint create ready
+./eidosctl player money 0
+./eidosctl checkpoint restore ready
+./eidosctl checkpoint list
+./eidosctl eval 'return Mod.Game.GetPlayer().money'
+```
+
+Party and box slots start at 1. Use numeric species and item IDs.
+`party add SPECIES LEVEL` calls `Mod.Game.AddPartyMember`, which creates a
+party record outside battle without registering a catch. `party set` writes
+hp, level, item or friendship directly. A level write does not adjust experience.
+Use `party add` for a new member with matching stats. `party heal` restores HP.
+`party deposit SLOT [BOX]` and `party withdraw BOX SLOT` use the SDK's queued
+transfers. Advance the game before checking their effects.
+
+Create checkpoints on a quiet field. The game advances to finish a native save.
+Restore replaces the disposable game save, restarts the game inside the same
+process and waits for the save load and player position. Both operations restore
+the previous pause mode. Wait for the relevant NPC before testing a route.
+Checkpoints contain the game save only. Lua state, mod files, sidecar data,
+active battles, animations and the exact simulation tick are outside the snapshot.
+
+## Two kinds of scripts
+
+`./eidosctl run path.lua` runs one chunk in the selected mod like `eval`.
+It uses the live SDK, sandbox and instruction budget. Return one scalar, a
+dense array or a string-keyed table. Empty tables become arrays. Read fields
+from SDK proxies explicitly. Requests are limited to 64 KiB and replies to
+256 KiB. Add a file to [commands](../tools/commands) to expose a new command
+without rebuilding. It receives a local array of strings named `args`.
+
+`./eidosctl --mod patrol scenario path.lua` runs a **trusted local file** with
+the system Lua interpreter. It has normal filesystem and shell access. Only
+this runner provides Dev. It can span multiple ticks and reloads.
+
+```lua
+Dev.Pause()
+Dev.Checkpoint("before")
+Dev.Call("player", "money", 1234)
+assert(Dev.Eval("return Mod.Game.GetPlayer().money") == 1234)
+Dev.Step(30)
+Dev.Restore("before")
+Dev.Resume()
+Dev.Call("wait", 'Mod.Game.GetNPC("patrol-1") ~= nil')
+assert(#Dev.GetEvents() > 0)
+```
+
+Run `python3 eidos/tests/dev_cli.py` for the integration test. Set GAME to
+override the default build-npc executable. The test copies both example mods,
+changes the patrol, rejects a bad reload and checks recovery on the same PID.
+
+
+Run `python3 eidos/tests/dev_sessions.py` to check launcher defaults, discovery,
+selection and stale IDs. For new commands, follow the repository
+[extension skill](../../.agents/skills/extend-eidosctl/SKILL.md).

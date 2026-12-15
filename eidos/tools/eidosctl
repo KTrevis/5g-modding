@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""Control one development session per worktree. See docs/dev-cli.md."""
+import argparse
+import fcntl
+import hashlib
+import math
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import secrets
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+PREFIX = f"eidos-{os.getuid()}-"
+
+
+def directory(root):
+    key = hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
+    return Path("/tmp") / (PREFIX + key)
+
+
+LOCAL = directory(ROOT)
+LOG = LOCAL / "game.log"
+
+
+def private_dir(path):
+    st = path.lstat()
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
+        raise RuntimeError("unsafe session directory")
+
+
+def active(path):
+    """Only trust private directories whose supervisor still holds its lock."""
+    try:
+        private_dir(path)
+        with (path / "session.lock").open("r") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                return None
+            except BlockingIOError:
+                pass
+            worktree = (path / "active/worktree").read_text()
+            if directory(worktree) != path:
+                return None
+            sock, = path.glob("*.sock")
+            if sock.is_socket() and re.fullmatch("[0-9a-f]{12}", sock.stem):
+                return {"id": sock.stem, "worktree": worktree}
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def sessions():
+    paths = sorted(Path("/tmp").glob(PREFIX + "?" * 16))
+    return [info for path in paths if (info := active(path))]
+
+
+def endpoint(info):
+    return directory(info["worktree"]) / (info["id"] + ".sock")
+
+
+def select_session(session_id):
+    if session_id is None and (local := active(LOCAL)):
+        return local
+    options = sessions()
+    if session_id is not None:
+        for info in options:
+            if info["id"] == session_id:
+                return info
+        raise ValueError("unknown session, see 'eidosctl sessions'")
+    if not options:
+        raise ValueError("no active session, use './play' or './eidosctl start'")
+    if len(options) > 1:
+        raise ValueError("multiple sessions, use 'eidosctl sessions' then --session ID")
+    return options[0]
+
+
+def describe(info):
+    state = request("status", sock=endpoint(info))
+    return {**info, **state, "state": "paused" if state["paused"] else "running"}
+
+
+def serve(args):
+    with (LOCAL / "session.lock").open("a") as lock, socket.socket(socket.AF_UNIX) as server:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for stale in LOCAL.glob("*.sock"):
+            stale.unlink(missing_ok=True)
+        sock = LOCAL / (secrets.token_hex(6) + ".sock")
+        server.bind(str(sock))
+        sock.chmod(0o600)
+        server.listen(8)
+        # A stale profile from a killed session must never be selected for restore.
+        session = LOCAL / "active"
+        shutil.rmtree(session, ignore_errors=True)
+        session.mkdir()
+        (session / "worktree").write_text(str(ROOT))
+        env = dict(os.environ, EIDOS_DEV_FD=str(server.fileno()), TMPDIR=str(session))
+        env.pop("EIDOS_WINDOW_HIDDEN", None)
+        if not args.visible:
+            env["EIDOS_WINDOW_HIDDEN"] = "1"
+        try:
+            return subprocess.call([ROOT / "play", *args.params], env=env, cwd=ROOT,
+                                   pass_fds=(server.fileno(),))
+        finally:
+            sock.unlink(missing_ok=True)
+            shutil.rmtree(session, ignore_errors=True)
+
+
+def request(cmd, arg="", *, sock=None):
+    data = f"{cmd}\n{arg}".encode()
+    if len(data) > 65536 or b"\0" in data:
+        raise ValueError("invalid or oversized command")
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(max(0.01, deadline - time.monotonic()))
+        s.connect(str(sock or SOCK))
+        s.sendall(data)
+        s.shutdown(socket.SHUT_WR)
+        with s.makefile("rb") as stream:
+            response = json.loads(stream.read().decode(errors="replace"))
+    if not response["ok"]:
+        raise RuntimeError(response["error"])
+    return response["result"]
+
+
+def wait(check):
+    while time.monotonic() < deadline:
+        result = check()
+        if result:
+            return result
+        time.sleep(0.03)
+    raise TimeoutError("condition not reached")
+
+
+def start(args):
+    with (LOCAL / "session.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with LOG.open("wb") as log:
+        proc = subprocess.Popen([sys.executable, __file__, *(["--visible"] if args.visible else []),
+                                 "_serve", *args.params], cwd=ROOT, stdin=subprocess.DEVNULL,
+                                stdout=log, stderr=log, start_new_session=True)
+    def ready():
+        if proc.poll() is not None:
+            raise RuntimeError(f"launch failed, see {LOG}")
+        try:
+            info = active(LOCAL)
+            return describe(info) if info else None
+        except (FileNotFoundError, ConnectionRefusedError):
+            return None
+    try:
+        return wait(ready)
+    except (TimeoutError, KeyboardInterrupt):
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+            proc.wait()
+            for stale in LOCAL.glob("*.sock"):
+                stale.unlink(missing_ok=True)
+        raise
+
+
+def target(name):
+    mods = request("mods")
+    for mod in mods:
+        if name in (str(mod["slot"]), mod["namespace"], mod["name"]) or (not name and mod["live"]):
+            return mod["slot"]
+    raise ValueError("no matching Lua mod, see 'mods list'")
+
+
+def lua(slot, source):
+    return request("eval", f"{slot}\n{source}")
+
+
+def checkpoint(params, mod):
+    if params == ["list"]:
+        return sorted(p.stem for p in (DIR / "active/checkpoints").glob("*.sav"))
+    if len(params) != 2 or params[0] not in ("create", "restore") or not re.fullmatch(r"[\w-]+", params[1]):
+        raise ValueError("checkpoint create|restore NAME or checkpoint list")
+    profiles = list(DIR.glob("active/eidos-mods.*/saves/pokeblack.sav"))
+    if len(profiles) != 1:
+        raise RuntimeError("no unique disposable save for this session")
+    save = profiles[0]
+    dest = DIR / "active/checkpoints" / (params[1] + ".sav")
+    dest.parent.mkdir(exist_ok=True)
+    slot = target(mod)
+    paused = request("status")["paused"]
+    request("pause")
+    try:
+        if params[0] == "create":
+            request("save")
+            request("resume")
+            wait(lambda: request("saved"))
+            request("pause")
+            request("flush")
+            src, dst = save, dest
+        else:
+            request("flush")
+            src, dst = dest, save
+        tmp = dst.with_suffix(".tmp")
+        shutil.copyfile(src, tmp)
+        tmp.replace(dst)
+        if params[0] == "restore":
+            loads = request("loads")
+            request("restore")
+            request("resume")
+            wait(lambda: request("loads") > loads)
+            wait(lambda: lua(slot, "return Mod.Game.GetPlayer().position"))
+        return params[1]
+    finally:
+        request("pause" if paused else "resume")
+
+
+def lua_literal(v):
+    """Quote every string byte, including arguments and untrusted game output."""
+    if isinstance(v, str):
+        return '"' + "".join(f"\\{b:03}" for b in v.encode()) + '"'
+    if isinstance(v, list):
+        return "{" + ",".join(map(lua_literal, v)) + "}"
+    if isinstance(v, dict):
+        return "{" + ",".join(f"[{lua_literal(k)}]={lua_literal(x)}" for k, x in v.items()) + "}"
+    return "nil" if v is None else json.dumps(v, allow_nan=False)
+
+
+def scenario(args):
+    if len(args.params) != 1:
+        raise ValueError("scenario expects a trusted local Lua file")
+    cmd = ["lua", HERE / "scenario.lua", HERE / "eidosctl", args.params[0], args.session]
+    if args.mod:
+        cmd.append(args.mod)
+    result = subprocess.run(cmd, stdout=sys.stderr)
+    if result.returncode:
+        raise RuntimeError("scenario failed")
+    print(json.dumps({"ok": True, "result": True}))
+
+
+def execute(args):
+    cmd, p = args.command, args.params
+    if cmd == "sessions":
+        if p:
+            raise ValueError("unexpected arguments")
+        result = []
+        for info in sessions():
+            try:
+                result.append(describe(info))
+            except (OSError, ValueError, RuntimeError):
+                result.append({**info, "visible": None, "state": "unavailable"})
+        return result
+    if cmd == "status":
+        if p:
+            raise ValueError("unexpected arguments")
+        return describe(selected)
+    if cmd == "start":
+        if p == ["--visible"]:
+            args.visible = True
+            args.params = []
+        elif p:
+            raise ValueError("start [--visible]")
+        return start(args)
+    if cmd == "checkpoint":
+        return checkpoint(p, args.mod)
+    if cmd == "step":
+        if len(p) != 1 or not 1 <= int(p[0]) <= 1000000:
+            raise ValueError("step expects 1..1000000 ticks")
+        end = request(cmd, p[0])
+        def stopped():
+            state = request("status")
+            return state if state["paused"] else None
+        status = wait(stopped)
+        if status["frame"] != end or not status["paused"]:
+            raise RuntimeError("step interrupted")
+        return status
+    if cmd in ("pause", "resume", "show", "hide", "stop", "events", "logs"):
+        if p:
+            raise ValueError("unexpected arguments")
+        result = request(cmd)
+        if cmd == "stop":
+            wait(lambda: not SOCK.exists())
+        return result
+    if cmd == "errors":
+        return [m for m in request("mods") if m["error"]]
+    if cmd == "mods":
+        if p in ([], ["list"]):
+            return request("mods")
+        if len(p) == 2 and p[0] == "reload":
+            return request("reload", f"{target(p[1])}\n")
+        raise ValueError("mods list | mods reload NAME")
+    slot = target(args.mod)
+    if cmd in ("eval", "run", "wait"):
+        if len(p) != 1:
+            raise ValueError("expected one Lua chunk, path or condition")
+        if cmd == "wait":
+            return wait(lambda: lua(slot, "return " + p[0]))
+        return lua(slot, Path(p[0]).read_text() if cmd == "run" else p[0])
+    path = HERE / "commands" / (cmd + ".lua")
+    if not re.fullmatch("[a-z][a-z0-9_-]*", cmd) or not path.is_file():
+        raise ValueError("unknown command")
+    return lua(slot, "local args = " + lua_literal(p) + "\n" + path.read_text())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lua-result", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--session", help="target the ID from sessions")
+    parser.add_argument("--mod", help="Lua namespace, name or slot")
+    parser.add_argument("--timeout", type=float, default=30)
+    parser.add_argument("--visible", action="store_true", help="show window on start")
+    parser.add_argument("command", help="sessions, start, stop, status, show, hide, pause, resume, step, "
+                        "checkpoint, mods, logs, errors, events, eval, run, scenario, wait, " +
+                        ", ".join(sorted(p.stem for p in (HERE / "commands").glob("*.lua"))))
+    parser.add_argument("params", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    deadline = time.monotonic() + args.timeout
+    try:
+        if not math.isfinite(args.timeout) or args.timeout <= 0:
+            raise ValueError("expected positive timeout")
+        LOCAL.mkdir(mode=0o700, exist_ok=True)
+        private_dir(LOCAL)
+        DIR = LOCAL
+        if args.command in ("start", "_serve", "sessions"):
+            if args.session is not None:
+                raise ValueError("--session only targets an existing game")
+        else:
+            selected = select_session(args.session)
+            args.session = selected["id"]
+            SOCK = endpoint(selected)
+            DIR = SOCK.parent
+        if args.command == "scenario":
+            scenario(args)
+            sys.exit(0)
+        if args.command == "_serve":
+            sys.exit(serve(args))
+        with (DIR / "command.lock").open("a") as lock:
+            def acquire():
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return True
+                except BlockingIOError:
+                    return False
+            wait(acquire)
+            if args.session and active(DIR) != selected:
+                raise RuntimeError("session ended")
+            result = execute(args)
+            print(lua_literal(result) if args.lua_result else json.dumps({"ok": True, "result": result}, ensure_ascii=False))
+    except (OSError, RuntimeError, ValueError) as error:
+        print(json.dumps({"ok": False, "error": str(error), "timeout": isinstance(error, TimeoutError)}))
+        sys.exit(1)

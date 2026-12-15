@@ -22,3 +22,10 @@ Eidos history is retained in Git. The Aletheia sources were imported from
 the locally available revision `1e6de9cc409368e8d263aa623411f0e3fd37126a`.
 Both projects retain their own licenses in [eidos/LICENSE](eidos/LICENSE)
 and [aletheia/LICENSE](aletheia/LICENSE).
+
+## Automate mod development
+
+Use `./play` for a visible development session, `./play --no-dev` to disable
+agent access, or `./eidosctl start` for a hidden session. List games across
+worktrees with `./eidosctl sessions`. See the [CLI guide](eidos/docs/dev-cli.md)
+and the [extend-eidosctl skill](.agents/skills/extend-eidosctl/SKILL.md).

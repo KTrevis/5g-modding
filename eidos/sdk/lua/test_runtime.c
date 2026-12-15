@@ -62,6 +62,12 @@ int main(void)
     CHECK(!bw_lua_eval(0, "while true do end") && strstr(bw_lua_log(0)->text, "console:1: Lua script instruction limit"));
     CHECK(!bw_lua_eval(0, "string.rep('x', 5000000)") && bw_lua_log(0)->level == BW_LUA_ERROR);
     CHECK(!bw_lua_error(0) && bw_lua_eval(0, "2+2") && !strcmp(bw_lua_log(0)->text, "= 4"));
+    CHECK(!bw_lua_reload(BW_MOD_LOADER_MAX));
+    write_file("second.lua", "local =");
+    CHECK(!bw_lua_reload(1) && bw_lua_error(1));
+    CHECK(bw_lua_eval(1, "assert(Mod.Session.count == 43)"));
+    write_file("second.lua", "assert(Mod.Session.count == 43)");
+    CHECK(bw_lua_reload(1) && !bw_lua_error(1));
     char input[BW_LUA_INPUT] = "print(Mod.Game.Mov";
     CHECK(bw_lua_complete(0, input) && !strcmp(input, "print(Mod.Game.Move"));
     for (int j = 0; j < 11; j++) bw_lua_tick();

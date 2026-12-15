@@ -85,6 +85,10 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_PARTY_ADD:
+        CHECK(r->args[0] == 25 && r->args[1] == 20);
+        r->result = 1;
+        return 1;
     case LUA_LOAD:
         memcpy(bytes, storage, stored);
         r->result = stored;
@@ -179,6 +183,7 @@ int main(void)
           "Mod.On('save.load', function() mon.hp = 10 end)\n"
           "Mod.OnFrame(function(t)\n"
           " if t == 1 then\n"
+          "  assert(Game.AddPartyMember(25, 20))\n"
           "  mon.level = 50; mon.hp = 17; p.money = 5000\n"
           "  assert(mon.level == 50 and mon.hp == 17 and p.money == 5000)\n"
           "  local bag = Game.GetInventory()\n"

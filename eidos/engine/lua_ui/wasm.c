@@ -89,3 +89,18 @@ int lua_console_input(int action, int x, int y, const char *text)
 {
     return host_lua_input(action, x, y, text);
 }
+
+#include "arm7/arm7.h"
+extern void eidos_boot_restart_to(int what);
+
+/* The host replaces the disposable save only while paused, after flush. */
+__attribute__((export_name("dev_checkpoint")))
+int dev_checkpoint(int restore)
+{
+    if (bw_arm7_backup_flush() || bw_arm7_backup_dirty()) return 0;
+    if (restore) {
+        bw_arm7_backup_set_path(NULL);
+        eidos_boot_restart_to(1);
+    }
+    return 1;
+}

@@ -1,6 +1,9 @@
 /* The host owns Lua's protected calls and Yoga's C++ heap. The module
  * owns the SDK registry, translated strings, canvas and decoded images. */
 #include "host.h"
+#ifdef EIDOS_DEV_CLI
+#include "dev_cli.h"
+#endif
 #include "bridge.h"
 #include "../engine/lua_ui/overlay.h"
 #include "mod_loader.h"
@@ -64,7 +67,13 @@ void w2c_eidos_lua_stop(struct w2c_eidos *e, u32 slot)
 }
 
 void w2c_eidos_lua_sync(struct w2c_eidos *e, u32 frame) { (void)e; bw_lua_sync(frame); }
-void w2c_env_bw_lua_tick(struct w2c_env *e) { (void)e; bw_lua_tick(); }
+void w2c_env_bw_lua_tick(struct w2c_env *e) {
+    (void)e;
+    bw_lua_tick();
+#ifdef EIDOS_DEV_CLI
+    dev_tick();
+#endif
+}
 
 void w2c_eidos_lua_draw(struct w2c_eidos *e, u32 w, u32 h, u32 l, u32 t, u32 r, u32 b)
 {
@@ -160,6 +169,9 @@ u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr)
     if (!addr) return bw_lua_event(kind, NULL);
     BwEvent *event = host_ptr(addr, sizeof *event);
     if (!event || !host_ptr(addr, event->size)) return 0;
+#ifdef EIDOS_DEV_CLI
+    dev_event(kind);
+#endif
     return bw_lua_event(kind, event);
 }
 

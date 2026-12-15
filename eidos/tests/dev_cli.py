@@ -1,0 +1,111 @@
+"""End-to-end desktop test. Uses only copies of the mods and the demo save."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def stage(root):
+    tools = root / "eidos/tools"
+    tools.mkdir(parents=True)
+    for name in ("play-mods.sh", "eidosctl", "scenario.lua"):
+        shutil.copy2(ROOT / "eidos/tools" / name, tools)
+    shutil.copytree(ROOT / "eidos/tools/commands", tools / "commands")
+    shutil.copy2(ROOT / "play", root)
+    (root / "eidosctl").symlink_to("eidos/tools/eidosctl")
+    for mod in ("patrol", "session-clock"):
+        shutil.copytree(ROOT / "mods" / mod, root / "mods" / mod)
+
+
+def test(root):
+    stage(root)
+    route = root / "mods/patrol/main.lua"
+    original = route.read_text()
+
+    def cli(*args, fail=False):
+        result = subprocess.run([root / "eidosctl", "--timeout", "60", *args],
+                                text=True, capture_output=True, timeout=70)
+        print(*args, result.stdout[:300], result.stderr[:300], flush=True)
+        data = json.loads(result.stdout)
+        assert data["ok"] == (result.returncode == 0) == (not fail), data
+        return data if fail else data["result"]
+
+    assert not cli("--session", "missing", "status", fail=True)["ok"]
+    key = hashlib.sha256(os.fsencode(root.resolve())).hexdigest()[:16]
+    session = Path(f"/tmp/eidos-{os.getuid()}-{key}")
+    session.chmod(0o755)
+    try:
+        assert "unsafe" in cli("status", fail=True)["error"]
+    finally:
+        session.chmod(0o700)
+    started = cli("start")
+    pid = started["pid"]
+    sock = session / (started["id"] + ".sock")
+    try:
+        assert sock.stat().st_mode & 0o777 == 0o600
+        assert len(cli("mods", "list")) == 2
+        cli("wait", 'Mod.Game.GetNPC("patrol-1") ~= nil')
+        frame = cli("pause")
+        assert cli("step", "5")["frame"] == frame + 5
+        assert cli("status")["paused"]
+        assert not cli("status")["visible"]
+        assert cli("--timeout", "0.5", "wait", "false", fail=True)["timeout"]
+        scenario = root / "test.lua"
+        scenario.write_text("local t = Dev.Pause()\nassert(Dev.Step(2).frame == t+2)\n"
+                            "assert(Dev.Eval([[return 123]]) == 123)")
+        cli("scenario", str(scenario))
+        assert cli("eval", 'return {1, false, "a\\nb"}') == [1, False, "a\nb"]
+        cli("eval", "while true do end", fail=True)
+        cli("eval", "local t = {} t.self = t return t", fail=True)
+        assert cli("player", "get")["zone"] == 391
+        assert cli("player", "money", "1234") == 1234
+        cli("party", "add", "25", "0", fail=True)
+        team = cli("party", "add", "25", "20")
+        assert team[-1]["species"] == 25 and team[-1]["level"] == 20
+        assert cli("party", "set", str(len(team)), "hp", "5")["hp"] == 5
+        cli("checkpoint", "create", "base")
+        assert cli("checkpoint", "list") == ["base"]
+        cli("player", "money", "5678")
+        cli("checkpoint", "restore", "base")
+        assert cli("player", "money") == 1234
+        assert cli("party", "list")[-1]["hp"] == 5
+        assert cli("status")["paused"]
+        cli("resume")
+        cli("wait", 'Mod.Game.GetNPC("patrol-1") ~= nil')
+        cli("pause")
+        route.write_text(original.replace("local distance = 3", "local distance = 1"))
+        cli("mods", "reload", "patrol")
+        for _ in range(50):
+            cli("step", "5")
+            info = cli("eval", 'local n = Mod.Game.GetNPC("patrol-1") return n and n:Inspect()')
+            if info and info["x"] == 4 and info["step"] == 2:
+                break
+        assert info and (info["x"], info["z"], info["step"]) == (4, 7, 2)
+        route.write_text("local =")
+        cli("mods", "reload", "patrol", fail=True)
+        assert cli("errors")[0]["error"]
+        assert cli("npc", "get", "patrol-1")["x"] == 4
+        route.write_text(original)
+        cli("mods", "reload", "patrol")
+        assert not cli("errors")
+        assert cli("logs") and cli("events")
+        assert cli("status")["pid"] == pid
+        cli("resume")
+    finally:
+        cli("stop")
+        assert not (session / "active").exists()
+        assert not sock.exists()
+        shutil.rmtree(session)
+
+
+if __name__ == "__main__":
+    game = Path(os.environ.get("GAME", ROOT / "eidos/build-npc/host/eidos")).resolve()
+    assert game.is_file(), game
+    os.environ["GAME"] = str(game)
+    with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+        test(Path(temp))

@@ -3237,6 +3237,21 @@ static void field_quiet_save(void)
     (void)GAME_DATA_SaveStart(gd);
 }
 
+#if defined(__wasm__) && defined(EIDOS_LUA)
+static int dev_save_result;
+__attribute__((export_name("dev_save")))
+int dev_save(int start)
+{
+    if (g_mp.state != BW_MP_OFF) return -1;
+    if (g_mp.saving || g_mp.save_wanted) return start ? -1 : 0;
+    if (!start) return dev_save_result;
+    if (!field_quiet_game_data() || !GAME_DATA_SaveStart || !GAME_DATA_SaveMain) return -1;
+    dev_save_result = 0;
+    bw_mp_request_save_for_test();
+    return 0;
+}
+#endif
+
 void bw_mp_request_save_for_test(void)
 {
     g_mp.save_wanted = 1;
@@ -3601,6 +3616,9 @@ void bw_mp_frame_at(u64 t)
 
         if (r == 2 || r == 3) {
             g_mp.saving = 0;
+#if defined(__wasm__) && defined(EIDOS_LUA)
+            if (g_mp.save_test) dev_save_result = r == 2 ? 1 : -1;
+#endif
             fprintf(stderr, "eidos: multiplayer: the save %s\n",
                     r == 2 ? "is written" : "failed");
             if (g_leave_save) {
