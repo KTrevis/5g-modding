@@ -37,7 +37,7 @@ void ui_panel(EidosUiCtx *c, int x, int y, int w, int h, int cut, int corner,
               u32 fill, u32 edge, int a)
 {
     (void)c; (void)cut; (void)corner; (void)fill; (void)edge; (void)a;
-    if (a == 195 || a == 230) return;
+    if (a == 230) return;
     if (a == 212) {
         console_width = w;
         console_height = h;
@@ -152,13 +152,13 @@ int main(int argc, char **argv)
     CHECK(lua_console_input(CONSOLE_DOWN, 5000, 1800, NULL));
     visible[0] = 0;
     lua_ui_draw_mods(&ctx);
-    CHECK(strstr(visible, "Log: Test") && strstr(visible, "Level: Print"));
-    CHECK(strstr(visible, "console:1: visible") && !strstr(visible, "Mod.Session"));
+    CHECK(!strstr(visible, "Log:") && !strstr(visible, "Level:") && !strstr(visible, "F2:"));
+    CHECK(strstr(visible, "console:1: visible") && strstr(visible, "Mod.Session"));
     CHECK(lua_console_input(CONSOLE_DOWN, 5000, 1800, NULL));
     CHECK(lua_console_input(CONSOLE_PAGE, 100, 0, NULL));
     visible[0] = 0;
     lua_ui_draw_mods(&ctx);
-    CHECK(strstr(visible, "Level: Error") && strstr(visible, "Reload failed"));
+    CHECK(strstr(visible, "Reload failed"));
     CHECK(!lua_console_input(CONSOLE_TOGGLE, 0, 0, NULL));
     generation++;
     write_script(path, "local =");
