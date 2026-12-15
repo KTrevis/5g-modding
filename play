@@ -1,0 +1,6 @@
+#!/bin/sh
+# Accept both the repository path and the enclosing workspace's ./play link.
+set -eu
+cd "$(dirname "$0")"
+if [ -d eidos/examples/lua ]; then cd eidos; fi
+exec ./examples/lua/npc-v2/play.command "$@"

@@ -11,7 +11,7 @@ checkout. Eidos reloads the file when you save it.
 
 ## Run NPC V2 on macOS
 
-From the repository root, run `./examples/lua/npc-v2/play.command`.
+From the Eidos repository root, run `./play`.
 The launcher loads this checkout's mod alone because Patrol uses the same
 starting tile. It copies the zone 391 demo save to a temporary profile
 and removes the copy on exit.
@@ -22,7 +22,7 @@ local Eidos data directory. Override these paths if needed.
 
 ```sh
 GAME=/path/to/eidos SAVE=/path/to/pokeblack.sav DATA=/path/to/extract/data \
-    ./examples/lua/npc-v2/play.command
+    ./play
 ```
 
 Open F1 and enter `Mod.Game.GetNPC("iris"):Inspect()` to see Iris's tile,
