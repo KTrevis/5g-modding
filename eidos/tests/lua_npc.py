@@ -53,6 +53,33 @@ Mod.OnFrame(function(t)
 end)
 """
 
+PATROL = """
+local G, M = Mod.Game, Mod.Game.Move
+local iris, leo, blockedAt
+G.OnZoneEnter(391, function(zone)
+    iris = assert(G.SpawnNPC{id='iris', zone=zone, sprite=4, x=3, z=4})
+    leo = assert(G.SpawnNPC{id='leo', zone=zone, sprite=1, x=5, z=4})
+    iris:On('sequence.done', function() error('loop stopped') end)
+    iris:On('movement.done', function(actor, result, step)
+        assert(result == 'done' and blockedAt)
+        if step == 1 then
+            assert(actor:Inspect().x == 5)
+        else
+            assert(actor:Inspect().x == 3 and actor:Stop())
+            print('npc-retry-ok')
+        end
+    end)
+    assert(iris:Play(M.loop{M.right(2), M.left(2)}))
+end)
+Mod.OnFrame(function(t)
+    if not iris then return end
+    local state = iris:Inspect()
+    if not state or state.step ~= 1 or state.completed ~= 1 then return end
+    blockedAt = blockedAt or t
+    if t == blockedAt + 20 then assert(leo:Stop()) end
+end)
+"""
+
 RESTORE = """
 local G = Mod.Game
 G.OnZoneEnter(391, function(zone)
@@ -83,7 +110,11 @@ def main():
                '--mod', mod, '--volume', '0', '--frames', '1100']
         for frame in range(40, 531, 35):
             cmd.extend(['--press', f'A@{frame}:4'])
-        for source, markers in ((SCENARIO, ['npc-field-ok', 'npc-zone-ok']), (RESTORE, ['npc-restore-ok'])):
+        for source, markers in (
+            (SCENARIO, ['npc-field-ok', 'npc-zone-ok']),
+            (RESTORE, ['npc-restore-ok']),
+            (PATROL, ['npc-retry-ok']),
+        ):
             (mod / 'main.lua').write_text(source)
             env = os.environ.copy()
             env.pop('EIDOS_DEBUG_WARP', None)

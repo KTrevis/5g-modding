@@ -12,6 +12,9 @@ function Mod.Game.OnZoneEnter(zone, callback) end
 ---@field run? boolean Use the faster walk animation. Ignored for waits.
 ---@field count integer Tiles for a walk or game ticks for a wait (1..65535).
 
+---@class (exact) EidosPlayOptions
+---@field onBlocked? 'wait'|'stop' Retry the same tile every 15 active game ticks (loop default) or end the route with "blocked" (sequence default).
+
 ---@class (exact) EidosRoutePlan
 ---@field mode 'loop'|'sequence'
 ---@field actions EidosPatrolStep[]
@@ -109,10 +112,11 @@ function NPC:IsValid() end
 function NPC:Inspect() end
 
 ---Schedule a route at a tile boundary. Check sequence.done for the final outcome.
----@param plan EidosRoutePlan|EidosPatrolStep[] Plain lists must close.
+---@param plan EidosRoutePlan|EidosPatrolStep[] Plain lists are closed loops.
+---@param options? EidosPlayOptions Waiting preserves progress indefinitely and emits no completion event until the action finishes.
 ---@return boolean accepted
 ---@return EidosNPCError? reason
-function NPC:Play(plan) end
+function NPC:Play(plan, options) end
 
 ---Run once in the specified direction.
 ---@param direction EidosDirection
@@ -150,7 +154,7 @@ function NPC:Resume() end
 function NPC:Stop() end
 
 ---Replace the listener for an event. Movement fires per action, including waits.
----Sequence fires once on completion or blockage. Cancellation is silent.
+---Sequence fires once on completion or a blocking stop. Cancellation is silent.
 ---@param event EidosNPCEvent
 ---@param callback EidosNPCHandler
 function NPC:On(event, callback) end

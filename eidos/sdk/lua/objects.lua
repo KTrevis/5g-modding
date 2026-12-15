@@ -201,7 +201,14 @@ local function request(a, op, dir, run, x, z)
     return reasons[status]
 end
 
-local function start(a, route)
+local function start(a, route, options)
+    local policy = route.loop and "wait" or "stop"
+    if options ~= nil then
+        assert(type(options) == "table", "expected route options")
+        if options.onBlocked ~= nil then policy = options.onBlocked end
+        assert(policy == "wait" or policy == "stop", "expected onBlocked = 'wait' or 'stop'")
+    end
+    route.onBlocked = policy
     a.route, a.paused, a.result = route, false, nil
     return true
 end
@@ -227,10 +234,10 @@ local function attach(id, op, key, dir, x, z)
                 state=a.paused and "paused" or (r and "playing" or a.result or "idle"),
                 step=r and r.at, completed=r and r.done, moving=err == "moving"}
     end
-    function ref:Play(plan)
+    function ref:Play(plan, options)
         local err = request(a, READ)
         if err then return false, err end
-        return start(a, compile(plan, a.x, a.z))
+        return start(a, compile(plan, a.x, a.z), options)
     end
     function ref:Run(direction, tiles)
         return self:Play(game.Move.sequence({game.Move.run(direction, tiles)}))
@@ -313,10 +320,17 @@ function game.ListNPCs()
     return list
 end
 
+local RETRY_TICKS = 15
+
 local function advance(a)
     local err = request(a, READ)
     local r = a.route
     if err or not r or a.paused then return end
+    if r.retry then
+        r.retry = r.retry - 1
+        if r.retry > 0 then return end
+        r.retry = nil
+    end
     local step = r.steps[r.at]
     if r.pending then
         r.pending = false
@@ -331,6 +345,10 @@ local function advance(a)
             err = request(a, STEP, d, step.run, a.x + dx[d+1], a.z + dz[d+1])
             if err == "moving" then r.pending = true; return end
             if err ~= "blocked" then return end
+            if r.onBlocked == "wait" then
+                r.retry = RETRY_TICKS
+                return
+            end
         end
     end
     -- Commit before notifying. A callback can replace the route or stop its actor.

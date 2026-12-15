@@ -349,6 +349,11 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   routes started from the console. `:Pause()` allows the current tile to
   finish. `:Resume()` continues. `:Face(dir)` turns the actor. A successful
   `:Teleport(x, z)` cancels the route.
+- Loops and plain step lists retry a blocked tile every 15 active game ticks.
+  The actor keeps its progress indefinitely. Pausing suspends the countdown.
+  One-shot sequences and `:Run()` stop at the last reachable tile by default.
+  Override the default with `:Play(plan, {onBlocked = "wait"})` or
+  `:Play(plan, {onBlocked = "stop"})`. Waiting emits no completion events.
 - Commands return `true` on acceptance or `false, reason`. Retry `busy` on a
   quiet field and `moving` at a tile boundary. Spawning, teleporting and
   each tile command check terrain, height, map boundaries, occupancy and
@@ -356,9 +361,9 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   movement can leave the native AI's roaming radius.
 - `:On("movement.done", callback)` fires once per action, including waits.
   `:On("sequence.done", callback)` fires once at the end of a one-shot route
-  or when any route blocks. Each listener receives `(actor, result, step)`,
+  or when a collision ends a route. Each listener receives `(actor, result, step)`,
   where `result` is `"done"` or `"blocked"`. Registering again replaces the
-  listener. A blocked route stops at its last reachable tile. Cancellation
+  listener. Cancellation
   and invalidation do not emit completion events.
 - `:Stop()` removes an avatar or returns a native actor at its current tile
   to the game's movement routine. Game scripts take priority and can revoke

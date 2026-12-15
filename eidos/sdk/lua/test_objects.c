@@ -64,7 +64,7 @@ static int data(u16 id, u32 field, u32 *out) { *out = id + field; return 0; }
 u32 bw_limit_get(int id) { (void)id; return 700; }
 
 static u16 map = 391;
-static int field_busy, empty_zone;
+static int field_busy, empty_zone, step_attempts, path_open;
 static u16 zone(void) { return map; }
 static int frames, stops, once, active, native;
 static char storage[80];
@@ -122,7 +122,8 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         if (op == ACTOR_STOP) { active--; a->live = 0; return 1; }
         if (op == ACTOR_FACE) a->dir = r->args[2];
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
-            if (r->position[0] == 9) { r->result = ACTOR_BLOCKED; return 1; }
+            if (op == ACTOR_STEP) step_attempts++;
+            if (!path_open && r->position[0] == 9) { r->result = ACTOR_BLOCKED; return 1; }
             a->x = r->position[0];
             a->z = r->position[2];
             if (op == ACTOR_STEP) {
@@ -315,6 +316,43 @@ int main(void)
     bw_lua_tick();
     bw_lua_tick();
     CHECK(done == 5 && !bw_lua_error(0));
+    bw_lua_stop(0);
+    /* Stop the loop on collision, then retry the blocked tile in a one-shot route. */
+    f = fopen("main.lua", "wb");
+    CHECK(f);
+    fputs("local G, M = Mod.Game, Mod.Game.Move\n"
+          "G.OnZoneEnter(391, function(zone)\n"
+          " local a=assert(G.SpawnNPC{id='iris',zone=zone,sprite=4,x=7,z=6})\n"
+          " local loop=M.loop{M.right(2),M.left(2)}\n"
+          " local moves=0\n"
+          " a:On('movement.done', function(_,result,step)\n"
+          "  moves=moves+1; assert(step==1)\n"
+          "  if moves==1 then assert(result=='blocked')\n"
+          "  else assert(result=='done' and moves==2) end\n"
+          " end)\n"
+          " a:On('sequence.done', function(_,result)\n"
+          "  if moves==1 then\n"
+          "   assert(result=='blocked' and a:Inspect().x==8)\n"
+          "   assert(a:Play(M.sequence{M.right(1)}, {onBlocked='wait'}))\n"
+          "  else assert(result=='done' and a:Inspect().x==9); Mod.GetString('done') end\n"
+          " end)\n"
+          " assert(a:Play(loop, {onBlocked='stop'}))\n"
+          "end)", f);
+    CHECK(!fclose(f));
+    step_attempts = done = 0;
+    for (int i = 0; i < 4; ++i) bw_lua_tick();
+    CHECK(step_attempts == 3 && actors[1].x == 8 && !bw_lua_error(0));
+    for (int i = 0; i < 14; ++i) bw_lua_tick();
+    CHECK(step_attempts == 3 && !done);
+    bw_lua_tick();
+    CHECK(step_attempts == 4 && !done);
+    path_open = 1;
+    for (int i = 0; i < 14; ++i) bw_lua_tick();
+    CHECK(step_attempts == 4 && actors[1].x == 8);
+    bw_lua_tick();
+    CHECK(step_attempts == 5 && actors[1].x == 9);
+    bw_lua_tick();
+    CHECK(done == 1 && !bw_lua_error(0));
     bw_lua_stop(0);
     CHECK(!remove("main.lua"));
     return 0;

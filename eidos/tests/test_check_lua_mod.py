@@ -50,6 +50,13 @@ class CheckLuaMod(unittest.TestCase):
         self.check_mod("param-type-mismatch")
         self.entry.write_text('Mod.Game.OnZoneEnter("391", function() end)')
         self.check_mod("param-type-mismatch")
+        play = ('Mod.Game.OnZoneEnter(391, function()\n'
+                '  local a=assert(Mod.Game.GetNPC("iris"))\n'
+                '  a:Play({Mod.Game.Move.wait(1)}, {onBlocked="wait"})\nend)')
+        self.entry.write_text(play)
+        self.check_mod()
+        self.entry.write_text(play.replace('"wait"', '42'))
+        self.check_mod("assign-type-mismatch")
         self.entry.write_text("Mod.OnUnload(42)")
         self.check_mod("param-type-mismatch")
 
