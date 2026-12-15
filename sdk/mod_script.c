@@ -77,6 +77,9 @@
  * half of the script hooks lands.
  */
 #include "types.h"
+#ifdef EIDOS_LUA
+#include "lua/game.h"
+#endif
 #include "mod_script.h"
 
 #include <stdio.h>
@@ -412,6 +415,9 @@ int bw_mod_script_dispatch(u32 vm, BwModScriptCommand *cmd,
         return 0;
     }
     replaced = bw_mod_script_run(vm, cmd->opcode, cmd);
+#ifdef EIDOS_LUA
+    if (bw_lua_script(vm, cmd)) replaced = 1;
+#endif
 
     /*
      * The program counter after the command: the opcode's own halfword and

@@ -1,0 +1,426 @@
+#include "bindings.h"
+#include "game.h"
+#include "mod_state.h"
+#include "mod_loader.h"
+#include <lauxlib.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    const char *name;
+    int offset, width, count, sign, writable;
+} LuaField;
+typedef struct {
+    const char *name;
+    int size, refusable;
+    const LuaField *fields;
+} LuaEvent;
+typedef struct { const char *name; s64 value; } LuaConstant;
+typedef struct { const char *name; int argc, bits[4], writes; } LuaCall;
+#include "generated.inc"
+#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
+
+static lua_Integer checked(lua_State *L, int index, int bits, int sign)
+{
+    lua_Integer n = luaL_checkinteger(L, index);
+    if (bits < 64) {
+        s64 limit = (s64)1 << (bits - sign);
+        luaL_argcheck(L, n >= (sign ? -limit : 0) && n < limit, index, "integer out of range");
+    }
+    return n;
+}
+
+/* References live in Lua-owned userdata, never in the game's heap. */
+static int mon_field(lua_State *L, int place, int write)
+{
+    u32 field = (u32)checked(L, 2, 32, 0);
+    int known = 0;
+    for (size_t j = 0; j < COUNT(constants); j++) {
+        if (constants[j].value == field && !strncmp(constants[j].name, "MON_FIELD_", 10)) {
+            known = 1;
+            break;
+        }
+    }
+    luaL_argcheck(L, known, 2, "unknown Pokemon field");
+    if (place != BW_MON_BATTLE && field >= BW_MON_FIELD_STAGE_ATK) return 0;
+    if (place == BW_MON_BOX && field >= BW_MON_FIELD_HP && field <= BW_MON_FIELD_SPDEF) return 0;
+    if (!write) return 1;
+    u32 value = (u32)checked(L, 3, 32, 0);
+    switch (field) {
+    case BW_MON_FIELD_LEVEL: return place != BW_MON_BOX && value >= 1 && value <= 100;
+    case BW_MON_FIELD_HP:
+    case BW_MON_FIELD_ITEM: return value <= 65535;
+    case BW_MON_FIELD_EXP: return place != BW_MON_BATTLE;
+    case BW_MON_FIELD_FRIENDSHIP:
+    case BW_MON_FIELD_PP1: case BW_MON_FIELD_PP2:
+    case BW_MON_FIELD_PP3: case BW_MON_FIELD_PP4:
+        return place != BW_MON_BATTLE && value <= 255;
+    case BW_MON_FIELD_MOVE1: case BW_MON_FIELD_MOVE2:
+    case BW_MON_FIELD_MOVE3: case BW_MON_FIELD_MOVE4:
+        return place != BW_MON_BATTLE && value <= 65535;
+    default: return 0;
+    }
+}
+
+static int access_call(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    int id = (int)lua_tointeger(L, lua_upvalueindex(2));
+    int place = (int)lua_tointeger(L, lua_upvalueindex(3));
+    BwLuaRequest r = {0};
+    char text[LUA_TEXT_CAP];
+    char *bytes = NULL;
+    if (!b->live && id != LUA_MON_REF && id != LUA_MON_GET &&
+        id != LUA_POSITION && id != LUA_PLAYER_NAME)
+        return luaL_error(L, "modify the game from a callback");
+    switch (id) {
+    case LUA_PATROL_STOP: b->patrol = 0; break;
+    case LUA_PATROL:
+        r.args[0] = checked(L, 1, 16, 0);
+        r.args[1] = checked(L, 2, 2, 0);
+        r.position[0] = (s16)checked(L, 3, 16, 1);
+        r.position[2] = (s16)checked(L, 4, 16, 1);
+        r.args[2] = checked(L, 5, 16, 1);
+        r.args[3] = checked(L, 6, 16, 1);
+        b->patrol = 1;
+        break;
+    case LUA_POSITION: break;
+    case LUA_PLAYER_NAME: bytes = text; break;
+    case LUA_MESSAGE:
+    case LUA_ASK: {
+        size_t len;
+        const char *s = luaL_checklstring(L, 1, &len);
+        luaL_argcheck(L, len && len < sizeof text && !memchr(s, 0, len), 1, "invalid message");
+        memcpy(text, s, len + 1);
+        bytes = text;
+        r.args[0] = len + 1;
+        if (id == LUA_ASK && !lua_isnoneornil(L, 2)) r.args[1] = checked(L, 2, 32, 0);
+        break;
+    }
+    case LUA_MON_REF:
+        r.mon.ref.place = (u8)place;
+        r.mon.ref.slot = (u8)checked(L, place == BW_MON_PARTY ? 1 : 2, 8, 0);
+        if (place == BW_MON_BOX) r.mon.ref.box = (u8)checked(L, 1, 8, 0);
+        if (place == BW_MON_BATTLE) r.mon.ref.side = (u8)checked(L, 1, 8, 0);
+        break;
+    default:
+        r.mon = *(BwLuaMon *)luaL_checkudata(L, 1, "Eidos.MonRef");
+        if (place >= 0 && r.mon.ref.place != place) return 0;
+        if (id == LUA_MON_GET || id == LUA_MON_SET) {
+            if (!mon_field(L, r.mon.ref.place, id == LUA_MON_SET)) return 0;
+            r.args[0] = lua_tointeger(L, 2);
+            if (id == LUA_MON_SET) r.args[1] = lua_tointeger(L, 3);
+        } else if (id == LUA_TO_BOX) {
+            r.args[0] = lua_isnoneornil(L, 2) ? -1 : checked(L, 2, 8, 0);
+        }
+    }
+    if (!bw_lua_service(b->slot, id, &r, bytes)) {
+        lua_pushnil(L);
+        return 1;
+    }
+    if (id == LUA_MON_REF) {
+        BwLuaMon *ref = lua_newuserdatauv(L, sizeof *ref, 0);
+        *ref = r.mon;
+        luaL_setmetatable(L, "Eidos.MonRef");
+    } else if (id == LUA_POSITION) {
+        for (int j = 0; j < 3; j++) lua_pushinteger(L, r.position[j]);
+        return 3;
+    } else if (id == LUA_PLAYER_NAME) lua_pushlstring(L, text, (size_t)r.result);
+    else lua_pushinteger(L, r.result);
+    return 1;
+}
+
+static void bind_access(lua_State *L, BwLuaBindings *b)
+{
+    static const struct { const char *name; int id, place; } methods[] = {
+        {"PartyRef", LUA_MON_REF, BW_MON_PARTY}, {"BoxRef", LUA_MON_REF, BW_MON_BOX},
+        {"BattleRef", LUA_MON_REF, BW_MON_BATTLE},
+        {"PartyGet", LUA_MON_GET, BW_MON_PARTY}, {"BoxGet", LUA_MON_GET, BW_MON_BOX},
+        {"BattleGet", LUA_MON_GET, BW_MON_BATTLE},
+        {"PartySet", LUA_MON_SET, BW_MON_PARTY}, {"BoxSet", LUA_MON_SET, BW_MON_BOX},
+        {"BattleSet", LUA_MON_SET, BW_MON_BATTLE},
+        {"MonRelease", LUA_MON_RELEASE, -1}, {"MonTakeItem", LUA_TAKE_ITEM, BW_MON_PARTY},
+        {"MonRecalc", LUA_RECALC, BW_MON_PARTY}, {"MonToBox", LUA_TO_BOX, BW_MON_PARTY},
+        {"MonWithdraw", LUA_WITHDRAW, BW_MON_BOX},
+        {"Patrol", LUA_PATROL, -1}, {"PatrolStop", LUA_PATROL_STOP, -1},
+        {"PlayerPos", LUA_POSITION, -1}, {"PlayerName", LUA_PLAYER_NAME, -1},
+        {"Message", LUA_MESSAGE, -1}, {"ConfirmAsk", LUA_ASK, -1}
+    };
+    luaL_newmetatable(L, "Eidos.MonRef");
+    lua_pop(L, 1);
+    for (size_t j = 0; j < COUNT(methods); j++) {
+        lua_pushlightuserdata(L, b);
+        lua_pushinteger(L, methods[j].id);
+        lua_pushinteger(L, methods[j].place);
+        lua_pushcclosure(L, access_call, 3);
+        lua_setfield(L, -2, methods[j].name);
+    }
+}
+
+static int service(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    int id = (int)lua_tointeger(L, lua_upvalueindex(2));
+    BwLuaRequest r = {0};
+    if (id == LUA_LOAD) {
+        char *data = lua_newuserdatauv(L, LUA_STORAGE_LIMIT + 1, 0);
+        if (!bw_lua_service(b->slot, id, &r, data)) return 0;
+        lua_pushlstring(L, data, (size_t)r.result);
+    } else if (id == LUA_STORE) {
+        if (!b->live) return luaL_error(L, "store from a callback");
+        size_t len;
+        const char *bytes = luaL_checklstring(L, 1, &len);
+        luaL_argcheck(L, len <= LUA_STORAGE_LIMIT, 1, "storage exceeds 64 KiB");
+        r.args[0] = (s64)len;
+        lua_pushboolean(L, bw_lua_service(b->slot, id, &r, (char *)bytes));
+    } else {
+        const LuaCall *call = &calls[id];
+        if (!b->live && call->writes) return luaL_error(L, "call Mod.Game.%s from a callback", call->name);
+        if (lua_gettop(L) != call->argc) return luaL_error(L, "expected %d arguments", call->argc);
+        for (int j = 0; j < call->argc; j++) r.args[j] = checked(L, j + 1, call->bits[j], 0);
+        if (!bw_lua_service(b->slot, id, &r, NULL)) return 0;
+        lua_pushinteger(L, r.result);
+    }
+    return 1;
+}
+
+static int subscribe(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    int script = lua_toboolean(L, lua_upvalueindex(2));
+    if (b->live) return luaL_error(L, "subscribe during mod initialization");
+    if (b->count == COUNT(b->hooks)) return luaL_error(L, "too many subscriptions");
+    BwLuaHook hook = {-1, 0, 0};
+    if (script) {
+        static const char *const names[] = {"field", "battle", NULL};
+        hook.vm = luaL_checkoption(L, 1, NULL, names);
+        hook.key = (u32)checked(L, 2, 16, 0);
+        BwLuaRequest r = {.args = {hook.vm, hook.key}};
+        luaL_argcheck(L, bw_lua_service(b->slot, LUA_OPCODE, &r, NULL), 2, "unknown opcode");
+    } else {
+        const char *name = luaL_checkstring(L, 1);
+        for (u32 j = 1; j < COUNT(events); j++)
+            if (events[j].name && !strcmp(events[j].name, name)) { hook.key = j; break; }
+        luaL_argcheck(L, hook.key, 1, "unknown SDK event");
+    }
+    luaL_checktype(L, 2 + script, LUA_TFUNCTION);
+    lua_pushvalue(L, 2 + script);
+    hook.ref = luaL_ref(L, LUA_REGISTRYINDEX);
+    b->hooks[b->count++] = hook;
+    return 0;
+}
+
+static int operand(lua_State *L)
+{
+    BwScriptCommand *cmd = luaL_checkudata(L, 1, "Eidos.Command");
+    int width = (int)lua_tointeger(L, lua_upvalueindex(1));
+    int write = lua_toboolean(L, lua_upvalueindex(2));
+    u32 at = (u32)checked(L, 2, 16, 0);
+    luaL_argcheck(L, at + width <= cmd->nargs, 2, "operand outside command");
+    if (write) {
+        u32 value = (u32)checked(L, 3, 8 * width, 0);
+        if (width == 1) cmd->args[at] = (u8)value;
+        else if (width == 2) bw_script_set_arg_u16(cmd, at, value);
+        else bw_script_set_arg_u32(cmd, at, value);
+        return 0;
+    }
+    lua_pushinteger(L, width == 1 ? cmd->args[at] : width == 2 ?
+                    bw_script_arg_u16(cmd, at) : bw_script_arg_u32(cmd, at));
+    return 1;
+}
+
+static int command_index(lua_State *L)
+{
+    BwScriptCommand *cmd = luaL_checkudata(L, 1, "Eidos.Command");
+    const char *key = luaL_checkstring(L, 2);
+    if (!strcmp(key, "opcode")) lua_pushinteger(L, cmd->opcode);
+    else if (!strcmp(key, "pc")) lua_pushinteger(L, cmd->pc);
+    else if (!strcmp(key, "nargs")) lua_pushinteger(L, cmd->nargs);
+    else {
+        luaL_getmetatable(L, "Eidos.Command");
+        lua_getfield(L, -1, key);
+    }
+    return 1;
+}
+
+void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
+{
+    b->L = L;
+    b->slot = slot;
+    luaL_newmetatable(L, "Eidos.Command");
+    lua_pushcfunction(L, command_index);
+    lua_setfield(L, -2, "__index");
+    for (int w = 1; w <= 4; w *= 2) {
+        for (int write = 0; write <= 1; write++) {
+            char name[16];
+            snprintf(name, sizeof name, "%sU%d", write ? "Set" : "Get", 8 * w);
+            lua_pushinteger(L, w);
+            lua_pushboolean(L, write);
+            lua_pushcclosure(L, operand, 2);
+            lua_setfield(L, -2, name);
+        }
+    }
+    lua_pop(L, 1);
+    for (int script = 0; script <= 1; script++) {
+        lua_pushlightuserdata(L, b);
+        lua_pushboolean(L, script);
+        lua_pushcclosure(L, subscribe, 2);
+        lua_setfield(L, -2, script ? "OnScript" : "On");
+    }
+    lua_newtable(L);
+    for (int id = LUA_STORE; id < 0; id++) {
+        lua_pushlightuserdata(L, b);
+        lua_pushinteger(L, id);
+        lua_pushcclosure(L, service, 2);
+        lua_setfield(L, -2, id == LUA_STORE ? "Store" : "Load");
+    }
+    lua_setfield(L, -2, "Storage");
+    static const char objects[] =
+#include "objects.inc"
+    ;
+    if (luaL_loadbufferx(L, objects, sizeof objects - 1, "@eidos/objects.lua", "t"))
+        lua_error(L);
+    lua_newtable(L);
+    for (size_t j = 0; j < COUNT(constants); j++) {
+        lua_pushinteger(L, constants[j].value);
+        lua_setfield(L, -2, constants[j].name);
+    }
+    for (size_t j = 0; j < COUNT(calls); j++) {
+        lua_pushlightuserdata(L, b);
+        lua_pushinteger(L, j);
+        lua_pushcclosure(L, service, 2);
+        lua_setfield(L, -2, calls[j].name);
+    }
+    /* Only the embedded library receives the raw reference accessors. */
+    lua_newtable(L);
+    bind_access(L, b);
+    lua_getglobal(L, "setmetatable");
+    lua_call(L, 3, 1);
+    lua_setfield(L, -2, "Game");
+    lua_pushnil(L);
+    lua_setglobal(L, "setmetatable");
+}
+
+static void push_value(lua_State *L, const LuaField *f, const u8 *ptr)
+{
+    if (f->width == sizeof(BwMonRef)) {
+        BwMonRef mon;
+        memcpy(&mon, ptr, sizeof mon);
+        lua_createtable(L, 0, 5);
+#define FIELD(k) lua_pushinteger(L, mon.k); lua_setfield(L, -2, #k)
+        FIELD(handle); FIELD(place); FIELD(side); FIELD(box); FIELD(slot);
+#undef FIELD
+        return;
+    }
+    u32 value = 0;
+    for (int j = 0; j < f->width; j++) value |= (u32)ptr[j] << (8 * j);
+    s64 n = value;
+    if (f->sign && (value >> (8 * f->width - 1))) n -= (s64)1 << (8 * f->width);
+    lua_pushinteger(L, n);
+}
+
+typedef struct {
+    BwLuaHook *hook;
+    const LuaEvent *event;
+    void *payload;
+} Invocation;
+
+/* Build arguments and validate changes inside the protected call. Keep
+ * the Lua object rooted until validation ends, even if the script drops it. */
+static int invoke(lua_State *L)
+{
+    Invocation *in = lua_touserdata(L, 1);
+    const LuaEvent *e = in->event;
+    u8 *data = in->payload;
+    BwScriptCommand *copy = NULL;
+    if (!e) {
+        copy = lua_newuserdatauv(L, sizeof *copy, 0);
+        memcpy(copy, data, sizeof *copy);
+        luaL_setmetatable(L, "Eidos.Command");
+    } else {
+        lua_newtable(L);
+        for (const LuaField *f = e->fields; f->name; f++) {
+            if (f->count) {
+                lua_createtable(L, f->count, 0);
+                for (int j = 0; j < f->count; j++) {
+                    push_value(L, f, data + f->offset + j * f->width);
+                    lua_rawseti(L, -2, j + 1);
+                }
+            } else push_value(L, f, data + f->offset);
+            lua_setfield(L, 2, f->name);
+        }
+    }
+    lua_rawgeti(L, LUA_REGISTRYINDEX, in->hook->ref);
+    lua_pushvalue(L, 2);
+    lua_call(L, 1, 1);
+    if (e) {
+        for (const LuaField *f = e->fields; f->name; f++) {
+            if (!f->writable) continue;
+            lua_getfield(L, 2, f->name);
+            if (f->count) luaL_checktype(L, -1, LUA_TTABLE);
+            for (int k = 0; k < (f->count ? f->count : 1); k++) {
+                if (f->count) lua_rawgeti(L, -1, k + 1);
+                u32 value = (u32)checked(L, lua_gettop(L), 8 * f->width, f->sign);
+                if (f->count) lua_pop(L, 1);
+                for (int j = 0; j < f->width; j++)
+                    data[f->offset + k * f->width + j] = (u8)(value >> (8 * j));
+            }
+            lua_pop(L, 1);
+        }
+    } else memcpy(data, copy, sizeof *copy);
+    return 1;
+}
+
+static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
+{
+    int result = 0;
+    size_t size = e ? (size_t)e->size : sizeof(BwScriptCommand);
+    u8 temp[512];
+    if (size > sizeof temp) return 0;
+    for (u32 j = 0; j < BW_MOD_LOADER_MAX; j++) {
+        BwLuaBindings *b = bw_lua_bindings(j);
+        if (!b) continue;
+        lua_State *L = b->L;
+        for (int k = 0; k < b->count; k++) {
+            BwLuaHook *hook = &b->hooks[k];
+            if (hook->vm != vm || hook->key != key || hook->ref == LUA_NOREF) continue;
+            if (!payload) { result++; continue; }
+            if (b->busy) continue; /* do not re-enter a running handler */
+            memcpy(temp, payload, size);
+            Invocation in = {hook, e, temp};
+            bw_lua_budget(L);
+            lua_pushcfunction(L, invoke);
+            lua_pushlightuserdata(L, &in);
+            b->busy = 1;
+            int error = lua_pcall(L, 1, 1, 0);
+            b->busy = 0;
+            if (error) {
+                char phase[64];
+                snprintf(phase, sizeof phase, "%s %u", e ? e->name : "opcode", key);
+                bw_lua_report(j, L, phase);
+                luaL_unref(L, LUA_REGISTRYINDEX, hook->ref);
+                hook->ref = LUA_NOREF;
+            } else {
+                memcpy(payload, temp, size);
+                int refuse = lua_isboolean(L, -1) ? lua_toboolean(L, -1) :
+                             lua_isinteger(L, -1) && lua_tointeger(L, -1) == 1;
+                if (refuse && (!e || e->refusable)) result = 1;
+            }
+            lua_pop(L, 1);
+        }
+    }
+    return result;
+}
+
+int bw_lua_event(u32 kind, BwEvent *event)
+{
+    if (kind >= COUNT(events) || !events[kind].name ||
+        (event && event->size != (u32)events[kind].size)) return 0;
+    return dispatch(-1, kind, &events[kind], event);
+}
+
+int bw_lua_script(u32 vm, BwScriptCommand *cmd)
+{
+    if (vm > 1 || !cmd || cmd->nargs > BW_SCRIPT_ARGS_MAX) return 0;
+    return dispatch((int)vm, cmd->opcode, NULL, cmd);
+}

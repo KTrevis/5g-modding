@@ -147,6 +147,7 @@ def main():
     ap.add_argument("--host-jobs", type=int, default=None,
                     help="stage two's parallel compiles: each generated file takes "
                          "1-2 GB to compile")
+    ap.add_argument("--lua-ui", action="store_true", help="enable Lua mods with native Yoga UI")
     a = ap.parse_args()
     # the release build: 32 files of 1-2 GB each to compile, 4 at a time;
     # the quick one: 96 smaller files at -O1, which need much less memory
@@ -183,6 +184,8 @@ def main():
                            capture_output=True, text=True)
         if p.returncode == 0 and p.stdout.strip():
             args.append("-D%s=%s" % (var, p.stdout.strip().splitlines()[-1]))
+    if a.lua_ui:
+        args.append("-DEIDOS_LUA_BRIDGE=ON")
     if a.aletheia_root:
         args.append("-DALETHEIA_ROOT=%s" % a.aletheia_root)
     if a.data_root:
@@ -201,6 +204,8 @@ def main():
         "-DCMAKE_C_FLAGS=%s" % ("-O1" if a.fast else "-O2"),
         "-DEIDOS_HOST_PARTS=%d" % parts,
         "-DEIDOS_HOST_WINDOWED=%s" % ("ON" if a.release else "OFF")]
+    if a.lua_ui:
+        args.append("-DEIDOS_LUA_BRIDGE=ON")
     if a.cc:
         args.append("-DCMAKE_C_COMPILER=%s" % a.cc)
     run(args)

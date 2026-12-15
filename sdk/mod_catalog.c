@@ -9,6 +9,7 @@
  * game's thread takes the record's results in bw_mod_catalog_poll.
  */
 
+#include "mod_manifest_file.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1571,8 +1572,10 @@ int bw_mod_catalog_can_remove(const char *root)
             return 0;
         }
     }
-    return join(manifest, sizeof(manifest), root, "eidos_mod.txt") == 0 &&
-           bw_plat_path_kind(manifest) == BW_PATH_FILE;
+    return (join(manifest, sizeof manifest, root, BW_MOD_JSON) == 0 &&
+            bw_plat_path_kind(manifest) == BW_PATH_FILE) ||
+           (join(manifest, sizeof manifest, root, BW_MOD_TXT) == 0 &&
+            bw_plat_path_kind(manifest) == BW_PATH_FILE);
 }
 
 int bw_mod_catalog_remove(const char *root)

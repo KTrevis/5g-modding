@@ -24,3 +24,16 @@ android/build/
 android/local.properties
 build-android/
 build-ios/
+
+# Local player data and private development files
+/profiles/
+/saves/
+/mods/
+*.nds
+*.sav
+*.dsv
+*.key
+/settings.ini
+/compile_commands.json
+/.cache/
+/cmake-build-*/

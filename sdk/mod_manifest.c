@@ -115,6 +115,7 @@
  * list.
  */
 
+#include "mod_manifest_file.h"
 #include "types.h"
 #include "mod_api.h"
 #include "mod_manifest.h"
@@ -135,8 +136,7 @@
  */
 extern int bw_mod_slot_declared(unsigned int region, unsigned int addr);
 
-/* The manifest file inside a mod's tree, packed or not. */
-#define BW_MOD_MANIFEST_NAME "eidos_mod.txt"
+
 
 /* The longest a state namespace may be: the same cap sdk/mod_savedata.c
  * keeps, so a namespace the manifest layer accepts is one the state layer
@@ -200,17 +200,6 @@ static char *dup_n(const char *s, size_t n)
 static int is_space(char c)
 {
     return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\v' || c == '\f';
-}
-
-/* Trim [*s, *e) of surrounding blanks. */
-static void trim(const char **s, const char **e)
-{
-    while (*s < *e && is_space(**s)) {
-        (*s)++;
-    }
-    while (*e > *s && is_space((*e)[-1])) {
-        (*e)--;
-    }
 }
 
 static int is_digit(char c)
@@ -862,6 +851,9 @@ void bw_mod_manifest_free(void *manifest)
         free(m->state);
         free(m->settings);
         free(m->ui_text);
+        free(m->lua_entry);
+        free(m->json);
+        free(m->preferences);
         free(m->description);
         free(m->author);
         free(m->version);
@@ -1489,66 +1481,13 @@ static int parse_int(const char *s, size_t n, long *out)
     return 0;
 }
 
-/*
- * Parse the manifest's text into the record.
- *
- * `#` starts a comment, each line is `key = value`, a line with no `=` is
- * skipped, and an unknown key is ignored on purpose, so a later version can
- * add keys (sdk/vfs.c).  A malformed line is reported once and the default
- * stands.
- */
-int bw_mod_manifest_parse(void *manifest, const char *text, const char *dir_name)
+static int parse_fields(BwModManifest *m, BwModFile *file)
 {
-    BwModManifest *m = (BwModManifest *)manifest;
-    const char *p;
-
-    if (m == NULL) {
-        return -1;
-    }
-    bw_mod_manifest_init(m, dir_name);
-    if (text == NULL) {
-        return 0;
-    }
-    p = text;
-    while (*p != '\0') {
-        char line[1024];
-        const char *e = p;
-        const char *ks;
-        const char *ke;
-        const char *vs;
-        const char *ve;
-        char *hash;
-        char *eq;
-        size_t n;
-        size_t key_len;
-
-        while (*e != '\0' && *e != '\n') {
-            e++;
-        }
-        n = (size_t)(e - p);
-        if (n >= sizeof(line)) {
-            n = sizeof(line) - 1;
-        }
-        memcpy(line, p, n);
-        line[n] = '\0';
-
-        hash = strchr(line, '#');
-        if (hash != NULL) {
-            *hash = '\0';
-        }
-        eq = strchr(line, '=');
-        if (eq == NULL) {
-            p = (*e == '\0') ? e : e + 1;
-            continue;
-        }
-        ks = line;
-        ke = eq;
-        vs = eq + 1;
-        ve = line + strlen(line);
-        trim(&ks, &ke);
-        trim(&vs, &ve);
-        key_len = (size_t)(ke - ks);
-
+    const char *ks, *vs;
+    int rc;
+    while ((rc = bw_mod_file_next(file, &ks, &vs)) > 0) {
+        size_t key_len = strlen(ks);
+        const char *ve = vs + strlen(vs);
         if (key_len == 4 && memcmp(ks, "name", 4) == 0) {
             if (ve == vs) {
                 mod_report(m, "empty name, ignored");
@@ -1632,6 +1571,16 @@ int bw_mod_manifest_parse(void *manifest, const char *text, const char *dir_name
             } else if (set_str_n(&m->settings, vs, (size_t)(ve - vs)) != 0) {
                 return -1;
             }
+        } else if ((key_len == 3 && memcmp(ks, "lua", 3) == 0) ||
+                   (key_len == 6 && memcmp(ks, "ui_lua", 6) == 0)) {
+            /* A single entry file directly under the mod root. */
+            size_t len = (size_t)(ve - vs);
+            if (len <= 4 || len > 128 || vs[0] == '.' || memcmp(ve - 4, ".lua", 4) ||
+                memchr(vs, '/', len) || memchr(vs, '\\', len) || memchr(vs, ':', len)) {
+                mod_report(m, "invalid lua filename, ignored");
+            } else if (set_str_n(&m->lua_entry, vs, len) != 0) {
+                return -1;
+            }
         } else if (key_len == 7 && memcmp(ks, "ui_text", 7) == 0) {
             if (ve == vs) {
                 mod_report(m, "empty ui_text path, ignored");
@@ -1654,9 +1603,22 @@ int bw_mod_manifest_parse(void *manifest, const char *text, const char *dir_name
         }
         /* An unknown key is ignored on purpose: a later version may add
          * keys, and an old port must not refuse a newer manifest. */
-        p = (*e == '\0') ? e : e + 1;
     }
-    return 0;
+    return rc;
+}
+
+int bw_mod_manifest_parse(void *manifest, const char *text, const char *dir_name)
+{
+    BwModManifest *m = manifest;
+    if (!m) return -1;
+    bw_mod_manifest_init(m, dir_name);
+    if (!text) return 0;
+    BwModFile file = {0};
+    file.cursor = file.data = dup_n(text, strlen(text));
+    if (!file.data) return -1;
+    int rc = parse_fields(m, &file);
+    bw_mod_file_close(&file);
+    return rc;
 }
 
 /* The name of the directory a root names: its last path component. */
@@ -1689,62 +1651,12 @@ static int root_dir_name(const char *root, char *buf, size_t size)
     return 0;
 }
 
-/* Read a file into memory.  A NULL result means the file is not there. */
-static char *read_file(const char *path, size_t *size_out)
-{
-    FILE *fp;
-    char *buf;
-    size_t cap = 4096;
-    size_t len = 0;
-
-    fp = fopen(path, "rb");
-    if (fp == NULL) {
-        return NULL;
-    }
-    buf = (char *)malloc(cap);
-    if (buf == NULL) {
-        fclose(fp);
-        return NULL;
-    }
-    for (;;) {
-        size_t got;
-
-        if (len + 1 >= cap) {
-            char *grown = (char *)realloc(buf, cap * 2);
-
-            if (grown == NULL) {
-                free(buf);
-                fclose(fp);
-                return NULL;
-            }
-            buf = grown;
-            cap *= 2;
-        }
-        got = fread(buf + len, 1, cap - len - 1, fp);
-        len += got;
-        if (got == 0) {
-            break;
-        }
-    }
-    buf[len] = '\0';
-    fclose(fp);
-    if (size_out != NULL) {
-        *size_out = len;
-    }
-    return buf;
-}
-
-/*
- * Read `<root>/eidos_mod.txt` and parse it.  A mod with no manifest is not an
- * error: the defaults stand.  `dir_name` is the name the namespace is
- * derived from when the manifest states none; NULL takes it from the root.
- */
+/* Prefer JSON. An absent manifest keeps the folder defaults. */
 int bw_mod_manifest_parse_dir(void *manifest, const char *root, const char *dir_name)
 {
     BwModManifest *m = (BwModManifest *)manifest;
-    char path[1200];
+    BwModFile file;
     char fallback[256];
-    char *text;
     const char *name = dir_name;
     int result;
 
@@ -1757,17 +1669,14 @@ int bw_mod_manifest_parse_dir(void *manifest, const char *root, const char *dir_
         }
         name = fallback;
     }
-    if (strlen(root) + 1 + sizeof(BW_MOD_MANIFEST_NAME) > sizeof(path)) {
-        return -1;
+    bw_mod_manifest_init(m, name);
+    if (bw_mod_file_open(&file, root) < 0) return -1;
+    result = parse_fields(m, &file);
+    if (!result && file.object.s) {
+        m->json = file.data;
+        file.data = NULL;
     }
-    sprintf(path, "%s/%s", root, BW_MOD_MANIFEST_NAME);
-    text = read_file(path, NULL);
-    if (text == NULL) {
-        bw_mod_manifest_init(m, name);
-        return 0;
-    }
-    result = bw_mod_manifest_parse(m, text, name);
-    free(text);
+    bw_mod_file_close(&file);
     return result;
 }
 

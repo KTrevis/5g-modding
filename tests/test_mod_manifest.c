@@ -351,6 +351,7 @@ int main(void)
 
     printf("the order the mods load in\n");
     BW_MKDIR(T_ROOT);
+    remove(T_MOD_A "/eidos_mod.json");
     BW_REQUIRE("the first mod's tree is written",
                make_mod(T_MOD_A,
                         "name = A\n"
@@ -403,6 +404,28 @@ int main(void)
                 0);
 
     bw_clear_mods();
+    bw_mod_manifest_applied_clear();
+    FILE *json = fopen(T_MOD_A "/eidos_mod.json", "wb");
+    BW_REQUIRE("JSON alongside TXT", json != NULL);
+    fputs("{\"id\":\"json-mod\",\"name\":\"A #1\",\"order\":-4,\"api\":7,"
+          "\"lua\":\"main.lua\",\"rules\":[\"player.step step.txt\",\"map.warp warp.txt\"]}", json);
+    fclose(json);
+    BW_REQUIRE("JSON mod selected", bw_add_mod_root(T_MOD_A) == 0);
+    BW_CHECK_EQ("JSON order wins", bw_mod_order_at(0), -4);
+    BW_REQUIRE("JSON parsed", bw_mod_manifest_parse_dir(m, T_MOD_A, NULL) == 0);
+    BW_CHECK_EQ("literal hash in JSON", strcmp(bw_mod_manifest_name(m), "A #1"), 0);
+    BW_CHECK_EQ("JSON ID supplies namespace", strcmp(bw_mod_manifest_state(m), "json-mod"), 0);
+    BW_CHECK_EQ("repeated rules", bw_mod_manifest_rule_count(m), 2);
+    bw_clear_mods();
+    json = fopen(T_MOD_A "/eidos_mod.json", "wb");
+    BW_REQUIRE("write broken JSON", json != NULL);
+    fputs("{broken", json);
+    fclose(json);
+    BW_CHECK_EQ("invalid JSON cannot fall back to TXT", bw_add_mod_root(T_MOD_A), -1);
+    BW_CHECK_EQ("loader rejects malformed JSON", bw_mod_manifest_parse_dir(m, T_MOD_A, NULL), -1);
+    remove(T_MOD_A "/eidos_mod.json");
+    BW_REQUIRE("TXT still works", bw_mod_manifest_parse_dir(m, T_MOD_A, NULL) == 0);
+    BW_CHECK_EQ("legacy name", strcmp(bw_mod_manifest_name(m), "A"), 0);
     bw_mod_manifest_delete(m);
     bw_mod_manifest_delete(m2);
     clean_tree();

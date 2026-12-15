@@ -8,8 +8,8 @@ how each example game mode is built on it, and which document owns each part.
 
 ## 1. The surface
 
-A mod is a directory laid out like the data root, with a manifest,
-`<mod>/eidos_mod.txt`. It can hold any mix of the parts below.
+A mod is a directory laid out like the data root, with a [manifest](mods.md#the-per-mod-manifest),
+`<mod>/eidos_mod.json` or the legacy `<mod>/eidos_mod.txt`. It can hold any mix of the parts below.
 
 | Part | What a mod does with it | Status | Owner |
 |---|---|---|---|
@@ -21,6 +21,7 @@ A mod is a directory laid out like the data root, with a manifest,
 | Mod state | Keep the mod's own data, stored per save slot | built | `docs/mod-state.md` |
 | Port services | Messages, peer sessions, field avatars, timer, run-status panel and the others | built | `docs/mod-services.md` |
 | Rules | Write simple rules in a small language instead of C | built | `docs/mod-rules.md`, `docs/mod-rules-language.md` |
+| Lua | Declare `"lua": "main.lua"` for hot reload, SDK events, game services, script hooks, save data and optional UI | opt-in | [Lua SDK](../engine/lua_ui/README.md) |
 | Code loading | Load a mod's native library at start-up, check its interface version | built | `docs/mod-abi.md`, `docs/mod-implementation.md` |
 
 The base is never edited. A build with no mods behaves exactly like a build

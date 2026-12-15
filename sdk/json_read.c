@@ -238,6 +238,14 @@ static int next_part(const char **p, const char *e, int object, BwJson *key, BwJ
     return 1;
 }
 
+int bw_json_next(BwJson container, const char **cursor, BwJson *key, BwJson *value)
+{
+    int kind = bw_json_kind(container);
+    if (kind != BW_JSON_OBJECT && kind != BW_JSON_ARRAY) return 0;
+    if (!*cursor) *cursor = container.s + 1;
+    return next_part(cursor, container.e, kind == BW_JSON_OBJECT, key, value);
+}
+
 /* Does the string value `k` spell `key`?  (Its escapes are read.) */
 static int key_is(BwJson k, const char *key)
 {

@@ -21,6 +21,7 @@
  * file and nothing here interprets a byte of it.
  */
 
+#include "mod_manifest_file.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -110,7 +111,7 @@ const char *bw_data_root(void)
 /* The mod list                                                        */
 /* ------------------------------------------------------------------ */
 
-#define BW_MOD_MANIFEST "eidos_mod.txt"
+
 
 typedef struct BwMod {
     char *root;
@@ -348,38 +349,16 @@ int bw_mod_needs_eidos_at(const char *root, char *out, size_t size)
  */
 static void read_manifest(BwMod *m)
 {
-    char path[1200];
-    char line[512];
-    FILE *fp;
-
-    if (strlen(m->root) + 1 + sizeof(BW_MOD_MANIFEST) > sizeof(path)) {
+    BwModFile file;
+    const char *ks, *vs;
+    const char *path = m->root;
+    if (bw_mod_file_open(&file, path) < 0) {
+        m->games = 0;
         return;
     }
-    sprintf(path, "%s/%s", m->root, BW_MOD_MANIFEST);
-    fp = fopen(path, "rb");
-    if (fp == NULL) {
-        return;
-    }
-    while (fgets(line, sizeof(line), fp) != NULL) {
-        const char *ks = line;
-        const char *ke;
-        const char *vs;
-        const char *ve;
-        char *hash = strchr(line, '#');
-        char *eq;
-
-        if (hash != NULL) {
-            *hash = '\0';
-        }
-        eq = strchr(line, '=');
-        if (eq == NULL) {
-            continue;
-        }
-        ke = eq;
-        vs = eq + 1;
-        ve = line + strlen(line);
-        trim(&ks, &ke);
-        trim(&vs, &ve);
+    while (bw_mod_file_next(&file, &ks, &vs) > 0) {
+        const char *ke = ks + strlen(ks);
+        const char *ve = vs + strlen(vs);
         if ((size_t)(ke - ks) == 4 && memcmp(ks, "name", 4) == 0 && ve > vs) {
             char *n = dup_n(vs, (size_t)(ve - vs));
 
@@ -423,7 +402,7 @@ static void read_manifest(BwMod *m)
             }
         }
     }
-    fclose(fp);
+    bw_mod_file_close(&file);
 }
 
 void bw_clear_mods(void)

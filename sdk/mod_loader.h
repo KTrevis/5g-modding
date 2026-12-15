@@ -21,7 +21,7 @@ extern "C" {
 #endif
 
 /*
- * Load every mod that has a `code` key, in load order.  Returns how many
+ * Load every mod with code or an enabled Lua script, in load order.  Returns how many
  * were loaded.  A mod the port refuses (a version that does not match, a
  * manifest that cannot be read) is reported and not loaded.
  */
@@ -40,6 +40,14 @@ void bw_mod_loader_stop_all(void);
  * when there is no such mod.
  */
 int bw_mod_loader_stop(u32 index);
+
+/* Stable loader slot, invalidated on unload. Each load gets a new identity. */
+#define BW_MOD_LOADER_MAX 16
+typedef struct BwModLua {
+    u64 generation;
+    const char *path, *root, *name, *ns, *json, *preferences;
+} BwModLua;
+int bw_mod_loader_lua(u32 slot, BwModLua *out);
 
 /* How many mods are loaded. */
 u32 bw_mod_loader_count(void);

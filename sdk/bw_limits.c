@@ -22,6 +22,7 @@
  * values mods give in eidos/tables/<table>.txt.
  */
 
+#include "mod_manifest_file.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -203,39 +204,13 @@ static int parse_u32(const char *s, const char *e, u32 *out)
 /* The limits one mod's manifest declares. */
 static void read_manifest_limits(const char *root)
 {
-    char path[1200];
-    char *text;
-    const char *p, *s, *e;
-
-    if (strlen(root) + 16 > sizeof(path)) {
-        return;
-    }
-    sprintf(path, "%s/eidos_mod.txt", root);
-    text = read_text(path);
-    if (text == NULL) {
-        return;
-    }
-    p = text;
-    while (next_line(&p, &s, &e)) {
-        const char *eq = s, *ks, *ke, *vs;
+    BwModFile file;
+    const char *ks, *vs;
+    if (bw_mod_file_open(&file, root) <= 0) return;
+    while (bw_mod_file_next(&file, &ks, &vs) > 0) {
+        const char *ke = ks + strlen(ks), *e = vs + strlen(vs);
         int id;
-        u32 v;
-
-        while (eq < e && *eq != '=') {
-            eq++;
-        }
-        if (eq == e) {
-            continue;
-        }
-        ks = s;
-        ke = eq;
-        while (ke > ks && (ke[-1] == ' ' || ke[-1] == '\t')) {
-            ke--;
-        }
-        vs = eq + 1;
-        while (vs < e && (*vs == ' ' || *vs == '\t')) {
-            vs++;
-        }
+        u32 v = 0;
         for (id = 0; id < BW_PORT_LIMIT_COUNT; id++) {
             size_t kl;
 
@@ -261,7 +236,7 @@ static void read_manifest_limits(const char *root)
             }
         }
     }
-    free(text);
+    bw_mod_file_close(&file);
 }
 
 /* ------------------------------------------------------------------ */

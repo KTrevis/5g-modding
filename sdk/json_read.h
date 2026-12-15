@@ -48,6 +48,9 @@ int bw_json_parse(const char *text, size_t size, BwJson *root);
 /* What a value is (BW_JSON_*). */
 int bw_json_kind(BwJson v);
 
+/* Iterate a checked object or array. Start with a NULL cursor. */
+int bw_json_next(BwJson container, const char **cursor, BwJson *key, BwJson *value);
+
 /* The member `key` of an object: 1 and the value, or 0 (no such member,
  * or `obj` is not an object).  A key written twice gives its first. */
 int bw_json_member(BwJson obj, const char *key, BwJson *out);

@@ -46,6 +46,9 @@
  * part of the mod ABI.
  */
 #include "mod_event.h"
+#ifdef EIDOS_LUA
+#include "lua/game.h"
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -422,6 +425,9 @@ u32 bw_mod_event_handler_count(u32 kind)
     for (i = g_kind_head[kind]; i != 0; i = g_handlers[i - 1].next) {
         n++;
     }
+#ifdef EIDOS_LUA
+    n += bw_lua_event(kind, NULL);
+#endif
     return n;
 }
 
@@ -522,6 +528,9 @@ static int run_handlers(u32 kind, BwEventPayload *payload)
             refused = 1;
         }
     }
+#ifdef EIDOS_LUA
+    if (bw_lua_event(kind, &payload->h)) refused = 1;
+#endif
     /* the event as this game's handlers left it goes to the other
      * players (multiplayer); a refused one did not happen.  The version 6
      * events are this game's own: a lookup (the type chart, the shiny

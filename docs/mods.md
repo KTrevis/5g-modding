@@ -48,9 +48,38 @@ changes the list at run time sees the new view at the next open
 
 ## The per-mod manifest
 
-A mod root may hold `eidos_mod.txt`. A missing manifest is not an error: the
-defaults apply (`sdk/vfs.c`, `read_manifest`). The format is `key = value`
-lines.
+Use `eidos_mod.json` in the mod root. The [JSON schema](eidos_mod.schema.json)
+provides editor completion. Eidos falls back to `eidos_mod.txt` only when
+the JSON file is absent. Invalid JSON rejects the mod. With neither file
+the data layer uses the folder defaults.
+
+```json
+{
+  "id": "session-clock",
+  "name": "Session Clock",
+  "version": "0.1.0",
+  "api": 7,
+  "lua": "main.lua",
+  "dependencies": [],
+  "settings": { "showSeconds": true }
+}
+```
+
+- `id` supplies the state namespace unless `state` is set explicitly.
+  Keep the old namespace when migrating an existing mod.
+- List dependencies by ID. They must already appear earlier in load order.
+  The loader checks the applied manifests and skips scripts with missing
+  dependencies. It does not install or reorder mods.
+- Use arrays of strings for `rules`, `tables` and `overrides`. Each item
+  uses the corresponding legacy directive syntax.
+- `Mod.Manifest` exposes the JSON object. `Mod.Settings` starts with a
+  separate copy of the `settings` object. The loader reads optional
+  overrides from `<save directory>/modfiles/<namespace>/settings.json`.
+  Matching top-level keys of the same type replace the defaults.
+  Reload the mod after changing either JSON file.
+- Legacy TXT manifests still accept `key = value` lines. Their Lua
+  metadata includes the name and namespace. A string-valued `settings`
+  continues to name a settings declaration file.
 
 | Key | Value | Default |
 |---|---|---|
@@ -61,7 +90,7 @@ These are the keys the data layer reads. A mod with code or rules adds more
 keys (`api`, `port`, `code`, `state`, `override`, `rule`, `settings`), which
 the mod loader reads (`docs/mod-interface.md`, section 3).
 
-Rules (`sdk/vfs.c`, `read_manifest`):
+Legacy TXT parsing rules
 
 - `#` starts a comment: the rest of the line, from the `#` on, is dropped.
 - A line with no `=` is ignored.

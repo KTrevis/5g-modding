@@ -61,6 +61,9 @@
 
 #include "types.h"
 #include "mod_frame.h"
+#ifdef EIDOS_LUA
+#include "lua/runtime.h"
+#endif
 #include "mod_net.h"
 
 /* ------------------------------------------------------------------ */
@@ -240,6 +243,9 @@ void bw_mod_frame_tick(void)
         }
     }
 
+#ifdef EIDOS_LUA
+    bw_lua_tick();
+#endif
     /* The network's own frame: the session events and the commands the
      * network's threads queued reach the mods' handlers here, on the
      * game's thread (bw_mod_net_frame). */

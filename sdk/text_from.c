@@ -23,6 +23,7 @@
  * mod adds with no such line at all (in any language) gets one made the same
  * way, in the port's own layer after every mod's lines.
  */
+#include "mod_manifest_file.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -157,27 +158,14 @@ static void read_text_from(void)
  * else English. */
 static void mod_lang(const char *root, char out[3])
 {
-    char path[1200], line[256];
-    FILE *f;
-
+    BwModFile file;
+    const char *k, *v;
     strcpy(out, "en");
-    if (strlen(root) + 20 > sizeof path) {
-        return;
+    if (bw_mod_file_open(&file, root) <= 0) return;
+    while (bw_mod_file_next(&file, &k, &v) > 0) {
+        if (!strcmp(k, "lang") && strlen(v) == 2) memcpy(out, v, 3);
     }
-    snprintf(path, sizeof path, "%s/eidos_mod.txt", root);
-    if ((f = fopen(path, "rb")) == NULL) {
-        return;
-    }
-    while (fgets(line, sizeof line, f) != NULL) {
-        char v[8];
-
-        if (sscanf(line, " lang = %7s", v) == 1 && strlen(v) == 2) {
-            out[0] = v[0];
-            out[1] = v[1];
-            out[2] = '\0';
-        }
-    }
-    fclose(f);
+    bw_mod_file_close(&file);
 }
 
 /* A mod's line file (`<bank>.msg` or `<bank>.<lang>.msg`), 0 when read. */

@@ -85,6 +85,9 @@ typedef struct BwModManifest {
     u32            rule_count;
     u32            rule_cap;
     char          *settings;       /* the settings declaration, or NULL */
+    char          *json;           /* checked JSON, NULL for legacy mods */
+    char          *preferences;    /* optional per-profile settings */
+    char          *lua_entry;         /* optional Lua entry file */
     char          *ui_text;        /* `ui_text = <file>`: the interface's words
                                     * in the mod's language, or NULL
                                     * (docs/mod-ui-text.md) */

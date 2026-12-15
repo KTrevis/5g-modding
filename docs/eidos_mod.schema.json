@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eidos mod",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "$ref": "#/$defs/id" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string" },
+    "description": { "type": "string" },
+    "author": { "type": "string" },
+    "order": { "type": "integer", "minimum": -1000000, "maximum": 1000000 },
+    "api": { "type": "integer", "minimum": 1 },
+    "state": { "$ref": "#/$defs/id" },
+    "game": { "type": "string" },
+    "eidos": { "type": "string" },
+    "port": { "type": "string" },
+    "lang": { "type": "string", "minLength": 2, "maxLength": 2 },
+    "lua": { "$ref": "#/$defs/entry" },
+    "ui_lua": { "$ref": "#/$defs/entry" },
+    "ui_text": { "type": "string" },
+    "code": { "type": "string" },
+    "multiplayer": { "type": "integer", "minimum": 1 },
+    "dependencies": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+    "rules": { "$ref": "#/$defs/lines" },
+    "tables": { "$ref": "#/$defs/lines" },
+    "overrides": { "$ref": "#/$defs/lines" },
+    "settings": {
+      "description": "Lua defaults or the legacy settings file path",
+      "type": ["object", "string"]
+    }
+  },
+  "patternProperties": {
+    "^(name|description)\\.[a-z]{2}$": { "type": "string" },
+    "^limit\\.": { "type": "integer", "minimum": 0 }
+  },
+  "dependentRequired": { "code": ["api"] },
+  "not": { "required": ["lua", "ui_lua"] },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,63}$" },
+    "entry": { "type": "string", "maxLength": 128, "pattern": "^[^./\\\\:][^/\\\\:]*\\.lua$" },
+    "lines": { "type": "array", "items": { "type": "string" } }
+  }
+}

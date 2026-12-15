@@ -195,6 +195,7 @@ struct Mmdl {
     s16  grid_y;
     s16  grid_z;
     int  zone_delete_off; /* the record is kept when the zone changes */
+    int  excluded_from_save;
     int  move_paused;     /* the game's own move procedure is off     */
     int  deleted;         /* how many times the record was deleted    */
 };
@@ -456,6 +457,11 @@ void FLDMMDL_SetStatusBitZoneDeleteOff(struct Mmdl *mmdl, int flag)
     mmdl->zone_delete_off = flag;
 }
 
+void FLDMMDL_SetMoveBitAttrEffectOff(struct Mmdl *mmdl, int flag)
+{
+    mmdl->excluded_from_save = flag;
+}
+
 /* The game's own move procedure never moves the record. */
 void FLDMMDL_OnMoveBitMovePause(struct Mmdl *mmdl)
 {
@@ -658,6 +664,7 @@ int main(void)
     /* The rules the port keeps on the record. */
     BW_CHECK_EQ("the hit checks leave the avatar alone",
                 (long)((rec->status_bit & T_STABIT_FELLOW_HIT_OFF) != 0u), 1);
+    BW_CHECK_EQ("the avatar is excluded from saves", (long)rec->excluded_from_save, 1);
     BW_CHECK_EQ("the avatar is kept when the zone changes",
                 (long)rec->zone_delete_off, 1);
     BW_CHECK_EQ("the game's own move procedure never moves it",

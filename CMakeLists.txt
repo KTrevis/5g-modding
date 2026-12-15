@@ -631,6 +631,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/tls_roots.c        # the roots a TLS relay is checked against
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/tls_mozilla_roots.c # Mozilla's roots, for downloads (tools/ca_roots.py)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/net_https.c        # a file from an https address (the mods index, packages)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_manifest_file.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/json_read.c        # a small JSON reader (the mods index)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/sha256.c           # SHA-256, for a downloaded package's check
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_catalog.c      # the mods index: the list, the install, the removal
@@ -1257,6 +1258,11 @@ endif()
 # looked for, the opt-in configure-time fetch (EIDOS_SDL_FETCH) and the link
 # probe are in cmake/sdl3.cmake.
 #
+option(EIDOS_LUA "Enable Lua scripts in mods" OFF)
+option(EIDOS_LUA_UI "Enable Lua mods with Yoga UI" OFF)
+if(EIDOS_LUA OR EIDOS_LUA_UI)
+    add_subdirectory(sdk/lua)
+endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/sdl3.cmake)
 
 # ---------------------------------------------------------------------------
@@ -1337,6 +1343,22 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/avatar
     )
+    option(EIDOS_LUA_BRIDGE "Use host Lua and Yoga in wasm32 builds" OFF)
+    if(EIDOS_LUA_BRIDGE)
+        target_compile_definitions(eidos PRIVATE EIDOS_LUA)
+        target_compile_definitions(eidos_platform PUBLIC EIDOS_LUA_UI)
+        target_sources(eidos_platform PRIVATE engine/lua_ui/wasm.c)
+    endif()
+    if(EIDOS_LUA_UI)
+        enable_language(CXX)
+        if(APPLE)
+            set(CMAKE_CXX_LINK_EXECUTABLE
+                "\"${Python3_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/tools/macos_link.py\" --nm \"${CMAKE_NM}\" -- ${CMAKE_CXX_LINK_EXECUTABLE}")
+        endif()
+        add_subdirectory(engine/lua_ui)
+        target_compile_definitions(eidos_platform PUBLIC EIDOS_LUA_UI)
+        target_link_libraries(eidos_platform PRIVATE lua_ui)
+    endif()
     target_link_libraries(eidos_platform PUBLIC eidos eidos_setup eidos_sdl3)
     # The GPU presenter (plat_gl.c) calls the GL 1.1 core entry points directly.
     if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
@@ -3653,7 +3675,7 @@ add_test(NAME test_bmap_spots COMMAND test_bmap_spots)
 # writes a contact sheet.  The kit's sources are compiled into the test
 # directly, so it builds without SDL.  The kit calls two hooks of the
 # interface layer (eidos_ui_hit, eidos_ui_press), which the test defines.
-add_executable(test_ui_kit ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ui_kit.c
+set(UI_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/kit.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/touchpad.c
@@ -3668,6 +3690,10 @@ add_executable(test_ui_kit ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ui_kit.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_icons.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_sprites.c
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_test_avatar.c)
+add_executable(test_ui_kit ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ui_kit.c ${UI_TEST_SOURCES})
+if(TARGET lua_ui_preview)
+    target_sources(lua_ui_preview PRIVATE ${UI_TEST_SOURCES})
+endif()
 target_include_directories(test_ui_kit PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/tests
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui ${CMAKE_CURRENT_SOURCE_DIR}/engine/avatar)

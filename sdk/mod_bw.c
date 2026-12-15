@@ -31,6 +31,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
+#include "mod_manifest_file.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -461,8 +462,8 @@ static int parse_zip(const u8 *z, size_t size, Entry **entries, size_t *count,
             goto fail;
         }
     }
-    if (strcmp(e[0].name, MANIFEST_NAME) != 0) {
-        set_err(err, err_size, "the first member is not %s", MANIFEST_NAME);
+    if (strcmp(e[0].name, MANIFEST_NAME) != 0 && strcmp(e[0].name, BW_MOD_JSON) != 0) {
+        set_err(err, err_size, "the first member is not eidos_mod.json or %s", MANIFEST_NAME);
         goto fail;
     }
     why = check_collisions(e, total_entries);

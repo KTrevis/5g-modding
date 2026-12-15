@@ -96,6 +96,7 @@
  * else with a library.
  */
 
+#include "mod_manifest_file.h"
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -1954,9 +1955,12 @@ static int installed_entry(void *ctx, const char *name)
     if (bw_plat_path_kind(path) == BW_PATH_DIR) {
         char manifest[BW_MOD_MENU_PATH_MAX];
 
-        n = snprintf(manifest, sizeof manifest, "%s/eidos_mod.txt", path);
-        if (n < 0 || (size_t)n >= sizeof manifest ||
-            bw_plat_path_kind(manifest) != BW_PATH_FILE) {
+        n = snprintf(manifest, sizeof manifest, "%s/%s", path, BW_MOD_JSON);
+        if (n < 0 || (size_t)n >= sizeof manifest) return 0;
+        if (bw_plat_path_kind(manifest) != BW_PATH_FILE) {
+            snprintf(manifest, sizeof manifest, "%s/%s", path, BW_MOD_TXT);
+        }
+        if (bw_plat_path_kind(manifest) != BW_PATH_FILE) {
             return 0;       /* a folder without a manifest is not a mod */
         }
         copy_str(root, sizeof root, path);

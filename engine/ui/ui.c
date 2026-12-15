@@ -28,6 +28,9 @@
 
 #include "ui.h"
 #include "kit.h"
+#ifdef EIDOS_LUA_UI
+#include "../lua_ui/overlay.h"
+#endif
 #include "popup.h"
 
 int eidos_ui_battle_right_free_y(void);     /* recipe_battle.c */
@@ -4737,6 +4740,9 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             fflush(stderr);
         }
         r->run(&g_ctx, view, &f);
+#ifdef EIDOS_LUA_UI
+        lua_ui_draw_mods(&g_ctx);
+#endif
         try_overlay(&g_ctx);
         save_failing_notice(&g_ctx);
         speed_badge(&g_ctx, r->name);

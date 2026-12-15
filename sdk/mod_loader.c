@@ -126,9 +126,13 @@
 #include "mod_handoff.h"
 #include "mod_input.h"
 #include "mod_loader.h"
+#ifdef EIDOS_LUA
+#include "lua/runtime.h"
+#endif
 #include "mod_menu.h"
 #include "mod_tracker.h"
 #include "mod_manifest.h"
+#include "json_read.h"
 #include "mod_message.h"
 #include "mod_net.h"
 #include "mod_panel.h"
@@ -247,8 +251,10 @@ extern void        bw_mod_restart(u32 flags);
 /* The limits                                                          */
 /* ------------------------------------------------------------------ */
 
-/* How many mods with code the loader holds at once. */
-#define BW_MOD_LOADER_MAX 16
+/* Distinguish two successive UI owners of the same loader slot. */
+#ifdef EIDOS_LUA
+static u64 g_lua_generation;
+#endif
 
 /* How many manifest records the loader keeps (one per mod it applied). */
 #define BW_MOD_LOADER_APPLIED_MAX 32
@@ -316,6 +322,9 @@ typedef struct BwModLoaderMod {
     char          name[BW_MOD_LOADER_NAME_MAX];
     char          ns[BW_MOD_LOADER_NS_MAX];
     char          path[BW_MOD_LOADER_PATH_MAX];
+    char          lua_path[BW_MOD_LOADER_PATH_MAX];
+    u64           lua_generation;
+    u32           lua_avatar;
     char          root[BW_MOD_LOADER_PATH_MAX];   /* the mod's folder (v6: its memory layer) */
     void         *manifest;   /* the manifest record (the loader keeps it) */
     void         *library;     /* the handle: HMODULE or a dlopen handle */
@@ -957,211 +966,35 @@ static void loader_ui_text(u32 slot, const char *label, const char *base, const 
  * mod without a `code` key runs no native code, and a mod the manifest
  * layer refused is not loaded.
  */
-static int loader_load(u32 index)
+static int dependencies_ready(const BwModManifest *m)
 {
-    const char *root = bw_mod_root_at(index);
-    const char *dir_name = bw_mod_name_at(index);
-    const char *label;
-    const char *name;
-    const char *ns;
-    const char *code;
-    BwModLoaderMod *m;
-    BwModLibrary library;
-    void *manifest;
-    int slot;
-    int rc;
-
-    if (root == NULL) {
-        return 0;
-    }
-    label = mod_label(dir_name, root);
-    slot = loader_free_slot();
-    if (slot < 0) {
-        fprintf(stderr, "eidos: mod %s: too many mods with code\n", label);
-        return 0;
-    }
-    m = &g_mods[slot];
-    memset(m, 0, sizeof(*m));
-    m->slot = (u32)slot;
-
-    /* 1. the manifest: read it, and apply it.  The apply checks the
-     *    versions and refuses a mod that does not match the port's. */
-    manifest = bw_mod_manifest_new(dir_name);
-    if (manifest == NULL) {
-        fprintf(stderr, "eidos: mod %s: no room for the manifest\n", label);
-        return 0;
-    }
-    m->manifest = manifest;
-    if (bw_mod_manifest_parse_dir(manifest, root, dir_name) != 0) {
-        fprintf(stderr, "eidos: mod %s: the manifest could not be read\n",
-                label);
-    }
-    if (bw_mod_manifest_apply(manifest) != 0) {
-        /* The mod is refused: the manifest layer has reported it, with
-         * both numbers, and the mod is not loaded. */
-        bw_mod_manifest_delete(manifest);
-        m->manifest = NULL;
-        return 0;
-    }
-    if (loader_keep_manifest(manifest) != 0) {
-        m->manifest = NULL;
-        return 0;
-    }
-    name = bw_mod_manifest_name(manifest);
-    ns = bw_mod_manifest_state(manifest);
-    code = bw_mod_manifest_code(manifest);
-    copy_str(m->name, sizeof(m->name), mod_label(name, label));
-    copy_str(m->ns, sizeof(m->ns), ns != NULL ? ns : label);
-    copy_str(m->root, sizeof(m->root), root);
-    /* the mod's strings files, for its code and its rules (string_get) */
-    bw_mod_strings_bind(m->ns, root);
-
-    /* The tables, before the rules: a rule that reads a table is checked
-     * against the tables the mod has (sdk/mod_table.h).  The path is
-     * relative to the mod's folder, like a rule's. */
-    {
-        u32 tcount = bw_mod_manifest_table_count(manifest);
-        u32 t;
-
-        for (t = 0; t < tcount; t++) {
-            const BwModRule *table =
-                (const BwModRule *)bw_mod_manifest_table_at(manifest, t);
-            char path[1024];
-            int n;
-
-            if (table == NULL || table->event == NULL || table->path == NULL) {
-                continue;
-            }
-            if (root != NULL && *root != '\0') {
-                n = snprintf(path, sizeof path, "%s/%s", root, table->path);
-            } else {
-                n = snprintf(path, sizeof path, "%s/%s", dir_name, table->path);
-            }
-            if (n > 0 && (size_t)n < sizeof path) {
-                (void)bw_mod_table_load(m->ns, table->event, path, m->name);
-            }
+    BwJson root, list, key, value;
+    const char *cursor = NULL;
+    if (!m->json || bw_json_parse(m->json, strlen(m->json), &root) ||
+        !bw_json_member(root, "dependencies", &list)) return 1;
+    while (bw_json_next(list, &cursor, &key, &value)) {
+        char required[96], id[96];
+        int found = 0;
+        if (bw_json_string(value, required, sizeof required)) return 0;
+        for (u32 j = 0; j < g_applied_count; j++) {
+            const BwModManifest *prev = g_applied[j];
+            BwJson obj, field;
+            const char *candidate = prev->state;
+            if (prev->json && !bw_json_parse(prev->json, strlen(prev->json), &obj) &&
+                bw_json_member(obj, "id", &field) && !bw_json_string(field, id, sizeof id))
+                candidate = id;
+            if (candidate && !strcmp(candidate, required)) { found = 1; break; }
         }
-    }
-
-    /* The interface's words in the mod's language (docs/mod-ui-text.md),
-     * relative to the mod's folder like a table; then the ones for the
-     * game's language, `ui_text.<lang>.txt` beside it (`ui_text.fr.txt`
-     * for `ui_text.txt`; that name at the root when the manifest names no
-     * file), which come after and so win (docs/mod-strings.md). */
-    if (ui_lang_mod_add != NULL) {
-        const char *ui = bw_mod_manifest_ui_text(manifest);
-        const char *base = root != NULL && *root != '\0' ? root : dir_name;
-        char local[512];
-
-        if (ui != NULL && ui[0] != '\0') {
-            const char *slash = strrchr(ui, '/');
-            const char *dot = strrchr(slash != NULL ? slash : ui, '.');
-            size_t stem = dot != NULL ? (size_t)(dot - ui) : strlen(ui);
-
-            loader_ui_text(m->slot, label, base, ui, 1);
-            if (stem < sizeof local - 8u &&
-                snprintf(local, sizeof local, "%.*s.%s%s", (int)stem, ui, bw_mod_lang_code(),
-                         dot != NULL ? dot : "") < (int)sizeof local) {
-                loader_ui_text(m->slot, label, base, local, 0);
-            }
-        } else {
-            snprintf(local, sizeof local, "ui_text.%s.txt", bw_mod_lang_code());
-            loader_ui_text(m->slot, label, base, local, 0);
-        }
-    }
-
-    /* The rules: the manifest's rule lines, bound to their events.  A rule
-     * that is refused is reported by the rule layer and the mod keeps the
-     * rest of its manifest. */
-    {
-        u32 rcount = bw_mod_manifest_rule_count(manifest);
-        u32 r;
-
-        /* The rules' cells: the mod's own file under its namespace.  A rule
-         * reads its cells when it is bound, here, so the file's calls are
-         * in place first: set later, a rules-only mod loaded first found
-         * none, and its cells (a Nuzlocke's dead, its lock) were never
-         * saved. */
-        bw_mod_rule_set_cells_io(loader_cells_load, loader_cells_store);
-
-        for (r = 0; r < rcount; r++) {
-            const BwModRule *rule =
-                (const BwModRule *)bw_mod_manifest_rule_at(manifest, r);
-
-            if (rule != NULL && rule->event != NULL && rule->path != NULL) {
-                bw_mod_rule_bind_manifest(root, dir_name, rule->event,
-                                         rule->path, m->ns, m->name);
-            }
-        }
-    }
-    m->api = BW_MOD_API_VERSION;
-    if (code == NULL || *code == '\0') {
-        /* A mod without a `code` key runs no native code; its rules and
-         * its data are the manifest layer's business. */
-        return 0;
-    }
-    if (!bw_mod_manifest_has_api(manifest)) {
-        /* A mod with code states the version it was built against, and the
-         * port refuses it when the number does not match.  A manifest with
-         * no api cannot be checked, and the rule is that the number cannot
-         * be forgotten (docs/mod-abi.md, section 3). */
-        fprintf(stderr, "eidos: mod %s: the manifest states no api version\n",
-                label);
-        bw_mod_manifest_delete(manifest);
-        m->manifest = NULL;
-        return 0;
-    }
-    if (root != NULL && *root != '\0') {
-        snprintf(m->path, sizeof(m->path), "%s/%s", root, code);
-    } else {
-        snprintf(m->path, sizeof(m->path), "%s", code);
-    }
-
-    /* 2. open the library, or the wasm module: the file's first bytes tell
-     *    them apart (docs/mod-code-wasm.md). */
-    if (bw_mod_wasm_is_module(m->path)) {
-        char why[256];
-
-        m->wasm = bw_mod_wasm_open(m->path, m->name, why, sizeof(why));
-        if (m->wasm == NULL) {
-            fprintf(stderr, "eidos: mod %s: %s\n", m->name, why);
+        if (!found) {
+            fprintf(stderr, "eidos: mod %s requires %s earlier in load order\n", m->name, required);
             return 0;
         }
-        library = NULL;
-    } else {
-        library = library_open(m->path);
     }
-    if (m->wasm == NULL && library == NULL) {
-        fprintf(stderr, "eidos: mod %s: the library %s could not be opened\n",
-                m->name, m->path);
-        return 0;
-    }
+    return 1;
+}
 
-    /* 3. the entry points. */
-    m->library = library;
-    if (m->wasm == NULL) {
-        m->start = (BwModStartFn)library_symbol(library, "eidos_mod_start");
-        m->stop = (BwModStopFn)library_symbol(library, "eidos_mod_stop");
-    }
-    if (m->wasm == NULL && (m->start == NULL || m->stop == NULL)) {
-        fprintf(stderr,
-                "eidos: mod %s: the library exports no %s, so the mod is not "
-                "loaded\n", m->name,
-                m->start == NULL ? "eidos_mod_start" : "eidos_mod_stop");
-        library_close(library);
-        m->library = NULL;
-        m->start = NULL;
-        m->stop = NULL;
-        return 0;
-    }
-
-    /* The host table the mod is handed.  The services the port has not
-     * built are NULL: a mod that calls one gets nothing rather than a
-     * crash. */
-    m->loaded = 1;
-    m->host.api = BW_MOD_API_VERSION;
-    m->host.on = g_on_table[slot];
-    m->host.script = g_script_table[slot];
+static void loader_services(BwModLoaderMod *m)
+{
     m->host.state = bw_mod_state_table();
     m->host.services = &m->services;
     /* The port's own text path: the sink the message service hands a text
@@ -1274,6 +1107,302 @@ static int loader_load(u32 index)
     m->services.string_get       = bw_mod_strings_service_get;
     m->services.string_language  = bw_mod_strings_service_language;
     m->services.confirm_ask      = bw_mod_message_confirm_ask;
+}
+
+#ifdef EIDOS_LUA
+#include "lua/access.h"
+
+static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
+{
+    switch (id) {
+    case LUA_PATROL_STOP:
+        if (m->lua_avatar) bw_mod_avatar_delete(m->lua_avatar);
+        m->lua_avatar = 0;
+        return 1;
+    case LUA_PATROL: {
+        extern void *bw_mod_state_quiet_field(void);
+        extern void *bw_mod_state_game_data(void);
+        if (!bw_mod_state_quiet_field()) return 0;
+        bw_mod_avatar_set_game_data(bw_mod_state_game_data());
+        if (!bw_mod_avatar_obj_id(m->lua_avatar)) {
+            m->lua_avatar = bw_mod_avatar_create((u32)r->args[0], r->position[0],
+                                                 r->position[2], (u8)r->args[1]);
+            if (!m->lua_avatar) return 0;
+            r->result = 1; /* restarted at origin */
+        } else {
+            bw_mod_avatar_move(m->lua_avatar, (s16)r->args[2], 0,
+                               (s16)r->args[3], (u8)r->args[1], 0);
+            r->result = 2;
+        }
+        return 1;
+    }
+    case LUA_OPCODE:
+        return loader_script_command_exists((u32)r->args[0], (u16)r->args[1]);
+    case LUA_LOAD:
+        r->result = m->services.state_load(bytes, LUA_STORAGE_LIMIT + 1);
+        return r->result >= 0 && r->result <= LUA_STORAGE_LIMIT;
+    case LUA_STORE:
+        return (u64)r->args[0] <= LUA_STORAGE_LIMIT &&
+               m->services.state_store(bytes, (u32)r->args[0]) == 0;
+#include "lua/services.inc"
+    default:
+        return lua_access(&m->host, id, r, bytes);
+    }
+}
+
+int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
+{
+    if (slot >= BW_MOD_LOADER_MAX) return 0;
+    BwModLoaderMod *m = &g_mods[slot];
+    if (!m->loaded || !m->lua_generation) return 0;
+    const char *saved;
+    u32 api;
+    loader_enter_mod(m, &saved, &api);
+    int ok = lua_service(m, id, r, bytes);
+    loader_leave_mod(saved, api);
+    return ok;
+}
+#endif
+
+static int loader_load(u32 index)
+{
+    const char *root = bw_mod_root_at(index);
+    const char *dir_name = bw_mod_name_at(index);
+    const char *label;
+    const char *name;
+    const char *ns;
+    const char *code;
+    BwModLoaderMod *m;
+    BwModLibrary library;
+    void *manifest;
+    int slot;
+    int rc;
+
+    if (root == NULL) {
+        return 0;
+    }
+    label = mod_label(dir_name, root);
+    slot = loader_free_slot();
+    if (slot < 0) {
+        fprintf(stderr, "eidos: mod %s: too many mods with code or UI\n", label);
+        return 0;
+    }
+    m = &g_mods[slot];
+    memset(m, 0, sizeof(*m));
+    m->slot = (u32)slot;
+
+    /* 1. the manifest: read it, and apply it.  The apply checks the
+     *    versions and refuses a mod that does not match the port's. */
+    manifest = bw_mod_manifest_new(dir_name);
+    if (manifest == NULL) {
+        fprintf(stderr, "eidos: mod %s: no room for the manifest\n", label);
+        return 0;
+    }
+    m->manifest = manifest;
+    if (bw_mod_manifest_parse_dir(manifest, root, dir_name) != 0) {
+        fprintf(stderr, "eidos: mod %s: the manifest could not be read\n",
+                label);
+        bw_mod_manifest_delete(manifest);
+        m->manifest = NULL;
+        return 0;
+    }
+    if (!dependencies_ready(manifest) || bw_mod_manifest_apply(manifest) != 0) {
+        /* The mod is refused: the manifest layer has reported it, with
+         * both numbers, and the mod is not loaded. */
+        bw_mod_manifest_delete(manifest);
+        m->manifest = NULL;
+        return 0;
+    }
+    if (loader_keep_manifest(manifest) != 0) {
+        m->manifest = NULL;
+        return 0;
+    }
+    name = bw_mod_manifest_name(manifest);
+    ns = bw_mod_manifest_state(manifest);
+    code = bw_mod_manifest_code(manifest);
+    copy_str(m->name, sizeof(m->name), mod_label(name, label));
+    copy_str(m->ns, sizeof(m->ns), ns != NULL ? ns : label);
+    copy_str(m->root, sizeof(m->root), root);
+    /* the mod's strings files, for its code and its rules (string_get) */
+    bw_mod_strings_bind(m->ns, root);
+
+    /* The tables, before the rules: a rule that reads a table is checked
+     * against the tables the mod has (sdk/mod_table.h).  The path is
+     * relative to the mod's folder, like a rule's. */
+    {
+        u32 tcount = bw_mod_manifest_table_count(manifest);
+        u32 t;
+
+        for (t = 0; t < tcount; t++) {
+            const BwModRule *table =
+                (const BwModRule *)bw_mod_manifest_table_at(manifest, t);
+            char path[1024];
+            int n;
+
+            if (table == NULL || table->event == NULL || table->path == NULL) {
+                continue;
+            }
+            if (root != NULL && *root != '\0') {
+                n = snprintf(path, sizeof path, "%s/%s", root, table->path);
+            } else {
+                n = snprintf(path, sizeof path, "%s/%s", dir_name, table->path);
+            }
+            if (n > 0 && (size_t)n < sizeof path) {
+                (void)bw_mod_table_load(m->ns, table->event, path, m->name);
+            }
+        }
+    }
+
+    /* The interface's words in the mod's language (docs/mod-ui-text.md),
+     * relative to the mod's folder like a table; then the ones for the
+     * game's language, `ui_text.<lang>.txt` beside it (`ui_text.fr.txt`
+     * for `ui_text.txt`; that name at the root when the manifest names no
+     * file), which come after and so win (docs/mod-strings.md). */
+    if (ui_lang_mod_add != NULL) {
+        const char *ui = bw_mod_manifest_ui_text(manifest);
+        const char *base = root != NULL && *root != '\0' ? root : dir_name;
+        char local[512];
+
+        if (ui != NULL && ui[0] != '\0') {
+            const char *slash = strrchr(ui, '/');
+            const char *dot = strrchr(slash != NULL ? slash : ui, '.');
+            size_t stem = dot != NULL ? (size_t)(dot - ui) : strlen(ui);
+
+            loader_ui_text(m->slot, label, base, ui, 1);
+            if (stem < sizeof local - 8u &&
+                snprintf(local, sizeof local, "%.*s.%s%s", (int)stem, ui, bw_mod_lang_code(),
+                         dot != NULL ? dot : "") < (int)sizeof local) {
+                loader_ui_text(m->slot, label, base, local, 0);
+            }
+        } else {
+            snprintf(local, sizeof local, "ui_text.%s.txt", bw_mod_lang_code());
+            loader_ui_text(m->slot, label, base, local, 0);
+        }
+    }
+
+    /* The rules: the manifest's rule lines, bound to their events.  A rule
+     * that is refused is reported by the rule layer and the mod keeps the
+     * rest of its manifest. */
+    {
+        u32 rcount = bw_mod_manifest_rule_count(manifest);
+        u32 r;
+
+        /* The rules' cells: the mod's own file under its namespace.  A rule
+         * reads its cells when it is bound, here, so the file's calls are
+         * in place first: set later, a rules-only mod loaded first found
+         * none, and its cells (a Nuzlocke's dead, its lock) were never
+         * saved. */
+        bw_mod_rule_set_cells_io(loader_cells_load, loader_cells_store);
+
+        for (r = 0; r < rcount; r++) {
+            const BwModRule *rule =
+                (const BwModRule *)bw_mod_manifest_rule_at(manifest, r);
+
+            if (rule != NULL && rule->event != NULL && rule->path != NULL) {
+                bw_mod_rule_bind_manifest(root, dir_name, rule->event,
+                                         rule->path, m->ns, m->name);
+            }
+        }
+    }
+    m->api = BW_MOD_API_VERSION;
+#ifdef EIDOS_LUA
+    const char *entry = ((const BwModManifest *)manifest)->lua_entry;
+    if (entry) {
+        int n = snprintf(m->lua_path, sizeof m->lua_path, "%s/%s", *root ? root : dir_name, entry);
+        if (n > 0 && (size_t)n < sizeof m->lua_path) {
+            m->lua_generation = ++g_lua_generation;
+            BwModManifest *mf = manifest;
+            int len = bw_mod_file_read_for(m->ns, "settings.json", NULL, 0, NULL);
+            if (len > 0 && len <= 65536) {
+                u32 got = 0;
+                char *buf = malloc((size_t)len + 1);
+                BwJson obj;
+                if (buf && bw_mod_file_read_for(m->ns, "settings.json", buf, len, &got) == len &&
+                    got == (u32)len && !bw_json_parse(buf, got, &obj) && bw_json_kind(obj) == BW_JSON_OBJECT) {
+                    buf[len] = 0;
+                    mf->preferences = buf;
+                } else {
+                    free(buf);
+                    fprintf(stderr, "eidos: mod %s: ignored invalid settings.json\n", label);
+                }
+            }
+        }
+    }
+#endif
+    if (code == NULL || *code == '\0') {
+        if (m->lua_generation) {
+            loader_services(m);
+            m->loaded = 1;
+            g_count++;
+            return 1;
+        }
+        /* A mod without a `code` key runs no native code; its rules and
+         * its data are the manifest layer's business. */
+        return 0;
+    }
+    if (!bw_mod_manifest_has_api(manifest)) {
+        /* A mod with code states the version it was built against, and the
+         * port refuses it when the number does not match.  A manifest with
+         * no api cannot be checked, and the rule is that the number cannot
+         * be forgotten (docs/mod-abi.md, section 3). */
+        fprintf(stderr, "eidos: mod %s: the manifest states no api version\n",
+                label);
+        /* loader_keep_manifest already owns this record. */
+        m->manifest = NULL;
+        return 0;
+    }
+    if (root != NULL && *root != '\0') {
+        snprintf(m->path, sizeof(m->path), "%s/%s", root, code);
+    } else {
+        snprintf(m->path, sizeof(m->path), "%s", code);
+    }
+
+    /* 2. open the library, or the wasm module: the file's first bytes tell
+     *    them apart (docs/mod-code-wasm.md). */
+    if (bw_mod_wasm_is_module(m->path)) {
+        char why[256];
+
+        m->wasm = bw_mod_wasm_open(m->path, m->name, why, sizeof(why));
+        if (m->wasm == NULL) {
+            fprintf(stderr, "eidos: mod %s: %s\n", m->name, why);
+            return 0;
+        }
+        library = NULL;
+    } else {
+        library = library_open(m->path);
+    }
+    if (m->wasm == NULL && library == NULL) {
+        fprintf(stderr, "eidos: mod %s: the library %s could not be opened\n",
+                m->name, m->path);
+        return 0;
+    }
+
+    /* 3. the entry points. */
+    m->library = library;
+    if (m->wasm == NULL) {
+        m->start = (BwModStartFn)library_symbol(library, "eidos_mod_start");
+        m->stop = (BwModStopFn)library_symbol(library, "eidos_mod_stop");
+    }
+    if (m->wasm == NULL && (m->start == NULL || m->stop == NULL)) {
+        fprintf(stderr,
+                "eidos: mod %s: the library exports no %s, so the mod is not "
+                "loaded\n", m->name,
+                m->start == NULL ? "eidos_mod_start" : "eidos_mod_stop");
+        library_close(library);
+        m->library = NULL;
+        m->start = NULL;
+        m->stop = NULL;
+        return 0;
+    }
+
+    /* The host table the mod is handed.  The services the port has not
+     * built are NULL: a mod that calls one gets nothing rather than a
+     * crash. */
+    m->loaded = 1;
+    m->host.api = BW_MOD_API_VERSION;
+    m->host.on = g_on_table[slot];
+    m->host.script = g_script_table[slot];
+    loader_services(m);
     /* The rules' cells: the mod's own file under its namespace. */
     bw_mod_rule_set_cells_io(loader_cells_load, loader_cells_store);
 
@@ -1347,6 +1476,10 @@ static void loader_stop(BwModLoaderMod *m)
     u32 saved_api;
     u32 i;
 
+#ifdef EIDOS_LUA
+    bw_lua_stop(m->slot);
+    if (m->lua_avatar) bw_mod_avatar_delete(m->lua_avatar);
+#endif
     /* 1. the slots the mod installed go back to their originals.  The
      *    registry holds a chain of hooks for one pair, so the mod takes
      *    its own hook out of the chain: the hooks of the other mods stay
@@ -1435,7 +1568,7 @@ static void loader_release_manifests(void)
 /* ------------------------------------------------------------------ */
 
 /*
- * Load every mod with a `code` key, in load order.  The port calls this
+ * Load native, Wasm and Lua UI mods in load order.  The port calls this
  * after the save is chosen and before the game runs.  Returns how many
  * mods were loaded.
  */
@@ -1451,6 +1584,9 @@ int bw_mod_loader_load_all(void)
     for (i = 0; i < count; i++) {
         loaded += loader_load(i);
     }
+#ifdef EIDOS_LUA
+    bw_lua_sync(0);
+#endif
     return loaded;
 }
 
@@ -1488,13 +1624,24 @@ int bw_mod_loader_stop(u32 index)
         }
         if (seen == index) {
             loader_stop(&g_mods[i]);
-            loader_release_manifests();
-            g_count--;
+            /* A sibling may still read its manifest (e.g. multiplayer). */
+            if (--g_count == 0) loader_release_manifests();
             return 0;
         }
         seen++;
     }
     return -1;
+}
+
+int bw_mod_loader_lua(u32 slot, BwModLua *out)
+{
+    if (!out || slot >= BW_MOD_LOADER_MAX) return 0;
+    const BwModLoaderMod *m = &g_mods[slot];
+    if (!m->loaded || !m->lua_generation) return 0;
+    const BwModManifest *mf = m->manifest;
+    *out = (BwModLua){m->lua_generation, m->lua_path, m->root, m->name, m->ns,
+                      mf->json, mf->preferences};
+    return 1;
 }
 
 /* How many mods are loaded. */

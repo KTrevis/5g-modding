@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../docs/eidos_mod.schema.json",
+  "id": "session-clock",
+  "name": "Session Clock",
+  "version": "0.1.0",
+  "description": "Shows elapsed play time for the current session.",
+  "state": "session_clock",
+  "api": 7,
+  "lua": "main.lua",
+  "dependencies": [],
+  "settings": {
+    "showSeconds": true
+  }
+}

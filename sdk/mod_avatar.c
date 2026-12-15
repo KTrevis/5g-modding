@@ -115,6 +115,7 @@
  *   FLDMMDL_SetGridNowX                  0x0216D844  thumb  ov010
  *   FLDMMDL_SetGridNowY                  0x0216D85C  thumb  ov010
  *   FLDMMDL_SetGridNowZ                  0x0216D874  thumb  ov010
+ *   FLDMMDL_SetMoveBitAttrEffectOff     0x0216DCCC  thumb  ov010
  *   FLDMMDL_SetPos                       0x0216D89C  thumb  ov010
  *   FLDMMDL_SetStatusBit                 0x0216D548  thumb  ov010
  *   FLDMMDL_SetStatusBitZoneDeleteOff    0x0216DB80  thumb  ov010
@@ -224,6 +225,7 @@ extern void FLDMMDL_SetStatusBit(struct Mmdl *mmdl, u32 bit)
     BW_PORT_WEAK;                                        /* 0x0216D548 */
 extern void FLDMMDL_SetStatusBitZoneDeleteOff(struct Mmdl *mmdl, int flag)
     BW_PORT_WEAK;                                        /* 0x0216DB80 */
+extern void FLDMMDL_SetMoveBitAttrEffectOff(struct Mmdl *mmdl, int flag) BW_PORT_WEAK;
 extern void FLDMMDL_OnMoveBitMovePause(struct Mmdl *mmdl)
     BW_PORT_WEAK;                                        /* 0x0216DAF8 */
 
@@ -858,6 +860,11 @@ u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
      * walks it. */
     if (FLDMMDL_OnMoveBitMovePause != NULL) {
         FLDMMDL_OnMoveBitMovePause(mmdl);
+    }
+
+    /* Temporary actors must not enter the zone's save table. */
+    if (FLDMMDL_SetMoveBitAttrEffectOff != NULL) {
+        FLDMMDL_SetMoveBitAttrEffectOff(mmdl, 1);
     }
 
     /* The slot's own state is written; the generation stays, so the handle

@@ -3715,6 +3715,10 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
      * bw_boot_link_init, so the loader comes after it.  With no mod root
      * there is nothing to load. */
     {
+#ifdef EIDOS_LUA_UI
+        extern void lua_ui_register(void);
+        lua_ui_register();
+#endif
         int loaded = bw_mod_loader_load_all();
 
         if (loaded > 0) {
