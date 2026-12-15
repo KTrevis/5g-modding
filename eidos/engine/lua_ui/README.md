@@ -404,36 +404,31 @@ test uses a private profile, warps to zone 390, then restarts the game.
 
 ## Field patrols
 
-Each patrol creates its own temporary avatar. Give it an explicit `id` to
-enable collisions. Anonymous patrols use `patrol-1`, `patrol-2`, etc. in
-declaration order and retain the original non-blocking behavior. Use a
-clear strip of level ground for these routes. The sprite is a field object
-code. Coordinates are absolute tiles in the specified zone.
+Register the patrol with `OnZoneEnter`. Give the avatar a unique ID and
+an absolute starting tile. If the tile is occupied, return `false` to retry.
 
 ```lua
-local Move = Mod.Game.Move
-local patrol = Mod.Game.Patrol({
-    zone = 391, sprite = 4, x = 4, z = 3,
-    steps = Move.loop({
-        Move.right(3), Move.wait(60),
-        Move.left(3), Move.wait(60),
-    }),
+local Game, Move = Mod.Game, Mod.Game.Move
+local route = Move.loop({
+    Move.right(3), Move.wait(60),
+    Move.left(3), Move.wait(60),
 })
-Mod.OnFrame(patrol)
+
+Game.OnZoneEnter(391, function(zone)
+    local guard = Game.SpawnNPC({id="guard", zone=zone, sprite=4, x=3, z=7})
+    if not guard then return false end
+    if guard:Play(route) then return true end
+    guard:Stop()
+    return false
+end)
 ```
 
-Use `Move.loop({...})` for a closed route. The last step must return to
-the starting tile. A plain step list still behaves as a loop.
-Use `steps = Move.sequence({Move.down(3), Move.wait(30), Move.right(1)})`
-to play once and hold the final tile. Re-entering the zone or reloading
-the mod starts the sequence again.
-
-Call the returned function once in your existing frame handler if you
-already have one. Walk counts are tiles. Wait counts are game ticks.
-Use `up` and `down` for the Z axis. A successful reload restarts at the
-origin. Invalid routes fail at load time and keep the last valid patrol.
-Patrol avatars have no dialogue. See `sdk/lua/types/patrol.lua` for the editor types.
-
+Walk counts are tiles. Wait counts are game ticks. Use `up` and `down`
+for the Z axis. A loop must return to its starting tile. Constructing it
+at load time lets the SDK reject an open loop before replacing a running
+mod. `:Play()` checks absolute coordinates against the actor's current tile.
+Use `Move.sequence({...})` for a one-shot route that holds the final tile.
+See the [Patrol example](../../../mods/patrol/main.lua) for a complete mod.
 
 ## In-game Lua console
 

@@ -63,8 +63,7 @@ class CheckLuaMod(unittest.TestCase):
     def test_runtime(self):
         self.entry.write_text("Mod.OnLoad(function() error('rejected') end)")
         self.check_mod("main.lua:1: rejected")
-        self.entry.write_text("local M=Mod.Game.Move\nMod.Game.Patrol({zone=391,sprite=4,"
-                              "x=3,z=4,steps=M.loop({M.down(1)})})")
+        self.entry.write_text("local M=Mod.Game.Move\nM.loop({M.down(1)})")
         self.check_mod("Loop ends at")
         self.entry.write_text("Mod.OnUnload(function() error('cleanup failed') end)")
         self.check_mod("main.lua:1: cleanup failed")

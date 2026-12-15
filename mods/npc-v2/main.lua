@@ -7,7 +7,7 @@ local LEFT, RIGHT = 2, 3
 local function startPatrol(iris, leo)
     -- Leo waits until Iris reaches him before stepping aside.
     leo:Face(LEFT)
-    leo:Play(Move.sequence({Move.wait(90), Move.right(1)}))
+    leo:Play(Move.sequence({ Move.wait(90), Move.right(1) }))
     leo:Pause()
 
     iris:On("sequence.done", function(_, result)
@@ -34,15 +34,15 @@ local function startGuideWalk()
         print("Guide", result)
         actor:Stop()
     end)
-    guide:Play(Move.sequence({Move.right(1), Move.wait(45), Move.left(1)}))
+    guide:Play(Move.sequence({ Move.right(1), Move.wait(45), Move.left(1) }))
 end
 
 ---@param zone integer
 ---@return boolean ready Return false to retry on the next ready tick.
 local function setupZone(zone)
-    local iris = Game.SpawnNPC({id="iris", zone=zone, sprite=4, x=3, z=4})
+    local iris = Game.SpawnNPC({ id = "iris", zone = zone, sprite = 4, x = 3, z = 4 })
     if not iris then return false end
-    local leo = Game.SpawnNPC({id="leo", zone=zone, sprite=1, x=5, z=4})
+    local leo = Game.SpawnNPC({ id = "leo", zone = zone, sprite = 1, x = 5, z = 4 })
     if not leo then
         iris:Stop()
         return false

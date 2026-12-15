@@ -123,7 +123,6 @@ function game.GetItem(id) return record(id, sdk.ItemValue, {pocket = 5}) end
 function game.ShowMessage(text) return sdk.Message(text) == 0 end
 function game.Ask(text, tag) return sdk.ConfirmAsk(text, tag) end
 
--- Compile the route once. Only the live frame callback touches the game.
 local function integer(n, min, max, label)
     if math.type(n) ~= "integer" or n < min or n > max then
         error("invalid " .. label .. " (expected integer " .. min .. ".." .. max .. ")", 3)
@@ -138,7 +137,6 @@ local function step(dir)
 end
 game.Move = {up = step(0), down = step(1), left = step(2), right = step(3), wait = step(4)}
 
-function game.Move.loop(steps) return {mode = "loop", actions = steps} end
 function game.Move.sequence(steps) return {mode = "sequence", actions = steps} end
 
 function game.Move.run(dir, tiles)
@@ -155,7 +153,7 @@ local function validate(spec)
     local zone = integer(spec.zone, 0, 65535, "zone")
     local sprite = integer(spec.sprite, 1, 65535, "sprite")
     if not validSprite(sprite) then
-        error("unknown or zone-dependent patrol sprite", 2)
+        error("unknown or zone-dependent NPC sprite", 2)
     end
     local x0 = integer(spec.x, 0, 32767, "x")
     local z0 = integer(spec.z, 0, 32767, "z")
@@ -164,9 +162,9 @@ end
 
 local dx, dz = {0, 0, -1, 1, 0}, {-1, 1, 0, 0, 0}
 local function compile(plan, x0, z0)
-    local x, z, route = x0, z0, {}
+    local x, z, route = 0, 0, {}
     -- Plain step lists retain the original closed-loop behavior.
-    if type(plan) ~= "table" then error("expected patrol steps", 2) end
+    if type(plan) ~= "table" then error("expected route steps", 2) end
     local loop = plan.mode == nil or plan.mode == "loop"
     if not loop and plan.mode ~= "sequence" then error("invalid route mode", 2) end
     local steps = plan.mode == nil and plan or plan.actions
@@ -176,20 +174,31 @@ local function compile(plan, x0, z0)
         if type(action) ~= "table" then error("invalid step " .. i, 2) end
         local d = integer(action.dir, 0, 4, "direction")
         local n = integer(action.count, 1, 65535, "step count")
-        x = integer(x + dx[d+1] * n, 0, 32767, "route x")
-        z = integer(z + dz[d+1] * n, 0, 32767, "route z")
-        route[i] = {dir = d, count = n, run = action.run == true}
+        x, z = x + dx[d+1] * n, z + dz[d+1] * n
+        if x0 then
+            integer(x0 + x, 0, 32767, "route x")
+            integer(z0 + z, 0, 32767, "route z")
+            route[i] = {dir = d, count = n, run = action.run == true}
+        end
     end
-    if loop and (x ~= x0 or z ~= z0) then
-        error(("Loop ends at (%d, %d). Return to (%d, %d) or use Move.sequence."):format(x, z, x0, z0), 3)
+    if loop and (x ~= 0 or z ~= 0) then
+        error(("Loop ends at offset (%d, %d). Return to the start or use Move.sequence."):format(x, z), 3)
     end
+    if not x0 then return end
     return {steps = route, loop = loop, at = 1, done = 0}
 end
 
-local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP, LEGACY = 0,1,2,3,4,5,6,7,8
+function game.Move.loop(steps)
+    local plan = {mode = "loop", actions = steps}
+    -- Check closure at load time, before a live actor supplies the origin.
+    compile(plan)
+    return plan
+end
+
+local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP = 0,1,2,3,4,5,6,7
 local OK, STALE, MOVING = 0, 3, 5
 local reasons = {"blocked", "busy", "stale", "full", "moving"}
-local actors, serial = {}, 0
+local actors = {}
 
 local function request(a, op, dir, run, x, z)
     if actors[a.id] ~= a then return "stale" end
@@ -391,21 +400,4 @@ local function update(reset)
     if callback(zone) == false then entered = nil end
 end
 
-function game.Patrol(spec)
-    local zone, sprite, x, z = validate(spec)
-    local plan = compile(spec.steps, x, z)
-    serial = serial + 1
-    local id = spec.id or ("patrol-" .. serial)
-    local actor
-    return function()
-        if sdk.Zone() ~= zone then
-            if actor then actor.ref:Stop(); actor = nil end
-        elseif not actor or (not actor.stopped and not actor.ref:IsValid()) then
-            if attach(id, spec.id and SPAWN or LEGACY, sprite, 1, x, z) then
-                actor = actors[id]
-                start(actor, {steps=plan.steps, loop=plan.loop, at=1, done=0})
-            end
-        end
-    end
-end
 return game, update

@@ -101,8 +101,7 @@ play
                     time.sleep(0.005)
 
             checkpoint(910)
-            replace(patrol, "local M = Mod.Game.Move\nMod.Game.Patrol({zone=391,sprite=4,"
-                    "x=3,z=4,steps=M.loop({M.down(3)})})")
+            replace(patrol, "local M = Mod.Game.Move\nM.loop({M.down(3)})")
             checkpoint(1060)
             replace(patrol, original + """
 Mod.OnFrame(function(t)
@@ -129,14 +128,14 @@ Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
         if "[Patrol] = 4" not in labels or "[Session Clock] = 3" not in labels:
             raise RuntimeError("Unexpected actor count in the mod tabs")
         for marker in ("[Patrol] = {}", "[Session Clock] = {ticks=", "console:1: <name>", "instruction limit",
-                       "[Patrol] Reload failed: main.lua:2: Loop ends at (3, 7). Return to (3, 4) or use Move.sequence.",
+                       "[Patrol] Reload failed: main.lua:2: Loop ends at offset (0, 3). Return to the start or use Move.sequence.",
                        "= 42", "! 1   F1", "! Patrol"):
             if not any(marker in line for line in labels):
                 raise RuntimeError(f"Missing console output {marker!r}")
         if "! 1   F1" in output.split("patrol-recovered\treload")[-1]:
             raise RuntimeError("Alert still visible after recovery")
         output = "\n".join(line for line in output.splitlines() if not line.startswith("Lua UI: label"))
-    expected = ["npc-reacquired", "patrol-load\tload", "main.lua:2: Loop ends at (3, 7)", "old-patrol-alive", "clock\t1000\t1000\t391",
+    expected = ["npc-reacquired", "patrol-load\tload", "main.lua:2: Loop ends at offset (0, 3)", "old-patrol-alive", "clock\t1000\t1000\t391",
                 "patrol-recovered\treload", "patrol-unload\treload", "clock\t1200\t1200\t391"]
     for marker in expected:
         if output.count(marker) != 1:

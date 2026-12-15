@@ -23,7 +23,7 @@ typedef struct {
     struct Mmdl *record;
     u32 owner, token, avatar, object, sprite, event;
     u16 zone, command;
-    int moving, legacy;
+    int moving;
     s16 target_x, target_z;
 } LuaActor;
 
@@ -103,7 +103,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     struct MmdlSys *sys = pool();
     int quiet = sys && bw_mod_state_quiet_field() &&
                 !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
-    int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN || op == ACTOR_LEGACY;
+    int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN;
     if (op == ACTOR_NEXT) {
         if (!quiet) return ACTOR_BUSY;
         while (FLDMMDL_SysSearchUseMmdl(sys, &m, &key) == 1 && !native_object(m)) m = NULL;
@@ -130,15 +130,12 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             if (!m) { forget(avatar); return ACTOR_STALE; }
             avatar->scripted = 1;
             ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
-            if (op == ACTOR_SPAWN) {
-                ov010_FLDMMDL_SetStatusBitFellowHit(m, 1);
-                if (blocked(m, x, z, dir)) {
-                    bw_mod_avatar_delete(handle);
-                    return ACTOR_BLOCKED;
-                }
+            ov010_FLDMMDL_SetStatusBitFellowHit(m, 1);
+            if (blocked(m, x, z, dir)) {
+                bw_mod_avatar_delete(handle);
+                return ACTOR_BLOCKED;
             }
             a->avatar = handle;
-            a->legacy = op == ACTOR_LEGACY;
         }
         a->owner = owner;
         a->record = m;
@@ -173,7 +170,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         }
         if (op == ACTOR_FACE) FLDMMDL_SetDirAll(m, dir);
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
-            if (!a->legacy && blocked(m, x, z, dir)) return ACTOR_BLOCKED;
+            if (blocked(m, x, z, dir)) return ACTOR_BLOCKED;
             if (op == ACTOR_TELEPORT)
                 ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
             else {

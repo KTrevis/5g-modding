@@ -108,7 +108,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
             r->args[2] = 12;
             return 1;
         }
-        if (op == ACTOR_SPAWN || op == ACTOR_NATIVE || op == ACTOR_LEGACY) {
+        if (op == ACTOR_SPAWN || op == ACTOR_NATIVE) {
             if (op == ACTOR_NATIVE) { CHECK(k == 12 && !native); native++; }
             for (k = 1; k < 4 && actors[k].live; k++) {}
             CHECK(k < 4);
@@ -211,15 +211,17 @@ int main(void)
     f = fopen("main.lua", "wb");
     CHECK(f);
     fputs("local M = Mod.Game.Move\n"
-          "Mod.OnFrame(Mod.Game.Patrol({zone=391,sprite=4,x=3,z=6,"
-          "steps=M.loop({M.right(1),M.wait(2),M.left(1)})}))", f);
+          "Mod.Game.OnZoneEnter(391,function(zone)\n"
+          " local a=assert(Mod.Game.SpawnNPC{id='guard',zone=zone,sprite=4,x=3,z=6})\n"
+          " assert(a:Play(M.loop({M.right(1),M.wait(2),M.left(1)})))\n"
+          "end)", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 25; ++i) bw_lua_tick();
     CHECK(active == 1 && frames > 2);
     int before = frames;
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("Mod.Game.Patrol({zone=391,sprite=4,x=3,z=6,steps={Mod.Game.Move.up(1)}})", f);
+    fputs("Mod.Game.Move.loop({Mod.Game.Move.up(1)})", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 12; ++i) bw_lua_tick();
     CHECK(frames > before && active == 1 && stops == 0 && bw_lua_error(0));
@@ -230,8 +232,10 @@ int main(void)
     f = fopen("main.lua", "wb");
     CHECK(f);
     fputs("local M = Mod.Game.Move\n"
-          "Mod.OnFrame(Mod.Game.Patrol({zone=391,sprite=4,x=3,z=6,"
-          "steps=M.sequence({M.down(2)})}))", f);
+          "Mod.Game.OnZoneEnter(391,function(zone)\n"
+          " local a=assert(Mod.Game.SpawnNPC{id='guard',zone=zone,sprite=4,x=3,z=6})\n"
+          " assert(a:Play(M.sequence({M.down(2)})))\n"
+          "end)", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 100; ++i) bw_lua_tick();
     CHECK(frames == 2 && actors[1].z == 8 && !bw_lua_error(0));

@@ -19,14 +19,6 @@ function Mod.Game.OnZoneEnter(zone, callback) end
 ---@field mode 'loop'|'sequence'
 ---@field actions EidosPatrolStep[]
 
----@class (exact) EidosPatrol
----@field id? string Stable mod-local name. Enables collision checks.
----@field zone integer Zone ID (0..65535).
----@field sprite integer Field object code. Zone aliases 162..177 are unsupported.
----@field x integer Starting tile coordinate (0..32767).
----@field z integer Starting tile coordinate (0..32767).
----@field steps EidosRoutePlan|EidosPatrolStep[] Plain lists are closed loops.
-
 ---@class EidosPatrolMoves
 Mod.Game.Move = {}
 
@@ -64,13 +56,6 @@ function Mod.Game.Move.loop(steps) end
 ---@param steps EidosPatrolStep[] Nonempty list.
 ---@return EidosRoutePlan
 function Mod.Game.Move.sequence(steps) end
-
----Build a route for a temporary avatar. Anonymous patrols use patrol-1,
----patrol-2, etc. and keep their original non-blocking movement.
----Pass the result to Mod.OnFrame or call it once per frame from your handler.
----@param spec EidosPatrol
----@return fun(tick: integer) update
-function Mod.Game.Patrol(spec) end
 
 ---@alias EidosDirection 0|1|2|3 Up (-Z), down (+Z), left (-X), right (+X).
 ---@alias EidosNPCError 'blocked'|'busy'|'stale'|'full'|'moving'|'duplicate'|'zone'|'idle'|'native'|'invalid'
