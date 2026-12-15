@@ -22,7 +22,7 @@ After building `lua_ui_preview` above, install `uv` and `lua-language-server`
 on PATH. Run the following from the Eidos checkout.
 
 ```sh
-uv run --script tools/check_lua_mod.py examples/lua/session-clock examples/lua/patrol
+uv run --script tools/check_lua_mod.py mods/session-clock mods/patrol
 python3 tests/test_check_lua_mod.py
 ```
 
@@ -43,8 +43,11 @@ manifests are outside the checker’s scope.
 
 ## Run the examples and test hot reload
 
-The [clock](../../examples/lua/session-clock/main.lua) shows session state.
-The [patrol](../../examples/lua/patrol/main.lua) demonstrates a closed route
+Run `./play` from the repository root on macOS to load all
+[worktree mods](../../mods/README.md) together on a copy of the demo save.
+
+The [clock](../../mods/session-clock/main.lua) shows session state.
+The [patrol](../../mods/patrol/main.lua) demonstrates a closed route
 in the starting bedroom. For the desktop game, add `--lua-ui` to the usual
 `tools/build64.py` invocation. Use a single semicolon-separated argument
 to run both examples.
@@ -52,7 +55,7 @@ to run both examples.
 ```sh
 build-play/run/host/eidos --window --windowed --layout one \
   --profile-dir "$PROFILE" --data-root "$DATA" \
-  --mod "$PWD/examples/lua/session-clock;$PWD/examples/lua/patrol"
+  --mod "$PWD/mods/session-clock;$PWD/mods/patrol"
 ```
 
 For the regression test, set `DATA` to the extracted Pokémon Black data
@@ -291,7 +294,7 @@ end
 ## Field actors
 
 Use a live callback or the F1 console in the mod's tab. The
-[two-avatar example](../../examples/lua/npc-v2/main.lua) runs in zone 391.
+[two-avatar example](../../mods/npc-v2/main.lua) runs in zone 391.
 Try these expressions one at a time in its console.
 
 ```lua

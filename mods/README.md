@@ -9,12 +9,12 @@ checkout. Eidos reloads the file when you save it.
 | Patrol | [patrol/main.lua](patrol/main.lua) | A looping route using the original API |
 | Session Clock | [session-clock/main.lua](session-clock/main.lua) | Session state and a UI overlay |
 
-## Run NPC V2 on macOS
+## Run the mods on macOS
 
 From the Eidos repository root, run `./play`.
-The launcher loads this checkout's mod alone because Patrol uses the same
-starting tile. It copies the zone 391 demo save to a temporary profile
-and removes the copy on exit.
+The launcher loads every mod directory under this checkout's `mods/`.
+It copies the zone 391 demo save to a temporary profile and removes the
+copy on exit. To run NPC V2 alone, use `./mods/npc-v2/play.command`.
 
 The launcher defaults to `build-npc/host/eidos` in this checkout, the save
 in `build-play/profile/saves/pokeblack.sav` in the main checkout, and the
@@ -25,14 +25,14 @@ GAME=/path/to/eidos SAVE=/path/to/pokeblack.sav DATA=/path/to/extract/data \
     ./play
 ```
 
-Open F1 and enter `Mod.Game.GetNPC("iris"):Inspect()` to see Iris's tile,
-direction and route progress. See the [Lua SDK guide](../../engine/lua_ui/README.md#field-actors)
+Open F1, select NPC V2 and enter `Mod.Game.GetNPC("iris"):Inspect()` to see Iris's tile,
+direction and route progress. See the [Lua SDK guide](../engine/lua_ui/README.md#field-actors)
 for the commands and the automated field test.
 
 ## Validate the demos
 
-After [building the SDK preview](../../engine/lua_ui/README.md), run
+After [building the SDK preview](../engine/lua_ui/README.md), run
 
 ```sh
-uv run --script tools/check_lua_mod.py examples/lua/npc-v2 examples/lua/patrol examples/lua/session-clock
+uv run --script tools/check_lua_mod.py mods/npc-v2 mods/patrol mods/session-clock
 ```

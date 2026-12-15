@@ -28,7 +28,8 @@ build-ios/
 # Local player data and private development files
 /profiles/
 /saves/
-/mods/
+/mods/*/*.bin
+/mods/*/settings.ini
 *.nds
 *.sav
 *.dsv

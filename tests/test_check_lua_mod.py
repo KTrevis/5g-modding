@@ -35,7 +35,7 @@ class CheckLuaMod(unittest.TestCase):
     def test_dependency(self):
         self.manifest(dependencies=["session-clock"])
         self.check_mod("requires session-clock")
-        self.check_mod(None, ROOT / "examples/lua/session-clock")
+        self.check_mod(None, ROOT / "mods/session-clock")
 
     def test_manifest(self):
         self.manifest(lua="../main.lua")

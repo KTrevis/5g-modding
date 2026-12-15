@@ -22,7 +22,7 @@ def run(args, temp):
     shutil.copyfile(args.save, profile / "saves/pokeblack.sav")
     (profile / "settings.ini").write_text("[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n")
     for name in ("patrol", "session-clock"):
-        shutil.copytree(ROOT / "examples/lua" / name, temp / name)
+        shutil.copytree(ROOT / "mods" / name, temp / name)
     patrol = temp / "patrol/main.lua"
     clock = temp / "session-clock/main.lua"
     original = patrol.read_text()

@@ -1,6 +1,18 @@
 #!/bin/sh
-# Accept both the repository path and the enclosing workspace's ./play link.
+# Use this checkout even when launched via the workspace's ./play link.
 set -eu
 cd "$(dirname "$0")"
-if [ -d eidos/examples/lua ]; then cd eidos; fi
-exec ./examples/lua/npc-v2/play.command "$@"
+if [ -d eidos/mods ]; then cd eidos; fi
+
+mods=
+for dir in "$PWD"/mods/*; do
+    # Eidos also accepts data-only mods without a manifest.
+    [ -d "$dir" ] || continue
+    case "$dir" in
+        *';'*) echo "Chemin incompatible avec Eidos (séparateur ;) : $dir" >&2; exit 1 ;;
+    esac
+    mods=${mods:+$mods;}$dir
+    printf 'Mod détecté : %s\n' "${dir##*/}"
+done
+[ -n "$mods" ] || { echo "Aucun mod dans $PWD/mods" >&2; exit 1; }
+exec ./tools/play-mods.sh "$mods" "$@"

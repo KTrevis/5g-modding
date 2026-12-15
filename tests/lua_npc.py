@@ -79,7 +79,7 @@ def main():
         shutil.copyfile(args.save, profile / 'saves/pokeblack.sav')
         (profile / 'settings.ini').write_text('[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n')
         mod = root / 'npc-v2'
-        shutil.copytree(ROOT / 'examples/lua/npc-v2', mod)
+        shutil.copytree(ROOT / 'mods/npc-v2', mod)
         cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
                '--mod', mod, '--volume', '0', '--frames', '1100']
         for frame in range(40, 531, 35):

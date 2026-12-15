@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../docs/eidos_mod.schema.json",
+  "$schema": "../../docs/eidos_mod.schema.json",
   "id": "npc-v2",
   "name": "NPC V2",
   "version": "0.1.0",

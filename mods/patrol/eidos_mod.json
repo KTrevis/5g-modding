@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../docs/eidos_mod.schema.json",
+  "$schema": "../../docs/eidos_mod.schema.json",
   "id": "patrol",
   "name": "Patrol",
   "version": "0.1.0",
