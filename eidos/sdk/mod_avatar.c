@@ -432,6 +432,7 @@ static void *g_game_data;
  * a u32, and a record the game has deleted is never written to.
  */
 typedef struct BwModAvatar {
+    int  scripted;    /* Lua routes use the field command engine */
     int  used;        /* the slot is in use                            */
     u32  generation;  /* the generation the handle carries             */
     u16  obj_id;      /* the object's id the port gave it              */
@@ -955,6 +956,10 @@ void bw_mod_avatar_set_game_data(void *game_data)
     g_game_data = game_data;
 }
 
+#ifdef EIDOS_LUA
+#include "lua/actors.inc"
+#endif
+
 /*
  * Every avatar goes away.
  *
@@ -966,6 +971,9 @@ void bw_mod_avatar_set_game_data(void *game_data)
  */
 void bw_mod_avatar_reset(void)
 {
+#ifdef EIDOS_LUA
+    bw_lua_actors_clear(~0u);
+#endif
     u32 i;
 
     for (i = 0; i < (u32)BW_MOD_AVATAR_MAX; i++) {
@@ -1056,7 +1064,7 @@ void bw_mod_avatar_frame(void)
             forget(a);
             continue;
         }
-        step_avatar(a, mmdl);
+        if (!a->scripted) step_avatar(a, mmdl);
     }
 }
 

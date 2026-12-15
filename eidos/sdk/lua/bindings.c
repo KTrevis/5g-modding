@@ -74,15 +74,12 @@ static int access_call(lua_State *L)
         id != LUA_POSITION && id != LUA_PLAYER_NAME)
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
-    case LUA_PATROL_STOP: b->patrol = 0; break;
-    case LUA_PATROL:
-        r.args[0] = checked(L, 1, 16, 0);
-        r.args[1] = checked(L, 2, 2, 0);
-        r.position[0] = (s16)checked(L, 3, 16, 1);
-        r.position[2] = (s16)checked(L, 4, 16, 1);
-        r.args[2] = checked(L, 5, 16, 1);
-        r.args[3] = checked(L, 6, 16, 1);
-        b->patrol = 1;
+    case LUA_ACTOR:
+        for (int j = 0; j < 4; j++)
+            r.args[j] = lua_isnoneornil(L, j+1) ? 0 : checked(L, j+1, 32, 0);
+        r.position[0] = (s16)luaL_optinteger(L, 5, 0);
+        r.position[2] = (s16)luaL_optinteger(L, 6, 0);
+        b->actors = 1;
         break;
     case LUA_POSITION: break;
     case LUA_PLAYER_NAME: bytes = text; break;
@@ -118,6 +115,12 @@ static int access_call(lua_State *L)
         lua_pushnil(L);
         return 1;
     }
+    if (id == LUA_ACTOR) {
+        lua_pushinteger(L, r.result);
+        for (int j = 1; j < 4; j++) lua_pushinteger(L, r.args[j]);
+        for (int j = 0; j < 3; j++) lua_pushinteger(L, r.position[j]);
+        return 7;
+    }
     if (id == LUA_MON_REF) {
         BwLuaMon *ref = lua_newuserdatauv(L, sizeof *ref, 0);
         *ref = r.mon;
@@ -142,7 +145,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"MonRelease", LUA_MON_RELEASE, -1}, {"MonTakeItem", LUA_TAKE_ITEM, BW_MON_PARTY},
         {"MonRecalc", LUA_RECALC, BW_MON_PARTY}, {"MonToBox", LUA_TO_BOX, BW_MON_PARTY},
         {"MonWithdraw", LUA_WITHDRAW, BW_MON_BOX},
-        {"Patrol", LUA_PATROL, -1}, {"PatrolStop", LUA_PATROL_STOP, -1},
+        {"Actor", LUA_ACTOR, -1},
         {"PlayerPos", LUA_POSITION, -1}, {"PlayerName", LUA_PLAYER_NAME, -1},
         {"Message", LUA_MESSAGE, -1}, {"ConfirmAsk", LUA_ASK, -1}
     };
@@ -295,7 +298,8 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
     lua_newtable(L);
     bind_access(L, b);
     lua_getglobal(L, "setmetatable");
-    lua_call(L, 3, 1);
+    lua_call(L, 3, 2);
+    b->update = luaL_ref(L, LUA_REGISTRYINDEX);
     lua_setfield(L, -2, "Game");
     lua_pushnil(L);
     lua_setglobal(L, "setmetatable");
@@ -416,6 +420,16 @@ int bw_lua_event(u32 kind, BwEvent *event)
 {
     if (kind >= COUNT(events) || !events[kind].name ||
         (event && event->size != (u32)events[kind].size)) return 0;
+    /* A save can replace the field without changing its zone number. */
+    if (kind == BW_EVENT_SAVE_LOAD) {
+        for (u32 j = 0; j < BW_MOD_LOADER_MAX; j++) {
+            BwLuaBindings *b = bw_lua_bindings(j);
+            if (!b || !b->actors) continue;
+            if (!event) return 1 + dispatch(-1, kind, &events[kind], NULL);
+            BwLuaRequest request = {0};
+            bw_lua_service(j, LUA_ACTORS_CLEAR, &request, NULL);
+        }
+    }
     return dispatch(-1, kind, &events[kind], event);
 }
 

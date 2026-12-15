@@ -54,7 +54,8 @@ if(TARGET eidos_platform)
     ]=])
     add_test(NAME lua_examples COMMAND lua_ui_preview --check
         "${CMAKE_CURRENT_SOURCE_DIR}/../../../mods/session-clock"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../../mods/patrol")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../../mods/patrol"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../../mods/npc-v2")
     add_test(NAME lua_mod_coexistence COMMAND lua_ui_preview
         "${fixture}" "${CMAKE_CURRENT_BINARY_DIR}/two.png" "${second}")
     add_test(NAME lua_mod_preview COMMAND lua_ui_preview

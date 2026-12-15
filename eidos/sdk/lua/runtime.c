@@ -298,9 +298,9 @@ static void destroy(Instance *instance, const char *reason)
         if (lua_pcall(L, 2, 0, 0))
             bw_lua_report(instance->bindings.slot, L, "OnUnload");
     }
-    if (instance->bindings.patrol) {
+    if (instance->bindings.actors) {
         BwLuaRequest request = {0};
-        bw_lua_service(instance->bindings.slot, LUA_PATROL_STOP, &request, NULL);
+        bw_lua_service(instance->bindings.slot, LUA_ACTORS_CLEAR, &request, NULL);
     }
     if (instance->context) detach(instance->context);
     if (instance->L) lua_close(instance->L);
@@ -681,8 +681,19 @@ void bw_lua_tick(void)
     bw_lua_sync(++tick);
     for (u32 j = 0; j < BW_MOD_LOADER_MAX; ++j) {
         Instance *i = slots[j].live;
-        if (!i || i->callback == LUA_NOREF) continue;
+        if (!i) continue;
         lua_State *L = i->L;
+        if (i->bindings.actors) {
+            bw_lua_budget(L);
+            lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.update);
+            i->bindings.busy = 1;
+            if (lua_pcall(L, 0, 0, 0)) {
+                bw_lua_report(j, L, "NPC");
+                lua_pop(L, 1);
+            }
+            i->bindings.busy = 0;
+        }
+        if (i->callback == LUA_NOREF) continue;
         bw_lua_budget(L);
         lua_rawgeti(L, LUA_REGISTRYINDEX, i->callback);
         lua_pushinteger(L, tick);

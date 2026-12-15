@@ -11,7 +11,7 @@ typedef struct {
 typedef struct {
     lua_State *L;
     u32 slot;
-    int live, busy, count, patrol;
+    int live, busy, count, actors, update;
     BwLuaHook hooks[128];
 } BwLuaBindings;
 

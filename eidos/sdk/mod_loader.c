@@ -324,7 +324,6 @@ typedef struct BwModLoaderMod {
     char          path[BW_MOD_LOADER_PATH_MAX];
     char          lua_path[BW_MOD_LOADER_PATH_MAX];
     u64           lua_generation;
-    u32           lua_avatar;
     char          root[BW_MOD_LOADER_PATH_MAX];   /* the mod's folder (v6: its memory layer) */
     void         *manifest;   /* the manifest record (the loader keeps it) */
     void         *library;     /* the handle: HMODULE or a dlopen handle */
@@ -1111,31 +1110,16 @@ static void loader_services(BwModLoaderMod *m)
 
 #ifdef EIDOS_LUA
 #include "lua/access.h"
+#include "lua/actors.h"
 
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
-    case LUA_PATROL_STOP:
-        if (m->lua_avatar) bw_mod_avatar_delete(m->lua_avatar);
-        m->lua_avatar = 0;
+    case LUA_ACTORS_CLEAR:
+        bw_lua_actors_clear(m->slot);
         return 1;
-    case LUA_PATROL: {
-        extern void *bw_mod_state_quiet_field(void);
-        extern void *bw_mod_state_game_data(void);
-        if (!bw_mod_state_quiet_field()) return 0;
-        bw_mod_avatar_set_game_data(bw_mod_state_game_data());
-        if (!bw_mod_avatar_obj_id(m->lua_avatar)) {
-            m->lua_avatar = bw_mod_avatar_create((u32)r->args[0], r->position[0],
-                                                 r->position[2], (u8)r->args[1]);
-            if (!m->lua_avatar) return 0;
-            r->result = 1; /* restarted at origin */
-        } else {
-            bw_mod_avatar_move(m->lua_avatar, (s16)r->args[2], 0,
-                               (s16)r->args[3], (u8)r->args[1], 0);
-            r->result = 2;
-        }
-        return 1;
-    }
+    case LUA_ACTOR:
+        return bw_lua_actor(m->slot, r);
     case LUA_OPCODE:
         return loader_script_command_exists((u32)r->args[0], (u16)r->args[1]);
     case LUA_LOAD:
@@ -1478,7 +1462,7 @@ static void loader_stop(BwModLoaderMod *m)
 
 #ifdef EIDOS_LUA
     bw_lua_stop(m->slot);
-    if (m->lua_avatar) bw_mod_avatar_delete(m->lua_avatar);
+    bw_lua_actors_clear(m->slot);
 #endif
     /* 1. the slots the mod installed go back to their originals.  The
      *    registry holds a chain of hooks for one pair, so the mod takes
