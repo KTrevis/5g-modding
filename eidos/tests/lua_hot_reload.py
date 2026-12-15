@@ -26,7 +26,7 @@ def run(args, temp):
     patrol = temp / "patrol/main.lua"
     clock = temp / "session-clock/main.lua"
     original = patrol.read_text()
-    # Instrument each example in its own VM, keeping its actual frame handler.
+    # The clock owns OnFrame. Patrol uses OnZoneEnter, leaving OnFrame free.
     def probe(source, checks):
         return """
 local register = Mod.OnFrame
@@ -38,13 +38,14 @@ Mod.OnFrame = function(callback)
 end
 """ % checks + source
 
-    replace(patrol, probe(original, """
-        if t == 850 then assert(Mod.Game.ControlNPC('guide', 0)) end
-        if t == 1000 then
-            assert(Mod.Game.GetNPC('guide') and Mod.Game.GetNPC('patrol-1'))
-            print('old-patrol-alive')
-        end
-    """) + """
+    replace(patrol, original + """
+Mod.OnFrame(function(t)
+    if t == 850 then assert(Mod.Game.ControlNPC('guide', 0)) end
+    if t == 1000 then
+        assert(Mod.Game.GetNPC('guide') and Mod.Game.GetNPC('patrol-1'))
+        print('old-patrol-alive')
+    end
+end)
 Mod.OnLoad(function(reason) print('patrol-load', reason) end)
 Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
 """)
@@ -103,13 +104,14 @@ play
             replace(patrol, "local M = Mod.Game.Move\nMod.Game.Patrol({zone=391,sprite=4,"
                     "x=3,z=4,steps=M.loop({M.down(3)})})")
             checkpoint(1060)
-            replace(patrol, probe(original, """
-        if t == 1200 then
-            assert(Mod.Game.ControlNPC('guide', 0):Stop())
-            assert(Mod.Game.GetNPC('patrol-1'):Inspect().object == 0x8000)
-            print('npc-reacquired')
-        end
-    """) + """
+            replace(patrol, original + """
+Mod.OnFrame(function(t)
+    if t == 1200 then
+        assert(Mod.Game.ControlNPC('guide', 0):Stop())
+        assert(Mod.Game.GetNPC('patrol-1'):Inspect().object == 0x8000)
+        print('npc-reacquired')
+    end
+end)
 Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
 """)
             if game.wait(timeout=60):
