@@ -328,10 +328,9 @@ counts mods with an unresolved load or callback error. A failed reload keeps
 the previous instance running. A callback error disables that callback.
 Saving a corrected script clears the alert after a successful reload.
 
-- The console opens on **Tous**, showing all mods. Click a tab at the top
-  or use **Left/Right** to show only that mod’s entries. A red tab with
-  **!** marks an unresolved error. Selecting **Tous** restores the full log
-  and keeps the command target shown beside the prompt.
+- Click a mod tab or use **Left/Right** to see only that mod's entries.
+  **F1** reopens the last selected tab. Clicking the alert opens the first
+  mod with an unresolved error. A red tab with **!** marks each affected mod.
   Commands run in the target mod's live Lua state and can change it. Each mod
   keeps its own draft and command history.
 - Enter an expression such as `Mod.Session` or a statement and press **Enter**.

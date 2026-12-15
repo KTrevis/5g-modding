@@ -52,7 +52,6 @@ Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
         script = temp / "console.txt"
         script.write_text("""wait field 10
 pckey F1
-pckey Right
 type Mod.Session
 pckey Return
 pckey Right
@@ -105,6 +104,8 @@ Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
     output = log.read_text(errors="replace")
     if args.console:
         labels = [line.split(" = ", 1)[-1] for line in output.splitlines() if line.startswith("Lua UI: label")]
+        if "Tous" in labels:
+            raise RuntimeError("Unexpected aggregate tab")
         for marker in ("[Patrol] = {}", "[Session Clock] = {ticks=", "console:1: <name>", "instruction limit",
                        "[Patrol] Reload failed: main.lua:2: Loop ends at (3, 7). Return to (3, 4) or use Move.sequence.",
                        "= 42", "! 1   F1", "! Patrol"):
