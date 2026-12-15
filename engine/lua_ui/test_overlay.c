@@ -29,7 +29,7 @@ const char *bw_mod_strings_get(const char *root, const char *key)
     return "Layout test";
 }
 
-static int console_width, console_height;
+static int console_width, console_height, red_tabs;
 static int errors, panels, images, icon, left, top, label_width;
 static char label[256], visible[4096];
 static UiImage placeholder;
@@ -43,7 +43,12 @@ void ui_panel(EidosUiCtx *c, int x, int y, int w, int h, int cut, int corner,
               u32 fill, u32 edge, int a)
 {
     (void)c; (void)cut; (void)corner; (void)fill; (void)edge; (void)a;
-    if (a == 230 || h == 21) return;
+    if (a == 230) return;
+    if (h == 21) {
+        CHECK(y == c->safe_t+5);
+        if (fill == 0x922d32) ++red_tabs;
+        return;
+    }
     if (a == 212) {
         console_width = w;
         console_height = h;
@@ -128,6 +133,7 @@ int main(int argc, char **argv)
     CHECK(!strcmp(label, "! 1   F1"));
     CHECK(lua_console_input(CONSOLE_DOWN, 9500, 800, NULL));
     lua_ui_draw_mods(&ctx);
+    CHECK(red_tabs == 1 && strstr(visible, "! Test\n"));
     CHECK(console_width == 317 && console_height == 175);
     CHECK(lua_console_input(CONSOLE_DOWN, 9800, 9800, NULL));
     CHECK(lua_console_input(CONSOLE_DRAG, 8000, 8000, NULL));
@@ -195,26 +201,34 @@ int main(int argc, char **argv)
     bw_lua_sync(61);
     visible[0] = 0;
     lua_ui_draw_mods(&ctx);
-    CHECK(strstr(visible, "Test\nClock\n"));
+    CHECK(strstr(visible, "Tous\nTest\nClock\n") && red_tabs == 2);
+    CHECK(lua_console_input(CONSOLE_DOWN, 2400, 1000, NULL));
     CHECK(lua_console_input(CONSOLE_TEXT, 0, 0, "Mod.name"));
-    CHECK(lua_console_input(CONSOLE_DOWN, 2400, 6000, NULL));
+    CHECK(lua_console_input(CONSOLE_DOWN, 4000, 1000, NULL));
     CHECK(lua_console_input(CONSOLE_PREV, 0, 0, NULL));
     CHECK(lua_console_input(CONSOLE_TEXT, 0, 0, "Mod.name"));
     CHECK(lua_console_input(CONSOLE_ENTER, 0, 0, NULL));
     CHECK(!strcmp(bw_lua_log(0)->text, "= Clock"));
-    CHECK(lua_console_input(CONSOLE_DOWN, 600, 6000, NULL));
+    visible[0] = 0;
+    lua_ui_draw_mods(&ctx);
+    CHECK(strstr(visible, "[Clock] = Clock") && !strstr(visible, "[Test]"));
+    CHECK(lua_console_input(CONSOLE_DOWN, 2400, 1000, NULL));
     CHECK(lua_console_input(CONSOLE_ENTER, 0, 0, NULL));
     CHECK(!strcmp(bw_lua_log(0)->text, "= Test"));
+    visible[0] = 0;
+    lua_ui_draw_mods(&ctx);
+    CHECK(strstr(visible, "[Test] = Test") && !strstr(visible, "[Clock]"));
+    CHECK(lua_console_input(CONSOLE_DOWN, 600, 1000, NULL));
     visible[0] = 0;
     lua_ui_draw_mods(&ctx);
     CHECK(strstr(visible, "[Test] = Test") && strstr(visible, "[Clock] = Clock"));
     extra_mods = 4;
     bw_lua_sync(61);
     lua_ui_draw_mods(&ctx);
-    CHECK(lua_console_input(CONSOLE_DOWN, 6000, 6000, NULL));
+    CHECK(lua_console_input(CONSOLE_DOWN, 6000, 1000, NULL));
     CHECK(lua_console_input(CONSOLE_TEXT, 0, 0, "Mod.name"));
     CHECK(lua_console_input(CONSOLE_ENTER, 0, 0, NULL));
-    CHECK(!strcmp(bw_lua_log(0)->text, "= Four"));
+    CHECK(!strcmp(bw_lua_log(0)->text, "= Three"));
     extra_mods = 0;
     bw_lua_sync(61);
     lua_ui_draw_mods(&ctx);

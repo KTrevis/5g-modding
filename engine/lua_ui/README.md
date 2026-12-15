@@ -328,15 +328,17 @@ counts mods with an unresolved load or callback error. A failed reload keeps
 the previous instance running. A callback error disables that callback.
 Saving a corrected script clears the alert after a successful reload.
 
-- Click a mod tab above the prompt or use **Left/Right** to select it.
-  Commands run in that mod's live Lua state and can change it. Each tab
+- The console opens on **Tous**, showing all mods. Click a tab at the top
+  or use **Left/Right** to show only that mod’s entries. A red tab with
+  **!** marks an unresolved error. Selecting **Tous** restores the full log
+  and keeps the command target shown beside the prompt.
+  Commands run in the target mod's live Lua state and can change it. Each mod
   keeps its own draft and command history.
 - Enter an expression such as `Mod.Session` or a statement and press **Enter**.
   Tables show up to 32 fields. Commands use the same sandbox, memory limit
   and instruction budget as callbacks. Command errors stay in the log.
 - Use **Tab** to complete a dotted SDK name, **Up/Down** to recall commands,
-  and **Escape** to close. Each tab keeps 32 commands of up to 511 bytes.
-- The log shows all message levels from all mods, regardless of the command target.
-  Scroll with the wheel or **Page Up/Down**. Drag the lower-right corner to resize.
+  and **Escape** to close. Each mod keeps 32 commands of up to 511 bytes.
+- Scroll with the wheel or **Page Up/Down**. Drag the lower-right corner to resize.
 - The last 256 entries include commands, results, errors and `print` output
   with source locations when available. Long entries are truncated.

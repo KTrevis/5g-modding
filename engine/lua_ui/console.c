@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { HISTORY = 32, ROW = 15, BADGE = 78, TAB_ROW = 23 };
+enum { HISTORY = 32, ROW = 15, BADGE = 78, TAB_ROW = 23, TAB_TOP = 5, ALL_MODS = -1 };
 typedef struct {
     char input[BW_LUA_INPUT], draft[BW_LUA_INPUT], history[HISTORY][BW_LUA_INPUT];
     int count, back;
@@ -13,18 +13,25 @@ typedef struct {
 } Editor;
 
 static struct {
-    int open, dragging, scroll, target;
+    int open, dragging, scroll, target, selected;
     int width, height, canvas_w, canvas_h, x, y, w, h, errors;
     Editor editors[BW_MOD_LOADER_MAX];
-    struct { int x, w, slot; } tabs[BW_MOD_LOADER_MAX+2];
+    struct { int x, w, slot; } tabs[BW_MOD_LOADER_MAX+3];
     int tab_count;
-} ui = {.target = -1};
+} ui = {.target = -1, .selected = ALL_MODS};
 
 static int adjacent_mod(int slot, int direction)
 {
     for (int j = slot+direction; j >= 0 && j < BW_MOD_LOADER_MAX; j += direction)
         if (bw_lua_name(j)) return j;
-    return slot;
+    return direction < 0 ? ALL_MODS : slot;
+}
+
+static void select_tab(int slot)
+{
+    ui.selected = slot;
+    if (slot != ALL_MODS) ui.target = slot;
+    ui.scroll = 0;
 }
 
 static int clamp(int n, int lo, int hi)
@@ -57,7 +64,7 @@ int lua_console_input(int action, int x, int y, const char *text)
     if (action == CONSOLE_TOGGLE || action == CONSOLE_CLOSE) {
         ui.open = action == CONSOLE_TOGGLE && !ui.open;
         ui.dragging = 0;
-        ui.scroll = 0;
+        select_tab(ALL_MODS);
         return ui.open;
     }
     if (action == CONSOLE_DOWN || action == CONSOLE_DRAG) {
@@ -67,7 +74,7 @@ int lua_console_input(int action, int x, int y, const char *text)
     if (!ui.open) {
         if (action == CONSOLE_DOWN && ui.errors && x >= ui.w-BADGE && x < ui.w && y >= 0 && y < 22) {
             ui.open = 1;
-            ui.scroll = 0;
+            select_tab(ALL_MODS);
         }
         return ui.open;
     }
@@ -91,7 +98,7 @@ int lua_console_input(int action, int x, int y, const char *text)
     case CONSOLE_TAB: bw_lua_complete(ui.target, ed->input); ui.scroll = 0; break;
     case CONSOLE_PAGE: ui.scroll = clamp(ui.scroll+x, 0, 65535); break;
     case CONSOLE_MOD:
-        if (x == -1 || x == 1) ui.target = adjacent_mod(ui.target, x);
+        if (x == -1 || x == 1) select_tab(adjacent_mod(ui.selected, x));
         break;
     case CONSOLE_UP: ui.dragging = 0; break;
     case CONSOLE_DRAG:
@@ -103,11 +110,12 @@ int lua_console_input(int action, int x, int y, const char *text)
     case CONSOLE_DOWN:
         if (x < 0 || y < 0 || x >= ui.w || y >= ui.h) break;
         if (x >= ui.w-24 && y >= ui.h-24) ui.dragging = 1;
-        else if (y >= ui.h-23-TAB_ROW && y < ui.h-23) {
+        else if (y >= TAB_TOP && y < TAB_TOP+TAB_ROW) {
             for (int i = 0; i < ui.tab_count; ++i) {
                 int dx = x - ui.tabs[i].x;
-                if (dx >= 0 && dx < ui.tabs[i].w && bw_lua_name(ui.tabs[i].slot)) {
-                    ui.target = ui.tabs[i].slot;
+                int slot = ui.tabs[i].slot;
+                if (dx >= 0 && dx < ui.tabs[i].w && (slot == ALL_MODS || bw_lua_name(slot))) {
+                    select_tab(slot);
                     break;
                 }
             }
@@ -125,33 +133,43 @@ static void label(EidosUiCtx c, int x, int y, int width, const char *text, u32 c
 }
 
 /* Keep hit boxes in canvas coordinates relative to the console. */
-static void tab(EidosUiCtx c, int x, int w, int slot, const char *name)
+static void tab(EidosUiCtx c, int x, int w, int slot, const char *name, int error)
 {
     int i = ui.tab_count++;
     ui.tabs[i].x = x;
     ui.tabs[i].w = w;
     ui.tabs[i].slot = slot;
-    int active = slot == ui.target;
-    int y = ui.y+ui.h-23-TAB_ROW;
-    ui_panel(&c, ui.x+x, y, w, TAB_ROW-2, 0, 4,
-             active ? 0x21565b : 0x172b38, active ? 0x8fe6dc : 0x385566, 240);
+    int active = slot == ui.selected;
+    int y = ui.y+TAB_TOP;
+    u32 fill = error ? 0x922d32 : active ? 0x21565b : 0x172b38;
+    u32 edge = active ? 0x8fe6dc : error ? 0xff746e : 0x385566;
+    ui_panel(&c, ui.x+x, y, w, TAB_ROW-2, 0, 4, fill, edge, 240);
+    char alert[88];
+    if (error) {
+        snprintf(alert, sizeof alert, "! %s", name);
+        name = alert;
+    }
     int pad = clamp((w-ui_text_w(name, UI_FONT_MEDIUM))/2, 4, w/2);
-    label(c, ui.x+x+pad, y+4, w-pad-4, name, active ? UI_WHITE : 0xb1c5d2);
+    label(c, ui.x+x+pad, y+4, w-pad-4, name, active || error ? UI_WHITE : 0xb1c5d2);
 }
 
 static void draw_tabs(EidosUiCtx c)
 {
-    int slots[BW_MOD_LOADER_MAX], count = 0, active = 0, width = 60;
+    int slots[BW_MOD_LOADER_MAX+1] = {ALL_MODS}, count = 1, active = 0, width = 60;
+    int first_error = BW_MOD_LOADER_MAX+1, last_error = -1;
     ui.tab_count = 0;
     for (int j = 0; j < BW_MOD_LOADER_MAX; ++j) {
         const char *name = bw_lua_name(j);
         if (!name) continue;
-        if (j == ui.target) active = count;
+        if (j == ui.selected) active = count;
+        if (bw_lua_error(j)) {
+            if (count < first_error) first_error = count;
+            last_error = count;
+        }
         slots[count++] = j;
-        int need = ui_text_w(name, UI_FONT_MEDIUM)+20;
+        int need = ui_text_w(name, UI_FONT_MEDIUM)+24;
         if (need > width) width = need;
     }
-    if (!count) return;
     int available = ui.w-10;
     int x = 5, first = 0, end = count;
     if (count*(width+3)-3 > available) {
@@ -160,12 +178,13 @@ static void draw_tabs(EidosUiCtx c)
         first = active/capacity*capacity;
         end = clamp(first+capacity, 0, count);
         width = clamp(width, 0, (available-48)/capacity-3);
-        if (first) tab(c, x, 21, slots[first-1], "<");
-        if (end < count) tab(c, ui.w-26, 21, slots[end], ">");
+        if (first) tab(c, x, 21, slots[first-1], "<", first_error < first);
+        if (end < count) tab(c, ui.w-26, 21, slots[end], ">", last_error >= end);
         x += 24;
     }
     for (int j = first; j < end; ++j, x += width+3)
-        tab(c, x, width, slots[j], bw_lua_name(slots[j]));
+        tab(c, x, width, slots[j], j == 0 ? "Tous" : bw_lua_name(slots[j]),
+            j != 0 && bw_lua_error(slots[j]) != NULL);
 }
 
 /* Measure with the same font as label(). Only split inside a word if
@@ -209,6 +228,8 @@ static void draw_log(EidosUiCtx c)
     int rows = (ui.h-28-TAB_ROW)/ROW, seen = 0;
     const BwLuaLog *entry;
     for (unsigned age = 0; (entry = bw_lua_log(age)); ++age) {
+        if (ui.selected != ALL_MODS && (entry->slot != (u32)ui.selected ||
+            strcmp(entry->name, ui.editors[ui.selected].name))) continue;
         char line[880];
         snprintf(line, sizeof line, "[%s] %s", entry->name, entry->text);
         int offsets[881], count = 0;
@@ -221,7 +242,7 @@ static void draw_log(EidosUiCtx c)
             if (j+1 < count) line[offsets[j+1]] = 0;
             u32 color = entry->level == BW_LUA_ERROR ? 0xffad81 :
                         entry->level == BW_LUA_COMMAND ? 0x8fe6dc : UI_WHITE;
-            label(c, ui.x+8, ui.y+ui.h-23-TAB_ROW-(row+1)*ROW, ui.w-16, line+offsets[j], color);
+            label(c, ui.x+8, ui.y+ui.h-23-(row+1)*ROW, ui.w-16, line+offsets[j], color);
         }
     }
     if (ui.scroll && seen <= ui.scroll) {
@@ -245,6 +266,7 @@ void lua_console_draw(EidosUiCtx c)
         const char *name = bw_lua_name(j);
         Editor *ed = &ui.editors[j];
         if (strcmp(ed->name, name ? name : "")) {
+            if (ui.selected == j) select_tab(ALL_MODS);
             memset(ed, 0, sizeof *ed);
             if (name) snprintf(ed->name, sizeof ed->name, "%s", name);
         }
@@ -270,11 +292,17 @@ void lua_console_draw(EidosUiCtx c)
     draw_tabs(c);
     if (ui.target >= 0) {
         const char *input = ui.editors[ui.target].input;
-        int start = (int)strlen(input) - (w-60)/8;
+        int prefix = 0;
+        if (ui.selected == ALL_MODS) {
+            const char *name = bw_lua_name(ui.target);
+            prefix = clamp(ui_text_w(name, UI_FONT_MEDIUM)+6, 0, w/3);
+            label(c, x+8, y+h-20, prefix, name, UI_WHITE);
+        }
+        int start = (int)strlen(input) - (w-60-prefix)/8;
         if (start < 0) start = 0;
         while (((unsigned char)input[start] & 0xc0) == 0x80) ++start;
         snprintf(buf, sizeof buf, "> %s_", input+start);
-        label(c, x+8, y+h-20, w-34, buf, 0x8fe6dc);
+        label(c, x+8+prefix, y+h-20, w-34-prefix, buf, 0x8fe6dc);
     } else label(c, x+8, y+h-20, w-34, "No mod", UI_WHITE);
     label(c, x+w-20, y+h-20, 18, "//", UI_WHITE);
 }

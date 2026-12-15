@@ -52,6 +52,7 @@ Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
         script = temp / "console.txt"
         script.write_text("""wait field 10
 pckey F1
+pckey Right
 type Mod.Session
 pckey Return
 pckey Right
@@ -106,7 +107,7 @@ Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
         labels = [line.split(" = ", 1)[-1] for line in output.splitlines() if line.startswith("Lua UI: label")]
         for marker in ("[Patrol] = {}", "[Session Clock] = {ticks=", "console:1: <name>", "instruction limit",
                        "[Patrol] Reload failed: main.lua:2: Loop ends at (3, 7). Return to (3, 4) or use Move.sequence.",
-                       "= 42", "! 1   F1"):
+                       "= 42", "! 1   F1", "! Patrol"):
             if not any(marker in line for line in labels):
                 raise RuntimeError(f"Missing console output {marker!r}")
         if "! 1   F1" in output.split("patrol-recovered\treload")[-1]:
