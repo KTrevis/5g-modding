@@ -40,6 +40,10 @@ __attribute__((export_name("lua_command")))
 const char *lua_command(int kind)
 {
     if (kind == LUA_STRING) return bw_mod_strings_get(cmd.root, cmd.text);
+    if (kind == LUA_MEASURE) {
+        cmd.w = ui_text_w(cmd.text, cmd.font);
+        return NULL;
+    }
     if (!canvas) return NULL;
     EidosUiCtx c = *canvas;
     c.ox = c.oy = 0;

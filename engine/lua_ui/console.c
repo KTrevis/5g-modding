@@ -105,28 +105,52 @@ static void label(EidosUiCtx c, int x, int y, int width, const char *text, u32 c
     ui_text(&c, x, y, text, color, UI_INK, UI_FONT_MEDIUM, 1);
 }
 
+/* Measure with the same font as label(). Only split inside a word if
+ * the word alone exceeds the available width. */
+static int wrap_line(char *text, int width)
+{
+    int len = (int)strcspn(text, "\n");
+    int newline = text[len] == '\n';
+    text[len] = 0;
+    if (ui_text_w(text, UI_FONT_MEDIUM) <= width) return len + newline;
+
+    int lo = 0, hi = len;
+    while (lo+1 < hi) {
+        int mid = (lo+hi)/2;
+        while (mid > lo && ((unsigned char)text[mid] & 0xc0) == 0x80) --mid;
+        if (mid == lo) {
+            ++mid;
+            while (mid < hi && ((unsigned char)text[mid] & 0xc0) == 0x80) ++mid;
+            if (mid == hi) break;
+        }
+        char saved = text[mid];
+        text[mid] = 0;
+        int fits = ui_text_w(text, UI_FONT_MEDIUM) <= width;
+        text[mid] = saved;
+        if (fits) lo = mid;
+        else hi = mid;
+    }
+    if (newline) text[len] = '\n';
+    for (int j = lo; j > 0; --j) {
+        if (text[j] == ' ' || text[j] == '\t') {
+            text[j] = 0;
+            return j+1;
+        }
+    }
+    return lo ? lo : hi; /* Always advance, even on malformed Lua strings. */
+}
+
 /* Walk newest-first, wrapping each entry before laying it out bottom-up. */
 static void draw_log(EidosUiCtx c)
 {
-    int cols = clamp((ui.w-16)/8, 8, 125);
     int rows = (ui.h-28)/ROW, seen = 0;
     const BwLuaLog *entry;
     for (unsigned age = 0; (entry = bw_lua_log(age)); ++age) {
         char line[880];
         snprintf(line, sizeof line, "[%s] %s", entry->name, entry->text);
         int offsets[881], count = 0;
-        for (int i = 0; line[i];) {
+        for (int i = 0; line[i]; i += wrap_line(line+i, ui.w-16))
             offsets[count++] = i;
-            int end = i+cols;
-            while (i < end && line[i] && line[i] != '\n') ++i;
-            if (line[i] == '\n') line[i++] = 0;
-            else {
-                /* Lua strings may contain arbitrary bytes. Always advance. */
-                int split = i;
-                while (split > offsets[count-1] && ((unsigned char)line[split] & 0xc0) == 0x80) --split;
-                if (split > offsets[count-1]) i = split;
-            }
-        }
         for (int j = count-1; j >= 0; --j) {
             int row = seen++ - ui.scroll;
             if (row < 0) continue;

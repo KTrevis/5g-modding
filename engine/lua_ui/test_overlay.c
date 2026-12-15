@@ -65,6 +65,17 @@ void ui_image(EidosUiCtx *c, int x, int y, const UiImage *image, int k)
     ++images;
 }
 
+int ui_text_w(const char *text, int font)
+{
+    CHECK(font == UI_FONT_MEDIUM);
+    int width = 0;
+    for (; *text; ++text) {
+        if (((unsigned char)*text & 0xc0) != 0x80)
+            width += *text == 'i' ? 2 : 5;
+    }
+    return width;
+}
+
 int ui_text(EidosUiCtx *c, int x, int y, const char *s, u32 color, s32 shadow, int font, int k)
 {
     (void)color; (void)shadow; (void)font; (void)k;
@@ -154,7 +165,22 @@ int main(int argc, char **argv)
     lua_ui_draw_mods(&ctx);
     CHECK(!strstr(visible, "Log:") && !strstr(visible, "Level:") && !strstr(visible, "F2:"));
     CHECK(strstr(visible, "console:1: visible") && strstr(visible, "Mod.Session"));
-    CHECK(lua_console_input(CONSOLE_DOWN, 5000, 1800, NULL));
+    CHECK(bw_lua_eval(0, "string.rep('i', 80)"));
+    visible[0] = 0;
+    lua_ui_draw_mods(&ctx);
+    char narrow[81];
+    memset(narrow, 'i', 80);
+    narrow[80] = 0;
+    CHECK(strstr(visible, narrow));
+    CHECK(bw_lua_eval(0, "'one two three four five six seven eight nine'"));
+    visible[0] = 0;
+    lua_ui_draw_mods(&ctx);
+    CHECK(strstr(visible, "[Test] = one two three four five six seven eight\n"));
+    CHECK(strstr(visible, "nine\n"));
+    CHECK(bw_lua_eval(0, "string.rep('é', 48)..'\\nnext'"));
+    visible[0] = 0;
+    lua_ui_draw_mods(&ctx);
+    CHECK(strstr(visible, "next\né\n") && strstr(visible, "[Test] =\n"));
     CHECK(lua_console_input(CONSOLE_PAGE, 100, 0, NULL));
     visible[0] = 0;
     lua_ui_draw_mods(&ctx);
