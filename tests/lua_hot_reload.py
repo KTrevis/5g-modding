@@ -38,7 +38,13 @@ Mod.OnFrame = function(callback)
 end
 """ % checks + source
 
-    replace(patrol, probe(original, "if t == 1000 then print('old-patrol-alive') end") + """
+    replace(patrol, probe(original, """
+        if t == 850 then assert(Mod.Game.ControlNPC('guide', 0)) end
+        if t == 1000 then
+            assert(Mod.Game.GetNPC('guide') and Mod.Game.GetNPC('patrol-1'))
+            print('old-patrol-alive')
+        end
+    """) + """
 Mod.OnLoad(function(reason) print('patrol-load', reason) end)
 Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
 """)
@@ -51,11 +57,16 @@ Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
     if args.console:
         script = temp / "console.txt"
         script.write_text("""wait field 10
+frames 225
 pckey F1
 type Mod.Session
 pckey Return
+type #Mod.Game.ListNPCs()
+pckey Return
 pckey Right
 type Mod.Session
+pckey Return
+type #Mod.Game.ListNPCs()
 pckey Return
 type $BAD_SYNTAX
 pckey Return
@@ -65,7 +76,7 @@ type 41+1
 pckey Return
 shot console
 pckey Escape
-frames 355
+frames 130
 pckey F1
 shot rejected
 pckey Escape
@@ -92,7 +103,13 @@ play
             replace(patrol, "local M = Mod.Game.Move\nMod.Game.Patrol({zone=391,sprite=4,"
                     "x=3,z=4,steps=M.loop({M.down(3)})})")
             checkpoint(1060)
-            replace(patrol, original + """
+            replace(patrol, probe(original, """
+        if t == 1200 then
+            assert(Mod.Game.ControlNPC('guide', 0):Stop())
+            assert(Mod.Game.GetNPC('patrol-1'):Inspect().object == 0x8000)
+            print('npc-reacquired')
+        end
+    """) + """
 Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
 """)
             if game.wait(timeout=60):
@@ -106,6 +123,9 @@ Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
         labels = [line.split(" = ", 1)[-1] for line in output.splitlines() if line.startswith("Lua UI: label")]
         if "Tous" in labels:
             raise RuntimeError("Unexpected aggregate tab")
+        # Compare whole labels. The calculator result 42 also starts with 4.
+        if "[Patrol] = 4" not in labels or "[Session Clock] = 3" not in labels:
+            raise RuntimeError("Unexpected actor count in the mod tabs")
         for marker in ("[Patrol] = {}", "[Session Clock] = {ticks=", "console:1: <name>", "instruction limit",
                        "[Patrol] Reload failed: main.lua:2: Loop ends at (3, 7). Return to (3, 4) or use Move.sequence.",
                        "= 42", "! 1   F1", "! Patrol"):
@@ -114,7 +134,7 @@ Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
         if "! 1   F1" in output.split("patrol-recovered\treload")[-1]:
             raise RuntimeError("Alert still visible after recovery")
         output = "\n".join(line for line in output.splitlines() if not line.startswith("Lua UI: label"))
-    expected = ["patrol-load\tload", "main.lua:2: Loop ends at (3, 7)", "old-patrol-alive", "clock\t1000\t1000\t391",
+    expected = ["npc-reacquired", "patrol-load\tload", "main.lua:2: Loop ends at (3, 7)", "old-patrol-alive", "clock\t1000\t1000\t391",
                 "patrol-recovered\treload", "patrol-unload\treload", "clock\t1200\t1200\t391"]
     for marker in expected:
         if output.count(marker) != 1:

@@ -141,22 +141,31 @@ game.Move = {up = step(0), down = step(1), left = step(2), right = step(3), wait
 function game.Move.loop(steps) return {mode = "loop", actions = steps} end
 function game.Move.sequence(steps) return {mode = "sequence", actions = steps} end
 
-local defined = false
-function game.Patrol(spec)
-    assert(not defined, "one patrol per mod")
+function game.Move.run(dir, tiles)
+    return {dir = integer(dir, 0, 3, "direction"), count = integer(tiles, 1, 65535, "tiles"), run = true}
+end
+
+local function validSprite(sprite)
+    return sprite > 0 and (sprite < 162 or (sprite > 177 and sprite < 0xdf)
+            or (sprite >= 0x1000 and sprite < 0x1236)
+            or (sprite >= 0x2000 and sprite < 0x200a))
+end
+
+local function validate(spec)
     local zone = integer(spec.zone, 0, 65535, "zone")
     local sprite = integer(spec.sprite, 1, 65535, "sprite")
-    if not (sprite < 162 or (sprite > 177 and sprite < 0xdf)
-            or (sprite >= 0x1000 and sprite < 0x1236)
-            or (sprite >= 0x2000 and sprite < 0x200a)) then
+    if not validSprite(sprite) then
         error("unknown or zone-dependent patrol sprite", 2)
     end
     local x0 = integer(spec.x, 0, 32767, "x")
     local z0 = integer(spec.z, 0, 32767, "z")
-    local dx, dz = {0, 0, -1, 1, 0}, {-1, 1, 0, 0, 0}
+    return zone, sprite, x0, z0
+end
+
+local dx, dz = {0, 0, -1, 1, 0}, {-1, 1, 0, 0, 0}
+local function compile(plan, x0, z0)
     local x, z, route = x0, z0, {}
     -- Plain step lists retain the original closed-loop behavior.
-    local plan = spec.steps
     if type(plan) ~= "table" then error("expected patrol steps", 2) end
     local loop = plan.mode == nil or plan.mode == "loop"
     if not loop and plan.mode ~= "sequence" then error("invalid route mode", 2) end
@@ -169,41 +178,193 @@ function game.Patrol(spec)
         local n = integer(action.count, 1, 65535, "step count")
         x = integer(x + dx[d+1] * n, 0, 32767, "route x")
         z = integer(z + dz[d+1] * n, 0, 32767, "route z")
-        route[i] = {dir = d, count = n}
+        route[i] = {dir = d, count = n, run = action.run == true}
     end
     if loop and (x ~= x0 or z ~= z0) then
-        error(("Loop ends at (%d, %d). Return to (%d, %d) or use Move.sequence."):format(x, z, x0, z0), 2)
+        error(("Loop ends at (%d, %d). Return to (%d, %d) or use Move.sequence."):format(x, z, x0, z0), 3)
     end
-    defined = true
-    x, z = x0, z0
-    local at, remaining, delay, facing, active = 1, 0, 0, 1, false
+    return {steps = route, loop = loop, at = 1, done = 0}
+end
+
+local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP, LEGACY = 0,1,2,3,4,5,6,7,8
+local OK, MOVING = 0, 5
+local reasons = {"blocked", "busy", "stale", "full", "moving"}
+local actors, serial = {}, 0
+
+local function request(a, op, dir, run, x, z)
+    if actors[a.id] ~= a then return "stale" end
+    local status, _, _, facing, gx, gy, gz = sdk.Actor(op, a.token, dir, run and 1 or 0, x, z)
+    if status == 3 or op == STOP then actors[a.id] = nil end
+    if status == OK or status == MOVING then
+        a.x, a.y, a.z, a.dir = gx, gy, gz, facing
+    end
+    return reasons[status]
+end
+
+local function start(a, route)
+    a.route, a.paused, a.result = route, false, nil
+    return true
+end
+
+local function attach(id, op, key, dir, x, z)
+    assert(type(id) == "string" and #id > 0 and #id <= 64, "expected NPC id (1..64 bytes)")
+    if game.GetNPC(id) then return nil, "duplicate" end
+    local status, token, object, facing, gx, gy, gz = sdk.Actor(op, key, dir, 0, x, z)
+    if status ~= OK then return nil, reasons[status] end
+    local a = {id=id, token=token, object=object, x=gx, y=gy, z=gz, dir=facing,
+               kind=op == NATIVE and "native" or "avatar", zone=sdk.Zone(), sprite=key}
+    actors[id] = a
+    local ref = {}
+    a.ref = ref
+    function ref:IsValid()
+        return request(a, READ) ~= "stale"
+    end
+    function ref:Inspect()
+        local err = request(a, READ)
+        if err and err ~= "moving" then return nil, err end
+        local r = a.route
+        return {id=id, kind=a.kind, object=object, zone=a.zone, x=a.x, y=a.y, z=a.z, dir=a.dir,
+                state=a.paused and "paused" or (r and "playing" or a.result or "idle"),
+                step=r and r.at, completed=r and r.done, moving=err == "moving"}
+    end
+    function ref:Play(plan)
+        local err = request(a, READ)
+        if err then return false, err end
+        return start(a, compile(plan, a.x, a.z))
+    end
+    function ref:Run(direction, tiles)
+        return self:Play(game.Move.sequence({game.Move.run(direction, tiles)}))
+    end
+    function ref:Face(direction)
+        local err = request(a, FACE, integer(direction, 0, 3, "direction"))
+        return not err, err
+    end
+    function ref:Teleport(tx, tz)
+        local err = request(a, TELEPORT, a.dir, false, integer(tx, 0, 32767, "x"), integer(tz, 0, 32767, "z"))
+        if not err then a.route, a.paused, a.result = nil, false, nil end
+        return not err, err
+    end
+    local function pause(value)
+        if not ref:IsValid() then return false, "stale" end
+        if not a.route then return false, "idle" end
+        a.paused = value
+        return true
+    end
+    function ref:Pause() return pause(true) end
+    function ref:Resume() return pause(false) end
+    function ref:Stop()
+        local err = request(a, STOP)
+        if not err then a.stopped = true end
+        return not err, err
+    end
+    function ref:On(event, callback)
+        assert(event == "movement.done" or event == "sequence.done", "unknown NPC event")
+        assert(type(callback) == "function", "expected callback")
+        a[event] = callback
+    end
+    function ref:Snapshot()
+        local err = request(a, READ)
+        if err then return nil, err end
+        if a.kind ~= "avatar" then return nil, "native" end
+        return string.pack("<c4I2I2I2I2B", "NPC1", a.zone, a.sprite, a.x, a.z, a.dir) .. id
+    end
+    return ref
+end
+
+function game.SpawnNPC(spec)
+    local zone, sprite, x, z = validate(spec)
+    if zone ~= sdk.Zone() then return nil, "zone" end
+    return attach(spec.id, SPAWN, sprite, integer(spec.dir or 1, 0, 3, "direction"), x, z)
+end
+
+function game.RestoreNPC(bytes)
+    if type(bytes) ~= "string" or #bytes < 14 or #bytes > 77 or bytes:sub(1,4) ~= "NPC1" then
+        return nil, "invalid"
+    end
+    local zone, sprite, x, z, dir = string.unpack("<I2I2I2I2B", bytes, 5)
+    if not validSprite(sprite) or x > 32767 or z > 32767 or dir > 3 then return nil, "invalid" end
+    return game.SpawnNPC({zone=zone, sprite=sprite, x=x, z=z, dir=dir, id=bytes:sub(14)})
+end
+
+function game.ControlNPC(id, object)
+    return attach(id, NATIVE, integer(object, 0, 32767, "object"))
+end
+
+function game.GetNPC(id)
+    local a = actors[id]
+    if a and a.ref:IsValid() then return a.ref end
+end
+
+function game.ListNPCs()
+    local list, cursor = {}, 0
+    for _, a in pairs(actors) do
+        if a.kind == "avatar" then list[#list+1] = a.ref:Inspect() end
+    end
+    while true do
+        local status, nextIndex, object, dir, x, y, z = sdk.Actor(NEXT, cursor)
+        if status ~= OK then break end
+        cursor = nextIndex
+        local row = {kind="native", object=object, dir=dir, x=x, y=y, z=z, zone=sdk.Zone()}
+        for _, a in pairs(actors) do
+            if a.kind == "native" and a.object == object then row = a.ref:Inspect() or row end
+        end
+        list[#list+1] = row
+    end
+    return list
+end
+
+local function advance(a)
+    local err = request(a, READ)
+    local r = a.route
+    if err or not r or a.paused then return end
+    local step = r.steps[r.at]
+    if r.pending then
+        r.pending = false
+        r.done = r.done + 1
+    end
+    if r.done < step.count then
+        if step.dir == 4 then
+            r.done = r.done + 1
+            if r.done < step.count then return end
+        else
+            local d = step.dir
+            err = request(a, STEP, d, step.run, a.x + dx[d+1], a.z + dz[d+1])
+            if err == "moving" then r.pending = true; return end
+            if err ~= "blocked" then return end
+        end
+    end
+    -- Commit before notifying. A callback can replace the route or stop its actor.
+    local at, result = r.at, err or "done"
+    local finished = err or (at == #r.steps and not r.loop)
+    if finished then a.route, a.result = nil, result
+    else r.at, r.done = at % #r.steps + 1, 0 end
+    local movement, sequence = a["movement.done"], a["sequence.done"]
+    if movement then movement(a.ref, result, at) end
+    if finished and sequence then sequence(a.ref, result, at) end
+end
+
+local function update()
+    local batch = {}
+    for _, a in pairs(actors) do batch[#batch+1] = a end
+    table.sort(batch, function(a,b) return a.token < b.token end)
+    for _, a in ipairs(batch) do advance(a) end
+end
+
+function game.Patrol(spec)
+    local zone, sprite, x, z = validate(spec)
+    local plan = compile(spec.steps, x, z)
+    serial = serial + 1
+    local id = spec.id or ("patrol-" .. serial)
+    local actor
     return function()
         if sdk.Zone() ~= zone then
-            if active then sdk.PatrolStop(); active = false end
-            return
-        end
-        local status = sdk.Patrol(sprite, facing, x0, z0, x, z)
-        if not status then return end
-        active = true
-        if status == 1 then
-            x, z, at, remaining, delay = x0, z0, 1, 0, 0
-        end
-        if delay > 0 then delay = delay - 1; return end
-        local action = route[at]
-        if not action then return end -- Hold the last tile until the actor respawns.
-        if action.dir == 4 then
-            delay = action.count - 1
-        else
-            facing = action.dir
-            x, z = x + dx[facing+1], z + dz[facing+1]
-            if remaining == 0 then remaining = action.count end
-            remaining = remaining - 1
-            delay = 15 -- one tile at the native avatar walking speed
-        end
-        if remaining == 0 then
-            at = at + 1
-            if loop and at > #route then at = 1 end
+            if actor then actor.ref:Stop(); actor = nil end
+        elseif not actor or (not actor.stopped and not actor.ref:IsValid()) then
+            if attach(id, spec.id and SPAWN or LEGACY, sprite, 1, x, z) then
+                actor = actors[id]
+                start(actor, {steps=plan.steps, loop=plan.loop, at=1, done=0})
+            end
         end
     end
 end
-return game
+return game, update

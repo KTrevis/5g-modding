@@ -288,12 +288,95 @@ end
 - SetTexture accepts `game://ui/icons/bag` or `game://ui/icons/back`.
   The host resolves these at draw time. Missing images draw nothing.
 
+## Field actors
+
+Use a live callback or the F1 console in the mod's tab. The
+[two-avatar example](../../examples/lua/npc-v2/main.lua) runs in zone 391.
+Try these expressions one at a time in its console.
+
+```lua
+Mod.Game.ListNPCs()[1]
+Mod.Game.GetNPC("iris"):Inspect()
+Mod.Game.GetNPC("iris"):Face(1)
+Mod.Game.GetNPC("iris"):Run(2, 1)
+Mod.Game.GetNPC("iris"):Teleport(3, 4)
+```
+
+- `ListNPCs()` returns detached records for native grid actors and this mod's
+  avatars. The player, rail objects and other mods' avatars are excluded.
+  Use `object` to identify a native actor within a zone. Inspecting the list
+  leaves the game's movement routines in control.
+- `SpawnNPC({id="iris", zone=391, sprite=4, x=3, z=4, dir=1})` creates a
+  temporary avatar. `ControlNPC("guide", 0)` takes exclusive control of an
+  idle native object. Both return an actor or `nil, reason`. A mod-local
+  ID is a unique string of 1–64 bytes. There are 32 control slots across
+  mods, including up to 16 avatars shared with the other avatar services.
+  The game reserves eight free field records.
+- `GetNPC(id)` looks up a live reference. `:Inspect()` returns its ID, kind,
+  field object, zone, tile coordinates x/y/z, direction, state, current
+  one-based step, completed tiles or wait ticks and in-flight flag `moving`.
+  Directions 0, 1, 2 and 3 mean up, down, left and right.
+- `:Play(Move.sequence({Move.right(2), Move.wait(30), Move.run(2, 2)}))`
+  replaces a route at a tile boundary. `:Run(dir, tiles)` schedules one run.
+  The runtime advances routes before the mod's frame callback, including
+  routes started from the console. `:Pause()` allows the current tile to
+  finish. `:Resume()` continues. `:Face(dir)` turns the actor. A successful
+  `:Teleport(x, z)` cancels the route.
+- Commands return `true` on acceptance or `false, reason`. Retry `busy` on a
+  quiet field and `moving` at a tile boundary. Spawning, teleporting and
+  each tile command check terrain, height, map boundaries, occupancy and
+  reserved destinations. Teleport checks only the destination. Explicit
+  movement can leave the native AI's roaming radius.
+- `:On("movement.done", callback)` fires once per action, including waits.
+  `:On("sequence.done", callback)` fires once at the end of a one-shot route
+  or when any route blocks. Each listener receives `(actor, result, step)`,
+  where `result` is `"done"` or `"blocked"`. Registering again replaces the
+  listener. A blocked route stops at its last reachable tile. Cancellation
+  and invalidation do not emit completion events.
+- `:Stop()` removes an avatar or returns a native actor at its current tile
+  to the game's movement routine. Game scripts take priority and can revoke
+  native control. Check `:IsValid()` before reuse. Zone changes, save loads,
+  successful reloads and unloading release actors. A rejected reload leaves
+  the live instance and its actors intact.
+
+### Optional per-save avatar state
+
+By default the SDK stores nothing. At a tile boundary, `:Snapshot()` returns
+a binary string with the avatar ID, sprite, zone, tile and facing. Native
+actors, callbacks and route progress are excluded. For a mod that dedicates
+its entire storage payload to one avatar, these operations save and restore
+it on separate runs.
+
+```lua
+-- In a live callback, e.g. after sequence.done
+local iris = Mod.Game.GetNPC("iris")
+local bytes = iris and iris:Snapshot()
+if bytes then assert(Mod.Storage.Store(bytes)) end
+
+-- On a later run, once the saved zone is ready
+local saved = Mod.Storage.Load()
+if saved and #saved > 0 then
+    local actor, reason = Mod.Game.RestoreNPC(saved)
+    if not actor then print(reason) end
+end
+```
+
+Restore checks the zone, ID and destination again. Handle `zone`, `busy`,
+`duplicate`, `blocked`, `invalid` and `full` before retrying. To keep other
+mod data, include length-prefixed snapshots in the mod's own save format.
+See [Persistence](#persistence) for the shared 64 KiB limit.
+
+Run `python3 tests/lua_npc.py --game "$GAME" --data "$DATA" --save "$SAVE"`
+with a window-capable development build and the zone 391 demo save. The
+test uses a private profile, warps to zone 390, then restarts the game.
+
 ## Field patrols
 
-Use one temporary, non-blocking avatar per Lua mod. The sprite is a field
-object code. Coordinates are absolute tiles in the specified zone. The
-route can repeat or play once. It does not check walls, other
-characters or map boundaries. Use a clear strip of level ground.
+Each patrol creates its own temporary avatar. Give it an explicit `id` to
+enable collisions. Anonymous patrols use `patrol-1`, `patrol-2`, etc. in
+declaration order and retain the original non-blocking behavior. Use a
+clear strip of level ground for these routes. The sprite is a field object
+code. Coordinates are absolute tiles in the specified zone.
 
 ```lua
 local Move = Mod.Game.Move
@@ -317,8 +400,7 @@ Call the returned function once in your existing frame handler if you
 already have one. Walk counts are tiles. Wait counts are game ticks.
 Use `up` and `down` for the Z axis. A successful reload restarts at the
 origin. Invalid routes fail at load time and keep the last valid patrol.
-The avatar has no dialogue or collision and does not control an existing
-story character. See `sdk/lua/types/patrol.lua` for the editor types.
+Patrol avatars have no dialogue. See `sdk/lua/types/patrol.lua` for the editor types.
 
 
 ## In-game Lua console

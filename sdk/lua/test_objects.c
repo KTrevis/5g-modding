@@ -63,8 +63,12 @@ static int add(u16 id, u16 n) { CHECK(id == 4); quantity += n; return 0; }
 static int data(u16 id, u32 field, u32 *out) { *out = id + field; return 0; }
 u32 bw_limit_get(int id) { (void)id; return 700; }
 
-static u16 zone(void) { return 391; }
-static int frames, stops, once;
+static u16 map = 391;
+static u16 zone(void) { return map; }
+static int frames, stops, once, active, native;
+static char storage[80];
+static size_t stored;
+static struct Actor { int live, x, z, dir, moving; } actors[4];
 static const BwModState state = {
     .zone = zone,
     .party_count = one, .party_ref = party, .party_get = get, .party_set = set,
@@ -80,18 +84,59 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
-    case LUA_PATROL:
-        CHECK(r->args[0] == 4 && r->position[0] == 3 && r->position[2] == 6);
-        if (once) {
-            CHECK(r->args[2] == 3);
-            CHECK(r->args[3] == (frames == 0 ? 6 : frames <= 16 ? 7 : 8));
-        } else {
-            CHECK(r->args[2] == (frames % 34 >= 1 && frames % 34 <= 18 ? 4 : 3));
-            CHECK(r->args[3] == 6);
-        }
-        r->result = frames++ == 0 ? 1 : 2;
+    case LUA_LOAD:
+        memcpy(bytes, storage, stored);
+        r->result = stored;
         return 1;
-    case LUA_PATROL_STOP: stops++; return 1;
+    case LUA_STORE:
+        CHECK((size_t)r->args[0] <= sizeof storage);
+        stored = r->args[0];
+        memcpy(storage, bytes, stored);
+        return 1;
+    case LUA_ACTORS_CLEAR:
+        memset(actors, 0, sizeof actors);
+        active = native = 0;
+        stops++;
+        return 1;
+    case LUA_ACTOR: {
+        int op = r->args[0], k = r->args[1];
+        if (op == ACTOR_NEXT) {
+            if (k) { r->result = ACTOR_STALE; return 1; }
+            r->args[1] = 1;
+            r->args[2] = 12;
+            return 1;
+        }
+        if (op == ACTOR_SPAWN || op == ACTOR_NATIVE || op == ACTOR_LEGACY) {
+            if (op == ACTOR_NATIVE) { CHECK(k == 12 && !native); native++; }
+            for (k = 1; k < 4 && actors[k].live; k++) {}
+            CHECK(k < 4);
+            actors[k] = (struct Actor){1, r->position[0], r->position[2], r->args[2], 0};
+            active++;
+            r->args[1] = k;
+        }
+        CHECK(k > 0 && k < 4);
+        struct Actor *a = &actors[k];
+        if (!a->live || map != 391) { r->result = ACTOR_STALE; return 1; }
+        if (op == ACTOR_STOP) { active--; a->live = 0; return 1; }
+        if (op == ACTOR_FACE) a->dir = r->args[2];
+        if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
+            if (r->position[0] == 9) { r->result = ACTOR_BLOCKED; return 1; }
+            a->x = r->position[0];
+            a->z = r->position[2];
+            if (op == ACTOR_STEP) {
+                frames++;
+                if (once) CHECK(a->z == frames + 6 && a->x == 3);
+                a->moving = 1;
+                r->result = ACTOR_MOVING;
+            }
+        } else if (op == ACTOR_READ && a->moving) {
+            a->moving = 0;
+        }
+        r->args[3] = a->dir;
+        r->position[0] = a->x;
+        r->position[2] = a->z;
+        return 1;
+    }
 #include "services.inc"
     default: return lua_access(&m->host, id, r, bytes);
     }
@@ -167,13 +212,14 @@ int main(void)
           "steps=M.loop({M.right(1),M.wait(2),M.left(1)})}))", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 25; ++i) bw_lua_tick();
-    CHECK(frames == 25);
+    CHECK(active == 1 && frames > 2);
+    int before = frames;
     f = fopen("main.lua", "wb");
     CHECK(f);
     fputs("Mod.Game.Patrol({zone=391,sprite=4,x=3,z=6,steps={Mod.Game.Move.up(1)}})", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 12; ++i) bw_lua_tick();
-    CHECK(frames == 37 && stops == 0);
+    CHECK(frames > before && active == 1 && stops == 0 && bw_lua_error(0));
     bw_lua_stop(0);
     CHECK(stops == 1 && !bw_lua_error(0));
     frames = 0;
@@ -185,9 +231,53 @@ int main(void)
           "steps=M.sequence({M.down(2)})}))", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 100; ++i) bw_lua_tick();
-    CHECK(frames == 100 && !bw_lua_error(0));
+    CHECK(frames == 2 && actors[1].z == 8 && !bw_lua_error(0));
     bw_lua_stop(0);
     CHECK(stops == 2);
+    once = 0;
+    f = fopen("main.lua", "wb");
+    CHECK(f);
+    fputs("local G, M = Mod.Game, Mod.Game.Move\n"
+          "local a,b,n,t,ms,ss=nil,nil,nil,0,0,0\n"
+          "Mod.OnFrame(function() t=t+1\n"
+          " if t==1 then\n"
+          "  a=assert(G.SpawnNPC{id='a',zone=391,sprite=4,x=7,z=6})\n"
+          "  b=assert(G.SpawnNPC{id='b',zone=391,sprite=1,x=2,z=4})\n"
+          "  n=assert(G.ControlNPC('c',G.ListNPCs()[3].object))\n"
+          "  assert(n:Face(2) and n:Inspect().dir==2 and not n:Snapshot())\n"
+          "  assert(a:Run(3,2) and b:Play(M.sequence{M.down(1),M.wait(2)}))\n"
+          "  assert(b:Pause() and G.GetNPC('b')==b)\n"
+          "  a:On('movement.done',function(_,r) assert(r=='blocked'); ms=ms+1 end)\n"
+          "  a:On('sequence.done',function(_,r) assert(r=='blocked'); ss=ss+1 end)\n"
+          " elseif t==4 then\n"
+          "  assert(a:Inspect().x==8 and b:Inspect().z==4 and b:Resume())\n"
+          "  assert(not a:Teleport(9,4) and a:Teleport(5,5) and a:Face(3))\n"
+          "  assert(Mod.Storage.Store(a:Snapshot()) and a:Stop() and not a:IsValid())\n"
+          "  local restored=assert(G.RestoreNPC(Mod.Storage.Load()))\n"
+          "  assert(restored:Inspect().x==5 and restored:Inspect().dir==3 and not a:Stop())\n"
+          " elseif t==10 then\n"
+          "  assert(ms==1 and ss==1 and b:Inspect().state=='done' and b:Inspect().z==5)\n"
+          "  Mod.GetString('done')\n"
+          " elseif t==11 then assert(not b:IsValid() and not n:Face(0)); Mod.GetString('done')\n"
+          "  a=assert(G.RestoreNPC(Mod.Storage.Load()))\n"
+          " elseif t==12 then assert(not a:IsValid()); Mod.GetString('done') end\n"
+          "end)", f);
+    CHECK(!fclose(f));
+    for (int i = 0; i < 10; ++i) bw_lua_tick();
+    CHECK(done == 2 && active == 3 && native && !bw_lua_error(0));
+    CHECK(bw_lua_event(BW_EVENT_SAVE_LOAD, NULL));
+    bw_lua_event(BW_EVENT_SAVE_LOAD, &load.h);
+    CHECK(!active && !native);
+    bw_lua_tick();
+    CHECK(done == 3 && active == 1 && !bw_lua_error(0));
+    map++;
+    bw_lua_tick();
+    CHECK(done == 4 && !bw_lua_error(0));
+    f = fopen("main.lua", "wb");
+    CHECK(f && fputs("assert(not Mod.Game.GetNPC('b'))", f) >= 0 && !fclose(f));
+    for (int i = 0; i < 12; ++i) bw_lua_tick();
+    CHECK(!active && !native && stops == 4 && !bw_lua_error(0));
+    bw_lua_stop(0);
     CHECK(!remove("main.lua"));
     return 0;
 }
