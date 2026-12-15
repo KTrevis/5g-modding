@@ -50,6 +50,201 @@ static BwLuaAttach attach;
 static void (*detach)(void *);
 static u32 tick;
 
+enum { LOG_CAPACITY = 256 };
+static BwLuaLog entries[LOG_CAPACITY];
+static unsigned next_entry, entry_count;
+
+const BwLuaLog *bw_lua_log(unsigned age)
+{
+    if (age >= entry_count) return NULL;
+    return &entries[(next_entry + LOG_CAPACITY - 1 - age) % LOG_CAPACITY];
+}
+
+const char *bw_lua_name(u32 slot)
+{
+    return slot < BW_MOD_LOADER_MAX && slots[slot].watch ? slots[slot].name : NULL;
+}
+
+static void record(u32 slot, int level, const char *context, const char *text)
+{
+    BwLuaLog *entry = &entries[next_entry];
+    next_entry = (next_entry + 1) % LOG_CAPACITY;
+    if (entry_count < LOG_CAPACITY) ++entry_count;
+    entry->slot = slot;
+    entry->level = level;
+    snprintf(entry->name, sizeof entry->name, "%s", slots[slot].name);
+    snprintf(entry->text, sizeof entry->text, "%s%s", context, text);
+}
+
+static void append(char *buf, size_t cap, const char *s)
+{
+    size_t n = strlen(buf);
+    if (n < cap-1) snprintf(buf+n, cap-n, "%.*s", (int)(cap-n-1), s);
+}
+
+static int console_print(lua_State *L)
+{
+    u32 slot = (u32)lua_tointeger(L, lua_upvalueindex(1));
+    char buf[640] = {0};
+    int count = lua_gettop(L);
+    for (int j = 1; j <= count; ++j) {
+        size_t len;
+        const char *s = luaL_tolstring(L, j, &len);
+        if (j > 1) {
+            fputc('\t', stdout);
+            append(buf, sizeof buf, "  ");
+        }
+        fwrite(s, 1, len, stdout);
+        append(buf, sizeof buf, s);
+        lua_pop(L, 1);
+    }
+    puts("");
+    fflush(stdout);
+    luaL_where(L, 1);
+    record(slot, BW_LUA_INFO, lua_tostring(L, -1), buf);
+    return 0;
+}
+
+/* Show flat session values without following cycles or calling __tostring. */
+static void value(lua_State *L, int index, char *out, size_t cap)
+{
+    int type = lua_type(L, index);
+    if (type == LUA_TNUMBER || type == LUA_TSTRING) {
+        lua_pushvalue(L, index);
+        append(out, cap, lua_tostring(L, -1));
+        lua_pop(L, 1);
+    } else if (type == LUA_TBOOLEAN) {
+        append(out, cap, lua_toboolean(L, index) ? "true" : "false");
+    } else append(out, cap, lua_typename(L, type));
+}
+
+typedef struct {
+    const char *source;
+    char result[720];
+} Command;
+
+static int evaluate(lua_State *L)
+{
+    Command *cmd = lua_touserdata(L, 1);
+    char expr[BW_LUA_INPUT + 8];
+    snprintf(expr, sizeof expr, "return %s", cmd->source);
+    int status = luaL_loadbufferx(L, expr, strlen(expr), "=console", "t");
+    if (status == LUA_ERRSYNTAX) {
+        lua_pop(L, 1);
+        status = luaL_loadbufferx(L, cmd->source, strlen(cmd->source), "=console", "t");
+    }
+    if (status) return lua_error(L);
+    lua_call(L, 0, LUA_MULTRET);
+    luaL_checkstack(L, 4, "console");
+    char *out = cmd->result;
+    size_t cap = sizeof cmd->result;
+    if (lua_gettop(L) == 1) append(out, cap, "OK");
+    for (int j = 2; j <= lua_gettop(L) && strlen(out) < cap-1; ++j) {
+        if (j > 2) append(out, cap, ", ");
+        if (!lua_istable(L, j)) {
+            value(L, j, out, cap);
+            continue;
+        }
+        append(out, cap, "{");
+        lua_pushnil(L);
+        int n = 0;
+        while (lua_next(L, j)) {
+            if (++n > 32) {
+                append(out, cap, ", ...");
+                lua_pop(L, 2);
+                break;
+            }
+            if (n > 1) append(out, cap, ", ");
+            value(L, -2, out, cap);
+            append(out, cap, "=");
+            value(L, -1, out, cap);
+            lua_pop(L, 1);
+        }
+        append(out, cap, "}");
+    }
+    return 0;
+}
+
+int bw_lua_eval(u32 slot, const char *source)
+{
+    if (slot >= BW_MOD_LOADER_MAX || !source || strlen(source) >= BW_LUA_INPUT) return 0;
+    Instance *i = slots[slot].live;
+    record(slot, BW_LUA_COMMAND, "> ", source);
+    if (!i || i->bindings.busy) {
+        record(slot, BW_LUA_ERROR, "console: ", "No available Lua state");
+        return 0;
+    }
+    lua_State *L = i->L;
+    Command cmd = {.source = source};
+    i->bindings.busy = 1;
+    bw_lua_budget(L);
+    lua_pushcfunction(L, evaluate);
+    lua_pushlightuserdata(L, &cmd);
+    int status = lua_pcall(L, 1, 0, 0);
+    i->bindings.busy = 0;
+    if (status) {
+        const char *s = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "Lua error";
+        record(slot, BW_LUA_ERROR, "command: ", s);
+        lua_pop(L, 1);
+    } else record(slot, BW_LUA_COMMAND, "= ", cmd.result);
+    return !status;
+}
+
+static int complete(lua_State *L)
+{
+    char *input = lua_touserdata(L, 1);
+    char *start = input + strlen(input);
+    while (start > input && strchr("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.", start[-1])) --start;
+    if (strncmp(start, "Mod.", 4)) {
+        if (*start && !strncmp("Mod.", start, strlen(start)) && start-input+4 < BW_LUA_INPUT)
+            strcpy(start, "Mod.");
+        return 0;
+    }
+    lua_pushglobaltable(L);
+    char *dot;
+    while ((dot = strchr(start, '.'))) {
+        lua_pushlstring(L, start, dot-start);
+        if (lua_rawget(L, -2) != LUA_TTABLE) return 0;
+        lua_remove(L, -2);
+        start = dot+1;
+    }
+    char prefix[128] = {0}, choices[512] = {0};
+    int matches = 0;
+    lua_pushnil(L);
+    while (lua_next(L, -2)) {
+        if (lua_type(L, -2) == LUA_TSTRING) {
+            const char *key = lua_tostring(L, -2);
+            if (!strncmp(key, start, strlen(start)) && strlen(key) < sizeof prefix) {
+                if (!matches++) strcpy(prefix, key);
+                else {
+                    size_t n = 0;
+                    while (prefix[n] && prefix[n] == key[n]) ++n;
+                    prefix[n] = 0;
+                }
+                append(choices, sizeof choices, key);
+                append(choices, sizeof choices, "  ");
+            }
+        }
+        lua_pop(L, 1);
+    }
+    if (matches && start-input+strlen(prefix) < BW_LUA_INPUT) strcpy(start, prefix);
+    if (matches > 1) record((u32)lua_tointeger(L, 2), BW_LUA_COMMAND, "Tab: ", choices);
+    return 0;
+}
+
+int bw_lua_complete(u32 slot, char input[BW_LUA_INPUT])
+{
+    Instance *i = slot < BW_MOD_LOADER_MAX ? slots[slot].live : NULL;
+    if (!i || i->bindings.busy || !input) return 0;
+    lua_State *L = i->L;
+    lua_pushcfunction(L, complete);
+    lua_pushlightuserdata(L, input);
+    lua_pushinteger(L, slot);
+    if (!lua_pcall(L, 2, 0, 0)) return 1;
+    lua_pop(L, 1);
+    return 0;
+}
+
 const BwLuaError *bw_lua_error(u32 slot)
 {
     if (slot >= BW_MOD_LOADER_MAX || !slots[slot].error.title[0]) return NULL;
@@ -62,6 +257,9 @@ void bw_lua_report(u32 slot, lua_State *L, const char *phase)
     const char *message = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "Lua error";
     snprintf(s->error.title, sizeof s->error.title, "Lua error | %s | %s", s->name, phase);
     snprintf(s->error.message, sizeof s->error.message, "%s", message);
+    char context[160];
+    snprintf(context, sizeof context, "%s: ", phase);
+    record(slot, BW_LUA_ERROR, context, message);
     fprintf(stderr, "%s: %s\n", s->error.title, message);
 }
 
@@ -135,7 +333,10 @@ static void *limited_alloc(void *ud, void *ptr, size_t old, size_t size)
 
 static void timeout(lua_State *L, lua_Debug *debug)
 {
-    (void)debug;
+    if (lua_getinfo(L, "Sl", debug) && debug->currentline > 0) {
+        lua_pushfstring(L, "%s:%d: Lua script instruction limit", debug->short_src, debug->currentline);
+        lua_error(L);
+    }
     luaL_error(L, "Lua script instruction limit");
 }
 
@@ -371,6 +572,9 @@ static int initialize(lua_State *L)
     lua_pushlightuserdata(L, i);
     lua_pushcclosure(L, require_local, 1);
     lua_setglobal(L, "require");
+    lua_pushinteger(L, i->bindings.slot);
+    lua_pushcclosure(L, console_print, 1);
+    lua_setglobal(L, "print");
     lua_newtable(L);
     if (attach) i->context = attach(L);
     lua_pushstring(L, i->mod->name);

@@ -45,7 +45,7 @@ const char *lua_command(int kind)
     c.ox = c.oy = 0;
     c.clip = (EidosUiRect){cmd.clip[0], cmd.clip[1], cmd.clip[2], cmd.clip[3]};
     if (kind == LUA_PANEL)
-        ui_panel(&c, cmd.x, cmd.y, cmd.w, cmd.h, 0, 4, UI_BODY, UI_EDGE, 240);
+        ui_panel(&c, cmd.x, cmd.y, cmd.w, cmd.h, 0, 4, cmd.color, cmd.shadow, cmd.scale);
     if (kind == LUA_LABEL)
         ui_text(&c, cmd.x, cmd.y, cmd.text, cmd.color, cmd.shadow, cmd.font, cmd.scale);
     if (kind == LUA_IMAGE) {
@@ -76,4 +76,12 @@ int lua_service_call(u32 slot, int id)
     int ok = bw_lua_service(slot, id, &local, storage);
     request = local;
     return ok;
+}
+
+#include "console.h"
+BW_WASM_IMPORT(lua_input) int host_lua_input(int action, int x, int y, const char *text);
+
+int lua_console_input(int action, int x, int y, const char *text)
+{
+    return host_lua_input(action, x, y, text);
 }

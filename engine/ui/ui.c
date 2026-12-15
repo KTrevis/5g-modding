@@ -30,6 +30,7 @@
 #include "kit.h"
 #ifdef EIDOS_LUA_UI
 #include "../lua_ui/overlay.h"
+#include "../lua_ui/console.h"
 #endif
 #include "popup.h"
 
@@ -4733,7 +4734,12 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
 
             memcpy(tbuf, g_us_type, sizeof tbuf);
             memset(g_us_type, 0, sizeof g_us_type);
-            f.text = tbuf;
+#ifdef EIDOS_LUA_UI
+            if (lua_console_input(CONSOLE_QUERY, 0, 0, NULL))
+                lua_console_input(CONSOLE_TEXT, 0, 0, tbuf);
+            else
+#endif
+                f.text = tbuf;
         }
         if (ui_getenv("EIDOS_UI_TRACE") != NULL) {
             fprintf(stderr, "eidos: ui trace %u run %s\n", (unsigned)in->frame, r->name);

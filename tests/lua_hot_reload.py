@@ -1,5 +1,6 @@
 """Run an opt-in Pokemon Black smoke test on copies of a zone 391 save and both mods."""
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -46,13 +47,39 @@ Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
     cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
            "--mod", f"{temp / 'session-clock'};{temp / 'patrol'}", "--volume", "0",
            "--frames", "1320", "--screenshot", "910,1060,1250", "--screenshot-dir", temp]
-    if args.window:
+    env = os.environ.copy()
+    if args.console:
+        script = temp / "console.txt"
+        script.write_text("""wait field 10
+pckey F1
+type Mod.Session
+pckey Return
+pckey F2
+type Mod.Session
+pckey Return
+type $BAD_SYNTAX
+pckey Return
+type $LOOP
+pckey Return
+type 41+1
+pckey Return
+shot console
+pckey Escape
+frames 355
+pckey F1
+shot rejected
+pckey Escape
+play
+""")
+        env.update(EIDOS_UI_SCRIPT=str(script), EIDOS_LUA_TRACE="1",
+                   BAD_SYNTAX="local =", LOOP="while true do end")
+    if args.window or args.console:
         cmd.extend(["--window", "--windowed", "--layout", "one"])
     for frame in range(40, 531, 35):
         cmd.extend(["--press", f"A@{frame}:4"])
     log = temp / "game.log"
     with log.open("wb") as stream:
-        game = subprocess.Popen(cmd, cwd=temp, stdout=stream, stderr=subprocess.STDOUT)
+        game = subprocess.Popen(cmd, env=env, cwd=temp, stdout=stream, stderr=subprocess.STDOUT)
         try:
             def checkpoint(frame):
                 deadline = time.monotonic() + 60
@@ -75,6 +102,16 @@ Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
                 game.kill()
                 game.wait()
     output = log.read_text(errors="replace")
+    if args.console:
+        labels = [line.split(" = ", 1)[-1] for line in output.splitlines() if line.startswith("Lua UI: label")]
+        for marker in ("[Patrol] = {}", "[Session Clock] = {ticks=", "console:1: <name>", "instruction limit",
+                       "Reload failed: main.lua:2:",
+                       "= 42", "! 1   F1"):
+            if not any(marker in line for line in labels):
+                raise RuntimeError(f"Missing console output {marker!r}")
+        if "! 1   F1" in output.split("patrol-recovered\treload")[-1]:
+            raise RuntimeError("Alert still visible after recovery")
+        output = "\n".join(line for line in output.splitlines() if not line.startswith("Lua UI: label"))
     expected = ["patrol-load\tload", "main.lua:2: Loop ends at (3, 7)", "old-patrol-alive", "clock\t1000\t1000\t391",
                 "patrol-recovered\treload", "patrol-unload\treload", "clock\t1200\t1200\t391"]
     for marker in expected:
@@ -89,6 +126,7 @@ def main():
     parser.add_argument("--game", type=Path, default=ROOT / "build-play/run/host/eidos")
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--save", type=Path, required=True)
+    parser.add_argument("--console", action="store_true", help="Exercise the interactive console in a window")
     parser.add_argument("--window", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="eidos-reload-") as directory:

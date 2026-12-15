@@ -10,6 +10,10 @@ static char last[64];
 
 int bw_mod_loader_lua(u32 slot, BwModLua *out)
 {
+    if (slot == 1) {
+        *out = (BwModLua){1, "./second.lua", ".", "Second", "second", NULL, NULL};
+        return 1;
+    }
     if (slot) return 0;
     *out = (BwModLua){1, "./main.lua", ".", "Counter", "counter",
         "{\"id\":\"clock\",\"settings\":{\"step\":3,\"enabled\":false},\"dependencies\":[\"core\"]}",
@@ -33,6 +37,7 @@ static void write_file(const char *name, const char *text)
 
 int main(void)
 {
+    write_file("second.lua", "Mod.Session.count = 42\nprint('ready', Mod.Session.count)");
     write_file("main.lua", "assert(not Game and not SDK and not UIParent and not CreateFrame and not Mod.UI)\n"
         "local step = require('step') * Mod.Settings.step\n"
         "if Mod.Manifest.settings.step ~= 3 or Mod.Settings.enabled ~= false or "
@@ -47,11 +52,25 @@ int main(void)
         "end)\n");
     write_file("step.lua", "return 1");
     bw_lua_sync(0);
+    CHECK(bw_lua_log(0)->slot == 1 && strstr(bw_lua_log(0)->text, "second.lua:2: ready  42"));
+    CHECK(bw_lua_eval(1, "Mod.Session") && strstr(bw_lua_log(0)->text, "{count=42}"));
+    CHECK(bw_lua_eval(0, "Mod.Session.count, false, 3") && !strcmp(bw_lua_log(0)->text, "= nil, false, 3"));
+    CHECK(bw_lua_eval(1, "Mod.Session.count = 43"));
+    CHECK(bw_lua_eval(1, "return Mod.Session.count") && !strcmp(bw_lua_log(0)->text, "= 43"));
+    CHECK(bw_lua_eval(0, "assert(not os and not io and not debug and not load and not pcall)"));
+    CHECK(!bw_lua_eval(0, "local =") && strstr(bw_lua_log(0)->text, "console:1:"));
+    CHECK(!bw_lua_eval(0, "while true do end") && strstr(bw_lua_log(0)->text, "console:1: Lua script instruction limit"));
+    CHECK(!bw_lua_eval(0, "string.rep('x', 5000000)") && bw_lua_log(0)->level == BW_LUA_ERROR);
+    CHECK(!bw_lua_error(0) && bw_lua_eval(0, "2+2") && !strcmp(bw_lua_log(0)->text, "= 4"));
+    char input[BW_LUA_INPUT] = "print(Mod.Game.Mov";
+    CHECK(bw_lua_complete(0, input) && !strcmp(input, "print(Mod.Game.Move"));
     for (int j = 0; j < 11; j++) bw_lua_tick();
     CHECK(calls == 11 && !strcmp(last, "counter11"));
     write_file("step.lua", "Mod.Session.count = 999; return require('../external')");
     bw_lua_tick();
     CHECK(calls == 12 && !strcmp(last, "counter12"));
+    CHECK(bw_lua_eval(0, "Mod.Session.count") && !strcmp(bw_lua_log(0)->text, "= 12"));
+    CHECK(bw_lua_error(0) && strstr(bw_lua_log(2)->text, "Reload failed: step.lua:1:"));
     write_file("step.lua", "return 5");
     for (int j = 0; j < 12; j++) bw_lua_tick();
     CHECK(calls == 24 && !strcmp(last, "counter28"));
@@ -78,6 +97,9 @@ int main(void)
     bw_lua_stop(0);
     bw_lua_stop(0);
     CHECK(calls == 26 && !strcmp(last, "stop") && !bw_lua_error(0));
+    bw_lua_stop(1);
+    CHECK(!bw_lua_eval(1, "42"));
+    CHECK(!remove("second.lua"));
     CHECK(!remove("main.lua") && !remove("step.lua"));
     return 0;
 }

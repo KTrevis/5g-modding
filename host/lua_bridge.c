@@ -111,8 +111,8 @@ void ui_clip(EidosUiCtx *c, int x, int y, int w, int h)
 
 void ui_panel(EidosUiCtx *c, int x, int y, int w, int h, int cut, int corner, u32 fill, u32 edge, int a)
 {
-    (void)cut; (void)corner; (void)fill; (void)edge; (void)a;
-    LuaPaint cmd = {.x=x, .y=y, .w=w, .h=h};
+    (void)cut; (void)corner;
+    LuaPaint cmd = {.x=x, .y=y, .w=w, .h=h, .color=fill, .shadow=edge, .scale=a};
     send_command(LUA_PANEL, &cmd, c);
 }
 
@@ -182,4 +182,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         memcpy(bytes, buf, r->result);
     }
     return 1;
+}
+
+#include "../engine/lua_ui/console.h"
+u32 w2c_eidos_lua_input(struct w2c_eidos *e, u32 action, u32 x, u32 y, u32 text)
+{
+    (void)e;
+    return lua_console_input(action, (int)x, (int)y, module_string(text));
 }
