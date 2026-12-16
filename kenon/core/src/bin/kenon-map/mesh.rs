@@ -78,17 +78,111 @@ impl Mesh {
         }
     }
 
-    fn tree(&mut self, x: f32, z: f32) {
+    // Octagonal contours keep the ledge continuous around the clipped corners.
+    fn cave(&mut self, x: f32, z: f32) {
+        let contour = |inset: f32, y: f32, cut: f32| {
+            let (l, r) = (x + inset, x + 8. - inset);
+            let (n, s) = (z + inset, z + 6. - inset);
+            [
+                [l + cut, y, s],
+                [r - cut, y, s],
+                [r, y, s - cut],
+                [r, y, n + cut],
+                [r - cut, y, n],
+                [l + cut, y, n],
+                [l, y, n + cut],
+                [l, y, s - cut],
+            ]
+        };
+        let base = contour(0., 0., 0.5);
+        let ledge = contour(0.375, 1.875, 0.375);
+        let upper = contour(1.125, 1.875, 0.375);
+        let summit = contour(1.5, 3.125, 0.375);
+        for (lower, higher, material, height, start) in [
+            (base, ledge, "yamagake01", 32., 1),
+            (ledge, upper, "gake_futa", 12., 0),
+            (upper, summit, "yamagake01", 24., 0),
+        ] {
+            for i in start..8 {
+                let j = (i + 1) % 8;
+                let [a, b] = [lower[i], lower[j]];
+                let width = (b[0] - a[0]).hypot(b[2] - a[2]);
+                self.quad(material, [a, b, higher[j], higher[i]], width * 16., height);
+            }
+        }
+
+        // Leave the opening in the south wall and recess the shadow behind it.
+        // Lift the threshold above the grass plane to avoid depth fighting.
+        let left = [x + 3.875, 0.03125, z + 6.];
+        let right = [x + 5.125, 0.03125, z + 6.];
+        let lintel_l = [x + 3.875, 1.875, z + 5.625];
+        let lintel_r = [x + 5.125, 1.875, z + 5.625];
+        self.quad("yamagake01", [base[0], left, lintel_l, ledge[0]], 54., 32.);
+        self.quad("yamagake01", [right, base[1], ledge[1], lintel_r], 38., 32.);
+        let mouth = [
+            left,
+            right,
+            [x + 5.125, 1.25, z + 5.75],
+            [x + 4.875, 1.625, z + 5.675],
+            [x + 4.125, 1.625, z + 5.675],
+            [x + 3.875, 1.25, z + 5.75],
+        ];
+        let arch_l = [x + 4.125, 1.875, z + 5.625];
+        let arch_r = [x + 4.875, 1.875, z + 5.625];
+        self.quad(
+            "yamagake01",
+            [mouth[5], mouth[4], arch_l, lintel_l],
+            4.,
+            10.,
+        );
+        self.quad("yamagake01", [mouth[4], mouth[3], arch_r, arch_l], 12., 4.);
+        self.quad(
+            "yamagake01",
+            [mouth[3], mouth[2], lintel_r, arch_r],
+            4.,
+            10.,
+        );
+        self.floor("gake01a2", x + 3.875, z + 5.8125, 0.0625, 1.25, 0.1875);
+        let back = mouth.map(|[u, y, _]| [u, y, z + 5.25]);
+        for i in 0..6 {
+            let j = (i + 1) % 6;
+            self.quad(BACKDROP, [mouth[i], mouth[j], back[j], back[i]], 16., 12.);
+        }
+        self.quad(BACKDROP, [back[0], back[1], back[2], back[5]], 16., 16.);
+        self.quad(BACKDROP, [back[5], back[2], back[3], back[4]], 16., 16.);
+
+        self.floor("gake_futa", x + 1.5, z + 1.875, 3.125, 5., 2.25);
+        for [a, b, c, d] in [[0, 1, 2, 7], [6, 3, 4, 5]] {
+            self.quad(
+                "gake_futa",
+                [summit[a], summit[b], summit[c], summit[d]],
+                80.,
+                6.,
+            );
+        }
+    }
+
+    fn tree(&mut self, x: f32, z: f32, width: f32) {
         // Crossed vertical sheets and horizontal crowns, like ki02 on Route 1.
-        self.floor("ki02c", x, z, 0.0625, 2., 2.);
-        self.floor("ki02bx", x, z, 1.375, 2., 2.);
-        self.floor("ki02dx", x, z, 2.90625, 2., 2.);
+        for (mat, y) in [("ki02c", 0.0625), ("ki02bx", 1.375), ("ki02dx", 2.90625)] {
+            self.quad(
+                mat,
+                [
+                    [x, y, z + 2.],
+                    [x + width, y, z + 2.],
+                    [x + width, y, z],
+                    [x, y, z],
+                ],
+                32.,
+                32.,
+            );
+        }
         self.quad(
             "ki02ax",
             [
                 [x, 0., z + 1.],
-                [x + 2., 0., z + 1.],
-                [x + 2., 3.5, z + 1.],
+                [x + width, 0., z + 1.],
+                [x + width, 3.5, z + 1.],
                 [x, 3.5, z + 1.],
             ],
             32.,
@@ -97,10 +191,10 @@ impl Mesh {
         self.quad(
             "ki02ax",
             [
-                [x + 1., 0., z],
-                [x + 1., 0., z + 2.],
-                [x + 1., 3.5, z + 2.],
-                [x + 1., 3.5, z],
+                [x + width / 2., 0., z],
+                [x + width / 2., 0., z + 2.],
+                [x + width / 2., 3.5, z + 2.],
+                [x + width / 2., 3.5, z],
             ],
             32.,
             64.,
@@ -225,7 +319,7 @@ impl Mesh {
 
     // Partition a row into disjoint grass, water, sand and border surfaces. Use
     // world-aligned UVs so splitting a run never restarts the texture.
-    fn ground_row(&mut self, rows: &[Row], row: usize, atlas: &Atlas) {
+    fn ground_row(&mut self, rows: &[Row], row: usize, first: usize, atlas: &Atlas) {
         let path = |x: i32, z: i32| {
             rows.get(z as usize)
                 .and_then(|r| r.get(x as usize))
@@ -245,8 +339,9 @@ impl Mesh {
                 None
             }
         };
-        let mut col = 0;
-        while col < 32 {
+        let first = first as i32;
+        let mut col = first;
+        while col < first + 32 {
             let cell = &rows[row][col as usize];
             if let Some(id) = cell.texture() {
                 let info = &atlas[id];
@@ -275,7 +370,7 @@ impl Mesh {
                 col += 1;
             } else if let Some(texture) = surface(col) {
                 let mut end = col + 1;
-                while end < 32 && surface(end) == Some(texture) {
+                while end < first + 32 && surface(end) == Some(texture) {
                     end += 1;
                 }
                 let (x, right, z) = (col as f32, end as f32, row as f32);
@@ -285,7 +380,10 @@ impl Mesh {
                     0.
                 };
                 let pos = [[x, y, z + 1.], [right, y, z + 1.], [right, y, z], [x, y, z]];
-                let uv = pos.map(|[x, _, z]| [x * 16., z * 16.]);
+                // Keep both ends of a quad in the same UV period.
+                // GX texture coordinates are signed 12.4 fixed point.
+                let origin = (row / 32 * 32) as f32;
+                let uv = pos.map(|[x, _, z]| [(x - first as f32) * 16., (z - origin) * 16.]);
                 self.0.entry(texture.into()).or_default().push((pos, uv));
                 col = end;
             } else {
@@ -332,18 +430,18 @@ impl Mesh {
     }
 }
 
-fn geometry(rows: &[Row], start: usize, atlas: &Atlas) -> Mesh {
+fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
     let mut m = Mesh::default();
 
     for (z, row) in rows.iter().enumerate().skip(start).take(32) {
-        m.ground_row(rows, z, atlas);
-        let mut x = 0;
-        while x < 32 {
+        m.ground_row(rows, z, first, atlas);
+        let mut x = first;
+        while x < first + 32 {
             let tile = row[x].terrain();
             let mut end = x + 1;
             // The substrate may change along a single continuous ledge.
             let ledge = |t| matches!(t, Ledge | PathLedge);
-            while end < 32
+            while end < first + 32
                 && (row[end].terrain() == tile || ledge(tile) && ledge(row[end].terrain()))
             {
                 end += 1;
@@ -400,9 +498,10 @@ fn geometry(rows: &[Row], start: usize, atlas: &Atlas) -> Mesh {
                     }
                 }
                 Flowers => m.floor("hana01.1", left, top, 0.125, w, 1.),
-                Tree => {
+                Cave => m.cave(left, top),
+                Tree | ForestTree => {
                     for col in x..end {
-                        m.tree(col as f32, top)
+                        m.tree(col as f32, top, if tile == ForestTree { 3. } else { 2. })
                     }
                 }
                 _ => {}
@@ -413,6 +512,7 @@ fn geometry(rows: &[Row], start: usize, atlas: &Atlas) -> Mesh {
     // Resolve neighbours across the seam before converting to block coordinates.
     for (points, _) in m.0.values_mut().flatten() {
         for p in points {
+            p[0] -= first as f32;
             p[2] -= start as f32;
         }
     }
@@ -449,7 +549,7 @@ pub fn block(
     b: &Bridge,
     rows: &[Row],
     blocked: &[bool],
-    start: usize,
+    [first, start]: [usize; 2],
     atlas: &Atlas,
     plan: &Plan,
 ) -> Result<Vec<u8>> {
@@ -545,7 +645,7 @@ pub fn block(
         }
         m
     } else {
-        geometry(rows, start, atlas)
+        geometry(rows, [first, start], atlas)
     };
     let mut lists = vec![vec![0; 4]; model.shapes.len()];
     let mut free = Vec::new();
@@ -597,7 +697,7 @@ pub fn block(
     out.extend(body);
     out.extend([32, 0, 32, 0]);
     for (i, &solid) in blocked.iter().enumerate() {
-        let kind: u16 = match rows[start + i / 32][i % 32].terrain() {
+        let kind: u16 = match rows[start + i / 32][first + i % 32].terrain() {
             TallGrass => 4,
             Ledge | PathLedge => 0x75,
             Water => 0x3d,
@@ -690,7 +790,7 @@ fn path_replaces_grass_without_overlapping_it() {
     for row in &mut plan.rows[9..12] {
         row[5..27].fill(Cell::Auto(PathTile));
     }
-    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
     assert_eq!(
         mesh.0["michi01b"]
             .iter()
@@ -717,7 +817,7 @@ fn canal_has_connected_banks_and_an_open_exit() {
     for row in &mut plan.rows[23..] {
         row[10..14].fill(Cell::Auto(Water));
     }
-    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
     let edges = 4 + 2 * 9;
     assert_eq!(mesh.0["sea_gake01"].len(), edges * 2);
     assert_eq!(mesh.0["sea_gake02"].len(), edges);
@@ -747,7 +847,7 @@ fn projecting_land_joins_at_the_waterline() {
     let mut plan = Plan::blank();
     plan.rows[10][10..12].clone_from_slice(&tile::legacy(".~").unwrap());
     plan.rows[11][10..12].clone_from_slice(&tile::legacy("~~").unwrap());
-    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
     let corner = [11.3125, WATER_LEVEL, 11.3125];
     assert_eq!(
         mesh.0["sea_gake02"]
@@ -790,7 +890,7 @@ fn ledge_is_opaque_and_closed_after_gx_encoding() {
 fn ledge_continues_across_a_path() {
     let mut plan = Plan::blank();
     plan.rows[5][3..8].clone_from_slice(&tile::legacy("vvVVv").unwrap());
-    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
     assert_eq!(mesh.0["sea_gake01"].len(), 5);
 }
 
@@ -803,7 +903,7 @@ fn fence_turns_at_both_corners_without_gaps() {
     for z in [5, 7] {
         plan.rows[z][4] = Cell::Auto(Fence);
     }
-    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
     let rails: Vec<_> = mesh.0["saku01a"]
         .chunks_exact(2)
         .map(|pair| (pair[0].0[0], pair[0].0[1]))
@@ -831,4 +931,40 @@ fn fence_cap_meets_the_crossbar_below_the_pickets() {
     assert!(cap.iter().all(|p| p[1] == rail_y));
     assert!(cap[3][2] < posts[0][2] && posts[0][2] < cap[0][2]);
     assert_eq!((uv[0][0], uv[3][0]), (27., 29.));
+}
+
+#[test]
+fn distant_ground_repeats_without_saturating_uvs() {
+    let rows = vec![vec![Cell::Auto(Grass); 160]; 160];
+    let near = geometry(&rows, [0, 0], &Atlas::new());
+    let far = geometry(&rows, [128, 128], &Atlas::new());
+    assert_eq!(near.0, far.0);
+}
+
+#[test]
+fn cave_has_a_solid_footprint_and_a_south_opening() {
+    let mut plan = Plan::blank();
+    plan.rows[5][6] = Cell::Auto(Cave);
+    let blocked = plan.validate().unwrap();
+    for row in 5..11 {
+        assert!(blocked[row * 32 + 6..row * 32 + 14].iter().all(|&b| b));
+    }
+    assert!(!blocked[11 * 32 + 10]);
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
+    assert!(
+        mesh.0[BACKDROP]
+            .iter()
+            .all(|(face, _)| face.iter().all(|p| p[1] > 0.))
+    );
+    let horizontal = |height| {
+        mesh.0["gake_futa"]
+            .iter()
+            .any(|(face, _)| face.iter().all(|p| p[1] == height))
+    };
+    assert!(horizontal(1.875) && horizontal(3.125));
+    assert!(
+        mesh.0[BACKDROP]
+            .iter()
+            .any(|(face, _)| face.iter().all(|p| p[2] < 11.))
+    );
 }

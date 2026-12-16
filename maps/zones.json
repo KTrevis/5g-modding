@@ -3,10 +3,11 @@
     "chunks": [
       649
     ],
-    "debug_warp": "428 264 0 1640 1",
+    "debug_warp": "428 776 0 4200 1",
     "matrix": 255,
     "name": "Bourg Palette",
-    "origin_z": 96,
+    "origin_x": 32,
+    "origin_z": 256,
     "spawn": [
       16,
       6
@@ -18,10 +19,11 @@
       650,
       651
     ],
-    "debug_warp": "429 264 0 1288 1",
+    "debug_warp": "429 776 0 3848 1",
     "matrix": 255,
     "name": "Route 1",
-    "origin_z": 32,
+    "origin_x": 32,
+    "origin_z": 192,
     "spawn": [
       16,
       48
@@ -35,6 +37,7 @@
     "debug_warp": "430 88 0 136 1",
     "matrix": 257,
     "name": "Maison du joueur",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       5,
@@ -49,6 +52,7 @@
     "debug_warp": "431 184 0 72 1",
     "matrix": 258,
     "name": "Chambre du joueur",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       11,
@@ -63,6 +67,7 @@
     "debug_warp": "432 88 0 136 1",
     "matrix": 259,
     "name": "Maison du rival",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       5,
@@ -77,6 +82,7 @@
     "debug_warp": "433 120 0 184 1",
     "matrix": 260,
     "name": "Laboratoire du Prof. Chen",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       7,
@@ -88,10 +94,11 @@
     "chunks": [
       656
     ],
-    "debug_warp": "434 264 0 456 1",
+    "debug_warp": "434 776 0 3016 1",
     "matrix": 255,
     "name": "Jadielle",
-    "origin_z": 0,
+    "origin_x": 32,
+    "origin_z": 160,
     "spawn": [
       16,
       28
@@ -105,6 +112,7 @@
     "debug_warp": "435 120 0 152 1",
     "matrix": 262,
     "name": "Maison nord de Jadielle",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       7,
@@ -119,6 +127,7 @@
     "debug_warp": "436 120 0 184 1",
     "matrix": 263,
     "name": "École de Jadielle",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       7,
@@ -133,6 +142,7 @@
     "debug_warp": "437 120 0 152 1",
     "matrix": 264,
     "name": "Maison est de Jadielle",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       7,
@@ -147,6 +157,7 @@
     "debug_warp": "438 280 0 344 1",
     "matrix": 265,
     "name": "Arène de Jadielle",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       17,
@@ -161,11 +172,187 @@
     "debug_warp": "439 120 0 296 1",
     "matrix": 266,
     "name": "Centre Pokémon de Jadielle",
+    "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       7,
       18
     ],
     "zone": 439
+  },
+  {
+    "chunks": [
+      661,
+      662,
+      663
+    ],
+    "debug_warp": "440 712 0 2536 1",
+    "matrix": 255,
+    "name": "Route 2",
+    "origin_x": 32,
+    "origin_z": 64,
+    "spawn": [
+      12,
+      94
+    ],
+    "zone": 440
+  },
+  {
+    "chunks": [
+      664
+    ],
+    "debug_warp": "441 120 0 152 1",
+    "matrix": 268,
+    "name": "Maison de la Route 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 441
+  },
+  {
+    "chunks": [
+      665,
+      666,
+      667,
+      668,
+      669,
+      670
+    ],
+    "debug_warp": "442 552 0 1160 1",
+    "matrix": 269,
+    "name": "Forêt de Jade",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      34,
+      72
+    ],
+    "zone": 442
+  },
+  {
+    "chunks": [
+      671,
+      672,
+      673,
+      674
+    ],
+    "debug_warp": "443 712 0 920 1",
+    "matrix": 255,
+    "name": "Argenta",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      44,
+      57
+    ],
+    "zone": 443
+  },
+  {
+    "chunks": [
+      675
+    ],
+    "debug_warp": "444 264 0 168 1",
+    "matrix": 271,
+    "name": "Musée d’Argenta",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 444
+  },
+  {
+    "chunks": [
+      676
+    ],
+    "debug_warp": "445 200 0 152 1",
+    "matrix": 272,
+    "name": "Musée d’Argenta - Étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      9
+    ],
+    "zone": 445
+  },
+  {
+    "chunks": [
+      677
+    ],
+    "debug_warp": "446 136 0 248 1",
+    "matrix": 273,
+    "name": "Arène d’Argenta",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      15
+    ],
+    "zone": 446
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "447 120 0 296 1",
+    "matrix": 274,
+    "name": "Centre Pokémon d’Argenta",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 447
+  },
+  {
+    "chunks": [
+      678
+    ],
+    "debug_warp": "448 120 0 152 1",
+    "matrix": 275,
+    "name": "Maison nord d’Argenta",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 448
+  },
+  {
+    "chunks": [
+      679
+    ],
+    "debug_warp": "449 120 0 152 1",
+    "matrix": 276,
+    "name": "Maison est d’Argenta",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 449
+  },
+  {
+    "chunks": [
+      680
+    ],
+    "debug_warp": "450 120 0 152 1",
+    "matrix": 277,
+    "name": "Maison sud d’Argenta",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 450
   }
 ]

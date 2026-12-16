@@ -24,7 +24,8 @@ use textures::Atlas;
 use tile::{
     Cell, Row,
     Terrain::{
-        Blocked, Fence, Flowers, Grass, Ledge, Path as PathTile, PathLedge, TallGrass, Tree, Water,
+        Blocked, Cave, Fence, Flowers, ForestTree, Grass, Ledge, Path as PathTile, PathLedge,
+        TallGrass, Tree, Water,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -84,6 +85,8 @@ struct Building {
     elevation: f32,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     passable: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    static_pose: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -129,12 +132,38 @@ struct Panel {
 }
 
 impl Plan {
+    fn width(&self) -> usize {
+        self.rows.first().map_or(0, Vec::len)
+    }
+
+    fn block_origin(&self, index: usize, origin_z: usize) -> [usize; 2] {
+        let columns = self.width() / 32;
+        [index % columns * 32, origin_z + index / columns * 32]
+    }
+
+    fn block_flags(&self, flags: &[bool], index: usize) -> Vec<bool> {
+        let [x, z] = self.block_origin(index, 0);
+        flags
+            .chunks_exact(self.width())
+            .skip(z)
+            .take(32)
+            .flat_map(|row| row[x..x + 32].iter().copied())
+            .collect()
+    }
+
     fn textures(&self) -> impl Iterator<Item = &str> {
         self.rows
             .iter()
             .chain(&self.north_approach)
             .flatten()
             .filter_map(Cell::texture)
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| c.terrain() == Cave)
+                    .then_some(mesh::BACKDROP),
+            )
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
@@ -245,18 +274,22 @@ impl Plan {
             return Err("Nom invalide (1 à 32 caractères)".into());
         }
         let height = self.rows.len();
-        if !(1..=2).contains(&self.chunks.len())
-            || height != 32 * self.chunks.len()
-            || self.rows.iter().any(|r| r.len() != 32)
+        let stride = self.width();
+        if stride == 0
+            || !stride.is_multiple_of(32)
+            || !height.is_multiple_of(32)
+            || !(1..=30).contains(&self.chunks.len())
+            || (height / 32) * (stride / 32) != self.chunks.len()
+            || self.rows.iter().any(|r| r.len() != stride)
         {
             return Err("Chaque bloc doit avoir 32 lignes de 32 cases".into());
         }
-        let mut blocked = vec![false; height * 32];
+        let mut blocked = vec![false; height * stride];
         let mut mark = |x: usize, z: usize| -> Result<()> {
-            if x >= 32 || z >= height {
+            if x >= stride || z >= height {
                 return Err(format!("Hors carte en ({x}, {z})").into());
             }
-            if std::mem::replace(&mut blocked[z * 32 + x], true) {
+            if std::mem::replace(&mut blocked[z * stride + x], true) {
                 return Err(format!("Chevauchement en ({x}, {z})").into());
             }
             Ok(())
@@ -266,9 +299,14 @@ impl Plan {
                 match tile.terrain() {
                     Grass | PathTile | Flowers | TallGrass => {}
                     Water | Fence | Blocked | Ledge | PathLedge => mark(x, z)?,
-                    Tree => {
-                        for dz in 0..2 {
-                            for dx in 0..2 {
+                    Tree | ForestTree | Cave => {
+                        let (width, depth) = match tile.terrain() {
+                            Cave => (8, 6),
+                            ForestTree => (3, 2),
+                            _ => (2, 2),
+                        };
+                        for dz in 0..depth {
+                            for dx in 0..width {
                                 mark(x + dx, z + dz)?
                             }
                         }
@@ -286,9 +324,9 @@ impl Plan {
             };
             if w == 0
                 || d == 0
-                || w > 32
+                || w > stride
                 || d > height
-                || x > 32 - w
+                || x > stride - w
                 || z > height - d
                 || !(x as f32..(x + w) as f32).contains(&p.at[0])
                 || !(min_z..(z + d) as f32).contains(&p.at[1])
@@ -305,7 +343,7 @@ impl Plan {
             }
         }
         let [x, z] = self.spawn;
-        if x >= 32 || z >= height || blocked[z * 32 + x] {
+        if x >= stride || z >= height || blocked[z * stride + x] {
             return Err("Point de départ bloqué ou hors carte".into());
         }
         // Count inaccessible pockets without rejecting intentionally enclosed gardens.
@@ -319,27 +357,41 @@ impl Plan {
                     !p.passable && (a..a + w).contains(&x) && (b..b + d).contains(&z)
                 });
             if n.sprite >= 799
-                || x >= 32
+                || x >= stride
                 || z >= height
                 || !(0.0..32768.0).contains(&n.elevation)
                 || (n.elevation > 0. && !on_furniture)
-                || (n.elevation == 0. && blocked[z * 32 + x])
+                || (n.elevation == 0. && blocked[z * stride + x])
                 || n.at == self.spawn
                 || !occupied.insert(n.at)
             {
                 return Err(format!("PNJ invalide en ({x}, {z})").into());
             }
-            visited[z * 32 + x] = true;
+            visited[z * stride + x] = true;
         }
         let mut stack = vec![(x, z)];
+        // Separate wings of one floor can each have an exterior entrance.
+        if self.room.is_some() {
+            for w in self.warps.iter().filter(|w| w.kind == events::Kind::Exit) {
+                let [left, row] = w.at;
+                if row > 0
+                    && row < height
+                    && w.width <= stride
+                    && left < stride
+                    && left <= stride - w.width
+                {
+                    stack.push((left + w.width / 2, row - 1));
+                }
+            }
+        }
         while let Some((x, z)) = stack.pop() {
-            if std::mem::replace(&mut visited[z * 32 + x], true) {
+            if std::mem::replace(&mut visited[z * stride + x], true) {
                 continue;
             }
             if x > 0 {
                 stack.push((x - 1, z))
             }
-            if x < 31 {
+            if x + 1 < stride {
                 stack.push((x + 1, z))
             }
             if z > 0 {
@@ -356,8 +408,8 @@ impl Plan {
             use events::Kind::*;
             let [left, z] = w.at;
             if w.width == 0
-                || w.width > 32
-                || left > 32 - w.width
+                || w.width > stride
+                || left > stride - w.width
                 || (w.width > 1 && w.kind != Exit)
             {
                 return Err("Largeur de passage invalide".into());
@@ -370,16 +422,16 @@ impl Plan {
                     Down => (1, 0),
                 };
                 let (a, b) = (
-                    x.checked_add_signed(dx).unwrap_or(32),
+                    x.checked_add_signed(dx).unwrap_or(stride),
                     z.checked_add_signed(dz).unwrap_or(height),
                 );
-                if x >= 32
+                if x >= stride
                     || z >= height
-                    || a >= 32
+                    || a >= stride
                     || b >= height
-                    || blocked[z * 32 + x] == (w.kind == Exit)
-                    || blocked[b * 32 + a]
-                    || !visited[b * 32 + a]
+                    || blocked[z * stride + x] == (w.kind == Exit)
+                    || blocked[b * stride + a]
+                    || !visited[b * stride + a]
                     || occupied.contains(&[a, b])
                     || !occupied.insert([x, z])
                 {
@@ -391,7 +443,7 @@ impl Plan {
         if self.pokemon_center {
             // The native floor has isolated staff positions behind the counters.
             for (x, z) in [(7, 12), (9, 16), (9, 18)] {
-                if blocked[z * 32 + x] || !visited[z * 32 + x] {
+                if blocked[z * stride + x] || !visited[z * stride + x] {
                     return Err("Comptoir du Centre Pokémon inaccessible".into());
                 }
             }
@@ -486,16 +538,24 @@ fn join_approaches(plans: &mut BTreeMap<usize, Plan>) -> Result<()> {
             .len()
             .checked_sub(count)
             .ok_or("Raccord trop long")?;
-        if blocked[start * 32..].contains(&false)
+        if approach.iter().any(|row| row.len() != other.width())
+            || blocked[start * other.width()..].contains(&false)
             || other
                 .props
                 .iter()
                 .any(|p| p.bounds[1] + p.bounds[3] > start)
             || other.rows[start..].iter().any(|r| {
                 r.iter()
-                    .any(|t| !matches!(t, Cell::Auto(Tree | Grass | Blocked)))
+                    .any(|t| !matches!(t, Cell::Auto(Tree | ForestTree | Grass | Blocked)))
             })
-            || (start > 0 && other.rows[start - 1].iter().any(|t| t.terrain() == Tree))
+            || (start > 0
+                && other.rows[start - 1]
+                    .iter()
+                    .any(|t| matches!(t.terrain(), Tree | ForestTree)))
+            || other.rows[start.saturating_sub(5)..start]
+                .iter()
+                .flatten()
+                .any(|t| t.terrain() == Cave)
         {
             return Err(format!("Le raccord de {id} empiète sur la zone {north}").into());
         }
@@ -506,6 +566,7 @@ fn join_approaches(plans: &mut BTreeMap<usize, Plan>) -> Result<()> {
 
 struct Layout {
     matrix: usize,
+    origin_x: usize,
     origin_z: usize,
     rows: Arc<Vec<Row>>,
     bytes: Arc<Vec<u8>>,
@@ -529,8 +590,12 @@ fn layouts(
             if south.insert(north, id).is_some() {
                 return Err(format!("Deux zones au sud de {north}").into());
             }
-            let last = (neighbor.rows.len() - 1) * 32;
-            if !(0..32).any(|x| !collisions[&id][x] && !collisions[&north][last + x]) {
+            // The eastern edges line up even when the northern city is wider.
+            let common = plan.width().min(neighbor.width());
+            let last = neighbor.rows.len() * neighbor.width();
+            if !(1..=common)
+                .any(|dx| !collisions[&id][plan.width() - dx] && !collisions[&north][last - dx])
+            {
                 return Err(format!("Passage bloqué entre {id} et {north}").into());
             }
         }
@@ -538,37 +603,61 @@ fn layouts(
     let mut result = BTreeMap::new();
     for top in plans.values().filter(|p| p.north.is_none()) {
         let mut chain = Vec::new();
-        let mut rows = Vec::new();
-        let mut cells = Vec::new();
-        let mut owners = Vec::new();
         let mut current = Some(top.zone);
+        let mut width = 0;
         while let Some(id) = current {
-            let plan = &plans[&id];
-            chain.push((id, rows.len()));
-            rows.extend_from_slice(&plan.rows);
-            for &chunk in &plan.chunks {
-                cells.push(chunk as u32);
-                owners.push(id as u32);
-            }
-            if cells.len() > 30 {
-                return Err("La matrice dépasse 30 blocs de hauteur".into());
-            }
+            width = width.max(plans[&id].width());
+            chain.push(id);
             current = south.get(&id).copied();
         }
         let shared = chain.len() > 1;
-        let mut bytes = vec![shared as u8, 0, 0, 0, 1, 0, cells.len() as u8, 0];
+        let columns = width / 32;
+        let mut rows = Vec::new();
+        let mut cells = Vec::new();
+        let mut owners = Vec::new();
+        let mut origins = Vec::new();
+        for id in chain {
+            let plan = &plans[&id];
+            let offset = width - plan.width();
+            origins.push((id, offset, rows.len()));
+            for row in &plan.rows {
+                let mut padded = vec![Cell::Auto(Blocked); offset];
+                padded.extend_from_slice(row);
+                rows.push(padded);
+            }
+            for line in plan.chunks.chunks_exact(plan.width() / 32) {
+                cells.extend(std::iter::repeat_n(u32::MAX, offset / 32));
+                owners.extend(std::iter::repeat_n(u32::MAX, offset / 32));
+                cells.extend(line.iter().map(|&chunk| chunk as u32));
+                owners.extend(std::iter::repeat_n(id as u32, line.len()));
+            }
+            if cells.len() > 30 {
+                return Err("La matrice dépasse 30 blocs".into());
+            }
+        }
+        let mut bytes = vec![
+            shared as u8,
+            0,
+            0,
+            0,
+            columns as u8,
+            0,
+            (cells.len() / columns) as u8,
+            0,
+        ];
         bytes.extend(cells.into_iter().flat_map(u32::to_le_bytes));
         if shared {
             bytes.extend(owners.into_iter().flat_map(u32::to_le_bytes));
         }
-        let matrix = MATRIX + (chain.iter().map(|p| p.0).min().unwrap() - ZONE);
+        let matrix = MATRIX + (origins.iter().map(|p| p.0).min().unwrap() - ZONE);
         let rows = Arc::new(rows);
         let bytes = Arc::new(bytes);
-        for (zone, origin_z) in chain {
+        for (zone, origin_x, origin_z) in origins {
             result.insert(
                 zone,
                 Layout {
                     matrix,
+                    origin_x,
                     origin_z,
                     rows: rows.clone(),
                     bytes: bytes.clone(),
@@ -638,6 +727,7 @@ fn compile(
             header[2..4].copy_from_slice(&area.to_le_bytes());
         }
         let [x, z] = plan.spawn;
+        let x = x + layout.origin_x;
         let z = z + layout.origin_z;
         for (offset, value) in [
             (4, matrix as u16),
@@ -663,11 +753,12 @@ fn compile(
             .enumerate()
             .filter(|_| !plan.pokemon_center)
         {
+            let [x, z] = plan.block_origin(index, layout.origin_z);
             let body = mesh::block(
                 b,
                 &layout.rows,
-                &collisions[&zone][index * 1024..(index + 1) * 1024],
-                layout.origin_z + index * 32,
+                &plan.block_flags(&collisions[&zone], index),
+                [x + layout.origin_x, z],
                 atlas,
                 plan,
             )?;
@@ -683,7 +774,7 @@ fn compile(
                 &[0, 0, 0, 0, 1, 0, 1, 0, 255, 255, 255, 255],
             )?;
         }
-        let mut events = events::encode(plan, layout.origin_z)?;
+        let mut events = events::encode(plan, [layout.origin_x, layout.origin_z])?;
         if plan.pokemon_center {
             let mut native = b.member(Member { arc: 125, index: 1 })?;
             events::redirect_center(&mut native, &events)?;
@@ -694,7 +785,7 @@ fn compile(
         project.write_member(57, script + 1, &[0; 4])?;
         names.insert(name_id, plan.name.clone());
         let warp = format!("{zone} {} 0 {} 1", x * 16 + 8, z * 16 + 8);
-        zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_z":layout.origin_z,"debug_warp":warp}));
+        zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_x":layout.origin_x,"origin_z":layout.origin_z,"debug_warp":warp}));
     }
     project.write_member(12, 0, &headers)?;
     project.write_msg_lines(2, 89, &names)?;
@@ -705,7 +796,10 @@ fn compile(
             props::add_prop(
                 &writer,
                 zone,
-                *resources.ids.get(&(zone, p.model)).unwrap_or(&p.model),
+                *resources
+                    .ids
+                    .get(&(zone, p.model, p.static_pose))
+                    .unwrap_or(&p.model),
                 p.at[0],
                 p.at[1],
                 p.elevation,
@@ -719,8 +813,9 @@ fn compile(
     for (&zone, plan) in plans {
         let blocked = &collisions[&zone];
         let map = zonemap::zone_map(&loaded, zone)?;
-        if map.width != 32
+        if map.width != plan.width()
             || map.height != plan.rows.len()
+            || map.origin_x != layouts[&zone].origin_x as i32
             || map.origin_z != layouts[&zone].origin_z as i32
             || map.zone.place != plan.name
             || map
@@ -897,21 +992,28 @@ fn run() -> Result<()> {
             resources.sprites(&b, &plans, folder)?;
             if args[0] == "check" {
                 for (&zone, plan) in &plans {
-                    let (rows, origin) = layouts
+                    let (rows, offset, origin) = layouts
                         .get(&zone)
-                        .map(|l| (l.rows.as_slice(), l.origin_z))
-                        .unwrap_or((&plan.rows, 0));
-                    for (i, blocked) in collisions[&zone].chunks_exact(1024).enumerate() {
-                        let z = origin + i * 32;
+                        .map(|l| (l.rows.as_slice(), l.origin_x, l.origin_z))
+                        .unwrap_or((&plan.rows, 0, 0));
+                    for i in 0..plan.chunks.len() {
+                        let [x, z] = plan.block_origin(i, origin);
                         if plan.room.is_some()
+                            || plan.width() > 32
                             || rows[z..z + 32]
                                 .iter()
                                 .flatten()
-                                .any(|c| c.texture().is_some())
+                                .any(|c| c.texture().is_some() || c.terrain() == Cave)
                         {
-                            mesh::block(&b, rows, blocked, z, &atlas, plan).map_err(|e| {
-                                format!("Zone {zone}, bloc {} : {e}", plan.chunks[i])
-                            })?;
+                            mesh::block(
+                                &b,
+                                rows,
+                                &plan.block_flags(&collisions[&zone], i),
+                                [x + offset, z],
+                                &atlas,
+                                plan,
+                            )
+                            .map_err(|e| format!("Zone {zone}, bloc {} : {e}", plan.chunks[i]))?;
                         }
                     }
                 }
@@ -1110,25 +1212,71 @@ mod tests {
         assert_eq!(town.matrix, road.matrix);
         let city = &world[&434];
         assert_eq!(city.matrix, road.matrix);
-        assert_eq!((city.origin_z, road.origin_z, town.origin_z), (0, 32, 96));
-        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 1, 0, 4, 0]);
+        assert_eq!(
+            (city.origin_z, road.origin_z, town.origin_z),
+            (160, 192, 256)
+        );
+        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 2, 0, 9, 0]);
         let cells: Vec<_> = town.bytes[8..]
             .chunks_exact(4)
             .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
             .collect();
-        assert_eq!(cells, [656, 650, 651, 649, 434, 429, 429, 428]);
+        let empty = u32::MAX;
+        assert_eq!(&cells[..4], &[671, 672, 673, 674]);
+        assert_eq!(&cells[18..22], &[443; 4]);
+        for (i, (chunk, owner)) in [
+            (661, 440),
+            (662, 440),
+            (663, 440),
+            (656, 434),
+            (650, 429),
+            (651, 429),
+            (649, 428),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let at = 4 + 2 * i;
+            assert_eq!(&cells[at..at + 2], &[empty, chunk]);
+            assert_eq!(&cells[at + 18..at + 20], &[empty, owner]);
+        }
+        let north = &world[&443];
+        let south = &world[&440];
+        assert_eq!(
+            (north.origin_x, south.origin_x, south.origin_z),
+            (0, 32, 64)
+        );
+        for x in 11..14 {
+            assert!(!collisions[&443][63 * 64 + 32 + x] && !collisions[&440][x]);
+            for row in &south.rows[62..74] {
+                assert_eq!(row[32 + x].terrain(), PathTile);
+            }
+        }
+        assert_eq!(world[&440].matrix, city.matrix);
+        for x in 10..14 {
+            assert!(!collisions[&440][95 * 32 + x] && !collisions[&434][x]);
+        }
         for x in 14..18 {
             for z in 28..32 {
                 assert!(!collisions[&434][z * 32 + x]);
-                assert_eq!(city.rows[z][x].terrain(), PathTile);
+                assert_eq!(
+                    city.rows[city.origin_z + z][city.origin_x + x].terrain(),
+                    PathTile
+                );
             }
             assert!(!collisions[&429][x]);
-            assert_eq!(road.rows[road.origin_z][x].terrain(), PathTile);
+            assert_eq!(
+                road.rows[road.origin_z][road.origin_x + x].terrain(),
+                PathTile
+            );
         }
         for x in 16..18 {
             assert!(!collisions[&429][63 * 32 + x] && !collisions[&428][x]);
             for z in 56..64 {
-                assert_eq!(road.rows[road.origin_z + z][x].terrain(), PathTile);
+                assert_eq!(
+                    road.rows[road.origin_z + z][road.origin_x + x].terrain(),
+                    PathTile
+                );
             }
         }
     }
@@ -1174,6 +1322,50 @@ mod tests {
         assert!(layouts(&plans, &collisions).is_ok());
         collisions.get_mut(&428).unwrap()[16] = true;
         assert!(layouts(&plans, &collisions).is_err());
+    }
+
+    #[test]
+    fn forest_blocks_keep_row_major_order_and_passages() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let plans = read_plans(&root).unwrap();
+        events::validate(&plans).unwrap();
+        let forest = &plans[&442];
+        assert_eq!((forest.width(), forest.rows.len()), (64, 96));
+        let flags = forest.validate().unwrap();
+        for index in 0..6 {
+            let block = forest.block_flags(&flags, index);
+            for (i, &solid) in block.iter().enumerate() {
+                let x = index % 2 * 32 + i % 32;
+                let z = index / 2 * 32 + i / 32;
+                assert_eq!(solid, flags[z * 64 + x]);
+            }
+        }
+        // Both approaches are reachable from the spawn (checked by validate).
+        assert_eq!(forest.warps[0].at, [33, 74]);
+        assert_eq!(forest.warps[1].at, [10, 21]);
+        assert_eq!(forest.rows[41][44].terrain(), TallGrass);
+        assert!(!flags[41 * 64 + 44]);
+    }
+
+    #[test]
+    fn wide_tree_spans_four_blocks_without_opening_a_gap() {
+        let mut plan = Plan::blank();
+        plan.chunks = vec![665, 666, 667, 668];
+        plan.rows = vec![vec![Cell::Auto(Grass); 64]; 64];
+        plan.rows[31][31] = Cell::Auto(ForestTree);
+        let flags = plan.validate().unwrap();
+        assert_eq!(flags.iter().filter(|&&b| b).count(), 6);
+        for (index, count) in [1, 2, 1, 2].into_iter().enumerate() {
+            assert_eq!(
+                plan.block_flags(&flags, index)
+                    .iter()
+                    .filter(|&&b| b)
+                    .count(),
+                count
+            );
+        }
+        plan.rows[32][33] = Cell::Auto(Fence);
+        assert!(plan.validate().is_err());
     }
 
     #[test]

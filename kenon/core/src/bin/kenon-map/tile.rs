@@ -14,7 +14,9 @@ pub enum Terrain {
     Blocked,
     Ledge,
     PathLedge,
+    Cave,
     Tree,
+    ForestTree,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

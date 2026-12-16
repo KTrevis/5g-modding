@@ -1,6 +1,6 @@
 ---
 name: kenon-maps
-description: Reproduire une carte extérieure jouable depuis une capture d’écran avec kenon-map, corriger son terrain ou relier deux zones sans transition dans Kenon et Eidos. Utiliser aussi pour explorer PokéMaps hors ligne avec pokemaps-cli, inventorier les intérieurs et poursuivre une région existante à partir de plans fournis.
+description: Reproduire et corriger des cartes extérieures et intérieures avec kenon-map, relier des zones dans Kenon et Eidos ou fournir des captures et comparaisons avant/après, même sans modification de carte. Utiliser aussi pour explorer PokéMaps hors ligne avec pokemaps-cli, inventorier les intérieurs et poursuivre une région existante à partir de plans fournis.
 ---
 
 # Reproduire et relier des cartes Kenon
@@ -41,7 +41,7 @@ Obtiens l’accord explicite de l’utilisateur avant tout écart volontaire, sa
 ## 2. Construire le plan
 
 - Pour une nouvelle zone, lance `./kenon-map new maps/plans/village.json` avec le nom voulu. Pour une zone existante, conserve ses identifiants `zone` et `chunks`.
-- Chaque ligne de `rows` ou de `north_approach` est un tableau JSON de 32 cases. Le CLI accepte un ou deux blocs de 32 lignes, du nord au sud. Pour un second bloc, ajoute un identifiant libre dans `chunks` et 32 lignes. Garde l’échelle de la capture et place le surplus hors de la zone jouable.
+- Construis `rows` avec des blocs de 32 × 32 cases. Liste les identifiants libres dans `chunks` de gauche à droite, puis du nord au sud. Chaque ligne de `north_approach` doit avoir la largeur de la carte nord. Garde l’échelle de la capture et place le surplus hors de la zone jouable.
 - Trace les passages et leurs largeurs avec `grass`, `path` et `water`. Garde les bordures automatiques aux virages et aux jonctions entre blocs.
 - Consulte le catalogue local dans `build-kenon-assets/`. S’il manque, lance `./kenon-map assets build-kenon-assets`. Si la ROM change, génère un autre dossier neuf avec le même `DATA` que pour la compilation. Garde les exports hors de Git.
 - Ouvre les planches `textures/sols-1.png`, `textures/vegetation-1.png`, `models/grands-1.png`, etc. Les pages regroupent 100 aperçus au maximum. Cherche aussi dans les autres catégories si nécessaire. Pour chaque numéro N, lis l’entrée N du fichier `index.json` du même dossier et examine `N.png` à sa taille d’origine. Copie son champ `id` dans le plan. Le numéro de vignette sert uniquement à consulter l’index.
@@ -56,12 +56,12 @@ Obtiens l’accord explicite de l’utilisateur avant tout écart volontaire, sa
 
 1. Choisis la carte qui doit rester fixe. Sur les deux bords, relève les colonnes praticables, la largeur du passage et la position des troncs. Mesure la longueur de l’allée entre deux repères visibles, par exemple le carrefour et les premières hautes herbes.
 2. Dans le plan du sud, renseigne `north` avec le numéro de la zone du nord. Une seule déclaration suffit pour les deux sens. Le [compilateur](../../../kenon/core/src/bin/kenon-map/main.rs) construit une matrice commune en mode 1. Le moteur change de zone à pied, sans téléportation.
-3. Aligne les colonnes libres de la dernière ligne nord et de la première ligne sud. Le CLI exige au moins une colonne commune. Vérifie toute la largeur prévue et les cases suivantes. Une ouverture peut déboucher sur un mur ou un saut à sens unique.
+3. Aligne les colonnes libres de la dernière ligne nord et de la première ligne sud. Le CLI aligne les bords est et exige au moins une colonne commune. Vérifie toute la largeur prévue et les cases suivantes. Une ouverture peut déboucher sur un mur ou un saut à sens unique.
 4. Si nécessaire, décale ensemble le terrain, les objets, leurs collisions et le départ de la carte ajustable. Pour chaque objet, applique le même déplacement à `at` et aux deux premières valeurs de `bounds`. Vérifie les limites du bloc.
 5. Pour absorber une marge inutilisée au sud de la carte nord, ajoute `north_approach` dans le plan du sud. Ses N lignes remplacent à la compilation les N dernières lignes du nord. Elles restent dans le bloc nord en jeu. La marge initiale doit être entièrement bloquée, composée de `tree`, `grass` ou `blocked` sans texture explicite, sans objet ni arbre à cheval sur la coupe. Si ces conditions échouent, conserve la zone jouable et revois le placement côté sud.
 6. Compte chaque ligne de raccord une seule fois. Si tu transfères des lignes du début de `rows` vers `north_approach`, retranche leur nombre aux coordonnées Z locales restantes et complète le bas du bloc. Contrôle les deux jonctions, avant et après le raccord.
 
-Le CLI gère les chaînes nord-sud de 30 blocs maximum. Pour un raccord est-ouest, il faut étendre le compilateur. Ne remplace pas un passage continu par un changement de carte avec fondu.
+Le CLI gère les chaînes nord-sud de 30 blocs maximum, emplacements vides compris. Pour un raccord est-ouest, il faut étendre le compilateur. Ne remplace pas un passage continu par un changement de carte avec fondu.
 
 ### Exemple vérifié dans ce dépôt
 
@@ -74,11 +74,16 @@ Le CLI gère les chaînes nord-sud de 30 blocs maximum. Pour un raccord est-oues
 - Lance `./kenon-map check maps/plans` sur le dossier complet. Le CLI assemble les ressources de toutes les zones d’une matrice commune. Les modèles et leurs portes reçoivent des identifiants locaux lors de la compilation. Garde les identifiants du catalogue dans les plans. En cas de dépassement, réduis les matériaux distincts du bloc ou les ressources du lot signalé. Examine les avertissements de cases inaccessibles.
 - Pour comparer avant publication, lance `./kenon-map build maps/plans build-verification` vers un dossier neuf. Consulte `map.png` et `camera.png` dans le dossier de chaque zone. Une session live active publie déjà les plans à chaque sauvegarde.
 - Lance `./kenon-map sync` pour une publication ponctuelle, `./kenon-map dev` pour ouvrir Kenon en direct ou `./kenon-map watch` si Kenon est déjà ouvert. Réutilise la surveillance existante. En cas de conflit, compare le fichier manuel et la sortie compilée avant de résoudre le conflit. Préserve le manifeste et les retouches.
-- Contrôle [zones.json](../../../maps/zones.json). Les zones reliées partagent leur matrice et gardent leurs identifiants. `origin_z` convertit les coordonnées locales en coordonnées de matrice. Une sauvegarde antérieure au déplacement peut conserver une ancienne position.
+- Contrôle [zones.json](../../../maps/zones.json). Les zones reliées partagent leur matrice et gardent leurs identifiants. `origin_x` et `origin_z` convertissent les coordonnées locales en coordonnées de matrice. Une sauvegarde antérieure au déplacement peut conserver une ancienne position.
 - Lance `./play`. Marche dans les deux sens sans téléportation pendant la traversée. Vérifie le passage depuis le départ, les collisions sur chaque côté, la continuité du sol et de la caméra, puis le point actif sur la carte régionale.
 - Compare le plan protégé à son état initial et les cases compilées hors raccord. Si tu modifies le CLI, lance `cargo test --locked --manifest-path kenon/Cargo.toml -p kenon-core --bin kenon-map` et `python3 -m unittest discover -s maps`. Indique ce que tu as vérifié et ce qui reste incertain.
 
-## 5. Comparer, corriger et fournir les deux captures
+## 5. Comparer et livrer un avant/après par extérieur, intérieur et étage
+
+**Applique cette section dès la livraison d’une ville et à toute demande ultérieure de captures**, même si l’utilisateur demande seulement « les screenshots de l’intérieur ». Respecte une demande explicite de ne montrer qu’une version. Pour une demande de captures seule, utilise les rendus à jour et signale les écarts sans modifier la carte.
+
+- Dresse la liste des lieux demandés à partir des plans, des portes et des escaliers. Pour une ville entière, inclus l’extérieur, chaque bâtiment accessible, chaque étage et chaque aile à entrée indépendante. Pour une demande ciblée, limite la liste au périmètre demandé.
+- Recoupe cette liste avec `--with-interiors` et vérifie chaque étage avec `--interior LIEU --floor ETAGE` si nécessaire. Si un plan réunit plusieurs salles, identifie chacune sur la comparaison ou présente des cadrages distincts. Ne déduis pas la liste des intérieurs des seuls résultats de l’atlas.
 
 - Avant de dessiner la zone, conserve une capture de la zone d’origine. Utilise l’image fournie ou `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1`. Note l’édition et les limites du cadrage. Si l’original est indisponible, signale-le.
 - Avant de publier, compare toi-même le rendu compilé à la référence, zone par zone. Vérifie les positions relatives des bâtiments, les portes, les chemins, les clôtures, la forme des berges, les arbres et les sorties. Repère les éléments ajoutés ou manquants. Vérifie à pied les détours et les boucles autour des obstacles.
@@ -87,3 +92,6 @@ Le CLI gère les chaînes nord-sud de 30 blocs maximum. Pour un raccord est-oues
 - Après la dernière modification, recompile les plans et conserve la vue de dessus `ZONE/map.png` de la zone réimplémentée. Pour une référence en perspective, ajoute une capture en jeu depuis le même point de vue.
 - Enregistre les deux PNG sous `build-atlas/<zone>/` avec des noms distincts. Garde le nord en haut, les mêmes repères et un cadrage comparable. Préserve les proportions et indique toute différence d’échelle.
 - Présente les deux images côte à côte dans la réponse, avec l’édition d’origine à gauche et la version Kenon à droite. Ajoute les liens vers les PNG en pleine résolution et relève les principaux écarts visibles.
+- Pour chaque intérieur, nomme le bâtiment et l’étage. Compare les portes, escaliers, cloisons, meubles, objets exposés et passages. Recadre les marges vides. Si le rendu de dessus masque un élément, ajoute une capture en jeu qui le montre. Si l’utilisateur demande des captures en jeu, inclus-les pour chaque lieu demandé.
+- Si la référence d’un lieu manque, affiche quand même sa vue Kenon avec la mention « Référence indisponible » et indique la source consultée. Ne substitue pas un autre bâtiment. Une adaptation documentée reste à montrer.
+- **Avant l’envoi**, pointe chaque lieu de la liste dans la réponse. Il doit avoir soit sa paire visible, soit sa vue Kenon avec le motif précis de l’absence de référence. Vérifie que les images et les liens s’ouvrent. Une seule paire extérieure, une galerie Kenon seule ou une archive ZIP seule ne remplit pas ce contrôle.

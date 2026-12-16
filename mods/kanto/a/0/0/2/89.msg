@@ -11,3 +11,14 @@
 126 = Maison est de Jadielle
 127 = Arène de Jadielle
 128 = Centre Pokémon de Jadielle
+129 = Route 2
+130 = Maison de la Route 2
+131 = Forêt de Jade
+132 = Argenta
+133 = Musée d’Argenta
+134 = Musée d’Argenta - Étage
+135 = Arène d’Argenta
+136 = Centre Pokémon d’Argenta
+137 = Maison nord d’Argenta
+138 = Maison est d’Argenta
+139 = Maison sud d’Argenta

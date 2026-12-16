@@ -75,7 +75,7 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
     Ok(())
 }
 
-pub fn encode(p: &Plan, origin: usize) -> Result<Vec<u8>> {
+pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
     if p.warps.is_empty() && p.npcs.is_empty() {
         // Preserve the existing empty event file for outdoor plans.
         return Ok(vec![8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -90,8 +90,8 @@ pub fn encode(p: &Plan, origin: usize) -> Result<Vec<u8>> {
         record[0] = i as u16;
         record[1] = n.sprite;
         record[6] = 1;
-        record[14] = x as u16;
-        record[15] = (origin + z) as u16;
+        record[14] = (origin_x + x) as u16;
+        record[15] = (origin_z + z) as u16;
         // Field objects placed on furniture use signed 16.16 tile heights.
         let height = (n.elevation * 65536.).round() as i32;
         record[16] = height as u16;
@@ -104,7 +104,15 @@ pub fn encode(p: &Plan, origin: usize) -> Result<Vec<u8>> {
             out.extend(u16::try_from(value)?.to_le_bytes());
         }
         out.extend(w.kind.codes());
-        for value in [0, x * 16 + 8, 0, (z + origin) * 16 + 8, w.width, 1, 0] {
+        for value in [
+            0,
+            (x + origin_x) * 16 + 8,
+            0,
+            (z + origin_z) * 16 + 8,
+            w.width,
+            1,
+            0,
+        ] {
             out.extend(u16::try_from(value)?.to_le_bytes());
         }
     }
@@ -133,6 +141,59 @@ mod tests {
     }
 
     #[test]
+    fn kanto_doors_match_the_visible_thresholds() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        for plan in plans.values() {
+            for door in plan.warps.iter().filter(|w| w.kind == Kind::Door) {
+                let [x, z] = door.at;
+                let facade = plan
+                    .props
+                    .iter()
+                    .find(|p| {
+                        let [left, top, width, depth] = p.bounds;
+                        !p.passable && (left..left + width).contains(&x) && top + depth == z + 1
+                    })
+                    .unwrap_or_else(|| panic!("{} : aucune façade en {x},{z}", plan.name));
+                // From the model pivot to the centre of its entrance, in tiles.
+                // The two house meshes have an asymmetric front (mailbox on the left).
+                let (dx, dz) = match facade.model {
+                    4 | 5 => (-0.5, 1.25),
+                    6 => (0., 1.),
+                    0 | 42028 => (0., 1.75),
+                    41247 => (0., 2.25),
+                    42146 => (0.5, 3.25),
+                    41639 => (1., 3.),
+                    id => panic!("Position de la porte à vérifier pour le modèle {id}"),
+                };
+                assert_eq!(facade.rotation, 0.);
+                assert_eq!(
+                    [facade.at[0] + dx, facade.at[1] + dz],
+                    [x as f32 + 0.5, z as f32 + 0.5],
+                    "{} : modèle {}",
+                    plan.name,
+                    facade.model
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn museum_wings_have_independent_returns_and_a_shared_staircase_pair() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let museum = &plans[&444];
+        museum.validate().unwrap();
+        for (i, exit) in museum.warps[..2].iter().enumerate() {
+            assert!(exit.kind == Kind::Exit);
+            assert_eq!(exit.to, [443, i]);
+            assert_eq!(plans[&443].warps[i].to, [444, i]);
+        }
+        assert_eq!(museum.warps[2].to, [445, 0]);
+        assert_eq!(plans[&445].warps[0].to, [444, 2]);
+    }
+
+    #[test]
     fn jadielle_doors_return_to_their_own_building() {
         let plans = pallet_plans();
         validate(&plans).unwrap();
@@ -150,7 +211,7 @@ mod tests {
         let plans = pallet_plans();
         let center = &plans[&439];
         assert!(center.pokemon_center);
-        let encoded = encode(center, 0).unwrap();
+        let encoded = encode(center, [0, 0]).unwrap();
         // One background event and two actors before the native exit.
         let start = 8 + 20 + 2 * 36;
         let mut native = vec![42; start + 24];
@@ -170,7 +231,7 @@ mod tests {
     fn pallet_doors_use_matrix_coordinates_and_return_to_the_right_building() {
         let mut plans = pallet_plans();
         validate(&plans).unwrap();
-        let town = encode(&plans[&428], 64).unwrap();
+        let town = encode(&plans[&428], [32, 64]).unwrap();
         assert_eq!(&town[..8], &[64, 0, 0, 0, 0, 0, 3, 0]);
         for (i, (x, z, zone)) in [(12u16, 4u16, 430u16), (21, 4, 432), (22, 12, 433)]
             .into_iter()
@@ -179,7 +240,7 @@ mod tests {
             let door = &town[8 + 20 * i..];
             assert_eq!(&door[..2], &zone.to_le_bytes());
             assert_eq!(&door[4..6], &[2, 3]);
-            assert_eq!(&door[8..10], &(x * 16 + 8).to_le_bytes());
+            assert_eq!(&door[8..10], &((32 + x) * 16 + 8).to_le_bytes());
             assert_eq!(&door[12..14], &((64 + z) * 16 + 8).to_le_bytes());
         }
         plans.get_mut(&432).unwrap().warps[0].to = [428, 0];
@@ -190,7 +251,7 @@ mod tests {
     fn lab_exit_spans_the_mat_and_requires_three_clear_approaches() {
         let mut plans = pallet_plans();
         let lab = plans.get_mut(&433).unwrap();
-        let bytes = encode(lab, 0).unwrap();
+        let bytes = encode(lab, [0, 0]).unwrap();
         let exit = 8 + lab.npcs.len() * 36;
         assert_eq!(&bytes[exit..exit + 4], &[172, 1, 2, 0]); // town 428, third door
         assert_eq!(&bytes[exit + 14..exit + 18], &[3, 0, 1, 0]);
@@ -208,7 +269,7 @@ mod tests {
         let mut plans = pallet_plans();
         let lab = plans.get_mut(&433).unwrap();
         let index = lab.npcs.iter().position(|n| n.sprite == 200).unwrap();
-        let bytes = encode(lab, 0).unwrap();
+        let bytes = encode(lab, [0, 0]).unwrap();
         let at = 8 + 36 * index + 32;
         assert_eq!(&bytes[at..at + 4], &65536i32.to_le_bytes());
         lab.npcs[index].at = [7, 7];

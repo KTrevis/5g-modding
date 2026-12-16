@@ -1,3 +1,6 @@
 428 105 113 Bourg Palette
 429 105 96 Route 1
 434 102 79 Jadielle
+440 105 65 Route 2
+442 107 50 Forêt de Jade
+443 109 29 Argenta
