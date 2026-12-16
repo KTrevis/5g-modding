@@ -26,3 +26,6 @@
 141 = Route 4 - Ouest
 142 = Centre Pokémon de la Route 4
 143 = Route 4 - Est
+144 = Mont Sélénite - RDC
+145 = Mont Sélénite - SS1
+146 = Mont Sélénite - SS2

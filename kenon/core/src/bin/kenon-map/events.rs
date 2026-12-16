@@ -59,11 +59,33 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
     for p in plans.values() {
         for (i, w) in p.warps.iter().enumerate() {
             let [zone, index] = w.to;
-            if !plans
-                .get(&zone)
-                .and_then(|d| d.warps.get(index))
-                .is_some_and(|back| back.to == [p.zone, i] && back.kind == w.kind.reverse())
-            {
+            let valid = plans.get(&zone).is_some_and(|dest| {
+                let Some(back) = dest.warps.get(index) else {
+                    return false;
+                };
+                if back.to != [p.zone, i] {
+                    return false;
+                }
+                let terrain = |plan: &Plan, warp: &Warp| {
+                    let [x, z] = warp.at;
+                    plan.rows.get(z)?.get(x).map(Cell::terrain)
+                };
+                match (terrain(p, w), terrain(dest, back)) {
+                    // The eastern ladder emerges through a south-facing cliff opening.
+                    (Some(CliffEntrance), Some(LadderUp)) => {
+                        w.kind == Kind::Door && back.kind == Kind::Up
+                    }
+                    (Some(LadderUp), Some(CliffEntrance)) => {
+                        w.kind == Kind::Up && back.kind == Kind::Door
+                    }
+                    (Some(LadderUp), Some(LadderDown)) | (Some(LadderDown), Some(LadderUp)) => {
+                        matches!(w.kind, Kind::Up | Kind::Down) && back.kind == w.kind.reverse()
+                    }
+                    (Some(LadderUp | LadderDown), _) | (_, Some(LadderUp | LadderDown)) => false,
+                    _ => back.kind == w.kind.reverse(),
+                }
+            });
+            if !valid {
                 return Err(format!(
                     "Passage {}:{i} sans retour compatible en {zone}:{index}",
                     p.zone
@@ -147,6 +169,10 @@ mod tests {
         for plan in plans.values() {
             for door in plan.warps.iter().filter(|w| w.kind == Kind::Door) {
                 let [x, z] = door.at;
+                if plan.rows[z][x].terrain() == CliffEntrance {
+                    assert!(!plan.validate().unwrap()[(z + 1) * plan.width() + x]);
+                    continue;
+                }
                 let facade = plan
                     .props
                     .iter()
@@ -299,5 +325,85 @@ mod tests {
         assert!(room.validate().is_err());
         room.warps[0].kind = Kind::Up;
         assert!(validate(&plans).is_err());
+    }
+
+    #[test]
+    fn mount_moon_ladders_match_fire_red() {
+        // pret/pokefirered, data/maps/MtMoon_{1F,B1F,B2F}/map.json, warp_events.
+        // Match by position because Kenon uses a different warp order.
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        for (zone, [x, z], [u, v]) in [
+            (455, [5, 6], [3, 3]),
+            (455, [19, 14], [25, 4]),
+            (455, [31, 16], [43, 21]),
+            (456, [22, 18], [25, 21]),
+            (456, [17, 5], [31, 11]),
+            (456, [26, 36], [17, 31]),
+            (456, [39, 4], [5, 10]),
+        ] {
+            let ladder = plans[&zone]
+                .warps
+                .iter()
+                .find(|w| w.at == [x + 8, z + 12])
+                .unwrap();
+            let [dest, index] = ladder.to;
+            assert_eq!(dest, zone + 1);
+            assert_eq!(plans[&dest].warps[index].at, [u + 8, v + 12]);
+        }
+    }
+
+    #[test]
+    fn mount_moon_galleries_are_reachable_from_route_four() {
+        // Follow every walkable tile and both ends of each ladder from the west entrance.
+        let plans = pallet_plans();
+        assert_eq!(plans[&452].warps[1].to, [455, 0]);
+        assert_eq!(plans[&454].warps[0].to, [456, 7]);
+        validate(&plans).unwrap();
+        let mut free = std::collections::BTreeSet::new();
+        let mut links = BTreeMap::<_, Vec<_>>::new();
+        let approach = |zone: usize, index: usize| {
+            let w = &plans[&zone].warps[index];
+            let [x, z] = w.at;
+            match w.kind {
+                Kind::Exit => (zone, x, z - 1),
+                Kind::Up => (zone, x - 1, z),
+                Kind::Down => (zone, x + 1, z),
+                Kind::Door => (zone, x, z + 1),
+            }
+        };
+        for zone in 455..=457 {
+            let p = &plans[&zone];
+            for (i, blocked) in p.validate().unwrap().into_iter().enumerate() {
+                if !blocked {
+                    free.insert((zone, i % p.width(), i / p.width()));
+                }
+            }
+            for (i, w) in p.warps.iter().enumerate() {
+                let [dest, idx] = w.to;
+                links
+                    .entry(approach(zone, i))
+                    .or_default()
+                    .push(approach(dest, idx));
+            }
+        }
+        let east = approach(454, 0);
+        free.insert(east);
+        let mut todo = vec![approach(455, 0)];
+        while let Some(tile @ (zone, x, z)) = todo.pop() {
+            if !free.remove(&tile) || tile == east {
+                continue;
+            }
+            todo.extend([
+                (zone, x - 1, z),
+                (zone, x + 1, z),
+                (zone, x, z - 1),
+                (zone, x, z + 1),
+            ]);
+            if let Some(next) = links.get(&tile) {
+                todo.extend(next);
+            }
+        }
+        assert!(free.is_empty(), "Unreachable tile: {:?}", free.first());
     }
 }

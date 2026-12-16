@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3** ou un tronçon de la **Route 4**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4** ou sur le **Mont Sélénite**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -35,7 +35,14 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 
 - Le [tronçon ouest](plans/route-4.json), zone 452, occupe le bloc 684 en [128, 0] dans la matrice commune. Depuis la Route 3, monte entre les rebords jusqu’au [Centre Pokémon](plans/route-4-centre.json), zone 453. Le passage à droite du Centre mène à l’entrée du Mont Sélénite.
 - Le [tronçon est](plans/route-4-est.json), zone 454, occupe les blocs 685 à 687 dans sa propre matrice. Sélectionne « Route 4 - Est » pour partir de la sortie du Mont Sélénite. Longe le chemin, contourne le bosquet par le sud puis traverse les hautes herbes vers Azuria.
-- Les grottes et la sortie vers Azuria restent fermées. Les 97 cases de la rive nord, devant la Grotte Azurée, sont isolées du départ par les rebords à sens unique et l’eau. Le contrôle des cases accessibles les signale.
+- La Grotte Azurée et la sortie vers Azuria restent fermées. Les 97 cases de la rive nord, devant la Grotte Azurée, sont isolées du départ par les rebords à sens unique et l’eau. Le contrôle des cases accessibles les signale.
+
+### Mont Sélénite
+
+- Depuis le Centre Pokémon de la Route 4, entre dans la grotte à droite. Au [rez-de-chaussée](plans/mont-selenite.json) (455), rejoins l’échelle du nord-ouest. Les deux autres descentes mènent à des salles annexes.
+- Au [premier sous-sol](plans/mont-selenite-ss1.json) (456), suis la galerie vers le sud puis vers l’est. Au [deuxième sous-sol](plans/mont-selenite-ss2.json) (457), contourne le massif central par l’est puis le sud. Remonte au nord-ouest. La dernière galerie du premier sous-sol débouche sur la Route 4 est.
+- Les plans de Rouge Feu et Vert Feuille commencent en [8, 12] dans chaque matrice de 64 × 64 cases. Les sept liaisons entre étages suivent les événements de passage de Rouge Feu ([RDC](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_1F/map.json), [SS1](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B1F/map.json), [SS2](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B2F/map.json)). Les marches du deuxième sous-sol restent au niveau du sol. Les combats, les objets à ramasser et le choix du fossile restent à faire.
+- Utilise `cave_wall` pour une paroi et `cave_rim` pour un rebord bas. Les deux bloquent la marche. Les terrains `ladder_up` et `ladder_down` indiquent la montée et la descente. Dans `warps`, le moteur utilise `up` pour une approche depuis la gauche et `down` pour une approche depuis la droite. Les deux extrémités doivent avoir des sens opposés. Une échelle montante peut aussi rejoindre une porte de type `cliff_entrance`.
 
 ### Forêt de Jade
 
