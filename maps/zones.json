@@ -354,5 +354,69 @@
       9
     ],
     "zone": 450
+  },
+  {
+    "chunks": [
+      681,
+      682,
+      683
+    ],
+    "debug_warp": "451 1096 0 760 1",
+    "matrix": 255,
+    "name": "Route 3",
+    "origin_x": 64,
+    "origin_z": 32,
+    "spawn": [
+      4,
+      15
+    ],
+    "zone": 451
+  },
+  {
+    "chunks": [
+      684
+    ],
+    "debug_warp": "452 2312 0 488 1",
+    "matrix": 255,
+    "name": "Route 4 - Ouest",
+    "origin_x": 128,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      30
+    ],
+    "zone": 452
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "453 120 0 296 1",
+    "matrix": 280,
+    "name": "Centre Pokémon de la Route 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 453
+  },
+  {
+    "chunks": [
+      685,
+      686,
+      687
+    ],
+    "debug_warp": "454 72 0 248 1",
+    "matrix": 281,
+    "name": "Route 4 - Est",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      15
+    ],
+    "zone": 454
   }
 ]

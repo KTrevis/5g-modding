@@ -22,3 +22,7 @@
 137 = Maison nord d’Argenta
 138 = Maison est d’Argenta
 139 = Maison sud d’Argenta
+140 = Route 3
+141 = Route 4 - Ouest
+142 = Centre Pokémon de la Route 4
+143 = Route 4 - Est

@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade** ou **Argenta**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3** ou un tronçon de la **Route 4**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -21,9 +21,21 @@ La [Route 2](plans/route-2.json), zone 440, occupe les blocs 661 à 663. Depuis 
 
 ### Argenta
 
-[Argenta](plans/argenta.json), zone 443, prolonge la Route 2. Le musée possède deux entrées indépendantes au rez-de-chaussée (444). L’escalier de la salle des fossiles mène à l’étage (445). L’arène (446) propose un parcours entre les rochers. Les personnages sont décoratifs. Les combats et le badge restent à faire. Le Centre Pokémon (447) regroupe les soins et la boutique. Les maisons nord, est et sud occupent les zones 448 à 450. La sortie est vers la Route 3 reste fermée.
+[Argenta](plans/argenta.json), zone 443, prolonge la Route 2. Le musée possède deux entrées indépendantes au rez-de-chaussée (444). L’escalier de la salle des fossiles mène à l’étage (445). L’arène (446) propose un parcours entre les rochers. Les personnages sont décoratifs. Les combats et le badge restent à faire. Le Centre Pokémon (447) regroupe les soins et la boutique. Les maisons nord, est et sud occupent les zones 448 à 450. La sortie est rejoint la Route 3 aux lignes 46 et 47.
 
 La matrice commune place Argenta en [0, 0], la Route 2 en [32, 64], Jadielle en [32, 160], la Route 1 en [32, 192] et Bourg Palette en [32, 256]. Une sauvegarde extérieure antérieure à la Route 2 peut placer le joueur 32 cases trop à l’ouest et 160 cases trop au nord. Pour une sauvegarde réalisée entre l’ajout de la Route 2 et celui d’Argenta, le décalage est de 32 cases vers l’ouest et 64 vers le nord. Avant la mise à jour, sauvegarde dans une maison dont la carte intérieure reste inchangée.
+
+### Route 3
+
+La [Route 3](plans/route-3.json), zone 451, commence en [64, 32] dans la matrice commune. Les blocs 681 à 683 prolongent Argenta vers l’est. Passe au nord des deux premiers éperons rocheux, puis au sud du troisième. La bifurcation au nord-est rejoint le tronçon ouest de la Route 4.
+
+Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étage avec `cliff`, puis le second avec `upper_cliff`. Laisse une bande de `cliff` entre le chemin et le second étage pour former un palier. Adapte sa largeur à la référence. Le générateur calcule le relief des sommets et les parois exposées à partir des cases voisines, y compris au bord des blocs. Utilise `ledge` pour un rebord franchissable vers le sud.
+
+### Route 4
+
+- Le [tronçon ouest](plans/route-4.json), zone 452, occupe le bloc 684 en [128, 0] dans la matrice commune. Depuis la Route 3, monte entre les rebords jusqu’au [Centre Pokémon](plans/route-4-centre.json), zone 453. Le passage à droite du Centre mène à l’entrée du Mont Sélénite.
+- Le [tronçon est](plans/route-4-est.json), zone 454, occupe les blocs 685 à 687 dans sa propre matrice. Sélectionne « Route 4 - Est » pour partir de la sortie du Mont Sélénite. Longe le chemin, contourne le bosquet par le sud puis traverse les hautes herbes vers Azuria.
+- Les grottes et la sortie vers Azuria restent fermées. Les 97 cases de la rive nord, devant la Grotte Azurée, sont isolées du départ par les rebords à sens unique et l’eau. Le contrôle des cases accessibles les signale.
 
 ### Forêt de Jade
 
@@ -93,7 +105,7 @@ Dans le plan de Bourg Palette, `"north": 429` place la Route 1 au nord. Cette se
 
 Le champ facultatif `north_approach` de Bourg Palette décrit huit lignes de raccord. À la compilation, elles occupent la marge sud entièrement bloquée de la Route 1. Le CLI refuse de remplacer une case accessible, un objet ou un arbre à cheval sur la limite. Le plan source de la Route 1 reste intact. Ces huit lignes appartiennent au bloc de la Route 1 dans Kenon et dans le jeu.
 
-Le CLI construit une matrice commune et conserve les coordonnées locales pour les objets et le départ de chaque plan. Les coordonnées de jeu tiennent compte de `origin_x` et `origin_z` dans [zones.json](zones.json). Utilise `./kenon-map check maps/plans` pour valider les liaisons. Une chaîne nord-sud peut contenir jusqu’à 30 blocs, emplacements vides compris.
+Le CLI construit une matrice commune et conserve les coordonnées locales pour les objets et le départ de chaque plan. Les coordonnées de jeu tiennent compte de `origin_x` et `origin_z` dans [zones.json](zones.json). Utilise `./kenon-map check maps/plans` pour valider les liaisons. Pour un raccord horizontal, indique `"west": 443` dans le plan à l’est d’Argenta. Le compilateur aligne les bords sud. Pour prolonger une zone vers le nord, indique son numéro dans `south` sur le nouveau plan. Par exemple, la Route 4 indique `"south": 451`. Chaque plan peut déclarer une seule liaison parmi `west`, `north` et `south`.
 
 ## Aperçus et export
 
@@ -106,7 +118,7 @@ Le CLI construit une matrice commune et conserve les coordonnées locales pour l
 
 ## Format du plan
 
-[Bourg Palette](plans/bourg-palette.json) occupe un bloc de 32 × 32 cases. La [Route 1](plans/route-1.json) occupe deux blocs superposés de 32 × 32 cases. La matrice accepte 30 blocs au total. La liste `chunks` énumère les blocs de gauche à droite, puis du nord au sud. La Forêt de Jade utilise les blocs 665 et 666 au nord, 667 et 668 au centre, 669 et 670 au sud. Garde ces numéros stables. Chaque bloc correspond à 32 lignes de 32 cases dans `rows`. Les coordonnées commencent à zéro au nord-ouest. X augmente vers la droite et Z vers le bas.
+[Bourg Palette](plans/bourg-palette.json) occupe un bloc de 32 × 32 cases. La [Route 1](plans/route-1.json) occupe deux blocs superposés de 32 × 32 cases. La matrice accepte jusqu’à 30 × 30 blocs. Chaque plan reste limité à 30 blocs. La liste `chunks` énumère les blocs de gauche à droite, puis du nord au sud. La Forêt de Jade utilise les blocs 665 et 666 au nord, 667 et 668 au centre, 669 et 670 au sud. Garde ces numéros stables. Chaque bloc correspond à 32 lignes de 32 cases dans `rows`. Les coordonnées commencent à zéro au nord-ouest. X augmente vers la droite et Z vers le bas.
 
 Dans `rows` et `north_approach`, chaque ligne est un tableau JSON. Voici un extrait de quatre cases.
 
@@ -151,6 +163,8 @@ Extrait de ligne de terrain et exemple d’objet placé en utilisant deux lots d
 | `flowers` | Fleurs | Libre |
 | `tall_grass` | Hautes herbes | Libre |
 | `ledge` | Rebord sur l’herbe | Saut vers le sud |
+| `west_ledge` / `east_ledge` | Rebord vertical, angle arrondi au raccord avec un rebord horizontal au sud | Saut vers l’ouest ou l’est |
+| `cliff_entrance` | Ouverture sur la face sud du premier étage rocheux | Bloquée sans passage |
 | `path_ledge` | Rebord sur un chemin | Saut vers le sud |
 | `water` | Eau avec berges automatiques | Bloquée |
 | `fence` | Clôture horizontale | Bloquée |
@@ -165,7 +179,7 @@ Les cases `water` forment une surface continue sous le niveau du sol. Le CLI ajo
 
 ## Limites
 
-Le maillage des cartes extérieures utilise les emplacements de matériaux du bloc modèle de la 5G. Les rebords autorisent un saut sans modifier la hauteur du terrain voisin. Les hautes herbes ne définissent pas de table de rencontres. Les bâtiments sans passage restent décoratifs. Le CLI ne crée pas encore de liaisons continues est-ouest.
+Le maillage des cartes extérieures utilise les emplacements de matériaux du bloc modèle de la 5G. Les rebords autorisent un saut sans modifier la hauteur du terrain voisin. Les hautes herbes ne définissent pas de table de rencontres. Les bâtiments sans passage restent décoratifs.
 
 
 ### Alignement des portes

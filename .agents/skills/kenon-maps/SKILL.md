@@ -18,6 +18,12 @@ Travaille depuis la racine du dépôt. Les [plans](../../../maps/plans) alimente
 
 Obtiens l’accord explicite de l’utilisateur avant tout écart volontaire, sauf si une convention déjà documentée le prévoit. La boutique intégrée au Centre Pokémon en est un exemple.
 
+## Montagnes, falaises et plateaux
+
+- **Compte les étages avant de dessiner.** Sur la référence, suis chaque pied de paroi et chaque crête. Relève les paliers, leur largeur, les décrochements et les endroits où deux niveaux se rejoignent. Distingue les éperons bas des massifs à plusieurs étages. Sur la Route 3, par exemple, une bande de roche sépare deux parois au nord du chemin de sable.
+- **Modélise chaque étage à sa propre hauteur.** Dans les plans Kenon, utilise `cliff` pour le premier étage et `upper_cliff` pour le second. Garde le retrait horizontal du niveau supérieur pour que le palier reste visible. Une texture rocheuse, des angles arrondis ou de petites variations de hauteur sur un seul plateau ne reproduisent pas une succession de falaises. Si le format ne permet pas de décrire le relief observé, étends le plan et le maillage, puis ajoute un test.
+- **Vérifie le relief en jeu depuis le chemin.** Compare le nombre de parois et la silhouette à la référence. Vérifie les raccords entre blocs, la visibilité du joueur au pied des falaises et les passages entre les éperons. La vue de dessus permet de vérifier les emprises, mais elle ne suffit pas pour valider les hauteurs.
+
 ## Explorer une région et reprendre le travail
 
 - Compare [les zones publiées](../../../maps/zones.json) aux plans et aux fichiers modifiés. Relève les identifiants réservés, les raccords et la dernière limite jouable. Utilise `kenon-map` pour les plans et la compilation. Le [CLI de consultation](../../../pokemaps/README.md) lit uniquement l’atlas.
@@ -49,13 +55,14 @@ Obtiens l’accord explicite de l’utilisateur avant tout écart volontaire, sa
 - Compare le motif, l’échelle et la transparence à la capture. Utilise `"km086_087"` pour une case libre ou `{"terrain":"blocked","texture":"km086_087"}` pour conserver une collision. L’ID global fixe la variante choisie toute l’année. Préfère un nom de `./kenon-map textures` si la texture doit suivre les saisons. Contrôle les jonctions et l’herbe visible par transparence.
 - Pose un seul `tree` en haut à gauche de chaque carré de 2 × 2 cases. Laisse les trois autres cases en `grass`.
 - Utilise `fence`, `tall_grass` et `flowers` pour les clôtures, les hautes herbes et les fleurs. Les rebords `ledge` et `path_ledge` autorisent un saut vers le sud sans élever le terrain. Réserve `blocked` aux obstacles invisibles.
+- Pour un angle de rebord, termine la colonne de `west_ledge` ou `east_ledge` juste au-dessus de la première ou de la dernière case du rebord horizontal. Vérifie en jeu que le quart de cercle joint les deux segments sans trou et que le saut reste à sens unique.
 - Choisis un modèle dans `models/index.json`. Écris son identifiant **numérique** dans `props[].model`, par exemple `41248` pour le café. Lis `size` dans l’ordre largeur, profondeur, hauteur en cases. Les anciens numéros de `./kenon-map catalog` restent valables pour le lot de base. Pour chaque objet, distingue le centre `at` de la collision `bounds` au format `[x, z, largeur, profondeur]`. Vérifie les débords du toit en 3D. Place `spawn` sur une case libre reliée aux sorties.
 - Compare un rendu de dessus à la capture. Aligne les mêmes repères, puis compare les écarts en cases. Si tout est décalé, corrige l’origine. Si l’écart augmente avec la distance, revois le pas de grille. Si les cases sont correctes mais que la texture casse, inspecte [le maillage](../../../kenon/core/src/bin/kenon-map/mesh.rs).
 
 ## 3. Raccorder deux zones sans transition
 
 1. Choisis la carte qui doit rester fixe. Sur les deux bords, relève les colonnes praticables, la largeur du passage et la position des troncs. Mesure la longueur de l’allée entre deux repères visibles, par exemple le carrefour et les premières hautes herbes.
-2. Dans le plan du sud, renseigne `north` avec le numéro de la zone du nord. Une seule déclaration suffit pour les deux sens. Le [compilateur](../../../kenon/core/src/bin/kenon-map/main.rs) construit une matrice commune en mode 1. Le moteur change de zone à pied, sans téléportation.
+2. Dans le plan du sud, renseigne `north` avec le numéro de la zone du nord. Si le plan du sud est déjà relié à une autre zone, indique plutôt `south` dans le plan du nord. Pour une liaison est-ouest, indique `west` dans le plan de l’est et aligne les bords sud. Une seule déclaration suffit pour les deux sens. Le [compilateur](../../../kenon/core/src/bin/kenon-map/main.rs) construit une matrice commune en mode 1. Le moteur change de zone à pied, sans téléportation.
 3. Aligne les colonnes libres de la dernière ligne nord et de la première ligne sud. Le CLI aligne les bords est et exige au moins une colonne commune. Vérifie toute la largeur prévue et les cases suivantes. Une ouverture peut déboucher sur un mur ou un saut à sens unique.
 4. Si nécessaire, décale ensemble le terrain, les objets, leurs collisions et le départ de la carte ajustable. Pour chaque objet, applique le même déplacement à `at` et aux deux premières valeurs de `bounds`. Vérifie les limites du bloc.
 5. Pour absorber une marge inutilisée au sud de la carte nord, ajoute `north_approach` dans le plan du sud. Ses N lignes remplacent à la compilation les N dernières lignes du nord. Elles restent dans le bloc nord en jeu. La marge initiale doit être entièrement bloquée, composée de `tree`, `grass` ou `blocked` sans texture explicite, sans objet ni arbre à cheval sur la coupe. Si ces conditions échouent, conserve la zone jouable et revois le placement côté sud.

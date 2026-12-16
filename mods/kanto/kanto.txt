@@ -4,3 +4,6 @@
 440 105 65 Route 2
 442 107 50 Forêt de Jade
 443 109 29 Argenta
+451 128 33 Route 3
+452 135 35 Route 4 - Ouest
+454 165 36 Route 4 - Est
