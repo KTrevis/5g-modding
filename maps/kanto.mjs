@@ -13,7 +13,7 @@ const pallet = [105, 113], viridian = [102, 79], pewter = [109, 29];
 const cerulean = [191, 41], lavender = [229, 75], saffron = [191, 70];
 const celadon = [162, 76], vermilion = [191, 95], fuchsia = [162, 134];
 const cinnabar = [105, 153], indigo = [62, 83], cape = [218, 15];
-const route1 = [105, 96];
+const route1 = [105, 96], route2 = [105, 65], forest = [107, 50];
 const towns = [pallet, viridian, pewter, cerulean, lavender, saffron,
   celadon, vermilion, fuchsia, cinnabar, indigo];
 const roads = [
@@ -69,4 +69,4 @@ for (const spot of [[58,56],[43,82],[66,108],[111,56],[139,30],[181,33],
 
 writeFileSync(new URL('../mods/kanto/kanto.rgba', import.meta.url), pixels);
 writeFileSync(new URL('../mods/kanto/kanto.txt', import.meta.url),
-  `428 ${pallet.join(' ')} Bourg Palette\n429 ${route1.join(' ')} Route 1\n434 ${viridian.join(' ')} Jadielle\n`);
+  `428 ${pallet.join(' ')} Bourg Palette\n429 ${route1.join(' ')} Route 1\n434 ${viridian.join(' ')} Jadielle\n440 ${route2.join(' ')} Route 2\n442 ${forest.join(' ')} Forêt de Jade\n443 ${pewter.join(' ')} Argenta\n`);

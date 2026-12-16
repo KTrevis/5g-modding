@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1** ou **Jadielle**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade** ou **Argenta**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -11,9 +11,25 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 
 ## Jadielle
 
-La [ville](plans/jadielle.json), zone 434, prolonge la Route 1 vers le nord. L’allée sud longe le Centre Pokémon. À l’ouest, on peut faire le tour du bosquet au nord de l’étang carré. Les chemins nord et ouest s’arrêtent à la lisière.
+La [ville](plans/jadielle.json), zone 434, prolonge la Route 1 vers le nord. L’allée sud longe le Centre Pokémon. À l’ouest, on peut faire le tour du bosquet au nord de l’étang carré. Le chemin nord rejoint la Route 2. Le chemin ouest s’arrête à la lisière.
 
-Le raccord occupe les colonnes 14 à 17. La Route 1 commence désormais à Z = 32 et Bourg Palette à Z = 96 dans la matrice commune. Une sauvegarde antérieure peut placer le joueur 32 cases trop au nord.
+Le raccord sud occupe les colonnes 14 à 17. Le raccord nord occupe les colonnes 10 à 13.
+
+### Route 2
+
+La [Route 2](plans/route-2.json), zone 440, occupe les blocs 661 à 663. Depuis Jadielle, suis le chemin autour du panneau. Passe entre les rebords puis tourne à droite pour rejoindre le passage est. Suis le chemin vers le nord pour atteindre la [maison](plans/route-2-maison.json), zone 441. Le sentier continue au nord vers la Cave Taupiqueur. Le portique à l’ouest mène à la Forêt de Jade. La grotte reste fermée. Le chemin nord rejoint Argenta.
+
+### Argenta
+
+[Argenta](plans/argenta.json), zone 443, prolonge la Route 2. Le musée possède deux entrées indépendantes au rez-de-chaussée (444). L’escalier de la salle des fossiles mène à l’étage (445). L’arène (446) propose un parcours entre les rochers. Les personnages sont décoratifs. Les combats et le badge restent à faire. Le Centre Pokémon (447) regroupe les soins et la boutique. Les maisons nord, est et sud occupent les zones 448 à 450. La sortie est vers la Route 3 reste fermée.
+
+La matrice commune place Argenta en [0, 0], la Route 2 en [32, 64], Jadielle en [32, 160], la Route 1 en [32, 192] et Bourg Palette en [32, 256]. Une sauvegarde extérieure antérieure à la Route 2 peut placer le joueur 32 cases trop à l’ouest et 160 cases trop au nord. Pour une sauvegarde réalisée entre l’ajout de la Route 2 et celui d’Argenta, le décalage est de 32 cases vers l’ouest et 64 vers le nord. Avant la mise à jour, sauvegarde dans une maison dont la carte intérieure reste inchangée.
+
+### Forêt de Jade
+
+La [forêt](plans/foret-de-jade.json), zone 442, relie les deux tronçons de la Route 2. Depuis le portique sud, pars à droite et remonte le long des arbres. Passe au sud du bosquet du nord-est, puis contourne la rangée centrale par le nord. Redescends vers le panneau à gauche et traverse les hautes herbes vers le portique nord. Les deux portiques fonctionnent dans les deux sens. Les six panneaux sont décoratifs.
+
+La carte reprend le tracé de Rouge Feu et Vert Feuille. Les 54 × 69 cases de la référence commencent en [5, 12] dans une matrice de 64 × 96 cases. Les marges restent inaccessibles. Les bâtiments utilisent les modèles 5G. Les toits côté arrivée sont décalés vers le sud pour laisser le joueur visible.
 
 ### Intérieurs de Jadielle
 
@@ -73,11 +89,11 @@ Le CLI utilise les données extraites par Eidos. Pour choisir une ROM ou une ext
 
 ## Relier deux zones à pied
 
-Dans le plan de Bourg Palette, `"north": 429` place la Route 1 au nord. Cette seule déclaration permet le passage dans les deux sens. Les deux côtés doivent avoir au moins une case libre sur la même colonne. Le chemin actuel occupe les colonnes 16 et 17, en comptant depuis zéro.
+Dans le plan de Bourg Palette, `"north": 429` place la Route 1 au nord. Cette seule déclaration permet le passage dans les deux sens. Le compilateur aligne les bords est des plans. Il faut au moins une colonne commune avec une case libre de chaque côté du raccord. Le chemin actuel occupe les colonnes 16 et 17, en comptant depuis zéro.
 
 Le champ facultatif `north_approach` de Bourg Palette décrit huit lignes de raccord. À la compilation, elles occupent la marge sud entièrement bloquée de la Route 1. Le CLI refuse de remplacer une case accessible, un objet ou un arbre à cheval sur la limite. Le plan source de la Route 1 reste intact. Ces huit lignes appartiennent au bloc de la Route 1 dans Kenon et dans le jeu.
 
-Le CLI construit une matrice commune et conserve les coordonnées locales pour les objets et le départ de chaque plan. Les coordonnées de jeu tiennent compte de `origin_z` dans [zones.json](zones.json). Utilise `./kenon-map check maps/plans` pour valider les liaisons. Une chaîne nord-sud peut contenir jusqu’à 30 blocs.
+Le CLI construit une matrice commune et conserve les coordonnées locales pour les objets et le départ de chaque plan. Les coordonnées de jeu tiennent compte de `origin_x` et `origin_z` dans [zones.json](zones.json). Utilise `./kenon-map check maps/plans` pour valider les liaisons. Une chaîne nord-sud peut contenir jusqu’à 30 blocs, emplacements vides compris.
 
 ## Aperçus et export
 
@@ -90,7 +106,7 @@ Le CLI construit une matrice commune et conserve les coordonnées locales pour l
 
 ## Format du plan
 
-[Bourg Palette](plans/bourg-palette.json) occupe un bloc de 32 × 32 cases. La [Route 1](plans/route-1.json) occupe deux blocs superposés de 32 × 32 cases. La liste `chunks` contient leurs identifiants uniques du nord au sud. Garde ces numéros stables. Chaque bloc correspond à 32 lignes de 32 cases dans `rows`. Les coordonnées commencent à zéro au nord-ouest. X augmente vers la droite et Z vers le bas.
+[Bourg Palette](plans/bourg-palette.json) occupe un bloc de 32 × 32 cases. La [Route 1](plans/route-1.json) occupe deux blocs superposés de 32 × 32 cases. La matrice accepte 30 blocs au total. La liste `chunks` énumère les blocs de gauche à droite, puis du nord au sud. La Forêt de Jade utilise les blocs 665 et 666 au nord, 667 et 668 au centre, 669 et 670 au sud. Garde ces numéros stables. Chaque bloc correspond à 32 lignes de 32 cases dans `rows`. Les coordonnées commencent à zéro au nord-ouest. X augmente vers la droite et Z vers le bas.
 
 Dans `rows` et `north_approach`, chaque ligne est un tableau JSON. Voici un extrait de quatre cases.
 
@@ -138,13 +154,20 @@ Extrait de ligne de terrain et exemple d’objet placé en utilisant deux lots d
 | `path_ledge` | Rebord sur un chemin | Saut vers le sud |
 | `water` | Eau avec berges automatiques | Bloquée |
 | `fence` | Clôture horizontale | Bloquée |
+| `cave` | Coin nord-ouest d’une grotte de 8 × 6 cases, entrée au sud | Bloc entier |
+| `forest_tree` | Coin supérieur gauche d’un arbre de 3 × 2 cases | Bloc entier |
 | `tree` | Coin supérieur gauche d’un arbre de 2 × 2 cases | Bloc entier |
 | `blocked` | Herbe avec obstacle invisible | Bloquée |
 
-`spawn` contient la case de départ [x, z]. Pour chaque objet de `props`, indique son modèle, son centre `at` en cases et son rectangle bloqué `bounds` sous la forme [x, z, largeur, profondeur]. Le champ facultatif `rotation` utilise des degrés. `elevation` règle la hauteur du modèle au-dessus du sol en cases. Ajuste le rectangle si tu tournes le modèle. Le contrôle porte sur les rectangles déclarés, sans tester les volumes des toits.
+`spawn` contient la case de départ [x, z]. Pour chaque objet de `props`, indique son modèle, son centre `at` en cases et son rectangle bloqué `bounds` sous la forme [x, z, largeur, profondeur]. Le champ facultatif `rotation` utilise des degrés. `elevation` règle la hauteur du modèle au-dessus du sol en cases. Le champ `static_pose` désactive les animations du modèle pour cette instance, par exemple pour la maquette du musée. Ajuste le rectangle si tu tournes le modèle. Le contrôle porte sur les rectangles déclarés, sans tester les volumes des toits.
 
 Les cases `water` forment une surface continue sous le niveau du sol. Le CLI ajoute une berge rocheuse au contact de la terre. Pour prolonger un canal vers un autre bloc, trace l’eau jusqu’au bord de la grille. Le CLI laisse cette extrémité ouverte.
 
 ## Limites
 
 Le maillage des cartes extérieures utilise les emplacements de matériaux du bloc modèle de la 5G. Les rebords autorisent un saut sans modifier la hauteur du terrain voisin. Les hautes herbes ne définissent pas de table de rencontres. Les bâtiments sans passage restent décoratifs. Le CLI ne crée pas encore de liaisons continues est-ouest.
+
+
+### Alignement des portes
+
+La case de passage [x, z] a pour centre [x + 0,5 ; z + 0,5]. Le pivot du bâtiment dépend du modèle. Pour les maisons 4 et 5, place le pivot à x + 1 et z − 0,75. La porte se trouve une demi-case à gauche du pivot. Pour un portique 41639 orienté au sud, utilise x − 0,5 et z − 2,5. Vérifie le seuil en jeu avant et après le passage. Le test `kanto_doors_match_the_visible_thresholds` contrôle les positions des modèles déjà calibrés.

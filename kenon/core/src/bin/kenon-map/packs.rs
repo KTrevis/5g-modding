@@ -50,12 +50,19 @@ fn offset(data: &[u8], slot: usize) -> Result<usize> {
 #[derive(Default)]
 struct Buildings {
     entries: Vec<(Vec<u8>, Vec<u8>)>,
-    ids: BTreeMap<(u16, usize, u16), u16>,
+    ids: BTreeMap<(u16, usize, u16, bool), u16>,
     textures: Pack,
 }
 impl Buildings {
-    fn add(&mut self, b: &Bridge, arc: u16, index: usize, local: u16) -> Result<u16> {
-        if let Some(id) = self.ids.get(&(arc, index, local)) {
+    fn add(
+        &mut self,
+        b: &Bridge,
+        arc: u16,
+        index: usize,
+        local: u16,
+        static_pose: bool,
+    ) -> Result<u16> {
+        if let Some(id) = self.ids.get(&(arc, index, local, static_pose)) {
             return Ok(*id);
         }
         let data = b.member(Member { arc, index })?;
@@ -68,19 +75,27 @@ impl Buildings {
             .ok_or("Définition de modèle tronquée")?
             .to_vec();
         // Keep base IDs intact. Imported models and their doors get unused local IDs.
-        let id = if arc == 229 && index == 0 {
+        let id = if arc == 229 && index == 0 && !static_pose {
             local
         } else {
             (304..400)
                 .find(|x| !self.ids.values().any(|v| v == x))
                 .ok_or("Trop de modèles importés dans cette matrice")?
         };
-        self.ids.insert((arc, index, local), id);
+        self.ids.insert((arc, index, local, static_pose), id);
         def[..2].copy_from_slice(&id.to_le_bytes());
         let child = u16::from_le_bytes([def[4], def[5]]);
         if child != 0xffff {
-            let other = self.add(b, arc, index, child)?;
+            let other = self.add(b, arc, index, child, false)?;
             def[4..6].copy_from_slice(&other.to_le_bytes());
+        }
+        if static_pose {
+            // Keep the placement and child link. Drop the motion ID, animation
+            // counts, offsets and embedded clips from this copy only.
+            def.truncate(16);
+            def[12..14].copy_from_slice(&u16::MAX.to_le_bytes());
+            def.extend([0; 4]);
+            def.extend([0xff; 16]);
         }
         let tex = b.member(Member {
             arc: if arc == 229 { 176 } else { 177 },
@@ -141,7 +156,7 @@ impl Buildings {
 #[derive(Default)]
 pub struct Resources {
     pub areas: BTreeMap<usize, u16>,
-    pub ids: BTreeMap<(usize, u16), u16>,
+    pub ids: BTreeMap<(usize, u16, bool), u16>,
     files: Vec<(u16, usize, Vec<u8>)>,
     records: Vec<u8>,
 }
@@ -216,7 +231,7 @@ pub fn prepare(
         let custom = group.iter().any(|p| {
             p.props
                 .iter()
-                .any(|m| props::unpack_model(m.model).is_some())
+                .any(|m| m.static_pose || props::unpack_model(m.model).is_some())
                 || p.textures()
                     .any(|s| s == btx::PANELS || maprender::ground_slot(s).is_some())
         });
@@ -235,7 +250,7 @@ pub fn prepare(
             .collect();
         let models: BTreeSet<_> = group
             .iter()
-            .flat_map(|p| p.props.iter().map(|p| p.model))
+            .flat_map(|p| p.props.iter().map(|p| (p.model, p.static_pose)))
             .collect();
         let member = (area - 2) / 4;
         for plan in group {
@@ -250,7 +265,7 @@ pub fn prepare(
         }
         let mut buildings = Buildings::default();
         // The field uses entry 21 as its default for this placement table.
-        for code in std::iter::once(21).chain(models) {
+        for (code, static_pose) in std::iter::once((21, false)).chain(models) {
             let (arc, index, local) = if let Some((inner, index, slot)) = props::unpack_model(code)
             {
                 let arc = if inner { 229 } else { 230 };
@@ -262,9 +277,9 @@ pub fn prepare(
             } else {
                 (229, 0, code)
             };
-            let id = buildings.add(b, arc, index, local)?;
+            let id = buildings.add(b, arc, index, local, static_pose)?;
             for p in group {
-                res.ids.insert((p.zone, code), id);
+                res.ids.insert((p.zone, code, static_pose), id);
             }
         }
         res.files.push((229, member, buildings.encode()?));
@@ -469,6 +484,7 @@ mod tests {
             rotation: 0.,
             elevation: 0.,
             passable: false,
+            static_pose: false,
         });
         let plans = BTreeMap::from([(ZONE, plan)]);
         let resources = prepare(&b, &plans, &BTreeMap::new())?;
@@ -481,7 +497,7 @@ mod tests {
                 assert_eq!(t.decode(slot).unwrap().pixels, expected.pixels);
                 seasons += 1;
             } else if *arc == 229 {
-                let local = resources.ids[&(ZONE, 33963)];
+                let local = resources.ids[&(ZONE, 33963, false)];
                 assert!(local < 400);
                 let (_, _, file) = props::model_files(bytes).find(|r| r.1 == local).unwrap();
                 assert_eq!(nsbmd::parse(file).unwrap().name, "d4pillar01");
