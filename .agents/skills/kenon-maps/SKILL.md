@@ -1,6 +1,6 @@
 ---
 name: kenon-maps
-description: Reproduire une carte extérieure jouable depuis une capture d’écran avec kenon-map, corriger son terrain ou relier deux zones sans transition dans Kenon et Eidos. À utiliser pour les plans de villes et de routes de ce dépôt.
+description: Reproduire une carte extérieure jouable depuis une capture d’écran avec kenon-map, corriger son terrain ou relier deux zones sans transition dans Kenon et Eidos. Utiliser aussi pour explorer PokéMaps hors ligne avec pokemaps-cli, inventorier les intérieurs et poursuivre une région existante à partir de plans fournis.
 ---
 
 # Reproduire et relier des cartes Kenon
@@ -8,6 +8,14 @@ description: Reproduire une carte extérieure jouable depuis une capture d’éc
 **Préserve le tracé validé.** Pour raccorder deux cartes, ajuste d’abord la carte en cours de création. Garde les distances, les obstacles et les passages de la carte de référence. Une allée trop longue ne justifie pas de déplacer une clôture ni d’inventer une clairière.
 
 Travaille depuis la racine du dépôt. Les [plans](../../../maps/plans) alimentent un seul [projet Kenon](../../../mods/kanto). Consulte le [format des plans](../../../maps/README.md) et relève les modifications locales avant de commencer. Les retouches faites dans Kenon ne remontent pas automatiquement dans les plans.
+
+## Explorer une région et reprendre le travail
+
+- Compare [les zones publiées](../../../maps/zones.json) aux plans et aux fichiers modifiés. Relève les identifiants réservés, les raccords et la dernière limite jouable. Utilise `kenon-map` pour les plans et la compilation. Le [CLI de consultation](../../../pokemaps/README.md) lit uniquement l’atlas.
+- Lance `./pokemaps-cli regions`, puis `./pokemaps-cli info REGION`. Distingue les éditions d’une même région. Pour une vue générale, utilise `./pokemaps-cli screenshot REGION --overview`. Lis le JSON et ouvre le PNG du champ `image` avec l’outil de vision. Sur chaque axe, multiplie la position dans l’aperçu par la dimension native divisée par la dimension de l’aperçu.
+- Consulte une zone avec `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1 --grid PAS --with-interiors`. Les limites droite et basse sont exclues. Ouvre aussi `grid` et les images de `interiors[].levels[]` si nécessaire. Pour un étage précis, utilise `./pokemaps-cli screenshot REGION --interior LIEU --floor ETAGE`. Les repères peuvent regrouper plusieurs bâtiments. Vérifie les portes sur le plan avant de déduire une connexion. Une liste vide ne prouve pas l’absence de bâtiments.
+- Pour concevoir une zone originale, relève les fonctions des lieux et les contraintes de circulation. Pour adapter un plan fourni par l’utilisateur, travaille depuis son image source. Ne déduis pas les cases du jeu de `tile_px`, qui mesure les fichiers de l’atlas. Établis le pas et l’origine sur les deux axes avant de convertir les pixels en cases X/Z.
+- Pour une tâche régionale, garde un relevé de progression sous `build-atlas/` avec les rectangles consultés, les zones du projet, les repères communs, les raccords à tester et les parties restantes. Choisis ensuite une zone adjacente. Prévois une bande commune pour contrôler les raccords. Après chaque compilation, distingue les zones observées, compilées et parcourues en jeu. Les aperçus d’intérieur ne créent ni salles jouables ni téléportations.
 
 ## 1. Retrouver la grille de la capture
 
