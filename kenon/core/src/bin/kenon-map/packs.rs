@@ -158,12 +158,15 @@ pub fn prepare(
     layouts: &BTreeMap<usize, Layout>,
 ) -> Result<Resources> {
     let mut res = Resources::default();
-    let mut groups: BTreeMap<usize, Vec<&Plan>> = BTreeMap::new();
+    let mut groups: BTreeMap<_, Vec<&Plan>> = BTreeMap::new();
     for (&zone, plan) in plans {
-        groups
-            .entry(layouts.get(&zone).map_or(zone, |l| l.matrix))
-            .or_default()
-            .push(plan);
+        // Group interiors with the same flooring so a new building style
+        // does not renumber the models used in existing houses.
+        let key = match &plan.room {
+            Some(room) => (0, room.floor.as_str()),
+            None => (layouts.get(&zone).map_or(zone, |l| l.matrix), ""),
+        };
+        groups.entry(key).or_default().push(plan);
     }
     let headers = b.member(Member { arc: 12, index: 0 })?;
     res.records = b.source().read("a/0/1/3")?;
@@ -207,12 +210,7 @@ pub fn prepare(
             p.props
                 .iter()
                 .any(|m| props::unpack_model(m.model).is_some())
-                || p.rows
-                    .iter()
-                    .chain(&p.north_approach)
-                    .flatten()
-                    .filter_map(Cell::texture)
-                    .any(|s| maprender::ground_slot(s).is_some())
+                || p.textures().any(|s| maprender::ground_slot(s).is_some())
         });
         if !custom {
             continue;
@@ -224,8 +222,7 @@ pub fn prepare(
     for (&area, group) in &pools {
         let ids: BTreeSet<_> = group
             .iter()
-            .flat_map(|p| p.rows.iter().chain(&p.north_approach).flatten())
-            .filter_map(Cell::texture)
+            .flat_map(|p| p.textures())
             .filter(|id| maprender::ground_slot(id).is_some())
             .collect();
         let models: BTreeSet<_> = group
@@ -268,9 +265,183 @@ pub fn prepare(
     Ok(res)
 }
 
+// ChrisX698's Blue sheet has twelve walking poses in the top-left corner.
+// Ignore the battle portraits and credit line. White is the background key.
+fn blue_frames(sheet: &kenon_core::image::Rgba) -> Vec<Vec<u8>> {
+    let mut frames = Vec::new();
+    for row in [1, 0, 3, 2] {
+        // back, front, left, right
+        for col in 0..3 {
+            let mut frame = kenon_core::image::Rgba::new(32, 32);
+            let mut pixels = Vec::new();
+            for y in row * 34..row * 34 + 34 {
+                for x in col * 24..col * 24 + 24 {
+                    let i = (y * sheet.width + x) * 4;
+                    let pixel = &sheet.pixels[i..i + 4];
+                    if pixel[..3] != [255; 3] && pixel[3] != 0 {
+                        pixels.push((x, y, pixel));
+                    }
+                }
+            }
+            // The source cells have uneven margins. Anchor each pose at the feet.
+            let left = pixels.iter().map(|p| p.0).min().unwrap_or(0);
+            let right = pixels.iter().map(|p| p.0).max().unwrap_or(0);
+            let bottom = pixels.last().map_or(0, |p| p.1);
+            let baseline = if col == 0 { 30 } else { 31 };
+            for (x, y, pixel) in pixels {
+                let dx = x + 16 - (left + right + 1) / 2;
+                let Some(dy) = (y + baseline).checked_sub(bottom) else {
+                    continue;
+                };
+                let dest = (dy * 32 + dx) * 4;
+                frame.pixels[dest..dest + 4].copy_from_slice(pixel);
+            }
+            frames.push(maprender::encode_png_fast(&frame));
+        }
+    }
+    frames
+}
+
+// Field sheets have four rows (front, left, right, back) of four 2x cells.
+// The 12-frame walking model expects back, front, left, right, with a
+// standing pose and two steps per direction. The third pose repeats idle.
+fn walking_frames(png: &[u8]) -> Result<Vec<Vec<u8>>> {
+    let sheet = kenon_core::import::decode_png(png)?;
+    if (sheet.width, sheet.height) == (191, 254) {
+        return Ok(blue_frames(&sheet));
+    }
+    if (sheet.width, sheet.height) != (256, 256) {
+        return Err(
+            "Planche attendue en 256 × 256 pixels ou au format Blue de 191 × 254 pixels".into(),
+        );
+    }
+    let mut frames = Vec::new();
+    for row in [3, 0, 1, 2] {
+        for col in [0, 1, 3] {
+            let mut frame = kenon_core::image::Rgba::new(32, 32);
+            // Align the feet to the native model's baseline (rows 30/31).
+            for y in 0..31 {
+                for x in 0..32 {
+                    let src = ((row * 64 + y * 2) * 256 + col * 64 + x * 2) * 4;
+                    let dest = ((y + 1) * 32 + x) * 4;
+                    frame.pixels[dest..dest + 4].copy_from_slice(&sheet.pixels[src..src + 4]);
+                }
+            }
+            frames.push(maprender::encode_png_fast(&frame));
+        }
+    }
+    Ok(frames)
+}
+
+impl Resources {
+    pub fn sprites(
+        &mut self,
+        b: &Bridge,
+        plans: &BTreeMap<usize, Plan>,
+        folder: &Path,
+    ) -> Result<()> {
+        let mut sheets = BTreeMap::new();
+        for npc in plans.values().flat_map(|p| &p.npcs) {
+            let Some(name) = npc.sheet.as_deref() else {
+                continue;
+            };
+            let path = Path::new(name);
+            if path.file_name() != Some(path.as_os_str())
+                || path.extension().is_none_or(|s| s != "png")
+            {
+                return Err(format!("Planche invalide : {name}").into());
+            }
+            if sheets
+                .insert(npc.sprite, name)
+                .is_some_and(|old| old != name)
+            {
+                return Err(format!("Deux planches pour le personnage {}", npc.sprite).into());
+            }
+        }
+        if sheets.is_empty() {
+            return Ok(());
+        }
+        // Only codes 0..=222 address their own row directly in Black/White.
+        // Leave every existing billboard and its texture untouched.
+        let mut table = b.member(Member { arc: 48, index: 0 })?;
+        let first = b.base_archive(49)?.len();
+        const STRIDE: usize = 28;
+        let start = 4 + 180 * STRIDE;
+        let template = table
+            .get(start..start + STRIDE)
+            .ok_or("Personnage modèle absent")?
+            .to_vec();
+        let texture = b.member(Member {
+            arc: 49,
+            index: u16::from_le_bytes([template[16], template[17]]) as usize,
+        })?;
+        for (i, (code, name)) in sheets.into_iter().enumerate() {
+            let at = 4 + code as usize * STRIDE;
+            let record = table
+                .get_mut(at..at + STRIDE)
+                .ok_or("Code de personnage absent")?;
+            if code >= 0xdf || record[..2] != code.to_le_bytes() || record[2] != 0 {
+                return Err(format!("Code de personnage indisponible : {code}").into());
+            }
+            let frames = walking_frames(&fs::read(folder.join(name))?)?;
+            let bytes = kenon_core::characters::build_texture(&texture, &frames)?;
+            let index = first + i;
+            record[2..].copy_from_slice(&template[2..]);
+            record[16..18].copy_from_slice(&u16::try_from(index)?.to_le_bytes());
+            self.files.push((49, index, bytes));
+        }
+        self.files.push((48, 0, table));
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn blue_walk_cycle_keeps_all_twelve_poses_without_the_white_background() -> Result<()> {
+        let png = include_bytes!("../../../../../maps/plans/rival-blue.png");
+        let frames = walking_frames(png)?;
+        let counts = [331, 328, 328, 345, 342, 342, 291, 308, 312, 291, 308, 312];
+        assert_eq!(frames.len(), counts.len());
+        for (i, png) in frames.iter().enumerate() {
+            let frame = kenon_core::import::decode_png(png)?;
+            assert_eq!((frame.width, frame.height), (32, 32));
+            let opaque: Vec<_> = frame
+                .pixels
+                .chunks_exact(4)
+                .enumerate()
+                .filter(|(_, p)| p[3] != 0)
+                .collect();
+            assert_eq!(opaque.len(), counts[i]);
+            assert_eq!(
+                opaque.last().unwrap().0 / 32,
+                if i % 3 == 0 { 30 } else { 31 }
+            );
+            assert!(opaque.iter().all(|(_, p)| p[..3] != [255; 3]));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn chen_sheet_keeps_the_front_pose_and_transparency() -> Result<()> {
+        let png = include_bytes!("../../../../../maps/plans/prof-chen.png");
+        let frames = walking_frames(png)?;
+        assert_eq!(frames.len(), 12);
+        let front = kenon_core::import::decode_png(&frames[3])?;
+        let source = kenon_core::import::decode_png(png)?;
+        assert_eq!((front.width, front.height), (32, 32));
+        assert_eq!(front.pixels[3], 0);
+        for y in 0..31 {
+            for x in 0..32 {
+                let src = (y * 2 * 256 + x * 2) * 4;
+                let dst = ((y + 1) * 32 + x) * 4;
+                assert_eq!(&front.pixels[dst..dst + 4], &source.pixels[src..src + 4]);
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     #[ignore = "requires locally extracted Black/White game data"]
     fn imported_pixels_and_buildings_survive_native_compilation() -> Result<()> {
@@ -288,6 +459,8 @@ mod tests {
             at: [6., 6.],
             bounds: [5, 5, 2, 2],
             rotation: 0.,
+            elevation: 0.,
+            passable: false,
         });
         let plans = BTreeMap::from([(ZONE, plan)]);
         let resources = prepare(&b, &plans, &BTreeMap::new())?;

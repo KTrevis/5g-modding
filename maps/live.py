@@ -150,6 +150,7 @@ def snapshot(project):
     plans = {p.name: p.read_bytes() for p in (project / "plans").glob("*.json")}
     if not plans:
         raise ValueError(f"Aucun plan dans {project / 'plans'}")
+    plans.update({p.name: p.read_bytes() for p in (project / "plans").glob("*.png")})
     return plans
 
 

@@ -3,6 +3,9 @@
 use super::*;
 use kenon_core::nsbmd;
 
+// Clearance for the top of the player sprite on the northernmost tile.
+pub const WALL_INSET: f32 = 0.625;
+pub const BACKDROP: &str = "km090_068";
 const WATER_LEVEL: f32 = -0.375;
 
 type Point = [f32; 3];
@@ -19,12 +22,21 @@ impl Mesh {
             .push((p, [[0., h], [w, h], [w, 0.], [0., 0.]]));
     }
 
-    fn floor(&mut self, name: &'static str, x: f32, z: f32, y: f32, w: f32, h: f32) {
+    fn floor(&mut self, name: &str, x: f32, z: f32, y: f32, w: f32, h: f32) {
         self.quad(
             name,
             [[x, y, z + h], [x + w, y, z + h], [x + w, y, z], [x, y, z]],
             w * 16.,
             h * 16.,
+        );
+    }
+
+    fn wall_panel(&mut self, material: &str, [x, z]: [f32; 2], [u, v]: [f32; 2]) {
+        self.quad(
+            material,
+            [[x, 0., z], [u, 0., v], [u, 3.25, v], [x, 3.25, z]],
+            16.,
+            32.,
         );
     }
 
@@ -371,6 +383,7 @@ pub fn block(
     blocked: &[bool],
     start: usize,
     atlas: &Atlas,
+    plan: &Plan,
 ) -> Result<Vec<u8>> {
     let raw = b.member(Member { arc: 8, index: 3 })?;
     let bmd = raw.get(20..).ok_or("Bloc 3 incomplet")?;
@@ -378,7 +391,58 @@ pub fn block(
     if model.pos_scale != 64. || model.nodes != [nsbmd::Affine::IDENTITY] {
         return Err("Échelle ou transformation du modèle incompatible".into());
     }
-    let mut mesh = geometry(rows, start, atlas);
+    let mut mesh = if let Some(r) = &plan.room {
+        let mut m = Mesh::default();
+        let [x, z, width, _] = r.bounds.map(|v| v as f32);
+        // A black surround hides the outdoor clear colour beyond the room.
+        m.floor(BACKDROP, -12., -12., -2., 48., 48.);
+        // Imported materials can clamp. Repeat the floor and wall explicitly.
+        for col in 0..r.bounds[2] {
+            let left = x + col as f32;
+            for row in 0..r.bounds[3] {
+                // The descending stair model extends below floor level.
+                if let Some(stair) = plan.warps.iter().find(|w| {
+                    w.kind == events::Kind::Down
+                        && w.at[1] == r.bounds[1] + row
+                        && (r.bounds[0] + col..=r.bounds[0] + col + 1).contains(&w.at[0])
+                }) {
+                    // The handrail starts a quarter tile inside the opening.
+                    if r.bounds[0] + col < stair.at[0] {
+                        m.floor(&r.floor, left, z + row as f32, 0., 0.375, 1.);
+                    }
+                    continue;
+                }
+                m.floor(&r.floor, left, z + row as f32, 0., 1., 1.);
+            }
+            let north = z - WALL_INSET;
+            m.floor(&r.floor, left, north, 0., 1., WALL_INSET);
+            m.wall_panel(&r.wall, [left, north], [left + 1., north]);
+        }
+        // Wind the panels towards the room. Keep the camera-facing side open.
+        for row in 0..r.bounds[3] {
+            let front = z + row as f32 + 1.;
+            let back = if row == 0 { z - WALL_INSET } else { front - 1. };
+            m.wall_panel(&r.wall, [x, front], [x, back]);
+            m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
+        }
+        if let (Some(rect), Some(carpet)) = (r.rug, &r.carpet) {
+            let [a, b, c, d] = rect.map(|v| v as f32);
+            m.quad(
+                carpet,
+                [
+                    [a, 0.02, b + d],
+                    [a + c, 0.02, b + d],
+                    [a + c, 0.02, b],
+                    [a, 0.02, b],
+                ],
+                16.,
+                16.,
+            );
+        }
+        m
+    } else {
+        geometry(rows, start, atlas)
+    };
     let mut lists = vec![vec![0; 4]; model.shapes.len()];
     let mut free = Vec::new();
     for draw in &model.draws {

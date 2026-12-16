@@ -27,5 +27,61 @@
       48
     ],
     "zone": 429
+  },
+  {
+    "chunks": [
+      652
+    ],
+    "debug_warp": "430 88 0 136 1",
+    "matrix": 257,
+    "name": "Maison du joueur",
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 430
+  },
+  {
+    "chunks": [
+      653
+    ],
+    "debug_warp": "431 184 0 72 1",
+    "matrix": 258,
+    "name": "Chambre du joueur",
+    "origin_z": 0,
+    "spawn": [
+      11,
+      4
+    ],
+    "zone": 431
+  },
+  {
+    "chunks": [
+      654
+    ],
+    "debug_warp": "432 88 0 136 1",
+    "matrix": 259,
+    "name": "Maison du rival",
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 432
+  },
+  {
+    "chunks": [
+      655
+    ],
+    "debug_warp": "433 120 0 184 1",
+    "matrix": 260,
+    "name": "Laboratoire du Prof. Chen",
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 433
   }
 ]

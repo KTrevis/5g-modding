@@ -48,6 +48,11 @@
     ["blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "water", "water", "water", "water", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
     ["blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "water", "water", "water", "water", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"]
   ],
+  "warps": [
+    {"at": [12, 4], "kind": "door", "to": [430, 0]},
+    {"at": [21, 4], "kind": "door", "to": [432, 0]},
+    {"at": [22, 12], "kind": "door", "to": [433, 0]}
+  ],
   "props": [
     {"model": 5, "at": [12.5, 2], "bounds": [10, 0, 5, 5]},
     {"model": 5, "at": [21.5, 2], "bounds": [19, 0, 5, 5]},

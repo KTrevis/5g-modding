@@ -9,6 +9,20 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 - Dans l’interface à un écran, ouvre **Map** sur la barre du haut. Clique sur la région ou utilise les boutons L et R. Les flèches haut et bas déplacent la carte. La carte du sac permet aussi de changer de région. Vol conserve ses destinations d’origine.
 - La carte régionale sert à consulter la région. Seules les zones déjà construites sont jouables. Le mod ne fournit pas de scénario de départ ni de Pokémon de départ.
 
+## Intérieurs de Bourg Palette
+
+- La porte de gauche mène à la [maison du joueur](plans/maison-joueur.json), zone 430. Marche vers la droite contre l’escalier du fond pour rejoindre la [chambre](plans/chambre-joueur.json), zone 431. À l’étage, marche vers la gauche pour redescendre.
+- La porte de droite mène à la [maison du rival](plans/maison-rival.json), zone 432. Dans les deux maisons, marche vers le sud au centre du paillasson rouge pour sortir.
+- Le bâtiment au toit orange mène au [laboratoire du Prof. Chen](plans/laboratoire-chen.json), zone 433. L’allée centrale relie le paillasson à la table des trois Poké Balls. Les personnages et le matériel sont décoratifs.
+
+### Créer un intérieur
+
+- Pour créer une pièce, utilise `room` à la place de `rows` dans un plan à un seul bloc, sans raccord nord. `bounds` et `rug` donnent les rectangles du sol et du tapis au format `[x, z, largeur, profondeur]`. Les murs suivent les bords nord, ouest et est du sol. Le côté sud reste ouvert pour la caméra. Le mur du fond se situe 0,625 case derrière la première rangée pour laisser le personnage visible. Les meubles de cette rangée peuvent occuper cet espace en conservant leurs collisions. Les textures `floor`, `wall` et `carpet` désignent le sol, le mur et le tapis. Pour une pièce sans tapis, omets ensemble `rug` et `carpet`.
+- Dans `props`, `"passable": true` conserve les collisions du sol sous un objet. Les entrées de `npcs` indiquent le numéro de sprite et la case locale du personnage immobile. Pour poser un sprite sur un meuble bloquant, renseigne `elevation` en cases. Aucun dialogue n’est associé à ces personnages.
+- Le Prof. Chen utilise la [planche fournie](https://img.xooimage.com/files47/7/0/d/prof-chen-1dab414.png), conservée dans [plans/prof-chen.png](plans/prof-chen.png). Le champ `sheet` désigne un PNG placé à côté du plan. Pour Chen, la planche transparente mesure 256 × 256 pixels. Les quatre lignes correspondent aux vues de face, de gauche, de droite et de dos. Le compilateur utilise les colonnes 1, 2 et 4 de chaque ligne et ajoute une texture au jeu. Le code 203 était libre sur la version Noir/Blanc testée.
+- Le rival du laboratoire utilise la [planche de Blue extraite par ChrisX698](plans/rival-blue.png), code 202. Le compilateur lit les douze poses en haut à gauche du PNG de 191 × 254 pixels et rend le fond blanc transparent. Le fichier source conserve les illustrations de combat et le crédit.
+- Dans `warps`, `at` donne la case locale et `to` contient le numéro de zone et l’indice du passage de retour, compté depuis zéro. Associe une porte bloquée (`door`) à une sortie libre (`exit`), ou une montée (`up`) à une descente (`down`). Pour une sortie sur plusieurs cases, indique la case de gauche dans `at` et la largeur dans `width`. Les deux escaliers occupent des cases bloquées. Vérifie les deux sens avec `./kenon-map check maps/plans`.
+
 ## Modifier la région
 
 - `mods/kanto/new-game.txt` contient le numéro de la zone de départ. Le champ `spawn` de son plan fixe les coordonnées. Supprime ce fichier pour retrouver le départ d’origine.
@@ -109,10 +123,10 @@ Extrait de ligne de terrain et exemple d’objet placé en utilisant deux lots d
 | `tree` | Coin supérieur gauche d’un arbre de 2 × 2 cases | Bloc entier |
 | `blocked` | Herbe avec obstacle invisible | Bloquée |
 
-`spawn` contient la case de départ [x, z]. Pour chaque objet de `props`, indique son modèle, son centre `at` en cases et son rectangle bloqué `bounds` sous la forme [x, z, largeur, profondeur]. Le champ facultatif `rotation` utilise des degrés. Ajuste le rectangle si tu tournes le modèle. Le contrôle porte sur les rectangles déclarés, sans tester les volumes des toits.
+`spawn` contient la case de départ [x, z]. Pour chaque objet de `props`, indique son modèle, son centre `at` en cases et son rectangle bloqué `bounds` sous la forme [x, z, largeur, profondeur]. Le champ facultatif `rotation` utilise des degrés. `elevation` règle la hauteur du modèle au-dessus du sol en cases. Ajuste le rectangle si tu tournes le modèle. Le contrôle porte sur les rectangles déclarés, sans tester les volumes des toits.
 
 Les cases `water` forment une surface continue sous le niveau du sol. Le CLI ajoute une berge rocheuse au contact de la terre. Pour prolonger un canal vers un autre bloc, trace l’eau jusqu’au bord de la grille. Le CLI laisse cette extrémité ouverte.
 
 ## Limites
 
-Le maillage des cartes extérieures utilise les emplacements de matériaux du bloc modèle de la 5G. Les rebords autorisent un saut sans modifier la hauteur du terrain voisin. Les hautes herbes ne définissent pas de table de rencontres. Les bâtiments sont décoratifs. Le CLI ne crée pas encore les intérieurs, les PNJ ou les liaisons est-ouest.
+Le maillage des cartes extérieures utilise les emplacements de matériaux du bloc modèle de la 5G. Les rebords autorisent un saut sans modifier la hauteur du terrain voisin. Les hautes herbes ne définissent pas de table de rencontres. Les bâtiments sans passage restent décoratifs. Le CLI ne crée pas encore de liaisons continues est-ouest.

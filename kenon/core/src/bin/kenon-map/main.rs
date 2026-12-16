@@ -1,6 +1,7 @@
-//! Compile outdoor maps into one Kenon project, without editing the ROM.
+//! Compile maps into one Kenon project, without editing the ROM.
 mod assets;
 mod btx;
+mod events;
 mod mesh;
 mod packs;
 mod textures;
@@ -57,7 +58,13 @@ struct Plan {
     north_approach: Vec<Row>,
     name: String,
     spawn: [usize; 2],
-    #[serde(deserialize_with = "tile::rows")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    room: Option<Room>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    warps: Vec<events::Warp>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    npcs: Vec<events::Npc>,
+    #[serde(default, deserialize_with = "tile::rows")]
     rows: Vec<Row>,
     props: Vec<Building>,
 }
@@ -71,9 +78,73 @@ struct Building {
     bounds: [usize; 4],
     #[serde(default)]
     rotation: f32,
+    #[serde(default)]
+    elevation: f32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    passable: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Room {
+    bounds: [usize; 4],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rug: Option<[usize; 4]>,
+    floor: String,
+    wall: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    carpet: Option<String>,
 }
 
 impl Plan {
+    fn textures(&self) -> impl Iterator<Item = &str> {
+        self.rows
+            .iter()
+            .chain(&self.north_approach)
+            .flatten()
+            .filter_map(Cell::texture)
+            .chain(self.room.iter().flat_map(|r| {
+                [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
+                    .into_iter()
+                    .chain(r.carpet.as_deref())
+            }))
+    }
+
+    fn expand_room(&mut self) -> Result<()> {
+        let Some(r) = &self.room else { return Ok(()) };
+        let [x, z, w, h] = r.bounds;
+        let invalid_rug = match (r.rug, &r.carpet) {
+            (None, None) => false,
+            (Some([a, b, c, d]), Some(_)) => {
+                c == 0
+                    || d == 0
+                    || c > w
+                    || d > h
+                    || a < x
+                    || b < z
+                    || a - x > w - c
+                    || b - z > h - d
+            }
+            _ => true,
+        };
+        if !self.rows.is_empty()
+            || self.chunks.len() != 1
+            || self.north.is_some()
+            || w > 32
+            || h > 32
+            || x > 32 - w
+            || z > 32 - h
+            || invalid_rug
+        {
+            return Err("Dimensions de pièce ou de tapis invalides".into());
+        }
+        self.rows = vec![vec![Cell::Auto(Blocked); 32]; 32];
+        for row in &mut self.rows[z..z + h] {
+            row[x..x + w].fill(Cell::Auto(Grass));
+        }
+        Ok(())
+    }
+
     fn blank() -> Self {
         let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
         for row in &mut rows {
@@ -87,6 +158,9 @@ impl Plan {
             chunks: vec![CHUNK],
             north: None,
             north_approach: Vec::new(),
+            room: None,
+            warps: vec![],
+            npcs: vec![],
             name: "Village".into(),
             spawn: [16, 16],
             rows,
@@ -136,6 +210,12 @@ impl Plan {
         }
         for p in &self.props {
             let [x, z, w, d] = p.bounds;
+            // A wall-mounted prop can sit behind the first collision row.
+            let min_z = if self.room.as_ref().is_some_and(|r| r.bounds[1] == z) {
+                (z as f32 - mesh::WALL_INSET).max(0.)
+            } else {
+                z as f32
+            };
             if w == 0
                 || d == 0
                 || w > 32
@@ -143,9 +223,12 @@ impl Plan {
                 || x > 32 - w
                 || z > height - d
                 || !(x as f32..(x + w) as f32).contains(&p.at[0])
-                || !(z as f32..(z + d) as f32).contains(&p.at[1])
+                || !(min_z..(z + d) as f32).contains(&p.at[1])
             {
                 return Err(format!("Emprise invalide pour le modèle {}", p.model).into());
+            }
+            if p.passable {
+                continue;
             }
             for row in z..z + d {
                 for col in x..x + w {
@@ -159,6 +242,27 @@ impl Plan {
         }
         // Count inaccessible pockets without rejecting intentionally enclosed gardens.
         let mut visited = blocked.clone();
+        let mut occupied = std::collections::BTreeSet::new();
+        for n in &self.npcs {
+            let [x, z] = n.at;
+            let on_furniture = n.elevation > 0.
+                && self.props.iter().any(|p| {
+                    let [a, b, w, d] = p.bounds;
+                    !p.passable && (a..a + w).contains(&x) && (b..b + d).contains(&z)
+                });
+            if n.sprite >= 799
+                || x >= 32
+                || z >= height
+                || !(0.0..32768.0).contains(&n.elevation)
+                || (n.elevation > 0. && !on_furniture)
+                || (n.elevation == 0. && blocked[z * 32 + x])
+                || n.at == self.spawn
+                || !occupied.insert(n.at)
+            {
+                return Err(format!("PNJ invalide en ({x}, {z})").into());
+            }
+            visited[z * 32 + x] = true;
+        }
         let mut stack = vec![(x, z)];
         while let Some((x, z)) = stack.pop() {
             if std::mem::replace(&mut visited[z * 32 + x], true) {
@@ -178,6 +282,41 @@ impl Plan {
             }
             if z + 1 < height {
                 stack.push((x, z + 1))
+            }
+        }
+        for w in &self.warps {
+            use events::Kind::*;
+            let [left, z] = w.at;
+            if w.width == 0
+                || w.width > 32
+                || left > 32 - w.width
+                || (w.width > 1 && w.kind != Exit)
+            {
+                return Err("Largeur de passage invalide".into());
+            }
+            for x in left..left + w.width {
+                let (dx, dz) = match w.kind {
+                    Door => (0, 1),
+                    Exit => (0, -1),
+                    Up => (-1, 0),
+                    Down => (1, 0),
+                };
+                let (a, b) = (
+                    x.checked_add_signed(dx).unwrap_or(32),
+                    z.checked_add_signed(dz).unwrap_or(height),
+                );
+                if x >= 32
+                    || z >= height
+                    || a >= 32
+                    || b >= height
+                    || blocked[z * 32 + x] == (w.kind == Exit)
+                    || blocked[b * 32 + a]
+                    || !visited[b * 32 + a]
+                    || occupied.contains(&[a, b])
+                    || !occupied.insert([x, z])
+                {
+                    return Err(format!("Passage inaccessible en ({x}, {z})").into());
+                }
             }
         }
         let unreachable = visited.iter().filter(|v| !**v).count();
@@ -217,8 +356,9 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
         if file.extension().is_none_or(|s| s != "json") {
             continue;
         }
-        let plan: Plan = serde_json::from_slice(&fs::read(&file)?)
+        let mut plan: Plan = serde_json::from_slice(&fs::read(&file)?)
             .map_err(|e| format!("{} : {e}", file.display()))?;
+        plan.expand_room()?;
         let zone = plan.zone;
         if zone < ZONE || zone - ZONE >= 1024 {
             return Err(format!("Zone invalide : {zone}").into());
@@ -292,6 +432,9 @@ fn layouts(
             let neighbor = plans
                 .get(&north)
                 .ok_or_else(|| format!("Zone nord {north} absente pour {id}"))?;
+            if neighbor.room.is_some() {
+                return Err("Une pièce doit avoir sa propre matrice".into());
+            }
             if south.insert(north, id).is_some() {
                 return Err(format!("Deux zones au sud de {north}").into());
             }
@@ -383,6 +526,12 @@ fn compile(
         }
 
         let mut header = template.clone();
+        if plan.room.is_some() {
+            // The starter home's indoor camera and field settings.
+            header.copy_from_slice(&headers[390 * 48..391 * 48]);
+        } else {
+            header[30..32].copy_from_slice(&0xcc40u16.to_le_bytes());
+        }
         if let Some(area) = resources.areas.get(&zone) {
             header[2..4].copy_from_slice(&area.to_le_bytes());
         }
@@ -395,7 +544,6 @@ fn compile(
             (22, zone as u16),
             (24, zone as u16),
             (26, 0x400 | name_id as u16),
-            (30, 0xcc40),
             (36, x as u16),
             (44, z as u16),
         ] {
@@ -411,6 +559,7 @@ fn compile(
                 &collisions[&zone][index * 1024..(index + 1) * 1024],
                 layout.origin_z + index * 32,
                 atlas,
+                plan,
             )?;
             project.write_member(8, chunk, &body)?;
         }
@@ -424,7 +573,7 @@ fn compile(
                 &[0, 0, 0, 0, 1, 0, 1, 0, 255, 255, 255, 255],
             )?;
         }
-        project.write_member(125, zone, &[8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])?;
+        project.write_member(125, zone, &events::encode(plan, layout.origin_z)?)?;
         project.write_member(57, script, &[0x13, 0xfd, 0, 0])?;
         project.write_member(57, script + 1, &[0; 4])?;
         names.insert(name_id, plan.name.clone());
@@ -443,7 +592,7 @@ fn compile(
                 *resources.ids.get(&(zone, p.model)).unwrap_or(&p.model),
                 p.at[0],
                 p.at[1],
-                0.,
+                p.elevation,
                 p.rotation,
             )?;
         }
@@ -569,18 +718,17 @@ fn run() -> Result<()> {
             }
             let mut atlas = textures::load(&b)?;
             for plan in plans.values() {
-                for cell in plan.rows.iter().chain(&plan.north_approach).flatten() {
-                    if let Some(id) = cell.texture() {
-                        if !atlas.contains_key(id) {
-                            if let Some(img) = maprender::imported_ground(&b, id) {
-                                atlas.insert(id.to_string(), textures::Surface::new(img));
-                            }
+                for id in plan.textures() {
+                    if !atlas.contains_key(id) {
+                        if let Some(img) = maprender::imported_ground(&b, id) {
+                            atlas.insert(id.to_string(), textures::Surface::new(img));
                         }
                     }
                 }
                 textures::validate(plan, &atlas)?;
             }
             if path.is_dir() {
+                events::validate(&plans)?;
                 join_approaches(&mut plans)?;
             }
             let models = props::prop_models(&b, TEMPLATE)?;
@@ -606,7 +754,13 @@ fn run() -> Result<()> {
                 // Checking one plan does not require the neighbouring files.
                 BTreeMap::new()
             };
-            let resources = packs::prepare(&b, &plans, &layouts)?;
+            let mut resources = packs::prepare(&b, &plans, &layouts)?;
+            let folder = if path.is_dir() {
+                path
+            } else {
+                path.parent().unwrap_or(Path::new("."))
+            };
+            resources.sprites(&b, &plans, folder)?;
             if args[0] == "check" {
                 for (&zone, plan) in &plans {
                     let (rows, origin) = layouts
@@ -615,12 +769,13 @@ fn run() -> Result<()> {
                         .unwrap_or((&plan.rows, 0));
                     for (i, blocked) in collisions[&zone].chunks_exact(1024).enumerate() {
                         let z = origin + i * 32;
-                        if rows[z..z + 32]
-                            .iter()
-                            .flatten()
-                            .any(|c| c.texture().is_some())
+                        if plan.room.is_some()
+                            || rows[z..z + 32]
+                                .iter()
+                                .flatten()
+                                .any(|c| c.texture().is_some())
                         {
-                            mesh::block(&b, rows, blocked, z, &atlas).map_err(|e| {
+                            mesh::block(&b, rows, blocked, z, &atlas, plan).map_err(|e| {
                                 format!("Zone {zone}, bloc {} : {e}", plan.chunks[i])
                             })?;
                         }
