@@ -121,7 +121,67 @@ pub fn rebind(data: &mut [u8], mut bind: impl FnMut(&str) -> Result<String>) -> 
     Ok(())
 }
 
+pub const PANELS: &str = "km_panels";
+
+pub fn panel_preview() -> Result<kenon_core::image::Rgba> {
+    let mut pack = Pack::default();
+    pack.panels();
+    let bytes = pack.encode()?;
+    Tex0::parse(&bytes[20..])
+        .and_then(|set| set.decode(0))
+        .ok_or_else(|| "Texture de dalles illisible".into())
+}
+
 impl Pack {
+    // Two original 16x16 motifs in a single 32x16 Nitro Pal16 texture.
+    // The left half points east. Rotate its UVs for the other directions.
+    pub fn panels(&mut self) {
+        let mut pixels = [0u8; 32 * 16];
+        for y in 1usize..15 {
+            for x in 1usize..15 {
+                let edge = x == 1 || y == 1 || x == 14 || y == 14;
+                let delta = 7 - y.min(15 - y);
+                let arrow = (3..=12).contains(&y) && matches!(x + delta, 6..=8 | 11..=13);
+                pixels[y * 32 + x] = if edge {
+                    1
+                } else if arrow {
+                    if y < 8 { 3 } else { 4 }
+                } else {
+                    2
+                };
+                let light = (3..=12).contains(&x)
+                    && (3..=12).contains(&y)
+                    && (x - 3) % 4 < 2
+                    && (y - 3) % 4 < 2;
+                pixels[y * 32 + 16 + x] = if edge {
+                    5
+                } else if light {
+                    7
+                } else {
+                    6
+                };
+            }
+        }
+        let data = pixels.chunks_exact(2).map(|p| p[0] | p[1] << 4).collect();
+        self.images.insert(
+            PANELS.into(),
+            RawTexture {
+                params: [0xa0, 0x0c, 32, 0x80, 0, 0x80],
+                data,
+            },
+        );
+        let colors: [u16; 16] = [
+            0x2946, 0x6f35, 0x44e7, 0x4bf6, 0x2b65, 0x1afc, 0x1b9f, 0x73ff, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        self.colors.insert(
+            format!("{PANELS}_pl"),
+            RawPalette {
+                params: [0; 2],
+                data: colors.into_iter().flat_map(u16::to_le_bytes).collect(),
+            },
+        );
+    }
+
     pub fn conflict(&self, src: &Tex0, i: usize) -> Result<bool> {
         let name = &src.textures[i].name;
         let t = src.raw_texture(i).ok_or("Texture absente")?;

@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette** ou **Route 1**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1** ou **Jadielle**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -9,6 +9,21 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 - Dans l’interface à un écran, ouvre **Map** sur la barre du haut. Clique sur la région ou utilise les boutons L et R. Les flèches haut et bas déplacent la carte. La carte du sac permet aussi de changer de région. Vol conserve ses destinations d’origine.
 - La carte régionale sert à consulter la région. Seules les zones déjà construites sont jouables. Le mod ne fournit pas de scénario de départ ni de Pokémon de départ.
 
+## Jadielle
+
+La [ville](plans/jadielle.json), zone 434, prolonge la Route 1 vers le nord. L’allée sud longe le Centre Pokémon. À l’ouest, on peut faire le tour du bosquet au nord de l’étang carré. Les chemins nord et ouest s’arrêtent à la lisière.
+
+Le raccord occupe les colonnes 14 à 17. La Route 1 commence désormais à Z = 32 et Bourg Palette à Z = 96 dans la matrice commune. Une sauvegarde antérieure peut placer le joueur 32 cases trop au nord.
+
+### Intérieurs de Jadielle
+
+Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
+
+- La [maison nord](plans/jadielle-maison-nord.json), zone 435, se trouve à gauche de l’arène. L’[école](plans/jadielle-ecole.json), zone 436, occupe le bâtiment juste au sud.
+- La [maison est](plans/jadielle-maison-est.json), zone 437, remplace la boutique indépendante. Le comptoir de vente se trouve dans le Centre Pokémon, comme dans la 5G.
+- L’[arène](plans/jadielle-arene.json), zone 438, propose un parcours à pied entre les murets jusqu’au tapis au nord-ouest. Les personnages des maisons, de l’école et de l’arène sont décoratifs. Les flèches et les dalles jaunes sont visibles au sol. Le déplacement automatique, les combats et le badge ne sont pas implémentés.
+- Le [Centre Pokémon](plans/jadielle-centre.json), zone 439, réutilise le bloc 489 et les scripts de la zone 1 de Noir et Blanc. Le compilateur conserve les événements du Centre et redirige sa sortie vers Jadielle. Pour une autre ville, garde `"pokemon_center": true`, le bloc 489 et la sortie de largeur 3 en [6, 19]. Change la zone, le nom et les deux destinations de passage. Ce bloc est partagé avec le jeu d’origine.
+
 ## Intérieurs de Bourg Palette
 
 - La porte de gauche mène à la [maison du joueur](plans/maison-joueur.json), zone 430. Marche vers la droite contre l’escalier du fond pour rejoindre la [chambre](plans/chambre-joueur.json), zone 431. À l’étage, marche vers la gauche pour redescendre.
@@ -16,6 +31,9 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 - Le bâtiment au toit orange mène au [laboratoire du Prof. Chen](plans/laboratoire-chen.json), zone 433. L’allée centrale relie le paillasson à la table des trois Poké Balls. Les personnages et le matériel sont décoratifs.
 
 ### Créer un intérieur
+
+- Pour afficher une dalle dans une pièce, ajoute dans `room.panels` une entrée comme `{"at": [11, 3], "kind": "right"}`. Les motifs disponibles sont `up`, `down`, `left`, `right` et `stop`. Ces motifs laissent la case praticable.
+- Pour tracer des murets, ajoute `partitions` dans `room` comme dans [l’arène](plans/jadielle-arene.json). Les rectangles de `bounds` utilisent les coordonnées locales `[x, z, largeur, profondeur]`. Les rectangles peuvent se chevaucher pour former des angles. Le compilateur bloque les cases couvertes et ne dessine que les faces exposées. Les textures `side`, `trim` et `cap` habillent la façade, la bordure et le dessus.
 
 - Pour créer une pièce, utilise `room` à la place de `rows` dans un plan à un seul bloc, sans raccord nord. `bounds` et `rug` donnent les rectangles du sol et du tapis au format `[x, z, largeur, profondeur]`. Les murs suivent les bords nord, ouest et est du sol. Le côté sud reste ouvert pour la caméra. Le mur du fond se situe 0,625 case derrière la première rangée pour laisser le personnage visible. Les meubles de cette rangée peuvent occuper cet espace en conservant leurs collisions. Les textures `floor`, `wall` et `carpet` désignent le sol, le mur et le tapis. Pour une pièce sans tapis, omets ensemble `rug` et `carpet`.
 - Dans `props`, `"passable": true` conserve les collisions du sol sous un objet. Les entrées de `npcs` indiquent le numéro de sprite et la case locale du personnage immobile. Pour poser un sprite sur un meuble bloquant, renseigne `elevation` en cases. Aucun dialogue n’est associé à ces personnages.

@@ -3,10 +3,10 @@
     "chunks": [
       649
     ],
-    "debug_warp": "428 264 0 1128 1",
+    "debug_warp": "428 264 0 1640 1",
     "matrix": 255,
     "name": "Bourg Palette",
-    "origin_z": 64,
+    "origin_z": 96,
     "spawn": [
       16,
       6
@@ -18,10 +18,10 @@
       650,
       651
     ],
-    "debug_warp": "429 264 0 776 1",
+    "debug_warp": "429 264 0 1288 1",
     "matrix": 255,
     "name": "Route 1",
-    "origin_z": 0,
+    "origin_z": 32,
     "spawn": [
       16,
       48
@@ -83,5 +83,89 @@
       11
     ],
     "zone": 433
+  },
+  {
+    "chunks": [
+      656
+    ],
+    "debug_warp": "434 264 0 456 1",
+    "matrix": 255,
+    "name": "Jadielle",
+    "origin_z": 0,
+    "spawn": [
+      16,
+      28
+    ],
+    "zone": 434
+  },
+  {
+    "chunks": [
+      657
+    ],
+    "debug_warp": "435 120 0 152 1",
+    "matrix": 262,
+    "name": "Maison nord de Jadielle",
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 435
+  },
+  {
+    "chunks": [
+      658
+    ],
+    "debug_warp": "436 120 0 184 1",
+    "matrix": 263,
+    "name": "École de Jadielle",
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 436
+  },
+  {
+    "chunks": [
+      659
+    ],
+    "debug_warp": "437 120 0 152 1",
+    "matrix": 264,
+    "name": "Maison est de Jadielle",
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 437
+  },
+  {
+    "chunks": [
+      660
+    ],
+    "debug_warp": "438 280 0 344 1",
+    "matrix": 265,
+    "name": "Arène de Jadielle",
+    "origin_z": 0,
+    "spawn": [
+      17,
+      21
+    ],
+    "zone": 438
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "439 120 0 296 1",
+    "matrix": 266,
+    "name": "Centre Pokémon de Jadielle",
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 439
   }
 ]

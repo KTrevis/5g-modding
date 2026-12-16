@@ -1,10 +1,11 @@
 {
   "zone": 429,
+  "north": 434,
   "chunks": [650, 651],
   "name": "Route 1",
   "spawn": [16, 48],
   "rows": [
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "blocked", "blocked", "blocked", "blocked", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "path", "path", "path", "path", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "path", "path", "path", "path", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],

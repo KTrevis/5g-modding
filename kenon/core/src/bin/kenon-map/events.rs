@@ -112,12 +112,58 @@ pub fn encode(p: &Plan, origin: usize) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+// Retain the native actors, counter interactions and trailing script triggers.
+// Only the destination of the single three-tile exit changes.
+pub fn redirect_center(native: &mut [u8], encoded: &[u8]) -> Result<()> {
+    let counts = native.get(4..8).ok_or("En-tête du Centre absent")?;
+    let offset = 8 + 20 * counts[0] as usize + 36 * counts[1] as usize;
+    if counts[2] != 1 || native.get(offset + 4..offset + 20) != Some(&encoded[12..28]) {
+        return Err("Sortie du Centre Pokémon inattendue".into());
+    }
+    native[offset..offset + 4].copy_from_slice(&encoded[8..12]);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn pallet_plans() -> BTreeMap<usize, Plan> {
         read_plans(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans")).unwrap()
+    }
+
+    #[test]
+    fn jadielle_doors_return_to_their_own_building() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let town = &plans[&434];
+        assert_eq!(town.warps.len(), 5);
+        for (i, door) in town.warps.iter().enumerate() {
+            assert_eq!(door.to, [435 + i, 0]);
+            assert!(door.kind == Kind::Door);
+            assert_eq!(plans[&door.to[0]].warps[0].to, [434, i]);
+        }
+    }
+
+    #[test]
+    fn center_preserves_native_interactions_and_checks_the_exit() {
+        let plans = pallet_plans();
+        let center = &plans[&439];
+        assert!(center.pokemon_center);
+        let encoded = encode(center, 0).unwrap();
+        // One background event and two actors before the native exit.
+        let start = 8 + 20 + 2 * 36;
+        let mut native = vec![42; start + 24];
+        native[4..8].copy_from_slice(&[1, 2, 1, 0]);
+        native[start + 4..start + 20].copy_from_slice(&encoded[12..28]);
+        let original = native.clone();
+        redirect_center(&mut native, &encoded).unwrap();
+        assert_eq!(&native[..start], &original[..start]);
+        assert_eq!(&native[start..start + 4], &[178, 1, 4, 0]);
+        assert_eq!(&native[start + 4..], &original[start + 4..]);
+        native[start + 8] += 16;
+        assert!(redirect_center(&mut native, &encoded).is_err());
+        assert!(redirect_center(&mut native[..start], &encoded).is_err());
     }
 
     #[test]
@@ -183,7 +229,7 @@ mod tests {
     #[test]
     fn stairs_need_a_free_landing_and_an_opposite_transition() {
         let mut plans = pallet_plans();
-        for p in plans.values() {
+        for p in plans.values().filter(|p| !p.pokemon_center) {
             p.validate().unwrap();
         }
         let room = plans.get_mut(&431).unwrap();

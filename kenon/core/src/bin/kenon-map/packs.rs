@@ -24,6 +24,10 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
         pack.palette(&template, i, &p.name)?;
     }
     for &id in ids {
+        if id == btx::PANELS {
+            pack.panels();
+            continue;
+        }
         let (index, slot) = maprender::ground_slot(id).ok_or("Identifiant de texture incorrect")?;
         let bytes = b.member(Member { arc: 14, index })?;
         let src = set(&bytes)?;
@@ -160,6 +164,9 @@ pub fn prepare(
     let mut res = Resources::default();
     let mut groups: BTreeMap<_, Vec<&Plan>> = BTreeMap::new();
     for (&zone, plan) in plans {
+        if plan.pokemon_center {
+            continue;
+        }
         // Group interiors with the same flooring so a new building style
         // does not renumber the models used in existing houses.
         let key = match &plan.room {
@@ -210,7 +217,8 @@ pub fn prepare(
             p.props
                 .iter()
                 .any(|m| props::unpack_model(m.model).is_some())
-                || p.textures().any(|s| maprender::ground_slot(s).is_some())
+                || p.textures()
+                    .any(|s| s == btx::PANELS || maprender::ground_slot(s).is_some())
         });
         if !custom {
             continue;
@@ -223,7 +231,7 @@ pub fn prepare(
         let ids: BTreeSet<_> = group
             .iter()
             .flat_map(|p| p.textures())
-            .filter(|id| maprender::ground_slot(id).is_some())
+            .filter(|id| *id == btx::PANELS || maprender::ground_slot(id).is_some())
             .collect();
         let models: BTreeSet<_> = group
             .iter()

@@ -69,4 +69,4 @@ for (const spot of [[58,56],[43,82],[66,108],[111,56],[139,30],[181,33],
 
 writeFileSync(new URL('../mods/kanto/kanto.rgba', import.meta.url), pixels);
 writeFileSync(new URL('../mods/kanto/kanto.txt', import.meta.url),
-  `428 ${pallet.join(' ')} Bourg Palette\n429 ${route1.join(' ')} Route 1\n`);
+  `428 ${pallet.join(' ')} Bourg Palette\n429 ${route1.join(' ')} Route 1\n434 ${viridian.join(' ')} Jadielle\n`);
