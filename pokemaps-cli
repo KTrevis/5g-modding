@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+# Linked worktrees can read the main checkout's offline atlas.
+if [ ! -d "$root/pokemaps/atlas" ] && common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    shared="$(dirname "$common")/pokemaps/atlas"
+    if [ -f "$shared/catalog.js" ] && [ -f "$shared/interiors.js" ]; then
+        export POKEMAPS_ATLAS="$shared"
+    fi
+fi
+exec uv run --script "$root/pokemaps/cli.py" "$@"

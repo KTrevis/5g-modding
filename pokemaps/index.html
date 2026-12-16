@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas des régions</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header>
+  <button id="menu" aria-controls="regions" aria-expanded="true" aria-label="Régions">☰</button>
+  <strong>Atlas des régions</strong>
+  <span id="current"></span>
+  <small>Hors ligne</small>
+</header>
+<nav id="regions" aria-label="Cartes par génération"></nav>
+<main tabindex="0" aria-label="Carte interactive">
+  <div id="world"><img id="preview" alt=""><div id="details"></div></div>
+  <dialog id="choices" aria-label="Entrées à cet endroit">
+    <form method="dialog"><button>Fermer ×</button></form>
+    <div></div>
+  </dialog>
+  <div id="markers"></div>
+  <div id="places" hidden>
+    <button id="outside" hidden>← Carte</button>
+    <select id="building" aria-label="Intérieurs"></select>
+    <select id="floor" aria-label="Étage ou salle" hidden></select>
+    <label><input id="pins" type="checkbox" checked> Entrées</label>
+  </div>
+  <div id="controls">
+    <button id="minus" aria-label="Zoom arrière">−</button>
+    <output></output>
+    <button id="plus" aria-label="Zoom avant">+</button>
+    <button id="fit">Vue entière</button>
+  </div>
+  <p id="error" hidden>Atlas incomplet. Relancez l’import des cartes.</p>
+  <footer>Cartes de PokéMaps.net</footer>
+</main>
+<script src="atlas/catalog.js"></script>
+<script src="atlas/interiors.js"></script>
+<script src="regions.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>
