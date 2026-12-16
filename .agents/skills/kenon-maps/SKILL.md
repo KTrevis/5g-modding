@@ -9,6 +9,15 @@ description: Reproduire une carte extérieure jouable depuis une capture d’éc
 
 Travaille depuis la racine du dépôt. Les [plans](../../../maps/plans) alimentent un seul [projet Kenon](../../../mods/kanto). Consulte le [format des plans](../../../maps/README.md) et relève les modifications locales avant de commencer. Les retouches faites dans Kenon ne remontent pas automatiquement dans les plans.
 
+## Fidélité à la référence en extérieur et en intérieur
+
+1. **Inventorie les éléments avant de dessiner.** Pour chaque zone et chaque étage, relève les sols, bâtiments, meubles, arbres, clôtures, murets et autres obstacles. Note leur position, leurs dimensions, leur orientation, leurs raccords et leurs ouvertures.
+2. **Conserve la nature de chaque élément.** Une collision équivalente ne suffit pas. Par exemple, ne remplace pas un muret continu par une rangée de rochers.
+3. **Adapte les outils à la carte.** Cherche une ressource adaptée dans le catalogue. Si elle manque, étends le [générateur de maillage](../../../kenon/core/src/bin/kenon-map/mesh.rs) ou le format du plan selon le besoin. Ajoute un test du comportement introduit. Les limites du catalogue ou du compilateur ne justifient pas de modifier la référence.
+4. **Bloque la validation tant qu’un écart corrigeable subsiste.** Vérifie chaque élément de l’inventaire sur le rendu compilé et applique le cycle de correction de la section 5. Si un obstacle technique persiste, signale-le et laisse la zone en cours.
+
+Obtiens l’accord explicite de l’utilisateur avant tout écart volontaire, sauf si une convention déjà documentée le prévoit. La boutique intégrée au Centre Pokémon en est un exemple.
+
 ## Explorer une région et reprendre le travail
 
 - Compare [les zones publiées](../../../maps/zones.json) aux plans et aux fichiers modifiés. Relève les identifiants réservés, les raccords et la dernière limite jouable. Utilise `kenon-map` pour les plans et la compilation. Le [CLI de consultation](../../../pokemaps/README.md) lit uniquement l’atlas.
@@ -16,6 +25,11 @@ Travaille depuis la racine du dépôt. Les [plans](../../../maps/plans) alimente
 - Consulte une zone avec `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1 --grid PAS --with-interiors`. Les limites droite et basse sont exclues. Ouvre aussi `grid` et les images de `interiors[].levels[]` si nécessaire. Pour un étage précis, utilise `./pokemaps-cli screenshot REGION --interior LIEU --floor ETAGE`. Les repères peuvent regrouper plusieurs bâtiments. Vérifie les portes sur le plan avant de déduire une connexion. Une liste vide ne prouve pas l’absence de bâtiments.
 - Pour concevoir une zone originale, relève les fonctions des lieux et les contraintes de circulation. Pour adapter un plan fourni par l’utilisateur, travaille depuis son image source. Ne déduis pas les cases du jeu de `tile_px`, qui mesure les fichiers de l’atlas. Établis le pas et l’origine sur les deux axes avant de convertir les pixels en cases X/Z.
 - Pour une tâche régionale, garde un relevé de progression sous `build-atlas/` avec les rectangles consultés, les zones du projet, les repères communs, les raccords à tester et les parties restantes. Choisis ensuite une zone adjacente. Prévois une bande commune pour contrôler les raccords. Après chaque compilation, distingue les zones observées, compilées et parcourues en jeu. Les aperçus d’intérieur ne créent ni salles jouables ni téléportations.
+
+## Centres Pokémon et boutiques
+
+- Dans chaque ville, applique la convention de la 5G. Réunis les soins et la boutique dans le Centre Pokémon. Si la référence montre une boutique indépendante, conserve son emplacement et remplace-la par une maison habitable avec sa propre porte et son intérieur. Garde cette adaptation lors des comparaisons.
+- Reprends le [Centre de Jadielle](../../../maps/plans/jadielle-centre.json) avec `pokemon_center: true`, le bloc partagé 489 et la sortie de trois cases en [6, 19]. Attribue une zone propre à la ville et adapte la destination de retour. Vérifie les deux comptoirs, la sortie et le retour devant le bon bâtiment. Ne modifie jamais la zone d’origine.
 
 ## 1. Retrouver la grille de la capture
 
@@ -63,3 +77,13 @@ Le CLI gère les chaînes nord-sud de 30 blocs maximum. Pour un raccord est-oues
 - Contrôle [zones.json](../../../maps/zones.json). Les zones reliées partagent leur matrice et gardent leurs identifiants. `origin_z` convertit les coordonnées locales en coordonnées de matrice. Une sauvegarde antérieure au déplacement peut conserver une ancienne position.
 - Lance `./play`. Marche dans les deux sens sans téléportation pendant la traversée. Vérifie le passage depuis le départ, les collisions sur chaque côté, la continuité du sol et de la caméra, puis le point actif sur la carte régionale.
 - Compare le plan protégé à son état initial et les cases compilées hors raccord. Si tu modifies le CLI, lance `cargo test --locked --manifest-path kenon/Cargo.toml -p kenon-core --bin kenon-map` et `python3 -m unittest discover -s maps`. Indique ce que tu as vérifié et ce qui reste incertain.
+
+## 5. Comparer, corriger et fournir les deux captures
+
+- Avant de dessiner la zone, conserve une capture de la zone d’origine. Utilise l’image fournie ou `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1`. Note l’édition et les limites du cadrage. Si l’original est indisponible, signale-le.
+- Avant de publier, compare toi-même le rendu compilé à la référence, zone par zone. Vérifie les positions relatives des bâtiments, les portes, les chemins, les clôtures, la forme des berges, les arbres et les sorties. Repère les éléments ajoutés ou manquants. Vérifie à pied les détours et les boucles autour des obstacles.
+- Corrige chaque écart dans le plan ou le générateur. Conserve les adaptations approuvées et les conventions documentées. Supprime les autres ajouts sans équivalent dans la référence. Relance `check` et `build`, ouvre le nouveau rendu et recommence la comparaison après chaque correction. Une compilation réussie ne valide pas la ressemblance.
+- Répète ce cycle jusqu’à résolution des écarts corrigeables. Documente les différences restantes, leur cause et leur incidence sur les déplacements. Si la référence est ambiguë, signale l’incertitude.
+- Après la dernière modification, recompile les plans et conserve la vue de dessus `ZONE/map.png` de la zone réimplémentée. Pour une référence en perspective, ajoute une capture en jeu depuis le même point de vue.
+- Enregistre les deux PNG sous `build-atlas/<zone>/` avec des noms distincts. Garde le nord en haut, les mêmes repères et un cadrage comparable. Préserve les proportions et indique toute différence d’échelle.
+- Présente les deux images côte à côte dans la réponse, avec l’édition d’origine à gauche et la version Kenon à droite. Ajoute les liens vers les PNG en pleine résolution et relève les principaux écarts visibles.

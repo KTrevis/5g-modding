@@ -40,6 +40,44 @@ impl Mesh {
         );
     }
 
+    // Use the same union of rectangles for collisions and visible edges.
+    fn partition(&mut self, p: &Partitions, x: f32, z: f32, neighbours: [bool; 4]) {
+        let [north, east, south, west] = neighbours;
+        let edge = |joined| if joined { 0. } else { 0.0625 };
+        let (left, right) = (x + edge(west), x + 1. - edge(east));
+        let (back, front) = (z + edge(north), z + 1. - edge(south));
+        self.floor(&p.trim, x, z, 1., 1., 1.);
+        // Sample inside the slab so its bevel does not repeat at each join.
+        let y = 1.03125;
+        self.0.entry(p.cap.clone()).or_default().push((
+            [
+                [left, y, front],
+                [right, y, front],
+                [right, y, back],
+                [left, y, back],
+            ],
+            [[3., 13.], [13., 13.], [13., 3.], [3., 3.]],
+        ));
+        for (joined, [a, b], [c, d]) in [
+            (south, [x, z + 1.], [x + 1., z + 1.]),
+            (east, [x + 1., z + 1.], [x + 1., z]),
+            (north, [x + 1., z], [x, z]),
+            (west, [x, z], [x, z + 1.]),
+        ] {
+            if joined {
+                continue;
+            }
+            for (mat, low, high) in [(&p.side, 0., 0.75), (&p.trim, 0.75, 1.)] {
+                self.quad(
+                    mat,
+                    [[a, low, b], [c, low, d], [c, high, d], [a, high, b]],
+                    16.,
+                    (high - low) * 16.,
+                );
+            }
+        }
+    }
+
     fn tree(&mut self, x: f32, z: f32) {
         // Crossed vertical sheets and horizontal crowns, like ki02 on Route 1.
         self.floor("ki02c", x, z, 0.0625, 2., 2.);
@@ -69,28 +107,24 @@ impl Mesh {
         );
     }
 
-    fn fence(&mut self, x: f32, z: f32, width: f32) {
+    fn fence(&mut self, [x, z]: [f32; 2], [u, v]: [f32; 2]) {
         // saku01a is sideways. Columns 7..11 form the crossbar, 11..15
         // the pointed tips. The cap must meet the bar, not float above them.
         let faces = self.0.entry("saku01a".into()).or_default();
-        let mid = z + 0.5;
+        let width = (u - x) + (v - z);
+        let (dx, dz) = if x == u { (-0.0625, 0.) } else { (0., 0.0625) };
         let rail = 11. / 16.;
         faces.push((
-            [
-                [x, 0., mid],
-                [x + width, 0., mid],
-                [x + width, 1., mid],
-                [x, 1., mid],
-            ],
+            [[x, 0., z], [u, 0., v], [u, 1., v], [x, 1., z]],
             [[0., 0.], [0., width * 32.], [16., width * 32.], [16., 0.]],
         ));
         // Only columns 27 and 28 contain the top of the rail.
         faces.push((
             [
-                [x, rail, mid + 0.0625],
-                [x + width, rail, mid + 0.0625],
-                [x + width, rail, mid - 0.0625],
-                [x, rail, mid - 0.0625],
+                [x + dx, rail, z + dz],
+                [u + dx, rail, v + dz],
+                [u - dx, rail, v - dz],
+                [x - dx, rail, z - dz],
             ],
             [[27., 0.], [27., width * 32.], [29., width * 32.], [29., 0.]],
         ));
@@ -330,7 +364,41 @@ fn geometry(rows: &[Row], start: usize, atlas: &Atlas) -> Mesh {
                     }
                 }
                 Ledge | PathLedge => m.ledge(left, top, w),
-                Fence => m.fence(left, top, w),
+                Fence => {
+                    let adjacent = |col: usize| {
+                        let north = z > 0 && rows[z - 1][col].terrain() == Fence;
+                        let south = rows.get(z + 1).is_some_and(|r| r[col].terrain() == Fence);
+                        (north, south)
+                    };
+                    // Join perpendicular rails at the centre of each corner.
+                    let horizontal = end - x > 1;
+                    if horizontal || adjacent(x) == (false, false) {
+                        let inset = |col| {
+                            if adjacent(col) == (false, false) {
+                                0.
+                            } else {
+                                0.5
+                            }
+                        };
+                        m.fence(
+                            [left + inset(x), top + 0.5],
+                            [left + w - inset(end - 1), top + 0.5],
+                        );
+                    }
+                    for col in x..end {
+                        let (north, south) = adjacent(col);
+                        if north || south {
+                            let mid = col as f32 + 0.5;
+                            let from = if horizontal && !north { top + 0.5 } else { top };
+                            let to = if horizontal && !south {
+                                top + 0.5
+                            } else {
+                                top + 1.
+                            };
+                            m.fence([mid, from], [mid, to]);
+                        }
+                    }
+                }
                 Flowers => m.floor("hana01.1", left, top, 0.125, w, 1.),
                 Tree => {
                     for col in x..end {
@@ -400,6 +468,20 @@ pub fn block(
         for col in 0..r.bounds[2] {
             let left = x + col as f32;
             for row in 0..r.bounds[3] {
+                if let Some(p) = &r.partitions {
+                    let a = r.bounds[0] + col;
+                    let b = r.bounds[1] + row;
+                    if rows[b][a].terrain() == Blocked {
+                        let neighbours = [
+                            row > 0 && rows[b - 1][a].terrain() == Blocked,
+                            col + 1 < r.bounds[2] && rows[b][a + 1].terrain() == Blocked,
+                            row + 1 < r.bounds[3] && rows[b + 1][a].terrain() == Blocked,
+                            col > 0 && rows[b][a - 1].terrain() == Blocked,
+                        ];
+                        m.partition(p, left, b as f32, neighbours);
+                        continue;
+                    }
+                }
                 // The descending stair model extends below floor level.
                 if let Some(stair) = plan.warps.iter().find(|w| {
                     w.kind == events::Kind::Down
@@ -424,6 +506,28 @@ pub fn block(
             let back = if row == 0 { z - WALL_INSET } else { front - 1. };
             m.wall_panel(&r.wall, [x, front], [x, back]);
             m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
+        }
+        for panel in &r.panels {
+            let [x, z] = panel.at.map(|v| v as f32);
+            let (u, turns) = match panel.kind {
+                PanelKind::Right => (0., 0),
+                PanelKind::Down => (0., 1),
+                PanelKind::Left => (0., 2),
+                PanelKind::Up => (0., 3),
+                PanelKind::Stop => (16., 0),
+            };
+            let mut uv = [[u, 16.], [u + 16., 16.], [u + 16., 0.], [u, 0.]];
+            uv.rotate_left(turns);
+            let y = 0.0625;
+            m.0.entry(btx::PANELS.into()).or_default().push((
+                [
+                    [x, y, z + 1.],
+                    [x + 1., y, z + 1.],
+                    [x + 1., y, z],
+                    [x, y, z],
+                ],
+                uv,
+            ));
         }
         if let (Some(rect), Some(carpet)) = (r.rug, &r.carpet) {
             let [a, b, c, d] = rect.map(|v| v as f32);
@@ -691,9 +795,35 @@ fn ledge_continues_across_a_path() {
 }
 
 #[test]
+fn fence_turns_at_both_corners_without_gaps() {
+    let mut plan = Plan::blank();
+    for row in &mut plan.rows[5..=7] {
+        row[3] = Cell::Auto(Fence);
+    }
+    for z in [5, 7] {
+        plan.rows[z][4] = Cell::Auto(Fence);
+    }
+    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let rails: Vec<_> = mesh.0["saku01a"]
+        .chunks_exact(2)
+        .map(|pair| (pair[0].0[0], pair[0].0[1]))
+        .collect();
+    assert_eq!(
+        rails,
+        [
+            ([3.5, 0., 5.5], [5., 0., 5.5]),
+            ([3.5, 0., 5.5], [3.5, 0., 6.]),
+            ([3.5, 0., 6.], [3.5, 0., 7.]),
+            ([3.5, 0., 7.5], [5., 0., 7.5]),
+            ([3.5, 0., 7.], [3.5, 0., 7.5]),
+        ]
+    );
+}
+
+#[test]
 fn fence_cap_meets_the_crossbar_below_the_pickets() {
     let mut mesh = Mesh::default();
-    mesh.fence(9., 18., 3.);
+    mesh.fence([9., 18.5], [12., 18.5]);
     let faces = &mesh.0["saku01a"];
     let (posts, _) = faces[0];
     let (cap, uv) = faces[1];

@@ -5,3 +5,9 @@
 120 = Chambre du joueur
 121 = Maison du rival
 122 = Laboratoire du Prof. Chen
+123 = Jadielle
+124 = Maison nord de Jadielle
+125 = École de Jadielle
+126 = Maison est de Jadielle
+127 = Arène de Jadielle
+128 = Centre Pokémon de Jadielle

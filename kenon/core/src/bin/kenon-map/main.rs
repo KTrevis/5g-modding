@@ -60,6 +60,8 @@ struct Plan {
     spawn: [usize; 2],
     #[serde(default, skip_serializing_if = "Option::is_none")]
     room: Option<Room>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pokemon_center: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     warps: Vec<events::Warp>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -86,7 +88,20 @@ struct Building {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Partitions {
+    side: String,
+    trim: String,
+    cap: String,
+    bounds: Vec<[usize; 4]>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Room {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    panels: Vec<Panel>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    partitions: Option<Partitions>,
     bounds: [usize; 4],
     #[serde(skip_serializing_if = "Option::is_none")]
     rug: Option<[usize; 4]>,
@@ -94,6 +109,23 @@ struct Room {
     wall: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     carpet: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum PanelKind {
+    Right,
+    Down,
+    Left,
+    Up,
+    Stop,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Panel {
+    at: [usize; 2],
+    kind: PanelKind,
 }
 
 impl Plan {
@@ -107,6 +139,12 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
+                    .chain((!r.panels.is_empty()).then_some(btx::PANELS))
+                    .chain(
+                        r.partitions
+                            .iter()
+                            .flat_map(|p| [p.side.as_str(), p.trim.as_str(), p.cap.as_str()]),
+                    )
             }))
     }
 
@@ -142,6 +180,35 @@ impl Plan {
         for row in &mut self.rows[z..z + h] {
             row[x..x + w].fill(Cell::Auto(Grass));
         }
+        if let Some(walls) = &r.partitions {
+            for &[a, b, width, depth] in &walls.bounds {
+                if width == 0
+                    || depth == 0
+                    || width > w
+                    || depth > h
+                    || a < x
+                    || b < z
+                    || a - x > w - width
+                    || b - z > h - depth
+                {
+                    return Err("Muret hors de la pièce ou de taille nulle".into());
+                }
+                for row in &mut self.rows[b..b + depth] {
+                    row[a..a + width].fill(Cell::Auto(Blocked));
+                }
+            }
+        }
+        let mut positions = std::collections::BTreeSet::new();
+        for panel in &r.panels {
+            let [a, b] = panel.at;
+            if a >= 32
+                || b >= 32
+                || self.rows[b][a].terrain() != Grass
+                || !positions.insert(panel.at)
+            {
+                return Err(format!("Dalle invalide ou superposée en ({a}, {b})").into());
+            }
+        }
         Ok(())
     }
 
@@ -159,6 +226,7 @@ impl Plan {
             north: None,
             north_approach: Vec::new(),
             room: None,
+            pokemon_center: false,
             warps: vec![],
             npcs: vec![],
             name: "Village".into(),
@@ -320,7 +388,14 @@ impl Plan {
             }
         }
         let unreachable = visited.iter().filter(|v| !**v).count();
-        if unreachable > 0 {
+        if self.pokemon_center {
+            // The native floor has isolated staff positions behind the counters.
+            for (x, z) in [(7, 12), (9, 16), (9, 18)] {
+                if blocked[z * 32 + x] || !visited[z * 32 + x] {
+                    return Err("Comptoir du Centre Pokémon inaccessible".into());
+                }
+            }
+        } else if unreachable > 0 {
             eprintln!("Attention, {unreachable} cases libres inaccessibles depuis le départ.")
         }
         Ok(blocked)
@@ -358,12 +433,28 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
         }
         let mut plan: Plan = serde_json::from_slice(&fs::read(&file)?)
             .map_err(|e| format!("{} : {e}", file.display()))?;
+        if plan.pokemon_center {
+            if plan.room.is_some()
+                || plan.north.is_some()
+                || !plan.north_approach.is_empty()
+                || !plan.rows.is_empty()
+                || !plan.npcs.is_empty()
+                || !plan.props.is_empty()
+                || plan.chunks != [489]
+                || plan.warps.len() != 1
+                || plan.warps[0].kind != events::Kind::Exit
+                || plan.warps[0].at != [6, 19]
+                || plan.warps[0].width != 3
+            {
+                return Err("Centre Pokémon incompatible avec le modèle Noir/Blanc".into());
+            }
+        }
         plan.expand_room()?;
         let zone = plan.zone;
         if zone < ZONE || zone - ZONE >= 1024 {
             return Err(format!("Zone invalide : {zone}").into());
         }
-        for &id in &plan.chunks {
+        for &id in plan.chunks.iter().filter(|_| !plan.pokemon_center) {
             if !(CHUNK..65535).contains(&id) || !used.insert(id) {
                 return Err(format!("Bloc {id} invalide ou utilisé deux fois").into());
             }
@@ -432,7 +523,7 @@ fn layouts(
             let neighbor = plans
                 .get(&north)
                 .ok_or_else(|| format!("Zone nord {north} absente pour {id}"))?;
-            if neighbor.room.is_some() {
+            if neighbor.room.is_some() || neighbor.pokemon_center {
                 return Err("Une pièce doit avoir sa propre matrice".into());
             }
             if south.insert(north, id).is_some() {
@@ -526,9 +617,20 @@ fn compile(
         }
 
         let mut header = template.clone();
-        if plan.room.is_some() {
+        if plan.pokemon_center {
+            // Keep the native camera, area, text bank and service scripts.
+            header.copy_from_slice(&headers[48..96]);
+        } else if plan.room.is_some() {
             // The starter home's indoor camera and field settings.
             header.copy_from_slice(&headers[390 * 48..391 * 48]);
+            // Large rooms extend beyond the starter home's camera bounds.
+            if plan
+                .room
+                .as_ref()
+                .is_some_and(|r| r.bounds[2] > 16 || r.bounds[3] > 12)
+            {
+                header[32..34].copy_from_slice(&u16::MAX.to_le_bytes());
+            }
         } else {
             header[30..32].copy_from_slice(&0xcc40u16.to_le_bytes());
         }
@@ -547,12 +649,20 @@ fn compile(
             (36, x as u16),
             (44, z as u16),
         ] {
+            if plan.pokemon_center && matches!(offset, 6 | 8) {
+                continue;
+            }
             header[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
         }
         headers.resize(zone * 48, 0xff);
         headers.extend(header);
 
-        for (index, &chunk) in plan.chunks.iter().enumerate() {
+        for (index, &chunk) in plan
+            .chunks
+            .iter()
+            .enumerate()
+            .filter(|_| !plan.pokemon_center)
+        {
             let body = mesh::block(
                 b,
                 &layout.rows,
@@ -573,7 +683,13 @@ fn compile(
                 &[0, 0, 0, 0, 1, 0, 1, 0, 255, 255, 255, 255],
             )?;
         }
-        project.write_member(125, zone, &events::encode(plan, layout.origin_z)?)?;
+        let mut events = events::encode(plan, layout.origin_z)?;
+        if plan.pokemon_center {
+            let mut native = b.member(Member { arc: 125, index: 1 })?;
+            events::redirect_center(&mut native, &events)?;
+            events = native;
+        }
+        project.write_member(125, zone, &events)?;
         project.write_member(57, script, &[0x13, 0xfd, 0, 0])?;
         project.write_member(57, script + 1, &[0; 4])?;
         names.insert(name_id, plan.name.clone());
@@ -612,7 +728,7 @@ fn compile(
                 .iter()
                 .zip(blocked)
                 .any(|(f, b)| (f & 1 != 0) != *b)
-            || props::props(&loaded, zone)?.len() != plan.props.len()
+            || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.props.len())
         {
             return Err("La relecture Kenon ne correspond pas au plan".into());
         }
@@ -716,11 +832,29 @@ fn run() -> Result<()> {
             if plans.is_empty() {
                 return Err("Aucun plan".into());
             }
+            for plan in plans.values_mut().filter(|p| p.pokemon_center) {
+                // Use the original walkable floor, including counters and stairs.
+                let map = zonemap::zone_map(&b, 1)?;
+                plan.rows = map
+                    .flags
+                    .chunks_exact(32)
+                    .map(|row| {
+                        row.iter()
+                            .map(|f| Cell::Auto(if f & 1 == 0 { Grass } else { Blocked }))
+                            .collect()
+                    })
+                    .collect();
+            }
             let mut atlas = textures::load(&b)?;
             for plan in plans.values() {
                 for id in plan.textures() {
                     if !atlas.contains_key(id) {
-                        if let Some(img) = maprender::imported_ground(&b, id) {
+                        if id == btx::PANELS {
+                            atlas.insert(
+                                id.to_string(),
+                                textures::Surface::new(btx::panel_preview()?),
+                            );
+                        } else if let Some(img) = maprender::imported_ground(&b, id) {
                             atlas.insert(id.to_string(), textures::Surface::new(img));
                         }
                     }
@@ -859,6 +993,92 @@ mod tests {
     }
 
     #[test]
+    fn gym_arrows_lead_to_clear_stop_panels() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/jadielle-arene.json"
+        ))
+        .unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        let panels = &plan.room.as_ref().unwrap().panels;
+        assert_eq!(panels.len(), 24);
+        for panel in panels {
+            let (dx, dz) = match panel.kind {
+                PanelKind::Up => (0, -1),
+                PanelKind::Down => (0, 1),
+                PanelKind::Left => (-1, 0),
+                PanelKind::Right => (1, 0),
+                PanelKind::Stop => continue,
+            };
+            let [mut x, mut z] = panel.at;
+            loop {
+                assert!(!blocked[z * 32 + x]);
+                assert!(!plan.npcs.iter().any(|n| n.at == [x, z]));
+                if panels
+                    .iter()
+                    .any(|p| p.at == [x, z] && matches!(p.kind, PanelKind::Stop))
+                {
+                    break;
+                }
+                x = x.checked_add_signed(dx).unwrap();
+                z = z.checked_add_signed(dz).unwrap();
+                assert!(x < 32 && z < 32);
+            }
+        }
+        let image = btx::panel_preview().unwrap();
+        assert_eq!((image.width, image.height), (32, 16));
+        assert_ne!(image.get(7, 7), image.get(23, 7));
+    }
+
+    #[test]
+    fn gym_north_corridor_requires_a_panel_on_both_sides() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/jadielle-arene.json"
+        ))
+        .unwrap();
+        plan.expand_room().unwrap();
+        let mut blocked = plan.validate().unwrap();
+        // The entire northern wall must block walking, independently of panels.
+        assert!(blocked[2 * 32 + 1..2 * 32 + 20].iter().all(|&solid| solid));
+        for panel in &plan.room.as_ref().unwrap().panels {
+            let [x, z] = panel.at;
+            blocked[z * 32 + x] = true;
+        }
+        // Without stepping on a panel, the only reachable tiles are
+        // the seven upper and five lower tiles between the two pairs.
+        let mut stack = vec![(12usize, 4usize)];
+        let mut count = 0;
+        while let Some((x, z)) = stack.pop() {
+            if std::mem::replace(&mut blocked[z * 32 + x], true) {
+                continue;
+            }
+            assert!((z == 3 && (12..=18).contains(&x)) || (z == 4 && (12..=16).contains(&x)));
+            count += 1;
+            stack.extend([(x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1)]);
+        }
+        assert_eq!(count, 12);
+    }
+
+    #[test]
+    fn gym_walls_join_and_leave_the_west_passage_open() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/jadielle-arene.json"
+        ))
+        .unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        for z in 12..=13 {
+            assert!(blocked[z * 32 + 4] && blocked[z * 32 + 6]);
+            assert!(!blocked[z * 32 + 5]);
+        }
+        assert!(blocked[16 * 32 + 8]);
+        plan.rows.clear();
+        let walls = plan.room.as_mut().unwrap().partitions.as_mut().unwrap();
+        walls.bounds.push([19, 22, 2, 1]);
+        assert!(plan.expand_room().is_err());
+    }
+
+    #[test]
     fn canal_fences_close_both_banks_up_to_the_trees() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let plans = read_plans(&root).unwrap();
@@ -872,9 +1092,10 @@ mod tests {
     }
 
     #[test]
-    fn pallet_and_route_share_a_walkable_boundary() {
+    fn kanto_towns_and_route_share_walkable_boundaries() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let mut plans = read_plans(&root).unwrap();
+        plans.retain(|_, p| !p.pokemon_center);
         let original = plans[&429].rows.clone();
         join_approaches(&mut plans).unwrap();
         assert_eq!(&plans[&429].rows[..56], &original[..56]);
@@ -887,17 +1108,27 @@ mod tests {
         let town = &world[&428];
         let road = &world[&429];
         assert_eq!(town.matrix, road.matrix);
-        assert_eq!((road.origin_z, town.origin_z), (0, 64));
-        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 1, 0, 3, 0]);
+        let city = &world[&434];
+        assert_eq!(city.matrix, road.matrix);
+        assert_eq!((city.origin_z, road.origin_z, town.origin_z), (0, 32, 96));
+        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 1, 0, 4, 0]);
         let cells: Vec<_> = town.bytes[8..]
             .chunks_exact(4)
             .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
             .collect();
-        assert_eq!(cells, [650, 651, 649, 429, 429, 428]);
+        assert_eq!(cells, [656, 650, 651, 649, 434, 429, 429, 428]);
+        for x in 14..18 {
+            for z in 28..32 {
+                assert!(!collisions[&434][z * 32 + x]);
+                assert_eq!(city.rows[z][x].terrain(), PathTile);
+            }
+            assert!(!collisions[&429][x]);
+            assert_eq!(road.rows[road.origin_z][x].terrain(), PathTile);
+        }
         for x in 16..18 {
             assert!(!collisions[&429][63 * 32 + x] && !collisions[&428][x]);
             for z in 56..64 {
-                assert_eq!(town.rows[z][x].terrain(), PathTile);
+                assert_eq!(road.rows[road.origin_z + z][x].terrain(), PathTile);
             }
         }
     }
