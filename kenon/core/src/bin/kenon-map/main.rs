@@ -24,8 +24,8 @@ use textures::Atlas;
 use tile::{
     Cell, Row,
     Terrain::{
-        Blocked, Cave, Fence, Flowers, ForestTree, Grass, Ledge, Path as PathTile, PathLedge,
-        TallGrass, Tree, Water,
+        Blocked, Cave, Cliff, CliffEntrance, EastLedge, Fence, Flowers, ForestTree, Grass, Ledge,
+        Path as PathTile, PathLedge, TallGrass, Tree, UpperCliff, Water, WestLedge,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -53,6 +53,10 @@ struct Plan {
     chunks: Vec<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     north: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    west: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    south: Option<usize>,
     // Optional approach built on the fully blocked margin of the northern plan.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[serde(deserialize_with = "tile::rows")]
@@ -161,8 +165,17 @@ impl Plan {
                 self.rows
                     .iter()
                     .flatten()
-                    .any(|c| c.terrain() == Cave)
+                    .any(|c| matches!(c.terrain(), Cave | CliffEntrance))
                     .then_some(mesh::BACKDROP),
+            )
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| matches!(c.terrain(), Cliff | UpperCliff | CliffEntrance))
+                    .then_some([mesh::CLIFF_TOP, mesh::CLIFF_FACE])
+                    .into_iter()
+                    .flatten(),
             )
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
@@ -197,6 +210,8 @@ impl Plan {
         if !self.rows.is_empty()
             || self.chunks.len() != 1
             || self.north.is_some()
+            || self.west.is_some()
+            || self.south.is_some()
             || w > 32
             || h > 32
             || x > 32 - w
@@ -253,6 +268,8 @@ impl Plan {
             zone: ZONE,
             chunks: vec![CHUNK],
             north: None,
+            west: None,
+            south: None,
             north_approach: Vec::new(),
             room: None,
             pokemon_center: false,
@@ -298,7 +315,8 @@ impl Plan {
             for (x, tile) in row.iter().enumerate() {
                 match tile.terrain() {
                     Grass | PathTile | Flowers | TallGrass => {}
-                    Water | Fence | Blocked | Ledge | PathLedge => mark(x, z)?,
+                    Water | Fence | WestLedge | EastLedge | Cliff | UpperCliff | CliffEntrance
+                    | Blocked | Ledge | PathLedge => mark(x, z)?,
                     Tree | ForestTree | Cave => {
                         let (width, depth) = match tile.terrain() {
                             Cave => (8, 6),
@@ -397,6 +415,12 @@ impl Plan {
             if z > 0 {
                 stack.push((x, z - 1))
             }
+            if x >= 2 && self.rows[z][x - 1].terrain() == WestLedge {
+                stack.push((x - 2, z));
+            }
+            if x + 2 < stride && self.rows[z][x + 1].terrain() == EastLedge {
+                stack.push((x + 2, z));
+            }
             if z + 2 < height && matches!(self.rows[z + 1][x].terrain(), Ledge | PathLedge) {
                 stack.push((x, z + 2));
             }
@@ -488,6 +512,8 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
         if plan.pokemon_center {
             if plan.room.is_some()
                 || plan.north.is_some()
+                || plan.west.is_some()
+                || plan.south.is_some()
                 || !plan.north_approach.is_empty()
                 || !plan.rows.is_empty()
                 || !plan.npcs.is_empty()
@@ -578,61 +604,119 @@ fn layouts(
     plans: &BTreeMap<usize, Plan>,
     collisions: &BTreeMap<usize, Vec<bool>>,
 ) -> Result<BTreeMap<usize, Layout>> {
+    let mut above = BTreeMap::new();
     let mut south = BTreeMap::new();
+    let mut east = BTreeMap::new();
     for (&id, plan) in plans {
-        if let Some(north) = plan.north {
+        let vertical = match (plan.north, plan.south) {
+            (Some(north), None) => Some((north, id)),
+            (None, Some(south)) => Some((id, south)),
+            (None, None) => None,
+            _ => return Err(format!("Deux liaisons verticales pour {id}").into()),
+        };
+        if let Some((north, below)) = vertical {
             let neighbor = plans
                 .get(&north)
                 .ok_or_else(|| format!("Zone nord {north} absente pour {id}"))?;
-            if neighbor.room.is_some() || neighbor.pokemon_center {
+            let lower = plans
+                .get(&below)
+                .ok_or_else(|| format!("Zone sud {below} absente pour {id}"))?;
+            if [neighbor, lower]
+                .iter()
+                .any(|p| p.room.is_some() || p.pokemon_center)
+            {
                 return Err("Une pièce doit avoir sa propre matrice".into());
             }
-            if south.insert(north, id).is_some() {
+            if plan.south.is_some() {
+                if above.insert(below, north).is_some() || lower.north.is_some() {
+                    return Err(format!("Deux zones au nord de {below}").into());
+                }
+            } else if south.insert(north, below).is_some() || neighbor.south.is_some() {
                 return Err(format!("Deux zones au sud de {north}").into());
             }
-            // The eastern edges line up even when the northern city is wider.
-            let common = plan.width().min(neighbor.width());
+            let common = lower.width().min(neighbor.width());
             let last = neighbor.rows.len() * neighbor.width();
             if !(1..=common)
-                .any(|dx| !collisions[&id][plan.width() - dx] && !collisions[&north][last - dx])
+                .any(|dx| !collisions[&below][lower.width() - dx] && !collisions[&north][last - dx])
             {
-                return Err(format!("Passage bloqué entre {id} et {north}").into());
+                return Err(format!("Passage bloqué entre {below} et {north}").into());
+            }
+        }
+        if let Some(west) = plan.west {
+            let neighbor = plans
+                .get(&west)
+                .ok_or_else(|| format!("Zone ouest {west} absente pour {id}"))?;
+            if plan.north.is_some()
+                || plan.south.is_some()
+                || neighbor.room.is_some()
+                || neighbor.pokemon_center
+                || east.insert(west, id).is_some()
+            {
+                return Err(format!("Liaison ouest invalide pour {id}").into());
+            }
+            // Align southern edges.
+            if !(1..=plan.rows.len().min(neighbor.rows.len())).any(|dz| {
+                !collisions[&id][(plan.rows.len() - dz) * plan.width()]
+                    && !collisions[&west][(neighbor.rows.len() - dz + 1) * neighbor.width() - 1]
+            }) {
+                return Err(format!("Passage bloqué entre {west} et {id}").into());
             }
         }
     }
     let mut result = BTreeMap::new();
-    for top in plans.values().filter(|p| p.north.is_none()) {
-        let mut chain = Vec::new();
-        let mut current = Some(top.zone);
-        let mut width = 0;
-        while let Some(id) = current {
-            width = width.max(plans[&id].width());
-            chain.push(id);
-            current = south.get(&id).copied();
-        }
-        let shared = chain.len() > 1;
-        let columns = width / 32;
-        let mut rows = Vec::new();
-        let mut cells = Vec::new();
-        let mut owners = Vec::new();
-        let mut origins = Vec::new();
-        for id in chain {
+    for top in plans
+        .values()
+        .filter(|p| p.north.is_none() && p.west.is_none() && p.south.is_none())
+    {
+        // Store bottom-right corners first so wider or taller children can
+        // extend past the root. Normalize once the whole extent is known.
+        let mut pending = vec![(top.zone, 0, 0)];
+        let mut corners = Vec::new();
+        let (mut left, mut upper, mut right, mut lower) = (0, 0, 0, 0);
+        while let Some((id, x, z)) = pending.pop() {
             let plan = &plans[&id];
-            let offset = width - plan.width();
-            origins.push((id, offset, rows.len()));
-            for row in &plan.rows {
-                let mut padded = vec![Cell::Auto(Blocked); offset];
-                padded.extend_from_slice(row);
-                rows.push(padded);
+            left = left.min(x - plan.width() as i32);
+            upper = upper.min(z - plan.rows.len() as i32);
+            right = right.max(x);
+            lower = lower.max(z);
+            corners.push((id, x, z));
+            if let Some(&next) = above.get(&id) {
+                pending.push((next, x, z - plan.rows.len() as i32));
             }
-            for line in plan.chunks.chunks_exact(plan.width() / 32) {
-                cells.extend(std::iter::repeat_n(u32::MAX, offset / 32));
-                owners.extend(std::iter::repeat_n(u32::MAX, offset / 32));
-                cells.extend(line.iter().map(|&chunk| chunk as u32));
-                owners.extend(std::iter::repeat_n(id as u32, line.len()));
+            if let Some(&next) = south.get(&id) {
+                pending.push((next, x, z + plans[&next].rows.len() as i32));
             }
-            if cells.len() > 30 {
-                return Err("La matrice dépasse 30 blocs".into());
+            if let Some(&next) = east.get(&id) {
+                pending.push((next, x + plans[&next].width() as i32, z));
+            }
+        }
+        let shared = corners.len() > 1;
+        let width = (right - left) as usize;
+        let height = (lower - upper) as usize;
+        let columns = width / 32;
+        if columns > 30 || height / 32 > 30 {
+            return Err("La matrice dépasse 30 × 30 blocs".into());
+        }
+        let mut rows = vec![vec![Cell::Auto(Blocked); width]; height];
+        let mut cells = vec![u32::MAX; columns * (height / 32)];
+        let mut owners = cells.clone();
+        let mut origins = Vec::new();
+        for (id, x, z) in corners {
+            let plan = &plans[&id];
+            let x = (x - left) as usize - plan.width();
+            let z = (z - upper) as usize - plan.rows.len();
+            origins.push((id, x, z));
+            for (i, row) in plan.rows.iter().enumerate() {
+                rows[z + i][x..x + plan.width()].clone_from_slice(row);
+            }
+            let stride = plan.width() / 32;
+            for (i, &chunk) in plan.chunks.iter().enumerate() {
+                let at = (z / 32 + i / stride) * columns + x / 32 + i % stride;
+                if owners[at] != u32::MAX {
+                    return Err(format!("Chevauchement avec la zone {id}").into());
+                }
+                cells[at] = chunk as u32;
+                owners[at] = id as u32;
             }
         }
         let mut bytes = vec![
@@ -666,7 +750,7 @@ fn layouts(
         }
     }
     if result.len() != plans.len() {
-        return Err("Cycle dans les liaisons nord".into());
+        return Err("Cycle dans les liaisons".into());
     }
     Ok(result)
 }
@@ -1000,10 +1084,13 @@ fn run() -> Result<()> {
                         let [x, z] = plan.block_origin(i, origin);
                         if plan.room.is_some()
                             || plan.width() > 32
-                            || rows[z..z + 32]
-                                .iter()
-                                .flatten()
-                                .any(|c| c.texture().is_some() || c.terrain() == Cave)
+                            || rows[z..z + 32].iter().flatten().any(|c| {
+                                c.texture().is_some()
+                                    || matches!(
+                                        c.terrain(),
+                                        Cave | Cliff | UpperCliff | CliffEntrance
+                                    )
+                            })
                         {
                             mesh::block(
                                 &b,
@@ -1216,14 +1303,28 @@ mod tests {
             (city.origin_z, road.origin_z, town.origin_z),
             (160, 192, 256)
         );
-        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 2, 0, 9, 0]);
+        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 5, 0, 9, 0]);
         let cells: Vec<_> = town.bytes[8..]
             .chunks_exact(4)
             .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
             .collect();
         let empty = u32::MAX;
-        assert_eq!(&cells[..4], &[671, 672, 673, 674]);
-        assert_eq!(&cells[18..22], &[443; 4]);
+        assert_eq!(
+            &cells[..10],
+            &[671, 672, empty, empty, 684, 673, 674, 681, 682, 683]
+        );
+        assert_eq!((world[&452].origin_x, world[&452].origin_z), (128, 0));
+        assert_eq!(cells[49], 452);
+        // The ledge ends at x=14 and the southern cliff starts at x=20.
+        for x in 15..20 {
+            assert!(!collisions[&452][31 * 32 + x] && !collisions[&451][64 + x]);
+        }
+        assert_eq!(&cells[52..55], &[451; 3]);
+        assert_eq!((world[&451].origin_x, world[&451].origin_z), (64, 32));
+        for z in 46..48 {
+            assert!(!collisions[&443][z * 64 + 63] && !collisions[&451][(z - 32) * 96]);
+        }
+        assert_eq!(&cells[45..47], &[443; 2]);
         for (i, (chunk, owner)) in [
             (661, 440),
             (662, 440),
@@ -1236,9 +1337,9 @@ mod tests {
         .into_iter()
         .enumerate()
         {
-            let at = 4 + 2 * i;
+            let at = 10 + 5 * i;
             assert_eq!(&cells[at..at + 2], &[empty, chunk]);
-            assert_eq!(&cells[at + 18..at + 20], &[empty, owner]);
+            assert_eq!(&cells[at + 45..at + 47], &[empty, owner]);
         }
         let north = &world[&443];
         let south = &world[&440];

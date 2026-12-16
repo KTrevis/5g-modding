@@ -15,6 +15,11 @@ pub enum Terrain {
     Ledge,
     PathLedge,
     Cave,
+    Cliff,
+    UpperCliff,
+    CliffEntrance,
+    WestLedge,
+    EastLedge,
     Tree,
     ForestTree,
 }

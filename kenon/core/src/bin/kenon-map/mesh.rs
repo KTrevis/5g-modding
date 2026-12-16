@@ -1,11 +1,17 @@
 //! Compile a flat 32 x 32 WB block with the outdoor materials of Route 1.
 //! Positions are in tiles, UVs in texels. The source model has one identity node.
+use super::tile::Terrain;
 use super::*;
 use kenon_core::nsbmd;
 
 // Clearance for the top of the player sprite on the northernmost tile.
 pub const WALL_INSET: f32 = 0.625;
 pub const BACKDROP: &str = "km090_068";
+pub const CLIFF_TOP: &str = "km058_075";
+pub const CLIFF_FACE: &str = "km058_076";
+const LEDGE_HEIGHT: f32 = 0.3125;
+const LEDGE_SLOPES: [(&str, f32, f32, f32); 2] =
+    [("gake1_1", -0.375, 8., 0.), ("sea_gake01", 0.3125, 3., 16.)];
 const WATER_LEVEL: f32 = -0.375;
 
 type Point = [f32; 3];
@@ -224,18 +230,176 @@ impl Mesh {
         ));
     }
 
-    fn ledge(&mut self, x: f32, z: f32, width: f32) {
+    // Evaluate each shared corner in matrix space, including across chunk seams.
+    fn cliff(&mut self, rows: &[Row], x: i32, z: i32) {
+        let level = |u: i32, v: i32| {
+            rows.get(v as usize)
+                .and_then(|r| r.get(u as usize))
+                .map_or(0, |c| match c.terrain() {
+                    UpperCliff => 2,
+                    Cliff | CliffEntrance => 1,
+                    _ => 0,
+                })
+        };
+        let height_level = level(x, z);
+        let corners = [[x, z + 1], [x + 1, z + 1], [x + 1, z], [x, z]];
+        let mut previous = None;
+        for tier in 1..=height_level {
+            let profile = |[u, v]: [i32; 2]| {
+                let mut dx = 0;
+                let mut dz = 0;
+                for a in [-1, 1] {
+                    for b in [-1, 1] {
+                        if level(u + (a - 1) / 2, v + (b - 1) / 2) >= tier {
+                            dx += a;
+                            dz += b;
+                        }
+                    }
+                }
+                // Round exposed corners and slope the face away from the trail.
+                let corner = dx != 0 && dz != 0;
+                let inset = if corner { 0.4375 } else { 0.125 };
+                let base = if corner { 0.25 } else { 0. };
+                let ridge = (u as f32 * 0.52 + v as f32 * 0.32).sin()
+                    + (v as f32 * 0.81 - u as f32 * 0.19).cos();
+                let height = if dx == 0 && dz == 0 { 2.125 } else { 1.5 };
+                let foot = [u as f32 + dx as f32 * base, 0., v as f32 + dz as f32 * base];
+                let rim = [
+                    u as f32 + dx as f32 * inset,
+                    height + ridge * 0.18 + (tier - 1) as f32 * 1.875,
+                    v as f32 + dz as f32 * inset,
+                ];
+                (foot, rim)
+            };
+            let points = corners.map(profile);
+            let crest = points.map(|(_, rim)| rim);
+            // The lower rim is also the exact base of the next wall.
+            let feet = previous.unwrap_or_else(|| points.map(|(foot, _)| foot));
+            previous = Some(crest);
+            if tier == height_level {
+                let uv = corners
+                    .map(|[u, v]| [(u - x / 2 * 2) as f32 * 16., (v - z / 2 * 2) as f32 * 16.]);
+                self.0
+                    .entry(CLIFF_TOP.into())
+                    .or_default()
+                    .push((crest, uv));
+            }
+            for (i, (dx, dz)) in [(0, 1), (1, 0), (0, -1), (-1, 0)].into_iter().enumerate() {
+                if level(x + dx, z + dz) >= tier {
+                    continue;
+                }
+                let j = (i + 1) % 4;
+                let u = ((if dx == 0 { x } else { z }) % 2) as f32 * 16.;
+                self.0.entry(CLIFF_FACE.into()).or_default().push((
+                    [feet[i], feet[j], crest[j], crest[i]],
+                    [[u, 63.], [u + 16., 63.], [u + 16., 0.], [u, 0.]],
+                ));
+            }
+        }
+    }
+
+    fn cliff_entrance(&mut self, x: f32, z: f32) {
+        // A dark arch just in front of the south face. Keep the tile blocked.
+        let point = |u: f32, h: f32| [x + u, h, z + 1.03125];
+        self.quad(
+            BACKDROP,
+            [
+                point(0.06, 0.),
+                point(0.94, 0.),
+                point(0.94, 0.875),
+                point(0.06, 0.875),
+            ],
+            12.,
+            12.,
+        );
+        self.quad(
+            BACKDROP,
+            [
+                point(0.06, 0.875),
+                point(0.94, 0.875),
+                point(0.73, 1.1875),
+                point(0.27, 1.1875),
+            ],
+            12.,
+            4.,
+        );
+    }
+
+    fn side_ledge(&mut self, x: f32, z: f32, east: bool, caps: [bool; 2]) {
+        let mut strip = Mesh::default();
+        strip.ledge(0., 0., 1., if east { [caps[1], caps[0]] } else { caps });
+        for (mat, faces) in strip.0 {
+            self.0
+                .entry(mat)
+                .or_default()
+                .extend(faces.into_iter().map(|(p, uv)| {
+                    (
+                        p.map(|[u, h, v]| {
+                            if east {
+                                [x + v, h, z + 1. - u]
+                            } else {
+                                [x + 1. - v, h, z + u]
+                            }
+                        }),
+                        uv,
+                    )
+                }));
+        }
+    }
+
+    // Sweep the same crest and slopes as a straight ledge through a quarter
+    // circle. The horizontal tile owns the bend, even across a block seam.
+    fn ledge_bend(&mut self, x: f32, z: f32, east: bool) {
+        let center = if east { x } else { x + 1. };
+        for (mat, depth, crest_v, foot_v) in LEDGE_SLOPES {
+            let faces = self.0.entry(mat.into()).or_default();
+            let point = |i: usize, d: f32, h: f32| {
+                let angle = i as f32 * std::f32::consts::FRAC_PI_8;
+                let (sin, cos) = angle.sin_cos();
+                let radius = 0.5 + d;
+                [
+                    center + if east { radius * sin } else { -radius * cos },
+                    h,
+                    z + if east { radius * cos } else { radius * sin },
+                ]
+            };
+            for i in 0..4 {
+                let mut strip = [
+                    point(i, depth, 0.),
+                    point(i + 1, depth, 0.),
+                    point(i + 1, 0., LEDGE_HEIGHT),
+                    point(i, 0., LEDGE_HEIGHT),
+                ];
+                let u = i as f32 * 4.;
+                let mut uv = [
+                    [u, foot_v],
+                    [u + 4., foot_v],
+                    [u + 4., crest_v],
+                    [u, crest_v],
+                ];
+                if depth < 0. {
+                    strip.reverse();
+                    uv.reverse();
+                }
+                faces.push((strip, uv));
+            }
+        }
+    }
+
+    fn ledge(&mut self, x: f32, z: f32, width: f32, caps: [bool; 2]) {
         const RADIUS: f32 = 0.375;
-        const HEIGHT: f32 = 0.3125;
-        let (left, right, center) = (x + RADIUS, x + width - RADIUS, z + 0.5);
+
+        let (left, right, center) = (
+            x + if caps[0] { RADIUS } else { 0. },
+            x + width - if caps[1] { RADIUS } else { 0. },
+            z + 0.5,
+        );
         let u = (right - left) * 16.;
         // The first two rows of sea_gake01 are cut out for the shoreline.
         // Leave a texel of margin so the crest stays opaque at every angle.
-        for (mat, depth, crest_v, foot_v) in
-            [("gake1_1", -0.375, 8., 0.), ("sea_gake01", 0.3125, 3., 16.)]
-        {
+        for (mat, depth, crest_v, foot_v) in LEDGE_SLOPES {
             let faces = self.0.entry(mat.into()).or_default();
-            let crest = |cx| [cx, HEIGHT, center];
+            let crest = |cx| [cx, LEDGE_HEIGHT, center];
             let mut strip = [
                 [left, 0., center + depth],
                 [right, 0., center + depth],
@@ -251,7 +415,11 @@ impl Mesh {
 
             // Close each end with two quarter ellipses. Two arc segments
             // per GX quad keep the split diagonal running from crest to foot.
-            for (cx, side, base_u) in [(left, -1., 0.), (right, 1., u)] {
+            for ((cx, side, base_u), cap) in [(left, -1., 0.), (right, 1., u)].into_iter().zip(caps)
+            {
+                if !cap {
+                    continue;
+                }
                 for start in [0, 2] {
                     let mut points = [crest(cx); 4];
                     let mut tex = [[base_u, crest_v]; 4];
@@ -430,6 +598,26 @@ impl Mesh {
     }
 }
 
+fn horizontal_ledge(tile: Terrain) -> bool {
+    matches!(tile, Ledge | PathLedge)
+}
+
+fn ledge_corner(rows: &[Row], x: usize, z: usize) -> Option<Terrain> {
+    let row = rows.get(z)?;
+    if z == 0 || !horizontal_ledge(row[x].terrain()) {
+        return None;
+    }
+    let left = x > 0 && horizontal_ledge(row[x - 1].terrain());
+    let right = row
+        .get(x + 1)
+        .is_some_and(|c| horizontal_ledge(c.terrain()));
+    match (rows[z - 1][x].terrain(), left, right) {
+        (WestLedge, false, true) => Some(WestLedge),
+        (EastLedge, true, false) => Some(EastLedge),
+        _ => None,
+    }
+}
+
 fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
     let mut m = Mesh::default();
 
@@ -440,7 +628,7 @@ fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
             let tile = row[x].terrain();
             let mut end = x + 1;
             // The substrate may change along a single continuous ledge.
-            let ledge = |t| matches!(t, Ledge | PathLedge);
+            let ledge = horizontal_ledge;
             while end < first + 32
                 && (row[end].terrain() == tile || ledge(tile) && ledge(row[end].terrain()))
             {
@@ -461,7 +649,43 @@ fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
                         m.floor(texture, left, top, y, w, 1.);
                     }
                 }
-                Ledge | PathLedge => m.ledge(left, top, w),
+                EastLedge | WestLedge => {
+                    for col in x..end {
+                        m.side_ledge(
+                            col as f32,
+                            top,
+                            tile == EastLedge,
+                            [
+                                z == 0 || rows[z - 1][col].terrain() != tile,
+                                !rows.get(z + 1).is_some_and(|r| r[col].terrain() == tile)
+                                    && ledge_corner(rows, col, z + 1) != Some(tile),
+                            ],
+                        );
+                    }
+                }
+                Ledge | PathLedge => {
+                    let bend_left = ledge_corner(rows, x, z) == Some(WestLedge);
+                    let bend_right = ledge_corner(rows, end - 1, z) == Some(EastLedge);
+                    if bend_left {
+                        m.ledge_bend(left, top, false);
+                    }
+                    if bend_right {
+                        m.ledge_bend((end - 1) as f32, top, true);
+                    }
+                    let begin = x + usize::from(bend_left);
+                    let stop = end - usize::from(bend_right);
+                    if stop > begin {
+                        m.ledge(
+                            begin as f32,
+                            top,
+                            (stop - begin) as f32,
+                            [
+                                !bend_left && (x == 0 || !ledge(row[x - 1].terrain())),
+                                !bend_right && !row.get(end).is_some_and(|c| ledge(c.terrain())),
+                            ],
+                        );
+                    }
+                }
                 Fence => {
                     let adjacent = |col: usize| {
                         let north = z > 0 && rows[z - 1][col].terrain() == Fence;
@@ -498,6 +722,14 @@ fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
                     }
                 }
                 Flowers => m.floor("hana01.1", left, top, 0.125, w, 1.),
+                Cliff | UpperCliff | CliffEntrance => {
+                    for col in x..end {
+                        m.cliff(rows, col as i32, z as i32);
+                        if tile == CliffEntrance {
+                            m.cliff_entrance(col as f32, top);
+                        }
+                    }
+                }
                 Cave => m.cave(left, top),
                 Tree | ForestTree => {
                     for col in x..end {
@@ -700,6 +932,8 @@ pub fn block(
         let kind: u16 = match rows[start + i / 32][first + i % 32].terrain() {
             TallGrass => 4,
             Ledge | PathLedge => 0x75,
+            WestLedge => 0x73,
+            EastLedge => 0x72,
             Water => 0x3d,
             PathTile => 3,
             _ => 0,
@@ -716,6 +950,38 @@ pub fn block(
     }
     out.extend([0; 4]);
     Ok(out)
+}
+
+#[test]
+fn cliffs_share_the_rim_across_blocks() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    rows[10][31..33].fill(Cell::Auto(Cliff));
+    let mut m = Mesh::default();
+    m.cliff(&rows, 31, 10);
+    m.cliff(&rows, 32, 10);
+    let roofs = &m.0[CLIFF_TOP];
+    assert_eq!(roofs[0].0[1], roofs[1].0[0]);
+    assert_eq!(roofs[0].0[2], roofs[1].0[3]);
+    assert_eq!(m.0[CLIFF_FACE].len(), 6);
+}
+
+#[test]
+fn upper_cliff_meets_the_lower_terrace_at_a_chunk_boundary() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    rows[10][31] = Cell::Auto(Cliff);
+    rows[10][32] = Cell::Auto(UpperCliff);
+    let mut m = Mesh::default();
+    m.cliff(&rows, 31, 10);
+    m.cliff(&rows, 32, 10);
+    let roofs = &m.0[CLIFF_TOP];
+    let wall = m.0[CLIFF_FACE]
+        .iter()
+        .find(|(p, _)| p[0] == roofs[0].0[2] && p[1] == roofs[0].0[1])
+        .unwrap()
+        .0;
+    assert_eq!(wall[2], roofs[1].0[0]);
+    assert_eq!(wall[3], roofs[1].0[3]);
+    assert!(wall[2][1] > wall[1][1] + 1.);
 }
 
 #[test]
@@ -862,7 +1128,7 @@ fn projecting_land_joins_at_the_waterline() {
 fn ledge_is_opaque_and_closed_after_gx_encoding() {
     for width in [1., 10.] {
         let mut mesh = Mesh::default();
-        mesh.ledge(2., 4., width);
+        mesh.ledge(2., 4., width, [true, true]);
         let mut edges = BTreeMap::new();
         for (mat, faces) in mesh.0 {
             for tri in nsbmd::decode_list(&display_list(&faces)) {
@@ -892,6 +1158,41 @@ fn ledge_continues_across_a_path() {
     plan.rows[5][3..8].clone_from_slice(&tile::legacy("vvVVv").unwrap());
     let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
     assert_eq!(mesh.0["sea_gake01"].len(), 5);
+}
+
+#[test]
+fn ledge_bends_meet_both_slopes_across_blocks() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 64];
+    rows[31][30] = Cell::Auto(WestLedge);
+    rows[31][33] = Cell::Auto(EastLedge);
+    rows[32][30..34].fill(Cell::Auto(Ledge));
+    let blocks = [[0, 0], [32, 0], [0, 32], [32, 32]].map(|at| {
+        let mut mesh = geometry(&rows, at, &Atlas::new());
+        for (points, _) in mesh.0.values_mut().flatten() {
+            for p in points {
+                p[0] += at[0] as f32;
+                p[2] += at[1] as f32;
+            }
+        }
+        mesh
+    });
+    for (mat, depth, _, _) in LEDGE_SLOPES {
+        let faces: Vec<_> = blocks.iter().flat_map(|m| &m.0[mat]).collect();
+        for (d, h) in [(0., LEDGE_HEIGHT), (depth, 0.)] {
+            for p in [
+                [30.5 - d, h, 32.],
+                [31., h, 32.5 + d],
+                [33., h, 32.5 + d],
+                [33.5 + d, h, 32.],
+            ] {
+                assert_eq!(
+                    faces.iter().filter(|(pts, _)| pts.contains(&p)).count(),
+                    2,
+                    "{mat} {p:?}"
+                );
+            }
+        }
+    }
 }
 
 #[test]
