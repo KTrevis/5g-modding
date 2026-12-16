@@ -29,3 +29,7 @@ const char *bw_lua_name(u32 slot);
 int bw_lua_eval(u32 slot, const char *source);
 /* Replace the last SDK identifier with its longest unambiguous prefix. */
 int bw_lua_complete(u32 slot, char input[BW_LUA_INPUT]);
+
+/* Game thread, outside any callback. Reuse the normal atomic reload path. */
+int bw_lua_reload(u32 slot);
+const char *bw_lua_event_name(u32 kind);

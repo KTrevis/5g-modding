@@ -46,6 +46,12 @@
 function Mod.Game.GetPlayer() end
 ---@return EidosInventory
 function Mod.Game.GetInventory() end
+---Append a new Pokemon outside battle from a live callback. Does not update the Pokedex.
+---@param species integer Species ID (1 through the current species limit).
+---@param level integer Initial level (1..100).
+---@return boolean added False if unavailable, invalid or full.
+function Mod.Game.AddPartyMember(species, level) end
+
 ---@return EidosPokemon[]
 function Mod.Game.GetParty() end
 ---@param slot integer One-based

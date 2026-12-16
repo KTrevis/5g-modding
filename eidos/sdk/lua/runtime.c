@@ -610,12 +610,12 @@ static int initialize(lua_State *L)
     return 0;
 }
 
-static void reload(Slot *slot, const BwModLua *mod)
+static int reload(Slot *slot, const BwModLua *mod)
 {
     Instance *i = calloc(1, sizeof(*i));
-    if (!i) return;
+    if (!i) return 0;
     lua_State *L = i->L = lua_newstate(limited_alloc, &i->bytes);
-    if (!L) { free(i); return; }
+    if (!L) { free(i); return 0; }
     i->callback = i->load = i->unload = LUA_NOREF;
     i->bindings.slot = (u32)(slot - slots);
     snprintf(slot->name, sizeof slot->name, "%s", mod->name);
@@ -631,7 +631,7 @@ static void reload(Slot *slot, const BwModLua *mod)
     if (error) {
         bw_lua_report(i->bindings.slot, L, slot->live ? "Reload failed" : "Load failed");
         destroy(i, NULL);
-        return;
+        return 0;
     }
     slot->error = (BwLuaError){0};
     i->mod = NULL;
@@ -639,6 +639,7 @@ static void reload(Slot *slot, const BwModLua *mod)
     destroy(slot->live, "reload");
     i->bindings.live = 1;
     slot->live = i;
+    return 1;
 }
 
 static int changed(Watch *watch)
@@ -709,4 +710,12 @@ void bw_lua_tick(void)
             i->callback = LUA_NOREF;
         }
     }
+}
+
+int bw_lua_reload(u32 slot)
+{
+    BwModLua mod;
+    if (slot >= BW_MOD_LOADER_MAX || !slots[slot].watch ||
+        !bw_mod_loader_lua(slot, &mod)) return 0;
+    return reload(&slots[slot], &mod);
 }

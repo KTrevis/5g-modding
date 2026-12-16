@@ -89,6 +89,10 @@ static int access_call(lua_State *L)
         r.position[2] = (s16)luaL_optinteger(L, 6, 0);
         b->actors = 1;
         break;
+    case LUA_PARTY_ADD:
+        r.args[0] = checked(L, 1, 16, 0);
+        r.args[1] = checked(L, 2, 8, 0);
+        break;
     case LUA_POSITION: break;
     case LUA_PLAYER_NAME: bytes = text; break;
     case LUA_MESSAGE:
@@ -144,6 +148,7 @@ static int access_call(lua_State *L)
 static void bind_access(lua_State *L, BwLuaBindings *b)
 {
     static const struct { const char *name; int id, place; } methods[] = {
+        {"PartyAdd", LUA_PARTY_ADD, -1},
         {"PartyRef", LUA_MON_REF, BW_MON_PARTY}, {"BoxRef", LUA_MON_REF, BW_MON_BOX},
         {"BattleRef", LUA_MON_REF, BW_MON_BATTLE},
         {"PartyGet", LUA_MON_GET, BW_MON_PARTY}, {"BoxGet", LUA_MON_GET, BW_MON_BOX},
@@ -450,4 +455,9 @@ int bw_lua_script(u32 vm, BwScriptCommand *cmd)
 {
     if (vm > 1 || !cmd || cmd->nargs > BW_SCRIPT_ARGS_MAX) return 0;
     return dispatch((int)vm, cmd->opcode, NULL, cmd);
+}
+
+const char *bw_lua_event_name(u32 kind)
+{
+    return kind < COUNT(events) ? events[kind].name : NULL;
 }

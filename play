@@ -1,6 +1,15 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+case "${1:-}" in
+    --no-dev) shift; unset EIDOS_DEV_FD ;;
+    *)
+        if [ "${1:-}" = --dev ]; then shift; fi
+        if [ -z "${EIDOS_DEV_FD:-}" ]; then
+            exec ./eidosctl --visible _serve "$@"
+        fi
+        ;;
+esac
 mods=
 for dir in "$PWD"/mods/*; do
     # Eidos also accepts data-only mods without a manifest.

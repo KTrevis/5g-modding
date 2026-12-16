@@ -42,6 +42,10 @@ local function pokemon(ref, get, set)
     })
 end
 
+function game.AddPartyMember(species, level)
+    return sdk.PartyAdd(species, level) == 1
+end
+
 function game.GetPartyMember(slot)
     return pokemon(sdk.PartyRef(index(slot)), sdk.PartyGet, sdk.PartySet)
 end

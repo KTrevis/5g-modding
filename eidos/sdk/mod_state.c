@@ -386,7 +386,7 @@ extern struct PokemonParam *POKE_TOOL_CreateFromBoxParam(struct PokemonParam *sr
                                                          u16 heapId)
     __attribute__((weak));
 extern void POKE_TOOL_RecalcParam(struct PokemonParam *pp) __attribute__((weak));
-extern void GFL_HEAP_Free(void *memory) __attribute__((weak));
+extern u32 GFL_HEAP_Free(void *memory) __attribute__((weak));
 
 /* The battle in progress is wild (1), a trainer's (0), or none (-1). */
 static s32 g_battle_wild = -1;
@@ -698,6 +698,27 @@ static int battle_value_id(u32 field)
 /* ------------------------------------------------------------------ */
 /* The party                                                           */
 /* ------------------------------------------------------------------ */
+
+#ifdef EIDOS_LUA
+extern struct PokemonParam *POKE_TOOL_Create(u16 species, u16 level, u64 otId,
+                                              u16 heapId) __attribute__((weak));
+
+int bw_lua_party_add(u16 species, u16 level)
+{
+    struct Party *party = live_party();
+    if (!party || !POKEPARTY_GetCount || !POKEPARTY_Add || !POKE_TOOL_Create ||
+        !GAME_DATA_GetMyStatus || !MYSTATUS_GetId || !GFL_HEAP_Free ||
+        POKEPARTY_GetCount(party) >= 6 || g_battle_wild >= 0) return 0;
+    struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
+    if (!status) return 0;
+    struct PokemonParam *mon = POKE_TOOL_Create(species, level, MYSTATUS_GetId(status),
+                                                BW_STATE_BAG_HEAP);
+    if (!mon) return 0;
+    int added = POKEPARTY_Add(party, mon) != 0;
+    GFL_HEAP_Free(mon);
+    return added;
+}
+#endif
 
 static u32 state_party_count(void)
 {

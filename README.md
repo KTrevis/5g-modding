@@ -35,7 +35,7 @@ and E lowers it. Press F to fit the map. Use Game for events and prop placement.
 Run `./kenon-map dev` to open the editable Kenon project
 in 3D. Save a plan in `maps/plans/` to update the shared project in `mods/kanto/`. Use
 `./kenon-map watch` if Kenon is already open. See the [map CLI guide](maps/README.md)
-for the terrain symbols, validation and export.
+for the asset catalogue, terrain, validation and export.
 
 For live development, run `./kenon.command --dev` and use the **kenon · dev**
 window. Vite updates the interface on port 1420. Tauri rebuilds and restarts
@@ -45,3 +45,11 @@ The local [Kenon fork](kenon/README.md) is based on
 [Project-Holon/kenon at 85d2052](https://github.com/Project-Holon/kenon/tree/85d205280a18dbe7b26054ded7f9ecba7ff494b5)
 and retains its [MIT license](kenon/LICENSE). The 3D view uses Kenon's scene
 and the existing project. It does not change the terrain geometry.
+
+## Automate mod development
+
+Use `./play` for a visible development session, `./play --no-dev` to disable
+agent access, or `./eidosctl start` for a hidden session on a disposable copy
+of the demo save. Set `SAVE` to choose another save for that session. List games across
+worktrees with `./eidosctl sessions`. See the [CLI guide](eidos/docs/dev-cli.md)
+and the [extend-eidosctl skill](.agents/skills/extend-eidosctl/SKILL.md).
