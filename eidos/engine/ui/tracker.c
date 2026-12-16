@@ -22,6 +22,7 @@
 #include "ui.h"
 #include "kit.h"
 #include "assets.h"
+#include "port.h"
 #include "input.h"
 #include "mod_tracker.h"
 #include "mod_state.h"
@@ -188,7 +189,7 @@ static void debug_text(void)
 int ui_tracker_available(void)
 {
     debug_text();
-    return bw_mod_tracker_text()[0] != '\0';
+    return bw_mod_tracker_text()[0] != '\0' || ui_kanto_map() != NULL;
 }
 
 /* ------------------------------------------------------------------ */
@@ -355,7 +356,7 @@ int ui_town_map_spot(u32 root_zone, int *x, int *y)
 }
 
 /* Where a zone is on the map: 1 and its place's middle, or 0. */
-static int zone_place(u32 zone, int *x, int *y)
+static int zone_place(u32 zone, int *x, int *y, int *small)
 {
     u32 z = ZONEDATA_GetParentZoneId != NULL ? ZONEDATA_GetParentZoneId(zone) : zone;
     int i;
@@ -365,6 +366,7 @@ static int zone_place(u32 zone, int *x, int *y)
         const u8 *r = (const u8 *)g_places + (size_t)i * 54u;
 
         if (rd16(r) == z || rd16(r) == zone) {
+            if (small) *small = rd16(r + 22) != 0;
             *x = (int)rd16(r + 4);
             *y = (int)rd16(r + 6);
             return 1;
@@ -378,6 +380,72 @@ static int my_zone(void)
     const BwModState *st = bw_mod_state_table != NULL ? bw_mod_state_table() : NULL;
 
     return st != NULL && st->zone != NULL ? (int)st->zone() : -1;
+}
+
+/* Cache the mod's picture and index until the VFS changes. */
+static struct { int zone, x, y; char name[64]; } kanto[256];
+static int kanto_count;
+
+const UiImage *ui_kanto_map(void)
+{
+    static u8 pixels[MAP_W * MAP_H * 4];
+    static UiImage image = { MAP_W, MAP_H, pixels };
+    static u32 generation;
+    static int loaded;
+    char path[1024], line[128];
+    FILE *f;
+
+    if (!loaded || generation != bw_data_generation()) {
+        generation = bw_data_generation();
+        loaded = 1;
+        kanto_count = 0;
+        if (bw_data_path(path, sizeof path, "kanto.rgba") || !(f = fopen(path, "rb"))) return NULL;
+        size_t n = fread(pixels, 1, sizeof pixels, f);
+        int exact = n == sizeof pixels && fgetc(f) == EOF;
+        fclose(f);
+        if (!exact || bw_data_path(path, sizeof path, "kanto.txt") || !(f = fopen(path, "rb"))) return NULL;
+        while (kanto_count < 256 && fgets(line, sizeof line, f)) {
+            int i = kanto_count;
+            if (sscanf(line, "%5d %3d %3d %63[^\r\n]", &kanto[i].zone, &kanto[i].x,
+                       &kanto[i].y, kanto[i].name) == 4 && kanto[i].zone >= 0 &&
+                (unsigned)kanto[i].x < MAP_W && (unsigned)kanto[i].y < MAP_H) kanto_count++;
+        }
+        fclose(f);
+    }
+    return kanto_count ? &image : NULL;
+}
+
+const char *ui_kanto_here(int *x, int *y)
+{
+    int z = my_zone();
+    for (int i = 0; i < kanto_count; ++i) {
+        if (kanto[i].zone == z) {
+            if (x) *x = kanto[i].x;
+            if (y) *y = kanto[i].y;
+            return kanto[i].name;
+        }
+    }
+    return NULL;
+}
+
+const char *ui_tracker_label(void)
+{
+    return bw_mod_tracker_text()[0] ? "Tracker" : "Map";
+}
+
+/* TownMap overlay 72: sequence 2 lights the centre of a city, 3 a
+ * smaller point. Read the game's palette and origin with the sprite. */
+void ui_map_highlight(EidosUiCtx *c, int x, int y, int scale, int compact, int small)
+{
+    static const UiSheet sheet = { "a/0/8/5", 8, 2, 12, 19 };
+    int ox, oy;
+    const UiImage *point = ui_cell_picture(&sheet, small ? 3 : 2, 0,
+                                            compact ? 3072 : 4096, &ox, &oy);
+    if (point) {
+        ui_image(c, x + ox * scale, y + oy * scale, point, scale);
+    } else {
+        ui_fill(c, x - 2 * scale, y - 2 * scale, 4 * scale, 4 * scale, UI_RAW(0xff2142), 255);
+    }
 }
 
 /* The area the player is in: one listing the zone or its parent, else -1. */
@@ -466,7 +534,7 @@ static void groups(void)
         int px = -1, py = -1, gi = -1;
 
         for (k = 0; k < a->nzones && px < 0; k++) {
-            if (!zone_place(a->zones[k], &px, &py)) {
+            if (!zone_place(a->zones[k], &px, &py, NULL)) {
                 px = -1;
             }
         }
@@ -521,6 +589,7 @@ static int g_unfold;                /* the sheet unfolds over 8 frames      */
 
 void ui_tracker_open(void)
 {
+    g_tab = ui_kanto_map() && ui_kanto_here(NULL, NULL) ? 2 : !bw_mod_tracker_text()[0];
     g_stamp = 0xFFFFFFFFu;
     g_follow = 1;
     g_map_pan = -10000;             /* centred on the player again */
@@ -694,8 +763,13 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
     int scale, mx, my, vy, vh, full, px, py, i, hover = -1, sel_grp;
     int sq;
 
-    map_load();
-    if (g_map.rgba == NULL) {
+    const UiImage *picture = g_tab == 2 ? ui_kanto_map() : &g_map;
+    if (g_tab != 2) map_load();
+    const char *here = ui_kanto_here(&px, &py);
+    int small = here && strncmp(here, "Route ", 6) == 0;
+    int located = g_tab == 2 ? here != NULL :
+        my_zone() >= 0 && !here && zone_place((u32)my_zone(), &px, &py, &small);
+    if (!picture || picture->rgba == NULL) {
         ui_text(c, x + 10, y + 10, ui_tr("The map could not be read."), UI_GREY, -1, UI_FONT_MEDIUM, 1);
         return;
     }
@@ -712,7 +786,7 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
         g_map_pan = 0;
         if (you && sel_grp >= 0 && g_grp[sel_grp].x >= 0) {
             g_map_pan = g_grp[sel_grp].y * scale - vh / 2;
-        } else if (my_zone() >= 0 && zone_place((u32)my_zone(), &px, &py)) {
+        } else if (located) {
             g_map_pan = py * scale - vh / 2;
         }
     }
@@ -724,10 +798,12 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
     ui_panel(c, mx - 4, vy - 4, MAP_W * scale + 8, vh + 8, UI_CUT_TL | UI_CUT_BR, 6, UI_BODY2, UI_EDGE, 240);
     ui_push(c, 0, 0, &saved);
     ui_clip(c, mx, vy, MAP_W * scale, vh);
-    ui_image(c, mx, my, &g_map, scale);
+    ui_image(c, mx, my, picture, scale);
 
-    /* the player: their own figure, at their place */
-    if (my_zone() >= 0 && zone_place((u32)my_zone(), &px, &py)) {
+    /* Keep the avatar on the personal tracker tab only. */
+    if (located && !you) {
+        ui_map_highlight(c, mx + px * scale, my + py * scale, scale, 0, small);
+    } else if (located) {
         AvatarLook look;
         const UiImage *fig;
         int sx = mx + px * scale, sy = my + py * scale;
@@ -739,6 +815,10 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
         } else {
             ui_fill(c, sx - 3, sy - 3, 7, 7, UI_CYAN, 255);
         }
+    }
+    if (g_tab == 2) {
+        ui_pop(c, 0, 0, &saved);
+        return;
     }
     /* the places' squares (You only): a dark rim, the colour; the chosen one ringed */
     for (i = 0; i < g_ngrp; i++) {
@@ -781,7 +861,7 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
             if (m == NULL) {
                 break;
             }
-            if (zone_place(m->zone, &px, &py)) {
+            if (zone_place(m->zone, &px, &py, NULL)) {
                 int sx = mx + px * scale, sy = my + py * scale;
 
                 ui_fill(c, sx - 3, sy - 3, 7, 7, UI_RAW(0x101010u), 255);
@@ -816,6 +896,9 @@ int ui_tracker_run(EidosUiCtx *c, const EidosUiFrame *in, int cw, int ch, int to
     char sub[96];
 
     debug_text();
+    int regions = ui_kanto_map() != NULL;
+    int first = bw_mod_tracker_text()[0] ? 0 : 1, last = regions ? 2 : 1;
+    if (g_tab < first || g_tab > last) g_tab = first;
     if (bw_mod_tracker_stamp() != g_stamp) {
         g_stamp = bw_mod_tracker_stamp();
         parse();
@@ -834,7 +917,10 @@ int ui_tracker_run(EidosUiCtx *c, const EidosUiFrame *in, int cw, int ch, int to
     eidos_ui_take_keys(BW_KEY_UP | BW_KEY_DOWN | BW_KEY_LEFT | BW_KEY_RIGHT | BW_KEY_A | BW_KEY_B | BW_KEY_X |
                        BW_KEY_Y | BW_KEY_L | BW_KEY_R | BW_KEY_START | BW_KEY_SELECT);
     if (k & (BW_KEY_L | BW_KEY_R | BW_KEY_LEFT | BW_KEY_RIGHT)) {
-        g_tab = g_tab ? 0 : 1;
+        g_tab += (k & (BW_KEY_L | BW_KEY_LEFT)) ? -1 : 1;
+        if (g_tab < first) g_tab = last;
+        if (g_tab > last) g_tab = first;
+        g_map_pan = -10000;
         eidos_ui_sound(0x548);
     }
     if (g_tab == 0 && (k & (BW_KEY_UP | BW_KEY_DOWN)) && g_ngrp > 0 && g_sel >= 0) {
@@ -857,7 +943,7 @@ int ui_tracker_run(EidosUiCtx *c, const EidosUiFrame *in, int cw, int ch, int to
         g_map_pan = -10000;
         eidos_ui_sound(0x548);
     }
-    if (g_tab == 1 && (k & (BW_KEY_UP | BW_KEY_DOWN))) {
+    if (g_tab != 0 && (k & (BW_KEY_UP | BW_KEY_DOWN))) {
         g_map_pan += (k & BW_KEY_UP) ? -24 : 24;   /* clamped as it is drawn */
     }
     if (k & BW_KEY_B) {
@@ -888,11 +974,15 @@ int ui_tracker_run(EidosUiCtx *c, const EidosUiFrame *in, int cw, int ch, int to
         }
         ui_push(c, 0, 0, &saved);
         ui_clip(c, mx, my, mw, shown);
-        snprintf(sub, sizeof sub, ui_trf("%d of %d checks found"), g_found, g_total);
-        ui_text(c, mx + 10, my + 7, ui_tr("TRACKER"), UI_CYAN, -1, UI_FONT_SMALL, 1);
-        ui_text(c, mx + 14 + ui_text_w(ui_tr("TRACKER"), UI_FONT_SMALL), my + 7, sub, UI_GREY, -1, UI_FONT_SMALL, 1);
-        tab_button(c, mx + mw - 10 - 120, my + 4, 56, 15, ui_tr("You"), g_tab == 0, 0);
-        tab_button(c, mx + mw - 10 - 60, my + 4, 56, 15, ui_tr("Map"), g_tab == 1, 1);
+        const char *title = ui_tr(first ? "Map" : "TRACKER");
+        if (first) snprintf(sub, sizeof sub, "%s", ui_kanto_here(NULL, NULL) ? ui_kanto_here(NULL, NULL) : "");
+        else snprintf(sub, sizeof sub, ui_trf("%d of %d checks found"), g_found, g_total);
+        ui_text(c, mx + 10, my + 7, title, UI_CYAN, -1, UI_FONT_SMALL, 1);
+        ui_text(c, mx + 14 + ui_text_w(title, UI_FONT_SMALL), my + 7, sub, UI_GREY, -1, UI_FONT_SMALL, 1);
+        int right = mx + mw - 10;
+        if (!first) tab_button(c, right - (last + 1) * 60, my + 4, 56, 15, ui_tr("You"), g_tab == 0, 0);
+        tab_button(c, right - last * 60, my + 4, 56, 15, regions ? "Unova" : ui_tr("Map"), g_tab == 1, 1);
+        if (regions) tab_button(c, right - 60, my + 4, 56, 15, "Kanto", g_tab == 2, 2);
         if (g_tab == 0) {
             /* PopTracker's way: the map with the places' squares, the
              * items under it */

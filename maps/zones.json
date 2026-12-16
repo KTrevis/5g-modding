@@ -1,0 +1,31 @@
+[
+  {
+    "chunks": [
+      649
+    ],
+    "debug_warp": "428 264 0 1128 1",
+    "matrix": 255,
+    "name": "Bourg Palette",
+    "origin_z": 64,
+    "spawn": [
+      16,
+      6
+    ],
+    "zone": 428
+  },
+  {
+    "chunks": [
+      650,
+      651
+    ],
+    "debug_warp": "429 264 0 776 1",
+    "matrix": 255,
+    "name": "Route 1",
+    "origin_z": 0,
+    "spawn": [
+      16,
+      48
+    ],
+    "zone": 429
+  }
+]

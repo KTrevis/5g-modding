@@ -1,0 +1,57 @@
+---
+name: kenon-maps
+description: Reproduire une carte extérieure jouable depuis une capture d’écran avec kenon-map, corriger son terrain ou relier deux zones sans transition dans Kenon et Eidos. À utiliser pour les plans de villes et de routes de ce dépôt.
+---
+
+# Reproduire et relier des cartes Kenon
+
+**Préserve le tracé validé.** Pour raccorder deux cartes, ajuste d’abord la carte en cours de création. Garde les distances, les obstacles et les passages de la carte de référence. Une allée trop longue ne justifie pas de déplacer une clôture ni d’inventer une clairière.
+
+Travaille depuis la racine du dépôt. Les [plans](../../../maps/plans) alimentent un seul [projet Kenon](../../../mods/kanto). Consulte le [format des plans](../../../maps/README.md) et relève les modifications locales avant de commencer. Les retouches faites dans Kenon ne remontent pas automatiquement dans les plans.
+
+## 1. Retrouver la grille de la capture
+
+- Délimite la zone visible. Repère les sorties et les éléments coupés par le cadre. Distingue la limite jouable de la marge nécessaire pour remplir un bloc.
+- Estime le pas de la grille sur plusieurs répétitions. Un arbre occupe 2 × 2 cases. Si quatre intervalles entre troncs couvrent 200 pixels, une case vaut environ 25 pixels. Vérifie avec les poteaux de clôture et la largeur d’un sentier. Mesure X et Z séparément si l’image est étirée.
+- Choisis un repère fixe, par exemple le centre de la sortie sud. Compte les cases depuis ce repère. X augmente vers la droite et Z vers le bas. La première case est (0, 0). En perspective, utilise le pied des objets et recoupe les mesures à plusieurs profondeurs.
+- Note les coordonnées des sorties, virages, ouvertures de clôtures, extrémités de rebords, façades et berges. Relève aussi les espaces libres entre eux. Signale les portions masquées que tu dois déduire.
+
+## 2. Construire le plan
+
+- Pour une nouvelle zone, lance `./kenon-map new maps/plans/village.json` avec le nom voulu. Pour une zone existante, conserve ses identifiants `zone` et `chunks`.
+- Chaque ligne de `rows` ou de `north_approach` est un tableau JSON de 32 cases. Le CLI accepte un ou deux blocs de 32 lignes, du nord au sud. Pour un second bloc, ajoute un identifiant libre dans `chunks` et 32 lignes. Garde l’échelle de la capture et place le surplus hors de la zone jouable.
+- Trace les passages et leurs largeurs avec `grass`, `path` et `water`. Garde les bordures automatiques aux virages et aux jonctions entre blocs.
+- Consulte le catalogue local dans `build-kenon-assets/`. S’il manque, lance `./kenon-map assets build-kenon-assets`. Si la ROM change, génère un autre dossier neuf avec le même `DATA` que pour la compilation. Garde les exports hors de Git.
+- Ouvre les planches `textures/sols-1.png`, `textures/vegetation-1.png`, `models/grands-1.png`, etc. Les pages regroupent 100 aperçus au maximum. Cherche aussi dans les autres catégories si nécessaire. Pour chaque numéro N, lis l’entrée N du fichier `index.json` du même dossier et examine `N.png` à sa taille d’origine. Copie son champ `id` dans le plan. Le numéro de vignette sert uniquement à consulter l’index.
+- Pour rechercher par lieu, repère les lots `packs` dans `zones.json` et compare-les aux `sources[].pack` des entrées. Le fichier `index.html` permet aussi de filtrer par zone, catégorie, nom ou lot. Une zone donne accès à un lot entier, même si certaines ressources ne sont jamais posées sur sa carte.
+- Compare le motif, l’échelle et la transparence à la capture. Utilise `"km086_087"` pour une case libre ou `{"terrain":"blocked","texture":"km086_087"}` pour conserver une collision. L’ID global fixe la variante choisie toute l’année. Préfère un nom de `./kenon-map textures` si la texture doit suivre les saisons. Contrôle les jonctions et l’herbe visible par transparence.
+- Pose un seul `tree` en haut à gauche de chaque carré de 2 × 2 cases. Laisse les trois autres cases en `grass`.
+- Utilise `fence`, `tall_grass` et `flowers` pour les clôtures, les hautes herbes et les fleurs. Les rebords `ledge` et `path_ledge` autorisent un saut vers le sud sans élever le terrain. Réserve `blocked` aux obstacles invisibles.
+- Choisis un modèle dans `models/index.json`. Écris son identifiant **numérique** dans `props[].model`, par exemple `41248` pour le café. Lis `size` dans l’ordre largeur, profondeur, hauteur en cases. Les anciens numéros de `./kenon-map catalog` restent valables pour le lot de base. Pour chaque objet, distingue le centre `at` de la collision `bounds` au format `[x, z, largeur, profondeur]`. Vérifie les débords du toit en 3D. Place `spawn` sur une case libre reliée aux sorties.
+- Compare un rendu de dessus à la capture. Aligne les mêmes repères, puis compare les écarts en cases. Si tout est décalé, corrige l’origine. Si l’écart augmente avec la distance, revois le pas de grille. Si les cases sont correctes mais que la texture casse, inspecte [le maillage](../../../kenon/core/src/bin/kenon-map/mesh.rs).
+
+## 3. Raccorder deux zones sans transition
+
+1. Choisis la carte qui doit rester fixe. Sur les deux bords, relève les colonnes praticables, la largeur du passage et la position des troncs. Mesure la longueur de l’allée entre deux repères visibles, par exemple le carrefour et les premières hautes herbes.
+2. Dans le plan du sud, renseigne `north` avec le numéro de la zone du nord. Une seule déclaration suffit pour les deux sens. Le [compilateur](../../../kenon/core/src/bin/kenon-map/main.rs) construit une matrice commune en mode 1. Le moteur change de zone à pied, sans téléportation.
+3. Aligne les colonnes libres de la dernière ligne nord et de la première ligne sud. Le CLI exige au moins une colonne commune. Vérifie toute la largeur prévue et les cases suivantes. Une ouverture peut déboucher sur un mur ou un saut à sens unique.
+4. Si nécessaire, décale ensemble le terrain, les objets, leurs collisions et le départ de la carte ajustable. Pour chaque objet, applique le même déplacement à `at` et aux deux premières valeurs de `bounds`. Vérifie les limites du bloc.
+5. Pour absorber une marge inutilisée au sud de la carte nord, ajoute `north_approach` dans le plan du sud. Ses N lignes remplacent à la compilation les N dernières lignes du nord. Elles restent dans le bloc nord en jeu. La marge initiale doit être entièrement bloquée, composée de `tree`, `grass` ou `blocked` sans texture explicite, sans objet ni arbre à cheval sur la coupe. Si ces conditions échouent, conserve la zone jouable et revois le placement côté sud.
+6. Compte chaque ligne de raccord une seule fois. Si tu transfères des lignes du début de `rows` vers `north_approach`, retranche leur nombre aux coordonnées Z locales restantes et complète le bas du bloc. Contrôle les deux jonctions, avant et après le raccord.
+
+Le CLI gère les chaînes nord-sud de 30 blocs maximum. Pour un raccord est-ouest, il faut étendre le compilateur. Ne remplace pas un passage continu par un changement de carte avec fondu.
+
+### Exemple vérifié dans ce dépôt
+
+- [Bourg Palette](../../../maps/plans/bourg-palette.json), zone 428, déclare `"north": 429`. La [Route 1](../../../maps/plans/route-1.json) conserve son plan source.
+- Les huit lignes de `north_approach` occupent les lignes 56 à 63 de la Route 1. Ses 56 premières lignes restent intactes. Les arbres bordent le passage sur les colonnes 16 et 17.
+- Le décalage du village de deux cases vers l’est aligne le passage entre les maisons. L’allée mesure 10 cases au lieu de 18. Ces valeurs sont propres à ce raccord.
+
+## 4. Vérifier et publier
+
+- Lance `./kenon-map check maps/plans` sur le dossier complet. Le CLI assemble les ressources de toutes les zones d’une matrice commune. Les modèles et leurs portes reçoivent des identifiants locaux lors de la compilation. Garde les identifiants du catalogue dans les plans. En cas de dépassement, réduis les matériaux distincts du bloc ou les ressources du lot signalé. Examine les avertissements de cases inaccessibles.
+- Pour comparer avant publication, lance `./kenon-map build maps/plans build-verification` vers un dossier neuf. Consulte `map.png` et `camera.png` dans le dossier de chaque zone. Une session live active publie déjà les plans à chaque sauvegarde.
+- Lance `./kenon-map sync` pour une publication ponctuelle, `./kenon-map dev` pour ouvrir Kenon en direct ou `./kenon-map watch` si Kenon est déjà ouvert. Réutilise la surveillance existante. En cas de conflit, compare le fichier manuel et la sortie compilée avant de résoudre le conflit. Préserve le manifeste et les retouches.
+- Contrôle [zones.json](../../../maps/zones.json). Les zones reliées partagent leur matrice et gardent leurs identifiants. `origin_z` convertit les coordonnées locales en coordonnées de matrice. Une sauvegarde antérieure au déplacement peut conserver une ancienne position.
+- Lance `./play`. Marche dans les deux sens sans téléportation pendant la traversée. Vérifie le passage depuis le départ, les collisions sur chaque côté, la continuité du sol et de la caméra, puis le point actif sur la carte régionale.
+- Compare le plan protégé à son état initial et les cases compilées hors raccord. Si tu modifies le CLI, lance `cargo test --locked --manifest-path kenon/Cargo.toml -p kenon-core --bin kenon-map` et `python3 -m unittest discover -s maps`. Indique ce que tu as vérifié et ce qui reste incertain.

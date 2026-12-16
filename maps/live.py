@@ -1,0 +1,210 @@
+"""Synchronize all map plans with one editable Kenon project."""
+from contextlib import contextmanager
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+KENON = ROOT / "kenon"
+BIN = KENON / "target/debug"
+
+
+def dev_command():
+    # Only reuse a Vite server from this checkout.
+    pids = subprocess.run(["lsof", "-t", "-iTCP:1420", "-sTCP:LISTEN"],
+                          stdout=subprocess.PIPE, text=True).stdout.split()
+    if not pids:
+        return [ROOT / "kenon.command", "--dev"]
+    for pid in pids:
+        cwd = subprocess.check_output(["lsof", "-a", "-p", pid, "-d", "cwd", "-Fn"], text=True)
+        args = subprocess.check_output(["ps", "-p", pid, "-o", "command="], text=True)
+        if f"n{KENON}" in cwd.splitlines() and "vite" in args:
+            subprocess.run(["cargo", "build", "--locked", "-p", "kenon", "--no-default-features"],
+                           cwd=KENON, check=True)
+            return [BIN / "kenon"]
+    sys.exit("Le port 1420 est occupé par une autre application.")
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+
+
+def mod_dir(project):
+    config = project / "mod-name"
+    if not config.exists():
+        return project / "mod"
+    name = config.read_text().strip()
+    if not name or Path(name).name != name or name == "..":
+        raise ValueError(f"Nom de mod invalide dans {config}")
+    return project.parent / "mods" / name
+
+
+# Only the compiler's optional resource packs can disappear on a live edit.
+# Never delete a missing zone, or a pack edited independently in Kenon.
+OPTIONAL_PACKS = {"mod/a/0/1/3"}
+for area in (94, 130, 138):
+    OPTIONAL_PACKS.update(f"mod/a/0/1/4/{area + season}" for season in range(4))
+    OPTIONAL_PACKS.update(f"mod/a/{arc}/{(area - 2) // 4}" for arc in ("2/2/9", "1/7/6"))
+
+
+def publish(stage, project):
+    """Update compiler-owned files only. A changed manifest signals Kenon."""
+    # The ROM belongs to the local Kenon settings, not to the repository.
+    (stage / "mod/kenon.json").write_text("{}\n")
+    files = [Path("zones.json")] + sorted(
+        p.relative_to(stage) for p in (stage / "mod").rglob("*") if p.is_file()
+    )
+    hashes = {str(f): digest(stage / f) for f in files}
+    revision = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+    marker = Path("kenon-map.json")
+    (stage / marker).write_text(json.dumps({"revision": revision, "files": hashes}, indent=2) + "\n")
+
+    project = project.parent.resolve() / project.name
+    if project.is_symlink():
+        raise ValueError(f"Lien symbolique dans le projet : {project}")
+    project.mkdir(exist_ok=True)
+    mod = mod_dir(project)
+    if mod.resolve() != mod:
+        raise ValueError(f"Lien symbolique dans le projet : {mod}")
+    mod.mkdir(parents=True, exist_ok=True)
+    manifest = (mod if mod.parent != project else project) / marker
+
+    def destination(f):
+        if f == marker:
+            return manifest
+        return mod / f.relative_to("mod") if f.parts[0] == "mod" else project / f
+
+    with project_lock(mod):
+        if manifest.is_symlink():
+            raise ValueError(f"Lien symbolique dans le projet : {manifest}")
+        old = json.loads(manifest.read_text())["files"] if manifest.exists() else {}
+        removed = [name for name in old if name.startswith("mod/") and name not in hashes]
+        changes = []
+        for name in removed:
+            if name not in OPTIONAL_PACKS:
+                raise ValueError(f"Plan manquant ou zone modifiée. Publication annulée : {name}")
+            f = Path(name)
+            dest = destination(f)
+            if dest.resolve() != dest or digest(dest) != old[name]:
+                raise ValueError(f"Conflit avec une modification dans Kenon : {dest}")
+            changes.append(f)
+        for f in files:
+            dest = destination(f)
+            if dest.resolve() != dest:
+                raise ValueError(f"Lien symbolique dans le projet : {dest}")
+            before, after = old.get(str(f)), hashes[str(f)]
+            if before == after:
+                continue  # preserve any independent edits made in Kenon
+            current = digest(dest)
+            if current == after:
+                continue
+            if current != before:
+                raise ValueError(f"Conflit avec une modification dans Kenon : {dest}")
+            changes.append(f)
+        if not changes and digest(manifest) == digest(stage / marker):
+            return
+        # Both directories are on the same filesystem. Replace whole files
+        # and restore previous versions if a later replacement fails.
+        backup = stage / "backup"
+        done = []
+        try:
+            for f in changes + [marker]:
+                dest = destination(f)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if dest.exists():
+                    (backup / f).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(dest, backup / f)
+                if str(f) in removed:
+                    dest.unlink()
+                else:
+                    (stage / f).replace(dest)
+                done.append(f)
+        except OSError:
+            for f in reversed(done):
+                if (backup / f).exists():
+                    (backup / f).replace(destination(f))
+                else:
+                    destination(f).unlink()
+            raise
+    print(f"Kenon · {mod} · {revision[:10]}", flush=True)
+
+
+@contextmanager
+def project_lock(project):
+    fd = os.open(project, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def snapshot(project):
+    plans = {p.name: p.read_bytes() for p in (project / "plans").glob("*.json")}
+    if not plans:
+        raise ValueError(f"Aucun plan dans {project / 'plans'}")
+    return plans
+
+
+def sync(project, plans):
+    with tempfile.TemporaryDirectory(prefix=".kenon-", dir=project) as tmp:
+        source = Path(tmp) / "plans"
+        source.mkdir()
+        for name, content in plans.items():
+            (source / name).write_bytes(content)
+        stage = Path(tmp) / "build"
+        subprocess.run([BIN / "kenon-map", "compile", source, stage], check=True,
+                       stdout=subprocess.DEVNULL)
+        if snapshot(project) != plans:
+            raise ValueError("Les plans ont changé pendant la compilation.")
+        publish(stage, project)
+
+
+def run(mode, project):
+    focus = None
+    if mode == "dev" and project.is_file() and project.parent.name == "plans":
+        focus = project.name
+        project = project.parent.parent
+    command = dev_command() if mode == "dev" else None
+    last = None
+    app = None
+    last_error = None
+    try:
+        while app is None or app.poll() is None:
+            try:
+                content = snapshot(project)
+                version = (content, (BIN / "kenon-map").stat().st_mtime_ns)
+                if version != last:
+                    last = version
+                    sync(project, content)
+                    last_error = None
+                    if mode == "sync":
+                        return 0
+                    if command and app is None:
+                        env = dict(os.environ, KENON_LIVE=str(project))
+                        if focus:
+                            env["KENON_ZONE"] = str(json.loads(content[focus])["zone"])
+                        app = subprocess.Popen(command, cwd=KENON, env=env)
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                if mode == "sync" or (command and app is None):
+                    sys.exit(str(error))
+                if str(error) != last_error:
+                    print(error, file=sys.stderr)
+                    last_error = str(error)
+            time.sleep(0.25)
+        return app.returncode
+    finally:
+        if app and app.poll() is None:
+            app.terminate()
+            app.wait()
+
+
+if __name__ == "__main__":
+    sys.exit(run(sys.argv[1], Path(sys.argv[2]).resolve()))

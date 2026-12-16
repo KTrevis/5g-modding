@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+case "${1:-}" in
+  dev|sync|watch)
+    [ "$#" -le 2 ] || { echo "Usage: kenon-map $1 [DOSSIER_PROJET]" >&2; exit 1; }
+    cargo build --quiet --locked --manifest-path "$root/kenon/Cargo.toml" -p kenon-core --bin kenon-map
+    exec python3 "$root/maps/live.py" "$1" "${2:-$root/maps}"
+    ;;
+esac
+exec cargo run --quiet --locked --manifest-path "$root/kenon/Cargo.toml" -p kenon-core --bin kenon-map -- "$@"

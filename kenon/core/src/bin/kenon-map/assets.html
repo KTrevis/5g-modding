@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kenon · Catalogue de cartes</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui;background:#16191f;color:#edf0f6}
+body{margin:0 auto;max-width:1520px;padding:0 3vw 3vw}
+header{position:sticky;top:0;background:#16191ff5;padding:20px 0;z-index:1}
+h1{font-size:20px;margin:0 0 16px}output{color:#91d6bb;font-size:14px;margin-left:12px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+select,input{font:inherit;background:#262c36;border:1px solid #444d5e;border-radius:6px;padding:8px;max-width:100%}
+input{flex:1}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+article{background:#242932;border-radius:8px;padding:12px;overflow-wrap:anywhere}
+img{display:block;width:100%;height:148px;object-fit:contain;image-rendering:pixelated;background:#343b46;border-radius:4px}
+code{display:block;user-select:all;color:#99e5c4;font-size:15px;margin:10px 0 4px}
+small{display:block;color:#bbc4d2;margin:5px 0}
+details{font-size:12px;color:#bbc4d2}summary{cursor:pointer}
+</style>
+<header><h1>Kenon / Ressources de carte <output id="count"></output></h1>
+<form onsubmit="return false">
+<select aria-label="Ressources" id="kind"><option value="textures">Textures</option><option value="models">Modèles 3D</option></select>
+<select aria-label="Catégorie" id="group"></select>
+<select aria-label="Zone" id="zone"><option value="">Toutes les zones</option></select>
+<input type="search" id="query" placeholder="Nom, identifiant ou lot" aria-label="Rechercher">
+</form></header>
+<main></main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const kind=$('kind'), group=$('group'), zone=$('zone'), query=$('query');
+const labels={eau:'Eau',vegetation:'Végétation',sols:'Sols',relief:'Relief',structures:'Structures',autres:'Autres',interieurs:'Intérieurs',grands:'Grands modèles',decors:'Décors'};
+for(const z of data.zones) zone.add(new Option(z.zone+' · '+z.name,z.zone));
+function node(parent,tag,text){
+  const child=document.createElement(tag);
+  child.textContent=text;
+  parent.append(child);
+  return child;
+}
+function draw(){
+  const main=document.querySelector('main'), type=kind.value;
+  const selected=data.zones.find(z=>String(z.zone)===zone.value);
+  const q=query.value.trim().toLowerCase();
+  main.replaceChildren();
+  data[type].forEach((item,i)=>{
+    if(group.value && group.value!==item.category)return;
+    const packs=new Set(item.sources.map(s=>s.pack));
+    if(selected && !selected.packs.some(p=>packs.has(p)))return;
+    if(q && ![item.name,...item.sources.flatMap(s=>[s.id,s.name,s.pack])].join(' ').toLowerCase().includes(q))return;
+    const card=node(main,'article','');
+    const img=node(card,'img','');
+    img.loading='lazy';img.alt=item.name;img.src=type+'/'+i+'.png';
+    node(card,'code',item.id);
+    node(card,'div',item.name);
+    node(card,'small',item.size.map(n=>+n.toFixed(2)).join(' × ')+(type==='textures'?' px':' cases'));
+    const details=node(card,'details','');
+    node(details,'summary','Provenance');
+    details.ontoggle=()=>{
+      if(!details.open || details.childElementCount>1)return;
+      for(const src of item.sources)node(details,'small',src.pack+' · '+src.id+' · '+(src.name??src.local));
+      for(const z of data.zones)if(z.packs.some(p=>packs.has(p)))node(details,'div',z.zone+' · '+z.name);
+    };
+  });
+  $('count').value=main.childElementCount+' / '+data[type].length;
+}
+function categories(){
+  group.replaceChildren(new Option('Toutes les catégories',''));
+  for(const g of new Set(data[kind.value].map(item=>item.category)))group.add(new Option(labels[g],g));
+  draw();
+}
+kind.onchange=categories;
+group.onchange=zone.onchange=query.oninput=draw;
+categories();
+</script>
+</html>

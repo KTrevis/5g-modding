@@ -1,0 +1,3 @@
+# Written by kenon.
+name = Kanto
+order = 0

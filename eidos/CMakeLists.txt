@@ -3390,6 +3390,12 @@ if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND TARGET eidos_platform)
     target_compile_definitions(eidos_platform PRIVATE EIDOS_WRAP_PMVOICE=1)
 endif()
 
+# Only the new-game event uses this entry point. Continue reads the save.
+if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND EIDOS_SOURCE_TREE STREQUAL "game")
+    target_link_options(eidos_boot PRIVATE "-Wl,--wrap=ZONEDATA_SetGameStartLocation")
+    target_compile_definitions(eidos_boot PRIVATE EIDOS_WRAP_GAME_START=1)
+endif()
+
 # Instant text (Extras): the game's text streams start, and change speed,
 # through the port first (engine/platform/text_instant.c).  GNU ld only, and
 # only with the game's boot and the settings in the link.

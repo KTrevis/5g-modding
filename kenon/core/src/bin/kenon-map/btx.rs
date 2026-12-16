@@ -1,0 +1,230 @@
+//! Rebuild a Nitro texture set. Preserve native pixels, formats and palette flags.
+use super::*;
+use kenon_core::g3d::{RawPalette, RawTexture, Tex0};
+
+#[derive(Default)]
+pub struct Pack {
+    images: BTreeMap<String, RawTexture>,
+    colors: BTreeMap<String, RawPalette>,
+}
+
+fn put16(b: &mut [u8], i: usize, n: usize) -> Result<()> {
+    b[i..i + 2].copy_from_slice(&u16::try_from(n)?.to_le_bytes());
+    Ok(())
+}
+fn put32(b: &mut [u8], i: usize, n: usize) {
+    b[i..i + 4].copy_from_slice(&(n as u32).to_le_bytes());
+}
+
+// Nitro switches from linear search to a Patricia tree at 16 entries.
+// Each node branches on the highest differing bit of a padded 128-bit name.
+fn dictionary(records: Vec<(&str, Vec<u8>)>, stride: usize) -> Result<Vec<u8>> {
+    let n = records.len();
+    if n > 255 {
+        return Err("Plus de 255 entrées dans un dictionnaire de textures".into());
+    }
+    let sub = 12 + 4 * n;
+    let size = sub + 4 + n * (stride + 16);
+    let mut out = vec![0; size];
+    out[1] = n as u8;
+    put16(&mut out, 2, size)?;
+    put16(&mut out, 4, 8)?;
+    put16(&mut out, 6, sub)?;
+    put16(&mut out, sub, stride)?;
+    put16(&mut out, sub + 2, 4 + n * stride)?;
+    let mut keys = vec![0u128];
+    let mut tree = vec![[127, 0, 0, 0]];
+    for (i, (name, record)) in records.into_iter().enumerate() {
+        if !name.is_ascii() || name.len() > 16 || name.is_empty() {
+            return Err(format!("Nom Nitro invalide {name}").into());
+        }
+        let mut bytes = [0; 16];
+        bytes[..name.len()].copy_from_slice(name.as_bytes());
+        let at = sub + 4 + i * stride;
+        out[at..at + stride].copy_from_slice(&record);
+        let at = sub + 4 + n * stride + i * 16;
+        out[at..at + 16].copy_from_slice(&bytes);
+        let key = u128::from_le_bytes(bytes);
+        let branch = |bit: u8| 1 + ((key >> bit) & 1) as usize;
+        let mut parent = 0;
+        let mut child = tree[0][1] as usize;
+        while tree[parent][0] > tree[child][0] {
+            parent = child;
+            child = tree[parent][branch(tree[parent][0])] as usize;
+        }
+        let bit = (key ^ keys[child])
+            .checked_ilog2()
+            .ok_or("Nom Nitro en double")? as u8;
+        parent = 0;
+        child = tree[0][1] as usize;
+        while tree[parent][0] > tree[child][0] && tree[child][0] > bit {
+            parent = child;
+            child = tree[parent][branch(tree[parent][0])] as usize;
+        }
+        let mut node = [bit, child as u8, child as u8, i as u8];
+        node[branch(bit)] = (i + 1) as u8;
+        let dir = branch(tree[parent][0]);
+        tree[parent][dir] = (i + 1) as u8;
+        tree.push(node);
+        keys.push(key);
+    }
+    for (i, node) in tree.into_iter().enumerate() {
+        out[8 + i * 4..12 + i * 4].copy_from_slice(&node);
+    }
+    Ok(out)
+}
+
+fn section<'a, const N: usize>(
+    items: impl Iterator<Item = (&'a String, &'a [u8; N], &'a Vec<u8>)>,
+) -> Result<(Vec<u8>, Vec<u8>)> {
+    let mut records = vec![];
+    let mut data = vec![];
+    let mut offsets = BTreeMap::new();
+    for (name, params, bytes) in items {
+        let offset = *offsets.entry(bytes).or_insert_with(|| {
+            let offset = data.len() / 8;
+            data.extend_from_slice(bytes);
+            data.resize(data.len().next_multiple_of(8), 0);
+            offset
+        });
+        let mut rec = u16::try_from(offset)?.to_le_bytes().to_vec();
+        rec.extend_from_slice(params);
+        records.push((name.as_str(), rec));
+    }
+    Ok((dictionary(records, N + 2)?, data))
+}
+/// Change only pairing names. Keep the lists of target material indices intact.
+pub fn rebind(data: &mut [u8], mut bind: impl FnMut(&str) -> Result<String>) -> Result<()> {
+    let count = data[1] as usize;
+    let sub = 12 + count * 4;
+    let stride = u16::from_le_bytes(
+        data.get(sub..sub + 2)
+            .ok_or("Table de liaisons invalide")?
+            .try_into()?,
+    ) as usize;
+    if data.len() != sub + 4 + count * (stride + 16) {
+        return Err("Taille de liaison invalide".into());
+    }
+    let mut names = vec![];
+    for raw in data[sub + 4 + count * stride..].chunks_exact(16) {
+        names.push(bind(std::str::from_utf8(raw)?.trim_end_matches('\0'))?);
+    }
+    let entries = names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| {
+            let at = sub + 4 + i * stride;
+            (name.as_str(), data[at..at + stride].to_vec())
+        })
+        .collect();
+    data.copy_from_slice(&dictionary(entries, stride)?);
+    Ok(())
+}
+
+impl Pack {
+    pub fn conflict(&self, src: &Tex0, i: usize) -> Result<bool> {
+        let name = &src.textures[i].name;
+        let t = src.raw_texture(i).ok_or("Texture absente")?;
+        if self
+            .images
+            .get(name)
+            .is_some_and(|x| x.params != t.params || x.data != t.data)
+        {
+            return Ok(true);
+        }
+        let palette = format!("{name}_pl");
+        if let Some(j) = src.palettes.iter().position(|p| p.name == palette) {
+            let p = src.raw_palette(j).ok_or("Palette absente")?;
+            if self
+                .colors
+                .get(&palette)
+                .is_some_and(|x| x.params != p.params || x.data != p.data)
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    pub fn texture(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {
+        let t = set.raw_texture(i).ok_or("Texture absente")?;
+        if self
+            .images
+            .get(name)
+            .is_some_and(|x| x.params != t.params || x.data != t.data)
+        {
+            return Err(format!("Textures incompatibles de même nom {name}").into());
+        }
+        self.images.insert(name.into(), t);
+        Ok(())
+    }
+    pub fn palette(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {
+        let p = set.raw_palette(i).ok_or("Palette absente")?;
+        if self
+            .colors
+            .get(name)
+            .is_some_and(|x| x.params != p.params || x.data != p.data)
+        {
+            return Err(format!("Palettes incompatibles de même nom {name}").into());
+        }
+        self.colors.insert(name.into(), p);
+        Ok(())
+    }
+    pub fn encode(&self) -> Result<Vec<u8>> {
+        let (td, tex) = section(self.images.iter().map(|(n, t)| (n, &t.params, &t.data)))?;
+        let (pd, pal) = section(self.colors.iter().map(|(n, p)| (n, &p.params, &p.data)))?;
+        let start = 60 + td.len() + pd.len();
+        let end = start + tex.len();
+        let size = end + pal.len();
+        let mut block = vec![0; 60];
+        block[..4].copy_from_slice(b"TEX0");
+        put32(&mut block, 4, size);
+        put16(&mut block, 12, tex.len() / 8)?;
+        put16(&mut block, 14, 60)?;
+        put32(&mut block, 20, start);
+        put16(&mut block, 30, 60)?;
+        put32(&mut block, 36, end);
+        put32(&mut block, 40, end);
+        put16(&mut block, 48, pal.len() / 8)?;
+        put16(&mut block, 50, 0x8000)?;
+        put32(&mut block, 52, 60 + td.len());
+        put32(&mut block, 56, end);
+        let mut out = b"BTX0\xff\xfe\x01\0\0\0\0\0\x10\0\x01\0\x14\0\0\0".to_vec();
+        put32(&mut out, 8, size + 20);
+        for part in [block, td, pd, tex, pal] {
+            out.extend(part);
+        }
+        Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn native_tree_finds_each_material_after_rename() {
+        let names: Vec<_> = (0..95).map(|i| format!("km012_{i:03}_pl")).collect();
+        let mut d = dictionary(
+            names
+                .iter()
+                .map(|n| (n.as_str(), vec![1, 2, 3, 4]))
+                .collect(),
+            4,
+        )
+        .unwrap();
+        rebind(&mut d, |s| Ok(s.replace("km012_", "km093_"))).unwrap();
+        let nodes = &d[8..];
+        for (i, name) in names.iter().enumerate() {
+            let mut key = [0; 16];
+            key[..name.len()].copy_from_slice(name.replace("km012_", "km093_").as_bytes());
+            let mut bit = 127;
+            let mut node = nodes[1] as usize;
+            while nodes[node * 4] < bit {
+                bit = nodes[node * 4];
+                node =
+                    nodes[node * 4 + 1 + ((u128::from_le_bytes(key) >> bit) & 1) as usize] as usize;
+            }
+            assert_eq!(nodes[node * 4 + 3] as usize, i);
+        }
+    }
+}

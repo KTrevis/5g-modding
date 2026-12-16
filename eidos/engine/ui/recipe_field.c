@@ -3075,9 +3075,9 @@ static void field_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (!g_bar_bare && ui_tracker_available()) {
         int tst;
 
-        tracker_w = small_button_w("Tracker", NULL) + 4;
+        tracker_w = small_button_w(ui_tracker_label(), NULL) + 4;
         x = tab_r + 6 + small_button_w("Menu", "X") + tracker_w;
-        tst = small_button(c, &x, 0, "Tracker", bh, NULL);
+        tst = small_button(c, &x, 0, ui_tracker_label(), bh, NULL);
         if (tst & EIDOS_UI_CLICK) {
             /* the button unfolds the sheet, and folds it again */
             g_show_tracker = !g_show_tracker;

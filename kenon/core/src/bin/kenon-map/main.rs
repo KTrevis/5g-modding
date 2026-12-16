@@ -1,0 +1,884 @@
+//! Compile outdoor maps into one Kenon project, without editing the ROM.
+mod assets;
+mod btx;
+mod mesh;
+mod packs;
+mod textures;
+mod tile;
+use kenon_core::{
+    bridge::{Bridge, Member},
+    data_root, maprender,
+    project::{Project, map_mod_dir},
+    props, source, zonemap,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::BTreeMap,
+    env, fs,
+    io::Write,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+use textures::Atlas;
+use tile::{
+    Cell, Row,
+    Terrain::{
+        Blocked, Fence, Flowers, Grass, Ledge, Path as PathTile, PathLedge, TallGrass, Tree, Water,
+    },
+};
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+const TEMPLATE: usize = 389;
+const ZONE: usize = 428;
+const CHUNK: usize = 649;
+const MATRIX: usize = 255;
+const HELP: &str = "kenon-map new PLAN.json
+kenon-map dev [PROJET|PLAN.json]
+kenon-map sync [PROJET]
+kenon-map watch [PROJET]
+kenon-map catalog
+kenon-map assets DOSSIER_NEUF
+kenon-map textures [DOSSIER_NEUF]
+kenon-map check PLAN.json|PLANS
+kenon-map build PLANS DOSSIER_NEUF
+kenon-map render MOD [ZONE] SORTIE.png
+DATA = ROM .nds ou extraction Eidos. Voir maps/README.md.";
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Plan {
+    zone: usize,
+    chunks: Vec<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    north: Option<usize>,
+    // Optional approach built on the fully blocked margin of the northern plan.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "tile::rows")]
+    north_approach: Vec<Row>,
+    name: String,
+    spawn: [usize; 2],
+    #[serde(deserialize_with = "tile::rows")]
+    rows: Vec<Row>,
+    props: Vec<Building>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Building {
+    model: u16,
+    at: [f32; 2],
+    // Top-left corner, width and depth of the collision rectangle.
+    bounds: [usize; 4],
+    #[serde(default)]
+    rotation: f32,
+}
+
+impl Plan {
+    fn blank() -> Self {
+        let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+        for row in &mut rows {
+            row[0] = Cell::Auto(Blocked);
+            row[31] = Cell::Auto(Blocked);
+        }
+        rows[0].fill(Cell::Auto(Blocked));
+        rows[31].fill(Cell::Auto(Blocked));
+        Self {
+            zone: ZONE,
+            chunks: vec![CHUNK],
+            north: None,
+            north_approach: Vec::new(),
+            name: "Village".into(),
+            spawn: [16, 16],
+            rows,
+            props: Vec::new(),
+        }
+    }
+
+    fn validate(&self) -> Result<Vec<bool>> {
+        if self.name.is_empty()
+            || self.name.trim() != self.name
+            || self.name.chars().any(char::is_control)
+            || self.name.chars().count() > 32
+        {
+            return Err("Nom invalide (1 à 32 caractères)".into());
+        }
+        let height = self.rows.len();
+        if !(1..=2).contains(&self.chunks.len())
+            || height != 32 * self.chunks.len()
+            || self.rows.iter().any(|r| r.len() != 32)
+        {
+            return Err("Chaque bloc doit avoir 32 lignes de 32 cases".into());
+        }
+        let mut blocked = vec![false; height * 32];
+        let mut mark = |x: usize, z: usize| -> Result<()> {
+            if x >= 32 || z >= height {
+                return Err(format!("Hors carte en ({x}, {z})").into());
+            }
+            if std::mem::replace(&mut blocked[z * 32 + x], true) {
+                return Err(format!("Chevauchement en ({x}, {z})").into());
+            }
+            Ok(())
+        };
+        for (z, row) in self.rows.iter().enumerate() {
+            for (x, tile) in row.iter().enumerate() {
+                match tile.terrain() {
+                    Grass | PathTile | Flowers | TallGrass => {}
+                    Water | Fence | Blocked | Ledge | PathLedge => mark(x, z)?,
+                    Tree => {
+                        for dz in 0..2 {
+                            for dx in 0..2 {
+                                mark(x + dx, z + dz)?
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for p in &self.props {
+            let [x, z, w, d] = p.bounds;
+            if w == 0
+                || d == 0
+                || w > 32
+                || d > height
+                || x > 32 - w
+                || z > height - d
+                || !(x as f32..(x + w) as f32).contains(&p.at[0])
+                || !(z as f32..(z + d) as f32).contains(&p.at[1])
+            {
+                return Err(format!("Emprise invalide pour le modèle {}", p.model).into());
+            }
+            for row in z..z + d {
+                for col in x..x + w {
+                    mark(col, row)?
+                }
+            }
+        }
+        let [x, z] = self.spawn;
+        if x >= 32 || z >= height || blocked[z * 32 + x] {
+            return Err("Point de départ bloqué ou hors carte".into());
+        }
+        // Count inaccessible pockets without rejecting intentionally enclosed gardens.
+        let mut visited = blocked.clone();
+        let mut stack = vec![(x, z)];
+        while let Some((x, z)) = stack.pop() {
+            if std::mem::replace(&mut visited[z * 32 + x], true) {
+                continue;
+            }
+            if x > 0 {
+                stack.push((x - 1, z))
+            }
+            if x < 31 {
+                stack.push((x + 1, z))
+            }
+            if z > 0 {
+                stack.push((x, z - 1))
+            }
+            if z + 2 < height && matches!(self.rows[z + 1][x].terrain(), Ledge | PathLedge) {
+                stack.push((x, z + 2));
+            }
+            if z + 1 < height {
+                stack.push((x, z + 1))
+            }
+        }
+        let unreachable = visited.iter().filter(|v| !**v).count();
+        if unreachable > 0 {
+            eprintln!("Attention, {unreachable} cases libres inaccessibles depuis le départ.")
+        }
+        Ok(blocked)
+    }
+}
+
+fn save(path: &Path, bytes: &[u8]) -> Result<()> {
+    fs::File::create_new(path)?.write_all(bytes)?;
+    Ok(())
+}
+
+fn render(bridge: &Bridge, zone: usize, path: &Path) -> Result<()> {
+    let opts = maprender::Options {
+        px: 32,
+        roofs: maprender::Roofs::All,
+        ..Default::default()
+    };
+    let image = maprender::render(bridge, zone, &opts)?.image;
+    save(path, &maprender::encode_png_fast(&image))
+}
+
+fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
+    let files = if path.is_dir() {
+        fs::read_dir(path)?
+            .map(|entry| entry.map(|e| e.path()))
+            .collect::<std::io::Result<Vec<_>>>()?
+    } else {
+        vec![path.to_owned()]
+    };
+    let mut plans = BTreeMap::new();
+    let mut used = std::collections::BTreeSet::new();
+    for file in files {
+        if file.extension().is_none_or(|s| s != "json") {
+            continue;
+        }
+        let plan: Plan = serde_json::from_slice(&fs::read(&file)?)
+            .map_err(|e| format!("{} : {e}", file.display()))?;
+        let zone = plan.zone;
+        if zone < ZONE || zone - ZONE >= 1024 {
+            return Err(format!("Zone invalide : {zone}").into());
+        }
+        for &id in &plan.chunks {
+            if !(CHUNK..65535).contains(&id) || !used.insert(id) {
+                return Err(format!("Bloc {id} invalide ou utilisé deux fois").into());
+            }
+        }
+        if plans.insert(zone, plan).is_some() {
+            return Err(format!("Zone {zone} utilisée deux fois").into());
+        }
+    }
+    Ok(plans)
+}
+
+// Keep the source maps independent. Only a sealed, unused strip can be
+// replaced, and the compiled blocks still belong to their original zones.
+fn join_approaches(plans: &mut BTreeMap<usize, Plan>) -> Result<()> {
+    for id in plans.keys().copied().collect::<Vec<_>>() {
+        let plan = &plans[&id];
+        let count = plan.north_approach.len();
+        if count == 0 {
+            continue;
+        }
+        let north = plan.north.ok_or("Raccord sans zone nord")?;
+        let approach = plan.north_approach.clone();
+        let other = plans
+            .get_mut(&north)
+            .ok_or_else(|| format!("Zone nord {north} absente"))?;
+        let blocked = other.validate()?;
+        let start = other
+            .rows
+            .len()
+            .checked_sub(count)
+            .ok_or("Raccord trop long")?;
+        if blocked[start * 32..].contains(&false)
+            || other
+                .props
+                .iter()
+                .any(|p| p.bounds[1] + p.bounds[3] > start)
+            || other.rows[start..].iter().any(|r| {
+                r.iter()
+                    .any(|t| !matches!(t, Cell::Auto(Tree | Grass | Blocked)))
+            })
+            || (start > 0 && other.rows[start - 1].iter().any(|t| t.terrain() == Tree))
+        {
+            return Err(format!("Le raccord de {id} empiète sur la zone {north}").into());
+        }
+        other.rows[start..].clone_from_slice(&approach);
+    }
+    Ok(())
+}
+
+struct Layout {
+    matrix: usize,
+    origin_z: usize,
+    rows: Arc<Vec<Row>>,
+    bytes: Arc<Vec<u8>>,
+}
+
+// Mode 1 gives every block an owner. The field engine changes zone as the
+// player crosses the boundary, without a warp. Plans keep local coordinates.
+fn layouts(
+    plans: &BTreeMap<usize, Plan>,
+    collisions: &BTreeMap<usize, Vec<bool>>,
+) -> Result<BTreeMap<usize, Layout>> {
+    let mut south = BTreeMap::new();
+    for (&id, plan) in plans {
+        if let Some(north) = plan.north {
+            let neighbor = plans
+                .get(&north)
+                .ok_or_else(|| format!("Zone nord {north} absente pour {id}"))?;
+            if south.insert(north, id).is_some() {
+                return Err(format!("Deux zones au sud de {north}").into());
+            }
+            let last = (neighbor.rows.len() - 1) * 32;
+            if !(0..32).any(|x| !collisions[&id][x] && !collisions[&north][last + x]) {
+                return Err(format!("Passage bloqué entre {id} et {north}").into());
+            }
+        }
+    }
+    let mut result = BTreeMap::new();
+    for top in plans.values().filter(|p| p.north.is_none()) {
+        let mut chain = Vec::new();
+        let mut rows = Vec::new();
+        let mut cells = Vec::new();
+        let mut owners = Vec::new();
+        let mut current = Some(top.zone);
+        while let Some(id) = current {
+            let plan = &plans[&id];
+            chain.push((id, rows.len()));
+            rows.extend_from_slice(&plan.rows);
+            for &chunk in &plan.chunks {
+                cells.push(chunk as u32);
+                owners.push(id as u32);
+            }
+            if cells.len() > 30 {
+                return Err("La matrice dépasse 30 blocs de hauteur".into());
+            }
+            current = south.get(&id).copied();
+        }
+        let shared = chain.len() > 1;
+        let mut bytes = vec![shared as u8, 0, 0, 0, 1, 0, cells.len() as u8, 0];
+        bytes.extend(cells.into_iter().flat_map(u32::to_le_bytes));
+        if shared {
+            bytes.extend(owners.into_iter().flat_map(u32::to_le_bytes));
+        }
+        let matrix = MATRIX + (chain.iter().map(|p| p.0).min().unwrap() - ZONE);
+        let rows = Arc::new(rows);
+        let bytes = Arc::new(bytes);
+        for (zone, origin_z) in chain {
+            result.insert(
+                zone,
+                Layout {
+                    matrix,
+                    origin_z,
+                    rows: rows.clone(),
+                    bytes: bytes.clone(),
+                },
+            );
+        }
+    }
+    if result.len() != plans.len() {
+        return Err("Cycle dans les liaisons nord".into());
+    }
+    Ok(result)
+}
+
+fn compile(
+    b: &Bridge,
+    plans: &BTreeMap<usize, Plan>,
+    collisions: &BTreeMap<usize, Vec<bool>>,
+    layouts: &BTreeMap<usize, Layout>,
+    atlas: &Atlas,
+    resources: &packs::Resources,
+    dir: &Path,
+    previews: bool,
+) -> Result<()> {
+    let project = Arc::new(Project::create(&dir.join("mod"), "Kanto", None)?);
+    let mut headers = b.member(Member { arc: 12, index: 0 })?;
+    if headers.len() != 427 * 48
+        || b.base_archive(8)?.len() != CHUNK
+        || b.base_archive(9)?.len() != MATRIX
+        || b.base_archive(125)?.len() != ZONE
+        || b.base_archive(57)?.len() != 899
+    {
+        return Err("Disposition des archives incompatible avec le profil Noir/Blanc".into());
+    }
+    let bank = b.member(Member { arc: 2, index: 89 })?;
+    let first_name = u16::from_le_bytes(bank[2..4].try_into()?) as usize;
+    let mut names = BTreeMap::new();
+    let mut zones = Vec::new();
+    let template = headers[TEMPLATE * 48..(TEMPLATE + 1) * 48].to_vec();
+    for (&zone, plan) in plans {
+        // IDs derive from the stable zone, never filename or directory order.
+        let slot = zone - ZONE;
+        let layout = &layouts[&zone];
+        let (matrix, script, name_id) = (layout.matrix, 899 + 2 * slot, first_name + slot);
+        if name_id >= 1024 {
+            return Err("Banque de noms pleine".into());
+        }
+
+        let mut header = template.clone();
+        if let Some(area) = resources.areas.get(&zone) {
+            header[2..4].copy_from_slice(&area.to_le_bytes());
+        }
+        let [x, z] = plan.spawn;
+        let z = z + layout.origin_z;
+        for (offset, value) in [
+            (4, matrix as u16),
+            (6, script as u16),
+            (8, script as u16 + 1),
+            (22, zone as u16),
+            (24, zone as u16),
+            (26, 0x400 | name_id as u16),
+            (30, 0xcc40),
+            (36, x as u16),
+            (44, z as u16),
+        ] {
+            header[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+        }
+        headers.resize(zone * 48, 0xff);
+        headers.extend(header);
+
+        for (index, &chunk) in plan.chunks.iter().enumerate() {
+            let body = mesh::block(
+                b,
+                &layout.rows,
+                &collisions[&zone][index * 1024..(index + 1) * 1024],
+                layout.origin_z + index * 32,
+                atlas,
+            )?;
+            project.write_member(8, chunk, &body)?;
+        }
+        // Keep reserved archive slots contiguous when zones share a matrix.
+        if matrix == MATRIX + slot {
+            project.write_member(9, matrix, &layout.bytes)?;
+        } else {
+            project.write_member(
+                9,
+                MATRIX + slot,
+                &[0, 0, 0, 0, 1, 0, 1, 0, 255, 255, 255, 255],
+            )?;
+        }
+        project.write_member(125, zone, &[8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])?;
+        project.write_member(57, script, &[0x13, 0xfd, 0, 0])?;
+        project.write_member(57, script + 1, &[0; 4])?;
+        names.insert(name_id, plan.name.clone());
+        let warp = format!("{zone} {} 0 {} 1", x * 16 + 8, z * 16 + 8);
+        zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_z":layout.origin_z,"debug_warp":warp}));
+    }
+    project.write_member(12, 0, &headers)?;
+    project.write_msg_lines(2, 89, &names)?;
+    resources.write(&project)?;
+    let writer = Bridge::new(b.source().clone()).with_project(Some(project));
+    for (&zone, plan) in plans {
+        for p in &plan.props {
+            props::add_prop(
+                &writer,
+                zone,
+                *resources.ids.get(&(zone, p.model)).unwrap_or(&p.model),
+                p.at[0],
+                p.at[1],
+                0.,
+                p.rotation,
+            )?;
+        }
+    }
+    // Reload from disk, including the mod's metadata and overridden archives.
+    let loaded = Bridge::new(b.source().clone())
+        .with_project(Some(Arc::new(Project::open(&dir.join("mod"))?)));
+    for (&zone, plan) in plans {
+        let blocked = &collisions[&zone];
+        let map = zonemap::zone_map(&loaded, zone)?;
+        if map.width != 32
+            || map.height != plan.rows.len()
+            || map.origin_z != layouts[&zone].origin_z as i32
+            || map.zone.place != plan.name
+            || map
+                .flags
+                .iter()
+                .zip(blocked)
+                .any(|(f, b)| (f & 1 != 0) != *b)
+            || props::props(&loaded, zone)?.len() != plan.props.len()
+        {
+            return Err("La relecture Kenon ne correspond pas au plan".into());
+        }
+        if !previews {
+            continue;
+        }
+        let dir = dir.join(zone.to_string());
+        fs::create_dir(&dir)?;
+        let [x, z] = plan.spawn;
+        render(&loaded, zone, &dir.join("map.png"))?;
+        save(
+            &dir.join("overview.png"),
+            &maprender::encode_png_fast(&maprender::render_block_overview(&loaded, zone)?),
+        )?;
+        let camera = maprender::CameraOptions {
+            x: x as f32,
+            z: z as f32,
+            width: 768,
+            height: 576,
+            ..Default::default()
+        };
+        save(
+            &dir.join("camera.png"),
+            &maprender::encode_png_fast(&maprender::render_camera(&loaded, zone, &camera)?),
+        )?;
+    }
+    save(&dir.join("zones.json"), &serde_json::to_vec_pretty(&zones)?)?;
+    Ok(())
+}
+
+fn run() -> Result<()> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    match args.as_slice() {
+        [] | ["help" | "--help" | "-h"] => {
+            println!("{HELP}");
+            return Ok(());
+        }
+        ["new", file] => {
+            let path = Path::new(file);
+            if path.extension().is_none_or(|s| s != "json") {
+                return Err("Le plan doit avoir une extension .json".into());
+            }
+            let dir = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            fs::create_dir_all(dir)?;
+            let mut plan = Plan::blank();
+            let existing = read_plans(dir)?;
+            plan.chunks = vec![
+                existing
+                    .values()
+                    .flat_map(|p| &p.chunks)
+                    .max()
+                    .map_or(CHUNK, |n| n + 1),
+            ];
+            plan.zone = existing.keys().next_back().map_or(ZONE, |last| last + 1);
+            plan.name = path
+                .file_stem()
+                .ok_or("Nom de plan manquant")?
+                .to_string_lossy()
+                .into_owned();
+            plan.validate()?;
+            return save(path, &serde_json::to_vec_pretty(&plan)?);
+        }
+        _ => {}
+    }
+    let data = env::var_os("DATA")
+        .map(PathBuf::from)
+        .or_else(data_root::eidos_default)
+        .ok_or("Définis DATA")?;
+    let (check, source) = source::open(&data);
+    let b = Bridge::new(source.ok_or_else(|| format!("{check:?}"))?);
+    match args.as_slice() {
+        ["assets", dir] => assets::export(&b, Path::new(dir))?,
+        ["textures"] | ["textures", _] => {
+            textures::catalog(&b, args.get(1).map(Path::new))?;
+        }
+        ["catalog"] => {
+            for (id, name) in props::prop_model_names(&b, TEMPLATE)? {
+                let info = maprender::prop_info(&b, TEMPLATE, id)?;
+                println!("{id:3} {name:22} {:.2} × {:.2}", info.width, info.depth);
+            }
+        }
+        ["render", project, path] | ["render", project, _, path] => {
+            let zone = if args.len() == 4 {
+                args[2].parse()?
+            } else {
+                ZONE
+            };
+            let p = Project::open(Path::new(project))?;
+            render(&b.with_project(Some(Arc::new(p))), zone, Path::new(path))?;
+        }
+        ["check", file] | ["build" | "compile", file, _] => {
+            let path = Path::new(file);
+            if args.len() == 3 && !path.is_dir() {
+                return Err("Indique le dossier de tous les plans".into());
+            }
+            let mut plans = read_plans(path)?;
+            if plans.is_empty() {
+                return Err("Aucun plan".into());
+            }
+            let mut atlas = textures::load(&b)?;
+            for plan in plans.values() {
+                for cell in plan.rows.iter().chain(&plan.north_approach).flatten() {
+                    if let Some(id) = cell.texture() {
+                        if !atlas.contains_key(id) {
+                            if let Some(img) = maprender::imported_ground(&b, id) {
+                                atlas.insert(id.to_string(), textures::Surface::new(img));
+                            }
+                        }
+                    }
+                }
+                textures::validate(plan, &atlas)?;
+            }
+            if path.is_dir() {
+                join_approaches(&mut plans)?;
+            }
+            let models = props::prop_models(&b, TEMPLATE)?;
+            let mut collisions = BTreeMap::new();
+            for (&zone, plan) in &plans {
+                let blocked = plan.validate()?;
+                for p in &plan.props {
+                    if !models.contains(&p.model) && props::imported_model(&b, p.model).is_none() {
+                        return Err(format!("Modèle inconnu : {}", p.model).into());
+                    }
+                }
+                println!(
+                    "{} · zone {zone} · {} objets · {} cases libres",
+                    plan.name,
+                    plan.props.len(),
+                    blocked.iter().filter(|v| !**v).count()
+                );
+                collisions.insert(zone, blocked);
+            }
+            let layouts = if path.is_dir() {
+                layouts(&plans, &collisions)?
+            } else {
+                // Checking one plan does not require the neighbouring files.
+                BTreeMap::new()
+            };
+            let resources = packs::prepare(&b, &plans, &layouts)?;
+            if args[0] == "check" {
+                for (&zone, plan) in &plans {
+                    let (rows, origin) = layouts
+                        .get(&zone)
+                        .map(|l| (l.rows.as_slice(), l.origin_z))
+                        .unwrap_or((&plan.rows, 0));
+                    for (i, blocked) in collisions[&zone].chunks_exact(1024).enumerate() {
+                        let z = origin + i * 32;
+                        if rows[z..z + 32]
+                            .iter()
+                            .flatten()
+                            .any(|c| c.texture().is_some())
+                        {
+                            mesh::block(&b, rows, blocked, z, &atlas).map_err(|e| {
+                                format!("Zone {zone}, bloc {} : {e}", plan.chunks[i])
+                            })?;
+                        }
+                    }
+                }
+            }
+            if let Some(output) = args.get(2) {
+                let dir = Path::new(output);
+                fs::create_dir(dir)?;
+                compile(
+                    &b,
+                    &plans,
+                    &collisions,
+                    &layouts,
+                    &atlas,
+                    &resources,
+                    dir,
+                    args[0] == "build",
+                )?;
+                // Export the editable project's regional assets alongside its compiled maps.
+                if args[0] == "build" {
+                    let source = map_mod_dir(&path.canonicalize()?.join(".."))?;
+                    if source.join("new-game.txt").is_file() {
+                        let start = fs::read_to_string(source.join("new-game.txt"))?;
+                        if !plans.contains_key(&start.trim().parse::<usize>()?) {
+                            return Err("Zone de départ absente des plans".into());
+                        }
+                    }
+                    for name in ["kanto.txt", "kanto.rgba", "new-game.txt"] {
+                        if source.join(name).is_file() {
+                            fs::copy(source.join(name), dir.join("mod").join(name))?;
+                        }
+                    }
+                    if source.join("kanto.rgba").is_file() {
+                        let project = Project::open(&dir.join("mod"))?;
+                        let loaded = b.with_project(Some(Arc::new(project)));
+                        save(&dir.join("kanto.png"), &loaded.serve("kanto")?.bytes)?;
+                    }
+                }
+                println!("Projet Kenon : {}/mod", dir.display());
+            }
+        }
+        _ => return Err(HELP.into()),
+    }
+    Ok(())
+}
+fn main() {
+    if let Err(err) = run() {
+        eprintln!("kenon-map : {err}");
+        std::process::exit(1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn named_rows_preserve_legacy_terrain() {
+        let named: Row = serde_json::from_str(r#"["grass","path","flowers","tall_grass","water","fence","blocked","ledge","path_ledge","tree"]"#).unwrap();
+        assert_eq!(named, tile::legacy(".:fg~=#vVT").unwrap());
+        let mut json = serde_json::to_value(Plan::blank()).unwrap();
+        json["rows"][1] = serde_json::json!("#..............................#");
+        let plan: Plan = serde_json::from_value(json).unwrap();
+        assert_eq!(plan.rows, Plan::blank().rows);
+    }
+
+    #[test]
+    fn texture_and_collision_are_independent() {
+        let mut plan = Plan::blank();
+        plan.rows[1][1] = serde_json::from_str(r#""michi_isi""#).unwrap();
+        plan.rows[1][2] =
+            serde_json::from_str(r#"{"terrain":"blocked","texture":"michi_isi"}"#).unwrap();
+        assert_eq!(plan.rows[1][1].texture(), plan.rows[1][2].texture());
+        let blocked = plan.validate().unwrap();
+        assert!(!blocked[33] && blocked[34]);
+        let error = textures::validate(&plan, &Atlas::new())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("rows[1][1]") && error.contains("michi_isi"));
+    }
+
+    #[test]
+    fn canal_fences_close_both_banks_up_to_the_trees() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let plans = read_plans(&root).unwrap();
+        let town = &plans[&428];
+        let blocked = town.validate().unwrap();
+        assert!(blocked[18 * 32..19 * 32].iter().all(|&b| b));
+        for x in 9..25 {
+            let expected = if (12..16).contains(&x) { Water } else { Fence };
+            assert_eq!(town.rows[18][x].terrain(), expected);
+        }
+    }
+
+    #[test]
+    fn pallet_and_route_share_a_walkable_boundary() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let mut plans = read_plans(&root).unwrap();
+        let original = plans[&429].rows.clone();
+        join_approaches(&mut plans).unwrap();
+        assert_eq!(&plans[&429].rows[..56], &original[..56]);
+        assert_eq!(plans[&429].spawn, [16, 48]);
+        let collisions = plans
+            .iter()
+            .map(|(&id, p)| (id, p.validate().unwrap()))
+            .collect();
+        let world = layouts(&plans, &collisions).unwrap();
+        let town = &world[&428];
+        let road = &world[&429];
+        assert_eq!(town.matrix, road.matrix);
+        assert_eq!((road.origin_z, town.origin_z), (0, 64));
+        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 1, 0, 3, 0]);
+        let cells: Vec<_> = town.bytes[8..]
+            .chunks_exact(4)
+            .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
+            .collect();
+        assert_eq!(cells, [650, 651, 649, 429, 429, 428]);
+        for x in 16..18 {
+            assert!(!collisions[&429][63 * 32 + x] && !collisions[&428][x]);
+            for z in 56..64 {
+                assert_eq!(town.rows[z][x].terrain(), PathTile);
+            }
+        }
+    }
+
+    #[test]
+    fn approach_cannot_overwrite_playable_tiles() {
+        let mut plans =
+            read_plans(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans")).unwrap();
+        plans
+            .get_mut(&428)
+            .unwrap()
+            .north_approach
+            .push(vec![Cell::Auto(Grass); 32]);
+        assert!(join_approaches(&mut plans).is_err());
+    }
+
+    #[test]
+    fn reject_invalid_connections() {
+        let mut plans = BTreeMap::new();
+        for id in 428..431 {
+            let mut plan = Plan {
+                zone: id,
+                ..Plan::blank()
+            };
+            for z in [0, 31] {
+                plan.rows[z][16] = Cell::Auto(PathTile);
+            }
+            plans.insert(id, plan);
+        }
+        let mut collisions: BTreeMap<_, _> = plans
+            .iter()
+            .map(|(&id, p)| (id, p.validate().unwrap()))
+            .collect();
+        plans.get_mut(&428).unwrap().north = Some(999);
+        assert!(layouts(&plans, &collisions).is_err());
+        plans.get_mut(&428).unwrap().north = Some(429);
+        plans.get_mut(&430).unwrap().north = Some(429);
+        assert!(layouts(&plans, &collisions).is_err());
+        plans.get_mut(&430).unwrap().north = None;
+        plans.get_mut(&429).unwrap().north = Some(428);
+        assert!(layouts(&plans, &collisions).is_err());
+        plans.get_mut(&429).unwrap().north = None;
+        assert!(layouts(&plans, &collisions).is_ok());
+        collisions.get_mut(&428).unwrap()[16] = true;
+        assert!(layouts(&plans, &collisions).is_err());
+    }
+
+    #[test]
+    fn regional_map_matches_plans() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps");
+        let plans = read_plans(&root.join("plans")).unwrap();
+        let data = map_mod_dir(&root).unwrap();
+        assert_eq!(
+            fs::metadata(data.join("kanto.rgba")).unwrap().len(),
+            256 * 168 * 4
+        );
+        let start = fs::read_to_string(data.join("new-game.txt")).unwrap();
+        let zone = start.trim().parse::<usize>().unwrap();
+        assert_eq!(plans[&zone].name, "Bourg Palette");
+        let mut positions = BTreeMap::new();
+        for row in fs::read_to_string(data.join("kanto.txt")).unwrap().lines() {
+            let mut fields = row.splitn(4, ' ');
+            let id = fields.next().unwrap().parse::<usize>().unwrap();
+            let x = fields.next().unwrap().parse::<u8>().unwrap();
+            let y = fields.next().unwrap().parse::<u8>().unwrap();
+            assert!(y < 168 && positions.insert(id, (x, y)).is_none());
+            assert_eq!(fields.next().unwrap(), plans[&id].name);
+        }
+        assert!(positions.contains_key(&zone));
+    }
+
+    #[test]
+    fn route_has_two_connected_blocks() {
+        let mut plan: Plan =
+            serde_json::from_str(include_str!("../../../../../maps/plans/route-1.json")).unwrap();
+        let blocked = plan.validate().unwrap();
+        assert_eq!(blocked.len(), 2048);
+        assert!(blocked[39 * 32 + 23]);
+        assert!(!blocked[40 * 32 + 23]);
+        assert!(!blocked[31 * 32 + 13] && !blocked[32 * 32 + 13]);
+        plan.chunks.pop();
+        assert!(plan.validate().is_err());
+    }
+
+    #[test]
+    fn stable_zones_and_duplicate_detection() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |name: &str, zone| {
+            let plan = Plan {
+                zone,
+                chunks: vec![CHUNK + zone - ZONE],
+                ..Plan::blank()
+            };
+            fs::write(dir.path().join(name), serde_json::to_vec(&plan).unwrap()).unwrap();
+        };
+        write("z.json", ZONE);
+        write("a.json", ZONE + 1);
+        let plans = read_plans(dir.path()).unwrap();
+        assert_eq!(plans.keys().copied().collect::<Vec<_>>(), [ZONE, ZONE + 1]);
+        write("a.json", ZONE);
+        assert!(read_plans(dir.path()).is_err());
+        write("a.json", ZONE - 1);
+        assert!(read_plans(dir.path()).is_err());
+    }
+
+    #[test]
+    fn border_and_spawn() {
+        let mut plan = Plan::blank();
+        assert_eq!(
+            plan.validate().unwrap().iter().filter(|v| !**v).count(),
+            900
+        );
+        for spawn in [[0, 0], [32, 16], [16, 32]] {
+            plan.spawn = spawn;
+            assert!(plan.validate().is_err());
+        }
+    }
+
+    #[test]
+    fn unknown_tiles_and_tree_overlap() {
+        let mut plan = Plan::blank();
+        assert!(tile::legacy("?.").is_err());
+        for pattern in ["TT", "T~", "T="] {
+            plan.rows[5][5..7].clone_from_slice(&tile::legacy(pattern).unwrap());
+            assert!(plan.validate().is_err());
+        }
+    }
+
+    #[test]
+    fn example_and_overlapping_props() {
+        let mut plan: Plan =
+            serde_json::from_str(include_str!("../../../../../maps/plans/bourg-palette.json"))
+                .unwrap();
+        assert!(plan.validate().is_ok());
+        plan.props[1].at = plan.props[0].at;
+        plan.props[1].bounds = plan.props[0].bounds;
+        assert!(plan.validate().is_err());
+    }
+}

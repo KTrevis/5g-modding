@@ -8,10 +8,11 @@ No submodule initialization is needed.
 ## Run locally
 
 Run `./play` from the repository root on macOS. It loads the directories in
-`mods/` and uses a disposable copy of the demo save. Use `GAME`, `SAVE` and
-`DATA` to override the local executable, save file and extracted data paths.
-A worktree needs its own build or an explicit `GAME` path. The default save
-comes from the main checkout's `eidos/build-play/profile/saves/pokeblack.sav`.
+`mods/`, including [Kanto](mods/kanto/), with a local profile in `profiles/play`.
+New games start in Bourg Palette. Continue keeps the saved position.
+Set `SAVE` to run a disposable copy of a specific save. Use `GAME` and `DATA`
+to override the local executable and extracted data paths. Build Eidos in this
+checkout to include support for the mod's `new-game.txt`.
 
 Run build and SDK commands from `eidos/`. See the [Lua guide](eidos/engine/lua_ui/README.md).
 Keep ROMs, extracted data, saves, local tools and build directories out of Git.
@@ -22,3 +23,25 @@ Eidos history is retained in Git. The Aletheia sources were imported from
 the locally available revision `1e6de9cc409368e8d263aa623411f0e3fd37126a`.
 Both projects retain their own licenses in [eidos/LICENSE](eidos/LICENSE)
 and [aletheia/LICENSE](aletheia/LICENSE).
+
+## Kenon map editor
+
+Run `./kenon.command` on macOS with Rust, Node.js and npm installed. The launcher
+builds the desktop app and opens it. Open a zone in the world map to see the
+3D view. Drag with the right mouse button to look around, middle-drag to pan and
+scroll to zoom. Move with WASD or the arrow keys. Q raises the camera
+and E lowers it. Press F to fit the map. Use Game for events and prop placement.
+
+Run `./kenon-map dev` to open the editable Kenon project
+in 3D. Save a plan in `maps/plans/` to update the shared project in `mods/kanto/`. Use
+`./kenon-map watch` if Kenon is already open. See the [map CLI guide](maps/README.md)
+for the terrain symbols, validation and export.
+
+For live development, run `./kenon.command --dev` and use the **kenon · dev**
+window. Vite updates the interface on port 1420. Tauri rebuilds and restarts
+the app after Rust edits.
+
+The local [Kenon fork](kenon/README.md) is based on
+[Project-Holon/kenon at 85d2052](https://github.com/Project-Holon/kenon/tree/85d205280a18dbe7b26054ded7f9ecba7ff494b5)
+and retains its [MIT license](kenon/LICENSE). The 3D view uses Kenon's scene
+and the existing project. It does not change the terrain geometry.

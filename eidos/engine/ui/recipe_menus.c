@@ -5921,6 +5921,8 @@ static int townmap_match(void)
     return app_work(TM_OVERLAY) != NULL;
 }
 
+static int town_region = -1;
+
 static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     static const char *const hints[] = { "A", "Fly", "B", "Back" };
@@ -5944,6 +5946,15 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     }
     args = (const u8 *)rdp(w, 0x130);
     pick = args == NULL || rd32(args, 0) != 1;      /* a town is picked (Fly); the Town Map item only shows */
+    const UiImage *region = pick ? NULL : ui_kanto_map();
+    int px, py;
+    const char *here = region ? ui_kanto_here(&px, &py) : NULL;
+    if (town_region < 0) town_region = here != NULL;
+    if (region) {
+        if (eidos_ui_keys_pressed() & (BW_KEY_L | BW_KEY_R)) town_region ^= 1;
+        eidos_ui_take_keys(BW_KEY_L | BW_KEY_R);
+    }
+    int kanto = region && town_region;
     info = win_bmp_of(rdp(w, 0xB0));
     ui_letters(NULL, info, 0, 0, 0, 0, &iw, &ih);
     left_h = maph + 4 + 4 + 24;
@@ -5956,7 +5967,7 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     in_window(c, mx, my, mw, mh, win_bmp_of(rdp(w, 0xC4)));
     /* the game's map */
     ui_panel(c, mx + 10, my + IN_HEAD, mapw + 4, maph + 4, UI_CUT_TL | UI_CUT_BR, 4, UI_BODY2, UI_EDGE, 255);
-    map = townmap_picture(w);
+    map = kanto ? region->rgba : townmap_picture(w);
     if (map != NULL) {
         int dx, dy;
 
@@ -5969,7 +5980,11 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
         }
     }
     r.x = mx + 12; r.y = my + IN_HEAD + 2; r.w = mapw; r.h = maph;
-    if (eidos_ui_held() && (eidos_ui_hit(r) & EIDOS_UI_HOVER)) {
+    if (kanto && here) {
+        ui_map_highlight(c, r.x + px * 3 / 4, r.y + py * 3 / 4, 1, 1,
+                         strncmp(here, "Route ", 6) == 0);
+    }
+    if (!kanto && eidos_ui_held() && (eidos_ui_hit(r) & EIDOS_UI_HOVER)) {
         int px, py;
 
         if (eidos_ui_mouse_pos(&px, &py)) {
@@ -5979,7 +5994,7 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     /* Fly, Zoom and Back under the map */
     y = my + IN_HEAD + maph + 8;
     {
-        int n = pick ? 3 : 2, tw = (mapw + 4 - 4 * (n - 1)) / n, x = mx + 10;
+        int n = pick || region ? 3 : 2, tw = (mapw + 4 - 4 * (n - 1)) / n, x = mx + 10;
 
         if (pick) {
             if (in_tile_words(c, x, y, tw, 24, NULL, ui_tr("Fly"), rdp(w, 0x134) != NULL && eidos_ui_keys_lit(), 0)
@@ -5988,7 +6003,12 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
             }
             x += tw + 4;
         }
-        if (in_tile_words(c, x, y, tw, 24, NULL, ui_tr("Zoom"), 0, 0) & EIDOS_UI_CLICK) {
+        if (region) {
+            if (in_tile_words(c, x, y, tw, 24, NULL, kanto ? "Unova" : "Kanto", 0, 0) & EIDOS_UI_CLICK)
+                town_region ^= 1;
+            x += tw + 4;
+        }
+        if (!kanto && (in_tile_words(c, x, y, tw, 24, NULL, ui_tr("Zoom"), 0, 0) & EIDOS_UI_CLICK)) {
             eidos_ui_tap(177, 179, 3);
         }
         if (in_tile_words(c, x + tw + 4, y, tw, 24, NULL, ui_tr("Back"), 0, 0) & EIDOS_UI_CLICK) {
@@ -5999,7 +6019,10 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     rx = mx + 10 + mapw + 4 + 8;
     rw = mx + mw - 10 - rx;
     in_panel(c, rx, my + IN_HEAD, rw, mh - IN_HEAD - 10);
-    if (ih > 0) {
+    if (kanto) {
+        ui_text(c, rx + 8, my + IN_HEAD + 8, "Kanto", UI_CYAN, -1, UI_FONT_MEDIUM, 1);
+        if (here) ui_text(c, rx + 8, my + IN_HEAD + 28, here, UI_WHITE, -1, UI_FONT_SMALL, 1);
+    } else if (ih > 0) {
         EidosUiRect saved;
 
         ui_push(c, 0, 0, &saved);
@@ -6019,6 +6042,7 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
 
 static void townmap_reset(void)
 {
+    town_region = -1;
 }
 
 static const EidosUiRecipe recipe_townmap = {

@@ -1,0 +1,640 @@
+//! Compile a flat 32 x 32 WB block with the outdoor materials of Route 1.
+//! Positions are in tiles, UVs in texels. The source model has one identity node.
+use super::*;
+use kenon_core::nsbmd;
+
+const WATER_LEVEL: f32 = -0.375;
+
+type Point = [f32; 3];
+type Face = ([Point; 4], [[f32; 2]; 4]);
+
+#[derive(Default)]
+struct Mesh(BTreeMap<String, Vec<Face>>);
+
+impl Mesh {
+    fn quad(&mut self, material: &str, p: [Point; 4], w: f32, h: f32) {
+        self.0
+            .entry(material.into())
+            .or_default()
+            .push((p, [[0., h], [w, h], [w, 0.], [0., 0.]]));
+    }
+
+    fn floor(&mut self, name: &'static str, x: f32, z: f32, y: f32, w: f32, h: f32) {
+        self.quad(
+            name,
+            [[x, y, z + h], [x + w, y, z + h], [x + w, y, z], [x, y, z]],
+            w * 16.,
+            h * 16.,
+        );
+    }
+
+    fn tree(&mut self, x: f32, z: f32) {
+        // Crossed vertical sheets and horizontal crowns, like ki02 on Route 1.
+        self.floor("ki02c", x, z, 0.0625, 2., 2.);
+        self.floor("ki02bx", x, z, 1.375, 2., 2.);
+        self.floor("ki02dx", x, z, 2.90625, 2., 2.);
+        self.quad(
+            "ki02ax",
+            [
+                [x, 0., z + 1.],
+                [x + 2., 0., z + 1.],
+                [x + 2., 3.5, z + 1.],
+                [x, 3.5, z + 1.],
+            ],
+            32.,
+            64.,
+        );
+        self.quad(
+            "ki02ax",
+            [
+                [x + 1., 0., z],
+                [x + 1., 0., z + 2.],
+                [x + 1., 3.5, z + 2.],
+                [x + 1., 3.5, z],
+            ],
+            32.,
+            64.,
+        );
+    }
+
+    fn fence(&mut self, x: f32, z: f32, width: f32) {
+        // saku01a is sideways. Columns 7..11 form the crossbar, 11..15
+        // the pointed tips. The cap must meet the bar, not float above them.
+        let faces = self.0.entry("saku01a".into()).or_default();
+        let mid = z + 0.5;
+        let rail = 11. / 16.;
+        faces.push((
+            [
+                [x, 0., mid],
+                [x + width, 0., mid],
+                [x + width, 1., mid],
+                [x, 1., mid],
+            ],
+            [[0., 0.], [0., width * 32.], [16., width * 32.], [16., 0.]],
+        ));
+        // Only columns 27 and 28 contain the top of the rail.
+        faces.push((
+            [
+                [x, rail, mid + 0.0625],
+                [x + width, rail, mid + 0.0625],
+                [x + width, rail, mid - 0.0625],
+                [x, rail, mid - 0.0625],
+            ],
+            [[27., 0.], [27., width * 32.], [29., width * 32.], [29., 0.]],
+        ));
+    }
+
+    fn ledge(&mut self, x: f32, z: f32, width: f32) {
+        const RADIUS: f32 = 0.375;
+        const HEIGHT: f32 = 0.3125;
+        let (left, right, center) = (x + RADIUS, x + width - RADIUS, z + 0.5);
+        let u = (right - left) * 16.;
+        // The first two rows of sea_gake01 are cut out for the shoreline.
+        // Leave a texel of margin so the crest stays opaque at every angle.
+        for (mat, depth, crest_v, foot_v) in
+            [("gake1_1", -0.375, 8., 0.), ("sea_gake01", 0.3125, 3., 16.)]
+        {
+            let faces = self.0.entry(mat.into()).or_default();
+            let crest = |cx| [cx, HEIGHT, center];
+            let mut strip = [
+                [left, 0., center + depth],
+                [right, 0., center + depth],
+                crest(right),
+                crest(left),
+            ];
+            let mut uv = [[0., foot_v], [u, foot_v], [u, crest_v], [0., crest_v]];
+            if depth < 0. {
+                strip.reverse();
+                uv.reverse();
+            }
+            faces.push((strip, uv));
+
+            // Close each end with two quarter ellipses. Two arc segments
+            // per GX quad keep the split diagonal running from crest to foot.
+            for (cx, side, base_u) in [(left, -1., 0.), (right, 1., u)] {
+                for start in [0, 2] {
+                    let mut points = [crest(cx); 4];
+                    let mut tex = [[base_u, crest_v]; 4];
+                    for i in 0..3 {
+                        let angle = (start + i) as f32 * std::f32::consts::FRAC_PI_8;
+                        let (sin, cos) = angle.sin_cos();
+                        points[i + 1] = [cx + side * RADIUS * sin, 0., center + depth * cos];
+                        tex[i + 1] = [base_u + side * RADIUS * angle * 16., foot_v];
+                    }
+                    if side * depth < 0. {
+                        points.swap(1, 3);
+                        tex.swap(1, 3);
+                    }
+                    faces.push((points, tex));
+                }
+            }
+        }
+    }
+
+    // A water tile owns only its shores against land. The outside of
+    // the block is open, so a canal can continue into the next block.
+    fn banks(&mut self, rows: &[Row], x: i32, z: i32) {
+        let water = |dx: i32, dz: i32| {
+            rows.get((z + dz) as usize)
+                .and_then(|row| row.get((x + dx) as usize))
+                .map(|tile| tile.terrain() == Water)
+        };
+        for (nx, nz) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
+            if water(nx, nz) != Some(false) {
+                continue;
+            }
+            // Traverse clockwise. Miter both ends, shortening at an
+            // inside corner and extending around a projecting land tile.
+            let (tx, tz) = (-nz, nx);
+            let end = |side: i32, inset: f32, height: f32| {
+                let (dx, dz) = (side * tx, side * tz);
+                let length = match water(dx, dz) {
+                    Some(false) => 0.5 - inset,
+                    Some(true) if water(dx + nx, dz + nz) == Some(true) => 0.5 + inset,
+                    _ => 0.5,
+                };
+                [
+                    x as f32 + 0.5 + nx as f32 * (0.5 - inset) + dx as f32 * length,
+                    height,
+                    z as f32 + 0.5 + nz as f32 * (0.5 - inset) + dz as f32 * length,
+                ]
+            };
+            // Use the opaque rows of the rock and waterline textures.
+            for (material, (a, y, v), (b, h, w)) in [
+                ("sea_gake01", (0., 0., 3.), (0.125, 0., 6.)),
+                ("sea_gake01", (0.125, 0., 6.), (0.25, -0.3125, 16.)),
+                (
+                    "sea_gake02",
+                    (0.25, -0.3125, 5.),
+                    (0.3125, WATER_LEVEL, 11.),
+                ),
+            ] {
+                self.0.entry(material.into()).or_default().push((
+                    [end(-1, b, h), end(1, b, h), end(1, a, y), end(-1, a, y)],
+                    [[0., w], [16., w], [16., v], [0., v]],
+                ));
+            }
+        }
+    }
+
+    // Partition a row into disjoint grass, water, sand and border surfaces. Use
+    // world-aligned UVs so splitting a run never restarts the texture.
+    fn ground_row(&mut self, rows: &[Row], row: usize, atlas: &Atlas) {
+        let path = |x: i32, z: i32| {
+            rows.get(z as usize)
+                .and_then(|r| r.get(x as usize))
+                .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge))
+        };
+        let surface = |col: i32| {
+            let cell = &rows[row][col as usize];
+            if cell.texture().is_some() {
+                None
+            } else if cell.terrain() == Water {
+                Some("sea_mizu1")
+            } else if !path(col, row as i32) {
+                Some("grass01ax")
+            } else if (-1..=1).all(|dx| (-1..=1).all(|dz| path(col + dx, row as i32 + dz))) {
+                Some("michi01b")
+            } else {
+                None
+            }
+        };
+        let mut col = 0;
+        while col < 32 {
+            let cell = &rows[row][col as usize];
+            if let Some(id) = cell.texture() {
+                let info = &atlas[id];
+                let (x, z) = (col as f32, row as f32);
+                let mut y = if cell.terrain() == Water {
+                    WATER_LEVEL
+                } else {
+                    0.
+                };
+                // Transparent texels reveal the underlying ground, never the void.
+                if info.transparent {
+                    self.floor("grass01ax", x, z, y, 1., 1.);
+                    y += 1. / 32.;
+                }
+                self.quad(
+                    id,
+                    [
+                        [x, y, z + 1.],
+                        [x + 1., y, z + 1.],
+                        [x + 1., y, z],
+                        [x, y, z],
+                    ],
+                    info.width as f32,
+                    info.height as f32,
+                );
+                col += 1;
+            } else if let Some(texture) = surface(col) {
+                let mut end = col + 1;
+                while end < 32 && surface(end) == Some(texture) {
+                    end += 1;
+                }
+                let (x, right, z) = (col as f32, end as f32, row as f32);
+                let y = if texture == "sea_mizu1" {
+                    WATER_LEVEL
+                } else {
+                    0.
+                };
+                let pos = [[x, y, z + 1.], [right, y, z + 1.], [right, y, z], [x, y, z]];
+                let uv = pos.map(|[x, _, z]| [x * 16., z * 16.]);
+                self.0.entry(texture.into()).or_default().push((pos, uv));
+                col = end;
+            } else {
+                self.path_border(col, row as i32, |dx, dz| path(col + dx, row as i32 + dz));
+                col += 1;
+            }
+        }
+    }
+
+    // Each quarter has two incident edges and one diagonal neighbour.
+    // Split along corner -> centre so both triangles share the same UV seam.
+    fn path_border(&mut self, col: i32, row: i32, path: impl Fn(i32, i32) -> bool) {
+        let (x, z) = (col as f32, row as f32);
+        for (dx, dz) in [(-1, -1), (1, -1), (1, 1), (-1, 1)] {
+            let (u, v) = (dx as f32 * 0.5, dz as f32 * 0.5);
+            let points = [(u, v), (u, 0.), (0., 0.), (0., v)];
+            let mut pos = points.map(|(a, b)| [x + 0.5 + a, 0., z + 0.5 + b]);
+            // michi01a repeats along U (32 texels). V goes from grass
+            // to sand across half a tile. Fold the strip at 90° turns.
+            let (texture, mut uv) = match (path(dx, 0), path(0, dz)) {
+                (false, false) => ("michi01a", [[0., 0.], [16., 0.], [16., 16.], [16., 0.]]),
+                (true, false) => (
+                    "michi01a",
+                    points.map(|(a, b)| [16. + a * 32., 16. - b.abs() * 32.]),
+                ),
+                (false, true) => (
+                    "michi01a",
+                    points.map(|(a, b)| [16. + b * 32., 16. - a.abs() * 32.]),
+                ),
+                (true, true) if !path(dx, dz) => {
+                    ("michi01a", [[0., 0.], [0., 16.], [16., 16.], [0., 16.]])
+                }
+                (true, true) => (
+                    "michi01b",
+                    points.map(|(a, b)| [8. + a * 16., 8. + b * 16.]),
+                ),
+            };
+            if dx != dz {
+                pos.swap(1, 3);
+                uv.swap(1, 3);
+            }
+            self.0.entry(texture.into()).or_default().push((pos, uv));
+        }
+    }
+}
+
+fn geometry(rows: &[Row], start: usize, atlas: &Atlas) -> Mesh {
+    let mut m = Mesh::default();
+
+    for (z, row) in rows.iter().enumerate().skip(start).take(32) {
+        m.ground_row(rows, z, atlas);
+        let mut x = 0;
+        while x < 32 {
+            let tile = row[x].terrain();
+            let mut end = x + 1;
+            // The substrate may change along a single continuous ledge.
+            let ledge = |t| matches!(t, Ledge | PathLedge);
+            while end < 32
+                && (row[end].terrain() == tile || ledge(tile) && ledge(row[end].terrain()))
+            {
+                end += 1;
+            }
+            let (left, top, w) = (x as f32, z as f32, (end - x) as f32);
+            match tile {
+                Water => {
+                    for col in x..end {
+                        m.banks(rows, col as i32, z as i32);
+                    }
+                }
+                TallGrass => {
+                    // Route 1 layers leaf textures at three different heights.
+                    for (texture, y) in
+                        [("kusa_ec3", 0.125), ("kusa_ec2", 0.375), ("kusa_ec1", 0.5)]
+                    {
+                        m.floor(texture, left, top, y, w, 1.);
+                    }
+                }
+                Ledge | PathLedge => m.ledge(left, top, w),
+                Fence => m.fence(left, top, w),
+                Flowers => m.floor("hana01.1", left, top, 0.125, w, 1.),
+                Tree => {
+                    for col in x..end {
+                        m.tree(col as f32, top)
+                    }
+                }
+                _ => {}
+            }
+            x = end;
+        }
+    }
+    // Resolve neighbours across the seam before converting to block coordinates.
+    for (points, _) in m.0.values_mut().flatten() {
+        for p in points {
+            p[2] -= start as f32;
+        }
+    }
+    m
+}
+
+// Pack four GX commands before their arguments. The template's position
+// scale is 64 world units, so one tile is 1024 in VTX_16 fixed point.
+fn display_list(faces: &[Face]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut word = |v: u32| bytes.extend(v.to_le_bytes());
+    word(0x00002140); // BEGIN quads, NORMAL up, two NOPs
+    word(1);
+    word(511 << 10);
+    let pair = |a: f32, b: f32| {
+        (a.round() as i16 as u16 as u32) | ((b.round() as i16 as u16 as u32) << 16)
+    };
+    for (points, uv) in faces {
+        for i in [0, 2] {
+            word(0x23222322); // two TEXCOORD / VTX_16 pairs
+            for k in i..i + 2 {
+                let [x, y, z] = points[k];
+                word(pair(uv[k][0] * 16., uv[k][1] * 16.));
+                word(pair((x - 16.) * 1024., y * 1024.));
+                word(pair((z - 16.) * 1024., 0.));
+            }
+        }
+    }
+    word(0x41);
+    bytes
+}
+
+pub fn block(
+    b: &Bridge,
+    rows: &[Row],
+    blocked: &[bool],
+    start: usize,
+    atlas: &Atlas,
+) -> Result<Vec<u8>> {
+    let raw = b.member(Member { arc: 8, index: 3 })?;
+    let bmd = raw.get(20..).ok_or("Bloc 3 incomplet")?;
+    let model = nsbmd::parse(bmd).ok_or("Modèle du bloc 3 illisible")?;
+    if model.pos_scale != 64. || model.nodes != [nsbmd::Affine::IDENTITY] {
+        return Err("Échelle ou transformation du modèle incompatible".into());
+    }
+    let mut mesh = geometry(rows, start, atlas);
+    let mut lists = vec![vec![0; 4]; model.shapes.len()];
+    let mut free = Vec::new();
+    for draw in &model.draws {
+        let mat = &model.materials[draw.material];
+        if mat.alpha < 31 {
+            continue;
+        }
+        let Some(id) = mat.texture.as_deref() else {
+            continue;
+        };
+        if let Some(faces) = mesh.0.remove(id) {
+            lists[draw.shape] = display_list(&faces);
+        } else if id != "sea_mizu1" {
+            // Water has two passes sharing the same texture binding.
+            free.push((draw, id));
+        }
+    }
+    if mesh.0.len() > free.len() {
+        return Err(format!("Trop de textures dans le bloc à Z={start} : {} matériaux supplémentaires pour {} emplacements libres",mesh.0.len(),free.len()).into());
+    }
+    let mut bindings = Vec::new();
+    for ((id, faces), (draw, old)) in mesh.0.into_iter().zip(free) {
+        let info = atlas
+            .get(&id)
+            .ok_or_else(|| format!("Matériau absent : {id}"))?;
+        lists[draw.shape] = display_list(&faces);
+        bindings.push((draw.material, old, id, info));
+    }
+    let mut body =
+        nsbmd::replace_map_lists(bmd, &lists).ok_or("Impossible de réencoder le bloc 3")?;
+    for (mat, old, id, info) in bindings {
+        nsbmd::retarget_map_material(
+            &mut body,
+            mat,
+            old,
+            &id,
+            info.width as u16,
+            info.height as u16,
+        )
+        .ok_or_else(|| format!("Impossible d’associer {id} au matériau {old}"))?;
+    }
+    let grid = 20 + body.len() as u32;
+    let objects = grid + 4 + 1024 * 8;
+    let mut out = b"WB\x03\0".to_vec();
+    for offset in [20, grid, objects, objects + 4] {
+        out.extend(offset.to_le_bytes())
+    }
+    out.extend(body);
+    out.extend([32, 0, 32, 0]);
+    for (i, &solid) in blocked.iter().enumerate() {
+        let kind: u16 = match rows[start + i / 32][i % 32].terrain() {
+            TallGrass => 4,
+            Ledge | PathLedge => 0x75,
+            Water => 0x3d,
+            PathTile => 3,
+            _ => 0,
+        };
+        out.extend([0; 4]); // flat plane at height index zero
+        out.extend(kind.to_le_bytes());
+        out.extend(if solid {
+            [1, 0]
+        } else if kind == 4 {
+            [36, 0]
+        } else {
+            [128, 0]
+        });
+    }
+    out.extend([0; 4]);
+    Ok(out)
+}
+
+#[test]
+fn round_trip_ground_quad() {
+    let mut m = Mesh::default();
+    m.floor("grass", 0., 0., 0., 32., 32.);
+    let triangles = nsbmd::decode_list(&display_list(&m.0["grass"]));
+    assert_eq!(triangles.len(), 2);
+    for v in triangles.into_iter().flatten() {
+        assert_eq!(v.pos[0].abs(), 4.);
+        assert_eq!(v.pos[2].abs(), 4.);
+        assert_eq!(v.uv, [(v.pos[0] + 4.) * 64., (v.pos[2] + 4.) * 64.]);
+    }
+}
+
+#[test]
+fn all_path_neighbourhoods() {
+    // Clockwise from north. Every quadrant must cover one quarter tile
+    // and meet the adjoining path at sand, or grass at an open edge.
+    let neighbours = [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    ];
+    for mask in 0u16..256 {
+        let path = |x, z| {
+            neighbours
+                .iter()
+                .enumerate()
+                .any(|(i, &p)| p == (x, z) && mask & (1 << i) != 0)
+        };
+        let mut mesh = Mesh::default();
+        mesh.path_border(16, 16, path);
+        let mut area = 0.;
+        let mut midpoints = [0; 4];
+        for (mat, faces) in mesh.0 {
+            for [a, b, c] in nsbmd::decode_list(&display_list(&faces)) {
+                let [x, _, z] = a.pos;
+                let twice_area = (b.pos[2] - z) * (c.pos[0] - x) - (b.pos[0] - x) * (c.pos[2] - z);
+                assert!(twice_area > 0., "reversed triangle for mask {mask}");
+                area += twice_area * 8.;
+                for vertex in [a, b, c] {
+                    let dx = (vertex.pos[0] * 8.) as i32 - 1;
+                    let dz = (vertex.pos[2] * 8.) as i32 - 1;
+                    let sand = mat == "michi01b" || vertex.uv[1] == 16.;
+                    let expected = match (dx, dz) {
+                        (0, 0) => true,
+                        (0, _) | (_, 0) => {
+                            let side = neighbours.iter().position(|&p| p == (dx, dz)).unwrap() / 2;
+                            midpoints[side] += 1;
+                            path(dx, dz)
+                        }
+                        _ => path(dx, 0) && path(0, dz) && path(dx, dz),
+                    };
+                    assert_eq!(sand, expected, "mask {mask} at {dx},{dz}");
+                }
+            }
+        }
+        assert_eq!(area, 1.);
+        assert_eq!(midpoints, [2; 4]);
+    }
+}
+
+#[test]
+fn path_replaces_grass_without_overlapping_it() {
+    let mut plan = Plan::blank();
+    for row in &mut plan.rows[9..12] {
+        row[5..27].fill(Cell::Auto(PathTile));
+    }
+    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    assert_eq!(
+        mesh.0["michi01b"]
+            .iter()
+            .filter(|(p, _)| p[1][0] - p[0][0] == 20.)
+            .count(),
+        1
+    );
+    let mut coverage = [[0; 64]; 64];
+    for (p, _) in mesh.0.values().flatten() {
+        let x = p.map(|v| (v[0] * 2.) as usize);
+        let z = p.map(|v| (v[2] * 2.) as usize);
+        for row in &mut coverage[*z.iter().min().unwrap()..*z.iter().max().unwrap()] {
+            for count in &mut row[*x.iter().min().unwrap()..*x.iter().max().unwrap()] {
+                *count += 1;
+            }
+        }
+    }
+    assert!(coverage.iter().flatten().all(|&count| count == 1));
+}
+
+#[test]
+fn canal_has_connected_banks_and_an_open_exit() {
+    let mut plan = Plan::blank();
+    for row in &mut plan.rows[23..] {
+        row[10..14].fill(Cell::Auto(Water));
+    }
+    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let edges = 4 + 2 * 9;
+    assert_eq!(mesh.0["sea_gake01"].len(), edges * 2);
+    assert_eq!(mesh.0["sea_gake02"].len(), edges);
+    let water = &mesh.0["sea_mizu1"];
+    assert_eq!(water.len(), 9);
+    for (pos, uv) in water {
+        for (p, t) in pos.iter().zip(uv) {
+            assert_eq!(p[1], WATER_LEVEL);
+            assert_eq!(*t, [p[0] * 16., p[2] * 16.]);
+        }
+    }
+    let mut ends = Vec::new();
+    for (p, _) in &mesh.0["sea_gake02"] {
+        ends.extend([p[0], p[1]]);
+    }
+    // Only the two points on the south boundary have no adjoining bank.
+    for p in &ends {
+        assert_eq!(
+            ends.iter().filter(|q| *q == p).count(),
+            if p[2] == 32. { 1 } else { 2 }
+        );
+    }
+}
+
+#[test]
+fn projecting_land_joins_at_the_waterline() {
+    let mut plan = Plan::blank();
+    plan.rows[10][10..12].clone_from_slice(&tile::legacy(".~").unwrap());
+    plan.rows[11][10..12].clone_from_slice(&tile::legacy("~~").unwrap());
+    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    let corner = [11.3125, WATER_LEVEL, 11.3125];
+    assert_eq!(
+        mesh.0["sea_gake02"]
+            .iter()
+            .filter(|(p, _)| p.contains(&corner))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn ledge_is_opaque_and_closed_after_gx_encoding() {
+    for width in [1., 10.] {
+        let mut mesh = Mesh::default();
+        mesh.ledge(2., 4., width);
+        let mut edges = BTreeMap::new();
+        for (mat, faces) in mesh.0 {
+            for tri in nsbmd::decode_list(&display_list(&faces)) {
+                if mat == "sea_gake01" {
+                    assert!(tri.iter().all(|v| v.uv[1] >= 3. && v.uv[1] <= 16.));
+                }
+                let [a, b, c] = tri.map(|v| v.pos);
+                assert!((b[2] - a[2]) * (c[0] - a[0]) > (b[0] - a[0]) * (c[2] - a[2]));
+                let points = tri.map(|v| v.pos.map(|x| (x * 4096.).round() as i32));
+                for i in 0..3 {
+                    let mut edge = [points[i], points[(i + 1) % 3]];
+                    edge.sort();
+                    *edges.entry(edge).or_insert(0) += 1;
+                }
+            }
+        }
+        // Only the perimeter sitting on the floor can have an unpaired edge.
+        for ([a, b], count) in edges {
+            assert_eq!(count, if a[1] == 0 && b[1] == 0 { 1 } else { 2 });
+        }
+    }
+}
+
+#[test]
+fn ledge_continues_across_a_path() {
+    let mut plan = Plan::blank();
+    plan.rows[5][3..8].clone_from_slice(&tile::legacy("vvVVv").unwrap());
+    let mesh = geometry(&plan.rows, 0, &Atlas::new());
+    assert_eq!(mesh.0["sea_gake01"].len(), 5);
+}
+
+#[test]
+fn fence_cap_meets_the_crossbar_below_the_pickets() {
+    let mut mesh = Mesh::default();
+    mesh.fence(9., 18., 3.);
+    let faces = &mesh.0["saku01a"];
+    let (posts, _) = faces[0];
+    let (cap, uv) = faces[1];
+    let rail_y = posts[0][1] + (posts[3][1] - posts[0][1]) * 11. / 16.;
+    assert!(cap.iter().all(|p| p[1] == rail_y));
+    assert!(cap[3][2] < posts[0][2] && posts[0][2] < cap[0][2]);
+    assert_eq!((uv[0][0], uv[3][0]), (27., 29.));
+}

@@ -1,0 +1,81 @@
+// Named terrain supplies behaviour and geometry. A texture is an independent
+// override for the horizontal surface, resolved against the game's TEX0.
+use serde::{Deserialize, Deserializer, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Terrain {
+    Grass,
+    Path,
+    Flowers,
+    TallGrass,
+    Water,
+    Fence,
+    Blocked,
+    Ledge,
+    PathLedge,
+    Tree,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum Cell {
+    Auto(Terrain),
+    Texture(String),
+    Painted { terrain: Terrain, texture: String },
+}
+
+impl Cell {
+    pub fn terrain(&self) -> Terrain {
+        match self {
+            Self::Auto(t) | Self::Painted { terrain: t, .. } => *t,
+            Self::Texture(_) => Terrain::Grass,
+        }
+    }
+
+    pub fn texture(&self) -> Option<&str> {
+        match self {
+            Self::Auto(_) => None,
+            Self::Texture(id) | Self::Painted { texture: id, .. } => Some(id),
+        }
+    }
+}
+
+pub type Row = Vec<Cell>;
+
+pub fn legacy(row: &str) -> Result<Row, String> {
+    use Terrain::*;
+    row.chars()
+        .map(|ch| {
+            Ok(Cell::Auto(match ch {
+                '.' => Grass,
+                ':' => Path,
+                'f' => Flowers,
+                'g' => TallGrass,
+                '~' => Water,
+                '=' => Fence,
+                '#' => Blocked,
+                'v' => Ledge,
+                'V' => PathLedge,
+                'T' => Tree,
+                _ => return Err(format!("Symbole inconnu dans l’ancien format : {ch}")),
+            }))
+        })
+        .collect()
+}
+
+pub fn rows<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Row>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Input {
+        Named(Row),
+        Legacy(String),
+    }
+    Vec::<Input>::deserialize(d)?
+        .into_iter()
+        .map(|row| match row {
+            Input::Named(cells) => Ok(cells),
+            Input::Legacy(text) => legacy(&text).map_err(serde::de::Error::custom),
+        })
+        .collect()
+}

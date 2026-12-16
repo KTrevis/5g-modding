@@ -1,10 +1,11 @@
-# Lua demo mods
+# Mods
 
-Each directory is a complete mod. Edit its Lua entry point directly in this
+Each directory is a complete mod. For Lua mods, edit the entry point directly in this
 checkout. Eidos reloads the file when you save it.
 
 | Mod | Entry point | What to check |
 | --- | --- | --- |
+| Kanto | [New game](kanto/new-game.txt) | New games start in Bourg Palette. See the [map project](../maps/README.md). |
 | NPC V2 | [npc-v2/main.lua](npc-v2/main.lua) | Two avatars, a blocked run, pause and resume, and a native guide |
 | Patrol | [patrol/main.lua](patrol/main.lua) | A looping guard who waits for blocked tiles to clear in zone 391 |
 | Session Clock | [session-clock/main.lua](session-clock/main.lua) | Session state and a UI overlay |
@@ -13,11 +14,10 @@ checkout. Eidos reloads the file when you save it.
 
 From the repository root, run `./play`.
 The launcher loads every mod directory under this checkout's `mods/`.
-It copies the zone 391 demo save to a temporary profile and removes the
-copy on exit. To run NPC V2 alone, use `./mods/npc-v2/play.command`.
+It keeps a profile in `profiles/play`. Set `SAVE` to play a disposable copy of
+a save instead. To run NPC V2 alone with the zone 391 demo, use `./mods/npc-v2/play.command`.
 
-The launcher defaults to `eidos/build-npc/host/eidos` or `eidos/build-play/run/host/eidos` in this checkout, the save
-in `eidos/build-play/profile/saves/pokeblack.sav` in the main checkout, and the
+The launcher defaults to `eidos/build-play/run/host/eidos` or `eidos/build-npc/host/eidos` in this checkout and the
 local Eidos data directory. Override these paths if needed.
 
 ```sh

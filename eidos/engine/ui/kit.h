@@ -355,6 +355,10 @@ int  ui_hints(EidosUiCtx *c, int y, int w, const char *const *pairs, int n,
  * game (the top bar shows the button); open: the panel opens (the area the
  * player is in chosen); run: the panel over the field, 1 when it closes. */
 struct EidosUiFrame;
+void ui_map_highlight(EidosUiCtx *c, int x, int y, int scale, int compact, int small);
+const UiImage *ui_kanto_map(void);
+const char *ui_kanto_here(int *x, int *y);
+const char *ui_tracker_label(void);
 int  ui_tracker_available(void);
 void ui_tracker_open(void);
 int  ui_tracker_run(EidosUiCtx *c, const struct EidosUiFrame *in, int cw, int ch, int top);
