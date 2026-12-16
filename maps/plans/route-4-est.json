@@ -25,6 +25,19 @@
       ]
     }
   ],
+  "warps": [
+    {
+      "at": [
+        4,
+        14
+      ],
+      "kind": "door",
+      "to": [
+        456,
+        7
+      ]
+    }
+  ],
   "rows": [
     ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff"],
     ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],

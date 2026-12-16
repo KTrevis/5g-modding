@@ -24,8 +24,9 @@ use textures::Atlas;
 use tile::{
     Cell, Row,
     Terrain::{
-        Blocked, Cave, Cliff, CliffEntrance, EastLedge, Fence, Flowers, ForestTree, Grass, Ledge,
-        Path as PathTile, PathLedge, TallGrass, Tree, UpperCliff, Water, WestLedge,
+        Blocked, Cave, CaveRim, CaveWall, Cliff, CliffEntrance, EastLedge, Fence, Flowers,
+        ForestTree, Grass, LadderDown, LadderUp, Ledge, Path as PathTile, PathLedge, TallGrass,
+        Tree, UpperCliff, Water, WestLedge,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -177,6 +178,24 @@ impl Plan {
                     .into_iter()
                     .flatten(),
             )
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| matches!(c.terrain(), CaveWall | CaveRim))
+                    .then_some([mesh::ROCK, mesh::ROCK_FACE, mesh::CAVE_FLOOR])
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| matches!(c.terrain(), LadderUp | LadderDown))
+                    .then_some([mesh::LADDER, mesh::BACKDROP, mesh::CAVE_FLOOR])
+                    .into_iter()
+                    .flatten(),
+            )
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
@@ -316,7 +335,9 @@ impl Plan {
                 match tile.terrain() {
                     Grass | PathTile | Flowers | TallGrass => {}
                     Water | Fence | WestLedge | EastLedge | Cliff | UpperCliff | CliffEntrance
-                    | Blocked | Ledge | PathLedge => mark(x, z)?,
+                    | CaveWall | CaveRim | LadderUp | LadderDown | Blocked | Ledge | PathLedge => {
+                        mark(x, z)?
+                    }
                     Tree | ForestTree | Cave => {
                         let (width, depth) = match tile.terrain() {
                             Cave => (8, 6),
@@ -399,6 +420,18 @@ impl Plan {
                     && left <= stride - w.width
                 {
                     stack.push((left + w.width / 2, row - 1));
+                }
+            }
+        }
+        // Each gallery can be entered independently from a different floor.
+        for w in &self.warps {
+            let [x, z] = w.at;
+            if x < stride && z < height {
+                match (self.rows[z][x].terrain(), w.kind) {
+                    (LadderUp, events::Kind::Up) if x > 0 => stack.push((x - 1, z)),
+                    (LadderUp, events::Kind::Down) if x + 1 < stride => stack.push((x + 1, z)),
+                    (LadderUp, _) => return Err("Sens d’échelle invalide".into()),
+                    _ => {}
                 }
             }
         }
@@ -1088,7 +1121,13 @@ fn run() -> Result<()> {
                                 c.texture().is_some()
                                     || matches!(
                                         c.terrain(),
-                                        Cave | Cliff | UpperCliff | CliffEntrance
+                                        Cave | CaveWall
+                                            | CaveRim
+                                            | LadderUp
+                                            | LadderDown
+                                            | Cliff
+                                            | UpperCliff
+                                            | CliffEntrance
                                     )
                             })
                         {

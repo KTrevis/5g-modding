@@ -7,6 +7,10 @@ use kenon_core::nsbmd;
 // Clearance for the top of the player sprite on the northernmost tile.
 pub const WALL_INSET: f32 = 0.625;
 pub const BACKDROP: &str = "km090_068";
+pub const ROCK: &str = "km001_018";
+pub const CAVE_FLOOR: &str = "km001_017";
+pub const ROCK_FACE: &str = "km001_015";
+pub const LADDER: &str = "km229_033";
 pub const CLIFF_TOP: &str = "km058_075";
 pub const CLIFF_FACE: &str = "km058_076";
 const LEDGE_HEIGHT: f32 = 0.3125;
@@ -232,11 +236,14 @@ impl Mesh {
 
     // Evaluate each shared corner in matrix space, including across chunk seams.
     fn cliff(&mut self, rows: &[Row], x: i32, z: i32) {
+        let terrain = rows[z as usize][x as usize].terrain();
+        let underground = matches!(terrain, CaveWall | CaveRim);
         let level = |u: i32, v: i32| {
             rows.get(v as usize)
                 .and_then(|r| r.get(u as usize))
                 .map_or(0, |c| match c.terrain() {
-                    UpperCliff => 2,
+                    UpperCliff | CaveWall => 2,
+                    CaveRim => 1,
                     Cliff | CliffEntrance => 1,
                     _ => 0,
                 })
@@ -266,7 +273,13 @@ impl Mesh {
                 let foot = [u as f32 + dx as f32 * base, 0., v as f32 + dz as f32 * base];
                 let rim = [
                     u as f32 + dx as f32 * inset,
-                    height + ridge * 0.18 + (tier - 1) as f32 * 1.875,
+                    if underground {
+                        // Keep the near lip below the player and ladder on the last row.
+                        let rise = if dz > 0 { 0.25 } else { 0.875 };
+                        0.375 + ridge * 0.06 + (tier - 1) as f32 * rise
+                    } else {
+                        height + ridge * 0.18 + (tier - 1) as f32 * 1.875
+                    },
                     v as f32 + dz as f32 * inset,
                 ];
                 (foot, rim)
@@ -277,10 +290,14 @@ impl Mesh {
             let feet = previous.unwrap_or_else(|| points.map(|(foot, _)| foot));
             previous = Some(crest);
             if tier == height_level {
-                let uv = corners
-                    .map(|[u, v]| [(u - x / 2 * 2) as f32 * 16., (v - z / 2 * 2) as f32 * 16.]);
+                let uv = if underground {
+                    [[0., 16.], [16., 16.], [16., 0.], [0., 0.]]
+                } else {
+                    corners
+                        .map(|[u, v]| [(u - x / 2 * 2) as f32 * 16., (v - z / 2 * 2) as f32 * 16.])
+                };
                 self.0
-                    .entry(CLIFF_TOP.into())
+                    .entry(if underground { ROCK } else { CLIFF_TOP }.into())
                     .or_default()
                     .push((crest, uv));
             }
@@ -289,11 +306,19 @@ impl Mesh {
                     continue;
                 }
                 let j = (i + 1) % 4;
-                let u = ((if dx == 0 { x } else { z }) % 2) as f32 * 16.;
-                self.0.entry(CLIFF_FACE.into()).or_default().push((
-                    [feet[i], feet[j], crest[j], crest[i]],
-                    [[u, 63.], [u + 16., 63.], [u + 16., 0.], [u, 0.]],
-                ));
+                let u = if underground {
+                    0.
+                } else {
+                    ((if dx == 0 { x } else { z }) % 2) as f32 * 16.
+                };
+                let bottom = if underground { 15. } else { 63. };
+                self.0
+                    .entry(if underground { ROCK_FACE } else { CLIFF_FACE }.into())
+                    .or_default()
+                    .push((
+                        [feet[i], feet[j], crest[j], crest[i]],
+                        [[u, bottom], [u + 16., bottom], [u + 16., 0.], [u, 0.]],
+                    ));
             }
         }
     }
@@ -497,6 +522,8 @@ impl Mesh {
             let cell = &rows[row][col as usize];
             if cell.texture().is_some() {
                 None
+            } else if matches!(cell.terrain(), CaveWall | CaveRim | LadderUp | LadderDown) {
+                Some(CAVE_FLOOR)
             } else if cell.terrain() == Water {
                 Some("sea_mizu1")
             } else if !path(col, row as i32) {
@@ -722,7 +749,29 @@ fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
                     }
                 }
                 Flowers => m.floor("hana01.1", left, top, 0.125, w, 1.),
-                Cliff | UpperCliff | CliffEntrance => {
+                LadderUp | LadderDown => {
+                    for col in x..end {
+                        let x = col as f32;
+                        let down = tile == LadderDown;
+                        if down {
+                            m.floor(BACKDROP, x, top, 0.03125, 1., 1.);
+                        }
+                        let h = if down { 0.625 } else { 1.875 };
+                        let z = top + 0.625;
+                        m.quad(
+                            LADDER,
+                            [
+                                [x, 0.0625, z],
+                                [x + 1., 0.0625, z],
+                                [x + 1., h, z - 0.25],
+                                [x, h, z - 0.25],
+                            ],
+                            32.,
+                            if down { 24. } else { 64. },
+                        );
+                    }
+                }
+                CaveWall | CaveRim | Cliff | UpperCliff | CliffEntrance => {
                     for col in x..end {
                         m.cliff(rows, col as i32, z as i32);
                         if tile == CliffEntrance {

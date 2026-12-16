@@ -418,5 +418,59 @@
       15
     ],
     "zone": 454
+  },
+  {
+    "chunks": [
+      688,
+      689,
+      690,
+      691
+    ],
+    "debug_warp": "455 424 0 792 1",
+    "matrix": 282,
+    "name": "Mont Sélénite - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      26,
+      49
+    ],
+    "zone": 455
+  },
+  {
+    "chunks": [
+      692,
+      693,
+      694,
+      695
+    ],
+    "debug_warp": "456 168 0 248 1",
+    "matrix": 283,
+    "name": "Mont Sélénite - SS1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      15
+    ],
+    "zone": 456
+  },
+  {
+    "chunks": [
+      696,
+      697,
+      698,
+      699
+    ],
+    "debug_warp": "457 520 0 536 1",
+    "matrix": 284,
+    "name": "Mont Sélénite - SS2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      32,
+      33
+    ],
+    "zone": 457
   }
 ]
