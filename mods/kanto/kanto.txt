@@ -15,3 +15,5 @@
 469 218 15 Route 25
 471 191 55 Route 5
 473 191 70 Safrania
+495 210 73 Route 8
+496 229 75 Lavanville

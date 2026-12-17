@@ -427,6 +427,44 @@ impl Mesh {
         }
     }
 
+    fn grave(&mut self, [x, z]: [usize; 2], gold: bool) {
+        let (x, z) = (x as f32, z as f32);
+        let u = if gold { 16. } else { 0. };
+        let mut face = |points, v: f32| {
+            self.0.entry(btx::GRAVES.into()).or_default().push((
+                points,
+                [[u, v + 16.], [u + 16., v + 16.], [u + 16., v], [u, v]],
+            ))
+        };
+        let ring = |d: f32, y| {
+            [
+                [x + d, y, z + 0.8 - d],
+                [x + 1. - d, y, z + 0.8 - d],
+                [x + 1. - d, y, z + 0.2 + d],
+                [x + d, y, z + 0.2 + d],
+            ]
+        };
+        let bottom = ring(0.06, 0.);
+        let top = ring(0.14, 0.875);
+        for i in 0..4 {
+            let j = (i + 1) % 4;
+            face(
+                [bottom[i], bottom[j], top[j], top[i]],
+                if i == 0 { 0. } else { 16. },
+            );
+        }
+        face(top, 32.);
+    }
+
+    // Join neighbouring sections of a recessed back wall, facing the room.
+    fn wall_step(&mut self, material: &str, x: f32, from: usize, to: usize) {
+        for row in from.min(to)..from.max(to) {
+            let z = row as f32 - WALL_INSET;
+            let (a, b) = if from < to { (z, z + 1.) } else { (z + 1., z) };
+            self.wall_panel(material, [x, a], [x, b]);
+        }
+    }
+
     fn wall_panel(&mut self, material: &str, [x, z]: [f32; 2], [u, v]: [f32; 2]) {
         let points = [[x, 0., z], [u, 0., v], [u, 3.25, v], [x, 3.25, z]];
         if material == btx::POOL {
@@ -1527,6 +1565,7 @@ pub fn block(
                 .any(|&[u, v, w, h]| (u..u + w).contains(&a) && (v..v + h).contains(&b))
         };
         let wall = |a: usize, b: usize| rows[b][a].terrain() == Blocked && !cutout(a, b);
+        let mut previous_back = None;
         // Imported materials can clamp. Repeat the floor and wall explicitly.
         for col in 0..r.bounds[2] {
             let left = x + col as f32;
@@ -1573,8 +1612,29 @@ pub fn block(
             let Some(back_row) =
                 (r.bounds[1]..r.bounds[1] + r.bounds[3]).find(|&b| !cutout(r.bounds[0] + col, b))
             else {
+                previous_back = None;
                 continue;
             };
+            if r.stepped_walls {
+                if let Some(previous) = previous_back {
+                    m.wall_step(&r.wall, left, previous, back_row);
+                }
+                previous_back = Some(back_row);
+                if col == 0 {
+                    m.wall_panel(
+                        &r.wall,
+                        [left, back_row as f32],
+                        [left, back_row as f32 - WALL_INSET],
+                    );
+                }
+                if col + 1 == r.bounds[2] {
+                    m.wall_panel(
+                        &r.wall,
+                        [left + 1., back_row as f32 - WALL_INSET],
+                        [left + 1., back_row as f32],
+                    );
+                }
+            }
             let z = back_row as f32;
             let north = z - WALL_INSET;
             if r.floor == btx::POOL {
@@ -1603,7 +1663,11 @@ pub fn block(
         // Wind the panels towards the room. Keep the camera-facing side open.
         for row in 0..r.bounds[3] {
             let front = z + row as f32 + 1.;
-            let back = if row == 0 { z - WALL_INSET } else { front - 1. };
+            let back = if row == 0 && !r.stepped_walls {
+                z - WALL_INSET
+            } else {
+                front - 1.
+            };
             if !cutout(r.bounds[0], r.bounds[1] + row) {
                 m.wall_panel(&r.wall, [x, front], [x, back]);
             }
@@ -1651,6 +1715,9 @@ pub fn block(
                 ],
                 uv,
             ));
+        }
+        for grave in &r.graves {
+            m.grave(grave.at, grave.gold);
         }
         if let (Some(rect), Some(carpet)) = (r.rug, &r.carpet) {
             let [a, b, c, d] = rect.map(|v| v as f32);
@@ -2342,5 +2409,44 @@ fn fence_corners_and_junctions_match_on_both_sides_of_a_block_seam() {
             };
             assert_eq!(spans, expected);
         }
+    }
+}
+
+#[test]
+fn graves_have_distinct_finishes_and_block_one_tile() {
+    let source = include_str!("../../../../../maps/plans/route-2-maison.json");
+    let mut plan: Plan = serde_json::from_str(source).unwrap();
+    let grave = || super::Grave {
+        at: [3, 6],
+        gold: true,
+    };
+    plan.room.as_mut().unwrap().graves.push(grave());
+    plan.expand_room().unwrap();
+    let blocked = plan.validate().unwrap();
+    assert!(blocked[6 * 32 + 3]);
+    assert!(!blocked[6 * 32 + 4]);
+    let mut m = Mesh::default();
+    m.grave([3, 6], false);
+    m.grave([4, 6], true);
+    let faces = &m.0[btx::GRAVES];
+    assert_eq!(faces.len(), 10);
+    assert_ne!(faces[0].1, faces[5].1);
+    btx::preview(btx::GRAVES).unwrap();
+    let mut bad: Plan = serde_json::from_str(source).unwrap();
+    bad.room.as_mut().unwrap().graves = vec![grave(), grave()];
+    assert!(bad.expand_room().is_err());
+}
+
+#[test]
+fn stepped_wall_panels_face_the_longer_column() {
+    let mut m = Mesh::default();
+    m.wall_step("wall", 2., 8, 6);
+    m.wall_step("wall", 3., 6, 8);
+    m.wall_step("wall", 4., 8, 8);
+    let faces = &m.0["wall"];
+    assert_eq!(faces.len(), 4);
+    for i in 0..2 {
+        assert_eq!(faces[i].0[0][2], faces[i + 2].0[1][2]);
+        assert_eq!(faces[i].0[1][2], (6 + i) as f32 - WALL_INSET);
     }
 }

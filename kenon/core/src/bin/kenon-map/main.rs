@@ -150,7 +150,19 @@ struct Partitions {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Grave {
+    at: [usize; 2],
+    #[serde(default)]
+    gold: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Room {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    graves: Vec<Grave>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    stepped_walls: bool,
     // Unbuilt parts of the floor plan, distinct from solid partitions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     cutouts: Vec<[usize; 4]>,
@@ -262,6 +274,7 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
+                    .chain((!r.graves.is_empty()).then_some(btx::GRAVES))
                     .chain((!r.pipes.is_empty()).then_some(btx::PIPE))
                     .chain(r.panels.iter().map(|panel| {
                         if matches!(panel.kind, PanelKind::Floor(_)) {
@@ -395,6 +408,16 @@ impl Plan {
             }
         }
         let mut positions = std::collections::BTreeSet::new();
+        for grave in &r.graves {
+            let [a, b] = grave.at;
+            if a >= stride
+                || b >= 32
+                || self.rows[b][a].terrain() != Grass
+                || !positions.insert(grave.at)
+            {
+                return Err(format!("Tombe invalide ou superposée en ({a}, {b})").into());
+            }
+        }
         for panel in &r.panels {
             let [a, b] = panel.at;
             if a >= stride
@@ -525,6 +548,9 @@ impl Plan {
             }
         }
         if let Some(room) = &self.room {
+            for grave in &room.graves {
+                mark(grave.at[0], grave.at[1])?;
+            }
             for panel in &room.panels {
                 if matches!(panel.kind, PanelKind::Floor(_)) {
                     mark(panel.at[0], panel.at[1])?;
@@ -1290,10 +1316,7 @@ fn run() -> Result<()> {
             for plan in plans.values() {
                 for id in plan.textures() {
                     if !atlas.contains_key(id) {
-                        if matches!(
-                            id,
-                            btx::PANELS | btx::POOL | btx::PIPE | btx::MALL | btx::LIFT
-                        ) {
+                        if btx::is_generated(id) {
                             atlas.insert(id.to_string(), textures::Surface::new(btx::preview(id)?));
                         } else if let Some(img) = maprender::imported_ground(&b, id) {
                             atlas.insert(id.to_string(), textures::Surface::new(img));

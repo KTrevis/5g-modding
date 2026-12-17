@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 5**, sur **Safrania**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 5**, sur **Safrania**, sur la **Route 8**, sur **Lavanville**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -51,9 +51,21 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 - Depuis le sud d’Azuria, prends le passage central de la [Route 5](plans/route-5.json) (471). Franchis les quatre premiers rebords pour atteindre la [Pension](plans/route-5-pension.json) (472). Saute le dernier rebord pour rejoindre les allées de retour vers Azuria.
 - Le plan suit l’atlas Rouge Feu et Vert Feuille à partir de [4416, 1312], à raison de 16 pixels par case. Les deux premières lignes rejoignent les ouvertures de la clôture d’Azuria. La Pension se visite. Le poste de garde au sud mène à Safrania. La garde de Pokémon et le souterrain vers la Route 6 restent à faire.
 
+### Route 8
+
+- Depuis Safrania, traverse le poste est pour rejoindre la [Route 8](plans/route-8.json) (495). Le passage fait trois cases de large.
+- Le plan suit l’atlas Rouge Feu et Vert Feuille depuis [4704, 2048], à raison de 16 pixels par case. Le chemin contourne les deux rebords et l’enclos de hautes herbes. Les deux ouvertures de l’enclos sont libres.
+- Le poste utilise un modèle de la 5G. Le souterrain vers la Route 7 reste fermé. Les trois cases à l’est rejoignent Lavanville sans transition. La route a été décalée de 16 cases vers l’est dans ses blocs pour conserver les distances. Une ancienne sauvegarde sur la Route 8 peut nécessiter un repositionnement.
+
+### Lavanville
+
+- [Lavanville](plans/lavanville.json) (496) commence à [6240, 2048] dans l’atlas Rouge Feu et Vert Feuille. Les routes 10 et 12 restent à construire.
+- Le Centre Pokémon (497) intègre la boutique. Une maison remplace son ancien bâtiment. Le [refuge](plans/lavanville-refuge.json) (498) reprend le plan de la Maison Pokémon. Les trois autres maisons (499 à 501) utilisent des intérieurs du projet faute de plans dans l’atlas.
+- Entre dans la [Tour Pokémon](plans/lavanville-tour-1.json) au nord-est. Depuis le rez-de-chaussée (502), prends les escaliers à droite, à gauche, à droite, à gauche, à droite puis au sud pour atteindre le sommet (508). Les espaces derrière le comptoir et entre certaines tombes sont clos. Les combats, les soins du tapis et le scénario de M. Fuji restent à faire.
+
 ### Safrania
 
-- Rejoins [Safrania](plans/safrania.json) (473) par la Route 5. Les trois autres routes restent fermées. Cette adaptation conserve les lieux de Rouge Feu et Vert Feuille autour d’un boulevard circulaire. La tour de la Sylphe occupe le centre [32, 32].
+- Rejoins [Safrania](plans/safrania.json) (473) par la Route 5. Le poste est mène à la Route 8. Les accès sud et ouest restent fermés. Cette adaptation conserve les lieux de Rouge Feu et Vert Feuille autour d’un boulevard circulaire. La tour de la Sylphe occupe le centre [32, 32].
 - Les quatre entrées de la Sylphe donnent sur le même [hall](plans/safrania-sylphe-1.json) (481). Dans Eidos, les deux vitres coulissent à ton approche et se referment quand tu t’éloignes. La vue statique de Kenon montre les portes fermées. Tu peux entrer d’un côté et ressortir de l’autre.
 - Avec Eidos recompilé, maintiens gauche ou droite depuis [32, 52] pour suivre le boulevard. Haut rapproche de la tour et bas en éloigne. Les commandes habituelles reviennent à l’intérieur. Dans la vue 3D de Kenon, fais glisser avec le bouton droit pour tourner autour de la tour.
 - Au nord, visite la maison de la Copieuse et sa chambre (474 et 475), le dojo (476) et, à l’est, l’arène (477). Les dalles relient les neuf salles de l’arène. Marche vers une dalle depuis le côté libre. Les personnages sont décoratifs. Les combats, les récompenses et le scénario restent à faire.
@@ -98,6 +110,8 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 - Le bâtiment au toit orange mène au [laboratoire du Prof. Chen](plans/laboratoire-chen.json), zone 433. L’allée centrale relie le paillasson à la table des trois Poké Balls. Les personnages et le matériel sont décoratifs.
 
 ### Créer un intérieur
+
+- Pour une pièce à fond en escalier, active `room.stepped_walls` pour relier les pans de mur entre les découpes nord de `room.cutouts`. Chaque entrée de `room.graves` place une stèle sur une case bloquée. Utilise `{"at": [12, 5]}` pour une stèle violette ou ajoute `"gold": true` pour une stèle dorée.
 
 - Pour afficher une dalle dans une pièce, ajoute dans `room.panels` une entrée comme `{"at": [11, 3], "kind": "right"}`. Les motifs disponibles sont `up`, `down`, `left`, `right` et `stop`. Ces motifs laissent la case praticable.
 - Pour tracer des murets, ajoute `partitions` dans `room` comme dans [l’arène](plans/jadielle-arene.json). Les rectangles de `bounds` utilisent les coordonnées locales `[x, z, largeur, profondeur]`. Les rectangles peuvent se chevaucher pour former des angles. Le compilateur bloque les cases couvertes et ne dessine que les faces exposées. Les textures `side`, `trim` et `cap` habillent la façade, la bordure et le dessus.

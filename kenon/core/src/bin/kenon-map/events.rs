@@ -229,6 +229,8 @@ mod tests {
                     42654 => (0., 3.75),
                     41247 => (0., 2.25),
                     42146 => (0.5, 3.25),
+                    42145 => (0., 3.25),
+                    43038 => (0., 2.25),
                     41639 => (1., 3.),
                     id => panic!("Position de la porte à vérifier pour le modèle {id}"),
                 };
@@ -417,6 +419,34 @@ mod tests {
         assert_eq!(plans[&454].warps[0].to, [456, 7]);
         validate(&plans).unwrap();
         assert_connected(&plans, 455..=457, [455, 0]);
+    }
+
+    #[test]
+    fn lavender_doors_and_tower_landings_are_connected() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let town = &plans[&496];
+        assert_eq!(town.west, Some(495));
+        let route = &plans[&495];
+        let west = route.validate().unwrap();
+        let east = town.validate().unwrap();
+        for row in 15..=17 {
+            assert!(!west[(row + 1) * route.width() - 1] && !east[row * town.width()]);
+        }
+        let doors: Vec<_> = town.warps.iter().map(|w| w.to[0]).collect();
+        assert_eq!(doors, [497, 502, 498, 499, 500, 501]);
+        for zone in 502..=508 {
+            let floor = &plans[&zone];
+            // Validate every landing from the arrival tile, including the final flight.
+            floor.validate().unwrap();
+            assert_eq!(
+                floor.warps[0].to,
+                if zone == 502 { [496, 1] } else { [zone - 1, 1] }
+            );
+            if zone < 508 {
+                assert_eq!(floor.warps[1].to, [zone + 1, 0]);
+            }
+        }
     }
 
     #[test]

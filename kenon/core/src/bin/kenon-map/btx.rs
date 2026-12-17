@@ -126,7 +126,12 @@ pub const PANELS: &str = "km_panels";
 pub const PIPE: &str = "km_pipe";
 pub const LIFT: &str = "km_lift";
 pub const MALL: &str = "km_mall";
+pub const GRAVES: &str = "km_graves";
 pub const POOL: &str = "km_pool";
+
+pub fn is_generated(id: &str) -> bool {
+    matches!(id, PANELS | POOL | PIPE | MALL | LIFT | GRAVES)
+}
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
     let mut pack = Pack::default();
@@ -144,6 +149,7 @@ impl Pack {
             MALL => self.mall(),
             LIFT => self.lift(),
             POOL => self.pool(),
+            GRAVES => self.graves(),
             PIPE => self.pipe(),
             _ => unreachable!(),
         }
@@ -342,6 +348,34 @@ impl Pack {
             0xfffbe6, 0xf2e5bf, 0xb98052, 0x355574, 0, 0, 0, 0,
         ];
         self.pal16(POOL, pixels, colors);
+    }
+
+    // Two 16px stone faces, with plain sides and caps below them.
+    fn graves(&mut self) {
+        let mut pixels = [0; 4096];
+        for (i, pixel) in pixels.iter_mut().enumerate() {
+            let (x, y) = (i % 16, i / 64);
+            let shade = match (x, y) {
+                (_, 16..=31) => 1,
+                (_, 32..) => 4,
+                (_, 0 | 12) => 5,
+                (_, 13..=15) => 2,
+                (0 | 15, _) => 0,
+                (1 | 14, _) => 3,
+                (4..=11, 5 | 7) | (6..=9, 9) => 1,
+                (_, 1..=2) => 4,
+                _ => 3,
+            };
+            *pixel = shade + if i % 64 >= 16 { 6 } else { 0 };
+        }
+        self.pal16(
+            GRAVES,
+            pixels,
+            [
+                0x382951, 0x574277, 0x705593, 0x9882bf, 0xc0aedf, 0xeee4ff, 0x60381f, 0x925026,
+                0xb97831, 0xe29d3f, 0xffcf68, 0xfff4bc, 0, 0, 0, 0,
+            ],
+        );
     }
 
     fn pal16(&mut self, id: &str, pixels: [u8; 4096], colors: [u32; 16]) {
