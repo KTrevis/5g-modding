@@ -24,8 +24,8 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
         pack.palette(&template, i, &p.name)?;
     }
     for &id in ids {
-        if id == btx::PANELS {
-            pack.panels();
+        if matches!(id, btx::PANELS | btx::POOL) {
+            pack.generated(id);
             continue;
         }
         let (index, slot) = maprender::ground_slot(id).ok_or("Identifiant de texture incorrect")?;
@@ -232,8 +232,9 @@ pub fn prepare(
             p.props
                 .iter()
                 .any(|m| m.static_pose || props::unpack_model(m.model).is_some())
-                || p.textures()
-                    .any(|s| s == btx::PANELS || maprender::ground_slot(s).is_some())
+                || p.textures().any(|s| {
+                    matches!(s, btx::PANELS | btx::POOL) || maprender::ground_slot(s).is_some()
+                })
         });
         if !custom {
             continue;
@@ -246,7 +247,9 @@ pub fn prepare(
         let ids: BTreeSet<_> = group
             .iter()
             .flat_map(|p| p.textures())
-            .filter(|id| *id == btx::PANELS || maprender::ground_slot(id).is_some())
+            .filter(|id| {
+                matches!(*id, btx::PANELS | btx::POOL) || maprender::ground_slot(id).is_some()
+            })
             .collect();
         let models: BTreeSet<_> = group
             .iter()

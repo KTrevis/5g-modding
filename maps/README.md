@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4** ou sur le **Mont Sélénite**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite** ou sur **Azuria**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -34,8 +34,17 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 ### Route 4
 
 - Le [tronçon ouest](plans/route-4.json), zone 452, occupe le bloc 684 en [128, 0] dans la matrice commune. Depuis la Route 3, monte entre les rebords jusqu’au [Centre Pokémon](plans/route-4-centre.json), zone 453. Le passage à droite du Centre mène à l’entrée du Mont Sélénite.
-- Le [tronçon est](plans/route-4-est.json), zone 454, occupe les blocs 685 à 687 dans sa propre matrice. Sélectionne « Route 4 - Est » pour partir de la sortie du Mont Sélénite. Longe le chemin, contourne le bosquet par le sud puis traverse les hautes herbes vers Azuria.
-- La Grotte Azurée et la sortie vers Azuria restent fermées. Les 97 cases de la rive nord, devant la Grotte Azurée, sont isolées du départ par les rebords à sens unique et l’eau. Le contrôle des cases accessibles les signale.
+- Le [tronçon est](plans/route-4-est.json), zone 454, occupe les blocs 685 et 686 dans la matrice partagée avec Azuria. Sélectionne « Route 4 - Est » pour partir de la sortie du Mont Sélénite. Longe le chemin, contourne le bosquet par le sud puis traverse les hautes herbes vers Azuria.
+- La Grotte Azurée reste fermée. Le contrôle local signale 48 cases sur la Route 4 et 59 dans le bloc 687. Les rebords à sens unique et l’eau isolent la rive nord. Le contrôle de chaque zone ignore aussi les détours par la zone voisine.
+
+### Azuria
+
+[Azuria](plans/azuria.json), zone 458, commence en [64, 0]. Le bloc 687 contient la fin de la Route 4 et le quartier ouest. Le bloc 700 complète la ville. La limite de zone précède les maisons de 24 cases. Les coordonnées de la Route 4 restent inchangées.
+
+- La maison au jardin (459) et la maison cambriolée (461) ont une porte arrière. La seconde donne sur le chemin est. Les routes 5, 9 et 24 restent à construire.
+- Les maisons nord (460), ouest (462), sud (466) et est (467) ont chacune une entrée. Le Centre Pokémon (463) regroupe les soins et la boutique. La maison est remplace la boutique indépendante.
+- Dans [l’arène](plans/azuria-arene.json) (464), les rectangles de `room.pools` indiquent les bassins en [x, z, largeur, profondeur]. Ils bloquent la marche. Avec `km_pool` au sol et sur les murs, l’eau est à ⅜ de case sous les passerelles. Chaque entrée de `room.pool_ladders` désigne une case d’eau [x, z] contre le bord nord ou sud. Les échelles sont décoratives. Les personnages et les vélos du [magasin de cycles](plans/azuria-cycles.json) (465) sont décoratifs. Les combats, le badge et la vente de vélos restent à faire.
+- Le plan extérieur suit l’atlas local Rouge Feu et Vert Feuille, avec une case de 16 pixels et une origine à [4016, 720] pour le bloc 687. L’atlas fournit aussi l’arène et le magasin de cycles. Le mobilier des maisons reprend les modèles d’Argenta et de Jadielle.
 
 ### Mont Sélénite
 

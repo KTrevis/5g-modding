@@ -41,13 +41,128 @@ impl Mesh {
         );
     }
 
-    fn wall_panel(&mut self, material: &str, [x, z]: [f32; 2], [u, v]: [f32; 2]) {
-        self.quad(
-            material,
-            [[x, 0., z], [u, 0., v], [u, 3.25, v], [x, 3.25, z]],
-            16.,
-            32.,
+    fn pool_quad(&mut self, points: [Point; 4], [u, v, w, h]: [f32; 4]) {
+        self.0
+            .entry(btx::POOL.into())
+            .or_default()
+            .push((points, [[u, v + h], [u + w, v + h], [u + w, v], [u, v]]));
+    }
+
+    // Keep the walkable surface and actors at the field's native height.
+    // Recess the water and close only the exposed sides of each platform.
+    fn pool_tile(&mut self, rows: &[Row], room: &Room, a: usize, b: usize) {
+        let [left, top, w, h] = room.bounds;
+        let (x, z) = (a as f32, b as f32);
+        let wet = rows[b][a].terrain() == Water;
+        let y = if wet { WATER_LEVEL } else { 0. };
+        let surround = a == left || a + 1 == left + w || b < top + 2 || b + 1 == top + h;
+        let uv = if wet {
+            [(a % 2 * 16) as f32, (b % 2 * 16) as f32, 16., 16.]
+        } else if surround {
+            [48., 0., 16., 16.]
+        } else {
+            [32., 0., 16., 16.]
+        };
+        self.pool_quad(
+            [
+                [x, y, z + 1.],
+                [x + 1., y, z + 1.],
+                [x + 1., y, z],
+                [x, y, z],
+            ],
+            uv,
         );
+        if !wet {
+            return;
+        }
+        for (dx, dz) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
+            let Some(tile) = rows
+                .get(b.wrapping_add_signed(dz))
+                .and_then(|row| row.get(a.wrapping_add_signed(dx)))
+            else {
+                continue;
+            };
+            if tile.terrain() == Water {
+                continue;
+            }
+            let (dx, dz) = (dx as f32, dz as f32);
+            let edge = |t: f32, y: f32, inset: f32| {
+                [
+                    x + 0.5 + dx * (0.5 - inset) - dz * t,
+                    y,
+                    z + 0.5 + dz * (0.5 - inset) + dx * t,
+                ]
+            };
+            self.pool_quad(
+                [
+                    edge(-0.5, y, 0.),
+                    edge(0.5, y, 0.),
+                    edge(0.5, 0., 0.),
+                    edge(-0.5, 0., 0.),
+                ],
+                [32., 16., 16., 8.],
+            );
+            // Narrow shadow on the water just below the rim.
+            self.pool_quad(
+                [
+                    edge(-0.5, y + 0.015625, 0.125),
+                    edge(0.5, y + 0.015625, 0.125),
+                    edge(0.5, y + 0.015625, 0.),
+                    edge(-0.5, y + 0.015625, 0.),
+                ],
+                [32., 20., 16., 2.],
+            );
+        }
+    }
+
+    fn pool_ladder(&mut self, x: f32, z: f32, direction: f32) {
+        // Tubular rails curve over the coping and descend into the water.
+        for u in [x + 0.16, x + 0.84] {
+            let profile = [
+                (-0.27, 0.),
+                (-0.27, 0.42),
+                (-0.2, 0.53),
+                (-0.08, 0.59),
+                (0.08, 0.59),
+                (0.2, 0.53),
+                (0.27, 0.42),
+                (0.27, WATER_LEVEL),
+            ];
+            for pair in profile.windows(2) {
+                let [a, b] = [pair[0], pair[1]];
+                let point = |(d, y): (f32, f32), s: f32| [u + s, y, z + d * direction];
+                let mut face = [
+                    point(a, -0.0625),
+                    point(a, 0.0625),
+                    point(b, 0.0625),
+                    point(b, -0.0625),
+                ];
+                self.pool_quad(face, [32., 24., 8., 8.]);
+                face.reverse();
+                self.pool_quad(face, [32., 24., 8., 8.]);
+            }
+        }
+        for y in [0.125, -0.125] {
+            let z = z + direction * 0.27;
+            self.pool_quad(
+                [
+                    [x + 0.16, y, z],
+                    [x + 0.84, y, z],
+                    [x + 0.84, y + 0.09, z],
+                    [x + 0.16, y + 0.09, z],
+                ],
+                [34., 25., 3., 5.],
+            );
+        }
+    }
+
+    fn wall_panel(&mut self, material: &str, [x, z]: [f32; 2], [u, v]: [f32; 2]) {
+        let points = [[x, 0., z], [u, 0., v], [u, 3.25, v], [x, 3.25, z]];
+        if material == btx::POOL {
+            self.pool_quad(points, [0., 32., 16., 32.]);
+        } else {
+            self.quad(material, points, 16., 32.);
+        }
     }
 
     // Use the same union of rectangles for collisions and visible edges.
@@ -802,7 +917,12 @@ fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
 
 // Pack four GX commands before their arguments. The template's position
 // scale is 64 world units, so one tile is 1024 in VTX_16 fixed point.
+#[cfg(test)]
 fn display_list(faces: &[Face]) -> Vec<u8> {
+    encode_faces(faces, false)
+}
+
+fn encode_faces(faces: &[Face], compact: bool) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut word = |v: u32| bytes.extend(v.to_le_bytes());
     word(0x00002140); // BEGIN quads, NORMAL up, two NOPs
@@ -813,12 +933,32 @@ fn display_list(faces: &[Face]) -> Vec<u8> {
     };
     for (points, uv) in faces {
         for i in [0, 2] {
-            word(0x23222322); // two TEXCOORD / VTX_16 pairs
-            for k in i..i + 2 {
+            // VTX_10 is lossless on the 1/16-tile grid. Keep VTX_16
+            // for slopes, rounded shores and points outside the signed range.
+            let packed = [i, i + 1].map(|k| {
                 let [x, y, z] = points[k];
+                let coords = [x - 16., y, z - 16.].map(|v| v * 16.);
+                if !compact
+                    || !coords
+                        .iter()
+                        .all(|v| v.fract() == 0. && (-512.0..512.0).contains(v))
+                {
+                    return None;
+                }
+                let [a, b, c] = coords.map(|v| v as i32 as u32 & 1023);
+                Some(a | b << 10 | c << 20)
+            });
+            let op = |v: Option<u32>| if v.is_some() { 0x24 } else { 0x23 };
+            word(0x00220022 | op(packed[0]) << 8 | op(packed[1]) << 24);
+            for (k, vertex) in (i..i + 2).zip(packed) {
                 word(pair(uv[k][0] * 16., uv[k][1] * 16.));
-                word(pair((x - 16.) * 1024., y * 1024.));
-                word(pair((z - 16.) * 1024., 0.));
+                if let Some(v) = vertex {
+                    word(v);
+                } else {
+                    let [x, y, z] = points[k];
+                    word(pair((x - 16.) * 1024., y * 1024.));
+                    word(pair((z - 16.) * 1024., 0.));
+                }
             }
         }
     }
@@ -849,9 +989,13 @@ pub fn block(
         for col in 0..r.bounds[2] {
             let left = x + col as f32;
             for row in 0..r.bounds[3] {
+                let a = r.bounds[0] + col;
+                let b = r.bounds[1] + row;
+                if r.floor != btx::POOL && rows[b][a].terrain() == Water {
+                    m.floor("sea_mizu1", left, b as f32, 0., 1., 1.);
+                    continue;
+                }
                 if let Some(p) = &r.partitions {
-                    let a = r.bounds[0] + col;
-                    let b = r.bounds[1] + row;
                     if rows[b][a].terrain() == Blocked {
                         let neighbours = [
                             row > 0 && rows[b - 1][a].terrain() == Blocked,
@@ -875,11 +1019,35 @@ pub fn block(
                     }
                     continue;
                 }
-                m.floor(&r.floor, left, z + row as f32, 0., 1., 1.);
+                if r.floor == btx::POOL {
+                    m.pool_tile(rows, r, a, b);
+                } else {
+                    m.floor(&r.floor, left, z + row as f32, 0., 1., 1.);
+                }
             }
             let north = z - WALL_INSET;
-            m.floor(&r.floor, left, north, 0., 1., WALL_INSET);
+            if r.floor == btx::POOL {
+                m.pool_quad(
+                    [
+                        [left, 0., z],
+                        [left + 1., 0., z],
+                        [left + 1., 0., north],
+                        [left, 0., north],
+                    ],
+                    [48., 0., 16., 10.],
+                );
+            } else {
+                m.floor(&r.floor, left, north, 0., 1., WALL_INSET);
+            }
             m.wall_panel(&r.wall, [left, north], [left + 1., north]);
+        }
+        for &[a, b] in &r.pool_ladders {
+            let south = rows[b - 1][a].terrain() == Water;
+            m.pool_ladder(
+                a as f32,
+                if south { b as f32 + 1. } else { b as f32 },
+                if south { -1. } else { 1. },
+            );
         }
         // Wind the panels towards the room. Keep the camera-facing side open.
         for row in 0..r.bounds[3] {
@@ -928,6 +1096,9 @@ pub fn block(
     } else {
         geometry(rows, [first, start], atlas)
     };
+    // Leave small maps byte-identical. Reserve room for the model header
+    // and material tables when the uncompressed quads approach 96 KiB.
+    let compact = mesh.0.values().map(Vec::len).sum::<usize>() * 56 > 88 * 1024;
     let mut lists = vec![vec![0; 4]; model.shapes.len()];
     let mut free = Vec::new();
     for draw in &model.draws {
@@ -939,7 +1110,7 @@ pub fn block(
             continue;
         };
         if let Some(faces) = mesh.0.remove(id) {
-            lists[draw.shape] = display_list(&faces);
+            lists[draw.shape] = encode_faces(&faces, compact);
         } else if id != "sea_mizu1" {
             // Water has two passes sharing the same texture binding.
             free.push((draw, id));
@@ -953,7 +1124,7 @@ pub fn block(
         let info = atlas
             .get(&id)
             .ok_or_else(|| format!("Matériau absent : {id}"))?;
-        lists[draw.shape] = display_list(&faces);
+        lists[draw.shape] = encode_faces(&faces, compact);
         bindings.push((draw.material, old, id, info));
     }
     let mut body =
@@ -1002,6 +1173,32 @@ pub fn block(
 }
 
 #[test]
+fn pool_edges_join_the_deck_without_walls_between_water_tiles() {
+    let source = include_str!("../../../../../maps/plans/azuria-arene.json");
+    let mut plan: Plan = serde_json::from_str(source).unwrap();
+    plan.expand_room().unwrap();
+    let mut m = Mesh::default();
+    let room = plan.room.as_ref().unwrap();
+    // Middle of the basin, then a tile below a straight walkway.
+    m.pool_tile(&plan.rows, room, 14, 12);
+    let faces = &m.0[btx::POOL];
+    assert_eq!(faces.len(), 1);
+    assert!(faces[0].0.iter().all(|v| v[1] == WATER_LEVEL));
+    m.pool_tile(&plan.rows, room, 6, 11);
+    let faces = &m.0[btx::POOL];
+    assert_eq!(faces.len(), 4);
+    assert_eq!(faces[2].0.map(|v| v[1]), [WATER_LEVEL, WATER_LEVEL, 0., 0.]);
+    m.pool_tile(&plan.rows, room, 6, 10);
+    assert!(m.0[btx::POOL][4].0.iter().all(|v| v[1] == 0.));
+    let image = btx::preview(btx::POOL).unwrap();
+    assert_eq!((image.width, image.height), (64, 64));
+    assert_ne!(image.get(3, 3), image.get(35, 3));
+    let mut bad: Plan = serde_json::from_str(source).unwrap();
+    bad.room.as_mut().unwrap().pool_ladders.push([14, 12]);
+    assert!(bad.expand_room().is_err());
+}
+
+#[test]
 fn cliffs_share_the_rim_across_blocks() {
     let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
     rows[10][31..33].fill(Cell::Auto(Cliff));
@@ -1031,6 +1228,25 @@ fn upper_cliff_meets_the_lower_terrace_at_a_chunk_boundary() {
     assert_eq!(wall[2], roofs[1].0[0]);
     assert_eq!(wall[3], roofs[1].0[3]);
     assert!(wall[2][1] > wall[1][1] + 1.);
+}
+
+#[test]
+fn compact_vertices_preserve_positions_and_uvs() {
+    let mut m = Mesh::default();
+    m.floor("grass", 0., 0., 0., 32., 32.);
+    m.floor("grass", 0., 0., 0.125, 1.125, 1. / 32.);
+    let faces = &m.0["grass"];
+    let full = display_list(faces);
+    let compact = encode_faces(faces, true);
+    assert_eq!(full.len() - compact.len(), 6 * 4);
+    let decode = |bytes: &[u8]| {
+        nsbmd::decode_list(bytes)
+            .into_iter()
+            .flatten()
+            .map(|v| (v.pos, v.uv))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(decode(&full), decode(&compact));
 }
 
 #[test]

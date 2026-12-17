@@ -405,8 +405,7 @@
   {
     "chunks": [
       685,
-      686,
-      687
+      686
     ],
     "debug_warp": "454 72 0 248 1",
     "matrix": 281,
@@ -472,5 +471,156 @@
       33
     ],
     "zone": 457
+  },
+  {
+    "chunks": [
+      687,
+      700
+    ],
+    "debug_warp": "458 1608 0 296 1",
+    "matrix": 281,
+    "name": "Azuria",
+    "origin_x": 64,
+    "origin_z": 0,
+    "spawn": [
+      36,
+      18
+    ],
+    "zone": 458
+  },
+  {
+    "chunks": [
+      701
+    ],
+    "debug_warp": "459 120 0 152 1",
+    "matrix": 286,
+    "name": "Maison au jardin d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 459
+  },
+  {
+    "chunks": [
+      702
+    ],
+    "debug_warp": "460 120 0 152 1",
+    "matrix": 287,
+    "name": "Maison nord d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 460
+  },
+  {
+    "chunks": [
+      703
+    ],
+    "debug_warp": "461 120 0 152 1",
+    "matrix": 288,
+    "name": "Maison cambriolée d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 461
+  },
+  {
+    "chunks": [
+      704
+    ],
+    "debug_warp": "462 120 0 152 1",
+    "matrix": 289,
+    "name": "Maison ouest d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 462
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "463 120 0 296 1",
+    "matrix": 290,
+    "name": "Centre Pokémon d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 463
+  },
+  {
+    "chunks": [
+      706
+    ],
+    "debug_warp": "464 152 0 280 1",
+    "matrix": 291,
+    "name": "Arène d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      17
+    ],
+    "zone": 464
+  },
+  {
+    "chunks": [
+      707
+    ],
+    "debug_warp": "465 120 0 152 1",
+    "matrix": 292,
+    "name": "Cycles d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 465
+  },
+  {
+    "chunks": [
+      708
+    ],
+    "debug_warp": "466 120 0 152 1",
+    "matrix": 293,
+    "name": "Maison sud d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 466
+  },
+  {
+    "chunks": [
+      709
+    ],
+    "debug_warp": "467 120 0 152 1",
+    "matrix": 294,
+    "name": "Maison est d’Azuria",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 467
   }
 ]

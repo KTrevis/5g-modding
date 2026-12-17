@@ -123,9 +123,11 @@ pub fn rebind(data: &mut [u8], mut bind: impl FnMut(&str) -> Result<String>) -> 
 
 pub const PANELS: &str = "km_panels";
 
-pub fn panel_preview() -> Result<kenon_core::image::Rgba> {
+pub const POOL: &str = "km_pool";
+
+pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
     let mut pack = Pack::default();
-    pack.panels();
+    pack.generated(id);
     let bytes = pack.encode()?;
     Tex0::parse(&bytes[20..])
         .and_then(|set| set.decode(0))
@@ -133,6 +135,124 @@ pub fn panel_preview() -> Result<kenon_core::image::Rgba> {
 }
 
 impl Pack {
+    pub fn generated(&mut self, id: &str) {
+        match id {
+            PANELS => self.panels(),
+            POOL => self.pool(),
+            _ => unreachable!(),
+        }
+    }
+
+    // One 64 × 64 Pal16 sheet. The upper half holds water, the walkway,
+    // the tiled surround and its edges. The lower half holds wall panels.
+    fn pool(&mut self) {
+        let mut pixels = [0u8; 64 * 64];
+        for y in 0..64 {
+            for x in 0..64 {
+                let grout = x % 8 == 0 || y % 8 == 0;
+                let highlight = x % 8 == 1 || y % 8 == 1;
+                pixels[y * 64 + x] = match (x, y) {
+                    (0..32, 0..32) => {
+                        // Two crossing, periodic wave fields. Narrow highlights
+                        // break up the refraction pattern over the pool floor.
+                        let u = x as f32 * std::f32::consts::TAU / 32.;
+                        let v = y as f32 * std::f32::consts::TAU / 32.;
+                        let a = (2. * u + (v * 3.).sin() + v).sin();
+                        let b = (3. * v + (u * 2.).cos() - u).sin();
+                        let light = (a + b).abs();
+                        if light < 0.015 {
+                            5
+                        } else if light < 0.105 {
+                            4
+                        } else if light < 0.31 {
+                            3
+                        } else if a > b {
+                            2
+                        } else {
+                            1
+                        }
+                    }
+                    (32..48, 0..16) => {
+                        if y == 15 || x == 47 {
+                            9
+                        } else {
+                            8
+                        }
+                    }
+                    (48..64, 0..16) => {
+                        if grout {
+                            6
+                        } else if highlight {
+                            7
+                        } else {
+                            5
+                        }
+                    }
+                    (_, 16..24) => match y {
+                        16 => 7,
+                        17 => 9,
+                        18..=19 => 10,
+                        20 => 0,
+                        21..=22 => 1,
+                        _ => 4,
+                    },
+                    (_, 24..32) => match x % 8 {
+                        0 | 7 => 11,
+                        1 | 6 => 6,
+                        2 => 7,
+                        _ => 5,
+                    },
+                    (_, 32..64) => match y {
+                        32..=34 | 56..=57 => 0,
+                        35..=36 | 54..=55 => 3,
+                        37..=38 => 7,
+                        58..=63 => {
+                            if grout {
+                                0
+                            } else {
+                                1
+                            }
+                        }
+                        _ => {
+                            if grout {
+                                6
+                            } else if highlight {
+                                7
+                            } else {
+                                5
+                            }
+                        }
+                    },
+                    _ => unreachable!(),
+                }
+            }
+        }
+        let colors: [u32; 16] = [
+            0x104a97, 0x1897f7, 0x21a5ff, 0x42baff, 0x68ceff, 0xc0e5ff, 0x73a5de, 0xffffff,
+            0xfffbe6, 0xf2e5bf, 0xb98052, 0x355574, 0, 0, 0, 0,
+        ];
+        self.images.insert(
+            POOL.into(),
+            RawTexture {
+                params: [0xb0, 0x0d, 64, 0, 2, 0x80],
+                data: pixels.chunks_exact(2).map(|p| p[0] | p[1] << 4).collect(),
+            },
+        );
+        self.colors.insert(
+            format!("{POOL}_pl"),
+            RawPalette {
+                params: [0; 2],
+                data: colors
+                    .into_iter()
+                    .flat_map(|rgb| {
+                        let channel = |shift: u32| ((rgb >> shift) & 31) as u16;
+                        (channel(19) | channel(11) << 5 | channel(3) << 10).to_le_bytes()
+                    })
+                    .collect(),
+            },
+        );
+    }
+
     // Two original 16x16 motifs in a single 32x16 Nitro Pal16 texture.
     // The left half points east. Rotate its UVs for the other directions.
     pub fn panels(&mut self) {
