@@ -29,3 +29,13 @@
 144 = Mont Sélénite - RDC
 145 = Mont Sélénite - SS1
 146 = Mont Sélénite - SS2
+147 = Azuria
+148 = Maison au jardin d’Azuria
+149 = Maison nord d’Azuria
+150 = Maison cambriolée d’Azuria
+151 = Maison ouest d’Azuria
+152 = Centre Pokémon d’Azuria
+153 = Arène d’Azuria
+154 = Cycles d’Azuria
+155 = Maison sud d’Azuria
+156 = Maison est d’Azuria

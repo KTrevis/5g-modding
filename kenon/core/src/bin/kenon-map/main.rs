@@ -107,6 +107,10 @@ struct Partitions {
 #[serde(deny_unknown_fields)]
 struct Room {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pools: Vec<[usize; 4]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pool_ladders: Vec<[usize; 2]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     panels: Vec<Panel>,
     #[serde(skip_serializing_if = "Option::is_none")]
     partitions: Option<Partitions>,
@@ -261,6 +265,40 @@ impl Plan {
                 }
             }
         }
+        for &[a, b, width, depth] in &r.pools {
+            if width == 0
+                || depth == 0
+                || a < x
+                || b < z
+                || a.saturating_add(width) > x + w
+                || b.saturating_add(depth) > z + h
+            {
+                return Err("Bassin hors de la pièce ou de taille nulle".into());
+            }
+            for row in &mut self.rows[b..b + depth] {
+                for cell in &mut row[a..a + width] {
+                    if cell.terrain() != Grass {
+                        return Err("Chevauchement de bassin".into());
+                    }
+                    *cell = Cell::Auto(Water);
+                }
+            }
+        }
+        for &[a, b] in &r.pool_ladders {
+            if r.floor != btx::POOL
+                || b <= z
+                || b >= z + h - 1
+                || a < x
+                || a >= x + w
+                || self.rows[b][a].terrain() != Water
+                || !matches!(
+                    (self.rows[b - 1][a].terrain(), self.rows[b + 1][a].terrain()),
+                    (Water, Grass) | (Grass, Water)
+                )
+            {
+                return Err("Échelle hors du bord du bassin".into());
+            }
+        }
         let mut positions = std::collections::BTreeSet::new();
         for panel in &r.panels {
             let [a, b] = panel.at;
@@ -409,18 +447,16 @@ impl Plan {
             visited[z * stride + x] = true;
         }
         let mut stack = vec![(x, z)];
-        // Separate wings of one floor can each have an exterior entrance.
-        if self.room.is_some() {
-            for w in self.warps.iter().filter(|w| w.kind == events::Kind::Exit) {
-                let [left, row] = w.at;
-                if row > 0
-                    && row < height
-                    && w.width <= stride
-                    && left < stride
-                    && left <= stride - w.width
-                {
-                    stack.push((left + w.width / 2, row - 1));
-                }
+        // Separate wings and enclosed gardens can have independent entrances.
+        for w in self.warps.iter().filter(|w| w.kind == events::Kind::Exit) {
+            let [left, row] = w.at;
+            if row > 0
+                && row < height
+                && w.width <= stride
+                && left < stride
+                && left <= stride - w.width
+            {
+                stack.push((left + w.width / 2, row - 1));
             }
         }
         // Each gallery can be entered independently from a different floor.
@@ -1061,11 +1097,8 @@ fn run() -> Result<()> {
             for plan in plans.values() {
                 for id in plan.textures() {
                     if !atlas.contains_key(id) {
-                        if id == btx::PANELS {
-                            atlas.insert(
-                                id.to_string(),
-                                textures::Surface::new(btx::panel_preview()?),
-                            );
+                        if matches!(id, btx::PANELS | btx::POOL) {
+                            atlas.insert(id.to_string(), textures::Surface::new(btx::preview(id)?));
                         } else if let Some(img) = maprender::imported_ground(&b, id) {
                             atlas.insert(id.to_string(), textures::Surface::new(img));
                         }
@@ -1221,6 +1254,24 @@ mod tests {
     }
 
     #[test]
+    fn cerulean_pool_leaves_a_walkable_loop() {
+        let source = include_str!("../../../../../maps/plans/azuria-arene.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        assert_eq!(plan.rows[11][6].terrain(), Water);
+        assert!(blocked[11 * 32 + 6]);
+        for (x, z) in [(9, 15), (9, 10), (4, 10), (12, 7), (9, 7)] {
+            assert!(!blocked[z * 32 + x]);
+        }
+        for rect in [[6, 11, 1, 1], [0, 0, 1, 1], [2, 3, 0, 1]] {
+            let mut bad: Plan = serde_json::from_str(source).unwrap();
+            bad.room.as_mut().unwrap().pools.push(rect);
+            assert!(bad.expand_room().is_err());
+        }
+    }
+
+    #[test]
     fn gym_arrows_lead_to_clear_stop_panels() {
         let mut plan: Plan = serde_json::from_str(include_str!(
             "../../../../../maps/plans/jadielle-arene.json"
@@ -1253,7 +1304,7 @@ mod tests {
                 assert!(x < 32 && z < 32);
             }
         }
-        let image = btx::panel_preview().unwrap();
+        let image = btx::preview(btx::PANELS).unwrap();
         assert_eq!((image.width, image.height), (32, 16));
         assert_ne!(image.get(7, 7), image.get(23, 7));
     }
