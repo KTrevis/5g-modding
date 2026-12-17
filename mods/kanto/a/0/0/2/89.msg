@@ -66,3 +66,17 @@
 181 = Centre Pokémon de Safrania
 182 = Maison de M. Psy
 183 = Ascenseur de la Sylphe
+184 = Route 8
+185 = Lavanville
+186 = Centre Pokémon de Lavanville
+187 = Maison Pokémon de Lavanville
+188 = Maison du Spécialiste des Noms
+189 = Maison sud de Lavanville
+190 = Maison est de Lavanville
+191 = Tour Pokémon - RDC
+192 = Tour Pokémon - 1er étage
+193 = Tour Pokémon - 2e étage
+194 = Tour Pokémon - 3e étage
+195 = Tour Pokémon - 4e étage
+196 = Tour Pokémon - 5e étage
+197 = Tour Pokémon - 6e étage
