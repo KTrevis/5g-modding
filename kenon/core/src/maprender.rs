@@ -2069,6 +2069,35 @@ pub fn render_block_overview(bridge: &Bridge, zone: usize) -> Result<Rgba, Error
     perspective(bridge, zone, &opts, true)
 }
 
+// Native area coordinates are absolute 20.12 world units. The renderer
+// uses tile coordinates relative to the first chunk of this zone.
+fn orbit_focus(bridge: &Bridge, zone: usize) -> Option<[f32; 2]> {
+    let headers = bridge
+        .member(Member {
+            arc: ZONE_HEADERS,
+            index: 0,
+        })
+        .ok()?;
+    let index = rd16(&headers, zone * 48 + 32)?;
+    if index == u16::MAX {
+        return None;
+    }
+    let area = bridge
+        .member(Member {
+            arc: 108,
+            index: index as usize,
+        })
+        .ok()?;
+    if area.get(..12)? != b"\x01\0\0\0\0\0\0\0ORBT" {
+        return None;
+    }
+    let c = cells(bridge, zone).ok()?;
+    let coord = |at, origin: usize| {
+        Some(rd32(&area, at)? as i32 as f32 / (4096. * TILE) - (origin * CHUNK_TILES) as f32)
+    };
+    Some([coord(12, c.cx0)?, coord(16, c.cz0)?])
+}
+
 fn perspective(
     bridge: &Bridge,
     zone: usize,
@@ -2112,6 +2141,11 @@ fn perspective(
         },
     )?;
     let (wx, wz) = ((opts.x + 0.5) * TILE, (opts.z + 0.5) * TILE);
+    let yaw = if !overview && opts.setting.is_none() {
+        orbit_focus(bridge, zone).map_or(yaw, |[x, z]| (wx - x * TILE).atan2(wz - z * TILE))
+    } else {
+        yaw
+    };
     let target = if s32(0x1C) != 0 {
         let ground = scene.ground.height(&scene.polys, wx, wz).unwrap_or(0.0);
         [wx + vec[0], ground + vec[1], wz + vec[2]]

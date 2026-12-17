@@ -1,0 +1,11 @@
+{
+  "zone": 492,
+  "chunks": [489],
+  "name": "Centre Pokémon de Safrania",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "warps": [
+    {"at": [6, 19], "width": 3, "kind": "exit", "to": [473, 8]}
+  ],
+  "props": []
+}

@@ -21,10 +21,281 @@ const WATER_LEVEL: f32 = -0.375;
 type Point = [f32; 3];
 type Face = ([Point; 4], [[f32; 2]; 4]);
 
+struct DoorLeaf {
+    face: Face,
+    center: [i32; 2],
+    // ±1 slides along X, ±2 along Z.
+    direction: i32,
+}
+
 #[derive(Default)]
 struct Mesh(BTreeMap<String, Vec<Face>>);
 
 impl Mesh {
+    // One continuous octagonal tower. Assign each panel to its nearest
+    // chunk so the field renderer can stream the four quadrants independently.
+    fn mall(&mut self, [cx, cz]: [usize; 2], first: usize, start: usize) -> Vec<DoorLeaf> {
+        let mut doors = Vec::new();
+        let glass = [0., 0., 32., 32.];
+        let trim = [0., 32., 64., 16.];
+        let roof = [2., 33., 5., 2.];
+        for side in 0..4 {
+            let point = |mut x: f32, y: f32, mut z: f32| {
+                for _ in 0..side {
+                    (x, z) = (-z, x);
+                }
+                [
+                    cx as f32 - first as f32 + x,
+                    y,
+                    cz as f32 - start as f32 + z,
+                ]
+            };
+            let mut face = |p: [Point; 4], [u, v, w, h]: [f32; 4]| {
+                if [0, 2]
+                    .iter()
+                    .any(|&axis| !(0.0..128.0).contains(&p.iter().map(|q| q[axis]).sum::<f32>()))
+                {
+                    return;
+                }
+                let (a, b, c, d) = (u + 0.25, v + 0.25, u + w - 0.25, v + h - 0.25);
+                self.0
+                    .entry(btx::MALL.into())
+                    .or_default()
+                    .push((p, [[a, d], [c, d], [c, b], [a, b]]));
+            };
+            // Each tier shares its edge with the diagonal return and terrace.
+            for (r, half, base, levels) in [(9., 5., 0., 5), (8., 4., 15., 4), (6., 3., 27., 1)] {
+                for n in 0..levels {
+                    let y = base + n as f32 * 3.;
+                    for (bottom, top, tex) in [(y, y + 2.6, glass), (y + 2.6, y + 3., trim)] {
+                        for i in -2..2 {
+                            let a = i as f32 * half / 2.;
+                            let b = a + half / 2.;
+                            face(
+                                [
+                                    point(a, bottom, r),
+                                    point(b, bottom, r),
+                                    point(b, top, r),
+                                    point(a, top, r),
+                                ],
+                                tex,
+                            );
+                        }
+                        face(
+                            [
+                                point(half, bottom, r),
+                                point(r, bottom, half),
+                                point(r, top, half),
+                                point(half, top, r),
+                            ],
+                            tex,
+                        );
+                    }
+                }
+                let y = base + levels as f32 * 3.;
+                // One eighth per triangle. Do not overlap the roof at the diagonals.
+                for (a, b) in [((-half, r), (half, r)), ((half, r), (r, half))] {
+                    face(
+                        [
+                            point(a.0, y, a.1),
+                            point(b.0, y, b.1),
+                            point(0., y, 0.),
+                            point(0., y, 0.),
+                        ],
+                        roof,
+                    );
+                }
+            }
+            // Raised glass skylight with a brass rim.
+            for (a, b) in [((-2., 4.), (2., 4.)), ((2., 4.), (4., 2.))] {
+                let edge = |(x, z): (f32, f32), y: f32, k: f32| point(x * k, y, z * k);
+                face(
+                    [
+                        edge(a, 30., 1.),
+                        edge(b, 30., 1.),
+                        edge(b, 30.5, 1.),
+                        edge(a, 30.5, 1.),
+                    ],
+                    trim,
+                );
+                face(
+                    [
+                        edge(a, 30.5, 1.),
+                        edge(b, 30.5, 1.),
+                        edge(b, 31.75, 0.25),
+                        edge(a, 31.75, 0.25),
+                    ],
+                    glass,
+                );
+                face(
+                    [
+                        edge(a, 31.75, 0.25),
+                        edge(b, 31.75, 0.25),
+                        point(0., 31.75, 0.),
+                        point(0., 31.75, 0.),
+                    ],
+                    trim,
+                );
+            }
+            // Recessed portal under a projecting marquee, built from the
+            // same mullions and brass bands as the tower above.
+            for (y, top, tex) in [
+                (0., 3., glass),
+                (3., 3.5, trim),
+                (3.5, 6.5, glass),
+                (6.5, 7., trim),
+                (7., 10., glass),
+                (10., 10.5, trim),
+            ] {
+                for (a, b) in [(-4., -1.5), (-1.5, 1.5), (1.5, 4.)] {
+                    if y == 0. && a < 0. && b > 0. {
+                        continue; // Leave the opening clear for the recessed doors.
+                    }
+                    face(
+                        [
+                            point(a, y, 16.),
+                            point(b, y, 16.),
+                            point(b, top, 16.),
+                            point(a, top, 16.),
+                        ],
+                        tex,
+                    );
+                }
+                for x in [-4., 4.] {
+                    let (a, b) = if x < 0. { (9., 16.) } else { (16., 9.) };
+                    face(
+                        [
+                            point(x, y, a),
+                            point(x, y, b),
+                            point(x, top, b),
+                            point(x, top, a),
+                        ],
+                        tex,
+                    );
+                }
+            }
+            face(
+                [
+                    point(-4., 10.5, 16.),
+                    point(4., 10.5, 16.),
+                    point(4., 10.5, 9.),
+                    point(-4., 10.5, 9.),
+                ],
+                roof,
+            );
+            // The door sits behind the facade. Wrap the reveals around
+            // the two projecting metal jambs, with a raised sill below.
+            let recess = 15.375;
+            let front = 16.4375;
+            let mut wall = |(a, za), (b, zb), material| {
+                face(
+                    [
+                        point(a, 0., za),
+                        point(b, 0., zb),
+                        point(b, 3., zb),
+                        point(a, 3., za),
+                    ],
+                    material,
+                );
+            };
+            // The dark vestibule remains behind the moving glass.
+            wall(
+                (-1.5, recess - 0.125),
+                (1.5, recess - 0.125),
+                [16., 48., 16., 16.],
+            );
+            for (a, b, u, sign) in [(-1.5, 0., 32., -1), (0., 1.5, 48., 1)] {
+                let p = [
+                    point(a, 0., recess),
+                    point(b, 0., recess),
+                    point(b, 3., recess),
+                    point(a, 3., recess),
+                ];
+                let [x, _, z] = point((a + b) * 0.5, 0., recess);
+                if !(0.0..32.).contains(&x) || !(0.0..32.).contains(&z) {
+                    continue;
+                }
+                let [x, _, z] = point(0., 0., 16.);
+                let uv = [
+                    [u + 0.25, 31.75],
+                    [u + 15.75, 31.75],
+                    [u + 15.75, 0.25],
+                    [u + 0.25, 0.25],
+                ];
+                doors.push(DoorLeaf {
+                    face: (p, uv),
+                    center: [first as i32 + x as i32, start as i32 + z as i32],
+                    direction: [1, 2, -1, -2][side] * sign,
+                });
+            }
+            for sign in [-1., 1.] {
+                let x = sign * 1.5;
+                let outer = sign * 1.875;
+                for (a, b, material) in [
+                    ((x, recess - 0.125), (x, front), [16., 48., 16., 16.]),
+                    ((x, front), (outer, front), [0., 48., 16., 16.]),
+                    ((outer, front), (outer, 16.), [32., 48., 16., 16.]),
+                ] {
+                    if sign > 0. {
+                        wall(a, b, material);
+                    } else {
+                        wall(b, a, material);
+                    }
+                }
+            }
+            face(
+                [
+                    point(-1.5, 0.0625, front),
+                    point(1.5, 0.0625, front),
+                    point(1.5, 0.0625, recess),
+                    point(-1.5, 0.0625, recess),
+                ],
+                [48., 48., 16., 16.],
+            );
+            face(
+                [
+                    point(-1.5, 0., front),
+                    point(1.5, 0., front),
+                    point(1.5, 0.0625, front),
+                    point(-1.5, 0.0625, front),
+                ],
+                [0., 38., 8., 2.],
+            );
+            let (y, top, z) = (3., 3.5, 17.);
+            face(
+                [
+                    point(-3., y, z),
+                    point(3., y, z),
+                    point(3., top, z),
+                    point(-3., top, z),
+                ],
+                trim,
+            );
+            face(
+                [
+                    point(-3., top, z),
+                    point(3., top, z),
+                    point(3., top, 16.),
+                    point(-3., top, 16.),
+                ],
+                roof,
+            );
+            for x in [-3., 3.] {
+                let (a, b) = if x < 0. { (16., z) } else { (z, 16.) };
+                face(
+                    [
+                        point(x, y, a),
+                        point(x, y, b),
+                        point(x, top, b),
+                        point(x, top, a),
+                    ],
+                    trim,
+                );
+            }
+        }
+        doors
+    }
+
     fn quad(&mut self, material: &str, p: [Point; 4], w: f32, h: f32) {
         self.0
             .entry(material.into())
@@ -777,9 +1048,78 @@ impl Mesh {
         }
     }
 
+    // Cut only the tiles crossed by a kerb. Interpolate squared distance
+    // on each edge so both neighbours emit the same vertex. Keep the
+    // original tile UVs, including across splits and chunk boundaries.
+    fn road_tile(&mut self, road: &RingRoad, x: f32, z: f32, atlas: &Atlas) -> bool {
+        let [cx, cz] = road.center.map(|a| a as f32);
+        if (x + 0.5 - cx).abs().min((z + 0.5 - cz).abs()) < road.crossing_half_width as f32 {
+            return false;
+        }
+        let corners = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]].map(|[u, v]| {
+            let (dx, dz) = (x + u - cx, z + v - cz);
+            [u, v, dx * dx + dz * dz]
+        });
+        let cuts = road.radii.map(|r| (r as f32).powi(2));
+        if !cuts
+            .iter()
+            .any(|&r| corners.iter().any(|p| p[2] < r) && corners.iter().any(|p| p[2] > r))
+        {
+            return false;
+        }
+        let mut outer = corners.to_vec();
+        for (id, cut) in road
+            .materials
+            .iter()
+            .zip(cuts.into_iter().chain([f32::INFINITY]))
+        {
+            let mut inside = Vec::new();
+            let mut outside = Vec::new();
+            for (&a, &b) in outer.iter().zip(outer.iter().cycle().skip(1)) {
+                if a[2] <= cut {
+                    inside.push(a);
+                }
+                if a[2] >= cut {
+                    outside.push(a);
+                }
+                if (a[2] - cut) * (b[2] - cut) < 0. {
+                    let t = (cut - a[2]) / (b[2] - a[2]);
+                    let p = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), cut];
+                    inside.push(p);
+                    outside.push(p);
+                }
+            }
+            // GX takes quads. Fan a pentagon into a quad and one triangle.
+            let info = &atlas[id];
+            for i in (2..inside.len()).step_by(2) {
+                let poly = [
+                    inside[0],
+                    inside[i - 1],
+                    inside[i],
+                    inside[(i + 1).min(inside.len() - 1)],
+                ];
+                let pos = poly.map(|[u, v, _]| [x + u, 0., z + v]);
+                let uv = poly.map(|[u, v, _]| [u * info.width as f32, v * info.height as f32]);
+                self.0.entry(id.clone()).or_default().push((pos, uv));
+            }
+            outer = outside;
+            if outer.len() < 3 {
+                break;
+            }
+        }
+        true
+    }
+
     // Partition a row into disjoint grass, water, sand and border surfaces. Use
     // world-aligned UVs so splitting a run never restarts the texture.
-    fn ground_row(&mut self, rows: &[Row], row: usize, first: usize, atlas: &Atlas) {
+    fn ground_row(
+        &mut self,
+        rows: &[Row],
+        row: usize,
+        first: usize,
+        atlas: &Atlas,
+        road: Option<&RingRoad>,
+    ) {
         let path = |x: i32, z: i32| {
             rows.get(z as usize)
                 .and_then(|r| r.get(x as usize))
@@ -808,6 +1148,12 @@ impl Mesh {
             if let Some(id) = cell.texture() {
                 let info = &atlas[id];
                 let (x, z) = (col as f32, row as f32);
+                if road.is_some_and(|r| {
+                    r.materials.iter().any(|m| m == id) && self.road_tile(r, x, z, atlas)
+                }) {
+                    col += 1;
+                    continue;
+                }
                 let mut y = if cell.terrain() == Water {
                     WATER_LEVEL
                 } else {
@@ -919,11 +1265,21 @@ fn bridge_side(row: &Row, x: usize) -> bool {
             .any(|i| row.get(i).is_some_and(|cell| cell.terrain() == BridgeTile))
 }
 
-fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
+#[cfg(test)]
+fn geometry(rows: &[Row], origin: [usize; 2], atlas: &Atlas) -> Mesh {
+    outdoor_geometry(rows, origin, atlas, None)
+}
+
+fn outdoor_geometry(
+    rows: &[Row],
+    [first, start]: [usize; 2],
+    atlas: &Atlas,
+    road: Option<&RingRoad>,
+) -> Mesh {
     let mut m = Mesh::default();
 
     for (z, row) in rows.iter().enumerate().skip(start).take(32) {
-        m.ground_row(rows, z, first, atlas);
+        m.ground_row(rows, z, first, atlas, road);
         let mut x = first;
         while x < first + 32 {
             let tile = row[x].terrain();
@@ -1165,13 +1521,21 @@ pub fn block(
         let mut m = Mesh::default();
         let [x, z, width, _] = r.bounds.map(|v| v as f32);
         // A black surround hides the outdoor clear colour beyond the room.
-        m.floor(BACKDROP, -12., -12., -2., 48., 48.);
+        let cutout = |a: usize, b: usize| {
+            r.cutouts
+                .iter()
+                .any(|&[u, v, w, h]| (u..u + w).contains(&a) && (v..v + h).contains(&b))
+        };
+        let wall = |a: usize, b: usize| rows[b][a].terrain() == Blocked && !cutout(a, b);
         // Imported materials can clamp. Repeat the floor and wall explicitly.
         for col in 0..r.bounds[2] {
             let left = x + col as f32;
             for row in 0..r.bounds[3] {
                 let a = r.bounds[0] + col;
                 let b = r.bounds[1] + row;
+                if cutout(a, b) {
+                    continue;
+                }
                 if r.floor != btx::POOL && rows[b][a].terrain() == Water {
                     m.floor("sea_mizu1", left, b as f32, 0., 1., 1.);
                     continue;
@@ -1179,10 +1543,10 @@ pub fn block(
                 if let Some(p) = &r.partitions {
                     if rows[b][a].terrain() == Blocked {
                         let neighbours = [
-                            row > 0 && rows[b - 1][a].terrain() == Blocked,
-                            col + 1 < r.bounds[2] && rows[b][a + 1].terrain() == Blocked,
-                            row + 1 < r.bounds[3] && rows[b + 1][a].terrain() == Blocked,
-                            col > 0 && rows[b][a - 1].terrain() == Blocked,
+                            row > 0 && wall(a, b - 1),
+                            col + 1 < r.bounds[2] && wall(a + 1, b),
+                            row + 1 < r.bounds[3] && wall(a, b + 1),
+                            col > 0 && wall(a - 1, b),
                         ];
                         m.partition(p, left, b as f32, neighbours);
                         continue;
@@ -1206,6 +1570,12 @@ pub fn block(
                     m.floor(&r.floor, left, z + row as f32, 0., 1., 1.);
                 }
             }
+            let Some(back_row) =
+                (r.bounds[1]..r.bounds[1] + r.bounds[3]).find(|&b| !cutout(r.bounds[0] + col, b))
+            else {
+                continue;
+            };
+            let z = back_row as f32;
             let north = z - WALL_INSET;
             if r.floor == btx::POOL {
                 m.pool_quad(
@@ -1234,15 +1604,35 @@ pub fn block(
         for row in 0..r.bounds[3] {
             let front = z + row as f32 + 1.;
             let back = if row == 0 { z - WALL_INSET } else { front - 1. };
-            m.wall_panel(&r.wall, [x, front], [x, back]);
-            m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
+            if !cutout(r.bounds[0], r.bounds[1] + row) {
+                m.wall_panel(&r.wall, [x, front], [x, back]);
+            }
+            if !cutout(r.bounds[0] + r.bounds[2] - 1, r.bounds[1] + row) {
+                m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
+            }
         }
         for &pipe in &r.pipes {
             m.pipe(pipe);
         }
         for panel in &r.panels {
             let [x, z] = panel.at.map(|v| v as f32);
+            if let PanelKind::Floor(n) = panel.kind {
+                let u = (n % 4) as f32 * 16.;
+                let v = (n / 4) as f32 * 16.;
+                let y = 0.0625;
+                m.0.entry(btx::LIFT.into()).or_default().push((
+                    [
+                        [x, y, z + 1.],
+                        [x + 1., y, z + 1.],
+                        [x + 1., y, z],
+                        [x, y, z],
+                    ],
+                    [[u, v + 16.], [u + 16., v + 16.], [u + 16., v], [u, v]],
+                ));
+                continue;
+            }
             let (u, turns) = match panel.kind {
+                PanelKind::Floor(_) => unreachable!(),
                 PanelKind::Right => (0., 0),
                 PanelKind::Down => (0., 1),
                 PanelKind::Left => (0., 2),
@@ -1276,10 +1666,33 @@ pub fn block(
                 16.,
             );
         }
+        if plan.chunks.len() > 1 {
+            // Build in room coordinates so partitions join across the seam.
+            // Each quad belongs to exactly one block, including vertical faces.
+            for faces in m.0.values_mut() {
+                faces.retain_mut(|(p, _)| {
+                    let center = p.iter().map(|q| q[0]).sum::<f32>() / 4.;
+                    if center.min(plan.width() as f32 - 0.01) as usize / 32 != first / 32 {
+                        return false;
+                    }
+                    for q in p {
+                        q[0] -= first as f32;
+                    }
+                    true
+                });
+            }
+            m.0.retain(|_, faces| !faces.is_empty());
+        }
+        m.floor(BACKDROP, -12., -12., -2., 48., 48.);
         m
     } else {
-        geometry(rows, [first, start], atlas)
+        outdoor_geometry(rows, [first, start], atlas, plan.ring_road.as_ref())
     };
+    let doors = plan
+        .mall
+        .map(|center| mesh.mall(center, first, start))
+        .unwrap_or_default();
+    let mut sliding = Vec::new();
     // Leave small maps byte-identical. Reserve room for the model header
     // and material tables when the uncompressed quads approach 96 KiB.
     let compact = mesh.0.values().map(Vec::len).sum::<usize>() * 56 > 88 * 1024;
@@ -1309,6 +1722,30 @@ pub fn block(
             .get(&id)
             .ok_or_else(|| format!("Matériau absent : {id}"))?;
         lists[draw.shape] = encode_faces(&faces, compact);
+        if id == btx::MALL && !doors.is_empty() {
+            // Insert ordinary VTX_16 quads before END. Unmodified renderers
+            // see the closed doors. Eidos moves just their sliding axis.
+            let list = &mut lists[draw.shape];
+            list.truncate(list.len() - 4);
+            for leaf in &doors {
+                let encoded = encode_faces(&[leaf.face], false);
+                let axis = if leaf.direction.abs() == 1 { 0 } else { 2 };
+                let closed = |i: usize| ((leaf.face.0[i][axis] - 16.) * 1024.).round() as i32;
+                sliding.push((
+                    draw.shape,
+                    list.len(),
+                    [
+                        leaf.center[0],
+                        leaf.center[1],
+                        leaf.direction,
+                        closed(0),
+                        closed(1),
+                    ],
+                ));
+                list.extend_from_slice(&encoded[12..encoded.len() - 4]);
+            }
+            list.extend(0x41u32.to_le_bytes());
+        }
         bindings.push((draw.material, old, id, info));
     }
     let mut body =
@@ -1323,6 +1760,18 @@ pub fn block(
             info.height as u16,
         )
         .ok_or_else(|| format!("Impossible d’associer {id} au matériau {old}"))?;
+    }
+    // replace_map_lists writes the lists contiguously at the end of BMD.
+    // The optional directory sits outside the BMD, before the grid.
+    if !sliding.is_empty() {
+        let end = 20 + body.len();
+        for (shape, at, record) in &sliding {
+            let offset = end - lists[*shape..].iter().map(Vec::len).sum::<usize>() + at;
+            body.extend(u32::try_from(offset)?.to_le_bytes());
+            body.extend(record.map(i32::to_le_bytes).concat());
+        }
+        body.extend(u32::try_from(sliding.len())?.to_le_bytes());
+        body.extend(b"SLID");
     }
     let grid = 20 + body.len() as u32;
     let objects = grid + 4 + 1024 * 8;
@@ -1354,6 +1803,46 @@ pub fn block(
     }
     out.extend([0; 4]);
     Ok(out)
+}
+
+#[test]
+fn circular_kerbs_cover_every_cut_tile_and_leave_crossings_intact() {
+    let road = RingRoad {
+        center: [32, 32],
+        radii: [19, 20, 24, 25],
+        crossing_half_width: 4,
+        materials: ["inner", "kerb", "road", "kerb", "outer"].map(String::from),
+    };
+    let mut atlas = Atlas::new();
+    for id in &road.materials {
+        atlas.insert(
+            id.clone(),
+            textures::Surface::new(kenon_core::image::Rgba::new(16, 16)),
+        );
+    }
+    let mut split = 0;
+    for x in 0..64 {
+        for z in 0..64 {
+            let mut mesh = Mesh::default();
+            if !mesh.road_tile(&road, x as f32, z as f32, &atlas) {
+                continue;
+            }
+            split += 1;
+            assert!(!(28..36).contains(&x) && !(28..36).contains(&z));
+            let mut area = 0.;
+            for (p, uv) in mesh.0.values().flatten() {
+                for i in 0..4 {
+                    let a = p[i];
+                    let b = p[(i + 1) % 4];
+                    area += (b[0] - a[0]) * (a[2] + b[2]) / 2.;
+                    assert!((a[0] - x as f32 - uv[i][0] / 16.).abs() < 1e-5);
+                    assert!((a[2] - z as f32 - uv[i][1] / 16.).abs() < 1e-5);
+                }
+            }
+            assert!((area - 1.).abs() < 1e-4, "({x},{z}) area={area}");
+        }
+    }
+    assert!(split > 300);
 }
 
 #[test]

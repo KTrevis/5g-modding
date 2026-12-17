@@ -69,6 +69,17 @@ pub fn load(b: &Bridge) -> Result<Atlas> {
 }
 
 pub fn validate(plan: &Plan, atlas: &Atlas) -> Result<()> {
+    if let Some(road) = &plan.ring_road {
+        for id in &road.materials {
+            if !atlas.get(id).is_some_and(|s| !s.transparent) {
+                return Err(format!(
+                    "Zone {} : revêtement de boulevard inconnu ou transparent {id}",
+                    plan.zone
+                )
+                .into());
+            }
+        }
+    }
     for (field, rows) in [
         ("rows", &plan.rows),
         ("north_approach", &plan.north_approach),

@@ -5,6 +5,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 
 #[derive(Serialize)]
 pub struct View {
+    focus: Option<[f32; 2]>,
     meshes: Vec<Mesh>,
     textures: Vec<(usize, usize, String)>,
 }
@@ -59,7 +60,11 @@ pub fn view(bridge: &Bridge, zone: usize, season: u8, hour: f32) -> Result<View,
             meshes[id].points.push([x, y, z, v.uv[0], v.uv[1], r, g, b]);
         }
     }
-    Ok(View { meshes, textures })
+    Ok(View {
+        meshes,
+        textures,
+        focus: orbit_focus(bridge, zone),
+    })
 }
 
 #[cfg(test)]

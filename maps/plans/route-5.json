@@ -76,7 +76,8 @@
         472,
         0
       ]
-    }
+    },
+    {"at": [15, 34], "width": 4, "kind": "exit", "to": [473, 0]}
   ],
   "rows": [
     ["tree", "grass", "blocked", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "fence", "tree", "grass", "tree", "grass", "tree", "grass"],

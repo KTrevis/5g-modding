@@ -5,9 +5,16 @@ use super::*;
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Door,
+    DoorNorth,
+    DoorEast,
+    DoorWest,
     Exit,
     Up,
     Down,
+    PadUp,
+    PadDown,
+    PadRight,
+    PadLeft,
 }
 
 fn one_tile() -> usize {
@@ -19,17 +26,25 @@ impl Kind {
     fn codes(self) -> [u8; 2] {
         match self {
             Self::Door => [2, 3],
+            Self::DoorNorth | Self::PadDown => [1, 2],
+            Self::PadUp => [2, 2],
+            Self::DoorWest => [3, 2],
+            Self::DoorEast => [4, 2],
             Self::Exit => [1, 1],
-            Self::Up => [3, 2],
-            Self::Down => [4, 2],
+            Self::Up | Self::PadRight => [3, 2],
+            Self::Down | Self::PadLeft => [4, 2],
         }
     }
     fn reverse(self) -> Self {
         match self {
-            Self::Door => Self::Exit,
+            Self::Door | Self::DoorNorth | Self::DoorEast | Self::DoorWest => Self::Exit,
             Self::Exit => Self::Door,
             Self::Up => Self::Down,
             Self::Down => Self::Up,
+            Self::PadUp => Self::PadDown,
+            Self::PadDown => Self::PadUp,
+            Self::PadRight => Self::PadLeft,
+            Self::PadLeft => Self::PadRight,
         }
     }
 }
@@ -39,7 +54,7 @@ impl Kind {
 pub struct Warp {
     pub at: [usize; 2],
     pub kind: Kind,
-    to: [usize; 2],
+    pub(super) to: [usize; 2],
     #[serde(default = "one_tile")]
     pub width: usize,
 }
@@ -82,6 +97,7 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                         matches!(w.kind, Kind::Up | Kind::Down) && back.kind == w.kind.reverse()
                     }
                     (Some(LadderUp | LadderDown), _) | (_, Some(LadderUp | LadderDown)) => false,
+                    _ if w.kind == Kind::Exit => back.kind.reverse() == Kind::Exit,
                     _ => back.kind == w.kind.reverse(),
                 }
             });
@@ -163,13 +179,33 @@ mod tests {
     }
 
     #[test]
+    fn mall_portals_face_the_same_lobby() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let city = &plans[&473];
+        let center = city.mall.unwrap();
+        assert_eq!(city.camera.as_ref().unwrap().orbit, center);
+        let [x, z] = center;
+        let mut exits = std::collections::BTreeSet::new();
+        for at in [[x, z + 15], [x - 1, z - 17], [x - 16, z], [x + 15, z - 1]] {
+            let door = city.warps.iter().find(|w| w.at == at).unwrap();
+            assert_eq!(door.to[0], 481);
+            assert!(exits.insert(door.to[1]));
+        }
+        city.validate().unwrap();
+        plans[&481].validate().unwrap();
+    }
+
+    #[test]
     fn kanto_doors_match_the_visible_thresholds() {
         let plans = pallet_plans();
         validate(&plans).unwrap();
         for plan in plans.values() {
             for door in plan.warps.iter().filter(|w| w.kind == Kind::Door) {
                 let [x, z] = door.at;
-                if plan.rows[z][x].terrain() == CliffEntrance {
+                if plan.mall.is_some_and(|[cx, cz]| [x, z] == [cx, cz + 15])
+                    || plan.rows[z][x].terrain() == CliffEntrance
+                {
                     assert!(!plan.validate().unwrap()[(z + 1) * plan.width() + x]);
                     continue;
                 }
@@ -188,6 +224,9 @@ mod tests {
                     6 => (0., 1.),
                     40985 => (0., 0.8),
                     0 | 42028 => (0., 1.75),
+                    42017 => (0., 1.25),
+                    42530 => (0., 3.),
+                    42654 => (0., 3.75),
                     41247 => (0., 2.25),
                     42146 => (0.5, 3.25),
                     41639 => (1., 3.),
@@ -355,44 +394,108 @@ mod tests {
     }
 
     #[test]
+    fn saffron_gym_requires_a_connected_pad_network() {
+        let mut plans = pallet_plans();
+        validate(&plans).unwrap();
+        let gym = plans.get_mut(&477).unwrap();
+        gym.validate().unwrap();
+        let entrance = gym.warps.iter().position(|w| w.at == [18, 21]).unwrap();
+        let partner = gym.warps[entrance].to[1];
+        assert_eq!(gym.warps[partner].kind.codes(), [4, 2]);
+        assert_eq!(gym.warps[entrance].kind.codes(), [3, 2]);
+        // Isolate the entrance by redirecting both ends to themselves.
+        gym.warps[entrance].to[1] = entrance;
+        gym.warps[partner].to[1] = partner;
+        assert!(gym.validate().is_err());
+    }
+
+    #[test]
     fn mount_moon_galleries_are_reachable_from_route_four() {
         // Follow every walkable tile and both ends of each ladder from the west entrance.
         let plans = pallet_plans();
         assert_eq!(plans[&452].warps[1].to, [455, 0]);
         assert_eq!(plans[&454].warps[0].to, [456, 7]);
         validate(&plans).unwrap();
+        assert_connected(&plans, 455..=457, [455, 0]);
+    }
+
+    #[test]
+    fn silph_floors_are_connected_from_the_lobby() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let mut pads = 0;
+        for zone in 481..=491 {
+            let plan = &plans[&zone];
+            let [_, _, width, height] = plan.room.as_ref().unwrap().bounds;
+            let size = match zone {
+                481..=485 => [36, 20],
+                486..=489 => [31, 17],
+                490 => [17, 17],
+                _ => [17, 18],
+            };
+            assert_eq!([width, height], size);
+            assert_eq!(plans[&494].warps[zone - 481].to[0], zone);
+            pads += plan
+                .warps
+                .iter()
+                .filter(|w| {
+                    (481..=491).contains(&w.to[0])
+                        && matches!(
+                            w.kind,
+                            Kind::PadUp | Kind::PadDown | Kind::PadLeft | Kind::PadRight
+                        )
+                })
+                .count();
+        }
+        assert_eq!(pads, 34);
+        assert_connected(&plans, (481..=491).chain([494]), [481, 0]);
+    }
+
+    fn assert_connected(
+        plans: &BTreeMap<usize, Plan>,
+        zones: impl Iterator<Item = usize>,
+        start: [usize; 2],
+    ) {
+        let zones: std::collections::BTreeSet<_> = zones.collect();
         let mut free = std::collections::BTreeSet::new();
         let mut links = BTreeMap::<_, Vec<_>>::new();
         let approach = |zone: usize, index: usize| {
             let w = &plans[&zone].warps[index];
             let [x, z] = w.at;
             match w.kind {
-                Kind::Exit => (zone, x, z - 1),
-                Kind::Up => (zone, x - 1, z),
-                Kind::Down => (zone, x + 1, z),
-                Kind::Door => (zone, x, z + 1),
+                Kind::Exit | Kind::PadDown => (zone, x + w.width / 2, z - 1),
+                Kind::Up | Kind::PadRight => (zone, x - 1, z),
+                Kind::Down | Kind::PadLeft => (zone, x + 1, z),
+                Kind::Door | Kind::PadUp => (zone, x, z + 1),
+                Kind::DoorNorth => (zone, x, z - 1),
+                Kind::DoorEast => (zone, x + 1, z),
+                Kind::DoorWest => (zone, x - 1, z),
             }
         };
-        for zone in 455..=457 {
+        for &zone in &zones {
             let p = &plans[&zone];
             for (i, blocked) in p.validate().unwrap().into_iter().enumerate() {
                 if !blocked {
                     free.insert((zone, i % p.width(), i / p.width()));
                 }
             }
+            for npc in &p.npcs {
+                free.remove(&(zone, npc.at[0], npc.at[1]));
+            }
             for (i, w) in p.warps.iter().enumerate() {
                 let [dest, idx] = w.to;
+                if !zones.contains(&dest) {
+                    continue;
+                }
                 links
                     .entry(approach(zone, i))
                     .or_default()
                     .push(approach(dest, idx));
             }
         }
-        let east = approach(454, 0);
-        free.insert(east);
-        let mut todo = vec![approach(455, 0)];
+        let mut todo = vec![approach(start[0], start[1])];
         while let Some(tile @ (zone, x, z)) = todo.pop() {
-            if !free.remove(&tile) || tile == east {
+            if !free.remove(&tile) {
                 continue;
             }
             todo.extend([
