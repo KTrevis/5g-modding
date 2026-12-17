@@ -287,16 +287,103 @@ impl Mesh {
         }
     }
 
+    fn pipe(&mut self, [left, right, row]: [usize; 3]) {
+        let (l, r, z) = (left as f32 + 0.5, right as f32 + 0.5, row as f32);
+        // Taper the collars into the tube. Both ends terminate inside the machines.
+        let profile = [
+            (l, 0.31),
+            (l + 1., 0.31),
+            (l + 1.0625, 0.375),
+            (l + 1.25, 0.375),
+            (l + 1.3125, 0.25),
+            (r - 1.3125, 0.25),
+            (r - 1.25, 0.375),
+            (r - 1.0625, 0.375),
+            (r - 1., 0.31),
+            (r, 0.31),
+        ];
+        for i in 0..8 {
+            let point = |(x, radius): (f32, f32), side: usize| {
+                let angle = (side as f32 - 2.) * std::f32::consts::FRAC_PI_4;
+                [x, 2.25 + radius * angle.sin(), z + radius * angle.cos()]
+            };
+            let v = (i * 2) as f32;
+            for (j, pair) in profile.windows(2).enumerate() {
+                let u = if j == 4 { 0. } else { 16. };
+                self.0.entry(btx::PIPE.into()).or_default().push((
+                    [
+                        point(pair[0], i),
+                        point(pair[1], i),
+                        point(pair[1], i + 1),
+                        point(pair[0], i + 1),
+                    ],
+                    [[u, v], [u + 16., v], [u + 16., v + 2.], [u, v + 2.]],
+                ));
+            }
+        }
+    }
+
+    fn hedge(&mut self, rows: &[Row], x: usize, z: usize) {
+        let joined = |x: usize, z: usize| {
+            rows.get(z)
+                .and_then(|row| row.get(x))
+                .is_some_and(|t| t.terrain() == Hedge)
+        };
+        // Every tile sharing a vertex must compute the same bevel, even at a bend
+        // or across a block boundary. Pull the crown towards the occupied cells.
+        let crown = |[x, z]: [usize; 2]| {
+            let west = x.wrapping_sub(1);
+            let north = z.wrapping_sub(1);
+            let [nw, ne, sw, se] = [
+                joined(west, north),
+                joined(x, north),
+                joined(west, z),
+                joined(x, z),
+            ]
+            .map(i32::from);
+            let inset = |v: i32| v.signum() as f32 * 0.1875;
+            [
+                x as f32 + inset(ne + se - nw - sw),
+                0.875,
+                z as f32 + inset(sw + se - nw - ne),
+            ]
+        };
+        let corners = [[x, z + 1], [x + 1, z + 1], [x + 1, z], [x, z]];
+        let top = corners.map(crown);
+        self.0
+            .entry("ki02bx".into())
+            .or_default()
+            .push((top, [[8., 24.], [24., 24.], [24., 8.], [8., 8.]]));
+        for (i, (dx, dz)) in [(0, 1), (1, 0), (0, -1), (-1, 0)].into_iter().enumerate() {
+            if joined(x.wrapping_add_signed(dx), z.wrapping_add_signed(dz)) {
+                continue;
+            }
+            let j = (i + 1) % 4;
+            let [l, t] = corners[i].map(|v| v as f32);
+            let [r, u] = corners[j].map(|v| v as f32);
+            let edge = [[l, 0.625, t], [r, 0.625, u]];
+            self.quad(
+                "mori01a",
+                [[l, 0., t], [r, 0., u], edge[1], edge[0]],
+                16.,
+                10.,
+            );
+            self.quad("mori01a", [edge[0], edge[1], top[j], top[i]], 16., 5.);
+        }
+    }
+
     fn tree(&mut self, x: f32, z: f32, width: f32) {
+        let depth = width.min(2.);
+        let scale = if width == 1. { 0.3 } else { 1. };
         // Crossed vertical sheets and horizontal crowns, like ki02 on Route 1.
         for (mat, y) in [("ki02c", 0.0625), ("ki02bx", 1.375), ("ki02dx", 2.90625)] {
             self.quad(
                 mat,
                 [
-                    [x, y, z + 2.],
-                    [x + width, y, z + 2.],
-                    [x + width, y, z],
-                    [x, y, z],
+                    [x, y * scale, z + depth],
+                    [x + width, y * scale, z + depth],
+                    [x + width, y * scale, z],
+                    [x, y * scale, z],
                 ],
                 32.,
                 32.,
@@ -305,10 +392,10 @@ impl Mesh {
         self.quad(
             "ki02ax",
             [
-                [x, 0., z + 1.],
-                [x + width, 0., z + 1.],
-                [x + width, 3.5, z + 1.],
-                [x, 3.5, z + 1.],
+                [x, 0., z + depth / 2.],
+                [x + width, 0., z + depth / 2.],
+                [x + width, 3.5 * scale, z + depth / 2.],
+                [x, 3.5 * scale, z + depth / 2.],
             ],
             32.,
             64.,
@@ -317,13 +404,78 @@ impl Mesh {
             "ki02ax",
             [
                 [x + width / 2., 0., z],
-                [x + width / 2., 0., z + 2.],
-                [x + width / 2., 3.5, z + 2.],
-                [x + width / 2., 3.5, z],
+                [x + width / 2., 0., z + depth],
+                [x + width / 2., 3.5 * scale, z + depth],
+                [x + width / 2., 3.5 * scale, z],
             ],
             32.,
             64.,
         );
+    }
+
+    // hashi01a contains a post cap, a dark beam and a board with a nail at the left.
+    fn timber(&mut self, points: [Point; 4], [u, v, w, h]: [f32; 4]) {
+        self.0
+            .entry("hashi01a".into())
+            .or_default()
+            .push((points, [[u, v + h], [u + w, v + h], [u + w, v], [u, v]]));
+    }
+
+    fn bridge_deck(&mut self, row: &Row, x: usize, end: usize, z: f32) {
+        let rail = |i| row.get(i).is_some_and(|c: &Cell| c.terrain() == Fence);
+        let left = x as f32 - if rail(x.wrapping_sub(1)) { 0.5 } else { 0. };
+        let right = end as f32 + if rail(end) { 0.5 } else { 0. };
+        let mid = (left + right) * 0.5;
+        let y = 0.03125;
+        for back in [z, z + 0.5] {
+            let front = back + 0.5;
+            for (a, b, u, w) in [(left, mid, 11., 21.), (mid, right, 32., -21.)] {
+                self.timber(
+                    [[a, y, front], [b, y, front], [b, y, back], [a, y, back]],
+                    [u, 0., w, 16.],
+                );
+            }
+        }
+    }
+
+    fn bridge_rail(&mut self, rows: &[Row], x: usize, z: usize) {
+        let mid = x as f32 + 0.5;
+        let back = z as f32;
+        let front = back + 1.;
+        let (l, r) = (mid - 0.09375, mid + 0.09375);
+        let y = 11. / 16.;
+        // The beam runs to the cell edge, at the same height as the bank fence.
+        self.timber(
+            [[l, y, front], [r, y, front], [r, y, back], [l, y, back]],
+            [7., 0., 4., 16.],
+        );
+        for (a, b, c) in [(l, back, front), (r, front, back)] {
+            self.timber(
+                [[a, y - 0.1875, b], [a, y - 0.1875, c], [a, y, c], [a, y, b]],
+                [11., 0., 21., 16.],
+            );
+        }
+        let continues = |row: usize| rows.get(row).is_some_and(|r| bridge_side(r, x));
+        let mut post = |start: f32| {
+            let (l, r) = (mid - 0.125, mid + 0.125);
+            let stop = start + 0.25;
+            let corners = [[l, stop], [r, stop], [r, start], [l, start]];
+            self.timber(corners.map(|[x, z]| [x, 0.875, z]), [0., 0., 6., 6.]);
+            for i in 0..4 {
+                let [a, b] = corners[i];
+                let [c, d] = corners[(i + 1) % 4];
+                self.timber(
+                    [[a, 0., b], [c, 0., d], [c, 0.875, d], [a, 0.875, b]],
+                    [6., 0., 5., 16.],
+                );
+            }
+        };
+        if z % 2 == 0 || !continues(z.wrapping_sub(1)) {
+            post(back);
+        }
+        if !continues(z + 1) {
+            post(front - 0.25);
+        }
     }
 
     fn fence(&mut self, [x, z]: [f32; 2], [u, v]: [f32; 2]) {
@@ -760,6 +912,13 @@ fn ledge_corner(rows: &[Row], x: usize, z: usize) -> Option<Terrain> {
     }
 }
 
+fn bridge_side(row: &Row, x: usize) -> bool {
+    row[x].terrain() == Fence
+        && [x.wrapping_sub(1), x + 1]
+            .into_iter()
+            .any(|i| row.get(i).is_some_and(|cell| cell.terrain() == BridgeTile))
+}
+
 fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
     let mut m = Mesh::default();
 
@@ -828,25 +987,37 @@ fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
                         );
                     }
                 }
+                BridgeTile => m.bridge_deck(row, x, end, top),
+                Fence if end == x + 1 && bridge_side(row, x) => m.bridge_rail(rows, x, z),
                 Fence => {
                     let adjacent = |col: usize| {
                         let north = z > 0 && rows[z - 1][col].terrain() == Fence;
                         let south = rows.get(z + 1).is_some_and(|r| r[col].terrain() == Fence);
                         (north, south)
                     };
-                    // Join perpendicular rails at the centre of each corner.
-                    let horizontal = end - x > 1;
-                    if horizontal || adjacent(x) == (false, false) {
-                        let inset = |col| {
-                            if adjacent(col) == (false, false) {
+                    // The run is clipped to this block. Only inset a true endpoint,
+                    // never a rail continuing into the neighbouring block.
+                    let before = x.checked_sub(1).map(|i| row[i].terrain());
+                    let after = row.get(end).map(Cell::terrain);
+                    let (north, south) = adjacent(x);
+                    let bank = end == x + 1
+                        && north != south
+                        && bridge_side(&rows[if north { z - 1 } else { z + 1 }], x);
+                    let continues = |tile| tile == Some(Fence) || (bank && tile == Some(Water));
+                    let west = continues(before);
+                    let east = continues(after);
+                    let horizontal = end - x > 1 || west || east;
+                    if horizontal || (!north && !south) {
+                        let inset = |col, connected: bool| {
+                            if connected || adjacent(col) == (false, false) {
                                 0.
                             } else {
                                 0.5
                             }
                         };
                         m.fence(
-                            [left + inset(x), top + 0.5],
-                            [left + w - inset(end - 1), top + 0.5],
+                            [left + inset(x, west), top + 0.5],
+                            [left + w - inset(end - 1, east), top + 0.5],
                         );
                     }
                     for col in x..end {
@@ -895,6 +1066,16 @@ fn geometry(rows: &[Row], [first, start]: [usize; 2], atlas: &Atlas) -> Mesh {
                     }
                 }
                 Cave => m.cave(left, top),
+                Hedge => {
+                    for col in x..end {
+                        m.hedge(rows, col, z);
+                    }
+                }
+                Shrub => {
+                    for col in x..end {
+                        m.tree(col as f32, top, 1.);
+                    }
+                }
                 Tree | ForestTree => {
                     for col in x..end {
                         m.tree(col as f32, top, if tile == ForestTree { 3. } else { 2. })
@@ -1055,6 +1236,9 @@ pub fn block(
             let back = if row == 0 { z - WALL_INSET } else { front - 1. };
             m.wall_panel(&r.wall, [x, front], [x, back]);
             m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
+        }
+        for &pipe in &r.pipes {
+            m.pipe(pipe);
         }
         for panel in &r.panels {
             let [x, z] = panel.at.map(|v| v as f32);
@@ -1533,4 +1717,141 @@ fn cave_has_a_solid_footprint_and_a_south_opening() {
             .iter()
             .any(|(face, _)| face.iter().all(|p| p[2] < 11.))
     );
+}
+
+#[test]
+fn shrub_fits_one_cell_at_block_edge() {
+    let mut plan = Plan::blank();
+    plan.rows[31][30] = Cell::Auto(Grass);
+    plan.rows[30][31] = Cell::Auto(Grass);
+    plan.rows[31][31] = Cell::Auto(Shrub);
+    let collision = plan.validate().unwrap();
+    assert!(collision[1023] && !collision[1022] && !collision[991]);
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
+    for (points, _) in &mesh.0["ki02ax"] {
+        for &[x, y, z] in points {
+            assert!((31.0..=32.0).contains(&x) && (31.0..=32.0).contains(&z));
+            assert!(y <= 1.1);
+        }
+    }
+}
+
+#[test]
+fn hedge_turns_across_the_route_boundary_without_a_gap() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    for (x, z) in [(31, 12), (32, 12), (32, 13)] {
+        rows[z][x] = Cell::Auto(Hedge);
+    }
+    let mut m = Mesh::default();
+    m.hedge(&rows, 31, 12);
+    m.hedge(&rows, 32, 12);
+    m.hedge(&rows, 32, 13);
+    let roofs = &m.0["ki02bx"];
+    assert_eq!(roofs[0].0[1], roofs[1].0[0]);
+    assert_eq!(roofs[0].0[2], roofs[1].0[3]);
+    assert_eq!(roofs[1].0[0], roofs[2].0[3]);
+    assert_eq!(roofs[1].0[1], roofs[2].0[2]);
+    assert_eq!(m.0["mori01a"].len(), 8 * 2);
+}
+
+#[test]
+fn cottage_pipe_spans_the_machines_without_blocking_the_floor() {
+    let source = include_str!("../../../../../maps/plans/route-25-maison.json");
+    let mut plan: Plan = serde_json::from_str(source).unwrap();
+    plan.expand_room().unwrap();
+    let before = plan.validate().unwrap();
+    let pipe = plan.room.as_ref().unwrap().pipes[0];
+    let mut m = Mesh::default();
+    m.pipe(pipe);
+    let faces = &m.0[btx::PIPE];
+    assert!(
+        faces
+            .iter()
+            .all(|(points, _)| points.iter().all(|p| p[1] > 1.8))
+    );
+    for machine in plan.props.iter().filter(|p| p.model == 32936) {
+        assert!(
+            faces
+                .iter()
+                .any(|(points, _)| points.iter().any(|p| p[0] == machine.at[0]))
+        );
+    }
+    plan.rows.clear();
+    plan.room.as_mut().unwrap().pipes.clear();
+    plan.expand_room().unwrap();
+    assert_eq!(before, plan.validate().unwrap());
+    for bad in [[5, 7, 5], [12, 5, 5], [5, 17, 5], [5, 12, 12]] {
+        plan.rows.clear();
+        plan.room.as_mut().unwrap().pipes = vec![bad];
+        assert!(plan.expand_room().is_err());
+    }
+}
+
+#[test]
+fn bridge_deck_meets_both_rails_and_turns_at_the_bank() {
+    let mut plan = Plan::blank();
+    plan.rows[5][6] = Cell::Auto(Water);
+    plan.rows[5][7] = Cell::Auto(Fence);
+    for row in &mut plan.rows[6..10] {
+        row[7] = Cell::Auto(Fence);
+        row[8..11].fill(Cell::Auto(BridgeTile));
+        row[11] = Cell::Auto(Fence);
+    }
+    let blocked = plan.validate().unwrap();
+    assert_eq!(
+        &blocked[6 * 32 + 7..6 * 32 + 12],
+        &[true, false, false, false, true]
+    );
+    let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
+    let wood = &mesh.0["hashi01a"];
+    for x in [7.5, 11.5] {
+        for z in [6., 10.] {
+            assert!(wood.iter().any(|(face, _)| face.contains(&[x, 0.03125, z])));
+            assert!(
+                wood.iter()
+                    .any(|(face, _)| face.contains(&[x - 0.09375, 11. / 16., z]))
+            );
+        }
+    }
+    let bank = &mesh.0["saku01a"];
+    assert_eq!(bank[0].0[0], [7., 0., 5.5]);
+    assert_eq!(bank[0].0[1], bank[2].0[0]);
+    assert_eq!(bank[2].0[1], [7.5, 0., 6.]);
+}
+
+#[test]
+fn fence_corners_and_junctions_match_on_both_sides_of_a_block_seam() {
+    // At the cottage the corner is the last column of the western block.
+    // Mirror it and also exercise a rail that continues through a junction.
+    for corner in [31, 32] {
+        for branch in [false, true] {
+            let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+            rows[26][corner] = Cell::Auto(Fence);
+            rows[27][31] = Cell::Auto(Fence);
+            rows[27][32] = Cell::Auto(Fence);
+            if branch {
+                rows[27][if corner == 31 { 30 } else { 33 }] = Cell::Auto(Fence);
+            }
+            let mut spans = Vec::new();
+            for first in [0, 32] {
+                let mesh = geometry(&rows, [first, 0], &Atlas::new());
+                for pair in mesh.0["saku01a"].chunks_exact(2) {
+                    let [a, b, _, _] = pair[0].0;
+                    if a[2] == b[2] {
+                        assert_eq!(a[2], 27.5);
+                        spans.push((a[0] + first as f32, b[0] + first as f32));
+                    } else if a[2] == 27. {
+                        assert_eq!(b[2], 27.5);
+                    }
+                }
+            }
+            let expected = match (corner, branch) {
+                (31, false) => [(31.5, 32.), (32., 33.)],
+                (32, false) => [(31., 32.), (32., 32.5)],
+                (31, true) => [(30., 32.), (32., 33.)],
+                _ => [(31., 32.), (32., 34.)],
+            };
+            assert_eq!(spans, expected);
+        }
+    }
 }

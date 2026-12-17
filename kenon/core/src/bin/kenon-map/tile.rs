@@ -11,6 +11,7 @@ pub enum Terrain {
     TallGrass,
     Water,
     Fence,
+    Bridge,
     Blocked,
     Ledge,
     PathLedge,
@@ -26,6 +27,8 @@ pub enum Terrain {
     EastLedge,
     Tree,
     ForestTree,
+    Shrub,
+    Hedge,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
