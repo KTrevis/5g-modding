@@ -39,3 +39,6 @@
 154 = Cycles d’Azuria
 155 = Maison sud d’Azuria
 156 = Maison est d’Azuria
+157 = Route 24
+158 = Route 25
+159 = Maison de Léo

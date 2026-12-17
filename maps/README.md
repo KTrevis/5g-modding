@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite** ou sur **Azuria**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -39,12 +39,19 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 
 ### Azuria
 
-[Azuria](plans/azuria.json), zone 458, commence en [64, 0]. Le bloc 687 contient la fin de la Route 4 et le quartier ouest. Le bloc 700 complète la ville. La limite de zone précède les maisons de 24 cases. Les coordonnées de la Route 4 restent inchangées.
+[Azuria](plans/azuria.json), zone 458, commence en [64, 64]. Le bloc 687 contient la fin de la Route 4 et le quartier ouest. Le bloc 700 complète la ville. La limite de zone précède les maisons de 24 cases. La Route 4 Est commence en [0, 64].
 
-- La maison au jardin (459) et la maison cambriolée (461) ont une porte arrière. La seconde donne sur le chemin est. Les routes 5, 9 et 24 restent à construire.
+- La maison au jardin (459) et la maison cambriolée (461) ont une porte arrière. La seconde donne sur le chemin est. Les routes 5 et 9 restent à construire.
 - Les maisons nord (460), ouest (462), sud (466) et est (467) ont chacune une entrée. Le Centre Pokémon (463) regroupe les soins et la boutique. La maison est remplace la boutique indépendante.
 - Dans [l’arène](plans/azuria-arene.json) (464), les rectangles de `room.pools` indiquent les bassins en [x, z, largeur, profondeur]. Ils bloquent la marche. Avec `km_pool` au sol et sur les murs, l’eau est à ⅜ de case sous les passerelles. Chaque entrée de `room.pool_ladders` désigne une case d’eau [x, z] contre le bord nord ou sud. Les échelles sont décoratives. Les personnages et les vélos du [magasin de cycles](plans/azuria-cycles.json) (465) sont décoratifs. Les combats, le badge et la vente de vélos restent à faire.
 - Le plan extérieur suit l’atlas local Rouge Feu et Vert Feuille, avec une case de 16 pixels et une origine à [4016, 720] pour le bloc 687. L’atlas fournit aussi l’arène et le magasin de cycles. Le mobilier des maisons reprend les modèles d’Argenta et de Jadielle.
+
+### Routes 24 et 25
+
+- Depuis Azuria, traverse le pont de la [Route 24](plans/route-24.json) (468) vers le nord. Tourne à droite après la haie. Sur la [Route 25](plans/route-25.json) (469), contourne les buissons pour rejoindre la [maison de Léo](plans/route-25-maison.json) (470). Le terrain `shrub` représente un buisson isolé. Les cases `hedge` forment une haie continue, y compris à la jonction des routes. Les deux terrains bloquent la marche.
+- Le terrain `bridge` forme le plancher du pont nord-sud. Les cases `fence` de chaque côté servent de garde-corps. Le pont conserve trois cases praticables entre la Route 24 et Azuria.
+- Les plans suivent l’atlas Rouge Feu et Vert Feuille. La ligne 19 correspond au bord nord de l’atlas. Les colonnes de départ correspondent aux pixels 4016 et 5040. La séparation entre les zones suit la limite des blocs Kenon. Les machines de la maison sont décoratives. Chaque entrée de `room.pipes` relie deux machines en hauteur sans modifier les collisions. Indique les colonnes gauche et droite, puis la ligne commune, comme dans `[5, 12, 5]`. Les combats et la quête de Léo restent à faire.
+- L’ajout de ces routes décale Azuria et la Route 4 Est de 64 cases vers le sud dans la matrice 281. Avant de mettre à jour une ancienne partie, sauvegarde dans un intérieur pour éviter de reprendre au mauvais endroit.
 
 ### Mont Sélénite
 

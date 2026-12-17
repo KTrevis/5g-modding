@@ -407,11 +407,11 @@
       685,
       686
     ],
-    "debug_warp": "454 72 0 248 1",
+    "debug_warp": "454 72 0 1272 1",
     "matrix": 281,
     "name": "Route 4 - Est",
     "origin_x": 0,
-    "origin_z": 0,
+    "origin_z": 64,
     "spawn": [
       4,
       15
@@ -477,11 +477,11 @@
       687,
       700
     ],
-    "debug_warp": "458 1608 0 296 1",
+    "debug_warp": "458 1608 0 1320 1",
     "matrix": 281,
     "name": "Azuria",
     "origin_x": 64,
-    "origin_z": 0,
+    "origin_z": 64,
     "spawn": [
       36,
       18
@@ -622,5 +622,56 @@
       9
     ],
     "zone": 467
+  },
+  {
+    "chunks": [
+      710,
+      711,
+      712,
+      713
+    ],
+    "debug_warp": "468 1672 0 936 1",
+    "matrix": 281,
+    "name": "Route 24",
+    "origin_x": 64,
+    "origin_z": 0,
+    "spawn": [
+      40,
+      58
+    ],
+    "zone": 468
+  },
+  {
+    "chunks": [
+      714,
+      715,
+      716,
+      717
+    ],
+    "debug_warp": "469 2088 0 488 1",
+    "matrix": 281,
+    "name": "Route 25",
+    "origin_x": 128,
+    "origin_z": 0,
+    "spawn": [
+      2,
+      30
+    ],
+    "zone": 469
+  },
+  {
+    "chunks": [
+      718
+    ],
+    "debug_warp": "470 152 0 168 1",
+    "matrix": 297,
+    "name": "Maison de Léo",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      10
+    ],
+    "zone": 470
   }
 ]

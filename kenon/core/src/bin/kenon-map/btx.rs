@@ -123,6 +123,7 @@ pub fn rebind(data: &mut [u8], mut bind: impl FnMut(&str) -> Result<String>) -> 
 
 pub const PANELS: &str = "km_panels";
 
+pub const PIPE: &str = "km_pipe";
 pub const POOL: &str = "km_pool";
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -139,6 +140,7 @@ impl Pack {
         match id {
             PANELS => self.panels(),
             POOL => self.pool(),
+            PIPE => self.pipe(),
             _ => unreachable!(),
         }
     }
@@ -282,19 +284,42 @@ impl Pack {
                 };
             }
         }
+        let colors: [u16; 16] = [
+            0x2946, 0x6f35, 0x44e7, 0x4bf6, 0x2b65, 0x1afc, 0x1b9f, 0x73ff, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        self.sheet(PANELS, pixels, colors);
+    }
+
+    // One stripe per octagonal face. The right half shades the steel couplings.
+    fn pipe(&mut self) {
+        let mut pixels = [0; 32 * 16];
+        for (row, shade) in [1, 2, 3, 5, 6, 4, 2, 1].into_iter().enumerate() {
+            for y in 2 * row..2 * row + 2 {
+                pixels[y * 32..y * 32 + 16].fill(shade);
+                pixels[y * 32 + 16..y * 32 + 32].fill(shade + 6);
+            }
+        }
+        self.sheet(
+            PIPE,
+            pixels,
+            [
+                0, 0x31a3, 0x3e27, 0x4acf, 0x5773, 0x63d9, 0x77fe, 0x2525, 0x3989, 0x4a2e, 0x5ab2,
+                0x6736, 0x779c, 0, 0, 0,
+            ],
+        );
+    }
+
+    fn sheet(&mut self, id: &str, pixels: [u8; 512], colors: [u16; 16]) {
         let data = pixels.chunks_exact(2).map(|p| p[0] | p[1] << 4).collect();
         self.images.insert(
-            PANELS.into(),
+            id.into(),
             RawTexture {
                 params: [0xa0, 0x0c, 32, 0x80, 0, 0x80],
                 data,
             },
         );
-        let colors: [u16; 16] = [
-            0x2946, 0x6f35, 0x44e7, 0x4bf6, 0x2b65, 0x1afc, 0x1b9f, 0x73ff, 0, 0, 0, 0, 0, 0, 0, 0,
-        ];
         self.colors.insert(
-            format!("{PANELS}_pl"),
+            format!("{id}_pl"),
             RawPalette {
                 params: [0; 2],
                 data: colors.into_iter().flat_map(u16::to_le_bytes).collect(),

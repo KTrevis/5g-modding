@@ -24,9 +24,9 @@ use textures::Atlas;
 use tile::{
     Cell, Row,
     Terrain::{
-        Blocked, Cave, CaveRim, CaveWall, Cliff, CliffEntrance, EastLedge, Fence, Flowers,
-        ForestTree, Grass, LadderDown, LadderUp, Ledge, Path as PathTile, PathLedge, TallGrass,
-        Tree, UpperCliff, Water, WestLedge,
+        Blocked, Bridge as BridgeTile, Cave, CaveRim, CaveWall, Cliff, CliffEntrance, EastLedge,
+        Fence, Flowers, ForestTree, Grass, Hedge, LadderDown, LadderUp, Ledge, Path as PathTile,
+        PathLedge, Shrub, TallGrass, Tree, UpperCliff, Water, WestLedge,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -106,6 +106,9 @@ struct Partitions {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Room {
+    // Left and right endpoint columns, then row, in room coordinates.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pipes: Vec<[usize; 3]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pools: Vec<[usize; 4]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -204,6 +207,7 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
+                    .chain((!r.pipes.is_empty()).then_some(btx::PIPE))
                     .chain((!r.panels.is_empty()).then_some(btx::PANELS))
                     .chain(
                         r.partitions
@@ -263,6 +267,16 @@ impl Plan {
                 for row in &mut self.rows[b..b + depth] {
                     row[a..a + width].fill(Cell::Auto(Blocked));
                 }
+            }
+        }
+        for &[left, right, row] in &r.pipes {
+            if left < x
+                || right >= x + w
+                || right <= left
+                || right - left < 3
+                || !(z..z + h).contains(&row)
+            {
+                return Err("Tuyau hors de la pièce ou trop court pour les raccords".into());
             }
         }
         for &[a, b, width, depth] in &r.pools {
@@ -371,11 +385,10 @@ impl Plan {
         for (z, row) in self.rows.iter().enumerate() {
             for (x, tile) in row.iter().enumerate() {
                 match tile.terrain() {
-                    Grass | PathTile | Flowers | TallGrass => {}
-                    Water | Fence | WestLedge | EastLedge | Cliff | UpperCliff | CliffEntrance
-                    | CaveWall | CaveRim | LadderUp | LadderDown | Blocked | Ledge | PathLedge => {
-                        mark(x, z)?
-                    }
+                    Grass | BridgeTile | PathTile | Flowers | TallGrass => {}
+                    Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff | UpperCliff
+                    | CliffEntrance | CaveWall | CaveRim | LadderUp | LadderDown | Blocked
+                    | Ledge | PathLedge => mark(x, z)?,
                     Tree | ForestTree | Cave => {
                         let (width, depth) = match tile.terrain() {
                             Cave => (8, 6),
@@ -1097,7 +1110,7 @@ fn run() -> Result<()> {
             for plan in plans.values() {
                 for id in plan.textures() {
                     if !atlas.contains_key(id) {
-                        if matches!(id, btx::PANELS | btx::POOL) {
+                        if matches!(id, btx::PANELS | btx::POOL | btx::PIPE) {
                             atlas.insert(id.to_string(), textures::Surface::new(btx::preview(id)?));
                         } else if let Some(img) = maprender::imported_ground(&b, id) {
                             atlas.insert(id.to_string(), textures::Surface::new(img));
