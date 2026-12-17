@@ -24,7 +24,10 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
         pack.palette(&template, i, &p.name)?;
     }
     for &id in ids {
-        if matches!(id, btx::PANELS | btx::POOL | btx::PIPE) {
+        if matches!(
+            id,
+            btx::PANELS | btx::POOL | btx::PIPE | btx::MALL | btx::LIFT
+        ) {
             pack.generated(id);
             continue;
         }
@@ -233,8 +236,10 @@ pub fn prepare(
                 .iter()
                 .any(|m| m.static_pose || props::unpack_model(m.model).is_some())
                 || p.textures().any(|s| {
-                    matches!(s, btx::PANELS | btx::POOL | btx::PIPE)
-                        || maprender::ground_slot(s).is_some()
+                    matches!(
+                        s,
+                        btx::PANELS | btx::POOL | btx::PIPE | btx::MALL | btx::LIFT
+                    ) || maprender::ground_slot(s).is_some()
                 })
         });
         if !custom {
@@ -249,8 +254,10 @@ pub fn prepare(
             .iter()
             .flat_map(|p| p.textures())
             .filter(|id| {
-                matches!(*id, btx::PANELS | btx::POOL | btx::PIPE)
-                    || maprender::ground_slot(id).is_some()
+                matches!(
+                    *id,
+                    btx::PANELS | btx::POOL | btx::PIPE | btx::MALL | btx::LIFT
+                ) || maprender::ground_slot(id).is_some()
             })
             .collect();
         let models: BTreeSet<_> = group

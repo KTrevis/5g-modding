@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 5**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 5**, sur **Safrania**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -49,7 +49,18 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 ### Route 5
 
 - Depuis le sud d’Azuria, prends le passage central de la [Route 5](plans/route-5.json) (471). Franchis les quatre premiers rebords pour atteindre la [Pension](plans/route-5-pension.json) (472). Saute le dernier rebord pour rejoindre les allées de retour vers Azuria.
-- Le plan suit l’atlas Rouge Feu et Vert Feuille à partir de [4416, 1312], à raison de 16 pixels par case. Les deux premières lignes rejoignent les ouvertures de la clôture d’Azuria. La Pension se visite. La garde de Pokémon, le souterrain vers la Route 6 et le passage vers Safrania restent à faire.
+- Le plan suit l’atlas Rouge Feu et Vert Feuille à partir de [4416, 1312], à raison de 16 pixels par case. Les deux premières lignes rejoignent les ouvertures de la clôture d’Azuria. La Pension se visite. Le poste de garde au sud mène à Safrania. La garde de Pokémon et le souterrain vers la Route 6 restent à faire.
+
+### Safrania
+
+- Rejoins [Safrania](plans/safrania.json) (473) par la Route 5. Les trois autres routes restent fermées. Cette adaptation conserve les lieux de Rouge Feu et Vert Feuille autour d’un boulevard circulaire. La tour de la Sylphe occupe le centre [32, 32].
+- Les quatre entrées de la Sylphe donnent sur le même [hall](plans/safrania-sylphe-1.json) (481). Dans Eidos, les deux vitres coulissent à ton approche et se referment quand tu t’éloignes. La vue statique de Kenon montre les portes fermées. Tu peux entrer d’un côté et ressortir de l’autre.
+- Avec Eidos recompilé, maintiens gauche ou droite depuis [32, 52] pour suivre le boulevard. Haut rapproche de la tour et bas en éloigne. Les commandes habituelles reviennent à l’intérieur. Dans la vue 3D de Kenon, fais glisser avec le bouton droit pour tourner autour de la tour.
+- Au nord, visite la maison de la Copieuse et sa chambre (474 et 475), le dojo (476) et, à l’est, l’arène (477). Les dalles relient les neuf salles de l’arène. Marche vers une dalle depuis le côté libre. Les personnages sont décoratifs. Les combats, les récompenses et le scénario restent à faire.
+- Le club et les deux maisons occupent les zones 478 à 480. La maison 479 remplace la boutique. Le Centre Pokémon (492) regroupe soins et achats. La maison de M. Psy (493) se trouve au sud-est.
+- La Sylphe (481 à 491) reprend les onze niveaux de Rouge Feu et Vert Feuille. Les neuf premiers occupent chacun deux blocs 5G. Le mobilier et les paliers sont adaptés aux modèles 5G. Les portes à carte magnétique restent ouvertes.
+- Au fond de chaque niveau, marche vers la droite pour monter les escaliers et vers la gauche pour descendre. Pour entrer dans [l’ascenseur](plans/safrania-sylphe-ascenseur.json) (494), aborde la dalle bleue par la gauche du rez-de-chaussée au 5e étage et par la droite du 6e au 10e. Dans la cabine, marche vers le numéro voulu. Les niveaux 0 à 5 sont à gauche, de bas en haut, et les niveaux 6 à 10 à droite, de haut en bas.
+- Les 17 paires de téléporteurs relient les pièces isolées. Aborde les dalles par le côté libre. Dans l’aile ouest du 6e étage, marche vers le bas pour rejoindre le 10e étage. Marche vers le haut pour revenir.
 
 ### Routes 24 et 25
 
@@ -95,7 +106,7 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 - Dans `props`, `"passable": true` conserve les collisions du sol sous un objet. Les entrées de `npcs` indiquent le numéro de sprite et la case locale du personnage immobile. Pour poser un sprite sur un meuble bloquant, renseigne `elevation` en cases. Aucun dialogue n’est associé à ces personnages.
 - Le Prof. Chen utilise la [planche fournie](https://img.xooimage.com/files47/7/0/d/prof-chen-1dab414.png), conservée dans [plans/prof-chen.png](plans/prof-chen.png). Le champ `sheet` désigne un PNG placé à côté du plan. Pour Chen, la planche transparente mesure 256 × 256 pixels. Les quatre lignes correspondent aux vues de face, de gauche, de droite et de dos. Le compilateur utilise les colonnes 1, 2 et 4 de chaque ligne et ajoute une texture au jeu. Le code 203 était libre sur la version Noir/Blanc testée.
 - Le rival du laboratoire utilise la [planche de Blue extraite par ChrisX698](plans/rival-blue.png), code 202. Le compilateur lit les douze poses en haut à gauche du PNG de 191 × 254 pixels et rend le fond blanc transparent. Le fichier source conserve les illustrations de combat et le crédit.
-- Dans `warps`, `at` donne la case locale et `to` contient le numéro de zone et l’indice du passage de retour, compté depuis zéro. Associe une porte bloquée (`door`) à une sortie libre (`exit`), ou une montée (`up`) à une descente (`down`). Pour une sortie sur plusieurs cases, indique la case de gauche dans `at` et la largeur dans `width`. Les deux escaliers occupent des cases bloquées. Vérifie les deux sens avec `./kenon-map check maps/plans`.
+- Dans `warps`, `at` donne la case locale et `to` contient le numéro de zone et l’indice du passage de retour, compté depuis zéro. Associe une porte bloquée (`door`) à une sortie libre (`exit`), ou une montée (`up`) à une descente (`down`). Pour une sortie sur plusieurs cases, indique la case de gauche dans `at` et la largeur dans `width`. Les deux escaliers occupent des cases bloquées. Associe une dalle bloquée `pad_right` abordée depuis la gauche à une dalle `pad_left` abordée depuis la droite. Ces passages conservent le sol sous les dalles. Vérifie les deux sens avec `./kenon-map check maps/plans`.
 
 ## Modifier la région
 

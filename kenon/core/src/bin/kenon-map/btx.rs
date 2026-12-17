@@ -124,6 +124,8 @@ pub fn rebind(data: &mut [u8], mut bind: impl FnMut(&str) -> Result<String>) -> 
 pub const PANELS: &str = "km_panels";
 
 pub const PIPE: &str = "km_pipe";
+pub const LIFT: &str = "km_lift";
+pub const MALL: &str = "km_mall";
 pub const POOL: &str = "km_pool";
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -139,10 +141,116 @@ impl Pack {
     pub fn generated(&mut self, id: &str) {
         match id {
             PANELS => self.panels(),
+            MALL => self.mall(),
+            LIFT => self.lift(),
             POOL => self.pool(),
             PIPE => self.pipe(),
             _ => unreachable!(),
         }
+    }
+
+    // Numbered floor selectors fit within the footprint of the lift.
+    fn lift(&mut self) {
+        let digits = [
+            [7, 5, 5, 5, 7],
+            [2, 6, 2, 2, 7],
+            [7, 1, 7, 4, 7],
+            [7, 1, 7, 1, 7],
+            [5, 5, 7, 1, 1],
+            [7, 4, 7, 1, 7],
+            [7, 4, 7, 5, 7],
+            [7, 1, 2, 2, 2],
+            [7, 5, 7, 5, 7],
+            [7, 5, 7, 1, 7],
+        ];
+        let mut pixels = [0u8; 4096];
+        for n in 0..=10 {
+            let at = (n / 4) * 16 * 64 + (n % 4) * 16;
+            for y in 0usize..16 {
+                for x in 0usize..16 {
+                    pixels[at + y * 64 + x] = match x.min(15 - x).min(y).min(15 - y) {
+                        0 => 0,
+                        1 => 1,
+                        _ => 2,
+                    };
+                }
+            }
+            let glyphs = if n == 10 {
+                vec![(1, 1), (0, 9)]
+            } else {
+                vec![(n, 5)]
+            };
+            for (digit, left) in glyphs {
+                for (y, row) in digits[digit].iter().enumerate() {
+                    for x in 0..6 {
+                        if row & (4 >> (x / 2)) != 0 {
+                            let i = at + (3 + y * 2) * 64 + left + x;
+                            pixels[i] = 3;
+                            pixels[i + 64] = 3;
+                        }
+                    }
+                }
+            }
+        }
+        let mut palette = [0u32; 16];
+        palette[..4].copy_from_slice(&[0x738da0, 0x88e0f0, 0x234260, 0xffffff]);
+        self.pal16(LIFT, pixels, palette);
+    }
+
+    // Glass curtain wall, sliding doors and cornice.
+    fn mall(&mut self) {
+        let mut pixels = [0u8; 64 * 64];
+        for y in 0..64 {
+            for x in 0..64 {
+                let (u, v) = (x % 16, y % 16);
+                pixels[y * 64 + x] = match (x, y) {
+                    (_, 0..=31) if x < 32 => match (u, v) {
+                        (0, _) | (_, 0..=1) => 0,
+                        (1, _) | (_, 2) => 8,
+                        (15, _) | (_, 15) => 2,
+                        _ => 3 + (v / 5) as u8 + u8::from((x + y) % 23 < 4),
+                    },
+                    (_, 0..=31) => match (x, y) {
+                        (32..=34 | 61..=63, _) => 10,
+                        (_, 0..=2) | (_, 29..=31) => 1,
+                        (_, 3..=4) | (_, 28) => 12,
+                        (35..=36 | 47..=48 | 59..=60, _) => 0,
+                        (_, 17..=18) => 9,
+                        (45 | 50, 14..=22) => 13,
+                        _ if (x + y) % 17 < 3 => 4,
+                        _ => 2,
+                    },
+                    (_, 32..=47) => [9, 8, 7, 6, 2, 1, 0, 0, 11, 12, 13, 12, 11, 1, 2, 0][v],
+                    // Anodised jamb, shadowed reveal, outer return and threshold.
+                    (0..=15, _) => match v {
+                        0 | 15 => 0,
+                        1 | 13 => 12,
+                        14 => 1,
+                        _ => [0, 1, 7, 8, 9, 9, 8, 8, 10, 10, 10, 7, 7, 2, 1, 0][u],
+                    },
+                    (16..=31, _) => {
+                        if v < 3 || v > 13 {
+                            0
+                        } else {
+                            1
+                        }
+                    }
+                    (32..=47, _) => {
+                        if v == 13 {
+                            11
+                        } else {
+                            2
+                        }
+                    }
+                    _ => [0, 0, 1, 1, 2, 2, 2, 7, 7, 7, 7, 7, 1, 12, 12, 1][v],
+                };
+            }
+        }
+        let colors: [u32; 16] = [
+            0x10233e, 0x16385b, 0x225176, 0x296f94, 0x338fb1, 0x52bad0, 0x82d9e3, 0x6496ad,
+            0xaed8e2, 0xeaffff, 0x91b3c2, 0xc17a31, 0xffc653, 0xfff4b0, 0, 0,
+        ];
+        self.pal16(MALL, pixels, colors);
     }
 
     // One 64 × 64 Pal16 sheet. The upper half holds water, the walkway,
@@ -233,15 +341,19 @@ impl Pack {
             0x104a97, 0x1897f7, 0x21a5ff, 0x42baff, 0x68ceff, 0xc0e5ff, 0x73a5de, 0xffffff,
             0xfffbe6, 0xf2e5bf, 0xb98052, 0x355574, 0, 0, 0, 0,
         ];
+        self.pal16(POOL, pixels, colors);
+    }
+
+    fn pal16(&mut self, id: &str, pixels: [u8; 4096], colors: [u32; 16]) {
         self.images.insert(
-            POOL.into(),
+            id.into(),
             RawTexture {
                 params: [0xb0, 0x0d, 64, 0, 2, 0x80],
                 data: pixels.chunks_exact(2).map(|p| p[0] | p[1] << 4).collect(),
             },
         );
         self.colors.insert(
-            format!("{POOL}_pl"),
+            format!("{id}_pl"),
             RawPalette {
                 params: [0; 2],
                 data: colors

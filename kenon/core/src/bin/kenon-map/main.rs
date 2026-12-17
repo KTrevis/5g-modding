@@ -49,7 +49,50 @@ DATA = ROM .nds ou extraction Eidos. Voir maps/README.md.";
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct FieldCamera {
+    orbit: [usize; 2],
+}
+
+impl FieldCamera {
+    fn area(&self, x: usize, z: usize) -> Result<Vec<u8>> {
+        // FieldCameraAreaSet (archive 108). Shape zero and "ORBT" are inert
+        // on the stock engine. Eidos uses the matrix-space focus in 20.12.
+        let axis = |origin: usize, offset: usize| -> Result<i32> {
+            let tile = origin.checked_add(offset).ok_or("Coordonnée trop grande")?;
+            Ok(i32::try_from(tile)?
+                .checked_mul(16 * 4096)
+                .ok_or("Point de visée hors limites")?)
+        };
+        let [cx, cz] = self.orbit;
+        let words = [
+            1,
+            0,
+            i32::from_le_bytes(*b"ORBT"),
+            axis(x, cx)?,
+            axis(z, cz)?,
+            0,
+            0,
+        ];
+        Ok(words.map(i32::to_le_bytes).concat())
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RingRoad {
+    center: [usize; 2],
+    radii: [u16; 4],
+    crossing_half_width: u16,
+    materials: [String; 5],
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Plan {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ring_road: Option<RingRoad>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    camera: Option<FieldCamera>,
     zone: usize,
     chunks: Vec<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -64,6 +107,8 @@ struct Plan {
     north_approach: Vec<Row>,
     name: String,
     spawn: [usize; 2],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    mall: Option<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     room: Option<Room>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -106,6 +151,9 @@ struct Partitions {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Room {
+    // Unbuilt parts of the floor plan, distinct from solid partitions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    cutouts: Vec<[usize; 4]>,
     // Left and right endpoint columns, then row, in room coordinates.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pipes: Vec<[usize; 3]>,
@@ -134,6 +182,7 @@ enum PanelKind {
     Left,
     Up,
     Stop,
+    Floor(u8),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -170,6 +219,11 @@ impl Plan {
             .flatten()
             .filter_map(Cell::texture)
             .chain(
+                self.ring_road
+                    .iter()
+                    .flat_map(|road| road.materials.iter().map(String::as_str)),
+            )
+            .chain(
                 self.rows
                     .iter()
                     .flatten()
@@ -203,12 +257,19 @@ impl Plan {
                     .into_iter()
                     .flatten(),
             )
+            .chain(self.mall.map(|_| btx::MALL))
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
                     .chain((!r.pipes.is_empty()).then_some(btx::PIPE))
-                    .chain((!r.panels.is_empty()).then_some(btx::PANELS))
+                    .chain(r.panels.iter().map(|panel| {
+                        if matches!(panel.kind, PanelKind::Floor(_)) {
+                            btx::LIFT
+                        } else {
+                            btx::PANELS
+                        }
+                    }))
                     .chain(
                         r.partitions
                             .iter()
@@ -234,20 +295,21 @@ impl Plan {
             }
             _ => true,
         };
+        let stride = self.chunks.len() * 32;
         if !self.rows.is_empty()
-            || self.chunks.len() != 1
+            || !(1..=2).contains(&self.chunks.len())
             || self.north.is_some()
             || self.west.is_some()
             || self.south.is_some()
-            || w > 32
+            || w > stride
             || h > 32
-            || x > 32 - w
+            || x > stride - w
             || z > 32 - h
             || invalid_rug
         {
             return Err("Dimensions de pièce ou de tapis invalides".into());
         }
-        self.rows = vec![vec![Cell::Auto(Blocked); 32]; 32];
+        self.rows = vec![vec![Cell::Auto(Blocked); stride]; 32];
         for row in &mut self.rows[z..z + h] {
             row[x..x + w].fill(Cell::Auto(Grass));
         }
@@ -266,6 +328,25 @@ impl Plan {
                 }
                 for row in &mut self.rows[b..b + depth] {
                     row[a..a + width].fill(Cell::Auto(Blocked));
+                }
+            }
+        }
+        for &[a, b, width, depth] in &r.cutouts {
+            if width == 0
+                || depth == 0
+                || a < x
+                || b < z
+                || a.saturating_add(width) > x + w
+                || b.saturating_add(depth) > z + h
+            {
+                return Err("Découpe hors de la pièce ou de taille nulle".into());
+            }
+            for row in &mut self.rows[b..b + depth] {
+                for cell in &mut row[a..a + width] {
+                    if cell.terrain() != Grass {
+                        return Err("Découpe superposée à une cloison".into());
+                    }
+                    *cell = Cell::Auto(Blocked);
                 }
             }
         }
@@ -316,9 +397,10 @@ impl Plan {
         let mut positions = std::collections::BTreeSet::new();
         for panel in &r.panels {
             let [a, b] = panel.at;
-            if a >= 32
+            if a >= stride
                 || b >= 32
                 || self.rows[b][a].terrain() != Grass
+                || matches!(panel.kind, PanelKind::Floor(11..))
                 || !positions.insert(panel.at)
             {
                 return Err(format!("Dalle invalide ou superposée en ({a}, {b})").into());
@@ -336,6 +418,9 @@ impl Plan {
         rows[0].fill(Cell::Auto(Blocked));
         rows[31].fill(Cell::Auto(Blocked));
         Self {
+            camera: None,
+            ring_road: None,
+            mall: None,
             zone: ZONE,
             chunks: vec![CHUNK],
             north: None,
@@ -354,6 +439,41 @@ impl Plan {
     }
 
     fn validate(&self) -> Result<Vec<bool>> {
+        if let Some(road) = &self.ring_road {
+            let [x, z] = road.center;
+            let radius = road.radii[3] as usize;
+            if self.room.is_some()
+                || self.pokemon_center
+                || road.radii.windows(2).any(|p| p[0] >= p[1])
+                || road.crossing_half_width >= road.radii[0]
+                || x < radius
+                || z < radius
+                || x.saturating_add(radius) > self.width()
+                || z.saturating_add(radius) > self.rows.len()
+            {
+                return Err("Boulevard circulaire hors limites ou rayons invalides".into());
+            }
+        }
+        if let Some([x, z]) = self.mall {
+            if self.room.is_some()
+                || x < 17
+                || z < 17
+                || x.saturating_add(17) > self.width()
+                || z.saturating_add(17) > self.rows.len()
+            {
+                return Err("Centre commercial hors limites".into());
+            }
+        }
+        if let Some(camera) = &self.camera {
+            camera.area(0, 0)?;
+            let [x, z] = camera.orbit;
+            if z >= self.rows.len() || x >= self.width() {
+                return Err("Point de visée hors carte".into());
+            }
+            if self.room.is_some() || self.pokemon_center {
+                return Err("La caméra personnalisée est réservée aux extérieurs".into());
+            }
+        }
         if self.name.is_empty()
             || self.name.trim() != self.name
             || self.name.chars().any(char::is_control)
@@ -401,6 +521,13 @@ impl Plan {
                             }
                         }
                     }
+                }
+            }
+        }
+        if let Some(room) = &self.room {
+            for panel in &room.panels {
+                if matches!(panel.kind, PanelKind::Floor(_)) {
+                    mark(panel.at[0], panel.at[1])?;
                 }
             }
         }
@@ -484,9 +611,33 @@ impl Plan {
                 }
             }
         }
+        // A pad uses a directional field transition without a stairwell in the floor.
+        let landing = |w: &events::Warp| {
+            let [x, z] = w.at;
+            match w.kind {
+                events::Kind::PadDown if x < stride && z > 0 && z < height => Some((x, z - 1)),
+                events::Kind::PadUp if x < stride && z < height - 1 => Some((x, z + 1)),
+                events::Kind::PadRight if x > 0 && x < stride && z < height => Some((x - 1, z)),
+                events::Kind::PadLeft if x < stride - 1 && z < height => Some((x + 1, z)),
+                _ => None,
+            }
+        };
+        let mut pads = std::collections::BTreeMap::<_, Vec<_>>::new();
+        for w in &self.warps {
+            if let Some(from) = landing(w) {
+                if w.to[0] != self.zone {
+                    stack.push(from);
+                } else if let Some(to) = self.warps.get(w.to[1]).and_then(landing) {
+                    pads.entry(from).or_default().push(to);
+                }
+            }
+        }
         while let Some((x, z)) = stack.pop() {
             if std::mem::replace(&mut visited[z * stride + x], true) {
                 continue;
+            }
+            if let Some(destinations) = pads.get(&(x, z)) {
+                stack.extend(destinations);
             }
             if x > 0 {
                 stack.push((x - 1, z))
@@ -522,10 +673,13 @@ impl Plan {
             }
             for x in left..left + w.width {
                 let (dx, dz) = match w.kind {
-                    Door => (0, 1),
-                    Exit => (0, -1),
-                    Up => (-1, 0),
-                    Down => (1, 0),
+                    Door | PadUp => (0, 1),
+                    DoorNorth => (0, -1),
+                    DoorWest => (-1, 0),
+                    DoorEast => (1, 0),
+                    Exit | PadDown => (0, -1),
+                    Up | PadRight => (-1, 0),
+                    Down | PadLeft => (1, 0),
                 };
                 let (a, b) = (
                     x.checked_add_signed(dx).unwrap_or(stride),
@@ -861,6 +1015,24 @@ fn compile(
     let first_name = u16::from_le_bytes(bank[2..4].try_into()?) as usize;
     let mut names = BTreeMap::new();
     let mut zones = Vec::new();
+    let mut next_camera = b.base_archive(108)?.len();
+    let mut orbit_setting = 0;
+    if plans.values().any(|plan| plan.camera.is_some()) {
+        // Append one perspective preset. Keep all original camera IDs intact.
+        let mut settings = b.member(Member { arc: 60, index: 0 })?;
+        let size = 44;
+        if settings.len() % size != 0 || !(1..128).contains(&(settings.len() / size)) {
+            return Err("Banque de caméras incompatible".into());
+        }
+        orbit_setting = (settings.len() / size) as u16;
+        let mut record = settings[..size].to_vec();
+        record[0..4].copy_from_slice(&390i32.to_le_bytes());
+        record[4..8].copy_from_slice(&5461i32.to_le_bytes()); // 30 degrees down
+        record[18..20].copy_from_slice(&2900u16.to_le_bytes()); // 32 degree field of view
+        record[36..40].copy_from_slice(&(52i32 * 4096).to_le_bytes());
+        settings.extend(record);
+        project.write_member(60, 0, &settings)?;
+    }
     let template = headers[TEMPLATE * 48..(TEMPLATE + 1) * 48].to_vec();
     for (&zone, plan) in plans {
         // IDs derive from the stable zone, never filename or directory order.
@@ -888,6 +1060,14 @@ fn compile(
             }
         } else {
             header[30..32].copy_from_slice(&0xcc40u16.to_le_bytes());
+        }
+        if let Some(camera) = &plan.camera {
+            let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
+            header[28..30].copy_from_slice(&(flags | (orbit_setting << 9)).to_le_bytes());
+            header[32..34].copy_from_slice(&u16::try_from(next_camera)?.to_le_bytes());
+            let bytes = camera.area(layout.origin_x, layout.origin_z)?;
+            project.write_member(108, next_camera, &bytes)?;
+            next_camera += 1;
         }
         if let Some(area) = resources.areas.get(&zone) {
             header[2..4].copy_from_slice(&area.to_le_bytes());
@@ -1110,7 +1290,10 @@ fn run() -> Result<()> {
             for plan in plans.values() {
                 for id in plan.textures() {
                     if !atlas.contains_key(id) {
-                        if matches!(id, btx::PANELS | btx::POOL | btx::PIPE) {
+                        if matches!(
+                            id,
+                            btx::PANELS | btx::POOL | btx::PIPE | btx::MALL | btx::LIFT
+                        ) {
                             atlas.insert(id.to_string(), textures::Surface::new(btx::preview(id)?));
                         } else if let Some(img) = maprender::imported_ground(&b, id) {
                             atlas.insert(id.to_string(), textures::Surface::new(img));
@@ -1300,7 +1483,7 @@ mod tests {
                 PanelKind::Down => (0, 1),
                 PanelKind::Left => (-1, 0),
                 PanelKind::Right => (1, 0),
-                PanelKind::Stop => continue,
+                PanelKind::Stop | PanelKind::Floor(_) => continue,
             };
             let [mut x, mut z] = panel.at;
             loop {
@@ -1495,6 +1678,20 @@ mod tests {
             .north_approach
             .push(vec![Cell::Auto(Grass); 32]);
         assert!(join_approaches(&mut plans).is_err());
+    }
+
+    #[test]
+    fn orbit_focus_moves_with_the_matrix() {
+        let camera = FieldCamera { orbit: [32, 32] };
+        let expected = [1i32, 0, 0x5442524f, 64 << 16, 96 << 16, 0, 0];
+        assert_eq!(
+            camera.area(32, 64).unwrap(),
+            expected.map(i32::to_le_bytes).concat()
+        );
+        assert!(camera.area(usize::MAX, 0).is_err());
+        let mut plan = Plan::blank();
+        plan.camera = Some(camera);
+        assert!(plan.validate().is_err());
     }
 
     #[test]

@@ -1,0 +1,221 @@
+/*
+ * patches: src/game/ov021/field_camera.c FIELD_CAMERA_UpdateTargetMode
+ * keeps declarations
+ *
+ * Optional orbit for a pedestrian ring. Kenon stores its focus in an
+ * otherwise inert area record (shape zero, neither target nor eye).
+ * Keep the normal follow delay, projection and view yaw for field models.
+ *
+ * symbols:
+ *   FIELD_CAMERA_PullTargetFromTrace  0x0218E284  thumb  ov021
+ *   FIELD_CAMERA_SolveTargetMode  0x0218E358  thumb  ov021
+ *   FIELD_CAMERA_ApplyToG3d  0x0218E540  thumb  ov021
+ *   FIELDMAP_GetCamera  0x02188C58  thumb  ov021
+ *   FLDMMDL_GetMmdlSys  0x0216D67C  thumb  ov010
+ *   FLDMMDL_SysGetFieldMap  0x0216D534  thumb  ov010
+ *   FIELDMAP_GetFieldPlayer  0x02188CB4  thumb  ov021
+ *   FIELD_PLAYER_GetMmdl  0x021A3074  thumb  ov021
+ *   FX_Atan2Idx  0x0207CFB8  arm
+ */
+
+struct FieldCamera;
+extern void FIELD_CAMERA_PullTargetFromTrace(struct FieldCamera *);
+extern void FIELD_CAMERA_SolveTargetMode(struct FieldCamera *);
+extern void FIELD_CAMERA_ApplyToG3d(struct FieldCamera *);
+extern unsigned short FX_Atan2Idx(int y, int x);
+
+/* FieldCamera prefix, ov021/field_camera_types.h. Coordinates are 20.12. */
+typedef struct {
+    unsigned char beforeTrace[0x1c];
+    const int *trace;
+    unsigned char beforeTarget[0x48 - 0x20];
+    int target[3];
+    unsigned char beforePitch[0x78 - 0x54];
+    unsigned short pitch, yaw;
+    int distance;
+    unsigned short fov, viewYaw, viewPitch, pad;
+    struct { unsigned shape, kind; int x, z, reserved[2]; } areas[4];
+    unsigned char areaCount, areasEnabled;
+} OrbitCamera;
+
+extern struct FieldCamera *FIELDMAP_GetCamera(void *fieldMap);
+
+static int orbit_active(const OrbitCamera *c)
+{
+    return c && c->areasEnabled && c->areaCount == 1 && c->areas[0].shape == 0 &&
+           c->areas[0].kind == 0x5442524f; /* ORBT */
+}
+
+/* Up approaches the focus. For lateral movement choose the grid step
+ * nearest the initial radius, so that holding Right traces a circle.
+ * Use sixteenths of a tile rather than 20.12 for squared distances. */
+unsigned eidos_orbit_keys(void *map, unsigned keys)
+{
+    OrbitCamera *c = (OrbitCamera *)FIELDMAP_GetCamera(map);
+    unsigned dpad = keys & 0xf0;
+    int x, z, ax, az;
+    unsigned dir;
+    if (!dpad || !orbit_active(c) || !c->trace)
+        return keys;
+    x = c->trace[0] / 4096 - c->areas[0].x / 4096;
+    z = c->trace[2] / 4096 - c->areas[0].z / 4096;
+    ax = x < 0 ? -x : x;
+    az = z < 0 ? -z : z;
+    if (dpad & 0xc0) {
+        dir = ax > az ? (x > 0 ? 0x20 : 0x10) : (z > 0 ? 0x40 : 0x80);
+        if (!(dpad & 0x40))
+            dir = dir & 0x30 ? dir ^ 0x30 : dir ^ 0xc0;
+    } else {
+        int sign = (dpad & 0x10) ? 1 : -1;
+        int sx = z > 0 ? sign : -sign;
+        int sz = x > 0 ? -sign : sign;
+        long long radius = (long long)x*x + (long long)z*z;
+        long long delta, ex, ez;
+        if (radius > 0x7fffffff)
+            return keys;
+        if (!c->areas[0].reserved[0])
+            c->areas[0].reserved[0] = (int)radius;
+        c->areas[0].reserved[1] = sign * 8;
+        delta = radius - c->areas[0].reserved[0] + 256;
+        ex = delta + 32*x*sx;
+        ez = delta + 32*z*sz;
+        if (ex < 0) ex = -ex;
+        if (ez < 0) ez = -ez;
+        if (ax < 16 || (az >= 16 && ex < ez))
+            dir = sx > 0 ? 0x10 : 0x20;
+        else
+            dir = sz > 0 ? 0x80 : 0x40;
+    }
+    return (keys & ~0xf0u) | dir;
+}
+
+/* Within a quadrant each grid step advances |x| - |z| monotonically.
+ * Preserve that progress and solve for |x| + |z| on the circle. This
+ * removes the radial staircase without changing any collision position.
+ * Coordinates here are in 1/256 world units. */
+static void orbit_project(const OrbitCamera *c, int *x, int *z)
+{
+    int radius = c->areas[0].reserved[0];
+    int weight = c->areas[0].reserved[1];
+    int dx, dz, diff, sum, i;
+    if (weight < 0)
+        weight = -weight;
+    long long square;
+    if (radius <= 0 || !c->trace)
+        return;
+    dx = (c->trace[0] - c->areas[0].x) / 16;
+    dz = (c->trace[2] - c->areas[0].z) / 16;
+    diff = (dx < 0 ? -dx : dx) - (dz < 0 ? -dz : dz);
+    square = 2LL * radius * 65536 - (long long)diff * diff;
+    if (square <= 0)
+        return;
+    sum = (dx < 0 ? -dx : dx) + (dz < 0 ? -dz : dz);
+    if (!sum)
+        return;
+    for (i = 0; i < 3; i++)
+        sum = (int)((sum + square / sum) / 2);
+    *x += weight * ((dx < 0 ? -8 : 8) * (sum + diff) - dx * 16) / 8;
+    *z += weight * ((dz < 0 ? -8 : 8) * (sum - diff) - dz * 16) / 8;
+}
+
+extern void *FLDMMDL_GetMmdlSys(void *);
+extern void *FLDMMDL_SysGetFieldMap(void *);
+extern void *FIELDMAP_GetFieldPlayer(void *);
+extern void *FIELD_PLAYER_GetMmdl(void *);
+
+static OrbitCamera *orbit_player(void *model)
+{
+    void *map = FLDMMDL_SysGetFieldMap(FLDMMDL_GetMmdlSys(model));
+    OrbitCamera *c = map ? (OrbitCamera *)FIELDMAP_GetCamera(map) : 0;
+    /* The camera traces fieldMap->nowPos, a copy of the model position. */
+    void *player = orbit_active(c) ? FIELDMAP_GetFieldPlayer(map) : 0;
+    return player && FIELD_PLAYER_GetMmdl(player) == model ? c : 0;
+}
+
+void eidos_orbit_draw(void *model, int *x, int *z)
+{
+    OrbitCamera *c = orbit_player(model);
+    if (c)
+        orbit_project(c, x, z);
+}
+
+int eidos_orbit_facing(void *model)
+{
+    OrbitCamera *c = orbit_player(model);
+    return c ? c->areas[0].reserved[1] : 0;
+}
+
+void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
+{
+    OrbitCamera *c = (OrbitCamera *)camera;
+
+    FIELD_CAMERA_PullTargetFromTrace(camera);
+    if (orbit_active(c)) {
+        int dx, dz;
+        if (!(arg & 0x30) || (arg & 0xc0)) {
+            /* Ease back onto the actual tile when the lateral key is released. */
+            int *weight = &c->areas[0].reserved[1];
+            *weight += (*weight < 0) - (*weight > 0);
+            if (!*weight || (arg & 0xc0)) {
+                c->areas[0].reserved[0] = 0;
+                *weight = 0;
+            }
+        }
+        orbit_project(c, &c->target[0], &c->target[2]);
+        dx = c->target[0] - c->areas[0].x;
+        dz = c->target[2] - c->areas[0].z;
+        if (dx || dz)
+            c->yaw = FX_Atan2Idx(dx, dz);
+    }
+    FIELD_CAMERA_SolveTargetMode(camera);
+    FIELD_CAMERA_ApplyToG3d(camera);
+}
+
+/* Kenon places a SLID directory between the BMD and the collision grid.
+ * Entries describe one VTX_16 quad each. Derive the aperture from the
+ * player position, so reversing or returning through a warp also works. */
+void eidos_slide_doors(unsigned char *buffer, unsigned size, int x, int z)
+{
+    unsigned *block = (unsigned *)buffer;
+    unsigned grid, count, i;
+    if (!buffer || size < 28 || block[0] != 0x00034257 || block[1] != 20)
+        return;
+    grid = block[2];
+    if (grid > size || grid < 28 || (grid & 3))
+        return;
+    grid /= 4;
+    if (block[grid - 1] != 0x44494c53) /* SLID */
+        return;
+    count = block[grid - 2];
+    if (count > 8 || count * 6 > grid - 7)
+        return;
+    for (i = 0; i < count; ++i) {
+        const int *leaf = (const int *)&block[grid - 2 - (i + 1) * 6];
+        unsigned offset = (unsigned)leaf[0];
+        unsigned *quad, axis, k;
+        int dx, dz, distance, travel;
+        if ((offset & 3) || offset < 20 || offset / 4 + 14 > grid - 2 - count * 6)
+            continue;
+        quad = &block[offset / 4];
+        if (quad[0] != 0x23222322 || quad[7] != 0x23222322)
+            continue;
+        if (leaf[3] != 1 && leaf[3] != -1 && leaf[3] != 2 && leaf[3] != -2)
+            continue;
+        axis = leaf[3] == 2 || leaf[3] == -2;
+        if ((unsigned)leaf[1] > 32767 || (unsigned)leaf[2] > 32767)
+            continue;
+        dx = x / 256 - leaf[1] * 256;
+        dz = z / 256 - leaf[2] * 256;
+        if (dx < 0) dx = -dx;
+        if (dz < 0) dz = -dz;
+        /* Open between 2.5 and 1 tiles, along either approach axis. */
+        distance = dx > dz ? dx : dz;
+        travel = distance >= 640 ? 0 : distance <= 256 ? 1536 : (640 - distance) * 4;
+        if (leaf[3] < 0) travel = -travel;
+        for (k = 0; k < 4; ++k) {
+            unsigned *v = &quad[2 + axis + (k / 2) * 7 + (k % 2) * 3];
+            unsigned closed = (unsigned)leaf[k == 0 || k == 3 ? 4 : 5];
+            *v = (*v & 0xffff0000u) | ((closed + (unsigned)travel) & 0xffffu);
+        }
+    }
+}

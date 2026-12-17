@@ -8,7 +8,7 @@ type Mesh = {
   alpha: number;
   points: number[][];
 };
-export type View = { meshes: Mesh[]; textures: [number, number, string][] };
+export type View = { focus?: [number, number] | null; meshes: Mesh[]; textures: [number, number, string][] };
 type Rect = { x: number; z: number; w: number; h: number };
 
 export function viewport(
@@ -27,7 +27,9 @@ export function viewport(
   controls.mouseButtons = { LEFT: null, MIDDLE: T.MOUSE.PAN, RIGHT: null };
   controls.enableRotate = false;
   controls.minDistance = 1;
-  // Keep the eye fixed and turn the target. OrbitControls still handles pan and zoom.
+  const focus = data.focus;
+  controls.enablePan = !focus;
+  if (focus) controls.maxPolarAngle = Math.PI / 2 - 0.02;
   const offset = new T.Vector3();
   const angles = new T.Spherical();
   let drag: { id: number; x: number; y: number } | null = null;
@@ -45,7 +47,8 @@ export function viewport(
     angles.phi = T.MathUtils.clamp(angles.phi - (e.clientY - drag.y) * radians, 0.01, Math.PI - 0.01);
     drag.x = e.clientX;
     drag.y = e.clientY;
-    controls.target.copy(camera.position).sub(offset.setFromSpherical(angles));
+    if (focus) camera.position.copy(controls.target).add(offset.setFromSpherical(angles));
+    else controls.target.copy(camera.position).sub(offset.setFromSpherical(angles));
     controls.update();
   }
   function endLook() {
@@ -156,10 +159,18 @@ export function viewport(
     const back = down("s", "arrowdown") - down("w", "arrowup");
     const up = down("q", "pageup") - down("e", "pagedown");
     const speed = T.MathUtils.clamp(controls.getDistance() * 0.4, 3, 60);
-    motion.set(right, up, back).normalize().applyAxisAngle(camera.up, controls.getAzimuthalAngle());
-    motion.multiplyScalar(speed * elapsed);
-    camera.position.add(motion);
-    controls.target.add(motion);
+    if (focus) {
+      angles.setFromVector3(offset.subVectors(camera.position, controls.target));
+      angles.theta += right * elapsed;
+      angles.phi = T.MathUtils.clamp(angles.phi - up * elapsed, 0.01, controls.maxPolarAngle);
+      angles.radius = Math.max(controls.minDistance, angles.radius + speed * back * elapsed);
+      camera.position.copy(controls.target).add(offset.setFromSpherical(angles));
+    } else {
+      motion.set(right, up, back).normalize().applyAxisAngle(camera.up, controls.getAzimuthalAngle());
+      motion.multiplyScalar(speed * elapsed);
+      camera.position.add(motion);
+      controls.target.add(motion);
+    }
     controls.update();
     animation = requestAnimationFrame(move);
   }
@@ -193,8 +204,9 @@ export function viewport(
   function frame() {
     stop();
     initialDistance = Math.max(height, width / camera.aspect) * 1.6;
-    controls.target.set(width / 2, 0, height / 2);
-    camera.position.copy(controls.target).add(new T.Vector3(0, 1, 0.85).normalize().multiplyScalar(initialDistance));
+    if (focus) controls.target.set(focus[0], 9, focus[1]);
+    else controls.target.set(width / 2, 0, height / 2);
+    camera.position.copy(controls.target).add(new T.Vector3(...(focus ? [0.45, 0.75, 1] : [0, 1, 0.85])).normalize().multiplyScalar(initialDistance));
     controls.update();
   }
   function resize() {
@@ -219,6 +231,7 @@ export function viewport(
     frame,
     pose: () => ({ eye: camera.position.clone(), target: controls.target.clone() }),
     restore(pose: { eye: T.Vector3; target: T.Vector3 }) {
+      if (focus && !controls.target.equals(pose.target)) return;
       camera.position.copy(pose.eye);
       controls.target.copy(pose.target);
       controls.update();

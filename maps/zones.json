@@ -704,5 +704,347 @@
       9
     ],
     "zone": 472
+  },
+  {
+    "chunks": [
+      722,
+      723,
+      724,
+      725
+    ],
+    "debug_warp": "473 520 0 840 1",
+    "matrix": 300,
+    "name": "Safrania",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      32,
+      52
+    ],
+    "zone": 473
+  },
+  {
+    "chunks": [
+      726
+    ],
+    "debug_warp": "474 88 0 136 1",
+    "matrix": 301,
+    "name": "Maison de la Copieuse",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 474
+  },
+  {
+    "chunks": [
+      727
+    ],
+    "debug_warp": "475 184 0 72 1",
+    "matrix": 302,
+    "name": "Chambre de la Copieuse",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      4
+    ],
+    "zone": 475
+  },
+  {
+    "chunks": [
+      728
+    ],
+    "debug_warp": "476 104 0 248 1",
+    "matrix": 303,
+    "name": "Dojo de Safrania",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      15
+    ],
+    "zone": 476
+  },
+  {
+    "chunks": [
+      729
+    ],
+    "debug_warp": "477 232 0 360 1",
+    "matrix": 304,
+    "name": "Arène de Safrania",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      22
+    ],
+    "zone": 477
+  },
+  {
+    "chunks": [
+      730
+    ],
+    "debug_warp": "478 120 0 152 1",
+    "matrix": 305,
+    "name": "Club des Dresseurs",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 478
+  },
+  {
+    "chunks": [
+      731
+    ],
+    "debug_warp": "479 120 0 152 1",
+    "matrix": 306,
+    "name": "Maison est de Safrania",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 479
+  },
+  {
+    "chunks": [
+      732
+    ],
+    "debug_warp": "480 120 0 152 1",
+    "matrix": 307,
+    "name": "Maison nord-est de Safrania",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 480
+  },
+  {
+    "chunks": [
+      733,
+      747
+    ],
+    "debug_warp": "481 216 0 312 1",
+    "matrix": 308,
+    "name": "Sylphe SARL – RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      19
+    ],
+    "zone": 481
+  },
+  {
+    "chunks": [
+      734,
+      748
+    ],
+    "debug_warp": "482 696 0 72 1",
+    "matrix": 309,
+    "name": "Sylphe SARL – 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      43,
+      4
+    ],
+    "zone": 482
+  },
+  {
+    "chunks": [
+      735,
+      749
+    ],
+    "debug_warp": "483 728 0 72 1",
+    "matrix": 310,
+    "name": "Sylphe SARL – 2e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      45,
+      4
+    ],
+    "zone": 483
+  },
+  {
+    "chunks": [
+      736,
+      750
+    ],
+    "debug_warp": "484 856 0 72 1",
+    "matrix": 311,
+    "name": "Sylphe SARL – 3e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      53,
+      4
+    ],
+    "zone": 484
+  },
+  {
+    "chunks": [
+      737,
+      751
+    ],
+    "debug_warp": "485 744 0 72 1",
+    "matrix": 312,
+    "name": "Sylphe SARL – 4e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      46,
+      4
+    ],
+    "zone": 485
+  },
+  {
+    "chunks": [
+      738,
+      752
+    ],
+    "debug_warp": "486 696 0 72 1",
+    "matrix": 313,
+    "name": "Sylphe SARL – 5e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      43,
+      4
+    ],
+    "zone": 486
+  },
+  {
+    "chunks": [
+      739,
+      753
+    ],
+    "debug_warp": "487 584 0 72 1",
+    "matrix": 314,
+    "name": "Sylphe SARL – 6e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      36,
+      4
+    ],
+    "zone": 487
+  },
+  {
+    "chunks": [
+      740,
+      754
+    ],
+    "debug_warp": "488 760 0 72 1",
+    "matrix": 315,
+    "name": "Sylphe SARL – 7e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      47,
+      4
+    ],
+    "zone": 488
+  },
+  {
+    "chunks": [
+      741,
+      755
+    ],
+    "debug_warp": "489 456 0 72 1",
+    "matrix": 316,
+    "name": "Sylphe SARL – 8e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      28,
+      4
+    ],
+    "zone": 489
+  },
+  {
+    "chunks": [
+      742
+    ],
+    "debug_warp": "490 248 0 72 1",
+    "matrix": 317,
+    "name": "Sylphe SARL – 9e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      4
+    ],
+    "zone": 490
+  },
+  {
+    "chunks": [
+      743
+    ],
+    "debug_warp": "491 232 0 72 1",
+    "matrix": 318,
+    "name": "Sylphe SARL – 10e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      4
+    ],
+    "zone": 491
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "492 120 0 296 1",
+    "matrix": 319,
+    "name": "Centre Pokémon de Safrania",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 492
+  },
+  {
+    "chunks": [
+      745
+    ],
+    "debug_warp": "493 120 0 152 1",
+    "matrix": 320,
+    "name": "Maison de M. Psy",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 493
+  },
+  {
+    "chunks": [
+      746
+    ],
+    "debug_warp": "494 232 0 104 1",
+    "matrix": 321,
+    "name": "Ascenseur de la Sylphe",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      6
+    ],
+    "zone": 494
   }
 ]

@@ -1799,6 +1799,35 @@ def main(argv=None) -> int:
             source = gamecut.add_returns(source, gamecut.returns_table())
             # mwcc's hand-written va_start/va_arg (gamecut.fix_va_macros)
             source = gamecut.fix_va_macros(source)
+            # Grid movement and event checks must use the same camera-relative
+            # direction. Leave menus, scripted movement and other controllers alone.
+            if spath.endswith(("/ov021/fieldmap_ctrl_grid.c", "/ov021/field_event_check.c")):
+                for key in ("Trg", "Cont"):
+                    call = f"KEY_Get{key}()"
+                    source = _need(source, f"= {call};", f"= eidos_orbit_keys(fieldMap, {call});")
+                source = "extern unsigned eidos_orbit_keys(void *, unsigned);\n" + source
+            if spath.endswith("/ov021/field_g3d_mapper.c"):
+                line = "drawn = FIELD_G3D_MAP_DrawWithModels(mapper->slots[slotIndex].map, camera);"
+                source = _need(source, line, """{
+                u8 *buffer;
+                u32 size;
+                FIELD_G3D_MAP_GetBuffer(mapper->slots[slotIndex].map, &buffer);
+                FIELD_G3D_MAP_GetTotalBytes(mapper->slots[slotIndex].map, &size);
+                eidos_slide_doors(buffer, size, mapper->focusPos.x, mapper->focusPos.z);
+            }
+            """ + line)
+                source = "extern void eidos_slide_doors(unsigned char *, unsigned, int, int);\n" + source
+            if spath.endswith("/ov021/fldmmdl_acmd.c"):
+                line = "out->z = pos.z + drawOffset.z + drawOffsetOutside.z + attrOffset.z + modelOffset.z;"
+                source = _need(source, line, line + "\n    eidos_orbit_draw(mmdl, &out->x, &out->z);")
+                source = "extern void eidos_orbit_draw(void *, int *, int *);\n" + source
+            if spath.endswith("/ov021/fldmmdl_draw.c"):
+                line = "u32 dirDisp = FLDMMDL_GetDirDisp(mmdl);"
+                source = _need(source, line, line + """
+    int lateral = eidos_orbit_facing(mmdl);
+    if (lateral)
+        return FLDMMDL_MOVE_GetRelativeDirCode(lateral > 0 ? 3 : 2, 0);""")
+                source = "extern int eidos_orbit_facing(void *);\n" + source
             header_copies = []
             _rewrite_local_headers(src_path, a.output, set(), header_copies)
             # Make a newly introduced host header a visible source change.
