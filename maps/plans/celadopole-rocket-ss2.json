@@ -6,7 +6,10 @@
     {"at": [29, 5], "kind": "pad_left", "to": [586, 1]},
     {"at": [22, 5], "kind": "pad_left", "to": [588, 0]},
     {"at": [24, 15], "kind": "pad_right", "to": [586, 2]},
-    {"at": [28, 19], "kind": "pad_right", "to": [590, 1]}
+    {"at": [28, 19], "kind": "pad_right", "to": [590, 1]},
+    {"at": [29, 4], "kind": "pad_left", "to": [586, 5]},
+    {"at": [22, 4], "kind": "pad_left", "to": [588, 0]},
+    {"at": [24, 14], "kind": "pad_right", "to": [586, 6]}
   ],
   "props": [
     {"model": 32772, "at": [29.0, 5.0], "bounds": [28, 4, 2, 2], "rotation": 180},

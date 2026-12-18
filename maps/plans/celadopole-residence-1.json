@@ -6,7 +6,9 @@
     {"at": [14, 20], "kind": "exit", "to": [575, 5]},
     {"at": [4, 4], "kind": "door", "to": [575, 6]},
     {"at": [7, 5], "kind": "pad_right", "to": [594, 0]},
-    {"at": [15, 5], "kind": "pad_right", "to": [594, 1]}
+    {"at": [15, 5], "kind": "pad_right", "to": [594, 1]},
+    {"at": [7, 4], "kind": "pad_right", "to": [594, 4]},
+    {"at": [15, 4], "kind": "pad_right", "to": [594, 5]}
   ],
   "props": [
     {"model": 32782, "at": [11.5, 8.5], "bounds": [11, 8, 1, 1]},

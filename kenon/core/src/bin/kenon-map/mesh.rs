@@ -2161,10 +2161,15 @@ pub fn block(
                     }
                     continue;
                 }
-                if let Some(stair) = plan.warps.iter().find(|w| {
+                // Only the original trigger cuts the floor, even if the second
+                // approach is one row farther north.
+                if let Some((_, stair)) = plan.warps.iter().enumerate().find(|&(i, w)| {
                     w.kind == events::Kind::Down
-                        && w.at[1] == r.bounds[1] + row
-                        && (r.bounds[0] + col..=r.bounds[0] + col + 1).contains(&w.at[0])
+                        && w.at[1] == b
+                        && (a..=a + 1).contains(&w.at[0])
+                        && !plan.warps[..i]
+                            .iter()
+                            .any(|other| events::same_stair(plan, other, w))
                 }) {
                     // The handrail starts a quarter tile inside the opening.
                     if r.bounds[0] + col < stair.at[0] {

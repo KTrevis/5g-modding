@@ -4,7 +4,8 @@
   "name": "Repaire Rocket – SS3",
   "warps": [
     {"at": [21, 4], "kind": "pad_right", "to": [587, 1]},
-    {"at": [16, 21], "kind": "pad_left", "to": [589, 0]}
+    {"at": [16, 21], "kind": "pad_left", "to": [589, 0]},
+    {"at": [16, 20], "kind": "pad_left", "to": [589, 2]}
   ],
   "props": [
     {"model": 32771, "at": [22, 4.5], "bounds": [21, 4, 2, 1], "rotation": 180},

@@ -9,7 +9,8 @@
     {"at": [27, 3], "kind": "pad_right", "to": [494, 0]},
     {"at": [21, 3], "kind": "door", "to": [473, 10]},
     {"at": [5, 14], "kind": "pad_left", "to": [473, 11]},
-    {"at": [40, 14], "kind": "pad_right", "to": [473, 12]}
+    {"at": [40, 14], "kind": "pad_right", "to": [473, 12]},
+    {"at": [37, 2], "kind": "up", "to": [482, 0]}
   ],
   "props": [
     {"model": 32769, "at": [13.5, 20.5], "bounds": [12, 20, 3, 1], "passable": true},

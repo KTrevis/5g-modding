@@ -14,7 +14,8 @@
     {"model": 32774, "at": [9.5, 9.5], "bounds": [9, 9, 1, 1], "rotation": 90}
   ],
   "warps": [
-    {"at": [4, 9], "kind": "down", "to": [666, 7]}
+    {"at": [4, 9], "kind": "down", "to": [666, 7]},
+    {"at": [4, 10], "kind": "down", "to": [666, 11]}
   ],
   "room": {"bounds": [3, 4, 7, 7], "floor": "km223_048", "wall": "km217_043"}
 }

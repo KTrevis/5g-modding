@@ -6,7 +6,11 @@
     {"at": [4, 5], "kind": "pad_left", "to": [594, 2]},
     {"at": [12, 5], "kind": "pad_left", "to": [594, 3]},
     {"at": [7, 5], "kind": "pad_right", "to": [592, 0]},
-    {"at": [15, 5], "kind": "pad_right", "to": [592, 1]}
+    {"at": [15, 5], "kind": "pad_right", "to": [592, 1]},
+    {"at": [4, 4], "kind": "pad_left", "to": [594, 6]},
+    {"at": [12, 4], "kind": "pad_left", "to": [594, 7]},
+    {"at": [7, 4], "kind": "pad_right", "to": [592, 3]},
+    {"at": [15, 4], "kind": "pad_right", "to": [592, 4]}
   ],
   "props": [
     {"model": 32782, "at": [11.5, 8.5], "bounds": [11, 8, 1, 1]},

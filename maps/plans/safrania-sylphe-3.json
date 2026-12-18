@@ -13,7 +13,9 @@
     {"at": [20, 20], "kind": "pad_left", "to": [485, 5]},
     {"at": [46, 14], "kind": "pad_right", "to": [483, 8]},
     {"at": [49, 20], "kind": "pad_left", "to": [483, 7]},
-    {"at": [50, 5], "kind": "pad_left", "to": [482, 3]}
+    {"at": [50, 5], "kind": "pad_left", "to": [482, 3]},
+    {"at": [44, 2], "kind": "down", "to": [482, 1]},
+    {"at": [48, 2], "kind": "up", "to": [484, 0]}
   ],
   "props": [
     {"model": 32772, "at": [44.0, 3.0], "bounds": [43, 2, 2, 2], "rotation": 180},

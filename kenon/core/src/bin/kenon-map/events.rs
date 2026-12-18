@@ -79,6 +79,25 @@ pub struct Npc {
     pub elevation: f32,
 }
 
+// Two side approaches can share one return when the far landing is narrower.
+pub(super) fn same_stair(plan: &Plan, a: &Warp, b: &Warp) -> bool {
+    let model = match a.kind {
+        Kind::Up | Kind::PadRight => 32771,
+        Kind::Down | Kind::PadLeft => 32772,
+        _ => return false,
+    };
+    a.kind == b.kind
+        && a.at[0] == b.at[0]
+        && a.at[1].abs_diff(b.at[1]) == 1
+        && plan.props.iter().any(|prop| {
+            let [x, z, width, depth] = prop.bounds;
+            prop.model == model
+                && (x..x + width).contains(&a.at[0])
+                && (z..z + depth).contains(&a.at[1])
+                && (z..z + depth).contains(&b.at[1])
+        })
+}
+
 pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
     for p in plans.values() {
         for (i, w) in p.warps.iter().enumerate() {
@@ -96,7 +115,12 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                             .get(back.to[1])
                             .is_some_and(|entry| entry.kind == Kind::Exit && entry.to == w.to);
                 }
-                if back.to != [p.zone, i] {
+                if back.to != [p.zone, i]
+                    && !(back.to[0] == p.zone
+                        && p.warps
+                            .get(back.to[1])
+                            .is_some_and(|primary| primary.to == w.to && same_stair(p, primary, w)))
+                {
                     return false;
                 }
                 let terrain = |plan: &Plan, warp: &Warp| {
@@ -499,6 +523,60 @@ mod tests {
         lab.rows.clear();
         lab.room.as_mut().unwrap().rug = Some([6, 6, 2, 2]);
         assert!(lab.expand_room().is_err());
+    }
+
+    #[test]
+    fn both_rows_of_the_players_stairs_connect_the_two_floors() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        for z in [3, 4] {
+            let down = plans[&431].warps.iter().find(|w| w.at == [10, z]).unwrap();
+            assert!(down.kind == Kind::Down);
+            assert_eq!(down.to[0], 430);
+            let up = &plans[&430].warps[down.to[1]];
+            assert!(up.kind == Kind::Up);
+            assert_eq!(up.at, [12, z]);
+        }
+    }
+
+    #[test]
+    fn every_free_side_of_a_room_stair_has_a_trigger() {
+        let plans = pallet_plans();
+        for p in plans.values().filter(|p| p.room.is_some()) {
+            let blocked = p.validate().unwrap();
+            for prop in &p.props {
+                let [x, z, width, depth] = prop.bounds;
+                let (edge, approach, kinds) = match prop.model {
+                    32771 => (x, x - 1, [Kind::Up, Kind::PadRight]),
+                    32772 if prop.rotation != 270. => {
+                        (x + width - 1, x + width, [Kind::Down, Kind::PadLeft])
+                    }
+                    _ => continue,
+                };
+                for row in z..z + depth {
+                    let trigger = p
+                        .warps
+                        .iter()
+                        .any(|w| w.at == [edge, row] && kinds.contains(&w.kind));
+                    assert_eq!(
+                        trigger,
+                        !blocked[row * p.width() + approach],
+                        "zone {} at {edge},{row}",
+                        p.zone
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_second_approach_on_the_same_stair_can_share_a_return() {
+        let mut plans = pallet_plans();
+        validate(&plans).unwrap();
+        let floor = plans.get_mut(&722).unwrap();
+        assert_eq!(floor.warps[0].to, floor.warps[1].to);
+        floor.warps[1].at[1] = floor.warps[0].at[1] - 1;
+        assert!(validate(&plans).is_err());
     }
 
     #[test]
