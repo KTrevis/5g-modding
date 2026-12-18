@@ -9,6 +9,7 @@ pub enum Kind {
     DoorEast,
     DoorWest,
     Exit,
+    ExitWest,
     Up,
     Down,
     PadUp,
@@ -32,13 +33,13 @@ impl Kind {
             Self::DoorEast => [4, 2],
             Self::Exit => [1, 1],
             Self::Up | Self::PadRight => [3, 2],
-            Self::Down | Self::PadLeft => [4, 2],
+            Self::Down | Self::PadLeft | Self::ExitWest => [4, 2],
         }
     }
     fn reverse(self) -> Self {
         match self {
             Self::Door | Self::DoorNorth | Self::DoorEast | Self::DoorWest => Self::Exit,
-            Self::Exit => Self::Door,
+            Self::Exit | Self::ExitWest => Self::Door,
             Self::Up => Self::Down,
             Self::Down => Self::Up,
             Self::PadUp => Self::PadDown,
@@ -78,6 +79,15 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                 let Some(back) = dest.warps.get(index) else {
                     return false;
                 };
+                // A side exit returns to the main exterior door. Re-entry
+                // still leads to the primary exit of this same room.
+                if w.kind == Kind::ExitWest {
+                    return back.kind == Kind::Door
+                        && back.to[0] == p.zone
+                        && p.warps
+                            .get(back.to[1])
+                            .is_some_and(|entry| entry.kind == Kind::Exit && entry.to == w.to);
+                }
                 if back.to != [p.zone, i] {
                     return false;
                 }
@@ -94,7 +104,10 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                         w.kind == Kind::Up && back.kind == Kind::Door
                     }
                     (Some(LadderUp), Some(LadderDown)) | (Some(LadderDown), Some(LadderUp)) => {
-                        matches!(w.kind, Kind::Up | Kind::Down) && back.kind == w.kind.reverse()
+                        // Each end has its own approach. Both can face west
+                        // when the opposite side is against a cave wall.
+                        matches!(w.kind, Kind::Up | Kind::Down)
+                            && matches!(back.kind, Kind::Up | Kind::Down)
                     }
                     (Some(LadderUp | LadderDown), _) | (_, Some(LadderUp | LadderDown)) => false,
                     _ if w.kind == Kind::Exit => back.kind.reverse() == Kind::Exit,
@@ -229,6 +242,7 @@ mod tests {
                     42654 => (0., 3.75),
                     41247 => (0., 2.25),
                     42146 => (0.5, 3.25),
+                    42142 => (0., 3.),
                     42145 => (0., 3.25),
                     43038 => (0., 2.25),
                     41639 => (1., 3.),
@@ -244,6 +258,29 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn power_plant_has_two_exits_and_one_entrance() {
+        let mut plans = pallet_plans();
+        validate(&plans).unwrap();
+        let route = &plans[&509];
+        assert_eq!(route.warps[1].at, [16, 50]);
+        assert_eq!(route.warps[1].to, [511, 0]);
+        let plant = &plans[&511];
+        assert_eq!(plant.block_origin(3, 0), [32, 32]);
+        assert_eq!(plant.warps[0].at, [12, 48]);
+        assert_eq!(plant.warps[1].at, [7, 21]);
+        assert_eq!(plant.warps[1].kind.codes(), [4, 2]);
+        let blocked = plant.validate().unwrap();
+        for [x, z] in [[11, 13], [54, 42], [31, 33], [39, 44]] {
+            assert!(blocked[z * 64 + x]);
+        }
+        let route = plans.get_mut(&509).unwrap();
+        route.shore_landings = vec![[16, 51]];
+        assert!(route.validate().is_err());
+        plans.get_mut(&511).unwrap().warps[1].to = [509, 0];
+        assert!(validate(&plans).is_err());
     }
 
     #[test]
@@ -418,7 +455,49 @@ mod tests {
         assert_eq!(plans[&452].warps[1].to, [455, 0]);
         assert_eq!(plans[&454].warps[0].to, [456, 7]);
         validate(&plans).unwrap();
-        assert_connected(&plans, 455..=457, [455, 0]);
+        assert_connected(&plans, 455..=457, [455, 0], &[]);
+    }
+
+    #[test]
+    fn rock_tunnel_connects_both_route_ten_entrances() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let route = &plans[&509];
+        route.validate().unwrap();
+        for (at, index) in [([17, 28], 0), ([6, 79], 5)] {
+            assert!(
+                route
+                    .warps
+                    .iter()
+                    .any(|w| w.at == at && w.to == [512, index])
+            );
+        }
+        let ground = &plans[&512];
+        for (i, (from, to)) in [
+            ([53, 14], [46, 40]),
+            ([12, 14], [41, 15]),
+            ([28, 25], [35, 24]),
+            ([53, 33], [10, 15]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let ladder = &ground.warps[i + 1];
+            assert_eq!(ladder.at, from);
+            assert_eq!(ladder.to, [513, i]);
+            assert_eq!(plans[&513].warps[i].at, to);
+        }
+        // Five floor tiles are enclosed by boulders in the atlas.
+        let pockets = [
+            (512, 39, 47),
+            (513, 53, 14),
+            (513, 39, 26),
+            (513, 39, 27),
+            (513, 40, 27),
+        ];
+        for entry in [0, 5] {
+            assert_connected(&plans, 512..=513, [512, entry], &pockets);
+        }
     }
 
     #[test]
@@ -478,13 +557,14 @@ mod tests {
                 .count();
         }
         assert_eq!(pads, 34);
-        assert_connected(&plans, (481..=491).chain([494]), [481, 0]);
+        assert_connected(&plans, (481..=491).chain([494]), [481, 0], &[]);
     }
 
     fn assert_connected(
         plans: &BTreeMap<usize, Plan>,
         zones: impl Iterator<Item = usize>,
         start: [usize; 2],
+        isolated: &[(usize, usize, usize)],
     ) {
         let zones: std::collections::BTreeSet<_> = zones.collect();
         let mut free = std::collections::BTreeSet::new();
@@ -495,7 +575,7 @@ mod tests {
             match w.kind {
                 Kind::Exit | Kind::PadDown => (zone, x + w.width / 2, z - 1),
                 Kind::Up | Kind::PadRight => (zone, x - 1, z),
-                Kind::Down | Kind::PadLeft => (zone, x + 1, z),
+                Kind::Down | Kind::PadLeft | Kind::ExitWest => (zone, x + 1, z),
                 Kind::Door | Kind::PadUp => (zone, x, z + 1),
                 Kind::DoorNorth => (zone, x, z - 1),
                 Kind::DoorEast => (zone, x + 1, z),
@@ -538,6 +618,6 @@ mod tests {
                 todo.extend(next);
             }
         }
-        assert!(free.is_empty(), "Unreachable tile: {:?}", free.first());
+        assert_eq!(free, isolated.iter().copied().collect());
     }
 }

@@ -18,6 +18,8 @@ pub enum Terrain {
     Cave,
     CaveWall,
     CaveRim,
+    CaveRock,
+    CaveFloor,
     LadderUp,
     LadderDown,
     Cliff,
