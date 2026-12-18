@@ -6,7 +6,18 @@
 
 static OrbitCamera camera;
 static int player, spectator;
-static int trace[3];
+static int trace[3], position[3];
+static StairConnect connection;
+
+void *FIELDMAP_GetGameSystem(void *map) { return map; }
+void *GAMESYSTEM_GetGameData(void *system) { return system; }
+void *GAME_DATA_GetEventData(void *data) { return data; }
+void FLDMMDL_GetPos(void *actor, int *out) { (void)actor; memcpy(out, position, sizeof(position)); }
+const StairConnect *EVENTDATA_SYSTEM_GetConnectData(void *events, unsigned i)
+{
+    (void)events;
+    return i ? NULL : &connection;
+}
 
 struct FieldCamera *FIELDMAP_GetCamera(void *map) { return (struct FieldCamera *)map; }
 void *FLDMMDL_GetMmdlSys(void *actor) { (void)actor; return &camera; }
@@ -106,8 +117,45 @@ static int sliding_panel(int direction)
     return 0;
 }
 
+static int stairs(void)
+{
+    CHECK(sizeof(StairConnect) == 20);
+    connection = (StairConnect){ .type = 2, .width = 1, .dir = 3, .tag = 0x53, .lateral = -16 };
+    position[0] = -65536;
+    CHECK(eidos_stair_walk(&player, 3));
+    CHECK(!eidos_stair_walk(&player, 2));
+    CHECK(!eidos_stair_walk(&spectator, 3));
+    for (int i = 0; i <= 16; ++i) {
+        int x = 0, y = 0, z = 0;
+        position[0] = (i - 16) * 4096;
+        eidos_stair_draw(&player, &x, &y, &z);
+        CHECK(x == i * 4096 && z == -x);
+        CHECK(y == (i <= 4 ? 0 : (i - 4) * 8192));
+    }
+    CHECK(eidos_stair_walk(&player, 2));
+    int x = 0, y = 0, z = 0;
+    connection.dir = 4;
+    connection.lateral = 0;
+    eidos_stair_draw(&player, &x, &y, &z);
+    CHECK(x == -65536 && y < 0 && z == 0);
+    connection.dir = 1;
+    connection.width = 2;
+    position[0] = 65536;
+    CHECK(eidos_stair_walk(&player, 0));
+    position[0] *= 2;
+    CHECK(!eidos_stair_walk(&player, 0));
+    position[0] = 0;
+    connection.posType = 1;
+    CHECK(!eidos_stair_walk(&player, 0));
+    connection.posType = connection.tag = 0;
+    CHECK(!eidos_stair_walk(&player, 0));
+    return 0;
+}
+
 int main(void)
 {
+    if (stairs())
+        return 1;
     for (int axis = 1; axis <= 2; ++axis)
         if (sliding_panel(axis) || sliding_panel(-axis))
             return 1;

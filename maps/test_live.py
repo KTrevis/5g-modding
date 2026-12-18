@@ -31,13 +31,15 @@ class PublishTests(unittest.TestCase):
         (workspace / "mod-name").write_text("kanto\n")
         target = self.root / "mods/kanto"
         publish(self.stage("a", "initial"), workspace)
-        (target / "new-game.txt").write_text("428")
+        (target / "new-game.txt").write_text("431")
+        (target / "new-game-flyover.txt").write_text("431 428 -2 17 11 5 -4 -3")
         publish(self.stage("b", "edited"), workspace)
         self.assertFalse((workspace / "mod").exists())
         self.assertFalse(target.is_symlink())
         self.assertTrue((target / "kenon-map.json").is_file())
         self.assertEqual((target / "terrain").read_text(), "edited")
-        self.assertEqual((target / "new-game.txt").read_text(), "428")
+        self.assertEqual((target / "new-game.txt").read_text(), "431")
+        self.assertEqual((target / "new-game-flyover.txt").read_text(), "431 428 -2 17 11 5 -4 -3")
         self.assertEqual((workspace / "zones.json").read_text(), "b")
         (workspace / "mod-name").write_text("../outside")
         with self.assertRaisesRegex(ValueError, "Nom de mod"):

@@ -3396,7 +3396,11 @@ endif()
 # Only the new-game event uses this entry point. Continue reads the save.
 if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND EIDOS_SOURCE_TREE STREQUAL "game")
     target_link_options(eidos_boot PRIVATE "-Wl,--wrap=ZONEDATA_SetGameStartLocation")
-    target_compile_definitions(eidos_boot PRIVATE EIDOS_WRAP_GAME_START=1)
+    target_sources(eidos_boot PRIVATE demo/new_game.c)
+    if(EIDOS_OVERLAYS STREQUAL "ALL")
+        target_link_options(eidos_boot PRIVATE "-Wl,--wrap=ov020_EVENT_MAPCHANGE_CreateByMode")
+        target_compile_definitions(eidos_boot PRIVATE EIDOS_NEW_GAME_FLYOVER=1)
+    endif()
 endif()
 
 # Instant text (Extras): the game's text streams start, and change speed,

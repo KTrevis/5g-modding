@@ -5,11 +5,10 @@
   "spawn": [13, 3],
   "room": {"bounds": [3, 3, 12, 8], "floor": "km244_044", "wall": "km217_043"},
   "warps": [
-    {"at": [12, 3], "kind": "down", "to": [538, 12]},
-    {"at": [12, 4], "kind": "down", "to": [538, 13]}
+    {"at": [12, 3], "kind": "down", "to": [538, 12]}
   ],
   "props": [
-    {"model": 32772, "at": [12, 3.5], "bounds": [11, 3, 2, 2], "rotation": 180},
+    {"model": 32772, "at": [12, 3.5], "bounds": [11, 3, 2, 1], "rotation": 180},
     {"model": 32785, "at": [5, 2.45], "bounds": [4, 3, 2, 1], "passable": true, "elevation": 0.72},
     {"model": 32785, "at": [9, 2.45], "bounds": [8, 3, 2, 1], "passable": true, "elevation": 0.72},
     {"model": 32782, "at": [3.5, 3.5], "bounds": [3, 3, 1, 1]},

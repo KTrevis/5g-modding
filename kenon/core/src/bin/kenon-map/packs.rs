@@ -47,10 +47,82 @@ fn offset(data: &[u8], slot: usize) -> Result<usize> {
             .try_into()?,
     ) as usize)
 }
+
+// mat01 maps a mirrored 16x16 texture across 38x14 world units. Its U axis
+// runs front to back. Preserve the two ends and repeat only the inner bands.
+// VTX_10 coordinates below are sixteenths of a world unit (posScale 4).
+fn doormat_list() -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut word = |value: u32| bytes.extend(value.to_le_bytes());
+    word(0x2040); // BEGIN quads, COLOR white
+    word(1);
+    word(0x7fff);
+    let mut strip = |left: i32, right: i32, v0: u32, v1: u32| {
+        for (x, v, ends) in [(left, v0, [0, 32]), (right, v1, [32, 0])] {
+            word(0x24222422); // two TEXCOORD / VTX_10 pairs
+            for u in ends {
+                word((u | (v << 16)) * 16);
+                let z = if u == 0 { -8 } else { 6 };
+                word((x as u32 & 1023) | (32 << 10) | (((z * 16) as u32 & 1023) << 20));
+            }
+        }
+    };
+    // Five texels high at 14/32 units per texel, rounded to 2.25 units.
+    strip(-304, -230, 32, 27);
+    for i in 0..9 {
+        let x = -230 + i * 53;
+        let (start, end) = if i % 2 == 0 { (7, 5) } else { (11, 8) };
+        strip(x, x + 36, start, end);
+        if i < 8 {
+            strip(x + 36, x + 53, 8, 7);
+        }
+    }
+    strip(230, 304, 5, 0);
+    word(0x41); // END
+    bytes
+}
+
+// The original sink01 is open on its right. Close that side
+// with two copies of the opposite cabinet panel and countertop trim.
+// Coordinates are world units (posScale 4), UVs are in sixteenths of a texel.
+fn sink_right_side() -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut word = |value: u32| bytes.extend(value.to_le_bytes());
+    word(0x40); // BEGIN quads
+    word(1);
+    let shade = |r: u32, g: u32, b: u32| r | (g << 5) | (b << 10);
+    for front in [-4i32, 8] {
+        for (low, high, uv) in [
+            (2, 11, [(256, 512), (768, 512), (768, 288), (256, 288)]),
+            (11, 14, [(219, 272), (219, 249), (146, 249), (146, 272)]),
+        ] {
+            let corners = [
+                (low, front),
+                (low, front - 12),
+                (high, front - 12),
+                (high, front),
+            ];
+            for ((y, z), (u, v)) in corners.into_iter().zip(uv) {
+                word(0x00232220); // COLOR, TEXCOORD, VTX_16, NOP
+                word(if y == 2 {
+                    shade(18, 17, 19)
+                } else {
+                    shade(21, 20, 22)
+                });
+                word(u | (v << 16));
+                word((16 * 1024) | ((y * 1024) << 16));
+                word((z * 1024) as u16 as u32);
+            }
+        }
+    }
+    word(0x41); // END
+    bytes
+}
+
 #[derive(Default)]
 struct Buildings {
     entries: Vec<(Vec<u8>, Vec<u8>)>,
-    ids: BTreeMap<(u16, usize, u16, bool), u16>,
+    ids: BTreeMap<(u16, usize, u16, bool, bool), u16>,
     textures: Pack,
 }
 impl Buildings {
@@ -61,8 +133,9 @@ impl Buildings {
         index: usize,
         local: u16,
         static_pose: bool,
+        narrow: bool,
     ) -> Result<u16> {
-        if let Some(id) = self.ids.get(&(arc, index, local, static_pose)) {
+        if let Some(id) = self.ids.get(&(arc, index, local, static_pose, narrow)) {
             return Ok(*id);
         }
         let data = b.member(Member { arc, index })?;
@@ -82,11 +155,12 @@ impl Buildings {
                 .find(|x| !self.ids.values().any(|v| v == x))
                 .ok_or("Trop de modèles importés dans cette matrice")?
         };
-        self.ids.insert((arc, index, local, static_pose), id);
+        self.ids
+            .insert((arc, index, local, static_pose, narrow), id);
         def[..2].copy_from_slice(&id.to_le_bytes());
         let child = u16::from_le_bytes([def[4], def[5]]);
         if child != 0xffff {
-            let other = self.add(b, arc, index, child, false)?;
+            let other = self.add(b, arc, index, child, false, false)?;
             def[4..6].copy_from_slice(&other.to_le_bytes());
         }
         if static_pose {
@@ -103,6 +177,19 @@ impl Buildings {
         })?;
         let src = set(&tex)?;
         let mut file = file.to_vec();
+        if (arc, index, slot) == (230, 0, 1) {
+            file = nsbmd::replace_map_lists(&file, &[doormat_list()])
+                .ok_or("Impossible de réencoder le paillasson")?;
+        }
+        if (arc, index, slot) == (230, 0, 12) {
+            // Shape 0 uses idr_sink01. Shape 1 is the floor shadow.
+            file = nsbmd::extend_shape(&file, 0, &sink_right_side())
+                .ok_or("Impossible de fermer le côté droit du lavabo")?;
+        }
+        // The frontal flight shares the source model but spans two lanes.
+        if narrow {
+            nsbmd::halve_depth(&mut file).ok_or("Profondeur d’escalier invalide")?;
+        }
         let [textures, palettes] =
             nsbmd::binding_ranges(&file).ok_or("Liaisons de modèle illisibles")?;
         let mut aliases = BTreeMap::new();
@@ -156,7 +243,7 @@ impl Buildings {
 #[derive(Default)]
 pub struct Resources {
     pub areas: BTreeMap<usize, u16>,
-    pub ids: BTreeMap<(usize, u16, bool), u16>,
+    pub ids: BTreeMap<(usize, u16, bool, bool), u16>,
     files: Vec<(u16, usize, Vec<u8>)>,
     records: Vec<u8>,
 }
@@ -251,7 +338,11 @@ pub fn prepare(
             .collect();
         let models: BTreeSet<_> = group
             .iter()
-            .flat_map(|p| p.props.iter().map(|p| (p.model, p.static_pose)))
+            .flat_map(|p| {
+                p.props
+                    .iter()
+                    .map(|p| (p.model, p.static_pose, p.side_stair()))
+            })
             .collect();
         let member = (area - 2) / 4;
         for plan in group {
@@ -266,7 +357,7 @@ pub fn prepare(
         }
         let mut buildings = Buildings::default();
         // The field uses entry 21 as its default for this placement table.
-        for (code, static_pose) in std::iter::once((21, false)).chain(models) {
+        for (code, static_pose, narrow) in std::iter::once((21, false, false)).chain(models) {
             let (arc, index, local) = if let Some((inner, index, slot)) = props::unpack_model(code)
             {
                 let arc = if inner { 229 } else { 230 };
@@ -278,9 +369,9 @@ pub fn prepare(
             } else {
                 (229, 0, code)
             };
-            let id = buildings.add(b, arc, index, local, static_pose)?;
+            let id = buildings.add(b, arc, index, local, static_pose, narrow)?;
             for p in group {
-                res.ids.insert((p.zone, code, static_pose), id);
+                res.ids.insert((p.zone, code, static_pose, narrow), id);
             }
         }
         res.files.push((229, member, buildings.encode()?));
@@ -423,6 +514,50 @@ impl Resources {
 mod tests {
     use super::*;
     #[test]
+    fn doormat_keeps_its_edges_and_square_checks() {
+        let triangles = nsbmd::decode_list(&doormat_list());
+        let mut left = -19.;
+        let mut checks = 0;
+        for pair in triangles.chunks_exact(2) {
+            let [a, b, c] = pair[0];
+            let right = c.pos[0] * 4.;
+            assert_eq!(a.pos.map(|x| x * 4.), [left, 2., -8.]);
+            assert_eq!(b.pos.map(|x| x * 4.), [left, 2., 6.]);
+            assert_eq!(pair[1][2].pos.map(|x| x * 4.), [right, 2., -8.]);
+            assert!(right > left);
+            if left == -19. || right == 19. {
+                assert_eq!(a.uv[1] - c.uv[1], 5.);
+            } else if a.uv[1] - c.uv[1] > 1. {
+                let height = 14. * 5. / (b.uv[0] - a.uv[0]);
+                assert!((right - left - height).abs() <= 1. / 16.);
+                checks += 1;
+            }
+            left = right;
+        }
+        assert_eq!(left, 19.);
+        assert_eq!(checks, 9);
+    }
+
+    #[test]
+    fn sink_side_covers_the_cabinet_and_trim_facing_right() {
+        let triangles = nsbmd::decode_list(&sink_right_side());
+        assert_eq!(triangles.len(), 8);
+        let mut area = 0.;
+        for tri in triangles {
+            let [a, b, c] = tri.map(|v| v.pos.map(|x| x * 4.));
+            for [x, y, z] in [a, b, c] {
+                assert_eq!(x, 16.);
+                assert!((2.0..=14.0).contains(&y) && (-16.0..=8.0).contains(&z));
+            }
+            let twice = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2]);
+            assert!(twice > 0.);
+            assert_ne!(tri[0].uv, tri[1].uv);
+            area += twice / 2.;
+        }
+        assert_eq!(area, 24. * 12.);
+    }
+
+    #[test]
     fn blue_walk_cycle_keeps_all_twelve_poses_without_the_white_background() -> Result<()> {
         let png = include_bytes!("../../../../../maps/plans/rival-blue.png");
         let frames = walking_frames(png)?;
@@ -498,7 +633,7 @@ mod tests {
                 assert_eq!(t.decode(slot).unwrap().pixels, expected.pixels);
                 seasons += 1;
             } else if *arc == 229 {
-                let local = resources.ids[&(ZONE, 33963, false)];
+                let local = resources.ids[&(ZONE, 33963, false, false)];
                 assert!(local < 400);
                 let (_, _, file) = props::model_files(bytes).find(|r| r.1 == local).unwrap();
                 assert_eq!(nsbmd::parse(file).unwrap().name, "d4pillar01");

@@ -106,6 +106,8 @@ struct Plan {
     // Local rows of trees straddling a sealed western boundary.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     west_trees: Vec<usize>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    forest_edges: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     south: Option<usize>,
     // Optional approach built on the fully blocked margin of the northern plan.
@@ -149,6 +151,22 @@ struct Building {
     passable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     static_pose: bool,
+}
+
+impl Building {
+    // The high end otherwise covers the head of a player passing in front.
+    // Keep the collision row fixed and align the animation with the treads.
+    fn draw_z(&self) -> f32 {
+        if self.side_stair() && self.model == 32771 {
+            self.at[1] - 0.375
+        } else {
+            self.at[1]
+        }
+    }
+
+    fn side_stair(&self) -> bool {
+        matches!(self.model, 32771 | 32772) && self.rotation.rem_euclid(360.) == 180.
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -560,6 +578,7 @@ impl Plan {
             west: None,
             west_offset: None,
             west_trees: Vec::new(),
+            forest_edges: false,
             south: None,
             north_approach: Vec::new(),
             room: None,
@@ -575,6 +594,15 @@ impl Plan {
     }
 
     fn validate(&self) -> Result<Vec<bool>> {
+        if self.forest_edges
+            && (self.room.is_some()
+                || self.rows.len() != 32
+                || self.rows.iter().any(|row| {
+                    row.len() != 32 || row[0].terrain() != Blocked || row[31].terrain() != Blocked
+                }))
+        {
+            return Err("Les lisières exigent un extérieur de 32 × 32 aux côtés bloqués".into());
+        }
         if let Some(road) = &self.ring_road {
             let [x, z] = road.center;
             let radius = road.radii[3] as usize;
@@ -696,6 +724,24 @@ impl Plan {
         }
         for p in &self.props {
             let [x, z, w, d] = p.bounds;
+            // Side stairs occupy two tiles along the flight, one across.
+            // Keep the passage and the mesh on that same row.
+            if p.side_stair() {
+                let up = p.model == 32771;
+                if [w, d] != [2, 1]
+                    || p.at[1] != z as f32 + 0.5
+                    || !self.warps.iter().any(|warp| {
+                        use events::Kind::*;
+                        warp.at == [x + usize::from(!up), z]
+                            && matches!(
+                                (up, warp.kind),
+                                (true, Up | PadRight) | (false, Down | PadLeft)
+                            )
+                    })
+                {
+                    return Err(format!("Escalier latéral mal aligné en ({x}, {z})").into());
+                }
+            }
             // A wall-mounted prop can sit behind the first collision row.
             let min_z = if self.room.as_ref().is_some_and(|r| r.bounds[1] == z) {
                 (z as f32 - mesh::WALL_INSET).max(0.)
@@ -1405,10 +1451,10 @@ fn compile(
                 zone,
                 *resources
                     .ids
-                    .get(&(zone, p.model, p.static_pose))
+                    .get(&(zone, p.model, p.static_pose, p.side_stair()))
                     .unwrap_or(&p.model),
                 p.at[0],
-                p.at[1],
+                p.draw_z(),
                 p.elevation,
                 p.rotation,
             )?;
@@ -1601,6 +1647,7 @@ fn run() -> Result<()> {
                     for i in 0..plan.chunks.len() {
                         let [x, z] = plan.block_origin(i, origin);
                         if plan.room.is_some()
+                            || plan.forest_edges
                             || plan.double_gate.is_some()
                             || plan.width() > 32
                             || rows[z..z + 32].iter().flatten().any(|c| {
@@ -1659,7 +1706,12 @@ fn run() -> Result<()> {
                             return Err("Zone de départ absente des plans".into());
                         }
                     }
-                    for name in ["kanto.txt", "kanto.rgba", "new-game.txt"] {
+                    for name in [
+                        "kanto.txt",
+                        "kanto.rgba",
+                        "new-game.txt",
+                        "new-game-flyover.txt",
+                    ] {
                         if source.join(name).is_file() {
                             fs::copy(source.join(name), dir.join("mod").join(name))?;
                         }
@@ -2298,7 +2350,23 @@ mod tests {
         );
         let start = fs::read_to_string(data.join("new-game.txt")).unwrap();
         let zone = start.trim().parse::<usize>().unwrap();
-        assert_eq!(plans[&zone].name, "Bourg Palette");
+        assert_eq!(plans[&zone].name, "Chambre du joueur");
+        let flyover = fs::read_to_string(data.join("new-game-flyover.txt")).unwrap();
+        let fields: Vec<i32> = flyover
+            .split_whitespace()
+            .map(|s| s.parse().unwrap())
+            .collect();
+        assert_eq!(fields.len(), 8);
+        assert_eq!(fields[0], zone as i32);
+        let exterior = fields[1] as usize;
+        let village = &plans[&exterior];
+        assert_eq!(village.name, "Bourg Palette");
+        let [x, z] = village.spawn.map(|n| n as i32);
+        assert_eq!(
+            village.rows[(z + fields[3]) as usize][(x + fields[2]) as usize].terrain(),
+            Water
+        );
+        assert_eq!([x + fields[6], z + fields[7]], [12, 3]);
         let mut positions = BTreeMap::new();
         for row in fs::read_to_string(data.join("kanto.txt")).unwrap().lines() {
             let mut fields = row.splitn(4, ' ');
@@ -2308,7 +2376,7 @@ mod tests {
             assert!(y < 168 && positions.insert(id, (x, y)).is_none());
             assert_eq!(fields.next().unwrap(), plans[&id].name);
         }
-        assert!(positions.contains_key(&zone));
+        assert!(positions.contains_key(&exterior));
     }
 
     #[test]
