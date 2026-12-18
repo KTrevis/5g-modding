@@ -221,6 +221,20 @@ end)
   to one and returns a boolean. The SDK has no item removal operation.
 - `Game.GetSpecies(id)`, `Game.GetItem(id)` and `Game.GetMove(id)` expose
   read-only data, or nil if unavailable. Species stats are base values.
+- `Game.FieldReady()` checks for an idle field with no queued messages.
+- `Game.OpenStarterCase()` opens the case on the idle field, skipping the gift letter.
+  Set the three species in `starter.choices`. Poll `Game.TakeStarterChoice()`
+  until it returns the selected slot (1–3) once. Award the Pokémon separately.
+- `Game.StartTrainerDuel(id, name, class?)` queues a single trainer encounter
+  using a valid trainer row and optional class override. Use `battle.trainer_mon`
+  to change its party. After `battle.end` both outcomes return to the field
+  without a blackout. `Game.HealParty()` restores the party on the idle field.
+  These scene calls require live callbacks and return false while busy,
+  except for the choice poll which returns nil.
+- `Game.HoldDirections(direction?)` overrides the D-pad for the next game frame.
+  Omit the direction to stop, or use 0 up, 1 down, 2 left, 3 right.
+  Call it from a live callback on each tick of a cutscene walk. Stop calling
+  it to resume held directions. Leave it off during menus and yes/no choices.
 - `Game.ShowMessage(text)` submits a message to the SDK. It cannot
   guarantee display. `Game.Ask(text, tag)` queues a yes/no question and
   returns a ticket or nil. Match `event.ticket` in `Mod.On("confirm.done", ...)`.

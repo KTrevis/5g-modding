@@ -126,6 +126,18 @@ static void test_registers(void)
     bw_input_publish();
     BW_CHECK_EQ("publish: KEYINPUT", keyinput(), 0x03FD);
     BW_CHECK_EQ("publish: no frame passed", bw_input_frame_number(), 4);
+
+    host(BW_KEY_A | BW_KEY_UP | BW_KEY_R, 0);
+    bw_input_hold_dpad();
+    bw_input_frame();
+    BW_CHECK_EQ("cutscene: A and R still held", keyinput(), 0x02FE);
+    bw_input_frame();
+    BW_CHECK_EQ("cutscene: held UP resumes", keyinput(), 0x02BE);
+    bw_input_guide_dpad(1);
+    bw_input_frame();
+    BW_CHECK_EQ("cutscene: guide down instead of up", keyinput(), 0x027E);
+    bw_input_frame();
+    BW_CHECK_EQ("cutscene: guide expires", keyinput(), 0x02BE);
 }
 
 static void test_game_reads(void)

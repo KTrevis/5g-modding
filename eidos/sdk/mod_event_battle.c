@@ -191,6 +191,8 @@ extern u32 POKE_TOOL_GetPartyValue(struct PokemonParam *mon, u32 paramId,
     BW_PORT_WEAK;                                        /* 0x02017E1C */
 extern void POKE_TOOL_SetLevelAndRecalc(struct PokemonParam *mon, u32 level)
     BW_PORT_WEAK;                                        /* 0x02019CA0 */
+struct BoxPokemon;
+extern u32 POKE_TOOL_ChangeBoxSpecies(struct BoxPokemon *, u32) BW_PORT_WEAK;
 extern void POKE_TOOL_SetPartyValue(struct PokemonParam *mon, u32 paramId,
                                     u32 value) BW_PORT_WEAK;
 extern void POKE_TOOL_SetMoveSlot(struct PokemonParam *mon, u16 move, u32 slot)
@@ -453,6 +455,22 @@ typedef struct BwPortSetup {
     u16                   hpSum;         /* 0x0B4 */
     u8                    turnCount;     /* 0x0B6 */
 } BwPortSetup;
+
+#ifdef EIDOS_LUA
+#include "mod_message.h"
+struct Strbuf;
+extern void STRBUF_SetStringN(struct Strbuf *, const u16 *, u32) BW_PORT_WEAK;
+void bw_lua_trainer_name(void *setup, const char *name, u8 type)
+{
+    BwPortTrainerData *trainer = ((BwPortSetup *)setup)->trainerData[1];
+    if (!trainer || !trainer->name || !STRBUF_SetStringN) return;
+    if (type) trainer->trainerType = type;
+    u16 text[16];
+    u32 n = bw_mod_message_encode(name, text, 15);
+    text[n] = 0xffff;
+    STRBUF_SetStringN(trainer->name, text, n + 1);
+}
+#endif
 
 BW_PORT_STATIC_ASSERT(setup_competitor, sizeof(void *) != 4 ||
                       offsetof(BwPortSetup, competitor) == 0x000u);
@@ -1502,7 +1520,11 @@ static void fire_trainer_mons(const BwPortSetup *setup)
                 }
             }
             if (t->species != 0u && t->species != before.species) {
-                POKE_TOOL_SetPartyValue(mon, BW_PORT_FIELD_SPECIES_ID, t->species);
+                /* The boxed record leads PokemonParam. Keep default names in sync. */
+                if (POKE_TOOL_ChangeBoxSpecies)
+                    POKE_TOOL_ChangeBoxSpecies((struct BoxPokemon *)mon, t->species);
+                else
+                    POKE_TOOL_SetPartyValue(mon, BW_PORT_FIELD_SPECIES_ID, t->species);
                 POKE_TOOL_SetPartyValue(mon, BW_PORT_FIELD_FORM_ID, t->form);
                 restat = 1;
             } else if (t->form != before.form) {
