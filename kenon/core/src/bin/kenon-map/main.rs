@@ -9,7 +9,7 @@ mod tile;
 use kenon_core::{
     bridge::{Bridge, Member},
     data_root, maprender,
-    project::{Project, map_mod_dir},
+    project::{map_mod_dir, Project},
     props, source, zonemap,
 };
 use serde::{Deserialize, Serialize};
@@ -24,9 +24,10 @@ use textures::Atlas;
 use tile::{
     Cell, Row,
     Terrain::{
-        Blocked, Bridge as BridgeTile, Cave, CaveFloor, CaveRim, CaveRock, CaveWall, Cliff,
-        CliffEntrance, EastLedge, Fence, Flowers, ForestTree, Grass, Hedge, LadderDown, LadderUp,
-        Ledge, Path as PathTile, PathLedge, Shrub, TallGrass, Tree, UpperCliff, Water, WestLedge,
+        Blocked, BowNorth, BowSouth, Bridge as BridgeTile, BridgeEw, Cave, CaveFloor, CaveRim,
+        CaveRock, CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree,
+        Grass, Hedge, LadderDown, LadderUp, Ledge, Path as PathTile, PathLedge, Plateau,
+        PlateauEdge, SeaRock, Shrub, StairsNorth, TallGrass, Tree, UpperCliff, Water, WestLedge,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -99,6 +100,9 @@ struct Plan {
     north: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     west: Option<usize>,
+    // Signed displacement of the eastern plan's top edge in 32-tile blocks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    west_offset: Option<i32>,
     // Local rows of trees straddling a sealed western boundary.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     west_trees: Vec<usize>,
@@ -115,6 +119,8 @@ struct Plan {
     shore_landings: Vec<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     mall: Option<[usize; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    double_gate: Option<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     room: Option<Room>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -164,13 +170,27 @@ struct Grave {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct FloorRegion {
+    bounds: [usize; 4],
+    texture: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Room {
+    // Collision only. Keep the continuous floor under the gym maze.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    invisible_walls: Vec<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     graves: Vec<Grave>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     rubble: Vec<[usize; 2]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    shrubs: Vec<[usize; 2]>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     stepped_walls: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    tiled_carpet: bool,
     // Unbuilt parts of the floor plan, distinct from solid partitions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     cutouts: Vec<[usize; 4]>,
@@ -188,6 +208,8 @@ struct Room {
     bounds: [usize; 4],
     #[serde(skip_serializing_if = "Option::is_none")]
     rug: Option<[usize; 4]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    floor_regions: Vec<FloorRegion>,
     floor: String,
     wall: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -239,6 +261,15 @@ impl Plan {
             .flatten()
             .filter_map(Cell::texture)
             .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| matches!(c.terrain(), Plateau | PlateauEdge | StairsNorth))
+                    .then_some([mesh::PLATEAU_TOP, mesh::PLATEAU_ROCK, mesh::STAIR_STONE])
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
                 self.ring_road
                     .iter()
                     .flat_map(|road| road.materials.iter().map(String::as_str)),
@@ -277,6 +308,34 @@ impl Plan {
                     .into_iter()
                     .flatten(),
             )
+            .chain(
+                self.double_gate
+                    .into_iter()
+                    .flat_map(|_| mesh::GATE_MATERIALS),
+            )
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| c.terrain() == SeaRock)
+                    .then_some(mesh::SEA_ROCK),
+            )
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| c.terrain() == Deckhouse)
+                    .then_some([mesh::CABIN_WALL, mesh::CABIN_ROOF])
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| matches!(c.terrain(), BowNorth | BowSouth))
+                    .then_some(mesh::DECK_PLANKS),
+            )
             .chain(self.mall.map(|_| btx::MALL))
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
@@ -309,7 +368,7 @@ impl Plan {
         let Some(r) = &self.room else { return Ok(()) };
         let [x, z, w, h] = r.bounds;
         let invalid_rug = match (r.rug, &r.carpet) {
-            (None, None) => false,
+            (None, None) => r.tiled_carpet,
             (Some([a, b, c, d]), Some(_)) => {
                 c == 0
                     || d == 0
@@ -426,6 +485,12 @@ impl Plan {
             }
         }
         let mut positions = std::collections::BTreeSet::new();
+        for &[a, b] in &r.shrubs {
+            if a >= stride || b >= height || self.rows[b][a].terrain() != Grass {
+                return Err(format!("Buisson invalide ou superposé en ({a}, {b})").into());
+            }
+            self.rows[b][a] = Cell::Auto(Shrub);
+        }
         for grave in &r.graves {
             let [a, b] = grave.at;
             if a >= stride
@@ -447,6 +512,32 @@ impl Plan {
                 return Err(format!("Dalle invalide ou superposée en ({a}, {b})").into());
             }
         }
+        // Paint the existing floor cells. Solid partitions, cutouts and water
+        // keep their own geometry. No second surface or collision is added.
+        for region in &r.floor_regions {
+            let [a, b, width, depth] = region.bounds;
+            if width == 0
+                || depth == 0
+                || a < x
+                || b < z
+                || a.saturating_add(width) > x + w
+                || b.saturating_add(depth) > z + h
+                || r.floor == btx::POOL
+            {
+                return Err("Zone de sol invalide ou incompatible avec le bassin".into());
+            }
+            for row in &mut self.rows[b..b + depth] {
+                for cell in &mut row[a..a + width] {
+                    let terrain = cell.terrain();
+                    if !matches!(terrain, Blocked | Water) {
+                        *cell = Cell::Painted {
+                            terrain,
+                            texture: region.texture.clone(),
+                        };
+                    }
+                }
+            }
+        }
         Ok(())
     }
 
@@ -462,10 +553,12 @@ impl Plan {
             camera: None,
             ring_road: None,
             mall: None,
+            double_gate: None,
             zone: ZONE,
             chunks: vec![CHUNK],
             north: None,
             west: None,
+            west_offset: None,
             west_trees: Vec::new(),
             south: None,
             north_approach: Vec::new(),
@@ -495,6 +588,22 @@ impl Plan {
                 || z.saturating_add(radius) > self.rows.len()
             {
                 return Err("Boulevard circulaire hors limites ou rayons invalides".into());
+            }
+        }
+        if let Some([x, z]) = self.double_gate {
+            if self.room.is_some()
+                || x.saturating_add(6) > self.width()
+                || z.saturating_add(11) > self.rows.len()
+                || x % 32 + 6 > 32
+                || z % 32 + 11 > 32
+                || self.rows[z..z + 11].iter().any(|row| {
+                    row.get(x..x + 6)
+                        .is_none_or(|cells| cells.iter().any(|c| c.terrain() != Blocked))
+                })
+            {
+                return Err(
+                    "Le poste double doit occuper 6 × 11 cases bloquées dans un même bloc".into(),
+                );
             }
         }
         if let Some([x, z]) = self.mall {
@@ -548,10 +657,12 @@ impl Plan {
         for (z, row) in self.rows.iter().enumerate() {
             for (x, tile) in row.iter().enumerate() {
                 match tile.terrain() {
-                    Grass | BridgeTile | PathTile | Flowers | TallGrass | CaveFloor => {}
-                    Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff | UpperCliff
-                    | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp | LadderDown
-                    | Blocked | Ledge | PathLedge => mark(x, z)?,
+                    BridgeEw | Grass | BridgeTile | PathTile | Flowers | TallGrass | CaveFloor
+                    | Plateau | StairsNorth => {}
+                    SeaRock | BowNorth | BowSouth | Deckhouse | Water | Fence | Hedge | Shrub
+                    | WestLedge | EastLedge | Cliff | UpperCliff | CliffEntrance | CaveWall
+                    | CaveRim | CaveRock | LadderUp | LadderDown | Blocked | PlateauEdge
+                    | Ledge | PathLedge => mark(x, z)?,
                     Tree | ForestTree | Cave => {
                         let (width, depth) = match tile.terrain() {
                             Cave => (8, 6),
@@ -568,6 +679,9 @@ impl Plan {
             }
         }
         if let Some(room) = &self.room {
+            for &[x, z] in &room.invisible_walls {
+                mark(x, z)?;
+            }
             for &[x, z] in &room.rubble {
                 mark(x, z)?;
             }
@@ -739,17 +853,21 @@ impl Plan {
             if w.width == 0
                 || w.width > stride
                 || left > stride - w.width
-                || (w.width > 1 && w.kind != Exit)
+                || match w.kind {
+                    StairsNorth | StairsSouth => w.width != 2,
+                    Exit => false,
+                    _ => w.width != 1,
+                }
             {
                 return Err("Largeur de passage invalide".into());
             }
             for x in left..left + w.width {
                 let (dx, dz) = match w.kind {
-                    Door | PadUp => (0, 1),
+                    Door | PadUp | StairsNorth => (0, 1),
                     DoorNorth => (0, -1),
                     DoorWest => (-1, 0),
                     DoorEast => (1, 0),
-                    Exit | PadDown => (0, -1),
+                    Exit | PadDown | StairsSouth => (0, -1),
                     Up | PadRight => (-1, 0),
                     Down | PadLeft | ExitWest => (1, 0),
                 };
@@ -827,7 +945,13 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
                 || !plan.npcs.is_empty()
                 || !plan.props.is_empty()
                 || plan.chunks != [489]
-                || plan.warps.len() != 1
+                || !(1..=2).contains(&plan.warps.len())
+                || plan.warps.get(1).is_some_and(|w| {
+                    !matches!(
+                        (w.kind, w.at, w.width),
+                        (events::Kind::StairsNorth, [12, 6], 2) | (events::Kind::Up, [3, 8], 1)
+                    )
+                })
                 || plan.warps[0].kind != events::Kind::Exit
                 || plan.warps[0].at != [6, 19]
                 || plan.warps[0].width != 3
@@ -915,6 +1039,7 @@ fn layouts(
     let mut above = BTreeMap::new();
     let mut south = BTreeMap::new();
     let mut east = BTreeMap::new();
+    let mut east_dz = BTreeMap::new();
     for (&id, plan) in plans {
         let vertical = match (plan.north, plan.south) {
             (Some(north), None) => Some((north, id)),
@@ -946,8 +1071,8 @@ fn layouts(
                 return Err(format!("Passage bloqué entre {below} et {north}").into());
             }
         }
-        if plan.west.is_none() && !plan.west_trees.is_empty() {
-            return Err(format!("Arbres sans voisin ouest pour {id}").into());
+        if plan.west.is_none() && (plan.west_offset.is_some() || !plan.west_trees.is_empty()) {
+            return Err(format!("Paramètres sans voisin ouest pour {id}").into());
         }
         if let Some(west) = plan.west {
             let neighbor = plans
@@ -963,10 +1088,20 @@ fn layouts(
             }
             // The eastern plan starts on the last rows of its western
             // neighbour, continuing south if it is taller.
-            let offset = neighbor.rows.len().saturating_sub(plan.rows.len());
-            if !(0..plan.rows.len().min(neighbor.rows.len())).any(|row| {
-                !collisions[&id][row * plan.width()]
-                    && !collisions[&west][(offset + row + 1) * neighbor.width() - 1]
+            let offset = match plan.west_offset {
+                Some(n @ -30..=30) => n * 32,
+                Some(_) => return Err(format!("Décalage hors matrice pour {id}").into()),
+                None => neighbor.rows.len().saturating_sub(plan.rows.len()) as i32,
+            };
+            east_dz.insert(
+                id,
+                offset + plan.rows.len() as i32 - neighbor.rows.len() as i32,
+            );
+            if !(0..plan.rows.len()).any(|row| {
+                let other = (offset + row as i32) as usize;
+                other < neighbor.rows.len()
+                    && !collisions[&id][row * plan.width()]
+                    && !collisions[&west][(other + 1) * neighbor.width() - 1]
             }) {
                 return Err(format!("Passage bloqué entre {west} et {id}").into());
             }
@@ -1005,12 +1140,10 @@ fn layouts(
                 visit(next, x, z + plans[&next].rows.len() as i32);
             }
             if let Some(&next) = east.get(&id) {
-                let dz = plans[&next].rows.len().saturating_sub(plan.rows.len());
-                visit(next, x + plans[&next].width() as i32, z + dz as i32);
+                visit(next, x + plans[&next].width() as i32, z + east_dz[&next]);
             }
             if let Some(next) = plan.west {
-                let dz = plan.rows.len().saturating_sub(plans[&next].rows.len());
-                visit(next, x - plan.width() as i32, z - dz as i32);
+                visit(next, x - plan.width() as i32, z - east_dz[&id]);
             }
         }
         let shared = corners.len() > 1;
@@ -1212,6 +1345,7 @@ fn compile(
                 &layout.rows,
                 &plan.block_flags(&collisions[&zone], index),
                 [x + layout.origin_x, z],
+                index,
                 atlas,
                 plan,
             )?;
@@ -1327,13 +1461,11 @@ fn run() -> Result<()> {
             fs::create_dir_all(dir)?;
             let mut plan = Plan::blank();
             let existing = read_plans(dir)?;
-            plan.chunks = vec![
-                existing
-                    .values()
-                    .flat_map(|p| &p.chunks)
-                    .max()
-                    .map_or(CHUNK, |n| n + 1),
-            ];
+            plan.chunks = vec![existing
+                .values()
+                .flat_map(|p| &p.chunks)
+                .max()
+                .map_or(CHUNK, |n| n + 1)];
             plan.zone = existing.keys().next_back().map_or(ZONE, |last| last + 1);
             plan.name = path
                 .file_stem()
@@ -1449,12 +1581,17 @@ fn run() -> Result<()> {
                     for i in 0..plan.chunks.len() {
                         let [x, z] = plan.block_origin(i, origin);
                         if plan.room.is_some()
+                            || plan.double_gate.is_some()
                             || plan.width() > 32
                             || rows[z..z + 32].iter().flatten().any(|c| {
                                 c.texture().is_some()
                                     || matches!(
                                         c.terrain(),
-                                        Cave | CaveWall
+                                        Plateau
+                                            | PlateauEdge
+                                            | StairsNorth
+                                            | Cave
+                                            | CaveWall
                                             | CaveRim
                                             | CaveFloor
                                             | CaveRock
@@ -1471,6 +1608,7 @@ fn run() -> Result<()> {
                                 rows,
                                 &plan.block_flags(&collisions[&zone], i),
                                 [x + offset, z],
+                                i,
                                 &atlas,
                                 plan,
                             )
@@ -1553,6 +1691,53 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(error.contains("rows[1][1]") && error.contains("michi_isi"));
+    }
+
+    #[test]
+    fn fuchsia_maze_keeps_its_floor_and_openings() {
+        let source = include_str!("../../../../../maps/plans/parmanie-arene.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        assert_eq!(plan.rows[17][9].terrain(), Grass);
+        assert!(blocked[17 * 32 + 9]);
+        assert!(!blocked[18 * 32 + 9]);
+        assert!(!blocked[17 * 32 + 14]);
+    }
+
+    #[test]
+    fn celadon_floor_regions_preserve_collisions() {
+        let source = include_str!("../../../../../maps/plans/celadopole-arene.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        let room = plan.room.as_ref().unwrap();
+        assert_eq!(
+            plan.rows
+                .iter()
+                .flatten()
+                .filter(|cell| cell.texture() == Some("km000_040"))
+                .count(),
+            74
+        );
+        assert_eq!(plan.rows[11][7].texture(), Some("km000_040"));
+        assert_eq!(plan.rows[11][6].texture(), None);
+        for &[x, z] in &room.shrubs {
+            assert_eq!(plan.rows[z][x].terrain(), Shrub);
+            assert!(blocked[z * 32 + x]);
+        }
+        let mut duplicate: Plan = serde_json::from_str(source).unwrap();
+        duplicate.room.as_mut().unwrap().shrubs.push(room.shrubs[0]);
+        assert!(duplicate.expand_room().is_err());
+        let mut bare: Plan = serde_json::from_str(source).unwrap();
+        bare.room.as_mut().unwrap().floor_regions.clear();
+        bare.expand_room().unwrap();
+        assert_eq!(blocked, bare.validate().unwrap());
+        for rect in [[0, 0, 1, 1], [4, 12, 0, 1], [14, 12, 2, 1]] {
+            let mut bad: Plan = serde_json::from_str(source).unwrap();
+            bad.room.as_mut().unwrap().floor_regions[0].bounds = rect;
+            assert!(bad.expand_room().is_err());
+        }
     }
 
     #[test]
@@ -1669,6 +1854,160 @@ mod tests {
         for x in 9..25 {
             let expected = if (12..16).contains(&x) { Water } else { Fence };
             assert_eq!(town.rows[18][x].terrain(), expected);
+        }
+    }
+
+    #[test]
+    fn safari_walks_connect_every_door_and_leave_only_the_island_isolated() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let mut plans = read_plans(&root).unwrap();
+        events::validate(&plans).unwrap();
+        assert_eq!(plans[&623].warps[1].to, [680, 0]);
+        plans.retain(|id, _| (680..=683).contains(id));
+        let collisions = plans
+            .iter()
+            .map(|(&id, p)| (id, p.validate().unwrap()))
+            .collect();
+        let world = layouts(&plans, &collisions).unwrap();
+        let mut free = std::collections::BTreeSet::new();
+        let mut doors = Vec::new();
+        for (&id, plan) in &plans {
+            let layout = &world[&id];
+            assert_eq!(layout.matrix, world[&680].matrix);
+            let global = |x, z| (layout.origin_x + x, layout.origin_z + z);
+            for (i, &blocked) in collisions[&id].iter().enumerate() {
+                if !blocked {
+                    free.insert(global(i % plan.width(), i / plan.width()));
+                }
+            }
+            for w in &plan.warps {
+                let [x, z] = w.at;
+                doors.push(global(
+                    x,
+                    if w.kind == events::Kind::Exit {
+                        z - 1
+                    } else {
+                        z + 1
+                    },
+                ));
+            }
+        }
+        // Cross the six two-tile paths, including the two separate western entrances.
+        for (x, z) in [(52, 63), (62, 63), (72, 63)] {
+            for dx in 0..2 {
+                assert!(free.contains(&(x + dx, z)) && free.contains(&(x + dx, z + 1)));
+            }
+        }
+        for (x, z) in [(63, 88), (95, 86), (95, 60)] {
+            for dz in 0..2 {
+                assert!(free.contains(&(x, z + dz)) && free.contains(&(x + 1, z + dz)));
+            }
+        }
+        let mut stack = vec![doors[0]];
+        while let Some((x, z)) = stack.pop() {
+            if free.remove(&(x, z)) {
+                stack.extend([(x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1)]);
+            }
+        }
+        assert_eq!(doors.len(), 6);
+        assert!(doors.iter().all(|d| !free.contains(d)));
+        let island = (76..84).flat_map(|x| (86..88).map(move |z| (x, z)));
+        assert!(free.into_iter().eq(island));
+    }
+
+    #[test]
+    fn saffron_to_fuchsia_walks_work_in_both_directions() {
+        use events::Kind::*;
+        use std::collections::{HashMap, HashSet};
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let mut plans = read_plans(&root).unwrap();
+        events::validate(&plans).unwrap();
+        join_approaches(&mut plans).unwrap();
+        plans.retain(|_, p| !p.pokemon_center);
+        let collisions = plans
+            .iter()
+            .map(|(&id, p)| (id, p.validate().unwrap()))
+            .collect();
+        let world = layouts(&plans, &collisions).unwrap();
+        let point = |id, [x, z]: [usize; 2]| {
+            let l = &world[&id];
+            (l.matrix, (l.origin_x + x) as i32, (l.origin_z + z) as i32)
+        };
+        let approach = |id, w: &events::Warp| {
+            let (m, x, z) = point(id, w.at);
+            match w.kind {
+                Door | PadUp | StairsNorth => (m, x, z + 1),
+                DoorNorth | Exit | PadDown | StairsSouth => (m, x, z - 1),
+                DoorWest | Up | PadRight => (m, x - 1, z),
+                DoorEast | Down | PadLeft | ExitWest => (m, x + 1, z),
+            }
+        };
+        let mut tiles = HashMap::new();
+        let mut links = HashMap::<_, Vec<_>>::new();
+        for (&id, p) in &plans {
+            let width = p.width();
+            for (i, &solid) in collisions[&id].iter().enumerate() {
+                if !solid {
+                    tiles.insert(point(id, [i % width, i / width]), id);
+                }
+                let (m, x, z) = point(id, [i % width, i / width]);
+                let (dx, dz) = match p.rows[i / width][i % width].terrain() {
+                    WestLedge => (-1, 0),
+                    EastLedge => (1, 0),
+                    Ledge | PathLedge => (0, 1),
+                    _ => continue,
+                };
+                links
+                    .entry((m, x - dx, z - dz))
+                    .or_default()
+                    .push((m, x + dx, z + dz));
+            }
+            for w in &p.warps {
+                let [to, i] = w.to;
+                if !plans.contains_key(&to) {
+                    continue;
+                }
+                links
+                    .entry(approach(id, w))
+                    .or_default()
+                    .push(approach(to, &plans[&to].warps[i]));
+            }
+        }
+        // Restrict each search to one itinerary so a detour cannot hide a broken crossing.
+        for path in [
+            &[
+                473, 710, 515, 545, 521, 522, 524, 714, 527, 530, 533, 716, 620,
+            ][..],
+            &[496, 524, 714, 527, 530, 533, 716, 620],
+            &[473, 712, 518, 575, 536, 538, 539, 542, 543, 620],
+            &[521, 642, 641, 640, 440],
+            // Return via Cerulean to reach the top of Route 5’s one-way ledges.
+            &[471, 458, 700, 701, 702, 515],
+            &[518, 704, 706, 705, 495],
+            &[
+                545, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661, 662, 663, 664,
+                665, 666, 667, 668, 669, 670, 671, 672, 673, 674, 675,
+            ],
+            &[620, 623, 680, 681, 682, 683, 684, 685, 686, 687, 688],
+        ] {
+            for &start in [path[0], *path.last().unwrap()].iter() {
+                let mut todo = vec![point(start, plans[&start].spawn)];
+                let mut seen = HashSet::new();
+                while let Some(pos @ (m, x, z)) = todo.pop() {
+                    if !tiles.get(&pos).is_some_and(|id| path.contains(id)) || !seen.insert(pos) {
+                        continue;
+                    }
+                    todo.extend([(m, x - 1, z), (m, x + 1, z), (m, x, z - 1), (m, x, z + 1)]);
+                    if let Some(dest) = links.get(&pos) {
+                        todo.extend(dest);
+                    }
+                }
+                let missing: Vec<_> = path
+                    .iter()
+                    .filter(|&&id| !seen.contains(&point(id, plans[&id].spawn)))
+                    .collect();
+                assert!(missing.is_empty(), "from {start} missing {missing:?}");
+            }
         }
     }
 

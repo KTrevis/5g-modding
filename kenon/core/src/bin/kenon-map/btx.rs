@@ -127,10 +127,11 @@ pub const PIPE: &str = "km_pipe";
 pub const LIFT: &str = "km_lift";
 pub const MALL: &str = "km_mall";
 pub const GRAVES: &str = "km_graves";
+pub const CAVE_SAND: &str = "km_cavesand";
 pub const POOL: &str = "km_pool";
 
 pub fn is_generated(id: &str) -> bool {
-    matches!(id, PANELS | POOL | PIPE | MALL | LIFT | GRAVES)
+    matches!(id, PANELS | POOL | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -149,10 +150,38 @@ impl Pack {
             MALL => self.mall(),
             LIFT => self.lift(),
             POOL => self.pool(),
+            CAVE_SAND => self.cave_sand(),
             GRAVES => self.graves(),
             PIPE => self.pipe(),
             _ => unreachable!(),
         }
+    }
+
+    // Each 16x16 patch spans four tile centres. Bits run NW, NE, SW, SE.
+    fn cave_sand(&mut self) {
+        let mut pixels = [0; 4096];
+        for (i, pixel) in pixels.iter_mut().enumerate() {
+            let (x, y) = (i % 64, i / 64);
+            let mask = x / 16 + 4 * (y / 16);
+            let weight = |bit: usize| ((mask >> bit) & 1) as f32;
+            let u = (x % 16) as f32 / 15.;
+            let v = (y % 16) as f32 / 15.;
+            let sand = (1. - v) * ((1. - u) * weight(0) + u * weight(1))
+                + v * ((1. - u) * weight(2) + u * weight(3));
+            // Keep the grain deterministic across builds and continuous at patch edges.
+            let seed = ((x % 16 % 15) + 17 * (y % 16 % 15)) as u32 + 1;
+            let hash = seed.wrapping_mul(0x9e3779b9);
+            let grain = ((hash ^ (hash >> 16)).wrapping_mul(0x85ebca6b) >> 24) as f32 / 255. - 0.5;
+            *pixel = (7.5 + (sand - 0.5) * 14. + grain * 5.).clamp(0., 15.) as u8;
+        }
+        self.pal16(
+            CAVE_SAND,
+            pixels,
+            [
+                0x907568, 0x887f68, 0x987e68, 0xa18469, 0xab8969, 0xb49069, 0xba976c, 0xc49f6f,
+                0xcfa874, 0xd9b077, 0xe1b979, 0xeac37d, 0xf0cd80, 0xf6d583, 0xffde83, 0xf6dc84,
+            ],
+        );
     }
 
     // Numbered floor selectors fit within the footprint of the lift.
@@ -413,7 +442,11 @@ impl Pack {
                 pixels[y * 32 + x] = if edge {
                     1
                 } else if arrow {
-                    if y < 8 { 3 } else { 4 }
+                    if y < 8 {
+                        3
+                    } else {
+                        4
+                    }
                 } else {
                     2
                 };

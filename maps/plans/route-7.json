@@ -1,0 +1,53 @@
+{
+  "zone": 518,
+  "chunks": [800],
+  "name": "Route 7",
+  "spawn": [10, 16],
+  "warps": [
+    {"at": [12, 15], "kind": "pad_right", "to": [712, 0]},
+    {"at": [12, 16], "kind": "pad_right", "to": [712, 1]},
+    {"at": [12, 17], "kind": "pad_right", "to": [712, 2]},
+    {"at": [4, 20], "kind": "door", "to": [704, 0]}
+  ],
+  "props": [
+    {"model": 40961, "at": [17.5, 16.5], "bounds": [12, 13, 9, 5], "rotation": 90},
+    {"model": 41637, "at": [4, 19], "bounds": [2, 18, 4, 3]},
+    {"model": 153, "at": [1.5, 20.5], "bounds": [1, 20, 1, 1]}
+  ],
+  "rows": [
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "east_ledge", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "fence", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "east_ledge", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "east_ledge", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "fence", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "east_ledge", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "flowers", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "east_ledge", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "grass", "flowers", "fence", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "east_ledge", "flowers", "grass", "flowers", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["ledge", "ledge", "grass", "grass", "ledge", "ledge", "ledge", "grass", "flowers", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "path", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["ledge", "ledge", "grass", "grass", "grass", "grass", "grass", "grass", "ledge", "ledge", "ledge", "ledge", "ledge", "ledge", "ledge", "fence", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
+    ["blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "blocked", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
+  ],
+  "west": 575,
+  "west_offset": 0
+}

@@ -1,0 +1,20 @@
+{
+  "zone": 661,
+  "chunks": [1133],
+  "name": "Océane - Cabine B1F 1",
+  "spawn": [6, 8],
+  "props": [
+    {"model": 32769, "at": [6.5, 9.5], "bounds": [5, 9, 3, 1], "passable": true},
+    {"model": 32787, "at": [3.5, 4.5], "bounds": [2, 4, 3, 1], "rotation": 90},
+    {"model": 32788, "at": [3.5, 4.5], "bounds": [3, 4, 1, 1], "passable": true, "elevation": 0.6},
+    {"model": 32774, "at": [3.5, 5.5], "bounds": [3, 5, 1, 1], "rotation": 180},
+    {"model": 32779, "at": [7.0, 5.0], "bounds": [6, 4, 2, 2]},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32784, "at": [3.5, 4.0], "bounds": [3, 4, 1, 1], "passable": true, "elevation": 0.85},
+    {"model": 32784, "at": [6.5, 4.0], "bounds": [6, 4, 1, 1], "passable": true, "elevation": 0.85}
+  ],
+  "warps": [
+    {"at": [5, 9], "kind": "exit", "to": [660, 1], "width": 3}
+  ],
+  "room": {"bounds": [2, 4, 6, 6], "floor": "km210_036", "wall": "km217_043"}
+}

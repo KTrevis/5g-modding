@@ -10,8 +10,13 @@ pub enum Terrain {
     Flowers,
     TallGrass,
     Water,
+    SeaRock,
+    Deckhouse,
+    BowNorth,
+    BowSouth,
     Fence,
     Bridge,
+    BridgeEw,
     Blocked,
     Ledge,
     PathLedge,
@@ -24,6 +29,9 @@ pub enum Terrain {
     LadderDown,
     Cliff,
     UpperCliff,
+    Plateau,
+    PlateauEdge,
+    StairsNorth,
     CliffEntrance,
     WestLedge,
     EastLedge,
@@ -38,6 +46,7 @@ pub enum Terrain {
 pub enum Cell {
     Auto(Terrain),
     Texture(String),
+    Rounded { rounded: String },
     Painted { terrain: Terrain, texture: String },
 }
 
@@ -45,14 +54,16 @@ impl Cell {
     pub fn terrain(&self) -> Terrain {
         match self {
             Self::Auto(t) | Self::Painted { terrain: t, .. } => *t,
-            Self::Texture(_) => Terrain::Grass,
+            Self::Texture(_) | Self::Rounded { .. } => Terrain::Grass,
         }
     }
 
     pub fn texture(&self) -> Option<&str> {
         match self {
             Self::Auto(_) => None,
-            Self::Texture(id) | Self::Painted { texture: id, .. } => Some(id),
+            Self::Texture(id)
+            | Self::Rounded { rounded: id }
+            | Self::Painted { texture: id, .. } => Some(id),
         }
     }
 }

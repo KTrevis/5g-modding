@@ -407,10 +407,10 @@
       685,
       686
     ],
-    "debug_warp": "454 72 0 1272 1",
+    "debug_warp": "454 1096 0 1272 1",
     "matrix": 281,
     "name": "Route 4 - Est",
-    "origin_x": 0,
+    "origin_x": 64,
     "origin_z": 64,
     "spawn": [
       4,
@@ -477,10 +477,10 @@
       687,
       700
     ],
-    "debug_warp": "458 1608 0 1320 1",
+    "debug_warp": "458 2632 0 1320 1",
     "matrix": 281,
     "name": "Azuria",
-    "origin_x": 64,
+    "origin_x": 128,
     "origin_z": 64,
     "spawn": [
       36,
@@ -630,10 +630,10 @@
       712,
       713
     ],
-    "debug_warp": "468 1672 0 936 1",
+    "debug_warp": "468 2696 0 936 1",
     "matrix": 281,
     "name": "Route 24",
-    "origin_x": 64,
+    "origin_x": 128,
     "origin_z": 0,
     "spawn": [
       40,
@@ -648,10 +648,10 @@
       716,
       717
     ],
-    "debug_warp": "469 2088 0 488 1",
+    "debug_warp": "469 3112 0 488 1",
     "matrix": 281,
     "name": "Route 25",
-    "origin_x": 128,
+    "origin_x": 192,
     "origin_z": 0,
     "spawn": [
       2,
@@ -679,10 +679,10 @@
       719,
       720
     ],
-    "debug_warp": "471 1784 0 1576 1",
+    "debug_warp": "471 2808 0 1576 1",
     "matrix": 281,
     "name": "Route 5",
-    "origin_x": 96,
+    "origin_x": 160,
     "origin_z": 96,
     "spawn": [
       15,
@@ -1053,10 +1053,10 @@
       757,
       758
     ],
-    "debug_warp": "495 2056 0 2824 1",
+    "debug_warp": "495 3080 0 2824 1",
     "matrix": 281,
     "name": "Route 8",
-    "origin_x": 96,
+    "origin_x": 160,
     "origin_z": 160,
     "spawn": [
       32,
@@ -1068,10 +1068,10 @@
     "chunks": [
       759
     ],
-    "debug_warp": "496 3128 0 2824 1",
+    "debug_warp": "496 4152 0 2824 1",
     "matrix": 281,
     "name": "Lavanville",
-    "origin_x": 192,
+    "origin_x": 256,
     "origin_z": 160,
     "spawn": [
       3,
@@ -1265,10 +1265,10 @@
       772,
       773
     ],
-    "debug_warp": "509 3432 0 1528 1",
+    "debug_warp": "509 4456 0 1528 1",
     "matrix": 281,
     "name": "Route 10",
-    "origin_x": 192,
+    "origin_x": 256,
     "origin_z": 64,
     "spawn": [
       22,
@@ -1350,15 +1350,1793 @@
       786,
       787
     ],
-    "debug_warp": "514 2120 0 1304 1",
+    "debug_warp": "514 3144 0 1304 1",
     "matrix": 281,
     "name": "Route 9",
-    "origin_x": 128,
+    "origin_x": 192,
     "origin_z": 64,
     "spawn": [
       4,
       17
     ],
     "zone": 514
+  },
+  {
+    "chunks": [
+      788,
+      789
+    ],
+    "debug_warp": "515 2328 0 3528 1",
+    "matrix": 281,
+    "name": "Route 6",
+    "origin_x": 128,
+    "origin_z": 192,
+    "spawn": [
+      17,
+      28
+    ],
+    "zone": 515
+  },
+  {
+    "chunks": [
+      800
+    ],
+    "debug_warp": "518 2216 0 2824 1",
+    "matrix": 281,
+    "name": "Route 7",
+    "origin_x": 128,
+    "origin_z": 160,
+    "spawn": [
+      10,
+      16
+    ],
+    "zone": 518
+  },
+  {
+    "chunks": [
+      812,
+      813,
+      814
+    ],
+    "debug_warp": "521 2888 0 4376 1",
+    "matrix": 281,
+    "name": "Route 11",
+    "origin_x": 160,
+    "origin_z": 256,
+    "spawn": [
+      20,
+      17
+    ],
+    "zone": 521
+  },
+  {
+    "chunks": [
+      815
+    ],
+    "debug_warp": "522 40 0 104 1",
+    "matrix": 349,
+    "name": "Route 11 - Poste - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      2,
+      6
+    ],
+    "zone": 522
+  },
+  {
+    "chunks": [
+      816
+    ],
+    "debug_warp": "523 216 0 40 1",
+    "matrix": 350,
+    "name": "Route 11 - Poste - Étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      2
+    ],
+    "zone": 523
+  },
+  {
+    "chunks": [
+      824,
+      825,
+      826,
+      827
+    ],
+    "debug_warp": "524 4248 0 3096 1",
+    "matrix": 281,
+    "name": "Route 12",
+    "origin_x": 256,
+    "origin_z": 192,
+    "spawn": [
+      9,
+      1
+    ],
+    "zone": 524
+  },
+  {
+    "chunks": [
+      828
+    ],
+    "debug_warp": "525 88 0 152 1",
+    "matrix": 352,
+    "name": "Maison du pêcheur de la Route 12",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 525
+  },
+  {
+    "chunks": [
+      836,
+      837,
+      838
+    ],
+    "debug_warp": "527 4488 0 5144 1",
+    "matrix": 281,
+    "name": "Route 13",
+    "origin_x": 192,
+    "origin_z": 320,
+    "spawn": [
+      88,
+      1
+    ],
+    "zone": 527
+  },
+  {
+    "chunks": [
+      848,
+      849,
+      850
+    ],
+    "debug_warp": "530 3352 0 5656 1",
+    "matrix": 281,
+    "name": "Route 14",
+    "origin_x": 192,
+    "origin_z": 352,
+    "spawn": [
+      17,
+      1
+    ],
+    "zone": 530
+  },
+  {
+    "chunks": [
+      860,
+      861
+    ],
+    "debug_warp": "533 2280 0 5944 1",
+    "matrix": 281,
+    "name": "Route 15",
+    "origin_x": 128,
+    "origin_z": 352,
+    "spawn": [
+      14,
+      19
+    ],
+    "zone": 533
+  },
+  {
+    "chunks": [
+      872,
+      873,
+      874,
+      875
+    ],
+    "debug_warp": "536 984 0 3256 1",
+    "matrix": 281,
+    "name": "Route 16",
+    "origin_x": 0,
+    "origin_z": 160,
+    "spawn": [
+      61,
+      43
+    ],
+    "zone": 536
+  },
+  {
+    "chunks": [
+      876
+    ],
+    "debug_warp": "537 120 0 152 1",
+    "matrix": 364,
+    "name": "Maison de la Route 16",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 537
+  },
+  {
+    "chunks": [
+      877
+    ],
+    "debug_warp": "538 200 0 184 1",
+    "matrix": 365,
+    "name": "Poste de la Route 16",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      11
+    ],
+    "zone": 538
+  },
+  {
+    "chunks": [
+      884,
+      885,
+      886,
+      887,
+      888,
+      889,
+      890,
+      891
+    ],
+    "debug_warp": "539 424 0 3624 1",
+    "matrix": 281,
+    "name": "Route 17",
+    "origin_x": 0,
+    "origin_z": 224,
+    "spawn": [
+      26,
+      2
+    ],
+    "zone": 539
+  },
+  {
+    "chunks": [
+      896,
+      897
+    ],
+    "debug_warp": "542 648 0 5944 1",
+    "matrix": 281,
+    "name": "Route 18",
+    "origin_x": 0,
+    "origin_z": 352,
+    "spawn": [
+      40,
+      19
+    ],
+    "zone": 542
+  },
+  {
+    "chunks": [
+      898
+    ],
+    "debug_warp": "543 72 0 120 1",
+    "matrix": 370,
+    "name": "Poste de la Route 18",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 543
+  },
+  {
+    "chunks": [
+      908,
+      909,
+      910,
+      911
+    ],
+    "debug_warp": "545 2216 0 4248 1",
+    "matrix": 281,
+    "name": "Carmin sur Mer",
+    "origin_x": 96,
+    "origin_z": 256,
+    "spawn": [
+      42,
+      9
+    ],
+    "zone": 545
+  },
+  {
+    "chunks": [
+      912
+    ],
+    "debug_warp": "546 120 0 152 1",
+    "matrix": 373,
+    "name": "Maison du pêcheur de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 546
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "547 120 0 296 1",
+    "matrix": 374,
+    "name": "Centre Pokémon de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 547
+  },
+  {
+    "chunks": [
+      914
+    ],
+    "debug_warp": "548 120 0 184 1",
+    "matrix": 375,
+    "name": "Fan Club Pokémon de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 548
+  },
+  {
+    "chunks": [
+      915
+    ],
+    "debug_warp": "549 120 0 152 1",
+    "matrix": 376,
+    "name": "Maison ouest de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 549
+  },
+  {
+    "chunks": [
+      916
+    ],
+    "debug_warp": "550 120 0 152 1",
+    "matrix": 377,
+    "name": "Maison est de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 550
+  },
+  {
+    "chunks": [
+      917
+    ],
+    "debug_warp": "551 104 0 344 1",
+    "matrix": 378,
+    "name": "Arène de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      21
+    ],
+    "zone": 551
+  },
+  {
+    "chunks": [
+      918
+    ],
+    "debug_warp": "552 120 0 152 1",
+    "matrix": 379,
+    "name": "Maison du port de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 552
+  },
+  {
+    "chunks": [
+      968,
+      969,
+      970,
+      971
+    ],
+    "debug_warp": "575 1896 0 3096 1",
+    "matrix": 281,
+    "name": "Céladopole",
+    "origin_x": 64,
+    "origin_z": 160,
+    "spawn": [
+      54,
+      33
+    ],
+    "zone": 575
+  },
+  {
+    "chunks": [
+      972
+    ],
+    "debug_warp": "576 136 0 312 1",
+    "matrix": 403,
+    "name": "Arène de Céladopole",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      19
+    ],
+    "zone": 576
+  },
+  {
+    "chunks": [
+      973
+    ],
+    "debug_warp": "577 248 0 120 1",
+    "matrix": 404,
+    "name": "Grand magasin – toit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      7
+    ],
+    "zone": 577
+  },
+  {
+    "chunks": [
+      974
+    ],
+    "debug_warp": "578 184 0 88 1",
+    "matrix": 405,
+    "name": "Grand magasin – 4e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 578
+  },
+  {
+    "chunks": [
+      975
+    ],
+    "debug_warp": "579 184 0 88 1",
+    "matrix": 406,
+    "name": "Grand magasin – 3e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 579
+  },
+  {
+    "chunks": [
+      976
+    ],
+    "debug_warp": "580 184 0 88 1",
+    "matrix": 407,
+    "name": "Grand magasin – 2e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 580
+  },
+  {
+    "chunks": [
+      977
+    ],
+    "debug_warp": "581 184 0 88 1",
+    "matrix": 408,
+    "name": "Grand magasin – 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 581
+  },
+  {
+    "chunks": [
+      978
+    ],
+    "debug_warp": "582 72 0 264 1",
+    "matrix": 409,
+    "name": "Grand magasin – RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      16
+    ],
+    "zone": 582
+  },
+  {
+    "chunks": [
+      979
+    ],
+    "debug_warp": "583 56 0 120 1",
+    "matrix": 410,
+    "name": "Ascenseur du grand magasin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      7
+    ],
+    "zone": 583
+  },
+  {
+    "chunks": [
+      980
+    ],
+    "debug_warp": "584 184 0 232 1",
+    "matrix": 411,
+    "name": "Casino de Céladopole",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      14
+    ],
+    "zone": 584
+  },
+  {
+    "chunks": [
+      981
+    ],
+    "debug_warp": "585 104 0 152 1",
+    "matrix": 412,
+    "name": "Comptoir des lots",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 585
+  },
+  {
+    "chunks": [
+      982,
+      983,
+      984,
+      985
+    ],
+    "debug_warp": "586 232 0 88 1",
+    "matrix": 413,
+    "name": "Repaire Rocket – SS1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      5
+    ],
+    "zone": 586
+  },
+  {
+    "chunks": [
+      986
+    ],
+    "debug_warp": "587 488 0 88 1",
+    "matrix": 414,
+    "name": "Repaire Rocket – SS2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      30,
+      5
+    ],
+    "zone": 587
+  },
+  {
+    "chunks": [
+      987
+    ],
+    "debug_warp": "588 328 0 88 1",
+    "matrix": 415,
+    "name": "Repaire Rocket – SS3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      5
+    ],
+    "zone": 588
+  },
+  {
+    "chunks": [
+      988
+    ],
+    "debug_warp": "589 216 0 280 1",
+    "matrix": 416,
+    "name": "Repaire Rocket – SS4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      17
+    ],
+    "zone": 589
+  },
+  {
+    "chunks": [
+      989
+    ],
+    "debug_warp": "590 56 0 120 1",
+    "matrix": 417,
+    "name": "Ascenseur Rocket",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      7
+    ],
+    "zone": 590
+  },
+  {
+    "chunks": [
+      990
+    ],
+    "debug_warp": "591 104 0 136 1",
+    "matrix": 418,
+    "name": "Résidence – chambre du toit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 591
+  },
+  {
+    "chunks": [
+      991
+    ],
+    "debug_warp": "592 136 0 88 1",
+    "matrix": 419,
+    "name": "Résidence – toit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      5
+    ],
+    "zone": 592
+  },
+  {
+    "chunks": [
+      992
+    ],
+    "debug_warp": "593 88 0 88 1",
+    "matrix": 420,
+    "name": "Résidence – 2e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      5
+    ],
+    "zone": 593
+  },
+  {
+    "chunks": [
+      993
+    ],
+    "debug_warp": "594 88 0 88 1",
+    "matrix": 421,
+    "name": "Résidence – 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      5
+    ],
+    "zone": 594
+  },
+  {
+    "chunks": [
+      994
+    ],
+    "debug_warp": "595 232 0 312 1",
+    "matrix": 422,
+    "name": "Résidence – RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      19
+    ],
+    "zone": 595
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "596 120 0 296 1",
+    "matrix": 423,
+    "name": "Centre Pokémon de Céladopole",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 596
+  },
+  {
+    "chunks": [
+      995
+    ],
+    "debug_warp": "597 120 0 152 1",
+    "matrix": 424,
+    "name": "Restaurant de Céladopole",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 597
+  },
+  {
+    "chunks": [
+      996
+    ],
+    "debug_warp": "598 120 0 152 1",
+    "matrix": 425,
+    "name": "Maison de Céladopole",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 598
+  },
+  {
+    "chunks": [
+      997
+    ],
+    "debug_warp": "599 120 0 136 1",
+    "matrix": 426,
+    "name": "Hôtel de Céladopole",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      8
+    ],
+    "zone": 599
+  },
+  {
+    "chunks": [
+      1058,
+      1059,
+      1060,
+      1061
+    ],
+    "debug_warp": "620 1560 0 6024 1",
+    "matrix": 281,
+    "name": "Parmanie",
+    "origin_x": 64,
+    "origin_z": 320,
+    "spawn": [
+      33,
+      56
+    ],
+    "zone": 620
+  },
+  {
+    "chunks": [
+      1062
+    ],
+    "debug_warp": "621 152 0 344 1",
+    "matrix": 448,
+    "name": "Arène de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      21
+    ],
+    "zone": 621
+  },
+  {
+    "chunks": [
+      1063
+    ],
+    "debug_warp": "622 136 0 152 1",
+    "matrix": 449,
+    "name": "Maison du gardien de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      9
+    ],
+    "zone": 622
+  },
+  {
+    "chunks": [
+      1064
+    ],
+    "debug_warp": "623 104 0 120 1",
+    "matrix": 450,
+    "name": "Portique de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      7
+    ],
+    "zone": 623
+  },
+  {
+    "chunks": [
+      1065
+    ],
+    "debug_warp": "624 136 0 152 1",
+    "matrix": 451,
+    "name": "Bureau de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      9
+    ],
+    "zone": 624
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "625 120 0 296 1",
+    "matrix": 452,
+    "name": "Centre Pokémon de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 625
+  },
+  {
+    "chunks": [
+      1066
+    ],
+    "debug_warp": "626 120 0 152 1",
+    "matrix": 453,
+    "name": "Maison nord de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 626
+  },
+  {
+    "chunks": [
+      1067
+    ],
+    "debug_warp": "627 120 0 152 1",
+    "matrix": 454,
+    "name": "Maison ouest de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 627
+  },
+  {
+    "chunks": [
+      1068
+    ],
+    "debug_warp": "628 120 0 152 1",
+    "matrix": 455,
+    "name": "Maison sud de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 628
+  },
+  {
+    "chunks": [
+      1069
+    ],
+    "debug_warp": "629 120 0 152 1",
+    "matrix": 456,
+    "name": "Maison de l’étang de Parmanie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 629
+  },
+  {
+    "chunks": [
+      1100
+    ],
+    "debug_warp": "640 248 0 296 1",
+    "matrix": 467,
+    "name": "Cave Taupiqueur - Entrée nord",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      18
+    ],
+    "zone": 640
+  },
+  {
+    "chunks": [
+      1101,
+      1102,
+      1103,
+      1104,
+      1105,
+      1106,
+      1107,
+      1108,
+      1109,
+      1110,
+      1111,
+      1112
+    ],
+    "debug_warp": "641 376 0 184 1",
+    "matrix": 468,
+    "name": "Cave Taupiqueur - Galerie",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      11
+    ],
+    "zone": 641
+  },
+  {
+    "chunks": [
+      1113
+    ],
+    "debug_warp": "642 248 0 296 1",
+    "matrix": 469,
+    "name": "Cave Taupiqueur - Entrée sud",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      18
+    ],
+    "zone": 642
+  },
+  {
+    "chunks": [
+      1120,
+      1121,
+      1122
+    ],
+    "debug_warp": "650 520 0 40 1",
+    "matrix": 477,
+    "name": "Océane - Port de Carmin",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      32,
+      2
+    ],
+    "zone": 650
+  },
+  {
+    "chunks": [
+      1123
+    ],
+    "debug_warp": "651 344 0 88 1",
+    "matrix": 478,
+    "name": "Océane - Coursive 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      21,
+      5
+    ],
+    "zone": 651
+  },
+  {
+    "chunks": [
+      1124
+    ],
+    "debug_warp": "652 72 0 88 1",
+    "matrix": 479,
+    "name": "Océane - Cabine 1F 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 652
+  },
+  {
+    "chunks": [
+      1125
+    ],
+    "debug_warp": "653 72 0 88 1",
+    "matrix": 480,
+    "name": "Océane - Cabine 1F 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 653
+  },
+  {
+    "chunks": [
+      1126
+    ],
+    "debug_warp": "654 72 0 88 1",
+    "matrix": 481,
+    "name": "Océane - Cabine 1F 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 654
+  },
+  {
+    "chunks": [
+      1127
+    ],
+    "debug_warp": "655 72 0 88 1",
+    "matrix": 482,
+    "name": "Océane - Cabine 1F 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 655
+  },
+  {
+    "chunks": [
+      1128
+    ],
+    "debug_warp": "656 72 0 88 1",
+    "matrix": 483,
+    "name": "Océane - Cabine 1F 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 656
+  },
+  {
+    "chunks": [
+      1129
+    ],
+    "debug_warp": "657 72 0 88 1",
+    "matrix": 484,
+    "name": "Océane - Cabine 1F 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 657
+  },
+  {
+    "chunks": [
+      1130
+    ],
+    "debug_warp": "658 72 0 88 1",
+    "matrix": 485,
+    "name": "Océane - Cabine 1F 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 658
+  },
+  {
+    "chunks": [
+      1131
+    ],
+    "debug_warp": "659 168 0 88 1",
+    "matrix": 486,
+    "name": "Océane - Cuisine",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      5
+    ],
+    "zone": 659
+  },
+  {
+    "chunks": [
+      1132
+    ],
+    "debug_warp": "660 344 0 72 1",
+    "matrix": 487,
+    "name": "Océane - Coursive B1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      21,
+      4
+    ],
+    "zone": 660
+  },
+  {
+    "chunks": [
+      1133
+    ],
+    "debug_warp": "661 104 0 136 1",
+    "matrix": 488,
+    "name": "Océane - Cabine B1F 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 661
+  },
+  {
+    "chunks": [
+      1134
+    ],
+    "debug_warp": "662 104 0 136 1",
+    "matrix": 489,
+    "name": "Océane - Cabine B1F 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 662
+  },
+  {
+    "chunks": [
+      1135
+    ],
+    "debug_warp": "663 104 0 136 1",
+    "matrix": 490,
+    "name": "Océane - Cabine B1F 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 663
+  },
+  {
+    "chunks": [
+      1136
+    ],
+    "debug_warp": "664 104 0 136 1",
+    "matrix": 491,
+    "name": "Océane - Cabine B1F 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 664
+  },
+  {
+    "chunks": [
+      1137
+    ],
+    "debug_warp": "665 104 0 136 1",
+    "matrix": 492,
+    "name": "Océane - Cabine B1F 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 665
+  },
+  {
+    "chunks": [
+      1138,
+      1148
+    ],
+    "debug_warp": "666 120 0 232 1",
+    "matrix": 493,
+    "name": "Océane - Coursive 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      14
+    ],
+    "zone": 666
+  },
+  {
+    "chunks": [
+      1139
+    ],
+    "debug_warp": "667 104 0 136 1",
+    "matrix": 494,
+    "name": "Océane - Cabine 2F 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 667
+  },
+  {
+    "chunks": [
+      1140
+    ],
+    "debug_warp": "668 104 0 136 1",
+    "matrix": 495,
+    "name": "Océane - Cabine 2F 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 668
+  },
+  {
+    "chunks": [
+      1141
+    ],
+    "debug_warp": "669 104 0 136 1",
+    "matrix": 496,
+    "name": "Océane - Cabine 2F 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 669
+  },
+  {
+    "chunks": [
+      1142
+    ],
+    "debug_warp": "670 104 0 136 1",
+    "matrix": 497,
+    "name": "Océane - Cabine 2F 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 670
+  },
+  {
+    "chunks": [
+      1143
+    ],
+    "debug_warp": "671 104 0 136 1",
+    "matrix": 498,
+    "name": "Océane - Cabine 2F 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 671
+  },
+  {
+    "chunks": [
+      1144
+    ],
+    "debug_warp": "672 104 0 136 1",
+    "matrix": 499,
+    "name": "Océane - Cabine 2F 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 672
+  },
+  {
+    "chunks": [
+      1145
+    ],
+    "debug_warp": "673 88 0 152 1",
+    "matrix": 500,
+    "name": "Océane - Bureau du capitaine",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 673
+  },
+  {
+    "chunks": [
+      1146
+    ],
+    "debug_warp": "674 296 0 88 1",
+    "matrix": 501,
+    "name": "Océane - Coursive 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      5
+    ],
+    "zone": 674
+  },
+  {
+    "chunks": [
+      1147
+    ],
+    "debug_warp": "675 232 0 152 1",
+    "matrix": 502,
+    "name": "Océane - Pont",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      9
+    ],
+    "zone": 675
+  },
+  {
+    "chunks": [
+      1200,
+      1201
+    ],
+    "debug_warp": "680 1272 0 1608 1",
+    "matrix": 507,
+    "name": "Parc Safari - Centre",
+    "origin_x": 64,
+    "origin_z": 64,
+    "spawn": [
+      15,
+      36
+    ],
+    "zone": 680
+  },
+  {
+    "chunks": [
+      1202,
+      1203,
+      1204,
+      1205,
+      1206,
+      1207,
+      1208,
+      1209
+    ],
+    "debug_warp": "681 2152 0 1208 1",
+    "matrix": 507,
+    "name": "Parc Safari - Est",
+    "origin_x": 96,
+    "origin_z": 0,
+    "spawn": [
+      38,
+      75
+    ],
+    "zone": 681
+  },
+  {
+    "chunks": [
+      1210,
+      1211,
+      1212,
+      1213,
+      1214,
+      1215
+    ],
+    "debug_warp": "682 1368 0 616 1",
+    "matrix": 507,
+    "name": "Parc Safari - Nord",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      85,
+      38
+    ],
+    "zone": 682
+  },
+  {
+    "chunks": [
+      1216,
+      1217,
+      1218,
+      1219
+    ],
+    "debug_warp": "683 616 0 1304 1",
+    "matrix": 507,
+    "name": "Parc Safari - Ouest",
+    "origin_x": 0,
+    "origin_z": 64,
+    "spawn": [
+      38,
+      17
+    ],
+    "zone": 683
+  },
+  {
+    "chunks": [
+      1220
+    ],
+    "debug_warp": "684 104 0 152 1",
+    "matrix": 511,
+    "name": "Refuge centre du Parc Safari",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 684
+  },
+  {
+    "chunks": [
+      1221
+    ],
+    "debug_warp": "685 104 0 152 1",
+    "matrix": 512,
+    "name": "Refuge est du Parc Safari",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 685
+  },
+  {
+    "chunks": [
+      1222
+    ],
+    "debug_warp": "686 104 0 152 1",
+    "matrix": 513,
+    "name": "Refuge nord du Parc Safari",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 686
+  },
+  {
+    "chunks": [
+      1223
+    ],
+    "debug_warp": "687 104 0 152 1",
+    "matrix": 514,
+    "name": "Refuge ouest du Parc Safari",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 687
+  },
+  {
+    "chunks": [
+      1224
+    ],
+    "debug_warp": "688 104 0 152 1",
+    "matrix": 515,
+    "name": "Maison secrète du Parc Safari",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 688
+  },
+  {
+    "chunks": [
+      1300
+    ],
+    "debug_warp": "700 104 0 152 1",
+    "matrix": 527,
+    "name": "Souterrain – Route 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 700
+  },
+  {
+    "chunks": [
+      1301,
+      1302,
+      1303,
+      1304
+    ],
+    "debug_warp": "701 248 0 88 1",
+    "matrix": 528,
+    "name": "Souterrain 5–6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      5
+    ],
+    "zone": 701
+  },
+  {
+    "chunks": [
+      1305
+    ],
+    "debug_warp": "702 104 0 152 1",
+    "matrix": 529,
+    "name": "Souterrain – Route 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 702
+  },
+  {
+    "chunks": [
+      1320
+    ],
+    "debug_warp": "704 104 0 136 1",
+    "matrix": 531,
+    "name": "Souterrain – Route 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 704
+  },
+  {
+    "chunks": [
+      1321
+    ],
+    "debug_warp": "705 104 0 136 1",
+    "matrix": 532,
+    "name": "Souterrain – Route 8",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 705
+  },
+  {
+    "chunks": [
+      1322,
+      1323
+    ],
+    "debug_warp": "706 72 0 72 1",
+    "matrix": 533,
+    "name": "Souterrain 7–8 – SS1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      4
+    ],
+    "zone": 706
+  },
+  {
+    "chunks": [
+      1340
+    ],
+    "debug_warp": "710 120 0 152 1",
+    "matrix": 537,
+    "name": "Poste de la Route 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 710
+  },
+  {
+    "chunks": [
+      1344
+    ],
+    "debug_warp": "712 72 0 120 1",
+    "matrix": 539,
+    "name": "Poste de la Route 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 712
+  },
+  {
+    "chunks": [
+      1348
+    ],
+    "debug_warp": "714 136 0 200 1",
+    "matrix": 541,
+    "name": "Poste de la Route 12 - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      12
+    ],
+    "zone": 714
+  },
+  {
+    "chunks": [
+      1349
+    ],
+    "debug_warp": "715 232 0 72 1",
+    "matrix": 542,
+    "name": "Poste de la Route 12 - Étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      4
+    ],
+    "zone": 715
+  },
+  {
+    "chunks": [
+      1352
+    ],
+    "debug_warp": "716 136 0 136 1",
+    "matrix": 543,
+    "name": "Poste de la Route 15 - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      8
+    ],
+    "zone": 716
+  },
+  {
+    "chunks": [
+      1353
+    ],
+    "debug_warp": "717 216 0 56 1",
+    "matrix": 544,
+    "name": "Poste de la Route 15 - Étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      3
+    ],
+    "zone": 717
+  },
+  {
+    "chunks": [
+      1356
+    ],
+    "debug_warp": "718 216 0 56 1",
+    "matrix": 545,
+    "name": "Poste de la Route 16 - 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      3
+    ],
+    "zone": 718
+  },
+  {
+    "chunks": [
+      1360
+    ],
+    "debug_warp": "720 200 0 168 1",
+    "matrix": 547,
+    "name": "Poste de la Route 18 - Étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 720
+  },
+  {
+    "chunks": [
+      1364
+    ],
+    "debug_warp": "722 200 0 72 1",
+    "matrix": 549,
+    "name": "Carmin – Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      4
+    ],
+    "zone": 722
+  },
+  {
+    "chunks": [
+      1368
+    ],
+    "debug_warp": "723 72 0 200 1",
+    "matrix": 550,
+    "name": "Centre Pokémon – Communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      12
+    ],
+    "zone": 723
+  },
+  {
+    "chunks": [
+      1372
+    ],
+    "debug_warp": "724 200 0 168 1",
+    "matrix": 551,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 724
   }
 ]
