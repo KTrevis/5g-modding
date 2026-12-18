@@ -1206,6 +1206,14 @@ impl Mesh {
             }
         };
         let first = first as i32;
+        let base_strip = |mesh: &mut Mesh, texture: &str, x: f32, right: f32, z: f32, y: f32| {
+            let pos = [[x, y, z + 1.], [right, y, z + 1.], [right, y, z], [x, y, z]];
+            // Keep both ends of a quad in the same UV period.
+            // GX texture coordinates are signed 12.4 fixed point.
+            let origin = (row / 32 * 32) as f32;
+            let uv = pos.map(|[x, _, z]| [(x - first as f32) * 16., (z - origin) * 16.]);
+            mesh.0.entry(texture.into()).or_default().push((pos, uv));
+        };
         let mut col = first;
         while col < first + 32 {
             let cell = &rows[row][col as usize];
@@ -1225,12 +1233,17 @@ impl Mesh {
                 };
                 // Transparent texels reveal the underlying ground, never the void.
                 if info.transparent {
-                    let base = if cell.terrain() == CaveFloor {
-                        CAVE_FLOOR
+                    if cell.terrain() == Water {
+                        // Keep the waves in phase on both sides of the overlay.
+                        base_strip(self, "sea_mizu1", x, x + 1., z, y);
                     } else {
-                        "grass01ax"
-                    };
-                    self.floor(base, x, z, y, 1., 1.);
+                        let base = if cell.terrain() == CaveFloor {
+                            CAVE_FLOOR
+                        } else {
+                            "grass01ax"
+                        };
+                        self.floor(base, x, z, y, 1., 1.);
+                    }
                     y += 1. / 32.;
                 }
                 self.quad(
@@ -1256,12 +1269,7 @@ impl Mesh {
                 } else {
                     0.
                 };
-                let pos = [[x, y, z + 1.], [right, y, z + 1.], [right, y, z], [x, y, z]];
-                // Keep both ends of a quad in the same UV period.
-                // GX texture coordinates are signed 12.4 fixed point.
-                let origin = (row / 32 * 32) as f32;
-                let uv = pos.map(|[x, _, z]| [(x - first as f32) * 16., (z - origin) * 16.]);
-                self.0.entry(texture.into()).or_default().push((pos, uv));
+                base_strip(self, texture, x, right, z, y);
                 col = end;
             } else {
                 self.path_border(col, row as i32, |dx, dz| path(col + dx, row as i32 + dz));
@@ -2131,6 +2139,29 @@ fn path_replaces_grass_without_overlapping_it() {
         }
     }
     assert!(coverage.iter().flatten().all(|&count| count == 1));
+}
+
+#[test]
+fn transparent_water_overlay_keeps_the_wave_surface_and_collision() {
+    let mut plan = Plan::blank();
+    plan.rows[5][6..9].fill(Cell::Auto(Water));
+    plan.rows[5][7] = Cell::Painted {
+        terrain: Water,
+        texture: "stone".into(),
+    };
+    let mut atlas = Atlas::new();
+    atlas.insert(
+        "stone".into(),
+        textures::Surface::new(kenon_core::image::Rgba::new(32, 32)),
+    );
+    assert!(plan.validate().unwrap()[5 * 32 + 7]);
+    let mesh = geometry(&plan.rows, [0, 0], &atlas);
+    let wave = &mesh.0["sea_mizu1"];
+    assert_eq!(wave.len(), 3);
+    assert_eq!(wave[0].1[1], wave[1].1[0]);
+    assert_eq!(wave[1].1[1], wave[2].1[0]);
+    assert_eq!(wave[1].0[0][1], WATER_LEVEL);
+    assert!(mesh.0["stone"][0].0[0][1] > WATER_LEVEL);
 }
 
 #[test]
