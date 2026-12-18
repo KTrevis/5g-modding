@@ -5,13 +5,11 @@
   "warps": [
     {"at": [7, 5], "kind": "pad_left", "to": [593, 2]},
     {"at": [13, 5], "kind": "pad_left", "to": [593, 3]},
-    {"at": [4, 14], "kind": "door", "to": [591, 0]},
-    {"at": [7, 4], "kind": "pad_left", "to": [593, 6]},
-    {"at": [13, 4], "kind": "pad_left", "to": [593, 7]}
+    {"at": [4, 14], "kind": "door", "to": [591, 0]}
   ],
   "props": [
-    {"model": 32772, "at": [7.0, 5.0], "bounds": [6, 4, 2, 2], "rotation": 180},
-    {"model": 32772, "at": [13.0, 5.0], "bounds": [12, 4, 2, 2], "rotation": 180},
+    {"model": 32772, "at": [7.0, 5.5], "bounds": [6, 5, 2, 1], "rotation": 180},
+    {"model": 32772, "at": [13.0, 5.5], "bounds": [12, 5, 2, 1], "rotation": 180},
     {"model": 43038, "at": [4.5, 12.25], "bounds": [3, 8, 4, 7]},
     {"model": 32941, "at": [14.0, 7.5], "bounds": [13, 7, 2, 1]},
     {"model": 32941, "at": [14.0, 9.5], "bounds": [13, 9, 2, 1]},

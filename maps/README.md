@@ -5,7 +5,7 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 ## Jouer à Kanto
 
 - Lance `./play` depuis la racine avec la version Eidos de ce dépôt compilée dans `eidos/build-play/run/host`. La variable `GAME` permet de choisir un autre exécutable compatible.
-- Le lanceur utilise un profil séparé dans `profiles/play`. Choisis une nouvelle partie pour commencer à Bourg Palette après l’introduction. **Continuer** conserve la position enregistrée.
+- Le lanceur utilise un profil séparé dans `profiles/play`. Choisis une nouvelle partie pour survoler Bourg Palette après l’écran de saison et commencer à droite du lit dans la chambre du joueur. **Continuer** conserve la position enregistrée.
 - Dans l’interface à un écran, ouvre **Map** sur la barre du haut. Clique sur la région ou utilise les boutons L et R. Les flèches haut et bas déplacent la carte. La carte du sac permet aussi de changer de région. Vol conserve ses destinations d’origine.
 - La carte régionale sert à consulter la région. Seules les zones déjà construites sont jouables. Le mod ne fournit pas de scénario de départ ni de Pokémon de départ.
 
@@ -137,7 +137,7 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 
 ## Intérieurs de Bourg Palette
 
-- La porte de gauche mène à la [maison du joueur](plans/maison-joueur.json), zone 430. Marche vers la droite contre l’escalier du fond pour rejoindre la [chambre](plans/chambre-joueur.json), zone 431. À l’étage, marche vers la gauche pour redescendre.
+- La porte de gauche mène à la [maison du joueur](plans/maison-joueur.json), zone 430. Marche vers la droite contre l’escalier du fond pour rejoindre la [chambre](plans/chambre-joueur.json), zone 431. À l’étage, place-toi à droite de l’escalier et marche vers la gauche pour redescendre. La rangée devant les marches reste libre aux deux étages.
 - La porte de droite mène à la [maison du rival](plans/maison-rival.json), zone 432. Dans les deux maisons, marche vers le sud au centre du paillasson rouge pour sortir.
 - Le bâtiment au toit orange mène au [laboratoire du Prof. Chen](plans/laboratoire-chen.json), zone 433. L’allée centrale relie le paillasson à la table des trois Poké Balls. Les personnages et le matériel sont décoratifs.
 
@@ -154,15 +154,16 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 - Le rival du laboratoire utilise la [planche de Blue extraite par ChrisX698](plans/rival-blue.png), code 202. Le compilateur lit les douze poses en haut à gauche du PNG de 191 × 254 pixels et rend le fond blanc transparent. Le fichier source conserve les illustrations de combat et le crédit.
 - Pour une rive accessible indépendamment du départ, `shore_landings` indique les cases libres adjacentes à l’eau depuis lesquelles vérifier les chemins. Cette option ne donne pas Surf au joueur.
 - Une sortie secondaire `exit_west` se place juste à gauche du sol de la pièce. Elle cible la même porte que la sortie principale `exit`. Le joueur rentre toujours par la sortie principale.
+- Dans une pièce (`room`), les passages `up`, `down`, `stairs_north` et `stairs_south` animent automatiquement le joueur et son ombre, même avec un nouveau modèle. Pour les escaliers latéraux standard, utilise une emprise `bounds` de 2 × 1 cases. Centre le modèle sur la rangée du passage. Place le passage à gauche pour le modèle `32771` (montée) et à droite pour le modèle `32772` (descente). Kenon aligne les pas sur le centre des marches et reconnaît aussi les passages `pad_right` ou `pad_left` qui recouvrent ces modèles. Les autres dalles restent à plat.
 - Dans `warps`, `at` donne la case locale et `to` contient le numéro de zone et l’indice du passage de retour, compté depuis zéro. Associe une porte bloquée (`door`) à une sortie libre (`exit`), ou une montée (`up`) à une descente (`down`). Pour une sortie sur plusieurs cases, indique la case de gauche dans `at` et la largeur dans `width`. Les deux escaliers occupent des cases bloquées. Associe une dalle bloquée `pad_right` abordée depuis la gauche à une dalle `pad_left` abordée depuis la droite. Ces passages conservent le sol sous les dalles. Vérifie les deux sens avec `./kenon-map check maps/plans`.
-- Pour un escalier latéral, ajoute un passage par rangée accessible, y compris avec `pad_right` et `pad_left`. Relie les rangées deux à deux. Si le palier opposé ne possède qu’un passage, les deux rangées du même escalier peuvent le partager. Le passage opposé indique alors la rangée de retour dans `to`. Pour `down`, le premier passage déclaré fixe l’ouverture dans le sol. Garde les indices existants en ajoutant les passages en fin de liste.
 
 ## Modifier la région
 
 - `mods/kanto/new-game.txt` contient le numéro de la zone de départ. Le champ `spawn` de son plan fixe les coordonnées. Supprime ce fichier pour retrouver le départ d’origine.
+- `mods/kanto/new-game-flyover.txt` remplace la cinématique de départ. Indique la zone de départ, la zone à survoler, puis trois couples X/Z en cases par rapport au `spawn` extérieur. Ces points définissent le départ, le point de contrôle et l’arrivée de la courbe de Bézier. Chaque décalage doit rester entre −31 et 31. Le survol dure 300 images, hors fondus. Sans ce fichier, le jeu conserve sa cinématique d’origine.
 - `mods/kanto/kanto.txt` contient une ligne par repère, au format `zone x y nom`. Les coordonnées sont en pixels depuis le coin supérieur gauche du fond de 256 × 168 pixels.
 - `node maps/kanto.mjs` dessine les routes et les repères sur `maps/kanto-terrain.rgba` et génère `mods/kanto/kanto.rgba` et `mods/kanto/kanto.txt`. Kenon et Eidos lisent le même fichier. Rouvre le projet ou relance le jeu après une modification manuelle du fond.
-- Le CLI préserve ces trois fichiers pendant la synchronisation. La commande `build` les inclut dans le mod exporté et crée un aperçu `kanto.png`.
+- Le CLI préserve ces quatre fichiers pendant la synchronisation. La commande `build` les inclut dans le mod exporté et crée un aperçu `kanto.png`.
 
 ## Travail en direct
 
@@ -190,6 +191,8 @@ Le CLI utilise les données extraites par Eidos. Pour choisir une ROM ou une ext
 ## Relier deux zones à pied
 
 Dans le plan de Bourg Palette, `"north": 429` place la Route 1 au nord. Cette seule déclaration permet le passage dans les deux sens. Le compilateur aligne les bords est des plans. Il faut au moins une colonne commune avec une case libre de chaque côté du raccord. Le chemin actuel occupe les colonnes 16 et 17, en comptant depuis zéro.
+
+À Bourg Palette, `forest_edges: true` prolonge le sol et les arbres à l’ouest et à l’est pour masquer le vide dans le champ de la caméra. Cette option exige un extérieur de 32 × 32 cases avec les deux colonnes latérales bloquées et de l’espace vide de chaque côté dans la matrice. Elle ne modifie pas les collisions.
 
 Le champ facultatif `north_approach` de Bourg Palette décrit huit lignes de raccord. À la compilation, elles occupent la marge sud entièrement bloquée de la Route 1. Le CLI refuse de remplacer une case accessible, un objet ou un arbre à cheval sur la limite. Le plan source de la Route 1 reste intact. Ces huit lignes appartiennent au bloc de la Route 1 dans Kenon et dans le jeu.
 

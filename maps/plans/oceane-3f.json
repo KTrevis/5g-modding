@@ -4,7 +4,7 @@
   "name": "Océane - Coursive 3F",
   "spawn": [18, 5],
   "props": [
-    {"model": 32772, "at": [21.0, 4.5], "bounds": [20, 4, 2, 2], "rotation": 180},
+    {"model": 32772, "at": [21.0, 4.5], "bounds": [20, 4, 2, 1], "rotation": 180},
     {"model": 32785, "at": [5.5, 4.02], "bounds": [4, 4, 3, 1], "passable": true, "elevation": 0.65},
     {"model": 32785, "at": [8.5, 4.02], "bounds": [7, 4, 3, 1], "passable": true, "elevation": 0.65},
     {"model": 32785, "at": [11.5, 4.02], "bounds": [10, 4, 3, 1], "passable": true, "elevation": 0.65},
@@ -13,8 +13,7 @@
   ],
   "warps": [
     {"at": [21, 4], "kind": "down", "to": [666, 8]},
-    {"at": [3, 6], "kind": "pad_left", "to": [675, 0]},
-    {"at": [21, 5], "kind": "down", "to": [666, 10]}
+    {"at": [3, 6], "kind": "pad_left", "to": [675, 0]}
   ],
   "room": {"bounds": [3, 4, 20, 4], "floor": "km223_048", "wall": "km217_043"}
 }

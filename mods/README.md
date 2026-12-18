@@ -5,7 +5,7 @@ checkout. Eidos reloads the file when you save it.
 
 | Mod | Entry point | What to check |
 | --- | --- | --- |
-| Kanto | [New game](kanto/new-game.txt) | New games start in Bourg Palette. See the [map project](../maps/README.md). |
+| Kanto | [New game](kanto/new-game.txt) | New games fly over Bourg Palette and start in the player's bedroom. See the [map project](../maps/README.md). |
 | NPC V2 | [npc-v2/main.lua](npc-v2/main.lua) | Two avatars, a blocked run, pause and resume, and a native guide |
 | Patrol | [patrol/main.lua](patrol/main.lua) | A looping guard who waits for blocked tiles to clear in zone 391 |
 | Session Clock | [session-clock/main.lua](session-clock/main.lua) | Session state and a UI overlay |

@@ -79,25 +79,6 @@ pub struct Npc {
     pub elevation: f32,
 }
 
-// Two side approaches can share one return when the far landing is narrower.
-pub(super) fn same_stair(plan: &Plan, a: &Warp, b: &Warp) -> bool {
-    let model = match a.kind {
-        Kind::Up | Kind::PadRight => 32771,
-        Kind::Down | Kind::PadLeft => 32772,
-        _ => return false,
-    };
-    a.kind == b.kind
-        && a.at[0] == b.at[0]
-        && a.at[1].abs_diff(b.at[1]) == 1
-        && plan.props.iter().any(|prop| {
-            let [x, z, width, depth] = prop.bounds;
-            prop.model == model
-                && (x..x + width).contains(&a.at[0])
-                && (z..z + depth).contains(&a.at[1])
-                && (z..z + depth).contains(&b.at[1])
-        })
-}
-
 pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
     for p in plans.values() {
         for (i, w) in p.warps.iter().enumerate() {
@@ -115,12 +96,7 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                             .get(back.to[1])
                             .is_some_and(|entry| entry.kind == Kind::Exit && entry.to == w.to);
                 }
-                if back.to != [p.zone, i]
-                    && !(back.to[0] == p.zone
-                        && p.warps
-                            .get(back.to[1])
-                            .is_some_and(|primary| primary.to == w.to && same_stair(p, primary, w)))
-                {
+                if back.to != [p.zone, i] {
                     return false;
                 }
                 let terrain = |plan: &Plan, warp: &Warp| {
@@ -175,6 +151,40 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
     Ok(())
 }
 
+// Grid connections leave the last two bytes of the rail union unused.
+// Eidos uses 0x53 and a signed lateral offset in world units to draw the
+// walk on the treads. Direction alone also matches doors, pads and ladders.
+fn stair_hint(p: &Plan, w: &Warp) -> u16 {
+    // Native lobbies already have slopes. Cave ladders reuse Up and Down.
+    if p.room.is_none() {
+        return 0;
+    }
+    const STAIR: u16 = 0x5300;
+    let model = match w.kind {
+        Kind::StairsNorth | Kind::StairsSouth => return STAIR,
+        Kind::Up | Kind::PadRight => 32771,
+        Kind::Down | Kind::PadLeft => 32772,
+        _ => return 0,
+    };
+    let [x, z] = w.at;
+    for prop in &p.props {
+        let [left, top, width, depth] = prop.bounds;
+        if prop.model == model
+            && (left..left + width).contains(&x)
+            && (top..top + depth).contains(&z)
+        {
+            let lateral = ((prop.draw_z() - z as f32 - 0.5) * 16.).round() as i8;
+            return STAIR | lateral as u8 as u16;
+        }
+    }
+    // A custom stair mesh needs no model registration. Only ambiguous pads
+    // require a known mesh to distinguish them from flat teleporters.
+    match w.kind {
+        Kind::Up | Kind::Down => STAIR,
+        _ => 0,
+    }
+}
+
 pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
     if p.warps.is_empty() && p.npcs.is_empty() {
         // Preserve the existing empty event file for outdoor plans.
@@ -211,7 +221,7 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
             (z + origin_z) * 16 + 8,
             w.width,
             1,
-            0,
+            stair_hint(p, w) as usize,
         ] {
             out.extend(u16::try_from(value)?.to_le_bytes());
         }
@@ -526,57 +536,65 @@ mod tests {
     }
 
     #[test]
-    fn both_rows_of_the_players_stairs_connect_the_two_floors() {
-        let plans = pallet_plans();
+    fn side_stairs_leave_the_adjacent_row_walkable() {
+        let mut plans = pallet_plans();
         validate(&plans).unwrap();
-        for z in [3, 4] {
-            let down = plans[&431].warps.iter().find(|w| w.at == [10, z]).unwrap();
-            assert!(down.kind == Kind::Down);
-            assert_eq!(down.to[0], 430);
-            let up = &plans[&430].warps[down.to[1]];
-            assert!(up.kind == Kind::Up);
-            assert_eq!(up.at, [12, z]);
+        for (zone, left) in [(430, 12), (431, 9)] {
+            let room = plans.get_mut(&zone).unwrap();
+            let blocked = room.validate().unwrap();
+            for x in left..left + 2 {
+                assert!(blocked[3 * room.width() + x]);
+                assert!(!blocked[4 * room.width() + x]);
+                assert!(!room.warps.iter().any(|w| w.at == [x, 4]));
+            }
+            let stair = room
+                .props
+                .iter_mut()
+                .find(|p| p.bounds == [left, 3, 2, 1])
+                .unwrap();
+            stair.bounds[3] = 2;
+            assert!(room.validate().is_err());
         }
     }
 
     #[test]
-    fn every_free_side_of_a_room_stair_has_a_trigger() {
+    fn stair_metadata_follows_models_and_leaves_other_transitions_flat() {
         let plans = pallet_plans();
-        for p in plans.values().filter(|p| p.room.is_some()) {
-            let blocked = p.validate().unwrap();
-            for prop in &p.props {
-                let [x, z, width, depth] = prop.bounds;
-                let (edge, approach, kinds) = match prop.model {
-                    32771 => (x, x - 1, [Kind::Up, Kind::PadRight]),
-                    32772 if prop.rotation != 270. => {
-                        (x + width - 1, x + width, [Kind::Down, Kind::PadLeft])
+        for p in plans.values() {
+            let encoded = encode(p, [0, 0]).unwrap();
+            for (i, w) in p.warps.iter().enumerate() {
+                let offset = 8 + 36 * p.npcs.len() + 20 * i + 18;
+                let tagged = encoded[offset + 1] == 0x53;
+                match w.kind {
+                    Kind::Up | Kind::Down | Kind::StairsNorth | Kind::StairsSouth => {
+                        assert_eq!(tagged, p.room.is_some(), "zone {}", p.zone);
                     }
-                    _ => continue,
-                };
-                for row in z..z + depth {
-                    let trigger = p
-                        .warps
-                        .iter()
-                        .any(|w| w.at == [edge, row] && kinds.contains(&w.kind));
-                    assert_eq!(
-                        trigger,
-                        !blocked[row * p.width() + approach],
-                        "zone {} at {edge},{row}",
-                        p.zone
-                    );
+                    Kind::PadLeft | Kind::PadRight => {}
+                    _ => assert!(!tagged),
                 }
             }
         }
+        let rocket = &plans[&586];
+        assert_ne!(stair_hint(rocket, &rocket.warps[1]), 0);
+        assert_eq!(stair_hint(rocket, &rocket.warps[3]), 0);
+        let house = &plans[&430];
+        assert_eq!(stair_hint(house, &house.warps[1]), 0x53fa);
     }
 
     #[test]
-    fn only_a_second_approach_on_the_same_stair_can_share_a_return() {
-        let mut plans = pallet_plans();
-        validate(&plans).unwrap();
-        let floor = plans.get_mut(&722).unwrap();
-        assert_eq!(floor.warps[0].to, floor.warps[1].to);
-        floor.warps[1].at[1] = floor.warps[0].at[1] - 1;
-        assert!(validate(&plans).is_err());
+    fn new_room_stairs_work_without_registering_models_or_zones() {
+        let mut room = pallet_plans().remove(&430).unwrap();
+        room.zone = 999;
+        room.props.clear();
+        let mut warp = room.warps.remove(1);
+        for kind in [Kind::Up, Kind::Down, Kind::StairsNorth, Kind::StairsSouth] {
+            warp.kind = kind;
+            assert_eq!(stair_hint(&room, &warp), 0x5300);
+        }
+        for kind in [Kind::PadLeft, Kind::PadRight, Kind::DoorWest, Kind::Ladder] {
+            warp.kind = kind;
+            assert_eq!(stair_hint(&room, &warp), 0);
+        }
     }
 
     #[test]
