@@ -6,6 +6,34 @@
 ---@return boolean started True when the transition starts, before arrival.
 function tp(zone) end
 
+---Override directional input for the next game frame. Call only from a live
+---callback. Renew while walking an NPC in a cutscene, never during a menu.
+---@param direction? integer 0 up, 1 down, 2 left, 3 right. Omit to stop.
+function Mod.Game.HoldDirections(direction) end
+
+---All scene helpers below require a live callback.
+---@return boolean ready True on the idle field with no queued messages.
+function Mod.Game.FieldReady() end
+
+---Open the native three-ball scene without the gift letter. Use starter.choices to set the species.
+---@return boolean started False while busy or another selection is pending.
+function Mod.Game.OpenStarterCase() end
+
+---Consume this mod's result once the field has reopened. Poll from OnFrame.
+---@return integer? slot 1 left, 2 center, 3 right, or nil while unavailable.
+function Mod.Game.TakeStarterChoice() end
+
+---Queue a single trainer battle on the idle field. Listen for battle.end.
+---Losing returns to the field without a blackout. Heal fainted parties there.
+---@param id integer Existing single-battle trainer row, starting at 1.
+---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
+---@param class? integer Trainer class 1..104. Zero or nil retains the original.
+---@return boolean queued False if busy, no party, or an invalid trainer row.
+function Mod.Game.StartTrainerDuel(id, name, class) end
+
+---@return boolean healed True if the party could be restored on the idle field.
+function Mod.Game.HealParty() end
+
 ---@class EidosPlayer
 ---@field name string?
 ---@field position {x:integer, y:integer, z:integer}?

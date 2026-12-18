@@ -85,6 +85,7 @@
 #include "types.h"
 #include "mod_api.h"
 #include "mod_state.h"
+#include <stdint.h>
 #include "mod_v6.h"
 #include "mod_v7.h"
 #include "bw_limits.h"
@@ -185,7 +186,7 @@ extern u32 POKE_TOOL_GetPartyValue(struct PokemonParam *pp, u32 paramId,
                                    u32 arg)
     __attribute__((weak));                                    /* 0x02017E1C */
 extern void POKE_TOOL_SetPartyValue(struct PokemonParam *pp, u32 paramId,
-                                    u32 value)
+                                    uintptr_t value)
     __attribute__((weak));                                    /* 0x02017E40 */
 extern u32 POKE_TOOL_GetBoxValue(struct BoxPokemon *box, u32 paramId, u32 arg)
     __attribute__((weak));                                    /* 0x02017E88 */
@@ -484,6 +485,32 @@ void bw_mod_state_set_field_player(void *field_player)
 /* A whiteout waiting for a quiet field frame (state_whiteout). */
 static int g_whiteout_pending;
 static int g_whiteout_wait;
+static int named_duel;
+
+int bw_duel_named_opponent(int client)
+{
+    return named_duel && client == 1;
+}
+#ifdef EIDOS_LUA
+static struct {
+    u32 owner;
+    u16 choice;
+    int pending, ready;
+    struct { u16 *answer; u32 selection; } config;
+} starter;
+#endif
+
+/* A scripted choice starts with the case opening. The original story
+ * still plays its separate gift and letter sequence. */
+int bw_starter_direct_case(const void *config)
+{
+#ifdef EIDOS_LUA
+    return starter.pending && config == &starter.config;
+#else
+    (void)config;
+    return 0;
+#endif
+}
 
 /* Forget every binding and every queued move: at power-on and at every
  * reset (bw_port_reset). */
@@ -493,11 +520,15 @@ void bw_mod_state_reset(void)
 {
     g_game_data = NULL;
     learn_forget();
+#ifdef EIDOS_LUA
+    memset(&starter, 0, sizeof starter);
+#endif
     g_battle_main = NULL;
     g_battle_wild = -1;
     g_field_player = NULL;
     g_whiteout_pending = 0;
     g_whiteout_wait = 0;
+    named_duel = 0;
     bw_mod_state_drop_moves();
 }
 
@@ -701,6 +732,8 @@ static int battle_value_id(u32 field)
 /* ------------------------------------------------------------------ */
 
 #ifdef EIDOS_LUA
+extern const u16 *MYSTATUS_GetName(const struct MyStatus *) __attribute__((weak));
+extern u32 MYSTATUS_GetSex(const struct MyStatus *) __attribute__((weak));
 extern struct PokemonParam *POKE_TOOL_Create(u16 species, u16 level, u64 otId,
                                               u16 heapId) __attribute__((weak));
 
@@ -715,6 +748,14 @@ int bw_lua_party_add(u16 species, u16 level)
     struct PokemonParam *mon = POKE_TOOL_Create(species, level, MYSTATUS_GetId(status),
                                                 BW_STATE_BAG_HEAP);
     if (!mon) return 0;
+    /* The battle engine checks the OT name and sex as well as the ID.
+     * Without them a starter earns traded experience and can disobey. */
+    if (POKE_TOOL_SetPartyValue && MYSTATUS_GetName && MYSTATUS_GetSex) {
+        POKE_TOOL_SetPartyValue(mon, 0x8e, (uintptr_t)MYSTATUS_GetName(status));
+        POKE_TOOL_SetPartyValue(mon, 0x9a, MYSTATUS_GetSex(status));
+        POKE_TOOL_SetPartyValue(mon, 0x99, level);
+        POKE_TOOL_SetPartyValue(mon, 0x98, 4); /* Poke Ball */
+    }
     int added = POKEPARTY_Add(party, mon) != 0;
     GFL_HEAP_Free(mon);
     return added;
@@ -2181,6 +2222,116 @@ void *bw_mod_state_quiet_field(void)
 extern struct GameEvent *ov020_EVENT_MAPCHANGE_CreateWarpEventPlain(
     struct GameSystem *, struct FieldMap *, u16, const s32 *, short) __attribute__((weak));
 extern int ZONEDATA_IsRailMap(u32 zone) __attribute__((weak));
+
+#include "mod_message.h"
+extern void *bw_dsref_ov010_gPselProcData __attribute__((weak));
+extern struct GameEvent *FIELD_STATUS_CreateSubProcCallbackEvent(
+    struct GameSystem *, struct FieldMap *, u32, void *, void *, void (*)(void *), void *) __attribute__((weak));
+extern void POKE_TOOL_HealParty(struct Party *) __attribute__((weak));
+extern struct GameEvent *ov010_EVENT_BATTLE_CreateEncounterTask(
+    struct GameSystem *, struct FieldMap *, int, int, int, int, int) __attribute__((weak));
+extern void *GAME_EVENT_GetWork(struct GameEvent *) __attribute__((weak));
+extern void bw_lua_trainer_name(void *setup, const char *name, u8 type);
+
+static struct GameSystem *scene_field(void)
+{
+    if (!g_field_player || g_whiteout_pending || !GAMESYSTEM_GetFieldMap ||
+        !GAMESYSTEM_SetEvent || bw_mod_message_queue_count()) return NULL;
+    return bw_mod_state_quiet_field();
+}
+
+int bw_lua_field_ready(void)
+{
+    return scene_field() != NULL;
+}
+
+static void starter_done(void *unused)
+{
+    (void)unused;
+    starter.ready = 1;
+}
+
+int bw_lua_starter(u32 owner, int open)
+{
+    struct GameSystem *gs = scene_field();
+    if (!gs) return 0;
+    if (!open) {
+        if (!starter.pending || !starter.ready || starter.owner != owner) return 0;
+        starter.pending = 0;
+        return starter.choice < 3 ? starter.choice + 1 : 0;
+    }
+    if (starter.pending || !FIELD_STATUS_CreateSubProcCallbackEvent ||
+        !&bw_dsref_ov010_gPselProcData || !bw_dsref_ov010_gPselProcData) return 0;
+    /* PSEL_Exit writes both the script answer and a second word in the record. */
+    starter.config.answer = &starter.choice;
+    starter.choice = 0xffff;
+    starter.owner = owner;
+    starter.ready = 0;
+    struct GameEvent *ev = FIELD_STATUS_CreateSubProcCallbackEvent(gs, GAMESYSTEM_GetFieldMap(gs),
+        223, bw_dsref_ov010_gPselProcData, &starter.config, starter_done, NULL);
+    if (!ev) return 0;
+    starter.pending = 1;
+    GAMESYSTEM_SetEvent(gs, ev);
+    return 1;
+}
+
+int bw_lua_heal_party(void)
+{
+    struct Party *party = live_party();
+    if (!party || !scene_field() || !POKE_TOOL_HealParty) return 0;
+    POKE_TOOL_HealParty(party);
+    return 1;
+}
+
+/* Start on the game's next turn so battle.start and battle.trainer_mon
+ * can call the Lua mod that requested the battle without re-entering it. */
+struct DuelRequest { u16 id; u8 type; char name[49]; };
+
+static int run_duel(struct GameEvent *parent, int *step, void *work)
+{
+    if (*step) {
+        named_duel = 0;
+        return 1;
+    }
+    const struct DuelRequest *duel = work;
+    struct GameSystem *gs = GAME_EVENT_GetGameSystem(parent);
+    /* Encounter option 1 skips whiteout. Without a parent field script,
+     * BattleTask must also run its own fade-in after reopening the field. */
+    struct GameEvent *ev = ov010_EVENT_BATTLE_CreateEncounterTask(
+        gs, GAMESYSTEM_GetFieldMap(gs), 0, 0, duel->id, 0, 1);
+    if (!ev) return 1;
+    struct DuelTask { void *system, *data, *setup, *procData, *procSetup; u32 scripted; };
+    struct DuelTask *task = GAME_EVENT_GetWork(ev);
+    task->scripted = 0;
+    bw_lua_trainer_name(task->setup, duel->name, duel->type);
+    named_duel = 1;
+    GAME_EVENT_CallEvent(parent, ev);
+    *step = 1;
+    return 0;
+}
+
+int bw_lua_trainer_duel(u16 id, const char *name, u8 type)
+{
+    struct GameSystem *gs = scene_field();
+    if (!gs || !state_party_count() || !ov010_EVENT_BATTLE_CreateEncounterTask ||
+        !GAME_EVENT_GetWork || !GAME_EVENT_Create || !GAME_EVENT_CallEvent) return 0;
+    BwArcFile arc;
+    u8 row[20];
+    if (!id || bw_arc_open(&arc, "a/0/9/2") != 0) return 0;
+    int valid = id < arc.count && bw_arc_read_member(&arc, id, row, sizeof row) == sizeof row &&
+                row[2] == 0 && row[3] > 0 && row[3] <= 6;
+    bw_arc_close(&arc);
+    if (!valid) return 0;
+
+    struct GameEvent *ev = GAME_EVENT_Create(gs, NULL, run_duel, sizeof(struct DuelRequest));
+    if (!ev) return 0;
+    struct DuelRequest *duel = GAME_EVENT_GetWork(ev);
+    duel->id = id;
+    duel->type = type;
+    memcpy(duel->name, name, strlen(name) + 1);
+    GAMESYSTEM_SetEvent(gs, ev);
+    return 1;
+}
 
 int bw_lua_teleport(u16 zone)
 {

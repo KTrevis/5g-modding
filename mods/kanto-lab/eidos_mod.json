@@ -1,0 +1,9 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "kanto-lab",
+  "name": "Kanto - Laboratoire du Professeur Chen",
+  "version": "1.0.0",
+  "state": "kanto-lab",
+  "api": 7,
+  "lua": "main.lua"
+}

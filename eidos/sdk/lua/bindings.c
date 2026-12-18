@@ -96,8 +96,29 @@ static int access_call(lua_State *L)
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 8, 0);
         break;
+    case LUA_STARTER_OPEN:
+    case LUA_STARTER_RESULT:
+    case LUA_FIELD_READY:
+    case LUA_HEAL_PARTY:
     case LUA_POSITION: break;
+    case LUA_HOLD_DPAD:
+        if (!lua_isnoneornil(L, 1)) r.args[0] = checked(L, 1, 2, 0) + 1;
+        break;
     case LUA_PLAYER_NAME: bytes = text; break;
+    case LUA_TRAINER_DUEL: {
+        size_t len;
+        const char *name = luaL_checklstring(L, 2, &len);
+        luaL_argcheck(L, len && len <= 48 && !memchr(name, 0, len), 2, "invalid trainer name");
+        memcpy(text, name, len + 1);
+        bytes = text;
+        r.args[0] = len + 1;
+        r.args[1] = checked(L, 1, 16, 0);
+        if (!lua_isnoneornil(L, 3)) {
+            r.args[2] = checked(L, 3, 8, 0);
+            luaL_argcheck(L, r.args[2] <= 104, 3, "invalid trainer class");
+        }
+        break;
+    }
     case LUA_MESSAGE:
     case LUA_ASK: {
         size_t len;
@@ -151,6 +172,10 @@ static int access_call(lua_State *L)
 static void bind_access(lua_State *L, BwLuaBindings *b)
 {
     static const struct { const char *name; int id, place; } methods[] = {
+        {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
+        {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
+        {"FieldReady", LUA_FIELD_READY, -1},
+        {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1},
         {"PartyAdd", LUA_PARTY_ADD, -1},
         {"PartyRef", LUA_MON_REF, BW_MON_PARTY}, {"BoxRef", LUA_MON_REF, BW_MON_BOX},

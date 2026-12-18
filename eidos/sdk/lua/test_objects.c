@@ -8,7 +8,7 @@
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 static u32 pid = 123, hp = 42, level = 8, money = 300, quantity = 1;
-static int sent, asked, released, done;
+static int sent, asked, released, done, holds;
 static u32 one(void) { return 1; }
 static int party(u32 slot, BwMonRef *out)
 {
@@ -101,6 +101,19 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         stored = r->args[0];
         memcpy(storage, bytes, stored);
         return 1;
+    case LUA_HOLD_DPAD:
+        CHECK(r->args[0] == (holds == 0 ? 4 : 0));
+        holds++;
+        return 1;
+    case LUA_TRAINER_DUEL:
+        CHECK(r->args[0] == 5 && !strcmp(bytes, "Blue"));
+        CHECK(r->args[1] == 1 && r->args[2] == 103);
+        r->result = 1;
+        return 1;
+    case LUA_STARTER_RESULT: r->result = 3; return 1;
+    case LUA_STARTER_OPEN:
+    case LUA_FIELD_READY:
+    case LUA_HEAL_PARTY: r->result = 1; return 1;
     case LUA_ACTORS_CLEAR:
         memset(actors, 0, sizeof actors);
         active = native = 0;
@@ -186,6 +199,10 @@ int main(void)
           "Mod.On('save.load', function() mon.hp = 10 end)\n"
           "Mod.OnFrame(function(t)\n"
           " if t == 1 then\n"
+          "  Game.HoldDirections(3)\n"
+          "  assert(Game.FieldReady() and Game.OpenStarterCase())\n"
+          "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty())\n"
+          "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.AddPartyMember(25, 20))\n"
           "  mon.level = 50; mon.hp = 17; p.money = 5000\n"
           "  assert(mon.level == 50 and mon.hp == 17 and p.money == 5000)\n"
@@ -249,11 +266,12 @@ int main(void)
     fputs("local M = Mod.Game.Move\n"
           "Mod.Game.OnZoneEnter(391,function(zone)\n"
           " local a=assert(Mod.Game.SpawnNPC{id='guard',zone=zone,sprite=4,x=3,z=6})\n"
+          " Mod.Game.HoldDirections()\n"
           " assert(a:Play(M.sequence({M.down(2)})))\n"
           "end)", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 100; ++i) bw_lua_tick();
-    CHECK(frames == 2 && actors[1].z == 8 && !bw_lua_error(0));
+    CHECK(holds == 2 && frames == 2 && actors[1].z == 8 && !bw_lua_error(0));
     bw_lua_stop(0);
     CHECK(stops == 2);
     once = 0;
