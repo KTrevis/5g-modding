@@ -1360,5 +1360,22 @@
       17
     ],
     "zone": 514
+  },
+  {
+    "chunks": [
+      836,
+      837,
+      838
+    ],
+    "debug_warp": "527 1416 0 24 1",
+    "matrix": 354,
+    "name": "Route 13",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      88,
+      1
+    ],
+    "zone": 527
   }
 ]
