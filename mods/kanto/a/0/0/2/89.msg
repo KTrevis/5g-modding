@@ -80,3 +80,9 @@
 195 = Tour Pokémon - 4e étage
 196 = Tour Pokémon - 5e étage
 197 = Tour Pokémon - 6e étage
+198 = Route 10
+199 = Centre Pokémon de la Route 10
+200 = Centrale
+201 = Grotte - RDC
+202 = Grotte - SS1
+203 = Route 9

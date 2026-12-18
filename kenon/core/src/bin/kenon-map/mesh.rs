@@ -427,6 +427,29 @@ impl Mesh {
         }
     }
 
+    // Bake rubble into the floor to keep dense rooms within the field object budget.
+    fn rubble(&mut self, [x, z]: [usize; 2]) {
+        let h = 0.5 + ((x + 3 * z) % 4) as f32 * 0.0625;
+        let (x, z) = (x as f32, z as f32);
+        let base = [
+            [x, 0., z + 0.9],
+            [x + 0.9, 0., z + 1.],
+            [x + 1., 0., z + 0.12],
+            [x + 0.1, 0., z],
+        ];
+        let top = [
+            [x + 0.23, h, z + 0.72],
+            [x + 0.76, h - 0.1, z + 0.8],
+            [x + 0.82, h, z + 0.3],
+            [x + 0.34, h + 0.1, z + 0.16],
+        ];
+        for i in 0..4 {
+            let j = (i + 1) % 4;
+            self.quad(ROCK_FACE, [base[i], base[j], top[j], top[i]], 16., 12.);
+        }
+        self.quad(ROCK, top, 16., 16.);
+    }
+
     fn grave(&mut self, [x, z]: [usize; 2], gold: bool) {
         let (x, z) = (x as f32, z as f32);
         let u = if gold { 16. } else { 0. };
@@ -1167,7 +1190,10 @@ impl Mesh {
             let cell = &rows[row][col as usize];
             if cell.texture().is_some() {
                 None
-            } else if matches!(cell.terrain(), CaveWall | CaveRim | LadderUp | LadderDown) {
+            } else if matches!(
+                cell.terrain(),
+                CaveWall | CaveRim | CaveRock | CaveFloor | LadderUp | LadderDown
+            ) {
                 Some(CAVE_FLOOR)
             } else if cell.terrain() == Water {
                 Some("sea_mizu1")
@@ -1199,7 +1225,12 @@ impl Mesh {
                 };
                 // Transparent texels reveal the underlying ground, never the void.
                 if info.transparent {
-                    self.floor("grass01ax", x, z, y, 1., 1.);
+                    let base = if cell.terrain() == CaveFloor {
+                        CAVE_FLOOR
+                    } else {
+                        "grass01ax"
+                    };
+                    self.floor(base, x, z, y, 1., 1.);
                     y += 1. / 32.;
                 }
                 self.quad(
@@ -1459,6 +1490,11 @@ fn outdoor_geometry(
                         }
                     }
                 }
+                CaveRock => {
+                    for col in x..end {
+                        m.rubble([col, z]);
+                    }
+                }
                 Cave => m.cave(left, top),
                 Hedge => {
                     for col in x..end {
@@ -1668,7 +1704,13 @@ pub fn block(
             } else {
                 front - 1.
             };
-            if !cutout(r.bounds[0], r.bounds[1] + row) {
+            if !cutout(r.bounds[0], r.bounds[1] + row)
+                && !plan.warps.iter().any(|w| {
+                    w.kind == events::Kind::ExitWest
+                        && w.at[0] + 1 == r.bounds[0]
+                        && w.at[1] == r.bounds[1] + row
+                })
+            {
                 m.wall_panel(&r.wall, [x, front], [x, back]);
             }
             if !cutout(r.bounds[0] + r.bounds[2] - 1, r.bounds[1] + row) {
@@ -1716,6 +1758,9 @@ pub fn block(
                 uv,
             ));
         }
+        for &at in &r.rubble {
+            m.rubble(at);
+        }
         for grave in &r.graves {
             m.grave(grave.at, grave.gold);
         }
@@ -1738,12 +1783,18 @@ pub fn block(
             // Each quad belongs to exactly one block, including vertical faces.
             for faces in m.0.values_mut() {
                 faces.retain_mut(|(p, _)| {
-                    let center = p.iter().map(|q| q[0]).sum::<f32>() / 4.;
-                    if center.min(plan.width() as f32 - 0.01) as usize / 32 != first / 32 {
+                    let block = |axis: usize, extent: usize| {
+                        let center = p.iter().map(|q| q[axis]).sum::<f32>() / 4.;
+                        center.min(extent as f32 - 0.01) as usize / 32
+                    };
+                    if block(0, plan.width()) != first / 32
+                        || block(2, plan.rows.len()) != start / 32
+                    {
                         return false;
                     }
                     for q in p {
                         q[0] -= first as f32;
+                        q[2] -= start as f32;
                     }
                     true
                 });

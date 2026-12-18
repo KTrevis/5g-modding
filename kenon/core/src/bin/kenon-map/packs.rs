@@ -185,8 +185,9 @@ pub fn prepare(
         // Group interiors with the same flooring so a new building style
         // does not renumber the models used in existing houses.
         let key = match &plan.room {
-            Some(room) => (0, room.floor.as_str()),
-            None => (layouts.get(&zone).map_or(zone, |l| l.matrix), ""),
+            // Four-block interiors use the field loader and their own matrix.
+            Some(room) if plan.chunks.len() < 4 => (0, room.floor.as_str()),
+            _ => (layouts.get(&zone).map_or(zone, |l| l.matrix), ""),
         };
         groups.entry(key).or_default().push(plan);
     }

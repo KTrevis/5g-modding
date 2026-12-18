@@ -1053,11 +1053,11 @@
       757,
       758
     ],
-    "debug_warp": "495 520 0 264 1",
-    "matrix": 322,
+    "debug_warp": "495 2056 0 2824 1",
+    "matrix": 281,
     "name": "Route 8",
-    "origin_x": 0,
-    "origin_z": 0,
+    "origin_x": 96,
+    "origin_z": 160,
     "spawn": [
       32,
       16
@@ -1068,11 +1068,11 @@
     "chunks": [
       759
     ],
-    "debug_warp": "496 1592 0 264 1",
-    "matrix": 322,
+    "debug_warp": "496 3128 0 2824 1",
+    "matrix": 281,
     "name": "Lavanville",
-    "origin_x": 96,
-    "origin_z": 0,
+    "origin_x": 192,
+    "origin_z": 160,
     "spawn": [
       3,
       16
@@ -1258,5 +1258,107 @@
       19
     ],
     "zone": 508
+  },
+  {
+    "chunks": [
+      771,
+      772,
+      773
+    ],
+    "debug_warp": "509 3432 0 1528 1",
+    "matrix": 281,
+    "name": "Route 10",
+    "origin_x": 192,
+    "origin_z": 64,
+    "spawn": [
+      22,
+      31
+    ],
+    "zone": 509
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "510 120 0 296 1",
+    "matrix": 337,
+    "name": "Centre Pokémon de la Route 10",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 510
+  },
+  {
+    "chunks": [
+      774,
+      775,
+      776,
+      777
+    ],
+    "debug_warp": "511 200 0 760 1",
+    "matrix": 338,
+    "name": "Centrale",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      47
+    ],
+    "zone": 511
+  },
+  {
+    "chunks": [
+      778,
+      779,
+      780,
+      781
+    ],
+    "debug_warp": "512 392 0 232 1",
+    "matrix": 339,
+    "name": "Grotte - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      24,
+      14
+    ],
+    "zone": 512
+  },
+  {
+    "chunks": [
+      782,
+      783,
+      784,
+      785
+    ],
+    "debug_warp": "513 760 0 648 1",
+    "matrix": 340,
+    "name": "Grotte - SS1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      47,
+      40
+    ],
+    "zone": 513
+  },
+  {
+    "chunks": [
+      786,
+      787
+    ],
+    "debug_warp": "514 2120 0 1304 1",
+    "matrix": 281,
+    "name": "Route 9",
+    "origin_x": 128,
+    "origin_z": 64,
+    "spawn": [
+      4,
+      17
+    ],
+    "zone": 514
   }
 ]
