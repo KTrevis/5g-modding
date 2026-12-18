@@ -110,41 +110,6 @@ extern void bw_text_from_apply(void);    /* sdk/text_from.c */
 #include "settings.h"           /* engine/platform: the SDL3 build's */
 #endif
 
-#ifdef EIDOS_WRAP_GAME_START
-struct Location;
-extern void __real_ZONEDATA_SetGameStartLocation(struct Location *);
-extern void ZONEDATA_SetZoneStartLocation(struct Location *, int);
-
-void __wrap_ZONEDATA_SetGameStartLocation(struct Location *loc)
-{
-    char path[1024], line[32], extra;
-    FILE *f;
-    unsigned zone;
-    if (bw_data_path(path, sizeof path, "new-game.txt") == 0 &&
-        (f = fopen(path, "rb")) != NULL) {
-        int valid = fgets(line, sizeof line, f) && sscanf(line, "%5u %c", &zone, &extra) == 1;
-        BwArcFile arc;
-        fclose(f);
-        if (valid && zone < 65535 && bw_arc_open(&arc, "a/0/1/2") == 0) {
-            long size = bw_arc_member_size(&arc, 0);
-            u8 *rows = size > 0 && size <= 65536 * 48 ? malloc((size_t)size) : NULL;
-            valid = rows && size % 48 == 0 && zone < (unsigned)size / 48 &&
-                    bw_arc_read_member(&arc, 0, rows, (u32)size) == size &&
-                    (rows[zone * 48 + 4] != 255 || rows[zone * 48 + 5] != 255);
-            free(rows);
-            bw_arc_close(&arc);
-            if (valid) {
-                fprintf(stderr, "eidos: new-game.txt: starting in zone %u\n", zone);
-                ZONEDATA_SetZoneStartLocation(loc, (int)zone);
-                return;
-            }
-        }
-        fprintf(stderr, "eidos: invalid new-game.txt, using the original start\n");
-    }
-    __real_ZONEDATA_SetGameStartLocation(loc);
-}
-#endif
-
 #ifndef EIDOS_DEFAULT_DATA_ROOT
 #define EIDOS_DEFAULT_DATA_ROOT ""
 #endif

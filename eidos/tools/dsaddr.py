@@ -1822,11 +1822,22 @@ def main(argv=None) -> int:
             if spath.endswith(("/ov021/fldmmdl_acmd.c", "/ov021/fldeff_shadow.c")):
                 if spath.endswith("/fldeff_shadow.c"):
                     line = "pos.y += FLDEFF_SHADOW_RAISE;"
-                    draw = "eidos_orbit_draw(work->mmdl, &pos.x, &pos.z);"
+                    model, coord = "work->mmdl", "pos."
                 else:
                     line = "out->z = pos.z + drawOffset.z + drawOffsetOutside.z + attrOffset.z + modelOffset.z;"
-                    draw = "eidos_orbit_draw(mmdl, &out->x, &out->z);"
+                    model, coord = "mmdl", "out->"
+                    # Two tiles of visual travel need two walking beats.
+                    init = "work->speed = speed;\n    FLDMMDL_MOVE_UpdateGridPosDir(mmdl, (u16)dir);"
+                    source = _need(source, init, """if (frames == 8 && eidos_stair_walk(mmdl, dir)) {
+        work->framesLeft = 16;
+        speed = ACMD_GRID_SPEED(16);
+    }
+    """ + init)
+                    source = "extern int eidos_stair_walk(void *, unsigned);\n" + source
+                draw = (f"eidos_stair_draw({model}, &{coord}x, &{coord}y, &{coord}z);\n    "
+                        f"eidos_orbit_draw({model}, &{coord}x, &{coord}z);")
                 source = _need(source, line, line + "\n    " + draw)
+                source = "extern void eidos_stair_draw(void *, int *, int *, int *);\n" + source
                 source = "extern void eidos_orbit_draw(void *, int *, int *);\n" + source
             if spath.endswith("/ov021/fldmmdl_draw.c"):
                 line = "u32 dirDisp = FLDMMDL_GetDirDisp(mmdl);"

@@ -9,7 +9,7 @@ No submodule initialization is needed.
 
 Run `./play` from the repository root on macOS. It loads the directories in
 `mods/`, including [Kanto](mods/kanto/), with a local profile in `profiles/play`.
-New games start in Bourg Palette. Continue keeps the saved position.
+New games fly over Bourg Palette and start in the player's bedroom. Continue keeps the saved position.
 Set `SAVE` to run a disposable copy of a specific save. Use `GAME` and `DATA`
 to override the local executable and extracted data paths. Build Eidos in this
 checkout to include support for the mod's `new-game.txt`.

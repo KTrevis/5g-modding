@@ -7,6 +7,11 @@
  * Keep the normal follow delay, projection and view yaw for field models.
  *
  * symbols:
+ *   EVENTDATA_SYSTEM_GetConnectData  0x021625CC  thumb  ov010
+ *   FIELDMAP_GetGameSystem  0x02188C80  thumb  ov021
+ *   FLDMMDL_GetPos  0x0216D88C  thumb  ov010
+ *   GAMESYSTEM_GetGameData  0x020120F4  thumb
+ *   GAME_DATA_GetEventData  0x02012844  thumb
  *   FIELD_CAMERA_PullTargetFromTrace  0x0218E284  thumb  ov021
  *   FIELD_CAMERA_SolveTargetMode  0x0218E358  thumb  ov021
  *   FIELD_CAMERA_ApplyToG3d  0x0218E540  thumb  ov021
@@ -218,4 +223,76 @@ void eidos_slide_doors(unsigned char *buffer, unsigned size, int x, int z)
             *v = (*v & 0xffff0000u) | ((closed + (unsigned)travel) & 0xffffu);
         }
     }
+}
+
+/* Kenon marks the spare halfword of grid connections only. Rail connections
+ * use those bytes for flipMode. See kenon-map/events.rs. */
+typedef struct {
+    unsigned short zone, exit;
+    unsigned char dir, type;
+    unsigned short posType;
+    short x, y, z;
+    unsigned short width, depth;
+    signed char lateral;
+    unsigned char tag;
+} StairConnect;
+
+extern void *FIELDMAP_GetGameSystem(void *);
+extern void *GAMESYSTEM_GetGameData(void *);
+extern void *GAME_DATA_GetEventData(void *);
+extern const StairConnect *EVENTDATA_SYSTEM_GetConnectData(void *, unsigned);
+extern void FLDMMDL_GetPos(void *, int *);
+
+/* Measure the native step from the landing towards the warp. On arrival
+ * it runs backwards. Keep collision, camera and the saved position intact. */
+static int stair_step(void *model, int dir, int *x, int *y, int *z)
+{
+    void *map = FLDMMDL_SysGetFieldMap(FLDMMDL_GetMmdlSys(model));
+    void *player = map ? FIELDMAP_GetFieldPlayer(map) : 0;
+    if (!player || FIELD_PLAYER_GetMmdl(player) != model)
+        return 0;
+    void *system = FIELDMAP_GetGameSystem(map);
+    void *data = system ? GAMESYSTEM_GetGameData(system) : 0;
+    void *events = data ? GAME_DATA_GetEventData(data) : 0;
+    if (!events)
+        return 0;
+    int pos[3];
+    FLDMMDL_GetPos(model, pos);
+    const StairConnect *w;
+    for (unsigned i = 0; (w = EVENTDATA_SYSTEM_GetConnectData(events, i)); ++i) {
+        if (w->posType || w->tag != 0x53 || w->type != 2 || pos[1] != w->y * 4096)
+            continue;
+        int dx = w->dir == 3 ? 1 : w->dir == 4 ? -1 : 0;
+        int dz = w->dir == 1 ? 1 : w->dir == 2 ? -1 : 0;
+        int rx = pos[0] - w->x * 4096, rz = pos[2] - w->z * 4096;
+        if (dx ? rz != 0 : (!dz || rx < 0 || rx % 65536 || rx / 65536 >= w->width))
+            continue;
+        int step = 65536 + dx * rx + dz * rz;
+        if (dir >= 0) {
+            int move = dir == 3 ? dx : dir == 2 ? -dx : dir == 1 ? dz : -dz;
+            if ((step == 0 && move == 1) || (step == 65536 && move == -1))
+                return 1;
+            continue;
+        }
+        if (step <= 0 || step > 65536)
+            continue;
+        /* Cover the two-tile flight, lining up both approaches with the
+         * treads. Leave the first quarter of the step level at the lip. */
+        int rise = step > 16384 ? step - 16384 : 0;
+        *x += dx * step;
+        *z += dz * step + w->lateral * step / 16;
+        *y += dx > 0 || dz < 0 ? 2 * rise : -rise;
+        return 1;
+    }
+    return 0;
+}
+
+int eidos_stair_walk(void *model, unsigned dir)
+{
+    return stair_step(model, (int)dir, 0, 0, 0);
+}
+
+void eidos_stair_draw(void *model, int *x, int *y, int *z)
+{
+    stair_step(model, -1, x, y, z);
 }

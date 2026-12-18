@@ -4,7 +4,7 @@
   "name": "Océane - Coursive B1F",
   "spawn": [21, 4],
   "props": [
-    {"model": 32771, "at": [23.0, 4.5], "bounds": [22, 4, 2, 2], "rotation": 180},
+    {"model": 32771, "at": [23.0, 4.5], "bounds": [22, 4, 2, 1], "rotation": 180},
     {"model": 32783, "at": [23.5, 6.5], "bounds": [23, 6, 1, 1]},
     {"model": 39847, "at": [4.5, 3.04], "bounds": [4, 3, 1, 1]},
     {"model": 39847, "at": [8.5, 3.04], "bounds": [8, 3, 1, 1]},

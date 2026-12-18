@@ -392,21 +392,83 @@ fn parse_materials(m: &[u8]) -> Option<Vec<Material>> {
     Some(out)
 }
 
-fn parse_shapes(m: &[u8]) -> Option<(Vec<Vec<Triangle>>, Vec<u32>)> {
+fn shape_lists(m: &[u8]) -> Option<Vec<&[u8]>> {
     let base = rd32(m, 0x0C)? as usize;
     let d = dict(m, base)?;
     let mut out = Vec::new();
-    let mut ops = Vec::new();
     for i in 0..d.count {
         let a = base + d.offset(i)?;
         let off = rd32(m, a + 8)? as usize;
         let size = rd32(m, a + 12)? as usize;
-        let dl = m.get(a + off..a + off + size)?;
-        let (tris, seen) = decode_list_ops(dl);
-        out.push(tris);
-        ops.push(seen);
+        out.push(m.get(a + off..a + off + size)?);
     }
-    Some((out, ops))
+    Some(out)
+}
+
+fn parse_shapes(m: &[u8]) -> Option<(Vec<Vec<Triangle>>, Vec<u32>)> {
+    Some(shape_lists(m)?.into_iter().map(decode_list_ops).unzip())
+}
+
+/// Append geometry to one shape, keeping its material and the other lists intact.
+pub fn extend_shape(data: &[u8], index: usize, commands: &[u8]) -> Option<Vec<u8>> {
+    let mdl = container_block(data, b"MDL0")?;
+    let model = mdl.get(dict(mdl, 8)?.offset(0)?..)?;
+    let mut lists: Vec<_> = shape_lists(model)?
+        .into_iter()
+        .map(<[u8]>::to_vec)
+        .collect();
+    lists.get_mut(index)?.extend_from_slice(commands);
+    replace_map_lists(data, &lists)
+}
+
+/// Halve the local depth of a rigid, single-model BMD without changing
+/// its placement, UVs, draw order or shared textures.
+pub fn halve_depth(data: &mut [u8]) -> Option<()> {
+    if data.get(..4)? != b"BMD0" || rd16(data, 14)? != 1 {
+        return None;
+    }
+    let mdl = rd32(data, 16)? as usize;
+    let model = mdl + dict(data.get(mdl..)?, 8)?.offset(0)?;
+    let base = model + rd32(data, model + 12)? as usize;
+    let shapes = dict(data, base)?;
+    let records = (0..shapes.count)
+        .map(|i| shapes.offset(i))
+        .collect::<Option<Vec<_>>>()?;
+    for offset in records {
+        let shape = base + offset;
+        let start = shape + rd32(data, shape + 8)? as usize;
+        let size = rd32(data, shape + 12)? as usize;
+        halve_list_depth(data.get_mut(start..start + size)?)?;
+    }
+    Some(())
+}
+
+fn halve_list_depth(mut dl: &mut [u8]) -> Option<()> {
+    while !dl.is_empty() {
+        let ops: [u8; 4] = dl.get(..4)?.try_into().ok()?;
+        dl = &mut dl[4..];
+        for op in ops {
+            let (args, rest) = dl.split_at_mut_checked(gx_words(op)? * 4)?;
+            match op {
+                0x23 | 0x26 | 0x27 => {
+                    let at = if op == 0x23 { 4 } else { 2 };
+                    let z = rd16(args, at)? as i16;
+                    args[at..at + 2].copy_from_slice(&(z / 2).to_le_bytes());
+                }
+                0x24 | 0x28 => {
+                    let word = rd32(args, 0)?;
+                    let z = ((word << 2) as i32 >> 22) / 2;
+                    args.copy_from_slice(
+                        &((word & !(1023 << 20)) | ((z as u32 & 1023) << 20)).to_le_bytes(),
+                    );
+                }
+                0x10..=0x1c => return None, // local matrix changes
+                _ => {}
+            }
+            dl = rest;
+        }
+    }
+    Some(())
 }
 
 /// Rebuild the display-list tail of a single-model map BMD0. Keep the
@@ -967,6 +1029,18 @@ mod tests {
             v.extend_from_slice(&a.to_le_bytes());
         }
         v
+    }
+
+    #[test]
+    fn narrow_mesh_preserves_xy_and_signed_depth() {
+        let ops = [0x23, 0x24, 0x26, 0x27];
+        let mut bytes = list(ops, &[17, 0xfffc, (1020 << 20) | 9, 0x80000042, 0x40000084]);
+        halve_list_depth(&mut bytes).unwrap();
+        assert_eq!(
+            bytes,
+            list(ops, &[17, 0xfffe, (1022 << 20) | 9, 0xc0000042, 0x20000084])
+        );
+        assert!(halve_list_depth(&mut bytes[..12]).is_none());
     }
 
     #[test]
