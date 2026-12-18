@@ -4,7 +4,8 @@
   "name": "Centre Pokémon – Communication",
   "spawn": [4, 12],
   "warps": [
-    {"at": [3, 12], "kind": "down", "to": [596, 1]}
+    {"at": [3, 12], "kind": "down", "to": [596, 1]},
+    {"at": [3, 11], "kind": "down", "to": [596, 1]}
   ],
   "room": {
     "bounds": [2, 3, 13, 11],

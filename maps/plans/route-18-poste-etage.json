@@ -5,7 +5,8 @@
   "spawn": [12, 10],
   "room": {"bounds": [2, 3, 13, 9], "floor": "km212_038", "wall": "km217_043", "rug": [4, 5, 6, 5], "carpet": "km217_045"},
   "warps": [
-    {"at": [11, 10], "kind": "down", "to": [543, 6]}
+    {"at": [11, 10], "kind": "down", "to": [543, 6]},
+    {"at": [11, 11], "kind": "down", "to": [543, 7]}
   ],
   "props": [
     {"model": 32772, "at": [11, 11], "bounds": [10, 10, 2, 2], "rotation": 180},
