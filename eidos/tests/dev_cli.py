@@ -18,7 +18,7 @@ def stage(root):
     shutil.copytree(ROOT / "eidos/tools/commands", tools / "commands")
     shutil.copy2(ROOT / "play", root)
     (root / "eidosctl").symlink_to("eidos/tools/eidosctl")
-    for mod in ("patrol", "session-clock"):
+    for mod in ("patrol", "session-clock", "kanto"):
         shutil.copytree(ROOT / "mods" / mod, root / "mods" / mod)
 
 
@@ -27,8 +27,10 @@ def test(root):
     route = root / "mods/patrol/main.lua"
     original = route.read_text()
 
+    target = []
+
     def cli(*args, fail=False):
-        result = subprocess.run([root / "eidosctl", "--timeout", "60", *args],
+        result = subprocess.run([root / "eidosctl", "--timeout", "60", *target, *args],
                                 text=True, capture_output=True, timeout=70)
         print(*args, result.stdout[:300], result.stderr[:300], flush=True)
         data = json.loads(result.stdout)
@@ -44,6 +46,7 @@ def test(root):
     finally:
         session.chmod(0o700)
     started = cli("start")
+    target = ["--session", started["id"]]
     pid = started["pid"]
     sock = session / (started["id"] + ".sock")
     try:
@@ -99,6 +102,17 @@ def test(root):
         assert cli("logs") and cli("events")
         assert cli("status")["pid"] == pid
         cli("resume")
+        cli("eval", "tp(427)", fail=True)
+        cli("eval", "tp(65534)", fail=True)
+        assert cli("player", "get")["zone"] == 391
+        for zone, x, z in [(473, 32, 52), (455, 26, 49)]:
+            assert cli("eval", f"return tp({zone})") is True
+            cli("wait", f"Mod.Game.GetPlayer().zone == {zone} and Mod.Game.GetPlayer().position ~= nil")
+            cli("step", "120")
+            player = cli("player", "get")
+            assert player["zone"] == zone
+            assert (player["position"]["x"], player["position"]["z"]) == (x, z)
+            cli("resume")
     finally:
         cli("stop")
         assert not (session / "active").exists()

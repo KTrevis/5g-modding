@@ -85,6 +85,9 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_TELEPORT:
+        r->result = r->args[0] == 473 ? 1 : r->args[0] == 455 ? 0 : -1;
+        return 1;
     case LUA_PARTY_ADD:
         CHECK(r->args[0] == 25 && r->args[1] == 20);
         r->result = 1;
@@ -197,6 +200,13 @@ int main(void)
           "end)", f);
     CHECK(!fclose(f));
     bw_lua_tick();
+    CHECK(bw_lua_eval(0, "assert(tp(473))"));
+    CHECK(!bw_lua_eval(0, "tp(455)") && strstr(bw_lua_log(0)->text, "field"));
+    CHECK(!bw_lua_eval(0, "tp(427)") && strstr(bw_lua_log(0)->text, "unknown"));
+    CHECK(!bw_lua_eval(0, "tp(-1)"));
+    CHECK(!bw_lua_eval(0, "tp(65535)"));
+    CHECK(!bw_lua_eval(0, "tp(1.5)"));
+    CHECK(!bw_lua_eval(0, "tp('473')"));
     CHECK(sent == 1 && asked == 1 && released == 1 && money == 5000);
     BwSaveBegin begin = {0};
     BwSaveDone end = {0};

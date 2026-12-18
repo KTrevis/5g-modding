@@ -437,6 +437,13 @@ counts mods with an unresolved load or callback error. A failed reload keeps
 the previous instance running. A callback error disables that callback.
 Saving a corrected script clears the alert after a successful reload.
 
+To teleport, stand still on the field, select any live Lua mod tab, enter
+`tp(473)` and press **Enter**. Close the console with **F1**. With Kanto
+loaded, this takes you to Safrania. Replace 473 with a numeric zone ID from
+[maps/zones.json](../../../maps/zones.json). The command uses the loaded
+zone's start position and returns `true` when the transition starts. Battles,
+active events, missing zones and rail maps prevent the transfer.
+
 - Click a mod tab or use **Left/Right** to see only that mod's entries.
   **F1** reopens the last selected tab. Clicking the alert opens the first
   mod with an unresolved error. A red tab with **!** marks each affected mod.

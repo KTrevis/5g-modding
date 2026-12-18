@@ -1115,6 +1115,12 @@ static void loader_services(BwModLoaderMod *m)
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
+    case LUA_TELEPORT: {
+        extern int bw_lua_teleport(u16 zone);
+        if (r->args[0] < 0 || r->args[0] >= 65535) return 0;
+        r->result = bw_lua_teleport((u16)r->args[0]);
+        return 1;
+    }
     case LUA_PARTY_ADD: {
         extern int bw_lua_party_add(u16 species, u16 level);
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||

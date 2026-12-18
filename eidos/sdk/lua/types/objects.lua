@@ -1,5 +1,11 @@
 ---@meta
 
+---Start a map change to the zone's default spawn while the field is idle.
+---Raises an error for unavailable, reserved or rail zones and during events or battles.
+---@param zone integer Zone ID (0..65534) in the loaded game.
+---@return boolean started True when the transition starts, before arrival.
+function tp(zone) end
+
 ---@class EidosPlayer
 ---@field name string?
 ---@field position {x:integer, y:integer, z:integer}?

@@ -94,6 +94,11 @@ the worktree. Editing them changes your sources.
 ./eidosctl eval 'return Mod.Game.GetPlayer().money'
 ```
 
+On an idle field with Kanto loaded, run `./eidosctl eval 'return tp(473)'`
+to start a transfer to Safrania. Check arrival with
+`./eidosctl wait 'Mod.Game.GetPlayer().zone == 473'`. F1 accepts the same
+call as `tp(473)`. Use a numeric zone ID from the loaded maps.
+
 Party and box slots start at 1. Use numeric species and item IDs.
 `party add SPECIES LEVEL` calls `Mod.Game.AddPartyMember`, which creates a
 party record outside battle without registering a catch. `party set` writes

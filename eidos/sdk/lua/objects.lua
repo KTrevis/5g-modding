@@ -42,6 +42,14 @@ local function pokemon(ref, get, set)
     })
 end
 
+function tp(zone)
+    assert(math.type(zone) == "integer" and zone >= 0 and zone < 65535, "tp: expected a zone ID (0..65534)")
+    local result = sdk.Teleport(zone)
+    assert(result ~= -1, "tp: unknown or unsupported zone " .. zone)
+    assert(result == 1, "tp: wait until the field is ready")
+    return true
+end
+
 function game.AddPartyMember(species, level)
     return sdk.PartyAdd(species, level) == 1
 end
