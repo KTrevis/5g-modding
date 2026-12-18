@@ -127,7 +127,11 @@ void draw(void) {
             subprocess.run([sys.executable, dsaddr.__file__, str(source),
                             "--cut-asm", "-o", str(output)], check=True)
             draw = output.read_text()
+            stairs = "eidos_stair_draw(work->mmdl, &pos.x, &pos.y, &pos.z);"
             hook = "eidos_orbit_draw(work->mmdl, &pos.x, &pos.z);"
+            self.assertEqual(draw.count(stairs), 1)
+            self.assertLess(draw.index("FLDEFF_SHADOW_RAISE;"), draw.index(stairs))
+            self.assertLess(draw.index(stairs), draw.index(hook))
             self.assertEqual(draw.count(hook), 1)
             self.assertLess(draw.index("VEC_Add"), draw.index(hook))
             self.assertLess(draw.index(hook), draw.index("BILLBOARD_SetElemPos"))

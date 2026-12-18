@@ -28,7 +28,7 @@
     {"at": [16, 58], "kind": "up", "to": [702, 1]}
   ],
   "props": [
-    {"model": 32771, "at": [17, 5], "bounds": [16, 4, 2, 2], "rotation": 180},
-    {"model": 32771, "at": [17, 58], "bounds": [16, 57, 2, 2], "rotation": 180}
+    {"model": 32771, "at": [17, 5.5], "bounds": [16, 5, 2, 1], "rotation": 180},
+    {"model": 32771, "at": [17, 58.5], "bounds": [16, 58, 2, 1], "rotation": 180}
   ]
 }

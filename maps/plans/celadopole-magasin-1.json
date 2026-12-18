@@ -11,7 +11,7 @@
   "props": [
     {"model": 32769, "at": [4.5, 17.5], "bounds": [3, 17, 3, 1], "passable": true},
     {"model": 32769, "at": [12.5, 17.5], "bounds": [11, 17, 3, 1], "passable": true},
-    {"model": 32772, "at": [4.0, 5.0], "bounds": [3, 4, 2, 2], "rotation": 180},
+    {"model": 32772, "at": [4.0, 5.5], "bounds": [3, 5, 2, 1], "rotation": 180},
     {"model": 33709, "at": [8.5, 4.5], "bounds": [8, 4, 1, 1]},
     {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
     {"model": 32782, "at": [2.5, 15.5], "bounds": [2, 15, 1, 1]},

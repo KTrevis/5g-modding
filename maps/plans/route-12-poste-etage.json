@@ -8,7 +8,7 @@
     {"at": [13, 4], "kind": "down", "to": [714, 6]}
   ],
   "props": [
-    {"model": 32772, "at": [13, 4.5], "bounds": [12, 4, 2, 2], "rotation": 180},
+    {"model": 32772, "at": [13, 4.5], "bounds": [12, 4, 2, 1], "rotation": 180},
     {"model": 32782, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
     {"model": 32785, "at": [5, 3.45], "bounds": [4, 4, 2, 1], "passable": true, "elevation": 0.72},
     {"model": 32785, "at": [7, 3.45], "bounds": [6, 4, 2, 1], "passable": true, "elevation": 0.72},

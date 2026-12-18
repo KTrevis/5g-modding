@@ -854,6 +854,22 @@ impl Mesh {
         }
     }
 
+    // Continue the forest beyond the playable block, including the corners
+    // visible when looking north. The northern approach owns its full width.
+    fn forest_edges(&mut self) {
+        for x in [-12., 32.] {
+            self.floor("grass01ax", x, -10., 0., 12., 42.);
+        }
+        for z in (-8..24).step_by(2) {
+            let west = if z < 0 { -2 } else { -1 };
+            for offset in [0, 2, 4, 6] {
+                let x = west - offset;
+                self.tree(x as f32, z as f32, 2.);
+                self.tree((30 - x) as f32, z as f32, 2.);
+            }
+        }
+    }
+
     fn tree(&mut self, x: f32, z: f32, width: f32) {
         let depth = width.min(2.);
         let scale = if width == 1. { 0.3 } else { 1. };
@@ -2162,9 +2178,7 @@ pub fn block(
                     continue;
                 }
                 if let Some(stair) = plan.warps.iter().find(|w| {
-                    w.kind == events::Kind::Down
-                        && w.at[1] == r.bounds[1] + row
-                        && (r.bounds[0] + col..=r.bounds[0] + col + 1).contains(&w.at[0])
+                    w.kind == events::Kind::Down && w.at[1] == b && (a..=a + 1).contains(&w.at[0])
                 }) {
                     // The handrail starts a quarter tile inside the opening.
                     if r.bounds[0] + col < stair.at[0] {
@@ -2347,6 +2361,9 @@ pub fn block(
     } else {
         outdoor_geometry(rows, [first, start], atlas, plan.ring_road.as_ref())
     };
+    if plan.forest_edges {
+        mesh.forest_edges();
+    }
     if let Some([x, z]) = plan.double_gate {
         if z / 32 * (plan.width() / 32) + x / 32 == index {
             mesh.double_gate((x % 32) as f32, (z % 32) as f32);
@@ -2468,6 +2485,20 @@ pub fn block(
     }
     out.extend([0; 4]);
     Ok(out)
+}
+
+#[test]
+fn forest_edges_leave_the_northern_approach_and_paths_clear() {
+    let mut mesh = Mesh::default();
+    mesh.forest_edges();
+    let crowns = &mesh.0["ki02dx"];
+    assert_eq!(crowns.len(), 16 * 8);
+    for (points, _) in crowns {
+        let [x, _, z] = points[0];
+        let margin = if z <= 0. { 0. } else { 1. };
+        assert!(x + 2. <= margin || x >= 32. - margin);
+        assert!(x >= -12. && x + 2. <= 44.);
+    }
 }
 
 #[test]

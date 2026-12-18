@@ -4,9 +4,9 @@
   "name": "Océane - Coursive 2F",
   "spawn": [7, 14],
   "props": [
-    {"model": 32772, "at": [5.0, 4.5], "bounds": [4, 4, 2, 2], "rotation": 180},
-    {"model": 32771, "at": [5.0, 14.5], "bounds": [4, 14, 2, 2], "rotation": 180},
-    {"model": 32771, "at": [34.0, 4.5], "bounds": [33, 4, 2, 2], "rotation": 180},
+    {"model": 32772, "at": [5.0, 4.5], "bounds": [4, 4, 2, 1], "rotation": 180},
+    {"model": 32771, "at": [5.0, 14.5], "bounds": [4, 14, 2, 1], "rotation": 180},
+    {"model": 32771, "at": [34.0, 4.5], "bounds": [33, 4, 2, 1], "rotation": 180},
     {"model": 39847, "at": [8.5, 12.04], "bounds": [8, 12, 1, 1]},
     {"model": 39847, "at": [12.5, 12.04], "bounds": [12, 12, 1, 1]},
     {"model": 39847, "at": [16.5, 12.04], "bounds": [16, 12, 1, 1]},

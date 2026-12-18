@@ -14,7 +14,7 @@
     {"at": [12, 3], "kind": "down", "to": [716, 6]}
   ],
   "props": [
-    {"model": 32772, "at": [12, 3.5], "bounds": [11, 3, 2, 2], "rotation": 180},
+    {"model": 32772, "at": [12, 3.5], "bounds": [11, 3, 2, 1], "rotation": 180},
     {"model": 32782, "at": [14.5, 3.5], "bounds": [14, 3, 1, 1]},
     {"model": 32785, "at": [5.5, 2.425], "bounds": [4, 3, 3, 1], "passable": true, "elevation": 0.72},
     {"model": 32785, "at": [8.5, 2.425], "bounds": [7, 3, 3, 1], "passable": true, "elevation": 0.72},
