@@ -276,12 +276,27 @@ static int stair_step(void *model, int dir, int *x, int *y, int *z)
         }
         if (step <= 0 || step > 65536)
             continue;
-        /* Cover the two-tile flight, lining up both approaches with the
-         * treads. Leave the first quarter of the step level at the lip. */
-        int rise = step > 16384 ? step - 16384 : 0;
-        *x += dx * step;
-        *z += dz * step + w->lateral * step / 16;
-        *y += dx > 0 || dz < 0 ? 2 * rise : -rise;
+        enum { tile = 65536, lip = tile / 4 };
+        if (dx < 0) {
+            /* The upper opening ends 3/8 tile before the far wall.
+             * Stop at its last tread, keeping the sprite clear of the rim.
+             * The first half tile is still level with the upper floor. */
+            int travel = step + step / 2;
+            *x -= step / 2;
+            *z += w->lateral * step / 16;
+            if (travel > tile / 2)
+                *y -= (travel - tile / 2) / 2;
+        } else {
+            /* Line up with the lower flight before leaving the landing.
+             * On the return trip stay centered until both feet are off it. */
+            int align = step;
+            if (dx)
+                align = step < lip ? 4 * step : tile;
+            int rise = step > lip ? step - lip : 0;
+            *x += dx * step;
+            *z += dz * step + w->lateral * align / 16;
+            *y += dx || dz < 0 ? 2 * rise : -rise;
+        }
         return 1;
     }
     return 0;

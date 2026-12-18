@@ -50,6 +50,15 @@ function tp(zone)
     return true
 end
 
+function game.FieldReady() return sdk.FieldReady() == 1 end
+function game.OpenStarterCase() return sdk.StarterOpen() == 1 end
+function game.TakeStarterChoice()
+    local choice = sdk.StarterResult()
+    if choice and choice > 0 then return choice end
+end
+function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
+function game.HealParty() return sdk.HealParty() == 1 end
+
 function game.AddPartyMember(species, level)
     return sdk.PartyAdd(species, level) == 1
 end
@@ -132,6 +141,7 @@ local moves = {type = 0, category = 2, power = 3, accuracy = 4, pp = 5, priority
 function game.GetSpecies(id) return record(id, sdk.SpeciesValue, species) end
 function game.GetMove(id) return record(id, sdk.MoveValue, moves) end
 function game.GetItem(id) return record(id, sdk.ItemValue, {pocket = 5}) end
+function game.HoldDirections(direction) sdk.HoldDpad(direction) end
 function game.ShowMessage(text) return sdk.Message(text) == 0 end
 function game.Ask(text, tag) return sdk.ConfirmAsk(text, tag) end
 
