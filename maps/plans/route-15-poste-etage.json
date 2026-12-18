@@ -11,7 +11,8 @@
     "carpet": "km217_045"
   },
   "warps": [
-    {"at": [12, 3], "kind": "down", "to": [716, 6]}
+    {"at": [12, 3], "kind": "down", "to": [716, 6]},
+    {"at": [12, 4], "kind": "down", "to": [716, 7]}
   ],
   "props": [
     {"model": 32772, "at": [12, 3.5], "bounds": [11, 3, 2, 2], "rotation": 180},
