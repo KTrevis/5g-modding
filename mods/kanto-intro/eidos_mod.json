@@ -1,0 +1,9 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "kanto-intro",
+  "name": "Kanto - Le premier Pokémon",
+  "version": "1.0.0",
+  "state": "kanto-intro",
+  "api": 7,
+  "lua": "main.lua"
+}

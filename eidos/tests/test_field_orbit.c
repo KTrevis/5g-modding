@@ -120,7 +120,7 @@ static int sliding_panel(int direction)
 static int stairs(void)
 {
     CHECK(sizeof(StairConnect) == 20);
-    connection = (StairConnect){ .type = 2, .width = 1, .dir = 3, .tag = 0x53, .lateral = -16 };
+    connection = (StairConnect){ .type = 2, .width = 1, .dir = 3, .tag = 0x53, .lateral = -6 };
     position[0] = -65536;
     CHECK(eidos_stair_walk(&player, 3));
     CHECK(!eidos_stair_walk(&player, 2));
@@ -129,15 +129,21 @@ static int stairs(void)
         int x = 0, y = 0, z = 0;
         position[0] = (i - 16) * 4096;
         eidos_stair_draw(&player, &x, &y, &z);
-        CHECK(x == i * 4096 && z == -x);
+        CHECK(x == i * 4096);
+        CHECK(z == -6 * 4096 * (i < 4 ? i : 4) / 4);
         CHECK(y == (i <= 4 ? 0 : (i - 4) * 8192));
     }
     CHECK(eidos_stair_walk(&player, 2));
-    int x = 0, y = 0, z = 0;
     connection.dir = 4;
     connection.lateral = 0;
-    eidos_stair_draw(&player, &x, &y, &z);
-    CHECK(x == -65536 && y < 0 && z == 0);
+    for (int i = 0; i <= 16; ++i) {
+        int x = 0, y = 0, z = 0;
+        position[0] = (16 - i) * 4096;
+        eidos_stair_draw(&player, &x, &y, &z);
+        int travel = 65536 - position[0] - x;
+        CHECK(travel == i * 6144 && z == 0);
+        CHECK(y == (travel <= 32768 ? 0 : (32768 - travel) / 2));
+    }
     connection.dir = 1;
     connection.width = 2;
     position[0] = 65536;

@@ -118,6 +118,11 @@ void bw_input_restart(void);
  */
 void bw_input_frame(void);
 
+/* Suppress directional input through the next frame, without clearing held keys. */
+void bw_input_hold_dpad(void);
+/* Replace the next frame's directions with up/down/left/right (0..3). */
+void bw_input_guide_dpad(unsigned direction);
+
 /* The number of the frame the next bw_input_frame applies (0 first).      */
 u32 bw_input_frame_number(void);
 

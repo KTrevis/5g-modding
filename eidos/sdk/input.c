@@ -59,6 +59,8 @@ static struct {
     u32 seq;
 
     /* What the script holds.                                              */
+    int hold_dpad;
+    unsigned guided_key;
     u32 s_buttons;
     int s_touch, s_x, s_y;
     int s_lid;
@@ -173,12 +175,30 @@ u32 bw_input_player_buttons(void)
     return (g_in.host.buttons | g_in.s_buttons) & BW_KEY_ALL;
 }
 
+void bw_input_hold_dpad(void)
+{
+    g_in.hold_dpad = 1;
+    g_in.guided_key = 0;
+}
+
+void bw_input_guide_dpad(unsigned direction)
+{
+    static const unsigned keys[] = { BW_KEY_UP, BW_KEY_DOWN, BW_KEY_LEFT, BW_KEY_RIGHT };
+    if (direction >= 4) return;
+    g_in.hold_dpad = 1;
+    g_in.guided_key = keys[direction];
+}
+
 static void merge(void)
 {
     BwInputState *c = &g_in.current;
 
     c->buttons = (((g_in.host.buttons | g_in.s_buttons) & ~g_host_mask) | inject_mask()) &
                  BW_KEY_ALL;
+    if (g_in.hold_dpad) {
+        c->buttons &= ~(BW_KEY_UP | BW_KEY_DOWN | BW_KEY_LEFT | BW_KEY_RIGHT);
+        c->buttons |= g_in.guided_key;
+    }
     if (g_in.s_touch) {
         c->touch = 1;
         c->touch_x = g_in.s_x;
@@ -676,6 +696,7 @@ void bw_input_restart(void)
      * still to come and its frame count), and what it held is let go, as a
      * player's hands leave the buttons at a reset.  Starting the script over
      * pressed its reset again after every reset, for ever. */
+    g_in.hold_dpad = 0;
     g_in.s_buttons = 0;
     g_in.s_touch = 0;
     memset(g_in.i_hold, 0, sizeof g_in.i_hold);
@@ -703,6 +724,7 @@ void bw_input_frame(void)
     /* The injection ages: the frame that was just published counted, so a
      * button asked for N frames is gone after N frames, whether the mod
      * asks again or not. */
+    g_in.hold_dpad = 0;
     age_injection();
     g_in.frame++;
 }

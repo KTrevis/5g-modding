@@ -6,6 +6,8 @@ checkout. Eidos reloads the file when you save it.
 | Mod | Entry point | What to check |
 | --- | --- | --- |
 | Kanto | [New game](kanto/new-game.txt) | New games fly over Bourg Palette and start in the player's bedroom. See the [map project](../maps/README.md). |
+| Kanto Lab | [kanto-lab/main.lua](kanto-lab/main.lua) | Load with Kanto. Choose a starter at the lab (433) and battle Blue on the way out. Blue uses trainer class 103 and the [sprite sheet](../maps/plans/rival-blue.png) ripped by ChrisX698. |
+| Kanto Intro | [kanto-intro/main.lua](kanto-intro/main.lua) | First descent from the bedroom (431) to the house (430). Mom walks to the player, gives directions on No, then returns to the table. |
 | NPC V2 | [npc-v2/main.lua](npc-v2/main.lua) | Two avatars, a blocked run, pause and resume, and a native guide |
 | Patrol | [patrol/main.lua](patrol/main.lua) | A looping guard who waits for blocked tiles to clear in zone 391 |
 | Session Clock | [session-clock/main.lua](session-clock/main.lua) | Session state and a UI overlay |

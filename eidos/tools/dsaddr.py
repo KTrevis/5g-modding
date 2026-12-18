@@ -1799,6 +1799,44 @@ def main(argv=None) -> int:
             source = gamecut.add_returns(source, gamecut.returns_table())
             # mwcc's hand-written va_start/va_arg (gamecut.fix_va_macros)
             source = gamecut.fix_va_macros(source)
+            if spath.endswith("/ov223/psel.c"):
+                # The case zoom normally uses three pre-rendered Unova
+                # sprites. For a changed species share its regular graphics
+                # and animation with the affine actor, retaining both owners.
+                unit = "((struct PselWork *)r)->units[0]."
+                original = "(sPselIds[j] == 495 + 3 * j)"
+                for fixed, live in (("charHandle", "cgr"), ("affineCellAnim", "cellAnim")):
+                    source = _need(source, "," + unit + fixed + ",",
+                                   f",{original} ? {unit}{fixed} : {unit}{live},")
+            if spath.endswith("/ov223/psel_graphic.c"):
+                # For a direct choice keep the screen black until the case
+                # opens. State 6 releases the gift model allocated in state 2.
+                source = "extern int bw_starter_direct_case(const void *);\n" + source
+                source = _need(source, "    ((struct PselWork *)work)->frame = 0;\n    return 3;\n}",
+                    "    ((struct PselWork *)work)->frame = 0;\n    return bw_starter_direct_case(((struct PselWork *)work)->config) ? 6 : 3;\n}")
+                # The reveal overwrites the actor palette every frame. Keep
+                # the case's silhouette but fade to the selected species'
+                # front palette, using the same parameters as PSEL_CreateUnits.
+                header = '#include "../arm9/arc_util.h"'
+                source = _need(source, header, header + '\n#include "../arm9/pokegra.h"')
+                source = _need(source,
+                    "void *buffer = ARC_UTIL_LoadPaletteBlockFromHandle((void *)object, d_021BC73C[i].b, &out, ((struct PselWork *)work)->heapId);",
+                    """u16 heap = ((struct PselWork *)work)->heapId;
+        u16 species = d_021BC710[i];
+        void *arc = object;
+        int index = d_021BC73C[i].b;
+        if (species != 495 + 3 * i) {
+            arc = POKEGRA_OpenHandle(heap);
+            index = POKEGRA_GetPalArcIndex(POKEGRA_GetArcID(), species, 0, 0, 0, 0, 0);
+        }
+        void *buffer = ARC_UTIL_LoadPaletteBlockFromHandle(arc, index, &out, heap);
+        if (arc != object) ARC_TOOL_DeleteHandle(arc);""")
+            if spath.endswith("/ov093/btl_msg.c"):
+                # Duel names come from the trainer slot, like link battles,
+                # instead of a fixed name indexed by the ROM trainer ID.
+                test = "BTL_MAIN_GetCompetitor(gBtlMsgState.battle) == 1"
+                source = _need(source, test, test + " && !bw_duel_named_opponent(clientId)")
+                source = "extern int bw_duel_named_opponent(int);\n" + source
             # Grid movement and event checks must use the same camera-relative
             # direction. Leave menus, scripted movement and other controllers alone.
             if spath.endswith(("/ov021/fieldmap_ctrl_grid.c", "/ov021/field_event_check.c")):

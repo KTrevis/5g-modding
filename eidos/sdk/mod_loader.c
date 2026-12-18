@@ -1111,10 +1111,38 @@ static void loader_services(BwModLoaderMod *m)
 #ifdef EIDOS_LUA
 #include "lua/access.h"
 #include "lua/actors.h"
+#include "input.h"
 
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
+    case LUA_STARTER_OPEN:
+    case LUA_STARTER_RESULT: {
+        extern int bw_lua_starter(u32 owner, int open);
+        r->result = bw_lua_starter(m->slot, id == LUA_STARTER_OPEN);
+        return 1;
+    }
+    case LUA_TRAINER_DUEL: {
+        extern int bw_lua_trainer_duel(u16 id, const char *name, u8 type);
+        if (!bytes || r->args[0] < 2 || r->args[0] > 49 || bytes[r->args[0] - 1] ||
+            r->args[1] < 1 || r->args[1] > 65535) return 0;
+        r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2]);
+        return 1;
+    }
+    case LUA_FIELD_READY: {
+        extern int bw_lua_field_ready(void);
+        r->result = bw_lua_field_ready();
+        return 1;
+    }
+    case LUA_HEAL_PARTY: {
+        extern int bw_lua_heal_party(void);
+        r->result = bw_lua_heal_party();
+        return 1;
+    }
+    case LUA_HOLD_DPAD:
+        if (r->args[0]) bw_input_guide_dpad(r->args[0] - 1);
+        else bw_input_hold_dpad();
+        return 1;
     case LUA_TELEPORT: {
         extern int bw_lua_teleport(u16 zone);
         if (r->args[0] < 0 || r->args[0] >= 65535) return 0;

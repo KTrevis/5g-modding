@@ -188,7 +188,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     BwLuaRequest *dst = host_ptr(addr, sizeof *dst);
     if (!dst) return 0;
     *dst = *r;
-    if (id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK) {
+    if (id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK || id == LUA_TRAINER_DUEL) {
         char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), LUA_STORAGE_LIMIT);
         if (!buf || (u64)r->args[0] > LUA_STORAGE_LIMIT) return 0;
         memcpy(buf, bytes, r->args[0]);
