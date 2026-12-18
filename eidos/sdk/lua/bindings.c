@@ -89,6 +89,9 @@ static int access_call(lua_State *L)
         r.position[2] = (s16)luaL_optinteger(L, 6, 0);
         b->actors = 1;
         break;
+    case LUA_TELEPORT:
+        r.args[0] = checked(L, 1, 16, 0);
+        break;
     case LUA_PARTY_ADD:
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 8, 0);
@@ -148,6 +151,7 @@ static int access_call(lua_State *L)
 static void bind_access(lua_State *L, BwLuaBindings *b)
 {
     static const struct { const char *name; int id, place; } methods[] = {
+        {"Teleport", LUA_TELEPORT, -1},
         {"PartyAdd", LUA_PARTY_ADD, -1},
         {"PartyRef", LUA_MON_REF, BW_MON_PARTY}, {"BoxRef", LUA_MON_REF, BW_MON_BOX},
         {"BattleRef", LUA_MON_REF, BW_MON_BATTLE},

@@ -90,6 +90,7 @@
 #include "bw_limits.h"
 #include "mod_context.h"
 #include "overlay.h"
+#include "port.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -2175,6 +2176,49 @@ void *bw_mod_state_quiet_field(void)
     }
     return gs;
 }
+
+#ifdef EIDOS_LUA
+extern struct GameEvent *ov020_EVENT_MAPCHANGE_CreateWarpEventPlain(
+    struct GameSystem *, struct FieldMap *, u16, const s32 *, short) __attribute__((weak));
+extern int ZONEDATA_IsRailMap(u32 zone) __attribute__((weak));
+
+int bw_lua_teleport(u16 zone)
+{
+    struct GameSystem *gs = bw_mod_state_quiet_field();
+    if (!gs || !g_field_player || g_whiteout_pending || !GAMESYSTEM_GetFieldMap ||
+        !GAMESYSTEM_SetEvent || !ov020_EVENT_MAPCHANGE_CreateWarpEventPlain || !ZONEDATA_IsRailMap)
+        return 0;
+
+    /* Validate against the merged archive before calling native zone accessors.
+     * Kenon fills unassigned records with FF. 427 is the game's cache sentinel. */
+    BwArcFile arc;
+    if (zone == 427 || bw_arc_open(&arc, "a/0/1/2") != 0) return -1;
+    long size = bw_arc_member_size(&arc, 0);
+    enum { HEADER = 48 };
+    u8 *rows = size > 0 && size <= 65536 * HEADER && size % HEADER == 0 &&
+               zone < size / HEADER ? malloc((size_t)size) : NULL;
+    int valid = rows && bw_arc_read_member(&arc, 0, rows, (u32)size) == size;
+    bw_arc_close(&arc);
+    s32 pos[3];
+    if (valid) {
+        const u8 *row = rows + zone * HEADER;
+        memcpy(pos, row + 36, sizeof pos);
+        valid = row[4] != 255 || row[5] != 255;
+    }
+    free(rows);
+    if (!valid || ZONEDATA_IsRailMap(zone)) return -1;
+    /* Matrix cells to 20.12 map units, centered on X and Z. */
+    for (int i = 0; i < 3; i++) {
+        if (pos[i] < (i == 1 ? -32768 : 0) || pos[i] > 32767) return -1;
+        pos[i] = pos[i] * 65536 + (i == 1 ? 0 : 32768);
+    }
+    struct GameEvent *event = ov020_EVENT_MAPCHANGE_CreateWarpEventPlain(
+        gs, GAMESYSTEM_GetFieldMap(gs), zone, pos, 1);
+    if (!event) return 0;
+    GAMESYSTEM_SetEvent(gs, event);
+    return 1;
+}
+#endif
 
 /*
  * The table the host hands to a mod (sdk/mod_api.h, BwModHost).  The
