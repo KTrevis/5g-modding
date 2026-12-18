@@ -28,7 +28,7 @@
         13,
         18
       ],
-      "kind": "down",
+      "kind": "ladder",
       "to": [
         456,
         0
@@ -39,7 +39,7 @@
         27,
         26
       ],
-      "kind": "up",
+      "kind": "ladder",
       "to": [
         456,
         2
@@ -50,7 +50,7 @@
         39,
         28
       ],
-      "kind": "down",
+      "kind": "ladder",
       "to": [
         456,
         4

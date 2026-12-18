@@ -788,6 +788,25 @@ impl Plan {
             let [x, z] = w.at;
             if x < stride && z < height {
                 match (self.rows[z][x].terrain(), w.kind) {
+                    (LadderUp | LadderDown, events::Kind::Ladder) => {
+                        // Reserve the ladder against overlapping props, then open it for walking.
+                        if ![(1, 0), (-1, 0), (0, 1), (0, -1)]
+                            .into_iter()
+                            .any(|(dx, dz)| {
+                                let a = x.wrapping_add_signed(dx);
+                                let b = z.wrapping_add_signed(dz);
+                                a < stride
+                                    && b < height
+                                    && !blocked[b * stride + a]
+                                    && !occupied.contains(&[a, b])
+                            })
+                        {
+                            return Err(format!("Échelle inaccessible en ({x}, {z})").into());
+                        }
+                        blocked[z * stride + x] = false;
+                        visited[z * stride + x] = false;
+                        stack.push((x, z));
+                    }
                     (LadderUp | LadderDown, events::Kind::Up) if x > 0 => stack.push((x - 1, z)),
                     (LadderUp | LadderDown, events::Kind::Down) if x + 1 < stride => {
                         stack.push((x + 1, z))
@@ -863,6 +882,7 @@ impl Plan {
             }
             for x in left..left + w.width {
                 let (dx, dz) = match w.kind {
+                    Ladder => (0, 0),
                     Door | PadUp | StairsNorth => (0, 1),
                     DoorNorth => (0, -1),
                     DoorWest => (-1, 0),
@@ -879,7 +899,7 @@ impl Plan {
                     || z >= height
                     || a >= stride
                     || b >= height
-                    || blocked[z * stride + x] == (w.kind == Exit)
+                    || blocked[z * stride + x] == matches!(w.kind, Exit | Ladder)
                     || blocked[b * stride + a]
                     || !visited[b * stride + a]
                     || occupied.contains(&[a, b])
@@ -1936,6 +1956,7 @@ mod tests {
         let approach = |id, w: &events::Warp| {
             let (m, x, z) = point(id, w.at);
             match w.kind {
+                Ladder => (m, x, z),
                 Door | PadUp | StairsNorth => (m, x, z + 1),
                 DoorNorth | Exit | PadDown | StairsSouth => (m, x, z - 1),
                 DoorWest | Up | PadRight => (m, x - 1, z),
