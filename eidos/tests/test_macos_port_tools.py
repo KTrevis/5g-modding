@@ -111,6 +111,27 @@ class PortTools(unittest.TestCase):
             self.assertIsNone(result)
             self.assertIn("error:", error)
 
+    def test_orbit_shadow_follows_player_before_billboard_draw(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "src/game/ov021/fldeff_shadow.c"
+            source.parent.mkdir(parents=True)
+            source.write_text("""
+void draw(void) {
+    VEC_Add(&pos, &offset, &pos);
+    pos.y += FLDEFF_SHADOW_RAISE;
+    BILLBOARD_SetElemPos(board, id, &pos);
+}
+""")
+            output = root / "host/shadow.c"
+            subprocess.run([sys.executable, dsaddr.__file__, str(source),
+                            "--cut-asm", "-o", str(output)], check=True)
+            draw = output.read_text()
+            hook = "eidos_orbit_draw(work->mmdl, &pos.x, &pos.z);"
+            self.assertEqual(draw.count(hook), 1)
+            self.assertLess(draw.index("VEC_Add"), draw.index(hook))
+            self.assertLess(draw.index(hook), draw.index("BILLBOARD_SetElemPos"))
+
     def test_shared_card_header_keeps_wire_layout(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

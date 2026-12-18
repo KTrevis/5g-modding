@@ -1817,9 +1817,16 @@ def main(argv=None) -> int:
             }
             """ + line)
                 source = "extern void eidos_slide_doors(unsigned char *, unsigned, int, int);\n" + source
-            if spath.endswith("/ov021/fldmmdl_acmd.c"):
-                line = "out->z = pos.z + drawOffset.z + drawOffsetOutside.z + attrOffset.z + modelOffset.z;"
-                source = _need(source, line, line + "\n    eidos_orbit_draw(mmdl, &out->x, &out->z);")
+            # Apply the same orbit correction after each draw path's own offsets.
+            # The shadow uses its own ground height, independent of the sprite.
+            if spath.endswith(("/ov021/fldmmdl_acmd.c", "/ov021/fldeff_shadow.c")):
+                if spath.endswith("/fldeff_shadow.c"):
+                    line = "pos.y += FLDEFF_SHADOW_RAISE;"
+                    draw = "eidos_orbit_draw(work->mmdl, &pos.x, &pos.z);"
+                else:
+                    line = "out->z = pos.z + drawOffset.z + drawOffsetOutside.z + attrOffset.z + modelOffset.z;"
+                    draw = "eidos_orbit_draw(mmdl, &out->x, &out->z);"
+                source = _need(source, line, line + "\n    " + draw)
                 source = "extern void eidos_orbit_draw(void *, int *, int *);\n" + source
             if spath.endswith("/ov021/fldmmdl_draw.c"):
                 line = "u32 dirDisp = FLDMMDL_GetDirDisp(mmdl);"
