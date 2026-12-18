@@ -6,7 +6,8 @@
     {"at": [4, 17], "kind": "exit", "to": [575, 1]},
     {"at": [12, 17], "kind": "exit", "to": [575, 2]},
     {"at": [4, 5], "kind": "down", "to": [581, 0]},
-    {"at": [8, 4], "kind": "pad_right", "to": [583, 0]}
+    {"at": [8, 4], "kind": "pad_right", "to": [583, 0]},
+    {"at": [4, 4], "kind": "down", "to": [581, 3]}
   ],
   "props": [
     {"model": 32769, "at": [4.5, 17.5], "bounds": [3, 17, 3, 1], "passable": true},

@@ -155,6 +155,7 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 - Pour une rive accessible indépendamment du départ, `shore_landings` indique les cases libres adjacentes à l’eau depuis lesquelles vérifier les chemins. Cette option ne donne pas Surf au joueur.
 - Une sortie secondaire `exit_west` se place juste à gauche du sol de la pièce. Elle cible la même porte que la sortie principale `exit`. Le joueur rentre toujours par la sortie principale.
 - Dans `warps`, `at` donne la case locale et `to` contient le numéro de zone et l’indice du passage de retour, compté depuis zéro. Associe une porte bloquée (`door`) à une sortie libre (`exit`), ou une montée (`up`) à une descente (`down`). Pour une sortie sur plusieurs cases, indique la case de gauche dans `at` et la largeur dans `width`. Les deux escaliers occupent des cases bloquées. Associe une dalle bloquée `pad_right` abordée depuis la gauche à une dalle `pad_left` abordée depuis la droite. Ces passages conservent le sol sous les dalles. Vérifie les deux sens avec `./kenon-map check maps/plans`.
+- Pour un escalier latéral, ajoute un passage par rangée accessible, y compris avec `pad_right` et `pad_left`. Relie les rangées deux à deux. Si le palier opposé ne possède qu’un passage, les deux rangées du même escalier peuvent le partager. Le passage opposé indique alors la rangée de retour dans `to`. Pour `down`, le premier passage déclaré fixe l’ouverture dans le sol. Garde les indices existants en ajoutant les passages en fin de liste.
 
 ## Modifier la région
 

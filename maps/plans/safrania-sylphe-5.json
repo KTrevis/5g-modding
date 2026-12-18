@@ -10,7 +10,9 @@
     {"at": [33, 7], "kind": "pad_left", "to": [483, 3]},
     {"at": [28, 20], "kind": "pad_left", "to": [489, 3]},
     {"at": [20, 20], "kind": "pad_right", "to": [483, 6]},
-    {"at": [51, 5], "kind": "pad_right", "to": [487, 4]}
+    {"at": [51, 5], "kind": "pad_right", "to": [487, 4]},
+    {"at": [45, 2], "kind": "down", "to": [484, 1]},
+    {"at": [49, 2], "kind": "up", "to": [486, 0]}
   ],
   "props": [
     {"model": 32772, "at": [45.0, 3.0], "bounds": [44, 2, 2, 2], "rotation": 180},

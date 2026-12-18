@@ -6,7 +6,8 @@
   "warps": [
     {"at": [13, 3], "kind": "down", "to": [490, 1]},
     {"at": [20, 3], "kind": "pad_left", "to": [494, 10]},
-    {"at": [9, 5], "kind": "pad_up", "to": [487, 3]}
+    {"at": [9, 5], "kind": "pad_up", "to": [487, 3]},
+    {"at": [13, 2], "kind": "down", "to": [490, 1]}
   ],
   "props": [
     {"model": 32772, "at": [13.0, 3.0], "bounds": [12, 2, 2, 2], "rotation": 180},

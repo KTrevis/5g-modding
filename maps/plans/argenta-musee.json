@@ -7,7 +7,8 @@
   "warps": [
     {"at": [15, 11], "kind": "exit", "to": [443, 0], "width": 3},
     {"at": [22, 11], "kind": "exit", "to": [443, 1], "width": 3},
-    {"at": [11, 9], "kind": "up", "to": [445, 0]}
+    {"at": [11, 9], "kind": "up", "to": [445, 0]},
+    {"at": [11, 10], "kind": "up", "to": [445, 1]}
   ],
   "props": [
     {"model": 32769, "at": [16.5, 11.5], "bounds": [15, 11, 3, 1], "passable": true},
