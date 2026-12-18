@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 5**, sur **Safrania**, sur la **Route 8**, sur la **Route 9**, sur **Lavanville**, sur la **Route 10**, sur la **Grotte**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 5**, sur **Safrania**, sur la **Route 8**, sur la **Route 9**, sur **Lavanville**, sur la **Route 10**, sur la **Route 14**, sur la **Grotte**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -70,6 +70,13 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 - Le départ Kenon se trouve au nord, devant le [Centre Pokémon](plans/route-10-centre.json) (510). Le chemin ouest rejoint Azuria par la Route 9. La clôture et la rivière isolent la Centrale. Pour tester sa porte sans Surf, utilise `EIDOS_DEBUG_WARP="509 3336 0 1848 0"` avec une sauvegarde de test.
 - La [Centrale](plans/centrale.json) (511) utilise les blocs 774 à 777. Le plan de PokéMaps (`gen3-kanto`, `kanto-power-plant`, étage `area`) commence en [7, 10], à raison de 16 pixels par case. La porte en [16, 50] mène au tapis sud. Le tapis ouest permet aussi de ressortir devant cette porte. Les machines et les fûts sont décoratifs.
 - Depuis le raccord à la Route 9, la Route 8, Lavanville et la Route 10 passent de la matrice 322 à la matrice 281. Les origines avancent de 96 cases vers l’est et de 64 cases vers le sud. Dans le plan de la Route 10, le secteur nord se décale de 11 cases à droite et de 13 cases vers le haut. La zone rocheuse entre les deux tronçons absorbe cet écart. Avant la mise à jour, sauvegarde dans un bâtiment si tu te trouves dans une de ces trois zones.
+
+### Route 14
+
+- La [Route 14](plans/route-14.json) occupe la zone 530 et les blocs 848 à 850. Le cadrage PokéMaps `gen3-kanto` va de [5024, 4848] à [6560, 5360] exclus, à 16 pixels par case. Les deux blocs de mer à l’est alignent la carte sur la Route 13. Aucun bâtiment ne figure sur ce tronçon.
+- Depuis [17, 1], suis le chemin vers le sud puis tourne à l’ouest. Traverse la rangée centrale en Z = 6 pour rejoindre l’autre sentier. Le rebord en angle permet de sauter vers le sud en [0–3, 20] et vers l’est en [3, 19].
+- Au nord, les passages [9–13, 0] et [16–18, 0] correspondent aux mêmes colonnes en Z = 31 de la Route 13 (527). Ajouter `"north": 527` quand son plan sera présent.
+- À l’ouest, la Route 15 (533) doit rejoindre X = 0 en Z = 16–19 et 21–25 (pixels Y de 5104 à 5168 et de 5184 à 5264 exclus). Prolonger le rebord en Z = 20. Ajouter `"west": 533` quand les bords sud seront alignés.
 
 ### Grotte
 
