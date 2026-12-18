@@ -10,6 +10,7 @@ pub enum Kind {
     DoorWest,
     Exit,
     ExitWest,
+    Ladder,
     Up,
     Down,
     StairsNorth,
@@ -28,6 +29,8 @@ impl Kind {
     // Direction and transition type in the field event record.
     fn codes(self) -> [u8; 2] {
         match self {
+            // Native cave transition triggered by stepping onto the tile.
+            Self::Ladder => [0, 6],
             Self::Door => [2, 3],
             Self::DoorNorth | Self::PadDown | Self::StairsSouth => [1, 2],
             Self::PadUp | Self::StairsNorth => [2, 2],
@@ -42,6 +45,7 @@ impl Kind {
         match self {
             Self::Door | Self::DoorNorth | Self::DoorEast | Self::DoorWest => Self::Exit,
             Self::Exit | Self::ExitWest => Self::Door,
+            Self::Ladder => Self::Ladder,
             Self::Up => Self::Down,
             Self::Down => Self::Up,
             Self::StairsNorth => Self::StairsSouth,
@@ -108,12 +112,16 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                         w.kind == Kind::Up && back.kind == Kind::Door
                     }
                     (Some(LadderUp), Some(LadderDown)) | (Some(LadderDown), Some(LadderUp)) => {
+                        if w.kind == Kind::Ladder || back.kind == Kind::Ladder {
+                            return w.kind == Kind::Ladder && back.kind == Kind::Ladder;
+                        }
                         // Each end has its own approach. Both can face west
                         // when the opposite side is against a cave wall.
                         matches!(w.kind, Kind::Up | Kind::Down)
                             && matches!(back.kind, Kind::Up | Kind::Down)
                     }
                     (Some(LadderUp | LadderDown), _) | (_, Some(LadderUp | LadderDown)) => false,
+                    _ if w.kind == Kind::Ladder || back.kind == Kind::Ladder => false,
                     // A native two-wide landing can meet a side-facing stair upstairs.
                     _ if p.pokemon_center
                         && w.kind == Kind::StairsNorth
@@ -529,6 +537,12 @@ mod tests {
                 .unwrap();
             let [dest, index] = ladder.to;
             assert_eq!(dest, zone + 1);
+            for (id, warp) in [(zone, ladder), (dest, &plans[&dest].warps[index])] {
+                let plan = &plans[&id];
+                let [a, b] = warp.at;
+                assert_eq!(warp.kind.codes(), [0, 6]);
+                assert!(!plan.validate().unwrap()[b * plan.width() + a]);
+            }
             assert_eq!(plans[&dest].warps[index].at, [u + 8, v + 12]);
         }
     }
@@ -725,6 +739,7 @@ mod tests {
             let w = &plans[&zone].warps[index];
             let [x, z] = w.at;
             match w.kind {
+                Kind::Ladder => (zone, x, z),
                 Kind::Exit | Kind::PadDown | Kind::StairsSouth => (zone, x + w.width / 2, z - 1),
                 Kind::Up | Kind::PadRight => (zone, x - 1, z),
                 Kind::Down | Kind::PadLeft | Kind::ExitWest => (zone, x + 1, z),
