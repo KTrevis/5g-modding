@@ -1,0 +1,13 @@
+{
+  "zone": 590,
+  "chunks": [989],
+  "name": "Ascenseur Rocket",
+  "warps": [
+    {"at": [2, 7], "kind": "pad_left", "to": [586, 3]},
+    {"at": [2, 6], "kind": "pad_left", "to": [587, 3]},
+    {"at": [2, 5], "kind": "pad_left", "to": [589, 1]}
+  ],
+  "props": [],
+  "room": {"bounds": [2, 4, 5, 5], "floor": "km210_037", "wall": "km217_043", "panels": [{"at": [2, 7], "kind": {"floor": 1}}, {"at": [2, 6], "kind": {"floor": 2}}, {"at": [2, 5], "kind": {"floor": 4}}]},
+  "spawn": [3, 7]
+}

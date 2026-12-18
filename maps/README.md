@@ -1,6 +1,6 @@
 # Projet Kenon de Kanto
 
-Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur **Bourg Palette**, **Route 1**, **Jadielle**, **Route 2**, **Forêt de Jade**, **Argenta**, **Route 3**, sur un tronçon de la **Route 4**, sur le **Mont Sélénite**, sur **Azuria**, sur la **Route 5**, sur **Safrania**, sur la **Route 8**, sur la **Route 9**, sur **Lavanville**, sur la **Route 10**, sur la **Grotte**, sur la **Route 24** ou sur la **Route 25**. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur un lieu. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
 
 ## Jouer à Kanto
 
@@ -8,6 +8,18 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 - Le lanceur utilise un profil séparé dans `profiles/play`. Choisis une nouvelle partie pour commencer à Bourg Palette après l’introduction. **Continuer** conserve la position enregistrée.
 - Dans l’interface à un écran, ouvre **Map** sur la barre du haut. Clique sur la région ou utilise les boutons L et R. Les flèches haut et bas déplacent la carte. La carte du sac permet aussi de changer de région. Vol conserve ses destinations d’origine.
 - La carte régionale sert à consulter la région. Seules les zones déjà construites sont jouables. Le mod ne fournit pas de scénario de départ ni de Pokémon de départ.
+
+## De Safrania et Lavanville à Parmanie
+
+**Anciennes sauvegardes** — Avant la mise à jour, sauvegarde dans un bâtiment si tu es à Azuria, à Lavanville, sur la Route 4 Est ou sur les Routes 5, 8, 9, 10, 24 ou 25. Dans la matrice 281, ces zones se décalent de 64 cases vers l’est. Les coordonnées locales restent identiques. Pour un départ de test, prends la valeur `debug_warp` dans [zones.json](zones.json).
+
+- Depuis Safrania, passe au sud par la Route 6, Carmin et la [Route 11](route-11.md). À la Route 12, suis les pontons vers le sud, puis les Routes 13, 14 et 15 jusqu’à Parmanie.
+- Depuis Lavanville, traverse le poste nord de la Route 12 pour rejoindre les pontons.
+- Depuis Safrania, passe à l’ouest par la Route 7, [Céladopole](celadopole.md) et le passage sud du poste de la [Route 16](route-16.md). Descends la Route 17 puis traverse le poste de la [Route 18](route-18.md).
+- Les extérieurs partagent la matrice 281. Les postes des Routes 6 et 7 ont un seul niveau. Ceux des Routes 11, 12, 15, 16 et 18 ont un étage.
+- Les souterrains 5–6 (700 à 702) et 7–8 (704 à 706) évitent Safrania. Pour remonter au départ de la Route 5, contourne les rebords par Azuria.
+- La Cave Taupiqueur (640 à 642) relie les Routes 2 et 11. Le port de Carmin donne accès à l’Océane (650 à 675). Le portique de Parmanie donne accès aux quatre secteurs, aux quatre refuges et à la maison secrète du Parc Safari (680 à 688).
+- Les Centres de Carmin, Céladopole et Parmanie utilisent le bloc 489 au rez-de-chaussée. Chaque Centre possède son propre accès à la salle de communication (722 à 724). Les aménagements sans plan dans l’atlas sont des adaptations Kenon.
 
 ## Jadielle
 
@@ -17,7 +29,7 @@ Le raccord sud occupe les colonnes 14 à 17. Le raccord nord occupe les colonnes
 
 ### Route 2
 
-La [Route 2](plans/route-2.json), zone 440, occupe les blocs 661 à 663. Depuis Jadielle, suis le chemin autour du panneau. Passe entre les rebords puis tourne à droite pour rejoindre le passage est. Suis le chemin vers le nord pour atteindre la [maison](plans/route-2-maison.json), zone 441. Le sentier continue au nord vers la Cave Taupiqueur. Le portique à l’ouest mène à la Forêt de Jade. La grotte reste fermée. Le chemin nord rejoint Argenta.
+La [Route 2](plans/route-2.json), zone 440, occupe les blocs 661 à 663. Depuis Jadielle, suis le chemin autour du panneau. Passe entre les rebords puis tourne à droite pour rejoindre le passage est. Suis le chemin vers le nord pour atteindre la [maison](plans/route-2-maison.json), zone 441. Le sentier continue au nord vers la Cave Taupiqueur. Le portique à l’ouest mène à la Forêt de Jade. La galerie mène à la Route 11. Le chemin nord rejoint Argenta.
 
 ### Argenta
 
@@ -49,13 +61,13 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 ### Route 5
 
 - Depuis le sud d’Azuria, prends le passage central de la [Route 5](plans/route-5.json) (471). Franchis les quatre premiers rebords pour atteindre la [Pension](plans/route-5-pension.json) (472). Saute le dernier rebord pour rejoindre les allées de retour vers Azuria.
-- Le plan suit l’atlas Rouge Feu et Vert Feuille à partir de [4416, 1312], à raison de 16 pixels par case. Les deux premières lignes rejoignent les ouvertures de la clôture d’Azuria. La Pension se visite. Le poste de garde au sud mène à Safrania. La garde de Pokémon et le souterrain vers la Route 6 restent à faire.
+- Le plan suit l’atlas Rouge Feu et Vert Feuille à partir de [4416, 1312], à raison de 16 pixels par case. Les deux premières lignes rejoignent les ouvertures de la clôture d’Azuria. La Pension se visite. Le poste de garde au sud mène à Safrania. Le souterrain mène à la Route 6. La garde de Pokémon reste à faire.
 
 ### Route 8
 
 - Depuis Safrania, traverse le poste est pour rejoindre la [Route 8](plans/route-8.json) (495). Le passage fait trois cases de large.
 - Le plan suit l’atlas Rouge Feu et Vert Feuille depuis [4704, 2048], à raison de 16 pixels par case. Le chemin contourne les deux rebords et l’enclos de hautes herbes. Les deux ouvertures de l’enclos sont libres.
-- Le poste utilise un modèle de la 5G. Le souterrain vers la Route 7 reste fermé. Les trois cases à l’est rejoignent Lavanville sans transition. La route a été décalée de 16 cases vers l’est dans ses blocs pour conserver les distances. Une ancienne sauvegarde sur la Route 8 peut nécessiter un repositionnement.
+- Le poste utilise un modèle de la 5G. Le souterrain mène à la Route 7. Les trois cases à l’est rejoignent Lavanville sans transition. La route a été décalée de 16 cases vers l’est dans ses blocs pour conserver les distances. Une ancienne sauvegarde sur la Route 8 peut nécessiter un repositionnement.
 
 ### Route 9
 
@@ -67,7 +79,7 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 
 - La [Route 10](plans/route-10.json) (509) occupe les blocs 771 à 773. La case [11, 8] correspond au pixel [6240, 848] de l’atlas Rouge Feu et Vert Feuille. Le bord sud rejoint Lavanville sans transition.
 - Depuis Lavanville, remonte par la trouée à droite du rebord. Contourne le massif par l’est pour atteindre la sortie de la Grotte. La Grotte rejoint le tronçon nord, près du Centre Pokémon.
-- Le départ Kenon se trouve au nord, devant le [Centre Pokémon](plans/route-10-centre.json) (510). Le chemin ouest rejoint Azuria par la Route 9. La clôture et la rivière isolent la Centrale. Pour tester sa porte sans Surf, utilise `EIDOS_DEBUG_WARP="509 3336 0 1848 0"` avec une sauvegarde de test.
+- Le départ Kenon se trouve au nord, devant le [Centre Pokémon](plans/route-10-centre.json) (510). Le chemin ouest rejoint Azuria par la Route 9. La clôture et la rivière isolent la Centrale. Pour tester sa porte sans Surf, utilise `EIDOS_DEBUG_WARP="509 4360 0 1848 0"` avec une sauvegarde de test.
 - La [Centrale](plans/centrale.json) (511) utilise les blocs 774 à 777. Le plan de PokéMaps (`gen3-kanto`, `kanto-power-plant`, étage `area`) commence en [7, 10], à raison de 16 pixels par case. La porte en [16, 50] mène au tapis sud. Le tapis ouest permet aussi de ressortir devant cette porte. Les machines et les fûts sont décoratifs.
 - Depuis le raccord à la Route 9, la Route 8, Lavanville et la Route 10 passent de la matrice 322 à la matrice 281. Les origines avancent de 96 cases vers l’est et de 64 cases vers le sud. Dans le plan de la Route 10, le secteur nord se décale de 11 cases à droite et de 13 cases vers le haut. La zone rocheuse entre les deux tronçons absorbe cet écart. Avant la mise à jour, sauvegarde dans un bâtiment si tu te trouves dans une de ces trois zones.
 
@@ -79,13 +91,13 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 
 ### Lavanville
 
-- [Lavanville](plans/lavanville.json) (496) commence à [6240, 2048] dans l’atlas Rouge Feu et Vert Feuille. Le passage nord rejoint la Route 10. La Route 12 reste à construire.
+- [Lavanville](plans/lavanville.json) (496) commence à [6240, 2048] dans l’atlas Rouge Feu et Vert Feuille. Le passage nord rejoint la Route 10. Le passage sud rejoint la Route 12.
 - Le Centre Pokémon (497) intègre la boutique. Une maison remplace son ancien bâtiment. Le [refuge](plans/lavanville-refuge.json) (498) reprend le plan de la Maison Pokémon. Les trois autres maisons (499 à 501) utilisent des intérieurs du projet faute de plans dans l’atlas.
 - Entre dans la [Tour Pokémon](plans/lavanville-tour-1.json) au nord-est. Depuis le rez-de-chaussée (502), prends les escaliers à droite, à gauche, à droite, à gauche, à droite puis au sud pour atteindre le sommet (508). Les espaces derrière le comptoir et entre certaines tombes sont clos. Les combats, les soins du tapis et le scénario de M. Fuji restent à faire.
 
 ### Safrania
 
-- Rejoins [Safrania](plans/safrania.json) (473) par la Route 5. Le poste est mène à la Route 8. Les accès sud et ouest restent fermés. Cette adaptation conserve les lieux de Rouge Feu et Vert Feuille autour d’un boulevard circulaire. La tour de la Sylphe occupe le centre [32, 32].
+- Rejoins [Safrania](plans/safrania.json) (473) par la Route 5. Le poste est mène à la Route 8. Les postes sud et ouest mènent aux Routes 6 et 7. Cette adaptation conserve les lieux de Rouge Feu et Vert Feuille autour d’un boulevard circulaire. La tour de la Sylphe occupe le centre [32, 32].
 - Les quatre entrées de la Sylphe donnent sur le même [hall](plans/safrania-sylphe-1.json) (481). Dans Eidos, les deux vitres coulissent à ton approche et se referment quand tu t’éloignes. La vue statique de Kenon montre les portes fermées. Tu peux entrer d’un côté et ressortir de l’autre.
 - Avec Eidos recompilé, maintiens gauche ou droite depuis [32, 52] pour suivre le boulevard. Haut rapproche de la tour et bas en éloigne. Les commandes habituelles reviennent à l’intérieur. Dans la vue 3D de Kenon, fais glisser avec le bouton droit pour tourner autour de la tour.
 - Au nord, visite la maison de la Copieuse et sa chambre (474 et 475), le dojo (476) et, à l’est, l’arène (477). Les dalles relient les neuf salles de l’arène. Marche vers une dalle depuis le côté libre. Les personnages sont décoratifs. Les combats, les récompenses et le scénario restent à faire.
@@ -180,7 +192,7 @@ Dans le plan de Bourg Palette, `"north": 429` place la Route 1 au nord. Cette se
 
 Le champ facultatif `north_approach` de Bourg Palette décrit huit lignes de raccord. À la compilation, elles occupent la marge sud entièrement bloquée de la Route 1. Le CLI refuse de remplacer une case accessible, un objet ou un arbre à cheval sur la limite. Le plan source de la Route 1 reste intact. Ces huit lignes appartiennent au bloc de la Route 1 dans Kenon et dans le jeu.
 
-Le CLI construit une matrice commune et conserve les coordonnées locales pour les objets et le départ de chaque plan. Les coordonnées de jeu tiennent compte de `origin_x` et `origin_z` dans [zones.json](zones.json). Utilise `./kenon-map check maps/plans` pour valider les liaisons. Pour un raccord horizontal, indique `"west": 443` dans le plan à l’est d’Argenta. Le compilateur aligne les bords sud si le plan de droite est plus court, et les bords nord s’il est plus haut. Dans le plan est, `west_trees` donne les lignes de départ des arbres à cheval sur le raccord. Les quatre cases doivent déjà être bloquées avec `blocked`. Pour prolonger une zone vers le nord, indique son numéro dans `south` sur le nouveau plan. Par exemple, la Route 4 indique `"south": 451`. Un plan peut combiner `west` avec `north` ou `south`. Les cycles et les chevauchements restent interdits.
+Le CLI construit une matrice commune et conserve les coordonnées locales pour les objets et le départ de chaque plan. Les coordonnées de jeu tiennent compte de `origin_x` et `origin_z` dans [zones.json](zones.json). Utilise `./kenon-map check maps/plans` pour valider les liaisons. Pour un raccord horizontal, indique `"west": 443` dans le plan à l’est d’Argenta. Le compilateur aligne les bords sud si le plan de droite est plus court, et les bords nord s’il est plus haut. Pour changer cet alignement, `west_offset` indique le décalage du bord nord du plan est par rapport au bord nord du plan ouest, en blocs de 32 cases. Une valeur négative déplace le plan est vers le nord. Dans le plan est, `west_trees` donne les lignes de départ des arbres à cheval sur le raccord. Les quatre cases doivent déjà être bloquées avec `blocked`. Pour prolonger une zone vers le nord, indique son numéro dans `south` sur le nouveau plan. Par exemple, la Route 4 indique `"south": 451`. Un plan peut combiner `west` avec `north` ou `south`. Les cycles et les chevauchements restent interdits.
 
 ## Aperçus et export
 

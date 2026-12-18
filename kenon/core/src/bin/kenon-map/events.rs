@@ -12,6 +12,8 @@ pub enum Kind {
     ExitWest,
     Up,
     Down,
+    StairsNorth,
+    StairsSouth,
     PadUp,
     PadDown,
     PadRight,
@@ -27,8 +29,8 @@ impl Kind {
     fn codes(self) -> [u8; 2] {
         match self {
             Self::Door => [2, 3],
-            Self::DoorNorth | Self::PadDown => [1, 2],
-            Self::PadUp => [2, 2],
+            Self::DoorNorth | Self::PadDown | Self::StairsSouth => [1, 2],
+            Self::PadUp | Self::StairsNorth => [2, 2],
             Self::DoorWest => [3, 2],
             Self::DoorEast => [4, 2],
             Self::Exit => [1, 1],
@@ -42,6 +44,8 @@ impl Kind {
             Self::Exit | Self::ExitWest => Self::Door,
             Self::Up => Self::Down,
             Self::Down => Self::Up,
+            Self::StairsNorth => Self::StairsSouth,
+            Self::StairsSouth => Self::StairsNorth,
             Self::PadUp => Self::PadDown,
             Self::PadDown => Self::PadUp,
             Self::PadRight => Self::PadLeft,
@@ -110,6 +114,19 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                             && matches!(back.kind, Kind::Up | Kind::Down)
                     }
                     (Some(LadderUp | LadderDown), _) | (_, Some(LadderUp | LadderDown)) => false,
+                    // A native two-wide landing can meet a side-facing stair upstairs.
+                    _ if p.pokemon_center
+                        && w.kind == Kind::StairsNorth
+                        && back.kind == Kind::Down =>
+                    {
+                        true
+                    }
+                    _ if dest.pokemon_center
+                        && back.kind == Kind::StairsNorth
+                        && w.kind == Kind::Down =>
+                    {
+                        true
+                    }
                     _ if w.kind == Kind::Exit => back.kind.reverse() == Kind::Exit,
                     _ => back.kind == w.kind.reverse(),
                 }
@@ -172,12 +189,23 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
 }
 
 // Retain the native actors, counter interactions and trailing script triggers.
-// Only the destination of the single three-tile exit changes.
-pub fn redirect_center(native: &mut [u8], encoded: &[u8]) -> Result<()> {
+// Insert the optional upper landing before the native script triggers.
+pub fn redirect_center(native: &mut Vec<u8>, encoded: &[u8]) -> Result<()> {
     let counts = native.get(4..8).ok_or("En-tête du Centre absent")?;
     let offset = 8 + 20 * counts[0] as usize + 36 * counts[1] as usize;
     if counts[2] != 1 || native.get(offset + 4..offset + 20) != Some(&encoded[12..28]) {
         return Err("Sortie du Centre Pokémon inattendue".into());
+    }
+    if encoded[6] == 2 {
+        let mut landing = encoded[28..48].to_vec();
+        // Each staircase in block 489 rises three tiles above the lobby.
+        landing[10..12].copy_from_slice(&48u16.to_le_bytes());
+        let size = u32::from_le_bytes(native[..4].try_into()?)
+            .checked_add(20)
+            .ok_or("Taille des événements du Centre invalide")?;
+        native.splice(offset + 20..offset + 20, landing);
+        native[6] = 2;
+        native[..4].copy_from_slice(&size.to_le_bytes());
     }
     native[offset..offset + 4].copy_from_slice(&encoded[8..12]);
     Ok(())
@@ -216,7 +244,10 @@ mod tests {
         for plan in plans.values() {
             for door in plan.warps.iter().filter(|w| w.kind == Kind::Door) {
                 let [x, z] = door.at;
-                if plan.mall.is_some_and(|[cx, cz]| [x, z] == [cx, cz + 15])
+                // The 8×6 cave mesh has its opening on the fifth column of the south edge.
+                let cave = x >= 4 && z >= 5 && plan.rows[z - 5][x - 4].terrain() == Cave;
+                if cave
+                    || plan.mall.is_some_and(|[cx, cz]| [x, z] == [cx, cz + 15])
                     || plan.rows[z][x].terrain() == CliffEntrance
                 {
                     assert!(!plan.validate().unwrap()[(z + 1) * plan.width() + x]);
@@ -233,18 +264,34 @@ mod tests {
                 // From the model pivot to the centre of its entrance, in tiles.
                 // The two house meshes have an asymmetric front (mailbox on the left).
                 let (dx, dz) = match facade.model {
+                    39847 => (0., 0.46),
                     4 | 5 => (-0.5, 1.25),
                     6 => (0., 1.),
                     40985 => (0., 0.8),
                     0 | 42028 => (0., 1.75),
                     42017 => (0., 1.25),
                     42530 => (0., 3.),
+                    // The department store has two separate door leaves.
+                    42654 if plan.zone == 575 => {
+                        let leaf = plan
+                            .props
+                            .iter()
+                            .find(|p| p.model == 41132 && p.bounds == [x, z, 1, 1] && p.passable)
+                            .unwrap();
+                        assert_eq!(leaf.at[0], x as f32 + 0.5);
+                        assert_eq!(leaf.at[1].floor(), z as f32);
+                        (if leaf.at[0] < facade.at[0] { -2. } else { 2. }, 3.75)
+                    }
                     42654 => (0., 3.75),
+                    42528 => (0., 2.5),
+                    43421 => (0., 1.75),
                     41247 => (0., 2.25),
                     42146 => (0.5, 3.25),
                     42142 => (0., 3.),
                     42145 => (0., 3.25),
                     43038 => (0., 2.25),
+                    41637 if facade.bounds[3] == 4 => (0.5, 1.875),
+                    41637 => (0.5, 1.5),
                     41639 => (1., 3.),
                     id => panic!("Position de la porte à vérifier pour le modèle {id}"),
                 };
@@ -312,6 +359,60 @@ mod tests {
     }
 
     #[test]
+    fn fuchsia_center_has_two_clear_approaches_and_a_blocked_stairwell() {
+        let mut plans = pallet_plans();
+        validate(&plans).unwrap();
+        let upstairs = plans.get_mut(&724).unwrap();
+        let blocked = upstairs.validate().unwrap();
+        for x in 12..=13 {
+            assert!(!blocked[10 * 32 + x]);
+            assert!(blocked[11 * 32 + x] && blocked[12 * 32 + x]);
+        }
+        upstairs.warps[0].width = 1;
+        assert!(upstairs.validate().is_err());
+    }
+
+    #[test]
+    fn center_landing_precedes_native_triggers() {
+        let plans = pallet_plans();
+        let center = &plans[&625];
+        let encoded = encode(center, [0, 0]).unwrap();
+        let mut native = encode(&plans[&439], [0, 0]).unwrap();
+        native[7] = 1;
+        native.splice(28..28, [42; 16]);
+        native[..4].copy_from_slice(&40u32.to_le_bytes());
+        let original = native.clone();
+        redirect_center(&mut native, &encoded).unwrap();
+        assert_eq!(&native[..8], &[60, 0, 0, 0, 0, 0, 2, 1]);
+        assert_eq!(&native[8..28], &encoded[8..28]);
+        assert_eq!(&native[28..38], &encoded[28..38]);
+        assert_eq!(&native[38..40], &48u16.to_le_bytes());
+        assert_eq!(&native[40..48], &encoded[40..48]);
+        assert_eq!(&native[48..], &original[28..]);
+        assert_eq!(plans[&724].warps[0].to, [625, 1]);
+    }
+
+    #[test]
+    fn carmin_stair_preserves_the_native_exit_and_script_table() {
+        let plans = pallet_plans();
+        let center = &plans[&547];
+        assert_eq!(center.chunks, [489]);
+        let encoded = encode(center, [0, 0]).unwrap();
+        let mut native = encoded[..28].to_vec();
+        native[..4].copy_from_slice(&24u32.to_le_bytes());
+        native[6] = 1;
+        native.extend([4, 0, 155, 40, 0, 0, 0, 0]);
+        let original = native.clone();
+        redirect_center(&mut native, &encoded).unwrap();
+        assert_eq!(&native[..8], &[44, 0, 0, 0, 0, 0, 2, 0]);
+        assert_eq!(&native[8..28], &original[8..28]);
+        assert_eq!(&native[28..34], &[210, 2, 0, 0, 2, 2]);
+        assert_eq!(&native[36..44], &[200, 0, 48, 0, 104, 0, 2, 0]);
+        assert_eq!(&native[48..], &original[28..]);
+        assert_eq!(plans[&722].warps[0].to, [547, 1]);
+    }
+
+    #[test]
     fn center_preserves_native_interactions_and_checks_the_exit() {
         let plans = pallet_plans();
         let center = &plans[&439];
@@ -329,7 +430,7 @@ mod tests {
         assert_eq!(&native[start + 4..], &original[start + 4..]);
         native[start + 8] += 16;
         assert!(redirect_center(&mut native, &encoded).is_err());
-        assert!(redirect_center(&mut native[..start], &encoded).is_err());
+        assert!(redirect_center(&mut native[..start].to_vec(), &encoded).is_err());
     }
 
     #[test]
@@ -465,12 +566,10 @@ mod tests {
         let route = &plans[&509];
         route.validate().unwrap();
         for (at, index) in [([17, 28], 0), ([6, 79], 5)] {
-            assert!(
-                route
-                    .warps
-                    .iter()
-                    .any(|w| w.at == at && w.to == [512, index])
-            );
+            assert!(route
+                .warps
+                .iter()
+                .any(|w| w.at == at && w.to == [512, index]));
         }
         let ground = &plans[&512];
         for (i, (from, to)) in [
@@ -498,6 +597,37 @@ mod tests {
         for entry in [0, 5] {
             assert_connected(&plans, 512..=513, [512, entry], &pockets);
         }
+    }
+
+    #[test]
+    fn celadon_portals_and_route_approaches() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let town = &plans[&575];
+        let blocked = town.validate().unwrap();
+        for row in 0..64 {
+            assert_eq!(!blocked[row * 64], (42..=44).contains(&row));
+            assert_eq!(!blocked[row * 64 + 63], (16..=18).contains(&row));
+        }
+        let doors: Vec<_> = town.warps.iter().map(|w| w.to[0]).collect();
+        assert_eq!(
+            doors,
+            [576, 582, 582, 584, 585, 595, 595, 596, 597, 598, 599]
+        );
+        assert_eq!(plans[&596].chunks, [489]);
+        let mut seen = std::collections::BTreeSet::new();
+        let mut todo = vec![575];
+        while let Some(zone) = todo.pop() {
+            if seen.insert(zone) {
+                let plan = &plans[&zone];
+                // The native center has no generated terrain rows.
+                if !plan.pokemon_center {
+                    plan.validate().unwrap();
+                }
+                todo.extend(plan.warps.iter().map(|w| w.to[0]));
+            }
+        }
+        assert_eq!(seen, (575..=599).chain([723]).collect());
     }
 
     #[test]
@@ -560,6 +690,28 @@ mod tests {
         assert_connected(&plans, (481..=491).chain([494]), [481, 0], &[]);
     }
 
+    #[test]
+    fn ss_anne_round_trips_from_all_three_pier_lanes() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let town = &plans[&545];
+        let pier = &plans[&650];
+        for lane in 0..3 {
+            let warp = &pier.warps[lane];
+            assert_eq!(warp.at, [31 + lane, 0]);
+            assert_eq!(warp.to[0], 545);
+            assert_eq!(town.warps[warp.to[1]].at, [41 + lane, 44]);
+        }
+        for (corridor, cabins) in [(651, 652..=658), (660, 661..=665), (666, 667..=672)] {
+            for cabin in cabins {
+                let exits = &plans[&cabin].warps;
+                assert_eq!(exits.len(), 1);
+                assert_eq!(exits[0].to[0], corridor);
+            }
+        }
+        assert_connected(&plans, 650..=675, [650, 1], &[]);
+    }
+
     fn assert_connected(
         plans: &BTreeMap<usize, Plan>,
         zones: impl Iterator<Item = usize>,
@@ -573,10 +725,10 @@ mod tests {
             let w = &plans[&zone].warps[index];
             let [x, z] = w.at;
             match w.kind {
-                Kind::Exit | Kind::PadDown => (zone, x + w.width / 2, z - 1),
+                Kind::Exit | Kind::PadDown | Kind::StairsSouth => (zone, x + w.width / 2, z - 1),
                 Kind::Up | Kind::PadRight => (zone, x - 1, z),
                 Kind::Down | Kind::PadLeft | Kind::ExitWest => (zone, x + 1, z),
-                Kind::Door | Kind::PadUp => (zone, x, z + 1),
+                Kind::Door | Kind::PadUp | Kind::StairsNorth => (zone, x, z + 1),
                 Kind::DoorNorth => (zone, x, z - 1),
                 Kind::DoorEast => (zone, x + 1, z),
                 Kind::DoorWest => (zone, x - 1, z),

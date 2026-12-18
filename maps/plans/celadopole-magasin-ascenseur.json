@@ -1,0 +1,15 @@
+{
+  "zone": 583,
+  "chunks": [979],
+  "name": "Ascenseur du grand magasin",
+  "warps": [
+    {"at": [2, 7], "kind": "pad_left", "to": [582, 3]},
+    {"at": [2, 6], "kind": "pad_left", "to": [581, 2]},
+    {"at": [2, 5], "kind": "pad_left", "to": [580, 2]},
+    {"at": [6, 4], "kind": "pad_right", "to": [579, 2]},
+    {"at": [6, 5], "kind": "pad_right", "to": [578, 2]}
+  ],
+  "props": [],
+  "room": {"bounds": [2, 4, 5, 5], "floor": "km210_037", "wall": "km217_043", "panels": [{"at": [2, 7], "kind": {"floor": 0}}, {"at": [2, 6], "kind": {"floor": 1}}, {"at": [2, 5], "kind": {"floor": 2}}, {"at": [6, 4], "kind": {"floor": 3}}, {"at": [6, 5], "kind": {"floor": 4}}]},
+  "spawn": [3, 7]
+}

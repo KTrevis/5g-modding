@@ -21,3 +21,26 @@
 509 229 60 Route 10
 512 224 58 Grotte - RDC
 513 224 58 Grotte - SS1
+515 191 82 Route 6
+518 176 73 Route 7
+521 211 95 Route 11
+524 229 102 Route 12
+527 219 116 Route 13
+530 207 125 Route 14
+533 184 134 Route 15
+536 150 81 Route 16
+539 137 110 Route 17
+542 149 134 Route 18
+545 191 95 Carmin sur Mer
+575 162 76 Céladopole
+620 162 134 Parmanie
+640 111 56 Cave Taupiqueur - Entrée nord
+641 154 68 Cave Taupiqueur - Galerie
+642 206 95 Cave Taupiqueur - Entrée sud
+650 191 105 Océane - Port de Carmin
+680 165 119 Parc Safari - Centre
+681 168 119 Parc Safari - Est
+682 165 116 Parc Safari - Nord
+683 162 119 Parc Safari - Ouest
+701 194 70 Souterrain 5–6
+706 192 73 Souterrain 7–8 – SS1

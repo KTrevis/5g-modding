@@ -1,4 +1,4 @@
-//! Compile a flat 32 x 32 WB block with the outdoor materials of Route 1.
+//! Compile a 32 x 32 WB block with the outdoor materials of Route 1.
 //! Positions are in tiles, UVs in texels. The source model has one identity node.
 use super::tile::Terrain;
 use super::*;
@@ -7,12 +7,20 @@ use kenon_core::nsbmd;
 // Clearance for the top of the player sprite on the northernmost tile.
 pub const WALL_INSET: f32 = 0.625;
 pub const BACKDROP: &str = "km090_068";
+pub const DECK_PLANKS: &str = "km223_048";
+pub const CABIN_WALL: &str = "km217_043";
+pub const CABIN_ROOF: &str = "km006_072";
+pub const SEA_ROCK: &str = "km222_020";
 pub const ROCK: &str = "km001_018";
 pub const CAVE_FLOOR: &str = "km001_017";
 pub const ROCK_FACE: &str = "km001_015";
 pub const LADDER: &str = "km229_033";
 pub const CLIFF_TOP: &str = "km058_075";
 pub const CLIFF_FACE: &str = "km058_076";
+pub const GATE_MATERIALS: [&str; 4] = ["km244_043", "km258_071", "km244_045", "km215_041"];
+pub const PLATEAU_TOP: &str = "km000_010";
+pub const PLATEAU_ROCK: &str = "km000_003";
+pub const STAIR_STONE: &str = "km000_018";
 const LEDGE_HEIGHT: f32 = 0.3125;
 const LEDGE_SLOPES: [(&str, f32, f32, f32); 2] =
     [("gake1_1", -0.375, 8., 0.), ("sea_gake01", 0.3125, 3., 16.)];
@@ -32,6 +40,92 @@ struct DoorLeaf {
 struct Mesh(BTreeMap<String, Vec<Face>>);
 
 impl Mesh {
+    // A single gatehouse with two independent east-west passages.
+    fn double_gate(&mut self, x: f32, z: f32) {
+        let [roof, brick, glass, trim] = GATE_MATERIALS;
+        let east = x + 6.;
+        let south = z + 11.;
+        // The two roof bays meet on the central flashing.
+        for i in 0..6 {
+            let left = x + i as f32;
+            for j in 0..11 {
+                let row = z + j as f32;
+                let seam = j == 4 || j == 10;
+                let end = if seam { row + 0.75 } else { row + 1. };
+                self.floor(roof, left, row, 3., 1., end - row);
+                if seam {
+                    self.floor(trim, left, end, 3., 1., 0.25);
+                }
+            }
+        }
+        for (a, b, c) in [(x, east, south), (east, x, z)] {
+            for (mat, base, top, w, h) in [
+                (brick, 0., 2., 96., 32.),
+                (glass, 2., 2.75, 32., 16.),
+                (trim, 2.75, 3., 16., 4.),
+            ] {
+                self.quad(
+                    mat,
+                    [[a, base, c], [b, base, c], [b, top, c], [a, top, c]],
+                    w,
+                    h,
+                );
+            }
+        }
+        for (side, dir) in [(x, -1.), (east, 1.)] {
+            for (a, b, entry) in [
+                (0., 1., false),
+                (1., 4., true),
+                (4., 8., false),
+                (8., 11., true),
+            ] {
+                let (u, v) = if dir < 0. {
+                    (z + a, z + b)
+                } else {
+                    (z + b, z + a)
+                };
+                self.quad(
+                    if entry { trim } else { brick },
+                    [[side, 0., u], [side, 0., v], [side, 3., v], [side, 3., u]],
+                    if entry { 16. } else { 32. },
+                    if entry { 16. } else { 48. },
+                );
+                if entry {
+                    let edge = side + dir * 0.5;
+                    self.quad(
+                        roof,
+                        [
+                            [edge, 2.5, u],
+                            [edge, 2.5, v],
+                            [side, 2.75, v],
+                            [side, 2.75, u],
+                        ],
+                        16.,
+                        8.,
+                    );
+                }
+            }
+        }
+    }
+
+    fn tiled_carpet(&mut self, id: &str, [x, z, w, h]: [usize; 4], size: [usize; 2]) {
+        // Imported textures may clamp. Split at each repeat, clipping the last tile.
+        let [tw, th] = size.map(|n| n as f32 / 16.);
+        for row in 0..(h * 16).div_ceil(size[1]) {
+            for col in 0..(w * 16).div_ceil(size[0]) {
+                let (u, v) = (col as f32 * tw, row as f32 * th);
+                self.floor(
+                    id,
+                    x as f32 + u,
+                    z as f32 + v,
+                    0.02,
+                    tw.min(w as f32 - u),
+                    th.min(h as f32 - v),
+                );
+            }
+        }
+    }
+
     // One continuous octagonal tower. Assign each panel to its nearest
     // chunk so the field renderer can stream the four quadrants independently.
     fn mall(&mut self, [cx, cz]: [usize; 2], first: usize, start: usize) -> Vec<DoorLeaf> {
@@ -312,6 +406,31 @@ impl Mesh {
         );
     }
 
+    fn room_backdrop(&mut self, [x, _, width, _]: [usize; 4], first: usize) {
+        // At the eastern limit the field camera sees beyond the usual four-tile margin.
+        let reach = if x + width == first + 32 { 54. } else { 48. };
+        self.floor(BACKDROP, -12., -12., -2., reach, 48.);
+    }
+
+    // Imported textures may clamp. Use one complete source image per cell,
+    // cropping the UVs with the geometry at stair openings and wall insets.
+    fn surface_tile(
+        &mut self,
+        id: &str,
+        info: &textures::Surface,
+        [x, y, z]: Point,
+        w: f32,
+        h: f32,
+    ) {
+        debug_assert!(w <= 1. && h <= 1.);
+        self.quad(
+            id,
+            [[x, y, z + h], [x + w, y, z + h], [x + w, y, z], [x, y, z]],
+            w * info.width as f32,
+            h * info.height as f32,
+        );
+    }
+
     fn pool_quad(&mut self, points: [Point; 4], [u, v, w, h]: [f32; 4]) {
         self.0
             .entry(btx::POOL.into())
@@ -428,6 +547,37 @@ impl Mesh {
     }
 
     // Bake rubble into the floor to keep dense rooms within the field object budget.
+    // Taper the outcrop into the water. Use the light part of the rock
+    // texture at the summit and the dark edge at the waterline.
+    fn sea_rock(&mut self, x: usize, z: usize) {
+        let h = 0.375 + ((x + 3 * z) % 4) as f32 / 16.;
+        let (x, z) = (x as f32, z as f32);
+        let rim = [
+            [0.2, 0.95],
+            [0.75, 1.],
+            [1., 0.7],
+            [0.9, 0.25],
+            [0.65, 0.],
+            [0.25, 0.1],
+            [0., 0.35],
+            [0.05, 0.75],
+        ];
+        let base = rim.map(|[u, v]| [x + u, WATER_LEVEL, z + v]);
+        let peak = rim.map(|[u, v]| [x + 0.28 + u * 0.4, h - v * 0.15, z + 0.25 + v * 0.4]);
+        for i in 0..8 {
+            let j = (i + 1) % 8;
+            self.quad(SEA_ROCK, [base[i], base[j], peak[j], peak[i]], 12., 32.);
+        }
+        for i in [1, 3, 5] {
+            self.quad(
+                SEA_ROCK,
+                [peak[0], peak[i], peak[i + 1], peak[i + 2]],
+                12.,
+                6.,
+            );
+        }
+    }
+
     fn rubble(&mut self, [x, z]: [usize; 2]) {
         let h = 0.5 + ((x + 3 * z) % 4) as f32 * 0.0625;
         let (x, z) = (x as f32, z as f32);
@@ -757,16 +907,73 @@ impl Mesh {
         let rail = |i| row.get(i).is_some_and(|c: &Cell| c.terrain() == Fence);
         let left = x as f32 - if rail(x.wrapping_sub(1)) { 0.5 } else { 0. };
         let right = end as f32 + if rail(end) { 0.5 } else { 0. };
-        let mid = (left + right) * 0.5;
+        // A stock board spans at most four tiles including rail overhangs.
+        // Measure from the real bank, not from the current block boundary.
+        let mut bank = x;
+        while bank > 0 && row[bank - 1].terrain() == BridgeTile {
+            bank -= 1;
+        }
+        let origin = bank as f32 - if rail(bank.wrapping_sub(1)) { 0.5 } else { 0. };
+        let mut far = end;
+        while row.get(far).is_some_and(|c| c.terrain() == BridgeTile) {
+            far += 1;
+        }
+        let limit = far as f32 + if rail(far) { 0.5 } else { 0. };
+        let half = ((limit - origin) / 2.).min(2.);
         let y = 0.03125;
-        for back in [z, z + 0.5] {
-            let front = back + 0.5;
-            for (a, b, u, w) in [(left, mid, 11., 21.), (mid, right, 32., -21.)] {
+        let mut a = left;
+        while a < right {
+            let index = ((a - origin) / half).floor();
+            let start = origin + index * half;
+            let b = (start + half).min(right);
+            let (u, du) = if index as usize % 2 == 0 {
+                (11., 21.)
+            } else {
+                (32., -21.)
+            };
+            // Crop the grain at a seam or a short final board instead of squeezing it.
+            let uv = [u + du * (a - start) / half, 0., du * (b - a) / half, 16.];
+            for back in [z, z + 0.5] {
+                let front = back + 0.5;
                 self.timber(
                     [[a, y, front], [b, y, front], [b, y, back], [a, y, back]],
-                    [u, 0., w, 16.],
+                    uv,
                 );
             }
+            a = b;
+        }
+    }
+
+    // Rotate the two half-boards of a two-tile deck by 90 degrees.
+    // Read the neighbouring row across chunk boundaries to keep nails outside.
+    fn bridge_ew(&mut self, rows: &[Row], x: usize, z: usize) {
+        let south = z > 0 && rows[z - 1][x].terrain() == BridgeEw;
+        let middle = south
+            && rows
+                .get(z + 1)
+                .is_some_and(|row| row[x].terrain() == BridgeEw);
+        let (u, w) = if middle {
+            // The centre board of a wide pier has no nail on either end.
+            (16., 16.)
+        } else if south {
+            (32., -21.)
+        } else {
+            (11., 21.)
+        };
+        let y = 0.03125;
+        let top = z as f32;
+        let bottom = top + 1.;
+        for left in [x as f32, x as f32 + 0.5] {
+            let right = left + 0.5;
+            self.timber(
+                [
+                    [left, y, top],
+                    [left, y, bottom],
+                    [right, y, bottom],
+                    [right, y, top],
+                ],
+                [u, 0., w, 16.],
+            );
         }
     }
 
@@ -814,7 +1021,7 @@ impl Mesh {
         // saku01a is sideways. Columns 7..11 form the crossbar, 11..15
         // the pointed tips. The cap must meet the bar, not float above them.
         let faces = self.0.entry("saku01a".into()).or_default();
-        let width = (u - x) + (v - z);
+        let width = (u - x).hypot(v - z);
         let (dx, dz) = if x == u { (-0.0625, 0.) } else { (0., 0.0625) };
         let rail = 11. / 16.;
         faces.push((
@@ -831,6 +1038,85 @@ impl Mesh {
             ],
             [[27., 0.], [27., width * 32.], [29., width * 32.], [29., 0.]],
         ));
+    }
+
+    // A one-tile rise. Compute the inset from all four cells meeting at a
+    // corner so neighbouring blocks share exactly the same crest.
+    fn plateau(&mut self, rows: &[Row], x: i32, z: i32) {
+        let tile = |a: i32, b: i32| {
+            rows.get(b as usize)
+                .and_then(|row| row.get(a as usize))
+                .map(Cell::terrain)
+        };
+        let raised = |a, b| matches!(tile(a, b), Some(Plateau | PlateauEdge));
+        let corners = [[x, z + 1], [x + 1, z + 1], [x + 1, z], [x, z]];
+        let crest = corners.map(|[u, v]| {
+            let mut dx = 0;
+            let mut dz = 0;
+            for a in [-1, 1] {
+                for b in [-1, 1] {
+                    // The landing and the side walls meet the steps without a bevel.
+                    if tile(u + (a - 1) / 2, v + (b - 1) / 2) == Some(StairsNorth) {
+                        return [u as f32, 1., v as f32];
+                    }
+                    if raised(u + (a - 1) / 2, v + (b - 1) / 2) {
+                        dx += a;
+                        dz += b;
+                    }
+                }
+            }
+            [
+                u as f32 + dx as f32 * 0.1875,
+                1.,
+                v as f32 + dz as f32 * 0.1875,
+            ]
+        });
+        self.quad(PLATEAU_TOP, crest, 64., 64.);
+        for (i, (dx, dz)) in [(0, 1), (1, 0), (0, -1), (-1, 0)].into_iter().enumerate() {
+            if dz == 1 && tile(x, z + 1) == Some(StairsNorth) {
+                continue;
+            }
+            if !raised(x + dx, z + dz) {
+                let j = (i + 1) % 4;
+                let foot = |k: usize| [corners[k][0] as f32, 0., corners[k][1] as f32];
+                self.quad(
+                    PLATEAU_ROCK,
+                    [foot(i), foot(j), crest[j], crest[i]],
+                    16.,
+                    16.,
+                );
+            }
+        }
+    }
+
+    fn stairs_north(&mut self, x: f32, z: f32, width: f32) {
+        // Both treads and risers use the stone strip between the side trims.
+        let right = x + width;
+        let faces = self.0.entry(STAIR_STONE.into()).or_default();
+        for step in 0..8 {
+            let low = step as f32 / 8.;
+            let high = low + 0.125;
+            let front = z + 1. - low;
+            let back = front - 0.125;
+            faces.push((
+                [
+                    [x, low, front],
+                    [right, low, front],
+                    [right, high, front],
+                    [x, high, front],
+                ],
+                [[5., 8.], [27., 8.], [27., 6.], [5., 6.]],
+            ));
+            faces.push((
+                [
+                    [x, high, front],
+                    [right, high, front],
+                    [right, high, back],
+                    [x, high, back],
+                ],
+                [[5., 6.], [27., 6.], [27., 1.], [5., 1.]],
+            ));
+        }
     }
 
     // Evaluate each shared corner in matrix space, including across chunk seams.
@@ -1069,7 +1355,7 @@ impl Mesh {
         let water = |dx: i32, dz: i32| {
             rows.get((z + dz) as usize)
                 .and_then(|row| row.get((x + dx) as usize))
-                .map(|tile| tile.terrain() == Water)
+                .map(|tile| matches!(tile.terrain(), Water | SeaRock | BowNorth | BowSouth))
         };
         for (nx, nz) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
             if water(nx, nz) != Some(false) {
@@ -1171,6 +1457,104 @@ impl Mesh {
         true
     }
 
+    fn ground_strip(&mut self, texture: &str, x: f32, right: f32, z: f32, y: f32, first: f32) {
+        let pos = [[x, y, z + 1.], [right, y, z + 1.], [right, y, z], [x, y, z]];
+        // Keep both ends of a quad in the same UV period.
+        // GX texture coordinates are signed 12.4 fixed point.
+        let origin = (z / 32.).floor() * 32.;
+        let uv = pos.map(|[x, _, z]| [(x - first) * 16., (z - origin) * 16.]);
+        self.0.entry(texture.into()).or_default().push((pos, uv));
+    }
+
+    // Map a quarter of each surrounding four-centre patch onto this tile.
+    fn cave_sand(&mut self, rows: &[Row], x: usize, z: usize) {
+        for dz in 0..=1 {
+            for dx in 0..=1 {
+                let mut mask = 0;
+                let mut walls = 0;
+                for bit in 0..4 {
+                    let col = (x + dx + bit % 2).saturating_sub(1).min(rows[0].len() - 1);
+                    let row = (z + dz + bit / 2).saturating_sub(1).min(rows.len() - 1);
+                    let cell = &rows[row][col];
+                    if cell.texture() == Some(btx::CAVE_SAND) {
+                        mask |= 1 << bit;
+                    } else if matches!(cell.terrain(), CaveWall | CaveRim) {
+                        walls |= 1 << bit;
+                    }
+                }
+                // Extend the nearest ground across a wall, without seeding new sand.
+                for bit in 0..4 {
+                    if walls & (1 << bit) != 0 {
+                        if let Some(other) = [bit ^ 1, bit ^ 2, bit ^ 3]
+                            .into_iter()
+                            .find(|i| walls & (1 << i) == 0)
+                        {
+                            mask |= ((mask >> other) & 1) << bit;
+                        }
+                    }
+                }
+                let left = x as f32 + dx as f32 * 0.5;
+                let top = z as f32 + dz as f32 * 0.5;
+                let u = (mask % 4 * 16 + (1 - dx) * 8) as f32;
+                let v = (mask / 4 * 16 + (1 - dz) * 8) as f32;
+                let corners = [(0., 1.), (1., 1.), (1., 0.), (0., 0.)];
+                self.0.entry(btx::CAVE_SAND.into()).or_default().push((
+                    corners.map(|(a, b)| [left + a * 0.5, 0., top + b * 0.5]),
+                    corners.map(|(a, b)| [u + a * 8., v + b * 8.]),
+                ));
+            }
+        }
+    }
+
+    // A convex corner is a quarter disk centred on the inner vertex.
+    // Keep the original texture coordinates instead of squeezing the image.
+    fn rounded_corner(
+        &mut self,
+        rows: &[Row],
+        x: usize,
+        z: usize,
+        id: &str,
+        info: &textures::Surface,
+    ) -> bool {
+        let same = |dx: isize, dz: isize| {
+            rows.get(z.wrapping_add_signed(dz))
+                .and_then(|row| row.get(x.wrapping_add_signed(dx)))
+                .and_then(Cell::texture)
+                == Some(id)
+        };
+        let axis = |a, b| match (a, b) {
+            (true, false) => Some(0.),
+            (false, true) => Some(1.),
+            _ => None,
+        };
+        let (Some(cx), Some(cz)) = (axis(same(-1, 0), same(1, 0)), axis(same(0, -1), same(0, 1)))
+        else {
+            return false;
+        };
+        let (x, z) = (x as f32, z as f32);
+        self.floor("grass01ax", x, z, 0., 1., 1.);
+        let quads = self.0.entry(id.into()).or_default();
+        let edge = |v: f32| (1. - (v - cz) * (v - cz)).sqrt();
+        let span = |v| {
+            if cx == 0. {
+                [0., edge(v)]
+            } else {
+                [1. - edge(v), 1.]
+            }
+        };
+        for i in 0..4 {
+            let v = i as f32 / 4.;
+            let [l, r] = span(v);
+            let [a, b] = span(v + 0.25);
+            let points = [[a, v + 0.25], [b, v + 0.25], [r, v], [l, v]];
+            quads.push((
+                points.map(|[u, v]| [x + u, 1. / 32., z + v]),
+                points.map(|[u, v]| [u * info.width as f32, v * info.height as f32]),
+            ));
+        }
+        true
+    }
+
     // Partition a row into disjoint grass, water, sand and border surfaces. Use
     // world-aligned UVs so splitting a run never restarts the texture.
     fn ground_row(
@@ -1186,16 +1570,29 @@ impl Mesh {
                 .and_then(|r| r.get(x as usize))
                 .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge))
         };
+        let sand = |col: i32| {
+            let cell = &rows[row][col as usize];
+            cell.texture() == Some(btx::CAVE_SAND)
+                || ((cell == &Cell::Auto(CaveFloor) || cell.texture() == Some(CAVE_FLOOR))
+                    && (-1..=1).any(|dz| {
+                        (-1..=1).any(|dx| {
+                            rows.get((row as i32 + dz) as usize)
+                                .and_then(|r| r.get((col + dx) as usize))
+                                .and_then(Cell::texture)
+                                == Some(btx::CAVE_SAND)
+                        })
+                    }))
+        };
         let surface = |col: i32| {
             let cell = &rows[row][col as usize];
-            if cell.texture().is_some() {
+            if cell.texture().is_some() || sand(col) {
                 None
             } else if matches!(
                 cell.terrain(),
                 CaveWall | CaveRim | CaveRock | CaveFloor | LadderUp | LadderDown
             ) {
                 Some(CAVE_FLOOR)
-            } else if cell.terrain() == Water {
+            } else if matches!(cell.terrain(), Water | SeaRock | BowNorth | BowSouth) {
                 Some("sea_mizu1")
             } else if !path(col, row as i32) {
                 Some("grass01ax")
@@ -1209,8 +1606,25 @@ impl Mesh {
         let mut col = first;
         while col < first + 32 {
             let cell = &rows[row][col as usize];
-            if let Some(id) = cell.texture() {
+            if sand(col) {
+                self.cave_sand(rows, col as usize, row);
+                col += 1;
+            } else if cell.texture() == Some("michi03b") && cell.terrain() == Grass {
+                // Use the seasonal grass-to-lawn strip, including across block edges.
+                self.path_border(col, row as i32, ["michi03a", "michi03b"], |dx, dz| {
+                    rows.get((row as i32 + dz) as usize)
+                        .and_then(|r| r.get((col + dx) as usize))
+                        .is_some_and(|c| c.texture() == Some("michi03b") && c.terrain() == Grass)
+                });
+                col += 1;
+            } else if let Some(id) = cell.texture() {
                 let info = &atlas[id];
+                if matches!(cell, Cell::Rounded { .. })
+                    && self.rounded_corner(rows, col as usize, row, id, info)
+                {
+                    col += 1;
+                    continue;
+                }
                 let (x, z) = (col as f32, row as f32);
                 if road.is_some_and(|r| {
                     r.materials.iter().any(|m| m == id) && self.road_tile(r, x, z, atlas)
@@ -1218,32 +1632,21 @@ impl Mesh {
                     col += 1;
                     continue;
                 }
-                let mut y = if cell.terrain() == Water {
+                let mut y = if matches!(cell.terrain(), Water | SeaRock | BowNorth | BowSouth) {
                     WATER_LEVEL
                 } else {
                     0.
                 };
                 // Transparent texels reveal the underlying ground, never the void.
                 if info.transparent {
-                    let base = if cell.terrain() == CaveFloor {
-                        CAVE_FLOOR
-                    } else {
-                        "grass01ax"
-                    };
-                    self.floor(base, x, z, y, 1., 1.);
+                    match cell.terrain() {
+                        Water => self.ground_strip("sea_mizu1", x, x + 1., z, y, first as f32),
+                        CaveFloor => self.floor(CAVE_FLOOR, x, z, y, 1., 1.),
+                        _ => self.floor("grass01ax", x, z, y, 1., 1.),
+                    }
                     y += 1. / 32.;
                 }
-                self.quad(
-                    id,
-                    [
-                        [x, y, z + 1.],
-                        [x + 1., y, z + 1.],
-                        [x + 1., y, z],
-                        [x, y, z],
-                    ],
-                    info.width as f32,
-                    info.height as f32,
-                );
+                self.surface_tile(id, info, [x, y, z], 1., 1.);
                 col += 1;
             } else if let Some(texture) = surface(col) {
                 let mut end = col + 1;
@@ -1256,15 +1659,12 @@ impl Mesh {
                 } else {
                     0.
                 };
-                let pos = [[x, y, z + 1.], [right, y, z + 1.], [right, y, z], [x, y, z]];
-                // Keep both ends of a quad in the same UV period.
-                // GX texture coordinates are signed 12.4 fixed point.
-                let origin = (row / 32 * 32) as f32;
-                let uv = pos.map(|[x, _, z]| [(x - first as f32) * 16., (z - origin) * 16.]);
-                self.0.entry(texture.into()).or_default().push((pos, uv));
+                self.ground_strip(texture, x, right, z, y, first as f32);
                 col = end;
             } else {
-                self.path_border(col, row as i32, |dx, dz| path(col + dx, row as i32 + dz));
+                self.path_border(col, row as i32, ["michi01a", "michi01b"], |dx, dz| {
+                    path(col + dx, row as i32 + dz)
+                });
                 col += 1;
             }
         }
@@ -1272,31 +1672,34 @@ impl Mesh {
 
     // Each quarter has two incident edges and one diagonal neighbour.
     // Split along corner -> centre so both triangles share the same UV seam.
-    fn path_border(&mut self, col: i32, row: i32, path: impl Fn(i32, i32) -> bool) {
+    fn path_border(
+        &mut self,
+        col: i32,
+        row: i32,
+        [edge, fill]: [&str; 2],
+        path: impl Fn(i32, i32) -> bool,
+    ) {
         let (x, z) = (col as f32, row as f32);
         for (dx, dz) in [(-1, -1), (1, -1), (1, 1), (-1, 1)] {
             let (u, v) = (dx as f32 * 0.5, dz as f32 * 0.5);
             let points = [(u, v), (u, 0.), (0., 0.), (0., v)];
             let mut pos = points.map(|(a, b)| [x + 0.5 + a, 0., z + 0.5 + b]);
-            // michi01a repeats along U (32 texels). V goes from grass
-            // to sand across half a tile. Fold the strip at 90° turns.
+            // The edge strip repeats along U (32 texels). V goes from grass
+            // to the fill across half a tile. Fold the strip at 90° turns.
             let (texture, mut uv) = match (path(dx, 0), path(0, dz)) {
-                (false, false) => ("michi01a", [[0., 0.], [16., 0.], [16., 16.], [16., 0.]]),
+                (false, false) => (edge, [[0., 0.], [16., 0.], [16., 16.], [16., 0.]]),
                 (true, false) => (
-                    "michi01a",
+                    edge,
                     points.map(|(a, b)| [16. + a * 32., 16. - b.abs() * 32.]),
                 ),
                 (false, true) => (
-                    "michi01a",
+                    edge,
                     points.map(|(a, b)| [16. + b * 32., 16. - a.abs() * 32.]),
                 ),
                 (true, true) if !path(dx, dz) => {
-                    ("michi01a", [[0., 0.], [0., 16.], [16., 16.], [0., 16.]])
+                    (edge, [[0., 0.], [0., 16.], [16., 16.], [0., 16.]])
                 }
-                (true, true) => (
-                    "michi01b",
-                    points.map(|(a, b)| [8. + a * 16., 8. + b * 16.]),
-                ),
+                (true, true) => (fill, points.map(|(a, b)| [8. + a * 16., 8. + b * 16.])),
             };
             if dx != dz {
                 pos.swap(1, 3);
@@ -1362,9 +1765,85 @@ fn outdoor_geometry(
             }
             let (left, top, w) = (x as f32, z as f32, (end - x) as f32);
             match tile {
-                Water => {
+                Water | SeaRock => {
                     for col in x..end {
+                        if tile == SeaRock {
+                            m.sea_rock(col, z);
+                        }
                         m.banks(rows, col as i32, z as i32);
+                    }
+                }
+                BowNorth | BowSouth => {
+                    // Interpolate across the entire run, even at a block boundary.
+                    let start = row[..x]
+                        .iter()
+                        .rposition(|c| c.terrain() != tile)
+                        .map_or(0, |i| i + 1);
+                    let stop = end
+                        + row[end..]
+                            .iter()
+                            .take_while(|c| c.terrain() == tile)
+                            .count();
+                    let edge = |i| {
+                        let t = (i - start) as f32 / (stop - start) as f32;
+                        top + if tile == BowNorth { 1. - t } else { t }
+                    };
+                    let inside = if tile == BowNorth { top + 1. } else { top };
+                    for i in x..end {
+                        let (a, b) = (i as f32, (i + 1) as f32);
+                        let (l, r) = (edge(i), edge(i + 1));
+                        let (near, far) = if tile == BowNorth {
+                            ([inside, inside], [l, r])
+                        } else {
+                            ([l, r], [inside, inside])
+                        };
+                        m.quad(
+                            DECK_PLANKS,
+                            [
+                                [a, 0., near[0]],
+                                [b, 0., near[1]],
+                                [b, 0., far[1]],
+                                [a, 0., far[0]],
+                            ],
+                            16.,
+                            16.,
+                        );
+                        m.quad(
+                            DECK_PLANKS,
+                            [
+                                [a, WATER_LEVEL, l],
+                                [b, WATER_LEVEL, r],
+                                [b, 0., r],
+                                [a, 0., l],
+                            ],
+                            16.,
+                            6.,
+                        );
+                        m.fence([a, l], [b, r]);
+                    }
+                }
+                Deckhouse => {
+                    for col in x..end {
+                        let a = col as f32;
+                        m.floor(CABIN_ROOF, a, top, 3.25, 1., 1.);
+                        let corners = [[a, top], [a, top + 1.], [a + 1., top + 1.], [a + 1., top]];
+                        for (i, (u, v)) in [
+                            (col.wrapping_sub(1), z),
+                            (col, z + 1),
+                            (col + 1, z),
+                            (col, z.wrapping_sub(1)),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        {
+                            if !rows
+                                .get(v)
+                                .and_then(|r| r.get(u))
+                                .is_some_and(|c| c.terrain() == Deckhouse)
+                            {
+                                m.wall_panel(CABIN_WALL, corners[i], corners[(i + 1) % 4]);
+                            }
+                        }
                     }
                 }
                 TallGrass => {
@@ -1413,6 +1892,11 @@ fn outdoor_geometry(
                     }
                 }
                 BridgeTile => m.bridge_deck(row, x, end, top),
+                BridgeEw => {
+                    for col in x..end {
+                        m.bridge_ew(rows, col, z);
+                    }
+                }
                 Fence if end == x + 1 && bridge_side(row, x) => m.bridge_rail(rows, x, z),
                 Fence => {
                     let adjacent = |col: usize| {
@@ -1495,6 +1979,12 @@ fn outdoor_geometry(
                         m.rubble([col, z]);
                     }
                 }
+                Plateau | PlateauEdge => {
+                    for col in x..end {
+                        m.plateau(rows, col as i32, z as i32);
+                    }
+                }
+                StairsNorth => m.stairs_north(left, top, w),
                 Cave => m.cave(left, top),
                 Hedge => {
                     for col in x..end {
@@ -1577,11 +2067,28 @@ fn encode_faces(faces: &[Face], compact: bool) -> Vec<u8> {
     bytes
 }
 
+// WB tile planes index overlay 21's normal and distance tables. Normal 2
+// gives y = 16 * (row - 15) - z in block-centred map units. Each local row
+// therefore needs its own distance, even for an identical staircase.
+fn walk_plane(terrain: Terrain, row: usize) -> [u8; 4] {
+    const NORTH_DIST: [u16; 32] = [
+        504, 3, 122, 60, 63, 103, 56, 59, 115, 75, 104, 71, 12, 47, 96, 0, 9, 2, 73, 69, 7, 6, 76,
+        72, 68, 10, 118, 54, 119, 58, 57, 53,
+    ];
+    let (normal, dist): (u16, u16) = match terrain {
+        Plateau | PlateauEdge => (0, 14), // horizontal at +16 map units
+        StairsNorth => (2, NORTH_DIST[row]),
+        _ => (0, 0),
+    };
+    (u32::from(normal) << 2 | u32::from(dist) << 16).to_le_bytes()
+}
+
 pub fn block(
     b: &Bridge,
     rows: &[Row],
     blocked: &[bool],
     [first, start]: [usize; 2],
+    index: usize,
     atlas: &Atlas,
     plan: &Plan,
 ) -> Result<Vec<u8>> {
@@ -1602,6 +2109,21 @@ pub fn block(
         };
         let wall = |a: usize, b: usize| rows[b][a].terrain() == Blocked && !cutout(a, b);
         let mut previous_back = None;
+        let floor_tile = |m: &mut Mesh, a: usize, b: usize, top: f32, w: f32, h: f32| {
+            let left = a as f32;
+            if let Some(id) = rows[b][a].texture() {
+                let info = &atlas[id];
+                let y = if info.transparent {
+                    m.floor(&r.floor, left, top, 0., w, h);
+                    1. / 32.
+                } else {
+                    0.
+                };
+                m.surface_tile(id, info, [left, y, top], w, h);
+            } else {
+                m.floor(&r.floor, left, top, 0., w, h);
+            }
+        };
         // Imported materials can clamp. Repeat the floor and wall explicitly.
         for col in 0..r.bounds[2] {
             let left = x + col as f32;
@@ -1628,6 +2150,17 @@ pub fn block(
                     }
                 }
                 // The descending stair model extends below floor level.
+                // A two-tile south-facing landing opens onto the rotated staircase.
+                if let Some(stair) = plan.warps.iter().find(|w| {
+                    w.kind == events::Kind::StairsSouth
+                        && (w.at[0]..w.at[0] + 2).contains(&a)
+                        && (w.at[1]..w.at[1] + 2).contains(&b)
+                }) {
+                    if b > stair.at[1] {
+                        m.floor(&r.floor, left, b as f32 + 0.625, 0., 1., 0.375);
+                    }
+                    continue;
+                }
                 if let Some(stair) = plan.warps.iter().find(|w| {
                     w.kind == events::Kind::Down
                         && w.at[1] == r.bounds[1] + row
@@ -1635,14 +2168,14 @@ pub fn block(
                 }) {
                     // The handrail starts a quarter tile inside the opening.
                     if r.bounds[0] + col < stair.at[0] {
-                        m.floor(&r.floor, left, z + row as f32, 0., 0.375, 1.);
+                        floor_tile(&mut m, a, b, z + row as f32, 0.375, 1.);
                     }
                     continue;
                 }
                 if r.floor == btx::POOL {
                     m.pool_tile(rows, r, a, b);
                 } else {
-                    m.floor(&r.floor, left, z + row as f32, 0., 1., 1.);
+                    floor_tile(&mut m, a, b, z + row as f32, 1., 1.);
                 }
             }
             let Some(back_row) =
@@ -1684,7 +2217,7 @@ pub fn block(
                     [48., 0., 16., 10.],
                 );
             } else {
-                m.floor(&r.floor, left, north, 0., 1., WALL_INSET);
+                floor_tile(&mut m, r.bounds[0] + col, back_row, north, 1., WALL_INSET);
             }
             m.wall_panel(&r.wall, [left, north], [left + 1., north]);
         }
@@ -1758,6 +2291,9 @@ pub fn block(
                 uv,
             ));
         }
+        for &[x, z] in &r.shrubs {
+            m.tree(x as f32, z as f32, 1.);
+        }
         for &at in &r.rubble {
             m.rubble(at);
         }
@@ -1765,18 +2301,23 @@ pub fn block(
             m.grave(grave.at, grave.gold);
         }
         if let (Some(rect), Some(carpet)) = (r.rug, &r.carpet) {
-            let [a, b, c, d] = rect.map(|v| v as f32);
-            m.quad(
-                carpet,
-                [
-                    [a, 0.02, b + d],
-                    [a + c, 0.02, b + d],
-                    [a + c, 0.02, b],
-                    [a, 0.02, b],
-                ],
-                16.,
-                16.,
-            );
+            if r.tiled_carpet {
+                let tex = &atlas[carpet];
+                m.tiled_carpet(carpet, rect, [tex.width, tex.height]);
+            } else {
+                let [a, b, c, d] = rect.map(|v| v as f32);
+                m.quad(
+                    carpet,
+                    [
+                        [a, 0.02, b + d],
+                        [a + c, 0.02, b + d],
+                        [a + c, 0.02, b],
+                        [a, 0.02, b],
+                    ],
+                    16.,
+                    16.,
+                );
+            }
         }
         if plan.chunks.len() > 1 {
             // Build in room coordinates so partitions join across the seam.
@@ -1801,11 +2342,16 @@ pub fn block(
             }
             m.0.retain(|_, faces| !faces.is_empty());
         }
-        m.floor(BACKDROP, -12., -12., -2., 48., 48.);
+        m.room_backdrop(r.bounds, first);
         m
     } else {
         outdoor_geometry(rows, [first, start], atlas, plan.ring_road.as_ref())
     };
+    if let Some([x, z]) = plan.double_gate {
+        if z / 32 * (plan.width() / 32) + x / 32 == index {
+            mesh.double_gate((x % 32) as f32, (z % 32) as f32);
+        }
+    }
     let doors = plan
         .mall
         .map(|center| mesh.mall(center, first, start))
@@ -1900,7 +2446,8 @@ pub fn block(
     out.extend(body);
     out.extend([32, 0, 32, 0]);
     for (i, &solid) in blocked.iter().enumerate() {
-        let kind: u16 = match rows[start + i / 32][first + i % 32].terrain() {
+        let terrain = rows[start + i / 32][first + i % 32].terrain();
+        let kind: u16 = match terrain {
             TallGrass => 4,
             Ledge | PathLedge => 0x75,
             WestLedge => 0x73,
@@ -1909,7 +2456,7 @@ pub fn block(
             PathTile => 3,
             _ => 0,
         };
-        out.extend([0; 4]); // flat plane at height index zero
+        out.extend(walk_plane(terrain, i / 32));
         out.extend(kind.to_le_bytes());
         out.extend(if solid {
             [1, 0]
@@ -1921,6 +2468,37 @@ pub fn block(
     }
     out.extend([0; 4]);
     Ok(out)
+}
+
+#[test]
+fn plateau_steps_meet_the_landing_across_a_block_boundary() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 64];
+    for row in &mut rows[28..=32] {
+        row[29..35].fill(Cell::Auto(PlateauEdge));
+    }
+    rows[31][31..33].fill(Cell::Auto(Plateau));
+    rows[32][31..33].fill(Cell::Auto(StairsNorth));
+    for first in [0, 32] {
+        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None);
+        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None);
+        let x = if first == 0 { 31. } else { 0. };
+        let steps = &lower.0[STAIR_STONE];
+        assert_eq!(steps.len(), 16);
+        assert_eq!(steps[0].0[0], [x, 0., 1.]);
+        assert_eq!(steps[15].0[3], [x, 1., 0.]);
+        assert!(upper.0[PLATEAU_TOP]
+            .iter()
+            .any(|(face, _)| { face[0] == [x, 1., 32.] && face[1] == [x + 1., 1., 32.] }));
+        for pair in steps.windows(2) {
+            assert_eq!(pair[0].0[3], pair[1].0[0]);
+            assert_eq!(pair[0].0[2], pair[1].0[1]);
+        }
+    }
+    assert_eq!(walk_plane(Grass, 0), [0; 4]);
+    assert_eq!(walk_plane(Plateau, 31), [0, 0, 14, 0]);
+    assert_eq!(walk_plane(StairsNorth, 0), [8, 0, 248, 1]);
+    assert_eq!(walk_plane(StairsNorth, 15), [8, 0, 0, 0]);
+    assert_eq!(walk_plane(StairsNorth, 24), [8, 0, 68, 0]);
 }
 
 #[test]
@@ -2075,7 +2653,7 @@ fn all_path_neighbourhoods() {
                 .any(|(i, &p)| p == (x, z) && mask & (1 << i) != 0)
         };
         let mut mesh = Mesh::default();
-        mesh.path_border(16, 16, path);
+        mesh.path_border(16, 16, ["michi01a", "michi01b"], path);
         let mut area = 0.;
         let mut midpoints = [0; 4];
         for (mat, faces) in mesh.0 {
@@ -2107,6 +2685,21 @@ fn all_path_neighbourhoods() {
 }
 
 #[test]
+fn lawn_blends_at_the_perimeter_but_not_across_blocks() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    for row in &mut rows[9..12] {
+        row[30..34].fill(Cell::Texture("michi03b".into()));
+    }
+    for first in [0, 32] {
+        let mut mesh = Mesh::default();
+        mesh.ground_row(&rows, 10, first, &Atlas::new(), None);
+        // Only the two outward-facing quarters of the end tile need a border.
+        assert_eq!(mesh.0["michi03a"].len(), 2);
+        assert_eq!(mesh.0["michi03b"].len(), 6);
+    }
+}
+
+#[test]
 fn path_replaces_grass_without_overlapping_it() {
     let mut plan = Plan::blank();
     for row in &mut plan.rows[9..12] {
@@ -2131,6 +2724,48 @@ fn path_replaces_grass_without_overlapping_it() {
         }
     }
     assert!(coverage.iter().flatten().all(|&count| count == 1));
+}
+
+#[test]
+fn transparent_water_overlay_keeps_the_wave_surface_and_collision() {
+    let mut plan = Plan::blank();
+    plan.rows[5][6..9].fill(Cell::Auto(Water));
+    plan.rows[5][7] = Cell::Painted {
+        terrain: Water,
+        texture: "stone".into(),
+    };
+    let mut atlas = Atlas::new();
+    atlas.insert(
+        "stone".into(),
+        textures::Surface::new(kenon_core::image::Rgba::new(32, 32)),
+    );
+    assert!(plan.validate().unwrap()[5 * 32 + 7]);
+    let mesh = geometry(&plan.rows, [0, 0], &atlas);
+    let wave = &mesh.0["sea_mizu1"];
+    assert_eq!(wave.len(), 3);
+    assert_eq!(wave[0].1[1], wave[1].1[0]);
+    assert_eq!(wave[1].1[1], wave[2].1[0]);
+    assert_eq!(wave[1].0[0][1], WATER_LEVEL);
+    assert!(mesh.0["stone"][0].0[0][1] > WATER_LEVEL);
+}
+
+#[test]
+fn transparent_reef_preserves_water_level_and_uvs() {
+    let mut plan = Plan::blank();
+    plan.rows[7][10] = Cell::Painted {
+        terrain: Water,
+        texture: "reef".into(),
+    };
+    let mut atlas = Atlas::new();
+    atlas.insert(
+        "reef".into(),
+        textures::Surface::new(kenon_core::image::Rgba::new(16, 16)),
+    );
+    let mesh = geometry(&plan.rows, [0, 0], &atlas);
+    let (pos, uv) = &mesh.0["sea_mizu1"][0];
+    assert_eq!(pos[0], [10., WATER_LEVEL, 8.]);
+    assert_eq!(uv[0], [160., 128.]);
+    assert!(mesh.0["reef"][0].0[0][1] > WATER_LEVEL);
 }
 
 #[test]
@@ -2291,6 +2926,27 @@ fn fence_cap_meets_the_crossbar_below_the_pickets() {
 }
 
 #[test]
+fn cave_sand_blends_across_block_boundaries() {
+    let mut rows = vec![vec![Cell::Auto(CaveFloor); 64]; 32];
+    rows[8][31] = Cell::Texture(btx::CAVE_SAND.into());
+    let left = geometry(&rows, [0, 0], &Atlas::new());
+    let right = geometry(&rows, [32, 0], &Atlas::new());
+    let seam = |mesh: &Mesh, local_x: f32| {
+        let mut points = Vec::new();
+        for (face, uv) in &mesh.0[btx::CAVE_SAND] {
+            for (p, t) in face.iter().zip(uv) {
+                if p[0] == local_x {
+                    points.push((p[2] * 2.0, *t));
+                }
+            }
+        }
+        points
+    };
+    assert!(!seam(&left, 32.).is_empty());
+    assert_eq!(seam(&left, 32.), seam(&right, 0.));
+}
+
+#[test]
 fn distant_ground_repeats_without_saturating_uvs() {
     let rows = vec![vec![Cell::Auto(Grass); 160]; 160];
     let near = geometry(&rows, [0, 0], &Atlas::new());
@@ -2308,22 +2964,18 @@ fn cave_has_a_solid_footprint_and_a_south_opening() {
     }
     assert!(!blocked[11 * 32 + 10]);
     let mesh = geometry(&plan.rows, [0, 0], &Atlas::new());
-    assert!(
-        mesh.0[BACKDROP]
-            .iter()
-            .all(|(face, _)| face.iter().all(|p| p[1] > 0.))
-    );
+    assert!(mesh.0[BACKDROP]
+        .iter()
+        .all(|(face, _)| face.iter().all(|p| p[1] > 0.)));
     let horizontal = |height| {
         mesh.0["gake_futa"]
             .iter()
             .any(|(face, _)| face.iter().all(|p| p[1] == height))
     };
     assert!(horizontal(1.875) && horizontal(3.125));
-    assert!(
-        mesh.0[BACKDROP]
-            .iter()
-            .any(|(face, _)| face.iter().all(|p| p[2] < 11.))
-    );
+    assert!(mesh.0[BACKDROP]
+        .iter()
+        .any(|(face, _)| face.iter().all(|p| p[2] < 11.)));
 }
 
 #[test]
@@ -2371,17 +3023,13 @@ fn cottage_pipe_spans_the_machines_without_blocking_the_floor() {
     let mut m = Mesh::default();
     m.pipe(pipe);
     let faces = &m.0[btx::PIPE];
-    assert!(
-        faces
-            .iter()
-            .all(|(points, _)| points.iter().all(|p| p[1] > 1.8))
-    );
+    assert!(faces
+        .iter()
+        .all(|(points, _)| points.iter().all(|p| p[1] > 1.8)));
     for machine in plan.props.iter().filter(|p| p.model == 32936) {
-        assert!(
-            faces
-                .iter()
-                .any(|(points, _)| points.iter().any(|p| p[0] == machine.at[0]))
-        );
+        assert!(faces
+            .iter()
+            .any(|(points, _)| points.iter().any(|p| p[0] == machine.at[0])));
     }
     plan.rows.clear();
     plan.room.as_mut().unwrap().pipes.clear();
@@ -2391,6 +3039,28 @@ fn cottage_pipe_spans_the_machines_without_blocking_the_floor() {
         plan.rows.clear();
         plan.room.as_mut().unwrap().pipes = vec![bad];
         assert!(plan.expand_room().is_err());
+    }
+}
+
+#[test]
+fn east_west_bridge_rotates_and_repeats_across_chunk_seams() {
+    let mut rows = vec![vec![Cell::Auto(Water); 64]; 64];
+    for row in &mut rows[31..33] {
+        row[25..39].fill(Cell::Auto(BridgeEw));
+    }
+    for first in [0, 32] {
+        for start in [0, 32] {
+            let mesh = geometry(&rows, [first, start], &Atlas::new());
+            let wood = &mesh.0["hashi01a"];
+            assert_eq!(wood.len(), 14);
+            for ([a, b, c, _], uv) in wood {
+                assert_eq!(b[2] - a[2], 1.);
+                assert_eq!(c[0] - b[0], 0.5);
+                assert_eq!(uv[0][0], if start == 0 { 11. } else { 32. });
+                assert_eq!((uv[0][0] - uv[1][0]).abs(), 21.);
+                assert_eq!(uv[1][1] - uv[2][1], 16.);
+            }
+        }
     }
 }
 
@@ -2414,10 +3084,9 @@ fn bridge_deck_meets_both_rails_and_turns_at_the_bank() {
     for x in [7.5, 11.5] {
         for z in [6., 10.] {
             assert!(wood.iter().any(|(face, _)| face.contains(&[x, 0.03125, z])));
-            assert!(
-                wood.iter()
-                    .any(|(face, _)| face.contains(&[x - 0.09375, 11. / 16., z]))
-            );
+            assert!(wood
+                .iter()
+                .any(|(face, _)| face.contains(&[x - 0.09375, 11. / 16., z])));
         }
     }
     let bank = &mesh.0["saku01a"];
@@ -2499,5 +3168,171 @@ fn stepped_wall_panels_face_the_longer_column() {
     for i in 0..2 {
         assert_eq!(faces[i].0[0][2], faces[i + 2].0[1][2]);
         assert_eq!(faces[i].0[1][2], (6 + i) as f32 - WALL_INSET);
+    }
+}
+
+#[test]
+fn gate_has_two_entries_on_each_side() {
+    let mut m = Mesh::default();
+    m.double_gate(11., 2.);
+    let awnings: Vec<_> = m.0[GATE_MATERIALS[0]]
+        .iter()
+        .filter(|(p, _)| p[0][1] == 2.5)
+        .collect();
+    assert_eq!(awnings.len(), 4);
+    for (p, _) in awnings {
+        assert!((p[1][2] - p[0][2]) * (p[2][0] - p[0][0]) > 0.);
+    }
+    let faces = &m.0[GATE_MATERIALS[3]];
+    for x in [11., 17.] {
+        let mut spans: Vec<_> = faces
+            .iter()
+            .filter(|(p, _)| p.iter().all(|q| q[0] == x))
+            .map(|(p, _)| (p[0][2].min(p[1][2]), p[0][2].max(p[1][2])))
+            .collect();
+        spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(spans, [(3., 6.), (10., 13.)]);
+    }
+}
+
+#[test]
+fn carpet_repeats_at_sixteen_texels_per_tile() {
+    let mut m = Mesh::default();
+    m.tiled_carpet("rug", [5, 5, 6, 4], [32, 32]);
+    assert_eq!(m.0["rug"].len(), 6);
+    for (p, uv) in &m.0["rug"] {
+        assert_eq!(uv[1], [32., 32.]);
+        assert_eq!(p[1][0] - p[0][0], 2.);
+        assert_eq!(p[0][2] - p[3][2], 2.);
+    }
+}
+
+#[test]
+fn sea_rocks_rise_from_the_water_without_banks() {
+    let mut rows = vec![vec![Cell::Auto(Water); 32]; 32];
+    rows[4][3] = Cell::Auto(SeaRock);
+    let mesh = geometry(&rows, [0, 0], &Atlas::new());
+    assert_eq!(mesh.0.len(), 2);
+    assert_eq!(mesh.0["sea_mizu1"].len(), 32);
+    let rock = &mesh.0[SEA_ROCK];
+    assert_eq!(rock.len(), 11);
+    for (points, _) in &rock[..8] {
+        assert_eq!(points[0][1], WATER_LEVEL);
+        assert!(points[2][1] > 0.);
+    }
+}
+
+#[test]
+fn rounded_ground_keeps_the_four_outer_vertices_grassy() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+    for row in &mut rows[4..7] {
+        row[3..6].fill(Cell::Rounded {
+            rounded: "soil".into(),
+        });
+    }
+    let mut atlas = Atlas::new();
+    atlas.insert(
+        "soil".into(),
+        textures::Surface::new(kenon_core::image::Rgba::new(16, 16)),
+    );
+    let mesh = geometry(&rows, [0, 0], &atlas);
+    let soil = &mesh.0["soil"];
+    assert_eq!(soil.len(), 4 * 4 + 5);
+    for (points, _) in soil {
+        for [x, _, z] in points {
+            assert!(!([3., 6.].contains(x) && [4., 7.].contains(z)));
+        }
+    }
+}
+
+#[test]
+fn three_row_pier_keeps_nails_on_the_edges() {
+    let mut rows = vec![vec![Cell::Auto(Water); 32]; 32];
+    for row in &mut rows[2..5] {
+        row[5] = Cell::Auto(BridgeEw);
+    }
+    let mesh = geometry(&rows, [0, 0], &Atlas::new());
+    let boards = &mesh.0["hashi01a"];
+    assert_eq!(boards.len(), 6);
+    assert_eq!(boards[2].1[0][0], 16.);
+    assert_eq!(boards[2].1[1][0], 32.);
+}
+
+#[test]
+fn deckhouse_has_no_internal_walls_across_blocks() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    rows[9][31..33].fill(Cell::Auto(Deckhouse));
+    for x in [0, 32] {
+        let mesh = geometry(&rows, [x, 0], &Atlas::new());
+        assert_eq!(mesh.0[CABIN_WALL].len(), 3);
+        assert_eq!(mesh.0[CABIN_ROOF].len(), 1);
+    }
+}
+
+#[test]
+fn bow_joins_both_halves_of_the_hull_at_a_block_seam() {
+    for slope in [BowNorth, BowSouth] {
+        let mut rows = vec![vec![Cell::Auto(Water); 64]; 32];
+        rows[9][31..33].fill(Cell::Auto(slope));
+        for (x, corner) in [(0, 1), (32, 0)] {
+            let mesh = geometry(&rows, [x, 0], &Atlas::new());
+            assert_eq!(
+                mesh.0[DECK_PLANKS][1].0[corner],
+                [32. - x as f32, WATER_LEVEL, 9.5]
+            );
+            assert_eq!(mesh.0["saku01a"][0].0[corner], [32. - x as f32, 0., 9.5]);
+        }
+    }
+}
+
+#[test]
+fn room_at_eastern_edge_masks_the_sky_behind_the_stairs() {
+    let mut mesh = Mesh::default();
+    mesh.room_backdrop([3, 3, 29, 18], 0);
+    mesh.room_backdrop([2, 3, 12, 7], 0);
+    assert_eq!(mesh.0[BACKDROP][0].0[1][0], 42.);
+    assert_eq!(mesh.0[BACKDROP][1].0[1][0], 36.);
+}
+
+#[test]
+fn imported_floor_tiles_keep_texel_density_on_partial_cells() {
+    let mut m = Mesh::default();
+    let info = textures::Surface::new(kenon_core::image::Rgba::new(32, 16));
+    for (x, w, h) in [
+        (0., 1., 1.),
+        (1., 1., 1.),
+        (2., 0.375, 1.),
+        (3., 1., WALL_INSET),
+    ] {
+        m.surface_tile("sand", &info, [x, 0., 0.], w, h);
+    }
+    for (points, uv) in &m.0["sand"] {
+        assert_eq!(uv[3], [0., 0.]);
+        assert_eq!(
+            uv[1],
+            [(points[1][0] - points[0][0]) * 32., points[0][2] * 16.]
+        );
+    }
+}
+
+#[test]
+fn long_decks_repeat_boards_on_both_sides_of_a_block_boundary() {
+    let mut rows = vec![vec![Cell::Auto(Water); 64]; 32];
+    rows[5][25..39].fill(Cell::Auto(BridgeTile));
+    for first in [0, 32] {
+        let m = geometry(&rows, [first, 0], &Atlas::new());
+        let mut width = 0.;
+        for (face, uv) in &m.0["hashi01a"] {
+            let span = face[1][0] - face[0][0];
+            assert!(span > 0. && span <= 2.);
+            assert_eq!((uv[1][0] - uv[0][0]).abs(), 10.5 * span);
+            for (p, t) in face.iter().zip(uv) {
+                if p[0] + first as f32 == 32. {
+                    assert_eq!(t[0], 21.5);
+                }
+            }
+            width += span;
+        }
+        assert_eq!(width, 14.); // Two rows of half-depth boards over seven tiles.
     }
 }
