@@ -24,6 +24,7 @@ int item_card_width(const char *name, const char *pocket);
  * item rests, the card's place. */
 #define ITEM_SHOW_HOLD 100.f
 #define ITEM_SHOW_END 146.f
+const UiImage *item_show_rgba(int w, int h, const u8 *pixels, u32 serial);
 void item_show_draw(EidosUiCtx *c, float f, float live, int cx, int cy, int card_x, int card_y, int card_w,
                     const UiImage *icon, const char *name, const char *pocket);
 

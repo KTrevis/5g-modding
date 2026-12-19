@@ -57,6 +57,7 @@ function game.TakeStarterChoice()
     if choice and choice > 0 then return choice end
 end
 function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
+function game.GivePokedex() return sdk.GivePokedex() == 1 end
 function game.HealParty() return sdk.HealParty() == 1 end
 
 function game.AddPartyMember(species, level)
@@ -115,6 +116,7 @@ function bag:Count(id)
     return nil
 end
 function bag:Add(id, count) return sdk.ItemAdd(id, count or 1) == 0 end
+function bag:Remove(id, count) return sdk.ItemRemove(id, count or 1) == 1 end
 function game.GetInventory() return bag end
 
 local function record(id, get, keys)
@@ -217,7 +219,8 @@ function game.Move.loop(steps)
     return plan
 end
 
-local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP = 0,1,2,3,4,5,6,7
+local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP, DESPAWN = 0,1,2,3,4,5,6,7,8
+local DESPAWN_NATIVE = 9
 local OK, STALE, MOVING = 0, 3, 5
 local reasons = {"blocked", "busy", "stale", "full", "moving"}
 local actors = {}
@@ -225,7 +228,7 @@ local actors = {}
 local function request(a, op, dir, run, x, z)
     if actors[a.id] ~= a then return "stale" end
     local status, _, _, facing, gx, gy, gz = sdk.Actor(op, a.token, dir, run and 1 or 0, x, z)
-    if status == STALE or op == STOP then actors[a.id] = nil end
+    if status == STALE or op == STOP or (op == DESPAWN and status == OK) then actors[a.id] = nil end
     if status == OK or status == MOVING then
         a.x, a.y, a.z, a.dir = gx, gy, gz, facing
     end
@@ -295,6 +298,10 @@ local function attach(id, op, key, dir, x, z)
         if not err then a.stopped = true end
         return not err, err
     end
+    function ref:Despawn()
+        local err = request(a, DESPAWN)
+        return not err, err
+    end
     function ref:On(event, callback)
         assert(event == "movement.done" or event == "sequence.done", "unknown NPC event")
         assert(type(callback) == "function", "expected callback")
@@ -326,6 +333,11 @@ end
 
 function game.ControlNPC(id, object)
     return attach(id, NATIVE, integer(object, 0, 32767, "object"))
+end
+
+function game.DespawnNPC(object)
+    local status = sdk.Actor(DESPAWN_NATIVE, integer(object, 0, 32767, "object"))
+    return status == OK, reasons[status]
 end
 
 function game.GetNPC(id)

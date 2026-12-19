@@ -139,6 +139,21 @@ void w2c_eidos_console_open(struct w2c_eidos *e)
 #endif
 }
 
+/* Both screen compositors access the same avatar cache in linear memory. */
+static SDL_Mutex *g_avatar;
+
+void w2c_eidos_avatar_lock(struct w2c_eidos *e)
+{
+    (void)e;
+    SDL_LockMutex(g_avatar);
+}
+
+void w2c_eidos_avatar_unlock(struct w2c_eidos *e)
+{
+    (void)e;
+    SDL_UnlockMutex(g_avatar);
+}
+
 /* The heap's lock (sdk/wasm_heap.c): one recursive mutex for the module's
  * malloc, from the module's threads and the host's alike.  malloc is the
  * only code that grows the memory, so the lock also keeps a worker's copy
@@ -790,6 +805,11 @@ static int host_run(int argc, char **argv)
 #if defined(_WIN32)
     SetUnhandledExceptionFilter(host_fault);
 #endif
+    g_avatar = SDL_CreateMutex();
+    if (!g_avatar) {
+        fprintf(stderr, "eidos: avatar mutex: %s\n", SDL_GetError());
+        return 1;
+    }
     g_heap = SDL_CreateMutex();
     wasm_rt_init();
     host_wasi_init();

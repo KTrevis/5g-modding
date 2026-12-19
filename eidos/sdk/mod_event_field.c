@@ -1096,23 +1096,28 @@ static void refuse_trainer_spotted(BwEventCall *call)
     call->ret = 0;
 }
 
-/*
- * npc.talk: the player pressed A in front of a person or an object.  The
- * zone is the map's own.
- *
- * The object and the script read 0: the model in front of the player is
- * what the bound search returns, and the port does not run the search a
- * second time to name it; the script the talk runs is the event id of
- * that model, which the game reads when the search has answered.
- */
+/* Use the game's resolved target, including counters and rail maps. Object
+ * zero is valid, so an empty search must not dispatch a talk event. */
+struct Mmdl;
+extern u32 FLDMMDL_GetObjId(const struct Mmdl *mmdl) BW_PORT_WEAK;
+extern u32 FLDMMDL_GetEventId(const struct Mmdl *mmdl) BW_PORT_WEAK;
+
+static int when_npc_found(const BwEventCall *call)
+{
+    return call->ret != 0 && FLDMMDL_GetObjId != NULL && FLDMMDL_GetEventId != NULL;
+}
+
 static void build_npc_talk(const BwEventCall *call, BwEventPayload *out)
 {
     struct FieldMap *fieldMap = (struct FieldMap *)call->a[1];
+    const struct Mmdl *target = (const struct Mmdl *)(uintptr_t)call->ret;
 
     memset(&out->npc_talk, 0, sizeof(out->npc_talk));
     if (fieldMap != NULL && FIELDMAP_GetZoneId != NULL) {
         out->npc_talk.zone = FIELDMAP_GetZoneId(fieldMap);
     }
+    out->npc_talk.object_id = (u16)FLDMMDL_GetObjId(target);
+    out->npc_talk.script_id = (u16)FLDMMDL_GetEventId(target);
 }
 
 /*
@@ -1633,11 +1638,11 @@ static const BwEventBinding g_field_rows[] = {
       BW_EVENT_BEFORE, BW_SCOPE_ANY, 0u, 0u, build_trainer_spotted, NULL,
       refuse_trainer_spotted, when_trainer_spotted },
 
-    { BW_MOD_REGION_OVL(21), 0x0218B4B0u, BW_EVENT_NPC_TALK, BW_EVENT_BEFORE,
-      BW_SCOPE_ANY, 0u, 0u, build_npc_talk, NULL, refuse_npc_talk, NULL },
+    { BW_MOD_REGION_OVL(21), 0x0218B4B0u, BW_EVENT_NPC_TALK, BW_EVENT_AFTER,
+      BW_SCOPE_ANY, 0u, 0u, build_npc_talk, NULL, refuse_npc_talk, when_npc_found },
 
-    { BW_MOD_REGION_OVL(21), 0x0218B53Cu, BW_EVENT_NPC_TALK, BW_EVENT_BEFORE,
-      BW_SCOPE_ANY, 0u, 0u, build_npc_talk, NULL, refuse_npc_talk, NULL },
+    { BW_MOD_REGION_OVL(21), 0x0218B53Cu, BW_EVENT_NPC_TALK, BW_EVENT_AFTER,
+      BW_SCOPE_ANY, 0u, 0u, build_npc_talk, NULL, refuse_npc_talk, when_npc_found },
 
     { BW_MOD_REGION_OVL(10), 0x0215FC40u, BW_EVENT_MENU_OPEN, BW_EVENT_BEFORE,
       BW_SCOPE_ANY, 0u, 0u, build_menu_open, NULL, refuse_menu_open, NULL },

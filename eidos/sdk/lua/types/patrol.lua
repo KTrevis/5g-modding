@@ -138,6 +138,12 @@ function NPC:Resume() end
 ---@return EidosNPCError? reason
 function NPC:Stop() end
 
+---Remove this actor from the current field at a tile boundary. A native NPC
+---returns when the map reloads. Success invalidates this reference.
+---@return boolean ok
+---@return EidosNPCError? reason
+function NPC:Despawn() end
+
 ---Replace the listener for an event. Movement fires per action, including waits.
 ---Sequence fires once on completion or a blocking stop. Cancellation is silent.
 ---@param event EidosNPCEvent
@@ -166,6 +172,14 @@ function Mod.Game.SpawnNPC(spec) end
 ---@return EidosNPC? actor
 ---@return EidosNPCError? reason
 function Mod.Game.ControlNPC(id, object) end
+
+---Remove an idle native NPC from the current map, even while movement is paused.
+---Call after FieldReady(). A new visit recreates the NPC. Moving or controlled
+---actors return busy. Missing objects, the player and rail objects return stale.
+---@param object integer Zone-local object ID (0..32767).
+---@return boolean ok
+---@return EidosNPCError? reason
+function Mod.Game.DespawnNPC(object) end
 
 ---Look up a live actor controlled by this mod.
 ---@param id string

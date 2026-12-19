@@ -122,6 +122,9 @@ end)
   A valid replacement takes over together with its callback and UI.
   A failed evaluation leaves the previous instance running. A callback
   error disables that callback until the next successful reload.
+- Call `Mod.DeferReload(true)` to preserve a running coroutine during source edits.
+  Call `Mod.DeferReload(false)` when the scene ends or is cancelled. Manual
+  reloads and unloading remain immediate. A frame callback error clears the deferral.
 - Use one frame callback per mod. Mod.name and Mod.namespace come from
   the loader. Mod.GetString(key) resolves the mod's localized strings,
   falling back to the key.
@@ -133,7 +136,9 @@ end)
   and 32 files including the entry. Changes to manifests require a mod reload.
 - Use trusted local scripts. The runtime provides Lua's basic functions
   except load, loadfile, dofile, pcall, xpcall, collectgarbage and metatable
-  access. It also provides math, string, table and utf8.
+  access. It also provides math, string, table, utf8 and coroutine.
+  Resume a coroutine from a live callback. Yield inside the coroutine,
+  never directly from the callback. Each resume has an instruction limit.
   The Lua allocator caps each state at 4 MiB. The instruction hook limits
   entry evaluation and each callback. These limits are not a security sandbox.
 
@@ -217,8 +222,9 @@ end)
 - `Game.GetPlayer()` exposes money, zone, badges, the SDK profile name
   (possibly empty) and a position snapshot or nil when off the field.
   Only money is writable. `Game.GetInventory():Count(id)` returns nil if
-  the bag is unavailable. `Game.GetInventory():Add(id, count)` defaults
-  to one and returns a boolean. The SDK has no item removal operation.
+  the bag is unavailable. The inventory methods `:Add(id, count)` and
+  `:Remove(id, count)` default to one and return a boolean. Removal fails
+  without changing the bag when the requested quantity is unavailable.
 - `Game.GetSpecies(id)`, `Game.GetItem(id)` and `Game.GetMove(id)` expose
   read-only data, or nil if unavailable. Species stats are base values.
 - `Game.FieldReady()` checks for an idle field with no queued messages.
@@ -229,8 +235,23 @@ end)
   using a valid trainer row and optional class override. Use `battle.trainer_mon`
   to change its party. After `battle.end` both outcomes return to the field
   without a blackout. `Game.HealParty()` restores the party on the idle field.
+  `Game.GivePokedex()` unlocks the party and Pokédex menu buttons, marks the
+  Dex obtained and registers the current party. Use `Game.NationalDexSet()`
+  separately to include species outside Unova.
   These scene calls require live callbacks and return false while busy,
   except for the choice poll which returns nil.
+- `Game.ShowReward(sprite, title, subtitle?, jingle?)` runs the one-screen key-item
+  animation for at least 180 game ticks (3 seconds at normal speed). Call it from a live callback on an idle
+  field. It returns false when busy or the ID is out of range. It grants
+  nothing. The default item jingle is 1302. Pass 1303 for key items,
+  another music effect (1300–1330), or 0 for silence. If the field music
+  slot is already occupied, playback is skipped. Wait for `Game.FieldReady()`
+  before continuing the dialogue. It waits for the animation, the end of
+  the jingle and the return of field music.
+  Use an item ID, `"pokedex"`, `{species = 25}`, or
+  `{width = w, height = h, rgba = bytes}` (1–96 pixels per side, RGBA8
+  rows from top to bottom). Each caption accepts up to 63 UTF-8 bytes
+  without NUL. For example, `Game.ShowReward(627, "Colis de Chen", "Objets rares", 1303)`.
 - `Game.HoldDirections(direction?)` overrides the D-pad for the next game frame.
   Omit the direction to stop, or use 0 up, 1 down, 2 left, 3 right.
   Call it from a live callback on each tick of a cutscene walk. Stop calling
@@ -379,6 +400,13 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   where `result` is `"done"` or `"blocked"`. Registering again replaces the
   listener. Cancellation
   and invalidation do not emit completion events.
+- `Game.DespawnNPC(object)` removes an idle native NPC by its zone-local object
+  ID (0–32767) after `FieldReady()`, even when movement is paused. It returns
+  `true` on success, `false, "busy"` while moving or controlled, and
+  `false, "stale"` for absent or excluded objects. Repeat on each visit
+  if the NPC should stay absent. The player and rail objects are excluded.
+- `:Despawn()` removes a controlled actor on the idle field at a tile boundary.
+  Success invalidates the reference. The map can recreate native NPCs on re-entry.
 - `:Stop()` removes an avatar or returns a native actor at its current tile
   to the game's movement routine. Game scripts take priority and can revoke
   native control. Check `:IsValid()` before reuse. Zone changes, save loads,

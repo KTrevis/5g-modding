@@ -58,6 +58,11 @@ int main(void)
     CHECK(bw_lua_eval(1, "Mod.Session.count = 43"));
     CHECK(bw_lua_eval(1, "return Mod.Session.count") && !strcmp(bw_lua_log(0)->text, "= 43"));
     CHECK(bw_lua_eval(0, "assert(not os and not io and not debug and not load and not pcall)"));
+    CHECK(bw_lua_eval(0, "local co = coroutine.create(function() "
+                         "for i=1,3 do for j=1,110000 do end; coroutine.yield(i) end end); "
+                         "for i=1,3 do local ok,n=coroutine.resume(co); assert(ok and n==i) end"));
+    CHECK(bw_lua_eval(0, "local co = coroutine.create(function() while true do end end); "
+                         "local ok,err=coroutine.resume(co); assert(not ok and err:find('instruction limit'))"));
     CHECK(!bw_lua_eval(0, "local =") && strstr(bw_lua_log(0)->text, "console:1:"));
     CHECK(!bw_lua_eval(0, "while true do end") && strstr(bw_lua_log(0)->text, "console:1: Lua script instruction limit"));
     CHECK(!bw_lua_eval(0, "string.rep('x', 5000000)") && bw_lua_log(0)->level == BW_LUA_ERROR);
@@ -103,6 +108,12 @@ int main(void)
     bw_lua_stop(0);
     bw_lua_stop(0);
     CHECK(calls == 26 && !strcmp(last, "stop") && !bw_lua_error(0));
+    CHECK(bw_lua_eval(1, "Mod.DeferReload(true)"));
+    write_file("second.lua", "Mod.Session.count = 44");
+    bw_lua_sync(120);
+    CHECK(bw_lua_eval(1, "assert(Mod.Session.count == 43); Mod.DeferReload(false)"));
+    bw_lua_sync(121);
+    CHECK(bw_lua_eval(1, "assert(Mod.Session.count == 44)"));
     bw_lua_stop(1);
     CHECK(!bw_lua_eval(1, "42"));
     CHECK(!remove("second.lua"));

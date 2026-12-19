@@ -34,6 +34,24 @@ function Mod.Game.StartTrainerDuel(id, name, class) end
 ---@return boolean healed True if the party could be restored on the idle field.
 function Mod.Game.HealParty() end
 
+---Unlock the Pokédex and register current party members on the idle field.
+---@return boolean granted
+function Mod.Game.GivePokedex() end
+
+---@class EidosRewardPixels
+---@field width integer Width in pixels, 1..96.
+---@field height integer Height in pixels, 1..96.
+---@field rgba string Row-major RGBA8 bytes, four bytes per pixel.
+
+---Play the one-screen reward animation on an idle field from a live callback.
+---Presentation only. FieldReady() waits for both the animation (180 ticks) and the jingle.
+---@param sprite integer|'pokedex'|{species:integer}|EidosRewardPixels Item ID, Pokédex, Pokémon icon or custom sprite.
+---@param title string 1..63 UTF-8 bytes, without NUL.
+---@param subtitle? string Up to 63 UTF-8 bytes, without NUL.
+---@param jingle? integer Game music effect ID 1300..1330, default 1302 (item). Zero plays silently.
+---@return boolean started False when busy or the ID is outside game limits.
+function Mod.Game.ShowReward(sprite, title, subtitle, jingle) end
+
 ---@class EidosPlayer
 ---@field name string?
 ---@field position {x:integer, y:integer, z:integer}?
@@ -44,6 +62,7 @@ function Mod.Game.HealParty() end
 ---@class EidosInventory
 ---@field Count fun(self:EidosInventory, id:integer):integer?
 ---@field Add fun(self:EidosInventory, id:integer, count?:integer):boolean
+---@field Remove fun(self:EidosInventory, id:integer, count?:integer):boolean Remove count (default 1) from a live callback. False if unavailable or insufficient.
 
 ---@class EidosSpecies
 ---@field id integer

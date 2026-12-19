@@ -790,6 +790,14 @@ u32 avatar_card_generation(void)
 
 /* The composers run the screens on several threads at once: the pictures,
  * their colours and the tile cache are shared, so one lookup at a time. */
+#if defined(__wasm__)
+/* The single-threaded wasm target lowers __sync_lock_test_and_set to a
+ * load followed by a store. The host actually runs the two screen tasks
+ * concurrently, so a waiter could overwrite an unlock and spin forever. */
+#include "wasm_host.h"
+static void lock_2d(void) { bw_host_avatar_lock(); }
+static void unlock_2d(void) { bw_host_avatar_unlock(); }
+#else
 static volatile int g_2d_lock;
 
 static void lock_2d(void)
@@ -802,6 +810,7 @@ static void unlock_2d(void)
 {
     __sync_lock_release(&g_2d_lock);
 }
+#endif
 
 /* The window of picture p that holds these 64 pixels (any of the four
  * flips), its colours in rgb: 1, or 0 when no window has them or two
