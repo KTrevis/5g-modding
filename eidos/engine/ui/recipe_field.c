@@ -52,6 +52,7 @@
 #include "choice_list.h"
 #include "textbox.h"
 #include "item_show.h"
+#include "lua/reward.h"
 #include "ui_lang.h"
 #include "overlay.h"
 
@@ -1833,6 +1834,30 @@ static int mon_show(EidosUiCtx *c, const FieldNow *f)
     return 1;
 }
 
+extern const BwReward *bw_lua_reward_current(void *, u32 *, u32 *) WEAK;
+
+static int reward_show(EidosUiCtx *c, const FieldNow *f)
+{
+    if (!bw_lua_reward_current || !GAMESYSTEM_GetEvent || !f->gs) return 0;
+    u32 frame, serial;
+    const BwReward *r = bw_lua_reward_current(GAMESYSTEM_GetEvent(f->gs), &frame, &serial);
+    if (!r) return 0;
+
+    const UiImage *icon;
+    switch (r->kind) {
+    case REWARD_ITEM: icon = ui_item_icon(r->id); break;
+    case REWARD_POKEDEX: icon = ui_app_icon(UI_APP_ICON_POKEDEX); break;
+    case REWARD_POKEMON: icon = ui_mon_icon(r->id, 0, 0); break;
+    default: icon = item_show_rgba(r->width, r->height, r->pixels, serial); break;
+    }
+    int cw = c->canvas->w, ch = c->canvas->h;
+    int w = item_card_width(r->title, r->subtitle);
+    float t = frame < ITEM_SHOW_END ? (float)frame : ITEM_SHOW_END;
+    item_show_draw(c, t, (float)frame, cw / 2, ch / 2, (cw - w) / 2, ITEM_CARD_Y(ch), w,
+                   icon, r->title, r->subtitle);
+    return 1;
+}
+
 /* One frame: 1 while the showcase holds the world (the caller keeps the
  * world's last wide picture and leaves the game's capture out). */
 static int item_show(EidosUiCtx *c, const FieldNow *f)
@@ -2944,7 +2969,7 @@ static void field_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (!plain_field()) {
         g_text_up = field_text(c, &f);
     }
-    if (item_show(c, &f) || mon_show(c, &f)) {
+    if (reward_show(c, &f) || item_show(c, &f) || mon_show(c, &f)) {
         /* the game's cut-in freezes its screen (a capture behind its 3D)
          * and flashes it white: the world holds its last wide picture from
          * the cut-in's start instead, under ours, so the kept picture is

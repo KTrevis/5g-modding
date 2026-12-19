@@ -1,6 +1,8 @@
 /* Exercise both Lua layers against a deterministic SDK host. */
 #include "runtime.h"
 #include "access.h"
+#include "reward.h"
+#include <stddef.h>
 #include "mod_loader.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,6 +90,26 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_TELEPORT:
         r->result = r->args[0] == 473 ? 1 : r->args[0] == 455 ? 0 : -1;
         return 1;
+    case LUA_SHOW_REWARD: {
+        const BwReward *reward = (const BwReward *)bytes;
+        CHECK(!strcmp(reward->title, "Gift"));
+        CHECK(reward->jingle == (reward->kind == REWARD_ITEM ? 1303 :
+                                 reward->kind == REWARD_RGBA ? 0 : 1302));
+        if (reward->kind == REWARD_RGBA) {
+            CHECK(reward->width == 2 && reward->height == 1);
+            CHECK(r->args[0] == offsetof(BwReward, pixels) + 8);
+            CHECK(reward->pixels[0] == 0 && reward->pixels[7] == 255);
+        } else if (reward->kind == REWARD_POKEMON) CHECK(reward->id == 25);
+        else if (reward->kind == REWARD_ITEM) CHECK(reward->id == 627);
+        else CHECK(reward->kind == REWARD_POKEDEX && !strcmp(reward->subtitle, "Dex"));
+        r->result = 1;
+        return 1;
+    }
+    case LUA_ITEM_REMOVE:
+        CHECK(r->args[0] == 4);
+        r->result = r->args[1] > 0 && r->args[1] <= quantity;
+        if (r->result) quantity -= r->args[1];
+        return 1;
     case LUA_PARTY_ADD:
         CHECK(r->args[0] == 25 && r->args[1] == 20);
         r->result = 1;
@@ -113,6 +135,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_STARTER_RESULT: r->result = 3; return 1;
     case LUA_STARTER_OPEN:
     case LUA_FIELD_READY:
+    case LUA_GIVE_POKEDEX:
     case LUA_HEAL_PARTY: r->result = 1; return 1;
     case LUA_ACTORS_CLEAR:
         memset(actors, 0, sizeof actors);
@@ -121,6 +144,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
+        if (op == ACTOR_DESPAWN_NATIVE) {
+            CHECK(k == 12);
+            r->result = field_busy ? ACTOR_BUSY : ACTOR_OK;
+            return 1;
+        }
         if (op == ACTOR_NEXT) {
             if (field_busy) { r->result = ACTOR_BUSY; return 1; }
             if (k || empty_zone) { r->result = ACTOR_STALE; return 1; }
@@ -139,7 +167,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(k > 0 && k < 4);
         struct Actor *a = &actors[k];
         if (!a->live || map != 391) { r->result = ACTOR_STALE; return 1; }
-        if (op == ACTOR_STOP) { active--; a->live = 0; return 1; }
+        if (op == ACTOR_STOP || op == ACTOR_DESPAWN) { active--; a->live = 0; return 1; }
         if (op == ACTOR_FACE) a->dir = r->args[2];
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
             if (op == ACTOR_STEP) step_attempts++;
@@ -199,15 +227,22 @@ int main(void)
           "Mod.On('save.load', function() mon.hp = 10 end)\n"
           "Mod.OnFrame(function(t)\n"
           " if t == 1 then\n"
+          "  assert(Game.ShowReward(627, 'Gift', nil, 1303))\n"
+          "  assert(Game.ShowReward('pokedex', 'Gift', 'Dex'))\n"
+          "  assert(Game.ShowReward({species=25}, 'Gift'))\n"
+          "  assert(Game.ShowReward({width=2,height=1,rgba=string.char(0,0,0,0,1,2,3,255)}, 'Gift', nil, 0))\n"
           "  Game.HoldDirections(3)\n"
           "  assert(Game.FieldReady() and Game.OpenStarterCase())\n"
-          "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty())\n"
+          "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty() and Game.GivePokedex())\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.AddPartyMember(25, 20))\n"
           "  mon.level = 50; mon.hp = 17; p.money = 5000\n"
           "  assert(mon.level == 50 and mon.hp == 17 and p.money == 5000)\n"
           "  local bag = Game.GetInventory()\n"
           "  assert(bag:Add(4, 2) and bag:Count(4) == 3)\n"
+          "  assert(bag:Remove(4) and bag:Count(4) == 2)\n"
+          "  assert(not bag:Remove(4, 3) and bag:Count(4) == 2)\n"
+          "  assert(bag:Remove(4, 2) and bag:Count(4) == 0)\n"
           "  assert(Game.ShowMessage('Hello') and Game.Ask('Yes?',7) == 31)\n"
           "  assert(mon:Release())\n"
           " else\n"
@@ -305,6 +340,14 @@ int main(void)
     CHECK(!fclose(f));
     for (int i = 0; i < 10; ++i) bw_lua_tick();
     CHECK(done == 2 && active == 3 && native && !bw_lua_error(0));
+    CHECK(bw_lua_eval(0, "local n=Mod.Game.GetNPC('c'); assert(n:Despawn() and not n:IsValid() "
+                         "and not Mod.Game.GetNPC('c') and not n:Despawn())"));
+    CHECK(active == 2);
+    field_busy = 1;
+    CHECK(bw_lua_eval(0, "local ok,why=Mod.Game.DespawnNPC(12); assert(not ok and why=='busy')"));
+    field_busy = 0;
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.DespawnNPC(12))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.DespawnNPC(-1)"));
     CHECK(bw_lua_event(BW_EVENT_SAVE_LOAD, NULL));
     bw_lua_event(BW_EVENT_SAVE_LOAD, &load.h);
     CHECK(!active && !native);

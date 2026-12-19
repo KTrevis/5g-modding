@@ -1,5 +1,6 @@
 #include "bindings.h"
 #include "game.h"
+#include "reward.h"
 #include "mod_state.h"
 #include "mod_loader.h"
 #include <lauxlib.h>
@@ -70,6 +71,54 @@ static int watch_zones(lua_State *L)
     return 0;
 }
 
+static int show_reward(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    if (!b->live) return luaL_error(L, "show rewards from a callback");
+    size_t title_len, sub_len, pixels = 0;
+    const char *title = luaL_checklstring(L, 2, &title_len);
+    const char *sub = luaL_optlstring(L, 3, "", &sub_len);
+    lua_Integer jingle = luaL_optinteger(L, 4, 1302); /* SEQ_ME_ITEM */
+    luaL_argcheck(L, jingle == 0 || (jingle >= 1300 && jingle <= 1330), 4,
+                  "expected 0 for silence or a jingle ID (1300..1330)");
+    BwReward *reward = lua_newuserdatauv(L, sizeof *reward, 0);
+    memset(reward, 0, offsetof(BwReward, pixels));
+    luaL_argcheck(L, title_len && title_len < sizeof reward->title && !memchr(title, 0, title_len),
+                  2, "expected 1..63 bytes without NUL");
+    luaL_argcheck(L, sub_len < sizeof reward->subtitle && !memchr(sub, 0, sub_len),
+                  3, "expected at most 63 bytes without NUL");
+    reward->jingle = (u16)jingle;
+    memcpy(reward->title, title, title_len);
+    memcpy(reward->subtitle, sub, sub_len);
+    if (lua_isinteger(L, 1)) {
+        reward->kind = REWARD_ITEM;
+        reward->id = (u16)checked(L, 1, 16, 0);
+    } else if (lua_type(L, 1) == LUA_TSTRING && !strcmp(lua_tostring(L, 1), "pokedex")) {
+        reward->kind = REWARD_POKEDEX;
+    } else {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        if (lua_getfield(L, 1, "species") != LUA_TNIL) {
+            reward->kind = REWARD_POKEMON;
+            reward->id = (u16)checked(L, -1, 16, 0);
+        } else {
+            reward->kind = REWARD_RGBA;
+            lua_getfield(L, 1, "width");
+            lua_getfield(L, 1, "height");
+            lua_getfield(L, 1, "rgba");
+            lua_Integer w = lua_tointeger(L, -3), h = lua_tointeger(L, -2);
+            const char *rgba = lua_tolstring(L, -1, &pixels);
+            luaL_argcheck(L, w > 0 && h > 0 && w <= REWARD_SIDE && h <= REWARD_SIDE &&
+                          rgba && pixels == (size_t)(4 * w * h), 1, "invalid RGBA sprite");
+            reward->width = (u8)w;
+            reward->height = (u8)h;
+            memcpy(reward->pixels, rgba, pixels);
+        }
+    }
+    BwLuaRequest r = {.args = {offsetof(BwReward, pixels) + pixels}};
+    lua_pushboolean(L, bw_lua_service(b->slot, LUA_SHOW_REWARD, &r, (char *)reward) && r.result);
+    return 1;
+}
+
 static int access_call(lua_State *L)
 {
     BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
@@ -92,6 +141,10 @@ static int access_call(lua_State *L)
     case LUA_TELEPORT:
         r.args[0] = checked(L, 1, 16, 0);
         break;
+    case LUA_ITEM_REMOVE:
+        r.args[0] = checked(L, 1, 16, 0);
+        r.args[1] = checked(L, 2, 16, 0);
+        break;
     case LUA_PARTY_ADD:
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 8, 0);
@@ -99,6 +152,7 @@ static int access_call(lua_State *L)
     case LUA_STARTER_OPEN:
     case LUA_STARTER_RESULT:
     case LUA_FIELD_READY:
+    case LUA_GIVE_POKEDEX:
     case LUA_HEAL_PARTY:
     case LUA_POSITION: break;
     case LUA_HOLD_DPAD:
@@ -174,9 +228,10 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
     static const struct { const char *name; int id, place; } methods[] = {
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
-        {"FieldReady", LUA_FIELD_READY, -1},
+        {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1},
+        {"ItemRemove", LUA_ITEM_REMOVE, -1},
         {"PartyAdd", LUA_PARTY_ADD, -1},
         {"PartyRef", LUA_MON_REF, BW_MON_PARTY}, {"BoxRef", LUA_MON_REF, BW_MON_BOX},
         {"BattleRef", LUA_MON_REF, BW_MON_BATTLE},
@@ -336,6 +391,9 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
         lua_pushcclosure(L, service, 2);
         lua_setfield(L, -2, calls[j].name);
     }
+    lua_pushlightuserdata(L, b);
+    lua_pushcclosure(L, show_reward, 1);
+    lua_setfield(L, -2, "ShowReward");
     /* Only the embedded library receives the raw reference accessors. */
     lua_newtable(L);
     bind_access(L, b);

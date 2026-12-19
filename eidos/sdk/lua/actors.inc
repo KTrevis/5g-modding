@@ -101,9 +101,22 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     LuaActor *a = NULL;
     struct Mmdl *m = NULL;
     struct MmdlSys *sys = pool();
-    int quiet = sys && bw_mod_state_quiet_field() &&
-                !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
+    int ready = sys && bw_mod_state_quiet_field();
+    int quiet = ready && !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
     int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN;
+    /* Map entry can keep movement paused after the field event ends.
+     * Removing an idle native object needs no movement lease or resume. */
+    if (op == ACTOR_DESPAWN_NATIVE) {
+        if (!ready || !FLDMMDL_DeleteMmdl) return ACTOR_BUSY;
+        m = FLDMMDL_SysSearchObjId(sys, key);
+        if (!m || !native_object(m)) return ACTOR_STALE;
+        for (LuaActor *p = actors; p < actors + ACTOR_CAP; p++)
+            if (p->record == m) return ACTOR_BUSY;
+        if (!ov010_FLDMMDL_CheckPossibleAcmd(m) || ov010_FLDMMDL_CheckMoveBitAcmd(m))
+            return ACTOR_BUSY;
+        FLDMMDL_DeleteMmdl(m);
+        return ACTOR_OK;
+    }
     if (op == ACTOR_NEXT) {
         if (!quiet) return ACTOR_BUSY;
         while (FLDMMDL_SysSearchUseMmdl(sys, &m, &key) == 1 && !native_object(m)) m = NULL;
@@ -167,6 +180,13 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             if (!ov010_FLDMMDL_EndAcmd(m)) {
                 if (op != ACTOR_READ) return ACTOR_MOVING;
             } else a->moving = 0;
+        }
+        if (op == ACTOR_DESPAWN) {
+            if (!FLDMMDL_DeleteMmdl) return ACTOR_BUSY;
+            if (a->avatar) bw_mod_avatar_delete(a->avatar);
+            else FLDMMDL_DeleteMmdl(m);
+            *a = (LuaActor){0};
+            return ACTOR_OK;
         }
         if (op == ACTOR_FACE) FLDMMDL_SetDirAll(m, dir);
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {

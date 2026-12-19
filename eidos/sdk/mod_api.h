@@ -579,8 +579,8 @@ typedef struct BwTrainerSpotted {
 } BwTrainerSpotted;
 
 /*
- * npc.talk: the player pressed A at a person or object; refused, nothing
- * happens.
+ * npc.talk: the A-button search found a target. Object ID zero is valid.
+ * Refusing skips the target and continues with sign and tile checks.
  */
 typedef struct BwNpcTalk {
     BwEvent h;

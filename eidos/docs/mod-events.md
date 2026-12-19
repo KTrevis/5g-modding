@@ -374,10 +374,6 @@ per area (`sdk/mod_event_session.c`, `sdk/mod_event_field.c`,
 
 **The world area.**
 
-- `npc.talk`'s object and script read 0. The model in front of the player is
-  what the bound search returns, and the port does not run the search a second
-  time to name it; the script the talk runs is the event id of that model,
-  which the game reads when the search has answered.
 - `field.move`'s user reads 0. The Pokemon that uses the move is the one the
   game's own handler for that move looks for in the party, and the port names
   neither the move the index stands for nor the member that has it.

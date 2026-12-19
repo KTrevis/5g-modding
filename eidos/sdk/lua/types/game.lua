@@ -63,7 +63,7 @@
 ---@field partner_id integer Read only.
 ---@field distance integer Read only.
 
----The player pressed A at a person or object; refused, nothing happens.
+---The A-button search found a target.
 ---@class EidosNpcTalk
 ---@field zone integer Read only.
 ---@field object_id integer Read only.

@@ -1134,6 +1134,16 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_field_ready();
         return 1;
     }
+    case LUA_SHOW_REWARD: {
+        extern int bw_lua_show_reward(const char *, size_t);
+        r->result = bw_lua_show_reward(bytes, (size_t)r->args[0]);
+        return 1;
+    }
+    case LUA_GIVE_POKEDEX: {
+        extern int bw_lua_give_pokedex(void);
+        r->result = bw_lua_give_pokedex();
+        return 1;
+    }
     case LUA_HEAL_PARTY: {
         extern int bw_lua_heal_party(void);
         r->result = bw_lua_heal_party();
@@ -1147,6 +1157,13 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         extern int bw_lua_teleport(u16 zone);
         if (r->args[0] < 0 || r->args[0] >= 65535) return 0;
         r->result = bw_lua_teleport((u16)r->args[0]);
+        return 1;
+    }
+    case LUA_ITEM_REMOVE: {
+        extern int bw_lua_item_remove(u16 item, u16 count);
+        if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) ||
+            r->args[1] < 1 || r->args[1] > 65535) return 0;
+        r->result = bw_lua_item_remove((u16)r->args[0], (u16)r->args[1]);
         return 1;
     }
     case LUA_PARTY_ADD: {

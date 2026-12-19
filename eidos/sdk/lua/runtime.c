@@ -32,6 +32,7 @@ typedef struct {
     size_t bytes;
     void *context;
     int callback, session, load, unload;
+    int defer_reload;
     BwLuaBindings bindings;
     const BwModLua *mod;   /* only during initial evaluation */
     Watch *watch;
@@ -428,6 +429,14 @@ static int require_local(lua_State *L)
     return load_source(L, i->watch, path);
 }
 
+static int defer_reload(lua_State *L)
+{
+    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
+    luaL_checktype(L, 1, LUA_TBOOLEAN);
+    i->defer_reload = lua_toboolean(L, 1);
+    return 0;
+}
+
 static int lifecycle(lua_State *L)
 {
     Instance *i = lua_touserdata(L, lua_upvalueindex(1));
@@ -551,18 +560,37 @@ static void bind_manifest(lua_State *L, const BwModLua *mod)
     lua_setfield(L, -2, "Settings");
 }
 
+/* Lua inherits the instruction hook when a thread is created, but its
+ * counter otherwise accumulates across yields, including long walks. */
+static int resume_coroutine(lua_State *L)
+{
+    lua_State *co = lua_tothread(L, 1);
+    if (co && lua_status(co) == LUA_YIELD) bw_lua_budget(co);
+    int argc = lua_gettop(L);
+    lua_pushvalue(L, lua_upvalueindex(1));
+    lua_insert(L, 1);
+    lua_call(L, argc, LUA_MULTRET);
+    return lua_gettop(L);
+}
+
 static int initialize(lua_State *L)
 {
     Instance *i = lua_touserdata(L, 1);
     Instance *old = lua_touserdata(L, 2);
     static const luaL_Reg libraries[] = {
         {"_G", luaopen_base}, {"math", luaopen_math}, {"string", luaopen_string},
-        {"table", luaopen_table}, {"utf8", luaopen_utf8}, {NULL, NULL}
+        {"table", luaopen_table}, {"utf8", luaopen_utf8},
+        {"coroutine", luaopen_coroutine}, {NULL, NULL}
     };
     for (const luaL_Reg *lib = libraries; lib->name; lib++) {
         luaL_requiref(L, lib->name, lib->func, 1);
         lua_pop(L, 1);
     }
+    lua_getglobal(L, "coroutine");
+    lua_getfield(L, -1, "resume");
+    lua_pushcclosure(L, resume_coroutine, 1);
+    lua_setfield(L, -2, "resume");
+    lua_pop(L, 1);
     const char *blocked[] = {"loadfile", "dofile", "load", "collectgarbage", "pcall", "xpcall",
                              "getmetatable", NULL};
     for (int j = 0; blocked[j]; j++) {
@@ -587,6 +615,9 @@ static int initialize(lua_State *L)
     lua_pushlightuserdata(L, i);
     lua_pushcclosure(L, on_frame, 1);
     lua_setfield(L, -2, "OnFrame");
+    lua_pushlightuserdata(L, i);
+    lua_pushcclosure(L, defer_reload, 1);
+    lua_setfield(L, -2, "DeferReload");
     for (int load = 0; load <= 1; ++load) {
         lua_pushlightuserdata(L, i);
         lua_pushboolean(L, load);
@@ -670,6 +701,8 @@ void bw_lua_sync(u32 frame)
             slot->generation = mod.generation;
             slot->last_poll = frame - 12;
         }
+        /* A suspended Lua stack cannot migrate to a new VM. */
+        if (slot->live && slot->live->defer_reload) continue;
         if (frame - slot->last_poll >= 12) {
             slot->last_poll = frame;
             if (changed(slot->watch)) reload(slot, &mod);
@@ -704,6 +737,7 @@ void bw_lua_tick(void)
         int error = lua_pcall(L, 1, 0, 0);
         i->bindings.busy = 0;
         if (error) {
+            i->defer_reload = 0;
             bw_lua_report(j, L, "OnFrame");
             lua_pop(L, 1);
             luaL_unref(L, LUA_REGISTRYINDEX, i->callback);

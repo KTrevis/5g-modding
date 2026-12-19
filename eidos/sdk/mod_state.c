@@ -355,6 +355,8 @@ extern void *GAME_DATA_GetMyItem(const struct GameData *gd)
 extern u32 MYITEM_SAVEDATA_AddItem(struct MyItem *bag, u16 itemId,
                                    u16 quantity, u16 heapId)
     __attribute__((weak));                                    /* 0x02007E50 */
+extern u32 MYITEM_SAVEDATA_RemoveItem(struct MyItem *bag, u16 itemId,
+                                      u16 quantity, u16 heapId) __attribute__((weak));
 /* The zones, the play time, the item and move data: src/game/arm9/
  * zonedata.c, playtime.c, file_util.c and waza_tool.c. */
 extern u32 ZONEDATA_GetPlaceNameId(u32 id) __attribute__((weak));
@@ -492,6 +494,12 @@ int bw_duel_named_opponent(int client)
     return named_duel && client == 1;
 }
 #ifdef EIDOS_LUA
+#include "lua/reward.h"
+#include "input.h"
+static BwReward reward;
+static struct GameEvent *reward_event;
+static u32 reward_start, reward_serial;
+
 static struct {
     u32 owner;
     u16 choice;
@@ -521,6 +529,7 @@ void bw_mod_state_reset(void)
     g_game_data = NULL;
     learn_forget();
 #ifdef EIDOS_LUA
+    reward_event = NULL;
     memset(&starter, 0, sizeof starter);
 #endif
     g_battle_main = NULL;
@@ -1789,6 +1798,15 @@ static int state_mon_recalc(BwMonRef mon)
 /* ------------------------------------------------------------------ */
 
 
+#ifdef EIDOS_LUA
+int bw_lua_item_remove(u16 item, u16 count)
+{
+    struct MyItem *bag = live_bag();
+    return bag && MYITEM_SAVEDATA_RemoveItem &&
+           MYITEM_SAVEDATA_RemoveItem(bag, item, count, BW_STATE_BAG_HEAP) != 0;
+}
+#endif
+
 static s32 state_item_count(u16 item)
 {
     struct MyItem *bag = live_bag();
@@ -2240,6 +2258,100 @@ static struct GameSystem *scene_field(void)
     return bw_mod_state_quiet_field();
 }
 
+struct FieldSoundSystem;
+extern struct FieldSoundSystem *GAME_DATA_GetBgmInfo(const struct GameData *) __attribute__((weak));
+extern u32 FIELD_SOUND_SYSTEM_IsBusy(struct FieldSoundSystem *) __attribute__((weak));
+extern int FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(struct FieldSoundSystem *) __attribute__((weak));
+extern void FIELD_SOUND_SYSTEM_PostRequest(struct FieldSoundSystem *, u32, u32, u16, u16)
+    __attribute__((weak));
+extern int GFL_USE_IsSeqPlaying(u32) __attribute__((weak));
+
+/* Same requests as the field script's PushAndPlayWait and PopAndWait.
+ * IsBusy covers the transitions, not the duration of a playing sequence. */
+static int reward_sound(int *step)
+{
+    enum { PUSH = 3, POP = 4, PLAY_NOW = 7 };
+    if (!reward.jingle || !GAME_DATA_GetBgmInfo || !FIELD_SOUND_SYSTEM_IsBusy ||
+        !FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth || !FIELD_SOUND_SYSTEM_PostRequest ||
+        !GFL_USE_IsSeqPlaying || !g_game_data) return 0;
+    struct FieldSoundSystem *sound = GAME_DATA_GetBgmInfo(live_game_data());
+    if (!sound) return 0;
+    if (*step == 3) return 0;
+    if (FIELD_SOUND_SYSTEM_IsBusy(sound)) return 1;
+    if (*step == 0) {
+        /* The field has only one music slot. Never pop another event's music. */
+        if (FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(sound)) {
+            *step = 3;
+            return 0;
+        }
+        FIELD_SOUND_SYSTEM_PostRequest(sound, PUSH, 0, 6, 0);
+        FIELD_SOUND_SYSTEM_PostRequest(sound, PLAY_NOW, reward.jingle, 0, 0);
+        *step = 1;
+        return 1;
+    }
+    if (*step == 1) {
+        if (GFL_USE_IsSeqPlaying(reward.jingle)) return 1;
+        if (FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(sound)) {
+            FIELD_SOUND_SYSTEM_PostRequest(sound, POP, 0, 0, 6);
+            *step = 2;
+            return 1;
+        }
+    }
+    *step = 3;
+    return 0;
+}
+
+/* The renderer and jingle start together. Keep the final card visible
+ * until the field music has resumed, even for a longer jingle. */
+static int run_reward(struct GameEvent *ev, int *step, void *work)
+{
+    (void)ev;
+    (void)work;
+    if (reward_sound(step) || bw_input_frame_number() - reward_start < 180u) return 0;
+    reward_event = NULL;
+    return 1;
+}
+
+const BwReward *bw_lua_reward_current(void *event, u32 *frame, u32 *serial)
+{
+    if (!reward_event || event != reward_event) return NULL;
+    *frame = bw_input_frame_number() - reward_start;
+    *serial = reward_serial;
+    return &reward;
+}
+
+int bw_lua_show_reward(const char *data, size_t size)
+{
+    struct GameSystem *gs = scene_field();
+    if (!gs || !GAME_EVENT_Create || !data || size < offsetof(BwReward, pixels) ||
+        size > sizeof reward) return 0;
+    memcpy(&reward, data, size);
+    if (!reward.title[0] || reward.title[sizeof reward.title - 1] ||
+        reward.subtitle[sizeof reward.subtitle - 1]) return 0;
+    if (reward.jingle && (reward.jingle < 1300 || reward.jingle > 1330)) return 0;
+    switch (reward.kind) {
+    case REWARD_ITEM:
+        if (!reward.id || reward.id > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
+        break;
+    case REWARD_POKEMON:
+        if (!reward.id || reward.id > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
+        break;
+    case REWARD_POKEDEX: break;
+    case REWARD_RGBA:
+        if (!reward.width || !reward.height || reward.width > REWARD_SIDE ||
+            reward.height > REWARD_SIDE ||
+            size != offsetof(BwReward, pixels) + 4u * reward.width * reward.height) return 0;
+        break;
+    default: return 0;
+    }
+    reward_event = GAME_EVENT_Create(gs, NULL, run_reward, 4);
+    if (!reward_event) return 0;
+    reward_start = bw_input_frame_number();
+    reward_serial++;
+    GAMESYSTEM_SetEvent(gs, reward_event);
+    return 1;
+}
+
 int bw_lua_field_ready(void)
 {
     return scene_field() != NULL;
@@ -2272,6 +2384,28 @@ int bw_lua_starter(u32 owner, int open)
     if (!ev) return 0;
     starter.pending = 1;
     GAMESYSTEM_SetEvent(gs, ev);
+    return 1;
+}
+
+extern struct ZukanSave *ZUKAN_SAVE_SetDexObtained(struct ZukanSave *) __attribute__((weak));
+extern void ZUKAN_SAVE_RegisterCaught(struct ZukanSave *, void *) __attribute__((weak));
+
+int bw_lua_give_pokedex(void)
+{
+    if (!scene_field() || !g_game_data || !ZUKAN_SAVE_GetFromGameData ||
+        !ZUKAN_SAVE_SetDexObtained || !ZUKAN_SAVE_RegisterCaught || !live_member(0)) return 0;
+    struct ZukanSave *dex = ZUKAN_SAVE_GetFromGameData(live_game_data());
+    if (!dex || !live_event_work() || !ZONEDATA_SetEventFlag) return 0;
+
+    /* FIELD_MENU_GetLayoutType checks the party and Dex buttons separately. */
+    state_flag_set(0x961, 1);
+    state_flag_set(0x962, 1);
+    ZUKAN_SAVE_SetDexObtained(dex);
+    for (u32 slot = 0; slot < 6; ++slot) {
+        struct PokemonParam *mon = live_member(slot);
+        if (!mon) break;
+        ZUKAN_SAVE_RegisterCaught(dex, mon);
+    }
     return 1;
 }
 

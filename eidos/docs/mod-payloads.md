@@ -233,9 +233,9 @@ position, the facing from the step's input and the mode from the same, and
 it feeds the position and the facing into the field context.
 `trainer.spotted` carries the trainer that sees the player, the distance to
 it and the second trainer of a pair battle; a trainer that does not see the
-player leaves the payload empty. `npc.talk` carries the zone; the object and
-the script read 0, because the model in front of the player is what the
-bound search returns and the port does not run the search a second time.
+player leaves the payload empty. `npc.talk` fires only when the game's A-button
+search finds a target, including across counters. It carries the current
+`zone`, the target's `object_id` (zero is valid) and its event ID as `script_id`.
 `menu.build` carries the entries the menu shows, one bit per slot, read at
 the return of the menu's creation. `field.move` carries the move the game
 asks about; the user reads 0, because the Pokemon that uses the move is the

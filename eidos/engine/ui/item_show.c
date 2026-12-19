@@ -265,6 +265,20 @@ typedef struct Fitted {
 static Fitted g_fit[FIT_KEPT];
 static int g_fit_next;
 
+/* Lua reuses the same pixel buffer for successive custom sprites. */
+const UiImage *item_show_rgba(int w, int h, const u8 *pixels, u32 serial)
+{
+    static UiImage image;
+    static u32 last;
+    if (last != serial) {
+        for (int i = 0; i < FIT_KEPT; i++)
+            if (g_fit[i].src == &image) g_fit[i].src = NULL;
+        image = (UiImage){w, h, pixels};
+        last = serial;
+    }
+    return &image;
+}
+
 static const Fitted *fitted(const UiImage *im)
 {
     Fitted *f;

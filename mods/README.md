@@ -5,12 +5,15 @@ checkout. Eidos reloads the file when you save it.
 
 | Mod | Entry point | What to check |
 | --- | --- | --- |
-| Kanto | [New game](kanto/new-game.txt) | New games fly over Bourg Palette and start in the player's bedroom. See the [map project](../maps/README.md). |
-| Kanto Lab | [kanto-lab/main.lua](kanto-lab/main.lua) | Load with Kanto. Choose a starter at the lab (433) and battle Blue on the way out. Blue uses trainer class 103 and the [sprite sheet](../maps/plans/rival-blue.png) ripped by ChrisX698. |
-| Kanto Intro | [kanto-intro/main.lua](kanto-intro/main.lua) | First descent from the bedroom (431) to the house (430). Mom walks to the player, gives directions on No, then returns to the table. |
+| Kanto | [main.lua](kanto/main.lua) · [New game](kanto/new-game.txt) | New games fly over Bourg Palette and start in the player's bedroom. See the [map project](../maps/README.md). |
+| Kanto · Lab | [lab.lua](kanto/lab.lua) | Choose a starter at the lab (433) and battle Blue on the way out. Chen walks over to heal the team and returns to his desk before Blue leaves. Blue uses trainer class 103 and the [sprite sheet](../maps/plans/rival-blue.png) ripped by ChrisX698. |
+| Kanto · Intro | [intro.lua](kanto/intro.lua) | First descent from the bedroom (431) to the house (430). Mom walks to the player, gives directions on No, then returns to the table. |
+| Kanto · Parcel | [parcel.lua](kanto/parcel.lua) | Chen asks for the parcel after the starter choice. After either duel outcome, Blue leaves the lab permanently. At the Jadielle Pokémon Center (439), the player walks to the counter at (9, 16) before the seller hands over the parcel. Face Chen at the lab (433) and press A for directions or to trade the parcel for the National Pokédex. Key item 627 (Colis de Chen) copies item 459 and its icon. Chen takes one on delivery. |
 | NPC V2 | [npc-v2/main.lua](npc-v2/main.lua) | Two avatars, a blocked run, pause and resume, and a native guide |
 | Patrol | [patrol/main.lua](patrol/main.lua) | A looping guard who waits for blocked tiles to clear in zone 391 |
 | Session Clock | [session-clock/main.lua](session-clock/main.lua) | Session state and a UI overlay |
+
+Kanto loads one Lua module per scene. Register each module in [main.lua](kanto/main.lua), which owns the frame callback and save data. Use [Scene.run](kanto/scene.lua) to start one coroutine at a time. Calls to `Scene.message`, `Scene.ask`, `Scene.walk` and `Scene.reward` wait for completion. Route changes, a new game and loading a save cancel the current scene. Keep the JSON manifest alongside the map compiler’s generated text manifest. Eidos reads JSON first.
 
 ## Run the mods on macOS
 

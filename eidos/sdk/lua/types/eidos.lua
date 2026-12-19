@@ -38,6 +38,11 @@
 ---@field Session table<string, any> Flat scalar values survive hot reload.
 Mod = {}
 
+---Pause automatic source reloads while a coroutine owns a scene.
+---Manual reloads and unloading still take effect immediately.
+---@param defer boolean Pass false when the scene ends or is cancelled.
+function Mod.DeferReload(defer) end
+
 ---Register at load time. Return true to replace the original command.
 ---@param vm 'field'|'battle'
 ---@param opcode integer
