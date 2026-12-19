@@ -131,6 +131,25 @@ static int access_call(lua_State *L)
         id != LUA_POSITION && id != LUA_PLAYER_NAME)
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
+    case LUA_DEX_REGIONS: {
+        size_t used = 0;
+        luaL_checktype(L, 1, LUA_TTABLE);
+        lua_Integer count = luaL_len(L, 1);
+        luaL_argcheck(L, count > 0 && count <= 64, 1, "expected a list of regions");
+        for (lua_Integer i = 1; i <= count; ++i) {
+            size_t len;
+            lua_geti(L, 1, i);
+            luaL_checktype(L, -1, LUA_TSTRING);
+            const char *key = lua_tolstring(L, -1, &len);
+            luaL_argcheck(L, len && len < sizeof text - used && !memchr(key, 0, len), 1, "invalid region");
+            memcpy(text + used, key, len + 1);
+            used += len + 1;
+            lua_pop(L, 1);
+        }
+        bytes = text;
+        r.args[0] = used;
+        break;
+    }
     case LUA_ACTOR:
         for (int j = 0; j < 4; j++)
             r.args[j] = lua_isnoneornil(L, j+1) ? 0 : checked(L, j+1, 32, 0);
@@ -229,6 +248,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
+        {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1},
         {"ItemRemove", LUA_ITEM_REMOVE, -1},
@@ -282,6 +302,32 @@ static int service(lua_State *L)
         lua_pushinteger(L, r.result);
     }
     return 1;
+}
+
+static int publish_journal(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    size_t size;
+    const char *data = luaL_checklstring(L, 1, &size);
+    BwLuaRequest r = {.args = {size}};
+    if (!b->live || size > LUA_STORAGE_LIMIT || !bw_lua_service(b->slot, LUA_JOURNAL, &r, (char *)data))
+        return luaL_error(L, "cannot publish quest journal (limit 64 KiB)");
+    return 0;
+}
+
+static int register_quest(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    if (b->live || b->quest_update || b->count + 2 > (int)COUNT(b->hooks))
+        return luaL_error(L, "initialize one quest manager at load time");
+    for (int i = 1; i <= 3; i++) luaL_checktype(L, i, LUA_TFUNCTION);
+    for (int i = 0; i < 2; i++) {
+        lua_pushvalue(L, i + 1);
+        b->hooks[b->count++] = (BwLuaHook){-1, LUA_NPC_HIDE + i, luaL_ref(L, LUA_REGISTRYINDEX)};
+    }
+    lua_pushvalue(L, 3);
+    b->quest_update = luaL_ref(L, LUA_REGISTRYINDEX);
+    return 0;
 }
 
 static int subscribe(lua_State *L)
@@ -401,9 +447,26 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
     lua_pushcclosure(L, watch_zones, 1);
     lua_setfield(L, -2, "WatchZones");
     lua_getglobal(L, "setmetatable");
-    lua_call(L, 3, 2);
+    lua_call(L, 3, 3); /* Game, actor update, private field access */
+    lua_insert(L, -3);
     b->update = luaL_ref(L, LUA_REGISTRYINDEX);
-    lua_setfield(L, -2, "Game");
+    lua_setfield(L, -3, "Game");
+    static const char quest[] =
+#include "quest.inc"
+    ;
+    if (luaL_loadbufferx(L, quest, sizeof quest - 1, "@eidos/quest.lua", "t")) lua_error(L);
+    lua_pushlightuserdata(L, b);
+    lua_pushcclosure(L, register_quest, 1);
+    lua_rotate(L, -3, -1); /* quest chunk, register, field */
+    lua_pushlightuserdata(L, b);
+    lua_pushcclosure(L, publish_journal, 1);
+    static const char journal[] =
+#include "journal.inc"
+    ;
+    if (luaL_loadbufferx(L, journal, sizeof journal - 1, "@eidos/journal.lua", "t")) lua_error(L);
+    lua_call(L, 0, 1);
+    lua_call(L, 4, 1);
+    lua_setfield(L, -2, "Quest");
     lua_pushnil(L);
     lua_setglobal(L, "setmetatable");
 }
@@ -512,6 +575,12 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
                 int refuse = lua_isboolean(L, -1) ? lua_toboolean(L, -1) :
                              lua_isinteger(L, -1) && lua_tointeger(L, -1) == 1;
                 if (refuse && (!e || e->refusable)) result = 1;
+                /* Only one quest may consume the press. Public SDK events
+                 * still run every registered handler in load order. */
+                if (result && vm == -1 && key == LUA_NPC_INTERACT) {
+                    lua_pop(L, 1);
+                    return 1;
+                }
             }
             lua_pop(L, 1);
         }
@@ -521,6 +590,10 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
 
 int bw_lua_event(u32 kind, BwEvent *event)
 {
+    if (kind == LUA_NPC_HIDE || kind == LUA_NPC_INTERACT) {
+        if (event && event->size != sizeof(BwNpcTalk)) return 0;
+        return dispatch(-1, kind, &events[BW_EVENT_NPC_TALK], event);
+    }
     if (kind >= COUNT(events) || !events[kind].name ||
         (event && event->size != (u32)events[kind].size)) return 0;
     /* A save can replace the field without changing its zone number. */

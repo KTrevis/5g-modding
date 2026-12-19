@@ -57,6 +57,7 @@ function game.TakeStarterChoice()
     if choice and choice > 0 then return choice end
 end
 function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
+function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end
 function game.GivePokedex() return sdk.GivePokedex() == 1 end
 function game.HealParty() return sdk.HealParty() == 1 end
 
@@ -253,7 +254,7 @@ local function attach(id, op, key, dir, x, z)
     local status, token, object, facing, gx, gy, gz = sdk.Actor(op, key, dir, 0, x, z)
     if status ~= OK then return nil, reasons[status] end
     local a = {id=id, token=token, object=object, x=gx, y=gy, z=gz, dir=facing,
-               kind=op == NATIVE and "native" or "avatar", zone=sdk.Zone(), sprite=key}
+               kind=op == SPAWN and "avatar" or "native", zone=sdk.Zone(), sprite=key}
     actors[id] = a
     local ref = {}
     a.ref = ref
@@ -434,4 +435,13 @@ local function update(reset)
     if callback(zone) == false then entered = nil end
 end
 
-return game, update
+local PLAYER_IDLE, LOOKUP, SCENE = 10, 11, 12
+local field = {}
+function field.playerIdle() return sdk.Actor(PLAYER_IDLE) == OK end
+function field.position(id)
+    local status, _, _, dir, x, y, z = sdk.Actor(LOOKUP, id)
+    if status == OK then return {x=x, y=y, z=z, dir=dir} end
+    return nil, status == STALE and "absent" or "unavailable"
+end
+function field.control(name, id) return attach(name, SCENE, id) end
+return game, update, field

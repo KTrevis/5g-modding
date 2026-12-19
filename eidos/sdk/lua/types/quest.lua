@@ -1,0 +1,221 @@
+---@meta
+
+---@class EidosQuestState
+---@field fields table<string, 'boolean'|'number'|'string'> Flat, optional session keys.
+---@field decode? fun(bytes:string):table<string,any> Empty bytes mean a new game.
+---@field encode? fun(data:table<string,any>):string At most 65536 bytes.
+
+---@class EidosQuestTile
+---@field x integer
+---@field z integer
+---@field y? integer
+---@field dir? integer
+
+---@class EidosWalker
+local Walker = {}
+---@return EidosQuestTile? tile
+---@return string? reason 'absent' or 'unavailable'
+function Walker:position() end
+
+---Scene only. Z then X, no pathfinding. Stop adjacent to an actor.
+---@overload fun(self:EidosWalker, target:EidosWalker):boolean,string?
+---@param x integer Grid cell 0..32767.
+---@param z integer Grid cell 0..32767.
+---@return boolean reached
+---@return string? reason Includes 'blocked', 'absent', 'unavailable' and 'stale'.
+function Walker:walkTo(x, z) end
+
+---@class EidosQuestPlayer:EidosWalker
+local Player = {}
+---@param id integer Item ID.
+---@return boolean present
+function Player:hasItem(id) end
+---@param id integer Remove one item from the player's bag.
+---@return boolean removed
+function Player:handOverItem(id) end
+---@param id integer Item ID.
+---@param title? string Show a reward if supplied, 1..63 UTF-8 bytes.
+---@param caption? string Up to 63 UTF-8 bytes.
+---@param jingle? integer 1300..1330, or 0 for silence.
+---@return boolean added
+function Player:receiveItem(id, title, caption, jingle) end
+---@param national? boolean Also enable the National Dex.
+---@param title? string Show a reward if supplied, 1..63 UTF-8 bytes.
+---@param caption? string Up to 63 UTF-8 bytes.
+---@param jingle? integer 1300..1330, or 0 for silence.
+---@return boolean granted
+function Player:receivePokedex(national, title, caption, jingle) end
+---Scene only. Wait for the party to be healed.
+function Player:heal() end
+
+---@class EidosQuestNPC:EidosWalker
+local NPC = {}
+---@param predicate fun():boolean Non-yielding visibility check before spawn.
+function NPC:visibleWhen(predicate) end
+---@param callback fun() Scene started by A on this exact actor.
+---@param when? fun():boolean Non-yielding guard. False permits native interaction.
+function NPC:onTalk(callback, when) end
+---@param dir integer 0 up, 1 down, 2 left, 3 right.
+---@return boolean success
+---@return string? reason
+function NPC:face(dir) end
+---@param text string Scene dialogue, 1..512 UTF-8 bytes.
+function NPC:say(text) end
+---@param trainer integer Single trainer ID, starting at 1.
+---@param name string 1..48 UTF-8 bytes.
+---@param class? integer 1..104 or zero for the original.
+---@return integer outcome Compare with Mod.Game.OUTCOME_WIN.
+function NPC:battle(trainer, name, class) end
+
+---@class EidosQuestMap
+local Map = {}
+---@param id integer Native object ID, 0..32767.
+---@return EidosQuestNPC
+function Map:npc(id) end
+---@param callback fun(previous:integer?, reason:'route'|'load'|'new') Schedule scenes with run.
+function Map:onEnter(callback) end
+---@param callback fun(event:EidosPlayerStep) Tile changes outside active scenes. Excludes turns and arrival.
+function Map:onStep(callback) end
+
+---@class EidosQuest
+---@field player EidosQuestPlayer
+---@field data table<string,any> Available after state().
+local Quest = {}
+---@param spec EidosQuestState Declare once during initialization.
+---@return table<string,any>
+function Quest.state(spec) end
+---@param zone integer Map ID 0..65534.
+---@return EidosQuestMap
+function Quest.map(zone) end
+---@param callback fun() Once on the first ready field after load, reload or new game.
+function Quest.onReady(callback) end
+---@param name string Diagnostic name.
+---@param script fun() Runs on the ready field and can yield.
+---@return boolean started False while another scene runs.
+function Quest.run(name, script) end
+---@return string? name
+function Quest.active() end
+---Stop the current scene and release its movement lease.
+function Quest.cancel() end
+---@param text string Scene dialogue, 1..512 UTF-8 bytes.
+function Quest.say(text) end
+---@param text string Scene question, 1..512 UTF-8 bytes.
+---@return integer answer 1 yes, 0 no.
+function Quest.ask(text) end
+---@return integer slot Starter case choice, 1..3.
+function Quest.starter() end
+---@param sprite integer|'pokedex'|{species:integer}|EidosRewardPixels
+---@param title string 1..63 UTF-8 bytes.
+---@param caption? string Up to 63 UTF-8 bytes.
+---@param jingle? integer 1300..1330 or 0. Wait for animation and sound.
+function Quest.reward(sprite, title, caption, jingle) end
+
+---Initialize once at load time. Subsequent calls return the same manager.
+---@return EidosQuest
+function Mod.Quest() end
+
+---@alias EidosQuestPhase 'ACTIVE'|'REWARDED'
+---@alias EidosQuestStatus 'LOCKED'|'AVAILABLE'|'ACTIVE'|'COMPLETED'|'REWARDED'
+---@alias EidosObjectiveKind 'scene'|'chooseStarter'|'talkTo'|'visitMap'|'obtainItem'|'deliverItem'|'battleTrainer'|'defeatTrainer'|'catchPokemon'|'catchSpecies'|'obtainBadge'
+
+---@class EidosQuestGift
+---@field item integer One item, granted only if missing.
+---@field title? string Enables the reward animation.
+---@field caption? string
+---@field jingle? integer 1300..1330 or 0.
+
+---@class EidosQuestReward
+---@field kind 'pokedex'|'item'
+---@field item? integer Required for item rewards.
+---@field count? integer Positive item quantity, default 1.
+---@field national? boolean Enable the National Dex.
+---@field title? string Enables the reward animation.
+---@field caption? string
+---@field jingle? integer 1300..1330 or 0.
+
+---@class EidosQuestStart
+---@field zone? integer Map entry unless step is specified. Exclusive with npc.
+---@field from? integer Require this previous zone.
+---@field step? fun(event:EidosPlayerStep):boolean Non-yielding tile filter.
+---@field npc? EidosQuestNPC Start on A.
+---@field scene? fun():any Return false to abort or a result for write.
+---@field give? EidosQuestGift
+---@field full? string[] Failed gift.
+---@field dialogue? string[] Before gift animation.
+---@field after? string[] After gift animation.
+---@field onStarted? fun() Scene after committing progress.
+
+---@class EidosObjective
+---@field id string Stable within this quest.
+---@field kind EidosObjectiveKind
+---@field text string Journal label.
+---@field count? integer Positive target, default 1.
+---@field item? integer For obtainItem and deliverItem.
+---@field npc? EidosQuestNPC Required for talkTo.
+---@field zone? integer Required for visitMap.
+---@field trainer? integer For trainer battles.
+---@field species? integer Required for catchPokemon.
+---@field badge? integer Required for obtainBadge.
+---@field dialogue? string[] For talkTo.
+
+---@class EidosQuestDefinition
+---@field id string Stable save key, letters, digits, underscores and hyphens.
+---@field title string
+---@field description? string Journal summary.
+---@field requires? string[] All listed quests must be rewarded.
+---@field start EidosQuestStart
+---@field objectives EidosObjective[] Nonempty. All objectives are required.
+---@field turnIn? EidosQuestNPC Required for deliveries and rewards.
+---@field remindWhen? fun():boolean Allow a reminder while locked.
+---@field missing? string[] Opt into restoring a missing start gift at turn-in. Shown if the bag is full.
+---@field incomplete? string[] Reminder at the turn-in NPC.
+---@field beforeTurnIn? fun() Scene before handover.
+---@field complete? string[] Before granting the reward.
+---@field reward? EidosQuestReward
+---@field failure? string[] Grant or consumption failed.
+---@field granted? string[] After commit, before animation.
+---@field after? string[] After animation.
+---@field read? fun():EidosQuestPhase? Legacy phase accessor, non-yielding.
+---@field write? fun(phase:EidosQuestPhase,result:any) Legacy phase setter, non-yielding.
+
+---@class EidosJournalObjective
+---@field id string
+---@field text string
+---@field kind EidosObjectiveKind
+---@field current integer
+---@field total integer
+---@field zone? integer
+---@field npc? integer
+---@field item? integer
+---@field trainer? integer
+---@field species? integer
+---@field badge? integer
+
+---@class EidosJournalEntry
+---@field id string
+---@field title string
+---@field description? string
+---@field status EidosQuestStatus
+---@field objectives EidosJournalObjective[]
+---@field startZone integer
+---@field startNpc? integer
+---@field turnInZone? integer
+---@field turnInNpc? integer
+---@field reward? EidosQuestReward
+
+---@param definition EidosQuestDefinition Declare at load time before register().
+function Quest.define(definition) end
+---Validate dependencies, initialize persistence and bind triggers once at load time.
+---Publishes unlocked quests to the one-screen X menu on open (64 KiB per mod).
+function Quest.register() end
+---@param id string
+---@return EidosQuestStatus status
+function Quest.status(id) end
+---@param id string
+---@return fun():boolean predicate True after the reward is committed.
+function Quest.completed(id) end
+---@param id string
+---@return fun():boolean predicate True until the reward is committed.
+function Quest.notCompleted(id) end
+---@return EidosJournalEntry[] entries Detached snapshots in declaration order, excluding locked quests.
+function Quest.journal() end

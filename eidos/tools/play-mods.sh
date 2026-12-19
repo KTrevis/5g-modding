@@ -3,12 +3,12 @@
 set -eu
 mods=$1
 shift
-game=${GAME:-"$PWD/eidos/build-play/run/host/eidos"}
-if [ -z "${GAME:-}" ] && [ ! -x "$game" ]; then
-    game="$PWD/eidos/build-npc/host/eidos"
+game=${GAME:-}
+if [ -z "$game" ]; then
+    game=$(python3 ./eidos/tools/play_build.py)
 fi
 data=${DATA:-"$HOME/Library/Application Support/eidos/extract/data"}
-[ -x "$game" ] || { echo "Compile Eidos dans ce worktree ou définis GAME." >&2; exit 1; }
+[ -x "$game" ] || { echo "Exécutable Eidos introuvable ou non exécutable : $game" >&2; exit 1; }
 if [ -n "${SAVE:-}" ]; then
     # An explicit demo save is always disposable.
     profile=$(mktemp -d "${TMPDIR:-/tmp}/eidos-mods.XXXXXX")

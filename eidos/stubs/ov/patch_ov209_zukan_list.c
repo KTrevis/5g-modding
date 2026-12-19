@@ -1,7 +1,15 @@
 /*
- * patches: src/game/ov209/zukan_list.c ZUKAN_LIST_CreateFrameList ZUKAN_LIST_DeleteFrameList ZUKAN_LIST_FrameListMoveCallback
+ * patches: src/game/ov209/zukan_list.c ZUKAN_LIST_HandleTouchInput ZUKAN_LIST_CreateFrameList ZUKAN_LIST_DeleteFrameList ZUKAN_LIST_FrameListMoveCallback
  *
  * symbols:
+ *   UI_GetInputMode 0x020355C4 arm
+ *   UI_SetInputMode 0x020355D8 arm
+ *   ZUKAN_SAVE_GetDexObtained 0x0200CA54 thumb
+ *   ZUKAN_SAVE_IsNationalDexEnabled 0x0200CA38 thumb
+ *   FRAME_LIST_HideCursor 0x021B941C thumb ov067
+ *   FRAME_LIST_ShowCursor 0x021B940C thumb ov067
+ *   TOUCHPANEL_HitTrg 0x02035C08 arm
+ *   KEY_GetTrg 0x020362DC arm
  *   gZukanListFrameListParams 0x021BE7AC data ov209
  *   gSpeciesNameBank 0x020A7370 data
  *   ARC_TOOL_CreateHandle 0x020490F4 arm
@@ -38,9 +46,7 @@
  * DS ones: pointers are four bytes in every build that runs the overlays.
  */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
+#include "dex_data.h"
 
 struct ZukanList;
 struct ZukanSave;
@@ -209,4 +215,47 @@ void ZUKAN_LIST_FrameListMoveCallback(struct ZukanList *p, int index, unsigned c
     if ((itemValue & 0xF0000000) >> 28) {
         ZUKAN_LIST_ShowSpeciesActor(p, (u16)speciesId, (int)position, mode);
     }
+}
+
+u32 UI_GetInputMode(void);
+void UI_SetInputMode(u32 mode);
+u32 ZUKAN_SAVE_GetDexObtained(struct ZukanSave *save);
+u32 ZUKAN_SAVE_IsNationalDexEnabled(struct ZukanSave *save);
+void FRAME_LIST_HideCursor(struct FrameList *list);
+void FRAME_LIST_ShowCursor(struct FrameList *list);
+int TOUCHPANEL_HitTrg(void *table);
+u32 KEY_GetTrg(void);
+
+/* Keep the game's key priority, touch targets and list transition.
+ * Action 9 rebuilds the list, including its numbering and search table. */
+int ZUKAN_LIST_HandleTouchInput(struct ZukanList *p)
+{
+    void *args = L_ARGS(p);
+    struct ZukanSave *save = A_SAVE(args);
+    int hit = TOUCHPANEL_HitTrg((void *)0x021BEAE0);
+    int touch = hit != -1;
+    if (!touch) {
+        u32 keys = KEY_GetTrg();
+        if (keys & 2) hit = 12;
+        else if (keys & 0x400) hit = 11;
+        else if ((keys & 8) && ZUKAN_SAVE_GetDexObtained(save)) hit = 8;
+        else if (keys & 4) hit = 9;
+        else if (keys & 0x800) hit = 10;
+        else return -1;
+    }
+    if (hit == 8 && !ZUKAN_SAVE_GetDexObtained(save)) return -1;
+    if ((hit == 9 || hit == 10) && W_U16(args, 0x08) == 1) return -1;
+    if (hit == 9) {
+        if (bw_dex_region_title()) {
+            if (!bw_dex_can_cycle()) return -1;
+            bw_dex_cycle();
+        } else if (!ZUKAN_SAVE_IsNationalDexEnabled(save)) return -1;
+    }
+    int change = hit == 10 && UI_GetInputMode() != (u32)touch;
+    UI_SetInputMode(touch);
+    if (change) {
+        if (touch) FRAME_LIST_HideCursor(L_FRAMELIST(p));
+        else FRAME_LIST_ShowCursor(L_FRAMELIST(p));
+    }
+    return hit;
 }

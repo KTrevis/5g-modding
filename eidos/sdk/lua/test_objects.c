@@ -10,7 +10,7 @@
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 static u32 pid = 123, hp = 42, level = 8, money = 300, quantity = 1;
-static int sent, asked, released, done, holds;
+static int sent, asked, released, done, holds, published;
 static u32 one(void) { return 1; }
 static int party(u32 slot, BwMonRef *out)
 {
@@ -87,9 +87,28 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_DEX_REGIONS:
+        CHECK(r->args[0] == 12 && !memcmp(bytes, "kanto\0unova", 12));
+        r->result = 1;
+        return 1;
     case LUA_TELEPORT:
         r->result = r->args[0] == 473 ? 1 : r->args[0] == 455 ? 0 : -1;
         return 1;
+    case LUA_JOURNAL: {
+        static const char row[] = "À suivre\0Terminées\0"
+            "Aucune quête à suivre pour le moment.\0Aucune quête terminée pour le moment.\0"
+            "current\0Disponible\0" "94EE18\0Survey\0"
+            "TSurvey\037DGo outside\037HOBJECTIFS\037O0/2  Walk\037I9\037RRÉCOMPENSE\037OGift";
+        if (!r->args[0]) { published = 0; return 1; }
+        CHECK(!strcmp(bytes, "JOURNAL"));
+        const char *title = bytes + strlen(bytes) + 1;
+        CHECK(!strcmp(title, "Journal de quêtes"));
+        const char *icon = title + strlen(title) + 1;
+        CHECK(strlen(icon) == 22 * 24);
+        CHECK(r->args[0] == icon + strlen(icon) + 1 - bytes + sizeof row && !memcmp(icon + strlen(icon) + 1, row, sizeof row));
+        published++;
+        return 1;
+    }
     case LUA_SHOW_REWARD: {
         const BwReward *reward = (const BwReward *)bytes;
         CHECK(!strcmp(reward->title, "Gift"));
@@ -144,6 +163,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
+        if (op == ACTOR_LOOKUP) {
+            CHECK(k == 12);
+            r->result = field_busy ? ACTOR_BUSY : empty_zone ? ACTOR_STALE : ACTOR_OK;
+            return 1;
+        }
         if (op == ACTOR_DESPAWN_NATIVE) {
             CHECK(k == 12);
             r->result = field_busy ? ACTOR_BUSY : ACTOR_OK;
@@ -234,6 +258,7 @@ int main(void)
           "  Game.HoldDirections(3)\n"
           "  assert(Game.FieldReady() and Game.OpenStarterCase())\n"
           "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty() and Game.GivePokedex())\n"
+          "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.AddPartyMember(25, 20))\n"
           "  mon.level = 50; mon.hp = 17; p.money = 5000\n"
@@ -434,6 +459,50 @@ int main(void)
     bw_lua_tick();
     CHECK(done == 1 && !bw_lua_error(0));
     bw_lua_stop(0);
+    /* The private hooks use the same bridge as the game. A second search
+     * during a conversation consumes A without queuing a second script. */
+    f = fopen("main.lua", "wb");
+    CHECK(f);
+    fputs("local Q=Mod.Quest()\n"
+          "assert(Q==Mod.Quest())\n"
+          "Q.state{fields={won='boolean',n='number',parcel='string'}}\n"
+          "Q.define{id='survey',title='Survey',description='Go outside',start={zone=5},\n"
+          " objectives={{id='walk',kind='obtainItem',item=8,count=2,text='Walk'}},\n"
+          " turnIn=Q.map(5):npc(1),reward={kind='item',item=9,title='Gift'},\n"
+          " read=function() end,write=function() end}\n"
+          "Q.register()\n"
+          "local lab=Q.map(391)\n"
+          "lab:npc(12):visibleWhen(function() return false end)\n"
+          "lab:npc(0):onTalk(function() Q.say('Hello'); Mod.GetString('done') end)\n"
+          "Mod.OnFrame(function() Mod.Session.frames=(Mod.Session.frames or 0)+1 end)", f);
+    CHECK(!fclose(f));
+    stored = done = sent = 0;
+    bw_lua_tick();
+    CHECK(bw_lua_eval(0, "local d=Mod.Quest().data; d.won=false; d.n=3; d.parcel='a:b'"));
+    bw_lua_event(BW_EVENT_SAVE_BEGIN, &begin.h);
+    CHECK(stored > 2);
+    CHECK(bw_lua_eval(0, "local d=Mod.Quest().data; d.won=true; d.n=nil; d.parcel=''"));
+    bw_lua_event(BW_EVENT_SAVE_LOAD, &load.h);
+    CHECK(bw_lua_eval(0, "local d=Mod.Quest().data; assert(d.won==false and d.n==3 and d.parcel=='a:b')"));
+    BwNpcTalk talk = {.h={sizeof talk, LUA_NPC_HIDE}, .zone=391, .object_id=12};
+    CHECK(bw_lua_event(LUA_NPC_HIDE, &talk.h));
+    talk.object_id = 0;
+    CHECK(!bw_lua_event(LUA_NPC_HIDE, &talk.h));
+    talk.zone++;
+    CHECK(!bw_lua_event(LUA_NPC_INTERACT, &talk.h));
+    talk.zone--;
+    CHECK(bw_lua_event(LUA_NPC_INTERACT, &talk.h));
+    CHECK(bw_lua_event(LUA_NPC_INTERACT, &talk.h));
+    bw_lua_tick();
+    CHECK(sent == 1 && !done);
+    BwMenuOpen menu = {.h={sizeof menu, BW_EVENT_MENU_OPEN}};
+    CHECK(bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h) && !published);
+    bw_lua_tick();
+    CHECK(sent == 1 && done == 1 && !bw_lua_error(0));
+    CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h) && published == 1);
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.frames==3 and not Mod.Quest().active())"));
+    bw_lua_stop(0);
+    CHECK(!published);
     CHECK(!remove("main.lua"));
     return 0;
 }

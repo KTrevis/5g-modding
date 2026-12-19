@@ -324,6 +324,7 @@ typedef struct BwModLoaderMod {
     char          path[BW_MOD_LOADER_PATH_MAX];
     char          lua_path[BW_MOD_LOADER_PATH_MAX];
     u64           lua_generation;
+    char         *journal;
     char          root[BW_MOD_LOADER_PATH_MAX];   /* the mod's folder (v6: its memory layer) */
     void         *manifest;   /* the manifest record (the loader keeps it) */
     void         *library;     /* the handle: HMODULE or a dlopen handle */
@@ -1110,8 +1111,14 @@ static void loader_services(BwModLoaderMod *m)
 
 #ifdef EIDOS_LUA
 #include "lua/access.h"
+#include "dex_data.h"
 #include "lua/actors.h"
 #include "input.h"
+
+const char *bw_lua_journal(u32 slot)
+{
+    return slot < BW_MOD_LOADER_MAX ? g_mods[slot].journal : NULL;
+}
 
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
@@ -1134,9 +1141,31 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_field_ready();
         return 1;
     }
+    case LUA_JOURNAL: {
+        /* Seven header fields, five per row and a final empty group sentinel. */
+        size_t n = (size_t)r->args[0], fields = 0;
+        free(m->journal);
+        m->journal = NULL;
+        if (!n) return 1;
+        if (!bytes || n > LUA_STORAGE_LIMIT || bytes[n - 1]) return 0;
+        for (size_t i = 0; i < n; ++i) fields += bytes[i] == 0;
+        if (fields < 12 || (fields - 7) % 5) return 0;
+        char *data = malloc(n + 1);
+        if (!data) return 0;
+        memcpy(data, bytes, n);
+        data[n] = 0;
+        m->journal = data;
+        return 1;
+    }
     case LUA_SHOW_REWARD: {
         extern int bw_lua_show_reward(const char *, size_t);
         r->result = bw_lua_show_reward(bytes, (size_t)r->args[0]);
+        return 1;
+    }
+    case LUA_DEX_REGIONS: {
+        extern int bw_lua_field_ready(void);
+        r->result = bw_lua_field_ready() && (u64)r->args[0] <= LUA_TEXT_CAP &&
+                    bw_dex_set_regions(bytes, (u32)r->args[0]);
         return 1;
     }
     case LUA_GIVE_POKEDEX: {
@@ -1520,6 +1549,8 @@ static void loader_stop(BwModLoaderMod *m)
 
 #ifdef EIDOS_LUA
     bw_lua_stop(m->slot);
+    free(m->journal);
+    m->journal = NULL;
     bw_lua_actors_clear(m->slot);
 #endif
     /* 1. the slots the mod installed go back to their originals.  The

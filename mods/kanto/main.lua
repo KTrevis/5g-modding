@@ -1,37 +1,36 @@
-local state = Mod.Session
+local Q = Mod.Quest()
 
-local function load(saved)
-    -- Keep the old kanto-lab namespace. A starter implies Mom's intro is over.
-    local intro, lab = saved:match("^([01]):(.*)$")
-    if not intro then
-        intro, lab = saved ~= "" and "1" or "0", saved
-    end
-    state.momIntroCompleted = intro == "1"
-    state.starterChoice1g = tonumber(lab)
-    state.chenParcel = (lab == "carrying" or lab == "delivered") and lab or nil
-    state.blueBattleCompleted = lab == "done" or lab == "waiting" or state.chenParcel ~= nil
-end
+-- Keep the kanto-lab namespace and its compact wire format.
+Q.state({
+    fields = {
+        momIntroCompleted = "boolean", starterChoice1g = "number",
+        blueBattleCompleted = "boolean", chenParcel = "string",
+    },
+    decode = function(saved)
+        local intro, lab = saved:match("^([01]):(.*)$")
+        if not intro then intro, lab = saved ~= "" and "1" or "0", saved end
+        local parcel = (lab == "carrying" or lab == "delivered") and lab or nil
+        return {
+            momIntroCompleted = intro == "1",
+            starterChoice1g = tonumber(lab),
+            chenParcel = parcel,
+            blueBattleCompleted = lab == "done" or lab == "waiting" or parcel ~= nil,
+        }
+    end,
+    encode = function(state)
+        local lab = state.chenParcel or (state.blueBattleCompleted and "done")
+            or tostring(state.starterChoice1g or "")
+        return (state.momIntroCompleted and "1:" or "0:") .. lab
+    end,
+})
 
-local function restore()
-    load(Mod.Storage.Load() or "")
-end
-
-if state.blueBattleCompleted == nil then restore() end
-Mod.On("save.load", restore)
-Mod.On("game.new", function() load("") end)
-Mod.On("save.begin", function()
-    local intro = state.momIntroCompleted and "1" or "0"
-    local lab = state.chenParcel or (state.blueBattleCompleted and "done")
-        or tostring(state.starterChoice1g or "")
-    Mod.Storage.Store(intro .. ":" .. lab)
+-- Restore the regional catalog even for older saves with the National Dex.
+Q.onReady(function()
+    assert(Mod.Game.SetPokedexRegions({"kanto"}))
 end)
 
-local Scene = require("scene")
 require("intro")
-local checkLab = require("lab")
-local checkBag = require("parcel")
-Mod.OnFrame(function()
-    checkLab()
-    checkBag()
-    Scene.update()
-end)
+require("starter")
+require("blue")
+require("parcel")
+Q.register()

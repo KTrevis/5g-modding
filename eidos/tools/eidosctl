@@ -139,6 +139,7 @@ def wait(check):
 
 
 def start(args):
+    global deadline
     with (LOCAL / "session.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     # Automated sessions and their checkpoints must never overwrite ./play's profile.
@@ -149,6 +150,15 @@ def start(args):
             cwd=ROOT, text=True).strip()
         env["SAVE"] = str(Path(common).parent / "eidos/build-play/profile/saves/pokeblack.sav")
     with LOG.open("wb") as log:
+        # A first build can take minutes. Start the session timeout when the
+        # executable is ready, and keep compiler output out of the JSON stream.
+        if not env.get("GAME"):
+            result = subprocess.run([sys.executable, HERE / "play_build.py"], cwd=ROOT,
+                                    stdout=subprocess.PIPE, stderr=log, text=True)
+            if result.returncode:
+                raise RuntimeError(f"build failed, see {LOG}")
+            env["GAME"] = result.stdout.rstrip("\n")
+            deadline = time.monotonic() + args.timeout
         proc = subprocess.Popen([sys.executable, __file__, *(["--visible"] if args.visible else []),
                                  "_serve", *args.params], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
                                 stdout=log, stderr=log, start_new_session=True)

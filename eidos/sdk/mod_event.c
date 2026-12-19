@@ -46,9 +46,30 @@
  * part of the mod ABI.
  */
 #include "mod_event.h"
-#ifdef EIDOS_LUA
 #include "lua/game.h"
+
+/* Called while constructing the field and immediately after an A-button
+ * target search. Keep the original npc.talk refusal semantics for old mods. */
+static int quest_npc(unsigned kind, int zone, unsigned object)
+{
+#ifdef EIDOS_LUA
+    BwNpcTalk event = { .h = {sizeof event, kind}, .zone = (u16)zone, .object_id = (u16)object };
+    return bw_lua_event(kind, &event.h);
+#else
+    (void)kind; (void)zone; (void)object;
+    return 0;
 #endif
+}
+
+int eidos_npc_hidden(int zone, unsigned object)
+{
+    return quest_npc(LUA_NPC_HIDE, zone, object);
+}
+
+int eidos_npc_interact(int zone, unsigned object)
+{
+    return quest_npc(LUA_NPC_INTERACT, zone, object);
+}
 
 #include <stdio.h>
 #include <stdlib.h>

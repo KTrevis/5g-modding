@@ -16,6 +16,9 @@ It takes a single snapshot. Run the preview test again after editing.
 The host polls scripts on its frame tick. The SDK-only option is
 `-DEIDOS_LUA=ON` without `EIDOS_LUA_UI`. It needs no Yoga.
 
+For map-scoped NPCs, dialogue, walking, rewards, battles and persistent
+state, see [Lua quests](../../docs/lua-quests.md).
+
 ## Validate a mod without the game
 
 After building `lua_ui_preview` above, install `uv` and `lua-language-server`

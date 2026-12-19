@@ -34,6 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+extern int eidos_npc_hidden(int zone, unsigned object);
 #include "port.h"
 #include "types.h"
 
@@ -328,7 +329,8 @@ static void add_zone(int zone, int px, int pz, void *matrix, void *eventWork, in
         void *m;
 
         if (!grid_placed(h) || !near(x, z, px, pz, ADD_X, ADD_Z) || copy_of(zone, (int)rd16(h)) != NULL
-            || ov010_MAP_MATRIX_GetZoneIdByPos(matrix, fx(x), fx(z)) != zone || !there(h, eventWork)) {
+            || ov010_MAP_MATRIX_GetZoneIdByPos(matrix, fx(x), fx(z)) != zone || !there(h, eventWork)
+            || eidos_npc_hidden(zone, rd16(h))) {
             continue;
         }
         if (g_steps > FADE_STEPS) {
@@ -512,7 +514,7 @@ int eidos_zone_people_arrive(void *sys, const void *headers, int zone, int count
         Copy *c = copy_of(zone, (int)rd16(h));
         void *m = c != NULL ? person(c) : NULL;
 
-        if (!there(h, eventWork)) {
+        if (!there(h, eventWork) || eidos_npc_hidden(zone, rd16(h))) {
             if (c != NULL) {
                 trace("zone %d's person %d is not there any more", zone, c->orig, 0, 0);
                 drop_copy(c);

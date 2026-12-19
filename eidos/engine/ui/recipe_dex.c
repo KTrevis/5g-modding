@@ -161,7 +161,7 @@ static int dex_number(void *save, int species, int fallback)
     if (save == NULL || ZUKAN_SAVE_GetViewMode == NULL || species <= 0) {
         return fallback;
     }
-    if (ZUKAN_SAVE_GetViewMode(save) != 0) {
+    if (!bw_dex_region_title() && ZUKAN_SAVE_GetViewMode(save) != 0) {
         return species;
     }
     n = bw_dex_regional((u32)species);
@@ -172,7 +172,7 @@ static int dex_number(void *save, int species, int fallback)
  * the list's head and its completion rule follow it). */
 static int dex_national(const DexNow *v)
 {
-    return v->save != NULL && ZUKAN_SAVE_GetViewMode != NULL && ZUKAN_SAVE_GetViewMode(v->save) == 1;
+    return !bw_dex_region_title() && v->save != NULL && ZUKAN_SAVE_GetViewMode != NULL && ZUKAN_SAVE_GetViewMode(v->save) == 1;
 }
 
 /* The Pokedex wrapper proc and its child, or NULL.  *child_overlay is the
@@ -957,7 +957,12 @@ static void run_list(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         seen += s != 0;
         own += s == 2;
     }
-    snprintf(right, sizeof(right), ui_trf("SEEN %d  OWN %d"), seen, own);
+    if (bw_dex_region_title() && !v->mode)
+        snprintf(right, sizeof right, "VUS %d   CAPTURÉS %d/%d", seen, own, v->count);
+    else if (bw_dex_region_title())
+        snprintf(right, sizeof right, "VUS %d   CAPTURÉS %d", seen, own);
+    else
+        snprintf(right, sizeof(right), ui_trf("SEEN %d  OWN %d"), seen, own);
     dex_layout(c, &L);
     if (L.dev) {
         /* a device that shows the counts itself (none on the list's head
@@ -998,8 +1003,10 @@ static void run_list(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         char head[64], found[64];
         const char *t = ui_game_text(2, DEX_LIST_BANK, dex_national(v) ? DEX_LIST_NATIONAL : DEX_LIST_UNOVA);
 
+        if (bw_dex_region_title()) t = bw_dex_region_title();
         snprintf(head, sizeof head, "%s", t != NULL && t[0] != '\0' ? t : ui_tr("POK\xC3\x89" "DEX"));
         t = v->mode == 1 ? ui_game_text(2, DEX_LIST_BANK, DEX_LIST_RESULTS) : "";
+        if (v->mode == 1 && bw_dex_region_title()) t = "RÉSULTATS";
         snprintf(found, sizeof found, "%s", t != NULL ? t : "");
         dex_modal_titled(c, &L, head, L.dev && found[0] == '\0' ? head : found, right);
     }
@@ -1137,8 +1144,10 @@ static void run_list(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         ZUKAN_SAVE_GetDexObtained(v->save) != 0) {
         hints[nh++] = (DexHint){ "START", "Search", 0, 35, 179 };
     }
-    if (v->save != NULL && ZUKAN_SAVE_IsNationalDexEnabled != NULL &&
-        ZUKAN_SAVE_IsNationalDexEnabled(v->save) != 0 && v->mode == 0) {
+    if (v->mode == 0 && bw_dex_can_cycle()) {
+        hints[nh++] = (DexHint){ "SELECT", "Région", 0, 103, 179 };
+    } else if (!bw_dex_region_title() && v->save != NULL && ZUKAN_SAVE_IsNationalDexEnabled != NULL &&
+               ZUKAN_SAVE_IsNationalDexEnabled(v->save) != 0 && v->mode == 0) {
         hints[nh++] = (DexHint){ "SELECT", "Order", 0, 103, 179 };
     }
     dex_hints(c, hints, nh);
@@ -1677,7 +1686,10 @@ static void run_entry(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         run_entry_dev(c, view, in, v, &L);
         return;
     }
-    dex_modal(c, &L, ui_tr("ENTRY"), right);
+    if (bw_dex_region_title() && !L.dev)
+        dex_modal_titled(c, &L, bw_dex_region_title(), "FICHE", right);
+    else
+        dex_modal(c, &L, ui_tr("ENTRY"), right);
 
     lw = iclamp(L.bw * 2 / 5, 130, L.bw - 120);
     dex_species_panel(c, v, L.bx, L.by, lw, L.bh, v->species, v->number, state);
@@ -1807,6 +1819,11 @@ static void run_splash(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
     dex_modal(c, &L, "", "");
     ui_text(c, L.bx + (L.bw - ui_text_w(ui_tr("POK\xC3\x89" "DEX"), UI_FONT_LARGE) * 3) / 2,
             L.by + L.bh / 2 - 22, ui_tr("POK\xC3\x89" "DEX"), UI_DEX, UI_DEX3, UI_FONT_LARGE, 3);
+    if (bw_dex_region_name()) {
+        const char *title = bw_dex_region_name();
+        ui_text(c, L.bx + (L.bw - ui_text_w(title, UI_FONT_MEDIUM)) / 2,
+                L.by + L.bh / 2 + 28, title, UI_WHITE, UI_DEX3, UI_FONT_MEDIUM, 1);
+    }
     all.x = 0; all.y = 0; all.w = c->canvas->w; all.h = c->canvas->h - ui_bar_h(c);
     if (v->kind == DEX_SPLASH && (eidos_ui_hit(all) & EIDOS_UI_CLICK)) {
         eidos_ui_tap(128, 96, 3);
@@ -1980,7 +1997,11 @@ static void run_search(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
     view->hold_world = 1;
     view->hide_2d = 1;
     dex_layout(c, &L);
-    dex_modal(c, &L, L.dev ? NULL : "", "");
+    const char *region = bw_dex_region_title();
+    if (region)
+        dex_modal_titled(c, &L, region, L.dev ? NULL : "RECHERCHE", "");
+    else
+        dex_modal(c, &L, L.dev ? NULL : "", "");
     if (L.dev) {
         /* the device: the game's title on the second screen's head; on the
          * first a search glass and the game's prompt */
@@ -1991,7 +2012,9 @@ static void run_search(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         int pw2 = 0, ph2 = 0;
 
         (void)ui_app_window(c, "dex-head", &hx, &hy, &hw, &hh);
-        if (ui_letters(NULL, zs_win(sw, 0), 0, 0, 0, 0, &bw, &bh)) {
+        if (region) {
+            ui_header(c, L.s2.x, L.s2.y, L.s2.w, region, "", "", UI_DEX);
+        } else if (ui_letters(NULL, zs_win(sw, 0), 0, 0, 0, 0, &bw, &bh)) {
             ui_letters(c, zs_win(sw, 0), L.s2.x + 6, L.s2.y + (24 - bh) / 2, UI_WHITE, UI_DEX3, NULL, NULL);
         }
         ui_ellipse(c, gx - r - 3, gy - r - 3, 2 * r + 6, 2 * r + 6, UI_RAW(0x101010u), UI_NONE, 255);
@@ -2020,7 +2043,7 @@ static void run_search(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
                 ui_letters(c, pwin, L.s1.x + (L.s1.w - pw2) / 2, gy + 2 * r + 14, UI_WHITE, UI_EDGE, NULL, NULL);
             }
         }
-    } else if (ui_letters(NULL, zs_win(sw, 0), 0, 0, 0, 0, &bw, &bh)) {
+    } else if (!region && ui_letters(NULL, zs_win(sw, 0), 0, 0, 0, 0, &bw, &bh)) {
         /* the game's title where the header's sub-title goes */
         ui_letters(c, zs_win(sw, 0), L.mx + 80, L.my + 8, UI_WHITE, UI_DEX3, NULL, NULL);
     }
@@ -2359,7 +2382,7 @@ static void dex_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
  * whatever the save says of it yet. */
 static void reg_counts(const DexNow *v, int species, int owned, int *seen, int *own, int *part, int *whole)
 {
-    int national = v->save != NULL && ZUKAN_SAVE_GetViewMode != NULL && ZUKAN_SAVE_GetViewMode(v->save) != 0;
+    int national = dex_national(v);
     int sp;
 
     *seen = *own = *part = *whole = 0;

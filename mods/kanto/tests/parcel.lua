@@ -1,14 +1,17 @@
 -- Run from the repository root with lua mods/kanto/tests/parcel.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, state = {}, {}
-local centerPos, blocked, busy
+local centerPos, blocked, busy, dexFailure, speed
 local zone, saved, grants, ready = 433, "", 0, true
 local rewards, messages = {}, {}
 local choice, fighting, asking, deferred
 local mom = {x = 9, z = 6}
 function mom:Inspect() return self end
-function mom:Play()
-    self.state = "playing"
+function mom:Play(steps)
+    for _, step in ipairs(steps) do
+        self.x, self.z = self.x + step.dx * step.count, self.z + step.dz * step.count
+    end
+    self.state = self.z == 3 and "playing" or "done"
     return true
 end
 function mom:Face(dir) self.dir = dir end
@@ -32,7 +35,7 @@ local function labActor(x, z)
     function actor:Stop() end
     function actor:Despawn()
         assert(self == rival and zone == 433 and state.blueBattleCompleted and not fighting)
-        if state.activeScene == "blue" then
+        if self.z == 12 then
             assert(self.z == 12 and self.x >= 6 and self.x <= 8)
             exits = exits + 1
         else
@@ -60,7 +63,9 @@ function bag:Remove(id)
     self[id] = self[id] - 1
     return true
 end
+local tick, hidden
 local function emit(name, event)
+    if name == "frame" then return tick() end
     for _, handler in ipairs(hooks[name]) do
         if handler(event) then return true end
     end
@@ -82,12 +87,11 @@ local function yes() return true end
 Mod = {
     Session = state,
     DeferReload = function(value) deferred = value end,
-    Storage = { Load = function() return saved end, Store = function(s) saved = s end },
+    Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
     On = function(name, handler)
         hooks[name] = hooks[name] or {}
         table.insert(hooks[name], handler)
     end,
-    OnFrame = function(handler) assert(not hooks.frame) hooks.frame = {handler} end,
     Game = {
         ShowReward = function(sprite, title, caption, jingle)
             assert(jingle == 1303)
@@ -118,7 +122,7 @@ Mod = {
         end,
         Ask = function() asking = true return 42 end,
         DespawnNPC = function(id)
-            assert(id == 1 and ready and zone == 433 and not state.activeScene)
+            assert(id == 1 and ready and zone == 433 and not Mod.Quest().active())
             if busy then return false, "busy" end
             if not rival then return false, "stale" end
             return rival:Despawn()
@@ -142,7 +146,7 @@ Mod = {
         end,
         GetPlayer = function()
             if zone == 439 then return {position = centerPos} end
-            return {position = state.activeScene == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
+            return {position = Mod.Quest().active() == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
         end,
         ShowMessage = function(text)
             assert(ready)
@@ -153,32 +157,61 @@ Mod = {
             return true
         end,
         ControlNPC = function(name, object)
-            if name == "chen" then assert(object == 0) return chen end
-            if name == "mom" then return mom end
-            if name == "blue" then
+            if zone == 433 and object == 0 then return chen end
+            if zone == 430 then return mom end
+            if object == 1 then
                 assert(zone == 433)
                 return rival
             end
         end,
         Zone = function() return zone end, FieldReady = function() return ready end,
-        GivePokedex = function() grants = grants + 1 return true end,
-        NationalDexSet = function() return 0 end,
+        GivePokedex = function()
+            if dexFailure then return false end
+            grants = grants + 1
+            return true
+        end,
+        SetPokedexRegions = function(keys)
+            assert(#keys == 1 and keys[1] == "kanto")
+            return true
+        end,
+        NationalDexSet = function() error("unexpected National Dex grant") end,
     },
 }
+Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(filter, interact, update)
+    hidden, hooks["npc.talk"], tick = filter, {interact}, update
+end, {
+    playerIdle = yes,
+    control = Mod.Game.ControlNPC,
+    position = function(id)
+        local a = Mod.Game.ControlNPC("", id)
+        if not a then return nil, "absent" end
+        return {x = a.x, z = a.z, dir = a.dir}
+    end,
+})
 dofile("mods/kanto/main.lua")
 
+for _, legacy in ipairs({"2", "1:2"}) do
+    saved = legacy
+    emit("save.load")
+    assert(state.momIntroCompleted and state.starterChoice1g == 2 and not state.blueBattleCompleted)
+    emit("save.begin")
+    assert(saved == "1:2")
+end
 for _, legacy in ipairs({"done", "1:done", "1:waiting"}) do
     saved = legacy
     emit("save.load")
     assert(state.blueBattleCompleted and not state.chenParcel)
+    emit("save.begin")
+    assert(saved == "1:done")
 end
 
+-- Batch two game ticks between observations on the defeat path.
 local function advance(untilDone)
     for _ = 1, 40 do
         if untilDone() then return end
-        emit("frame")
+        for _ = 1, speed do emit("frame") end
     end
-    error("Scene stalled: " .. tostring(state.activeScene))
+    error("Scene stalled: " .. tostring(Mod.Quest().active()))
 end
 
 local function finish()
@@ -198,6 +231,7 @@ local function finishReward(sprite)
 end
 
 for run, outcome in ipairs({1, 2, 1}) do
+    speed = run == 2 and 2 or 1
     emit("game.new")
     enter(431)
     enter(430)
@@ -218,6 +252,7 @@ for run, outcome in ipairs({1, 2, 1}) do
     enter(433)
     finish()
     assert(state.starterChoice1g == 2)
+    assert(Mod.Quest().status("parcel") == "LOCKED" and #Mod.Quest().journal() == 3)
     assert(messages[#messages - 1]:find("Route 1") and messages[#messages - 1]:find("colis"))
     assert(messages[#messages - 2]:find("Centre Pokémon de Jadielle"))
     reload()
@@ -227,12 +262,24 @@ for run, outcome in ipairs({1, 2, 1}) do
     lane = run + 5
     emit("frame")
     assert(rival and chen)
+    -- Appearing on the exit or just turning south is not a southbound step.
+    emit("player.step", {zone = zone, x = lane, z = 11, dir = 0})
+    emit("player.step", {zone = zone, x = lane, z = 11, dir = 1})
+    assert(not emit("menu.open"))
+    emit("player.step", {zone = zone, x = lane, z = 10, dir = 0})
     emit("player.step", {zone = zone, x = lane, z = 11, dir = 1})
     advance(function() return fighting end)
+    emit("battle.end", {trainer_id = {2}, outcome = 1})
+    emit("frame")
+    assert(emit("menu.open") and heals == run - 1)
     emit("battle.end", {trainer_id = {1}, outcome = outcome})
     fighting = false
     finish()
+    assert(hidden({zone = 433, object_id = 1}))
+    assert(not hidden({zone = 433, object_id = 0}))
+    assert(not hidden({zone = 439, object_id = 1}))
     assert(state.blueBattleCompleted and exits == run and not rival)
+    assert(Mod.Quest().journal()[4].status == "AVAILABLE")
     assert(heals == run and chen.x == 7 and chen.z == 3 and chen.dir == 1)
     enter(431)
     enter(433)
@@ -304,6 +351,18 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(not emit("menu.open") and bag[627] == 1)
     assert(emit("npc.talk", {zone = zone, object_id = 0}))
     assert(emit("menu.open"))
+    if run == 1 then
+        bag[627], bag.full = 0, true
+        finish()
+        assert(state.chenParcel == "carrying" and messages[#messages]:find("pas reçu"))
+        bag.full = false
+        assert(emit("npc.talk", {zone = zone, object_id = 0}))
+    end
+    dexFailure = true
+    finish()
+    assert(state.chenParcel == "carrying" and bag[627] == 1 and grants == run - 1)
+    dexFailure = false
+    assert(emit("npc.talk", {zone = zone, object_id = 0}))
     local first = #messages + 1
     finishReward("pokedex")
     assert(not rival and chen)
@@ -311,6 +370,9 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(#rewards == 2 * run)
     reload()
     assert(state.chenParcel == "delivered")
+    local entry = Mod.Quest().journal()[4]
+    assert(entry.status == "REWARDED" and entry.objectives[1].current == 1)
+    assert(entry.turnInZone == 433 and entry.turnInNpc == 0 and not entry.reward.national and entry.reward.title == "Pokédex de Kanto")
     enter(439)
     enter(433)
     emit("player.step", {zone = zone, x = 7, z = 4})
@@ -337,4 +399,44 @@ for _ = 1, 120 do
 end
 finishReward(627)
 assert(bag[627] == 1 and not emit("menu.open"))
+local Q = Mod.Quest()
+local blue = Q.map(433):npc(1)
+local _, unavailable = blue:position()
+assert(unavailable == "unavailable")
+enter(433)
+emit("frame")
+local _, absent = blue:position()
+assert(absent == "absent")
+
+-- Abandon a live native walk, then fail inside a new one. Neither lease survives.
+local stopped = 0
+function chen:Stop() stopped = stopped + 1 end
+function chen:Play() self.state = "playing" return true end
+local function walk() Q.map(433):npc(0):walkTo(7, 5) end
+Q.run("cancel", walk)
+emit("frame")
+Q.cancel()
+assert(stopped == 1 and not deferred and not Q.active())
+function chen:Play() error("failed route") end
+Q.run("failure", walk)
+local ok, err = pcall(tick)
+assert(not ok and err:find("failed route") and stopped == 2 and not deferred)
+Q.run("interrupt", function() Q.ask("continue?") end)
+emit("frame")
+enter(430)
+assert(not Q.active() and not deferred)
+enter(433)
+Q.run("reload", function() Q.ask("continue?") end)
+emit("frame")
+emit("save.load")
+assert(not deferred and not Q.active())
+emit("confirm.done", {ticket = 42, answer = 1})
+ready = false
+Q.run("timeout", walk)
+for _ = 1, 1799 do tick() end
+ok, err = pcall(tick)
+assert(not ok and err:find("timeout @433: field") and not deferred)
+ready = true
+assert(Q.run("recovered", function() end))
+finish()
 print("Kanto scenes OK")
