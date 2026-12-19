@@ -1,21 +1,10 @@
 -- Run from the repository root with lua mods/kanto/tests/parcel.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, state = {}, {}
-local centerPos, blocked, busy, dexFailure, speed
+local centerPos, outside, busy, dexFailure, speed
 local zone, saved, grants, ready = 433, "", 0, true
 local rewards, messages = {}, {}
-local choice, fighting, asking, deferred
-local mom = {x = 9, z = 6}
-function mom:Inspect() return self end
-function mom:Play(steps)
-    for _, step in ipairs(steps) do
-        self.x, self.z = self.x + step.dx * step.count, self.z + step.dz * step.count
-    end
-    self.state = self.z == 3 and "playing" or "done"
-    return true
-end
-function mom:Face(dir) self.dir = dir end
-function mom:Stop() self.state = nil end
+local choice, fighting, deferred
 local exits, heals, lane, rival, chen = 0, 0, 7
 local function labActor(x, z)
     local actor = {x = x, z = z}
@@ -120,8 +109,9 @@ Mod = {
             fighting = true
             return true
         end,
-        Ask = function() asking = true return 42 end,
+        Ask = function() return 42 end,
         DespawnNPC = function(id)
+            if id == 0 then assert(not state.metChen) chen = nil return true end
             assert(id == 1 and ready and zone == 433 and not Mod.Quest().active())
             if busy then return false, "busy" end
             if not rival then return false, "stale" end
@@ -129,13 +119,29 @@ Mod = {
         end,
         ListNPCs = function() return {} end,
         OUTCOME_WIN = 1,
+        SpawnNPC = function(spec)
+            assert(spec.zone == zone and spec.sprite == 203)
+            local actor = {x = spec.x, z = spec.z}
+            function actor:Play(steps)
+                for _, step in ipairs(steps) do
+                    self.x = self.x + step.dx * step.count
+                    self.z = self.z + step.dz * step.count
+                end
+            end
+            function actor:Inspect() return self end
+            function actor:Despawn()
+                if zone == 429 then assert(self.z == 255)
+                else assert(self.x == 54 and self.z == 269) end
+            end
+            return actor
+        end,
         HoldDirections = function(dir)
-            if zone ~= 439 or not dir or blocked then return end
-            local x, z = centerPos.x, centerPos.z
-            if dir == 0 then z = z - 1
-            elseif dir == 3 then assert(z == 16) x = x + 1
-            else error("Unexpected direction on the way to the counter") end
-            centerPos = {x = x, z = z}
+            if not dir then return end
+            assert(zone == 429 or zone == 428)
+            if dir == 1 then outside.z = outside.z + 1
+            elseif dir == 3 then assert(outside.z == 269) outside.x = outside.x + 1
+            elseif dir == 0 then assert(outside.x == 54) outside.z = outside.z - 1
+            else error("Unexpected direction") end
         end,
         HealParty = function()
             assert(not fighting and math.abs(chen.x - lane) + math.abs(chen.z - 11) == 1)
@@ -145,20 +151,21 @@ Mod = {
             return true
         end,
         GetPlayer = function()
+            if zone == 428 or zone == 429 then return {position = outside} end
             if zone == 439 then return {position = centerPos} end
             return {position = Mod.Quest().active() == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
         end,
         ShowMessage = function(text)
             assert(ready)
-            if zone == 439 and not blocked and text:find("commande") then
-                assert(centerPos.x == 9 and centerPos.z == 16 and bag[627] == 1)
+            if zone == 439 and text:find("commande") then
+                assert(centerPos.x == 9 and (centerPos.z == 16 or centerPos.z == 17) and bag[627] == 1)
             end
             messages[#messages + 1] = text
             return true
         end,
         ControlNPC = function(name, object)
             if zone == 433 and object == 0 then return chen end
-            if zone == 430 then return mom end
+
             if object == 1 then
                 assert(zone == 433)
                 return rival
@@ -193,7 +200,7 @@ dofile("mods/kanto/main.lua")
 for _, legacy in ipairs({"2", "1:2"}) do
     saved = legacy
     emit("save.load")
-    assert(state.momIntroCompleted and state.starterChoice1g == 2 and not state.blueBattleCompleted)
+    assert(state.metChen and state.starterChoice1g == 2 and not state.blueBattleCompleted)
     emit("save.begin")
     assert(saved == "1:2")
 end
@@ -230,33 +237,54 @@ local function finishReward(sprite)
     assert(#messages > count)
 end
 
+local function counter(z)
+    z = z or 16
+    assert(not emit("menu.open"))
+    emit("player.step", {zone = 439, x = 7, z = 18})
+    emit("player.step", {zone = 439, x = 7, z = 16})
+    assert(not emit("menu.open"))
+    centerPos = {x = 9, z = z}
+    emit("player.step", {zone = 439, x = 9, z = z})
+end
+
+saved = "1:"
+emit("save.load")
+assert(not state.metChen)
+
 for run, outcome in ipairs({1, 2, 1}) do
     speed = run == 2 and 2 or 1
     emit("game.new")
     enter(431)
     enter(430)
-    advance(function() return mom.state == "playing" end)
-    emit("frame")
-    assert(not asking)
-    mom.state = "done"
-    advance(function() return asking end)
-    local count = #messages
-    emit("confirm.done", {ticket = 41, answer = 0})
-    emit("frame")
-    assert(#messages == count)
-    emit("confirm.done", {ticket = 42, answer = outcome - 1})
-    asking = false
+    assert(not emit("menu.open"))
+    assert(emit("npc.talk", {zone = 430, object_id = 0}))
     finish()
-    assert(#messages == count + 3 - outcome and state.momIntroCompleted and mom.dir == 1)
-
+    enter(433)
+    assert(hidden({zone = 433, object_id = 0}) and not emit("menu.open"))
+    assert(emit("npc.talk", {zone = 433, object_id = 1}))
+    finish()
+    assert(not state.starterChoice1g)
+    enter(429)
+    outside = {x = 48 + run % 2, z = 244}
+    emit("player.step", {zone = 429, x = outside.x, z = 245})
+    emit("player.step", {zone = 429, x = outside.x, z = 244})
+    finish()
+    assert(state.metChen and outside.z == 256)
+    enter(428)
+    finish()
+    assert(outside.x == 54 and outside.z == 268)
+    reload()
+    assert(saved == "2:" and state.metChen)
+    assert(not hidden({zone = 433, object_id = 0}))
+    local first = #messages + 1
     enter(433)
     finish()
     assert(state.starterChoice1g == 2)
     assert(Mod.Quest().status("parcel") == "LOCKED" and #Mod.Quest().journal() == 3)
-    assert(messages[#messages - 1]:find("Route 1") and messages[#messages - 1]:find("colis"))
-    assert(messages[#messages - 2]:find("Centre Pokémon de Jadielle"))
+    for i = first, #messages do assert(not messages[i]:find("colis")) end
     reload()
     enter(439)
+    counter()
     assert(not state.chenParcel and not emit("menu.open"))
     enter(433)
     lane = run + 5
@@ -279,7 +307,9 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(not hidden({zone = 433, object_id = 0}))
     assert(not hidden({zone = 439, object_id = 1}))
     assert(state.blueBattleCompleted and exits == run and not rival)
-    assert(Mod.Quest().journal()[4].status == "AVAILABLE")
+    local visit = Mod.Quest().journal()[4]
+    assert(visit.status == "AVAILABLE")
+    assert(not (visit.title .. visit.description .. visit.objectives[1].text):lower():find("colis"))
     assert(heals == run and chen.x == 7 and chen.z == 3 and chen.dir == 1)
     enter(431)
     enter(433)
@@ -303,7 +333,7 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(emit("npc.talk", {zone = zone, object_id = 0}))
     assert(emit("npc.talk", {zone = zone, object_id = 0}))
     finish()
-    assert(messages[#messages]:find("Centre Pokémon de Jadielle"))
+    assert(messages[#messages]:find("Jadielle") and not messages[#messages]:find("colis"))
     local afterReminder = #messages
     for i = 1, 60 do
         emit("player.step", {zone = zone, x = 7, z = 4, dir = i % 4})
@@ -317,6 +347,7 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(not emit("menu.open"))
 
     enter(439)
+    counter()
     ready = false
     emit("frame")
     assert(emit("menu.open") and not state.chenParcel)
@@ -329,6 +360,7 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(not state.chenParcel and state.blueBattleCompleted)
     bag.full = false
     enter(439)
+    counter(17)
     local before = #messages
     finishReward(627)
     assert(messages[before + 1]:find("^Vendeur"))
@@ -340,6 +372,7 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(bag[627] == 1 and bag[459] == 1)
     assert(state.chenParcel == "carrying" and state.blueBattleCompleted)
     enter(439)
+    counter()
     assert(not emit("menu.open"))
     enter(433)
     emit("frame")
@@ -374,6 +407,7 @@ for run, outcome in ipairs({1, 2, 1}) do
     assert(entry.status == "REWARDED" and entry.objectives[1].current == 1)
     assert(entry.turnInZone == 433 and entry.turnInNpc == 0 and not entry.reward.national and entry.reward.title == "Pokédex de Kanto")
     enter(439)
+    counter()
     enter(433)
     emit("player.step", {zone = zone, x = 7, z = 4})
     emit("frame")
@@ -384,6 +418,7 @@ end
 saved = "1:done"
 emit("save.load")
 enter(439)
+counter()
 ready = false
 emit("frame")
 assert(deferred and emit("menu.open"))
@@ -391,8 +426,8 @@ enter(431)
 ready = true
 emit("frame")
 assert(not deferred and not emit("menu.open") and not state.chenParcel)
-blocked = true
 enter(439)
+counter()
 for _ = 1, 120 do
     if not ready then break end
     emit("frame")

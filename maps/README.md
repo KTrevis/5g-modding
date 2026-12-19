@@ -7,7 +7,7 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 - Lance `./play` depuis la racine. Le lanceur compile Eidos si nécessaire. Définis `GAME` pour utiliser directement un autre exécutable compatible.
 - Le lanceur utilise un profil séparé dans `profiles/play`. Choisis une nouvelle partie pour survoler Bourg Palette après l’écran de saison et commencer à droite du lit dans la chambre du joueur. **Continuer** conserve la position enregistrée.
 - Dans l’interface à un écran, ouvre **Map** sur la barre du haut. Clique sur la région ou utilise les boutons L et R. Les flèches haut et bas déplacent la carte. La carte du sac permet aussi de changer de région. Vol conserve ses destinations d’origine.
-- La carte régionale sert à consulter la région. Seules les zones déjà construites sont jouables. Au labo de Bourg Palette, choisis ton premier Pokémon et affronte Blue. Récupère ensuite le colis au Centre Pokémon de Jadielle. Au retour, place-toi face à Chen et appuie sur A pour recevoir le Pokédex.
+- La carte régionale sert à consulter la région. Seules les zones déjà construites sont jouables. Depuis Bourg Palette, marche vers les hautes herbes de la Route 1. Chen te raccompagne au labo. Choisis ton premier Pokémon dans la mallette et affronte Blue. Récupère ensuite le colis au comptoir de la boutique du Centre Pokémon de Jadielle. Au retour, place-toi face à Chen et appuie sur A pour recevoir le Pokédex.
 
 ## De Safrania et Lavanville à Parmanie
 

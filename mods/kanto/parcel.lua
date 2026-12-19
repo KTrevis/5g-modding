@@ -4,31 +4,27 @@ local chen = require("npcs").chen
 local items = require("items")
 
 Q.define {
-    id = "parcel", title = "Le colis de Chen", requires = {"blue"},
-    description = "Récupère la commande au Centre Pokémon de Jadielle et rapporte-la au labo de Bourg Palette.",
+    id = "parcel", title = "Une visite à Jadielle", requires = {"blue"},
+    description = "Passe à la boutique du Centre Pokémon de Jadielle.",
     start = {
         zone = 439,
-        scene = function()
-            Q.say("Vendeur : Hé ! Par ici, au comptoir !")
-            local ok, why = player:walkTo(9, 16)
-            return ok or why == "blocked"
-        end,
+        step = function(e) return e.x == 9 and (e.z == 16 or e.z == 17) end,
         give = {item = items.parcel, title = "Colis de Chen", caption = "Objets rares", jingle = items.keyItemJingle},
         full = {"Vendeur : Ton sac est plein ! Reviens avec une place libre."},
         dialogue = {
-            "Vendeur : C'est toi qui viens chercher la commande du Professeur Chen ?",
-            "Vendeur : Tiens, elle vient d'arriver. Attention, c'est fragile !",
+            "Vendeur : Tu viens de Bourg Palette ? Tu connais le Professeur Chen, alors !",
+            "Vendeur : Sa commande vient d'arriver. Tu pourrais la lui apporter ?",
         },
         after = {
             "Tu reçois le Colis de Chen !",
             "Vendeur : Rapporte-le au labo de Bourg Palette. La Route 1 est au sud de Jadielle.",
         },
     },
-    objectives = {{id = "parcel", kind = "deliverItem", text = "Remettre le colis à Chen", item = items.parcel}},
+    objectives = {{id = "parcel", kind = "deliverItem", text = "Retourner voir Chen après la boutique", item = items.parcel}},
     turnIn = chen,
     remindWhen = Q.completed("starter"),
     missing = {"Chen : Je n'ai pas reçu le colis. Repasse me voir !"},
-    incomplete = {"Chen : Suis la Route 1 vers le nord. Le vendeur du Centre Pokémon de Jadielle garde mon colis pour toi."},
+    incomplete = {"Chen : La Route 1 mène à Jadielle. Tu y trouveras une boutique dans le Centre Pokémon."},
     beforeTurnIn = function()
         local pos = player:position()
         if pos then chen:face(pos.x < 7 and 2 or pos.x > 7 and 3 or 1) end

@@ -42,13 +42,11 @@ local function briefing()
     Q.say(mon.name .. " rejoint ton équipe !")
     blue:say("Blue : Alors moi, je prends " .. rival().name .. " !")
     chen:say("Chen : Maintenant que " .. mon.name .. " est avec toi, tu peux traverser les hautes herbes de la Route 1.")
-    chen:say("Chen : Pour votre première sortie ensemble, j'ai une mission pour vous. Un colis m'attend au Centre Pokémon de Jadielle.")
-    chen:say("Chen : Suis la Route 1 vers le nord. Demande le colis au vendeur du Centre et rapporte-le-moi au labo.")
     blue:say("Blue : Moi aussi, je vais à Jadielle ! Je veux voir quels Pokémon vivent sur la Route 1.")
 end
 
 Q.define {
-    id = "starter", title = "Le premier Pokémon",
+    id = "starter", requires = {"intro"}, title = "Le premier Pokémon",
     description = "Le Professeur Chen t'attend au laboratoire de Bourg Palette.",
     start = {zone = 433, scene = starter, onStarted = briefing},
     objectives = {{id = "choose", kind = "chooseStarter", text = "Choisir un Pokémon", npc = chen}},
