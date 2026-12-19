@@ -968,6 +968,27 @@ static struct {
 /* The snapshot for a GPU renderer (hw3d.h).  Textures are copied once each,
  * identified by their decoded pixel buffer. */
 static G3dSnapshot g_snap;
+
+/* The game submits a field view on alternate ticks. Present the midpoint
+ * first, then the actual view. Keep the command buffers, camera, collision
+ * coordinates, and the snapshot used by game hooks at their exact values. */
+static struct {
+    G3dVertex *prev, *mid;
+    u32 count, prev_cap, mid_cap;
+    u8 *pixels;
+    u32 pixel_cap;
+    u32 tick, last;
+    int enabled, show, cpu;
+} motion;
+
+void g3d_hw_field_tick(int enabled)
+{
+    motion.show = 0;
+    motion.enabled = enabled;
+    motion.tick++;
+    if (!enabled) motion.count = 0;
+}
+
 static int g_snap_on;
 static int g_snap_valid;
 static u32 g_snap_cap_ptex;
@@ -1023,7 +1044,13 @@ void g3d_hw_snapshot_enable(int on)
 
 const G3dSnapshot *g3d_hw_snapshot(void)
 {
-    return g_snap_on && g_snap_valid ? &g_snap : NULL;
+    static G3dSnapshot between;
+    if (!g_snap_on || !g_snap_valid) return NULL;
+    if (!motion.show || g_snap.n_verts != motion.count) return &g_snap;
+    between = g_snap;
+    between.verts = motion.mid;
+    between.serial ^= 0x80000000u;  /* separate the two renderer cache entries */
+    return &between;
 }
 
 static int snap_grow(void **p, u32 *cap, u32 need, size_t elem)
@@ -1045,6 +1072,62 @@ static int snap_grow(void **p, u32 *cap, u32 need, size_t elem)
     *p = n;
     *cap = c;
     return 0;
+}
+
+/* Match the same model vertex on adjacent views. A step translates the
+ * entire field in clip space, including objects behind the near plane.
+ * Reject discontinuities (new objects, warps, or a changed camera). */
+static int field_match(const G3dVertex *a, const G3dVertex *b)
+{
+    return a->ox == b->ox && a->oy == b->oy && a->oz == b->oz &&
+           llabs((int64_t)a->x - b->x) < 32 * FX32_ONE &&
+           llabs((int64_t)a->y - b->y) < 32 * FX32_ONE &&
+           llabs((int64_t)a->z - b->z) < 16 * FX32_ONE &&
+           llabs((int64_t)a->w - b->w) < 16 * FX32_ONE;
+}
+
+static void field_motion(const G3dGeom *g)
+{
+    u32 n = g->n_verts, i, j = 0;
+    motion.show = motion.cpu = 0;
+    if (!motion.enabled || !n ||
+        snap_grow((void **)&motion.prev, &motion.prev_cap, n, sizeof(G3dVertex)) ||
+        snap_grow((void **)&motion.mid, &motion.mid_cap, n, sizeof(G3dVertex))) {
+        motion.count = 0;
+        return;
+    }
+    if (motion.count && motion.tick - motion.last == 2) {
+        memcpy(motion.mid, g->verts, n * sizeof(G3dVertex));
+        for (i = 0; i < n; ++i, ++j) {
+            G3dVertex *v = motion.mid + i;
+            const G3dVertex *old;
+            /* A sprite entering/leaving the view shifts the following quads. */
+            if (j >= motion.count || !field_match(v, motion.prev + j)) {
+                u32 k;
+                for (k = 1; k <= 16; ++k) {
+                    if (j >= k && j - k < motion.count && field_match(v, motion.prev + (j - k))) {
+                        j -= k;
+                        break;
+                    }
+                    if (j + k < motion.count && field_match(v, motion.prev + (j + k))) {
+                        j += k;
+                        break;
+                    }
+                }
+                if (k > 16) continue;
+            }
+            old = motion.prev + j;
+            if (v->x == old->x && v->y == old->y && v->z == old->z && v->w == old->w) continue;
+            v->x += (old->x - v->x) / 2;
+            v->y += (old->y - v->y) / 2;
+            v->z += (old->z - v->z) / 2;
+            v->w += (old->w - v->w) / 2;
+            motion.show = 1;
+        }
+    }
+    memcpy(motion.prev, g->verts, n * sizeof(G3dVertex));
+    motion.count = n;
+    motion.last = motion.tick;
 }
 
 /* build_snapshot's copies from the frame before, for reuse. */
@@ -1497,6 +1580,7 @@ static void render_frame(void)
             }
         }
     }
+    field_motion(&g_hw.geom);
     if (g_snap_on) {
         unsigned long long ts = eidos_prof_begin();
 
@@ -1515,6 +1599,16 @@ static void render_frame(void)
     {
         unsigned long long tr = eidos_prof_begin();
 
+        if (motion.show && !snap_grow((void **)&motion.pixels, &motion.pixel_cap,
+                                       t->width * t->height, 4)) {
+            G3dGeom mid = g_hw.geom;
+            mid.verts = motion.mid;
+            g3d_raster_geom(t, &mid, lookup, NULL);
+            rear_passes(t, d3, cc, cd);
+            memcpy(motion.pixels, t->rgba, (size_t)t->width * t->height * 4);
+            motion.cpu = 1;
+            clear_planes(t, d3, cc, cd);
+        }
         g3d_raster_geom(t, &g_hw.geom, lookup, NULL);
         eidos_prof_end(EIDOS_PROF_RASTER, tr);
     }
@@ -2031,6 +2125,7 @@ void g3d_hw_reset(void)
     u32 cap = g_hw.cap_cache;
 
     cache_clear();
+    g3d_hw_field_tick(0);
     memset(&g_hw, 0, sizeof(g_hw));
     g_hw.front = front;
     g_hw.geom = geom;
@@ -2213,6 +2308,7 @@ u32 g3d_hw_frame_scale(void)
 
 const u8 *g3d_hw_frame(void)
 {
+    if (motion.show && motion.cpu) return motion.pixels;
     return g_hw.have_frame ? g_hw.front.rgba : NULL;
 }
 

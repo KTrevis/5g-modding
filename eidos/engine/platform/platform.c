@@ -1196,8 +1196,11 @@ void eidos_platform_wait_frame(EidosPlatform *p)
     }
 
     p->lag_frames = now > p->next_ns ? (u32)((now - p->next_ns) / step) : 0;
-    if (now > p->next_ns + 4 * step) {
-        /* More than four frames behind: a breakpoint, a suspended machine or
+    /* At 2x a tick lasts half as long. Keep the normal recovery window
+     * (~67 ms) so a slow swap can be caught up with simulation-only ticks
+     * instead of restarting the clock on every draw. */
+    if (now > p->next_ns + (ff == EIDOS_FAST_FORWARD ? 8 : 4) * step) {
+        /* Beyond the recovery window: a breakpoint, a suspended machine or
          * a host that cannot keep up.  Running the backlog would show a
          * burst of fast frames, so the schedule is restarted from now. */
         p->late_frames++;

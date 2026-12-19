@@ -3164,9 +3164,11 @@ static void boot_frame(void *user)
      * rest neither, so the game's own work is most of what runs; composing a
      * frame costs more than running one, more so at higher resolutions.  The
      * 3D engine still works out every frame: a swap shows what was sent the
-     * frame before, so a frame it skipped would show stale or empty.  A frame is
-     * shown sooner when a display period (1/60 s) has passed, so the window
-     * keeps its frame rate at any speed, unlimited (left Shift+Tab) included.  Not
+     * frame before, so a frame it skipped would show stale or empty.  At 2x,
+     * keep the two ticks per draw even when the previous swap took over
+     * 1/60 s. Drawing immediately again would slow the game further and
+     * repeat a field picture. At higher speeds a display period can end
+     * the skip early, including at unlimited speed (left Shift+Tab). Not
      * while the display capture is on: it reads the drawn frame back into
      * VRAM for the game. */
     {
@@ -3179,7 +3181,8 @@ static void boot_frame(void *user)
         ff = run->plat != NULL ? eidos_platform_fast_forward(run->plat) : 1;
 
         run->ff_skip = ff > 1 && run->ff_since + 1u < (u32)ff
-            && eidos_platform_now_ns(run->plat) - run->ff_shown_ns < 16666667ull
+            && (ff == EIDOS_FAST_FORWARD ||
+                eidos_platform_now_ns(run->plat) - run->ff_shown_ns < 16666667ull)
             && (bw_io_read32(0x04000064u) & 0x80000000u) == 0u
             && !eidos_ui_script_draw();     /* a test's picture is about to be taken */
         run->ff_since = run->ff_skip ? run->ff_since + 1u : 0u;
@@ -3312,6 +3315,16 @@ static void boot_frame(void *user)
     if (!audio_device) {
         boot_audio_silent(boot_audio_frames(run));
     }
+#if EIDOS_BOOT_SDL && EIDOS_BOOT
+    {
+        extern int eidos_ui_field_zone(void);
+        int field = eidos_ui_field_zone() >= 0 &&
+                    (!eidos_ui_enabled() || strcmp(eidos_ui_scene_name(), "field") == 0);
+        g3d_hw_field_tick(field && !eidos_ui_script_frozen() &&
+                          (!run->plat || eidos_platform_fast_forward(run->plat) == 1) &&
+                          !(bw_io_read32(G2D_HW_DISPCAPCNT) & 0x80000000u));
+    }
+#endif
     eidos_prof_frame(eidos_frame_count(&run->loop));
     g_game_since = eidos_prof_begin();  /* the game's own threads run from here */
 }
