@@ -6,8 +6,16 @@
 
 #include "types.h"
 
-/* A species' Unova number (Victini 0), or -1 when it is not in the Unova
- * Pokedex: the game's table with the mods' eidos/tables/regional_dex.txt. */
+/* Ordered zero-terminated region keys. Rebuild on game.new and save.load.
+ * With no campaign configuration the original Unova/National rules apply. */
+int bw_dex_set_regions(const char *keys, u32 bytes);
+const char *bw_dex_region_title(void);
+int bw_dex_can_cycle(void);
+void bw_dex_cycle(void);
+const char *bw_dex_region_name(void);
+
+/* Number in the active catalog, or -1 outside it. Unova keeps Victini
+ * at zero and the mods' eidos/tables/regional_dex.txt overrides. */
 int bw_dex_regional(u32 species);
 
 /* 1 when the id is a species: 1..649, or a species a mod adds (715 up to

@@ -1,6 +1,8 @@
 # Automating Lua mods with eidosctl
 
-Use a desktop Unix build with `tools/build64.py --lua-ui`, Python 3.10+ and the
+`./play` and `./eidosctl start` build the desktop game with Lua when needed.
+Set `GAME` to skip this step. The session timeout starts after compilation.
+Use Python 3.10+ and the
 [extracted data](../../README.md) and a demo save. Run commands at the repository root.
 A hidden session still needs SDL, a desktop and a GPU. It starts silently.
 Only the optional local scenario runner needs a `lua` executable (5.4 or newer).

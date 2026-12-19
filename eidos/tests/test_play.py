@@ -1,0 +1,107 @@
+"""Launcher regression checks using a small two-stage CMake project."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class PlayTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="play test ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.build = self.root / "eidos/build-play/run"
+        (self.root / "mods/demo").mkdir(parents=True)
+        for name in ("play", "eidos/tools/play-mods.sh", "eidos/tools/play_build.py",
+                     "eidos/tools/build64.py", "eidos/tools/apigen.py"):
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+        self.lua = self.root / "eidos/sdk/lua"
+        self.lua.mkdir(parents=True)
+        for name in ("objects", "quest", "journal"):
+            (self.lua / f"{name}.lua").write_text("return 1\n")
+        self.game = self.root / "game stub"
+        self.game.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > launched\n')
+        self.game.chmod(0o755)
+        self.env = os.environ.copy()
+        for key in ("SAVE", "GAME", "EIDOS_DEV_FD"):
+            self.env.pop(key, None)
+
+    def launch(self, success=True):
+        marker = self.root / "launched"
+        marker.unlink(missing_ok=True)
+        result = subprocess.run(["./play", "--no-dev", "--frames", "10"], cwd=self.root,
+                                env=self.env, capture_output=True, text=True)
+        log = self.build / "build.log"
+        self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr
+                         + (log.read_text() if log.exists() else ""))
+        self.assertEqual(marker.exists(), success)
+        if success:
+            self.assertIn("--frames\n10\n", marker.read_text())
+
+    def test_explicit_game_skips_build(self):
+        self.env["GAME"] = str(self.game)
+        self.launch()
+        self.assertFalse(self.build.exists())
+
+    def test_first_launch(self):
+        # Replace the expensive toolchain with a stand-in that verifies its inputs.
+        (self.root / "eidos/tools/build64.py").write_text("""
+if __name__ == "__main__":
+    import shutil
+    import sys
+    from pathlib import Path
+    assert {"--fetch", "--fast", "--lua-ui"} <= set(sys.argv)
+    assert Path(sys.argv[sys.argv.index("--data-root") + 1]) == Path.cwd() / "data path"
+    game = Path(sys.argv[sys.argv.index("--build-dir") + 1]) / "host/eidos"
+    game.parent.mkdir()
+    shutil.copy2("game stub", game)
+    print("build output")
+""")
+        self.env["DATA"] = "data path"
+        self.launch()
+        self.assertIn("build output", (self.build / "build.log").read_text())
+
+    def stage(self, name, target, output, source, depends):
+        project = self.root / name
+        project.mkdir()
+        (project / "CMakeLists.txt").write_text(f"""
+cmake_minimum_required(VERSION 3.20)
+project({name} NONE)
+option(EIDOS_LUA_BRIDGE "Lua" ON)
+add_custom_command(OUTPUT built.stamp
+    COMMAND "${{CMAKE_COMMAND}}" -E copy "{source}" "{output}"
+    COMMAND "${{CMAKE_COMMAND}}" -E touch built.stamp
+    DEPENDS "{depends}" VERBATIM)
+add_custom_target({target} DEPENDS built.stamp)
+""")
+        subprocess.run(["cmake", "-S", project, "-B", self.build / name], check=True,
+                       stdout=subprocess.DEVNULL)
+
+    def test_incremental_and_failed_build(self):
+        module = self.build / "module/game.wasm"
+        game = self.build / "host/eidos"
+        self.stage("module", "eidos_boot", module, self.game, self.game)
+        self.stage("host", "eidos", game, module, f"{module};{self.lua}/quest.inc")
+        self.launch()
+        mtimes = module.stat().st_mtime_ns, game.stat().st_mtime_ns
+        self.launch()
+        self.assertEqual(mtimes, (module.stat().st_mtime_ns, game.stat().st_mtime_ns))
+        # macOS Make compares file timestamps with one-second precision.
+        time.sleep(1.05)
+        (self.lua / "quest.lua").write_text("return 2\n")
+        self.launch()
+        self.assertEqual(module.stat().st_mtime_ns, mtimes[0])
+        self.assertGreater(game.stat().st_mtime_ns, mtimes[1])
+        self.game.unlink()
+        self.launch(success=False)
+
+
+if __name__ == "__main__":
+    unittest.main()

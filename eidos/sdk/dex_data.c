@@ -40,6 +40,7 @@
 #include <string.h>
 
 #include "bw_limits.h"
+#include "dex_data.h"
 #include "port.h"
 #include "types.h"
 #include "vfs.h"
@@ -222,10 +223,72 @@ static void regional_build(void)
     }
 }
 
-int bw_dex_regional(u32 species)
+static int unova_number(u32 species)
 {
     regional_build();
     return species < g_regional_rows && g_regional[species] != NOT_REGIONAL ? (int)g_regional[species] : -1;
+}
+
+static int kanto_number(u32 species)
+{
+    return species >= 1 && species <= 151 ? (int)species : -1;
+}
+
+/* Regional order need not match National order. Each catalog supplies
+ * its own species -> number mapping. Unova keeps the modded DS table. */
+typedef struct {
+    const char *key, *name, *title;
+    int (*number)(u32 species);
+} DexRegion;
+
+static const DexRegion regions[] = {
+    {"kanto", "KANTO", "POKÉDEX DE KANTO", kanto_number},
+    {"unova", "UNYS", "POKÉDEX D’UNYS", unova_number},
+};
+#define REGION_COUNT (sizeof regions / sizeof regions[0])
+static const DexRegion *available[REGION_COUNT];
+static u32 unlocked, current;
+
+int bw_dex_set_regions(const char *keys, u32 bytes)
+{
+    const DexRegion *next[REGION_COUNT];
+    u32 count = 0;
+    if (!keys || !bytes || keys[bytes - 1]) return 0;
+    while (bytes) {
+        u32 i, len = (u32)strlen(keys) + 1;
+        for (i = 0; i < REGION_COUNT; ++i)
+            if (!strcmp(keys, regions[i].key)) break;
+        if (i == REGION_COUNT) return 0;
+        for (u32 j = 0; j < count; ++j)
+            if (next[j] == &regions[i]) return 0;
+        /* A regional override can remove every entry. The DS list
+         * needs at least one selectable row besides hidden Victini. */
+        u32 species, last = bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST);
+        for (species = 1; species <= last; ++species)
+            if (regions[i].number(species) > 0 && bw_dex_species_exists(species)) break;
+        if (species > last) return 0;
+        next[count++] = &regions[i];
+        keys += len;
+        bytes -= len;
+    }
+    memcpy(available, next, count * sizeof next[0]);
+    unlocked = count;
+    current = 0;
+    return 1;
+}
+
+const char *bw_dex_region_title(void)
+{
+    return unlocked ? available[current]->title : NULL;
+}
+
+int bw_dex_can_cycle(void) { return unlocked > 1; }
+void bw_dex_cycle(void) { if (unlocked) current = (current + 1) % unlocked; }
+const char *bw_dex_region_name(void) { return unlocked ? available[current]->name : NULL; }
+
+int bw_dex_regional(u32 species)
+{
+    return unlocked ? available[current]->number(species) : unova_number(species);
 }
 
 /* The game's loader of the regional table (arm9 poke_personal.c): the same
@@ -240,7 +303,8 @@ u16 *POKE_PERSONAL_LoadFormTable(u32 heap, u16 *countOut)
     regional_build();
     table = (u16 *)GFL_HEAP_Alloc(heap, (g_regional_rows > 0 ? g_regional_rows : 1u) * 2u, 0, "dex_data.c", 0);
     for (i = 0; i < g_regional_rows; i++) {
-        table[i] = g_regional[i];
+        int number = bw_dex_regional(i);
+        table[i] = number < 0 ? NOT_REGIONAL : (u16)number;
         if (table[i] != NOT_REGIONAL) {
             count++;
         }
@@ -560,6 +624,7 @@ int bw_dex_letter(u32 species)
  * when next asked. */
 void bw_dex_data_forget(void)
 {
+    unlocked = current = 0;
     free(g_regional);
     g_regional = NULL;
     g_regional_rows = 0;

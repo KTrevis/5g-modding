@@ -38,6 +38,13 @@ function Mod.Game.HealParty() end
 ---@return boolean granted
 function Mod.Game.GivePokedex() end
 
+---@alias EidosDexRegion 'kanto'|'unova'
+---Replace the available regional catalogs from a field callback. Reapply on load.
+---This does not grant the device. Unknown or repeated keys leave the previous list intact.
+---@param regions EidosDexRegion[] Nonempty, first region selected. Select cycles through the list.
+---@return boolean applied
+function Mod.Game.SetPokedexRegions(regions) end
+
 ---@class EidosRewardPixels
 ---@field width integer Width in pixels, 1..96.
 ---@field height integer Height in pixels, 1..96.

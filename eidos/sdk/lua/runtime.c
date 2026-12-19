@@ -299,6 +299,10 @@ static void destroy(Instance *instance, const char *reason)
         if (lua_pcall(L, 2, 0, 0))
             bw_lua_report(instance->bindings.slot, L, "OnUnload");
     }
+    if (instance->bindings.quest_update && reason) {
+        BwLuaRequest request = {0};
+        bw_lua_service(instance->bindings.slot, LUA_JOURNAL, &request, "");
+    }
     if (instance->bindings.actors) {
         BwLuaRequest request = {0};
         bw_lua_service(instance->bindings.slot, LUA_ACTORS_CLEAR, &request, NULL);
@@ -725,6 +729,17 @@ void bw_lua_tick(void)
             i->bindings.reset_zone = 0;
             if (lua_pcall(L, 1, 0, 0)) {
                 bw_lua_report(j, L, "NPC");
+                lua_pop(L, 1);
+            }
+            i->bindings.busy = 0;
+        }
+        if (i->bindings.quest_update) {
+            bw_lua_budget(L);
+            lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.quest_update);
+            i->bindings.busy = 1;
+            if (lua_pcall(L, 0, 0, 0)) {
+                i->defer_reload = 0;
+                bw_lua_report(j, L, "Quest");
                 lua_pop(L, 1);
             }
             i->bindings.busy = 0;

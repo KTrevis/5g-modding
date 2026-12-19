@@ -1831,6 +1831,26 @@ def main(argv=None) -> int:
         }
         void *buffer = ARC_UTIL_LoadPaletteBlockFromHandle(arc, index, &out, heap);
         if (arc != object) ARC_TOOL_DeleteHandle(arc);""")
+            # Filter before allocation on map loads and warps. Continuous
+            # boundaries can also use the neighbour copies in zone_people.c.
+            if spath.endswith("/ov010/fldmmdl.c"):
+                line = "if (FLDMMDL_HeaderIsEventIdNone(header) == 1 || FLDMMDL_CheckEventFlagBit(evWork, header->eventFlag) == 0)"
+                source = _need(source, line, "if (!eidos_npc_hidden(zoneId, header->objId) && (" + line[4:-1] + "))")
+                # Continue restores serialized records without adding headers.
+                # Delete after recovery (valid draw and movement tasks), before drawing.
+                line = "            FLDMMDL_ResetDrawStatusBits(mmdl);"
+                source = _need(source, line, line + """
+            if (mmdl->objId < 0x8000 && mmdl->objId != 0xff &&
+                eidos_npc_hidden(mmdl->zoneId, mmdl->objId))
+                FLDMMDL_DeleteMmdl(mmdl);""")
+                source = "extern int eidos_npc_hidden(int, unsigned);\n" + source
+            if spath.endswith("/ov021/field_event_check.c"):
+                # Returning from the A branch also consumes the sign/tile fallback.
+                for mode in ("Grid", "Rail"):
+                    line = f"frontMmdl = FIELD_EVENT_CHECK_Search{mode}FrontMmdl(&input, fieldMap);"
+                    source = _need(source, line, line + """
+        if (frontMmdl && eidos_npc_interact(input.zoneId, FLDMMDL_GetObjId(frontMmdl))) return 0;""")
+                source = "extern int eidos_npc_interact(int, unsigned);\n" + source
             if spath.endswith("/ov093/btl_msg.c"):
                 # Duel names come from the trainer slot, like link battles,
                 # instead of a fixed name indexed by the ROM trainer ID.

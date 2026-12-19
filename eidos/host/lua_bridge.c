@@ -170,7 +170,7 @@ u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr)
     BwEvent *event = host_ptr(addr, sizeof *event);
     if (!event || !host_ptr(addr, event->size)) return 0;
 #ifdef EIDOS_DEV_CLI
-    dev_event(kind);
+    if (kind < LUA_NPC_HIDE) dev_event(kind);
 #endif
     return bw_lua_event(kind, event);
 }
@@ -188,7 +188,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     BwLuaRequest *dst = host_ptr(addr, sizeof *dst);
     if (!dst) return 0;
     *dst = *r;
-    if (id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK || id == LUA_TRAINER_DUEL) {
+    if (id == LUA_DEX_REGIONS || id == LUA_JOURNAL || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK || id == LUA_TRAINER_DUEL) {
         char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), LUA_STORAGE_LIMIT);
         if (!buf || (u64)r->args[0] > LUA_STORAGE_LIMIT) return 0;
         memcpy(buf, bytes, r->args[0]);

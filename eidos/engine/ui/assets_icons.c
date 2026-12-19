@@ -228,7 +228,8 @@ const UiImage *ui_app_icon(int which)
         { UI_ARC_APP, 58, 33, 1, 0, 4, 2 },     /* a special move: the palette's second row
                                                  * (the game's _WazaKindPltOffset: 0, 0, 1) */
         { UI_ARC_APP, 56, 33, 0, 0, 4, 2 },     /* a status move      */
-        { UI_ARC_FMENU, 11, 1, 6, 0, 4, 4 },    /* Pokedex            */
+        { UI_ARC_FMENU, 11, 1, 2, 0, 4, 4 },    /* Pokedex, cell 26   */
+        { UI_ARC_FMENU, 12, 1, 2, 0, 4, 4 },    /* Pokedex, cell 27   */
     };
     u8 *chr, *pal;
     u32 chr_size = 0, pal_size = 0, need;

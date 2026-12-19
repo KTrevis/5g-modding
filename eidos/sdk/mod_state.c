@@ -2372,6 +2372,8 @@ int bw_lua_starter(u32 owner, int open)
         starter.pending = 0;
         return starter.choice < 3 ? starter.choice + 1 : 0;
     }
+    /* A cancelled scene may have left its completed choice unread. */
+    if (starter.pending && starter.ready && starter.owner == owner) starter.pending = 0;
     if (starter.pending || !FIELD_STATUS_CreateSubProcCallbackEvent ||
         !&bw_dsref_ov010_gPselProcData || !bw_dsref_ov010_gPselProcData) return 0;
     /* PSEL_Exit writes both the script answer and a second word in the record. */

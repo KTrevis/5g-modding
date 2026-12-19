@@ -11,8 +11,14 @@ Run `./play` from the repository root on macOS. It loads the directories in
 `mods/`, including [Kanto](mods/kanto/), with a local profile in `profiles/play`.
 New games fly over Bourg Palette and start in the player's bedroom. Continue keeps the saved position.
 Set `SAVE` to run a disposable copy of a specific save. Use `GAME` and `DATA`
-to override the local executable and extracted data paths. Build Eidos in this
-checkout to include support for the mod's `new-game.txt`.
+to override the local executable and extracted data paths.
+
+The first launch builds Eidos with Lua support in `eidos/build-play/run`.
+Install CMake, a C/C++ toolchain, pkg-config and SDL3 first. The launcher
+fetches the WebAssembly toolchain if needed. Subsequent launches use CMake
+to rebuild only outdated targets. Editing a mod alone needs no compilation.
+Build output goes to `eidos/build-play/run/build.log`. Setting `GAME` skips
+the build entirely.
 
 Run build and SDK commands from `eidos/`. See the [Lua guide](eidos/engine/lua_ui/README.md).
 Keep ROMs, extracted data, saves, local tools and build directories out of Git.

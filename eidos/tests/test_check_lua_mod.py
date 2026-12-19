@@ -60,6 +60,35 @@ class CheckLuaMod(unittest.TestCase):
         self.entry.write_text("Mod.OnUnload(42)")
         self.check_mod("param-type-mismatch")
 
+    def test_quest_types(self):
+        script = ("local Q=Mod.Quest()\nlocal chen=Q.map(433):npc(0)\n"
+                  "chen:onTalk(function() chen:walkTo(Q.player)\n"
+                  "  Q.player:walkTo(9,16)\n"
+                  "  if Q.player:hasItem(627) then Q.player:handOverItem(627) end\n"
+                  "  chen:say('Merci !') end)")
+        self.entry.write_text(script)
+        self.check_mod()
+        self.entry.write_text(script.replace("hasItem(627)", "hasItem('parcel')"))
+        self.check_mod("param-type-mismatch")
+
+    def test_quest_registry_types(self):
+        script = """local Q = Mod.Quest()
+Q.define {
+    id = 'a', title = 'Visit', start = {zone = 1},
+    objectives = {{id = 'go', kind = 'visitMap', zone = 2, text = 'Go'}},
+}
+Q.register()
+local function inspect()
+    local entry = Q.journal()[1]
+    if entry then Q.status(entry.id) end
+end
+Q.onReady(inspect)
+"""
+        self.entry.write_text(script)
+        self.check_mod()
+        self.entry.write_text(script.replace("Q.status(entry.id)", "Q.status(42)"))
+        self.check_mod("param-type-mismatch")
+
     def test_runtime(self):
         self.entry.write_text("Mod.OnLoad(function() error('rejected') end)")
         self.check_mod("main.lua:1: rejected")

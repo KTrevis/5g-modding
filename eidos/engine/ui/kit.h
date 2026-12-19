@@ -276,7 +276,7 @@ int  ui_plate_caught(void);
 /* The game's own interface icons: the field menu's Bag and Pokemon, the
  * touch bar's return arrow, the move kinds' badges. */
 enum { UI_APP_ICON_BAG, UI_APP_ICON_POKEMON, UI_APP_ICON_BACK, UI_APP_ICON_PHYSICAL, UI_APP_ICON_SPECIAL,
-       UI_APP_ICON_STATUS, UI_APP_ICON_POKEDEX, UI_APP_ICON_COUNT };
+       UI_APP_ICON_STATUS, UI_APP_ICON_POKEDEX, UI_APP_ICON_POKEDEX_FEMALE, UI_APP_ICON_COUNT };
 const UiImage *ui_app_icon(int which);
 /* The game's own mark for what a Pokemon holds (8 x 8): kind 1 a jar (an
  * item), 2 an envelope (a letter).  `swap` repaints four colours of the

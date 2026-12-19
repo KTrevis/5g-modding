@@ -87,6 +87,8 @@ extern void *GAME_DATA_GetMyParty(const void *gd) WEAK;
 extern u32   POKEPARTY_GetCount(const void *party) WEAK;
 extern void *POKEPARTY_GetMember(void *party, u32 pos) WEAK;
 extern u32   POKE_TOOL_GetPartyValue(void *pp, u32 paramId, u32 arg) WEAK;
+extern void *GAME_DATA_GetMyStatus(void *gd) WEAK;
+extern u32   MYSTATUS_GetSex(const void *mystatus) WEAK;
 extern const u16 *MYSTATUS_GetName(const void *mystatus) WEAK;
 extern u32   ZONEDATA_GetPlaceNameId(u32 id) WEAK;
 extern void  GF_STANDARD_GetCachedTime(u32 *time) WEAK;
@@ -733,7 +735,7 @@ static void menu_places(EidosUiCtx *c, int n, const int *slot_of, int np, UiFiel
     l->w = cw;
     l->h = ch - ui_bar_h(c);
     l->n = n;
-    for (i = 0; i < n && i < 6; i++) {
+    for (i = 0; i < n && i < 7; i++) {
         l->slot[i] = slot_of[i];
         l->btn[i].x = colx;
         l->btn[i].y = top + i * (bh + gap);
@@ -750,14 +752,36 @@ static void menu_places(EidosUiCtx *c, int n, const int *slot_of, int np, UiFiel
     }
 }
 
+static const UiImage *pokedex_icon(void)
+{
+    FieldNow f;
+    void *gd = field_now(&f) ? rdp(f.gs + 0x1C) : NULL;
+    void *me = gd && GAME_DATA_GetMyStatus ? GAME_DATA_GetMyStatus(gd) : NULL;
+    return ui_app_icon(me && MYSTATUS_GetSex && MYSTATUS_GetSex(me) == 1
+                       ? UI_APP_ICON_POKEDEX_FEMALE : UI_APP_ICON_POKEDEX);
+}
+
+#include "quest_journal.inc"
+
+/* The extra row never enters the DS cursor or its six-element touch table. */
+static void menu_focus(u8 *menu, int slot)
+{
+    journal_focus = slot == JOURNAL_SLOT;
+    if (journal_focus) return;
+    menu[0x1E] = (u8)(slot & 1);
+    menu[0x1F] = (u8)(slot >> 1);
+    wr32(menu + 0x24, 1);
+    wr32(menu + 0x2C, 1);
+}
+
 static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     FieldNow f;
     int cw = c->canvas->w, ch = c->canvas->h;
     u8 *menu;
     int layout, ready, i, n = 0, sel = -1, hover_any = 0;
-    int slot_of[6], btn_of[6];
-    char label[6][40];
+    int slot_of[7], btn_of[7];
+    char label[7][40];
     PartyLine party[6];
     int np;
     int colw, colx, bh, gap = 4, avail, top;
@@ -850,6 +874,20 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         ui_fill(c, 0, 0, cw, ch, 0x000008u, g_scrim);
     }
 
+    const char *header = ready ? journal_header() : NULL;
+    int has_journal = header != NULL;
+    const char *journal_label = NULL;
+    if (has_journal) {
+        journal_label = journal_field(&header);
+        const char *title = journal_field(&header);
+        journal_icon(journal_field(&header));
+        eidos_ui_take_keys(BW_KEY_Y);
+        if (journal_open) {
+            journal_run(c, in, title, header);
+            return;
+        }
+    } else journal_open = journal_focus = 0;
+
     /* Which slots hold a button, and which one the game's cursor is on. */
     for (i = 0; i < 6; i++) {
         const u8 *it = menu + 0x34 + (size_t)i * 0x1C;
@@ -860,6 +898,16 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             btn_of[n] = (int)id;
             n++;
         }
+    }
+    if (has_journal) {
+        int at = 0;
+        while (at < n && btn_of[at] != 5 && btn_of[at] != 6) at++;
+        for (i = n; i > at; i--) {
+            slot_of[i] = slot_of[i - 1];
+            btn_of[i] = btn_of[i - 1];
+        }
+        slot_of[at] = btn_of[at] = JOURNAL_SLOT;
+        n++;
     }
     /* The menu opens on the entry used last (the first one, POKEMON, when
      * there is none yet), its cursor shown. */
@@ -872,10 +920,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 want = g_menu_last_slot;
             }
         }
-        menu[0x1E] = (u8)(want & 1);
-        menu[0x1F] = (u8)(want >> 1);
-        wr32(menu + 0x24, 1);                  /* cursorDirty      */
-        wr32(menu + 0x2C, 1);                  /* keyCursorActive  */
+        menu_focus(menu, want);
     }
     /* the cursor's slot from cursorCol / cursorRow, which a move (the
      * game's or ours) sets at once; selectedItem follows a frame later */
@@ -885,6 +930,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             g_menu_last_slot = sel;
         }
     }
+    if (journal_focus) sel = JOURNAL_SLOT;
     /* The keys follow the column the buttons are drawn in: up and down go
      * to the previous and next button in it (the game's own cursor, moved
      * the way FIELD_MENU_MoveCursor moves it, with its sound), left and
@@ -897,7 +943,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
         eidos_ui_take_keys(BW_KEY_UP | BW_KEY_DOWN | BW_KEY_LEFT | BW_KEY_RIGHT);
         if (dx != 0 || dy != 0) {
-            int at = menu[0x1E] + 2 * menu[0x1F], pos = -1, best = -1, cost = 0;
+            int at = journal_focus ? JOURNAL_SLOT : menu[0x1E] + 2 * menu[0x1F], pos = -1, best = -1, cost = 0;
 
             menu_places(c, n, slot_of, 0, &fl);
             for (i = 0; i < n; i++) {
@@ -924,10 +970,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 }
             }
             if (best >= 0) {
-                menu[0x1E] = (u8)(slot_of[best] & 1);
-                menu[0x1F] = (u8)(slot_of[best] >> 1);
-                wr32(menu + 0x24, 1);                  /* cursorDirty      */
-                wr32(menu + 0x2C, 1);                  /* keyCursorActive  */
+                menu_focus(menu, slot_of[best]);
                 eidos_ui_sound(0x548);  /* SE_FIELD_MENU_MOVE */
                 sel = slot_of[best];
             }
@@ -941,7 +984,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
             /* from the game's cursor slot, shown or not (the first key
              * moves at once instead of only showing the cursor) */
-            int at = menu[0x1E] + 2 * menu[0x1F];
+            int at = journal_focus ? JOURNAL_SLOT : menu[0x1E] + 2 * menu[0x1F];
 
             for (i = 0; i < n; i++) {
                 if (slot_of[i] == at) {
@@ -953,10 +996,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 /* FieldMenu.cursorCol / cursorRow: slot = col + 2 * row
                  * (FIELD_MENU_GetSlotIndex); FIELD_MENU_UpdateSelection
                  * picks selectedItem from them on the game's next frame */
-                menu[0x1E] = (u8)(slot_of[to] & 1);
-                menu[0x1F] = (u8)(slot_of[to] >> 1);
-                wr32(menu + 0x24, 1);                  /* cursorDirty      */
-                wr32(menu + 0x2C, 1);                  /* keyCursorActive  */
+                menu_focus(menu, slot_of[to]);
                 eidos_ui_sound(0x548);  /* SE_FIELD_MENU_MOVE */
                 sel = slot_of[to];
             }
@@ -968,6 +1008,10 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         static const u8 msg_of[7] = { 7, 2, 1, 3, 4, 5, 6 };
 
         label[i][0] = '\0';
+        if (slot_of[i] == JOURNAL_SLOT) {
+            snprintf(label[i], sizeof label[i], "%s", journal_label);
+            continue;
+        }
         if (btn_of[i] == 4) {
             u8 *ms = rdp(menu + 0x18);
 
@@ -1007,6 +1051,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (ready && in->objs_rgba[1] != NULL) {
         for (i = 0; i < n; i++) {
             int s = slot_of[i];
+            if (s == JOURNAL_SLOT) continue;
             MenuIcon *ic = &g_icons[btn_of[i]];
 
             if (!ic->ok || (ic->lit && s != sel)) {
@@ -1139,13 +1184,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         st = eidos_ui_hit(r);
         if (st & EIDOS_UI_HOVER) {
             state = 2;
-            if (ready && slot_of[i] != menu[0x1E] + 2 * menu[0x1F]) {
-                /* the game's cursor follows the mouse, so a key goes on
-                 * from the button the mouse was on */
-                menu[0x1E] = (u8)(slot_of[i] & 1);
-                menu[0x1F] = (u8)(slot_of[i] >> 1);
-                wr32(menu + 0x24, 1);              /* cursorDirty      */
-            }
+            if (ready && slot_of[i] != sel) menu_focus(menu, slot_of[i]);
         }
         if (st & EIDOS_UI_CLICK) {
             click_slot = slot_of[i];
@@ -1169,7 +1208,17 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         }
     }
 
-    hint = hint_bar(c, ch - ui_bar_h(c), cw, hints, 3);
+    static const char *const journal_hints[] = {"X", "Close", "A", "Open", "Y", "Journal"};
+    hint = hint_bar(c, ch - ui_bar_h(c), cw, has_journal ? journal_hints : hints, 3);
+    if (journal_focus) eidos_ui_take_keys(BW_KEY_A);
+    if (has_journal && (click_slot == JOURNAL_SLOT || hint == 2 || (eidos_ui_keys_pressed() & BW_KEY_Y)
+            || (journal_focus && (hint == 1 || (eidos_ui_keys_pressed() & BW_KEY_A))))) {
+        journal_open = 1;
+        journal_tab = journal_index = journal_scroll = 0;
+        eidos_ui_take_keys(BW_KEY_GAME);
+        eidos_ui_sound(0x548);
+        return;
+    }
     {
         /* Title screen: what the DS's soft reset does (L + R + START +
          * SELECT), which a touch screen has no keys for.  A second click
@@ -1255,13 +1304,14 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             }
         }
     }
-    if (click_slot >= 0 && ready) {
+    if (click_slot >= 0 && click_slot <= 6 && ready) {
         eidos_ui_tap(k_slot_cx[click_slot], k_slot_cy[click_slot], 3);
     }
 }
 
 static void menu_reset(void)
 {
+    journal_open = journal_focus = 0;
     memset(g_icons, 0, sizeof(g_icons));
     g_menu_frame_open = 0;
     g_menu_primed = 0;
@@ -1846,7 +1896,7 @@ static int reward_show(EidosUiCtx *c, const FieldNow *f)
     const UiImage *icon;
     switch (r->kind) {
     case REWARD_ITEM: icon = ui_item_icon(r->id); break;
-    case REWARD_POKEDEX: icon = ui_app_icon(UI_APP_ICON_POKEDEX); break;
+    case REWARD_POKEDEX: icon = pokedex_icon(); break;
     case REWARD_POKEMON: icon = ui_mon_icon(r->id, 0, 0); break;
     default: icon = item_show_rgba(r->width, r->height, r->pixels, serial); break;
     }

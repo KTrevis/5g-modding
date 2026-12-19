@@ -23,7 +23,7 @@ typedef struct {
     struct Mmdl *record;
     u32 owner, token, avatar, object, sprite, event;
     u16 zone, command;
-    int moving;
+    int moving, scene;
     s16 target_x, target_z;
 } LuaActor;
 
@@ -103,9 +103,16 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     struct MmdlSys *sys = pool();
     int ready = sys && bw_mod_state_quiet_field();
     int quiet = ready && !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
+    int scene = op == ACTOR_SCENE;
+    if (scene) op = ACTOR_NATIVE;
     int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN;
     /* Map entry can keep movement paused after the field event ends.
      * Removing an idle native object needs no movement lease or resume. */
+    if (op == ACTOR_PLAYER_IDLE) {
+        if (!ready) return ACTOR_BUSY;
+        m = FLDMMDL_SysSearchObjId(sys, BW_MOD_AVATAR_OBJ_ID_PLAYER);
+        return m && ov010_FLDMMDL_CheckPossibleAcmd(m) ? ACTOR_OK : ACTOR_MOVING;
+    }
     if (op == ACTOR_DESPAWN_NATIVE) {
         if (!ready || !FLDMMDL_DeleteMmdl) return ACTOR_BUSY;
         m = FLDMMDL_SysSearchObjId(sys, key);
@@ -117,13 +124,19 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         FLDMMDL_DeleteMmdl(m);
         return ACTOR_OK;
     }
-    if (op == ACTOR_NEXT) {
+    if (op == ACTOR_LOOKUP) {
+        if (!ready) return ACTOR_BUSY;
+        m = FLDMMDL_SysSearchObjId(sys, key);
+        if (!m || !native_object(m)) return ACTOR_STALE;
+    } else if (op == ACTOR_NEXT) {
         if (!quiet) return ACTOR_BUSY;
         while (FLDMMDL_SysSearchUseMmdl(sys, &m, &key) == 1 && !native_object(m)) m = NULL;
         if (!m) return ACTOR_STALE;
         r->args[1] = key;
     } else if (create) {
-        if (!quiet) return ACTOR_BUSY;
+        /* A warp can leave autonomous movement paused on a playable field.
+         * ACMD runs ahead of that pause. Never resume the whole pool. */
+        if (!ready || (!quiet && !scene)) return ACTOR_BUSY;
         for (LuaActor *p = actors; p < actors + ACTOR_CAP; p++) {
             if (!p->record && !a) a = p;
             if (op == ACTOR_NATIVE && p->record && p->object == key) return ACTOR_BUSY;
@@ -133,7 +146,8 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             m = FLDMMDL_SysSearchObjId(sys, key);
             if (!m || !native_object(m)) return ACTOR_STALE;
             if (!ov010_FLDMMDL_CheckPossibleAcmd(m) || ov010_FLDMMDL_CheckMoveBitAcmd(m) ||
-                ov010_FLDMMDL_CheckMoveBitMovePause(m)) return ACTOR_BUSY;
+                (quiet && ov010_FLDMMDL_CheckMoveBitMovePause(m))) return ACTOR_BUSY;
+            a->scene = scene;
             FLDMMDL_OnMoveBitMovePause(m);
         } else {
             u32 handle = bw_mod_avatar_create(key, x, z, dir);
@@ -167,6 +181,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             release_actor(a);
             return op == ACTOR_STOP ? ACTOR_OK : ACTOR_STALE;
         }
+        if (a->scene && ready) quiet = 1;
         if (!a->avatar && (!quiet || !ov010_FLDMMDL_CheckMoveBitMovePause(m) ||
             (ov010_FLDMMDL_CheckMoveBitAcmd(m) && !owns_command(a)))) {
             release_actor(a);
