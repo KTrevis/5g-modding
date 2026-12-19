@@ -132,6 +132,8 @@ void g3d_hw_set_view_scale(s32 kx, s32 ky);
 void g3d_hw_view_scale(s32 *kx, s32 *ky);
 u32  g3d_hw_frame_scale(void);
 u32       g3d_hw_frame_count(void);
+/* End of a display tick. Enable interpolation for the next field view. */
+void g3d_hw_field_tick(int enabled);
 
 /*
  * The frame as a GPU renderer needs it.  With the snapshot enabled, every

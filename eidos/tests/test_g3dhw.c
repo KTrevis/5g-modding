@@ -900,6 +900,49 @@ static u32 e5(u32 c5)
     return c5 * 255u / 31u;
 }
 
+static void field_quad(u32 dx)
+{
+    w32(0x04000470u, dx); /* MTX_TRANS */
+    w32(0x04000470u, 0);
+    w32(0x04000470u, 0);
+    quad_at(0x001F00C0u, 31, -2048, -1024, -1024, 1024, 0, NULL);
+    swap(0);
+}
+
+static void test_field_motion(void)
+{
+    boot();
+    g3d_hw_snapshot_enable(1);
+    w16(G3D_HW_DISP3DCNT, 0x0008u);
+    w32(G3D_HW_CLEAR_COLOR, 0);
+    w16(G3D_HW_CLEAR_DEPTH, 0x7FFFu);
+    w32(0x04000440u, 1u);
+    g3d_hw_field_tick(1);
+    field_quad(0);
+    g3d_hw_field_tick(1);
+    g3d_hw_field_tick(1);
+    field_quad(2048);
+    BW_CHECK_EQ("field: GPU midpoint", g3d_hw_snapshot()->verts[0].x, -1024);
+    BW_CHECK_EQ("field: CPU midpoint", rgb_at(110, 96), 0xFF0000u);
+    g3d_hw_field_tick(1);
+    BW_CHECK_EQ("field: GPU destination", g3d_hw_snapshot()->verts[0].x, 0);
+    BW_CHECK_EQ("field: CPU destination", rgb_at(110, 96), 0);
+    BW_CHECK_EQ("field: no extra swaps", g3d_hw_frame_count(), 2);
+
+    /* No inserted view for consecutive swaps, a cut, or leaving the field. */
+    field_quad(1024);
+    BW_CHECK_EQ("field: native 60 Hz", g3d_hw_snapshot()->verts[0].x, 1024);
+    g3d_hw_field_tick(1);
+    g3d_hw_field_tick(1);
+    field_quad(64 * FX32_ONE);
+    BW_CHECK_EQ("field: camera cut", g3d_hw_snapshot()->verts[0].x, 1024 + 64 * FX32_ONE);
+    g3d_hw_field_tick(0);
+    g3d_hw_field_tick(0);
+    field_quad(1024);
+    BW_CHECK_EQ("field: disabled", g3d_hw_snapshot()->verts[0].x, 2048 + 64 * FX32_ONE);
+    g3d_hw_snapshot_enable(0);
+}
+
 static void test_lighting(void)
 {
     const u32 n_front = v10(0, 0, 511);          /* (0, 0, 511/512) */
@@ -1309,6 +1352,7 @@ int main(void)
     test_sdk_paths();
     test_status();
     test_swap();
+    test_field_motion();
     test_lighting();
     test_rear();
     test_perspective();
