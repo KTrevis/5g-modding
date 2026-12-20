@@ -1147,6 +1147,18 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = m->choice_result;
         m->choice_ticket = 0;
         return 1;
+    case LUA_DAYCARE_INFO:
+    case LUA_DAYCARE_DEPOSIT:
+    case LUA_DAYCARE_WITHDRAW: {
+        extern int bw_lua_daycare(int, BwLuaRequest *);
+        r->result = bw_lua_daycare(id, r);
+        return 1;
+    }
+    case LUA_OPEN_PC: {
+        extern int bw_lua_open_pc(void);
+        r->result = bw_lua_open_pc();
+        return 1;
+    }
     case LUA_STARTER_OPEN:
     case LUA_STARTER_RESULT: {
         extern int bw_lua_starter(u32 owner, int open);
@@ -1168,6 +1180,25 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2]);
         return 1;
     }
+    case LUA_GAME_CLEAR: {
+        extern int bw_lua_game_clear(void);
+        r->result = bw_lua_game_clear();
+        return 1;
+    }
+    case LUA_IN_STEP:
+        if (!m->services.state_in_step) return 0;
+        r->result = m->services.state_in_step();
+        return 1;
+    case LUA_PLAY_SE:
+    case LUA_CHANGE_MUSIC:
+    case LUA_FIELD_MUSIC:
+    case LUA_MUSIC_BUSY: {
+        extern int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in);
+        for (int i = 0; i < 3; ++i)
+            if ((u64)r->args[i] > 65535) return 0;
+        r->result = bw_lua_field_audio(id, (u16)r->args[0], (u16)r->args[1], (u16)r->args[2]);
+        return r->result >= 0;
+    }
     case LUA_FIELD_READY: {
         extern int bw_lua_field_ready(void);
         r->result = bw_lua_field_ready();
@@ -1176,16 +1207,19 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_JOURNAL: {
         /* Seven header fields, five per row and a final empty group sentinel. */
         size_t n = (size_t)r->args[0], fields = 0;
-        free(m->journal);
-        m->journal = NULL;
-        if (!n) return 1;
-        if (!bytes || n > LUA_STORAGE_LIMIT || bytes[n - 1]) return 0;
+        if (!n) {
+            free(m->journal);
+            m->journal = NULL;
+            return 1;
+        }
+        if (!bytes || n > LUA_JOURNAL_LIMIT || bytes[n - 1]) return 0;
         for (size_t i = 0; i < n; ++i) fields += bytes[i] == 0;
         if (fields < 12 || (fields - 7) % 5) return 0;
         char *data = malloc(n + 1);
         if (!data) return 0;
         memcpy(data, bytes, n);
         data[n] = 0;
+        free(m->journal);
         m->journal = data;
         return 1;
     }
@@ -1214,6 +1248,19 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         if (r->args[0]) bw_input_guide_dpad(r->args[0] - 1);
         else bw_input_hold_dpad();
         return 1;
+    case LUA_OPEN_SHOP: {
+        extern int bw_lua_open_shop(int sell);
+        if ((u64)r->args[0] > 1) return 0;
+        r->result = bw_lua_open_shop((int)r->args[0]);
+        return 1;
+    }
+    case LUA_WARP: {
+        extern int bw_lua_warp(u16 zone, const s16 *position, u16 dir, int use_height);
+        if ((u64)r->args[0] >= 65535 || (u64)r->args[1] > 3 || (u64)r->args[2] > 1 ||
+            r->position[0] < 0 || r->position[2] < 0) return 0;
+        r->result = bw_lua_warp((u16)r->args[0], r->position, (u16)r->args[1], (int)r->args[2]);
+        return 1;
+    }
     case LUA_TELEPORT: {
         extern int bw_lua_teleport(u16 zone);
         if (r->args[0] < 0 || r->args[0] >= 65535) return 0;
@@ -1226,6 +1273,12 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
             r->args[1] < 1 || r->args[1] > 65535) return 0;
         r->result = bw_lua_item_remove((u16)r->args[0], (u16)r->args[1]);
         return 1;
+    }
+    case LUA_MON_NAME:
+    case LUA_MON_RENAME:
+    case LUA_MON_TRADE: {
+        extern int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes);
+        return bw_lua_party_action(id, r, bytes);
     }
     case LUA_GIFT:
     case LUA_PARTY_ADD: {

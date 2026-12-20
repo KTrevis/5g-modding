@@ -38,35 +38,124 @@ extern struct FieldMap *GAMESYSTEM_GetFieldMap(struct GameSystem *) BW_PORT_WEAK
 extern struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *) BW_PORT_WEAK;
 extern int ov021_EVENT_TRAINER_EYE_GetPlayerDistance(struct Mmdl *, u16, int, struct FieldEncount *) BW_PORT_WEAK;
 
-/* A solid overlay never edits game data. Several mods can close one cell. */
-typedef struct { u32 owner; u16 zone; s16 x, z; } LuaBarrier;
+struct FieldCamera;
+extern struct FieldCamera *ov021_FIELDMAP_GetCamera(struct FieldMap *) BW_PORT_WEAK;
+extern u32 ov021_FIELD_CAMERA_GetMode(struct FieldCamera *) BW_PORT_WEAK;
+extern int ov021_FIELD_CAMERA_IsMoving(struct FieldCamera *) BW_PORT_WEAK;
+extern const int *ov021_FIELD_CAMERA_GetTraceTarget(struct FieldCamera *) BW_PORT_WEAK;
+extern void ov021_FIELD_CAMERA_GetTargetRaw(struct FieldCamera *, int *) BW_PORT_WEAK;
+
+/* Offset the target for rendering only. Never change the native trace pointer.
+ * Keep an opaque identity for matching, never dereference a cached camera. */
+static struct {
+    struct FieldCamera *camera;
+    u32 owner;
+    u16 zone, frames, elapsed;
+    int x, z, from_x, from_z;
+} focus;
+
+static int camera_lerp(int start, int end)
+{
+    if (focus.elapsed >= focus.frames) return end;
+    return (int)(start + ((s64)end - start) * focus.elapsed / focus.frames);
+}
+
+void eidos_lua_camera_target(struct FieldCamera *camera, int *target)
+{
+    if (!focus.camera || focus.camera != camera || focus.zone != current_zone()) return;
+    if (focus.elapsed < focus.frames) ++focus.elapsed;
+    target[0] = camera_lerp(focus.from_x, focus.x);
+    target[2] = camera_lerp(focus.from_z, focus.z);
+}
+
+static int camera_request(u32 owner, struct GameSystem *gs, BwLuaRequest *r)
+{
+    if (r->args[1] == 2) {
+        if (focus.camera && focus.owner != owner) return ACTOR_BUSY;
+        focus.camera = NULL;
+        return ACTOR_OK;
+    }
+    if (!gs || !GAMESYSTEM_GetFieldMap || !ov021_FIELDMAP_GetCamera ||
+        !ov021_FIELD_CAMERA_GetTargetRaw) return ACTOR_BUSY;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct FieldCamera *camera = map ? ov021_FIELDMAP_GetCamera(map) : NULL;
+    if (!camera) return ACTOR_BUSY;
+    if (focus.camera != camera || focus.zone != current_zone()) focus.camera = NULL;
+    int pos[3];
+    ov021_FIELD_CAMERA_GetTargetRaw(camera, pos);
+    if (!r->args[1]) {
+        r->position[0] = (s16)(pos[0] >> 16);
+        r->position[2] = (s16)(pos[2] >> 16);
+        r->args[1] = focus.camera && focus.owner == owner;
+        r->args[2] = focus.camera ? focus.frames - focus.elapsed : 0;
+        return ACTOR_OK;
+    }
+    if (r->args[1] != 1 || r->position[0] < 0 || r->position[2] < 0 ||
+        (u64)r->args[2] > 65535 || (focus.camera && focus.owner != owner) ||
+        !ov021_FIELD_CAMERA_GetMode || ov021_FIELD_CAMERA_GetMode(camera) != 0 ||
+        !ov021_FIELD_CAMERA_GetTraceTarget || !ov021_FIELD_CAMERA_GetTraceTarget(camera) ||
+        !ov021_FIELD_CAMERA_IsMoving || ov021_FIELD_CAMERA_IsMoving(camera)) return ACTOR_BUSY;
+    focus.camera = camera;
+    focus.owner = owner;
+    focus.zone = current_zone();
+    focus.frames = (u16)r->args[2];
+    focus.elapsed = 0;
+    focus.from_x = pos[0];
+    focus.from_z = pos[2];
+    focus.x = r->position[0] * 65536 + 32768;
+    focus.z = r->position[2] * 65536 + 32768;
+    return ACTOR_OK;
+}
+
+/* Overlay the hit test without editing the map archive. A solid request
+ * always wins over a different mod's request to open the same cell. */
+enum { TILE_DEFAULT, TILE_SOLID, TILE_OPEN };
+typedef struct { u32 owner; u16 zone; s16 x, z; u8 mode; } LuaBarrier;
 static LuaBarrier barriers[256];
 static unsigned barrier_count;
 
-static int set_barrier(u32 owner, u16 zone, s16 x, s16 z, int closed)
+static int set_barrier(u32 owner, u16 zone, s16 x, s16 z, int mode)
 {
     for (unsigned i = 0; i < barrier_count; i++) {
         LuaBarrier *p = &barriers[i];
         if (p->owner == owner && p->zone == zone && p->x == x && p->z == z) {
-            if (!closed) *p = barriers[--barrier_count];
+            if (mode == TILE_DEFAULT) *p = barriers[--barrier_count];
+            else p->mode = (u8)mode;
             return ACTOR_OK;
         }
     }
-    if (!closed) return ACTOR_OK;
+    if (mode == TILE_DEFAULT) return ACTOR_OK;
     if (barrier_count == sizeof barriers / sizeof barriers[0]) return ACTOR_FULL;
-    barriers[barrier_count++] = (LuaBarrier){owner, zone, x, z};
+    barriers[barrier_count++] = (LuaBarrier){owner, zone, x, z, (u8)mode};
     return ACTOR_OK;
 }
 
 /* Called from FLDMMDL_MOVE_HitCheckMove. Avoid entering Lua during collision
  * probes and keep the no-barrier path independent of the current field. */
+static int tile_mode(int x, int z)
+{
+    int mode = TILE_DEFAULT;
+    for (unsigned i = 0; i < barrier_count; i++) {
+        const LuaBarrier *p = &barriers[i];
+        if (p->x != x || p->z != z || p->zone != current_zone()) continue;
+        if (p->mode == TILE_SOLID) return TILE_SOLID;
+        mode = p->mode;
+    }
+    return mode;
+}
+
 int eidos_tile_blocked(int x, int z)
 {
-    for (unsigned i = 0; i < barrier_count; i++) {
-        LuaBarrier *p = &barriers[i];
-        if (p->x == x && p->z == z && p->zone == current_zone()) return 1;
-    }
-    return 0;
+    return tile_mode(x, z) == TILE_SOLID;
+}
+
+/* Clear only MAP_ATTR_FLAG_BLOCKED on an existing surface. Missing ground,
+ * height discontinuities, directional rules and actor collisions still apply. */
+u32 eidos_tile_move_attr(int x, int z, u32 attr)
+{
+    if ((attr & 0x10000u) && attr != 0xffffffffu && (u16)attr != 0xff &&
+        tile_mode(x, z) == TILE_OPEN) return attr & ~0x10000u;
+    return attr;
 }
 
 static int same_record(LuaActor *a)
@@ -106,6 +195,7 @@ static void release_actor(LuaActor *a)
 
 void bw_lua_actors_clear(u32 owner)
 {
+    if (owner == ~0u || focus.owner == owner) focus.camera = NULL;
     for (unsigned i = barrier_count; i-- > 0;)
         if (owner == ~0u || barriers[i].owner == owner)
             barriers[i] = barriers[--barrier_count];
@@ -150,6 +240,14 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN;
     /* Map entry can keep movement paused after the field event ends.
      * Removing an idle native object needs no movement lease or resume. */
+    if (op == ACTOR_CAMERA) return camera_request(owner, gs, r);
+    if (op == ACTOR_FACING) {
+        if (!ready || !ov010_FLDMMDL_GetDirDisp) return ACTOR_BUSY;
+        m = FLDMMDL_SysSearchObjId(sys, BW_MOD_AVATAR_OBJ_ID_PLAYER);
+        if (!m || FLDMMDL_CheckStatusBit(m, RAIL_MOVEMENT)) return ACTOR_STALE;
+        r->args[1] = ov010_FLDMMDL_GetDirDisp(m);
+        return r->args[1] < 4 ? ACTOR_OK : ACTOR_BUSY;
+    }
     if (op == ACTOR_PLAYER_IDLE) {
         if (!ready) return ACTOR_BUSY;
         m = FLDMMDL_SysSearchObjId(sys, BW_MOD_AVATAR_OBJ_ID_PLAYER);
@@ -167,7 +265,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         return ACTOR_OK;
     }
     if (op == ACTOR_BARRIER) {
-        if (!ready || x < 0 || z < 0 || key > 1) return ACTOR_BUSY;
+        if (!ready || x < 0 || z < 0 || key > TILE_OPEN) return ACTOR_BUSY;
         return set_barrier(owner, current_zone(), x, z, (int)key);
     }
     if (op == ACTOR_SIGHT) {

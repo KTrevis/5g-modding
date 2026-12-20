@@ -93,6 +93,24 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_IN_STEP: {
+        static int step = -1;
+        r->result = step++;
+        return 1;
+    }
+    case LUA_PLAY_SE:
+        r->result = r->args[0] == 1351;
+        return 1;
+    case LUA_CHANGE_MUSIC:
+        CHECK(r->args[0] == 1010 && r->args[1] == 6 && r->args[2] == 6);
+        r->result = 1;
+        return 1;
+    case LUA_FIELD_MUSIC:
+        r->result = 1010;
+        return 1;
+    case LUA_MUSIC_BUSY:
+        r->result = 0;
+        return 1;
     case LUA_CHOOSE: {
         static const char data[] = "Floor?\0B1\0F1\0F2";
         CHECK(r->args[0] == sizeof data && r->args[1] == 2 && !memcmp(data, bytes, sizeof data));
@@ -106,6 +124,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_DEX_REGIONS:
         CHECK(r->args[0] == 12 && !memcmp(bytes, "kanto\0unova", 12));
         r->result = 1;
+        return 1;
+    case LUA_WARP:
+        CHECK(!bytes && r->position[0] == 4 && r->position[2] == 5 && r->args[1] == 3);
+        CHECK(r->args[2] == (r->args[0] == 391) && (r->position[1] == (r->args[2] ? -2 : 0)));
+        r->result = r->args[0] == 391 ? 1 : r->args[0] == 455 ? 0 : -1;
         return 1;
     case LUA_TELEPORT:
         r->result = r->args[0] == 473 ? 1 : r->args[0] == 455 ? 0 : -1;
@@ -176,6 +199,13 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = 1;
         return 1;
     case LUA_STARTER_RESULT: r->result = 3; return 1;
+    case LUA_OPEN_SHOP: {
+        static int request;
+        CHECK(r->args[0] == (request++ == 2));
+        r->result = 1;
+        return 1;
+    }
+    case LUA_OPEN_PC:
     case LUA_STARTER_OPEN:
     case LUA_FIELD_READY:
     case LUA_GIVE_POKEDEX:
@@ -187,6 +217,21 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
+        if (op == ACTOR_CAMERA) {
+            CHECK(k >= 0 && k <= 2);
+            if (k == 1) CHECK(r->position[0] == 9 && r->position[2] == 4 && r->args[2] == 15);
+            r->result = ACTOR_OK;
+            r->args[1] = 1;
+            r->args[2] = 12;
+            r->position[0] = 7;
+            r->position[2] = 5;
+            return 1;
+        }
+        if (op == ACTOR_FACING) {
+            r->result = ACTOR_OK;
+            r->args[1] = 3;
+            return 1;
+        }
         if (op == ACTOR_SIGHT) {
             CHECK(k == 12 && r->args[2] == 6);
             CHECK(r->args[3] == 4 || r->args[3] == 2);
@@ -196,7 +241,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         }
         if (op == ACTOR_BARRIER) {
             CHECK(r->position[0] == 9 && r->position[2] == 4);
-            r->result = k ? ACTOR_FULL : ACTOR_OK;
+            r->result = k == 1 ? ACTOR_FULL : ACTOR_OK;
             return 1;
         }
         if (op == ACTOR_LOOKUP) {
@@ -292,8 +337,11 @@ int main(void)
           "  assert(Game.ShowReward({species=25}, 'Gift'))\n"
           "  assert(Game.ShowReward({width=2,height=1,rgba=string.char(0,0,0,0,1,2,3,255)}, 'Gift', nil, 0))\n"
           "  Game.HoldDirections(3)\n"
-          "  assert(Game.FieldReady() and Game.OpenStarterCase())\n"
+          "  assert(Game.FieldReady() and Game.OpenPC() and Game.OpenStarterCase())\n"
           "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty() and Game.GivePokedex())\n"
+          "  assert(Mod.Storage.InStep()==nil and Mod.Storage.InStep()==false and Mod.Storage.InStep()==true)\n"
+          "  assert(Game.PlaySound(1351) and not Game.PlaySound(1010))\n"
+          "  assert(Game.ChangeMusic(1010) and Game.FieldMusic()==1010 and Game.MusicBusy()==false)\n"
           "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
@@ -333,6 +381,17 @@ int main(void)
     CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {'F1', 42})"));
     CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {'F1\\0F2'})"));
     CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {string.rep('x', 506)})"));
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; assert(G.OpenShop() and G.OpenShop('buy') and G.OpenShop('sell'))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.OpenShop('other')"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.Warp(391,4,5,3,-2))"));
+    CHECK(bw_lua_eval(0, "local ok,why=Mod.Game.Warp(455,4,5,3); assert(not ok and why=='unavailable')"));
+    CHECK(bw_lua_eval(0, "local ok,why=Mod.Game.Warp(427,4,5,3); assert(not ok and why=='destination')"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,5,4)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,-1,3)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,5,3,32768)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(-1,4)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(9,4,65536)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetTileCollision(9,4,'missing')"));
     CHECK(bw_lua_eval(0, "assert(tp(473))"));
     CHECK(!bw_lua_eval(0, "tp(455)") && strstr(bw_lua_log(0)->text, "field"));
     CHECK(!bw_lua_eval(0, "tp(427)") && strstr(bw_lua_log(0)->text, "unknown"));
@@ -532,6 +591,12 @@ int main(void)
           " assert(e.x==9 and e.y==2 and e.z==4 and e.dir==3 and e.zone==391)\n"
           " assert(lab:npc(12):sightDistance(6)==6)\n"
           " local d,why=lab:npc(12):sightDistance(6,2); assert(not d and why=='unseen')\n"
+          " assert(Mod.Game.FocusCamera(9,4,15))\n"
+          " local p=Mod.Game.GetCameraTarget()\n"
+          " assert(p.owned and p.remaining==12 and p.x==7 and p.z==5 and Mod.Game.FollowPlayer())\n"
+          " assert(Mod.Game.GetPlayerFacing()==3)\n"
+          " assert(Mod.Game.SetTileCollision(9,4,'open'))\n"
+          " assert(Mod.Game.SetTileCollision(9,4,'default'))\n"
           " assert(Mod.Game.SetTileBlocked(9,4,false))\n"
           " local ok,err=Mod.Game.SetTileBlocked(9,4,true); assert(not ok and err=='full')\n"
           " Mod.Session.read=(Mod.Session.read or 0)+1\n"

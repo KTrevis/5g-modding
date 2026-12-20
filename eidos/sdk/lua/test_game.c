@@ -6,6 +6,9 @@
 #include "vfs.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include "game.h"
+extern const char *bw_lua_journal(u32 slot);
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 
@@ -63,6 +66,28 @@ int main(void)
     p.map_warp.dest_x = 0;
     bw_mod_event_fire(BW_EVENT_MAP_WARP, &p);
     CHECK(p.map_warp.dest_x == 1);
+    /* Exercise publication, including every row past the old 64 KiB cap. */
+    write_file("main.lua",
+        "local Q = Mod.Quest()\n"
+        "for i=1,512 do Q.define{id='test'..i,title='Survey '..i,description=string.rep('x',160),"
+        "start={zone=i},objectives={{id='count',kind='catchSpecies',text='Find',count=2}}} end\n"
+        "Q.register()");
+    bw_lua_sync(36);
+    CHECK(!bw_lua_error(0));
+    CHECK(!bw_mod_event_fire(BW_EVENT_MENU_OPEN, &p));
+    CHECK(!bw_lua_error(0));
+    const char *journal = bw_lua_journal(0);
+    CHECK(journal && !strcmp(journal, "JOURNAL"));
+    const char *cursor = journal;
+    for (int field = 0; field < 7 + 512 * 5; ++field) {
+        CHECK(*cursor);
+        if (field == 7 + 511 * 5 + 3) CHECK(!strcmp(cursor, "Survey 512"));
+        cursor += strlen(cursor) + 1;
+    }
+    CHECK(!*cursor && cursor - journal > LUA_STORAGE_LIMIT);
+    BwLuaRequest rejected = {.args={LUA_JOURNAL_LIMIT + 1}};
+    CHECK(!bw_lua_service(0, LUA_JOURNAL, &rejected, ""));
+    CHECK(bw_lua_journal(0) == journal);
     bw_mod_loader_stop_all();
     CHECK(!bw_mod_event_handler_count(BW_EVENT_MAP_WARP));
     bw_clear_mods();

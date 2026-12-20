@@ -352,6 +352,12 @@ void bw_lua_budget(lua_State *L)
     lua_sethook(L, timeout, LUA_MASKCOUNT, 200000);
 }
 
+/* Infrequent operations may visit every quest. Keep frame callbacks bounded. */
+void bw_lua_bulk_budget(lua_State *L)
+{
+    lua_sethook(L, timeout, LUA_MASKCOUNT, 1000000);
+}
+
 BwLuaBindings *bw_lua_bindings(u32 slot)
 {
     return slots[slot].live ? &slots[slot].live->bindings : NULL;
@@ -692,7 +698,7 @@ static int reload(Slot *slot, const BwModLua *mod)
     lua_pushcfunction(L, initialize);
     lua_pushlightuserdata(L, i);
     lua_pushlightuserdata(L, slot->live);
-    bw_lua_budget(L);
+    bw_lua_bulk_budget(L);
     int error = lua_pcall(L, 2, 0, 0);
     if (slot->live) lua_settop(slot->live->L, 0);
     if (error) {

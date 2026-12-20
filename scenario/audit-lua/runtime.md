@@ -15,7 +15,7 @@ Le [chargeur](../../eidos/sdk/lua/runtime.c) conserve les chemins, empreintes et
 
 `require("maps.route")` charge `maps/route.lua` pendant l’initialisation. Le nom complet accepte jusqu’à 120 caractères ASCII. Chaque segment contient des lettres, chiffres, tirets ou soulignements. Les segments vides, chemins bruts et liens symboliques sont refusés. Le [validateur](../../eidos/tools/check_lua_mod.py) conserve l’arborescence. Le [test du chargeur](../../eidos/sdk/lua/test_runtime.c) vérifie la croissance pendant un appel imbriqué, le cache et le rechargement après une dépendance cyclique.
 
-Le [tableau des abonnements](../../eidos/sdk/lua/bindings.h) est commun à `Mod.On`, `Mod.OnScript` et aux abonnements internes. Kanto et le gestionnaire en consomment 19 dans cette configuration, dont un pour la saisie de texte. Une référence créée par `Q.map` utilise une table Lua, sans réserver un abonnement natif par carte. Les 4 Mio de mémoire de l’état Lua et le budget d’instructions restent inchangés.
+Le [tableau des abonnements](../../eidos/sdk/lua/bindings.h) est commun à `Mod.On`, `Mod.OnScript` et aux abonnements internes. Kanto et le gestionnaire en consomment 19 dans cette configuration, dont un pour la saisie de texte. Une référence créée par `Q.map` utilise une table Lua, sans réserver un abonnement natif par carte. La limite mémoire reste à 4 Mio par état Lua.
 
 ## Mesure de charge
 
@@ -24,25 +24,25 @@ Le [test](verifier.py) instancie 223 références de cartes avec chacune un gest
 | Quêtes synthétiques | Chargement |
 | ---: | --- |
 | 0, 100, 223 | Accepté |
-| 322 | Interrompu par `Lua script instruction limit` |
+| 322, 512 | Accepté |
 
-Le seuil entre les deux derniers essais dépend du code exécuté. Le [budget](../../eidos/sdk/lua/runtime.c) vaut 200 000 instructions par appel protégé concerné. Le gestionnaire de quêtes, la mise à jour des acteurs et le callback de trame reçoivent chacun leur budget. Un chargement réussi ne valide pas le coût de chaque pas, sauvegarde ou interaction.
+Le [budget](../../eidos/sdk/lua/runtime.c) passe à 1 000 000 d’instructions pour l’initialisation et les événements de nouvelle partie, chargement, début de sauvegarde et ouverture du menu. Les gestionnaires ordinaires gardent 200 000 instructions. Une boucle infinie au chargement reste interrompue.
 
 **Conséquence.** Un simple dresseur n'a pas besoin d'une quête dans le journal. Préférer un état de victoire indexé par rencontre. Éviter un abonnement global par PNJ. Mesurer aussi `advance` et `interaction` de [quest.lua](../../eidos/sdk/lua/quest.lua), qui parcourent les définitions. Pour les objectifs d'inventaire automatiques, le gestionnaire interroge le sac sur le terrain disponible. Si les mesures le justifient, indexer les objectifs actifs par événement et par acteur.
 
 ## Journal et interface
 
-Le [rendu actuel](../../eidos/sdk/lua/journal.lua) inclut les entrées archivées, leurs descriptions, objectifs et récompenses. Le [pont de publication](../../eidos/sdk/lua/bindings.c) refuse tout instantané supérieur à 65 536 octets. Le budget est distinct de la sauvegarde. Les titres des rubriques et les statuts du journal sont codés en français dans la bibliothèque embarquée. Un catalogue anglais du mod ne les remplace pas.
+Le [rendu actuel](../../eidos/sdk/lua/journal.lua) inclut les entrées archivées, leurs descriptions, objectifs et récompenses. Le [pont de publication](../../eidos/sdk/lua/bindings.c) refuse tout instantané supérieur à 262 144 octets. Le budget est distinct de la sauvegarde. Les titres des rubriques et les statuts du journal sont codés en français dans la bibliothèque embarquée. Un catalogue anglais du mod ne les remplace pas.
 
 Le test appelle le vrai générateur de journal avec des entrées terminées, un titre de 25 caractères ASCII, une description de 120, un objectif de 50 et une récompense de 20. Il mesure le résultat avant publication.
 
 | Entrées | Taille en octets | Compatible avec le plafond |
 | ---: | ---: | --- |
 | 100 | 31 357 | Oui |
-| 223 | 69 118 | Non |
-| 322 | 99 511 | Non |
+| 223 | 69 118 | Oui |
+| 322 | 99 511 | Oui |
 
-Ces tailles décrivent une charge artificielle. Avant d'augmenter le plafond, mesurer le journal réel avec toutes les archives. Si les archives deviennent trop volumineuses, transmettre une page de titres puis le détail sélectionné. Prévoir un test d'ouverture après dépassement. Une erreur dans un abonnement retire ce gestionnaire de la liste des callbacks actifs.
+Ces tailles décrivent une charge artificielle. Mesurer le journal réel avec toutes les archives. Si les archives deviennent trop volumineuses, transmettre une page de titres puis le détail sélectionné. Prévoir un test d'ouverture après dépassement. Une erreur dans un abonnement retire ce gestionnaire de la liste des callbacks actifs.
 
 ## Réentrance et badges
 
@@ -69,11 +69,11 @@ Le [runtime](../../eidos/sdk/lua/runtime.c) marque les callbacks actifs avec `bu
 
 ## Persistance et reprise
 
-Le [premier audit](../audit-eidos.md) reproduit la perte du choix initial lors de neuf allers-retours sur douze et le mélange de deux progressions après restauration d'un checkpoint. Les constats restent pertinents. Trois contrôles supplémentaires suivent de la lecture du code.
+Les corrections suivantes complètent le [premier audit](../audit-eidos.md).
 
-1. **Lecture en erreur.** [Q.state](../../eidos/sdk/lua/quest.lua) utilise `Mod.Storage.Load() or ""`. Le [contrat](../../eidos/sdk/lua/types/eidos.lua) distingue échec et chaîne vide de nouvelle partie. Un échec de lecture peut donc ressembler à un départ à zéro. Tester un fichier défectueux dans une copie de profil. Éviter la réécriture silencieuse avant récupération.
-2. **Cohérence.** [state_in_step](../../eidos/sdk/mod_loader.c) existe côté C. Le champ commun de [save.load](../../eidos/sdk/mod_event_session.c) ne donne pas le résultat propre au mod. Exposer une lecture par mod si le diagnostic doit se faire dans Lua. Corriger indépendamment les [checkpoints](../../eidos/tools/eidosctl) pour capturer le profil complet.
-3. **Schéma.** Le format Q1 stocke les scalaires déclarés. Le [format spécifique Kanto](../../mods/kanto/main.lua) remplace cette sérialisation. Ajouter les compteurs automatiques au schéma et au codeur, vérifier les identifiants stables et les anciennes sauvegardes. Une déclaration oubliée peut bloquer `Q.register`. Une valeur omise du codeur peut disparaître seulement au redémarrage.
+1. Si la lecture échoue, [Q.state](../../eidos/sdk/lua/quest.lua) désactive l’écriture jusqu’au prochain chargement ou départ de partie.
+2. `Mod.Storage.InStep()` indique la cohérence du mod courant. Les [checkpoints](../../eidos/tools/eidosctl) regroupent la sauvegarde et ses fichiers de mods. Les fichiers étrangers restent en place.
+3. [Kanto](../../mods/kanto/main.lua) enregistre séparément le choix initial, le duel et le colis en Q1. Les [douze combinaisons](../../mods/kanto/tests/parcel.lua) passent. La migration ne peut pas récupérer un choix déjà effacé.
 
 La [couche native](../../eidos/sdk/mod_savedata.c) prépare les données pendant `save.begin` puis décide de l'écriture à `save.done`. Conserver les 64 Kio du mod pour les états persistants, sans dupliquer les textes ou les équipes statiques.
 

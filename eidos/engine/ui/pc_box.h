@@ -27,6 +27,23 @@
 #define PCB_SLOT_COUNT  36
 #define PCB_BOXES_MAX   24
 
+/* BoxParam (src/game/ov170/box2_param_types.h) */
+typedef struct PcBoxParam {
+    void *gameData;                 /* 0x00 */
+    void *boxSave;                  /* 0x04 */
+    void *party;                    /* 0x08: the Battle Box's party in mode 4 */
+    void *myItem;                   /* 0x0C */
+    u8 *myStatus;                   /* 0x10 */
+    int linkMode;                   /* 0x14: the Battle Box is locked */
+    void *config;                   /* 0x18 */
+    u32 natDex;                     /* 0x1C */
+    u8 *pickerBuffer;               /* 0x20: the Game Sync's sleepy Pokemon */
+    int mode;                       /* 0x24 */
+    u16 result;                     /* 0x28 */
+    u8 pickedBox;                   /* 0x2A */
+    u8 pickedSlot;                  /* 0x2B */
+} PcBoxParam;
+
 /* BoxParam.mode (the PC's menu, src/game/ov021/scrcmd_proc_fld.c; mode 5
  * from the Game Sync, src/game/ov000/event_gsync.c) */
 enum {

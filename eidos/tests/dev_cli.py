@@ -26,6 +26,9 @@ def test(root):
     stage(root)
     route = root / "mods/patrol/main.lua"
     original = route.read_text()
+    # Test the normal save.begin/save.load callbacks on a copy of the demo.
+    with (root / "mods/session-clock/main.lua").open("a") as script:
+        script.write('\nMod.Quest().state({fields={progress="number"}})\n')
 
     target = []
 
@@ -77,9 +80,66 @@ def test(root):
         team = cli("party", "add", "25", "20")
         assert team[-1]["species"] == 25 and team[-1]["level"] == 20
         assert cli("party", "set", str(len(team)), "hp", "5")["hp"] == 5
+
+        def clock(source):
+            return cli("--mod", "session_clock", "eval", source)
+
+        def quest(*args, fail=False):
+            return cli("--mod", "kanto-lab", "quest", *args, fail=fail)
+
+        def kanto(source):
+            return cli("--mod", "kanto-lab", "eval", source)
+
+        assert quest("list")["entries"][0]["id"] == "intro"
+        assert quest("get", "intro")["objectives"][0]["id"] == "meet"
+        assert quest("get", "parcel")["status"] == "LOCKED"
+        assert not quest("get", "unknown", fail=True)["ok"]
+        assert not quest("list", "0", fail=True)["ok"]
+        assert quest("storage")["loaded"]
+        count = cli("bag", "count", "17")
+        assert cli("eval", "return Mod.Game.BadgeHas(0)") == 0
+        kanto("local d=Mod.Quest().data d.metChen=true d.starterChoice1g=2 d.blueBattleCompleted=true")
+        assert quest("get", "parcel")["status"] == "AVAILABLE"
+        clock("Mod.Session.progress = 3")
         cli("checkpoint", "create", "base")
         assert cli("checkpoint", "list") == ["base"]
+        saves = next(session.glob("active/eidos-mods.*/saves"))
+        sidecar = saves / "mods/patrol/pokeblack.bin"
+        assert not sidecar.exists()
         cli("player", "money", "5678")
+        assert cli("bag", "add", "17") == count + 1
+        assert cli("eval", "return Mod.Game.BadgeSet(0)") == 0
+        kanto('local d=Mod.Quest().data d.starterChoice1g=3 d.chenParcel="delivered"')
+        clock("Mod.Session.progress = 8")
+        assert cli("eval", 'return Mod.Storage.Store("second")')
+        cli("checkpoint", "create", "later")
+        assert sidecar.is_file()
+        unrelated = sidecar.with_name("another.bin")
+        unrelated.write_bytes(b"untouched")
+        broken = session / "active/checkpoints/broken.zip"
+        broken.write_bytes(b"partial snapshot")
+        assert "corrupt" in cli("checkpoint", "restore", "broken", fail=True)["error"]
+        assert cli("status")["paused"] and cli("player", "money") == 5678
+        assert cli("eval", "return Mod.Storage.Load()") == "second"
+        broken.unlink()
+        cli("checkpoint", "restore", "base")
+        assert cli("bag", "count", "17") == count
+        assert cli("eval", "return Mod.Game.BadgeHas(0)") == 0
+        assert clock("return Mod.Session.progress") == 3
+        assert quest("storage") == {"loaded": True, "inStep": True}
+        assert kanto("return Mod.Quest().data.starterChoice1g") == 2
+        assert quest("get", "parcel")["status"] == "AVAILABLE"
+        assert not sidecar.exists() and not cli("eval", "return Mod.Storage.Load()")
+        assert unrelated.read_bytes() == b"untouched"
+        assert cli("player", "money") == 1234
+        cli("checkpoint", "restore", "later")
+        assert kanto("return Mod.Quest().data.starterChoice1g") == 3
+        assert quest("get", "parcel")["status"] == "REWARDED"
+        assert cli("player", "money") == 5678 and clock("return Mod.Session.progress") == 8
+        assert cli("bag", "count", "17") == count + 1
+        assert cli("eval", "return Mod.Game.BadgeHas(0)") == 1
+        assert cli("eval", "return Mod.Storage.Load()") == "second"
+        assert unrelated.read_bytes() == b"untouched"
         cli("checkpoint", "restore", "base")
         assert cli("player", "money") == 1234
         assert cli("party", "list")[-1]["hp"] == 5

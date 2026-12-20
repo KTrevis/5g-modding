@@ -1,11 +1,13 @@
 /* Native Lua service, with the field scheduler and game overlay replaced. */
 #include "runtime.h"
+#include "../../engine/ui/pc_box.h"
 #include "mod_event.h"
 #include "mod_loader.h"
 #include "mod_state.h"
 #include "vfs.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 
@@ -61,7 +63,43 @@ struct ZukanSave;
 static u32 members, boxes, registered, freed;
 static int full;
 static u16 name[] = {'T', 0xffff};
-static u32 mon;
+struct PokemonParam {
+    u32 pid, species, level, ot, item, egg, female;
+    u16 name[11], trainer[8];
+};
+static struct PokemonParam mon, slot;
+static int collision, allocation_failed;
+static u32 replacements;
+
+struct PokemonParam *POKEPARTY_GetMember(struct Party *p, u32 pos)
+{
+    CHECK(p && (pos == 0 || pos == 5));
+    return &slot;
+}
+void POKEPARTY_SetMember(struct Party *p, u32 pos, const struct PokemonParam *member)
+{
+    CHECK(p && pos == 5 && member == &mon);
+    slot = *member;
+    replacements++;
+}
+int POKE_TOOL_IsOwnedByPlayer(struct PokemonParam *p, struct MyStatus *status)
+{
+    return p->ot == 42 && status != NULL;
+}
+u32 POKE_TOOL_GetPartyValue(struct PokemonParam *p, u32 id, uintptr_t arg)
+{
+    switch (id) {
+    case BW_MON_FIELD_HP: return 10;
+    case BW_MON_FIELD_SPECIES: return p->species;
+    case BW_MON_FIELD_PERSONALITY: return p->pid;
+    case BW_MON_FIELD_OT_ID: return p->ot;
+    case BW_MON_FIELD_ITEM: return p->item;
+    case BW_MON_FIELD_LEVEL: return p->level;
+    case 0xaa: return p->egg;
+    case 0x74: memcpy((void *)arg, p->name, sizeof p->name); return 0;
+    default: CHECK(0); return 0;
+    }
+}
 struct MyStatus *GAME_DATA_GetMyStatus(struct GameData *data) { return (void *)data; }
 u32 MYSTATUS_GetId(const struct MyStatus *s) { CHECK(s); return 42; }
 const u16 *MYSTATUS_GetName(const struct MyStatus *s) { CHECK(s); return name; }
@@ -69,17 +107,25 @@ u32 MYSTATUS_GetSex(const struct MyStatus *s) { CHECK(s); return 0; }
 u32 POKEPARTY_GetCount(const struct Party *p) { CHECK(p); return members; }
 struct PokemonParam *POKE_TOOL_Create(u16 species, u16 level, u64 ot, u16 heap)
 {
-    CHECK(species == 25 && level == 12 && ot == 42 && heap);
-    return (void *)&mon;
+    CHECK(level == 12 && heap);
+    if (allocation_failed) return NULL;
+    mon = (struct PokemonParam){.species=species, .level=level, .pid=collision ? slot.pid : species, .ot=(u32)ot};
+    return &mon;
 }
 void POKE_TOOL_SetPartyValue(struct PokemonParam *p, u32 id, uintptr_t value)
 {
-    CHECK(p == (void *)&mon);
-    if (id == 0x8e) CHECK(value == (uintptr_t)name);
+    CHECK(p == &mon || p == &slot);
+    if (id == 0x8e) {
+        if (p->ot == 42) CHECK(value == (uintptr_t)name);
+        else memcpy(p->trainer, (const void *)value, sizeof p->trainer);
+    }
+    if (id == 0x9a) p->female = value;
+    if (id == 0x74) memcpy(p->name, (const void *)value, sizeof p->name);
 }
 u32 POKEPARTY_Add(struct Party *p, const struct PokemonParam *m)
 {
     CHECK(p && m == (void *)&mon && members < 6);
+    slot = *m;
     members++;
     return 1;
 }
@@ -114,6 +160,146 @@ static void gifts(void)
     CHECK(members == 6 && boxes == 1 && registered == 2 && freed == 3);
 }
 
+static void trades(void)
+{
+    CHECK(bw_lua_eval(0, "local m=Mod.Game.GetPartyMember(6); assert(m and m.species==25); "
+          "assert(not m:Rename('') and not m:Rename('12345678901') and not m:Rename('a\\nb')); "
+          "assert(m:Rename('Milo') and m:Name()=='Milo'); "
+          "Mod.Session.offer={wanted=25,species=4,trainer='Lee',trainerId=12345,nickname='Ember',female=true}; "
+          "Mod.Session.old=m"));
+    const char *rejected = "assert(not Mod.Session.old:Trade(Mod.Session.offer))";
+    slot.item = 17;
+    CHECK(bw_lua_eval(0, rejected));
+    slot.item = 0;
+    slot.egg = 1;
+    CHECK(bw_lua_eval(0, rejected));
+    slot.egg = 0;
+    allocation_failed = 1;
+    CHECK(bw_lua_eval(0, rejected));
+    allocation_failed = 0;
+    collision = 1;
+    CHECK(bw_lua_eval(0, rejected));
+    collision = 0;
+    CHECK(replacements == 0 && registered == 2 && freed == 4 && slot.species == 25);
+    CHECK(bw_lua_eval(0, "local o,m = Mod.Session.offer,Mod.Session.old; "
+          "o.wanted=7; assert(not m:Trade(o)); o.wanted=25; "
+          "assert(m:Name()=='Milo' and m:Trade(o)); "
+          "assert(not m:IsValid() and not m:Rename('Oops') and not m:Name() and not m:Trade(o)); "
+          "local n=Mod.Game.GetPartyMember(6); "
+          "assert(n.species==4 and n.level==12 and n.otId==12345 and n:Name()=='Ember'); "
+          "assert(not n:Rename('Oops'))"));
+    CHECK(replacements == 1 && registered == 3 && freed == 5 && members == 6);
+    CHECK(slot.trainer[0] == 'L' && slot.trainer[3] == 0xffff && slot.female == 1);
+}
+
+struct SaveControl;
+struct Config;
+void *bw_dsref_ov021_d_021EF78C = &system_stub;
+void *GAME_DATA_GetBoxManager(const struct GameData *data) { return (void *)data; }
+void *GAME_DATA_GetMyItem(const struct GameData *data) { return (void *)data; }
+struct SaveControl *GAME_DATA_GetSaveControl(struct GameData *data) { return (void *)data; }
+struct Config *SYSTEM_DATA_GetConfig(struct SaveControl *save) { return (void *)save; }
+u32 ZUKAN_SAVE_IsNationalDexEnabled(struct ZukanSave *dex) { CHECK(dex); return 1; }
+
+static struct GameEvent storage;
+static int denied, attempts;
+static int pc_open(void *unused, BwEvent *event)
+{
+    (void)unused;
+    CHECK(event->kind == BW_EVENT_PC_OPEN);
+    ++attempts;
+    return denied;
+}
+struct GameEvent *FIELD_STATUS_CreateSubProcEvent(struct GameSystem *s, struct FieldMap *map,
+                                                  u32 overlay, void *proc, void *work)
+{
+    PcBoxParam *p = work;
+    CHECK(s == gs && map == gs->field && overlay == 170 && proc == bw_dsref_ov021_d_021EF78C);
+    CHECK(p->boxSave && p->party && p->gameData && p->myItem && p->myStatus && p->config);
+    CHECK(p->natDex && p->mode == PCB_MODE_MOVE && !p->linkMode && !p->pickerBuffer);
+    return &storage;
+}
+static void pc(void)
+{
+    CHECK(!bw_mod_event_register(BW_EVENT_PC_OPEN, pc_open));
+    denied = 1;
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.OpenPC())"));
+    CHECK(!current && attempts == 1);
+    denied = 0;
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.OpenPC() and not Mod.Game.OpenPC())"));
+    CHECK(current == &storage && attempts == 2);
+    current = NULL;
+}
+
+struct MiscSave;
+static u32 money;
+void *GAME_DATA_GetMiscSave(struct GameData *data) { return data; }
+u32 MISC_GetMoney(struct MiscSave *m) { CHECK(m); return money; }
+u32 MISC_AddMoney(struct MiscSave *m, u32 n) { CHECK(m); return money += n; }
+u32 MISC_SubMoney(struct MiscSave *m, u32 n) { CHECK(m); return money -= n; }
+u32 POKEPARTY_GetCapacity(const struct Party *p) { CHECK(p); return 6; }
+struct SodateyaWork { struct PokemonParam held; int count, gained; };
+static struct SodateyaWork care;
+struct SodateyaWork *ov021_FIELDMAP_GetSodateya(struct FieldMap *map)
+{
+    CHECK(map == gs->field);
+    return &care;
+}
+int ov021_SODATEYA_GetPokemonCount(struct SodateyaWork *w) { return w->count; }
+struct PokemonParam *ov021_SODATEYA_GetPokemon(struct SodateyaWork *w, u32 i)
+{
+    CHECK(i == 0 && w->count == 1);
+    return &w->held;
+}
+int ov021_SODATEYA_GetCurrentLevel(struct SodateyaWork *w, u32 i) { CHECK(!i); return w->held.level + w->gained; }
+int ov021_SODATEYA_GetLevelsGained(struct SodateyaWork *w, int i) { CHECK(!i); return w->gained; }
+int ov021_SODATEYA_GetWithdrawCost(struct SodateyaWork *w, int i) { CHECK(!i); return (1 + w->gained) * 100; }
+void ov021_SODATEYA_DepositPokemon(struct SodateyaWork *w, void *p, u32 i)
+{
+    CHECK(!w->count && p && i == 5 && members == 6);
+    w->count = 1;
+    w->held = slot;
+    members--;
+}
+void ov021_SODATEYA_WithdrawPokemon(struct SodateyaWork *w, u32 i, void *p)
+{
+    CHECK(w->count == 1 && p && !i && members == 5);
+    slot = w->held;
+    slot.level += w->gained;
+    w->count = 0;
+    members++;
+}
+static void daycare(void)
+{
+    slot = (struct PokemonParam){.pid=0xfffffff0, .level=12, .species=25, .item=17};
+    members = 6;
+    ready = 1;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; assert(select(2,G.GetDaycare())=='empty');"
+        "assert(select(2,G.DepositDaycare(6,0))=='stale');"
+        "assert(select(2,G.DepositDaycare(6,0xfffffff0))=='last')"));
+    ready = 2;
+    slot.egg = 1;
+    CHECK(bw_lua_eval(0, "assert(select(2,Mod.Game.DepositDaycare(6,0xfffffff0))=='egg')"));
+    slot.egg = 0;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; assert(G.DepositDaycare(6,G.GetPartyMember(6).personality));"
+        "assert(select(2,G.DepositDaycare(1,1))=='occupied'); assert(G.GetDaycare().price==100)"));
+    CHECK(care.count == 1 && members == 5);
+    care.gained = 2;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; local d=G.GetDaycare();"
+        "assert(d.level==14 and d.species==25 and d.gained==2 and d.price==300 and d.personality==0xfffffff0);"
+        "assert(select(2,G.WithdrawDaycare(d.personality,100))=='stale');"
+        "assert(select(2,G.WithdrawDaycare(1,300))=='stale');"
+        "assert(select(2,G.WithdrawDaycare(d.personality,300))=='funds')"));
+    members = 6;
+    money = 400;
+    CHECK(bw_lua_eval(0, "assert(select(2,Mod.Game.WithdrawDaycare(0xfffffff0,300))=='full')"));
+    CHECK(money == 400 && care.count == 1);
+    members = 5;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; assert(G.WithdrawDaycare(0xfffffff0,300)==6);"
+        "assert(select(2,G.WithdrawDaycare(0xfffffff0,300))=='empty')"));
+    CHECK(money == 100 && members == 6 && !care.count && slot.level == 14 && slot.item == 17);
+}
+
 int main(void)
 {
     FILE *f = fopen("eidos_mod.json", "w");
@@ -129,6 +315,9 @@ int main(void)
     bw_mod_state_set_field_player(gs);
     CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(25,12))"));
     gifts();
+    trades();
+    daycare();
+    pc();
     ready = 1;
     CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(650,12))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.StartWildBattle(25,12))"));

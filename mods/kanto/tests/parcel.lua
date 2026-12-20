@@ -202,14 +202,29 @@ for _, legacy in ipairs({"2", "1:2"}) do
     emit("save.load")
     assert(state.metChen and state.starterChoice1g == 2 and not state.blueBattleCompleted)
     emit("save.begin")
-    assert(saved == "1:2")
+    assert(saved:sub(1,2) == "Q1")
+    reload()
+    assert(state.starterChoice1g == 2)
 end
 for _, legacy in ipairs({"done", "1:done", "1:waiting"}) do
     saved = legacy
     emit("save.load")
     assert(state.blueBattleCompleted and not state.chenParcel)
     emit("save.begin")
-    assert(saved == "1:done")
+    assert(saved:sub(1,2) == "Q1")
+    reload()
+    assert(state.blueBattleCompleted and not state.starterChoice1g)
+end
+for choice = 1, 3 do
+    for stage = 1, 4 do
+        state.metChen, state.starterChoice1g = true, choice
+        state.blueBattleCompleted = stage >= 2
+        state.chenParcel = ({[3]="carrying", [4]="delivered"})[stage]
+        local parcel = state.chenParcel
+        reload()
+        assert(state.metChen and state.starterChoice1g == choice)
+        assert(state.blueBattleCompleted == (stage >= 2) and state.chenParcel == parcel)
+    end
 end
 
 -- Batch two game ticks between observations on the defeat path.
@@ -274,7 +289,7 @@ for run, outcome in ipairs({1, 2, 1}) do
     finish()
     assert(outside.x == 54 and outside.z == 268)
     reload()
-    assert(saved == "2:" and state.metChen)
+    assert(saved:sub(1,2) == "Q1" and state.metChen)
     assert(not hidden({zone = 433, object_id = 0}))
     local first = #messages + 1
     enter(433)

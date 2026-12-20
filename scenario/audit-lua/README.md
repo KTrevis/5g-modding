@@ -11,15 +11,17 @@
 | Terrain | `map:onInteract`, `npc:sightDistance`, `Mod.Game.SetTileBlocked` | Interaction sur la case visée, vue à deux cases, obstacle qui bloque la vue et le déplacement, retrait |
 | Progression | `obtainBadge` | Quête terminée après attribution du badge par le même mod |
 
-**Limites.** La saisie renvoie le texte au script. Le renommage reste à traiter. Les menus permettent une boutique simple et la sélection dans une boîte. Ils ne reproduisent pas les interfaces natives complètes de vente, du PC ou d’échange. Les obstacles ajoutés ne modifient ni les murs natifs ni le rendu. Les règles du Safari, de la Pension et de la fin de Ligue restent à examiner séparément. Les tests de la zone 391 ne valident pas les 223 cartes importées.
+**Deuxième passe.** Les [tests du terrain](../../eidos/tests/lua_warp.py) couvrent les transitions et collisions. Les [tests des services](../../eidos/tests/lua_extensions.py) couvrent aussi le renommage, l’échange local, le stockage PC, l’achat et la vente au tarif natif, la Pension, la caméra, la musique et l’entrée au Panthéon avec sauvegarde. Les [tests de la CLI](../../eidos/tests/dev_cli.py) restaurent deux progressions distinctes.
+
+**Limites.** La collision ne modifie pas le décor. L’échange local n’anime pas la transaction et ne déclenche pas d’évolution. La Pension accepte un pensionnaire. La boutique native utilise son catalogue standard. Les règles de combat du Safari et les mini-jeux du casino restent spécifiques au scénario. Les essais de fin de partie s’arrêtent après la sauvegarde.
 
 Audit du 20 décembre 2026 sur `aed4e24b8`. Voir le [parcours](../progression.md), les [interactions partagées](../interactions-partagees.md) et les [essais de sauvegarde du premier audit](../audit-eidos.md).
 
 ## Périmètre vérifié
 
 - [Index des 223 cartes](cartes.md). Chaque carte source a une ligne et un lien vers sa fiche. Les trois analyses relèvent des besoins sur 223 cartes pour le terrain, 145 pour les combats et les Pokémon, 221 pour les services. Les catégories se recoupent.
-- [Inventaire v7](api-v7.md). Les 49 entrées d’état et 83 services publics sont classés individuellement. Sur les 83 services, 10 ont un appel direct, 6 une adaptation, 11 une fonction voisine et 56 aucune liaison identifiée. Plusieurs concernent le réseau ou d’autres usages hors scénario.
-- [Contrôle du SDK](verifier.py). Le chargeur expose 77 fonctions dans `Mod.Game` et accepte les 83 noms d’événements. Un abonnement valide ne garantit ni l’émission sur une carte importée, ni la possibilité de provoquer l’action.
+- [Inventaire v7](api-v7.md). Les 49 entrées d’état et 83 services publics sont classés individuellement. Sur les 83 services, 10 ont un appel direct, 7 une adaptation, 11 une fonction voisine et 55 aucune liaison identifiée. Plusieurs concernent le réseau ou d’autres usages hors scénario.
+- [Contrôle du SDK](verifier.py). Le chargeur expose 93 fonctions dans `Mod.Game` et accepte les 83 noms d’événements. Un abonnement valide ne garantit ni l’émission sur une carte importée, ni la possibilité de provoquer l’action.
 - [Essais de chargement et de reprise](runtime.md). Les mesures synthétiques isolent les limites du SDK. Les extensions ont été testées avec une nouvelle compilation de bureau sur des copies de la sauvegarde de démo. Aucune partie complète n’a été exécutée.
 
 ## Décisions initiales par priorité
@@ -43,16 +45,17 @@ P0 désigne les essais à réaliser avant de généraliser les scripts. P1 dési
 
 Le [chargeur](runtime.md) accepte maintenant 512 fichiers par mod et les sous-dossiers. Les essais à 512 et 513 fichiers vérifient la limite. Le test charge aussi 223 cartes et 918 références de PNJ dans un même mod.
 
-Deux autres limites ont été reproduites indépendamment. Avec ces références, 223 quêtes minimales passent et 322 dépassent le budget d’instructions. Un journal synthétique de 223 entrées atteint 69 118 octets pour 65 536 disponibles. Ces nombres dépendent du contenu. Réserver le journal aux quêtes utiles au joueur et conserver les victoires ordinaires dans l’état du mod. Voir les [mesures et commandes de reproduction](runtime.md).
+Le chargement passe avec 512 quêtes synthétiques. Le journal de 322 entrées mesure 99 511 octets sur 262 144 disponibles. La taille dépend du texte et du nombre d’objectifs.
 
 ## Rejouer les essais
 
 Depuis la racine, utiliser une sauvegarde de démo en zone 391 avec équipe et première boîte vides, sans premier badge. Le test copie la sauvegarde dans un profil temporaire distinct pour chaque scénario. Les touches sont programmées pour le clavier anglais et la position initiale de cette démo.
 
 ```sh
-python3 eidos/tests/lua_extensions.py \
-  --game "$(python3 eidos/tools/play_build.py)" \
-  --save "$SAVE" --data "$DATA"
+GAME="$(python3 eidos/tools/play_build.py)"
+python3 eidos/tests/lua_extensions.py --game "$GAME" --save "$SAVE" --data "$DATA"
+python3 eidos/tests/lua_warp.py --game "$GAME" --save "$SAVE" --data "$DATA"
+GAME="$GAME" python3 eidos/tests/dev_cli.py
 ```
 
-Les marqueurs attendus sont `menu-ok`, `shop-ok`, `input-ok`, `terrain-ok` et `wild-ok`. Le stockage plein est simulé dans [le test du service de don](../../eidos/sdk/lua/test_wild.c). Les [tests du registre](../../eidos/tests/quest_registry.lua) couvrent aussi le remboursement, une référence périmée et la sauvegarde de l’état initial du badge.
+Le premier test vérifie treize scénarios isolés. Le deuxième contrôle la grille, la collision, le changement de zone et la transition vers la zone 473. Le troisième vérifie les commandes et les checkpoints sur une copie de la démo locale. Le stockage plein est simulé dans [le test du service de don](../../eidos/sdk/lua/test_wild.c). Les [tests du registre](../../eidos/tests/quest_registry.lua) couvrent aussi le remboursement, une référence périmée et la sauvegarde de l’état initial du badge.

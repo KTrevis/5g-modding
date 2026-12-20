@@ -44,23 +44,41 @@ return function()
     function Q.state(spec)
         assert(not Q.data, "quest state already declared")
         assert((spec.decode == nil) == (spec.encode == nil), "provide both quest codecs")
+        assert(not spec.migrate or (type(spec.migrate) == "function" and not spec.decode),
+            "migrate requires the default quest codec")
         stateFields = spec.fields
         local data = Mod.Session
         Q.data = data
         local function load(bytes)
-            local values = spec.decode and spec.decode(bytes) or decode(spec.fields, bytes)
+            data._questLoaded = false
+            local values
+            if spec.decode then values = spec.decode(bytes)
+            elseif spec.migrate and bytes ~= "" and bytes:sub(1, 2) ~= "Q1" then
+                values = spec.migrate(bytes)
+            else values = decode(spec.fields, bytes) end
             for key, kind in pairs(spec.fields) do
                 local value = values[key]
                 assert(value == nil or type(value) == kind, "invalid quest field " .. key)
-                data[key] = value
             end
+            for key in pairs(spec.fields) do data[key] = values[key] end
+            data._questLoaded = true
         end
-        local function restore() load(Mod.Storage.Load() or "") end
+        local function restore()
+            local bytes = Mod.Storage.Load()
+            if bytes == nil then
+                -- A failed read is not a new game. Never overwrite this slot.
+                data._questLoaded = false
+                for key in pairs(spec.fields) do data[key] = nil end
+                print("Quest storage unavailable, saving disabled until next load")
+                return
+            end
+            load(bytes)
+        end
         if not data._questLoaded then restore() end
-        data._questLoaded = true
         Mod.On("game.new", function() load("") end)
         Mod.On("save.load", restore)
         Mod.On("save.begin", function()
+            if not data._questLoaded then return end
             local bytes = spec.encode and spec.encode(data) or encode(spec.fields, data)
             assert(Mod.Storage.Store(bytes), "quest save failed")
         end)
@@ -246,6 +264,22 @@ return function()
         return index
     end
 
+    function Q.openShop(mode)
+        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
+        if not G.OpenShop(mode) then return false end
+        pause("shop", nil, true)
+        ready("shop", true)
+        return true
+    end
+
+    function Q.openPC()
+        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
+        if not G.OpenPC() then return false end
+        pause("PC", nil, true)
+        ready("PC", true)
+        return true
+    end
+
     function Q.starter()
         while not G.OpenStarterCase() do pause("open starter case") end
         local choice
@@ -417,7 +451,8 @@ return function()
     local ordered, quests, fields = {}, {}, {}
     local built = false
     local function get(id)
-        return assert(quests[id], "unknown quest " .. tostring(id))
+        assert(quests[id], "unknown quest " .. tostring(id))
+        return quests[id]
     end
     local function phase(d)
         if d.read then return d.read() end
@@ -464,9 +499,9 @@ return function()
     end
 
     -- Journal snapshots never expose mutable definitions, actors or callbacks.
-    function Q.journal()
+    function Q.journal(id)
         local entries = {}
-        for _, d in ipairs(ordered) do
+        for _, d in ipairs(id and {get(id)} or ordered) do
             local status = Q.status(d.id)
             if status ~= "LOCKED" then
                 local t, npc, r = d.start, d.turnIn, d.reward
@@ -631,9 +666,9 @@ return function()
             end
         end
     end
-    local function interaction(npc)
+    local function interaction(npc, candidates)
         local fallback
-        for _, d in ipairs(ordered) do
+        for _, d in ipairs(candidates) do
             local status = Q.status(d.id)
             if d.turnIn == npc and (status == "COMPLETED" or (status == "ACTIVE" and d.missing)) then
                 return function() finish(d) end
@@ -684,11 +719,18 @@ return function()
             assert(stateFields[k] == kind, "missing quest save field " .. k .. " (" .. kind .. ")")
         end
         local autoItems, visits, badges = {}, {}, {}
+        -- Preserve declaration order and turn-in priority within each NPC.
+        local function index(npc, d)
+            if not npc then return end
+            local list = npcs[npc] or {}
+            if list[#list] ~= d then list[#list+1] = d end
+            npcs[npc] = list
+        end
         for _, d in ipairs(ordered) do
             local t = d.start
-            if d.turnIn then npcs[d.turnIn] = true end
+            index(d.turnIn, d)
             for _, o in ipairs(d.objectives) do
-                if o.kind == "talkTo" then npcs[o.npc] = true end
+                if o.kind == "talkTo" then index(o.npc, d) end
                 if o.kind == "visitMap" then visits[o.zone] = true end
                 if o.kind == "obtainBadge" then badges[o] = d end
                 if o.kind == "obtainItem" and not d.turnIn then autoItems[d] = true end
@@ -698,7 +740,7 @@ return function()
                     Q.run(d.id, function() start(d) end)
                 end
             end
-            if t.npc then npcs[t.npc] = true
+            if t.npc then index(t.npc, d)
             elseif t.step then
                 Q.map(t.zone):onStep(function(e) if t.step(e) then trigger() end end)
             else
@@ -707,12 +749,12 @@ return function()
                 end)
             end
         end
-        for npc in pairs(npcs) do
+        for npc, candidates in pairs(npcs) do
             local old, guard, selected = npc.talk, npc.when, nil
             npc:onTalk(function()
                 selected()
             end, function()
-                selected = interaction(npc)
+                selected = interaction(npc, candidates)
                 if not selected and old and (not guard or guard()) then selected = old end
                 return selected ~= nil
             end)

@@ -2,6 +2,7 @@
 
 ---@class EidosQuestState
 ---@field fields table<string, 'boolean'|'number'|'string'> Flat, optional session keys.
+---@field migrate? fun(bytes:string):table<string,any> Read nonempty legacy data before switching to Q1. Excludes custom codecs.
 ---@field decode? fun(bytes:string):table<string,any> Empty bytes mean a new game.
 ---@field encode? fun(data:table<string,any>):string At most 65536 bytes.
 
@@ -162,6 +163,15 @@ function Quest.shop(prompt, offers) end
 function Quest.textInput(title, limit, kind) end
 ---@return integer slot Starter case choice, 1..3.
 function Quest.starter() end
+
+---Scene only. Wait for the native shop to close and field control to return.
+---@param mode? 'buy'|'sell' Default buy.
+---@return boolean opened False on rejection.
+function Quest.openShop(mode) end
+
+---Scene only. Open native Pokémon storage and wait for field control. Reacquire party and box references afterwards.
+---@return boolean opened False on rejection.
+function Quest.openPC() end
 ---@param sprite integer|'pokedex'|{species:integer}|EidosRewardPixels
 ---@param title string 1..63 UTF-8 bytes.
 ---@param caption? string Up to 63 UTF-8 bytes.
@@ -275,5 +285,6 @@ function Quest.completed(id) end
 ---@param id string
 ---@return fun():boolean predicate True until the reward is committed.
 function Quest.notCompleted(id) end
+---@param id? string Only include this quest. Unknown IDs raise an error.
 ---@return EidosJournalEntry[] entries Detached snapshots in declaration order, excluding locked quests.
-function Quest.journal() end
+function Quest.journal(id) end

@@ -188,17 +188,19 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     BwLuaRequest *dst = host_ptr(addr, sizeof *dst);
     if (!dst) return 0;
     *dst = *r;
-    if (id == LUA_DEX_REGIONS || id == LUA_JOURNAL || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK ||
+    if (id == LUA_MON_RENAME || id == LUA_MON_TRADE ||
+        id == LUA_DEX_REGIONS || id == LUA_JOURNAL || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK ||
         id == LUA_TEXT_INPUT || id == LUA_CHOOSE || id == LUA_TRAINER_DUEL) {
-        char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), LUA_STORAGE_LIMIT);
-        if (!buf || (u64)r->args[0] > LUA_STORAGE_LIMIT) return 0;
+        u32 limit = id == LUA_JOURNAL ? LUA_JOURNAL_LIMIT : LUA_STORAGE_LIMIT;
+        char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), limit);
+        if (!buf || (u64)r->args[0] > limit) return 0;
         memcpy(buf, bytes, r->args[0]);
     }
     if (!w2c_game_lua_service(&g_game, slot, id)) return 0;
     dst = host_ptr(addr, sizeof *dst);
     if (!dst) return 0;
     *r = *dst;
-    if (id == LUA_LOAD || id == LUA_PLAYER_NAME) {
+    if (id == LUA_LOAD || id == LUA_PLAYER_NAME || id == LUA_MON_NAME) {
         char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), LUA_STORAGE_LIMIT);
         if (!buf || (u64)r->result > (id == LUA_LOAD ? LUA_STORAGE_LIMIT : LUA_TEXT_CAP)) return 0;
         memcpy(bytes, buf, r->result);
