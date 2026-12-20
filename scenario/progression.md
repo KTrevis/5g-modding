@@ -36,6 +36,8 @@ Dans `engine/menus/start_sub_menus.asm`, le badge autorise l'utilisation. Il fau
 
 ## État du mod 5G
 
+Consulter la [couverture de l’API Lua](audit-lua/README.md) et les [besoins par carte](audit-lua/cartes.md).
+
 Voir l’[audit d’Eidos](audit-eidos.md) pour les capacités du SDK, les risques reproduits et les tests à fiabiliser.
 
 [main.lua](../mods/kanto/main.lua) charge [intro](../mods/kanto/intro.lua), [starter](../mods/kanto/starter.lua), [blue](../mods/kanto/blue.lua) et [parcel](../mods/kanto/parcel.lua). Les scripts existants contiennent encore du français. Les fiches décrivent aussi des scènes absentes du mod. Elles ne valident pas leur fonctionnement en jeu.
