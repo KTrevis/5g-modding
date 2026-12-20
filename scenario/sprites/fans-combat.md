@@ -9,6 +9,10 @@
 | Joueur de jeux d’argent, classe 17, six déclarations | [Gambler, 01c2ui0z](https://pokengine.org/trainers/01c2ui0z/Gambler). Vieil homme avec des dés selon les mots-clés. | [FRLG - Gambler/Gamer?/PL](https://www.deviantart.com/duncapham/art/FRLG---Gambler-Gamer-PL-679042050), 6 mai 2017, 80 × 80 px. |
 | Dompteur, classe 22, cinq déclarations | [Tamer, 014esteg](https://pokengine.org/trainers/014esteg/Tamer). Dompteur de cirque avec fouet selon les mots-clés. | [FRLG - Tamer](https://www.deviantart.com/duncapham/art/FRLG---Tamer-739607902), 9 avril 2018, 80 × 80 px. |
 
+## Comparaison des aperçus
+
+Les aperçus Pokéngine de Kyledove correspondent aux [tenues de terrain](fans-terrain.md). Le dompteur en rouge occupe 81 × 71 px avec le fouet, soit un pixel de plus en largeur que la petite planche de Noir. Le parieur debout en kimono gris occupe 28 × 67 px. Les deux portraits de duncapham utilisent un canevas de 80 × 80 px. Le dompteur porte du gris, le parieur est assis en bleu. Les dimensions concernent les fichiers de prévisualisation. Aucun de ces portraits ne valide la [texture animée de combat](compat-combat.md).
+
 ## Conditions et contrôles
 
 - **Kyledove.** Les deux fiches de la [collection Retro Kanto](https://pokengine.org/collections/105var2c/Retro+Kanto?tab=trainers) attribuent le portrait de face à Kyledove. Elles indiquent « Free outside PE w/ credit » et signalent aussi les droits de Game Freak. Crédit à conserver pour les portraits de face sous la forme « Kyledove — Gambler et Tamer, Pokéngine », avec les deux liens ci-dessus. L’autorisation de modification et l’auteur des animations de marche restent à vérifier séparément.

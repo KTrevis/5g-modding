@@ -2,7 +2,7 @@
 
 [Inventaire](README.md) · [Terrain 1G](gen1.csv) · [Portraits](combats.md)
 
-**Deux portraits publiés par le même artiste et deux pistes de terrain attribuées au même créateur.** La recherche porte sur les notices et les crédits. Aucun fichier graphique n’a été téléchargé ou intégré. Les dimensions ci-dessous viennent des notices. L’échelle et le rendu en jeu restent à vérifier.
+**Deux portraits publiés par le même artiste et deux pistes de terrain attribuées au même créateur.** Voir aussi le [contrôle visuel des planches de marche](fans-terrain.md). Les dimensions des portraits ci-dessous viennent des notices. Aucun fichier graphique n’a été intégré. L’échelle et le rendu en jeu restent à vérifier.
 
 | Personnage | Placement 1G | Terrain de fan | Portrait de fan |
 | --- | --- | --- | --- |
