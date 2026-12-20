@@ -746,12 +746,16 @@ extern u32 MYSTATUS_GetSex(const struct MyStatus *) __attribute__((weak));
 extern struct PokemonParam *POKE_TOOL_Create(u16 species, u16 level, u64 otId,
                                               u16 heapId) __attribute__((weak));
 
-int bw_lua_party_add(u16 species, u16 level)
+extern void ZUKAN_SAVE_RegisterCaught(struct ZukanSave *, void *) __attribute__((weak));
+
+static int add_pokemon(u16 species, u16 level, struct ZukanSave *dex)
 {
     struct Party *party = live_party();
     if (!party || !POKEPARTY_GetCount || !POKEPARTY_Add || !POKE_TOOL_Create ||
         !GAME_DATA_GetMyStatus || !MYSTATUS_GetId || !GFL_HEAP_Free ||
-        POKEPARTY_GetCount(party) >= 6 || g_battle_wild >= 0) return 0;
+        g_battle_wild >= 0) return 0;
+    int boxed = POKEPARTY_GetCount(party) >= 6;
+    if (boxed && (!dex || !BOX_SAVEDATA_AddPokemon || !POKE_TOOL_CastToBoxParam)) return 0;
     struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
     if (!status) return 0;
     struct PokemonParam *mon = POKE_TOOL_Create(species, level, MYSTATUS_GetId(status),
@@ -765,9 +769,19 @@ int bw_lua_party_add(u16 species, u16 level)
         POKE_TOOL_SetPartyValue(mon, 0x99, level);
         POKE_TOOL_SetPartyValue(mon, 0x98, 4); /* Poke Ball */
     }
-    int added = POKEPARTY_Add(party, mon) != 0;
+    int destination = 0;
+    if (boxed) {
+        struct BoxPokemon *box_mon = POKE_TOOL_CastToBoxParam(mon);
+        if (box_mon && BOX_SAVEDATA_AddPokemon(live_game_data(), box_mon)) destination = 2;
+    } else if (POKEPARTY_Add(party, mon)) destination = 1;
+    if (destination && dex) ZUKAN_SAVE_RegisterCaught(dex, mon);
     GFL_HEAP_Free(mon);
-    return added;
+    return destination;
+}
+
+int bw_lua_party_add(u16 species, u16 level)
+{
+    return add_pokemon(species, level, NULL);
 }
 #endif
 
@@ -2390,7 +2404,16 @@ int bw_lua_starter(u32 owner, int open)
 }
 
 extern struct ZukanSave *ZUKAN_SAVE_SetDexObtained(struct ZukanSave *) __attribute__((weak));
-extern void ZUKAN_SAVE_RegisterCaught(struct ZukanSave *, void *) __attribute__((weak));
+/* A gift is committed once storage accepts the Pokémon. Never register a
+ * failed grant or invite the caller to retry a successful transfer. */
+int bw_lua_gift(u16 species, u16 level)
+{
+    if (!scene_field() || !g_game_data || !ZUKAN_SAVE_GetFromGameData ||
+        !ZUKAN_SAVE_RegisterCaught || !POKE_TOOL_SetPartyValue ||
+        !MYSTATUS_GetName || !MYSTATUS_GetSex) return 0;
+    struct ZukanSave *dex = ZUKAN_SAVE_GetFromGameData(live_game_data());
+    return dex ? add_pokemon(species, level, dex) : 0;
+}
 
 int bw_lua_give_pokedex(void)
 {
@@ -2416,6 +2439,54 @@ int bw_lua_heal_party(void)
     struct Party *party = live_party();
     if (!party || !scene_field() || !POKE_TOOL_HealParty) return 0;
     POKE_TOOL_HealParty(party);
+    return 1;
+}
+
+extern struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *) __attribute__((weak));
+extern struct GameEvent *ov021_FIELD_ENCOUNT_StartScriptedWild(
+    struct FieldEncount *, u16, u8, u32) __attribute__((weak));
+extern u32 POKEPARTY_GetBattleReadyCount(struct Party *) __attribute__((weak));
+
+struct WildRequest { u16 species; u8 level; };
+
+/* Defer setup so encounter.static and battle.start reach the requesting mod. */
+static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
+{
+    if (*step) return 1;
+    const struct WildRequest *request = work;
+    struct GameSystem *gs = GAME_EVENT_GetGameSystem(parent);
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct FieldEncount *encount = map ? ov021_FIELDMAP_GetEncount(map) : NULL;
+    if (!encount) return 1;
+    struct GameEvent *ev = ov021_FIELD_ENCOUNT_StartScriptedWild(
+        encount, request->species, request->level, 0);
+    if (!ev) return 1;
+    /* The native script normally handles fade-in and whiteout. Without a
+     * script, let EVENT_BATTLE_ProcScriptedBattle handle both as for grass. */
+    struct ScriptedBattleArgs { void *gameSystem, *setup; u32 returnImmediately, effectId; };
+    struct ScriptedBattleArgs *args = GAME_EVENT_GetWork(ev);
+    args->returnImmediately = 0;
+    GAME_EVENT_CallEvent(parent, ev);
+    *step = 1;
+    return 0;
+}
+
+int bw_lua_wild_battle(u16 species, u8 level)
+{
+    struct GameSystem *gs = scene_field();
+    if (!gs || !ov021_FIELDMAP_GetEncount || !ov021_FIELD_ENCOUNT_StartScriptedWild ||
+        !POKEPARTY_GetBattleReadyCount || !GAME_EVENT_GetGameSystem || !GAME_EVENT_GetWork ||
+        !GAME_EVENT_Create || !GAME_EVENT_CallEvent) return 0;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct Party *party = live_party();
+    if (!map || !ov021_FIELDMAP_GetEncount(map) || !party || !POKEPARTY_GetBattleReadyCount(party))
+        return 0;
+    struct GameEvent *ev = GAME_EVENT_Create(gs, NULL, run_wild_battle, sizeof(struct WildRequest));
+    if (!ev) return 0;
+    struct WildRequest *request = GAME_EVENT_GetWork(ev);
+    request->species = species;
+    request->level = level;
+    GAMESYSTEM_SetEvent(gs, ev);
     return 1;
 }
 

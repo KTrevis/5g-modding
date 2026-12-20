@@ -10,13 +10,13 @@ Le [contrôle](verifier.py) instancie le SDK, sans appeler les opérations qui e
 
 | Objet | Nombre | Fonctions |
 | --- | ---: | --- |
-| `Mod.Game` | 71 | `AddPartyMember`, `AreaOf`, `Ask`, `BadgeCount`, `BadgeHas`, `BadgeSet`, `BattleStyle`, `BattleTrainer`, `BattleWeather`, `BattleWild`, `BoxCount`, `ControlNPC`, `DespawnNPC`, `DexCaught`, `EventPlayer`, `FieldReady`, `Flag`, `FlagSet`, `GetBattler`, `GetBox`, `GetBoxMember`, `GetInventory`, `GetItem`, `GetMove`, `GetNPC`, `GetParty`, `GetPartyMember`, `GetPlayer`, `GetSpecies`, `GivePokedex`, `HealParty`, `HoldDirections`, `ItemAdd`, `ItemCount`, `ItemValue`, `ListNPCs`, `MonFromBox`, `Money`, `MoneySet`, `MoveValue`, `NationalDex`, `NationalDexSet`, `OnZoneEnter`, `OpenStarterCase`, `PartyCount`, `PlaySeconds`, `RandNext`, `RandSeed`, `RestoreNPC`, `RunScript`, `SetPokedexRegions`, `ShowMessage`, `ShowReward`, `SpawnNPC`, `SpeciesBase`, `SpeciesLearns`, `SpeciesShiny`, `SpeciesValue`, `StartTrainerDuel`, `TakeStarterChoice`, `TextLanguage`, `TicksMs`, `TimeUtc`, `TimerMs`, `TimerStart`, `TimerStop`, `TypeEffect`, `Whiteout`, `WorkGet`, `WorkSet`, `Zone` |
-| `Q.map(zone)` | 3 | `npc`, `onEnter`, `onStep` |
+| `Mod.Game` | 77 | `AddPartyMember`, `AreaOf`, `Ask`, `BadgeCount`, `BadgeHas`, `BadgeSet`, `BattleStyle`, `BattleTrainer`, `BattleWeather`, `BattleWild`, `BoxCount`, `Choose`, `ControlNPC`, `DespawnNPC`, `DexCaught`, `EventPlayer`, `FieldReady`, `FlagSet`, `Flag`, `GetBattler`, `GetBoxMember`, `GetBox`, `GetInventory`, `GetItem`, `GetMove`, `GetNPC`, `GetPartyMember`, `GetParty`, `GetPlayer`, `GetSpecies`, `GivePokedex`, `GivePokemon`, `HealParty`, `HoldDirections`, `ItemAdd`, `ItemCount`, `ItemValue`, `ListNPCs`, `MonFromBox`, `MoneySet`, `Money`, `MoveValue`, `NationalDexSet`, `NationalDex`, `OnZoneEnter`, `OpenStarterCase`, `PartyCount`, `PlaySeconds`, `RandNext`, `RandSeed`, `RestoreNPC`, `RunScript`, `SetPokedexRegions`, `SetTileBlocked`, `ShowMessage`, `ShowReward`, `SpawnNPC`, `SpeciesBase`, `SpeciesLearns`, `SpeciesShiny`, `SpeciesValue`, `StartTrainerDuel`, `StartWildBattle`, `TakeChoice`, `TakeStarterChoice`, `TextInput`, `TextLanguage`, `TicksMs`, `TimeUtc`, `TimerMs`, `TimerStart`, `TimerStop`, `TypeEffect`, `Whiteout`, `WorkGet`, `WorkSet`, `Zone` |
+| `Q.map(zone)` | 4 | `npc`, `onEnter`, `onInteract`, `onStep` |
 | `Mod` | 8 | `DeferReload`, `GetString`, `On`, `OnFrame`, `OnLoad`, `OnScript`, `OnUnload`, `Quest` |
 | `Mod.Game.Move` | 8 | `down`, `left`, `loop`, `right`, `run`, `sequence`, `up`, `wait` |
-| `map:npc(id)` | 7 | `battle`, `face`, `onTalk`, `position`, `say`, `visibleWhen`, `walkTo` |
+| `map:npc(id)` | 8 | `battle`, `face`, `onTalk`, `position`, `say`, `sightDistance`, `visibleWhen`, `walkTo` |
 | `Q.player` | 7 | `handOverItem`, `hasItem`, `heal`, `position`, `receiveItem`, `receivePokedex`, `walkTo` |
-| `Mod.Quest()` | 16 | `active`, `ask`, `cancel`, `completed`, `define`, `journal`, `map`, `notCompleted`, `onReady`, `register`, `reward`, `run`, `say`, `starter`, `state`, `status` |
+| `Mod.Quest()` | 21 | `active`, `ask`, `cancel`, `choosePokemon`, `choose`, `completed`, `define`, `journal`, `map`, `notCompleted`, `onReady`, `register`, `reward`, `run`, `say`, `shop`, `starter`, `state`, `status`, `textInput`, `wildBattle` |
 | `Mod.Storage` | 2 | `Load`, `Store` |
 | `Mod.UI` | 1 | `CreateFrame` |
 
@@ -87,7 +87,7 @@ Les méthodes non générées sont à examiner séparément. Par exemple, la sup
 
 ## Services
 
-[83 entrées](../../eidos/sdk/api/v7/services.json) · 10 appels directs, 5 adaptés, 11 fonctions voisines et 57 sans liaison.
+[83 entrées](../../eidos/sdk/api/v7/services.json) · 10 appels directs, 6 adaptés, 11 fonctions voisines et 56 sans liaison.
 
 | Interface native | Accès | Point d’entrée Lua |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ Les méthodes non générées sont à examiner séparément. Par exemple, la sup
 | `script_run` · `bw_mod_v6_script_run` | Direct | `RunScript` |
 | `type_chart_set` · `bw_mod_v6_type_chart_set` | Sans liaison | — |
 | `type_chart_get` · `bw_mod_v6_type_chart_get` | Sans liaison | — |
-| `text_input` · `bw_mod_v6_text_input` | Sans liaison | — |
+| `text_input` · `bw_mod_v6_text_input` | Adapté | `TextInput` et `Q.textInput` |
 | `mod_file_write` · `bw_mod_file_write` | Sans liaison | — |
 | `mod_file_read` · `bw_mod_file_read` | Sans liaison | — |
 | `mod_file_list` · `bw_mod_file_list` | Sans liaison | — |

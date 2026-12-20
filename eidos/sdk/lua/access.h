@@ -18,6 +18,13 @@ static int lua_access(const BwModHost *host, int id, BwLuaRequest *r, char *byte
         if (!svc->player_name) return 0;
         r->result = svc->player_name(bytes, LUA_TEXT_CAP);
         return (u64)r->result < LUA_TEXT_CAP;
+    case LUA_TEXT_INPUT:
+        if (!svc->text_input || !bytes || r->args[0] < 2 || r->args[0] > LUA_TEXT_CAP ||
+            bytes[r->args[0]-1] || r->args[1] < 1 || r->args[1] > 10 ||
+            (u64)r->args[2] > BW_TEXT_INPUT_LINK ||
+            svc->text_input(bytes, (u32)r->args[1], (u32)r->args[2], &value)) return 0;
+        r->result = value;
+        return 1;
     case LUA_MESSAGE:
     case LUA_ASK:
         if (!bytes || r->args[0] < 2 || r->args[0] > LUA_TEXT_CAP || bytes[r->args[0]-1]) return 0;

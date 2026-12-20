@@ -54,7 +54,10 @@ def test(root):
         # Automation must use its own save even when ./play supports persistent profiles.
         assert not (root / "profiles/play").exists()
         assert len(list(session.glob("active/eidos-mods.*/saves/pokeblack.sav"))) == 1
-        assert len(cli("mods", "list")) == 2
+        mods = cli("mods", "list")
+        assert {m["namespace"] for m in mods if m["live"]} == {"patrol", "session_clock", "kanto-lab"}
+        # Actor IDs are local to the mod. Kanto may be the first loaded slot.
+        target.extend(["--mod", "patrol"])
         cli("wait", 'Mod.Game.GetNPC("patrol-1") ~= nil')
         frame = cli("pause")
         assert cli("step", "5")["frame"] == frame + 5

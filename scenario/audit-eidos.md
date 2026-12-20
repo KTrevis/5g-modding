@@ -71,7 +71,7 @@ J'ai compté les caractères des 2 441 blocs non vides du catalogue, hors menus 
 
 ## 3. Capacité de chargement et couverture des cartes
 
-Le [chargeur Lua](../eidos/sdk/lua/runtime.c) accepte 32 fichiers chargés par mod, entrée comprise, de 65 536 octets chacun au maximum. Il limite l'état Lua à 4 Mio et installe un contrôle à 200 000 instructions. Les modules se chargent localement pendant l'initialisation. Kanto charge actuellement sept fichiers totalisant 13 149 octets.
+Le [chargeur Lua](../eidos/sdk/lua/runtime.c) acceptait 32 fichiers chargés par mod lors de cet audit. Le [nouveau plafond](audit-lua/runtime.md) est de 512 fichiers, entrée comprise, de 65 536 octets chacun au maximum. Il limite l'état Lua à 4 Mio et installe un contrôle à 200 000 instructions. Les modules se chargent localement pendant l'initialisation. Kanto charge actuellement sept fichiers totalisant 13 149 octets.
 
 - **Organisation recommandée.** Garder les fiches Markdown par carte. Grouper la logique Lua par région ou fonction et charger les répliques par clé avec `Mod.GetString`. Un module par carte dépasserait la limite de 32. Mesurer la mémoire et le temps de chargement sur un lot représentatif avant d'augmenter les limites.
 - **Journal.** Le [journal](../eidos/docs/lua-quests.md) a son propre plafond de 64 Kio par mod et par instantané. Vérifier la taille avec les quêtes terminées visibles. La limite est indépendante de la sauvegarde.

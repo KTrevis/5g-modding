@@ -55,6 +55,15 @@ function NPC:visibleWhen(predicate) end
 ---@param callback fun() Scene started by A on this exact actor.
 ---@param when? fun():boolean Non-yielding guard. False permits native interaction.
 function NPC:onTalk(callback, when) end
+
+---Query native straight-line sight on the idle grid, including height and obstacles.
+---Does not start a battle or check the trainer's defeated state.
+---@param range integer Maximum distance in tiles, 1..255 inclusive.
+---@param dir? integer 0 up, 1 down, 2 left, 3 right. Defaults to the NPC's facing.
+---@return integer? distance Tiles to the player, including the player's cell.
+---@return string? reason 'unseen', 'absent' or 'unavailable' on failure.
+function NPC:sightDistance(range, dir) end
+
 ---@param dir integer 0 up, 1 down, 2 left, 3 right.
 ---@return boolean success
 ---@return string? reason
@@ -76,6 +85,21 @@ function Map:npc(id) end
 function Map:onEnter(callback) end
 ---@param callback fun(event:EidosPlayerStep) Tile changes outside active scenes. Excludes turns and arrival.
 function Map:onStep(callback) end
+
+---@class EidosTileInteraction
+---@field zone integer Current zone.
+---@field x integer Target column.
+---@field y integer Height at the player's position in grid units.
+---@field z integer Target row.
+---@field dir integer Facing, 0 up, 1 down, 2 left, 3 right.
+
+---Register once per cell. A on the grid checks NPCs first, then this handler,
+---then native signs and tile effects if no mod accepted the interaction.
+---@param x integer Target grid column 0..32767.
+---@param z integer Target grid row 0..32767.
+---@param callback fun(event:EidosTileInteraction) Runs as a scene.
+---@param when? fun(event:EidosTileInteraction):boolean Non-yielding guard. False permits fallback.
+function Map:onInteract(x, z, callback, when) end
 
 ---@class EidosQuest
 ---@field player EidosQuestPlayer
@@ -102,6 +126,40 @@ function Quest.say(text) end
 ---@param text string Scene question, 1..512 UTF-8 bytes.
 ---@return integer answer 1 yes, 0 no.
 function Quest.ask(text) end
+---Wait for a native field menu. Same limits as Mod.Game.Choose. Raises on rejection.
+---@param prompt string Menu question.
+---@param options string[] 1..32 nonempty single-line labels.
+---@param cursor? integer Initial one-based index. Defaults to 1.
+---@return integer? index One-based selection, nil on cancellation or display failure.
+function Quest.choose(prompt, options, cursor) end
+
+---Scene only. Wait for a scripted wild battle and return to the field.
+---A route change cancels the scene, including a whiteout that changes maps.
+---@param species integer Positive configured species ID.
+---@param level integer 1..100.
+---@return integer? outcome Compare with Mod.Game.OUTCOME_*. Nil if rejected or no battle result.
+function Quest.wildBattle(species, level) end
+
+---Scene only. Choose a party member or a member of one PC box. Same byte limit as choose.
+---@param prompt string
+---@param label fun(mon:EidosPokemon, slot:integer):string? Return nil to hide a slot.
+---@param box? integer One-based PC box. Omit for the party.
+---@return EidosPokemon? mon
+---@return integer|'empty'|'unavailable'|'cancelled'|'stale' slotOrReason One-based slot on success.
+function Quest.choosePokemon(prompt, label, box) end
+
+---Scene only. One selection buys a bundle immediately. B cancels. Same limits as choose.
+---@param prompt string
+---@param offers {item:integer, label:string, price:integer, count?:integer}[] Total price 0..9999999. Count defaults to 1.
+---@return integer? index One-based purchased offer.
+---@return 'cancelled'|'funds'|'payment'|'inventory'|nil reason
+function Quest.shop(prompt, offers) end
+---Wait for the native entry screen. Raises on rejection. No save mutation.
+---@param title string Nonempty UTF-8 title. The screen uses the first 63 units.
+---@param limit? integer 1..10 game characters, default 10.
+---@param kind? 0|1|2 Name (default), alphanumeric code or link.
+---@return string? text UTF-8, nil on cancellation or empty input.
+function Quest.textInput(title, limit, kind) end
 ---@return integer slot Starter case choice, 1..3.
 function Quest.starter() end
 ---@param sprite integer|'pokedex'|{species:integer}|EidosRewardPixels
@@ -155,7 +213,7 @@ function Mod.Quest() end
 ---@field zone? integer Required for visitMap.
 ---@field trainer? integer For trainer battles.
 ---@field species? integer Required for catchPokemon.
----@field badge? integer Required for obtainBadge.
+---@field badge? integer Required for obtainBadge (0..7). A badge absent at activation is also checked on the idle field.
 ---@field dialogue? string[] For talkTo.
 
 ---@class EidosQuestDefinition

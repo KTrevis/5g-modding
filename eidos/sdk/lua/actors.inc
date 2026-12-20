@@ -31,6 +31,44 @@ enum { ACTOR_CAP = 32, FIELD_PAUSED = 0x20, RAIL_MOVEMENT = 0x2000 };
 static LuaActor actors[ACTOR_CAP];
 static u32 next_token;
 
+struct GameSystem;
+struct FieldMap;
+struct FieldEncount;
+extern struct FieldMap *GAMESYSTEM_GetFieldMap(struct GameSystem *) BW_PORT_WEAK;
+extern struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *) BW_PORT_WEAK;
+extern int ov021_EVENT_TRAINER_EYE_GetPlayerDistance(struct Mmdl *, u16, int, struct FieldEncount *) BW_PORT_WEAK;
+
+/* A solid overlay never edits game data. Several mods can close one cell. */
+typedef struct { u32 owner; u16 zone; s16 x, z; } LuaBarrier;
+static LuaBarrier barriers[256];
+static unsigned barrier_count;
+
+static int set_barrier(u32 owner, u16 zone, s16 x, s16 z, int closed)
+{
+    for (unsigned i = 0; i < barrier_count; i++) {
+        LuaBarrier *p = &barriers[i];
+        if (p->owner == owner && p->zone == zone && p->x == x && p->z == z) {
+            if (!closed) *p = barriers[--barrier_count];
+            return ACTOR_OK;
+        }
+    }
+    if (!closed) return ACTOR_OK;
+    if (barrier_count == sizeof barriers / sizeof barriers[0]) return ACTOR_FULL;
+    barriers[barrier_count++] = (LuaBarrier){owner, zone, x, z};
+    return ACTOR_OK;
+}
+
+/* Called from FLDMMDL_MOVE_HitCheckMove. Avoid entering Lua during collision
+ * probes and keep the no-barrier path independent of the current field. */
+int eidos_tile_blocked(int x, int z)
+{
+    for (unsigned i = 0; i < barrier_count; i++) {
+        LuaBarrier *p = &barriers[i];
+        if (p->x == x && p->z == z && p->zone == current_zone()) return 1;
+    }
+    return 0;
+}
+
 static int same_record(LuaActor *a)
 {
     struct MmdlSys *sys = pool();
@@ -68,6 +106,9 @@ static void release_actor(LuaActor *a)
 
 void bw_lua_actors_clear(u32 owner)
 {
+    for (unsigned i = barrier_count; i-- > 0;)
+        if (owner == ~0u || barriers[i].owner == owner)
+            barriers[i] = barriers[--barrier_count];
     for (LuaActor *a = actors; a < actors + ACTOR_CAP; a++)
         if (a->record && (owner == ~0u || a->owner == owner)) release_actor(a);
 }
@@ -101,7 +142,8 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     LuaActor *a = NULL;
     struct Mmdl *m = NULL;
     struct MmdlSys *sys = pool();
-    int ready = sys && bw_mod_state_quiet_field();
+    void *gs = sys ? bw_mod_state_quiet_field() : NULL;
+    int ready = gs != NULL;
     int quiet = ready && !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
     int scene = op == ACTOR_SCENE;
     if (scene) op = ACTOR_NATIVE;
@@ -122,6 +164,25 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         if (!ov010_FLDMMDL_CheckPossibleAcmd(m) || ov010_FLDMMDL_CheckMoveBitAcmd(m))
             return ACTOR_BUSY;
         FLDMMDL_DeleteMmdl(m);
+        return ACTOR_OK;
+    }
+    if (op == ACTOR_BARRIER) {
+        if (!ready || x < 0 || z < 0 || key > 1) return ACTOR_BUSY;
+        return set_barrier(owner, current_zone(), x, z, (int)key);
+    }
+    if (op == ACTOR_SIGHT) {
+        if (!ready || !GAMESYSTEM_GetFieldMap || !ov021_FIELDMAP_GetEncount ||
+            !ov021_EVENT_TRAINER_EYE_GetPlayerDistance) return ACTOR_BUSY;
+        m = FLDMMDL_SysSearchObjId(sys, key);
+        if (!m || !native_object(m)) return ACTOR_STALE;
+        struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+        u16 facing = r->args[3] == 4 ? ov010_FLDMMDL_GetDirDisp(m) : (u16)r->args[3];
+        int range = (int)r->args[2];
+        if (!map || facing > 3 || range < 1 || range > 255) return ACTOR_BUSY;
+        struct FieldEncount *encount = ov021_FIELDMAP_GetEncount(map);
+        int distance = ov021_EVENT_TRAINER_EYE_GetPlayerDistance(m, facing, range, encount);
+        if (distance < 1) return ACTOR_BLOCKED;
+        r->args[1] = distance;
         return ACTOR_OK;
     }
     if (op == ACTOR_LOOKUP) {

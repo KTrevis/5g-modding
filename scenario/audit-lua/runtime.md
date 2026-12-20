@@ -4,20 +4,18 @@
 
 ## Une fiche par carte ne nécessite pas un fichier Lua par carte
 
-Le [chargeur](../../eidos/sdk/lua/runtime.c) suit les chemins, empreintes et références Lua dans le tableau fixe `Watch.files`. L'entrée compte parmi les fichiers. Le cache réutilise un module déjà chargé. `changed` relit les fichiers suivis tous les 12 ticks, sauf report du rechargement. Le code confirme ces mécanismes. Il ne documente pas le choix historique du nombre 32.
+Le [chargeur](../../eidos/sdk/lua/runtime.c) conserve les chemins, empreintes et références Lua dans un tableau qui grandit à la demande. Le plafond passe de 32 à 512 fichiers, entrée comprise. Le cache réutilise un module déjà chargé. Tous les 12 ticks, le chargeur relit jusqu’à 32 fichiers en rotation. Un tour complet prend au plus 192 ticks à pleine capacité hors report du rechargement.
 
 | Mesure dans le chargeur du SDK | Dernier essai réussi | Premier refus testé |
 | --- | --- | --- |
-| Fichiers Lua distincts, entrée comprise | 32 | 33, erreur `too many Lua modules` |
-| Taille d'un fichier en octets | 65 536 | 65 537 |
-| Abonnements simples d'un mod vide | 128 | 129 |
-| Abonnements supplémentaires après chargement du Lua actuel de Kanto dans le mod de test | 110 | 111 |
+| Fichiers Lua distincts, entrée comprise | 512 | 513, erreur `too many Lua modules` |
+| Taille d’un fichier en octets | 65 536 | 65 537 |
+| Abonnements simples d’un mod vide | 128 | 129 |
+| Abonnements supplémentaires après chargement du Lua actuel de Kanto dans le mod de test | 109 | 110 |
 
-Le test de `require("maps.route")` échoue même si le fichier existe. Le chargeur accepte un nom local de 1 à 120 caractères parmi lettres ASCII, chiffres, tiret et soulignement. Il résout le module à la racine du mod pendant l'initialisation. La limite de 4 Mio concerne l'état Lua, indépendamment du tableau de fichiers en C.
+`require("maps.route")` charge `maps/route.lua` pendant l’initialisation. Le nom complet accepte jusqu’à 120 caractères ASCII. Chaque segment contient des lettres, chiffres, tirets ou soulignements. Les segments vides, chemins bruts et liens symboliques sont refusés. Le [validateur](../../eidos/tools/check_lua_mod.py) conserve l’arborescence. Le [test du chargeur](../../eidos/sdk/lua/test_runtime.c) vérifie la croissance pendant un appel imbriqué, le cache et le rechargement après une dépendance cyclique.
 
-Le [tableau des abonnements](../../eidos/sdk/lua/bindings.h) est commun à `Mod.On`, `Mod.OnScript` et aux abonnements internes. Les deux entrées privées du [gestionnaire de quêtes](../../eidos/sdk/lua/bindings.c) y comptent aussi. Kanto et le gestionnaire en consomment déjà 18 dans cette configuration. Une référence créée par `Q.map` utilise une table Lua, sans réserver un abonnement natif par carte.
-
-**Décision.** Utiliser les tables par zone de Q et des modules par domaine pour le prochain lot. Conserver les textes anglais dans un [catalogue](../../eidos/docs/mod-strings.md) avec des clés stables. Si le besoin est d'éditer un fichier par carte, traiter ensemble les chemins relatifs, la croissance dynamique du tableau, la détection des modifications et la validation par [check_lua_mod.py](../../eidos/tools/check_lua_mod.py), qui copie les modules de premier niveau. Tester un rechargement qui échoue puis réussit. Augmenter seulement le nombre de fichiers ne traite ni le coût de surveillance ni les budgets suivants.
+Le [tableau des abonnements](../../eidos/sdk/lua/bindings.h) est commun à `Mod.On`, `Mod.OnScript` et aux abonnements internes. Kanto et le gestionnaire en consomment 19 dans cette configuration, dont un pour la saisie de texte. Une référence créée par `Q.map` utilise une table Lua, sans réserver un abonnement natif par carte. Les 4 Mio de mémoire de l’état Lua et le budget d’instructions restent inchangés.
 
 ## Mesure de charge
 
@@ -57,7 +55,9 @@ Ces tailles décrivent une charge artificielle. Avant d'augmenter le plafond, me
 
 Le [runtime](../../eidos/sdk/lua/runtime.c) marque les callbacks actifs avec `busy`. La [distribution des événements](../../eidos/sdk/lua/bindings.c) saute une instance occupée. Le [gestionnaire](../../eidos/sdk/lua/quest.lua) avance `obtainBadge` sur réception de l'événement. Ce dernier ne constitue donc pas une confirmation fiable pour les attributions synchrones du même mod.
 
-**Action.** Relire `BadgeHas` après la mutation et au chargement, puis valider l'étape une seule fois. Préserver la distinction entre « posséder déjà » et « recevoir pendant la quête ». Tester une remise par script natif, une remise par Lua et une deuxième interaction. Étendre ce contrôle aux autres écritures synchrones avant de conclure qu'elles présentent le même problème.
+**Correction du gestionnaire.** Pour `obtainBadge`, le gestionnaire mémorise une absence constatée à l’activation et vérifie le badge sur le terrain. Les sauvegardes sans cette information conservent le comportement événementiel. Le [test en jeu](../../eidos/tests/lua_extensions.py) vérifie l’attribution par le mod lui-même.
+
+**Action pour les autres scripts.** Relire `BadgeHas` après la mutation et au chargement, puis valider l'étape une seule fois. Préserver la distinction entre « posséder déjà » et « recevoir pendant la quête ». Tester une remise par script natif, une remise par Lua et une deuxième interaction. Étendre ce contrôle aux autres écritures synchrones avant de conclure qu'elles présentent le même problème.
 
 ## Cycle de vie et scripts natifs
 

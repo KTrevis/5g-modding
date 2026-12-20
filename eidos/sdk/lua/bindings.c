@@ -164,6 +164,8 @@ static int access_call(lua_State *L)
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 16, 0);
         break;
+    case LUA_WILD_BATTLE:
+    case LUA_GIFT:
     case LUA_PARTY_ADD:
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 8, 0);
@@ -192,8 +194,14 @@ static int access_call(lua_State *L)
         }
         break;
     }
+    case LUA_TAKE_CHOICE:
+        r.args[0] = checked(L, 1, 32, 0);
+        break;
+    case LUA_CHOOSE:
+    case LUA_TEXT_INPUT:
     case LUA_MESSAGE:
     case LUA_ASK: {
+        if (id == LUA_CHOOSE || id == LUA_TEXT_INPUT) luaL_checktype(L, 1, LUA_TSTRING);
         size_t len;
         const char *s = luaL_checklstring(L, 1, &len);
         luaL_argcheck(L, len && len < sizeof text && !memchr(s, 0, len), 1, "invalid message");
@@ -201,6 +209,32 @@ static int access_call(lua_State *L)
         bytes = text;
         r.args[0] = len + 1;
         if (id == LUA_ASK && !lua_isnoneornil(L, 2)) r.args[1] = checked(L, 2, 32, 0);
+        if (id == LUA_TEXT_INPUT) {
+            r.args[1] = checked(L, 2, 8, 0);
+            r.args[2] = checked(L, 3, 8, 0);
+            luaL_argcheck(L, r.args[1] >= 1 && r.args[1] <= 10, 2, "expected 1..10 units");
+            luaL_argcheck(L, r.args[2] <= BW_TEXT_INPUT_LINK, 3, "invalid text input kind");
+        }
+        if (id == LUA_CHOOSE) {
+            luaL_checktype(L, 2, LUA_TTABLE);
+            lua_Integer count = luaL_len(L, 2);
+            luaL_argcheck(L, count >= 1 && count <= 32, 2, "expected 1..32 options");
+            r.args[1] = checked(L, 3, 8, 0);
+            luaL_argcheck(L, r.args[1] >= 1 && r.args[1] <= count, 3, "invalid cursor");
+            size_t used = len + 1;
+            for (lua_Integer i = 1; i <= count; i++) {
+                lua_geti(L, 2, i);
+                luaL_checktype(L, -1, LUA_TSTRING);
+                const char *label = lua_tolstring(L, -1, &len);
+                luaL_argcheck(L, len && len < sizeof text - used &&
+                              !memchr(label, 0, len) && !strpbrk(label, "\r\n"), 2,
+                              "invalid label or menu exceeds 513 bytes");
+                memcpy(text + used, label, len + 1);
+                used += len + 1;
+                lua_pop(L, 1);
+            }
+            r.args[0] = used;
+        }
         break;
     }
     case LUA_MON_REF:
@@ -246,12 +280,14 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
 {
     static const struct { const char *name; int id, place; } methods[] = {
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
+        {"WildBattle", LUA_WILD_BATTLE, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1},
         {"ItemRemove", LUA_ITEM_REMOVE, -1},
+        {"Gift", LUA_GIFT, -1},
         {"PartyAdd", LUA_PARTY_ADD, -1},
         {"PartyRef", LUA_MON_REF, BW_MON_PARTY}, {"BoxRef", LUA_MON_REF, BW_MON_BOX},
         {"BattleRef", LUA_MON_REF, BW_MON_BATTLE},
@@ -264,6 +300,8 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"MonWithdraw", LUA_WITHDRAW, BW_MON_BOX},
         {"Actor", LUA_ACTOR, -1},
         {"PlayerPos", LUA_POSITION, -1}, {"PlayerName", LUA_PLAYER_NAME, -1},
+        {"Choose", LUA_CHOOSE, -1}, {"TakeChoice", LUA_TAKE_CHOICE, -1},
+        {"TextInput", LUA_TEXT_INPUT, -1},
         {"Message", LUA_MESSAGE, -1}, {"ConfirmAsk", LUA_ASK, -1}
     };
     luaL_newmetatable(L, "Eidos.MonRef");
@@ -590,6 +628,15 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
 
 int bw_lua_event(u32 kind, BwEvent *event)
 {
+    if (kind == LUA_TILE_INTERACT) {
+        if (event && event->size != sizeof(BwPlayerStep)) return 0;
+        /* Share the quest interaction hook and its first-consumer semantics.
+         * The public player.step event remains non-refusable. */
+        LuaEvent tile = events[BW_EVENT_PLAYER_STEP];
+        tile.name = "tile interaction";
+        tile.refusable = 1;
+        return dispatch(-1, LUA_NPC_INTERACT, &tile, event);
+    }
     if (kind == LUA_NPC_HIDE || kind == LUA_NPC_INTERACT) {
         if (event && event->size != sizeof(BwNpcTalk)) return 0;
         return dispatch(-1, kind, &events[BW_EVENT_NPC_TALK], event);
