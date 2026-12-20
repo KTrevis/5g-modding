@@ -103,6 +103,7 @@ Les [constantes][ids] réservent zéro à `SPRITE_NONE`. Sur les 72 indices suiv
 
 ## Graphismes hors placements
 
+- Le mod conserve les sprites natifs 5G du joueur. Les références du joueur 1G ci-dessous sont documentaires.
 - [Déplacements du joueur][player] — marche avec `RedSprite`, vélo avec `RedBikeSprite`, Surf avec `SeelSprite`. La [liste graphique][list] contient ainsi 67 pointeurs distincts. Seul le vélo s’ajoute aux 66 graphismes du tableau. Les deux placements `SPRITE_RED` concernent des adversaires de liaison.
 - [Vol][fly] — l’animation réutilise `BirdSprite`, également présent dans la [carte régionale][town]. Aucune entrée supplémentaire de PNJ.
 - [Prologue][intro] — les portraits et les deux images de réduction du joueur précèdent sa représentation de terrain. Le [Panthéon][hall] réutilise des vues du joueur. Ces images, les portraits des dresseurs, les Pokémon en combat, les effets et les éléments du décor restent hors du compte des 918 placements.

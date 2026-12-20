@@ -10,6 +10,7 @@
 
 # Sprites de Kanto
 
-- Pour les personnages sur la carte et les portraits de combat, privilégier les ressources 4G et 5G. À défaut, chercher des créations de fans cohérentes avec la direction artistique DS.
+- Conserver les sprites natifs 5G du joueur contrôlé, y compris les animations de déplacement et les vues de combat. Ne pas les remplacer par Red ou par une création de fan.
+- Pour les PNJ sur la carte et les portraits de combat, privilégier les ressources 4G et 5G. À défaut, chercher des créations de fans cohérentes avec la direction artistique DS.
 - Réserver Rouge Feu et Vert Feuille au placement. Exclure les sprites 3G, même agrandis.
 - Consulter [l’inventaire](scenario/sprites/README.md) et contrôler le rendu à l’échelle du jeu. Documenter l’auteur, la source et les conditions de réutilisation des créations de fans.

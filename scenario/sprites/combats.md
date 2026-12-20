@@ -24,7 +24,7 @@ La colonne « Décl. » compte les objets qui déclarent directement `OPP_*`. Le
 | 14 | `FISHER` | FisherPic | 11 | 11 `FISHERMAN` | 18 | 29 | Même classe |  |
 | 15 | `SWIMMER` | SwimmerPic | 15 | 42 `SWIMMER_M` | 16 | 84 | Même classe |  |
 | 16 | `CUE_BALL` | CueBallPic | 9 | 57 `ROUGHNECK` | — | 57 | Proche | Voyou, silhouette à comparer |
-| 17 | `GAMBLER` | GamblerPic | 6 | — | — | — | Sans candidat | Aucun joueur confirmé |
+| 17 | `GAMBLER` | GamblerPic | 6 | — | — | — | Sans candidat | Aucun équivalent HGSS confirmé |
 | 18 | `BEAUTY` | BeautyPic | 14 | 36 `BEAUTY` | 5 | — | Même classe |  |
 | 19 | `PSYCHIC_TR` | PsychicPic | 4 | 49 `PSYCHIC_M` | 42 | — | Même classe |  |
 | 20 | `ROCKER` | RockerPic | 2 | 52 `GUITARIST` | 41 | — | Proche | Guitariste, accessoire différent |
@@ -60,10 +60,12 @@ La colonne « Décl. » compte les objets qui déclarent directement `OPP_*`. Le
 
 - Sur les 44 classes du parcours, 21 ont la même classe dans HGSS et 13 correspondent à la même personne. Ces 34 lignes incluent trois versions de Blue pour une seule classe HGSS. Une identité commune ne garantit ni l’âge ni la tenue.
 - Six lignes sont des rapprochements à examiner. Pour les deux classes HGSS 57 et 59, seule la constante est confirmée. Aucune entrée dans la liste des 738 dresseurs ne prouve leur utilisation.
-- Quatre classes restent sans candidat HGSS retenu. Il s’agit du joueur de jeux d’argent, du dompteur, d’Olga et d’Agatha. Voir les [recherches restantes](README.md#recherches-restantes) en 4G, en 5G et parmi les créations de fans au style DS.
+- Quatre classes restent sans candidat HGSS retenu. Il s’agit du joueur de jeux d’argent, du dompteur, d’Olga et d’Agatha. Des créations de fans sont documentées pour [le joueur de jeux d’argent et le dompteur](fans-combat.md) et [les deux membres du Conseil](fans-conseil.md).
 - Trois lignes hors parcours complètent la table 1G. Le Jongleur inutilisé et le Chief réemploient respectivement les graphismes du Jongleur et du Scientifique. Les équipes du professeur sont marquées inutilisées.
-- Red apparaît aussi comme adversaire HGSS, classe 109 et dresseur 260. La liste des portraits de dos HGSS ne fournit pas de dos nommé Red. Côté 1G, distinguer `RedPicFront`, `RedPicBack`, `OldManPicBack` pour la démonstration de capture, et les deux images de réduction du prologue. Aucun d’eux ne figure parmi les 47 classes.
+- Le joueur conserve ses vues de combat natives 5G. Les informations sur Red servent à identifier les références historiques et les adversaires. Red apparaît aussi comme adversaire HGSS, classe 109 et dresseur 260. La liste des portraits de dos HGSS ne fournit pas de dos nommé Red. Côté 1G, distinguer `RedPicFront`, `RedPicBack`, `OldManPicBack` pour la démonstration de capture, et les deux images de réduction du prologue. Aucun d’eux ne figure parmi les 47 classes.
 - Les portraits de Pokémon et les effets spéciaux de combat sortent du périmètre des personnages.
+
+Le [journal de DS Trainers 2.0](https://forums.pokemmo.com/index.php?%2Ftopic%2F75816-ds-trainers%2F=&comment=2056977&do=findComment) crédite aussi duncapham pour les portraits de l’ingénieur et du rocker. Ces deux rôles n’avaient qu’une analogie dans les classes HGSS. Les mêmes réserves de réutilisation que pour le dompteur s’appliquent.
 
 ## Vérification de Noir
 
