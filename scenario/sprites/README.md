@@ -4,6 +4,13 @@
 
 **HGSS donne un identifiant de terrain et une classe de combat pour les huit champions de Kanto.** Les personnages peuvent avoir changé de tenue, d’âge ou de fonction. Koga appartient au Conseil des Quatre dans HGSS. Blue y dirige une arène. Ni Olga ni Agatha n’ont de modèle individuel identifié dans les tables consultées.
 
+## Direction artistique
+
+- Choisir une représentation 4G ou 5G cohérente avec les personnages de Noir. Rouge Feu et Vert Feuille servent uniquement au placement. Exclure leurs sprites, y compris les versions simplement agrandies.
+- Si le personnage ou la pose manque, chercher une création de fan au style DS. Relever le lien d’origine, l’auteur, les conditions de réutilisation et le crédit demandé.
+- Comparer à l’échelle native la hauteur du personnage, les proportions, les contours, les ombres et la palette. Pour un personnage mobile, vérifier les quatre directions et la marche. Évaluer le portrait de combat séparément.
+- Les correspondances de cet inventaire décrivent une identité ou un rôle. La validation graphique exige une comparaison en jeu.
+
 ## Quel fichier consulter ?
 
 | Question | Fichier | Clé |
@@ -65,16 +72,17 @@ Pour un personnage nommé, consulter d’abord le rôle dans [le relevé par app
 
 Depuis la racine du dépôt, exécuter `python3 scenario/sprites/verifier.py`. Avec une copie locale de [pokeheartgold à la révision auditée](https://github.com/pret/pokeheartgold/tree/da82c9d3c31ead534cc587721d8ab383fc608006), ajouter `--hgss /chemin/vers/pokeheartgold` pour contrôler aussi les constantes et les 76 fichiers témoins. Ces contrôles portent sur les données et les références. Ils ne testent pas le rendu dans le jeu.
 
-## Les 16 apparitions humaines sans équivalent HGSS retenu
+## Recherches restantes
 
-Rouge Feu et Vert Feuille fournissent des références complémentaires dans leurs [constantes de terrain](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/include/constants/event_objects.h) et [constantes de combat](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/include/constants/trainers.h). Les numéros du tableau sont propres à cette version 3G. Le style et les dimensions restent à examiner.
+Les 16 apparitions humaines sans équivalent HGSS retenu se répartissent entre cinq rôles. Le tableau inclut aussi le portrait du joueur de jeux d’argent, dont le terrain dispose déjà de pistes.
 
-| Rôle 1G | Placements | Terrain 3G | Portrait 3G | Preuve |
-| --- | ---: | --- | --- | --- |
-| Olga | 1 | 77 `LORELEI` | 112 | [Salle d’Olga](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/PokemonLeague_LoreleisRoom/map.json) |
-| Agatha | 1 | 75 `AGATHA` | 114 | [Salle d’Agatha](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/PokemonLeague_AgathasRoom/map.json) |
-| Cuisiniers | 8 | 59 `CHEF` | — | [Sept dans la cuisine](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/SSAnne_Kitchen/map.json) et [un au restaurant](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/CeladonCity_Restaurant/map.json) |
-| Dompteurs | 5 | 25 `MAN`, apparence générique | 103 | [Parmanie](https://github.com/pret/pokefirered/tree/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/FuchsiaCity_Gym), [Jadielle](https://github.com/pret/pokefirered/tree/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/ViridianCity_Gym) et [Route Victoire](https://github.com/pret/pokefirered/tree/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/VictoryRoad_2F), en croisant chaque `map.json` avec `scripts.inc` |
-| Vieil homme allongé | 1 | 34 `OLD_MAN_LYING_DOWN` | — | [Changement de pose à Jadielle](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/ViridianCity/scripts.inc#L24) |
+| Rôle | Terrain | Portrait de combat |
+| --- | --- | --- |
+| Olga | 1 apparition, identité à trouver | À trouver |
+| Agatha | 1 apparition, identité à trouver | À trouver |
+| Cuisiniers | 8 apparitions. Les codes 65 et 66 de Noir sont des analogies à examiner. | Hors périmètre |
+| Dompteurs | 5 apparitions. Chercher une tenue identifiable. | À trouver |
+| Vieil homme de Jadielle | 1 apparition. Vérifier la pose allongée et sa cohérence avec la pose debout. | Démonstration de capture à traiter séparément |
+| Joueur de jeux d’argent | Voir les analogies du [catalogue Noir](bw.md). | À trouver |
 
-Le quatrième portrait de combat manquant dans HGSS a aussi une piste en 3G. Le joueur de jeux d’argent correspond à la classe `GAMER` et au portrait 97, par exemple [Hugo](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/src/data/trainers.h#L2575-L2579).
+Ces recherches restent ouvertes. Aucun sprite de fan supplémentaire n’a été validé dans cet audit.
