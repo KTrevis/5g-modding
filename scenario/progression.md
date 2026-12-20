@@ -36,6 +36,8 @@ Dans `engine/menus/start_sub_menus.asm`, le badge autorise l'utilisation. Il fau
 
 ## État du mod 5G
 
+Voir l’[audit d’Eidos](audit-eidos.md) pour les capacités du SDK, les risques reproduits et les tests à fiabiliser.
+
 [main.lua](../mods/kanto/main.lua) charge [intro](../mods/kanto/intro.lua), [starter](../mods/kanto/starter.lua), [blue](../mods/kanto/blue.lua) et [parcel](../mods/kanto/parcel.lua). Les scripts existants contiennent encore du français. Les fiches décrivent aussi des scènes absentes du mod. Elles ne valident pas leur fonctionnement en jeu.
 
 Avant d'ajouter un duel ultérieur, traiter la [perte du choix du starter au rechargement](rival.md#risque-de-sauvegarde-5g). Vérifier les accès dans les [plans locaux](../maps/README.md), en particulier la sortie ouest de Jadielle et les portes de la Sylphe.
