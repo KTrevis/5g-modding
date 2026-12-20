@@ -72,19 +72,20 @@ assert(type(tp) == "function")
 
 
 def limits():
-    for count in (32, 33):
+    for count in (33, 224, 512, 513):
         probe(f'for i=1,{count-1} do require("m"..i) end',
               {f"m{i}.lua": "return true" for i in range(1, count)},
-              "too many Lua modules" if count == 33 else None)
+              "too many Lua modules" if count == 513 else None)
     for size in (65536, 65537):
         probe("--" + "x" * (size - 2),
               expected="oversized Lua file" if size == 65537 else None)
-    probe('require("maps.route")', {"maps/route.lua": "return true"},
-          "require expects a local module name")
+    probe('assert(require("maps.route") == 42)', {"maps/route.lua": "return 42"})
+    for name in (".route", "maps.", "maps..route", "../route", "maps/route"):
+        probe(f'require("{name}")', expected="require expects a local module name")
     kanto = ROOT / "mods/kanto"
     modules = {p.name: p.read_text() for p in kanto.glob("*.lua")}
     entry = modules.pop("main.lua")
-    for code, files, spare in [("", {}, 128), (entry, modules, 110)]:
+    for code, files, spare in [("", {}, 128), (entry, modules, 109)]:
         for count in (spare, spare + 1):
             probe(code + f'\nfor i=1,{count} do Mod.On("player.step",function() end) end',
                   files, "too many subscriptions" if count > spare else None)
@@ -93,7 +94,7 @@ def limits():
 
 def scale():
     # Charge synthétique. Les cartes et acteurs sont des références Lua sans rendu.
-    for count in (0, 100, 223, 322):
+    for count in (0, 100, 223, 322, 512):
         probe("""
 local q = Mod.Quest()
 for i=1,223 do q.map(i):onStep(function() end) end
@@ -103,8 +104,9 @@ for i=1,COUNT do
              objectives={{id="win", kind="defeatTrainer", trainer=i, text="Complete"}}}
 end
 q.register()
-""".replace("COUNT", str(count)), expected="instruction limit" if count == 322 else None)
-        print(count, "quêtes", "limite atteinte" if count == 322 else "chargement réussi")
+""".replace("COUNT", str(count)))
+        print(count, "quêtes, chargement réussi")
+    probe("while true do end", expected="instruction limit")
 
 
 def journal():
