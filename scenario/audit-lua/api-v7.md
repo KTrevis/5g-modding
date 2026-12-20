@@ -10,14 +10,14 @@ Le [contrôle](verifier.py) instancie le SDK, sans appeler les opérations qui e
 
 | Objet | Nombre | Fonctions |
 | --- | ---: | --- |
-| `Mod.Game` | 77 | `AddPartyMember`, `AreaOf`, `Ask`, `BadgeCount`, `BadgeHas`, `BadgeSet`, `BattleStyle`, `BattleTrainer`, `BattleWeather`, `BattleWild`, `BoxCount`, `Choose`, `ControlNPC`, `DespawnNPC`, `DexCaught`, `EventPlayer`, `FieldReady`, `FlagSet`, `Flag`, `GetBattler`, `GetBoxMember`, `GetBox`, `GetInventory`, `GetItem`, `GetMove`, `GetNPC`, `GetPartyMember`, `GetParty`, `GetPlayer`, `GetSpecies`, `GivePokedex`, `GivePokemon`, `HealParty`, `HoldDirections`, `ItemAdd`, `ItemCount`, `ItemValue`, `ListNPCs`, `MonFromBox`, `MoneySet`, `Money`, `MoveValue`, `NationalDexSet`, `NationalDex`, `OnZoneEnter`, `OpenStarterCase`, `PartyCount`, `PlaySeconds`, `RandNext`, `RandSeed`, `RestoreNPC`, `RunScript`, `SetPokedexRegions`, `SetTileBlocked`, `ShowMessage`, `ShowReward`, `SpawnNPC`, `SpeciesBase`, `SpeciesLearns`, `SpeciesShiny`, `SpeciesValue`, `StartTrainerDuel`, `StartWildBattle`, `TakeChoice`, `TakeStarterChoice`, `TextInput`, `TextLanguage`, `TicksMs`, `TimeUtc`, `TimerMs`, `TimerStart`, `TimerStop`, `TypeEffect`, `Whiteout`, `WorkGet`, `WorkSet`, `Zone` |
+| `Mod.Game` | 93 | `AddPartyMember`, `AreaOf`, `Ask`, `BadgeCount`, `BadgeHas`, `BadgeSet`, `BattleStyle`, `BattleTrainer`, `BattleWeather`, `BattleWild`, `BoxCount`, `ChangeMusic`, `Choose`, `ControlNPC`, `DepositDaycare`, `DespawnNPC`, `DexCaught`, `EventPlayer`, `FieldMusic`, `FieldReady`, `Flag`, `FlagSet`, `FocusCamera`, `FollowPlayer`, `GetBattler`, `GetBox`, `GetBoxMember`, `GetCameraTarget`, `GetDaycare`, `GetInventory`, `GetItem`, `GetMove`, `GetNPC`, `GetParty`, `GetPartyMember`, `GetPlayer`, `GetPlayerFacing`, `GetSpecies`, `GivePokedex`, `GivePokemon`, `HealParty`, `HoldDirections`, `ItemAdd`, `ItemCount`, `ItemValue`, `ListNPCs`, `MonFromBox`, `Money`, `MoneySet`, `MoveValue`, `MusicBusy`, `NationalDex`, `NationalDexSet`, `OnZoneEnter`, `OpenPC`, `OpenShop`, `OpenStarterCase`, `PartyCount`, `PlaySeconds`, `PlaySound`, `RandNext`, `RandSeed`, `RestoreNPC`, `RunScript`, `SetPokedexRegions`, `SetTileBlocked`, `SetTileCollision`, `ShowMessage`, `ShowReward`, `SpawnNPC`, `SpeciesBase`, `SpeciesLearns`, `SpeciesShiny`, `SpeciesValue`, `StartGameClear`, `StartTrainerDuel`, `StartWildBattle`, `TakeChoice`, `TakeStarterChoice`, `TextInput`, `TextLanguage`, `TicksMs`, `TimeUtc`, `TimerMs`, `TimerStart`, `TimerStop`, `TypeEffect`, `Warp`, `Whiteout`, `WithdrawDaycare`, `WorkGet`, `WorkSet`, `Zone` |
 | `Q.map(zone)` | 4 | `npc`, `onEnter`, `onInteract`, `onStep` |
 | `Mod` | 8 | `DeferReload`, `GetString`, `On`, `OnFrame`, `OnLoad`, `OnScript`, `OnUnload`, `Quest` |
 | `Mod.Game.Move` | 8 | `down`, `left`, `loop`, `right`, `run`, `sequence`, `up`, `wait` |
 | `map:npc(id)` | 8 | `battle`, `face`, `onTalk`, `position`, `say`, `sightDistance`, `visibleWhen`, `walkTo` |
 | `Q.player` | 7 | `handOverItem`, `hasItem`, `heal`, `position`, `receiveItem`, `receivePokedex`, `walkTo` |
-| `Mod.Quest()` | 21 | `active`, `ask`, `cancel`, `choosePokemon`, `choose`, `completed`, `define`, `journal`, `map`, `notCompleted`, `onReady`, `register`, `reward`, `run`, `say`, `shop`, `starter`, `state`, `status`, `textInput`, `wildBattle` |
-| `Mod.Storage` | 2 | `Load`, `Store` |
+| `Mod.Quest()` | 23 | `active`, `ask`, `cancel`, `choose`, `choosePokemon`, `completed`, `define`, `journal`, `map`, `notCompleted`, `onReady`, `openPC`, `openShop`, `register`, `reward`, `run`, `say`, `shop`, `starter`, `state`, `status`, `textInput`, `wildBattle` |
+| `Mod.Storage` | 3 | `InStep`, `Load`, `Store` |
 | `Mod.UI` | 1 | `CreateFrame` |
 
 ## Lecture des tables
@@ -87,7 +87,7 @@ Les méthodes non générées sont à examiner séparément. Par exemple, la sup
 
 ## Services
 
-[83 entrées](../../eidos/sdk/api/v7/services.json) · 10 appels directs, 6 adaptés, 11 fonctions voisines et 56 sans liaison.
+[83 entrées](../../eidos/sdk/api/v7/services.json) · 10 appels directs, 7 adaptés, 11 fonctions voisines et 55 sans liaison.
 
 | Interface native | Accès | Point d’entrée Lua |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ Les méthodes non générées sont à examiner séparément. Par exemple, la sup
 | `state_clear` · `bw_mod_savedata_clear` | Sans liaison | — |
 | `state_info` · `bw_mod_savedata_info` | Sans liaison | — |
 | `state_dir` · `bw_mod_savedata_dir` | Sans liaison | — |
-| `state_in_step` · `bw_mod_savedata_in_step` | Sans liaison | — |
+| `state_in_step` · `bw_mod_savedata_in_step` | Adapté | `Mod.Storage.InStep()` |
 | `table_get` · `bw_mod_table_get_calling` | Sans liaison | — |
 | `event_player` · `bw_mod_event_player` | Direct | `EventPlayer` |
 | `shared_get` · `bw_mp_shared_get_calling` | Sans liaison | — |

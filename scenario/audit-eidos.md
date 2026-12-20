@@ -1,5 +1,7 @@
 # Audit d’Eidos pour les quêtes de Kanto
 
+**Mise à jour.** Les [tests de progression](../mods/kanto/tests/parcel.lua) et [de restauration](../eidos/tests/dev_cli.py) couvrent les corrections des deux premiers risques. Voir le [bilan actuel](audit-lua/README.md). Les constats ci-dessous décrivent la révision auditée.
+
 Complément du 20 décembre — [couverture Lua par carte et par fonction](audit-lua/README.md). L’[essai des badges](audit-lua/runtime.md) montre que le mod appelant peut manquer son propre événement.
 
 Audit du 20 décembre 2026 sur la révision `15d715ae2`. Le périmètre couvre le [parcours](progression.md), les [223 cartes](cartes/README.md), le mod Kanto, le SDK Lua, les services natifs utilisés et les outils de test.
@@ -25,9 +27,9 @@ J'ai chargé les deux fonctions réelles du mod et appliqué `decode(encode(éta
 
 **Critère de sortie.** Les douze cas conservent les trois informations. Après un redémarrage complet, vérifier aussi les anciennes sauvegardes, un starter déposé au PC, une nouvelle partie et deux profils distincts.
 
-### Un point de contrôle peut mélanger deux progressions
+### Restauration des points de contrôle
 
-Le [client eidosctl](../eidos/tools/eidosctl) copie seulement la sauvegarde du jeu. Le [stockage du mod](../eidos/docs/mod-state.md) utilise un fichier séparé. La [documentation de la CLI](../eidos/docs/dev-cli.md) précise cette limite. L'expérience suivante a utilisé un profil jetable en zone 391.
+Le [client eidosctl](../eidos/tools/eidosctl) copiait seulement la sauvegarde du jeu lors du premier audit. Le [stockage du mod](../eidos/docs/mod-state.md) utilise un fichier séparé. La [documentation de la CLI](../eidos/docs/dev-cli.md) décrit le nouveau format. L'expérience suivante a utilisé un profil jetable en zone 391.
 
 | Opération | Argent | Choix dans le mod | Duel terminé |
 | --- | ---: | --- | --- |
@@ -37,7 +39,7 @@ Le [client eidosctl](../eidos/tools/eidosctl) copie seulement la sauvegarde du j
 
 Le retour de l'argent à 3 000 confirme la restauration native. Le duel encore terminé prouve que le retour en arrière n'a pas rétabli l'état du mod. Ce défaut de test est indépendant du choix perdu par le format de Kanto.
 
-**À faire dans l'outillage.** En attendant un point de contrôle complet, isoler chaque parcours dans une copie de profil contenant le jeu et les données de mods correspondantes. Pour une restauration complète, capturer les fichiers associés après la fin des écritures, restaurer le même ensemble et vérifier les valeurs après chargement. Inclure le cas où A précède la création du premier fichier du mod. Ne pas présenter un test de restauration du sac seul comme une validation des quêtes.
+**Correction.** Le client capture la sauvegarde et les fichiers de stockage SDK de toutes les extensions du profil jetable après les écritures. Il retire aussi un fichier absent du point de contrôle mais apparu depuis. Le [test en jeu](../eidos/tests/dev_cli.py) vérifie deux progressions et le retour à la première. Les variables temporaires du mod et ses fichiers privés restent hors du point de contrôle.
 
 ### Les longs dialogues peuvent être tronqués
 

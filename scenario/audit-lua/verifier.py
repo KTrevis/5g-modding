@@ -94,7 +94,7 @@ def limits():
 
 def scale():
     # Charge synthétique. Les cartes et acteurs sont des références Lua sans rendu.
-    for count in (0, 100, 223, 322):
+    for count in (0, 100, 223, 322, 512):
         probe("""
 local q = Mod.Quest()
 for i=1,223 do q.map(i):onStep(function() end) end
@@ -104,8 +104,9 @@ for i=1,COUNT do
              objectives={{id="win", kind="defeatTrainer", trainer=i, text="Complete"}}}
 end
 q.register()
-""".replace("COUNT", str(count)), expected="instruction limit" if count == 322 else None)
-        print(count, "quêtes", "limite atteinte" if count == 322 else "chargement réussi")
+""".replace("COUNT", str(count)))
+        print(count, "quêtes, chargement réussi")
+    probe("while true do end", expected="instruction limit")
 
 
 def journal():

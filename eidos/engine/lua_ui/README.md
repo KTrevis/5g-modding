@@ -310,6 +310,10 @@ Returning nothing lets the game execute the edited command.
 
 ### Persistence
 
+`Mod.Storage.InStep()` returns true for matching game and mod saves, false
+for a mismatch and nil if the relationship is unknown. Check the current
+mod separately from the shared save event.
+
 `Mod.Storage.Load()` reads the SDK state for this save and namespace.
 It returns a binary string, an empty string on a new save, or nil on
 failure. `Mod.Storage.Store(bytes)` returns a boolean and accepts up to

@@ -150,11 +150,14 @@ int eidos_orbit_facing(void *model)
     return c ? c->areas[0].reserved[1] : 0;
 }
 
+extern void eidos_lua_camera_target(struct FieldCamera *, int *);
+
 void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
 {
     OrbitCamera *c = (OrbitCamera *)camera;
 
     FIELD_CAMERA_PullTargetFromTrace(camera);
+    if (c->trace) eidos_lua_camera_target(camera, c->target);
     if (orbit_active(c)) {
         int dx, dz;
         if (!(arg & 0x30) || (arg & 0xc0)) {

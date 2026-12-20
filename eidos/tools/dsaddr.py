@@ -1859,8 +1859,12 @@ def main(argv=None) -> int:
                 source = "extern int eidos_tile_interact(int, int, int, int, unsigned);\n" + source
                 source = "extern int eidos_npc_interact(int, unsigned);\n" + source
             if spath.endswith("/ov010/fldmmdl_move.c"):
-                # Add a solid cell to the normal map checks. Never remove a
-                # native obstruction, even if a mod opens its own barrier.
+                # A passable override affects only the native blocked bit on
+                # an existing cell. Keep height, actors and limits intact.
+                line = "if (MAP_ATTR_IsBlocked(cellAttr) == 1)"
+                source = _need(source, line, """cellAttr = eidos_tile_move_attr(cellPos.x >> 16, cellPos.z >> 16, cellAttr);
+                """ + line)
+                source = "extern unsigned eidos_tile_move_attr(int, int, unsigned);\n" + source
                 line = "    return failMask;"
                 source = _need(source, line, """    if (eidos_tile_blocked(gridX, (s16)gridZ)) failMask |= 2;
 """ + line)

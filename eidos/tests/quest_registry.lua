@@ -1,5 +1,5 @@
 -- Run from the repository root with lua eidos/tests/quest_registry.lua.
-local saved, hooks, frame, interact, Q
+local saved, hooks, frame, interact, Q = ""
 local zone, bag, badge = 1, {}, 0
 function bag:Count(id) return self[id] or 0 end
 function bag:Add(id, n)
@@ -73,7 +73,9 @@ emit("catch.result", {caught=0,species=7})
 for _ = 1, 2 do emit("catch.result", {caught=1,species=4}) end
 emit("battle.end", {trainer_id={3},outcome=2})
 emit("badge.get", {badge=0})
+assert(#Q.journal("next") == 0)
 local snapshot = Q.journal()[1]
+assert(#Q.journal(snapshot.id) == 1 and Q.journal(snapshot.id)[1].id == snapshot.id)
 assert(snapshot.objectives[3].current == 1 and snapshot.objectives[4].current == 2)
 assert(snapshot.objectives[5].current == 1 and snapshot.objectives[6].current == 0)
 snapshot.objectives[3].current, snapshot.reward.item = 2, 11
@@ -257,4 +259,31 @@ buy()
 assert(result == 1 and cash == 50 and bag[12] == 2)
 buy()
 assert(not result and reason == "funds" and cash == 50 and bag[12] == 2)
+-- Opening storage yields to the application until it releases the field.
+ready, result = true, nil
+Mod.Game.OpenPC = function() ready = false return true end
+assert(Q.run("storage", function() result = Q.openPC() end))
+frame()
+frame()
+assert(Q.active() and result == nil)
+ready = true
+frame()
+assert(not Q.active() and result == true)
+Mod.Game.OpenPC = function() return false end
+assert(Q.run("no storage", function() result = Q.openPC() end))
+frame()
+assert(not Q.active() and result == false)
+-- A failed read must not turn into a silent overwrite on the next save.
+saved = nil
+reset()
+Q.state {fields={current="number"}}
+Q.data.current = 1
+emit("save.begin")
+assert(saved == nil)
+emit("game.new")
+Q.data.current = 2
+emit("save.begin")
+assert(saved:sub(1,2) == "Q1")
+emit("save.load")
+assert(Q.data.current == 2)
 print("Quest registry OK")
