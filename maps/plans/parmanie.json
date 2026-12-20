@@ -35,7 +35,17 @@
     {"at": [22, 55], "kind": "door", "to": [627, 0]},
     {"at": [27, 55], "kind": "door", "to": [628, 0]},
     {"at": [46, 55], "kind": "door", "to": [629, 0]},
-    {"at": [47, 52], "kind": "exit", "to": [629, 1]}
+    {"at": [47, 52], "kind": "exit", "to": [629, 1]},
+    {"at": [27, 63], "kind": "pad_down", "to": [740, 0]},
+    {"at": [28, 63], "kind": "pad_down", "to": [740, 1]},
+    {"at": [29, 63], "kind": "pad_down", "to": [740, 2]},
+    {"at": [30, 63], "kind": "pad_down", "to": [740, 3]},
+    {"at": [31, 63], "kind": "pad_down", "to": [740, 4]},
+    {"at": [32, 63], "kind": "pad_down", "to": [740, 5]},
+    {"at": [33, 63], "kind": "pad_down", "to": [740, 6]},
+    {"at": [34, 63], "kind": "pad_down", "to": [740, 7]},
+    {"at": [35, 63], "kind": "pad_down", "to": [740, 8]},
+    {"at": [36, 63], "kind": "pad_down", "to": [740, 9]}
   ],
   "rows": [
     ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
@@ -101,7 +111,7 @@
     ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "fence", "shrub", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, {"terrain": "blocked", "texture": "michi01b"}, "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
   ],
   "west": 542,
   "west_offset": -1

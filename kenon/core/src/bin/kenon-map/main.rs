@@ -24,10 +24,12 @@ use textures::Atlas;
 use tile::{
     Cell, Row,
     Terrain::{
-        Blocked, BowNorth, BowSouth, Bridge as BridgeTile, BridgeEw, Cave, CaveFloor, CaveRim,
-        CaveRock, CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree,
-        Grass, Hedge, LadderDown, LadderUp, Ledge, Path as PathTile, PathLedge, Plateau,
-        PlateauEdge, SeaRock, Shrub, StairsNorth, TallGrass, Tree, UpperCliff, Water, WestLedge,
+        Blocked, BowNorth, BowSouth, Bridge as BridgeTile, BridgeEw, Cave, CaveFloor,
+        CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
+        CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
+        Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
+        Plateau, PlateauEdge, SeaRock, Shrub, StairsNorth, StonePost, TallGrass, Tree, UpperCliff,
+        Water, WestLedge,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -147,6 +149,10 @@ struct Plan {
     north_approach: Vec<Row>,
     name: String,
     spawn: [usize; 2],
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    surfable_water: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    ice_cave: bool,
     // Independent routes onto dry land from navigable water.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     shore_landings: Vec<[usize; 2]>,
@@ -154,6 +160,9 @@ struct Plan {
     mall: Option<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     double_gate: Option<[usize; 2]>,
+    // Rows of successive northbound flights, starting one level above the south neighbour's ground.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    north_flights: Vec<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     room: Option<Room>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -203,6 +212,8 @@ impl Building {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Partitions {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pillars: bool,
     side: String,
     trim: String,
     cap: String,
@@ -220,13 +231,26 @@ struct Grave {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FloorRegion {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    stretch: bool,
     bounds: [usize; 4],
     texture: String,
 }
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Tomb {
+    lava: Vec<[usize; 4]>,
+    // Mirror each pair about the central passage.
+    ribs: Vec<[usize; 3]>,
+    braziers: Vec<[usize; 2]>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Room {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tomb: Option<Tomb>,
     // Collision only. Keep the continuous floor under the gym maze.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     invisible_walls: Vec<[usize; 2]>,
@@ -240,6 +264,8 @@ struct Room {
     stepped_walls: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     tiled_carpet: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    full_carpet: bool,
     // Unbuilt parts of the floor plan, distinct from solid partitions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     cutouts: Vec<[usize; 4]>,
@@ -313,7 +339,18 @@ impl Plan {
                 self.rows
                     .iter()
                     .flatten()
-                    .any(|c| matches!(c.terrain(), Plateau | PlateauEdge | StairsNorth))
+                    .any(|c| {
+                        matches!(
+                            c.terrain(),
+                            Plateau
+                                | PlateauEdge
+                                | StairsNorth
+                                | CavePlateau
+                                | CaveLadderDown
+                                | CaveLadderUp
+                                | CaveSwitch
+                        )
+                    })
                     .then_some([mesh::PLATEAU_TOP, mesh::PLATEAU_ROCK, mesh::STAIR_STONE])
                     .into_iter()
                     .flatten(),
@@ -327,7 +364,7 @@ impl Plan {
                 self.rows
                     .iter()
                     .flatten()
-                    .any(|c| matches!(c.terrain(), Cave | CliffEntrance))
+                    .any(|c| matches!(c.terrain(), Cave | CliffEntrance | CavePit))
                     .then_some(mesh::BACKDROP),
             )
             .chain(
@@ -343,8 +380,26 @@ impl Plan {
                 self.rows
                     .iter()
                     .flatten()
-                    .any(|c| matches!(c.terrain(), CaveWall | CaveRim | CaveRock | CaveFloor))
-                    .then_some([mesh::ROCK, mesh::ROCK_FACE, mesh::CAVE_FLOOR])
+                    .any(|c| {
+                        matches!(
+                            c.terrain(),
+                            CaveWall
+                                | CaveRim
+                                | CaveRock
+                                | CaveFloor
+                                | CavePlateau
+                                | CaveLadderDown
+                                | CaveLadderUp
+                                | CaveSwitch
+                                | CavePit
+                        )
+                    })
+                    .then_some([
+                        mesh::ROCK,
+                        mesh::ROCK_FACE,
+                        mesh::CAVE_FLOOR,
+                        mesh::BACKDROP,
+                    ])
                     .into_iter()
                     .flatten(),
             )
@@ -352,8 +407,22 @@ impl Plan {
                 self.rows
                     .iter()
                     .flatten()
-                    .any(|c| matches!(c.terrain(), LadderUp | LadderDown))
+                    .any(|c| {
+                        matches!(
+                            c.terrain(),
+                            LadderUp | CaveLadderDown | CaveLadderUp | LadderDown
+                        )
+                    })
                     .then_some([mesh::LADDER, mesh::BACKDROP, mesh::CAVE_FLOOR])
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
+                self.rows
+                    .iter()
+                    .flatten()
+                    .any(|c| matches!(c.terrain(), LeagueWall | LeagueArch | StonePost))
+                    .then_some(mesh::LEAGUE_MATERIALS)
                     .into_iter()
                     .flatten(),
             )
@@ -385,11 +454,18 @@ impl Plan {
                     .any(|c| matches!(c.terrain(), BowNorth | BowSouth))
                     .then_some(mesh::DECK_PLANKS),
             )
+            .chain(
+                self.ice_cave
+                    .then_some(mesh::ICE_MATERIALS.map(|(_, id)| id))
+                    .into_iter()
+                    .flatten(),
+            )
             .chain(self.mall.map(|_| btx::MALL))
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
+                    .chain(r.tomb.iter().flat_map(|_| ["km_fossil", "km_magma"]))
                     .chain(
                         (!r.rubble.is_empty())
                             .then_some([mesh::ROCK, mesh::ROCK_FACE])
@@ -417,7 +493,7 @@ impl Plan {
         let Some(r) = &self.room else { return Ok(()) };
         let [x, z, w, h] = r.bounds;
         let invalid_rug = match (r.rug, &r.carpet) {
-            (None, None) => r.tiled_carpet,
+            (None, None) => r.tiled_carpet || r.full_carpet,
             (Some([a, b, c, d]), Some(_)) => {
                 c == 0
                     || d == 0
@@ -444,6 +520,7 @@ impl Plan {
             || h > height
             || x > stride - w
             || z > height - h
+            || (r.tiled_carpet && r.full_carpet)
             || invalid_rug
         {
             return Err("Dimensions de pièce ou de tapis invalides".into());
@@ -487,6 +564,55 @@ impl Plan {
                     }
                     *cell = Cell::Auto(Blocked);
                 }
+            }
+        }
+        if let Some(tomb) = &r.tomb {
+            if r.floor != "km_basalt" || r.wall != "km_basalt" || r.partitions.is_some() {
+                return Err("Le tombeau exige une salle de basalte sans cloisons".into());
+            }
+            for &[a, b, width, depth] in &tomb.lava {
+                if width == 0
+                    || depth == 0
+                    || a < x
+                    || b < z
+                    || a.saturating_add(width) > x + w
+                    || b.saturating_add(depth) > z + h
+                {
+                    return Err("Coulée de lave hors de la salle".into());
+                }
+                for row in &mut self.rows[b..b + depth] {
+                    for cell in &mut row[a..a + width] {
+                        if cell.terrain() != Grass {
+                            return Err("Coulées de lave superposées ou hors sol".into());
+                        }
+                        *cell = Cell::Painted {
+                            terrain: Blocked,
+                            texture: r.floor.clone(),
+                        };
+                    }
+                }
+            }
+            for &[left, right, row] in &tomb.ribs {
+                if right.saturating_sub(left) < 6 {
+                    return Err("Passage entre les côtes trop étroit".into());
+                }
+                for col in [left, right] {
+                    if self
+                        .rows
+                        .get(row)
+                        .and_then(|r| r.get(col))
+                        .and_then(Cell::texture)
+                        != Some("km_basalt")
+                    {
+                        return Err("Les côtes doivent émerger de la lave".into());
+                    }
+                }
+            }
+            for &[a, b] in &tomb.braziers {
+                if self.rows.get(b).and_then(|r| r.get(a)).map(Cell::terrain) != Some(Grass) {
+                    return Err("Brasier hors du sol libre".into());
+                }
+                self.rows[b][a] = Cell::Auto(Blocked);
             }
         }
         for &[left, right, row] in &r.pipes {
@@ -604,6 +730,7 @@ impl Plan {
             ring_road: None,
             mall: None,
             double_gate: None,
+            north_flights: vec![],
             zone: ZONE,
             chunks: vec![CHUNK],
             north: None,
@@ -619,13 +746,38 @@ impl Plan {
             npcs: vec![],
             name: "Village".into(),
             spawn: [16, 16],
+            surfable_water: false,
+            ice_cave: false,
             shore_landings: Vec::new(),
             rows,
             props: Vec::new(),
         }
     }
 
+    fn terrace_height(&self, z: usize) -> usize {
+        if self.north_flights.is_empty() {
+            return 0;
+        }
+        1 + self.north_flights.iter().filter(|&&row| row > z).count()
+    }
+
     fn validate(&self) -> Result<Vec<bool>> {
+        if !self.north_flights.is_empty()
+            && (self.rows.len() != 32
+                || self.room.is_some()
+                || self.north_flights.len() > 3
+                || self.north_flights.windows(2).any(|p| p[0] >= p[1])
+                || self
+                    .north_flights
+                    .iter()
+                    .any(|&z| z >= 32 || z + self.terrace_height(z) > 32)
+                || self.rows.iter().enumerate().any(|(z, row)| {
+                    row.iter().any(|c| c.terrain() == StairsNorth)
+                        != self.north_flights.contains(&z)
+                }))
+        {
+            return Err("Volées nord incompatibles avec les plans de hauteur".into());
+        }
         if let Some(grass) = &self.grass_encounters {
             grass.encode()?;
         }
@@ -719,12 +871,22 @@ impl Plan {
         };
         for (z, row) in self.rows.iter().enumerate() {
             for (x, tile) in row.iter().enumerate() {
+                if tile.terrain() == LeagueArch
+                    && (x + 4 >= stride
+                        || row[x + 4].terrain() != LeagueWall
+                        || row[x + 1..x + 4]
+                            .iter()
+                            .any(|c| !matches!(c.terrain(), Grass | PathTile | Water)))
+                {
+                    return Err(format!("Arche sans passage de trois cases en ({x}, {z})").into());
+                }
                 match tile.terrain() {
                     BridgeEw | Grass | BridgeTile | PathTile | Flowers | TallGrass | CaveFloor
-                    | Plateau | StairsNorth => {}
-                    SeaRock | BowNorth | BowSouth | Deckhouse | Water | Fence | Hedge | Shrub
-                    | WestLedge | EastLedge | Cliff | UpperCliff | CliffEntrance | CaveWall
-                    | CaveRim | CaveRock | LadderUp | LadderDown | Blocked | PlateauEdge
+                    | Plateau | StairsNorth | CavePlateau | CaveSwitch | CavePit => {}
+                    LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
+                    | Deckhouse | Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
+                    | UpperCliff | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
+                    | LadderDown | CaveLadderDown | CaveLadderUp | Blocked | PlateauEdge
                     | Ledge | PathLedge => mark(x, z)?,
                     Tree | ForestTree | Cave => {
                         let (width, depth) = match tile.terrain() {
@@ -822,7 +984,9 @@ impl Plan {
                 || z >= height
                 || !(0.0..32768.0).contains(&n.elevation)
                 || (n.elevation > 0. && !on_furniture)
-                || (n.elevation == 0. && blocked[z * stride + x])
+                || (n.elevation == 0.
+                    && blocked[z * stride + x]
+                    && !(matches!(n.sprite, 40 | 41) && self.rows[z][x].terrain() == Water))
                 || n.at == self.spawn
                 || !occupied.insert(n.at)
             {
@@ -868,8 +1032,29 @@ impl Plan {
         for w in &self.warps {
             let [x, z] = w.at;
             if x < stride && z < height {
+                // Two wings of the same storey can have independent staircases.
+                if self.room.is_some()
+                    && w.to[0] != self.zone
+                    && matches!(
+                        w.kind,
+                        events::Kind::Up
+                            | events::Kind::Down
+                            | events::Kind::StairsNorth
+                            | events::Kind::StairsSouth
+                    )
+                {
+                    let (dx, dz) = w.kind.approach();
+                    let a = x.wrapping_add_signed(dx);
+                    let b = z.wrapping_add_signed(dz);
+                    if a < stride && b < height {
+                        stack.push((a, b));
+                    }
+                }
                 match (self.rows[z][x].terrain(), w.kind) {
-                    (LadderUp | LadderDown, events::Kind::Ladder) => {
+                    (
+                        LadderUp | CaveLadderDown | CaveLadderUp | LadderDown,
+                        events::Kind::Ladder,
+                    ) => {
                         // Reserve the ladder against overlapping props, then open it for walking.
                         if ![(1, 0), (-1, 0), (0, 1), (0, -1)]
                             .into_iter()
@@ -892,7 +1077,12 @@ impl Plan {
                     (LadderUp | LadderDown, events::Kind::Down) if x + 1 < stride => {
                         stack.push((x + 1, z))
                     }
-                    (LadderUp | LadderDown, _) => return Err("Sens d’échelle invalide".into()),
+                    // A cave can be the only way into a separate outdoor sector.
+                    (CliffEntrance, events::Kind::Door) if z + 1 < height => stack.push((x, z + 1)),
+                    (CaveFloor | Grass, events::Kind::Landing) => stack.push((x, z)),
+                    (LadderUp | CaveLadderDown | CaveLadderUp | LadderDown, _) => {
+                        return Err("Sens d’échelle invalide".into())
+                    }
                     _ => {}
                 }
             }
@@ -962,16 +1152,7 @@ impl Plan {
                 return Err("Largeur de passage invalide".into());
             }
             for x in left..left + w.width {
-                let (dx, dz) = match w.kind {
-                    Ladder => (0, 0),
-                    Door | PadUp | StairsNorth => (0, 1),
-                    DoorNorth => (0, -1),
-                    DoorWest => (-1, 0),
-                    DoorEast => (1, 0),
-                    Exit | PadDown | StairsSouth => (0, -1),
-                    Up | PadRight => (-1, 0),
-                    Down | PadLeft | ExitWest => (1, 0),
-                };
+                let (dx, dz) = w.kind.approach();
                 let (a, b) = (
                     x.checked_add_signed(dx).unwrap_or(stride),
                     z.checked_add_signed(dz).unwrap_or(height),
@@ -980,7 +1161,7 @@ impl Plan {
                     || z >= height
                     || a >= stride
                     || b >= height
-                    || blocked[z * stride + x] == matches!(w.kind, Exit | Ladder)
+                    || blocked[z * stride + x] == matches!(w.kind, Exit | Ladder | Fall | Landing)
                     || blocked[b * stride + a]
                     || !visited[b * stride + a]
                     || occupied.contains(&[a, b])
@@ -1137,6 +1318,14 @@ fn layouts(
     plans: &BTreeMap<usize, Plan>,
     collisions: &BTreeMap<usize, Vec<bool>>,
 ) -> Result<BTreeMap<usize, Layout>> {
+    // A continuous sea route can cross the boundary while the player surfs.
+    let crosses = |a: &Plan, i: usize, b: &Plan, j: usize| {
+        (!collisions[&a.zone][i] && !collisions[&b.zone][j])
+            || (a.surfable_water
+                && b.surfable_water
+                && a.rows[i / a.width()][i % a.width()].terrain() == Water
+                && b.rows[j / b.width()][j % b.width()].terrain() == Water)
+    };
     let mut above = BTreeMap::new();
     let mut south = BTreeMap::new();
     let mut east = BTreeMap::new();
@@ -1166,9 +1355,7 @@ fn layouts(
             }
             let common = lower.width().min(neighbor.width());
             let last = neighbor.rows.len() * neighbor.width();
-            if !(1..=common)
-                .any(|dx| !collisions[&below][lower.width() - dx] && !collisions[&north][last - dx])
-            {
+            if !(1..=common).any(|dx| crosses(lower, lower.width() - dx, neighbor, last - dx)) {
                 return Err(format!("Passage bloqué entre {below} et {north}").into());
             }
         }
@@ -1201,8 +1388,12 @@ fn layouts(
             if !(0..plan.rows.len()).any(|row| {
                 let other = (offset + row as i32) as usize;
                 other < neighbor.rows.len()
-                    && !collisions[&id][row * plan.width()]
-                    && !collisions[&west][(other + 1) * neighbor.width() - 1]
+                    && crosses(
+                        plan,
+                        row * plan.width(),
+                        neighbor,
+                        (other + 1) * neighbor.width() - 1,
+                    )
             }) {
                 return Err(format!("Passage bloqué entre {west} et {id}").into());
             }
@@ -1478,7 +1669,12 @@ fn compile(
         project.write_member(57, script, &[0x13, 0xfd, 0, 0])?;
         project.write_member(57, script + 1, &[0; 4])?;
         names.insert(name_id, plan.name.clone());
-        let warp = format!("{zone} {} 0 {} 1", x * 16 + 8, z * 16 + 8);
+        let warp = format!(
+            "{zone} {} {} {} 1",
+            x * 16 + 8,
+            plan.terrace_height(plan.spawn[1]) * 16,
+            z * 16 + 8
+        );
         zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_x":layout.origin_x,"origin_z":layout.origin_z,"debug_warp":warp}));
     }
     project.write_member(12, 0, &headers)?;
@@ -1496,7 +1692,7 @@ fn compile(
                     .unwrap_or(&p.model),
                 p.at[0],
                 p.draw_z(),
-                p.elevation,
+                p.elevation + plan.terrace_height(p.bounds[1]) as f32,
                 p.rotation,
             )?;
         }
@@ -1516,7 +1712,16 @@ fn compile(
                 .flags
                 .iter()
                 .zip(blocked)
-                .any(|(f, b)| (f & 1 != 0) != *b)
+                .enumerate()
+                .any(|(i, (f, b))| {
+                    if plan.surfable_water
+                        && plan.rows[i / map.width][i % map.width].terrain() == Water
+                    {
+                        *f != mesh::SURF_FLAGS
+                    } else {
+                        (f & 1 != 0) != *b
+                    }
+                })
             || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.props.len())
         {
             return Err("La relecture Kenon ne correspond pas au plan".into());
@@ -1698,9 +1903,17 @@ fn run() -> Result<()> {
                                         Plateau
                                             | PlateauEdge
                                             | StairsNorth
+                                            | LeagueWall
+                                            | LeagueArch
+                                            | StonePost
                                             | Cave
                                             | CaveWall
                                             | CaveRim
+                                            | CavePlateau
+                                            | CaveLadderDown
+                                            | CaveLadderUp
+                                            | CaveSwitch
+                                            | CavePit
                                             | CaveFloor
                                             | CaveRock
                                             | LadderUp
@@ -1971,6 +2184,61 @@ mod tests {
     }
 
     #[test]
+    fn route_23_requires_surf_and_victory_road() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let plans = read_plans(&root).unwrap();
+        let route = &plans[&727];
+        assert!(route.surfable_water);
+        assert_eq!(plans[&726].warps[1].to, [727, 0]);
+        assert_eq!(route.warps[0].to, [726, 1]);
+        let blocked = route.validate().unwrap();
+        let reachable = |start: [usize; 2], surf: bool| {
+            let mut seen = std::collections::BTreeSet::new();
+            let mut stack = vec![start];
+            while let Some([x, z]) = stack.pop() {
+                if x >= route.width()
+                    || z >= route.rows.len()
+                    || (blocked[z * route.width() + x]
+                        && !(surf && route.rows[z][x].terrain() == Water))
+                    || route.npcs.iter().any(|n| n.at == [x, z])
+                    || !seen.insert([x, z])
+                {
+                    continue;
+                }
+                stack.extend([
+                    [x.wrapping_sub(1), z],
+                    [x + 1, z],
+                    [x, z.wrapping_sub(1)],
+                    [x, z + 1],
+                ]);
+            }
+            seen
+        };
+        let south = reachable([12, 155], false);
+        assert!(south.contains(&[18, 120]));
+        assert!(!south.contains(&[15, 80]));
+        let across = reachable([12, 155], true);
+        for at in [[13, 101], [15, 80], [9, 31]] {
+            assert!(across.contains(&at));
+        }
+        assert!(!across.contains(&[22, 31]));
+        let north = reachable([22, 31], false);
+        let plateau = &plans[&731];
+        assert_eq!(plateau.south, Some(727));
+        let stairs = plateau.validate().unwrap();
+        for x in 14..=16 {
+            assert!(north.contains(&[x, 0]));
+            for z in 21..32 {
+                assert!(!stairs[z * 32 + x]);
+            }
+        }
+        assert_eq!(
+            [31, 30, 28, 26].map(|z| plateau.terrace_height(z)),
+            [1, 2, 3, 4]
+        );
+    }
+
+    #[test]
     fn safari_walks_connect_every_door_and_leave_only_the_island_isolated() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let mut plans = read_plans(&root).unwrap();
@@ -2029,14 +2297,23 @@ mod tests {
     }
 
     #[test]
-    fn saffron_to_fuchsia_walks_work_in_both_directions() {
+    fn kanto_and_sevii_routes_work_in_both_directions() {
         use events::Kind::*;
         use std::collections::{HashMap, HashSet};
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let mut plans = read_plans(&root).unwrap();
         events::validate(&plans).unwrap();
         join_approaches(&mut plans).unwrap();
-        plans.retain(|_, p| !p.pokemon_center);
+
+        // Centre lobbies use the original ROM collision map. Check their
+        // links separately, including the communication room on each floor.
+        let mut native = HashSet::new();
+        for p in plans.values().filter(|p| p.pokemon_center) {
+            assert_eq!(p.warps.len(), 2, "{}", p.name);
+            native.insert(p.zone);
+            native.insert(p.warps[1].to[0]);
+        }
+        plans.retain(|id, _| !native.contains(id));
         let collisions = plans
             .iter()
             .map(|(&id, p)| (id, p.validate().unwrap()))
@@ -2048,15 +2325,11 @@ mod tests {
         };
         let approach = |id, w: &events::Warp| {
             let (m, x, z) = point(id, w.at);
-            match w.kind {
-                Ladder => (m, x, z),
-                Door | PadUp | StairsNorth => (m, x, z + 1),
-                DoorNorth | Exit | PadDown | StairsSouth => (m, x, z - 1),
-                DoorWest | Up | PadRight => (m, x - 1, z),
-                DoorEast | Down | PadLeft | ExitWest => (m, x + 1, z),
-            }
+            let (dx, dz) = w.kind.approach();
+            (m, x + dx as i32, z + dz as i32)
         };
         let mut tiles = HashMap::new();
+        let mut sea = HashMap::new();
         let mut links = HashMap::<_, Vec<_>>::new();
         for (&id, p) in &plans {
             let width = p.width();
@@ -2065,6 +2338,9 @@ mod tests {
                     tiles.insert(point(id, [i % width, i / width]), id);
                 }
                 let (m, x, z) = point(id, [i % width, i / width]);
+                if p.surfable_water && p.rows[i / width][i % width].terrain() == Water {
+                    sea.insert((m, x, z), id);
+                }
                 let (dx, dz) = match p.rows[i / width][i % width].terrain() {
                     WestLedge => (-1, 0),
                     EastLedge => (1, 0),
@@ -2076,9 +2352,14 @@ mod tests {
                     .or_default()
                     .push((m, x + dx, z + dz));
             }
+            for npc in &p.npcs {
+                let at = point(id, npc.at);
+                tiles.remove(&at);
+                sea.remove(&at);
+            }
             for w in &p.warps {
                 let [to, i] = w.to;
-                if !plans.contains_key(&to) {
+                if w.kind == Landing || !plans.contains_key(&to) {
                     continue;
                 }
                 links
@@ -2088,6 +2369,11 @@ mod tests {
             }
         }
         // Restrict each search to one itinerary so a detour cannot hide a broken crossing.
+        let islands: Vec<_> = [650, 828]
+            .into_iter()
+            .chain(plans.keys().copied().filter(|z| *z >= 810 && *z != 828))
+            .collect();
+        let mut errors = vec![];
         for path in [
             &[
                 473, 710, 515, 545, 521, 522, 524, 714, 527, 530, 533, 716, 620,
@@ -2095,6 +2381,10 @@ mod tests {
             &[496, 524, 714, 527, 530, 533, 716, 620],
             &[473, 712, 518, 575, 536, 538, 539, 542, 543, 620],
             &[521, 642, 641, 640, 440],
+            &[440, 793, 442, 794],
+            &[795, 473, 796, 495],
+            &[545, 650, 828, 804, 760],
+            &[760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 772],
             // Return via Cerulean to reach the top of Route 5’s one-way ledges.
             &[471, 458, 700, 701, 702, 515],
             &[518, 704, 706, 705, 495],
@@ -2103,12 +2393,22 @@ mod tests {
                 665, 666, 667, 668, 669, 670, 671, 672, 673, 674, 675,
             ],
             &[620, 623, 680, 681, 682, 683, 684, 685, 686, 687, 688],
+            &[428, 742, 760, 741, 743, 744, 745, 746, 747, 740, 620],
+            &[458, 468, 790, 791, 792],
+            &[509, 511],
+            islands.as_slice(),
         ] {
+            let surf = path.iter().any(|id| plans[id].surfable_water);
             for &start in [path[0], *path.last().unwrap()].iter() {
                 let mut todo = vec![point(start, plans[&start].spawn)];
                 let mut seen = HashSet::new();
                 while let Some(pos @ (m, x, z)) = todo.pop() {
-                    if !tiles.get(&pos).is_some_and(|id| path.contains(id)) || !seen.insert(pos) {
+                    if !tiles
+                        .get(&pos)
+                        .or_else(|| if surf { sea.get(&pos) } else { None })
+                        .is_some_and(|id| path.contains(id))
+                        || !seen.insert(pos)
+                    {
                         continue;
                     }
                     todo.extend([(m, x - 1, z), (m, x + 1, z), (m, x, z - 1), (m, x, z + 1)]);
@@ -2120,9 +2420,12 @@ mod tests {
                     .iter()
                     .filter(|&&id| !seen.contains(&point(id, plans[&id].spawn)))
                     .collect();
-                assert!(missing.is_empty(), "from {start} missing {missing:?}");
+                if !missing.is_empty() {
+                    errors.push(format!("from {start} missing {missing:?}"));
+                }
             }
         }
+        assert!(errors.is_empty(), "{errors:?}");
     }
 
     #[test]
@@ -2148,28 +2451,28 @@ mod tests {
             (city.origin_z, road.origin_z, town.origin_z),
             (160, 192, 256)
         );
-        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 5, 0, 9, 0]);
+        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 8, 0, 13, 0]);
         let cells: Vec<_> = town.bytes[8..]
             .chunks_exact(4)
             .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
             .collect();
         let empty = u32::MAX;
         assert_eq!(
-            &cells[..10],
-            &[671, 672, empty, empty, 684, 673, 674, 681, 682, 683]
+            &cells[..14],
+            &[empty, 671, 672, empty, empty, 684, empty, empty, empty, 673, 674, 681, 682, 683]
         );
-        assert_eq!((world[&452].origin_x, world[&452].origin_z), (128, 0));
-        assert_eq!(cells[49], 452);
+        assert_eq!((world[&452].origin_x, world[&452].origin_z), (160, 0));
+        assert_eq!(cells[104 + 5], 452);
         // The ledge ends at x=14 and the southern cliff starts at x=20.
         for x in 15..20 {
             assert!(!collisions[&452][31 * 32 + x] && !collisions[&451][64 + x]);
         }
-        assert_eq!(&cells[52..55], &[451; 3]);
-        assert_eq!((world[&451].origin_x, world[&451].origin_z), (64, 32));
+        assert_eq!(&cells[104 + 11..104 + 14], &[451; 3]);
+        assert_eq!((world[&451].origin_x, world[&451].origin_z), (96, 32));
         for z in 46..48 {
             assert!(!collisions[&443][z * 64 + 63] && !collisions[&451][(z - 32) * 96]);
         }
-        assert_eq!(&cells[45..47], &[443; 2]);
+        assert_eq!(&cells[104 + 1..104 + 3], &[443; 2]);
         for (i, (chunk, owner)) in [
             (661, 440),
             (662, 440),
@@ -2182,20 +2485,39 @@ mod tests {
         .into_iter()
         .enumerate()
         {
-            let at = 10 + 5 * i;
-            assert_eq!(&cells[at..at + 2], &[empty, chunk]);
-            assert_eq!(&cells[at + 45..at + 47], &[empty, owner]);
+            let at = 16 + 8 * i;
+            let (west_chunks, west_zones) = if owner == 434 {
+                ([1373, 1374], [725, 725])
+            } else {
+                ([empty; 2], [empty; 2])
+            };
+            assert_eq!(&cells[at..at + 2], &west_chunks);
+            assert_eq!(cells[at + 2], chunk);
+            assert_eq!(&cells[at + 104..at + 106], &west_zones);
+            assert_eq!(cells[at + 106], owner);
+        }
+        let west = &world[&725];
+        assert_eq!(west.matrix, city.matrix);
+        assert_eq!(
+            (west.origin_x + 64, west.origin_z),
+            (city.origin_x, city.origin_z)
+        );
+        for z in 15..=16 {
+            assert!(!collisions[&725][z * 64 + 63] && !collisions[&434][z * 32]);
+            for x in 63..=65 {
+                assert_eq!(city.rows[city.origin_z + z][x].terrain(), PathTile);
+            }
         }
         let north = &world[&443];
         let south = &world[&440];
         assert_eq!(
             (north.origin_x, south.origin_x, south.origin_z),
-            (0, 32, 64)
+            (32, 64, 64)
         );
         for x in 11..14 {
             assert!(!collisions[&443][63 * 64 + 32 + x] && !collisions[&440][x]);
             for row in &south.rows[62..74] {
-                assert_eq!(row[32 + x].terrain(), PathTile);
+                assert_eq!(row[south.origin_x + x].terrain(), PathTile);
             }
         }
         assert_eq!(world[&440].matrix, city.matrix);

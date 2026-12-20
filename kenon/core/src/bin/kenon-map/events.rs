@@ -11,6 +11,8 @@ pub enum Kind {
     Exit,
     ExitWest,
     Ladder,
+    Fall,
+    Landing,
     Up,
     Down,
     StairsNorth,
@@ -26,11 +28,25 @@ fn one_tile() -> usize {
 }
 
 impl Kind {
+    pub(super) fn approach(self) -> (isize, isize) {
+        use Kind::*;
+        match self {
+            Ladder | Fall | Landing => (0, 0),
+            Door | PadUp | StairsNorth => (0, 1),
+            DoorNorth => (0, -1),
+            DoorWest => (-1, 0),
+            DoorEast => (1, 0),
+            Exit | PadDown | StairsSouth => (0, -1),
+            Up | PadRight => (-1, 0),
+            Down | PadLeft | ExitWest => (1, 0),
+        }
+    }
+
     // Direction and transition type in the field event record.
     fn codes(self) -> [u8; 2] {
         match self {
             // Native cave transition triggered by stepping onto the tile.
-            Self::Ladder => [0, 6],
+            Self::Ladder | Self::Fall | Self::Landing => [0, 6],
             Self::Door => [2, 3],
             Self::DoorNorth | Self::PadDown | Self::StairsSouth => [1, 2],
             Self::PadUp | Self::StairsNorth => [2, 2],
@@ -46,6 +62,8 @@ impl Kind {
             Self::Door | Self::DoorNorth | Self::DoorEast | Self::DoorWest => Self::Exit,
             Self::Exit | Self::ExitWest => Self::Door,
             Self::Ladder => Self::Ladder,
+            Self::Fall => Self::Landing,
+            Self::Landing => Self::Fall,
             Self::Up => Self::Down,
             Self::Down => Self::Up,
             Self::StairsNorth => Self::StairsSouth,
@@ -66,6 +84,20 @@ pub struct Warp {
     pub(super) to: [usize; 2],
     #[serde(default = "one_tile")]
     pub width: usize,
+}
+
+impl Warp {
+    pub(super) fn cave_opening(&self, plan: &Plan) -> bool {
+        let [x, z] = self.at;
+        matches!(
+            self.kind,
+            Kind::PadUp | Kind::PadDown | Kind::PadLeft | Kind::PadRight
+        ) && plan
+            .rows
+            .get(z)
+            .and_then(|row| row.get(x))
+            .is_some_and(|cell| cell.terrain() == CaveWall)
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -89,21 +121,43 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                 };
                 // A side exit returns to the main exterior door. Re-entry
                 // still leads to the primary exit of this same room.
-                if w.kind == Kind::ExitWest {
+                if w.kind == Kind::ExitWest || (w.kind == Kind::Exit && back.to != [p.zone, i]) {
                     return back.kind == Kind::Door
                         && back.to[0] == p.zone
                         && p.warps
                             .get(back.to[1])
                             .is_some_and(|entry| entry.kind == Kind::Exit && entry.to == w.to);
                 }
-                if back.to != [p.zone, i] {
-                    return false;
-                }
                 let terrain = |plan: &Plan, warp: &Warp| {
                     let [x, z] = warp.at;
                     plan.rows.get(z)?.get(x).map(Cell::terrain)
                 };
+                // Several wrong turns can return to the same disabled arrival.
+                // Its own record still has to identify one valid source.
+                let cave_source = |plan: &Plan, warp: &Warp| {
+                    (warp.kind == Kind::Fall && terrain(plan, warp) == Some(CavePit))
+                        || warp.cave_opening(plan)
+                };
+                if back.kind == Kind::Landing && terrain(dest, back) == Some(CaveFloor) {
+                    return cave_source(p, w);
+                }
+                if back.to != [p.zone, i] {
+                    return false;
+                }
                 match (terrain(p, w), terrain(dest, back)) {
+                    (Some(CaveFloor), _) if w.kind == Kind::Landing => cave_source(dest, back),
+                    (Some(Grass), Some(Grass))
+                        if p.room.is_some()
+                            && dest.room.is_some()
+                            && matches!(w.kind, Kind::Fall | Kind::Landing) =>
+                    {
+                        back.kind == w.kind.reverse()
+                    }
+                    _ if matches!(w.kind, Kind::Fall | Kind::Landing)
+                        || matches!(back.kind, Kind::Fall | Kind::Landing) =>
+                    {
+                        false
+                    }
                     // The eastern ladder emerges through a south-facing cliff opening.
                     (Some(CliffEntrance), Some(LadderUp)) => {
                         w.kind == Kind::Door && back.kind == Kind::Up
@@ -111,7 +165,8 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                     (Some(LadderUp), Some(CliffEntrance)) => {
                         w.kind == Kind::Up && back.kind == Kind::Door
                     }
-                    (Some(LadderUp), Some(LadderDown)) | (Some(LadderDown), Some(LadderUp)) => {
+                    (Some(LadderUp | CaveLadderUp), Some(LadderDown | CaveLadderDown))
+                    | (Some(LadderDown | CaveLadderDown), Some(LadderUp | CaveLadderUp)) => {
                         if w.kind == Kind::Ladder || back.kind == Kind::Ladder {
                             return w.kind == Kind::Ladder && back.kind == Kind::Ladder;
                         }
@@ -120,7 +175,8 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                         matches!(w.kind, Kind::Up | Kind::Down)
                             && matches!(back.kind, Kind::Up | Kind::Down)
                     }
-                    (Some(LadderUp | LadderDown), _) | (_, Some(LadderUp | LadderDown)) => false,
+                    (Some(LadderUp | CaveLadderUp | CaveLadderDown | LadderDown), _)
+                    | (_, Some(LadderUp | CaveLadderUp | CaveLadderDown | LadderDown)) => false,
                     _ if w.kind == Kind::Ladder || back.kind == Kind::Ladder => false,
                     // A native two-wide landing can meet a side-facing stair upstairs.
                     _ if p.pokemon_center
@@ -210,14 +266,43 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
     }
     for w in &p.warps {
         let [x, z] = w.at;
-        for value in w.to {
+        // A disabled exit remains a valid arrival point by index.
+        let destination = if w.kind == Kind::Landing {
+            [u16::MAX as usize; 2]
+        } else {
+            w.to
+        };
+        for value in destination {
             out.extend(u16::try_from(value)?.to_le_bytes());
         }
-        out.extend(w.kind.codes());
+        // An arrival in the middle of a room has no facing door. Pair it
+        // with a step on the threshold, otherwise the field stays faded out.
+        let (x, z, codes) = if w.cave_opening(p) {
+            let (dx, dz) = w.kind.approach();
+            (
+                x.checked_add_signed(dx).ok_or("Seuil hors carte")?,
+                z.checked_add_signed(dz).ok_or("Seuil hors carte")?,
+                Kind::Ladder.codes(),
+            )
+        } else {
+            (x, z, w.kind.codes())
+        };
+        out.extend(codes);
         for value in [
             0,
             (x + origin_x) * 16 + 8,
-            0,
+            if !p.north_flights.is_empty() {
+                p.terrace_height(z) * 16
+            } else if p
+                .rows
+                .get(z)
+                .and_then(|r| r.get(x))
+                .is_some_and(|c| matches!(c.terrain(), CaveLadderUp | CaveLadderDown))
+            {
+                16
+            } else {
+                0
+            },
             (z + origin_z) * 16 + 8,
             w.width,
             1,
@@ -286,6 +371,13 @@ mod tests {
         for plan in plans.values() {
             for door in plan.warps.iter().filter(|w| w.kind == Kind::Door) {
                 let [x, z] = door.at;
+                // The tomb mesh centres its skull directly on the door warp.
+                if let Some(room) = plan.room.as_ref().filter(|r| r.tomb.is_some()) {
+                    assert_eq!(z, room.bounds[1]);
+                    assert!(room.invisible_walls.contains(&door.at));
+                    assert!(!plan.validate().unwrap()[(z + 1) * plan.width() + x]);
+                    continue;
+                }
                 // The 8×6 cave mesh has its opening on the fifth column of the south edge.
                 let cave = x >= 4 && z >= 5 && plan.rows[z - 5][x - 4].terrain() == Cave;
                 if cave
@@ -335,6 +427,7 @@ mod tests {
                     41637 if facade.bounds[3] == 4 => (0.5, 1.875),
                     41637 => (0.5, 1.5),
                     41639 => (1., 3.),
+                    42025 => (0., 4.),
                     id => panic!("Position de la porte à vérifier pour le modèle {id}"),
                 };
                 assert_eq!(facade.rotation, 0.);
@@ -419,7 +512,8 @@ mod tests {
         let plans = pallet_plans();
         let center = &plans[&625];
         let encoded = encode(center, [0, 0]).unwrap();
-        let mut native = encode(&plans[&439], [0, 0]).unwrap();
+        let mut native = encoded[..28].to_vec();
+        native[6] = 1;
         native[7] = 1;
         native.splice(28..28, [42; 16]);
         native[..4].copy_from_slice(&40u32.to_le_bytes());
@@ -456,8 +550,10 @@ mod tests {
 
     #[test]
     fn center_preserves_native_interactions_and_checks_the_exit() {
-        let plans = pallet_plans();
-        let center = &plans[&439];
+        let mut plans = pallet_plans();
+        // Exercise the one-exit variant without a communication floor.
+        let center = plans.get_mut(&439).unwrap();
+        center.warps.truncate(1);
         assert!(center.pokemon_center);
         let encoded = encode(center, [0, 0]).unwrap();
         // One background event and two actors before the native exit.
@@ -609,6 +705,33 @@ mod tests {
         assert!(room.validate().is_err());
         room.warps[0].kind = Kind::Up;
         assert!(validate(&plans).is_err());
+    }
+
+    #[test]
+    fn indigo_league_links_the_lobby_to_communications_and_the_hall_of_fame() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        let plaza = &plans[&731];
+        assert_eq!(plaza.warps[0].to, [732, 0]);
+        let events = encode(plaza, [0, 0]).unwrap();
+        assert_eq!(&events[18..20], &64u16.to_le_bytes());
+        // The clerk's counter encloses one unoccupied tile.
+        assert_connected(&plans, 732..=739, [732, 0], &[(732, 2, 8)]);
+    }
+
+    #[test]
+    fn victory_road_connects_both_mouths_and_has_a_one_way_drop() {
+        let plans = pallet_plans();
+        validate(&plans).unwrap();
+        assert_eq!(plans[&727].warps[1].to, [728, 1]);
+        assert_eq!(plans[&727].warps[2].to, [729, 5]);
+        let floor = &plans[&729];
+        let bytes = encode(floor, [0, 0]).unwrap();
+        let warps = &bytes[8 + 36 * floor.npcs.len()..];
+        assert_eq!(&warps[4 * 20 + 10..4 * 20 + 12], &16u16.to_le_bytes());
+        assert_eq!(&warps[6 * 20..6 * 20 + 4], &[255; 4]);
+        assert_eq!(plans[&730].warps[4].to, [729, 6]);
+        assert_connected(&plans, 728..=730, [728, 1], &[]);
     }
 
     #[test]
@@ -801,6 +924,30 @@ mod tests {
     }
 
     #[test]
+    fn lost_cave_exits_trigger_on_the_coloured_floor_before_the_wall() {
+        let plans = pallet_plans();
+        let room = &plans[&906];
+        let bytes = encode(room, [0, 0]).unwrap();
+        let east = &bytes[8 + 5 * 20..];
+        assert_eq!(&east[4..6], &[0, 6]);
+        assert_eq!(u16::from_le_bytes([east[8], east[9]]), 18 * 16 + 8);
+        assert_eq!(u16::from_le_bytes([east[12], east[13]]), 16 * 16 + 8);
+        let mut zone = 906;
+        use Kind::*;
+        for step in [
+            PadRight, PadUp, PadDown, PadDown, PadRight, PadLeft, PadDown, PadRight, PadUp,
+        ] {
+            zone = plans[&zone]
+                .warps
+                .iter()
+                .find(|w| w.kind == step)
+                .unwrap()
+                .to[0];
+        }
+        assert_eq!(zone, 915);
+    }
+
+    #[test]
     fn ss_anne_round_trips_from_all_three_pier_lanes() {
         let plans = pallet_plans();
         validate(&plans).unwrap();
@@ -835,7 +982,7 @@ mod tests {
             let w = &plans[&zone].warps[index];
             let [x, z] = w.at;
             match w.kind {
-                Kind::Ladder => (zone, x, z),
+                Kind::Ladder | Kind::Fall | Kind::Landing => (zone, x, z),
                 Kind::Exit | Kind::PadDown | Kind::StairsSouth => (zone, x + w.width / 2, z - 1),
                 Kind::Up | Kind::PadRight => (zone, x - 1, z),
                 Kind::Down | Kind::PadLeft | Kind::ExitWest => (zone, x + 1, z),
@@ -857,7 +1004,7 @@ mod tests {
             }
             for (i, w) in p.warps.iter().enumerate() {
                 let [dest, idx] = w.to;
-                if !zones.contains(&dest) {
+                if w.kind == Kind::Landing || !zones.contains(&dest) {
                     continue;
                 }
                 links

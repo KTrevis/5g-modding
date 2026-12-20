@@ -4,6 +4,8 @@
     687,
     700
   ],
+  "surfable_water": true,
+  "shore_landings": [[19, 13]],
   "name": "Azuria",
   "west": 454,
   "spawn": [
@@ -328,6 +330,17 @@
       "kind": "door",
       "to": [
         467,
+        0
+      ]
+    },
+    {
+      "at": [
+        17,
+        11
+      ],
+      "kind": "door",
+      "to": [
+        790,
         0
       ]
     }

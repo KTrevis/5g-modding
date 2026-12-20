@@ -1,5 +1,19 @@
 428 105 113 Bourg Palette
 429 105 96 Route 1
+725 82 85 Route 22
+727 72 84 Route 23
+728 66 83 Route Victoire - RDC
+729 66 83 Route Victoire - 1er étage
+730 66 83 Route Victoire - 2e étage
+731 62 83 Plateau Indigo
+732 62 83 Ligue Pokémon - Hall
+733 62 83 Ligue Pokémon - Communication
+734 62 83 Conseil des Quatre - Olga
+735 62 83 Conseil des Quatre - Aldo
+736 62 83 Conseil des Quatre - Agatha
+737 62 83 Conseil des Quatre - Peter
+738 62 83 Ligue Pokémon - Maître
+739 62 83 Panthéon
 434 102 79 Jadielle
 440 105 65 Route 2
 442 107 50 Forêt de Jade
@@ -44,3 +58,54 @@
 683 162 119 Parc Safari - Ouest
 701 194 70 Souterrain 5–6
 706 192 73 Souterrain 7–8 – SS1
+740 162 143 Route 19
+741 144 152 Route 20
+742 105 133 Route 21
+743 130 147 Îles Écume - RDC
+744 130 147 Îles Écume - Sous-sol 1
+745 130 147 Îles Écume - Sous-sol 2
+746 130 147 Îles Écume - Sous-sol 3
+747 130 147 Îles Écume - Sous-sol 4
+760 105 153 Cramois’Île
+761 105 153 Manoir Pokémon – RDC
+765 105 153 Arène de Cramois’Île
+766 105 153 Labo de Cramois – Accueil
+790 181 33 Grotte Azurée - RDC
+791 181 33 Grotte Azurée - 1er étage
+792 181 33 Grotte Azurée - Sous-sol
+793 107 55 Forêt de Jade - Porte sud
+794 107 44 Forêt de Jade - Porte nord
+795 191 63 Poste de la Route 5
+796 201 71 Poste de la Route 8
+804 105 153 Port - Cramois’Île
+810 13 139 Île 1
+819 13 139 Port - Île 1
+811 29 143 Île 2
+820 29 143 Port - Île 2
+812 46 137 Île 3
+821 46 137 Port - Île 3
+813 63 141 Île 4
+822 63 141 Port - Île 4
+814 79 134 Île 5
+823 79 134 Port - Île 5
+815 25 158 Île 6
+824 25 158 Port - Île 6
+816 49 156 Île 7
+825 49 156 Port - Île 7
+817 69 157 Roc Nombri
+826 69 157 Port - Roc Nombri
+818 85 151 Île Aurore
+827 85 151 Port - Île Aurore
+870 13 139 Mont Braise
+883 63 141 Grotte de Glace - Entrée
+887 46 137 Bois Baies
+888 25 158 Forbuissons
+889 13 139 Source Braise
+890 46 137 Chemin Île 3
+905 79 134 Grotte Perdue - Entrée
+920 25 158 Grotte Métamo
+921 25 158 Trou Percé - RDC
+945 69 157 Roc Nombri - Entrée
+948 49 156 Clé Tanoby
+956 49 156 Tour Dresseurs – Accueil
+967 79 134 Entrepôt Rocket

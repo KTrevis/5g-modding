@@ -5,6 +5,7 @@
   "south": 496,
   "name": "Route 10",
   "spawn": [22, 31],
+  "surfable_water": true,
   "shore_landings": [[25, 55]],
   "props": [
     {"model": 0, "at": [22.5, 27.75], "bounds": [20, 25, 5, 5]},

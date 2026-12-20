@@ -130,13 +130,35 @@ pub const GRAVES: &str = "km_graves";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const POOL: &str = "km_pool";
 
+// Shared UV layout for the four indexed League sheets (see mesh/league.rs).
+pub fn league_sheet(id: &str) -> Option<&'static [u8]> {
+    Some(match id {
+        "km_ice" => include_bytes!("league/ice.png"),
+        "km_dojo" => include_bytes!("league/dojo.png"),
+        "km_ghost" => include_bytes!("league/ghost.png"),
+        "km_dragon" => include_bytes!("league/dragon.png"),
+        _ => return None,
+    })
+}
+
+fn indexed_png(id: &str) -> Option<&'static [u8]> {
+    match id {
+        "km_sky" => Some(include_bytes!("league/sky.png")),
+        "km_basalt" => Some(include_bytes!("league/basalt.png")),
+        "km_magma" => Some(include_bytes!("league/magma.png")),
+        "km_fossil" => Some(include_bytes!("league/fossil.png")),
+        _ => league_sheet(id),
+    }
+}
+
 pub fn is_generated(id: &str) -> bool {
-    matches!(id, PANELS | POOL | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
+    indexed_png(id).is_some()
+        || matches!(id, PANELS | POOL | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
     let mut pack = Pack::default();
-    pack.generated(id);
+    pack.generated(id)?;
     let bytes = pack.encode()?;
     Tex0::parse(&bytes[20..])
         .and_then(|set| set.decode(0))
@@ -144,7 +166,33 @@ pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
 }
 
 impl Pack {
-    pub fn generated(&mut self, id: &str) {
+    pub fn generated(&mut self, id: &str) -> Result<()> {
+        if let Some(bytes) = indexed_png(id) {
+            let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info()?;
+            let info = reader.info();
+            if (info.width, info.height) != (64, 64)
+                || info.color_type != png::ColorType::Indexed
+                || info.bit_depth != png::BitDepth::Eight
+                || info.trns.is_some()
+            {
+                return Err(format!("Planche de Ligue invalide : {id}").into());
+            }
+            let mut colors = [0; 16];
+            let palette = info.palette.as_deref().ok_or("Palette absente")?;
+            if palette.len() != 48 {
+                return Err("La Ligue utilise des palettes de 16 couleurs".into());
+            }
+            for (dest, c) in colors.iter_mut().zip(palette.chunks_exact(3)) {
+                *dest = u32::from_be_bytes([0, c[0], c[1], c[2]]);
+            }
+            let mut pixels = [0; 4096];
+            reader.next_frame(&mut pixels)?;
+            if pixels.iter().any(|&v| v >= 16) {
+                return Err("Indice hors palette".into());
+            }
+            self.pal16(id, pixels, colors);
+            return Ok(());
+        }
         match id {
             PANELS => self.panels(),
             MALL => self.mall(),
@@ -155,6 +203,7 @@ impl Pack {
             PIPE => self.pipe(),
             _ => unreachable!(),
         }
+        Ok(())
     }
 
     // Each 16x16 patch spans four tile centres. Bits run NW, NE, SW, SE.

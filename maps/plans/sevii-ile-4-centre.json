@@ -1,0 +1,12 @@
+{
+  "zone": 846,
+  "chunks": [489],
+  "name": "Île 4 - Centre Pokémon",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "warps": [
+    {"at": [6, 19], "width": 3, "kind": "exit", "to": [813, 1]},
+    {"at": [12, 6], "width": 2, "kind": "stairs_north", "to": [847, 0]}
+  ],
+  "props": []
+}
