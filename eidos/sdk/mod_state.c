@@ -183,7 +183,7 @@ extern u32 POKEPARTY_RemoveMember(struct Party *party, s32 pos)
 
 /* A Pokemon's own fields: src/game/arm9/poke_tool.c. */
 extern u32 POKE_TOOL_GetPartyValue(struct PokemonParam *pp, u32 paramId,
-                                   u32 arg)
+                                   uintptr_t arg)
     __attribute__((weak));                                    /* 0x02017E1C */
 extern void POKE_TOOL_SetPartyValue(struct PokemonParam *pp, u32 paramId,
                                     uintptr_t value)
@@ -746,12 +746,16 @@ extern u32 MYSTATUS_GetSex(const struct MyStatus *) __attribute__((weak));
 extern struct PokemonParam *POKE_TOOL_Create(u16 species, u16 level, u64 otId,
                                               u16 heapId) __attribute__((weak));
 
-int bw_lua_party_add(u16 species, u16 level)
+extern void ZUKAN_SAVE_RegisterCaught(struct ZukanSave *, void *) __attribute__((weak));
+
+static int add_pokemon(u16 species, u16 level, struct ZukanSave *dex)
 {
     struct Party *party = live_party();
     if (!party || !POKEPARTY_GetCount || !POKEPARTY_Add || !POKE_TOOL_Create ||
         !GAME_DATA_GetMyStatus || !MYSTATUS_GetId || !GFL_HEAP_Free ||
-        POKEPARTY_GetCount(party) >= 6 || g_battle_wild >= 0) return 0;
+        g_battle_wild >= 0) return 0;
+    int boxed = POKEPARTY_GetCount(party) >= 6;
+    if (boxed && (!dex || !BOX_SAVEDATA_AddPokemon || !POKE_TOOL_CastToBoxParam)) return 0;
     struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
     if (!status) return 0;
     struct PokemonParam *mon = POKE_TOOL_Create(species, level, MYSTATUS_GetId(status),
@@ -765,9 +769,19 @@ int bw_lua_party_add(u16 species, u16 level)
         POKE_TOOL_SetPartyValue(mon, 0x99, level);
         POKE_TOOL_SetPartyValue(mon, 0x98, 4); /* Poke Ball */
     }
-    int added = POKEPARTY_Add(party, mon) != 0;
+    int destination = 0;
+    if (boxed) {
+        struct BoxPokemon *box_mon = POKE_TOOL_CastToBoxParam(mon);
+        if (box_mon && BOX_SAVEDATA_AddPokemon(live_game_data(), box_mon)) destination = 2;
+    } else if (POKEPARTY_Add(party, mon)) destination = 1;
+    if (destination && dex) ZUKAN_SAVE_RegisterCaught(dex, mon);
     GFL_HEAP_Free(mon);
-    return added;
+    return destination;
+}
+
+int bw_lua_party_add(u16 species, u16 level)
+{
+    return add_pokemon(species, level, NULL);
 }
 #endif
 
@@ -2258,6 +2272,7 @@ static struct GameSystem *scene_field(void)
     return bw_mod_state_quiet_field();
 }
 
+#include "lua/game.h"
 struct FieldSoundSystem;
 extern struct FieldSoundSystem *GAME_DATA_GetBgmInfo(const struct GameData *) __attribute__((weak));
 extern u32 FIELD_SOUND_SYSTEM_IsBusy(struct FieldSoundSystem *) __attribute__((weak));
@@ -2265,6 +2280,64 @@ extern int FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(struct FieldSoundSystem *)
 extern void FIELD_SOUND_SYSTEM_PostRequest(struct FieldSoundSystem *, u32, u32, u16, u16)
     __attribute__((weak));
 extern int GFL_USE_IsSeqPlaying(u32) __attribute__((weak));
+
+extern void GFL_USE_PlaySeDefaultVolume(u32) __attribute__((weak));
+extern void *NNS_SndArcGetCurrent(void) __attribute__((weak));
+extern void *NNS_SndArcGetSeqInfo(int) __attribute__((weak));
+extern u32 FIELD_SOUND_SYSTEM_GetFinalValue(struct FieldSoundSystem *) __attribute__((weak));
+
+/* Field audio only. Do not disturb the native fanfare stack or a transition. */
+int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in)
+{
+    if (!scene_field() || !g_game_data || !GAME_DATA_GetBgmInfo ||
+        !FIELD_SOUND_SYSTEM_IsBusy) return -1;
+    struct FieldSoundSystem *sound = GAME_DATA_GetBgmInfo(live_game_data());
+    if (!sound) return -1;
+    if (id == LUA_MUSIC_BUSY) return FIELD_SOUND_SYSTEM_IsBusy(sound) != 0;
+    if (id == LUA_FIELD_MUSIC)
+        return FIELD_SOUND_SYSTEM_GetFinalValue ? (int)FIELD_SOUND_SYSTEM_GetFinalValue(sound) : -1;
+    if (!NNS_SndArcGetCurrent || !NNS_SndArcGetCurrent() ||
+        !NNS_SndArcGetSeqInfo || !NNS_SndArcGetSeqInfo(seq)) return 0;
+    if (id == LUA_PLAY_SE) {
+        /* Same range as GFL_USE_GetSeSlot. */
+        if (!GFL_USE_PlaySeDefaultVolume || seq < 0x546 || seq >= 0x81b) return 0;
+        GFL_USE_PlaySeDefaultVolume(seq);
+        return 1;
+    }
+    if (id != LUA_CHANGE_MUSIC || seq < 1000 || seq >= 1300 ||
+        !FIELD_SOUND_SYSTEM_PostRequest || !FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth ||
+        FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(sound) || FIELD_SOUND_SYSTEM_IsBusy(sound)) return 0;
+    enum { CHANGE = 5 };
+    FIELD_SOUND_SYSTEM_PostRequest(sound, CHANGE, seq, fade_out, fade_in);
+    return 1;
+}
+
+/* Enter via the hooked game-clear creator on the next field tick. In
+ * particular, game.cleared can then reach the mod which requested it. */
+extern void *bw_slot_ov010_0215F8A8(void *, int) __attribute__((weak));
+
+static int start_game_clear(struct GameEvent *event, int *seq, void *work)
+{
+    (void)seq;
+    (void)work;
+    struct GameSystem *gs = GAME_EVENT_GetGameSystem(event);
+    if (!gs || !live_member(0)) return 1;
+    struct GameEvent *next = bw_slot_ov010_0215F8A8(gs, 1);
+    if (!next) return 1;
+    GAME_EVENT_ChangeEvent(event, next);
+    return 0;
+}
+
+int bw_lua_game_clear(void)
+{
+    struct GameSystem *gs = scene_field();
+    if (!gs || !live_member(0) || g_move_count || !bw_slot_ov010_0215F8A8 ||
+        !GAME_EVENT_Create || !GAME_EVENT_GetGameSystem || !GAME_EVENT_ChangeEvent) return 0;
+    struct GameEvent *event = GAME_EVENT_Create(gs, NULL, start_game_clear, 4);
+    if (!event) return 0;
+    GAMESYSTEM_SetEvent(gs, event);
+    return 1;
+}
 
 /* Same requests as the field script's PushAndPlayWait and PopAndWait.
  * IsBusy covers the transitions, not the duration of a playing sequence. */
@@ -2357,6 +2430,52 @@ int bw_lua_field_ready(void)
     return scene_field() != NULL;
 }
 
+#include "mod_event.h"
+#include "../engine/ui/pc_box.h"
+
+extern void *bw_dsref_ov021_d_021EF78C __attribute__((weak));
+extern void *GAME_DATA_GetBoxManager(const struct GameData *) __attribute__((weak));
+extern u32 ZUKAN_SAVE_IsNationalDexEnabled(struct ZukanSave *) __attribute__((weak));
+extern struct GameEvent *FIELD_STATUS_CreateSubProcEvent(
+    struct GameSystem *, struct FieldMap *, u32, void *, void *) __attribute__((weak));
+
+/* Same BoxParam used by SCRCMD_PROC_FLD_CallOv170Event. A field callback
+ * has no parent script to manage the fade, so use the regular subprocess.
+ * Its parameter block lives until the field event returns, even on reload. */
+int bw_lua_open_pc(void)
+{
+    static PcBoxParam params;
+    static int opening;
+    struct GameSystem *gs = scene_field();
+    if (opening || !gs || !g_game_data || g_move_count || !live_member(0) ||
+        !FIELD_STATUS_CreateSubProcEvent || !&bw_dsref_ov021_d_021EF78C ||
+        !bw_dsref_ov021_d_021EF78C || !GAME_DATA_GetBoxManager || !GAME_DATA_GetMyStatus ||
+        !GAME_DATA_GetSaveControl || !SYSTEM_DATA_GetConfig || !ZUKAN_SAVE_GetFromGameData ||
+        !ZUKAN_SAVE_IsNationalDexEnabled) return 0;
+    BwEventPayload event = {0};
+    opening = 1;
+    int denied = bw_mod_event_fire(BW_EVENT_PC_OPEN, &event);
+    opening = 0;
+    if (denied || scene_field() != gs || g_move_count || !live_member(0)) return 0;
+
+    struct GameData *data = live_game_data();
+    struct SaveControl *save = GAME_DATA_GetSaveControl(data);
+    struct ZukanSave *dex = ZUKAN_SAVE_GetFromGameData(data);
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    if (!save || !dex || !map) return 0;
+    params = (PcBoxParam){
+        .gameData = data, .boxSave = GAME_DATA_GetBoxManager(data),
+        .party = live_party(), .myItem = live_bag(), .myStatus = (u8 *)GAME_DATA_GetMyStatus(data),
+        .config = SYSTEM_DATA_GetConfig(save), .natDex = ZUKAN_SAVE_IsNationalDexEnabled(dex),
+        .mode = PCB_MODE_MOVE
+    };
+    if (!params.boxSave || !params.party || !params.myItem || !params.myStatus || !params.config) return 0;
+    struct GameEvent *ev = FIELD_STATUS_CreateSubProcEvent(gs, map, 170, bw_dsref_ov021_d_021EF78C, &params);
+    if (!ev) return 0;
+    GAMESYSTEM_SetEvent(gs, ev);
+    return 1;
+}
+
 static void starter_done(void *unused)
 {
     (void)unused;
@@ -2390,7 +2509,97 @@ int bw_lua_starter(u32 owner, int open)
 }
 
 extern struct ZukanSave *ZUKAN_SAVE_SetDexObtained(struct ZukanSave *) __attribute__((weak));
-extern void ZUKAN_SAVE_RegisterCaught(struct ZukanSave *, void *) __attribute__((weak));
+/* A gift is committed once storage accepts the Pokémon. Never register a
+ * failed grant or invite the caller to retry a successful transfer. */
+int bw_lua_gift(u16 species, u16 level)
+{
+    if (!scene_field() || !g_game_data || !ZUKAN_SAVE_GetFromGameData ||
+        !ZUKAN_SAVE_RegisterCaught || !POKE_TOOL_SetPartyValue ||
+        !MYSTATUS_GetName || !MYSTATUS_GetSex) return 0;
+    struct ZukanSave *dex = ZUKAN_SAVE_GetFromGameData(live_game_data());
+    return dex ? add_pokemon(species, level, dex) : 0;
+}
+
+extern int POKE_TOOL_IsOwnedByPlayer(struct PokemonParam *, struct MyStatus *) __attribute__((weak));
+extern void POKEPARTY_SetMember(struct Party *, u32, const struct PokemonParam *) __attribute__((weak));
+
+static int valid_mon_name(const u16 *name, int max)
+{
+    for (int i = 0; i <= max; ++i) {
+        u16 c = name[i];
+        if (c == 0xffff) return i > 0;
+        if (c < 32 || (c >= 127 && c < 160) || (c >= 0xd800 && c < 0xe000) || c >= 0xf000)
+            return 0;
+    }
+    return 0;
+}
+
+/* The Lua reference carries the personality observed when the user selected
+ * a party member. Revalidate it after each menu or deferred field action. */
+int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes)
+{
+    u32 slot = r->mon.ref.slot;
+    if (!bytes || r->mon.ref.place != BW_MON_PARTY || slot >= 6 || !POKE_TOOL_GetPartyValue) return 0;
+    struct PokemonParam *out = live_member(slot);
+    if (!out || POKE_TOOL_GetPartyValue(out, BW_MON_FIELD_PERSONALITY, 0) != r->mon.personality) return 0;
+    if (id == LUA_MON_NAME) {
+        u16 nickname[11] = {0};
+        POKE_TOOL_GetPartyValue(out, 0x74, (uintptr_t)nickname);
+        memcpy(bytes, nickname, sizeof nickname);
+        r->result = sizeof nickname;
+        return 1;
+    }
+
+    BwLuaNames names;
+    if (r->args[0] != sizeof names || !scene_field() || g_move_count || g_battle_wild >= 0 ||
+        !POKE_TOOL_SetPartyValue || !POKE_TOOL_IsOwnedByPlayer || !GAME_DATA_GetMyStatus ||
+        POKE_TOOL_GetPartyValue(out, 0xaa, 0)) return 0; /* Egg or bad egg. */
+    memcpy(&names, bytes, sizeof names);
+    struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
+    if (!status) return 0;
+    if (id == LUA_MON_RENAME) {
+        if (!valid_mon_name(names.nickname, 10) || !POKE_TOOL_IsOwnedByPlayer(out, status)) return 0;
+        POKE_TOOL_SetPartyValue(out, 0x74, (uintptr_t)names.nickname);
+        r->result = 1;
+        return 1;
+    }
+
+    if (id != LUA_MON_TRADE || !valid_mon_name(names.trainer, 7) || names.female > 1 ||
+        (names.nickname[0] && !valid_mon_name(names.nickname, 10)) ||
+        !POKE_TOOL_Create || !GFL_HEAP_Free || !POKEPARTY_SetMember ||
+        !ZUKAN_SAVE_GetFromGameData || !ZUKAN_SAVE_RegisterCaught ||
+        r->args[1] < 1 || r->args[1] != POKE_TOOL_GetPartyValue(out, BW_MON_FIELD_SPECIES, 0) ||
+        r->args[2] < 1 || r->args[2] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
+        (u64)r->args[3] > 0xffffffffu || POKE_TOOL_GetPartyValue(out, BW_MON_FIELD_ITEM, 0)) return 0;
+
+    u32 level = POKE_TOOL_GetPartyValue(out, BW_MON_FIELD_LEVEL, 0);
+    struct ZukanSave *dex = ZUKAN_SAVE_GetFromGameData(live_game_data());
+    struct Party *party = live_party();
+    if (level < 1 || level > 100 || !dex || !party) return 0;
+    struct PokemonParam *received = POKE_TOOL_Create((u16)r->args[2], (u16)level, (u32)r->args[3],
+                                                      BW_STATE_BAG_HEAP);
+    if (!received) return 0;
+    POKE_TOOL_SetPartyValue(received, 0x8e, (uintptr_t)names.trainer);
+    POKE_TOOL_SetPartyValue(received, 0x9a, names.female);
+    POKE_TOOL_SetPartyValue(received, 0x99, level);
+    POKE_TOOL_SetPartyValue(received, 0x98, 4);
+    if (names.nickname[0]) POKE_TOOL_SetPartyValue(received, 0x74, (uintptr_t)names.nickname);
+
+    /* SetMember copies one occupied slot. Never release the offered member
+     * before its replacement exists. A personality collision would allow
+     * the stale Lua handle to mutate the new record, so reject it. */
+    int ok = !POKE_TOOL_IsOwnedByPlayer(received, status) &&
+             POKE_TOOL_GetPartyValue(received, BW_MON_FIELD_PERSONALITY, 0) != r->mon.personality &&
+             POKE_TOOL_GetPartyValue(received, BW_MON_FIELD_SPECIES, 0) == r->args[2] &&
+             POKE_TOOL_GetPartyValue(received, BW_MON_FIELD_OT_ID, 0) == r->args[3];
+    if (ok) {
+        POKEPARTY_SetMember(party, slot, received);
+        ZUKAN_SAVE_RegisterCaught(dex, received);
+    }
+    GFL_HEAP_Free(received);
+    r->result = ok;
+    return 1;
+}
 
 int bw_lua_give_pokedex(void)
 {
@@ -2416,6 +2625,123 @@ int bw_lua_heal_party(void)
     struct Party *party = live_party();
     if (!party || !scene_field() || !POKE_TOOL_HealParty) return 0;
     POKE_TOOL_HealParty(party);
+    return 1;
+}
+
+extern struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *) __attribute__((weak));
+extern struct GameEvent *ov021_FIELD_ENCOUNT_StartScriptedWild(
+    struct FieldEncount *, u16, u8, u32) __attribute__((weak));
+extern u32 POKEPARTY_GetBattleReadyCount(struct Party *) __attribute__((weak));
+
+struct SodateyaWork;
+extern u32 POKEPARTY_GetCapacity(const struct Party *) __attribute__((weak));
+extern struct SodateyaWork *ov021_FIELDMAP_GetSodateya(struct FieldMap *) __attribute__((weak));
+extern int ov021_SODATEYA_GetPokemonCount(struct SodateyaWork *) __attribute__((weak));
+extern struct PokemonParam *ov021_SODATEYA_GetPokemon(struct SodateyaWork *, u32) __attribute__((weak));
+extern int ov021_SODATEYA_GetCurrentLevel(struct SodateyaWork *, u32) __attribute__((weak));
+extern int ov021_SODATEYA_GetLevelsGained(struct SodateyaWork *, int) __attribute__((weak));
+extern int ov021_SODATEYA_GetWithdrawCost(struct SodateyaWork *, int) __attribute__((weak));
+extern void ov021_SODATEYA_DepositPokemon(struct SodateyaWork *, void *, u32) __attribute__((weak));
+extern void ov021_SODATEYA_WithdrawPokemon(struct SodateyaWork *, u32, void *) __attribute__((weak));
+
+/* A single boarder. Leave native breeding pairs alone. */
+int bw_lua_daycare(int id, BwLuaRequest *r)
+{
+    struct GameSystem *gs = scene_field();
+    struct Party *party = live_party();
+    if (!gs || !party || g_move_count || g_battle_wild >= 0 ||
+        !POKEPARTY_GetCount || !POKE_TOOL_GetPartyValue ||
+        !POKEPARTY_GetBattleReadyCount || !POKEPARTY_GetCapacity ||
+        !ov021_FIELDMAP_GetSodateya || !ov021_SODATEYA_GetPokemonCount ||
+        !ov021_SODATEYA_GetPokemon || !ov021_SODATEYA_GetCurrentLevel ||
+        !ov021_SODATEYA_GetLevelsGained || !ov021_SODATEYA_GetWithdrawCost ||
+        !ov021_SODATEYA_DepositPokemon || !ov021_SODATEYA_WithdrawPokemon) return 0;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct SodateyaWork *work = map ? ov021_FIELDMAP_GetSodateya(map) : NULL;
+    if (!work) return 0;
+    int count = ov021_SODATEYA_GetPokemonCount(work);
+    u32 members = POKEPARTY_GetCount(party);
+    if (id == LUA_DAYCARE_DEPOSIT) {
+        if (count) return -2;
+        if ((u64)r->args[0] >= members) return -3;
+        u32 slot = r->args[0];
+        struct PokemonParam *mon = live_member(slot);
+        if (!mon || POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_PERSONALITY, 0) != r->args[1]) return -3;
+        if (POKE_TOOL_GetPartyValue(mon, 0xaa, 0)) return -5;
+        u32 ready = POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_HP, 0) != 0;
+        if (members <= 1 || POKEPARTY_GetBattleReadyCount(party) <= ready) return -4;
+        ov021_SODATEYA_DepositPokemon(work, party, slot);
+        return ov021_SODATEYA_GetPokemonCount(work) == 1 && POKEPARTY_GetCount(party) == members - 1;
+    }
+    if (!count) return -1;
+    if (count != 1) return -2;
+    struct PokemonParam *mon = ov021_SODATEYA_GetPokemon(work, 0);
+    if (!mon || !POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_SPECIES, 0)) return 0;
+    u32 pid = POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_PERSONALITY, 0);
+    int price = ov021_SODATEYA_GetWithdrawCost(work, 0);
+    if (price <= 0) return 0;
+    if (id == LUA_DAYCARE_INFO) {
+        r->args[0] = POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_SPECIES, 0);
+        r->args[1] = ov021_SODATEYA_GetCurrentLevel(work, 0);
+        r->args[2] = ov021_SODATEYA_GetLevelsGained(work, 0);
+        r->args[3] = price;
+        r->mon.personality = pid;
+        return 1;
+    }
+    if (id != LUA_DAYCARE_WITHDRAW || pid != r->args[0] || price != r->args[1]) return -3;
+    /* Native withdrawal clears the slot even when the party cannot accept it. */
+    if (members >= POKEPARTY_GetCapacity(party) || members >= 6) return -6;
+    u32 balance = state_money();
+    if (balance < (u32)price) return -7;
+    if (state_money_set(balance - price)) return 0;
+    ov021_SODATEYA_WithdrawPokemon(work, 0, party);
+    if (POKEPARTY_GetCount(party) != members + 1) {
+        state_money_set(balance);
+        return 0;
+    }
+    return members + 1;
+}
+
+struct WildRequest { u16 species; u8 level; };
+
+/* Defer setup so encounter.static and battle.start reach the requesting mod. */
+static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
+{
+    if (*step) return 1;
+    const struct WildRequest *request = work;
+    struct GameSystem *gs = GAME_EVENT_GetGameSystem(parent);
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct FieldEncount *encount = map ? ov021_FIELDMAP_GetEncount(map) : NULL;
+    if (!encount) return 1;
+    struct GameEvent *ev = ov021_FIELD_ENCOUNT_StartScriptedWild(
+        encount, request->species, request->level, 0);
+    if (!ev) return 1;
+    /* The native script normally handles fade-in and whiteout. Without a
+     * script, let EVENT_BATTLE_ProcScriptedBattle handle both as for grass. */
+    struct ScriptedBattleArgs { void *gameSystem, *setup; u32 returnImmediately, effectId; };
+    struct ScriptedBattleArgs *args = GAME_EVENT_GetWork(ev);
+    args->returnImmediately = 0;
+    GAME_EVENT_CallEvent(parent, ev);
+    *step = 1;
+    return 0;
+}
+
+int bw_lua_wild_battle(u16 species, u8 level)
+{
+    struct GameSystem *gs = scene_field();
+    if (!gs || !ov021_FIELDMAP_GetEncount || !ov021_FIELD_ENCOUNT_StartScriptedWild ||
+        !POKEPARTY_GetBattleReadyCount || !GAME_EVENT_GetGameSystem || !GAME_EVENT_GetWork ||
+        !GAME_EVENT_Create || !GAME_EVENT_CallEvent) return 0;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct Party *party = live_party();
+    if (!map || !ov021_FIELDMAP_GetEncount(map) || !party || !POKEPARTY_GetBattleReadyCount(party))
+        return 0;
+    struct GameEvent *ev = GAME_EVENT_Create(gs, NULL, run_wild_battle, sizeof(struct WildRequest));
+    if (!ev) return 0;
+    struct WildRequest *request = GAME_EVENT_GetWork(ev);
+    request->species = species;
+    request->level = level;
+    GAMESYSTEM_SetEvent(gs, ev);
     return 1;
 }
 
@@ -2469,9 +2795,71 @@ int bw_lua_trainer_duel(u16 id, const char *name, u8 type)
     return 1;
 }
 
-int bw_lua_teleport(u16 zone)
+extern struct GameEvent *ov010_SCRIPT_SYS_CreateScriptEventSimple(
+    void *, u16, void *, int) __attribute__((weak));
+extern void *ov010_SCRIPT_SYS_GetEventScriptWork(struct GameEvent *) __attribute__((weak));
+extern void *ov010_SCRIPT_SYS_GetFromWork(void *) __attribute__((weak));
+extern void *ov010_SCRIPT_SYS_GetVm(void *, int) __attribute__((weak));
+extern void VM_Jump(void *, u8 *) __attribute__((weak));
+
+int bw_lua_open_shop(int sell)
 {
-    struct GameSystem *gs = bw_mod_state_quiet_field();
+    /* Fixed field commands (tools/scene_cmds.tsv). The shop task needs a real
+     * script work area for its callbacks. Leave its owned bank intact and
+     * redirect the VM before its first tick. Neither program takes user data.
+     * Buy from stock 255, or fade out, close field, run the sell bag, reopen
+     * field and fade in. Output variables 0x8000/1 are local to the script. */
+    static const u16 buy[] = {329, 255, 0x8000, 2};
+    static const u16 sale[] = {430, 433, 331, 334, 0, 0x8000, 0x8001, 330, 429, 433, 2};
+    struct GameSystem *gs = scene_field();
+    if (!gs || g_move_count || !ov010_SCRIPT_SYS_CreateScriptEventSimple ||
+        !ov010_SCRIPT_SYS_GetEventScriptWork || !ov010_SCRIPT_SYS_GetFromWork ||
+        !ov010_SCRIPT_SYS_GetVm || !VM_Jump) return 0;
+    struct GameEvent *ev = ov010_SCRIPT_SYS_CreateScriptEventSimple(gs, 0, NULL, 0);
+    if (!ev) return 0;
+    void *work = ov010_SCRIPT_SYS_GetEventScriptWork(ev);
+    void *vm = ov010_SCRIPT_SYS_GetVm(ov010_SCRIPT_SYS_GetFromWork(work), 0);
+    VM_Jump(vm, (u8 *)(sell ? sale : buy));
+    GAMESYSTEM_SetEvent(gs, ev);
+    return 1;
+}
+
+/* A grid cell belongs to a 32x32 chunk. Mode 1 matrices also identify
+ * which zone owns each chunk. Reject holes and cross-zone coordinates
+ * before the map loader can read a non-existent cell. */
+static int warp_cell(u16 matrix, u16 zone, u16 x, u16 z)
+{
+    BwArcFile arc;
+    if (bw_arc_open(&arc, "a/0/0/9") != 0) return 0;
+    long size = bw_arc_member_size(&arc, matrix);
+    u8 *bytes = size >= 12 && size <= 8 + 8 * 1024 * 1024 ? malloc((size_t)size) : NULL;
+    int valid = bytes && bw_arc_read_member(&arc, matrix, bytes, (u32)size) == size;
+    bw_arc_close(&arc);
+    if (valid) {
+        u16 header[4];
+        memcpy(header, bytes, sizeof header);
+        u32 width = header[2], height = header[3], cells = width * height;
+        u32 index = (z / 32u) * width + x / 32u;
+        valid = x / 32u < width && z / 32u < height &&
+                cells <= ((u32)size - 8) / (header[0] == 1 ? 8u : 4u);
+        if (valid) {
+            u32 chunk;
+            memcpy(&chunk, bytes + 8 + 4 * index, sizeof chunk);
+            valid = chunk != 0xffffffffu;
+            if (header[0] == 1) {
+                u32 owner;
+                memcpy(&owner, bytes + 8 + 4 * (cells + index), sizeof owner);
+                valid = valid && owner == zone;
+            }
+        }
+    }
+    free(bytes);
+    return valid;
+}
+
+int bw_lua_warp(u16 zone, const s16 *position, u16 dir, int use_height)
+{
+    struct GameSystem *gs = position ? scene_field() : bw_mod_state_quiet_field();
     if (!gs || !g_field_player || g_whiteout_pending || !GAMESYSTEM_GetFieldMap ||
         !GAMESYSTEM_SetEvent || !ov020_EVENT_MAPCHANGE_CreateWarpEventPlain || !ZONEDATA_IsRailMap)
         return 0;
@@ -2491,6 +2879,13 @@ int bw_lua_teleport(u16 zone)
         const u8 *row = rows + zone * HEADER;
         memcpy(pos, row + 36, sizeof pos);
         valid = row[4] != 255 || row[5] != 255;
+        if (valid && position) {
+            pos[0] = position[0];
+            pos[2] = position[2];
+            if (use_height) pos[1] = position[1];
+            valid = dir <= 3 && pos[0] >= 0 && pos[2] >= 0 &&
+                    warp_cell((u16)(row[4] | row[5] << 8), zone, (u16)pos[0], (u16)pos[2]);
+        }
     }
     free(rows);
     if (!valid || ZONEDATA_IsRailMap(zone)) return -1;
@@ -2500,10 +2895,15 @@ int bw_lua_teleport(u16 zone)
         pos[i] = pos[i] * 65536 + (i == 1 ? 0 : 32768);
     }
     struct GameEvent *event = ov020_EVENT_MAPCHANGE_CreateWarpEventPlain(
-        gs, GAMESYSTEM_GetFieldMap(gs), zone, pos, 1);
+        gs, GAMESYSTEM_GetFieldMap(gs), zone, pos, (short)dir);
     if (!event) return 0;
     GAMESYSTEM_SetEvent(gs, event);
     return 1;
+}
+
+int bw_lua_teleport(u16 zone)
+{
+    return bw_lua_warp(zone, NULL, 1, 0);
 }
 #endif
 

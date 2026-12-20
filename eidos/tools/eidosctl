@@ -15,7 +15,9 @@ import socket
 import stat
 import subprocess
 import sys
+import tempfile
 import time
+import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -193,16 +195,91 @@ def lua(slot, source):
     return request("eval", f"{slot}\n{source}")
 
 
+def state_files(save):
+    """Only the SDK sidecars for this save, including disabled namespaces."""
+    mods = save.parent / "mods"
+    if mods.is_symlink():
+        raise ValueError("unsafe mod storage directory")
+    if not mods.exists():
+        return
+    for folder in mods.iterdir():
+        if folder.is_symlink():
+            raise ValueError("unsafe mod storage namespace")
+        if not folder.is_dir():
+            continue
+        path = folder / (save.stem + ".bin")
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError("unsafe mod storage file")
+        if path.is_file():
+            yield path
+
+
+def write_checkpoint(save, dest):
+    # Publish all namespaces and the native image in one rename.
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        staged = Path(tmp) / "snapshot"
+        with zipfile.ZipFile(staged, "w") as archive:
+            archive.write(save, save.name)
+            for path in state_files(save):
+                archive.write(path, path.relative_to(save.parent))
+        staged.replace(dest)
+
+
+def restore_checkpoint(save, dest):
+    # Stage beside the live directory. Preserve other slots and private mod
+    # files. Dropping every current sidecar first also restores absence.
+    live = save.parent
+    with tempfile.TemporaryDirectory(dir=live.parent) as tmp:
+        staged, previous = Path(tmp) / "next", Path(tmp) / "previous"
+        shutil.copytree(live, staged, symlinks=True)
+        for path in state_files(staged / save.name):
+            path.unlink()
+        try:
+            with zipfile.ZipFile(dest) as archive:
+                names = archive.namelist()
+                if save.name not in names or len(set(names)) != len(names):
+                    raise ValueError("incomplete or duplicate checkpoint entries")
+                for name in names:
+                    if name != save.name:
+                        parts = name.split("/")
+                        if (len(parts) != 3 or parts[0] != "mods" or parts[2] != save.stem + ".bin"
+                                or parts[1] in (".", "..") or not re.fullmatch(r"[a-zA-Z0-9._-]{1,64}", parts[1])):
+                            raise ValueError("invalid checkpoint storage path")
+                    path = staged / name
+                    path.parent.mkdir(exist_ok=True, parents=True)
+                    with archive.open(name) as src, path.open("wb") as dst:
+                        shutil.copyfileobj(src, dst)
+        except zipfile.BadZipFile as exc:
+            raise ValueError("corrupt checkpoint") from exc
+        loads = request("loads")
+        live.rename(previous)
+        try:
+            staged.rename(live)
+        except OSError:
+            previous.rename(live)
+            raise
+        # The game stays paused until the replacement is complete.
+        try:
+            request("restore")
+        except RuntimeError:
+            live.rename(staged)
+            previous.rename(live)
+            raise
+        return loads
+
+
 def checkpoint(params, mod):
     if params == ["list"]:
-        return sorted(p.stem for p in (DIR / "active/checkpoints").glob("*.sav"))
+        return sorted(p.stem for p in (DIR / "active/checkpoints").glob("*.zip"))
     if len(params) != 2 or params[0] not in ("create", "restore") or not re.fullmatch(r"[\w-]+", params[1]):
         raise ValueError("checkpoint create|restore NAME or checkpoint list")
     profiles = list(DIR.glob("active/eidos-mods.*/saves/pokeblack.sav"))
     if len(profiles) != 1:
         raise RuntimeError("no unique disposable save for this session")
     save = profiles[0]
-    dest = DIR / "active/checkpoints" / (params[1] + ".sav")
+    if save.is_symlink() or save.parent.is_symlink() or save.parent.parent.is_symlink() or not save.is_file():
+        raise ValueError("unsafe disposable save")
+    dest = DIR / "active/checkpoints" / (params[1] + ".zip")
     dest.parent.mkdir(exist_ok=True)
     slot = target(mod)
     paused = request("status")["paused"]
@@ -214,16 +291,10 @@ def checkpoint(params, mod):
             wait(lambda: request("saved"))
             request("pause")
             request("flush")
-            src, dst = save, dest
+            write_checkpoint(save, dest)
         else:
             request("flush")
-            src, dst = dest, save
-        tmp = dst.with_suffix(".tmp")
-        shutil.copyfile(src, tmp)
-        tmp.replace(dst)
-        if params[0] == "restore":
-            loads = request("loads")
-            request("restore")
+            loads = restore_checkpoint(save, dest)
             request("resume")
             wait(lambda: request("loads") > loads)
             wait(lambda: lua(slot, "return Mod.Game.GetPlayer().position"))

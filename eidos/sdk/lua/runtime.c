@@ -17,15 +17,16 @@
 #include <sys/stat.h>
 #endif
 
-enum { MAX_FILES = 32, MAX_BYTES = 65536 };
+enum { MAX_FILES = 512, POLL_FILES = 32, MAX_BYTES = 65536 };
 typedef struct {
     char path[1200];
     u64 digest;
     int ref;
 } Source;
 typedef struct {
-    Source files[MAX_FILES];
-    int count;
+    Source *files;
+    int count, capacity, cursor;
+    size_t root_len;
 } Watch;
 typedef struct {
     lua_State *L;
@@ -316,6 +317,7 @@ void bw_lua_stop(u32 slot)
 {
     if (slot >= BW_MOD_LOADER_MAX) return;
     destroy(slots[slot].live, "stop");
+    if (slots[slot].watch) free(slots[slot].watch->files);
     free(slots[slot].watch);
     slots[slot] = (Slot){0};
 }
@@ -350,6 +352,12 @@ void bw_lua_budget(lua_State *L)
     lua_sethook(L, timeout, LUA_MASKCOUNT, 200000);
 }
 
+/* Infrequent operations may visit every quest. Keep frame callbacks bounded. */
+void bw_lua_bulk_budget(lua_State *L)
+{
+    lua_sethook(L, timeout, LUA_MASKCOUNT, 1000000);
+}
+
 BwLuaBindings *bw_lua_bindings(u32 slot)
 {
     return slots[slot].live ? &slots[slot].live->bindings : NULL;
@@ -363,9 +371,24 @@ static int mod_string(lua_State *L)
     return 1;
 }
 
-/* Only regular, direct children of the mod directory. */
-static u64 read_source(const char *path, char *bytes, size_t *size)
+/* Recheck every directory below the mod root, including on hot reload. */
+static u64 read_source(const Watch *watch, const char *path, char *bytes, size_t *size)
 {
+    char dir[1200];
+    size_t length = strlen(path);
+    for (size_t j = watch->root_len + 1; j < length; ++j) {
+        if (path[j] != '/') continue;
+        memcpy(dir, path, j);
+        dir[j] = 0;
+#ifdef _WIN32
+        DWORD attr = GetFileAttributesA(dir);
+        if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY) ||
+            (attr & FILE_ATTRIBUTE_REPARSE_POINT)) return 0;
+#else
+        struct stat parent;
+        if (lstat(dir, &parent) || !S_ISDIR(parent.st_mode)) return 0;
+#endif
+    }
 #ifdef _WIN32
     DWORD attrs = GetFileAttributesA(path);
     if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) return 0;
@@ -394,12 +417,22 @@ static int load_source(lua_State *L, Watch *watch, const char *path)
         return 1;
     }
     if (watch->count == MAX_FILES) return luaL_error(L, "too many Lua modules");
-    Source *file = &watch->files[watch->count++];
+    if (watch->count == watch->capacity) {
+        int capacity = watch->capacity ? watch->capacity * 2 : 8;
+        Source *files = realloc(watch->files, sizeof(*files) * capacity);
+        if (!files) return luaL_error(L, "out of memory");
+        watch->files = files;
+        watch->capacity = capacity;
+    }
+    /* A nested require can move files during lua_call. Keep the index. */
+    int index = watch->count++;
+    Source *file = &watch->files[index];
+    *file = (Source){0};
     snprintf(file->path, sizeof file->path, "%s", path);
     size_t size;
     char *bytes = malloc(MAX_BYTES + 1);
     if (!bytes) return luaL_error(L, "out of memory");
-    file->digest = read_source(path, bytes, &size);
+    file->digest = read_source(watch, path, bytes, &size);
     /* Lua truncates long chunk names before the filename. */
     const char *name = path;
     for (const char *c = path; *c; ++c)
@@ -416,7 +449,7 @@ static int load_source(lua_State *L, Watch *watch, const char *path)
         lua_pushboolean(L, 1);
     }
     lua_pushvalue(L, -1);
-    file->ref = luaL_ref(L, LUA_REGISTRYINDEX);
+    watch->files[index].ref = luaL_ref(L, LUA_REGISTRYINDEX);
     return 1;
 }
 
@@ -425,10 +458,14 @@ static int require_local(lua_State *L)
     Instance *i = lua_touserdata(L, lua_upvalueindex(1));
     size_t len;
     const char *name = luaL_checklstring(L, 1, &len);
-    if (!i->mod || !len || len > 120 || strspn(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != len)
+    if (!i->mod || !len || len > 120 || name[0] == '.' || name[len-1] == '.' ||
+        strstr(name, "..") || strspn(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.") != len)
         return luaL_error(L, "require expects a local module name at load time");
     char path[1200];
-    int n = snprintf(path, sizeof path, "%s/%s.lua", i->mod->root, name);
+    char module[121];
+    for (size_t j = 0; j < len; ++j) module[j] = name[j] == '.' ? '/' : name[j];
+    module[len] = 0;
+    int n = snprintf(path, sizeof path, "%s/%s.lua", i->mod->root, module);
     if (n < 0 || (size_t)n >= sizeof path) return luaL_error(L, "path too long");
     return load_source(L, i->watch, path);
 }
@@ -656,11 +693,12 @@ static int reload(Slot *slot, const BwModLua *mod)
     snprintf(slot->name, sizeof slot->name, "%s", mod->name);
     i->mod = mod;
     i->watch = slot->watch;
-    memset(i->watch, 0, sizeof(Watch));
+    i->watch->count = i->watch->cursor = 0;
+    i->watch->root_len = strlen(mod->root);
     lua_pushcfunction(L, initialize);
     lua_pushlightuserdata(L, i);
     lua_pushlightuserdata(L, slot->live);
-    bw_lua_budget(L);
+    bw_lua_bulk_budget(L);
     int error = lua_pcall(L, 2, 0, 0);
     if (slot->live) lua_settop(slot->live->L, 0);
     if (error) {
@@ -682,9 +720,10 @@ static int changed(Watch *watch)
     if (!watch->count) return 1;
     char bytes[MAX_BYTES + 1];
     size_t size;
-    for (int j = 0; j < watch->count; ++j) {
-        Source *s = &watch->files[j];
-        if (read_source(s->path, bytes, &size) != s->digest) return 1;
+    for (int j = 0; j < watch->count && j < POLL_FILES; ++j) {
+        Source *s = &watch->files[watch->cursor++];
+        if (watch->cursor == watch->count) watch->cursor = 0;
+        if (read_source(watch, s->path, bytes, &size) != s->digest) return 1;
     }
     return 0;
 }

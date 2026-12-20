@@ -1,0 +1,339 @@
+/* Native Lua service, with the field scheduler and game overlay replaced. */
+#include "runtime.h"
+#include "../../engine/ui/pc_box.h"
+#include "mod_event.h"
+#include "mod_loader.h"
+#include "mod_state.h"
+#include "vfs.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
+
+struct GameSystem { u8 pad[0x20]; void *field; };
+struct GameEvent { void *work[4]; };
+struct FieldMap;
+struct FieldEncount;
+struct GameData;
+struct Party;
+typedef int (*Proc)(struct GameEvent *, int *, void *);
+static struct GameSystem system_stub;
+static struct GameSystem *gs = &system_stub;
+extern void *bw_dsref__GameSystemGlobal;
+static struct GameEvent request, battle, *current, *child;
+static Proc run;
+static u32 ready;
+static struct { void *system, *setup; u32 immediate, effect; } args;
+
+struct GameEvent *GAMESYSTEM_GetEvent(const struct GameSystem *s) { CHECK(s == gs); return current; }
+struct FieldMap *GAMESYSTEM_GetFieldMap(struct GameSystem *s) { return s->field; }
+void *GAME_DATA_GetMyParty(const struct GameData *data) { return (void *)data; }
+u32 POKEPARTY_GetBattleReadyCount(struct Party *party) { CHECK(party); return ready; }
+struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *map) { return (void *)map; }
+struct GameEvent *GAME_EVENT_Create(struct GameSystem *s, struct GameEvent *parent, Proc proc, u32 size)
+{
+    CHECK(s == gs && !parent && size <= sizeof request.work);
+    run = proc;
+    return &request;
+}
+void *GAME_EVENT_GetWork(struct GameEvent *ev) { return ev == &battle ? (void *)&args : ev->work; }
+struct GameSystem *GAME_EVENT_GetGameSystem(struct GameEvent *ev) { CHECK(ev == &request); return gs; }
+void GAMESYSTEM_SetEvent(struct GameSystem *s, struct GameEvent *ev) { CHECK(s == gs); current = ev; }
+void GAME_EVENT_CallEvent(struct GameEvent *parent, struct GameEvent *ev)
+{
+    CHECK(parent == current && !child);
+    child = ev;
+}
+struct GameEvent *ov021_FIELD_ENCOUNT_StartScriptedWild(struct FieldEncount *enc, u16 species, u8 level, u32 flags)
+{
+    CHECK(enc == gs->field && species == 25 && level == 12 && !flags);
+    args.immediate = 1;
+    BwEventPayload p = {0};
+    p.battle_start.wild = 1;
+    bw_mod_event_fire(BW_EVENT_BATTLE_START, &p);
+    return &battle;
+}
+
+/* Exercise both gift destinations through the real Lua loader on this field. */
+struct MyStatus;
+struct PokemonParam;
+struct BoxPokemon;
+struct ZukanSave;
+static u32 members, boxes, registered, freed;
+static int full;
+static u16 name[] = {'T', 0xffff};
+struct PokemonParam {
+    u32 pid, species, level, ot, item, egg, female;
+    u16 name[11], trainer[8];
+};
+static struct PokemonParam mon, slot;
+static int collision, allocation_failed;
+static u32 replacements;
+
+struct PokemonParam *POKEPARTY_GetMember(struct Party *p, u32 pos)
+{
+    CHECK(p && (pos == 0 || pos == 5));
+    return &slot;
+}
+void POKEPARTY_SetMember(struct Party *p, u32 pos, const struct PokemonParam *member)
+{
+    CHECK(p && pos == 5 && member == &mon);
+    slot = *member;
+    replacements++;
+}
+int POKE_TOOL_IsOwnedByPlayer(struct PokemonParam *p, struct MyStatus *status)
+{
+    return p->ot == 42 && status != NULL;
+}
+u32 POKE_TOOL_GetPartyValue(struct PokemonParam *p, u32 id, uintptr_t arg)
+{
+    switch (id) {
+    case BW_MON_FIELD_HP: return 10;
+    case BW_MON_FIELD_SPECIES: return p->species;
+    case BW_MON_FIELD_PERSONALITY: return p->pid;
+    case BW_MON_FIELD_OT_ID: return p->ot;
+    case BW_MON_FIELD_ITEM: return p->item;
+    case BW_MON_FIELD_LEVEL: return p->level;
+    case 0xaa: return p->egg;
+    case 0x74: memcpy((void *)arg, p->name, sizeof p->name); return 0;
+    default: CHECK(0); return 0;
+    }
+}
+struct MyStatus *GAME_DATA_GetMyStatus(struct GameData *data) { return (void *)data; }
+u32 MYSTATUS_GetId(const struct MyStatus *s) { CHECK(s); return 42; }
+const u16 *MYSTATUS_GetName(const struct MyStatus *s) { CHECK(s); return name; }
+u32 MYSTATUS_GetSex(const struct MyStatus *s) { CHECK(s); return 0; }
+u32 POKEPARTY_GetCount(const struct Party *p) { CHECK(p); return members; }
+struct PokemonParam *POKE_TOOL_Create(u16 species, u16 level, u64 ot, u16 heap)
+{
+    CHECK(level == 12 && heap);
+    if (allocation_failed) return NULL;
+    mon = (struct PokemonParam){.species=species, .level=level, .pid=collision ? slot.pid : species, .ot=(u32)ot};
+    return &mon;
+}
+void POKE_TOOL_SetPartyValue(struct PokemonParam *p, u32 id, uintptr_t value)
+{
+    CHECK(p == &mon || p == &slot);
+    if (id == 0x8e) {
+        if (p->ot == 42) CHECK(value == (uintptr_t)name);
+        else memcpy(p->trainer, (const void *)value, sizeof p->trainer);
+    }
+    if (id == 0x9a) p->female = value;
+    if (id == 0x74) memcpy(p->name, (const void *)value, sizeof p->name);
+}
+u32 POKEPARTY_Add(struct Party *p, const struct PokemonParam *m)
+{
+    CHECK(p && m == (void *)&mon && members < 6);
+    slot = *m;
+    members++;
+    return 1;
+}
+struct BoxPokemon *POKE_TOOL_CastToBoxParam(struct PokemonParam *p) { return (void *)p; }
+int BOX_SAVEDATA_AddPokemon(struct GameData *data, const struct BoxPokemon *p)
+{
+    CHECK(data && p == (void *)&mon && members == 6);
+    if (full) return 0;
+    boxes++;
+    return 1;
+}
+struct ZukanSave *ZUKAN_SAVE_GetFromGameData(void *data) { return data; }
+void ZUKAN_SAVE_RegisterCaught(struct ZukanSave *dex, void *p)
+{
+    CHECK(dex && p == &mon);
+    registered++;
+}
+u32 GFL_HEAP_Free(void *p) { CHECK(p == &mon); freed++; return 0; }
+
+static void gifts(void)
+{
+    members = 5;
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.GivePokemon(0,12) and not Mod.Game.GivePokemon(25,101))"));
+    CHECK(!registered && !freed);
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.GivePokemon(25,12) == 'party')"));
+    CHECK(members == 6 && registered == 1 && freed == 1 && !boxes);
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.AddPartyMember(25,12))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.GivePokemon(25,12) == 'box')"));
+    CHECK(boxes == 1 && registered == 2 && freed == 2);
+    full = 1;
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.GivePokemon(25,12))"));
+    CHECK(members == 6 && boxes == 1 && registered == 2 && freed == 3);
+}
+
+static void trades(void)
+{
+    CHECK(bw_lua_eval(0, "local m=Mod.Game.GetPartyMember(6); assert(m and m.species==25); "
+          "assert(not m:Rename('') and not m:Rename('12345678901') and not m:Rename('a\\nb')); "
+          "assert(m:Rename('Milo') and m:Name()=='Milo'); "
+          "Mod.Session.offer={wanted=25,species=4,trainer='Lee',trainerId=12345,nickname='Ember',female=true}; "
+          "Mod.Session.old=m"));
+    const char *rejected = "assert(not Mod.Session.old:Trade(Mod.Session.offer))";
+    slot.item = 17;
+    CHECK(bw_lua_eval(0, rejected));
+    slot.item = 0;
+    slot.egg = 1;
+    CHECK(bw_lua_eval(0, rejected));
+    slot.egg = 0;
+    allocation_failed = 1;
+    CHECK(bw_lua_eval(0, rejected));
+    allocation_failed = 0;
+    collision = 1;
+    CHECK(bw_lua_eval(0, rejected));
+    collision = 0;
+    CHECK(replacements == 0 && registered == 2 && freed == 4 && slot.species == 25);
+    CHECK(bw_lua_eval(0, "local o,m = Mod.Session.offer,Mod.Session.old; "
+          "o.wanted=7; assert(not m:Trade(o)); o.wanted=25; "
+          "assert(m:Name()=='Milo' and m:Trade(o)); "
+          "assert(not m:IsValid() and not m:Rename('Oops') and not m:Name() and not m:Trade(o)); "
+          "local n=Mod.Game.GetPartyMember(6); "
+          "assert(n.species==4 and n.level==12 and n.otId==12345 and n:Name()=='Ember'); "
+          "assert(not n:Rename('Oops'))"));
+    CHECK(replacements == 1 && registered == 3 && freed == 5 && members == 6);
+    CHECK(slot.trainer[0] == 'L' && slot.trainer[3] == 0xffff && slot.female == 1);
+}
+
+struct SaveControl;
+struct Config;
+void *bw_dsref_ov021_d_021EF78C = &system_stub;
+void *GAME_DATA_GetBoxManager(const struct GameData *data) { return (void *)data; }
+void *GAME_DATA_GetMyItem(const struct GameData *data) { return (void *)data; }
+struct SaveControl *GAME_DATA_GetSaveControl(struct GameData *data) { return (void *)data; }
+struct Config *SYSTEM_DATA_GetConfig(struct SaveControl *save) { return (void *)save; }
+u32 ZUKAN_SAVE_IsNationalDexEnabled(struct ZukanSave *dex) { CHECK(dex); return 1; }
+
+static struct GameEvent storage;
+static int denied, attempts;
+static int pc_open(void *unused, BwEvent *event)
+{
+    (void)unused;
+    CHECK(event->kind == BW_EVENT_PC_OPEN);
+    ++attempts;
+    return denied;
+}
+struct GameEvent *FIELD_STATUS_CreateSubProcEvent(struct GameSystem *s, struct FieldMap *map,
+                                                  u32 overlay, void *proc, void *work)
+{
+    PcBoxParam *p = work;
+    CHECK(s == gs && map == gs->field && overlay == 170 && proc == bw_dsref_ov021_d_021EF78C);
+    CHECK(p->boxSave && p->party && p->gameData && p->myItem && p->myStatus && p->config);
+    CHECK(p->natDex && p->mode == PCB_MODE_MOVE && !p->linkMode && !p->pickerBuffer);
+    return &storage;
+}
+static void pc(void)
+{
+    CHECK(!bw_mod_event_register(BW_EVENT_PC_OPEN, pc_open));
+    denied = 1;
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.OpenPC())"));
+    CHECK(!current && attempts == 1);
+    denied = 0;
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.OpenPC() and not Mod.Game.OpenPC())"));
+    CHECK(current == &storage && attempts == 2);
+    current = NULL;
+}
+
+struct MiscSave;
+static u32 money;
+void *GAME_DATA_GetMiscSave(struct GameData *data) { return data; }
+u32 MISC_GetMoney(struct MiscSave *m) { CHECK(m); return money; }
+u32 MISC_AddMoney(struct MiscSave *m, u32 n) { CHECK(m); return money += n; }
+u32 MISC_SubMoney(struct MiscSave *m, u32 n) { CHECK(m); return money -= n; }
+u32 POKEPARTY_GetCapacity(const struct Party *p) { CHECK(p); return 6; }
+struct SodateyaWork { struct PokemonParam held; int count, gained; };
+static struct SodateyaWork care;
+struct SodateyaWork *ov021_FIELDMAP_GetSodateya(struct FieldMap *map)
+{
+    CHECK(map == gs->field);
+    return &care;
+}
+int ov021_SODATEYA_GetPokemonCount(struct SodateyaWork *w) { return w->count; }
+struct PokemonParam *ov021_SODATEYA_GetPokemon(struct SodateyaWork *w, u32 i)
+{
+    CHECK(i == 0 && w->count == 1);
+    return &w->held;
+}
+int ov021_SODATEYA_GetCurrentLevel(struct SodateyaWork *w, u32 i) { CHECK(!i); return w->held.level + w->gained; }
+int ov021_SODATEYA_GetLevelsGained(struct SodateyaWork *w, int i) { CHECK(!i); return w->gained; }
+int ov021_SODATEYA_GetWithdrawCost(struct SodateyaWork *w, int i) { CHECK(!i); return (1 + w->gained) * 100; }
+void ov021_SODATEYA_DepositPokemon(struct SodateyaWork *w, void *p, u32 i)
+{
+    CHECK(!w->count && p && i == 5 && members == 6);
+    w->count = 1;
+    w->held = slot;
+    members--;
+}
+void ov021_SODATEYA_WithdrawPokemon(struct SodateyaWork *w, u32 i, void *p)
+{
+    CHECK(w->count == 1 && p && !i && members == 5);
+    slot = w->held;
+    slot.level += w->gained;
+    w->count = 0;
+    members++;
+}
+static void daycare(void)
+{
+    slot = (struct PokemonParam){.pid=0xfffffff0, .level=12, .species=25, .item=17};
+    members = 6;
+    ready = 1;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; assert(select(2,G.GetDaycare())=='empty');"
+        "assert(select(2,G.DepositDaycare(6,0))=='stale');"
+        "assert(select(2,G.DepositDaycare(6,0xfffffff0))=='last')"));
+    ready = 2;
+    slot.egg = 1;
+    CHECK(bw_lua_eval(0, "assert(select(2,Mod.Game.DepositDaycare(6,0xfffffff0))=='egg')"));
+    slot.egg = 0;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; assert(G.DepositDaycare(6,G.GetPartyMember(6).personality));"
+        "assert(select(2,G.DepositDaycare(1,1))=='occupied'); assert(G.GetDaycare().price==100)"));
+    CHECK(care.count == 1 && members == 5);
+    care.gained = 2;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; local d=G.GetDaycare();"
+        "assert(d.level==14 and d.species==25 and d.gained==2 and d.price==300 and d.personality==0xfffffff0);"
+        "assert(select(2,G.WithdrawDaycare(d.personality,100))=='stale');"
+        "assert(select(2,G.WithdrawDaycare(1,300))=='stale');"
+        "assert(select(2,G.WithdrawDaycare(d.personality,300))=='funds')"));
+    members = 6;
+    money = 400;
+    CHECK(bw_lua_eval(0, "assert(select(2,Mod.Game.WithdrawDaycare(0xfffffff0,300))=='full')"));
+    CHECK(money == 400 && care.count == 1);
+    members = 5;
+    CHECK(bw_lua_eval(0, "local G=Mod.Game; assert(G.WithdrawDaycare(0xfffffff0,300)==6);"
+        "assert(select(2,G.WithdrawDaycare(0xfffffff0,300))=='empty')"));
+    CHECK(money == 100 && members == 6 && !care.count && slot.level == 14 && slot.item == 17);
+}
+
+int main(void)
+{
+    FILE *f = fopen("eidos_mod.json", "w");
+    CHECK(f && fputs("{\"id\":\"wild\",\"name\":\"Wild\",\"lua\":\"main.lua\"}", f) >= 0 && !fclose(f));
+    f = fopen("main.lua", "w");
+    CHECK(f && fputs("Mod.On('battle.start', function(e) Mod.Session.started = e.wild end)\n"
+                     "Mod.On('battle.end', function(e) if e.wild == 1 then Mod.Session.result = e.outcome end end)", f) >= 0 && !fclose(f));
+    CHECK(!bw_add_mod_root(".") && bw_mod_loader_load_all() == 1);
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(25,12))"));
+    bw_dsref__GameSystemGlobal = &gs;
+    gs->field = gs;
+    bw_mod_state_set_game_data(gs);
+    bw_mod_state_set_field_player(gs);
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(25,12))"));
+    gifts();
+    trades();
+    daycare();
+    pc();
+    ready = 1;
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(650,12))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.StartWildBattle(25,12))"));
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(25,12))"));
+    CHECK(run && current == &request && !child);
+    int step = 0;
+    CHECK(!run(current, &step, request.work) && child == &battle && !args.immediate);
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.started == 1 and not Mod.Session.result)"));
+    BwEventPayload p = {0};
+    p.battle_end.wild = 1;
+    p.battle_end.outcome = BW_OUTCOME_CAUGHT;
+    bw_mod_event_fire(BW_EVENT_BATTLE_END, &p);
+    CHECK(run(current, &step, request.work));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.result == Mod.Game.OUTCOME_CAUGHT)"));
+    bw_mod_loader_stop_all();
+    bw_clear_mods();
+    CHECK(!remove("main.lua") && !remove("eidos_mod.json"));
+    return 0;
+}

@@ -958,6 +958,11 @@ void bw_mod_avatar_set_game_data(void *game_data)
 
 #ifdef EIDOS_LUA
 #include "lua/actors.inc"
+#else
+struct FieldCamera;
+void eidos_lua_camera_target(struct FieldCamera *cam, int *target) { (void)cam; (void)target; }
+int eidos_tile_blocked(int x, int z) { (void)x; (void)z; return 0; }
+u32 eidos_tile_move_attr(int x, int z, u32 attr) { (void)x; (void)z; return attr; }
 #endif
 
 /*

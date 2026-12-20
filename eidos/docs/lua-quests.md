@@ -82,11 +82,13 @@ ready for handover stay there until the reward is committed. Only REWARDED
 quests appear in **Terminées**. Both tabs show their quest count.
 The detail pane shows the description, objective counters and reward, including
 the item or Pokédex icon when available. The UI reads one snapshot per mod
-when the field menu opens. Each snapshot has a 64 KiB limit. It lives only
+when the field menu opens. Each snapshot has a 256 KiB limit. It lives only
 in memory and is discarded on unload or reload. Reopen the menu to refresh.
 
 ### Journal data
 
+Use `Q.journal(id)` for a single registered quest. It returns a detached
+one-entry array, an empty array for a locked quest, or an error for an unknown ID.
 Read `Q.journal()` on the ready field when opening or refreshing a journal.
 Each call returns fresh tables in declaration order. It starts no dialogue,
 consumes no input and exposes no actor handles or callbacks. Use the mod ID
@@ -203,6 +205,79 @@ starter setup and both duel outcomes.
   consumed. The first accepting quest wins. The low-level `npc.talk`
   search hook retains its original refusal semantics and runs first.
 
+### Grid interactions, sight and barriers
+
+Use the field's grid coordinates, including the zone origin. Register one
+handler per cell. On a grid A press, NPCs take priority. A guard may decline
+to let another mod, the native sign or the underlying tile answer. Once a
+scene accepts, no other handler runs for that press. The guard cannot yield.
+Rail movement does not produce grid interactions.
+
+```lua
+local Q = Mod.Quest()
+local map = Q.map(391)
+map:onInteract(9, 4, function(e)
+    Q.say("The path is closed.")
+end, function(e) return e.dir == 0 end) -- facing north
+
+local guard = map:npc(12)
+map:onStep(function()
+    if guard:sightDistance(6) then
+        Q.run("guard", function() Q.say("I saw you!") end)
+    end
+end)
+```
+
+`sightDistance(range, dir?)` tests the native NPC's current facing or a
+direction override, with the game's trainer height, obstacle and encounter
+checks. A positive result counts tiles up to the player. A miss returns
+`nil, "unseen"`. An absent actor or busy field returns `nil` with
+`"absent"` or `"unavailable"`. Check victory flags in the mod and use one
+ordered loop for overlapping sight lines. This example samples on steps,
+so it does not detect a turn while the player stands still.
+
+Call `Mod.Game.SetTileBlocked(x, z, true)` on the idle field to add a solid
+grid cell in this zone. Use `false` to remove only this mod's barrier.
+Native walls and other mods' barriers remain. The overlay affects movement
+and sight at all heights. It changes no graphics. The operation returns
+`true` on success or `false` with `"busy"` or `"full"` (256 entries shared).
+Repeat calls are idempotent. Save the puzzle state and reapply on the first
+idle frame after a warp, save load or mod reload. A walking zone boundary
+keeps entries scoped to their original zone.
+
+### Scripted transitions and native collision
+
+`Mod.Game.Warp(zone, x, z, dir, y?)` starts the native fade and warp from an
+idle field. Use **matrix tile coordinates**, including the zone origin.
+Direction is 0 up, 1 down, 2 left or 3 right. The optional signed grid
+height defaults to the destination zone's spawn height. The destination
+must have a nonempty matrix chunk belonging to this zone. Rail maps and
+the reserved zone 427 are unsupported. Choose a walkable landing cell in
+the map editor. The chunk check does not inspect walls or actors.
+
+The result is `true` when queued or `false, "unavailable"` for a busy field or
+missing service, `false, "destination"` for a rejected target. Invalid argument
+types or ranges raise. An accepted transition can cancel a scene on
+`route.change`. Record progress before leaving the callback. Inspect
+`GetPlayer().position` and `GetPlayerFacing()` on the next idle field.
+Use `tp(zone)` to retain the zone's default spawn.
+
+```lua
+local G = Mod.Game
+Q.map(391):onInteract(5, 4, function()
+    local started, reason = G.Warp(391, 4, 5, 3)
+    if not started then print(reason) end
+end)
+```
+
+`Mod.Game.SetTileCollision(x, z, mode)` accepts `"solid"` and `"default"`
+as equivalents of `SetTileBlocked(x, z, true)` and `SetTileBlocked(x, z, false)`.
+Mode `"open"` clears the native blocked bit for movement over an existing
+surface. It preserves height, map edges, directional restrictions, actors
+and missing ground. A solid request from any mod has priority. The override
+shares the same per-cell lifetime and capacity as the barrier. None of these
+modes changes the displayed mesh or writes map data.
+
 ## Scene operations
 
 Only one scene runs per mod. `Q.run(name, fn)` returns false when occupied.
@@ -233,11 +308,54 @@ hooks to customize the current starter or trainer.
   zone and operation every 1800 ticks and keep waiting for the user.
   These are game ticks, independent of display refresh or fast-forward.
 
+### Field menus and text entry
+
+```lua
+Q.run("visitor", function()
+    local index = Q.choose("Where would you like to go?", {"Lobby", "Office", "Roof"}, 2)
+    if not index then return end
+    local name = Q.textInput("Your name?", 7)
+    if not name then return end
+    Q.say("Welcome, " .. name .. "!")
+end)
+```
+
+- `Q.choose(prompt, options, cursor?)` returns the one-based index. B or a
+  display failure returns `nil`. Use a dense list of 1..32 nonempty labels.
+  The initial selection defaults to 1. Six rows fit before scrolling.
+  The prompt and each label accept at most 128 game characters. The entire
+  request fits 513 UTF-8 bytes including one terminator per string. Each
+  label must fit one row in the 30-tile field window. The engine wraps the
+  prompt. Use `Mod.Game.Choose` on a ready field for the raw ticket. Poll
+  `Mod.Game.TakeChoice(ticket)` each frame until it returns an index or 0
+  for cancellation. Consume the answer before opening another list in the
+  same mod. Unknown, pending and consumed tickets return `nil`.
+- `Q.textInput(title, limit?, kind?)` returns UTF-8 text or `nil` for a
+  cancelled or empty entry. The game shows the first 63 units of the title.
+  The limit is 1..10 units, default 10. Kind 0 is a name, 1 retains ASCII
+  letters and digits, 2 accepts links. The default is 0. For raw access,
+  match the ticket from `Mod.Game.TextInput` to `text_input.done`, check
+  `cancelled == 0` and read `units[1]` through `units[count]`. The caller
+  decides whether to persist the result. No Pokémon or player is renamed.
+- Both scene helpers raise on rejected requests. Raw requests return `nil`
+  on service rejection. Invalid arguments can raise. Cancelling a scene
+  discards its continuation. An already opened native screen can still
+  finish. Check the selection before changing game state.
+
 ## Persistence and checks
 
 Declare at most one explicit `Q.state` per mod. Fields are optional booleans, numbers or
 strings in `Mod.Session`. Unset fields are nil. Only declared keys enter
 the default length-prefixed Q1 payload. The storage limit is 64 KiB.
+With the default codec, supply `migrate = function(bytes) ... end` to return
+a table of fields for nonempty legacy data that does not start with Q1.
+The next successful save uses Q1. If reading fails, writing is disabled until
+a successful load or a new game. `Mod.Storage.InStep()` reports whether this
+mod's state matches the native save. It returns nil when unknown.
+
+Initialization and game.new, save.load, save.begin and menu.open handlers
+get one million instructions each. Ordinary callbacks still get 200,000.
+Test the full journal and per-step callbacks separately.
 For an existing namespace supply both `decode(bytes)` and `encode(data)`.
 Empty bytes mean a new game. Hot reload keeps the current session.
 Kanto retains `kanto-lab`, including unprefixed saves and the old
@@ -268,3 +386,196 @@ simulate a second unlock and check Select in both directions.
 ```sh
 python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --output "$SHOTS"
 ```
+
+### Gifts, purchases and battles
+
+- Call `Mod.Game.GivePokemon(species, level)` on an idle field. It returns
+  `"party"`, `"box"` or `nil`. A full party redirects the gift to storage.
+  The service registers a successful gift as caught and does not unlock the
+  Pokédex screen. Mark the gift claimed on either success before yielding.
+  `AddPartyMember` retains its existing party-only behavior.
+- `Q.wildBattle(species, level)` waits for a wild result and returns its
+  outcome code or `nil` if no battle took place. Handle capture, escape and
+  victory separately. A whiteout that changes zones cancels the scene.
+  For asynchronous use see `Mod.Game.StartWildBattle` and `battle.end`.
+- `Q.choosePokemon(prompt, label, box?)` shows the party or a single PC box.
+  `label(mon, slot)` supplies a short label or nil to hide a slot. The result
+  is a validated Pokémon reference and its original one-based slot, or nil
+  and a reason. Check the reference again after yielding. This menu neither
+  withdraws nor releases the selected member.
+- `Q.openShop()` or `Q.openShop("buy")` opens the native Poké Mart with
+  the standard badge-dependent stock. `Q.openShop("sell")` opens the native
+  bag in sale mode. Call either inside a scene. It waits for the field to
+  resume and returns true even if the player cancelled without a transaction.
+  A busy field returns false. Use `Mod.Game.OpenShop(mode)` outside a scene
+  and check `Mod.Game.FieldReady()` on a later frame. The native purchase
+  flow fires `shop.buy` when the player selects an item.
+- `Q.shop(prompt, offers)` displays one field menu. The displayed price is
+  the total for the bundle. A selects and immediately buys it. B cancels.
+  It returns the selected index on success, otherwise nil and a reason.
+  A rejected grant refunds the payment. A failed refund raises an error.
+  This helper uses the bag and money services directly. It does not fire
+  the native shop purchase hook, sell items or open the 5G shop interface.
+- `obtainBadge` records absence when the objective starts. On idle frames
+  it rechecks the badge so that a grant from the same mod counts even when
+  the dispatcher skips its busy callback. Previously owned badges and
+  older saves with no baseline still require an acquisition event.
+
+```lua
+local Q = Mod.Quest()
+Q.map(391):npc(0):onTalk(function()
+    local bought, why = Q.shop("Choose a bundle to buy.", {
+        {item=17, label="Potion", price=300},
+        {item=17, label="Potion", price=550, count=2},
+    })
+    if bought then Q.say("Thank you!")
+    elseif why == "funds" then Q.say("You need more money.")
+    elseif why == "inventory" then Q.say("Check your bag.") end
+end)
+```
+
+### Party names and NPC trades
+
+Use a reference from `Mod.Game.GetPartyMember(slot)` or the party version of
+`Q.choosePokemon`. These methods work in live callbacks. A box or battle
+reference cannot rename or trade a party member.
+
+- `mon:Name()` reads the displayed party name in UTF-8, including the default
+  species name. It returns nil for a stale or non-party reference.
+- `mon:Rename(text)` requires an idle field and the player's original trainer
+  identity. It returns false for eggs, invalid names or foreign members. A
+  native nickname write also refreshes the game's nickname flag.
+- `mon:Trade(offer)` exchanges the selected party member for a newly created
+  Pokémon at the same level. Supply positive species IDs in `wanted` and
+  `species`, an original trainer name in `trainer` and an unsigned 32-bit
+  `trainerId`. Set `female=true` for a female trainer. The incoming Pokémon
+  uses its species name unless `nickname` is supplied.
+- Names accept up to 10 game characters, or 7 for the trainer. Empty strings,
+  invalid UTF-8, control characters, code points above U+EFFF and supplementary
+  characters are rejected. Use characters supported by the game font.
+- Trades require an idle field. Eggs, held items, pending party transfers,
+  invalid references, a species mismatch or a recipient whose original trainer
+  matches the player return false. A failed trade leaves the party untouched.
+  On success the replacement occupies the same slot, even in a full party,
+  and registers as caught. Mark the offer claimed immediately. Reacquire the
+  slot to inspect the new member. The old reference becomes invalid.
+- This direct NPC exchange does not run the native trade animation, link
+  protocol, evolution sequence or the preflight hook of the native trade
+  script. Use the boolean result for quest progression.
+
+```lua
+local mon, slot = Q.choosePokemon("Which one?", function(member)
+    return member:Name()
+end)
+if not mon then return end
+local nickname = Q.textInput("Nickname?", 10)
+if nickname and mon:Rename(nickname) then Q.say("Name changed.") end
+```
+
+```lua
+local mon = Mod.Game.GetPartyMember(1)
+if mon and mon:Trade {
+    wanted=25, species=4, trainer="Lee", trainerId=12345, nickname="Ember",
+} then
+    Q.say("Trade complete!")
+end
+```
+
+### Field camera
+
+`Mod.Game.FocusCamera(x, z, frames?)` requests a horizontal pan to the
+center of a matrix cell on an idle field. Use the same coordinates as
+`Q.map(zone):onInteract`. The duration is in camera updates (0..65535).
+Zero or no duration applies the new target on the next camera update.
+In the zone 391 demo one camera update takes two mod ticks. Poll the
+remaining updates instead of assuming a fixed ratio.
+
+```lua
+local G = Mod.Game
+local showing
+Mod.OnFrame(function()
+    if not showing then return end
+    local target = G.GetCameraTarget()
+    if not target then return end
+    if not target.owned then showing = false return end
+    if target.remaining == 0 then
+        showing = false
+        G.FollowPlayer()
+    end
+end)
+Q.map(391):onInteract(5, 4, function()
+    showing = G.FocusCamera(7, 3, 24)
+end)
+```
+
+Only one mod can hold the target. An unsupported camera mode, a native
+camera move or another owner rejects the request. The camera keeps its
+height, existing area constraints, display delay and projection. The
+raw target is distinct from the final rendered view. The camera does
+not move the player or lock input. Release it explicitly on completion
+or interruption, including cancellation of a quest scene. A field reset
+or unloading the mod also clears the override.
+
+### Day care
+
+Call these services from a callback on an idle field. The native save holds
+one boarder for this API. A native breeding pair blocks all three calls.
+The game handles healing on deposit, experience from walking, move learning
+on withdrawal and the fee of 100 plus 100 per level gained.
+
+- `G.DepositDaycare(slot, mon.personality)` returns true on success. Use a
+  one-based party slot. A failure returns false and a reason. An egg
+  (`egg`), the last usable fighter (`last`), a changed selection (`stale`)
+  and a prior deposit (`occupied`) all block a deposit.
+- `G.GetDaycare()` returns a snapshot with `species`, `personality`, current
+  `level`, levels `gained` and `price`. An empty service returns nil, `empty`.
+- `G.WithdrawDaycare(personality, price)` checks the quoted identity and
+  fee again. A change returns nil, `stale`. Refresh the quote before asking
+  again. A full party (`full`) or insufficient money (`funds`) leaves the
+  deposit intact. Success charges once and returns the new party slot.
+  Reacquire party references after each transfer.
+- A busy field or missing game service returns `unavailable` as the second
+  value. A breeding pair returns `occupied`.
+
+```lua
+local G = Mod.Game
+local function collect(quote)
+    local slot, reason = G.WithdrawDaycare(quote.personality, quote.price)
+    if not slot then return nil, reason end
+    return G.GetPartyMember(slot)
+end
+```
+
+### Native Pokémon storage
+
+- `Q.openPC()` starts the game's storage application in Move Pokémon mode.
+  Use it inside a quest scene. It waits until the application closes and
+  field control returns. A true result confirms the visit, not a transfer.
+- `Mod.Game.OpenPC()` starts the same application without waiting. Poll
+  `Mod.Game.FieldReady()` on later frames. Both calls return false if the
+  party is empty, the field is busy, a transfer is pending, the game service
+  is missing or another mod vetoes `pc.open`. The calling mod is busy and
+  should use the result instead of waiting for its own event.
+- Reacquire party and box references after the visit. The player can change
+  their positions or release a member. This entry point skips the PC's
+  top-level menu. It does not open the Battle Box or Game Sync.
+
+```lua
+Q.map(391):onInteract(5, 4, function()
+    if not Q.openPC() then Q.say("Storage is unavailable.") end
+end)
+```
+
+### Field audio and ending
+
+- `Mod.Game.PlaySound(seq)` requests a field effect (1350–2074).
+- Read `Mod.Game.FieldMusic()` before changing the track. Use
+  `Mod.Game.ChangeMusic(seq, fadeOut, fadeIn)` with a music ID (1000–1299).
+  Both fades default to six frames. Wait for `Mod.Game.MusicBusy() == false`
+  before restoring the saved track. Read operations can return nil outside
+  the field. A rejected request returns false.
+- `Mod.Game.StartGameClear()` queues the native ending with a nonempty party
+  on an idle field. Set progression flags before calling it. It can change
+  native progression and save the game. It leads to credits and a restart.
+  `game.cleared` signals entry. Check `save.done` separately for save success.
+  The desktop test uses a disposable profile and checks through that save.

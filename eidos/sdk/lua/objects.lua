@@ -20,10 +20,38 @@ for name, id in pairs(sdk) do
     end
 end
 
+-- Names use a single game unit per character. Never truncate an input or
+-- pass the game's control codes through the native string setters.
+local function nameUnits(name, limit)
+    if type(name) ~= "string" or #name > limit * 3 or not utf8.len(name) then return nil end
+    local units = {}
+    for _, code in utf8.codes(name) do
+        if code < 32 or (code >= 127 and code < 160) or code >= 0xf000 or #units == limit then return nil end
+        units[#units+1] = code
+    end
+    if #units > 0 then return units end
+end
+
 local function pokemon(ref, get, set)
     if not ref then return nil end
     local methods = {}
     function methods:IsValid() return get(ref, sdk.MON_FIELD_PERSONALITY) ~= nil end
+    function methods:Name()
+        local units = sdk.MonName(ref)
+        if units then return utf8.char(table.unpack(units)) end
+        return nil
+    end
+    function methods:Rename(text)
+        local units = nameUnits(text, 10)
+        return units ~= nil and sdk.MonRename(ref, units) == 1
+    end
+    function methods:Trade(offer)
+        local trainer = nameUnits(offer.trainer, 7)
+        local nickname = nameUnits(offer.nickname, 10)
+        if not trainer or (offer.nickname ~= nil and not nickname) then return false end
+        return sdk.MonTrade(ref, offer.wanted, offer.species, offer.trainerId,
+                            trainer, nickname, offer.female) == 1
+    end
     function methods:Release() return sdk.MonRelease(ref) == 0 end
     function methods:TakeItem() return sdk.MonTakeItem(ref) == 0 end
     function methods:Recalculate() return sdk.MonRecalc(ref) == 0 end
@@ -50,11 +78,34 @@ function tp(zone)
     return true
 end
 
+function game.StartGameClear() return sdk.GameClear() == 1 end
+function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end
+function game.FieldMusic() return sdk.FieldMusic() end
+function game.MusicBusy()
+    local busy = sdk.MusicBusy()
+    if busy ~= nil then return busy == 1 end
+    return nil
+end
+function game.ChangeMusic(seq, fadeOut, fadeIn)
+    return sdk.ChangeMusic(seq, fadeOut or 6, fadeIn or 6) == 1
+end
+
 function game.FieldReady() return sdk.FieldReady() == 1 end
+function game.OpenShop(mode)
+    assert(mode == nil or mode == "buy" or mode == "sell", "expected buy or sell")
+    return sdk.OpenShop(mode == "sell" and 1 or 0) == 1
+end
+
+function game.OpenPC() return sdk.OpenPC() == 1 end
 function game.OpenStarterCase() return sdk.StarterOpen() == 1 end
 function game.TakeStarterChoice()
     local choice = sdk.StarterResult()
     if choice and choice > 0 then return choice end
+end
+function game.StartWildBattle(species, level)
+    assert(math.type(species) == "integer" and species >= 1, "expected a positive species ID")
+    assert(math.type(level) == "integer" and level >= 1 and level <= 100, "expected level 1..100")
+    return sdk.WildBattle(species, level) == 1
 end
 function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
 function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end
@@ -63,6 +114,13 @@ function game.HealParty() return sdk.HealParty() == 1 end
 
 function game.AddPartyMember(species, level)
     return sdk.PartyAdd(species, level) == 1
+end
+
+function game.GivePokemon(species, level)
+    local result = sdk.Gift(species, level)
+    if result == 1 then return "party" end
+    if result == 2 then return "box" end
+    return nil
 end
 
 function game.GetPartyMember(slot)
@@ -147,12 +205,52 @@ function game.GetItem(id) return record(id, sdk.ItemValue, {pocket = 5}) end
 function game.HoldDirections(direction) sdk.HoldDpad(direction) end
 function game.ShowMessage(text) return sdk.Message(text) == 0 end
 function game.Ask(text, tag) return sdk.ConfirmAsk(text, tag) end
+function game.TextInput(title, limit, kind)
+    return sdk.TextInput(title, limit or 10, kind or 0)
+end
+function game.Choose(prompt, options, cursor)
+    return sdk.Choose(prompt, options, cursor or 1)
+end
+function game.TakeChoice(ticket) return sdk.TakeChoice(ticket) end
 
 local function integer(n, min, max, label)
     if math.type(n) ~= "integer" or n < min or n > max then
         error("invalid " .. label .. " (expected integer " .. min .. ".." .. max .. ")", 3)
     end
     return n
+end
+
+local daycareErrors = {"empty", "occupied", "stale", "last", "egg", "full", "funds"}
+local function daycareReason(code)
+    return daycareErrors[-(code or 0)] or "unavailable"
+end
+function game.GetDaycare()
+    local code, species, level, gained, price, pid = sdk.DaycareInfo()
+    if code ~= 1 then return nil, daycareReason(code) end
+    return {species=species, level=level, gained=gained, price=price, personality=pid}
+end
+function game.DepositDaycare(slot, personality)
+    local code = sdk.DaycareDeposit(integer(slot, 1, 6, "slot") - 1,
+                                    integer(personality, 0, 0xffffffff, "personality"))
+    if code == 1 then return true end
+    return false, daycareReason(code)
+end
+function game.WithdrawDaycare(personality, price)
+    local code = sdk.DaycareWithdraw(integer(personality, 0, 0xffffffff, "personality"),
+                                     integer(price, 0, 0xffffffff, "price"))
+    if code and code > 0 then return code end
+    return nil, daycareReason(code)
+end
+
+function game.Warp(zone, x, z, dir, y)
+    integer(zone, 0, 65534, "zone")
+    integer(x, 0, 32767, "x")
+    integer(z, 0, 32767, "z")
+    integer(dir, 0, 3, "direction")
+    if y ~= nil then integer(y, -32768, 32767, "height") end
+    local result = sdk.Warp(zone, x, z, dir, y)
+    if result == 1 then return true end
+    return false, result == -1 and "destination" or "unavailable"
 end
 
 local function step(dir)
@@ -436,7 +534,51 @@ local function update(reset)
 end
 
 local PLAYER_IDLE, LOOKUP, SCENE = 10, 11, 12
+local SIGHT, BARRIER, FACING = 13, 14, 15
+local CAMERA = 16
+function game.GetCameraTarget()
+    local status, owned, remaining, _, x, _, z = sdk.Actor(CAMERA, 0)
+    if status == OK then return {x=x, z=z, owned=owned == 1, remaining=remaining} end
+    return nil
+end
+function game.FocusCamera(x, z, frames)
+    integer(x, 0, 32767, "x")
+    integer(z, 0, 32767, "z")
+    local status = sdk.Actor(CAMERA, 1, integer(frames or 0, 0, 65535, "frames"), 0, x, z)
+    return status == OK
+end
+function game.FollowPlayer()
+    return sdk.Actor(CAMERA, 2) == OK
+end
+
+function game.GetPlayerFacing()
+    local status, facing = sdk.Actor(FACING)
+    if status == OK then return facing end
+    return nil
+end
+
+function game.SetTileCollision(x, z, mode)
+    integer(x, 0, 32767, "x")
+    integer(z, 0, 32767, "z")
+    local policy = ({default=0, solid=1, open=2})[mode]
+    assert(policy, "expected default, solid or open")
+    local status = sdk.Actor(BARRIER, policy, 0, 0, x, z)
+    return status == OK, reasons[status]
+end
+
+function game.SetTileBlocked(x, z, blocked)
+    assert(type(blocked) == "boolean", "expected blocked boolean")
+    return game.SetTileCollision(x, z, blocked and "solid" or "default")
+end
+
 local field = {}
+function field.sight(id, range, dir)
+    local status, distance = sdk.Actor(SIGHT, id, integer(range, 1, 255, "sight range"),
+        dir == nil and 4 or integer(dir, 0, 3, "direction"))
+    if status == OK then return distance end
+    if status == 1 then return nil, "unseen" end
+    return nil, status == STALE and "absent" or "unavailable"
+end
 function field.playerIdle() return sdk.Actor(PLAYER_IDLE) == OK end
 function field.position(id)
     local status, _, _, dir, x, y, z = sdk.Actor(LOOKUP, id)

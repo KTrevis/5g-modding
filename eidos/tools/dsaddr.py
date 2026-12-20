@@ -1850,7 +1850,25 @@ def main(argv=None) -> int:
                     line = f"frontMmdl = FIELD_EVENT_CHECK_Search{mode}FrontMmdl(&input, fieldMap);"
                     source = _need(source, line, line + """
         if (frontMmdl && eidos_npc_interact(input.zoneId, FLDMMDL_GetObjId(frontMmdl))) return 0;""")
+                # Give native people priority, then check the exact cell which
+                # would be searched for a sign. Rail positions are not grid cells.
+                line = "scriptId = EVENTDATA_SYSTEM_SearchBgEventScriptIdTalk("
+                source = _need(source, line, """if (eidos_tile_interact(input.zoneId, frontPos.x >> 16, frontPos.y >> 16,
+                                frontPos.z >> 16, facing)) return 0;
+        """ + line)
+                source = "extern int eidos_tile_interact(int, int, int, int, unsigned);\n" + source
                 source = "extern int eidos_npc_interact(int, unsigned);\n" + source
+            if spath.endswith("/ov010/fldmmdl_move.c"):
+                # A passable override affects only the native blocked bit on
+                # an existing cell. Keep height, actors and limits intact.
+                line = "if (MAP_ATTR_IsBlocked(cellAttr) == 1)"
+                source = _need(source, line, """cellAttr = eidos_tile_move_attr(cellPos.x >> 16, cellPos.z >> 16, cellAttr);
+                """ + line)
+                source = "extern unsigned eidos_tile_move_attr(int, int, unsigned);\n" + source
+                line = "    return failMask;"
+                source = _need(source, line, """    if (eidos_tile_blocked(gridX, (s16)gridZ)) failMask |= 2;
+""" + line)
+                source = "extern int eidos_tile_blocked(int, int);\n" + source
             if spath.endswith("/ov093/btl_msg.c"):
                 # Duel names come from the trainer slot, like link battles,
                 # instead of a fixed name indexed by the ROM trainer ID.
