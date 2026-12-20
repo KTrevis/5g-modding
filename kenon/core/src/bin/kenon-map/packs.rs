@@ -25,7 +25,7 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
     }
     for &id in ids {
         if btx::is_generated(id) {
-            pack.generated(id);
+            pack.generated(id)?;
             continue;
         }
         let (index, slot) = maprender::ground_slot(id).ok_or("Identifiant de texture incorrect")?;

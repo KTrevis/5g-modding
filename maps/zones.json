@@ -3,10 +3,10 @@
     "chunks": [
       649
     ],
-    "debug_warp": "428 776 0 4200 1",
+    "debug_warp": "428 1288 0 4200 1",
     "matrix": 255,
     "name": "Bourg Palette",
-    "origin_x": 32,
+    "origin_x": 64,
     "origin_z": 256,
     "spawn": [
       16,
@@ -19,10 +19,10 @@
       650,
       651
     ],
-    "debug_warp": "429 776 0 3848 1",
+    "debug_warp": "429 1288 0 3848 1",
     "matrix": 255,
     "name": "Route 1",
-    "origin_x": 32,
+    "origin_x": 64,
     "origin_z": 192,
     "spawn": [
       16,
@@ -94,10 +94,10 @@
     "chunks": [
       656
     ],
-    "debug_warp": "434 776 0 3016 1",
+    "debug_warp": "434 1288 0 3016 1",
     "matrix": 255,
     "name": "Jadielle",
-    "origin_x": 32,
+    "origin_x": 64,
     "origin_z": 160,
     "spawn": [
       16,
@@ -186,10 +186,10 @@
       662,
       663
     ],
-    "debug_warp": "440 712 0 2536 1",
+    "debug_warp": "440 1224 0 2536 1",
     "matrix": 255,
     "name": "Route 2",
-    "origin_x": 32,
+    "origin_x": 64,
     "origin_z": 64,
     "spawn": [
       12,
@@ -239,10 +239,10 @@
       673,
       674
     ],
-    "debug_warp": "443 712 0 920 1",
+    "debug_warp": "443 1224 0 920 1",
     "matrix": 255,
     "name": "Argenta",
-    "origin_x": 0,
+    "origin_x": 32,
     "origin_z": 0,
     "spawn": [
       44,
@@ -361,10 +361,10 @@
       682,
       683
     ],
-    "debug_warp": "451 1096 0 760 1",
+    "debug_warp": "451 1608 0 760 1",
     "matrix": 255,
     "name": "Route 3",
-    "origin_x": 64,
+    "origin_x": 96,
     "origin_z": 32,
     "spawn": [
       4,
@@ -376,10 +376,10 @@
     "chunks": [
       684
     ],
-    "debug_warp": "452 2312 0 488 1",
+    "debug_warp": "452 2824 0 488 1",
     "matrix": 255,
     "name": "Route 4 - Ouest",
-    "origin_x": 128,
+    "origin_x": 160,
     "origin_z": 0,
     "spawn": [
       16,
@@ -3138,5 +3138,3064 @@
       10
     ],
     "zone": 724
+  },
+  {
+    "chunks": [
+      1373,
+      1374
+    ],
+    "debug_warp": "725 984 0 2824 1",
+    "matrix": 255,
+    "name": "Route 22",
+    "origin_x": 0,
+    "origin_z": 160,
+    "spawn": [
+      61,
+      16
+    ],
+    "zone": 725
+  },
+  {
+    "chunks": [
+      1375
+    ],
+    "debug_warp": "726 120 0 152 1",
+    "matrix": 553,
+    "name": "Poste de la Route 22",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 726
+  },
+  {
+    "chunks": [
+      1376,
+      1377,
+      1378,
+      1379,
+      1380
+    ],
+    "debug_warp": "727 200 0 2984 1",
+    "matrix": 554,
+    "name": "Route 23",
+    "origin_x": 0,
+    "origin_z": 32,
+    "spawn": [
+      12,
+      154
+    ],
+    "zone": 727
+  },
+  {
+    "chunks": [
+      1381
+    ],
+    "debug_warp": "728 248 0 392 1",
+    "matrix": 555,
+    "name": "Route Victoire - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      24
+    ],
+    "zone": 728
+  },
+  {
+    "chunks": [
+      1382,
+      1383
+    ],
+    "debug_warp": "729 120 0 216 1",
+    "matrix": 556,
+    "name": "Route Victoire - 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      13
+    ],
+    "zone": 729
+  },
+  {
+    "chunks": [
+      1384,
+      1385
+    ],
+    "debug_warp": "730 248 0 120 1",
+    "matrix": 557,
+    "name": "Route Victoire - 2e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      7
+    ],
+    "zone": 730
+  },
+  {
+    "chunks": [
+      1386
+    ],
+    "debug_warp": "731 248 64 424 1",
+    "matrix": 554,
+    "name": "Plateau Indigo",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      26
+    ],
+    "zone": 731
+  },
+  {
+    "chunks": [
+      1387
+    ],
+    "debug_warp": "732 232 0 280 1",
+    "matrix": 559,
+    "name": "Ligue Pokémon - Hall",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      17
+    ],
+    "zone": 732
+  },
+  {
+    "chunks": [
+      1388
+    ],
+    "debug_warp": "733 88 0 152 1",
+    "matrix": 560,
+    "name": "Ligue Pokémon - Communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 733
+  },
+  {
+    "chunks": [
+      1389
+    ],
+    "debug_warp": "734 136 0 200 1",
+    "matrix": 561,
+    "name": "Conseil des Quatre - Olga",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      12
+    ],
+    "zone": 734
+  },
+  {
+    "chunks": [
+      1390
+    ],
+    "debug_warp": "735 136 0 200 1",
+    "matrix": 562,
+    "name": "Conseil des Quatre - Aldo",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      12
+    ],
+    "zone": 735
+  },
+  {
+    "chunks": [
+      1391
+    ],
+    "debug_warp": "736 136 0 200 1",
+    "matrix": 563,
+    "name": "Conseil des Quatre - Agatha",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      12
+    ],
+    "zone": 736
+  },
+  {
+    "chunks": [
+      1392
+    ],
+    "debug_warp": "737 136 0 232 1",
+    "matrix": 564,
+    "name": "Conseil des Quatre - Peter",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      14
+    ],
+    "zone": 737
+  },
+  {
+    "chunks": [
+      1393
+    ],
+    "debug_warp": "738 136 0 296 1",
+    "matrix": 565,
+    "name": "Ligue Pokémon - Maître",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      18
+    ],
+    "zone": 738
+  },
+  {
+    "chunks": [
+      1394
+    ],
+    "debug_warp": "739 120 0 200 1",
+    "matrix": 566,
+    "name": "Panthéon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      12
+    ],
+    "zone": 739
+  },
+  {
+    "chunks": [
+      1395,
+      1396
+    ],
+    "debug_warp": "740 3640 0 5672 1",
+    "matrix": 255,
+    "name": "Route 19",
+    "origin_x": 192,
+    "origin_z": 352,
+    "spawn": [
+      35,
+      2
+    ],
+    "zone": 740
+  },
+  {
+    "chunks": [
+      1397,
+      1398,
+      1399,
+      1400,
+      1401
+    ],
+    "debug_warp": "741 2584 0 6488 1",
+    "matrix": 255,
+    "name": "Route 20",
+    "origin_x": 96,
+    "origin_z": 384,
+    "spawn": [
+      65,
+      21
+    ],
+    "zone": 741
+  },
+  {
+    "chunks": [
+      1402,
+      1403,
+      1404
+    ],
+    "debug_warp": "742 1336 0 4680 1",
+    "matrix": 255,
+    "name": "Route 21",
+    "origin_x": 64,
+    "origin_z": 288,
+    "spawn": [
+      19,
+      4
+    ],
+    "zone": 742
+  },
+  {
+    "chunks": [
+      1405,
+      1406
+    ],
+    "debug_warp": "743 328 0 376 1",
+    "matrix": 570,
+    "name": "Îles Écume - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      23
+    ],
+    "zone": 743
+  },
+  {
+    "chunks": [
+      1407,
+      1408
+    ],
+    "debug_warp": "744 328 0 136 1",
+    "matrix": 571,
+    "name": "Îles Écume - Sous-sol 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      8
+    ],
+    "zone": 744
+  },
+  {
+    "chunks": [
+      1409,
+      1410
+    ],
+    "debug_warp": "745 344 0 136 1",
+    "matrix": 572,
+    "name": "Îles Écume - Sous-sol 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      21,
+      8
+    ],
+    "zone": 745
+  },
+  {
+    "chunks": [
+      1411,
+      1412
+    ],
+    "debug_warp": "746 328 0 280 1",
+    "matrix": 573,
+    "name": "Îles Écume - Sous-sol 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      17
+    ],
+    "zone": 746
+  },
+  {
+    "chunks": [
+      1413,
+      1414
+    ],
+    "debug_warp": "747 472 0 216 1",
+    "matrix": 574,
+    "name": "Îles Écume - Sous-sol 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      29,
+      13
+    ],
+    "zone": 747
+  },
+  {
+    "chunks": [
+      1470
+    ],
+    "debug_warp": "760 1256 0 6440 1",
+    "matrix": 255,
+    "name": "Cramois’Île",
+    "origin_x": 64,
+    "origin_z": 384,
+    "spawn": [
+      14,
+      18
+    ],
+    "zone": 760
+  },
+  {
+    "chunks": [
+      1471,
+      1472,
+      1473,
+      1474
+    ],
+    "debug_warp": "761 136 0 520 1",
+    "matrix": 588,
+    "name": "Manoir Pokémon – RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      32
+    ],
+    "zone": 761
+  },
+  {
+    "chunks": [
+      1475,
+      1476,
+      1477,
+      1478
+    ],
+    "debug_warp": "762 120 0 248 1",
+    "matrix": 589,
+    "name": "Manoir Pokémon – 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      15
+    ],
+    "zone": 762
+  },
+  {
+    "chunks": [
+      1479,
+      1480
+    ],
+    "debug_warp": "763 152 0 72 1",
+    "matrix": 590,
+    "name": "Manoir Pokémon – 2e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      4
+    ],
+    "zone": 763
+  },
+  {
+    "chunks": [
+      1481,
+      1482
+    ],
+    "debug_warp": "764 536 0 472 1",
+    "matrix": 591,
+    "name": "Manoir Pokémon – Sous-sol",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      33,
+      29
+    ],
+    "zone": 764
+  },
+  {
+    "chunks": [
+      1487
+    ],
+    "debug_warp": "765 408 0 360 1",
+    "matrix": 592,
+    "name": "Arène de Cramois’Île",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      25,
+      22
+    ],
+    "zone": 765
+  },
+  {
+    "chunks": [
+      1488
+    ],
+    "debug_warp": "766 88 0 136 1",
+    "matrix": 593,
+    "name": "Labo de Cramois – Accueil",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 766
+  },
+  {
+    "chunks": [
+      1489
+    ],
+    "debug_warp": "767 136 0 136 1",
+    "matrix": 594,
+    "name": "Labo de Cramois – Salon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      8
+    ],
+    "zone": 767
+  },
+  {
+    "chunks": [
+      1490
+    ],
+    "debug_warp": "768 136 0 136 1",
+    "matrix": 595,
+    "name": "Labo de Cramois – Recherche",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      8
+    ],
+    "zone": 768
+  },
+  {
+    "chunks": [
+      1491
+    ],
+    "debug_warp": "769 136 0 136 1",
+    "matrix": 596,
+    "name": "Labo de Cramois – Expériences",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      8
+    ],
+    "zone": 769
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "770 120 0 296 1",
+    "matrix": 597,
+    "name": "Centre Pokémon de Cramois’Île",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 770
+  },
+  {
+    "chunks": [
+      1492
+    ],
+    "debug_warp": "771 200 0 72 1",
+    "matrix": 598,
+    "name": "Cramois’Île – Communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      4
+    ],
+    "zone": 771
+  },
+  {
+    "chunks": [
+      1493
+    ],
+    "debug_warp": "772 120 0 152 1",
+    "matrix": 599,
+    "name": "Maison de Cramois’Île",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 772
+  },
+  {
+    "chunks": [
+      1540,
+      1541
+    ],
+    "debug_warp": "790 728 0 408 1",
+    "matrix": 617,
+    "name": "Grotte Azurée - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      45,
+      25
+    ],
+    "zone": 790
+  },
+  {
+    "chunks": [
+      1542,
+      1543
+    ],
+    "debug_warp": "791 408 0 120 1",
+    "matrix": 618,
+    "name": "Grotte Azurée - 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      25,
+      7
+    ],
+    "zone": 791
+  },
+  {
+    "chunks": [
+      1544,
+      1545
+    ],
+    "debug_warp": "792 296 0 168 1",
+    "matrix": 619,
+    "name": "Grotte Azurée - Sous-sol",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      10
+    ],
+    "zone": 792
+  },
+  {
+    "chunks": [
+      1546
+    ],
+    "debug_warp": "793 120 0 152 1",
+    "matrix": 620,
+    "name": "Forêt de Jade - Porte sud",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 793
+  },
+  {
+    "chunks": [
+      1547
+    ],
+    "debug_warp": "794 120 0 152 1",
+    "matrix": 621,
+    "name": "Forêt de Jade - Porte nord",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 794
+  },
+  {
+    "chunks": [
+      1548
+    ],
+    "debug_warp": "795 120 0 152 1",
+    "matrix": 622,
+    "name": "Poste de la Route 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 795
+  },
+  {
+    "chunks": [
+      1549
+    ],
+    "debug_warp": "796 72 0 120 1",
+    "matrix": 623,
+    "name": "Poste de la Route 8",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 796
+  },
+  {
+    "chunks": [
+      1550
+    ],
+    "debug_warp": "797 200 0 168 1",
+    "matrix": 624,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 797
+  },
+  {
+    "chunks": [
+      1551
+    ],
+    "debug_warp": "798 200 0 168 1",
+    "matrix": 625,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 798
+  },
+  {
+    "chunks": [
+      1552
+    ],
+    "debug_warp": "799 200 0 168 1",
+    "matrix": 626,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 799
+  },
+  {
+    "chunks": [
+      1553
+    ],
+    "debug_warp": "800 200 0 168 1",
+    "matrix": 627,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 800
+  },
+  {
+    "chunks": [
+      1554
+    ],
+    "debug_warp": "801 200 0 168 1",
+    "matrix": 628,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 801
+  },
+  {
+    "chunks": [
+      1555
+    ],
+    "debug_warp": "802 200 0 168 1",
+    "matrix": 629,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 802
+  },
+  {
+    "chunks": [
+      1556
+    ],
+    "debug_warp": "803 200 0 168 1",
+    "matrix": 630,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 803
+  },
+  {
+    "chunks": [
+      1785
+    ],
+    "debug_warp": "804 264 0 168 1",
+    "matrix": 631,
+    "name": "Port - Cramois’Île",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 804
+  },
+  {
+    "chunks": [
+      1600,
+      1601,
+      1602,
+      1603,
+      1604,
+      1605,
+      1606,
+      1607,
+      1608,
+      1609,
+      1610,
+      1611
+    ],
+    "debug_warp": "810 328 0 2360 1",
+    "matrix": 637,
+    "name": "Île 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      147
+    ],
+    "zone": 810
+  },
+  {
+    "chunks": [
+      1612,
+      1613,
+      1614,
+      1615,
+      1616,
+      1617
+    ],
+    "debug_warp": "811 296 0 872 1",
+    "matrix": 638,
+    "name": "Île 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      54
+    ],
+    "zone": 811
+  },
+  {
+    "chunks": [
+      1618,
+      1619,
+      1620,
+      1621,
+      1622,
+      1623,
+      1624,
+      1625,
+      1626,
+      1627,
+      1628,
+      1629,
+      1630,
+      1631,
+      1632
+    ],
+    "debug_warp": "812 1944 0 1160 1",
+    "matrix": 639,
+    "name": "Île 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      121,
+      72
+    ],
+    "zone": 812
+  },
+  {
+    "chunks": [
+      1633,
+      1634,
+      1635,
+      1636
+    ],
+    "debug_warp": "813 296 0 696 1",
+    "matrix": 640,
+    "name": "Île 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      43
+    ],
+    "zone": 813
+  },
+  {
+    "chunks": [
+      1637,
+      1638,
+      1639,
+      1640,
+      1641,
+      1642,
+      1643,
+      1644,
+      1645,
+      1646,
+      1647,
+      1648,
+      1649,
+      1650,
+      1651,
+      1652
+    ],
+    "debug_warp": "814 1032 0 952 1",
+    "matrix": 641,
+    "name": "Île 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      64,
+      59
+    ],
+    "zone": 814
+  },
+  {
+    "chunks": [
+      1653,
+      1654,
+      1655,
+      1656,
+      1657,
+      1658,
+      1659,
+      1660,
+      1661,
+      1662,
+      1663,
+      1664,
+      1665,
+      1666,
+      1667,
+      1668,
+      1669,
+      1670,
+      1671,
+      1672,
+      1673,
+      1674,
+      1675,
+      1676,
+      1677,
+      1678,
+      1679,
+      1680
+    ],
+    "debug_warp": "815 1224 0 2456 1",
+    "matrix": 642,
+    "name": "Île 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      76,
+      153
+    ],
+    "zone": 815
+  },
+  {
+    "chunks": [
+      1681,
+      1682,
+      1683,
+      1684,
+      1685,
+      1686,
+      1687,
+      1688,
+      1689,
+      1690,
+      1691,
+      1692,
+      1693,
+      1694,
+      1695,
+      1696,
+      1697,
+      1698,
+      1699,
+      1700,
+      1701,
+      1702,
+      1703,
+      1704,
+      1705,
+      1706,
+      1707,
+      1708,
+      1709,
+      1710
+    ],
+    "debug_warp": "816 904 0 1016 1",
+    "matrix": 643,
+    "name": "Île 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      56,
+      63
+    ],
+    "zone": 816
+  },
+  {
+    "chunks": [
+      1711
+    ],
+    "debug_warp": "817 248 0 344 1",
+    "matrix": 644,
+    "name": "Roc Nombri",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      21
+    ],
+    "zone": 817
+  },
+  {
+    "chunks": [
+      1712
+    ],
+    "debug_warp": "818 264 0 424 1",
+    "matrix": 645,
+    "name": "Île Aurore",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      26
+    ],
+    "zone": 818
+  },
+  {
+    "chunks": [
+      1800
+    ],
+    "debug_warp": "819 264 0 168 1",
+    "matrix": 646,
+    "name": "Port - Île 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 819
+  },
+  {
+    "chunks": [
+      1801
+    ],
+    "debug_warp": "820 264 0 168 1",
+    "matrix": 647,
+    "name": "Port - Île 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 820
+  },
+  {
+    "chunks": [
+      1802
+    ],
+    "debug_warp": "821 264 0 168 1",
+    "matrix": 648,
+    "name": "Port - Île 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 821
+  },
+  {
+    "chunks": [
+      1803
+    ],
+    "debug_warp": "822 264 0 168 1",
+    "matrix": 649,
+    "name": "Port - Île 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 822
+  },
+  {
+    "chunks": [
+      1804
+    ],
+    "debug_warp": "823 264 0 168 1",
+    "matrix": 650,
+    "name": "Port - Île 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 823
+  },
+  {
+    "chunks": [
+      1805
+    ],
+    "debug_warp": "824 264 0 168 1",
+    "matrix": 651,
+    "name": "Port - Île 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 824
+  },
+  {
+    "chunks": [
+      1806
+    ],
+    "debug_warp": "825 264 0 168 1",
+    "matrix": 652,
+    "name": "Port - Île 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 825
+  },
+  {
+    "chunks": [
+      1807
+    ],
+    "debug_warp": "826 264 0 168 1",
+    "matrix": 653,
+    "name": "Port - Roc Nombri",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 826
+  },
+  {
+    "chunks": [
+      1808
+    ],
+    "debug_warp": "827 264 0 168 1",
+    "matrix": 654,
+    "name": "Port - Île Aurore",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 827
+  },
+  {
+    "chunks": [
+      1809
+    ],
+    "debug_warp": "828 200 0 120 1",
+    "matrix": 655,
+    "name": "Ferry des Îles Sevii",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      7
+    ],
+    "zone": 828
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "829 120 0 296 1",
+    "matrix": 656,
+    "name": "Île 1 - Centre Pokémon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 829
+  },
+  {
+    "chunks": [
+      1811
+    ],
+    "debug_warp": "830 200 0 168 1",
+    "matrix": 657,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 830
+  },
+  {
+    "chunks": [
+      1812
+    ],
+    "debug_warp": "831 104 0 152 1",
+    "matrix": 658,
+    "name": "Île 1 - Maison 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 831
+  },
+  {
+    "chunks": [
+      1813
+    ],
+    "debug_warp": "832 104 0 152 1",
+    "matrix": 659,
+    "name": "Île 1 - Maison 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 832
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "833 120 0 296 1",
+    "matrix": 660,
+    "name": "Île 2 - Centre Pokémon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 833
+  },
+  {
+    "chunks": [
+      1815
+    ],
+    "debug_warp": "834 200 0 168 1",
+    "matrix": 661,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 834
+  },
+  {
+    "chunks": [
+      1816
+    ],
+    "debug_warp": "835 120 0 152 1",
+    "matrix": 662,
+    "name": "Île 2 - Salle de jeux",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 835
+  },
+  {
+    "chunks": [
+      1817
+    ],
+    "debug_warp": "836 104 0 152 1",
+    "matrix": 663,
+    "name": "Île 2 - Cap Falaise",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 836
+  },
+  {
+    "chunks": [
+      1818
+    ],
+    "debug_warp": "837 104 0 152 1",
+    "matrix": 664,
+    "name": "Île 2 - Maison",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 837
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "838 120 0 296 1",
+    "matrix": 665,
+    "name": "Île 3 - Centre Pokémon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 838
+  },
+  {
+    "chunks": [
+      1820
+    ],
+    "debug_warp": "839 200 0 168 1",
+    "matrix": 666,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 839
+  },
+  {
+    "chunks": [
+      1821
+    ],
+    "debug_warp": "840 104 0 152 1",
+    "matrix": 667,
+    "name": "Île 3 - Maison du marché",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 840
+  },
+  {
+    "chunks": [
+      1822
+    ],
+    "debug_warp": "841 104 0 152 1",
+    "matrix": 668,
+    "name": "Île 3 - Maison 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 841
+  },
+  {
+    "chunks": [
+      1823
+    ],
+    "debug_warp": "842 104 0 152 1",
+    "matrix": 669,
+    "name": "Île 3 - Maison 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 842
+  },
+  {
+    "chunks": [
+      1824
+    ],
+    "debug_warp": "843 104 0 152 1",
+    "matrix": 670,
+    "name": "Île 3 - Maison 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 843
+  },
+  {
+    "chunks": [
+      1825
+    ],
+    "debug_warp": "844 104 0 152 1",
+    "matrix": 671,
+    "name": "Île 3 - Maison 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 844
+  },
+  {
+    "chunks": [
+      1826
+    ],
+    "debug_warp": "845 104 0 152 1",
+    "matrix": 672,
+    "name": "Île 3 - Maison 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 845
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "846 120 0 296 1",
+    "matrix": 673,
+    "name": "Île 4 - Centre Pokémon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 846
+  },
+  {
+    "chunks": [
+      1828
+    ],
+    "debug_warp": "847 200 0 168 1",
+    "matrix": 674,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 847
+  },
+  {
+    "chunks": [
+      1829
+    ],
+    "debug_warp": "848 104 0 152 1",
+    "matrix": 675,
+    "name": "Île 4 - Maison du marché",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 848
+  },
+  {
+    "chunks": [
+      1830
+    ],
+    "debug_warp": "849 104 0 152 1",
+    "matrix": 676,
+    "name": "Île 4 - Maison d’Olga",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 849
+  },
+  {
+    "chunks": [
+      1831
+    ],
+    "debug_warp": "850 104 0 152 1",
+    "matrix": 677,
+    "name": "Île 4 - Pension",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 850
+  },
+  {
+    "chunks": [
+      1832
+    ],
+    "debug_warp": "851 104 0 152 1",
+    "matrix": 678,
+    "name": "Île 4 - Maison 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 851
+  },
+  {
+    "chunks": [
+      1833
+    ],
+    "debug_warp": "852 104 0 152 1",
+    "matrix": 679,
+    "name": "Île 4 - Maison 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 852
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "853 120 0 296 1",
+    "matrix": 680,
+    "name": "Île 5 - Centre Pokémon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 853
+  },
+  {
+    "chunks": [
+      1835
+    ],
+    "debug_warp": "854 200 0 168 1",
+    "matrix": 681,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 854
+  },
+  {
+    "chunks": [
+      1836
+    ],
+    "debug_warp": "855 104 0 152 1",
+    "matrix": 682,
+    "name": "Île 5 - Villa",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 855
+  },
+  {
+    "chunks": [
+      1837
+    ],
+    "debug_warp": "856 104 0 152 1",
+    "matrix": 683,
+    "name": "Île 5 - Maison 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 856
+  },
+  {
+    "chunks": [
+      1838
+    ],
+    "debug_warp": "857 104 0 152 1",
+    "matrix": 684,
+    "name": "Île 5 - Maison 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 857
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "858 120 0 296 1",
+    "matrix": 685,
+    "name": "Île 6 - Centre Pokémon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 858
+  },
+  {
+    "chunks": [
+      1840
+    ],
+    "debug_warp": "859 200 0 168 1",
+    "matrix": 686,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 859
+  },
+  {
+    "chunks": [
+      1841
+    ],
+    "debug_warp": "860 104 0 152 1",
+    "matrix": 687,
+    "name": "Île 6 - Maison du marché",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 860
+  },
+  {
+    "chunks": [
+      1842
+    ],
+    "debug_warp": "861 104 0 152 1",
+    "matrix": 688,
+    "name": "Île 6 - Maison",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 861
+  },
+  {
+    "chunks": [
+      1843
+    ],
+    "debug_warp": "862 104 0 152 1",
+    "matrix": 689,
+    "name": "Île 6 - Agualcanal ouest",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 862
+  },
+  {
+    "chunks": [
+      1844
+    ],
+    "debug_warp": "863 104 0 152 1",
+    "matrix": 690,
+    "name": "Île 6 - Agualcanal est",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 863
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "864 120 0 296 1",
+    "matrix": 691,
+    "name": "Île 7 - Centre Pokémon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 864
+  },
+  {
+    "chunks": [
+      1846
+    ],
+    "debug_warp": "865 200 0 168 1",
+    "matrix": 692,
+    "name": "Salle de communication",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 865
+  },
+  {
+    "chunks": [
+      1847
+    ],
+    "debug_warp": "866 104 0 152 1",
+    "matrix": 693,
+    "name": "Île 7 - Maison du marché",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 866
+  },
+  {
+    "chunks": [
+      1848
+    ],
+    "debug_warp": "867 104 0 152 1",
+    "matrix": 694,
+    "name": "Île 7 - Maison",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 867
+  },
+  {
+    "chunks": [
+      1849
+    ],
+    "debug_warp": "868 88 0 152 1",
+    "matrix": 695,
+    "name": "Île 7 - Pièce du fond",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 868
+  },
+  {
+    "chunks": [
+      1850
+    ],
+    "debug_warp": "869 104 0 152 1",
+    "matrix": 696,
+    "name": "Île 7 - Canyon Sésor",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 869
+  },
+  {
+    "chunks": [
+      2000,
+      2001,
+      2002,
+      2003
+    ],
+    "debug_warp": "870 504 0 904 1",
+    "matrix": 697,
+    "name": "Mont Braise",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      31,
+      56
+    ],
+    "zone": 870
+  },
+  {
+    "chunks": [
+      2004
+    ],
+    "debug_warp": "871 168 0 360 1",
+    "matrix": 698,
+    "name": "Mont Braise - Sentier 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      22
+    ],
+    "zone": 871
+  },
+  {
+    "chunks": [
+      2005,
+      2006,
+      2007,
+      2008
+    ],
+    "debug_warp": "872 264 0 776 1",
+    "matrix": 699,
+    "name": "Mont Braise - Sentier 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      48
+    ],
+    "zone": 872
+  },
+  {
+    "chunks": [
+      2009
+    ],
+    "debug_warp": "873 312 0 296 1",
+    "matrix": 700,
+    "name": "Mont Braise - Sentier 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      19,
+      18
+    ],
+    "zone": 873
+  },
+  {
+    "chunks": [
+      2010
+    ],
+    "debug_warp": "874 248 0 408 1",
+    "matrix": 701,
+    "name": "Mont Braise - Sommet",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      25
+    ],
+    "zone": 874
+  },
+  {
+    "chunks": [
+      2011
+    ],
+    "debug_warp": "875 392 0 376 1",
+    "matrix": 702,
+    "name": "Mont Braise - Galerie Rocket",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      24,
+      23
+    ],
+    "zone": 875
+  },
+  {
+    "chunks": [
+      2012
+    ],
+    "debug_warp": "876 264 0 104 1",
+    "matrix": 703,
+    "name": "Mont Braise - Sous-sol 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      6
+    ],
+    "zone": 876
+  },
+  {
+    "chunks": [
+      2013
+    ],
+    "debug_warp": "877 264 0 216 1",
+    "matrix": 704,
+    "name": "Mont Braise - Escalier SS 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      13
+    ],
+    "zone": 877
+  },
+  {
+    "chunks": [
+      2014
+    ],
+    "debug_warp": "878 168 0 280 1",
+    "matrix": 705,
+    "name": "Mont Braise - Sous-sol 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      17
+    ],
+    "zone": 878
+  },
+  {
+    "chunks": [
+      2015
+    ],
+    "debug_warp": "879 280 0 248 1",
+    "matrix": 706,
+    "name": "Mont Braise - Escalier SS 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      17,
+      15
+    ],
+    "zone": 879
+  },
+  {
+    "chunks": [
+      2016
+    ],
+    "debug_warp": "880 40 0 136 1",
+    "matrix": 707,
+    "name": "Mont Braise - Sous-sol 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      2,
+      8
+    ],
+    "zone": 880
+  },
+  {
+    "chunks": [
+      2017
+    ],
+    "debug_warp": "881 200 0 168 1",
+    "matrix": 708,
+    "name": "Mont Braise - Sous-sol 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 881
+  },
+  {
+    "chunks": [
+      2018
+    ],
+    "debug_warp": "882 296 0 248 1",
+    "matrix": 709,
+    "name": "Mont Braise - Sous-sol 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      15
+    ],
+    "zone": 882
+  },
+  {
+    "chunks": [
+      2019,
+      2020
+    ],
+    "debug_warp": "883 296 0 696 1",
+    "matrix": 710,
+    "name": "Grotte de Glace - Entrée",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      43
+    ],
+    "zone": 883
+  },
+  {
+    "chunks": [
+      2021
+    ],
+    "debug_warp": "884 152 0 376 1",
+    "matrix": 711,
+    "name": "Grotte de Glace - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      23
+    ],
+    "zone": 884
+  },
+  {
+    "chunks": [
+      2022
+    ],
+    "debug_warp": "885 264 0 168 1",
+    "matrix": 712,
+    "name": "Grotte de Glace - Sous-sol",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 885
+  },
+  {
+    "chunks": [
+      2023
+    ],
+    "debug_warp": "886 248 0 424 1",
+    "matrix": 713,
+    "name": "Grotte de Glace - Cascade",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      26
+    ],
+    "zone": 886
+  },
+  {
+    "chunks": [
+      2024,
+      2025,
+      2026,
+      2027
+    ],
+    "debug_warp": "887 744 0 840 1",
+    "matrix": 714,
+    "name": "Bois Baies",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      46,
+      52
+    ],
+    "zone": 887
+  },
+  {
+    "chunks": [
+      2028,
+      2029
+    ],
+    "debug_warp": "888 104 0 472 1",
+    "matrix": 715,
+    "name": "Forbuissons",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      29
+    ],
+    "zone": 888
+  },
+  {
+    "chunks": [
+      2030,
+      2031
+    ],
+    "debug_warp": "889 248 0 776 1",
+    "matrix": 716,
+    "name": "Source Braise",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      48
+    ],
+    "zone": 889
+  },
+  {
+    "chunks": [
+      2032
+    ],
+    "debug_warp": "890 72 0 264 1",
+    "matrix": 717,
+    "name": "Chemin Île 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      16
+    ],
+    "zone": 890
+  },
+  {
+    "chunks": [
+      2120
+    ],
+    "debug_warp": "905 248 0 312 1",
+    "matrix": 732,
+    "name": "Grotte Perdue - Entrée",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      19
+    ],
+    "zone": 905
+  },
+  {
+    "chunks": [
+      2121
+    ],
+    "debug_warp": "906 248 0 264 1",
+    "matrix": 733,
+    "name": "Grotte Perdue - Salle 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 906
+  },
+  {
+    "chunks": [
+      2122
+    ],
+    "debug_warp": "907 248 0 264 1",
+    "matrix": 734,
+    "name": "Grotte Perdue - Salle 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 907
+  },
+  {
+    "chunks": [
+      2123
+    ],
+    "debug_warp": "908 248 0 264 1",
+    "matrix": 735,
+    "name": "Grotte Perdue - Salle 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 908
+  },
+  {
+    "chunks": [
+      2124
+    ],
+    "debug_warp": "909 248 0 264 1",
+    "matrix": 736,
+    "name": "Grotte Perdue - Salle 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 909
+  },
+  {
+    "chunks": [
+      2125
+    ],
+    "debug_warp": "910 248 0 264 1",
+    "matrix": 737,
+    "name": "Grotte Perdue - Salle 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 910
+  },
+  {
+    "chunks": [
+      2126
+    ],
+    "debug_warp": "911 248 0 264 1",
+    "matrix": 738,
+    "name": "Grotte Perdue - Salle 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 911
+  },
+  {
+    "chunks": [
+      2127
+    ],
+    "debug_warp": "912 248 0 264 1",
+    "matrix": 739,
+    "name": "Grotte Perdue - Salle 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 912
+  },
+  {
+    "chunks": [
+      2128
+    ],
+    "debug_warp": "913 248 0 264 1",
+    "matrix": 740,
+    "name": "Grotte Perdue - Salle 8",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 913
+  },
+  {
+    "chunks": [
+      2129
+    ],
+    "debug_warp": "914 248 0 264 1",
+    "matrix": 741,
+    "name": "Grotte Perdue - Salle 9",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 914
+  },
+  {
+    "chunks": [
+      2130
+    ],
+    "debug_warp": "915 248 0 264 1",
+    "matrix": 742,
+    "name": "Grotte Perdue - Salle 10",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 915
+  },
+  {
+    "chunks": [
+      2131
+    ],
+    "debug_warp": "916 248 0 264 1",
+    "matrix": 743,
+    "name": "Grotte Perdue - Salle 11",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 916
+  },
+  {
+    "chunks": [
+      2132
+    ],
+    "debug_warp": "917 248 0 264 1",
+    "matrix": 744,
+    "name": "Grotte Perdue - Salle 12",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 917
+  },
+  {
+    "chunks": [
+      2133
+    ],
+    "debug_warp": "918 248 0 264 1",
+    "matrix": 745,
+    "name": "Grotte Perdue - Salle 13",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 918
+  },
+  {
+    "chunks": [
+      2134
+    ],
+    "debug_warp": "919 248 0 264 1",
+    "matrix": 746,
+    "name": "Grotte Perdue - Salle 14",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 919
+  },
+  {
+    "chunks": [
+      2135
+    ],
+    "debug_warp": "920 296 0 424 1",
+    "matrix": 747,
+    "name": "Grotte Métamo",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      26
+    ],
+    "zone": 920
+  },
+  {
+    "chunks": [
+      2136
+    ],
+    "debug_warp": "921 232 0 328 1",
+    "matrix": 748,
+    "name": "Trou Percé - RDC",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      20
+    ],
+    "zone": 921
+  },
+  {
+    "chunks": [
+      2137
+    ],
+    "debug_warp": "922 248 0 264 1",
+    "matrix": 749,
+    "name": "Trou Percé - Sous-sol 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 922
+  },
+  {
+    "chunks": [
+      2138
+    ],
+    "debug_warp": "923 248 0 264 1",
+    "matrix": 750,
+    "name": "Trou Percé - Sous-sol 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 923
+  },
+  {
+    "chunks": [
+      2139
+    ],
+    "debug_warp": "924 248 0 264 1",
+    "matrix": 751,
+    "name": "Trou Percé - Sous-sol 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 924
+  },
+  {
+    "chunks": [
+      2140
+    ],
+    "debug_warp": "925 248 0 264 1",
+    "matrix": 752,
+    "name": "Trou Percé - Sous-sol 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 925
+  },
+  {
+    "chunks": [
+      2141
+    ],
+    "debug_warp": "926 248 0 312 1",
+    "matrix": 753,
+    "name": "Trou Percé - Salle du Saphir",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      19
+    ],
+    "zone": 926
+  },
+  {
+    "chunks": [
+      2142
+    ],
+    "debug_warp": "927 248 0 344 1",
+    "matrix": 754,
+    "name": "Roc Nombri - Sommet",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      21
+    ],
+    "zone": 927
+  },
+  {
+    "chunks": [
+      2143
+    ],
+    "debug_warp": "928 248 0 264 1",
+    "matrix": 755,
+    "name": "Roc Nombri - Ascension 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 928
+  },
+  {
+    "chunks": [
+      2144
+    ],
+    "debug_warp": "929 248 0 264 1",
+    "matrix": 756,
+    "name": "Roc Nombri - Ascension 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 929
+  },
+  {
+    "chunks": [
+      2145
+    ],
+    "debug_warp": "930 248 0 264 1",
+    "matrix": 757,
+    "name": "Roc Nombri - Ascension 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 930
+  },
+  {
+    "chunks": [
+      2146
+    ],
+    "debug_warp": "931 248 0 264 1",
+    "matrix": 758,
+    "name": "Roc Nombri - Ascension 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 931
+  },
+  {
+    "chunks": [
+      2147
+    ],
+    "debug_warp": "932 248 0 264 1",
+    "matrix": 759,
+    "name": "Roc Nombri - Descente 11",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 932
+  },
+  {
+    "chunks": [
+      2148
+    ],
+    "debug_warp": "933 248 0 264 1",
+    "matrix": 760,
+    "name": "Roc Nombri - Descente 10",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 933
+  },
+  {
+    "chunks": [
+      2149
+    ],
+    "debug_warp": "934 248 0 264 1",
+    "matrix": 761,
+    "name": "Roc Nombri - Descente 9",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 934
+  },
+  {
+    "chunks": [
+      2150
+    ],
+    "debug_warp": "935 248 0 264 1",
+    "matrix": 762,
+    "name": "Roc Nombri - Descente 8",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 935
+  },
+  {
+    "chunks": [
+      2151
+    ],
+    "debug_warp": "936 248 0 264 1",
+    "matrix": 763,
+    "name": "Roc Nombri - Descente 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 936
+  },
+  {
+    "chunks": [
+      2152
+    ],
+    "debug_warp": "937 248 0 264 1",
+    "matrix": 764,
+    "name": "Roc Nombri - Descente 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 937
+  },
+  {
+    "chunks": [
+      2153
+    ],
+    "debug_warp": "938 248 0 264 1",
+    "matrix": 765,
+    "name": "Roc Nombri - Descente 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 938
+  },
+  {
+    "chunks": [
+      2154
+    ],
+    "debug_warp": "939 248 0 264 1",
+    "matrix": 766,
+    "name": "Roc Nombri - Descente 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 939
+  },
+  {
+    "chunks": [
+      2155
+    ],
+    "debug_warp": "940 248 0 264 1",
+    "matrix": 767,
+    "name": "Roc Nombri - Descente 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 940
+  },
+  {
+    "chunks": [
+      2156
+    ],
+    "debug_warp": "941 248 0 264 1",
+    "matrix": 768,
+    "name": "Roc Nombri - Descente 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 941
+  },
+  {
+    "chunks": [
+      2157
+    ],
+    "debug_warp": "942 248 0 264 1",
+    "matrix": 769,
+    "name": "Roc Nombri - Descente 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 942
+  },
+  {
+    "chunks": [
+      2158
+    ],
+    "debug_warp": "943 264 0 408 1",
+    "matrix": 770,
+    "name": "Roc Nombri - Abysses",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      25
+    ],
+    "zone": 943
+  },
+  {
+    "chunks": [
+      2159,
+      2160,
+      2161,
+      2162
+    ],
+    "debug_warp": "944 248 0 1752 1",
+    "matrix": 771,
+    "name": "Roc Nombri - Bifurcation",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      109
+    ],
+    "zone": 944
+  },
+  {
+    "chunks": [
+      2163
+    ],
+    "debug_warp": "945 248 0 424 1",
+    "matrix": 772,
+    "name": "Roc Nombri - Entrée",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      26
+    ],
+    "zone": 945
+  },
+  {
+    "chunks": [
+      2164
+    ],
+    "debug_warp": "946 200 0 248 1",
+    "matrix": 773,
+    "name": "Roc Nombri - Sous-sol",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      15
+    ],
+    "zone": 946
+  },
+  {
+    "chunks": [
+      2165
+    ],
+    "debug_warp": "948 248 0 344 1",
+    "matrix": 775,
+    "name": "Clé Tanoby",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      21
+    ],
+    "zone": 948
+  },
+  {
+    "chunks": [
+      2166
+    ],
+    "debug_warp": "949 248 0 376 1",
+    "matrix": 776,
+    "name": "Chambre Anémune",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 949
+  },
+  {
+    "chunks": [
+      2167
+    ],
+    "debug_warp": "950 248 0 376 1",
+    "matrix": 777,
+    "name": "Chambre Deulipe",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 950
+  },
+  {
+    "chunks": [
+      2168
+    ],
+    "debug_warp": "951 248 0 376 1",
+    "matrix": 778,
+    "name": "Chambre Prois",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 951
+  },
+  {
+    "chunks": [
+      2169
+    ],
+    "debug_warp": "952 248 0 376 1",
+    "matrix": 779,
+    "name": "Chambre Jonquatr",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 952
+  },
+  {
+    "chunks": [
+      2170
+    ],
+    "debug_warp": "953 248 0 376 1",
+    "matrix": 780,
+    "name": "Chambre Hibicinq",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 953
+  },
+  {
+    "chunks": [
+      2171
+    ],
+    "debug_warp": "954 248 0 376 1",
+    "matrix": 781,
+    "name": "Chambre Irix",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 954
+  },
+  {
+    "chunks": [
+      2172
+    ],
+    "debug_warp": "955 248 0 376 1",
+    "matrix": 782,
+    "name": "Chambre Poinsept",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 955
+  },
+  {
+    "chunks": [
+      2240
+    ],
+    "debug_warp": "956 168 0 232 1",
+    "matrix": 783,
+    "name": "Tour Dresseurs – Accueil",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      14
+    ],
+    "zone": 956
+  },
+  {
+    "chunks": [
+      2241
+    ],
+    "debug_warp": "957 72 0 120 1",
+    "matrix": 784,
+    "name": "Tour Dresseurs – 1er étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 957
+  },
+  {
+    "chunks": [
+      2242
+    ],
+    "debug_warp": "958 72 0 120 1",
+    "matrix": 785,
+    "name": "Tour Dresseurs – 2e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 958
+  },
+  {
+    "chunks": [
+      2243
+    ],
+    "debug_warp": "959 72 0 120 1",
+    "matrix": 786,
+    "name": "Tour Dresseurs – 3e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 959
+  },
+  {
+    "chunks": [
+      2244
+    ],
+    "debug_warp": "960 72 0 120 1",
+    "matrix": 787,
+    "name": "Tour Dresseurs – 4e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 960
+  },
+  {
+    "chunks": [
+      2245
+    ],
+    "debug_warp": "961 72 0 120 1",
+    "matrix": 788,
+    "name": "Tour Dresseurs – 5e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 961
+  },
+  {
+    "chunks": [
+      2246
+    ],
+    "debug_warp": "962 72 0 120 1",
+    "matrix": 789,
+    "name": "Tour Dresseurs – 6e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 962
+  },
+  {
+    "chunks": [
+      2247
+    ],
+    "debug_warp": "963 72 0 120 1",
+    "matrix": 790,
+    "name": "Tour Dresseurs – 7e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 963
+  },
+  {
+    "chunks": [
+      2248
+    ],
+    "debug_warp": "964 72 0 120 1",
+    "matrix": 791,
+    "name": "Tour Dresseurs – 8e étage",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 964
+  },
+  {
+    "chunks": [
+      2249
+    ],
+    "debug_warp": "965 72 0 120 1",
+    "matrix": 792,
+    "name": "Tour Dresseurs – Toit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 965
+  },
+  {
+    "chunks": [
+      2250
+    ],
+    "debug_warp": "966 56 0 120 1",
+    "matrix": 793,
+    "name": "Tour Dresseurs – Ascenseur",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      7
+    ],
+    "zone": 966
+  },
+  {
+    "chunks": [
+      2251
+    ],
+    "debug_warp": "967 392 0 392 1",
+    "matrix": 794,
+    "name": "Entrepôt Rocket",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      24,
+      24
+    ],
+    "zone": 967
   }
 ]

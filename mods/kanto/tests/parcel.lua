@@ -131,7 +131,7 @@ Mod = {
             function actor:Inspect() return self end
             function actor:Despawn()
                 if zone == 429 then assert(self.z == 255)
-                else assert(self.x == 54 and self.z == 269) end
+                else assert(self.x == 86 and self.z == 269) end
             end
             return actor
         end,
@@ -140,7 +140,7 @@ Mod = {
             assert(zone == 429 or zone == 428)
             if dir == 1 then outside.z = outside.z + 1
             elseif dir == 3 then assert(outside.z == 269) outside.x = outside.x + 1
-            elseif dir == 0 then assert(outside.x == 54) outside.z = outside.z - 1
+            elseif dir == 0 then assert(outside.x == 86) outside.z = outside.z - 1
             else error("Unexpected direction") end
         end,
         HealParty = function()
@@ -280,14 +280,14 @@ for run, outcome in ipairs({1, 2, 1}) do
     finish()
     assert(not state.starterChoice1g)
     enter(429)
-    outside = {x = 48 + run % 2, z = 244}
+    outside = {x = 80 + run % 2, z = 244}
     emit("player.step", {zone = 429, x = outside.x, z = 245})
     emit("player.step", {zone = 429, x = outside.x, z = 244})
     finish()
     assert(state.metChen and outside.z == 256)
     enter(428)
     finish()
-    assert(outside.x == 54 and outside.z == 268)
+    assert(outside.x == 86 and outside.z == 268)
     reload()
     assert(saved:sub(1,2) == "Q1" and state.metChen)
     assert(not hidden({zone = 433, object_id = 0}))

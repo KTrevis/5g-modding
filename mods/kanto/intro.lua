@@ -81,11 +81,11 @@ Q.map(428):onEnter(function(from)
     Q.run("escort", function()
         local x = player:position().x
         local chen = guide(428, x, 258, 1)
-        if chen then chen:Play(M.sequence({M.down(11), M.right(54 - x)})) end
-        local arrived = player:walkTo(x, 269) and player:walkTo(53, 269)
+        if chen then chen:Play(M.sequence({M.down(11), M.right(86 - x)})) end
+        local arrived = player:walkTo(x, 269) and player:walkTo(85, 269)
         if chen then waitForGuide(chen) chen:Despawn() end
         if not arrived then return end
-        if player:walkTo(54, 269) then player:walkTo(54, 268) end
+        if player:walkTo(86, 269) then player:walkTo(86, 268) end
     end)
 end)
 

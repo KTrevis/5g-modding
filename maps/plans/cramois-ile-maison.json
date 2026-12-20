@@ -1,0 +1,31 @@
+{
+  "zone": 772,
+  "chunks": [1493],
+  "name": "Maison de Cramois’Île",
+  "spawn": [7, 9],
+  "warps": [
+    {"at": [5, 10], "width": 3, "kind": "exit", "to": [760, 4]}
+  ],
+  "props": [
+    {"model": 32769, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1], "passable": true},
+    {"model": 32780, "at": [3.0, 3.5], "bounds": [2, 3, 2, 1]},
+    {"model": 32781, "at": [4.5, 2.75], "bounds": [4, 3, 1, 1]},
+    {"model": 32770, "at": [7.5, 2.9], "bounds": [6, 3, 3, 1]},
+    {"model": 32785, "at": [7.5, 2.45], "bounds": [6, 3, 3, 1], "passable": true, "elevation": 0.72},
+    {"model": 32776, "at": [12.0, 2.85], "bounds": [11, 3, 2, 1]},
+    {"model": 32773, "at": [8.0, 6.9], "bounds": [7, 5, 2, 3]},
+    {"model": 32774, "at": [6.5, 6.5], "bounds": [6, 6, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [6.5, 7.5], "bounds": [6, 7, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [9.5, 6.5], "bounds": [9, 6, 1, 1], "rotation": 270},
+    {"model": 32774, "at": [9.5, 7.5], "bounds": [9, 7, 1, 1], "rotation": 270},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32782, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]}
+  ],
+  "room": {
+    "bounds": [2, 3, 11, 8],
+    "floor": "km212_038",
+    "wall": "km217_043",
+    "rug": [5, 5, 6, 4],
+    "carpet": "km217_045"
+  }
+}
