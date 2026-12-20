@@ -84,16 +84,16 @@ Depuis la racine du dépôt, exécuter `python3 scenario/sprites/verifier.py`. A
 
 ## Créations de fans
 
-**Les quatre rôles sans portrait HGSS ont des candidats. Sur le terrain, 15 des 16 apparitions sans équivalent HGSS ont désormais au moins une piste visuelle.** Ces résultats complètent les colonnes HGSS. Le relevé recense les publications et les crédits. Aucun fichier graphique n’a été intégré. Le rendu et les animations dans Noir restent à contrôler.
+**Les quatre portraits de face ont été choisis. Sur le terrain, 15 des 16 apparitions sans équivalent HGSS ont désormais au moins une piste visuelle.** Ces résultats complètent les colonnes HGSS. Le relevé recense les publications et les crédits. Aucun fichier graphique n’a été intégré. Le rendu et les animations dans Noir restent à contrôler.
 
-| Rôle | Terrain | Portrait de combat |
+| Rôle | Terrain envisagé | Portrait de face retenu |
 | --- | --- | --- |
-| [Olga](fans-conseil.md) | PurpleZaffre, tenue classique et lunettes. | Brumirage ou Kyledove. Autre piste en 80 × 80 chez duncapham. |
-| [Agatha](fans-conseil.md) | PurpleZaffre, variante Let’s Go. | Flamejow en 80 × 80, Brumirage ou Kyledove. |
+| [Olga](fans-conseil.md) | PurpleZaffre, tenue classique et lunettes. | Let’s Go · Brumirage |
+| [Agatha](fans-conseil.md) | PurpleZaffre, variante Let’s Go. | Classique · Kyledove |
 | [Cuisiniers](fans-terrain.md) | 8 apparitions. Trois variantes, dont une à toque blanche. | Hors périmètre |
-| [Dompteurs](fans-terrain.md) | 5 apparitions. Habit de cirque rouge et cheveux verts. | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
+| [Dompteurs](fans-terrain.md) | 5 apparitions. Habit de cirque rouge et cheveux verts. | [Habit de cirque · Kyledove](fans-combat.md) |
 | [Vieil homme de Jadielle](fans-terrain.md) | 1 apparition. Pose allongée introuvable dans les sources vérifiées. | Démonstration de capture à traiter séparément |
-| Joueur de jeux d’argent | Kimono gris sur [Pokéngine](fans-terrain.md). | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
+| Joueur de jeux d’argent | Kimono gris sur [Pokéngine](fans-terrain.md). | [Parieur assis · duncapham](fans-combat.md) |
 
 Le [comparatif des huit planches](fans-terrain.md) distingue les variantes, les hauteurs visibles et les palettes. La seule apparition encore sans piste est le vieil homme allongé de Jadielle. Ces relevés concernent les lacunes HGSS. Ils ne valident pas les 91 analogies ni le rendu dans le moteur.
 
