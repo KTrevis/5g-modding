@@ -1,0 +1,202 @@
+zone_bw,nom,nombre,sprites_par_ordre_de_placement
+428,Bourg Palette,0,
+429,Route 1,0,
+430,Maison du joueur,1,147
+431,Chambre du joueur,0,
+432,Maison du rival,1,35
+433,Laboratoire du Prof. Chen,7,203|202|35|73|73|200|201
+434,Jadielle,0,
+435,Maison nord de Jadielle,2,147|35
+436,École de Jadielle,3,73|35|48
+437,Maison est de Jadielle,1,48
+438,Arène de Jadielle,5,73|48|35|73|48
+439,Centre Pokémon de Jadielle,8,70|79|82|81|78|77|77|48
+440,Route 2,0,
+441,Maison de la Route 2,0,
+442,Forêt de Jade,0,
+443,Argenta,0,
+444,Musée d’Argenta,0,
+445,Musée d’Argenta - Étage,0,
+446,Arène d’Argenta,2,73|48
+447,Centre Pokémon d’Argenta,8,70|79|82|81|78|77|77|48
+448,Maison nord d’Argenta,2,147|35
+449,Maison est d’Argenta,1,48
+450,Maison sud d’Argenta,0,
+451,Route 3,0,
+452,Route 4 - Ouest,0,
+453,Centre Pokémon de la Route 4,8,70|79|82|81|78|77|77|48
+454,Route 4 - Est,0,
+455,Mont Sélénite - RDC,0,
+456,Mont Sélénite - SS1,0,
+457,Mont Sélénite - SS2,0,
+458,Azuria,3,196|196|196
+459,Maison au jardin d’Azuria,2,147|35
+460,Maison nord d’Azuria,1,48
+461,Maison cambriolée d’Azuria,0,
+462,Maison ouest d’Azuria,1,48
+463,Centre Pokémon d’Azuria,8,70|79|82|81|78|77|77|48
+464,Arène d’Azuria,3,73|48|35
+465,Cycles d’Azuria,8,48|196|196|196|196|196|196|196
+466,Maison sud d’Azuria,2,147|35
+467,Maison est d’Azuria,1,48
+468,Route 24,0,
+469,Route 25,0,
+470,Maison de Léo,0,
+471,Route 5,0,
+472,Pension de la Route 5,0,
+473,Safrania,0,
+474,Maison de la Copieuse,1,147
+475,Chambre de la Copieuse,1,147
+476,Dojo de Safrania,5,35|35|35|35|35
+477,Arène de Safrania,8,35|147|35|35|147|35|35|35
+478,Club des Dresseurs,2,48|147
+479,Maison est de Safrania,1,48
+480,Maison nord-est de Safrania,2,147|35
+481,Sylphe SARL – RDC,1,147
+482,Sylphe SARL – 1er étage,0,
+483,Sylphe SARL – 2e étage,0,
+484,Sylphe SARL – 3e étage,0,
+485,Sylphe SARL – 4e étage,0,
+486,Sylphe SARL – 5e étage,0,
+487,Sylphe SARL – 6e étage,0,
+488,Sylphe SARL – 7e étage,0,
+489,Sylphe SARL – 8e étage,0,
+490,Sylphe SARL – 9e étage,0,
+491,Sylphe SARL – 10e étage,1,35
+492,Centre Pokémon de Safrania,8,70|79|82|81|78|77|77|48
+493,Maison de M. Psy,1,35
+494,Ascenseur de la Sylphe,0,
+495,Route 8,0,
+496,Lavanville,0,
+497,Centre Pokémon de Lavanville,8,70|79|82|81|78|77|77|48
+498,Maison Pokémon de Lavanville,0,
+499,Maison du Spécialiste des Noms,0,
+500,Maison sud de Lavanville,0,
+501,Maison est de Lavanville,0,
+502,Tour Pokémon - RDC,0,
+503,Tour Pokémon - 1er étage,0,
+504,Tour Pokémon - 2e étage,0,
+505,Tour Pokémon - 3e étage,0,
+506,Tour Pokémon - 4e étage,0,
+507,Tour Pokémon - 5e étage,0,
+508,Tour Pokémon - 6e étage,0,
+509,Route 10,0,
+510,Centre Pokémon de la Route 10,8,70|79|82|81|78|77|77|48
+511,Centrale,0,
+512,Grotte - RDC,0,
+513,Grotte - SS1,0,
+514,Route 9,0,
+515,Route 6,0,
+518,Route 7,0,
+521,Route 11,0,
+522,Route 11 - Poste - RDC,0,
+523,Route 11 - Poste - Étage,0,
+524,Route 12,0,
+525,Maison du pêcheur de la Route 12,0,
+527,Route 13,0,
+530,Route 14,0,
+533,Route 15,0,
+536,Route 16,0,
+537,Maison de la Route 16,0,
+538,Poste de la Route 16,0,
+539,Route 17,0,
+542,Route 18,0,
+543,Poste de la Route 18,1,48
+545,Carmin sur Mer,0,
+546,Maison du pêcheur de Carmin,0,
+547,Centre Pokémon de Carmin,8,70|79|82|81|78|77|77|48
+548,Fan Club Pokémon de Carmin,0,
+549,Maison ouest de Carmin,0,
+550,Maison est de Carmin,0,
+551,Arène de Carmin,0,
+552,Maison du port de Carmin,0,
+575,Céladopole,0,
+576,Arène de Céladopole,0,
+577,Grand magasin – toit,0,
+578,Grand magasin – 4e étage,0,
+579,Grand magasin – 3e étage,0,
+580,Grand magasin – 2e étage,0,
+581,Grand magasin – 1er étage,0,
+582,Grand magasin – RDC,0,
+583,Ascenseur du grand magasin,0,
+584,Casino de Céladopole,0,
+585,Comptoir des lots,0,
+586,Repaire Rocket – SS1,0,
+587,Repaire Rocket – SS2,0,
+588,Repaire Rocket – SS3,0,
+589,Repaire Rocket – SS4,0,
+590,Ascenseur Rocket,0,
+591,Résidence – chambre du toit,0,
+592,Résidence – toit,0,
+593,Résidence – 2e étage,0,
+594,Résidence – 1er étage,0,
+595,Résidence – RDC,0,
+596,Centre Pokémon de Céladopole,8,70|79|82|81|78|77|77|48
+597,Restaurant de Céladopole,2,48|147
+598,Maison de Céladopole,1,48
+599,Hôtel de Céladopole,0,
+620,Parmanie,0,
+621,Arène de Parmanie,0,
+622,Maison du gardien de Parmanie,0,
+623,Portique de Parmanie,0,
+624,Bureau de Parmanie,0,
+625,Centre Pokémon de Parmanie,8,70|79|82|81|78|77|77|48
+626,Maison nord de Parmanie,0,
+627,Maison ouest de Parmanie,0,
+628,Maison sud de Parmanie,0,
+629,Maison de l’étang de Parmanie,0,
+640,Cave Taupiqueur - Entrée nord,0,
+641,Cave Taupiqueur - Galerie,0,
+642,Cave Taupiqueur - Entrée sud,0,
+650,Océane - Port de Carmin,0,
+651,Océane - Coursive 1F,0,
+652,Océane - Cabine 1F 1,0,
+653,Océane - Cabine 1F 2,0,
+654,Océane - Cabine 1F 3,0,
+655,Océane - Cabine 1F 4,0,
+656,Océane - Cabine 1F 5,0,
+657,Océane - Cabine 1F 6,0,
+658,Océane - Cabine 1F 7,0,
+659,Océane - Cuisine,0,
+660,Océane - Coursive B1F,0,
+661,Océane - Cabine B1F 1,0,
+662,Océane - Cabine B1F 2,0,
+663,Océane - Cabine B1F 3,0,
+664,Océane - Cabine B1F 4,0,
+665,Océane - Cabine B1F 5,0,
+666,Océane - Coursive 2F,0,
+667,Océane - Cabine 2F 1,0,
+668,Océane - Cabine 2F 2,0,
+669,Océane - Cabine 2F 3,0,
+670,Océane - Cabine 2F 4,0,
+671,Océane - Cabine 2F 5,0,
+672,Océane - Cabine 2F 6,0,
+673,Océane - Bureau du capitaine,0,
+674,Océane - Coursive 3F,0,
+675,Océane - Pont,0,
+680,Parc Safari - Centre,0,
+681,Parc Safari - Est,0,
+682,Parc Safari - Nord,0,
+683,Parc Safari - Ouest,0,
+684,Refuge centre du Parc Safari,0,
+685,Refuge est du Parc Safari,0,
+686,Refuge nord du Parc Safari,0,
+687,Refuge ouest du Parc Safari,0,
+688,Maison secrète du Parc Safari,0,
+700,Souterrain – Route 5,0,
+701,Souterrain 5–6,0,
+702,Souterrain – Route 6,0,
+704,Souterrain – Route 7,0,
+705,Souterrain – Route 8,0,
+706,Souterrain 7–8 – SS1,0,
+710,Poste de la Route 6,1,48
+712,Poste de la Route 7,1,48
+714,Poste de la Route 12 - RDC,0,
+715,Poste de la Route 12 - Étage,0,
+716,Poste de la Route 15 - RDC,1,147
+717,Poste de la Route 15 - Étage,0,
+718,Poste de la Route 16 - 1er étage,0,
+720,Poste de la Route 18 - Étage,0,
+722,Carmin – Salle de communication,0,
+723,Centre Pokémon – Communication,0,
+724,Salle de communication,0,
