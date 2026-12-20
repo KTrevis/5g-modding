@@ -84,17 +84,17 @@ Depuis la racine du dépôt, exécuter `python3 scenario/sprites/verifier.py`. A
 
 ## Créations de fans
 
-**Quatre portraits de combat et deux personnages de terrain sont documentés.** Ces résultats complètent les colonnes HGSS. Le relevé recense les publications et les crédits. Aucun fichier graphique n’a été intégré. Le rendu et les animations dans Noir restent à contrôler.
+**Les quatre rôles sans portrait HGSS ont des candidats. Sur le terrain, 15 des 16 apparitions sans équivalent HGSS ont désormais au moins une piste visuelle.** Ces résultats complètent les colonnes HGSS. Le relevé recense les publications et les crédits. Aucun fichier graphique n’a été intégré. Le rendu et les animations dans Noir restent à contrôler.
 
 | Rôle | Terrain | Portrait de combat |
 | --- | --- | --- |
-| [Olga](fans-conseil.md) | PurpleZaffre. Contrôler le style de la planche signalée sur Pokéngine. | Brumirage ou Kyledove. Autre piste en 80 × 80 chez duncapham. |
+| [Olga](fans-conseil.md) | PurpleZaffre, tenue classique et lunettes. | Brumirage ou Kyledove. Autre piste en 80 × 80 chez duncapham. |
 | [Agatha](fans-conseil.md) | PurpleZaffre, variante Let’s Go. | Flamejow en 80 × 80, Brumirage ou Kyledove. |
-| [Cuisiniers](fans-terrain.md) | 8 apparitions. Taiga propose un gérant de café. Le cuisinier du lot X/Y reste à confirmer. | Hors périmètre |
-| [Dompteurs](fans-terrain.md) | 5 apparitions. Aucune planche DS confirmée. | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
+| [Cuisiniers](fans-terrain.md) | 8 apparitions. Trois variantes, dont une à toque blanche. | Hors périmètre |
+| [Dompteurs](fans-terrain.md) | 5 apparitions. Habit de cirque rouge et cheveux verts. | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
 | [Vieil homme de Jadielle](fans-terrain.md) | 1 apparition. Pose allongée introuvable dans les sources vérifiées. | Démonstration de capture à traiter séparément |
-| Joueur de jeux d’argent | Voir les analogies du [catalogue Noir](bw.md). | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
+| Joueur de jeux d’argent | Kimono gris sur [Pokéngine](fans-terrain.md). | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
 
-Sur les 16 apparitions humaines sans équivalent HGSS retenu, les deux membres du Conseil ont une piste documentée. Les 14 autres apparitions concernent les cuisines, les dompteurs et la pose allongée. Un portrait de combat ne couvre ni les rotations ni la marche.
+Le [comparatif des huit planches](fans-terrain.md) distingue les variantes, les hauteurs visibles et les palettes. La seule apparition encore sans piste est le vieil homme allongé de Jadielle. Ces relevés concernent les lacunes HGSS. Ils ne valident pas les 91 analogies ni le rendu dans le moteur.
 
 Pour un même personnage, comparer le costume et les couleurs entre le terrain et le portrait. Les mentions FRLG et Let’s Go peuvent désigner le dessin du personnage. Vérifier séparément le style des pixels et la résolution de la planche. Toute reprise graphique 3G reste exclue.
