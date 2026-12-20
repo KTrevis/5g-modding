@@ -6,7 +6,9 @@
 
 ## Direction artistique
 
-- Choisir une représentation 4G ou 5G cohérente avec les personnages de Noir. Rouge Feu et Vert Feuille servent uniquement au placement. Exclure leurs sprites, y compris les versions simplement agrandies.
+**Le joueur conserve ses sprites natifs 5G.** Cette règle couvre la marche, la course, le vélo, le Surf et les vues de combat. Le joueur est exclu des recherches de sprites et des remplacements. Les deux lignes `SPRITE_RED` de la 1G concernent les adversaires de liaison du Colisée et du Centre Troc.
+
+- Pour les PNJ, choisir une représentation 4G ou 5G cohérente avec les personnages de Noir. Rouge Feu et Vert Feuille servent uniquement au placement. Exclure leurs sprites, y compris les versions simplement agrandies.
 - Si le personnage ou la pose manque, chercher une création de fan au style DS. Relever le lien d’origine, l’auteur, les conditions de réutilisation et le crédit demandé.
 - Comparer à l’échelle native la hauteur du personnage, les proportions, les contours, les ombres et la palette. Pour un personnage mobile, vérifier les quatre directions et la marche. Évaluer le portrait de combat séparément.
 - Les correspondances de cet inventaire décrivent une identité ou un rôle. La validation graphique exige une comparaison en jeu.
@@ -72,17 +74,19 @@ Pour un personnage nommé, consulter d’abord le rôle dans [le relevé par app
 
 Depuis la racine du dépôt, exécuter `python3 scenario/sprites/verifier.py`. Avec une copie locale de [pokeheartgold à la révision auditée](https://github.com/pret/pokeheartgold/tree/da82c9d3c31ead534cc587721d8ab383fc608006), ajouter `--hgss /chemin/vers/pokeheartgold` pour contrôler aussi les constantes et les 76 fichiers témoins. Ces contrôles portent sur les données et les références. Ils ne testent pas le rendu dans le jeu.
 
-## Recherches restantes
+## Créations de fans
 
-Les 16 apparitions humaines sans équivalent HGSS retenu se répartissent entre cinq rôles. Le tableau inclut aussi le portrait du joueur de jeux d’argent, dont le terrain dispose déjà de pistes.
+**Quatre portraits de combat et deux personnages de terrain sont documentés.** Ces résultats complètent les colonnes HGSS. Le relevé recense les publications et les crédits. Aucun fichier graphique n’a été intégré. Le rendu et les animations dans Noir restent à contrôler.
 
 | Rôle | Terrain | Portrait de combat |
 | --- | --- | --- |
-| Olga | 1 apparition, identité à trouver | À trouver |
-| Agatha | 1 apparition, identité à trouver | À trouver |
-| Cuisiniers | 8 apparitions. Les codes 65 et 66 de Noir sont des analogies à examiner. | Hors périmètre |
-| Dompteurs | 5 apparitions. Chercher une tenue identifiable. | À trouver |
-| Vieil homme de Jadielle | 1 apparition. Vérifier la pose allongée et sa cohérence avec la pose debout. | Démonstration de capture à traiter séparément |
-| Joueur de jeux d’argent | Voir les analogies du [catalogue Noir](bw.md). | À trouver |
+| [Olga](fans-conseil.md) | PurpleZaffre. Contrôler le style de la planche signalée sur Pokéngine. | Brumirage ou Kyledove. Autre piste en 80 × 80 chez duncapham. |
+| [Agatha](fans-conseil.md) | PurpleZaffre, variante Let’s Go. | Flamejow en 80 × 80, Brumirage ou Kyledove. |
+| [Cuisiniers](fans-terrain.md) | 8 apparitions. Taiga propose un gérant de café. Le cuisinier du lot X/Y reste à confirmer. | Hors périmètre |
+| [Dompteurs](fans-terrain.md) | 5 apparitions. Aucune planche DS confirmée. | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
+| [Vieil homme de Jadielle](fans-terrain.md) | 1 apparition. Pose allongée introuvable dans les sources vérifiées. | Démonstration de capture à traiter séparément |
+| Joueur de jeux d’argent | Voir les analogies du [catalogue Noir](bw.md). | [Kyledove ou duncapham](fans-combat.md), formats et conditions distincts |
 
-Ces recherches restent ouvertes. Aucun sprite de fan supplémentaire n’a été validé dans cet audit.
+Sur les 16 apparitions humaines sans équivalent HGSS retenu, les deux membres du Conseil ont une piste documentée. Les 14 autres apparitions concernent les cuisines, les dompteurs et la pose allongée. Un portrait de combat ne couvre ni les rotations ni la marche.
+
+Pour un même personnage, comparer le costume et les couleurs entre le terrain et le portrait. Les mentions FRLG et Let’s Go peuvent désigner le dessin du personnage. Vérifier séparément le style des pixels et la résolution de la planche. Toute reprise graphique 3G reste exclue.
