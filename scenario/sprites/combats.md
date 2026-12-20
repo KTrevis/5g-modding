@@ -2,6 +2,8 @@
 
 [Retour à l’inventaire](README.md) · [106 entrées de la table Noir](combat-bw.csv)
 
+Les [quatre choix de portraits de face](README.md#créations-de-fans) concernent les classes 1G 17, 22, 44 et 46. Ils sont indépendants des correspondances HGSS et des sprites de terrain.
+
 Un identifiant de classe décrit le combat. Il ne désigne ni un sprite de terrain ni directement un fichier graphique. Les colonnes HGSS donnent la classe et un exemple de dresseur qui l’utilise. Les candidats Noir sont des pistes par métier ou par rôle. Les numéros restent propres à chaque jeu.
 
 La colonne « Décl. » compte les objets qui déclarent directement `OPP_*`. Les combats déclenchés par script, notamment les variantes de Blue, ne se déduisent pas de ce seul nombre. Voir [l’audit des équipes](../audit-lua/combats.md).

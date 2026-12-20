@@ -2,7 +2,14 @@
 
 [Inventaire](README.md) · [Classes de combat](combats.md)
 
-**Deux candidats par rôle.** Les fiches Pokéngine indiquent explicitement un usage externe avec crédit. Les créations de duncapham ont le format 80 × 80 et une référence stylistique HGSS documentée. Aucun des quatre portraits n’a été validé en jeu.
+**Portraits de face retenus pour le combat**
+
+- Dompteur en habit de cirque rouge de Kyledove, fiche `014esteg`.
+- Parieur assis en bleu de duncapham, publication `679042050`. Le héros contrôlé conserve ses sprites 5G.
+
+## Sources et variantes étudiées
+
+Les fiches Pokéngine indiquent explicitement un usage externe avec crédit. Les créations de duncapham ont le format 80 × 80 et une référence stylistique HGSS documentée. Aucun des quatre portraits n’a été validé en jeu.
 
 | Rôle 1G | Portrait de Kyledove sur Pokéngine | Publication individuelle de duncapham |
 | --- | --- | --- |
