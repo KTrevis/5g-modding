@@ -89,7 +89,38 @@ struct RingRoad {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct GrassEncounters {
+    rate: u8,
+    slots: [(u16, u8, u8); 12],
+}
+
+impl GrassEncounters {
+    // One EncountRow for all seasons. Other encounter methods stay disabled.
+    fn encode(&self) -> Result<[u8; 232]> {
+        if !(1..=100).contains(&self.rate) {
+            return Err("Taux de rencontre hors limites (1 à 100)".into());
+        }
+        let mut row = [0; 232];
+        row[0] = self.rate;
+        for (slot, (species, min, max)) in row[8..].chunks_exact_mut(4).zip(self.slots) {
+            if !(1..=649).contains(&species) || min == 0 || min > max || max > 100 {
+                return Err(format!(
+                    "Rencontre invalide : espèce {species}, niveaux {min} à {max}"
+                )
+                .into());
+            }
+            slot[..2].copy_from_slice(&species.to_le_bytes());
+            slot[2..].copy_from_slice(&[min, max]);
+        }
+        Ok(row)
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Plan {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grass_encounters: Option<GrassEncounters>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ring_road: Option<RingRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -568,6 +599,7 @@ impl Plan {
         rows[0].fill(Cell::Auto(Blocked));
         rows[31].fill(Cell::Auto(Blocked));
         Self {
+            grass_encounters: None,
             camera: None,
             ring_road: None,
             mall: None,
@@ -594,6 +626,9 @@ impl Plan {
     }
 
     fn validate(&self) -> Result<Vec<bool>> {
+        if let Some(grass) = &self.grass_encounters {
+            grass.encode()?;
+        }
         if self.forest_edges
             && (self.room.is_some()
                 || self.rows.len() != 32
@@ -1316,6 +1351,7 @@ fn compile(
     let first_name = u16::from_le_bytes(bank[2..4].try_into()?) as usize;
     let mut names = BTreeMap::new();
     let mut zones = Vec::new();
+    let mut next_encounter = b.base_archive(126)?.len();
     let mut next_camera = b.base_archive(108)?.len();
     let mut orbit_setting = 0;
     if plans.values().any(|plan| plan.camera.is_some()) {
@@ -1366,6 +1402,11 @@ fn compile(
             }
         } else {
             header[30..32].copy_from_slice(&0xcc40u16.to_le_bytes());
+        }
+        if let Some(grass) = &plan.grass_encounters {
+            header[20..22].copy_from_slice(&u16::try_from(next_encounter)?.to_le_bytes());
+            project.write_member(126, next_encounter, &grass.encode()?)?;
+            next_encounter += 1;
         }
         if let Some(camera) = &plan.camera {
             let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
@@ -2293,6 +2334,27 @@ mod tests {
         }
         plans.get_mut(&514).unwrap().west_trees.push(17);
         assert!(layouts(&plans, &collisions).is_err());
+    }
+
+    #[test]
+    fn route_one_has_only_normal_grass_encounters() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let plans = read_plans(&root).unwrap();
+        let grass = plans[&429].grass_encounters.as_ref().unwrap();
+        let row = grass.encode().unwrap();
+        assert_eq!(&row[..8], &[10, 0, 0, 0, 0, 0, 0, 0]);
+        for pair in row[8..56].chunks_exact(8) {
+            assert_eq!(pair[0..2], [16, 0]);
+            assert_eq!(pair[4..6], [19, 0]);
+            assert_eq!(pair[2..4], pair[6..8]);
+        }
+        assert!(row[56..].iter().all(|&b| b == 0));
+        let mut invalid = GrassEncounters {
+            rate: 10,
+            slots: grass.slots,
+        };
+        invalid.slots[0] = (16, 5, 2);
+        assert!(invalid.encode().is_err());
     }
 
     #[test]
