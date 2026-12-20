@@ -1850,7 +1850,21 @@ def main(argv=None) -> int:
                     line = f"frontMmdl = FIELD_EVENT_CHECK_Search{mode}FrontMmdl(&input, fieldMap);"
                     source = _need(source, line, line + """
         if (frontMmdl && eidos_npc_interact(input.zoneId, FLDMMDL_GetObjId(frontMmdl))) return 0;""")
+                # Give native people priority, then check the exact cell which
+                # would be searched for a sign. Rail positions are not grid cells.
+                line = "scriptId = EVENTDATA_SYSTEM_SearchBgEventScriptIdTalk("
+                source = _need(source, line, """if (eidos_tile_interact(input.zoneId, frontPos.x >> 16, frontPos.y >> 16,
+                                frontPos.z >> 16, facing)) return 0;
+        """ + line)
+                source = "extern int eidos_tile_interact(int, int, int, int, unsigned);\n" + source
                 source = "extern int eidos_npc_interact(int, unsigned);\n" + source
+            if spath.endswith("/ov010/fldmmdl_move.c"):
+                # Add a solid cell to the normal map checks. Never remove a
+                # native obstruction, even if a mod opens its own barrier.
+                line = "    return failMask;"
+                source = _need(source, line, """    if (eidos_tile_blocked(gridX, (s16)gridZ)) failMask |= 2;
+""" + line)
+                source = "extern int eidos_tile_blocked(int, int);\n" + source
             if spath.endswith("/ov093/btl_msg.c"):
                 # Duel names come from the trainer slot, like link battles,
                 # instead of a fixed name indexed by the ROM trainer ID.

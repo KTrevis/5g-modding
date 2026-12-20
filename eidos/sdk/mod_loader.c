@@ -325,6 +325,8 @@ typedef struct BwModLoaderMod {
     char          lua_path[BW_MOD_LOADER_PATH_MAX];
     u64           lua_generation;
     char         *journal;
+    u32           choice_ticket;
+    int           choice_result;
     char          root[BW_MOD_LOADER_PATH_MAX];   /* the mod's folder (v6: its memory layer) */
     void         *manifest;   /* the manifest record (the loader keeps it) */
     void         *library;     /* the handle: HMODULE or a dlopen handle */
@@ -1120,13 +1122,43 @@ const char *bw_lua_journal(u32 slot)
     return slot < BW_MOD_LOADER_MAX ? g_mods[slot].journal : NULL;
 }
 
+static void lua_choice_done(void *user, u32 ticket, u32 tag, int answer)
+{
+    BwModLoaderMod *m = user;
+    (void)tag;
+    if (m->choice_ticket == ticket) m->choice_result = answer;
+}
+
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
+    case LUA_CHOOSE: {
+        extern int bw_lua_field_ready(void);
+        if (!bw_lua_field_ready() || (u64)r->args[0] > LUA_TEXT_CAP ||
+            (u64)r->args[1] > 32 ||
+            bw_mod_message_choose(m->ns, bytes, (u32)r->args[0], (u32)r->args[1],
+                                  lua_choice_done, m, &m->choice_ticket)) return 0;
+        m->choice_result = -1;
+        r->result = m->choice_ticket;
+        return 1;
+    }
+    case LUA_TAKE_CHOICE:
+        if (!m->choice_ticket || m->choice_ticket != r->args[0] || m->choice_result < 0) return 0;
+        r->result = m->choice_result;
+        m->choice_ticket = 0;
+        return 1;
     case LUA_STARTER_OPEN:
     case LUA_STARTER_RESULT: {
         extern int bw_lua_starter(u32 owner, int open);
         r->result = bw_lua_starter(m->slot, id == LUA_STARTER_OPEN);
+        return 1;
+    }
+    case LUA_WILD_BATTLE: {
+        extern int bw_lua_wild_battle(u16 species, u8 level);
+        if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
+            r->args[1] < 1 || r->args[1] > 100)
+            return 0;
+        r->result = bw_lua_wild_battle((u16)r->args[0], (u8)r->args[1]);
         return 1;
     }
     case LUA_TRAINER_DUEL: {
@@ -1195,11 +1227,13 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_item_remove((u16)r->args[0], (u16)r->args[1]);
         return 1;
     }
+    case LUA_GIFT:
     case LUA_PARTY_ADD: {
+        extern int bw_lua_gift(u16 species, u16 level);
         extern int bw_lua_party_add(u16 species, u16 level);
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
             r->args[1] < 1 || r->args[1] > 100) return 0;
-        r->result = bw_lua_party_add((u16)r->args[0], (u16)r->args[1]);
+        r->result = (id == LUA_GIFT ? bw_lua_gift : bw_lua_party_add)((u16)r->args[0], (u16)r->args[1]);
         return 1;
     }
     case LUA_ACTORS_CLEAR:

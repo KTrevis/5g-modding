@@ -1,17 +1,30 @@
 # Couverture de l’API Lua pour Kanto
 
-**La couverture complète du scénario reste à démontrer.** Le SDK suffit pour les dialogues simples, le oui/non, les déplacements ordinaires, les objets et une partie des combats. Il manque des commandes Lua directes pour plusieurs interactions. Avant d’ajouter une commande, vérifier si le compilateur peut produire l’événement attendu ou si un script 5G accessible fournit déjà l’action et son résultat.
+**Les extensions prioritaires sont disponibles.** Voir le [guide des quêtes](../../eidos/docs/lua-quests.md), les [types LuaLS](../../eidos/sdk/lua/types) et les [tests sur sauvegarde de démo](../../eidos/tests/lua_extensions.py). L’ABI publique reste en version 7.
+
+| Domaine | API ajoutée ou corrigée | Vérification sur le jeu de bureau en zone 391 |
+| --- | --- | --- |
+| Menus et clavier | `Q.choose`, `Q.textInput`, `Mod.Game.Choose`, `TakeChoice`, `TextInput` | Deuxième ligne sélectionnée, annulation par B, saisie de A |
+| Équipe et PC | `Mod.Game.GivePokemon`, `Q.choosePokemon` | Six dons dans l’équipe puis un au PC, lecture de la boîte et du Pokédex, sélection dans l’équipe |
+| Boutique | `Q.shop` | Achat d’un lot de deux objets, vérification du sac et du solde |
+| Combat | `Mod.Game.StartWildBattle`, `Q.wildBattle` | Rencontre imposée, victoire et retour au terrain |
+| Terrain | `map:onInteract`, `npc:sightDistance`, `Mod.Game.SetTileBlocked` | Interaction sur la case visée, vue à deux cases, obstacle qui bloque la vue et le déplacement, retrait |
+| Progression | `obtainBadge` | Quête terminée après attribution du badge par le même mod |
+
+**Limites.** La saisie renvoie le texte au script. Le renommage reste à traiter. Les menus permettent une boutique simple et la sélection dans une boîte. Ils ne reproduisent pas les interfaces natives complètes de vente, du PC ou d’échange. Les obstacles ajoutés ne modifient ni les murs natifs ni le rendu. Les règles du Safari, de la Pension et de la fin de Ligue restent à examiner séparément. Les tests de la zone 391 ne valident pas les 223 cartes importées.
 
 Audit du 20 décembre 2026 sur `aed4e24b8`. Voir le [parcours](../progression.md), les [interactions partagées](../interactions-partagees.md) et les [essais de sauvegarde du premier audit](../audit-eidos.md).
 
 ## Périmètre vérifié
 
 - [Index des 223 cartes](cartes.md). Chaque carte source a une ligne et un lien vers sa fiche. Les trois analyses relèvent des besoins sur 223 cartes pour le terrain, 145 pour les combats et les Pokémon, 221 pour les services. Les catégories se recoupent.
-- [Inventaire v7](api-v7.md). Les 49 entrées d’état et 83 services publics sont classés individuellement. Sur les 83 services, 10 ont un appel direct, 5 une adaptation, 11 une fonction voisine et 57 aucune liaison identifiée. Plusieurs concernent le réseau ou d’autres usages hors scénario.
-- [Contrôle du SDK](verifier.py). Le chargeur expose 71 fonctions dans `Mod.Game` et accepte les 83 noms d’événements. Un abonnement valide ne garantit ni l’émission sur une carte importée, ni la possibilité de provoquer l’action.
-- [Essais de chargement et de reprise](runtime.md). Les mesures synthétiques isolent les limites du SDK. Les essais en jeu ont utilisé un exécutable de bureau existant sur des données de test. Aucune partie complète n’a été exécutée.
+- [Inventaire v7](api-v7.md). Les 49 entrées d’état et 83 services publics sont classés individuellement. Sur les 83 services, 10 ont un appel direct, 6 une adaptation, 11 une fonction voisine et 56 aucune liaison identifiée. Plusieurs concernent le réseau ou d’autres usages hors scénario.
+- [Contrôle du SDK](verifier.py). Le chargeur expose 77 fonctions dans `Mod.Game` et accepte les 83 noms d’événements. Un abonnement valide ne garantit ni l’émission sur une carte importée, ni la possibilité de provoquer l’action.
+- [Essais de chargement et de reprise](runtime.md). Les mesures synthétiques isolent les limites du SDK. Les extensions ont été testées avec une nouvelle compilation de bureau sur des copies de la sauvegarde de démo. Aucune partie complète n’a été exécutée.
 
-## Décisions par priorité
+## Décisions initiales par priorité
+
+Cette grille et les trois rapports thématiques décrivent l’état avant extension. Le tableau en tête de page indique les changements vérifiés depuis.
 
 | Priorité et besoin | Couche à traiter | Essai qui tranche |
 | --- | --- | --- |
@@ -26,8 +39,20 @@ Audit du 20 décembre 2026 sur `aed4e24b8`. Voir le [parcours](../progression.md
 
 P0 désigne les essais à réaliser avant de généraliser les scripts. P1 désigne les essais à terminer avant les zones concernées. Pour chaque essai via `RunScript`, relever l’identifiant, le contexte, le ticket, la fin du script et le résultat métier. Une commande acceptée peut se terminer sans l’effet attendu.
 
-## Faut-il relever la limite de 32 fichiers ?
+## Chargement des modules
 
-**Oui, elle est modifiable dans Eidos.** Le tableau de surveillance est fixe. Le motif historique du choix de 32 reste inconnu. Pour le prochain lot, regrouper les scripts par domaine et conserver les dialogues anglais dans le catalogue. Le test charge 223 cartes et 918 références de PNJ dans un même mod.
+Le [chargeur](runtime.md) accepte maintenant 512 fichiers par mod et les sous-dossiers. Les essais à 512 et 513 fichiers vérifient la limite. Le test charge aussi 223 cartes et 918 références de PNJ dans un même mod.
 
 Deux autres limites ont été reproduites indépendamment. Avec ces références, 223 quêtes minimales passent et 322 dépassent le budget d’instructions. Un journal synthétique de 223 entrées atteint 69 118 octets pour 65 536 disponibles. Ces nombres dépendent du contenu. Réserver le journal aux quêtes utiles au joueur et conserver les victoires ordinaires dans l’état du mod. Voir les [mesures et commandes de reproduction](runtime.md).
+
+## Rejouer les essais
+
+Depuis la racine, utiliser une sauvegarde de démo en zone 391 avec équipe et première boîte vides, sans premier badge. Le test copie la sauvegarde dans un profil temporaire distinct pour chaque scénario. Les touches sont programmées pour le clavier anglais et la position initiale de cette démo.
+
+```sh
+python3 eidos/tests/lua_extensions.py \
+  --game "$(python3 eidos/tools/play_build.py)" \
+  --save "$SAVE" --data "$DATA"
+```
+
+Les marqueurs attendus sont `menu-ok`, `shop-ok`, `input-ok`, `terrain-ok` et `wild-ok`. Le stockage plein est simulé dans [le test du service de don](../../eidos/sdk/lua/test_wild.c). Les [tests du registre](../../eidos/tests/quest_registry.lua) couvrent aussi le remboursement, une référence périmée et la sauvegarde de l’état initial du badge.

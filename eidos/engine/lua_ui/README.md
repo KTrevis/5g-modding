@@ -133,10 +133,12 @@ end)
   falling back to the key.
 - Mod.Session copies string-keyed booleans, numbers and strings across
   reloads. It is cleared on unload. Use Mod.Storage for persistent data.
-- Use require during initialization with a bare module name containing
-  letters, digits, underscores or hyphens. Only direct children of the
-  mod folder are accepted. Modules must be text Lua, up to 64 KiB each
-  and 32 files including the entry. Changes to manifests require a mod reload.
+- Use `require("maps.route")` during initialization for `maps/route.lua`.
+  Names have up to 120 ASCII characters. Separate nonempty parts with dots.
+  Each part accepts letters, digits, underscores and hyphens. Do not use
+  symlinks. The loader accepts up to 512 text Lua files including the entry,
+  each up to 64 KiB. It polls up to 32 files every 12 ticks in rotation.
+  Changes to manifests require a mod reload.
 - Use trusted local scripts. The runtime provides Lua's basic functions
   except load, loadfile, dofile, pcall, xpcall, collectgarbage and metatable
   access. It also provides math, string, table, utf8 and coroutine.
@@ -234,6 +236,15 @@ end)
 - `Game.OpenStarterCase()` opens the case on the idle field, skipping the gift letter.
   Set the three species in `starter.choices`. Poll `Game.TakeStarterChoice()`
   until it returns the selected slot (1–3) once. Award the Pokémon separately.
+- `Game.StartWildBattle(species, level)` queues one native wild encounter
+  on the idle field. Use a positive integer species ID (u16) and integer level
+  1–100. Invalid arguments raise an error. The call returns false for a
+  species above the configured limit (default 649), when unavailable, busy,
+  or no party member can battle. Register `battle.end` before requesting
+  the battle. Track an accepted request and read `event.outcome` when
+  `event.wild == 1` (`Game.OUTCOME_WIN`, `OUTCOME_LOSS`, `OUTCOME_FLED`,
+  `OUTCOME_CAUGHT` or `OUTCOME_DRAW`). Wait for `Game.FieldReady()` before
+  starting another scene. Defeat uses the ordinary whiteout sequence.
 - `Game.StartTrainerDuel(id, name, class?)` queues a single trainer encounter
   using a valid trainer row and optional class override. Use `battle.trainer_mon`
   to change its party. After `battle.end` both outcomes return to the field

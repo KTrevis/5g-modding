@@ -958,6 +958,8 @@ void bw_mod_avatar_set_game_data(void *game_data)
 
 #ifdef EIDOS_LUA
 #include "lua/actors.inc"
+#else
+int eidos_tile_blocked(int x, int z) { (void)x; (void)z; return 0; }
 #endif
 
 /*

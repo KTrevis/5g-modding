@@ -12,12 +12,15 @@ enum {
     LUA_TRAINER_DUEL = -23, LUA_HEAL_PARTY = -24, LUA_FIELD_READY = -25,
     LUA_GIVE_POKEDEX = -26, LUA_ITEM_REMOVE = -27, LUA_SHOW_REWARD = -28,
     LUA_JOURNAL = -29, LUA_DEX_REGIONS = -30,
+    LUA_WILD_BATTLE = -31,
+    LUA_TEXT_INPUT = -32, LUA_CHOOSE = -33, LUA_TAKE_CHOICE = -34,
+    LUA_GIFT = -40,
     LUA_TEXT_CAP = 513
 };
 enum {
     ACTOR_SPAWN, ACTOR_NATIVE, ACTOR_NEXT, ACTOR_READ, ACTOR_STEP,
     ACTOR_FACE, ACTOR_TELEPORT, ACTOR_STOP, ACTOR_DESPAWN, ACTOR_DESPAWN_NATIVE, ACTOR_PLAYER_IDLE,
-    ACTOR_LOOKUP, ACTOR_SCENE
+    ACTOR_LOOKUP, ACTOR_SCENE, ACTOR_SIGHT, ACTOR_BARRIER
 };
 enum { ACTOR_OK, ACTOR_BLOCKED, ACTOR_BUSY, ACTOR_STALE, ACTOR_FULL, ACTOR_MOVING };
 typedef struct {
@@ -31,8 +34,8 @@ typedef struct {
 } BwLuaRequest;
 
 int bw_lua_service(u32 slot, int id, BwLuaRequest *request, char *bytes);
-/* Internal bridge messages reuse the read-only NPC payload, outside the mod ABI. */
-enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT };
+/* Internal bridge messages reuse the read-only NPC and step layouts. */
+enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT, LUA_TILE_INTERACT };
 /* A NULL payload queries the number of interested mods. */
 int bw_lua_event(u32 kind, BwEvent *event);
 int bw_lua_script(u32 vm, BwScriptCommand *cmd);

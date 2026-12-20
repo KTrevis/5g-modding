@@ -56,6 +56,11 @@ function game.TakeStarterChoice()
     local choice = sdk.StarterResult()
     if choice and choice > 0 then return choice end
 end
+function game.StartWildBattle(species, level)
+    assert(math.type(species) == "integer" and species >= 1, "expected a positive species ID")
+    assert(math.type(level) == "integer" and level >= 1 and level <= 100, "expected level 1..100")
+    return sdk.WildBattle(species, level) == 1
+end
 function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
 function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end
 function game.GivePokedex() return sdk.GivePokedex() == 1 end
@@ -63,6 +68,13 @@ function game.HealParty() return sdk.HealParty() == 1 end
 
 function game.AddPartyMember(species, level)
     return sdk.PartyAdd(species, level) == 1
+end
+
+function game.GivePokemon(species, level)
+    local result = sdk.Gift(species, level)
+    if result == 1 then return "party" end
+    if result == 2 then return "box" end
+    return nil
 end
 
 function game.GetPartyMember(slot)
@@ -147,6 +159,13 @@ function game.GetItem(id) return record(id, sdk.ItemValue, {pocket = 5}) end
 function game.HoldDirections(direction) sdk.HoldDpad(direction) end
 function game.ShowMessage(text) return sdk.Message(text) == 0 end
 function game.Ask(text, tag) return sdk.ConfirmAsk(text, tag) end
+function game.TextInput(title, limit, kind)
+    return sdk.TextInput(title, limit or 10, kind or 0)
+end
+function game.Choose(prompt, options, cursor)
+    return sdk.Choose(prompt, options, cursor or 1)
+end
+function game.TakeChoice(ticket) return sdk.TakeChoice(ticket) end
 
 local function integer(n, min, max, label)
     if math.type(n) ~= "integer" or n < min or n > max then
@@ -436,7 +455,23 @@ local function update(reset)
 end
 
 local PLAYER_IDLE, LOOKUP, SCENE = 10, 11, 12
+local SIGHT, BARRIER = 13, 14
+function game.SetTileBlocked(x, z, blocked)
+    integer(x, 0, 32767, "x")
+    integer(z, 0, 32767, "z")
+    assert(type(blocked) == "boolean", "expected blocked boolean")
+    local status = sdk.Actor(BARRIER, blocked and 1 or 0, 0, 0, x, z)
+    return status == OK, reasons[status]
+end
+
 local field = {}
+function field.sight(id, range, dir)
+    local status, distance = sdk.Actor(SIGHT, id, integer(range, 1, 255, "sight range"),
+        dir == nil and 4 or integer(dir, 0, 3, "direction"))
+    if status == OK then return distance end
+    if status == 1 then return nil, "unseen" end
+    return nil, status == STALE and "absent" or "unavailable"
+end
 function field.playerIdle() return sdk.Actor(PLAYER_IDLE) == OK end
 function field.position(id)
     local status, _, _, dir, x, y, z = sdk.Actor(LOOKUP, id)

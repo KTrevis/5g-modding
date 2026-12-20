@@ -113,7 +113,8 @@ enum {
 
 typedef struct BwModAsk {
     u8            state;
-    u8            yes;
+    u8            answer;
+    BwModChoice   choice;
     u32           ticket;
     u32           tag;
     u32           order;    /* when it was answered: delivery in that order */
@@ -397,7 +398,7 @@ int bw_mod_message_pump(void)
     if (msg.kind == (u8)BW_MOD_MESSAGE_CONFIRM) {
         int answer = 0;
 
-        if (g_sink->ask != NULL) {
+        if (g_sink->ask != NULL && !bw_mod_message_choice(msg.ticket)) {
             answer = g_sink->ask(msg.units, msg.count);
         }
         if (msg.ticket != 0u) {
@@ -553,20 +554,48 @@ int bw_mod_message_ask_as(const char *ns, const char *text, u32 tag, BwModAnswer
     return 0;
 }
 
-void bw_mod_message_answered(u32 ticket, int yes)
+static BwModAsk *waiting_question(u32 ticket)
 {
-    u32 i;
-
-    for (i = 0u; i < BW_MOD_MESSAGE_ASK_MAX; i++) {
+    for (u32 i = 0; i < BW_MOD_MESSAGE_ASK_MAX; ++i) {
         BwModAsk *a = &g_asks[i];
-
-        if (a->state == ASK_WAITING && a->ticket == ticket) {
-            a->state = ASK_ANSWERED;
-            a->yes = yes != 0 ? 1u : 0u;
-            a->order = ++g_answer_order;
-            return;
-        }
+        if (a->state == ASK_WAITING && a->ticket == ticket) return a;
     }
+    return NULL;
+}
+
+int bw_mod_message_choose(const char *ns, const char *data, u32 size, u32 cursor,
+                          BwModAnswerFn fn, void *user, u32 *ticket)
+{
+    BwModChoice choice = {0};
+    if (!ticket || !data || !size || size > sizeof choice.labels || data[size-1] ||
+        bw_mod_message_units(data) > BW_MOD_MESSAGE_MAX_UNITS) return -1;
+    const char *labels = data + strlen(data) + 1;
+    for (const char *p = labels; p < data + size; p += strlen(p) + 1) {
+        if (!*p || strpbrk(p, "\r\n") || bw_mod_message_units(p) > BW_MOD_MESSAGE_MAX_UNITS ||
+            ++choice.count > 32) return -1;
+    }
+    if (!cursor || cursor > choice.count) return -1;
+    choice.cursor = cursor;
+    memcpy(choice.labels, labels, (size_t)(data + size - labels));
+    if (bw_mod_message_ask_as(ns, data, 0, fn, user, ticket)) return -1;
+    waiting_question(*ticket)->choice = choice;
+    return 0;
+}
+
+const BwModChoice *bw_mod_message_choice(u32 ticket)
+{
+    BwModAsk *a = waiting_question(ticket);
+    return a && a->choice.count ? &a->choice : NULL;
+}
+
+void bw_mod_message_answered(u32 ticket, int answer)
+{
+    BwModAsk *a = waiting_question(ticket);
+    if (!a) return;
+    a->state = ASK_ANSWERED;
+    if (a->choice.count) a->answer = (u32)answer <= a->choice.count ? (u8)answer : 0;
+    else a->answer = answer != 0;
+    a->order = ++g_answer_order;
 }
 
 void bw_mod_message_deliver(void)
@@ -590,12 +619,16 @@ void bw_mod_message_deliver(void)
         done = *next;
         memset(next, 0, sizeof(*next));
         if (getenv("EIDOS_MOD_MESSAGE_LOG") != NULL) {
-            fprintf(stderr, "eidos: mod question %u answered %s\n",
-                    (unsigned int)done.ticket, done.yes ? "yes" : "no");
+            if (done.choice.count)
+                fprintf(stderr, "eidos: mod list %u selected %u\n",
+                        (unsigned int)done.ticket, (unsigned int)done.answer);
+            else
+                fprintf(stderr, "eidos: mod question %u answered %s\n",
+                        (unsigned int)done.ticket, done.answer ? "yes" : "no");
         }
         g_answer_owner = done.ns;
         if (done.fn != NULL) {
-            done.fn(done.user, done.ticket, done.tag, done.yes);
+            done.fn(done.user, done.ticket, done.tag, done.answer);
         }
         g_answer_owner = "";
     }

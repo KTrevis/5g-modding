@@ -60,6 +60,12 @@ static int ask(const char *text, u32 tag, u32 *ticket)
     asked++;
     return 0;
 }
+static int text_input(const char *title, u32 limit, u32 kind, u32 *ticket)
+{
+    CHECK(!strcmp(title, "Name?") && limit == 10 && kind == 0);
+    *ticket = 32;
+    return 0;
+}
 static s32 count(u16 id) { CHECK(id == 4); return (s32)quantity; }
 static int add(u16 id, u16 n) { CHECK(id == 4); quantity += n; return 0; }
 static int data(u16 id, u32 field, u32 *out) { *out = id + field; return 0; }
@@ -79,7 +85,7 @@ static const BwModState state = {
     .mon_release = release, .money = cash, .money_set = pay, .player_pos = pos,
     .item_count = count, .item_add = add, .species_value = data, .move_value = data, .item_value = data
 };
-static const BwModServices services = {.player_name = name, .message = message, .confirm_ask = ask};
+static const BwModServices services = {.player_name = name, .message = message, .confirm_ask = ask, .text_input = text_input};
 
 int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
 {
@@ -87,6 +93,16 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_CHOOSE: {
+        static const char data[] = "Floor?\0B1\0F1\0F2";
+        CHECK(r->args[0] == sizeof data && r->args[1] == 2 && !memcmp(data, bytes, sizeof data));
+        r->result = 33;
+        return 1;
+    }
+    case LUA_TAKE_CHOICE:
+        CHECK(r->args[0] == 33);
+        r->result = 3;
+        return 1;
     case LUA_DEX_REGIONS:
         CHECK(r->args[0] == 12 && !memcmp(bytes, "kanto\0unova", 12));
         r->result = 1;
@@ -129,6 +145,10 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = r->args[1] > 0 && r->args[1] <= quantity;
         if (r->result) quantity -= r->args[1];
         return 1;
+    case LUA_GIFT:
+        CHECK(r->args[0] == 25);
+        r->result = r->args[1] == 20 ? 1 : r->args[1] == 21 ? 2 : 0;
+        return 1;
     case LUA_PARTY_ADD:
         CHECK(r->args[0] == 25 && r->args[1] == 20);
         r->result = 1;
@@ -145,6 +165,10 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_HOLD_DPAD:
         CHECK(r->args[0] == (holds == 0 ? 4 : 0));
         holds++;
+        return 1;
+    case LUA_WILD_BATTLE:
+        CHECK(!bytes && r->args[0] == 649 && (r->args[1] == 100 || r->args[1] == 1));
+        r->result = r->args[1] == 100;
         return 1;
     case LUA_TRAINER_DUEL:
         CHECK(r->args[0] == 5 && !strcmp(bytes, "Blue"));
@@ -163,6 +187,18 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
+        if (op == ACTOR_SIGHT) {
+            CHECK(k == 12 && r->args[2] == 6);
+            CHECK(r->args[3] == 4 || r->args[3] == 2);
+            r->result = r->args[3] == 2 ? ACTOR_BLOCKED : ACTOR_OK;
+            r->args[1] = 6;
+            return 1;
+        }
+        if (op == ACTOR_BARRIER) {
+            CHECK(r->position[0] == 9 && r->position[2] == 4);
+            r->result = k ? ACTOR_FULL : ACTOR_OK;
+            return 1;
+        }
         if (op == ACTOR_LOOKUP) {
             CHECK(k == 12);
             r->result = field_busy ? ACTOR_BUSY : empty_zone ? ACTOR_STALE : ACTOR_OK;
@@ -260,6 +296,8 @@ int main(void)
           "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty() and Game.GivePokedex())\n"
           "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
+          "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
+          "  assert(Game.GivePokemon(25, 22) == nil)\n"
           "  assert(Game.AddPartyMember(25, 20))\n"
           "  mon.level = 50; mon.hp = 17; p.money = 5000\n"
           "  assert(mon.level == 50 and mon.hp == 17 and p.money == 5000)\n"
@@ -277,6 +315,24 @@ int main(void)
           "end)", f);
     CHECK(!fclose(f));
     bw_lua_tick();
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.StartWildBattle(649, 100))"));
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(649, 1))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(0, 1)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(65536, 1)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(649, 0)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(649, 101)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle('649', 1)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(649, 1.5)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.TextInput('Name?') == 32)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.TextInput('Name?', 11)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.TextInput('Name?', 10, 3)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.Choose('Floor?', {'B1','F1','F2'}, 2) == 33)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.TakeChoice(33) == 3)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {'F1'}, 2)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {'F1', 42})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {'F1\\0F2'})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Choose('Floor?', {string.rep('x', 506)})"));
     CHECK(bw_lua_eval(0, "assert(tp(473))"));
     CHECK(!bw_lua_eval(0, "tp(455)") && strstr(bw_lua_log(0)->text, "field"));
     CHECK(!bw_lua_eval(0, "tp(427)") && strstr(bw_lua_log(0)->text, "unknown"));
@@ -472,6 +528,14 @@ int main(void)
           " read=function() end,write=function() end}\n"
           "Q.register()\n"
           "local lab=Q.map(391)\n"
+          "lab:onInteract(9,4,function(e)\n"
+          " assert(e.x==9 and e.y==2 and e.z==4 and e.dir==3 and e.zone==391)\n"
+          " assert(lab:npc(12):sightDistance(6)==6)\n"
+          " local d,why=lab:npc(12):sightDistance(6,2); assert(not d and why=='unseen')\n"
+          " assert(Mod.Game.SetTileBlocked(9,4,false))\n"
+          " local ok,err=Mod.Game.SetTileBlocked(9,4,true); assert(not ok and err=='full')\n"
+          " Mod.Session.read=(Mod.Session.read or 0)+1\n"
+          "end,function(e) return e.dir==3 end)\n"
           "lab:npc(12):visibleWhen(function() return false end)\n"
           "lab:npc(0):onTalk(function() Q.say('Hello'); Mod.GetString('done') end)\n"
           "Mod.OnFrame(function() Mod.Session.frames=(Mod.Session.frames or 0)+1 end)", f);
@@ -501,6 +565,23 @@ int main(void)
     CHECK(sent == 1 && done == 1 && !bw_lua_error(0));
     CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h) && published == 1);
     CHECK(bw_lua_eval(0, "assert(Mod.Session.frames==3 and not Mod.Quest().active())"));
+    BwPlayerStep tile = {.h={sizeof tile, LUA_TILE_INTERACT}, .zone=391, .x=9, .y=2, .z=4};
+    CHECK(!bw_lua_event(LUA_TILE_INTERACT, &talk.h)); /* wrong payload */
+    CHECK(!bw_lua_event(LUA_TILE_INTERACT, &tile.h)); /* guard */
+    tile.dir = 3;
+    tile.x = 8;
+    CHECK(!bw_lua_event(LUA_TILE_INTERACT, &tile.h));
+    tile.x = 9;
+    tile.zone++;
+    CHECK(!bw_lua_event(LUA_TILE_INTERACT, &tile.h));
+    tile.zone--;
+    CHECK(bw_lua_event(LUA_TILE_INTERACT, &tile.h));
+    CHECK(bw_lua_event(LUA_TILE_INTERACT, &tile.h));
+    bw_lua_tick();
+    CHECK(!bw_lua_error(0));
+    CHECK(!bw_lua_eval(0, "Mod.Quest().map(391):onInteract(9,4,function() end)"));
+    CHECK(!bw_lua_eval(0, "Mod.Quest().map(391):onInteract(-1,4,function() end)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.read==1 and not Mod.Quest().active())"));
     bw_lua_stop(0);
     CHECK(!published);
     CHECK(!remove("main.lua"));

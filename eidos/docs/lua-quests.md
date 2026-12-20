@@ -203,6 +203,46 @@ starter setup and both duel outcomes.
   consumed. The first accepting quest wins. The low-level `npc.talk`
   search hook retains its original refusal semantics and runs first.
 
+### Grid interactions, sight and barriers
+
+Use the field's grid coordinates, including the zone origin. Register one
+handler per cell. On a grid A press, NPCs take priority. A guard may decline
+to let another mod, the native sign or the underlying tile answer. Once a
+scene accepts, no other handler runs for that press. The guard cannot yield.
+Rail movement does not produce grid interactions.
+
+```lua
+local Q = Mod.Quest()
+local map = Q.map(391)
+map:onInteract(9, 4, function(e)
+    Q.say("The path is closed.")
+end, function(e) return e.dir == 0 end) -- facing north
+
+local guard = map:npc(12)
+map:onStep(function()
+    if guard:sightDistance(6) then
+        Q.run("guard", function() Q.say("I saw you!") end)
+    end
+end)
+```
+
+`sightDistance(range, dir?)` tests the native NPC's current facing or a
+direction override, with the game's trainer height, obstacle and encounter
+checks. A positive result counts tiles up to the player. A miss returns
+`nil, "unseen"`. An absent actor or busy field returns `nil` with
+`"absent"` or `"unavailable"`. Check victory flags in the mod and use one
+ordered loop for overlapping sight lines. This example samples on steps,
+so it does not detect a turn while the player stands still.
+
+Call `Mod.Game.SetTileBlocked(x, z, true)` on the idle field to add a solid
+grid cell in this zone. Use `false` to remove only this mod's barrier.
+Native walls and other mods' barriers remain. The overlay affects movement
+and sight at all heights. It changes no graphics. The operation returns
+`true` on success or `false` with `"busy"` or `"full"` (256 entries shared).
+Repeat calls are idempotent. Save the puzzle state and reapply on the first
+idle frame after a warp, save load or mod reload. A walking zone boundary
+keeps entries scoped to their original zone.
+
 ## Scene operations
 
 Only one scene runs per mod. `Q.run(name, fn)` returns false when occupied.
@@ -232,6 +272,40 @@ hooks to customize the current starter or trainer.
   Mechanical waits fail after 1800 ticks. Interactive waits log the scene,
   zone and operation every 1800 ticks and keep waiting for the user.
   These are game ticks, independent of display refresh or fast-forward.
+
+### Field menus and text entry
+
+```lua
+Q.run("visitor", function()
+    local index = Q.choose("Where would you like to go?", {"Lobby", "Office", "Roof"}, 2)
+    if not index then return end
+    local name = Q.textInput("Your name?", 7)
+    if not name then return end
+    Q.say("Welcome, " .. name .. "!")
+end)
+```
+
+- `Q.choose(prompt, options, cursor?)` returns the one-based index. B or a
+  display failure returns `nil`. Use a dense list of 1..32 nonempty labels.
+  The initial selection defaults to 1. Six rows fit before scrolling.
+  The prompt and each label accept at most 128 game characters. The entire
+  request fits 513 UTF-8 bytes including one terminator per string. Each
+  label must fit one row in the 30-tile field window. The engine wraps the
+  prompt. Use `Mod.Game.Choose` on a ready field for the raw ticket. Poll
+  `Mod.Game.TakeChoice(ticket)` each frame until it returns an index or 0
+  for cancellation. Consume the answer before opening another list in the
+  same mod. Unknown, pending and consumed tickets return `nil`.
+- `Q.textInput(title, limit?, kind?)` returns UTF-8 text or `nil` for a
+  cancelled or empty entry. The game shows the first 63 units of the title.
+  The limit is 1..10 units, default 10. Kind 0 is a name, 1 retains ASCII
+  letters and digits, 2 accepts links. The default is 0. For raw access,
+  match the ticket from `Mod.Game.TextInput` to `text_input.done`, check
+  `cancelled == 0` and read `units[1]` through `units[count]`. The caller
+  decides whether to persist the result. No Pokémon or player is renamed.
+- Both scene helpers raise on rejected requests. Raw requests return `nil`
+  on service rejection. Invalid arguments can raise. Cancelling a scene
+  discards its continuation. An already opened native screen can still
+  finish. Check the selection before changing game state.
 
 ## Persistence and checks
 
@@ -267,4 +341,44 @@ simulate a second unlock and check Select in both directions.
 
 ```sh
 python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --output "$SHOTS"
+```
+
+### Gifts, purchases and battles
+
+- Call `Mod.Game.GivePokemon(species, level)` on an idle field. It returns
+  `"party"`, `"box"` or `nil`. A full party redirects the gift to storage.
+  The service registers a successful gift as caught and does not unlock the
+  Pokédex screen. Mark the gift claimed on either success before yielding.
+  `AddPartyMember` retains its existing party-only behavior.
+- `Q.wildBattle(species, level)` waits for a wild result and returns its
+  outcome code or `nil` if no battle took place. Handle capture, escape and
+  victory separately. A whiteout that changes zones cancels the scene.
+  For asynchronous use see `Mod.Game.StartWildBattle` and `battle.end`.
+- `Q.choosePokemon(prompt, label, box?)` shows the party or a single PC box.
+  `label(mon, slot)` supplies a short label or nil to hide a slot. The result
+  is a validated Pokémon reference and its original one-based slot, or nil
+  and a reason. Check the reference again after yielding. This menu neither
+  withdraws nor releases the selected member.
+- `Q.shop(prompt, offers)` displays one field menu. The displayed price is
+  the total for the bundle. A selects and immediately buys it. B cancels.
+  It returns the selected index on success, otherwise nil and a reason.
+  A rejected grant refunds the payment. A failed refund raises an error.
+  This helper uses the bag and money services directly. It does not fire
+  the native shop purchase hook, sell items or open the 5G shop interface.
+- `obtainBadge` records absence when the objective starts. On idle frames
+  it rechecks the badge so that a grant from the same mod counts even when
+  the dispatcher skips its busy callback. Previously owned badges and
+  older saves with no baseline still require an acquisition event.
+
+```lua
+local Q = Mod.Quest()
+Q.map(391):npc(0):onTalk(function()
+    local bought, why = Q.shop("Choose a bundle to buy.", {
+        {item=17, label="Potion", price=300},
+        {item=17, label="Potion", price=550, count=2},
+    })
+    if bought then Q.say("Thank you!")
+    elseif why == "funds" then Q.say("You need more money.")
+    elseif why == "inventory" then Q.say("Check your bag.") end
+end)
 ```

@@ -49,15 +49,17 @@ def stage(root, target):
     if not low <= data.get("api", high) <= high:
         raise ValueError(f"{root}: expected API {low}..{high}")
     target.mkdir(parents=True)
-    for path in root.glob("*.lua"):
+    for path in root.rglob("*.lua"):
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 65536:
             raise ValueError(f"{path}: expected a regular Lua file of 1..65536 bytes")
-        shutil.copyfile(path, target / path.name)
+        dest = target / path.relative_to(root)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
     for path in root.glob("strings*.txt"):
         if path.is_file() and not path.is_symlink():
             shutil.copyfile(path, target / path.name)
     shutil.copyfile(manifest, target / manifest.name)
-    config = {"runtime.version": "Lua 5.4", "workspace.library": [str(ROOT / "sdk/lua/types")]}
+    config = {"runtime.version": "Lua 5.4", "workspace.ignoreDir": ["tests"], "workspace.library": [str(ROOT / "sdk/lua/types")]}
     (target / ".luarc.json").write_text(json.dumps(config))
     return data.get("id", data.get("state", root.name))
 

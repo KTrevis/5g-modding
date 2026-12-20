@@ -116,6 +116,30 @@ int main(void)
     CHECK(bw_lua_eval(1, "assert(Mod.Session.count == 44)"));
     bw_lua_stop(1);
     CHECK(!bw_lua_eval(1, "42"));
+    /* Grow during a nested require. The last module is outside the first
+     * polling batch. A failed reload must leave the previous VM usable. */
+    char path[40];
+    for (int n = 1; n <= 64; ++n) {
+        snprintf(path, sizeof path, "part%d.lua", n);
+        write_file(path, "return 1");
+    }
+    write_file("main.lua", "Mod.Session.sum = require('step') + require('step')");
+    write_file("step.lua", "local n=0 for j=1,64 do n=n+require('part'..j) end return n");
+    bw_lua_sync(200);
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.sum == 128)"));
+    write_file("part64.lua", "return require('step')");
+    for (int n = 1; n <= 3; ++n) bw_lua_sync(200 + n * 12);
+    CHECK(bw_lua_error(0) && strstr(bw_lua_error(0)->message, "cyclic require"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.sum == 128)"));
+    write_file("part64.lua", "return 2");
+    for (int n = 4; n <= 6; ++n) bw_lua_sync(200 + n * 12);
+    CHECK(!bw_lua_error(0) && bw_lua_eval(0, "assert(Mod.Session.sum == 130)"));
+    bw_lua_stop(0);
+    bw_lua_stop(1);
+    for (int n = 1; n <= 64; ++n) {
+        snprintf(path, sizeof path, "part%d.lua", n);
+        CHECK(!remove(path));
+    }
     CHECK(!remove("second.lua"));
     CHECK(!remove("main.lua") && !remove("step.lua"));
     return 0;

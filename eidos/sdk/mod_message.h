@@ -172,7 +172,7 @@ int  bw_mod_message_confirm(const char *text);
  * asked them.
  */
 
-/* The answer to a question: 1 for yes, 0 for no. */
+/* Binary answer (1 yes, 0 no) or a one-based list index (0 cancel). */
 typedef void (*BwModAnswerFn)(void *user, u32 ticket, u32 tag, int yes);
 
 /*
@@ -195,7 +195,18 @@ int  bw_mod_message_ask_as(const char *ns, const char *text, u32 tag, BwModAnswe
                            void *user, u32 *ticket);
 int  bw_mod_message_confirm_ask_as(const char *ns, const char *text, u32 tag, u32 *ticket);
 
-/* The text path's answer to the question with this ticket (1 yes, 0 no). */
+/* Internal field list. The request packs a prompt followed by 1..32 labels,
+ * each including its NUL. The callback receives a one-based index, or 0
+ * on cancellation. The label storage expires with the ticket. */
+typedef struct BwModChoice {
+    u32 count, cursor;
+    char labels[513];
+} BwModChoice;
+int bw_mod_message_choose(const char *ns, const char *data, u32 size, u32 cursor,
+                          BwModAnswerFn fn, void *user, u32 *ticket);
+const BwModChoice *bw_mod_message_choice(u32 ticket);
+
+/* The text path's answer (yes/no for binary questions, index for a list). */
 void bw_mod_message_answered(u32 ticket, int yes);
 
 /* The frame tick: the answers recorded since the last tick go to the

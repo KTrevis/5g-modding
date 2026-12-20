@@ -15,6 +15,16 @@ function Mod.Game.HoldDirections(direction) end
 ---@return boolean ready True on the idle field with no queued messages.
 function Mod.Game.FieldReady() end
 
+---Add or remove this mod's solid overlay in the current zone on an idle grid.
+---Affects all heights. No graphics change. Removing it never opens native walls.
+---Reapply after warp, save load or mod reload. Shared capacity is 256 entries.
+---@param x integer Grid column 0..32767.
+---@param z integer Grid row 0..32767.
+---@param blocked boolean True closes the cell, false removes this mod's overlay.
+---@return boolean applied
+---@return string? reason 'busy' or 'full' on failure.
+function Mod.Game.SetTileBlocked(x, z, blocked) end
+
 ---Open the native three-ball scene without the gift letter. Use starter.choices to set the species.
 ---@return boolean started False while busy or another selection is pending.
 function Mod.Game.OpenStarterCase() end
@@ -22,6 +32,13 @@ function Mod.Game.OpenStarterCase() end
 ---Consume this mod's result once the field has reopened. Poll from OnFrame.
 ---@return integer? slot 1 left, 2 center, 3 right, or nil while unavailable.
 function Mod.Game.TakeStarterChoice() end
+
+---Queue one native wild encounter from a live callback on the idle field.
+---Read battle.end when wild == 1 for the outcome. A defeat triggers normal whiteout.
+---@param species integer Positive species ID up to the configured species limit (default 649).
+---@param level integer Opponent level, 1..100.
+---@return boolean queued False if above the species limit, busy, unavailable or no party member can battle.
+function Mod.Game.StartWildBattle(species, level) end
 
 ---Queue a single trainer battle on the idle field. Listen for battle.end.
 ---Losing returns to the field without a blackout. Heal fainted parties there.
@@ -112,6 +129,13 @@ function Mod.Game.GetInventory() end
 ---@return boolean added False if unavailable, invalid or full.
 function Mod.Game.AddPartyMember(species, level) end
 
+---Give a player-owned Pokémon on an idle field and register it in the Pokédex.
+---A full party redirects the gift to the first free PC slot. Record success before retrying.
+---@param species integer Species ID (1 through the current species limit).
+---@param level integer Initial level (1..100).
+---@return 'party'|'box'|nil destination Nil on failure, including full storage.
+function Mod.Game.GivePokemon(species, level) end
+
 ---@return EidosPokemon[]
 function Mod.Game.GetParty() end
 ---@param slot integer One-based
@@ -144,3 +168,21 @@ function Mod.Game.ShowMessage(text) end
 ---@param tag? integer
 ---@return integer? ticket Listen for confirm.done.
 function Mod.Game.Ask(text, tag) end
+
+---Open the native entry screen on the next quiet field. Does not rename anything.
+---@param title string Nonempty UTF-8, max 512 bytes. The screen uses the first 63 units.
+---@param limit? integer 1..10 game characters, default 10.
+---@param kind? 0|1|2 0 name (default), 1 ASCII letters and digits, 2 link.
+---@return integer? ticket Match text_input.done by ticket. Nil on rejection.
+function Mod.Game.TextInput(title, limit, kind) end
+
+---Ask on a ready field. Prompt and labels together use at most 513 UTF-8 bytes including one NUL per string.
+---@param prompt string Nonempty, max 128 game characters.
+---@param options string[] 1..32 nonempty single-line labels. Each must fit in the field menu.
+---@param cursor? integer Initial one-based index. Defaults to 1.
+---@return integer? ticket Poll TakeChoice before asking another question. Nil on rejection.
+function Mod.Game.Choose(prompt, options, cursor) end
+
+---@param ticket integer Ticket returned by Choose in this mod.
+---@return integer? index One-based, 0 if cancelled or unavailable. Nil while pending, unknown or consumed.
+function Mod.Game.TakeChoice(ticket) end

@@ -122,6 +122,7 @@ return function()
         if scene and scene.ticket and scene.ticket == e.ticket then scene.answer = e.answer end
     end)
     Mod.On("battle.end", function(e)
+        if scene and scene.wild and e.wild == 1 then scene.outcome = e.outcome end
         if scene and scene.trainer and e.trainer_id[1] == scene.trainer then scene.outcome = e.outcome end
     end)
 
@@ -138,6 +139,111 @@ return function()
         scene.ticket, scene.answer = nil, nil
         ready("choice closed")
         return answer
+    end
+
+    function Q.choose(prompt, options, cursor)
+        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
+        local ticket = assert(G.Choose(prompt, options, cursor), "menu rejected")
+        local index
+        repeat
+            pause("menu " .. ticket, nil, true)
+            index = G.TakeChoice(ticket)
+        until index ~= nil
+        ready("menu closed")
+        if index > 0 then return index end
+        return nil
+    end
+
+    Mod.On("text_input.done", function(e)
+        if not scene or scene.inputTicket ~= e.ticket then return end
+        scene.inputTicket = nil
+        if e.cancelled == 0 then
+            local chars = {}
+            for i = 1, e.count do
+                local unit = e.units[i]
+                if unit >= 0xd800 and unit <= 0xdfff then unit = 0xfffd end
+                chars[i] = utf8.char(unit)
+            end
+            scene.inputText = table.concat(chars)
+        end
+    end)
+
+    function Q.textInput(title, limit, kind)
+        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
+        scene.inputTicket = assert(G.TextInput(title, limit, kind), "text input rejected")
+        while scene.inputTicket do
+            -- NameIn starts after several quiet field frames. Only the
+            -- keyboard should get directions once its event is running.
+            if G.FieldReady() then G.HoldDirections() end
+            pause("text input", nil, true)
+        end
+        local value = scene.inputText
+        scene.inputText = nil
+        ready("text input closed")
+        return value
+    end
+
+    function Q.wildBattle(species, level)
+        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
+        if not G.StartWildBattle(species, level) then return nil end
+        scene.wild = true
+        -- A rejected encounter can return to the field without battle.end.
+        repeat pause("wild battle", nil, true) until scene.outcome or G.FieldReady()
+        local outcome = scene.outcome
+        scene.wild, scene.outcome = nil, nil
+        ready("return from battle")
+        return outcome
+    end
+
+    function Q.choosePokemon(prompt, label, box)
+        local members
+        if box then members = G.GetBox(box) else members = G.GetParty() end
+        if not members then return nil, "unavailable" end
+        local labels, slots = {}, {}
+        for slot = 1, box and 30 or 6 do
+            local mon = members[slot]
+            if mon then
+                local text = label(mon, slot)
+                if text then
+                    labels[#labels+1], slots[#slots+1] = text, slot
+                end
+            end
+        end
+        if #slots == 0 then return nil, "empty" end
+        local index = Q.choose(prompt, labels)
+        if not index then return nil, "cancelled" end
+        local slot = slots[index]
+        if not members[slot]:IsValid() then return nil, "stale" end
+        return members[slot], slot
+    end
+
+    function Q.shop(prompt, offers)
+        local labels, stock = {}, {}
+        for i, offer in ipairs(offers) do
+            local amount = offer.count or 1
+            assert(math.type(offer.item) == "integer" and offer.item > 0 and offer.item <= 65535
+                and math.type(amount) == "integer" and amount > 0 and amount <= 65535
+                and math.type(offer.price) == "integer" and offer.price >= 0 and offer.price <= 9999999
+                and type(offer.label) == "string" and #offer.label > 0, "invalid shop offer")
+            stock[i] = {item=offer.item, count=amount, price=offer.price}
+            labels[i] = offer.label .. (amount > 1 and " x" .. amount or "") .. " - " .. offer.price
+        end
+        local index = Q.choose(prompt, labels)
+        if not index then return nil, "cancelled" end
+        local offer = stock[index]
+        local balance = G.Money()
+        if balance < offer.price then return nil, "funds" end
+        -- Do not yield between paying, granting and any refund.
+        local due = balance - offer.price
+        if G.MoneySet(due) ~= 0 or G.Money() ~= due then
+            if G.Money() ~= balance then assert(G.MoneySet(balance) == 0, "shop refund failed") end
+            return nil, "payment"
+        end
+        if not bag:Add(offer.item, offer.count) then
+            assert(G.MoneySet(balance) == 0, "shop refund failed")
+            return nil, "inventory"
+        end
+        return index
     end
 
     function Q.starter()
@@ -227,6 +333,10 @@ return function()
         local npc = {zone = zone, id = id}
         function npc:visibleWhen(predicate) self.visible = predicate end
         function npc:onTalk(callback, when) self.talk, self.when = callback, when end
+        function npc:sightDistance(range, dir)
+            if G.Zone() ~= zone or not G.FieldReady() then return nil, "unavailable" end
+            return field.sight(id, range, dir)
+        end
         function npc:say(text) Q.say(text) end
         function npc:position()
             if G.Zone() ~= zone or not G.FieldReady() then return nil, "unavailable" end
@@ -288,6 +398,16 @@ return function()
         end
         function map:onEnter(fn) table.insert(self.entries, fn) end
         function map:onStep(fn) table.insert(self.steps, fn) end
+        function map:onInteract(x, z, callback, when)
+            assert(math.type(x) == "integer" and x >= 0 and x <= 32767, "invalid x")
+            assert(math.type(z) == "integer" and z >= 0 and z <= 32767, "invalid z")
+            assert(type(callback) == "function" and (when == nil or type(when) == "function"),
+                   "expected interaction callback and optional guard")
+            self.tiles = self.tiles or {}
+            local key = x * 32768 + z
+            assert(not self.tiles[key], "duplicate tile interaction")
+            self.tiles[key] = {callback = callback, when = when}
+        end
         maps[zone] = map
         return map
     end
@@ -420,7 +540,7 @@ return function()
             local target = assert(kinds[o.kind], "unknown objective " .. tostring(o.kind))
             if target == "npc" then actor(o.npc)
             elseif target == "zone" then Q.map(o.zone)
-            elseif target == "badge" then assert(math.type(o.badge) == "integer" and o.badge >= 0, k)
+            elseif target == "badge" then assert(math.type(o.badge) == "integer" and o.badge >= 0 and o.badge <= 7, k)
             elseif target ~= true then assert(positive(o[target]), k) end
             if o.kind == "deliverItem" then
                 assert(d.turnIn and not delivery, "one delivery per turn-in")
@@ -477,6 +597,13 @@ return function()
         local give = t.give
         if give and not player:hasItem(give.item) and not player:receiveItem(give.item) then
             return lines(t.full)
+        end
+        -- Explicit zero records an absent badge at activation. Missing data
+        -- (including older saves) does not prove a new acquisition.
+        for _, o in ipairs(d.objectives) do
+            if o.kind == "obtainBadge" and G.BadgeHas(o.badge) == 0 then
+                Q.data[key(d, o)] = 0
+            end
         end
         local kind = d.objectives[1].kind
         setPhase(d, (kind == "scene" or kind == "chooseStarter") and "REWARDED" or "ACTIVE", result)
@@ -537,7 +664,7 @@ return function()
         publishJournal(journalView(Q.journal()))
     end
 
-    local pollInventory
+    local pollObjectives
     function Q.register()
         assert(not built, "quest registry closed")
         local visiting, done, npcs = {}, {}, {}
@@ -556,13 +683,14 @@ return function()
         for k, kind in pairs(fields) do
             assert(stateFields[k] == kind, "missing quest save field " .. k .. " (" .. kind .. ")")
         end
-        local autoItems, visits = {}, {}
+        local autoItems, visits, badges = {}, {}, {}
         for _, d in ipairs(ordered) do
             local t = d.start
             if d.turnIn then npcs[d.turnIn] = true end
             for _, o in ipairs(d.objectives) do
                 if o.kind == "talkTo" then npcs[o.npc] = true end
                 if o.kind == "visitMap" then visits[o.zone] = true end
+                if o.kind == "obtainBadge" then badges[o] = d end
                 if o.kind == "obtainItem" and not d.turnIn then autoItems[d] = true end
             end
             local function trigger()
@@ -610,8 +738,15 @@ return function()
             end)
         end
         -- item.add is a preflight event. Only the live inventory confirms a grant.
-        if next(autoItems) then
-            pollInventory = function()
+        if next(autoItems) or next(badges) then
+            pollObjectives = function()
+                -- The dispatcher skips a busy mod during its own BadgeSet.
+                for o, d in pairs(badges) do
+                    if Q.data[key(d, o)] == 0 and phase(d) == "ACTIVE" and G.BadgeHas(o.badge) == 1 then
+                        record(d, o)
+                        if not d.turnIn and Q.status(d.id) == "COMPLETED" then setPhase(d, "REWARDED") end
+                    end
+                end
                 for d in pairs(autoItems) do
                     if phase(d) == "ACTIVE" and Q.status(d.id) == "COMPLETED" then
                         setPhase(d, "REWARDED")
@@ -630,6 +765,15 @@ return function()
         return npc and npc.visible and not npc.visible() or false
     end
     local function interact(e)
+        if e.object_id == nil then
+            local map = maps[e.zone]
+            if not map or not map.tiles or e.x < 0 or e.z < 0 then return false end
+            local tile = map.tiles[e.x * 32768 + e.z]
+            if not tile then return false end
+            if scene then return true end
+            if tile.when and not tile.when(e) then return false end
+            return Q.run("tile:" .. e.zone .. ":" .. e.x .. ":" .. e.z, function() tile.callback(e) end)
+        end
         local npc = target(e)
         if not npc or not npc.talk then return false end
         if scene then return true end
@@ -690,7 +834,7 @@ return function()
             if not entered then enter(zone) end
         end
         resume()
-        if pollInventory and G.FieldReady() then pollInventory() end
+        if pollObjectives and G.FieldReady() then pollObjectives() end
         -- Restored records and live edits can bypass native creation.
         local map = maps[zone]
         if map and not scene and G.FieldReady() then
