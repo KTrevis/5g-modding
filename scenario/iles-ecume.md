@@ -11,8 +11,12 @@
 
 Le placement de `data/maps/objects/SeafoamIslandsB4F.asm` fixe Artikodin au niveau 50. `ArticunoTrainerHeader` utilise `EVENT_BEAT_ARTICUNO`. La rencontre ne donne aucun badge et ne conditionne pas l'arène de Cramois'Île.
 
-Textes anglais dans `text/SeafoamIslandsB4F.asm` → `_SeafoamIslandsB4FBouldersSignText`, `_SeafoamIslandsB4FDangerSignText` et `_SeafoamIslandsB4FArticunoBattleText`.
+Textes anglais dans `text/SeafoamIslandsB4F.asm` → [`_SeafoamIslandsB4FBouldersSignText`](cartes/SeafoamIslandsB4F.md#seafoamislandsb4fboulderssigntext), [`_SeafoamIslandsB4FDangerSignText`](cartes/SeafoamIslandsB4F.md#seafoamislandsb4fdangersigntext) et [`_SeafoamIslandsB4FArticunoBattleText`](cartes/SeafoamIslandsB4F.md#seafoamislandsb4farticunobattletext).
 
 ## Contrôles 5G
 
 Aucun plan dédié identifié dans `maps/plans/`. Comparer les arrivées des trous avec `data/maps/SeafoamIslands_B4F/map.json` côté 3G. Tester les deux entrées, la dérive sans rocher, la sortie après une seule chute et le retour après résolution. Vérifier le sort du sprite après capture, fuite, K.O. ou défaite du joueur.
+
+## Fiches de référence 1G
+
+[Route19](cartes/Route19.md) · [Route20](cartes/Route20.md) · [SeafoamIslands1F](cartes/SeafoamIslands1F.md) · [SeafoamIslandsB1F](cartes/SeafoamIslandsB1F.md) · [SeafoamIslandsB2F](cartes/SeafoamIslandsB2F.md) · [SeafoamIslandsB3F](cartes/SeafoamIslandsB3F.md) · [SeafoamIslandsB4F](cartes/SeafoamIslandsB4F.md)
