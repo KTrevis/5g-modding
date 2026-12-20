@@ -60,7 +60,7 @@ La colonne « Décl. » compte les objets qui déclarent directement `OPP_*`. Le
 
 - Sur les 44 classes du parcours, 21 ont la même classe dans HGSS et 13 correspondent à la même personne. Ces 34 lignes incluent trois versions de Blue pour une seule classe HGSS. Une identité commune ne garantit ni l’âge ni la tenue.
 - Six lignes sont des rapprochements à examiner. Pour les deux classes HGSS 57 et 59, seule la constante est confirmée. Aucune entrée dans la liste des 738 dresseurs ne prouve leur utilisation.
-- Quatre classes restent sans candidat HGSS retenu. Il s’agit du joueur de jeux d’argent, du dompteur, d’Olga et d’Agatha. Voir les [quatre pistes complémentaires de Rouge Feu et Vert Feuille](README.md#les-16-apparitions-humaines-sans-équivalent-hgss-retenu).
+- Quatre classes restent sans candidat HGSS retenu. Il s’agit du joueur de jeux d’argent, du dompteur, d’Olga et d’Agatha. Voir les [recherches restantes](README.md#recherches-restantes) en 4G, en 5G et parmi les créations de fans au style DS.
 - Trois lignes hors parcours complètent la table 1G. Le Jongleur inutilisé et le Chief réemploient respectivement les graphismes du Jongleur et du Scientifique. Les équipes du professeur sont marquées inutilisées.
 - Red apparaît aussi comme adversaire HGSS, classe 109 et dresseur 260. La liste des portraits de dos HGSS ne fournit pas de dos nommé Red. Côté 1G, distinguer `RedPicFront`, `RedPicBack`, `OldManPicBack` pour la démonstration de capture, et les deux images de réduction du prologue. Aucun d’eux ne figure parmi les 47 classes.
 - Les portraits de Pokémon et les effets spéciaux de combat sortent du périmètre des personnages.
