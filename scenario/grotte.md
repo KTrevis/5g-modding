@@ -1,0 +1,22 @@
+# Route 11, Cave Taupiqueur et traversée de la Grotte
+
+## Détour pour Flash
+
+- À l’est de [Carmin](carmin.md), la Route 11 rejoint la Route 12. À l’étage du poste, `scripts/Route11Gate2F.asm` vérifie 30 espèces possédées pour le Cherch’Objet. Les jumelles changent de texte selon `EVENT_BEAT_ROUTE12_SNORLAX`. Anglais dans `text/Route11Gate2F.asm` → `_Route11Gate2FOaksAideItemfinderDescriptionText`.
+- Depuis la Route 11, la Cave Taupiqueur débouche sur la partie isolée de la Route 2. Voir `scripts/DiglettsCaveRoute11.asm`, `data/maps/objects/DiglettsCave.asm` et `scripts/DiglettsCaveRoute2.asm`. La traversée ne comporte aucun duel scénarisé.
+- Utiliser Coupe pour rejoindre l’assistant. Dans `scripts/Route2Gate.asm`, `Route2GateOaksAideText` demande 10 espèces possédées. Seul le résultat `OAKS_AIDE_GOT_ITEM` pose `EVENT_GOT_HM05`. Anglais dans `text/Route2Gate.asm` → `_Route2GateOaksAideFlashExplanationText`.
+- Les deux assistants comptent les espèces déjà obtenues, y compris celles absentes de l’équipe. Les récompenses sont indépendantes.
+
+## Routes 9 et 10
+
+1. À l’est d’Azuria, franchir l’arbre avec Coupe et traverser la Route 9 vers la partie nord de la Route 10. Les combats locaux relèvent de `scripts/Route9.asm` et `scripts/Route10.asm`.
+2. Depuis le Centre, entrer dans la Grotte. `scripts/RockTunnel1F.asm` et `scripts/RockTunnelB1F.asm` gèrent les dresseurs. Flash éclaire le parcours. La traversée reste possible dans le noir.
+3. La sortie sud rejoint [Lavanville](lavanville.md). Les autorisations de terrain se trouvent dans `engine/menus/start_sub_menus.asm` — badge d’Azuria pour Coupe, d’Argenta pour Flash, de Parmanie pour Surf.
+
+## Centrale facultative
+
+- Revenir sur la Route 10 nord avec Surf et suivre la rivière. Aucun événement de la Centrale ne conditionne la Tour.
+- Dans `data/maps/objects/PowerPlant.asm`, huit fausses capsules déclenchent six Voltorb de niveau 40 et deux Electrode de niveau 43. Les cinq vrais objets suivent une autre interaction.
+- Dans `scripts/PowerPlant.asm`, `ZapdosTrainerHeader` identifie la rencontre fixe de niveau 50 par `EVENT_BEAT_ZAPDOS`. Anglais dans `text/PowerPlant.asm` → `_PowerPlantZapdosBattleText`.
+
+**Contrôles 5G** — Vérifier les seuils 9/10 et 29/30, un sac plein et le retour après sauvegarde. Tester les deux sens de la [galerie](../maps/plans/cave-taupiqueur-galerie.json), les échelles du [RDC](../maps/plans/grotte.json) et du [sous-sol](../maps/plans/grotte-ss1.json). À la [Centrale](../maps/plans/centrale.json), vérifier les deux sorties et distinguer capture, K.O., fuite et défaite avant de décider quand masquer la rencontre.
