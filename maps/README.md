@@ -270,7 +270,7 @@ Les cases `water` forment une surface continue sous le niveau du sol. Le CLI ajo
 
 ## Limites
 
-Le maillage des cartes extérieures utilise les emplacements de matériaux du bloc modèle de la 5G. Les rebords autorisent un saut sans modifier la hauteur du terrain voisin. Les hautes herbes ne définissent pas de table de rencontres. Les bâtiments sans passage restent décoratifs.
+Le maillage des cartes extérieures utilise les emplacements de matériaux du bloc modèle de la 5G. Les rebords autorisent un saut sans modifier la hauteur du terrain voisin. Les hautes herbes déclenchent des rencontres si le plan définit `grass_encounters`. Le champ `rate` fixe le taux de base de 1 à 100. Les 12 entrées de `slots` indiquent chacune [espèce, niveau minimal, niveau maximal]. Leurs poids respectifs sont 20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1 et 1 %. La [Route 1](plans/route-1.json) propose Roucool et Rattata à parts égales en toute saison. Les bâtiments sans passage restent décoratifs.
 
 
 ### Alignement des portes
