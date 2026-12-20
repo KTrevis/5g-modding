@@ -1,5 +1,7 @@
 # Chargement, quêtes et sauvegarde
 
+Les mesures après extension concernent la [révision moteur `100310677`](README.md#révision-moteur). La documentation peut être consultée indépendamment du déploiement de ces extensions.
+
 [Synthèse](README.md) · [Inventaire v7](api-v7.md) · [Mesures exécutables](verifier.py)
 
 ## Une fiche par carte ne nécessite pas un fichier Lua par carte
@@ -55,7 +57,7 @@ Ces tailles décrivent une charge artificielle. Mesurer le journal réel avec to
 
 Le [runtime](../../eidos/sdk/lua/runtime.c) marque les callbacks actifs avec `busy`. La [distribution des événements](../../eidos/sdk/lua/bindings.c) saute une instance occupée. Le [gestionnaire](../../eidos/sdk/lua/quest.lua) avance `obtainBadge` sur réception de l'événement. Ce dernier ne constitue donc pas une confirmation fiable pour les attributions synchrones du même mod.
 
-**Correction du gestionnaire.** Pour `obtainBadge`, le gestionnaire mémorise une absence constatée à l’activation et vérifie le badge sur le terrain. Les sauvegardes sans cette information conservent le comportement événementiel. Le [test en jeu](../../eidos/tests/lua_extensions.py) vérifie l’attribution par le mod lui-même.
+**Correction du gestionnaire.** Pour `obtainBadge`, le gestionnaire mémorise une absence constatée à l’activation et vérifie le badge sur le terrain. Les sauvegardes sans cette information conservent le comportement événementiel. Le test en jeu `lua_extensions.py` vérifie l’attribution par le mod lui-même.
 
 **Action pour les autres scripts.** Relire `BadgeHas` après la mutation et au chargement, puis valider l'étape une seule fois. Préserver la distinction entre « posséder déjà » et « recevoir pendant la quête ». Tester une remise par script natif, une remise par Lua et une deuxième interaction. Étendre ce contrôle aux autres écritures synchrones avant de conclure qu'elles présentent le même problème.
 

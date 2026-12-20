@@ -1,5 +1,7 @@
 # Audit d’Eidos pour les quêtes de Kanto
 
+Les mesures après extension concernent la [révision moteur `100310677`](audit-lua/README.md#révision-moteur). La documentation peut être consultée indépendamment du déploiement de ces extensions.
+
 **Mise à jour.** Les [tests de progression](../mods/kanto/tests/parcel.lua) et [de restauration](../eidos/tests/dev_cli.py) couvrent les corrections des deux premiers risques. Voir le [bilan actuel](audit-lua/README.md). Les constats ci-dessous décrivent la révision auditée.
 
 Complément du 20 décembre — [couverture Lua par carte et par fonction](audit-lua/README.md). L’[essai des badges](audit-lua/runtime.md) montre que le mod appelant peut manquer son propre événement.

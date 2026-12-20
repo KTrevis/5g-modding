@@ -1,6 +1,6 @@
 # Couverture de l’API Lua pour Kanto
 
-**Les extensions prioritaires sont disponibles.** Voir le [guide des quêtes](../../eidos/docs/lua-quests.md), les [types LuaLS](../../eidos/sdk/lua/types) et les [tests sur sauvegarde de démo](../../eidos/tests/lua_extensions.py). L’ABI publique reste en version 7.
+**Périmètre de l’audit.** Les résultats des extensions se rapportent à la révision moteur `100310677`. La fusion de la documentation seule ne les active pas. Les liens vers le code local montrent la branche consultée. Pour retrouver les versions testées, utiliser les [références de l’audit](#révision-moteur).
 
 | Domaine | API ajoutée ou corrigée | Vérification sur le jeu de bureau en zone 391 |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | Terrain | `map:onInteract`, `npc:sightDistance`, `Mod.Game.SetTileBlocked` | Interaction sur la case visée, vue à deux cases, obstacle qui bloque la vue et le déplacement, retrait |
 | Progression | `obtainBadge` | Quête terminée après attribution du badge par le même mod |
 
-**Deuxième passe.** Les [tests du terrain](../../eidos/tests/lua_warp.py) couvrent les transitions et collisions. Les [tests des services](../../eidos/tests/lua_extensions.py) couvrent aussi le renommage, l’échange local, le stockage PC, l’achat et la vente au tarif natif, la Pension, la caméra, la musique et l’entrée au Panthéon avec sauvegarde. Les [tests de la CLI](../../eidos/tests/dev_cli.py) restaurent deux progressions distinctes.
+**Deuxième passe.** Les tests du terrain (`lua_warp.py`) couvrent les transitions et collisions. Les tests des services (`lua_extensions.py`) couvrent aussi le renommage, l’échange local, le stockage PC, l’achat et la vente au tarif natif, la Pension, la caméra, la musique et l’entrée au Panthéon avec sauvegarde. Les [tests de la CLI](../../eidos/tests/dev_cli.py) restaurent deux progressions distinctes.
 
 **Limites.** La collision ne modifie pas le décor. L’échange local n’anime pas la transaction et ne déclenche pas d’évolution. La Pension accepte un pensionnaire. La boutique native utilise son catalogue standard. Les règles de combat du Safari et les mini-jeux du casino restent spécifiques au scénario. Les essais de fin de partie s’arrêtent après la sauvegarde.
 
@@ -47,7 +47,21 @@ Le [chargeur](runtime.md) accepte maintenant 512 fichiers par mod et les sous-do
 
 Le chargement passe avec 512 quêtes synthétiques. Le journal de 322 entrées mesure 99 511 octets sur 262 144 disponibles. La taille dépend du texte et du nombre d’objectifs.
 
+## Révision moteur
+
+Les [types LuaLS](../../eidos/sdk/lua/types) et le [guide des quêtes](../../eidos/docs/lua-quests.md) décrivent la branche ouverte. Pour consulter les sources de la révision auditée dans le dépôt local, utiliser ces commandes en lecture seule.
+
+```sh
+git show 100310677:eidos/docs/lua-quests.md
+git show 100310677:eidos/docs/dev-cli.md
+git show 100310677:eidos/tests/lua_extensions.py
+git show 100310677:eidos/tests/lua_warp.py
+git show 100310677:eidos/sdk/lua/test_wild.c
+```
+
 ## Rejouer les essais
+
+Les essais ci-dessous et les mesures de `verifier.py` supposent que le moteur et les tests de `100310677` sont présents.
 
 Depuis la racine, utiliser une sauvegarde de démo en zone 391 avec équipe et première boîte vides, sans premier badge. Le test copie la sauvegarde dans un profil temporaire distinct pour chaque scénario. Les touches sont programmées pour le clavier anglais et la position initiale de cette démo.
 
@@ -58,4 +72,4 @@ python3 eidos/tests/lua_warp.py --game "$GAME" --save "$SAVE" --data "$DATA"
 GAME="$GAME" python3 eidos/tests/dev_cli.py
 ```
 
-Le premier test vérifie treize scénarios isolés. Le deuxième contrôle la grille, la collision, le changement de zone et la transition vers la zone 473. Le troisième vérifie les commandes et les checkpoints sur une copie de la démo locale. Le stockage plein est simulé dans [le test du service de don](../../eidos/sdk/lua/test_wild.c). Les [tests du registre](../../eidos/tests/quest_registry.lua) couvrent aussi le remboursement, une référence périmée et la sauvegarde de l’état initial du badge.
+Le premier test vérifie treize scénarios isolés. Le deuxième contrôle la grille, la collision, le changement de zone et la transition vers la zone 473. Le troisième vérifie les commandes et les checkpoints sur une copie de la démo locale. Le stockage plein est simulé dans le test du service de don (`test_wild.c`). Les [tests du registre](../../eidos/tests/quest_registry.lua) couvrent aussi le remboursement, une référence périmée et la sauvegarde de l’état initial du badge.
