@@ -1,0 +1,27 @@
+# Safrania · Saffron City
+
+## Occupation et accès à la Sylphe
+
+Passer les gardes des routes 5 à 8 ouvre la ville. L'accès à la Sylphe dépend d'un autre événement. Dans `scripts/PokemonTower7F.asm`, le sauvetage de M. Fuji masque `TOGGLE_SAFFRON_CITY_E` et affiche `TOGGLE_SAFFRON_CITY_F`. Le sbire se trouve désormais à côté de la porte. Vérifier les deux positions dans `data/maps/objects/SaffronCity.asm`.
+
+## Sylphe
+
+Les numéros 1F à 11F désignent les niveaux des sources. Le rez-de-chaussée correspond à 1F.
+
+1. Prendre la Carte Magnétique dans `data/maps/objects/SilphCo5F.asm` (`CARD_KEY`). Les portes ont chacune leur état. Voir par exemple `EVENT_SILPH_CO_7_UNLOCKED_DOOR1` dans `scripts/SilphCo7F.asm`.
+2. Les données de passage de `data/maps/objects/SilphCo3F.asm` et `data/maps/objects/SilphCo7F.asm` relient 3F à la salle du rival de 7F, puis à 11F. Sur 7F, `SilphCo7FRivalStartBattleScript` choisit l'une des trois équipes de `Rival2Data` dans `data/trainers/parties.asm` selon le starter du rival. Son starter évolué est au niveau 40. Une victoire valide `EVENT_BEAT_SILPH_CO_RIVAL`.
+3. Le salarié de 7F propose un Lokhlass de niveau 15. `BIT_GOT_LAPRAS` prévient un second don. Le don reste possible après la libération. Autres détours utiles, la CT Destruction à 2F et les soins à 9F.
+4. À 11F, Giovanni utilise Nidorino 37, Kangourex 35, Rhinocorne 37 et Nidoqueen 41 (`GiovanniData`). Dans `scripts/SilphCo11F.asm`, `SilphCo11FGiovanniAfterBattleScript` valide `EVENT_BEAT_SILPH_CO_GIOVANNI`. `SilphCo11FTeamRocketLeavesScript` remplace les occupants de la ville et retire les ennemis des étages. L'arène devient accessible.
+5. Parler au président pour obtenir la Master Ball. `EVENT_GOT_MASTER_BALL` dépend du don réussi. La libération de la ville ne dépend pas de la place dans le sac.
+
+Textes anglais dans `text/SilphCo7F.asm` → `_SilphCo7FRivalWaitedHereText`, puis `text/SilphCo11F.asm` → `_SilphCo11FGiovanniText` et `_SilphCo11FSilphPresidentReceivedMasterBallText`.
+
+## Dojo, arène et maisons
+
+- **Dojo facultatif** — Dans `scripts/FightingDojo.asm`, distinguer `EVENT_BEAT_KARATE_MASTER` et `EVENT_DEFEATED_FIGHTING_DOJO`. Après le duel contre Kicklee et Tygnon de niveau 37, choisir un seul des deux au niveau 30. Le refus ou l'échec du don laisse le choix ouvert. Voir `text/FightingDojo.asm` → `_FightingDojoKarateMasterIWillGiveYouAPokemonText`.
+- **Arène** — Rejoindre Morgane par les téléporteurs. `SabrinaData` aligne Kadabra 38, M. Mime 37, Aéromite 38 et Alakazam 43. `scripts/SaffronGym.asm` sépare `EVENT_BEAT_SABRINA` du don de la CT46, `EVENT_GOT_TM46`. Voir `text/SaffronGym.asm` → `_SaffronGymSabrinaReceivedMarshBadgeText`.
+- **Maisons** — M. Psy donne la CT29 dans `scripts/MrPsychicsHouse.asm`. La Copieuse échange une Poké Poupée contre la CT31 dans `scripts/CopycatsHouse2F.asm`.
+
+## Contrôles 5G
+
+Le [plan de Safrania](../maps/README.md#safrania) signale quatre entrées vers le hall 481, des portes à carte ouvertes et des PNJ décoratifs. Vérifier les quatre accès avant et après Fuji. Tester les dalles, l'ascenseur et la persistance de chaque porte. Contrôler une défaite contre le rival ou Giovanni, le retour après sauvegarde, un stockage saturé au dojo et un sac plein chez le président. Le dojo 476 ne doit pas attribuer le badge de l'arène 477.
