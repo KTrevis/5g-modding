@@ -1,5 +1,7 @@
 # Correspondance entre Lua et l’API native v7
 
+Les mesures après extension concernent la [révision moteur `100310677`](README.md#révision-moteur). La documentation peut être consultée indépendamment du déploiement de ces extensions.
+
 [Synthèse](README.md) · [Chargement et sauvegarde](runtime.md) · [Cartes](cartes.md)
 
 Ce relevé porte sur les deux tables publiques de l’API v7, les événements et les fonctions énumérables dans le SDK de test avec interface. Les fonctions internes du moteur ne font pas toutes partie de ces tables.
