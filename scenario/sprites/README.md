@@ -13,6 +13,14 @@
 - Comparer à l’échelle native la hauteur du personnage, les proportions, les contours, les ombres et la palette. Pour un personnage mobile, vérifier les quatre directions et la marche. Évaluer le portrait de combat séparément.
 - Les correspondances de cet inventaire décrivent une identité ou un rôle. La validation graphique exige une comparaison en jeu.
 
+## Comparaison visuelle avant import
+
+Prendre comme repères les PNJ natifs de Noir en situation. Le laboratoire, zone 433, permet de comparer la silhouette de Chen aux scientifiques (73) et à l’éleveuse (35). Pour un personnage âgé, comparer aussi les codes 69 et 187 dans le [catalogue](bw.csv). Conserver le même zoom et une profondeur similaire sur la carte.
+
+1. À taille de jeu, vérifier la tête large, le corps court, les pieds bien visibles et le visage lisible malgré la vue légèrement plongeante. Écarter les vues verticales qui masquent le visage et les silhouettes allongées.
+2. À zoom entier sans lissage, comparer la densité des pixels, le contour sombre et les aplats d’ombre. Une taille de fichier similaire ne garantit pas des proportions cohérentes.
+3. Vérifier ensuite les [poses et la palette de terrain](compat-terrain.md) et, séparément, les [ressources de combat](compat-combat.md). Comparer la marche et les changements de direction en jeu avant validation.
+
 ## Quel fichier consulter ?
 
 | Question | Fichier | Clé |
