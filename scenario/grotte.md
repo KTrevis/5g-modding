@@ -2,9 +2,9 @@
 
 ## Détour pour Flash
 
-- À l’est de [Carmin](carmin.md), la Route 11 rejoint la Route 12. À l’étage du poste, `scripts/Route11Gate2F.asm` vérifie 30 espèces possédées pour le Cherch’Objet. Les jumelles changent de texte selon `EVENT_BEAT_ROUTE12_SNORLAX`. Anglais dans `text/Route11Gate2F.asm` → `_Route11Gate2FOaksAideItemfinderDescriptionText`.
+- À l’est de [Carmin](carmin.md), la Route 11 rejoint la Route 12. À l’étage du poste, `scripts/Route11Gate2F.asm` vérifie 30 espèces possédées pour le Cherch’Objet. Les jumelles changent de texte selon `EVENT_BEAT_ROUTE12_SNORLAX`. Anglais dans `text/Route11Gate2F.asm` → [`_Route11Gate2FOaksAideItemfinderDescriptionText`](cartes/Route11Gate2F.md#route11gate2foaksaideitemfinderdescriptiontext).
 - Depuis la Route 11, la Cave Taupiqueur débouche sur la partie isolée de la Route 2. Voir `scripts/DiglettsCaveRoute11.asm`, `data/maps/objects/DiglettsCave.asm` et `scripts/DiglettsCaveRoute2.asm`. La traversée ne comporte aucun duel scénarisé.
-- Utiliser Coupe pour rejoindre l’assistant. Dans `scripts/Route2Gate.asm`, `Route2GateOaksAideText` demande 10 espèces possédées. Seul le résultat `OAKS_AIDE_GOT_ITEM` pose `EVENT_GOT_HM05`. Anglais dans `text/Route2Gate.asm` → `_Route2GateOaksAideFlashExplanationText`.
+- Utiliser Coupe pour rejoindre l’assistant. Dans `scripts/Route2Gate.asm`, `Route2GateOaksAideText` demande 10 espèces possédées. Seul le résultat `OAKS_AIDE_GOT_ITEM` pose `EVENT_GOT_HM05`. Anglais dans `text/Route2Gate.asm` → [`_Route2GateOaksAideFlashExplanationText`](cartes/Route2Gate.md#route2gateoaksaideflashexplanationtext).
 - Les deux assistants comptent les espèces déjà obtenues, y compris celles absentes de l’équipe. Les récompenses sont indépendantes.
 
 ## Routes 9 et 10
@@ -17,6 +17,10 @@
 
 - Revenir sur la Route 10 nord avec Surf et suivre la rivière. Aucun événement de la Centrale ne conditionne la Tour.
 - Dans `data/maps/objects/PowerPlant.asm`, huit fausses capsules déclenchent six Voltorb de niveau 40 et deux Electrode de niveau 43. Les cinq vrais objets suivent une autre interaction.
-- Dans `scripts/PowerPlant.asm`, `ZapdosTrainerHeader` identifie la rencontre fixe de niveau 50 par `EVENT_BEAT_ZAPDOS`. Anglais dans `text/PowerPlant.asm` → `_PowerPlantZapdosBattleText`.
+- Dans `scripts/PowerPlant.asm`, `ZapdosTrainerHeader` identifie la rencontre fixe de niveau 50 par `EVENT_BEAT_ZAPDOS`. Anglais dans `text/PowerPlant.asm` → [`_PowerPlantZapdosBattleText`](cartes/PowerPlant.md#powerplantzapdosbattletext).
 
 **Contrôles 5G** — Vérifier les seuils 9/10 et 29/30, un sac plein et le retour après sauvegarde. Tester les deux sens de la [galerie](../maps/plans/cave-taupiqueur-galerie.json), les échelles du [RDC](../maps/plans/grotte.json) et du [sous-sol](../maps/plans/grotte-ss1.json). À la [Centrale](../maps/plans/centrale.json), vérifier les deux sorties et distinguer capture, K.O., fuite et défaite avant de décider quand masquer la rencontre.
+
+## Fiches de référence 1G
+
+[DiglettsCave](cartes/DiglettsCave.md) · [DiglettsCaveRoute2](cartes/DiglettsCaveRoute2.md) · [DiglettsCaveRoute11](cartes/DiglettsCaveRoute11.md) · [PowerPlant](cartes/PowerPlant.md) · [RockTunnel1F](cartes/RockTunnel1F.md) · [RockTunnelB1F](cartes/RockTunnelB1F.md) · [RockTunnelPokecenter](cartes/RockTunnelPokecenter.md) · [Route9](cartes/Route9.md) · [Route10](cartes/Route10.md) · [Route11](cartes/Route11.md) · [Route11Gate1F](cartes/Route11Gate1F.md) · [Route11Gate2F](cartes/Route11Gate2F.md)

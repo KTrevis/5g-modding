@@ -1,6 +1,6 @@
 # Progression de Kanto
 
-Les fiches suivent Rouge et Bleu, de la nouvelle partie à la Caverne Azurée. L'ordre proposé sert à lire le parcours. Les badges du milieu du jeu et les détours peuvent se faire dans un autre ordre. Chaque fiche distingue les événements 1G des contrôles à effectuer en 5G. Les notes sont en français. Les textes en jeu restent en anglais, référencés par leurs labels.
+Les fiches suivent Rouge et Bleu, de la nouvelle partie à la Caverne Azurée. L'ordre proposé sert à lire le parcours. Les badges du milieu du jeu et les détours peuvent se faire dans un autre ordre. Chaque fiche distingue les événements 1G des contrôles à effectuer en 5G. Les notes sont en français. Les [223 fiches de carte](cartes/README.md) contiennent les dialogues anglais. Les identifiants cliquables mènent aux répliques et à leurs variantes. Voir aussi les [interactions partagées](interactions-partagees.md) et les [choix de dialogue](cartes/choix.md).
 
 ## Parcours de lecture
 

@@ -14,14 +14,18 @@ Les numéros 1F à 11F désignent les niveaux des sources. Le rez-de-chaussée c
 4. À 11F, Giovanni utilise Nidorino 37, Kangourex 35, Rhinocorne 37 et Nidoqueen 41 (`GiovanniData`). Dans `scripts/SilphCo11F.asm`, `SilphCo11FGiovanniAfterBattleScript` valide `EVENT_BEAT_SILPH_CO_GIOVANNI`. `SilphCo11FTeamRocketLeavesScript` remplace les occupants de la ville et retire les ennemis des étages. L'arène devient accessible.
 5. Parler au président pour obtenir la Master Ball. `EVENT_GOT_MASTER_BALL` dépend du don réussi. La libération de la ville ne dépend pas de la place dans le sac.
 
-Textes anglais dans `text/SilphCo7F.asm` → `_SilphCo7FRivalWaitedHereText`, puis `text/SilphCo11F.asm` → `_SilphCo11FGiovanniText` et `_SilphCo11FSilphPresidentReceivedMasterBallText`.
+Textes anglais dans `text/SilphCo7F.asm` → [`_SilphCo7FRivalWaitedHereText`](cartes/SilphCo7F.md#silphco7frivalwaitedheretext), puis `text/SilphCo11F.asm` → [`_SilphCo11FGiovanniText`](cartes/SilphCo11F.md#silphco11fgiovannitext) et [`_SilphCo11FSilphPresidentReceivedMasterBallText`](cartes/SilphCo11F.md#silphco11fsilphpresidentreceivedmasterballtext).
 
 ## Dojo, arène et maisons
 
-- **Dojo facultatif** — Dans `scripts/FightingDojo.asm`, distinguer `EVENT_BEAT_KARATE_MASTER` et `EVENT_DEFEATED_FIGHTING_DOJO`. Après le duel contre Kicklee et Tygnon de niveau 37, choisir un seul des deux au niveau 30. Le refus ou l'échec du don laisse le choix ouvert. Voir `text/FightingDojo.asm` → `_FightingDojoKarateMasterIWillGiveYouAPokemonText`.
-- **Arène** — Rejoindre Morgane par les téléporteurs. `SabrinaData` aligne Kadabra 38, M. Mime 37, Aéromite 38 et Alakazam 43. `scripts/SaffronGym.asm` sépare `EVENT_BEAT_SABRINA` du don de la CT46, `EVENT_GOT_TM46`. Voir `text/SaffronGym.asm` → `_SaffronGymSabrinaReceivedMarshBadgeText`.
+- **Dojo facultatif** — Dans `scripts/FightingDojo.asm`, distinguer `EVENT_BEAT_KARATE_MASTER` et `EVENT_DEFEATED_FIGHTING_DOJO`. Après le duel contre Kicklee et Tygnon de niveau 37, choisir un seul des deux au niveau 30. Le refus ou l'échec du don laisse le choix ouvert. Voir `text/FightingDojo.asm` → [`_FightingDojoKarateMasterIWillGiveYouAPokemonText`](cartes/FightingDojo.md#fightingdojokaratemasteriwillgiveyouapokemontext).
+- **Arène** — Rejoindre Morgane par les téléporteurs. `SabrinaData` aligne Kadabra 38, M. Mime 37, Aéromite 38 et Alakazam 43. `scripts/SaffronGym.asm` sépare `EVENT_BEAT_SABRINA` du don de la CT46, `EVENT_GOT_TM46`. Voir `text/SaffronGym.asm` → [`_SaffronGymSabrinaReceivedMarshBadgeText`](cartes/SaffronGym.md#saffrongymsabrinareceivedmarshbadgetext).
 - **Maisons** — M. Psy donne la CT29 dans `scripts/MrPsychicsHouse.asm`. La Copieuse échange une Poké Poupée contre la CT31 dans `scripts/CopycatsHouse2F.asm`.
 
 ## Contrôles 5G
 
 Le [plan de Safrania](../maps/README.md#safrania) signale quatre entrées vers le hall 481, des portes à carte ouvertes et des PNJ décoratifs. Vérifier les quatre accès avant et après Fuji. Tester les dalles, l'ascenseur et la persistance de chaque porte. Contrôler une défaite contre le rival ou Giovanni, le retour après sauvegarde, un stockage saturé au dojo et un sac plein chez le président. Le dojo 476 ne doit pas attribuer le badge de l'arène 477.
+
+## Fiches de référence 1G
+
+[CopycatsHouse1F](cartes/CopycatsHouse1F.md) · [CopycatsHouse2F](cartes/CopycatsHouse2F.md) · [FightingDojo](cartes/FightingDojo.md) · [MrPsychicsHouse](cartes/MrPsychicsHouse.md) · [SaffronCity](cartes/SaffronCity.md) · [SaffronGym](cartes/SaffronGym.md) · [SaffronMart](cartes/SaffronMart.md) · [SaffronPidgeyHouse](cartes/SaffronPidgeyHouse.md) · [SaffronPokecenter](cartes/SaffronPokecenter.md) · [SilphCo1F](cartes/SilphCo1F.md) · [SilphCo2F](cartes/SilphCo2F.md) · [SilphCo3F](cartes/SilphCo3F.md) · [SilphCo4F](cartes/SilphCo4F.md) · [SilphCo5F](cartes/SilphCo5F.md) · [SilphCo6F](cartes/SilphCo6F.md) · [SilphCo7F](cartes/SilphCo7F.md) · [SilphCo8F](cartes/SilphCo8F.md) · [SilphCo9F](cartes/SilphCo9F.md) · [SilphCo10F](cartes/SilphCo10F.md) · [SilphCo11F](cartes/SilphCo11F.md) · [SilphCoElevator](cartes/SilphCoElevator.md)

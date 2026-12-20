@@ -4,7 +4,7 @@
 
 Dans `engine/movie/oak_speech/oak_speech.asm`, `OakSpeech` initialise les données et dépose une Potion dans le PC. C'est un don distinct de l'échantillon de la [Route 1](route-1.md). Les routines `ChoosePlayerName` et `ChooseRivalName` de `engine/movie/oak_speech/oak_speech2.asm` gèrent les noms proposés et la saisie.
 
-- Anglais dans `data/text/text_2.asm` — `_OakSpeechText1`, `_IntroducePlayerText`, `_YourNameIsText`, `_IntroduceRivalText`, `_HisNameIsText`.
+- Anglais dans `data/text/text_2.asm` — [`_OakSpeechText1`](cartes/text_2.md#oakspeechtext1), [`_IntroducePlayerText`](cartes/text_2.md#introduceplayertext), [`_YourNameIsText`](cartes/text_2.md#yournameistext), [`_IntroduceRivalText`](cartes/text_2.md#introducerivaltext), [`_HisNameIsText`](cartes/text_2.md#hisnameistext).
 - Transition vers [Bourg Palette](bourg-palette.md) — `scripts/RedsHouse2F.asm` → `RedsHouse2FDefaultScript`. Le joueur commence à l'étage, tourné vers le haut.
 - Contrôle 5G — vérifier séparément nouvelle partie et reprise. Aucun nouvel objet ne doit apparaître dans le PC au rechargement.
 
@@ -36,3 +36,7 @@ Dans chaque groupe de trois, prendre la ligne selon le partenaire **du rival**. 
 [starter.lua](../mods/kanto/starter.lua) calcule le choix adverse à partir de `starterChoice1g`. Dans [main.lua](../mods/kanto/main.lua), la valeur numérique cède sa place à `done`, `carrying` ou `delivered`. Au chargement, `tonumber(lab)` renvoie alors `nil`. Le premier duel reste validé mais ce champ ne permet plus de choisir l'équipe suivante.
 
 Avant le deuxième duel, prévoir une sauvegarde qui conserve le choix indépendamment de la progression. Définir comment traiter les anciennes sauvegardes sans choix connu. Tester les trois variantes après redémarrage, avec et sans duel facultatif, même si le partenaire a quitté l'équipe.
+
+## Fiches de référence 1G
+
+[Prologue anglais](cartes/text_2.md#oakspeechtext1) · [Laboratoire](cartes/OaksLab.md) · [Route 22](cartes/Route22.md) · [Azuria](cartes/CeruleanCity.md) · [Océane](cartes/SSAnne2F.md) · [Tour](cartes/PokemonTower2F.md) · [Sylphe](cartes/SilphCo7F.md) · [Maître](cartes/ChampionsRoom.md)

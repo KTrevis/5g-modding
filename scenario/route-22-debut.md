@@ -11,5 +11,9 @@
 
 Dans `scripts/OaksLab.asm`, `OaksLabOak1Text` peut offrir cinq Poké Balls après cette victoire si le joueur a enregistré moins de deux espèces obtenues et ne porte aucune Poké Ball ordinaire. Le script teste et pose `EVENT_GOT_POKEBALLS_FROM_OAK` avant le don. Vérifier le sac plein et le retour ultérieur au laboratoire.
 
-- **Anglais** — `text/Route22.asm` → `_Route22RivalBeforeBattleText1`, `_Route22RivalAfterBattleText1`.
+- **Anglais** — `text/Route22.asm` → [`_Route22RivalBeforeBattleText1`](cartes/Route22.md#route22rivalbeforebattletext1), [`_Route22RivalAfterBattleText1`](cartes/Route22.md#route22rivalafterbattletext1).
 - **Écart 5G** — Le [plan de Jadielle](../maps/README.md#jadielle) décrit une impasse à l'ouest. Prévoir la connexion avant de tester les deux lignes, les trois équipes, la revanche après défaite et le passage après Pierre.
+
+## Fiches de référence 1G
+
+[Route22](cartes/Route22.md)
