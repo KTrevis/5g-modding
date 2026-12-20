@@ -55,6 +55,7 @@
  */
 
 #include "mod_text.h"
+#include "mod_message.h"
 
 #include <stddef.h>
 
@@ -150,6 +151,28 @@ extern FieldMenuFunc *FIELD_MSGBG_CreateYesNoMenu(FieldMsgBg *msgBg, u32 cursorP
 extern int  FIELD_MSGBG_YesNoMenuMain(FieldMenuFunc *menu);
 extern int  FIELD_MSGBG_DeleteMenuFunc(FieldMenuFunc *menu);
 
+/* Script list style and layout, as used by SCRCMD_WORK_StartMenu. */
+typedef struct FieldMenuHeader {
+    u16 itemCount, maxLines;
+    u8 style[6];
+    u16 spacing;
+    u32 page;
+    u16 fontId, fontHeight, x, y, width, height;
+    u32 lineCallback;
+} FieldMenuHeader;
+BW_PORT_STATIC_ASSERT(menu_header, sizeof(FieldMenuHeader) == 0x20 &&
+                      offsetof(FieldMenuHeader, fontId) == 0x10);
+extern const FieldMenuHeader *bw_dsref_ov010_gScrcmdMenuHeader;
+typedef struct BmpMenuWork BmpMenuWork;
+extern BmpMenuWork *FIELD_MSGBG_CreateMenuItems(int count, u16 heap);
+extern void FIELD_MSGBG_AddMenuItemStr(BmpMenuWork *, Strbuf *, u32, u16);
+extern u32 BMP_MENUWORK_Delete(void *);
+extern u32 FIELD_MSGBG_GetMenuItemsWidthChars(FieldMsgBg *, BmpMenuWork *, u32, u32);
+extern unsigned FIELD_MSGBG_GetMenuHeightChars(unsigned, unsigned, unsigned, int);
+extern FieldMenuFunc *FIELD_MSGBG_CreateMenuFuncWork(FieldMsgBg *, const FieldMenuHeader *,
+    BmpMenuWork *, u32, void *, u16, u16, u32);
+extern int FIELD_MSGBG_MenuFuncMain(FieldMenuFunc *);
+
 /* The field map. */
 extern FieldMsgBg *FIELDMAP_GetMsgBg(FieldMap *fieldMap);
 extern MmdlSys *FIELDMAP_GetMmdlSys(FieldMap *fieldMap);
@@ -228,7 +251,7 @@ enum {
 typedef struct ModMessageWork {
     FieldPlainWin *plainWin;    /* the window, once it is open */
     Strbuf        *str;         /* the text the window prints */
-    FieldMenuFunc *yesNo;       /* a question's menu, while it is open */
+    FieldMenuFunc *menu;       /* a question's menu, while it is open */
     u32            ticket;      /* the question on the screen, 0 for a text */
     u8             playerMoves; /* the player is let finish its step */
     u8             wait;        /* the frames before the question's menu */
@@ -239,6 +262,40 @@ typedef struct ModMessageWork {
 /* ------------------------------------------------------------------ */
 /* The event                                                            */
 /* ------------------------------------------------------------------ */
+
+static FieldMenuFunc *open_choice(FieldMsgBg *bg, ModMessageWork *work, const BwModChoice *choice)
+{
+    if (!bw_dsref_ov010_gScrcmdMenuHeader) return NULL;
+    FieldMenuHeader h = *bw_dsref_ov010_gScrcmdMenuHeader;
+    BmpMenuWork *items = FIELD_MSGBG_CreateMenuItems((int)choice->count, bg->heapId);
+    if (!items) return NULL;
+    const char *label = choice->labels;
+    for (u32 i = 1; i <= choice->count; ++i) {
+        u32 n = bw_mod_message_encode(label, work->units, BW_MOD_MESSAGE_MAX_UNITS);
+        work->units[n] = MOD_MESSAGE_EOS;
+        STRBUF_SetStringN(work->str, work->units, n + 1);
+        FIELD_MSGBG_AddMenuItemStr(items, work->str, i, bg->heapId);
+        while (*label) ++label;
+        ++label;
+    }
+    u32 lines = choice->count < 6 ? choice->count : 6;
+    u32 width = FIELD_MSGBG_GetMenuItemsWidthChars(bg, items, h.fontId, h.spacing & 7);
+    u32 height = FIELD_MSGBG_GetMenuHeightChars(lines, h.fontHeight, (h.spacing >> 3) & 15,
+                                               choice->count > lines);
+    if (width > 30 || height > 16) {
+        BMP_MENUWORK_Delete(items);
+        return NULL;
+    }
+    h.itemCount = (u16)choice->count;
+    h.maxLines = (u16)lines;
+    h.width = (u16)width;
+    h.height = (u16)height;
+    h.x = (u16)(31 - width);
+    h.y = 1;
+    u32 top = choice->cursor > lines ? choice->cursor - lines : 0;
+    return FIELD_MSGBG_CreateMenuFuncWork(bg, &h, items, 0, NULL, (u16)top,
+                                          (u16)(choice->cursor - top - 1), 1);
+}
 
 int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
 {
@@ -305,19 +362,30 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
             break;
         }
         msgBg = FIELDMAP_GetMsgBg(fieldMap);
-        work->yesNo = FIELD_MSGBG_CreateYesNoMenu(msgBg, 0);
+        const BwModChoice *choice = bw_mod_message_choice(work->ticket);
+        work->menu = choice ? open_choice(msgBg, work, choice) : FIELD_MSGBG_CreateYesNoMenu(msgBg, 0);
+        if (!work->menu) {
+            bw_mod_text_answer(work->ticket, 0);
+            work->ticket = 0;
+            *seq = MOD_MESSAGE_SEQ_OPEN;
+            break;
+        }
         *seq = MOD_MESSAGE_SEQ_ASK;
         break;
     case MOD_MESSAGE_SEQ_ASK: {
-        int answer = FIELD_MSGBG_YesNoMenuMain(work->yesNo);
-
-        if (answer == MOD_MESSAGE_ASK_OPEN) {
-            break;
+        int answer;
+        if (bw_mod_message_choice(work->ticket)) {
+            answer = FIELD_MSGBG_MenuFuncMain(work->menu);
+            if (answer == -1) break;
+            if (answer < 0) answer = 0; /* B cancels, choices start at 1 */
+        } else {
+            answer = FIELD_MSGBG_YesNoMenuMain(work->menu);
+            if (answer == MOD_MESSAGE_ASK_OPEN) break;
+            answer = answer == MOD_MESSAGE_ASK_YES;
         }
-        FIELD_MSGBG_DeleteMenuFunc(work->yesNo);
-        work->yesNo = NULL;
-        /* B is no, as in the script's own question */
-        bw_mod_text_answer(work->ticket, answer == MOD_MESSAGE_ASK_YES);
+        FIELD_MSGBG_DeleteMenuFunc(work->menu);
+        work->menu = NULL;
+        bw_mod_text_answer(work->ticket, answer);
         work->ticket = 0u;
         *seq = MOD_MESSAGE_SEQ_OPEN;
         break;
@@ -361,7 +429,7 @@ GameEvent *EVENT_MOD_MESSAGE_Create(GameSystem *gameSystem)
     work = (ModMessageWork *)GAME_EVENT_GetWork(event);
     work->plainWin = NULL;
     work->str = NULL;
-    work->yesNo = NULL;
+    work->menu = NULL;
     work->ticket = 0u;
     work->playerMoves = 0;
     work->wait = 0;

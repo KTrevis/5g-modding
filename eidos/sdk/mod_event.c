@@ -71,6 +71,19 @@ int eidos_npc_interact(int zone, unsigned object)
     return quest_npc(LUA_NPC_INTERACT, zone, object);
 }
 
+/* The grid branch has already resolved native and scripted NPCs. */
+int eidos_tile_interact(int zone, int x, int y, int z, unsigned facing)
+{
+#ifdef EIDOS_LUA
+    BwPlayerStep event = { .h = {sizeof event, LUA_TILE_INTERACT}, .zone = (u16)zone,
+                           .x = (s16)x, .y = (s16)y, .z = (s16)z, .dir = (u8)facing };
+    return bw_lua_event(LUA_TILE_INTERACT, &event.h);
+#else
+    (void)zone; (void)x; (void)y; (void)z; (void)facing;
+    return 0;
+#endif
+}
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

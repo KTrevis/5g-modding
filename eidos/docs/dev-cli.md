@@ -109,12 +109,23 @@ Use `party add` for a new member with matching stats. `party heal` restores HP.
 `party deposit SLOT [BOX]` and `party withdraw BOX SLOT` use the SDK's queued
 transfers. Advance the game before checking their effects.
 
-Create checkpoints on a quiet field. The game advances to finish a native save.
-Restore replaces the disposable game save, restarts the game inside the same
-process and waits for the save load and player position. Both operations restore
-the previous pause mode. Wait for the relevant NPC before testing a route.
-Checkpoints contain the game save only. Lua state, mod files, sidecar data,
-active battles, animations and the exact simulation tick are outside the snapshot.
+Create checkpoints on a quiet field. The game advances to finish a native save,
+including the mods' save callbacks. Each named snapshot contains the disposable
+`pokeblack.sav` and every [SDK state file](mod-state.md) for that save under
+`saves/mods/<namespace>/pokeblack.bin`. The selection includes disabled mods.
+`--mod` selects the Lua context for the readiness check only.
+
+Restore stages the whole snapshot before replacing the files while paused.
+It also removes state files created for this slot after the checkpoint.
+The game restarts inside the same process, fires `save.load` and waits for the
+player position. Both operations restore the previous pause mode. Wait for the
+relevant NPC before testing a route. A missing or corrupt archive fails before
+the live files change.
+
+Only persisted progress is restored. Use `Mod.Storage` and save callbacks
+for state that must survive a restart. Unsaved Lua variables, private files,
+other slots, code, active battles, animations and the exact tick are outside
+the snapshot. Checkpoints exist only for the lifetime of the test session.
 
 ## Two kinds of scripts
 
@@ -149,3 +160,19 @@ changes the patrol, rejects a bad reload and checks recovery on the same PID.
 Run `python3 eidos/tests/dev_sessions.py` to check launcher defaults, discovery,
 selection and stale IDs. For new commands, follow the repository
 [extension skill](../../.agents/skills/extend-eidosctl/SKILL.md).
+
+## Inspect quest progression
+
+Select a loaded mod that registered quests. These commands do not start a scene.
+
+```sh
+./eidosctl --mod kanto-lab quest list 1
+./eidosctl --mod kanto-lab quest get parcel
+./eidosctl --mod kanto-lab quest storage
+```
+
+- `list [PAGE]` reports 25 visible quests per page, the total and scene status.
+- `get ID` returns the journal entry, or just ID and status for a locked quest.
+  Unknown IDs fail.
+- `storage` reports whether quest data loaded and whether the mod save matches
+  the native save (`true`, `false` or `"unknown"`).

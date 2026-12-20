@@ -345,5 +345,28 @@ int main(void)
     }
 
     bw_mod_message_set_sink(NULL);
+    {
+        static const char list[] = "Floor?\0B1\0F1\0F2";
+        u32 ticket;
+        BwModMessage m;
+        g_heard_count = 0;
+        BW_CHECK_EQ("missing terminator", bw_mod_message_choose("demo", list,
+                    sizeof list - 1, 1, heard, NULL, &ticket), -1);
+        BW_CHECK_EQ("cursor outside list", bw_mod_message_choose("demo", list,
+                    sizeof list, 4, heard, NULL, &ticket), -1);
+        for (int answer = 3; answer >= 0; answer -= 3) {
+            BW_REQUIRE("queue list", !bw_mod_message_choose("demo", list,
+                       sizeof list, 2, heard, NULL, &ticket));
+            BW_REQUIRE("get list", !bw_mod_message_queue_take(&m) && m.ticket == ticket);
+            const BwModChoice *choice = bw_mod_message_choice(ticket);
+            BW_REQUIRE("choice data", choice && choice->count == 3 && choice->cursor == 2 &&
+                       !memcmp(choice->labels, "B1\0F1\0F2", 9));
+            bw_mod_message_answered(ticket, answer);
+            BW_CHECK_EQ("question retired", bw_mod_message_choice(ticket) == NULL, 1);
+            bw_mod_message_deliver();
+            BW_REQUIRE("exactly one delivery", g_heard_count == (answer ? 1 : 2));
+            BW_CHECK_EQ("selection or cancel", g_heard[g_heard_count - 1].yes, answer);
+        }
+    }
     BW_REPORT("test_mod_messages");
 }

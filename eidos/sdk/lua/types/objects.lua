@@ -6,6 +6,47 @@
 ---@return boolean started True when the transition starts, before arrival.
 function tp(zone) end
 
+---Queue one native warp on the idle field. Validate a walkable landing cell in the map editor.
+---The loader rejects missing matrix cells and cells owned by another zone.
+---The current quest scene can be cancelled by route.change. Save progress before leaving.
+---@param zone integer Non-rail zone 0..65534 excluding 427.
+---@param x integer Matrix tile column 0..32767.
+---@param z integer Matrix tile row 0..32767.
+---@param dir integer Arrival facing 0 up, 1 down, 2 left or 3 right.
+---@param y? integer Height in grid units -32768..32767. Defaults to the zone spawn height.
+---@return boolean started True before arrival.
+---@return 'destination'|'unavailable'|nil reason
+function Mod.Game.Warp(zone, x, z, dir, y) end
+
+---Raw field target, before camera area constraints and display delay. Nil off the idle field.
+---@return {x:integer,z:integer,owned:boolean,remaining:integer}? target Tile coordinates, this mod's ownership and updates left.
+function Mod.Game.GetCameraTarget() end
+
+---Pan to a cell center, retaining native height, projection and collision. Call FollowPlayer to release.
+---Only one mod can own the target. A map change, load or mod unload also releases it.
+---@param x integer Matrix tile column 0..32767.
+---@param z integer Matrix tile row 0..32767.
+---@param frames? integer 0..65535 camera updates, default 0 for the next update.
+---@return boolean accepted False when busy, unsupported or another mod owns the camera.
+function Mod.Game.FocusCamera(x, z, frames) end
+
+---Release this mod's focus. Normal player tracking resumes on the next camera update.
+---@return boolean released False when another mod owns the camera.
+function Mod.Game.FollowPlayer() end
+
+---Read the player model's displayed facing on an idle grid map.
+---@return integer? direction 0 up, 1 down, 2 left or 3 right. Nil if unavailable.
+function Mod.Game.GetPlayerFacing() end
+
+---Override movement collision in the current zone. Does not change graphics or create ground.
+---A solid overlay wins across mods. Reapply after warp, save load or mod reload.
+---@param x integer Matrix tile column 0..32767.
+---@param z integer Matrix tile row 0..32767.
+---@param mode 'open'|'solid'|'default' Clear only the native blocked bit, block, or remove this mod's override.
+---@return boolean applied
+---@return string? reason 'busy' or 'full' on failure. Shares 256 slots with SetTileBlocked.
+function Mod.Game.SetTileCollision(x, z, mode) end
+
 ---Override directional input for the next game frame. Call only from a live
 ---callback. Renew while walking an NPC in a cutscene, never during a menu.
 ---@param direction? integer 0 up, 1 down, 2 left, 3 right. Omit to stop.
@@ -15,6 +56,77 @@ function Mod.Game.HoldDirections(direction) end
 ---@return boolean ready True on the idle field with no queued messages.
 function Mod.Game.FieldReady() end
 
+---Add or remove this mod's solid overlay in the current zone on an idle grid.
+---Affects all heights. No graphics change. Removing it never opens native walls.
+---Reapply after warp, save load or mod reload. Shared capacity is 256 entries.
+---@param x integer Grid column 0..32767.
+---@param z integer Grid row 0..32767.
+---@param blocked boolean True closes the cell, false removes this mod's overlay.
+---@return boolean applied
+---@return string? reason 'busy' or 'full' on failure.
+function Mod.Game.SetTileBlocked(x, z, blocked) end
+
+---Queue the native ending with Hall of Fame, save screen, credits and restart.
+---This leaves the field, changes native progression and may write the save.
+---Commit your quest state first. game.cleared signals entry, not completion.
+---@return boolean queued False if the field is busy, the party is empty or the event is unavailable.
+function Mod.Game.StartGameClear() end
+
+---Play a sound effect on the idle field.
+---@param seq integer Loaded sound archive effect ID 1350..2074.
+---@return boolean requested False when unavailable or invalid.
+function Mod.Game.PlaySound(seq) end
+
+---Read the field track including queued changes. Save it before changing music.
+---@return integer? seq Nil outside the idle field.
+function Mod.Game.FieldMusic() end
+
+---@return boolean? busy True during a music transition, nil outside the idle field.
+function Mod.Game.MusicBusy() end
+
+---Change field music. Does not override a pending transition or a suspended track.
+---@param seq integer Existing music sequence ID 1000..1299.
+---@param fadeOut? integer Frames 0..65535, default 6.
+---@param fadeIn? integer Frames 0..65535, default 6.
+---@return boolean queued False if busy, invalid or unavailable.
+function Mod.Game.ChangeMusic(seq, fadeOut, fadeIn) end
+
+---Start the native shop. Poll FieldReady on a later frame for return to the field.
+---@param mode? 'buy'|'sell' Default buy. Sell opens the bag.
+---@return boolean started False when unavailable or busy.
+function Mod.Game.OpenShop(mode) end
+
+---@class EidosDaycare
+---@field species integer
+---@field personality integer
+---@field level integer Current level including experience earned while boarded.
+---@field gained integer Levels gained since deposit.
+---@field price integer Current withdrawal fee.
+
+---Inspect a single boarder on an idle field.
+---@return EidosDaycare? boarder
+---@return string? reason empty, occupied (breeding pair) or unavailable.
+function Mod.Game.GetDaycare() end
+
+---Board one party member. Keep a battle-ready member in the party.
+---@param slot integer One-based party slot.
+---@param personality integer Identity read from the selected party member.
+---@return boolean deposited
+---@return string? reason occupied, stale, last, egg or unavailable.
+function Mod.Game.DepositDaycare(slot, personality) end
+
+---Pay the quoted price and return the boarder to the party.
+---@param personality integer From GetDaycare.
+---@param price integer From GetDaycare.
+---@return integer? slot One-based party slot on success.
+---@return string? reason empty, occupied, stale, full, funds or unavailable.
+function Mod.Game.WithdrawDaycare(personality, price) end
+
+---Open native Pokémon storage (Move Pokémon) on an idle field with a nonempty party.
+---Check FieldReady on a later frame before using references again. Other mods may veto pc.open.
+---@return boolean started False when unavailable, busy or refused.
+function Mod.Game.OpenPC() end
+
 ---Open the native three-ball scene without the gift letter. Use starter.choices to set the species.
 ---@return boolean started False while busy or another selection is pending.
 function Mod.Game.OpenStarterCase() end
@@ -22,6 +134,13 @@ function Mod.Game.OpenStarterCase() end
 ---Consume this mod's result once the field has reopened. Poll from OnFrame.
 ---@return integer? slot 1 left, 2 center, 3 right, or nil while unavailable.
 function Mod.Game.TakeStarterChoice() end
+
+---Queue one native wild encounter from a live callback on the idle field.
+---Read battle.end when wild == 1 for the outcome. A defeat triggers normal whiteout.
+---@param species integer Positive species ID up to the configured species limit (default 649).
+---@param level integer Opponent level, 1..100.
+---@return boolean queued False if above the species limit, busy, unavailable or no party member can battle.
+function Mod.Game.StartWildBattle(species, level) end
 
 ---Queue a single trainer battle on the idle field. Listen for battle.end.
 ---Losing returns to the field without a blackout. Heal fainted parties there.
@@ -112,6 +231,13 @@ function Mod.Game.GetInventory() end
 ---@return boolean added False if unavailable, invalid or full.
 function Mod.Game.AddPartyMember(species, level) end
 
+---Give a player-owned Pokémon on an idle field and register it in the Pokédex.
+---A full party redirects the gift to the first free PC slot. Record success before retrying.
+---@param species integer Species ID (1 through the current species limit).
+---@param level integer Initial level (1..100).
+---@return 'party'|'box'|nil destination Nil on failure, including full storage.
+function Mod.Game.GivePokemon(species, level) end
+
 ---@return EidosPokemon[]
 function Mod.Game.GetParty() end
 ---@param slot integer One-based
@@ -144,3 +270,21 @@ function Mod.Game.ShowMessage(text) end
 ---@param tag? integer
 ---@return integer? ticket Listen for confirm.done.
 function Mod.Game.Ask(text, tag) end
+
+---Open the native entry screen on the next quiet field. Does not rename anything.
+---@param title string Nonempty UTF-8, max 512 bytes. The screen uses the first 63 units.
+---@param limit? integer 1..10 game characters, default 10.
+---@param kind? 0|1|2 0 name (default), 1 ASCII letters and digits, 2 link.
+---@return integer? ticket Match text_input.done by ticket. Nil on rejection.
+function Mod.Game.TextInput(title, limit, kind) end
+
+---Ask on a ready field. Prompt and labels together use at most 513 UTF-8 bytes including one NUL per string.
+---@param prompt string Nonempty, max 128 game characters.
+---@param options string[] 1..32 nonempty single-line labels. Each must fit in the field menu.
+---@param cursor? integer Initial one-based index. Defaults to 1.
+---@return integer? ticket Poll TakeChoice before asking another question. Nil on rejection.
+function Mod.Game.Choose(prompt, options, cursor) end
+
+---@param ticket integer Ticket returned by Choose in this mod.
+---@return integer? index One-based, 0 if cancelled or unavailable. Nil while pending, unknown or consumed.
+function Mod.Game.TakeChoice(ticket) end

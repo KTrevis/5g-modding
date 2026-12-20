@@ -15,6 +15,7 @@
 ---@field [string] any
 
 ---@class EidosStorage
+---@field InStep fun(): boolean? True if this mod's storage matches the current game save, false on mismatch, nil if unknown.
 ---@field Load fun(): string? Returns the SDK save payload, or an empty string for a new save.
 ---@field Store fun(bytes: string): boolean Stores up to 64 KiB from a callback.
 

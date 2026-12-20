@@ -1,0 +1,135 @@
+/* Exercise the native actor bridge without game assets. The game supplies
+ * entity lookup, sight and the field pointer in a regular build. */
+#include "actors.h"
+#include "mod_avatar.h"
+#include "mod_state.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
+
+struct GameSystem { u8 pad[0x20]; void *field; };
+struct GameEvent;
+struct FieldMap;
+struct FieldEncount;
+struct GameData;
+struct PlayerWork;
+struct Mmdl;
+struct MmdlSys;
+static u16 zone = 391;
+static struct GameSystem system_stub;
+static struct GameSystem *gs = &system_stub;
+extern void *bw_dsref__GameSystemGlobal;
+extern int eidos_tile_blocked(int, int);
+extern u32 eidos_tile_move_attr(int, int, u32);
+
+struct GameEvent *GAMESYSTEM_GetEvent(const struct GameSystem *s) { CHECK(s == gs); return NULL; }
+struct FieldMap *GAMESYSTEM_GetFieldMap(struct GameSystem *s) { return s->field; }
+void *GAME_DATA_GetOccupyInfo(const struct GameData *data) { return (void *)data; }
+struct PlayerWork *GAME_DATA_GetMyPlayerWork(struct GameData *data) { return (void *)data; }
+u16 GAME_DATA_GetPlayerZoneId(const struct PlayerWork *player) { CHECK(player); return zone; }
+struct Mmdl *FLDMMDL_SysSearchObjId(struct MmdlSys *sys, u32 id) { return id == 12 || id == 0xffu ? (void *)sys : NULL; }
+u32 FLDMMDL_GetObjId(const struct Mmdl *m) { CHECK(m); return 12; }
+int FLDMMDL_CheckStatusBit(const struct Mmdl *m, u32 bit) { CHECK(m && bit); return 0; }
+u32 ov010_FLDMMDL_SysCheckStatusBit(struct MmdlSys *sys, u32 bit) { CHECK(sys && bit); return 0; }
+s16 ov010_FLDMMDL_GetGridNowX(struct Mmdl *m) { CHECK(m); return 9; }
+u16 ov010_FLDMMDL_GetZoneId(struct Mmdl *m) { CHECK(m); return 391; }
+u16 ov010_FLDMMDL_GetDirDisp(struct Mmdl *m) { CHECK(m); return 1; }
+struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *map) { return (void *)map; }
+int ov021_EVENT_TRAINER_EYE_GetPlayerDistance(struct Mmdl *m, u16 dir, int range, struct FieldEncount *enc)
+{
+    CHECK(m && enc == gs->field && dir < 4);
+    return dir == 1 && range >= 3 && !eidos_tile_blocked(9, 4) ? 3 : -1;
+}
+
+struct FieldCamera { int point[3]; };
+static struct FieldCamera camera = {{5 * 65536 + 32768, 42, 4 * 65536 + 32768}};
+static int moving;
+extern void eidos_lua_camera_target(struct FieldCamera *cam, int *target);
+struct FieldCamera *ov021_FIELDMAP_GetCamera(struct FieldMap *map) { CHECK(map); return &camera; }
+u32 ov021_FIELD_CAMERA_GetMode(struct FieldCamera *cam) { CHECK(cam == &camera); return 0; }
+int ov021_FIELD_CAMERA_IsMoving(struct FieldCamera *cam) { CHECK(cam == &camera); return moving; }
+const int *ov021_FIELD_CAMERA_GetTraceTarget(struct FieldCamera *cam) { return cam->point; }
+void ov021_FIELD_CAMERA_GetTargetRaw(struct FieldCamera *cam, int *out)
+{
+    for (int i = 0; i < 3; i++) out[i] = cam->point[i];
+}
+
+static void test_camera(void)
+{
+    BwLuaRequest pan = {.args={ACTOR_CAMERA, 1, 2}, .position={9, 0, 6}};
+    BwLuaRequest read = {.args={ACTOR_CAMERA}};
+    BwLuaRequest release = {.args={ACTOR_CAMERA, 2}};
+    moving = 1;
+    CHECK(bw_lua_actor(0, &pan) && pan.result == ACTOR_BUSY);
+    moving = 0;
+    CHECK(bw_lua_actor(0, &pan) && pan.result == ACTOR_OK);
+    CHECK(bw_lua_actor(1, &pan) && pan.result == ACTOR_BUSY);
+    CHECK(bw_lua_actor(1, &release) && release.result == ACTOR_BUSY);
+    eidos_lua_camera_target(&camera, camera.point);
+    CHECK(bw_lua_actor(0, &read) && read.result == ACTOR_OK && read.args[1] && read.args[2] == 1);
+    CHECK(read.position[0] == 7 && read.position[2] == 5 && camera.point[1] == 42);
+    eidos_lua_camera_target(&camera, camera.point);
+    CHECK(camera.point[0] == 9 * 65536 + 32768 && camera.point[2] == 6 * 65536 + 32768);
+    CHECK(bw_lua_actor(0, &release) && release.result == ACTOR_OK);
+    pan.args[2] = 0;
+    CHECK(bw_lua_actor(1, &pan) && pan.result == ACTOR_OK);
+    bw_lua_actors_clear(1);
+    int target[3] = {1,2,3};
+    eidos_lua_camera_target(&camera, target);
+    CHECK(target[0] == 1 && target[2] == 3);
+}
+
+static int barrier(u32 owner, s16 x, int closed)
+{
+    BwLuaRequest r = {.args={ACTOR_BARRIER, closed}, .position={x, 0, 4}};
+    CHECK(bw_lua_actor(owner, &r));
+    return (int)r.result;
+}
+
+static int sight(int object, int range, int dir)
+{
+    BwLuaRequest r = {.args={ACTOR_SIGHT, object, range, dir}};
+    CHECK(bw_lua_actor(0, &r));
+    if (r.result == ACTOR_OK) CHECK(r.args[1] == 3);
+    return (int)r.result;
+}
+
+int main(void)
+{
+    bw_dsref__GameSystemGlobal = &gs;
+    bw_mod_state_set_game_data(gs);
+    CHECK(barrier(0, 9, 1) == ACTOR_BUSY);
+    gs->field = gs;
+    test_camera();
+    BwLuaRequest facing = {.args={ACTOR_FACING}};
+    CHECK(bw_lua_actor(0, &facing) && facing.result == ACTOR_OK && facing.args[1] == 1);
+    CHECK(sight(12, 3, 4) == ACTOR_OK);
+    CHECK(sight(12, 2, 4) == ACTOR_BLOCKED);
+    CHECK(sight(12, 3, 0) == ACTOR_BLOCKED);
+    CHECK(sight(13, 3, 1) == ACTOR_STALE);
+    CHECK(barrier(0, 9, 1) == ACTOR_OK && barrier(1, 9, 1) == ACTOR_OK);
+    CHECK(sight(12, 3, 1) == ACTOR_BLOCKED);
+    CHECK(barrier(1, 9, 0) == ACTOR_OK && eidos_tile_blocked(9, 4));
+    CHECK(!eidos_tile_blocked(9, 5));
+    CHECK(barrier(1, 9, 2) == ACTOR_OK && eidos_tile_move_attr(9, 4, 0x30004) == 0x30004);
+    CHECK(barrier(0, 9, 0) == ACTOR_OK && !eidos_tile_blocked(9, 4));
+    CHECK(eidos_tile_move_attr(9, 4, 0x30004) == 0x20004);
+    CHECK(eidos_tile_move_attr(9, 4, 0xffffffffu) == 0xffffffffu);
+    CHECK(eidos_tile_move_attr(9, 4, 0x100ff) == 0x100ff);
+    CHECK(eidos_tile_move_attr(9, 5, 0x10004) == 0x10004);
+    CHECK(barrier(1, 9, 1) == ACTOR_OK && eidos_tile_blocked(9, 4));
+    CHECK(barrier(1, 9, 0) == ACTOR_OK && eidos_tile_move_attr(9, 4, 0x10004) == 0x10004);
+    CHECK(barrier(0, 9, 1) == ACTOR_OK);
+    zone++;
+    CHECK(!eidos_tile_blocked(9, 4) && sight(12, 3, 1) == ACTOR_STALE);
+    zone--;
+    CHECK(eidos_tile_blocked(9, 4));
+    for (int i = 0; i < 256; i++) CHECK(barrier(0, (s16)i, 1) == ACTOR_OK);
+    CHECK(barrier(1, 9, 1) == ACTOR_FULL);
+    bw_lua_actors_clear(0);
+    CHECK(!eidos_tile_blocked(9, 4) && barrier(1, 9, 1) == ACTOR_OK);
+    bw_mod_avatar_reset();
+    CHECK(!eidos_tile_blocked(9, 4));
+    return 0;
+}

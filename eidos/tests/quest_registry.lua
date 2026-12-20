@@ -1,6 +1,6 @@
 -- Run from the repository root with lua eidos/tests/quest_registry.lua.
-local saved, hooks, frame, interact, Q
-local zone, bag = 1, {}
+local saved, hooks, frame, interact, Q = ""
+local zone, bag, badge = 1, {}, 0
 function bag:Count(id) return self[id] or 0 end
 function bag:Add(id, n)
     if self.full then return false end
@@ -18,7 +18,7 @@ local function reset()
         Game = {
             Zone = function() return zone end, FieldReady = function() return true end,
             GetInventory = function() return bag end, HoldDirections = function() end,
-            OUTCOME_WIN = 1,
+            OUTCOME_WIN = 1, BadgeHas = function() return badge end,
         },
         Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
         Session = {}, DeferReload = function() end,
@@ -73,7 +73,9 @@ emit("catch.result", {caught=0,species=7})
 for _ = 1, 2 do emit("catch.result", {caught=1,species=4}) end
 emit("battle.end", {trainer_id={3},outcome=2})
 emit("badge.get", {badge=0})
+assert(#Q.journal("next") == 0)
 local snapshot = Q.journal()[1]
+assert(#Q.journal(snapshot.id) == 1 and Q.journal(snapshot.id)[1].id == snapshot.id)
 assert(snapshot.objectives[3].current == 1 and snapshot.objectives[4].current == 2)
 assert(snapshot.objectives[5].current == 1 and snapshot.objectives[6].current == 0)
 snapshot.objectives[3].current, snapshot.reward.item = 2, 11
@@ -117,4 +119,171 @@ for _, invalid in ipairs({"missing", "cycle", "duplicate", "kind", "count"}) do
     end)
     assert(not ok and err:find("quest.lua"), invalid)
 end
+-- A grant from this mod can bypass its own badge.get callback. Keep the
+-- initial absence across a save and never credit an already-owned badge.
+local function badgeQuest()
+    reset()
+    Q.define {id="league", title="League", start={npc=Q.map(1):npc(0)},
+        objectives={{id="earn", kind="obtainBadge", badge=1, text="Earn a badge"}}}
+    Q.register()
+    frame()
+end
+saved, badge = "", 1
+badgeQuest()
+assert(talk(0) and Q.status("league") == "ACTIVE")
+badge = 0
+badgeQuest()
+assert(talk(0) and Q.status("league") == "ACTIVE")
+emit("save.begin")
+badge = 1
+badgeQuest()
+assert(Q.completed("league")())
+emit("badge.get", {badge=1})
+assert(Q.journal()[1].objectives[1].current == 1)
+-- Field menus and text entry wait for their own answer and for field control.
+reset()
+local ready, answer, result = true
+Mod.Game.FieldReady = function() return ready end
+Mod.Game.Choose = function(prompt, options, cursor)
+    assert(prompt == "Floor?" and #options == 3 and cursor == 2)
+    return 15
+end
+Mod.Game.TakeChoice = function(ticket) assert(ticket == 15) return answer end
+Mod.Game.TextInput = function(title, limit, kind)
+    assert(title == "Name?" and limit == 7 and kind == 0)
+    return 16
+end
+local function choose() result = Q.choose("Floor?", {"B1", "F1", "F2"}, 2) end
+local function input() result = Q.textInput("Name?", 7, 0) end
+assert(Q.run("floor", choose))
+frame()
+frame()
+assert(Q.active() and not result)
+answer, ready = 3, false
+frame()
+assert(Q.active() and not result)
+ready = true
+frame()
+assert(not Q.active() and result == 3)
+answer = 0
+assert(Q.run("cancel", choose))
+frame()
+frame()
+assert(not Q.active() and result == nil)
+assert(Q.run("name", input))
+frame()
+emit("text_input.done", {ticket=15, cancelled=1})
+frame()
+assert(Q.active())
+emit("text_input.done", {ticket=16, cancelled=0, count=3, units={65, 98, 233, 0}})
+frame()
+assert(not Q.active() and result == "Abé")
+assert(Q.run("cancel input", input))
+frame()
+emit("text_input.done", {ticket=16, cancelled=1})
+frame()
+assert(not Q.active() and result == nil)
+assert(Q.run("route change", input))
+frame()
+emit("route.change", {zone=2, prev_zone=1})
+emit("text_input.done", {ticket=16, cancelled=0, count=1, units={65}})
+frame()
+assert(not Q.active() and result == nil)
+-- A scripted battle only consumes the wild result and waits for the field.
+reset()
+ready = true
+Mod.Game.FieldReady = function() return ready end
+Mod.Game.StartWildBattle = function(species, level)
+    assert(species == 25 and level == 12)
+    ready = false
+    return true
+end
+assert(not pcall(Q.wildBattle, 25, 12) and ready)
+assert(Q.run("wild", function() result = Q.wildBattle(25, 12) end))
+frame()
+emit("battle.end", {wild=0, outcome=1})
+frame()
+assert(Q.active())
+emit("battle.end", {wild=1, outcome=7})
+frame()
+assert(Q.active())
+ready = true
+frame()
+assert(not Q.active() and result == 7)
+assert(Q.run("refused", function() result = Q.wildBattle(25, 12) end))
+frame()
+ready = true
+frame()
+assert(not Q.active() and not result)
+
+local selection, reason, valid, cash = 1, nil, true, 250
+local member = {IsValid=function() return valid end}
+Mod.Game.GetBox = function(box) assert(box == 2) return {[8]=member} end
+Mod.Game.GetParty = function() return {member} end
+Mod.Game.Choose = function(_, labels)
+    assert(#labels == 1 and (labels[1] == "Member" or labels[1] == "Potion x2 - 200"))
+    return 17
+end
+Mod.Game.TakeChoice = function(ticket) assert(ticket == 17) return selection end
+local function pick(box)
+    assert(Q.run("pick", function()
+        result, reason = Q.choosePokemon("Which?", function() return "Member" end, box)
+    end))
+    frame()
+    frame()
+    assert(not Q.active())
+end
+pick(2)
+assert(result == member and reason == 8)
+valid = false
+pick()
+assert(not result and reason == "stale")
+Mod.Game.Money = function() return cash end
+Mod.Game.MoneySet = function(n) cash = n return 0 end
+local function buy()
+    assert(Q.run("shop", function()
+        result, reason = Q.shop("Buy?", {{item=12, label="Potion", price=200, count=2}})
+    end))
+    frame()
+    frame()
+    assert(not Q.active())
+end
+selection = 0
+buy()
+assert(not result and reason == "cancelled" and cash == 250)
+selection, bag.full = 1, true
+buy()
+assert(not result and reason == "inventory" and cash == 250 and not bag[12])
+bag.full = false
+buy()
+assert(result == 1 and cash == 50 and bag[12] == 2)
+buy()
+assert(not result and reason == "funds" and cash == 50 and bag[12] == 2)
+-- Opening storage yields to the application until it releases the field.
+ready, result = true, nil
+Mod.Game.OpenPC = function() ready = false return true end
+assert(Q.run("storage", function() result = Q.openPC() end))
+frame()
+frame()
+assert(Q.active() and result == nil)
+ready = true
+frame()
+assert(not Q.active() and result == true)
+Mod.Game.OpenPC = function() return false end
+assert(Q.run("no storage", function() result = Q.openPC() end))
+frame()
+assert(not Q.active() and result == false)
+-- A failed read must not turn into a silent overwrite on the next save.
+saved = nil
+reset()
+Q.state {fields={current="number"}}
+Q.data.current = 1
+emit("save.begin")
+assert(saved == nil)
+emit("game.new")
+Q.data.current = 2
+emit("save.begin")
+assert(saved:sub(1,2) == "Q1")
+emit("save.load")
+assert(Q.data.current == 2)
 print("Quest registry OK")
