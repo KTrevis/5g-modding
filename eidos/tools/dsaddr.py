@@ -1710,6 +1710,19 @@ def main(argv=None) -> int:
     source = _read(src_path)
     if "/src/matched/" in os.path.abspath(src_path).replace("\\", "/"):
         source = native_matched_types(source, src_path)
+    if src_path.replace("\\", "/").endswith("/src/game/arm9/beacon.c"):
+        # Route all three accessors together, including the native card,
+        # battle checks and badge.get slot. Never write a regional bit to Unova.
+        source = '#include "region_limits.h"\nextern int bw_region_badges(int);\n' + source
+        source += ("\nu32 bw_cartridge_badge_mask(const struct MiscSave *save) { "
+                   "return save->badges & ((1u << BW_REGION_BADGES) - 1); }\n")
+        source = _need(source, "return (beacon->badges & (1 << bit)) != 0;",
+                       "int mask = bw_region_badges(-1);\n    return bit < BW_REGION_BADGES && "
+                       "((mask < 0 ? beacon->badges : mask) & (1u << bit)) != 0;")
+        source = _need(source, "beacon->badges |= 1 << bit;",
+                       "if (bit < BW_REGION_BADGES && bw_region_badges(bit) < 0) beacon->badges |= 1u << bit;")
+        source = _need(source, "for (bits = beacon->badges;",
+                       "int mask = bw_region_badges(-1);\n    for (bits = mask < 0 ? beacon->badges : mask;")
     if src_path.replace("\\", "/").endswith("/src/game/arm9/tcb_list.c"):
         source = "#include <stddef.h>\n" + source
         source = _need(source, "return (idx << 5) + 0x38;",

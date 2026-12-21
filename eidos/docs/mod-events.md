@@ -309,8 +309,10 @@ game: each is a lookup or the answer to this game's own call.
   answer; a mod that sets it makes the prompt show as if the move were
   learned, and the member in `slot` is the one in the cut-in. It never
   fires for an egg, and nothing is cached: the game asks again each time.
-  `BW_MOVE_SITE_PARTY_MENU` (the party screen's field-move buttons) is
-  reserved and not fired yet. The test switch `EIDOS_DEBUG_MOVE_KNOWN=<slot>`
+  `BW_MOVE_SITE_PARTY_MENU` (2) checks each learned field command while
+  building the party menu and again on selection. A mod can hide a learned
+  command by setting `known` to 0. No command is added to an empty slot.
+  The test switch `EIDOS_DEBUG_MOVE_KNOWN=<slot>`
   answers known for that slot without a mod.
 - `egg.species` is in the surface and is not fired yet: `SODATEYA_BuildEgg`
   runs every step of the egg (the base species, then the Nidoran, Volbeat,

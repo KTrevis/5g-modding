@@ -11,6 +11,11 @@ import sys
 import tempfile
 import time
 
+if __package__:
+    from .safari import grass_table
+else:
+    from safari import grass_table
+
 ROOT = Path(__file__).resolve().parents[1]
 KENON = ROOT / "kenon"
 BIN = KENON / "target/debug"
@@ -151,11 +156,31 @@ def project_lock(project):
 
 
 def snapshot(project):
-    plans = {p.name: p.read_bytes() for p in (project / "plans").glob("*.json")}
+    plans = {p.relative_to(project): p.read_bytes() for p in (project / "plans").glob("*.json")}
     if not plans:
         raise ValueError(f"Aucun plan dans {project / 'plans'}")
-    plans.update({p.name: p.read_bytes() for p in (project / "plans").glob("*.png")})
+    plans.update({p.relative_to(project): p.read_bytes() for p in (project / "plans").glob("*.png")})
+    baseline = project / "isolated.txt"
+    if baseline.is_file():
+        plans[baseline.relative_to(project)] = baseline.read_bytes()
+    region = project / "region.json"
+    if region.exists():
+        plans[region.relative_to(project)] = region.read_bytes()
+        config = json.loads(plans[region.relative_to(project)])
+        key = config.get("id") if isinstance(config, dict) else None
+        if not isinstance(key, str) or not key or not all(c in "abcdefghijklmnopqrstuvwxyz0123456789_-" for c in key):
+            raise ValueError("Identifiant de région invalide")
+        terrain = project / f"{key}-terrain.rgba"
+        plans[terrain.relative_to(project)] = terrain.read_bytes()
     return plans
+
+
+def check_routes(baseline, diagnostics):
+    """Compare component identities, not just totals across an entire zone."""
+    known = set(baseline.splitlines())
+    new = [line for line in diagnostics.splitlines() if line.startswith("Îlot · ") and line not in known]
+    if new:
+        raise ValueError("Nouvelles zones hors parcours. Vérifier les accès avant publication.\n" + "\n".join(new))
 
 
 def sync(project, plans):
@@ -163,10 +188,19 @@ def sync(project, plans):
         source = Path(tmp) / "plans"
         source.mkdir()
         for name, content in plans.items():
-            (source / name).write_bytes(content)
+            (Path(tmp) / name).write_bytes(content)
         stage = Path(tmp) / "build"
-        subprocess.run([BIN / "kenon-map", "compile", source, stage], check=True,
-                       stdout=subprocess.DEVNULL)
+        result = subprocess.run([BIN / "kenon-map", "compile", source, stage], text=True,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        if result.returncode:
+            print(result.stderr, file=sys.stderr)
+            result.check_returncode()
+        if Path("isolated.txt") in plans:
+            check_routes(plans[Path("isolated.txt")].decode(), result.stderr)
+        else:
+            print(result.stderr, end="", file=sys.stderr)
+        if mod_dir(project).name == "kanto":
+            (stage / "mod/safari_grass.lua").write_text(grass_table(source, stage / "zones.json"))
         if snapshot(project) != plans:
             raise ValueError("Les plans ont changé pendant la compilation.")
         publish(stage, project)
@@ -175,7 +209,7 @@ def sync(project, plans):
 def run(mode, project):
     focus = None
     if mode == "dev" and project.is_file() and project.parent.name == "plans":
-        focus = project.name
+        focus = Path("plans") / project.name
         project = project.parent.parent
     command = dev_command() if mode == "dev" else None
     last = None

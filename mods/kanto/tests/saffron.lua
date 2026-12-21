@@ -34,6 +34,7 @@ local function spawn(spec)
     local actor = {object = slot, x = spec.x, z = spec.z, dir = spec.dir, sprite = spec.sprite}
     actors[spec.id] = actor
     function actor:Despawn() actors[spec.id] = nil return true end
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Face(d) self.dir = d return true end

@@ -1,6 +1,7 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
-local actors, items, fight = require("actors"), require("items"), require("pewter_npcs")
+local actors, items = require("actors"), require("items")
 
 local function resident(zone, id, sprite, x, z, talk)
     actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = 1, talk = talk}
@@ -94,8 +95,6 @@ trade(732, "islandSailor", 74, 11, 7, 77, "Ponyta", 86, "Seel", "May", 50732, "S
 
 -- Route 21 starts at (32,288). Fishermen talk on shore. Swimmers also
 -- challenge passing surfers in the direction of their initial pose.
-local road = Q.map(725)
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local sets = {
     [8]={67,55,44,110}, [61]={11,55,95,34}, [72]={29,51,48,35}, [73]={29,61,51,35},
     [90]={75,55,48,110}, [91]={75,62,48,110}, [117]={38,55,108,239},
@@ -103,34 +102,16 @@ local sets = {
     [121]={35,61,105,129}, [129]={33,150,33},
 }
 local function trainer(i, name, x, z, dir, range, level, species, before, after)
-    local flag = "beatRoute21Trainer" .. i
     local party = {}
     for _, id in ipairs(species) do
         local set = sets[id]
         party[#party + 1] = {id, level, set[1], set[2], set[3], set[4]}
     end
     x, z = x + 32, z + 288
-    local function challenge(actor)
-        if state[flag] then return Q.say(after) end
-        local pos = actor:Inspect()
-        if not pos then return end
-        Q.say(before)
-        if fight(road:npc(pos.object), name, range == 0 and 29 or 84, party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {zone = 725, id = flag, sprite = range == 0 and 63 or 40,
-        x = x, z = z, dir = dir, talk = challenge}
-    if range == 0 then return end
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    road:onStep(function(e)
-        if state[flag] or Q.active() then return end
-        local distance = (e.x - x) * dx + (e.z - z) * dz
-        if distance < 1 or distance > range or x + dx * distance ~= e.x or z + dz * distance ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = 725, id = "beatRoute21Trainer" .. i,
+        x = x, z = z, dir = dir, range = range, sprite = range == 0 and 63 or 40,
+        name = name, class = range == 0 and 29 or 84, party = party,
+        before = before, after = after}
 end
 
 trainer(1,"Reed",8,24,2,0,28,{119,118,119,119},

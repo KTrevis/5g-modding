@@ -35,14 +35,7 @@ local function leave(actor, east)
     -- Clear the player's tile before following the aisle above the graves.
     local path = east and {M.down(2), M.right(3), M.down(1)}
         or {M.right(1), M.down(2), M.right(2), M.down(1)}
-    if actor:Play(M.sequence(path)) then
-        for _ = 1, 240 do
-            local pos = actor:Inspect()
-            if not pos or pos.state ~= "playing" then break end
-            G.HoldDirections()
-            coroutine.yield()
-        end
-    end
+    Q.walk(actor, path, 240)
     actor:Despawn()
 end
 

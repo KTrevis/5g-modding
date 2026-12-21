@@ -19,6 +19,11 @@
 - Réserver Rouge Feu et Vert Feuille au placement. Exclure les sprites 3G, même agrandis.
 - Consulter [l’inventaire](scenario/sprites/README.md) et contrôler le rendu à l’échelle du jeu. Documenter l’auteur, la source et les conditions de réutilisation des créations de fans.
 
+# Tests dans Eidos
+
+- Effectuer tous les tests en jeu et toutes les captures en mode écran unique (`--window --layout one`). Appliquer aussi cette règle aux missions déléguées.
+- Réserver le double écran aux demandes explicites de l’utilisateur.
+
 # Vidéos des scénarios de Kanto
 
 - Limiter le montage principal de chaque vague à 30 minutes. Privilégier les scènes qui font avancer l’histoire, les récompenses et les combats importants. Couper les duels répétitifs et les variantes de test avant d’accélérer les dialogues.

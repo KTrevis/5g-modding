@@ -1,6 +1,7 @@
 local Q, G = Mod.Quest(), Mod.Game
 local state, hall = Q.data, Q.map(761)
 local oak = hall:npc(0)
+local retry = require("scene_retry")(60)
 local queued, saving
 
 local function confirm()
@@ -27,19 +28,27 @@ Mod.On("save.load", function()
 end)
 
 local function home()
-    while not G.Warp(428, 44, 261, 1) do
-        G.HoldDirections()
-        coroutine.yield()
+    if retry(G.Warp, 428, 44, 261, 1) then
+        state.leagueReturn = nil
+        return
     end
-    state.leagueReturn = nil
+    if G.Zone() == 761 then
+        Q.say("Oak: Your team is registered. Talk to me again to return to Pallet Town.")
+    else
+        Q.say("The trip to Pallet Town was interrupted. Take a step to try again.")
+    end
 end
 
 -- Recover script 4 can load the native bedroom (391) instead of 761.
 Q.onReady(function()
     if state.leagueReturn and not queued then Q.run("pantheon-home", home) end
 end)
+Q.map(391):onStep(function()
+    if state.leagueReturn and not queued then Q.run("pantheon-home", home) end
+end)
 
 local function register()
+    if state.leagueReturn and not queued then return home() end
     if state.leagueStage ~= 6 or queued then return end
     queued = G.StartGameClear()
     if queued then
@@ -82,4 +91,6 @@ local function ceremony()
 end
 
 hall:onEnter(function() Q.run("pantheon", ceremony) end)
-require("actors").onTalk(oak, register, function() return state.leagueStage == 6 and not queued end)
+require("actors").onTalk(oak, register, function()
+    return not queued and (state.leagueStage == 6 or state.leagueReturn)
+end)

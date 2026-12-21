@@ -117,6 +117,20 @@ function NPC:Run(direction, tiles) end
 ---@return EidosNPCError? reason
 function NPC:Face(direction) end
 
+---Check native trainer visibility, including obstacles and height.
+---@param range integer Maximum distance in tiles (1..255).
+---@param direction? EidosDirection Defaults to the actor's facing.
+---@return integer? distance
+---@return string? reason
+function NPC:SightDistance(range, direction) end
+
+---Yield through the alert, approach and player turn. Requires a stationary actor.
+---@param range integer Maximum distance in tiles (1..255).
+---@param direction? EidosDirection
+---@return boolean success
+---@return string? reason
+function NPC:ApproachPlayer(range, direction) end
+
 ---Open a native building door immediately north of a stationary, north-facing
 ---spawned NPC. After opening, walk up one tile to hide the NPC and close
 ---the door. Despawn after closing to release the door animation.

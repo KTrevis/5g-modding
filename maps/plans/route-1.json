@@ -1,5 +1,6 @@
 {
   "zone": 429,
+  "neutral_grass": [[10, 17]],
   "grass_encounters": {
     "rate": 10,
     "slots": [

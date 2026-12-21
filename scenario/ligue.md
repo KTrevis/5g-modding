@@ -8,6 +8,8 @@ Les [salles du Conseil](conseil.md) utilisent les étapes 1 à 4. La reprise dev
 
 La [salle du Maître](maitre.md) utilise l’étape 5 pour le combat et l’étape 6 pour l’escorte vers le Panthéon. Une défaite ramène au hall sans retirer un titre déjà acquis.
 
+En cas de refus du moteur, [la scène](../mods/kanto/scene_retry.lua) tente l’action jusqu’à 16 fois. Sur la Route 23 et au guichet, le passage est validé après ouverture. Au Conseil, la victoire reste acquise si la porte résiste. Le joueur peut réessayer devant la porte ou en parlant au dresseur. Après une défaite, un pas relance le retour au hall. Chez le Maître, un pas permet de reprendre une scène interrompue sans rejouer un duel gagné.
+
 Après la [Route Victoire](route-victoire.md), le hall propose soins et achats. À son chargement, `scripts/IndigoPlateauLobby.asm` teste puis efface `BIT_STARTED_ELITE_4`. Une tentative commencée entraîne la réinitialisation des événements du Conseil. Conserver les badges et l'accès au plateau indépendamment de cette série.
 
 Les équipes figurent dans `data/trainers/parties.asm`. Chaque salle a un script et un fichier anglais de même nom sous `text/`.

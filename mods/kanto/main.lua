@@ -2,7 +2,7 @@ local Q = Mod.Quest()
 
 -- Upgrade the existing kanto-lab namespace to independent Q1 fields.
 local fields = {
-    beatMewtwo = "boolean",
+    beatMewtwo = "boolean", flyTowns = "number", kantoBadges = "number",
     -- Current League attempt and permanent Hall of Fame admission are independent.
     leagueStage = "number", leagueChampion = "boolean", leagueReturn = "boolean",
     beatRoute22Early = "boolean", beatRoute22Final = "boolean",
@@ -10,7 +10,6 @@ local fields = {
     metChen = "boolean", starterChoice1g = "number",
     blueBattleCompleted = "boolean", chenParcel = "string",
     rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", route1Potion = "boolean",
-    beatBugCatcher1 = "boolean", beatBugCatcher2 = "boolean", beatBugCatcher3 = "boolean",
     forestAntidote = "boolean", forestPotion = "boolean", forestBall = "boolean",
     beatPewterTrainer = "boolean", beatBrock = "boolean", gotTM34 = "boolean",
 }
@@ -32,6 +31,9 @@ for _, module in ipairs({
     end
 end
 
+local editor = require("editor_actors")
+editor.declare(fields)
+
 Q.state({
     fields = fields,
     migrate = function(saved)
@@ -48,11 +50,6 @@ Q.state({
         }
     end,
 })
-
--- Restore the regional catalog even for older saves with the National Dex.
-Q.onReady(function()
-    assert(Mod.Game.SetPokedexRegions({"kanto"}))
-end)
 
 require("intro")
 require("starter")
@@ -103,4 +100,6 @@ require("safari")
 require("island")
 require("maitre")
 require("pantheon")
+require("fly")
+editor.place()
 Q.register()

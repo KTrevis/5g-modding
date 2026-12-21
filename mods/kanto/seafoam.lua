@@ -1,6 +1,7 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local fieldMoves = require("field_moves")
 
 -- Route 20 belongs to two independent matrices, one on each side of the caves.
 local origins = {[740]={64,384}, [741]={0,416}, [747]={64,384}}
@@ -20,25 +21,10 @@ end
 local man, woman, keeper = {40,84}, {41,85}, {30,50}
 local function trainer(zone, index, kind, name, x, z, dir, range, party, before, after)
     x, z = x + origins[zone][1], z + origins[zone][2]
-    local map, key = Q.map(zone), "foamTrainer" .. index
-    local function challenge(actor)
-        if state[key] then return Q.say(after) end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(map:npc(info.object), name, kind[2], party) then
-            state[key] = true
-            Q.say(after)
-        end
-    end
-    actors.place {zone=zone, id=key, sprite=kind[1], x=x, z=z, dir=dir, talk=challenge}
-    map:onStep(function(e)
-        if state[key] or Q.active() or e.z ~= z then return end
-        local distance = (e.x - x) * (dir == 2 and -1 or 1)
-        if distance < 1 or distance > range then return end
-        local actor = G.GetNPC(key)
-        if actor then Q.run(key, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = zone, id = "foamTrainer" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after}
 end
 
 trainer(740,1,man,"Reed",25,12,3,4,team(30,72,90),
@@ -95,20 +81,6 @@ end
 Q.map(741):onEnter(leave)
 Q.map(747):onEnter(leave)
 
-local function strength()
-    if not Q.player:hasItem(items.hm04) then return Q.say("A Pokémon could push this rock with Strength.") end
-    if G.BadgeHas(3) ~= 1 then return Q.say("You need the Rainbow Badge to use Strength.") end
-    for _, mon in ipairs(G.GetParty()) do
-        if mon.isEgg == 0 then
-            for i = 1, 4 do
-                if mon["move"..i] == 70 then return Q.ask("Use Strength to push the rock into the shaft?") == 1 end
-            end
-        end
-    end
-    Q.say("Bring a Pokémon that knows Strength.")
-    return false
-end
-
 local function shaft(floor, x, key)
     local zone, z = 742 + floor, floor == 3 and 16 or 11 + floor
     local function present()
@@ -119,22 +91,16 @@ local function shaft(floor, x, key)
         talk=function(actor)
             local p = Q.player:position()
             if not p or p.x ~= x or p.z ~= z-2 then return Q.say("Push from the north side, toward the opening.") end
-            if not strength() or not actor:Play(G.Move.sequence({G.Move.down(1)})) then return end
-            for _ = 1, 120 do
-                G.HoldDirections()
-                coroutine.yield()
-                local info = actor:Inspect()
-                if not info then return end
-                if info.state ~= "playing" then
-                    if info.z ~= z or not actor:Despawn() then return end
-                    state[key] = floor == 3 or floor + 1
-                    if floor < 2 then return Q.say("The rock landed with a thud one floor below.") end
-                    if (floor == 2 and calm()) or (floor == 3 and deepCalm()) then
-                        return Q.say("A splash echoes below. The rushing water falls silent.")
-                    end
-                    return Q.say("The rock splashes into the water. The current is still strong.")
-                end
+            if not fieldMoves.strength("Use Strength to push the rock into the shaft?",
+                "A Pokémon could push this rock with Strength.") then return end
+            local ok, _, info = Q.walk(actor, {G.Move.down(1)}, 120)
+            if not ok or info.z ~= z or not actor:Despawn() then return end
+            state[key] = floor == 3 or floor + 1
+            if floor < 2 then return Q.say("The rock landed with a thud one floor below.") end
+            if (floor == 2 and calm()) or (floor == 3 and deepCalm()) then
+                return Q.say("A splash echoes below. The rushing water falls silent.")
             end
+            return Q.say("The rock splashes into the water. The current is still strong.")
         end}
     Q.map(zone):onStep(function(e)
         if e.x ~= x or e.z ~= z or Q.active() then return end

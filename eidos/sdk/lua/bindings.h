@@ -11,7 +11,7 @@ typedef struct {
 typedef struct {
     lua_State *L;
     u32 slot;
-    int quest_update;
+    int quest_update, quest_blocked;
     int live, busy, count, actors, update, watch_zones, reset_zone;
     BwLuaHook hooks[128];
 } BwLuaBindings;

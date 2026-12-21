@@ -10,24 +10,11 @@ actors.place {
     end,
 }
 
+local groundItem = require("pickup")
 local function pickup(index, zone, x, z, item, name, hidden)
-    local key = "caveItem"..index
-    local function available() return not state[key] end
-    local function take(actor)
-        if not available() then return end
-        if not Q.player:receiveItem(item) then
-            return Q.say("Your Bag is full. Make room and come back.")
-        end
-        state[key] = true
-        if actor then actor:Despawn() end
-        Q.say("You found "..name.."!")
-    end
-    if hidden then
-        Q.map(zone):onInteract(x, z, function() take() end, available)
-    else
-        actors.place {zone = zone, id = key, sprite = 110, dir = 1, x = x, z = z,
-            when = available, talk = take}
-    end
+    groundItem(zone, "caveItem" .. index, x, z, item, name, {
+        hidden = hidden, full = "Your Bag is full. Make room and come back.",
+    })
 end
 
 pickup(1, 763, 18, 25, 23, "a Full Restore")

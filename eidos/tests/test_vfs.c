@@ -28,6 +28,7 @@
 #include "port.h"
 #include "port_test.h"
 #include "vfs.h"
+#include "dex_data.h"
 
 #ifdef _WIN32
 #include <direct.h>
@@ -95,6 +96,8 @@ static void build_tree(void)
     write_file(T_BASE "/only_base.txt", "b");
     write_file(T_MOD "/shared.txt", "mod");
     write_file(T_MOD "/only_mod.txt", "m");
+    write_file(T_MOD "/island.dex", "ISLAND\nISLAND DEX\n25 7 1\n");
+    write_file(T_MOD "/invalid.dex", "INVALID\nINVALID DEX\n7 7\n");
 }
 static void clean_tree(void)
 {
@@ -102,6 +105,8 @@ static void clean_tree(void)
     remove(T_BASE "/only_base.txt");
     remove(T_MOD "/shared.txt");
     remove(T_MOD "/only_mod.txt");
+    remove(T_MOD "/island.dex");
+    remove(T_MOD "/invalid.dex");
     remove(T_A "/eidos_mod.txt");
     remove(T_B "/eidos_mod.txt");
     remove(T_C "/eidos_mod.txt");
@@ -146,6 +151,21 @@ int main(void)
     BW_CHECK_EQ("overlay-only uses the overlay", starts_with(path, T_MOD), 1);
     BW_CHECK_EQ("exists: overlay file", bw_data_exists("only_mod.txt"), 1);
     BW_CHECK_EQ("exists: base file still found", bw_data_exists("only_base.txt"), 1);
+
+    static const char keys[] = "kanto\0island";
+    BW_REQUIRE("custom catalog", bw_dex_set_regions(keys, sizeof keys));
+    BW_CHECK_EQ("first catalog", bw_dex_regional(25), 25);
+    bw_dex_cycle();
+    BW_CHECK_EQ("modded catalog label", strcmp(bw_dex_region_name(), "ISLAND"), 0);
+    BW_CHECK_EQ("regional order", bw_dex_regional(25), 1);
+    BW_CHECK_EQ("missing species", bw_dex_regional(2), -1);
+    BW_CHECK_EQ("duplicate species rejected", bw_dex_set_regions("invalid", 8), 0);
+    BW_CHECK_EQ("last valid catalog retained", bw_dex_regional(1), 3);
+    BW_CHECK_EQ("reject paths", bw_dex_set_regions("../island", 10), 0);
+
+    BW_CHECK_EQ("clear catalogs", bw_dex_set_regions(NULL, 0), 1);
+    BW_CHECK_EQ("no catalog label", bw_dex_region_name() == NULL, 1);
+    BW_CHECK_EQ("no stale catalog", bw_dex_can_cycle(), 0);
 
     printf("trailing separator on a root\n");
     bw_set_mod_root(T_MOD "/");

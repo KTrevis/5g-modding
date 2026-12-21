@@ -24,6 +24,7 @@ local function spawn(spec)
         actor.object = math.max(actor.object, current.object + 1)
     end
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end

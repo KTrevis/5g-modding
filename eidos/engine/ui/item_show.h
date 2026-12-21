@@ -13,6 +13,7 @@
 
 /* The card over the "obtained" message: the item's icon in a well, its
  * name and its pocket. */
+void ui_well_icon(EidosUiCtx *c, int wx, int wy, const UiImage *icon);
 void item_card_draw(EidosUiCtx *c, int x, int y, int w, const UiImage *icon, const char *name,
                     const char *pocket);
 int item_card_width(const char *name, const char *pocket);

@@ -43,6 +43,7 @@
 #include <time.h>
 
 #include "ui.h"
+#include "badges.h"
 #include "kit.h"
 #include "theme.h"
 #include "plat_thread.h"
@@ -1895,6 +1896,7 @@ static int reward_show(EidosUiCtx *c, const FieldNow *f)
 
     const UiImage *icon;
     switch (r->kind) {
+    case REWARD_BADGE: icon = ui_region_badge(r->id, 1); break;
     case REWARD_ITEM: icon = ui_item_icon(r->id); break;
     case REWARD_POKEDEX: icon = pokedex_icon(); break;
     case REWARD_POKEMON: icon = ui_mon_icon(r->id, 0, 0); break;

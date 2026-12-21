@@ -47,6 +47,12 @@ function Player:handOverItem(id) end
 ---@param jingle? integer 1300..1330, or 0 for silence.
 ---@return boolean added
 function Player:receiveItem(id, title, caption, jingle) end
+---Grant and present once in a scene. Retry on failure without repeating the battle.
+---@param region TownMapRegion Region with ordered badgeNames.
+---@param slot integer Zero-based badge index.
+---@return boolean granted True if already held or granted now.
+---@return boolean received True only for the first successful grant.
+function Player:receiveBadge(region, slot) end
 ---@param national? boolean Also enable the National Dex.
 ---@param title? string Show a reward if supplied, 1..63 UTF-8 bytes.
 ---@param caption? string Up to 63 UTF-8 bytes.
@@ -72,6 +78,13 @@ function NPC:onTalk(callback, when) end
 ---@return string? reason 'unseen', 'absent' or 'unavailable' on failure.
 function NPC:sightDistance(range, dir) end
 
+---In a quest scene, show the trainer alert, approach and turn the player.
+---@param range integer Maximum distance in tiles (1..255).
+---@param dir? integer 0 up, 1 down, 2 left, 3 right.
+---@return boolean success
+---@return string? reason
+function NPC:approachPlayer(range, dir) end
+
 ---@param dir integer 0 up, 1 down, 2 left, 3 right.
 ---@return boolean success
 ---@return string? reason
@@ -93,6 +106,10 @@ function Map:npc(id) end
 function Map:onEnter(callback) end
 ---@param callback fun(event:EidosPlayerStep) Tile changes outside active scenes. Excludes turns and arrival.
 function Map:onStep(callback) end
+
+---Run once per ready field tick outside quest scenes. Do not yield here.
+---@param callback fun()
+function Map:onIdle(callback) end
 
 ---@class EidosTileInteraction
 ---@field zone integer Current zone.
@@ -116,6 +133,10 @@ local Quest = {}
 ---@param spec EidosQuestState Declare once during initialization.
 ---@return table<string,any>
 function Quest.state(spec) end
+
+---Retry a suspended load after restoring the matching files.
+---@return boolean ready
+function Quest.retryStorage() end
 ---@param zone integer Map ID 0..65534.
 ---@return EidosQuestMap
 function Quest.map(zone) end
@@ -125,6 +146,24 @@ function Quest.onReady(callback) end
 ---@param script fun() Runs on the ready field and can yield.
 ---@return boolean started False while another scene runs.
 function Quest.run(name, script) end
+
+---Wait for a finite NPC sequence started in parallel with another action.
+---Pauses the route on timeout. Returns the last inspection when available.
+---@param actor EidosNPC
+---@param timeout? integer Frames, default 240
+---@return boolean success
+---@return string? reason
+---@return table? info
+function Quest.waitForWalk(actor, timeout) end
+
+---Play a finite list of steps and wait inside the current scene.
+---@param actor EidosNPC
+---@param steps table[]
+---@param timeout? integer Frames, default 240
+---@return boolean success
+---@return string? reason
+---@return table? info
+function Quest.walk(actor, steps, timeout) end
 ---@return string? name
 function Quest.active() end
 ---Stop the current scene and release its movement lease.

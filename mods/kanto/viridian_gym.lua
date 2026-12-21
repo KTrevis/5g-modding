@@ -1,3 +1,5 @@
+local region = require("region")
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, gym, actors = Q.data, Q.map(438), require("actors")
 local fight, items = require("pewter_npcs"), require("items")
@@ -32,27 +34,11 @@ end
 gym:onInteract(15, 20, plaque)
 gym:onInteract(19, 20, plaque)
 
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local function trainer(n, name, x, z, dir, range, sprite, class, party, before, after)
-    local flag = "viridianTrainer" .. n
-    local function retired() return state.beatGiovanniGym or state[flag] end
-    local function challenge(actor)
-        if not retired() then
-            Q.say(name .. ": " .. before)
-            if not fight(gym:npc(actor:Inspect().object), name, class, party) then return end
-            state[flag] = true
-        end
-        Q.say(name .. ": " .. after)
-    end
-    actors.place {id = flag, zone = 438, x = x, z = z, dir = dir, sprite = sprite, talk = challenge}
-    gym:onStep(function(e)
-        if retired() or Q.active() then return end
-        local dx, dz = vectors[dir][1], vectors[dir][2]
-        local d = (e.x - x) * dx + (e.z - z) * dz
-        if d < 1 or d > range or x + d * dx ~= e.x or z + d * dz ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = 438, id = "viridianTrainer" .. n,
+        x = x, z = z, dir = dir, range = range, sprite = sprite,
+        name = name, class = class, party = party,
+        before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatGiovanniGym"}
 end
 
 local function horn(level) return {111,level,31,30,23,350} end
@@ -87,9 +73,9 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
             }) then return end
             state.beatGiovanniGym = true
         end
-        if G.BadgeHas(EARTH) ~= 1 then
-            G.BadgeSet(EARTH)
-            if G.BadgeHas(EARTH) ~= 1 then return Q.say("Giovanni: Speak to me again for your Badge.") end
+        local granted, received = Q.player:receiveBadge(region, EARTH)
+        if not granted then return Q.say("Giovanni: Speak to me again for your Badge.") end
+        if received then
             Q.say("You received the Earth Badge!")
         end
         if state.gotTM27 then

@@ -15,16 +15,6 @@ local function waiting()
     return state.chenParcel == "delivered" and not state.beatBrock and not state.beatRoute22Early
 end
 
-local function walk(actor, steps)
-    if not actor:Play(G.Move.sequence(steps)) then return end
-    for _ = 1, 240 do
-        local pos = actor:Inspect()
-        if not pos or pos.state ~= "playing" then return end
-        G.HoldDirections()
-        coroutine.yield()
-    end
-end
-
 local function challenge(actor)
     local p, info, M = Q.player:position(), actor:Inspect(), G.Move
     if not p or not info or not waiting() then return end
@@ -33,7 +23,7 @@ local function challenge(actor)
         local steps = {}
         if p.z ~= info.z then steps[1] = (p.z == 177 and M.down or M.up)(1) end
         steps[#steps + 1] = M.right(24 - info.x)
-        walk(actor, steps)
+        Q.walk(actor, steps)
     end
     Q.say(name .. (late and ": Eight badges each. That puts us even, right? Let's fix that!"
         or ": They stopped me at the gate! Turns out you need a Gym Badge just to get through the door."))
@@ -52,8 +42,8 @@ local function challenge(actor)
     Q.say(name .. (late and ": You got me. But there's one race I can still win. See you at the League!"
         or ": Guess my team needs a little work. I'm taking the forest road to Pewter!"))
     if p.x == 25 then
-        if late then walk(actor, {M.left(8)})
-        else walk(actor, {p.z == 176 and M.down(1) or M.up(1), M.right(7)}) end
+        if late then Q.walk(actor, {M.left(8)})
+        else Q.walk(actor, {p.z == 176 and M.down(1) or M.up(1), M.right(7)}) end
     end
     actor:Despawn()
 end

@@ -285,6 +285,21 @@ static int blocked(struct Mmdl *m, s16 x, s16 z, u16 dir)
                                                    z, dir) & ~1u) != 0;
 }
 
+static int actor_sight(struct GameSystem *gs, struct Mmdl *m, BwLuaRequest *r)
+{
+    if (!gs || !GAMESYSTEM_GetFieldMap || !ov021_FIELDMAP_GetEncount ||
+        !ov021_EVENT_TRAINER_EYE_GetPlayerDistance) return ACTOR_BUSY;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    u16 facing = r->args[3] == 4 ? ov010_FLDMMDL_GetDirDisp(m) : (u16)r->args[3];
+    int range = (int)r->args[2];
+    if (!map || facing > 3 || range < 1 || range > 255) return ACTOR_BUSY;
+    struct FieldEncount *encount = ov021_FIELDMAP_GetEncount(map);
+    int distance = ov021_EVENT_TRAINER_EYE_GetPlayerDistance(m, facing, range, encount);
+    if (distance < 1) return ACTOR_BLOCKED;
+    r->args[1] = distance;
+    return ACTOR_OK;
+}
+
 static int actor_request(u32 owner, BwLuaRequest *r)
 {
     int op = (int)r->args[0];
@@ -331,19 +346,10 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         return set_barrier(owner, current_zone(), x, z, (int)key);
     }
     if (op == ACTOR_SIGHT) {
-        if (!ready || !GAMESYSTEM_GetFieldMap || !ov021_FIELDMAP_GetEncount ||
-            !ov021_EVENT_TRAINER_EYE_GetPlayerDistance) return ACTOR_BUSY;
+        if (!ready) return ACTOR_BUSY;
         m = FLDMMDL_SysSearchObjId(sys, key);
         if (!m || !native_object(m)) return ACTOR_STALE;
-        struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
-        u16 facing = r->args[3] == 4 ? ov010_FLDMMDL_GetDirDisp(m) : (u16)r->args[3];
-        int range = (int)r->args[2];
-        if (!map || facing > 3 || range < 1 || range > 255) return ACTOR_BUSY;
-        struct FieldEncount *encount = ov021_FIELDMAP_GetEncount(map);
-        int distance = ov021_EVENT_TRAINER_EYE_GetPlayerDistance(m, facing, range, encount);
-        if (distance < 1) return ACTOR_BLOCKED;
-        r->args[1] = distance;
-        return ACTOR_OK;
+        return actor_sight(gs, m, r);
     }
     if (op == ACTOR_LOOKUP) {
         if (!ready) return ACTOR_BUSY;
@@ -433,6 +439,17 @@ static int actor_request(u32 owner, BwLuaRequest *r)
                     play_actor_door(a, 1);
                 }
             }
+        }
+        /* Resolve mod actors through their lease, never through an arbitrary
+         * object number. MarkGyoe owns its effect until the command ends. */
+        if (op == ACTOR_LEASE_SIGHT) return actor_sight(gs, m, r);
+        if (op == ACTOR_ALERT) {
+            if (!ov010_FLDMMDL_CheckPossibleAcmd(m)) return ACTOR_BUSY;
+            a->target_x = ov010_FLDMMDL_GetGridNowX(m);
+            a->target_z = ov010_FLDMMDL_GetGridNowZ(m);
+            a->command = 75; /* FLDMMDL_ACMD_MarkGyoe */
+            FLDMMDL_SetAcmd(m, a->command);
+            a->moving = 1;
         }
         if (op == ACTOR_OPEN_DOOR) {
             int result = open_actor_door(a, gs);

@@ -1,3 +1,4 @@
+local watch = require("trainer_sight")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
 local fight, rocket, items = require("pewter_npcs"), require("rocket"), require("items")
@@ -45,20 +46,13 @@ door(18, 9, 33, 12, 2)
 door(19, 10, 19, 11, 2)
 door(20, 11, 12, 16, 2)
 
+local groundItem = require("pickup")
 local function pickup(index, floor, x, z, item, name)
     local flag = index == 7 and "gotCardKey" or "silphItem" .. index
-    actors.place {id = flag, zone = 480 + floor, x = x, z = z, sprite = 110, dir = 1,
-        when = function() return not state[flag] end,
-        talk = function(actor)
-            if not (index == 7 and Q.player:hasItem(item)) and not Q.player:receiveItem(item) then
-                Q.say("Your Bag is full. Leave this here for now.")
-                return
-            end
-            state[flag] = true
-            actor:Despawn()
-            Q.say("You found " .. name .. "!")
-            if index == 7 then Q.reward(item, "Card Key", "Silph Co.", items.keyItemJingle) end
-        end}
+    groundItem(480 + floor, flag, x, z, item, name, {
+        key = index == 7 and {title = "Card Key", location = "Silph Co."},
+        full = "Your Bag is full. Leave this here for now.",
+    })
 end
 pickup(1, 3, 25, 10, 25, "a Hyper Potion")
 pickup(2, 4, 25, 13, 27, "a Full Heal")
@@ -75,15 +69,11 @@ pickup(12, 10, 9, 15, items.tm26, "TM26 Earthquake")
 pickup(13, 10, 10, 17, 50, "a Rare Candy")
 pickup(14, 10, 12, 15, 48, "a Carbos")
 
-local function hidden(zone, x, z, flag, item, label)
-    Q.map(zone):onInteract(x, z, function()
-        if not Q.player:receiveItem(item) then Q.say("Your Bag is full!") return end
-        state[flag] = true
-        Q.say("You found " .. label .. "!")
-    end, function() return not state[flag] end)
+local function hidden(zone, x, z, flag, item, title, label)
+    groundItem(zone, flag, x, z, item, label, {hidden = true, title = title, full = "Your Bag is full!"})
 end
-hidden(485, 30, 4, "silphElixir", 40, "an Elixir under the desk")
-hidden(489, 14, 15, "silphMaxPotion", 24, "a Max Potion behind the bed")
+hidden(485, 30, 4, "silphElixir", 40, "Elixir", "an Elixir under the desk")
+hidden(489, 14, 15, "silphMaxPotion", 24, "Max Potion", "a Max Potion behind the bed")
 
 -- Each party row gives the species, level, ability and up to three moves.
 local moves = {
@@ -98,7 +88,6 @@ local moves = {
 }
 local scientist, juggler = {73, 52}, {54, 32}
 local m, f = rocket.male, rocket.female
-local vectors = {[0]={0,-1}, {0,1}, {-1,0}, {1,0}}
 local function trainer(index, floor, x, z, dir, range, role, name, level, species, before, after)
     local flag, zone = "silphTrainer" .. index, 480 + floor
     local map = Q.map(zone)
@@ -114,21 +103,14 @@ local function trainer(index, floor, x, z, dir, range, role, name, level, specie
                 team[i] = {id, level, attacks[1], attacks[2], attacks[3], attacks[4]}
             end
             Q.say(before)
-            if not fight(map:npc(info.object), name, role[2], team) then return end
+            if not fight(map:npc(info.object), name, role[2], team, {id = flag}) then return end
             state[flag] = true
         end
         Q.say(after)
     end
     actors.place {zone = zone, id = flag, x = x, z = z, dir = dir, sprite = role[1],
         when = present, talk = challenge}
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    map:onStep(function(e)
-        if Q.active() or not present() or state[flag] then return end
-        local n = (e.x - x) * dx + (e.z - z) * dz
-        if n < 1 or n > range or x + n * dx ~= e.x or z + n * dz ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    watch(map, flag, x, z, dir, range, challenge, function() return not present() end)
 end
 
 trainer(1, 2, 18, 18, 3, 3, scientist, "Connor", 26, {88,110,109,110},

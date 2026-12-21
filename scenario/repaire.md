@@ -4,6 +4,8 @@ La [fiche de Céladopole](celadopole.md#casino-et-repaire-rocket) recense les sc
 
 ## Accès et progression
 
+Le deuxième sbire du SS1 (`hideoutRocket3`) regarde vers l’est depuis (6,16). Les cases (7,16) et (8,16) sont libres. Le meuble au sud bloquait les deux anciennes cases de détection. La portée de deux cases et la direction suivent `RocketHideout1TrainerHeader1` et le deuxième sbire de `data/maps/objects/RocketHideoutB1F.asm`. Le [test Lua](../mods/kanto/tests/hideout.lua) entre dans l’axe depuis (8,15). Le [duel en écran unique](../build-atlas/vague-dette/scenes/rocket.mp4) montre le signal, le pas du sbire et la victoire à vitesse réelle, sans son. La copie de la démo dispose d’un Mewtwo de niveau 90 et d’un accès au repaire préparé.
+
 1. Au [casino](../maps/plans/celadopole-casino.json), parler au garde du comptoir nord. Après la victoire, examiner la case (9, 5) depuis le sud et accepter d’actionner le bouton. Sans confirmation, les deux approches de l’escalier restent fermées. Le plan montre déjà l’escalier et un panneau blanc représente l’affiche.
 2. Traverser le [SS1](../maps/plans/celadopole-rocket-ss1.json) d’ouest en est. Au [SS2](../maps/plans/celadopole-rocket-ss2.json), contourner les cloisons par le sud pour rejoindre le second escalier en (22, 5). Les tapis entraînent le joueur de flèche en flèche jusqu’à un carré doré.
 3. Au [SS3](../maps/plans/celadopole-rocket-ss3.json), passer à l’ouest puis vers le sud. Le second escalier en (16, 21) mène au secteur ouest du [SS4](../maps/plans/celadopole-rocket-ss4.json). Vaincre le mécanicien en (12, 8), lui reparler puis prendre la capsule qu’il laisse. Le script distingue la victoire, la chute de la clé et sa réception.

@@ -16,6 +16,9 @@
 
 ## Départ et contrôles
 
+- L’équipage attend que le joueur ait quitté la passerelle et que sa fermeture soit confirmée avant de lever l’ancre. Une interruption avant cette étape laisse le bateau accessible. Après le départ, si la marche ou le transfert échoue, le joueur peut rejoindre les trois sorties du nord à pied. Le [test Lua](../mods/kanto/tests/ship.lua) simule séparément les quatre échecs et le rechargement.
+- [Retour automatique](../build-atlas/vague-dette/scenes/ship.mp4) et [sortie à pied](../build-atlas/vague-dette/scenes/quai.mp4) en écran unique, sans son, à vitesse réelle. Chaque prise utilise une copie de la démo avec le billet et le don de Coupe préparés. La seconde refuse les demandes de transfert du script. Le passage natif mène bien à Carmin.
+
 - Le passage de la zone 651 à 650 après le don lance le départ. Le joueur remonte le quai, `shipLeft` ferme la passerelle en (32, 14) et le moteur ramène le joueur à Carmin. Le navire est un décor fixe dans le plan actuel. Le départ est raconté lorsque le bateau sort du champ. Voir [VermilionDock](cartes/VermilionDock.md) et `VermilionDockSSAnneLeavesScript`.
 - `lua mods/kanto/tests/ship.lua` simule les trois voies, le billet non consommé, les trois partenaires, la défaite puis la revanche, le sac plein, le don unique, les deux sorties et le rechargement après le départ.
 - Dans Eidos, les captures partent de copies de sauvegarde placées devant chaque scène. Elles montrent le refus, la traversée jusqu’à la coursive, le débarquement anticipé, le duel central, le don, le retour automatique puis l’accès fermé. Le combat est accéléré avec un Pikachu de niveau 60. Les deux voies latérales ont été contrôlées jusqu’au début du duel. Le parcours continu entre les étages et les variantes de défaite et de sac plein restent à vérifier en jeu.

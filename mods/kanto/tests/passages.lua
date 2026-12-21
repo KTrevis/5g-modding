@@ -30,6 +30,7 @@ local function spawn(spec)
     end
     local actor = {object = 0x8000 + other, x = spec.x, z = spec.z}
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     return actor

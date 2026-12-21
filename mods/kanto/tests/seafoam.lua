@@ -25,7 +25,7 @@ local function spawn(spec)
     end
     local actor = {object = 0x8000 + other, x = spec.x, z = spec.z}
     actors[spec.id] = actor
-    function actor:Play() self.z = self.z + 1 return true end
+    function actor:Play() self.z, self.state = self.z + 1, "done" return true end
     function actor:Despawn() actors[spec.id] = nil return true end
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
@@ -41,7 +41,8 @@ Mod = {
     Game = {
         Move = {sequence = yes, down = yes},
         BadgeHas = function(i) assert(i == 3) return badge end,
-        GetParty = function() return {{isEgg=1, move1=70}, {isEgg=0, move4=move}} end,
+        StartFieldMoveCutIn = function(slot) assert(slot == 2) return true end,
+        GetParty = function() return {{isEgg=1, move1=70}, {isEgg=0, move4=move, Name=function() return "Rocky" end}} end,
         Warp = function(id,x,z) destination = {id,x,z} return true end,
         Zone = function() return zone end, FieldReady = yes,
         ShowMessage = function()

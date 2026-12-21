@@ -1,26 +1,13 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local s, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local fieldMoves = require("field_moves")
 
 Mod.On("route.change", function(e)
     if e.zone == 751 or e.zone == 752 or e.zone == 753 then return end
     s.victoryDrop = nil
     for i = 1, 4 do s["victoryPlate"..i] = nil end
 end)
-
-local function strength()
-    if not Q.player:hasItem(items.hm04) then Q.say("This boulder needs Strength.") return false end
-    if G.BadgeHas(3) ~= 1 then Q.say("You need the Rainbow Badge to use Strength.") return false end
-    for _, mon in ipairs(G.GetParty()) do
-        if mon.isEgg == 0 then
-            for i = 1, 4 do
-                if mon["move"..i] == 70 then return true end
-            end
-        end
-    end
-    Q.say("Bring a Pokémon that knows Strength.")
-    return false
-end
 
 -- Each stone slides south along a short groove. Recreate it on the plate after a reload.
 local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
@@ -47,23 +34,15 @@ local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
         talk=function(actor)
             local p = Q.player:position()
             if not p or p.x ~= x or p.z ~= z-1 then return Q.say("The groove runs south. Push from the north.") end
-            if not strength() or Q.ask(hole and "Use Strength to push the boulder down the shaft?" or
-                "Use Strength to slide the boulder onto the plate?") ~= 1 then return end
-            if not actor:Play(G.Move.sequence({G.Move.down(1)})) then return end
-            for _ = 1, 120 do
-                G.HoldDirections()
-                coroutine.yield()
-                local info = actor:Inspect()
-                if not info then return end
-                if info.state ~= "playing" then
-                    if info.z ~= z+1 then return end
-                    if hole and not actor:Despawn() then return end
-                    s[key] = true
-                    if hole then return Q.say("A crash echoes below. The boulder has landed on the floor beneath you.") end
-                    refresh()
-                    return Q.say("The plate sinks. A barrier slides into the wall.")
-                end
-            end
+            if not fieldMoves.strength(hole and "Use Strength to push the boulder down the shaft?" or
+                "Use Strength to slide the boulder onto the plate?") then return end
+            local ok, _, info = Q.walk(actor, {G.Move.down(1)}, 120)
+            if not ok or info.z ~= z+1 then return end
+            if hole and not actor:Despawn() then return end
+            s[key] = true
+            if hole then return Q.say("A crash echoes below. The boulder has landed on the floor beneath you.") end
+            refresh()
+            return Q.say("The plate sinks. A barrier slides into the wall.")
         end}
 end
 stone(751,"victoryPlate1",8,19,14,14,{0,-1})
@@ -90,16 +69,9 @@ actors.place {zone=752,id="victoryBird",sprite=4243,x=23,z=5,dir=1,
         end
     end}
 
+local groundItem = require("pickup")
 local function pickup(index, zone, x, z, id, label)
-    local key = "victoryItem"..index
-    actors.place {zone=zone,id=key,sprite=110,x=x,z=z,dir=1,
-        when=function() return not s[key] end,
-        talk=function(actor)
-            if not Q.player:receiveItem(id) then return Q.say("Your Bag is full.") end
-            s[key] = true
-            actor:Despawn()
-            Q.say("You found "..label.."!")
-        end}
+    groundItem(zone, "victoryItem" .. index, x, z, id, label)
 end
 pickup(1,751,5,6,662,"TM43 (Sky Attack)")
 pickup(2,751,25,17,50,"a Rare Candy")
@@ -125,26 +97,11 @@ local function team(level,...)
     return party
 end
 local man, woman, belt, nerd = {30,50}, {31,49}, {46,51}, {73,52}
-local function trainer(i,zone,x,z,dir,range,kind,name,party,before,after)
-    local key, map = "victoryTrainer"..i, Q.map(zone)
-    local function challenge(actor)
-        if s[key] then return Q.say(after) end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(map:npc(info.object),name,kind[2],party) then
-            s[key] = true
-            Q.say(after)
-        end
-    end
-    actors.place {zone=zone,id=key,x=x,z=z,dir=dir,sprite=kind[1],talk=challenge}
-    map:onStep(function(e)
-        if s[key] or Q.active() or e.z ~= z then return end
-        local distance = (e.x-x)*(dir == 2 and -1 or 1)
-        if distance < 1 or distance > range then return end
-        local actor = G.GetNPC(key)
-        if actor then Q.run(key,function() challenge(actor) end) end
-    end)
+local function trainer(i, zone, x, z, dir, range, kind, name, party, before, after)
+    placeTrainer {zone = zone, id = "victoryTrainer" .. i,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after}
 end
 trainer(1,751,13,16,3,2,woman,"Lina",team(44,53,38),
     "Hear those claws on the stone? We're ready.", "Persian heard you before I did.")

@@ -251,7 +251,7 @@ enum {
     BW_MOVE_SITE_FRONT_TILE = 0,     /* A on the field (Surf's water, Waterfall) */
     BW_MOVE_SITE_SCRIPT     = 1,     /* a script (Cut's tree, Strength's boulder,
                                       * the people who ask about a move) */
-    BW_MOVE_SITE_PARTY_MENU = 2      /* the party screen's field moves (later) */
+    BW_MOVE_SITE_PARTY_MENU = 2      /* the party screen's learned field moves */
 };
 
 /* ------------------------------------------------------------------ */

@@ -30,3 +30,9 @@ La remise dépend de l’ajout au sac. Le joueur peut réessayer après un refus
 Depuis la racine, lancer `lua mods/kanto/tests/bridges.lua` et `lua mods/kanto/tests/parcel.lua`. Le premier simule le jeu avec le SDK de quêtes. Il couvre les 37 équipes, les lignes de vue, la défaite et le nul, les rotations, les seuils 49 et 50, le refus, le sac plein, Coupe et le rechargement.
 
 Les prises Eidos utilisent des copies temporaires de sauvegarde et des départs près des scènes. Les combats utilisent un Mewtwo niveau 90 avec Psyko. Les prises de Coupe disposent de la CS01, du Badge Cascade et d’un Pokémon connaissant Coupe. La CT16 est filmée depuis l’îlot, sans tester le trajet en Surf. La capture montre les remises, sans tester la pêche ni l’enseignement des CT. La traversée du pont part d’un état où le Ronflex de la Route 12 est déjà parti.
+
+## Accès à l’îlot par Surf
+
+Sur la Route 12, le chenal relie le ponton (268, 222) à la case libre (272, 222) au nord de la CT16. Les autres cases d’eau restent bloquées, y compris à hauteur de Ronflex.
+
+[Traversée et ramassage en écran unique](../build-atlas/vague-dette/cartes/route12.mp4). Capture muette à vitesse réelle sur une copie de la démo, avec Tortank, la CS03 et le badge Âme préparés. Le compteur de visite du Safari est initialisé pour le test.

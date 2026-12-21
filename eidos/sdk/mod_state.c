@@ -309,6 +309,7 @@ extern u32 ZUKAN_SAVE_IsCaught(struct ZukanSave *pZukan, u16 species)
 /* The badges and the money: src/game/arm9/beacon.c. */
 extern void *GAME_DATA_GetMiscSave(struct GameData *gameData)
     __attribute__((weak));                                    /* 0x02012F08 */
+extern u32 bw_cartridge_badge_mask(const struct MiscSave *save) __attribute__((weak));
 extern u32 MISC_GetBadge(struct MiscSave *beacon, u32 bit)
     __attribute__((weak));                                    /* 0x0200C234 */
 extern void MISC_SetBadge(struct MiscSave *beacon, u32 bit)
@@ -1205,6 +1206,14 @@ static int state_dex_caught(u16 species)
 /* ------------------------------------------------------------------ */
 /* The badges, the money and the flags                                */
 /* ------------------------------------------------------------------ */
+
+/* Read the cartridge bank when the card previews it from another region.
+ * MISC_GetBadge deliberately resolves the player's current region. */
+u32 bw_cartridge_badges(void)
+{
+    struct MiscSave *misc = live_misc_save();
+    return misc && bw_cartridge_badge_mask ? bw_cartridge_badge_mask(misc) : 0;
+}
 
 static u32 state_badge_count(void)
 {
@@ -2393,6 +2402,13 @@ const BwReward *bw_lua_reward_current(void *event, u32 *frame, u32 *serial)
     return &reward;
 }
 
+const BwReward *bw_active_badge(u32 *frame)
+{
+    u32 serial;
+    if (!reward_event || reward.kind != REWARD_BADGE) return NULL;
+    return bw_lua_reward_current(reward_event, frame, &serial);
+}
+
 int bw_lua_show_reward(const char *data, size_t size)
 {
     struct GameSystem *gs = scene_field();
@@ -2410,6 +2426,9 @@ int bw_lua_show_reward(const char *data, size_t size)
         if (!reward.id || reward.id > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
         break;
     case REWARD_POKEDEX: break;
+    case REWARD_BADGE:
+        if (reward.id >= 8) return 0;
+        break;
     case REWARD_RGBA:
         if (!reward.width || !reward.height || reward.width > REWARD_SIDE ||
             reward.height > REWARD_SIDE ||
@@ -2433,6 +2452,27 @@ int bw_lua_cave_zone(void)
 int bw_lua_field_ready(void)
 {
     return scene_field() != NULL;
+}
+
+extern void *ov021_FIELDMAP_GetFld3dCi(void *) __attribute__((weak));
+extern void *ov021_FLD3D_CI_StartPartyMemberSequence(void *, void *, int) __attribute__((weak));
+
+/* Same event as SCRCMD_StartFld3dCiByVar. The field owns the event and
+ * FieldReady stays false until it has restored the map and its camera. */
+int bw_lua_field_move_cutin(u32 slot)
+{
+    struct GameSystem *gs = scene_field();
+    if (!gs || !ov021_FIELDMAP_GetFld3dCi || !ov021_FLD3D_CI_StartPartyMemberSequence ||
+        !POKE_TOOL_GetPartyValue) return 0;
+    struct PokemonParam *mon = live_member(slot);
+    if (!mon || POKE_TOOL_GetPartyValue(mon, 0xaa, 0)) return 0;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    void *ci = map ? ov021_FIELDMAP_GetFld3dCi(map) : NULL;
+    if (!ci) return 0;
+    struct GameEvent *event = ov021_FLD3D_CI_StartPartyMemberSequence(gs, ci, (int)slot);
+    if (!event) return 0;
+    GAMESYSTEM_SetEvent(gs, event);
+    return 1;
 }
 
 #include "mod_event.h"

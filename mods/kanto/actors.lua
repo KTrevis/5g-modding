@@ -51,6 +51,10 @@ end
 local fixed = {[108] = true, [110] = true, [181] = true, [196] = true, [206] = true} -- Cut tree, item ball, barrier, bicycle, boulder
 
 function actors.place(spec)
+    if spec.behavior and spec.behavior ~= "still" then
+        assert(not fixed[spec.sprite], "Scenery cannot roam: " .. spec.id)
+        require("ambient")(spec)
+    end
     local function refresh()
         local actor = G.GetNPC(spec.id)
         if spec.when and not spec.when() then
@@ -81,6 +85,13 @@ function actors.place(spec)
     end
     actors.onEnter(spec.zone, refresh)
     return refresh
+end
+
+function actors.challengeOnSight(npc, id, range, dir, challenge)
+    if Q.active() or not npc:sightDistance(range, dir) then return end
+    Q.run(id, function()
+        if npc:approachPlayer(range, dir) then challenge() end
+    end)
 end
 
 return actors

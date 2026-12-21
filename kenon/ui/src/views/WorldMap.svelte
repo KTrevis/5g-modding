@@ -7,6 +7,7 @@
   import { play } from "../lib/sfx";
   import { loadIcons, trainerIcon } from "../lib/icons.svelte";
   import SearchSelect from "morphe/SearchSelect.svelte";
+  import RegionEditor from "./RegionEditor.svelte";
   import ZoneEditor from "./ZoneEditor.svelte";
 
   // Unova as the game's Town Map draws it, with its cities, routes and
@@ -41,6 +42,8 @@
   // Added maps have no marker coordinates in the original town map.
   let extra = $state<{ id: number; place: string; matrix: number }[]>([]);
   let markers = $state<[number, number, number][]>([]);
+  let regionAvailable = $state(false);
+  let editingRegion = $state(false);
   let kanto = $state(false);
   const regional = $derived(markers.flatMap(([zone, x, y]): Spot[] => {
     const z = extra.find((item) => item.id === zone);
@@ -118,6 +121,7 @@
 
   onMount(() => {
     if (initialZone !== undefined) edit(initialZone);
+    if (!readOnly) invoke<boolean>("geography_available").then((value) => regionAvailable = value).catch(() => {});
     loadIcons();
     loadExtra();
     once("spots", () => invoke<Spot[]>("map_spots"))
@@ -223,6 +227,7 @@
   const size = (s: Spot) => (s.kind === "city" ? 10 : s.kind === "route" ? 7 : 8);
 </script>
 
+{#if editingRegion}<RegionEditor onClose={() => editingRegion = false} />{/if}
 {#if editing}
   <ZoneEditor
     zone={editing.zone}
@@ -248,6 +253,7 @@
               onclick={() => switchRegion(i === 1)}>{region}</button>
           {/each}
         {/if}
+        {#if regionAvailable}<button onclick={() => editingRegion = true}>Edit region</button>{/if}
         <SearchSelect
           value={selected?.zone ?? -1}
           label="Find a place"

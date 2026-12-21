@@ -143,6 +143,11 @@ failure = false
 talk("gotSecretKey")
 reload()
 assert(bag[661] == 1 and Q.data.gotSecretKey and not actors.gotSecretKey)
+-- A key already in the bag must not be duplicated, even if its flag is missing.
+Q.data.gotSecretKey = nil
+reload()
+talk("gotSecretKey")
+assert(bag[661] == 1 and Q.data.gotSecretKey and not actors.gotSecretKey)
 enter(726)
 assert(not Q.data.mansionSwitch and not Q.data.mansionLatch)
 for i, m in ipairs({735,736,737,737,738,738}) do

@@ -23,6 +23,7 @@ local function spawn(spec)
         actor.object = math.max(actor.object, other.object + 1)
     end
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -44,15 +45,19 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash"} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
+        StartFieldMoveCutIn = function(slot) assert(slot == 1) return true end,
         GetParty = function() return party end,
         Ask = function() asking = true return 123 end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
-        ShowReward = function(id) assert(id == items.tm21 and state.gotTM21) return true end,
+        ShowReward = function(id)
+            if type(id) == "table" then assert(id.badge == 3) return true end
+            assert(id == items.tm21 and state.gotTM21) return true end,
         BadgeHas = function(id) if id == 1 then return 1 end assert(id == 3) return badge end,
         BadgeSet = function(id)
             assert(id == 3 and badge == 0)

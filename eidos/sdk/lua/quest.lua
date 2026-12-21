@@ -1,5 +1,5 @@
 -- Only the embedded SDK receives the private field hooks.
-local register, field, publishJournal, journalView = ...
+local register, field, publishJournal, journalView, setStorageBlocked = ...
 local manager
 
 return function()
@@ -32,7 +32,9 @@ return function()
             local key, value
             key, value, at = string.unpack("<s2s2", bytes, at)
             local kind = fields[key]
-            if kind == "boolean" then values[key] = value == "true"
+            if kind == "boolean" then
+                assert(value == "true" or value == "false", "invalid boolean " .. key)
+                values[key] = value == "true"
             elseif kind == "number" then values[key] = assert(tonumber(value))
             elseif kind == "string" then values[key] = value end
         end
@@ -40,7 +42,8 @@ return function()
     end
 
     -- One save payload per mod. Keep the table identity across save switches.
-    local stateFields
+    local stateFields, storageError, retryTicket, retryDelay
+    local function blocked() return storageError ~= nil end
     function Q.state(spec)
         assert(not Q.data, "quest state already declared")
         assert((spec.decode == nil) == (spec.encode == nil), "provide both quest codecs")
@@ -49,8 +52,7 @@ return function()
         stateFields = spec.fields
         local data = Mod.Session
         Q.data = data
-        local function load(bytes)
-            data._questLoaded = false
+        local function read(bytes)
             local values
             if spec.decode then values = spec.decode(bytes)
             elseif spec.migrate and bytes ~= "" and bytes:sub(1, 2) ~= "Q1" then
@@ -60,25 +62,52 @@ return function()
                 local value = values[key]
                 assert(value == nil or type(value) == kind, "invalid quest field " .. key)
             end
-            for key in pairs(spec.fields) do data[key] = values[key] end
-            data._questLoaded = true
+            return values
         end
-        local function restore()
-            local bytes = Mod.Storage.Load()
-            if bytes == nil then
-                -- A failed read is not a new game. Never overwrite this slot.
-                data._questLoaded = false
-                for key in pairs(spec.fields) do data[key] = nil end
-                print("Quest storage unavailable, saving disabled until next load")
-                return
+        local function restore(fresh)
+            -- Throw away the previous session before decoding, including on
+            -- errors. An unreadable file moved aside by the host must not turn
+            -- into a blank quest on the next retry.
+            local retry = blocked()
+            retryTicket, retryDelay = nil, 0
+            data._questLoaded = false
+            for key in pairs(spec.fields) do data[key] = nil end
+            local bytes = fresh and "" or Mod.Storage.Load()
+            if bytes == nil or (retry and not fresh and bytes == "") then
+                storageError = "Quest data is unavailable."
+            elseif not fresh and Mod.Storage.InStep and Mod.Storage.InStep() == false then
+                storageError = "Quest data belongs to a different save."
+            else
+                -- The mod sandbox has no pcall. Keep a malformed payload or
+                -- a failed custom migration from unregistering save.load.
+                local decoder = coroutine.create(read)
+                local ok, values = coroutine.resume(decoder, bytes)
+                if ok and coroutine.status(decoder) == "dead" then
+                    for key in pairs(spec.fields) do data[key] = values[key] end
+                    data._questLoaded, storageError = true, nil
+                else
+                    print("Quest decode failed: " .. tostring(values))
+                    storageError = "Quest data is damaged."
+                end
             end
-            load(bytes)
+            if setStorageBlocked then setStorageBlocked(blocked()) end
+            if storageError then print(storageError .. " Quest progress paused.") end
+            return not blocked()
         end
-        if not data._questLoaded then restore() end
-        Mod.On("game.new", function() load("") end)
-        Mod.On("save.load", restore)
+        if not data._questLoaded then restore(false) end
+        local function switchSave(fresh)
+            if field and field.resetRegions then field.resetRegions() end
+            restore(fresh)
+        end
+        function Q.retryStorage()
+            if not blocked() then return true end
+            return restore(false)
+        end
+        Mod.On("game.new", function() switchSave(true) end)
+        Mod.On("save.load", function() switchSave(false) end)
         Mod.On("save.begin", function()
             if not data._questLoaded then return end
+            if G.SyncRegionBadges then G.SyncRegionBadges(data) end
             local bytes = spec.encode and spec.encode(data) or encode(spec.fields, data)
             assert(Mod.Storage.Store(bytes), "quest save failed")
         end)
@@ -126,7 +155,7 @@ return function()
     end
 
     function Q.run(name, script)
-        if scene then return false end
+        if scene or blocked() then return false end
         assert(type(script) == "function" and type(name) == "string")
         scene = {name = name, thread = coroutine.create(function()
             ready("field")
@@ -136,14 +165,46 @@ return function()
         return true
     end
 
-    Mod.On("menu.open", function() return scene ~= nil end)
+    Mod.On("menu.open", function() return scene ~= nil or blocked() end)
     Mod.On("confirm.done", function(e)
+        if retryTicket and e.ticket == retryTicket then
+            retryTicket = nil
+            if e.answer == 1 then Q.retryStorage() else retryDelay = 300 end
+            return
+        end
         if scene and scene.ticket and scene.ticket == e.ticket then scene.answer = e.answer end
     end)
     Mod.On("battle.end", function(e)
         if scene and scene.wild and e.wild == 1 then scene.outcome = e.outcome end
         if scene and scene.trainer and e.trainer_id[1] == scene.trainer then scene.outcome = e.outcome end
     end)
+
+    -- Wait on a spawned actor without acquiring or deleting its lease.
+    -- Start a route separately when the player and NPC must walk together.
+    function Q.waitForWalk(actor, timeout)
+        local remaining = timeout or 240
+        assert(math.type(remaining) == "integer" and remaining > 0, "expected positive walk timeout")
+        while true do
+            local info, why = actor:Inspect()
+            if not info then return false, why or "absent" end
+            if info.state ~= "playing" then
+                if info.state == "done" then return true, nil, info end
+                return false, info.state or "idle", info
+            end
+            if remaining == 0 then
+                actor:Pause()
+                return false, "timeout", info
+            end
+            pause("walking " .. (info.id or "NPC"))
+            remaining = remaining - 1
+        end
+    end
+
+    function Q.walk(actor, steps, timeout)
+        local ok, why = actor:Play(G.Move.sequence(steps))
+        if not ok then return false, why end
+        return Q.waitForWalk(actor, timeout)
+    end
 
     function Q.say(text)
         assert(G.ShowMessage(text), "message rejected")
@@ -305,6 +366,18 @@ return function()
         if title then Q.reward(id, title, caption, jingle) end
         return true
     end
+    -- Keep victory and its dialogue in the scene. The native badge bit decides
+    -- whether a retry should grant it, skip presentation or ask the player back.
+    function player:receiveBadge(region, slot)
+        local name = assert(region.badgeNames[slot+1], "unknown badge")
+        if G.GetRegion() ~= region.id then return false, false end
+        if G.BadgeHas(slot) == 1 then return true, false end
+        G.BadgeSet(slot)
+        if G.BadgeHas(slot) ~= 1 then return false, false end
+        if Q.data and G.SyncRegionBadges then G.SyncRegionBadges(Q.data) end
+        Q.reward({badge=slot}, name .. " Badge", region.name, 1302)
+        return true, true
+    end
     function player:receivePokedex(national, title, caption, jingle)
         if not G.GivePokedex() or (national and G.NationalDexSet() ~= 0) then return false end
         if title then Q.reward("pokedex", title, caption, jingle) end
@@ -387,6 +460,13 @@ return function()
             release()
             return ok, err
         end
+        function npc:approachPlayer(range, dir)
+            local a, err = acquire(self)
+            if not a then return false, err end
+            local ok, why = a:ApproachPlayer(range, dir)
+            release()
+            return ok, why
+        end
         function npc:walkTo(x, z)
             local a, err = acquire(self)
             if not a then return false, err end
@@ -435,6 +515,10 @@ return function()
             return self.actors[id]
         end
         function map:onEnter(fn) table.insert(self.entries, fn) end
+        function map:onIdle(fn)
+            self.idle = self.idle or {}
+            table.insert(self.idle, fn)
+        end
         function map:onStep(fn) table.insert(self.steps, fn) end
         function map:onInteract(x, z, callback, when)
             assert(math.type(x) == "integer" and x >= 0 and x <= 32767, "invalid x")
@@ -812,6 +896,7 @@ return function()
         return npc and npc.visible and not npc.visible() or false
     end
     local function interact(e)
+        if blocked() then return true end
         if e.object_id == nil then
             local map = maps[e.zone]
             if not map or not map.tiles or e.x < 0 or e.z < 0 then return false end
@@ -832,7 +917,7 @@ return function()
     -- Track cells during scenes too, so releasing input cannot replay a step.
     local entered, reason, lastX, lastZ = nil, "load"
     Mod.On("player.step", function(e)
-        if e.zone ~= entered then return end
+        if blocked() or e.zone ~= entered then return end
         local moved = lastX and (e.x ~= lastX or e.z ~= lastZ)
         lastX, lastZ = e.x, e.z
         local map = maps[e.zone]
@@ -857,6 +942,7 @@ return function()
         end
     end
     Mod.On("route.change", function(e)
+        if blocked() then return end
         reset("route")
         enter(e.zone, e.prev_zone)
     end)
@@ -871,6 +957,16 @@ return function()
     end
 
     local function update()
+        if blocked() then
+            if G.FieldReady() and not retryTicket then
+                G.HoldDirections()
+                if retryDelay > 0 then retryDelay = retryDelay - 1
+                elseif G.Ask then
+                    retryTicket = G.Ask(storageError .. " Progress paused. Restore the matching files, then retry. Try again?", 1)
+                end
+            end
+            return
+        end
         local zone = G.Zone()
         if G.FieldReady() then
             if pending then
@@ -885,6 +981,12 @@ return function()
         -- Restored records and live edits can bypass native creation.
         local map = maps[zone]
         if map and not scene and G.FieldReady() then
+            if map.idle then
+                for _, fn in ipairs(map.idle) do
+                    if scene then break end
+                    fn()
+                end
+            end
             for id, npc in pairs(map.actors) do
                 if npc.visible and not npc.visible() and field.position(id) then G.DespawnNPC(id) end
             end

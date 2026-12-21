@@ -1,5 +1,6 @@
 {
   "zone": 680,
+  "surf_channel": [12, 24, 8, 2],
   "chunks": [1200, 1201],
   "name": "Parc Safari - Centre",
   "spawn": [15, 36],

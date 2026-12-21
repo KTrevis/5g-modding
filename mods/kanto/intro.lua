@@ -104,15 +104,6 @@ local function guide(zone, x, z, dir, nextZone)
     end
 end
 
-local function waitForGuide(actor)
-    for _ = 1, 600 do
-        local pos = actor:Inspect()
-        if not pos or pos.state ~= "playing" then return end
-        G.HoldDirections()
-        coroutine.yield()
-    end
-end
-
 local function pause(frames)
     for _ = 1, frames do
         G.HoldDirections()
@@ -129,8 +120,7 @@ local function meet()
     Q.say("Oak: Hey! Wait! Don't go out!")
     local chen = guide(429, x, 249, 0, 428)
     if chen then
-        chen:Play(M.sequence({M.up(4)}))
-        waitForGuide(chen)
+        Q.walk(chen, {M.up(4)}, 600)
         -- Turn towards Chen while he blocks the tile behind the player.
         G.HoldDirections(1)
         coroutine.yield()
@@ -173,14 +163,13 @@ Q.map(428):onEnter(function(from)
         end
         local arrived = player:walkTo(x, 269) and player:walkTo(53, 269)
         if chen then
-            waitForGuide(chen)
+            Q.waitForWalk(chen, 600)
             local pos = chen:Inspect()
             if arrived and pos and pos.x == 54 and pos.z == 269 and chen:Face(0) then
                 pause(10)
                 if chen:OpenDoor() then
                     pause(20)
-                    chen:Play(M.sequence({M.up(1)}))
-                    waitForGuide(chen)
+                    Q.walk(chen, {M.up(1)}, 600)
                     pause(16) -- Let the door close before releasing the model.
                 end
             end

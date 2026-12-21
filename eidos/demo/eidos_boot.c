@@ -258,6 +258,7 @@ static int parse_shots(const char *list)
 #include "settings.h"
 #include "setup.h"
 #include "ui.h"
+extern const u8 *ui_badge_screen(void);
 #include "ui_lang.h"
 #include "langmap.h"
 #include "kit.h"
@@ -732,6 +733,10 @@ static void boot_screenshot(BootRun *run, u64 n)
                                       unsupported);
         }
     }
+#if EIDOS_BOOT_SDL
+    const u8 *badge = ui_badge_screen();
+    if (badge) memcpy(run->top, badge, 256*192*4);
+#endif
     snprintf(path, sizeof(path), "%s/eidos_boot_frame%llu.png", g_shot_dir,
              (unsigned long long)n);
     if (write_screens_png(path, run->top, run->bottom) == 0) {
@@ -2126,6 +2131,14 @@ static void boot_render(void *user, u8 *top, u8 *bottom)
     if (run->plat != NULL && gpu_check) {
         boot_gpu2d_check(run);
     }
+    if (run->plat && !eidos_ui_active() && bw_overlay_is_loaded(72)) {
+        EidosUiMouse mouse;
+        int w, h, x, y;
+        eidos_platform_window_size(run->plat, &w, &h);
+        if (eidos_platform_mouse(run->plat, &mouse) && !mouse.touch && !mouse.down &&
+            eidos_platform_window_to_touch(run->plat, w, h, mouse.x, mouse.y, &x, &y))
+            ui_townmap_hover(x, y);
+    }
     run->stale = ~need & 3u;
     top_fresh = (need & 1u) != 0u;
     if (run->gpu2d) {
@@ -3269,8 +3282,10 @@ static void boot_frame(void *user)
             run->skipped = 0;
             run->ff_shown_ns = eidos_platform_now_ns(run->plat);
             if (run->hi_n != 0u) {
-                eidos_platform_present_nn(run->plat, (run->stale & 1u) != 0u ? NULL : run->hi_top,
-                                          (int)run->hi_sn[0], (run->stale & 2u) != 0u ? NULL : run->hi_bottom,
+                const u8 *badge = eidos_ui_active() ? NULL : ui_badge_screen();
+                const u8 *top = (run->stale & 1u) != 0u ? NULL : run->hi_top;
+                eidos_platform_present_nn(run->plat, badge ? badge : top,
+                                          badge ? 1 : (int)run->hi_sn[0], (run->stale & 2u) != 0u ? NULL : run->hi_bottom,
                                           (int)run->hi_sn[1]);
             }
         }

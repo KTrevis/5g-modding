@@ -1,3 +1,5 @@
+local region = require("region")
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
 local moves, items, fight = require("field_moves"), require("items"), require("pewter_npcs")
@@ -14,28 +16,10 @@ actors.place {id = "celadon-gym-tree", zone = 575, x = 81, z = 211, sprite = mov
     end}
 
 local function trainer(index, x, z, dir, range, sprite, name, class, party, before, after)
-    local flag = "beatGarden" .. index
-    local function challenge(actor)
-        if not state[flag] and not state.beatErika then
-            local info = actor:Inspect()
-            if not info then return end
-            Q.say(name .. ": " .. before)
-            if not fight(gym:npc(info.object), name, class, party) then return end
-            state[flag] = true
-        end
-        Q.say(name .. ": " .. after)
-    end
-    actors.place {id = flag, zone = GYM, x = x, z = z, dir = dir, sprite = sprite, talk = challenge}
-    gym:onStep(function(e)
-        if state[flag] or state.beatErika then return end
-        local distance
-        if dir == 1 and e.x == x then distance = e.z - z
-        elseif dir == 2 and e.z == z then distance = x - e.x
-        elseif dir == 3 and e.z == z then distance = e.x - x end
-        if not distance or distance < 1 or distance > range then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = GYM, id = "beatGarden" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = sprite,
+        name = name, class = class, party = party,
+        before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatErika"}
 end
 
 local function sprout(level) return {69, level, 34, 22, 35, 77} end
@@ -71,12 +55,9 @@ actors.place {id = "erika", zone = GYM, x = 8, z = 7, dir = 1, sprite = 142,
             state.beatErika = true
             Q.say("Erika: What a lovely battle! You gave each of your partners room to shine.")
         end
-        if G.BadgeHas(RAINBOW) ~= 1 then
-            G.BadgeSet(RAINBOW)
-            if G.BadgeHas(RAINBOW) ~= 1 then
-                Q.say("Erika: Please speak to me again to collect your Badge.")
-                return
-            end
+        local granted, received = Q.player:receiveBadge(region, RAINBOW)
+        if not granted then return Q.say("Erika: Please speak to me again to collect your Badge.") end
+        if received then
             Q.say("You received the Rainbow Badge!")
             Q.say("Erika: Once a partner learns Strength, you can move boulders outside battle.")
         end

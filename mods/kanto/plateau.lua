@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local retry = require("scene_retry")(16)
 local actors = require("actors")
 local hall, state = Q.map(755), Q.data
 local plateau = {}
@@ -55,8 +56,11 @@ local function register()
     end
     if G.PartyCount() == 0 then return Q.say("Bring a Pokémon with you to enter the League.") end
     if Q.ask("Eight Badges confirmed. You can't turn back once you enter. Start the League challenge?") == 1 then
-        state.leagueStage = 1
-        gate()
+        if retry(G.SetTileBlocked, 6, 4, false) then
+            state.leagueStage = 1
+        else
+            Q.say("The gate is stuck. Please register again.")
+        end
     end
 end
 
@@ -66,15 +70,22 @@ hall:onStep(function(e)
         Q.run("league-registration", register)
     elseif state.leagueStage == 1 and (e.x ~= 6 or e.z > 5) then
         state.leagueStage = 0
-        gate()
+        Q.run("league-close", function() retry(gate) end)
     end
 end)
 
 -- Called from the battle scene before a native whiteout can choose another Center.
 function plateau.defeat()
     Q.player:heal()
+    return plateau.returnToHall()
+end
+
+function plateau.returnToHall()
+    -- A failed attempt must never permit a rematch in the same room.
     state.leagueStage = 0
-    return G.Warp(755, 16, 13, 0)
+    if retry(G.Warp, 755, 16, 13, 0) then return true end
+    Q.say("The way back is blocked. Take a step to try again.")
+    return false
 end
 
 return plateau

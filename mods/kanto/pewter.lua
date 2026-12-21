@@ -1,3 +1,4 @@
+local region = require("region")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
 local fight, items = require("pewter_npcs"), require("items")
@@ -8,12 +9,12 @@ local BOULDER = 0
 -- Une victoire reste acquise si le moteur refuse momentanément le badge.
 -- Une nouvelle interaction reprend la remise sans relancer le combat.
 local function awardBadge()
-    if G.BadgeHas(BOULDER) == 1 then return true end
-    G.BadgeSet(BOULDER)
-    if G.BadgeHas(BOULDER) ~= 1 then
+    local granted, received = Q.player:receiveBadge(region, BOULDER)
+    if not granted then
         Q.say("Please talk to me again to collect your Boulder Badge.")
         return false
     end
+    if not received then return true end
     Q.say(G.GetPlayer().name .. " received the Boulder Badge!")
     Q.say("That's an official Pokémon League Badge! Its bearer's Pokémon become more powerful!")
     return true
@@ -56,15 +57,16 @@ local function challenge()
     if fight(trainer, "Jr. Trainer", 49, {
         {50, 11, 8, 10}, -- Diglett
         {27, 11, 8, 10, 28}, -- Sandshrew
-    }) then
+    }, {id = "beatPewterTrainer"}) then
         state.beatPewterTrainer = true
         Q.say("Darn! Light years isn't time! It measures distance!")
     end
 end
 actors.onTalk(trainer, challenge)
 gym:onStep(function(e)
-    if e.z == 12 and not state.beatPewterTrainer and not state.beatBrock
-        and trainer:sightDistance(5, 3) then Q.run("pewter-trainer", challenge) end
+    if e.z == 12 and not state.beatPewterTrainer and not state.beatBrock then
+        actors.challengeOnSight(trainer, "pewter-trainer", 5, 3, challenge)
+    end
 end)
 
 actors.place {id = "gym-guide", zone = 446, x = 11, z = 14, sprite = 135, dir = 2,
@@ -82,7 +84,8 @@ actors.place {id = "gym-guide", zone = 446, x = 11, z = 14, sprite = 135, dir = 
         Q.say("The 1st Pokémon out in a match is at the top of the Pokémon list! By changing the order of Pokémon, matches could be made easier!")
     end}
 
-local function closed() return not state.beatBrock end
+-- A defeat retires the gym trainers. The exit requires the badge itself.
+local function closed() return G.BadgeHas(BOULDER) ~= 1 end
 actors.onEnter(443, function()
     return G.SetTileBlocked(63, 46, closed()) and G.SetTileBlocked(63, 47, closed())
 end)

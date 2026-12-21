@@ -1,3 +1,4 @@
+local region = require("region")
 local rocket = require("rocket")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player, M = Q.data, Q.player, G.Move
@@ -17,12 +18,9 @@ local function challengeMisty()
         state.beatMisty, state.beatCeruleanJunior, state.beatCeruleanSwimmer = true, true, true
         Q.say("Misty: You kept your footing through all that! I owe you a Badge.")
     end
-    if G.BadgeHas(CASCADE) ~= 1 then
-        G.BadgeSet(CASCADE)
-        if G.BadgeHas(CASCADE) ~= 1 then
-            Q.say("Misty: Come back for your Cascade Badge in a moment.")
-            return
-        end
+    local granted, received = Q.player:receiveBadge(region, CASCADE)
+    if not granted then return Q.say("Misty: Come back for your Cascade Badge in a moment.") end
+    if received then
         Q.say(G.GetPlayer().name .. " received the Cascade Badge!")
         Q.say("Misty: Once you teach a Pokémon Cut, you can use it outside battle, too.")
     end
@@ -42,15 +40,15 @@ local function gymTrainer(npc, flag, z, name, class, party, before, after)
     local function challenge()
         if not state[flag] and not state.beatMisty then
             Q.say(before)
-            if not fight(npc, name, class, party) then return end
+            if not fight(npc, name, class, party, {id = flag}) then return end
             state[flag] = true
         end
         Q.say(after)
     end
     actors.onTalk(npc, challenge)
     gym:onStep(function(e)
-        if e.z == z and not state[flag] and not state.beatMisty and npc:sightDistance(4, 3) then
-            Q.run(flag, challenge)
+        if e.z == z and not state[flag] and not state.beatMisty then
+            actors.challengeOnSight(npc, flag, 4, 3, challenge)
         end
     end)
 end
@@ -75,16 +73,6 @@ local rivalStarter = {
     {1, 17, 65, 33, 73, 22},    -- Bulbasaur vs Squirtle
 }
 
-local function walk(actor, steps)
-    if not actor:Play(M.sequence(steps)) then return end
-    for _ = 1, 240 do
-        local pos = actor:Inspect()
-        if not pos or pos.state ~= "playing" then return end
-        G.HoldDirections()
-        coroutine.yield()
-    end
-end
-
 local function challengeRival(actor)
     local pos, p = actor:Inspect(), player:position()
     if not pos or not p or state.beatCeruleanRival then return end
@@ -94,7 +82,7 @@ local function challengeRival(actor)
         steps[1] = (pos.x > p.x and M.left or M.right)(math.abs(p.x - pos.x))
     end
     if p.z > pos.z + 1 then steps[#steps + 1] = M.down(p.z - pos.z - 1) end
-    if #steps > 0 then walk(actor, steps) end
+    if #steps > 0 then Q.walk(actor, steps) end
     if pos.z < p.z then actor:Face(1) end
     Q.say(name .. ": Hey, " .. G.GetPlayer().name .. "! I just got back from the cape. Let's see who's caught the better team!")
     -- Old saves only recorded the parcel stage. Recover the original
@@ -110,7 +98,7 @@ local function challengeRival(actor)
     state.beatCeruleanRival = true
     Q.say(name .. ": Guess I spent too long looking at Bill's collection. His cottage is past the bridge, up on the cape.")
     Q.say(name .. ": I'm heading south. Next time, I'll be ready for you!")
-    walk(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(7)})
+    Q.walk(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(7)})
     actor:Despawn()
 end
 actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 202, dir = 1,
@@ -141,7 +129,7 @@ local function challengeThief(actor)
         Q.say("Rocket: What hole? I was just passing through! You didn't see a thing!")
         if not fight(city:npc(pos.object), "Grunt", rocket.male[2], {
             {66, 17, 62, 2, 67, 43}, {96, 17, 15, 1, 95, 93},
-        }) then return end
+        }, {id = "cerulean-thief"}) then return end
         state.beatCeruleanThief = true
         Q.say("Rocket: All right, I stole it. Take it back!")
     end

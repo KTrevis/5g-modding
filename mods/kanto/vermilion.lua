@@ -1,3 +1,5 @@
+local region = require("region")
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
 local fight, items = require("pewter_npcs"), require("items")
@@ -41,13 +43,7 @@ local function clearPassage()
         end
     end
     local M = G.Move
-    if guard:Play(M.sequence({M.up(1), M.right(3)})) then
-        for _ = 1, 180 do
-            local pos = guard:Inspect()
-            if not pos or pos.state ~= "playing" then break end
-            coroutine.yield()
-        end
-    end
+    Q.walk(guard, {M.up(1), M.right(3)}, 180)
     local pos = guard:Inspect()
     if pos and pos.z == 8 then
         guard:Despawn()
@@ -92,24 +88,10 @@ actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 135, dir =
     end}
 
 local function trainer(flag, x, z, dir, range, sprite, name, class, party, before, after)
-    local function challenge(actor)
-        if not state[flag] and not state.beatSurge then
-            local info = actor:Inspect()
-            if not info then return end
-            Q.say(before)
-            if not fight(gym:npc(info.object), name, class, party) then return end
-            state[flag] = true
-        end
-        Q.say(after)
-    end
-    actors.place {id = flag, zone = ZONE, x = x, z = z, dir = dir, sprite = sprite, talk = challenge}
-    gym:onStep(function(e)
-        if e.z ~= z or state[flag] or state.beatSurge then return end
-        local distance = dir == 2 and x - e.x or e.x - x
-        if distance < 1 or distance > range then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = ZONE, id = flag,
+        x = x, z = z, dir = dir, range = range, sprite = sprite,
+        name = name, class = class, party = party,
+        before = before, after = after, leader = "beatSurge"}
 end
 
 local function pikachu(level) return {25, level, 9, 84, 98, 86} end
@@ -137,12 +119,9 @@ actors.onTalk(surge, function()
         state.beatSurge = true
         Q.say("Lt. Surge: Quick on your feet, cool under fire. You earned this!")
     end
-    if G.BadgeHas(THUNDER) ~= 1 then
-        G.BadgeSet(THUNDER)
-        if G.BadgeHas(THUNDER) ~= 1 then
-            Q.say("Lt. Surge: Give me a moment. Come back for your Badge.")
-            return
-        end
+    local granted, received = Q.player:receiveBadge(region, THUNDER)
+    if not granted then return Q.say("Lt. Surge: Give me a moment. Come back for your Badge.") end
+    if received then
         Q.say("You received the Thunder Badge!")
         Q.say("Lt. Surge: That's your clearance to use Fly outside battle once you learn it.")
     end

@@ -22,6 +22,7 @@ local function spawn(spec)
                 assert(self.x ~= 8 or self.z ~= 9)
             end
         end
+        self.state = "done"
         return true
     end
     function a:OpenDoor()
@@ -87,12 +88,7 @@ package.loaded.intro = {rival = function() return state.rivalName or "Blue" end,
 require("maitre")
 Q.register()
 
-local function reload(result)
-    zone, actors, player, outcome, healed = 760, {}, {x=8, z=18, dir=0}, result, false
-    emit("save.begin")
-    emit("game.new")
-    emit("save.load")
-    assert(entries[zone]() ~= false)
+local function finish()
     for _ = 1, 200 do
         tick()
         if battle then
@@ -102,6 +98,15 @@ local function reload(result)
         if not Q.active() then return end
     end
     error("Champion scene stalled")
+end
+
+local function reload(result)
+    zone, actors, player, outcome, healed = 760, {}, {x=8, z=18, dir=0}, result, false
+    emit("save.begin")
+    emit("game.new")
+    emit("save.load")
+    assert(entries[zone]() ~= false)
+    finish()
 end
 state.leagueStage = 4
 reload(0)
@@ -123,4 +128,44 @@ for i, team in ipairs({{18,65,112,103,130,6}, {18,65,112,59,103,9}, {18,65,112,1
     end
 end
 assert(starts == 9 and opened == 6)
+-- Placement may finish after the map entry callback.
+local G = Mod.Game
+local function delayed(delay)
+    zone, actors, player, outcome = 760, {}, {x=8, z=18, dir=0}, 0
+    state.leagueStage = 5
+    local count = starts
+    emit("route.change", {zone = zone})
+    G.SpawnNPC = function() return nil, "busy" end
+    assert(not entries[zone]())
+    for _ = 1, delay do tick() end
+    G.SpawnNPC = spawn
+    assert(entries[zone]())
+    if delay > 16 then
+        assert(not Q.active())
+        emit("player.step", {zone=zone, x=8, z=18})
+        player.z = 17
+        emit("player.step", {zone=zone, x=8, z=17})
+    end
+    finish()
+    assert(not Q.active() and starts == count + 1 and player.z == 3 and state.leagueStage == 6)
+end
+delayed(1)
+delayed(50)
+-- Oak's failed first movement must not leave a duplicate or replay the battle.
+local before = starts
+G.SpawnNPC = function(spec)
+    local actor = spawn(spec)
+    if spec.id == "maitre-oak" then
+        function actor:Play() return false end
+    end
+    return actor
+end
+reload(0)
+assert(not actors["maitre-oak"] and state.leagueStage == 6 and player.z == 10)
+G.SpawnNPC = spawn
+emit("player.step", {zone=zone, x=8, z=10})
+player.z = 11
+emit("player.step", {zone=zone, x=8, z=11})
+finish()
+assert(starts == before and not actors["maitre-oak"] and player.z == 3)
 print("Champion OK")

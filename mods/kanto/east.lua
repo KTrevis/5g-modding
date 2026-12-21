@@ -1,7 +1,8 @@
-local Q, G = Mod.Quest(), Mod.Game
+local placeTrainer = require("trainer")
+local Q = Mod.Quest()
 local state, actors = Q.data, require("actors")
 local moves = require("field_moves")
-local fight, items = require("pewter_npcs"), require("items")
+local items = require("items")
 local road, river = Q.map(514), Q.map(509)
 
 -- The fence funnels both approaches onto a single tile east of Cerulean.
@@ -21,20 +22,11 @@ river:onInteract(269, 145, function()
     Q.say("Rock Tunnel - South entrance. Both trails lead down to Lavender Town.")
 end)
 
+local groundItem = require("pickup")
 local function treasure(map, flag, x, z, item, name, visible)
-    local function available() return not state[flag] end
-    local function collect(actor)
-        if not Q.player:receiveItem(item) then Q.say("Your Bag is full.") return end
-        state[flag] = true
-        if visible then actor:Despawn() end
-        Q.say("You found " .. name .. "!")
-        Q.reward(item, name, map == road and "Route 9" or "Route 10")
-    end
-    if visible then
-        actors.place {zone = 514, id = flag, sprite = 110, x = x, z = z, dir = 1, when = available, talk = collect}
-    else
-        map:onInteract(x, z, collect, available)
-    end
+    groundItem(map == road and 514 or 509, flag, x, z, item, name, {
+        hidden = not visible, location = map == road and "Route 9" or "Route 10",
+    })
 end
 treasure(road, "route9Teleport", 206, 90, items.tm30, "TM30 Teleport", true)
 treasure(road, "route9Ether", 215, 78, 38, "an Ether")
@@ -43,31 +35,13 @@ treasure(river, "route10MaxEther", 266, 147, 39, "a Max Ether")
 
 -- Positions here are local to the two plans in matrix 281. Stop each
 -- sight line before the next ledge, fence, building or other trainer.
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local function trainer(route, index, kind, name, x, z, dir, range, party, before, after)
     local zone = route == 9 and 514 or 509
-    local map = Q.map(zone)
     x, z = x + (route == 9 and 192 or 256), z + 64
-    local flag = "beatRoute" .. route .. "Trainer" .. index
-    local function challenge(actor)
-        if state[flag] then Q.say(after) return end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(map:npc(info.object), name, kind[2], party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {zone = zone, id = flag, sprite = kind[1], x = x, z = z, dir = dir, talk = challenge}
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    map:onStep(function(e)
-        if state[flag] or Q.active() then return end
-        local distance = (e.x - x) * dx + (e.z - z) * dz
-        if distance < 1 or distance > range or x + dx * distance ~= e.x or z + dz * distance ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = zone, id = "beatRoute" .. route .. "Trainer" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after}
 end
 
 local girl, boy, hiker, bug, scientist = {31,49}, {30,50}, {64,74}, {11,2}, {73,52}

@@ -1,3 +1,4 @@
+local region = require("region")
 local Q, G = Mod.Quest(), Mod.Game
 local state, gym, MARSH = Q.data, Q.map(477), 5
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
@@ -24,15 +25,15 @@ local function trainer(index, npcId, column, name, class, party, before, after)
     local function challenge()
         if not state[flag] and not state.beatSabrina then
             Q.say(name .. ": " .. before)
-            if not fight(npc, name, class, party) then return end
+            if not fight(npc, name, class, party, {id = flag}) then return end
             state[flag] = true
         end
         Q.say(name .. ": " .. after)
     end
     actors.onTalk(npc, challenge)
     gym:onStep(function(e)
-        if e.x == column and not state[flag] and not state.beatSabrina and npc:sightDistance(3, 1) then
-            Q.run(flag, challenge)
+        if e.x == column and not state[flag] and not state.beatSabrina then
+            actors.challengeOnSight(npc, flag, 3, 1, challenge)
         end
     end)
 end
@@ -69,12 +70,9 @@ actors.onTalk(leader, function()
         state.beatSabrina = true
         Q.say("Sabrina: I could see your thoughts, but your Pokémon made their own choices. You earned this.")
     end
-    if G.BadgeHas(MARSH) ~= 1 then
-        G.BadgeSet(MARSH)
-        if G.BadgeHas(MARSH) ~= 1 then
-            Q.say("Sabrina: Speak to me again to collect your Badge.")
-            return
-        end
+    local granted, received = Q.player:receiveBadge(region, MARSH)
+    if not granted then return Q.say("Sabrina: Speak to me again to collect your Badge.") end
+    if received then
         Q.say("You received the Marsh Badge!")
     end
     if not state.gotTM46 then

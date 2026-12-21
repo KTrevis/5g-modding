@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local retry = require("scene_retry")(16)
 local actors = require("actors")
 local route = Q.map(750)
 -- The Indigo Plateau occupies the first block of the shared matrix.
@@ -21,13 +22,15 @@ local function checkpoint(badge, localZ, name, city, welcome)
             Q.say("This post needs the " .. name .. " Badge. Try the Gym in " .. city .. ".")
             return
         end
+        if not retry(G.SetTileBlocked, 16, z - 1, false) then
+            return Q.say("The gate is stuck. Please try again.")
+        end
         if not Q.data[key] then
             Q.say(name .. " Badge verified. " .. welcome)
             Q.data[key] = true
         else
             Q.say(welcome)
         end
-        gate()
     end
     actors.place {zone = 750, id = "route23-" .. badge, sprite = 72,
         x = left and 15 or 17, z = z, dir = left and 3 or 2, talk = inspect}

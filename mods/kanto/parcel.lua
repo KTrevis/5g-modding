@@ -6,23 +6,13 @@ local items, names = require("items"), require("intro")
 
 -- The original lab actor has left after the duel. Use the same sprite for
 -- the visit, without changing its visibility rule or the battle state.
-local function walk(actor, steps)
-    actor:Play(move.sequence({steps}))
-    for _ = 1, 600 do
-        local pos = actor:Inspect()
-        if not pos or pos.state ~= "playing" then return end
-        G.HoldDirections()
-        coroutine.yield()
-    end
-end
-
 local function handover()
     Q.say("You delivered Oak's Parcel.")
     Q.say("Oak: Ah! This is the custom Poké Ball I ordered! Thank you!")
     local rival = names.rival()
     local blue = G.SpawnNPC({id = "dexRival", zone = 433, sprite = 202, x = 6, z = 11, dir = 0})
     Q.say(rival .. ": Gramps!")
-    if blue then walk(blue, move.up(7)) end
+    if blue then Q.walk(blue, {move.up(7)}, 600) end
     Q.say(rival .. ": What did you call me for?")
     Q.say("Oak: Oh right! I have a request of you two.")
     Q.say("On the desk there is my invention, Pokédex!")
@@ -34,7 +24,7 @@ local function handover()
     Q.say("I know! I'll borrow a Town Map from my sis! I'll tell her not to lend you one, " .. names.player() .. "! Hahaha!")
     if blue then
         local pos = blue:Inspect()
-        if pos and pos.z < 11 then walk(blue, move.down(11 - pos.z)) end
+        if pos and pos.z < 11 then Q.walk(blue, {move.down(11 - pos.z)}, 600) end
         blue:Stop()
     end
 end

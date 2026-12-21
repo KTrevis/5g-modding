@@ -41,6 +41,7 @@ pub mod nsbmd;
 pub mod particle_limits;
 pub mod preview;
 pub mod project;
+pub mod region;
 pub mod props;
 pub mod reference;
 pub mod regional_dex;
@@ -64,6 +65,7 @@ pub mod type_pictures;
 pub mod types;
 pub mod wild_forms;
 pub mod world;
+pub mod zone_people;
 pub mod zonemap;
 
 // Mod folders without game data live in morphe (eidos-mod).

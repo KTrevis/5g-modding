@@ -2918,6 +2918,7 @@ pub fn block(
     }
     out.extend(body);
     out.extend([32, 0, 32, 0]);
+    let [base_x, base_z] = plan.block_origin(index, 0);
     for (i, &solid) in blocked.iter().enumerate() {
         let terrain = rows[start + i / 32][first + i % 32].terrain();
         let kind: u16 = match terrain {
@@ -2942,12 +2943,17 @@ pub fn block(
         // Native WB water (terrain 0x3d) uses movement flags 0x56.
         // Keep the walking flood fill blocked even when Surf is allowed.
         out.extend(
-            if terrain == Water && (plan.surfable_water || plan.surfable) {
+            if terrain == Water && plan.can_surf(base_x + i % 32, base_z + i / 32) {
                 SURF_FLAGS.to_le_bytes()
             } else if solid {
                 [1, 0]
             } else if kind == 4 {
                 [36, 0]
+            } else if plan
+                .neutral_grass
+                .contains(&[base_x + i % 32, base_z + i / 32])
+            {
+                [0, 0]
             } else {
                 [128, 0]
             },

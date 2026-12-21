@@ -1,7 +1,14 @@
 """Contrats des scènes de Kanto aux raccords de l'atlas."""
 import json
 import unittest
+import subprocess
 from pathlib import Path
+
+
+if __package__:
+    from .safari import grass_table
+else:
+    from safari import grass_table
 
 
 class Integration(unittest.TestCase):
@@ -17,6 +24,14 @@ class Integration(unittest.TestCase):
     def absolute(self, zone, at):
         source = self.zones[zone]
         return source["origin_x"] + at[0], source["origin_z"] + at[1]
+
+    def test_safari_grass_matches_compiled_maps(self):
+        maps = Path(__file__).parent
+        actual = (maps.parent / "mods/kanto/safari_grass.lua").read_text()
+        self.assertEqual(actual, grass_table(maps / "plans", maps / "zones.json"))
+
+    def test_regional_geography(self):
+        subprocess.run(["node", Path(__file__).with_name("kanto.mjs"), "--check"], check=True)
 
     def test_oak_escort(self):
         # intro.lua déclenche la scène sur les deux colonnes de la Route 1.

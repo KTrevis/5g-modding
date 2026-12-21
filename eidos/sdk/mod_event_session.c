@@ -152,6 +152,7 @@ extern void bw_mod_savedata_save_begin(void) BW_PORT_WEAK;
 extern void bw_mod_savedata_save_start(void) BW_PORT_WEAK;
 extern int  bw_mod_savedata_save_done(int ok, u32 check) BW_PORT_WEAK;
 extern u32  bw_mod_savedata_save_check(void) BW_PORT_WEAK;
+extern int bw_mod_popup(const char *title, const char *text, u32 icon) BW_PORT_WEAK;
 
 /* ------------------------------------------------------------------ */
 /* The helpers                                                         */
@@ -289,50 +290,25 @@ static void build_save_begin(const BwEventCall *call, BwEventPayload *out)
 }
 
 /*
- * save.done: one step of the save sequence ran.  The event fires after the
- * function, because the payload's `ok` is the result the function returned:
- * 2 is the write the flash accepted, 1 is a write still in progress, 0 is
- * the early arm that only erased the outside save and 3 is a failed write.
+ * Close the window before save.done handlers confirm progress. A native
+ * success alone is insufficient. Returns 0 and 1 are intermediate steps.
+ * The native return code is not modified: its write cannot be undone.
  */
 static void build_save_done(const BwEventCall *call, BwEventPayload *out)
 {
     const struct SaveControl *save = (const struct SaveControl *)call->a[0];
-
     memset(&out->save_done, 0, sizeof(out->save_done));
     out->save_done.play_seconds = play_seconds_of_save(save);
     out->save_done.zone = save_zone(save);
-    out->save_done.ok = (call->ret == 2) ? 1u : 0u;
-}
-
-/*
- * The save window closes: this is the port's own action after the
- * handlers of the event have run, so a mod that stores its payload in its
- * save.done handler is inside the window too.
- *
- * The game's answer decides what happens (docs/mod-state.md, section 2):
- *
- *   - 2, the write the flash accepted: the game's save is in the port's
- *     own save state now, and the mod's own files are written with its
- *     checksum, so a mod's file says which game save it was written
- *     with;
- *   - 3 and up, a failed write: the payloads the window held are dropped
- *     and the old state files stay, so the two never drift apart;
- *   - 0 (the early arm that only erased the outside save) and 1 (the
- *     write is still in progress): the save goes on, and the window
- *     stays open until the game says the save is done.
- */
-static void apply_save_done(const BwEventPayload *in, BwEventCall *call)
-{
-    s64 ret;
-
-    (void)in;
-    if (call == NULL || bw_mod_savedata_save_done == NULL) {
-        return;
-    }
-    ret = call->ret;
-    if (ret == 2) {
-        (void)bw_mod_savedata_save_done(1, bw_mod_savedata_save_check());
-    } else if (ret >= 3) {
+    if (call->ret == 2) {
+        u32 check = bw_mod_savedata_save_check ? bw_mod_savedata_save_check() : 0;
+        if (bw_mod_savedata_save_done && bw_mod_savedata_save_done(1, check) != 0) {
+            if (bw_mod_popup)
+                bw_mod_popup("Mod save failed", "The game saved, but some progress was not written. Check your storage and save again before quitting.", BW_POPUP_WARNING);
+            return;
+        }
+        out->save_done.ok = 1;
+    } else if (call->ret >= 3 && bw_mod_savedata_save_done) {
         (void)bw_mod_savedata_save_done(0, 0u);
     }
 }
@@ -531,7 +507,7 @@ static const BwEventBinding g_session_rows[] = {
       BW_SCOPE_ANY, 0u, 0u, build_save_begin, NULL, NULL, NULL },
 
     { BW_MOD_REGION_ARM9, 0x02007168u, BW_EVENT_SAVE_DONE, BW_EVENT_AFTER,
-      BW_SCOPE_ANY, 0u, 0u, build_save_done, apply_save_done, NULL, NULL },
+      BW_SCOPE_ANY, 0u, 0u, build_save_done, NULL, NULL, NULL },
 
     { BW_MOD_REGION_ARM9, 0x02012C18u, BW_EVENT_SAVE_LOAD, BW_EVENT_BEFORE,
       BW_SCOPE_ANY, 0u, 0u, build_save_load, NULL, NULL, NULL },

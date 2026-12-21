@@ -2,6 +2,7 @@
 //! project, and exposes the core to the front end as commands. It parses no
 //! game formats itself.
 
+mod geography;
 mod protocol;
 mod settings;
 
@@ -2353,6 +2354,36 @@ async fn zone_map(
 }
 
 #[tauri::command]
+fn zone_people(
+    state: State<AppState>,
+    zone: usize,
+) -> Result<
+    Option<(
+        Vec<kenon_core::zone_people::Person>,
+        kenon_core::zone_people::Reservations,
+    )>,
+    String,
+> {
+    let Some(project) = state.need_bridge()?.project().cloned() else {
+        return Ok(None);
+    };
+    kenon_core::zone_people::layer(&project.root, zone)
+}
+
+#[tauri::command]
+async fn save_zone_people(
+    state: State<'_, AppState>,
+    zone: usize,
+    expected: Vec<kenon_core::zone_people::Person>,
+    people: Vec<kenon_core::zone_people::Person>,
+) -> Result<(), String> {
+    let bridge = state.need_bridge()?;
+    let project = bridge.project().ok_or("Open a project first.")?;
+    let map = kenon_core::zonemap::zone_map(&bridge, zone).map_err(|e| e.to_string())?;
+    kenon_core::zone_people::save(&project.root, &map, zone, &expected, &people)
+}
+
+#[tauri::command]
 async fn save_event(
     state: State<'_, AppState>,
     zone: usize,
@@ -3501,9 +3532,14 @@ pub fn run() {
             enum_values,
             trainer_locations,
             map_spots,
+            geography::geography_available,
+            geography::geography_open,
+            geography::geography_render,
             kanto_spots,
             map_place,
             zone_map,
+            zone_people,
+            save_zone_people,
             orbit_view,
             save_event,
             add_event,

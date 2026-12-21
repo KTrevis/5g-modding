@@ -1,3 +1,4 @@
+local placeTrainer = require("trainer")
 local rocket = require("rocket")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
@@ -6,49 +7,32 @@ local ROAD, WEST, CENTER, EAST, GROUND, DEEP = 451, 452, 453, 454, 455, 457
 
 -- Les plans de plein air partagent les coordonnées de la matrice.
 local origins = {[ROAD] = {64, 32}, [WEST] = {128, 0}, [EAST] = {64, 64}}
-local function place(zone, id, sprite, x, z, dir, talk, when)
+local function world(zone, x, z)
     local offset = origins[zone]
     if offset then x, z = x + offset[1], z + offset[2] end
+    return x, z
+end
+local function place(zone, id, sprite, x, z, dir, talk, when)
+    x, z = world(zone, x, z)
     actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z,
         dir = dir, talk = talk, when = when}
-    return x, z
 end
 
 -- Le nombre de Pokémon vient de la ligne native. Seule l'équipe du duel en
 -- cours est remplacée. Les victoires sont attachées aux PNJ, jamais à la ligne.
 local boy, lass, hiker, scientist = {11, 2}, {15, 3}, {64, 74}, {73, 52}
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local function trainer(zone, key, kind, name, x, z, dir, range, party, before, defeat, after)
-    local map = Q.map(zone)
-    local function challenge(actor)
-        if state[key] then Q.say(after) return end
-        local pos = actor:Inspect()
-        if not pos then return end
-        Q.say(before)
-        if fight(map:npc(pos.object), name, kind[2], party) then
-            state[key] = true
-            Q.say(defeat)
-        end
-    end
-    local tx, tz = place(zone, key, kind[1], x, z, dir, challenge)
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    -- Les portées s'arrêtent aux parois et aux rebords du plan local.
-    map:onStep(function(e)
-        if state[key] or Q.active() then return end
-        local distance = (e.x - tx) * dx + (e.z - tz) * dz
-        if distance < 1 or distance > range or tx + dx * distance ~= e.x or tz + dz * distance ~= e.z then return end
-        local actor = G.GetNPC(key)
-        if actor then Q.run(key, function() challenge(actor) end) end
-    end)
+    x, z = world(zone, x, z)
+    placeTrainer {zone = zone, id = key,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after, defeat = defeat}
 end
 
+local groundItem = require("pickup")
 local function pickup(zone, key, x, z, item, name)
-    place(zone, key, 110, x, z, 1, function(actor)
-        if not Q.player:receiveItem(item) then Q.say("Your Bag is full.") return end
-        state[key] = true
-        actor:Despawn()
-        Q.say(G.GetPlayer().name .. " found " .. name .. "!")
-    end, function() return not state[key] end)
+    x, z = world(zone, x, z)
+    groundItem(zone, key, x, z, item, name, {named = true})
 end
 
 local function caterpie(level) return {10, level, 19, 33, 81} end
@@ -158,7 +142,7 @@ local function scientistBattle(actor)
         if not info then return end
         Q.say("Stop! I dug up those fossils. They're both mine!")
         if fight(Q.map(DEEP):npc(info.object), "Miguel", scientist[2],
-            {{88, 12, 1, 1, 139, 50}, {100, 12, 43, 33, 103}, {109, 12, 26, 33, 123}}) then
+            {{88, 12, 1, 1, 139, 50}, {100, 12, 43, 33, 103}, {109, 12, 26, 33, 123}}, {id = "moonScientist"}) then
             state.beatMoonScientist = true
             Q.say("All right, we'll split the find. Choose one fossil!")
         end
@@ -177,14 +161,7 @@ local function takeOtherFossil(choseDome)
     local actor, M = G.GetNPC("moonScientist"), G.Move
     if actor then
         local steps = choseDome and {M.right(1), M.up(1)} or {M.up(1)}
-        if actor:Play(M.sequence(steps)) then
-            for _ = 1, 90 do
-                local info = actor:Inspect()
-                if not info or info.state ~= "playing" then break end
-                G.HoldDirections()
-                coroutine.yield()
-            end
-        end
+        Q.walk(actor, steps, 90)
     end
     Q.say("I'll keep the other one for my collection.")
     local other = G.GetNPC(choseDome and "moonHelix" or "moonDome")

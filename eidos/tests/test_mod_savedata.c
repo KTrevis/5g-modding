@@ -32,6 +32,9 @@
 #include <string.h>
 
 #include "mod_state.h"
+#include "mod_event.h"
+#include "mod_popup.h"
+#include "plat_save.h"
 #include "save.h"
 #include "types.h"
 
@@ -69,6 +72,9 @@ void        bw_mod_savedata_set_save_bytes(const void *save, u32 len,
                                            u32 chip_size);
 void        bw_mod_savedata_save_start(void);
 int         bw_mod_savedata_save_done(int ok, u32 check);
+void        bw_mod_savedata_reset(void);
+void        bw_mod_savedata_stage_failed(void);
+const BwEventBinding *bw_event_bindings_session(u32 *count);
 u32         bw_mod_savedata_crc(const void *data, u32 size);
 int         bw_mod_savedata_in_step(void);
 s32         bw_mod_savedata_load(void *buf, u32 size);
@@ -183,7 +189,7 @@ static int write_state(const char *path, u16 version, u32 payload_size,
 static void clean_tree(void)
 {
     static const char *const suffixes[] = {
-        "", ".bad", ".v0", ".v1", ".v2", ".v3", ".tmp"
+        "", ".bad", ".v0", ".v1", ".v2", ".v3", ".tmp", ".pending", ".pending.tmp"
     };
     char path[1200];
     size_t i;
@@ -423,6 +429,61 @@ int main(void)
     BW_REQUIRE("the header is there", bw_mod_savedata_info(&h) == 0);
     BW_CHECK_EQ("and it carries the save in force's checksum",
                 (long)h.save_check, (long)bw_mod_savedata_save_check());
+
+    printf("save.done observes the mod commit and can recover a failed rename\n");
+    {
+        u32 count;
+        const BwEventBinding *rows = bw_event_bindings_session(&count);
+        const BwEventBinding *done = NULL;
+        for (u32 j = 0; j < count; ++j)
+            if (rows[j].kind == BW_EVENT_SAVE_DONE) done = &rows[j];
+        BW_REQUIRE("save.done row", done && done->build);
+        BwEventCall call = {0};
+        BwEventPayload event = {0};
+        bw_mod_popup_clear();
+        bw_mod_savedata_save_start();
+        BW_REQUIRE("stage new quest data", bw_mod_savedata_store("champion", 8) == 0);
+        call.ret = 1;
+        done->build(&call, &event);
+        BW_CHECK_EQ("in progress is not a commit", event.save_done.ok, 0);
+        BW_REQUIRE("replace destination with a directory to force rename failure",
+                   remove(path) == 0 && bw_plat_mkdirs(path) == 0);
+        call.ret = 2;
+        done->build(&call, &event);
+        BW_CHECK_EQ("native write alone does not confirm victory", event.save_done.ok, 0);
+        BW_REQUIRE("warn the player", bw_mod_popup_peek(NULL, NULL, NULL, NULL));
+        BW_REQUIRE("a synced recovery file remains", state_path(moved, sizeof moved, ".pending") == 0 &&
+                   file_exists(moved));
+        BW_REQUIRE("remove temporary obstacle", BW_RMDIR(path) == 0);
+        bw_mod_savedata_reset();
+        bw_mod_savedata_set_save(T_SAVE);
+        bw_mod_savedata_set_namespace(T_NS);
+        bw_mod_savedata_set_save_check(T_SAVE_CHECK + 1);
+        BW_CHECK_EQ("another native save cannot adopt pending progress",
+                    bw_mod_savedata_load(buf, sizeof buf), 0);
+        BW_CHECK_EQ("unrelated recovery file kept", file_exists(moved), 1);
+        bw_mod_savedata_set_save_check(T_SAVE_CHECK);
+        BW_CHECK_EQ("matching save recovers after restart", bw_mod_savedata_load(buf, sizeof buf), 8);
+        BW_CHECK_EQ("recovered receipt", memcmp(buf, "champion", 8), 0);
+        BW_CHECK_EQ("pending file consumed", file_exists(moved), 0);
+        BW_CHECK_EQ("recovered save matches", bw_mod_savedata_in_step(), 1);
+        bw_mod_savedata_save_start();
+        bw_mod_savedata_stage_failed();
+        done->build(&call, &event);
+        BW_CHECK_EQ("failed serialization does not confirm victory", event.save_done.ok, 0);
+        bw_mod_savedata_save_start();
+        BW_REQUIRE("stage retry", bw_mod_savedata_store(payload, n) == 0);
+        done->build(&call, &event);
+        BW_CHECK_EQ("retry confirms both writes", event.save_done.ok, 1);
+        BW_CHECK_EQ("payload available before callbacks", bw_mod_savedata_load(buf, sizeof buf), n);
+        bw_mod_savedata_save_start();
+        BW_REQUIRE("stage cancelled write", bw_mod_savedata_store("lost", 4) == 0);
+        call.ret = 3;
+        done->build(&call, &event);
+        BW_CHECK_EQ("native failure", event.save_done.ok, 0);
+        BW_CHECK_EQ("native failure preserves old state", bw_mod_savedata_load(buf, sizeof buf), n);
+        bw_mod_popup_clear();
+    }
 
     printf("one checksum for the save in force\n");
     {

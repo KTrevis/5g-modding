@@ -57,10 +57,13 @@ Mod = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         ShowMessage = function(line) table.insert(messages, line) return true end,
         ShowReward = function(id)
+            if type(id) == "table" then assert(id.badge == 1) return true end
+
             assert((id == items.tm11 and state.gotTM11) or (id == items.tm28 and state.gotTM28))
             return true
         end,
@@ -112,6 +115,7 @@ Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update
     interact, tick = talk, update
 end, {
     position = function() return nil end,
+    control = function() return {ApproachPlayer = yes, Stop = yes} end,
     sight = function(id, range, dir)
         assert(zone == 464 and dir == 3)
         local distance = pos.x - (id == 1 and 4 or 5)

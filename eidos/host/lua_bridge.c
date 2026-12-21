@@ -189,8 +189,8 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     if (!dst) return 0;
     *dst = *r;
     if (id == LUA_MON_RENAME || id == LUA_MON_TRADE ||
-        id == LUA_DEX_REGIONS || id == LUA_JOURNAL || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK ||
-        id == LUA_TEXT_INPUT || id == LUA_CHOOSE || id == LUA_TRAINER_DUEL) {
+        id == LUA_MAP_REGIONS || id == LUA_DEX_REGIONS || id == LUA_JOURNAL || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK ||
+        id == LUA_TEXT_INPUT || id == LUA_CHOOSE || id == LUA_TRAINER_DUEL || id == LUA_DEFINE_TRAINER) {
         u32 limit = id == LUA_JOURNAL ? LUA_JOURNAL_LIMIT : LUA_STORAGE_LIMIT;
         char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), limit);
         if (!buf || (u64)r->args[0] > limit) return 0;

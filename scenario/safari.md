@@ -8,10 +8,11 @@ Le [parcours de Parmanie](parmanie.md) permet de gagner Surf et Force avant ou a
 - Le script de référence initialise 502 pas avant le déplacement automatique. Ici, le transfert ne consomme aucun pas. Le joueur arrive avec 500 pas et 30 Safari Balls. Les champs sauvegardés `safariSteps` et `safariBalls` représentent la visite en cours. Les déplacements dans les quatre refuges et la Maison Secrète sont gratuits.
 - Suivre le centre 680, l’est 681, le nord 682 et l’ouest 683. Les guides des refuges 684 à 687 expliquent le parcours et rappellent les deux compteurs.
 - Revenir au portique permet de finir ou de continuer sans repayer. Le dernier pas ou la dernière Ball termine la visite. La dernière capture est traitée avant le retour. Les objets et les captures restent acquis.
+- Si le retour au parc échoue, le gardien conserve la visite et permet de réessayer gratuitement. Si le transfert de fin échoue, le compteur épuisé reste à zéro et l'autre garde sa valeur. Après 30 essais, chaque pas ou entrée dans une salle du parc relance le transfert. La sauvegarde conserve cet état. Les ramassages, les rencontres et le don de Surf restent indisponibles pendant cette attente.
 
 ## Rencontres et objets
 
-Les hautes herbes des quatre [plans](../maps/plans/) sont décrites par des intervalles horizontaux dans [safari.lua](../mods/kanto/safari.lua). Les positions utilisent les origines de la matrice 507. Actualiser les intervalles si le tracé des hautes herbes change.
+La [synchronisation des cartes](../maps/live.py) génère les [intervalles des hautes herbes](../mods/kanto/safari_grass.lua) à partir des cases `tall_grass` des quatre [plans](../maps/plans/) et des origines compilées dans [zones.json](../maps/zones.json). Pour les régénérer seuls, lancer `python3 maps/safari.py` après compilation. Le test `python3 -m unittest maps.test_integration` vérifie la concordance.
 
 Le moteur ne fournit pas de combat Safari. Le script annule les rencontres sauvages ordinaires dans les quatre secteurs et effectue un tirage sur chaque pas en hautes herbes. Le menu propose Safari Ball, appât, pierre et fuite. Un Pokémon apparaît sur une case voisine en hautes herbes si le moteur peut le placer. Une capture utilise `GivePokemon` et rejoint l’équipe ou le PC. Si les deux sont pleins, le Pokémon est relâché.
 
@@ -37,3 +38,9 @@ Chaque ramassage a son propre indicateur. Un sac plein laisse la Ball en place.
 - Dans la référence locale `pokered`, voir `scripts/SafariZoneGate.asm` (routines `SafariZoneGateWouldYouLikeToJoinScript` et `SafariZoneGateLeavingSafariScript`), `scripts/SafariZoneSecretHouse.asm` (`SafariZoneSecretHouseFishingGuruText`) et `scripts/WardensHouse.asm` (`WardensHouseWardenText`). Voir aussi les quatre secteurs de `data/wild/maps/SafariZone*.asm` et de `data/maps/objects/SafariZone*.asm`.
 - Les [tests Lua](../mods/kanto/tests/safari.lua) simulent le paiement, un transfert bloqué, les sorties, la sauvegarde, les quatre tables de rencontres, les choix, les limites, le sac plein, les rotations et la reprise de Force.
 - Les captures Eidos de la vague 8 utilisent des départs indépendants. Elles vérifient les trois passages entre secteurs, les guides, les quatre actions, les captures dans l’équipe et le PC, les deux limites, les ramassages, les CS et le rocher. Elles ne couvrent pas la nage jusqu’à l’îlot, le parcours continu en une visite ni les reprises après sauvegarde. Le texte de réception reste visible dans la capture même quand le moteur sans fenêtre omet l’animation d’objet.
+
+## Accès à l’îlot par Surf
+
+Au centre du Parc Safari, le chenal sud relie (78, 90) à la rive (78, 87). En remontant d’une case, la Pépite est à droite du joueur. Les berges latérales restent fermées.
+
+[Traversée et ramassage en écran unique](../build-atlas/vague-dette/cartes/safari.mp4). Capture muette à vitesse réelle sur une copie de la démo, avec Tortank, la CS03 et le badge Âme préparés. Le compteur de visite du Safari est initialisé pour le test.

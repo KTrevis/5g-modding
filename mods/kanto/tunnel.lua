@@ -1,25 +1,14 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
-local state, actors, fight = Q.data, require("actors"), require("pewter_npcs")
+local state, actors = Q.data, require("actors")
 local FLOOR, LOWER = 512, 513
 
-local function flashUser()
-    if G.BadgeHas(0) ~= 1 then return end
-    for _, mon in ipairs(G.GetParty()) do
-        if mon.isEgg == 0 then
-            for i = 1, 4 do
-                if mon["move" .. i] == 148 then return mon end
-            end
-        end
-    end
-end
+local moves = require("field_moves")
 
 local function offerLight()
     if state.tunnelLit then return end
-    local mon = flashUser()
-    if not mon or Q.ask("Use Flash to light both floors of the tunnel?") ~= 1 then return end
-    if not G.SetCaveDarkness(false) then return end
+    if not moves.flash("Use Flash to light both floors of the tunnel?") then return end
     state.tunnelLit = true
-    Q.say((mon:Name() or "Your Pokémon") .. " used Flash!")
 end
 
 -- Keep the light across ladders and saves, but never across separate visits.
@@ -38,7 +27,7 @@ end
 actors.place {zone = FLOOR, id = "tunnelGuide", sprite = 67, x = 27, z = 16, dir = 2,
     talk = function()
         Q.say("The first ladder is east. Keep a hand on the wall if you're walking in the dark.")
-        if not state.tunnelLit and not flashUser() then
+        if not state.tunnelLit and not moves.flashUser() then
             Q.say("With a Boulder Badge, a Pokémon that knows Flash can light the way.")
         else
             offerLight()
@@ -51,27 +40,10 @@ end)
 
 local hiker, scout, researcher = {64, 74}, {15, 3}, {73, 52}
 local function trainer(zone, index, kind, name, x, z, dir, range, party, before, defeat, after)
-    local map, key = Q.map(zone), "beatTunnel" .. index
-    local function challenge(actor)
-        if state[key] then Q.say(after) return end
-        local pos = actor:Inspect()
-        if not pos then return end
-        Q.say(before)
-        if fight(map:npc(pos.object), name, kind[2], party) then
-            state[key] = true
-            Q.say(defeat)
-        end
-    end
-    actors.place {zone = zone, id = key, sprite = kind[1], x = x, z = z, dir = dir, talk = challenge}
-    -- All lookouts face across a corridor. Stop the sight line at the far wall.
-    local dx = dir == 2 and -1 or 1
-    map:onStep(function(e)
-        if e.z ~= z or state[key] or Q.active() then return end
-        local distance = (e.x - x) * dx
-        if distance < 1 or distance > range then return end
-        local actor = G.GetNPC(key)
-        if actor then Q.run(key, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = zone, id = "beatTunnel" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after, defeat = defeat}
 end
 
 local function rock(lv) return {74, lv, 69, 88, 33, 111} end

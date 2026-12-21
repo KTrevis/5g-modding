@@ -1,5 +1,6 @@
 /* Exercise both Lua layers against a deterministic SDK host. */
 #include "runtime.h"
+#include "map_regions.h"
 #include "access.h"
 #include "reward.h"
 #include <stddef.h>
@@ -10,7 +11,7 @@
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 static u32 pid = 123, hp = 42, level = 8, money = 300, quantity = 1;
-static int sent, asked, released, done, holds, published;
+static int sent, asked, released, done, holds, published, recovery_prompts, failed_saves;
 static u32 one(void) { return 1; }
 static int party(u32 slot, BwMonRef *out)
 {
@@ -55,6 +56,11 @@ static int name(char *buf, u32 size) { return snprintf(buf, size, "Sam"); }
 static void message(const char *text) { CHECK(!strcmp(text, "Hello")); sent++; }
 static int ask(const char *text, u32 tag, u32 *ticket)
 {
+    if (tag == 1 && strstr(text, "Progress paused")) {
+        *ticket = 94;
+        recovery_prompts++;
+        return 0;
+    }
     CHECK(!strcmp(text, "Yes?") && tag == 7);
     *ticket = 31;
     asked++;
@@ -98,6 +104,37 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = step++;
         return 1;
     }
+    case LUA_FIELD_MOVE_CUTIN:
+        CHECK(r->args[0] == 0 || r->args[0] == 5);
+        r->result = r->args[0] == 0;
+        return 1;
+    case LUA_MAP_REGIONS: {
+        if (!r->args[0]) { r->result = 1; return 1; }
+        BwMapRegion maps[3];
+        CHECK(r->args[0] == sizeof maps + 12);
+        CHECK(r->args[1] == 12 && !memcmp(bytes + sizeof maps, "kanto\0unova", 12));
+        memcpy(maps, bytes, sizeof maps);
+        CHECK(!strcmp(maps[0].key, "kanto") && maps[0].travel == 1);
+        CHECK(!strcmp(maps[1].key, "base") && maps[1].native && !maps[0].native && !maps[1].travel);
+        CHECK(!strcmp(maps[2].key, "test") && maps[2].count == 2);
+        CHECK(maps[2].zone_count == 2 && maps[2].zones[0] == 900 && maps[2].zones[1] == 901);
+        CHECK(bw_region_index(maps, 3, 901) == 2 && bw_region_index(maps, 3, 899) == -1);
+        CHECK(maps[2].badges == 64 && maps[1].badges == 65535);
+        CHECK(maps[2].towns[0][3] == 0 && maps[2].towns[1][3] == 1);
+        CHECK(maps[2].towns[1][1] == 12 && maps[2].towns[1][2] == 16);
+        r->result = 1;
+        return 1;
+    }
+    case LUA_REGION_STATE:
+        CHECK(r->args[0] == 2 && (r->args[1] == -1 || r->args[1] == 3));
+        r->result = 65;
+        return 1;
+    case LUA_CUSTOM_FLY:
+        r->result = r->args[0] == 1;
+        return 1;
+    case LUA_TAKE_FLY:
+        r->result = 2;
+        return 1;
     case LUA_PLAY_SE:
         r->result = r->args[0] == 1351;
         return 1;
@@ -158,6 +195,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
             CHECK(r->args[0] == offsetof(BwReward, pixels) + 8);
             CHECK(reward->pixels[0] == 0 && reward->pixels[7] == 255);
         } else if (reward->kind == REWARD_POKEMON) CHECK(reward->id == 25);
+        else if (reward->kind == REWARD_BADGE) CHECK(reward->id == 7);
         else if (reward->kind == REWARD_ITEM) CHECK(reward->id == 627);
         else CHECK(reward->kind == REWARD_POKEDEX && !strcmp(reward->subtitle, "Dex"));
         r->result = 1;
@@ -176,6 +214,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(r->args[0] == 25 && r->args[1] == 20);
         r->result = 1;
         return 1;
+    case LUA_SAVE_FAILED: failed_saves++; return 1;
     case LUA_LOAD:
         memcpy(bytes, storage, stored);
         r->result = stored;
@@ -193,6 +232,17 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(!bytes && r->args[0] == 649 && (r->args[1] == 100 || r->args[1] == 1));
         r->result = r->args[1] == 100;
         return 1;
+    case LUA_DEFINE_TRAINER: {
+        BwLuaTrainer t;
+        CHECK(r->args[0] == sizeof t);
+        memcpy(&t, bytes, sizeof t);
+        CHECK(!strcmp(t.name, "Calvin") && !strcmp(t.defeat, "Enough!"));
+        CHECK(t.count == 2 && t.type == 2 && t.ai == 1 && t.rate == 4);
+        CHECK(t.party[0][0] == 21 && t.party[0][1] == 14 && t.party[0][2] == 64);
+        CHECK(t.party[0][5] == 43 && t.party[1][2] == 33 && t.party[1][5] == 0);
+        r->result = 616;
+        return 1;
+    }
     case LUA_TRAINER_DUEL:
         CHECK(r->args[0] == 5 && !strcmp(bytes, "Blue"));
         CHECK(r->args[1] == 1 && r->args[2] == 103);
@@ -338,6 +388,7 @@ int main(void)
           " if t == 1 then\n"
           "  assert(Game.ShowReward(627, 'Gift', nil, 1303))\n"
           "  assert(Game.ShowReward('pokedex', 'Gift', 'Dex'))\n"
+          "  assert(Game.ShowReward({badge=7}, 'Gift'))\n"
           "  assert(Game.ShowReward({species=25}, 'Gift'))\n"
           "  assert(Game.ShowReward({width=2,height=1,rgba=string.char(0,0,0,0,1,2,3,255)}, 'Gift', nil, 0))\n"
           "  Game.HoldDirections(3)\n"
@@ -346,9 +397,17 @@ int main(void)
           "  assert(Game.FieldReady() and Game.OpenPC() and Game.OpenStarterCase())\n"
           "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty() and Game.GivePokedex())\n"
           "  assert(Mod.Storage.InStep()==nil and Mod.Storage.InStep()==false and Mod.Storage.InStep()==true)\n"
+          "  assert(Game.StartFieldMoveCutIn(1) and not Game.StartFieldMoveCutIn(6))\n"
+          "  assert(Game.SetRegions({{id='kanto',name='Kanto',dex='kanto',travel=true}, {id='base',name='Unova',dex='unova',native=true,zones={389}},"
+          "    {id='test',name='Test',zones={901,900},badges='bank',visited=2,towns={{zone=900,x=2,z=3},{zone=901,x=12,z=16}}}}, {bank=64}))\n"
+          "  local data = {} Game.SyncRegionBadges(data) assert(data.bank==65)\n"
+          "  assert(Game.SetRegionVisits('test',3) and not Game.SetRegionVisits('missing',1))\n"
+          "  assert(Game.SetCustomFly(true) and Game.TakeFlyRequest() == 2)\n"
+          "  assert(Game.GetRegionForZone(900)=='test' and not Game.GetRegionForZone(899))\n"
           "  assert(Game.PlaySound(1351) and not Game.PlaySound(1010))\n"
           "  assert(Game.ChangeMusic(1010) and Game.FieldMusic()==1010 and Game.MusicBusy()==false)\n"
           "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"
+          "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4) == 616)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"
@@ -401,6 +460,11 @@ int main(void)
     CHECK(bw_lua_eval(0, "assert(tp(473))"));
     CHECK(!bw_lua_eval(0, "tp(455)") && strstr(bw_lua_log(0)->text, "field"));
     CHECK(!bw_lua_eval(0, "tp(427)") && strstr(bw_lua_log(0)->text, "unknown"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='a',name='A',native=true},{id='b',name='B',native=true}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='unova',name='A',zones={1},towns={{zone=1}}}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='a',name='A',native=true,zones={1},towns={{zone=2}}}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='a',name='A',zones={1}}, {id='b',name='B',zones={1}}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.ShowReward({badge=8}, 'Gift')"));
     CHECK(!bw_lua_eval(0, "tp(-1)"));
     CHECK(!bw_lua_eval(0, "tp(65535)"));
     CHECK(!bw_lua_eval(0, "tp(1.5)"));
@@ -542,6 +606,14 @@ int main(void)
     bw_lua_tick();
     bw_lua_tick();
     CHECK(done == 5 && !bw_lua_error(0));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.Warp(391,4,5,3,-2))"));
+    field_busy = 1;
+    bw_lua_tick();
+    CHECK(done == 5);
+    field_busy = 0;
+    bw_lua_tick();
+    bw_lua_tick();
+    CHECK(done == 6 && !bw_lua_error(0));
     bw_lua_stop(0);
     /* Stop the loop on collision, then retry the blocked tile in a one-shot route. */
     f = fopen("main.lua", "wb");
@@ -656,6 +728,34 @@ int main(void)
     CHECK(bw_lua_eval(0, "assert(Mod.Session.read==1 and not Mod.Quest().active())"));
     bw_lua_stop(0);
     CHECK(!published);
+    CHECK(!remove("main.lua"));
+    /* Exercise blocked recovery through the restricted Lua environment.
+     * Save handlers must not run while decoding failed, and retrying an
+     * intact file must re-enable normal frame and save callbacks. */
+    f = fopen("main.lua", "wb");
+    CHECK(f);
+    fputs("local Q=Mod.Quest()\n"
+          "Q.state{fields={n='number'}}\n"
+          "Mod.OnFrame(function() Mod.Session.ran=true end)\n", f);
+    CHECK(!fclose(f));
+    failed_saves = 0;
+    memcpy(storage, "Q1x", 3);
+    stored = 3;
+    bw_lua_tick();
+    CHECK(recovery_prompts == 1 && !bw_lua_error(0));
+    CHECK(bw_lua_eval(0, "assert(not Mod.Session.ran and not Mod.Session._questLoaded)"));
+    bw_lua_event(BW_EVENT_SAVE_BEGIN, &begin.h);
+    CHECK(failed_saves == 1 && stored == 3);
+    memcpy(storage, "Q1\001\000n\001\0008", 8);
+    stored = 8;
+    BwConfirmDone answer = {.h={sizeof answer, BW_EVENT_CONFIRM_DONE}, .ticket=94, .tag=1, .answer=1};
+    bw_lua_event(BW_EVENT_CONFIRM_DONE, &answer.h);
+    bw_lua_tick();
+    CHECK(!bw_lua_error(0));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.ran and Mod.Session.n==8)"));
+    bw_lua_event(BW_EVENT_SAVE_BEGIN, &begin.h);
+    CHECK(failed_saves == 1 && stored == 8);
+    bw_lua_stop(0);
     CHECK(!remove("main.lua"));
     return 0;
 }

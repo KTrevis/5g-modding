@@ -19,7 +19,7 @@ local teams = {
     ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{50,11}, {27,11}},
     ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
 }
-local starts = {}
+local starts, pickups = {}, {}
 local function move(dx, dz)
     return function(n) return {dx * n, dz * n} end
 end
@@ -35,6 +35,7 @@ local function spawn(spec)
     end
     function actor:Teleport(x, z) self.x, self.z = x, z end
     function actor:Face(dir) self.dir = dir end
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -48,9 +49,12 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        SetCustomFly = yes, TakeFlyRequest = function() end,
         Move = {left = move(-1,0), right = move(1,0), up = move(0,-1), down = move(0,1),
             sequence = function(steps) return steps end},
-        Zone = function() return zone end, FieldReady = yes, SetPokedexRegions = yes,
+        Zone = function() return zone end, FieldReady = yes, SetRegions = function(regions) return Mod.Game.SetPokedexRegions({regions[1].dex}) end,
+        SetRegionVisits = function() return true end, SetPokedexRegions = yes,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = {x = pos.x, z = pos.z}} end,
         HoldDirections = function(dir)
@@ -62,7 +66,14 @@ Mod = {
         SetTileBlocked = function(x, z, value) assert(zone == 443 and x == 63) collision[z] = value return true end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
-        ShowReward = function(id) assert(id == 628 and state.gotTM34) return true end,
+        ShowReward = function(id, title, subtitle)
+            if type(id) == "table" then assert(id.badge == 0) return true end
+
+            if id == 628 then assert(state.gotTM34) return true end
+            assert(bag[id] == 1 and not pickups[id] and subtitle == "Added to the Bag")
+            pickups[id] = title
+            return true
+        end,
         BadgeHas = function(id) assert(id == 0) return badge end,
         BadgeSet = function(id)
             assert(id == 0 and badge == 0)
@@ -97,6 +108,7 @@ Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update
 end, {
     playerIdle = yes,
     position = function() return nil end,
+    control = function() return {ApproachPlayer = yes, Stop = yes} end,
     sight = function(id, range, dir)
         assert(zone == 446 and id == 1 and range == 5 and dir == 3)
         if pos.x > 5 and pos.x <= 10 then return pos.x - 5 end
@@ -142,29 +154,30 @@ finish()
 enter(442)
 bag.full = true
 talk(actors.forestBall.object)
-assert(not state.forestBall and actors.forestBall)
+assert(not state.forestBall and actors.forestBall and not next(pickups))
 bag.full = false
 for _, flag in ipairs({"forestBall", "forestPotion", "forestAntidote"}) do
     talk(actors[flag].object)
     assert(state[flag] and not actors[flag])
 end
+assert(pickups[4] == "Poké Ball" and pickups[17] == "Potion" and pickups[18] == "Antidote")
 assert(bag[4] == 1 and bag[17] == 1 and bag[18] == 1)
 step(43,57)
 assert(not starts["Scout2"])
 outcome = 1
 step(44,57)
-assert(whiteouts == 1 and not state.beatBugCatcher1)
+assert(whiteouts == 1 and not state.kenon_bug_catcher_1)
 outcome = 0
 step(45,57)
 step(46,57)
-assert(starts["Scout2"] == 2 and state.beatBugCatcher1)
+assert(starts["Scout2"] == 2 and state.kenon_bug_catcher_1)
 step(44,41)
 step(10,34)
-assert(state.beatBugCatcher2 and not state.beatBugCatcher3)
+assert(state.kenon_bug_catcher_2 and not state.kenon_bug_catcher_3)
 step(11,34)
 reload()
-assert(state.beatBugCatcher3 and not actors.forestBall and not actors.forestPotion and not actors.forestAntidote)
-talk(actors.beatBugCatcher3.object)
+assert(state.kenon_bug_catcher_3 and not actors.forestBall and not actors.forestPotion and not actors.forestAntidote)
+talk(actors.kenon_bug_catcher_3.object)
 assert(starts["Scout1"] == 1)
 
 enter(443)
@@ -184,6 +197,10 @@ assert(not state.beatBrock and badge == 0 and whiteouts == 3)
 outcome, bag.full, rejectBadge = 0, true, true
 talk(0)
 assert(state.beatBrock and state.beatPewterTrainer and not state.gotTM34)
+reload()
+enter(443)
+assert(badge == 0 and collision[46] and collision[47] and actors["pewter-guide"])
+enter(446)
 rejectBadge = false
 talk(0)
 assert(awards == 1 and badge == 1 and not state.gotTM34)

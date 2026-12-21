@@ -1,6 +1,5 @@
--- Noir choisit le bandeau et la musique d’après la ligne d’origine avant
--- d’appliquer le nom et la classe du mod. Ces six dresseurs ordinaires
--- évitent les introductions réservées aux personnages du scénario de Noir.
+-- Fallback for older Eidos builds. Special VS scenes keep their dedicated rows.
+local profile = require("trainer_profile")
 local rowsBySize = {26, 33, 34, 42, 575, 434}
 -- Each leader uses an exclusive intro and a fixed native party size.
 local leaderRows = {
@@ -25,13 +24,20 @@ Mod.On("battle.trainer_mon", function(e)
     if not mon then return end
     e.species, e.level, e.ability = mon[1], mon[2], mon[3]
     e.form, e.item = 0, 0
-    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5] or 0, mon[6] or 0, 0
+    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5] or 0, mon[6] or 0, mon[7] or 0
 end)
 
-return function(npc, name, class, party, onDefeat)
+return function(npc, name, class, party, spec)
+    if G.PartyCount() == 0 then
+        Q.say("You need a Pokémon to battle!")
+        return false
+    end
     local leader = leaderRows[class]
     local row
-    if class == 103 and name == "Blue" and #party == 4 then
+    local custom = G.DefineTrainer and spec and spec.id
+    if custom then
+        row = profile(spec, name, class, party)
+    elseif class == 103 and name == "Blue" and #party == 4 then
         row = 90 -- Same VS portrait as the lab duel, with four party slots.
     elseif class == 103 and name == "Blue" and #party == 5 then
         row = 91 -- Dedicated Tower duel with one extra party slot.
@@ -45,16 +51,14 @@ return function(npc, name, class, party, onDefeat)
     else
         row = assert(rowsBySize[#party], "Unsupported Kanto trainer party size")
     end
-    if G.PartyCount() == 0 then
-        Q.say("You need a Pokémon to battle!")
-        return false
-    end
     duel = {scene = Q.active(), row = row, party = party}
     local result = npc:battle(row, name, class)
     duel = nil
-    if result == G.OUTCOME_WIN then return true end
+    if result == G.OUTCOME_WIN then
+        return true, custom and (spec.defeat or spec.after) ~= nil
+    end
     if result == G.OUTCOME_LOSS or result == G.OUTCOME_DRAW then
-        if onDefeat then onDefeat() return false end
+        if spec and spec.onDefeat then spec.onDefeat() return false end
         if G.Whiteout() ~= 0 then Q.player:heal() end
     end
     return false

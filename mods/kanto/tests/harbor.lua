@@ -31,7 +31,10 @@ local Q = {
     end,
 }
 Mod = {On = function() end, Quest = function() return Q end, Game = {
+    Zone = function() return 545 end,
     GetPlayer = function() return {name = "Test"} end,
+    StartFieldMoveCutIn = function(slot) assert(slot == 1) return true end,
+    FieldReady = function() return true end,
     GetParty = function() return party end,
     BadgeHas = function(id) assert(id == 1) return badge end,
 }}

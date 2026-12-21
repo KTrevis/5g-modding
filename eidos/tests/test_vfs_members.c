@@ -37,6 +37,7 @@
 #include "port.h"
 #include "fs.h"
 #include "vfs.h"
+#include "region_assets.h"
 #include "vfs_msg.h"
 #include "port_test.h"
 
@@ -424,6 +425,18 @@ static int synthetic(void)
                     bw_vfs_acquire("a/0/0/0", &data, &size, &handle), 0);
     }
 
+    {
+        const char *root = MODS "/empty";
+        BwVfsMember batch[] = {{"a/0/0/0", 0, "new", 3}, {"a/0/0/1", 1, NULL, 1}};
+        BW_REQUIRE("seed member", bw_vfs_mem_set(root, "a/0/0/0", 0, "original", 8) == 0);
+        BW_CHECK_EQ("reject invalid batch", bw_vfs_mem_set_many(root, batch, 2), -1);
+        BW_CHECK_EQ("old member intact", bw_vfs_mem_size(root, "a/0/0/0", 0), 8);
+        BW_CHECK_EQ("no partial insert", bw_vfs_mem_size(root, "a/0/0/1", 1), -1);
+        batch[1].data = "x";
+        BW_CHECK_EQ("install batch", bw_vfs_mem_set_many(root, batch, 2), 0);
+        BW_CHECK_EQ("both members installed", bw_vfs_mem_bytes(root), 4);
+        BW_CHECK_EQ("clear members", bw_vfs_mem_clear(root, NULL, BW_VFS_MEM_ALL), 2);
+    }
     bw_set_mod_root(MODS "/empty");
     {
         static const Mem want[] = { { 16, 1 }, { 5, 2 }, { 0, 3 } };
@@ -608,6 +621,29 @@ static int repacks(const u8 *img, u32 size)
 #define REAL_MOD   "vfsm_real"
 #define REAL_OVR   5u
 
+/* Both clients share this decoder. The claimed texture block and the
+ * containing archive member must each fit all eight portraits. */
+static void check_leader_model(void)
+{
+    static u8 model[24 + 300 + BW_LEADER_BYTES];
+    u8 *tex = model + 24;
+    memcpy(model, "BMD0", 4);
+    bw_wr32(model + 20, 24);
+    memcpy(tex, "TEX0", 4);
+    bw_wr32(tex + 4, sizeof model - 24);
+    bw_wr32(tex + 20, 300);
+    memcpy(tex + 172, "face1", 5);
+    BW_CHECK_EQ("portrait block", bw_region_model_faces(model, sizeof model) == tex + 300, 1);
+    BW_CHECK_EQ("short member", bw_region_model_faces(model, sizeof model - 1) == NULL, 1);
+    bw_wr32(tex + 4, sizeof model - 25);
+    BW_CHECK_EQ("short texture block", bw_region_model_faces(model, sizeof model) == NULL, 1);
+    bw_wr32(tex + 4, sizeof model - 24);
+    bw_wr32(tex + 20, 0xFFFFFFFFu);
+    BW_CHECK_EQ("invalid texture offset", bw_region_model_faces(model, sizeof model) == NULL, 1);
+    bw_wr32(model + 20, 0xFFFFFFFFu);
+    BW_CHECK_EQ("invalid block offset", bw_region_model_faces(model, sizeof model) == NULL, 1);
+}
+
 static void real_data(const char *root)
 {
     char path[1200];
@@ -643,6 +679,18 @@ static void real_data(const char *root)
         return;
     }
 
+    {
+        u32 size, len;
+        const u8 *member;
+        u8 *image = bw_vfs_archive_copy("a/0/4/0", &size);
+        BW_REQUIRE_VOID(image != NULL);
+        for (u32 model = 49; model <= 50; ++model) {
+            BW_CHECK_EQ("native trainer portrait model",
+                        bw_narc_member(image, size, model, &member, &len) == 0 &&
+                        bw_region_model_faces(member, len) != NULL, 1);
+        }
+        free(image);
+    }
     printf("real data: every archive repacks byte for byte\n");
     n = bw_fs_file_count();
     for (i = 0; i < n; i++) {
@@ -808,6 +856,7 @@ static void real_data(const char *root)
 
 int main(int argc, char **argv)
 {
+    check_leader_model();
     if (synthetic() != 0) {
         BW_REPORT("test_vfs_members");
     }

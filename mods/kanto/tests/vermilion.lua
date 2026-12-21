@@ -23,6 +23,7 @@ local function spawn(spec)
         actor.object = math.max(actor.object, other.object + 1)
     end
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -47,9 +48,12 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        SetCustomFly = yes, TakeFlyRequest = function() end,
         Move = {up = function(n) return {0,-n} end, right = function(n) return {n,0} end,
             sequence = function(steps) return steps end},
-        Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
+        Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetRegions = function(regions) return Mod.Game.SetPokedexRegions({regions[1].dex}) end,
+        SetRegionVisits = function() return true end, SetPokedexRegions = yes,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash"} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -59,7 +63,9 @@ Mod = {
         FollowPlayer = function() assert(camera) camera = false end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
-        ShowReward = function(id) assert(id == 351 and state.gotTM24) return true end,
+        ShowReward = function(id)
+            if type(id) == "table" then assert(id.badge == 2) return true end
+            assert(id == 351 and state.gotTM24) return true end,
         BadgeHas = function(id) assert(id == 2) return badge end,
         BadgeSet = function(id)
             assert(id == 2 and badge == 0)

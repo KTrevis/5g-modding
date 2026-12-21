@@ -41,6 +41,7 @@
 
 #include "bw_limits.h"
 #include "dex_data.h"
+#include "region_limits.h"
 #include "port.h"
 #include "types.h"
 #include "vfs.h"
@@ -234,61 +235,120 @@ static int kanto_number(u32 species)
     return species >= 1 && species <= 151 ? (int)species : -1;
 }
 
-/* Regional order need not match National order. Each catalog supplies
- * its own species -> number mapping. Unova keeps the modded DS table. */
+/* Built-in catalogs retain the game's numbering rules. Other regions may
+ * supply <id>.dex with a label, a title and species in regional order. */
 typedef struct {
-    const char *key, *name, *title;
+    char key[24], name[24], title[64];
     int (*number)(u32 species);
+    u16 *order;
 } DexRegion;
 
-static const DexRegion regions[] = {
-    {"kanto", "KANTO", "POKÉDEX DE KANTO", kanto_number},
-    {"unova", "UNYS", "POKÉDEX D’UNYS", unova_number},
+static const DexRegion builtin[] = {
+    {"kanto", "KANTO", "POKÉDEX DE KANTO", kanto_number, NULL},
+    {"unova", "UNYS", "POKÉDEX D’UNYS", unova_number, NULL},
 };
-#define REGION_COUNT (sizeof regions / sizeof regions[0])
-static const DexRegion *available[REGION_COUNT];
+static DexRegion available[BW_REGION_MAX];
 static u32 unlocked, current;
+
+static int load_catalog(DexRegion *region, const char *key)
+{
+    char path[1024], file[32];
+    size_t n = strlen(key);
+    if (!n || n >= sizeof region->key || strspn(key, "abcdefghijklmnopqrstuvwxyz0123456789_-") != n)
+        return 0;
+    for (size_t i = 0; i < sizeof builtin / sizeof builtin[0]; ++i) {
+        if (strcmp(key, builtin[i].key)) continue;
+        *region = builtin[i];
+        u32 last = bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST);
+        for (u32 species = 1; species <= last; ++species)
+            if (region->number(species) > 0 && bw_dex_species_exists(species)) return 1;
+        return 0;
+    }
+    snprintf(file, sizeof file, "%s.dex", key);
+    if (bw_data_path(path, sizeof path, file)) return 0;
+    char *text = read_text(path);
+    if (!text) return 0;
+    char *line = text;
+    char *labels[] = {region->name, region->title};
+    size_t sizes[] = {sizeof region->name, sizeof region->title};
+    int ok = 0;
+    for (int i = 0; i < 2; ++i) {
+        size_t len = strcspn(line, "\r\n");
+        if (!len || len >= sizes[i] || !line[len]) goto done;
+        memcpy(labels[i], line, len);
+        line += len;
+        if (*line == '\r') ++line;
+        if (*line == '\n') ++line;
+    }
+    memcpy(region->key, key, n + 1);
+    region->order = calloc(DEX_IDS, sizeof *region->order);
+    if (!region->order) goto done;
+    u32 count = 0;
+    for (;;) {
+        line += strspn(line, " \t\r\n");
+        if (!*line) break;
+        size_t digits = strspn(line, "0123456789");
+        if (!digits || digits > 4 || (line[digits] && !strchr(" \t\r\n", line[digits]))) goto done;
+        u32 species = (u32)strtoul(line, NULL, 10);
+        if (!bw_dex_species_exists(species) || region->order[species] || ++count >= NOT_REGIONAL) goto done;
+        region->order[species] = (u16)count;
+        line += digits;
+    }
+    ok = count > 0;
+done:
+    free(text);
+    return ok;
+}
+
+static void clear_catalogs(void)
+{
+    for (u32 i = 0; i < unlocked; ++i) free(available[i].order);
+    unlocked = current = 0;
+}
 
 int bw_dex_set_regions(const char *keys, u32 bytes)
 {
-    const DexRegion *next[REGION_COUNT];
+    DexRegion next[BW_REGION_MAX] = {0};
     u32 count = 0;
-    if (!keys || !bytes || keys[bytes - 1]) return 0;
+    if (!bytes) {
+        clear_catalogs();
+        return 1;
+    }
+    if (!keys || keys[bytes - 1]) return 0;
     while (bytes) {
-        u32 i, len = (u32)strlen(keys) + 1;
-        for (i = 0; i < REGION_COUNT; ++i)
-            if (!strcmp(keys, regions[i].key)) break;
-        if (i == REGION_COUNT) return 0;
+        if (count == BW_REGION_MAX) goto reject;
         for (u32 j = 0; j < count; ++j)
-            if (next[j] == &regions[i]) return 0;
-        /* A regional override can remove every entry. The DS list
-         * needs at least one selectable row besides hidden Victini. */
-        u32 species, last = bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST);
-        for (species = 1; species <= last; ++species)
-            if (regions[i].number(species) > 0 && bw_dex_species_exists(species)) break;
-        if (species > last) return 0;
-        next[count++] = &regions[i];
+            if (!strcmp(next[j].key, keys)) goto reject;
+        if (!load_catalog(&next[count], keys)) goto reject;
+        ++count;
+        u32 len = (u32)strlen(keys) + 1;
         keys += len;
         bytes -= len;
     }
+    clear_catalogs();
     memcpy(available, next, count * sizeof next[0]);
     unlocked = count;
-    current = 0;
     return 1;
+reject:
+    for (u32 i = 0; i < BW_REGION_MAX; ++i) free(next[i].order);
+    return 0;
 }
 
 const char *bw_dex_region_title(void)
 {
-    return unlocked ? available[current]->title : NULL;
+    return unlocked ? available[current].title : NULL;
 }
 
 int bw_dex_can_cycle(void) { return unlocked > 1; }
 void bw_dex_cycle(void) { if (unlocked) current = (current + 1) % unlocked; }
-const char *bw_dex_region_name(void) { return unlocked ? available[current]->name : NULL; }
+const char *bw_dex_region_name(void) { return unlocked ? available[current].name : NULL; }
 
 int bw_dex_regional(u32 species)
 {
-    return unlocked ? available[current]->number(species) : unova_number(species);
+    if (!unlocked) return unova_number(species);
+    const DexRegion *region = &available[current];
+    if (region->number) return region->number(species);
+    return species < DEX_IDS && region->order[species] ? region->order[species] : -1;
 }
 
 /* The game's loader of the regional table (arm9 poke_personal.c): the same
@@ -624,7 +684,7 @@ int bw_dex_letter(u32 species)
  * when next asked. */
 void bw_dex_data_forget(void)
 {
-    unlocked = current = 0;
+    clear_catalogs();
     free(g_regional);
     g_regional = NULL;
     g_regional_rows = 0;

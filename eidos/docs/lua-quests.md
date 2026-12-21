@@ -134,23 +134,23 @@ The call requires a live field and does not grant the device. Call it in
 `Q.onReady` and again when a quest changes the available regions. Persist
 the unlocking quest in the normal mod state.
 
-For example, a campaign with a saved `unovaUnlocked` field can use
+When using the region registry, set each descriptor’s `dex` field instead.
+The built-in keys are `kanto` (001–151) and `unova` (the cartridge table
+with overrides from `regional_dex.txt`). They select catalogs independently
+of map IDs. Campaigns without a catalog retain the original game views.
 
-```lua
-local function refreshDex()
-    local regions = {"kanto"}
-    if Q.data.unovaUnlocked then regions[2] = "unova" end
-    assert(Mod.Game.SetPokedexRegions(regions))
-end
-Q.onReady(refreshDex)
+For another catalog, put `<key>.dex` in the mod root. The first two lines
+are its short label (up to 23 UTF-8 bytes) and title (up to 63). List
+species IDs in regional order on subsequent lines, separated by whitespace.
+Numbering starts at 1. Empty lists, unavailable species and duplicate IDs
+are rejected before the active catalog changes. For example, `island.dex`
+could contain
+
+```text
+ISLAND
+ISLAND POKÉDEX
+25 7 1
 ```
-
-Kanto uses numbers 001–151. Unova uses the game table and overrides from
-`regional_dex.txt`, with Victini hidden until seen. The lists, search,
-numbering and counts use the same mapping. Add a mapping and labels to
-`regions` in `sdk/dex_data.c` and extend `EidosDexRegion` in LuaLS to support
-another catalog. Campaigns that omit this call keep the game's original
-Unova and National views.
 
 ## Sequential scenes
 
@@ -195,6 +195,9 @@ starter setup and both duel outcomes.
   `Q.onReady(fn)` runs once per load or new game for repairs such as a
   missing legacy item. `map:onStep(fn)` reports tile changes outside scenes.
   The initial tile and turns in place do not count as steps.
+  `map:onIdle(fn)` runs on ready field ticks outside scenes. Keep it
+  synchronous. For ambient NPCs, check the current tile and schedule one
+  short step at a time. Avoid starting another step next to the player.
 - Keep visibility and talk guards synchronous and free of side effects.
   The visibility predicate runs before the game adds map headers and before
   restored records are drawn. A false result also removes an existing idle
@@ -202,7 +205,7 @@ starter setup and both duel outcomes.
   a missing actor or override a native event flag.
 - For a spawned actor, use its current `actor:Inspect().object` with
   `map:npc(id):onTalk`. Guard against slot reuse with `actor:IsValid()`.
-  Use the actor handle for movement. Visibility and sight require native IDs.
+  Use the actor handle for movement and sight. Visibility predicates require native IDs.
 - A on the selected NPC starts the talk callback as a scene. An optional
   second function returning false leaves the interaction to the game.
   While a scene runs, repeated interactions on registered targets are
@@ -227,7 +230,9 @@ end, function(e) return e.dir == 0 end) -- facing north
 local guard = map:npc(12)
 map:onStep(function()
     if guard:sightDistance(6) then
-        Q.run("guard", function() Q.say("I saw you!") end)
+        Q.run("guard", function()
+            if guard:approachPlayer(6) then Q.say("I saw you!") end
+        end)
     end
 end)
 ```
@@ -239,6 +244,87 @@ checks. A positive result counts tiles up to the player. A miss returns
 `"absent"` or `"unavailable"`. Check victory flags in the mod and use one
 ordered loop for overlapping sight lines. This example samples on steps,
 so it does not detect a turn while the player stands still.
+
+Inside a scene, `approachPlayer(range, dir?)` checks sight again, plays the
+native trainer alert, walks to the adjacent tile and turns the player. It
+yields until complete. Start dialogue only on success. A blocked path or
+lost actor cancels the approach. For spawned actors use `:SightDistance()`
+and `:ApproachPlayer()` with the same arguments on the existing handle.
+
+For a custom field move, call `Mod.Game.StartFieldMoveCutIn(slot)` on the
+idle field with the one-based party slot. Check the return value. Wait for
+`Mod.Game.FieldReady()` before moving objects or changing maps. The game
+plays the native animation and cry, while the mod applies the map effect.
+
+Call `Mod.Game.SetRegions(regions, Q.data)` from `Q.onReady`. List only
+accessible regions, in L/R order. This replaces maps and Pokédex catalogs
+together. If validation fails, the previous selection remains available.
+A list without any dex keys clears the previous catalogs and restores the
+cartridge rules. Editing the input list, the order or the visit bits has no
+effect until the next publication. Include all owned zones, including
+interiors. A zone belongs to at most one region. Map markers only control
+the display. Both endpoints must set `travel = true` for interregional Fly.
+
+```lua
+local island = {
+    id="island", name="Island", zones={900,901}, dex="island",
+    visits="islandVisits", badges="islandBadges", badgeNames={"Stone"},
+    towns={{zone=900, x=12, z=16, bit=1}},
+}
+Q.onReady(function() Mod.Game.SetRegions({island}, Q.data) end)
+Q.map(900):onEnter(function()
+    Q.data.islandVisits = (Q.data.islandVisits or 0) | 1
+    Mod.Game.SetRegionVisits(island.id, Q.data.islandVisits)
+end)
+```
+
+Declare visits and badges as numeric quest fields. The engine owns live
+badge banks. Publishing a new list flushes the old banks into their original
+fields before rebuilding the registry. The quest save hook also flushes them.
+New games and save loads detach the old banks before replacing the fields.
+Omit `badges` for native storage.
+
+Inside a scene, call `local granted, received = Q.player:receiveBadge(island, 0)`.
+The slot is zero-based. The first grant updates the quest state and plays
+the regional reward using `badgeNames[1]` and the matching `island.badges`
+file. Show the victory text only when `received` is true. When `granted`
+is false, let the player retry the handoff. A repeat visit with the badge
+already earned returns `true, false` and skips the animation.
+
+Assign one stable power of two to each town, or keep array order stable
+to use the default bits. Each map has its own mask. IDs use lowercase ASCII
+letters, digits, underscores and hyphens. IDs and display names occupy at
+most 23 bytes each. [Shared capacities](../../maps/region-limits.json)
+apply to Kenon and Eidos. The Eidos build generates the C header and passes
+the same capacities to Lua.
+
+Set `native=true` on at most one descriptor to use the cartridge map,
+landing cells and portraits. Declare its zones explicitly, including each
+allowed native destination. Supply `towns` and `visited` to override visits.
+Unknown zones have no owner. No map ID automatically grants native assets.
+
+The one-screen Trainer Card opens on the player’s region. When two or more
+regions are registered, L/R cycles their badge cases independently of the
+Town Map and Fly permissions. The card only reads badge banks. Supply
+`<id>.badges` for the meshes and `<id>.leaders` for the eight portraits.
+See [the Kanto packer](../../maps/badges.py) for the layouts. The native
+Unova page uses the cartridge bank when no custom bank is declared.
+
+For each custom ID, ship `<id>.rgba` (256 × 168, RGBA8) and `<id>.txt`
+(one `zone x y name` per line, in map pixels). Include every destination
+and outdoor zone. Use unique zone IDs across regions. The overlay displays
+up to 96 distinct points, prioritizing Fly destinations. Add descriptions
+to message bank 185 using custom zone IDs above 106.
+
+On the first idle tick after entering each allowed custom outdoor zone,
+call `Mod.Game.SetCustomFly(true)`. The registry supplies the landing cells and visits. The native Town Map handles confirmation and both
+flight animations. The current town and unvisited towns cannot be selected
+for landing. See [the Kanto campaign](../../mods/kanto/fly.lua).
+
+For a script-only picker or missing map assets, consume
+`Mod.Game.TakeFlyRequest()` on idle after the party menu closes. It returns
+the one-based party slot once, or nil. Handle this fallback also when
+regional map data is unavailable.
 
 Call `Mod.Game.SetTileBlocked(x, z, true)` on the idle field to add a solid
 grid cell in this zone. Use `false` to remove only this mod's barrier.
@@ -294,6 +380,12 @@ hooks to customize the current starter or trainer.
   Supply intermediate tiles for obstacles. Check the returned boolean and
   reason. A blocked NPC route or 90 ticks without player progress returns
   `false, "blocked"`. `chen:face(1)` turns down.
+- `Q.walk(actor, {G.Move.up(2), G.Move.right(1)}, 240)` starts a finite
+  sequence on an actor handle and holds directional input while it runs.
+  To synchronize an escort, start `actor:Play(G.Move.sequence(steps))`,
+  move the player, then call `Q.waitForWalk(actor, 240)`. Both return
+  `ok, reason, info`. Check the result before advancing the scene.
+  The timeout defaults to 240 ticks and pauses an unfinished route.
 - `player:spinTo(9, 16)` follows the same grid and collision rules during a scene.
   The player sprite rotates clockwise every 16 frames until the final step ends.
   Movement and interaction directions stay unchanged.
@@ -356,9 +448,18 @@ strings in `Mod.Session`. Unset fields are nil. Only declared keys enter
 the default length-prefixed Q1 payload. The storage limit is 64 KiB.
 With the default codec, supply `migrate = function(bytes) ... end` to return
 a table of fields for nonempty legacy data that does not start with Q1.
-The next successful save uses Q1. If reading fails, writing is disabled until
-a successful load or a new game. `Mod.Storage.InStep()` reports whether this
-mod's state matches the native save. It returns nil when unknown.
+The next successful save uses Q1. A read or decoding error clears the old
+quest fields, suspends gameplay callbacks and prevents a quest save.
+A definite mismatch from `Mod.Storage.InStep()` has the same effect. A nil
+result means the match is unknown, which includes first use of the mod.
+On the field a prompt lets the player retry after restoring the matching files.
+`Q.retryStorage()` retries a suspended load and returns true once ready.
+It does nothing during normal play. A missing file after a failed read
+cannot silently create a fresh quest. A new game clears the suspension.
+
+Store quest progress in `save.begin`. A terminal `save.done` reports
+`ok == 1` only after the native save and staged mod files have succeeded.
+Zero also covers intermediate steps. See [save recovery](mod-state.md#2-the-lifecycle).
 
 Initialization and game.new, save.load, save.begin and menu.open handlers
 get one million instructions each. Ordinary callbacks still get 200,000.
@@ -368,8 +469,9 @@ Empty bytes mean a new game. Hot reload keeps the current session.
 Kanto retains `kanto-lab`, including unprefixed saves and the old
 `waiting`, `done`, `carrying` and `delivered` markers.
 
-Run `lua eidos/tests/quest_registry.lua` and `lua mods/kanto/tests/parcel.lua`
-at the repository root. Both also run in CTest with Lua 5.4. See the
+Run `ctest --test-dir "$BUILD" -L kanto --output-on-failure` for every
+Lua test in `mods/kanto/tests` after building with Lua 5.4. Run
+`lua eidos/tests/quest_registry.lua` at the repository root for the registry. See the
 [SDK test commands](../engine/lua_ui/README.md) for native and LuaLS checks.
 Regenerate the embedded libraries with `python3 tools/apigen.py` from Eidos.
 
@@ -380,6 +482,19 @@ counter, A on Chen and the Kanto Pokédex reward.
 
 ```sh
 python3 tests/lua_quest.py --game "$GAME" --save "$SAVE" --data "$DATA"
+```
+
+Run these single-screen checks from Eidos with the same demo save and
+FFmpeg on PATH. The journey uses two processes on one temporary profile.
+It checks a trainer win, a scripted badge award, a native Hall of Fame save,
+a restart, Fly and the badge case. The round-trip pilot and the final command register Unova
+in the test copy.
+
+```sh
+python3 tests/kanto_pilot.py --game "$GAME" --save "$SAVE" --data "$DATA"
+python3 tests/kanto_journey.py --game "$GAME" --save "$SAVE" --data "$DATA"
+python3 tests/kanto_card.py --game "$GAME" --save "$SAVE" --data "$DATA"
+python3 tests/kanto_card.py --game "$GAME" --save "$SAVE" --data "$DATA" --second-region
 ```
 
 To check the journal separately, the following runner uses a temporary copy

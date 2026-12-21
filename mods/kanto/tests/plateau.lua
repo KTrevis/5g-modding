@@ -118,7 +118,18 @@ step(5)
 assert(not blocked and state.leagueStage == 1)
 step(6)
 assert(blocked and state.leagueStage == 0)
+local setGate = Mod.Game.SetTileBlocked
+Mod.Game.SetTileBlocked = function() return false end
 step(5)
+assert(blocked and state.leagueStage == 0)
+local attempts = 0
+Mod.Game.SetTileBlocked = function(...)
+    attempts = attempts + 1
+    if attempts == 1 then return false end
+    return setGate(...)
+end
+assert(interact {zone = 755, x = 6, z = 4})
+finish()
 assert(not blocked and state.leagueStage == 1)
 assert(Q.run("loss", plateau.defeat))
 finish()
