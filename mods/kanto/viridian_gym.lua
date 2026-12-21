@@ -80,8 +80,8 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
     when = function() return not state.giovanniLeft end,
     talk = function(actor)
         if not state.beatGiovanniGym then
-            Q.say("Giovanni: I used to come here when I needed somewhere to think. Then you walked in.")
-            Q.say("Giovanni: Today I answer to the League. Let's see you earn that last Badge!")
+            Q.say("Giovanni: So you found my hideout again! I was going to rebuild Team Rocket right here in this Gym.")
+            Q.say("Giovanni: This time I won't hold back. Face Giovanni, the greatest Trainer of all!")
             if not fight(gym:npc(actor:Inspect().object), "Giovanni", 22, {
                 horn(45), trio(42), {31,44,38,34,24,40}, {34,45,38,37,24,40}, {112,50,31,90,23,350},
             }) then return end
@@ -93,8 +93,8 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
             Q.say("You received the Earth Badge!")
         end
         if state.gotTM27 then
-            Q.say("Giovanni: I spent years giving orders. You won because you listened to your Pokémon.")
-            Q.say("Giovanni: Team Rocket is finished. I'll start again, alone. The road west is yours.")
+            Q.say("Giovanni: After a defeat like that, how could I face my men? Team Rocket is disbanded for good.")
+            Q.say("Giovanni: From now on, I'll devote my life to studying Pokémon. Perhaps we'll meet again. Farewell!")
             if actor:Despawn() then state.giovanniLeft = true end
             return
         end

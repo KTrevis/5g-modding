@@ -3,6 +3,7 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, tiles, bag = {}, {}, {}, {}, {}
 local zone, saved, pos, outcome = 507, "", {}, 0
 local tick, battle, encounters, messages = nil, nil, 0, 0
+local actions = {1, 2, 3}
 local function yes() return true end
 local function emit(event, data)
     local refused = false
@@ -19,6 +20,8 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes,
+        Choose = function(_, options) assert(#options == 3) return 7 end,
+        TakeChoice = function() return table.remove(actions, 1) or 3 end,
         ShowMessage = function() messages = messages + 1 return true end,
         GetInventory = function() return bag end, PartyCount = function() return 1 end,
         GetPlayer = function() return {position = pos} end,
@@ -73,7 +76,7 @@ enter(507)
 assert(tiles["12,18"])
 Q.data.gotSilphScope = true
 step(11, 18)
-assert(encounters == 0 and messages == 2 and tiles["12,18"])
+assert(encounters == 0 and messages == 5 and tiles["12,18"])
 bag[639] = 1
 for _, result in ipairs({2, 1, 3, 4, 0}) do
     enter(507)
@@ -107,6 +110,6 @@ assert(encounters == 6)
 bag[639] = nil
 local before = messages
 for i = 1, 6 do step(12, 12 + i % 2) end
-assert(encounters == 6 and messages == before + 1)
+assert(encounters == 6 and messages == before + 2)
 math.random = random
 print("Tower scope, protected wild battle, persistence, refuge, Silph guard and shrine OK")

@@ -24,7 +24,7 @@ Le mod reprend ce parcours en trois étapes. Voir [le détour depuis Carmin](det
 ### Adaptation de la Centrale dans Eidos
 
 - Le [script de la zone 511](../mods/kanto/plant.lua) utilise le plan existant. Les positions et les cinq récompenses sont propres au mod. Les vraies capsules donnent une Guérison, une Pierre Foudre, un Super Bonbon, un Élixir et une Corde Sortie. Si le sac refuse l’objet, la capsule reste sur place.
-- Les huit autres capsules lancent un combat sauvage. Électhor attend dans la salle nord-ouest. Le joueur peut refuser de s’approcher. Un K.O. adverse ou une capture retire la rencontre. Une fuite, une défaite ou une égalité permettent un nouvel essai. Les [tests de sauvegarde](../mods/kanto/tests/plant.lua) vérifient ces choix.
+- Les huit autres capsules lancent un combat sauvage. Électhor attend dans la salle nord-ouest. Le joueur peut refuser de s’approcher. Un K.O. adverse, une fuite ou une capture retire la rencontre. Une défaite ou une égalité permettent un nouvel essai. Les [tests de sauvegarde](../mods/kanto/tests/plant.lua) vérifient ces choix.
 - Les essais Eidos commencent à l’intérieur avec une équipe de test. Les deux sorties ramènent sur la Route 10. L’arrivée par Surf reste à vérifier quand la capacité sera accessible.
 
 **Contrôles 5G** — Vérifier les seuils 9/10 et 29/30, un sac plein et le retour après sauvegarde. Tester les deux sens de la [galerie](../maps/plans/cave-taupiqueur-galerie.json), les échelles du [RDC](../maps/plans/grotte.json) et du [sous-sol](../maps/plans/grotte-ss1.json). À la [Centrale](../maps/plans/centrale.json), vérifier les deux sorties et distinguer capture, K.O., fuite et défaite avant de décider quand masquer la rencontre.

@@ -30,7 +30,7 @@ Mod = {
             return actor
         end,
         Ask = function() assert(actor.dir == 3) asking = true return 33 end,
-        OUTCOME_WIN = 0, OUTCOME_CAUGHT = 3,
+        OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
         StartWildBattle = function(species, level)
             assert(species == 150 and level == 70)
             starts = starts + 1
@@ -86,7 +86,11 @@ Q.data.leagueChampion = true
 enter(765)
 attempt(0, nil, false)
 attempt(1, nil, false)
-for _, result in ipairs({1, 2, 4}) do attempt(1, result, false) end
+for _, result in ipairs({1, 4}) do attempt(1, result, false) end
+attempt(1, 2, true)
+emit("game.new")
+Q.data.leagueChampion = true
+enter(765)
 attempt(1, 3, true)
 emit("game.new")
 Q.data.leagueChampion = true

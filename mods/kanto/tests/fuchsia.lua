@@ -188,7 +188,7 @@ assert(known(57, 1) == 0 and known(15, 1) == 1)
 for move, badgeIndex in pairs({[19] = 2, [70] = 3}) do
     local item = move == 19 and items.hm02 or items.hm04
     permits[badgeIndex] = 1
-    assert(known(move, 1) == 0)
+    assert(known(move, 1) == 1)
     permits[badgeIndex], bag[item] = 0, 1
     assert(known(move, 1) == 0)
     permits[badgeIndex] = 1

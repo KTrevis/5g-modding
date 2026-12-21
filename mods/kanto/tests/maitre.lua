@@ -32,6 +32,7 @@ local function spawn(spec)
     end
     return a
 end
+local lines = {}
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -42,7 +43,7 @@ Mod = {
     Game = {
         Move = {right = step(1,0), up = step(0,-1), down = step(0,1), sequence = function(s) return s end},
         Zone = function() return zone end, FieldReady = yes, GetInventory = function() return {} end,
-        ShowMessage = yes, GetPlayer = function() return {position = player} end,
+        ShowMessage = function(line) lines[#lines + 1] = line return true end, GetPlayer = function() return {position = player} end,
         GetPlayerFacing = function() return player.dir end,
         HoldDirections = function(dir)
             if not dir then return end
@@ -111,9 +112,13 @@ for i, team in ipairs({{18,65,112,103,130,6}, {18,65,112,59,103,9}, {18,65,112,1
     state.leagueChampion = i > 1
     for _, result in ipairs({1,4,0}) do
         state.leagueStage = 5
+        lines = {}
         reload(result)
         assert(state.leagueChampion == (i > 1))
         if result == 0 then
+            local text = table.concat(lines, " ")
+            assert(text:find((state.rivalName or "Blue") .. ", I'm disappointed"))
+            assert(text:find("love and trust") and text:find("bond you share"))
             assert(state.leagueStage == 6 and player.x == 8 and player.z == 3)
             reload(0)
             assert(player.z == 3 and not actors["maitre-oak"])

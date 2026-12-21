@@ -16,6 +16,12 @@ function bag:Add(id)
     self[id] = 1
     return true
 end
+function bag:Remove(id)
+    assert(id == 17)
+    if not self[id] then return false end
+    self[id] = nil
+    return true
+end
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -35,6 +41,8 @@ Mod = {
         PartyCount = function() return 0 end,
         OpenStarterCase = yes,
         TakeStarterChoice = function() return table.remove(selected, 1) end,
+        Choose = function(_, labels) assert(#labels == 4) return 7 end,
+        TakeChoice = function() return table.remove(response, 1) end,
         Ask = function(text)
             assert(text:find("So! You want") or text:find("Withdraw a Potion"))
             pending = true
@@ -57,7 +65,7 @@ end, {
 local Q = Mod.Quest()
 Q.state { fields = {
     metChen = "boolean", starterChoice1g = "number", blueBattleCompleted = "boolean",
-    chenParcel = "string", rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean",
+    chenParcel = "string", rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number",
 } }
 local names = require("intro")
 local rival = require("starter")
@@ -98,7 +106,7 @@ local function withdraw()
     assert(interact({zone = 431, x = 3, z = 3}))
     finish()
 end
-response = {0, 1, 1}
+response = {0, 1, 1, 1, 2, 1}
 withdraw()
 assert(not state.bedroomPotion and not bag[17])
 bag.full = true
@@ -110,6 +118,11 @@ assert(state.bedroomPotion and bag[17] == 1)
 reload()
 withdraw()
 assert(messages[#messages] == "There is nothing stored.")
+withdraw()
+assert(state.pcPotions == 1 and not bag[17])
+reload()
+withdraw()
+assert(state.pcPotions == 0 and bag[17] == 1)
 talk(430)
 assert(heals == 0)
 talk(432)

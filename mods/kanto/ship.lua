@@ -1,9 +1,9 @@
 local Q, G = Mod.Quest(), Mod.Game
 local state, player, M = Q.data, Q.player, G.Move
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
-local CITY, DOCK, LOBBY, UPPER, OFFICE = 545, 650, 651, 666, 673
+local DOCK, LOBBY, UPPER, OFFICE = 650, 651, 666, 673
 
--- Carmin starts at (96,256). The boarding officer stands in the left lane.
+-- The dock starts at (96,288) on the same matrix as Carmin. The boarding officer stands in the left lane.
 local function canEnterDock()
     return state.shipLeft or player:hasItem(items.ssTicket)
 end
@@ -18,11 +18,11 @@ local function checkTicket()
     end
 end
 
-actors.place {id = "boarding-officer", zone = CITY, x = 137, z = 298, dir = 0, sprite = 75,
+actors.place {id = "boarding-officer", zone = DOCK, x = 137, z = 298, dir = 0, sprite = 75,
     talk = checkTicket}
 -- Check southbound traffic only. Ferry passengers must be able to leave
 -- the port for the city even if they never obtained the S.S. Ticket.
-Q.map(CITY):onStep(function(e)
+Q.map(DOCK):onStep(function(e)
     if e.z ~= 297 or e.x < 137 or e.x > 139 or G.GetPlayerFacing() ~= 1 then return end
     Q.run("ship-ticket", function()
         local officer = G.GetNPC("boarding-officer")
@@ -111,22 +111,61 @@ local function captain(actor)
 end
 actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite = 119, talk = captain}
 
--- The Sevii ferry shares this dock. Only the S.S. Anne gangway closes.
+-- Both ships share a model. Only move the pivot at the western pier.
+local berthX, berthZ = 138, 318.65
+-- Keep the model out of view until this chunk unloads.
+local function clearBerth(x, z)
+    G.MoveProp(x, z, 0, 64)
+end
+
+local function waitFrames(n)
+    for _ = 1, n do
+        G.HoldDirections()
+        coroutine.yield()
+    end
+end
+
+local function setSail()
+    player:walkTo(138, 312)
+    player:walkTo(138, 313)
+    local camera = G.FocusCamera(138, 318, 48)
+    waitFrames(60)
+    -- Clear the pier before picking up speed past the rocks to the west.
+    local x, z = berthX, berthZ
+    for frame = 1, 330 do
+        local t = frame / 330
+        local nextX = berthX - 18 * t * t
+        local nextZ = berthZ + 3.5 * t * t * (3 - 2 * t)
+        if not G.MoveProp(x, z, nextX, nextZ) then break end
+        x, z = nextX, nextZ
+        waitFrames(1)
+    end
+    clearBerth(x, z)
+    waitFrames(30)
+    if camera then
+        G.FocusCamera(138, 313, 42)
+        waitFrames(44)
+        G.FollowPlayer()
+    end
+end
+
 actors.onEnter(DOCK, function()
-    return G.SetTileBlocked(32, 14, state.shipLeft or not player:hasItem(items.ssTicket))
+    if not G.SetTileBlocked(138, 314, state.shipLeft or not player:hasItem(items.ssTicket)) then return false end
+    if state.shipLeft then clearBerth(berthX, berthZ) end
 end)
 Q.map(DOCK):onEnter(function(from)
-    if from ~= LOBBY then return end
+    if from ~= LOBBY or state.shipLeft then return end
     Q.run("ship-disembark", function()
         if not state.gotHM01 then
             Q.say("The ship is still taking passengers. You can go back aboard with your ticket.")
             return
         end
         Q.say("A whistle sounds. The crew pulls in the gangway!")
-        player:walkTo(32, 7)
-        Q.say("The S.S. Anne sets sail. The captain waves from the bridge.")
+        setSail()
         state.shipLeft = true
-        player:walkTo(32, 1)
-        G.Warp(CITY, 138, 297, 0)
+        G.SetTileBlocked(138, 314, true)
+        player:walkTo(138, 296)
     end)
 end)
+
+require("ship_crew")

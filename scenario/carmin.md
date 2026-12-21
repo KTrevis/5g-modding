@@ -26,7 +26,7 @@ Voir [la version jouable de l’Océane](oceane.md) pour les accès, le duel, le
 
 ### Ville et accès à l’arène
 
-- Le [script de Carmin](../mods/kanto/harbor.lua) place un arbuste devant la porte en (129, 286) sur la matrice 281. Il utilise le sprite natif 108 de Noir, comme sur les Routes 2 et 9. Pour le couper, il faut la CS01, le badge Cascade et un Pokémon hors Œuf qui connaît Coupe. Le champ `clearedGymDoor` conserve le passage libre.
+- Le [script de Carmin](../mods/kanto/harbor.lua) place un arbuste devant la porte en (129, 286) sur la matrice 281. Il utilise le sprite natif 108 de Noir, comme sur les Routes 2 et 9. Pour le couper, il faut le badge Cascade et un Pokémon hors Œuf qui connaît Coupe. Le champ `clearedGymDoor` conserve le passage libre.
 - Au Fan Club (548), le président donne le bon 636 après son récit. Si le sac est plein, `heardFanClubStory` permet de reprendre au don. Au [magasin d’Azuria](../maps/plans/azuria-cycles.json), parler au vendeur ou examiner le comptoir en (11, 5) échange le bon contre le vélo 450. Si la remise échoue, le joueur récupère le bon.
 - Chez le pêcheur (546), accepter la proposition donne la canne 445 une seule fois. La capture montre la remise. Elle ne vérifie ni la pêche ni la conduite du vélo.
 - Les [tests](../mods/kanto/tests/harbor.lua) couvrent les refus, le sac plein, les dons uniques, les conditions de Coupe et le cas où l’arbuste ne disparaît pas. Les captures Eidos montrent les remises et l’entrée en zone 551 depuis la rue.

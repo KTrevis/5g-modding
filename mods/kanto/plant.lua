@@ -36,7 +36,7 @@ local function encounter(key, x, z, species, level, sprite)
             Q.say("The capsule is humming. It just rolled towards you!")
         end
         local result = Q.wildBattle(species, level)
-        return result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT
+        return result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED
     end)
 end
 

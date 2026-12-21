@@ -63,6 +63,36 @@ impl Monument<'_> {
         }
     }
 
+    // Gilded plinth, dark fluted shaft and a luminous faceted finial.
+    fn beacon(&mut self, hall: bool) {
+        let height = if hall { 1.65 } else { 2.05 };
+        self.band(0.25, 0.13, 0.4, [14, 12, 15]);
+        self.band(0.38, height - 0.38, 0.29, [3, 1, 5]);
+        for x in [-0.2, 0., 0.2] {
+            self.tier(
+                [x, 0.46, 0.3, 0.025, 0.015],
+                [x, height - 0.08, 0.3, 0.025, 0.015],
+                [if hall { 10 } else { 6 }, 4, 7],
+            );
+        }
+        self.band(height, 0.12, 0.37, [13, 12, 15]);
+        self.band(height + 0.12, 0.09, 0.44, [14, 13, 15]);
+        if hall {
+            // A short gold lantern lights the aisle without hiding the next pillar.
+            self.band(height + 0.21, 0.46, 0.28, [15, 14, 15]);
+            self.band(height + 0.67, 0.08, 0.33, [13, 12, 14]);
+            self.tier(
+                [0., height + 0.75, 0., 0.3, 0.3],
+                [0., height + 0.91, 0., 0.13, 0.13],
+                [14, 13, 15],
+            );
+            return;
+        }
+        let waist = [0., height + 0.65, 0., 0.32, 0.32];
+        self.tier([0., height + 0.21, 0., 0.12, 0.12], waist, [9, 8, 10]);
+        self.tier(waist, [0., height + 1.04, 0., 0.03, 0.03], [11, 10, 15]);
+    }
+
     fn dojo(&mut self) {
         self.band(0.25, 1.85, 0.29, [9, 8, 10]);
         for y in [0.35, 1.15, 1.98] {
@@ -227,6 +257,7 @@ impl Mesh {
         m.band(0.16, 0.09, 0.42, [5, 3, 6]);
         match id {
             "km_lg_ice" => m.ice(),
+            "km244_040king" | "km254_056hof" => m.beacon(id == "km254_056hof"),
             "km_dojo" => m.dojo(),
             "km_ghost" => m.crypt(),
             "km_dragon" => m.dragon(),
@@ -237,7 +268,14 @@ impl Mesh {
 
 #[test]
 fn league_sheets_survive_nitro_packing_and_keep_the_centre_lane_clear() {
-    for id in ["km_lg_ice", "km_dojo", "km_ghost", "km_dragon"] {
+    for id in [
+        "km_lg_ice",
+        "km_dojo",
+        "km_ghost",
+        "km_dragon",
+        "km244_040king",
+        "km254_056hof",
+    ] {
         let image = btx::preview(id).unwrap();
         assert_eq!((image.width, image.height), (64, 64));
         assert_ne!(image.get(50, 50), image.get(62, 62));

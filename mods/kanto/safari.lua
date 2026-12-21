@@ -308,7 +308,6 @@ actors.place {zone = 622, id = "warden", sprite = 69, x = 6, z = 7, dir = 1,
 pickup(622, 2, 8, "wardenCandy", 50, "Rare Candy")
 actors.place {zone = 622, id = "warden-rock", sprite = 206, x = 3, z = 8, dir = 1,
     talk = function(actor)
-        if not player:hasItem(items.hm04) then return Q.say("A Pokémon could push this boulder with Strength.") end
         if G.BadgeHas(3) ~= 1 then return Q.say("You need the Rainbow Badge to use Strength here.") end
         local knows = false
         for _, mon in ipairs(G.GetParty()) do

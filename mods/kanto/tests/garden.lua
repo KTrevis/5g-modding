@@ -119,9 +119,10 @@ end
 enter()
 local tree = "celadon-gym-tree"
 assert(actors[tree].sprite == 108 and actors[tree].x == 81 and actors[tree].z == 211)
+party[1].isEgg = 1
 talk(tree)
 assert(actors[tree] and not state.cutCeladonGym)
-bag[items.hm01], answer = 1, 0
+party[1].isEgg, answer = 0, 0
 talk(tree)
 assert(actors[tree] and not state.cutCeladonGym)
 answer = 1

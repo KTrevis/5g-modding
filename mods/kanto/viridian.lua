@@ -73,6 +73,19 @@ actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 164, dir = 3,
             return
         end
         Q.say("I see you're using a Pokédex. When you catch a Pokémon, your Pokédex is automatically updated.")
+        Q.say("Watch me catch one. I'll use my own Poké Ball.")
+        local weedle = G.SpawnNPC {id = "lesson-weedle", zone = 434, sprite = 4110, x = 44, z = 164, dir = 2}
+        Q.say("A wild Weedle appeared!")
+        local action = Q.choose("Old man vs. Weedle Lv. 5", {"Bag", "Fight", "Run"})
+        if action ~= 1 then Q.say("Watch closely. First I open my Bag.") end
+        Q.say("The old man threw a Poké Ball!")
+        local ball
+        if weedle and weedle:Despawn() then
+            ball = G.SpawnNPC {id = "lesson-ball", zone = 434, sprite = 110, x = 44, z = 164, dir = 2}
+        end
+        Q.say("It shook once... twice... three times...")
+        if ball then ball:Despawn() end
+        Q.say("Gotcha! Weedle was caught!")
         Q.say("First, you need to weaken the target Pokémon. Then throw a Poké Ball at it!")
     end}
 actors.place {id = "granddaughter", zone = 434, sprite = 14, x = 42, z = 166, dir = 3, talk = function()

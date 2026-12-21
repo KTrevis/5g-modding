@@ -933,11 +933,14 @@ mod tests {
         validate(&plans).unwrap();
         let town = &plans[&545];
         let pier = &plans[&650];
-        for lane in 0..3 {
-            let warp = &pier.warps[lane];
-            assert_eq!(warp.at, [31 + lane, 0]);
-            assert_eq!(warp.to[0], 545);
-            assert_eq!(town.warps[warp.to[1]].at, [41 + lane, 44]);
+        assert_eq!(pier.north, Some(545));
+        assert!(town.warps.iter().all(|w| w.to[0] != 650));
+        assert!(pier.warps.iter().all(|w| w.to[0] != 545));
+        let blocked = pier.validate().unwrap();
+        for x in 41..=43 {
+            for z in 8..=14 {
+                assert!(!blocked[z * pier.width() + x]);
+            }
         }
         for (corridor, cabins) in [(651, 652..=658), (660, 661..=665), (666, 667..=672)] {
             for cabin in cabins {
@@ -946,7 +949,9 @@ mod tests {
                 assert_eq!(exits[0].to[0], corridor);
             }
         }
-        assert_connected(&plans, 650..=675, [650, 1], &[]);
+        // The gym shore connects via the city, outside this ship-only search.
+        let shore: Vec<_> = (27..=38).map(|x| (650, x, 0)).collect();
+        assert_connected(&plans, 650..=675, [650, 0], &shore);
     }
 
     #[test]
@@ -1020,9 +1025,9 @@ mod tests {
                 continue;
             }
             todo.extend([
-                (zone, x - 1, z),
+                (zone, x.wrapping_sub(1), z),
                 (zone, x + 1, z),
-                (zone, x, z - 1),
+                (zone, x, z.wrapping_sub(1)),
                 (zone, x, z + 1),
             ]);
             if let Some(next) = links.get(&tile) {

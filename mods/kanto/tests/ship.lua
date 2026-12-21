@@ -3,8 +3,10 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
 local hooks, entries, actors, state, bag, blocked = {}, {}, {}, {}, {}, {}
 local zone, pos, facing, saved = 545, {}, 1, ""
-local tick, interact, battle, warp
+local tick, interact, battle
 local outcome, whiteouts, rewards, duels, messages = 0, 0, 0, 0, 0
+local shipX, shipZ, moves, camera = 138, 318.65, 0, false
+local expected
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -22,7 +24,7 @@ end
 local function spawn(spec)
     if spec.id == "ship-captain" then assert(spec.sprite == 119) end
     assert(spec.zone == zone and not actors[spec.id])
-    local actor = {object = 0x8000, x = spec.x, z = spec.z, dir = spec.dir}
+    local actor = {object = 0x8000 + spec.x, x = spec.x, z = spec.z, dir = spec.dir}
     actors[spec.id] = actor
     function actor:Play(steps)
         for _, step in ipairs(steps) do
@@ -63,22 +65,42 @@ Mod = {
             rewards = rewards + 1
             return true
         end,
+        FocusCamera = function(x, z, frames)
+            assert(zone == 650 and x == 138 and frames > 0)
+            camera = z
+            return true
+        end,
+        FollowPlayer = function() camera = false end,
+        MoveProp = function(x, z, tx, tz)
+            assert(zone == 650 and x == shipX and z == shipZ)
+            if tx ~= 0 then
+                assert(camera == 318 and pos.z == 313 and tx < x and tz > z and not state.shipLeft)
+                moves = moves + 1
+            end
+            shipX, shipZ = tx, tz
+            return true
+        end,
         SetTileBlocked = function(x, z, closed)
-            assert(zone == 650 and x == 32 and z == 14)
+            assert(zone == 650 and x == 138 and z == 314)
             blocked[x] = closed
             return true
         end,
-        Warp = function(id, x, z, dir)
-            assert(state.shipLeft and pos.x == 32 and pos.z == 1)
-            assert(id == 545 and x == 138 and z == 297 and dir == 0)
-            warp = id
-            return true
-        end,
+        Warp = function() error("Walk back to town without a warp") end,
         Choose = function() return 42 end, TakeChoice = function() return 2 end,
         PartyCount = function() return 1 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
+            if expected then
+                assert(not battle and row == ({26,33,34})[#expected - 1])
+                for i = 2, #expected do
+                    local e = {trainer_id = row, index = i - 2}
+                    emit("battle.trainer_mon", e)
+                    assert(e.species == expected[i] and e.level == expected[1] and e.move1)
+                end
+                battle = row
+                return true
+            end
             assert(not battle and row == (name == "Blue" and 90 or 42) and name == (state.rivalName or "Blue") and class == 103)
             local rival = actors["ship-rival"]
             assert(rival.x == pos.x and rival.z == pos.z - 1 and rival.dir == 1)
@@ -105,7 +127,7 @@ require("ship")
 Q.register()
 
 local function finish()
-    for _ = 1, 150 do
+    for _ = 1, 650 do
         tick()
         if battle then
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
@@ -117,6 +139,7 @@ local function finish()
 end
 local function enter(id, from)
     zone, actors = id, {}
+    if id == 650 then shipX, shipZ = 138, 318.65 end
     emit("route.change", {zone = id, prev_zone = from})
     if entries[id] then assert(entries[id]() ~= false) end
     finish()
@@ -138,14 +161,14 @@ local function step(x, z)
 end
 
 for x = 137, 139 do
-    enter(545)
+    enter(650, 545)
     step(x, 296)
     step(x, 297)
     assert(pos.z == 296)
 end
 enter(650, 828)
-assert(blocked[32])
-enter(545, 650)
+assert(blocked[138])
+
 facing = 0
 local count = messages
 step(138, 298)
@@ -154,8 +177,7 @@ assert(messages == count and pos.z == 297)
 facing = 1
 bag[items.ssTicket] = 1
 enter(650, 545)
-assert(not blocked[32])
-enter(545)
+assert(not blocked[138])
 step(137, 296)
 step(137, 297)
 assert(pos.x == 138 and pos.z == 297 and bag[items.ssTicket] == 1)
@@ -164,9 +186,9 @@ local before = messages
 step(138, 298)
 step(138, 297)
 assert(before == messages)
-pos = {x = 32, z = 14}
+pos = {x = 138, z = 314}
 enter(650, 651)
-assert(not state.shipLeft and not warp)
+assert(not state.shipLeft and moves == 0 and shipZ == 318.65)
 for i = 1, 3 do
     local x = 31 + i
     state.starterChoice1g, state.rivalName, state.beatShipRival = i, i == 1 and "Rudy" or nil, nil
@@ -188,6 +210,29 @@ enter(666)
 step(33, 10)
 step(33, 9)
 assert(state.starterChoice1g == 2 and state.beatShipRival)
+local cabins = {652,653,656,656,668,668,670,670,662,662,664,663,665,665,675,675}
+for i, team in ipairs({
+    {18,58,58},{19,32,29},{21,32},{18,16,29},{23,25},{17,118,72,118},{17,58,77},{18,19,25},
+    {21,90},{17,116,90,72},{18,72,120},{17,116,116,116},{20,66},{17,72,120,90},{18,66,90},{17,66,72},
+}) do
+    expected = team
+    enter(cabins[i])
+    local flag = "shipTrainer" .. i
+    local actor = actors[flag]
+    local dir = actor.dir
+    outcome = 1
+    step(actor.x + (dir == 3 and 1 or -1), actor.z - 1)
+    step(actor.x + (dir == 3 and 1 or -1), actor.z)
+    assert(not state[flag] and whiteouts == 3 + i)
+    pos = {x = actor.x, z = actor.z + 1}
+    outcome = 0
+    talk(flag)
+    assert(state[flag] and actor.dir == dir)
+    reload()
+    assert(state[flag])
+    talk(flag)
+end
+expected = nil
 pos = {x = 6, z = 6}
 enter(673)
 bag.full = true
@@ -200,10 +245,9 @@ talk("ship-captain")
 reload()
 talk("ship-captain")
 assert(state.gotHM01 and rewards == 1 and bag[420] == 1)
-pos = {x = 32, z = 14}
+pos = {x = 138, z = 314}
 enter(650, 651)
-assert(warp == 545 and state.shipLeft)
-enter(warp)
+assert(pos.x == 138 and pos.z == 296 and blocked[138] and state.shipLeft and not camera and moves == 330 and shipZ == 64)
 reload()
 assert(state.shipLeft and bag[items.ssTicket] == 1)
 facing = 1
@@ -211,7 +255,7 @@ step(139, 296)
 step(139, 297)
 assert(pos.z == 297)
 enter(650, 545)
-assert(blocked[32])
+assert(blocked[138] and shipZ == 64)
 enter(650, 828)
-assert(blocked[32])
+assert(blocked[138] and shipZ == 64 and moves == 330)
 print("Ship ticket, rival, captain and departure OK")

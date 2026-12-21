@@ -37,6 +37,7 @@ local teams = {
     Giovanni = {{111,45},{51,42},{31,44},{34,45},{112,50}},
 }
 rewards, pos = 0, {}
+local lines = {}
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
@@ -52,6 +53,7 @@ Mod = {
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line)
+            lines[#lines + 1] = line
             if pos.x == 3 and pos.z == 4 then assert(actors.gymGiovanni.dir == 2) end
             return #line > 0
         end,
@@ -178,6 +180,8 @@ reload()
 talk("gymGiovanni")
 reload()
 assert(starts.Giovanni == 2 and awards == 1 and rewards == 1 and bag[658] == 1)
+local text = table.concat(lines, " ")
+assert(text:find("rebuild Team Rocket") and text:find("disbanded") and text:find("studying Pokémon"))
 assert(state.gotTM27 and state.giovanniLeft and not actors.gymGiovanni)
 emit("game.new")
 pos = {}

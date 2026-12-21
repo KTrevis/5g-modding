@@ -31,7 +31,7 @@ Le poste 749 contrôle Roche. Les gardes natifs de Noir (sprite 72, déjà utili
 
 - La case (16,Z−1) reste bloquée tant que le garde ne valide pas le badge. Le refus automatique ramène le joueur en (16,Z+1). Parler directement au garde permet aussi de présenter le badge.
 - Les sept booléens Q1 `route23Pass1` à `route23Pass7` sont absents des anciennes sauvegardes. Une réussite les active séparément. Chaque entrée réapplique les collisions en vérifiant aussi les badges natifs. Le retour ne relance aucun contrôle validé.
-- Les deux contrôles proches de l’eau se font à terre. Le contrôle Âme précède la berge car Surf nécessite ce badge. Le moteur gère l’embarquement, le trajet et le débarquement entre les lignes 57 et 47. Le filtre de [capacités](../mods/kanto/field_moves.lua) couvre les zones 428 à 753 et exige aussi la CS03 et un Pokémon connaissant Surf.
+- Les deux contrôles proches de l’eau se font à terre. Le contrôle Âme précède la berge car Surf nécessite ce badge. Le moteur gère l’embarquement, le trajet et le débarquement entre les lignes 57 et 47. Le filtre de [capacités](../mods/kanto/field_moves.lua) couvre les zones 428 à 765 et exige aussi un Pokémon connaissant Surf.
 - [Route Victoire](../mods/kanto/victory.lua) réinitialise ses énigmes lors de la sortie de la grotte. Aucun objet du jeu ne change.
 
 ## Sources et vérifications

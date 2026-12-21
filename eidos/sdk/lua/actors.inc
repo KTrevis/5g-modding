@@ -182,7 +182,15 @@ struct FieldG3dMapper;
 struct BuildModelMan;
 extern struct FieldG3dMapper *ov021_FIELDMAP_GetG3dMapper(struct FieldMap *) BW_PORT_WEAK;
 extern struct BuildModelMan *ov021_FIELD_G3D_MAPPER_GetBuildModel(struct FieldG3dMapper *) BW_PORT_WEAK;
-struct BuildModelEntry;
+/* Live placements, as in ov021/field_buildmodel.c. Never retain one across
+ * frames: streaming a new chunk invalidates its instance. */
+struct BuildModelEntry {
+    void *object;
+    int savedWord;
+    u16 index, visible;
+    struct LuaPlacement { u32 model; int x, y, z; u16 facing; } *instance;
+};
+extern void ov021_FIELD_BUILDMODEL_GetEntryWorldPos(struct BuildModelEntry *, void *) BW_PORT_WEAK;
 extern struct BuildModelEntry **ov021_FIELD_BUILDMODEL_CollectEntriesInRect(
     struct BuildModelMan *, const int *, int, int *) BW_PORT_WEAK;
 extern struct BuildModelNode *ov021_FIELD_BUILDMODEL_CreateNodeFromEntry(
@@ -193,6 +201,36 @@ extern void ov021_FIELD_BUILDMODEL_PlayNodeSlot(struct BuildModelNode *, int, in
 extern int ov021_FIELD_BUILDMODEL_GetNodeCurrentKindTableEntry(struct BuildModelNode *, u16 *) BW_PORT_WEAK;
 extern void GFL_USE_PlaySeDefaultVolume(u32) BW_PORT_WEAK;
 extern void ov010_FLDMMDL_SetStatusBitVanish(struct Mmdl *, int) BW_PORT_WEAK;
+
+static int move_prop(struct GameSystem *gs, BwLuaRequest *r)
+{
+    if (!gs || !GAMESYSTEM_GetFieldMap || !ov021_FIELDMAP_GetG3dMapper ||
+        !ov021_FIELD_G3D_MAPPER_GetBuildModel || !ov021_FIELD_BUILDMODEL_CollectEntriesInRect ||
+        !ov021_FIELD_BUILDMODEL_GetEntryWorldPos || !GFL_HEAP_Free) return ACTOR_BUSY;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct FieldG3dMapper *mapper = map ? ov021_FIELDMAP_GetG3dMapper(map) : NULL;
+    struct BuildModelMan *man = mapper ? ov021_FIELD_G3D_MAPPER_GetBuildModel(mapper) : NULL;
+    if (!man) return ACTOR_BUSY;
+
+    /* Allow half a 1/256-tile step for rounding the original map position. */
+    if ((u32)r->args[1] > 32767*256 || (u32)r->args[2] > 32767*256 ||
+        r->position[0] < 0 || r->position[2] < 0) return ACTOR_BLOCKED;
+    int x = r->args[1]*256, z = r->args[2]*256;
+    int rect[4] = {z-128, z+128, x-128, x+128};
+    int count = 0;
+    struct BuildModelEntry **entries = ov021_FIELD_BUILDMODEL_CollectEntriesInRect(man, rect, 0, &count);
+    if (!entries) return ACTOR_BUSY;
+    struct BuildModelEntry *entry = count == 1 ? entries[0] : NULL;
+    GFL_HEAP_Free(entries);
+    if (!entry || !entry->visible || !entry->instance) return ACTOR_BLOCKED;
+    int pos[3];
+    ov021_FIELD_BUILDMODEL_GetEntryWorldPos(entry, pos);
+    int targetX = r->position[0]*65536 + (r->args[3] & 255)*256;
+    int targetZ = r->position[2]*65536 + ((r->args[3] >> 8) & 255)*256;
+    entry->instance->x = targetX - (pos[0] - entry->instance->x);
+    entry->instance->z = targetZ - (pos[2] - entry->instance->z);
+    return ACTOR_OK;
+}
 
 static void play_actor_door(LuaActor *a, int slot)
 {
@@ -302,6 +340,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN;
     /* Map entry can keep movement paused after the field event ends.
      * Removing an idle native object needs no movement lease or resume. */
+    if (op == ACTOR_MOVE_PROP) return move_prop(gs, r);
     if (op == ACTOR_CAMERA) return camera_request(owner, gs, r);
     if (op == ACTOR_FACING) {
         if (!ready || !ov010_FLDMMDL_GetDirDisp) return ACTOR_BUSY;
