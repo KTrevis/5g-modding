@@ -63,7 +63,7 @@ actors.place {zone=752,id="victoryBird",sprite=4243,x=23,z=5,dir=1,
     talk=function(actor)
         if Q.ask("A single feather sets the dust alight. Approach the fiery bird?") ~= 1 then return end
         local result = Q.wildBattle(146,50)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT then
+        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
             s.beatMoltres = true
             actor:Despawn()
         end

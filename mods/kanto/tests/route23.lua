@@ -92,7 +92,7 @@ for i, z in ipairs({117, 109, 101, 93, 76, 68, 60}) do
 end
 assert(surf(1) == 1 and surf(0) == 0)
 hm = false
-assert(surf(1) == 0)
+assert(surf(1) == 1)
 Q.data.route23Pass1 = nil
 arrive()
 local setGate = Mod.Game.SetTileBlocked

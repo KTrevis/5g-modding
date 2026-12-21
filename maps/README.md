@@ -68,6 +68,8 @@ La matrice commune place Argenta en [0, 0], la Route 2 en [32, 64], Jadielle en 
 - La salle d’Olga associe cristaux et flocon (`km_ice`). Celle d’Aldo associe bois, lanternes et poing (`km_dojo`). Les brasiers turquoise d’Agatha encadrent un spectre (`km_ghost`).
 - Le [tombeau de Peter](../kenon/core/src/bin/kenon-map/mesh/tomb.rs) conserve les portes alignées des autres salles. La pièce mesure 15 × 13 cases et la plateforme centrale carrée mesure 9 × 9 cases. Le crâne et les côtes (`km_fossil`) encadrent une allée de basalte (`km_basalt`). Dans `room.tomb`, les rectangles de lave (`lava`, texture `km_magma`) et les brasiers (`braziers`) bloquent le passage. Chaque triplet de `ribs` indique les deux colonnes et la ligne des côtes dans la lave. Les flammes et la lave sont fixes.
 - Dans les trois premières salles, les régions de sol de la même texture que le sol principal tracent les tapis. La dimension la plus longue détermine leur orientation. Pour afficher une seule image sur toute une région de sol, utilise `"stretch": true` dans son entrée de `floor_regions`. Le décor conserve les collisions du plan.
+- Dans la [salle du Maître](plans/maitre.json), le médaillon de sept cases porte une couronne. Les quatre piliers soutiennent des cristaux. Au [Panthéon](plans/pantheon.json), six lanternes dorées encadrent la mosaïque de cinq cases et le terminal. Les piliers utilisent les emprises des anciennes statues.
+- Les identifiants `km244_040king` et `km254_056hof` conservent le préfixe des anciens sols. Le compilateur trie les groupes par nom de sol avant de répartir les modèles entre les lots. Conserver ces préfixes évite de renuméroter les autres intérieurs.
 
 ### Route 3
 
@@ -248,6 +250,8 @@ Le CLI utilise les données extraites par Eidos. Pour choisir une ROM ou une ext
 ## Relier deux zones à pied
 
 Dans le plan de Bourg Palette, `"north": 429` place la Route 1 au nord. Cette seule déclaration permet le passage dans les deux sens. Le compilateur aligne les bords est des plans. Il faut au moins une colonne commune avec une case libre de chaque côté du raccord. Le chemin actuel occupe les colonnes 16 et 17, en comptant depuis zéro.
+
+Le [port de Carmin](plans/oceane-harbor.json) rejoint la [ville](plans/carmin.json) à pied sur la matrice 281. Avec `north`, le champ `north_offset` décale le bord est du plan sud en blocs de 32 cases. La valeur 1 le décale vers l’est d’un bloc. Le port conserve ainsi le quai du ferry à l’est. Dans `chunks`, la valeur 0 laisse un emplacement à une autre zone. Les 32 × 32 cases correspondantes doivent être `blocked`. Le bloc sud-ouest du rectangle du port appartient à Parmanie.
 
 Dans les [Îles Écume](plans/iles-ecume.json), `ice_cave: true` donne un aspect givré au sol, aux parois et aux berges. Les cases bloquées `cave_rock` portent des cristaux en relief. Les rochers mobiles de Force gardent leur apparence habituelle. Le sol reste praticable sans glissade et Surf conserve son animation.
 

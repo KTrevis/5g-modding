@@ -1,6 +1,8 @@
 # Salle du Maître
 
-Décors repris de `main` (`db959dea1`). La [visite des salles](../build-atlas/vague11/main/Ligue.mp4) montre cette version. Les captures des lots initiaux montrent les anciens décors.
+La couronne marque la position de Blue. Quatre cristaux bleus encadrent le duel. L’allée sud et la porte nord gardent leur axe. [Rouge Feu](../build-atlas/ligue/champion/map.png) · [Plan compilé](../build-atlas/ligue/champion/kenon.png) · [Vue Eidos](../build-atlas/ligue/champion/eidos.png)
+
+[Trajet filmé](../build-atlas/ligue/blue/blue.mp4) sur une copie de la sauvegarde de démonstration. La prise commence à l’étape 6 après le duel, devant l’entrée sud de la zone 760. Elle montre l’escorte, la porte et l’arrivée au Panthéon. Les prises de la vague 11 ci-dessous précèdent ce changement de décor.
 
 [Retour à la Ligue](ligue.md) · [Plan original](../maps/plans/maitre.json) · [Scène](../mods/kanto/maitre.lua) · [Test](../mods/kanto/tests/maitre.lua)
 

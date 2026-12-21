@@ -271,6 +271,12 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
+        if (op == ACTOR_MOVE_PROP) {
+            CHECK(k == 32*256 && r->args[2] == 18*256+166);
+            CHECK(r->position[0] == 31 && r->position[2] == 19 && r->args[3] == 0x4080);
+            r->result = ACTOR_OK;
+            return 1;
+        }
         if (op == ACTOR_CAMERA) {
             CHECK(k >= 0 && k <= 2);
             if (k == 1) CHECK(r->position[0] == 9 && r->position[2] == 4 && r->args[2] == 15);
@@ -454,6 +460,7 @@ int main(void)
     CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,5,4)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,-1,3)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,5,3,32768)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.MoveProp(32,18,-1,0)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(-1,4)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(9,4,65536)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetTileCollision(9,4,'missing')"));
@@ -669,6 +676,7 @@ int main(void)
           " assert(e.x==9 and e.y==2 and e.z==4 and e.dir==3 and e.zone==391)\n"
           " assert(lab:npc(12):sightDistance(6)==6)\n"
           " local d,why=lab:npc(12):sightDistance(6,2); assert(not d and why=='unseen')\n"
+          " assert(Mod.Game.MoveProp(32,18.65,31.5,19.25))\n"
           " assert(Mod.Game.FocusCamera(9,4,15))\n"
           " local p=Mod.Game.GetCameraTarget()\n"
           " assert(p.owned and p.remaining==12 and p.x==7 and p.z==5 and Mod.Game.FollowPlayer())\n"

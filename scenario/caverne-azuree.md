@@ -9,7 +9,7 @@ Dans Rouge et Bleu, `scripts/CeruleanCity.asm` appelle `CeruleanCitySuperNerd3Te
 En 5G, [le garde](../mods/kanto/cerulean_cave.lua) reprend le sprite 72 de l’agent d’Azuria. Il bloque la seule case devant la porte 11, en (17,12) sur le plan, soit (145,76) en matrice 281. Son dialogue anglais est original. Seul le titre permanent `Q.data.leagueChampion` le fait disparaître. Huit badges seuls ne suffisent pas. Une nouvelle tentative à la Ligue ne rétablit pas le garde.
 
 - Depuis la rive ouest de la Route 24, entrer dans l’eau à hauteur de (162,41). Longer le pont vers le sud puis suivre le coude à l’ouest. Débarquer juste à l’est de l’entrée d’Azuria (145,75).
-- [Surf](../mods/kanto/field_moves.lua) exige le Badge Âme, la CS03 et un Pokémon qui connaît la capacité. Les plans de la Route 24, d’Azuria, du RDC et du sous-sol autorisent la navigation.
+- [Surf](../mods/kanto/field_moves.lua) exige le Badge Âme et un Pokémon qui connaît la capacité. Les plans de la Route 24, d’Azuria, du RDC et du sous-sol autorisent la navigation.
 - Les plans de `main` (db959dea1) conservent leurs cases et leurs décors. Le compilateur local utilise `surfable` pour `surfable_water`. Les plateaux et les échelles surélevées partagent une hauteur de 16 unités. Les trois matrices commencent en (0,0).
 
 ## Parcours

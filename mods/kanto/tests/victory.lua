@@ -56,7 +56,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
-        OUTCOME_WIN = 0, OUTCOME_CAUGHT = 3,
+        OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
         StartWildBattle = function(species, level)
             assert(species == 146 and level == 50)
             starts, battle = starts + 1, species
@@ -168,12 +168,17 @@ push(4,22,14)
 answer = 0
 talk("victoryBird")
 assert(starts == 0)
-answer,result = 1,2
+answer,result = 1,1
 talk("victoryBird")
 assert(not s.beatMoltres and actors.victoryBird)
 result = 3
 talk("victoryBird")
 assert(starts == 2 and s.beatMoltres and not actors.victoryBird)
+s.beatMoltres = nil
+enter(752)
+result = 2
+talk("victoryBird")
+assert(starts == 3 and s.beatMoltres and not actors.victoryBird)
 enter(750)
 for i = 1,4 do assert(not s["victoryPlate"..i]) end
 assert(not s.victoryDrop)

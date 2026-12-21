@@ -146,6 +146,9 @@ struct Plan {
     chunks: Vec<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     north: Option<usize>,
+    // Eastward displacement of the southern plan's right edge in blocks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    north_offset: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     west: Option<usize>,
     // Signed displacement of the eastern plan's top edge in 32-tile blocks.
@@ -799,6 +802,7 @@ impl Plan {
             zone: ZONE,
             chunks: vec![CHUNK],
             north: None,
+            north_offset: None,
             west: None,
             west_offset: None,
             west_trees: Vec::new(),
@@ -929,6 +933,22 @@ impl Plan {
             || self.rows.iter().any(|r| r.len() != stride)
         {
             return Err("Chaque bloc doit avoir 32 lignes de 32 cases".into());
+        }
+        if self.north_offset.is_some() && self.north.is_none() {
+            return Err("Décalage sans voisin nord".into());
+        }
+        // Zero reserves a hole for a neighbouring zone in a non-rectangular plan.
+        for (i, &id) in self.chunks.iter().enumerate() {
+            if id != 0 {
+                continue;
+            }
+            let [x, z] = self.block_origin(i, 0);
+            if self.rows[z..z + 32]
+                .iter()
+                .any(|row| row[x..x + 32].iter().any(|c| *c != Cell::Auto(Blocked)))
+            {
+                return Err("Un bloc absent doit être entièrement bloqué".into());
+            }
         }
         let mut blocked = vec![false; height * stride];
         let mut mark = |x: usize, z: usize| -> Result<()> {
@@ -1421,7 +1441,11 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
         if zone < ZONE || zone - ZONE >= 1024 {
             return Err(format!("Zone invalide : {zone}").into());
         }
-        for &id in plan.chunks.iter().filter(|_| !plan.pokemon_center) {
+        for &id in plan
+            .chunks
+            .iter()
+            .filter(|&&id| !plan.pokemon_center && id != 0)
+        {
             if !(CHUNK..65535).contains(&id) || !used.insert(id) {
                 return Err(format!("Bloc {id} invalide ou utilisé deux fois").into());
             }
@@ -1528,9 +1552,16 @@ fn layouts(
             if above.insert(below, north).is_some() || south.insert(north, below).is_some() {
                 return Err(format!("Liaison verticale en double entre {north} et {below}").into());
             }
-            let common = lower.width().min(neighbor.width());
-            let last = neighbor.rows.len() * neighbor.width();
-            if !(1..=common).any(|dx| crosses(lower, lower.width() - dx, neighbor, last - dx)) {
+            let shift = lower.north_offset.unwrap_or(0);
+            if !(-30..=30).contains(&shift) {
+                return Err("Décalage hors matrice".into());
+            }
+            let start = neighbor.width() as i32 - lower.width() as i32 + shift * 32;
+            let last = (neighbor.rows.len() - 1) * neighbor.width();
+            if !(0..lower.width()).any(|x| {
+                let other = (start + x as i32) as usize;
+                other < neighbor.width() && crosses(lower, x, neighbor, last + other)
+            }) {
                 return Err(format!("Passage bloqué entre {below} et {north}").into());
             }
         }
@@ -1601,10 +1632,18 @@ fn layouts(
                 }
             };
             if let Some(&next) = above.get(&id) {
-                visit(next, x, z - plan.rows.len() as i32);
+                visit(
+                    next,
+                    x - plan.north_offset.unwrap_or(0) * 32,
+                    z - plan.rows.len() as i32,
+                );
             }
             if let Some(&next) = south.get(&id) {
-                visit(next, x, z + plans[&next].rows.len() as i32);
+                visit(
+                    next,
+                    x + plans[&next].north_offset.unwrap_or(0) * 32,
+                    z + plans[&next].rows.len() as i32,
+                );
             }
             if let Some(&next) = east.get(&id) {
                 visit(next, x + plans[&next].width() as i32, z + east_dz[&next]);
@@ -1629,11 +1668,17 @@ fn layouts(
             let x = (x - left) as usize - plan.width();
             let z = (z - upper) as usize - plan.rows.len();
             origins.push((id, x, z));
-            for (i, row) in plan.rows.iter().enumerate() {
-                rows[z + i][x..x + plan.width()].clone_from_slice(row);
-            }
             let stride = plan.width() / 32;
             for (i, &chunk) in plan.chunks.iter().enumerate() {
+                if chunk == 0 {
+                    continue;
+                }
+                let dx = i % stride * 32;
+                let dz = i / stride * 32;
+                for row in dz..dz + 32 {
+                    rows[z + row][x + dx..x + dx + 32]
+                        .clone_from_slice(&plan.rows[row][dx..dx + 32]);
+                }
                 let at = (z / 32 + i / stride) * columns + x / 32 + i % stride;
                 if owners[at] != u32::MAX {
                     return Err(format!("Chevauchement avec la zone {id}").into());
@@ -1810,7 +1855,7 @@ fn compile(
             .chunks
             .iter()
             .enumerate()
-            .filter(|_| !plan.pokemon_center)
+            .filter(|&(_, &id)| !plan.pokemon_center && id != 0)
         {
             let [x, z] = plan.block_origin(index, layout.origin_z);
             let body = mesh::block(
@@ -1889,6 +1934,10 @@ fn compile(
                 .zip(blocked)
                 .enumerate()
                 .any(|(i, (f, b))| {
+                    let block = (i / map.width / 32) * (map.width / 32) + i % map.width / 32;
+                    if plan.chunks[block] == 0 {
+                        return map.terrain[i] != -1;
+                    }
                     if plan.can_surf(i % map.width, i / map.width)
                         && plan.rows[i / map.width][i % map.width].terrain() == Water
                     {
@@ -1899,7 +1948,7 @@ fn compile(
                 })
             || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.props.len())
         {
-            return Err("La relecture Kenon ne correspond pas au plan".into());
+            return Err(format!("La relecture Kenon ne correspond pas au plan {zone}").into());
         }
         if !previews {
             continue;
@@ -2103,6 +2152,9 @@ fn run() -> Result<()> {
                         .map(|l| (l.rows.as_slice(), l.origin_x, l.origin_z))
                         .unwrap_or((&plan.rows, 0, 0));
                     for i in 0..plan.chunks.len() {
+                        if plan.chunks[i] == 0 {
+                            continue;
+                        }
                         let [x, z] = plan.block_origin(i, origin);
                         if plan.room.is_some()
                             || plan.forest_edges
@@ -2673,6 +2725,26 @@ mod tests {
             .map(|(&id, p)| (id, p.validate().unwrap()))
             .collect();
         let world = layouts(&plans, &collisions).unwrap();
+        let port = &world[&650];
+        assert_eq!(port.matrix, world[&545].matrix);
+        assert_eq!((port.origin_x, port.origin_z), (96, 288));
+        // The gym shore on the west side is reached from town, not from the pier.
+        for x in 27..=38 {
+            assert!(!collisions[&545][31 * 64 + x] && !collisions[&650][x]);
+        }
+        let cols = port.bytes[4] as usize;
+        let count = cols * port.bytes[6] as usize;
+        let owner = |x: usize, z: usize| {
+            let at = 8 + (count + z * cols + x) * 4;
+            u32::from_le_bytes(port.bytes[at..at + 4].try_into().unwrap())
+        };
+        assert_eq!(owner(3, 10), 620); // Fuchsia owns the missing southwest block.
+        assert_eq!(owner(4, 10), 650);
+        assert_eq!(owner(5, 10), 650);
+        let invalid = plans.get_mut(&650).unwrap();
+        invalid.rows[32][0] = Cell::Auto(Grass);
+        assert!(invalid.validate().is_err());
+        invalid.rows[32][0] = Cell::Auto(Blocked);
         let town = &world[&428];
         let road = &world[&429];
         assert_eq!(town.matrix, road.matrix);

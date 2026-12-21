@@ -30,6 +30,7 @@ local function spawn(spec)
     function actor:IsValid() return actors[spec.id] == self end
     return actor
 end
+local lines = {}
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -38,7 +39,7 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
-        Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, ShowReward = yes, HoldDirections = yes,
+        Zone = function() return zone end, FieldReady = yes, ShowMessage = function(line) lines[#lines + 1] = line return true end, ShowReward = yes, HoldDirections = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -109,9 +110,12 @@ assert(actors["mansionGate736-15-14"] and not actors["mansionGate736-15-23"])
 tile(12, 12)
 assert(not actors["mansionGate736-15-14"] and actors["mansionGate736-15-23"])
 tile(12, 9)
+assert(lines[#lines]:find("Guyana"))
 tile(8, 23)
+assert(lines[#lines]:find("Pokémon Mew"))
 enter(737)
 tile(12, 10)
+assert(lines[#lines]:find("gave birth"))
 assert(actors["mansionGate737-11-18"])
 tile(9, 16)
 assert(not actors["mansionGate737-11-18"])
@@ -136,6 +140,7 @@ tile(10, 15)
 assert(not actors["mansionGate738-12-17"] and actors["mansionGate738-18-22"])
 tile(15, 20)
 tile(14, 25)
+assert(lines[#lines]:find("violent impulses"))
 failure = true
 talk("gotSecretKey")
 assert(actors.gotSecretKey and not bag[661])

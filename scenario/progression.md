@@ -4,6 +4,16 @@
 
 Les fiches suivent Rouge et Bleu, de la nouvelle partie à la Caverne Azurée. L'ordre proposé sert à lire le parcours. Les badges du milieu du jeu et les détours peuvent se faire dans un autre ordre. Chaque fiche distingue les événements 1G des contrôles à effectuer en 5G. Les notes sont en français. Les [223 fiches de carte](cartes/README.md) contiennent les dialogues anglais. Les identifiants cliquables mènent aux répliques et à leurs variantes. Voir aussi les [interactions partagées](interactions-partagees.md) et les [choix de dialogue](cartes/choix.md).
 
+## Vérification de fidélité à Rouge et Bleu
+
+- [Montage Eidos de 3 min 36](../build-atlas/fidelite/Kanto.mp4). Les prises sont muettes, à vitesse normale. Le montage coupe des tours de combat et les interactions répétées. Les liens ci-dessous ouvrent les prises locales complètes.
+- [PC](../build-atlas/fidelite/pc/pc.mp4), [Chen](../build-atlas/fidelite/chen/chen.mp4) et [Aspicot](../build-atlas/fidelite/aspicot/aspicot.mp4). Le PC mémorise les Potions déposées et retirées. La première Potion reste disponible sur les anciennes sauvegardes qui ne l’ont pas retirée. Le vieil homme montre la capture sur la carte avec ses propres ressources.
+- [Première cabine de l’Océane](../build-atlas/fidelite/cabine/cabine.mp4), [Coupe](../build-atlas/fidelite/coupe/coupe.mp4), [spectre sans Scope](../build-atlas/fidelite/fantome/fantome.mp4) et [Force](../build-atlas/fidelite/force/force.mp4). Les quinze autres combats du navire ont été simulés en Lua. Les seize placements ont été vérifiés dans Eidos.
+- Journaux du Manoir du [5 juillet](../build-atlas/fidelite/journal/journal.mp4), du [10 juillet](../build-atlas/fidelite/journal2/journal2.mp4), du [6 février](../build-atlas/fidelite/journal3/journal3.mp4) et du [1er septembre](../build-atlas/fidelite/journal4/journal4.mp4). Ils relient la découverte de Mew en Guyana à la perte de contrôle de Mewtwo.
+- [Giovanni](../build-atlas/fidelite/boss/boss.mp4) explique son projet de reconstruction de la Team Rocket. Après la CT, lui reparler pour assister à sa dissolution et à son départ. [Blue et Chen](../build-atlas/fidelite/champion/champion.mp4) rétablissent le rôle de la confiance et de l’affection envers les Pokémon. Les dialogues anglais restent adaptés.
+- La fuite retire [Électhor](../build-atlas/fidelite/electhor/electhor.mp4), [Artikodin](../build-atlas/fidelite/artikodin/artikodin.mp4), [Sulfura](../build-atlas/fidelite/sulfura/sulfura.mp4) et [Mewtwo](../build-atlas/fidelite/mewtwo/mewtwo.mp4). Les simulations contrôlent la persistance.
+- Chaque prise utilise une copie de la sauvegarde de démonstration et un départ par téléportation. Le partenaire de test est Mewtwo niveau 100. Le choix du starter est Bulbizarre. Les badges, la victoire facultative de la Route 22, l’étape 5 de la Ligue et le titre sont préparés selon la scène. Les prises ne constituent pas une partie continue.
+
 ## Parcours de lecture
 
 | Étape | Fiches | Condition ou conséquence à suivre |
@@ -26,7 +36,7 @@ Les fiches suivent Rouge et Bleu, de la nouvelle partie à la Caverne Azurée. L
 
 ## Capacités hors combat
 
-Dans `engine/menus/start_sub_menus.asm`, le badge autorise l'utilisation. Il faut aussi un Pokémon qui connaît la capacité. Voir les [séquences et contrôles 5G](capacites-terrain.md).
+Dans `engine/menus/start_sub_menus.asm`, le badge autorise l'utilisation. Il faut aussi un Pokémon qui connaît la capacité. Le mod ne vérifie plus la présence de la CS dans le sac. Voir les [séquences et contrôles 5G](capacites-terrain.md).
 
 | Capacité | Obtention | Badge |
 | --- | --- | --- |
@@ -42,9 +52,9 @@ Consulter la [couverture de l’API Lua](audit-lua/README.md) et les [besoins pa
 
 Voir l’[audit d’Eidos](audit-eidos.md) pour les capacités du SDK, les risques reproduits et les tests à fiabiliser.
 
-Le [mod](../mods/kanto/main.lua) couvre le parcours principal jusqu’au badge Cascade et au billet de Léo. Le journal suit le départ, le starter, le duel et le colis. Les [événements de Jadielle](../mods/kanto/viridian.lua), de la [Forêt de Jade](../mods/kanto/forest.lua) et d’[Argenta](../mods/kanto/pewter.lua) enregistrent aussi leurs propres indicateurs. Les dialogues sont en anglais. Le nom du joueur vient de la 5G.
+Le [mod](../mods/kanto/main.lua) couvre les douze vagues jusqu’à la Caverne Azurée. Le journal suit le départ, le starter, le duel et le colis. Les [événements de Jadielle](../mods/kanto/viridian.lua), de la [Forêt de Jade](../mods/kanto/forest.lua) et d’[Argenta](../mods/kanto/pewter.lua) enregistrent aussi leurs propres indicateurs. Les dialogues sont en anglais. Le nom du joueur vient de la 5G.
 
-- Le bureau de la chambre simule le retrait d’une Potion. Le vieil homme explique la capture sans lancer de démonstration. La boutique conserve le catalogue 5G.
+- Le PC permet de déposer et de retirer des Potions. Le vieil homme montre la capture d’Aspicot sur la carte. La boutique conserve le catalogue 5G.
 - Le [choix du starter](rival.md#risque-de-sauvegarde-5g) persiste avec les nouvelles sauvegardes. Si une ancienne partie ne contient plus ce choix, le jeu le demande avant le duel du pont.
 - La CT34 de Kanto occupe le premier emplacement libre, TM96 dans le sac. L’objet 628 duplique la CT 361 sans modifier celle-ci. Le bit 101 de compatibilité autorise Patience pour les 145 espèces de Kanto compatibles en 1G. Chenipan, Chrysacier, Aspicot, Coconfort, Magicarpe et Métamorph restent exclus.
 - Restent à vérifier en jeu les scènes complètes, les portraits des dresseurs, les retours après défaite et la reprise après sauvegarde. Le musée, Flash et l’échange de la Route 2 restent à traiter.

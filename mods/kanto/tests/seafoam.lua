@@ -56,7 +56,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
-        OUTCOME_WIN = 0, OUTCOME_CAUGHT = 3,
+        OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
         StartWildBattle = function(species, level)
             assert(species == 144 and level == 50)
             starts, battle = starts + 1, species
@@ -211,7 +211,7 @@ for _, outcome in ipairs({1,2,4,0,3}) do
     result = outcome
     talk("seafoamBird")
     reload()
-    assert((not actors.seafoamBird) == (outcome == 0 or outcome == 3))
+    assert((not actors.seafoamBird) == (outcome == 0 or outcome == 2 or outcome == 3))
     s.beatArticuno = nil
     enter(746)
 end

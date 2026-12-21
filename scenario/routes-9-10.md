@@ -2,7 +2,7 @@
 
 ## Parcours
 
-1. Sortir d’Azuria vers l’est. La clôture de la [Route 9](../maps/plans/route-9.json) impose de passer par l’arbuste en (3,17). Il faut la CS01, le Badge Cascade et un Pokémon hors Œuf qui connaît Coupe. Refuser laisse le passage fermé. Confirmer retire l’arbuste et enregistre `cutRoute9`, y compris au retour.
+1. Sortir d’Azuria vers l’est. La clôture de la [Route 9](../maps/plans/route-9.json) impose de passer par l’arbuste en (3,17). Il faut le Badge Cascade et un Pokémon hors Œuf qui connaît Coupe. Refuser laisse le passage fermé. Confirmer retire l’arbuste et enregistre `cutRoute9`, y compris au retour.
 2. Descendre le premier rebord. La CT30 est en contrebas à l’ouest. Suivre la piste vers l’est sur la ligne 22. Remonter en colonne 53, décaler d’une case à gauche en ligne 15, puis remonter en ligne 11. Le panneau en (30,16) rappelle la direction du fleuve.
 3. Sur la [Route 10](../maps/plans/route-10.json), descendre vers la ligne 18, longer les herbes puis contourner le Centre par l’est. Son entrée est en (22,29). Le panneau en (16,30) explique que Flash est facultatif. L’entrée nord de la [Grotte](grotte.md) est en (17,28).
 4. La sortie sud est en (6,79). Lire le panneau en (13,81). À l’est, descendre en colonne 16, puis rejoindre la colonne 11. À l’ouest, suivre les rebords jusqu’au virage de Wren. Les deux chemins rejoignent [Lavanville](lavanville.md) par les colonnes 9 à 11. La rive de la Centrale reste facultative.

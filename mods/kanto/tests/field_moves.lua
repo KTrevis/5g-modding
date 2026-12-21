@@ -88,7 +88,7 @@ for site = 0, 2 do
         assert(known(move, site, 1) == 0)
         flags[badge] = 1
         if item then
-            assert(known(move, site, 1) == 0)
+            assert(known(move, site, 1) == 1)
             bag[item] = true
         end
         assert(known(move, site, 1) == 1 and known(move, site, 0) == 0)
@@ -158,4 +158,4 @@ for _ = 1, 600 do
     assert(resumed and not applied)
 end
 assert(coroutine.status(stalled) == "dead" and frames == 599)
-print("Field moves: badges, machines, eggs, cancellation, animations and Fly OK")
+print("Field moves: badges, optional machines, eggs, cancellation, animations and Fly OK")

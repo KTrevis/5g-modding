@@ -1,4 +1,4 @@
-local geo, items = require("geography"), require("items")
+local geo = require("geography")
 local region = {
     id = "kanto", name = "Kanto", dex = "kanto",
     zones = geo.zones, outdoor = geo.outdoor, towns = geo.towns,
@@ -11,8 +11,8 @@ for _, town in ipairs(region.towns) do
 end
 assert(region.initialVisits, "Starting zone must be a Fly destination")
 region.permits = {
-    [15] = {badge=1, item=items.hm01}, [19] = {badge=2, item=items.hm02},
-    [57] = {badge=4, item=items.hm03}, [70] = {badge=3, item=items.hm04},
+    [15] = {badge=1}, [19] = {badge=2},
+    [57] = {badge=4}, [70] = {badge=3},
     [148] = {badge=0},
 }
 local members = {}
