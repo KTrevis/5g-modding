@@ -15,12 +15,9 @@ local function place(key, x, z, sprite, action)
         end}
 end
 
+local groundItem = require("pickup")
 local function pickup(key, x, z, id, label)
-    place(key, x, z, 110, function()
-        if not Q.player:receiveItem(id) then Q.say("Your Bag is full.") return false end
-        Q.say("You found " .. label .. "!")
-        return true
-    end)
+    groundItem(511, key, x, z, id, label)
 end
 pickup("plantHeal", 10, 42, 23, "a Full Restore")
 pickup("plantStone", 15, 27, 83, "a Thunder Stone")

@@ -49,6 +49,8 @@ end, Game = {
 package.loaded.actors = {place = function(spec)
     assert(not actors[spec.id])
     actors[spec.id] = spec
+    function spec:SightDistance() return 1 end
+    function spec:ApproachPlayer() return true end
     function spec:Inspect() return {object = self.id} end
 end}
 package.loaded.pewter_npcs = function(id, _, class, party)

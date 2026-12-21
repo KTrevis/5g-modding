@@ -38,13 +38,10 @@ from.
 A marked field is one the event's binding row carries an applier for. The
 applier reads the field back out of the payload and writes it into the
 game's own work, so that the change reaches the game. The rows that have one
-are `save.done`, `map.warp`, `menu.build`, `encounter.wild`,
+are `map.warp`, `menu.build`, `encounter.wild`,
 `encounter.static`, `item.add`, `shop.buy`, `money.change`, `heal`,
 `mon.create`, `mon.evolve`, `mon.exp`, `battle.start`, `battle.damage`,
-`catch.attempt` and `catch.result`. Two of those appliers serve no marked
-field of their own: `save.done`'s closes the port's own save window, the step
-in which the mod's own file is written with the game's save
-(`docs/mod-state.md`, section 2), and `catch.result`'s puts the game's own
+`catch.attempt` and `catch.result`. The `catch.result` applier puts the game's own
 catch rate back, so a rate a handler asked for is for that one throw.
 
 One event still carries a marked field whose row has no applier:
@@ -153,10 +150,10 @@ after an area's tables says what its builder fills.
 `sdk/mod_event_session.c`. `game.new` has no fields: the event is the moment
 itself. The save events read the play time and the zone out of the save
 control the call carries, through the save's own play time and location
-blocks; `save.done`'s `ok` is the function's own answer, 1 when the write
-was accepted. The two save rows are also the port's own save window:
-`save.begin` opens it and `save.done` closes it, so a mod's own file is
-written in the same step as the game's save (`docs/mod-state.md`, section 2).
+blocks. The `save.done` builder sets `ok` to 1 only after both the native
+write and all staged mod writes succeed. Intermediate steps and errors
+report 0. The `save.begin` builder opens the save window. On a terminal
+step the `save.done` builder closes it before dispatching callbacks (`docs/mod-state.md`, section 2).
 `save.load` carries the play time and the zone of the loaded save, and it
 resets the field context. `game.cleared` names the party the player brings
 to the Hall of Fame: the party's own members, up to six.

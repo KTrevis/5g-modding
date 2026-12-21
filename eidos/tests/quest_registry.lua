@@ -286,4 +286,40 @@ emit("save.begin")
 assert(saved:sub(1,2) == "Q1")
 emit("save.load")
 assert(Q.data.current == 2)
+-- A failed load is not playable, even when the last save was usable.
+local valid, entries, idles, prompts, notices = saved, 0, 0, 0, 0
+Q.map(zone):onEnter(function() entries = entries + 1 end)
+Q.map(zone):onIdle(function() idles = idles + 1 end)
+Q.onReady(function() notices = notices + 1 end)
+Mod.Game.Ask = function(text)
+    assert(text:match("Progress paused"))
+    prompts = prompts + 1
+    return prompts
+end
+saved = "Q1" .. string.pack("<s2s2", "current", "broken")
+emit("save.load")
+assert(not Q.data._questLoaded and not Q.data.current)
+assert(not Q.run("corrupt", function() error("quest ran during recovery") end))
+emit("route.change", {zone=zone})
+frame()
+assert(prompts == 1 and entries == 0 and idles == 0 and notices == 0)
+saved = ""
+emit("confirm.done", {ticket=1,answer=1})
+assert(not Q.data._questLoaded) -- a quarantined file must not start a fresh quest
+saved = valid
+Mod.Storage.InStep = function() return false end
+assert(not Q.retryStorage() and not Q.data._questLoaded)
+frame()
+assert(prompts == 2 and entries == 0)
+Mod.Storage.InStep = function() return true end
+emit("confirm.done", {ticket=2,answer=1})
+frame()
+assert(Q.data._questLoaded and Q.data.current == 2)
+assert(entries == 1 and idles == 1 and notices == 1)
+saved = nil
+emit("save.load")
+frame()
+assert(not Q.data._questLoaded and not Q.data.current and prompts == 3)
+emit("game.new")
+assert(Q.data._questLoaded and not Q.data.current)
 print("Quest registry OK")

@@ -4,6 +4,7 @@ local items = require("items")
 local hooks, entries, actors, bag, rewards = {}, {}, {}, {}, {}
 local zone, pos, money, saved, answer = 620, {}, 499, "", 1
 local tick, interact, asking, warp, badge, move, destination, caught, blocked
+local failures = 0
 local choices, rolls, faces = {}, {}, {}
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -63,7 +64,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         ShowMessage = yes,
-        ShowReward = function(id) rewards[id] = (rewards[id] or 0) + 1 return true end,
+        ShowReward = function(id) if type(id) == "table" then id = id.species end rewards[id] = (rewards[id] or 0) + 1 return true end,
         Ask = function() asking = true return 33 end,
         Choose = function(_, labels)
             assert(table.concat(labels, ",") == "Safari Ball,Bait,Rock,Run")
@@ -75,6 +76,7 @@ Mod = {
             return destination
         end,
         Warp = function(id, x, z, dir)
+            if failures > 0 then failures = failures - 1 return false end
             if blocked then return false end
             if id == 680 then assert(x == 79 and z == 100 and dir == 0)
             else assert(id == 623 and x == 6 and z == 7 and dir == 1) end
@@ -85,7 +87,8 @@ Mod = {
         MoneySet = function(n) money = n return 0 end,
         SetTileBlocked = function(x, z, value) assert(x == 6 and z == 4 and value) return true end,
         BadgeHas = function(i) assert(i == 3) return badge end,
-        GetParty = function() return {{isEgg = 1, move1 = 70}, {isEgg = 0, move4 = move}} end,
+        StartFieldMoveCutIn = function(slot) assert(slot == 2) return true end,
+        GetParty = function() return {{isEgg = 1, move1 = 70}, {isEgg = 0, move4 = move, Name = function() return "Rocky" end}} end,
     },
 }
 Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
@@ -149,8 +152,11 @@ step(79,99)
 assert(s.safariSteps == 499)
 reload()
 assert(s.safariSteps == 499 and s.safariBalls == 30)
-answer = 0
+answer, blocked = 0, true
 enter(623)
+assert(not warp and s.safariSteps == 499 and s.safariBalls == 30 and money == 0)
+blocked = false
+talk("safari-keeper", 6, 5)
 assert(warp == 680 and s.safariSteps == 499 and money == 0)
 enter(688)
 bag.full = true
@@ -227,5 +233,37 @@ s.safariSteps, s.safariBalls = 3, 1
 rolls, choices, destination = {1,100,1}, {1}, nil
 step(77,98)
 assert(caught and warp == 623 and not actors["safari-wild"])
+-- A failed exit cannot grant free exploration or allow the reward twice.
+s.safariSteps, s.safariBalls = 1, 30
+enter(680)
+blocked = true
+step(79,99)
+assert(not warp and s.safariSteps == 0 and s.safariBalls == 30)
+assert(not interact({zone=680, object_id=actors.safariNugget.object}))
+step(77,98)
+assert(not warp and not s.safariNugget)
+reload()
+assert(not warp and not actors.safariNugget)
+s.gotHM03 = nil
+enter(688)
+assert(not actors["safari-host"])
+blocked = false
+step(7,7)
+assert(warp == 623 and s.safariBalls == 0)
+s.safariSteps, s.safariBalls = 5, 1
+enter(680)
+rolls, choices, destination = {1,100,1}, {1}, "box"
+blocked = true
+local before = rewards[113] or 0
+step(77,98)
+assert(not warp and s.safariBalls == 0 and s.safariSteps == 4 and rewards[113] == before + 1)
+blocked = false
+reload()
+assert(warp == 623 and s.safariSteps == 0 and rewards[113] == before + 1)
+s.safariSteps, s.safariBalls = 1, 30
+enter(680)
+failures = 2
+step(79,99)
+assert(warp == 623 and s.safariBalls == 0)
 math.random = random
 print("Safari: tickets, sorties, pas, capture, objets, orientations et Force OK")

@@ -245,6 +245,15 @@ end)
   `event.wild == 1` (`Game.OUTCOME_WIN`, `OUTCOME_LOSS`, `OUTCOME_FLED`,
   `OUTCOME_CAUGHT` or `OUTCOME_DRAW`). Wait for `Game.FieldReady()` before
   starting another scene. Defeat uses the ordinary whiteout sequence.
+- `Game.DefineTrainer(name, class, party, defeat, ai, rate)` returns a new
+  single-battle trainer ID or `nil, "unavailable"`. Call it once per opponent
+  from a live field callback. Cache this ID only for the current mod session.
+  Each of the 1–6 party rows contains species, level, reserved ability ID and
+  1–4 moves. Set the exact ability ID through `battle.trainer_mon`. The basic
+  AI flags range from 0 to 7. Base prize money is four times the rate
+  (0–255) times the last Pokémon's level. The record, party, name and defeat
+  line are added together in the mod's memory layer. IDs stop at 1299 to
+  avoid the daily flag range. Use mod-owned flags for defeated state.
 - `Game.StartTrainerDuel(id, name, class?)` queues a single trainer encounter
   using a valid trainer row and optional class override. Use `battle.trainer_mon`
   to change its party. After `battle.end` both outcomes return to the field
@@ -403,8 +412,10 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   replaces a route at a tile boundary. `:Run(dir, tiles)` schedules one run.
   The runtime advances routes before the mod's frame callback, including
   routes started from the console. `:Pause()` allows the current tile to
-  finish. `:Resume()` continues. `:Face(dir)` turns the actor. A successful
-  `:Teleport(x, z)` cancels the route.
+  finish. `:Resume()` continues. `:Face(dir)` turns the actor.
+  For stationary trainers, use `:SightDistance(range, dir?)` and then
+  `:ApproachPlayer(range, dir?)` inside a [quest scene](../../docs/lua-quests.md).
+  A successful `:Teleport(x, z)` cancels the route.
 - For a spawned avatar standing just south of a building entrance, call
   `:Face(0)` and then `:OpenDoor()`. The game plays the native animation
   and sound. Wait for the door to open, then walk up one tile. This step

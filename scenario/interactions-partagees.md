@@ -4,6 +4,38 @@
 
 Un même guichet peut changer de texte selon la progression. À l'inverse, une case sans PNJ peut ouvrir un dialogue. Les identifiants ci-dessous permettent de retrouver les variantes anglaises. Toutes les coordonnées sont celles des cartes Rouge et Bleu.
 
+## Fonctions communes du mod
+
+- [Dresseurs fixes](../mods/kanto/trainer.lua) — donner la position dans la matrice et la portée dégagée devant le dresseur. La portée zéro réserve le combat au dialogue direct. Le [déclencheur partagé](../mods/kanto/trainer_sight.lua) filtre les pas dans l’axe du dresseur. Eidos vérifie la hauteur et les obstacles pour les PNJ natifs et les PNJ ajoutés. Il affiche le « ! », attend la fin de l’animation, fait avancer le dresseur jusqu’à la case voisine puis tourne le joueur. Le dialogue direct conserve sa propre orientation.
+- [Objets au sol](../mods/kanto/pickup.lua) — utiliser le même indicateur pour une Poké Ball visible ou une case cachée. Un refus du sac laisse le ramassage disponible. Le script valide le don avant le dialogue. Une clé déjà présente ne crée pas de deuxième exemplaire. Le texte de découverte reste lisible sur deux écrans. En mode écran unique, Eidos affiche aussi la carte de l’objet et son icône. La remise appelle le jingle 1302 par défaut ou 1303 pour une clé.
+- [Force](../mods/kanto/field_moves.lua) — vérifier la CS04, le badge Prisme et la présence de Force chez un Pokémon de l’équipe hors œuf. Chaque carte conserve la direction de poussée et les effets sur le décor. Voir les [animations des capacités et les destinations de Vol](capacites-terrain.md).
+
+Les [captures des objets et de Force](../build-atlas/audit/objets/objets-force.mp4) utilisent des copies de démo avec CS04, badge et Force. Chaque extrait commence par un placement de test. Les trois énigmes et plusieurs variantes de ramassage sont filmées à vitesse normale.
+
+## Déplacements des personnages
+
+- [Kenon](../kenon/docs/lua-people.md) enregistre une liste de personnages dans [kenon_npcs.lua](../mods/kanto/kenon_npcs.lua). Le [chargement](../mods/kanto/editor_actors.lua) rattache les dresseurs au système des duels et les habitants à la gestion des dialogues. Les personnages dont la présence dépend d’une quête restent dans leurs scripts.
+- [Les déplacements autonomes](../mods/kanto/ambient.lua) proposent les modes `still`, `turn`, `horizontal`, `vertical` et `wander`. Le rayon vaut de une à quatre cases sur chaque axe. Le moteur vérifie chaque pas. Le personnage attend quand le joueur est à côté ou quand une scène est en cours.
+- Pour une scène, utiliser `Q.walk(actor, steps, timeout)`. Pour une marche simultanée, lancer la séquence du personnage, déplacer le joueur puis appeler `Q.waitForWalk(actor, timeout)`. Ces fonctions bloquent les directions pendant l’attente et renvoient le résultat, la cause d’un éventuel échec et la dernière position connue. Un dépassement du délai suspend le trajet. Voir [le guide du SDK](../eidos/docs/lua-quests.md).
+- Les [tests du chargement](../mods/kanto/tests/editor_actors.lua) vérifient le rayon, l’arrêt au contact, la reprise, la quatrième capacité, la victoire après rechargement et les trajets interrompus.
+
+## Vérifications dans Eidos
+
+- Le [montage chapitré](../build-atlas/vague-tech/kanto.mp4) montre le laboratoire, la Route 1, la forêt, la présentation d’un objet, deux duels de la Route 3, un dresseur créé dans Kenon, les cabines de Léo et les capacités de terrain.
+- Les [scènes complètes de déplacement](../build-atlas/vague-tech/terrain/cinematiques.mp4) comprennent aussi la remise du colis, les rencontres du rival, le choix du fossile, le passage de Carmin, le départ du garde Rocket et l’escorte du Maître. Les captures utilisent une copie de la sauvegarde de démo. Les placements et les étapes de quête sont préparés séparément. Les combats de cette série utilisent un Mewtwo de niveau 90. Le trajet du Maître commence après sa défaite.
+- Les captures sont muettes et à vitesse normale. Le [ramassage sur deux écrans](../build-atlas/vague-tech/terrain/item.mp4) montre l’écran supérieur. Les [contrôles complémentaires des capacités](../build-atlas/vague-tech/cs/verifications.mp4) incluent les arrivées de Vol.
+
+## Répliques pendant les combats
+
+Les dresseurs ordinaires reçoivent une [fiche native temporaire](../mods/kanto/trainer_profile.lua) au premier duel. Le nom, la classe, l’équipe, l’IA et le multiplicateur de gains sont disponibles dès le choix de l’introduction. Eidos ajoute en mémoire les données des archives `a/0/9/0` à `a/0/9/3` et les répliques et noms des banques 189 et 190. Le numéro dépend de l’ordre des rencontres et reste local à la session. Seule la clé Lua stable du dresseur conserve sa victoire. Noir fournit 616 lignes. Eidos accepte les nouvelles fiches jusqu’à 1299.
+
+- L’équipe contient de un à six tableaux `{espèce, niveau, talent, capacité1, capacité2, capacité3, capacité4}`. Les trois dernières capacités sont facultatives. Le [gestionnaire de combat](../mods/kanto/pewter_npcs.lua) applique le talent exact par `battle.trainer_mon`.
+- Par défaut, la classe détermine les valeurs usuelles de Noir. Les options `ai` (0 à 7) et `moneyRate` (0 à 255) permettent de les ajuster. Le [calcul de base](../aletheia/src/game/ov093/btl_calc.c) multiplie par quatre le taux et le niveau du dernier Pokémon. Calvin rapporte ainsi 224 ₽ pour son Piafabec niveau 14.
+- La réplique `defeat` apparaît à la défaite du dresseur, puis `after` lors des interactions suivantes. En l’absence de `defeat`, le moteur utilise `after`. Les scènes qui gèrent leur propre suite peuvent fournir uniquement un identifiant. Elles reçoivent une réplique neutre en combat.
+- Les duels scénarisés du rival, des champions et de la Ligue conservent leurs introductions dédiées. Les anciennes versions d’Eidos sans `DefineTrainer` utilisent encore les six fiches ordinaires de secours, sélectionnées par taille d’équipe.
+
+La [banque 189](../mods/kanto/a/0/0/2/189.msg) remplace les messages de défaite (type 1) et les interventions pendant le combat (types 17, 19 et 20). Les numéros à gauche sont les indices des enregistrements dans le membre 0 de `a/0/9/0`, selon le [format de Kenon](../kenon/core/src/trainer_text.rs). Pour ajouter un dresseur natif, vérifier aussi [blue.lua](../mods/kanto/blue.lua) et [maitre.lua](../mods/kanto/maitre.lua), puis actualiser le [contrôle de couverture](../eidos/tests/kanto_pilot.py).
+
 ## Lire les interactions du décor
 
 Dans `engine/overworld/hidden_events.asm`, `CheckForHiddenEvent` cherche la carte puis la case **devant** le joueur. Les macros de `data/events/hidden_events.asm` se lisent dans l'ordre x, y. Leur quatrième argument change de sens selon la routine. Une direction inscrite dans la table ne suffit pas à imposer une orientation.

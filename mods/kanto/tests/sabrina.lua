@@ -34,6 +34,7 @@ Mod = {
     end,
     Game = {
         Zone = function() return 477 end, FieldReady = yes, HoldDirections = yes,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         PartyCount = function() return 1 end,
@@ -42,6 +43,8 @@ Mod = {
             return #line > 0
         end,
         ShowReward = function(id)
+            if type(id) == "table" then assert(id.badge == 5) return true end
+
             assert(id == items.tm46 and state.gotTM46 and badge == 1)
             rewards = rewards + 1
             return true
@@ -79,7 +82,7 @@ end, {
         return {x=t[1], z=t[2], dir=facing or 1}
     end,
     control = function()
-        return {Face = function(_, dir) facing = dir return true end, Stop = yes}
+        return {Face = function(_, dir) facing = dir return true end, ApproachPlayer = yes, Stop = yes}
     end,
     sight = function(i, range, dir)
         assert(dir == 1 and range == 3)

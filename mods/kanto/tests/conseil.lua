@@ -42,7 +42,7 @@ Mod = {
             end
         end,
         ShowMessage = function(line)
-            if pos.x == 7 then assert(actors["league-" .. line:match("^(%w+):")].dir == 2) end
+            if pos.x == 7 and line:match("^(%w+):") then assert(actors["league-" .. line:match("^(%w+):")].dir == 2) end
             return true
         end,
         PartyCount = function() return 1 end,
@@ -133,5 +133,48 @@ for stage,name in ipairs({"Lorelei","Bruno","Agatha","Lance"}) do
             assert(warp == 755 and state.leagueStage == 0 and heals == healed + 1)
         end
     end
+end
+-- A missed warp must neither strand the player nor permit an immediate rematch.
+local G = Mod.Game
+local warpHome, setGate = G.Warp, G.SetTileBlocked
+zone, state.leagueStage, outcome = 756, 1, 1
+local attempts = 0
+G.Warp = function(...)
+    attempts = attempts + 1
+    if attempts == 1 then return false end
+    return warpHome(...)
+end
+enter(8, 12)
+talk("Lorelei")
+assert(warp == 755 and attempts == 2 and state.leagueStage == 0)
+state.leagueStage = 1
+enter(8, 12)
+G.Warp = function() return false end
+talk("Lorelei")
+assert(not warp and state.leagueStage == 0)
+local count = starts
+G.Warp = warpHome
+talk("Lorelei")
+assert(warp == 755 and starts == count)
+
+-- The victory remains valid while the north gate is jammed.
+for _, persistent in ipairs({false, true}) do
+    state.leagueStage, outcome, attempts = 1, 0, 0
+    enter(8, 12)
+    G.SetTileBlocked = function(...)
+        attempts = attempts + 1
+        if persistent or attempts == 1 then return false end
+        return setGate(...)
+    end
+    talk("Lorelei")
+    assert(state.leagueStage == 2 and blocked[804] == persistent and blocked[813])
+    G.SetTileBlocked = setGate
+    if persistent then
+        pos = {x=8, z=5}
+        assert(interact {zone=zone, x=8, z=4})
+        finish()
+    end
+    count = count + 1
+    assert(not blocked[804] and starts == count)
 end
 print("Conseil OK")

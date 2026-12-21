@@ -1,0 +1,8 @@
+{
+  "regions": 12,
+  "zones": 1024,
+  "towns": 32,
+  "markers": 256,
+  "points": 96,
+  "badges": 8
+}

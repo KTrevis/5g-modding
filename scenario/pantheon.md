@@ -18,6 +18,9 @@ Décors repris de `main` (`db959dea1`). La [visite des salles](../build-atlas/va
 
 ## Vérification
 
+- Si le retour à Bourg Palette reste indisponible pendant 60 tentatives, le jeu rend les commandes et garde le marqueur de retour. Une destination invalide arrête immédiatement les tentatives. Reparler à Chen dans la salle ou faire un pas dans la chambre native permet de reprendre. Le [test Lua](../mods/kanto/tests/pantheon.lua) couvre les deux lieux.
+- [Reprise auprès de Chen](../build-atlas/vague-dette/scenes/retry.mp4) en écran unique à vitesse réelle, sans son. La copie de la démo démarre la scène avec le titre et le marqueur préparés. Le test refuse les 60 premières demandes de retour puis laisse passer la suivante. La cérémonie, le générique et l’écriture disque ne sont pas rejoués dans cette prise.
+
 - `lua mods/kanto/tests/pantheon.lua` simule refus, création différée impossible, écriture incomplète, nouvel essai, reprise et revanche. `lua mods/kanto/tests/parcel.lua` contrôle les scènes existantes.
 - Kenon, contrôle, synchronisation et compilation de tous les plans. Vues de dessus et caméra contrôlées. Eidos, passage réel de 760 à 761 après préparation de l'étape 6, marche, dialogue, équipe de trois, sauvegarde native réussie, générique puis redémarrage du processus sur la même copie. Position 428 (44,261), titre acquis, étape 0 et trois membres après lecture disque.
 - Essai distinct sur une copie temporaire avec deux admissions successives en étape 6 et deux rechargements disque. Les combats sont hors de cet essai. Les erreurs d'écriture ont été simulées en Lua. Le test ne lit pas l'historique interne des équipes enregistrées.

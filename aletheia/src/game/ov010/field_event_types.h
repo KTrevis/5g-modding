@@ -141,6 +141,7 @@ typedef struct TrainerCardProfile {
     unsigned int hasRecordSum8 : 1;
     unsigned int hasRecordFlag78 : 1;
     unsigned int hasRecordFlag79 : 1;
+    unsigned int reservedFlags : 27;   /* Match ViewerInfo even on hosts that reuse bit-field padding. */
     unsigned short beaconRecord[4];        /* 0x6C */
     unsigned char signatureBitmap[0x600];      /* 0x74 */
 } TrainerCardProfile;

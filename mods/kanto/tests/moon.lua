@@ -3,7 +3,8 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 451, "", {name = "Ash", money = 500}
 local tick, interact, asking, answer, gift, battle, outcome
-local expectedGruntClass
+local expectedGruntClass, lastMessage
+local faces = {}
 local wins, losses, gifts, attempts = 0, 0, 0, 0
 local function emit(event, data)
     for _, callback in ipairs(hooks[event] or {}) do callback(data) end
@@ -27,6 +28,15 @@ local function spawn(spec)
     end
     assert(actor.object < 0x8010)
     actors[spec.id] = actor
+    if spec.id == "moonRoute3_1" then
+        actor.dir = spec.dir
+        function actor:Face(dir)
+            self.dir = dir
+            table.insert(faces, dir)
+            return true
+        end
+    end
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -55,7 +65,9 @@ Mod = {
         GetPlayer = function() return player end, GetInventory = function() return bag end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
-        PartyCount = function() return 1 end, ShowMessage = yes,
+        PartyCount = function() return 1 end,
+        ShowReward = yes,
+        ShowMessage = function(line) lastMessage = line return true end,
         Ask = function() asking = true return 43 end,
         GivePokemon = function(id, level)
             assert(id == 129 and level == 5 and player.money >= 500)
@@ -135,13 +147,42 @@ end
 
 enter(451)
 outcome = 1
+local first = actors.moonRoute3_1
+local visible, clear, approaches = false, false, 0
+function first:SightDistance(range, dir)
+    assert(range == 2 and dir == 3)
+    return visible and 2 or nil
+end
+function first:ApproachPlayer(range, dir)
+    assert(range == 2 and dir == 3)
+    approaches = approaches + 1
+    return clear
+end
 step(89,42)
 step(88,42)
-assert(losses == 1 and not state.moonRoute3_1)
+assert(approaches == 0 and losses == 0)
+visible = true
+step(89,42)
+step(88,42)
+assert(approaches == 1 and losses == 0)
+clear = true
+step(89,42)
+step(88,42)
+assert(approaches == 2)
+assert(losses == 1 and not state.moonRoute3_1 and #faces == 0)
 outcome = 0
+-- Un dialogue de côté oriente le dresseur, puis rétablit sa pose.
+player.position = {x = 86, z = 43}
 talk("moonRoute3_1")
+assert(#faces == 2 and faces[1] == 1 and faces[2] == 3)
+assert(lastMessage == "You tore through it!")
+step(89,42)
+step(88,42)
+assert(approaches == 2 and wins == 1)
 reload()
-for i = 1, 8 do talk("moonRoute3_" .. i) end
+talk("moonRoute3_1")
+assert(lastMessage == "I caught these three back in the forest." and wins == 1)
+for i = 2, 8 do talk("moonRoute3_" .. i) end
 assert(wins == 8)
 enter(452)
 talk("moonWalker")

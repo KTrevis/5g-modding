@@ -356,8 +356,10 @@ int  ui_hints(EidosUiCtx *c, int y, int w, const char *const *pairs, int n,
  * player is in chosen); run: the panel over the field, 1 when it closes. */
 struct EidosUiFrame;
 void ui_map_highlight(EidosUiCtx *c, int x, int y, int scale, int compact, int small);
-const UiImage *ui_kanto_map(void);
-const char *ui_kanto_here(int *x, int *y);
+void ui_townmap_hover(int x, int y);
+const UiImage *ui_region_map(void);
+const char *ui_region_label(int fly);
+
 const char *ui_tracker_label(void);
 int  ui_tracker_available(void);
 void ui_tracker_open(void);

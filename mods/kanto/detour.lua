@@ -1,6 +1,7 @@
-local Q, G = Mod.Quest(), Mod.Game
+local placeTrainer = require("trainer")
+local Q = Mod.Quest()
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local items = require("items")
 local moves = require("field_moves")
 local road, lookout = Q.map(521), Q.map(523)
 
@@ -90,35 +91,18 @@ actors.place {id = "diglett-north", zone = 640, sprite = 69, x = 14, z = 16, dir
 end}
 road:onInteract(167, 271, function() Q.say("Route 11 - Vermilion City to the west. Route 12 to the east.") end)
 road:onInteract(173, 271, function() Q.say("Diglett's Cave - Underground passage to Route 2.") end)
-road:onInteract(226, 271, function()
-    if not Q.player:receiveItem(78) then Q.say("Your Bag is full.") return end
-    state.route11Rope = true
-    Q.say("You found an Escape Rope buried near the gate!")
-    Q.reward(78, "Escape Rope", "Route 11")
-end, function() return not state.route11Rope end)
+local groundItem = require("pickup")
+groundItem(521, "route11Rope", 226, 271, 78, "Escape Rope", {
+    hidden = true, location = "Route 11", message = "You found an Escape Rope buried near the gate!",
+})
 
 -- Road coordinates are local to the map plan. Its origin in the matrix is (160, 256).
 local function trainer(index, x, z, dir, range, sprite, class, name, party, before, after)
     x, z = 160 + x, 256 + z
-    local flag = "beatRoute11Trainer" .. index
-    local function challenge(actor)
-        if state[flag] then Q.say(after) return end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(road:npc(info.object), name, class, party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {id = flag, zone = 521, sprite = sprite, x = x, z = z, dir = dir, talk = challenge}
-    road:onStep(function(e)
-        if state[flag] or e.z ~= z then return end
-        local distance = (e.x - x) * (dir == 3 and 1 or -1)
-        if distance < 1 or distance > range then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = 521, id = "beatRoute11Trainer" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = sprite,
+        name = name, class = class, party = party,
+        before = before, after = after}
 end
 trainer(1, 26, 11, 3, 3, 44, 76, "Hal", {{60,18,11,55,95}, {116,18,33,145,108}},
     "Heads, I lead with Poliwag. Tails, Horsea!", "That coin always lands on heads.")
@@ -143,14 +127,7 @@ trainer(10, 59, 25, 2, 4, 11, 2, "Jay", {{32,18,38,64,24}, {33,18,38,40,24}},
 
 -- Both pickups sit along the eastern path, clear of the gaps in the ledges.
 local function pickup(flag, z, item, name)
-    actors.place {id = flag, zone = 440, sprite = 110, x = 55, z = z,
-        when = function() return not state[flag] end,
-        talk = function(actor)
-            if not Q.player:receiveItem(item) then Q.say("Your Bag is full.") return end
-            state[flag] = true
-            actor:Despawn()
-            Q.say("You found " .. name .. "!")
-        end}
+    groundItem(440, flag, 55, z, item, name)
 end
 pickup("route2HpUp", 116, 45, "an HP Up")
 pickup("route2MoonStone", 128, 81, "a Moon Stone")

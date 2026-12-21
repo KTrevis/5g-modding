@@ -1,3 +1,4 @@
+local region = require("region")
 local Q, G = Mod.Quest(), Mod.Game
 local state, gym, actors = Q.data, Q.map(739), require("actors")
 local fight, items = require("pewter_npcs"), require("items")
@@ -45,7 +46,7 @@ local function station(i, name, party, before, after, question, answer)
     local function challenge(actor)
         if not state[flag] and not state.beatBlaine then
             Q.say(name .. ": " .. before)
-            if not fight(gym:npc(actor:Inspect().object), name, left and 57 or 52, party) then return end
+            if not fight(gym:npc(actor:Inspect().object), name, left and 57 or 52, party, {id = flag}) then return end
             state[flag] = true
             if question and not state[gate] then unlock() end
         end
@@ -100,11 +101,9 @@ actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 106, t
         state.beatBlaine = true
         Q.say("Blaine: Ha! That look in your eyes when Arcanine came out. There's my answer!")
     end
-    if G.BadgeHas(VOLCANO) ~= 1 then
-        G.BadgeSet(VOLCANO)
-        if G.BadgeHas(VOLCANO) ~= 1 then
-            return Q.say("Blaine: Come talk to me again for your Badge.")
-        end
+    local granted, received = Q.player:receiveBadge(region, VOLCANO)
+    if not granted then return Q.say("Blaine: Come talk to me again for your Badge.") end
+    if received then
         Q.say("You received the Volcano Badge!")
     end
     if state.gotTM38 then return Q.say("Blaine: Keep that fire alive all the way to the League!") end

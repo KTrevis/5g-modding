@@ -94,6 +94,7 @@
  * over.
  */
 
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -138,6 +139,7 @@ void bw_mod_savedata_set_save_bytes(const void *save, u32 len, u32 chip_size);
 
 /* The save handoff: the port's save.begin and save.done. */
 void bw_mod_savedata_save_begin(void);
+void bw_mod_savedata_stage_failed(void);
 void bw_mod_savedata_save_start(void);
 int  bw_mod_savedata_save_done(int ok, u32 check);
 
@@ -240,6 +242,7 @@ typedef struct BwModSaveRec {
 static BwModSaveRec g_mods[BW_MOD_SAVEDATA_MAX_MODS];
 static u32          g_mod_count;
 static int          g_current = -1;    /* the mod that is calling        */
+static int          g_stage_failed;
 static int          g_save_pending;    /* a save handoff is in progress */
 static u32          g_save_check;      /* the checksum of the save in force */
 static int          g_save_check_known;
@@ -806,8 +809,13 @@ static int write_state(BwModSaveRec *rec, const void *payload, u32 size,
     if (size > 0) {
         memcpy(blob + BW_MOD_STATE_HEADER_SIZE, payload, size);
     }
-    rc = bw_save_write_atomic(path, blob,
-                               BW_MOD_STATE_HEADER_SIZE + (u32)size);
+    /* Keep a complete, synced image until replacement succeeds. If the
+     * destination is locked or the process exits, load can finish the
+     * replacement only for the matching native save. */
+    char pending[BW_MOD_SAVEDATA_PATH_MAX + 9];
+    snprintf(pending, sizeof pending, "%s.pending", path);
+    rc = bw_save_write_atomic(pending, blob, BW_MOD_STATE_HEADER_SIZE + size);
+    if (!rc) rc = bw_plat_replace_file(pending, path);
     free(blob);
     if (rc != 0) {
         if (!rec->store_reported) {
@@ -838,6 +846,37 @@ static int stage(BwModSaveRec *rec, const void *payload, u32 size)
     rec->staged_size = size;
     rec->staged_valid = 1;
     return 0;
+}
+
+/* A previous save may have reached disk without completing the rename.
+ * Do not install an unrelated or malformed file over a good payload. */
+static int recover_state(const char *path)
+{
+    char pending[BW_MOD_SAVEDATA_PATH_MAX + 9];
+    snprintf(pending, sizeof pending, "%s.pending", path);
+    bw_plat_repair(path);
+    bw_plat_repair(pending);
+    errno = 0;
+    long len = file_length(pending);
+    if (len < 0) return errno == ENOENT ? 0 : -1;
+    if (len < BW_MOD_STATE_HEADER_SIZE ||
+        len > BW_MOD_STATE_HEADER_SIZE + BW_MOD_SAVEDATA_MAX_PAYLOAD) return -1;
+    u8 *blob = malloc((size_t)len);
+    if (!blob) return -1;
+    int rc = read_at(pending, blob, (u32)len, 0);
+    if (!rc) {
+        BwModStateHeader h;
+        header_unpack(blob, &h);
+        if (h.magic != BW_MOD_STATE_MAGIC || h.version != BW_MOD_STATE_VERSION ||
+            h.payload_size != (u32)len - BW_MOD_STATE_HEADER_SIZE ||
+            h.payload_crc != bw_mod_savedata_crc(blob + BW_MOD_STATE_HEADER_SIZE, h.payload_size)) {
+            rc = -1;
+        } else if (h.save_check == save_check_in_force() && g_save_check_known) {
+            rc = bw_plat_replace_file(pending, path);
+        }
+    }
+    free(blob);
+    return rc;
 }
 
 /* Forget the payload a save handoff was holding for a mod. */
@@ -923,6 +962,7 @@ void bw_mod_savedata_set_save(const char *name)
         return;
     }
     if (strcmp(g_save_name, name) != 0) {
+        g_save_check_known = 0;
         snprintf(g_save_name, sizeof g_save_name, "%s", name);
         if (bw_mod_rule_save_changed != NULL) {
             bw_mod_rule_save_changed();     /* (another save: the rules' cells are its own) */
@@ -1029,6 +1069,7 @@ void bw_mod_savedata_save_begin(void)
     u32 check;
 
     g_save_pending = 1;
+    g_stage_failed = 0;
 
     /*
      * The port's own save state is read and its checksum taken: the
@@ -1077,10 +1118,16 @@ void bw_mod_savedata_save_start(void)
  * it they are dropped and the old state files stay.  The return value
  * is 0 when every held payload was written, -1 otherwise.
  */
+void bw_mod_savedata_stage_failed(void)
+{
+    if (g_save_pending) g_stage_failed = 1;
+}
+
 int bw_mod_savedata_save_done(int ok, u32 check)
 {
     u32 i;
-    int failed = 0;
+    int failed = g_stage_failed;
+    g_stage_failed = 0;
 
     g_save_pending = 0;
     if (!ok) {
@@ -1149,6 +1196,7 @@ void bw_mod_savedata_reset(void)
         g_mods[i].staged_valid = 0;
     }
     g_mod_count = 0;
+    g_stage_failed = 0;
     g_current = -1;
     g_save_pending = 0;
     g_save_check_known = 0;
@@ -1163,7 +1211,7 @@ void bw_mod_savedata_reset(void)
  * is there and cannot be used (damaged, or written by a newer port, in
  * which case it is moved aside and the mod starts from its defaults).
  * An absent file is 0 bytes: the port writes no empty file at load, so
- * an absent file and an empty one are the same to a mod.
+ * a present file must contain at least a header, even for an empty payload.
  */
 s32 bw_mod_savedata_load(void *buf, u32 size)
 {
@@ -1186,12 +1234,14 @@ s32 bw_mod_savedata_load(void *buf, u32 size)
         }
         return -1;
     }
+    if (recover_state(path) != 0) {
+        report(rec->ns, "failed to recover pending mod data");
+        return -1;
+    }
+    errno = 0;
     len = file_length(path);
     if (len < 0) {
-        return 0;               /* no file: the mod starts from its defaults */
-    }
-    if (len == 0) {
-        return 0;               /* an empty file is nothing, like no file */
+        return errno == ENOENT ? 0 : -1;
     }
     if ((u32)len < BW_MOD_STATE_HEADER_SIZE) {
         damaged(rec, path, "the file is shorter than the header");
@@ -1305,6 +1355,7 @@ int bw_mod_savedata_store(const void *buf, u32 size)
     }
     if (g_save_pending) {
         if (stage(rec, buf, size) != 0) {
+            bw_mod_savedata_stage_failed();
             report(rec->ns, "the payload could not be held; the state was "
                    "not written");
             return -1;
@@ -1334,8 +1385,11 @@ int bw_mod_savedata_clear(void)
         }
         return -1;
     }
+    char pending[BW_MOD_SAVEDATA_PATH_MAX + 9];
+    snprintf(pending, sizeof pending, "%s.pending", path);
+    if (remove(pending) != 0 && errno != ENOENT) return -1;
     if (remove(path) != 0) {
-        if (file_length(path) < 0) {
+        if (errno == ENOENT) {
             drop_staged(rec);
             return 0;       /* there was no state file: the goal holds */
         }

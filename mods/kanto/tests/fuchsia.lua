@@ -23,6 +23,7 @@ local function spawn(spec)
         actor.object = math.max(actor.object, other.object + 1)
     end
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -45,6 +46,7 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash"} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -52,7 +54,9 @@ Mod = {
         Ask = function() asking = true return 123 end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
-        ShowReward = function(id) assert((id == items.tm06 and state.gotTM06) or (id == items.goodRod and state.gotGoodRod)) return true end,
+        ShowReward = function(id)
+            if type(id) == "table" then assert(id.badge == 4) return true end
+            assert((id == items.tm06 and state.gotTM06) or (id == items.goodRod and state.gotGoodRod)) return true end,
         BadgeHas = function(id) return id == 4 and badge or permits[id] or 0 end,
         BadgeSet = function(id)
             assert(id == 4 and badge == 0)
@@ -184,9 +188,9 @@ local function known(move, value)
     emit("move.known", e)
     return e.known
 end
-assert(known(57, 1) == 0 and known(15, 1) == 1)
-for move, badgeIndex in pairs({[19] = 2, [70] = 3}) do
-    local item = move == 19 and items.hm02 or items.hm04
+assert(known(57, 1) == 0 and known(15, 1) == 0)
+for move, badgeIndex in pairs({[15] = 1, [19] = 2, [70] = 3}) do
+    local item = ({[15]=items.hm01, [19]=items.hm02, [70]=items.hm04})[move]
     permits[badgeIndex] = 1
     assert(known(move, 1) == 0)
     permits[badgeIndex], bag[item] = 0, 1

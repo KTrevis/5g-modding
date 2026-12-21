@@ -1,6 +1,7 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local items = require("items")
 local moves = require("field_moves")
 
 -- Zone and origin of each outdoor plan in the Kanto matrix.
@@ -8,34 +9,16 @@ local routes = {
     [12] = {524,256,192}, [13] = {527,192,320},
     [14] = {530,192,352}, [15] = {533,128,352},
 }
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local fisher, camper, rocker = {63,29}, {11,2}, {56,30}
 local keeper, girl, beauty, biker = {30,50}, {31,49}, {84,65}, {62,72}
 
 local function trainer(route, index, kind, name, x, z, dir, range, party, before, after)
     local origin = routes[route]
     x, z = x + origin[2], z + origin[3]
-    local road = Q.map(origin[1])
-    local flag = "beatRoute" .. route .. "Trainer" .. index
-    local function challenge(actor)
-        if state[flag] then Q.say(after) return end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(road:npc(info.object), name, kind[2], party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {zone = origin[1], id = flag, sprite = kind[1], x = x, z = z, dir = dir, talk = challenge}
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    road:onStep(function(e)
-        if state[flag] or Q.active() then return end
-        local distance = (e.x - x) * dx + (e.z - z) * dz
-        if distance < 1 or distance > range or x + dx * distance ~= e.x or z + dz * distance ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = origin[1], id = "beatRoute" .. route .. "Trainer" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after}
 end
 
 -- Species, ability, three moves. Keep the original route parties and levels.
@@ -206,20 +189,11 @@ actors.place {zone = 717, id = "bridge-aide", sprite = 73, x = 4, z = 6, dir = 1
     Q.say("Let a Pokémon hold it. It'll earn experience even when it stays out of battle.")
 end}
 
+local groundItem = require("pickup")
 local function treasure(zone, x, z, flag, item, name, hidden)
-    local function available() return not state[flag] end
-    local function collect(actor)
-        if not Q.player:receiveItem(item) then Q.say("Your Bag is full.") return end
-        state[flag] = true
-        if not hidden then actor:Despawn() end
-        Q.say("You found " .. name .. "!")
-        Q.reward(item, name, hidden and "Hidden item" or "Kanto")
-    end
-    if hidden then
-        Q.map(zone):onInteract(x, z, collect, available)
-    else
-        actors.place {zone = zone, id = flag, sprite = 110, x = x, z = z, dir = 1, when = available, talk = collect}
-    end
+    groundItem(zone, flag, x, z, item, name, {
+        hidden = hidden, location = hidden and "Hidden item" or "Kanto",
+    })
 end
 treasure(524, 272,223, "gotTM16", items.tm16, "TM16 Pay Day")
 treasure(524, 262,286, "route12Iron", 47, "an Iron")

@@ -38,6 +38,9 @@
 #include <time.h>
 
 #include "ui.h"
+#include "badges.h"
+#include "item_show.h"
+#include "regions.h"
 #include "kit.h"
 #include "ui_lang.h"
 #include "dsmem.h"
@@ -1752,32 +1755,40 @@ static const EidosUiRecipe recipe_save = {
 /* Trainer card                                                        */
 /* ------------------------------------------------------------------ */
 
-/* The card runs on a proc of its own (TRCARD_SYS, ov010 code, overlay 111
- * resident) whose work holds a private ProcSys; the screens (ov111, ov110)
- * run on that (docs/unified-view-recipes.md section 9).  Which screen is up
- * is read from the work of the child's top proc, which holds the card's
- * profile in a place of its own: the card (VIEWER_MAIN: front, or back
- * when decoVisible) at 0x28, the badge viewer (VIEWER_ACTOR) in the
- * arguments at 0x108.  A screen that holds it in neither place is the name
- * editor, and the game's own screens show.
- *
- * TrainerCardWork (ov010/trcard_sys.c): childProc 0x08, param 0x18.
- * TrainerCardParam: profile 0x00.  TrainerCardProfile (ov010/
- * field_event_types.h, the card's own data, built from the save when the
- * card opens): badgeMask 0x08 (u16), name 0x0A (u16 x 8), playTime 0x1C
- * (PlayTime *), money 0x20, pokedexCount 0x24, trainerId 0x28 (u16),
- * startYear/Month/Day 0x2F..0x31, clearYear/Month/Day 0x32..0x34, record
- * sums 0x38.. (the back's rows).  ViewerWork (ov111/viewer_types.h):
- * decoVisible 0x3034 (1 on the back), state 0x32C6. */
+/* Use the game declarations with the host's fixed-width scalars. */
+#define GAME_TYPES_H
+#include "../../../aletheia/src/game/arm9/procsys.h"
+#include "../../../aletheia/src/game/ov010/field_event_types.h"
+#include "../../../aletheia/src/game/ov010/trcard_sys_types.h"
+#include "../../../aletheia/src/game/ov111/viewer_types.h"
+#undef GAME_TYPES_H
+#include <stddef.h>
+
+#if UINTPTR_MAX == 0xffffffffu
+_Static_assert(offsetof(ProcSys, current) == 0x08 && offsetof(Proc, work) == 0x14,
+               "Trainer Card process ABI changed");
+_Static_assert(offsetof(TrainerCardWork, childProc) == 0x08 && offsetof(TrainerCardWork, param) == 0x18 &&
+               sizeof(TrainerCardWork) == 0x20 && offsetof(TrainerCardParam, profile) == 0,
+               "Trainer Card work ABI changed");
+_Static_assert(offsetof(TrainerCardProfile, badgeMask) == offsetof(ViewerInfo, rowMask) &&
+               offsetof(TrainerCardProfile, name) == offsetof(ViewerInfo, name) &&
+               offsetof(TrainerCardProfile, playTimeSource) == offsetof(ViewerInfo, playTime) &&
+               offsetof(TrainerCardProfile, signatureBitmap) == offsetof(ViewerInfo, bitmap) &&
+               sizeof(TrainerCardProfile) == sizeof(ViewerInfo) && sizeof(ViewerInfo) == 0x674,
+               "Trainer Card profile no longer matches the viewer");
+_Static_assert(offsetof(ViewerWork, info) == 0x28 && offsetof(ViewerWork, decoVisible) == 0x3034 &&
+               offsetof(ViewerWork, state) == 0x32C6 && offsetof(ViewerTextWork, parent) == 0x108 &&
+               sizeof(ViewerTextWork) == 0x1C8, "Trainer Card viewer ABI changed");
+#endif
+
 enum { CK_NONE = 0, CK_CARD, CK_BADGE, CK_BETWEEN };
 
 typedef struct CardInfo {
-    int   kind;
-    void *work;             /* TrainerCardWork                              */
-    void *prof;             /* TrainerCardProfile                           */
-    void *vw;               /* ViewerWork (kind CK_CARD)                    */
-    int   back;             /* the card shows its back                      */
-    int   stable;           /* the card is not turning                      */
+    int kind;
+    const TrainerCardWork *work;
+    const TrainerCardProfile *prof;
+    int back;                 /* the card shows its back */
+    int stable;               /* the card is not turning */
 } CardInfo;
 
 /* A pointer into the DS main memory (the game's heaps), the only kind the
@@ -1789,54 +1800,39 @@ static int plausible(const void *p)
 
 static int card_read(CardInfo *ci)
 {
-    void *gs, *cur, *work, *child, *ccur, *param, *vw;
-
     memset(ci, 0, sizeof *ci);
-    if (!MN_GAME || !bw_overlay_is_loaded(111)) {
-        return 0;
-    }
-    gs = game_system();
-    cur = gs != NULL ? current_proc(gs) : NULL;
-    if (cur == NULL || (int)rd32(cur, 0x04) != 111 || rd32(cur, 0x08) < 2u) {
-        return 0;
-    }
-    work = rdp(cur, 0x14);
-    if (!plausible(work)) {
-        return 0;
-    }
-    param = rdp(work, 0x18);
-    if (!plausible(param) || !plausible(rdp(param, 0x00))) {
-        return 0;
-    }
+    if (!MN_GAME || !bw_overlay_is_loaded(111)) return 0;
+    void *gs = game_system();
+    const Proc *cur = gs ? current_proc(gs) : NULL;
+    if (!cur || cur->overlayId != 111 || cur->seq < 2) return 0;
+
+    const TrainerCardWork *work = cur->work;
+    if (!plausible(work) || !plausible(work->param) || !plausible(work->param->profile)) return 0;
     ci->work = work;
-    ci->prof = rdp(param, 0x00);
-    child = rdp(work, 0x08);
-    ccur = plausible(child) ? rdp(child, 0x08) : NULL;
-    if (ccur == NULL) {
+    ci->prof = work->param->profile;
+    const Proc *child = plausible(work->childProc) ? work->childProc->current : NULL;
+    if (!plausible(child) || !plausible(child->work)) {
         ci->kind = CK_BETWEEN;
         return 1;
     }
-    /* The screen on top is the one whose work holds the card's profile: the
-     * card keeps it at 0x28 (ViewerWork.info), the badge viewer in the
-     * arguments it was given (ViewerTextWork.parent, 0x108; ViewerArgs.info
-     * first).  Anything else is the name editor or a screen between. */
-    vw = rdp(ccur, 0x14);
-    if (!plausible(vw)) {
-        ci->kind = CK_BETWEEN;
-        return 1;
-    }
-    if (rdp(vw, 0x28) == ci->prof) {
+
+    /* TRCARD_SYS passes its parameter block to both viewers and a separate
+     * save pointer to the editor. Only the badge viewer loads a child overlay. */
+    if (child->procWork != work->param) return 0;
+    if (child->overlayId == UINT32_MAX) {
+        const ViewerWork *viewer = child->work;
+        if ((const void *)viewer->info != ci->prof) return 0;
         ci->kind = CK_CARD;
-        ci->vw = vw;
-        ci->back = rd32(vw, 0x3034) != 0u;
-        ci->stable = rd8(vw, 0x32C6) == 0u || rd8(vw, 0x32C6) == 5u;
+        ci->back = viewer->decoVisible != 0;
+        ci->stable = viewer->state == 0 || viewer->state == 5;
         return 1;
     }
-    if (plausible(rdp(vw, 0x108)) && rdp(rdp(vw, 0x108), 0x00) == ci->prof) {
+    const ViewerTextWork *badges = child->work;
+    if (plausible(badges->parent) && (const void *)badges->parent->info == ci->prof) {
         ci->kind = CK_BADGE;
         return 1;
     }
-    return 0;                   /* the name editor: the game's own screens */
+    return 0;
 }
 
 static int card_match(void)
@@ -1862,7 +1858,7 @@ typedef struct Silhouette {
     u8 *mask;               /* w * h: 0 none, 1 fill, 2 outline             */
 } Silhouette;
 
-static Silhouette g_sil[8];
+static Silhouette g_sil[BW_REGION_BADGES];
 static int g_sil_n = -1;    /* -1 not tried, else the count found          */
 
 static const u8 *arc_member_alloc(const char *path, u32 member, u32 *size)
@@ -1984,7 +1980,7 @@ static void sil_load(void)
                 }
             }
             (void)edge;
-            if (area > 120 && found < 8) {
+            if (area > 120 && found < BW_REGION_BADGES) {
                 Silhouette *s = &g_sil[found];
                 int sx, sy, lab = ncomp;
 
@@ -2012,9 +2008,9 @@ static void sil_load(void)
     if (debug_on()) {
         fprintf(stderr, "ui: silhouettes found %d components %d\n", found, ncomp);
     }
-    if (found == 8) {
-        qsort(g_sil, 8, sizeof g_sil[0], sil_cmp);
-        g_sil_n = 8;
+    if (found == BW_REGION_BADGES) {
+        qsort(g_sil, BW_REGION_BADGES, sizeof g_sil[0], sil_cmp);
+        g_sil_n = BW_REGION_BADGES;
     } else {
         for (x = 0; x < found; x++) {
             free(g_sil[x].mask);
@@ -2217,7 +2213,10 @@ typedef struct CardState {
 } CardState;
 
 static CardState g_card;
-static void *g_card_work;
+extern const char *bw_current_region_key(void) MN_WEAK;
+extern u32 bw_cartridge_badges(void) MN_WEAK;
+static int g_card_region = -1;
+static const TrainerCardWork *g_card_work;
 
 /* The card's turn: the frame a turn was asked (0: none), the frame the game
  * showed the other face, and the face shown. */
@@ -2238,6 +2237,7 @@ static void card_reset(void)
     g_turn_differs = 0;
     memset(&g_card, 0, sizeof g_card);
     g_card_work = NULL;
+    g_card_region = -1;
     pend_clear();
 }
 
@@ -2361,15 +2361,15 @@ typedef struct BackRow { const char *label; char value[32]; } BackRow;
 
 static int back_rows(const CardInfo *ci, BackRow *rows)
 {
-    void *p = ci->prof;
+    const TrainerCardProfile *p = ci->prof;
     int n = 0;
-    u32 flags = rd32(p, 0x68);
-    void *pt = rdp(p, 0x1C);
-    static const u32 rec[7] = { 0x38, 0x3C, 0x40, 0x44, 0x4C, 0x50, 0x54 };
+    void *pt = p->playTimeSource;
+    const u32 rec[] = { p->recordSum0, p->recordSum1, p->recordSum2, p->recordSum3,
+                        p->recordSum4, p->recordSum5, p->recordSum6 };
     int i;
 
     rows[n].label = bank_label(5, "ID No.");
-    snprintf(rows[n++].value, sizeof rows[0].value, "%05u", rd16(p, 0x28));
+    snprintf(rows[n++].value, sizeof rows[0].value, "%05u", p->trainerId);
     rows[n].label = bank_label(6, "TIME");
     if (pt != NULL && PLAYTIME_GetHours != NULL) {
         snprintf(rows[n].value, sizeof rows[0].value, "%u:%02u", (unsigned)PLAYTIME_GetHours(pt),
@@ -2379,40 +2379,40 @@ static int back_rows(const CardInfo *ci, BackRow *rows)
     }
     n++;
     rows[n].label = bank_label(7, "ADVENTURE STARTED");
-    snprintf(rows[n++].value, sizeof rows[0].value, "%u/%u/%u", rd8(p, 0x30), rd8(p, 0x31),
-             2000u + rd8(p, 0x2F));
+    snprintf(rows[n++].value, sizeof rows[0].value, "%u/%u/%u", p->startMonth, p->startDay,
+             2000u + p->startYear);
     rows[n].label = bank_label(8, "HALL OF FAME DEBUT");
-    if (rd8(p, 0x33) != 0u) {
-        snprintf(rows[n++].value, sizeof rows[0].value, "%u/%u/%u", rd8(p, 0x33), rd8(p, 0x34),
-                 2000u + rd8(p, 0x32));
+    if (p->clearMonth != 0u) {
+        snprintf(rows[n++].value, sizeof rows[0].value, "%u/%u/%u", p->clearMonth, p->clearDay,
+                 2000u + p->clearYear);
     } else {
         snprintf(rows[n++].value, sizeof rows[0].value, "---");
     }
     for (i = 0; i < 7; i++) {
         rows[n].label = bank_label(9u + (u32)i, "");
-        snprintf(rows[n++].value, sizeof rows[0].value, "%u", rd32(p, rec[i]));
+        snprintf(rows[n++].value, sizeof rows[0].value, "%u", rec[i]);
     }
     rows[n].label = bank_label(16, "");
-    snprintf(rows[n++].value, sizeof rows[0].value, "%u", rd32(p, 0x58));
-    if (flags & 1u) {
+    snprintf(rows[n++].value, sizeof rows[0].value, "%u", p->passByCount);
+    if (p->isGameCleared) {
         rows[n].label = bank_label(17, "");
-        snprintf(rows[n++].value, sizeof rows[0].value, "%u", rd16(p, 0x5C));
+        snprintf(rows[n++].value, sizeof rows[0].value, "%u", p->recordSum7);
     }
-    if (flags & 2u) {
+    if (p->hasBattleRecord) {
         rows[n].label = bank_label(18, "");
-        snprintf(rows[n++].value, sizeof rows[0].value, "%u", rd16(p, 0x5E));
+        snprintf(rows[n++].value, sizeof rows[0].value, "%u", p->visitedSpotCount);
     }
-    if (flags & 4u) {
+    if (p->hasRecordSum8) {
         rows[n].label = bank_label(19, "");
-        snprintf(rows[n++].value, sizeof rows[0].value, "%u", rd16(p, 0x60));
+        snprintf(rows[n++].value, sizeof rows[0].value, "%u", p->recordSum8);
     }
-    if (flags & 8u) {
+    if (p->hasRecordFlag78) {
         rows[n].label = bank_label(20, "");
-        snprintf(rows[n++].value, sizeof rows[0].value, "%u", rd16(p, 0x62));
+        snprintf(rows[n++].value, sizeof rows[0].value, "%u", p->badgeExtraCount);
     }
-    if (flags & 16u) {
+    if (p->hasRecordFlag79) {
         rows[n].label = bank_label(21, "");
-        snprintf(rows[n++].value, sizeof rows[0].value, "%u", rd16(p, 0x64));
+        snprintf(rows[n++].value, sizeof rows[0].value, "%u", p->recordTopValue);
     }
     return n;
 }
@@ -2423,12 +2423,19 @@ static int back_rows(const CardInfo *ci, BackRow *rows)
  * composed once from its cell (the viewer's characters, cells and palette). */
 #define BADGE_W 40
 #define BADGE_H 64
-static u8 g_badge_px[8][BADGE_W * BADGE_H * 4];
-static UiImage g_badge_im[8];
+static u8 g_badge_px[BW_REGION_BADGES][BADGE_W * BADGE_H * 4];
+static UiImage g_badge_im[BW_REGION_BADGES];
 static int g_badge_ok = -1;        /* -1 not tried, 0 failed, 1 loaded */
 
+extern const char *bw_lang_gamecode(void) MN_WEAK;
 static void badge_load(void)
 {
+    /* Overlay 111 uses member 50 in Black and 49 in White. */
+    const char *code = bw_lang_gamecode ? bw_lang_gamecode() : NULL;
+    u32 length = 0;
+    const u8 *model = arc_member_alloc("a/0/4/0", code && code[2] == 'A' ? 49 : 50, &length);
+    ui_native_portraits(model, length);
+    free((void *)model);
     u32 cs = 0, es = 0, ps = 0;
     const u8 *chr = arc_member_alloc("a/0/4/0", 27, &cs);
     const u8 *cer = arc_member_alloc("a/0/4/0", 45, &es);
@@ -2443,8 +2450,8 @@ static void badge_load(void)
     memset(g_badge_px, 0, sizeof g_badge_px);
     if (chr != NULL && cer != NULL && clr != NULL && (have_g = g2d_ncgr_parse(&ncgr, chr, cs) == 0) != 0 &&
         (have_e = g2d_ncer_parse(&ncer, cer, es) == 0) != 0 && g2d_palette_append_nclr(&pal, clr, ps) == 0 &&
-        ncer.num_cells >= 8) {
-        for (b = 0; b < 8; b++) {
+        ncer.num_cells >= BW_REGION_BADGES) {
+        for (b = 0; b < BW_REGION_BADGES; b++) {
             const G2dCell *cell = &ncer.cells[b];
             int o, x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999;
 
@@ -2535,9 +2542,9 @@ static int badge_width(int b)
  * (CASE_TALL), their small shapes otherwise. */
 #define CASE_TALL 68
 
-static void card_case_tall(EidosUiCtx *c, int x, int cy, int w, u16 mask)
+static void card_case_tall(EidosUiCtx *c, int x, int cy, int w, u16 mask, const char *key)
 {
-    int cw = (w - 8) / 8, cx0 = x + 4 + ((w - 8) - cw * 8) / 2, slot;
+    int cw = (w - 8) / BW_REGION_BADGES, cx0 = x + 4 + ((w - 8) - cw * BW_REGION_BADGES) / 2, slot;
 
     {
         int fx = x, fy = cy, fw = w, fh = CASE_TALL;
@@ -2546,21 +2553,38 @@ static void card_case_tall(EidosUiCtx *c, int x, int cy, int w, u16 mask)
             ui_panel(c, x, cy, w, CASE_TALL, CUT_DEF, 5, 0x03140Fu, 0x0A4636u, 255);
         }
     }
-    for (slot = 0; slot < 8; slot++) {
+    for (slot = 0; slot < BW_REGION_BADGES; slot++) {
         int earned = (mask >> slot) & 1;
-
+        const UiImage *im = ui_case_badge(key, slot, earned);
+        int center = cx0 + slot*cw + cw/2;
+        const UiImage *face = (im || !key) ? ui_case_portrait(key, slot, earned) : NULL;
+        if (face) {
+            ui_panel(c, center-17, cy+4, 34, 34, 3, 1, 0x08261Eu,
+                     earned ? UI_CARD : 0x185646u, 255);
+            ui_image(c, center-face->w/2, cy+6, face, 1);
+            if (im || (earned && g_badge_im[slot].rgba)) {
+                ui_well_icon(c, center-14, cy+38, im ? im : &g_badge_im[slot]);
+            } else if (g_sil_n == BW_REGION_BADGES) {
+                sil_draw(c, slot, center-12, cy+40, 24, 24, 0x104032u, 0x185646u);
+            }
+            continue;
+        }
+        if (im) {
+            ui_image(c, center-im->w/2, cy+(CASE_TALL-im->h)/2, im, 1);
+            continue;
+        }
         if (earned && g_badge_im[slot].rgba != NULL) {
             ui_image(c, cx0 + slot * cw + (cw - badge_width(slot)) / 2, cy + (CASE_TALL - g_badge_im[slot].h) / 2,
                      &g_badge_im[slot], 1);
-        } else if (g_sil_n == 8) {
+        } else if (g_sil_n == BW_REGION_BADGES) {
             sil_draw(c, slot, cx0 + slot * cw + 2, cy + 6, cw - 4, CASE_TALL - 12, 0x104032u, 0x185646u);
         }
     }
 }
 
-static void card_case(EidosUiCtx *c, int x, int cy, int w, u16 mask)
+static void card_case(EidosUiCtx *c, int x, int cy, int w, u16 mask, const char *key)
 {
-    int cw = (w - 8) / 8, cx0 = x + 4 + ((w - 8) - cw * 8) / 2, slot;
+    int cw = (w - 8) / BW_REGION_BADGES, cx0 = x + 4 + ((w - 8) - cw * BW_REGION_BADGES) / 2, slot;
 
     {
         int fx = x, fy = cy, fw = w, fh = 36;
@@ -2569,10 +2593,15 @@ static void card_case(EidosUiCtx *c, int x, int cy, int w, u16 mask)
             ui_panel(c, x, cy, w, 36, CUT_DEF, 5, 0x03140Fu, 0x0A4636u, 255);
         }
     }
-    for (slot = 0; slot < 8; slot++) {
+    for (slot = 0; slot < BW_REGION_BADGES; slot++) {
         int earned = (mask >> slot) & 1;
+        const UiImage *im = ui_case_badge(key, slot, earned);
+        if (im) {
+            ui_image(c, cx0 + slot * cw + (cw - im->w) / 2, cy + (36 - im->h) / 2, im, 1);
+            continue;
+        }
 
-        if (g_sil_n == 8) {
+        if (g_sil_n == BW_REGION_BADGES) {
             sil_draw(c, slot, cx0 + slot * cw + 2, cy + 3, cw - 4, 30,
                      earned ? UI_CARD : 0x104032u, earned ? UI_CARD_L : 0x185646u);
         } else {
@@ -2589,16 +2618,18 @@ extern void *GAME_DATA_GetTrainerCardSign(void *gameData) __attribute__((weak));
 extern u8    TRCARD_SIGN_GetSeenBefore(const void *sign) __attribute__((weak));
 extern u32   CURSOR_MOVE_GetTableKind(u32 x) __attribute__((weak));
 
+static int region_hint(EidosUiCtx *c, int x, int y, int width, const char *label, int desktop);
+
 static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     CardInfo ci;
     Modal m;
     EidosUiRect hr;
     char buf[64], name[40];
-    const char *pairs[6];
+    const char *pairs[8];
     int x, w, i, rows_w, hint, compact;
     const u16 *nm;
-    int back_face, flip_w, tall_case;
+    int back_face, flip_w, tall_case, region_click = 0;
     char card_app[8] = "card0";
     EidosUiRect flip_clip;
 
@@ -2625,14 +2656,27 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             int q;
 
             gen = eidos_ui_data_generation();
-            for (q = 0; q < 8; q++) {
+            for (q = 0; q < BW_REGION_BADGES; q++) {
                 free(g_sil[q].mask);
                 g_sil[q].mask = NULL;
             }
             g_sil_n = -1;
         }
     }
-    if (g_sil_n < 0) {
+    int count;
+    const BwMapRegion *maps = ui_region_registry(&count);
+    if (count && (g_card_region < 0 || g_card_region >= count)) {
+        const char *current = bw_current_region_key ? bw_current_region_key() : NULL;
+        g_card_region = 0;
+        for (int j = 0; j < count; ++j) {
+            if (current && !strcmp(current, maps[j].key))
+                g_card_region = j;
+        }
+    }
+    const BwMapRegion *page = count ? &maps[g_card_region] : NULL;
+    const char *key = page && !page->native ? page->key : NULL;
+    int regional = ui_case_badge(key, 0, 0) != NULL;
+    if (!regional && g_sil_n < 0) {
         sil_load();
     }
 
@@ -2669,11 +2713,11 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             g_badge_ok = -1;
         }
     }
-    if (g_badge_ok < 0) {
+    if (!regional && g_badge_ok < 0) {
         badge_load();
     }
     /* the badges at their own size when the window has the room */
-    tall_case = !compact && g_badge_ok == 1 && c->canvas->h - ui_bar_h(c) - 8 >= m.h + (CASE_TALL - 36);
+    tall_case = !compact && (regional || g_badge_ok == 1) && c->canvas->h - ui_bar_h(c) - 8 >= m.h + (CASE_TALL - 36);
     if (tall_case) {
         m.h += CASE_TALL - 36;
         m.y -= (CASE_TALL - 36) / 2;
@@ -2700,7 +2744,7 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
     {
         /* the card's stage (TrainerCardProfile.starCount, 0 to 5) */
-        int stars = ci.prof != NULL ? ((const u8 *)ci.prof)[0x03] : 0;
+        int stars = ci.prof != NULL ? ci.prof->starCount : 0;
 
         card_app[4] = (char)('0' + (stars > 5 ? 5 : stars));
     }
@@ -2725,13 +2769,26 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         }
     }
 
-    nm = (const u16 *)((const u8 *)ci.prof + 0x0A);
+    nm = ci.prof->name;
     units_utf8(nm, 8, name, (int)sizeof name);
 
     if (!back_face) {
-        void *pt = rdp(ci.prof, 0x1C);
+        void *pt = ci.prof->playTimeSource;
         int cy = m.y + 32, rw = m.w - 112, picx = m.x + m.w - 96, picy = m.y + 43;
-        u16 mask = (u16)rd16(ci.prof, 0x08);
+        u16 mask = ci.prof->badgeMask;
+        if (page && page->badges != 0xffff) mask = page->badges;
+        else if (page && bw_cartridge_badges) mask = (u16)bw_cartridge_badges();
+        if (page && !compact) {
+            int tw = ui_text_w(page->label, UI_FONT_LARGE);
+            int top = m.y + m.h - 8 - (tall_case ? CASE_TALL : 36) - 19;
+            if (count > 1) {
+                int width = tw + 56;
+                region_click = region_hint(c, m.x + (m.w-width)/2, top, width, page->label, 1);
+            } else {
+                ui_text(c, m.x + (m.w-tw)/2, top + ui_text_y(16, UI_FONT_LARGE),
+                        page->label, UI_WHITE, UI_CARD_D, UI_FONT_LARGE, 1);
+            }
+        }
         {
             int ax = 0, ay = 0, aw = 0, ah = 0;
 
@@ -2745,7 +2802,7 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         {
             /* six rows with the nature (the card itself, not the badge
              * viewer), a little closer; else the five */
-            int six = ci.vw != NULL, rh = six ? 16 : 19, step = six ? 18 : 21;
+            int six = ci.kind == CK_CARD, rh = six ? 16 : 19, step = six ? 18 : 21;
             char nat[48];
 
             card_row(c, x, cy, rw, rh, bank_label(0, "NAME"), name, 0);
@@ -2753,14 +2810,14 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             if (six) {
                 /* the game's own row: its label (message 2), the nature's
                  * name (message 0x1F + ViewerInfo.listIndex) */
-                snprintf(nat, sizeof nat, "%s", game_text(2, 0xBB, 0x1Fu + (rd32(ci.prof, 0x48) % 25u), NULL));
+                snprintf(nat, sizeof nat, "%s", game_text(2, 0xBB, 0x1Fu + (ci.prof->signatureColor % 25u), NULL));
                 card_row(c, x, cy, rw, rh, bank_label(2, "NATURE"), nat, 0);
                 cy += step;
             }
-            snprintf(buf, sizeof buf, "%05u", rd16(ci.prof, 0x28));
+            snprintf(buf, sizeof buf, "%05u", ci.prof->trainerId);
             card_row(c, x, cy, rw, rh, bank_label(5, "ID No."), buf, 0);
             cy += step;
-            snprintf(buf, sizeof buf, "%u", rd32(ci.prof, 0x24));
+            snprintf(buf, sizeof buf, "%u", ci.prof->pokedexCount);
             card_row(c, x, cy, rw, rh, bank_label(3, "POK\xC3\x89" "DEX"), buf, 0);
             cy += step;
             if (pt != NULL && PLAYTIME_GetHours != NULL) {
@@ -2771,7 +2828,7 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             }
             card_row(c, x, cy, rw, rh, bank_label(6, "TIME"), buf, 0);
             cy += step;
-            snprintf(buf, sizeof buf, "%u", rd32(ci.prof, 0x20));
+            snprintf(buf, sizeof buf, "%u", ci.prof->money);
             card_row(c, x, cy, rw, rh, bank_label(4, "MONEY"), buf, 1);
         }
 
@@ -2789,7 +2846,7 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
              * greeting): TrainerCardProfile byte 4 bit 1, the sex the card's
              * screen picks (ov111 VIEWER_MAIN_LoadBgResources) */
             if (ci.prof != NULL) {
-                sex = (((const u8 *)ci.prof)[4] >> 1) & 1;
+                sex = ci.prof->outfitVariant;
             }
             if (PIC_STALE(sex)) {
                 pic_load(sex);
@@ -2798,7 +2855,7 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 ui_image(c, picx, picy, &g_pic_im, 1);
             }
         }
-        if (ci.vw != NULL) {
+        if (ci.kind == CK_CARD) {
             /* the trainer's class over the picture, as the card's own code
              * picks it (ov111 VIEWER_TEXT_DrawTable: bank 0xBF, the row of
              * the outfit once the card has been signed in a link, else 0) */
@@ -2809,7 +2866,7 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
             if (sign != NULL && TRCARD_SIGN_GetSeenBefore != NULL && TRCARD_SIGN_GetSeenBefore(sign) &&
                 CURSOR_MOVE_GetTableKind != NULL) {
-                row = CURSOR_MOVE_GetTableKind(((const u8 *)ci.prof)[0x06]);
+                row = CURSOR_MOVE_GetTableKind(ci.prof->outfit);
             }
             cls = game_text(2, 0xBF, row, NULL);
             if (cls[0] != '\0') {
@@ -2820,9 +2877,9 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
         /* the badge case (a short canvas leaves it out) */
         if (tall_case) {
-            card_case_tall(c, m.x + 8, m.y + m.h - 8 - CASE_TALL, w, mask);
+            card_case_tall(c, m.x + 8, m.y + m.h - 8 - CASE_TALL, w, mask, key);
         } else if (!compact) {
-            card_case(c, m.x + 8, m.y + m.h - 44, w, mask);
+            card_case(c, m.x + 8, m.y + m.h - 44, w, mask, key);
         }
     } else {
         BackRow rows[CARD_ROW_MAX];
@@ -2858,7 +2915,17 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     /* the footer */
     pairs[0] = "A"; pairs[1] = "Flip";
     pairs[2] = "B"; pairs[3] = "Back";
-    hint = hint_bar(c, in, pairs, 2);
+    int switchable = !back_face && !compact && count > 1;
+    pairs[4] = "L"; pairs[5] = "Prev. region";
+    pairs[6] = "R"; pairs[7] = "Next region";
+    hint = hint_bar(c, in, pairs, switchable ? 4 : 2);
+    if (switchable) {
+        u32 edge = eidos_ui_keys_pressed();
+        eidos_ui_take_keys(BW_KEY_L | BW_KEY_R);
+        int prev = region_click < 0 || hint == 2 || (edge & BW_KEY_L);
+        int next = region_click > 0 || hint == 3 || (edge & BW_KEY_R);
+        g_card_region = (g_card_region + count + next - prev) % count;
+    }
     if (hint == 0) {
         card_flip(&ci, in);
     } else if (hint == 1) {
@@ -5882,6 +5949,18 @@ static const EidosUiRecipe recipe_survey = {
  * no town is picked, so no Fly), hoverTown 0x134.  The lower screen's bar:
  * zoom (177, 179), back (243, 179).
  */
+/* Use the overlay's actual structure declarations with the host's fixed
+ * width scalars. The game SDK has its own typedefs for those scalars. */
+#define GAME_TYPES_H
+#include "../../../aletheia/src/game/ov072/townmap_types.h"
+#undef GAME_TYPES_H
+#include <stddef.h>
+#if UINTPTR_MAX == 0xffffffffu
+_Static_assert(offsetof(TownMapWork, cursor) == 0x38 && offsetof(TownMapWork, map) == 0x50 &&
+               offsetof(TownMapWork, scroll) == 0x78 && offsetof(TownMapWork, args) == 0x130 &&
+               offsetof(TownMapWork, hoverTown) == 0x134 && sizeof(TownMapWork) == 0x144,
+               "Town Map ABI changed");
+#endif
 #define TM_OVERLAY 72
 #define TM_MAP_H   168          /* the map above the game's bar           */
 
@@ -5894,11 +5973,37 @@ static const EidosUiRecipe recipe_survey = {
  */
 static u8 *g_tm_px;
 
-static const u8 *townmap_picture(const u8 *w)
+/* Map pointer motion to the native cursor, never to a confirmation. The
+ * overlay still resolves every hit, animates the label and handles taps. */
+extern void ov072_TOWNMAP_CursorSetPos(void *, const int *) MN_WEAK;
+extern void UI_SetInputMode(u32) MN_WEAK;
+
+static void townmap_move(void *arg)
+{
+    TownMapWork *w = app_work(TM_OVERLAY);
+    if (!w || !ov072_TOWNMAP_CursorSetPos || !UI_SetInputMode) return;
+    int point[] = {(int)((uintptr_t)arg & 255), (int)((uintptr_t)arg >> 8)};
+    UI_SetInputMode(0);
+    ov072_TOWNMAP_CursorSetPos(&w->cursor, point);
+}
+
+void ui_townmap_hover(int x, int y)
+{
+    static int last_x = -1, last_y = -1;
+    if (x == last_x && y == last_y) return;
+    last_x = x;
+    last_y = y;
+    if ((unsigned)x >= 256 || (unsigned)y >= TM_MAP_H || !app_work(TM_OVERLAY)) return;
+    eidos_ui_game_call(townmap_move, (void *)(uintptr_t)((y << 8) | x));
+}
+
+static const u8 *townmap_picture(const TownMapWork *w)
 {
     static const UiSheet sheet = { "a/0/8/5", 8, 2, 12, 19 };
-    const UiImage *map = ui_town_map();
-    const u8 *gfx = (const u8 *)rdp(w, 0x00);
+    /* MapInit tags its regional table. Keep the native sprites, label,
+     * zoom, scroll, selection window and hit testing on either background. */
+    const UiImage *map = w->map.pad04 ? ui_region_map() : ui_town_map();
+    const TownMapGfx *gfx = w->gfx;
 
     if (map == NULL || gfx == NULL || !ui_dsmap_ready()) {
         return NULL;
@@ -5906,13 +6011,13 @@ static const u8 *townmap_picture(const u8 *w)
     if (g_tm_px == NULL && (g_tm_px = (u8 *)malloc((size_t)256 * TM_MAP_H * 4u)) == NULL) {
         return NULL;
     }
-    ui_dsmap_ground(g_tm_px, 256, TM_MAP_H, map, (s32)rd32(w, 0x78 + 0x14), (int)rd32(w, 0x78 + 0x20), (int)rd32(w, 0x78 + 0x24));
-    ui_dsmap_unit(g_tm_px, 256, TM_MAP_H, rdp(gfx, 0x04), rd32(gfx, 0x1C), &sheet, 1, 3);
+    ui_dsmap_ground(g_tm_px, 256, TM_MAP_H, map, w->scroll.scale, w->scroll.pos.x, w->scroll.pos.y);
+    ui_dsmap_unit(g_tm_px, 256, TM_MAP_H, gfx->sprites.unit, gfx->sprites.cellId, &sheet, 1, 3);
     /* (the label: its plate at 0x10 shows; at 0x18 it still opens, without words) */
-    if (ui_dsmap_shows(rdp(w, 0xD4 + 0x10)) && rd32(w, 0xD4 + 0x18) == 0u) {
-        ui_dsmap_words(g_tm_px, 256, TM_MAP_H, rdp(w, 0xD4), 0, 4);
+    if (ui_dsmap_shows(w->label.marker) && w->label.animating == 0u) {
+        ui_dsmap_words(g_tm_px, 256, TM_MAP_H, w->label.box.win, 0, 4);
     }
-    ui_dsmap_unit(g_tm_px, 256, TM_MAP_H, rdp(gfx, 0x04), rd32(gfx, 0x1C), &sheet, 0, 0);
+    ui_dsmap_unit(g_tm_px, 256, TM_MAP_H, gfx->sprites.unit, gfx->sprites.cellId, &sheet, 0, 0);
     return g_tm_px;
 }
 
@@ -5921,16 +6026,59 @@ static int townmap_match(void)
     return app_work(TM_OVERLAY) != NULL;
 }
 
-static int town_region = -1;
+
+/* Keep the region controls outside the map's hit area on both layouts. */
+static int region_hint(EidosUiCtx *c, int x, int y, int width, const char *label, int desktop)
+{
+    /* TOWNMAP_Create loads member zero of a/0/2/3 for the map title. */
+    const int font = UI_FONT_LARGE;
+    int tw = ui_text_w(label, font);
+    EidosUiRect saved;
+    ui_push(c, 0, 0, &saved);
+    ui_clip(c, x + 21, y, width - 42, 16);
+    ui_text(c, x + (width - tw) / 2, y + ui_text_y(16, font), label, desktop ? IN_TITLE : UI_WHITE, desktop ? IN_SHADOW : -1, font, 1);
+    ui_pop(c, 0, 0, &saved);
+    for (int right = 0; right < 2; ++right) {
+        int k = right ? x + width - 14 : x;
+        const char *key = right ? "R" : "L";
+        ui_fill(c, k + 1, y, 12, 16, UI_WHITE, 255);
+        ui_fill(c, k, y + 1, 14, 14, UI_WHITE, 255);
+        ui_text(c, k + (14 - ui_text_w(key, font))/2,
+                y + ui_text_y(16, font), key, 0, -1, font, 1);
+        for (int i = 0; i < 4; ++i)
+            ui_fill(c, right ? k - 3 - i : k + 16 + i, y + 7 - i, 1, 1 + 2*i,
+                    desktop ? UI_CYAN : UI_WHITE, 255);
+        if (desktop && (eidos_ui_hit((EidosUiRect){k - 3, y, 20, 16}) & EIDOS_UI_CLICK))
+            return right ? 1 : -1;
+    }
+    return 0;
+}
+
+/* The free strip between the Fly prompt and the zoom button is 10 tiles.
+ * Convert the shared hint to the native text layer's 4-bit tile format. */
+void ui_region_hint_tiles(u8 *tiles, const char *label)
+{
+    static u8 rgba[80*16*4];
+    EidosUiCanvas canvas = {80, 16, 1, rgba, 0};
+    EidosUiCtx c = {.canvas=&canvas, .clip={0,0,80,16}, .bar_top=-1};
+    memset(rgba, 0, sizeof rgba);
+    region_hint(&c, 0, 0, 80, label, 0);
+    for (int y = 0; y < 16; ++y) {
+        for (int x = 0; x < 80; x += 2) {
+            const u8 *p = rgba + (80*y + x)*4;
+            int offset = ((y/8)*10 + x/8)*32 + (y%8)*4 + (x%8)/2;
+            tiles[offset] = (p[0] > 127 ? 15 : 0) | (p[4] > 127 ? 240 : 0);
+        }
+    }
+}
 
 static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
-    static const char *const hints[] = { "A", "Fly", "B", "Back" };
-    static const u32 keys[] = { BW_KEY_A, BW_KEY_B };
-    static const char *const hints_view[] = { "B", "Back" };
-    static const u32 keys_view[] = { BW_KEY_B };
-    const u8 *w = (const u8 *)app_work(TM_OVERLAY);
-    const u8 *args, *map;
+    static const char *const hints[] = { "A", "Fly", "B", "Back", "L", "Prev. region", "R", "Next region" };
+    static const u32 keys[] = { BW_KEY_A, BW_KEY_B, BW_KEY_L, BW_KEY_R };
+    const TownMapWork *w = app_work(TM_OVERLAY);
+    const TownMapArgs *args;
+    const u8 *map;
     int pick;
     int cw = c->canvas->w, ch = c->canvas->h;
     int mapw = 256 * 3 / 4, maph = TM_MAP_H * 3 / 4;
@@ -5944,18 +6092,9 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     if (w == NULL) {
         return;
     }
-    args = (const u8 *)rdp(w, 0x130);
-    pick = args == NULL || rd32(args, 0) != 1;      /* a town is picked (Fly); the Town Map item only shows */
-    const UiImage *region = pick ? NULL : ui_kanto_map();
-    int px, py;
-    const char *here = region ? ui_kanto_here(&px, &py) : NULL;
-    if (town_region < 0) town_region = here != NULL;
-    if (region) {
-        if (eidos_ui_keys_pressed() & (BW_KEY_L | BW_KEY_R)) town_region ^= 1;
-        eidos_ui_take_keys(BW_KEY_L | BW_KEY_R);
-    }
-    int kanto = region && town_region;
-    info = win_bmp_of(rdp(w, 0xB0));
+    args = w->args;
+    pick = args == NULL || args->mode != 1;      /* a town is picked (Fly); the Town Map item only shows */
+    info = win_bmp_of(w->selection.box.win);
     ui_letters(NULL, info, 0, 0, 0, 0, &iw, &ih);
     left_h = maph + 4 + 4 + 24;
     right_h = ih + 16;
@@ -5964,10 +6103,10 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     my = (ch - 17 - mh) / 2;
     if (my < 2) my = 2;
     g_in_app = "townmap";
-    in_window(c, mx, my, mw, mh, win_bmp_of(rdp(w, 0xC4)));
+    in_window(c, mx, my, mw, mh, win_bmp_of(w->panel.win));
     /* the game's map */
     ui_panel(c, mx + 10, my + IN_HEAD, mapw + 4, maph + 4, UI_CUT_TL | UI_CUT_BR, 4, UI_BODY2, UI_EDGE, 255);
-    map = kanto ? region->rgba : townmap_picture(w);
+    map = townmap_picture(w);
     if (map != NULL) {
         int dx, dy;
 
@@ -5980,35 +6119,28 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
         }
     }
     r.x = mx + 12; r.y = my + IN_HEAD + 2; r.w = mapw; r.h = maph;
-    if (kanto && here) {
-        ui_map_highlight(c, r.x + px * 3 / 4, r.y + py * 3 / 4, 1, 1,
-                         strncmp(here, "Route ", 6) == 0);
-    }
-    if (!kanto && eidos_ui_held() && (eidos_ui_hit(r) & EIDOS_UI_HOVER)) {
+    if (eidos_ui_hit(r) & EIDOS_UI_HOVER) {
         int px, py;
 
         if (eidos_ui_mouse_pos(&px, &py)) {
-            eidos_ui_tap((px - r.x) * 4 / 3, (py - r.y) * 4 / 3, 2);
+            int x = (px - r.x) * 4 / 3, y = (py - r.y) * 4 / 3;
+            if (eidos_ui_held()) eidos_ui_tap(x, y, 2);
+            else if (!in->mouse.touch) ui_townmap_hover(x, y);
         }
     }
     /* Fly, Zoom and Back under the map */
     y = my + IN_HEAD + maph + 8;
     {
-        int n = pick || region ? 3 : 2, tw = (mapw + 4 - 4 * (n - 1)) / n, x = mx + 10;
+        int n = pick ? 3 : 2, tw = (mapw + 4 - 4 * (n - 1)) / n, x = mx + 10;
 
         if (pick) {
-            if (in_tile_words(c, x, y, tw, 24, NULL, ui_tr("Fly"), rdp(w, 0x134) != NULL && eidos_ui_keys_lit(), 0)
+            if (in_tile_words(c, x, y, tw, 24, NULL, ui_tr("Fly"), w->hoverTown != NULL && eidos_ui_keys_lit(), 0)
                 & EIDOS_UI_CLICK) {
                 eidos_ui_press(BW_KEY_A, 2);
             }
             x += tw + 4;
         }
-        if (region) {
-            if (in_tile_words(c, x, y, tw, 24, NULL, kanto ? "Unova" : "Kanto", 0, 0) & EIDOS_UI_CLICK)
-                town_region ^= 1;
-            x += tw + 4;
-        }
-        if (!kanto && (in_tile_words(c, x, y, tw, 24, NULL, ui_tr("Zoom"), 0, 0) & EIDOS_UI_CLICK)) {
+        if (in_tile_words(c, x, y, tw, 24, NULL, ui_tr("Zoom"), 0, 0) & EIDOS_UI_CLICK) {
             eidos_ui_tap(177, 179, 3);
         }
         if (in_tile_words(c, x + tw + 4, y, tw, 24, NULL, ui_tr("Back"), 0, 0) & EIDOS_UI_CLICK) {
@@ -6019,10 +6151,7 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     rx = mx + 10 + mapw + 4 + 8;
     rw = mx + mw - 10 - rx;
     in_panel(c, rx, my + IN_HEAD, rw, mh - IN_HEAD - 10);
-    if (kanto) {
-        ui_text(c, rx + 8, my + IN_HEAD + 8, "Kanto", UI_CYAN, -1, UI_FONT_MEDIUM, 1);
-        if (here) ui_text(c, rx + 8, my + IN_HEAD + 28, here, UI_WHITE, -1, UI_FONT_SMALL, 1);
-    } else if (ih > 0) {
+    if (ih > 0) {
         EidosUiRect saved;
 
         ui_push(c, 0, 0, &saved);
@@ -6030,23 +6159,22 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
         ui_letters(c, info, rx + (iw < rw - 12 ? (rw - iw) / 2 : 6), my + IN_HEAD + 8, UI_WHITE, IN_SHADOW, NULL, NULL);
         ui_pop(c, 0, 0, &saved);
     }
-    if (pick) {
-        ui_hints(c, ch - ui_bar_h(c), cw, hints, 2, keys);
-    } else {
-        ui_hints(c, ch - ui_bar_h(c), cw, hints_view, 1, keys_view);
+    const char *region = args && args->mode != 2 ? ui_region_label(pick) : NULL;
+    if (region) {
+        int width = ui_text_w(region, UI_FONT_LARGE) + 56;
+        if (width > mw / 2) width = mw / 2;
+        int direction = region_hint(c, mx + mw - width - 12, my + 4, width, region, 1);
+        if (direction) eidos_ui_press(direction > 0 ? BW_KEY_R : BW_KEY_L, 2);
     }
+    int skip = pick ? 0 : 1;
+    ui_hints(c, ch - ui_bar_h(c), cw, hints + 2*skip, (region ? 4 : 2) - skip, keys + skip);
     if (eidos_ui_right_click()) {
         eidos_ui_press(BW_KEY_B, 2);
     }
 }
 
-static void townmap_reset(void)
-{
-    town_region = -1;
-}
-
 static const EidosUiRecipe recipe_townmap = {
-    "townmap", townmap_match, townmap_run, townmap_reset, 0
+    "townmap", townmap_match, townmap_run, NULL, 0
 };
 
 /* ------------------------------------------------------------------ */

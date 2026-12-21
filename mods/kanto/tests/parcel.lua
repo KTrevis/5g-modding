@@ -90,6 +90,7 @@ Mod = {
         table.insert(hooks[name], handler)
     end,
     Game = {
+        SetCustomFly = yes, TakeFlyRequest = function() end,
         ShowReward = function(sprite, title, caption, jingle)
             assert(jingle == 1303)
             assert(ready and #title > 0 and #caption > 0)
@@ -216,7 +217,8 @@ Mod = {
             grants = grants + 1
             return true
         end,
-        SetPokedexRegions = function(keys)
+        SetRegions = function(regions) return Mod.Game.SetPokedexRegions({regions[1].dex}) end,
+        SetRegionVisits = function() return true end, SetPokedexRegions = function(keys)
             assert(#keys == 1 and keys[1] == "kanto")
             return true
         end,

@@ -26,6 +26,7 @@ local function spawn(spec)
     local actor = {object = 0x8000 + other, x = spec.x, z = spec.z}
     actors[spec.id] = actor
     function actor:Despawn() actors[spec.id] = nil return true end
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     return actor
@@ -51,6 +52,7 @@ Mod = {
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
         PartyCount = function() return #party end,
+        StartFieldMoveCutIn = function(slot) assert(slot == 1) return true end,
         GetParty = function() return party end, GetPartyMember = function(i) return party[i] end,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,

@@ -1,3 +1,5 @@
+local region = require("region")
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, gym, SOUL = Q.data, Q.map(621), 4
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
@@ -71,27 +73,11 @@ gym:onInteract(6, 20, plaque)
 gym:onInteract(12, 20, plaque)
 
 local function trainer(i, x, z, dir, range, name, party, before, after)
-    local flag = "beatFuchsiaTrainer" .. i
     local tamer = i == 4 or i == 5
-    local function challenge(actor)
-        if not state[flag] and not state.beatKoga then
-            Q.say(name .. ": " .. before)
-            if not fight(gym:npc(actor:Inspect().object), name, tamer and 24 or 32, party) then return end
-            state[flag] = true
-        end
-        Q.say(name .. ": " .. after)
-    end
-    actors.place {zone = 621, id = flag, sprite = tamer and 36 or 54, x = x, z = z, dir = dir, talk = challenge}
-    gym:onStep(function(e)
-        if state[flag] or state.beatKoga then return end
-        -- Spawned actors have no native sight script. Stop at the first wall.
-        local distance
-        if dir == 1 and e.x == x then distance = e.z - z
-        elseif dir == 2 and e.z == z then distance = x - e.x end
-        if not distance or distance < 1 or distance > range then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = 621, id = "beatFuchsiaTrainer" .. i,
+        x = x, z = z, dir = dir, range = range, sprite = tamer and 36 or 54,
+        name = name, class = tamer and 24 or 32, party = party,
+        before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatKoga"}
 end
 local function drowzee(level) return {96, level, 15, 93, 95, 29} end
 local function hypno(level) return {97, level, 15, 60, 95, 29} end
@@ -121,9 +107,9 @@ actors.place {zone = 621, id = "koga", sprite = 151, x = 9, z = 14, dir = 1, tal
         state.beatKoga = true
         Q.say("Koga: You struck before the poison could take hold. You have earned my respect.")
     end
-    if G.BadgeHas(SOUL) ~= 1 then
-        G.BadgeSet(SOUL)
-        if G.BadgeHas(SOUL) ~= 1 then return Q.say("Koga: Come back for your Badge.") end
+    local granted, received = Q.player:receiveBadge(region, SOUL)
+    if not granted then return Q.say("Koga: Come back for your Badge.") end
+    if received then
         Q.say("You received the Soul Badge! You can now use Surf outside battle.")
     end
     if state.gotTM06 then return Q.say("Koga: A patient Trainer can turn time into an ally.") end

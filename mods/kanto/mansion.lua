@@ -1,6 +1,7 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
-local items, fight = require("items"), require("pewter_npcs")
+local items = require("items")
 local hall, library, attic, lab = 735, 736, 737, 738
 
 actors.onEnter(726, function()
@@ -71,26 +72,13 @@ journal(library, 8, 23, "July 10. We named it Mew. It learned to undo the latch 
 journal(attic, 12, 10, "February 6. Mew gave birth today. We called the newborn Mewtwo. Every watch in the room stopped at the same instant.")
 journal(lab, 14, 25, "September 1. Mewtwo bent the bars without touching them. I dropped the Gym key in the east wing. We have to leave.")
 
+local groundItem = require("pickup")
 local function pickup(index, zone, x, z, item, label, hidden)
     local flag = index == 0 and "gotSecretKey" or "mansionItem" .. index
-    local function available() return not state[flag] end
-    local function take(actor)
-        if not available() then return end
-        if not (index == 0 and Q.player:hasItem(item)) and not Q.player:receiveItem(item) then
-            Q.say("Your Bag is full. You can come back for this.")
-            return
-        end
-        state[flag] = true
-        if actor then actor:Despawn() end
-        Q.say("You found " .. label .. "!")
-        if index == 0 then Q.reward(item, "Secret Key", "Pokémon Mansion", items.keyItemJingle) end
-    end
-    if hidden then
-        Q.map(zone):onInteract(x, z, function() take() end, available)
-    else
-        actors.place {zone = zone, id = flag, sprite = 110, dir = 1, x = x, z = z,
-            when = available, talk = take}
-    end
+    groundItem(zone, flag, x, z, item, label, {
+        hidden = hidden, key = index == 0 and {title = "Secret Key", location = "Pokémon Mansion"},
+        full = "Your Bag is full. You can come back for this.",
+    })
 end
 pickup(1, hall, 7, 10, 78, "an Escape Rope")
 pickup(2, hall, 24, 22, 48, "a Carbos")
@@ -108,23 +96,10 @@ pickup(0, lab, 23, 21, items.secretKey, "the Secret Key")
 
 local scientist, burglar = {73, 52}, {61, 57}
 local function trainer(index, zone, x, z, role, name, party, before, after)
-    local flag, map = "mansionTrainer" .. index, Q.map(zone)
-    local function challenge(actor)
-        if not state[flag] then
-            local info = actor:Inspect()
-            if not info then return end
-            Q.say(before)
-            if not fight(map:npc(info.object), name, role[2], party) then return end
-            state[flag] = true
-        end
-        Q.say(after)
-    end
-    actors.place {zone = zone, id = flag, sprite = role[1], dir = 1, x = x, z = z, talk = challenge}
-    map:onStep(function(e)
-        if Q.active() or state[flag] or e.x ~= x or e.z <= z or e.z > z + 2 then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = zone, id = "mansionTrainer" .. index,
+        x = x, z = z, dir = 1, range = 2, sprite = role[1],
+        name = name, class = role[2], party = party,
+        before = before, after = after}
 end
 trainer(1, hall, 15, 13, scientist, "Ames", {{101,29,43,49,33,103},{110,29,26,124,33,108}},
     "Hold still! I'm measuring the charge in the walls.", "All the statues share one circuit.")

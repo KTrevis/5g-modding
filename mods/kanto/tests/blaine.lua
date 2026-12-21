@@ -47,6 +47,7 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -62,6 +63,8 @@ Mod = {
             return #line > 0
         end,
         ShowReward = function(id)
+            if type(id) == "table" then assert(id.badge == 6) return true end
+
             assert(id == 365 and state.gotTM38 and badge == 1)
             rewards = rewards + 1
             return true

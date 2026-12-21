@@ -10,7 +10,7 @@ use kenon_core::{
     bridge::{Bridge, Member},
     data_root, maprender,
     project::{map_mod_dir, Project},
-    props, source, zonemap,
+    props, region, source, zonemap,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -45,6 +45,7 @@ kenon-map watch [PROJET]
 kenon-map catalog
 kenon-map assets DOSSIER_NEUF
 kenon-map textures [DOSSIER_NEUF]
+kenon-map geography PROJET [--check]
 kenon-map check PLAN.json|PLANS
 kenon-map build PLANS DOSSIER_NEUF
 kenon-map render MOD [ZONE] SORTIE.png
@@ -171,9 +172,15 @@ struct Plan {
     spawn: [usize; 2],
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     surfable_water: bool,
+    // Optional interior channel for an island. Other shores stay sealed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    surf_channel: Option<[usize; 4]>,
     // Independent routes onto dry land from navigable water.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     shore_landings: Vec<[usize; 2]>,
+    // Optional native walkable grass cells with both movement flag bytes clear.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    neutral_grass: Vec<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     mall: Option<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -336,6 +343,14 @@ struct Panel {
 impl Plan {
     fn width(&self) -> usize {
         self.rows.first().map_or(0, Vec::len)
+    }
+
+    fn can_surf(&self, x: usize, z: usize) -> bool {
+        self.surfable
+            || self.surfable_water
+            || self.surf_channel.is_some_and(|[left, top, w, h]| {
+                x >= left && z >= top && x - left < w && z - top < h
+            })
     }
 
     fn block_origin(&self, index: usize, origin_z: usize) -> [usize; 2] {
@@ -802,7 +817,9 @@ impl Plan {
             name: "Village".into(),
             spawn: [16, 16],
             surfable_water: false,
+            surf_channel: None,
             shore_landings: Vec::new(),
+            neutral_grass: Vec::new(),
             rows,
             props: Vec::new(),
         }
@@ -1025,6 +1042,29 @@ impl Plan {
             return Err("Point de départ bloqué ou hors carte".into());
         }
         // Count inaccessible pockets without rejecting intentionally enclosed gardens.
+        if let Some([x, z, w, h]) = self.surf_channel {
+            if self.surfable
+                || self.surfable_water
+                || x == 0
+                || z == 0
+                || w == 0
+                || h == 0
+                || w >= stride.saturating_sub(x)
+                || h >= height.saturating_sub(z)
+                || (z..z + h).any(|b| (x..x + w).any(|a| self.rows[b][a].terrain() != Water))
+            {
+                return Err("Le chenal Surf doit rester à l’intérieur d’un bassin d’eau.".into());
+            }
+        }
+        for &[x, z] in &self.neutral_grass {
+            if x >= stride
+                || z >= height
+                || blocked[z * stride + x]
+                || self.rows[z][x].terrain() != Grass
+            {
+                return Err(format!("Drapeaux neutres hors herbe libre en ({x}, {z})").into());
+            }
+        }
         let mut visited = blocked.clone();
         let mut occupied = std::collections::BTreeSet::new();
         for n in &self.npcs {
@@ -1169,35 +1209,38 @@ impl Plan {
                 }
             }
         }
-        while let Some((x, z)) = stack.pop() {
-            if std::mem::replace(&mut visited[z * stride + x], true) {
-                continue;
+        let flood = |visited: &mut [bool], stack: &mut Vec<(usize, usize)>| {
+            while let Some((x, z)) = stack.pop() {
+                if std::mem::replace(&mut visited[z * stride + x], true) {
+                    continue;
+                }
+                if let Some(destinations) = pads.get(&(x, z)) {
+                    stack.extend(destinations);
+                }
+                if x > 0 {
+                    stack.push((x - 1, z))
+                }
+                if x + 1 < stride {
+                    stack.push((x + 1, z))
+                }
+                if z > 0 {
+                    stack.push((x, z - 1))
+                }
+                if x >= 2 && self.rows[z][x - 1].terrain() == WestLedge {
+                    stack.push((x - 2, z));
+                }
+                if x + 2 < stride && self.rows[z][x + 1].terrain() == EastLedge {
+                    stack.push((x + 2, z));
+                }
+                if z + 2 < height && matches!(self.rows[z + 1][x].terrain(), Ledge | PathLedge) {
+                    stack.push((x, z + 2));
+                }
+                if z + 1 < height {
+                    stack.push((x, z + 1))
+                }
             }
-            if let Some(destinations) = pads.get(&(x, z)) {
-                stack.extend(destinations);
-            }
-            if x > 0 {
-                stack.push((x - 1, z))
-            }
-            if x + 1 < stride {
-                stack.push((x + 1, z))
-            }
-            if z > 0 {
-                stack.push((x, z - 1))
-            }
-            if x >= 2 && self.rows[z][x - 1].terrain() == WestLedge {
-                stack.push((x - 2, z));
-            }
-            if x + 2 < stride && self.rows[z][x + 1].terrain() == EastLedge {
-                stack.push((x + 2, z));
-            }
-            if z + 2 < height && matches!(self.rows[z + 1][x].terrain(), Ledge | PathLedge) {
-                stack.push((x, z + 2));
-            }
-            if z + 1 < height {
-                stack.push((x, z + 1))
-            }
-        }
+        };
+        flood(&mut visited, &mut stack);
         for w in &self.warps {
             use events::Kind::*;
             let [left, z] = w.at;
@@ -1241,7 +1284,78 @@ impl Plan {
                 }
             }
         } else if unreachable > 0 {
-            eprintln!("Attention, {unreachable} cases libres inaccessibles depuis le départ.")
+            // Open allowed water in a separate pass for diagnostics.
+            // Legacy surfable plans already include navigable water there.
+            let mut travel = visited.clone();
+            if self.surfable_water || self.surf_channel.is_some() {
+                for (i, cell) in self.rows.iter().flatten().enumerate() {
+                    if cell.terrain() == Water
+                        && self.can_surf(i % stride, i / stride)
+                        && !occupied.contains(&[i % stride, i / stride])
+                    {
+                        travel[i] = false;
+                    } else if visited[i]
+                        && !blocked[i]
+                        && !occupied.contains(&[i % stride, i / stride])
+                    {
+                        travel[i] = false;
+                        stack.push((i % stride, i / stride));
+                    }
+                }
+                flood(&mut travel, &mut stack);
+            }
+            // Stable component IDs let the atlas check detect a new isolated
+            // tile even when another disconnected patch disappears.
+            let mut isolated = vec![false; visited.len()];
+            let mut surf = 0;
+            for (i, &seen) in visited.iter().enumerate() {
+                if !seen && travel[i] {
+                    surf += 1;
+                }
+                isolated[i] = !seen && !travel[i];
+            }
+            if surf > 0 {
+                eprintln!(
+                    "Surf · zone {} · {} cases libres accessibles par l’eau",
+                    self.zone, surf
+                );
+            }
+            for start in 0..isolated.len() {
+                if !isolated[start] {
+                    continue;
+                }
+                let mut component = Vec::new();
+                stack.push((start % stride, start / stride));
+                while let Some((x, z)) = stack.pop() {
+                    if x >= stride || z >= height || !std::mem::take(&mut isolated[z * stride + x])
+                    {
+                        continue;
+                    }
+                    component.push([x, z]);
+                    stack.extend([
+                        (x.wrapping_sub(1), z),
+                        (x + 1, z),
+                        (x, z.wrapping_sub(1)),
+                        (x, z + 1),
+                    ]);
+                }
+                component.sort_unstable();
+                use sha2::{Digest, Sha256};
+                let hash = format!("{:x}", Sha256::digest(serde_json::to_vec(&component)?));
+                let water = component
+                    .iter()
+                    .filter(|&&[x, z]| self.rows[z][x].terrain() == Water)
+                    .count();
+                eprintln!(
+                    "Îlot · zone {} · sol {} · eau {} · ({},{}) · {}",
+                    self.zone,
+                    component.len() - water,
+                    water,
+                    start % stride,
+                    start / stride,
+                    &hash[..12]
+                );
+            }
         }
         Ok(blocked)
     }
@@ -1775,7 +1889,7 @@ fn compile(
                 .zip(blocked)
                 .enumerate()
                 .any(|(i, (f, b))| {
-                    if plan.surfable_water
+                    if plan.can_surf(i % map.width, i / map.width)
                         && plan.rows[i / map.width][i % map.width].terrain() == Water
                     {
                         *f != mesh::SURF_FLAGS
@@ -1821,6 +1935,15 @@ fn run() -> Result<()> {
         [] | ["help" | "--help" | "-h"] => {
             println!("{HELP}");
             return Ok(());
+        }
+        ["geography", dir] | ["geography", dir, "--check"] => {
+            let project = Path::new(dir);
+            let config: region::Region =
+                serde_json::from_slice(&fs::read(project.join("region.json"))?)?;
+            let zones = region::published_zones(project)?;
+            return config
+                .compile(project, &zones)?
+                .publish(&map_mod_dir(project)?, args.len() == 3);
         }
         ["new", file] => {
             let path = Path::new(file);
@@ -1938,6 +2061,34 @@ fn run() -> Result<()> {
                 // Checking one plan does not require the neighbouring files.
                 BTreeMap::new()
             };
+            // Use this compilation's actual matrix origins, never an old zones.json.
+            let workspace = path
+                .canonicalize()?
+                .parent()
+                .ok_or("Missing map project")?
+                .to_owned();
+            let config = workspace.join("region.json");
+            let regional = if path.is_dir() && config.is_file() {
+                let region: region::Region = serde_json::from_slice(&fs::read(config)?)?;
+                let zones = plans
+                    .iter()
+                    .map(|(&zone, plan)| region::Zone {
+                        zone,
+                        name: plan.name.clone(),
+                        origin_x: layouts[&zone].origin_x,
+                        origin_z: layouts[&zone].origin_z,
+                        doors: plan
+                            .warps
+                            .iter()
+                            .filter(|w| w.kind == events::Kind::Door)
+                            .map(|w| (w.to[0], w.at[0], w.at[1]))
+                            .collect(),
+                    })
+                    .collect::<Vec<_>>();
+                Some(region.compile(&workspace, &zones)?)
+            } else {
+                None
+            };
             let mut resources = packs::prepare(&b, &plans, &layouts)?;
             let folder = if path.is_dir() {
                 path
@@ -2013,9 +2164,12 @@ fn run() -> Result<()> {
                     dir,
                     args[0] == "build",
                 )?;
-                // Export the editable project's regional assets alongside its compiled maps.
+                if let Some(output) = &regional {
+                    output.publish(&dir.join("mod"), false)?;
+                }
+                // Export legacy regional files only when no source region is available.
                 if args[0] == "build" {
-                    let source = map_mod_dir(&path.canonicalize()?.join(".."))?;
+                    let source = map_mod_dir(&workspace)?;
                     if source.join("new-game.txt").is_file() {
                         let start = fs::read_to_string(source.join("new-game.txt"))?;
                         if !plans.contains_key(&start.trim().parse::<usize>()?) {
@@ -2028,11 +2182,11 @@ fn run() -> Result<()> {
                         "new-game.txt",
                         "new-game-flyover.txt",
                     ] {
-                        if source.join(name).is_file() {
+                        if source.join(name).is_file() && !dir.join("mod").join(name).exists() {
                             fs::copy(source.join(name), dir.join("mod").join(name))?;
                         }
                     }
-                    if source.join("kanto.rgba").is_file() {
+                    if dir.join("mod/kanto.rgba").is_file() {
                         let project = Project::open(&dir.join("mod"))?;
                         let loaded = b.with_project(Some(Arc::new(project)));
                         save(&dir.join("kanto.png"), &loaded.serve("kanto")?.bytes)?;
@@ -2874,6 +3028,30 @@ mod tests {
         assert!(read_plans(dir.path()).is_err());
         write("a.json", ZONE - 1);
         assert!(read_plans(dir.path()).is_err());
+    }
+
+    #[test]
+    fn local_ground_flags_never_open_a_wall_or_a_map_edge() {
+        let mut plan = Plan::blank();
+        plan.neutral_grass = vec![[0, 0]];
+        assert!(plan.validate().is_err());
+        plan.neutral_grass = vec![[10, 17]];
+        plan.rows[8][7] = Cell::Auto(Water);
+        for channel in [
+            [0, 0, 1, 1],
+            [7, 8, 2, 1],
+            [7, 8, 0, 1],
+            [7, 8, usize::MAX, 1],
+        ] {
+            plan.surf_channel = Some(channel);
+            assert!(plan.validate().is_err());
+        }
+        plan.surf_channel = Some([7, 8, 1, 1]);
+        assert!(plan.validate().unwrap()[8 * 32 + 7]); // Still blocked on foot.
+        assert!(plan.can_surf(7, 8));
+        assert!(!plan.can_surf(8, 8));
+        plan.surfable_water = true;
+        assert!(plan.validate().is_err());
     }
 
     #[test]

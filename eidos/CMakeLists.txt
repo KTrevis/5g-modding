@@ -568,6 +568,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mi_dma.c        # MI_WaitDma/MI_StopDma on the DMA registers
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/tcbl.c          # the port's helper over tcbl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs.c           # data root, mod list, path resolution
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/region_assets.c # regional archive skins and portrait assets
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs_narc.c      # member-level NARC overrides, the merged archive
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs_msg.c       # text bank line files (`<bank>.msg`)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs_sdat.c      # the sound archive append merge
@@ -1294,6 +1295,8 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipes.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_settings.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_multiplayer.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/regions.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/badges.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/tracker.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/touchpad.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ds_map.c         # a DS screen's map from the game's data

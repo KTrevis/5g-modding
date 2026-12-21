@@ -1,3 +1,4 @@
+local watch = require("trainer_sight")
 local rocket = require("rocket")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
@@ -66,7 +67,6 @@ end
 local key = drop("gotLiftKey", "liftKeyDropped", 12, 8, items.liftKey, "Lift Key")
 local scope = drop("gotSilphScope", "beatHideoutBoss", 21, 11, items.silphScope, "Silph Scope")
 
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local function trainer(n, zone, x, z, dir, distance, party, before, after)
     local grunt = n % 2 == 0 and rocket.female or rocket.male
     local flag = n == 13 and "beatHideoutBoss" or "hideoutRocket" .. n
@@ -87,7 +87,9 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         local info = actor:Inspect()
         if not info then return end
         Q.say(before)
-        if not fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt", n == 13 and 22 or grunt[2], party) then return end
+        local profile = n ~= 13 and {id = flag} or nil
+        if not fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt",
+            n == 13 and 22 or grunt[2], party, profile) then return end
         state[flag] = true
         Q.say(after)
         if n == 1 then actor:Despawn()
@@ -100,14 +102,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
     end
     actors.place {zone = zone, id = flag, sprite = n == 13 and 185 or grunt[1],
         x = x, z = z, dir = dir, talk = challenge, when = present}
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    map:onStep(function(e)
-        if state[flag] or Q.active() then return end
-        local d = (e.x - x) * dx + (e.z - z) * dz
-        if d < 1 or d > distance or x + d * dx ~= e.x or z + d * dz ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    watch(map, flag, x, z, dir, distance, challenge, function() return not present() end)
 end
 
 local function rat(l) return {19,l,50,98,44,39} end
@@ -122,7 +117,7 @@ trainer(1,casino,9,6,1,0,{fang(20),bat(20)},
     "Back off! That poster is worth more than this whole casino.", "You win. Leave that poster alone!")
 trainer(2,b1,15,9,3,3,{dream,chop},
     "You followed the wire down here?", "The lift is down the east hall.")
-trainer(3,b1,6,16,1,2,{fang(21),fang(21)},
+trainer(3,b1,6,16,3,2,{fang(21),fang(21)},
     "Two sets of teeth, one intruder!", "No more chewing through the cables.")
 trainer(4,b1,16,17,0,3,{sludge(20),gas(20),gas(20)},
     "Nobody comes near our stock!", "That smell stays on your clothes.")

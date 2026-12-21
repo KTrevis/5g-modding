@@ -1,33 +1,17 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors, items = Q.data, require("actors"), require("items")
-local moves, fight = require("field_moves"), require("pewter_npcs")
+local moves = require("field_moves")
 local north, slope, south = 536, 539, 542
 local origin = {[north] = 160, [slope] = 224, [south] = 352}
 
 -- Positions below are local to the three route plans.
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local function trainer(index, zone, kind, name, x, z, dir, range, party, before, after)
-    local flag, map = "beatCyclist" .. index, Q.map(zone)
     z = z + origin[zone]
-    local function challenge(actor)
-        if state[flag] then Q.say(after) return end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(map:npc(info.object), name, kind[2], party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {zone = zone, id = flag, sprite = kind[1], x = x, z = z, dir = dir, talk = challenge}
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    map:onStep(function(e)
-        if state[flag] or Q.active() then return end
-        local distance = (e.x - x) * dx + (e.z - z) * dz
-        if distance < 1 or distance > range or x + dx * distance ~= e.x or z + dz * distance ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = zone, id = "beatCyclist" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after}
 end
 
 local biker, tough, keeper = {62,72}, {61,57}, {30,50}
@@ -96,7 +80,7 @@ actors.place {zone = 537, id = "fly-pilot", sprite = 14, x = 5, z = 5, dir = 3,
             Q.say("You received HM02! It teaches Fly.")
             Q.reward(items.hm02, "HM02 - Fly", "Route 16")
         end
-        if G.BadgeHas(2) ~= 1 then
+        if not moves.canUseFieldMove(19) then
             Q.say("You'll need the Thunder Badge from Vermilion to use Fly outside of battle.")
         else
             Q.say("With the Thunder Badge, a Pokémon that knows Fly can carry you back to familiar towns.")
@@ -168,13 +152,11 @@ actors.place {zone = 720, id = "cycling-trader", sprite = 12, x = 9, z = 6, dir 
         Q.say("You traded Slowbro for MARC, a Lickitung!")
     end}
 
+local groundItem = require("pickup")
 local function hidden(x, z, flag, item, name)
-    Q.map(slope):onInteract(x, z + origin[slope], function()
-        if not Q.player:receiveItem(item) then Q.say("Your Bag is full.") return end
-        state[flag] = true
-        Q.say("You found a " .. name .. " by the roadside!")
-        Q.reward(item, name, "Cycling Road")
-    end, function() return not state[flag] end)
+    groundItem(slope, flag, x, z + origin[slope], item, name, {
+        hidden = true, location = "Cycling Road", message = "You found a " .. name .. " by the roadside!",
+    })
 end
 hidden(37, 14, "cyclingCandy", 50, "Rare Candy")
 hidden(27, 45, "cyclingRestore", 23, "Full Restore")

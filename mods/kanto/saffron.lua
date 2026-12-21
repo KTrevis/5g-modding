@@ -1,3 +1,4 @@
+local watch = require("trainer_sight")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
@@ -48,7 +49,7 @@ local function karate(index, x, z, dir, range, name, party, before, after)
             local info = actor:Inspect()
             if not info then return end
             Q.say(name .. ": " .. before)
-            if not fight(dojo:npc(info.object), name, 51, party) then return end
+            if not fight(dojo:npc(info.object), name, 51, party, {id = flag}) then return end
             state[flag] = true
             if index == 0 then
                 for i = 1, 4 do state["beatDojo" .. i] = true end
@@ -61,19 +62,18 @@ local function karate(index, x, z, dir, range, name, party, before, after)
         end
     end
     actors.place {zone = DOJO, id = flag, sprite = 46, x = x, z = z, dir = dir, talk = challenge}
+    if index ~= 0 then
+        watch(dojo, flag, x, z, dir, range, challenge, function() return state.beatKarateMaster end)
+        return
+    end
     dojo:onStep(function(e)
-        if state[flag] or state.beatKarateMaster or Q.active() then return end
-        if index == 0 then
-            if not (e.x == x and e.z == z + 1 or e.z == z and math.abs(e.x - x) == 1) then return end
-        else
-            local distance = dir == 3 and e.x - x or x - e.x
-            if e.z ~= z or distance < 1 or distance > range then return end
-        end
+        if state[flag] or Q.active() then return end
+        if not (e.x == x and e.z == z + 1 or e.z == z and math.abs(e.x - x) == 1) then return end
         local actor = G.GetNPC(flag)
         if actor then Q.run(flag, function()
-            if index == 0 and e.x ~= x then actor:Face(e.x < x and 2 or 3) end
-            challenge(actor)
-            if index == 0 and actor:IsValid() then actor:Face(dir) end
+            local facing = e.x == x and dir or (e.x < x and 2 or 3)
+            if actor:ApproachPlayer(1, facing) then challenge(actor) end
+            if actor:IsValid() then actor:Face(dir) end
         end) end
     end)
 end

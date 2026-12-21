@@ -149,6 +149,10 @@ int bw_vfs_member_overrides(const char *rel);
  */
 int bw_vfs_build_merged(const char *rel, u8 **out, u32 *out_size);
 
+/* Private writable copy of the merged or unmodified archive. The caller
+ * owns the bytes and must free them or hand them to bw_vfs_adopt. */
+u8 *bw_vfs_archive_copy(const char *rel, u32 *size);
+
 /*
  * The cached form the FS shim uses.  Returns 1 with the merged image in
  * *data and *size and a handle to release when the file closes, 0 when there is
@@ -184,6 +188,15 @@ void bw_vfs_flush_path(const char *rel);
  * None of these flushes the cache: the caller drops the path it changed.
  */
 #define BW_VFS_MEM_ALL 0xFFFFFFFFu
+/* Install a related set of members in one transaction. Validation and
+ * allocation failures leave the previous layer untouched. */
+typedef struct {
+    const char *rel;
+    u32 index;
+    const void *data;
+    u32 size;
+} BwVfsMember;
+int bw_vfs_mem_set_many(const char *root, const BwVfsMember *members, u32 count);
 int bw_vfs_mem_set(const char *root, const char *rel, u32 index,
                    const void *data, u32 size);
 u32 bw_vfs_mem_clear(const char *root, const char *rel, u32 index);

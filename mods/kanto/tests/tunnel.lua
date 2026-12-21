@@ -17,6 +17,7 @@ local function spawn(spec)
     end
     assert(actor.object < 0x8010)
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     return actor
@@ -35,6 +36,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
         BadgeHas = function(i) assert(i == 0) return badge end,
+        StartFieldMoveCutIn = function(slot) assert(slot == 1) return true end,
         GetParty = function() return party end,
         SetCaveDarkness = function(value) dark = value return true end,
         PartyCount = function() return 1 end, ShowMessage = yes,

@@ -199,8 +199,28 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 - `mods/kanto/new-game.txt` contient le numéro de la zone de départ. Le champ `spawn` de son plan fixe les coordonnées. Supprime ce fichier pour retrouver le départ d’origine.
 - `mods/kanto/new-game-flyover.txt` remplace la cinématique de départ. Indique la zone de départ, la zone à survoler, puis trois couples X/Z en cases par rapport au `spawn` extérieur. Ces points définissent le départ, le point de contrôle et l’arrivée de la courbe de Bézier. Chaque décalage doit rester entre −31 et 31. Le survol dure 300 images, hors fondus. Sans ce fichier, le jeu conserve sa cinématique d’origine.
 - `mods/kanto/kanto.txt` contient une ligne par repère, au format `zone x y nom`. Les coordonnées sont en pixels depuis le coin supérieur gauche du fond de 256 × 168 pixels.
-- `node maps/kanto.mjs` dessine les routes et les repères sur `maps/kanto-terrain.rgba` et génère `mods/kanto/kanto.rgba` et `mods/kanto/kanto.txt`. Les noms viennent des plans. Après un changement de zone ou de nom, régénère les repères. Kenon et Eidos lisent le même fichier. Rouvre le projet ou relance le jeu après une modification manuelle du fond.
-- Le CLI préserve ces quatre fichiers pendant la synchronisation. La commande `build` les inclut dans le mod exporté et crée un aperçu `kanto.png`.
+- La carte native lit les descriptions dans [185.msg](../mods/kanto/a/0/0/2/185.msg). Utilise le numéro de zone comme identifiant de texte pour Kanto. Les entrées 0 à 106 restent réservées à Unys.
+### Éditer la carte dans Kenon
+
+- Lance `./kenon-map dev`. Reviens à la carte du monde puis ouvre **Edit region**. Le bouton apparaît dans le projet de travail actif si [region.json](region.json) est présent. Les mods exportés restent consultables sans donner accès aux sources.
+- Dans **Places**, sélectionne une zone. Déplace son repère avec la souris ou les champs X/Y. Clique sur la carte pour ajouter une zone sans repère. **Anchor** associe un intérieur au repère de sa ville. Déplacer un repère associé le détache.
+- Coche **Allow Fly outdoors** pour autoriser le départ. **Add Fly destination** choisit le bâtiment d’arrivée et le libellé. Kenon utilise la case au sud de la porte et l’origine de la matrice. Une destination autorise automatiquement le départ. Changer le bâtiment conserve le bit de visite.
+- Dans **Roads**, choisis une route et un sommet. Déplace, ajoute ou supprime des sommets. Une ancre sur un repère suit ses déplacements. **New road** ajoute une ligne à deux sommets.
+- **Save region** valide la source, détecte les modifications concurrentes puis enregistre `region.json`. La synchronisation surveille aussi le fond RGBA et publie le résultat après compilation. Les erreurs de validation préservent les fichiers précédents.
+
+### Sources et compilation
+
+- `start_zone` identifie la destination initiale de Vol. Kanto utilise Bourg Palette (428). Kenon interdit sa suppression et le mod lit son bit dans les données générées.
+- [region.json](region.json) contient les repères, les routes, les arrivées et les éléments graphiques. Une position est soit un couple de pixels `[x,y]`, soit un identifiant de zone. Les identifiants référencés doivent avoir un repère. Les couches décoratives `rings`, `landmarks` et `islands` se règlent directement dans le fichier.
+- Le compilateur vérifie les [limites communes à Eidos et Kenon](region-limits.json), les références, les positions, les portes et les bits de visite. Il dessine la carte sur `<id>-terrain.rgba` et génère `<id>.rgba`, `<id>.txt` et `geography.lua`. Les noms viennent des plans.
+- `./kenon-map check maps/plans`, `build` et `sync` utilisent le même compilateur que l’aperçu. La commande `build` crée aussi `kanto.png`. Les fichiers de départ restent indépendants des plans.
+- `./kenon-map geography maps --check` compare les trois sorties avec les sources sans écrire dans le mod. `node maps/kanto.mjs --check` reste disponible. Après un changement des origines de matrice, utilise `./kenon-map sync` pour mettre aussi à jour `zones.json`.
+
+## Badges régionaux
+
+- `python3 maps/badges.py` convertit les huit modèles GLB V1 de `maps/badges/kanto/` en `kanto.badges`. Les triangles conservent leur relief et leurs couleurs par sommet. Le convertisseur vérifie que chaque face est de couleur uniforme.
+- FFmpeg décode les sprites V1 pour le boîtier DS. Chaque badge utilise les 15 couleurs opaques disponibles dans sa palette. Le jeu charge `kanto.badgecase` uniquement dans les zones de Kanto.
+- Le même script génère `kanto.leaders` à partir des huit bustes VS déjà fournis par le mod. Les portraits suivent l’ordre des badges. La carte Dresseur grise le portrait tant que le badge correspondant manque.
 
 ## Travail en direct
 
@@ -221,7 +241,7 @@ Le CLI utilise les données extraites par Eidos. Pour choisir une ROM ou une ext
 ```
 
 - `new` attribue le prochain numéro de zone libre après la dernière zone du dossier. Modifie le champ `name` et garde le champ `zone` stable. Tu peux renommer le fichier.
-- `check` vérifie les identifiants, les grilles, les modèles, les emprises et les départs. Les cases libres inaccessibles déclenchent un avertissement.
+- `check` vérifie les identifiants, les grilles, les modèles, les emprises et les départs. Chaque groupe de cases hors parcours local est repéré par zone, taille au sol et sur l’eau, première case et empreinte de ses coordonnées. Une zone voisine peut donner accès à un groupe isolé localement, comme le nord de la Route 15 depuis la Route 14.
 - `./kenon-map catalog` liste les modèles de Bourg Croquis avec leurs dimensions en cases.
 - La synchronisation va des plans vers le projet. Les modifications manuelles du mod ne remontent pas dans les plans. Si Kenon et le CLI changent le même fichier, le CLI signale le conflit et suspend la publication. Un plan invalide, une zone en double ou la disparition d’une zone déjà publiée bloque aussi la mise à jour.
 
@@ -320,3 +340,12 @@ Le maillage des cartes extérieures utilise les emplacements de matériaux du bl
 ### Alignement des portes
 
 La case de passage [x, z] a pour centre [x + 0,5 ; z + 0,5]. Le pivot du bâtiment dépend du modèle. Pour les maisons 4 et 5, place le pivot à x + 1 et z − 0,75. La porte se trouve une demi-case à gauche du pivot. Pour un portique 41639 orienté au sud, utilise x − 0,5 et z − 2,5. Vérifie le seuil en jeu avant et après le passage. Le test `kanto_doors_match_the_visible_thresholds` contrôle les positions des modèles déjà calibrés.
+
+## Contrôles de publication de Kanto
+
+- Lance `python3 -m unittest discover -s maps` pour recompiler hors du mod et comparer les sorties, le manifeste et les fichiers publiés. Inspecte chaque divergence avant toute modification du manifeste.
+- La [référence des îlots](isolated.txt) recense les groupes hors parcours local. Les commandes `sync`, `watch` et `dev` refusent un groupe nouveau ou modifié avant de publier. Vérifie les accès depuis les cartes voisines, les téléportations et les passages conditionnels puis mets à jour uniquement les lignes validées depuis la sortie de `./kenon-map check maps/plans`. Une disparition de groupe est autorisée.
+- Le [contrôle de matrice](test_integrity.py) suit les raccords, les rebords orientés, les cases de Surf et les entrées des passages. Il vérifie les acteurs, les arrivées de Vol et la première case de chaque ligne de vue déclarée via `trainer_sight`. Il ne simule ni les conditions de quête ni les autres personnages en mouvement. Les vitrines et le comptoir de la Ligue restent des emplacements de décor ou de service.
+- Après une modification de scène, [actualise les réservations de PNJ](../kenon/docs/lua-people.md). Les scripts de validation signalent une liste périmée.
+- `neutral_grass` reçoit des coordonnées locales de cases d’herbe libre dont les deux octets de déplacement restent à zéro. La Route 1 conserve ainsi la retouche publiée en (10, 17) sans modifier sa collision.
+- `surf_channel` définit un rectangle intérieur d’eau sous la forme `[x, z, largeur, profondeur]`. Seul ce rectangle reçoit les drapeaux de Surf. Il exclut les bords de carte et les options de Surf globales. La Route 12 et le centre du Parc Safari conservent leurs itinéraires à pied et leurs barrières.

@@ -20,8 +20,8 @@ local function sample()
     Q.say("You got a Potion!")
 end
 
-actors.place {id = "sample", zone = 429, sprite = 77, x = 42, z = 235, dir = 3, talk = sample}
-actors.place {id = "ledges", zone = 429, sprite = 11, x = 53, z = 217, dir = 2, talk = function()
+actors.place {id = "sample", behavior = "vertical", zone = 429, sprite = 77, x = 42, z = 235, dir = 3, talk = sample}
+actors.place {id = "ledges", behavior = "horizontal", zone = 429, sprite = 11, x = 53, z = 217, dir = 2, talk = function()
     Q.say("See those ledges along the road? It's a bit scary, but you can jump from them.")
     Q.say("You can get back to Pallet Town quicker that way.")
 end}

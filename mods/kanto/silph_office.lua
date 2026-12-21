@@ -41,14 +41,7 @@ local function rival(actor)
         and {M.left(1), M.down(2), M.right(4)}
         or {M.down(2), M.right(3)}
     panel()
-    if actor:Play(M.sequence(path)) then
-        for _ = 1, 180 do
-            local a = actor:Inspect()
-            if not a or a.state ~= "playing" then break end
-            G.HoldDirections()
-            coroutine.yield()
-        end
-    end
+    Q.walk(actor, path, 180)
     actor:Despawn()
 end
 actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite = 202,

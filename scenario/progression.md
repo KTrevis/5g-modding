@@ -26,7 +26,7 @@ Les fiches suivent Rouge et Bleu, de la nouvelle partie à la Caverne Azurée. L
 
 ## Capacités hors combat
 
-Dans `engine/menus/start_sub_menus.asm`, le badge autorise l'utilisation. Il faut aussi un Pokémon qui connaît la capacité.
+Dans `engine/menus/start_sub_menus.asm`, le badge autorise l'utilisation. Il faut aussi un Pokémon qui connaît la capacité. Voir les [séquences et contrôles 5G](capacites-terrain.md).
 
 | Capacité | Obtention | Badge |
 | --- | --- | --- |

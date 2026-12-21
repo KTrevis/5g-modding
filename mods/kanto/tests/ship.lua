@@ -200,9 +200,39 @@ talk("ship-captain")
 reload()
 talk("ship-captain")
 assert(state.gotHM01 and rewards == 1 and bag[420] == 1)
+local walk, block, transfer = Q.player.walkTo, Mod.Game.SetTileBlocked, Mod.Game.Warp
+local function depart()
+    pos = {x = 32, z = 14}
+    enter(650, 651)
+end
+Q.player.walkTo = function() return false end
+depart()
+assert(not state.shipLeft and not blocked[32] and not warp)
+Q.player.walkTo = walk
+Mod.Game.SetTileBlocked = function(x, z, closed)
+    if closed then return false end
+    return block(x, z, closed)
+end
+depart()
+assert(not state.shipLeft and not blocked[32] and not warp)
+Mod.Game.SetTileBlocked = block
+Q.player.walkTo = function(self, x, z)
+    if z == 1 then return false end
+    return walk(self, x, z)
+end
+depart()
+assert(state.shipLeft and blocked[32] and not warp and pos.z == 7)
+Q.player.walkTo, state.shipLeft = walk, nil
+local refusals = 0
+Mod.Game.Warp = function() refusals = refusals + 1 return false end
+depart()
+assert(state.shipLeft and blocked[32] and not warp and refusals == 30 and pos.z == 1)
+reload()
+assert(state.shipLeft and blocked[32])
+Mod.Game.Warp, state.shipLeft = transfer, nil
 pos = {x = 32, z = 14}
 enter(650, 651)
-assert(warp == 545 and state.shipLeft)
+assert(warp == 545 and state.shipLeft and blocked[32])
 enter(warp)
 reload()
 assert(state.shipLeft and bag[items.ssTicket] == 1)

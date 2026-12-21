@@ -1,5 +1,6 @@
+local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
-local state, actors, fight = Q.data, require("actors"), require("pewter_npcs")
+local state, actors = Q.data, require("actors")
 local north, south = Q.map(471), Q.map(515)
 
 north:onInteract(183, 130, function()
@@ -9,16 +10,13 @@ south:onInteract(153, 229, function()
     Q.say("Underground Path - North to Cerulean City. For Vermilion City, follow the road past the pond.")
 end)
 
+local groundItem = require("pickup")
 local function hiddenItem(x, z, flag, item, name)
-    Q.map(701):onInteract(x, z, function()
-        if not Q.player:receiveItem(item) then
-            Q.say("There's no room in your Bag for the " .. name .. ".")
-            return
-        end
-        state[flag] = true
-        Q.say("Something was tucked between the tiles! You found " .. (item == 61 and "an " or "a ") .. name .. "!")
-        Q.reward(item, name, "Underground Path")
-    end, function() return not state[flag] end)
+    groundItem(701, flag, x, z, item, name, {
+        hidden = true, location = "Underground Path",
+        full = "There's no room in your Bag for the " .. name .. ".",
+        message = "Something was tucked between the tiles! You found " .. (item == 61 and "an " or "a ") .. name .. "!",
+    })
 end
 hiddenItem(14, 5, "tunnelFullRestore", 23, "Full Restore")
 hiddenItem(16, 48, "tunnelXSpecial", 61, "X Special")
@@ -162,27 +160,10 @@ end}
 -- Route 6 starts at (128, 192) in matrix 281. The pair by the bend
 -- only battle when spoken to. All four sight lines stay on dry land.
 local function trainer(index, x, z, dir, range, sprite, class, name, party, before, after)
-    local flag = "beatRoute6Trainer" .. index
-    local function challenge(actor)
-        if state[flag] then Q.say(after) return end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(south:npc(info.object), name, class, party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {id = flag, zone = 515, sprite = sprite, x = x, z = z, dir = dir, talk = challenge}
-    if range == 0 then return end
-    south:onStep(function(e)
-        if state[flag] or e.z ~= z then return end
-        -- These actors are spawned by Lua, outside the native trainer table.
-        local distance = (e.x - x) * (dir == 3 and 1 or -1)
-        if distance < 1 or distance > range then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = 515, id = "beatRoute6Trainer" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = sprite,
+        name = name, class = class, party = party,
+        before = before, after = after}
 end
 trainer(1, 138, 233, 3, 0, 30, 50, "Finn", {{7, 20, 67, 55, 33, 44}},
     "We're comparing moves. Want to see my Squirtle in action?", "A strong shell can only take so much!")

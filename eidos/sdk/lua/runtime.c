@@ -760,7 +760,7 @@ void bw_lua_tick(void)
         Instance *i = slots[j].live;
         if (!i) continue;
         lua_State *L = i->L;
-        if (i->bindings.actors || i->bindings.watch_zones) {
+        if (!i->bindings.quest_blocked && (i->bindings.actors || i->bindings.watch_zones)) {
             bw_lua_budget(L);
             lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.update);
             i->bindings.busy = 1;
@@ -783,7 +783,7 @@ void bw_lua_tick(void)
             }
             i->bindings.busy = 0;
         }
-        if (i->callback == LUA_NOREF) continue;
+        if (i->bindings.quest_blocked || i->callback == LUA_NOREF) continue;
         bw_lua_budget(L);
         lua_rawgeti(L, LUA_REGISTRYINDEX, i->callback);
         lua_pushinteger(L, tick);

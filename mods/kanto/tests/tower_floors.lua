@@ -23,6 +23,7 @@ local function spawn(spec)
         actor.object = math.max(actor.object, current.object + 1)
     end
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -41,6 +42,10 @@ Mod = {
         GetPlayer = function() return player end, GetInventory = function() return bag end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
+        ShowReward = function(id, title, subtitle)
+            if subtitle == "Hidden item" then assert(id == 40 and title == "Elixir" and state.towerHiddenElixir) end
+            return true
+        end,
         PartyCount = function() return 1 end, ShowMessage = yes,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() losses = losses + 1 return 0 end,

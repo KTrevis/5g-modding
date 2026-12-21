@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local retry = require("scene_retry")(16)
 local state, player, room = Q.data, Q.player, Q.map(760)
 local plateau = require("plateau")
 local names, actors, M = require("intro"), require("actors"), G.Move
@@ -29,20 +30,6 @@ local function pause(frames)
     end
 end
 
-local function waitForWalk(actor)
-    for _ = 1, 240 do
-        local pos = actor:Inspect()
-        if not pos then return false end
-        if pos.state ~= "playing" then return true end
-        pause(1)
-    end
-    return false
-end
-
-local function walk(actor, steps)
-    return actor:Play(M.sequence(steps)) and waitForWalk(actor)
-end
-
 local function face(dir)
     for _ = 1, 24 do
         if G.GetPlayerFacing() == dir then break end
@@ -61,7 +48,9 @@ local function duel(rival)
         state.starterChoice1g = Q.choose("Who was your first partner in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    local result = room:npc(rival:Inspect().object):battle(row(), name, 103)
+    local info = rival:Inspect()
+    if not info then return false end
+    local result = room:npc(info.object):battle(row(), name, 103)
     if result == G.OUTCOME_WIN then
         state.leagueStage = 6
         Q.say(name .. ": I knew every move your team could make. How did I miss that last one?")
@@ -75,46 +64,61 @@ local function duel(rival)
 end
 
 local function escort(rival)
-    local oak = G.SpawnNPC {id = "maitre-oak", zone = 760, sprite = 203, x = 7, z = 16, dir = 0}
-    if not oak or not walk(oak, {M.up(6)}) then return end
+    local oak = retry(G.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 203, x = 7, z = 16, dir = 0})
+    if not oak then return false end
+    if not Q.walk(oak, {M.up(6)}) then return end
     oak:Face(3)
     face(2)
     pause(12)
     Q.say("Oak: " .. names.player() .. "! I came to see my grandson win. Instead, I saw you become Champion!")
-    walk(oak, {M.up(1)})
+    if not Q.walk(oak, {M.up(1)}) then return false end
     oak:Face(3)
     rival:Face(2)
     face(0)
     pause(12)
     Q.say("Oak: " .. names.rival() .. ", you watched every move across the field. Did you see your own team looking back at you?")
     Q.say(names.rival() .. ": I was already calling the next move. I should've given them a moment.")
-    walk(oak, {M.down(1)})
+    if not Q.walk(oak, {M.down(1)}) then return false end
     oak:Face(3)
     rival:Face(1)
     face(2)
     Q.say("Oak: Come with me, Champion. There's room for every one of your partners in the Hall of Fame.")
     if not oak:Play(M.sequence({M.up(6), M.right(1)})) then return end
     pause(24)
-    if not player:walkTo(7, 10) or not player:walkTo(7, 5) or not waitForWalk(oak) then return end
+    if not player:walkTo(7, 10) or not player:walkTo(7, 5) or not Q.waitForWalk(oak) then return end
     oak:Face(0)
     pause(10)
     if oak:OpenDoor() then
         pause(20)
-        walk(oak, {M.up(1)})
+        if not Q.walk(oak, {M.up(1)}) then return false end
         pause(16)
     end
     oak:Despawn()
-    if player:walkTo(8, 5) then player:walkTo(8, 3) end
+    return player:walkTo(8, 5) and player:walkTo(8, 3)
 end
 
 actors.place {id = "maitre-rival", zone = 760, sprite = 202, x = 8, z = 9, dir = 1}
-room:onEnter(function()
+local pending
+local function start()
     Q.run("maitre", function()
+        pending = false
         if (state.leagueStage ~= 5 and state.leagueStage ~= 6) or G.PartyCount() == 0 then
             return plateau.defeat()
         end
-        local rival = G.GetNPC("maitre-rival")
-        if not rival or not player:walkTo(8, 10) then return end
-        if state.leagueStage == 6 or duel(rival) then escort(rival) end
+        local rival = retry(G.GetNPC, "maitre-rival")
+        if rival and player:walkTo(8, 10) then
+            if state.leagueStage == 6 or duel(rival) then
+                if escort(rival) then return end
+                local oak = G.GetNPC("maitre-oak")
+                if oak then oak:Despawn() end
+            elseif state.leagueStage == 0 then return end
+        end
+        pending = true
+        Q.say("Someone is on the way. Take a step to try again.")
     end)
+end
+room:onEnter(start)
+room:onStep(function()
+    if state.leagueStage == 0 then Q.run("maitre-return", plateau.returnToHall)
+    elseif pending then start() end
 end)

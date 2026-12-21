@@ -51,10 +51,10 @@ Avant de conclure à une extension, identifier un script hôte accessible sur la
 
 ## Vérification réalisée
 
-Les quatre tests locaux `lua_game`, `lua_objects`, `lua_quest_registry` et `lua_kanto` passent avec la commande suivante.
+CTest découvre chaque fichier Lua du dossier de tests de Kanto. Pour inclure les contrôles du moteur, exécuter la commande suivante après compilation.
 
 ```sh
-ctest --test-dir eidos/build-sdk -R '^lua_(game|objects|quest_registry|kanto)$' --output-on-failure
+ctest --test-dir eidos/build-sdk -R '^lua_(game|objects|quest_registry|region_badges|kanto_.*)$' --output-on-failure
 ```
 
 [Les tests d’objets](../../eidos/sdk/lua/test_objects.c) utilisent des services simulés. Aucun essai en jeu dans cette passe. Les contrôles proposés dans ce document restent à exécuter.

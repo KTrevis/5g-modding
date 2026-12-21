@@ -42,16 +42,6 @@ local starters = {
     {2, 20, 65, 33, 73, 22},    -- Ivysaur
 }
 
-local function walk(actor, steps)
-    if not actor:Play(M.sequence(steps)) then return end
-    for _ = 1, 240 do
-        local pos = actor:Inspect()
-        if not pos or pos.state ~= "playing" then return end
-        G.HoldDirections()
-        coroutine.yield()
-    end
-end
-
 local function challenge(actor)
     local pos, p = actor:Inspect(), player:position()
     if not pos or not p or state.beatShipRival then return end
@@ -61,7 +51,7 @@ local function challenge(actor)
         steps[1] = (pos.x > p.x and M.left or M.right)(math.abs(p.x - pos.x))
     end
     if pos.z + 1 < p.z then steps[#steps + 1] = M.down(p.z - pos.z - 1) end
-    if #steps > 0 then walk(actor, steps) end
+    if #steps > 0 then Q.walk(actor, steps) end
     if pos.z < p.z then actor:Face(1) end
     Q.say(name .. ": Hey! Did you come to see the captain too?")
     Q.say(name .. ": The deck keeps rocking, but my team hasn't missed a step. How about yours?")
@@ -76,7 +66,7 @@ local function challenge(actor)
     state.beatShipRival = true
     Q.say(name .. ": All right, you win. The captain's up those stairs. He knows Cut, but he's looking a little green.")
     Q.say(name .. ": I'm getting back on dry land before they cast off!")
-    walk(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(7)})
+    Q.walk(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(7)})
     actor:Despawn()
 end
 actors.place {id = "ship-rival", zone = UPPER, x = 33, z = 5, sprite = 202, dir = 1,
@@ -112,21 +102,27 @@ end
 actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite = 119, talk = captain}
 
 -- The Sevii ferry shares this dock. Only the S.S. Anne gangway closes.
+local retry = require("scene_retry")(30)
 actors.onEnter(DOCK, function()
     return G.SetTileBlocked(32, 14, state.shipLeft or not player:hasItem(items.ssTicket))
 end)
 Q.map(DOCK):onEnter(function(from)
-    if from ~= LOBBY then return end
+    if from ~= LOBBY or state.shipLeft then return end
     Q.run("ship-disembark", function()
         if not state.gotHM01 then
             Q.say("The ship is still taking passengers. You can go back aboard with your ticket.")
             return
         end
-        Q.say("A whistle sounds. The crew pulls in the gangway!")
-        player:walkTo(32, 7)
-        Q.say("The S.S. Anne sets sail. The captain waves from the bridge.")
+        Q.say("A whistle sounds. The crew prepares to pull in the gangway!")
+        if not player:walkTo(32, 7) or not retry(G.SetTileBlocked, 32, 14, true) then
+            Q.say("The ship is still moored. Go aboard and step ashore again when the gangway is clear.")
+            return
+        end
         state.shipLeft = true
-        player:walkTo(32, 1)
-        G.Warp(CITY, 138, 297, 0)
+        Q.say("The S.S. Anne sets sail. The captain waves from the bridge.")
+        -- The three native exits at z=0 remain usable even if the escort fails.
+        if not player:walkTo(32, 1) or not retry(G.Warp, CITY, 138, 297, 0) then
+            Q.say("Follow the pier north to Vermilion City.")
+        end
     end)
 end)

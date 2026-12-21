@@ -25,6 +25,7 @@ local function spawn(spec)
     actor.dir = spec.dir
     function actor:Face(dir) self.dir = dir return true end
     actors[spec.id] = actor
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -46,6 +47,7 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
+        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -56,6 +58,8 @@ Mod = {
             return #line > 0
         end,
         ShowReward = function(id)
+            if type(id) == "table" then assert(id.badge == 7) return true end
+
             assert(id == 658 and state.gotTM27 and badge == 1)
             rewards = rewards + 1
             return true

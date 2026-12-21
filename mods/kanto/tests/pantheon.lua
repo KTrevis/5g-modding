@@ -10,7 +10,10 @@ end
 local function resume() assert(coroutine.resume(thread)) end
 local Q = {data = state, run = run, say = function(text) assert(#text > 0) end,
     player = {walkTo = function(_, x, z) return x == 7 and z == 8 end},
-    map = function(id) assert(id == 761) return hall end,
+    map = function(id)
+        if id == 391 then return {onStep = function(_, fn) hooks.step = fn end} end
+        assert(id == 761) return hall
+    end,
     onReady = function(fn) hooks.ready = fn end}
 function hall:npc(id) assert(id == 0) return oak end
 function hall:onEnter(fn) hooks.enter = fn end
@@ -73,4 +76,29 @@ hooks["save.done"]({ok = true})
 ready = true
 resume()
 assert(state.leagueChampion and state.leagueStage == 0 and dst[1] == 428)
+-- A stalled return must release input without erasing the Hall of Fame receipt.
+local G, attempts, held = Mod.Game, 0, 0
+G.Zone = function() return 761 end
+G.HoldDirections = function() held = held + 1 end
+G.Warp = function() attempts = attempts + 1 return false, "unavailable" end
+state.leagueReturn = true
+hooks.ready()
+for _ = 1, 59 do resume() end
+assert(coroutine.status(thread) == "dead" and attempts == 60 and held == 59)
+assert(state.leagueReturn and hooks.canRetry())
+G.Warp = function() attempts = attempts + 1 return attempts == 63 end
+run("home", hooks.retry)
+resume()
+resume()
+assert(not state.leagueReturn and attempts == 63 and not hooks.canRetry())
+-- A malformed destination is not transient. A later reload can start in 391.
+G.Zone = function() return 391 end
+G.Warp = function() return false, "destination" end
+state.leagueReturn = true
+hooks["save.load"]()
+hooks.ready()
+assert(coroutine.status(thread) == "dead" and state.leagueReturn)
+G.Warp = function() return true end
+hooks.step()
+assert(not state.leagueReturn)
 print("Hall of Fame OK")

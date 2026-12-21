@@ -1,6 +1,7 @@
-local Q, G = Mod.Quest(), Mod.Game
+local placeTrainer = require("trainer")
+local Q = Mod.Quest()
 local state, actors = Q.data, require("actors")
-local moves, fight = require("field_moves"), require("pewter_npcs")
+local moves = require("field_moves")
 local road = Q.map(495)
 
 road:onInteract(198, 171, function()
@@ -18,13 +19,11 @@ actors.place {zone = 704, id = "west-hiker", sprite = 44, x = 8, z = 6, dir = 2,
         Q.say("I could hear snoring all the way from the far side of Celadon. Who sleeps in the middle of a road?")
     end}
 
+local groundItem = require("pickup")
 local function hiddenItem(x, z, flag, item, name)
-    Q.map(706):onInteract(x, z, function()
-        if not Q.player:receiveItem(item) then Q.say("Your Bag is full.") return end
-        state[flag] = true
-        Q.say("You found " .. name .. " under a loose tile!")
-        Q.reward(item, name, "Underground Path")
-    end, function() return not state[flag] end)
+    groundItem(706, flag, x, z, item, name, {
+        hidden = true, location = "Underground Path", message = "You found " .. name .. " under a loose tile!",
+    })
 end
 hiddenItem(20, 3, "westTunnelNugget", require("items").nugget, "a Nugget")
 hiddenItem(44, 3, "westTunnelElixir", 40, "an Elixir")
@@ -41,29 +40,12 @@ tree("cutRoute8West", 215, 181)
 tree("cutRoute8East", 229, 178)
 
 -- Trainer coordinates are local to the Route 8 plan.
-local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 local function trainer(index, kind, name, x, z, dir, range, party, before, after)
     x, z = x + 160, z + 160
-    local flag = "beatRoute8Trainer" .. index
-    local function challenge(actor)
-        if state[flag] then Q.say(after) return end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(road:npc(info.object), name, kind[2], party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {zone = 495, id = flag, sprite = kind[1], x = x, z = z, dir = dir, talk = challenge}
-    local dx, dz = vectors[dir][1], vectors[dir][2]
-    road:onStep(function(e)
-        if state[flag] or Q.active() then return end
-        local distance = (e.x - x) * dx + (e.z - z) * dz
-        if distance < 1 or distance > range or x + dx * distance ~= e.x or z + dz * distance ~= e.z then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = 495, id = "beatRoute8Trainer" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+        name = name, class = kind[2], party = party,
+        before = before, after = after}
 end
 
 local researcher, gentleman, girl = {73,52}, {44,76}, {31,49}

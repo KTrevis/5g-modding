@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local retry = require("scene_retry")(16)
 local actors, fight, plateau = require("actors"), require("pewter_npcs"), require("plateau")
 local state = Q.data
 
@@ -47,19 +48,29 @@ for stage, member in ipairs(members) do
             and G.SetTileBlocked(8, exitZ, true)
     end
     local function speak(line) Q.say(member.name .. ": " .. line) end
+    local function open()
+        if retry(G.SetTileBlocked, 8, 4, false) then return true end
+        Q.say("The north gate is stuck. Press A at the gate to try again.")
+        return false
+    end
     local function challenge(actor)
-        if not closed() then return speak(member.after) end
-        if state.leagueStage ~= stage then return end
+        if not closed() then
+            if open() then speak(member.after) end
+            return
+        end
+        if state.leagueStage ~= stage then return plateau.returnToHall() end
         speak(member.intro)
-        if not fight(map:npc(actor:Inspect().object), member.name, member.class, member.party, plateau.defeat) then return end
+        if not fight(map:npc(actor:Inspect().object), member.name, member.class, member.party, {onDefeat = plateau.defeat}) then return end
         state.leagueStage = stage + 1
-        gates()
-        speak(member.won)
+        if open() then speak(member.won) end
     end
     actors.place {zone = zone, id = id, sprite = member.sprite, x = 8, z = 7, dir = 1, talk = challenge}
     actors.onEnter(zone, gates)
-    map:onInteract(8, 4, function() Q.say("The north gate opens only after a victory.") end, closed)
+    map:onInteract(8, 4, function()
+        if closed() then Q.say("The north gate opens only after a victory.") else open() end
+    end)
     map:onStep(function(e)
+        if state.leagueStage == 0 then return Q.run(id .. "-return", plateau.returnToHall) end
         if e.z == exitZ - 1 and e.x == 8 then
             Q.run(id .. "-lock", function()
                 Q.say("The entrance is sealed. The only way through is north.")
@@ -70,8 +81,7 @@ for stage, member in ipairs(members) do
     map:onEnter(function()
         Q.run(id .. "-entry", function()
             if state.leagueStage ~= stage and closed() then
-                state.leagueStage = 0
-                return G.Warp(755, 16, 13, 0)
+                return plateau.returnToHall()
             end
             local p = Q.player:position()
             if p.z >= exitZ - 1 then

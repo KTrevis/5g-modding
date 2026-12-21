@@ -47,6 +47,7 @@ time; it ships no game data. Edits are saved as a mod folder that
   - [x] 3D map view (lighting, time of day, seasons, camera preview)
   - [x] Tile kinds: paint, fill, select, move, copy
   - [x] People, trainers, signs, hidden items, warps and triggers
+  - [x] [Kanto Lua residents and trainers](docs/lua-people.md)
   - [x] What events say and do, editable
   - [x] Buildings and props: move, turn, add, remove
   - [x] Music and wild Pokémon per map

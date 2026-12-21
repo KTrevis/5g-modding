@@ -93,4 +93,19 @@ end
 assert(surf(1) == 1 and surf(0) == 0)
 hm = false
 assert(surf(1) == 0)
+Q.data.route23Pass1 = nil
+arrive()
+local setGate = Mod.Game.SetTileBlocked
+Mod.Game.SetTileBlocked = function() return false end
+step(117)
+assert(not Q.data.route23Pass1 and barriers[116])
+local attempts = 0
+Mod.Game.SetTileBlocked = function(...)
+    attempts = attempts + 1
+    if attempts == 1 then return false end
+    return setGate(...)
+end
+step(118)
+step(117)
+assert(Q.data.route23Pass1 and not barriers[116])
 print("Route 23 OK")

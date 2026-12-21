@@ -67,10 +67,11 @@ static int debug_known(int slot)
     return e != NULL && e[0] != '\0' && atoi(e) == slot;
 }
 
-/* move.known: asked by the port's copies of the game's two checks, one
+/* move.known: asked by the port's copies of the game's checks, one
  * Pokemon at a time: the field's A check (site front tile,
  * stubs/ov/patch_ov021_field_event_check.c) and the scripts' check (site
- * script, stubs/ov/patch_ov010_scrcmd_proc.c).  Both are patches, not slot
+ * script, stubs/ov/patch_ov010_scrcmd_proc.c), and the learned field
+ * commands (party menu, stubs/ov/patch_ov091_pokelist.c). These are patches, not slot
  * rows: their callers sit in their own units, where no slot is passed.
  * The mods' answer, the game's own when none.  A mod
  * holds no state between asks, so the same rule answers alike everywhere

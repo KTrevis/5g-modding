@@ -95,6 +95,97 @@ function game.SetWaterCurrent(x, z, width, height, dir)
     return sdk.SetWaterCurrent(x, z, width, height, dir)
 end
 function game.SetCaveDarkness(enabled) return sdk.SetCaveDarkness(enabled) end
+-- Publish a complete snapshot so loading another save also removes locked regions.
+local catalog, byZone, badgeFields, regionData = {}, {}, {}, nil
+function game.SetRegions(regions, data)
+    -- Read the existing engine banks before reordering or removing regions.
+    -- The caller may have already edited the original list in place.
+    if regionData then game.SyncRegionBadges(regionData) end
+    local nextFields, nextCatalog = {}, {}
+    assert(#regions > 0 and #regions <= sdk.REGION_MAX, "invalid region count")
+    local native
+    local format = "<c24c24I2I2c" .. (8*sdk.REGION_TOWNS) .. "I2I2c" .. (2*sdk.REGION_ZONES) .. "I2"
+    local records, keys, zones, dex, owners, banks = {}, {}, {}, {}, {}, {}
+    for _, region in ipairs(regions) do
+        local key, label = region.id, region.name
+        assert(key:match("^[a-z0-9_-]+$") and #key < 24 and not keys[key], "invalid region ID")
+        assert(#label > 0 and #label < 24 and not label:find("%z"), "invalid region label")
+        keys[key] = true
+        if region.native then
+            assert(region.native == true and not native, "only one cartridge region is supported")
+            native = key
+        end
+        local towns = region.towns or {}
+        assert(#towns <= sdk.REGION_TOWNS, "too many destinations")
+        local rows, bits = {}, 0
+        local entry = {index=#records, bits={}}
+        nextCatalog[key] = entry
+        for j, town in ipairs(towns) do
+            assert(not zones[town.zone], "duplicate landing zone")
+            zones[town.zone] = true
+            local bit = town.bit or (1 << (j-1))
+            assert(bit > 0 and bit <= 0x80000000 and bit & (bit-1) == 0 and bits & bit == 0, "invalid visit bit")
+            bits = bits | bit
+            entry.bits[j] = bit
+            if not region.native then assert(town.x and town.z, "missing landing cell") end
+            local mask = region.visits and (data[region.visits] or region.initialVisits) or region.visited
+            local visited = (mask or 0) & bit ~= 0
+            rows[j] = string.pack("<I2I2I2I2", town.zone, town.x or 0, town.z or 0, visited and 1 or 0)
+        end
+        local ids, packed = {}, {}
+        for _, zone in ipairs(region.zones or {}) do
+            assert(zone >= 0 and zone < 65535 and not owners[zone], "invalid or overlapping region zone")
+            owners[zone] = key
+            ids[#ids+1] = zone
+        end
+        assert(#ids <= sdk.REGION_ZONES, "too many zones")
+        table.sort(ids)
+        for i, zone in ipairs(ids) do packed[i] = string.pack("<I2", zone) end
+        for _, town in ipairs(towns) do assert(owners[town.zone] == key, "landing outside region") end
+        if region.badges then
+            assert(not banks[region.badges], "duplicate badge bank")
+            banks[region.badges] = true
+            nextFields[#records+1] = region.badges
+        end
+        local badges = region.badges and (data[region.badges] or 0) or 65535
+        assert(not region.badges or (#ids > 0 and badges >= 0 and badges < (1 << sdk.REGION_BADGES)), "invalid regional badges")
+        if region.dex then
+            assert(region.dex:match("^[a-z0-9_-]+$") and #region.dex < 24, "invalid catalog ID")
+            dex[#dex+1] = region.dex .. "\0"
+        end
+        records[#records+1] = string.pack(format, key, label,
+            region.travel == true and 1 or 0, #towns, table.concat(rows), #ids, badges, table.concat(packed), region.native and 1 or 0)
+    end
+    -- Validate and commit maps and catalogs in a single engine call.
+    local catalogs = table.concat(dex)
+    assert(sdk.SetMapRegions(table.concat(records) .. catalogs, #catalogs) == 1, "regional data rejected")
+    catalog, byZone, badgeFields, regionData = nextCatalog, owners, nextFields, data
+    return true
+end
+function game.GetRegionForZone(zone) return byZone[zone] end
+function game.GetRegion() return byZone[game.Zone()] end
+function game.SetRegionVisits(key, mask)
+    local entry = catalog[key]
+    if not entry then return false end
+    local flags = 0
+    for j, bit in ipairs(entry.bits) do
+        if mask & bit ~= 0 then flags = flags | (1 << (j-1)) end
+    end
+    return sdk.RegionState(entry.index, flags) ~= nil
+end
+function game.SyncRegionBadges(data)
+    for i, key in pairs(badgeFields) do
+        data[key] = assert(sdk.RegionState(i-1))
+    end
+end
+function game.SetCustomFly(enabled)
+    return sdk.CustomFly(enabled) == 1
+end
+function game.TakeFlyRequest()
+    local slot = sdk.TakeFly()
+    if slot and slot > 0 then return slot end
+end
+function game.StartFieldMoveCutIn(slot) return sdk.StartFieldMoveCutIn(slot) end
 function game.OpenShop(mode)
     assert(mode == nil or mode == "buy" or mode == "sell", "expected buy or sell")
     return sdk.OpenShop(mode == "sell" and 1 or 0) == 1
@@ -110,6 +201,11 @@ function game.StartWildBattle(species, level)
     assert(math.type(species) == "integer" and species >= 1, "expected a positive species ID")
     assert(math.type(level) == "integer" and level >= 1 and level <= 100, "expected level 1..100")
     return sdk.WildBattle(species, level) == 1
+end
+function game.DefineTrainer(name, class, party, defeat, ai, rate)
+    local row = sdk.DefineTrainer(name, class, party, defeat, ai, rate)
+    if row and row > 0 then return row end
+    return nil, "unavailable"
 end
 function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
 function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end
@@ -246,6 +342,9 @@ function game.WithdrawDaycare(personality, price)
     return nil, daycareReason(code)
 end
 
+-- A warp rebuilds the native object table even within the same zone.
+-- Rebind zone-local actors after that transition, never on a refused warp.
+local reenter
 function game.Warp(zone, x, z, dir, y)
     integer(zone, 0, 65534, "zone")
     integer(x, 0, 32767, "x")
@@ -253,7 +352,10 @@ function game.Warp(zone, x, z, dir, y)
     integer(dir, 0, 3, "direction")
     if y ~= nil then integer(y, -32768, 32767, "height") end
     local result = sdk.Warp(zone, x, z, dir, y)
-    if result == 1 then return true end
+    if result == 1 then
+        reenter = zone == sdk.Zone() and zone or nil
+        return true
+    end
     return false, result == -1 and "destination" or "unavailable"
 end
 
@@ -323,7 +425,7 @@ function game.Move.loop(steps)
 end
 
 local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP, DESPAWN = 0,1,2,3,4,5,6,7,8
-local DESPAWN_NATIVE, OPEN_DOOR = 9, 17
+local DESPAWN_NATIVE, OPEN_DOOR, LEASE_SIGHT, ALERT = 9, 17, 18, 19
 local OK, STALE, MOVING = 0, 3, 5
 local reasons = {"blocked", "busy", "stale", "full", "moving"}
 local actors = {}
@@ -351,6 +453,22 @@ local function start(a, route, options)
     route.onBlocked = policy
     a.route, a.paused, a.result = route, false, nil
     return true
+end
+
+-- Reuse the game's terrain, height and intervening actor checks.
+local function sight(op, key, range, dir)
+    local status, distance = sdk.Actor(op, key, integer(range, 1, 255, "sight range"),
+        dir == nil and 4 or integer(dir, 0, 3, "direction"))
+    if status == OK then return distance end
+    if status == 1 then return nil, "unseen" end
+    return nil, status == STALE and "absent" or "unavailable"
+end
+
+local function hold(frames)
+    for _ = 1, frames do
+        game.HoldDirections()
+        coroutine.yield()
+    end
 end
 
 local function attach(id, op, key, dir, x, z, nextZone)
@@ -385,6 +503,47 @@ local function attach(id, op, key, dir, x, z, nextZone)
     function ref:Face(direction)
         local err = request(a, FACE, integer(direction, 0, 3, "direction"))
         return not err, err
+    end
+    function ref:SightDistance(range, direction)
+        if actors[id] ~= a or a.route then return nil, "unavailable" end
+        return sight(LEASE_SIGHT, a.token, range, direction)
+    end
+    -- EVENT_TRAINER_EYE: mark, delay, walk to the near tile, face each other.
+    -- Poll each ACMD separately so a new obstacle cannot be walked through.
+    function ref:ApproachPlayer(range, direction)
+        local distance, why = self:SightDistance(range, direction)
+        if not distance then return false, why end
+        local dir = direction or a.dir
+        if not self:Face(dir) then return false, "busy" end
+        local function command(op, x, z)
+            local err = request(a, op, dir, false, x, z)
+            for _ = 1, 240 do
+                if err ~= "moving" then break end
+                hold(1)
+                err = request(a, READ)
+            end
+            return not err and a.x == x and a.z == z, err
+        end
+        local ok, err = command(ALERT, a.x, a.z)
+        if not ok then return false, err end
+        hold(30)
+        for remaining = distance, 2, -1 do
+            if self:SightDistance(range, dir) ~= remaining then return false, "blocked" end
+            ok, err = command(STEP, a.x + dx[dir+1], a.z + dz[dir+1])
+            if not ok then return false, err end
+        end
+        hold(8)
+        for _ = 1, 24 do
+            if self:SightDistance(1, dir) ~= 1 then return false, "blocked" end
+            if game.GetPlayerFacing() == (dir ~ 1) then
+                game.HoldDirections()
+                return true
+            end
+            game.HoldDirections(dir ~ 1)
+            coroutine.yield()
+        end
+        game.HoldDirections()
+        return false, "busy"
     end
     function ref:OpenDoor()
         local err = request(a, OPEN_DOOR)
@@ -526,7 +685,7 @@ function game.OnZoneEnter(zone, callback)
 end
 
 local function update(reset)
-    if reset then entered = nil end
+    if reset then entered, reenter = nil, nil end
     local batch = {}
     for _, a in pairs(actors) do batch[#batch+1] = a end
     table.sort(batch, function(a,b) return a.token < b.token end)
@@ -534,6 +693,10 @@ local function update(reset)
 
     if not next(entries) then return end
     local zone = sdk.Zone()
+    if reenter then
+        if zone == reenter and not game.FieldReady() then return end
+        entered, reenter = nil, nil
+    end
     if zone == entered then return end
     entered = nil
     local callback = entries[zone]
@@ -584,13 +747,11 @@ function game.SetTileBlocked(x, z, blocked)
 end
 
 local field = {}
-function field.sight(id, range, dir)
-    local status, distance = sdk.Actor(SIGHT, id, integer(range, 1, 255, "sight range"),
-        dir == nil and 4 or integer(dir, 0, 3, "direction"))
-    if status == OK then return distance end
-    if status == 1 then return nil, "unseen" end
-    return nil, status == STALE and "absent" or "unavailable"
+function field.resetRegions()
+    if next(catalog) then assert(sdk.SetMapRegions("", 0) == 1, "failed to clear regions") end
+    catalog, byZone, badgeFields, regionData = {}, {}, {}, nil
 end
+function field.sight(id, range, dir) return sight(SIGHT, id, range, dir) end
 function field.spin(dir) sdk.HoldDpad(dir, true) end
 function field.playerIdle() return sdk.Actor(PLAYER_IDLE) == OK end
 function field.position(id)

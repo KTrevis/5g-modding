@@ -8,11 +8,18 @@
 
 - **Échange** — Dans `scripts/Route2TradeHouse.asm`, le garçon propose Mr. Mime contre Abra. Voir `data/events/trades.asm`.
 
+## Éditer la Forêt de Jade
+
+- Ouvrir la zone 442 dans [Kenon](../kenon/docs/lua-people.md). Les deux visiteurs et les trois Scouts sont dans [le module de la carte](../mods/kanto/kenon_npcs.lua). Les panneaux et les trois objets restent dans [le script de la forêt](../mods/kanto/forest.lua).
+- Les deux visiteurs changent de direction sur place. Les Scouts conservent les positions, portées, équipes et textes déclarés pour la forêt. L’identifiant de chaque Scout sert à enregistrer sa victoire. Conserver cet identifiant en cas de déplacement.
+- Le [test d’Argenta](../mods/kanto/tests/pewter.lua) contrôle les trois combats, le retour après une défaite, la persistance des victoires et la remise des objets.
+
 ## Arène et sortie est
 
 1. Dans `scripts/PewterCity.asm`, `PewterCityCheckPlayerLeavingEastScript` intercepte le joueur sur quatre cases tant que `EVENT_BEAT_BROCK` manque. Un garçon le guide à l'arène. Voir `text/PewterCity.asm` → [`_PewterCityYoungsterYoureATrainerFollowMeText`](cartes/PewterCity.md#pewtercityyoungsteryoureatrainerfollowmetext).
 2. Dans `scripts/PewterGym.asm`, le combat contre Pierre utilise `BrockData` de `data/trainers/parties.asm` avec Geodude 12 et Onix 14. Voir `text/PewterGym.asm` → [`_PewterGymBrockPreBattleText`](cartes/PewterGym.md#pewtergymbrockprebattletext).
-3. La victoire accorde le badge, désactive l'autre dresseur, retire le guide et ferme le [duel facultatif](route-22-debut.md). Si le sac est plein, reparler à Pierre pour obtenir la CT34. `EVENT_GOT_TM34` est indépendant de l'ouverture de la [Route 3](mont-selenite.md).
+3. La victoire désactive l'autre dresseur et ferme le [duel facultatif](route-22-debut.md). Dans le mod, seul le badge Roche retire le guide et ouvre la [Route 3](mont-selenite.md). Si le moteur refuse la remise, reparler à Pierre pour reprendre sans nouveau combat. La CT34 peut attendre une place dans le sac.
+4. Le [test Lua](../mods/kanto/tests/pewter.lua) vérifie les deux cases bloquées après refus et rechargement, puis leur ouverture après remise. Les captures en écran unique partent de deux copies de la démo avec victoire préparée et badge absent. Le [guide](../build-atlas/vague-dette/scenes/guide.mp4) reconduit le joueur à l’arène. [Pierre approché de côté](../build-atlas/vague-dette/scenes/brock.mp4) lui remet le badge puis la CT34. Le combat ne figure pas dans ces prises muettes à vitesse réelle.
 
 ## Musée facultatif
 

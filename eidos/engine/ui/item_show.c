@@ -25,6 +25,7 @@
 
 #include "theme.h"
 #include "item_show.h"
+#include "badges.h"
 #include "port.h"
 
 #define HL      0x008BACu       /* the interface's accent (the card's well) */
@@ -382,7 +383,7 @@ static const Fitted *fitted(const UiImage *im)
 
 /* The picture at rest in the well whose top left is (wx, wy): an icon at its own place, a larger picture fitted
  * and in the well's middle. */
-static void well_icon(EidosUiCtx *c, int wx, int wy, const UiImage *icon)
+void ui_well_icon(EidosUiCtx *c, int wx, int wy, const UiImage *icon)
 {
     const Fitted *f = fitted(icon);
 
@@ -398,7 +399,7 @@ void item_card_draw(EidosUiCtx *c, int x, int y, int w, const UiImage *icon, con
 {
     card_body(c, x, y, w, 240);
     card_well(c, x + 4, y + 3, 28, 255);
-    well_icon(c, x + 4, y + 3, icon);
+    ui_well_icon(c, x + 4, y + 3, icon);
     card_name(c, x + 38, y + 2, name);
     card_pocket(c, x + 38, y + 20, pocket);
 }
@@ -517,13 +518,15 @@ void item_show_draw(EidosUiCtx *c, float f, float live, int cx, int cy, int card
     spin = seg(f, 8, 36);
     sx = cosf(ease_out(spin) * 4.f * 3.14159265f);
     scale = lerpf(3.f * s_in, 1.f, m);
-    if (scale > .05f && icon != NULL) {
+    int mesh = scale > .05f && icon && m < 1.f &&
+               ui_badge_spin(c, icon, f, (int)ox, (int)oy, (int)lerpf(110.f*s_in, 24.f, m));
+    if (!mesh && scale > .05f && icon != NULL) {
         float lit = (fabsf(sx) < .5f && spin < 1.f) ? (200.f / 255.f) * (1.f - fabsf(sx) / .5f) : 0.f;
         const Fitted *fit = fitted(icon);
 
         if (m >= 1.f) {
             /* at rest in the card: exactly the card's own icon */
-            well_icon(c, card_x + 4, card_y + 3, icon);
+            ui_well_icon(c, card_x + 4, card_y + 3, icon);
         } else if (fit != NULL) {
             /* a larger picture: its drawn part at the size of its fitted copy */
             icon_blit(c, &fit->crop, ox, oy, (float)fit->fit.w * scale * fabsf(sx), (float)fit->fit.h * scale,
@@ -705,6 +708,8 @@ const UiImage *ui_badge_image(int badge)
 {
     static u32 gen;
 
+    const UiImage *regional = ui_region_badge(badge, 1);
+    if (regional) return regional;
     if (badge < 0 || badge > 7) {
         return NULL;
     }

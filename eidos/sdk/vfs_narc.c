@@ -35,6 +35,7 @@
 
 #include "port.h"
 #include "vfs.h"
+#include "region_assets.h"
 #include "plat_dir.h"
 #include "plat_thread.h"
 #include "vfs_msg.h"
@@ -534,59 +535,66 @@ static int port_layer_has(const char *rel)
     return has;
 }
 
+static void free_member(MemMember *m)
+{
+    free(m->root);
+    free(m->rel);
+    free(m->data);
+}
+
+int bw_vfs_mem_set_many(const char *root, const BwVfsMember *entries, u32 count)
+{
+    if (!root || !entries || !count || count > BW_NARC_MAX_MEMBERS) return -1;
+    MemMember *staged = calloc(count, sizeof *staged);
+    if (!staged) return -1;
+    for (u32 i = 0; i < count; i++) {
+        const BwVfsMember *e = &entries[i];
+        MemMember *m = &staged[i];
+        if (!e->rel || e->index >= BW_NARC_MAX_MEMBERS || (!e->data && e->size)) goto fail;
+        m->root = dup_str(root);
+        m->rel = dup_str(e->rel);
+        m->index = e->index;
+        m->size = e->size;
+        m->data = malloc(e->size ? e->size : 1);
+        if (!m->root || !m->rel || !m->data) goto fail;
+        if (e->size) memcpy(m->data, e->data, e->size);
+    }
+
+    /* Reserve the worst case before replacing anything. A reader sees
+     * only the previous or the complete new set of members. */
+    bw_shared_lock();
+    if ((u64)g_mem_count + count > g_mem_cap) {
+        u64 cap = ((u64)g_mem_count + count) * 2 + 32;
+        MemMember *grown = cap <= 0xffffffffu && cap <= (size_t)-1 / sizeof *grown
+            ? realloc(g_mem, cap * sizeof *grown) : NULL;
+        if (!grown) {
+            bw_shared_unlock();
+            goto fail;
+        }
+        g_mem = grown;
+        g_mem_cap = (u32)cap;
+    }
+    for (u32 i = 0; i < count; i++) {
+        int at = mem_find(root, staged[i].rel, staged[i].index);
+        if (at < 0) at = (int)g_mem_count++;
+        else free_member(&g_mem[at]);
+        g_mem[at] = staged[i];
+    }
+    bw_shared_unlock();
+    free(staged);
+    return 0;
+
+fail:
+    for (u32 i = 0; i < count; i++) free_member(&staged[i]);
+    free(staged);
+    return -1;
+}
+
 int bw_vfs_mem_set(const char *root, const char *rel, u32 index,
                    const void *data, u32 size)
 {
-    int at;
-    u8 *copy;
-
-    if (root == NULL || rel == NULL || index >= BW_NARC_MAX_MEMBERS ||
-        (data == NULL && size != 0)) {
-        return -1;
-    }
-    copy = (u8 *)malloc(size == 0 ? 1 : size);
-    if (copy == NULL) {
-        return -1;
-    }
-    if (size != 0) {
-        memcpy(copy, data, size);
-    }
-    bw_shared_lock();
-    at = mem_find(root, rel, index);
-    if (at >= 0) {
-        free(g_mem[at].data);
-        g_mem[at].data = copy;
-        g_mem[at].size = size;
-        bw_shared_unlock();
-        return 0;
-    }
-    if (g_mem_count == g_mem_cap) {
-        u32 cap = g_mem_cap == 0 ? 64 : g_mem_cap * 2;
-        MemMember *grown = (MemMember *)realloc(g_mem, cap * sizeof(*grown));
-
-        if (grown == NULL) {
-            bw_shared_unlock();
-            free(copy);
-            return -1;
-        }
-        g_mem = grown;
-        g_mem_cap = cap;
-    }
-    g_mem[g_mem_count].root = dup_str(root);
-    g_mem[g_mem_count].rel = dup_str(rel);
-    if (g_mem[g_mem_count].root == NULL || g_mem[g_mem_count].rel == NULL) {
-        free(g_mem[g_mem_count].root);
-        free(g_mem[g_mem_count].rel);
-        bw_shared_unlock();
-        free(copy);
-        return -1;
-    }
-    g_mem[g_mem_count].index = index;
-    g_mem[g_mem_count].data = copy;
-    g_mem[g_mem_count].size = size;
-    g_mem_count++;
-    bw_shared_unlock();
-    return 0;
+    const BwVfsMember entry = {rel, index, data, size};
+    return bw_vfs_mem_set_many(root, &entry, 1);
 }
 
 u32 bw_vfs_mem_clear(const char *root, const char *rel, u32 index)
@@ -600,9 +608,7 @@ u32 bw_vfs_mem_clear(const char *root, const char *rel, u32 index)
         if ((root == NULL || strcmp(m->root, root) == 0) &&
             (rel == NULL || strcmp(m->rel, rel) == 0) &&
             (index == BW_VFS_MEM_ALL || m->index == index)) {
-            free(m->root);
-            free(m->rel);
-            free(m->data);
+            free_member(m);
             g_mem[i] = g_mem[g_mem_count - 1];
             g_mem_count--;
             removed++;
@@ -1371,6 +1377,16 @@ done:
     return rc;
 }
 
+u8 *bw_vfs_archive_copy(const char *rel, u32 *size)
+{
+    char path[1200];
+    u8 *img = NULL;
+    int rc = bw_vfs_build_merged(rel, &img, size);
+    if (rc > 0) return img;
+    if (rc < 0 || bw_data_path(path, sizeof path, rel)) return NULL;
+    return read_whole(path, size);
+}
+
 /* ------------------------------------------------------------------ */
 /* The cache the FS shim reads                                         */
 /* ------------------------------------------------------------------ */
@@ -1521,6 +1537,7 @@ int bw_vfs_acquire(const char *rel, const u8 **data, u32 *size, u32 *handle)
     if (rel == NULL || (bw_mod_count() == 0 && !port_layer_has(rel))) {
         return 0;
     }
+    if (bw_region_archive_acquire(rel, data, size, handle)) return 1;
     bw_shared_lock();
     *handle = take_entry(rel, data, size);
     bw_shared_unlock();

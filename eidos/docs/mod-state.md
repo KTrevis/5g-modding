@@ -138,9 +138,8 @@ port's `state_clear`, which deletes the state file and leaves the folder.
 ### The four points
 
 **Created.** The first store creates the file, and `bw_save_write_atomic`
-creates the folder. The port writes no empty file at load, so an absent file
-and an empty file are the same to a mod, and the first run starts from the
-mod's defaults.
+creates the folder. A missing file starts the mod with its defaults.
+Even a zero-length payload has a header. An empty file is damaged.
 
 **Loaded.** The file that belongs to the save being loaded is the one the
 mod's own `state_load` reads: the file is named after the game save, so a mod
@@ -161,11 +160,24 @@ never drift apart. A store made outside that window is written at once, with
 the checksum of the save currently on disk.
 
 The window is the game's own save: the `save.begin` row opens it and the
-`save.done` row closes it, after the handlers have run. A save that never
+`save.done` builder closes it before notifying handlers on a terminal
+step. A successful terminal handler that calls `state_store` performs a
+separate immediate write. Prepare dependent changes in `save.begin` so
+they are included in the acknowledgment. A save that never
 finished (the player backed out of it) leaves the window open, and the next
 `save.begin` closes it and drops the payload it held, so a save that did not
 happen writes nothing. A store the mod makes after such a cancellation, while
 the window was still open, is dropped with it.
+
+**Recovery.** `save.done.ok` becomes 1 only after the native save succeeds
+and the staged mod payloads have been written. A preparation or write
+error leaves it at zero and the game displays a warning. A mod save
+first syncs a complete `<save>.bin.pending` image. If the final rename
+fails, a subsequent load verifies its header, payload checksum and native
+save checksum before retrying the replacement. Clearing the mod state also
+removes this image. If the storage device cannot write even that image,
+save again before quitting. The port cannot roll back a completed native
+save or guarantee recovery after a total storage failure.
 
 **One checksum.** The checksum of the save in force is the CRC-32 of the
 save's bytes as the chip holds them: the save's first `<chip size>` bytes,
@@ -448,7 +460,8 @@ a newer port read it again.
 The magic is wrong, the file is shorter than the header, `payload_size` exceeds
 the file, or `payload_crc` does not match: the port reports
 `eidos: mod <ns>: state file is damaged`, does not hand the payload to the mod,
-moves the file to `<save>.bin.bad`, and the mod starts from defaults. The crc
+moves the file to `<save>.bin.bad`, and reports a load error. The quest
+library pauses until recovery or a new game. The crc
 catches a hand edit or a disk fault. `bw_save_write_atomic` already rules out a
 torn write, because it writes a temporary and replaces it (`sdk/save.c`, `sdk/save.h`).
 

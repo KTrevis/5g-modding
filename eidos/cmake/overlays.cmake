@@ -257,6 +257,10 @@ function(eidos_overlays name)
         endif()
         set(copy ${dir}/src/${rel})
         get_filename_component(src_dir "${src}" DIRECTORY)
+        # Port patches can use the layout headers of the configured game tree.
+        if(rel MATCHES "^port/patch_" AND EIDOS_SOURCE_TREE STREQUAL "game")
+            list(APPEND src_dir "${A_ROOT}/src/game")
+        endif()
         # A src/game unit's copy has its asm bodies cut (docs/game-tree.md).
         set(cut_args)
         set(cut_dep)

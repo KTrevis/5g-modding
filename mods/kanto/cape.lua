@@ -1,3 +1,4 @@
+local placeTrainer = require("trainer")
 local rocket = require("rocket")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player, M = Q.data, Q.player, G.Move
@@ -28,25 +29,11 @@ local function watches(e, x, z, dir, range)
 end
 
 local function trainer(route, index, x, z, dir, range, sprite, class, name, party, before, after)
-    local flag = "beatRoute" .. route .. "Trainer" .. index
     local zone = route == 24 and 468 or 469
-    local map = Q.map(zone)
-    local function challenge(actor)
-        if state[flag] then Q.say(after) return end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(before)
-        if fight(map:npc(info.object), name, class, party) then
-            state[flag] = true
-            Q.say(after)
-        end
-    end
-    actors.place {id = flag, zone = zone, sprite = sprite, x = x, z = z, dir = dir, talk = challenge}
-    map:onStep(function(e)
-        if state[flag] or not watches(e, x, z, dir, range) then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    placeTrainer {zone = zone, id = "beatRoute" .. route .. "Trainer" .. index,
+        x = x, z = z, dir = dir, range = range, sprite = sprite,
+        name = name, class = class, party = party,
+        before = before, after = after}
 end
 
 -- Le pont a trois colonnes praticables, de x = 167 à 169.
@@ -79,7 +66,7 @@ local function recruit(actor, onBridge)
     state.gotNugget = true
     Q.reward(items.nugget, "Nugget", "Nugget Bridge")
     Q.say("How about a job with Team Rocket? No? Then let's see how you do against me!")
-    if fight(bridge:npc(info.object), "Grunt", rocket.male[2], team(15, 23, 41)) then
+    if fight(bridge:npc(info.object), "Grunt", rocket.male[2], team(15, 23, 41), {id = "bridge-rocket"}) then
         state.beatBridgeRocket = true
         Q.say("You could run your own crew with a team like that!")
     end
@@ -114,33 +101,18 @@ trainer(25, 8, 208, 32, 0, 3, 64, 74, "Nob", team(13, 74, 74, 66, 74),
 trainer(25, 9, 198, 30, 3, 2, 64, 74, "Wayne", team(17, 95),
     "My Onix can find its way through any maze.", "Good thing it knows the way home!")
 
+local groundItem = require("pickup")
 local function machine(zone, flag, x, z, item, number, move)
-    actors.place {id = flag, zone = zone, sprite = 110, x = x, z = z,
-        when = function() return not state[flag] end,
-        talk = function(actor)
-            if not player:receiveItem(item) then Q.say("There's no room in your Bag.") return end
-            state[flag] = true
-            actor:Despawn()
-            Q.reward(item, number, move, items.keyItemJingle)
-        end}
+    groundItem(zone, flag, x, z, item, number, {
+        full = "There's no room in your Bag.",
+        found = function() Q.reward(item, number, move, items.keyItemJingle) end,
+    })
 end
 machine(468, "gotTM45", 168, 27, items.tm45, "TM45", "Thunder Wave")
 machine(469, "gotTM19", 207, 25, items.tm19, "TM19", "Seismic Toss")
 cape:onInteract(229, 27, function() Q.say("Sea Cottage — Bill's Pokémon Research Lab") end)
 
 -- La cabine droite reçoit Léo. La gauche s'ouvre derrière la table du PC.
-local function walk(actor, steps)
-    if not actor:Play(M.sequence(steps)) then return false end
-    for _ = 1, 240 do
-        local pos = actor:Inspect()
-        if not pos then return false end
-        if pos.state ~= "playing" then return pos.state == "done" end
-        G.HoldDirections()
-        coroutine.yield()
-    end
-    return false
-end
-
 local function askForHelp(actor)
     Q.say("Bill: Wait! I'm Bill. A test went wrong and now I'm sharing a body with a Pokémon!")
     if Q.ask("Will you help me get out of here?") ~= 1 then
@@ -151,7 +123,7 @@ local function askForHelp(actor)
     if not pos then return end
     local steps = {M.up(2)}
     if pos.x == 12 and pos.z == 7 then steps = {M.right(1), M.up(2), M.left(1)} end
-    if not walk(actor, steps) then
+    if not Q.walk(actor, steps) then
         Q.say("Bill: Give me some room to reach the pod, then try again.")
         return
     end
@@ -234,6 +206,6 @@ cottage:onInteract(6, 7, function()
         return
     end
     state.billStage = "human"
-    walk(bill, {M.right(3), M.down(2), M.right(1)})
+    Q.walk(bill, {M.right(3), M.down(2), M.right(1)})
     bill:Face(2)
 end, function() return G.GetPlayerFacing() == 0 end)

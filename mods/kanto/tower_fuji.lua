@@ -1,3 +1,4 @@
+local watch = require("trainer_sight")
 local Q, G = Mod.Quest(), Mod.Game
 local state, M = Q.data, G.Move
 local actors, fight, rocket, items = require("actors"), require("pewter_npcs"), require("rocket"), require("items")
@@ -9,17 +10,10 @@ local tower = Q.map(TOP)
 local function leave(actor)
     local p, a = Q.player:position(), actor:Inspect()
     if p and a then
-        local inward = a.x == 12 and M.right or M.left
+        local inward = a.x <= 14 and M.right or M.left
         local steps = p.x == a.x and {inward(1), M.down(17 - a.z)}
             or {M.down(1), inward(1), M.down(16 - a.z)}
-        if actor:Play(M.sequence(steps)) then
-            for _ = 1, 240 do
-                local info = actor:Inspect()
-                if not info or info.state ~= "playing" then break end
-                G.HoldDirections()
-                coroutine.yield()
-            end
-        end
+        Q.walk(actor, steps, 240)
     end
     actor:Despawn()
 end
@@ -31,18 +25,14 @@ local function guard(n, x, z, kind, team, before, after)
         local a = actor:Inspect()
         if not a or not present() then return end
         Q.say(before)
-        if not fight(tower:npc(a.object), "Grunt", kind[2], team) then return end
+        if not fight(tower:npc(a.object), "Grunt", kind[2], team, {id = id}) then return end
         state[id] = true
         Q.say(after)
         leave(actor)
     end
     actors.place {zone = TOP, id = id, x = x, z = z, dir = x == 12 and 3 or 2,
         sprite = kind[1], talk = challenge, when = present}
-    tower:onStep(function(e)
-        if e.z ~= z or e.x < 12 or e.x > 16 or e.x == x or not present() or Q.active() then return end
-        local actor = G.GetNPC(id)
-        if actor then Q.run(id, function() challenge(actor) end) end
-    end)
+    watch(tower, id, x, z, x == 12 and 3 or 2, 4, challenge, function() return not present() end)
 end
 
 local function bat(level) return {41, level, 39, 44, 48, 17} end

@@ -316,7 +316,10 @@ typedef struct BwModLoaderSlot {
     void        *fn;         /* the hook the mod installed */
 } BwModLoaderSlot;
 
+#include "map_regions.h"
 typedef struct BwModLoaderMod {
+    int region_count;
+    BwMapRegion regions[BW_REGION_MAX];
     int           loaded;      /* the slot holds a mod with code */
     u32           slot;        /* the slot's number */
     char          name[BW_MOD_LOADER_NAME_MAX];
@@ -326,6 +329,7 @@ typedef struct BwModLoaderMod {
     u64           lua_generation;
     char         *journal;
     int           dark_zone_plus_one;
+    int           fly_zone_plus_one, fly_slot_plus_one;
     int           flow_zone_plus_one, flow[5];
     u32           choice_ticket;
     int           choice_result;
@@ -1113,13 +1117,98 @@ static void loader_services(BwModLoaderMod *m)
     m->services.confirm_ask      = bw_mod_message_confirm_ask;
 }
 
+const BwMapRegion *bw_map_regions(int *count)
+{
+    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
+        BwModLoaderMod *m = &g_mods[i];
+        if (m->loaded && m->region_count) {
+            *count = m->region_count;
+            return m->regions;
+        }
+    }
+    *count = 0;
+    return NULL;
+}
+/* Use the field zone even when viewing the card or entering a battle.
+ * Selecting another map page must never change the active badge bank. */
+static BwMapRegion *active_region(void)
+{
+    const BwModState *state = bw_mod_state_table();
+    if (!state || !state->zone) return NULL;
+    int zone = state->zone();
+    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
+        BwModLoaderMod *m = &g_mods[i];
+        if (!m->loaded || !m->region_count) continue;
+        int id = bw_region_index(m->regions, m->region_count, zone);
+        return id < 0 ? NULL : &m->regions[id];
+    }
+    return NULL;
+}
+int bw_region_badges(int award)
+{
+    BwMapRegion *r = active_region();
+    if (!r || r->badges == 0xffff) return -1;
+    if ((unsigned)award < BW_REGION_BADGES) r->badges |= 1u << award;
+    return r->badges;
+}
+const char *bw_current_region_key(void)
+{
+    BwMapRegion *r = active_region();
+    return r ? r->key : NULL;
+}
+const char *bw_region_badge_key(void)
+{
+    BwMapRegion *r = active_region();
+    return r && !r->native && r->badges != 0xffff ? r->key : NULL;
+}
+extern const char *ui_region_label(int) __attribute__((weak));
+extern void ui_region_hint_tiles(u8 *, const char *) __attribute__((weak));
+const char *bw_region_label(int fly)
+{
+    return ui_region_label && ui_region_hint_tiles ? ui_region_label(fly) : NULL;
+}
+void bw_region_hint_tiles(u8 *tiles, const char *label)
+{
+    if (ui_region_hint_tiles) ui_region_hint_tiles(tiles, label);
+}
+extern int ui_region_cycle(int, int, int) __attribute__((weak));
+int bw_region_cycle(int zone, int direction, int fly)
+{
+    return ui_region_cycle && ui_region_cycle(zone, direction, fly);
+}
+extern int ui_region_landing(int, int, int *, int *) __attribute__((weak));
+extern int ui_region_native_visit(int) __attribute__((weak));
+int bw_region_native_visit(int zone)
+{
+    return ui_region_native_visit ? ui_region_native_visit(zone) : -1;
+}
+extern const u8 *ui_region_pixels(void) __attribute__((weak));
+const u8 *bw_region_pixels(void)
+{
+    return ui_region_pixels ? ui_region_pixels() : NULL;
+}
+
+/* The same overlay handles the Town Map item and the party Fly command.
+ * Keep the Lua picker as a fallback for mods without a regional map. */
+extern int ui_region_rows(int, u16 (*)[27]) __attribute__((weak));
+int bw_region_rows(int zone, u16 rows[][27])
+{
+    return ui_region_rows ? ui_region_rows(zone, rows) : 0;
+}
+
+extern int bw_lua_cave_zone(void) __attribute__((weak));
+int bw_region_landing(int zone, int *x, int *z)
+{
+    int origin = bw_lua_cave_zone ? bw_lua_cave_zone() : -1;
+    return origin >= 0 && ui_region_landing && ui_region_landing(origin, zone, x, z);
+}
+
 #ifdef EIDOS_LUA
 #include "lua/access.h"
 #include "dex_data.h"
 #include "lua/actors.h"
 #include "input.h"
 
-extern int bw_lua_cave_zone(void);
 
 int bw_lua_water_current(int start, int out[5])
 {
@@ -1134,6 +1223,22 @@ int bw_lua_water_current(int start, int out[5])
         }
         memcpy(out, m->flow, sizeof m->flow);
         return i + 1;
+    }
+    return 0;
+}
+
+/* Probe with -1, queue the actual party slot when the menu closes. */
+int bw_lua_custom_fly(int slot)
+{
+    if (slot < -1 || slot >= 6) return 0;
+    int zone = bw_lua_cave_zone();
+    if (zone < 0) return 0;
+    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
+        BwModLoaderMod *m = &g_mods[i];
+        if (!m->loaded || m->fly_zone_plus_one != zone + 1) continue;
+        if (slot >= 0 && m->region_count && bw_region_rows(zone, NULL)) return 0;
+        if (slot >= 0) m->fly_slot_plus_one = slot + 1;
+        return 1;
     }
     return 0;
 }
@@ -1163,6 +1268,8 @@ static void lua_choice_done(void *user, u32 ticket, u32 tag, int answer)
     (void)tag;
     if (m->choice_ticket == ticket) m->choice_result = answer;
 }
+
+#include "lua/trainer.inc"
 
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
@@ -1208,6 +1315,13 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_wild_battle((u16)r->args[0], (u8)r->args[1]);
         return 1;
     }
+    case LUA_DEFINE_TRAINER: {
+        BwLuaTrainer trainer;
+        if (!bytes || r->args[0] != sizeof trainer) return 0;
+        memcpy(&trainer, bytes, sizeof trainer);
+        r->result = lua_define_trainer(m->root, &trainer);
+        return 1;
+    }
     case LUA_TRAINER_DUEL: {
         extern int bw_lua_trainer_duel(u16 id, const char *name, u8 type);
         if (!bytes || r->args[0] < 2 || r->args[0] > 49 || bytes[r->args[0] - 1] ||
@@ -1218,6 +1332,11 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_GAME_CLEAR: {
         extern int bw_lua_game_clear(void);
         r->result = bw_lua_game_clear();
+        return 1;
+    }
+    case LUA_SAVE_FAILED: {
+        extern void bw_mod_savedata_stage_failed(void);
+        bw_mod_savedata_stage_failed();
         return 1;
     }
     case LUA_IN_STEP:
@@ -1253,6 +1372,25 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = 1;
         return 1;
     }
+    case LUA_CUSTOM_FLY: {
+        int zone = bw_lua_cave_zone();
+        if (zone < 0 || (u64)r->args[0] > 1) return 0;
+        m->fly_zone_plus_one = r->args[0] ? zone + 1 : 0;
+        m->fly_slot_plus_one = 0;
+        r->result = 1;
+        return 1;
+    }
+    case LUA_TAKE_FLY:
+        r->result = m->fly_slot_plus_one && m->fly_zone_plus_one == bw_lua_cave_zone() + 1
+            ? m->fly_slot_plus_one : 0;
+        m->fly_slot_plus_one = 0;
+        return 1;
+    case LUA_FIELD_MOVE_CUTIN: {
+        extern int bw_lua_field_move_cutin(u32 slot);
+        if ((u64)r->args[0] >= 6) return 0;
+        r->result = bw_lua_field_move_cutin((u32)r->args[0]);
+        return 1;
+    }
     case LUA_FIELD_READY: {
         extern int bw_lua_field_ready(void);
         r->result = bw_lua_field_ready();
@@ -1280,6 +1418,42 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_SHOW_REWARD: {
         extern int bw_lua_show_reward(const char *, size_t);
         r->result = bw_lua_show_reward(bytes, (size_t)r->args[0]);
+        return 1;
+    }
+    case LUA_REGION_STATE: {
+        if ((u64)r->args[0] >= (u64)m->region_count) return 0;
+        BwMapRegion *region = &m->regions[r->args[0]];
+        if (r->args[1] >= 0)
+            for (int j = 0; j < region->count; ++j) region->towns[j][3] = (r->args[1] >> j) & 1;
+        r->result = region->badges;
+        return 1;
+    }
+    case LUA_MAP_REGIONS: {
+        extern int bw_lua_field_ready(void);
+        u64 size = r->args[0], catalogs = r->args[1];
+        if (size > LUA_STORAGE_LIMIT || catalogs > LUA_TEXT_CAP || catalogs > size) return 0;
+        size -= catalogs;
+        /* A save switch explicitly detaches the old badge banks until
+         * Q.onReady publishes the new save's regions on the idle field. */
+        if (!size) {
+            if (catalogs) return 0;
+            bw_dex_set_regions(NULL, 0);
+            m->region_count = 0;
+            r->result = 1;
+            return 1;
+        }
+        if (!bytes || size > sizeof m->regions || size % sizeof(BwMapRegion)) return 0;
+        for (u32 offset = 0; offset < size; offset += sizeof(BwMapRegion)) {
+            BwMapRegion entry;
+            memcpy(&entry, bytes + offset, sizeof entry);
+            if (entry.zone_count > BW_REGION_ZONES || entry.native > 1 || entry.count > BW_REGION_TOWNS || !entry.key[0] || entry.key[23] || entry.label[23] ||
+                strspn(entry.key, "abcdefghijklmnopqrstuvwxyz0123456789_-") != strlen(entry.key)) return 0;
+        }
+        /* Catalog parsing may fail. Only infallible copies follow its commit. */
+        if (!bw_lua_field_ready() || !bw_dex_set_regions(bytes + size, (u32)catalogs)) return 0;
+        memcpy(m->regions, bytes, size);
+        m->region_count = size / sizeof(BwMapRegion);
+        r->result = 1;
         return 1;
     }
     case LUA_DEX_REGIONS: {

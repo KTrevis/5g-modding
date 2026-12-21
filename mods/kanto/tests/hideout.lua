@@ -27,6 +27,7 @@ local function spawn(spec)
     local actor = {object = 0x8000 + slot, x = spec.x, z = spec.z}
     actors[spec.id] = actor
     function actor:Despawn() actors[spec.id] = nil return true end
+    actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     return actor
@@ -139,6 +140,18 @@ for i = 2, 10 do
     expected = i
     enter(i <= 6 and 586 or i == 7 and 587 or i <= 9 and 588 or 589)
     if i == 2 then assert(walls[2528]) step(16,9)
+    elseif i == 3 then
+        -- The workbench blocks the south lane. Approach from the east.
+        local grunt, crossed = actors.hideoutRocket3, false
+        function grunt:ApproachPlayer(range, dir)
+            assert(range == 2 and dir == 3 and self.x == 6 and self.z == 16)
+            self.x, crossed = 7, true
+            return true
+        end
+        step(8,15)
+        assert(not crossed)
+        step(8,16)
+        assert(crossed)
     else talk("hideoutRocket" .. i) end
     assert(state["hideoutRocket" .. i])
     if i == 7 then assert(walls[2719]) end

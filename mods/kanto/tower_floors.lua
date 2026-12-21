@@ -1,3 +1,4 @@
+local watch = require("trainer_sight")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
 local fight, items = require("pewter_npcs"), require("items")
@@ -16,33 +17,18 @@ local function channeler(zone, index, name, x, z, dir, range, level, species, co
                 -- Levitate, Night Shade, Lick, Confuse Ray.
                 party[i] = {species, level, 26, 101, 122, 109}
             end
-            if not fight(floor:npc(info.object), name, PSYCHIC, party) then return end
+            if not fight(floor:npc(info.object), name, PSYCHIC, party, {id = flag}) then return end
             state[flag] = true
         end
         Q.say(name .. ": " .. after)
     end
     actors.place {id = flag, zone = zone, sprite = MEDIUM, x = x, z = z, dir = dir, talk = challenge}
-    floor:onStep(function(e)
-        if state[flag] or Q.active() then return end
-        local distance
-        if dir == 1 and e.x == x then distance = e.z - z
-        elseif dir == 2 and e.z == z then distance = x - e.x
-        elseif dir == 3 and e.z == z then distance = e.x - x end
-        if not distance or distance < 1 or distance > range then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    watch(floor, flag, x, z, dir, range, challenge)
 end
 
+local groundItem = require("pickup")
 local function pickup(zone, flag, x, z, item, label)
-    actors.place {id = flag, zone = zone, x = x, z = z, sprite = 110, dir = 1,
-        when = function() return not state[flag] end,
-        talk = function(actor)
-            if not Q.player:receiveItem(item) then Q.say("Your Bag is full!") return end
-            state[flag] = true
-            actor:Despawn()
-            Q.say("You found " .. label .. "!")
-        end}
+    groundItem(zone, flag, x, z, item, label, {full = "Your Bag is full!"})
 end
 
 channeler(THIRD, 1, "Hope", 15, 7, 2, 2, 23, 92, 1,
@@ -82,11 +68,8 @@ local function purified(x, z)
 end
 local inside = false
 local shrine = Q.map(FIFTH)
-shrine:onInteract(8, 15, function()
-    if not Q.player:receiveItem(40) then Q.say("Your Bag is full!") return end
-    state.towerHiddenElixir = true
-    Q.say("You found an Elixir tucked behind the headstone!")
-end, function() return not state.towerHiddenElixir end)
+groundItem(FIFTH, "towerHiddenElixir", 8, 15, 40, "an Elixir tucked behind the headstone",
+    {hidden = true, title = "Elixir", full = "Your Bag is full!"})
 
 shrine:onEnter(function()
     local pos = G.GetPlayer().position

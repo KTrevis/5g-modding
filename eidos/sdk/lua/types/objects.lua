@@ -56,6 +56,58 @@ function Mod.Game.HoldDirections(direction) end
 ---@return boolean ready True on the idle field with no queued messages.
 function Mod.Game.FieldReady() end
 
+---Show a party member in the native field-move animation on the idle field.
+---Wait for FieldReady() before changing the map. Does not apply the move.
+---@param slot integer One-based party index (1..6).
+---@return boolean started False for a busy field, missing member or egg.
+function Mod.Game.StartFieldMoveCutIn(slot) end
+
+---@class TownMapRegion
+---@field id string Unique asset basename. No ID is reserved for the cartridge map.
+---@field native? boolean Use the cartridge map, landing cells and portraits. At most one region.
+---@field name string Tracker tab label.
+---@field zones integer[] Explicit area ownership, including interiors.
+---@field dex? string Regional Pokédex identifier.
+---@field visits? string Quest field containing the visited town mask.
+---@field initialVisits? integer Default mask for a new game.
+---@field badges? string Quest field containing the eight badge bits.
+---@field badgeNames? string[] Ordered names for player:receiveBadge, starting at slot zero.
+---@field towns? {zone:integer, x:integer?, z:integer?, bit:integer?}[] Up to 32. The cartridge map supplies its own landing cells.
+---@field visited? integer Region-specific mask of visited towns.
+---@field travel? boolean Allow interregional Fly if both endpoints opt in.
+
+---Replace the map and dex lists together on the idle field, in L/R order.
+---No dex keys restores cartridge rules. Republish after changing region definitions.
+---@param regions TownMapRegion[]
+---@param data? table Quest data for the visit and badge fields.
+---@return boolean success
+function Mod.Game.SetRegions(regions, data) end
+
+---@param zone integer
+---@return string?
+function Mod.Game.GetRegionForZone(zone) end
+
+---@return string?
+function Mod.Game.GetRegion() end
+
+---@param key string
+---@param mask integer
+---@return boolean
+function Mod.Game.SetRegionVisits(key, mask) end
+
+---@param data table
+function Mod.Game.SyncRegionBadges(data) end
+
+---Register regional Fly destinations for the current outdoor zone.
+---Consume TakeFlyRequest only for the script picker or missing map data.
+---@param enabled boolean
+---@return boolean success
+function Mod.Game.SetCustomFly(enabled) end
+
+---Consume one pending Fly request after the party menu closes.
+---@return integer? slot One-based party slot, or nil if no request is pending.
+function Mod.Game.TakeFlyRequest() end
+
 ---Dim the field outside the player’s light radius until the zone changes.
 ---Call again on map entry after loading a save. Battles are unaffected.
 ---@param enabled boolean
@@ -158,6 +210,18 @@ function Mod.Game.TakeStarterChoice() end
 ---@return boolean queued False if above the species limit, busy, unavailable or no party member can battle.
 function Mod.Game.StartWildBattle(species, level) end
 
+---Add an in-memory single-battle record. Cache its ID for this session only.
+---Set the exact ability ID in battle.trainer_mon. The native party format uses ability slots.
+---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
+---@param class integer Trainer class 1..104.
+---@param party integer[][] 1..6 rows of species, level, reserved ability ID, move1, move2?, move3?, move4?
+---@param defeat string In-battle loss line, 1..256 bytes, rendered up to 127 characters.
+---@param ai integer Combination of basic AI flags 0..7.
+---@param rate integer Base prize coefficient 0..255.
+---@return integer? id Temporary trainer ID, or nil if unavailable.
+---@return string? reason
+function Mod.Game.DefineTrainer(name, class, party, defeat, ai, rate) end
+
 ---Queue a single trainer battle on the idle field. Listen for battle.end.
 ---Losing returns to the field without a blackout. Heal fainted parties there.
 ---@param id integer Existing single-battle trainer row, starting at 1.
@@ -173,7 +237,7 @@ function Mod.Game.HealParty() end
 ---@return boolean granted
 function Mod.Game.GivePokedex() end
 
----@alias EidosDexRegion 'kanto'|'unova'
+---@alias EidosDexRegion string Built-in catalog ID or basename of a .dex file.
 ---Replace the available regional catalogs from a field callback. Reapply on load.
 ---This does not grant the device. Unknown or repeated keys leave the previous list intact.
 ---@param regions EidosDexRegion[] Nonempty, first region selected. Select cycles through the list.
@@ -187,7 +251,7 @@ function Mod.Game.SetPokedexRegions(regions) end
 
 ---Play the one-screen reward animation on an idle field from a live callback.
 ---Presentation only. FieldReady() waits for both the animation (180 ticks) and the jingle.
----@param sprite integer|'pokedex'|{species:integer}|EidosRewardPixels Item ID, Pokédex, Pokémon icon or custom sprite.
+---@param sprite integer|'pokedex'|{species:integer}|{badge:integer}|EidosRewardPixels Item ID, Pokédex, Pokémon icon or custom sprite.
 ---@param title string 1..63 UTF-8 bytes, without NUL.
 ---@param subtitle? string Up to 63 UTF-8 bytes, without NUL.
 ---@param jingle? integer Game music effect ID 1300..1330, default 1302 (item). Zero plays silently.

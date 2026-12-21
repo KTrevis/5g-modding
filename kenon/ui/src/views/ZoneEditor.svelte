@@ -7,6 +7,7 @@
   import { once } from "morphe/cache.svelte";
   import { FLAG_BLOCKED, kindName, tileCss, tileLabel, tileRgb } from "../lib/terrain";
   import TableEditor from "./TableEditor.svelte";
+  import LuaPersonEditor, { type LuaPerson } from "./LuaPerson.svelte";
   import WildEditor from "./WildEditor.svelte";
   import SearchSelect from "morphe/SearchSelect.svelte";
   import { openMenu, type MenuItem } from "morphe/menu.svelte";
@@ -51,6 +52,8 @@
   }
   interface ZoneMap {
     zone: ZoneInfo;
+    originX: number;
+    originZ: number;
     width: number;
     height: number;
     terrain: number[];
@@ -211,7 +214,11 @@
     return v.trim() === "" ? null : Number(v);
   };
   let tool = $state<Tool>("select");
-  let adding = $state<Add | null>(null);
+  let adding = $state<Add | "lua" | null>(null);
+  type Reservations = { slots: number; cells: Record<string, string> };
+  let reserved = $state<Reservations>({ slots: 0, cells: {} });
+  let people = $state<LuaPerson[] | null>(null);
+  let editingPerson = $state<LuaPerson | null>(null);
   let brush = $state({ terrain: 0, flags: 0 });
   let picked = $state<MapEvent | null>(null);
   let placed = $state<Prop[]>([]);
@@ -415,6 +422,9 @@
   let showNumbers = $state(false);
   // Object code -> its billboard texture member, for drawing people.
   let objTex = $state<({ tex: number; frames: number } | null)[]>([]);
+  const codes = $derived(objTex.flatMap((tex, code) => tex && ![108, 110, 181, 196, 206].includes(code) && ((code > 0 && code < 162) ||
+    (code >= 178 && code < 223) || (code >= 4096 && code < 4662) ||
+    (code >= 8192 && code < 8202)) ? [code] : []));
   let spritePicker = $state(false);
   // What each event says and does, and text being edited (bank:id -> text).
   let scripts = $state<EventScript[]>([]);
@@ -436,6 +446,7 @@
   // What the pointer is doing.
   let drag = $state<
     | { t: "pan"; px: number; py: number; x: number; y: number }
+    | { t: "lua"; person: LuaPerson; target: Pt }
     | { t: "event"; ev: MapEvent; x0: number; z0: number; ox: number; oz: number }
     | { t: "prop"; pr: Prop; before: Prop; ox: number; oz: number }
     | { t: "size"; ev: MapEvent }
@@ -450,8 +461,16 @@
     error = null;
     const seq = ++loadSeq;
     try {
-      const next = await invoke<ZoneMap>("zone_map", { zone: current });
+      const [next, layer] = await Promise.all([
+        invoke<ZoneMap>("zone_map", { zone: current }),
+        invoke<[LuaPerson[], Reservations] | null>("zone_people", { zone: current }).catch((e) => {
+          if (seq === loadSeq) error = String(e);
+          return null;
+        }),
+      ]);
       if (seq !== loadSeq) return;
+      people = layer?.[0] ?? null;
+      reserved = layer?.[1] ?? { slots: 0, cells: {} };
       terrain = next.terrain;
       flags = next.flags;
       map = next;
@@ -473,7 +492,7 @@
     let revision = "";
     let disposed = false;
     let timer: ReturnType<typeof setTimeout>;
-    const editing = () => busy || drag || Object.keys(edits).length || Object.keys(lines).length;
+    const editing = () => busy || drag || editingPerson || Object.keys(edits).length || Object.keys(lines).length;
     async function poll(first = false) {
       try {
         if (editing() && !first) return;
@@ -859,6 +878,68 @@
     h: Math.abs(a.z - b.z) + 1,
   });
 
+  // Lua actors live in matrix coordinates. Native events here already use
+  // local map tiles. Keep the two layers separate, including their saves.
+  function addPerson(p: Pt) {
+    if (!map || !people || busy || readOnly) return;
+    if (people.length + reserved.slots >= 16) {
+      error = "All 16 Lua actor slots are reserved.";
+      return;
+    }
+    const actor = reserved.cells[[map.originX + p.x, map.originZ + p.z].join(",")];
+    if (actor) {
+      error = `The script reserves this tile for ${actor}.`;
+      return;
+    }
+    const i = p.z * map.width + p.x;
+    const x = map.originX + p.x, z = map.originZ + p.z;
+    if (terrain[i] < 0 || (flags[i] & FLAG_BLOCKED) ||
+      people.some((n) => n.x === x && n.z === z) ||
+      map.events.some((e) => (e.kind === "npc" || e.kind === "warp") && inRect(p, e))) {
+      error = "Choose a free, walkable tile.";
+      return;
+    }
+    error = null;
+    adding = null;
+    tool = "select";
+    const suffix = crypto.getRandomValues(new Uint32Array(2)).join("_");
+    editingPerson = { id: `kenon_${current}_${suffix}`, zone: current, x, z, dir: 1, sprite: 11,
+      behavior: "still", radius: 1, text: "" };
+  }
+
+  async function savePerson(id: string, value: LuaPerson | null) {
+    if (busy || readOnly || !people) throw new Error("The map is not ready.");
+    const expected = people;
+    const zone = current;
+    const next = expected.filter((p) => p.id !== id);
+    if (value) {
+      const i = expected.findIndex((p) => p.id === id);
+      next.splice(i < 0 ? next.length : i, 0, value);
+    }
+    busy = true;
+    try {
+      await invoke("save_zone_people", { zone, expected, people: next });
+      if (current === zone) {
+        people = next;
+        error = null;
+      }
+      play("save");
+      onSaved();
+    } finally {
+      busy = false;
+    }
+  }
+
+  function onPersonDown(person: LuaPerson, e: PointerEvent) {
+    if (e.button !== 0 || space || adding || tool !== "select" || busy || readOnly) return;
+    e.stopPropagation();
+    picked = null;
+    pickedProp = null;
+    sel = null;
+    drag = { t: "lua", person, target: { x: person.x, z: person.z } };
+    stage!.setPointerCapture(e.pointerId);
+  }
+
   // ---- pointer on the map ----
 
   function onDown(e: PointerEvent) {
@@ -891,7 +972,8 @@
     }
     if (adding) {
       if (!readOnly) {
-        if (adding === "prop") addProp(p);
+        if (adding === "lua") addPerson(p);
+        else if (adding === "prop") addProp(p);
         else addEvent(adding, p);
       }
       return;
@@ -946,6 +1028,9 @@
       case "pan":
         setPan(drag.x + e.clientX - drag.px, drag.y + e.clientY - drag.py);
         break;
+      case "lua":
+        if (h) drag.target = { x: map.originX + h.x, z: map.originZ + h.z };
+        break;
       case "event": {
         const ev = drag.ev;
         ev.x = Math.max(0, Math.min(map.width - ev.w, p.x - drag.ox));
@@ -992,6 +1077,13 @@
     if (d.t === "paint") return finishPaint();
     drag = null;
     switch (d.t) {
+      case "lua":
+        if (d.person.x === d.target.x && d.person.z === d.target.z) editingPerson = d.person;
+        else {
+          try { await savePerson(d.person.id, { ...d.person, ...d.target }); }
+          catch (e) { error = String(e); }
+        }
+        break;
       case "event":
         if (d.ev.x !== d.x0 || d.ev.z !== d.z0) await moveEvent(d.ev, d.x0, d.z0);
         break;
@@ -1479,6 +1571,8 @@
   function switchZone(id: number) {
     play("select");
     current = id;
+    people = null;
+    editingPerson = null;
     map = null;
     picked = null;
     pickedProp = null;
@@ -1697,6 +1791,7 @@
       );
       if (!readOnly) {
         items.push("-");
+        if (people) items.push({ label: "Add Lua person here", run: () => addPerson(p) });
         for (const [a, label] of ADDS) items.push({ label: `Add ${label.toLowerCase()} here`, run: () => (a === "prop" ? addProp(p) : addEvent(a, p)) });
         if (eventClip) items.push({ label: "Paste", hint: "Ctrl+V", run: () => duplicate(eventClip!, p) });
       }
@@ -1815,11 +1910,18 @@
   const showTiles = $derived(look === "tiles" || !renderOk || painting || sel !== null);
   const commonKinds = $derived([...new Set([...palette.map((p) => p.terrain), 0, 4, 6, 8, 0x0c, 0x3d, 0x3f, 0x72, 0x73, 0x74, 0x75])]);
   const hint = $derived(
+    adding === "lua" ? "Click a free tile to add a Lua person. Esc cancels." :
     adding ? `Click on the map to place a ${ADDS.find((a) => a[0] === adding)![1].toLowerCase()}. Esc cancels.` : HINT[tool],
   );
 </script>
 
 <svelte:window onkeydown={onKey} onkeyup={onKey} onblur={() => { space = false; orbit?.stop(); }} onfocusin={() => orbit?.stop()} />
+
+{#if editingPerson}
+  {@const person = editingPerson}
+  <LuaPersonEditor initial={person} {codes} {spriteOf} isNew={!people?.some((p) => p.id === person.id)}
+    onSave={(value) => savePerson(person.id, value)} onClose={() => (editingPerson = null)} />
+{/if}
 
 <div class="zone-editor">
   <header class="bar">
@@ -1876,6 +1978,14 @@
       {/each}
       {#if !readOnly}
         <h3>Add</h3>
+        {#if people}
+          <small>{reserved.slots + people.length}/16 slots · {reserved.slots} scripted</small>
+          <button class="tool" disabled={people.length + reserved.slots >= 16} class:primary={adding === "lua"} title="Place a resident or trainer in kenon_npcs.lua" onclick={() => {
+            if (look === "orbit") look = "game";
+            adding = adding === "lua" ? null : "lua";
+            play("select");
+          }}><i class="dot lua"></i>Lua person</button>
+        {/if}
         {#each ADDS as [a, label, desc]}
           <button class="tool" class:primary={adding === a} title={desc} onclick={() => { if (look === "orbit") look = "game"; adding = adding === a ? null : a; play("select"); }}>
             <i class="dot {a}"></i>{label}
@@ -1990,6 +2100,23 @@
               ></div>
             {/each}
           {/if}
+          {#each people ?? [] as person (person.id)}
+            {@const pos = drag?.t === "lua" && drag.person.id === person.id ? drag.target : person}
+            {@const pic = spriteOf(person.sprite, person.dir)}
+            {@const mirror = frameOf(objTex[person.sprite]?.frames ?? 0, person.dir)[1]}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div class="ev lua" class:sprite={pic !== null} class:passive={tool !== "select" || adding !== null}
+              style="left: {(pos.x - map.originX) * scale}px; top: {(pos.z - map.originZ) * scale}px; width: {scale}px; height: {scale}px; font-size: {Math.max(8, scale * 0.6)}px"
+              title="{person.name ?? person.text} · {person.id} · Click to edit, drag to move"
+              onpointerdown={(e) => onPersonDown(person, e)}>
+              {#if pic}
+                <img class="person" class:mirror src={pic} alt="" draggable="false" onerror={spriteFailed} style="width: {scale * 2}px; height: {scale * 2}px; left: {-scale / 2}px" />
+              {:else}
+                L
+              {/if}
+              {#if person.party}<span class="flag">!</span>{/if}
+            </div>
+          {/each}
           {#each map.events as ev (ev.kind + ev.index)}
             {#if ev.x >= 0 && ev.z >= 0}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -2574,7 +2701,22 @@
         </div>
         {#if ptab === "main"}
         <section>
-          {#if !counts.some(([, l]) => l.length)}
+          {#if people?.length}
+            <details open>
+              <summary>Lua people <span class="muted">{people.length}</span></summary>
+              <ul class="list">
+                {#each people as person (person.id)}
+                  <li><button class="row-item" title={person.id} disabled={busy} onclick={() => {
+                    tool = "select";
+                    adding = null;
+                    reveal(person.x - map!.originX, person.z - map!.originZ);
+                    if (!readOnly) editingPerson = person;
+                  }}>{person.x}, {person.z} · {person.name ?? person.text?.slice(0, 40)}</button></li>
+                {/each}
+              </ul>
+            </details>
+          {/if}
+          {#if !people?.length && !counts.some(([, l]) => l.length)}
             <p class="muted">Nothing placed yet. Pick something under Add on the left, then click the map.</p>
           {/if}
           {#each counts as [label, list]}
@@ -2798,6 +2940,8 @@
       var(--s) var(--s),
       var(--s) var(--s);
   }
+  .dot.lua, .ev.lua { background: #368b9e; }
+  .ev.lua { outline: 1px solid #65ffff; z-index: 1; }
   .ev {
     position: absolute;
     display: grid;
