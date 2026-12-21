@@ -43,7 +43,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
-        OUTCOME_WIN = 0, OUTCOME_CAUGHT = 3,
+        OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
         StartWildBattle = function(species, level)
             assert(({[100]=40, [101]=43, [145]=50})[species] == level)
             starts, battle = starts + 1, species
@@ -107,7 +107,7 @@ answer = 0
 talk("plantZapdos")
 assert(starts == 0)
 answer = 1
-for _, outcome in ipairs({1, 2, 4}) do
+for _, outcome in ipairs({1, 4}) do
     result = outcome
     talk("plantZapdos")
     talk("plantBall1")
@@ -116,10 +116,16 @@ for _, outcome in ipairs({1, 2, 4}) do
 end
 result = 3
 talk("plantZapdos")
+reload()
+assert(not actors.plantZapdos)
+Mod.Quest().data.plantZapdos = nil
+enter(511)
+result = 2
+talk("plantZapdos")
 for i = 1, 8 do
     result = i % 2 == 0 and 0 or 3
     talk("plantBall" .. i)
 end
 reload()
-assert(starts == 15 and not next(actors))
+assert(starts == 14 and not next(actors))
 print("Centrale: bag, refusal, defeat, escape, draw, capture, KO and reload OK")

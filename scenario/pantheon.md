@@ -1,13 +1,15 @@
 # Panthéon
 
-Décors repris de `main` (`db959dea1`). La [visite des salles](../build-atlas/vague11/main/Ligue.mp4) montre cette version. Les captures des lots initiaux montrent les anciens décors.
+Six lanternes dorées bordent le chemin vers la machine. Le médaillon turquoise reste centré sur la colonne 7. [Rouge Feu](../build-atlas/ligue/hall-of-fame/map.png) · [Plan compilé](../build-atlas/ligue/hall-of-fame/kenon.png) · [Vue Eidos](../build-atlas/ligue/hall-of-fame/eidos.png)
+
+[Trajet filmé](../build-atlas/ligue/blue/blue.mp4) sur une copie de la sauvegarde de démonstration. La prise commence à l’étape 6 après le duel, devant l’entrée sud de la zone 760. Elle montre l’escorte, la porte et l’arrivée au Panthéon. Les prises de la vague 11 ci-dessous précèdent ce changement de décor.
 
 ## Références et adaptation
 
 - [Ligue](ligue.md) et [texte de référence](cartes/HallOfFame.md). Révisions locales conformes à [progression](progression.md).
 - Rouge/Bleu, `scripts/HallOfFame.asm` → `HallOfFameDefaultScript`, `HallOfFameOakCongratulationsScript`, `HallOfFameResetEventsAndSaveScript`. La marche et le dialogue de Chen précèdent la présentation, la remise à zéro de la Ligue et le retour à Bourg Palette. Voir aussi `data/maps/objects/HallOfFame.asm`, `text/HallOfFame.asm` → `_HallOfFameOakText` et `engine/movie/credits.asm` → `HallOfFamePC`.
 - Rouge Feu, `data/maps/PokemonLeague_HallOfFame/map.json`, pour le rôle de la porte sud et la position du professeur près de l'axe central.
-- [Plan original](../maps/plans/pantheon.json), zone 761, bloc 1565. Porte sud 0 en (7,13) vers 760 porte 1. Allée verte, six statues et machine d’enregistrement. Chen reprend le sprite 203 du laboratoire. Le joueur conserve ses animations 5G. Aucun objet du sac modifié.
+- [Plan original](../maps/plans/pantheon.json), zone 761, bloc 1565. Porte sud 0 en (7,13) vers 760 porte 1. Allée turquoise, six lanternes et machine d’enregistrement. Chen reprend le sprite 203 du laboratoire. Le joueur conserve ses animations 5G. Aucun objet du sac modifié.
 
 ## Transaction de fin
 

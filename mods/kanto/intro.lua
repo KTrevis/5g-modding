@@ -9,19 +9,23 @@ local names = {}
 function names.player() return G.GetPlayer().name or "Red" end
 function names.rival() return state.rivalName or "Blue" end
 
--- The bedroom PC has one stored item, independent of the Route 1 sample.
+-- Legacy saves record whether the initial Potion was withdrawn.
 Q.map(431):onInteract(3, 3, function()
-    if state.bedroomPotion then
-        Q.say("There is nothing stored.")
-        return
+    local stored = state.pcPotions or (state.bedroomPotion and 0 or 1)
+    local option = Q.choose("Item Storage - Potion x" .. stored, {"Withdraw", "Deposit", "Pokémon Storage", "Log off"})
+    if option == 3 then
+        if not G.OpenPC() then Q.say("The Pokémon Storage System is busy.") end
+    elseif option == 1 then
+        if stored == 0 then return Q.say("There is nothing stored.") end
+        if not player:receiveItem(items.potion) then return Q.say("Your Bag is full!") end
+        state.pcPotions, state.bedroomPotion = stored - 1, true
+        Q.say("Withdrew Potion.")
+    elseif option == 2 then
+        if stored >= 99 then return Q.say("There is no room for another Potion.") end
+        if not player:handOverItem(items.potion) then return Q.say("You don't have a Potion.") end
+        state.pcPotions = stored + 1
+        Q.say("Deposited Potion.")
     end
-    if Q.ask("Withdraw a Potion from the PC?") ~= 1 then return end
-    if not player:receiveItem(items.potion) then
-        Q.say("You can't carry any more items!")
-        return
-    end
-    state.bedroomPotion = true
-    Q.say("Withdrew Potion.")
 end)
 
 npcs.chen:visibleWhen(met)

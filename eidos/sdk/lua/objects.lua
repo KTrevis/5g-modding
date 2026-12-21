@@ -710,7 +710,16 @@ end
 
 local PLAYER_IDLE, LOOKUP, SCENE = 10, 11, 12
 local SIGHT, BARRIER, FACING = 13, 14, 15
-local CAMERA = 16
+local CAMERA, MOVE_PROP = 16, 20
+local function propCoord(v)
+    assert(type(v) == "number" and v >= 0 and v <= 32767, "expected a map coordinate")
+    return math.floor(v * 256 + 0.5)
+end
+function game.MoveProp(x, z, toX, toZ)
+    local tx, tz = propCoord(toX), propCoord(toZ)
+    return sdk.Actor(MOVE_PROP, propCoord(x), propCoord(z), tx % 256 + (tz % 256) * 256,
+                     tx // 256, tz // 256) == OK
+end
 function game.GetCameraTarget()
     local status, owned, remaining, _, x, _, z = sdk.Actor(CAMERA, 0)
     if status == OK then return {x=x, z=z, owned=owned == 1, remaining=remaining} end

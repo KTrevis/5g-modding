@@ -148,7 +148,7 @@ actors.place {zone=746, id="seafoamBird", sprite=4241, x=16, z=9, dir=1,
     talk=function(actor)
         if Q.ask("Frost settles on your sleeves. Approach the silent bird?") ~= 1 then return end
         local result = Q.wildBattle(144,50)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT then
+        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
             state.beatArticuno = true
             actor:Despawn()
         end

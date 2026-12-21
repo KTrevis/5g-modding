@@ -1,5 +1,4 @@
 local Q, G = Mod.Quest(), Mod.Game
-local player = Q.player
 local moves = {cutTreeSprite = 108}
 
 -- Badge indices are zero-based. Flash is TM70 in Black and only needs the
@@ -10,7 +9,6 @@ local region = require("region")
 function moves.canUseFieldMove(move)
     local permit = region.permits[move]
     if not permit or not region.contains(G.Zone()) then return false, "unmanaged" end
-    if permit.item and not player:hasItem(permit.item) then return false, "machine" end
     if G.BadgeHas(permit.badge) ~= 1 then return false, "badge" end
     return true
 end
@@ -58,8 +56,7 @@ end
 local function check(move, hint, badgeHint, partyHint)
     local mon, slot = moves.user(move)
     if not mon then
-        if slot == "machine" then Q.say(hint)
-        elseif slot == "badge" then Q.say(badgeHint)
+        if slot == "badge" then Q.say(badgeHint)
         elseif slot == "party" then Q.say(partyHint) end
         return
     end

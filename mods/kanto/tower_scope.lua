@@ -18,10 +18,24 @@ Mod.On("catch.attempt", function()
     return Q.active() == "tower-mother"
 end)
 
+-- Keep unidentified encounters out of the Pokédex, including the mother.
+local function ghost()
+    Q.say("A GHOST appeared!")
+    while true do
+        local action = Q.choose("GHOST: Get out... Get out...", {"Fight", "Bag", "Run"})
+        if not action or action == 3 then return Q.say("You got away safely!") end
+        if action == 1 then
+            Q.say("Your Pokémon is too scared to move!")
+        else
+            Q.say("You can't aim a Poké Ball at something you can't see!")
+        end
+    end
+end
+
 local function spirit()
     Q.say("A voice echoes through the stairwell. Stay away from my child!")
     if not canSee() then
-        Q.say("You can't make out the shape in the mist. The ghost drives you back!")
+        ghost()
     else
         Q.say("Through the Silph Scope you see a Marowak! Its spirit can't be caught.")
         local outcome = Q.wildBattle(105, 30)
@@ -83,7 +97,7 @@ for zone = 504, 508 do
         steps = 0
         Q.run("tower-wild", function()
             if not canSee() then
-                Q.say("A ghost appears among the graves! You lose sight of it in the fog.")
+                ghost()
                 return
             end
             local roll = math.random(100)

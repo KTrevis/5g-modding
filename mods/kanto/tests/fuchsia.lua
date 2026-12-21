@@ -192,7 +192,7 @@ assert(known(57, 1) == 0 and known(15, 1) == 0)
 for move, badgeIndex in pairs({[15] = 1, [19] = 2, [70] = 3}) do
     local item = ({[15]=items.hm01, [19]=items.hm02, [70]=items.hm04})[move]
     permits[badgeIndex] = 1
-    assert(known(move, 1) == 0)
+    assert(known(move, 1) == 1)
     permits[badgeIndex], bag[item] = 0, 1
     assert(known(move, 1) == 0)
     permits[badgeIndex] = 1

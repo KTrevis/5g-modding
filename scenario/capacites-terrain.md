@@ -8,15 +8,15 @@ Dans Rouge et Bleu, `engine/menus/start_sub_menus.asm` → `.choseOutOfBattleMov
 
 Dans Noir, [le menu d’équipe](../aletheia/src/game/ov091/pokelist.c) recherche les capacités de terrain apprises. Les [contrôles du terrain](../aletheia/src/game/ov010/move_pokemon.c) sélectionnent ensuite le script de la capacité ou le voyage. Le nom de certaines fonctions décompilées peut induire en erreur. La commande 15 du menu correspond à Vol, à l’indice 4 des contrôles et au cas 15 de `EVENT_FIELD_PROCLINK_ReturnPokeList` qui ouvre normalement la carte d’Unys.
 
-- Eidos consulte `move.known` lors de la recherche devant le joueur, dans les scripts et dans le menu d’équipe. Dans ce dernier, le site 2 contrôle une capacité déjà connue. L’absence de la CS ou du badge masque la commande. Ce mécanisme ne change aucune attaque en combat.
+- Eidos consulte `move.known` lors de la recherche devant le joueur, dans les scripts et dans le menu d’équipe. Dans ce dernier, le site 2 contrôle une capacité déjà connue. L’absence du badge masque la commande. Ce mécanisme ne change aucune attaque en combat.
 - Pour Coupe, Force et Flash, les interactions Kanto vérifient les conditions, ignorent les œufs et nomment le premier équipier compétent. Après confirmation, `StartFieldMoveCutIn` lance [l’animation native](../aletheia/src/game/ov021/fld3d_ci.c) de ce Pokémon. L’animation terminée, Coupe libère la case de l’arbre. Force déplace le rocher avec `Q.walk`. Le jeu n’active une dalle ou une chute qu’après avoir contrôlé l’arrivée du rocher.
 - Flash passe par la CT70 de Noir et le badge Roche. Le masque d’obscurité est levé dès le début de l’animation pour laisser voir le Pokémon. Les deux étages partagent le même état tant que le joueur reste dans la Grotte.
-- Surf conserve le dialogue, l’animation et le déplacement natifs sur les rives navigables. La CS03 et le badge Âme restent nécessaires.
+- Surf conserve le dialogue, l’animation et le déplacement natifs sur les rives navigables. Le badge Âme et un Pokémon qui connaît Surf sont nécessaires.
 - Vol ouvre la même carte native que dans Unys depuis le menu d’équipe. Kanto fournit [le fond et les repères de Kenon](../maps/README.md), les descriptions et les arrivées. Le jeu gère le curseur, la sélection, le zoom, le retour, la confirmation et les animations de départ et d’arrivée. Si les ressources régionales manquent, le mod propose une liste de secours.
 
 ## Vérification des capacités
 
-- `moves.canUseFieldMove` vérifie le badge et la machine pour chaque capacité gérée par Kanto. Le moteur conserve sa décision dans les zones sans règle.
+- `moves.canUseFieldMove` vérifie le badge pour chaque capacité gérée par Kanto. Le moteur conserve sa décision dans les zones sans règle.
 - `moves.user` applique cette règle avant de chercher un Pokémon hors Œuf qui connaît la capacité. Le menu de secours de Vol revérifie le membre choisi.
 - Les limites de la carte sont communes à [Kenon et Eidos](../maps/region-limits.json). Le champ `native` désigne la carte de la cartouche. Chaque région déclare les zones dont elle est propriétaire.
 

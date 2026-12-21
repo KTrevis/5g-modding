@@ -80,3 +80,34 @@ Q.onReady(function()
         Q.run("full", function() Q.say("Your Bag is full! Return to the Viridian City Pokémon Center for Oak's Parcel.") end)
     end
 end)
+
+-- The quest owns the conversation until the handover is complete.
+local caught = require("kanto_caught")
+local ratings = {
+    "Start by looking in the tall grass on Route 1.",
+    "Try a fishing rod. There are Pokémon beneath the surface, too!",
+    "Check how your Pokémon evolve. Some need a special stone.",
+    "Try trading with other Trainers. Some Pokémon only evolve in a trade.",
+    "Excellent work! Have you explored every floor of the caves?",
+    "You're almost there. Compare your Pokédex with a friend's.",
+    "You've completed my dream! What a magnificent Pokédex!",
+}
+actors.onTalk(chen, function()
+    local count = caught()
+    if not count then return Q.say("Oak: Let me check your Pokédex again in a moment.") end
+    if count < 2 and not state.oakBalls then
+        if state.beatRoute22Early and not player:hasItem(4) then
+            if not G.GetInventory():Add(4, 5) then
+                return Q.say("Oak: Make room in your Bag for five Poké Balls, then come back.")
+            end
+            state.oakBalls = true
+            Q.say("Oak: You beat " .. names.rival() .. " with just one Pokémon? Here, catch a few more!")
+            return Q.say("You received five Poké Balls from Oak!")
+        end
+        return Q.say("Oak: Come back and show me your Pokédex when you've caught some Pokémon!")
+    end
+    Q.say("Oak: Let's see how your Pokédex is coming along. You've caught " .. count .. " different species in Kanto!")
+    local rank = count >= 150 and 7 or count >= 120 and 6 or count >= 90 and 5
+        or count >= 60 and 4 or count >= 30 and 3 or count >= 10 and 2 or 1
+    Q.say("Oak: " .. ratings[rank])
+end, function() return state.chenParcel == "delivered" end)

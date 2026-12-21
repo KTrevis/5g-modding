@@ -41,9 +41,9 @@ end
 
 local function duel(rival)
     local name = names.rival()
-    Q.say(name .. ": Hear that? I thought there'd be a crowd when I became Champion.")
-    Q.say("All I could hear was my team catching their breath. Then I heard your footsteps.")
-    Q.say("I've been waiting for this since we left the lab. Let's see who gets to stay!")
+    Q.say(name .. ": Hey, " .. names.player() .. "! You came after all! I kept looking for stronger Pokémon and putting together the perfect team.")
+    Q.say("I beat the Elite Four! Know what that makes me? The Pokémon League Champion!")
+    Q.say("That means I'm the most powerful Trainer in the world!")
     while not teams[state.starterChoice1g] do
         state.starterChoice1g = Q.choose("Who was your first partner in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
@@ -53,11 +53,11 @@ local function duel(rival)
     local result = room:npc(info.object):battle(row(), name, 103)
     if result == G.OUTCOME_WIN then
         state.leagueStage = 6
-        Q.say(name .. ": I knew every move your team could make. How did I miss that last one?")
+        Q.say(name .. ": No! I just became Champion! I worked so hard to put this team together. How did I lose?")
         return true
     end
     if result == G.OUTCOME_LOSS or result == G.OUTCOME_DRAW then
-        Q.say(name .. ": I'll know those footsteps next time. See you back here!")
+        Q.say(name .. ": Ha! Looks like I'm still the Champion!")
         plateau.defeat()
     end
     return false
@@ -70,19 +70,19 @@ local function escort(rival)
     oak:Face(3)
     face(2)
     pause(12)
-    Q.say("Oak: " .. names.player() .. "! I came to see my grandson win. Instead, I saw you become Champion!")
+    Q.say("Oak: " .. names.player() .. "! Congratulations! Look how far you and your Pokémon have come since you left my lab. I’m proud of you!")
     if not Q.walk(oak, {M.up(1)}) then return false end
     oak:Face(3)
     rival:Face(2)
     face(0)
     pause(12)
-    Q.say("Oak: " .. names.rival() .. ", you watched every move across the field. Did you see your own team looking back at you?")
-    Q.say(names.rival() .. ": I was already calling the next move. I should've given them a moment.")
+    Q.say("Oak: " .. names.rival() .. ", I'm disappointed in you. I hurried here when I heard you beat the Elite Four, and you've already lost!")
+    Q.say("Oak: Do you know why? You forgot to love and trust your Pokémon. Until you learn that, you will never be Champion again.")
     if not Q.walk(oak, {M.down(1)}) then return false end
     oak:Face(3)
     rival:Face(1)
     face(2)
-    Q.say("Oak: Come with me, Champion. There's room for every one of your partners in the Hall of Fame.")
+    Q.say("Oak: " .. names.player() .. ", you know you didn't win alone. That bond you share with your Pokémon is what won you the title! Come with me.")
     if not oak:Play(M.sequence({M.up(6), M.right(1)})) then return end
     pause(24)
     if not player:walkTo(7, 10) or not player:walkTo(7, 5) or not Q.waitForWalk(oak) then return end

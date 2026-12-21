@@ -4,6 +4,7 @@ local hooks, state = {}, {}
 local centerPos, outside, busy, dexFailure, speed
 local zone, saved, grants, ready = 433, "", 0, true
 local rewards, messages = {}, {}
+local caught = 1
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, chen, guide
@@ -41,7 +42,13 @@ local function step(dx, dz)
 end
 local bag = { [459] = 1, [627] = 0 }
 function bag:Count(id) return self[id] end
-function bag:Add(id)
+function bag:Add(id, n)
+    if id == 4 then
+        assert(n == 5)
+        if self.full then return false end
+        self[id] = (self[id] or 0) + n
+        return true
+    end
     assert(id == 627)
     if self.full then return false end
     self[id] = self[id] + 1
@@ -91,6 +98,7 @@ Mod = {
     end,
     Game = {
         SetCustomFly = yes, TakeFlyRequest = function() end,
+        DexCaught = function(id) return id <= caught and 1 or 0 end,
         ShowReward = function(sprite, title, caption, jingle)
             assert(jingle == 1303)
             assert(ready and #title > 0 and #caption > 0)
@@ -479,7 +487,32 @@ for run, outcome in ipairs({0, 1, 0}) do
     enter(433)
     emit("player.step", {zone = zone, x = 7, z = 4})
     emit("frame")
-    assert(not emit("npc.talk", {zone = zone, object_id = 0}))
+    local function visit()
+        assert(emit("npc.talk", {zone = zone, object_id = 0}))
+        finish()
+    end
+    visit()
+    assert(not bag[4])
+    state.beatRoute22Early, bag[4] = true, 1
+    visit()
+    assert(not state.oakBalls and bag[4] == 1)
+    bag[4], caught = nil, 2
+    visit()
+    assert(not state.oakBalls and not bag[4])
+    caught, bag.full = 1, true
+    visit()
+    assert(not state.oakBalls and not bag[4])
+    bag.full = false
+    visit()
+    assert(state.oakBalls and bag[4] == 5)
+    bag[4] = nil
+    reload()
+    visit()
+    assert(not bag[4] and messages[#messages]:find("Oak:"))
+    caught = 150
+    visit()
+    assert(messages[#messages]:find("completed my dream"))
+    caught = 1
     assert(not rival and chen and not emit("menu.open") and grants == run)
     assert(bag[627] == 0 and bag[459] == 1)
 end

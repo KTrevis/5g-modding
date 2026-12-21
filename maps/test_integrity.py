@@ -78,6 +78,8 @@ class Atlas(unittest.TestCase):
                 chunks = meta["chunks"]
                 cols = len(plan["rows"][0])//32 if "rows" in plan else min(2, len(chunks))
                 for i, chunk in enumerate(chunks):
+                    if chunk == 0:
+                        continue  # Empty matrix slot, no terrain file.
                     data = (MOD / "a/0/0/8" / str(chunk)).read_bytes()
                     offset, = struct.unpack_from("<I", data, 8)
                     for j in range(1024):
@@ -109,6 +111,11 @@ class Atlas(unittest.TestCase):
                 for dx, dz, ledge in ((-1,0,0x73), (1,0,0x72), (0,1,0x75)):
                     if cells.get((x+dx,z+dz), (0,0))[1] == ledge:
                         entrances.append((x+2*dx,z+2*dz))
+            if matrix == zones[650]["matrix"]:
+                # The strip at the port's north edge is reached through Vermilion.
+                ox, oz = zones[650]["origin_x"], zones[650]["origin_z"]
+                for x in range(27, 39):
+                    self.assertIn((ox + x, oz), seen)
             for zone, x, z, kind, name in points:
                 with self.subTest(zone=zone, actor=name, kind=kind):
                     self.assertEqual(cells.get((x,z), (None,))[0], zone, (name,x,z))

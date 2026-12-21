@@ -37,6 +37,7 @@ Mod = {
         SpawnNPC = function(spec)
             assert(spec.zone == zone and not actors[spec.id])
             local actor = {object = 0x8000 + #actors}
+            function actor:Despawn() actors[spec.id] = nil return true end
             function actor:Inspect() return self end
             function actor:IsValid() return actors[spec.id] == self end
             actors[spec.id], actors[#actors + 1] = actor, actor
@@ -54,8 +55,8 @@ Mod = {
             end
         end,
         ShowMessage = function(text) table.insert(messages, text) return true end,
-        Choose = function(_, labels) assert(#labels == 6) return 7 end,
-        TakeChoice = function(ticket) assert(ticket == 7) return table.remove(choices, 1) end,
+        Choose = function(_, labels) if #labels == 3 then return 8 end assert(#labels == 6) return 7 end,
+        TakeChoice = function(ticket) if ticket == 8 then return 1 end assert(ticket == 7) return table.remove(choices, 1) end,
         Ask = function() waiting = true return 42 end,
     },
 }
@@ -149,6 +150,8 @@ assert(approach(43) == 166 and approach(44) == 166)
 assert(speak("granddaughter"):find("Pewter City"))
 assert(speak("coffee", 1):find("Time is money"))
 assert(speak("coffee", 0):find("weaken"))
+assert(messages[#messages - 1]:find("Weedle was caught"))
+assert(not actors["lesson-weedle"] and not actors["lesson-ball"])
 enter(439)
 for id = 5, 6 do assert(not talk({zone = zone, object_id = id})) end
 enter(436)

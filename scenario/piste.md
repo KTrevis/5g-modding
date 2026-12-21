@@ -4,7 +4,7 @@ Le [parcours vers Parmanie](routes-12-18.md) gère les deux Ronflex. [La piste](
 
 ## Deux accès depuis Céladopole
 
-- Au nord, le [plan de la Route 16](../maps/plans/route-16.json) ferme la brèche en (63, 41). Un arbre de Coupe remplace le panneau en (55, 41). Il faut la CS01, le Badge Cascade et un partenaire qui connaît Coupe. L’arbre reste coupé après sauvegarde, comme les autres raccourcis du mod.
+- Au nord, le [plan de la Route 16](../maps/plans/route-16.json) ferme la brèche en (63, 41). Un arbre de Coupe remplace le panneau en (55, 41). Il faut le Badge Cascade et un partenaire qui connaît Coupe. L’arbre reste coupé après sauvegarde, comme les autres raccourcis du mod.
 - Le passage nord du poste 538 reste ouvert sans vélo. La maison 537 se trouve à l’ouest en (32, 35). La résidente remet la CS02 une fois. Le sac plein permet un nouvel essai. Le Badge Foudre modifie son explication, sans conditionner le don. Le [menu de Vol](capacites-terrain.md) propose les villes de Kanto déjà visitées.
 - Au sud, le passage par (53, 43) dépend du Ronflex de cette route. Les contrôles des postes 538 et 543 vérifient la bicyclette dans le sac. Ils barrent toute la largeur du couloir à l’ouest du garde. Un joueur qui arrive de la piste peut toujours sortir vers l’est. Le contrôle se réarme derrière lui. Le module ne force ni la montée à vélo ni la descente automatique de la pente. Il ne maintient aucun état de déplacement au-delà des postes.
 - Les fenêtres des étages 718 et 720 donnent les quatre points de vue des jumelles. Le garçon en 720 propose une seule fois un Excelangue nommé MARC contre un Flagadoss. Une annulation ou un refus de l’échange conserve le partenaire initial.
