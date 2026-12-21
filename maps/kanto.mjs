@@ -84,12 +84,25 @@ for (const [i, [x, y]] of sevii.entries()) {
   disc([x,y], 2, shadow, 1);
   disc([x,y], 2, i < 7 ? gold : 0x94bd39);
 }
-const additions = [
-  [740,162,143], [741,144,152], [742,105,133],
-  ...[743,744,745,746,747].map(id => [id,130,147]),
-  [760,...cinnabar], [761,...cinnabar], [765,...cinnabar], [766,...cinnabar],
-  [790,181,33], [791,181,33], [792,181,33], [793,107,55], [794,107,44],
-  [795,191,63], [796,201,71], [804,...cinnabar],
+const positions = [
+  [428,...pallet], [429,...route1], [434,...viridian], [440,...route2],
+  [442,...forest], [443,...pewter], [451,...route3], [452,135,35], [454,165,36],
+  ...[455,456,457].map(id => [id,139,30]),
+  [458,...cerulean], [468,194,28], [469,...cape], [471,191,55], [473,...saffron],
+  [495,210,73], [496,...lavender], [514,213,45], [509,229,60], [511,229,65],
+  [512,224,58], [513,224,58], [515,191,82], [518,176,73], [521,211,95],
+  [524,229,102], [527,219,116], [530,207,125], [533,184,134], [536,150,81],
+  [539,137,110], [542,149,134], [545,...vermilion], [575,...celadon], [620,...fuchsia],
+  [640,111,56], [641,154,68], [642,206,95], [650,191,105], [680,165,119],
+  [681,168,119], [682,165,116], [683,162,119], [701,194,70], [706,192,73],
+  [740,162,143], [741,144,152], [747,119,153], [725,105,133],
+  ...[742,743,744,745,746].map(id => [id,130,147]),
+  ...[726,735,739,729,804].map(id => [id,...cinnabar]),
+  [748,82,85], [749,76,84], [750,72,84],
+  ...[751,752,753].map(id => [id,66,83]),
+  ...[754,755,762,756,757,758,759,760,761].map(id => [id,...indigo]),
+  ...[763,764,765].map(id => [id,181,33]),
+  [793,107,55], [794,107,44], [795,191,63], [796,201,71],
   ...sevii.flatMap((xy, i) => [[810+i,...xy],[819+i,...xy]]),
   ...[[870,1],[883,4],[887,3],[888,6],[889,1],[890,3],[905,5],[920,6],
       [921,6],[945,8],[948,7],[956,7],[967,5]].map(([id,island]) => [id,...sevii[island-1]]),
@@ -99,11 +112,10 @@ for (const file of readdirSync(new URL('plans/', import.meta.url)).filter(f => f
   const plan = JSON.parse(readFileSync(new URL('plans/' + file, import.meta.url), 'utf8'));
   labels.set(plan.zone, plan.name);
 }
-const markers = additions.map(([zone,x,y]) => {
+const markers = positions.map(([zone,x,y]) => {
   if (!labels.has(zone)) throw Error(`Missing plan for zone ${zone}`);
   return `${zone} ${x} ${y} ${labels.get(zone)}\n`;
 }).join('');
 
 writeFileSync(new URL('../mods/kanto/kanto.rgba', import.meta.url), pixels);
-writeFileSync(new URL('../mods/kanto/kanto.txt', import.meta.url),
-  `428 ${pallet.join(' ')} Bourg Palette\n429 ${route1.join(' ')} Route 1\n725 82 85 Route 22\n727 72 84 Route 23\n728 66 83 Route Victoire - RDC\n729 66 83 Route Victoire - 1er étage\n730 66 83 Route Victoire - 2e étage\n731 ${indigo.join(' ')} Plateau Indigo\n732 ${indigo.join(' ')} Ligue Pokémon - Hall\n733 ${indigo.join(' ')} Ligue Pokémon - Communication\n734 ${indigo.join(' ')} Conseil des Quatre - Olga\n735 ${indigo.join(' ')} Conseil des Quatre - Aldo\n736 ${indigo.join(' ')} Conseil des Quatre - Agatha\n737 ${indigo.join(' ')} Conseil des Quatre - Peter\n738 ${indigo.join(' ')} Ligue Pokémon - Maître\n739 ${indigo.join(' ')} Panthéon\n434 ${viridian.join(' ')} Jadielle\n440 ${route2.join(' ')} Route 2\n442 ${forest.join(' ')} Forêt de Jade\n443 ${pewter.join(' ')} Argenta\n451 ${route3.join(' ')} Route 3\n452 135 35 Route 4 - Ouest\n454 165 36 Route 4 - Est\n455 139 30 Mont Sélénite - RDC\n456 139 30 Mont Sélénite - SS1\n457 139 30 Mont Sélénite - SS2\n458 ${cerulean.join(' ')} Azuria\n468 194 28 Route 24\n469 ${cape.join(' ')} Route 25\n471 191 55 Route 5\n473 ${saffron.join(' ')} Safrania\n495 210 73 Route 8\n496 ${lavender.join(' ')} Lavanville\n514 213 45 Route 9\n509 229 60 Route 10\n512 224 58 Grotte - RDC\n513 224 58 Grotte - SS1\n515 191 82 Route 6\n518 176 73 Route 7\n521 211 95 Route 11\n524 229 102 Route 12\n527 219 116 Route 13\n530 207 125 Route 14\n533 184 134 Route 15\n536 150 81 Route 16\n539 137 110 Route 17\n542 149 134 Route 18\n545 191 95 Carmin sur Mer\n575 162 76 Céladopole\n620 162 134 Parmanie\n640 111 56 Cave Taupiqueur - Entrée nord\n641 154 68 Cave Taupiqueur - Galerie\n642 206 95 Cave Taupiqueur - Entrée sud\n650 191 105 Océane - Port de Carmin\n680 165 119 Parc Safari - Centre\n681 168 119 Parc Safari - Est\n682 165 116 Parc Safari - Nord\n683 162 119 Parc Safari - Ouest\n701 194 70 Souterrain 5–6\n706 192 73 Souterrain 7–8 – SS1\n` + markers);
+writeFileSync(new URL('../mods/kanto/kanto.txt', import.meta.url), markers);

@@ -28,6 +28,13 @@ function Walker:walkTo(x, z) end
 
 ---@class EidosQuestPlayer:EidosWalker
 local Player = {}
+---Quest scene only. Walk Z then X, rotating the player sprite once per 16 frames.
+---Uses normal collisions and restores native facing when movement stops.
+---@param x integer Grid column 0..32767.
+---@param z integer Grid row 0..32767.
+---@return boolean reached
+---@return string? reason 'blocked' or 'unavailable'
+function Player:spinTo(x, z) end
 ---@param id integer Item ID.
 ---@return boolean present
 function Player:hasItem(id) end
@@ -79,7 +86,7 @@ function NPC:battle(trainer, name, class) end
 
 ---@class EidosQuestMap
 local Map = {}
----@param id integer Native object ID, 0..32767.
+---@param id integer Object ID, 0..65535. Spawned actors support onTalk only.
 ---@return EidosQuestNPC
 function Map:npc(id) end
 ---@param callback fun(previous:integer?, reason:'route'|'load'|'new') Schedule scenes with run.
@@ -241,6 +248,7 @@ function Mod.Quest() end
 ---@field complete? string[] Before granting the reward.
 ---@field reward? EidosQuestReward
 ---@field failure? string[] Grant or consumption failed.
+---@field onGranted? fun() Scene after commit, before granted dialogue.
 ---@field granted? string[] After commit, before animation.
 ---@field after? string[] After animation.
 ---@field read? fun():EidosQuestPhase? Legacy phase accessor, non-yielding.

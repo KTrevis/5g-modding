@@ -20,7 +20,19 @@
 
 **Anglais** — `text/SaffronGates.asm` → [`_SaffronGateGuardGeeImThirstyText`](cartes/SaffronGates.md#saffrongateguardgeeimthirstytext), [`_SaffronGateGuardYouCanGoOnThroughText`](cartes/SaffronGates.md#saffrongateguardyoucangoonthroughtext), [`_SaffronGateGuardThanksForTheDrinkText`](cartes/SaffronGates.md#saffrongateguardthanksforthedrinktext).
 
-**Contrôles 5G** — Les [plans du projet](../maps/README.md) placent les souterrains en 700–702 et 704–706. Traverser chacun dans les deux sens avant le paiement. Tester les trois cases de largeur du poste est. Entrer avec plusieurs boissons, recharger, puis traverser les trois autres postes sans nouvelle consommation.
+## Vague 3 dans Eidos
+
+Le [script des passages](../mods/kanto/passages.lua) et ses [champs persistants](../mods/kanto/passages_fields.lua) utilisent les coordonnées de la matrice 281 en extérieur. La Route 5 commence en (160, 96), la Route 6 en (128, 192). Les dialogues anglais sont propres au mod.
+
+- **Route 5** — La Pension (472) utilise le service natif de garde. Le joueur choisit un partenaire, puis confirme le dépôt. Le retrait coûte 100 plus 100 par niveau gagné. Eidos vérifie l’identité, la place dans l’équipe et le paiement lors du transfert. La sauvegarde du jeu conserve le pensionnaire.
+- **Souterrain** — Les panneaux en (183, 130) et (153, 229) indiquent le détour. Dans l’entrée nord (700), Lina échange SPOT contre un Nidoran♂ de même niveau. Seul un échange réussi valide `tradedSpot`. Dans le couloir (701), examiner (14, 5) pour une Guérison et (16, 48) pour un Spécial +. Les [deux objets cachés](cartes/UndergroundPathNorthSouth.md) restent disponibles si le sac est plein. Une habitante indique la direction du port à la sortie sud (702).
+- **Route 6** — Les [six équipes](cartes/Route6.md) ont des indicateurs de victoire indépendants. Finn et Mia attendent une interaction au virage. Roy surveille quatre cases devant les herbes. Nico surveille le bord de l’étang. Tess et Max surveillent chacun trois cases sur le chemin de Carmin. Une défaite permet de réessayer.
+- **Safrania** — Les accès nord (471) et est (495) utilisent les sorties extérieures. Les accès sud (710) et ouest (712) utilisent les postes intérieurs. Le garde refuse le passage et fait reculer le joueur sans boisson. Le retrait réussi d’une seule boisson native (30, 31 ou 32, par priorité croissante d’identifiant) valide `gaveSaffronDrink`. Les autres postes appliquent cette autorisation à l’entrée. La pièce de la Sylphe reste indépendante.
+
+### Vérifications
+
+- [Tests Lua](../mods/kanto/tests/passages.lua) — Largeur de chaque accès, priorité des boissons, refus du sac, rechargement, échecs de dépôt et de retrait, refus de l’échange, dons uniques et reprise après défaite.
+- Eidos — Des départs de test séparés couvrent la Pension, SPOT, les panneaux, les deux objets cachés, la traversée nord–sud dans les deux sens, les six victoires et les quatre postes. Le passage ouest utilise une autorisation de test déjà acquise. Le trajet complet de la Route 5 à la Route 6 et le gain de niveau à la Pension restent à vérifier. La [cinquième vague](routes-8-7.md) couvre le souterrain est–ouest dans les deux sens. La remise d’une bouteille achetée à Céladopole a été vérifiée au poste ouest sur le même profil temporaire.
 
 ## Fiches de référence 1G
 

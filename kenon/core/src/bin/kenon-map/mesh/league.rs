@@ -172,7 +172,7 @@ impl Mesh {
 
     pub(super) fn league_gate(&mut self, id: &str, x: f32, z: f32) {
         let colour = match id {
-            "km_ice" => 10,
+            "km_lg_ice" => 10,
             "km_ghost" => 13,
             _ => 14,
         };
@@ -226,7 +226,7 @@ impl Mesh {
         m.band(0., 0.16, 0.47, [2, 1, 4]);
         m.band(0.16, 0.09, 0.42, [5, 3, 6]);
         match id {
-            "km_ice" => m.ice(),
+            "km_lg_ice" => m.ice(),
             "km_dojo" => m.dojo(),
             "km_ghost" => m.crypt(),
             "km_dragon" => m.dragon(),
@@ -237,7 +237,7 @@ impl Mesh {
 
 #[test]
 fn league_sheets_survive_nitro_packing_and_keep_the_centre_lane_clear() {
-    for id in ["km_ice", "km_dojo", "km_ghost", "km_dragon"] {
+    for id in ["km_lg_ice", "km_dojo", "km_ghost", "km_dragon"] {
         let image = btx::preview(id).unwrap();
         assert_eq!((image.width, image.height), (64, 64));
         assert_ne!(image.get(50, 50), image.get(62, 62));

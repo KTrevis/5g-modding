@@ -1,0 +1,160 @@
+-- Run from the repository root with lua mods/kanto/tests/viridian.lua.
+package.path = "mods/kanto/?.lua;" .. package.path
+local hooks, entries, actors, walls, messages = {}, {}, {}, {}, {}
+local zone, payload, talk, tick, waiting, position
+local choices, missingBadge = {}, 0
+local bag = {count = 0}
+function bag:Add(id)
+    assert(id == 17)
+    if self.full then return false end
+    self.count = self.count + 1
+    return true
+end
+function bag:Count() return 0 end
+local function emit(name, event)
+    for _, fn in ipairs(hooks[name]) do fn(event) end
+end
+
+Mod = {
+    Session = {},
+    DeferReload = function() end,
+    Storage = {
+        Store = function(s) payload = s return true end,
+        Load = function() return payload or "" end,
+    },
+    On = function(name, fn)
+        hooks[name] = hooks[name] or {}
+        table.insert(hooks[name], fn)
+    end,
+    Game = {
+        GetInventory = function() return bag end,
+        GetPlayer = function() return {position = position} end,
+        BadgeHas = function(index) return index ~= missingBadge and 1 or 0 end,
+        FieldReady = function() return true end,
+        Zone = function() return zone end,
+        OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
+        GetNPC = function(id) return actors[id] end,
+        SpawnNPC = function(spec)
+            assert(spec.zone == zone and not actors[spec.id])
+            local actor = {object = 0x8000 + #actors}
+            function actor:Inspect() return self end
+            function actor:IsValid() return actors[spec.id] == self end
+            actors[spec.id], actors[#actors + 1] = actor, actor
+            return actor
+        end,
+        SetTileBlocked = function(x, z, value)
+            assert(zone == 434 and x >= 42 and x <= 45 and z == 161)
+            walls[x] = value
+            return true
+        end,
+        HoldDirections = function(dir)
+            if dir then
+                assert(dir == 1 and (position.z == 166 or position.z == 169))
+                position.z = position.z + 1
+            end
+        end,
+        ShowMessage = function(text) table.insert(messages, text) return true end,
+        Choose = function(_, labels) assert(#labels == 6) return 7 end,
+        TakeChoice = function(ticket) assert(ticket == 7) return table.remove(choices, 1) end,
+        Ask = function() waiting = true return 42 end,
+    },
+}
+Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, interact, update)
+    talk, tick = interact, update
+end, {position = function() return nil end, playerIdle = function() return true end})
+local Q = Mod.Quest()
+Q.state {fields = {route1Potion = "boolean", chenParcel = "string", blue = "string", starter = "string"}}
+for _, id in ipairs({"starter", "blue"}) do
+    Q.define {id = id, title = id, start = {zone = 433, scene = function() end},
+        objectives = {{id = id, kind = "scene", text = id}}}
+    Q.data[id] = "REWARDED"
+end
+package.loaded.intro = {}
+require("parcel")
+require("viridian")
+Q.register()
+
+local function enter(id)
+    zone, actors = id, {}
+    emit("route.change", {zone = id})
+    tick()
+    if entries[id] then assert(entries[id]() ~= false) end
+end
+local function finish(answer)
+    for _ = 1, 20 do
+        if not Q.active() then return messages[#messages] end
+        tick()
+        if waiting then
+            waiting = false
+            emit("confirm.done", {ticket = 42, answer = assert(answer)})
+        end
+    end
+    error("Unfinished scene " .. Q.active())
+end
+local function speak(id, answer)
+    assert(talk({zone = zone, object_id = actors[id].object}))
+    return finish(answer)
+end
+local function reload()
+    emit("save.begin")
+    emit("game.new")
+    assert(not Q.data.route1Potion)
+    emit("save.load")
+    enter(zone)
+end
+
+enter(429)
+bag.full = true
+assert(speak("sample"):find("too much") and not Q.data.route1Potion and bag.count == 0)
+bag.full = false
+assert(speak("sample"):find("Potion") and Q.data.route1Potion and bag.count == 1)
+reload()
+assert(speak("sample"):find("Balls") and bag.count == 1)
+assert(speak("ledges"):find("Pallet Town"))
+assert(talk({zone = zone, x = 45, z = 236}) and finish():find("Route 1"))
+
+local function approach(x)
+    position = {x = x, z = 166}
+    emit("player.step", {zone = zone, x = x, z = 167, dir = 1})
+    emit("player.step", {zone = zone, x = x, z = 166, dir = 0})
+    finish()
+    return position.z
+end
+
+enter(434)
+for x = 42, 45 do assert(walls[x]) end
+assert(actors.sleepy and not actors.coffee)
+for n = 0, 7 do
+    missingBadge = n
+    position = {x = 56, z = 169}
+    emit("player.step", {zone = zone, x = 56, z = 170})
+    emit("player.step", {zone = zone, x = 56, z = 169})
+    finish()
+    assert(position.z == (missingBadge == 7 and 169 or 170))
+end
+assert(speak("granddaughter"):find("Grandpa"))
+assert(approach(43) == 167 and approach(44) == 167)
+Q.data.chenParcel = "carrying"
+enter(439)
+for id = 5, 6 do
+    assert(talk({zone = zone, object_id = id}) and finish():find("Prof. Oak"))
+end
+enter(434)
+assert(walls[43] and approach(43) == 167)
+Q.data.chenParcel = "delivered"
+reload()
+for x = 42, 45 do assert(walls[x] == false) end
+assert(not actors.sleepy and actors.coffee)
+assert(approach(43) == 166 and approach(44) == 166)
+assert(speak("granddaughter"):find("Pewter City"))
+assert(speak("coffee", 1):find("Time is money"))
+assert(speak("coffee", 0):find("weaken"))
+enter(439)
+for id = 5, 6 do assert(not talk({zone = zone, object_id = id})) end
+enter(436)
+assert(talk({zone = zone, x = 5, z = 7}) and finish(0):find("trainers"))
+assert(talk({zone = zone, x = 5, z = 7}) and finish(1):find("my notes"))
+choices = {2, 5, 0}
+assert(talk({zone = zone, x = 6, z = 3}) and finish():find("Ice Heal"))
+assert(#choices == 0)
+print("Viridian scenes OK")

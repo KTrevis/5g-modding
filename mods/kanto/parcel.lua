@@ -1,49 +1,74 @@
-local Q = Mod.Quest()
-local player, state = Q.player, Q.data
+local actors = require("actors")
+local Q, G = Mod.Quest(), Mod.Game
+local player, state, move = Q.player, Q.data, G.Move
 local chen = require("npcs").chen
-local items = require("items")
+local items, names = require("items"), require("intro")
+
+-- The original lab actor has left after the duel. Use the same sprite for
+-- the visit, without changing its visibility rule or the battle state.
+local function walk(actor, steps)
+    actor:Play(move.sequence({steps}))
+    for _ = 1, 600 do
+        local pos = actor:Inspect()
+        if not pos or pos.state ~= "playing" then return end
+        G.HoldDirections()
+        coroutine.yield()
+    end
+end
+
+local function handover()
+    Q.say("You delivered Oak's Parcel.")
+    Q.say("Oak: Ah! This is the custom Poké Ball I ordered! Thank you!")
+    local rival = names.rival()
+    local blue = G.SpawnNPC({id = "dexRival", zone = 433, sprite = 202, x = 6, z = 11, dir = 0})
+    Q.say(rival .. ": Gramps!")
+    if blue then walk(blue, move.up(7)) end
+    Q.say(rival .. ": What did you call me for?")
+    Q.say("Oak: Oh right! I have a request of you two.")
+    Q.say("On the desk there is my invention, Pokédex!")
+    Q.say("It automatically records data on Pokémon you've seen or caught! It's a hi-tech encyclopedia!")
+    Q.say("Oak: " .. names.player() .. " and " .. rival .. "! Take these with you!")
+    Q.say("Oak: To make a complete guide on all the Pokémon in the world... That was my dream!")
+    Q.say("But, I'm too old! I can't do it! So, I want you two to fulfill my dream for me!")
+    Q.say(rival .. ": Alright Gramps! Leave it all to me!")
+    Q.say("I know! I'll borrow a Town Map from my sis! I'll tell her not to lend you one, " .. names.player() .. "! Hahaha!")
+    if blue then
+        local pos = blue:Inspect()
+        if pos and pos.z < 11 then walk(blue, move.down(11 - pos.z)) end
+        blue:Stop()
+    end
+end
 
 Q.define {
-    id = "parcel", title = "Une visite à Jadielle", requires = {"blue"},
-    description = "Passe à la boutique du Centre Pokémon de Jadielle.",
+    id = "parcel", title = "A Visit to Viridian City", requires = {"blue"},
+    description = "Visit the Poké Mart inside the Viridian City Pokémon Center.",
     start = {
         zone = 439,
         step = function(e) return e.x == 9 and (e.z == 16 or e.z == 17) end,
-        give = {item = items.parcel, title = "Colis de Chen", caption = "Objets rares", jingle = items.keyItemJingle},
-        full = {"Vendeur : Ton sac est plein ! Reviens avec une place libre."},
+        give = {item = items.parcel, title = "Oak's Parcel", caption = "Key Items", jingle = items.keyItemJingle},
+        full = {"Clerk: Your Bag is full! Come back when you have room."},
         dialogue = {
-            "Vendeur : Tu viens de Bourg Palette ? Tu connais le Professeur Chen, alors !",
-            "Vendeur : Sa commande vient d'arriver. Tu pourrais la lui apporter ?",
+            "Clerk: Hey! You came from Pallet Town?",
+            "Clerk: You know Prof. Oak, right? His order came in. Will you take it to him?",
         },
-        after = {
-            "Tu reçois le Colis de Chen !",
-            "Vendeur : Rapporte-le au labo de Bourg Palette. La Route 1 est au sud de Jadielle.",
-        },
+        after = {"You got Oak's Parcel!", "Clerk: Okay! Say hi to Prof. Oak for me!"},
     },
-    objectives = {{id = "parcel", kind = "deliverItem", text = "Retourner voir Chen après la boutique", item = items.parcel}},
+    objectives = {{id = "parcel", kind = "deliverItem", text = "Return to Prof. Oak after visiting the Mart", item = items.parcel}},
     turnIn = chen,
     remindWhen = Q.completed("starter"),
-    missing = {"Chen : Je n'ai pas reçu le colis. Repasse me voir !"},
-    incomplete = {"Chen : La Route 1 mène à Jadielle. Tu y trouveras une boutique dans le Centre Pokémon."},
+    missing = {"Oak: I haven't received my order yet. Make room in your Bag and come back!"},
+    incomplete = {"Oak: Route 1 leads to Viridian City. You'll find a Poké Mart in the Pokémon Center."},
     beforeTurnIn = function()
         local pos = player:position()
         if pos then chen:face(pos.x < 7 and 2 or pos.x > 7 and 3 or 1) end
+        Q.say("Oak: Oh, " .. names.player() .. "! How is my old Pokémon?")
+        Q.say("Well, it seems to like you a lot. You must be talented as a Pokémon trainer!")
+        Q.say("What? You have something for me?")
     end,
-    complete = {
-        "Tu remets le colis au Prof. Chen.",
-        "Chen : Ah, ma Poké Ball spéciale ! Merci. Dis-moi, tu as croisé beaucoup de Pokémon sur la Route 1 ?",
-    },
-    reward = {kind = "pokedex", title = "Pokédex de Kanto", caption = "Région de Kanto", jingle = items.keyItemJingle},
-    failure = {"Chen : Le Pokédex n'est pas prêt. Reviens me voir un peu plus tard."},
-    granted = {
-        "Chen : J'aimerais que tu m'aides à recenser les différentes espèces de la région.",
-        "Chen : Pour ça, j'ai conçu le Pokédex. Tiens, il est à toi !",
-    },
-    after = {
-        "Tu reçois le Pokédex !",
-        "Chen : Il enregistre les Pokémon que tu rencontres et captures.",
-        "Chen : La prochaine fois que tu traverseras la Route 1, regarde quelles espèces tu as déjà rencontrées !",
-    },
+    reward = {kind = "pokedex", title = "Kanto Pokédex", caption = "Kanto Region", jingle = items.keyItemJingle},
+    failure = {"Oak: My Pokédex isn't ready yet. Please come back in a little while."},
+    onGranted = handover,
+    after = {"You got a Pokédex from Oak!", "Oak: Get moving, you two! This is a great undertaking in Pokémon history!"},
     read = function()
         if state.chenParcel == "carrying" then return "ACTIVE" end
         if state.chenParcel == "delivered" then return "REWARDED" end
@@ -51,10 +76,17 @@ Q.define {
     write = function(phase) state.chenParcel = phase == "ACTIVE" and "carrying" or "delivered" end,
 }
 
+-- Return both counters to the native shop after the delivery.
+for id = 5, 6 do
+    actors.onTalk(Q.map(439):npc(id), function()
+        Q.say("Clerk: Okay! Say hi to Prof. Oak for me!")
+    end, function() return state.chenParcel == "carrying" end)
+end
+
 -- Old saves only recorded "carrying". Repair the bag once the field is ready.
 Q.onReady(function()
     if state.chenParcel == "carrying" and not player:hasItem(items.parcel) and not player:receiveItem(items.parcel) then
         state.chenParcel = nil
-        Q.run("full", function() Q.say("Sac plein ! Repasse au Centre de Jadielle pour le colis.") end)
+        Q.run("full", function() Q.say("Your Bag is full! Return to the Viridian City Pokémon Center for Oak's Parcel.") end)
     end
 end)

@@ -22,9 +22,12 @@ extern u32 ov010_FLDMMDL_MOVE_HitCheckMoveCurrent(struct Mmdl *, s16, s16, int, 
 typedef struct {
     struct Mmdl *record;
     u32 owner, token, avatar, object, sprite, event;
-    u16 zone, command;
+    u16 zone, command, live_zone;
+    u32 next_zone; /* One plus the permitted destination, zero for zone-local actors. */
     int moving, scene;
     s16 target_x, target_z;
+    struct BuildModelNode *door;
+    s16 door_x, door_z;
 } LuaActor;
 
 enum { ACTOR_CAP = 32, FIELD_PAUSED = 0x20, RAIL_MOVEMENT = 0x2000 };
@@ -173,10 +176,69 @@ static int owns_command(LuaActor *a)
            ov010_FLDMMDL_GetAcmdCode(a->record) == a->command;
 }
 
+/* Use the ground entrance's per-instance animation, not the shared model
+ * animation (other houses may use the same door). */
+struct FieldG3dMapper;
+struct BuildModelMan;
+extern struct FieldG3dMapper *ov021_FIELDMAP_GetG3dMapper(struct FieldMap *) BW_PORT_WEAK;
+extern struct BuildModelMan *ov021_FIELD_G3D_MAPPER_GetBuildModel(struct FieldG3dMapper *) BW_PORT_WEAK;
+struct BuildModelEntry;
+extern struct BuildModelEntry **ov021_FIELD_BUILDMODEL_CollectEntriesInRect(
+    struct BuildModelMan *, const int *, int, int *) BW_PORT_WEAK;
+extern struct BuildModelNode *ov021_FIELD_BUILDMODEL_CreateNodeFromEntry(
+    struct BuildModelMan *, struct BuildModelEntry *) BW_PORT_WEAK;
+extern u32 GFL_HEAP_Free(void *) BW_PORT_WEAK;
+extern void ov021_FIELD_BUILDMODEL_DeleteNode(struct BuildModelNode *) BW_PORT_WEAK;
+extern void ov021_FIELD_BUILDMODEL_PlayNodeSlot(struct BuildModelNode *, int, int) BW_PORT_WEAK;
+extern int ov021_FIELD_BUILDMODEL_GetNodeCurrentKindTableEntry(struct BuildModelNode *, u16 *) BW_PORT_WEAK;
+extern void GFL_USE_PlaySeDefaultVolume(u32) BW_PORT_WEAK;
+extern void ov010_FLDMMDL_SetStatusBitVanish(struct Mmdl *, int) BW_PORT_WEAK;
+
+static void play_actor_door(LuaActor *a, int slot)
+{
+    ov021_FIELD_BUILDMODEL_PlayNodeSlot(a->door, slot, 0);
+    u16 sound;
+    if (GFL_USE_PlaySeDefaultVolume && ov021_FIELD_BUILDMODEL_GetNodeCurrentKindTableEntry &&
+        ov021_FIELD_BUILDMODEL_GetNodeCurrentKindTableEntry(a->door, &sound))
+        GFL_USE_PlaySeDefaultVolume(sound);
+}
+
+static int open_actor_door(LuaActor *a, struct GameSystem *gs)
+{
+    if (!a->avatar || a->door || !ov010_FLDMMDL_SetStatusBitVanish || !GAMESYSTEM_GetFieldMap ||
+        !ov021_FIELDMAP_GetG3dMapper || !ov021_FIELD_G3D_MAPPER_GetBuildModel ||
+        !ov021_FIELD_BUILDMODEL_CollectEntriesInRect || !GFL_HEAP_Free ||
+        !ov021_FIELD_BUILDMODEL_CreateNodeFromEntry ||
+        !ov021_FIELD_BUILDMODEL_DeleteNode || !ov021_FIELD_BUILDMODEL_PlayNodeSlot)
+        return ACTOR_BUSY;
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct FieldG3dMapper *mapper = map ? ov021_FIELDMAP_GetG3dMapper(map) : NULL;
+    struct BuildModelMan *man = mapper ? ov021_FIELD_G3D_MAPPER_GetBuildModel(mapper) : NULL;
+    if (!man) return ACTOR_BUSY;
+    if (ov010_FLDMMDL_GetDirDisp(a->record) != 0) return ACTOR_BLOCKED;
+    a->door_x = ov010_FLDMMDL_GetGridNowX(a->record);
+    a->door_z = ov010_FLDMMDL_GetGridNowZ(a->record) - 1;
+    if (a->door_x < 0 || a->door_z < 0) return ACTOR_BLOCKED;
+    /* Match FIELD_BUILDMODEL_MakeSearchRect: the animation origin can
+     * sit well inside the building. Reject empty and ambiguous results. */
+    if (a->door_x > 32765 || a->door_z > 32764) return ACTOR_BLOCKED;
+    int x = a->door_x * 65536 + 32768, z = a->door_z * 65536 + 32768;
+    int rect[4] = {z - 0x30000, z + 0x30000, x - 0x20000, x + 0x20000};
+    int count = 0;
+    struct BuildModelEntry **entries = ov021_FIELD_BUILDMODEL_CollectEntriesInRect(man, rect, 1, &count);
+    if (!entries) return ACTOR_BUSY;
+    if (count == 1) a->door = ov021_FIELD_BUILDMODEL_CreateNodeFromEntry(man, entries[0]);
+    GFL_HEAP_Free(entries);
+    if (!a->door) return ACTOR_BLOCKED;
+    play_actor_door(a, 0);
+    return ACTOR_OK;
+}
+
 static void release_actor(LuaActor *a)
 {
     struct Mmdl *m = a->record;
     if (same_record(a)) {
+        if (a->door) ov021_FIELD_BUILDMODEL_DeleteNode(a->door);
         if (a->avatar) bw_mod_avatar_delete(a->avatar);
         else {
             /* Never clear an animation installed by a field script. */
@@ -288,14 +350,16 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         m = FLDMMDL_SysSearchObjId(sys, key);
         if (!m || !native_object(m)) return ACTOR_STALE;
     } else if (op == ACTOR_NEXT) {
-        if (!quiet) return ACTOR_BUSY;
+        /* Zone entry also probes empty maps. A pause on autonomous
+         * movement does not prevent reading the field's actor list. */
+        if (!ready) return ACTOR_BUSY;
         while (FLDMMDL_SysSearchUseMmdl(sys, &m, &key) == 1 && !native_object(m)) m = NULL;
         if (!m) return ACTOR_STALE;
         r->args[1] = key;
     } else if (create) {
         /* A warp can leave autonomous movement paused on a playable field.
          * ACMD runs ahead of that pause. Never resume the whole pool. */
-        if (!ready || (!quiet && !scene)) return ACTOR_BUSY;
+        if (!ready || (op == ACTOR_NATIVE && !quiet && !scene)) return ACTOR_BUSY;
         for (LuaActor *p = actors; p < actors + ACTOR_CAP; p++) {
             if (!p->record && !a) a = p;
             if (op == ACTOR_NATIVE && p->record && p->object == key) return ACTOR_BUSY;
@@ -325,7 +389,8 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         }
         a->owner = owner;
         a->record = m;
-        a->zone = ov010_FLDMMDL_GetZoneId(m);
+        a->zone = a->live_zone = ov010_FLDMMDL_GetZoneId(m);
+        a->next_zone = a->avatar ? (u32)r->args[3] : 0;
         a->object = FLDMMDL_GetObjId(m);
         a->sprite = FLDMMDL_GetObjCode(m);
         a->event = FLDMMDL_GetEventId(m);
@@ -336,11 +401,19 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             if (p->record && p->owner == owner && p->token == key) { a = p; break; }
         if (!a) return ACTOR_STALE;
         m = a->record;
-        if (op == ACTOR_STOP || !same_record(a) || a->zone != current_zone()) {
+        /* Walking between adjacent zones preserves the field pool. Warps
+         * clear all leases. Keep the original record zone for same_record. */
+        u16 zone = current_zone();
+        if (a->live_zone != zone && a->next_zone == (u32)zone + 1 && !a->door) {
+            a->live_zone = zone;
+            a->next_zone = 0;
+        }
+        if (op == ACTOR_STOP || !same_record(a) || a->live_zone != zone) {
             release_actor(a);
             return op == ACTOR_STOP ? ACTOR_OK : ACTOR_STALE;
         }
-        if (a->scene && ready) quiet = 1;
+        /* Lua avatars have no autonomous route to interrupt. */
+        if ((a->scene || a->avatar) && ready) quiet = 1;
         if (!a->avatar && (!quiet || !ov010_FLDMMDL_CheckMoveBitMovePause(m) ||
             (ov010_FLDMMDL_CheckMoveBitAcmd(m) && !owns_command(a)))) {
             release_actor(a);
@@ -353,10 +426,21 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             if (!owns_command(a)) { release_actor(a); return ACTOR_STALE; }
             if (!ov010_FLDMMDL_EndAcmd(m)) {
                 if (op != ACTOR_READ) return ACTOR_MOVING;
-            } else a->moving = 0;
+            } else {
+                a->moving = 0;
+                if (a->door && a->target_x == a->door_x && a->target_z == a->door_z) {
+                    ov010_FLDMMDL_SetStatusBitVanish(m, 1);
+                    play_actor_door(a, 1);
+                }
+            }
+        }
+        if (op == ACTOR_OPEN_DOOR) {
+            int result = open_actor_door(a, gs);
+            if (result != ACTOR_OK) return result;
         }
         if (op == ACTOR_DESPAWN) {
             if (!FLDMMDL_DeleteMmdl) return ACTOR_BUSY;
+            if (a->door) ov021_FIELD_BUILDMODEL_DeleteNode(a->door);
             if (a->avatar) bw_mod_avatar_delete(a->avatar);
             else FLDMMDL_DeleteMmdl(m);
             *a = (LuaActor){0};
@@ -364,7 +448,9 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         }
         if (op == ACTOR_FACE) FLDMMDL_SetDirAll(m, dir);
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
-            if (blocked(m, x, z, dir)) return ACTOR_BLOCKED;
+            int entering = a->door && op == ACTOR_STEP && dir == 0 &&
+                           x == a->door_x && z == a->door_z;
+            if (!entering && blocked(m, x, z, dir)) return ACTOR_BLOCKED;
             if (op == ACTOR_TELEPORT)
                 ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
             else {

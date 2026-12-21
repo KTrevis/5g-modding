@@ -15,6 +15,6 @@ La [Route 2 de Rouge Feu](https://github.com/pret/pokefirered/blob/master/data/m
 
 ## Adaptations et exclusions
 
-- Les Centres Pokémon de la version 5G intègrent le comptoir de vente. Les anciennes boutiques séparées correspondent à des maisons à Jadielle, Argenta, Azuria, Lavanville, Carmin sur Mer, Parmanie, Cramois’Île et Safrania, ainsi que sur les îles 3, 4, 6 et 7. Le grand magasin de Céladopole reste indépendant.
+- Les Centres Pokémon de la version 5G intègrent le comptoir de vente. Les anciennes boutiques séparées correspondent à des maisons à Jadielle, Argenta, Azuria, Lavanville, Carmin sur Mer, Parmanie et Safrania, ainsi que sur les îles 3, 4, 6 et 7. À Cramois’Île, la [maison](plans/cramois-ile-maison.json) et la [boutique du scénario](plans/cramois-boutique.json) coexistent. Le grand magasin de Céladopole reste indépendant.
 - Les quatre cartes nommées `UnusedHouse` des Routes 6, 19, 23 et de l’Île 7 sont exclues.
 - Les donjons, les zones spéciales et les salles multijoueurs appartiennent à d’autres groupes. Ils ne sont pas inclus dans ces totaux.

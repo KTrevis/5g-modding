@@ -1,11 +1,11 @@
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
-local npcs = require("npcs")
+local npcs, names = require("npcs"), require("intro")
 local chen, blue = npcs.chen, npcs.blue
 local starters = {
-    { id = 1, name = "Bulbizarre", ability = 65, moves = {33, 45} },
-    { id = 4, name = "Salamèche", ability = 66, moves = {10, 45} },
-    { id = 7, name = "Carapuce", ability = 67, moves = {33, 39} },
+    { id = 1, name = "Bulbasaur", kind = "plant", ability = 65, moves = {33, 45} },
+    { id = 4, name = "Charmander", kind = "fire", ability = 66, moves = {10, 45} },
+    { id = 7, name = "Squirtle", kind = "water", ability = 67, moves = {33, 39} },
 }
 
 local function rival()
@@ -18,38 +18,45 @@ Mod.On("starter.choices", function(e)
 end)
 
 local function full()
-    chen:say("Chen : Ton équipe est complète. Libère une place et reviens !")
+    chen:say("Oak: Your party is full! Make room for a Pokémon and come back.")
 end
 
 local function starter()
     if G.PartyCount() >= 6 then full() return false end
-    blue:say("Blue : Enfin ! Je croyais que tu allais dormir toute la journée !")
-    chen:say("Chen : Venez tous les deux. J'ai quelque chose pour vous.")
+    local name = names.rival()
+    blue:say(name .. ": Gramps! I'm fed up with waiting!")
+    chen:say("Oak: " .. name .. "? Let me think... Oh, that's right, I told you to come! Just wait!")
     local pos = assert(player:position())
     if pos.x == 6 then assert(player:walkTo(7, pos.z)) end
     if pos.z > 5 then assert(player:walkTo(math.max(7, pos.x), 5)) end
-    chen:say("Chen : Dans cette mallette, il y a trois Pokémon.")
-    blue:say("Blue : Vas-y, choisis en premier. Je sais déjà qui je vais prendre !")
-    chen:say("Chen : Avec qui veux-tu partir à l'aventure ?")
-    local choice = Q.starter()
-    local mon = starters[choice]
+    chen:say("Oak: Here, " .. names.player() .. "! There are 3 Pokémon here! Haha! They are inside the Poké Balls.")
+    chen:say("When I was young, I was a serious Pokémon trainer!")
+    chen:say("In my old age, I have only 3 left, but you can have one! Choose!")
+    blue:say(name .. ": Hey! Gramps! What about me?")
+    chen:say("Oak: Be patient! " .. name .. ", you can have one too!")
+    local choice, mon
+    repeat
+        choice = Q.starter()
+        mon = starters[choice]
+    until Q.ask("So! You want the " .. mon.kind .. " Pokémon, " .. mon.name .. "?") == 1
+    chen:say("This Pokémon is really energetic!")
     if not G.AddPartyMember(mon.id, 5) then full() return false end
     return choice
 end
 
 local function briefing()
     local mon = starters[state.starterChoice1g]
-    Q.say(mon.name .. " rejoint ton équipe !")
-    blue:say("Blue : Alors moi, je prends " .. rival().name .. " !")
-    chen:say("Chen : Maintenant que " .. mon.name .. " est avec toi, tu peux traverser les hautes herbes de la Route 1.")
-    blue:say("Blue : Moi aussi, je vais à Jadielle ! Je veux voir quels Pokémon vivent sur la Route 1.")
+    Q.say(names.player() .. " received a " .. mon.name .. "!")
+    blue:say(names.rival() .. ": I'll take this one, then!")
+    Q.say(names.rival() .. " received a " .. rival().name .. "!")
+    chen:say("Oak: If a wild Pokémon appears, your Pokémon can fight against it!")
 end
 
 Q.define {
-    id = "starter", requires = {"intro"}, title = "Le premier Pokémon",
-    description = "Le Professeur Chen t'attend au laboratoire de Bourg Palette.",
+    id = "starter", requires = {"intro"}, title = "Your first Pokémon",
+    description = "Meet Prof. Oak at his lab in Pallet Town.",
     start = {zone = 433, scene = starter, onStarted = briefing},
-    objectives = {{id = "choose", kind = "chooseStarter", text = "Choisir un Pokémon", npc = chen}},
+    objectives = {{id = "choose", kind = "chooseStarter", text = "Choose a Pokémon", npc = chen}},
     read = function() return (state.starterChoice1g or state.blueBattleCompleted) and "REWARDED" or nil end,
     write = function(_, choice) state.starterChoice1g = choice end,
 }

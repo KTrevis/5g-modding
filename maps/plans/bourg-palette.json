@@ -1,9 +1,9 @@
 {
   "zone": 428,
+  "surfable": true,
   "forest_edges": true,
   "north": 429,
   "chunks": [649],
-  "surfable_water": true,
   "name": "Bourg Palette",
   "spawn": [16, 6],
   "north_approach": [

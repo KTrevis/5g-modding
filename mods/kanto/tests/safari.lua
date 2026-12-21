@@ -1,0 +1,231 @@
+-- Depuis la racine, lua mods/kanto/tests/safari.lua
+package.path = "mods/kanto/?.lua;" .. package.path
+local items = require("items")
+local hooks, entries, actors, bag, rewards = {}, {}, {}, {}, {}
+local zone, pos, money, saved, answer = 620, {}, 499, "", 1
+local tick, interact, asking, warp, badge, move, destination, caught, blocked
+local choices, rolls, faces = {}, {}, {}
+local function emit(event, data)
+    for _, fn in ipairs(hooks[event] or {}) do fn(data) end
+end
+local function yes() return true end
+function bag:Count(id) return self[id] or 0 end
+function bag:Add(id)
+    assert(id)
+    if self.full then return false end
+    self[id] = self:Count(id) + 1
+    return true
+end
+function bag:Remove(id)
+    if self:Count(id) == 0 then return false end
+    self[id] = self[id] - 1
+    return true
+end
+local function spawn(spec)
+    assert(spec.zone == zone and not actors[spec.id])
+    local actor = {object = 0x8000, x = spec.x, z = spec.z, dir = spec.dir}
+    for _, other in pairs(actors) do
+        assert(other.x ~= spec.x or other.z ~= spec.z)
+        actor.object = math.max(actor.object, other.object + 1)
+    end
+    actors[spec.id] = actor
+    function actor:Play(steps)
+        assert(spec.sprite == 206 and steps[1] == 1)
+        self.z, self.state = self.z - 1, "done"
+        return true
+    end
+    function actor:Face(dir)
+        assert(spec.sprite ~= 206 and spec.sprite ~= 110)
+        self.dir = dir
+        table.insert(faces, dir)
+        return true
+    end
+    function actor:Inspect() return self end
+    function actor:IsValid() return actors[spec.id] == self end
+    function actor:Despawn() actors[spec.id] = nil return true end
+    return actor
+end
+Mod = {
+    Session = {}, DeferReload = function() end,
+    Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
+    On = function(name, fn)
+        hooks[name] = hooks[name] or {}
+        table.insert(hooks[name], fn)
+    end,
+    Game = {
+        Move = {up = function(n) return n end, sequence = function(steps) return steps end},
+        Zone = function() return zone end, FieldReady = yes,
+        GetInventory = function() return bag end,
+        GetPlayer = function() return {position = pos} end,
+        HoldDirections = function(dir)
+            if dir then assert(dir == 1) pos.z = pos.z + 1 end
+        end,
+        OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
+        SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
+        ShowMessage = yes,
+        ShowReward = function(id) rewards[id] = (rewards[id] or 0) + 1 return true end,
+        Ask = function() asking = true return 33 end,
+        Choose = function(_, labels)
+            assert(table.concat(labels, ",") == "Safari Ball,Bait,Rock,Run")
+            return 77
+        end,
+        TakeChoice = function(ticket) assert(ticket == 77) return assert(table.remove(choices, 1)) end,
+        GivePokemon = function(id, level)
+            caught = {id, level}
+            return destination
+        end,
+        Warp = function(id, x, z, dir)
+            if blocked then return false end
+            if id == 680 then assert(x == 79 and z == 100 and dir == 0)
+            else assert(id == 623 and x == 6 and z == 7 and dir == 1) end
+            warp = id
+            return true
+        end,
+        Money = function() return money end,
+        MoneySet = function(n) money = n return 0 end,
+        SetTileBlocked = function(x, z, value) assert(x == 6 and z == 4 and value) return true end,
+        BadgeHas = function(i) assert(i == 3) return badge end,
+        GetParty = function() return {{isEgg = 1, move1 = 70}, {isEgg = 0, move4 = move}} end,
+    },
+}
+Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+    interact, tick = talk, update
+end, {playerIdle = yes})
+local Q = Mod.Quest()
+Q.state {fields = require("safari_fields")}
+require("safari")
+Q.register()
+local s = Q.data
+local function finish()
+    for _ = 1, 200 do
+        tick()
+        if asking then emit("confirm.done", {ticket = 33, answer = answer}) asking = nil end
+        if not Q.active() then return end
+    end
+    error("Scene stalled: " .. tostring(Q.active()))
+end
+local function enter(id)
+    local prev = zone
+    zone, actors, warp = id, {}, nil
+    pos = {x = 6, z = 4}
+    emit("route.change", {zone = id, prev_zone = prev})
+    assert(entries[id]() ~= false)
+    finish()
+    emit("player.step", {zone = zone, x = 0, z = 0})
+end
+local function reload()
+    emit("save.begin")
+    emit("game.new")
+    emit("save.load")
+    enter(zone)
+end
+local function talk(id, x, z)
+    pos = {x = x, z = z}
+    faces = {}
+    assert(interact({zone = zone, object_id = actors[id].object}))
+    finish()
+end
+local function step(x, z)
+    pos = {x = x, z = z}
+    emit("player.step", {zone = zone, x = x, z = z, dir = 0})
+    finish()
+end
+
+enter(623)
+step(6,5)
+assert(money == 499 and not warp and pos.z == 7)
+money, answer = 500, 0
+talk("safari-keeper", 6, 5)
+assert(money == 500 and not warp and pos.z == 7)
+answer, blocked = 1, true
+talk("safari-keeper", 6, 5)
+assert(money == 500 and not warp)
+blocked = false
+talk("safari-keeper", 6, 5)
+assert(money == 0 and warp == 680 and s.safariSteps == 500 and s.safariBalls == 30)
+enter(680)
+step(79,99)
+step(79,99)
+assert(s.safariSteps == 499)
+reload()
+assert(s.safariSteps == 499 and s.safariBalls == 30)
+answer = 0
+enter(623)
+assert(warp == 680 and s.safariSteps == 499 and money == 0)
+enter(688)
+bag.full = true
+talk("safari-host", 7,7)
+assert(not s.gotHM03 and faces[1] == 2 and faces[2] == 1)
+bag.full = false
+talk("safari-host", 7,7)
+talk("safari-host", 7,7)
+assert(s.gotHM03 and rewards[items.hm03] == 1 and not s.gotGoldTeeth)
+answer = 1
+enter(623)
+assert(s.safariSteps == 0 and s.safariBalls == 0 and s.gotHM03)
+money = 500
+step(6,5)
+assert(warp == 680 and s.safariSteps == 500 and s.safariBalls == 30)
+enter(683)
+bag.full = true
+talk("gotGoldTeeth", 45,73)
+assert(not s.gotGoldTeeth and actors.gotGoldTeeth)
+bag.full = false
+talk("gotGoldTeeth", 45,73)
+reload()
+assert(s.gotGoldTeeth and not actors.gotGoldTeeth and bag[items.goldTeeth] == 1)
+s.safariSteps = 1
+step(45,73)
+assert(warp == 623 and s.safariBalls == 0 and s.safariSteps == 0 and s.gotGoldTeeth)
+enter(622)
+answer = 0
+talk("warden", 7,7)
+assert(not s.gaveGoldTeeth and faces[1] == 3 and faces[2] == 1)
+answer, bag.full = 1, true
+talk("warden", 7,7)
+assert(s.gaveGoldTeeth and not s.gotHM04 and bag[items.goldTeeth] == 0)
+reload()
+bag.full = false
+talk("warden", 7,7)
+talk("warden", 7,7)
+assert(s.gotHM04 and rewards[items.hm04] == 1)
+for _, pair in ipairs({{0,70},{1,15},{1,70}}) do
+    badge, move = table.unpack(pair)
+    talk("warden-rock", 3,9)
+    assert(actors["warden-rock"].z == (badge == 1 and move == 70 and 7 or 8))
+end
+talk("wardenCandy", 3,8)
+reload()
+assert(s.wardenCandy and not actors.wardenCandy and bag[50] == 1)
+
+local random = math.random
+math.random = function(n)
+    local roll = assert(table.remove(rolls, 1))
+    assert(roll >= 1 and roll <= n)
+    return roll
+end
+for _, row in ipairs({{680,77,98,113,23},{681,116,66,123,28},{682,80,35,128,28},{683,32,89,115,28}}) do
+    local id,x,z,species,level = table.unpack(row)
+    enter(id)
+    assert(hooks["encounter.wild"][1]({zone=id}) and not hooks["encounter.wild"][1]({zone=620}))
+    s.safariSteps, s.safariBalls = 50, 1
+    rolls, choices = {1,100,100,100}, {2,3,4}
+    step(x,z)
+    assert(not actors["safari-wild"] and s.safariBalls == 1 and not warp)
+    rolls, choices, destination = {1,100,1}, {1}, id == 680 and "party" or "box"
+    step(x+1,z)
+    assert(caught[1] == species and caught[2] == level and warp == 623)
+    assert(not actors["safari-wild"] and s.safariBalls == 0 and s.safariSteps == 0)
+end
+enter(680)
+s.safariSteps, s.safariBalls = 3, 1
+rolls, choices, caught = {1,100,100}, {1}, nil
+step(77,98)
+assert(not caught and warp == 623 and s.safariBalls == 0 and s.safariSteps == 0)
+enter(680)
+s.safariSteps, s.safariBalls = 3, 1
+rolls, choices, destination = {1,100,1}, {1}, nil
+step(77,98)
+assert(caught and warp == 623 and not actors["safari-wild"])
+math.random = random
+print("Safari: tickets, sorties, pas, capture, objets, orientations et Force OK")

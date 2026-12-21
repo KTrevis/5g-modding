@@ -392,6 +392,9 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   ID is a unique string of 1–64 bytes. There are 32 control slots across
   mods, including up to 16 avatars shared with the other avatar services.
   The game reserves eight free field records.
+- Set `nextZone` on a spawned avatar to carry its reference and active route
+  across one walking boundary into the named zone. Both zones must share
+  the field. Warps still release the avatar.
 - `GetNPC(id)` looks up a live reference. `:Inspect()` returns its ID, kind,
   field object, zone, tile coordinates x/y/z, direction, state, current
   one-based step, completed tiles or wait ticks and in-flight flag `moving`.
@@ -402,6 +405,12 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   routes started from the console. `:Pause()` allows the current tile to
   finish. `:Resume()` continues. `:Face(dir)` turns the actor. A successful
   `:Teleport(x, z)` cancels the route.
+- For a spawned avatar standing just south of a building entrance, call
+  `:Face(0)` and then `:OpenDoor()`. The game plays the native animation
+  and sound. Wait for the door to open, then walk up one tile. This step
+  can enter the blocked threshold. The avatar disappears and the door
+  closes. Call `:Despawn()` after the closing animation to release the model.
+  The player enters separately through the normal warp.
 - Loops and plain step lists retry a blocked tile every 15 active game ticks.
   The actor keeps its progress indefinitely. Pausing suspends the countdown.
   One-shot sequences and `:Run()` stop at the last reachable tile by default.
@@ -427,7 +436,7 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   Success invalidates the reference. The map can recreate native NPCs on re-entry.
 - `:Stop()` removes an avatar or returns a native actor at its current tile
   to the game's movement routine. Game scripts take priority and can revoke
-  native control. Check `:IsValid()` before reuse. Zone changes, save loads,
+  native control. Check `:IsValid()` before reuse. Zone changes outside `nextZone`, save loads,
   successful reloads and unloading release actors. A rejected reload leaves
   the live instance and its actors intact.
 

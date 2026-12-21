@@ -909,6 +909,84 @@ static void field_quad(u32 dx)
     swap(0);
 }
 
+static int current_enabled;
+int bw_lua_water_current(int start, int out[5])
+{
+    if (start || !current_enabled) return 0;
+    int flow[] = {15, 16, 2, current_enabled, current_enabled == 1 ? 2 : 1};
+    memcpy(out, flow, sizeof flow);
+    return 1;
+}
+
+static void water_row_at(int row)
+{
+    w32(0x040004A4u, 0x001F00C0u);
+    w32(0x040004A8u, 7u << 26);
+    w32(0x04000500u, 1u);
+    for (int i = 0; i < 4; ++i) {
+        w32(0x0400048Cu, v16(i == 1 || i == 2 ? 3072 : -3072, -384));
+        w32(0x0400048Cu, (row + (i < 2)) * 1024);
+    }
+    w32(0x04000504u, 0u);
+}
+
+static void water_row(void)
+{
+    water_row_at(0);
+    swap(0);
+}
+
+static void test_current(void)
+{
+    boot();
+    g3d_hw_snapshot_enable(1);
+    w16(G3D_HW_DISP3DCNT, 0x0009u);
+    current_enabled = 1;
+    water_row();
+    const G3dSnapshot *s = g3d_hw_snapshot();
+    BW_CHECK_EQ("current: one overlay per strip", s->n_polys, 2);
+    if (s->n_polys == 2) {
+        BW_CHECK_EQ("current: west edge", s->verts[4].x, -1024);
+        BW_CHECK_EQ("current: east edge", s->verts[5].x, 1024);
+        BW_CHECK_EQ("current: westward texture", s->verts[4].s > s->verts[5].s, 1);
+        int troughs = 0, crests = 0;
+        for (u32 j = 0; j < s->n_tex; ++j) {
+            const G3dSnapTex *tx = &s->tex[j];
+            if (tx->w != 32 || tx->h != 16) continue;
+            for (u32 x = 0; x < tx->w; ++x) {
+                int before = crests;
+                for (u32 y = 0; y < tx->h; ++y) {
+                    if (tx->rgba[(y*tx->w+x)*4+3] > 220) ++crests;
+                    else ++troughs;
+                }
+                BW_CHECK_EQ("current: no dark line across channel", crests > before, 1);
+            }
+        }
+        BW_CHECK_EQ("current: crests and visible water", crests && troughs, 1);
+        int prev = s->verts[4].s;
+        for (int i = 0; i < 4; ++i) g3d_hw_field_tick(0);
+        water_row();
+        BW_CHECK_EQ("current: one texel downstream", (prev - g3d_hw_snapshot()->verts[4].s) & 511, 16);
+    }
+    current_enabled = 3;
+    water_row_at(0);
+    water_row_at(1);
+    water_row_at(2);
+    swap(0);
+    s = g3d_hw_snapshot();
+    BW_CHECK_EQ("current: three contiguous rows share one overlay", s->n_polys, 4);
+    if (s->n_polys == 4)
+        BW_CHECK_EQ("current: continuous UV across rows", s->verts[12].s - s->verts[15].s, 3*256);
+    water_row_at(0);
+    water_row_at(2);
+    swap(0);
+    BW_CHECK_EQ("current: never bridge a dry row", g3d_hw_snapshot()->n_polys, 4);
+    current_enabled = 0;
+    water_row();
+    BW_CHECK_EQ("current: calm water", g3d_hw_snapshot()->n_polys, 1);
+    g3d_hw_snapshot_enable(0);
+}
+
 static void test_field_motion(void)
 {
     boot();
@@ -1353,6 +1431,7 @@ int main(void)
     test_status();
     test_swap();
     test_field_motion();
+    test_current();
     test_lighting();
     test_rear();
     test_perspective();

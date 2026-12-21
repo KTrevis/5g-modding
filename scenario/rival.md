@@ -2,6 +2,10 @@
 
 ## Nouvelle partie
 
+Dans le [mod Kanto](../mods/kanto/intro.lua), le joueur prend directement le contrôle dans sa chambre. La Potion reste disponible dans le PC. Chen intervient sur la Route 1. Le rival s’appelle Blue par défaut et les sauvegardes existantes conservent le nom choisi.
+
+### Référence Rouge et Bleu
+
 Dans `engine/movie/oak_speech/oak_speech.asm`, `OakSpeech` initialise les données et dépose une Potion dans le PC. C'est un don distinct de l'échantillon de la [Route 1](route-1.md). Les routines `ChoosePlayerName` et `ChooseRivalName` de `engine/movie/oak_speech/oak_speech2.asm` gèrent les noms proposés et la saisie.
 
 - Anglais dans `data/text/text_2.asm` — [`_OakSpeechText1`](cartes/text_2.md#oakspeechtext1), [`_IntroducePlayerText`](cartes/text_2.md#introduceplayertext), [`_YourNameIsText`](cartes/text_2.md#yournameistext), [`_IntroduceRivalText`](cartes/text_2.md#introducerivaltext), [`_HisNameIsText`](cartes/text_2.md#hisnameistext).
@@ -33,9 +37,13 @@ Dans chaque groupe de trois, prendre la ligne selon le partenaire **du rival**. 
 
 ## Risque de sauvegarde 5G
 
-[starter.lua](../mods/kanto/starter.lua) calcule le choix adverse à partir de `starterChoice1g`. Dans [main.lua](../mods/kanto/main.lua), la valeur numérique cède sa place à `done`, `carrying` ou `delivered`. Au chargement, `tonumber(lab)` renvoie alors `nil`. Le premier duel reste validé mais ce champ ne permet plus de choisir l'équipe suivante.
+[starter.lua](../mods/kanto/starter.lua) calcule le choix adverse à partir de `starterChoice1g`. Le format Q1 de [main.lua](../mods/kanto/main.lua) conserve ce choix indépendamment du premier duel et du colis. Les [tests de sauvegarde](../mods/kanto/tests/parcel.lua) couvrent les trois choix à quatre étapes.
 
-Avant le deuxième duel, prévoir une sauvegarde qui conserve le choix indépendamment de la progression. Définir comment traiter les anciennes sauvegardes sans choix connu. Tester les trois variantes après redémarrage, avec et sans duel facultatif, même si le partenaire a quitté l'équipe.
+Les anciennes valeurs `done`, `waiting`, `carrying` et `delivered` ne contiennent plus le choix. La migration conserve la progression et laisse ce champ inconnu. Au [pont d’Azuria](../mods/kanto/cerulean.lua), le rival demande alors quel Pokémon le joueur a choisi à Bourg Palette. Le script enregistre la réponse avant le combat, même si ce Pokémon a quitté l’équipe.
+
+## Bandeau VS
+
+Le [bandeau de Blue](sprites/compat-combat.md) apparaît au laboratoire, au pont d’Azuria et à bord de l’Océane. Son nom est fixe dans les textes de Noir. Si une sauvegarde contient un autre nom, le jeu utilise une introduction ordinaire pour conserver ce nom pendant le duel. Les trois introductions avec Blue ont été contrôlées dans Eidos.
 
 ## Fiches de référence 1G
 

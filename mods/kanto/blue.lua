@@ -1,15 +1,19 @@
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
-local npcs = require("npcs")
+local npcs, names = require("npcs"), require("intro")
 local chen, blue = npcs.chen, npcs.blue
-local TRAINER, CLASS = 1, 103
+local TRAINER, CLASS = 53, 103
+-- The VS title is fixed in bank 176. Keep a custom name on legacy saves.
+local function trainerRow()
+    return names.rival() == "Blue" and TRAINER or 1
+end
 local DOWN, LEFT, RIGHT = 1, 2, 3
 local rival = require("starter")
 
 blue:visibleWhen(Q.notCompleted("blue"))
 
 Mod.On("battle.trainer_mon", function(e)
-    if Q.active() ~= "blue" or e.trainer_id ~= TRAINER then return end
+    if Q.active() ~= "blue" or e.trainer_id ~= trainerRow() then return end
     local mon = rival()
     e.species, e.level, e.ability = mon.id, 5, mon.ability
     e.move1, e.move2, e.move3, e.move4 = mon.moves[1], mon.moves[2], 0, 0
@@ -42,36 +46,36 @@ local function returnToDesk()
 end
 
 local function challenge()
-    blue:say("Blue : Hé, attends !")
+    local name = names.rival()
+    blue:say(name .. ": Wait " .. names.player() .. "! Let's check out our Pokémon!")
     local p = assert(player:position())
     blue:walkTo(6, p.x > 6 and 11 or 10)
     blue:face(p.x > 6 and RIGHT or DOWN)
-    blue:say("Blue : Avant de partir, voyons un peu comment tu te débrouilles avec ton Pokémon !")
-    Q.say("Allez, " .. rival().name .. " ! Montre-moi ce que tu sais faire !")
-    local outcome = blue:battle(TRAINER, "Blue", CLASS)
-    Q.say(outcome == G.OUTCOME_WIN and "Blue : Quoi ?! J'ai perdu ?! La prochaine fois, tu verras !"
-        or "Blue : Et voilà ! La prochaine fois, je veux un vrai défi !")
+    blue:say("Come on, I'll take you on!")
+    local outcome = blue:battle(trainerRow(), name, CLASS)
+    Q.say(name .. (outcome == G.OUTCOME_WIN and ": WHAT? Unbelievable! I picked the wrong Pokémon!"
+        or ": Yeah! Am I great or what?"))
     approachPlayer()
-    chen:say("Chen : Quel premier combat ! Laissez-moi soigner vos Pokémon avant de partir.")
+    chen:say("Oak: Let me heal your Pokémon before you go.")
     player:heal()
 end
 
 local function farewell()
-    chen:say("Chen : Et voilà ! Vos Pokémon sont en pleine forme.")
     returnToDesk()
-    blue:say("Blue : Direction la Route 1 ! Le dernier à Jadielle a perdu !")
+    blue:say(names.rival() .. ": Okay! I'll make my Pokémon fight to toughen it up!")
+    blue:say(names.player() .. "! Gramps! Smell you later!")
     leaveLab()
 end
 
 Q.define {
-    id = "blue", title = "Premier duel", requires = {"starter"},
-    description = "Blue te défie à la sortie du laboratoire.",
+    id = "blue", title = "Your first battle", requires = {"starter"},
+    description = "Your rival wants to battle before you leave the lab.",
     start = {
         zone = 433, scene = challenge, onStarted = farewell,
         -- The entrance and exit share the same tiles.
         step = function(e) return e.z == 11 and e.x >= 6 and e.x <= 8 and e.dir == DOWN end,
     },
-    objectives = {{id = "duel", kind = "scene", text = "Affronter Blue", trainer = TRAINER, npc = blue}},
+    objectives = {{id = "duel", kind = "scene", text = "Battle your rival", trainer = TRAINER, npc = blue}},
     read = function() return state.blueBattleCompleted and "REWARDED" or nil end,
     write = function() state.blueBattleCompleted = true end,
 }

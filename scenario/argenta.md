@@ -20,6 +20,8 @@
 - Voir `text/Museum1F.asm` → [`_Museum1FScientist2TakeThisToAPokemonLabText`](cartes/Museum1F.md#museum1fscientist2takethistoapokemonlabtext).
 - **5G** — Le [plan local](../maps/README.md#argenta) distingue les deux entrées du musée (444) et l'arène (446). Vérifier que les deux lignes de sortie est sont protégées avant le badge, puis libres même si la CT manque.
 
+Le [duel de Pierre](../mods/kanto/pewter.lua) utilise la ligne 11 pour son [bandeau VS](sprites/compat-combat.md) et la classe 104 pour son portrait de combat.
+
 ## Fiches de référence 1G
 
 [Museum1F](cartes/Museum1F.md) · [Museum2F](cartes/Museum2F.md) · [PewterCity](cartes/PewterCity.md) · [PewterGym](cartes/PewterGym.md) · [PewterMart](cartes/PewterMart.md) · [PewterNidoranHouse](cartes/PewterNidoranHouse.md) · [PewterPokecenter](cartes/PewterPokecenter.md) · [PewterSpeechHouse](cartes/PewterSpeechHouse.md) · [Route2](cartes/Route2.md) · [Route2Gate](cartes/Route2Gate.md) · [Route2TradeHouse](cartes/Route2TradeHouse.md) · [ViridianForest](cartes/ViridianForest.md) · [ViridianForestNorthGate](cartes/ViridianForestNorthGate.md) · [ViridianForestSouthGate](cartes/ViridianForestSouthGate.md)

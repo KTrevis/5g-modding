@@ -57,7 +57,8 @@ Q.register()
   recoverable start gift. This enables replacement on handover if lost.
 - Use `start.give` to issue one missing item. `start.dialogue` and
   `start.after` surround its animation. At turn-in, `complete` runs before
-  the grant, `granted` before the animation and `after` after the animation.
+  the grant. After commit, the optional `onGranted()` scene and `granted`
+  lines run before the animation. The `after` lines follow the animation.
   See [the parcel definition](../../mods/kanto/parcel.lua) and the
   [LuaLS types](../sdk/lua/types/quest.lua) for all parameters.
 
@@ -199,6 +200,9 @@ starter setup and both duel outcomes.
   restored records are drawn. A false result also removes an existing idle
   actor after a scene. True allows the next native spawn. It does not create
   a missing actor or override a native event flag.
+- For a spawned actor, use its current `actor:Inspect().object` with
+  `map:npc(id):onTalk`. Guard against slot reuse with `actor:IsValid()`.
+  Use the actor handle for movement. Visibility and sight require native IDs.
 - A on the selected NPC starts the talk callback as a scene. An optional
   second function returning false leaves the interaction to the game.
   While a scene runs, repeated interactions on registered targets are
@@ -290,6 +294,9 @@ hooks to customize the current starter or trainer.
   Supply intermediate tiles for obstacles. Check the returned boolean and
   reason. A blocked NPC route or 90 ticks without player progress returns
   `false, "blocked"`. `chen:face(1)` turns down.
+- `player:spinTo(9, 16)` follows the same grid and collision rules during a scene.
+  The player sprite rotates clockwise every 16 frames until the final step ends.
+  Movement and interaction directions stay unchanged.
 - `chen:say(text)` and `Q.say(text)` display the supplied text verbatim.
   `Q.ask(text)` waits for its own ticket (1 yes, 0 no). `Q.starter()` returns
   slot 1..3. `blue:battle(1, "Blue", 103)` waits for the matching trainer and

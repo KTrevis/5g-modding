@@ -10,7 +10,7 @@
 - Les 799 enregistrements se répartissent en 759 codes de sprites 2D, 10 codes de modèles 3D et 30 codes sans dessin direct. Plusieurs codes partagent un même fichier. Les 764 membres de l’archive des ressources sont référencés.
 - Les codes 0 à 222 regroupent notamment les humains, les objets et certains Pokémon. Les codes 4096 à 4661 couvrent les 493 premières espèces et leurs variantes. Les codes 8192 à 8201 référencent six modèles 3D. Les 16 codes 162 à 177 sont des variables d’événement. Ne pas considérer les 30 entrées sans dessin comme libres.
 - Les 428 fichiers d’événements de Noir déclarent 2 257 emplacements. Les 201 zones compilées de Kanto déclarent 156 emplacements répartis sur 44 zones. Ces comptes incluent les objets et les personnages conditionnels. Ils excluent les créations dynamiques de Lua.
-- Les trois seules modifications de la table de terrain sont le vélo (196, membre 764), Blue (202, membre 765) et Chen (203, membre 766). Les trois textures sont présentes dans le mod. Le [compilateur](../../kenon/core/src/bin/kenon-map/packs.rs) les construit à partir des planches de carte.
+- Les six modifications de la table de terrain sont Major Bob (145, membre 764), Pierre (146, membre 765), Ondine (194, membre 766), le vélo (196, membre 767), Blue (202, membre 768) et Chen (203, membre 769). Les six textures sont présentes dans le mod. Le [compilateur](../../kenon/core/src/bin/kenon-map/packs.rs) les construit à partir des planches de carte.
 
 ## Vérification des codes déjà employés
 
@@ -19,11 +19,13 @@
 | 35 | 23 | Éleveuse en chapeau vert | Réutilisée dans le laboratoire et des arènes. |
 | 48 | 28 | Backpacker ♂ au sac bleu | Le Montagnard de Noir est le 64. |
 | 70 | 10 | Livreur | Centre Pokémon. |
-| 73 | 7 | Scientifique ♂ en blouse | Même code dans les [arènes d’Argenta](../../maps/plans/argenta-arene.json) et [d’Azuria](../../maps/plans/azuria-arene.json). |
+| 73 | 7 | Scientifique ♂ en blouse | Vérifier le rôle du PNJ avant de réutiliser ce code. |
 | 77 | 20 | Vendeur au tablier bleu | Deux comptoirs par Centre. |
 | 78 | 10 | Infirmière de Centre | Distincte du code de dresseuse 51. |
 | 79, 81, 82 | 10 chacun | Hôtesse et personnel des services réseau | Étages des Centres. |
 | 147 | 14 | Mère du héros de Noir | Placée chez le joueur et réutilisée ailleurs. |
+| 145 | 1 | Major Bob du mod | [Arène de Carmin](../../maps/plans/carmin-arene.json). |
+| 194 | 1 | Ondine du mod | [Arène d’Azuria](../../maps/plans/azuria-arene.json). |
 | 196 | 10 | Vélo du mod | Objet animé comme un acteur. |
 | 200, 201 | 1 chacun | Cadres rouge et bleu | Sur le mobilier du [laboratoire](../../maps/plans/laboratoire-chen.json). |
 | 202, 203 | 1 chacun | Blue et Chen du mod | Chen est également créé par le [script d’introduction](../../mods/kanto/intro.lua). |

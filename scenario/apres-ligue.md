@@ -1,5 +1,7 @@
 # Après la Ligue et objectifs facultatifs
 
+[Caverne Azurée](caverne-azuree.md) · [Mewtwo](mewtwo.md) · [Diplôme du Pokédex](diplome.md)
+
 ## Caverne Azurée
 
 La [fin de la Ligue](ligue.md) masque le garde d'[Azuria](azuria.md). L'ouverture dépend de cet événement. Le diplôme du Pokédex et les quêtes des îles de la version 3G ne sont pas requis.

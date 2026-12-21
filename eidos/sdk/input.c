@@ -61,6 +61,7 @@ static struct {
     /* What the script holds.                                              */
     int hold_dpad;
     unsigned guided_key;
+    unsigned spin_requested, spin_frame;
     u32 s_buttons;
     int s_touch, s_x, s_y;
     int s_lid;
@@ -173,6 +174,20 @@ void bw_input_set_host_mask(u32 mask)
 u32 bw_input_player_buttons(void)
 {
     return (g_in.host.buttons | g_in.s_buttons) & BW_KEY_ALL;
+}
+
+/* One visual turn per 16-frame walking step. Never rotate movement,
+ * interaction checks, or the facing saved by the field engine. */
+void bw_input_spin_player(void)
+{
+    g_in.spin_requested = 1;
+}
+
+unsigned bw_input_draw_facing(unsigned object, unsigned facing)
+{
+    static const unsigned clockwise[] = {0, 3, 1, 2};
+    if (object != 0xff || !g_in.spin_frame) return facing;
+    return clockwise[((g_in.spin_frame - 1) / 4) % 4];
 }
 
 void bw_input_hold_dpad(void)
@@ -697,6 +712,7 @@ void bw_input_restart(void)
      * player's hands leave the buttons at a reset.  Starting the script over
      * pressed its reset again after every reset, for ever. */
     g_in.hold_dpad = 0;
+    g_in.spin_requested = g_in.spin_frame = 0;
     g_in.s_buttons = 0;
     g_in.s_touch = 0;
     memset(g_in.i_hold, 0, sizeof g_in.i_hold);
@@ -725,6 +741,8 @@ void bw_input_frame(void)
      * button asked for N frames is gone after N frames, whether the mod
      * asks again or not. */
     g_in.hold_dpad = 0;
+    g_in.spin_frame = g_in.spin_requested ? g_in.spin_frame % 16 + 1 : 0;
+    g_in.spin_requested = 0;
     age_injection();
     g_in.frame++;
 }

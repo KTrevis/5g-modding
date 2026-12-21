@@ -1,8 +1,10 @@
 {
+  "actor_sheets": {"135": "guide-arene.png"},
   "zone": 551,
   "chunks": [917],
   "name": "Arène de Carmin",
   "spawn": [6, 21],
+  "npcs": [{"at": [6, 4], "sprite": 145, "sheet": "major-bob.png"}],
   "warps": [
     {"at": [5, 22], "kind": "exit", "to": [545, 5], "width": 3}
   ],

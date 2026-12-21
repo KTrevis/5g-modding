@@ -211,6 +211,14 @@ static int access_call(lua_State *L)
         r.args[0] = checked(L, 1, 32, 0);
         r.args[1] = checked(L, 2, 32, 0);
         break;
+    case LUA_WATER_CURRENT:
+        for (int j = 0; j < 4; ++j) r.args[j] = checked(L, j+1, 6, 0);
+        r.args[3] |= checked(L, 5, 2, 0) << 6;
+        break;
+    case LUA_CAVE_DARKNESS:
+        luaL_checktype(L, 1, LUA_TBOOLEAN);
+        r.args[0] = lua_toboolean(L, 1);
+        break;
     case LUA_DAYCARE_INFO:
     case LUA_OPEN_PC:
     case LUA_STARTER_OPEN:
@@ -220,6 +228,7 @@ static int access_call(lua_State *L)
     case LUA_HEAL_PARTY:
     case LUA_POSITION: break;
     case LUA_HOLD_DPAD:
+        r.args[1] = lua_toboolean(L, 2);
         if (!lua_isnoneornil(L, 1)) r.args[0] = checked(L, 1, 2, 0) + 1;
         break;
     case LUA_PLAYER_NAME: bytes = text; break;
@@ -319,6 +328,10 @@ static int access_call(lua_State *L)
         lua_pushnil(L);
         return 1;
     }
+    if (id == LUA_CAVE_DARKNESS || id == LUA_WATER_CURRENT) {
+        lua_pushboolean(L, r.result);
+        return 1;
+    }
     if (id == LUA_DAYCARE_INFO && r.result == 1) {
         lua_pushinteger(L, r.result);
         for (int j = 0; j < 4; j++) lua_pushinteger(L, r.args[j]);
@@ -363,6 +376,8 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
         {"WildBattle", LUA_WILD_BATTLE, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
+        {"SetWaterCurrent", LUA_WATER_CURRENT, -1},
+        {"SetCaveDarkness", LUA_CAVE_DARKNESS, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},

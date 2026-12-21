@@ -1,5 +1,7 @@
 {
   "zone": 621,
+  "replace_sprites": [151],
+  "actor_sheets": {"151": "koga.png", "135": "guide-arene.png"},
   "chunks": [1062],
   "name": "Arène de Parmanie",
   "spawn": [9, 21],

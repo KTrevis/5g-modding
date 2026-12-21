@@ -54,6 +54,9 @@ int bw_mod_table_exists(const char *ns, const char *name);
  */
 int bw_mod_table_get(const char *ns, const char *name, s32 key, s32 *out);
 
+/* Registered Center exterior, or the fallback interior for key 0. */
+int bw_center_destination(int zone);
+
 /* The services table's table_get: the same, for the mod that is calling. */
 int bw_mod_table_get_calling(const char *name, s32 key, s32 *out);
 

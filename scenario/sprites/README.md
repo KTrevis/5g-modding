@@ -4,6 +4,18 @@
 
 **HGSS donne un identifiant de terrain et une classe de combat pour les huit champions de Kanto.** Les personnages peuvent avoir changé de tenue, d’âge ou de fonction. Koga appartient au Conseil des Quatre dans HGSS. Blue y dirige une arène. Ni Olga ni Agatha n’ont de modèle individuel identifié dans les tables consultées.
 
+## Conseil des Quatre
+
+- [Ultimate Gen 4 Overworlds Pack](Ultimate%20Gen%204%20Overworlds%20Pack.zip) fourni par l’utilisateur. **Crédit obligatoire à PurpleZaffre. Redistribution interdite** selon la notice incluse. Conserver cette archive et les fichiers dérivés en local.
+- Dans `Zaffre's Overworlds/`, les fichiers `NPC_Z35_Elite_Four_Lorelei.png` et `NPC_Z36_Elite_Four_Agatha.png` alimentent les codes 113 et 114. Kenon lit directement ces planches de 256 × 256 pixels.
+- Les [quatre références VS](conseil-vs/) proviennent du dossier Kanto de l’archive Battle Transitions fournie par l’utilisateur. Cette archive ne précise ni auteur ni licence. Voir les [affectations](../conseil.md).
+- Les GIF de **Skidmarc25** fournis par l’utilisateur pour [Olga](conseil-vs/lorelei_generation_4_style_sprite_by_skidmarc25_dmp00lh.gif) et [Agatha](conseil-vs/agatha_generation_4_style_sprite_by_skidmarc25_dmozzmd.gif) fournissent les bustes VS et les poses en pied. Conditions de redistribution non précisées. La dernière image de chaque GIF est utilisée, à l’échelle 1 pour Agatha et après suppression du doublement des pixels pour Olga. Les cellules de combat mesurent 80 × 80 et les bustes 96 × 64.
+- Les bustes d’Aldo et Peter viennent directement de la planche HGSS 27185 fournie par l’utilisateur, extraite par MufasaKong. Leurs cellules de 96 × 64 pixels commencent en (195,264) et (389,264). Le jeu les affiche sans agrandissement. Les portraits en pied restent indépendants.
+
+## Ressources HGSS disponibles dans le dépôt
+
+La [bibliothèque fournie](hgss/README.md) contient [80 planches de terrain](hgss/terrain/index.html) et [193 portraits et poses de combat](hgss/combat/index.csv). Les identifiants de son catalogue sont indépendants des correspondances par placement de `hgss.csv`.
+
 ## Direction artistique
 
 **Le joueur conserve ses sprites natifs 5G.** Cette règle couvre la marche, la course, le vélo, le Surf et les vues de combat. Le joueur est exclu des recherches de sprites et des remplacements. Les deux lignes `SPRITE_RED` de la 1G concernent les adversaires de liaison du Colisée et du Centre Troc.
@@ -88,8 +100,8 @@ Depuis la racine du dépôt, exécuter `python3 scenario/sprites/verifier.py`. A
 
 | Rôle | Terrain envisagé | Portrait de face retenu |
 | --- | --- | --- |
-| [Olga](fans-conseil.md) | PurpleZaffre, tenue classique et lunettes. | Let’s Go · Brumirage |
-| [Agatha](fans-conseil.md) | PurpleZaffre, variante Let’s Go. | Classique · Kyledove |
+| [Olga](fans-conseil.md) | PurpleZaffre, tenue classique et lunettes. | Skidmarc25 |
+| [Agatha](fans-conseil.md) | PurpleZaffre, variante Let’s Go. | Skidmarc25 |
 | [Cuisiniers](fans-terrain.md) | 8 apparitions. Trois variantes, dont une à toque blanche. | Hors périmètre |
 | [Dompteurs](fans-terrain.md) | 5 apparitions. Habit de cirque rouge et cheveux verts. | [Habit de cirque · Kyledove](fans-combat.md) |
 | [Vieil homme de Jadielle](fans-terrain.md) | 1 apparition. Pose allongée introuvable dans les sources vérifiées. | Démonstration de capture à traiter séparément |

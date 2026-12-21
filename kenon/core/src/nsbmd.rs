@@ -527,6 +527,7 @@ pub fn retarget_map_material(
     name: &str,
     width: u16,
     height: u16,
+    tiled: bool,
 ) -> Option<()> {
     let mdl = rd32(data, 16)? as usize;
     let model = mdl + dict(data, mdl + 8)?.offset(0)?;
@@ -556,6 +557,11 @@ pub fn retarget_map_material(
         let dst = data.get_mut(offset..offset + 16)?;
         dst.fill(0);
         dst[..value.len()].copy_from_slice(value.as_bytes());
+    }
+    if tiled {
+        // GX TEXIMAGE_PARAM bits 16..19: repeat S/T, no mirrored tiles.
+        let flags = data.get_mut(record + 0x16)?;
+        *flags = (*flags & !0x0f) | 0x03;
     }
     data.get_mut(record + 32..record + 34)?
         .copy_from_slice(&width.to_le_bytes());

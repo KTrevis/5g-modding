@@ -35,7 +35,7 @@ zone_bw,nom,nombre,sprites_par_ordre_de_placement
 461,Maison cambriolée d’Azuria,0,
 462,Maison ouest d’Azuria,1,48
 463,Centre Pokémon d’Azuria,8,70|79|82|81|78|77|77|48
-464,Arène d’Azuria,3,73|48|35
+464,Arène d’Azuria,3,194|15|40
 465,Cycles d’Azuria,8,48|196|196|196|196|196|196|196
 466,Maison sud d’Azuria,2,147|35
 467,Maison est d’Azuria,1,48
@@ -108,7 +108,7 @@ zone_bw,nom,nombre,sprites_par_ordre_de_placement
 548,Fan Club Pokémon de Carmin,0,
 549,Maison ouest de Carmin,0,
 550,Maison est de Carmin,0,
-551,Arène de Carmin,0,
+551,Arène de Carmin,1,145
 552,Maison du port de Carmin,0,
 575,Céladopole,0,
 576,Arène de Céladopole,0,

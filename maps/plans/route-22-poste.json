@@ -1,27 +1,21 @@
 {
-  "zone": 726,
-  "chunks": [1375],
+  "zone": 749,
+  "chunks": [1471],
   "name": "Poste de la Route 22",
-  "spawn": [7, 9],
-  "room": {"bounds": [2, 3, 11, 8], "floor": "km212_038", "wall": "km217_043", "rug": [6, 4, 3, 6], "carpet": "km217_045"},
+  "spawn": [8, 13],
+  "room": {"bounds": [2, 3, 13, 12], "floor": "km212_038", "wall": "km217_043", "rug": [7, 4, 3, 10], "carpet": "km217_045", "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[2, 7, 6, 1], [9, 7, 6, 1]]}},
   "warps": [
-    {"at": [6, 10], "width": 3, "kind": "exit", "to": [725, 0]},
-    {"at": [7, 3], "kind": "door", "to": [727, 0]}
-  ],
-  "npcs": [
-    {"sprite": 48, "at": [4, 5]}
+    {"at": [8, 14], "kind": "exit", "to": [748, 0]},
+    {"at": [8, 3], "kind": "pad_up", "to": [750, 0]}
   ],
   "props": [
-    {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
-    {"model": 40985, "at": [7.5, 2.7], "bounds": [7, 3, 1, 1], "static_pose": true},
-    {"model": 32769, "at": [7.5, 4.5], "bounds": [6, 4, 3, 1], "passable": true, "rotation": 180},
-    {"model": 32776, "at": [3, 2.8], "bounds": [2, 3, 2, 1]},
-    {"model": 32787, "at": [3.5, 6.5], "bounds": [2, 6, 3, 1], "rotation": 90},
-    {"model": 32943, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1], "elevation": 0.6, "passable": true},
-    {"model": 32776, "at": [11, 2.8], "bounds": [10, 3, 2, 1]},
-    {"model": 32774, "at": [12.5, 6.5], "bounds": [12, 6, 1, 1], "rotation": 270},
-    {"model": 32774, "at": [12.5, 7.5], "bounds": [12, 7, 1, 1], "rotation": 270},
-    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
-    {"model": 32782, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]}
+    {"model": 32769, "at": [8.5, 3.5], "bounds": [7, 3, 3, 1], "rotation": 180},
+    {"model": 32769, "at": [8.5, 14.5], "bounds": [7, 14, 3, 1], "passable": true},
+    {"model": 32782, "at": [3.5, 4.5], "bounds": [3, 4, 1, 1]},
+    {"model": 32782, "at": [3.5, 13.5], "bounds": [3, 13, 1, 1]},
+    {"model": 32782, "at": [13.5, 4.5], "bounds": [13, 4, 1, 1]},
+    {"model": 32782, "at": [13.5, 13.5], "bounds": [13, 13, 1, 1]},
+    {"model": 32787, "at": [4.5, 10.5], "bounds": [3, 10, 3, 1], "rotation": 90},
+    {"model": 32787, "at": [12.5, 10.5], "bounds": [11, 10, 3, 1], "rotation": 90}
   ]
 }

@@ -1,17 +1,17 @@
 {
-  "zone": 790,
-  "chunks": [1540, 1541],
+  "zone": 763,
+  "chunks": [1580, 1581],
   "name": "Grotte Azurée - RDC",
   "spawn": [45, 25],
   "warps": [
     {"at": [45, 26], "kind": "exit", "to": [458, 11]},
-    {"at": [22, 5], "kind": "ladder", "to": [791, 0]},
-    {"at": [46, 5], "kind": "ladder", "to": [791, 1]},
-    {"at": [14, 7], "kind": "ladder", "to": [791, 2]},
-    {"at": [17, 18], "kind": "ladder", "to": [791, 3]},
-    {"at": [36, 14], "kind": "ladder", "to": [791, 4]},
-    {"at": [42, 13], "kind": "ladder", "to": [791, 5]},
-    {"at": [13, 11], "kind": "ladder", "to": [792, 0]}
+    {"at": [22, 5], "kind": "ladder", "to": [764, 0]},
+    {"at": [46, 5], "kind": "ladder", "to": [764, 1]},
+    {"at": [14, 7], "kind": "ladder", "to": [764, 2]},
+    {"at": [17, 18], "kind": "ladder", "to": [764, 3]},
+    {"at": [36, 14], "kind": "ladder", "to": [764, 4]},
+    {"at": [42, 13], "kind": "ladder", "to": [764, 5]},
+    {"at": [13, 11], "kind": "ladder", "to": [765, 0]}
   ],
   "props": [],
   "rows": [
@@ -48,6 +48,6 @@
     ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
     ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"]
   ],
-  "surfable_water": true,
+  "surfable": true,
   "shore_landings": [[49, 17], [23, 20], [31, 16], [22, 14], [45, 9]]
 }

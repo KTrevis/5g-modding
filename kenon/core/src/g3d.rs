@@ -135,7 +135,7 @@ fn dict(b: &[u8], off: usize) -> Option<Dict<'_>> {
     if b[off] != 0 || rd16(b, off + 4)? != 8 || rd16(b, off + 6)? as usize != 8 + (count + 1) * 4 {
         return None;
     }
-    let names = off + size - count * 16;
+    let names = (off + size).checked_sub(count * 16)?;
     let sub = off + 8 + (count + 1) * 4;
     let entry = rd16(b, sub)? as usize;
     Some(Dict {
@@ -145,6 +145,34 @@ fn dict(b: &[u8], off: usize) -> Option<Dict<'_>> {
         names: b.get(names..names + count * 16)?,
         size,
     })
+}
+
+/// Byte ranges of the texture and palette name tables in each PAT0 clip.
+/// Animation offsets are relative to PAT0, table offsets to the clip itself.
+pub fn pattern_tables(block: &[u8]) -> Option<Vec<[std::ops::Range<usize>; 2]>> {
+    if block.get(..4)? != b"PAT0" {
+        return None;
+    }
+    let clips = dict(block, 8)?;
+    if clips.entry != 4 {
+        return None;
+    }
+    let mut tables = Vec::new();
+    for i in 0..clips.count {
+        let start = rd32(clips.records, i * 4)? as usize;
+        let clip = block.get(start..)?;
+        if clip.get(..4)? != b"M\0PT" {
+            return None;
+        }
+        let table = |k: usize| {
+            let at = rd16(clip, 8 + k * 2)? as usize;
+            let end = at + 16 * usize::from(*clip.get(6 + k)?);
+            clip.get(at..end)?;
+            Some(start + at..start + end)
+        };
+        tables.push([table(0)?, table(1)?]);
+    }
+    Some(tables)
 }
 
 impl Dict<'_> {

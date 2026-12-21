@@ -1,10 +1,11 @@
 {
+  "actor_sheets": {"109": "rocket-homme.png"},
   "zone": 458,
   "chunks": [
     687,
     700
   ],
-  "surfable_water": true,
+  "surfable": true,
   "shore_landings": [[19, 13]],
   "name": "Azuria",
   "west": 454,
@@ -340,7 +341,7 @@
       ],
       "kind": "door",
       "to": [
-        790,
+        763,
         0
       ]
     }

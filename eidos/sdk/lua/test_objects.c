@@ -205,8 +205,12 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = 1;
         return 1;
     }
+    case LUA_WATER_CURRENT:
+        r->result = r->args[0] == 3 && r->args[1] == 16 && r->args[2] == 26 && r->args[3] == 129;
+        return 1;
     case LUA_OPEN_PC:
     case LUA_STARTER_OPEN:
+    case LUA_CAVE_DARKNESS:
     case LUA_FIELD_READY:
     case LUA_GIVE_POKEDEX:
     case LUA_HEAL_PARTY: r->result = 1; return 1;
@@ -337,6 +341,8 @@ int main(void)
           "  assert(Game.ShowReward({species=25}, 'Gift'))\n"
           "  assert(Game.ShowReward({width=2,height=1,rgba=string.char(0,0,0,0,1,2,3,255)}, 'Gift', nil, 0))\n"
           "  Game.HoldDirections(3)\n"
+          "  assert(Game.SetWaterCurrent(3,16,26,1,2))\n"
+          "  assert(Game.SetCaveDarkness(true) and Game.SetCaveDarkness(false))\n"
           "  assert(Game.FieldReady() and Game.OpenPC() and Game.OpenStarterCase())\n"
           "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty() and Game.GivePokedex())\n"
           "  assert(Mod.Storage.InStep()==nil and Mod.Storage.InStep()==false and Mod.Storage.InStep()==true)\n"
@@ -644,6 +650,7 @@ int main(void)
     CHECK(bw_lua_event(LUA_TILE_INTERACT, &tile.h));
     bw_lua_tick();
     CHECK(!bw_lua_error(0));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetCaveDarkness(1)"));
     CHECK(!bw_lua_eval(0, "Mod.Quest().map(391):onInteract(9,4,function() end)"));
     CHECK(!bw_lua_eval(0, "Mod.Quest().map(391):onInteract(-1,4,function() end)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Session.read==1 and not Mod.Quest().active())"));

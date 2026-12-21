@@ -2,6 +2,7 @@
   "zone": 589,
   "chunks": [988],
   "name": "Repaire Rocket – SS4",
+  "actor_sheets": {"112": "rocket-femme.png", "109": "rocket-homme.png", "185": "giovanni.png"},
   "warps": [
     {"at": [14, 17], "kind": "pad_right", "to": [588, 1]},
     {"at": [22, 26], "kind": "pad_right", "to": [590, 2]}

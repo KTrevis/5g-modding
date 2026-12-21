@@ -1,56 +1,86 @@
 {
-  "zone": 731,
-  "chunks": [1386],
+  "zone": 754,
+  "chunks": [
+    1530
+  ],
   "name": "Plateau Indigo",
-  "spawn": [15, 26],
+  "spawn": [
+    20,
+    28
+  ],
+  "rows": [
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "tree", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "flowers", "flowers", "flowers", "grass", "grass", "path", "path", "path", "grass", "flowers", "flowers", "flowers", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "fence", "fence", "fence", "fence", "fence", "fence", "path", "path", "path", "fence", "fence", "fence", "fence", "fence", "fence", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "flowers", "flowers", "flowers", "grass", "path", "path", "path", "grass", "flowers", "flowers", "flowers", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "tree", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "path", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "path", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "flowers", "flowers", "flowers", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "tree", "grass", "grass", "grass", "grass", "path", "path", "path", "flowers", "flowers", "flowers", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "path", "path", "path", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "path", "path", "path", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "grass", "grass", "path", "path", "path", "grass", "grass", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
+    ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "fence", "path", "fence", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff"],
+    ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "path", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff"],
+    ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "grass", "path", "grass", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"]
+  ],
   "warps": [
-    {"at": [15, 20], "kind": "door", "to": [732, 0], "width": 1}
+    {
+      "at": [
+        16,
+        11
+      ],
+      "kind": "door",
+      "to": [
+        755,
+        0
+      ]
+    }
   ],
   "props": [
-    {"model": 41247, "at": [15.5, 18.25], "bounds": [10, 14, 11, 7]},
-    {"model": 32794, "at": [12.5, 21.5], "bounds": [12, 21, 1, 1]},
-    {"model": 32794, "at": [12.5, 24.5], "bounds": [12, 24, 1, 1]},
-    {"model": 32794, "at": [12.5, 27.5], "bounds": [12, 27, 1, 1]},
-    {"model": 32794, "at": [18.5, 21.5], "bounds": [18, 21, 1, 1]},
-    {"model": 32794, "at": [18.5, 24.5], "bounds": [18, 24, 1, 1]},
-    {"model": 32794, "at": [18.5, 27.5], "bounds": [18, 27, 1, 1]},
-    {"model": 32782, "at": [13.5, 21.5], "bounds": [13, 21, 1, 1]},
-    {"model": 32782, "at": [17.5, 21.5], "bounds": [17, 21, 1, 1]}
-  ],
-  "south": 727,
-  "north_flights": [27, 29, 31],
-  "rows": [
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", {"terrain": "blocked", "texture": "km003_044"}, "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", {"terrain": "blocked", "texture": "km003_044"}, "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", {"terrain": "blocked", "texture": "km003_044"}, "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", {"terrain": "blocked", "texture": "km003_044"}, "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", {"terrain": "blocked", "texture": "km003_044"}, "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", {"terrain": "blocked", "texture": "km003_044"}, "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", {"terrain": "blocked", "texture": "km003_044"}, "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", "tree", "grass", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, "grass", "grass", "grass", "stone_post", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "grass", "grass", "stone_post", "grass", "grass", {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, "grass", "grass", "stone_post", "grass", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "grass", "grass", "grass", "grass", "cliff", "stairs_north", "stairs_north", "stairs_north", "cliff", "grass", "grass", "grass", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "cliff", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "stone_post", {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, "stone_post", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "stairs_north", "stairs_north", "stairs_north", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass"],
-    ["tree", "grass", "tree", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "stone_post", {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, {"terrain": "path", "texture": "km062_076"}, "stone_post", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "stairs_north", "stairs_north", "stairs_north", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "grass", "grass", "grass", "grass"]
+    {
+      "model": 42146,
+      "at": [
+        16,
+        8.25
+      ],
+      "bounds": [
+        10,
+        5,
+        12,
+        7
+      ]
+    },
+    {
+      "model": 153,
+      "at": [
+        18.5,
+        12.5
+      ],
+      "bounds": [
+        18,
+        12,
+        1,
+        1
+      ]
+    }
   ]
 }

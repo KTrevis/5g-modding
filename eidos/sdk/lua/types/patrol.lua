@@ -65,6 +65,7 @@ function Mod.Game.Move.sequence(steps) end
 ---@class (exact) EidosNPCSpec
 ---@field id string Unique within the mod, 1..64 bytes.
 ---@field zone integer Current zone ID (0..65535).
+---@field nextZone? integer Keep this NPC across one walking boundary to this adjacent zone (0..65535). Warps always release it.
 ---@field sprite integer Field object code. Zone aliases 162..177 are unsupported.
 ---@field x integer Absolute tile X (0..32767).
 ---@field z integer Absolute tile Z (0..32767).
@@ -87,7 +88,7 @@ function Mod.Game.Move.sequence(steps) end
 ---@class EidosNPC
 local NPC = {}
 
----Check the live field record. Stop, zone changes and successful reloads invalidate references.
+---Check the live field record. Stop, zone changes outside nextZone and successful reloads invalidate references.
 ---@return boolean
 function NPC:IsValid() end
 
@@ -115,6 +116,14 @@ function NPC:Run(direction, tiles) end
 ---@return boolean ok
 ---@return EidosNPCError? reason
 function NPC:Face(direction) end
+
+---Open a native building door immediately north of a stationary, north-facing
+---spawned NPC. After opening, walk up one tile to hide the NPC and close
+---the door. Despawn after closing to release the door animation.
+---The NPC does not warp. Returns blocked if there is no door in front.
+---@return boolean ok
+---@return EidosNPCError? reason
+function NPC:OpenDoor() end
 
 ---Check the destination and cancel the route on success.
 ---@param x integer Absolute tile X (0..32767).

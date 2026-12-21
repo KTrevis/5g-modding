@@ -119,6 +119,51 @@ fn sink_right_side() -> Vec<u8> {
     bytes
 }
 
+// A building can switch textures without referencing them in its base model.
+// PAT0 stores fixed-width names, not the pairing dictionaries used by BMD0.
+fn pattern_names(def: &[u8]) -> Result<[Vec<usize>; 2]> {
+    let mut names = [Vec::new(), Vec::new()];
+    let header = def.get(16..).ok_or("En-tête de modèle tronqué")?;
+    for slot in 0..4 {
+        let at = offset(header, slot)?;
+        if at == u32::MAX as usize {
+            continue;
+        }
+        let clip = header.get(at..).ok_or("Animation de modèle tronquée")?;
+        if !clip.starts_with(b"BTP0") {
+            continue;
+        }
+        let block = g3d::container_block(clip, b"PAT0").ok_or("PAT0 absent")?;
+        let start = block.as_ptr() as usize - def.as_ptr() as usize;
+        for pair in g3d::pattern_tables(block).ok_or("Tables PAT0 invalides")? {
+            for (list, range) in names.iter_mut().zip(pair) {
+                list.extend(range.step_by(16).map(|pos| start + pos));
+            }
+        }
+    }
+    Ok(names)
+}
+
+fn bind_names(
+    model: &mut [u8],
+    def: &mut [u8],
+    names: Vec<usize>,
+    mut bind: impl FnMut(&str) -> Result<String>,
+) -> Result<()> {
+    btx::rebind(model, &mut bind)?;
+    for pos in names {
+        let raw = &mut def[pos..pos + 16];
+        let name = std::str::from_utf8(raw)?.trim_end_matches('\0');
+        let alias = bind(name)?;
+        if alias.len() > raw.len() {
+            return Err("Nom de texture animée trop long".into());
+        }
+        raw.fill(0);
+        raw[..alias.len()].copy_from_slice(alias.as_bytes());
+    }
+    Ok(())
+}
+
 #[derive(Default)]
 struct Buildings {
     entries: Vec<(Vec<u8>, Vec<u8>)>,
@@ -192,8 +237,9 @@ impl Buildings {
         }
         let [textures, palettes] =
             nsbmd::binding_ranges(&file).ok_or("Liaisons de modèle illisibles")?;
+        let [frames, colors] = pattern_names(&def)?;
         let mut aliases = BTreeMap::new();
-        btx::rebind(&mut file[textures], |name| {
+        bind_names(&mut file[textures], &mut def, frames, |name| {
             let Some(i) = src.textures.iter().position(|t| t.name == name) else {
                 return Ok(name.to_string());
             };
@@ -207,7 +253,7 @@ impl Buildings {
             self.textures.texture(&src, i, &alias)?;
             Ok(alias)
         })?;
-        btx::rebind(&mut file[palettes], |name| {
+        bind_names(&mut file[palettes], &mut def, colors, |name| {
             let alias = aliases.get(name).map_or(name, String::as_str);
             if let Some(i) = src.palettes.iter().position(|p| p.name == name) {
                 self.textures.palette(&src, i, alias)?;
@@ -380,54 +426,86 @@ pub fn prepare(
     Ok(res)
 }
 
-// ChrisX698's Blue sheet has twelve walking poses in the top-left corner.
-// Ignore the battle portraits and credit line. White is the background key.
-fn blue_frames(sheet: &kenon_core::image::Rgba) -> Vec<Vec<u8>> {
-    let mut frames = Vec::new();
-    for row in [1, 0, 3, 2] {
-        // back, front, left, right
-        for col in 0..3 {
-            let mut frame = kenon_core::image::Rgba::new(32, 32);
-            let mut pixels = Vec::new();
-            for y in row * 34..row * 34 + 34 {
-                for x in col * 24..col * 24 + 24 {
-                    let i = (y * sheet.width + x) * 4;
-                    let pixel = &sheet.pixels[i..i + 4];
-                    if pixel[..3] != [255; 3] && pixel[3] != 0 {
-                        pixels.push((x, y, pixel));
-                    }
-                }
+// Crop uneven cells and anchor the feet at the native model's baseline.
+fn walking_cell(
+    sheet: &kenon_core::image::Rgba,
+    x_range: std::ops::Range<usize>,
+    y_range: std::ops::Range<usize>,
+    standing: bool,
+    white_key: bool,
+) -> Result<Vec<u8>> {
+    let mut frame = kenon_core::image::Rgba::new(32, 32);
+    let mut pixels = Vec::new();
+    for y in y_range {
+        for x in x_range.clone() {
+            let [r, g, b, alpha] = sheet.get(x, y);
+            if alpha >= 128 && !(white_key && [r, g, b] == [255; 3]) {
+                pixels.push((x, y, [r, g, b, 255]));
             }
-            // The source cells have uneven margins. Anchor each pose at the feet.
-            let left = pixels.iter().map(|p| p.0).min().unwrap_or(0);
-            let right = pixels.iter().map(|p| p.0).max().unwrap_or(0);
-            let bottom = pixels.last().map_or(0, |p| p.1);
-            let baseline = if col == 0 { 30 } else { 31 };
-            for (x, y, pixel) in pixels {
-                let dx = x + 16 - (left + right + 1) / 2;
-                let Some(dy) = (y + baseline).checked_sub(bottom) else {
-                    continue;
-                };
-                let dest = (dy * 32 + dx) * 4;
-                frame.pixels[dest..dest + 4].copy_from_slice(pixel);
-            }
-            frames.push(maprender::encode_png_fast(&frame));
         }
     }
-    frames
+    let bottom = pixels.last().ok_or("Pose de personnage vide")?.1;
+    let left = pixels.iter().map(|p| p.0).min().unwrap();
+    let right = pixels.iter().map(|p| p.0).max().unwrap();
+    let baseline = if standing { 30 } else { 31 };
+    for (x, y, pixel) in pixels {
+        let dx = x + 16 - (left + right + 1) / 2;
+        let Some(dy) = (y + baseline).checked_sub(bottom) else {
+            continue;
+        };
+        let dest = (dy * 32 + dx) * 4;
+        frame.pixels[dest..dest + 4].copy_from_slice(&pixel);
+    }
+    Ok(maprender::encode_png_fast(&frame))
 }
 
-// Field sheets have four rows (front, left, right, back) of four 2x cells.
-// The 12-frame walking model expects back, front, left, right, with a
-// standing pose and two steps per direction. The third pose repeats idle.
+// ChrisX698's sheets put the walking poses above the credit line.
+fn hgss_frames(
+    sheet: &kenon_core::image::Rgba,
+    columns: [usize; 4],
+    rows: [usize; 5],
+) -> Result<Vec<Vec<u8>>> {
+    let mut frames = Vec::new();
+    for row in [1, 0, 3, 2] {
+        for col in 0..3 {
+            frames.push(walking_cell(
+                sheet,
+                columns[col]..columns[col + 1],
+                rows[row]..rows[row + 1],
+                col == 0,
+                true,
+            )?);
+        }
+    }
+    Ok(frames)
+}
+
+// The model expects back, front, left, right, with idle before both steps.
 fn walking_frames(png: &[u8]) -> Result<Vec<Vec<u8>>> {
     let sheet = kenon_core::import::decode_png(png)?;
+    if (sheet.width, sheet.height) == (96, 128) {
+        // The 3 × 4 transparent sheets mix directions within each row.
+        return [0, 2, 10, 5, 8, 11, 6, 3, 9, 1, 4, 7]
+            .into_iter()
+            .enumerate()
+            .map(|(i, cell)| {
+                let (x, y) = (cell % 3 * 32, cell / 3 * 32);
+                walking_cell(&sheet, x..x + 32, y..y + 32, i % 3 == 0, false)
+            })
+            .collect();
+    }
     if (sheet.width, sheet.height) == (191, 254) {
-        return Ok(blue_frames(&sheet));
+        return hgss_frames(&sheet, [0, 24, 48, 72], [0, 34, 68, 102, 136]);
+    }
+    if (sheet.width, sheet.height) == (238, 228) {
+        return hgss_frames(&sheet, [0, 34, 64, 91], [0, 46, 82, 117, 153]);
+    }
+    if (sheet.width, sheet.height) == (263, 193) {
+        return hgss_frames(&sheet, [0, 29, 55, 85], [0, 44, 78, 112, 149]);
     }
     if (sheet.width, sheet.height) != (256, 256) {
         return Err(
-            "Planche attendue en 256 × 256 pixels ou au format Blue de 191 × 254 pixels".into(),
+            "Planche attendue en 256 × 256 pixels ou au format HGSS de Blue (191 × 254), Pierre (238 × 228), Ondine (263 × 193) ou Major Bob (96 × 128)".into(),
         );
     }
     let mut frames = Vec::new();
@@ -448,6 +526,50 @@ fn walking_frames(png: &[u8]) -> Result<Vec<Vec<u8>>> {
     Ok(frames)
 }
 
+// A two-tile encounter is anchored on the left tile. Preserve the native
+// six poses, enlarge each by 3/2 and shift its centre right by half a tile.
+fn wide_frames(bytes: &[u8]) -> Result<Vec<Vec<u8>>> {
+    let source = set(bytes)?;
+    if source.textures.len() != 6
+        || source.textures.iter().any(|t| (t.width, t.height) != (32, 32))
+    {
+        return Err("Six poses Pokémon de 32 × 32 pixels attendues".into());
+    }
+    let mut frames = Vec::new();
+    for i in 0..6 {
+        let pose = source.decode(i).ok_or("Pose Pokémon illisible")?;
+        let mut frame = kenon_core::image::Rgba::new(64, 64);
+        for y in 0..48 {
+            for x in 0..48 {
+                let dst = ((y + 16) * 64 + x + 16) * 4;
+                frame.pixels[dst..dst + 4].copy_from_slice(&pose.get(x * 2 / 3, y * 2 / 3));
+            }
+        }
+        frames.push(maprender::encode_png_fast(&frame));
+    }
+    Ok(frames)
+}
+
+fn sprite_record(table: &[u8], code: u16) -> Result<&[u8]> {
+    table.get(4..).ok_or("Table des personnages tronquée")?
+        .chunks_exact(28)
+        .find(|row| row[..2] == code.to_le_bytes() && row[2] == 1)
+        .ok_or_else(|| format!("Sprite 2D introuvable : {code}").into())
+}
+
+fn can_replace_sprite(plans: &BTreeMap<usize, Plan>, code: u16) -> bool {
+    let mut declared = false;
+    for plan in plans.values() {
+        if plan.actor_sheets.contains_key(&code) || plan.npcs.iter().any(|npc| npc.sprite == code) {
+            if !plan.replace_sprites.contains(&code) {
+                return false;
+            }
+            declared = true;
+        }
+    }
+    declared
+}
+
 impl Resources {
     pub fn sprites(
         &mut self,
@@ -456,50 +578,83 @@ impl Resources {
         folder: &Path,
     ) -> Result<()> {
         let mut sheets = BTreeMap::new();
-        for npc in plans.values().flat_map(|p| &p.npcs) {
-            let Some(name) = npc.sheet.as_deref() else {
-                continue;
-            };
-            let path = Path::new(name);
-            if path.file_name() != Some(path.as_os_str())
-                || path.extension().is_none_or(|s| s != "png")
-            {
-                return Err(format!("Planche invalide : {name}").into());
+        let sources = plans.values().flat_map(|plan| {
+            plan.npcs
+                .iter()
+                .filter_map(|npc| Some((npc.sprite, ActorSheet::File(npc.sheet.clone()?))))
+                .chain(plan.actor_sheets.iter().map(|(&id, sheet)| (id, sheet.clone())))
+        });
+        for (code, sheet) in sources {
+            if let ActorSheet::File(name) = &sheet {
+                let path = Path::new(name);
+                if path.file_name() != Some(path.as_os_str())
+                    || path.extension().is_none_or(|s| s != "png")
+                {
+                    return Err(format!("Planche invalide : {name}").into());
+                }
             }
-            if sheets
-                .insert(npc.sprite, name)
-                .is_some_and(|old| old != name)
-            {
-                return Err(format!("Deux planches pour le personnage {}", npc.sprite).into());
+            if sheets.insert(code, sheet.clone()).is_some_and(|old| old != sheet) {
+                return Err(format!("Deux planches pour le personnage {code}").into());
             }
         }
         if sheets.is_empty() {
             return Ok(());
         }
-        // Only codes 0..=222 address their own row directly in Black/White.
-        // Leave every existing billboard and its texture untouched.
+        // Eidos resolves 162..=177 through the current zone, not the sprite table.
+        if let Some(code) = sheets
+            .keys()
+            .find(|&&id| id == 0 || (162..=177).contains(&id))
+        {
+            return Err(format!("Code de personnage réservé : {code}").into());
+        }
+        // A texture is appended, never overwritten. Reusing an occupied
+        // table record requires consent from every plan referencing it.
         let mut table = b.member(Member { arc: 48, index: 0 })?;
         let first = b.base_archive(49)?.len();
         const STRIDE: usize = 28;
-        let start = 4 + 180 * STRIDE;
-        let template = table
-            .get(start..start + STRIDE)
-            .ok_or("Personnage modèle absent")?
-            .to_vec();
-        let texture = b.member(Member {
+        let native = table.clone();
+        let texture = |row: &[u8]| b.member(Member {
             arc: 49,
-            index: u16::from_le_bytes([template[16], template[17]]) as usize,
-        })?;
-        for (i, (code, name)) in sheets.into_iter().enumerate() {
+            index: u16::from_le_bytes([row[16], row[17]]) as usize,
+        });
+        let trainer = sprite_record(&native, 180)?;
+        let trainer_texture = texture(trainer)?;
+        // Append scripted actors after static sheets to preserve map texture indices.
+        let mut sheets: Vec<_> = sheets.into_iter().collect();
+        sheets.sort_by_key(|(code, sheet)| {
+            (
+                matches!(sheet, ActorSheet::Wide { .. }),
+                plans.values().any(|p| p.replace_sprites.contains(code)),
+                plans.values().any(|p| p.actor_sheets.contains_key(code)),
+            )
+        });
+        for (i, (code, sheet)) in sheets.into_iter().enumerate() {
             let at = 4 + code as usize * STRIDE;
             let record = table
                 .get_mut(at..at + STRIDE)
                 .ok_or("Code de personnage absent")?;
-            if code >= 0xdf || record[..2] != code.to_le_bytes() || record[2] != 0 {
+            if code >= 0xdf
+                || record[..2] != code.to_le_bytes()
+                || (record[2] != 0 && !can_replace_sprite(plans, code))
+            {
                 return Err(format!("Code de personnage indisponible : {code}").into());
             }
-            let frames = walking_frames(&fs::read(folder.join(name))?)?;
-            let bytes = kenon_core::characters::build_texture(&texture, &frames)?;
+            let (template, bytes) = match sheet {
+                ActorSheet::File(name) => {
+                    let frames = walking_frames(&fs::read(folder.join(name))?)?;
+                    (trainer, kenon_core::characters::build_texture(&trainer_texture, &frames)?)
+                }
+                ActorSheet::Wide { wide_pokemon } => {
+                    let source = sprite_record(&native, wide_pokemon)?;
+                    if source[9] != 13 {
+                        return Err("Animation Pokémon attendue".into());
+                    }
+                    let frames = wide_frames(&texture(source)?)?;
+                    // Wailord provides the native 64 × 64 canvas and animation layout.
+                    let large = sprite_record(&native, 4450)?;
+                    (large, kenon_core::characters::build_texture(&texture(large)?, &frames)?)
+                }
+            };
             let index = first + i;
             record[2..].copy_from_slice(&template[2..]);
             record[16..18].copy_from_slice(&u16::try_from(index)?.to_le_bytes());
@@ -583,6 +738,66 @@ mod tests {
     }
 
     #[test]
+    fn native_sprite_replacement_requires_all_users_to_opt_in() {
+        let mut gym = Plan::blank();
+        gym.actor_sheets.insert(107, ActorSheet::File("morgane.png".into()));
+        let mut plans = BTreeMap::from([(477, gym)]);
+        assert!(!can_replace_sprite(&plans, 107));
+        plans.get_mut(&477).unwrap().replace_sprites.push(107);
+        assert!(can_replace_sprite(&plans, 107));
+        let mut town = Plan::blank();
+        town.npcs.push(super::super::events::Npc {
+            at: [3, 5],
+            sprite: 107,
+            sheet: None,
+            elevation: 0.0,
+        });
+        plans.insert(473, town);
+        assert!(!can_replace_sprite(&plans, 107));
+        assert!(!can_replace_sprite(&plans, 108));
+    }
+
+    #[test]
+    fn trainer_walk_cycles_keep_the_twelve_poses_separate() -> Result<()> {
+        for png in [
+            include_bytes!("../../../../../maps/plans/pierre-hgss.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/koga.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/ondine.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/major-bob.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/rocket-homme.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/rocket-femme.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/capitaine.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/leo.png").as_slice(),
+        ] {
+            check_trainer_poses(png, 25)?;
+        }
+        check_trainer_poses(include_bytes!("../../../../../maps/plans/guide-arene.png"), 24)?;
+        check_trainer_poses(include_bytes!("../../../../../maps/plans/morgane.png"), 24)?;
+        check_trainer_poses(include_bytes!("../../../../../maps/plans/erika.png"), 24)?;
+        check_trainer_poses(include_bytes!("../../../../../maps/plans/giovanni.png"), 25)?;
+        Ok(())
+    }
+
+    fn check_trainer_poses(png: &[u8], min_height: usize) -> Result<()> {
+        let frames = walking_frames(png)?;
+        assert_eq!(frames.iter().collect::<BTreeSet<_>>().len(), 12);
+        for (i, png) in frames.iter().enumerate() {
+            let frame = kenon_core::import::decode_png(png)?;
+            let visible: Vec<_> = frame
+                .pixels
+                .chunks_exact(4)
+                .enumerate()
+                .filter(|(_, p)| p[3] != 0)
+                .collect();
+            assert!(visible.iter().all(|(_, p)| p[..3] != [255; 3]));
+            let bottom = visible.last().unwrap().0 / 32;
+            assert_eq!(bottom, if i % 3 == 0 { 30 } else { 31 });
+            assert!((min_height..=29).contains(&(bottom + 1 - visible[0].0 / 32)));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn chen_sheet_keeps_the_front_pose_and_transparency() -> Result<()> {
         let png = include_bytes!("../../../../../maps/plans/prof-chen.png");
         let frames = walking_frames(png)?;
@@ -602,6 +817,67 @@ mod tests {
     }
 
     #[test]
+    fn animated_building_keeps_all_four_frames_and_palettes() -> Result<()> {
+        // One BTP0 clip, one PAT0 dictionary entry, four pairs of names.
+        let mut def = vec![0; 36 + 20 + 48 + 12 + 128];
+        def[20..24].copy_from_slice(&20u32.to_le_bytes());
+        def[24..36].fill(0xff);
+        let clip = &mut def[36..];
+        clip[..4].copy_from_slice(b"BTP0");
+        clip[14] = 1;
+        clip[16] = 20;
+        let pat = &mut clip[20..];
+        pat[..4].copy_from_slice(b"PAT0");
+        pat[8..16].copy_from_slice(&[0, 1, 40, 0, 8, 0, 16, 0]);
+        pat[24] = 4;
+        pat[28] = 48;
+        pat[48..60].copy_from_slice(b"M\0PT\x78\0\x04\x04\x0c\0\x4c\0");
+        let [frames, palettes] = pattern_names(&def)?;
+        assert_eq!(frames, [116, 132, 148, 164]);
+        assert_eq!(palettes, [180, 196, 212, 228]);
+        def.pop();
+        assert!(pattern_names(&def).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires locally extracted Black/White game data"]
+    fn route_12_wide_actor_preserves_native_pokemon() -> Result<()> {
+        let path = env::var_os("DATA")
+            .map(PathBuf::from)
+            .or_else(data_root::eidos_default)
+            .unwrap();
+        let b = Bridge::new(source::open(&path).1.unwrap());
+        let plan: Plan = serde_json::from_str(include_str!("../../../../../maps/plans/route-12.json"))?;
+        let mut resources = Resources::default();
+        resources.sprites(&b, &BTreeMap::from([(524, plan)]), Path::new("."))?;
+        let table = &resources.files.iter().find(|f| f.0 == 48).unwrap().2;
+        let native = b.member(Member { arc: 48, index: 0 })?;
+        for code in [4240, 4450] {
+            assert_eq!(sprite_record(table, code)?, sprite_record(&native, code)?);
+        }
+        let row = sprite_record(table, 123)?;
+        let member = u16::from_le_bytes([row[16], row[17]]) as usize;
+        assert!(member >= b.base_archive(49)?.len());
+        let bytes = &resources.files.iter().find(|f| (f.0, f.1) == (49, member)).unwrap().2;
+        let wide = set(bytes)?;
+        assert_eq!(wide.textures.len(), 6);
+        for i in 0..6 {
+            let frame = wide.decode(i).unwrap();
+            assert_eq!((frame.width, frame.height), (64, 64));
+            let xs: Vec<_> = (0..4096).filter(|p| frame.pixels[p * 4 + 3] != 0)
+                .map(|p| p % 64).collect();
+            let left = *xs.iter().min().unwrap();
+            let right = *xs.iter().max().unwrap();
+            assert!((78..=82).contains(&(left + right)));
+            if i < 4 {
+                assert!(right - left + 1 >= 32);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "requires locally extracted Black/White game data"]
     fn imported_pixels_and_buildings_survive_native_compilation() -> Result<()> {
         let path = env::var_os("DATA")
@@ -609,6 +885,14 @@ mod tests {
             .or_else(data_root::eidos_default)
             .unwrap();
         let b = Bridge::new(source::open(&path).1.unwrap());
+        let mut buildings = Buildings::default();
+        buildings.add(&b, 229, 0, 55, false, false)?;
+        let encoded = buildings.textures.encode()?;
+        let pack = set(&encoded)?;
+        for i in 1..=4 {
+            assert!(pack.textures.iter().any(|t| t.name == format!("searock1.{i}")));
+            assert!(pack.palettes.iter().any(|p| p.name == format!("searock1.{i}_pl")));
+        }
         let mut plan = Plan::blank();
         let id = "km086_087";
         plan.rows[5][4] = Cell::Texture(id.into());

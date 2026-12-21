@@ -10,7 +10,7 @@ classe_bw,nom_irbo,graphisme,premier_membre,dernier_membre,membres_modifies_kant
 8,Waiter,8,64,71,
 9,Waitress,9,72,79,
 10,Leader,10,80,87,
-11,Leader,11,88,95,
+11,Leader,11,88,95,88|89|95
 12,Leader,12,96,103,
 13,Nursery Aide,13,104,111,
 14,Preschooler,14,112,119,
@@ -19,7 +19,7 @@ classe_bw,nom_irbo,graphisme,premier_membre,dernier_membre,membres_modifies_kant
 17,PKMN Breeder,17,136,143,
 18,PKMN Breeder,18,144,151,
 19,Leader,19,152,159,
-20,Leader,20,160,167,
+20,Leader,20,160,167,160|161|167
 21,Leader,21,168,175,
 22,Leader,22,176,183,
 23,Leader,23,184,191,
@@ -103,5 +103,5 @@ classe_bw,nom_irbo,graphisme,premier_membre,dernier_membre,membres_modifies_kant
 101,Team Plasma,40,320,327,
 102,Subway Boss,92,736,743,
 103,PKMN Trainer,93,744,751,744|745|751
-104,PKMN Trainer,94,752,759,
+104,PKMN Trainer,94,752,759,752|753|759
 105,,0,0,7,

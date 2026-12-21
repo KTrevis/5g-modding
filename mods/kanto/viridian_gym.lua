@@ -1,0 +1,108 @@
+local Q, G = Mod.Quest(), Mod.Game
+local state, gym, actors = Q.data, Q.map(438), require("actors")
+local fight, items = require("pewter_npcs"), require("items")
+local EARTH, TM27 = 7, 658 -- TM119 internally, Fissure
+
+-- Retire the plan's five placeholders, including the one on the leader's rug.
+for i = 0, 4 do gym:npc(i):visibleWhen(function() return false end) end
+
+-- Straight runs from each arrow to its gold stop on jadielle-arene.
+local runs = {
+    [3] = {[19] = {11,3}}, [4] = {[11] = {17,4}, [18] = {18,14}},
+    [10] = {[5] = {5,17}}, [13] = {[16] = {16,15}}, [14] = {[19] = {19,4}},
+    [17] = {[6] = {14,17}}, [18] = {[5] = {14,18}},
+    [20] = {[1] = {1,11}, [2] = {2,13}},
+    [21] = {[14] = {6,21}}, [22] = {[14] = {2,22}},
+}
+gym:onStep(function(e)
+    local stop = runs[e.z] and runs[e.z][e.x]
+    if stop then Q.run("viridianArrow", function() Q.player:spinTo(stop[1], stop[2]) end) end
+end)
+
+actors.place {id = "viridianGuide", zone = 438, x = 18, z = 19, sprite = 135, dir = 1,
+    talk = function()
+        if state.beatGiovanniGym then return Q.say("Eight Badges! Take the road west to the League gates.") end
+        Q.say("The arrows carry you to a gold tile. Try the lower left arrow to get behind the first wall.")
+        Q.say("See the cracks in the floor? A Water type can give Ground Pokémon a rough time.")
+    end}
+local function plaque()
+    Q.say(state.beatGiovanniGym and "Viridian Gym. Two new names gleam on the winners' plaque. Yours is the second!"
+        or "Viridian Gym. Your rival signed the winners' plaque in fresh ink.")
+end
+gym:onInteract(15, 20, plaque)
+gym:onInteract(19, 20, plaque)
+
+local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
+local function trainer(n, name, x, z, dir, range, sprite, class, party, before, after)
+    local flag = "viridianTrainer" .. n
+    local function retired() return state.beatGiovanniGym or state[flag] end
+    local function challenge(actor)
+        if not retired() then
+            Q.say(name .. ": " .. before)
+            if not fight(gym:npc(actor:Inspect().object), name, class, party) then return end
+            state[flag] = true
+        end
+        Q.say(name .. ": " .. after)
+    end
+    actors.place {id = flag, zone = 438, x = x, z = z, dir = dir, sprite = sprite, talk = challenge}
+    gym:onStep(function(e)
+        if retired() or Q.active() then return end
+        local dx, dz = vectors[dir][1], vectors[dir][2]
+        local d = (e.x - x) * dx + (e.z - z) * dz
+        if d < 1 or d > range or x + d * dx ~= e.x or z + d * dz ~= e.z then return end
+        local actor = G.GetNPC(flag)
+        if actor then Q.run(flag, function() challenge(actor) end) end
+    end)
+end
+
+local function horn(level) return {111,level,31,30,23,350} end
+local function choke(level) return {67,level,62,2,69,279} end
+local function chop(level) return {66,level,62,2,69,116} end
+local function trio(level) return {51,level,8,91,28,163} end
+trainer(1, "Yuji", 12,10,1,4,73,52, {{28,39,8,163,91,28},trio(39)},
+    "Listen to the floor. Can you tell where they'll surface?", "Three heads make a lot of noise.")
+trainer(2, "Atsushi", 11,14,0,4,61,57, {chop(40),choke(40)},
+    "I train on moving tiles. Try keeping your balance!", "You planted your feet just in time.")
+trainer(3, "Jason", 10,10,1,4,48,52, {horn(43)},
+    "One straight run is all we need!", "Turning is still a work in progress.")
+trainer(4, "Kiyo", 3,11,2,2,61,57, {choke(43)},
+    "A gold tile makes a fine sparring mat.", "Take the narrow path along the wall.")
+trainer(5, "Samuel", 13,6,1,1,73,52, {horn(43)},
+    "My partner can hear your footsteps through the stone.", "That horn can drill through solid rock.")
+trainer(6, "Takashi", 10,4,2,3,61,57, {choke(38),chop(38),choke(38)},
+    "Think you can push past all three of us?", "The leader trains alone these days.")
+trainer(7, "Cole", 3,20,3,3,48,52, {{24,39,22,44,137,51},{128,39,22,36,23,99}},
+    "A coil and a charge. Which comes first?", "Arbok sets the pace for Tauros.")
+trainer(8, "Warren", 6,8,3,1,73,52, {{33,39,38,64,24,31},{34,39,38,37,24,40}},
+    "Those scuffs on the walls are from my team.", "Leave room for the tail when you dodge!")
+
+actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 185,
+    when = function() return not state.giovanniLeft end,
+    talk = function(actor)
+        if not state.beatGiovanniGym then
+            Q.say("Giovanni: I used to come here when I needed somewhere to think. Then you walked in.")
+            Q.say("Giovanni: Today I answer to the League. Let's see you earn that last Badge!")
+            if not fight(gym:npc(actor:Inspect().object), "Giovanni", 22, {
+                horn(45), trio(42), {31,44,38,34,24,40}, {34,45,38,37,24,40}, {112,50,31,90,23,350},
+            }) then return end
+            state.beatGiovanniGym = true
+        end
+        if G.BadgeHas(EARTH) ~= 1 then
+            G.BadgeSet(EARTH)
+            if G.BadgeHas(EARTH) ~= 1 then return Q.say("Giovanni: Speak to me again for your Badge.") end
+            Q.say("You received the Earth Badge!")
+        end
+        if state.gotTM27 then
+            Q.say("Giovanni: I spent years giving orders. You won because you listened to your Pokémon.")
+            Q.say("Giovanni: Team Rocket is finished. I'll start again, alone. The road west is yours.")
+            if actor:Despawn() then state.giovanniLeft = true end
+            return
+        end
+        if not Q.player:hasItem(TM27) and not Q.player:receiveItem(TM27) then
+            return Q.say("Giovanni: Make room in your Bag. I'll hold on to your TM.")
+        end
+        state.gotTM27 = true
+        Q.reward(TM27, "TM27", "Fissure", items.keyItemJingle)
+        Q.say("You received TM27, Fissure!")
+        Q.say("Giovanni: Fissure can end a battle in one hit. Against a higher level, it always fails.")
+    end}

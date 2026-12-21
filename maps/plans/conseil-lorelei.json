@@ -1,0 +1,26 @@
+{
+  "zone": 756,
+  "chunks": [1545],
+  "name": "Conseil des Quatre - Olga",
+  "spawn": [8, 12],
+  "warps": [
+    {"at": [8, 13], "kind": "exit", "to": [755, 1], "width": 1},
+    {"at": [8, 3], "kind": "door", "to": [757, 0], "width": 1}
+  ],
+  "props": [
+    {"model": 40985, "at": [8.5, 2.7], "bounds": [8, 3, 1, 1], "static_pose": true}
+  ],
+  "actor_sheets": {"113": "conseil-lorelei.png"},
+  "replace_sprites": [113],
+  "room": {
+    "bounds": [2, 3, 13, 11],
+    "wall": "km_lg_ice",
+    "floor": "km_lg_ice",
+    "cutouts": [[2, 12, 5, 2], [10, 12, 5, 2]],
+    "partitions": {"bounds": [[4, 4, 1, 1], [4, 7, 1, 1], [4, 10, 1, 1], [12, 4, 1, 1], [12, 7, 1, 1], [12, 10, 1, 1]], "pillars": true, "side": "km_lg_ice", "trim": "km_lg_ice", "cap": "km_lg_ice"},
+    "floor_regions": [{"bounds": [8, 3, 1, 2], "texture": "km_lg_ice"}, {"bounds": [8, 10, 1, 4], "texture": "km_lg_ice"}],
+    "rug": [6, 5, 5, 5],
+    "full_carpet": true,
+    "carpet": "km_lg_ice"
+  }
+}

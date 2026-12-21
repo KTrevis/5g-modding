@@ -1,4 +1,5 @@
 {
+  "actor_sheets": {"135": "guide-arene.png"},
   "zone": 446,
   "chunks": [677],
   "name": "Arène d’Argenta",
@@ -28,7 +29,7 @@
     {"model": 32791, "at": [13.5, 12.5], "bounds": [13, 12, 1, 1]}
   ],
   "npcs": [
-    {"at": [8, 4], "sprite": 73},
+    {"at": [8, 4], "sprite": 146, "sheet": "pierre-hgss.png"},
     {"at": [5, 12], "sprite": 48}
   ]
 }

@@ -1,4 +1,5 @@
 {
+  "actor_sheets": {"109": "rocket-homme.png", "112": "rocket-femme.png"},
   "zone": 481,
   "chunks": [733, 747],
   "name": "Sylphe SARL – RDC",

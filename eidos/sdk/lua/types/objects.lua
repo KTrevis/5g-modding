@@ -56,6 +56,22 @@ function Mod.Game.HoldDirections(direction) end
 ---@return boolean ready True on the idle field with no queued messages.
 function Mod.Game.FieldReady() end
 
+---Dim the field outside the player’s light radius until the zone changes.
+---Call again on map entry after loading a save. Battles are unaffected.
+---@param enabled boolean
+---@return boolean? success True on success, nil when unavailable.
+function Mod.Game.SetCaveDarkness(enabled) end
+
+---Draw one animated current per mod on a single 32×32 Kenon water block.
+---Call on zone entry. Does not move the player. Zero dimensions clear the effect.
+---@param x integer First column (0..31).
+---@param z integer First row (0..31).
+---@param width integer Columns within this block (0..32).
+---@param height integer Rows within this block (0..32).
+---@param dir EidosDirection Direction of flow.
+---@return boolean? accepted Nil outside the field or on invalid bounds.
+function Mod.Game.SetWaterCurrent(x, z, width, height, dir) end
+
 ---Add or remove this mod's solid overlay in the current zone on an idle grid.
 ---Affects all heights. No graphics change. Removing it never opens native walls.
 ---Reapply after warp, save load or mod reload. Shared capacity is 256 entries.

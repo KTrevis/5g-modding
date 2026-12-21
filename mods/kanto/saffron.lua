@@ -1,0 +1,182 @@
+local Q, G = Mod.Quest(), Mod.Game
+local state, player = Q.data, Q.player
+local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
+local rocket = require("rocket")
+local CITY, DOJO = 473, 476
+
+-- The Silph guard moves earlier, when Fuji returns. The other guards stay
+-- until Giovanni leaves. Close the door cells as well as their approaches.
+local function occupied() return not state.beatSilphBoss end
+local function free() return state.beatSilphBoss end
+local function citizen(id, x, z, sprite, dir, text, when)
+    actors.place {zone = CITY, id = id, x = x, z = z, sprite = sprite, dir = dir,
+        when = when, talk = function() Q.say(text) end}
+end
+actors.onEnter(CITY, function()
+    return G.SetTileBlocked(45, 24, occupied()) and G.SetTileBlocked(23, 16, occupied())
+        and G.SetTileBlocked(18, 39, occupied())
+end)
+citizen("saffron-gym", 46, 24, rocket.male[1], 3,
+    "No challengers today. Our boss is still at Silph Co.", occupied)
+citizen("saffron-copycat", 23, 15, rocket.female[1], 0,
+    "That kid copied my voice and gave the whole squad orders! Nobody gets in.", occupied)
+citizen("saffron-bird", 17, 39, rocket.male[1], 2,
+    "We're checking every letter that leaves this house.", occupied)
+citizen("saffron-north", 30, 12, rocket.male[1], 3,
+    "Two Gyms? One of them lost the right to give out Badges.", occupied)
+citizen("saffron-east", 50, 33, rocket.female[1], 0,
+    "Don't stop here. I have a shipment to collect.", occupied)
+citizen("saffron-west", 13, 30, rocket.male[1], 1,
+    "The boss wants the president's new invention.", occupied)
+citizen("saffron-south", 30, 52, rocket.female[1], 3,
+    "The guards let you in? I'll have a word with them.", occupied)
+
+citizen("saffron-engineer", 13, 30, 73, 1, "Back to the lab! We've got a mountain of work to catch up on.", free)
+citizen("saffron-staff", 30, 52, 52, 3, "The president is safe. Have you been up to his office?", free)
+citizen("saffron-worker", 50, 33, 53, 0, "I can finally walk to work without being searched.", free)
+citizen("saffron-owner", 30, 12, 44, 1, "My Pidgeot brought word that the city is safe again!", free)
+citizen("saffron-pidgeot", 31, 12, 4114, 1, "Pidgeot: Keeeyah!", free)
+citizen("saffron-fan", 21, 14, 11, 3, "Copycat collects Poké Dolls. There's a toy seller at the Pokémon Center.", free)
+
+-- Four lines of sight span the mat. The master also intercepts visitors
+-- trying to walk around him to either of the gifts.
+local dojo = Q.map(DOJO)
+local function karate(index, x, z, dir, range, name, party, before, after)
+    local flag = index == 0 and "beatKarateMaster" or "beatDojo" .. index
+    local function challenge(actor)
+        if not state[flag] and not state.beatKarateMaster then
+            local info = actor:Inspect()
+            if not info then return end
+            Q.say(name .. ": " .. before)
+            if not fight(dojo:npc(info.object), name, 51, party) then return end
+            state[flag] = true
+            if index == 0 then
+                for i = 1, 4 do state["beatDojo" .. i] = true end
+            end
+        end
+        if index == 0 and state.dojoGift then
+            Q.say("Train together every day. A good partner is worth more than a trophy.")
+        else
+            Q.say(name .. ": " .. after)
+        end
+    end
+    actors.place {zone = DOJO, id = flag, sprite = 46, x = x, z = z, dir = dir, talk = challenge}
+    dojo:onStep(function(e)
+        if state[flag] or state.beatKarateMaster or Q.active() then return end
+        if index == 0 then
+            if not (e.x == x and e.z == z + 1 or e.z == z and math.abs(e.x - x) == 1) then return end
+        else
+            local distance = dir == 3 and e.x - x or x - e.x
+            if e.z ~= z or distance < 1 or distance > range then return end
+        end
+        local actor = G.GetNPC(flag)
+        if actor then Q.run(flag, function()
+            if index == 0 and e.x ~= x then actor:Face(e.x < x and 2 or 3) end
+            challenge(actor)
+            if index == 0 and actor:IsValid() then actor:Face(dir) end
+        end) end
+    end)
+end
+
+local function mankey() return {56, 31, 72, 2, 154, 67} end
+local function primeape(level) return {57, level, 72, 2, 37, 67} end
+local function machop(level) return {66, level, 62, 2, 69, 43} end
+karate(1, 3, 8, 3, 4, "Aaron", {mankey(), mankey(), primeape(31)},
+    "Try to keep up with my punches!", "I left myself wide open.")
+karate(2, 3, 11, 3, 4, "Mike", {machop(32), {67, 32, 62, 2, 69, 43}},
+    "Step onto the mat and show me your stance!", "Good footwork beats brute force.")
+karate(3, 9, 9, 2, 3, "Hideki", {primeape(36)},
+    "Keep your eyes on my partner!", "Not even a flinch!")
+karate(4, 9, 12, 2, 3, "Hitoshi", {machop(31), mankey(), primeape(31)},
+    "Welcome to the Fighting Dojo!", "Our master trains at the far end of the mat.")
+karate(0, 6, 5, 1, 1, "Koichi", {{106, 37, 7, 24, 136, 27}, {107, 37, 51, 7, 8, 9}},
+    "My two partners have trained together for years. Can you beat them both?",
+    "You earned a partner. Choose one Poké Ball behind me, left for Hitmonlee or right for Hitmonchan.")
+
+local function partner(x, species, name)
+    actors.place {zone = DOJO, id = "dojo-" .. name, sprite = 110, x = x, z = 4, dir = 1,
+        when = function() return state.dojoGift ~= species end,
+        talk = function(actor)
+            if not state.beatKarateMaster then Q.say("Ask the master first.") return end
+            if state.dojoGift then Q.say("The other Pokémon will stay with the master.") return end
+            if Q.ask("Choose " .. name .. " as your partner?") ~= 1 then return end
+            local destination = G.GivePokemon(species, 30)
+            if not destination then Q.say("Make room in your party or your PC and try again.") return end
+            state.dojoGift = species
+            actor:Despawn()
+            Q.say(name .. (destination == "box" and " was sent to your PC!" or " joined your team!"))
+        end}
+end
+partner(5, 106, "Hitmonlee")
+partner(7, 107, "Hitmonchan")
+
+-- Extra toy counter at the Pokémon Center, separate from both native shops.
+actors.place {zone = 492, id = "saffron-toys", sprite = 77, x = 5, z = 15, dir = 3,
+    talk = function()
+        local index, why = Q.shop("Would you like a Poké Doll for 1,000?",
+            {{item = items.pokeDoll, label = "Poké Doll", price = 1000}})
+        if index then Q.say("Here's your Poké Doll. Copycat collects these!")
+        elseif why == "funds" then Q.say("You need 1,000 to buy a doll.")
+        elseif why ~= "cancelled" then Q.say("No room? Here's your money back.") end
+    end}
+
+local function resident(zone, id, x, z, sprite, text)
+    actors.place {zone = zone, id = id, x = x, z = z, sprite = sprite, dir = 1,
+        talk = function() Q.say(text) end}
+end
+actors.onTalk(Q.map(474):npc(0), function()
+    Q.say("My daughter is upstairs. She's so good at copying voices that her father keeps answering himself.")
+end)
+resident(474, "copycat-father", 4, 5, 24, "I bought her a Poké Doll at the Pokémon Center. Now she wants a whole shelf of them.")
+resident(474, "copycat-chansey", 11, 6, 4210, "Chansey: Chaan!")
+resident(475, "copycat-doduo", 5, 6, 4181, "Doduo: Copy! Copy!")
+local room = Q.map(475)
+room:onInteract(4, 3, function() Q.say("Copycat has a list of the dolls she's still missing.") end)
+room:onInteract(6, 3, function() Q.say("A tiny doll is tucked under the covers.") end)
+actors.onTalk(room:npc(0), function()
+    if state.gotTM31 then
+        Q.say("Copycat: Stop copying me! Hey, that's my line! Try Mimic in battle.")
+        return
+    end
+    Q.say("Copycat: Hi, I'm " .. G.GetPlayer().name .. "! ...How was that? Did I sound like you?")
+    if not player:hasItem(items.pokeDoll) then
+        Q.say("I can copy almost anything except a Poké Doll. I'd love a real one!")
+        return
+    end
+    if Q.ask("Copycat: A Poké Doll! Will you trade it for my TM31?") ~= 1 then return end
+    if not player:handOverItem(items.pokeDoll) then return end
+    if not player:receiveItem(items.tm31) then
+        assert(player:receiveItem(items.pokeDoll), "Could not return doll")
+        Q.say("Here's your doll back. Make room for the TM first!")
+        return
+    end
+    state.gotTM31 = true
+    Q.say("Copycat: Now your Pokémon can copy a move too! You received TM31.")
+    Q.reward(items.tm31, "TM31", "Mimic", items.keyItemJingle)
+end)
+
+actors.onTalk(Q.map(493):npc(0), function()
+    if state.gotTM29 then Q.say("Psychic can lower your opponent's Special Defense.") return end
+    Q.say("Mr. Psychic: Don't tell me why you're here. You came for this!")
+    if not player:hasItem(items.tm29) and not player:receiveItem(items.tm29) then
+        Q.say("I see a very full Bag in your future. Or rather, your present.")
+        return
+    end
+    state.gotTM29 = true
+    Q.say("You received TM29! It teaches Psychic.")
+    Q.reward(items.tm29, "TM29", "Psychic", items.keyItemJingle)
+end)
+
+local post = Q.map(479)
+actors.onTalk(post:npc(0), function() Q.say("A letter came from the Pokémon League. You can read it on the table.") end)
+resident(479, "saffron-pidgey", 5, 7, 4112, "Pidgey: Coo!")
+resident(479, "saffron-mail", 6, 5, 14, "My Pidgey delivers messages. It's earned a good rest.")
+post:onInteract(8, 6, function() Q.say("Trainers! Collect all eight Gym Badges to enter the Pokémon League at Indigo Plateau.") end)
+local club = Q.map(478)
+actors.onTalk(club:npc(0), function() Q.say("The Dojo trains Fighting types. Psychic Pokémon have an advantage there.") end)
+actors.onTalk(club:npc(1), function() Q.say("At the Gym, the floor panels send you from room to room.") end)
+local house = Q.map(480)
+actors.onTalk(house:npc(0), function()
+    Q.say(occupied() and "I hope everyone at Silph Co. is safe." or "My husband is home from Silph Co. at last!")
+end)
+actors.onTalk(house:npc(1), function() Q.say("Mr. Psychic lives to the south, near the Pokémon Center.") end)

@@ -1,5 +1,7 @@
 {
   "zone": 524,
+  "actor_sheets": {"123": {"wide_pokemon": 4240}},
+  "replace_sprites": [123],
   "chunks": [824, 825, 826, 827],
   "name": "Route 12",
   "north": 496,
