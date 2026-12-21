@@ -113,7 +113,7 @@ for _, id in ipairs({468, 458, 763, 765}) do
     badge, bag[hm] = 0, 1
     assert(surf(1) == 0)
     badge, bag[hm] = 1, 0
-    assert(surf(1) == 0)
+    assert(surf(1) == 1)
     bag[hm] = 1
     assert(surf(0) == 0 and surf(1) == 1)
 end

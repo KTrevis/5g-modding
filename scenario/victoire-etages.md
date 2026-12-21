@@ -14,9 +14,9 @@ Les plans originaux utilisent les sols, parois, rebords, roches et échelles du 
 
 - Les deux galeries de 752 communiquent par 753. À l’est, le joueur peut suivre le rocher dans le puits ou prendre l’échelle. Le rocher tombé apparaît en (22,15) sur 752. Le joueur atterrit juste au nord.
 - Les passages de retour permettent de franchir une barrière depuis son aval en lui parlant. Ils ne valident aucune dalle. Le retour vers la Route 23 aboutit en (16,23) au sud et (10,9) au nord.
-- Force exige la CS04, le badge Prisme et un membre non œuf connaissant la capacité 70. Chaque rainure impose une poussée vers le sud. La position finale de l’acteur est contrôlée avant de valider la poussée.
+- Force exige le badge Prisme et un membre non œuf connaissant la capacité 70. Chaque rainure impose une poussée vers le sud. La position finale de l’acteur est contrôlée avant de valider la poussée.
 - Les quatre champs victoryPlate1 à victoryPlate4 et victoryDrop persistent pendant la visite, y compris au rechargement. Toute sortie du groupe 751–753 les efface. Contrairement à VictoryRoad2FResetBoulderEventScript, la montée au premier conserve aussi la dalle du RDC.
-- Au premier, contourner le rebord nord-est par la droite pour atteindre Sulfura (23,5), niveau 50. Une fuite ou un refus laisse la rencontre disponible. La victoire ou la capture pose beatMoltres. Aucun contrôle de sortie ne dépend de ce combat.
+- Au premier, contourner le rebord nord-est par la droite pour atteindre Sulfura (23,5), niveau 50. Un refus laisse la rencontre disponible. La victoire, la fuite ou la capture pose beatMoltres. Aucun contrôle de sortie ne dépend de ce combat.
 
 ## Dresseurs et objets
 

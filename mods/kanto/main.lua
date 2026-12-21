@@ -5,11 +5,11 @@ local fields = {
     beatMewtwo = "boolean",
     -- Current League attempt and permanent Hall of Fame admission are independent.
     leagueStage = "number", leagueChampion = "boolean", leagueReturn = "boolean",
-    beatRoute22Early = "boolean", beatRoute22Final = "boolean",
+    oakBalls = "boolean", beatRoute22Early = "boolean", beatRoute22Final = "boolean",
     beatTowerRival = "boolean", beatGhostMarowak = "boolean",
     metChen = "boolean", starterChoice1g = "number",
     blueBattleCompleted = "boolean", chenParcel = "string",
-    rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", route1Potion = "boolean",
+    rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number", route1Potion = "boolean",
     beatBugCatcher1 = "boolean", beatBugCatcher2 = "boolean", beatBugCatcher3 = "boolean",
     forestAntidote = "boolean", forestPotion = "boolean", forestBall = "boolean",
     beatPewterTrainer = "boolean", beatBrock = "boolean", gotTM34 = "boolean",

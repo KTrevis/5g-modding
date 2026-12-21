@@ -30,7 +30,7 @@ Chaque ramassage a son propre indicateur. Un sac plein laisse la Ball en place.
 
 - La Dent d’Or est en (46, 73) à l’ouest. Sa collecte active `gotGoldTeeth`. La Maison Secrète a une entrée distincte en (31, 69). L’hôte de la salle 688 remet la CS03 et active `gotHM03`. Surf exige le Badge Âme et un Pokémon qui connaît la capacité.
 - Dans la maison 622, le gardien propose de reprendre la Dent d’Or. Le retrait active `gaveGoldTeeth`. La remise de la CS04 active séparément `gotHM04`. Si le sac est plein, reparler au gardien suffit.
-- Pour dégager le Super Bonbon, se placer en (3, 9) et pousser le rocher vers le nord. Il faut la CS04, le Badge Prisme et un Pokémon hors Œuf qui connaît Force. Le rocher retrouve sa position initiale au retour. Le Super Bonbon reste acquis.
+- Pour dégager le Super Bonbon, se placer en (3, 9) et pousser le rocher vers le nord. Il faut le Badge Prisme et un Pokémon hors Œuf qui connaît Force. Le rocher retrouve sa position initiale au retour. Le Super Bonbon reste acquis.
 
 ## Sources et vérification
 

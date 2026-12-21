@@ -8,21 +8,18 @@
     {"at": [8, 3], "kind": "door", "to": [761, 0], "width": 1}
   ],
   "props": [
-    {"model": 40985, "at": [8.97, 2.7], "bounds": [8, 3, 1, 1]},
-    {"model": 32769, "at": [8.5, 19.5], "bounds": [7, 19, 3, 1], "passable": true},
-    {"model": 32794, "at": [3.5, 6.5], "bounds": [3, 6, 1, 1]},
-    {"model": 32794, "at": [3.5, 12.5], "bounds": [3, 12, 1, 1]},
-    {"model": 32794, "at": [13.5, 6.5], "bounds": [13, 6, 1, 1]},
-    {"model": 32794, "at": [13.5, 12.5], "bounds": [13, 12, 1, 1]}
+    {"model": 40985, "at": [8.97, 2.7], "bounds": [8, 3, 1, 1]}
   ],
   "room": {
     "bounds": [2, 3, 13, 17],
-    "wall": "km217_043",
-    "floor": "km244_040",
+    "wall": "km244_040king",
+    "floor": "km244_040king",
     "cutouts": [[2, 14, 5, 6], [10, 14, 5, 6], [2, 3, 2, 2], [13, 3, 2, 2]],
-    "floor_regions": [{"bounds": [7, 14, 3, 6], "texture": "km210_036"}, {"bounds": [4, 5, 9, 1], "texture": "km258_030"}, {"bounds": [4, 13, 9, 1], "texture": "km258_030"}],
-    "rug": [6, 7, 5, 5],
+    "floor_regions": [{"bounds": [7, 14, 3, 6], "texture": "km244_040king"}, {"bounds": [8, 3, 1, 3], "texture": "km244_040king"}, {"bounds": [4, 5, 9, 1], "texture": "km244_040king"}, {"bounds": [4, 13, 9, 1], "texture": "km244_040king"}],
+    "rug": [5, 6, 7, 7],
     "full_carpet": true,
-    "carpet": "km014_089"
+    "carpet": "km244_040king",
+    "partitions": {"bounds": [[3, 6, 1, 1], [3, 12, 1, 1], [13, 6, 1, 1], [13, 12, 1, 1]], "pillars": true, "side": "km244_040king", "trim": "km244_040king", "cap": "km244_040king"},
+    "stepped_walls": true
   }
 }

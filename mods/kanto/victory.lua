@@ -1,6 +1,6 @@
 local Q, G = Mod.Quest(), Mod.Game
 local s, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local fight = require("pewter_npcs")
 
 Mod.On("route.change", function(e)
     if e.zone == 751 or e.zone == 752 or e.zone == 753 then return end
@@ -9,7 +9,6 @@ Mod.On("route.change", function(e)
 end)
 
 local function strength()
-    if not Q.player:hasItem(items.hm04) then Q.say("This boulder needs Strength.") return false end
     if G.BadgeHas(3) ~= 1 then Q.say("You need the Rainbow Badge to use Strength.") return false end
     for _, mon in ipairs(G.GetParty()) do
         if mon.isEgg == 0 then
@@ -84,7 +83,7 @@ actors.place {zone=752,id="victoryBird",sprite=4243,x=23,z=5,dir=1,
     talk=function(actor)
         if Q.ask("A single feather sets the dust alight. Approach the fiery bird?") ~= 1 then return end
         local result = Q.wildBattle(146,50)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT then
+        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
             s.beatMoltres = true
             actor:Despawn()
         end

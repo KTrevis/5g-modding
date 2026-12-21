@@ -1,6 +1,6 @@
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local fight = require("pewter_npcs")
 
 -- Route 20 belongs to two independent matrices, one on each side of the caves.
 local origins = {[740]={64,384}, [741]={0,416}, [747]={64,384}}
@@ -96,7 +96,6 @@ Q.map(741):onEnter(leave)
 Q.map(747):onEnter(leave)
 
 local function strength()
-    if not Q.player:hasItem(items.hm04) then return Q.say("A Pokémon could push this rock with Strength.") end
     if G.BadgeHas(3) ~= 1 then return Q.say("You need the Rainbow Badge to use Strength.") end
     for _, mon in ipairs(G.GetParty()) do
         if mon.isEgg == 0 then
@@ -182,7 +181,7 @@ actors.place {zone=746, id="seafoamBird", sprite=4241, x=16, z=9, dir=1,
     talk=function(actor)
         if Q.ask("Frost settles on your sleeves. Approach the silent bird?") ~= 1 then return end
         local result = Q.wildBattle(144,50)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT then
+        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
             state.beatArticuno = true
             actor:Despawn()
         end

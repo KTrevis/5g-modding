@@ -30,6 +30,15 @@ function Mod.Game.GetCameraTarget() end
 ---@return boolean accepted False when busy, unsupported or another mod owns the camera.
 function Mod.Game.FocusCamera(x, z, frames) end
 
+---Move one loaded scenery model by its current pivot. Changes only the visual
+---placement until the chunk reloads. Coordinates use 1/256-tile precision.
+---@param x number Current matrix column, 0..32767.
+---@param z number Current matrix row, 0..32767.
+---@param toX number Destination column, 0..32767.
+---@param toZ number Destination row, 0..32767.
+---@return boolean moved False if busy, unavailable, missing or ambiguous.
+function Mod.Game.MoveProp(x, z, toX, toZ) end
+
 ---Release this mod's focus. Normal player tracking resumes on the next camera update.
 ---@return boolean released False when another mod owns the camera.
 function Mod.Game.FollowPlayer() end

@@ -40,6 +40,15 @@ class Integration(unittest.TestCase):
         self.assertEqual(route["warps"][1]["to"], [511, 0])
         self.assertEqual([w["to"] for w in plant["warps"]], [[509, 1], [509, 1]])
 
+    def test_vermilion_pier(self):
+        town, pier = self.plans[545], self.plans[650]
+        self.assertEqual(pier["north"], 545)
+        self.assertEqual(self.zones[545]["matrix"], self.zones[650]["matrix"])
+        self.assertEqual(self.absolute(545, (54, 32)), self.absolute(650, (54, 0)))
+        self.assertEqual(self.absolute(650, pier["warps"][0]["at"]), (138, 315))
+        self.assertFalse(any(w["to"][0] == 650 for w in town["warps"]))
+        self.assertFalse(any(w["to"][0] == 545 for w in pier["warps"]))
+
     def test_ferry_connections(self):
         destinations = [804, *range(819, 828), 650]
         ferry = self.plans[828]["warps"]
@@ -48,4 +57,4 @@ class Integration(unittest.TestCase):
             port, dock = warp["to"]
             self.assertEqual(self.plans[port]["warps"][dock]["to"], [828, index])
         self.assertEqual(self.plans[804]["warps"][0]["to"][0], 726)
-        self.assertEqual(self.plans[650]["warps"][3]["to"], [651, 0])
+        self.assertEqual(self.plans[650]["warps"][0]["to"], [651, 0])

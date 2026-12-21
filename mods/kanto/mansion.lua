@@ -66,10 +66,10 @@ end)
 local function journal(zone, x, z, text)
     for dx = -1, 1 do Q.map(zone):onInteract(x + dx, z, function() Q.say(text) end) end
 end
-journal(library, 12, 9, "July 5, Guyana. Something pink followed our canoe all morning. It left tiny tracks on my field notes.")
-journal(library, 8, 23, "July 10. We named it Mew. It learned to undo the latch by watching me just once.")
-journal(attic, 12, 10, "February 6. Mew gave birth today. We called the newborn Mewtwo. Every watch in the room stopped at the same instant.")
-journal(lab, 14, 25, "September 1. Mewtwo bent the bars without touching them. I dropped the Gym key in the east wing. We have to leave.")
+journal(library, 12, 9, "Diary, July 5. Guyana, South America. A new Pokémon has been discovered deep in the jungle.")
+journal(library, 8, 23, "Diary, July 10. We named the newly discovered Pokémon Mew.")
+journal(attic, 12, 10, "Diary, February 6. Mew gave birth today. We named its offspring Mewtwo.")
+journal(lab, 14, 25, "Diary, September 1. Mewtwo is too powerful. All our efforts to control its violent impulses have failed...")
 
 local function pickup(index, zone, x, z, item, label, hidden)
     local flag = index == 0 and "gotSecretKey" or "mansionItem" .. index

@@ -67,7 +67,7 @@ for _, id in ipairs({428, 725, 726, 740, 741, 745, 746, 747}) do
     zone, badge, bag[items.hm03] = id, 0, true
     assert(surf(1) == 0)
     badge, bag[items.hm03] = 1, nil
-    assert(surf(1) == 0)
+    assert(surf(1) == 1)
     bag[items.hm03] = true
     assert(surf(1) == 1 and surf(0) == 0)
 end

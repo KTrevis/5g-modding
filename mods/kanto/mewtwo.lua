@@ -6,7 +6,7 @@ require("actors").place {
     talk = function(actor)
         if Q.ask("The water is perfectly still. A voice echoes in your head. Face Mewtwo?") ~= 1 then return end
         local result = Q.wildBattle(150, 70)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT then
+        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
             Q.data.beatMewtwo = true
             actor:Despawn()
         end

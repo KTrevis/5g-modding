@@ -132,10 +132,12 @@ pub const FROST: &str = "km_frost";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const POOL: &str = "km_pool";
 
-// Shared UV layout for the four indexed League sheets (see mesh/league.rs).
+// Shared UV layout for the indexed League sheets (see mesh/league.rs).
 pub fn league_sheet(id: &str) -> Option<&'static [u8]> {
     Some(match id {
         "km_lg_ice" => include_bytes!("league/ice.png"),
+        "km244_040king" => include_bytes!("league/crown.png"),
+        "km254_056hof" => include_bytes!("league/laurel.png"),
         "km_dojo" => include_bytes!("league/dojo.png"),
         "km_ghost" => include_bytes!("league/ghost.png"),
         "km_dragon" => include_bytes!("league/dragon.png"),
