@@ -1,10 +1,10 @@
 {
-  "zone": 792,
-  "chunks": [1544, 1545],
+  "zone": 765,
+  "chunks": [1584, 1585],
   "name": "Grotte Azurée - Sous-sol",
   "spawn": [18, 10],
   "warps": [
-    {"at": [17, 10], "kind": "ladder", "to": [790, 7]}
+    {"at": [17, 10], "kind": "ladder", "to": [763, 7]}
   ],
   "props": [],
   "rows": [
@@ -41,6 +41,6 @@
     ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
     ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"]
   ],
-  "surfable_water": true,
+  "surfable": true,
   "shore_landings": [[19, 20], [29, 24]]
 }

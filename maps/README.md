@@ -1,8 +1,8 @@
 # Projet Kenon de Kanto
 
-[Inventaire des intérieurs de Rouge Feu](interieurs-rouge-feu.md)
-
 Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes du projet. Dans **Overworld map**, sélectionne **Kanto** puis clique sur un lieu. Le bouton **Unova** affiche la région d’origine. Le sélecteur de carte permet de passer entre les zones ajoutées dès que le projet en contient plusieurs.
+
+[Inventaire des intérieurs de Rouge Feu](interieurs-rouge-feu.md)
 
 ## Jouer à Kanto
 
@@ -25,14 +25,13 @@ Ouvre [mods/kanto](../mods/kanto) dans Kenon pour accéder à toutes les cartes 
 
 ## Routes maritimes et Cramois’Île
 
-- Sors de Parmanie au sud. La transition en [27–36, 63] mène à la [Route 19](plans/route-19.json). Le passage de droite permet de remonter les trois rebords. La transition conserve les coordonnées des matrices 281 et 255.
-- Avec Surf, descends jusqu’à la [Route 20](plans/route-20.json). Entre dans les [Îles Écume](plans/iles-ecume.json) en [64, 20]. La seconde entrée débouche à l’ouest en [52, 14]. Les cinq niveaux utilisent les zones 743 à 747. Les courants et la poussée des rochers ne sont pas scriptés.
-- Continue à l’ouest vers [Cramois’Île](plans/cramois-ile.json) (760). Le [Manoir](plans/cramois-ile-manoir.json) comprend trois niveaux et un sous-sol. Au deuxième étage, le grand saut rejoint le rez-de-chaussée et le petit saut le premier étage. L’arène, les quatre pièces du laboratoire, le Centre et la maison sont ouverts. Les interrupteurs, le quiz et les combats restent à programmer.
-- La [Route 21](plans/route-21.json) relie la côte nord de Cramois’Île au chenal de Bourg Palette. Les raccords en mer se font sans transition. Chaque rive du raccord doit activer `surfable_water`. La carte ne donne pas la capacité Surf au joueur.
+- Sors de Parmanie au sud par la [Route 19](plans/route-19.json) (740). Avec Surf, rejoins la [Route 20 Est](plans/route-20-est.json) (741). La porte en [10, 14] mène aux [Îles Écume](../scenario/iles-ecume.md) (742 à 746). Utilise Force pour arrêter les courants. La seconde porte débouche sur la [Route 20 Ouest](plans/route-20-ouest.json) (747) en [52, 14].
+- Continue vers [Cramois’Île](plans/cramois-ile.json) (726). Le Centre (727), la boutique (728) et les quatre pièces du laboratoire (729 à 732) bordent le côté sud. La maison (772) se trouve au nord. Cherche la Clé Secrète dans le [Manoir](../scenario/manoir.md) (735 à 738) pour entrer dans [l’arène](../scenario/arene-cramois.md) (739).
+- La [Route 21](plans/route-21.json) (725) relie le nord de Cramois’Île à Bourg Palette sans transition. La carte ne donne pas la capacité Surf au joueur.
 
 ## Îles Sevii
 
-- Depuis le [port de Carmin](plans/oceane-harbor.json), emprunte la passerelle vers l’est, puis descends au bout du deuxième quai. Depuis Cramois’Île, prends le ponton au sud du Centre. Le [ferry](plans/sevii-ferry.json) est accessible sans billet pour tester les cartes.
+- Depuis le [port de Carmin](plans/oceane-harbor.json), emprunte la passerelle vers l’est, puis descends au bout du deuxième quai. Depuis Cramois’Île, prends le ponton au sud du Centre. Les destinations du [ferry](plans/sevii-ferry.json) ne consomment aucun billet.
 - Avance sur la dalle numérotée de la destination. Le 0 mène à Cramois’Île, 1 à 7 aux îles correspondantes, 8 au Roc Nombri, 9 à l’Île Aurore et 10 à Carmin. Dans un port, va au nord pour débarquer ou au sud pour remonter à bord.
 - Les zones 810 à 818 regroupent les extérieurs et leurs routes locales. Les zones 819 à 827 sont les quais. Les maisons, Centres, étages, salle de jeux et pension occupent les zones 829 à 869. Les ports utilisent le même modèle de quai. L’archipel apparaît dans le sud-ouest de la carte régionale, à une échelle réduite.
 - Les zones 870 à 890 couvrent le Mont Braise, la Grotte de Glace, le Bois Baies, le Forbuissons, la Source Braise et le tunnel de l’Île 3. Le tunnel relie les deux accès de l’atlas. Une partie du relief du Mont Braise est aplatie. La cascade est traversable sur l’eau. Les glissades restent à programmer.
@@ -51,38 +50,17 @@ La [Route 2](plans/route-2.json), zone 440, occupe les blocs 661 à 663. Depuis 
 
 ### Argenta
 
-[Argenta](plans/argenta.json), zone 443, prolonge la Route 2. Le musée possède deux entrées indépendantes au rez-de-chaussée (444). L’escalier de la salle des fossiles mène à l’étage (445). L’arène (446) propose un parcours entre les rochers. Les personnages sont décoratifs. Les combats et le badge restent à faire. Le Centre Pokémon (447) regroupe les soins et la boutique. Les maisons nord, est et sud occupent les zones 448 à 450. La sortie est rejoint la Route 3 aux lignes 46 et 47.
+[Argenta](plans/argenta.json), zone 443, prolonge la Route 2. Le musée possède deux entrées indépendantes au rez-de-chaussée (444). L’escalier de la salle des fossiles mène à l’étage (445). L’arène (446) propose un parcours entre les rochers. Bats Pierre pour obtenir le Badge Roche. Le Centre Pokémon (447) regroupe les soins et la boutique. Les maisons nord, est et sud occupent les zones 448 à 450. La sortie est rejoint la Route 3 aux lignes 46 et 47.
 
-La matrice 255 place Argenta en [32, 0], la Route 2 en [64, 64], Jadielle en [64, 160], la Route 1 en [64, 192] et Bourg Palette en [64, 256].
+La matrice commune place Argenta en [0, 0], la Route 2 en [32, 64], Jadielle en [32, 160], la Route 1 en [32, 192] et Bourg Palette en [32, 256]. Une sauvegarde extérieure antérieure à la Route 2 peut placer le joueur 32 cases trop à l’ouest et 160 cases trop au nord. Pour une sauvegarde réalisée entre l’ajout de la Route 2 et celui d’Argenta, le décalage est de 32 cases vers l’ouest et 64 vers le nord. Avant la mise à jour, sauvegarde dans une maison dont la carte intérieure reste inchangée.
 
-### Route 22
+### De Jadielle au Plateau Indigo
 
-- **Anciennes sauvegardes** — L’ajout de la Route 22 décale de 32 cases vers l’est les anciens extérieurs de la matrice 255, de Bourg Palette à la Route 4 Ouest. Sauvegarde dans un bâtiment avant la mise à jour.
-- La [Route 22](plans/route-22.json) occupe les blocs 1373 et 1374 en [0, 160] (zone 725). Sors de Jadielle vers l’ouest. Contourne les arbres par le sud et remonte dans les hautes herbes. Suis le chemin vers l’ouest. Saute le rebord à gauche du bassin. Passe sous la clôture, puis remonte à gauche du panneau et franchis la trouée à droite du rebord.
-- Le plan de Rouge Feu et Vert Feuille commence au pixel [0, 2976] de l’atlas local, en [4, 0] dans le plan. Une case mesure 16 pixels. Les quatre colonnes à l’ouest prolongent la falaise hors de l’atlas.
-- Le [poste](plans/route-22-poste.json) occupe le bloc 1375 (zone 726). L’atlas ne fournit pas son intérieur. Le mobilier reprend celui du poste de la Route 6. La porte nord donne sur la Route 23.
-
-### Route 23
-
-- La [Route 23](plans/route-23.json) occupe les blocs 1376 à 1380 de la matrice 554 (zone 727). Le départ en [12, 154] se situe devant le poste de la Route 22. Le tracé suit le rectangle [0, 512, 512, 3072] de Rouge Feu et Vert Feuille, avec 16 pixels par case.
-- Depuis le poste, suis les allées pavées et passe sous les trois premières arches. La rive sud se trouve en [18, 120]. Les deux arches sur l’eau laissent passer le joueur à droite des nageurs. Sur la rive nord, traverse les hautes herbes pour atteindre la dernière arche et l’entrée de la Route Victoire en [9, 30].
-- La sortie de la grotte en [22, 30] mène au labyrinthe de bornes par le couloir est. L’escalier nord rejoint le Plateau Indigo sans transition sur les colonnes 14 à 16. Les gardes et les nageurs sont décoratifs.
-- La sortie est de la grotte donne accès aux 230 cases du secteur nord. Les bornes et les rochers isolent encore 11 cases.
-
-### Route Victoire
-
-- Le [rez-de-chaussée](plans/route-victoire.json) occupe le bloc 1381 (zone 728). Depuis la Route 23, entre en [9, 30]. Monte les marches au nord-ouest de l’entrée, puis redescends à gauche pour rejoindre l’échelle en [7, 7].
-- Le [1er étage](plans/route-victoire-etage-1.json) occupe les blocs 1382 et 1383 (zone 729). Traverse la plateforme vers l’est et monte en [42, 22].
-- Le [2e étage](plans/route-victoire-etage-2.json) occupe les blocs 1384 et 1385 (zone 730). Dans la galerie est, redescends en [46, 15]. La sortie sud en [54, 18] du 1er étage rejoint la Route 23 en [22, 30].
-- Le trou en [43, 23] du 2e étage mène en [40, 24] au 1er étage. Le changement de carte est instantané. Les rochers de Force et les dalles sont décoratifs. Le passage reste ouvert sans activer les dalles. Les combats et les objets à ramasser restent à intégrer.
-- Les plans suivent les trois vues de l’atlas local Rouge Feu et Vert Feuille. Les origines sont [4, 5], [6, 5] et [9, 5]. Les coordonnées des passages proviennent des données de [VictoryRoad_1F](https://github.com/pret/pokefirered/blob/master/data/maps/VictoryRoad_1F/map.json), [VictoryRoad_2F](https://github.com/pret/pokefirered/blob/master/data/maps/VictoryRoad_2F/map.json) et [VictoryRoad_3F](https://github.com/pret/pokefirered/blob/master/data/maps/VictoryRoad_3F/map.json). La sortie est occupe trois cases sur une même ligne.
-
-### Plateau Indigo
-
-- Le [parvis](plans/plateau-indigo.json) occupe le bloc 1386 (zone 731) au nord de la Route 23. Le raccord conserve les coordonnées locales de la route. Son origine dans la matrice 554 passe de [0, 0] à [0, 32]. Une ancienne sauvegarde sur la Route 23 peut donc placer le joueur 32 cases trop au nord. Sauvegarde dans le poste ou dans la grotte avant la mise à jour.
-- Le parvis suit le rectangle [0, 160, 512, 512] de l’atlas local. La façade à fronton reprend le modèle du musée d’Argenta. Les bornes et les statues isolent 31 cases d’herbe sur les côtés. L’entrée en [15, 20] ouvre le [hall de la Ligue](plans/plateau-indigo-hall.json) (732). Le hall en L réunit la boutique et les soins. Une case se trouve derrière le comptoir de vente. L’escalier à l’ouest mène à la [salle de communication](plans/plateau-indigo-communication.json) (733).
-- Prends la porte nord du hall, puis traverse les salles d’[Olga](plans/plateau-indigo-olga.json) (734), d’[Aldo](plans/plateau-indigo-aldo.json) (735), d’[Agatha](plans/plateau-indigo-agatha.json) (736) et de [Peter](plans/plateau-indigo-peter.json) (737). Dans chaque salle, avance tout droit vers le nord. Chez Peter, passe sous les crocs du dragon. La [salle du Maître](plans/plateau-indigo-maitre.json) (738) donne sur le [Panthéon](plans/plateau-indigo-pantheon.json) (739).
-- Les salles du Conseil utilisent des décors originaux, avec les portes de Noir dans les trois premières salles. Les portes restent ouvertes dans les deux sens. Les services des comptoirs, les combats et l’inscription au Panthéon ne sont pas scriptés.
+- La [Route 22](../scenario/route-22.md) (748) commence en [0, 160] dans la matrice 255. Elle ne décale pas Jadielle. Entre dans le poste (749) en [8, 10]. Le contrôle du Badge Roche précède la [Route 23](../scenario/route-23.md) (750).
+- Sur la Route 23, passe les sept autres contrôles et traverse la rivière avec Surf. Entre dans la [Route Victoire](../scenario/victoire-etages.md) (751 à 753) en [16, 22]. Le passage de l’étage rejoint la Route 23 en [10, 8].
+- Au nord, le [Plateau Indigo](../scenario/plateau-indigo.md) (754) et la Route 23 partagent la matrice 577. Leurs origines sont [0, 0] et [0, 32]. Traverse le col à pied. La porte en [16, 11] mène au hall (755). L’escalier donne accès à la salle de communication (762).
+- La porte nord du hall mène au [Conseil des Quatre](../scenario/conseil.md) (756 à 759). Après Olga, Aldo, Agatha et Peter, affronte le [Maître](../scenario/maitre.md) (760). Suis Chen au [Panthéon](../scenario/pantheon.md) (761).
+- **Sauvegardes de l’ancienne carte sans scénario** — La Route 1 et Bourg Palette sont 32 cases plus à l’ouest. Plusieurs identifiants entre 725 et 765 désignent maintenant des lieux différents. Avant de mettre à jour, sauvegarde dans une maison dont la carte et l’identifiant restent inchangés.
 
 #### Décors du Conseil des Quatre
 
@@ -93,33 +71,33 @@ La matrice 255 place Argenta en [32, 0], la Route 2 en [64, 64], Jadielle en [64
 
 ### Route 3
 
-La [Route 3](plans/route-3.json), zone 451, commence en [96, 32] dans la matrice commune. Les blocs 681 à 683 prolongent Argenta vers l’est. Passe au nord des deux premiers éperons rocheux, puis au sud du troisième. La bifurcation au nord-est rejoint le tronçon ouest de la Route 4.
+La [Route 3](plans/route-3.json), zone 451, commence en [64, 32] dans la matrice commune. Les blocs 681 à 683 prolongent Argenta vers l’est. Passe au nord des deux premiers éperons rocheux, puis au sud du troisième. La bifurcation au nord-est rejoint le tronçon ouest de la Route 4.
 
 Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étage avec `cliff`, puis le second avec `upper_cliff`. Laisse une bande de `cliff` entre le chemin et le second étage pour former un palier. Adapte sa largeur à la référence. Le générateur calcule le relief des sommets et les parois exposées à partir des cases voisines, y compris au bord des blocs. Utilise `ledge` pour un rebord franchissable vers le sud.
 
 ### Route 4
 
-- Le [tronçon ouest](plans/route-4.json), zone 452, occupe le bloc 684 en [160, 0] dans la matrice commune. Depuis la Route 3, monte entre les rebords jusqu’au [Centre Pokémon](plans/route-4-centre.json), zone 453. Le passage à droite du Centre mène à l’entrée du Mont Sélénite.
+- Le [tronçon ouest](plans/route-4.json), zone 452, occupe le bloc 684 en [128, 0] dans la matrice commune. Depuis la Route 3, monte entre les rebords jusqu’au [Centre Pokémon](plans/route-4-centre.json), zone 453. Le passage à droite du Centre mène à l’entrée du Mont Sélénite.
 - Le [tronçon est](plans/route-4-est.json), zone 454, occupe les blocs 685 et 686 dans la matrice partagée avec Azuria. Sélectionne « Route 4 - Est » pour partir de la sortie du Mont Sélénite. Longe le chemin, contourne le bosquet par le sud puis traverse les hautes herbes vers Azuria.
-- La [Grotte Azurée](plans/grotte-azuree.json) est ouverte en [17, 11] à Azuria. Utilise Surf depuis la rive ouest de la Route 24 pour rejoindre l’entrée. Six échelles relient le rez-de-chaussée à l’étage et une échelle descend au sous-sol. Le garde et la rencontre finale ne sont pas scriptés.
+- Après le Panthéon, utilise Surf depuis la Route 24 pour accéder à la [Caverne Azurée](../scenario/caverne-azuree.md) (763 à 765) en [17, 11] à Azuria. Six échelles relient le rez-de-chaussée à l’étage et une échelle descend au sous-sol.
 
 ### Azuria
 
-[Azuria](plans/azuria.json), zone 458, commence en [64, 64]. Le bloc 687 contient la fin de la Route 4 et le quartier ouest. Le bloc 700 complète la ville. La limite de zone précède les maisons de 24 cases. La Route 4 Est commence en [0, 64].
+[Azuria](plans/azuria.json), zone 458, commence en [128, 64]. Le bloc 687 contient la fin de la Route 4 et le quartier ouest. Le bloc 700 complète la ville. La limite de zone précède les maisons de 24 cases. La Route 4 Est commence en [64, 64].
 
 - La maison au jardin (459) et la maison cambriolée (461) ont une porte arrière. La seconde donne sur le chemin est vers la Route 9.
 - Les maisons nord (460), ouest (462), sud (466) et est (467) ont chacune une entrée. Le Centre Pokémon (463) regroupe les soins et la boutique. La maison est remplace la boutique indépendante.
-- Dans [l’arène](plans/azuria-arene.json) (464), les rectangles de `room.pools` indiquent les bassins en [x, z, largeur, profondeur]. Ils bloquent la marche. Avec `km_pool` au sol et sur les murs, l’eau est à ⅜ de case sous les passerelles. Chaque entrée de `room.pool_ladders` désigne une case d’eau [x, z] contre le bord nord ou sud. Les échelles sont décoratives. Les personnages et les vélos du [magasin de cycles](plans/azuria-cycles.json) (465) sont décoratifs. Les combats, le badge et la vente de vélos restent à faire.
+- Dans [l’arène](plans/azuria-arene.json) (464), les rectangles de `room.pools` indiquent les bassins en [x, z, largeur, profondeur]. Ils bloquent la marche. L’eau utilise le matériau natif `sea_mizu1` et son animation de zone à ⅜ de case sous les passerelles. La texture fixe `km_pool` habille les murs, les passerelles, les rebords et les échelles. Chaque entrée de `room.pool_ladders` désigne une case d’eau [x, z] contre le bord nord ou sud. Les échelles sont décoratives. Le vendeur du [magasin de cycles](plans/azuria-cycles.json) (465) échange le bon du Fan Club de Carmin contre le vélo. Les [combats et le badge Cascade](../scenario/azuria.md) sont jouables.
 - Le plan extérieur suit l’atlas local Rouge Feu et Vert Feuille, avec une case de 16 pixels et une origine à [4016, 720] pour le bloc 687. L’atlas fournit aussi l’arène et le magasin de cycles. Le mobilier des maisons reprend les modèles d’Argenta et de Jadielle.
 
 ### Route 5
 
 - Depuis le sud d’Azuria, prends le passage central de la [Route 5](plans/route-5.json) (471). Franchis les quatre premiers rebords pour atteindre la [Pension](plans/route-5-pension.json) (472). Saute le dernier rebord pour rejoindre les allées de retour vers Azuria.
-- Le plan suit l’atlas Rouge Feu et Vert Feuille à partir de [4416, 1312], à raison de 16 pixels par case. Les deux premières lignes rejoignent les ouvertures de la clôture d’Azuria. La Pension se visite. Le poste de garde au sud mène à Safrania. Le souterrain mène à la Route 6. La garde de Pokémon reste à faire.
+- Le plan suit l’atlas Rouge Feu et Vert Feuille à partir de [4416, 1312], à raison de 16 pixels par case. Les deux premières lignes rejoignent les ouvertures de la clôture d’Azuria. La Pension se visite. Le [poste sud](plans/route-5-poste.json) (795) mène à Safrania. Le souterrain mène à la Route 6.
 
 ### Route 8
 
-- Depuis Safrania, traverse le poste est pour rejoindre la [Route 8](plans/route-8.json) (495). Le passage fait trois cases de large.
+- Depuis Safrania, traverse le [poste est](plans/route-8-poste.json) (796) pour rejoindre la [Route 8](plans/route-8.json) (495). Le passage fait trois cases de large.
 - Le plan suit l’atlas Rouge Feu et Vert Feuille depuis [4704, 2048], à raison de 16 pixels par case. Le chemin contourne les deux rebords et l’enclos de hautes herbes. Les deux ouvertures de l’enclos sont libres.
 - Le poste utilise un modèle de la 5G. Le souterrain mène à la Route 7. Les trois cases à l’est rejoignent Lavanville sans transition. La route a été décalée de 16 cases vers l’est dans ses blocs pour conserver les distances. Une ancienne sauvegarde sur la Route 8 peut nécessiter un repositionnement.
 
@@ -133,7 +111,7 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 
 - La [Route 10](plans/route-10.json) (509) occupe les blocs 771 à 773. La case [11, 8] correspond au pixel [6240, 848] de l’atlas Rouge Feu et Vert Feuille. Le bord sud rejoint Lavanville sans transition.
 - Depuis Lavanville, remonte par la trouée à droite du rebord. Contourne le massif par l’est pour atteindre la sortie de la Grotte. La Grotte rejoint le tronçon nord, près du Centre Pokémon.
-- Le départ Kenon se trouve au nord, devant le [Centre Pokémon](plans/route-10-centre.json) (510). Le chemin ouest rejoint Azuria par la Route 9. Pour rejoindre la Centrale, remonte vers le nord jusqu’à l’ouverture de la clôture à l’est. Utilise Surf, longe la rivière vers le sud puis débarque sur la rive ouest. La porte se trouve en [16, 50].
+- Le départ Kenon se trouve au nord, devant le [Centre Pokémon](plans/route-10-centre.json) (510). Le chemin ouest rejoint Azuria par la Route 9. Pour rejoindre la Centrale, remonte vers le nord jusqu’à l’ouverture de la clôture à l’est. Utilise Surf, longe la rivière vers le sud puis débarque sur la rive ouest. La porte se trouve en [16, 50]. Le [trajet filmé dans Eidos](../build-atlas/integration/raccords/Centrale.mp4) part de la rive en [26, 13] avec Surf et le Badge Âme, puis revient par la même rivière.
 - La [Centrale](plans/centrale.json) (511) utilise les blocs 774 à 777. Le plan de PokéMaps (`gen3-kanto`, `kanto-power-plant`, étage `area`) commence en [7, 10], à raison de 16 pixels par case. La porte en [16, 50] mène au tapis sud. Le tapis ouest permet aussi de ressortir devant cette porte. Les machines et les fûts sont décoratifs. Des murets remplacent 40 fûts au sud pour éviter un plantage au chargement sans modifier les collisions.
 - Depuis le raccord à la Route 9, la Route 8, Lavanville et la Route 10 passent de la matrice 322 à la matrice 281. Les origines avancent de 96 cases vers l’est et de 64 cases vers le sud. Dans le plan de la Route 10, le secteur nord se décale de 11 cases à droite et de 13 cases vers le haut. La zone rocheuse entre les deux tronçons absorbe cet écart. Avant la mise à jour, sauvegarde dans un bâtiment si tu te trouves dans une de ces trois zones.
 
@@ -147,16 +125,16 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 
 - [Lavanville](plans/lavanville.json) (496) commence à [6240, 2048] dans l’atlas Rouge Feu et Vert Feuille. Le passage nord rejoint la Route 10. Le passage sud rejoint la Route 12.
 - Le Centre Pokémon (497) intègre la boutique. Une maison remplace son ancien bâtiment. Le [refuge](plans/lavanville-refuge.json) (498) reprend le plan de la Maison Pokémon. Les trois autres maisons (499 à 501) utilisent des intérieurs du projet faute de plans dans l’atlas.
-- Entre dans la [Tour Pokémon](plans/lavanville-tour-1.json) au nord-est. Depuis le rez-de-chaussée (502), prends les escaliers à droite, à gauche, à droite, à gauche, à droite puis au sud pour atteindre le sommet (508). Les espaces derrière le comptoir et entre certaines tombes sont clos. Les combats, les soins du tapis et le scénario de M. Fuji restent à faire.
+- Entre dans la [Tour Pokémon](plans/lavanville-tour-1.json) au nord-est. Depuis le rez-de-chaussée (502), prends les escaliers à droite, à gauche, à droite, à gauche, à droite puis au sud pour atteindre le sommet (508). Les espaces derrière le comptoir et entre certaines tombes sont clos. La [sixième vague](../scenario/lavanville.md#sixième-vague-dans-eidos) active les combats, les soins du tapis et le sauvetage de M. Fuji.
 
 ### Safrania
 
 - Rejoins [Safrania](plans/safrania.json) (473) par la Route 5. Le poste est mène à la Route 8. Les postes sud et ouest mènent aux Routes 6 et 7. Cette adaptation conserve les lieux de Rouge Feu et Vert Feuille autour d’un boulevard circulaire. La tour de la Sylphe occupe le centre [32, 32].
 - Les quatre entrées de la Sylphe donnent sur le même [hall](plans/safrania-sylphe-1.json) (481). Dans Eidos, les deux vitres coulissent à ton approche et se referment quand tu t’éloignes. La vue statique de Kenon montre les portes fermées. Tu peux entrer d’un côté et ressortir de l’autre.
 - Avec Eidos recompilé, maintiens gauche ou droite depuis [32, 52] pour suivre le boulevard. Haut rapproche de la tour et bas en éloigne. Les commandes habituelles reviennent à l’intérieur. Dans la vue 3D de Kenon, fais glisser avec le bouton droit pour tourner autour de la tour.
-- Au nord, visite la maison de la Copieuse et sa chambre (474 et 475), le dojo (476) et, à l’est, l’arène (477). Les dalles relient les neuf salles de l’arène. Marche vers une dalle depuis le côté libre. Les personnages sont décoratifs. Les combats, les récompenses et le scénario restent à faire.
+- Au nord, visite la maison de la Copieuse et sa chambre (474 et 475), le dojo (476) et, à l’est, l’arène (477). Les dalles relient les neuf salles de l’arène. Marche vers une dalle depuis le côté libre. Le [scénario de Safrania](../scenario/safrania.md) libère l’arène après la victoire sur Giovanni.
 - Le club et les deux maisons occupent les zones 478 à 480. La maison 479 remplace la boutique. Le Centre Pokémon (492) regroupe soins et achats. La maison de M. Psy (493) se trouve au sud-est.
-- La Sylphe (481 à 491) reprend les onze niveaux de Rouge Feu et Vert Feuille. Les neuf premiers occupent chacun deux blocs 5G. Le mobilier et les paliers sont adaptés aux modèles 5G. Les portes à carte magnétique restent ouvertes.
+- La Sylphe (481 à 491) reprend les onze niveaux de Rouge Feu et Vert Feuille. Les neuf premiers occupent chacun deux blocs 5G. Le mobilier et les paliers sont adaptés aux modèles 5G. Les vingt contrôles de la [Sylphe](../scenario/sylphe.md) utilisent des cônes de sécurité. Chaque contrôle reste ouvert après utilisation de la Carte Magnétique.
 - Au fond de chaque niveau, marche vers la droite pour monter les escaliers et vers la gauche pour descendre. Pour entrer dans [l’ascenseur](plans/safrania-sylphe-ascenseur.json) (494), aborde la dalle bleue par la gauche du rez-de-chaussée au 5e étage et par la droite du 6e au 10e. Dans la cabine, marche vers le numéro voulu. Les niveaux 0 à 5 sont à gauche, de bas en haut, et les niveaux 6 à 10 à droite, de haut en bas.
 - Les 17 paires de téléporteurs relient les pièces isolées. Aborde les dalles par le côté libre. Dans l’aile ouest du 6e étage, marche vers le bas pour rejoindre le 10e étage. Marche vers le haut pour revenir.
 
@@ -171,8 +149,8 @@ Les terrains `cliff` et `upper_cliff` bloquent la marche. Trace le premier étag
 
 - Depuis le Centre Pokémon de la Route 4, entre dans la grotte à droite. Au [rez-de-chaussée](plans/mont-selenite.json) (455), marche sur l’échelle du nord-ouest depuis n’importe quelle case voisine libre. Les deux autres descentes mènent à des salles annexes.
 - Au [premier sous-sol](plans/mont-selenite-ss1.json) (456), suis la galerie vers le sud puis vers l’est. Au [deuxième sous-sol](plans/mont-selenite-ss2.json) (457), contourne le massif central par l’est puis le sud. Remonte au nord-ouest. La dernière galerie du premier sous-sol débouche sur la Route 4 est.
-- Les plans de Rouge Feu et Vert Feuille commencent en [8, 12] dans chaque matrice de 64 × 64 cases. Les sept liaisons entre étages suivent les événements de passage de Rouge Feu ([RDC](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_1F/map.json), [SS1](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B1F/map.json), [SS2](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B2F/map.json)). Les marches du deuxième sous-sol restent au niveau du sol. Les combats, les objets à ramasser et le choix du fossile restent à faire.
-- Pour un bloc de 32 lignes qui commence un niveau au-dessus du voisin sud, indique les lignes de `stairs_north` dans `north_flights` par ordre croissant. Le moteur relève le terrain et les objets d’un niveau par volée vers le nord. Le Plateau Indigo utilise [27, 29, 31]. Un sol `plateau` peut recevoir une texture sur sa face supérieure.
+- Les plans de Rouge Feu et Vert Feuille commencent en [8, 12] dans chaque matrice de 64 × 64 cases. Les sept liaisons entre étages suivent les événements de passage de Rouge Feu ([RDC](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_1F/map.json), [SS1](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B1F/map.json), [SS2](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B2F/map.json)). Les marches du deuxième sous-sol restent au niveau du sol.
+- Pour un bloc de 32 lignes qui commence un niveau au-dessus du voisin sud, indique les lignes de `stairs_north` dans `north_flights` par ordre croissant. Le moteur relève le terrain et les objets d’un niveau par volée vers le nord. Un sol `plateau` peut recevoir une texture sur sa face supérieure.
 - Dans une pièce, `full_carpet` étire toute la texture sur le tapis. Cette option exclut `tiled_carpet`. L’option `partitions.pillars` double la hauteur des piliers isolés et conserve les murets continus à leur hauteur habituelle.
 - Une plateforme de grotte utilise `cave_plateau` à 16 unités de hauteur, `stairs_north` pour les marches et `cave_ladder_up` ou `cave_ladder_down` pour une échelle surélevée. Active `ice_cave` pour remplacer la roche par les matériaux de glace. La dalle `cave_switch` reste praticable. Pour une chute à sens unique, associe `fall` sur `cave_pit` à `landing` sur `cave_floor`. Les deux passages se référencent dans le plan. Le compilateur désactive le trajet retour.
 - Utilise `cave_floor` pour un sol de grotte, `cave_rock` pour un rocher bloquant, `cave_wall` pour une paroi et `cave_rim` pour un rebord bas. Les parois et les rebords bloquent la marche. Les terrains `ladder_up` et `ladder_down` indiquent la montée et la descente. Dans `warps`, utilise `ladder` aux deux extrémités pour déclencher le changement d’étage en marchant sur la case depuis n’importe quel côté libre. Pour les passages directionnels, le moteur utilise `up` pour une approche depuis la gauche et `down` pour une approche depuis la droite. Chaque extrémité a son propre sens d’approche. Une échelle montante peut aussi rejoindre une porte de type `cliff_entrance`.
@@ -208,6 +186,8 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 - Pour créer une pièce, utilise `room` à la place de `rows` dans un plan sans raccord extérieur. Les pièces peuvent occuper un bloc, deux blocs côte à côte ou quatre blocs en carré. Chaque paire [x, z] de `room.rubble` place un rocher bloquant. `bounds` et `rug` donnent les rectangles du sol et du tapis au format `[x, z, largeur, profondeur]`. Les murs suivent les bords nord, ouest et est du sol. Le côté sud reste ouvert pour la caméra. Le mur du fond se situe 0,625 case derrière la première rangée pour laisser le personnage visible. Les meubles de cette rangée peuvent occuper cet espace en conservant leurs collisions. Les textures `floor`, `wall` et `carpet` désignent le sol, le mur et le tapis. Pour une pièce sans tapis, omets ensemble `rug` et `carpet`.
 - Dans `props`, `"passable": true` conserve les collisions du sol sous un objet. Les entrées de `npcs` indiquent le numéro de sprite et la case locale du personnage immobile. Pour poser un sprite sur un meuble bloquant, renseigne `elevation` en cases. Aucun dialogue n’est associé à ces personnages.
 - Le Prof. Chen utilise la [planche fournie](https://img.xooimage.com/files47/7/0/d/prof-chen-1dab414.png), conservée dans [plans/prof-chen.png](plans/prof-chen.png). Le champ `sheet` désigne un PNG placé à côté du plan. Pour Chen, la planche transparente mesure 256 × 256 pixels. Les quatre lignes correspondent aux vues de face, de gauche, de droite et de dos. Le compilateur utilise les colonnes 1, 2 et 4 de chaque ligne et ajoute une texture au jeu. Le code 203 était libre sur la version Noir/Blanc testée.
+- Pour un personnage créé par Lua, déclarer sa planche sans événement statique avec `"actor_sheets": {"142": "erika.png"}` dans le plan, puis utiliser le même code dans le script. Les codes 162 à 177 sont réservés aux alias de zone. Pour réaffecter un code natif, vérifier d’abord les usages dans les plans et les scripts Lua. Chaque plan utilisateur du code doit déclarer explicitement le remplacement, par exemple `"replace_sprites": [107]` pour Morgane. Voir [les planches de Céladopole](../scenario/sprites/compat-terrain.md#planches-extraites-pour-céladopole).
+- Pour centrer un Pokémon sur deux cases, voir [la Route 12](plans/route-12.json). La déclaration `"actor_sheets": {"123": {"wide_pokemon": 4240}}` crée une variante des six poses natives de 32 × 32 pixels. Kenon agrandit chaque pose à 150 % dans un cadre de 64 × 64 et décale le centre de huit pixels vers la droite. Placer l’acteur sur la case inférieure gauche et gérer les autres collisions et interactions dans le script.
 - Le rival du laboratoire utilise la [planche de Blue extraite par ChrisX698](plans/rival-blue.png), code 202. Le compilateur lit les douze poses en haut à gauche du PNG de 191 × 254 pixels et rend le fond blanc transparent. Le fichier source conserve les illustrations de combat et le crédit.
 - Pour une rive accessible indépendamment du départ, `shore_landings` indique les cases libres adjacentes à l’eau depuis lesquelles vérifier les chemins. Cette option ne donne pas Surf au joueur.
 - Une sortie secondaire `exit_west` se place juste à gauche du sol de la pièce. Elle cible la même porte que la sortie principale `exit`. Le joueur rentre toujours par la sortie principale.
@@ -219,7 +199,7 @@ Les cinq portes ramènent au même bâtiment lorsqu’on sort par le sud.
 - `mods/kanto/new-game.txt` contient le numéro de la zone de départ. Le champ `spawn` de son plan fixe les coordonnées. Supprime ce fichier pour retrouver le départ d’origine.
 - `mods/kanto/new-game-flyover.txt` remplace la cinématique de départ. Indique la zone de départ, la zone à survoler, puis trois couples X/Z en cases par rapport au `spawn` extérieur. Ces points définissent le départ, le point de contrôle et l’arrivée de la courbe de Bézier. Chaque décalage doit rester entre −31 et 31. Le survol dure 300 images, hors fondus. Sans ce fichier, le jeu conserve sa cinématique d’origine.
 - `mods/kanto/kanto.txt` contient une ligne par repère, au format `zone x y nom`. Les coordonnées sont en pixels depuis le coin supérieur gauche du fond de 256 × 168 pixels.
-- `node maps/kanto.mjs` dessine les routes et les repères sur `maps/kanto-terrain.rgba` et génère `mods/kanto/kanto.rgba` et `mods/kanto/kanto.txt`. Kenon et Eidos lisent le même fichier. Rouvre le projet ou relance le jeu après une modification manuelle du fond.
+- `node maps/kanto.mjs` dessine les routes et les repères sur `maps/kanto-terrain.rgba` et génère `mods/kanto/kanto.rgba` et `mods/kanto/kanto.txt`. Les noms viennent des plans. Après un changement de zone ou de nom, régénère les repères. Kenon et Eidos lisent le même fichier. Rouvre le projet ou relance le jeu après une modification manuelle du fond.
 - Le CLI préserve ces quatre fichiers pendant la synchronisation. La commande `build` les inclut dans le mod exporté et crée un aperçu `kanto.png`.
 
 ## Travail en direct
@@ -249,7 +229,11 @@ Le CLI utilise les données extraites par Eidos. Pour choisir une ROM ou une ext
 
 Dans le plan de Bourg Palette, `"north": 429` place la Route 1 au nord. Cette seule déclaration permet le passage dans les deux sens. Le compilateur aligne les bords est des plans. Il faut au moins une colonne commune avec une case libre de chaque côté du raccord. Le chemin actuel occupe les colonnes 16 et 17, en comptant depuis zéro.
 
+Dans les [Îles Écume](plans/iles-ecume.json), `ice_cave: true` donne un aspect givré au sol, aux parois et aux berges. Les cases bloquées `cave_rock` portent des cristaux en relief. Les rochers mobiles de Force gardent leur apparence habituelle. Le sol reste praticable sans glissade et Surf conserve son animation.
+
 À Bourg Palette, `forest_edges: true` prolonge le sol et les arbres à l’ouest et à l’est pour masquer le vide dans le champ de la caméra. Cette option exige un extérieur de 32 × 32 cases avec les deux colonnes latérales bloquées et de l’espace vide de chaque côté dans la matrice. Elle ne modifie pas les collisions.
+
+Pour un col extérieur avec transition, `pass_margin` accepte `"north"` ou `"south"`. Kenon prolonge la dernière rangée de terrain de six cases au-delà du bord pour masquer le fond de la caméra. Garder cette rangée sans objets et laisser le sentier ouvert entre les falaises. Cette marge visuelle ne change ni les collisions ni les coordonnées.
 
 Le champ facultatif `north_approach` de Bourg Palette décrit huit lignes de raccord. À la compilation, elles occupent la marge sud entièrement bloquée de la Route 1. Le CLI refuse de remplacer une case accessible, un objet ou un arbre à cheval sur la limite. Le plan source de la Route 1 reste intact. Ces huit lignes appartiennent au bloc de la Route 1 dans Kenon et dans le jeu.
 
@@ -314,10 +298,10 @@ Extrait de ligne de terrain et exemple d’objet placé en utilisant deux lots d
 | `west_ledge` / `east_ledge` | Rebord vertical, angle arrondi au raccord avec un rebord horizontal au sud | Saut vers l’ouest ou l’est |
 | `cliff_entrance` | Ouverture sur la face sud du premier étage rocheux | Bloquée sans passage |
 | `path_ledge` | Rebord sur un chemin | Saut vers le sud |
-| `water` | Eau avec berges automatiques | Bloquée à pied. Surf possible avec `surfable_water: true` |
 | `league_wall` | Mur couvert du poste de contrôle | Bloquée |
 | `league_arch` | Pilier ouest d’une arche. Laisse trois cases libres ou d’eau avant le mur est | Pilier bloqué |
 | `stone_post` | Borne en pierre | Bloquée |
+| `water` | Eau avec berges automatiques | Bloquée par défaut. Active Surf avec `surfable` ou `surfable_water` selon le plan. Garde la même option des deux côtés d’un raccord. |
 | `fence` | Clôture horizontale | Bloquée |
 | `cave` | Coin nord-ouest d’une grotte de 8 × 6 cases, entrée au sud | Bloc entier |
 | `forest_tree` | Coin supérieur gauche d’un arbre de 3 × 2 cases | Bloc entier |

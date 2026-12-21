@@ -62,3 +62,32 @@ with that name (`*out` is then 0).
 A table belongs to the mod that declares it. Two mods can each have a
 table called `caps`, and each one reads its own. A mod cannot read another
 mod's table.
+
+## Pokémon Center checkpoints
+
+A region using the native Pokémon Center interior and nurse recovery script
+can register a table with `"tables": ["pokemon_centers centers.txt"]`.
+Each positive key is an interior zone. Its value is the exterior zone for
+the escape location. Both zone IDs must be in 1..32767. Register only
+interiors with the native counter at (7, 12). An explicit key 0 selects a
+fallback interior for saves without a recognized mod checkpoint.
+Omit that key to preserve the original game's recovery destinations.
+
+To use a home instead of a registered Center, set key 0 to its interior,
+key -1 to the exterior and keys -2 and -3 to the arrival tile X and Z
+(positive coordinates). The game restores the field without launching
+either native recovery script. The mod must heal the party on arrival.
+The home is not a Center and visiting it never updates a checkpoint.
+
+    0 = 430
+    -1 = 428
+    -2 = 10
+    -3 = 6
+    439 = 434
+    463 = 458
+
+On entry the field saves the interior zone with bit 15 set in the native
+checkpoint field. The next blackout restores that location and runs the
+nurse script. No healing interaction is needed to register a visit. Later
+loaded tables take precedence for the same key. The table's default value
+does not register unlisted maps. Keep the mod enabled when using its saves.

@@ -1,5 +1,14 @@
 # Safrania · Saffron City
 
+## Septième vague dans Eidos
+
+- La [ville et le dojo](ville-safrania.md), les [onze niveaux](sylphe.md) et l’[arène](arene-safrania.md) ont chacun leur fiche. Le [module de Lavanville](../mods/kanto/tower_scope.lua) contrôle les quatre entrées. Les trois dalles secondaires se déclenchent avant de tester la collision de la dalle. Le mod bloque donc aussi leurs cases d’approche. La boisson des postes et le sauvetage de M. Fuji restent indépendants.
+- Le [bureau](../mods/kanto/silph_office.lua) utilise la ligne 91 pour Blue, ou 575 pour un nom personnalisé. En 487, le rival surveille le passage en (19, 5). Sa victoire sur le joueur laisse la dalle fermée. Après sa défaite, il rejoint la dalle et disparaît. L’employé natif en (17, 8) donne Lokhlass au niveau 15, y compris après la libération. Un envoi au PC compte comme un don réussi.
+- En 491, entrer dans le bureau par le sud déclenche le duel. La ligne 13 du mod reprend les graphismes de la ligne 24 avec quatre adversaires. La victoire retire les sbires et ouvre l’arène. Le président en (14, 9) donne la Master Ball lors d’un dialogue séparé. Le don reste disponible si le sac est plein.
+- La Carte Magnétique est le duplicata 645 de la carte 475. Les CT36, 46, 31, 09 et 03 correspondent aux objets 646 à 650 et aux machines 108 à 112. Les CT26 et 29, la Poké Poupée et la Master Ball utilisent les objets natifs. Les [tests du bureau](../mods/kanto/tests/silph_office.lua) couvrent les trois équipes, les défaites, les rechargements et les dons uniques.
+- Une défaite renvoie au [dernier Centre visité](mewtwo.md), même si ce Centre se trouve dans une autre ville.
+- La compilation Eidos utilise des copies temporaires, des départs séparés et des combats accélérés. Le duel contre Giovanni et la remise de la Master Ball sont filmés en continu. La traversée intégrale des onze niveaux ne l’est pas.
+
 ## Occupation et accès à la Sylphe
 
 Passer les gardes des routes 5 à 8 ouvre la ville. L'accès à la Sylphe dépend d'un autre événement. Dans `scripts/PokemonTower7F.asm`, le sauvetage de M. Fuji masque `TOGGLE_SAFFRON_CITY_E` et affiche `TOGGLE_SAFFRON_CITY_F`. Le sbire se trouve désormais à côté de la porte. Vérifier les deux positions dans `data/maps/objects/SaffronCity.asm`.

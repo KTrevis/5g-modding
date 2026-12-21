@@ -91,6 +91,10 @@ function game.ChangeMusic(seq, fadeOut, fadeIn)
 end
 
 function game.FieldReady() return sdk.FieldReady() == 1 end
+function game.SetWaterCurrent(x, z, width, height, dir)
+    return sdk.SetWaterCurrent(x, z, width, height, dir)
+end
+function game.SetCaveDarkness(enabled) return sdk.SetCaveDarkness(enabled) end
 function game.OpenShop(mode)
     assert(mode == nil or mode == "buy" or mode == "sell", "expected buy or sell")
     return sdk.OpenShop(mode == "sell" and 1 or 0) == 1
@@ -319,7 +323,7 @@ function game.Move.loop(steps)
 end
 
 local SPAWN, NATIVE, NEXT, READ, STEP, FACE, TELEPORT, STOP, DESPAWN = 0,1,2,3,4,5,6,7,8
-local DESPAWN_NATIVE = 9
+local DESPAWN_NATIVE, OPEN_DOOR = 9, 17
 local OK, STALE, MOVING = 0, 3, 5
 local reasons = {"blocked", "busy", "stale", "full", "moving"}
 local actors = {}
@@ -330,6 +334,9 @@ local function request(a, op, dir, run, x, z)
     if status == STALE or op == STOP or (op == DESPAWN and status == OK) then actors[a.id] = nil end
     if status == OK or status == MOVING then
         a.x, a.y, a.z, a.dir = gx, gy, gz, facing
+        if a.nextZone and sdk.Zone() == a.nextZone then
+            a.zone, a.nextZone = a.nextZone, nil
+        end
     end
     return reasons[status]
 end
@@ -346,13 +353,13 @@ local function start(a, route, options)
     return true
 end
 
-local function attach(id, op, key, dir, x, z)
+local function attach(id, op, key, dir, x, z, nextZone)
     assert(type(id) == "string" and #id > 0 and #id <= 64, "expected NPC id (1..64 bytes)")
     if game.GetNPC(id) then return nil, "duplicate" end
-    local status, token, object, facing, gx, gy, gz = sdk.Actor(op, key, dir, 0, x, z)
+    local status, token, object, facing, gx, gy, gz = sdk.Actor(op, key, dir, nextZone and nextZone + 1 or 0, x, z)
     if status ~= OK then return nil, reasons[status] end
     local a = {id=id, token=token, object=object, x=gx, y=gy, z=gz, dir=facing,
-               kind=op == SPAWN and "avatar" or "native", zone=sdk.Zone(), sprite=key}
+               kind=op == SPAWN and "avatar" or "native", zone=sdk.Zone(), sprite=key, nextZone=nextZone}
     actors[id] = a
     local ref = {}
     a.ref = ref
@@ -377,6 +384,10 @@ local function attach(id, op, key, dir, x, z)
     end
     function ref:Face(direction)
         local err = request(a, FACE, integer(direction, 0, 3, "direction"))
+        return not err, err
+    end
+    function ref:OpenDoor()
+        local err = request(a, OPEN_DOOR)
         return not err, err
     end
     function ref:Teleport(tx, tz)
@@ -418,7 +429,8 @@ end
 function game.SpawnNPC(spec)
     local zone, sprite, x, z = validate(spec)
     if zone ~= sdk.Zone() then return nil, "zone" end
-    return attach(spec.id, SPAWN, sprite, integer(spec.dir or 1, 0, 3, "direction"), x, z)
+    if spec.nextZone ~= nil then integer(spec.nextZone, 0, 65535, "nextZone") end
+    return attach(spec.id, SPAWN, sprite, integer(spec.dir or 1, 0, 3, "direction"), x, z, spec.nextZone)
 end
 
 function game.RestoreNPC(bytes)
@@ -579,6 +591,7 @@ function field.sight(id, range, dir)
     if status == 1 then return nil, "unseen" end
     return nil, status == STALE and "absent" or "unavailable"
 end
+function field.spin(dir) sdk.HoldDpad(dir, true) end
 function field.playerIdle() return sdk.Actor(PLAYER_IDLE) == OK end
 function field.position(id)
     local status, _, _, dir, x, y, z = sdk.Actor(LOOKUP, id)

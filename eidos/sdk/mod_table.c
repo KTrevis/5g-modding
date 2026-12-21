@@ -374,3 +374,18 @@ void bw_mod_table_reset(void)
     memset(g_tables, 0, sizeof g_tables);
     g_table_count = 0;
 }
+
+/* A mod can register interiors using the native Center layout and script.
+ * Key zero selects a fallback for saves with no registered visit yet. */
+int bw_center_destination(int zone)
+{
+    for (u32 i = g_table_count; i > 0; --i) {
+        const ModTable *t = &g_tables[i - 1];
+        s32 value;
+        if (!strcmp(t->name, "pokemon_centers") &&
+            bw_mod_table_get(t->ns, t->name, zone, &value) == 0 &&
+            value > 0 && value <= 32767)
+            return value;
+    }
+    return 0;
+}

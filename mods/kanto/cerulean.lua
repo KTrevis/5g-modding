@@ -1,0 +1,173 @@
+local rocket = require("rocket")
+local Q, G = Mod.Quest(), Mod.Game
+local state, player, M = Q.data, Q.player, G.Move
+local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
+local city, gym = Q.map(458), Q.map(464)
+local misty, junior, swimmer = gym:npc(0), gym:npc(1), gym:npc(2)
+local CASCADE = 1
+
+-- The native trainer rows supply the team sizes. Battle data is local to each duel.
+local function challengeMisty()
+    if not state.beatMisty then
+        Q.say("Misty: See how still the pool looks? My team can turn it into a whirlpool in seconds!")
+        if not fight(misty, "Misty", 11, {
+            {120, 18, 30, 33, 55},       -- Staryu
+            {121, 21, 30, 33, 55, 61},   -- Starmie
+        }) then return end
+        state.beatMisty, state.beatCeruleanJunior, state.beatCeruleanSwimmer = true, true, true
+        Q.say("Misty: You kept your footing through all that! I owe you a Badge.")
+    end
+    if G.BadgeHas(CASCADE) ~= 1 then
+        G.BadgeSet(CASCADE)
+        if G.BadgeHas(CASCADE) ~= 1 then
+            Q.say("Misty: Come back for your Cascade Badge in a moment.")
+            return
+        end
+        Q.say(G.GetPlayer().name .. " received the Cascade Badge!")
+        Q.say("Misty: Once you teach a Pokémon Cut, you can use it outside battle, too.")
+    end
+    if not state.gotTM11 then
+        if not player:receiveItem(items.tm11) then
+            Q.say("Misty: Make room in your Bag. I'll keep your TM safe.")
+            return
+        end
+        state.gotTM11 = true
+        Q.reward(items.tm11, "TM11", "BubbleBeam", items.keyItemJingle)
+    end
+    Q.say("Misty: BubbleBeam can slow your opponent down. That's how Starmie gets the next hit in!")
+end
+actors.onTalk(misty, challengeMisty)
+
+local function gymTrainer(npc, flag, z, name, class, party, before, after)
+    local function challenge()
+        if not state[flag] and not state.beatMisty then
+            Q.say(before)
+            if not fight(npc, name, class, party) then return end
+            state[flag] = true
+        end
+        Q.say(after)
+    end
+    actors.onTalk(npc, challenge)
+    gym:onStep(function(e)
+        if e.z == z and not state[flag] and not state.beatMisty and npc:sightDistance(4, 3) then
+            Q.run(flag, challenge)
+        end
+    end)
+end
+
+gymTrainer(junior, "beatCeruleanJunior", 7, "Diana", 3, {{118, 19, 33, 64, 39, 48}},
+    "Diana: My Goldeen can hear your steps on the boards. Ready?",
+    "Diana: Misty trains here long after everyone else has gone home.")
+gymTrainer(swimmer, "beatCeruleanSwimmer", 13, "Luis", 84,
+    {{116, 16, 33, 145, 108}, {90, 16, 75, 33, 110}},
+    "Luis: One more lap? No, let's have a battle instead!",
+    "Luis: You made it past me. Watch out for Starmie!")
+actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 135, dir = 2,
+    talk = function()
+        Q.say(state.beatMisty and "That Cascade Badge looks good on you!"
+            or "Misty trains Water types. Grass and Electric moves will give you an edge.")
+    end}
+
+-- Cerulean City starts at (128,64) in matrix 281. The bridge is three tiles wide.
+local rivalStarter = {
+    {4, 17, 66, 10, 52, 43},    -- Charmander vs Bulbasaur
+    {7, 17, 67, 33, 55, 145},   -- Squirtle vs Charmander
+    {1, 17, 65, 33, 73, 22},    -- Bulbasaur vs Squirtle
+}
+
+local function walk(actor, steps)
+    if not actor:Play(M.sequence(steps)) then return end
+    for _ = 1, 240 do
+        local pos = actor:Inspect()
+        if not pos or pos.state ~= "playing" then return end
+        G.HoldDirections()
+        coroutine.yield()
+    end
+end
+
+local function challengeRival(actor)
+    local pos, p = actor:Inspect(), player:position()
+    if not pos or not p or state.beatCeruleanRival then return end
+    local name = state.rivalName or "Blue"
+    local steps = {}
+    if pos.z < p.z and pos.x ~= p.x then
+        steps[1] = (pos.x > p.x and M.left or M.right)(math.abs(p.x - pos.x))
+    end
+    if p.z > pos.z + 1 then steps[#steps + 1] = M.down(p.z - pos.z - 1) end
+    if #steps > 0 then walk(actor, steps) end
+    if pos.z < p.z then actor:Face(1) end
+    Q.say(name .. ": Hey, " .. G.GetPlayer().name .. "! I just got back from the cape. Let's see who's caught the better team!")
+    -- Old saves only recorded the parcel stage. Recover the original
+    -- starter explicitly, even if the player already boxed or traded it.
+    while not rivalStarter[state.starterChoice1g] do
+        state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
+            {"Bulbasaur", "Charmander", "Squirtle"})
+    end
+    if not fight(city:npc(pos.object), name, 103, {
+        {17, 18, 51, 16, 28, 98}, {63, 15, 28, 100}, {19, 15, 50, 33, 39, 98},
+        rivalStarter[state.starterChoice1g],
+    }) then return end
+    state.beatCeruleanRival = true
+    Q.say(name .. ": Guess I spent too long looking at Bill's collection. His cottage is past the bridge, up on the cape.")
+    Q.say(name .. ": I'm heading south. Next time, I'll be ready for you!")
+    walk(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(7)})
+    actor:Despawn()
+end
+actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 202, dir = 1,
+    when = function() return not state.beatCeruleanRival end, talk = challengeRival}
+
+-- The officer only leaves the doorway after Bill successfully gives the ticket.
+local function officer()
+    Q.say(state.gotSSTicket and "You can go in now. Watch your step near the broken wall."
+        or "Police investigation. Someone broke into this house and stole a TM. Please stay outside.")
+end
+actors.place {id = "cerulean-officer", zone = 458, x = 175, z = 75, sprite = 72,
+    when = function() return not state.gotSSTicket end, talk = officer}
+actors.place {id = "cerulean-officer-side", zone = 458, x = 176, z = 75, sprite = 72,
+    when = function() return state.gotSSTicket end, talk = officer}
+
+actors.place {id = "cerulean-owner", zone = 461, x = 4, z = 5, sprite = 63,
+    talk = function()
+        Q.say(player:hasItem(items.tm28) and "You found Dig! Keep it. My Diglett can learn the move on its own."
+            or "The thief took my Dig TM! I was going to teach it to my Diglett.")
+    end}
+actors.place {id = "cerulean-resident", zone = 461, x = 10, z = 8, sprite = 15, dir = 2,
+    talk = function() Q.say("See that hole in the back wall? That's how the thief got away!") end}
+
+local function challengeThief(actor)
+    local pos = actor:Inspect()
+    if not pos or state.gotTM28 then return end
+    if not state.beatCeruleanThief then
+        Q.say("Rocket: What hole? I was just passing through! You didn't see a thing!")
+        if not fight(city:npc(pos.object), "Grunt", rocket.male[2], {
+            {66, 17, 62, 2, 67, 43}, {96, 17, 15, 1, 95, 93},
+        }) then return end
+        state.beatCeruleanThief = true
+        Q.say("Rocket: All right, I stole it. Take it back!")
+    end
+    if not player:receiveItem(items.tm28) then
+        Q.say("Rocket: Your Bag's full! I'll wait while you make room.")
+        return
+    end
+    state.gotTM28 = true
+    Q.reward(items.tm28, "TM28", "Dig", items.keyItemJingle)
+    Q.say("Rocket: I'm out of here!")
+    actor:Despawn()
+end
+actors.place {id = "cerulean-thief", zone = 458, x = 178, z = 69, sprite = rocket.male[1], dir = 2,
+    when = function() return not state.gotTM28 end, talk = challengeThief}
+
+city:onStep(function(e)
+    if not state.beatCeruleanRival and e.x >= 167 and e.x <= 169 and e.z == 67 then
+        local rival = G.GetNPC("cerulean-rival")
+        if rival then Q.run("cerulean-rival", function() challengeRival(rival) end) end
+    elseif not state.beatCeruleanThief and e.x == 178 and (e.z == 68 or e.z == 70) then
+        local thief = G.GetNPC("cerulean-thief")
+        if thief then
+            Q.run("cerulean-thief", function()
+                thief:Face(e.z == 68 and 0 or 1)
+                challengeThief(thief)
+            end)
+        end
+    end
+end)

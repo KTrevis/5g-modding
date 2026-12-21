@@ -122,6 +122,9 @@ void bw_input_frame(void);
 void bw_input_hold_dpad(void);
 /* Replace the next frame's directions with up/down/left/right (0..3). */
 void bw_input_guide_dpad(unsigned direction);
+/* Request a visual spin for one frame. Only the player sprite is affected. */
+void bw_input_spin_player(void);
+unsigned bw_input_draw_facing(unsigned object, unsigned facing);
 
 /* The number of the frame the next bw_input_frame applies (0 first).      */
 u32 bw_input_frame_number(void);

@@ -29,7 +29,7 @@
     {"model": 32941, "at": [9.0, 6.0], "bounds": [8, 5, 2, 2]},
     {"model": 32793, "at": [10.5, 2.7], "bounds": [10, 3, 1, 1], "elevation": 1, "passable": true},
     {"model": 32793, "at": [13.5, 2.7], "bounds": [13, 3, 1, 1], "elevation": 1, "passable": true},
-    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32774, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
     {"model": 32782, "at": [14.5, 9.5], "bounds": [14, 9, 1, 1]}
   ]
 }

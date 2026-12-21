@@ -2,6 +2,15 @@
 
 Les [deux itinéraires](routes-12-18.md) convergent ici. L'arène et le Parc Safari peuvent être visités dans les deux ordres.
 
+## Huitième vague dans Eidos
+
+- [Ville et arène](../mods/kanto/fuchsia.lua). Les panneaux du zoo décrivent les pensionnaires. Le choix du Fossile Dôme au Mont Sélénite fait apparaître Amonita, celui du Fossile Nautile fait apparaître Kabuto. Sans choix, le panneau annonce une exposition future. Les pancartes emploient du texte sans ouvrir la fiche du Pokédex. Deux cases de berge accueillent les sprites près de l’eau.
+- Dans la [maison de l’étang](cartes/FuchsiaGoodRodHouse.md), le pêcheur propose la Super Canne. Un refus ou un sac plein autorise une nouvelle tentative. Le don est unique.
+- Dans [l’arène](cartes/FuchsiaGym.md), longer la droite, franchir la rangée du fond, redescendre en (11, 11) et rejoindre le tapis par la gauche. Le [test Kenon](../kenon/core/src/bin/kenon-map/main.rs) parcourt ce trajet avec les huit personnages en place. Les Jongleurs et Dompteurs utilisent les apparences 5G de Clown et Ranger. La portée du troisième Jongleur s’arrête au mur, à trois cases.
+- Les six victoires persistent. Une victoire sur Koga désactive les défis restants. La remise du Badge Âme (indice 4) puis de la CT06 se reprend sans second duel en cas d’échec. Les [tests Lua](../mods/kanto/tests/fuchsia.lua) couvrent ces reprises.
+- [Capacités de terrain](../mods/kanto/field_moves.lua). Lors des contrôles exposés par Eidos, Vol, Surf et Force exigent respectivement les badges Foudre, Âme et Prisme ainsi que la CS correspondante. Le contrôle ne donne aucune capacité au Pokémon. Il ne crée ni destinations de Vol ni liaison maritime vers les cartes du sud.
+- [Parc Safari et gardien](safari.md). Le bureau et les maisons reprennent les rôles des fiches de référence dans les intérieurs disponibles. Les dialogues anglais sont adaptés au plan et au moteur.
+
 ## Parc Safari
 
 1. Dans `scripts/SafariZoneGate.asm`, le gardien propose l'entrée pour 500. Un refus ou un solde insuffisant renvoie le joueur vers la sortie. Après paiement, le script arme `EVENT_IN_SAFARI_ZONE`, attribue 30 Safari Balls et initialise `wSafariSteps` à 502. Mesurer les pas forcés au portique avant de transposer ce compteur.

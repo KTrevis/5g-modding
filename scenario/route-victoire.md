@@ -11,12 +11,16 @@ Anglais dans `text/ViridianGym.asm` — [`_ViridianGymGiovanniPreBattleText`](ca
 
 ## Route 22 et contrôles
 
+Les fiches de la [Route 22 et du poste](route-22.md) et de la [Route 23](route-23.md) détaillent les coordonnées propres au mod et les vérifications en jeu.
+
 - `scripts/Route22.asm` → `Route22DefaultScript`. Les deux cases (29, 4) et (29, 5) sont communes au [premier duel](route-22-debut.md) et au second. La seconde scène dépend de `EVENT_ROUTE22_RIVAL_WANTS_BATTLE` et de `EVENT_2ND_ROUTE22_RIVAL_BATTLE`, indépendamment de la victoire facultative.
 - `Route22Rival2AfterBattleScript` revient à l'attente après une défaite. Une victoire pose `EVENT_BEAT_ROUTE22_RIVAL_2ND_BATTLE`. Après la sortie, le rival disparaît et les deux conditions de déclenchement sont effacées. Voir [les variantes](rival.md) et `text/Route22.asm` → [`_Route22RivalBeforeBattleText2`](cartes/Route22.md#route22rivalbeforebattletext2), [`_Route22RivalAfterBattleText2`](cartes/Route22.md#route22rivalafterbattletext2).
 - `scripts/Route22Gate.asm` → `Route22GateGuardText` contrôle le badge Roche. Les gardes de `scripts/Route23.asm` contrôlent ensuite Cascade, Foudre, Prisme, Âme, Marais, Volcan et Terre. Les contrôles réussis ont leurs propres indicateurs. Le trajet inclut une traversée avec Surf.
 - Anglais — `text/Route22Gate.asm` → [`_Route22GateGuardNoBoulderbadgeText`](cartes/Route22Gate.md#route22gateguardnoboulderbadgetext). Dans `text/Route23.asm`, [`_Route23YouDontHaveTheBadgeYetText`](cartes/Route23.md#route23youdonthavethebadgeyettext) et [`_Route23OhThatIsTheBadgeText`](cartes/Route23.md#route23ohthatisthebadgetext) utilisent le nom du badge en cours.
 
 ## Route Victoire
+
+La [fiche des trois étages](victoire-etages.md) décrit les quatre dalles, la chute du rocher, les retours et les tests dans Eidos.
 
 | Étage | Lecture 1G | État à observer |
 | --- | --- | --- |
@@ -28,7 +32,7 @@ Anglais dans `text/ViridianGym.asm` — [`_ViridianGymGiovanniPreBattleText`](ca
 
 **Détour facultatif** — Sulfura se trouve au 1er étage en 1G. Voir `data/maps/objects/VictoryRoad2F.asm` (niveau 50), `EVENT_BEAT_MOLTRES` et `text/VictoryRoad2F.asm` → [`_VictoryRoad2FMoltresBattleText`](cartes/VictoryRoad2F.md#victoryroad2fmoltresbattletext). Conserver cette distinction avec le placement 3G.
 
-**Contrôles 5G** — tester les deux lignes du rival, le refus de chaque garde, le retour sur un contrôle validé et une sauvegarde après la chute du rocher. Les coordonnées 1G restent à reporter sur des plans 5G vérifiés.
+**Contrôles 5G** — tester les deux lignes du rival, le refus de chaque garde, le retour sur un contrôle validé et une sauvegarde après la chute du rocher. Les fiches de chaque zone indiquent les coordonnées propres au mod.
 
 ## Fiches de référence 1G
 

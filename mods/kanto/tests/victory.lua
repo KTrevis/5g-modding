@@ -1,0 +1,187 @@
+-- Run with lua mods/kanto/tests/victory.lua from the repository root.
+package.path = "mods/kanto/?.lua;" .. package.path
+local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
+local zone, saved, pos = 751, "", {x = 0, z = 0}
+local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
+local starts, messages = 0, 0
+local full
+local badge, move, destination, won = 0, 0, nil, false
+local function emit(event, data)
+    for _, fn in ipairs(hooks[event] or {}) do fn(data) end
+end
+local function yes() return true end
+function bag:Count(id) return self[id] or 0 end
+function bag:Add(id)
+    if full then return false end
+    self[id] = self:Count(id) + 1
+    return true
+end
+local function spawn(spec)
+    assert(zone == spec.zone and not actors[spec.id])
+    local other = 0
+    for _, a in pairs(actors) do
+        assert(a.x ~= spec.x or a.z ~= spec.z)
+        other = math.max(other, a.object - 0x8000 + 1)
+    end
+    local actor = {object = 0x8000 + other, x = spec.x, z = spec.z}
+    actors[spec.id] = actor
+    function actor:Play() self.z = self.z + 1 return true end
+    function actor:Despawn() actors[spec.id] = nil return true end
+    function actor:Inspect() return self end
+    function actor:IsValid() return actors[spec.id] == self end
+    return actor
+end
+Mod = {
+    Session = state, DeferReload = function() end,
+    Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
+    On = function(event, fn)
+        hooks[event] = hooks[event] or {}
+        table.insert(hooks[event], fn)
+    end,
+    Game = {
+        Move = {sequence = yes, down = yes},
+        BadgeHas = function(i) assert(i == 3) return badge end,
+        GetParty = function() return {{isEgg=1, move1=70}, {isEgg=0, move4=move}} end,
+        Warp = function(id,x,z) destination = {id,x,z} return true end,
+        Zone = function() return zone end, FieldReady = yes,
+        ShowMessage = function()
+            messages = messages + 1
+            return true
+        end,
+        ShowReward = yes, HoldDirections = yes,
+        GetInventory = function() return bag end,
+        GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,
+        OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
+        SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
+        Ask = function() asking = true return 33 end,
+        OUTCOME_WIN = 0, OUTCOME_CAUGHT = 3,
+        StartWildBattle = function(species, level)
+            assert(species == 146 and level == 50)
+            starts, battle = starts + 1, species
+            return true
+        end,
+    },
+}
+Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+    interact, tick = talk, update
+end, {
+    playerIdle = yes, position = function() return nil end,
+})
+local Q = Mod.Quest()
+Q.state {fields = require("victory_fields")}
+package.loaded.pewter_npcs = function(_, _, _, party)
+    assert(#party >= 1 and #party <= 5)
+    return won
+end
+require("victory")
+Q.register()
+local function finish()
+    for _ = 1, 150 do
+        tick()
+        if battle then
+            emit("battle.end", {wild = 1, outcome = result})
+            battle = nil
+        end
+        if asking then emit("confirm.done", {ticket = 33, answer = answer}) asking = nil end
+        if not Q.active() then return end
+    end
+    error("Unfinished scene " .. Q.active())
+end
+local function step(x, z)
+    pos = {x = x, z = z}
+    emit("player.step", {zone = zone, x = x, z = z})
+    finish()
+end
+local function enter(id)
+    zone, actors = id, {}
+    emit("route.change", {zone = id})
+    if entries[id] then assert(entries[id]() ~= false) end
+    step(0, 0)
+end
+local function reload()
+    emit("save.begin")
+    emit("game.new")
+    emit("save.load")
+    enter(zone)
+end
+local function talk(id)
+    assert(interact({zone = zone, object_id = actors[id].object}))
+    finish()
+end
+
+local s = Q.data
+enter(751)
+local function push(i,x,z)
+    local key = "victoryPlate"..i
+    step(x,z)
+    talk(key)
+    assert(s[key] and not actors[key.."Gate"])
+    reload()
+    assert(actors[key.."Rest"].z == z+2 and not actors[key] and not actors[key.."Gate"])
+end
+local function refused()
+    talk("victoryPlate1")
+    assert(not s.victoryPlate1 and actors.victoryPlate1Gate)
+end
+step(8,18)
+refused()
+bag[423] = 1
+refused()
+badge = 1
+refused()
+move,answer = 70,0
+refused()
+answer = 1
+step(7,19)
+refused()
+push(1,8,18)
+full = true
+talk("victoryItem1")
+assert(not s.victoryItem1 and actors.victoryItem1)
+full = false
+talk("victoryItem1")
+assert(s.victoryItem1 and bag[662] == 1)
+step(14,16)
+assert(not s.victoryTrainer1)
+won = true
+step(14,17)
+step(14,16)
+assert(s.victoryTrainer1)
+enter(752)
+assert(not actors.victoryPlate4 and actors.victoryPlate4Gate)
+push(2,8,19)
+enter(753)
+push(3,10,8)
+step(22,12)
+talk("victoryDrop")
+assert(s.victoryDrop and not actors.victoryDrop)
+reload()
+assert(not actors.victoryDrop and s.victoryDrop)
+step(22,14)
+assert(table.concat(destination,",") == "752,22,14")
+enter(752)
+reload()
+assert(actors.victoryPlate4.z == 15 and s.victoryPlate1 and s.victoryPlate2 and s.victoryPlate3)
+push(4,22,14)
+answer = 0
+talk("victoryBird")
+assert(starts == 0)
+answer,result = 1,2
+talk("victoryBird")
+assert(not s.beatMoltres and actors.victoryBird)
+result = 3
+talk("victoryBird")
+assert(starts == 2 and s.beatMoltres and not actors.victoryBird)
+enter(750)
+for i = 1,4 do assert(not s["victoryPlate"..i]) end
+assert(not s.victoryDrop)
+enter(752)
+assert(not actors.victoryBird and actors.victoryPlate4Gate and not actors.victoryPlate4)
+step(24,21)
+talk("victoryPlate4Gate")
+assert(destination[1] == 752 and destination[3] == 19 and not s.victoryPlate4)
+enter(751)
+assert(not actors.victoryItem1 and s.victoryTrainer1 and actors.victoryPlate1Gate)
+enter(753)
+assert(actors.victoryDrop)
+print("Victory Road OK")

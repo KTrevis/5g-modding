@@ -805,6 +805,38 @@ static int decode_vram_texture(G3dTexture *out, u32 tp, u32 pltt, u32 key_tex,
 /* The hash of the texture lookup() last returned (the snapshot keeps it). */
 static u64 g_lookup_hash;
 
+/* The palette tag is outside the 13-bit DS palette address range.
+ * Both raster paths use the same repeating sheet, with S downstream. */
+#define RAPID_PALETTE 0x52415044u
+#define RAPID_TEX ((G3D_TEXFMT_A5I3 << 26) | (2u << 20) | (1u << 23) | (3u << 16))
+
+static const G3dTexture *rapid_texture(void)
+{
+    static u8 pixels[16][32][4];
+    static G3dTexture tex = {32, 16, G3D_TEXFMT_A5I3, &pixels[0][0][0]};
+    static int ready;
+    if (!ready) {
+        /* Parallel crests read as a flow even across a single tile.
+         * Clearer troughs let the native ripples show through. */
+        static const u8 ink[][4] = {
+            {15, 73, 176, 138}, {31, 98, 193, 205}, {55, 132, 212, 242}
+        };
+        /* Let the tips reach into the next wave. Otherwise an entire
+         * scanline can fall between crests when viewed at an angle. */
+        static const u8 crest[] = {0, 1, 3, 4, 4, 3, 1, 0};
+        for (int t = 0; t < 16; ++t) {
+            for (int s = 0; s < 32; ++s) {
+                int d = (s + 8 - crest[t & 7]) & 7;
+                int tip = (d == 7 && crest[t & 7] == 0) || (d == 3 && crest[t & 7] == 4);
+                int color = d < 3 || tip ? 2 : d == 3 || d == 7 ? 1 : 0;
+                memcpy(pixels[t][s], ink[color], 4);
+            }
+        }
+        ready = 1;
+    }
+    return &tex;
+}
+
 static const G3dTexture *lookup(void *user, u32 poly_index)
 {
     const G3dPoly *poly = &g_hw.geom.polys[poly_index];
@@ -817,6 +849,10 @@ static const G3dTexture *lookup(void *user, u32 poly_index)
     (void)user;
     if (!(g_hw.disp3dcnt & 1u) || fmt == G3D_TEXFMT_NONE) {
         return NULL;
+    }
+    if (tp == RAPID_TEX && poly->pltt_base == RAPID_PALETTE) {
+        g_lookup_hash = 0;
+        return rapid_texture();
     }
     for (i = 0; i < g_hw.n_cache; i++) {
         e = &g_hw.cache[i];
@@ -926,6 +962,25 @@ static void clear_planes(G3dTarget *t, u32 d3, u32 cc, u32 cd)
 }
 
 /* Edge marking, fog and anti-aliasing, in the hardware's order. */
+extern int bw_lua_cave_darkness(void) __attribute__((weak));
+
+/* Shade the field before the DS compositor adds text and menus. */
+static void cave_light(G3dTarget *t)
+{
+    int scale = (int)t->width / G3D_SCREEN_W;
+    for (u32 y = 0; y < t->height; ++y) {
+        int dy = (int)y / scale - 96;
+        for (u32 x = 0; x < t->width; ++x) {
+            int dx = (int)x / scale - 128;
+            int d2 = dx * dx + dy * dy;
+            if (d2 <= 1024) continue;
+            int light = d2 >= 4480 ? 40 : 256 - (d2 - 1024) / 16;
+            u8 *p = t->rgba + (y * t->width + x) * 4;
+            for (int c = 0; c < 3; ++c) p[c] = (u8)(p[c] * light >> 8);
+        }
+    }
+}
+
 static void rear_passes(G3dTarget *t, u32 d3, u32 cc, u32 cd)
 {
     u32 i;
@@ -1072,6 +1127,76 @@ static int snap_grow(void **p, u32 *cap, u32 need, size_t elem)
     *p = n;
     *cap = c;
     return 0;
+}
+
+extern int bw_lua_water_current(int start, int out[5]) __attribute__((weak));
+
+/* Kenon ground_strip emits SW, SE, NE, NW. Clip each water strip to
+ * the active channel and scroll the texture in tile space, below Surf. */
+static void rapid_strip(G3dGeom *g, u32 first, const G3dVertex *o, const G3dVertex *east,
+                       const G3dVertex *south, int left, int right, int row, const int f[5])
+{
+    int start = left > f[0] ? left : f[0];
+    int end = right < f[0]+f[2] ? right : f[0]+f[2];
+    if (start >= end || row < f[1] || row >= f[1]+f[3]) return;
+    G3dVertex quad[4];
+    int sign = f[4] == 0 || f[4] == 2 ? -1 : 1;
+    int offset = ((motion.tick / 4u) & 31u) * 16u;
+    for (int i = 0; i < 4; ++i) {
+        int x = (i == 1 || i == 2) ? end : start, z = row + (i < 2);
+        int along = f[4] < 2 ? z : x, across = f[4] < 2 ? x : z;
+#define PLANE(k) (o->k + ((s64)east->k - o->k)*(x-left)/(right-left) + ((s64)south->k - o->k)*(z-row))
+        G3dVertex *p = &quad[i];
+        *p = (G3dVertex){.x=PLANE(x), .y=PLANE(y), .z=PLANE(z), .w=PLANE(w),
+                         .s=sign*along*256-offset, .t=across*256, .r=255, .g=255, .b=255};
+#undef PLANE
+        p->z -= p->w / 4096 + 1;
+    }
+    /* Adjacent water rows can round to different screen pixels at their
+     * shared edge. Extend the existing quad, keeping its outer corners.
+     * Match both ends in unwrapped UV space so gaps and bends stay open. */
+    for (u32 j = first; j < g->n_polys; ++j) {
+        G3dVertex *v = &g->verts[g->idx[g->polys[j].first]];
+        for (int k = 0; k < 4; ++k) {
+            int b = (k+1)%4, c = (k+2)%4, d = (k+3)%4;
+            if (v[k].s == quad[d].s && v[k].t == quad[d].t &&
+                v[b].s == quad[c].s && v[b].t == quad[c].t) {
+                v[k] = quad[k];
+                v[b] = quad[b];
+                return;
+            }
+        }
+    }
+    if (snap_grow((void **)&g->verts, &g->cap_verts, g->n_verts+4, sizeof(*g->verts)) ||
+        snap_grow((void **)&g->idx, &g->cap_idx, g->n_idx+4, sizeof(*g->idx)) ||
+        snap_grow((void **)&g->polys, &g->cap_polys, g->n_polys+1, sizeof(*g->polys))) return;
+    g->polys[g->n_polys++] = (G3dPoly){g->n_idx, 4, (31u<<16) | 0xc0u, RAPID_TEX, RAPID_PALETTE};
+    for (int i = 0; i < 4; ++i) {
+        g->idx[g->n_idx++] = g->n_verts;
+        g->verts[g->n_verts++] = quad[i];
+    }
+}
+
+static void water_currents(G3dGeom *g)
+{
+    if (!bw_lua_water_current) return;
+    int slot = 0, f[5];
+    u32 count = g->n_polys;
+    while ((slot = bw_lua_water_current(slot, f))) {
+        u32 first = g->n_polys;
+        for (u32 j = 0; j < count; ++j) {
+            const G3dPoly *poly = &g->polys[j];
+            if (poly->count != 4 || !poly->teximage) continue;
+            const u32 *idx = g->idx + poly->first;
+            G3dVertex o = g->verts[idx[3]], e = g->verts[idx[2]], s = g->verts[idx[0]];
+            /* Kenon uses 1024 units per tile, centred at (16,16), water at -3/8. */
+            if (o.oy != -384 || e.oy != o.oy || s.oy != o.oy || e.oz != o.oz ||
+                s.ox != o.ox || s.oz-o.oz != 1024 || e.ox <= o.ox ||
+                (o.ox | o.oz | e.ox) % 1024) continue;
+            int left = 16 + o.ox/1024, right = 16 + e.ox/1024, row = 16 + o.oz/1024;
+            rapid_strip(g, first, &o, &e, &s, left, right, row, f);
+        }
+    }
 }
 
 /* Match the same model vertex on adjacent views. A step translates the
@@ -1469,6 +1594,7 @@ static void render_frame(void)
         }
     }
 
+    water_currents(&g_hw.geom);
     g3d_geom_sort(&g_hw.geom, (int)(g_hw.swap_param & 1u));
     if (hw3d_env(HW3D_ENV_DEBUG_G3D_HASH) != NULL) {
         /* Checking two machines against each other: every 60 frames, FNV-1a
@@ -1580,11 +1706,14 @@ static void render_frame(void)
             }
         }
     }
+    int dark = bw_lua_cave_darkness && bw_lua_cave_darkness();
     field_motion(&g_hw.geom);
     if (g_snap_on) {
         unsigned long long ts = eidos_prof_begin();
 
-        build_snapshot(d3, cc, cd, t, unsup);
+        /* Use the CPU compositor for the light mask, including interpolated frames. */
+        if (dark) g_snap_valid = 0;
+        else build_snapshot(d3, cc, cd, t, unsup);
         eidos_prof_end(EIDOS_PROF_SNAP, ts);
     }
     if (g_skip_raster && g_snap_on && g_snap_valid
@@ -1605,6 +1734,7 @@ static void render_frame(void)
             mid.verts = motion.mid;
             g3d_raster_geom(t, &mid, lookup, NULL);
             rear_passes(t, d3, cc, cd);
+            if (dark) cave_light(t);
             memcpy(motion.pixels, t->rgba, (size_t)t->width * t->height * 4);
             motion.cpu = 1;
             clear_planes(t, d3, cc, cd);
@@ -1617,6 +1747,7 @@ static void render_frame(void)
     }
     cache_clear();
     rear_passes(t, d3, cc, cd);
+    if (dark) cave_light(t);
     if (hw3d_env(HW3D_ENV_DEBUG_G3D_HASH) != NULL) {
         /* the rasteriser's output: its hash and how much of it is drawn */
         static u32 frames;

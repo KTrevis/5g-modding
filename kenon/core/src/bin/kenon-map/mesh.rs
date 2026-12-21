@@ -14,11 +14,6 @@ pub const CABIN_WALL: &str = "km217_043";
 pub const CABIN_ROOF: &str = "km006_072";
 pub const SEA_ROCK: &str = "km222_020";
 pub const ROCK: &str = "km001_018";
-pub const ICE_MATERIALS: [(&str, &str); 3] = [
-    (CAVE_FLOOR, "km220_032"),
-    (ROCK, "km222_029"),
-    (ROCK_FACE, "km239_020"),
-];
 pub const CAVE_FLOOR: &str = "km001_017";
 pub const ROCK_FACE: &str = "km001_015";
 pub const LADDER: &str = "km229_033";
@@ -458,28 +453,24 @@ impl Mesh {
     fn pool_tile(&mut self, rows: &[Row], room: &Room, a: usize, b: usize) {
         let [left, top, w, h] = room.bounds;
         let (x, z) = (a as f32, b as f32);
-        let wet = rows[b][a].terrain() == Water;
-        let y = if wet { WATER_LEVEL } else { 0. };
-        let surround = a == left || a + 1 == left + w || b < top + 2 || b + 1 == top + h;
-        let uv = if wet {
-            [(a % 2 * 16) as f32, (b % 2 * 16) as f32, 16., 16.]
-        } else if surround {
-            [48., 0., 16., 16.]
-        } else {
-            [32., 0., 16., 16.]
-        };
-        self.pool_quad(
-            [
-                [x, y, z + 1.],
-                [x + 1., y, z + 1.],
-                [x + 1., y, z],
-                [x, y, z],
-            ],
-            uv,
-        );
-        if !wet {
+        if rows[b][a].terrain() != Water {
+            let surround = a == left || a + 1 == left + w || b < top + 2 || b + 1 == top + h;
+            let u = if surround { 48. } else { 32. };
+            self.pool_quad(
+                [
+                    [x, 0., z + 1.],
+                    [x + 1., 0., z + 1.],
+                    [x + 1., 0., z],
+                    [x, 0., z],
+                ],
+                [u, 0., 16., 16.],
+            );
             return;
         }
+        // The native area animation scrolls sea_mizu1 by material name.
+        // Keep the coping, ladders and shadows on the static pool sheet.
+        let y = WATER_LEVEL;
+        self.ground_strip("sea_mizu1", x, x + 1., z, y, 0.);
         for (dx, dz) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
             let Some(tile) = rows
                 .get(b.wrapping_add_signed(dz))
@@ -593,8 +584,67 @@ impl Mesh {
         }
     }
 
-    // The arch is anchored on the west pier. Its span has no floor:
-    // water and paving keep their original height and movement flags.
+    // Three unequal prisms on one blocked tile. Each face has its own
+    // highlight so the points stay distinct under the field camera.
+    fn crystals(&mut self, x: usize, z: usize) {
+        let flip = (x + z) % 2 == 0;
+        for (cx, cz, r, h) in [
+            (0.46, 0.39, 0.34, 1.15 + (x % 3) as f32 * 0.12),
+            (0.78, 0.64, 0.21, 0.77),
+            (0.26, 0.75, 0.20, 0.52),
+        ] {
+            let center = x as f32 + if flip { 1. - cx } else { cx };
+            let depth = z as f32 + cz;
+            let tilt = (center - x as f32 - 0.5) * 0.38;
+            let ring = |scale: f32, rise: f32| {
+                [[-1., 0.], [0., 1.], [1., 0.], [0., -1.]].map(|[a, b]| {
+                    [
+                        center + a * r * scale + tilt * rise,
+                        h * rise,
+                        depth + b * r * scale,
+                    ]
+                })
+            };
+            let base = ring(1., 0.);
+            let rim = ring(0.82, 0.66);
+            let tip = ring(0., 1.);
+            for i in 0..4 {
+                let j = (i + 1) % 4;
+                for (a, b, u) in [(base, rim, 33.), (rim, tip, 49.)] {
+                    let u = u + i as f32 * 4.;
+                    self.0.entry(btx::ICE.into()).or_default().push((
+                        [a[i], a[j], b[j], b[i]],
+                        [[u, 63.], [u + 1., 63.], [u + 1., 32.], [u, 32.]],
+                    ));
+                }
+            }
+        }
+    }
+
+    fn freeze_cave(&mut self) {
+        if let Some(floor) = self.0.remove(CAVE_FLOOR) {
+            self.0.insert(btx::FROST.into(), floor);
+        }
+        for material in [ROCK, ROCK_FACE, "sea_gake01"] {
+            let Some(mut faces) = self.0.remove(material) else {
+                continue;
+            };
+            for (p, uv) in &mut faces {
+                let shift = (p[0][0] + p[0][2]).round().rem_euclid(4.) * 16.;
+                for [u, v] in uv {
+                    if material == ROCK {
+                        *u = *u * 1.94;
+                        *v = 32. + *v * 1.94;
+                    } else {
+                        *u = shift + *u * 0.98;
+                        *v *= 1.95;
+                    }
+                }
+            }
+            self.0.entry(btx::ICE.into()).or_default().extend(faces);
+        }
+    }
+
     fn league_wall(&mut self, rows: &[Row], x: usize, z: usize) {
         let [roof, stone, gold, trim, cap] = LEAGUE_MATERIALS;
         let wall = |dx: isize, dz: isize| {
@@ -1288,10 +1338,9 @@ impl Mesh {
     }
 
     // Evaluate each shared corner in matrix space, including across chunk seams.
-    fn cliff(&mut self, rows: &[Row], x: i32, z: i32, ice_cave: bool) {
+    fn cliff(&mut self, rows: &[Row], x: i32, z: i32) {
         let terrain = rows[z as usize][x as usize].terrain();
         let underground = matches!(terrain, CaveWall | CaveRim);
-        let ice = underground && ice_cave;
         let level = |u: i32, v: i32| {
             rows.get(v as usize)
                 .and_then(|r| r.get(u as usize))
@@ -1345,13 +1394,7 @@ impl Mesh {
             previous = Some(crest);
             if tier == height_level {
                 let uv = if underground {
-                    let mut grain = [[0., 16.], [16., 16.], [16., 0.], [0., 0.]];
-                    if ice {
-                        // Rotate only the bedrock, in map coordinates, including across block seams.
-                        let seed = (x as u32 + 997 * z as u32).wrapping_mul(0x9e3779b9);
-                        grain.rotate_left((seed >> 30) as usize);
-                    }
-                    grain
+                    [[0., 16.], [16., 16.], [16., 0.], [0., 0.]]
                 } else {
                     corners
                         .map(|[u, v]| [(u - x / 2 * 2) as f32 * 16., (v - z / 2 * 2) as f32 * 16.])
@@ -1366,30 +1409,18 @@ impl Mesh {
                     continue;
                 }
                 let j = (i + 1) % 4;
-                let u = if underground && !ice {
+                let u = if underground {
                     0.
                 } else {
                     ((if dx == 0 { x } else { z }) % 2) as f32 * 16.
                 };
-                // The snowy lip belongs only at the crest. Continue the same
-                // strip down the lower tier rather than drawing a second lip.
-                let (top, bottom) = if ice && height_level == 2 {
-                    if tier == 2 {
-                        (0., 11.)
-                    } else {
-                        (11., 15.)
-                    }
-                } else if underground {
-                    (0., 15.)
-                } else {
-                    (0., 63.)
-                };
+                let bottom = if underground { 15. } else { 63. };
                 self.0
                     .entry(if underground { ROCK_FACE } else { CLIFF_FACE }.into())
                     .or_default()
                     .push((
                         [feet[i], feet[j], crest[j], crest[i]],
-                        [[u, bottom], [u + 16., bottom], [u + 16., top], [u, top]],
+                        [[u, bottom], [u + 16., bottom], [u + 16., 0.], [u, 0.]],
                     ));
             }
         }
@@ -1947,20 +1978,38 @@ fn bridge_side(row: &Row, x: usize) -> bool {
 
 #[cfg(test)]
 fn geometry(rows: &[Row], origin: [usize; 2], atlas: &Atlas) -> Mesh {
-    outdoor_geometry(rows, origin, atlas, None)
+    outdoor_geometry(rows, origin, atlas, None, false, None)
 }
 
 fn outdoor_geometry(
     rows: &[Row],
     [first, start]: [usize; 2],
     atlas: &Atlas,
-    plan: Option<&Plan>,
+    road: Option<&RingRoad>,
+    ice_cave: bool,
+    margin: Option<PassMargin>,
 ) -> Mesh {
-    let road = plan.and_then(|p| p.ring_road.as_ref());
-    let ice_cave = plan.is_some_and(|p| p.ice_cave);
     let mut m = Mesh::default();
 
-    for (z, row) in rows.iter().enumerate().skip(start).take(32) {
+    // Continue the pass behind the warp without adding any walkable cells.
+    // Keep the extra rows in the cliff neighbourhood so the rim stays open.
+    let north = matches!(margin, Some(PassMargin::North)) && start == 0;
+    let south = matches!(margin, Some(PassMargin::South)) && start + 32 == rows.len();
+    let mut padded = Vec::new();
+    let extra = if north || south { 6 } else { 0 };
+    let rows = if extra > 0 {
+        if north {
+            padded.resize(extra, rows[0].clone());
+        }
+        padded.extend_from_slice(rows);
+        if south {
+            padded.resize(rows.len() + extra, rows[rows.len() - 1].clone());
+        }
+        padded.as_slice()
+    } else {
+        rows
+    };
+    for (z, row) in rows.iter().enumerate().skip(start).take(32 + extra) {
         m.ground_row(rows, z, first, atlas, road);
         let mut x = first;
         while x < first + 32 {
@@ -2217,7 +2266,7 @@ fn outdoor_geometry(
                 }
                 CaveWall | CaveRim | Cliff | UpperCliff | CliffEntrance => {
                     for col in x..end {
-                        m.cliff(rows, col as i32, z as i32, ice_cave);
+                        m.cliff(rows, col as i32, z as i32);
                         if tile == CliffEntrance {
                             m.cliff_entrance(col as f32, top);
                         }
@@ -2235,7 +2284,11 @@ fn outdoor_geometry(
                 }
                 CaveRock => {
                     for col in x..end {
-                        m.rubble([col, z]);
+                        if ice_cave {
+                            m.crystals(col, z);
+                        } else {
+                            m.rubble([col, z]);
+                        }
                     }
                 }
                 Plateau | PlateauEdge | CavePlateau => {
@@ -2265,11 +2318,14 @@ fn outdoor_geometry(
             x = end;
         }
     }
+    if ice_cave {
+        m.freeze_cave();
+    }
     // Resolve neighbours across the seam before converting to block coordinates.
     for (points, _) in m.0.values_mut().flatten() {
         for p in points {
             p[0] -= first as f32;
-            p[2] -= start as f32;
+            p[2] -= (start + if north { extra } else { 0 }) as f32;
         }
     }
     m
@@ -2279,15 +2335,18 @@ fn outdoor_geometry(
 // scale is 64 world units, so one tile is 1024 in VTX_16 fixed point.
 #[cfg(test)]
 fn display_list(faces: &[Face]) -> Vec<u8> {
-    encode_faces(faces, false)
+    encode_faces(faces, false, "")
 }
 
-fn encode_faces(faces: &[Face], compact: bool) -> Vec<u8> {
+fn encode_faces(faces: &[Face], compact: bool, material: &str) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut word = |v: u32| bytes.extend(v.to_le_bytes());
-    word(0x00002140); // BEGIN quads, NORMAL up, two NOPs
-    word(1);
-    word(511 << 10);
+    // Ice has baked facet shading. Use GX COLOR instead of NORMAL
+    // so the outdoor night light cannot turn underground snow cobalt.
+    let ice = matches!(material, btx::ICE | btx::FROST);
+    word(if ice { 0x00002040 } else { 0x00002140 });
+    word(1); // BEGIN quads
+    word(if ice { 0x7f9b } else { 511 << 10 });
     let pair = |a: f32, b: f32| {
         (a.round() as i16 as u16 as u32) | ((b.round() as i16 as u16 as u32) << 16)
     };
@@ -2681,7 +2740,14 @@ pub fn block(
         m.room_backdrop(r.bounds, first);
         m
     } else {
-        outdoor_geometry(rows, [first, start], atlas, Some(plan))
+        outdoor_geometry(
+            rows,
+            [first, start],
+            atlas,
+            plan.ring_road.as_ref(),
+            plan.ice_cave,
+            plan.pass_margin,
+        )
     };
     // Displace shared vertices continuously over each flight. The treads
     // already contain the rise, so only lift them by their base height.
@@ -2765,13 +2831,6 @@ pub fn block(
             }
         }
     }
-    if plan.ice_cave {
-        for (stone, ice) in ICE_MATERIALS {
-            if let Some(faces) = mesh.0.remove(stone) {
-                mesh.0.entry(ice.into()).or_default().extend(faces);
-            }
-        }
-    }
     let mut lists = vec![vec![0; 4]; model.shapes.len()];
     let mut free = Vec::new();
     for draw in &model.draws {
@@ -2783,7 +2842,7 @@ pub fn block(
             continue;
         };
         if let Some(faces) = mesh.0.remove(id) {
-            lists[draw.shape] = encode_faces(&faces, compact);
+            lists[draw.shape] = encode_faces(&faces, compact, id);
         } else if id != "sea_mizu1" {
             // Water has two passes sharing the same texture binding.
             free.push((draw, id));
@@ -2797,14 +2856,14 @@ pub fn block(
         let info = atlas
             .get(&id)
             .ok_or_else(|| format!("Matériau absent : {id}"))?;
-        lists[draw.shape] = encode_faces(&faces, compact);
+        lists[draw.shape] = encode_faces(&faces, compact, &id);
         if id == btx::MALL && !doors.is_empty() {
             // Insert ordinary VTX_16 quads before END. Unmodified renderers
             // see the closed doors. Eidos moves just their sliding axis.
             let list = &mut lists[draw.shape];
             list.truncate(list.len() - 4);
             for leaf in &doors {
-                let encoded = encode_faces(&[leaf.face], false);
+                let encoded = encode_faces(&[leaf.face], false, &id);
                 let axis = if leaf.direction.abs() == 1 { 0 } else { 2 };
                 let closed = |i: usize| ((leaf.face.0[i][axis] - 16.) * 1024.).round() as i32;
                 sliding.push((
@@ -2834,6 +2893,8 @@ pub fn block(
             &id,
             info.width as u16,
             info.height as u16,
+            // Ground strips span multiple tiles. The borrowed material may clamp S.
+            id == CAVE_FLOOR || id == btx::FROST,
         )
         .ok_or_else(|| format!("Impossible d’associer {id} au matériau {old}"))?;
     }
@@ -2880,15 +2941,17 @@ pub fn block(
         out.extend(kind.to_le_bytes());
         // Native WB water (terrain 0x3d) uses movement flags 0x56.
         // Keep the walking flood fill blocked even when Surf is allowed.
-        out.extend(if terrain == Water && plan.surfable_water {
-            SURF_FLAGS.to_le_bytes()
-        } else if solid {
-            [1, 0]
-        } else if kind == 4 {
-            [36, 0]
-        } else {
-            [128, 0]
-        });
+        out.extend(
+            if terrain == Water && (plan.surfable_water || plan.surfable) {
+                SURF_FLAGS.to_le_bytes()
+            } else if solid {
+                [1, 0]
+            } else if kind == 4 {
+                [36, 0]
+            } else {
+                [128, 0]
+            },
+        );
     }
     out.extend([0; 4]);
     Ok(out)
@@ -2939,8 +3002,8 @@ fn plateau_steps_meet_the_landing_across_a_block_boundary() {
     rows[31][31..33].fill(Cell::Auto(Plateau));
     rows[32][31..33].fill(Cell::Auto(StairsNorth));
     for first in [0, 32] {
-        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None);
-        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None);
+        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None, false, None);
+        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None, false, None);
         let x = if first == 0 { 31. } else { 0. };
         let steps = &lower.0[STAIR_STONE];
         assert_eq!(steps.len(), 16);
@@ -2955,7 +3018,9 @@ fn plateau_steps_meet_the_landing_across_a_block_boundary() {
         }
     }
     assert_eq!(walk_plane(Grass, 0), [0; 4]);
-    assert_eq!(walk_plane(Plateau, 31), [0, 0, 14, 0]);
+    for terrain in [Plateau, CavePlateau, CaveLadderUp, CaveLadderDown] {
+        assert_eq!(walk_plane(terrain, 31), [0, 0, 14, 0]);
+    }
     assert_eq!(walk_plane(StairsNorth, 0), [8, 0, 248, 1]);
     assert_eq!(walk_plane(StairsNorth, 15), [8, 0, 0, 0]);
     assert_eq!(walk_plane(StairsNorth, 24), [8, 0, 68, 0]);
@@ -3010,54 +3075,41 @@ fn pool_edges_join_the_deck_without_walls_between_water_tiles() {
     let room = plan.room.as_ref().unwrap();
     // Middle of the basin, then a tile below a straight walkway.
     m.pool_tile(&plan.rows, room, 14, 12);
-    let faces = &m.0[btx::POOL];
-    assert_eq!(faces.len(), 1);
-    assert!(faces[0].0.iter().all(|v| v[1] == WATER_LEVEL));
+    let water = &m.0["sea_mizu1"];
+    assert_eq!(water.len(), 1);
+    assert!(water[0].0.iter().all(|v| v[1] == WATER_LEVEL));
+    assert!(!m.0.contains_key(btx::POOL));
     m.pool_tile(&plan.rows, room, 6, 11);
+    assert_eq!(m.0["sea_mizu1"].len(), 2);
     let faces = &m.0[btx::POOL];
-    assert_eq!(faces.len(), 4);
-    assert_eq!(faces[2].0.map(|v| v[1]), [WATER_LEVEL, WATER_LEVEL, 0., 0.]);
+    assert_eq!(faces.len(), 2);
+    assert_eq!(faces[0].0.map(|v| v[1]), [WATER_LEVEL, WATER_LEVEL, 0., 0.]);
     m.pool_tile(&plan.rows, room, 6, 10);
-    assert!(m.0[btx::POOL][4].0.iter().all(|v| v[1] == 0.));
+    assert_eq!(m.0["sea_mizu1"].len(), 2);
+    assert!(m.0[btx::POOL][2].0.iter().all(|v| v[1] == 0.));
     let image = btx::preview(btx::POOL).unwrap();
     assert_eq!((image.width, image.height), (64, 64));
-    assert_ne!(image.get(3, 3), image.get(35, 3));
+    assert_ne!(image.get(51, 3), image.get(35, 3));
     let mut bad: Plan = serde_json::from_str(source).unwrap();
     bad.room.as_mut().unwrap().pool_ladders.push([14, 12]);
     assert!(bad.expand_room().is_err());
 }
 
 #[test]
-fn ice_cave_uses_flat_bedrock_and_one_snow_line_per_wall() {
-    let mut rows = vec![vec![Cell::Auto(CaveFloor); 64]; 32];
-    rows[10][30..34].fill(Cell::Auto(CaveWall));
-    let mut ice = Mesh::default();
-    let mut plain = Mesh::default();
-    for x in 31..=32 {
-        ice.cliff(&rows, x, 10, true);
-        plain.cliff(&rows, x, 10, false);
-    }
-    for material in [ROCK, ROCK_FACE] {
-        assert!(ice.0[material]
+fn pass_margin_extends_only_the_outer_block() {
+    let rows = vec![vec![Cell::Auto(Grass); 32]; 64];
+    for (margin, start, expected) in [
+        (PassMargin::North, 0, (-6, 32)),
+        (PassMargin::North, 32, (0, 32)),
+        (PassMargin::South, 0, (0, 32)),
+        (PassMargin::South, 32, (0, 38)),
+    ] {
+        let mesh = outdoor_geometry(&rows, [0, start], &Atlas::new(), None, false, Some(margin));
+        let z = mesh.0["grass01ax"]
             .iter()
-            .map(|f| f.0)
-            .eq(plain.0[material].iter().map(|f| f.0)));
+            .flat_map(|(points, _)| points.map(|p| p[2] as i32));
+        assert_eq!((z.clone().min().unwrap(), z.max().unwrap()), expected);
     }
-    assert!(ICE_MATERIALS.contains(&(ROCK, "km222_029")));
-    assert!(ICE_MATERIALS.contains(&(ROCK_FACE, "km239_020")));
-    let tops = &ice.0[ROCK];
-    assert_ne!(tops[0].1, tops[1].1);
-    let sides = &ice.0[ROCK_FACE];
-    for wall in sides.chunks_exact(4) {
-        // South and north faces of the lower tier precede the upper tier.
-        for i in 0..2 {
-            assert_eq!(wall[i].1[3], wall[i + 2].1[0]);
-            assert!(wall[i].1[3][1] > 0.);
-            assert_eq!(wall[i + 2].1[3][1], 0.);
-        }
-    }
-    assert_eq!(sides.len(), 8);
-    assert_ne!(sides[0].1[0][0], sides[4].1[0][0]);
 }
 
 #[test]
@@ -3065,8 +3117,8 @@ fn cliffs_share_the_rim_across_blocks() {
     let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
     rows[10][31..33].fill(Cell::Auto(Cliff));
     let mut m = Mesh::default();
-    m.cliff(&rows, 31, 10, false);
-    m.cliff(&rows, 32, 10, false);
+    m.cliff(&rows, 31, 10);
+    m.cliff(&rows, 32, 10);
     let roofs = &m.0[CLIFF_TOP];
     assert_eq!(roofs[0].0[1], roofs[1].0[0]);
     assert_eq!(roofs[0].0[2], roofs[1].0[3]);
@@ -3079,8 +3131,8 @@ fn upper_cliff_meets_the_lower_terrace_at_a_chunk_boundary() {
     rows[10][31] = Cell::Auto(Cliff);
     rows[10][32] = Cell::Auto(UpperCliff);
     let mut m = Mesh::default();
-    m.cliff(&rows, 31, 10, false);
-    m.cliff(&rows, 32, 10, false);
+    m.cliff(&rows, 31, 10);
+    m.cliff(&rows, 32, 10);
     let roofs = &m.0[CLIFF_TOP];
     let wall = m.0[CLIFF_FACE]
         .iter()
@@ -3099,7 +3151,7 @@ fn compact_vertices_preserve_positions_and_uvs() {
     m.floor("grass", 0., 0., 0.125, 1.125, 1. / 32.);
     let faces = &m.0["grass"];
     let full = display_list(faces);
-    let compact = encode_faces(faces, true);
+    let compact = encode_faces(faces, true, "");
     assert_eq!(full.len() - compact.len(), 6 * 4);
     let decode = |bytes: &[u8]| {
         nsbmd::decode_list(bytes)
@@ -3416,6 +3468,62 @@ fn fence_cap_meets_the_crossbar_below_the_pickets() {
     assert!(cap.iter().all(|p| p[1] == rail_y));
     assert!(cap[3][2] < posts[0][2] && posts[0][2] < cap[0][2]);
     assert_eq!((uv[0][0], uv[3][0]), (27., 29.));
+}
+
+#[test]
+fn ice_cave_keeps_the_water_and_walk_plane() -> Result<()> {
+    let mut rows = vec![vec![Cell::Auto(CaveFloor); 32]; 32];
+    rows[2][4] = Cell::Auto(CaveWall);
+    rows[6][8] = Cell::Auto(CaveRock);
+    rows[7][9] = Cell::Auto(Water);
+    let stone = geometry(&rows, [0, 0], &Atlas::new());
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None);
+    assert_eq!(stone.0[CAVE_FLOOR], ice.0[btx::FROST]);
+    assert_eq!(stone.0["sea_mizu1"], ice.0["sea_mizu1"]);
+    assert!(!ice.0.contains_key(ROCK_FACE));
+    assert!(!stone.0.contains_key(btx::ICE));
+    for id in [btx::ICE, btx::FROST] {
+        assert!(!textures::Surface::new(btx::preview(id)?).transparent);
+        assert_eq!(encode_faces(&ice.0[id], true, id)[1], 0x20);
+    }
+    assert!(ice.0[btx::ICE].iter().any(|(face, _)| {
+        face.iter()
+            .any(|&[x, y, z]| (8.0..9.0).contains(&x) && (6.0..7.0).contains(&z) && y > 1.)
+    }));
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires locally extracted Black/White game data"]
+fn seafoam_floor_repeats_on_both_axes() -> Result<()> {
+    let path = env::var_os("DATA")
+        .map(PathBuf::from)
+        .or_else(data_root::eidos_default)
+        .unwrap();
+    let b = Bridge::new(source::open(&path).1.unwrap());
+    let mut atlas = textures::load(&b)?;
+    let plans = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+    for suffix in ["", "-ss1", "-ss2", "-ss3", "-ss4"] {
+        let file = plans.join(format!("iles-ecume{suffix}.json"));
+        let plan: Plan = serde_json::from_slice(&fs::read(file)?)?;
+        for id in plan.textures() {
+            if btx::is_generated(id) {
+                atlas.insert(id.to_string(), textures::Surface::new(btx::preview(id)?));
+            } else if let Some(img) = maprender::imported_ground(&b, id) {
+                atlas.insert(id.to_string(), textures::Surface::new(img));
+            }
+        }
+        let bytes = block(&b, &plan.rows, &plan.validate()?, [0, 0], 0, &atlas, &plan)?;
+        let model = nsbmd::parse(&bytes[20..]).unwrap();
+        let floor = model
+            .materials
+            .iter()
+            .find(|m| m.texture.as_deref() == Some(btx::FROST))
+            .unwrap();
+        assert_eq!(floor.repeat, [true, true], "zone {}", plan.zone);
+        assert_eq!(floor.flip, [false, false]);
+    }
+    Ok(())
 }
 
 #[test]

@@ -2653,6 +2653,10 @@ class Link:
                 if addr is None or addr < CONST_LIMIT or not self.al.in_any_window(addr):
                     continue
                 if sc.is_code(n):
+                    # Generated slots are already defined by ovNNN_link.c.
+                    # Their address suffix does not make them dispatch aliases.
+                    if re.fullmatch(r"bw_slot_ov[0-9]{3}_[0-9A-F]{8}", n):
+                        continue
                     if tramp_symbol(n) != n:
                         # (no forced header renames the name for a source
                         # outside the overlays: its call would link to the C

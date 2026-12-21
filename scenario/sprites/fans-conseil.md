@@ -2,7 +2,7 @@
 
 [Inventaire](README.md) · [Terrain 1G](gen1.csv) · [Portraits](combats.md)
 
-**Portraits retenus pour le combat uniquement. Les planches de terrain restent des pistes.** Voir aussi le [contrôle visuel des planches de marche](fans-terrain.md). Les dimensions des portraits ci-dessous viennent des notices. Aucun fichier graphique n’a été intégré. L’échelle et le rendu en jeu restent à vérifier.
+**Terrain intégré avec les planches de PurpleZaffre** du [lot fourni](README.md#conseil-des-quatre). Les portraits de combat et les bandeaux VS utilisent les GIF de Skidmarc25 du [lot fourni](README.md#conseil-des-quatre). Les pistes ci-dessous documentent les recherches antérieures.
 
 | Personnage | Placement 1G | Terrain de fan | Portrait de face retenu |
 | --- | --- | --- | --- |
@@ -13,7 +13,6 @@
 
 - Les deux fiches Pokéngine indiquent une marche, un affichage RPGM et une réutilisation hors Pokéngine avec crédit. Elles attribuent les personnages de terrain à **PurpleZaffre** et les portraits de face de ces fiches à **Kyledove**. Ces derniers sont distincts des portraits de Brumirage.
 - [PurpleZaffre sur Eevee Expo](https://eeveeexpo.com/resources/609/) présente ses créations personnelles de style 4G dans un ensemble au format RPG Maker XP qui comprend également des ressources officielles. L’auteur demande de le créditer et interdit la redistribution de la collection. La notice ne détaille pas chaque personnage. L’attribution individuelle vient de Pokéngine.
-- **La planche de terrain d’Olga reste en attente.** Le tag `FRLG` de la fiche concerne la variante du personnage. Il ne prouve ni une refonte 4G ni un simple agrandissement. Écarter toute planche 3G, y compris agrandie. La [variante Let’s Go d’Olga](https://pokengine.org/trainers/01jjl6on/Lorelei) ne documente qu’un portrait de face.
 - Pour chaque candidate, contrôler les quatre directions, les poses de marche et la hauteur comparée aux PNJ de Noir. Le format RPGM seul ne garantit pas la compatibilité avec les planches de Kenon.
 
 ## Combat

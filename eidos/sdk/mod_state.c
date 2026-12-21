@@ -2425,6 +2425,11 @@ int bw_lua_show_reward(const char *data, size_t size)
     return 1;
 }
 
+int bw_lua_cave_zone(void)
+{
+    return g_battle_main ? -1 : (int)state_zone();
+}
+
 int bw_lua_field_ready(void)
 {
     return scene_field() != NULL;

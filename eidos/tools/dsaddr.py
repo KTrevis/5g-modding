@@ -1916,8 +1916,12 @@ def main(argv=None) -> int:
                 source = "extern void eidos_stair_draw(void *, int *, int *, int *);\n" + source
                 source = "extern void eidos_orbit_draw(void *, int *, int *);\n" + source
             if spath.endswith("/ov021/fldmmdl_draw.c"):
+                source = _need(source, "dir = FLDMMDL_GetDirDisp(mmdl);",
+                               "dir = bw_input_draw_facing(FLDMMDL_GetObjId(mmdl), FLDMMDL_GetDirDisp(mmdl));")
+                source = "extern unsigned bw_input_draw_facing(unsigned, unsigned);\n" + source
                 line = "u32 dirDisp = FLDMMDL_GetDirDisp(mmdl);"
                 source = _need(source, line, line + """
+    dirDisp = bw_input_draw_facing(FLDMMDL_GetObjId(mmdl), dirDisp);
     int lateral = eidos_orbit_facing(mmdl);
     if (lateral)
         return FLDMMDL_MOVE_GetRelativeDirCode(lateral > 0 ? 3 : 2, 0);""")

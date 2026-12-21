@@ -565,8 +565,9 @@ BW_PORT_STATIC_ASSERT(battle_end_size, sizeof(BwPortBattleEndCtx) ==
 #define BW_PORT_RESULT_LOSS   0u
 #define BW_PORT_RESULT_WIN    1u
 #define BW_PORT_RESULT_DRAW   2u
-#define BW_PORT_RESULT_CAUGHT 3u
-#define BW_PORT_RESULT_FLED   4u
+#define BW_PORT_RESULT_FLED   3u
+#define BW_PORT_RESULT_FOE_FLED 4u
+#define BW_PORT_RESULT_CAUGHT 5u
 
 /* The poke id the game uses for "no Pokemon". */
 #define BW_PORT_POKE_ID_NONE  0x1Fu
@@ -891,17 +892,8 @@ static void fill_setup_trainer_ids(u16 *out, const BwPortSetup *setup)
     }
 }
 
-/*
- * The battle's result, translated into the port's own outcome codes
- * (sdk/mod_api.h, BW_OUTCOME_*).  The game writes its result into the
- * setup: 0 a loss, 1 a win, 2 a battle that ended without a winner, 3 a
- * catch and 4 a wild battle the player left without catching it (the
- * port's own survey, progress/PAYLOAD_SURVEY.md, reads the word at +0x8C
- * as "0 loss, 1 win, 2 draw, 3 caught", and the game adds a trainer
- * record for the wild battle of code 4).  The port's codes name the win
- * first, so the two are translated here; a result the port does not know
- * reads 0, which is the port's win.
- */
+/* Translate BTL_MAIN_JudgeResult (game/arm9/btl_setup_types.h) to the
+ * public SDK codes. Both escape directions share one SDK outcome. */
 static u8 battle_outcome_of(u32 result)
 {
     switch (result) {
@@ -914,6 +906,7 @@ static u8 battle_outcome_of(u32 result)
     case BW_PORT_RESULT_CAUGHT:
         return (u8)BW_OUTCOME_CAUGHT;
     case BW_PORT_RESULT_FLED:
+    case BW_PORT_RESULT_FOE_FLED:
         return (u8)BW_OUTCOME_FLED;
     default:
         return (u8)BW_OUTCOME_WIN;

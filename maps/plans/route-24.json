@@ -1,4 +1,5 @@
 {
+  "actor_sheets": {"109": "rocket-homme.png"},
   "zone": 468,
   "chunks": [
     710,
@@ -6,7 +7,7 @@
     712,
     713
   ],
-  "surfable_water": true,
+  "surfable": true,
   "name": "Route 24",
   "south": 458,
   "props": [],

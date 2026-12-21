@@ -127,13 +127,15 @@ pub const PIPE: &str = "km_pipe";
 pub const LIFT: &str = "km_lift";
 pub const MALL: &str = "km_mall";
 pub const GRAVES: &str = "km_graves";
+pub const ICE: &str = "km_ice";
+pub const FROST: &str = "km_frost";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const POOL: &str = "km_pool";
 
 // Shared UV layout for the four indexed League sheets (see mesh/league.rs).
 pub fn league_sheet(id: &str) -> Option<&'static [u8]> {
     Some(match id {
-        "km_ice" => include_bytes!("league/ice.png"),
+        "km_lg_ice" => include_bytes!("league/ice.png"),
         "km_dojo" => include_bytes!("league/dojo.png"),
         "km_ghost" => include_bytes!("league/ghost.png"),
         "km_dragon" => include_bytes!("league/dragon.png"),
@@ -153,7 +155,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
 
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, PANELS | POOL | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
+        || matches!(id, PANELS | POOL | ICE | FROST | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -198,12 +200,94 @@ impl Pack {
             MALL => self.mall(),
             LIFT => self.lift(),
             POOL => self.pool(),
+            ICE => self.ice(),
+            FROST => self.frost(),
             CAVE_SAND => self.cave_sand(),
             GRAVES => self.graves(),
             PIPE => self.pipe(),
             _ => unreachable!(),
         }
         Ok(())
+    }
+
+    // Four tiles per side. Keep the snow grain sparse and break up the
+    // polished areas with short, stepped reflections rather than full stripes.
+    fn frost(&mut self) {
+        let mut pixels = [0; 4096];
+        for (i, p) in pixels.iter_mut().enumerate() {
+            let (x, y) = (i % 64, i / 64);
+            let d = (x + y + y / 2) % 32;
+            let hash = (i as u32 + 17).wrapping_mul(0x9e3779b9);
+            let speck = (hash ^ (hash >> 11)).wrapping_mul(0x85ebca6b) >> 24;
+            let sheen = ((x + 2 * y) / 8 + (x + y) / 16) % 4;
+            *p = match (d, sheen, speck) {
+                (_, _, 0..=2) => 1,
+                (_, _, 253..=255) => 7,
+                (5..=7 | 11, 0 | 1, _) => 6,
+                (4 | 8..=10, 0 | 1, _) => 5,
+                (_, _, 3..=45) => 3,
+                _ => 4,
+            };
+        }
+        for (x, y) in [(7, 21), (48, 9), (33, 54)] {
+            let i = y * 64 + x;
+            for k in [i - 64, i + 64, i - 1, i + 1] {
+                pixels[k] = 8;
+            }
+            pixels[i] = 11;
+        }
+        self.pal16(
+            FROST,
+            pixels,
+            [
+                0x39749c, 0x528db5, 0x599bc3, 0x67a8ce, 0x71b2d5, 0x7dbfdf, 0x8bcde9, 0x97d4ed,
+                0xa5dbf1, 0xbce9fa, 0xceefff, 0xe9ffff, 0x467599, 0x5184aa, 0x527999, 0x427391,
+            ],
+        );
+    }
+
+    // Top half: fluted ice, with a snow cornice and tapering icicles.
+    // Lower left: the cap. Lower right: eight shaded crystal facets.
+    fn ice(&mut self) {
+        let mut pixels = [0; 4096];
+        for (i, p) in pixels.iter_mut().enumerate() {
+            let (x, y) = (i % 64, i / 64);
+            if y < 32 {
+                let col = x / 8;
+                let u = (x + y / 12) % 8;
+                let lip = [5, 6, 6, 7, 6, 5, 5, 4][x % 8] + col % 3;
+                let length: usize = [18, 8, 13, 16, 9, 19, 12, 14][col];
+                let tip = lip + length.saturating_sub((x % 8).abs_diff(3) * 5);
+                *p = if y < 2 {
+                    15
+                } else if y < lip {
+                    13 + (x % 3 == 0) as u8
+                } else if y < tip {
+                    [8, 10, 14, 12, 10, 8, 7, 6][x % 8]
+                } else if y > 27 + u / 3 {
+                    2
+                } else {
+                    [4, 6, 8, 7, 6, 5, 3, 3][u] + (y < 18) as u8
+                };
+            } else if x < 32 {
+                *p = match (x * 17 + y * 11 + x * y) % 47 {
+                    0..=2 => 14,
+                    3..=6 => 11,
+                    _ => 12,
+                };
+            } else {
+                let facet = (x - 32) / 4;
+                *p = [9, 6, 4, 8, 14, 12, 10, 15][facet] - ((y - 32) / 10) as u8;
+            }
+        }
+        self.pal16(
+            ICE,
+            pixels,
+            [
+                0x173d67, 0x1e4c78, 0x245784, 0x276696, 0x307aa9, 0x358abb, 0x449fd0, 0x51afdb,
+                0x63c1e7, 0x76ceef, 0x87daf7, 0x9bdef4, 0xb2e6f7, 0xcbf2ff, 0xe0faff, 0xf7ffff,
+            ],
+        );
     }
 
     // Each 16x16 patch spans four tile centres. Bits run NW, NE, SW, SE.
@@ -337,7 +421,7 @@ impl Pack {
         self.pal16(MALL, pixels, colors);
     }
 
-    // One 64 × 64 Pal16 sheet. The upper half holds water, the walkway,
+    // One 64 × 64 Pal16 sheet. The upper right holds the walkway,
     // the tiled surround and its edges. The lower half holds wall panels.
     fn pool(&mut self) {
         let mut pixels = [0u8; 64 * 64];
@@ -346,26 +430,7 @@ impl Pack {
                 let grout = x % 8 == 0 || y % 8 == 0;
                 let highlight = x % 8 == 1 || y % 8 == 1;
                 pixels[y * 64 + x] = match (x, y) {
-                    (0..32, 0..32) => {
-                        // Two crossing, periodic wave fields. Narrow highlights
-                        // break up the refraction pattern over the pool floor.
-                        let u = x as f32 * std::f32::consts::TAU / 32.;
-                        let v = y as f32 * std::f32::consts::TAU / 32.;
-                        let a = (2. * u + (v * 3.).sin() + v).sin();
-                        let b = (3. * v + (u * 2.).cos() - u).sin();
-                        let light = (a + b).abs();
-                        if light < 0.015 {
-                            5
-                        } else if light < 0.105 {
-                            4
-                        } else if light < 0.31 {
-                            3
-                        } else if a > b {
-                            2
-                        } else {
-                            1
-                        }
-                    }
+                    (0..32, 0..32) => 0, // Water uses the animated native material.
                     (32..48, 0..16) => {
                         if y == 15 || x == 47 {
                             9

@@ -1,0 +1,25 @@
+# Home before the first Center: interior, town, X and Z beside Mom.
+0 = 430
+-1 = 428
+-2 = 10
+-3 = 6
+# Center interior = exterior zone
+439 = 434
+447 = 443
+453 = 452
+463 = 458
+492 = 473
+497 = 496
+510 = 509
+547 = 545
+596 = 575
+625 = 620
+727 = 726
+# Sevii Islands
+829 = 810
+833 = 811
+838 = 812
+846 = 813
+853 = 814
+858 = 815
+864 = 816

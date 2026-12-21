@@ -1,4 +1,5 @@
 {
+  "actor_sheets": {"135": "guide-arene.png"},
   "zone": 464,
   "chunks": [
     706
@@ -257,21 +258,21 @@
         9,
         6
       ],
-      "sprite": 73
+      "sprite": 194, "sheet": "ondine.png"
     },
     {
       "at": [
         4,
         7
       ],
-      "sprite": 48
+      "sprite": 15
     },
     {
       "at": [
         5,
         13
       ],
-      "sprite": 35
+      "sprite": 40
     }
   ]
 }

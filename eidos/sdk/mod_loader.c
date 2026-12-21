@@ -325,6 +325,8 @@ typedef struct BwModLoaderMod {
     char          lua_path[BW_MOD_LOADER_PATH_MAX];
     u64           lua_generation;
     char         *journal;
+    int           dark_zone_plus_one;
+    int           flow_zone_plus_one, flow[5];
     u32           choice_ticket;
     int           choice_result;
     char          root[BW_MOD_LOADER_PATH_MAX];   /* the mod's folder (v6: its memory layer) */
@@ -1117,6 +1119,39 @@ static void loader_services(BwModLoaderMod *m)
 #include "lua/actors.h"
 #include "input.h"
 
+extern int bw_lua_cave_zone(void);
+
+int bw_lua_water_current(int start, int out[5])
+{
+    for (u32 i = start; i < BW_MOD_LOADER_MAX; ++i) {
+        BwModLoaderMod *m = &g_mods[i];
+        if (!m->loaded || !m->flow_zone_plus_one) continue;
+        int zone = bw_lua_cave_zone();
+        if (zone < 0) continue;
+        if (m->flow_zone_plus_one != zone + 1) {
+            m->flow_zone_plus_one = 0;
+            continue;
+        }
+        memcpy(out, m->flow, sizeof m->flow);
+        return i + 1;
+    }
+    return 0;
+}
+
+int bw_lua_cave_darkness(void)
+{
+    int dark = 0;
+    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
+        BwModLoaderMod *m = &g_mods[i];
+        if (!m->loaded || !m->dark_zone_plus_one) continue;
+        int zone = bw_lua_cave_zone();
+        if (zone < 0) continue;
+        if (m->dark_zone_plus_one == zone + 1) dark = 1;
+        else m->dark_zone_plus_one = 0;
+    }
+    return dark;
+}
+
 const char *bw_lua_journal(u32 slot)
 {
     return slot < BW_MOD_LOADER_MAX ? g_mods[slot].journal : NULL;
@@ -1199,6 +1234,25 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_field_audio(id, (u16)r->args[0], (u16)r->args[1], (u16)r->args[2]);
         return r->result >= 0;
     }
+    case LUA_WATER_CURRENT: {
+        int zone = bw_lua_cave_zone();
+        if (zone < 0 || (u64)r->args[0] >= 32 || (u64)r->args[1] >= 32 ||
+            (u64)r->args[2] > 32 || (u64)r->args[3] > 255) return 0;
+        int x = r->args[0], z = r->args[1], w = r->args[2], h = r->args[3] & 63;
+        if (x + w > 32 || z + h > 32) return 0;
+        int flow[] = { x, z, w, h, r->args[3] >> 6 };
+        memcpy(m->flow, flow, sizeof flow);
+        m->flow_zone_plus_one = w && h ? zone + 1 : 0;
+        r->result = 1;
+        return 1;
+    }
+    case LUA_CAVE_DARKNESS: {
+        int zone = bw_lua_cave_zone();
+        if (zone < 0 || (u64)r->args[0] > 1) return 0;
+        m->dark_zone_plus_one = r->args[0] ? zone + 1 : 0;
+        r->result = 1;
+        return 1;
+    }
     case LUA_FIELD_READY: {
         extern int bw_lua_field_ready(void);
         r->result = bw_lua_field_ready();
@@ -1245,6 +1299,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         return 1;
     }
     case LUA_HOLD_DPAD:
+        if (r->args[1]) bw_input_spin_player();
         if (r->args[0]) bw_input_guide_dpad(r->args[0] - 1);
         else bw_input_hold_dpad();
         return 1;

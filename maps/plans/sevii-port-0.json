@@ -4,9 +4,9 @@
   "name": "Port - Cramois’Île",
   "spawn": [16, 10],
   "warps": [
-    {"at": [16, 7], "kind": "pad_up", "to": [760, 5]},
-    {"at": [15, 7], "kind": "pad_up", "to": [760, 6]},
-    {"at": [17, 7], "kind": "pad_up", "to": [760, 7]},
+    {"at": [16, 7], "kind": "pad_up", "to": [726, 6]},
+    {"at": [15, 7], "kind": "pad_up", "to": [726, 7]},
+    {"at": [17, 7], "kind": "pad_up", "to": [726, 8]},
     {"at": [16, 14], "kind": "pad_down", "to": [828, 0]}
   ],
   "props": [

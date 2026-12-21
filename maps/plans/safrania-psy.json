@@ -8,7 +8,7 @@
     {"at": [6, 10], "width": 3, "kind": "exit", "to": [473, 9]}
   ],
   "npcs": [
-    {"at": [4, 7], "sprite": 35}
+    {"at": [4, 7], "sprite": 183}
   ],
   "props": [
     {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},

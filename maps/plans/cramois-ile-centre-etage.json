@@ -4,7 +4,7 @@
   "name": "Cramois’Île – Communication",
   "spawn": [12, 4],
   "warps": [
-    {"at": [11, 3], "kind": "down", "to": [770, 1]}
+    {"at": [11, 3], "kind": "down", "to": [727, 1]}
   ],
   "props": [
     {"model": 32772, "at": [11, 3.5], "bounds": [10, 3, 2, 1], "rotation": 180},

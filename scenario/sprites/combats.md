@@ -43,7 +43,7 @@ La colonne « Décl. » compte les objets qui déclarent directement `OPP_*`. Le
 | 31 | `COOLTRAINER_M` | CooltrainerMPic | 6 | 24 `ACE_TRAINER_M` | 28 | 49/50 | Même classe |  |
 | 32 | `COOLTRAINER_F` | CooltrainerFPic | 4 | 25 `ACE_TRAINER_F` | 36 | 49/50 | Même classe |  |
 | 33 | `BRUNO` | BrunoPic | 1 | 112 `ELITE_FOUR_BRUNO` | 418 | — | Même personne |  |
-| 34 | `BROCK` | BrockPic | 1 | 98 `LEADER_BROCK` | 253 | — | Même personne |  |
+| 34 | `BROCK` | BrockPic | 1 | 98 `LEADER_BROCK` | 253 | 104 | Même personne | Portrait HGSS fourni |
 | 35 | `MISTY` | MistyPic | 1 | 103 `LEADER_MISTY` | 254 | — | Même personne |  |
 | 36 | `LT_SURGE` | LtSurgePic | 1 | 104 `LEADER_LT_SURGE` | 255 | — | Même personne |  |
 | 37 | `ERIKA` | ErikaPic | 1 | 105 `LEADER_ERIKA` | 256 | — | Même personne |  |

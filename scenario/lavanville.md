@@ -30,6 +30,16 @@ Les numéros ci-dessous suivent les noms des cartes 1G. Le rez-de-chaussée corr
 
 **Contrôles 5G** — Le [projet](../maps/README.md) situe la Tour en 502–508 et le refuge en 498. Vérifier le retour après avoir battu le rival sans Scope, les soins à chaque nouvelle entrée sur le tapis, la défaite devant l’escalier et le rechargement après chaque sbire. Tester le garde de la Sylphe entre le sauvetage et la réception de la flûte.
 
+## Sixième vague dans Eidos
+
+- L’[entrée et le rival](tour-entree.md), les [exorcistes et les soins](tour-etages.md) et le [sauvetage](tour-fuji.md) ont leurs propres modules. Les textes anglais ont été adaptés pour le mod.
+- Le [module du Scope](../mods/kanto/tower_scope.lua) vérifie la présence de l’objet 639 dans le sac. Le drapeau du repaire ne suffit pas. Du 3F au 7F, les cinq premiers pas après l’arrivée sont sûrs. Les probabilités et niveaux sont adaptés aux cartes du mod. Les rencontres scriptées utilisent les combats sauvages d’Eidos et ne consultent pas le Repousse. Sur les quatre cases purifiées, aucune rencontre ne démarre.
+- Sans Scope, un message remplace le combat contre un spectre inconnu. Avec le Scope, le joueur peut rencontrer Fantominus, Spectrum et Osselait. Le script donne la priorité aux dresseurs et au gardien de l’escalier.
+- En 507, arriver en (11, 18) déclenche la scène. Sans Scope ou après une fuite, le joueur recule en (11, 17). Le combat contre Ossatueur niveau 30 bloque la capture par `catch.attempt`. Seule la victoire pose `beatGhostMarowak` et ouvre la case (12, 18) vers le 7F. Aucun contournement par la Poké Poupée.
+- Si une défaite aux étages 2F à 7F ramène le joueur dans la maison de Noir, le mod attend la fin de la scène native avant de rejoindre le Centre de Lavanville. Les autres points de reprise restent inchangés.
+- À Safrania, le garde quitte (32, 48) pour (33, 48) dès le sauvetage. La porte en (32, 47) devient accessible sans la flûte. La Poké Flûte est un duplicata de la Flûte Azur (455) avec le nouvel identifiant 644.
+- [Tests du Scope](../mods/kanto/tests/tower_scope.lua) — Sac, capture, fuite, résultats du duel, persistance, garde et tapis. Les captures Eidos utilisent des copies temporaires, des départs séparés et des combats accélérés. Le tirage des deux rencontres ordinaires est forcé pour la vidéo. La fuite et le refus de capture sont vérifiés en Lua uniquement.
+
 ## Fiches de référence 1G
 
 [LavenderCuboneHouse](cartes/LavenderCuboneHouse.md) · [LavenderMart](cartes/LavenderMart.md) · [LavenderPokecenter](cartes/LavenderPokecenter.md) · [LavenderTown](cartes/LavenderTown.md) · [MrFujisHouse](cartes/MrFujisHouse.md) · [NameRatersHouse](cartes/NameRatersHouse.md) · [PokemonTower1F](cartes/PokemonTower1F.md) · [PokemonTower2F](cartes/PokemonTower2F.md) · [PokemonTower3F](cartes/PokemonTower3F.md) · [PokemonTower4F](cartes/PokemonTower4F.md) · [PokemonTower5F](cartes/PokemonTower5F.md) · [PokemonTower6F](cartes/PokemonTower6F.md) · [PokemonTower7F](cartes/PokemonTower7F.md)

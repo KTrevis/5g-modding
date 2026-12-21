@@ -4,7 +4,7 @@
   "name": "Maison de Cramois’Île",
   "spawn": [7, 9],
   "warps": [
-    {"at": [5, 10], "width": 3, "kind": "exit", "to": [760, 4]}
+    {"at": [5, 10], "width": 3, "kind": "exit", "to": [726, 5]}
   ],
   "props": [
     {"model": 32769, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1], "passable": true},

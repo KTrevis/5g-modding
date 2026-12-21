@@ -1,4 +1,5 @@
 {
+  "actor_sheets": {"109": "rocket-homme.png", "112": "rocket-femme.png"},
   "zone": 484,
   "chunks": [736, 750],
   "name": "Sylphe SARL – 3e étage",

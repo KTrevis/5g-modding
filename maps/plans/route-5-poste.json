@@ -1,6 +1,6 @@
 {
   "zone": 795,
-  "chunks": [1548],
+  "chunks": [2254],
   "name": "Poste de la Route 5",
   "spawn": [7, 9],
   "room": {"bounds": [2, 3, 11, 8], "floor": "km212_038", "wall": "km217_043", "rug": [6, 4, 3, 6], "carpet": "km217_045"},

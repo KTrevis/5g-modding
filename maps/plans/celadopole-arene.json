@@ -2,6 +2,7 @@
   "zone": 576,
   "chunks": [972],
   "name": "Arène de Céladopole",
+  "actor_sheets": {"142": "erika.png"},
   "warps": [
     {"at": [7, 20], "kind": "exit", "to": [575, 0], "width": 3}
   ],

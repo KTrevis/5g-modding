@@ -68,8 +68,22 @@ int main(void)
     BW_CHECK_EQ("a refused table is not there",
                 (long)bw_mod_table_exists("modA", "bad"), 0);
 
+    BW_CHECK_EQ("no Center overrides", bw_center_destination(439), 0);
+    write_file("tbl_centers.txt", "0 = 430\n-1 = 428\n-2 = 10\n-3 = 6\n439 = 434\n447 = 443\n448 = -1\ndefault = 439\n");
+    BW_CHECK_EQ("load Centers", bw_mod_table_load("modA", "pokemon_centers", "tbl_centers.txt", "A"), 0);
+    BW_CHECK_EQ("fallback interior", bw_center_destination(0), 430);
+    BW_CHECK_EQ("home exterior", bw_center_destination(-1), 428);
+    BW_CHECK_EQ("home X", bw_center_destination(-2), 10);
+    BW_CHECK_EQ("home Z", bw_center_destination(-3), 6);
+    BW_CHECK_EQ("home is not a Center", bw_center_destination(430), 0);
+    BW_CHECK_EQ("registered exterior", bw_center_destination(447), 443);
+    BW_CHECK_EQ("ignore invalid exterior", bw_center_destination(448), 0);
+    BW_CHECK_EQ("unknown zones do not become Centers", bw_center_destination(450), 0);
+    remove("tbl_centers.txt");
+
     printf("reset\n");
     bw_mod_table_reset();
+    BW_CHECK_EQ("reset removes Centers", bw_center_destination(439), 0);
     BW_CHECK_EQ("the reset drops every table",
                 (long)bw_mod_table_exists("modA", "caps"), 0);
 

@@ -1,0 +1,204 @@
+-- Depuis la racine, lua mods/kanto/tests/pewter.lua
+package.path = "mods/kanto/?.lua;" .. package.path
+local hooks, entries, bag, state = {}, {}, {}, {}
+local zone, saved, actors, pos, collision = 440, "", {}, {}, {}
+local battle, outcome, whiteouts, badge, awards, rejectBadge = nil, 0, 0, 0, 0, false
+local tick, interact
+local function emit(event, data)
+    for _, fn in ipairs(hooks[event] or {}) do fn(data) end
+end
+local function yes() return true end
+function bag:Count(id) return self[id] or 0 end
+function bag:Add(id)
+    assert(id)
+    if self.full then return false end
+    self[id] = self:Count(id) + 1
+    return true
+end
+local teams = {
+    ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{50,11}, {27,11}},
+    ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
+}
+local starts = {}
+local function move(dx, dz)
+    return function(n) return {dx * n, dz * n} end
+end
+local function spawn(spec)
+    if spec.id == "gym-guide" then assert(spec.sprite == 135) end
+    assert(spec.zone == zone and not actors[spec.id])
+    local actor = {object = 0x8000, x = spec.x, z = spec.z}
+    for _, other in pairs(actors) do actor.object = math.max(actor.object, other.object + 1) end
+    actors[spec.id] = actor
+    function actor:Play(steps)
+        for _, step in ipairs(steps) do self.x, self.z = self.x + step[1], self.z + step[2] end
+        assert(self.x == 38 and self.z == 44)
+    end
+    function actor:Teleport(x, z) self.x, self.z = x, z end
+    function actor:Face(dir) self.dir = dir end
+    function actor:Inspect() return self end
+    function actor:IsValid() return actors[spec.id] == self end
+    function actor:Despawn() actors[spec.id] = nil return true end
+    return actor
+end
+Mod = {
+    Session = state, DeferReload = function() end,
+    Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
+    On = function(name, fn)
+        hooks[name] = hooks[name] or {}
+        table.insert(hooks[name], fn)
+    end,
+    Game = {
+        Move = {left = move(-1,0), right = move(1,0), up = move(0,-1), down = move(0,1),
+            sequence = function(steps) return steps end},
+        Zone = function() return zone end, FieldReady = yes, SetPokedexRegions = yes,
+        GetInventory = function() return bag end,
+        GetPlayer = function() return {name = "Ash", position = {x = pos.x, z = pos.z}} end,
+        HoldDirections = function(dir)
+            if dir == 0 then pos.z = pos.z - 1 elseif dir == 1 then pos.z = pos.z + 1
+            elseif dir == 2 then pos.x = pos.x - 1 elseif dir == 3 then pos.x = pos.x + 1 end
+        end,
+        OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
+        SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
+        SetTileBlocked = function(x, z, value) assert(zone == 443 and x == 63) collision[z] = value return true end,
+        PartyCount = function() return 1 end,
+        ShowMessage = function(line) assert(#line > 0) return true end,
+        ShowReward = function(id) assert(id == 628 and state.gotTM34) return true end,
+        BadgeHas = function(id) assert(id == 0) return badge end,
+        BadgeSet = function(id)
+            assert(id == 0 and badge == 0)
+            if rejectBadge then return -1 end
+            badge, awards = 1, awards + 1
+            return 0
+        end,
+        Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
+        OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
+        StartTrainerDuel = function(row, name, class)
+            local key = name
+            if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
+            if name == "Brock" then
+                assert(row == 11 and class == 104)
+            else
+                assert(row == ({26,33,34})[#teams[key]])
+            end
+            starts[key] = (starts[key] or 0) + 1
+            for index, mon in ipairs(teams[key]) do
+                local e = {trainer_id = row, index = index - 1}
+                emit("battle.trainer_mon", e)
+                assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
+                if name == "Brock" and index == 2 then assert(e.move3 == 117) end
+            end
+            battle = row
+            return true
+        end,
+    },
+}
+Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+    interact, tick = talk, update
+end, {
+    playerIdle = yes,
+    position = function() return nil end,
+    sight = function(id, range, dir)
+        assert(zone == 446 and id == 1 and range == 5 and dir == 3)
+        if pos.x > 5 and pos.x <= 10 then return pos.x - 5 end
+    end,
+})
+dofile("mods/kanto/main.lua")
+local function finish()
+    for _ = 1, 150 do
+        tick()
+        if battle then
+            emit("battle.end", {trainer_id = {battle}, outcome = outcome})
+            battle = nil
+        end
+        if not Mod.Quest().active() then return end
+    end
+    error("Scene stalled")
+end
+local function enter(id)
+    zone, actors = id, {}
+    emit("route.change", {zone = id})
+    if entries[id] then assert(entries[id]() ~= false) end
+    finish()
+end
+local function reload()
+    emit("save.begin")
+    emit("game.new")
+    emit("save.load")
+    enter(zone)
+end
+local function talk(id)
+    assert(interact({zone = zone, object_id = id}))
+    finish()
+end
+local function step(x, z)
+    pos = {x = x, z = z}
+    emit("player.step", {zone = zone, x = x, z = z})
+    finish()
+end
+
+enter(440)
+assert(interact({zone = zone, x = 41, z = 153}))
+finish()
+enter(442)
+bag.full = true
+talk(actors.forestBall.object)
+assert(not state.forestBall and actors.forestBall)
+bag.full = false
+for _, flag in ipairs({"forestBall", "forestPotion", "forestAntidote"}) do
+    talk(actors[flag].object)
+    assert(state[flag] and not actors[flag])
+end
+assert(bag[4] == 1 and bag[17] == 1 and bag[18] == 1)
+step(43,57)
+assert(not starts["Scout2"])
+outcome = 1
+step(44,57)
+assert(whiteouts == 1 and not state.beatBugCatcher1)
+outcome = 0
+step(45,57)
+step(46,57)
+assert(starts["Scout2"] == 2 and state.beatBugCatcher1)
+step(44,41)
+step(10,34)
+assert(state.beatBugCatcher2 and not state.beatBugCatcher3)
+step(11,34)
+reload()
+assert(state.beatBugCatcher3 and not actors.forestBall and not actors.forestPotion and not actors.forestAntidote)
+talk(actors.beatBugCatcher3.object)
+assert(starts["Scout1"] == 1)
+
+enter(443)
+assert(collision[46] and collision[47] and actors["pewter-guide"])
+for z = 46, 47 do
+    step(61,z)
+    step(62,z)
+    assert(pos.x == 37 and pos.z == 44)
+end
+enter(446)
+outcome = 1
+step(8,13)
+step(8,12)
+assert(starts["Jr. Trainer"] == 1 and not state.beatPewterTrainer)
+talk(0)
+assert(not state.beatBrock and badge == 0 and whiteouts == 3)
+outcome, bag.full, rejectBadge = 0, true, true
+talk(0)
+assert(state.beatBrock and state.beatPewterTrainer and not state.gotTM34)
+rejectBadge = false
+talk(0)
+assert(awards == 1 and badge == 1 and not state.gotTM34)
+reload()
+enter(443)
+assert(not collision[46] and not collision[47] and not actors["pewter-guide"])
+enter(446)
+talk(1)
+assert(starts["Jr. Trainer"] == 1)
+bag.full = false
+talk(0)
+reload()
+talk(0)
+assert(starts["Brock"] == 2 and awards == 1 and state.gotTM34 and bag[628] == 1)
+local other = {trainer_id = 11, index = 0}
+emit("battle.trainer_mon", other)
+assert(not other.species)
+print("Viridian Forest and Pewter Gym OK")

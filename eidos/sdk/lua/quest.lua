@@ -104,7 +104,7 @@ return function()
 
     function Q.active() return scene and scene.name end
 
-    local function pause(label, dir, interactive)
+    local function pause(label, dir, interactive, spin)
         assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
         if scene.label ~= label then scene.label, scene.elapsed = label, 0 end
         scene.elapsed = scene.elapsed + 1
@@ -114,7 +114,8 @@ return function()
             print(reason)
         end
         -- Choice, starter and combat menus own their directional input.
-        if not interactive or label == "message" then G.HoldDirections(dir) end
+        if spin then field.spin(dir)
+        elseif not interactive or label == "message" then G.HoldDirections(dir) end
         coroutine.yield()
     end
 
@@ -343,7 +344,7 @@ return function()
         return x, z
     end
 
-    function player:walkTo(x, z)
+    local function travel(self, x, z, spin)
         local pos, why = self:position()
         if not pos then return false, why end
         x, z = destination(x, z, pos)
@@ -351,7 +352,7 @@ return function()
         local stalled = 0
         while pos.x ~= x or pos.z ~= z do
             local dir = pos.z ~= z and (pos.z > z and 0 or 1) or (pos.x > x and 2 or 3)
-            pause("walk to " .. x .. "," .. z, dir)
+            pause("walk to " .. x .. "," .. z, dir, false, spin)
             local last = pos
             pos, why = self:position()
             if not pos then return false, why end
@@ -359,9 +360,12 @@ return function()
             if stalled >= 90 then G.HoldDirections() return false, "blocked" end
         end
         G.HoldDirections()
-        while not field.playerIdle() do pause("finish step") end
+        while not field.playerIdle() do pause("finish step", nil, false, spin) end
         return true
     end
+
+    function player:walkTo(x, z) return travel(self, x, z, false) end
+    function player:spinTo(x, z) return travel(self, x, z, true) end
 
     local function npcRef(zone, id)
         local npc = {zone = zone, id = id}
@@ -426,7 +430,7 @@ return function()
         if maps[zone] then return maps[zone] end
         local map = {actors = {}, entries = {}, steps = {}}
         function map:npc(id)
-            assert(math.type(id) == "integer" and id >= 0 and id <= 32767, "invalid NPC")
+            assert(math.type(id) == "integer" and id >= 0 and id <= 65535, "invalid NPC")
             self.actors[id] = self.actors[id] or npcRef(zone, id)
             return self.actors[id]
         end
@@ -618,6 +622,7 @@ return function()
             end
         end
         setPhase(d, "REWARDED")
+        if d.onGranted then d.onGranted() end
         lines(d.granted)
         show(r)
         lines(d.after)

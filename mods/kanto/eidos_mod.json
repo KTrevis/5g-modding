@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "state": "kanto-lab",
   "api": 7,
-  "limit.items": 627,
+  "tables": ["pokemon_centers centers.txt"],
+  "limit.items": 664,
   "lua": "main.lua"
 }

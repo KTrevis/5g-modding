@@ -2,6 +2,12 @@
 
 ## Tentative de Ligue
 
+Dans le mod, le [hall du Plateau Indigo](plateau-indigo.md) propose les soins et la boutique. Après une défaite, le joueur y retrouve son équipe soignée et conserve ses badges et son éventuel titre. Une nouvelle inscription reprend au premier combat.
+
+Les [salles du Conseil](conseil.md) utilisent les étapes 1 à 4. La reprise devant Agatha à l’étape 3 a été vérifiée dans Eidos sur une copie de profil.
+
+La [salle du Maître](maitre.md) utilise l’étape 5 pour le combat et l’étape 6 pour l’escorte vers le Panthéon. Une défaite ramène au hall sans retirer un titre déjà acquis.
+
 Après la [Route Victoire](route-victoire.md), le hall propose soins et achats. À son chargement, `scripts/IndigoPlateauLobby.asm` teste puis efface `BIT_STARTED_ELITE_4`. Une tentative commencée entraîne la réinitialisation des événements du Conseil. Conserver les badges et l'accès au plateau indépendamment de cette série.
 
 Les équipes figurent dans `data/trainers/parties.asm`. Chaque salle a un script et un fichier anglais de même nom sous `text/`.
@@ -20,6 +26,8 @@ Les équipes figurent dans `data/trainers/parties.asm`. Chaque salle a un script
 - Le professeur entre, félicite le joueur, s'adresse au rival et conduit le joueur au Panthéon. Voir `text/ChampionsRoom.asm` → [`_ChampionsRoomOakCongratulatesPlayerText`](cartes/ChampionsRoom.md#championsroomoakcongratulatesplayertext), [`_ChampionsRoomOakDisappointedWithRivalText`](cartes/ChampionsRoom.md#championsroomoakdisappointedwithrivaltext) et [`_ChampionsRoomOakComeWithMeText`](cartes/ChampionsRoom.md#championsroomoakcomewithmetext).
 
 ## Fin et reprise
+
+Dans le mod, le [Panthéon](pantheon.md) distingue la tentative en cours (`leagueStage`) du titre permanent (`leagueChampion`). Au rechargement, le marqueur `leagueReturn` confirme la sauvegarde de fin et déclenche le retour à Bourg Palette.
 
 Dans `scripts/HallOfFame.asm`, le joueur avance de cinq cases et se tourne vers le professeur. Suivre `HallOfFameOakCongratulationsScript` et `text/HallOfFame.asm` → [`_HallOfFameOakText`](cartes/HallOfFame.md#halloffameoaktext).
 

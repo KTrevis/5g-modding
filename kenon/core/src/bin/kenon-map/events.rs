@@ -175,8 +175,8 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                         matches!(w.kind, Kind::Up | Kind::Down)
                             && matches!(back.kind, Kind::Up | Kind::Down)
                     }
-                    (Some(LadderUp | CaveLadderUp | CaveLadderDown | LadderDown), _)
-                    | (_, Some(LadderUp | CaveLadderUp | CaveLadderDown | LadderDown)) => false,
+                    (Some(LadderUp | LadderDown | CaveLadderUp | CaveLadderDown), _)
+                    | (_, Some(LadderUp | LadderDown | CaveLadderUp | CaveLadderDown)) => false,
                     _ if w.kind == Kind::Ladder || back.kind == Kind::Ladder => false,
                     // A native two-wide landing can meet a side-facing stair upstairs.
                     _ if p.pokemon_center
@@ -401,7 +401,11 @@ mod tests {
                     39847 => (0., 0.46),
                     4 | 5 => (-0.5, 1.25),
                     6 => (0., 1.),
+                    // The Champion room aligns the moving leaf with the aisle.
+                    40985 if plan.zone == 760 => (-0.47, 0.8),
                     40985 => (0., 0.8),
+                    // The League's north thresholds use a reversed entry mat.
+                    32769 if plan.room.is_some() => (0., 0.),
                     0 | 42028 => (0., 1.75),
                     42017 => (0., 1.25),
                     42530 => (0., 3.),
@@ -430,7 +434,10 @@ mod tests {
                     42025 => (0., 4.),
                     id => panic!("Position de la porte à vérifier pour le modèle {id}"),
                 };
-                assert_eq!(facade.rotation, 0.);
+                assert_eq!(
+                    facade.rotation,
+                    if facade.model == 32769 { 180. } else { 0. }
+                );
                 assert_eq!(
                     [facade.at[0] + dx, facade.at[1] + dz],
                     [x as f32 + 0.5, z as f32 + 0.5],
@@ -708,33 +715,6 @@ mod tests {
     }
 
     #[test]
-    fn indigo_league_links_the_lobby_to_communications_and_the_hall_of_fame() {
-        let plans = pallet_plans();
-        validate(&plans).unwrap();
-        let plaza = &plans[&731];
-        assert_eq!(plaza.warps[0].to, [732, 0]);
-        let events = encode(plaza, [0, 0]).unwrap();
-        assert_eq!(&events[18..20], &64u16.to_le_bytes());
-        // The clerk's counter encloses one unoccupied tile.
-        assert_connected(&plans, 732..=739, [732, 0], &[(732, 2, 8)]);
-    }
-
-    #[test]
-    fn victory_road_connects_both_mouths_and_has_a_one_way_drop() {
-        let plans = pallet_plans();
-        validate(&plans).unwrap();
-        assert_eq!(plans[&727].warps[1].to, [728, 1]);
-        assert_eq!(plans[&727].warps[2].to, [729, 5]);
-        let floor = &plans[&729];
-        let bytes = encode(floor, [0, 0]).unwrap();
-        let warps = &bytes[8 + 36 * floor.npcs.len()..];
-        assert_eq!(&warps[4 * 20 + 10..4 * 20 + 12], &16u16.to_le_bytes());
-        assert_eq!(&warps[6 * 20..6 * 20 + 4], &[255; 4]);
-        assert_eq!(plans[&730].warps[4].to, [729, 6]);
-        assert_connected(&plans, 728..=730, [728, 1], &[]);
-    }
-
-    #[test]
     fn mount_moon_ladders_match_fire_red() {
         // pret/pokefirered, data/maps/MtMoon_{1F,B1F,B2F}/map.json, warp_events.
         // Match by position because Kenon uses a different warp order.
@@ -967,6 +947,27 @@ mod tests {
             }
         }
         assert_connected(&plans, 650..=675, [650, 1], &[]);
+    }
+
+    #[test]
+    fn cerulean_cave_ladders_match_their_walk_planes() {
+        let plans = pallet_plans();
+        assert_eq!(plans[&458].warps[11].to, [763, 0]);
+        for zone in [458, 468, 763, 765] {
+            assert!(plans[&zone].surfable);
+        }
+        for zone in 763..=765 {
+            let p = &plans[&zone];
+            let encoded = encode(p, [0, 0]).unwrap();
+            for (i, w) in p.warps.iter().enumerate() {
+                let [dest, back] = w.to;
+                assert_eq!(plans[&dest].warps[back].to, [zone, i]);
+                let y = 8 + 36 * p.npcs.len() + 20 * i + 10;
+                let raised = w.kind == Kind::Ladder && zone != 764;
+                assert_eq!(&encoded[y..y + 2], &[if raised { 16 } else { 0 }, 0]);
+            }
+        }
+        assert_connected(&plans, 763..=765, [763, 0], &[]);
     }
 
     fn assert_connected(

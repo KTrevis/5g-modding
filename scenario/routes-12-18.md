@@ -11,6 +11,13 @@ La Poké Flûte obtenue chez M. Fuji sert sur les deux routes. Dans `engine/item
 
 Dans `scripts/Route12.asm` et `scripts/Route16.asm`, le script masque le sprite avant le combat de niveau 30. Le retour après capture évite le message de départ. Le chemin de défaite réinitialise le script avant de poser l'état de fin. Vérifier séparément la visibilité du sprite après défaite et après fuite.
 
+### Huitième vague dans Eidos
+
+- [Réveil](../mods/kanto/fuchsia.lua) sur la Route 12 en (268, 258) et sur la Route 16 en (53, 203). Sur le ponton, Ronflex occupe les colonnes 268 et 269 et les rangées 257 et 258. Les quatre cases déclenchent la même interaction et se libèrent ensemble. Sur la Route 16, les buissons limitent le passage à une case. Sans la flûte, sans équipe ou en cas de refus, le passage reste fermé.
+- Une victoire, une capture ou une fuite libère seulement la route concernée. Après une défaite, le retour sur la carte rétablit Ronflex. Les deux états persistent séparément. La flûte reste dans le sac.
+- [Tests Lua](../mods/kanto/tests/fuchsia.lua) des issues et du rechargement. Les captures Eidos montrent les deux victoires dans des parties de test indépendantes.
+- Détails du parcours par les [pontons](pontons.md) ou par la [Piste Cyclable](piste.md).
+
 ## Est par les pontons
 
 - Rejoindre la Route 12 depuis Lavanville ou la Route 11. Le poste propose la CT39 (`scripts/Route12Gate2F.asm`). La maison du pêcheur propose la Méga Canne (`scripts/Route12SuperRodHouse.asm`).

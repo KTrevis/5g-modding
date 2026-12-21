@@ -1,4 +1,5 @@
 {
+  "actor_sheets": {"112": "rocket-femme.png", "109": "rocket-homme.png"},
   "zone": 588,
   "chunks": [987],
   "name": "Repaire Rocket – SS3",

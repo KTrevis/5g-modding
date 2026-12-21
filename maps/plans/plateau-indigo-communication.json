@@ -1,10 +1,10 @@
 {
-  "zone": 733,
-  "chunks": [1388],
+  "zone": 762,
+  "chunks": [1570],
   "name": "Ligue Pokémon - Communication",
   "spawn": [5, 9],
   "warps": [
-    {"at": [4, 9], "kind": "down", "to": [732, 2], "width": 1}
+    {"at": [4, 9], "kind": "down", "to": [755, 2], "width": 1}
   ],
   "props": [
     {"model": 32772, "at": [4.0, 9.5], "bounds": [3, 9, 2, 1], "rotation": 180},

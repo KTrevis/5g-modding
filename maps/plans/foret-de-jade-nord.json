@@ -1,6 +1,6 @@
 {
   "zone": 794,
-  "chunks": [1547],
+  "chunks": [2253],
   "name": "Forêt de Jade - Porte nord",
   "spawn": [7, 9],
   "room": {"bounds": [2, 3, 11, 8], "floor": "km212_038", "wall": "km217_043", "rug": [6, 4, 3, 6], "carpet": "km217_045"},

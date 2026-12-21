@@ -1,0 +1,13 @@
+1 = Blue
+3 = Brock
+5 = Misty
+7 = Lt. Surge
+8 = Erika
+9 = Giovanni
+10 = Sabrina
+6 = Koga
+11 = Blaine
+14 = Lorelei
+15 = Agatha
+16 = Bruno
+17 = Lance

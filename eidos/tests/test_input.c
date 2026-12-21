@@ -138,6 +138,18 @@ static void test_registers(void)
     BW_CHECK_EQ("cutscene: guide down instead of up", keyinput(), 0x027E);
     bw_input_frame();
     BW_CHECK_EQ("cutscene: guide expires", keyinput(), 0x02BE);
+
+    const unsigned clockwise[] = {0, 3, 1, 2};
+    for (unsigned i = 0; i < 32; ++i) {
+        bw_input_guide_dpad(1);
+        bw_input_spin_player();
+        bw_input_frame();
+        BW_CHECK_EQ("spin: quarter turns", bw_input_draw_facing(0xff, 1), clockwise[(i / 4) % 4]);
+        BW_CHECK_EQ("spin: NPC unaffected", bw_input_draw_facing(12, 1), 1);
+        BW_CHECK_EQ("spin: still walking down", keyinput(), 0x027E);
+    }
+    bw_input_frame();
+    BW_CHECK_EQ("spin: normal facing resumes", bw_input_draw_facing(0xff, 1), 1);
 }
 
 static void test_game_reads(void)
