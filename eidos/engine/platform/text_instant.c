@@ -1,5 +1,5 @@
 /*
- * engine/platform/text_instant.c -- the Instant text setting (Extras).
+ * engine/platform/text_instant.c -- the Instant setting (Game > Text speed).
  *
  * The game prints a message through one routine (src/game/arm9/printsys.c):
  * PRINTSYS_PrintStream starts a text stream whose task prints `glyphsPerTick`

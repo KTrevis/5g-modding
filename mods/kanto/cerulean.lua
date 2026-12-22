@@ -1,6 +1,7 @@
 local region = require("region")
 local rocket = require("rocket")
 local Q, G = Mod.Quest(), Mod.Game
+local startRivalMusic = require("rival_music")
 local state, player, M = Q.data, Q.player, G.Move
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
 local city, gym = Q.map(458), Q.map(464)
@@ -84,6 +85,7 @@ local function challengeRival(actor)
     if p.z > pos.z + 1 then steps[#steps + 1] = M.down(p.z - pos.z - 1) end
     if #steps > 0 then Q.walk(actor, steps) end
     if pos.z < p.z then actor:Face(1) end
+    local restoreMusic = startRivalMusic()
     Q.say(name .. ": Hey, " .. G.GetPlayer().name .. "! I just got back from the cape. Let's see who's caught the better team!")
     -- Old saves only recorded the parcel stage. Recover the original
     -- starter explicitly, even if the player already boxed or traded it.
@@ -91,10 +93,12 @@ local function challengeRival(actor)
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    if not fight(city:npc(pos.object), name, 103, {
+    local won = fight(city:npc(pos.object), name, 103, {
         {17, 18, 51, 16, 28, 98}, {63, 15, 28, 100}, {19, 15, 50, 33, 39, 98},
         rivalStarter[state.starterChoice1g],
-    }) then return end
+    })
+    restoreMusic()
+    if not won then return end
     state.beatCeruleanRival = true
     Q.say(name .. ": Guess I spent too long looking at Bill's collection. His cottage is past the bridge, up on the cape.")
     Q.say(name .. ": I'm heading south. Next time, I'll be ready for you!")

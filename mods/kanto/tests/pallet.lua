@@ -1,3 +1,4 @@
+local healSounds = 0
 -- Run from the repository root with lua mods/kanto/tests/pallet.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, bag, state, saved = {}, {}, {}, ""
@@ -37,6 +38,11 @@ Mod = {
         GetPlayerFacing = function() return facing end,
         HoldDirections = function(dir) if dir then facing = dir end end,
         ShowMessage = function(line) messages[#messages + 1] = line return true end,
+        PlaySound = function(seq)
+            assert(seq == 2110 and heals > healSounds)
+            healSounds = healSounds + 1
+            return true
+        end,
         HealParty = function() heals = heals + 1 return true end,
         ShowReward = function(id, title, caption, jingle)
             if type(id) == "table" then
@@ -172,6 +178,6 @@ reload()
 assert(heals == 3)
 emit("route.change", {zone = 430, prev_zone = 429})
 finish()
-assert(heals == 4 and facing == 2 and momDir == 1)
+assert(heals == 4 and healSounds == 4 and facing == 2 and momDir == 1)
 assert(messages[#messages]:find("looking great"))
 print("Pallet Town scenes OK")

@@ -15,7 +15,10 @@
 - **Escort in Gen V** — From the two starting tiles (x = 48 or 49), Oak keeps the same sprite in motion from Route 1 at Pallet Town. In (54, 269), he turns north, opens the door and enters in (54, 268). The player waits on his left before following him. The [test in Eidos](../eidos/tests/kanto_pilot.py) checks both routes.
 - **Choice** — `OaksLabPlayerForcedToWalkBackScript` prevents premature departure. `OaksLabMonChoiceMenu`, a refusal leaves the three choices open. After confirmation, the rival takes the advantaged starter. Both start at level 5. `text/OaksLab.asm` → [`_OaksLabReceivedMonText`](maps/OaksLab.md#oakslabreceivedmontext).
 - **First partner** — After adding the chosen Pokémon and saving the choice in quest state, the game displays its icon and level with the Pokémon receipt jingle (1304). Refusing the choice or failing to add a party member skips the reward. [Eidos recording with Charmander](../build-atlas/route-1/starter/starter.mp4).
+- **Défi de Blue** — Dans `scripts/OaksLab.asm`, `MUSIC_MEET_RIVAL` précède `TEXT_OAKSLAB_RIVAL_ILL_TAKE_YOU_ON`. Dans [blue.lua](../mods/kanto/blue.lua), le thème de rencontre de Pokémon Noir (`SEQ_BGM_E_RIVAL`, 1087) commence dès la première réplique de Blue. Le duel garde sa musique native. Au retour, le script rétablit la musique précédente après le fondu du moteur. [Capture Eidos](../build-atlas/rival/blue-labo/blue.mp4).
 - **Duel** — In `engine/battle/core.asm`, `HandlePlayerBlackOut` exempts the laboratory from returning to the Centre in the event of defeat. In both cases, the teacher treats the team and the game sets `EVENT_BATTLED_RIVAL_IN_OAKS_LAB`.
+
+Le [soin commun](../mods/kanto/heal_party.lua) attend la réussite du soin, puis joue une fois la séquence 2110. [Capture Eidos du duel](../build-atlas/soins/chen/chen.mp4) sur une copie de la sauvegarde de démonstration avec Salamèche à 1 PV. Après la défaite, le son démarre à 00:40 et Salamèche retrouve ses 20 PV.
 
 To be controlled for each starter, with victory and then defeat on separate saves. Check the exit of the rival and access to [shop](viridian.md#shop).
 

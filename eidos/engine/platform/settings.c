@@ -55,7 +55,7 @@ static const char *const k_pad_icons[] = {
 };
 static const char *const k_fast_modes[] = { "hold", "toggle" };
 static const char *const k_fast_speeds[] = { "2x", "4x", "max" };
-static const char *const k_game_speeds[] = { "slow", "mid", "fast" };
+static const char *const k_game_speeds[] = { "slow", "mid", "fast", "instant" };
 static const char *const k_game_onoff[] = { "on", "off" };
 static const char *const k_game_styles[] = { "shift", "set" };
 static const char *const k_game_sounds[] = { "stereo", "mono" };
@@ -117,7 +117,7 @@ static const EidosOption k_options[EIDOS_OPT_COUNT] = {
     { "Extras", "effect_colours", "Effect colours", EIDOS_OPTKIND_CHOICE, 0, 1,
       1, 1, k_offon, "", 0, NULL },
     /* the game's own (the save's): the defaults are CONFIG_Init's */
-    { "Game", "text_speed", "Text speed", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
+    { "Game", "text_speed", "Text speed", EIDOS_OPTKIND_CHOICE, 0, EIDOS_TEXT_SPEED_INSTANT, 1,
       1, k_game_speeds, "", 0, NULL },
     { "Game", "battle_scene", "Battle scene", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
       0, k_game_onoff, "", 0, NULL },
@@ -540,9 +540,18 @@ int eidos_settings_get(int id)
 {
     ensure_init();
     if (eidos_settings_option_is_game(id)) {
-        /* the save's value; with no game (or no save yet) the game's default */
         int v = bw_game_option_get != NULL ? bw_game_option_get(id - EIDOS_OPT_GAME_TEXT_SPEED) : -1;
 
+        if (id == EIDOS_OPT_GAME_TEXT_SPEED) {
+            if (g_cur.v[EIDOS_OPT_EXTRAS_INSTANT_TEXT]) {
+                return EIDOS_TEXT_SPEED_INSTANT;
+            }
+            /* Only the first three speeds are valid in the game's Config. */
+            if (v >= EIDOS_TEXT_SPEED_INSTANT) {
+                return k_options[id].def;
+            }
+        }
+        /* the save's value; with no game (or no save yet) the game's default */
         return v >= k_options[id].min && v <= k_options[id].max ? v : k_options[id].def;
     }
     return id >= 0 && id < EIDOS_OPT_COUNT ? g_cur.v[id] : 0;
@@ -563,9 +572,16 @@ int eidos_settings_set(int id, int value)
         return -1;
     }
     if (eidos_settings_option_is_game(id)) {
-        /* written to the save's block at once, as the game's Options screen writes it; never to the model */
-        return bw_game_option_set != NULL
-               ? bw_game_option_set(id - EIDOS_OPT_GAME_TEXT_SPEED, clamp_opt(id, value)) : -1;
+        value = clamp_opt(id, value);
+        if (id == EIDOS_OPT_GAME_TEXT_SPEED && value == EIDOS_TEXT_SPEED_INSTANT) {
+            /* Keep the native speed intact and reuse existing settings.ini files. */
+            return eidos_settings_set(EIDOS_OPT_EXTRAS_INSTANT_TEXT, 1);
+        }
+        rc = bw_game_option_set != NULL ? bw_game_option_set(id - EIDOS_OPT_GAME_TEXT_SPEED, value) : -1;
+        if (rc == 0 && id == EIDOS_OPT_GAME_TEXT_SPEED && g_cur.v[EIDOS_OPT_EXTRAS_INSTANT_TEXT]) {
+            return eidos_settings_set(EIDOS_OPT_EXTRAS_INSTANT_TEXT, 0);
+        }
+        return rc;
     }
     old = g_cur.v[id];
     g_cur.v[id] = clamp_opt(id, value);

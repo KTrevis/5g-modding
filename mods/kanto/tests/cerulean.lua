@@ -45,6 +45,7 @@ local teams = {
     ["Misty"] = {{120, 18}, {121, 21}}, ["Grunt"] = {{66, 17}, {96, 17}},
     ["Rival"] = {{17, 18}, {63, 15}, {19, 15}, {7, 17}},
 }
+local music = 1018
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -53,6 +54,8 @@ Mod = {
         table.insert(hooks[name], callback)
     end,
     Game = {
+        FieldMusic = function() return music end,
+        ChangeMusic = function(id) music = id return true end,
         Move = {left = move(-1,0), right = move(1,0), down = move(0,1), sequence = function(s) return s end},
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -84,6 +87,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
+            assert(music == (class == 103 and 1087 or 1018))
             if name == "Grunt" then assert(class == 39) end
             assert(not battle)
             local key = class == 103 and "Rival" or name
@@ -136,7 +140,7 @@ local function finish()
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
         end
-        if not Q.active() then return end
+        if not Q.active() then assert(music == 1018) return end
     end
     error("Unfinished scene " .. Q.active())
 end
