@@ -73,6 +73,8 @@ class Atlas(unittest.TestCase):
                 ox, oz = meta["origin_x"], meta["origin_z"]
                 chunks = meta["chunks"]
                 cols = len(plan["rows"][0])//32 if "rows" in plan else min(2, len(chunks))
+                if plan.get("room", {}).get("celadon_gym"):
+                    cols = 1  # The two greenhouse blocks run north to south.
                 for i, chunk in enumerate(chunks):
                     if chunk == 0:
                         continue  # Empty matrix slot, no terrain file.

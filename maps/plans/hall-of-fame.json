@@ -12,7 +12,7 @@
   "npcs": [{"at": [6, 8], "sprite": 203}],
   "room": {
     "bounds": [2, 3, 11, 11],
-    "wall": "km254_056hof",
+    "wall": "hg_i_steel",
     "floor": "km254_056hof",
     "cutouts": [[2, 13, 4, 1], [9, 13, 4, 1]],
     "rug": [5, 6, 5, 5],

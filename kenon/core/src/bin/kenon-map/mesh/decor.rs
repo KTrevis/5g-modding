@@ -14,22 +14,6 @@ impl Mesh {
         };
         match decor.kind {
             Pokedex => self.pokedex(x + 0.5, z),
-            Blackboard => front(
-                x + 0.5,
-                0.84,
-                z - 0.5 - WALL_INSET + 0.06,
-                4.4,
-                2.2,
-                [0., 0., 48., 24.],
-            ),
-            Water | Soda | Lemonade => {
-                let u = match decor.kind {
-                    Water => 0.,
-                    Soda => 20.,
-                    _ => 40.,
-                };
-                front(x + 0.5, 2.05, z + 0.43, 1.8, 0.85, [u, 52., 20., 12.]);
-            }
             Doll => {
                 // A pink plush peeks out just below the pillow.
                 let x = x + 0.5;
@@ -51,16 +35,12 @@ impl Mesh {
                 let (w, h, y, uv) = match kind {
                     Letter => (1.1, 0.8, 0.85, [0., 38., 16., 12.]),
                     List => (0.8, 0.88, 0.85, [16., 38., 12., 14.]),
-                    Notebook => (1.08, 0.85, 0.85, [0., 24., 20., 14.]),
                     Journal => (1.65, 0.94, 0.85, [20., 24., 20., 14.]),
-                    Magazine => (1.7, 1.14, 1.02, [40., 24., 20., 14.]),
                     _ => unreachable!(),
                 };
-                let x = if matches!(kind, Magazine) { x + 0.5 } else { x };
                 let z = match kind {
                     List => z - 0.38,
-                    Letter | Notebook => z - 0.07,
-                    Magazine => z - 0.68,
+                    Letter => z - 0.07,
                     _ => z,
                 };
                 front(

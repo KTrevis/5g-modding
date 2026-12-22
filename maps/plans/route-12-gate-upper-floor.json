@@ -3,17 +3,17 @@
   "chunks": [1349],
   "name": "Route 12 Gate - 2F",
   "spawn": [14, 4],
-  "room": {"binoculars": [[5, 4], [9, 4]], "bounds": [2, 4, 13, 8], "floor": "km212_038", "wall": "km217_043", "rug": [5, 6, 6, 5], "carpet": "km217_045"},
+  "room": {"binoculars": [[5, 4], [9, 4]], "bounds": [2, 4, 13, 8], "floor": "hg_i_gate", "wall": "hg_i_gatew", "rug": [5, 6, 6, 5], "tiled_carpet": true, "carpet": "hg_i_rugpur"},
   "warps": [
     {"at": [13, 4], "kind": "down", "to": [714, 6]}
   ],
   "props": [
     {"model": 32772, "at": [13, 4.5], "bounds": [12, 4, 2, 1], "rotation": 180},
-    {"model": 32782, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
-    {"model": 32785, "at": [5, 3.45], "bounds": [4, 4, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32785, "at": [7, 3.45], "bounds": [6, 4, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32785, "at": [9, 3.45], "bounds": [8, 4, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32782, "at": [10.5, 4.5], "bounds": [10, 4, 1, 1]},
+    {"model": 53288, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
+    {"model": 53253, "at": [5, 3.45], "bounds": [4, 4, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53253, "at": [7, 3.45], "bounds": [6, 4, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53253, "at": [9, 3.45], "bounds": [8, 4, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53271, "at": [10.5, 4.5], "bounds": [10, 4, 1, 1]},
     {"model": 32773, "at": [8, 8.9], "bounds": [7, 7, 2, 3]},
     {"model": 32774, "at": [6.5, 8.5], "bounds": [6, 8, 1, 1], "rotation": 90},
     {"model": 32774, "at": [9.5, 8.5], "bounds": [9, 8, 1, 1], "rotation": 270},

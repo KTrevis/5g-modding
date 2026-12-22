@@ -136,15 +136,15 @@ reload()
 assert(state.cutCeladonGym and not actors[tree])
 zone = 576
 enter()
-step(8,18)
-step(8,9)
+step(7,45)
+step(7,44)
 assert(not next(starts))
 outcome = 1
-step(8,17)
+step(7,42)
 assert(not state.beatGarden1 and whiteouts == 1)
-step(8,18)
+step(7,45)
 outcome = 0
-local steps = {{8,17}, {8,14}, {12,12}, {4,12}, {10,9}, {6,9}, {9,9}}
+local steps = {{7,42}, {8,29}, {9,14}, {5,14}, {9,10}, {5,10}, {7,6}}
 for i, pos in ipairs(steps) do
     step(pos[1], pos[2])
     assert(state["beatGarden" .. i])
@@ -171,7 +171,7 @@ reload()
 talk("erika")
 assert(awards == 1 and state.gotTM21 and bag[items.tm21] == 1 and starts.Erika == 2)
 state.beatGarden1 = nil
-step(8,17)
+step(7,42)
 talk("beatGarden1")
 assert(starts.Fern == 2)
 print("Celadon Gym: Cut, seven trainers, Erika, badge and TM21 retries OK")

@@ -52,15 +52,15 @@
         [3, 12, 2, 8], [3, 19, 11, 1]
       ]
     },
-    "floor": "km244_044",
-    "wall": "km217_043",
+    "floor": "hg_i_gvi",
+    "wall": "hg_i_steel",
     "rug": [
       2,
       3,
       4,
       3
     ],
-    "carpet": "km217_045"
+    "tiled_carpet": true, "carpet": "hg_i_ruggrn"
   },
   "warps": [
     {"at": [16, 22], "width": 3, "kind": "exit", "to": [434, 3]}
@@ -74,7 +74,7 @@
   ],
   "props": [
     {"model": 32769, "at": [17.5, 22.5], "bounds": [16, 22, 3, 1], "passable": true},
-    {"model": 32794, "at": [15.5, 20.5], "bounds": [15, 20, 1, 1]},
-    {"model": 32794, "at": [19.5, 20.5], "bounds": [19, 20, 1, 1]}
+    {"model": 53326, "at": [15.5, 20.5], "bounds": [15, 20, 1, 1]},
+    {"model": 53326, "at": [19.5, 20.5], "bounds": [19, 20, 1, 1]}
   ]
 }

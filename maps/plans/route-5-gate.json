@@ -3,7 +3,7 @@
   "chunks": [2254],
   "name": "Route 5 Gate",
   "spawn": [7, 9],
-  "room": {"bounds": [2, 3, 11, 8], "floor": "km212_038", "wall": "km217_043", "rug": [6, 4, 3, 6], "carpet": "km217_045"},
+  "room": {"bounds": [2, 3, 11, 8], "floor": "hg_i_gate", "wall": "hg_i_gatew", "rug": [6, 4, 3, 6], "tiled_carpet": true, "carpet": "hg_i_rugpur"},
   "warps": [
     {"at": [6, 10], "width": 3, "kind": "exit", "to": [473, 0]},
     {"at": [7, 3], "kind": "door", "to": [471, 1]}
@@ -12,16 +12,16 @@
     {"sprite": 48, "at": [4, 5]}
   ],
   "props": [
-    {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
+    {"model": 53251, "at": [7.5, 10.25], "bounds": [6, 10, 3, 1], "passable": true, "elevation": 0.035},
     {"model": 40985, "at": [7.5, 2.7], "bounds": [7, 3, 1, 1], "static_pose": true},
     {"model": 32769, "at": [7.5, 4.5], "bounds": [6, 4, 3, 1], "passable": true, "rotation": 180},
-    {"model": 32776, "at": [3, 2.8], "bounds": [2, 3, 2, 1]},
-    {"model": 32787, "at": [3.5, 6.5], "bounds": [2, 6, 3, 1], "rotation": 90},
-    {"model": 32943, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1], "elevation": 0.6, "passable": true},
-    {"model": 32776, "at": [11, 2.8], "bounds": [10, 3, 2, 1]},
+    {"model": 53317, "at": [3, 2.8], "bounds": [2, 3, 2, 1]},
+    {"model": 53339, "at": [3.5, 6.5], "bounds": [2, 6, 3, 1], "rotation": 0},
+    {"model": 53309, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1], "elevation": 0.8, "passable": true},
+    {"model": 53316, "at": [11, 2.8], "bounds": [10, 3, 2, 1]},
     {"model": 32774, "at": [12.5, 6.5], "bounds": [12, 6, 1, 1], "rotation": 270},
     {"model": 32774, "at": [12.5, 7.5], "bounds": [12, 7, 1, 1], "rotation": 270},
-    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
-    {"model": 32782, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]}
+    {"model": 53271, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 53382, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]}
   ]
 }

@@ -5,8 +5,8 @@
   "spawn": [15, 5],
   "room": {
     "bounds": [12, 4, 8, 56],
-    "floor": "km026_080",
-    "wall": "km217_043",
+    "floor": "hg_i_tower",
+    "wall": "hg_i_steel",
     "panels": [
       {"at": [15, 5], "kind": "right"},
       {"at": [15, 58], "kind": "right"}

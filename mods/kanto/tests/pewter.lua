@@ -190,8 +190,8 @@ for z = 46, 47 do
 end
 enter(446)
 outcome = 1
-step(8,13)
-step(8,12)
+step(7,23)
+step(7,22)
 assert(starts["Jr. Trainer"] == 1 and not state.beatPewterTrainer)
 talk(0)
 assert(not state.beatBrock and badge == 0 and whiteouts == 3)

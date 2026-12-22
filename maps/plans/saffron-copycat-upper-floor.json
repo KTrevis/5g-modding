@@ -3,19 +3,24 @@
   "chunks": [727],
   "name": "Copycat's Bedroom",
   "spawn": [11, 4],
-  "room": {"decor": [{"kind": "doll", "at": [6, 4]}, {"kind": "list", "at": [4, 3]}], "bounds": [2, 3, 11, 7], "rug": [5, 5, 5, 4], "floor": "km212_038", "wall": "km217_043", "carpet": "km217_045"},
+  "room": {"decor": [{"kind": "doll", "at": [6, 4]}, {"kind": "list", "at": [4, 3]}], "bounds": [2, 3, 11, 7], "rug": [6, 5, 5, 4], "floor": "hg_i_wood", "wall": "hg_i_paper", "tiled_carpet": true, "carpet": "hg_i_rugpur"},
   "warps": [
     {"at": [10, 3], "kind": "down", "to": [474, 1]}
   ],
   "props": [
     {"model": 32787, "at": [3.5, 3.12], "bounds": [2, 3, 3, 1], "rotation": 90},
-    {"model": 32774, "at": [2.5, 4.05], "bounds": [2, 4, 1, 1], "rotation": 180},
-    {"model": 32777, "at": [5.5, 2.755], "bounds": [5, 3, 1, 1]},
     {"model": 32779, "at": [7.0, 3.95], "bounds": [6, 3, 2, 2]},
     {"model": 32772, "at": [10, 3.5], "bounds": [9, 3, 2, 1], "rotation": 180},
-    {"model": 32782, "at": [12.5, 7.5], "bounds": [12, 7, 1, 1]},
-    {"model": 32782, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]},
-    {"model": 32786, "at": [3.5, 7.5], "bounds": [3, 6, 1, 3]}
+    {"model": 32774, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1], "rotation": 180},
+    {"model": 53318, "at": [5.5, 3.21], "bounds": [5, 3, 1, 1]},
+    {"model": 53271, "at": [12.5, 8.5], "bounds": [12, 8, 1, 1]},
+    {"model": 53288, "at": [12.5, 5.5], "bounds": [12, 5, 1, 1]},
+    {"model": 53342, "at": [4.0, 7.0], "bounds": [3, 6, 2, 2]},
+    {"model": 32774, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [2.5, 7.5], "bounds": [2, 7, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [5.5, 7.5], "bounds": [5, 7, 1, 1], "rotation": 270},
+    {"model": 53459, "at": [10.0, 6.0], "bounds": [9, 5, 2, 2]},
+    {"model": 53460, "at": [10.0, 8.0], "bounds": [9, 7, 2, 2]}
   ],
   "npcs": [
     {"at": [8, 7], "sprite": 14}

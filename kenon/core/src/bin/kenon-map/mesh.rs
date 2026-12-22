@@ -121,6 +121,37 @@ impl Mesh {
         }
     }
 
+    // Red bands run across the rug, purple bands down it. Repeat only the
+    // central motif along the bordered axis. Across it, split at the 64-texel
+    // sheet boundary unless the plan requests a stretched motif.
+    fn bordered_rug(&mut self, id: &str, [x, z, w, h]: [usize; 4], stretch: bool) {
+        let red = id == "hg_i_rugred";
+        let (length, span) = if red { (h, w) } else { (w, h) };
+        let step = if stretch { span } else { 4 };
+        for i in 0..length {
+            let last = i + 1 == length;
+            // Mirror the first red band at the far end. The purple sheet
+            // already contains the opposite edge at columns 24..40.
+            let (start, delta) = match (red, i, last) {
+                (_, 0, _) => (0., 16.),
+                (true, _, true) => (16., -16.),
+                (true, _, false) => (16., 16.),
+                (false, _, true) => (24., 16.),
+                (false, _, false) => (8., 16.),
+            };
+            for j in (0..span).step_by(step) {
+                let n = step.min(span - j);
+                let texels = if stretch { 64. } else { (n * 16) as f32 };
+                let (bounds, uv) = if red {
+                    ([x + j, z + i, n, 1], [0., start, texels, delta])
+                } else {
+                    ([x + i, z + j, 1, n], [start, 0., delta, texels])
+                };
+                self.floor_patch(id, bounds.map(|v| v as f32), 0.025, uv);
+            }
+        }
+    }
+
     fn tiled_carpet(&mut self, id: &str, [x, z, w, h]: [usize; 4], size: [usize; 2]) {
         // Imported textures may clamp. Split at each repeat, clipping the last tile.
         let [tw, th] = size.map(|n| n as f32 / 16.);
@@ -2538,6 +2569,96 @@ pub fn block(
     atlas: &Atlas,
     plan: &Plan,
 ) -> Result<Vec<u8>> {
+    if plan.hgss_interior() {
+        // HGSS clears to black. Black's wider camera exposes the sky outside
+        // the shell, so extend the opaque path with a black quad underneath.
+        let source: &[u8] = if plan.celadon_gym() {
+            if index == 0 {
+                include_bytes!("../../../../../scenario/models/hgss/celadon/316.nsbmd")
+            } else {
+                include_bytes!("../../../../../scenario/models/hgss/celadon/374.nsbmd")
+            }
+        } else if plan.name_rater() {
+            include_bytes!("../../../../../scenario/models/hgss/name-rater/280.nsbmd")
+        } else if plan.silph_lobby() {
+            include_bytes!("../../../../../scenario/models/hgss/silph/303.nsbmd")
+        } else if plan.saffron_gym() {
+            include_bytes!("../../../../../scenario/models/hgss/saffron/314.nsbmd")
+        } else {
+            include_bytes!("../../../../../scenario/models/hgss/pewter/318.nsbmd")
+        };
+        let room = plan.room.as_ref().unwrap();
+        let model = nsbmd::parse(source).ok_or("Invalid HGSS interior model")?;
+        let path = model.draws.iter()
+            .find(|d| model.materials[d.material].texture.as_deref() == Some(room.floor.as_str()))
+            .ok_or("Missing HGSS interior floor")?;
+        let mut backdrop = Mesh::default();
+        backdrop.room_backdrop(room.bounds, 0);
+        let mut commands = encode_faces(&backdrop.0[BACKDROP], false, BACKDROP);
+        commands[1] = 0x20; // GX COLOR instead of NORMAL
+        commands[8..12].copy_from_slice(&0u32.to_le_bytes());
+        let mut lists = nsbmd::model_lists(source).ok_or("Missing interior geometry")?;
+        if plan.silph_lobby() && index == 0 {
+            // HGSS leaves the side walls open below their caps. Continue
+            // the two bands of the rear wall behind the lateral doors.
+            for (shape, bottom, top, v) in [(2, 1.8125, 3.375, 32.), (3, 3.375, 4.875, 24.)] {
+                let mut faces = Vec::new();
+                for (x, a, b) in [(1., 14.9375, 2.5), (24., 2.5, 14.9375)] {
+                    faces.push((
+                        [[x, bottom, a], [x, bottom, b], [x, top, b], [x, top, a]],
+                        [[0., v], [199., v], [199., v - 24.], [0., v - 24.]],
+                    ));
+                }
+                let mut wall = encode_faces(&faces, false, "");
+                wall[1] = 0x20;
+                wall[8..12].copy_from_slice(&0x7fffu32.to_le_bytes());
+                lists[shape].extend(wall);
+            }
+        }
+        // Preserve the second block of the old lobby as sealed black space.
+        if plan.silph_lobby() && index == 1 {
+            lists.fill(vec![0; 4]);
+        }
+        if plan.saffron_gym() {
+            // Black's lower camera looks through the lintel and suspended cables.
+            // Keep the doorway posts, walls and cable anchors in land 314.
+            lists[5] = vec![0; 4];
+            let walls = &mut lists[1];
+            walls.clear();
+            walls.extend([0x40, 0, 0, 0, 0, 0, 0, 0]); // BEGIN triangles
+            for tri in &model.shapes[1] {
+                if tri.iter().all(|v| v.pos[2] * 4. + 16. > 27. && v.pos[1] * 4. > 3.) {
+                    continue;
+                }
+                for v in tri {
+                    walls.extend([0x20, 0x22, 0x23, 0]); // COLOR, TEXCOORD, VTX_16
+                    let [r, g, b] = v.color.map(|c| (c * 31.).round() as u32);
+                    walls.extend((r | g << 5 | b << 10).to_le_bytes());
+                    for t in v.uv {
+                        walls.extend(((t * 16.) as i16).to_le_bytes());
+                    }
+                    for c in v.pos {
+                        walls.extend(((c * 4096.) as i16).to_le_bytes());
+                    }
+                    walls.extend([0; 2]);
+                }
+            }
+            walls.extend([0x41, 0, 0, 0]);
+        }
+        lists[path.shape].extend(commands);
+        let mut body = nsbmd::replace_map_lists(source, &lists)
+            .ok_or("Cannot add HGSS interior backdrop")?;
+        if plan.name_rater() {
+            // Keep the material bindings in sync with Black's palette names.
+            let [_, palettes] = nsbmd::binding_ranges(&body).ok_or("Missing house palettes")?;
+            btx::rebind(&mut body[palettes], |name| Ok(match name {
+                "bike_02" => "name_yuka_pl".into(),
+                "bike_02_2" | "book02" => format!("{name}_pl"),
+                other => other.to_string(),
+            }))?;
+        }
+        return wrap_block(&body, plan, rows, blocked, [first, start], index);
+    }
     if plan.cycling_road {
         macro_rules! land {
             ($($file:literal),*) => {
@@ -2682,9 +2803,7 @@ pub fn block(
                     floor_tile(&mut m, a, b, z + row as f32, 1., 1.);
                 }
             }
-            let Some(back_row) =
-                (r.bounds[1]..r.bounds[1] + r.bounds[3]).find(|&b| !cutout(r.bounds[0] + col, b))
-            else {
+            let Some(back_row) = r.back_row(r.bounds[0] + col) else {
                 previous_back = None;
                 continue;
             };
@@ -2838,6 +2957,11 @@ pub fn block(
         if let (Some(rect), Some(carpet)) = (r.rug, &r.carpet) {
             if btx::league_sheet(carpet).is_some() {
                 m.floor_patch(carpet, rect.map(|n| n as f32), 0.025, [16., 0., 48., 48.]);
+            } else if (r.full_carpet || r.tiled_carpet)
+                && ((carpet == "hg_i_rugred" && rect[3] >= 2)
+                    || (carpet == "hg_i_rugpur" && rect[2] >= 2))
+            {
+                m.bordered_rug(carpet, rect, r.full_carpet);
             } else if r.tiled_carpet {
                 let tex = &atlas[carpet];
                 m.tiled_carpet(carpet, rect, [tex.width, tex.height]);
@@ -3093,8 +3217,13 @@ fn wrap_block(
             _ => 0,
         };
         let row = i / 32;
-        let level = plan.terrace_height(row);
-        if level == 0 || terrain == StairsNorth {
+        let level = plan.tile_height(base_x + i % 32, base_z + row);
+        if plan.silph_lobby() && index == 0 && matches!(row, 11 | 12) && matches!(i % 32, 4 | 18) {
+            // Overlay 21 planes for the two lateral flights, in block coordinates.
+            // West: y = -160 - x. East: y = x - 16.
+            let (normal, dist) = if i % 32 == 4 { (6u32, 103) } else { (1, 96) };
+            out.extend((normal << 2 | dist << 16).to_le_bytes());
+        } else if level == 0 || terrain == StairsNorth {
             out.extend(walk_plane(terrain, row + level));
         } else {
             // Horizontal planes at 16, 32, 48 and 64 units in overlay 21.
@@ -4067,6 +4196,52 @@ fn gate_has_two_entries_on_each_side() {
             .collect();
         spans.sort_by(|a, b| a.0.total_cmp(&b.0));
         assert_eq!(spans, [(3., 6.), (10., 13.)]);
+    }
+}
+
+#[test]
+fn bedroom_rug_keeps_the_checks_between_two_borders() {
+    let mut m = Mesh::default();
+    m.bordered_rug("hg_i_rugpur", [5, 5, 6, 4], true);
+    let strips = &m.0["hg_i_rugpur"];
+    assert_eq!(strips.len(), 6);
+    for (col, (p, uv)) in strips.iter().enumerate() {
+        assert_eq!(p[0][0], 5. + col as f32);
+        assert_eq!(p[1][0], 6. + col as f32);
+        assert_eq!(uv[0][0], [0., 8., 8., 8., 8., 24.][col]);
+        assert_eq!(uv[1][0] - uv[0][0], 16.);
+    }
+}
+
+#[test]
+fn runner_keeps_bands_only_at_the_ends() {
+    let mut m = Mesh::default();
+    m.bordered_rug("hg_i_rugred", [6, 4, 3, 6], true);
+    let strips = &m.0["hg_i_rugred"];
+    assert_eq!(strips.len(), 6);
+    for (row, (p, uv)) in strips.iter().enumerate() {
+        assert_eq!(p[3][2], 4. + row as f32);
+        assert_eq!(p[0][2], 5. + row as f32);
+        assert_eq!(uv[3][1], if row == 0 { 0. } else { 16. });
+        assert_eq!(uv[0][1], [16., 32., 32., 32., 32., 0.][row]);
+    }
+}
+
+#[test]
+fn long_rugs_repeat_only_the_center_at_native_scale() {
+    let mut m = Mesh::default();
+    for (id, w, h) in [("hg_i_rugred", 19, 2), ("hg_i_rugpur", 3, 12)] {
+        m.bordered_rug(id, [0, 0, w, h], false);
+        let mut area = 0.;
+        for (p, uv) in &m.0[id] {
+            let width = p[1][0] - p[0][0];
+            let height = p[0][2] - p[3][2];
+            area += width * height;
+            assert_eq!(uv[1][0] - uv[0][0], width * 16.);
+            assert_eq!((uv[0][1] - uv[3][1]).abs(), height * 16.);
+            assert!(uv.iter().flatten().all(|v| (0.0..=64.0).contains(v)));
+        }
+        assert_eq!(area, (w * h) as f32);
     }
 }
 

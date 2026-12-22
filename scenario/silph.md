@@ -4,7 +4,7 @@
 
 ## Crossing
 
-- The reception is located in (8, 6) at 1F. The map of the [elevator](../maps/plans/saffron-silph-elevator.json) uses the French numbering from 0 to 10. The buttons 0 to 5 are left, from bottom to top. The following are to the right, from top to bottom. The stairs, the 17 pairs of transporters and the 11 exits of the elevator are based on the native passages of the planes.
+- On 1F, climb either staircase from the rotunda. The elevator is at (3, 2) and the stairs to 2F at (18, 3). The receptionist at (22, 6) answers across the counter. The north door is at (11, 2), the west and east doors at (1, 9) and (23, 9), and the main exit at (11, 14). The map of the [elevator](../maps/plans/saffron-silph-elevator.json) uses the French numbering from 0 to 10. The buttons 0 to 5 are left, from bottom to top. The following are to the right, from top to bottom. The stairs, the 17 pairs of transporters and the 11 exits of the elevator are based on the native passages of the planes.
 - [5F](../maps/plans/saffron-silph-5.json) · From the exit of the elevator (39, 3), go down to (39, 5), follow the corridor to the west until (27, 5), then descend to (27, 21). The slab (28, 20) remains on the right. Go east, face the grunt in (32, 20) then pick up the Card Key in (40, 21). No door to open before this step.
 - [3F](../maps/plans/saffron-silph-3.json) · Since (38, 12), look west and use the map on the control (37, 12). Pass through (35, 14), then walk left on (30, 14). The slab leads directly to the west wing of the 7F.
 - [7F](../maps/plans/saffron-silph-7.json) · The rival's room has two slabs. The second, in (22, 8), leads to the west corridor of the 11F after victory over Blue. The three doors of the other wing do not lead to this room.
@@ -34,7 +34,7 @@ The [module fields](../mods/kanto/silph_fields.lua)s retain 20 openings and 30 i
 - Local revisions verified in [growth](walkthrough.md). For levels 1 to 11, see `scripts/SilphCo<n>F.asm`, `text/SilphCo<n>F.asm` and `data/maps/objects/SilphCo<n>F.asm` pokered. The English dialogues of the mod are written for playable scenes. The reference lines are grouped in [Saffron City fact sheets](saffron.md).
 - [2F](maps/SilphCo2F.md) · `SilphCo2TrainerHeaders`, `_SilphCo2FScientist1BattleText`, `_SilphCo2FRocket1BattleText` and `_SilphCo2FSilphWorkerFReceivedTM36Text`. [9F](maps/SilphCo9F.md) · `SilphCo9FNurseText` and `_SilphCo9FNurseYouLookTiredText`. [11F](maps/SilphCo11F.md) · `SilphCo11F_SetCardKeyDoorYScript`.
 - The teams take over the species and levels from `data/trainers/parties.asm`, Rocket 23 to 41, Scientist 2 to 11 and Juggler 1. The mod chooses the abilities and talents. Hidden objects take over the two entries from `data/events/hidden_events.asm`.
-- The locations come from the plans of the project and from `data/maps/SilphCo_<n>F/map.json` in pokefirered. The partitions, furniture and arrivals of the transporters impose offsets. The door of the 3F and the door of the 11F are necessary for the main route.
+- Above the [HeartGold lobby](models/hgss/README.md#silph-co), the locations come from the plans of the project and from `data/maps/SilphCo_<n>F/map.json` in pokefirered. The partitions, furniture and arrivals of the transporters impose offsets. The door of the 3F and the door of the 11F are necessary for the main route.
 
 ## Checks
 

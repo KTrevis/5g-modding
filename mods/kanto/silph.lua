@@ -187,10 +187,15 @@ local function staff(floor, x, z, sprite, dir, before, after, when)
         end}
 end
 
-actors.onTalk(Q.map(481):npc(0), function()
+local lobby = Q.map(481)
+local function reception()
     Q.say(state.beatSilphBoss and "Welcome back! The president is expecting you."
-        or "Team Rocket took over the offices! The blue pad at the back calls the elevator.")
-end)
+        or "Team Rocket took over the offices! The elevator is in the back left corner. The stairs are to the right.")
+end
+actors.onTalk(lobby:npc(0), reception)
+-- Both sides of the L-shaped counter are within earshot.
+for x = 21, 23 do lobby:onInteract(x, 7, reception) end
+lobby:onInteract(21, 6, reception)
 actors.place {id = "silphTechnician", zone = 482, x = 23, z = 4, dir = 1, sprite = 53,
     talk = function()
         if state.gotTM36 then

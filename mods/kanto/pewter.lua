@@ -64,12 +64,12 @@ local function challenge()
 end
 actors.onTalk(trainer, challenge)
 gym:onStep(function(e)
-    if e.z == 12 and not state.beatPewterTrainer and not state.beatBrock then
+    if e.z == 22 and not state.beatPewterTrainer and not state.beatBrock then
         actors.challengeOnSight(trainer, "pewter-trainer", 5, 3, challenge)
     end
 end)
 
-actors.place {id = "gym-guide", zone = 446, x = 11, z = 14, sprite = 135, dir = 2,
+actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 135, dir = 2,
     talk = function()
         if state.beatBrock then
             Q.say("Just as I thought! You're Pokémon champ material!")
