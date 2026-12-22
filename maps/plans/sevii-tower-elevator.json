@@ -8,12 +8,12 @@
     {"at": [2, 5], "kind": "pad_left", "to": [965, 1], "width": 1}
   ],
   "props": [
-    {"model": 32770, "at": [3.5, 4.5], "bounds": [2, 4, 3, 1]}
+    {"model": 53267, "at": [3.5, 4.5], "bounds": [2, 4, 3, 1]}
   ],
   "room": {
     "bounds": [2, 4, 5, 5],
-    "floor": "km210_037",
-    "wall": "km217_043",
+    "floor": "hg_i_office",
+    "wall": "hg_i_steel",
     "panels": [{"at": [2, 7], "kind": {"floor": 0}}, {"at": [2, 5], "kind": {"floor": 9}}]
   }
 }

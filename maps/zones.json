@@ -284,14 +284,14 @@
     "chunks": [
       677
     ],
-    "debug_warp": "446 136 0 248 1",
+    "debug_warp": "446 120 16 424 1",
     "matrix": 273,
     "name": "Pewter Gym",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      8,
-      15
+      7,
+      26
     ],
     "zone": 446
   },
@@ -772,14 +772,14 @@
     "chunks": [
       729
     ],
-    "debug_warp": "477 232 0 360 1",
+    "debug_warp": "477 248 16 424 1",
     "matrix": 304,
     "name": "Saffron Gym",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      14,
-      22
+      15,
+      26
     ],
     "zone": 477
   },
@@ -833,14 +833,14 @@
       733,
       747
     ],
-    "debug_warp": "481 216 0 312 1",
+    "debug_warp": "481 184 16 216 1",
     "matrix": 308,
-    "name": "Silph Co. – 1F",
+    "name": "Silph Co. 1F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      13,
-      19
+      11,
+      13
     ],
     "zone": 481
   },
@@ -1113,14 +1113,14 @@
     "chunks": [
       761
     ],
-    "debug_warp": "499 120 0 152 1",
+    "debug_warp": "499 88 16 120 1",
     "matrix": 326,
     "name": "Name Rater's House",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      7,
-      9
+      5,
+      7
     ],
     "zone": 499
   },
@@ -1764,16 +1764,17 @@
   },
   {
     "chunks": [
-      972
+      972,
+      2255
     ],
-    "debug_warp": "576 136 0 312 1",
+    "debug_warp": "576 120 16 728 1",
     "matrix": 403,
     "name": "Celadon Gym",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      8,
-      19
+      7,
+      45
     ],
     "zone": 576
   },

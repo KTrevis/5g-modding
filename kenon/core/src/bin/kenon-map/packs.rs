@@ -13,7 +13,7 @@ fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
             .ok_or("Invalid TEX0")?,
     )
 }
-fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, cycling: bool) -> Result<Vec<u8>> {
+fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> Result<Vec<u8>> {
     let base = maprender::ground_textures(b, 2, season)?;
     let template = set(&base)?;
     let mut pack = Pack::default();
@@ -23,13 +23,59 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, cycling: bool) -> Res
     for (i, p) in template.palettes.iter().enumerate() {
         pack.palette(&template, i, &p.name)?;
     }
-    if cycling {
-        let bike = set(include_bytes!("../../../../../scenario/models/hgss/cycling/route-17.nsbtx"))?;
-        for (i, t) in bike.textures.iter().enumerate() {
-            pack.texture(&bike, i, &t.name)?;
+    let mut add_sheet = |bytes: &[u8]| -> Result<()> {
+        let sheet = set(bytes)?;
+        for (i, t) in sheet.textures.iter().enumerate() {
+            pack.texture(&sheet, i, &t.name)?;
         }
-        for (i, p) in bike.palettes.iter().enumerate() {
-            pack.palette(&bike, i, &p.name)?;
+        for (i, p) in sheet.palettes.iter().enumerate() {
+            pack.palette(&sheet, i, &p.name)?;
+        }
+        Ok(())
+    };
+    if group.iter().any(|p| p.cycling_road) {
+        add_sheet(include_bytes!("../../../../../scenario/models/hgss/cycling/route-17.nsbtx"))?;
+    }
+    if group.iter().any(|p| p.pewter_gym()) {
+        add_sheet(include_bytes!("../../../../../scenario/models/hgss/pewter/54.nsbtx"))?;
+    }
+    if group.iter().any(|p| p.saffron_gym()) {
+        add_sheet(include_bytes!("../../../../../scenario/models/hgss/saffron/50.nsbtx"))?;
+    }
+    if group.iter().any(|p| p.celadon_gym()) {
+        add_sheet(include_bytes!("../../../../../scenario/models/hgss/celadon/52.nsbtx"))?;
+    }
+    if group.iter().any(|p| p.silph_lobby()) {
+        // Bank 39 also contains unrelated rooms. Bind only the lobby materials.
+        let bank = set(include_bytes!("../../../../../scenario/models/hgss/silph/39.nsbtx"))?;
+        for (i, t) in bank.textures.iter().enumerate() {
+            if t.name.starts_with("slf01_") || matches!(t.name.as_str(), "ele_ent" | "chikayuka_f") {
+                pack.texture(&bank, i, &t.name)?;
+                let j = bank.palette_index(i).ok_or("Missing Silph palette")?;
+                pack.palette(&bank, j, &bank.palettes[j].name)?;
+            }
+        }
+    }
+    if group.iter().any(|p| p.name_rater()) {
+        // Only the black surround uses bank 27. The floor shares bike_02's
+        // palette in bank 42. The rest of both banks belongs to other rooms.
+        let house = set(include_bytes!("../../../../../scenario/models/hgss/name-rater/42.nsbtx"))?;
+        let surround = set(include_bytes!("../../../../../scenario/models/hgss/name-rater/27.nsbtx"))?;
+        for name in [
+            "bike_02_2", "book02", "h_kage", "nake_nuno", "nake_nuno2", "name_dai",
+            "name_en", "name_gaku", "name_isu", "name_kage2", "name_mark", "name_yuka",
+        ] {
+            let bank = if name == "bike_02_2" { &surround } else { &house };
+            let target = format!("{name}_pl");
+            let palette = match name {
+                "name_yuka" => "bike_02",
+                "bike_02_2" | "book02" => name,
+                _ => &target,
+            };
+            let i = bank.textures.iter().position(|t| t.name == name).ok_or("Missing house texture")?;
+            let j = bank.palettes.iter().position(|p| p.name == palette).ok_or("Missing house palette")?;
+            pack.texture(bank, i, name)?;
+            pack.palette(bank, j, &target)?;
         }
     }
     for &id in ids {
@@ -173,21 +219,29 @@ fn bind_names(
     Ok(())
 }
 
-// The high two bits distinguish the HGSS field archive from Black's catalog.
+// HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
-    macro_rules! field {
-        ($($member:literal),+ $(,)?) => {
-            match code.checked_sub(0xc000)? {
+    macro_rules! catalog {
+        ($folder:literal, $base:literal, $($member:literal),+ $(,)?) => {
+            match code.checked_sub($base)? {
                 $($member => Some(include_bytes!(concat!(
-                    "../../../../../scenario/models/hgss/field/", stringify!($member), ".nsbmd"
-                )))),+,
+                    "../../../../../scenario/models/hgss/", $folder, "/", stringify!($member), ".nsbmd"
+                )).as_slice())),+,
                 _ => None,
             }
         };
     }
-    // Field numbers + 1000 identify scaled variants for the Game Corner
-    // and Lavender's east house. Keep the unscaled originals available.
-    field!(
+    if code >= 0xd000 {
+        return catalog!("room", 0xd000,
+            1, 3, 5, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 30,
+            39, 40, 45, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67,
+            68, 69, 70, 71, 74, 75, 78, 79, 80, 85, 86, 88, 89, 90, 91, 92,
+            93, 94, 95, 99, 101, 102, 103, 104, 107, 134, 136, 137, 139, 143, 150, 159,
+            160, 177, 202, 204, 211, 212,
+        );
+    }
+    // Field numbers + 1000 identify scaled variants.
+    catalog!("field", 0xc000,
         15, 16, 24, 29, 31, 33, 87, 94, 133, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
         250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 276, 277, 278, 280, 284, 286, 288, 292, 293, 294, 297, 299, 300,
         301, 302, 303, 306, 307, 310, 311, 313, 314, 315, 316, 317, 318, 329, 330, 1015, 1280, 1288
@@ -199,8 +253,29 @@ struct Buildings {
     entries: Vec<(Vec<u8>, Vec<u8>)>,
     ids: BTreeMap<(u16, usize, u16, bool, bool), u16>,
     textures: Pack,
+    // Preserve the published Black model slots of the communication
+    // rooms even when furniture in unrelated interiors changes.
+    link_room_slots: &'static [(u16, bool, u16)],
 }
 impl Buildings {
+    fn for_area(area: usize) -> Self {
+        // (catalog model, side stair, local model ID)
+        let link_room_slots: &[_] = match area {
+            94 => &[
+                (32768, false, 304), (32772, true, 308), (32773, false, 309),
+                (32774, false, 310), (32775, false, 311), (32782, false, 314),
+                (32939, false, 329), (32941, false, 331),
+            ],
+            138 => &[
+                (32768, false, 304), (32772, false, 308), (32772, true, 309),
+                (32782, false, 318), (32939, false, 334), (32940, false, 335),
+                (32941, false, 336), (32946, false, 338),
+            ],
+            _ => &[],
+        };
+        Self { link_room_slots, ..Self::default() }
+    }
+
     fn add_hgss(&mut self, code: u16, data: &[u8]) -> Result<u16> {
         if let Some(&id) = self.ids.get(&(0, 0, code, false, false)) {
             return Ok(id);
@@ -262,12 +337,26 @@ impl Buildings {
         }
         def[12..14].fill(0xff);
         def.extend([0xff; 16]);
+        // Black stores looping clips relative to the animation header.
+        let clip: Option<&[u8]> = match code {
+            53398 => Some(include_bytes!("../../../../../scenario/models/hgss/name-rater/88.nsbta")),
+            53425 => Some(include_bytes!("../../../../../scenario/models/hgss/silph/181.nsbca")),
+            53450 => Some(include_bytes!("../../../../../scenario/models/hgss/celadon/199.nsbta")),
+            53452 => Some(include_bytes!("../../../../../scenario/models/hgss/saffron/206.nsbta")),
+            _ => None,
+        };
+        if let Some(clip) = clip {
+            def[16..20].copy_from_slice(&[1, 0, 1, 1]);
+            def[20..24].copy_from_slice(&20u32.to_le_bytes());
+            def.extend(clip);
+        }
         self.bind(src, def, file, 0, code as usize)?;
         Ok(id)
     }
 
     fn free_id(&self) -> Result<u16> {
         (304..400)
+            .filter(|x| !self.link_room_slots.iter().any(|entry| entry.2 == *x))
             .find(|x| !self.ids.values().any(|v| v == x))
             .ok_or_else(|| "Too many imported models in this matrix".into())
     }
@@ -296,6 +385,10 @@ impl Buildings {
         // Keep base IDs intact. Imported models and their doors get unused local IDs.
         let id = if arc == 229 && index == 0 && !static_pose {
             local
+        } else if let Some(&(_, _, id)) = self.link_room_slots.iter().find(|&&(code, side, _)| {
+            !static_pose && side == narrow && props::pack_model(arc == 229, index, slot) == Some(code)
+        }) {
+            id
         } else {
             self.free_id()?
         };
@@ -306,6 +399,11 @@ impl Buildings {
         if child != 0xffff {
             let other = self.add(b, arc, index, child, false, false)?;
             def[4..6].copy_from_slice(&other.to_le_bytes());
+        }
+        if (arc, index, local) == (230, 33, 114) && !static_pose {
+            // Black's warp04 normally waits for a script. Silph uses native
+            // directional warps, so loop its embedded ring animation on sight.
+            def[16] = 1;
         }
         if static_pose {
             // Keep the placement and child link. Drop the motion ID, animation
@@ -329,6 +427,13 @@ impl Buildings {
             // Shape 0 uses idr_sink01. Shape 1 is the floor shadow.
             file = nsbmd::extend_shape(&file, 0, &sink_right_side())
                 .ok_or("Cannot close the right side of the sink")?;
+        }
+        if props::pack_model(arc == 229, index, slot) == Some(33709) {
+            // The rear of elevator01 protrudes above a room's back wall in
+            // the field camera. Keep the sliding panels and control frame.
+            let mut lists = nsbmd::model_lists(&file).ok_or("Missing elevator geometry")?;
+            *lists.get_mut(1).ok_or("Missing elevator shaft")? = vec![0; 4];
+            file = nsbmd::replace_map_lists(&file, &lists).ok_or("Cannot recess elevator")?;
         }
         // The frontal flight shares the source model but spans two lanes.
         if narrow {
@@ -354,9 +459,31 @@ impl Buildings {
             let Some(i) = src.textures.iter().position(|t| t.name == name) else {
                 return Ok(name.to_string());
             };
-            let alias = if self.textures.conflict(&src, i)? {
+            // Several HeartGold furniture textures use a bare palette
+            // name. Give each such pair its own unambiguous Black binding.
+            let bare = name.strip_suffix(".1").unwrap_or(name);
+            let room_palette = arc == 0 && index >= 0xd000
+                && src.palettes.iter().any(|p| p.name == bare);
+            // The pad and the rings use separate palettes in Black. Give
+            // Kenon's texture-only preview the same bindings as the model.
+            if (arc, index) == (230, 33) {
+                let palette = match name {
+                    "warp03" => Some("gtswarp_g"),
+                    "warp_g" => Some("warp_g"),
+                    _ => None,
+                };
+                if let Some(palette) = palette {
+                    aliases.insert(palette.to_string(), format!("{name}_pl"));
+                }
+            }
+            let alias = if room_palette || self.textures.conflict(&src, i)? {
                 let key = format!("kp{arc}_{index}_{i}");
-                aliases.insert(format!("{name}_pl"), format!("{key}_pl"));
+                let palette = if room_palette {
+                    bare.to_string()
+                } else {
+                    format!("{name}_pl")
+                };
+                aliases.insert(palette, format!("{key}_pl"));
                 key
             } else {
                 name.to_string()
@@ -426,12 +553,11 @@ pub fn prepare(
         if plan.pokemon_center {
             continue;
         }
-        // Group interiors with the same flooring so a new building style
-        // does not renumber the models used in existing houses.
-        let key = match &plan.room {
-            // Four-block interiors use the field loader and their own matrix.
-            Some(room) if plan.chunks.len() < 4 => (0, room.floor.as_str()),
-            _ => (layouts.get(&zone).map_or(zone, |l| l.matrix), ""),
+        // A four-block room uses the field loader and its own matrix.
+        let key = if plan.room.is_some() && plan.chunks.len() < 4 {
+            (true, zone)
+        } else {
+            (false, layouts.get(&zone).map_or(zone, |l| l.matrix))
         };
         groups.entry(key).or_default().push(plan);
     }
@@ -462,7 +588,7 @@ pub fn prepare(
             }
         }
     }
-    let free: Vec<_> = [94usize, 130, 138]
+    let free: Vec<_> = [138usize, 94, 130]
         .into_iter()
         .filter(|&x| {
             !buildings.contains(&((x - 2) / 4)) && (x..x + 4).all(|i| !terrain.contains(&i))
@@ -472,7 +598,7 @@ pub fn prepare(
     // share a seasonal pack without consuming another native area record.
     let mut pools: BTreeMap<usize, Vec<&Plan>> = BTreeMap::new();
     let mut next = 0;
-    for group in groups.into_values() {
+    for ((indoor, _), group) in groups {
         let custom = group.iter().any(|p| {
             p.props.iter().any(|m| {
                 m.static_pose || hgss(m.model).is_some() || props::unpack_model(m.model).is_some()
@@ -483,14 +609,32 @@ pub fn prepare(
         if !custom {
             continue;
         }
-        let area = *free.get(next).ok_or("No free seasonal sector")?;
+        // Field packs rotate from 138 in published matrix order.
+        // Keep small rooms independent of their floor texture. Balance
+        // the three DS banks by sharing the largest furniture sets.
+        let area = if indoor {
+            match group[0].zone {
+                // Museum exhibits, gyms and mansion statues.
+                444..=446 | 476..=477 | 735..=738 => 130,
+                // Silph, Cerulean and the original Link Room bank.
+                464..=465 | 481..=491 | 494 | 723..=724 | 797..=803
+                | 830 | 834 | 839 | 847 | 854 | 859 | 865 => 138,
+                _ => 94,
+            }
+        } else {
+            let area = *free.get(next).ok_or("No free seasonal sector")?;
+            next = (next + 1) % free.len();
+            area
+        };
+        if !free.contains(&area) {
+            return Err(format!("Seasonal sector {area} is occupied").into());
+        }
         pools.entry(area).or_default().extend(group);
-        next = (next + 1) % free.len();
     }
     for (&area, group) in &pools {
         let ids: BTreeSet<_> = group
             .iter()
-            .filter(|p| !p.cycling_road)
+            .filter(|p| !p.cycling_road && !p.hgss_interior())
             .flat_map(|p| p.textures())
             .filter(|id| btx::is_generated(*id) || maprender::ground_slot(id).is_some())
             .collect();
@@ -512,6 +656,7 @@ pub fn prepare(
                 428 => &[5, 6],
                 434 => &[42146],
                 443 => &[4, 5, 41247, 42028],
+                446 => &[32790, 32791],
                 458 => &[4, 5, 42028],
                 473 => &[40989, 42528, 42530, 42532, 43932, 46877],
                 496 => &[4, 5, 43038],
@@ -541,9 +686,9 @@ pub fn prepare(
             let src = (2 + season) * 10;
             res.records.copy_within(src..src + 10, i * 10);
             res.records[i * 10 + 2..i * 10 + 4].copy_from_slice(&(i as u16).to_le_bytes());
-            res.files.push((14, i, ground(b, season, &ids, group.iter().any(|p| p.cycling_road))?));
+            res.files.push((14, i, ground(b, season, &ids, group)?));
         }
-        let mut buildings = Buildings::default();
+        let mut buildings = Buildings::for_area(area);
         // The field uses entry 21 as its default for this placement table.
         for (code, static_pose, narrow) in std::iter::once((21, false, false)).chain(models) {
             let id = if let Some(data) = hgss(code) {
@@ -814,6 +959,60 @@ impl Resources {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn celadon_greenhouse_animates_all_three_materials() -> Result<()> {
+        let mut buildings = Buildings::default();
+        let code = 0xd000 + 202;
+        buildings.add_hgss(code, hgss(code).unwrap())?;
+        let header = &buildings.entries[0].0[16..];
+        assert_eq!(&header[..4], &[1, 0, 1, 1]);
+        let clip = nsbmd::SrtAnim::parse(&header[offset(header, 0)?..], 0).unwrap();
+        assert_eq!(clip.frames, 31);
+        assert_eq!(clip.names(), ["anime_w", "anime_w1", "anime_w2"]);
+        for i in 0..3 {
+            assert!((1..clip.frames).any(|frame| clip.at(i, frame) != clip.at(i, 0)));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn saffron_warp_uses_the_looping_texture_animation() -> Result<()> {
+        let mut buildings = Buildings::default();
+        let code = 0xd000 + 204;
+        buildings.add_hgss(code, hgss(code).unwrap())?;
+        let header = &buildings.entries[0].0[16..];
+        assert_eq!(&header[..4], &[1, 0, 1, 1]);
+        let clip = nsbmd::SrtAnim::parse(&header[offset(header, 0)?..], 0).unwrap();
+        assert_eq!(clip.frames, 81);
+        assert_eq!(clip.names(), ["yuka2", "maruk", "lambert3", "hikari2"]);
+        for i in 0..4 {
+            assert!((1..clip.frames).any(|frame| clip.at(i, frame) != clip.at(i, 0)));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn room_models_bind_palettes_and_leave_link_room_slots_free() -> Result<()> {
+        for area in [94, 138] {
+            let mut buildings = Buildings::for_area(area);
+            for code in 0xd000..0xd100 {
+                if let Some(data) = hgss(code) {
+                    let id = buildings.add_hgss(code, data)?;
+                    assert!(!buildings.link_room_slots.iter().any(|entry| entry.2 == id));
+                }
+            }
+            let bytes = buildings.textures.encode()?;
+            let bank = set(&bytes)?;
+            assert!(!bank.textures.is_empty());
+            for (i, texture) in bank.textures.iter().enumerate() {
+                let palette = &bank.palettes[bank.palette_index(i).unwrap()];
+                assert_eq!(palette.name, format!("{}_pl", texture.name));
+                assert!(bank.decode(i).is_some());
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn cycling_road_preview_resolves_each_material_palette() -> Result<()> {
         let bike = set(include_bytes!(

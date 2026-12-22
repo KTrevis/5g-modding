@@ -6,22 +6,22 @@ The [Celadon City route](celadon.md) separates the gym from the casino and the d
 
 - On [Celadon City map](../maps/plans/celadon.json), the gate of the Gym is in (17, 50). The shrub placed right in front, in (17, 51), corresponds to (81, 211) on matrix 281 of zone 575. Black sprite 108 is common to Routes 2 and 9 and Vermilion.
 - Use Cut with the HM01, the Cascade Badge and an off-the-shelf partner knowing the ability. Refusal leaves the passage closed. Only the disappearance of the valid shrub `cutCeladonGym`.
-- In [Gym](../maps/plans/celadon-gym.json), zone 576, climb column 8 from the threshold. The west and east aisles are optional. The flower mass in front of the champion is practical.
+- In [Gym](../maps/plans/celadon-gym.json), zone 576, enter at (7, 45). Follow the passages through the flower beds and vine arches. Climb the stairs at (7, 5) to reach Erika.
 
 ## Meetings
 
 An entry into the line of sight or direct interaction initiates the fight. Each victory validates a field from `beatGarden1` to `beatGarden7`. The teams and their levels are indicated in [Fighting fact sheet](maps/CeladonGym.md#teams). The mod attributes abilities and talents, names and English dialogues. The detection positions and distances take into account the hedges of this room.
 
-| Dresser | Box | Direction and scope | Sprite and Black Class |
+| Trainer | Tile | Direction and scope | Sprite and Black Class |
 | --- | --- | --- | --- |
-| Fern | (6, 17) | East, 2 | 15 / 3 |
-| Viola | (10, 14) | West, 2 | 17 / 42 |
-| Dawn | (12, 8) | South, 4 | 37 / 25 |
-| Rose | (4, 8) | South, 4 | 17 / 42 |
-| Daisy | (10, 7) | South, 2 | 15 / 3 |
-| Hazel | (6, 7) | South, 2 | 17 / 42 |
-| Laurel | (9, 7) | South, 2 | 31 / 49 |
-| Erika | (8, 7) | Interaction | 142 / 21 |
+| Fern | (4, 42) | East, 3 | 15 / 3 |
+| Viola | (10, 29) | West, 2 | 17 / 42 |
+| Dawn | (11, 14) | West, 2 | 37 / 25 |
+| Rose | (3, 14) | East, 2 | 17 / 42 |
+| Daisy | (11, 10) | West, 2 | 15 / 3 |
+| Hazel | (3, 10) | East, 2 | 17 / 42 |
+| Laurel | (9, 6) | West, 2 | 31 / 49 |
+| Erika | (7, 4) | Interaction | 142 / 21 |
 
 Erika uses the HGSS banner provided on line 23. The [plate provided](../maps/plans/erika.png) appears on the field. The standing portrait comes from [HGSS batch](sprites/hgss/battle/kanto/erika-1.png). Class 21 displays the title of champion. The sprite of the player remains that of Black.
 

@@ -52,7 +52,7 @@
 167 = Trainers Club
 168 = Saffron East House
 169 = Saffron Northeast House
-170 = Silph Co. – 1F
+170 = Silph Co. 1F
 171 = Silph Co. – 2F
 172 = Silph Co. – 3F
 173 = Silph Co. – 4F

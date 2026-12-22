@@ -18,7 +18,7 @@
       15,
       16
     ],
-    "wall": "km_pool",
+    "wall": "hg_i_gaz",
     "floor": "km_pool",
     "pool_ladders": [[4, 5], [14, 5], [4, 17], [14, 17]],
     "pools": [
@@ -228,7 +228,7 @@
       "passable": true
     },
     {
-      "model": 32794,
+      "model": 53326,
       "at": [
         7.5,
         16.5
@@ -241,7 +241,7 @@
       ]
     },
     {
-      "model": 32794,
+      "model": 53326,
       "at": [
         11.5,
         16.5

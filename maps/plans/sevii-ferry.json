@@ -17,16 +17,16 @@
     {"at": [23, 3], "kind": "pad_up", "to": [650, 1]}
   ],
   "props": [
-    {"model": 32785, "at": [4.0, 3.5], "bounds": [3, 3, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32785, "at": [8.0, 3.5], "bounds": [7, 3, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32785, "at": [12.0, 3.5], "bounds": [11, 3, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32785, "at": [16.0, 3.5], "bounds": [15, 3, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32785, "at": [20.0, 3.5], "bounds": [19, 3, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32785, "at": [24.0, 3.5], "bounds": [23, 3, 2, 1], "passable": true, "elevation": 0.72},
-    {"model": 32782, "at": [2.5, 8.5], "bounds": [2, 8, 1, 1]},
-    {"model": 32782, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
-    {"model": 32782, "at": [24.5, 8.5], "bounds": [24, 8, 1, 1]},
-    {"model": 32782, "at": [24.5, 3.5], "bounds": [24, 3, 1, 1]},
+    {"model": 53253, "at": [4.0, 3.5], "bounds": [3, 3, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53253, "at": [8.0, 3.5], "bounds": [7, 3, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53253, "at": [12.0, 3.5], "bounds": [11, 3, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53253, "at": [16.0, 3.5], "bounds": [15, 3, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53253, "at": [20.0, 3.5], "bounds": [19, 3, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53253, "at": [24.0, 3.5], "bounds": [23, 3, 2, 1], "passable": true, "elevation": 0.72},
+    {"model": 53271, "at": [2.5, 8.5], "bounds": [2, 8, 1, 1]},
+    {"model": 53382, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 53288, "at": [24.5, 8.5], "bounds": [24, 8, 1, 1]},
+    {"model": 53271, "at": [24.5, 3.5], "bounds": [24, 3, 1, 1]},
     {"model": 32774, "at": [4.5, 8.5], "bounds": [4, 8, 1, 1], "rotation": 180},
     {"model": 32774, "at": [5.5, 8.5], "bounds": [5, 8, 1, 1], "rotation": 180},
     {"model": 32774, "at": [8.5, 8.5], "bounds": [8, 8, 1, 1], "rotation": 180},
@@ -36,5 +36,5 @@
     {"model": 32774, "at": [19.5, 8.5], "bounds": [19, 8, 1, 1], "rotation": 180},
     {"model": 32774, "at": [20.5, 8.5], "bounds": [20, 8, 1, 1], "rotation": 180}
   ],
-  "room": {"bounds": [2, 3, 23, 7], "floor": "km026_080", "wall": "km217_043", "carpet": "km217_045", "rug": [4, 5, 19, 2], "panels": [{"at": [3, 3], "kind": {"floor": 0}}, {"at": [5, 3], "kind": {"floor": 1}}, {"at": [7, 3], "kind": {"floor": 2}}, {"at": [9, 3], "kind": {"floor": 3}}, {"at": [11, 3], "kind": {"floor": 4}}, {"at": [13, 3], "kind": {"floor": 5}}, {"at": [15, 3], "kind": {"floor": 6}}, {"at": [17, 3], "kind": {"floor": 7}}, {"at": [19, 3], "kind": {"floor": 8}}, {"at": [21, 3], "kind": {"floor": 9}}, {"at": [23, 3], "kind": {"floor": 10}}]}
+  "room": {"bounds": [2, 3, 23, 7], "floor": "hg_i_ship", "wall": "hg_i_shipw", "tiled_carpet": true, "carpet": "hg_i_rugred", "rug": [4, 5, 19, 2], "panels": [{"at": [3, 3], "kind": {"floor": 0}}, {"at": [5, 3], "kind": {"floor": 1}}, {"at": [7, 3], "kind": {"floor": 2}}, {"at": [9, 3], "kind": {"floor": 3}}, {"at": [11, 3], "kind": {"floor": 4}}, {"at": [13, 3], "kind": {"floor": 5}}, {"at": [15, 3], "kind": {"floor": 6}}, {"at": [17, 3], "kind": {"floor": 7}}, {"at": [19, 3], "kind": {"floor": 8}}, {"at": [21, 3], "kind": {"floor": 9}}, {"at": [23, 3], "kind": {"floor": 10}}]}
 }

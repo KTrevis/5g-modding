@@ -120,6 +120,10 @@ end
 enter(481)
 assert(interact {zone = 481, object_id = 0})
 finish()
+for _, tile in ipairs({{21,6}, {21,7}, {22,7}, {23,7}}) do
+    assert(interact {zone = 481, x = tile[1], z = tile[2]})
+    finish()
+end
 enter(482)
 outcome, expected = 1, 1
 step(22,18)

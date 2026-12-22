@@ -16,9 +16,10 @@
   ],
   "room": {
     "bounds": [2, 2, 14, 9],
-    "floor": "km026_076",
-    "wall": "km026_080",
-    "cutouts": [[2, 10, 1, 1], [15, 10, 1, 1]],
+    "floor": "hg_i_gym",
+    "wall": "hg_i_steel",
+    "stepped_walls": true,
+    "cutouts": [[12, 2, 4, 3], [2, 10, 1, 1], [15, 10, 1, 1]],
     "floor_regions": [
       {"bounds": [2, 2, 14, 3], "texture": "km215_038"},
       {"bounds": [2, 5, 14, 1], "texture": "km210_036"}

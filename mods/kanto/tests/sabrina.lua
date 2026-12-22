@@ -22,8 +22,8 @@ local teams = {
     Sabrina = {{64,38},{122,37},{49,38},{65,43}},
 }
 local trainers = {
-    [0] = {5,5,"Preston"}, {14,5,"Amanda"}, {23,5,"Johan"}, {5,13,"Stacy"},
-    {14,13,"Sabrina"}, {23,13,"Tyron"}, {5,21,"Tasha"}, {23,21,"Cameron"}, {15,22},
+    [0] = {5,5,"Preston"}, {15,5,"Amanda"}, {25,5,"Johan"}, {5,14,"Stacy"},
+    {15,14,"Sabrina"}, {25,14,"Tyron"}, {5,23,"Tasha"}, {25,23,"Cameron"}, {16,25},
 }
 Mod = {
     Session = state, DeferReload = function() end,
@@ -39,7 +39,7 @@ Mod = {
         GetPlayer = function() return {name = "Ash", position = pos} end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line)
-            if pos.x == 13 and pos.z == 13 then assert(facing == 2) end
+            if pos.x == 14 and pos.z == 14 then assert(facing == 2) end
             return #line > 0
         end,
         ShowReward = function(id)
@@ -129,11 +129,11 @@ local function step(x, z)
 end
 enter()
 talk(8)
-step(14,22)
-step(14,9)
+step(15,22)
+step(15,9)
 assert(not next(starts))
 outcome = 1
-step(14,8)
+step(15,8)
 assert(not state.beatSaffronTrainer1 and whiteouts == 1)
 outcome = 0
 for i, id in ipairs({1,2,3,5,6,7,0}) do
@@ -163,12 +163,12 @@ talk(4)
 talk(8)
 assert(awards == 1 and state.gotTM46 and bag[items.tm46] == 1 and starts.Sabrina == 2 and rewards == 1)
 state.beatSaffronTrainer1 = nil
-step(14,9)
-step(14,8)
+step(15,9)
+step(15,8)
 talk(1)
 assert(starts.Amanda == 2)
-for _, x in ipairs({12,16}) do
-    assert(interact({zone = 477, x = x, z = 21}))
+for _, x in ipairs({13,17}) do
+    assert(interact({zone = 477, x = x, z = 24}))
     finish()
 end
 print("Saffron Gym: seven trainers, sight, rotation, Sabrina, badge, TM46, retries and reloads OK")

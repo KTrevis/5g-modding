@@ -456,21 +456,25 @@ struct Decor {
 #[serde(rename_all = "snake_case")]
 enum DecorKind {
     Pokedex,
-    Blackboard,
-    Notebook,
     Journal,
     Letter,
     List,
-    Magazine,
     Doll,
-    Water,
-    Soda,
-    Lemonade,
 }
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Room {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pewter_gym: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    saffron_gym: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    silph_lobby: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    name_rater: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    celadon_gym: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     decor: Vec<Decor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -537,7 +541,42 @@ struct Panel {
     kind: PanelKind,
 }
 
+impl Room {
+    fn back_row(&self, x: usize) -> Option<usize> {
+        let [_, top, _, depth] = self.bounds;
+        (top..top + depth).find(|&z| {
+            !self.cutouts.iter().any(|&[a, b, w, h]| {
+                (a..a + w).contains(&x) && (b..b + h).contains(&z)
+            })
+        })
+    }
+}
+
 impl Plan {
+    // Align the mesh with the same wall plane as the floor builder. Keep the
+    // logical anchor, warp and collision on the first tile in front of it.
+    fn prop_position(&self, p: &Building) -> [f32; 3] {
+        let [x, z, _, _] = p.bounds;
+        let y = p.elevation + self.tile_height(x, z) as f32;
+        let original = [p.at[0], y, p.draw_z()];
+        let Some(room) = &self.room else { return original };
+        if self.hgss_interior() || p.rotation != 0. || room.back_row(x) != Some(z) {
+            return original;
+        }
+        let wall = z as f32 - mesh::WALL_INSET;
+        match p.model {
+            // The lift's sliding panels are 6/16 ahead of its pivot. Bury
+            // the shaft behind the wall, leaving its frame and buttons visible.
+            33709 => [p.at[0] - 0.5, y, wall - 0.25],
+            // Black supplies the right-hand hinge as the origin of each leaf.
+            39847 => [x as f32 + 1.0625, y, wall + 0.03125],
+            40985 => [x as f32 + 1., y - 0.375, wall + 0.03125],
+            // The pane is 2/16 behind the curtain rod.
+            53253 | 53254 => [p.at[0], y, wall + 0.1875],
+            _ => original,
+        }
+    }
+
     fn width(&self) -> usize {
         self.rows.first().map_or(0, Vec::len)
     }
@@ -778,6 +817,7 @@ impl Plan {
         };
         let (stride, height) = match self.chunks.len() {
             1 => (32, 32),
+            2 if r.celadon_gym => (32, 64),
             2 => (64, 32),
             4 => (64, 64),
             _ => return Err("Invalid room block count".into()),
@@ -798,6 +838,43 @@ impl Plan {
         self.rows = vec![vec![Cell::Auto(Blocked); stride]; height];
         for row in &mut self.rows[z..z + h] {
             row[x..x + w].fill(Cell::Auto(Grass));
+        }
+        if r.pewter_gym {
+            // Land 318 rises from level 1 to 3 through the center staircase.
+            if self.zone != 446 || r.bounds != [2, 4, 11, 24] || self.north_flights != [8, 9]
+                || self.chunks.len() != 1
+            {
+                return Err("Pewter Gym needs the HeartGold block and its two steps".into());
+            }
+            for &row in &self.north_flights {
+                self.rows[row][7] = Cell::Auto(StairsNorth);
+            }
+        }
+        if r.celadon_gym {
+            if self.zone != 576 || r.bounds != [1, 4, 13, 43] || self.chunks.len() != 2
+                || !self.north_flights.is_empty()
+            {
+                return Err("Celadon Gym needs HeartGold lands 316 and 374".into());
+            }
+            self.rows[5][7] = Cell::Auto(StairsNorth);
+        }
+        if r.name_rater && (self.zone != 499 || r.bounds != [1, 3, 9, 6]
+            || self.chunks.len() != 1 || !self.north_flights.is_empty())
+        {
+            return Err("Name Rater's House needs HeartGold land 280".into());
+        }
+        if r.silph_lobby && (self.zone != 481 || r.bounds != [1, 2, 23, 13]
+            || self.chunks.len() != 2 || !self.north_flights.is_empty())
+        {
+            return Err("Silph lobby needs HeartGold land 303".into());
+        }
+        if r.saffron_gym {
+            if self.zone != 477 || r.bounds != [1, 3, 29, 26] || self.chunks.len() != 1
+                || !self.north_flights.is_empty()
+            {
+                return Err("Saffron Gym needs HeartGold land 314".into());
+            }
+            self.rows[16][15] = Cell::Auto(StairsNorth);
         }
         if let Some(walls) = &r.partitions {
             for &[a, b, width, depth] in &walls.bounds {
@@ -837,7 +914,10 @@ impl Plan {
             }
         }
         if let Some(tomb) = &r.tomb {
-            if r.floor != "km_basalt" || r.wall != "km_basalt" || r.partitions.is_some() {
+            if r.floor != "km_basalt"
+                || !matches!(r.wall.as_str(), "km_basalt" | "hg_i_dark")
+                || r.partitions.is_some()
+            {
                 return Err("The tomb requires a basalt room without partitions".into());
             }
             for &[a, b, width, depth] in &tomb.lava {
@@ -939,24 +1019,19 @@ impl Plan {
         for item in &r.decor {
             use DecorKind::*;
             let [a, b] = item.at;
-            let supported = match item.kind {
-                Blackboard => b == z && w >= 6 && a >= x + 2 && a < x + w - 3,
-                kind => self.props.iter().any(|prop| {
-                    let [left, back, width, depth] = prop.bounds;
-                    match kind {
-                        Doll => prop.model == 32779 && [a, b] == [left, back + 1],
-                        Magazine => prop.model == 32773 && [a, b] == [left, back + 2],
-                        Water | Soda | Lemonade => prop.model == 40979 && [a, b] == [left, back],
-                        _ => {
-                            prop.model == 32787
-                                && a >= left
-                                && a < left + width
-                                && b >= back
-                                && b < back + depth
-                        }
+            let supported = self.props.iter().any(|prop| {
+                let [left, back, width, depth] = prop.bounds;
+                match item.kind {
+                    Doll => prop.model == 32779 && [a, b] == [left, back + 1],
+                    _ => {
+                        prop.model == 32787
+                            && a >= left
+                            && a < left + width
+                            && b >= back
+                            && b < back + depth
                     }
-                }),
-            };
+                }
+            });
             if !supported || !positions.insert(item.at) {
                 return Err(format!("Missing support or overlapping decor at ({a}, {b})").into());
             }
@@ -1072,6 +1147,53 @@ impl Plan {
         }
     }
 
+    fn pewter_gym(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.pewter_gym)
+    }
+
+    fn saffron_gym(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.saffron_gym)
+    }
+
+    fn silph_lobby(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.silph_lobby)
+    }
+
+    fn name_rater(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.name_rater)
+    }
+
+    fn celadon_gym(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.celadon_gym)
+    }
+
+    fn hgss_interior(&self) -> bool {
+        self.pewter_gym() || self.saffron_gym() || self.silph_lobby() || self.name_rater()
+            || self.celadon_gym()
+    }
+
+    fn tile_height(&self, x: usize, z: usize) -> usize {
+        if self.celadon_gym() {
+            return if z < 5 { 2 } else { 1 };
+        }
+        if self.name_rater() {
+            return 1;
+        }
+        if self.saffron_gym() {
+            // The dais rises only within the middle chamber.
+            return 1 + usize::from(x == 15 && matches!(z, 14 | 15));
+        }
+        if self.silph_lobby() {
+            // The circular atrium sits one floor below the reception gallery.
+            return if matches!((x, z), (8..=14, 8) | (6..=16, 9..=14) | (4..=18, 11..=12)) {
+                1
+            } else {
+                2
+            };
+        }
+        self.terrace_height(z)
+    }
+
     fn terrace_height(&self, z: usize) -> usize {
         if self.north_flights.is_empty() {
             return 0;
@@ -1082,7 +1204,7 @@ impl Plan {
     fn validate(&self) -> Result<Vec<bool>> {
         if !self.north_flights.is_empty()
             && (self.rows.len() != 32
-                || self.room.is_some()
+                || (self.room.is_some() && !self.pewter_gym())
                 || self.north_flights.len() > 3
                 || self.north_flights.windows(2).any(|p| p[0] >= p[1])
                 || self
@@ -2170,7 +2292,7 @@ fn compile(
         let warp = format!(
             "{zone} {} {} {} 1",
             x * 16 + 8,
-            plan.terrace_height(plan.spawn[1]) * 16,
+            plan.tile_height(plan.spawn[0], plan.spawn[1]) * 16,
             z * 16 + 8
         );
         zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_x":layout.origin_x,"origin_z":layout.origin_z,"debug_warp":warp}));
@@ -2182,6 +2304,7 @@ fn compile(
     let writer = Bridge::new(b.source().clone()).with_project(Some(project));
     for (&zone, plan) in plans {
         for p in &plan.props {
+            let [x, y, z] = plan.prop_position(p);
             props::add_prop(
                 &writer,
                 zone,
@@ -2189,9 +2312,9 @@ fn compile(
                     .ids
                     .get(&(zone, p.model, p.static_pose, p.side_stair()))
                     .unwrap_or(&p.model),
-                p.at[0],
-                p.draw_z(),
-                p.elevation + plan.terrace_height(p.bounds[1]) as f32,
+                x,
+                z,
+                y,
                 p.rotation,
             )?;
         }
@@ -2619,8 +2742,23 @@ mod tests {
     }
 
     #[test]
-    fn celadon_floor_regions_preserve_collisions() {
-        let source = include_str!("../../../../../maps/plans/celadon-gym.json");
+    fn celadon_gym_has_two_vertical_blocks_and_a_raised_stage() {
+        let mut plan: Plan = serde_json::from_str(include_str!("../../../../../maps/plans/celadon-gym.json")).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        assert_eq!((plan.width(), plan.rows.len()), (32, 64));
+        assert_eq!(plan.tile_height(7, 4), 2);
+        assert_eq!(plan.rows[5][7].terrain(), StairsNorth);
+        for z in [12, 25, 36] {
+            assert!(blocked[z * 32 + 6] && !blocked[z * 32 + 7] && blocked[z * 32 + 8]);
+        }
+    }
+
+    #[test]
+    fn floor_regions_preserve_collisions() {
+        let source = r#"{"zone":576,"chunks":[972],"name":"Test","props":[],"warps":[],"spawn":[8,19],
+            "room":{"bounds":[2,4,13,17],"floor":"hg_i_gym","wall":"hg_i_tile",
+            "shrubs":[[6,11]],"floor_regions":[{"texture":"km000_040","bounds":[7,11,3,10]}]}}"#;
         let mut plan: Plan = serde_json::from_str(source).unwrap();
         plan.expand_room().unwrap();
         let blocked = plan.validate().unwrap();
@@ -2631,7 +2769,7 @@ mod tests {
                 .flatten()
                 .filter(|cell| cell.texture() == Some("km000_040"))
                 .count(),
-            74
+            30
         );
         assert_eq!(plan.rows[11][7].texture(), Some("km000_040"));
         assert_eq!(plan.rows[11][6].texture(), None);
@@ -2672,18 +2810,68 @@ mod tests {
     }
 
     #[test]
+    fn school_props_match_the_lua_interactions() {
+        let source = include_str!("../../../../../maps/plans/viridian-school.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        for (model, bounds) in [(53310, [6, 3, 2, 1]), (53336, [5, 7, 1, 1])] {
+            let prop = plan.props.iter().find(|p| p.model == model).unwrap();
+            assert!(prop.passable);
+            assert_eq!(prop.bounds, bounds);
+            let [x, z, width, _] = bounds;
+            for col in x..x + width {
+                assert!(!blocked[(z + 1) * plan.width() + col]);
+            }
+        }
+        assert!(blocked[7 * plan.width() + 5]); // The desk still blocks movement.
+    }
+
+    #[test]
+    fn fuji_magazine_is_on_the_table_and_readable_from_the_entrance() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/lavender-rest-house.json"
+        )).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        let book = plan.props.iter().find(|p| p.model == 0xd000 + 88).unwrap();
+        let table = plan.props.iter().find(|p| p.model == 32773).unwrap();
+        let [x, z, width, depth] = table.bounds;
+        assert!(book.passable);
+        assert!((x as f32..(x + width) as f32).contains(&book.at[0]));
+        assert!((z as f32..(z + depth) as f32).contains(&book.at[1]));
+        // book02 has its page surface 0.25 tiles above its pivot.
+        assert!((book.elevation + 0.25 - 0.875).abs() < 0.02);
+        assert_eq!([x, z + depth - 1], [7, 7]);
+        assert!(!blocked[8 * plan.width() + 7]);
+    }
+
+    #[test]
+    fn celadon_vending_machines_keep_both_interaction_tiles_without_signs() {
+        let source = include_str!("../../../../../maps/plans/celadon-store-6.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        assert!(plan.room.as_ref().unwrap().decor.is_empty());
+        for left in [9, 11, 13] {
+            assert!(plan.props.iter().any(|p| p.model == 40979 && p.bounds == [left, 5, 2, 1]));
+            for x in left..left + 2 {
+                assert!(blocked[5 * plan.width() + x]);
+                assert!(!blocked[6 * plan.width() + x]);
+            }
+        }
+    }
+
+    #[test]
     fn room_decor_needs_support_and_an_accessible_tile() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         for name in [
             "oaks-lab",
-            "viridian-school",
             "saffron-copycat-upper-floor",
             "saffron-house-east",
-            "lavender-rest-house",
             "pokemon-mansion-736",
             "pokemon-mansion-737",
             "pokemon-mansion-738",
-            "celadon-store-6",
         ] {
             let path = root.join(format!("{name}.json"));
             let mut plan: Plan = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
@@ -2793,6 +2981,28 @@ mod tests {
         assert!(old.textures().eq(current.textures()));
         assert!(old.textures().any(|id| id == "km_lg_ice"));
         assert!(!old.textures().any(|id| id == btx::ICE));
+    }
+
+    #[test]
+    fn pewter_gym_has_a_clear_route_to_the_raised_platform() {
+        let source = include_str!("../../../../../maps/plans/pewter-gym.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        assert_eq!(plan.npcs[0].at, [7, 4]);
+        assert_eq!(plan.npcs[1].at, [5, 22]);
+        assert_eq!(plan.spawn, [7, 26]);
+        for z in 5..=27 {
+            assert!(!blocked[z * 32 + 7]);
+        }
+        for z in [8, 9] {
+            assert_eq!(plan.rows[z][7].terrain(), StairsNorth);
+            assert!(blocked[z * 32 + 6] && blocked[z * 32 + 8]);
+        }
+        assert_eq!(plan.terrace_height(4), 3);
+        assert_eq!(plan.terrace_height(22), 1);
+        assert!(!blocked[22 * 32 + 6]);
+        assert!(!blocked[26 * 32 + 9]);
     }
 
     #[test]

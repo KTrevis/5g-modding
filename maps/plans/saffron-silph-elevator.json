@@ -16,6 +16,8 @@
     {"at": [16, 7], "kind": "pad_right", "to": [490, 2]},
     {"at": [16, 8], "kind": "pad_right", "to": [491, 1]}
   ],
-  "props": [],
-  "room": {"bounds": [12, 3, 5, 7], "floor": "km026_080", "wall": "km217_043", "panels": [{"at": [12, 9], "kind": {"floor": 0}}, {"at": [12, 8], "kind": {"floor": 1}}, {"at": [12, 7], "kind": {"floor": 2}}, {"at": [12, 6], "kind": {"floor": 3}}, {"at": [12, 5], "kind": {"floor": 4}}, {"at": [12, 4], "kind": {"floor": 5}}, {"at": [16, 4], "kind": {"floor": 6}}, {"at": [16, 5], "kind": {"floor": 7}}, {"at": [16, 6], "kind": {"floor": 8}}, {"at": [16, 7], "kind": {"floor": 9}}, {"at": [16, 8], "kind": {"floor": 10}}]}
+  "props": [
+    {"model": 53264, "at": [14.5, 2.58], "bounds": [14, 3, 1, 1], "passable": true, "elevation": 1.15}
+  ],
+  "room": {"bounds": [12, 3, 5, 7], "floor": "hg_i_office", "wall": "hg_i_steel", "panels": [{"at": [12, 9], "kind": {"floor": 0}}, {"at": [12, 8], "kind": {"floor": 1}}, {"at": [12, 7], "kind": {"floor": 2}}, {"at": [12, 6], "kind": {"floor": 3}}, {"at": [12, 5], "kind": {"floor": 4}}, {"at": [12, 4], "kind": {"floor": 5}}, {"at": [16, 4], "kind": {"floor": 6}}, {"at": [16, 5], "kind": {"floor": 7}}, {"at": [16, 6], "kind": {"floor": 8}}, {"at": [16, 7], "kind": {"floor": 9}}, {"at": [16, 8], "kind": {"floor": 10}}]}
 }

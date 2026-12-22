@@ -11,7 +11,7 @@ Source: the Japanese HeartGold archive supplied for this project. The export cov
 | land | a/0/6/5 | Map geometry |
 | a, data | Other archives and files | Other models, animations and textures |
 
-Models with an embedded TEX0 block carry their own textures. Separate texture sets and animations remain in their source groups. This archive is a reference library. Kenon only loads the working copies in [field](field) registered in the map compiler.
+Models with an embedded TEX0 block carry their own textures. Separate texture sets and animations remain in their source groups. This archive is a reference library. Kenon reads the working copies in [field](field), [room](room) and [cycling](cycling) registered in the map compiler.
 
 ## Viridian City
 
@@ -62,6 +62,74 @@ entrances, Pokémon Tower and Safari gate. The HGSS radio tower and Pal Park
 serve different purposes. Cinnabar’s HGSS map has only the Pokémon Center.
 Its gym moved to Seafoam, so there is no corresponding town facade to import.
 
+## Pewter Gym
+
+[Zone 446](../../../maps/plans/pewter-gym.json) uses [land 318](pewter/318.nsbmd)
+from `a/0/6/5` and [texture bank 54](pewter/54.nsbtx) from `a/0/4/4`.
+Both files match the supplied archive. During compilation, Kenon adds a
+black plane beneath the building to hide the sky beyond the walls.
+The entrance and upper platform use levels 1 and 3. The stairs at column 7
+on rows 8 and 9 join those levels. The statues, exit mat, guide, trainer and
+Brock are separate placements.
+
+## Saffron Gym
+
+[Zone 477](../../../maps/plans/saffron-gym.json) combines [land 314](saffron/314.nsbmd),
+[texture bank 50](saffron/50.nsbtx) and [room model 204](room/204.nsbmd).
+The model contains the platform, stairs and all 31 pads. [Clip 206](saffron/206.nsbta)
+from `a/1/0/6` loops over 81 frames on materials `yuka2`, `maruk`, `lambert3` and
+`hikari2`. Black loads this clip from the model definition, with one active slot.
+All four source files match the supplied archive. At build time Kenon hides
+the overhead cables and entrance lintel for Black's camera and adds a black backdrop.
+
+## Silph Co.
+
+[The lobby](../../../maps/plans/saffron-silph-1.json) uses [land 303](silph/303.nsbmd)
+and the lobby textures from [bank 39](silph/39.nsbtx). The two flights span
+columns 4 and 18 on rows 11 and 12. The compiler continues the rear wall
+textures beneath the side caps for Black's wider camera. Three additional
+doors connect to the north, west and east streets. [Room 63](room/63.nsbmd)
+closes the elevator. [Room 177](room/177.nsbmd) carries the rotating emblem
+with [animation 181](silph/181.nsbca) from `a/1/0/6`. The six chairs use Black model 32774.
+
+## Name Rater’s House
+
+[Zone 499](../../../maps/plans/lavender-name-rater.json) uses [land 280](name-rater/280.nsbmd).
+The fixed geometry contains the book, both stools, the circular floor motif,
+the drapes and the lamp pedestals. [Bank 42](name-rater/42.nsbtx) supplies the
+room textures and [bank 27](name-rater/27.nsbtx) the black surround. The
+floor uses palette `bike_02`. [Room 150](room/150.nsbmd) carries both lamps
+and the shadows with the nine-frame [clip 88](name-rater/88.nsbta).
+[Room 91](room/91.nsbmd) supports the book and [room 1](room/1.nsbmd)
+marks the exit.
+
 ## Cycling Road
 
 [Route 17](../../../maps/docs/route-17.md) uses the original `cl_stbg` arch from field member 303 (Kenon ID 49455). Its [working copy](field/303.nsbmd) is byte-identical to `field/303_cl_stbg.nsbmd` in the supplied archive. Land members 177–179 place 26 arches three tiles apart. The plan keeps their spacing and draws each at ground level above a five-tile passage. The railing and supports supply the collision at either side.
+
+## Interiors
+
+Room models use 0xD000 plus the member number of a/1/4/8. The working
+copies are unchanged NSBMD files with embedded textures. The compiler
+moves their textures to the shared field bank and pairs bare palette names
+with their texture names. It reserves the published local IDs of Link Room
+models. A new chair in a house must not renumber the stairs upstairs in a
+Pokémon Center.
+
+The [indoor sheets](../../../kenon/core/src/bin/kenon-map/hgss/room/README.md)
+supply floors, walls and rugs. HGSS motifs follow the existing collision
+grid. The League keeps its emblem floors. Cerulean retains its animated
+pool. Black models still provide chairs, interactive stairs, doors, some counters
+and supports for scripted objects. Pokémon Center ground floors and their
+communication rooms retain Black assets.
+
+Run `python3 -m unittest maps.tests.test_hgss_rooms` to verify the working
+models against the source archive and check the Center connections.
+
+## Celadon Gym
+
+[Zone 576](../../../maps/plans/celadon-gym.json) stacks HeartGold lands
+[316](celadon/316.nsbmd) and [374](celadon/374.nsbmd) from north to south.
+Both use [bank 52](celadon/52.nsbtx). [Room model 202](room/202.nsbmd)
+spans both blocks and uses [clip 199](celadon/199.nsbta) from `a/1/0/6`.
+The walkable floor is at level 1. The central steps rise to level 2.

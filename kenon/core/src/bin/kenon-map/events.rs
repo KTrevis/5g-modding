@@ -141,8 +141,24 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                 if back.kind == Kind::Landing && terrain(dest, back) == Some(CaveFloor) {
                     return cave_source(p, w);
                 }
+                // The red pad shares the entrance landing with the green pair.
+                if p.saffron_gym() && w.at == [12, 17] && w.kind == Kind::PadLeft {
+                    return zone == p.zone && back.at == [18, 22] && back.kind == Kind::PadRight;
+                }
                 if back.to != [p.zone, i] {
                     return false;
+                }
+                // Side entrances have an opposing door on the same axis.
+                if matches!((w.kind, back.kind), (Kind::DoorEast, Kind::DoorWest)
+                    | (Kind::DoorWest, Kind::DoorEast))
+                {
+                    return true;
+                }
+                // The lobby faces the lift. The cabin's ground-floor button is on the left.
+                if matches!((p.zone, w.kind, zone, back.kind),
+                    (481, Kind::PadUp, 494, Kind::PadLeft) | (494, Kind::PadLeft, 481, Kind::PadUp))
+                {
+                    return true;
                 }
                 match (terrain(p, w), terrain(dest, back)) {
                     (Some(CaveFloor), _) if w.kind == Kind::Landing => cave_source(dest, back),
@@ -259,7 +275,7 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
         record[14] = (origin_x + x) as u16;
         record[15] = (origin_z + z) as u16;
         // Field objects placed on furniture use signed 16.16 tile heights.
-        let height = (n.elevation * 65536.).round() as i32;
+        let height = ((n.elevation + p.tile_height(x, z) as f32) * 65536.).round() as i32;
         record[16] = height as u16;
         record[17] = (height >> 16) as u16;
         out.extend(record.into_iter().flat_map(u16::to_le_bytes));
@@ -291,8 +307,8 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
         for value in [
             0,
             (x + origin_x) * 16 + 8,
-            if !p.north_flights.is_empty() {
-                p.terrace_height(z) * 16
+            if !p.north_flights.is_empty() || p.hgss_interior() {
+                p.tile_height(x, z) * 16
             } else if p
                 .rows
                 .get(z)
@@ -360,7 +376,48 @@ mod tests {
             .map(|w| w.to[1])
             .collect();
         assert_eq!(portals, [0, 3, 4, 5].into_iter().collect());
+        let lobby = &plans[&481];
+        assert!(lobby.silph_lobby());
+        assert!(!lobby.props.iter().any(|prop| prop.model == 32804));
+        for (index, kind) in [(0, Kind::Exit), (3, Kind::Door), (4, Kind::DoorEast), (5, Kind::DoorWest)] {
+            let w = &lobby.warps[index];
+            assert!(w.kind == kind);
+            assert_eq!(w.to[0], city.zone);
+            assert_eq!(city.warps[w.to[1]].to, [481, index]);
+        }
+        assert_eq!(lobby.tile_height(11, 13), 1);
+        assert_eq!(lobby.tile_height(3, 11), 2);
+        assert_eq!(lobby.tile_height(19, 11), 2);
         validate(&plans).unwrap();
+    }
+
+    #[test]
+    fn interior_door_faces_are_flush_with_their_wall() {
+        let plans = pallet_plans();
+        for plan in plans.values() {
+            let Some(room) = &plan.room else { continue };
+            if plan.hgss_interior() {
+                continue; // Imported lands have their own wall geometry.
+            }
+            for p in &plan.props {
+                if p.passable || !matches!(p.model, 33709 | 39847 | 40985) {
+                    continue;
+                }
+                let [left, row, width, _] = p.bounds;
+                let [x, _, z] = plan.prop_position(p);
+                let (center, front) = match p.model {
+                    33709 => (x + 0.5, z + 0.375),
+                    39847 => (x - 0.554, z + 0.138),
+                    _ => (x - 0.5, z + 0.125),
+                };
+                assert!((center - (left as f32 + width as f32 / 2.)).abs() < 0.02, "{}", plan.name);
+                for col in left..left + width {
+                    assert_eq!(room.back_row(col), Some(row), "{}", plan.name);
+                    let wall = row as f32 - crate::mesh::WALL_INSET;
+                    assert!((0.01..0.18).contains(&(front - wall)), "{}", plan.name);
+                }
+            }
+        }
     }
 
     #[test]
@@ -402,6 +459,8 @@ mod tests {
                     6 => (0., 1.),
                     // The Champion room aligns the moving leaf with the aisle.
                     40985 if plan.zone == 760 => (-0.47, 0.8),
+                    // Land 303 has a recessed north wall at z = 2.5.
+                    40985 if plan.silph_lobby() => (-0.46875, -0.125),
                     40985 => (0., 0.8),
                     // The League's north thresholds use a reversed entry mat.
                     32769 if plan.room.is_some() => (0., 0.),
@@ -783,7 +842,12 @@ mod tests {
         validate(&plans).unwrap();
         let gym = plans.get_mut(&477).unwrap();
         gym.validate().unwrap();
-        let entrance = gym.warps.iter().position(|w| w.at == [18, 21]).unwrap();
+        let entrance = gym.warps.iter().position(|w| w.at == [18, 22]).unwrap();
+        assert_eq!(gym.warps.len(), 32); // exit, 30 green pads and red return
+        let red = gym.warps.iter().find(|w| w.at == [12, 17]).unwrap();
+        assert_eq!(red.to, [477, entrance]);
+        assert_eq!(gym.tile_height(15, 15), 2);
+        assert_eq!(gym.tile_height(5, 15), 1);
         let partner = gym.warps[entrance].to[1];
         assert_eq!(gym.warps[partner].kind.codes(), [4, 2]);
         assert_eq!(gym.warps[entrance].kind.codes(), [3, 2]);
@@ -888,6 +952,17 @@ mod tests {
         }
         let doors: Vec<_> = town.warps.iter().map(|w| w.to[0]).collect();
         assert_eq!(doors, [497, 502, 498, 499, 500, 501]);
+        let house = &plans[&499];
+        assert!(house.name_rater());
+        assert_eq!(house.warps[0].to, [496, 3]);
+        assert_eq!(house.warps[0].at, [5, 8]);
+        let blocked = house.validate().unwrap();
+        for [x, z] in [[5, 3], [5, 5], [4, 4], [5, 4], [6, 4], [2, 7], [8, 7]] {
+            assert!(blocked[z * house.width() + x]);
+        }
+        for [x, z] in [[5, 7], [5, 6], [3, 4], [7, 4]] {
+            assert!(!blocked[z * house.width() + x]);
+        }
         for zone in 502..=508 {
             let floor = &plans[&zone];
             // Validate every landing from the arrival tile, including the final flight.
@@ -911,13 +986,24 @@ mod tests {
             let plan = &plans[&zone];
             let [_, _, width, height] = plan.room.as_ref().unwrap().bounds;
             let size = match zone {
-                481..=485 => [36, 20],
+                481 => [23, 13],
+                482..=485 => [36, 20],
                 486..=489 => [31, 17],
                 490 => [17, 17],
                 _ => [17, 18],
             };
             assert_eq!([width, height], size);
             assert_eq!(plans[&494].warps[zone - 481].to[0], zone);
+            if zone != 481 {
+                for w in plan.warps.iter().filter(|w| matches!(w.kind, Kind::PadLeft | Kind::PadRight)) {
+                    let [x, z] = w.at;
+                    assert!(plan.props.iter().any(|prop| {
+                        prop.model == 37031 && prop.bounds == [x, z, 1, 1]
+                            && prop.at == [x as f32 + 0.5, z as f32 + 0.5]
+                            && !prop.static_pose
+                    }), "missing warp04 in {zone} at {x},{z}");
+                }
+            }
             pads += plan
                 .warps
                 .iter()

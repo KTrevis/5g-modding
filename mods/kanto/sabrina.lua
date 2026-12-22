@@ -3,12 +3,12 @@ local Q, G = Mod.Quest(), Mod.Game
 local state, gym, MARSH = Q.data, Q.map(477), 5
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
 
--- The pads are native reciprocal warps. Keep all landing tiles clear.
+-- Green pads are reciprocal. The red pad returns to the entrance. Keep all landing tiles clear.
 actors.onTalk(gym:npc(8), function()
     if state.beatSabrina then
         Q.say("You beat Sabrina! And here I was, ready to draw you a map.")
     else
-        Q.say("Each pad has a partner. Step back onto the one you landed on to retrace your steps.")
+        Q.say("Green pads come in pairs. The red pad in the middle room brings you back here.")
         Q.say("Sabrina is in the middle room. Try a Bug or Dark move against her Psychic types!")
     end
 end)
@@ -17,8 +17,8 @@ local function plaque()
     Q.say("Saffron City Pokémon Gym. Leader: Sabrina. Specialty: Psychic Pokémon.")
     if state.beatSabrina then Q.say("Your name has been added to the list of winning Trainers!") end
 end
-gym:onInteract(12, 21, plaque)
-gym:onInteract(16, 21, plaque)
+gym:onInteract(13, 24, plaque)
+gym:onInteract(17, 24, plaque)
 
 local function trainer(index, npcId, column, name, class, party, before, after)
     local flag, npc = "beatSaffronTrainer" .. index, gym:npc(npcId)
@@ -44,17 +44,17 @@ local function mime(level) return {122, level, 43, 93, 112, 3} end
 local function slowpoke(level) return {79, level, 12, 55, 93, 29} end
 local function slowbro(level) return {80, level, 12, 55, 93, 110} end
 
-trainer(1, 1, 14, "Amanda", 36, {ghost(92, 34), ghost(93, 34)},
+trainer(1, 1, 15, "Amanda", 36, {ghost(92, 34), ghost(93, 34)},
     "I can hear a voice behind that wall. Can you?", "It was Haunter practicing my laugh!")
-trainer(2, 2, 23, "Johan", 35, {kadabra(31), slowpoke(31), mime(31), kadabra(31)},
+trainer(2, 2, 25, "Johan", 35, {kadabra(31), slowpoke(31), mime(31), kadabra(31)},
     "I've seen your first move in a dream.", "I woke up before the end of the battle.")
 trainer(3, 3, 5, "Stacy", 36, {ghost(93, 38)},
     "Something followed you through the pad.", "Haunter slips straight through the walls. Lucky thing!")
-trainer(4, 5, 23, "Tyron", 35, {mime(34), kadabra(34)},
+trainer(4, 5, 25, "Tyron", 35, {mime(34), kadabra(34)},
     "Can you find the edge of Mr. Mime's barrier?", "Watch its hands. They trace the edges.")
 trainer(5, 6, 5, "Tasha", 36, {ghost(92, 33), ghost(92, 33), ghost(93, 33)},
     "It took three ghosts to teach me how to float.", "I still need the pads to get around.")
-trainer(6, 7, 23, "Cameron", 35, {slowpoke(33), slowpoke(33), slowbro(33)},
+trainer(6, 7, 25, "Cameron", 35, {slowpoke(33), slowpoke(33), slowbro(33)},
     "My Slowpoke knew you were coming an hour ago.", "It only just told me.")
 trainer(7, 0, 5, "Preston", 35, {slowbro(38)},
     "Slowbro and I can battle without saying a word.", "We have a lot to talk about now.")

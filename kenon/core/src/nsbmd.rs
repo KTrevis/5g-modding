@@ -411,14 +411,16 @@ fn parse_shapes(m: &[u8]) -> Option<(Vec<Vec<Triangle>>, Vec<u32>)> {
 
 /// Append geometry to one shape, keeping its material and the other lists intact.
 pub fn extend_shape(data: &[u8], index: usize, commands: &[u8]) -> Option<Vec<u8>> {
-    let mdl = container_block(data, b"MDL0")?;
-    let model = mdl.get(dict(mdl, 8)?.offset(0)?..)?;
-    let mut lists: Vec<_> = shape_lists(model)?
-        .into_iter()
-        .map(<[u8]>::to_vec)
-        .collect();
+    let mut lists = model_lists(data)?;
     lists.get_mut(index)?.extend_from_slice(commands);
     replace_map_lists(data, &lists)
+}
+
+/// Editable display lists in the order expected by replace_map_lists.
+pub fn model_lists(data: &[u8]) -> Option<Vec<Vec<u8>>> {
+    let mdl = container_block(data, b"MDL0")?;
+    let model = mdl.get(dict(mdl, 8)?.offset(0)?..)?;
+    Some(shape_lists(model)?.into_iter().map(<[u8]>::to_vec).collect())
 }
 
 /// Halve the local depth of a rigid, single-model BMD without changing

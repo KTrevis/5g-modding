@@ -28,22 +28,22 @@ local function oddish(level) return {43, level, 34, 72, 51, 78} end
 local function gloom(level) return {44, level, 34, 72, 51, 79} end
 local function ivy() return {2, 24, 65, 75, 73, 33} end
 
-trainer(1, 6, 17, 3, 2, 15, "Fern", 3, {sprout(23), bell(23)},
+trainer(1, 4, 42, 3, 3, 15, "Fern", 3, {sprout(23), bell(23)},
     "Watch those roots! My Bellsprout planted itself in the path.", "Up ahead, stay on the path between the hedges.")
-trainer(2, 10, 14, 2, 2, 17, "Viola", 42, {oddish(21), sprout(21), oddish(21), sprout(21)},
+trainer(2, 10, 29, 2, 2, 17, "Viola", 42, {oddish(21), sprout(21), oddish(21), sprout(21)},
     "I planted two rows of flowers. Then both rows got up and followed me!", "The ones in the pots are real flowers. I think.")
-trainer(3, 12, 8, 1, 4, 37, "Dawn", 25, {{1, 24, 65, 22, 73, 33}, ivy()},
+trainer(3, 11, 14, 2, 2, 37, "Dawn", 25, {{1, 24, 65, 22, 73, 33}, ivy()},
     "See that bud opening? We trained all spring for this.", "Ivysaur turns to catch the light, even indoors.")
-trainer(4, 4, 8, 1, 4, 17, "Rose", 42, {sprout(24), sprout(24)},
+trainer(4, 3, 14, 3, 2, 17, "Rose", 42, {sprout(24), sprout(24)},
     "My two partners sway in perfect time. Can you keep up?", "They both started swaying when you walked in.")
-trainer(5, 10, 7, 1, 2, 15, "Daisy", 3, {oddish(23), gloom(23)},
+trainer(5, 11, 10, 2, 2, 15, "Daisy", 3, {oddish(23), gloom(23)},
     "I grew up in this garden. So did my Oddish!", "Gloom smells sweet to me. You get used to it.")
-trainer(6, 6, 7, 1, 2, 17, "Hazel", 42, {{102, 26, 34, 93, 73, 115}},
+trainer(6, 3, 10, 3, 2, 17, "Hazel", 42, {{102, 26, 34, 93, 73, 115}},
     "I count six on my team. How many do you see?", "Six faces, but they make every decision together.")
-trainer(7, 9, 7, 1, 2, 31, "Laurel", 49, {bell(24), gloom(24), ivy()},
+trainer(7, 9, 6, 2, 2, 31, "Laurel", 49, {bell(24), gloom(24), ivy()},
     "I tend the toughest patch in the garden. Let's see how you fare!", "Erika is right beside me. Watch out for Mega Drain.")
 
-actors.place {id = "erika", zone = GYM, x = 8, z = 7, dir = 1, sprite = 142,
+actors.place {id = "erika", zone = GYM, x = 7, z = 4, dir = 1, sprite = 142,
     talk = function(actor)
         if not state.beatErika then
             local info = actor:Inspect()

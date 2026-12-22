@@ -7,10 +7,10 @@
   "actor_sheets": {"106": "blaine.png", "135": "gym-guide.png"},
   "room": {
     "bounds": [10, 1, 11, 29],
-    "floor": "km244_039",
-    "wall": "km217_043",
+    "floor": "hg_i_hide",
+    "wall": "hg_i_hidew",
     "rug": [14, 2, 3, 3],
-    "carpet": "km134_093",
+    "tiled_carpet": true, "carpet": "hg_i_rugpur",
     "partitions": {
       "side": "km229_045",
       "trim": "km229_053",
@@ -28,7 +28,7 @@
   "warps": [{"at": [14, 29], "kind": "exit", "width": 3, "to": [726, 4]}],
   "props": [
     {"model": 32769, "at": [15.5, 29.5], "bounds": [14, 29, 3, 1], "passable": true},
-    {"model": 32794, "at": [12.5, 28.5], "bounds": [12, 28, 1, 1]},
-    {"model": 32794, "at": [18.5, 28.5], "bounds": [18, 28, 1, 1]}
+    {"model": 53327, "at": [12.5, 28.5], "bounds": [12, 28, 1, 1]},
+    {"model": 53327, "at": [18.5, 28.5], "bounds": [18, 28, 1, 1]}
   ]
 }

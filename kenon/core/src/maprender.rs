@@ -1547,6 +1547,25 @@ impl Camera {
         }
     }
 
+    // Keep the picture facing the camera, but test visibility against an
+    // upright plane through the feet. A camera-facing quad leans backwards
+    // into the furniture on the previous tile. Only depth changes, not the
+    // projection or the perspective weights used to sample the sprite.
+    fn person_depth(&self, feet: [f32; 3], triangles: &mut [[SV; 3]]) {
+        // Horizontal camera distance is constant across the upright plane.
+        let distance = self.up[1] * feet[2] - self.forward[1] * feet[1];
+        if distance <= self.near || self.up[1] < 0.01 {
+            return;
+        }
+        for v in triangles.iter_mut().flatten() {
+            let slope = (self.cy - v.y) / self.focal;
+            let depth = (self.up[1] - self.forward[1] * slope) / distance;
+            if depth > 0.0 {
+                v.depth = depth;
+            }
+        }
+    }
+
     /// True when the triangle is wholly outside one side of the view.
     fn outside(&self, t: &[ViewVertex; 3]) -> bool {
         let all = |f: &dyn Fn(&ViewVertex) -> bool| t.iter().all(f);
@@ -1730,11 +1749,13 @@ impl Projection {
                 let b = corner(half, PERSON_SIZE, tw, 0.0);
                 let c = corner(half, 0.0, tw, th);
                 let d = corner(-half, 0.0, 0.0, th);
+                let first = out.len();
                 for t in [[a, b, c], [a, c, d]] {
                     if !cam.outside(&t) {
                         cam.screen(&t, out);
                     }
                 }
+                cam.person_depth(d.q, &mut out[first..]);
             }
         }
     }
@@ -2830,4 +2851,32 @@ pub fn render_prop(bridge: &Bridge, zone: usize, model: u16, px: usize) -> Resul
         &FrameAnim::default(),
     );
     Ok(finish(&screen, ss))
+}
+
+#[test]
+fn people_stand_in_front_of_furniture_on_the_previous_tile() {
+    // At a downward pitch, the head of a flat billboard can intersect
+    // furniture behind it. Test the same screen ray at three tile depths.
+    let camera = Camera {
+        eye: [0., 60., 80.],
+        right: [1., 0., 0.],
+        up: [0., 0.8, -0.6],
+        forward: [0., -0.6, -0.8],
+        focal: 100.,
+        cx: 64.,
+        cy: 64.,
+        near: 1.,
+    };
+    let mut tris = Vec::new();
+    Projection::Camera(camera).project_person(
+        0., 0., 0., &Tex::new(Rgba::new(32, 32)), [1.; 3], &mut tris,
+    );
+    assert_eq!(tris.len(), 2);
+    for v in tris.iter().flatten() {
+        let ray_z = 0.8 + 0.6 * (64. - v.y) / 100.;
+        assert!((v.depth - ray_z / 80.).abs() < 1e-6);
+        assert!(v.depth > ray_z / (80. + TILE));
+        assert!(v.depth < ray_z / (80. - TILE));
+        assert!((v.iw - 0.01).abs() < 1e-6);
+    }
 }

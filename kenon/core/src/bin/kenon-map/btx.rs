@@ -154,6 +154,31 @@ pub fn league_sheet(id: &str) -> Option<&'static [u8]> {
 // Town sheets use 16 texels per tile. The first 32 rows hold the
 // repeating pavement. Bordered streets reserve rows 32–47 for the curb.
 pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
+    // Room floors repeat at 16 texels per tile. Wall panels use 16 × 32.
+    if id.starts_with("hg_i_") {
+        macro_rules! room {
+            ($($name:literal),+ $(,)?) => {
+                match id {
+                    $($name => Some(include_bytes!(concat!("hgss/room/", $name, ".png")).as_slice())),+,
+                    _ => None,
+                }
+            };
+        }
+        return room!(
+            "hg_i_wood", "hg_i_oak", "hg_i_warm", "hg_i_straw", "hg_i_pine",
+            "hg_i_sand", "hg_i_lilac", "hg_i_sea", "hg_i_lab", "hg_i_mart",
+            "hg_i_mall", "hg_i_lobby", "hg_i_office", "hg_i_gate", "hg_i_diner",
+            "hg_i_dojo", "hg_i_hide", "hg_i_tower", "hg_i_casino", "hg_i_ship",
+            "hg_i_gym", "hg_i_plant", "hg_i_power", "hg_i_cream", "hg_i_blue",
+            "hg_i_paper", "hg_i_panel", "hg_i_maple", "hg_i_steel", "hg_i_tile",
+            "hg_i_shipw", "hg_i_shopw", "hg_i_labw", "hg_i_gatew", "hg_i_hidew",
+            "hg_i_dark", "hg_i_rugred", "hg_i_rugblu", "hg_i_ruggrn", "hg_i_rugpur",
+            "hg_i_dep1", "hg_i_dep2", "hg_i_dep3", "hg_i_depw", "hg_i_depgr",
+            "hg_i_deppu", "hg_i_depbl", "hg_i_gaz", "hg_i_gfu",
+            "hg_i_gve", "hg_i_gvi", "hg_i_mft",
+            "hg_i_muse", "hg_i_club",
+        );
+    }
     match id {
         "hg_ce_path" => Some(include_bytes!("hgss/hg_ce_path.png")),
         "hg_ce_walk" => Some(include_bytes!("hgss/hg_ce_walk.png")),
@@ -225,6 +250,10 @@ impl Pack {
             }
             let mut pixels = [0; 4096];
             reader.next_frame(&mut pixels)?;
+            if id == DECOR {
+                // Exclude the obsolete vending signs from the shared field atlas.
+                pixels[52 * 64..].fill(0);
+            }
             if pixels.iter().any(|&v| v >= 16) {
                 return Err("Palette index out of bounds".into());
             }
