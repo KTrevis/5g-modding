@@ -82,7 +82,7 @@ local function enter(id)
     local previous = zone
     zone = id
     if id == 433 then rival, oak = labActor(6, 4), labActor(7, 3) end
-    if id == 439 then centerPos = {x = lane, z = 18} end
+    if id == 439 then centerPos = {x = 7, z = 19} end
     emit("route.change", {zone = id, prev_zone = previous})
 end
 local function reload()
@@ -229,6 +229,11 @@ Mod = {
         end,
         HoldDirections = function(dir)
             if not dir then return end
+            if zone == 439 then
+                if dir == 0 then centerPos.z = centerPos.z - 1
+                else assert(dir == 3) centerPos.x = centerPos.x + 1 end
+                return
+            end
             assert(zone == 429 or zone == 428)
             if dir == 1 then outside.z = outside.z + 1
             elseif dir == 3 then assert(outside.z == 269) outside.x = outside.x + 1
@@ -256,8 +261,10 @@ Mod = {
         ShowMessage = function(text)
             assert(ready)
             if text:find("Let's check out our Pokémon", 1, true) then assert(labMusic == 1087) end
-            if zone == 439 and text:find("order came in") then
-                assert(centerPos.x == 9 and (centerPos.z == 16 or centerPos.z == 17) and bag[627] == 1)
+            if zone == 439 and text:find("Hey! You came from Pallet Town?", 1, true) then
+                assert(centerPos.x == 7 and centerPos.z == 19)
+            elseif zone == 439 and text:find("order came in") then
+                assert(centerPos.x == 9 and centerPos.z == 16 and bag[627] == 1)
             end
             messages[#messages + 1] = text
             return true
@@ -366,16 +373,6 @@ local function finishReward(sprite)
     assert(#messages > count)
 end
 
-local function counter(z)
-    z = z or 16
-    assert(not emit("menu.open"))
-    emit("player.step", {zone = 439, x = 7, z = 18})
-    emit("player.step", {zone = 439, x = 7, z = 16})
-    assert(not emit("menu.open"))
-    centerPos = {x = 9, z = z}
-    emit("player.step", {zone = 439, x = 9, z = z})
-end
-
 saved = "1:"
 emit("save.load")
 assert(not state.metChen)
@@ -425,7 +422,6 @@ for run, outcome in ipairs({0, 1, 0}) do
     emit("frame")
     assert(partyMenu == 1 and shoes == 1)
     partyMenu, partyCount = 0, 0
-    counter()
     assert(not state.chenParcel and not emit("menu.open"))
     enter(433)
     lane = run + 5
@@ -490,7 +486,6 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(not emit("menu.open"))
 
     enter(439)
-    counter()
     ready = false
     emit("frame")
     assert(emit("menu.open") and not state.chenParcel)
@@ -503,10 +498,9 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(not state.chenParcel and state.blueBattleCompleted)
     bag.full = false
     enter(439)
-    counter(17)
     local before = #messages
     finishReward(627)
-    assert(messages[before + 1]:find("^Clerk"))
+    assert(messages[before + 1]:find("Hey! You came from Pallet Town?", 1, true))
     assert(exits == run)
     assert(bag[627] == 1)
     if outcome == Mod.Game.OUTCOME_LOSS then bag[627] = 0 end -- Legacy save without the bag item.
@@ -515,7 +509,6 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(bag[627] == 1 and bag[459] == 1)
     assert(state.chenParcel == "carrying" and state.blueBattleCompleted)
     enter(439)
-    counter()
     assert(not emit("menu.open"))
     enter(433)
     emit("frame")
@@ -550,7 +543,6 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(entry.status == "REWARDED" and entry.objectives[1].current == 1)
     assert(entry.turnInZone == 433 and entry.turnInNpc == 0 and not entry.reward.national and entry.reward.title == "Kanto Pokédex")
     enter(439)
-    counter()
     enter(433)
     emit("player.step", {zone = zone, x = 7, z = 4})
     emit("frame")
@@ -586,7 +578,6 @@ end
 saved = "1:done"
 emit("save.load")
 enter(439)
-counter()
 ready = false
 emit("frame")
 assert(deferred and emit("menu.open"))
@@ -595,7 +586,6 @@ ready = true
 emit("frame")
 assert(not deferred and not emit("menu.open") and not state.chenParcel)
 enter(439)
-counter()
 for _ = 1, 120 do
     if not ready then break end
     emit("frame")
