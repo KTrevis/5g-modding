@@ -1,3 +1,4 @@
+local healParty = require("heal_party")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
 local npcs, names = require("npcs"), require("intro")
@@ -57,7 +58,7 @@ local function challenge()
         or ": Yeah! Am I great or what?"))
     approachPlayer()
     oak:say("Oak: Let me heal your Pokémon before you go.")
-    player:heal()
+    healParty()
 end
 
 local function farewell()

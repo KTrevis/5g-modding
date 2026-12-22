@@ -1,3 +1,4 @@
+local healParty = require("heal_party")
 local watch = require("trainer_sight")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
@@ -220,7 +221,7 @@ staff(8, 48, 9, 73, 2, "A colleague is helping the injured on the ninth floor.",
 actors.place {id = "silphMedic", zone = 489, x = 16, z = 16, sprite = 51, dir = 1,
     talk = function()
         Q.say("Take a break. I'll look after your Pokémon.")
-        Q.player:heal()
+        healParty()
         Q.say("Your team is feeling better now!")
     end}
 staff(10, 17, 17, 53, 3, "Please help the president upstairs!", "He'd like to thank you in person.")

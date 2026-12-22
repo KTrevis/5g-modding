@@ -17,6 +17,8 @@
 - **First partner** — After adding the chosen Pokémon and saving the choice in quest state, the game displays its icon and level with the Pokémon receipt jingle (1304). Refusing the choice or failing to add a party member skips the reward. [Eidos recording with Charmander](../build-atlas/route-1/starter/starter.mp4).
 - **Duel** — In `engine/battle/core.asm`, `HandlePlayerBlackOut` exempts the laboratory from returning to the Centre in the event of defeat. In both cases, the teacher treats the team and the game sets `EVENT_BATTLED_RIVAL_IN_OAKS_LAB`.
 
+Le [soin commun](../mods/kanto/heal_party.lua) attend la réussite du soin, puis joue une fois la séquence 2110. [Capture Eidos du duel](../build-atlas/soins/chen/chen.mp4) sur une copie de la sauvegarde de démonstration avec Salamèche à 1 PV. Après la défaite, le son démarre à 00:40 et Salamèche retrouve ses 20 PV.
+
 To be controlled for each starter, with victory and then defeat on separate saves. Check the exit of the rival and access to [shop](viridian.md#shop).
 
 ## Delivery

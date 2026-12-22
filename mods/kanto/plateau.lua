@@ -1,3 +1,4 @@
+local healParty = require("heal_party")
 local Q, G = Mod.Quest(), Mod.Game
 local retry = require("scene_retry")(16)
 local actors = require("actors")
@@ -14,7 +15,7 @@ end
 
 local function heal()
     if Q.ask("Your team made the climb, too. Shall I give them a rest?") ~= 1 then return end
-    Q.player:heal()
+    healParty()
     Q.say("All rested! You'll come back here if you lose a League match.")
 end
 
