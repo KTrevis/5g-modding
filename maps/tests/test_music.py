@@ -11,6 +11,18 @@ MOD = ROOT / "mods/kanto"
 
 
 class Music(unittest.TestCase):
+    def test_theme_resumes_after_pause(self):
+        # Pausing releases the channel. The backward jump must replay the
+        # tied note, without repeating the tie command (which releases it).
+        seq = (MOD / "wb_sound_data.sdat/pallet_town.sseq").read_bytes()
+        start, = struct.unpack_from("<I", seq, 24)
+        events = seq[start:]
+        self.assertEqual(events[10:12], b"\xc8\x01")  # tie on
+        self.assertEqual(events[12:14], bytes([60, 127]))
+        self.assertTrue(0 < events[14] <= 12)  # at most 1/8 s at 120 BPM
+        self.assertEqual(events[15], 0x94)
+        self.assertEqual(int.from_bytes(events[16:19], "little"), 12)
+
     def test_map_tracks(self):
         archive = MOD / "wb_sound_data.sdat"
         waves, banks, tracks = {}, {}, {}
@@ -29,6 +41,8 @@ class Music(unittest.TestCase):
             elif kind == "seq":
                 bank = banks[params["bank"]]
                 if params["player"] == "0":
+                    if seq <= 2093:
+                        self.assertEqual(filename, "pallet_town.sseq")
                     tracks[seq] = bank
                 else:
                     self.assertIn(int(params["player"]), range(1, 6))

@@ -11,6 +11,10 @@ The [sound archive declarations](../../mods/kanto/wb_sound_data.sdat/sdat.txt)
 assign sequence IDs starting at 2076 in declaration order. Append new tracks
 to keep existing IDs stable. Each theme has one looping wave archive.
 All themes reuse the sustained note and instrument from Pallet Town.
+The shared `pallet_town.sseq` enables tie once, then jumps back to the same
+note every six ticks. A live channel keeps playing its wave without a new
+attack. A pause (for example during battle) releases the channel, so the next
+note restarts the wave from the beginning. Looping over rests leaves it silent.
 Eidos loads these files when it starts. Restart the game after changing them.
 
 [Professor Oak](events/professor-oak.mp3) is an event track (disc 1, track 05).
