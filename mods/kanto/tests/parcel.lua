@@ -1,3 +1,4 @@
+local healSounds, retryHeal = 0, true
 -- Run from the repository root with lua mods/kanto/tests/parcel.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, state = {}, {}
@@ -208,10 +209,16 @@ Mod = {
             elseif dir == 0 then assert(outside.x == 54) outside.z = outside.z - 1
             else error("Unexpected direction") end
         end,
+        PlaySound = function(seq)
+            assert(seq == 2110 and heals > healSounds)
+            healSounds = healSounds + 1
+            return true
+        end,
         HealParty = function()
             assert(not fighting and math.abs(oak.x - lane) + math.abs(oak.z - 11) == 1)
             assert(oak.dir == (lane == 6 and 2 or 1))
             assert(messages[#messages]:find("heal"))
+            if retryHeal then retryHeal = false return false end
             heals = heals + 1
             return true
         end,
@@ -407,7 +414,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     local visit = Mod.Quest().journal()[4]
     assert(visit.status == "AVAILABLE")
     assert(not (visit.title .. visit.description .. visit.objectives[1].text):lower():find("parcel"))
-    assert(heals == run and oak.x == 7 and oak.z == 3 and oak.dir == 1)
+    assert(heals == run and healSounds == run and oak.x == 7 and oak.z == 3 and oak.dir == 1)
     enter(431)
     enter(433)
     ready = false

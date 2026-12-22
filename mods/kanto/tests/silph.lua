@@ -1,3 +1,4 @@
+local healSounds = 0
 -- From the repository root, run lua mods/kanto/tests/silph.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
@@ -48,6 +49,11 @@ Mod = {
         PartyCount = function() return 1 end, ShowMessage = yes, ShowReward = yes,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() losses = losses + 1 return 0 end,
+        PlaySound = function(seq)
+            assert(seq == 2110 and heals > healSounds)
+            healSounds = healSounds + 1
+            return true
+        end,
         HealParty = function() heals = heals + 1 return true end,
         StartTrainerDuel = function(row, name, class)
             assert(not battle and name ~= "")
@@ -195,7 +201,7 @@ assert(state.gotTM36 and bag[items.tm36] == 1)
 enter(489)
 talk("silphMedic")
 talk("silphMedic")
-assert(heals == 2)
+assert(heals == 2 and healSounds == 2)
 
 enter(491)
 silph.liberate()

@@ -48,3 +48,7 @@ Run `python3 scenario/music/poke_flute.py` from the repository root to rebuild
 the original wake-up melody for Routes 12 and 16. Sequence 2104 plays the
 generated wave on the field music player and loops only its silent tail.
 The script restores the previous track before the battle starts.
+
+## Soin de l’équipe
+
+La séquence 2110 (`PARTY_RESTORED`) utilise le fichier fourni `pokemon-restored.mp3` de 115 à 540 ms en mono PCM16 à 32 768 Hz, avec un gain de 3. Aucun des 726 effets de Pokémon Noir rendus avec l’outil audio du dépôt ne reproduisait les trois montées du MP3. La séquence joue une seule note sur l’instrument de Bourg Palette, sans boucle.

@@ -1,3 +1,4 @@
+local healParty = require("heal_party")
 local watch = require("trainer_sight")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
@@ -104,8 +105,10 @@ shrine:onStep(function(e)
     inside = purified(e.x, e.z)
     if inside and not wasInside then
         Q.run("tower-shrine", function()
-            Q.player:heal()
-            if not lit then
+            if lit then
+                healParty()
+            else
+                Q.player:heal()
                 lit = true
                 Q.reward(candle(), "Purified Ground", "Pokémon Tower 5F", 1300) -- SEQ_ME_ASA
             end
