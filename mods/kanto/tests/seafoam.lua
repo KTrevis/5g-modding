@@ -1,9 +1,11 @@
 -- Run with lua mods/kanto/tests/seafoam.lua from the repository root.
 package.path = "mods/kanto/?.lua;" .. package.path
+local caught = 0
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 742, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
 local starts, messages = 0, 0
+local focused, overlay, cries, sounds = false, "", 0, 0
 local flow
 local badge, move, destination, won = 0, 0, nil, false
 local function emit(event, data)
@@ -56,9 +58,24 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
+        DexCaught = function(id) assert(id == 144) return caught end,
         OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
-        StartWildBattle = function(species, level)
-            assert(species == 144 and level == 50)
+        FocusCamera = function(x, z, frames)
+            assert(frames == 20)
+            assert((x == 16 and z == 9) or (x == pos.x and z == pos.z))
+            focused = true
+            return true
+        end,
+        FollowPlayer = function() assert(focused) focused = false end,
+        FieldOverlay = function(data)
+            assert(focused and #data <= 512*12 and #data%12 == 0)
+            overlay = data
+        end,
+        PlaySound = function(id) assert(id == 1717) sounds = sounds + 1 end,
+        PlayCry = function(id) assert(id == 144 and #overlay > 0) cries = cries + 1 end,
+        StartWildBattle = function(species, level, music)
+            assert(species == 144 and level == 50 and music == 1143)
+            assert(not focused and overlay == "" and cries == starts+1 and sounds == cries)
             starts, battle = starts + 1, species
             return true
         end,
@@ -205,15 +222,17 @@ enter(746)
 assert(flow == "3,16,0,1,2")
 answer = 0
 talk("seafoamBird")
-assert(starts == 0)
+assert(starts == 0 and cries == 0 and sounds == 0 and not focused)
 answer = 1
+s.beatArticuno = true
+reload()
+assert(actors.seafoamBird and not s.beatArticuno)
 for _, outcome in ipairs({1,2,4,0,3}) do
     result = outcome
+    if outcome == 3 then caught = 1 end
     talk("seafoamBird")
     reload()
-    assert((not actors.seafoamBird) == (outcome == 0 or outcome == 2 or outcome == 3))
-    s.beatArticuno = nil
-    enter(746)
+    assert((not actors.seafoamBird) == (outcome == 3))
 end
 for i=1,20 do
     enter(i <= 10 and 740 or (i==11 or i==12 or i==14 or i==16) and 741 or 747)

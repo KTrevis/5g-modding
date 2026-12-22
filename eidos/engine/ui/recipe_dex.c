@@ -1145,7 +1145,7 @@ static void run_list(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         hints[nh++] = (DexHint){ "START", "Search", 0, 35, 179 };
     }
     if (v->mode == 0 && bw_dex_can_cycle()) {
-        hints[nh++] = (DexHint){ "SELECT", "Région", 0, 103, 179 };
+        hints[nh++] = (DexHint){ "SELECT", "Region", 0, 103, 179 };
     } else if (!bw_dex_region_title() && v->save != NULL && ZUKAN_SAVE_IsNationalDexEnabled != NULL &&
                ZUKAN_SAVE_IsNationalDexEnabled(v->save) != 0 && v->mode == 0) {
         hints[nh++] = (DexHint){ "SELECT", "Order", 0, 103, 179 };

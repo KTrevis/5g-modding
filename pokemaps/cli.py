@@ -36,9 +36,9 @@ def bounds(value, plan):
     try:
         x, y, right, bottom = map(int, value.split(","))
     except ValueError:
-        raise ValueError("Format attendu : --bounds x0,y0,x1,y1") from None
+        raise ValueError("Expected format: --bounds x0,y0,x1,y1") from None
     if not (0 <= x < right <= w and 0 <= y < bottom <= h):
-        raise ValueError(f"Rectangle vide ou hors carte ({w} × {h} px)")
+        raise ValueError(f"Empty rectangle or outside the map ({w} × {h} px)")
     return x, y, right, bottom
 
 
@@ -83,7 +83,7 @@ def render(folder, plan, box, color, overview):
     w, h = right - left, bottom - top
     scale = min(1, 1600 / max(w, h)) if overview else 1
     if w * h * scale**2 > 32_000_000:
-        raise ValueError("Zone trop grande. Utiliser --overview ou réduire --bounds.")
+        raise ValueError("Area too large. Use --overview or reduce --bounds.")
     size = max(1, round(w * scale)), max(1, round(h * scale))
     tw = plan["side"]
     th = plan.get("tileHeight", tw)
@@ -134,22 +134,22 @@ def capture(args, region, rooms, style):
     result = {"region": args.region}
     if args.interior:
         if args.with_interiors:
-            raise ValueError("--with-interiors nécessite une zone extérieure")
+            raise ValueError("--with-interiors requires an outdoor area")
         if args.interior not in rooms:
-            raise ValueError("Lieu inconnu. Consulter la commande interiors.")
+            raise ValueError("Unknown location. See the interiors command.")
         levels = rooms[args.interior]["levels"]
         level = args.floor or next(iter(levels))
         if level not in levels:
-            raise ValueError("Étages disponibles : " + ", ".join(levels))
+            raise ValueError("Available floors: " + ", ".join(levels))
         plan = levels[level]
         color = "transparent"
         folder = folder / "interiors" / args.interior / level
         result.update(interior=args.interior, floor=level)
     elif args.floor:
-        raise ValueError("--floor nécessite --interior")
+        raise ValueError("--floor requires --interior")
     box = bounds(args.bounds, plan)
     if args.grid is not None and (args.grid < 1 or args.overview):
-        raise ValueError("--grid exige un pas positif et une image native")
+        raise ValueError("--grid requires a positive spacing and a native-resolution image")
     image = render(folder, plan, box, color, args.overview)
     out = args.out or Path(tempfile.mkdtemp(prefix="pokemaps-"))
     out = out.resolve()
@@ -190,7 +190,7 @@ def capture(args, region, rooms, style):
 def run(args):
     if not all((ATLAS / name).is_file() for name in ("catalog.js", "interiors.js")):
         raise ValueError(
-            "Atlas absent ou incomplet. Exécuter uv run pokemaps/import_maps.py"
+            "Atlas missing or incomplete. Run uv run pokemaps/import_maps.py"
         )
     catalog = read_data(ATLAS / "catalog.js", "atlas")
     rooms = read_data(ATLAS / "interiors.js", "interiors")
@@ -208,7 +208,7 @@ def run(args):
     if args.command == "regions":
         return [info(key) for key in sorted(catalog)]
     if args.region not in catalog:
-        raise ValueError("Région inconnue. Consulter la commande regions.")
+        raise ValueError("Unknown region. See the regions command.")
     region = catalog[args.region]
     places = rooms.get(args.region, {})
     if args.command == "info":
@@ -225,31 +225,31 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("regions", help="Lister les cartes locales")
+    commands.add_parser("regions", help="List local maps")
     for name in ("info", "interiors"):
         cmd = commands.add_parser(name)
         cmd.add_argument("region")
     cmd = commands.add_parser(
-        "screenshot", help="Exporter une capture PNG et ses métadonnées"
+        "screenshot", help="Export a PNG screenshot and its metadata"
     )
     cmd.add_argument("region")
     for sub in (commands.choices["interiors"], cmd):
         sub.add_argument(
-            "--bounds", metavar="X0,Y0,X1,Y1", help="Pixels natifs, fin exclue"
+            "--bounds", metavar="X0,Y0,X1,Y1", help="Native pixels, exclusive upper bounds"
         )
     cmd.add_argument(
-        "--overview", action="store_true", help="Aperçu de 1600 px maximum"
+        "--overview", action="store_true", help="Preview up to 1600 px"
     )
-    cmd.add_argument("--interior", help="Identifiant du lieu")
-    cmd.add_argument("--floor", help="Identifiant de l’étage, sinon premier plan")
+    cmd.add_argument("--interior", help="Location ID")
+    cmd.add_argument("--floor", help="Floor ID, defaults to the first floor")
     cmd.add_argument(
-        "--with-interiors", action="store_true", help="Inclure les aperçus des salles"
-    )
-    cmd.add_argument(
-        "--grid", type=int, metavar="PX", help="Ajouter une copie quadrillée"
+        "--with-interiors", action="store_true", help="Include room previews"
     )
     cmd.add_argument(
-        "--out", type=Path, help="Dossier de sortie, temporaire par défaut"
+        "--grid", type=int, metavar="PX", help="Add a copy with a grid"
+    )
+    cmd.add_argument(
+        "--out", type=Path, help="Output directory, temporary by default"
     )
     args = parser.parse_args()
     try:

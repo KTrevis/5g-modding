@@ -759,6 +759,9 @@
  *   _dfix   0x0209C508  arm
  *   _u32_div_f                   0x0209C2B0  arm
  */
+#ifdef EIDOS_FIELD_SCENES
+#include "bw_safari.h"
+#endif
 #include "btl_server_types.h"
 #include "btl_levelup_scan_types.h"
 #include "../types.h"
@@ -1027,6 +1030,16 @@ struct ScriptVm;
 #include "btl_rec.h"
 #include "../arm9/pm_voice.h"
 #include "../ov094/btlv_effect.h"
+#ifdef EIDOS_FIELD_SCENES
+/* Eidos links the view overlay under its own namespace. */
+extern BtlvMcssWork *ov094_BTLV_EFFECT_GetMcss(void);
+extern int ov094_BTLV_MCSS_SetAnimIndexIfValid(BtlvMcssWork *, int, int);
+extern void ov094_BTLV_MCSS_SetVanishMode(BtlvMcssWork *, int, int);
+static void SafariTrainerAnimation(int sequence)
+{
+    ov094_BTLV_MCSS_SetAnimIndexIfValid(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, sequence);
+}
+#endif
 #include "../ov094/btlv_effvm_types.h"
 #include "btlv_scu.h"
 struct BtlPickList;
@@ -1964,12 +1977,31 @@ int BTL_CLIENT_StepAutoSelectActions(BtlClient *client, int *state)
 int BTL_CLIENT_StepSelectAction(BtlClient *client, u32 *state)
 {
     u32 viewResult;
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_safari.active && bw_safari.choice) {
+        if (!bw_safari.ready && ++bw_safari.delay < 120) return 0;
+        if (!bw_safari.ready) { /* scene was cancelled */
+            bw_safari.choice = SAFARI_RUN;
+            bw_safari.delay = 0;
+        }
+        if (bw_safari.delay > 0) { --bw_safari.delay; return 0; }
+        BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepAdvanceSlot));
+        return 0;
+    }
+#endif
     switch (*state) {
     case 0:
         (client->activeMon) = BTL_SIDE_GetClientPokeParam((client->side), client->clientId, client->slotIndex);
         (client->actionCursor) = &client->actions[client->slotIndex];
         client->extraActionCount = 0;
         BTL_ACTION_SetNone((client->actionCursor));
+#ifdef EIDOS_FIELD_SCENES
+        if (bw_safari.active) {
+            SafariTrainerAnimation(0);
+            *state = 3;
+            break;
+        }
+#endif
         if (BTL_CLIENT_IsActionForced(client, (client->activeMon), (client->actionCursor))) {
             BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepAdvanceSlot));
             break;
@@ -2002,6 +2034,20 @@ int BTL_CLIENT_StepSelectAction(BtlClient *client, u32 *state)
             return 0;
         }
         viewResult = BTLV_CORE_PollActionMenu((client->view));
+#ifdef EIDOS_FIELD_SCENES
+        if (bw_encounter.ghost == 1 && viewResult >= 1 && viewResult <= 4) {
+            bw_encounter.reaction = viewResult;
+            BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepAdvanceSlot));
+            return 0;
+        }
+        if (bw_safari.active && viewResult >= SAFARI_BALL && viewResult <= SAFARI_RUN) {
+            if (viewResult == SAFARI_BAIT || viewResult == SAFARI_ROCK)
+                SafariTrainerAnimation(1);
+            bw_safari.choice = viewResult;
+            bw_safari.ready = bw_safari.delay = 0;
+            return 0;
+        }
+#endif
         switch (viewResult) {
         case 3:
             if (BTL_POKEPARAM_HasSick((client->activeMon), 0x21)) {
@@ -5538,11 +5584,28 @@ int BTL_CLIENT_StepThrowBall(BtlClient *client, int *state, const u32 *args)
 {
     switch (*state) {
     case 0:
+#ifdef EIDOS_FIELD_SCENES
+        /* Wind up after the item message. The game's own camera takes over at release. */
+        if (bw_safari.active) {
+            if (!bw_safari.throwFrame)
+                SafariTrainerAnimation(1);
+            if (++bw_safari.throwFrame < SAFARI_RELEASE_FRAME) return 0;
+            bw_safari.throwFrame = 0;
+            /* The capture camera crosses the near slot on its way to the ball. */
+            ov094_BTLV_MCSS_SetVanishMode(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, 1);
+        }
+#endif
         BTLV_EFFECT_StartBallThrowEffect(BTL_MAIN_GetViewPosOfSlot(client->main, (u8)args[0]), (u16)args[5], (u8)args[1], args[2], args[4]);
         (*state)++;
         break;
     case 1:
         if (!BTLV_EFFECT_IsBusy()) {
+#ifdef EIDOS_FIELD_SCENES
+            if (bw_safari.active) {
+                SafariTrainerAnimation(0);
+                ov094_BTLV_MCSS_SetVanishMode(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, 0);
+            }
+#endif
             if (args[2]) {
                 struct BtlPokeParam *pokeParam = (struct BtlPokeParam *)BTL_SIDE_GetPokeAtPos((struct BtlMain **)((char *const *)client->side), (u8)args[0]);
                 BTLV_SCU_InitMessage(&client->messageA, 1, 0x41);

@@ -1,6 +1,7 @@
 {
   "north": 443,
   "zone": 440,
+  "music": 2077,
   "chunks": [661, 662, 663],
   "name": "Route 2",
   "spawn": [12, 94],

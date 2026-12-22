@@ -2,7 +2,7 @@ local Q = Mod.Quest()
 local items = require("items")
 local forest, route = Q.map(442), Q.map(440)
 
--- Route 2 commence en (32, 64) dans la matrice extérieure.
+-- Route 2 starts at (32, 64) in the outdoor matrix.
 route:onInteract(41, 153, function() Q.say("Route 2 — Viridian City to Pewter City") end)
 route:onInteract(48, 92, function() Q.say("Diglett's Cave") end)
 

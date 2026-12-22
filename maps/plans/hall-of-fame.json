@@ -1,0 +1,24 @@
+{
+  "zone": 761,
+  "chunks": [1565],
+  "name": "Hall of Fame",
+  "spawn": [7, 12],
+  "warps": [
+    {"at": [7, 13], "kind": "exit", "to": [760, 1], "width": 1}
+  ],
+  "props": [
+    {"model": 32938, "at": [7.5, 4.0], "bounds": [6, 3, 3, 2]}
+  ],
+  "npcs": [{"at": [6, 8], "sprite": 203}],
+  "room": {
+    "bounds": [2, 3, 11, 11],
+    "wall": "km254_056hof",
+    "floor": "km254_056hof",
+    "cutouts": [[2, 13, 4, 1], [9, 13, 4, 1]],
+    "rug": [5, 6, 5, 5],
+    "full_carpet": true,
+    "carpet": "km254_056hof",
+    "partitions": {"bounds": [[4, 5, 1, 1], [4, 8, 1, 1], [4, 11, 1, 1], [10, 5, 1, 1], [10, 8, 1, 1], [10, 11, 1, 1]], "pillars": true, "side": "km254_056hof", "trim": "km254_056hof", "cap": "km254_056hof"},
+    "floor_regions": [{"bounds": [7, 5, 1, 9], "texture": "km254_056hof"}, {"bounds": [5, 4, 5, 1], "texture": "km254_056hof"}]
+  }
+}

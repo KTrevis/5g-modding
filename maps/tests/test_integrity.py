@@ -1,0 +1,161 @@
+"""Cross-check published Kanto terrain against script and map sources."""
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+import unittest
+
+from maps import actors, live
+
+ROOT = actors.ROOT
+MAPS = ROOT / "maps"
+MOD = ROOT / "mods/kanto"
+
+
+class Atlas(unittest.TestCase):
+    def test_published_members(self):
+        manifest = json.loads((MOD / "kenon-map.json").read_text())
+        differences = []
+        for member, expected in manifest["files"].items():
+            file = MOD / member[4:] if member.startswith("mod/") else MAPS / member
+            if live.digest(file) != expected:
+                differences.append(member)
+        self.assertEqual(differences, [], "Inspect independent Kenon edits before syncing")
+
+    def test_rebuild(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp) / "stage"
+            result = subprocess.run([ROOT / "kenon-map", "compile", MAPS / "plans", stage],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr[-1500:])
+            live.check_routes((MAPS / "isolated.txt").read_text(), result.stderr)
+            # Kenon stores the local ROM path independently. The synchronizer
+            # replaces this file with an empty object before publication.
+            manifest = json.loads((MOD / "kenon-map.json").read_text())["files"]
+            self.assertEqual([str(f.relative_to(stage)) for f in stage.rglob("*")
+                              if f.is_file() and f.name != "kenon.json"
+                              and live.digest(f) != manifest.get(str(f.relative_to(stage)))], [])
+
+    def test_scripted_reservations(self):
+        self.assertEqual(actors.FILE.read_text(), actors.generate(), "Run python3 maps/actors.py")
+        reserved = json.loads(actors.FILE.read_text())
+        count = Counter()
+        for kind, zone, x, z, name, _ in actors.declarations():
+            if kind == "position" and name.startswith("kenon_"):
+                slots = reserved.get(str(zone), {"cells": {}, "slots": 0})
+                count[zone] += 1
+                self.assertNotIn(f"{x},{z}", slots["cells"], name)
+                self.assertLessEqual(count[zone] + slots["slots"], 16, zone)
+
+    def test_actor_positions_and_sight(self):
+        zones = {z["zone"]: z for z in json.loads((MAPS / "zones.json").read_text())}
+        plans = {p["zone"]: p for p in (json.loads(f.read_text()) for f in (MAPS / "plans").glob("*.json"))}
+        # Walk on the published tiles, including crossings into adjacent
+        # chunks of the same matrix. Each warp contributes an entry cell.
+        targets = defaultdict(list)
+        for kind, zone, x, z, name, args in actors.declarations():
+            if plans[zone].get("pokemon_center"):
+                continue  # Native floor, tested separately in Kenon.
+            if kind == "sight":
+                dx, dz = [(0, -1), (0, 1), (-1, 0), (1, 0)][args[0]]
+                x, z = x + dx, z + dz
+            if kind == "position" and args == [0]:
+                kind = "scenery"
+            targets[zones[zone]["matrix"]].append((zone, x, z, kind, name))
+        for matrix, points in targets.items():
+            cells, entrances = {}, []
+            for zone, meta in zones.items():
+                if meta["matrix"] != matrix:
+                    continue
+                plan = plans[zone]
+                ox, oz = meta["origin_x"], meta["origin_z"]
+                chunks = meta["chunks"]
+                cols = len(plan["rows"][0])//32 if "rows" in plan else min(2, len(chunks))
+                for i, chunk in enumerate(chunks):
+                    if chunk == 0:
+                        continue  # Empty matrix slot, no terrain file.
+                    data = (MOD / "a/0/0/8" / str(chunk)).read_bytes()
+                    offset, = struct.unpack_from("<I", data, 8)
+                    for j in range(1024):
+                        x = ox + i%cols * 32 + j%32
+                        z = oz + i//cols * 32 + j//32
+                        terrain, flags = struct.unpack_from("<HH", data, offset + 8 + 8*j)
+                        cells[x, z] = zone, terrain, flags
+                x, z = meta["spawn"]
+                entrances.append((ox+x, oz+z))
+                for warp in plan.get("warps", []):
+                    x, z = warp["at"]
+                    kind = warp["kind"]
+                    if kind in ("door", "pad_up", "stairs_north"):
+                        z += 1
+                    elif kind in ("door_north", "exit", "pad_down", "stairs_south"):
+                        z -= 1
+                    elif kind in ("door_west", "up", "pad_right"):
+                        x -= 1
+                    elif kind in ("door_east", "down", "pad_left", "exit_west"):
+                        x += 1
+                    entrances.append((ox+x, oz+z))
+            seen = set()
+            while entrances:
+                x, z = entrances.pop()
+                if (x,z) in seen or (x,z) not in cells or cells[x,z][2] & 1:
+                    continue
+                seen.add((x,z))
+                entrances.extend([(x+1,z), (x-1,z), (x,z+1), (x,z-1)])
+                for dx, dz, ledge in ((-1,0,0x73), (1,0,0x72), (0,1,0x75)):
+                    if cells.get((x+dx,z+dz), (0,0))[1] == ledge:
+                        entrances.append((x+2*dx,z+2*dz))
+            if matrix == zones[650]["matrix"]:
+                # The strip at the port's north edge is reached through Vermilion.
+                ox, oz = zones[650]["origin_x"], zones[650]["origin_z"]
+                for x in range(27, 39):
+                    self.assertIn((ox + x, oz), seen)
+            for zone, x, z, kind, name in points:
+                with self.subTest(zone=zone, actor=name, kind=kind):
+                    self.assertEqual(cells.get((x,z), (None,))[0], zone, (name,x,z))
+                    self.assertFalse(cells[x,z][2] & 1, (name,x,z,"solid"))
+                    if name == "indigo-clerk":
+                        # The shopkeeper serves players across the counter at (3,9).
+                        self.assertIn((4,9), seen)
+                    elif name == "prize-clerk":
+                        # Only the player side of the prize desk is accessible.
+                        self.assertEqual((zone,x,z), (585,6,4))
+                        self.assertTrue(cells[x,z+1][2] & 1)
+                        self.assertIn((x,z+2), seen)
+                    elif kind != "scenery":
+                        self.assertTrue((x,z) in seen, (name,x,z,"outside routes"))
+
+    def test_island_access_and_progression_boundaries(self):
+        zones = {z["zone"]: z for z in json.loads((MAPS / "zones.json").read_text())}
+        # Only the strip between the existing path and the island may open.
+        # The rest of Route 12 must not let a visitor bypass Snorlax or Cut.
+        for zone, name, limits, shore, landing in [
+            (524, "route-12", (13,29,3,5), (12,30), (16,30)),
+            (680, "safari-center", (12,24,8,2), (14,26), (14,23)),
+        ]:
+            plan = json.loads((MAPS / "plans" / (name+".json")).read_text())
+            x,z,w,h = limits
+            navigable = {(a,b) for a in range(x,x+w) for b in range(z,z+h)}
+            flags = {}
+            for i, chunk in enumerate(zones[zone]["chunks"]):
+                data = (MOD / "a/0/0/8" / str(chunk)).read_bytes()
+                offset, = struct.unpack_from("<I", data, 8)
+                for j in range(1024):
+                    pos = j%32, i*32 + j//32
+                    terrain, flag = struct.unpack_from("<HH", data, offset + 8 + 8*j)
+                    flags[pos] = flag
+                    if terrain == 0x3d:
+                        self.assertEqual(flag, 0x56 if pos in navigable else 1, (zone,pos))
+            self.assertEqual({p for p,v in flags.items() if v == 0x56}, navigable)
+            for cell in (shore, landing):
+                self.assertFalse(flags[cell] & 1)
+                self.assertTrue(any(abs(a-cell[0])+abs(b-cell[1]) == 1 for a,b in navigable))
+
+    def test_regression_in_one_component_cannot_hide_behind_another(self):
+        old = "Island · zone 524 · land 1 · water 0 · (10,30) · abc"
+        changed = old.replace("(10,30) · abc", "(11,30) · def")
+        live.check_routes(old, "")
+        with self.assertRaisesRegex(ValueError, "524"):
+            live.check_routes(old, changed)

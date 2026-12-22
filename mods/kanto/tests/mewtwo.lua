@@ -1,8 +1,10 @@
 -- Run from the repository root with lua mods/kanto/tests/mewtwo.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
+local caught = 0
 local hooks, saved, zone, actor, enterBasement = {}, ""
 local interact, tick, asking, battling, answer, outcome
-local starts = 0
+local starts, cries, frames, focused, overlay = 0, 0, 0, false, ""
+local introCalls = 144 + 1 -- The final call clears the overlay.
 local function yes() return true end
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -29,10 +31,28 @@ Mod = {
             function actor:Despawn() actor = nil return true end
             return actor
         end,
+        FocusCamera = function(x, z, ticks)
+            assert(x == (focused and 20 or 19) and z == 17 and ticks == 18)
+            focused = true
+            return true
+        end,
+        FollowPlayer = function() focused = false end,
+        PlaySound = yes,
+        PlayCry = function(id)
+            assert(id == 150 and focused and frames == starts*introCalls + 93)
+            cries = cries + 1
+        end,
+        FieldOverlay = function(data)
+            assert(#data <= 512*12 and #data%12 == 0)
+            overlay = data
+            frames = frames + 1
+        end,
         Ask = function() assert(actor.dir == 3) asking = true return 33 end,
+        DexCaught = function(id) assert(id == 150) return caught end,
         OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
         StartWildBattle = function(species, level)
             assert(species == 150 and level == 70)
+            assert(not focused and overlay == "")
             starts = starts + 1
             battling = outcome ~= nil
             return battling
@@ -62,13 +82,14 @@ local function attempt(choice, result, done)
     answer, outcome = choice, result
     local before = starts
     assert(interact({zone = zone, object_id = actor.object}))
-    for _ = 1, 100 do
+    for _ = 1, 240 do
         tick()
         if asking then emit("confirm.done", {ticket = 33, answer = answer}) asking = false end
         if battling then emit("battle.end", {wild = 1, outcome = outcome}) battling = false end
         if not Q.active() then break end
     end
     assert(not Q.active() and starts == before + choice)
+    assert(cries == starts and frames == starts*introCalls and not focused)
     check(done)
     enter(763)
     enter(765)
@@ -86,14 +107,15 @@ Q.data.leagueChampion = true
 enter(765)
 attempt(0, nil, false)
 attempt(1, nil, false)
-for _, result in ipairs({1, 4}) do attempt(1, result, false) end
-attempt(1, 2, true)
-emit("game.new")
-Q.data.leagueChampion = true
+-- A legacy flag may mean a knockout or a successful escape.
+Q.data.beatMewtwo = true
+caught = -1
 enter(765)
+check(true)
+caught = 0
+enter(765)
+check(false)
+for _, result in ipairs({1, 4, 2, 0}) do attempt(1, result, false) end
+caught = 1
 attempt(1, 3, true)
-emit("game.new")
-Q.data.leagueChampion = true
-enter(765)
-attempt(1, 0, true)
 print("Mewtwo OK")

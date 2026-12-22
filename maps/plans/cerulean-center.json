@@ -1,0 +1,39 @@
+{
+  "zone": 463,
+  "chunks": [
+    489
+  ],
+  "name": "Cerulean Pokémon Center",
+  "spawn": [
+    7,
+    18
+  ],
+  "pokemon_center": true,
+  "warps": [
+    {
+      "at": [
+        6,
+        19
+      ],
+      "width": 3,
+      "kind": "exit",
+      "to": [
+        458,
+        6
+      ]
+    },
+    {
+      "at": [
+        12,
+        6
+      ],
+      "kind": "stairs_north",
+      "to": [
+        800,
+        0
+      ],
+      "width": 2
+    }
+  ],
+  "props": []
+}

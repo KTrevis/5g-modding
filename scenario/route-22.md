@@ -1,33 +1,33 @@
-# Route 22 et poste de la Ligue
+# Route 22 and post of the League
 
-## Raccords
+## Fittings
 
-- [Jadielle](../maps/plans/jadielle.json), zone 434, garde son origine (32,160). Les quatre cases en X 0–1, Z 16–17 prolongent l’allée vers l’ouest.
-- [Route 22](../maps/plans/route-22.json), zone 748, bloc 1470, origine (0,160). Les arbres canalisent les deux lignes de marche. Le chemin tourne au nord avant le bassin. La porte 0 en (8,10) mène à la sortie 0 du poste.
-- [Poste](../maps/plans/route-22-poste.json), zone 749, bloc 1471. Sortie sud (8,14). Passage nord 1 en (8,3) vers la [Route 23](../maps/plans/route-23.json), zone 750, passage 0 en (16,91). Retour en (8,4).
-- Plans originaux. Les modèles et textures appartiennent au catalogue du projet. Les personnages reprennent les codes employés à la Sylphe et aux postes de Safrania. Blue utilise le sprite 202 et la classe 103. Le garde utilise le sprite 72.
+- [Viridian City](../maps/plans/viridian.json), zone 434, keeps its origin (32,160). The four tiles in X 0–1, Z 16–17 extend the driveway westward.
+- [Route 22](../maps/plans/route-22.json), zone 748, block 1470, origin (0,160). The trees channel the two running lines. The road turns north before the basin. Gate 0 in (8.10) leads to exit 0 of the post.
+- [Post](../maps/plans/route-22-gate.json), zone 749, block 1471. Exit south (8.14). Passage north 1 in 8.3 to [Route 23](../maps/plans/route-23.json), zone 750, passage 0 in (16.91). Return to (8.4).
+- Original plans. The models and textures belong to the project catalogue. The characters take over the codes used at Silph and Saffron City stations. Blue uses sprite 202 and class 103. The guard uses sprite 72.
 
-## Déclenchements
+## Triggers
 
-Dans [route22.lua](../mods/kanto/route22.lua), le rival approche à X 25, Z local 16 ou 17 (176 ou 177 dans la matrice). Il repart par l’autre ligne vers Jadielle après le premier duel et vers le poste après le second.
+In [route22.lua](../mods/kanto/route22.lua), the rival approached X 25, Z local 16 or 17 (1976 or 177 in the matrix) and left by the other line to Viridian City after the first duel and to the post post after the second.
 
-- Après la livraison du colis, avant Pierre, la victoire pose `beatRoute22Early`. Le joueur peut ignorer ce détour. Le don éventuel de Poké Balls au laboratoire relève du [laboratoire](route-22-debut.md) et ne fait pas partie de cette scène.
-- Dès `beatGiovanniGym`, le second duel a priorité, même si le premier a été ignoré. La victoire pose `beatRoute22Final`. Retirer la CT plus tard ne réinitialise rien.
-- Une défaite déclenche le retour aux soins de [pewter_npcs.lua](../mods/kanto/pewter_npcs.lua). Les indicateurs restent disponibles pour une nouvelle tentative. Les récompenses de combat suivent le moteur. Aucun don d’objet sur la route.
-- Les sauvegardes sans choix de starter demandent le choix initial. Le nom personnalisé du rival reste utilisable.
-- Au poste, le garde contrôle le badge natif 0 en (8,8). Sans Roche, le jeu bloque (8,7) et ramène le joueur en (8,9). Le trajet sud reste libre avec le badge.
+- After delivery of the parcel, before Brock, the victory lays `beatRoute22Early`. The player can ignore this detour. The possible donation of Poké Balls to the laboratory is part of [laboratory](route-22-early.md) and is not part of this scene.
+- By `beatGiovanniGym`, the second duel takes precedence, even if the first one has been ignored. The victory poses `beatRoute22Final`. Remove the TM later does not reset anything.
+- A defeat triggers the return to the care of [pewter_npcs.lua](../mods/kanto/pewter_npcs.lua). Indicators remain available for another attempt. Combat rewards follow the engine. No gift of object on the road.
+- The saves without choice of starter require the initial choice. The personal name of the rival remains usable.
+- At the post, the guard controls the native badge 0 in (8.8). Without Roche, the game blocks (8.7) and brings back the player in (8.9). The south journey remains free with the badge.
 
-| Starter du joueur | Après Roucool 9 | Après Roucarnage 47 et Rhinocorne 45 |
+| Player Starter | After Pidgey 9 | After Roucarnage 47 and Rhinocorn 45 |
 | --- | --- | --- |
-| Bulbizarre | Salamèche 8 | Noeunoeuf 45, Léviator 47, Alakazam 50, Dracaufeu 53 |
-| Salamèche | Carapuce 8 | Caninos 45, Noeunoeuf 47, Alakazam 50, Tortank 53 |
-| Carapuce | Bulbizarre 8 | Léviator 45, Caninos 47, Alakazam 50, Florizarre 53 |
+| Bulbasaur | Charmander 8 | Noeun egg 45, Leviator 47, Alakazam 50, Dracaufeu 53 |
+| Charmander | Squirrel 8 | Caninos 45, Noeuneuf 47, Alakazam 50, Tortank 53 |
+| Squirtle | Bulbasaur 8 | Leviator 45, Caninos 47, Alakazam 50, Florizarre 53 |
 
-## Références et contrôles
+## References and controls
 
-- Révisions locales conformes à [progression](progression.md). Dans pokered, voir `scripts/Route22.asm` (Route22DefaultScript, Route22Rival1AfterBattleScript, Route22Rival2AfterBattleScript), `scripts/Route22Gate.asm` (Route22GateGuardText) et `data/trainers/parties.asm` (Rival1Data et Rival2Data).
-- Repères anglais dans `text/Route22.asm` (_Route22RivalBeforeBattleText1/2, _Route22RivalAfterBattleText1/2) et `text/Route22Gate.asm` (_Route22GateGuardNoBoulderbadgeText, _Route22GateGuardGoRightAheadText). Dialogues Lua originaux. Les messages internes des combats restent ceux du moteur. Dans pokefirered, `data/maps/Route22/map.json` confirme les déclencheurs adjacents.
-- [Tests Lua](../mods/kanto/tests/route22.lua) avec le SDK et des combats simulés. Six compositions, défaite, rechargement, reprise, deux lignes, fermeture après Pierre, indépendance des duels et collision du poste. Les 40 scripts de tests Kanto passent.
-- Kenon valide le dossier complet. Les 222 anciennes entrées de zones restent identiques. Contrôle dans Eidos des deux sens de chaque raccord, des deux duels, du refus, du passage et de la rotation du garde abordé de côté.
-- Captures dans `build-atlas/vague10/route22/`. Copies temporaires de la sauvegarde de démonstration, étapes préparées, départs par téléportation avant les scènes. Bulbizarre sélectionné, Mewtwo niveau 100 avec Psyko pour les victoires, Magicarpe niveau 2 avec Explosion pour la défaite. Retour à la zone 390 de la sauvegarde de test. La reprise après défaite est simulée en Lua. Les victoires filmées partent de sessions distinctes.
-- L’intégrale montre aussi le refus, la conversation latérale et les retours. L’extrait conserve les deux victoires et les deux contrôles. Écran supérieur muet, une capture toutes les huit images, vitesse normale.
+- Local revisions according to [growth](walkthrough.md). In pokered, see `scripts/Route22.asm` (Route22DefaultScript, Route22Rival1AfterBattleScript, Route 22Rival2AfterBattlescript), `scripts/Route22Gate.asm` (Route 22GateGuardText) and `data/trainers/parties.asm` (Rival1Data and Rival2Data).
+- English references in `text/Route22.asm` (_Route22RivalBeforeBattleText1/2, _Route22RavalAfterBattleText 1/2) and `text/Route22Gate.asm` (_Roue22GateGuardNoBoulderbadgeText, _Rote22GateGardGoRightAheadText). Original Lua dialogues. The internal messages of the battles remain those of the engine. In pokefirered, `data/maps/Route22/map.json` confirms the adjacent triggers.
+- [Lua tests](../mods/kanto/tests/route22.lua) with the SDK and simulated fighting. Six compositions, defeat, reloading, recovery, two lines, closing after Brock, duel independence and post collision. The 40 Kanto test scripts pass.
+- Kenon validates the complete file. The 222 old zone entries remain identical. Control in Eidos of the two directions of each connection, the two duels, the refusal, the passage and the rotation of the guard approached side.
+- Captures in `build-atlas/vague10/route22/`. Temporary copies of the demonstration backup, prepared steps, departures by teleportation before the scenes. Selected Bulbasaur, Mewtwo level 100 with Psychic for wins, Magikarp level 2 with Explosion for defeat. Return to the 390 field of the test backup. The recovery after defeat is simulated in Lua. The wins filmed start from separate sessions.
+- The integral also shows the refusal, the lateral conversation and the returns. The extract retains the two wins and the two controls. The upper screen is silent, one capture every eight images, normal speed.

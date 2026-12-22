@@ -26,7 +26,7 @@ void bw_battle_prepare_start(void);
 int  bw_battle_prepare_state(int *done, int *total);
 void bw_battle_prepare_stop(void);
 
-/* Where the Pokemon at battle position `pos` (0..7, even the player's side)
+/* Where a battle sprite (0..7 for Pokemon, 8 for the player's trainer)
  * was drawn a moment ago: box = left, top, right, bottom as shares of the
  * 3D picture (0..1, y down).  0 when it was not drawn or no battle runs. */
 int bw_battle_view_mon_box(int pos, float box[4]);

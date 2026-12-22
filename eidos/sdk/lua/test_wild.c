@@ -66,6 +66,7 @@ static u16 name[] = {'T', 0xffff};
 struct PokemonParam {
     u32 pid, species, level, ot, item, egg, female;
     u16 name[11], trainer[8];
+    u8 padding[0xdc - 66];
 };
 static struct PokemonParam mon, slot;
 static int collision, allocation_failed;
@@ -160,6 +161,13 @@ static void gifts(void)
     CHECK(members == 6 && boxes == 1 && registered == 2 && freed == 3);
 }
 
+static struct GameEvent exchange;
+struct GameEvent *ov021_FLD_TRADE_CreateEvent(struct GameSystem *s, u32 id, u32 pos)
+{
+    CHECK(s == gs && id == 0xff && pos == 5);
+    return &exchange;
+}
+
 static void trades(void)
 {
     CHECK(bw_lua_eval(0, "local m=Mod.Game.GetPartyMember(6); assert(m and m.species==25); "
@@ -183,7 +191,18 @@ static void trades(void)
     CHECK(replacements == 0 && registered == 2 && freed == 4 && slot.species == 25);
     CHECK(bw_lua_eval(0, "local o,m = Mod.Session.offer,Mod.Session.old; "
           "o.wanted=7; assert(not m:Trade(o)); o.wanted=25; "
-          "assert(m:Name()=='Milo' and m:Trade(o)); "
+          "assert(m:Name()=='Milo' and m:Trade(o))"));
+    CHECK(current == &exchange && !replacements && registered == 2);
+    extern void bw_lua_trade_partner(void *, u16 *, u32 *);
+    u16 trainer[16];
+    u32 female;
+    memset(&mon, 0, sizeof mon);
+    bw_lua_trade_partner(&mon, trainer, &female);
+    CHECK(trainer[0] == 'L' && female == 1);
+    POKEPARTY_SetMember((struct Party *)gs, 5, &mon);
+    ZUKAN_SAVE_RegisterCaught((struct ZukanSave *)gs, &mon);
+    current = NULL;
+    CHECK(bw_lua_eval(0, "local m,o=Mod.Session.old,Mod.Session.offer; "
           "assert(not m:IsValid() and not m:Rename('Oops') and not m:Name() and not m:Trade(o)); "
           "local n=Mod.Game.GetPartyMember(6); "
           "assert(n.species==4 and n.level==12 and n.otId==12345 and n:Name()=='Ember'); "

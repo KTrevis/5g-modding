@@ -1,0 +1,19 @@
+{
+  "zone": 868,
+  "chunks": [1849],
+  "name": "Seven Island - Back Room",
+  "spawn": [5, 9],
+  "warps": [
+    {"at": [5, 10], "kind": "exit", "to": [867, 1]}
+  ],
+  "props": [
+    {"model": 32769, "at": [5.5, 10.5], "bounds": [4, 10, 3, 1], "passable": true},
+    {"model": 32782, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
+    {"model": 32782, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1]},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32782, "at": [13.5, 4.5], "bounds": [13, 4, 1, 1]},
+    {"model": 32782, "at": [13.5, 6.5], "bounds": [13, 6, 1, 1]},
+    {"model": 32782, "at": [13.5, 9.5], "bounds": [13, 9, 1, 1]}
+  ],
+  "room": {"bounds": [2, 3, 12, 8], "floor": "km212_038", "wall": "km217_043", "rug": [5, 5, 6, 3], "carpet": "km217_045"}
+}

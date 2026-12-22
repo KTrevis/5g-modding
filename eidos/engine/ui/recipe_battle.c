@@ -1,3 +1,4 @@
+#include "bw_safari.h"
 /*
  * engine/ui/recipe_battle.c -- the one-screen recipes for battle: commands, moves, target, battle Bag, switch
  * (engine/ui/ui.h, docs/unified-view-recipes.md, "Battle").
@@ -1559,6 +1560,15 @@ static void effect_background_view(EidosUiView *view)
     }
 }
 
+static void safari_prompt(char *buf, size_t size)
+{
+    const char *status = bw_safari.choice == SAFARI_BAIT ? "You threw some bait!" :
+        bw_safari.choice == SAFARI_ROCK ? "You threw a rock!" :
+        bw_safari.mood == SAFARI_BAIT ? "Eating the bait." :
+        bw_safari.mood == SAFARI_ROCK ? "Angry!" : "Watching carefully.";
+    snprintf(buf, size, "%s  Balls: %d", status, bw_safari.balls);
+}
+
 static void plain_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     static const char *const hints[] = { "A", "Next" };
@@ -1614,8 +1624,21 @@ static void plain_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         }
         shell_layout(c, &b, &sh);
         battle_begin(c, &sh, &l, UI_BATTLE_MESSAGE);
-        shell_draw(c, &b, &sh, NULL, 0);
-        if (draw_battle_message(c, &b, l.msg.x, l.msg.y, l.msg.w, l.msg.h)) {
+        char reaction[96];
+        int reacting = bw_safari.active && bw_safari.reacting && !bw_safari.flee;
+        if (reacting) safari_prompt(reaction, sizeof reaction);
+        if (bw_encounter.instructor && bw_encounter.reaction) {
+            reacting = 1;
+            snprintf(reaction, sizeof reaction, "%s", bw_encounter.reaction == 1 ?
+                     "Watch closely..." : "Go! Poké Ball!");
+        }
+        if (bw_encounter.ghost && !bw_encounter.revealed && !bw_encounter.reaction) {
+            reacting = 1;
+            snprintf(reaction, sizeof reaction, "%s", bw_encounter.ghost == 2 ?
+                     "The Silph Scope reveals the ghost's identity!" : "A ghost appeared!");
+        }
+        shell_draw(c, &b, &sh, reacting ? reaction : NULL, 1);
+        if (reacting || draw_battle_message(c, &b, l.msg.x, l.msg.y, l.msg.w, l.msg.h)) {
             g_msg_frame = now;
         } else if ((since = now - g_msg_frame) < MSG_HOLD_FRAMES + MSG_FADE_FRAMES) {
             int a = since < MSG_HOLD_FRAMES ? 225
@@ -2365,7 +2388,7 @@ static void shell_layout(EidosUiCtx *c, const Bt *b, Shell *s)
      * to the bottom, so the two plates traded places every turn and an
      * attack on one Pokemon could seem to take the other's HP (#24). */
     (void)i;
-    n = rot_order(b, s, n);
+    n = (bw_safari.active || bw_encounter.instructor) ? 0 : rot_order(b, s, n);
     room = (h - 17 - 6 - 120) / (PLATE_H + PLATE_GAP);
     if (room < 1) {
         room = 1;
@@ -2619,6 +2642,7 @@ static void shell_draw(EidosUiCtx *c, const Bt *b, const Shell *s, const char *p
     }
     y = l.foe_y;
     for (vp = 3; vp <= 7; vp += 2) {
+        if (bw_encounter.ghost && !bw_encounter.revealed) break;
         u8 *poke = poke_at_view(b, vp);
         MonView m;
         GaugeView gv;
@@ -3239,6 +3263,35 @@ static int spatial_step(const EidosUiRect *r, const int *en, int n, int cur, u32
     return best;
 }
 
+/* The item leaves the trainer's projected hand and lands on the wild sprite. */
+static void safari_projectile(EidosUiCtx *c)
+{
+    int w = c->canvas->w, h = c->canvas->h;
+    int t = bw_safari.choice && bw_safari.ready && bw_safari.reacting ?
+            SAFARI_THROW_FRAMES + 1 - bw_safari.delay : 0;
+    int u = t - SAFARI_RELEASE_FRAME, duration = SAFARI_FLIGHT_FRAMES;
+    if (u >= 0 && u <= duration) {
+        /* Oran Berry and Hard Stone from the game's bag. */
+        const UiImage *item = ui_item_icon(bw_safari.choice == SAFARI_BAIT ? 155 : 238);
+        EidosUiRect foe, trainer;
+        int x = w/3, y = h/2;
+        int tx = 7*w/10, ty = h/3;
+        if (u == 0) eidos_ui_sound(1382);
+        if (u == duration) eidos_ui_sound(bw_safari.choice == SAFARI_BAIT ? 1381 : 1380);
+        if (mon_rect(c, 1, &foe)) {
+            tx = foe.x + foe.w/2;
+            ty = foe.y + foe.h/2;
+        }
+        if (mon_rect(c, SAFARI_TRAINER, &trainer)) {
+            x = trainer.x + trainer.w;
+            y = trainer.y + trainer.h/5;
+        }
+        int px = x + (tx-x)*u/duration;
+        int py = y + (ty-y)*u/duration - h*u*(duration-u)/(duration*duration);
+        if (item) ui_image(c, px-item->w/2, py-item->h/2, item, 1);
+    }
+}
+
 static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     static const char *const hints[] = { "A", "Select", "B", "Back" };
@@ -3265,7 +3318,9 @@ static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     view->hide_2d = 1;
     shell_layout(c, &b, &sh);
     battle_begin(c, &sh, &l, UI_BATTLE_COMMANDS);
-    chooser_corners(c, &b);
+    if (bw_safari.active) {
+        safari_projectile(c);
+    } else chooser_corners(c, &b);
     keys_live(&b);
     cur = input_cursor(&b);
     note_key_choice(&b, cur);
@@ -3275,6 +3330,11 @@ static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     names[2] = ui_tr("POK\xC3\x89MON");
     snprintf(run_label, sizeof(run_label), "%s", can_back ? ui_tr("BACK") : ui_tr("RUN"));
     names[3] = run_label;
+    if (bw_safari.active) {
+        names[0] = "SAFARI BALL";
+        names[1] = "BAIT";
+        names[2] = "ROCK";
+    }
     for (i = 0; i < 4; i++) {
         en[i] = b.in[0x25A + i] != 0;
     }
@@ -3326,8 +3386,15 @@ static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (eidos_ui_right_click() && can_back) {
         eidos_ui_press(BW_KEY_B, 2);
     }
-    prompt_choosing(&b, prompt_buf, sizeof(prompt_buf));
-    shell_draw(c, &b, &sh, prompt_buf, 0);
+    if (bw_safari.active) {
+        safari_prompt(prompt_buf, sizeof prompt_buf);
+    } else if (bw_encounter.ghost == 1) {
+        snprintf(prompt_buf, sizeof prompt_buf, "%s",
+            bw_encounter.reaction == 1 ? "Too scared to move!" :
+            bw_encounter.reaction == 2 ? "You cannot use items on a ghost!" :
+            bw_encounter.reaction == 3 ? "Your entire team is terrified!" : "The ghost blocks your way!");
+    } else prompt_choosing(&b, prompt_buf, sizeof(prompt_buf));
+    shell_draw(c, &b, &sh, prompt_buf, bw_safari.active || bw_encounter.ghost == 1);
     draw_hint_strip(c, 0, c->canvas->w, hints, can_back ? 2 : 1, keys);
 }
 

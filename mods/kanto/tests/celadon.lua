@@ -1,6 +1,7 @@
--- Depuis la racine, lua mods/kanto/tests/celadon.lua
+-- From the repository root, run lua mods/kanto/tests/celadon.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
+local presented = {}
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, tick, interact, asking, answer = 597, "", nil, nil, false, 1
 local money, blocked, destination, attempts = 0, nil, nil, 0
@@ -36,7 +37,14 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
-        Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, ShowReward = yes, HoldDirections = yes,
+        Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, HoldDirections = yes,
+        ShowReward = function(id, title, caption, jingle)
+            if type(id) == "table" then
+                assert(id.species == 133 and state.gotEevee and caption == "Lv. 25" and jingle == 1304)
+                table.insert(presented, title)
+            end
+            return true
+        end,
         GetInventory = function() return bag end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
@@ -103,17 +111,21 @@ talk()
 reload()
 assert(state.gotEevee and not next(actors) and attempts == 2)
 enter(577)
-talk(12)
+talk(9)
 assert(not bag[30] and money == 0)
 money, blocked = 1000, 30
-talk(12)
+talk(10)
 assert(not bag[30] and money == 1000)
 answer, blocked = 0, nil
-talk(12)
+talk(10)
 assert(not bag[30] and money == 1000)
+for x = 9, 14 do
+    talk(x)
+    assert(not bag[30] and not bag[31] and not bag[32] and money == 1000)
+end
 answer = 1
 for i, tm in ipairs({items.tm13, items.tm48, items.tm49}) do
-    talk(11+i)
+    talk(7 + 2*i)
     blocked = tm
     talk()
     assert(bag[29+i] == 1 and not bag[tm])
@@ -125,4 +137,5 @@ end
 bag:Add(30)
 talk()
 assert(bag[30] == 1 and bag[items.tm13] == 1 and money == 150)
+assert(table.concat(presented, ",") == "Eevee")
 print("Celadon gifts, PC, vending machines, refunds, trades and reload OK")

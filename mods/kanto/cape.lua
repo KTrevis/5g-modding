@@ -36,7 +36,7 @@ local function trainer(route, index, x, z, dir, range, sprite, class, name, part
         before = before, after = after}
 end
 
--- Le pont a trois colonnes praticables, de x = 167 à 169.
+-- The bridge has three walkable columns, from x = 167 to 169.
 trainer(24, 1, 169, 54, 2, 2, 11, 2, "Bug Catcher", team(14, 10, 13),
     "Welcome to Nugget Bridge! I'm the first of five. Ready?", "Four more to go! Try to save some energy.")
 trainer(24, 2, 167, 51, 3, 2, 15, 3, "Ali", team(14, 16, 29),
@@ -81,7 +81,7 @@ bridge:onStep(function(e)
     if actor then Q.run("bridge-prize", function() recruit(actor, true) end) end
 end)
 
--- La matrice coupe les routes à x = 192. Les portées s'arrêtent aux buissons.
+-- The routes meet at x = 192. Sight lines stop at the bushes.
 trainer(25, 1, 199, 25, 1, 2, 11, 2, "Joey", team(15, 19, 21),
     "My dad took me up Mt. Moon. We trained the whole way!", "I still need to practice with Spearow.")
 trainer(25, 2, 203, 27, 0, 2, 11, 2, "Dan", team(17, 79),
@@ -112,7 +112,7 @@ machine(468, "gotTM45", 168, 27, items.tm45, "TM45", "Thunder Wave")
 machine(469, "gotTM19", 207, 25, items.tm19, "TM19", "Seismic Toss")
 cape:onInteract(229, 27, function() Q.say("Sea Cottage — Bill's Pokémon Research Lab") end)
 
--- La cabine droite reçoit Léo. La gauche s'ouvre derrière la table du PC.
+-- Bill enters the right pod. The left one opens behind the PC desk.
 local function askForHelp(actor)
     Q.say("Bill: Wait! I'm Bill. A test went wrong and now I'm sharing a body with a Pokémon!")
     if Q.ask("Will you help me get out of here?") ~= 1 then
@@ -128,7 +128,10 @@ local function askForHelp(actor)
         return
     end
     actor:Face(0)
-    if actor:Despawn() then state.billStage = "machine" end
+    if actor:Despawn() then
+        G.PlaySound(1366)
+        state.billStage = "machine"
+    end
 end
 
 local function ticket()
@@ -184,8 +187,61 @@ local function collection()
     while true do
         local index = Q.choose("Bill's collection", labels)
         if not notes[index] then return end
+        Q.dexPage(({133, 136, 135, 134})[index])
         Q.say(notes[index])
     end
+end
+
+-- Center the cottage's overhead pipe before lighting it from right to left.
+local fx = require("scene_fx")
+local function separate()
+    local focused = G.FocusCamera(9, 7, 24)
+    G.PlaySound(1372) -- PC login
+    local bill
+    local function release()
+        bill = placeBill(5, 6, false)
+        if bill then G.PlaySound(1365) end
+    end
+    if not fx.run(154, function(t, rect)
+        G.HoldDirections()
+        if t == 31 then G.PlaySound(1709) end -- Teleport out
+        if t == 96 then G.PlaySound(1721) end -- Teleport in
+        if t == 114 then release() end
+        if t == 130 and focused then G.FocusCamera(6, 8, 24) end
+        if not focused or t < 30 or t >= 130 then return end
+
+        local power = math.min(1, (t-30)/20, (130-t)/16)
+        rect(-256, 0, 896, 216, 0x091238, 105*power)
+        -- The two cylinders share a horizontal duct at screen height 42.
+        for i = 0, 2 do
+            local u = t-34-6*i
+            if u >= 0 and u < 29 then
+                fx.ring(rect, 249, 65-u*.84, 13-u*.24, .33, 0xffc7ea, 240*power)
+            end
+            if u >= 61 and u < 88 then
+                fx.ring(rect, 114, 43+(u-61)*.93, 7+(u-61)*.31, .33, 0x95ffff, 250*power)
+            end
+        end
+        for i = 0, 25 do
+            local progress = (t-57-i*.7)/37
+            if progress >= 0 and progress <= 1 then
+                local x = 227-91*progress
+                rect(x-1, 38, 3, 10, 0x89efff, 85-i*3)
+                rect(x-1, 41, 3, 4, 0xbaffff, 245-i*9)
+                if i%7 == 0 then fx.star(rect, x, 42, 4, 0xffffff, 255-i*9) end
+            end
+        end
+        if t >= 106 then
+            local radius = 4+(t-106)*1.25
+            for i = 1, 12 do
+                local a = i*math.pi/6
+                fx.star(rect, 114+radius*math.cos(a), 68+radius*math.sin(a), 2, 0xfeffbc, 245*power)
+            end
+            rect(-256, 0, 896, 216, 0xe7ffff, 230-30*math.abs(t-122))
+        end
+    end) then release() end
+    if focused then G.FollowPlayer() end
+    return bill
 end
 
 cottage:onInteract(6, 7, function()
@@ -200,7 +256,7 @@ cottage:onInteract(6, 7, function()
         return
     end
     Q.say("Cell Separator started. Transferring Bill to the left pod...")
-    local bill = placeBill(5, 6, false)
+    local bill = separate()
     if not bill then
         Q.say("The left pod is blocked. Try the computer again.")
         return

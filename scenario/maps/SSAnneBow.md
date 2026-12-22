@@ -1,0 +1,140 @@
+# SSAnneBow
+
+[Vermilion City](../vermilion.md) · [All maps](README.md) · [Walkthrough](../walkthrough.md) · [Shared interactions](../shared-interactions.md)
+
+## Actors and interactions
+
+| X, Y | Actor or scenery | Initial movement | Text ID | Script entry point |
+| --- | --- | --- | --- | --- |
+| 5, 2 | `SSANNEBOW_SUPER_NERD` | Stationary, facing north | `TEXT_SSANNEBOW_SUPER_NERD` | [`SSAnneBowSuperNerdText`](SSAnneBow.md#ssannebowsupernerdtext) |
+| 4, 9 | `SSANNEBOW_SAILOR1` | Stationary, any direction | `TEXT_SSANNEBOW_SAILOR1` | [`SSAnneBowSailor1Text`](SSAnneBow.md#ssannebowsailor1text) |
+| 7, 11 | `SSANNEBOW_COOLTRAINER_M` | Stationary, any direction | `TEXT_SSANNEBOW_COOLTRAINER_M` | [`SSAnneBowCooltrainerMText`](SSAnneBow.md#ssannebowcooltrainermtext) |
+| 4, 4 | `SSANNEBOW_SAILOR2` | Stationary, facing south | `TEXT_SSANNEBOW_SAILOR2` | `SSAnneBowSailor2Text` |
+| 10, 8 | `SSANNEBOW_SAILOR3` | Stationary, facing north | `TEXT_SSANNEBOW_SAILOR3` | `SSAnneBowSailor3Text` |
+
+### Teams
+
+Levels and numbers in `data/trainers/parties.asm`.
+
+| Trainer | Class and ID | Team and levels |
+| --- | --- | --- |
+| `SSANNEBOW_SAILOR2` | `OPP_SAILOR` 1 | Machop 18, Shellder 18 |
+| `SSANNEBOW_SAILOR3` | `OPP_SAILOR` 2 | Machop 17, Tentacool 17 |
+
+### Battle triggers
+
+Worn in tiles in the meeting table. A zero range does not trigger a distance fight.
+
+| Actor | Range | State | Before | End of the fight | After |
+| --- | --- | --- | --- | --- | --- |
+| `SSANNEBOW_SAILOR2` | 3 | `EVENT_BEAT_SS_ANNE_5_TRAINER_0` | [`SSAnneBowSailor2BattleText`](SSAnneBow.md#ssannebowsailor2battletext) | [`SSAnneBowSailor2EndBattleText`](SSAnneBow.md#ssannebowsailor2endbattletext) | [`SSAnneBowSailor2AfterBattleText`](SSAnneBow.md#ssannebowsailor2afterbattletext) |
+| `SSANNEBOW_SAILOR3` | 3 | `EVENT_BEAT_SS_ANNE_5_TRAINER_1` | [`SSAnneBowSailor3BattleText`](SSAnneBow.md#ssannebowsailor3battletext) | [`SSAnneBowSailor3EndBattleText`](SSAnneBow.md#ssannebowsailor3endbattletext) | [`SSAnneBowSailor3AfterBattleText`](SSAnneBow.md#ssannebowsailor3afterbattletext) |
+
+## Conditions and sequence
+
+### `scripts/SSAnneBow.asm`
+
+| Scene or variant | Lines | Script flow |
+| --- | --- | --- |
+| `SSAnne5TrainerHeader0` | 27 | `EVENT_BEAT_SS_ANNE_5_TRAINER_0` · range 3 · opening, defeat, after battle → [`_SSAnneBowSailor2BattleText`](SSAnneBow.md#ssannebowsailor2battletext) / [`_SSAnneBowSailor2EndBattleText`](SSAnneBow.md#ssannebowsailor2endbattletext) / [`_SSAnneBowSailor2AfterBattleText`](SSAnneBow.md#ssannebowsailor2afterbattletext) |
+| `SSAnne5TrainerHeader1` | 29–30 | `EVENT_BEAT_SS_ANNE_5_TRAINER_1` · range 3 · opening, defeat, after battle → [`_SSAnneBowSailor3BattleText`](SSAnneBow.md#ssannebowsailor3battletext) / [`_SSAnneBowSailor3EndBattleText`](SSAnneBow.md#ssannebowsailor3endbattletext) / [`_SSAnneBowSailor3AfterBattleText`](SSAnneBow.md#ssannebowsailor3afterbattletext) |
+
+## English dialogue
+
+### SSAnneBowSuperNerdText
+
+`_SSAnneBowSuperNerdText` · [text/SSAnneBow.asm:1](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L1) · `SSAnneBowSuperNerdText`
+
+~~~text
+The party's over.
+The ship will be
+departing soon.
+~~~
+
+### SSAnneBowSailor1Text
+
+`_SSAnneBowSailor1Text` · [text/SSAnneBow.asm:7](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L7) · `SSAnneBowSailor1Text`
+
+~~~text
+Scrubbing decks
+is hard work!
+~~~
+
+### SSAnneBowCooltrainerMText
+
+`_SSAnneBowCooltrainerMText` · [text/SSAnneBow.asm:12](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L12) · `SSAnneBowCooltrainerMText`
+
+~~~text
+Urf. I feel ill.
+
+I stepped out to
+get some air.
+~~~
+
+### SSAnneBowSailor2BattleText
+
+`_SSAnneBowSailor2BattleText` · [text/SSAnneBow.asm:19](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L19) · `SSAnneBowSailor2BattleText`
+
+~~~text
+Hey matey!
+
+Let's do a little
+jig!
+~~~
+
+### SSAnneBowSailor2EndBattleText
+
+`_SSAnneBowSailor2EndBattleText` · [text/SSAnneBow.asm:26](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L26) · `SSAnneBowSailor2EndBattleText`
+
+~~~text
+You're
+impressive!
+~~~
+
+### SSAnneBowSailor2AfterBattleText
+
+`_SSAnneBowSailor2AfterBattleText` · [text/SSAnneBow.asm:31](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L31) · `SSAnneBowSailor2AfterBattleText`
+
+~~~text
+How many kinds of
+POKéMON do you
+think there are?
+~~~
+
+### SSAnneBowSailor3BattleText
+
+`_SSAnneBowSailor3BattleText` · [text/SSAnneBow.asm:37](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L37) · `SSAnneBowSailor3BattleText`
+
+~~~text
+Ahoy there!
+Are you seasick?
+~~~
+
+### SSAnneBowSailor3EndBattleText
+
+`_SSAnneBowSailor3EndBattleText` · [text/SSAnneBow.asm:42](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L42) · `SSAnneBowSailor3EndBattleText`
+
+~~~text
+I was
+just careless!
+~~~
+
+### SSAnneBowSailor3AfterBattleText
+
+`_SSAnneBowSailor3AfterBattleText` · [text/SSAnneBow.asm:47](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/text/SSAnneBow.asm#L47) · `SSAnneBowSailor3AfterBattleText`
+
+~~~text
+My Pa said there
+are 100 kinds of
+POKéMON. I think
+there are more.
+~~~
+
+## Exits and connections
+
+Sources · `data/maps/objects/SSAnneBow.asm` and `data/maps/headers/SSAnneBow.asm`
+
+| N° | X, Y | Destination | Target entrance |
+| --- | --- | --- | --- |
+| 1 | 13, 6 | [SSAnne3F](SSAnne3F.md) | 1 |
+| 2 | 13, 7 | [SSAnne3F](SSAnne3F.md) | 1 |

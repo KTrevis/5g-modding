@@ -1,0 +1,45 @@
+{
+  "zone": 436,
+  "chunks": [658],
+  "name": "Viridian Trainers’ School",
+  "spawn": [7, 11],
+  "room": {
+    "decor": [{"kind": "blackboard", "at": [6, 3]}, {"kind": "notebook", "at": [5, 7]}],
+    "bounds": [
+      1,
+      3,
+      13,
+      10
+    ],
+    "floor": "km212_038",
+    "wall": "km217_043"
+  },
+  "warps": [
+    {"at": [6, 12], "width": 3, "kind": "exit", "to": [434, 1]}
+  ],
+  "npcs": [
+    {"sprite": 73, "at": [7, 4]},
+    {"sprite": 35, "at": [6, 8]},
+    {"sprite": 48, "at": [12, 7]}
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 12.5], "bounds": [6, 12, 3, 1], "passable": true},
+    {"model": 32775, "at": [2.0, 2.8], "bounds": [1, 3, 2, 1]},
+    {"model": 32775, "at": [13.0, 2.8], "bounds": [12, 3, 2, 1]},
+    {"model": 32787, "at": [7.5, 5.5], "bounds": [6, 5, 3, 1], "rotation": 90},
+    {"model": 32787, "at": [4.5, 7.5], "bounds": [3, 7, 3, 1], "rotation": 90},
+    {"model": 32774, "at": [3.5, 8.5], "bounds": [3, 8, 1, 1], "rotation": 180},
+    {"model": 32774, "at": [4.5, 8.5], "bounds": [4, 8, 1, 1], "rotation": 180},
+    {"model": 32787, "at": [4.5, 10.5], "bounds": [3, 10, 3, 1], "rotation": 90},
+    {"model": 32774, "at": [3.5, 11.5], "bounds": [3, 11, 1, 1], "rotation": 180},
+    {"model": 32774, "at": [5.5, 11.5], "bounds": [5, 11, 1, 1], "rotation": 180},
+    {"model": 32787, "at": [10.5, 7.5], "bounds": [9, 7, 3, 1], "rotation": 90},
+    {"model": 32774, "at": [9.5, 8.5], "bounds": [9, 8, 1, 1], "rotation": 180},
+    {"model": 32774, "at": [11.5, 8.5], "bounds": [11, 8, 1, 1], "rotation": 180},
+    {"model": 32787, "at": [10.5, 10.5], "bounds": [9, 10, 3, 1], "rotation": 90},
+    {"model": 32774, "at": [9.5, 11.5], "bounds": [9, 11, 1, 1], "rotation": 180},
+    {"model": 32774, "at": [11.5, 11.5], "bounds": [11, 11, 1, 1], "rotation": 180},
+    {"model": 32782, "at": [1.5, 11.5], "bounds": [1, 11, 1, 1]},
+    {"model": 32782, "at": [13.5, 11.5], "bounds": [13, 11, 1, 1]}
+  ]
+}

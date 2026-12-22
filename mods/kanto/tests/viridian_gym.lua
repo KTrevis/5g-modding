@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/viridian_gym.lua
+-- From the repository root, run lua mods/kanto/tests/viridian_gym.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 438, "", 0, 0, 0, 0

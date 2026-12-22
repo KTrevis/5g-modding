@@ -366,9 +366,22 @@ int FLD_TRADE_EventMain(void *event, u32 *seq, FldTradeEvent *work)
 
     switch (*seq) {
     case 0:
+#ifdef EIDOS_FIELD_SCENES
+        if (work->tradeId == 0xff) {
+            extern void bw_lua_trade_partner(void *, u16 *, u32 *);
+            u16 trainer[16] = {0};
+            u32 female;
+            holder = FLD_TRADE_Create(4, 0);
+            bw_lua_trade_partner(holder->mon, trainer, &female);
+            MYSTATUS_CopyName((u16 *)holder->traderStatus, trainer);
+            MYSTATUS_SetSex((struct MyStatus *)holder->traderStatus, female);
+        } else
+#endif
+        {
         holder = FLD_TRADE_Create(4, work->tradeId);
-        work->holder = holder;
         FLD_TRADE_BuildPokemon(gameData, 4, holder->mon, holder->data, work->tradeId);
+        }
+        work->holder = holder;
         FLD_TRADE_DumpPokemonParams(work->holder->mon);
         FLD_TRADE_DumpTradeData(work->holder->data);
         *seq = 1;

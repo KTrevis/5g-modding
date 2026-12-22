@@ -2,6 +2,14 @@
 #include "mod_api.h"
 
 /* Fixed-width, pointer-free messages shared by native and wasm32 builds. */
+/* Indexed screens carry a 256-entry RGB palette, w*h pixels and optional
+ * 12-byte icon records or 48-byte native labels (see docs/lua-quests.md). */
+static inline int lua_screen_valid(u64 n, u64 w, u64 h)
+{
+    if (!w || !h || w > 32767 || h > 32767 || n > 262144 || n < 768 + w*h) return 0;
+    u64 extra = n - 768 - w*h;
+    return extra <= 256*12 && extra % 12 == 0;
+}
 enum { LUA_JOURNAL_LIMIT = 256 * 1024 };
 enum { LUA_STORAGE_LIMIT = 65536, LUA_LOAD = -1, LUA_STORE = -2, LUA_OPCODE = -3 };
 enum {
@@ -24,7 +32,10 @@ enum {
     LUA_OPEN_PC = -60,
     LUA_OPEN_SHOP = -63,
     LUA_DAYCARE_INFO = -66, LUA_DAYCARE_DEPOSIT = -67, LUA_DAYCARE_WITHDRAW = -68,
-    LUA_REGION_STATE = -73, LUA_MAP_REGIONS = -72, LUA_GAME_CLEAR = -70, LUA_DEFINE_TRAINER = -71,
+    LUA_PIXEL_SCREEN = -74, LUA_REGION_STATE = -73, LUA_MAP_REGIONS = -72, LUA_GAME_CLEAR = -70, LUA_DEFINE_TRAINER = -71,
+    LUA_SAFARI = -75, LUA_SELECT_PARTY = -76, LUA_TUTORIAL = -77, LUA_CATALOG = -78,
+    LUA_DEX_PAGE = -79, LUA_ITEM_LABEL = -80, LUA_GHOST = -81,
+    LUA_FIELD_OVERLAY = -82, LUA_PLAY_CRY = -83,
     LUA_TEXT_CAP = 513
 };
 enum {

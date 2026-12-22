@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/cycling.lua
+-- From the repository root, run lua mods/kanto/tests/cycling.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 536, "", {x = 0, z = 0}
@@ -173,6 +173,16 @@ for _, gate in ipairs({{538,9,13}, {543,4,11}}) do
         assert(tiles[z] == false and not interact {zone = id, x = 5, z = z})
     end
     bag[items.bicycle] = nil
+end
+-- Only the stand is interactive, even under a three-tile window.
+for id, stands in pairs({[718] = {4, 8}, [720] = {6, 11}}) do
+    enter(id)
+    for _, x in ipairs(stands) do
+        assert(not interact {zone = id, x = x - 1, z = 3})
+        assert(not interact {zone = id, x = x + 1, z = 3})
+        assert(interact {zone = id, x = x, z = 3})
+        finish()
+    end
 end
 enter(720)
 party[1].IsValid, party[1].level = yes, 35

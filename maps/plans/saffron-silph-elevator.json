@@ -1,0 +1,21 @@
+{
+  "zone": 494,
+  "chunks": [746],
+  "name": "Silph Co. Elevator",
+  "spawn": [14, 6],
+  "warps": [
+    {"at": [12, 9], "kind": "pad_left", "to": [481, 2]},
+    {"at": [12, 8], "kind": "pad_left", "to": [482, 2]},
+    {"at": [12, 7], "kind": "pad_left", "to": [483, 2]},
+    {"at": [12, 6], "kind": "pad_left", "to": [484, 2]},
+    {"at": [12, 5], "kind": "pad_left", "to": [485, 2]},
+    {"at": [12, 4], "kind": "pad_left", "to": [486, 2]},
+    {"at": [16, 4], "kind": "pad_right", "to": [487, 2]},
+    {"at": [16, 5], "kind": "pad_right", "to": [488, 2]},
+    {"at": [16, 6], "kind": "pad_right", "to": [489, 2]},
+    {"at": [16, 7], "kind": "pad_right", "to": [490, 2]},
+    {"at": [16, 8], "kind": "pad_right", "to": [491, 1]}
+  ],
+  "props": [],
+  "room": {"bounds": [12, 3, 5, 7], "floor": "km026_080", "wall": "km217_043", "panels": [{"at": [12, 9], "kind": {"floor": 0}}, {"at": [12, 8], "kind": {"floor": 1}}, {"at": [12, 7], "kind": {"floor": 2}}, {"at": [12, 6], "kind": {"floor": 3}}, {"at": [12, 5], "kind": {"floor": 4}}, {"at": [12, 4], "kind": {"floor": 5}}, {"at": [16, 4], "kind": {"floor": 6}}, {"at": [16, 5], "kind": {"floor": 7}}, {"at": [16, 6], "kind": {"floor": 8}}, {"at": [16, 7], "kind": {"floor": 9}}, {"at": [16, 8], "kind": {"floor": 10}}]}
+}

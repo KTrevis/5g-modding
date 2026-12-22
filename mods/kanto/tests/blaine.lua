@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/blaine.lua
+-- From the repository root, run lua mods/kanto/tests/blaine.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 739, "", 0, 0, 0, 0

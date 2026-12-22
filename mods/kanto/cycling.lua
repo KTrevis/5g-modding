@@ -177,13 +177,11 @@ sign(slope, 34, 69, "Trainer Tips - Pull over to the side before you check your 
 sign(slope, 34, 83, "Keep the road clean! Throw Poké Balls, not litter.")
 sign(slope, 34, 111, "End of the slope ahead. Watch for the bend to Fuchsia City.")
 
--- The 5G observation decks have windows instead of binoculars.
-local function view(zone, x, width, text)
-    for i = x, x + width - 1 do
-        Q.map(zone):onInteract(i, 3, function() Q.say(text) end)
-    end
+local observe = require("lookout")
+local function view(zone, x, scene, text)
+    Q.map(zone):onInteract(x, 3, function() observe(scene, text) end)
 end
-view(718, 4, 2, "You can make out the rooftop of the Celadon Department Store.")
-view(718, 8, 2, "Two long lanes stretch south across the water.")
-view(720, 5, 3, "Far to the west, you can just see the roofs of Pallet Town.")
-view(720, 10, 3, "A group of swimmers is heading out to sea.")
+view(718, 4, "store", "Celadon Department Store.")
+view(718, 8, "road", "Cycling Road stretches south.")
+view(720, 6, "pallet", "The rooftops of Pallet Town.")
+view(720, 11, "swim", "Swimmers are heading out to sea.")

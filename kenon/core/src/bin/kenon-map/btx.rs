@@ -21,7 +21,7 @@ fn put32(b: &mut [u8], i: usize, n: usize) {
 fn dictionary(records: Vec<(&str, Vec<u8>)>, stride: usize) -> Result<Vec<u8>> {
     let n = records.len();
     if n > 255 {
-        return Err("Plus de 255 entrées dans un dictionnaire de textures".into());
+        return Err("Texture dictionary exceeds 255 entries".into());
     }
     let sub = 12 + 4 * n;
     let size = sub + 4 + n * (stride + 16);
@@ -36,7 +36,7 @@ fn dictionary(records: Vec<(&str, Vec<u8>)>, stride: usize) -> Result<Vec<u8>> {
     let mut tree = vec![[127, 0, 0, 0]];
     for (i, (name, record)) in records.into_iter().enumerate() {
         if !name.is_ascii() || name.len() > 16 || name.is_empty() {
-            return Err(format!("Nom Nitro invalide {name}").into());
+            return Err(format!("Invalid Nitro name {name}").into());
         }
         let mut bytes = [0; 16];
         bytes[..name.len()].copy_from_slice(name.as_bytes());
@@ -54,7 +54,7 @@ fn dictionary(records: Vec<(&str, Vec<u8>)>, stride: usize) -> Result<Vec<u8>> {
         }
         let bit = (key ^ keys[child])
             .checked_ilog2()
-            .ok_or("Nom Nitro en double")? as u8;
+            .ok_or("Duplicate Nitro name")? as u8;
         parent = 0;
         child = tree[0][1] as usize;
         while tree[parent][0] > tree[child][0] && tree[child][0] > bit {
@@ -99,11 +99,11 @@ pub fn rebind(data: &mut [u8], mut bind: impl FnMut(&str) -> Result<String>) -> 
     let sub = 12 + count * 4;
     let stride = u16::from_le_bytes(
         data.get(sub..sub + 2)
-            .ok_or("Table de liaisons invalide")?
+            .ok_or("Invalid binding table")?
             .try_into()?,
     ) as usize;
     if data.len() != sub + 4 + count * (stride + 16) {
-        return Err("Taille de liaison invalide".into());
+        return Err("Invalid binding size".into());
     }
     let mut names = vec![];
     for raw in data[sub + 4 + count * stride..].chunks_exact(16) {
@@ -130,6 +130,10 @@ pub const GRAVES: &str = "km_graves";
 pub const ICE: &str = "km_ice";
 pub const FROST: &str = "km_frost";
 pub const CAVE_SAND: &str = "km_cavesand";
+pub const CASINO: &str = "km_casino";
+pub const DECOR: &str = "km_decor";
+pub const OPTICS: &str = "km254_056hof";
+pub const ARCADE: &str = "km_arcade";
 pub const POOL: &str = "km_pool";
 
 // Shared UV layout for the indexed League sheets (see mesh/league.rs).
@@ -147,6 +151,7 @@ pub fn league_sheet(id: &str) -> Option<&'static [u8]> {
 
 fn indexed_png(id: &str) -> Option<&'static [u8]> {
     match id {
+        DECOR => Some(include_bytes!("league/decor.png")),
         "km_sky" => Some(include_bytes!("league/sky.png")),
         "km_basalt" => Some(include_bytes!("league/basalt.png")),
         "km_magma" => Some(include_bytes!("league/magma.png")),
@@ -157,7 +162,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
 
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, PANELS | POOL | ICE | FROST | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
+        || matches!(id, CASINO | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -166,7 +171,7 @@ pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
     let bytes = pack.encode()?;
     Tex0::parse(&bytes[20..])
         .and_then(|set| set.decode(0))
-        .ok_or_else(|| "Texture de dalles illisible".into())
+        .ok_or_else(|| "Cannot read tile texture".into())
 }
 
 impl Pack {
@@ -179,12 +184,12 @@ impl Pack {
                 || info.bit_depth != png::BitDepth::Eight
                 || info.trns.is_some()
             {
-                return Err(format!("Planche de Ligue invalide : {id}").into());
+                return Err(format!("Invalid League sheet: {id}").into());
             }
             let mut colors = [0; 16];
-            let palette = info.palette.as_deref().ok_or("Palette absente")?;
+            let palette = info.palette.as_deref().ok_or("Missing palette")?;
             if palette.len() != 48 {
-                return Err("La Ligue utilise des palettes de 16 couleurs".into());
+                return Err("The League uses 16-color palettes".into());
             }
             for (dest, c) in colors.iter_mut().zip(palette.chunks_exact(3)) {
                 *dest = u32::from_be_bytes([0, c[0], c[1], c[2]]);
@@ -192,12 +197,13 @@ impl Pack {
             let mut pixels = [0; 4096];
             reader.next_frame(&mut pixels)?;
             if pixels.iter().any(|&v| v >= 16) {
-                return Err("Indice hors palette".into());
+                return Err("Palette index out of bounds".into());
             }
             self.pal16(id, pixels, colors);
             return Ok(());
         }
         match id {
+            CASINO | ARCADE => self.pal16(id, super::arcade::pixels(id), super::arcade::COLORS),
             PANELS => self.panels(),
             MALL => self.mall(),
             LIFT => self.lift(),
@@ -624,7 +630,7 @@ impl Pack {
 
     pub fn conflict(&self, src: &Tex0, i: usize) -> Result<bool> {
         let name = &src.textures[i].name;
-        let t = src.raw_texture(i).ok_or("Texture absente")?;
+        let t = src.raw_texture(i).ok_or("Missing texture")?;
         if self
             .images
             .get(name)
@@ -634,7 +640,7 @@ impl Pack {
         }
         let palette = format!("{name}_pl");
         if let Some(j) = src.palettes.iter().position(|p| p.name == palette) {
-            let p = src.raw_palette(j).ok_or("Palette absente")?;
+            let p = src.raw_palette(j).ok_or("Missing palette")?;
             if self
                 .colors
                 .get(&palette)
@@ -647,25 +653,25 @@ impl Pack {
     }
 
     pub fn texture(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {
-        let t = set.raw_texture(i).ok_or("Texture absente")?;
+        let t = set.raw_texture(i).ok_or("Missing texture")?;
         if self
             .images
             .get(name)
             .is_some_and(|x| x.params != t.params || x.data != t.data)
         {
-            return Err(format!("Textures incompatibles de même nom {name}").into());
+            return Err(format!("Incompatible textures share the name {name}").into());
         }
         self.images.insert(name.into(), t);
         Ok(())
     }
     pub fn palette(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {
-        let p = set.raw_palette(i).ok_or("Palette absente")?;
+        let p = set.raw_palette(i).ok_or("Missing palette")?;
         if self
             .colors
             .get(name)
             .is_some_and(|x| x.params != p.params || x.data != p.data)
         {
-            return Err(format!("Palettes incompatibles de même nom {name}").into());
+            return Err(format!("Incompatible palettes share the name {name}").into());
         }
         self.colors.insert(name.into(), p);
         Ok(())

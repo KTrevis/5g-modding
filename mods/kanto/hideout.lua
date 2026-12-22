@@ -15,9 +15,16 @@ end
 -- Native transitions take priority over collision on the warp tile itself.
 -- Close the approach instead. The casino stair also has a walkable back row.
 local function hidden() return not state.hideoutOpen end
-local notice = "The stairs are sealed. A wire runs to the poster on the counter."
+local notice = "A wire runs under the floor to the 777 poster on the back wall."
 local stairs = shutter(casino, 17, 5, hidden, notice)
 local backRow = shutter(casino, 17, 4, hidden, notice)
+-- Kenon's draw_z shifts this stair 3/8 tile toward the back wall.
+-- Only move its model. The warp stays behind the two blocked tiles.
+local stairX, stairZ = 19, 5.125
+local function hideStairs()
+    if hidden() then G.MoveProp(stairX, stairZ, 0, 64) end
+end
+actors.onEnter(casino, hideStairs)
 local function needsKey() return not Q.player:hasItem(items.liftKey) end
 local locked = "The lift needs a key. The mechanic took the stairs to B4."
 local function lift(zone, x, z)
@@ -31,14 +38,45 @@ local function sealed() return not (state.hideoutRocket11 and state.hideoutRocke
 local lockA = shutter(b4, 19, 13, sealed, "Two security lights. Each guard controls one.")
 local lockB = shutter(b4, 20, 13, sealed, "Two security lights. Each guard controls one.")
 
-Q.map(casino):onInteract(9, 5, function()
+local function pan(x, z, frames)
+    if not G.FocusCamera(x, z, frames) then return false end
+    for _ = 1, 90 do
+        local target = G.GetCameraTarget()
+        if not target or target.remaining == 0 then break end
+        G.HoldDirections()
+        coroutine.yield()
+    end
+    return true
+end
+
+Q.map(casino):onInteract(9, 3, function()
     if state.hideoutOpen then Q.say("The stairs to the east are open.") return end
     if not state.hideoutRocket1 then Q.say("A Rocket is watching the poster.") return end
-    if Q.ask("There's a button under the corner of the poster. Press it?") ~= 1 then return end
+    if Q.ask("There's a switch behind the 777 poster. Press it?") ~= 1 then return end
+    local player = Q.player:position()
+    G.PlaySound(1365) -- SEQ_SE_OPEN2
+    local camera = player and pan(16, 6, 26)
+    G.PlaySound(1369) -- SEQ_SE_KAIDAN
+    -- Slide the steps out from the wall before unlocking the approach.
+    local x, z = 0, 64
+    for step = 0, 16 do
+        local nextZ = stairZ - (1 - step / 16)^2
+        if not G.MoveProp(x, z, stairX, nextZ) then
+            G.MoveProp(x, z, stairX, stairZ)
+            break
+        end
+        x, z = stairX, nextZ
+        G.HoldDirections()
+        coroutine.yield()
+    end
     state.hideoutOpen = true
     stairs()
     backRow()
-    Q.say("A latch clicks. The stairs on the right are open!")
+    Q.say("A hidden staircase appeared behind the slot machines!")
+    if camera then
+        pan(player.x, player.z, 20)
+        G.FollowPlayer()
+    end
 end)
 
 -- Replace a departing actor on its own tile. The drop is a separate interaction.
@@ -90,6 +128,12 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         local profile = n ~= 13 and {id = flag} or nil
         if not fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt",
             n == 13 and 22 or grunt[2], party, profile) then return end
+        -- Battles rebuild the field props without firing a zone entry.
+        if n == 1 then
+            hideStairs()
+            stairs()
+            backRow()
+        end
         state[flag] = true
         Q.say(after)
         if n == 1 then actor:Despawn()
@@ -113,7 +157,7 @@ local function sludge(l) return {88,l,1,124,50,1} end
 local chop, dream = {66,21,62,67,116,2}, {96,21,15,93,95,1}
 local snake, sand = {23,23,22,44,35,137}, {27,23,8,10,28,210}
 
-trainer(1,casino,9,6,1,0,{fang(20),bat(20)},
+trainer(1,casino,9,4,1,0,{fang(20),bat(20)},
     "Back off! That poster is worth more than this whole casino.", "You win. Leave that poster alone!")
 trainer(2,b1,15,9,3,3,{dream,chop},
     "You followed the wire down here?", "The lift is down the east hall.")

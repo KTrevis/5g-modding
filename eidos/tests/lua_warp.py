@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import tempfile
 
+from lua_fixtures import make_mod
+
 ROOT = Path(__file__).resolve().parents[2]
 
 SCENARIO = """
@@ -66,11 +68,9 @@ def main():
         (profile / 'saves').mkdir(parents=True)
         shutil.copyfile(args.save, profile / 'saves/pokeblack.sav')
         (profile / 'settings.ini').write_text('[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n')
-        mod = root / 'npc-v2'
-        shutil.copytree(ROOT / 'mods/npc-v2', mod)
+        mod = make_mod(root, source=SCENARIO)
         kanto = root / 'kanto'
         shutil.copytree(ROOT / 'mods/kanto', kanto)
-        (mod / 'main.lua').write_text(SCENARIO)
         cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
                '--mod', f'{mod};{kanto}', '--volume', '0', '--frames', '2470']
         for frame in range(40, 531, 35):

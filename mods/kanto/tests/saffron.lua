@@ -1,6 +1,7 @@
--- Depuis la racine, lua mods/kanto/tests/saffron.lua
+-- From the repository root, run lua mods/kanto/tests/saffron.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
+local presented = {}
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, tick, interact, asking, answer = 473, "", nil, nil, false, 1
 local money, blocked, destination, attempts = 0, nil, nil, 0
@@ -48,7 +49,14 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
-        Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, ShowReward = yes, HoldDirections = yes,
+        Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, HoldDirections = yes,
+        ShowReward = function(id, title, caption, jingle)
+            if type(id) == "table" then
+                assert(id.species == state.dojoGift and caption == "Lv. 30" and jingle == 1304)
+                table.insert(presented, title)
+            end
+            return true
+        end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         SetTileBlocked = function(x, z, closed) tiles[x .. "," .. z] = closed return true end,
@@ -196,4 +204,5 @@ talk(0)
 reload()
 talk(0)
 assert(bag[items.pokeDoll] == 0 and state.gotTM31 and bag[items.tm31] == 1)
+assert(table.concat(presented, ",") == "Hitmonchan,Hitmonlee")
 print("Saffron occupation, Dojo battles, unique gift, PC, doll exchange, TM29 and reloads OK")

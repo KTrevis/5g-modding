@@ -135,6 +135,13 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_TAKE_FLY:
         r->result = 2;
         return 1;
+    case LUA_PLAY_CRY:
+        r->result = r->args[0] == 144;
+        return 1;
+    case LUA_FIELD_OVERLAY:
+        CHECK(bytes && (r->args[0] == 0 || r->args[0] == 512 * 12));
+        r->result = 1;
+        return 1;
     case LUA_PLAY_SE:
         r->result = r->args[0] == 1351;
         return 1;
@@ -171,14 +178,14 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = r->args[0] == 473 ? 1 : r->args[0] == 455 ? 0 : -1;
         return 1;
     case LUA_JOURNAL: {
-        static const char row[] = "À suivre\0Terminées\0"
-            "Aucune quête à suivre pour le moment.\0Aucune quête terminée pour le moment.\0"
-            "current\0Disponible\0" "94EE18\0Survey\0"
-            "TSurvey\037DGo outside\037HOBJECTIFS\037O0/2  Walk\037I9\037RRÉCOMPENSE\037OGift";
+        static const char row[] = "Current\0Completed\0"
+            "No current quests.\0No completed quests.\0"
+            "current\0Available\0" "94EE18\0Survey\0"
+            "TSurvey\037DGo outside\037HOBJECTIVES\037O0/2  Walk\037I9\037RREWARD\037OGift";
         if (!r->args[0]) { published = 0; return 1; }
         CHECK(!strcmp(bytes, "JOURNAL"));
         const char *title = bytes + strlen(bytes) + 1;
-        CHECK(!strcmp(title, "Journal de quêtes"));
+        CHECK(!strcmp(title, "Quest Journal"));
         const char *icon = title + strlen(title) + 1;
         CHECK(strlen(icon) == 22 * 24);
         CHECK(r->args[0] == icon + strlen(icon) + 1 - bytes + sizeof row && !memcmp(icon + strlen(icon) + 1, row, sizeof row));
@@ -230,6 +237,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_WILD_BATTLE:
         CHECK(!bytes && r->args[0] == 649 && (r->args[1] == 100 || r->args[1] == 1));
+        CHECK(r->args[2] == 0 && r->args[3] == (r->args[1] == 1 ? 1143 : 0));
         r->result = r->args[1] == 100;
         return 1;
     case LUA_DEFINE_TRAINER: {
@@ -434,8 +442,14 @@ int main(void)
           "end)", f);
     CHECK(!fclose(f));
     bw_lua_tick();
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.PlayCry(144) and not Mod.Game.PlayCry(0))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(string.rep(string.char(0), 512*12)))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(''))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay(string.rep('x', 513*12))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(649, 1, 65536)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.StartWildBattle(649, 100))"));
-    CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(649, 1))"));
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(649, 1, 1143))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(0, 1)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(65536, 1)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(649, 0)"));

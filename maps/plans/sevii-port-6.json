@@ -1,7 +1,7 @@
 {
   "zone": 824,
   "chunks": [1805],
-  "name": "Port - Île 6",
+  "name": "Harbor - Six Island",
   "spawn": [16, 10],
   "warps": [
     {"at": [16, 7], "kind": "pad_up", "to": [815, 0]},

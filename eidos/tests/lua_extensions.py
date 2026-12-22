@@ -5,7 +5,8 @@ import shutil
 import subprocess
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[2]
+from lua_fixtures import make_mod
+
 
 FIELD = """
 local G, Q = Mod.Game, Mod.Quest()
@@ -255,9 +256,7 @@ def main():
             (profile / 'saves').mkdir(parents=True)
             shutil.copyfile(args.save, profile / 'saves/pokeblack.sav')
             (profile / 'settings.ini').write_text('[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n')
-            mod = root / 'npc-v2'
-            shutil.copytree(ROOT / 'mods/npc-v2', mod)
-            (mod / 'main.lua').write_text(source)
+            mod = make_mod(root, source=source)
             cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
                    '--mod', mod, '--volume', '0', '--frames', str(frames)]
             for key in [f'A@{n}:4' for n in range(40, 531, 35)] + keys:

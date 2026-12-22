@@ -146,6 +146,9 @@
  *   _fsub                        0x0209CB8C  arm
  *   _ull_mul                     0x0209C054  arm
  */
+#ifdef EIDOS_FIELD_SCENES
+#include "bw_safari.h"
+#endif
 #include "btlv_mcss_shared_types.h"
 
 #include "../types.h"
@@ -437,6 +440,11 @@ void BTLV_MCSS_Update(BtlvMcssWork *work)
 
     for (pos = 0; pos < BTLV_MCSS_POKE_POS_COUNT; pos++) {
         if (BTLV_MCSS_IsSpriteLoaded(work, pos)) {
+#ifdef EIDOS_FIELD_SCENES
+            /* The entry effect also writes the palette on every frame. */
+            if (pos == 1 && bw_encounter.ghost && !bw_encounter.revealed)
+                BTLV_MCSS_SetPaletteFade(work, pos, 16, 16, 0, 0x2005);
+#endif
             spriteIdx = BTLV_MCSS_FindSpriteIndex(work, pos);
             if (work->sprites[spriteIdx].flags.restartAnim) {
                 work->sprites[spriteIdx].flags.restartAnim = 0;
@@ -600,6 +608,7 @@ void BTLV_MCSS_AddPoke(BtlvMcssWork *work, void *pp, int pos)
         work->sprites[i].flags.idleCounter = 3;
         BTLV_MCSS_ApplySlotScale(work, pos);
         MCSS_SetAnimCallback(work->sprites[i].mcss, (void *)(uptr)i, BTLV_MCSS_IdleAnimCallback, 1);
+
     }
 }
 
@@ -617,6 +626,13 @@ void BTLV_MCSS_AddTrainer(BtlvMcssWork *work, u32 trainer, int pos)
         work->sprites[i].flags.orthoBillboard = 1;
         work->sprites[i].pos = pos;
         BTLV_MCSS_MakeAddWorkFromTrainer(trainer, &addWork, pos);
+#ifdef EIDOS_FIELD_SCENES
+        /* Keep the native throw rig. Only this instructor uses the mod skin. */
+        if (pos == SAFARI_TRAINER && bw_encounter.instructor) {
+            addWork.textureMember = 8 * bw_encounter.instructor + 1;
+            addWork.paletteMember = 8 * bw_encounter.instructor + 7;
+        }
+#endif
         BTLV_MCSS_CalcSlotPosition(work, &position, pos);
         work->sprites[i].mcss = MCSS_Add(work->mcss, position.x, position.y, position.z, &addWork);
         BTLV_MCSS_ApplySlotScale(work, pos);

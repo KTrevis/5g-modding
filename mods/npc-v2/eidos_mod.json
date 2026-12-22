@@ -1,9 +1,0 @@
-{
-  "$schema": "../../eidos/docs/eidos_mod.schema.json",
-  "id": "npc-v2",
-  "name": "NPC V2",
-  "version": "0.1.0",
-  "state": "npc-v2",
-  "api": 7,
-  "lua": "main.lua"
-}

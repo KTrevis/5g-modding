@@ -1,5 +1,7 @@
 //! Compile a 32 x 32 WB block with the outdoor materials of Route 1.
 //! Positions are in tiles, UVs in texels. The source model has one identity node.
+mod arcade;
+mod decor;
 mod league;
 mod tomb;
 use super::tile::Terrain;
@@ -2411,10 +2413,10 @@ pub fn block(
     plan: &Plan,
 ) -> Result<Vec<u8>> {
     let raw = b.member(Member { arc: 8, index: 3 })?;
-    let bmd = raw.get(20..).ok_or("Bloc 3 incomplet")?;
-    let model = nsbmd::parse(bmd).ok_or("Modèle du bloc 3 illisible")?;
+    let bmd = raw.get(20..).ok_or("Incomplete block 3")?;
+    let model = nsbmd::parse(bmd).ok_or("Cannot read the model in block 3")?;
     if model.pos_scale != 64. || model.nodes != [nsbmd::Affine::IDENTITY] {
-        return Err("Échelle ou transformation du modèle incompatible".into());
+        return Err("Unsupported model scale or transform".into());
     }
     let mut mesh = if let Some(r) = &plan.room {
         let mut m = Mesh::default();
@@ -2429,6 +2431,10 @@ pub fn block(
         let mut previous_back = None;
         let floor_tile = |m: &mut Mesh, a: usize, b: usize, top: f32, w: f32, h: f32| {
             let left = a as f32;
+            if r.floor == btx::CASINO {
+                m.casino_tile(r, a, b, top, h);
+                return;
+            }
             if r.tomb.is_some() {
                 m.tomb_tile(rows, a, b, top, h);
                 return;
@@ -2612,6 +2618,15 @@ pub fn block(
             if !cutout(r.bounds[0] + r.bounds[2] - 1, r.bounds[1] + row) {
                 m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
             }
+        }
+        for item in &r.decor {
+            m.decor(item);
+        }
+        for &[x, z] in &r.binoculars {
+            m.binoculars(x as f32 + 0.5, z as f32 + 0.45);
+        }
+        for fixture in &r.arcade {
+            m.arcade_fixture(fixture);
         }
         if let Some(tomb) = &r.tomb {
             m.tomb_decor(tomb, &plan.warps);
@@ -2849,13 +2864,13 @@ pub fn block(
         }
     }
     if mesh.0.len() > free.len() {
-        return Err(format!("Trop de textures dans le bloc à Z={start} : {} matériaux supplémentaires pour {} emplacements libres",mesh.0.len(),free.len()).into());
+        return Err(format!("Too many textures in the block at Z={start}: {} additional materials for {} free slots",mesh.0.len(),free.len()).into());
     }
     let mut bindings = Vec::new();
     for ((id, faces), (draw, old)) in mesh.0.into_iter().zip(free) {
         let info = atlas
             .get(&id)
-            .ok_or_else(|| format!("Matériau absent : {id}"))?;
+            .ok_or_else(|| format!("Missing material {id}"))?;
         lists[draw.shape] = encode_faces(&faces, compact, &id);
         if id == btx::MALL && !doors.is_empty() {
             // Insert ordinary VTX_16 quads before END. Unmodified renderers
@@ -2883,8 +2898,7 @@ pub fn block(
         }
         bindings.push((draw.material, old, id, info));
     }
-    let mut body =
-        nsbmd::replace_map_lists(bmd, &lists).ok_or("Impossible de réencoder le bloc 3")?;
+    let mut body = nsbmd::replace_map_lists(bmd, &lists).ok_or("Cannot re-encode block 3")?;
     for (mat, old, id, info) in bindings {
         nsbmd::retarget_map_material(
             &mut body,
@@ -2896,7 +2910,7 @@ pub fn block(
             // Ground strips span multiple tiles. The borrowed material may clamp S.
             id == CAVE_FLOOR || id == btx::FROST,
         )
-        .ok_or_else(|| format!("Impossible d’associer {id} au matériau {old}"))?;
+        .ok_or_else(|| format!("Cannot bind {id} to material {old}"))?;
     }
     // replace_map_lists writes the lists contiguously at the end of BMD.
     // The optional directory sits outside the BMD, before the grid.
@@ -3074,7 +3088,7 @@ fn circular_kerbs_cover_every_cut_tile_and_leave_crossings_intact() {
 
 #[test]
 fn pool_edges_join_the_deck_without_walls_between_water_tiles() {
-    let source = include_str!("../../../../../maps/plans/azuria-arene.json");
+    let source = include_str!("../../../../../maps/plans/cerulean-gym.json");
     let mut plan: Plan = serde_json::from_str(source).unwrap();
     plan.expand_room().unwrap();
     let mut m = Mesh::default();
@@ -3509,8 +3523,8 @@ fn seafoam_floor_repeats_on_both_axes() -> Result<()> {
     let b = Bridge::new(source::open(&path).1.unwrap());
     let mut atlas = textures::load(&b)?;
     let plans = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
-    for suffix in ["", "-ss1", "-ss2", "-ss3", "-ss4"] {
-        let file = plans.join(format!("iles-ecume{suffix}.json"));
+    for suffix in ["", "-b1f", "-b2f", "-b3f", "-b4f"] {
+        let file = plans.join(format!("seafoam-islands{suffix}.json"));
         let plan: Plan = serde_json::from_slice(&fs::read(file)?)?;
         for id in plan.textures() {
             if btx::is_generated(id) {
@@ -3622,7 +3636,7 @@ fn hedge_turns_across_the_route_boundary_without_a_gap() {
 
 #[test]
 fn cottage_pipe_spans_the_machines_without_blocking_the_floor() {
-    let source = include_str!("../../../../../maps/plans/route-25-maison.json");
+    let source = include_str!("../../../../../maps/plans/route-25-house.json");
     let mut plan: Plan = serde_json::from_str(source).unwrap();
     plan.expand_room().unwrap();
     let before = plan.validate().unwrap();
@@ -3741,7 +3755,7 @@ fn fence_corners_and_junctions_match_on_both_sides_of_a_block_seam() {
 
 #[test]
 fn graves_have_distinct_finishes_and_block_one_tile() {
-    let source = include_str!("../../../../../maps/plans/route-2-maison.json");
+    let source = include_str!("../../../../../maps/plans/route-2-house.json");
     let mut plan: Plan = serde_json::from_str(source).unwrap();
     let grave = || super::Grave {
         at: [3, 6],

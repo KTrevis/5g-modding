@@ -11,6 +11,10 @@ local function readonly(_, key)
     error("read-only property: " .. tostring(key), 2)
 end
 
+local field = {startSafari = sdk.WildBattle, safari = sdk.Safari, selectParty = sdk.SelectParty,
+    catalog = sdk.Catalog, tutorial = sdk.Tutorial, ghost = sdk.Ghost, dexPage = sdk.DexPage}
+game.SelectParty, game.Catalog, game.Tutorial, game.Ghost, game.DexPage = nil, nil, nil, nil, nil
+game.ItemName, game.ItemLabel = sdk.ItemLabel, nil
 local fields = {}
 for name, id in pairs(sdk) do
     local suffix = name:match("^MON_FIELD_(.+)")
@@ -49,8 +53,10 @@ local function pokemon(ref, get, set)
         local trainer = nameUnits(offer.trainer, 7)
         local nickname = nameUnits(offer.nickname, 10)
         if not trainer or (offer.nickname ~= nil and not nickname) then return false end
-        return sdk.MonTrade(ref, offer.wanted, offer.species, offer.trainerId,
-                            trainer, nickname, offer.female) == 1
+        if sdk.MonTrade(ref, offer.wanted, offer.species, offer.trainerId,
+                        trainer, nickname, offer.female) ~= 1 then return false end
+        if field.waitTrade then field.waitTrade() end
+        return true
     end
     function methods:Release() return sdk.MonRelease(ref) == 0 end
     function methods:TakeItem() return sdk.MonTakeItem(ref) == 0 end
@@ -79,6 +85,8 @@ function tp(zone)
 end
 
 function game.StartGameClear() return sdk.GameClear() == 1 end
+game.PixelScreen = sdk.PixelScreen
+game.FieldOverlay, game.PlayCry = sdk.FieldOverlay, sdk.PlayCry
 function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end
 function game.FieldMusic() return sdk.FieldMusic() end
 function game.MusicBusy()
@@ -197,10 +205,10 @@ function game.TakeStarterChoice()
     local choice = sdk.StarterResult()
     if choice and choice > 0 then return choice end
 end
-function game.StartWildBattle(species, level)
+function game.StartWildBattle(species, level, music)
     assert(math.type(species) == "integer" and species >= 1, "expected a positive species ID")
     assert(math.type(level) == "integer" and level >= 1 and level <= 100, "expected level 1..100")
-    return sdk.WildBattle(species, level) == 1
+    return sdk.WildBattle(species, level, nil, music) == 1
 end
 function game.DefineTrainer(name, class, party, defeat, ai, rate)
     local row = sdk.DefineTrainer(name, class, party, defeat, ai, rate)
@@ -755,7 +763,6 @@ function game.SetTileBlocked(x, z, blocked)
     return game.SetTileCollision(x, z, blocked and "solid" or "default")
 end
 
-local field = {}
 function field.resetRegions()
     if next(catalog) then assert(sdk.SetMapRegions("", 0) == 1, "failed to clear regions") end
     catalog, byZone, badgeFields, regionData = {}, {}, {}, nil

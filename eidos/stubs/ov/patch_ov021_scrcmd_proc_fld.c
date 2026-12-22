@@ -148,7 +148,12 @@ void SCRCMD_PROC_FLD_BuildItemListByBadges(ShopWork *shop, int shopKind, int sho
         tableIndex = shopVariant + 6;
     }
     /* (a mod's list for it, else the game's) */
-    itemCount = bw_shop_mart(tableIndex, &items);
+    int custom = shopKind == 0xff && bw_shop_catalog.count;
+    if (custom) {
+        items = bw_shop_catalog.items;
+        itemCount = bw_shop_catalog.count;
+        bw_shop_catalog.count = 0;
+    } else itemCount = bw_shop_mart(tableIndex, &items);
     if (itemCount < 0) {
         items = d_021DE1A8[tableIndex];
         itemCount = d_021D95DE[tableIndex];
@@ -161,7 +166,7 @@ void SCRCMD_PROC_FLD_BuildItemListByBadges(ShopWork *shop, int shopKind, int sho
         itemId = items[row];
         SCRCMD_PROC_FLD_SetItemSlot(shop, row, shop->isTmShop, itemId, msgBank);
         shop->items[row].itemId = (u16)itemId;
-        shop->items[row].price = (s32)GPOWER_ApplyShopPrice(FILE_UTIL_GetItemParam((u32)itemId, 0, shop->heapId));
+        shop->items[row].price = custom ? bw_shop_catalog.prices[row] : (s32)GPOWER_ApplyShopPrice(FILE_UTIL_GetItemParam((u32)itemId, 0, shop->heapId));
     }
     shop->itemCount = (u16)row;
     SCRCMD_PROC_FLD_LoadItemRows(shop->items, shop->itemCount);

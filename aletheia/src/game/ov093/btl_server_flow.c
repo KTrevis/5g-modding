@@ -746,6 +746,9 @@
 #define BTL_ID_IsHeldItemUseBlocked BTL_ID_IsHeldItemUseBlockedHeader
 #define BTL_DEADREC_GetLastPokeId BTL_DEADREC_GetLastPokeIdHeader
 #endif
+#ifdef EIDOS_FIELD_SCENES
+#include "bw_safari.h"
+#endif
 #include "btl_server_types.h"
 #include "../arm9/poke_type.h"
 #include "hand_common_types.h"
@@ -1697,6 +1700,14 @@ int BTL_SERVER_FLOW_RunBattleStart(BtlServerFlow *flow)
     result = 0;
     out[1] = 0;
     initial = (struct FieldSituation *)BTL_MAIN_GetFieldSituation(flow->mainModule);
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_encounter.ghost == 1) return 0;
+    if (bw_safari.active) {
+        BTL_MAIN_RegisterZukanSeen(flow->mainModule, 1,
+            BTL_SLOT_GetPoke(BTL_SERVER_GetClientChecked(flow->server, 1)->party, 0));
+        return 0;
+    }
+#endif
     if (initial->weather && BTL_SERVER_FLOW_TryChangeWeather(flow, initial->weather, 255)) result = 1;
     for (i = 0; i < 4; i++) {
         BtlServerClient *q = BTL_SERVER_GetClientIfUsed(flow->server, (u8)i);
@@ -1734,6 +1745,31 @@ int BTL_SERVER_FLOW_StartTurn(BtlServerFlow *flow, BtlServerActionTable *actionT
     q[0] = 0;
     q[1] = 0;
     if (flow->initDone == 0) {
+#ifdef EIDOS_FIELD_SCENES
+        if (bw_encounter.ghost == 1) {
+            if (bw_encounter.reaction != 4) return 0;
+            BTL_SERVER_FLOW_CommitEscape(flow,
+                BTL_SLOT_GetPoke(BTL_SERVER_GetClientChecked(flow->server, 0)->party, 0), 1, 1);
+            return flow->flowResult = 5;
+        }
+        if (bw_safari.active) {
+            int choice = bw_safari.choice;
+            bw_safari.choice = 0;
+            if (choice == SAFARI_BALL) {
+                struct BtlPokeParam *player = BTL_SLOT_GetPoke(BTL_SERVER_GetClientChecked(flow->server, 0)->party, 0);
+                BTL_SERVER_CMD_PushVariable(flow->cmdQueue, 0x5a, 0x21, 0, 5, 0xffff0000);
+                BTL_SERVER_FLOW_TryThrowBall(flow, player, 5);
+                if (flow->flowResult == 6) return 6;
+            }
+            if (choice == SAFARI_RUN || bw_safari.flee || !bw_safari.balls) {
+                int side = choice != SAFARI_RUN && bw_safari.flee;
+                BTL_SERVER_FLOW_CommitEscape(flow,
+                    BTL_SLOT_GetPoke(BTL_SERVER_GetClientChecked(flow->server, side)->party, 0), 1, 1);
+                return flow->flowResult = 5;
+            }
+            return 0;
+        }
+#endif
         BTL_SERVER_FLOW_ClearSeenPokes(flow);
         BTL_DEADREC_StartTurn(&flow->deadRec);
         for (i = 0; i < 4; i++)

@@ -1,0 +1,26 @@
+{
+  "zone": 758,
+  "chunks": [1547],
+  "name": "Elite Four - Agatha",
+  "spawn": [8, 12],
+  "warps": [
+    {"at": [8, 13], "kind": "exit", "to": [757, 1], "width": 1},
+    {"at": [8, 3], "kind": "door", "to": [759, 0], "width": 1}
+  ],
+  "props": [
+    {"model": 40985, "at": [8.5, 2.7], "bounds": [8, 3, 1, 1], "static_pose": true}
+  ],
+  "actor_sheets": {"114": "elite-four-agatha.png"},
+  "replace_sprites": [114],
+  "room": {
+    "bounds": [2, 3, 13, 11],
+    "wall": "km_ghost",
+    "floor": "km_ghost",
+    "cutouts": [[2, 12, 5, 2], [10, 12, 5, 2]],
+    "partitions": {"bounds": [[4, 4, 1, 1], [4, 7, 1, 1], [4, 10, 1, 1], [12, 4, 1, 1], [12, 7, 1, 1], [12, 10, 1, 1]], "pillars": true, "side": "km_ghost", "trim": "km_ghost", "cap": "km_ghost"},
+    "floor_regions": [{"bounds": [8, 3, 1, 2], "texture": "km_ghost"}, {"bounds": [8, 10, 1, 4], "texture": "km_ghost"}],
+    "rug": [6, 5, 5, 5],
+    "full_carpet": true,
+    "carpet": "km_ghost"
+  }
+}

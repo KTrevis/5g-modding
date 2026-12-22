@@ -1,83 +1,83 @@
 window.regions = {
   "gen1-kanto": [
     "Kanto",
-    "Rouge, Bleu et Jaune",
+    "Red, Blue and Yellow",
     "#fff"
   ],
   "gen2-johto": [
-    "Johto et Kanto",
-    "Or, Argent et Cristal",
+    "Johto and Kanto",
+    "Gold, Silver and Crystal",
     "#e6ffa5"
   ],
   "gen3-hoenn": [
     "Hoenn",
-    "Rubis, Saphir et Émeraude",
+    "Ruby, Sapphire and Emerald",
     "#5068d0"
   ],
   "gen3-kanto": [
     "Kanto",
-    "Rouge Feu et Vert Feuille",
+    "FireRed and LeafGreen",
     "#3060b0"
   ],
   "gen3-sevii": [
-    "Îles Sevii",
-    "Rouge Feu et Vert Feuille",
+    "Sevii Islands",
+    "FireRed and LeafGreen",
     "#3060b0"
   ],
   "gen4-sinnoh": [
     "Sinnoh",
-    "Diamant, Perle et Platine",
+    "Diamond, Pearl and Platinum",
     "#2570dd"
   ],
   "gen4-johto": [
-    "Johto et Kanto",
-    "HeartGold et SoulSilver",
+    "Johto and Kanto",
+    "HeartGold and SoulSilver",
     "#206af6"
   ],
   "gen5-unova": [
-    "Unys",
-    "Noir 2 et Blanc 2",
+    "Unova",
+    "Black 2 and White 2",
     "#087eaf"
   ],
   "gen6-kalos": [
     "Kalos",
-    "X et Y",
+    "X and Y",
     "#67a95c"
   ],
   "gen7-alola": [
     "Alola",
-    "Soleil, Lune et versions Ultra",
+    "Sun, Moon, Ultra Sun and Ultra Moon",
     "url(atlas/sea.png)"
   ],
   "gen8-galar": [
     "Galar",
-    "Épée et Bouclier",
+    "Sword and Shield",
     "#65bcc3"
   ],
   "gen8-sinnoh": [
     "Sinnoh",
-    "Diamant Étincelant et Perle Scintillante",
+    "Brilliant Diamond and Shining Pearl",
     "#27b2c4"
   ],
   "gen8-hisui": [
     "Hisui",
-    "Légendes Arceus",
+    "Legends Arceus",
     "#dfcda5"
   ],
   "gen9-paldea": [
     "Paldea",
-    "Écarlate et Violet"
+    "Scarlet and Violet"
   ],
   "gen9-kitakami": [
-    "Septentria",
-    "Le Masque Turquoise"
+    "Kitakami",
+    "The Teal Mask"
   ],
   "gen9-blueberry": [
-    "Institut Myrtille",
-    "Le Disque Indigo"
+    "Blueberry Academy",
+    "The Indigo Disk"
   ],
   "gen9-lumiose": [
-    "Illumis",
-    "Légendes Z-A"
+    "Lumiose City",
+    "Legends Z-A"
   ]
 };

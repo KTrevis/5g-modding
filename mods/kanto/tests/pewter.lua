@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/pewter.lua
+-- From the repository root, run lua mods/kanto/tests/pewter.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, bag, state = {}, {}, {}, {}
 local zone, saved, actors, pos, collision = 440, "", {}, {}, {}

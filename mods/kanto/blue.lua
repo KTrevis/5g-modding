@@ -1,7 +1,7 @@
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
 local npcs, names = require("npcs"), require("intro")
-local chen, blue = npcs.chen, npcs.blue
+local oak, blue = npcs.oak, npcs.blue
 local TRAINER, CLASS = 53, 103
 -- The VS title is fixed in bank 176. Keep a custom name on legacy saves.
 local function trainerRow()
@@ -28,21 +28,21 @@ end
 
 local function approachPlayer()
     local p = assert(player:position())
-    -- Blue occupies (6,10) in the left lane. Keep Chen in the centre aisle.
+    -- Blue occupies (6,10) in the left lane. Keep Oak in the centre aisle.
     if p.x == 8 then
-        chen:walkTo(7, p.z - 1)
-        chen:walkTo(8, p.z - 1)
+        oak:walkTo(7, p.z - 1)
+        oak:walkTo(8, p.z - 1)
     else
-        chen:walkTo(player)
+        oak:walkTo(player)
     end
-    chen:face(p.x < 7 and LEFT or DOWN)
+    oak:face(p.x < 7 and LEFT or DOWN)
 end
 
 local function returnToDesk()
-    local pos = chen:position()
-    if pos and pos.x > 7 then chen:walkTo(7, pos.z) end
-    chen:walkTo(7, 3)
-    chen:face(DOWN)
+    local pos = oak:position()
+    if pos and pos.x > 7 then oak:walkTo(7, pos.z) end
+    oak:walkTo(7, 3)
+    oak:face(DOWN)
 end
 
 local function challenge()
@@ -56,7 +56,7 @@ local function challenge()
     Q.say(name .. (outcome == G.OUTCOME_WIN and ": WHAT? Unbelievable! I picked the wrong Pokémon!"
         or ": Yeah! Am I great or what?"))
     approachPlayer()
-    chen:say("Oak: Let me heal your Pokémon before you go.")
+    oak:say("Oak: Let me heal your Pokémon before you go.")
     player:heal()
 end
 

@@ -7,7 +7,8 @@ local rewards, messages = {}, {}
 local caught = 1
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
-local rival, chen, guide
+local rival, oak, guide
+local warnings, alerts = 0, 0
 local function labActor(x, z)
     local actor = {x = x, z = z}
     function actor:Play(steps)
@@ -15,7 +16,7 @@ local function labActor(x, z)
             for _ = 1, step.count do
                 self.x, self.z = self.x + step.dx, self.z + step.dz
                 assert(self.z ~= 11 or self.x ~= lane)
-                local other = self == rival and chen or rival
+                local other = self == rival and oak or rival
                 assert(self.x ~= other.x or self.z ~= other.z)
             end
         end
@@ -77,7 +78,7 @@ end
 local function enter(id)
     local previous = zone
     zone = id
-    if id == 433 then rival, chen = labActor(6, 4), labActor(7, 3) end
+    if id == 433 then rival, oak = labActor(6, 4), labActor(7, 3) end
     if id == 439 then centerPos = {x = lane, z = 18} end
     emit("route.change", {zone = id, prev_zone = previous})
 end
@@ -99,8 +100,18 @@ Mod = {
     Game = {
         SetCustomFly = yes, TakeFlyRequest = function() end,
         DexCaught = function(id) return id <= caught and 1 or 0 end,
+        ChangeMusic = function(id, fadeOut, fadeIn)
+            assert(zone == 429 and id == 2093 and fadeOut == 4 and fadeIn == 0)
+            warnings = warnings + 1
+            return true
+        end,
         ShowReward = function(sprite, title, caption, jingle)
-            assert(jingle == 1303)
+            if type(sprite) == "table" then
+                assert(sprite.species == 4 and state.starterChoice1g == 2 and jingle == 1304)
+                sprite = "Charmander"
+            else
+                assert(jingle == 1303)
+            end
             assert(ready and #title > 0 and #caption > 0)
             rewards[#rewards + 1] = sprite
             ready = false
@@ -136,7 +147,7 @@ Mod = {
             return 42
         end,
         DespawnNPC = function(id)
-            if id == 0 then assert(not state.metChen) chen = nil return true end
+            if id == 0 then assert(not state.metChen) oak = nil return true end
             assert(id == 1 and ready and zone == 433 and not Mod.Quest().active())
             if busy then return false, "busy" end
             if not rival then return false, "stale" end
@@ -157,6 +168,12 @@ Mod = {
             if zone == 429 then
                 assert(not guide and spec.nextZone == 428)
                 guide = actor
+            end
+            function actor:ApproachPlayer(range, dir)
+                assert(self == guide and self.z == 249 and range == 5 and dir == 0)
+                alerts = alerts + 1
+                self.z = 245
+                return true
             end
             function actor:Face(dir)
                 assert(self == guide and self.x == 54 and self.z == 269 and dir == 0)
@@ -192,8 +209,8 @@ Mod = {
             else error("Unexpected direction") end
         end,
         HealParty = function()
-            assert(not fighting and math.abs(chen.x - lane) + math.abs(chen.z - 11) == 1)
-            assert(chen.dir == (lane == 6 and 2 or 1))
+            assert(not fighting and math.abs(oak.x - lane) + math.abs(oak.z - 11) == 1)
+            assert(oak.dir == (lane == 6 and 2 or 1))
             assert(messages[#messages]:find("heal"))
             heals = heals + 1
             return true
@@ -212,7 +229,7 @@ Mod = {
             return true
         end,
         ControlNPC = function(name, object)
-            if zone == 433 and object == 0 then return chen end
+            if zone == 433 and object == 0 then return oak end
 
             if object == 1 then
                 assert(zone == 433)
@@ -251,10 +268,13 @@ dofile("mods/kanto/main.lua")
 saved = "Q1" .. string.pack("<s2s2s2s2", "beatBrock", "true", "starterChoice1g", "3")
 emit("save.load")
 assert(state.beatBrock and state.starterChoice1g == 3 and not state.gotSSTicket and not state.moonFossil)
+assert(not state.casinoCoins and not state.casinoWelcome)
+state.casinoCoins, state.casinoWelcome = 229, true
 state.moonFossil, state.beatMisty, state.billStage = "Helix", true, "human"
 state.beatRoute25Trainer9, state.gotSSTicket = true, true
 reload()
 assert(state.beatBrock and state.starterChoice1g == 3 and state.moonFossil == "Helix")
+assert(state.casinoCoins == 229 and state.casinoWelcome)
 assert(state.beatMisty and state.billStage == "human" and state.beatRoute25Trainer9 and state.gotSSTicket)
 
 for _, legacy in ipairs({"2", "1:2"}) do
@@ -346,6 +366,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     emit("player.step", {zone = 429, x = outside.x, z = 244})
     finish()
     assert(state.metChen and outside.z == 256 and guide)
+    assert(warnings == run and alerts == run)
     enter(428)
     finish()
     assert(outside.x == 54 and outside.z == 268 and not guide)
@@ -354,7 +375,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(not hidden({zone = 433, object_id = 0}))
     local first = #messages + 1
     enter(433)
-    finish()
+    finishReward("Charmander")
     assert(state.starterChoice1g == 2)
     assert(Mod.Quest().status("parcel") == "LOCKED" and #Mod.Quest().journal() == 3)
     for i = first, #messages do assert(not messages[i]:lower():find("parcel")) end
@@ -365,7 +386,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     enter(433)
     lane = run + 5
     emit("frame")
-    assert(rival and chen)
+    assert(rival and oak)
     -- Appearing on the exit or just turning south is not a southbound step.
     emit("player.step", {zone = zone, x = lane, z = 11, dir = 0})
     emit("player.step", {zone = zone, x = lane, z = 11, dir = 1})
@@ -386,7 +407,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     local visit = Mod.Quest().journal()[4]
     assert(visit.status == "AVAILABLE")
     assert(not (visit.title .. visit.description .. visit.objectives[1].text):lower():find("parcel"))
-    assert(heals == run and chen.x == 7 and chen.z == 3 and chen.dir == 1)
+    assert(heals == run and oak.x == 7 and oak.z == 3 and oak.dir == 1)
     enter(431)
     enter(433)
     ready = false
@@ -397,11 +418,11 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(rival and not emit("menu.open"))
     busy = false
     emit("frame")
-    assert(not rival and chen)
+    assert(not rival and oak)
     rival = labActor(6, 4)
     reload()
     emit("frame")
-    assert(not rival and chen)
+    assert(not rival and oak)
     emit("player.step", {zone = zone, x = 7, z = 4})
     assert(not emit("npc.talk", {zone = 439, object_id = 0}))
     assert(not emit("npc.talk", {zone = zone, object_id = 1}))
@@ -474,9 +495,9 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(emit("npc.talk", {zone = zone, object_id = 0}))
     local first = #messages + 1
     finishReward("pokedex")
-    assert(not rival and chen)
+    assert(not rival and oak)
     assert(table.concat(messages, " ", first):find((run == 2 and "Kai" or "Blue") .. ": Gramps!"))
-    assert(#rewards == 2 * run)
+    assert(#rewards == 3 * run)
     reload()
     assert(state.chenParcel == "delivered")
     local entry = Mod.Quest().journal()[4]
@@ -513,7 +534,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     visit()
     assert(messages[#messages]:find("completed my dream"))
     caught = 1
-    assert(not rival and chen and not emit("menu.open") and grants == run)
+    assert(not rival and oak and not emit("menu.open") and grants == run)
     assert(bag[627] == 0 and bag[459] == 1)
 end
 saved = "1:done"
@@ -546,9 +567,9 @@ assert(absent == "absent")
 
 -- Abandon a live native walk, then fail inside a new one. Neither lease survives.
 local stopped = 0
-function chen:Stop() stopped = stopped + 1 end
+function oak:Stop() stopped = stopped + 1 end
 local failRoute = false
-function chen:Play()
+function oak:Play()
     if failRoute then error("failed route") end
     self.state = "playing"
     return true

@@ -1,4 +1,4 @@
--- Coordonnées de la matrice. Une portée nulle réserve le duel au dialogue direct.
+-- Matrix coordinates. Zero range requires talking to the trainer to battle.
 local Q = Mod.Quest()
 local actors, fight = require("actors"), require("pewter_npcs")
 local watch = require("trainer_sight")

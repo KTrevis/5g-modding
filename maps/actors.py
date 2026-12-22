@@ -8,8 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'mods/kanto/kenon-actors.json'
 
 # Actors allocated by cutscenes instead of actors.place. Each row reserves
-# one slot across all listed spawn positions. Safari wildlife spawns near
-# the player and has no fixed cell. The two Rocket drops reuse their NPC.
+# one slot across all listed spawn positions. The two Rocket drops reuse their NPC.
 TRANSIENT = {
     428: ("guide", [(48, 258), (49, 258)]),
     429: ("guide", [(48, 249), (49, 249)]),
@@ -17,7 +16,6 @@ TRANSIENT = {
     470: ("bill", [(9, 8), (12, 8), (5, 6)]),
     551: ("verm-marshal", [(6, 8), (9, 7)]),
     760: ("maitre-oak", [(7, 16)]),
-    **{zone: ("safari-wild", []) for zone in range(680, 684)},
 }
 
 # These pairs cannot be visible at the same time. Other conditional actors

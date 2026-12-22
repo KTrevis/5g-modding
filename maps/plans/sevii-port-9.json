@@ -1,7 +1,7 @@
 {
   "zone": 827,
   "chunks": [1808],
-  "name": "Port - Île Aurore",
+  "name": "Harbor - Birth Island",
   "spawn": [16, 10],
   "warps": [
     {"at": [16, 7], "kind": "pad_up", "to": [818, 0]},

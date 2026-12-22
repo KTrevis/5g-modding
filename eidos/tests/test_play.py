@@ -3,11 +3,39 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class GameIncludesTest(unittest.TestCase):
+    def test_clean_nitro_build_without_twl(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "layout").mkdir()
+            (root / "layout/layout.json").write_text("{}")
+            tools = root / "tools"
+            tools.mkdir()
+            shutil.copy2(ROOT / "aletheia/tools/gendata.py", tools)
+            # Use the actual include list with synthetic DS regions and no ROM.
+            (tools / "match.py").write_text("""
+_REGION_CACHE = {}
+def load_regions(layout, extract, overlays):
+    return {"arm9", "ov119"}
+def target_bytes(addr, size, region):
+    if region not in _REGION_CACHE["regions"]:
+        raise SystemExit(f"no region named {region!r}")
+    return region, bytes(size)
+""")
+            subprocess.run([sys.executable, ROOT / "eidos/tools/aletheiagen.py",
+                            root, root / "extract"], check=True, stdout=subprocess.DEVNULL)
+            generated = root / "build/gen"
+            self.assertTrue((generated / "words_sha1_02081E6C.inc").is_file())
+            self.assertTrue((generated / "h16_ov119_021E8190.inc").is_file())
+            self.assertFalse((generated / "twl_0272EB9C.inc").exists())
 
 
 class PlayTest(unittest.TestCase):
@@ -17,7 +45,7 @@ class PlayTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.build = self.root / "eidos/build-play/run"
         (self.root / "mods/demo").mkdir(parents=True)
-        for name in ("play", "eidos/tools/play-mods.sh", "eidos/tools/play_build.py",
+        for name in ("play", "maps/region-limits.json", "eidos/tools/play-mods.sh", "eidos/tools/play_build.py",
                      "eidos/tools/build64.py", "eidos/tools/apigen.py"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)

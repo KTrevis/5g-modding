@@ -1,7 +1,7 @@
 {
   "zone": 804,
   "chunks": [1785],
-  "name": "Port - Cramois’Île",
+  "name": "Harbor - Cinnabar Island",
   "spawn": [16, 10],
   "warps": [
     {"at": [16, 7], "kind": "pad_up", "to": [726, 6]},

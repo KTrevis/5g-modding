@@ -3,7 +3,7 @@ local state, player, M = Q.data, Q.player, G.Move
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
 local DOCK, LOBBY, UPPER, OFFICE = 650, 651, 666, 673
 
--- The dock starts at (96,288) on the same matrix as Carmin. The boarding officer stands in the left lane.
+-- The dock starts at (96,288) on the same matrix as Vermilion City. The boarding officer stands in the left lane.
 local function canEnterDock()
     return state.shipLeft or player:hasItem(items.ssTicket)
 end
@@ -118,23 +118,35 @@ local function waitFrames(n)
 end
 
 local function setSail()
-    local camera = G.FocusCamera(138, 318, 48)
+    -- VermilionDockSSAnneLeavesScript uses the surf theme while the ship leaves.
+    local previous = G.FieldMusic()
+    local sailing = previous and previous ~= 1013 and G.ChangeMusic(1013, 12, 12)
+    local camera = G.FocusCamera(138, 318, 30)
     waitFrames(60)
     -- Clear the pier before picking up speed past the rocks to the west.
     local x, z = berthX, berthZ
     for frame = 1, 330 do
+        -- Follow the stern briefly, then let the ship sail out of frame.
+        if camera and frame == 48 then G.FocusCamera(137, 320, 96) end
         local t = frame / 330
-        local nextX = berthX - 18 * t * t
+        local nextX = berthX - 20 * t * t
         local nextZ = berthZ + 3.5 * t * t * (3 - 2 * t)
         if not G.MoveProp(x, z, nextX, nextZ) then break end
         x, z = nextX, nextZ
         waitFrames(1)
     end
     clearBerth(x, z)
-    waitFrames(30)
+    if sailing then
+        retry(function() return G.MusicBusy() == false and G.ChangeMusic(previous, 30, 18) end)
+    end
     if camera then
-        G.FocusCamera(138, 313, 42)
-        waitFrames(44)
+        G.FocusCamera(138, 313, 36)
+        -- Camera updates can take two field ticks. Avoid snapping back halfway.
+        for _ = 1, 90 do
+            waitFrames(1)
+            local target = G.GetCameraTarget()
+            if not target or target.remaining == 0 then break end
+        end
         G.FollowPlayer()
     end
 end
@@ -150,7 +162,7 @@ Q.map(DOCK):onEnter(function(from)
             Q.say("The ship is still taking passengers. You can go back aboard with your ticket.")
             return
         end
-        Q.say("A whistle sounds. The crew prepares to pull in the gangway!")
+        Q.say("Sailor: All aboard! Stand clear of the gangway!")
         if not player:walkTo(138, 312) or not player:walkTo(138, 313) or not retry(G.SetTileBlocked, 138, 314, true) then
             Q.say("The ship is still moored. Go aboard and step ashore again when the gangway is clear.")
             return

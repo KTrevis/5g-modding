@@ -119,7 +119,6 @@ trainer(15,9,girl,"Beth", 37,13, 3,4, team(33,35),
 trainer(15,10,girl,"Tess", 20,22, 0,3, team(29,69,43,114),
     "Watch your ankles in the tall grass!", "The vines curl around anything that moves.")
 
--- The two lookout rooms have windows in place of mounted binoculars.
 actors.place {zone = 714, id = "bridge-watch", sprite = 72, x = 6, z = 8, dir = 3,
     talk = function() Q.say("Take the stairs for a view of the tower and the fishing piers.") end}
 local function fuchsiaWatch()
@@ -127,13 +126,17 @@ local function fuchsiaWatch()
 end
 actors.onTalk(Q.map(716):npc(0), fuchsiaWatch)
 Q.map(716):onInteract(7, 5, fuchsiaWatch)
+local observe = require("lookout")
+local function binoculars(zone, x, z, scene, text)
+    Q.map(zone):onInteract(x, z, function() observe(scene, text) end)
+end
+binoculars(715, 5,4, "fish", "A huge bite on Silence Bridge!")
+binoculars(715, 9,4, "tower", "Pokémon Tower in Lavender Town.")
+binoculars(717, 5,3, "bird", "A blue bird trails ice crystals!")
+binoculars(717, 9,3, "island", "An island in the southern sea.")
 local function view(zone, x, z, text)
     Q.map(zone):onInteract(x, z, function() Q.say(text) end)
 end
-view(715, 5,4, "A fisherman is leaning over the rail. His rod is bent almost double!")
-view(715, 9,4, "The roof of Pokémon Tower rises above the trees in Lavender Town.")
-view(717, 5,3, "A blue bird with a long, flowing tail glides past the window. Ice crystals trail behind it!")
-view(717, 9,3, "A small island breaks the surface of the sea to the south.")
 view(524, 271,199, "Route 12 - Lavender Town to the north. Follow the piers south for Fuchsia City.")
 view(524, 269,255, "Silence Bridge - Please keep quiet. Anglers at work!")
 view(527, 259,335, "Route 13 - North to Silence Bridge. Follow the fences west to Route 14.")

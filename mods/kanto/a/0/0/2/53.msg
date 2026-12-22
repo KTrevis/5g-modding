@@ -1,4 +1,4 @@
-627 = Un colis à livrer au Prof. Chen\ndans son labo à Bourg Palette.
+627 = A parcel to deliver to Prof. Oak\nat his lab in Pallet Town.
 628 = The user endures attacks for two turns, then strikes back with double the damage.
 629 = A boarding pass for the S.S. Anne in Vermilion City.
 630 = The user punches the target with a powerful fist.

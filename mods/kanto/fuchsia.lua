@@ -1,3 +1,4 @@
+local playFlute = require("poke_flute")
 local region = require("region")
 local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
@@ -21,7 +22,7 @@ local function snorlax(zone, x, z, flag, sprite, extraTiles)
         end
         if G.PartyCount() == 0 then return Q.say("Bring a Pokémon before you wake it up!") end
         if Q.ask("Play the Poké Flute?") ~= 1 then return end
-        Q.say("The last note trails off. Snorlax opens one eye, then lunges at you!")
+        playFlute(actor, x, z, #extraTiles > 0)
         if not actor:Despawn() then return end
         local result = Q.wildBattle(143, 30)
         if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then

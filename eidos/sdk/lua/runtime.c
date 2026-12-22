@@ -332,7 +332,7 @@ static void *limited_alloc(void *ud, void *ptr, size_t old, size_t size)
         *used -= old;
         return NULL;
     }
-    if (size > 4 * 1024 * 1024 - (*used - old)) return NULL;
+    if (size > 6 * 1024 * 1024 - (*used - old)) return NULL;
     void *result = realloc(ptr, size);
     if (result) *used = *used - old + size;
     return result;

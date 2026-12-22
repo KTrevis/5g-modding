@@ -58,16 +58,57 @@ Q.map(753):onStep(function(e)
     end)
 end)
 
-actors.place {zone=752,id="victoryBird",sprite=4243,x=23,z=5,dir=1,
-    when=function() return not s.beatMoltres end,
-    talk=function(actor)
-        if Q.ask("A single feather sets the dust alight. Approach the fiery bird?") ~= 1 then return end
-        local result = Q.wildBattle(146,50)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
-            s.beatMoltres = true
-            actor:Despawn()
+local fx = require("scene_fx")
+local function ignition(actor)
+    local target, player = actor:Inspect(), G.GetPlayer().position
+    local focused = G.FocusCamera(target.x, target.z, 18)
+    local sin, min, max = math.sin, math.min, math.max
+    G.PlaySound(1815) -- SEQ_SE_W221_NOISE, Sacred Fire
+    fx.run(126, function(t, rect)
+        G.HoldDirections()
+        if t == 72 then G.PlayCry(146) end
+        if t == 108 and focused then G.FocusCamera(player.x, player.z, 18) end
+        local burst = max(0,t-72)
+        local heat = min(1,t/45,(126-t)/42)
+        rect(-256,0,896,216,0x561108,96*heat)
+        -- Two banks of fire rise beside the bird and part as it calls.
+        if focused and t >= 18 and t <= 108 then
+            local rise = min(1,(t-18)/50,(108-t)/35)
+            for side=-1,1,2 do
+                for i=0,11 do
+                    local phase = i*1.6+t*.21+side
+                    local x = 192+side*(38+4*i+burst*2.7)
+                    local y = 114-i*.5
+                    local h = (17+36*sin(i*.27)+10*sin(phase))*rise
+                    for j=0,5 do
+                        local w = 9-j
+                        local px = x-w*.5+j*sin(phase+j*.6)
+                        rect(px,y-h*(j+1)/6,w,h/6+1,j<3 and 0xff870e or 0xf13b0d,205*rise)
+                        if j<3 then rect(px+2,y-h*(j+1)/10,w-4,h/10+1,0xffea65,230*rise) end
+                    end
+                end
+            end
         end
-    end}
+        if burst>0 then fx.ring(rect,192,109,burst*4,.32,0xffcb50,245-burst*6) end
+        for i=1,52 do
+            local age = (i*37+t*(1+i%3*.45))%142
+            local x = 192+(i%2*2-1)*(16+i*29%122+burst*1.6)+7*sin(i+age*.07)
+            local y = 135-age
+            local alpha = min(age*7,(142-age)*8,240)*heat
+            if i%7==0 then fx.star(rect,x,y,2,0xfff090,alpha)
+            else rect(x,y,2,2+i%3,i%3==0 and 0xff7310 or 0xffcf38,alpha) end
+        end
+        rect(-256,0,896,216,0xffecaf,190-math.abs(t-72)*15)
+    end)
+    if focused then G.FollowPlayer() end
+end
+
+require("legendary") {
+    intro = ignition,
+    zone = 752, id = "victoryBird", sprite = 4243, x = 23, z = 5,
+    species = 146, level = 50, flag = "beatMoltres",
+    prompt = "A single feather sets the dust alight. Approach the fiery bird?",
+}
 
 local groundItem = require("pickup")
 local function pickup(index, zone, x, z, id, label)

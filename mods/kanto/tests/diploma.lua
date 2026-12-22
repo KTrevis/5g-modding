@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/diploma.lua
+-- From the repository root, run lua mods/kanto/tests/diploma.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local owned, messages, rewards, designer = {}, {}, {}
 local player = {name = "Leaf"}

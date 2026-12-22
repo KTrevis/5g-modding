@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/cerulean.lua
+-- From the repository root, run lua mods/kanto/tests/cerulean.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
 local hooks, entries, actors, state, bag, starts, messages = {}, {}, {}, {}, {}, {}, {}

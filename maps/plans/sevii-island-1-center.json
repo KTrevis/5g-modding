@@ -1,0 +1,12 @@
+{
+  "zone": 829,
+  "chunks": [489],
+  "name": "One Island - Pokémon Center",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "warps": [
+    {"at": [6, 19], "width": 3, "kind": "exit", "to": [810, 2]},
+    {"at": [12, 6], "width": 2, "kind": "stairs_north", "to": [830, 0]}
+  ],
+  "props": []
+}

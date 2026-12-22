@@ -1,0 +1,28 @@
+{
+  "actor_sheets": {"109": "rocket-male.png", "129": "casino-regular.png"},
+  "replace_sprites": [129],
+  "zone": 584,
+  "chunks": [980],
+  "name": "Celadon Game Corner",
+  "warps": [
+    {"at": [11, 15], "kind": "exit", "to": [575, 3]},
+    {"at": [18, 5], "kind": "pad_right", "to": [586, 0]}
+  ],
+  "props": [
+    {"model": 32769, "at": [11.5, 15.5], "bounds": [10, 15, 3, 1], "passable": true},
+    {"model": 32782, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
+    {"model": 32782, "at": [2.5, 15.5], "bounds": [2, 15, 1, 1]},
+    {"model": 32782, "at": [19.5, 15.5], "bounds": [19, 15, 1, 1]},
+    {"model": 32771, "at": [19.0, 5.5], "bounds": [18, 5, 2, 1], "rotation": 180}
+  ],
+  "room": {
+    "bounds": [2, 4, 18, 12], "floor": "km_casino", "wall": "km_casino",
+    "arcade": [
+      {"counter": [3, 5]}, {"poster": [9, 3]}, {"counter": [16, 6]},
+      {"slots": [3, 8]}, {"slots": [15, 8]},
+      {"table": [9, 9]},
+      {"slots": [3, 12]}, {"slots": [15, 12]}
+    ]
+  },
+  "spawn": [11, 14]
+}

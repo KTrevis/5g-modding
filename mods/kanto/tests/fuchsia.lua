@@ -1,7 +1,8 @@
--- Depuis la racine, lua mods/kanto/tests/fuchsia.lua
+-- From the repository root, run lua mods/kanto/tests/fuchsia.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 524, "", 0, 0, 0, 0
+local track, focused, cries, drawn, facing = 1161, false, 0, 0, 3
 local tick, interact, battle, rejectBadge, asking, answer
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -21,6 +22,10 @@ local function spawn(spec)
     for _, other in pairs(actors) do
         assert(other.x ~= spec.x or other.z ~= spec.z)
         actor.object = math.max(actor.object, other.object + 1)
+    end
+    if spec.id == "snorlax" .. zone then
+        actor.dir = spec.dir
+        function actor:Face(dir) self.dir = dir return true end
     end
     actors[spec.id] = actor
     actor.SightDistance, actor.ApproachPlayer = yes, yes
@@ -49,6 +54,27 @@ Mod = {
         GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash"} end,
+        GetPlayerFacing = function() return facing end,
+        FieldMusic = function() return track end,
+        ChangeMusic = function(seq) track = seq return true end,
+        FocusCamera = function(x, z)
+            local actor = actors["snorlax" .. zone]
+            assert(track == 2104 and actor.dir == 1 and actor.x == x and actor.z == z)
+            focused, drawn = true, 0
+            return true
+        end,
+        FollowPlayer = function() assert(focused) focused = false return true end,
+        FieldOverlay = function(bytes)
+            assert(focused and #bytes % 12 == 0)
+            if #bytes > 0 then drawn = drawn + 1 end
+            return true
+        end,
+        PlayCry = function(species)
+            assert(species == 143 and track == 2104 and focused and drawn > 160)
+            assert(actors["snorlax" .. zone].dir == (facing ~ 1))
+            cries = cries + 1
+            return true
+        end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 123 end,
@@ -74,6 +100,8 @@ Mod = {
         end,
         StartWildBattle = function(species, level)
             assert(species == 143 and level == 30)
+            assert(track == 1161 and not focused and cries == wildStarts + 1)
+            assert(bag[items.pokeFlute] == 1 and not actors["snorlax" .. zone])
             wild, wildStarts = true, wildStarts + 1
             return true
         end,
@@ -102,7 +130,7 @@ require("field_moves")
 require("fuchsia")
 Q.register()
 local function finish()
-    for _ = 1, 200 do
+    for _ = 1, 450 do
         tick()
         if asking then emit("confirm.done", {ticket = 123, answer = answer}) asking = nil end
         if wild then
@@ -150,15 +178,15 @@ for _, x in ipairs({268, 269}) do
     finish()
 end
 talk("snorlax524")
-assert(wildStarts == 0)
+assert(wildStarts == 0 and cries == 0 and drawn == 0 and track == 1161)
 bag[items.pokeFlute], answer = 1, 0
 talk("snorlax524")
-assert(wildStarts == 0)
+assert(wildStarts == 0 and cries == 0 and drawn == 0 and track == 1161)
 outcome, answer = 1, 1
 talk("snorlax524")
 assertFootprint()
 assert(not state.clearedRoute12Snorlax)
-outcome = 3
+outcome, facing = 3, 0
 local secondTile = {zone = 524, x = 269, z = 258}
 assert(interact(secondTile))
 finish()
@@ -166,7 +194,7 @@ assert(not next(blocked))
 reload()
 assert(not next(blocked) and not actors.snorlax524 and state.clearedRoute12Snorlax)
 assert(not interact(secondTile))
-zone, outcome = 536, 2
+zone, outcome, facing = 536, 2, 2
 enter()
 assert(actors.snorlax536.sprite == 4240 and not next(blocked))
 talk("snorlax536")

@@ -30,7 +30,9 @@ local function spawn(spec)
     function actor:IsValid() return actors[spec.id] == self end
     return actor
 end
-local lines = {}
+local lines, blocked, pans, sounds = {}, {}, {}, {}
+local moves, overlay, focused = 0, "", false
+local function solid(x, z) return blocked[x*32+z] end
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -40,6 +42,23 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, ShowMessage = function(line) lines[#lines + 1] = line return true end, ShowReward = yes, HoldDirections = yes,
+        SetTileBlocked = function(x, z, value) blocked[x*32+z] = value return true end,
+        FocusCamera = function(x, z)
+            pans[#pans+1] = {x, z}
+            focused = true
+            return true
+        end,
+        FollowPlayer = function() focused = false end,
+        PlaySound = function(id) sounds[#sounds+1] = id end,
+        FieldOverlay = function(data)
+            assert(#data <= 512*12 and #data%12 == 0)
+            overlay = data
+        end,
+        MoveProp = function(x, z, nx, nz)
+            assert((x == nx) ~= (z == nz))
+            moves = moves + 1
+            return true
+        end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -63,7 +82,7 @@ end
 require("mansion")
 Q.register()
 local function finish()
-    for _ = 1, 150 do
+    for _ = 1, 250 do
         tick()
         if asking then emit("confirm.done", {ticket = 33, answer = answer}) asking = nil end
         if not Q.active() then return end
@@ -76,7 +95,7 @@ local function step(x, z)
     finish()
 end
 local function enter(id)
-    zone, actors = id, {}
+    zone, actors, blocked = id, {}, {}
     emit("route.change", {zone = id})
     if entries[id] then assert(entries[id]() ~= false) end
     step(0, 0)
@@ -99,16 +118,20 @@ end
 enter(735)
 answer = 0
 tile(11, 20)
-assert(actors["mansionGate735-13-18"])
+assert(solid(13, 18) and moves == 0 and #sounds == 0 and #pans == 0)
+tile(13, 18)
+assert(lines[#lines]:find("steel shutter"))
 answer = 1
 tile(11, 20)
-assert(not actors["mansionGate735-13-18"])
+assert(not solid(13, 18) and moves == 30 and #sounds == 3)
+assert(not focused and overlay == "" and #pans == 3)
+assert(pans[2][1] == 13 and pans[2][2] == 18)
 reload()
-assert(Q.data.mansionSwitch)
+assert(Q.data.mansionSwitch and not solid(13, 18) and moves == 31)
 enter(736)
-assert(actors["mansionGate736-15-14"] and not actors["mansionGate736-15-23"])
+assert(solid(15, 14) and not solid(15, 23))
 tile(12, 12)
-assert(not actors["mansionGate736-15-14"] and actors["mansionGate736-15-23"])
+assert(not solid(15, 14) and solid(15, 23))
 tile(12, 9)
 assert(lines[#lines]:find("Guyana"))
 tile(8, 23)
@@ -116,9 +139,9 @@ assert(lines[#lines]:find("Pokémon Mew"))
 enter(737)
 tile(12, 10)
 assert(lines[#lines]:find("gave birth"))
-assert(actors["mansionGate737-11-18"])
+assert(solid(11, 18))
 tile(9, 16)
-assert(not actors["mansionGate737-11-18"])
+assert(not solid(11, 18))
 answer = 0
 step(9, 23)
 assert(not warp)
@@ -129,15 +152,15 @@ step(12, 23)
 assert(warp[1] == 735 and warp[2] == 23 and warp[3] == 19)
 enter(735)
 step(19, 24)
-talk("mansionBolt")
-assert(actors.mansionBolt)
+tile(20, 24)
+assert(solid(20, 24))
 step(21, 24)
-talk("mansionBolt")
-assert(not actors.mansionBolt)
+tile(20, 24)
+assert(not solid(20, 24))
 enter(738)
-assert(actors["mansionGate738-12-17"] and not actors["mansionGate738-18-22"])
+assert(solid(12, 17) and not solid(18, 22))
 tile(10, 15)
-assert(not actors["mansionGate738-12-17"] and actors["mansionGate738-18-22"])
+assert(not solid(12, 17) and solid(18, 22))
 tile(15, 20)
 tile(14, 25)
 assert(lines[#lines]:find("violent impulses"))

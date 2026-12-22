@@ -1,3 +1,8 @@
+#include "bw_safari.h"
+#include "vfs.h"
+BwSafari bw_safari;
+BwEncounter bw_encounter;
+
 /*
  * sdk/mod_state.c -- the state calls: how a mod reads and writes the
  * game's own state (docs/mod-events.md, section 4; docs/mod-implementation.md,
@@ -2293,7 +2298,23 @@ extern int GFL_USE_IsSeqPlaying(u32) __attribute__((weak));
 extern void GFL_USE_PlaySeDefaultVolume(u32) __attribute__((weak));
 extern void *NNS_SndArcGetCurrent(void) __attribute__((weak));
 extern void *NNS_SndArcGetSeqInfo(int) __attribute__((weak));
+extern u8 *NNS_SndArcGetSeqParam(int) __attribute__((weak));
 extern u32 FIELD_SOUND_SYSTEM_GetFinalValue(struct FieldSoundSystem *) __attribute__((weak));
+
+struct TcbTask;
+extern struct TcbTask *GFL_USE_AddMainTask(void (*)(struct TcbTask *, void *), void *, u32) __attribute__((weak));
+extern u32 TCB_DeleteTask(struct TcbTask *) __attribute__((weak));
+
+/* Loading an uncached effect can yield. From the mod tick this lets the
+ * game's sound update release the new player before its command tag is
+ * assigned. Load on the main task list, like a native field interaction. */
+static void play_field_effect(struct TcbTask *task, void *arg)
+{
+    TCB_DeleteTask(task);
+    /* A dialogue queued by the same Lua callback is part of the effect. */
+    if (g_field_player && !g_whiteout_pending && !g_battle_main)
+        GFL_USE_PlaySeDefaultVolume((u32)(uintptr_t)arg);
+}
 
 /* Field audio only. Do not disturb the native fanfare stack or a transition. */
 int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in)
@@ -2308,12 +2329,25 @@ int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in)
     if (!NNS_SndArcGetCurrent || !NNS_SndArcGetCurrent() ||
         !NNS_SndArcGetSeqInfo || !NNS_SndArcGetSeqInfo(seq)) return 0;
     if (id == LUA_PLAY_SE) {
-        /* Same range as GFL_USE_GetSeSlot. */
-        if (!GFL_USE_PlaySeDefaultVolume || seq < 0x546 || seq >= 0x81b) return 0;
-        GFL_USE_PlaySeDefaultVolume(seq);
-        return 1;
+        /* Appended effects use the same five SE slots as sdk/snd_se.c.
+         * Never route music or a fanfare through the effect player. */
+        if (!GFL_USE_PlaySeDefaultVolume || seq < 0x546 || seq == 0x81b) return 0;
+        if (seq >= 0x81c) {
+            const u8 *param = NNS_SndArcGetSeqParam ? NNS_SndArcGetSeqParam(seq) : NULL;
+            if (!param || param[5] < 1 || param[5] > 5) return 0;
+        }
+        if (!GFL_USE_AddMainTask || !TCB_DeleteTask) return 0;
+        return GFL_USE_AddMainTask(play_field_effect, (void *)(uintptr_t)seq, 0) != NULL;
     }
-    if (id != LUA_CHANGE_MUSIC || seq < 1000 || seq >= 1300 ||
+    /* Appended sequences share the ID range with mod effects. Only player
+     * zero is music (NNSSndArcSeqParam.playerNo, as in snd_se.c). */
+    if (seq >= 0x81C) {
+        const u8 *param = NNS_SndArcGetSeqParam ? NNS_SndArcGetSeqParam(seq) : NULL;
+        if (!param || param[5] != 0) return 0;
+    } else if (seq < 1000 || seq >= 1300) {
+        return 0;
+    }
+    if (id != LUA_CHANGE_MUSIC ||
         !FIELD_SOUND_SYSTEM_PostRequest || !FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth ||
         FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(sound) || FIELD_SOUND_SYSTEM_IsBusy(sound)) return 0;
     enum { CHANGE = 5 };
@@ -2521,6 +2555,23 @@ int bw_lua_open_pc(void)
     return 1;
 }
 
+/* Mode 3 owns the field fade and sets both outputs before closing. */
+extern struct GameEvent *ov010_EVENT_POKE_STATUS_CreatePokeSelectEvent(
+    struct GameSystem *, u16 *, u16 *) __attribute__((weak));
+int bw_lua_select_party(int open)
+{
+    static u16 decided, slot;
+    struct GameSystem *gs = scene_field();
+    if (!gs) return 0;
+    if (!open) return decided == 1 && slot < 6 ? slot + 1 : 0;
+    if (!ov010_EVENT_POKE_STATUS_CreatePokeSelectEvent || !live_member(0)) return 0;
+    decided = slot = 0;
+    struct GameEvent *ev = ov010_EVENT_POKE_STATUS_CreatePokeSelectEvent(gs, &decided, &slot);
+    if (!ev) return 0;
+    GAMESYSTEM_SetEvent(gs, ev);
+    return 1;
+}
+
 static void starter_done(void *unused)
 {
     (void)unused;
@@ -2581,6 +2632,16 @@ static int valid_mon_name(const u16 *name, int max)
 
 /* The Lua reference carries the personality observed when the user selected
  * a party member. Revalidate it after each menu or deferred field action. */
+extern struct GameEvent *ov021_FLD_TRADE_CreateEvent(struct GameSystem *, u32, u32) __attribute__((weak));
+static struct { u32 mon[0xdc/4]; BwLuaNames names; } trade;
+
+void bw_lua_trade_partner(void *mon, u16 *trainer, u32 *female)
+{
+    memcpy(mon, trade.mon, sizeof trade.mon);
+    memcpy(trainer, trade.names.trainer, sizeof trade.names.trainer);
+    *female = trade.names.female;
+}
+
 int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes)
 {
     u32 slot = r->mon.ref.slot;
@@ -2638,8 +2699,15 @@ int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes)
              POKE_TOOL_GetPartyValue(received, BW_MON_FIELD_SPECIES, 0) == r->args[2] &&
              POKE_TOOL_GetPartyValue(received, BW_MON_FIELD_OT_ID, 0) == r->args[3];
     if (ok) {
-        POKEPARTY_SetMember(party, slot, received);
-        ZUKAN_SAVE_RegisterCaught(dex, received);
+        struct GameSystem *gs = scene_field();
+        struct GameEvent *ev = gs && ov021_FLD_TRADE_CreateEvent ?
+            ov021_FLD_TRADE_CreateEvent(gs, 0xff, slot) : NULL;
+        ok = ev != NULL;
+        if (ev) {
+            memcpy(trade.mon, received, sizeof trade.mon);
+            trade.names = names;
+            GAMESYSTEM_SetEvent(gs, ev);
+        }
     }
     GFL_HEAP_Free(received);
     r->result = ok;
@@ -2747,17 +2815,47 @@ int bw_lua_daycare(int id, BwLuaRequest *r)
     return members + 1;
 }
 
-struct WildRequest { u16 species; u8 level; };
+extern struct GameEvent *ov010_EVENT_BATTLE_CreateCatchTutorial(
+    struct GameSystem *, struct FieldMap *, u16) __attribute__((weak));
+struct WildRequest { u16 species, music; u8 level, option; int mode; };
+
+/* The trainer rig expects a compressed 256x128 bitmap and one 16-color palette.
+ * Reject missing or incompatible overrides before the battle owns the field. */
+static int tutorial_skin(u8 slot)
+{
+    u32 total, len;
+    const u8 *data;
+    u8 *img = bw_vfs_archive_copy("a/0/7/3", &total);
+    int ok = img && !bw_narc_member(img, total, slot*8+1, &data, &len) &&
+             len > 4 && !memcmp(data, "\x11\x40\x40\x00", 4) &&
+             !bw_narc_member(img, total, slot*8+7, &data, &len) &&
+             len == 72 && !memcmp(data, "RLCN", 4);
+    free(img);
+    return ok;
+}
 
 /* Defer setup so encounter.static and battle.start reach the requesting mod. */
 static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
 {
-    if (*step) return 1;
+    if (*step) {
+        bw_safari = (BwSafari){0};
+        bw_encounter = (BwEncounter){0};
+        return 1;
+    }
     const struct WildRequest *request = work;
     struct GameSystem *gs = GAME_EVENT_GetGameSystem(parent);
     struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
     struct FieldEncount *encount = map ? ov021_FIELDMAP_GetEncount(map) : NULL;
     if (!encount) return 1;
+    if (request->mode == LUA_TUTORIAL) {
+        bw_encounter = (BwEncounter){.tutorial=1, .instructor=request->option,
+                                     .species=request->species, .level=request->level};
+        struct GameEvent *demo = ov010_EVENT_BATTLE_CreateCatchTutorial(gs, map, 4);
+        if (!demo) { bw_encounter = (BwEncounter){0}; return 1; }
+        GAME_EVENT_CallEvent(parent, demo);
+        *step = 1;
+        return 0;
+    }
     struct GameEvent *ev = ov021_FIELD_ENCOUNT_StartScriptedWild(
         encount, request->species, request->level, 0);
     if (!ev) return 1;
@@ -2766,14 +2864,25 @@ static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
     struct ScriptedBattleArgs { void *gameSystem, *setup; u32 returnImmediately, effectId; };
     struct ScriptedBattleArgs *args = GAME_EVENT_GetWork(ev);
     args->returnImmediately = 0;
+    bw_encounter = (BwEncounter){.ghost=request->mode == LUA_GHOST ? 1 + request->option : 0,
+                                 .species=request->species, .level=request->level, .music=request->music};
+    bw_safari = (BwSafari){.active = request->mode == LUA_WILD_BATTLE && request->option != 0, .balls = request->option};
+    if (bw_safari.active && GAME_DATA_GetMyStatus && MYSTATUS_GetSex) {
+        struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
+        bw_safari.body = status && MYSTATUS_GetSex(status) == 1;
+    }
     GAME_EVENT_CallEvent(parent, ev);
     *step = 1;
     return 0;
 }
 
-int bw_lua_wild_battle(u16 species, u8 level)
+int bw_lua_wild_battle(u16 species, u8 level, u8 option, int mode, u16 music)
 {
+    if (music && (music < 1000 || music >= 1300 || !NNS_SndArcGetCurrent ||
+                  !NNS_SndArcGetCurrent() || !NNS_SndArcGetSeqInfo || !NNS_SndArcGetSeqInfo(music))) return 0;
     struct GameSystem *gs = scene_field();
+    if (mode == LUA_TUTORIAL && (!ov010_EVENT_BATTLE_CreateCatchTutorial ||
+        (option && !tutorial_skin(option)))) return 0;
     if (!gs || !ov021_FIELDMAP_GetEncount || !ov021_FIELD_ENCOUNT_StartScriptedWild ||
         !POKEPARTY_GetBattleReadyCount || !GAME_EVENT_GetGameSystem || !GAME_EVENT_GetWork ||
         !GAME_EVENT_Create || !GAME_EVENT_CallEvent) return 0;
@@ -2786,6 +2895,9 @@ int bw_lua_wild_battle(u16 species, u8 level)
     struct WildRequest *request = GAME_EVENT_GetWork(ev);
     request->species = species;
     request->level = level;
+    request->option = option;
+    request->music = music;
+    request->mode = mode;
     GAMESYSTEM_SetEvent(gs, ev);
     return 1;
 }
@@ -2847,6 +2959,7 @@ extern void *ov010_SCRIPT_SYS_GetFromWork(void *) __attribute__((weak));
 extern void *ov010_SCRIPT_SYS_GetVm(void *, int) __attribute__((weak));
 extern void VM_Jump(void *, u8 *) __attribute__((weak));
 
+#include "shops.h"
 int bw_lua_open_shop(int sell)
 {
     /* Fixed field commands (tools/scene_cmds.tsv). The shop task needs a real
@@ -2864,8 +2977,25 @@ int bw_lua_open_shop(int sell)
     if (!ev) return 0;
     void *work = ov010_SCRIPT_SYS_GetEventScriptWork(ev);
     void *vm = ov010_SCRIPT_SYS_GetVm(ov010_SCRIPT_SYS_GetFromWork(work), 0);
+    bw_shop_catalog.count = 0;
     VM_Jump(vm, (u8 *)(sell ? sale : buy));
     GAMESYSTEM_SetEvent(gs, ev);
+    return 1;
+}
+
+int bw_lua_catalog(const char *data, unsigned count)
+{
+    BwShopCatalog stock = {0};
+    if (!count || count > BW_SHOP_ITEMS) return 0;
+    for (unsigned i=0; i<count; ++i) {
+        memcpy(&stock.items[i], data+6*i, 2);
+        memcpy(&stock.prices[i], data+6*i+2, 4);
+        if (!stock.items[i] || stock.items[i] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) ||
+            stock.prices[i] <= 0 || stock.prices[i] > 99999) return 0;
+    }
+    if (!bw_lua_open_shop(0)) return 0;
+    stock.count = count;
+    bw_shop_catalog = stock;
     return 1;
 }
 

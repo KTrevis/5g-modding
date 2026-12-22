@@ -9,7 +9,7 @@ local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
 local function yes() return true end
-function bag:Count(id) return self[id] or 0 end
+function bag:Count(id) if id > 664 then return nil end return self[id] or 0 end
 function bag:Add(id)
     assert((id == 442 or id == 17) and not self[id])
     if self.full then return false end
@@ -31,17 +31,26 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes,
+        GetItem = function() return {pocket=1} end, ItemName = function() return "Potion" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = position} end,
         GetPlayerFacing = function() return facing end,
         HoldDirections = function(dir) if dir then facing = dir end end,
         ShowMessage = function(line) messages[#messages + 1] = line return true end,
         HealParty = function() heals = heals + 1 return true end,
-        ShowReward = function(id) assert(id == 442 and state.townMapReceived) grants = grants + 1 return true end,
+        ShowReward = function(id, title, caption, jingle)
+            if type(id) == "table" then
+                assert(id.species == received and caption == "Lv. 5" and jingle == 1304)
+            else
+                assert(id == 442 and state.townMapReceived)
+                grants = grants + 1
+            end
+            return true
+        end,
         PartyCount = function() return 0 end,
         OpenStarterCase = yes,
         TakeStarterChoice = function() return table.remove(selected, 1) end,
-        Choose = function(_, labels) assert(#labels == 4) return 7 end,
+        Choose = function(_, labels) assert(#labels == 5 or #labels == 1) return 7 end,
         TakeChoice = function() return table.remove(response, 1) end,
         Ask = function(text)
             assert(text:find("So! You want") or text:find("Withdraw a Potion"))
@@ -65,7 +74,7 @@ end, {
 local Q = Mod.Quest()
 Q.state { fields = {
     metChen = "boolean", starterChoice1g = "number", blueBattleCompleted = "boolean",
-    chenParcel = "string", rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number",
+    chenParcel = "string", rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number", pcItems = "string",
 } }
 local names = require("intro")
 local rival = require("starter")
@@ -106,7 +115,7 @@ local function withdraw()
     assert(interact({zone = 431, x = 3, z = 3}))
     finish()
 end
-response = {0, 1, 1, 1, 2, 1}
+response = {0, 1,1, 1,1, 1, 2,1, 1,1}
 withdraw()
 assert(not state.bedroomPotion and not bag[17])
 bag.full = true
@@ -119,10 +128,10 @@ reload()
 withdraw()
 assert(messages[#messages] == "There is nothing stored.")
 withdraw()
-assert(state.pcPotions == 1 and not bag[17])
+assert(state.pcItems == string.pack("<I2I2",17,1) and not bag[17])
 reload()
 withdraw()
-assert(state.pcPotions == 0 and bag[17] == 1)
+assert(state.pcItems == "" and bag[17] == 1)
 talk(430)
 assert(heals == 0)
 talk(432)

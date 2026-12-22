@@ -1,0 +1,49 @@
+# Silph Co. · The eleven levels
+
+[Silph module](../mods/kanto/silph.lua) manages access controls, regular duels, personnel and objects. [Office module](../mods/kanto/silph_office.lua) manages Blue, Lapras, Giovanni and the President. [Saffron City scenario](saffron.md) describes the conditions of release. The ground floor is 1F and the top floor is 11F.
+
+## Crossing
+
+- The reception is located in (8, 6) at 1F. The map of the [elevator](../maps/plans/saffron-silph-elevator.json) uses the French numbering from 0 to 10. The buttons 0 to 5 are left, from bottom to top. The following are to the right, from top to bottom. The stairs, the 17 pairs of transporters and the 11 exits of the elevator are based on the native passages of the planes.
+- [5F](../maps/plans/saffron-silph-5.json) · From the exit of the elevator (39, 3), go down to (39, 5), follow the corridor to the west until (27, 5), then descend to (27, 21). The slab (28, 20) remains on the right. Go east, face the grunt in (32, 20) then pick up the Card Key in (40, 21). No door to open before this step.
+- [3F](../maps/plans/saffron-silph-3.json) · Since (38, 12), look west and use the map on the control (37, 12). Pass through (35, 14), then walk left on (30, 14). The slab leads directly to the west wing of the 7F.
+- [7F](../maps/plans/saffron-silph-7.json) · The rival's room has two slabs. The second, in (22, 8), leads to the west corridor of the 11F after victory over Blue. The three doors of the other wing do not lead to this room.
+- [11F](../maps/plans/saffron-silph-11.json) · Go down to the west corridor. Facing the guard in (9, 17) and then passing east under the partition. Present the map in (12, 16) or (13, 16) to open the office. Victory over Giovanni calls `liberate()` To remove the two grunts from this floor. Other enemies remain absent at the next entrances.
+
+## Doors and backup
+
+The safety markers use the Black fixed site cone, code 181. The engine reserves the tiles occupied by these markers. They visually replace the sliding indicator panels of the reference version. Only one interaction frees the entire width of the control. The map does not consume. The script checks the object 645 in the Bag, regardless of field `gotCardKey`.
+
+| Level | Checks in the order of the fields | Personnel and objects |
+| --- | --- | --- |
+| 2F | (18–19, 8), (18–19, 15) | TM36 Destruction with the technician |
+| 3F | (26, 12), (37, 12) | Hyper Potion |
+| 4F | (26–27, 16), (37–38, 11) | Total Care, Max Reminder, Corde Exit |
+| 5F | (25, 9), (25, 18), (36, 13) | TM09 Aries, Protein, Key Card, Elixir hidden in (30, 4) |
+| 6F | (22, 15) | PV Plus, Accuracy + |
+| 7F | (28–29, 8), (41–42, 7), (42–43, 13) | Calcium, TM03 Dance Blades, West Wing employee returning after release |
+| 8F | (24, 10) | Information on slabs and care |
+| 9F | (14, 10), (24, 16), (33–34, 6), (33–34, 12) | Repeated care in (16, 16), Max Potion hidden in (14, 15) |
+| 10F | (19–20, 11) | TM26 Earthquake, Super Bonbon, Carbon |
+| 11F | (12–13, 16) | Office of the President |
+
+The [module fields](../mods/kanto/silph_fields.lua)s retain 20 openings and 30 independent victories. The objects each have their own condition, including `gotCardKey` for the seventh capsule. The full bag allows to start over. The grunts carry the HGSS uniforms provided. Scientists and jugglers use the sprite/class pairs of Black 73/52 and 54/32. The staff use native sprites 51, 52, 53 and 73.
+
+## Sources and differences
+
+- Local revisions verified in [growth](walkthrough.md). For levels 1 to 11, see `scripts/SilphCo<n>F.asm`, `text/SilphCo<n>F.asm` and `data/maps/objects/SilphCo<n>F.asm` pokered. The English dialogues of the mod are written for playable scenes. The reference lines are grouped in [Saffron City fact sheets](saffron.md).
+- [2F](maps/SilphCo2F.md) · `SilphCo2TrainerHeaders`, `_SilphCo2FScientist1BattleText`, `_SilphCo2FRocket1BattleText` and `_SilphCo2FSilphWorkerFReceivedTM36Text`. [9F](maps/SilphCo9F.md) · `SilphCo9FNurseText` and `_SilphCo9FNurseYouLookTiredText`. [11F](maps/SilphCo11F.md) · `SilphCo11F_SetCardKeyDoorYScript`.
+- The teams take over the species and levels from `data/trainers/parties.asm`, Rocket 23 to 41, Scientist 2 to 11 and Juggler 1. The mod chooses the abilities and talents. Hidden objects take over the two entries from `data/events/hidden_events.asm`.
+- The locations come from the plans of the project and from `data/maps/SilphCo_<n>F/map.json` in pokefirered. The partitions, furniture and arrivals of the transporters impose offsets. The door of the 3F and the door of the 11F are necessary for the main route.
+
+## Checks
+
+- [Lua tests](../mods/kanto/tests/silph.lua) · Defeat, recovery, 30 fights, Team Rocket withdrawal, 20 controls, persistence, full bag, 14 capsules, two hidden objects, gift of TM36 and repeated care. The package test also passes.
+- Eidos · `build-atlas/vague7/sylphe/Sylphe.mp4` Use a temporary copy of the profile with Mewtwo level 90 and Psychic. The 5F Card Key route includes the corridor duel without intermediate teleportation. The other sequences have separate starting points. The controls are filmed with the preloaded card, except the refusal to 3F. The final scenes use a state of release. The fights scroll to 250 game images per second.
+- The tests check the 5F elevator, the 3F to 7F passage, each door, the staff, the duels and the objects. The continuous course of the eleven levels, each variant after release, defeats, the Bags full and the reloads are not filmed.
+
+### Eidos reward presentation
+
+The 7F employee presents Lapras at level 15 with the partner fanfare before confirming its destination.
+
+[Lapras](../build-atlas/kanto-rewards/lapras/lapras.mp4) (temporary save, scene prerequisites set, normal speed)

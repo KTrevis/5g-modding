@@ -298,7 +298,7 @@ mod tests {
 
     fn peter() -> Plan {
         serde_json::from_str(include_str!(
-            "../../../../../../maps/plans/conseil-lance.json"
+            "../../../../../../maps/plans/elite-four-lance.json"
         ))
         .unwrap()
     }

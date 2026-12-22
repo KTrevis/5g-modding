@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/harbor.lua
+-- From the repository root, run lua mods/kanto/tests/harbor.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
 local people, stock, party, rewards, state = {}, {}, {}, {}, {}

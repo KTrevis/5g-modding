@@ -1,3 +1,5 @@
+local fx = require("scene_fx")
+local partnerReward = require("partner_reward")
 local placeTrainer = require("trainer")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
@@ -29,22 +31,68 @@ resident(729, "lab-guide", 74, 9, 6, function()
 end)
 
 local fossils = {
-    {items.domeFossil, "Dome Fossil", 140, "Kabuto"},
-    {items.helixFossil, "Helix Fossil", 138, "Omanyte"},
-    {items.oldAmber, "Old Amber", 142, "Aerodactyl"},
+    {items.domeFossil, "Dome Fossil", 140, "Kabuto", 4237},
+    {items.helixFossil, "Helix Fossil", 138, "Omanyte", 4235},
+    {items.oldAmber, "Old Amber", 142, "Aerodactyl", 4239},
 }
 Q.map(726):onEnter(function()
     if state.islandFossil then state.islandReady = true end
 end)
 
-resident(732, "lab-restore", 73, 5, 6, function()
+local function wait(frames)
+    for _ = 1, frames do
+        G.HoldDirections()
+        coroutine.yield()
+    end
+end
+
+local function openTank(scientist, fossil)
+    local pos, facing = player:position(), scientist:Inspect()
+    scientist:Face(2)
+    local camera = pos and G.FocusCamera(3, 5, 24)
+    G.PlaySound(1372) -- PC login
+    wait(26)
+
+    -- The tank pivot is fractional. Move only the model, never its collision.
+    local origin, z = 3.1, 5.05
+    local x = origin
+    for _, offset in ipairs({-0.04, 0.04, 0, -0.07, 0.07, -0.05, 0.05, 0}) do
+        if not G.MoveProp(x, z, origin + offset, z) then
+            G.MoveProp(x, z, origin, z)
+            break
+        end
+        x = origin + offset
+        wait(3)
+    end
+    local restored
+    fx.play("restore", fossil[3], 166, 90, function()
+        restored = G.SpawnNPC {id = "lab-specimen", zone = 732, sprite = fossil[5], x = 3, z = 6, dir = 1}
+    end)
+    if restored then
+        Q.walk(restored, {G.Move.down(1)}, 60)
+        restored:Face(3)
+        wait(36)
+    end
+    if camera then
+        if G.FocusCamera(pos.x, pos.z, 18) then wait(20) end
+        G.FollowPlayer()
+    end
+    if facing then scientist:Face(facing.dir) end
+    if restored then restored:Despawn() end
+end
+
+resident(732, "lab-restore", 73, 5, 6, function(scientist)
     if state.islandFossil then
         if not state.islandReady then return Q.say("Still growing! Take a walk outside the lab.") end
         local fossil = fossils[state.islandFossil]
         local destination = G.GivePokemon(fossil[3], 30)
         if not destination then return Q.say("Make room in your party or PC. I'll look after it here.") end
+        -- Commit before any dialogue or animation can yield.
         state.islandFossil, state.islandReady = nil, nil
-        Q.say("It hatched! " .. fossil[4] .. (destination == "box" and " went to your PC!" or " joined your team!"))
+        Q.say("Look at the tank! Something's moving in there!")
+        openTank(scientist, fossil)
+        partnerReward(fossil[3], fossil[4], 30)
+        Q.say("Your " .. fossil[2] .. " came back to life! " .. fossil[4] .. (destination == "box" and " went to your PC!" or " joined your team!"))
         return
     end
     local labels, choices = {}, {}
@@ -60,6 +108,7 @@ resident(732, "lab-restore", 73, 5, 6, function()
     if Q.ask("Restore " .. fossil[4] .. " from your " .. fossil[2] .. "?") ~= 1 then return end
     if not player:handOverItem(fossil[1]) then return Q.say("I can't find the sample.") end
     state.islandFossil, state.islandReady = i, nil
+    G.PlaySound(1371) -- PC on
     Q.say("The cells are dividing! Step outside the lab and come back in a bit.")
 end)
 

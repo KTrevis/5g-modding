@@ -1,10 +1,11 @@
 {
   "zone": 452,
+  "music": 2078,
   "chunks": [
     684
   ],
   "south": 451,
-  "name": "Route 4 - Ouest",
+  "name": "Route 4 - West",
   "spawn": [
     16,
     30

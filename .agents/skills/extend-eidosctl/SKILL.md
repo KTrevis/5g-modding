@@ -1,24 +1,24 @@
 ---
 name: extend-eidosctl
-description: Ajouter ou modifier une commande eidosctl pour inspecter ou modifier Eidos en jeu. Choisir entre une commande Lua, une extension du SDK et une fonction de pilotage de session. Tester la commande sur une partie isolée.
+description: Add or change an eidosctl command to inspect or control a running Eidos game. Choose a Lua command, an SDK extension or a session control operation. Test it in an isolated session.
 ---
 
-# Étendre eidosctl
+# Extend eidosctl
 
-Exécute les commandes depuis la racine du dépôt. Consulte le [guide de la CLI](../../../eidos/docs/dev-cli.md) et les [commandes existantes](../../../eidos/tools/commands).
+Run commands from the repository root. Read the [CLI guide](../../../eidos/docs/dev-cli.md) and [existing commands](../../../eidos/tools/commands).
 
-## Choisir où intervenir
+## Choose the implementation
 
-- Pour une action de jeu, cherche d’abord la fonction dans `eidos/sdk/lua/types/` et son implémentation dans `eidos/sdk/lua/objects.lua`. Réutilise `Mod.Game`. Ajoute une sous-commande au domaine existant si possible.
-- Si une capacité manque aux mods, étends le SDK en suivant [les règles LuaLS](../../../eidos/AGENTS.md). Suis le chemin de `AddPartyMember` pour une opération native. Mets à jour la source des fichiers générés, puis lance `python3 tools/apigen.py` et `python3 tools/apigen.py --check` depuis `eidos/`. Vérifie avec LuaLS un appel valide et une erreur de type. Recompile les couches modifiées.
-- Pour le pilotage de session, consulte `eidos/tools/eidosctl` et `eidos/host/dev_cli.c`. Garde la sélection de session, les verrous et les délais dans le client. Le moteur traite les requêtes sur le fil du jeu. Préserve la socket Unix privée.
-- Pour enchaîner des actions sur plusieurs ticks, utilise `scenario` et `Dev.Call`. Seul le scénario local de confiance dispose de `Dev`. Une commande exécutée dans le jeu doit rendre la main pour laisser avancer la simulation.
+- For a game action, look up the function in `eidos/sdk/lua/types/` and its implementation in `eidos/sdk/lua/objects.lua`. Reuse `Mod.Game`. Add a subcommand to an existing group when possible.
+- If mods lack a capability, extend the SDK following the [LuaLS rules](../../../eidos/AGENTS.md). Trace `AddPartyMember` for an example of a native operation. Update the generator source. From `eidos/`, run `python3 tools/apigen.py` and `python3 tools/apigen.py --check`. Check both a valid call and a type error with LuaLS. Rebuild the affected layers.
+- For session control, inspect `eidos/tools/eidosctl` and `eidos/host/dev_cli.c`. Keep session selection, locking and timeouts in the client. The engine processes requests on the game thread. Keep the Unix socket private.
+- For actions spanning several ticks, use `scenario` and `Dev.Call`. Only trusted local scenarios have access to `Dev`. An in-game command must return control for the simulation to advance.
 
-## Ajouter une commande Lua
+## Add a Lua command
 
-Crée `eidos/tools/commands/<nom>.lua`. Utilise un nom qui respecte `[a-z][a-z0-9_-]*`. Vérifie dans le client que le nom ne désigne pas déjà une commande intégrée. Le client relit le fichier à chaque appel et le découvre dans `--help`. Aucun enregistrement ni recompilation pour un ajout Lua seul.
+Create `eidos/tools/commands/<name>.lua`. Use a name matching `[a-z][a-z0-9_-]*`. Check for conflicts with built-in commands. The client discovers the file in `--help` and reads it on each call. Lua commands require no registration or recompilation.
 
-Exemple de commande temporaire `zone.lua` qui vérifie la zone du joueur.
+This temporary `zone.lua` command checks the player's zone.
 
 ```lua
 local expected = math.tointeger(args[1])
@@ -29,13 +29,13 @@ assert(player.position, "player outside field")
 return {zone = player.zone, matches = player.zone == expected}
 ```
 
-- `args` contient les chaînes après le nom de commande. Valide les paramètres avant toute écriture. Une erreur Lua ne restaure pas les mutations précédentes.
-- Retourne une seule valeur JSON. Extrais les champs des objets du SDK dans des tables simples. Utilise des clés texte ou une liste dense à partir de 1. Une table vide devient `[]`. Utilise `assert` pour un échec et `return` pour le résultat. Le client produit l’enveloppe JSON.
-- Sélectionne le mod avec `--mod` avant la commande pour les données locales au mod, notamment les PNJ.
+- `args` contains strings following the command name. Validate arguments before writing. Lua errors do not roll back earlier changes.
+- Return one JSON value. Extract SDK object fields into plain tables with string keys or dense lists starting at 1. An empty table becomes `[]`. Use `assert` for failures and `return` for results. The client supplies the JSON envelope.
+- For mod-specific data such as NPCs, select the mod with `--mod` before the command.
 
-## Vérifier en jeu
+## Verify in the game
 
-- Consulte `./eidosctl sessions`. Lance ta propre copie avec `./eidosctl start` dans un worktree libre. Utilise son ID avec `--session` pour chaque action. Sans ID, la CLI peut sélectionner la seule partie active d’un autre worktree.
-- Sur la sauvegarde de démo, attends le terrain avec `./eidosctl --session "$id" wait 'Mod.Game.GetPlayer().position ~= nil'`. Pour l’exemple, vérifie que `zone 391` renvoie `matches=true`, que `zone 390` renvoie `false` et que `zone invalide` échoue.
-- Pour une écriture, relis l’état réel. Si le SDK diffère l’action, utilise `step` en pause ou `wait` en cours de jeu. Arrête uniquement ta session de test avec `./eidosctl --session "$id" stop`.
-- Documente la commande dans le guide. Ajoute une régression dans [le test d’intégration](../../../eidos/tests/dev_cli.py) et lance `python3 eidos/tests/dev_cli.py`. Ce test copie les commandes et les mods de démonstration. Distingue les résultats vérifiés des contrôles impossibles à exécuter.
+- Check `./eidosctl sessions`. Start your own copy with `./eidosctl start` in a free worktree. Pass its ID with `--session` for every action. Without an ID the CLI can select a lone active session in another worktree.
+- On the demo save, wait for the field with `./eidosctl --session "$id" wait 'Mod.Game.GetPlayer().position ~= nil'`. Verify that `zone 391` returns `matches=true`, `zone 390` returns false and `zone invalid` fails.
+- Read back the state after writing. For deferred actions, use `step` while paused or `wait` while running. Stop only your test session with `./eidosctl --session "$id" stop`.
+- Document the command in the guide. Add a regression to the [integration test](../../../eidos/tests/dev_cli.py) and run `python3 eidos/tests/dev_cli.py`. The test copies the commands and Kanto and creates temporary Lua probes. Report verified results and any checks you could not run.

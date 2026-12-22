@@ -256,7 +256,10 @@ static void blend_run(u8 *d, int n, u32 rgb, int a)
                     u32 g2 = (u32)(((unsigned long long)(unsigned)(sg * ws + (int)((v >> 8) & 255u) * wd + den / 2) * k) >> 40);
                     u32 b2 = (u32)(((unsigned long long)(unsigned)(sb * ws + (int)((v >> 16) & 255u) * wd + den / 2) * k) >> 40);
 
-                    out = (r2 & 255u) | ((g2 & 255u) << 8) | ((b2 & 255u) << 16) | ((u32)oa << 24);
+                    /* Rounding the output alpha down can push a bright channel
+                     * above 255. Saturate it instead of wrapping to black. */
+                    out = (r2 > 255 ? 255 : r2) | ((g2 > 255 ? 255 : g2) << 8)
+                        | ((b2 > 255 ? 255 : b2) << 16) | ((u32)oa << 24);
                 }
             }
             memcpy(d, &out, 4);

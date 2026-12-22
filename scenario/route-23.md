@@ -1,44 +1,44 @@
 # Route 23
 
-[Parcours de la Ligue](route-victoire.md) · [Plan original](../maps/plans/route-23.json) · [Contrôles](../mods/kanto/route23.lua) · [Référence anglaise](cartes/Route23.md)
+[Ligue course](victory-road.md) · [Original plan](../maps/plans/route-23.json) · [Checks](../mods/kanto/route23.lua) · [English reference](maps/Route23.md)
 
-## Plan et raccords
+## Plan and connections
 
-La zone 750 utilise les blocs 1480 à 1482, avec une origine en (0,32) dans la matrice 577. Les coordonnées ci-dessous sont locales. Les scripts ajoutent 32 à Z pour les gardes et les interactions. Le sentier suit un défilé à deux niveaux de falaises. Sept clôtures traversent le défilé. Deux îlots rocheux encadrent la traversée. Une crête sépare les deux accès à la grotte. Les seuls passages entre les deux secteurs passent par la Route Victoire.
+Zone 750 uses blocks 1480 to 1482 with an origin in (0.32) in matrix 577. The coordinates below are local. The scripts add 32 to Z for guards and interactions. The trail follows a parade at two levels of cliffs. Seven fences cross the parade. Two rocky islets frame the crossing. A ridge separates the two accesses to the cave. The only passages between the two sectors pass through the Victory Road.
 
-| Indice | Case | Destination | Retour dans la zone 750 |
+| Index | Box | Destination | Return to Field 750 |
 | --- | --- | --- | --- |
-| 0 | (16,91) | Poste 749, passage 1 | (16,90) |
-| 1 | (16,22) | RDC 751, sortie 0 | (16,23) |
-| 2 | (10,8) | Premier étage 752, sortie 0 | (10,9) |
-| À pied | (20,0) | [Plateau Indigo](plateau-indigo.md) 754, bord sud (20,31) | (20,0) |
+| 0 | (16,91) | Item 749, passage 1 | (16,90) |
+| 1 | (16,22) | 1F 751, exit 0 | (16,23) |
+| 2 | (10,8) | First floor 752, exit 0 | (10,9) |
+| On foot | (20,0) | [Indigo Plateau](indigo-plateau.md) 754, south edge (20.31) | (20,0) |
 
-Le panneau en (14,24) rappelle Force. Le passage en (20,3) mène au plateau. La clôture en (21,3) indique la direction de la Ligue. Le départ de prévisualisation Kenon est en (10,9) pour valider la partie isolée. Depuis Jadielle, le joueur arrive par le poste.
+The panel in (14.24) recalls Strength. The passage in (20.3) leads to the plateau. The fence in (21.3) indicates the direction of the League. The pre-view start Kenon is in (10.9) to validate the isolated game. From Viridian City, the player arrives by post.
 
-## Contrôles et sauvegarde
+## Controls and backup
 
-Le poste 749 contrôle Roche. Les gardes natifs de Noir (sprite 72, déjà utilisé aux postes de Safrania) alternent entre les colonnes 15 et 17. Les scripts emploient des dialogues anglais originaux.
+Station 749 controls Roche. Black's native guards (Sprite 72, already used at Saffron City stations) alternate between columns 15 and 17. The scripts use original English dialogues.
 
-| Badge | Indice natif | Z du garde et du déclencheur en X = 16 |
+| Badge | Native index | Z of the guard and trigger in X = 16 |
 | --- | --- | --- |
 | Cascade | 1 | 85 |
-| Foudre | 2 | 77 |
-| Prisme | 3 | 69 |
-| Âme | 4 | 61 |
+| Lightning | 2 | 77 |
+| Prism | 3 | 69 |
+| Soul | 4 | 61 |
 | Marais | 5 | 44 |
-| Volcan | 6 | 36 |
-| Terre | 7 | 28 |
+| Volcano | 6 | 36 |
+| Earth | 7 | 28 |
 
-- La case (16,Z−1) reste bloquée tant que le garde ne valide pas le badge. Le refus automatique ramène le joueur en (16,Z+1). Parler directement au garde permet aussi de présenter le badge.
-- Les sept booléens Q1 `route23Pass1` à `route23Pass7` sont absents des anciennes sauvegardes. Une réussite les active séparément. Chaque entrée réapplique les collisions en vérifiant aussi les badges natifs. Le retour ne relance aucun contrôle validé.
-- Les deux contrôles proches de l’eau se font à terre. Le contrôle Âme précède la berge car Surf nécessite ce badge. Le moteur gère l’embarquement, le trajet et le débarquement entre les lignes 57 et 47. Le filtre de [capacités](../mods/kanto/field_moves.lua) couvre les zones 428 à 765 et exige aussi un Pokémon connaissant Surf.
-- [Route Victoire](../mods/kanto/victory.lua) réinitialise ses énigmes lors de la sortie de la grotte. Aucun objet du jeu ne change.
+- The tile (16,Z−1) remains blocked as long as the guard does not validate the badge. Automatic refusal brings the player back in (16,Z+1). Talking directly to the guard also allows to present the badge.
+- The seven Q1 `route23Pass1` to `route23Pass7` Booleans are missing from the old saves. A success activates them separately. Each entry reapplies collisions by also checking native badges. The return does not restart any validated controls.
+- The two close water checks are carried out on land. Soul control precedes the bank because Surf requires this badge. The engine manages boarding, travel and disembarkation between lines 57 and 47. The [capacity](../mods/kanto/field_moves.lua) filter covers areas 428 to 765 and also requires a Pokémon who knows Surf.
+- [Victory Road](../mods/kanto/victory.lua) resets its puzzles when the cave exits. No object in the game changes.
 
-## Sources et vérifications
+## Sources and verifications
 
-Révisions locales conformes à [progression](progression.md). Dans pokered, voir `scripts/Route23.asm` (Route23DefaultScript, Route23GuardsYCoords, Route23SetVictoryRoadBoulders), `data/maps/objects/Route23.asm` et `text/Route23.asm` (_Route23YouDontHaveTheBadgeYetText, _Route23OhThatIsTheBadgeText, _Route23GoRightAheadText, _Route23VictoryRoadGateSignText). Le fichier `data/maps/Route23/map.json` de pokefirered sert au relevé des accès. Le tracé, les distances et les dialogues sont propres à ce mod.
+Local revisions conforming to [growth](walkthrough.md). In pokered, see `scripts/Route23.asm` (Route23DefaultScript, Route23GuardsYCoords, Route23SetVictoryRoadBoulders), `data/maps/objects/Route23.asm` and `text/Route23.asm` (_Route23YouDontHaveTheBadgeYetText, _Route23OhThatIsTheBadgesText, _Rute23GoRightAheadText, _Ruute23VictoryRoadGateSignText). Pokefirered's `data/maps/Route23/map.json` file is used to record accesses.
 
-- `lua mods/kanto/tests/route23.lua` simule les refus, la validation, la sauvegarde, le rechargement, le retour et les conditions de Surf. Les 40 scripts Lua passent, y compris parcel.
-- `python3 -m unittest maps/test_route23.py` vérifie la séparation des secteurs, les sept fermetures et le passage obligatoire sur l’eau. Kenon a validé, compilé et synchronisé les plans.
-- Eidos a montré les sept refus, le dialogue de côté avec retour à la pose, le parcours du poste au RDC, Surf dans les deux sens, le retour au poste, les deux portes de la grotte dans les deux sens et, en vague 11, la traversée nord dans les deux sens. La sauvegarde sur disque reste non vérifiée dans Eidos.
-- [Intégrale](../build-atlas/vague10/route23/Route-23-integrale.mp4) de 153,1 s et [extrait](../build-atlas/vague10/route23/Route-23.mp4) de 67,4 s. Captures muettes à 10 images/s, sans accélération, décodées par FFmpeg. Les scènes utilisent une copie de sauvegarde avec introduction terminée, CS03 et un Pokémon de test connaissant Surf. Les refus utilisent des badges incomplets. Le trajet complet commence au nord du poste avec les huit badges. Le retour sud utilise les sept validations préactivées. Les variantes et les deux côtés de la grotte démarrent à des positions préparées. La traversée intérieure relève du lot Route Victoire.
+- `lua mods/kanto/tests/route23.lua` simulates refusals, validation, backup, reloading, return and conditions of Surf. The 40 Lua scripts pass, including parl.
+- `python3 -m unittest maps/tests/test_route23.py` verifies the separation of the sectors, the seven closures and the mandatory passage on the water. Kenon validated, compiled and synchronized the plans.
+- Eidos showed the seven refusals, the side dialogue with the back to the pose, the path from the post to the 1F, Surf in both directions, the return to the post, the two doors of the cave in both directions and, in wave 11, the north crossing in both directions. The disk backup remains unverified in Eidos.
+- [Comprehensive](../build-atlas/vague10/route23/Route-23-integrale.mp4) of 153.1 s and [extract](../build-atlas/vague10/route23/Route-23.mp4) of 67.4 s. Mutilated captures at 10 images/s, without acceleration, decoded by FFmpeg. The scenes use a backup copy with completed introduction, HM03 and a test Pokémon knowing Surf. Refusals use incomplete badges. The entire journey starts north of the post with the eight badges. South return uses the seven pre-activated validations. The variants and both sides of the cave start at prepared positions. The interior crossing falls under the Victory Road lot.

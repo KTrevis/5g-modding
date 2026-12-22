@@ -2,8 +2,8 @@
 """aletheiagen.py -- the game bytes some src/game files include.
 
 A few src/game files lay out data words inside their code (crt0.c's
-microcode, sha1.c's round constants, a vertex table in ov119, the DSi key
-block) and take them from `build/gen/<name>.inc` under the aletheia
+microcode, sha1.c's round constants, a vertex table in ov119) and take
+them from `build/gen/<name>.inc` under the aletheia
 checkout, which aletheia's tools/gendata.py writes from the player's own
 extracted ROM (the bytes never go into a repository).  The port runs the
 same generator before it compiles src/game, with the regions read from the
@@ -34,8 +34,10 @@ def main():
     import match      # aletheia's
     import gendata    # aletheia's
     out_dir = os.path.join(root, "build", "gen")
+    # Eidos removes this DSi-only asm body and supplies sdk/asm/data_0272EB9C.c.
+    # A NITRO build therefore needs no TWL region in the user's extraction.
     todo = [n for n in sorted(gendata.SPECS)
-            if not os.path.exists(os.path.join(out_dir, n + ".inc"))]
+            if n != "twl_0272EB9C" and not os.path.exists(os.path.join(out_dir, n + ".inc"))]
     if not todo:
         return
     with open(os.path.join(root, "layout", "layout.json"), encoding="utf-8") as fh:

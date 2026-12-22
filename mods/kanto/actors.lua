@@ -48,7 +48,10 @@ function actors.onTalk(npc, talk, when, actor)
     end, when)
 end
 
-local fixed = {[108] = true, [110] = true, [181] = true, [196] = true, [206] = true} -- Cut tree, item ball, barrier, bicycle, boulder
+local fixed = {
+    [108] = true, [110] = true, [181] = true, [196] = true, [206] = true, -- scenery
+    [123] = true, [4240] = true, -- Snorlax turns only when the flute wakes it.
+}
 
 function actors.place(spec)
     if spec.behavior and spec.behavior ~= "still" then

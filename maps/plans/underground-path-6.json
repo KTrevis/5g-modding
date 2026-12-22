@@ -1,0 +1,25 @@
+{
+  "zone": 702,
+  "chunks": [1305],
+  "name": "Underground Path – Route 6",
+  "spawn": [6, 9],
+  "room": {
+    "bounds": [2, 3, 9, 8],
+    "floor": "km244_044",
+    "wall": "km217_043",
+    "rug": [5, 6, 3, 4],
+    "carpet": "km026_080"
+  },
+  "warps": [
+    {"at": [5, 10], "width": 3, "kind": "exit", "to": [515, 1]},
+    {"at": [4, 4], "kind": "down", "to": [701, 1]}
+  ],
+  "props": [
+    {"model": 32769, "passable": true, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1]},
+    {"model": 32772, "at": [4, 4.5], "bounds": [3, 4, 2, 1], "rotation": 180},
+    {"model": 32775, "at": [6, 3], "bounds": [5, 3, 2, 1]},
+    {"model": 32782, "at": [10.5, 3.5], "bounds": [10, 3, 1, 1]},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32782, "at": [10.5, 9.5], "bounds": [10, 9, 1, 1]}
+  ]
+}

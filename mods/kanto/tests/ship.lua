@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/ship.lua
+-- From the repository root, run lua mods/kanto/tests/ship.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
 local hooks, entries, actors, state, bag, blocked = {}, {}, {}, {}, {}, {}
@@ -7,6 +7,7 @@ local tick, interact, battle
 local outcome, whiteouts, rewards, duels, messages = 0, 0, 0, 0, 0
 local shipX, shipZ, moves, camera = 138, 318.65, 0, false
 local expected
+local soundtrack, music, busy, returnTicks = {}, 1018, 0, 0
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -65,17 +66,44 @@ Mod = {
             rewards = rewards + 1
             return true
         end,
+        FieldMusic = function() return music end,
+        ChangeMusic = function(id, fadeOut, fadeIn)
+            assert(blocked[138] and not state.shipLeft and fadeIn > 0 and fadeOut > 0)
+            assert(busy == 0)
+            soundtrack[#soundtrack + 1] = id
+            if id == 1013 then busy = 2 end
+            music = id
+            return true
+        end,
+        MusicBusy = function()
+            if busy == 0 then return false end
+            busy = busy - 1
+            return true
+        end,
         FocusCamera = function(x, z, frames)
-            assert(zone == 650 and x == 138 and frames > 0)
+            assert(zone == 650 and frames > 0)
+            if z == 318 then
+                assert(x == 138 and not camera)
+            elseif z == 320 then
+                assert(x == 137 and camera == 318 and moves == 47)
+            else
+                assert(x == 138 and z == 313 and camera == 320 and moves == 330)
+                returnTicks = frames * 2
+            end
             camera = z
             return true
         end,
-        FollowPlayer = function() camera = false end,
+        GetCameraTarget = function()
+            returnTicks = returnTicks - 1
+            return {remaining = returnTicks}
+        end,
+        FollowPlayer = function() assert(returnTicks == 0) camera = false end,
         MoveProp = function(x, z, tx, tz)
             assert(zone == 650 and x == shipX and z == shipZ)
             if tx ~= 0 then
-                assert(camera == 318 and pos.z == 313 and tx < x and tz > z and not state.shipLeft)
+                assert(camera == (moves < 47 and 318 or 320) and pos.z == 313 and tx < x and tz > z and not state.shipLeft)
                 moves = moves + 1
+                if moves == 330 then assert(tx == 118 and math.abs(tz - 322.15) < 0.001) end
             end
             shipX, shipZ = tx, tz
             return true
@@ -265,7 +293,9 @@ Q.player.walkTo = function(self, x, z)
 end
 enter(650, 651)
 assert(state.shipLeft and blocked[138] and pos.z == 313 and moves == 330 and not camera)
+assert(table.concat(soundtrack, ",") == "1013,1018" and music == 1018)
 Q.player.walkTo, state.shipLeft, moves = walk, nil, 0
+music = nil -- A missing field track must not block departure or start an unrestorable theme.
 pos = {x = 138, z = 314}
 enter(650, 651)
 assert(pos.x == 138 and pos.z == 296 and blocked[138] and state.shipLeft and not camera and moves == 330 and shipZ == 64)
@@ -279,4 +309,5 @@ enter(650, 545)
 assert(blocked[138] and shipZ == 64)
 enter(650, 828)
 assert(blocked[138] and shipZ == 64 and moves == 330)
+assert(#soundtrack == 2)
 print("Ship ticket, rival, captain and departure OK")

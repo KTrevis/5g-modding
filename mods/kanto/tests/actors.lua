@@ -52,7 +52,7 @@ actors.onTalk(npc, function(a) a.valid = false end, nil, actor)
 npc.talk()
 assert(turns == 1)
 actor.valid = true
-for _, sprite in ipairs({108, 110, 181, 196, 206}) do
+for _, sprite in ipairs({108, 110, 123, 181, 196, 206, 4240}) do
     actor.dir, turns = 0, 0
     actors.place {zone = sprite, sprite = sprite, id = "fixed", talk = function(a) assert(a == actor) end}
     enter()

@@ -1,0 +1,545 @@
+{
+  "zone": 455,
+  "music": 2090,
+  "chunks": [
+    688,
+    689,
+    690,
+    691
+  ],
+  "name": "Mt. Moon - 1F",
+  "spawn": [
+    26,
+    49
+  ],
+  "warps": [
+    {
+      "at": [
+        26,
+        50
+      ],
+      "kind": "exit",
+      "to": [
+        452,
+        1
+      ]
+    },
+    {
+      "at": [
+        13,
+        18
+      ],
+      "kind": "ladder",
+      "to": [
+        456,
+        0
+      ]
+    },
+    {
+      "at": [
+        27,
+        26
+      ],
+      "kind": "ladder",
+      "to": [
+        456,
+        2
+      ]
+    },
+    {
+      "at": [
+        39,
+        28
+      ],
+      "kind": "ladder",
+      "to": [
+        456,
+        4
+      ]
+    }
+  ],
+  "props": [
+    {
+      "model": 32791,
+      "at": [
+        19.5,
+        14.5
+      ],
+      "bounds": [
+        19,
+        14,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        20.5,
+        14.5
+      ],
+      "bounds": [
+        20,
+        14,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        20.5,
+        15.5
+      ],
+      "bounds": [
+        20,
+        15,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        25.5,
+        17.5
+      ],
+      "bounds": [
+        25,
+        17,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        24.5,
+        19.5
+      ],
+      "bounds": [
+        24,
+        19,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        49.5,
+        19.5
+      ],
+      "bounds": [
+        49,
+        19,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        48.5,
+        20.5
+      ],
+      "bounds": [
+        48,
+        20,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        49.5,
+        20.5
+      ],
+      "bounds": [
+        49,
+        20,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        50.5,
+        20.5
+      ],
+      "bounds": [
+        50,
+        20,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        51.5,
+        20.5
+      ],
+      "bounds": [
+        51,
+        20,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        49.5,
+        21.5
+      ],
+      "bounds": [
+        49,
+        21,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        50.5,
+        21.5
+      ],
+      "bounds": [
+        50,
+        21,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        31.5,
+        25.5
+      ],
+      "bounds": [
+        31,
+        25,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        32.5,
+        25.5
+      ],
+      "bounds": [
+        32,
+        25,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        31.5,
+        26.5
+      ],
+      "bounds": [
+        31,
+        26,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        31.5,
+        27.5
+      ],
+      "bounds": [
+        31,
+        27,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        38.5,
+        25.5
+      ],
+      "bounds": [
+        38,
+        25,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        39.5,
+        25.5
+      ],
+      "bounds": [
+        39,
+        25,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        40.5,
+        25.5
+      ],
+      "bounds": [
+        40,
+        25,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        41.5,
+        25.5
+      ],
+      "bounds": [
+        41,
+        25,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        14.5,
+        34.5
+      ],
+      "bounds": [
+        14,
+        34,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        15.5,
+        34.5
+      ],
+      "bounds": [
+        15,
+        34,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        15.5,
+        35.5
+      ],
+      "bounds": [
+        15,
+        35,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        22.5,
+        43.5
+      ],
+      "bounds": [
+        22,
+        43,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        23.5,
+        43.5
+      ],
+      "bounds": [
+        23,
+        43,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        32.5,
+        44.5
+      ],
+      "bounds": [
+        32,
+        44,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        32.5,
+        45.5
+      ],
+      "bounds": [
+        32,
+        45,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        33.5,
+        45.5
+      ],
+      "bounds": [
+        33,
+        45,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        32.5,
+        46.5
+      ],
+      "bounds": [
+        32,
+        46,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        33.5,
+        46.5
+      ],
+      "bounds": [
+        33,
+        46,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 32791,
+      "at": [
+        32.5,
+        47.5
+      ],
+      "bounds": [
+        32,
+        47,
+        1,
+        1
+      ]
+    },
+    {
+      "model": 153,
+      "at": [
+        27.5,
+        38.5
+      ],
+      "bounds": [
+        27,
+        38,
+        1,
+        1
+      ]
+    }
+  ],
+  "rows": [
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km001_017", "ladder_down", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "ladder_down", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "ladder_down", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_007", "km001_007", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_007", "km001_007", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km000_065", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km001_017", "km000_065", "km000_065", "km000_065", "km000_065", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "km222_042", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"],
+    ["cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall", "cave_wall"]
+  ]
+}

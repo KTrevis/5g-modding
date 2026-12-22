@@ -200,6 +200,74 @@ impl Mesh {
         &mut faces.last_mut().unwrap().1
     }
 
+    // Use the Hall of Fame sheet's enamel, brass and turquoise swatches.
+    pub(super) fn binoculars(&mut self, x: f32, z: f32) {
+        let mut stand = Monument {
+            faces: self.0.entry(btx::OPTICS.into()).or_default(),
+            center: [x, z],
+        };
+        stand.band(0., 0.09, 0.41, [1, 0, 3]);
+        stand.tier(
+            [0., 0.09, 0., 0.34, 0.34],
+            [0., 0.24, 0., 0.19, 0.19],
+            [8, 2, 4],
+        );
+        stand.band(0.24, 0.76, 0.11, [8, 1, 3]);
+        stand.band(0.9, 0.1, 0.16, [14, 12, 15]);
+        stand.tier(
+            [0., 1., 0., 0.12, 0.12],
+            [0., 1.24, 0., 0.56, 0.16],
+            [3, 1, 8],
+        );
+        for dx in [-0.32, 0.32] {
+            // Octagonal barrels taper toward the eyepieces on the south side.
+            let ring = |depth: f32, radius: f32| {
+                [
+                    (-0.4, 1.),
+                    (0.4, 1.),
+                    (1., 0.4),
+                    (1., -0.4),
+                    (0.4, -1.),
+                    (-0.4, -1.),
+                    (-1., -0.4),
+                    (-1., 0.4),
+                ]
+                .map(|(a, b)| {
+                    [
+                        x + dx + a * radius,
+                        1.42 + b * radius - depth * 0.15,
+                        z + depth,
+                    ]
+                })
+            };
+            let mut prev = ring(-0.42, 0.32);
+            for (depth, radius, colors) in [
+                (-0.31, 0.32, [14, 13, 12]),
+                (0.12, 0.29, [5, 8, 2]),
+                (0.23, 0.21, [3, 2, 1]),
+                (0.39, 0.21, [2, 1, 0]),
+                (0.40, 0.14, [0, 0, 0]),
+                (0.41, 0.07, [11, 10, 9]),
+                (0.42, 0., [10, 9, 8]),
+            ] {
+                let next = ring(depth, radius);
+                for i in 0..8 {
+                    let j = (i + 1) % 8;
+                    let c = colors[match i {
+                        0 | 7 => 0,
+                        1 | 2 | 6 => 1,
+                        _ => 2,
+                    }];
+                    let uv = [50. + 4. * (c % 4) as f32, 50. + 4. * (c / 4) as f32];
+                    stand
+                        .faces
+                        .push(([prev[i], next[i], next[j], prev[j]], [uv; 4]));
+                }
+                prev = next;
+            }
+        }
+    }
+
     pub(super) fn league_gate(&mut self, id: &str, x: f32, z: f32) {
         let colour = match id {
             "km_lg_ice" => 10,

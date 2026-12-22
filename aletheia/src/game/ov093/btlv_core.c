@@ -234,6 +234,9 @@
  *   BTLV_SCD_PollCounterTouch   0x0689B790  thumb  ov095
  *   BTLV_CORE_GetTaskWork 0x021E9100 thumb ov093
  */
+#ifdef EIDOS_FIELD_SCENES
+#include "bw_safari.h"
+#endif
 #include "../version.h"
 #include "btlv_core_types.h"
 /* The original caller passes the item page as a second argument that the definition does not take. */
@@ -707,6 +710,16 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
         break;
     case 2:
         if (BTLV_SCU_RunProc(core->sceneUnit)) {
+#ifdef EIDOS_FIELD_SCENES
+            if (bw_encounter.instructor) {
+                /* Skip the partner, moves and scripted Bag. The demo owns its ball. */
+                BTLV_SCD_CloseInput(core->auxView);
+                demo->timer = 100;
+                bw_encounter.reaction = 1;
+                *state = 21;
+                break;
+            }
+#endif
             struct BtlvMessage msg;
             struct BtlPokeParam *pokeParam = BTLV_CORE_GetPokeParamAtViewPos(core, 0);
             BTLV_SCU_InitMessage(&msg, 1, 0x45);
@@ -823,6 +836,9 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
         if (!BTLV_EFFECT_IsBusy()) {
             struct BtlvMessage msg;
             struct BtlPokeParam *pokeParam = BTLV_CORE_GetPokeParamAtViewPos(core, 1);
+#ifdef EIDOS_FIELD_SCENES
+            if (bw_encounter.instructor) bw_encounter.reaction = 0;
+#endif
             BTLV_SCU_InitMessage(&msg, 1, 0x41);
             BTLV_SCU_AppendMessageArg(&msg, BTL_POKEPARAM_GetPokeId(pokeParam));
             BTLV_CORE_BuildAndPrintMessage(core, &msg);
@@ -844,6 +860,20 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
             (*state)++;
         }
         break;
+#ifdef EIDOS_FIELD_SCENES
+    case 21: {
+        extern void *ov094_BTLV_EFFECT_GetMcss(void);
+        extern int ov094_BTLV_MCSS_SetAnimIndexIfValid(void *, int, int);
+        if (--demo->timer == SAFARI_RELEASE_FRAME)
+            ov094_BTLV_MCSS_SetAnimIndexIfValid(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, 1);
+        if (!demo->timer) {
+            bw_encounter.reaction = 2;
+            BTLV_EFFECT_StartBallThrowEffect(1, 4, 3, 1, 0);
+            *state = 17;
+        }
+        break;
+    }
+#endif
     case 20:
         return 1;
     }

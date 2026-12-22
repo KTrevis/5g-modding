@@ -1,25 +1,25 @@
-# Sprites HGSS fournis pour Kanto
+# Sprites HGSS provided for Kanto
 
-Les fichiers de cette bibliothèque proviennent de l’archive `hgss-terrain-combat.zip` fournie par l’utilisateur. Ils conservent leurs noms, leurs palettes et leurs dimensions. Le jeu ne les charge pas automatiquement.
+The files in this library come from the archive `hgss-terrain-combat.zip` provided by the user. The filenames are in English. The original palettes and dimensions are unchanged. The game does not automatically load them.
 
-| Usage | Catalogue | Format | Extraction |
+| Use | Catalogue | Format | Extraction |
 | --- | --- | --- | --- |
-| Terrain | [Galerie locale](terrain/index.html) · [Aperçu](terrain/apercu.png) · [Index CSV](terrain/index.csv) | 80 PNG de 96 × 128 px, 12 poses de 32 × 32 px par fichier | [Dragoon](terrain/LISEZ-MOI.txt) |
-| Combat | [Index CSV](combat/index.csv) | 193 PNG de 80 × 80 px, variantes et poses inutilisées comprises | [MufasaKong](combat/LISEZ-MOI.txt) |
+| Overworld | [Local Gallery](overworld/index.html) · [Overview](overworld/preview.png) · [CSV Index](overworld/index.csv) | 80 PNG 96 × 128 px, 12 frames of 32 × 32 px per file | [Dragoon](overworld/README.txt) |
+| Battle | [CSV Index](battle/index.csv) | 193 PNG of 80 × 80 px, including unused variants and poses | [MufasaKong](battle/README.txt) |
 
-Les chemins des CSV partent du dossier de chaque index. Les crédits sont facultatifs selon les notices fournies. Dragoon souhaite être crédité. Les autres conditions de redistribution ne sont pas précisées.
+The paths of the CSV are from the folder of each index. Credits are optional according to the records provided. Dragoon wishes to be credited. Other redistribution conditions are not specified.
 
-## Personnages de Céladopole et sbires
+## Characters of Celadon City and Grunts
 
-| Personnage | Terrain | Combat de face |
+| Character | Overworld | Face combat |
 | --- | --- | --- |
-| Sbire Rocket homme | [55](terrain/sprites/55-rocket-homme.png) | [Portrait](combat/team-rocket/rocket-homme.png) |
-| Sbire Rocket femme | [54](terrain/sprites/54-rocket-femme.png) | [Portrait](combat/team-rocket/rocket-femme.png) |
-| Erika | [46](terrain/sprites/46-erika.png) | [Pose 1](combat/kanto/erika-1.png) · [2](combat/kanto/erika-2.png) · [3](combat/kanto/erika-3.png) |
-| Giovanni | [75](terrain/sprites/75-giovanni.png) | [Pose 1](combat/team-rocket/giovanni-1.png) · [2](combat/team-rocket/giovanni-2.png) · [3](combat/team-rocket/giovanni-3.png) |
+| Grunt Rocket man | [55](overworld/sprites/55-rocket-male.png) | [Portrait](battle/team-rocket/rocket-male.png) |
+| Grunt Rocket woman | [54](overworld/sprites/54-rocket-female.png) | [Portrait](battle/team-rocket/rocket-female.png) |
+| Erika | [46](overworld/sprites/46-erika.png) | [Sets 1](battle/kanto/erika-1.png) · [2](battle/kanto/erika-2.png) · [3](battle/kanto/erika-3.png) |
+| Giovanni | [75](overworld/sprites/75-giovanni.png) | [Sets 1](battle/team-rocket/giovanni-1.png) · [2](battle/team-rocket/giovanni-2.png) · [3](battle/team-rocket/giovanni-3.png) |
 
-## Intégration dans le mod
+## Integration into mod
 
-- Conserver les originaux ici. Pour un PNJ, copier la planche choisie dans [les plans](../../../maps/plans/) et suivre le [guide terrain](../compat-terrain.md). Pour un personnage placé par Lua, utiliser `actor_sheets`.
-- Les numéros des fichiers désignent les positions sur la planche. Par exemple, Erika porte le numéro 46 dans cette galerie et le code 142 dans le mod. Certains noms de fichiers sont descriptifs.
-- Pour les combats, consulter le [guide des portraits](../compat-combat.md). Les suffixes 1 à 3 suivent les poses de gauche à droite. Les bandeaux VS utilisent des ressources distinctes.
+- Keep the originals here. For an NPC, copy the chosen board in [plans](../../../maps/plans/) and follow [field guide](../compat-overworld.md). For a character placed by Lua, use `actor_sheets`.
+- File numbers refer to the positions on the board. For example, Erika has number 46 in this gallery and code 142 in the mod. Some file names are descriptive.
+- For fighting, see [portrait guide](../compat-battle.md). Suffixes 1 to 3 follow the left to right poses. VS bands use separate resources.

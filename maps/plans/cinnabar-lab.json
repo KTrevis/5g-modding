@@ -1,0 +1,20 @@
+{
+  "zone": 729,
+  "chunks": [1378],
+  "name": "Cinnabar Island Lab",
+  "spawn": [7, 11],
+  "room": {"bounds": [1, 2, 20, 11], "floor": "km264_040", "wall": "km217_043"},
+  "warps": [
+    {"at": [6, 12], "width": 3, "kind": "exit", "to": [726, 2]},
+    {"at": [5, 2], "kind": "up", "to": [730, 0]},
+    {"at": [11, 2], "kind": "up", "to": [731, 0]},
+    {"at": [17, 2], "kind": "up", "to": [732, 0]}
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 12.5], "bounds": [6, 12, 3, 1], "passable": true},
+    {"model": 32768, "at": [1.6, 1.9], "bounds": [1, 2, 1, 1]},
+    {"model": 32771, "at": [6, 2.5], "bounds": [5, 2, 2, 1], "rotation": 180},
+    {"model": 32771, "at": [12, 2.5], "bounds": [11, 2, 2, 1], "rotation": 180},
+    {"model": 32771, "at": [18, 2.5], "bounds": [17, 2, 2, 1], "rotation": 180}
+  ]
+}

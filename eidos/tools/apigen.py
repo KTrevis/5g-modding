@@ -730,7 +730,7 @@ def lua_bindings(events, enums, state, services):
         '---@class EidosPokemon',
         '---@field Name fun(self:EidosPokemon):string? Current party name in UTF-8. Nil for invalid, boxed or battle references.',
         '---@field Rename fun(self:EidosPokemon, text:string):boolean Idle field only. Original trainer, no egg. Accepts 1..10 game characters.',
-        '---@field Trade fun(self:EidosPokemon, offer:EidosTradeOffer):boolean Idle field only. No egg or held item. On success reacquire the party slot.',
+        '---@field Trade fun(self:EidosPokemon, offer:EidosTradeOffer):boolean Starts the native exchange. Quest scenes wait for its completion. Reacquire the party slot afterward.',
     ])
     for name, _ in enums:
         if name.startswith('BW_MON_FIELD_'):

@@ -1,38 +1,46 @@
-# Vers Parmanie · Routes 12 à 18
+# To Fuchsia City · Roads 12 to 18
 
-## Deux Ronflex indépendants
+## Two independent Snorlaxes
 
-La Poké Flûte obtenue chez M. Fuji sert sur les deux routes. Dans `engine/items/item_effects.asm`, `ItemUsePokeFlute` sélectionne le Ronflex voisin. Chaque route possède ses propres états.
+The Poké Flute obtained from Mr. Fuji serves on both roads. In `engine/items/item_effects.asm`, `ItemUsePokeFlute` selects the nearby Snorlax. Each road has its own state.
 
-| Route | Demande de combat | Rencontre terminée | Texte anglais |
+| Road | Request for combat | Meeting completed | English text |
 | --- | --- | --- | --- |
-| 12 | `EVENT_FIGHT_ROUTE12_SNORLAX` | `EVENT_BEAT_ROUTE12_SNORLAX` | `text/Route12.asm` → [`_Route12SnorlaxWokeUpText`](cartes/Route12.md#route12snorlaxwokeuptext) |
-| 16 | `EVENT_FIGHT_ROUTE16_SNORLAX` | `EVENT_BEAT_ROUTE16_SNORLAX` | `text/Route16.asm` → [`_Route16SnorlaxWokeUpText`](cartes/Route16.md#route16snorlaxwokeuptext) |
+| 12 | `EVENT_FIGHT_ROUTE12_SNORLAX` | `EVENT_BEAT_ROUTE12_SNORLAX` | `text/Route12.asm` → [`_Route12SnorlaxWokeUpText`](maps/Route12.md#route12snorlaxwokeuptext) |
+| 16 | `EVENT_FIGHT_ROUTE16_SNORLAX` | `EVENT_BEAT_ROUTE16_SNORLAX` | `text/Route16.asm` → [`_Route16SnorlaxWokeUpText`](maps/Route16.md#route16snorlaxwokeuptext) |
 
-Dans `scripts/Route12.asm` et `scripts/Route16.asm`, le script masque le sprite avant le combat de niveau 30. Le retour après capture évite le message de départ. Le chemin de défaite réinitialise le script avant de poser l'état de fin. Vérifier séparément la visibilité du sprite après défaite et après fuite.
+In `scripts/Route12.asm` and `scripts/Route16.asm`, the script hides the sprite before level 30 combat. The return after capture avoids the starting message. The defeat path resets the script before setting the end state. Separately check the visibility of the sprite after defeat and after leakage.
 
-### Huitième vague dans Eidos
+### Eighth wave in Eidos
 
-- [Réveil](../mods/kanto/fuchsia.lua) sur la Route 12 en (268, 258) et sur la Route 16 en (53, 203). Sur le ponton, Ronflex occupe les colonnes 268 et 269 et les rangées 257 et 258. Les quatre cases déclenchent la même interaction et se libèrent ensemble. Sur la Route 16, les buissons limitent le passage à une case. Sans la flûte, sans équipe ou en cas de refus, le passage reste fermé.
-- Une victoire, une capture ou une fuite libère seulement la route concernée. Après une défaite, le retour sur la carte rétablit Ronflex. Les deux états persistent séparément. La flûte reste dans le sac.
-- [Tests Lua](../mods/kanto/tests/fuchsia.lua) des issues et du rechargement. Les captures Eidos montrent les deux victoires dans des parties de test indépendantes.
-- Détails du parcours par les [pontons](pontons.md) ou par la [Piste Cyclable](piste.md).
+- [Awakening](../mods/kanto/fuchsia.lua) on Route 12 in (268, 258) and on Route 16 in (53, 203). On the pontoon, Snorlax occupies columns 268 and 269 and rows 257 and 258. The four tiles trigger the same interaction and are released together. On Route 16, the bushes limit the passage to a tile. Without the flute, without team or in case of refusal, the passage remains closed.
+- On confirmation, the camera focuses on Snorlax during an [original Poké Flute melody](music/poke_flute.py). Snorlax turns toward the player and cries before the level 30 encounter. The script restores the route music for the return from battle.
+- Winning, catching Snorlax or fleeing opens only the current road. After a defeat, the return to the map restores Snorlax. Both states persist separately. The flute remains in the Bag.
+- [Lua tests](../mods/kanto/tests/fuchsia.lua) of the exits and reloading. Eidos captures show the two wins in independent test parts.
+- Details of the course by [pontoons](docks.md) or [Cyclable Track](cycling-road.md).
 
-## Est par les pontons
+## Gatehouse views
 
-- Rejoindre la Route 12 depuis Lavanville ou la Route 11. Le poste propose la CT39 (`scripts/Route12Gate2F.asm`). La maison du pêcheur propose la Méga Canne (`scripts/Route12SuperRodHouse.asm`).
-- Après Ronflex, suivre les pontons puis les Routes 13, 14 et 15 jusqu'à [Parmanie](parmanie.md). Les combats de route sont indépendants du trajet ouest. Voir `scripts/Route13.asm`, `scripts/Route14.asm` et `scripts/Route15.asm`.
-- À l'étage du poste de la Route 15, l'assistant vérifie 50 espèces possédées pour le Multi Exp. `scripts/Route15Gate2F.asm` pose `EVENT_GOT_EXP_ALL` après remise.
+- The [mounted binoculars](../mods/kanto/lookout.lua) show animated illustrations. The player stays on the same tile. Seeing a Pokémon here does not add a Pokédex entry.
+- In gatehouse 523, the [Route 11 binoculars](detour.md) overlook Route 12 and Diglett's Cave. The binoculars in 715 show an angler and Pokémon Tower. The binoculars in 717 show a blue bird and an island.
+- The [Cycling Road](cycling-road.md) binoculars show Celadon Department Store and Cycling Road in 718, then Pallet Town and swimmers in 720.
+- Run `lua mods/kanto/tests/lookout.lua` to check the eleven views, including the two states of Route 12, and the controls for closing the screen.
 
-## Ouest par la Piste Cyclable
+## East by the pontoons
 
-- Depuis Céladopole, distinguer la branche nord accessible avec Coupe et la piste au sud. La maison au nord propose Vol, `EVENT_GOT_HM02` dans `scripts/Route16FlyHouse.asm`. Voir `text/Route16FlyHouse.asm` → [`_Route16FlyHouseBrunetteGirlReceivedHM02Text`](cartes/Route16FlyHouse.md#route16flyhousebrunettegirlreceivedhm02text). Hors combat, Vol requiert le Badge Foudre selon `engine/menus/start_sub_menus.asm`.
-- Libérer le passage de la Route 16. Les postes des Routes 16 et 18 contrôlent la bicyclette avec `Route16Gate1FIsBicycleInBagScript` dans `scripts/Route16Gate1F.asm` et `scripts/Route18Gate1F.asm`. Descendre la Route 17 puis rejoindre Parmanie à l'est. Les combats de la piste figurent dans `scripts/Route17.asm`.
+- Join Route 12 from Lavender Town or Route 11. The post office offers the TM39 (`scripts/Route12Gate2F.asm`). The fisherman's house offers the Mega Canne (`scripts/Route12SuperRodHouse.asm`).
+- After Snorlax, follow the pontoons and then Routes 13, 14 and 15 until [Fuchsia City](fuchsia.md). Road fighting is independent of the western route. See `scripts/Route13.asm`, `scripts/Route14.asm` and `scripts/Route15.asm`.
+- Upstairs of the Highway 15 post, the assistant checks 50 species owned for the Multi Exp. `scripts/Route15Gate2F.asm` laying `EVENT_GOT_EXP_ALL` after distribution.
 
-## Contrôles 5G
+## West by the Cyclable Track
 
-Comparer les [accès de la Route 16](../maps/route-16.md) et le [poste de la Route 18](../maps/route-18.md). Tester chaque trajet en laissant l'autre Ronflex intact. Vérifier les deux sens sans bicyclette, la sortie du mode vélo, l'accès indépendant à Vol et le seuil du Multi Exp à 49 puis 50 espèces.
+- From Celadon City, distinguish the accessible northern branch with Cut and the south runway. The house to the north offers Fly, `EVENT_GOT_HM02` in `scripts/Route16FlyHouse.asm`. See `text/Route16FlyHouse.asm` → [`_Route16FlyHouseBrunetteGirlReceivedHM02Text`](maps/Route16FlyHouse.md#route16flyhousebrunettegirlreceivedhm02text). Without combat, Fly requires the Lightning Badge according to `engine/menus/start_sub_menus.asm`.
+- Free the passage of Route 16. Routes 16 and 18 stations control the bicycle with `Route16Gate1FIsBicycleInBagScript` in `scripts/Route16Gate1F.asm` and `scripts/Route18Gate1F.asm`. Descend Route 17 and then reach Fuchsia City to the east. Runway fighting is in `scripts/Route17.asm`.
 
-## Fiches de référence 1G
+## Gen V checks
 
-[Route12](cartes/Route12.md) · [Route12Gate1F](cartes/Route12Gate1F.md) · [Route12Gate2F](cartes/Route12Gate2F.md) · [Route12SuperRodHouse](cartes/Route12SuperRodHouse.md) · [Route13](cartes/Route13.md) · [Route14](cartes/Route14.md) · [Route15](cartes/Route15.md) · [Route15Gate1F](cartes/Route15Gate1F.md) · [Route15Gate2F](cartes/Route15Gate2F.md) · [Route16](cartes/Route16.md) · [Route16FlyHouse](cartes/Route16FlyHouse.md) · [Route16Gate1F](cartes/Route16Gate1F.md) · [Route16Gate2F](cartes/Route16Gate2F.md) · [Route17](cartes/Route17.md) · [Route18](cartes/Route18.md) · [Route18Gate1F](cartes/Route18Gate1F.md) · [Route18Gate2F](cartes/Route18Gate2F.md)
+Compare the [access to Route 16](../maps/docs/route-16.md) and [Route 18 post](../maps/docs/route-18.md). Test each trip leaving the other Snorlax intact. Check both directions without bicycle, the exit of the bike mode, the independent access to Fly and the threshold of the Multi Exp to 49 and then 50 species.
+
+## Gen I reference sheets
+
+[Route12](maps/Route12.md) · [Route12Gate1F](maps/Route12Gate1F.md) · [Route12Gate2F](maps/Route12Gate2F.md) · [Route12SuperRodHouse](maps/Route12SuperRodHouse.md) · [Route13](maps/Route13.md) · [Route14](maps/Route14.md) · [Route15](maps/Route15.md) · [Route15Gate1F](maps/Route15Gate1F.md) · [Route15Gate2F](maps/Route15Gate2F.md) · [Route16](maps/Route16.md) · [Route16FlyHouse](maps/Route16FlyHouse.md) · [Route16Gate1F](maps/Route16Gate1F.md) · [Route16Gate2F](maps/Route16Gate2F.md) · [Route17](maps/Route17.md) · [Route18](maps/Route18.md) · [Route18Gate1F](maps/Route18Gate1F.md) · [Route18Gate2F](maps/Route18Gate2F.md)

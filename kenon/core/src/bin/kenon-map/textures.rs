@@ -26,14 +26,14 @@ pub fn load(b: &Bridge) -> Result<Atlas> {
     let headers = b.member(Member { arc: 12, index: 0 })?;
     let area = headers
         .get(TEMPLATE * 48 + 2..TEMPLATE * 48 + 4)
-        .ok_or("Zone modèle absente")?;
+        .ok_or("Missing template zone")?;
     let area = u16::from_le_bytes(area.try_into()?);
     let mut atlas = Atlas::new();
     for season in 0..4 {
         let bytes = maprender::ground_textures(b, area, season)?;
         let mut current = Atlas::new();
         for block in g3d::find_tex0(&bytes) {
-            let set = g3d::Tex0::parse(block).ok_or("TEX0 illisible")?;
+            let set = g3d::Tex0::parse(block).ok_or("Cannot read TEX0")?;
             for (i, t) in set.textures.iter().enumerate() {
                 let name = &t.name;
                 if name.is_empty()
@@ -63,7 +63,7 @@ pub fn load(b: &Bridge) -> Result<Atlas> {
         }
     }
     if atlas.is_empty() {
-        return Err("Aucune texture compatible avec les quatre saisons".into());
+        return Err("No texture supports all four seasons".into());
     }
     Ok(atlas)
 }
@@ -73,7 +73,7 @@ pub fn validate(plan: &Plan, atlas: &Atlas) -> Result<()> {
         for id in &road.materials {
             if !atlas.get(id).is_some_and(|s| !s.transparent) {
                 return Err(format!(
-                    "Zone {} : revêtement de boulevard inconnu ou transparent {id}",
+                    "Zone {}: unknown or transparent boulevard surface {id}",
                     plan.zone
                 )
                 .into());
@@ -88,7 +88,7 @@ pub fn validate(plan: &Plan, atlas: &Atlas) -> Result<()> {
             for (x, cell) in row.iter().enumerate() {
                 if let Some(id) = cell.texture() {
                     if !atlas.contains_key(id) {
-                        return Err(format!("Zone {} {field}[{z}][{x}] : texture inconnue {id:?}. Voir kenon-map assets ou kenon-map textures",plan.zone).into());
+                        return Err(format!("Zone {} {field}[{z}][{x}]: unknown texture {id:?}. See kenon-map assets or kenon-map textures",plan.zone).into());
                     }
                 }
             }

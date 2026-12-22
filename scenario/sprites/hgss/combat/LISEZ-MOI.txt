@@ -1,7 +1,0 @@
-Portraits de combat de face · HeartGold / SoulSilver
-Planche fournie par l’utilisateur, « Trainers (Front) », extraction d’origine par MufasaKong. Le crédit est facultatif selon la planche.
-
-PNG de 80 × 80 pixels. La position et les couleurs sont conservées. Seul le fond uni de chaque case est rendu transparent.
-Les suffixes 1, 2 et 3 suivent les poses de gauche à droite. Les variantes et les effets sont conservés, y compris les poses de disparition de Koga.
-Le dossier inutilises correspond à la rubrique UNUSED de la planche. Les groupes numérotés suivent le numéro et la colonne sur la planche.
-Dans l’archive complète, index.csv indique les coordonnées du coin supérieur gauche en pixels, à partir de zéro, et le nombre de pixels visibles.

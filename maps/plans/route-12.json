@@ -1,5 +1,6 @@
 {
   "zone": 524,
+  "music": 2079,
   "surf_channel": [13, 29, 3, 5],
   "actor_sheets": {"123": {"wide_pokemon": 4240}},
   "replace_sprites": [123],

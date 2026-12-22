@@ -1,3 +1,4 @@
+local partnerReward = require("partner_reward")
 local watch = require("trainer_sight")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
@@ -104,6 +105,7 @@ local function partner(x, species, name)
             if not destination then Q.say("Make room in your party or your PC and try again.") return end
             state.dojoGift = species
             actor:Despawn()
+            partnerReward(species, name, 30)
             Q.say(name .. (destination == "box" and " was sent to your PC!" or " joined your team!"))
         end}
 end
@@ -132,7 +134,9 @@ resident(474, "copycat-chansey", 11, 6, 4210, "Chansey: Chaan!")
 resident(475, "copycat-doduo", 5, 6, 4181, "Doduo: Copy! Copy!")
 local room = Q.map(475)
 room:onInteract(4, 3, function() Q.say("Copycat has a list of the dolls she's still missing.") end)
-room:onInteract(6, 3, function() Q.say("A tiny doll is tucked under the covers.") end)
+for x = 6, 7 do
+    room:onInteract(x, 4, function() Q.say("A tiny doll is tucked under the covers.") end)
+end
 actors.onTalk(room:npc(0), function()
     if state.gotTM31 then
         Q.say("Copycat: Stop copying me! Hey, that's my line! Try Mimic in battle.")

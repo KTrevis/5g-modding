@@ -149,10 +149,30 @@ function Mod.Game.SetTileBlocked(x, z, blocked) end
 ---@return boolean queued False if the field is busy, the party is empty or the event is unavailable.
 function Mod.Game.StartGameClear() end
 
+---Renew a full-screen indexed image for one frame. See lua-quests.md for the format.
+---@param width integer
+---@param height integer
+---@param data string
+---@return integer? buttons Held button mask, or nil if unavailable.
+---@return integer x Click column or -1.
+---@return integer y Click row or -1.
+function Mod.Game.PixelScreen(width, height, data) end
+
 ---Play a sound effect on the idle field.
----@param seq integer Loaded sound archive effect ID 1350..2074.
+---@param seq integer Native effect ID 1350..2074 or an appended sequence on players 1..5.
 ---@return boolean requested False when unavailable or invalid.
 function Mod.Game.PlaySound(seq) end
+
+---Queue the native species cry on the game audio thread.
+---@param species integer Positive configured species ID.
+---@return boolean? queued Nil when rejected.
+function Mod.Game.PlayCry(species) end
+
+---One frame over the live single-screen world. Temporarily consumes game input.
+---Coordinates use a centered 384x216 viewport scaled to the window height.
+---@param data string Up to 512 packed rectangles, each "<i2i2I2I2>I3B" (x,y,w,h,RGB,alpha). Empty clears.
+---@return boolean? accepted
+function Mod.Game.FieldOverlay(data) end
 
 ---Read the field track including queued changes. Save it before changing music.
 ---@return integer? seq Nil outside the idle field.
@@ -162,7 +182,7 @@ function Mod.Game.FieldMusic() end
 function Mod.Game.MusicBusy() end
 
 ---Change field music. Does not override a pending transition or a suspended track.
----@param seq integer Existing music sequence ID 1000..1299.
+---@param seq integer Existing music sequence ID (1000..1299 or an appended sequence on player 0).
 ---@param fadeOut? integer Frames 0..65535, default 6.
 ---@param fadeIn? integer Frames 0..65535, default 6.
 ---@return boolean queued False if busy, invalid or unavailable.
@@ -217,7 +237,8 @@ function Mod.Game.TakeStarterChoice() end
 ---@param species integer Positive species ID up to the configured species limit (default 649).
 ---@param level integer Opponent level, 1..100.
 ---@return boolean queued False if above the species limit, busy, unavailable or no party member can battle.
-function Mod.Game.StartWildBattle(species, level) end
+---@param music? integer Native BGM sequence (1000..1299) for this encounter only.
+function Mod.Game.StartWildBattle(species, level, music) end
 
 ---Add an in-memory single-battle record. Cache its ID for this session only.
 ---Set the exact ability ID in battle.trainer_mon. The native party format uses ability slots.
@@ -352,6 +373,11 @@ function Mod.Game.GetMove(id) end
 ---@param id integer
 ---@return {id:integer,pocket:integer}?
 function Mod.Game.GetItem(id) end
+
+---Localized Bag label.
+---@param id integer
+---@return string?
+function Mod.Game.ItemName(id) end
 ---@param text string
 ---@return boolean
 function Mod.Game.ShowMessage(text) end

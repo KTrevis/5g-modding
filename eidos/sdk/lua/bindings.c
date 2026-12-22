@@ -150,6 +150,29 @@ static int access_call(lua_State *L)
         id != LUA_POSITION && id != LUA_PLAYER_NAME)
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
+    case LUA_PLAY_CRY:
+        r.args[0] = checked(L, 1, 16, 0);
+        break;
+    case LUA_FIELD_OVERLAY: {
+        size_t n;
+        bytes = (char *)luaL_checklstring(L, 1, &n);
+        luaL_argcheck(L, n <= 512*12 && n % 12 == 0, 1, "invalid field rectangles");
+        r.args[0] = n;
+        break;
+    }
+    case LUA_PIXEL_SCREEN: {
+        size_t size;
+        bytes = (char *)luaL_checklstring(L, 3, &size);
+        r.args[1] = checked(L, 1, 16, 0);
+        r.args[2] = checked(L, 2, 16, 0);
+        luaL_argcheck(L, lua_screen_valid(size, r.args[1], r.args[2]), 3, "invalid indexed screen");
+        r.args[0] = size;
+        if (!bw_lua_service(b->slot, id, &r, bytes)) return 0;
+        lua_pushinteger(L, r.result);
+        lua_pushinteger(L, r.position[0]);
+        lua_pushinteger(L, r.position[1]);
+        return 3;
+    }
     case LUA_CHANGE_MUSIC:
         r.args[1] = checked(L, 2, 16, 0);
         r.args[2] = checked(L, 3, 16, 0);
@@ -220,7 +243,41 @@ static int access_call(lua_State *L)
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 16, 0);
         break;
+    case LUA_SELECT_PARTY:
+        r.args[0] = checked(L, 1, 1, 0);
+        break;
+    case LUA_CATALOG: {
+        size_t n;
+        const char *stock = luaL_checklstring(L, 1, &n);
+        if (!n || n > 240 || n % 6) return luaL_error(L, "invalid shop stock");
+        memcpy(text, stock, n);
+        r.args[0] = n;
+        bytes = text;
+        break;
+    }
+    case LUA_ITEM_LABEL:
+        bytes = text;
+        r.args[0] = sizeof text;
+        r.args[1] = checked(L, 1, 16, 0);
+        break;
+    case LUA_TUTORIAL:
+    case LUA_GHOST:
+    case LUA_DEX_PAGE:
+        if (id == LUA_TUTORIAL && !lua_isnoneornil(L, 3))
+            r.args[2] = checked(L, 3, 8, 0);
+        else if (id == LUA_GHOST) r.args[2] = lua_toboolean(L, 3);
+        r.args[0] = checked(L, 1, 16, 0);
+        r.args[1] = checked(L, 2, 16, 0);
+        break;
+    case LUA_SAFARI:
+        if (lua_gettop(L)) {
+            for (int i=0; i<4; ++i) r.args[i] = checked(L, i+1, 8, 0);
+        }
+        break;
     case LUA_WILD_BATTLE:
+        if (!lua_isnoneornil(L, 4)) r.args[3] = checked(L, 4, 16, 0);
+        if (!lua_isnoneornil(L, 3)) r.args[2] = checked(L, 3, 8, 0);
+        /* fall through */
     case LUA_GIFT:
     case LUA_PARTY_ADD:
         r.args[0] = checked(L, 1, 16, 0);
@@ -389,7 +446,7 @@ static int access_call(lua_State *L)
         lua_pushnil(L);
         return 1;
     }
-    if (id == LUA_CAVE_DARKNESS || id == LUA_WATER_CURRENT || id == LUA_FIELD_MOVE_CUTIN) {
+    if (id == LUA_FIELD_OVERLAY || id == LUA_PLAY_CRY || id == LUA_CAVE_DARKNESS || id == LUA_WATER_CURRENT || id == LUA_FIELD_MOVE_CUTIN) {
         lua_pushboolean(L, r.result);
         return 1;
     }
@@ -421,7 +478,7 @@ static int access_call(lua_State *L)
             lua_pushinteger(L, units[j]);
             lua_seti(L, -2, j + 1);
         }
-    } else if (id == LUA_PLAYER_NAME) lua_pushlstring(L, text, (size_t)r.result);
+    } else if (id == LUA_PLAYER_NAME || id == LUA_ITEM_LABEL) lua_pushlstring(L, text, (size_t)r.result);
     else lua_pushinteger(L, r.result);
     return 1;
 }
@@ -432,10 +489,13 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"DaycareInfo", LUA_DAYCARE_INFO, -1},
         {"DaycareDeposit", LUA_DAYCARE_DEPOSIT, -1},
         {"DaycareWithdraw", LUA_DAYCARE_WITHDRAW, -1},
+        {"SelectParty", LUA_SELECT_PARTY, -1}, {"Tutorial", LUA_TUTORIAL, -1},
+        {"Catalog", LUA_CATALOG, -1}, {"DexPage", LUA_DEX_PAGE, -1},
+        {"ItemLabel", LUA_ITEM_LABEL, -1}, {"Ghost", LUA_GHOST, -1},
         {"OpenPC", LUA_OPEN_PC, -1},
         {"OpenShop", LUA_OPEN_SHOP, -1},
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
-        {"WildBattle", LUA_WILD_BATTLE, -1},
+        {"WildBattle", LUA_WILD_BATTLE, -1}, {"Safari", LUA_SAFARI, -1},
         {"DefineTrainer", LUA_DEFINE_TRAINER, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
         {"SetWaterCurrent", LUA_WATER_CURRENT, -1},
@@ -446,6 +506,8 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"RegionState", LUA_REGION_STATE, -1},
         {"SetMapRegions", LUA_MAP_REGIONS, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
+        {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
+        {"PixelScreen", LUA_PIXEL_SCREEN, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1}, {"Warp", LUA_WARP, -1},
         {"ItemRemove", LUA_ITEM_REMOVE, -1},

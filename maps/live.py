@@ -34,7 +34,7 @@ def dev_command():
             subprocess.run(["cargo", "build", "--locked", "-p", "kenon", "--no-default-features"],
                            cwd=KENON, check=True)
             return [BIN / "kenon"]
-    sys.exit("Le port 1420 est occupé par une autre application.")
+    sys.exit("Another application is using port 1420.")
 
 
 def digest(path):
@@ -47,7 +47,7 @@ def mod_dir(project):
         return project / "mod"
     name = config.read_text().strip()
     if not name or Path(name).name != name or name == "..":
-        raise ValueError(f"Nom de mod invalide dans {config}")
+        raise ValueError(f"Invalid mod name in {config}")
     return project.parent / "mods" / name
 
 
@@ -77,11 +77,11 @@ def publish(stage, project):
 
     project = project.parent.resolve() / project.name
     if project.is_symlink():
-        raise ValueError(f"Lien symbolique dans le projet : {project}")
+        raise ValueError(f"Symbolic link in project: {project}")
     project.mkdir(exist_ok=True)
     mod = mod_dir(project)
     if mod.resolve() != mod:
-        raise ValueError(f"Lien symbolique dans le projet : {mod}")
+        raise ValueError(f"Symbolic link in project: {mod}")
     mod.mkdir(parents=True, exist_ok=True)
     manifest = (mod if mod.parent != project else project) / marker
 
@@ -92,22 +92,22 @@ def publish(stage, project):
 
     with project_lock(mod):
         if manifest.is_symlink():
-            raise ValueError(f"Lien symbolique dans le projet : {manifest}")
+            raise ValueError(f"Symbolic link in project: {manifest}")
         old = json.loads(manifest.read_text())["files"] if manifest.exists() else {}
         removed = [name for name in old if name.startswith("mod/") and name not in hashes]
         changes = []
         for name in removed:
             if name not in OPTIONAL_PACKS:
-                raise ValueError(f"Plan manquant ou zone modifiée. Publication annulée : {name}")
+                raise ValueError(f"Missing plan or changed zone. Publication canceled: {name}")
             f = Path(name)
             dest = destination(f)
             if dest.resolve() != dest or digest(dest) != old[name]:
-                raise ValueError(f"Conflit avec une modification dans Kenon : {dest}")
+                raise ValueError(f"Conflict with a Kenon edit: {dest}")
             changes.append(f)
         for f in files:
             dest = destination(f)
             if dest.resolve() != dest:
-                raise ValueError(f"Lien symbolique dans le projet : {dest}")
+                raise ValueError(f"Symbolic link in project: {dest}")
             before, after = old.get(str(f)), hashes[str(f)]
             if before == after:
                 continue  # preserve any independent edits made in Kenon
@@ -115,7 +115,7 @@ def publish(stage, project):
             if current == after:
                 continue
             if current != before:
-                raise ValueError(f"Conflit avec une modification dans Kenon : {dest}")
+                raise ValueError(f"Conflict with a Kenon edit: {dest}")
             changes.append(f)
         if not changes and digest(manifest) == digest(stage / marker):
             return
@@ -158,7 +158,7 @@ def project_lock(project):
 def snapshot(project):
     plans = {p.relative_to(project): p.read_bytes() for p in (project / "plans").glob("*.json")}
     if not plans:
-        raise ValueError(f"Aucun plan dans {project / 'plans'}")
+        raise ValueError(f"No plans in {project / 'plans'}")
     plans.update({p.relative_to(project): p.read_bytes() for p in (project / "plans").glob("*.png")})
     baseline = project / "isolated.txt"
     if baseline.is_file():
@@ -169,7 +169,7 @@ def snapshot(project):
         config = json.loads(plans[region.relative_to(project)])
         key = config.get("id") if isinstance(config, dict) else None
         if not isinstance(key, str) or not key or not all(c in "abcdefghijklmnopqrstuvwxyz0123456789_-" for c in key):
-            raise ValueError("Identifiant de région invalide")
+            raise ValueError("Invalid region ID")
         terrain = project / f"{key}-terrain.rgba"
         plans[terrain.relative_to(project)] = terrain.read_bytes()
     return plans
@@ -178,9 +178,9 @@ def snapshot(project):
 def check_routes(baseline, diagnostics):
     """Compare component identities, not just totals across an entire zone."""
     known = set(baseline.splitlines())
-    new = [line for line in diagnostics.splitlines() if line.startswith("Îlot · ") and line not in known]
+    new = [line for line in diagnostics.splitlines() if line.startswith("Island · ") and line not in known]
     if new:
-        raise ValueError("Nouvelles zones hors parcours. Vérifier les accès avant publication.\n" + "\n".join(new))
+        raise ValueError("New unreachable areas. Check access before publishing.\n" + "\n".join(new))
 
 
 def sync(project, plans):
@@ -202,7 +202,7 @@ def sync(project, plans):
         if mod_dir(project).name == "kanto":
             (stage / "mod/safari_grass.lua").write_text(grass_table(source, stage / "zones.json"))
         if snapshot(project) != plans:
-            raise ValueError("Les plans ont changé pendant la compilation.")
+            raise ValueError("Plans changed during compilation.")
         publish(stage, project)
 
 

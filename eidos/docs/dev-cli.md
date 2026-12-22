@@ -10,11 +10,11 @@ Only the optional local scenario runner needs a `lua` executable (5.4 or newer).
 ```sh
 ./eidosctl start
 ./eidosctl mods list
-./eidosctl --mod patrol wait 'Mod.Game.GetNPC("patrol-1") ~= nil'
+./eidosctl --mod kanto-lab wait 'Mod.Game.GetPlayer().position ~= nil'
 ./eidosctl pause
-./eidosctl --mod patrol npc get patrol-1
+./eidosctl --mod kanto-lab player get
 ./eidosctl step 30
-./eidosctl --mod patrol npc list
+./eidosctl --mod kanto-lab npc list
 ./eidosctl show
 ./eidosctl resume
 ./eidosctl hide
@@ -31,7 +31,7 @@ use `./eidosctl --visible start`. Showing and hiding keep the process and pause 
 ```sh
 ./eidosctl sessions
 ./eidosctl --session "$id" status
-./eidosctl --session "$id" --mod patrol npc list
+./eidosctl --session "$id" --mod kanto-lab npc list
 ```
 
 Set `id` to the ID returned by `start` or `sessions`. Each launch gets a new
@@ -136,7 +136,7 @@ from SDK proxies explicitly. Requests are limited to 64 KiB and replies to
 256 KiB. Add a file to [commands](../tools/commands) to expose a new command
 without rebuilding. It receives a local array of strings named `args`.
 
-`./eidosctl --mod patrol scenario path.lua` runs a **trusted local file** with
+`./eidosctl --mod kanto-lab scenario path.lua` runs a **trusted local file** with
 the system Lua interpreter. It has normal filesystem and shell access. Only
 this runner provides Dev. It can span multiple ticks and reloads.
 
@@ -148,12 +148,12 @@ assert(Dev.Eval("return Mod.Game.GetPlayer().money") == 1234)
 Dev.Step(30)
 Dev.Restore("before")
 Dev.Resume()
-Dev.Call("wait", 'Mod.Game.GetNPC("patrol-1") ~= nil')
+Dev.Call("wait", 'Mod.Game.GetPlayer().position ~= nil')
 assert(#Dev.GetEvents() > 0)
 ```
 
 Run `python3 eidos/tests/dev_cli.py` for the integration test. Set GAME to
-override the default build-npc executable. The test copies both example mods,
+override the default build-npc executable. The test copies Kanto, creates two temporary Lua probes,
 changes the patrol, rejects a bad reload and checks recovery on the same PID.
 
 

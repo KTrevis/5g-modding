@@ -1,124 +1,124 @@
-# Sprites de terrain de Noir
+# Black Field Sprites
 
-[Inventaire général](README.md) · [799 codes de terrain](bw.csv) · [Affectations du mod](cartes-bw.csv) · [Équivalents HGSS](hgss.md)
+[General inventory](README.md) · [799 field codes](bw.csv) · [Assignments of mod](maps-bw.csv) · [HGSS equivalents](hgss.md)
 
-**Les 151 espèces de Kanto ont une représentation de terrain dans Noir.** Le cas des personnages est différent. Les classes de dresseurs permettent de reconnaître de nombreux métiers, mais plusieurs personnages partagent un même sprite 1G. Une classe de combat ne suffit pas pour identifier un personnage sur la carte.
+**The 151 species of Kanto have a field representation in Black.** Human characters have different coverage. Trainer classes recognize many trades, but several characters share the same Gen I sprite. A combat class is not enough to identify a character on the map.
 
-## Couverture vérifiée
+## Verified coverage
 
-- Extraction locale de Pokémon Noir anglais, code `IRBO`. Aucune extraction de Blanc n’a été contrôlée.
-- Les 799 enregistrements se répartissent en 759 codes de sprites 2D, 10 codes de modèles 3D et 30 codes sans dessin direct. Plusieurs codes partagent un même fichier. Les 764 membres de l’archive des ressources sont référencés.
-- Les codes 0 à 222 regroupent notamment les humains, les objets et certains Pokémon. Les codes 4096 à 4661 couvrent les 493 premières espèces et leurs variantes. Les codes 8192 à 8201 référencent six modèles 3D. Les 16 codes 162 à 177 sont des variables d’événement. Ne pas considérer les 30 entrées sans dessin comme libres.
-- Les 428 fichiers d’événements de Noir déclarent 2 257 emplacements. Les 201 zones compilées de Kanto déclarent 156 emplacements répartis sur 44 zones. Ces comptes incluent les objets et les personnages conditionnels. Ils excluent les créations dynamiques de Lua.
-- Les six modifications de la table de terrain sont Major Bob (145, membre 764), Pierre (146, membre 765), Ondine (194, membre 766), le vélo (196, membre 767), Blue (202, membre 768) et Chen (203, membre 769). Les six textures sont présentes dans le mod. Le [compilateur](../../kenon/core/src/bin/kenon-map/packs.rs) les construit à partir des planches de carte.
+- Local extraction of English Pokémon Black, code `IRBO`. The White data was not checked.
+- The 799 records are divided into 759 2D sprite codes, 10 3D model codes and 30 codes without direct drawing. Several codes share a single file. The 764 members of the resource archive are referenced.
+- Codes 0 to 222 include humans, objects and certain Pokémon. Codes 4096 to 4661 cover the first 493 species and their variants. Codes 8192 to 8201 refer to six 3D models. The 16 codes 162 to 177 are event variables. Do not consider the 30 entries without a drawing as free.
+- Black's 428 event files report 2,257 locations. Kanto's 397 compiled zones contain 223 placements across 58 zones. These accounts include objects and conditional characters. They exclude Lua's dynamic creations.
+- The six modifications to the field table are Lt. Surge (145, member 764), Brock (146, member 765), Misty (194, member 766), the bike (196, member 767), Blue (202, member 768) and Oak (203, member 769). The six textures are present in the mod. The [compiler](../../kenon/core/src/bin/kenon-map/packs.rs) built them from the sprite sheets.
 
-## Vérification des codes déjà employés
+## Verification of codes already used
 
-| Code | Placements Kanto | Lecture du sprite | Point à vérifier |
+| Code | Kanto placements | Sprite identification | Check |
 | ---: | ---: | --- | --- |
-| 35 | 23 | Éleveuse en chapeau vert | Réutilisée dans le laboratoire et des arènes. |
-| 48 | 28 | Backpacker ♂ au sac bleu | Le Montagnard de Noir est le 64. |
-| 70 | 10 | Livreur | Centre Pokémon. |
-| 73 | 7 | Scientifique ♂ en blouse | Vérifier le rôle du PNJ avant de réutiliser ce code. |
-| 77 | 20 | Vendeur au tablier bleu | Deux comptoirs par Centre. |
-| 78 | 10 | Infirmière de Centre | Distincte du code de dresseuse 51. |
-| 79, 81, 82 | 10 chacun | Hôtesse et personnel des services réseau | Étages des Centres. |
-| 147 | 14 | Mère du héros de Noir | Placée chez le joueur et réutilisée ailleurs. |
-| 145 | 1 | Major Bob du mod | [Arène de Carmin](../../maps/plans/carmin-arene.json). |
-| 194 | 1 | Ondine du mod | [Arène d’Azuria](../../maps/plans/azuria-arene.json). |
-| 196 | 10 | Vélo du mod | Objet animé comme un acteur. |
-| 200, 201 | 1 chacun | Cadres rouge et bleu | Sur le mobilier du [laboratoire](../../maps/plans/laboratoire-chen.json). |
-| 202, 203 | 1 chacun | Blue et Chen du mod | Chen est également créé par le [script d’introduction](../../mods/kanto/intro.lua). |
+| 35 | 9 | Green hat breeder | Reused in the lab and arenas. |
+| 48 | 37 | Backpacker with blue bag | Black's Hiker is 64. |
+| 70 | 18 | Deliverer | Pokémon Center. |
+| 73 | 5 | Scientist  | Check the role of the NPC before reusing this code. |
+| 77 | 36 | Salesman with blue apron | Two counters per Centre. |
+| 78 | 18 | Nurse of Centre | Distinct from trainer code 51. |
+| 79, 81, 82 | 18 each | Hostess and staff of network services | Centers floors. |
+| 147 | 11 | Mother of Black's hero | Placed in the player and reused elsewhere. |
+| 145 | 1 | Lt. Surge (mod) | [Vermilion Gym](../../maps/plans/vermilion-gym.json). |
+| 194 | 1 | Misty of mod | [Cerulean City Gym](../../maps/plans/cerulean-gym.json). |
+| 196 | 10 | Mod bike | Animated object like an actor. |
+| 200, 201 | 1 each | Red and blue frames | On the furniture of [laboratory](../../maps/plans/oaks-lab.json). |
+| 202, 203 | 1, 2 | Blue and Oak of the mod | Oak is also created by the [Introduction script](../../mods/kanto/intro.lua). |
 
-## Correspondance des 66 sprites placés dans Rouge et Bleu
+## Correspondence of the 66 sprites placed in Red and Blue
 
-Lire le [placement 1G](gen1.csv) avant de choisir un équivalent. Par exemple, `SPRITE_HIKER` désigne aussi des karatékas. Les cas nommés de Pierre, Ondine, Lt. Surge, Erika, Sabrina et Blaine nécessitent une décision par personnage. Leur sprite source peut aussi désigner un figurant.
+Read [Gen I placement](gen1.csv) before choosing an equivalent. For example, `SPRITE_HIKER` also refers to karatekas. Cases named Brock, Misty, Lt. Surge, Erika, Sabrina and Blaine require a decision per character. Their source sprite may also designate an extra.
 
-- **mod** indique une utilisation déjà constatée. Elle ne garantit pas la ressemblance.
-- **classe** indique une profession ou un archétype recoupé avec les données de dresseur de Noir. **service** désigne un rôle ou objet du terrain.
-- **espèce** identifie les Pokémon visibles, avec une réserve sur la posture et les accessoires.
-- **analogie** indique une ressemblance partielle. **absent** indique qu’aucun équivalent suffisamment précis n’a été identifié parmi les sprites de terrain de Noir.
-- Le classement porte sur la famille de sprites. Un candidat ne convient pas automatiquement à tous ses placements.
+- **mod** indicates a use already found. It does not guarantee resemblance.
+- **class** indicates a profession or archetype intersected with Black coach data. **service** refers to a role or object in the field.
+- **species** identifies visible Pokémon, with a reserve on posture and accessories.
+- **analogy** indicates partial resemblance. **absent** indicates that no sufficiently precise equivalent was identified among Black's field sprites.
+- The ranking is about the family of sprites. A candidate is not automatically suitable for all his placements.
 
-| Sprite 1G | Placements | Codes de terrain candidats | Motif | Portée |
+| Sprite Gen I | Investments | Candidate field codes | Reason | Range |
 | --- | ---: | --- | --- | --- |
-| `SPRITE_RED` | 2 | 1 | analogie | Adversaire du Colisée et du Centre Troc. Le héros de Noir reste distinct de Red. |
-| `SPRITE_BLUE` | 8 | 202 | mod | Rival du laboratoire. Le sprite chargé vient du mod. |
-| `SPRITE_OAK` | 5 | 203 | mod | Professeur du laboratoire et guide de l’introduction. |
-| `SPRITE_YOUNGSTER` | 51 | 11 | classe | Garçon en orange. Pour un enfant plus jeune, voir 153. |
-| `SPRITE_MONSTER` | 15 | 4126, 4129, 4130, 4149, 4151, 4159, 4163, 4164, 4176, 4177, 4201, 4212, 4247 | espèce | Identifier le Pokémon avec la scène. Léo transformé et la peluche de la Copieuse demandent un choix distinct. |
-| `SPRITE_COOLTRAINER_F` | 55 | 31, 15, 16 | classe | 31 pour Ace Trainer, 15 pour Lass, 16 pour une écolière. Vérifier les Jr. Trainers. |
-| `SPRITE_COOLTRAINER_M` | 44 | 30, 12, 40 | classe | 30 pour Ace Trainer, 12 pour un écolier, 40 pour un nageur dans l’eau. Ne pas révéler le Rocket déguisé. |
-| `SPRITE_LITTLE_GIRL` | 11 | 154, 9 | analogie | Enfant ou fillette aux couettes. |
-| `SPRITE_BIRD` | 10 | 4112, 4114, 4117, 4118, 4181, 4241, 4242, 4243 | espèce | Distinguer les oiseaux par espèce et les jouets de la Copieuse. |
-| `SPRITE_MIDDLE_AGED_MAN` | 12 | 24, 25 | analogie | Hommes adultes. Ni l’un ni l’autre n’identifie Blaine. |
-| `SPRITE_GAMBLER` | 20 | 44, 25 | analogie | Costume ou homme ordinaire. Ne couvre pas la pose couchée. |
-| `SPRITE_SUPER_NERD` | 50 | 12, 73 | analogie | Écolier ou scientifique. Exclure Pierre et Léo du choix par défaut. |
-| `SPRITE_GIRL` | 17 | 15, 14 | analogie | Jeune fille. Traiter Sabrina séparément. |
-| `SPRITE_HIKER` | 26 | 64, 46 | classe | 64 pour Hiker, 46 pour Black Belt. Le code 48 est Backpacker. |
-| `SPRITE_BEAUTY` | 16 | 22, 17 | analogie | Jeune femme blonde ou en robe blanche. |
-| `SPRITE_GENTLEMAN` | 24 | 44 | classe | Gentleman en costume et chapeau. |
-| `SPRITE_DAISY` | 2 | 17 | analogie | Robe blanche. Ne confirme pas l’identité de Daisy. |
-| `SPRITE_BIKER` | 23 | 62, 61 | classe | 62 pour le motard, 61 pour le voyou chauve. Pas de moto visible. |
-| `SPRITE_SAILOR` | 16 | — | absent | Pas de marin confirmé. Le 57 est un joueur de baseball. |
-| `SPRITE_COOK` | 8 | 66, 65 | analogie | Boulangère ou femme en tablier. Pas de cuisinier masculin confirmé. |
-| `SPRITE_BIKE_SHOP_CLERK` | 2 | 77 | service | Vendeur en tablier. Le second placement est un employé de la Sylphe. |
-| `SPRITE_MR_FUJI` | 2 | 28, 69 | analogie | Vieillard chauve ou grisonnant. Conserver une identité distincte. |
-| `SPRITE_GIOVANNI` | 3 | — | absent | Aucune identité native confirmée. |
-| `SPRITE_ROCKET` | 51 | — | absent | 98 et 99 sont des membres de la Team Plasma. |
-| `SPRITE_CHANNELER` | 19 | 184 | analogie | Médium en violet, sans tenue rituelle. |
-| `SPRITE_WAITER` | 2 | 42 | classe | Serveur. |
-| `SPRITE_SILPH_WORKER_F` | 9 | 53 | classe | Employée de bureau. Exclure Erika. |
-| `SPRITE_MIDDLE_AGED_WOMAN` | 6 | 26 | analogie | Femme adulte en mauve. |
-| `SPRITE_BRUNETTE_GIRL` | 9 | 14, 15 | analogie | Fille aux cheveux bruns. Exclure Ondine. |
-| `SPRITE_LANCE` | 1 | — | absent | Aucune identité native confirmée. |
-| `SPRITE_SCIENTIST` | 33 | 73, 74 | classe | Scientifique en blouse selon le personnage. |
-| `SPRITE_ROCKER` | 13 | 205, 56 | analogie | Guitare visible. Ne couvre ni Lt. Surge, ni le jongleur, ni le dompteur. |
-| `SPRITE_SWIMMER` | 25 | 40, 41 | classe | Nageurs immergés. Vérifier la classe pour les Beauty et Jr. Trainer ♀. |
-| `SPRITE_SAFARI_ZONE_WORKER` | 6 | 68, 36 | analogie | Uniforme vert ou Ranger. |
-| `SPRITE_GYM_GUIDE` | 10 | 24, 52 | analogie | Adulte ou employé en costume. Pas de guide dédié confirmé. |
-| `SPRITE_GRAMPS` | 8 | 28, 69 | analogie | Vieillard chauve ou grisonnant. |
-| `SPRITE_CLERK` | 18 | 77 | service | Vendeur de la boutique intégrée au Centre. |
-| `SPRITE_FISHING_GURU` | 10 | 63 | analogie | Pêcheur pour les donneurs de canne. Distinguer les autres emplois, dont Mr. Psychic. |
-| `SPRITE_GRANNY` | 3 | 29, 45 | analogie | Femme âgée en mauve ou dame élégante. |
-| `SPRITE_NURSE` | 13 | 78 | service | Accueil du Centre. Le 51 représente une dresseuse itinérante. |
-| `SPRITE_LINK_RECEPTIONIST` | 16 | 79, 82 | service | Comptoirs des services réseau du Centre. |
-| `SPRITE_SILPH_PRESIDENT` | 2 | 187, 44 | analogie | Homme âgé en cravate ou gentleman. Le Name Rater emploie la même apparence source. |
-| `SPRITE_SILPH_WORKER_M` | 13 | 52 | classe | Employé de bureau. |
-| `SPRITE_WARDEN` | 1 | 69 | analogie | Homme âgé en vert. Pas de tenue spécifique confirmée. |
-| `SPRITE_CAPTAIN` | 1 | 71 | analogie | Uniforme à casquette. Le 71 est un pilote. |
-| `SPRITE_FISHER` | 18 | 63 | classe | Pêcheur. |
-| `SPRITE_KOGA` | 1 | — | absent | Le 182 est un ninja masqué de la 5G. |
-| `SPRITE_GUARD` | 17 | 72, 68 | classe | Policier ou garde en uniforme vert. |
-| `SPRITE_MOM` | 1 | 147 | mod | Mère déjà placée dans la zone 430. Apparence du personnage de Noir. |
-| `SPRITE_BALDING_GUY` | 4 | 25, 28 | analogie | Adulte chauve ou artiste âgé. |
-| `SPRITE_LITTLE_BOY` | 4 | 8, 153 | analogie | Petit garçon. |
-| `SPRITE_GAMEBOY_KID` | 4 | 10, 12 | analogie | Garçon en bleu ou écolier. Console non confirmée. |
-| `SPRITE_FAIRY` | 7 | 4121, 4132, 4136, 4137, 4210 | espèce | Choisir par espèce. La peluche de la Copieuse reste à vérifier. |
-| `SPRITE_AGATHA` | 1 | — | absent | Aucune identité native confirmée. |
-| `SPRITE_BRUNO` | 1 | — | absent | Le 46 est un karatéka générique. |
-| `SPRITE_LORELEI` | 1 | — | absent | Aucune identité native confirmée. |
-| `SPRITE_SEEL` | 2 | 4183, 4228 | espèce | Seel au Fan Club, Lapras à Parmanie. |
-| `SPRITE_POKE_BALL` | 119 | 110, 210, 4197, 4198 | service | 110 ou 210 pour une Ball au sol. Garder le déguisement des rencontres. Distinguer le Voltorb exposé. |
-| `SPRITE_FOSSIL` | 3 | — | absent | Le modèle 8198 est un os de dragon, pas une identification des fossiles. |
-| `SPRITE_BOULDER` | 25 | 8195, 8197, 206 | analogie | Deux modèles 3D et un rocher 2D. Échelle, emprise et déplacement à vérifier. |
-| `SPRITE_PAPER` | 2 | 200, 201 | analogie | Cadres rectangulaires avec texte. Une lettre isolée est différente. |
-| `SPRITE_POKEDEX` | 8 | 200, 201 | mod | Les objets du plan du labo sont des cadres. Ni le Pokédex, ni la carte, ni le journal ne sont confirmés graphiquement. |
-| `SPRITE_CLIPBOARD` | 5 | 200, 201 | analogie | Cadres pour affiches ou rapports. Pas de pince confirmée. |
-| `SPRITE_SNORLAX` | 2 | 4240 | espèce | Espèce reconnue. Pas de pose couchée confirmée pour bloquer la route. |
-| `SPRITE_OLD_AMBER` | 1 | — | absent | Aucun échantillon dédié confirmé. |
-| `SPRITE_GAMBLER_ASLEEP` | 1 | — | absent | Aucun vieillard allongé confirmé. |
+| `SPRITE_RED` | 2 | 1 | analogy | Adversary of the Colosseum and the Troc Centre. Black's hero remains distinct from Red. |
+| `SPRITE_BLUE` | 8 | 202 | mod | The loaded sprite comes from the mod. |
+| `SPRITE_OAK` | 5 | 203 | mod | Professor of the laboratory and guide of the introduction. |
+| `SPRITE_YOUNGSTER` | 51 | 11 | class | For a younger child, see 153. |
+| `SPRITE_MONSTER` | 15 | 4126, 4129, 4130, 4149, 4151, 4159, 4163, 4164, 4176, 4177, 4201, 4212, 4247 | Species | Identify the Pokémon with the scene. Bill transformed and the copier's plush require a separate choice. |
+| `SPRITE_COOLTRAINER_F` | 55 | 31, 15, 16 | class | 31 for Ace Trainer, 15 for Lass, 16 for a schoolgirl. Check the Jr. Trainers. |
+| `SPRITE_COOLTRAINER_M` | 44 | 30, 12, 40 | class | 30 for Ace Trainer, 12 for a schoolboy, 40 for a swimmer in the water. Do not reveal the Rocket in disguise. |
+| `SPRITE_LITTLE_GIRL` | 11 | 154, 9 | analogy | Child or girl with duvets. |
+| `SPRITE_BIRD` | 10 | 4112, 4114, 4117, 4118, 4181, 4241, 4242, 4243 | Species | Distinguish birds by species and toys from the Copier. |
+| `SPRITE_MIDDLE_AGED_MAN` | 12 | 24, 25 | analogy | Adult men, neither of them identifies Blaine. |
+| `SPRITE_GAMBLER` | 20 | 44, 25 | analogy | Costume or ordinary man. Do not cover the lying pose. |
+| `SPRITE_SUPER_NERD` | 50 | 12, 73 | analogy | Academic or scientific. Exclude Brock and Bill from default choice. |
+| `SPRITE_GIRL` | 17 | 15, 14 | analogy | Young girl, treat Sabrina separately. |
+| `SPRITE_HIKER` | 26 | 64, 46 | class | 64 for Hiker, 46 for Black Belt. 48 is Backpacker. |
+| `SPRITE_BEAUTY` | 16 | 22, 17 | analogy | Young blonde woman or in a white dress. |
+| `SPRITE_GENTLEMAN` | 24 | 44 | class | Gentleman in suit and hat. |
+| `SPRITE_DAISY` | 2 | 17 | analogy | Don't confirm Daisy's identity. |
+| `SPRITE_BIKER` | 23 | 62, 61 | class | 62 for the biker, 61 for the bald rogue. No visible motorcycle. |
+| `SPRITE_SAILOR` | 16 | — | absent | No confirmed sailor. 57 is a baseball player. |
+| `SPRITE_COOK` | 8 | 66, 65 | analogy | Baker or woman in apron. No confirmed male cook. |
+| `SPRITE_BIKE_SHOP_CLERK` | 2 | 77 | service | The second placement is an employee of the Silph. |
+| `SPRITE_MR_FUJI` | 2 | 28, 69 | analogy | Old man bald or graying. Keep a separate identity. |
+| `SPRITE_GIOVANNI` | 3 | — | absent | No confirmed native identity. |
+| `SPRITE_ROCKET` | 51 | — | absent | 98 and 99 are members of Team Plasma. |
+| `SPRITE_CHANNELER` | 19 | 184 | analogy | Medium in purple, no ritual outfit. |
+| `SPRITE_WAITER` | 2 | 42 | class | Server. |
+| `SPRITE_SILPH_WORKER_F` | 9 | 53 | class | Office clerk, exclude Erika. |
+| `SPRITE_MIDDLE_AGED_WOMAN` | 6 | 26 | analogy | Adult woman in purple. |
+| `SPRITE_BRUNETTE_GIRL` | 9 | 14, 15 | analogy | Daughter with brown hair, excluding Misty. |
+| `SPRITE_LANCE` | 1 | — | absent | No confirmed native identity. |
+| `SPRITE_SCIENTIST` | 33 | 73, 74 | class | Scientist in blouse according to the character. |
+| `SPRITE_ROCKER` | 13 | 205, 56 | analogy | Not covering Lt. Surge, not the juggler, not the tamer. |
+| `SPRITE_SWIMMER` | 25 | 40, 41 | class | Submerged swimmers. Check the class for Beauty and Jr. Trainer. |
+| `SPRITE_SAFARI_ZONE_WORKER` | 6 | 68, 36 | analogy | Green uniform or Ranger. |
+| `SPRITE_GYM_GUIDE` | 10 | 24, 52 | analogy | Adult or employee in suit. No dedicated guide confirmed. |
+| `SPRITE_GRAMPS` | 8 | 28, 69 | analogy | Old man bald or graying. |
+| `SPRITE_CLERK` | 18 | 77 | service | Salesman of the integrated shop at the Centre. |
+| `SPRITE_FISHING_GURU` | 10 | 63 | analogy | Fisherman for cane donors. Distinguish other jobs, including Mr. Psychic. |
+| `SPRITE_GRANNY` | 3 | 29, 45 | analogy | Old woman in purple or elegant lady. |
+| `SPRITE_NURSE` | 13 | 78 | service | Welcome to the Centre. 51 represents a traveling trainer. |
+| `SPRITE_LINK_RECEPTIONIST` | 16 | 79, 82 | service | Centre's network services counters. |
+| `SPRITE_SILPH_PRESIDENT` | 2 | 187, 44 | analogy | Old man in tie or gentleman. The Name Rater uses the same source appearance. |
+| `SPRITE_SILPH_WORKER_M` | 13 | 52 | class | Office clerk. |
+| `SPRITE_WARDEN` | 1 | 69 | analogy | Male aged in green. No specific outfit confirmed. |
+| `SPRITE_CAPTAIN` | 1 | 71 | analogy | Uniform with cap. 71 is a pilot. |
+| `SPRITE_FISHER` | 18 | 63 | class | Fisherman. |
+| `SPRITE_KOGA` | 1 | — | absent | The 182 is a masked ninja of Gen V. |
+| `SPRITE_GUARD` | 17 | 72, 68 | class | Policeman or guard in green uniform. |
+| `SPRITE_MOM` | 1 | 147 | mod | Mother already placed in zone 430. Appearance of the character of Black. |
+| `SPRITE_BALDING_GUY` | 4 | 25, 28 | analogy | Adult bald or elderly artist. |
+| `SPRITE_LITTLE_BOY` | 4 | 8, 153 | analogy | Little boy. |
+| `SPRITE_GAMEBOY_KID` | 4 | 10, 12 | analogy | Boy in blue or school. Console not confirmed. |
+| `SPRITE_FAIRY` | 7 | 4121, 4132, 4136, 4137, 4210 | Species | Choose by species. The copier's plush remains to be checked. |
+| `SPRITE_AGATHA` | 1 | — | absent | No confirmed native identity. |
+| `SPRITE_BRUNO` | 1 | — | absent | 46 is a generic karateka. |
+| `SPRITE_LORELEI` | 1 | — | absent | No confirmed native identity. |
+| `SPRITE_SEEL` | 2 | 4183, 4228 | Species | Seel at the Fan Club, Lapras in Fuchsia City. |
+| `SPRITE_POKE_BALL` | 119 | 110, 210, 4197, 4198 | service | 110 or 210 for a Ball on the ground. Keep the costume of the meetings. Distinguish the Voltorb exposed. |
+| `SPRITE_FOSSIL` | 3 | — | absent | Model 8198 is a dragon bone, not a fossil identification. |
+| `SPRITE_BOULDER` | 25 | 8195, 8197, 206 | analogy | Two 3D models and a 2D rock. Scale, grip and movement to check. |
+| `SPRITE_PAPER` | 2 | 200, 201 | analogy | Rectangular frames with text. A single letter is different. |
+| `SPRITE_POKEDEX` | 8 | 200, 201 | mod | The objects in the lab plan are frames. Neither the Pokédex nor the map nor the journal are graphically confirmed. |
+| `SPRITE_CLIPBOARD` | 5 | 200, 201 | analogy | Frames for posters or reports. No clamps confirmed. |
+| `SPRITE_SNORLAX` | 2 | 4240 | Species | No lying down confirmed to block the road. |
+| `SPRITE_OLD_AMBER` | 1 | — | absent | No dedicated samples confirmed. |
+| `SPRITE_GAMBLER_ASLEEP` | 1 | — | absent | There's no confirmed old man lying there. |
 
-## Lecture et limites du catalogue
+## Reading and catalogue limits
 
-- Dans [bw.csv](bw.csv), la clé primaire `code_bw` est décimale. `index_table` est l’indice interne du fichier. `membre_bw` et `membre_mod` identifient les ressources natives et les ajouts du mod. Les dimensions, le nombre de textures et l’animation décrivent la version native. `objets_bw` et `objets_kanto` comptent les occurrences statiques.
-- Éclater `sprite_1g` sur `|` pour joindre la colonne `sprite` de [gen1.csv](gen1.csv). Une case vide signale l’absence de proposition. Les cas sans candidat restent dans la table ci-dessus. `zones_kanto` énumère les zones distinctes.
-- `origine_nom` distingue les libellés visuels de travail, les classes de dresseurs, les noms de modèles et le Pokédex. Les noms visuels proviennent d’une inspection des textures locales. Ils ne constituent pas une nomenclature officielle. Les identifiants, fichiers et compteurs ont été lus directement dans les archives. Aucun test de rendu en jeu n’a été effectué dans cet inventaire.
-- Pour les codes 4096 à 4661, `national` suit l’ordre des espèces identifiées visuellement. `variante` est le rang dans le groupe à partir de 1. Il ne garantit ni sexe, ni indice de forme du moteur. Pour les espèces 1 à 151, le premier code vaut `4095 + n + (n > 3) + (n > 25)`, en comptant chaque condition vraie pour 1. Venusaur et Pikachu ont chacun une seconde variante. Le 111 offre en plus un Pikachu séparé. Snorlax est le 4240, Articuno le 4241, Zapdos le 4242, Moltres le 4243 et Mewtwo le 4247.
-- Le contrôle porte sur les ressources de terrain. Les [portraits de combat](combats.md), les décors et les objets de l’inventaire suivent des tables distinctes.
+- In [bw.csv](bw.csv), the primary key `code_bw` is decimal. `index_table` is the internal index of the file. `member_bw` and `mod_member` identify native resources and mod additions. Dimensions, texture number and animation describe the native version. `objects_bw` and `objects_kanto` count static occurrences.
+- Split `sprite_1g` on `|` to join the column `sprite` of [gen1.csv](gen1.csv). An empty tile indicates the absence of a proposal. Cases without a candidate remain in the table above. `zones_kanto` list the separate areas.
+- `name_source` distinguishes work visual labels, coaching classes, model names and Pokédex. Visual names are derived from an inspection of local textures. They do not constitute an official nomenclature. Identifiers, files and meters have been read directly in the archives. No rendering tests have been performed in this inventory.
+- For codes 4096 to 4661, `national` follows the order of the species visually identified. `variant` is the rank in the group from 1. It does not guarantee sex or engine shape index. For species 1 to 151, the first code is `4095 + n + (n > 3) + (n > 25)`, counting each condition true for 1. Venusaur and Pikachu each have a second variant. 111 also offers a separate Pikachu. Snorlax is 4240, Articuno 4241, Zapdos 4242, Moltres 4243 and Mewtwo 4247.
+- The control covers field resources. The [combat portraits](battles.md), the decorations and the objects of the inventory follow separate tables.
 
-## Reproduire les mesures sur les données locales
+## Reproducing measures on local data
 
-1. Lire le membre 0 de `a/0/4/8`. Après le compteur de quatre octets, parcourir les enregistrements de 28 octets. Vérifier les indices avec [FLDMMDL_ObjCodeToTableIndex](../../aletheia/src/game/arm9/fldmmdl_save.c). Pour les types 1 et 2, lire le membre de `a/0/4/9` à l’offset 16. Distinguer les textures BTX0 des modèles BMD0.
-2. Lire les enregistrements de 36 octets à partir de `8 + 20 × nombre de décors` dans chaque membre de `a/1/2/5`. Compter le code à l’offset 2. Pour les dresseurs ordinaires, croiser l’événement avec `a/0/9/2` comme dans [bmap_npc.c](../../eidos/engine/world/bmap_npc.c). `classe_observee` contient les classes et leurs fréquences pour chaque code. Cette colonne ne reprend pas les affectations manuelles de ce fichier.
-3. Lire les noms anglais des espèces et des classes dans les banques 70 et 191 de `a/0/0/2`. Contrôler les silhouettes et les variantes dans les textures natives. Comparer les tables avec [le mod](../../mods/kanto/a/0/4/8/0) et ses fichiers de zone. Le catalogue ne contient ni image, ni donnée binaire du jeu.
+1. Read member 0 of `a/0/4/8`. After the four bytes counter, browse the 28 bytes records. Check the indices with [FLDMMDL_ObjCodeToTableIndex](../../aletheia/src/game/arm9/fldmmdl_save.c). For types 1 and 2, read the member of `a/0/4/9` at offset 16. Distinguish the BTX0 textures from the BMD0 models.
+2. Read the 36 bytes recordings from `8 + 20 × scenery count` in each `a/1/2/5` member. Count the code on offset 2. For regular trainers, cross the event with `a/0/9/2` as in [bmap_npc.c](../../eidos/engine/world/bmap_npc.c). `classe_observee` contains the classes and their frequencies for each code. This column does not include the manual assignments of this file.
+3. Read the English names of species and classes in banks 70 and 191 of `a/0/0/2`. Control silhouettes and variants in native textures. Compare tables with [mod](../../mods/kanto/a/0/4/8/0) and its zone files. The catalog does not contain any image or binary data of the game.

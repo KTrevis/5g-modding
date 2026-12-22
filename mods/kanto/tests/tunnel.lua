@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/tunnel.lua
+-- From the repository root, run lua mods/kanto/tests/tunnel.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, actors = {}, {}, {}, {}
 local zone, saved, player = 509, "", {}

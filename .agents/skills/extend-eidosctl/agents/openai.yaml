@@ -1,4 +1,4 @@
 interface:
-  display_name: "Étendre eidosctl"
-  short_description: "Ajouter et tester des commandes Lua pour Eidos"
-  default_prompt: "Utilise $extend-eidosctl pour ajouter une commande à eidosctl et la vérifier en jeu."
+  display_name: "Extend eidosctl"
+  short_description: "Add and test Lua commands for Eidos"
+  default_prompt: "Use $extend-eidosctl to add an eidosctl command and verify it in the game."

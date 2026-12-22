@@ -26,7 +26,7 @@ def build():
         fcntl.flock(lock, fcntl.LOCK_EX)
         module, host = BUILD / "module", BUILD / "host"
         bootstrap = not (configured(module) and configured(host))
-        print("Première compilation d’Eidos avec Lua…" if bootstrap else "Vérification d’Eidos…",
+        print("Building Eidos with Lua for the first time…" if bootstrap else "Checking Eidos…",
               file=sys.stderr)
         with LOG.open("w") as log, redirect_stdout(log):
             # CMake tracks the C includes. Only rewrite them when the Lua changed.
@@ -48,6 +48,6 @@ if __name__ == "__main__":
     try:
         print(build())
     except subprocess.CalledProcessError:
-        sys.exit(f"Échec de la compilation d’Eidos. Voir {LOG}")
+        sys.exit(f"Eidos build failed. See {LOG}")
     except OSError as error:
-        sys.exit(f"Impossible de compiler Eidos. {error}")
+        sys.exit(f"Cannot build Eidos. {error}")

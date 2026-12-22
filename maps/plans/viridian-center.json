@@ -1,0 +1,12 @@
+{
+  "zone": 439,
+  "chunks": [489],
+  "name": "Viridian Pokémon Center",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "warps": [
+    {"at": [6, 19], "width": 3, "kind": "exit", "to": [434, 4]},
+    {"at": [12, 6], "kind": "stairs_north", "to": [797, 0], "width": 2}
+  ],
+  "props": []
+}

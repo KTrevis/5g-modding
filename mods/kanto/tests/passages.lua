@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/passages.lua
+-- From the repository root, run lua mods/kanto/tests/passages.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, barriers, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, pos = 471, "", {x = 0, z = 0}

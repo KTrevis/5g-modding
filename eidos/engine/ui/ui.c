@@ -4514,6 +4514,165 @@ static void set_safe(const EidosUiFrame *in)
     g_ctx.bar_top = -1;
 }
 
+#ifdef EIDOS_LUA_UI
+#include "lua/game.h"
+
+/* Renewed by a running script every frame. A stopped quest or a failed
+ * reload must never leave the field controls masked. */
+static struct {
+    u8 pixels[LUA_JOURNAL_LIMIT];
+    u32 frame;
+    int w, h, x, y, units;
+} pixel_screen;
+
+/* Transient, transparent drawing over the live world. Positions use the
+ * height of a 384x216 viewport, centered even on an ultrawide window. */
+static struct { u8 bytes[512*12]; unsigned len; u32 frame; } field_overlay;
+
+void eidos_ui_field_overlay(const char *data, unsigned len)
+{
+    if (len > sizeof field_overlay.bytes || len % 12) return;
+    memcpy(field_overlay.bytes, data, len);
+    field_overlay.len = len;
+    field_overlay.frame = bw_input_frame_number();
+}
+
+static void draw_field_overlay(EidosUiCtx *c)
+{
+    if (!field_overlay.len || bw_input_frame_number() - field_overlay.frame > 1) return;
+    int h = c->canvas->h, center = c->canvas->w / 2;
+    for (unsigned i = 0; i < field_overlay.len; i += 12) {
+        const u8 *p = field_overlay.bytes + i;
+        int x = (s16)(p[0] | p[1]<<8) - 192, y = (s16)(p[2] | p[3]<<8);
+        int w = p[4] | p[5]<<8, height = p[6] | p[7]<<8;
+        if (!w || !height || !p[11]) continue;
+        int l = center + x*h/216, r = center + (x+w)*h/216;
+        int t = y*h/216, b = (y+height)*h/216;
+        ui_fill(c, l, t, r-l, b-t, UI_RAW((p[8]<<16) | (p[9]<<8) | p[10]), p[11]);
+    }
+    g_take |= BW_KEY_GAME;
+}
+
+static struct { int species, open; u32 frame; } dex_page;
+int eidos_ui_dex_page(int species, int elapsed)
+{
+    dex_page.species = species;
+    dex_page.open = elapsed >= 16 ? 256 : elapsed*16;
+    dex_page.frame = bw_input_frame_number();
+    return bw_input_player_buttons();
+}
+
+int eidos_ui_pixels(const char *data, unsigned size, unsigned w, unsigned h, s16 *click)
+{
+    u32 now = bw_input_frame_number();
+    int live = pixel_screen.w && now - pixel_screen.frame <= 1;
+    click[0] = live ? pixel_screen.x : -1;
+    click[1] = live ? pixel_screen.y : -1;
+    pixel_screen.x = pixel_screen.y = -1;
+    pixel_screen.w = w;
+    pixel_screen.h = h;
+    pixel_screen.frame = now;
+    pixel_screen.units = (size - 768 - w*h) / 12;
+    memcpy(pixel_screen.pixels, data, size);
+    return bw_input_player_buttons();
+}
+
+static int draw_pixel_screen(EidosUiCanvas *canvas)
+{
+    int w = pixel_screen.w, h = pixel_screen.h;
+    if (!w || bw_input_frame_number() - pixel_screen.frame > 1) {
+        pixel_screen.w = 0;
+        return 0;
+    }
+    int cw = canvas->w, ch = canvas->h;
+    int dw = cw, dh = ch;
+    if (cw*h > ch*w) dw = ch*w/h;
+    else dh = cw*h/w;
+    if (!dw || !dh) return 0;
+    int left = (cw-dw)/2, top = (ch-dh)/2;
+    if (g_pressed && g_mx >= left && g_mx < left+dw && g_my >= top && g_my < top+dh) {
+        pixel_screen.x = (g_mx-left)*w/dw;
+        pixel_screen.y = (g_my-top)*h/dh;
+    }
+    const u8 *palette = pixel_screen.pixels;
+    for (int y = 0; y < ch; y++) {
+        u8 *out = canvas->rgba + 4*y*cw;
+        int sy = (y-top)*h/dh;
+        for (int x = 0; x < cw; x++, out += 4) {
+            unsigned index = 0;
+            if (x >= left && x < left+dw && y >= top && y < top+dh)
+                index = palette[768 + sy*w + (x-left)*w/dw];
+            memcpy(out, palette + index*3, 3);
+            out[3] = 255;
+        }
+    }
+    /* Look up the live game icons at paint time. Only identifiers cross
+     * the mod boundary. Clip moving images to the requested row range. */
+    const u8 *p = palette + 768 + w*h;
+    for (int i = 0; i < pixel_screen.units; i++, p += 12) {
+        int size = p[1], id = p[2] | (p[3] << 8);
+        int x = (s16)(p[4] | p[5] << 8), y = (s16)(p[6] | p[7] << 8);
+        int lo = p[8] | p[9] << 8, hi = p[10] | p[11] << 8;
+        int width = size, height = size;
+        const UiImage *icon;
+        UiImage label;
+        if (p[0] == 3 || p[0] == 4) {
+            int keycap = p[0] == 4;
+            /* Render the same NFTR glyphs as the menus, then use the same
+             * scaling and clipping as moving icons. Labels occupy four units. */
+            if (i + 4 > pixel_screen.units) break;
+            const u8 *record = p;
+            i += 3;
+            p += 36;
+            int font = record[2];
+            if (font > 2 || !size || size > 4) continue;
+            char text[35] = {0};
+            memcpy(text, record+14, 34);
+            int tw = keycap ? ui_keycap_w(text) : ui_text_w(text, font);
+            if (tw < 1 || tw > 512) continue;
+            static u8 ink[512*16*4];
+            memset(ink, 0, tw*16*4);
+            EidosUiCanvas tmp = {.w=tw, .h=16, .k=1, .rgba=ink};
+            EidosUiCtx ctx = {.canvas=&tmp, .clip={0,0,tw,16}};
+            if (keycap) {
+                ui_keycap(&ctx, 0, 2, text);
+            } else {
+                const u8 *rgb = palette + 3*record[3];
+                u32 color = (rgb[0]<<16) | (rgb[1]<<8) | rgb[2];
+                ui_text(&ctx, 0, ui_text_y(16,font), text, color, (color & 0xfefefe) >> 1, font, 1);
+            }
+            label = (UiImage){tw,16,ink};
+            icon = &label;
+            width = tw*size;
+            int limit = record[12] | record[13]<<8;
+            if (limit && width > limit) width = limit;
+            height = 16*size;
+            x -= width/2;
+            y -= height/2;
+        } else {
+            if (!size || !id || size > 96) continue;
+            icon = p[0] == 2 ? ui_item_icon(id) :
+                   p[0] <= 1 ? ui_mon_icon(id, 0, p[0]) : NULL;
+        }
+        if (!icon || !icon->rgba || x >= w || y >= h || x+width <= 0 || y+height <= 0) continue;
+        for (int j = 0; j < height; j++) {
+            int row = y+j;
+            if (row < lo || row >= hi || row >= h) continue;
+            for (int k = 0; k < width; k++) {
+                int col = x+k;
+                if (col < 0 || col >= w) continue;
+                const u8 *src = icon->rgba + 4*((j*icon->h/height)*icon->w + k*icon->w/width);
+                if (!src[3]) continue;
+                for (int yy = (row*dh+h-1)/h; yy < ((row+1)*dh+h-1)/h; yy++)
+                    for (int xx = (col*dw+w-1)/w; xx < ((col+1)*dw+w-1)/w; xx++)
+                        memcpy(canvas->rgba + 4*((top+yy)*cw+left+xx), src, 4);
+            }
+        }
+    }
+    return 1;
+}
+#endif
+
 void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
                     const EidosUiCanvas **canvas)
 {
@@ -4609,6 +4768,23 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
     view->mode = EIDOS_VIEW_FALLBACK;
     view->world_screen = screen_with_3d();
     view->zoom = 1.0f;
+#ifdef EIDOS_LUA_UI
+    if (dex_page.species && bw_input_frame_number() - dex_page.frame <= 1) {
+        view->mode = EIDOS_VIEW_WORLD;
+        ui_dex_registration(&g_ctx, view, in, dex_page.species, 0, 0, dex_page.open, 31, 1, 1);
+        g_take = BW_KEY_GAME;
+        bw_input_set_host_mask(g_take);
+        *canvas = &g_canvas;
+        return;
+    }
+    if (draw_pixel_screen(&g_canvas)) {
+        view->mode = EIDOS_VIEW_WORLD;
+        g_take = BW_KEY_GAME;
+        bw_input_set_host_mask(g_take);
+        *canvas = &g_canvas;
+        return;
+    }
+#endif
 
     for (i = 0; i < eidos_ui_group_count && r == NULL; i++) {
         const EidosUiRecipeGroup *g = &eidos_ui_groups[i];
@@ -4746,6 +4922,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             fflush(stderr);
         }
         r->run(&g_ctx, view, &f);
+        if (view->mode == EIDOS_VIEW_WORLD) draw_field_overlay(&g_ctx);
 #ifdef EIDOS_LUA_UI
         lua_ui_draw_mods(&g_ctx);
 #endif

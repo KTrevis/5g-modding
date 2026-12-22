@@ -1,10 +1,11 @@
--- Depuis la racine, lua mods/kanto/tests/safari.lua
+-- From the repository root, run lua mods/kanto/tests/safari.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
 local hooks, entries, actors, bag, rewards = {}, {}, {}, {}, {}
 local zone, pos, money, saved, answer = 620, {}, 499, "", 1
-local tick, interact, asking, warp, badge, move, destination, caught, blocked
+local tick, interact, asking, warp, badge, move, storageFull, caught, blocked
 local failures = 0
+local battle, captures = nil, 0
 local choices, rolls, faces = {}, {}, {}
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -55,7 +56,7 @@ Mod = {
     end,
     Game = {
         Move = {up = function(n) return n end, sequence = function(steps) return steps end},
-        Zone = function() return zone end, FieldReady = yes,
+        Zone = function() return zone end, FieldReady = function() return not battle end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = pos} end,
         HoldDirections = function(dir)
@@ -66,15 +67,7 @@ Mod = {
         ShowMessage = yes,
         ShowReward = function(id) if type(id) == "table" then id = id.species end rewards[id] = (rewards[id] or 0) + 1 return true end,
         Ask = function() asking = true return 33 end,
-        Choose = function(_, labels)
-            assert(table.concat(labels, ",") == "Safari Ball,Bait,Rock,Run")
-            return 77
-        end,
-        TakeChoice = function(ticket) assert(ticket == 77) return assert(table.remove(choices, 1)) end,
-        GivePokemon = function(id, level)
-            caught = {id, level}
-            return destination
-        end,
+        GetSpecies = function() return {hp=100, speed=40, catchRate=30} end,
         Warp = function(id, x, z, dir)
             if failures > 0 then failures = failures - 1 return false end
             if blocked then return false end
@@ -88,12 +81,41 @@ Mod = {
         SetTileBlocked = function(x, z, value) assert(x == 6 and z == 4 and value) return true end,
         BadgeHas = function(i) assert(i == 3) return badge end,
         StartFieldMoveCutIn = function(slot) assert(slot == 2) return true end,
-        GetParty = function() return {{isEgg = 1, move1 = 70}, {isEgg = 0, move4 = move, Name = function() return "Rocky" end}} end,
+        GetBox = function(index)
+            if index > 1 then return nil end
+            local slots = {}
+            for i=1,30 do slots[i] = {} end
+            return slots
+        end,
+        GetParty = function()
+            if storageFull then return {{},{},{},{},{},{}} end
+            return {{isEgg = 1, move1 = 70}, {isEgg = 0, move4 = move, Name = function() return "Rocky" end}} end,
     },
 }
 Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
     interact, tick = talk, update
-end, {playerIdle = yes})
+end, {
+    playerIdle = yes,
+    startSafari = function(id, level, balls)
+        assert(not battle and balls == 1)
+        battle = {id, level}
+        return 1
+    end,
+    safari = function(action, success, shakes, reaction)
+        if not action then return assert(choices[1]) end
+        assert(table.remove(choices, 1) == action)
+        if action == 2 or action == 3 then
+            assert(reaction == action*2)
+            return
+        end
+        if success == 1 then
+            assert(shakes == 3 and action == 1)
+            caught = battle
+            captures = captures+1
+        end
+        battle = nil
+    end,
+})
 local Q = Mod.Quest()
 Q.state {fields = require("safari_fields")}
 require("safari")
@@ -215,24 +237,25 @@ for _, row in ipairs({{680,77,98,113,23},{681,116,66,123,28},{682,80,35,128,28},
     enter(id)
     assert(hooks["encounter.wild"][1]({zone=id}) and not hooks["encounter.wild"][1]({zone=620}))
     s.safariSteps, s.safariBalls = 50, 1
-    rolls, choices = {1,100,100,100}, {2,3,4}
+    rolls, choices = {1,100,128,128,4,256,5,256}, {2,3,4}
     step(x,z)
     assert(not actors["safari-wild"] and s.safariBalls == 1 and not warp)
-    rolls, choices, destination = {1,100,1}, {1}, id == 680 and "party" or "box"
+    rolls, choices = {1,100,128,128,1,1}, {1}
     step(x+1,z)
     assert(caught[1] == species and caught[2] == level and warp == 623)
     assert(not actors["safari-wild"] and s.safariBalls == 0 and s.safariSteps == 0)
 end
 enter(680)
 s.safariSteps, s.safariBalls = 3, 1
-rolls, choices, caught = {1,100,100}, {1}, nil
+rolls, choices, caught = {1,100,128,128,151}, {1}, nil
 step(77,98)
 assert(not caught and warp == 623 and s.safariBalls == 0 and s.safariSteps == 0)
 enter(680)
 s.safariSteps, s.safariBalls = 3, 1
-rolls, choices, destination = {1,100,1}, {1}, nil
+rolls, storageFull = {1,100}, true
 step(77,98)
-assert(caught and warp == 623 and not actors["safari-wild"])
+assert(not caught and not warp and s.safariBalls == 1 and not battle)
+storageFull = false
 -- A failed exit cannot grant free exploration or allow the reward twice.
 s.safariSteps, s.safariBalls = 1, 30
 enter(680)
@@ -252,18 +275,18 @@ step(7,7)
 assert(warp == 623 and s.safariBalls == 0)
 s.safariSteps, s.safariBalls = 5, 1
 enter(680)
-rolls, choices, destination = {1,100,1}, {1}, "box"
+rolls, choices = {1,100,128,128,1,1}, {1}
 blocked = true
-local before = rewards[113] or 0
+local before = captures
 step(77,98)
-assert(not warp and s.safariBalls == 0 and s.safariSteps == 4 and rewards[113] == before + 1)
+assert(not warp and s.safariBalls == 0 and s.safariSteps == 4 and captures == before + 1)
 blocked = false
 reload()
-assert(warp == 623 and s.safariSteps == 0 and rewards[113] == before + 1)
+assert(warp == 623 and s.safariSteps == 0 and captures == before + 1)
 s.safariSteps, s.safariBalls = 1, 30
 enter(680)
 failures = 2
 step(79,99)
 assert(warp == 623 and s.safariBalls == 0)
 math.random = random
-print("Safari: tickets, sorties, pas, capture, objets, orientations et Force OK")
+print("Safari: tickets, exits, steps, capture, items, facing and Strength OK")

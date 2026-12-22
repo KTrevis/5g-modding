@@ -1,4 +1,4 @@
-627 = un Colis de Chen
+627 = Oak's Parcel
 628 = a TM34 (Bide)
 629 = an S.S. Ticket
 630 = a TM01 (Mega Punch)

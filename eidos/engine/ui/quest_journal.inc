@@ -106,7 +106,7 @@ static void journal_block(JournalText *t, int width, const char *text, int font,
 
 static void journal_run(EidosUiCtx *c, const EidosUiFrame *in, const char *title, const char *header)
 {
-    static const char *const keys[] = {"B", "Retour", "Arrows", "Onglet", "L", "Haut", "R", "Bas"};
+    static const char *const keys[] = {"B", "Back", "Arrows", "Tab", "L", "Up", "R", "Down"};
     const char *tabs[2], *empty[2];
     for (int i = 0; i < 2; i++) tabs[i] = journal_field(&header);
     for (int i = 0; i < 2; i++) empty[i] = journal_field(&header);

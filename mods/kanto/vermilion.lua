@@ -60,14 +60,17 @@ local function inspectBin(x, z)
     elseif state.vermilionLocks == 1 then
         if x == 8 and z == 14 then
             state.vermilionLocks = 2
+            G.PlaySound(1369) -- SEQ_SE_KAIDAN
             Q.say("Click! The second light goes out. The humming stops.")
             clearPassage()
         else
             state.vermilionLocks = 0
+            G.PlaySound(1370) -- SEQ_SE_WALL_HIT
             Q.say("Buzz! Both lights come back on. Start again in the center.")
         end
     elseif x == 6 and z == 14 then
         state.vermilionLocks = 1
+        G.PlaySound(1365) -- SEQ_SE_OPEN2
         Q.say("Click! The first light goes out. An arrow points one bin to the east.")
     else
         Q.say("A wire runs from here to the bin in the very center.")

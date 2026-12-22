@@ -1,0 +1,121 @@
+# Pallet Town Theme from Pokémon Let's Go Pikachu & Let's Go Eevee.
+# First added sequence (2076), used by zone 428 in all four seasons.
+wavarc PALLET_WAV = pallet_town.swar
+bank PALLET_BANK = pallet_town.sbnk wavarc=PALLET_WAV
+seq PALLET_TOWN = pallet_town.sseq bank=PALLET_BANK volume=110 player=0
+
+# 2077
+wavarc ROUTE_1_WAV = route-1.swar
+bank ROUTE_1_BANK = pallet_town.sbnk wavarc=ROUTE_1_WAV
+seq ROUTE_1 = pallet_town.sseq bank=ROUTE_1_BANK volume=110 player=0
+
+# 2078
+wavarc ROUTE_4_WAV = route-4.swar
+bank ROUTE_4_BANK = pallet_town.sbnk wavarc=ROUTE_4_WAV
+seq ROUTE_4 = pallet_town.sseq bank=ROUTE_4_BANK volume=110 player=0
+
+# 2079
+wavarc ROUTE_11_WAV = route-11.swar
+bank ROUTE_11_BANK = pallet_town.sbnk wavarc=ROUTE_11_WAV
+seq ROUTE_11 = pallet_town.sseq bank=ROUTE_11_BANK volume=110 player=0
+
+# 2080
+wavarc ROUTE_17_WAV = route-17.swar
+bank ROUTE_17_BANK = pallet_town.sbnk wavarc=ROUTE_17_WAV
+seq ROUTE_17 = pallet_town.sseq bank=ROUTE_17_BANK volume=110 player=0
+
+# 2081
+wavarc ROUTE_19_WAV = route-19.swar
+bank ROUTE_19_BANK = pallet_town.sbnk wavarc=ROUTE_19_WAV
+seq ROUTE_19 = pallet_town.sseq bank=ROUTE_19_BANK volume=110 player=0
+
+# 2082
+wavarc ROUTE_23_WAV = route-23.swar
+bank ROUTE_23_BANK = pallet_town.sbnk wavarc=ROUTE_23_WAV
+seq ROUTE_23 = pallet_town.sseq bank=ROUTE_23_BANK volume=110 player=0
+
+# 2083
+wavarc ROUTE_24_WAV = route-24.swar
+bank ROUTE_24_BANK = pallet_town.sbnk wavarc=ROUTE_24_WAV
+seq ROUTE_24 = pallet_town.sseq bank=ROUTE_24_BANK volume=110 player=0
+
+# 2084
+wavarc PEWTER_CITY_WAV = pewter-city.swar
+bank PEWTER_CITY_BANK = pallet_town.sbnk wavarc=PEWTER_CITY_WAV
+seq PEWTER_CITY = pallet_town.sseq bank=PEWTER_CITY_BANK volume=110 player=0
+
+# 2085
+wavarc CERULEAN_CITY_WAV = cerulean-city.swar
+bank CERULEAN_CITY_BANK = pallet_town.sbnk wavarc=CERULEAN_CITY_WAV
+seq CERULEAN_CITY = pallet_town.sseq bank=CERULEAN_CITY_BANK volume=110 player=0
+
+# 2086
+wavarc VERMILION_CITY_WAV = vermilion-city.swar
+bank VERMILION_CITY_BANK = pallet_town.sbnk wavarc=VERMILION_CITY_WAV
+seq VERMILION_CITY = pallet_town.sseq bank=VERMILION_CITY_BANK volume=110 player=0
+
+# 2087
+wavarc CELADON_CITY_WAV = celadon-city.swar
+bank CELADON_CITY_BANK = pallet_town.sbnk wavarc=CELADON_CITY_WAV
+seq CELADON_CITY = pallet_town.sseq bank=CELADON_CITY_BANK volume=110 player=0
+
+# 2088
+wavarc LAVENDER_TOWN_WAV = lavender-town.swar
+bank LAVENDER_TOWN_BANK = pallet_town.sbnk wavarc=LAVENDER_TOWN_WAV
+seq LAVENDER_TOWN = pallet_town.sseq bank=LAVENDER_TOWN_BANK volume=110 player=0
+
+# 2089
+wavarc CINNABAR_ISLAND_WAV = cinnabar-island.swar
+bank CINNABAR_ISLAND_BANK = pallet_town.sbnk wavarc=CINNABAR_ISLAND_WAV
+seq CINNABAR_ISLAND = pallet_town.sseq bank=CINNABAR_ISLAND_BANK volume=110 player=0
+
+# 2090
+wavarc MT_MOON_WAV = mt-moon.swar
+bank MT_MOON_BANK = pallet_town.sbnk wavarc=MT_MOON_WAV
+seq MT_MOON = pallet_town.sseq bank=MT_MOON_BANK volume=110 player=0
+
+# 2091
+wavarc VIRIDIAN_FOREST_WAV = viridian-forest.swar
+bank VIRIDIAN_FOREST_BANK = pallet_town.sbnk wavarc=VIRIDIAN_FOREST_WAV
+seq VIRIDIAN_FOREST = pallet_town.sseq bank=VIRIDIAN_FOREST_BANK volume=110 player=0
+
+# 2092
+wavarc CERULEAN_CAVE_WAV = cerulean-cave.swar
+bank CERULEAN_CAVE_BANK = pallet_town.sbnk wavarc=CERULEAN_CAVE_WAV
+seq CERULEAN_CAVE = pallet_town.sseq bank=CERULEAN_CAVE_BANK volume=110 player=0
+
+# 2093 - Oak's warning on Route 1
+wavarc PROFESSOR_OAK_WAV = professor-oak.swar
+bank PROFESSOR_OAK_BANK = pallet_town.sbnk wavarc=PROFESSOR_OAK_WAV
+seq PROFESSOR_OAK = pallet_town.sseq bank=PROFESSOR_OAK_BANK volume=110 player=0
+
+# Game Corner (scenario/casino/import_hg.py)
+wavarc JOHTO_SLOTS_WAV = johto-slots.swar
+bank JOHTO_SLOTS_BANK = johto-slots.sbnk wavarc=JOHTO_SLOTS_WAV
+wavarc JOHTO_GAME_WAV = johto-game.swar
+bank JOHTO_GAME_BANK = johto-game.sbnk wavarc=JOHTO_GAME_WAV
+wavarc JOHTO_REELS_WAV = johto-reels.swar
+bank JOHTO_REELS_BANK = johto-reels.sbnk wavarc=JOHTO_REELS_WAV
+seq GS_SELECT = johto-select.sseq bank=JOHTO_SLOTS_BANK volume=48 player=4
+seq GS_CASH = johto-cash.sseq bank=JOHTO_SLOTS_BANK volume=79 player=2
+seq GS_START = johto-start.sseq bank=JOHTO_SLOTS_BANK volume=88 player=3
+seq GS_BRAKE = johto-brake.sseq bank=JOHTO_REELS_BANK volume=106 player=1
+seq GS_SLIDE = johto-slide.sseq bank=JOHTO_REELS_BANK volume=106 player=3
+seq GS_OPEN = johto-open.sseq bank=JOHTO_SLOTS_BANK volume=97 player=3
+seq GS_COIN = johto-coin.sseq bank=JOHTO_SLOTS_BANK volume=101 player=2
+seq GS_PAY = johto-pay.sseq bank=JOHTO_SLOTS_BANK volume=106 player=2
+seq GS_GAME = johto-game.sseq bank=JOHTO_GAME_BANK volume=83 player=0
+seq GS_BONUS = johto-bonus.sseq bank=JOHTO_SLOTS_BANK volume=70 player=0
+
+# 2104 - Poké Flute (scenario/music/poke_flute.py)
+wavarc POKE_FLUTE_WAV = poke-flute.swar
+bank POKE_FLUTE_BANK = pallet_town.sbnk wavarc=POKE_FLUTE_WAV
+seq POKE_FLUTE = pallet_town.sseq bank=POKE_FLUTE_BANK volume=118 player=0
+
+# 2105..2109
+seq GS_SLOT1 = johto-slot1.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
+seq GS_SLOT2 = johto-slot2.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
+seq GS_SLOT3 = johto-slot3.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
+seq GS_SLOT4 = johto-slot4.sseq bank=JOHTO_SLOTS_BANK volume=47 player=4
+seq GS_SLOT5 = johto-slot5.sseq bank=JOHTO_SLOTS_BANK volume=79 player=3
+# End HeartGold slots
