@@ -256,7 +256,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('game', 'save', 'data'):
         parser.add_argument('--' + name, type=Path, required=True)
-    parser.add_argument('--case', action='append', choices=('pilot', 'trainers', 'escort-48', 'escort-49', 'fly', 'round-trip'))
+    parser.add_argument('--case', action='append', choices=('pilot', 'trainers', 'escort-48', 'escort-49', 'fly', 'round-trip', 'restart'))
     args = parser.parse_args()
     check_trainer_text(args.data)
     with tempfile.TemporaryDirectory(prefix='eidos-kanto-') as folder:
@@ -285,6 +285,18 @@ def main():
                 raise RuntimeError(run.stdout[-3000:])
             print(marker)
 
+        # A soft reset must replace the Lua instance. Two live instances
+        # would both start Blue's duel on the same step out of the lab.
+        run_scene("""
+local beforeReset = false
+Mod.OnFrame(function(t)
+    if t == 700 then beforeReset = true end
+    if t == 900 then
+        assert(not beforeReset, "Kanto survived the title reset")
+        print("kanto-restart-ok")
+    end
+end)
+""", 1000, [f'{key}@780:8' for key in ('L', 'R', 'START', 'SELECT')], 'kanto-restart-ok')
         run_scene(SCENARIO, 3500, [f'A@{t}:4' for t in range(985, 1790, 25)], 'kanto-pilot-ok')
         inputs = ['UP@1050:18', 'DOWN@3850:15',
                   *(f'A@{t}:4' for t in range(1120, 3500, 35)),
