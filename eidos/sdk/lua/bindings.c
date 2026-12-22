@@ -469,16 +469,17 @@ static int access_call(lua_State *L)
     } else if (id == LUA_POSITION) {
         for (int j = 0; j < 3; j++) lua_pushinteger(L, r.position[j]);
         return 3;
-    } else if (id == LUA_MON_NAME) {
+    } else if (id == LUA_MON_NAME || id == LUA_PLAYER_NAME) {
         u16 units[11];
-        if (r.result != sizeof units) return 0;
-        memcpy(units, text, sizeof units);
-        lua_createtable(L, 10, 0);
-        for (int j = 0; j < 10 && units[j] && units[j] != 0xffff; ++j) {
+        int limit = id == LUA_PLAYER_NAME ? 7 : 10;
+        if (r.result != (limit + 1) * (int)sizeof(u16)) return 0;
+        memcpy(units, text, r.result);
+        lua_createtable(L, limit, 0);
+        for (int j = 0; j < limit && units[j] && units[j] != 0xffff; ++j) {
             lua_pushinteger(L, units[j]);
             lua_seti(L, -2, j + 1);
         }
-    } else if (id == LUA_PLAYER_NAME || id == LUA_ITEM_LABEL) lua_pushlstring(L, text, (size_t)r.result);
+    } else if (id == LUA_ITEM_LABEL) lua_pushlstring(L, text, (size_t)r.result);
     else lua_pushinteger(L, r.result);
     return 1;
 }

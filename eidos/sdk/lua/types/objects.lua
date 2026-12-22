@@ -289,7 +289,7 @@ function Mod.Game.SetPokedexRegions(regions) end
 function Mod.Game.ShowReward(sprite, title, subtitle, jingle) end
 
 ---@class EidosPlayer
----@field name string?
+---@field name string? Current saved trainer name, or nil before naming or loading a game.
 ---@field position {x:integer, y:integer, z:integer}?
 ---@field money integer
 ---@field zone integer
