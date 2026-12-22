@@ -3782,6 +3782,9 @@ static void boot_run_restart(void)
            g_run_next == BOOT_RUN_MENU ? "the title menu" :
            "the title screen", (unsigned)bw_input_frame_number());
     fflush(stdout);
+    /* boot_run_start reloads every mod. Release the previous run's slots
+     * while its game data is still available to stop handlers. */
+    bw_mod_loader_stop_all();
     /* The image is in place before the reset, which copies it into main
      * RAM, binds the names and relocates the pointers. */
     bw_data_install(&bw_arm9_data, sizeof(void *) > 4 ? BW_DATA_ALLOW_UNRELOCATED : 0);
