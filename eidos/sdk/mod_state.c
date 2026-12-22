@@ -533,6 +533,7 @@ static void learn_forget(void);
 void bw_mod_state_reset(void)
 {
     g_game_data = NULL;
+    bw_safari = (BwSafari){0};
     learn_forget();
 #ifdef EIDOS_LUA
     reward_event = NULL;
@@ -1845,6 +1846,12 @@ static s32 state_item_count(u16 item)
     return (s32)MYITEM_SAVEDATA_GetItemQuantity(bag, item, BW_STATE_BAG_HEAP);
 }
 
+/* A saved shortcut can outlive the mod item it references. */
+int bw_fishing_has_rod(u32 item)
+{
+    return state_item_count((u16)item) > 0;
+}
+
 /*
  * The bag is save data, not a screen's copy, so the add is not queued:
  * the bag screen reads the pockets again when it opens.  The game's own
@@ -2207,6 +2214,11 @@ void bw_mod_state_frame(void)
         return;
     }
     gs = *(struct GameSystem **)bw_dsref__GameSystemGlobal;
+    /* Fishing can end before battle.start, e.g. when the player misses
+     * the bite. The native event owns this mode until the field is idle. */
+    if (bw_safari.fishing && gs && GAMESYSTEM_GetEvent &&
+        !GAMESYSTEM_GetEvent(gs) && !g_battle_main)
+        bw_safari = (BwSafari){0};
     /* The game data: the battle and the mon events bind it, so before the
      * first of those (a game loaded and walked in) every state call failed.
      * The game system holds it once the field runs (GAMESYSTEM_GetGameData). */
@@ -2834,6 +2846,15 @@ static int tutorial_skin(u8 slot)
     return ok;
 }
 
+void bw_lua_safari_start(u8 balls, int fishing)
+{
+    bw_safari = (BwSafari){.active = balls != 0, .balls = balls, .fishing = fishing};
+    if (bw_safari.active && GAME_DATA_GetMyStatus && MYSTATUS_GetSex) {
+        struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
+        bw_safari.body = status && MYSTATUS_GetSex(status) == 1;
+    }
+}
+
 /* Defer setup so encounter.static and battle.start reach the requesting mod. */
 static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
 {
@@ -2866,11 +2887,7 @@ static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
     args->returnImmediately = 0;
     bw_encounter = (BwEncounter){.ghost=request->mode == LUA_GHOST ? 1 + request->option : 0,
                                  .species=request->species, .level=request->level, .music=request->music};
-    bw_safari = (BwSafari){.active = request->mode == LUA_WILD_BATTLE && request->option != 0, .balls = request->option};
-    if (bw_safari.active && GAME_DATA_GetMyStatus && MYSTATUS_GetSex) {
-        struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
-        bw_safari.body = status && MYSTATUS_GetSex(status) == 1;
-    }
+    bw_lua_safari_start(request->mode == LUA_WILD_BATTLE ? request->option : 0, 0);
     GAME_EVENT_CallEvent(parent, ev);
     *step = 1;
     return 0;

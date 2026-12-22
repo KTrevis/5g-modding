@@ -93,18 +93,26 @@ local slots = {
 }
 
 local battle = require("safari_battle")
+local function afterBattle()
+    if state.safariBalls == 0 then finish("That was your last Safari Ball.") end
+end
+
 local function encounter(zone)
     local roll, index = math.random(100), 1
     for i, limit in ipairs({20,40,55,65,75,85,90,95,99,100}) do
         if roll <= limit then index = i break end
     end
-    local species, level = table.unpack(slots[zone][index])
-    battle(species, level)
-    if state.safariBalls == 0 then finish("That was your last Safari Ball.") end
+    battle(table.unpack(slots[zone][index]))
+    afterBattle()
 end
 
 Mod.On("encounter.wild", function(e)
-    if slots[e.zone] then return true end
+    if not slots[e.zone] then return end
+    -- Grass rolls are scripted. Only the Bag's fishing event may own a
+    -- native encounter, and it must use the current visit's Safari Balls.
+    if e.method ~= G.ENCOUNTER_FISHING or not playing() or Q.active()
+        or not e.species or e.species == 0 then return true end
+    return not battle(e.species, e.level, afterBattle)
 end)
 local function retryExit()
     if expired() then Q.run("safari-return", returnToGate) end

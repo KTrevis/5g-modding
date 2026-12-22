@@ -269,6 +269,10 @@ static int access_call(lua_State *L)
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 16, 0);
         break;
+    case LUA_SAFARI_FISHING:
+        if (!b->fishing_roll) return 0;
+        r.args[0] = checked(L, 1, 8, 0);
+        break;
     case LUA_SAFARI:
         if (lua_gettop(L)) {
             for (int i=0; i<4; ++i) r.args[i] = checked(L, i+1, 8, 0);
@@ -496,6 +500,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"OpenShop", LUA_OPEN_SHOP, -1},
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
         {"WildBattle", LUA_WILD_BATTLE, -1}, {"Safari", LUA_SAFARI, -1},
+        {"SafariFishing", LUA_SAFARI_FISHING, -1},
         {"DefineTrainer", LUA_DEFINE_TRAINER, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
         {"SetWaterCurrent", LUA_WATER_CURRENT, -1},
@@ -863,7 +868,12 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
             lua_pushcfunction(L, invoke);
             lua_pushlightuserdata(L, &in);
             b->busy = 1;
+            if (vm == -1 && key == BW_EVENT_ENCOUNTER_WILD) {
+                const BwEncounterWild *roll = payload;
+                b->fishing_roll = roll->method == BW_ENCOUNTER_FISHING && roll->species && !roll->double_;
+            }
             int error = lua_pcall(L, 1, 1, 0);
+            b->fishing_roll = 0;
             b->busy = 0;
             if (error) {
                 char phase[64];

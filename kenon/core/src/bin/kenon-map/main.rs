@@ -93,20 +93,22 @@ struct RingRoad {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct GrassEncounters {
+#[serde(bound(
+    serialize = "[(u16, u8, u8); N]: Serialize",
+    deserialize = "[(u16, u8, u8); N]: Deserialize<'de>"
+))]
+struct Encounters<const N: usize> {
     rate: u8,
-    slots: [(u16, u8, u8); 12],
+    slots: [(u16, u8, u8); N],
 }
 
-impl GrassEncounters {
-    // One EncountRow for all seasons. Other encounter methods stay disabled.
-    fn encode(&self) -> Result<[u8; 232]> {
+impl<const N: usize> Encounters<N> {
+    fn write(&self, row: &mut [u8; 232], method: usize, offset: usize) -> Result<()> {
         if !(1..=100).contains(&self.rate) {
             return Err("Encounter rate outside the range 1–100".into());
         }
-        let mut row = [0; 232];
-        row[0] = self.rate;
-        for (slot, (species, min, max)) in row[8..].chunks_exact_mut(4).zip(self.slots) {
+        row[method] = self.rate;
+        for (slot, (species, min, max)) in row[offset..].chunks_exact_mut(4).zip(self.slots) {
             if !(1..=649).contains(&species) || min == 0 || min > max || max > 100 {
                 return Err(
                     format!("Invalid encounter: species {species}, levels {min} to {max}").into(),
@@ -115,7 +117,126 @@ impl GrassEncounters {
             slot[..2].copy_from_slice(&species.to_le_bytes());
             slot[2..].copy_from_slice(&[min, max]);
         }
-        Ok(row)
+        Ok(())
+    }
+}
+
+const SUPER_ROD: u16 = 447;
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Fishing {
+    rate: u8,
+    slots: [(u16, u8, u8); 5],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    weights: Option<[u8; 5]>,
+}
+
+impl Fishing {
+    fn write(&self, row: &mut [u8; 232]) -> Result<()> {
+        if let Some(weights) = self.weights {
+            if weights.into_iter().map(u16::from).sum::<u16>() != 100 {
+                return Err("Fishing weights must sum to 100".into());
+            }
+        }
+        let table = Encounters {
+            rate: self.rate,
+            slots: self.slots,
+        };
+        table.write(row, 5, 192)?;
+        table.write(row, 6, 212)
+    }
+
+    // The last probability is the remainder to 100.
+    fn packed_weights(&self) -> Option<u32> {
+        self.weights.map(|w| {
+            w[..4]
+                .iter()
+                .rev()
+                .fold(0, |bits, &weight| (bits << 7) | u32::from(weight))
+        })
+    }
+}
+
+// Append alternate rods after all native zone rows, sharing identical records
+// even when their selection weights differ. Eidos looks up weights separately.
+fn write_fishing(
+    plans: &BTreeMap<usize, Plan>,
+    project: &Project,
+    dir: &Path,
+    first: usize,
+) -> Result<()> {
+    let mut records = BTreeMap::new();
+    let mut rods = BTreeMap::new();
+    let mut weights = BTreeMap::new();
+    for (&zone, plan) in plans {
+        let native = plan
+            .fishing_encounters
+            .iter()
+            .map(|table| (SUPER_ROD, table));
+        for (item, table) in plan
+            .rod_encounters
+            .iter()
+            .map(|(&id, t)| (id, t))
+            .chain(native)
+        {
+            let prefix = u32::from(item) << 16;
+            let key = prefix | u32::from(u16::try_from(zone)?);
+            if let Some(packed) = table.packed_weights() {
+                weights.insert(key, packed);
+            }
+            if item != SUPER_ROD {
+                let mut row = [0; 232];
+                table.write(&mut row)?;
+                let next = first + records.len();
+                let index = *records.entry(row).or_insert(next);
+                rods.insert(prefix | 0xffff, 1);
+                rods.insert(key, u32::from(u16::try_from(index)?));
+            }
+        }
+    }
+    for (row, index) in records {
+        project.write_member(126, index, &row)?;
+    }
+    for (file, values) in [("fishing_rods.txt", rods), ("fishing_weights.txt", weights)] {
+        let mut output = fs::File::create(dir.join(file))?;
+        for (key, value) in values {
+            writeln!(output, "{key} = {value}")?;
+        }
+    }
+    Ok(())
+}
+
+impl Plan {
+    // One EncountRow for all seasons. Three ground groups precede Surf.
+    fn encounters(&self) -> Result<Option<[u8; 232]>> {
+        if self.floor_encounters && self.grass_encounters.is_none() {
+            return Err("Floor encounters require a ground table".into());
+        }
+        if self.grass_encounters.is_none()
+            && self.surf_encounters.is_none()
+            && self.fishing_encounters.is_none()
+            && self.rod_encounters.is_empty()
+        {
+            return Ok(None);
+        }
+        let mut row = [0; 232];
+        if let Some(grass) = &self.grass_encounters {
+            grass.write(&mut row, 0, 8)?;
+        }
+        if let Some(surf) = &self.surf_encounters {
+            surf.write(&mut row, 3, 152)?;
+        }
+        if let Some(fishing) = &self.fishing_encounters {
+            fishing.write(&mut row)?;
+        }
+        for (&item, table) in &self.rod_encounters {
+            if item == 0 || item == SUPER_ROD {
+                return Err(format!("Invalid alternate rod ID {item}").into());
+            }
+            table.write(&mut [0; 232])?;
+        }
+        Ok(Some(row))
     }
 }
 
@@ -137,7 +258,15 @@ enum PassMargin {
 #[serde(deny_unknown_fields)]
 struct Plan {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    grass_encounters: Option<GrassEncounters>,
+    grass_encounters: Option<Encounters<12>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    surf_encounters: Option<Encounters<5>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    fishing_encounters: Option<Fishing>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    rod_encounters: BTreeMap<u16, Fishing>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    floor_encounters: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ring_road: Option<RingRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -884,6 +1013,10 @@ impl Plan {
         rows[31].fill(Cell::Auto(Blocked));
         Self {
             grass_encounters: None,
+            surf_encounters: None,
+            fishing_encounters: None,
+            rod_encounters: BTreeMap::new(),
+            floor_encounters: false,
             camera: None,
             music: None,
             ring_road: None,
@@ -944,9 +1077,7 @@ impl Plan {
         {
             return Err("North stairs conflict with height maps".into());
         }
-        if let Some(grass) = &self.grass_encounters {
-            grass.encode()?;
-        }
+        self.encounters()?;
         if self.forest_edges
             && (self.room.is_some()
                 || self.rows.len() != 32
@@ -1924,9 +2055,9 @@ fn compile(
         } else {
             header[30..32].copy_from_slice(&0xcc40u16.to_le_bytes());
         }
-        if let Some(grass) = &plan.grass_encounters {
+        if let Some(row) = plan.encounters()? {
             header[20..22].copy_from_slice(&u16::try_from(next_encounter)?.to_le_bytes());
-            project.write_member(126, next_encounter, &grass.encode()?)?;
+            project.write_member(126, next_encounter, &row)?;
             next_encounter += 1;
         }
         if let Some(camera) = &plan.camera {
@@ -2012,6 +2143,7 @@ fn compile(
         );
         zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_x":layout.origin_x,"origin_z":layout.origin_z,"debug_warp":warp}));
     }
+    write_fishing(plans, &project, &dir.join("mod"), next_encounter)?;
     project.write_member(12, 0, &headers)?;
     project.write_msg_lines(2, 89, &names)?;
     resources.write(&project)?;
@@ -3127,7 +3259,7 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let plans = read_plans(&root).unwrap();
         let grass = plans[&429].grass_encounters.as_ref().unwrap();
-        let row = grass.encode().unwrap();
+        let row = plans[&429].encounters().unwrap().unwrap();
         assert_eq!(&row[..8], &[10, 0, 0, 0, 0, 0, 0, 0]);
         for pair in row[8..56].chunks_exact(8) {
             assert_eq!(pair[0..2], [16, 0]);
@@ -3135,12 +3267,61 @@ mod tests {
             assert_eq!(pair[2..4], pair[6..8]);
         }
         assert!(row[56..].iter().all(|&b| b == 0));
-        let mut invalid = GrassEncounters {
+        let mut invalid = Encounters {
             rate: 10,
             slots: grass.slots,
         };
         invalid.slots[0] = (16, 5, 2);
-        assert!(invalid.encode().is_err());
+        assert!(invalid.write(&mut [0; 232], 0, 8).is_err());
+    }
+
+    #[test]
+    fn ground_and_surf_tables_are_independent() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let mut plans = read_plans(&root).unwrap();
+        let sea = plans[&740].encounters().unwrap().unwrap();
+        assert_eq!(&sea[..8], &[0, 0, 0, 2, 0, 50, 50, 0]);
+        assert!(sea[8..152].iter().all(|&b| b == 0));
+        assert_eq!(&sea[152..156], &[72, 0, 5, 15]);
+        assert!(sea[172..192].iter().all(|&b| b == 0));
+        let coast = plans[&725].encounters().unwrap().unwrap();
+        assert_eq!(coast[0], 10);
+        assert_eq!(&coast[152..], &sea[152..]);
+        let plan = plans.get_mut(&740).unwrap();
+        plan.floor_encounters = true;
+        assert!(plan.encounters().is_err());
+        plan.floor_encounters = false;
+        plan.surf_encounters.as_mut().unwrap().slots[4].0 = 0;
+        assert!(plan.encounters().is_err());
+    }
+
+    #[test]
+    fn fishing_encodes_both_methods_and_validates_alternate_rods() {
+        let mut plan = Plan::blank();
+        let table = Fishing {
+            rate: 33,
+            slots: [(118, 10, 10); 5],
+            weights: Some([40, 30, 20, 9, 1]),
+        };
+        assert_eq!(
+            table.packed_weights(),
+            Some(40 | 30 << 7 | 20 << 14 | 9 << 21)
+        );
+        plan.rod_encounters.insert(666, table);
+        assert_eq!(plan.encounters().unwrap().unwrap(), [0; 232]);
+        plan.fishing_encounters = plan.rod_encounters.remove(&666);
+        let row = plan.encounters().unwrap().unwrap();
+        assert_eq!(&row[5..7], &[33, 33]);
+        assert_eq!(&row[192..212], &row[212..]);
+        assert_eq!(&row[192..196], &[118, 0, 10, 10]);
+        let mut bad = plan.fishing_encounters.take().unwrap();
+        bad.weights = Some([40, 30, 20, 9, 0]);
+        plan.rod_encounters.insert(666, bad);
+        assert!(plan.encounters().is_err());
+        let mut bad = plan.rod_encounters.remove(&666).unwrap();
+        bad.weights = None;
+        plan.rod_encounters.insert(SUPER_ROD, bad);
+        assert!(plan.encounters().is_err());
     }
 
     #[test]

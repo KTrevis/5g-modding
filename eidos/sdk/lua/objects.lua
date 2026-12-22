@@ -11,7 +11,8 @@ local function readonly(_, key)
     error("read-only property: " .. tostring(key), 2)
 end
 
-local field = {startSafari = sdk.WildBattle, safari = sdk.Safari, selectParty = sdk.SelectParty,
+local field = {startSafari = sdk.WildBattle, safari = sdk.Safari, safariFishing = sdk.SafariFishing,
+    selectParty = sdk.SelectParty,
     catalog = sdk.Catalog, tutorial = sdk.Tutorial, ghost = sdk.Ghost, dexPage = sdk.DexPage}
 game.SelectParty, game.Catalog, game.Tutorial, game.Ghost, game.DexPage = nil, nil, nil, nil, nil
 game.ItemName, game.ItemLabel = sdk.ItemLabel, nil

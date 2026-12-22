@@ -73,6 +73,17 @@ for _, offset in ipairs({0, 1}) do
         end}
 end
 
+-- Red uses a separate species/level table on each haunted floor.
+local fourth = {{92,20},{92,21},{92,22},{92,23},{92,19},{92,18},{93,25},{104,20},{104,22},{92,24}}
+local wild = {
+    [504] = {{92,20},{92,21},{92,22},{92,23},{92,19},{92,18},{92,24},{104,20},{104,22},{93,25}},
+    [505] = fourth,
+    [506] = fourth,
+    [507] = {{92,21},{92,22},{92,23},{92,24},{92,20},{92,19},{93,26},{104,22},{104,24},{93,28}},
+    [508] = {{92,21},{92,22},{92,23},{92,24},{92,20},{93,28},{104,22},{104,24},{93,28},{93,30}},
+}
+local limits = {51,102,141,166,191,216,229,242,253,256}
+
 -- Tower interiors have no native grass rolls. Give the player a few safe
 -- steps on each landing, and let scripted battles and the shrine go first.
 for zone = 504, 508 do
@@ -90,13 +101,12 @@ for zone = 504, 508 do
                 ghost()
                 return
             end
-            local roll = math.random(100)
-            if roll <= 8 then
-                Q.wildBattle(104, zone >= SIXTH and 22 or 20)
-            elseif roll <= (zone >= SIXTH and 18 or 11) then
-                Q.wildBattle(93, zone >= SIXTH and 28 or 25)
-            else
-                Q.wildBattle(92, math.random(19, 24))
+            local roll = math.random(256)
+            for i, limit in ipairs(limits) do
+                if roll <= limit then
+                    Q.wildBattle(table.unpack(wild[zone][i]))
+                    return
+                end
             end
         end)
     end)

@@ -1335,6 +1335,13 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_starter(m->slot, id == LUA_STARTER_OPEN);
         return 1;
     }
+    case LUA_SAFARI_FISHING: {
+        extern void bw_lua_safari_start(u8 balls, int fishing);
+        if (bw_safari.active || r->args[0] < 1 || r->args[0] > 255) return 0;
+        bw_lua_safari_start((u8)r->args[0], 1);
+        r->result = 1;
+        return 1;
+    }
     case LUA_SAFARI: {
         if (!bw_safari.active || bw_safari.ready) return 0;
         r->result = bw_safari.choice;

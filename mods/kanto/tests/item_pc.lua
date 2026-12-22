@@ -11,7 +11,7 @@ end
 function Q.ask() return answer end
 function Q.say(message) last = message end
 function inventory:Count(id)
-    if id <= 664 then return self[id] or 0 end
+    if id <= 666 then return self[id] or 0 end
 end
 function inventory:Add(id, n)
     if self.full then return false end
