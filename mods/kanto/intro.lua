@@ -1,3 +1,4 @@
+local healParty = require("heal_party")
 local actors = require("actors")
 local Q, G = Mod.Quest(), Mod.Game
 local npcs, player, M = require("npcs"), Q.player, G.Move
@@ -24,7 +25,7 @@ end, Q.notCompleted("blue"))
 
 local function restAtHome()
     Q.say("Mom: " .. names.player() .. "! You should take a quick rest.")
-    player:heal()
+    healParty()
     Q.say("Mom: Oh good! You and your Pokémon are looking great! Take care now!")
 end
 
