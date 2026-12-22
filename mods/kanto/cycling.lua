@@ -36,7 +36,7 @@ trainer(7, slope, tough, "Leon", 33,19, 2,4, {mankey,primeape},
     "Race you to the next bend!", "My Primeape hates coming second.")
 trainer(8, slope, tough, "Glen", 32,16, 3,2, {machop,machoke},
     "We train with the wind against us.", "Now for the ride back up!")
-trainer(9, slope, biker, "Clay", 25,18, 0,4, {weezing,{109,28,26,123,33,108},weezing},
+trainer(9, slope, biker, "Clay", 30,18, 0,4, {weezing,{109,28,26,123,33,108},weezing},
     "Did you see that cloud behind me?", "No rain today. Just Weezing.")
 trainer(10, slope, biker, "Lyle", 27,32, 2,3, {{89,33,1,124,1,50}},
     "See that slick on the road?", "I'll get a mop.")
@@ -171,10 +171,10 @@ sign(north, 28, 47, "Cycling Road - Follow Route 17 south to Fuchsia City.")
 sign(south, 13, 7, "Route 18 - North to Cycling Road. East to Fuchsia City.")
 sign(south, 39, 17, "End of Cycling Road. Walk your bike through the gate.")
 sign(south, 54, 17, "Route 18 - Fuchsia City is just ahead to the east.")
-sign(slope, 34, 39, "Route 17 - Celadon City to Fuchsia City. Check the verges for lost items.")
-sign(slope, 34, 54, "Trainer Tips - Even two Pokémon of the same species and level can have different strengths.")
-sign(slope, 34, 69, "Trainer Tips - Pull over to the side before you check your Bag.")
-sign(slope, 34, 83, "Keep the road clean! Throw Poké Balls, not litter.")
+sign(slope, 34, 47, "Route 17 - Celadon City to Fuchsia City. Check the verges for lost items.")
+sign(slope, 34, 62, "Trainer Tips - Even two Pokémon of the same species and level can have different strengths.")
+sign(slope, 34, 77, "Trainer Tips - Pull over to the side before you check your Bag.")
+sign(slope, 34, 92, "Keep the road clean! Throw Poké Balls, not litter.")
 sign(slope, 34, 111, "End of the slope ahead. Watch for the bend to Fuchsia City.")
 
 local observe = require("lookout")

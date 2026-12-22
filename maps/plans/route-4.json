@@ -5,6 +5,11 @@
     684
   ],
   "south": 451,
+  "scenery": [
+    {"bounds": [-12, 0, 12, 32], "terrain": "upper_cliff"},
+    {"bounds": [32, 0, 12, 27], "terrain": "upper_cliff"},
+    {"bounds": [32, 27, 12, 13], "terrain": "cliff"}
+  ],
   "name": "Route 4 - West",
   "spawn": [
     16,

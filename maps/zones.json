@@ -712,14 +712,14 @@
       724,
       725
     ],
-    "debug_warp": "473 520 0 840 1",
+    "debug_warp": "473 344 0 872 1",
     "matrix": 300,
     "name": "Saffron City",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      32,
-      52
+      21,
+      54
     ],
     "zone": 473
   },
@@ -1581,13 +1581,13 @@
       890,
       891
     ],
-    "debug_warp": "539 424 0 3624 1",
+    "debug_warp": "539 536 0 3624 1",
     "matrix": 281,
     "name": "Route 17",
     "origin_x": 0,
     "origin_z": 224,
     "spawn": [
-      26,
+      33,
       2
     ],
     "zone": 539

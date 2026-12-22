@@ -21,7 +21,7 @@ The six top trainers, the ten of the [Route 17](../maps/plans/route-17.json) and
 | Reminder Max | 25 | 91 |
 | Elixir Max | 30 | 121 |
 
-At the end of the west track, turn east around Z 120. Join Route 18 by X 31. Follow the road west, then descend to X 14. Cross the post east and follow Z 19 to arrive at Fuchsia City.
+The [bridge](../maps/docs/route-17.md) splits into two lanes at Z 39. The west lane occupies X 24–33. The east lane passes below the arches at X 39–43. Both lanes merge at Z 117. Join Route 18 by X 31. Follow the road west, then descend to X 14. Cross the post east and follow Z 19 to arrive at Fuchsia City.
 
 ## References and verifications
 

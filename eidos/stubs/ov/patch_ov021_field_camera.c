@@ -152,6 +152,26 @@ int eidos_orbit_facing(void *model)
 
 extern void eidos_lua_camera_target(struct FieldCamera *, int *);
 
+/* TILT marks a street behind a tall model. Interpolate over four tiles
+ * outside the box, with no change to yaw or to the stored field preset. */
+static void tilt_over_roof(OrbitCamera *c)
+{
+    if (!c->areasEnabled || c->areaCount != 1 || c->areas[0].shape ||
+        c->areas[0].kind != 0x544c4954 || !c->trace)
+        return;
+    enum { blend = 4 * 16, overhead = 15656 }; /* 86 degrees */
+    int distance = 0;
+    for (int i = 0; i < 2; ++i) {
+        int position = c->trace[i * 2] / 4096;
+        int low = (i ? c->areas[0].z : c->areas[0].x) / 4096;
+        int high = c->areas[0].reserved[i] / 4096;
+        if (low - position > distance) distance = low - position;
+        if (position - high > distance) distance = position - high;
+    }
+    if (distance < blend && c->pitch < overhead)
+        c->pitch += (overhead - c->pitch) * (blend - distance) / blend;
+}
+
 void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
 {
     OrbitCamera *c = (OrbitCamera *)camera;
@@ -175,8 +195,11 @@ void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
         if (dx || dz)
             c->yaw = FX_Atan2Idx(dx, dz);
     }
+    unsigned short pitch = c->pitch;
+    tilt_over_roof(c);
     FIELD_CAMERA_SolveTargetMode(camera);
     FIELD_CAMERA_ApplyToG3d(camera);
+    c->pitch = pitch;
 }
 
 /* Kenon places a SLID directory between the BMD and the collision grid.

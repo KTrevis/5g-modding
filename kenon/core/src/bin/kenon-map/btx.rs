@@ -131,6 +131,7 @@ pub const ICE: &str = "km_ice";
 pub const FROST: &str = "km_frost";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const CASINO: &str = "km_casino";
+pub const SAFFRON_FENCE: &str = "hg_sa_fence";
 pub const POKEDEX: &str = "km_pokedex";
 pub const DECOR: &str = "km_decor";
 pub const OPTICS: &str = "km254_056hof";
@@ -150,6 +151,32 @@ pub fn league_sheet(id: &str) -> Option<&'static [u8]> {
     })
 }
 
+// Town sheets use 16 texels per tile. The first 32 rows hold the
+// repeating pavement. Bordered streets reserve rows 32–47 for the curb.
+pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
+    match id {
+        "hg_ce_path" => Some(include_bytes!("hgss/hg_ce_path.png")),
+        "hg_ce_walk" => Some(include_bytes!("hgss/hg_ce_walk.png")),
+        "hg_fu_path" => Some(include_bytes!("hgss/hg_fu_path.png")),
+        "hg_grass" => Some(include_bytes!("hgss/hg_grass.png")),
+        "hg_lavbrick" => Some(include_bytes!("hgss/hg_lavbrick.png")),
+        "hg_lavender" => Some(include_bytes!("hgss/hg_lavender.png")),
+        "hg_pave" => Some(include_bytes!("hgss/hg_pave.png")),
+        "hg_pewter" => Some(include_bytes!("hgss/hg_pewter.png")),
+        "hg_cy_gate" => Some(include_bytes!("hgss/hg_cy_gate.png")),
+        SAFFRON_FENCE => Some(include_bytes!("hgss/hg_sa_fence.png")),
+        "hg_sa_cover" => Some(include_bytes!("hgss/hg_sa_cover.png")),
+        "hg_sa_path" => Some(include_bytes!("hgss/hg_sa_path.png")),
+        "hg_sa_tile" => Some(include_bytes!("hgss/hg_sa_tile.png")),
+        "hg_sa_walk" => Some(include_bytes!("hgss/hg_sa_walk.png")),
+        "hg_ve_dirt" => Some(include_bytes!("hgss/hg_ve_dirt.png")),
+        "hg_ve_ew" => Some(include_bytes!("hgss/hg_ve_ew.png")),
+        "hg_ve_ns" => Some(include_bytes!("hgss/hg_ve_ns.png")),
+        "hg_ve_sand" => Some(include_bytes!("hgss/hg_ve_sand.png")),
+        _ => None,
+    }
+}
+
 fn indexed_png(id: &str) -> Option<&'static [u8]> {
     match id {
         POKEDEX => Some(include_bytes!("league/pokedex.png")),
@@ -158,7 +185,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
         "km_basalt" => Some(include_bytes!("league/basalt.png")),
         "km_magma" => Some(include_bytes!("league/magma.png")),
         "km_fossil" => Some(include_bytes!("league/fossil.png")),
-        _ => league_sheet(id),
+        _ => league_sheet(id).or_else(|| town_sheet(id)),
     }
 }
 
@@ -184,14 +211,14 @@ impl Pack {
             if (info.width, info.height) != (64, 64)
                 || info.color_type != png::ColorType::Indexed
                 || info.bit_depth != png::BitDepth::Eight
-                || info.trns.as_deref() != (id == POKEDEX).then_some(&[0][..])
+                || info.trns.as_deref() != matches!(id, POKEDEX | SAFFRON_FENCE).then_some(&[0][..])
             {
-                return Err(format!("Invalid League sheet: {id}").into());
+                return Err(format!("Invalid indexed sheet: {id}").into());
             }
             let mut colors = [0; 16];
             let palette = info.palette.as_deref().ok_or("Missing palette")?;
             if palette.len() != 48 {
-                return Err("The League uses 16-color palettes".into());
+                return Err("Expected a 16-color palette".into());
             }
             for (dest, c) in colors.iter_mut().zip(palette.chunks_exact(3)) {
                 *dest = u32::from_be_bytes([0, c[0], c[1], c[2]]);
@@ -532,11 +559,32 @@ impl Pack {
     }
 
     fn pal16(&mut self, id: &str, pixels: [u8; 4096], colors: [u32; 16]) {
+        // A shared outdoor bank also needs room for the field sprites.
+        // Store one exact repeat of each HGSS tile, without resampling.
+        let mut width = 64usize;
+        let mut height = 64usize;
+        if town_sheet(id).is_some() {
+            while width > 8 && pixels.chunks_exact(64).all(|row| {
+                row[..width / 2] == row[width / 2..width]
+            }) {
+                width /= 2;
+            }
+            while height > 8 && pixels[..height * 32] == pixels[height * 32..height * 64] {
+                height /= 2;
+            }
+        }
+        let transparent = matches!(id, POKEDEX | SAFFRON_FENCE);
+        let format = (width.ilog2() - 3) << 4 | (height.ilog2() - 3) << 7
+            | 3 << 10 | (transparent as u32) << 13;
+        let dims = (width as u32 | (height as u32) << 11 | 1 << 31).to_le_bytes();
         self.images.insert(
             id.into(),
             RawTexture {
-                params: [0xb0, if id == POKEDEX { 0x2d } else { 0x0d }, 64, 0, 2, 0x80],
-                data: pixels.chunks_exact(2).map(|p| p[0] | p[1] << 4).collect(),
+                params: [format as u8, (format >> 8) as u8, dims[0], dims[1], dims[2], dims[3]],
+                data: pixels.chunks_exact(64).take(height)
+                    .flat_map(|row| row[..width].chunks_exact(2))
+                    .map(|p| p[0] | p[1] << 4)
+                    .collect(),
             },
         );
         self.colors.insert(
@@ -709,6 +757,35 @@ impl Pack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cycling_tiles_repeat_losslessly_within_the_field_budget() -> Result<()> {
+        let mut pack = Pack::default();
+        for id in [
+            "hg_cy_gate", "hg_pave", "hg_grass", "hg_sa_walk", SAFFRON_FENCE,
+        ] {
+            pack.generated(id)?;
+        }
+        let bytes = pack.encode()?;
+        let set = Tex0::parse(&bytes[20..]).unwrap();
+        let mut size = 0;
+        for (i, texture) in set.textures.iter().enumerate() {
+            let png = town_sheet(&texture.name).unwrap();
+            let mut reader = png::Decoder::new(std::io::Cursor::new(png)).read_info()?;
+            let mut pixels = [0; 4096];
+            reader.next_frame(&mut pixels)?;
+            let raw = set.raw_texture(i).unwrap();
+            size += raw.data.len();
+            for (n, &index) in pixels.iter().enumerate() {
+                let x = n % 64 % texture.width;
+                let y = n / 64 % texture.height;
+                let byte = raw.data[(y * texture.width + x) / 2];
+                assert_eq!((byte >> (4 * (x % 2))) & 15, index, "{}", texture.name);
+            }
+        }
+        assert!(size <= 5120);
+        Ok(())
+    }
+
     #[test]
     fn pokedex_keeps_transparent_margin_and_opaque_cover() {
         let image = preview(POKEDEX).unwrap();

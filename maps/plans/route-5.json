@@ -1,5 +1,9 @@
 {
   "zone": 471,
+  "scenery": [
+    {"bounds": [-8, 0, 8, 44], "terrain": "forest"},
+    {"bounds": [32, 0, 6, 44], "terrain": "forest"}
+  ],
   "music": 2078,
   "chunks": [
     719,

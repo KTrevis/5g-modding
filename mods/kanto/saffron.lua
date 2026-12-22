@@ -15,30 +15,30 @@ local function citizen(id, x, z, sprite, dir, text, when)
         when = when, talk = function() Q.say(text) end}
 end
 actors.onEnter(CITY, function()
-    return G.SetTileBlocked(45, 24, occupied()) and G.SetTileBlocked(23, 16, occupied())
-        and G.SetTileBlocked(18, 39, occupied())
+    return G.SetTileBlocked(48, 12, occupied()) and G.SetTileBlocked(17, 26, occupied())
+        and G.SetTileBlocked(38, 26, occupied())
 end)
-citizen("saffron-gym", 46, 24, rocket.male[1], 3,
+citizen("saffron-gym", 48, 13, rocket.male[1], 1,
     "No challengers today. Our boss is still at Silph Co.", occupied)
-citizen("saffron-copycat", 23, 15, rocket.female[1], 0,
+citizen("saffron-copycat", 17, 27, rocket.female[1], 1,
     "That kid copied my voice and gave the whole squad orders! Nobody gets in.", occupied)
-citizen("saffron-bird", 17, 39, rocket.male[1], 2,
+citizen("saffron-bird", 38, 27, rocket.male[1], 1,
     "We're checking every letter that leaves this house.", occupied)
-citizen("saffron-north", 30, 12, rocket.male[1], 3,
+citizen("saffron-north", 33, 18, rocket.male[1], 3,
     "Two Gyms? One of them lost the right to give out Badges.", occupied)
-citizen("saffron-east", 50, 33, rocket.female[1], 0,
+citizen("saffron-east", 54, 41, rocket.female[1], 0,
     "Don't stop here. I have a shipment to collect.", occupied)
-citizen("saffron-west", 13, 30, rocket.male[1], 1,
+citizen("saffron-west", 5, 30, rocket.male[1], 1,
     "The boss wants the president's new invention.", occupied)
-citizen("saffron-south", 30, 52, rocket.female[1], 3,
+citizen("saffron-south", 24, 53, rocket.female[1], 3,
     "The guards let you in? I'll have a word with them.", occupied)
 
-citizen("saffron-engineer", 13, 30, 73, 1, "Back to the lab! We've got a mountain of work to catch up on.", free)
-citizen("saffron-staff", 30, 52, 52, 3, "The president is safe. Have you been up to his office?", free)
-citizen("saffron-worker", 50, 33, 53, 0, "I can finally walk to work without being searched.", free)
-citizen("saffron-owner", 30, 12, 44, 1, "My Pidgeot brought word that the city is safe again!", free)
-citizen("saffron-pidgeot", 31, 12, 4114, 1, "Pidgeot: Keeeyah!", free)
-citizen("saffron-fan", 21, 14, 11, 3, "Copycat collects Poké Dolls. There's a toy seller at the Pokémon Center.", free)
+citizen("saffron-engineer", 5, 30, 73, 1, "Back to the lab! We've got a mountain of work to catch up on.", free)
+citizen("saffron-staff", 24, 53, 52, 3, "The president is safe. Have you been up to his office?", free)
+citizen("saffron-worker", 54, 41, 53, 0, "I can finally walk to work without being searched.", free)
+citizen("saffron-owner", 33, 18, 44, 1, "My Pidgeot brought word that the city is safe again!", free)
+citizen("saffron-pidgeot", 34, 18, 4114, 1, "Pidgeot: Keeeyah!", free)
+citizen("saffron-fan", 15, 28, 11, 3, "Copycat collects Poké Dolls. There's a toy seller at the Pokémon Center.", free)
 
 -- Four lines of sight span the mat. The master also intercepts visitors
 -- trying to walk around him to either of the gifts.

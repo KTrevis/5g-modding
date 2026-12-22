@@ -1,5 +1,10 @@
 {
   "zone": 748,
+  "scenery": [
+    {"bounds": [-8, -2, 8, 38], "terrain": "forest"},
+    {"bounds": [0, -2, 24, 2], "terrain": "forest"},
+    {"bounds": [0, 32, 32, 4], "terrain": "forest"}
+  ],
   "music": 2078,
   "chunks": [1470],
   "name": "Route 22",

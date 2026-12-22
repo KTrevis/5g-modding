@@ -11,7 +11,7 @@ Source: the Japanese HeartGold archive supplied for this project. The export cov
 | land | a/0/6/5 | Map geometry |
 | a, data | Other archives and files | Other models, animations and textures |
 
-Models with an embedded TEX0 block carry their own textures. Separate texture sets and animations remain in their source groups. This archive is a reference library. Kenon only loads the seven files in [field](field) registered in the map compiler.
+Models with an embedded TEX0 block carry their own textures. Separate texture sets and animations remain in their source groups. This archive is a reference library. Kenon only loads the working copies in [field](field) registered in the map compiler.
 
 ## Viridian City
 
@@ -32,3 +32,36 @@ The seven streetlights follow the current street layout. Two pairs flank the wes
 The two houses and the school use the facade lighting for the `mado` material (light mask 1, ambient 0x7FFF). The original mask 4 with zero ambient rendered black panes in Black. The `h_mado` reflection texture and the archived models are unchanged.
 
 The attached doors are static. The existing Black warps handle traversal. The Pokémon Center, interiors and building collision rectangles keep their original definitions. The former gym remains in the shared pack to preserve slot numbers and palette ordering elsewhere. Only the HeartGold gym appears on the map.
+
+## Kanto towns
+
+The following field members use original HeartGold placements from land members
+126, 133–136, 141–144, 156, 170–173, 184–185, 192–194 and 201 as references.
+Except in Saffron, the plans keep their Black collision rectangles and warp tiles. Each number in
+the door column identifies an attached model. Offsets in map units are in
+`Buildings::add_hgss`. Doors scale with the building. A dash means no child.
+
+| Town | Facade members | Door members | Adaptation |
+| --- | --- | --- | --- |
+| Pallet | 313 houses, 314 lab | 310, 311 | Both houses use Red’s exterior as placed in land 201. Houses at 75%. |
+| Pewter | 292 houses, 293 museum, 294 gym | 301, —, 220 | Museum annex front advanced 32 units, ridge advanced 16. The annex has its own 301 placement on the original collision rectangle. |
+| Cerulean | 276 houses, 277 closed houses, 278 bikes, 284 gym | 286, —, 15, 220 | Native scale. |
+| Vermilion | 215 houses, 216 closed houses, 217 fan club, 219 gym | 221, —, 225, 220 | Native scale. |
+| Lavender | 87 Name Rater, 280 houses, 1280 east house | —, 288, 1288 | 1280 and 1288 are 75% copies of 280 and 288 to clear the cliff. |
+| Celadon | 237 and 238 closed buildings, 240 prizes, 241 casino, 243 restaurant, 245 gym | —, —, 24, 1015, 133, 220 | Prizes at 62.5%, casino at 87.5%, restaurant at 75%. 1015 is the casino copy of 15. |
+| Saffron | 250 gym, 251 houses, 252–254 towers, 255 dojo, 256 station, 257 Silph, 258 Copycat | 220, 259, —, —, 260, 261, 259 | Native scale. Land members 133–136 supply the new street grid. Signs use 29, 31 and 33. Lamps use 330. Only the south entrance to Silph has a visible door. |
+| Fuchsia | 297 houses, 299 office and warden, 300 gym | 307, 306, 220 | Houses and offices at 75% to preserve rear access. |
+
+Door 220 has the original gym door geometry. Viridian keeps its enlarged member
+16. Working copies use light 1 for window materials authored for light 4
+(`mado` variants, `nbc_mm01w` and `mt_okl02`). The source ZIP remains unchanged.
+IDs 1015, 1280 and 1288 are local variants in the field namespace.
+
+Keep the Pokémon Centers, shops, Celadon’s two-access mansion, Silph’s multiple
+entrances, Pokémon Tower and Safari gate. The HGSS radio tower and Pal Park
+serve different purposes. Cinnabar’s HGSS map has only the Pokémon Center.
+Its gym moved to Seafoam, so there is no corresponding town facade to import.
+
+## Cycling Road
+
+[Route 17](../../../maps/docs/route-17.md) uses the original `cl_stbg` arch from field member 303 (Kenon ID 49455). Its [working copy](field/303.nsbmd) is byte-identical to `field/303_cl_stbg.nsbmd` in the supplied archive. Land members 177–179 place 26 arches three tiles apart. The plan keeps their spacing and draws each at ground level above a five-tile passage. The railing and supports supply the collision at either side.

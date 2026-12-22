@@ -37,7 +37,7 @@ The numbers below follow the names of the Gen I maps. The ground floor correspon
 - Without Scope, a menu simulates the encounter. The Pokémon refuses to fight, the player cannot aim and the escape finishes the scene. No unknown Pokémon joins the Pokédex. With the Scope, the player can meet Gastly, Spectrum and Cubone. The script gives priority to trainers and the stairman.
 - In 507, arriving in (11, 18) triggers the scene. Without Scope or after a leak, the player retreats in (11, 17). The fight against Marowak level 30 blocks the capture by `catch.attempt`. Only the win sets `beatGhostMarowak` and opens the tile (12, 18) towards 7F. No bypass by the Poké Doll.
 - If a loss to the 2F to 7F floors brings the player back to Black's house, the mod waits for the end of the native scene before joining the Lavender Town Centre. The other recovery points remain unchanged.
-- In Saffron City, the guard leaves (32, 48) for (33, 48) as soon as the rescue occurs. The door in (32, 47) becomes accessible without the flute. The Poké Flute is a duplicate of the Flute Azur (455) with the new ID 644.
+- In Saffron City, the guard leaves (28, 38) for (29, 38) as soon as the rescue occurs. The door in (28, 37) becomes accessible without the flute. The Poké Flute is a duplicate of the Flute Azur (455) with the new ID 644.
 - [Scope tests](../mods/kanto/tests/tower_scope.lua) — Bag, capture, leak, duel results, persistence, guard and carpet. Eidos captures use temporary copies, separate departures and accelerated fighting. The draw of both ordinary encounters is forced for the video. Leak and refusal of capture are verified in Lua only.
 
 ## Gen I reference sheets

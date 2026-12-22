@@ -5,8 +5,8 @@ The [city module](../mods/kanto/saffron.lua) uses the plans of Saffron City and 
 ## Occupation
 
 - [control of road crossings](passages.md) and [Displacement of the Silph Guard](lavender.md#sixth-wave-in-eidos) remain independent of the victory over Giovanni.
-- In [city](../maps/plans/saffron.json), seven grunts used the two HGSS uniforms. They blocked the Copier's house (23, 16), the Gym (45, 24) and the house of the Pidgey (18, 39). A collision on each door completes the guard in front of it.
-- After `beatSilphBoss`, the return to the city removes the seven grunts and collisions. Six inhabitants appear, including a gentleman and his Roucarnage. On the circular boulevard, the camera rotates. Moving up the screen allows to enter each of the three buildings.
+- In [city](../maps/plans/saffron.json), seven grunts used the two HGSS uniforms. They blocked the Copier's house (17, 26), the Gym (48, 12) and the house of the Pidgey (38, 26). A collision on each door completes the guard in front of it.
+- After `beatSilphBoss`, the return to the city removes the seven grunts and collisions. Six inhabitants appear, including a gentleman and his Roucarnage. The camera stays fixed. Approach all three entrances from the south.
 - The texts of [club](../maps/plans/saffron-club.json) and [Northeast house](../maps/plans/saffron-house-north-east.json) give indications. The family reacts to the release.
 
 ## Optional Dojo

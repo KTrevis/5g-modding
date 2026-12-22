@@ -6,6 +6,11 @@
     1481,
     1482
   ],
+  "scenery": [
+    {"bounds": [-12, -8, 12, 112], "terrain": "upper_cliff"},
+    {"bounds": [32, -8, 12, 112], "terrain": "upper_cliff"},
+    {"bounds": [0, 96, 32, 8], "terrain": "upper_cliff"}
+  ],
   "name": "Route 23",
   "surfable": true,
   "spawn": [
