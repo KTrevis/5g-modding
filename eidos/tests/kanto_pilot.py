@@ -48,6 +48,8 @@ Mod.OnFrame(function(t)
     local bag = G.GetInventory()
     if at == 0 then
         assert(G.Zone() == 391)
+        local name = G.GetPlayer().name
+        assert(name and name ~= "", "Missing trainer name in offline dialogue")
         Q.data.metChen, Q.data.starterChoice1g, Q.data.blueBattleCompleted = true, 2, true
         potions = bag:Count(17)
         for id = 628, 643 do
@@ -297,7 +299,9 @@ Mod.OnFrame(function(t)
     end
 end)
 """, 1000, [f'{key}@780:8' for key in ('L', 'R', 'START', 'SELECT')], 'kanto-restart-ok')
-        run_scene(SCENARIO, 3500, [f'A@{t}:4' for t in range(985, 1790, 25)], 'kanto-pilot-ok')
+        # Advance with B so a late press cannot start a second conversation.
+        sample = ['A@985:4', *(f'B@{t}:4' for t in range(1010, 1790, 25))]
+        run_scene(SCENARIO, 3500, sample, 'kanto-pilot-ok')
         inputs = ['UP@1050:18', 'DOWN@3850:15',
                   *(f'A@{t}:4' for t in range(1120, 3500, 35)),
                   *(f'A@{t}:4' for t in range(3900, 7800, 35))]

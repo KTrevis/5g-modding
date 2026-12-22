@@ -5,8 +5,8 @@
 - **Gen I** — In `scripts/ViridianMart.asm`, `ViridianMartDefaultScript` calls the player and moves him from two tiles up and one to the left. The engine reads the list of directions in the opposite direction (`home/overworld.asm`, lines 1844–55). `ViridianMartOaksParcelScript` waits for the end of the movement, gives the parcel and sets up `EVENT_GOT_OAKS_PARCEL`. The script then goes to the inactive state.
 - **English Dialogue** — See `text/ViridianMart.asm`, labels [`_ViridianMartClerkYouCameFromPalletTownText`](maps/ViridianMart.md#viridianmartclerkyoucamefrompallettowntext), [`_ViridianMartClerkParcelQuestText`](maps/ViridianMart.md#viridianmartclerkparcelquesttext) and [`_ViridianMartClerkSayHiToOakText`](maps/ViridianMart.md#viridianmartclerksayhitooaktext).
 - **After delivery** — `ViridianMartCheckParcelDeliveredScript` selects the second dialogue table according to `EVENT_OAK_GOT_PARCEL`. Receiving the parcel alone is not enough. See [the laboratory](pallet-town.md#delivery).
-- **Placement** — Compare `data/maps/objects/ViridianMart.asm` and `data/maps/ViridianCity_Mart/map.json`. The [Gen V quest](../mods/kanto/parcel.lua) requires the finished duel and targets zone 439, x = 9, z = 16 or 17. It provides a message if the Bag is full. Gen I routine does not test the return of GiveItem here.
-- **To check** — Pass on both tiles, return after backup, then return after delivery. Check that the seller never returns the parcel and that the shop works.
+- **Placement** — Compare `data/maps/objects/ViridianMart.asm` and `data/maps/ViridianCity_Mart/map.json`. After the first rival duel, the [Gen V quest](../mods/kanto/parcel.lua) starts when the player enters the Pokémon Center (zone 439). The clerk calls out at the door. The player walks to (9, 16) before the clerk hands over Oak’s Parcel. If the Bag is full, make room and re-enter the Center.
+- **Tests** — [Parcel tests](../mods/kanto/tests/parcel.lua) cover entry before and after the duel, a full Bag, retry, save reload and repeat visits before and after delivery.
 
 ## North passage
 

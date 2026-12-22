@@ -54,6 +54,7 @@ pub enum Terrain {
 pub enum Cell {
     Auto(Terrain),
     Texture(String),
+    Pavement { pavement: String },
     Rounded { rounded: String },
     Painted { terrain: Terrain, texture: String },
 }
@@ -61,6 +62,7 @@ pub enum Cell {
 impl Cell {
     pub fn terrain(&self) -> Terrain {
         match self {
+            Self::Pavement { .. } => Terrain::Path,
             Self::Auto(t) | Self::Painted { terrain: t, .. } => *t,
             Self::Texture(_) | Self::Rounded { .. } => Terrain::Grass,
         }
@@ -70,6 +72,7 @@ impl Cell {
         match self {
             Self::Auto(_) => None,
             Self::Texture(id)
+            | Self::Pavement { pavement: id }
             | Self::Rounded { rounded: id }
             | Self::Painted { texture: id, .. } => Some(id),
         }

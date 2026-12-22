@@ -34,11 +34,15 @@ Q.define {
     description = "Visit the Poké Mart inside the Viridian City Pokémon Center.",
     start = {
         zone = 439,
-        step = function(e) return e.x == 9 and (e.z == 16 or e.z == 17) end,
+        scene = function()
+            Q.say("Clerk: Hey! You came from Pallet Town?")
+            -- A save loaded inside the Center can be far from the entrance.
+            local pos = player:position()
+            if pos and pos.x == 7 and pos.z >= 17 then player:walkTo(9, 16) end
+        end,
         give = {item = items.parcel, title = "Oak's Parcel", caption = "Key Items", jingle = items.keyItemJingle},
         full = {"Clerk: Your Bag is full! Come back when you have room."},
         dialogue = {
-            "Clerk: Hey! You came from Pallet Town?",
             "Clerk: You know Prof. Oak, right? His order came in. Will you take it to him?",
         },
         after = {"You got Oak's Parcel!", "Clerk: Okay! Say hi to Prof. Oak for me!"},

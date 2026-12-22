@@ -37,14 +37,17 @@ local function nameUnits(name, limit)
     if #units > 0 then return units end
 end
 
+local function decodeName(units)
+    if units then return utf8.char(table.unpack(units)) end
+    return nil
+end
+
 local function pokemon(ref, get, set)
     if not ref then return nil end
     local methods = {}
     function methods:IsValid() return get(ref, sdk.MON_FIELD_PERSONALITY) ~= nil end
     function methods:Name()
-        local units = sdk.MonName(ref)
-        if units then return utf8.char(table.unpack(units)) end
-        return nil
+        return decodeName(sdk.MonName(ref))
     end
     function methods:Rename(text)
         local units = nameUnits(text, 10)
@@ -261,7 +264,7 @@ end
 function game.GetPlayer()
     return proxy({}, {
         __index = function(_, k)
-            if k == "name" then return sdk.PlayerName() end
+            if k == "name" then return decodeName(sdk.PlayerName()) end
             if k == "money" then return sdk.Money() end
             if k == "zone" then return sdk.Zone() end
             if k == "badges" then return sdk.BadgeCount() end
