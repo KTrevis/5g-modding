@@ -9,14 +9,14 @@
 - Local extraction of English Pokémon Black, code `IRBO`. The White data was not checked.
 - The 799 records are divided into 759 2D sprite codes, 10 3D model codes and 30 codes without direct drawing. Several codes share a single file. The 764 members of the resource archive are referenced.
 - Codes 0 to 222 include humans, objects and certain Pokémon. Codes 4096 to 4661 cover the first 493 species and their variants. Codes 8192 to 8201 refer to six 3D models. The 16 codes 162 to 177 are event variables. Do not consider the 30 entries without a drawing as free.
-- Black's 428 event files report 2,257 locations. Kanto's 397 compiled zones contain 223 placements across 58 zones. These accounts include objects and conditional characters. They exclude Lua's dynamic creations.
+- Black's 428 event files report 2,257 locations. Kanto's 397 compiled zones contain 221 placements across 58 zones. These accounts include objects and conditional characters. They exclude Lua's dynamic creations.
 - The six modifications to the field table are Lt. Surge (145, member 764), Brock (146, member 765), Misty (194, member 766), the bike (196, member 767), Blue (202, member 768) and Oak (203, member 769). The six textures are present in the mod. The [compiler](../../kenon/core/src/bin/kenon-map/packs.rs) built them from the sprite sheets.
 
 ## Verification of codes already used
 
 | Code | Kanto placements | Sprite identification | Check |
 | ---: | ---: | --- | --- |
-| 35 | 9 | Green hat breeder | Reused in the lab and arenas. |
+| 35 | 8 | Green hat breeder | Used in houses and gyms. |
 | 48 | 37 | Backpacker with blue bag | Black's Hiker is 64. |
 | 70 | 18 | Deliverer | Pokémon Center. |
 | 73 | 5 | Scientist  | Check the role of the NPC before reusing this code. |
@@ -27,7 +27,7 @@
 | 145 | 1 | Lt. Surge (mod) | [Vermilion Gym](../../maps/plans/vermilion-gym.json). |
 | 194 | 1 | Misty of mod | [Cerulean City Gym](../../maps/plans/cerulean-gym.json). |
 | 196 | 10 | Mod bike | Animated object like an actor. |
-| 200, 201 | 1 each | Red and blue frames | On the furniture of [laboratory](../../maps/plans/oaks-lab.json). |
+| 154 | 1 | Preschooler | In the [laboratory](../../maps/plans/oaks-lab.json). |
 | 202, 203 | 1, 2 | Blue and Oak of the mod | Oak is also created by the [Introduction script](../../mods/kanto/intro.lua). |
 
 ## Correspondence of the 66 sprites placed in Red and Blue
@@ -103,7 +103,7 @@ Read [Gen I placement](gen1.csv) before choosing an equivalent. For example, `SP
 | `SPRITE_FOSSIL` | 3 | — | absent | Model 8198 is a dragon bone, not a fossil identification. |
 | `SPRITE_BOULDER` | 25 | 8195, 8197, 206 | analogy | Two 3D models and a 2D rock. Scale, grip and movement to check. |
 | `SPRITE_PAPER` | 2 | 200, 201 | analogy | Rectangular frames with text. A single letter is different. |
-| `SPRITE_POKEDEX` | 8 | 200, 201 | mod | The objects in the lab plan are frames. Neither the Pokédex nor the map nor the journal are graphically confirmed. |
+| `SPRITE_POKEDEX` | 8 | — | decor | Oak’s lab uses the supplied Kanto Pokédex III object sprite (16 × 16, 14 × 11 visible). Codes 200 and 201 show framed documents. |
 | `SPRITE_CLIPBOARD` | 5 | 200, 201 | analogy | Frames for posters or reports. No clamps confirmed. |
 | `SPRITE_SNORLAX` | 2 | 4240 | Species | No lying down confirmed to block the road. |
 | `SPRITE_OLD_AMBER` | 1 | — | absent | No dedicated samples confirmed. |

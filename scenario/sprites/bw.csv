@@ -34,7 +34,7 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 32,32,2D,37,32,7,5,Veteran ♂,class + visual,70 Veteran ×4,,,24,,0,,
 33,33,2D,38,32,7,5,Veteran ♀,class + visual,71 Veteran ×4,,,9,,0,,
 34,34,2D,39,32,12,6,Breeder ♂,class + visual,17 Pokémon Breeder ×2,,,4,,0,,
-35,35,2D,40,32,7,5,Breeder ♀,class + visual,18 Pokémon Breeder ×2,,,7,,9,432|433|435|436|438|448|459|466|480,
+35,35,2D,40,32,7,5,Breeder ♀,class + visual,18 Pokémon Breeder ×2,,,7,,8,432|435|436|438|448|459|466|480,
 36,36,2D,41,32,7,5,Ranger ♂,class + visual,24 Pokémon Ranger ×9,,,15,,0,,SPRITE_SAFARI_ZONE_WORKER
 37,37,2D,42,32,7,5,Ranger ♀,class + visual,25 Pokémon Ranger ×8,,,14,,0,,
 38,38,2D,43,32,7,5,Cyclist ♂,visual,,,,1,,0,,
@@ -153,7 +153,7 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 151,151,2D,148,32,12,6,Guitarist,visual,,,,0,,0,,
 152,152,2D,61,32,12,6,Second acoustic guitarist,visual,,,,1,,0,,
 153,153,2D,149,32,7,5,Blond boy,class + visual,15 Preschooler ×3,,,9,,0,,SPRITE_LITTLE_BOY
-154,154,2D,150,32,7,5,Blonde girl,class + visual,14 Preschooler ×2,,,5,,0,,SPRITE_LITTLE_GIRL
+154,154,2D,150,32,7,5,Blonde girl,class + visual,14 Preschooler ×2,,,5,,1,433,SPRITE_LITTLE_GIRL
 155,155,2D,151,32,7,5,Basement worker,class + visual,26 Worker ×10,,,20,,0,,
 156,156,2D,152,32,4,16,Male player in special scene,visual,,,,0,,0,,
 157,157,2D,153,32,4,16,Female player in special scene,visual,,,,0,,0,,
@@ -199,8 +199,8 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 197,197,2D,174,32,1,8,Red trophy,visual,,,,1,,0,,
 198,198,2D,175,32,1,8,Blue trophy,visual,,,,1,,0,,
 199,199,2D,176,32,1,8,Green trophy,visual,,,,1,,0,,
-200,200,2D,177,32,1,8,Red frame,visual,,,,1,,1,433,SPRITE_PAPER|SPRITE_POKEDEX|SPRITE_CLIPBOARD
-201,201,2D,178,32,1,8,Blue frame,visual,,,,1,,1,433,SPRITE_PAPER|SPRITE_POKEDEX|SPRITE_CLIPBOARD
+200,200,2D,177,32,1,8,Red frame,visual,,,,1,,0,,SPRITE_PAPER|SPRITE_CLIPBOARD
+201,201,2D,178,32,1,8,Blue frame,visual,,,,1,,0,,SPRITE_PAPER|SPRITE_CLIPBOARD
 202,202,none,,,,,No direct graphic,table,,,,0,768,1,433,SPRITE_BLUE
 203,203,none,,,,,No direct graphic,table,,,,0,769,2,433|761,SPRITE_OAK
 204,204,2D,179,32,12,6,Blue sign,visual,,,,4,,0,,

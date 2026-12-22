@@ -311,6 +311,7 @@ struct Decor {
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum DecorKind {
+    Pokedex,
     Blackboard,
     Notebook,
     Journal,
@@ -562,7 +563,10 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
-                    .chain((!r.decor.is_empty()).then_some(btx::DECOR))
+                    .chain(r.decor.iter().map(|item| match item.kind {
+                        DecorKind::Pokedex => btx::POKEDEX,
+                        _ => btx::DECOR,
+                    }))
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
                     .chain(r.tomb.iter().flat_map(|_| ["km_fossil", "km_magma"]))
@@ -2503,6 +2507,7 @@ mod tests {
     fn room_decor_needs_support_and_an_accessible_tile() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         for name in [
+            "oaks-lab",
             "viridian-school",
             "saffron-copycat-upper-floor",
             "saffron-house-east",

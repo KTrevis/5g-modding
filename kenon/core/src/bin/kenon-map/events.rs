@@ -619,7 +619,13 @@ mod tests {
     fn raised_field_objects_require_support_and_keep_their_height() {
         let mut plans = pallet_plans();
         let lab = plans.get_mut(&433).unwrap();
-        let index = lab.npcs.iter().position(|n| n.sprite == 200).unwrap();
+        let index = lab.npcs.len();
+        lab.npcs.push(Npc {
+            sprite: 200,
+            at: [5, 2],
+            elevation: 1.,
+            sheet: None,
+        });
         let bytes = encode(lab, [0, 0]).unwrap();
         let at = 8 + 36 * index + 32;
         assert_eq!(&bytes[at..at + 4], &65536i32.to_le_bytes());

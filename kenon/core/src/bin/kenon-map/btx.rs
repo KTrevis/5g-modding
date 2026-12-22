@@ -131,6 +131,7 @@ pub const ICE: &str = "km_ice";
 pub const FROST: &str = "km_frost";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const CASINO: &str = "km_casino";
+pub const POKEDEX: &str = "km_pokedex";
 pub const DECOR: &str = "km_decor";
 pub const OPTICS: &str = "km254_056hof";
 pub const ARCADE: &str = "km_arcade";
@@ -151,6 +152,7 @@ pub fn league_sheet(id: &str) -> Option<&'static [u8]> {
 
 fn indexed_png(id: &str) -> Option<&'static [u8]> {
     match id {
+        POKEDEX => Some(include_bytes!("league/pokedex.png")),
         DECOR => Some(include_bytes!("league/decor.png")),
         "km_sky" => Some(include_bytes!("league/sky.png")),
         "km_basalt" => Some(include_bytes!("league/basalt.png")),
@@ -182,7 +184,7 @@ impl Pack {
             if (info.width, info.height) != (64, 64)
                 || info.color_type != png::ColorType::Indexed
                 || info.bit_depth != png::BitDepth::Eight
-                || info.trns.is_some()
+                || info.trns.as_deref() != (id == POKEDEX).then_some(&[0][..])
             {
                 return Err(format!("Invalid League sheet: {id}").into());
             }
@@ -533,7 +535,7 @@ impl Pack {
         self.images.insert(
             id.into(),
             RawTexture {
-                params: [0xb0, 0x0d, 64, 0, 2, 0x80],
+                params: [0xb0, if id == POKEDEX { 0x2d } else { 0x0d }, 64, 0, 2, 0x80],
                 data: pixels.chunks_exact(2).map(|p| p[0] | p[1] << 4).collect(),
             },
         );
@@ -707,6 +709,14 @@ impl Pack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pokedex_keeps_transparent_margin_and_opaque_cover() {
+        let image = preview(POKEDEX).unwrap();
+        assert_eq!(image.get(0, 0)[3], 0);
+        assert_eq!(image.get(15, 12)[3], 0);
+        assert_eq!(image.get(8, 8)[3], 255);
+    }
+
     #[test]
     fn native_tree_finds_each_material_after_rename() {
         let names: Vec<_> = (0..95).map(|i| format!("km012_{i:03}_pl")).collect();
