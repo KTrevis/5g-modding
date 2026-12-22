@@ -708,6 +708,7 @@ static int menu_match(void)
 }
 
 static int g_menu_frame_open;
+static int g_party_focus = -1;      /* row in the field menu, -1 for buttons */
 static int g_menu_primed;           /* this opening chose its first entry   */
 static int g_menu_last_slot = -1;   /* the entry the cursor was on last      */
 static int g_menu_leaving;          /* the menu is closing or opening an app */
@@ -767,6 +768,7 @@ static const UiImage *pokedex_icon(void)
 /* The extra row never enters the DS cursor or its six-element touch table. */
 static void menu_focus(u8 *menu, int slot)
 {
+    g_party_focus = -1;
     journal_focus = slot == JOURNAL_SLOT;
     if (journal_focus) return;
     menu[0x1E] = (u8)(slot & 1);
@@ -784,7 +786,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     int slot_of[7], btn_of[7];
     char label[7][40];
     PartyLine party[6];
-    int np;
+    int np, party_slot = -1;
     int colw, colx, bh, gap = 4, avail, top;
     int px, py, pw;
     int click_slot = -1, click_party = -1, in_panel = 0, hint = -1;
@@ -897,6 +899,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         if (rd32(it) != 0 && id >= 1 && id <= 6) {
             slot_of[n] = i;
             btn_of[n] = (int)id;
+            if (id == 1) party_slot = i;
             n++;
         }
     }
@@ -932,11 +935,26 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         }
     }
     if (journal_focus) sel = JOURNAL_SLOT;
-    /* The keys follow the column the buttons are drawn in: up and down go
-     * to the previous and next button in it (the game's own cursor, moved
-     * the way FIELD_MENU_MoveCursor moves it, with its sound), left and
-     * right do nothing. */
-    if (ready && n > 0 && theme->field_menu_layout != NULL) {
+    np = read_party(&f, party, 6);
+    menu_places(c, n, slot_of, np, &fl);
+    if (!ready || party_slot < 0 || g_party_focus >= np) g_party_focus = -1;
+
+    /* Keep the native cursor on the button to return to. */
+    if (g_party_focus >= 0) {
+        u32 keys = eidos_ui_keys_pressed();
+        int previous = g_party_focus;
+        eidos_ui_take_keys(BW_KEY_UP | BW_KEY_DOWN | BW_KEY_LEFT | BW_KEY_RIGHT | BW_KEY_A);
+        if (keys & BW_KEY_RIGHT) {
+            g_party_focus = -1;
+        } else if ((keys & BW_KEY_UP) && previous > 0) {
+            g_party_focus--;
+        } else if ((keys & BW_KEY_DOWN) && previous + 1 < np) {
+            g_party_focus++;
+        } else if (keys & BW_KEY_A) {
+            click_party = previous;
+        }
+        if (previous != g_party_focus) eidos_ui_sound(0x548);
+    } else if (ready && n > 0) {
         /* a theme's places: the nearest button in the arrow's direction */
         u32 k = eidos_ui_keys_pressed();
         int dx = (k & BW_KEY_RIGHT) ? 1 : (k & BW_KEY_LEFT) ? -1 : 0;
@@ -946,7 +964,6 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         if (dx != 0 || dy != 0) {
             int at = journal_focus ? JOURNAL_SLOT : menu[0x1E] + 2 * menu[0x1F], pos = -1, best = -1, cost = 0;
 
-            menu_places(c, n, slot_of, 0, &fl);
             for (i = 0; i < n; i++) {
                 if (slot_of[i] == at) {
                     pos = i;
@@ -974,35 +991,15 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 menu_focus(menu, slot_of[best]);
                 eidos_ui_sound(0x548);  /* SE_FIELD_MENU_MOVE */
                 sel = slot_of[best];
-            }
-        }
-    } else if (ready && n > 0) {
-        u32 k = eidos_ui_keys_pressed();
-
-        eidos_ui_take_keys(BW_KEY_UP | BW_KEY_DOWN | BW_KEY_LEFT | BW_KEY_RIGHT);
-        if (k & (BW_KEY_UP | BW_KEY_DOWN)) {
-            int pos = -1, to;
-
-            /* from the game's cursor slot, shown or not (the first key
-             * moves at once instead of only showing the cursor) */
-            int at = journal_focus ? JOURNAL_SLOT : menu[0x1E] + 2 * menu[0x1F];
-
-            for (i = 0; i < n; i++) {
-                if (slot_of[i] == at) {
-                    pos = i;
-                }
-            }
-            to = pos < 0 ? 0 : pos + ((k & BW_KEY_UP) ? -1 : 1);
-            if (to >= 0 && to < n && to != pos) {
-                /* FieldMenu.cursorCol / cursorRow: slot = col + 2 * row
-                 * (FIELD_MENU_GetSlotIndex); FIELD_MENU_UpdateSelection
-                 * picks selectedItem from them on the game's next frame */
-                menu_focus(menu, slot_of[to]);
-                eidos_ui_sound(0x548);  /* SE_FIELD_MENU_MOVE */
-                sel = slot_of[to];
+            } else if (dx < 0 && party_slot >= 0 && np > 0) {
+                /* No button farther left, including in horizontal themes. */
+                g_party_focus = 0;
+                eidos_ui_take_keys(BW_KEY_A);
+                eidos_ui_sound(0x548);
             }
         }
     }
+    if (g_party_focus >= 0) sel = -1;
     /* The labels are the game's own text (bank 34), the player's name for
      * the trainer card. */
     for (i = 0; i < n; i++) {
@@ -1100,8 +1097,6 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     col_rect.w = colw + 18;
     col_rect.h = ch - ui_bar_h(c);
 
-    np = read_party(&f, party, 6);
-    menu_places(c, n, slot_of, np, &fl);
     px = fl.party_x;
     py = fl.party_y;
     pw = fl.party_w;
@@ -1147,14 +1142,14 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         r.w = pw;
         r.h = fl.party_pitch - 2;
         st = eidos_ui_hit(r);
-        if (st & EIDOS_UI_CLICK) {
+        if (party_slot >= 0 && (st & EIDOS_UI_CLICK)) {
             click_party = i;
         }
         ui_party_row_height(r.h);
         ui_party_row(c, px, r.y, pw, i, l->egg ? ui_tr("Egg") : l->name,
                      l->egg ? 2 : l->gender, l->egg ? 0 : l->level,
                      l->egg ? 0 : l->hp, l->egg ? 0 : l->maxhp, ic,
-                     (st & EIDOS_UI_HOVER) != 0);
+                     g_party_focus == i || (st & EIDOS_UI_HOVER) != 0);
     }
     ui_party_row_height(0);
 
@@ -1211,9 +1206,10 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
     static const char *const journal_hints[] = {"X", "Close", "A", "Open", "Y", "Journal"};
     hint = hint_bar(c, ch - ui_bar_h(c), cw, has_journal ? journal_hints : hints, 3);
-    if (journal_focus) eidos_ui_take_keys(BW_KEY_A);
+    if (sel == JOURNAL_SLOT) eidos_ui_take_keys(BW_KEY_A);
     if (has_journal && (click_slot == JOURNAL_SLOT || hint == 2 || (eidos_ui_keys_pressed() & BW_KEY_Y)
-            || (journal_focus && (hint == 1 || (eidos_ui_keys_pressed() & BW_KEY_A))))) {
+            || (sel == JOURNAL_SLOT && (hint == 1 || (eidos_ui_keys_pressed() & BW_KEY_A))))) {
+        g_party_focus = -1;
         journal_open = 1;
         journal_tab = journal_index = journal_scroll = 0;
         eidos_ui_take_keys(BW_KEY_GAME);
@@ -1278,17 +1274,15 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
     if (hint == 0) {
         click_slot = 6;
+    } else if (hint == 1 && g_party_focus >= 0) {
+        click_party = g_party_focus;
     } else if (hint == 1 && sel >= 0) {
         click_slot = sel;
     }
     if (click_party >= 0) {
         /* open the party list on that Pokemon: the POKEMON button, then
          * the party recipe picks the row (eidos_ui_take_intent) */
-        for (i = 0; i < n; i++) {
-            if (btn_of[i] == 1) {
-                click_slot = slot_of[i];
-            }
-        }
+        click_slot = party_slot;
         eidos_ui_set_intent(EIDOS_UI_INTENT_PARTY_PICK, click_party, 240);
     }
     if (right_click(in)) {
@@ -1312,6 +1306,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
 static void menu_reset(void)
 {
+    g_party_focus = -1;
     journal_open = journal_focus = 0;
     memset(g_icons, 0, sizeof(g_icons));
     g_menu_frame_open = 0;

@@ -65,6 +65,7 @@ Mod = {
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         SetTileBlocked = function(x, z, value) assert(zone == 443 and x == 63) collision[z] = value return true end,
         PartyCount = function() return 1 end,
+        Flag = function(id) assert(id == 0x961) return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
         ShowReward = function(id, title, subtitle)
             if type(id) == "table" then assert(id.badge == 0) return true end

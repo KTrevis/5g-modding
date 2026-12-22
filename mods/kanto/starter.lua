@@ -22,6 +22,13 @@ local function full()
     oak:say("Oak: Your party is full! Make room for a Pokémon and come back.")
 end
 
+-- Black unlocks the party and the Pokédex separately. Repair older saves
+-- before the game chooses the field menu layout.
+local partyMenu = 0x961
+Q.onReady(function()
+    if G.PartyCount() > 0 and G.Flag(partyMenu) == 0 then G.FlagSet(partyMenu, 1) end
+end)
+
 local function starter()
     if G.PartyCount() >= 6 then full() return false end
     local name = names.rival()
@@ -42,6 +49,7 @@ local function starter()
     until Q.ask("So! You want the " .. mon.kind .. " Pokémon, " .. mon.name .. "?") == 1
     oak:say("This Pokémon is really energetic!")
     if not G.AddPartyMember(mon.id, 5) then full() return false end
+    G.FlagSet(partyMenu, 1)
     return choice
 end
 

@@ -5,6 +5,7 @@ local centerPos, outside, busy, dexFailure, speed
 local zone, saved, grants, ready = 433, "", 0, true
 local rewards, messages = {}, {}
 local caught = 1
+local partyCount, partyMenu = 0, 0
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, oak, guide
@@ -120,7 +121,9 @@ Mod = {
         GetInventory = function() return bag end,
         Move = {right = step(1, 0), left = step(-1, 0), down = step(0, 1),
             up = step(0, -1), sequence = function(steps) return steps end},
-        PartyCount = function() return 0 end,
+        PartyCount = function() return partyCount end,
+        Flag = function(id) assert(id == 0x961) return partyMenu end,
+        FlagSet = function(id, value) assert(id == 0x961 and value == 1) partyMenu = value end,
         OpenStarterCase = function()
             local e = {species = {}}
             emit("starter.choices", e)
@@ -375,12 +378,19 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(not hidden({zone = 433, object_id = 0}))
     local first = #messages + 1
     enter(433)
+    assert(partyMenu == 0)
     finishReward("Charmander")
+    assert(partyMenu == 1)
     assert(state.starterChoice1g == 2)
     assert(Mod.Quest().status("parcel") == "LOCKED" and #Mod.Quest().journal() == 3)
     for i = first, #messages do assert(not messages[i]:lower():find("parcel")) end
+    -- A save from before the starter unlocked the native party menu.
+    partyMenu, partyCount = 0, 1
     reload()
     enter(439)
+    emit("frame")
+    assert(partyMenu == 1)
+    partyMenu, partyCount = 0, 0
     counter()
     assert(not state.chenParcel and not emit("menu.open"))
     enter(433)
