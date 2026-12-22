@@ -4803,7 +4803,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             }
         }
     }
-    if (r != NULL && (r->round_scale || g_ds_scale_req)) {
+    if (r != NULL && ((r->flags & UI_RECIPE_ROUND_SCALE) || g_ds_scale_req)) {
         /* round_scale: the window's height over 270, rounded; a scene that
          * shows the game's text (eidos_ui_want_ds_scale): the DS screen's
          * own scale, so the letters are as big as the game's; neither
@@ -4921,21 +4921,22 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             fprintf(stderr, "eidos: ui trace %u run %s\n", (unsigned)in->frame, r->name);
             fflush(stderr);
         }
+        view->menu_active = (r->flags & UI_RECIPE_MENU) != 0;
         r->run(&g_ctx, view, &f);
-        if (view->mode == EIDOS_VIEW_WORLD) draw_field_overlay(&g_ctx);
 #ifdef EIDOS_LUA_UI
+        if (view->mode == EIDOS_VIEW_WORLD) draw_field_overlay(&g_ctx);
         lua_ui_draw_mods(&g_ctx);
 #endif
         try_overlay(&g_ctx);
         save_failing_notice(&g_ctx);
-        speed_badge(&g_ctx, r->name);
+        if (!view->menu_active) speed_badge(&g_ctx, r->name);
         /* a mod's pop-up, under the speed badge (engine/ui/popup.c) */
         /* (not over the title screens, whose cards reach the top right in
          * some styles: the pop-ups wait for the game) */
         if (strncmp(r->name, "title", 5) != 0 && strcmp(r->name, "boot") != 0) {
             const int battle = strncmp(r->name, "battle", 6) == 0;
 
-            int top = g_speed > 1 ? 44 : 22;
+            int top = !view->menu_active && g_speed > 1 ? 44 : 22;
 
             if (battle) {
                 /* the top right, or under the foes' plates when they stand

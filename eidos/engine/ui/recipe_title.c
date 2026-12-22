@@ -4572,7 +4572,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 }
 
 static const EidosUiRecipe recipe_menu = {
-    "title_menu", menu_match, menu_run, menu_reset, 0
+    "title_menu", menu_match, menu_run, menu_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */

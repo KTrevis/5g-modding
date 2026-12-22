@@ -2527,7 +2527,7 @@ static void pc_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 }
 
 static const EidosUiRecipe recipe_pc = {
-    "pc", pc_match, pc_run, pc_reset, 1
+    "pc", pc_match, pc_run, pc_reset, UI_RECIPE_ROUND_SCALE | UI_RECIPE_MENU
 };
 
 const EidosUiRecipe *const ui_recipes_pc[] = { &recipe_pc };

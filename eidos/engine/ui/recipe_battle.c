@@ -3398,7 +3398,7 @@ static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     draw_hint_strip(c, 0, c->canvas->w, hints, can_back ? 2 : 1, keys);
 }
 
-static const EidosUiRecipe recipe_action = { "battle_action", action_match, action_run, NULL, 0 };
+static const EidosUiRecipe recipe_action = { "battle_action", action_match, action_run, NULL, UI_RECIPE_MENU };
 
 
 /* ------------------------------------------------------------------ */
@@ -3728,7 +3728,7 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     draw_hint_strip(c, 0, c->canvas->w, hints, 2, keys);
 }
 
-static const EidosUiRecipe recipe_move = { "battle_move", move_match, move_run, NULL, 0 };
+static const EidosUiRecipe recipe_move = { "battle_move", move_match, move_run, NULL, UI_RECIPE_MENU };
 
 /* ------------------------------------------------------------------ */
 /* Target menu (double and triple battles)                             */
@@ -4066,7 +4066,7 @@ static void target_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     draw_hint_strip(c, 0, c->canvas->w, hints, 2, keys);
 }
 
-static const EidosUiRecipe recipe_target = { "battle_target", target_match, target_run, NULL, 0 };
+static const EidosUiRecipe recipe_target = { "battle_target", target_match, target_run, NULL, UI_RECIPE_MENU };
 
 /* ------------------------------------------------------------------ */
 /* The modal frame shared by the Bag and the party list                */
@@ -4928,7 +4928,7 @@ static void bag_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     draw_hint_strip(c, 0, c->canvas->w, v.page == 2 ? h2 : h0, 2, keys);
 }
 
-static const EidosUiRecipe recipe_bag = { "battle_bag", bag_match, bag_run, NULL, 0 };
+static const EidosUiRecipe recipe_bag = { "battle_bag", bag_match, bag_run, NULL, UI_RECIPE_MENU };
 
 /* ------------------------------------------------------------------ */
 /* Battle party list (ov198)                                           */
@@ -5488,7 +5488,7 @@ static void pl_draw(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, u8
     draw_hint_strip(c, 0, c->canvas->w, h0, 2, keys);
 }
 
-static const EidosUiRecipe recipe_party = { "battle_party", pl_match, pl_run, NULL, 0 };
+static const EidosUiRecipe recipe_party = { "battle_party", pl_match, pl_run, NULL, UI_RECIPE_MENU };
 
 /* ------------------------------------------------------------------ */
 /* Yes / no choice (screen 4: the shift prompt, the move-learn prompt) */
@@ -5667,7 +5667,7 @@ static void choice_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     draw_hint_strip(c, 0, c->canvas->w, hints, 2, keys);
 }
 
-static const EidosUiRecipe recipe_choice = { "battle_choice", choice_match, choice_run, NULL, 0 };
+static const EidosUiRecipe recipe_choice = { "battle_choice", choice_match, choice_run, NULL, UI_RECIPE_MENU };
 
 /* ------------------------------------------------------------------ */
 /* The group                                                           */

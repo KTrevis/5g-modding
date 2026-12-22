@@ -1019,6 +1019,10 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
     if (g_fast_hidden) {
         return EIDOS_FAST_FORWARD_MAX;
     }
+    /* Pause the speed boost without clearing the held or toggled control. */
+    if (p->ui_view.menu_active) {
+        return 1;
+    }
     /* On (eidos_platform_pump: its control held, or toggled): the setting's speed; on the keyboard F held is at
      * least four times and left Shift as fast as the host can, as they were with Tab before the control could be
      * bound. */

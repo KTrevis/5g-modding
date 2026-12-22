@@ -1329,7 +1329,7 @@ static void options_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
 }
 
 static const EidosUiRecipe recipe_options = {
-    "options", options_match, options_run, options_reset, 0
+    "options", options_match, options_run, options_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -1748,7 +1748,7 @@ static void save_reset(void)
 }
 
 static const EidosUiRecipe recipe_save = {
-    "save", save_match, save_run, save_reset, 0
+    "save", save_match, save_run, save_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -2952,7 +2952,7 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
 }
 
-static const EidosUiRecipe recipe_card = { "card", card_match, card_run, card_reset, 0 };
+static const EidosUiRecipe recipe_card = { "card", card_match, card_run, card_reset, UI_RECIPE_MENU };
 
 /* ------------------------------------------------------------------ */
 /* The C-Gear's Wireless app                                           */
@@ -3123,7 +3123,7 @@ static void wireless_reset(void)
 }
 
 static const EidosUiRecipe recipe_wireless = {
-    "wireless", wireless_match, wireless_run, wireless_reset, 0
+    "wireless", wireless_match, wireless_run, wireless_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -3611,7 +3611,7 @@ static void online_reset(void)
 }
 
 static const EidosUiRecipe recipe_online = {
-    "online", online_match, online_run, online_reset, 0
+    "online", online_match, online_run, online_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -4745,7 +4745,7 @@ static void cghelp_reset(void)
 }
 
 static const EidosUiRecipe recipe_cghelp = {
-    "cghelp", cghelp_match, cghelp_run, cghelp_reset, 0
+    "cghelp", cghelp_match, cghelp_run, cghelp_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -4895,7 +4895,7 @@ static void geonet_reset(void)
 }
 
 static const EidosUiRecipe recipe_geonet = {
-    "geonet", geonet_match, geonet_run, geonet_reset, 0
+    "geonet", geonet_match, geonet_run, geonet_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -5448,7 +5448,7 @@ static void entree_reset(void)
 }
 
 static const EidosUiRecipe recipe_entree = {
-    "entree", entree_match, entree_run, entree_reset, 0
+    "entree", entree_match, entree_run, entree_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -5924,7 +5924,7 @@ static void survey_reset(void)
 }
 
 static const EidosUiRecipe recipe_survey = {
-    "survey", survey_match, survey_run, survey_reset, 0
+    "survey", survey_match, survey_run, survey_reset, UI_RECIPE_MENU
 };
 
 
@@ -6174,7 +6174,7 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
 }
 
 static const EidosUiRecipe recipe_townmap = {
-    "townmap", townmap_match, townmap_run, NULL, 0
+    "townmap", townmap_match, townmap_run, NULL, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -6412,6 +6412,7 @@ static void catch_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (tw == NULL || (nk = (const u8 *)rdp(tw, 0x24)) == NULL) {
         return;
     }
+    view->menu_active = catch_asking(nk);
     /* The registration (ZukanTorokuWork.state 0, +0x10) is two screens on the DS, the Pokedex page and the
      * question's ground, and the game goes from one to the other in the dark (ZUKAN_TOROKU_GRAPHIC_Main,
      * steps 3 and 4; under this scene they take a frame each, stubs/ov/patch_ov207_zukan_toroku_graphic.c).
@@ -6784,7 +6785,7 @@ static void relearn_reset(void)
 }
 
 static const EidosUiRecipe recipe_relearn = {
-    "relearn", relearn_match, relearn_run, relearn_reset, 0
+    "relearn", relearn_match, relearn_run, relearn_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -8346,7 +8347,7 @@ static void lobby_reset(void)
 }
 
 static const EidosUiRecipe recipe_guru2_lobby = {
-    "union_spin_lobby", lobby_match, lobby_run, lobby_reset, 0
+    "union_spin_lobby", lobby_match, lobby_run, lobby_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -9094,7 +9095,7 @@ static void ut_reset(void)
 }
 
 static const EidosUiRecipe recipe_union_trade = {
-    "union_trade", ut_match, ut_run, ut_reset, 0
+    "union_trade", ut_match, ut_run, ut_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */

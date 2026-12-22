@@ -1422,7 +1422,7 @@ static void party_reset(void)
 }
 
 static const EidosUiRecipe recipe_party_list = {
-    "party list", party_match, party_run, party_reset, 0
+    "party list", party_match, party_run, party_reset, UI_RECIPE_MENU
 };
 
 /* ================================================================== */
@@ -2567,7 +2567,7 @@ static void summary_reset(void)
 }
 
 static const EidosUiRecipe recipe_summary = {
-    "pokemon summary", summary_match, summary_run, summary_reset, 0
+    "pokemon summary", summary_match, summary_run, summary_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -2797,6 +2797,7 @@ static void evolution_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *
             (void)game_message(c, g_evo_since, (cw - bw) / 2, ch - FOOTER_H - 6 - 40, bw, 40);
         }
         if (state == 22) {
+            view->menu_active = 1;
             evolution_yesno(c, sc, (cw - bw) / 2, ch - FOOTER_H - 6 - 40, bw);
             draw_hints(c, hints_yn, keys_yn, 2);
             return;

@@ -1484,10 +1484,10 @@ static void bcomp_reset(void)
 }
 
 static const EidosUiRecipe recipe_mystery = {
-    "mystery", mystery_match, mystery_run, mystery_reset, 0
+    "mystery", mystery_match, mystery_run, mystery_reset, UI_RECIPE_MENU
 };
 static const EidosUiRecipe recipe_bcomp = {
-    "battle-competition", bcomp_match, bcomp_run, bcomp_reset, 0
+    "battle-competition", bcomp_match, bcomp_run, bcomp_reset, UI_RECIPE_MENU
 };
 
 const EidosUiRecipe *const ui_recipes_mystery[] = { &recipe_mystery, &recipe_bcomp };
