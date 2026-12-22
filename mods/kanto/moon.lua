@@ -1,3 +1,4 @@
+local partnerReward = require("partner_reward")
 local placeTrainer = require("trainer")
 local rocket = require("rocket")
 local Q, G = Mod.Quest(), Mod.Game
@@ -5,7 +6,7 @@ local state, actors = Q.data, require("actors")
 local fight, items = require("pewter_npcs"), require("items")
 local ROAD, WEST, CENTER, EAST, GROUND, DEEP = 451, 452, 453, 454, 455, 457
 
--- Les plans de plein air partagent les coordonnées de la matrice.
+-- Outdoor maps share matrix coordinates.
 local origins = {[ROAD] = {64, 32}, [WEST] = {128, 0}, [EAST] = {64, 64}}
 local function world(zone, x, z)
     local offset = origins[zone]
@@ -18,8 +19,8 @@ local function place(zone, id, sprite, x, z, dir, talk, when)
         dir = dir, talk = talk, when = when}
 end
 
--- Le nombre de Pokémon vient de la ligne native. Seule l'équipe du duel en
--- cours est remplacée. Les victoires sont attachées aux PNJ, jamais à la ligne.
+-- The native row sets the party size. Only the current battle changes teams.
+-- Each NPC tracks victories independently of the row.
 local boy, lass, hiker, scientist = {11, 2}, {15, 3}, {64, 74}, {73, 52}
 local function trainer(zone, key, kind, name, x, z, dir, range, party, before, defeat, after)
     x, z = world(zone, x, z)
@@ -86,6 +87,7 @@ place(CENTER, "moonSalesman", 77, 4, 16, 3, function()
     if not destination then Q.say("Make room in your party or PC first.") return end
     state.boughtMagikarp = true
     buyer.money = buyer.money - 500
+    partnerReward(129, "Magikarp", 5)
     Q.say(destination == "box" and "Your new Magikarp was sent to the PC!" or "Magikarp joined your team!")
 end)
 
@@ -180,6 +182,7 @@ local function fossil(id, sprite, x, item, name)
         state.moonFossil = name
         actor:Despawn()
         Q.say(G.GetPlayer().name .. " obtained the " .. name .. " Fossil!")
+        Q.reward(item, name .. " Fossil", "Mt. Moon", items.keyItemJingle)
         takeOtherFossil(name == "Dome")
     end, function() return not state.moonFossil end)
 end

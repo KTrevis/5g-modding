@@ -1,0 +1,55 @@
+"""Keep Kanto's soundtrack index, plans and published zone headers in sync."""
+import csv
+import json
+from pathlib import Path
+import struct
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+MUSIC = ROOT / "scenario/music"
+MOD = ROOT / "mods/kanto"
+
+
+class Music(unittest.TestCase):
+    def test_map_tracks(self):
+        archive = MOD / "wb_sound_data.sdat"
+        waves, banks, tracks = {}, {}, {}
+        seq = 2076
+        for line in (archive / "sdat.txt").read_text().splitlines():
+            fields = line.partition("#")[0].split()
+            if not fields:
+                continue
+            kind, name, _, filename, *options = fields
+            self.assertTrue((archive / filename).is_file(), filename)
+            params = dict(option.split("=", 1) for option in options)
+            if kind == "wavarc":
+                waves[name] = Path(filename).stem.replace("_", "-")
+            elif kind == "bank":
+                banks[name] = waves[params["wavarc"]]
+            elif kind == "seq":
+                bank = banks[params["bank"]]
+                if params["player"] == "0":
+                    tracks[seq] = bank
+                else:
+                    self.assertIn(int(params["player"]), range(1, 6))
+                    self.assertEqual(bank, "johto-reels" if seq in (2097,2098) else "johto-slots")
+                seq += 1
+
+        # The casino plays its own field tracks from the supplied Japanese SDAT.
+        self.assertEqual(tracks.pop(2102), "johto-game")
+        self.assertEqual(tracks.pop(2103), "johto-slots")
+        self.assertEqual(tracks.pop(2104), "poke-flute")
+        headers = (MOD / "a/0/1/2/0").read_bytes()
+        zones = set()
+        with (MUSIC / "maps.csv").open(newline="") as stream:
+            for row in csv.DictReader(stream):
+                plan = json.loads((ROOT / "maps/plans" / (row["map"] + ".json")).read_text())
+                zone, seq = plan["zone"], plan["music"]
+                self.assertNotIn(zone, zones)
+                zones.add(zone)
+                source = MUSIC / row["track"]
+                self.assertTrue(source.is_file(), source)
+                self.assertEqual(tracks[seq], source.stem, row["map"])
+                self.assertEqual(struct.unpack_from("<4H", headers, 48 * zone + 12), (seq,) * 4)
+        self.assertEqual(len(zones), 60)
+        self.assertCountEqual(tracks.values(), [p.stem for p in MUSIC.glob("*/*.mp3")])

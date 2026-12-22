@@ -1,9 +1,11 @@
 -- Run with lua mods/kanto/tests/plant.lua from the repository root.
 package.path = "mods/kanto/?.lua;" .. package.path
+local caught = 0
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 511, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
-local starts = 0
+local starts, serial, reveals = 0, 0, 0
+local cries, shocks, focused, overlay = 0, 0, false, ""
 local failure
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -17,15 +19,15 @@ function bag:Add(id)
 end
 local function spawn(spec)
     assert(zone == spec.zone and not actors[spec.id])
-    local other = 0
     for _, a in pairs(actors) do
         assert(a.x ~= spec.x or a.z ~= spec.z)
-        other = other + 1
     end
-    local actor = {object = 0x8000 + other, x = spec.x, z = spec.z}
+    serial = serial + 1
+    local actor = {object = 0x8000 + serial, x = spec.x, z = spec.z, sprite = spec.sprite, dir = spec.dir}
     actors[spec.id] = actor
     function actor:Despawn() actors[spec.id] = nil return true end
     function actor:Inspect() return self end
+    function actor:Face(dir) self.dir = dir return true end
     function actor:IsValid() return actors[spec.id] == self end
     return actor
 end
@@ -43,9 +45,36 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
+        DexCaught = function(id) assert(id == 145) return caught end,
         OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
-        StartWildBattle = function(species, level)
+        FocusCamera = function(x, z)
+            assert(math.abs(x-pos.x) + math.abs(z-pos.z) <= 1)
+            focused = true
+            return true
+        end,
+        FollowPlayer = function() focused = false end,
+        PlaySound = function(id) if id == 1710 then shocks = shocks + 1 end end,
+        PlayCry = function(id)
+            if id == 145 then
+                assert(focused and #overlay > 0)
+                cries = cries + 1
+            else
+                local wild = assert(actors.plantReveal)
+                assert(focused and #overlay > 0 and wild.sprite == 4097+id)
+                assert(wild.dir == 2 and wild.x == pos.x+1 and wild.z == pos.z)
+                reveals = reveals + 1
+            end
+        end,
+        FieldOverlay = function(data)
+            assert(#data <= 512*12 and #data%12 == 0)
+            overlay = data
+        end,
+        StartWildBattle = function(species, level, music)
+            assert(not focused and overlay == "")
+            if species == 145 then assert(music == 1143)
+            else assert(actors.plantReveal.sprite == 4097+species and music == nil) end
             assert(({[100]=40, [101]=43, [145]=50})[species] == level)
+            if result == nil then return false end
             starts, battle = starts + 1, species
             return true
         end,
@@ -90,6 +119,7 @@ local function reload()
     enter(zone)
 end
 local function talk(id)
+    pos = {x = actors[id].x-1, z = actors[id].z}
     assert(interact({zone = zone, object_id = actors[id].object}))
     finish()
 end
@@ -105,27 +135,37 @@ for name, id in pairs({Heal=23, Stone=83, Candy=50, Elixir=40, Rope=78}) do
 end
 answer = 0
 talk("plantZapdos")
-assert(starts == 0)
+assert(starts == 0 and cries == 0 and shocks == 0)
 answer = 1
 for _, outcome in ipairs({1, 4}) do
     result = outcome
     talk("plantZapdos")
     talk("plantBall1")
+    assert(actors.plantBall1.sprite == 110 and not actors.plantReveal)
     reload()
     assert(actors.plantZapdos and actors.plantBall1 and not actors.plantHeal)
 end
-result = 3
+Q.data.plantZapdos = true
+reload()
+assert(actors.plantZapdos and not Q.data.plantZapdos)
+for _, outcome in ipairs({2,0}) do
+    result = outcome
+    talk("plantZapdos")
+    assert(actors.plantZapdos)
+end
+result, caught = 3, 1
 talk("plantZapdos")
 reload()
 assert(not actors.plantZapdos)
-Mod.Quest().data.plantZapdos = nil
-enter(511)
-result = 2
-talk("plantZapdos")
+assert(cries == 5 and shocks == 17)
+result = nil
+talk("plantBall1")
+assert(actors.plantBall1.sprite == 110 and not actors.plantReveal)
+
 for i = 1, 8 do
-    result = i % 2 == 0 and 0 or 3
+    result = i == 1 and 2 or i % 2 == 0 and 0 or 3
     talk("plantBall" .. i)
 end
 reload()
-assert(starts == 14 and not next(actors))
-print("Centrale: bag, refusal, defeat, escape, draw, capture, KO and reload OK")
+assert(starts == 15 and reveals == 11 and not next(actors))
+print("Power Plant: bag, refusal, defeat, escape, draw, capture, KO and reload OK")

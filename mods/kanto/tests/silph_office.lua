@@ -1,5 +1,6 @@
--- Depuis la racine, lua mods/kanto/tests/silph_office.lua
+-- From the repository root, run lua mods/kanto/tests/silph_office.lua
 package.path = "mods/kanto/?.lua;" .. package.path
+local presented = {}
 local hooks, entries, state, actors, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 487, "", {}
 local tick, interact, battle, ask, answer, blocked, destination
@@ -68,7 +69,15 @@ Mod = {
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         PartyCount = function() return 1 end,
         ShowMessage = yes,
-        ShowReward = function(id) rewards[id] = (rewards[id] or 0) + 1 return true end,
+        ShowReward = function(id, title, caption, jingle)
+            if type(id) == "table" then
+                assert(id.species == 131 and state.gotLapras and caption == "Lv. 15" and jingle == 1304)
+                table.insert(presented, title)
+            else
+                rewards[id] = (rewards[id] or 0) + 1
+            end
+            return true
+        end,
         Ask = function() ask = true return 33 end,
         GivePokemon = function(species, level)
             assert(species == 131 and level == 15)
@@ -188,4 +197,5 @@ talk(0)
 reload()
 talk(0)
 assert(gifts == 1 and state.gotLapras)
+assert(table.concat(presented, ",") == "Lapras")
 print("Silph rival variants, panel, boss, liberation, Lapras, Master Ball, retries and reloads OK")

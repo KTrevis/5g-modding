@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/tower_fuji.lua
+-- From the repository root, run lua mods/kanto/tests/tower_fuji.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, actors, bag = {}, {}, {}, {}, {}
 local zone, saved, pos, facing, messages = 496, "", {}, 0, {}

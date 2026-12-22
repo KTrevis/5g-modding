@@ -85,12 +85,6 @@ local function tallGrass(zone, e)
     return false
 end
 
-local names = {
-    [29] = "Nidoran F", [30] = "Nidorina", [32] = "Nidoran M", [33] = "Nidorino",
-    [46] = "Paras", [47] = "Parasect", [48] = "Venonat", [49] = "Venomoth",
-    [84] = "Doduo", [102] = "Exeggcute", [111] = "Rhyhorn", [113] = "Chansey",
-    [115] = "Kangaskhan", [123] = "Scyther", [128] = "Tauros",
-}
 local slots = {
     [680] = {{32,22},{111,25},{48,22},{102,24},{33,31},{102,25},{30,31},{47,30},{123,23},{113,23}},
     [681] = {{32,24},{84,26},{46,22},{102,25},{33,33},{102,23},{29,24},{47,25},{115,25},{123,28}},
@@ -98,57 +92,14 @@ local slots = {
     [683] = {{32,25},{84,26},{48,23},{102,24},{33,33},{102,26},{29,25},{49,31},{128,26},{115,28}},
 }
 
+local battle = require("safari_battle")
 local function encounter(zone)
     local roll, index = math.random(100), 1
     for i, limit in ipairs({20,40,55,65,75,85,90,95,99,100}) do
         if roll <= limit then index = i break end
     end
     local species, level = table.unpack(slots[zone][index])
-    local name = names[species]
-    local p = player:position()
-    local wild
-    if p then
-        for _, offset in ipairs({{0,-1,1},{1,0,2},{-1,0,3},{0,1,0}}) do
-            local x, z = p.x + offset[1], p.z + offset[2]
-            if tallGrass(zone, {x = x, z = z}) then
-                wild = G.SpawnNPC {id = "safari-wild", zone = zone, sprite = 4097 + species,
-                    x = x, z = z, dir = offset[3]}
-                if wild then break end
-            end
-        end
-    end
-    Q.say("A wild " .. name .. " appeared!")
-    local chance, escape = index >= 9 and 10 or 35, 25
-    while state.safariBalls > 0 do
-        local choice = Q.choose(name .. " Lv. " .. level .. "   Balls: " .. state.safariBalls ..
-            "   Steps: " .. state.safariSteps, {"Safari Ball", "Bait", "Rock", "Run"})
-        if choice == 1 then
-            state.safariBalls = state.safariBalls - 1
-            if math.random(100) <= chance then
-                local destination = G.GivePokemon(species, level)
-                if destination then
-                    Q.reward({species = species}, "Caught " .. name .. "!",
-                        destination == "box" and "Sent to your PC" or "Joined your team")
-                    Q.say(name .. (destination == "box" and " went to your PC!" or " joined your team!"))
-                else
-                    Q.say("Your team and PC have no room. You released " .. name .. ".")
-                end
-                break
-            end
-            Q.say(name .. " broke free!")
-        elseif choice == 2 then
-            chance, escape = math.max(5, chance // 2), 10
-            Q.say(name .. " stopped to eat.")
-        elseif choice == 3 then
-            chance, escape = math.min(85, chance * 2), 50
-            Q.say(name .. " is angry!")
-        else
-            break
-        end
-        if state.safariBalls == 0 then break end
-        if math.random(100) <= escape then Q.say(name .. " fled!") break end
-    end
-    if wild then wild:Despawn() end
+    battle(species, level)
     if state.safariBalls == 0 then finish("That was your last Safari Ball.") end
 end
 

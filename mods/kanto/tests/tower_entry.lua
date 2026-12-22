@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/tower_entry.lua
+-- From the repository root, run lua mods/kanto/tests/tower_entry.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state = {}, {}, {}, {}
 local zone, pos, facing, saved = 502, {}, 1, ""

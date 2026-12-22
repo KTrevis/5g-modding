@@ -13,20 +13,20 @@ dependencies, cycles, trigger combinations and objective parameters at load.
 
 ```lua
 local Q = Mod.Quest()
-local chen = Q.map(433):npc(0)
+local oak = Q.map(433):npc(0)
 
 Q.define {
-    id = "survey", title = "Recenser la région",
-    description = "Capture trois espèces différentes et retourne au labo.",
-    start = {npc = chen, dialogue = {"Chen : Aide-moi à recenser les Pokémon !"}},
+    id = "survey", title = "Survey the Region",
+    description = "Catch three different species and return to the lab.",
+    start = {npc = oak, dialogue = {"Oak: Help me survey the Pokémon here!"}},
     objectives = {
-        {id = "species", kind = "catchSpecies", count = 3, text = "Espèces capturées"},
+        {id = "species", kind = "catchSpecies", count = 3, text = "Species caught"},
     },
-    turnIn = chen,
-    incomplete = {"Chen : Continue tes recherches !"},
-    complete = {"Chen : Merci pour ton aide !"},
+    turnIn = oak,
+    incomplete = {"Oak: Keep up your research!"},
+    complete = {"Oak: Thank you for your help!"},
     reward = {kind = "item", item = 17, count = 2, title = "Potions"},
-    failure = {"Chen : Libère une place dans ton sac."},
+    failure = {"Oak: Make room in your Bag."},
 }
 Q.register()
 ```
@@ -67,7 +67,7 @@ Q.register()
 In the one-screen field view, open the X menu and select **JOURNAL** before
 **SAVE**. Press A or click the row. Y opens the journal directly from the menu.
 The keycaps follow the current input bindings. Use Up and Down or click a row
-to select a quest. Switch between **À suivre** and **Terminées** with Left
+to select a quest. Switch between **Current** and **Completed** with Left
 and Right or click the tabs. Scroll longer descriptions with L and R or
 the wheel. B or a right click returns to the X menu.
 
@@ -78,9 +78,9 @@ draws each block with the active theme and handles navigation. The extra row
 has its own focus and never writes an extra slot into the game's menu.
 
 Mods using `Q.register()` populate the journal automatically. It appears when
-at least one unlocked quest exists. The journal opens on **À suivre**. Quests
+at least one unlocked quest exists. The journal opens on **Current**. Quests
 ready for handover stay there until the reward is committed. Only REWARDED
-quests appear in **Terminées**. Both tabs show their quest count.
+quests appear in **Completed**. Both tabs show their quest count.
 The detail pane shows the description, objective counters and reward, including
 the item or Pokédex icon when available. The UI reads one snapshot per mod
 when the field menu opens. Each snapshot has a 256 KiB limit. It lives only
@@ -122,7 +122,7 @@ The other statuses derive from inventory, counters and prerequisites.
 
 ## Regional Pokédex
 
-Kanto configures the catalog when the field becomes ready. Chen grants the
+Kanto configures the catalog when the field becomes ready. Oak grants the
 device only when the parcel quest succeeds. The existing `delivered` marker,
 party registration and species records remain valid. A previous National
 unlock stays in the save and does not unlock Unova in this campaign.
@@ -159,23 +159,23 @@ local Q = Mod.Quest()
 local player = Q.player
 local quest = Q.state {fields = {duelOver = "boolean", delivered = "boolean"}}
 local lab = Q.map(433)
-local chen, blue = lab:npc(0), lab:npc(1)
+local oak, blue = lab:npc(0), lab:npc(1)
 local PARCEL = 627
 
 blue:visibleWhen(function() return not quest.duelOver end)
 
-chen:onTalk(function()
+oak:onTalk(function()
     if not player:hasItem(PARCEL) then
-        chen:say("Mon colis t'attend à Jadielle !")
+        oak:say("My parcel is waiting for you in Viridian City!")
         return
     end
     if not player:receivePokedex(true) or not player:handOverItem(PARCEL) then
-        chen:say("Repasse me voir un peu plus tard.")
+        oak:say("Come back a little later.")
         return
     end
     quest.delivered = true
-    chen:say("Merci beaucoup !")
-    Q.reward("pokedex", "Pokédex de Kanto", "Région de Kanto", 1303)
+    oak:say("Thank you very much!")
+    Q.reward("pokedex", "Kanto Pokédex", "Kanto Region", 1303)
 end, function() return quest.duelOver and not quest.delivered end)
 ```
 
@@ -375,11 +375,11 @@ Inside the callback use ordinary sequential Lua. Each operation resumes after
 its engine event finishes. Avoid raw yields. Use `Q.active()` in low-level
 hooks to customize the current starter or trainer.
 
-- `player:walkTo(9, 16)`, `chen:walkTo(player)` and `player:walkTo(chen)`
+- `player:walkTo(9, 16)`, `oak:walkTo(player)` and `player:walkTo(oak)`
   use grid cells. They traverse Z then X and stop one tile short of an actor.
   Supply intermediate tiles for obstacles. Check the returned boolean and
   reason. A blocked NPC route or 90 ticks without player progress returns
-  `false, "blocked"`. `chen:face(1)` turns down.
+  `false, "blocked"`. `oak:face(1)` turns down.
 - `Q.walk(actor, {G.Move.up(2), G.Move.right(1)}, 240)` starts a finite
   sequence on an actor handle and holds directional input while it runs.
   To synchronize an escort, start `actor:Play(G.Move.sequence(steps))`,
@@ -389,7 +389,7 @@ hooks to customize the current starter or trainer.
 - `player:spinTo(9, 16)` follows the same grid and collision rules during a scene.
   The player sprite rotates clockwise every 16 frames until the final step ends.
   Movement and interaction directions stay unchanged.
-- `chen:say(text)` and `Q.say(text)` display the supplied text verbatim.
+- `oak:say(text)` and `Q.say(text)` display the supplied text verbatim.
   `Q.ask(text)` waits for its own ticket (1 yes, 0 no). `Q.starter()` returns
   slot 1..3. `blue:battle(1, "Blue", 103)` waits for the matching trainer and
   field return. Compare with `Mod.Game.OUTCOME_WIN`. Use `player:heal()` after
@@ -478,7 +478,7 @@ Regenerate the embedded libraries with `python3 tools/apigen.py` from Eidos.
 For the opt-in game test, use a desktop Lua build, extracted data and the
 empty-party demo save in zone 391. The runner copies the save and Kanto into
 a temporary directory. It sets fast-forward to 2× and drives the duel, the
-counter, A on Chen and the Kanto Pokédex reward.
+counter, A on Oak and the Kanto Pokédex reward.
 
 ```sh
 python3 tests/lua_quest.py --game "$GAME" --save "$SAVE" --data "$DATA"
@@ -516,15 +516,37 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   The service registers a successful gift as caught and does not unlock the
   Pokédex screen. Mark the gift claimed on either success before yielding.
   `AddPartyMember` retains its existing party-only behavior.
-- `Q.wildBattle(species, level)` waits for a wild result and returns its
+- `Mod.Game.FieldOverlay(data)` draws translucent rectangles over the live world
+  for one frame in single-screen mode. Submit up to 512 records packed with
+  `string.pack("<i2i2I2I2>I3B", x, y, width, height, rgb, alpha)`. Use a centered
+  384 × 216 coordinate system. The screen height sets the scale. An empty
+  string clears the effect. While visible the overlay consumes game input.
+- `Mod.Game.PlayCry(species)` queues one native cry. The last call in a frame wins.
+- `Q.wildBattle(species, level, safari?, music?)` waits for a wild result and returns its
   outcome code or `nil` if no battle took place. Handle capture, escape and
   victory separately. A whiteout that changes zones cancels the scene.
-  For asynchronous use see `Mod.Game.StartWildBattle` and `battle.end`.
-- `Q.choosePokemon(prompt, label, box?)` shows the party or a single PC box.
-  `label(mon, slot)` supplies a short label or nil to hide a slot. The result
-  is a validated Pokémon reference and its original one-based slot, or nil
-  and a reason. Check the reference again after yielding. This menu neither
-  withdraws nor releases the selected member.
+  To request a native battle track, pass its sequence ID (1000..1299) as
+  the fourth argument. Omit it for normal music selection. For asynchronous
+  use see `Mod.Game.StartWildBattle(species, level, music?)` and `battle.end`.
+- `Q.catchTutorial(species, level, instructor?)` runs the game's scripted
+  capture lesson with temporary parties. Omit the instructor to use the
+  original lesson. Supply a back skin slot to skip the partner and throw
+  directly. Slot N requires an LZ11 bitmap (256 × 128, 4 bpp) at member
+  8N+1 of `a/0/7/3` and a 16-color palette at 8N+7. The male trainer rig
+  supplies the animation. The demonstrator supplies the ball and keeps
+  the catch. Returns true after the lesson or false if it could not start.
+- `Q.ghostBattle(species, level, reveal)` starts a single wild encounter.
+  With `reveal=false` the opponent stays unidentified and only escape works.
+  With `true` the silhouette fades into a normal battle. Use `catch.attempt`
+  separately to protect a story opponent from capture.
+- `Q.dexPage(species)` opens the one-screen Pokédex entry until A or B.
+  Reading this page changes neither seen nor caught flags.
+- `Q.choosePokemon(prompt, label, box?)` opens the game's party selector or
+  lists members of one PC box. A nil label excludes a box slot and rejects a
+  party selection. The result is a validated Pokémon reference and its
+  one-based slot, or nil and a reason. Check the reference again after yielding.
+- `Mod.Game.ItemName(id)` reads the current language's item label, including
+  mod items. Invalid item IDs return nil.
 - `Q.openShop()` or `Q.openShop("buy")` opens the native Poké Mart with
   the standard badge-dependent stock. `Q.openShop("sell")` opens the native
   bag in sale mode. Call either inside a scene. It waits for the field to
@@ -532,12 +554,12 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   A busy field returns false. Use `Mod.Game.OpenShop(mode)` outside a scene
   and check `Mod.Game.FieldReady()` on a later frame. The native purchase
   flow fires `shop.buy` when the player selects an item.
-- `Q.shop(prompt, offers)` displays one field menu. The displayed price is
-  the total for the bundle. A selects and immediately buys it. B cancels.
-  It returns the selected index on success, otherwise nil and a reason.
-  A rejected grant refunds the payment. A failed refund raises an error.
-  This helper uses the bag and money services directly. It does not fire
-  the native shop purchase hook, sell items or open the 5G shop interface.
+- `Q.shop(prompt, offers)` opens the native Poké Mart for up to 40 single-unit
+  offers priced from 1 to 99,999. It supports repeat purchases, quantities and
+  the native purchase hook. On exit it returns the first stock index whose
+  quantity increased, or nil and a reason. Free items, bundles and prices
+  above 99,999 use the field menu and its byte limits. Each bundle costs the
+  listed total. A failed bundle grant refunds the payment.
 - `obtainBadge` records absence when the objective starts. On idle frames
   it rechecks the badge so that a grant from the same mod counts even when
   the dispatcher skips its busy callback. Previously owned badges and
@@ -579,8 +601,10 @@ reference cannot rename or trade a party member.
   invalid references, a species mismatch or a recipient whose original trainer
   matches the player return false. A failed trade leaves the party untouched.
   On success the replacement occupies the same slot, even in a full party,
-  and registers as caught. Mark the offer claimed immediately. Reacquire the
-  slot to inspect the new member. The old reference becomes invalid.
+  and registers as caught after the native exchange animation. Quest scenes
+  wait for completion. Outside a scene, true means the event was scheduled.
+  Wait for the field to resume before reacquiring the slot. The old reference
+  becomes invalid.
 - This direct NPC exchange does not run the native trade animation, link
   protocol, evolution sequence or the preflight hook of the native trade
   script. Use the boolean result for quest progression.
@@ -688,11 +712,43 @@ Q.map(391):onInteract(5, 4, function()
 end)
 ```
 
+### Indexed screens
+
+Call `Mod.Game.PixelScreen(width, height, data)` once per frame inside a
+quest, then yield. The screen takes over field input until calls stop.
+It returns the held button mask and the last click in image coordinates
+(or -1, -1 for no click). Check for a nil mask on unsupported hosts.
+
+Pack 256 RGB triplets followed by one palette index per pixel in row order.
+Append up to 256 units in draw order. Icons take one unit each. Use `string.pack("<BBI2i2i2I2I2", kind, size, id, x, y, top, bottom)`.
+Kinds 0 and 1 select party icon poses by species ID. Kind 2 uses a Bag item ID.
+Coordinates start at zero. Size is 1–96 pixels. The clipping interval includes
+top and excludes bottom. The complete payload must fit in 256 KiB.
+
+Native labels take four units. Pack each with
+`string.pack("<BBBBi2i2I2I2I2c34", 3, scale, font, color, x, y, top, bottom, width, text)`.
+The center is (x, y). Scale is 1–4. Select large (0), small (1) or medium (2)
+NFTR text and a palette index for the foreground. Eidos uses the font's
+shadow pixels. A positive width limits the rendered width in pixels.
+Use zero for natural width. Text takes up to 34 UTF-8 bytes.
+Labels and icons use the same vertical clipping interval.
+
+Use kind 4 with the same layout for an Eidos keycap. Set font and color to
+zero and pass the DS control name (for example `X`, `LEFT` or `RIGHT`) as text.
+The current input device and bindings determine the key name or gamepad glyph.
+Scale, center, width and vertical clipping work as for labels.
+
 ### Field audio and ending
 
-- `Mod.Game.PlaySound(seq)` requests a field effect (1350–2074).
+- `Mod.Game.PlaySound(seq)` queues a field effect on the game's main task list.
+  Use a native effect (1350–2074) or an appended SDAT sequence on players
+  1–5. Appended music and fanfares are rejected. A true result means the task was accepted. It skips playback
+  if the field is no longer active when it runs. The first request needs no
+  warm-up. Run `python3 eidos/tests/lua_field_sound.py --game PATH --save PATH`
+  with a demo save to compare the first effect against a control recording.
 - Read `Mod.Game.FieldMusic()` before changing the track. Use
-  `Mod.Game.ChangeMusic(seq, fadeOut, fadeIn)` with a music ID (1000–1299).
+  `Mod.Game.ChangeMusic(seq, fadeOut, fadeIn)` with a music ID (1000–1299)
+  or an appended sequence assigned to player 0 in the merged sound archive.
   Both fades default to six frames. Wait for `Mod.Game.MusicBusy() == false`
   before restoring the saved track. Read operations can return nil outside
   the field. A rejected request returns false.

@@ -1,9 +1,10 @@
--- Depuis la racine, lua mods/kanto/tests/tower_floors.lua
+-- From the repository root, run lua mods/kanto/tests/tower_floors.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 504, "", {name = "Ash"}
 local tick, interact, battle, expected
 local heals, losses, wins, outcome = 0, 0, 0, 0
+local candles = 0
 local function emit(event, data)
     for _, callback in ipairs(hooks[event] or {}) do callback(data) end
 end
@@ -42,7 +43,12 @@ Mod = {
         GetPlayer = function() return player end, GetInventory = function() return bag end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
-        ShowReward = function(id, title, subtitle)
+        ShowReward = function(id, title, subtitle, jingle)
+            if type(id) == "table" then
+                assert(zone == 506 and heals > candles and title == "Purified Ground")
+                assert(jingle == 1300 and #id.rgba == id.width * id.height * 4)
+                candles = candles + 1
+            end
             if subtitle == "Hidden item" then assert(id == 40 and title == "Elixir" and state.towerHiddenElixir) end
             return true
         end,
@@ -159,14 +165,23 @@ step(13,13)
 step(13,12)
 step(14,12)
 step(14,13)
-assert(heals == 1)
+assert(heals == 1 and candles == 1)
+step(12,13)
+step(13,13)
+assert(heals == 2 and candles == 1)
 reload()
 step(14,13)
 step(13,13)
-assert(heals == 1)
+assert(heals == 2 and candles == 1)
 step(12,13)
 step(13,13)
-assert(heals == 2)
+assert(heals == 3 and candles == 1)
+step(12,13)
+enter(505)
+enter(506)
+step(12,13)
+step(13,13)
+assert(heals == 4 and candles == 2)
 for x = 12, 16 do
     for z = 11, 14 do
         assert(tower.purified(x,z) == (x >= 13 and x <= 14 and z >= 12 and z <= 13))

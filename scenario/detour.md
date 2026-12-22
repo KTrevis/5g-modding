@@ -1,25 +1,25 @@
-# Détour par les Routes 11 et 2
+# Diversion by Routes 11 and 2
 
-Cette adaptation de la [fiche de la Grotte](grotte.md) utilise les cartes et les objets natifs déjà disponibles. Les noms et les dialogues des dix dresseurs sont propres au mod. Les équipes et les portées suivent la [fiche Route 11](cartes/Route11.md). Les lignes de vue sont horizontales sur les chemins du plan 5G.
+This adaptation of the [Rock Tunnel file](rock-tunnel.md) uses the maps and native objects already available. The names and dialogues of the ten trainers are specific to the mod. The teams and detection distances follow [Route 11 form](maps/Route11.md). The sightlines are horizontal on the paths of the Gen V plan.
 
-## Parcours
+## Walkthrough
 
-- Depuis Carmin, prendre la Route 11 vers l’est. Chaque victoire valide une seule rencontre. Une défaite laisse le dresseur disponible.
-- Au poste, aborder l’escalier par la gauche. À l’étage, consulter les deux jumelles. La vue de la Route 12 dépend du booléen `clearedRoute12Snorlax`. Le scénario de la Route 12 devra le passer à vrai après la libération du passage.
-- À cet étage, échanger Nidorino contre TERRY, une Nidorina. À 30 espèces obtenues, demander le Cherch’Objet à l’assistant. Une Corde Sortie est cachée à l’ouest du poste en (226, 271).
-- Revenir à la Cave Taupiqueur. Prendre les échelles par la gauche et suivre la galerie vers le nord-ouest. Aucun duel scénarisé ne s’y déclenche.
-- Depuis la grotte, contourner la maison par l’est. Utiliser Coupe sur l’arbuste devant la porte. Il utilise le sprite natif 108 de Noir, comme sur la Route 9. Cette carte ne possède pas de poste distinct pour la Route 2. La maison accueille donc l’assistant et le garçon qui échange Abra contre MARCEL, un M. Mime.
-- Après 10 espèces obtenues, demander Flash. Pour rejoindre le sud, franchir la clôture en (53, 106). Récupérer le PV Plus et la Pierre Lune le long du chemin à l’est.
+- From Vermilion, take Route 11 east. Each win validates a single match. A defeat leaves the trainer available.
+- At the station, approach the staircase from the left. Upstairs, the left binoculars show Snorlax on Route 12. Anglers replace it when `clearedRoute12Snorlax` is true. The right pair overlooks Diglett's Cave. Press A or B, or click, to close the view.
+- On this floor, exchange Nidorino for TERRY, a Nidorina. With 30 species obtained, ask the assistant for the Search'Objet. A Corde Exit is hidden west of the post in (226, 271).
+- Back to the Diglett's Cave. Take the ladders from the left and follow the gallery to the northwest. No staged duel will be triggered.
+- From the cave, bypass the house by the east. Use Cut on the shrub in front of the door. It uses Black native sprite 108, as on Route 9. This map does not have a separate post for Route 2. The house therefore welcomes the assistant and the boy who exchanges Abra for MARCEL, a Mr. Mime.
+- After 10 species obtained, ask Flash. To reach the south, cross the fence in (53, 106). Recover the PV Plus and the Moon Stone along the road to the east.
 
-## Sauvegarde et vérification
+## Backup and verification
 
-Les assistants lisent les indicateurs permanents de capture des espèces 1 à 151. Ils acceptent les espèces sorties de l’équipe. Le refus, un Pokédex illisible et un échec d’ajout au sac permettent de réessayer. Un exemplaire déjà présent valide la récompense sans créer de doublon.
+The assistants read the permanent indicators of capture of species 1 to 151. They accept the species out of the team. Refusal, an illegible Pokedex and a failure to add to the Bag allow to try again. A copy already present validates the reward without creating duplicate.
 
-| Seuil | Objet natif | Identifiant | Champ |
+| Threshold | Native object | Identifier | Field |
 | --- | --- | --- | --- |
-| 10 | CT70 Flash | 397 | `gotFlash` |
-| 30 | Cherch’Objet | 471 | `gotItemfinder` |
+| 10 | TM70 Flash | 397 | `gotFlash` |
+| 30 | Search for Object | 471 | `gotItemfinder` |
 
-Lancer `lua mods/kanto/tests/detour.lua` depuis la racine. Le test utilise le SDK de quêtes et simule le jeu pour vérifier les seuils, le refus, le sac plein, les échanges, Coupe, les jumelles, les objets, les combats et la persistance après rechargement.
+Launch `lua mods/kanto/tests/detour.lua` from the root. The test uses the quest SDK and simulates the game to check thresholds, refusal, bag full, exchanges, Cut, binoculars, objects, fighting and persistence after reloading.
 
-La vidéo Eidos est enregistrée dans `build-atlas/vague4/detour/Detour.mp4`. Elle assemble des essais séparés sur copies temporaires du profil et du mod. Les essais préparent le nombre d’espèces, les partenaires d’échange, les prérequis de Coupe et l’état du passage de la Route 12. Les combats utilisent un Mewtwo de niveau 65 avec Psyko. La vidéo montre l’écran supérieur sans son. Les combats sont accélérés environ 4,2 fois et la galerie 2,9 fois. Les dialogues sont ralentis. Les essais négatifs de sac plein, de défaite, de rechargement et d’échange refusé restent dans les tests automatisés.
+The Eidos video is recorded in `build-atlas/vague4/detour/Detour.mp4`. It assembles separate tests on temporary copies of the profile and mod. The tests prepare the number of species, the exchange partners, the Cut prerequisites and the condition of the road passage 12. The fighting uses a Mewtwo level 65 with Psychic. The video shows the upper screen without sound. The fighting is accelerated about 4.2 times and the gallery 2.9 times. The dialogues are slowed. Negative tests of bag full, defeat, reloading and exchange refused remain in the automated tests.

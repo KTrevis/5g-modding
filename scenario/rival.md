@@ -1,50 +1,50 @@
-# Du prologue au dernier duel
+# From prologue to final duel
 
-## Nouvelle partie
+## New part
 
-Dans le [mod Kanto](../mods/kanto/intro.lua), le joueur prend directement le contrôle dans sa chambre. La Potion reste disponible dans le PC. Chen intervient sur la Route 1. Le rival s’appelle Blue par défaut et les sauvegardes existantes conservent le nom choisi.
+In [mod Kanto](../mods/kanto/intro.lua), the player takes control directly in his room. The Potion remains available in the PC. Oak intervenes on Route 1. The rival is called Blue by default and the existing saves retain the chosen name.
 
-### Référence Rouge et Bleu
+### Reference Red and Blue
 
-Dans `engine/movie/oak_speech/oak_speech.asm`, `OakSpeech` initialise les données et dépose une Potion dans le PC. C'est un don distinct de l'échantillon de la [Route 1](route-1.md). Les routines `ChoosePlayerName` et `ChooseRivalName` de `engine/movie/oak_speech/oak_speech2.asm` gèrent les noms proposés et la saisie.
+In `engine/movie/oak_speech/oak_speech.asm`, `OakSpeech` initializes the data and deposits a Potion in the PC. It is a separate donation from the sample of [Route 1](route-1.md). Routines `ChoosePlayerName` and `ChooseRivalName` of `engine/movie/oak_speech/oak_speech2.asm` manage the proposed names and the input.
 
-- Anglais dans `data/text/text_2.asm` — [`_OakSpeechText1`](cartes/text_2.md#oakspeechtext1), [`_IntroducePlayerText`](cartes/text_2.md#introduceplayertext), [`_YourNameIsText`](cartes/text_2.md#yournameistext), [`_IntroduceRivalText`](cartes/text_2.md#introducerivaltext), [`_HisNameIsText`](cartes/text_2.md#hisnameistext).
-- Transition vers [Bourg Palette](bourg-palette.md) — `scripts/RedsHouse2F.asm` → `RedsHouse2FDefaultScript`. Le joueur commence à l'étage, tourné vers le haut.
-- Contrôle 5G — vérifier séparément nouvelle partie et reprise. Aucun nouvel objet ne doit apparaître dans le PC au rechargement.
+- English in `data/text/text_2.asm` — [`_OakSpeechText1`](maps/text_2.md#oakspeechtext1), [`_IntroducePlayerText`](maps/text_2.md#introduceplayertext), [`_YourNameIsText`](maps/text_2.md#yournameistext), [`_IntroduceRivalText`](maps/text_2.md#introducerivaltext), [`_HisNameIsText`](maps/text_2.md#hisnameistext).
+- Transition to [Pallet Town](pallet-town.md) — `scripts/RedsHouse2F.asm` → `RedsHouse2FDefaultScript`The player starts upstairs, turned upwards.
+- Gen V — control separately check new part and cover. No new object must appear in the PC when reloading.
 
-## Les huit rencontres possibles
+## The eight possible meetings
 
-Lire chaque bloc de `data/trainers/parties.asm` à partir de 1. Le jeu sélectionne la variante via `wRivalStarter`. Le numéro de rencontre seul ne suffit pas. Le joueur peut manquer le premier combat de la Route 22.
+Read each block of `data/trainers/parties.asm` from 1. The game selects the variant via `wRivalStarter`. The encounter number alone is not enough. The player can miss the first fight of Route 22.
 
-| Lieu | Script 1G | Bloc et lignes d'équipe | Niveau du partenaire initial du rival |
+| Location | Script Gen I | Block and team lines | Level of the rival's initial partner |
 | --- | --- | --- | --- |
-| [Laboratoire](bourg-palette.md) | `scripts/OaksLab.asm` | `Rival1Data` 1–3 | 5 |
-| [Route 22 facultative](route-22-debut.md) | `scripts/Route22.asm` | `Rival1Data` 4–6 | 8 |
-| [Azuria](azuria.md) | `scripts/CeruleanCity.asm` | `Rival1Data` 7–9 | 17 |
-| [Océane](carmin.md) | `scripts/SSAnne2F.asm` | `Rival2Data` 1–3 | 20 |
-| [Tour Pokémon](lavanville.md) | `scripts/PokemonTower2F.asm` | `Rival2Data` 4–6 | 25 |
-| [Sylphe](safrania.md) | `scripts/SilphCo7F.asm` | `Rival2Data` 7–9 | 40 |
-| [Route 22 avant la Ligue](route-victoire.md) | `scripts/Route22.asm` | `Rival2Data` 10–12 | 53 |
-| [Maître](ligue.md) | `scripts/ChampionsRoom.asm` | `Rival3Data` 1–3 | 65 |
+| [Laboratory](pallet-town.md) | `scripts/OaksLab.asm` | `Rival1Data` 1–3 | 5 |
+| [Route 22 optional](route-22-early.md) | `scripts/Route22.asm` | `Rival1Data` 4–6 | 8 |
+| [Cerulean City](cerulean.md) | `scripts/CeruleanCity.asm` | `Rival1Data` 7–9 | 17 |
+| [S.S. Anne](vermilion.md) | `scripts/SSAnne2F.asm` | `Rival2Data` 1–3 | 20 |
+| [Pokémon Tower](lavender.md) | `scripts/PokemonTower2F.asm` | `Rival2Data` 4–6 | 25 |
+| [Silph](saffron.md) | `scripts/SilphCo7F.asm` | `Rival2Data` 7–9 | 40 |
+| [Route 22 before the League](victory-road.md) | `scripts/Route22.asm` | `Rival2Data` 10–12 | 53 |
+| [Master](league.md) | `scripts/ChampionsRoom.asm` | `Rival3Data` 1–3 | 65 |
 
-Dans chaque groupe de trois, prendre la ligne selon le partenaire **du rival**. Les constantes sont définies dans `constants/pokemon_constants.asm`.
+In each group of three, take the line according to rival **'s partner **. Constants are defined in `constants/pokemon_constants.asm`.
 
-| Choix du joueur | Choix du rival | Ligne du groupe |
+| Player choice | Choice of the rival | Group line |
 | --- | --- | --- |
-| Charmander | Squirtle, `STARTER2` | 1 |
-| Squirtle | Bulbasaur, `STARTER3` | 2 |
+| Charmander | Squirt, `STARTER2` | 1 |
+| Squirt | Bulbasaur, `STARTER3` | 2 |
 | Bulbasaur | Charmander, `STARTER1` | 3 |
 
-## Risque de sauvegarde 5G
+## Gen V backup risk
 
-[starter.lua](../mods/kanto/starter.lua) calcule le choix adverse à partir de `starterChoice1g`. Le format Q1 de [main.lua](../mods/kanto/main.lua) conserve ce choix indépendamment du premier duel et du colis. Les [tests de sauvegarde](../mods/kanto/tests/parcel.lua) couvrent les trois choix à quatre étapes.
+[starter.lua](../mods/kanto/starter.lua) calculates the opposing choice from `starterChoice1g`. The Q1 format of [main.lua](../mods/kanto/main.lua) keeps this choice regardless of the first duel and package. The [backup tests](../mods/kanto/tests/parcel.lua) cover the three four-step choices.
 
-Les anciennes valeurs `done`, `waiting`, `carrying` et `delivered` ne contiennent plus le choix. La migration conserve la progression et laisse ce champ inconnu. Au [pont d’Azuria](../mods/kanto/cerulean.lua), le rival demande alors quel Pokémon le joueur a choisi à Bourg Palette. Le script enregistre la réponse avant le combat, même si ce Pokémon a quitté l’équipe.
+The old values `done`, `waiting`, `carrying` and `delivered` no longer contain the choice. The migration keeps the progression and leaves this field unknown. At [Cerulean City Bridge](../mods/kanto/cerulean.lua), the rival then asks which Pokémon the player chose in Pallet Town. The script records the answer before the fight, even if this Pokémon left the team.
 
-## Bandeau VS
+## Headband VS
 
-Le [bandeau de Blue](sprites/compat-combat.md) apparaît au laboratoire, au pont d’Azuria et à bord de l’Océane. Son nom est fixe dans les textes de Noir. Si une sauvegarde contient un autre nom, le jeu utilise une introduction ordinaire pour conserver ce nom pendant le duel. Les trois introductions avec Blue ont été contrôlées dans Eidos.
+The [Blue bandeau](sprites/compat-battle.md) appears in the laboratory, at the Cerulean City Bridge and aboard the S.S. Anne. Its name is fixed in Black's texts. If a backup contains another name, the game uses an ordinary introduction to keep that name during the duel. The three introductions with Blue were checked in Eidos.
 
-## Fiches de référence 1G
+## Gen I reference sheets
 
-[Prologue anglais](cartes/text_2.md#oakspeechtext1) · [Laboratoire](cartes/OaksLab.md) · [Route 22](cartes/Route22.md) · [Azuria](cartes/CeruleanCity.md) · [Océane](cartes/SSAnne2F.md) · [Tour](cartes/PokemonTower2F.md) · [Sylphe](cartes/SilphCo7F.md) · [Maître](cartes/ChampionsRoom.md)
+[English prologue](maps/text_2.md#oakspeechtext1) · [Laboratory](maps/OaksLab.md) · [Route 22](maps/Route22.md) · [Cerulean City](maps/CeruleanCity.md) · [S.S. Anne](maps/SSAnne2F.md) · [Tower](maps/PokemonTower2F.md) · [Silph](maps/SilphCo7F.md) · [Master](maps/ChampionsRoom.md)

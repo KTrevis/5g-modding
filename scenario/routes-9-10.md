@@ -1,33 +1,33 @@
-# Routes 9 et 10 · D’Azuria à Lavanville
+# Roads 9 and 10 · From Cerulean City to Lavender Town
 
-## Parcours
+## Walkthrough
 
-1. Sortir d’Azuria vers l’est. La clôture de la [Route 9](../maps/plans/route-9.json) impose de passer par l’arbuste en (3,17). Il faut le Badge Cascade et un Pokémon hors Œuf qui connaît Coupe. Refuser laisse le passage fermé. Confirmer retire l’arbuste et enregistre `cutRoute9`, y compris au retour.
-2. Descendre le premier rebord. La CT30 est en contrebas à l’ouest. Suivre la piste vers l’est sur la ligne 22. Remonter en colonne 53, décaler d’une case à gauche en ligne 15, puis remonter en ligne 11. Le panneau en (30,16) rappelle la direction du fleuve.
-3. Sur la [Route 10](../maps/plans/route-10.json), descendre vers la ligne 18, longer les herbes puis contourner le Centre par l’est. Son entrée est en (22,29). Le panneau en (16,30) explique que Flash est facultatif. L’entrée nord de la [Grotte](grotte.md) est en (17,28).
-4. La sortie sud est en (6,79). Lire le panneau en (13,81). À l’est, descendre en colonne 16, puis rejoindre la colonne 11. À l’ouest, suivre les rebords jusqu’au virage de Wren. Les deux chemins rejoignent [Lavanville](lavanville.md) par les colonnes 9 à 11. La rive de la Centrale reste facultative.
+1. Exit from Cervean City eastward. The closing of [Route 9](../maps/plans/route-9.json) requires to pass through the shrub in (3,17). It is necessary to the Badge Cascade and a Pokémon out of Egg who knows Cut. Refuse leaves the passage closed. Confirm removes the shrub and records `cutRoute9`, including on return.
+2. The TM30 is down to the west. Follow the runway east on line 22. Go up column 53, move from a tile to the left line 15, then go up line 11. The sign in (30.16) recalls the direction of the river.
+3. On [Route 10](../maps/plans/route-10.json), go down to line 18, follow the herbs and then bypass the Centre east. Its entrance is (22.29). The sign (16.30) explains that Flash is optional. The north entrance of [Rock Tunnel](rock-tunnel.md) is (17.28).
+4. The south exit is in (6.79). Read the sign in (13.81). To the east, descend in column 16, then join column 11. To the west, follow the edges to the corner of Wren. Both paths join [Lavender Town](lavender.md) by columns 9 to 11. The bank of the Power Plante remains optional.
 
-Les coordonnées sont locales aux plans. Ajouter (192,64) pour la zone 514 et (256,64) pour la zone 509 dans la matrice 281.
+The coordinates are local to the plans. Add (192.64) for field 514 and (256.64) for field 509 in matrix 281.
 
-## Objets
+## Objects
 
-| Route | Case | Interaction | Sauvegarde |
+| Road | Box | Interaction | Backup |
 | --- | --- | --- | --- |
-| 9 | (14,26) | Ball visible, CT30 Téléport | `route9Teleport` |
-| 9 | (23,14) | Paroi à l’ouest du rebord, Huile | `route9Ether` |
-| 10 | (13,30) | Clôture à l’ouest du panneau nord, Super Potion | `route10SuperPotion` |
-| 10 | (10,83) | Paroi à l’est de Glen, Huile Max | `route10MaxEther` |
+| 9 | (14,26) | Ball visible, TM30 Teleport | `route9Teleport` |
+| 9 | (23,14) | Wall west of the edge, Oil | `route9Ether` |
+| 10 | (13,30) | Fence west of the north panel, Super Potion | `route10SuperPotion` |
+| 10 | (10,83) | Paroi east of Glen, Max Oil | `route10MaxEther` |
 
-Interagir face à la case. Un sac plein préserve l’objet. Une remise réussie désactive le ramassage après sauvegarde et rechargement.
+Interact against the tile. A full bag preserves the object. A successful distribution disables the collection after backup and reloading.
 
-## Dresseurs
+## Trainers
 
-- Les fiches [Route 9](cartes/Route9.md) et [Route 10](cartes/Route10.md) donnent les équipes et les événements de référence `EVENT_BEAT_ROUTE_9_TRAINER_0` à `_8` et `EVENT_BEAT_ROUTE_10_TRAINER_0` à `_5`. Les dialogues anglais et les lignes de vue sont propres aux plans du mod.
-- La Route 9 réunit Ivy, Ashby, Dale, Cleo, Flint, Bert, Wes, Doug et Pip. Leurs victoires utilisent `beatRoute9Trainer1` à `beatRoute9Trainer9`.
-- La Route 10 réunit Watts sur la rive de la Centrale, Glen et Reed au sud, Luz et Gran au nord et Wren près de Lavanville. Leurs victoires utilisent `beatRoute10Trainer1` à `beatRoute10Trainer6`.
-- Entrer dans le champ de vision ou parler au dresseur déclenche le combat. Une défaite ou une égalité autorise un nouvel essai. Après la victoire, parler au dresseur permet de relire sa réplique finale.
-- Les états sont indépendants des combats de la Grotte, de la Centrale et de la Tour.
+- Sheets [Route 9](maps/Route9.md) and [Route 10](maps/Route10.md) give teams and reference events `EVENT_BEAT_ROUTE_9_TRAINER_0` to `_8` and `EVENT_BEAT_ROUTE_10_TRAINER_0` to `_5`. English dialogues and target lines are specific to the design of the mod.
+- Route 9 brings together Ivy, Ashby, Dale, Cleo, Flint, Bert, Wes, Doug and Pip. Their victories use `beatRoute9Trainer1` to `beatRoute9Trainer9`.
+- Route 10 brings together Watts on the Power Plante, Glen and Reed shore to the south, Luz and Gran to the north and Wren near Lavender Town. Their victories use `beatRoute10Trainer1` to `beatRoute10Trainer6`.
+- Entering the field of vision or talking to the trainer triggers the fight. A defeat or tie allows a new try. After the victory, speaking to the trainer allows you to reread his final reply.
+- The states are independent of the battles of the Rock Tunnel, the Power Plant and the Tower.
 
-## Vérification
+## Verification
 
-Depuis la racine, lancer `lua mods/kanto/tests/east.lua` et `lua mods/kanto/tests/parcel.lua`. Le premier teste les conditions de Coupe, les panneaux, les quatre objets, les lignes de vue, les quinze équipes, la défaite, l’égalité et le rechargement. Le second contrôle l’intégration des quêtes de Kanto.
+From the root, launch `lua mods/kanto/tests/east.lua` and `lua mods/kanto/tests/parcel.lua`. The first test the conditions of Cut, the indicator panels, the four objects, the sightlines, the fifteen teams, defeat, equality and reloading. The second controls the integration of Kanto's quests.

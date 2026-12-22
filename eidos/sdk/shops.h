@@ -27,6 +27,11 @@ extern "C" {
 #define BW_SHOP_MARTS 26
 #define BW_SHOP_BP    3
 #define BW_SHOP_ITEMS 40
+typedef struct {
+    unsigned short items[BW_SHOP_ITEMS];
+    int prices[BW_SHOP_ITEMS], count;
+} BwShopCatalog;
+extern BwShopCatalog bw_shop_catalog;
 
 /* Read every enabled mod's table again; a line that does not read is said
  * on stderr and left out. */

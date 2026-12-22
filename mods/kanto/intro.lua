@@ -9,26 +9,9 @@ local names = {}
 function names.player() return G.GetPlayer().name or "Red" end
 function names.rival() return state.rivalName or "Blue" end
 
--- Legacy saves record whether the initial Potion was withdrawn.
-Q.map(431):onInteract(3, 3, function()
-    local stored = state.pcPotions or (state.bedroomPotion and 0 or 1)
-    local option = Q.choose("Item Storage - Potion x" .. stored, {"Withdraw", "Deposit", "Pokémon Storage", "Log off"})
-    if option == 3 then
-        if not G.OpenPC() then Q.say("The Pokémon Storage System is busy.") end
-    elseif option == 1 then
-        if stored == 0 then return Q.say("There is nothing stored.") end
-        if not player:receiveItem(items.potion) then return Q.say("Your Bag is full!") end
-        state.pcPotions, state.bedroomPotion = stored - 1, true
-        Q.say("Withdrew Potion.")
-    elseif option == 2 then
-        if stored >= 99 then return Q.say("There is no room for another Potion.") end
-        if not player:handOverItem(items.potion) then return Q.say("You don't have a Potion.") end
-        state.pcPotions = stored + 1
-        Q.say("Deposited Potion.")
-    end
-end)
+Q.map(431):onInteract(3, 3, (require("item_pc")))
 
-npcs.chen:visibleWhen(met)
+npcs.oak:visibleWhen(met)
 actors.onTalk(npcs.blue, function()
     if not met() then
         Q.say(names.rival() .. ": Yo " .. names.player() .. "! Gramps isn't around!")
@@ -115,17 +98,22 @@ local function pause(frames)
     end
 end
 
-local function walkToLab(chen, x, z)
-    chen:Play(M.sequence({M.down(269 - z), M.right(54 - x)}))
+local function walkToLab(oak, x, z)
+    oak:Play(M.sequence({M.down(269 - z), M.right(54 - x)}))
 end
+
+local oakTheme = 2093 -- PROFESSOR_OAK in wb_sound_data.sdat/sdat.txt
 
 local function meet()
     local x = player:position().x
+    -- The next outdoor boundary restores the town theme automatically.
+    G.ChangeMusic(oakTheme, 4, 0)
     Q.say("Oak: Hey! Wait! Don't go out!")
-    local chen = guide(429, x, 249, 0, 428)
-    if chen then
-        Q.walk(chen, {M.up(4)}, 600)
-        -- Turn towards Chen while he blocks the tile behind the player.
+    local oak = guide(429, x, 249, 0, 428)
+    if oak and not oak:ApproachPlayer(5, 0) then
+        -- If the alert was interrupted, only walk the remaining distance.
+        local pos = oak:Inspect()
+        if pos and pos.z > 245 then Q.walk(oak, {M.up(pos.z - 245)}, 600) end
         G.HoldDirections(1)
         coroutine.yield()
         G.HoldDirections()
@@ -134,7 +122,7 @@ local function meet()
     Q.say("You need your own Pokémon for your protection. I know! Here, come with me!")
 
     -- The same movement continues while the player crosses into town.
-    if chen then walkToLab(chen, x, 245) end
+    if oak then walkToLab(oak, x, 245) end
     return player:walkTo(x, 254)
 end
 
@@ -159,25 +147,25 @@ Q.map(428):onEnter(function(from)
     if from ~= 429 or not met() or not needsPartner() then return end
     Q.run("escort", function()
         local x = player:position().x
-        local chen = G.GetNPC("guide")
-        if not chen then
+        local oak = G.GetNPC("guide")
+        if not oak then
             -- A save resumed on Route 1 can have no active escort.
-            chen = guide(428, x, 258, 1)
-            if chen then walkToLab(chen, x, 258) end
+            oak = guide(428, x, 258, 1)
+            if oak then walkToLab(oak, x, 258) end
         end
         local arrived = player:walkTo(x, 269) and player:walkTo(53, 269)
-        if chen then
-            Q.waitForWalk(chen, 600)
-            local pos = chen:Inspect()
-            if arrived and pos and pos.x == 54 and pos.z == 269 and chen:Face(0) then
+        if oak then
+            Q.waitForWalk(oak, 600)
+            local pos = oak:Inspect()
+            if arrived and pos and pos.x == 54 and pos.z == 269 and oak:Face(0) then
                 pause(10)
-                if chen:OpenDoor() then
+                if oak:OpenDoor() then
                     pause(20)
-                    Q.walk(chen, {M.up(1)}, 600)
+                    Q.walk(oak, {M.up(1)}, 600)
                     pause(16) -- Let the door close before releasing the model.
                 end
             end
-            chen:Despawn()
+            oak:Despawn()
         end
         if not arrived then return end
         if player:walkTo(54, 269) then player:walkTo(54, 268) end

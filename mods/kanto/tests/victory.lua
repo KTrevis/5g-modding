@@ -1,9 +1,11 @@
 -- Run with lua mods/kanto/tests/victory.lua from the repository root.
 package.path = "mods/kanto/?.lua;" .. package.path
+local caught = 0
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 751, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
 local starts, messages = 0, 0
+local focus, frames, cries, sounds, overlay = false, 0, 0, 0, ""
 local full
 local badge, move, destination, won = 0, 0, nil, false
 local function emit(event, data)
@@ -56,9 +58,32 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
+        DexCaught = function(id) assert(id == 146) return caught end,
         OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
-        StartWildBattle = function(species, level)
-            assert(species == 146 and level == 50)
+        FocusCamera = function(x, z, ticks)
+            assert(ticks == 18)
+            if focus then assert(x == pos.x and z == pos.z)
+            else assert(x == 23 and z == 5) end
+            focus = true
+            return true
+        end,
+        FollowPlayer = function() focus = false end,
+        PlaySound = function(id)
+            assert(id == 1815 and focus)
+            sounds = sounds + 1
+        end,
+        FieldOverlay = function(data)
+            assert(#data%12 == 0 and #data <= 512*12)
+            frames, overlay = frames + 1, data
+        end,
+        PlayCry = function(id)
+            assert(id == 146 and focus and frames == starts*127 + 71)
+            cries = cries + 1
+        end,
+        StartWildBattle = function(species, level, music)
+            assert(species == 146 and level == 50 and music == 1143)
+            assert(not focus and overlay == "" and frames == (starts+1)*127)
+            assert(cries == starts+1 and sounds == cries)
             starts, battle = starts + 1, species
             return true
         end,
@@ -167,18 +192,19 @@ assert(actors.victoryPlate4.z == 15 and s.victoryPlate1 and s.victoryPlate2 and 
 push(4,22,14)
 answer = 0
 talk("victoryBird")
-assert(starts == 0)
-answer,result = 1,1
-talk("victoryBird")
+assert(starts == 0 and frames == 0 and not focus)
+answer = 1
+s.beatMoltres = true
+reload()
 assert(not s.beatMoltres and actors.victoryBird)
-result = 3
+for _, outcome in ipairs({1,2,4,0}) do
+    result = outcome
+    talk("victoryBird")
+    assert(not s.beatMoltres and actors.victoryBird)
+end
+result, caught = 3, 1
 talk("victoryBird")
-assert(starts == 2 and s.beatMoltres and not actors.victoryBird)
-s.beatMoltres = nil
-enter(752)
-result = 2
-talk("victoryBird")
-assert(starts == 3 and s.beatMoltres and not actors.victoryBird)
+assert(starts == 5 and s.beatMoltres and not actors.victoryBird)
 enter(750)
 for i = 1,4 do assert(not s["victoryPlate"..i]) end
 assert(not s.victoryDrop)

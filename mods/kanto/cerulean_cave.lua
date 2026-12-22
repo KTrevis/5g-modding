@@ -1,7 +1,7 @@
 local Q, actors = Mod.Quest(), require("actors")
 local state = Q.data
 
--- Azuria (17,12) in matrix 281, directly south of the entrance.
+-- Cerulean City (17,12) in matrix 281, directly south of the entrance.
 actors.place {
     zone = 458, id = "caveGuard", sprite = 72, x = 145, z = 76, dir = 1,
     when = function() return not state.leagueChampion end,

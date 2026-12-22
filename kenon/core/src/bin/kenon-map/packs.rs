@@ -9,8 +9,8 @@ use std::collections::BTreeSet;
 
 fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
     Ok(
-        Tex0::parse(g3d::container_block(bytes, b"TEX0").ok_or("BTX0 absent")?)
-            .ok_or("TEX0 invalide")?,
+        Tex0::parse(g3d::container_block(bytes, b"TEX0").ok_or("Missing BTX0")?)
+            .ok_or("Invalid TEX0")?,
     )
 }
 fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
@@ -28,7 +28,7 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
             pack.generated(id)?;
             continue;
         }
-        let (index, slot) = maprender::ground_slot(id).ok_or("Identifiant de texture incorrect")?;
+        let (index, slot) = maprender::ground_slot(id).ok_or("Invalid texture ID")?;
         let bytes = b.member(Member { arc: 14, index })?;
         let src = set(&bytes)?;
         pack.texture(&src, slot, id)?;
@@ -43,7 +43,7 @@ fn offset(data: &[u8], slot: usize) -> Result<usize> {
     let i = 4 + slot * 4;
     Ok(u32::from_le_bytes(
         data.get(i..i + 4)
-            .ok_or("Table de modèles tronquée")?
+            .ok_or("Truncated model table")?
             .try_into()?,
     ) as usize)
 }
@@ -123,19 +123,19 @@ fn sink_right_side() -> Vec<u8> {
 // PAT0 stores fixed-width names, not the pairing dictionaries used by BMD0.
 fn pattern_names(def: &[u8]) -> Result<[Vec<usize>; 2]> {
     let mut names = [Vec::new(), Vec::new()];
-    let header = def.get(16..).ok_or("En-tête de modèle tronqué")?;
+    let header = def.get(16..).ok_or("Truncated model header")?;
     for slot in 0..4 {
         let at = offset(header, slot)?;
         if at == u32::MAX as usize {
             continue;
         }
-        let clip = header.get(at..).ok_or("Animation de modèle tronquée")?;
+        let clip = header.get(at..).ok_or("Truncated model animation")?;
         if !clip.starts_with(b"BTP0") {
             continue;
         }
-        let block = g3d::container_block(clip, b"PAT0").ok_or("PAT0 absent")?;
+        let block = g3d::container_block(clip, b"PAT0").ok_or("Missing PAT0")?;
         let start = block.as_ptr() as usize - def.as_ptr() as usize;
-        for pair in g3d::pattern_tables(block).ok_or("Tables PAT0 invalides")? {
+        for pair in g3d::pattern_tables(block).ok_or("Invalid PAT0 tables")? {
             for (list, range) in names.iter_mut().zip(pair) {
                 list.extend(range.step_by(16).map(|pos| start + pos));
             }
@@ -156,7 +156,7 @@ fn bind_names(
         let name = std::str::from_utf8(raw)?.trim_end_matches('\0');
         let alias = bind(name)?;
         if alias.len() > raw.len() {
-            return Err("Nom de texture animée trop long".into());
+            return Err("Animated texture name too long".into());
         }
         raw.fill(0);
         raw[..alias.len()].copy_from_slice(alias.as_bytes());
@@ -186,11 +186,11 @@ impl Buildings {
         let data = b.member(Member { arc, index })?;
         let (slot, _, file) = props::model_files(&data)
             .find(|r| r.1 == local)
-            .ok_or_else(|| format!("Modèle {local} absent du lot {arc}/{index}"))?;
+            .ok_or_else(|| format!("Model {local} missing from pack {arc}/{index}"))?;
         let mut def = data
             .get(offset(&data, slot)?..offset(&data, slot + 1)?)
             .filter(|x| x.len() >= 16)
-            .ok_or("Définition de modèle tronquée")?
+            .ok_or("Truncated model definition")?
             .to_vec();
         // Keep base IDs intact. Imported models and their doors get unused local IDs.
         let id = if arc == 229 && index == 0 && !static_pose {
@@ -198,7 +198,7 @@ impl Buildings {
         } else {
             (304..400)
                 .find(|x| !self.ids.values().any(|v| v == x))
-                .ok_or("Trop de modèles importés dans cette matrice")?
+                .ok_or("Too many imported models in this matrix")?
         };
         self.ids
             .insert((arc, index, local, static_pose, narrow), id);
@@ -224,19 +224,19 @@ impl Buildings {
         let mut file = file.to_vec();
         if (arc, index, slot) == (230, 0, 1) {
             file = nsbmd::replace_map_lists(&file, &[doormat_list()])
-                .ok_or("Impossible de réencoder le paillasson")?;
+                .ok_or("Cannot re-encode the doormat")?;
         }
         if (arc, index, slot) == (230, 0, 12) {
             // Shape 0 uses idr_sink01. Shape 1 is the floor shadow.
             file = nsbmd::extend_shape(&file, 0, &sink_right_side())
-                .ok_or("Impossible de fermer le côté droit du lavabo")?;
+                .ok_or("Cannot close the right side of the sink")?;
         }
         // The frontal flight shares the source model but spans two lanes.
         if narrow {
-            nsbmd::halve_depth(&mut file).ok_or("Profondeur d’escalier invalide")?;
+            nsbmd::halve_depth(&mut file).ok_or("Invalid stair depth")?;
         }
         let [textures, palettes] =
-            nsbmd::binding_ranges(&file).ok_or("Liaisons de modèle illisibles")?;
+            nsbmd::binding_ranges(&file).ok_or("Cannot read model bindings")?;
         let [frames, colors] = pattern_names(&def)?;
         let mut aliases = BTreeMap::new();
         bind_names(&mut file[textures], &mut def, frames, |name| {
@@ -266,7 +266,7 @@ impl Buildings {
     fn encode(&self) -> Result<Vec<u8>> {
         let n = self.entries.len();
         if n > 127 {
-            return Err("Plus de 127 modèles et sous-modèles dans la matrice".into());
+            return Err("Matrix exceeds 127 models and submodels".into());
         }
         let mut out = vec![0; 8 + n * 8];
         out[..4].copy_from_slice(&[b'A', b'B', (2 * n) as u8, 0]);
@@ -327,7 +327,7 @@ pub fn prepare(
     let headers = b.member(Member { arc: 12, index: 0 })?;
     res.records = b.source().read("a/0/1/3")?;
     if res.records.len() != 2820 {
-        return Err("Table de secteurs Noir/Blanc incompatible".into());
+        return Err("Incompatible Black/White sector table".into());
     }
     // Check both the seasonal terrain indices and the independently addressed
     // building archive. Non-seasonal zones can point to the same building slot.
@@ -340,7 +340,7 @@ pub fn prepare(
             let r = res
                 .records
                 .get(a * 10..a * 10 + 10)
-                .ok_or("Secteur de zone hors limites")?;
+                .ok_or("Zone sector out of bounds")?;
             terrain.insert(u16::from_le_bytes([r[2], r[3]]) as usize);
             if r[6] != 0 {
                 buildings.insert(if area >= 210 {
@@ -372,7 +372,7 @@ pub fn prepare(
         if !custom {
             continue;
         }
-        let area = *free.get(next).ok_or("Aucun secteur saisonnier libre")?;
+        let area = *free.get(next).ok_or("No free seasonal sector")?;
         pools.entry(area).or_default().extend(group);
         next = (next + 1) % free.len();
     }
@@ -410,7 +410,7 @@ pub fn prepare(
                 let data = b.member(Member { arc, index })?;
                 let (_, local, _) = props::model_files(&data)
                     .find(|r| r.0 == slot)
-                    .ok_or("Modèle absent")?;
+                    .ok_or("Missing model")?;
                 (arc, index, local)
             } else {
                 (229, 0, code)
@@ -444,7 +444,7 @@ fn walking_cell(
             }
         }
     }
-    let bottom = pixels.last().ok_or("Pose de personnage vide")?.1;
+    let bottom = pixels.last().ok_or("Empty character pose")?.1;
     let left = pixels.iter().map(|p| p.0).min().unwrap();
     let right = pixels.iter().map(|p| p.0).max().unwrap();
     let baseline = if standing { 30 } else { 31 };
@@ -505,7 +505,7 @@ fn walking_frames(png: &[u8]) -> Result<Vec<Vec<u8>>> {
     }
     if (sheet.width, sheet.height) != (256, 256) {
         return Err(
-            "Planche attendue en 256 × 256 pixels ou au format HGSS de Blue (191 × 254), Pierre (238 × 228), Ondine (263 × 193) ou Major Bob (96 × 128)".into(),
+            "Expected a 256 × 256 sheet or an HGSS sheet for Blue (191 × 254), Brock (238 × 228), Misty (263 × 193) or Lt. Surge (96 × 128)".into(),
         );
     }
     let mut frames = Vec::new();
@@ -533,11 +533,11 @@ fn wide_frames(bytes: &[u8]) -> Result<Vec<Vec<u8>>> {
     if source.textures.len() != 6
         || source.textures.iter().any(|t| (t.width, t.height) != (32, 32))
     {
-        return Err("Six poses Pokémon de 32 × 32 pixels attendues".into());
+        return Err("Expected six 32 × 32 Pokémon poses".into());
     }
     let mut frames = Vec::new();
     for i in 0..6 {
-        let pose = source.decode(i).ok_or("Pose Pokémon illisible")?;
+        let pose = source.decode(i).ok_or("Cannot read Pokémon pose")?;
         let mut frame = kenon_core::image::Rgba::new(64, 64);
         for y in 0..48 {
             for x in 0..48 {
@@ -551,10 +551,10 @@ fn wide_frames(bytes: &[u8]) -> Result<Vec<Vec<u8>>> {
 }
 
 fn sprite_record(table: &[u8], code: u16) -> Result<&[u8]> {
-    table.get(4..).ok_or("Table des personnages tronquée")?
+    table.get(4..).ok_or("Truncated character table")?
         .chunks_exact(28)
         .find(|row| row[..2] == code.to_le_bytes() && row[2] == 1)
-        .ok_or_else(|| format!("Sprite 2D introuvable : {code}").into())
+        .ok_or_else(|| format!("2D sprite not found: {code}").into())
 }
 
 fn can_replace_sprite(plans: &BTreeMap<usize, Plan>, code: u16) -> bool {
@@ -590,11 +590,11 @@ impl Resources {
                 if path.file_name() != Some(path.as_os_str())
                     || path.extension().is_none_or(|s| s != "png")
                 {
-                    return Err(format!("Planche invalide : {name}").into());
+                    return Err(format!("Invalid sprite sheet: {name}").into());
                 }
             }
             if sheets.insert(code, sheet.clone()).is_some_and(|old| old != sheet) {
-                return Err(format!("Deux planches pour le personnage {code}").into());
+                return Err(format!("Two sheets for character {code}").into());
             }
         }
         if sheets.is_empty() {
@@ -605,7 +605,7 @@ impl Resources {
             .keys()
             .find(|&&id| id == 0 || (162..=177).contains(&id))
         {
-            return Err(format!("Code de personnage réservé : {code}").into());
+            return Err(format!("Reserved character code: {code}").into());
         }
         // A texture is appended, never overwritten. Reusing an occupied
         // table record requires consent from every plan referencing it.
@@ -632,12 +632,12 @@ impl Resources {
             let at = 4 + code as usize * STRIDE;
             let record = table
                 .get_mut(at..at + STRIDE)
-                .ok_or("Code de personnage absent")?;
+                .ok_or("Missing character code")?;
             if code >= 0xdf
                 || record[..2] != code.to_le_bytes()
                 || (record[2] != 0 && !can_replace_sprite(plans, code))
             {
-                return Err(format!("Code de personnage indisponible : {code}").into());
+                return Err(format!("Unavailable character code: {code}").into());
             }
             let (template, bytes) = match sheet {
                 ActorSheet::File(name) => {
@@ -647,7 +647,7 @@ impl Resources {
                 ActorSheet::Wide { wide_pokemon } => {
                     let source = sprite_record(&native, wide_pokemon)?;
                     if source[9] != 13 {
-                        return Err("Animation Pokémon attendue".into());
+                        return Err("Expected a Pokémon animation".into());
                     }
                     let frames = wide_frames(&texture(source)?)?;
                     // Wailord provides the native 64 × 64 canvas and animation layout.
@@ -740,7 +740,7 @@ mod tests {
     #[test]
     fn native_sprite_replacement_requires_all_users_to_opt_in() {
         let mut gym = Plan::blank();
-        gym.actor_sheets.insert(107, ActorSheet::File("morgane.png".into()));
+        gym.actor_sheets.insert(107, ActorSheet::File("sabrina.png".into()));
         let mut plans = BTreeMap::from([(477, gym)]);
         assert!(!can_replace_sprite(&plans, 107));
         plans.get_mut(&477).unwrap().replace_sprites.push(107);
@@ -760,19 +760,19 @@ mod tests {
     #[test]
     fn trainer_walk_cycles_keep_the_twelve_poses_separate() -> Result<()> {
         for png in [
-            include_bytes!("../../../../../maps/plans/pierre-hgss.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/brock-hgss.png").as_slice(),
             include_bytes!("../../../../../maps/plans/koga.png").as_slice(),
-            include_bytes!("../../../../../maps/plans/ondine.png").as_slice(),
-            include_bytes!("../../../../../maps/plans/major-bob.png").as_slice(),
-            include_bytes!("../../../../../maps/plans/rocket-homme.png").as_slice(),
-            include_bytes!("../../../../../maps/plans/rocket-femme.png").as_slice(),
-            include_bytes!("../../../../../maps/plans/capitaine.png").as_slice(),
-            include_bytes!("../../../../../maps/plans/leo.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/misty.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/lt-surge.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/rocket-male.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/rocket-female.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/captain.png").as_slice(),
+            include_bytes!("../../../../../maps/plans/bill.png").as_slice(),
         ] {
             check_trainer_poses(png, 25)?;
         }
-        check_trainer_poses(include_bytes!("../../../../../maps/plans/guide-arene.png"), 24)?;
-        check_trainer_poses(include_bytes!("../../../../../maps/plans/morgane.png"), 24)?;
+        check_trainer_poses(include_bytes!("../../../../../maps/plans/gym-guide.png"), 24)?;
+        check_trainer_poses(include_bytes!("../../../../../maps/plans/sabrina.png"), 24)?;
         check_trainer_poses(include_bytes!("../../../../../maps/plans/erika.png"), 24)?;
         check_trainer_poses(include_bytes!("../../../../../maps/plans/giovanni.png"), 25)?;
         Ok(())
@@ -799,7 +799,7 @@ mod tests {
 
     #[test]
     fn chen_sheet_keeps_the_front_pose_and_transparency() -> Result<()> {
-        let png = include_bytes!("../../../../../maps/plans/prof-chen.png");
+        let png = include_bytes!("../../../../../maps/plans/prof-oak.png");
         let frames = walking_frames(png)?;
         assert_eq!(frames.len(), 12);
         let front = kenon_core::import::decode_png(&frames[3])?;

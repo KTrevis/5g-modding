@@ -1,15 +1,24 @@
 # 5g-modding
 
 This repository contains [Eidos](eidos/README.md), [Aletheia](aletheia/README.md)
-and the [Lua mods](mods/). Each Git worktree has its own sources, mods and
+and the [Kanto mod](mods/kanto/). Each Git worktree has its own sources and
 launcher. Create a branch with `git worktree add -b my-feature ../my-feature main`.
 No submodule initialization is needed.
 
+## Repository guide
+
+| Area | Start here |
+| --- | --- |
+| Kanto | [Quests and entry points](mods/README.md) · [Lua tests](mods/kanto/tests/) |
+| Story | [Progression](scenario/walkthrough.md) · [Dialogues](scenario/maps/) · [Sprites](scenario/sprites/) · [SDK audits](scenario/lua-audit/) |
+| Maps | [Guide](maps/README.md) · [Plans](maps/plans/) · [Design notes](maps/docs/) · [Tests](maps/tests/) |
+| Editors | [Kenon](kenon/) · [Pokemaps](pokemaps/) |
+| Engine | [Eidos](eidos/) · [Lua SDK](eidos/sdk/lua/) · [Aletheia](aletheia/) |
+
 ## Run locally
 
-Run `./play` from the repository root on macOS. It loads the directories in
-`mods/`, including [Kanto](mods/kanto/), with a local profile in `profiles/play`.
-New games fly over Bourg Palette and start in the player's bedroom. Continue keeps the saved position.
+Run `./play` from the repository root on macOS. It loads Kanto with a local profile in `profiles/play`.
+New games fly over Pallet Town and start in the player's bedroom. Continue keeps the saved position.
 Set `SAVE` to run a disposable copy of a specific save. Use `GAME` and `DATA`
 to override the local executable and extracted data paths.
 

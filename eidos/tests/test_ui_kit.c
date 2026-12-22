@@ -264,6 +264,10 @@ static int test_blend(void)
     ui_fill(&c, 4, 4, 2, 2, 0x204060, 100);
     BW_CHECK_EQ("on empty keeps colour", rgb_at(&cv, 4, 4), 0x204060);
     BW_CHECK_EQ("on empty keeps alpha", alpha_at(&cv, 4, 4), 100);
+    /* Rounding the combined alpha down must not turn a bright flash black. */
+    ui_fill(&c, 0, 0, 2, 2, 0xFFFFFF, 100);
+    ui_fill(&c, 0, 0, 2, 2, 0xFFFFFF, 60);
+    BW_CHECK_EQ("saturated translucent flash", rgb_at(&cv, 0, 0), 0xFFFFFF);
     /* translucent on translucent accumulates alpha */
     ui_fill(&c, 4, 4, 2, 2, 0x204060, 100);
     BW_REQUIRE("alpha grows", alpha_at(&cv, 4, 4) > 100 && alpha_at(&cv, 4, 4) < 255);

@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/trainer_profile.lua
+-- From the repository root, run lua mods/kanto/tests/trainer_profile.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local registered, scene, listener = {}, "trainer"
 local Q = {active = function() return scene end}

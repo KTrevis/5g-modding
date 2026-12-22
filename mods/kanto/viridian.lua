@@ -17,10 +17,11 @@ local function sample()
         return
     end
     state.route1Potion = true
+    Q.reward(items.potion, "Potion", "Medicine", 1302)
     Q.say("You got a Potion!")
 end
 
-actors.place {id = "sample", behavior = "vertical", zone = 429, sprite = 77, x = 42, z = 235, dir = 3, talk = sample}
+actors.place {id = "sample", behavior = "still", zone = 429, sprite = 77, x = 42, z = 235, dir = 3, talk = sample}
 actors.place {id = "ledges", behavior = "horizontal", zone = 429, sprite = 11, x = 53, z = 217, dir = 2, talk = function()
     Q.say("See those ledges along the road? It's a bit scary, but you can jump from them.")
     Q.say("You can get back to Pallet Town quicker that way.")
@@ -73,20 +74,12 @@ actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 164, dir = 3,
             return
         end
         Q.say("I see you're using a Pokédex. When you catch a Pokémon, your Pokédex is automatically updated.")
-        Q.say("Watch me catch one. I'll use my own Poké Ball.")
-        local weedle = G.SpawnNPC {id = "lesson-weedle", zone = 434, sprite = 4110, x = 44, z = 164, dir = 2}
-        Q.say("A wild Weedle appeared!")
-        local action = Q.choose("Old man vs. Weedle Lv. 5", {"Bag", "Fight", "Run"})
-        if action ~= 1 then Q.say("Watch closely. First I open my Bag.") end
-        Q.say("The old man threw a Poké Ball!")
-        local ball
-        if weedle and weedle:Despawn() then
-            ball = G.SpawnNPC {id = "lesson-ball", zone = 434, sprite = 110, x = 44, z = 164, dir = 2}
+        Q.say("Watch closely! I'll use one of my own Poké Balls.")
+        -- Skin 6 shares Black's throw animation, without a partner or a Bag menu.
+        if not Q.catchTutorial(13, 5, 6) then
+            return Q.say("Looks like the Pokémon got away. Let's try again later!")
         end
-        Q.say("It shook once... twice... three times...")
-        if ball then ball:Despawn() end
-        Q.say("Gotcha! Weedle was caught!")
-        Q.say("First, you need to weaken the target Pokémon. Then throw a Poké Ball at it!")
+        Q.say("Got it! If a Pokémon keeps breaking free, weaken it a little before you throw.")
     end}
 actors.place {id = "granddaughter", zone = 434, sprite = 14, x = 42, z = 166, dir = 3, talk = function()
     Q.say(delivered() and "When I go shop in Pewter City, I have to take the winding trail in Viridian Forest."

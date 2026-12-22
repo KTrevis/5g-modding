@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/silph.lua
+-- From the repository root, run lua mods/kanto/tests/silph.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 481, "", {name = "Ash"}

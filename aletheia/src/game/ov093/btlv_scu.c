@@ -241,6 +241,9 @@
 #ifdef __MWERKS__
 #define STRBUF_Create STRBUF_CreateHeader
 #endif
+#ifdef EIDOS_FIELD_SCENES
+#include "bw_safari.h"
+#endif
 #include "../version.h"
 #include "btlv_scu_types.h"
 #include "../sdk_ioreg.h"
@@ -872,6 +875,15 @@ int BTLV_SCU_ProcEntrySingleWild(int *state, BtlvScu *scu)
         break;
     case 2:
         if (!BTLV_EFFECT_IsBusy()) {
+#ifdef EIDOS_FIELD_SCENES
+            if (bw_encounter.ghost == 2 && !bw_encounter.revealed) {
+                extern void *ov094_BTLV_EFFECT_GetMcss(void);
+                extern void ov094_BTLV_MCSS_SetPaletteFade(void *, int, u8, u8, u8, u32);
+                if (++bw_encounter.timer < 75) break;
+                ov094_BTLV_MCSS_SetPaletteFade(ov094_BTLV_EFFECT_GetMcss(), 1, 16, 0, 1, 0x2005);
+                bw_encounter.revealed = 1;
+            }
+#endif
             BTL_MSG_FormatArgs(scu->textBuf, BTLV_SCU_GetEntryMessageId(scu), 1, intro->single.monId);
             BTLV_SCU_StartMessage(scu, scu->textBuf, 0x50, 0);
             (*state)++;
@@ -886,6 +898,13 @@ int BTLV_SCU_ProcEntrySingleWild(int *state, BtlvScu *scu)
         break;
     case 4:
         if (BTLV_SCU_UpdateMsgWinFade(&scu->slide)) {
+#ifdef EIDOS_FIELD_SCENES
+            if (bw_safari.active || bw_encounter.instructor) {
+                /* The trainer occupies the near side throughout the encounter. */
+                BTLV_EFFECT_AddPokeSprite(bw_safari.body, SAFARI_TRAINER, 0, 0, 0);
+                return 1;
+            }
+#endif
             if (BTL_MAIN_GetCompetitor((struct BtlMain *)scu->context) == 4) BTLV_EFFECT_StartEffect(BTLV_EFFECT_MOVE_END + 11);
             else BTLV_EFFECT_StartEffect(BTLV_EFFECT_MOVE_END + 1);
             (*state)++;
@@ -893,6 +912,9 @@ int BTLV_SCU_ProcEntrySingleWild(int *state, BtlvScu *scu)
         break;
     case 5:
         if (!BTLV_EFFECT_IsBusy()) {
+#ifdef EIDOS_FIELD_SCENES
+            if (bw_encounter.ghost == 1) bw_encounter.reaction = -1;
+#endif
             intro->single.side = 0;
             intro->single.monIdx = BTL_MAIN_GetSlotFromViewPos((struct BtlMain *)scu->context, intro->single.side);
             intro->single.mon = (struct BtlPokeParam *)BTL_SIDE_GetPokeAtPos((struct BtlMain **)scu->monTable, intro->single.monIdx);

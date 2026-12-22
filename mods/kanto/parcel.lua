@@ -1,7 +1,7 @@
 local actors = require("actors")
 local Q, G = Mod.Quest(), Mod.Game
 local player, state, move = Q.player, Q.data, G.Move
-local chen = require("npcs").chen
+local oak = require("npcs").oak
 local items, names = require("items"), require("intro")
 
 -- The original lab actor has left after the duel. Use the same sprite for
@@ -44,13 +44,13 @@ Q.define {
         after = {"You got Oak's Parcel!", "Clerk: Okay! Say hi to Prof. Oak for me!"},
     },
     objectives = {{id = "parcel", kind = "deliverItem", text = "Return to Prof. Oak after visiting the Mart", item = items.parcel}},
-    turnIn = chen,
+    turnIn = oak,
     remindWhen = Q.completed("starter"),
     missing = {"Oak: I haven't received my order yet. Make room in your Bag and come back!"},
     incomplete = {"Oak: Route 1 leads to Viridian City. You'll find a Poké Mart in the Pokémon Center."},
     beforeTurnIn = function()
         local pos = player:position()
-        if pos then chen:face(pos.x < 7 and 2 or pos.x > 7 and 3 or 1) end
+        if pos then oak:face(pos.x < 7 and 2 or pos.x > 7 and 3 or 1) end
         Q.say("Oak: Oh, " .. names.player() .. "! How is my old Pokémon?")
         Q.say("Well, it seems to like you a lot. You must be talented as a Pokémon trainer!")
         Q.say("What? You have something for me?")
@@ -92,7 +92,7 @@ local ratings = {
     "You're almost there. Compare your Pokédex with a friend's.",
     "You've completed my dream! What a magnificent Pokédex!",
 }
-actors.onTalk(chen, function()
+actors.onTalk(oak, function()
     local count = caught()
     if not count then return Q.say("Oak: Let me check your Pokédex again in a moment.") end
     if count < 2 and not state.oakBalls then

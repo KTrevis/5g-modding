@@ -1,46 +1,50 @@
-# Parc Safari et gardien de Parmanie
+# Safari Zone and Fuchsia City Guardian
 
-Le [parcours de Parmanie](parmanie.md) permet de gagner Surf et Force avant ou après le combat contre Koga. Les deux récompenses peuvent être obtenues dans des visites différentes.
+The [Fuchsia City route](fuchsia.md) allows you to win Surf and Strength before or after the fight against Koga. Both rewards can be obtained in different visits.
 
-## Portique et parcours
+## Portal and route
 
-- Le gardien du portique 623 propose une entrée pour 500. Il rend la main au sud du comptoir en cas de refus ou de solde insuffisant. La case devant la porte est bloquée. Le transfert payant débouche au centre en (79, 100). Un transfert refusé restitue le prix du ticket.
-- Le script de référence initialise 502 pas avant le déplacement automatique. Ici, le transfert ne consomme aucun pas. Le joueur arrive avec 500 pas et 30 Safari Balls. Les champs sauvegardés `safariSteps` et `safariBalls` représentent la visite en cours. Les déplacements dans les quatre refuges et la Maison Secrète sont gratuits.
-- Suivre le centre 680, l’est 681, le nord 682 et l’ouest 683. Les guides des refuges 684 à 687 expliquent le parcours et rappellent les deux compteurs.
-- Revenir au portique permet de finir ou de continuer sans repayer. Le dernier pas ou la dernière Ball termine la visite. La dernière capture est traitée avant le retour. Les objets et les captures restent acquis.
-- Si le retour au parc échoue, le gardien conserve la visite et permet de réessayer gratuitement. Si le transfert de fin échoue, le compteur épuisé reste à zéro et l'autre garde sa valeur. Après 30 essais, chaque pas ou entrée dans une salle du parc relance le transfert. La sauvegarde conserve cet état. Les ramassages, les rencontres et le don de Surf restent indisponibles pendant cette attente.
+- The gatekeeper 623 offers an entrance for 500. He renders his hand south of the counter in case of refusal or insufficient balance. The tile in front of the oriental gate blocked. The transfer fee leads to the center in (79, 100). A transfer refused returns the price of the ticket.
+- The reference script initializes 502 not before the automatic move. Here, the transfer does not consume any steps. The player arrives with 500 steps and 30 Safari Balls. The saved fields `safariSteps` and `safariBalls` represent the current visit. The trips in the four shelters and the Secret House are free.
+- Follow centre 680, east 681, north 682 and west 683. The guides to shelters 684 to 687 explain the route and recall the two meters.
+- Returning to the door allows you to finish or continue without repaying. The last step or the last Ball ends the visit. The last catch is processed before the return. Objects and catches remain acquired.
+- If the return to the park fails, the keeper keeps the visit and allows to try again for free. If the end transfer fails, the exhausted meter remains at zero and the other keeps its value. After 30 tests, each step or entry into a park room restarts the transfer. The backup keeps this state. Pickups, encounters and the gift of Surf remain unavailable during this wait.
 
-## Rencontres et objets
+## Encounters and items
 
-La [synchronisation des cartes](../maps/live.py) génère les [intervalles des hautes herbes](../mods/kanto/safari_grass.lua) à partir des cases `tall_grass` des quatre [plans](../maps/plans/) et des origines compilées dans [zones.json](../maps/zones.json). Pour les régénérer seuls, lancer `python3 maps/safari.py` après compilation. Le test `python3 -m unittest maps.test_integration` vérifie la concordance.
+The [card synchronization](../maps/live.py) generates the [High grass intervals](../mods/kanto/safari_grass.lua) from tiles `tall_grass` of the four [plans](../maps/plans/) and from the origins compiled in [zones.json](../maps/zones.json). To regenerate them alone, launch `python3 maps/safari.py` after compilation. Test `python3 -m unittest maps.test_integration` checks the match.
 
-Le moteur ne fournit pas de combat Safari. Le script annule les rencontres sauvages ordinaires dans les quatre secteurs et effectue un tirage sur chaque pas en hautes herbes. Le menu propose Safari Ball, appât, pierre et fuite. Un Pokémon apparaît sur une case voisine en hautes herbes si le moteur peut le placer. Une capture utilise `GivePokemon` et rejoint l’équipe ou le PC. Si les deux sont pleins, le Pokémon est relâché.
+The four outdoor areas replace regular wild encounters with a 30/256 roll on each tall-grass step. Each area uses Red’s ten encounter slots and levels. Black runs a single wild battle with the trainer on the field. No party member is sent out. Safari Ball, Bait, Rock and Run use the regular battle commands. The native capture sequence keeps the actual wild Pokémon and records its Safari Ball. Throws use the park allowance and leave the bag untouched. If both the team and the PC are full, the player receives a warning before battle.
 
-Le taux de rencontre est de 30 sur 256. Les espèces et les niveaux suivent les dix entrées de Rouge par secteur. Les probabilités de capture et de fuite sont une adaptation locale. Les deux dernières entrées ont 10 % de chances de capture, les autres 35 %. L’appât réduit les chances de capture de moitié et la fuite à 10 %. La pierre double les chances de capture et porte la fuite à 50 %. L’effet dure jusqu’à la fin de la rencontre ou jusqu’à l’action contraire.
+The trainer stays visible as in FireRed and LeafGreen. See `SafariHandleDrawTrainerPic`, `SafariHandleIntroTrainerBallThrow` and `HandleInputChooseAction` in the local `pokefirered` reference at `ce6406d`, `src/battle_controller_safari.c`. Eidos places Black’s animated trainer in the near-side trainer slot (MCSS position 8). The camera moves independently. The capture close-up hides the trainer as the camera crosses that slot, then restores the idle pose. Bait and rocks travel from the projected trainer sprite to the wild opponent. In the single-screen view the command prompt also shows the remaining balls. The bait and rock use Black’s Oran Berry and Hard Stone icons.
 
-| Secteur | Trouvailles |
+Capture and escape follow Red’s full-health rules using Black’s species data. Two random DV bytes approximate Red’s HP and Speed. Bait halves the catch rate and quarters the escape threshold. Rocks double both. Each throw adds 1–5 turns and cancels the opposite mood. The timer ticks before the escape roll. Expiring anger resets the catch rate, while expiring bait leaves the penalty in place. See `engine/battle/safari_zone.asm`, `engine/battle/core.asm` and `engine/items/item_effects.asm` in the local Red reference.
+
+
+| Sector | Finding |
 | --- | --- |
-| Centre | Pépite sur l’îlot |
-| Est | Guérison, Potion Max, Carbone, CT37 |
-| Nord | Protéine, CT40 |
-| Ouest | Potion Max, CT32, Rappel Max, Dent d’Or |
+| Centre | Plant on the island |
+| East | Healing, Max Potion, Carbon, TM37 |
+| North | Protein, TM40 |
+| West | Max Potion, TM32, Max Reminder, Gold Tooth |
 
-Chaque ramassage a son propre indicateur. Un sac plein laisse la Ball en place.
+Each pick-up has its own indicator. A full bag leaves the Ball in place.
 
-## Récompenses
+## Rewards
 
-- La Dent d’Or est en (46, 73) à l’ouest. Sa collecte active `gotGoldTeeth`. La Maison Secrète a une entrée distincte en (31, 69). L’hôte de la salle 688 remet la CS03 et active `gotHM03`. Surf exige le Badge Âme et un Pokémon qui connaît la capacité.
-- Dans la maison 622, le gardien propose de reprendre la Dent d’Or. Le retrait active `gaveGoldTeeth`. La remise de la CS04 active séparément `gotHM04`. Si le sac est plein, reparler au gardien suffit.
-- Pour dégager le Super Bonbon, se placer en (3, 9) et pousser le rocher vers le nord. Il faut le Badge Prisme et un Pokémon hors Œuf qui connaît Force. Le rocher retrouve sa position initiale au retour. Le Super Bonbon reste acquis.
+- The Dent of Or is in (46, 73) to the west. Its collection is active `gotGoldTeeth`. The Secret House has a separate entrance in (31, 69). The host of room 688 gives the HM03 and activates `gotHM03`. Surf requires the Soul Badge and a Pokémon who knows the ability.
+- In house 622, the keeper proposes to take over the Gold Teeth. The withdrawal activates `gaveGoldTeeth`. The distribution of the HM04 activates separately `gotHM04`. If the Bag is full, talk to the keeper enough.
+- To clear the Super Bonbon, place in (3, 9) and push the rock northward. It takes the Badge Prism and a Pokémon out of egg that knows Strength. The rock returns to its initial position. The Super Bonbon remains acquired.
 
-## Sources et vérification
+## Sources and verification
 
-- Dans la référence locale `pokered`, voir `scripts/SafariZoneGate.asm` (routines `SafariZoneGateWouldYouLikeToJoinScript` et `SafariZoneGateLeavingSafariScript`), `scripts/SafariZoneSecretHouse.asm` (`SafariZoneSecretHouseFishingGuruText`) et `scripts/WardensHouse.asm` (`WardensHouseWardenText`). Voir aussi les quatre secteurs de `data/wild/maps/SafariZone*.asm` et de `data/maps/objects/SafariZone*.asm`.
-- Les [tests Lua](../mods/kanto/tests/safari.lua) simulent le paiement, un transfert bloqué, les sorties, la sauvegarde, les quatre tables de rencontres, les choix, les limites, le sac plein, les rotations et la reprise de Force.
-- Les captures Eidos de la vague 8 utilisent des départs indépendants. Elles vérifient les trois passages entre secteurs, les guides, les quatre actions, les captures dans l’équipe et le PC, les deux limites, les ramassages, les CS et le rocher. Elles ne couvrent pas la nage jusqu’à l’îlot, le parcours continu en une visite ni les reprises après sauvegarde. Le texte de réception reste visible dans la capture même quand le moteur sans fenêtre omet l’animation d’objet.
+- In the local reference `pokered`, see `scripts/SafariZoneGate.asm` (routines `SafariZoneGateWouldYouLikeToJoinScript` and `SafariZoneGateLeavingSafariScript`), `scripts/SafariZoneSecretHouse.asm` (`SafariZoneSecretHouseFishingGuruText`) and `scripts/WardensHouse.asm` (`WardensHouseWardenText`) See also the four sectors `data/wild/maps/SafariZone*.asm` and `data/maps/objects/SafariZone*.asm`.
+- The [Safari tests](../mods/kanto/tests/safari.lua) cover tickets, failed transfers, the four encounter tables, full storage, visit limits and rewards. The [rule tests](../mods/kanto/tests/safari_rules.lua) cover the capture and flight thresholds, stacking and mood expiry.
+- [Native battle recording](../build-atlas/safari/capture/capture.mp4). A disposable save starts with a ticket and one party member. Fixed draws select Chansey and exercise bait, a rock, a successful catch, the Pokédex and the return to the park.
+- Wave 8 Eidos captures use independent departures. They check the three passages between sectors, guides, the four actions, the captures in the team and the PC, the two limits, the pick-ups, the HMs and the rock. They do not cover swimming to the island, the continuous journey in one visit or the recovery after backup. The reception text remains visible in the capture even when the engine without window omits the object animation.
 
-## Accès à l’îlot par Surf
+## Access to the island by Surf
 
-Au centre du Parc Safari, le chenal sud relie (78, 90) à la rive (78, 87). En remontant d’une case, la Pépite est à droite du joueur. Les berges latérales restent fermées.
+In the centre of the Safari Zone, the southern channel connects (78, 90) to the shore (78, 87). As the Peptic rises from a tile, it is to the right of the player. The lateral banks remain closed.
 
-[Traversée et ramassage en écran unique](../build-atlas/vague-dette/cartes/safari.mp4). Capture muette à vitesse réelle sur une copie de la démo, avec Tortank, la CS03 et le badge Âme préparés. Le compteur de visite du Safari est initialisé pour le test.
+[Single screen crossover and pickup](../build-atlas/vague-dette/cartes/safari.mp4). Real-speed silent capture on a copy of the demo, with Tortank, HM03 and Soul Badge prepared. The Safari visit counter is initialized for the test.

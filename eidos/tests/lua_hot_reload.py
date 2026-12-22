@@ -1,4 +1,4 @@
-"""Run an opt-in Pokemon Black smoke test on copies of a zone 391 save and both mods."""
+"""Run an opt-in Pokemon Black smoke test on a copy of a zone 391 save and temporary Lua probes."""
 import argparse
 import os
 from pathlib import Path
@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import tempfile
 import time
+
+from lua_fixtures import make_reload_pair
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,8 +23,7 @@ def run(args, temp):
     (profile / "saves").mkdir(parents=True)
     shutil.copyfile(args.save, profile / "saves/pokeblack.sav")
     (profile / "settings.ini").write_text("[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n")
-    for name in ("patrol", "session-clock"):
-        shutil.copytree(ROOT.parent / "mods" / name, temp / name)
+    make_reload_pair(temp)
     patrol = temp / "patrol/main.lua"
     clock = temp / "session-clock/main.lua"
     original = patrol.read_text()

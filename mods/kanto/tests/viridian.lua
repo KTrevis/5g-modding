@@ -2,8 +2,9 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, walls, messages = {}, {}, {}, {}, {}
 local zone, payload, talk, tick, waiting, position
-local choices, missingBadge = {}, 0
+local choices, missingBadge, lessons = {}, 0, 0
 local bag = {count = 0}
+local rewards = 0
 function bag:Add(id)
     assert(id == 17)
     if self.full then return false end
@@ -54,6 +55,12 @@ Mod = {
                 position.z = position.z + 1
             end
         end,
+        ShowReward = function(id, title, caption, jingle)
+            assert(id == 17 and title == "Potion" and caption == "Medicine" and jingle == 1302)
+            assert(bag.count == 1)
+            rewards = rewards + 1
+            return true
+        end,
         ShowMessage = function(text) table.insert(messages, text) return true end,
         Choose = function(_, labels) if #labels == 3 then return 8 end assert(#labels == 6) return 7 end,
         TakeChoice = function(ticket) if ticket == 8 then return 1 end assert(ticket == 7) return table.remove(choices, 1) end,
@@ -62,7 +69,16 @@ Mod = {
 }
 Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, interact, update)
     talk, tick = interact, update
-end, {position = function() return nil end, playerIdle = function() return true end})
+end, {
+    tutorial = function(id, level, instructor)
+        assert(id == 13 and level == 5 and instructor == 6)
+        lessons = lessons + 1
+        if lessons == 3 then return 0 end
+        return 1
+    end,
+    position = function() return nil end,
+    playerIdle = function() return true end,
+})
 local Q = Mod.Quest()
 Q.state {fields = {route1Potion = "boolean", chenParcel = "string", blue = "string", starter = "string"}}
 for _, id in ipairs({"starter", "blue"}) do
@@ -106,11 +122,11 @@ end
 
 enter(429)
 bag.full = true
-assert(speak("sample"):find("too much") and not Q.data.route1Potion and bag.count == 0)
+assert(speak("sample"):find("too much") and not Q.data.route1Potion and bag.count == 0 and rewards == 0)
 bag.full = false
-assert(speak("sample"):find("Potion") and Q.data.route1Potion and bag.count == 1)
+assert(speak("sample"):find("Potion") and Q.data.route1Potion and bag.count == 1 and rewards == 1)
 reload()
-assert(speak("sample"):find("Balls") and bag.count == 1)
+assert(speak("sample"):find("Balls") and bag.count == 1 and rewards == 1)
 assert(speak("ledges"):find("Pallet Town"))
 assert(talk({zone = zone, x = 45, z = 236}) and finish():find("Route 1"))
 
@@ -150,7 +166,9 @@ assert(approach(43) == 166 and approach(44) == 166)
 assert(speak("granddaughter"):find("Pewter City"))
 assert(speak("coffee", 1):find("Time is money"))
 assert(speak("coffee", 0):find("weaken"))
-assert(messages[#messages - 1]:find("Weedle was caught"))
+assert(lessons == 1 and messages[#messages-1]:find("my own Poké Balls"))
+assert(speak("coffee", 0):find("weaken") and lessons == 2)
+assert(speak("coffee", 0):find("try again") and lessons == 3)
 assert(not actors["lesson-weedle"] and not actors["lesson-ball"])
 enter(439)
 for id = 5, 6 do assert(not talk({zone = zone, object_id = id})) end

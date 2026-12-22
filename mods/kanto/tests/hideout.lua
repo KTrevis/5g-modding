@@ -1,10 +1,11 @@
--- Depuis la racine, lua mods/kanto/tests/hideout.lua
+-- From the repository root, run lua mods/kanto/tests/hideout.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 584, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
 local starts, whiteouts, expected = 0, 0, 1
 local walls, failure, slot = {}, false, 0
+local stairX, stairZ, camera, sounds, busy = 19, 5.125, nil, {}, false
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -48,6 +49,30 @@ Mod = {
         Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, ShowReward = yes, HoldDirections = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,
+        PlaySound = function(id) table.insert(sounds, id) return true end,
+        FocusCamera = function(x, z)
+            if busy then return false end
+            if not camera then
+                assert(x == 16 and z == 6 and not state.hideoutOpen)
+            else
+                assert(x == pos.x and z == pos.z and state.hideoutOpen)
+            end
+            camera = x
+            return true
+        end,
+        GetCameraTarget = function() return {remaining = 0} end,
+        FollowPlayer = function() assert(camera == pos.x) camera = nil end,
+        MoveProp = function(x, z, tx, tz)
+            assert(x == stairX and z == stairZ and not state.hideoutOpen)
+            if tx == 0 then
+                assert(tz == 64 and not camera)
+            else
+                assert((busy or camera == 16) and tx == 19 and walls[1705] and walls[1704])
+                assert(tz <= 5.125 and (x == 0 or tz > z))
+            end
+            stairX, stairZ = tx, tz
+            return true
+        end,
         SetTileBlocked = function(x, z, value) walls[x*100+z] = value return true end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
@@ -85,6 +110,11 @@ local function finish()
     for _ = 1, 150 do
         tick()
         if battle then
+            if zone == 584 then
+                -- Eidos rebuilds the casino scenery without a route change.
+                stairX, stairZ = 19, 5.125
+                walls[1704], walls[1705] = nil, nil
+            end
             emit("battle.end", {trainer_id = {battle}, outcome = result})
             battle = nil
         end
@@ -121,7 +151,8 @@ local function tile(x, z)
 end
 local items = require("items")
 enter(584)
-tile(9,5)
+assert(actors.hideoutRocket1.x == 9 and actors.hideoutRocket1.z == 4)
+tile(9,3)
 assert(not state.hideoutOpen and walls[1705] and walls[1704])
 result = 1
 talk("hideoutRocket1")
@@ -129,13 +160,25 @@ assert(whiteouts == 1 and not state.hideoutRocket1)
 result = 0
 talk("hideoutRocket1")
 assert(not actors.hideoutRocket1 and not state.hideoutOpen)
+assert(stairX == 0 and stairZ == 64 and walls[1705] and walls[1704])
 answer = 2
-tile(9,5)
-assert(not state.hideoutOpen)
+step(9, 4)
+tile(9,3)
+assert(not state.hideoutOpen and not camera and #sounds == 0)
+assert(stairX == 0 and stairZ == 64 and walls[1705] and walls[1704])
 answer = 1
-tile(9,5)
+tile(9,3)
+assert(not camera and stairX == 19 and stairZ == 5.125)
+assert(state.hideoutOpen and not walls[1705] and not walls[1704])
 reload()
+tile(9,3)
+assert(table.concat(sounds, ",") == "1365,1369")
 assert(state.hideoutOpen and not walls[1705] and not actors.hideoutRocket1)
+-- A camera owned by another mod must not lock the player out of the hideout.
+state.hideoutOpen, busy = false, true
+enter(584)
+tile(9,3)
+assert(state.hideoutOpen and stairZ == 5.125 and not walls[1705] and not walls[1704])
 for i = 2, 10 do
     expected = i
     enter(i <= 6 and 586 or i == 7 and 587 or i <= 9 and 588 or 589)

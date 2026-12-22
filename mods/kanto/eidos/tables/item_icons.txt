@@ -1,4 +1,4 @@
-# Colis de Chen uses the original Parcel (459) icon.
+# Oak's Parcel uses the original Parcel (459) icon.
 627 = 415 416
 # Bide uses the Normal-type TM icon (Return).
 628 = 397 402

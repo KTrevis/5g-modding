@@ -301,7 +301,7 @@ function(eidos_overlays name)
     add_library(${name}_ovl OBJECT ${copies} ${gen_c})
     target_include_directories(${name}_ovl PRIVATE
         $<TARGET_PROPERTY:eidos,INTERFACE_INCLUDE_DIRECTORIES>)
-    target_compile_definitions(${name}_ovl PRIVATE
+    target_compile_definitions(${name}_ovl PRIVATE EIDOS_FIELD_SCENES
         $<TARGET_PROPERTY:eidos,INTERFACE_COMPILE_DEFINITIONS>)
     target_sources(${A_TARGET} PRIVATE $<TARGET_OBJECTS:${name}_ovl>)
     list(LENGTH copies n)

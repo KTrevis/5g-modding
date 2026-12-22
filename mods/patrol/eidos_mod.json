@@ -1,9 +1,0 @@
-{
-  "$schema": "../../eidos/docs/eidos_mod.schema.json",
-  "id": "patrol",
-  "name": "Patrol",
-  "version": "0.1.0",
-  "state": "patrol",
-  "api": 7,
-  "lua": "main.lua"
-}

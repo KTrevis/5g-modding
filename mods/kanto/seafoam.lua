@@ -143,16 +143,59 @@ current(746, 3, 16, 26, 1, 2, deepCalm, function(x, z)
     Q.player:walkTo(landing, 19)
 end)
 
-actors.place {zone=746, id="seafoamBird", sprite=4241, x=16, z=9, dir=1,
-    when=function() return not state.beatArticuno end,
-    talk=function(actor)
-        if Q.ask("Frost settles on your sleeves. Approach the silent bird?") ~= 1 then return end
-        local result = Q.wildBattle(144,50)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
-            state.beatArticuno = true
-            actor:Despawn()
+local fx = require("scene_fx")
+local function blizzard(actor)
+    local bird, player = actor:Inspect(), G.GetPlayer().position
+    local focused = G.FocusCamera(bird.x, bird.z, 20)
+    G.PlaySound(1717) -- SEQ_SE_W059_01, Blizzard
+    fx.run(126, function(t, rect)
+        G.HoldDirections()
+        if t == 68 then G.PlayCry(144) end
+        if t == 106 and focused then G.FocusCamera(player.x, player.z, 20) end
+        local cold = math.min(1, t/55, (126-t)/37)
+        rect(-256, 0, 896, 216, 0x558aff, 76*cold)
+        -- Interlocking ice crystals spread in from the edges.
+        for i = 0, 83 do
+            local x = i*6-60
+            local h = (5+math.abs(i%8-4)*3+i*37%7)*cold
+            local top = i%2 == 0
+            rect(x, top and 0 or 216-h*.45, 12, h*.45, 0xb5eeff, 140*cold)
+            rect(x+2, top and 0 or 216-h*.7, 8, h*.7, 0xb5eeff, 112*cold)
+            rect(x+4, top and 0 or 216-h, 3, h, 0xecffff, 165*cold)
         end
-    end}
+        -- Fan out two rows of translucent pinions, then scatter them with the cry.
+        local age = t-68
+        local spread = math.min(1, (t-30)/38)
+        if spread > 0 and focused and age < 26 then
+            local alpha = math.min(215*spread, (26-age)*9)
+            local drift = math.max(0,age)
+            for side = -1, 1, 2 do
+                for i = 1, 30 do
+                    local x = 192+side*(11+i*2*spread+drift)
+                    local y = 81-(i*i/21+4*math.sin(i*.25))*spread-drift
+                    local h = (6+math.min(i,30-i)*1.25+i%5*2)*spread
+                    rect(x-1,y,3,h,0x68cfff,alpha*math.min(.8,i/14))
+                    rect(x-1,y,3,3,0xeaffff,alpha)
+                    rect(x-1,y+h,2,2,0xa5faff,alpha)
+                end
+            end
+        end
+        rect(-256,0,896,216,0xeaffff,180-math.abs(age)*14)
+        for i = 1, 50 do
+            local x = (97*i-t*(2+i%4)-t*t*.027)%536-76
+            local y = (53*i+t*(1+i%3)*.65+7*math.sin(i+t*.1))%224-4
+            if i%7 == 0 then fx.star(rect,x,y,2,0xc3faff,225*cold)
+            else rect(x,y,1+i%4,1+i%2,0xffffff,210*cold) end
+        end
+    end)
+    if focused then G.FollowPlayer() end
+end
+
+require("legendary") {
+    zone = 746, id = "seafoamBird", sprite = 4241, x = 16, z = 9,
+    intro = blizzard, species = 144, level = 50, flag = "beatArticuno",
+    prompt = "Frost settles on your sleeves. Approach the silent bird?",
+}
 
 Q.map(740):onInteract(90,390,function()
     Q.say("Route 19. Swim south, then turn west at the sandbar for the Seafoam Islands.")

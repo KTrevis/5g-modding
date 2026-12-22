@@ -1,4 +1,5 @@
 //! Compile maps into one Kenon project, without editing the ROM.
+mod arcade;
 mod assets;
 mod btx;
 mod events;
@@ -39,17 +40,17 @@ const ZONE: usize = 428;
 const CHUNK: usize = 649;
 const MATRIX: usize = 255;
 const HELP: &str = "kenon-map new PLAN.json
-kenon-map dev [PROJET|PLAN.json]
-kenon-map sync [PROJET]
-kenon-map watch [PROJET]
+kenon-map dev [PROJECT|PLAN.json]
+kenon-map sync [PROJECT]
+kenon-map watch [PROJECT]
 kenon-map catalog
-kenon-map assets DOSSIER_NEUF
-kenon-map textures [DOSSIER_NEUF]
-kenon-map geography PROJET [--check]
+kenon-map assets NEW_DIRECTORY
+kenon-map textures [NEW_DIRECTORY]
+kenon-map geography PROJECT [--check]
 kenon-map check PLAN.json|PLANS
-kenon-map build PLANS DOSSIER_NEUF
-kenon-map render MOD [ZONE] SORTIE.png
-DATA = ROM .nds ou extraction Eidos. Voir maps/README.md.";
+kenon-map build PLANS NEW_DIRECTORY
+kenon-map render MOD [ZONE] OUTPUT.png
+DATA = An .nds ROM or extracted Eidos data. See maps/README.md.";
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -62,10 +63,10 @@ impl FieldCamera {
         // FieldCameraAreaSet (archive 108). Shape zero and "ORBT" are inert
         // on the stock engine. Eidos uses the matrix-space focus in 20.12.
         let axis = |origin: usize, offset: usize| -> Result<i32> {
-            let tile = origin.checked_add(offset).ok_or("Coordonnée trop grande")?;
+            let tile = origin.checked_add(offset).ok_or("Coordinate too large")?;
             Ok(i32::try_from(tile)?
                 .checked_mul(16 * 4096)
-                .ok_or("Point de visée hors limites")?)
+                .ok_or("Camera target out of bounds")?)
         };
         let [cx, cz] = self.orbit;
         let words = [
@@ -101,16 +102,15 @@ impl GrassEncounters {
     // One EncountRow for all seasons. Other encounter methods stay disabled.
     fn encode(&self) -> Result<[u8; 232]> {
         if !(1..=100).contains(&self.rate) {
-            return Err("Taux de rencontre hors limites (1 à 100)".into());
+            return Err("Encounter rate outside the range 1–100".into());
         }
         let mut row = [0; 232];
         row[0] = self.rate;
         for (slot, (species, min, max)) in row[8..].chunks_exact_mut(4).zip(self.slots) {
             if !(1..=649).contains(&species) || min == 0 || min > max || max > 100 {
-                return Err(format!(
-                    "Rencontre invalide : espèce {species}, niveaux {min} à {max}"
-                )
-                .into());
+                return Err(
+                    format!("Invalid encounter: species {species}, levels {min} to {max}").into(),
+                );
             }
             slot[..2].copy_from_slice(&species.to_le_bytes());
             slot[2..].copy_from_slice(&[min, max]);
@@ -142,6 +142,8 @@ struct Plan {
     ring_road: Option<RingRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     camera: Option<FieldCamera>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    music: Option<u16>,
     zone: usize,
     chunks: Vec<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -281,8 +283,55 @@ struct Tomb {
 }
 
 #[derive(Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Arcade {
+    Slots([usize; 2]),
+    Table([usize; 2]),
+    Counter([usize; 2]),
+    Poster([usize; 2]),
+}
+
+impl Arcade {
+    fn bounds(&self) -> [usize; 4] {
+        let [x, z] = match *self {
+            Self::Poster([x, z]) => return [x, z, 1, 0],
+            Self::Slots(at) | Self::Table(at) | Self::Counter(at) => at,
+        };
+        [x, z, 4, if matches!(self, Self::Table(_)) { 2 } else { 1 }]
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Decor {
+    kind: DecorKind,
+    at: [usize; 2],
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum DecorKind {
+    Blackboard,
+    Notebook,
+    Journal,
+    Letter,
+    List,
+    Magazine,
+    Doll,
+    Water,
+    Soda,
+    Lemonade,
+}
+
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Room {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    decor: Vec<Decor>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    arcade: Vec<Arcade>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    binoculars: Vec<[usize; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     tomb: Option<Tomb>,
     // Collision only. Keep the continuous floor under the gym maze.
@@ -513,6 +562,9 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
+                    .chain((!r.decor.is_empty()).then_some(btx::DECOR))
+                    .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
+                    .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
                     .chain(r.tomb.iter().flat_map(|_| ["km_fossil", "km_magma"]))
                     .chain(
                         (!r.rubble.is_empty())
@@ -578,7 +630,7 @@ impl Plan {
             1 => (32, 32),
             2 => (64, 32),
             4 => (64, 64),
-            _ => return Err("Nombre de blocs de pièce invalide".into()),
+            _ => return Err("Invalid room block count".into()),
         };
         if !self.rows.is_empty()
             || self.north.is_some()
@@ -591,7 +643,7 @@ impl Plan {
             || (r.tiled_carpet && r.full_carpet)
             || invalid_rug
         {
-            return Err("Dimensions de pièce ou de tapis invalides".into());
+            return Err("Invalid room or rug dimensions".into());
         }
         self.rows = vec![vec![Cell::Auto(Blocked); stride]; height];
         for row in &mut self.rows[z..z + h] {
@@ -608,7 +660,7 @@ impl Plan {
                     || a - x > w - width
                     || b - z > h - depth
                 {
-                    return Err("Muret hors de la pièce ou de taille nulle".into());
+                    return Err("Low wall outside the room or empty".into());
                 }
                 for row in &mut self.rows[b..b + depth] {
                     row[a..a + width].fill(Cell::Auto(Blocked));
@@ -623,12 +675,12 @@ impl Plan {
                 || a.saturating_add(width) > x + w
                 || b.saturating_add(depth) > z + h
             {
-                return Err("Découpe hors de la pièce ou de taille nulle".into());
+                return Err("Cutout outside the room or empty".into());
             }
             for row in &mut self.rows[b..b + depth] {
                 for cell in &mut row[a..a + width] {
                     if cell.terrain() != Grass {
-                        return Err("Découpe superposée à une cloison".into());
+                        return Err("Cutout overlaps a partition".into());
                     }
                     *cell = Cell::Auto(Blocked);
                 }
@@ -636,7 +688,7 @@ impl Plan {
         }
         if let Some(tomb) = &r.tomb {
             if r.floor != "km_basalt" || r.wall != "km_basalt" || r.partitions.is_some() {
-                return Err("Le tombeau exige une salle de basalte sans cloisons".into());
+                return Err("The tomb requires a basalt room without partitions".into());
             }
             for &[a, b, width, depth] in &tomb.lava {
                 if width == 0
@@ -646,12 +698,12 @@ impl Plan {
                     || a.saturating_add(width) > x + w
                     || b.saturating_add(depth) > z + h
                 {
-                    return Err("Coulée de lave hors de la salle".into());
+                    return Err("Lava flow outside the room".into());
                 }
                 for row in &mut self.rows[b..b + depth] {
                     for cell in &mut row[a..a + width] {
                         if cell.terrain() != Grass {
-                            return Err("Coulées de lave superposées ou hors sol".into());
+                            return Err("Lava flows overlap or extend beyond the floor".into());
                         }
                         *cell = Cell::Painted {
                             terrain: Blocked,
@@ -662,7 +714,7 @@ impl Plan {
             }
             for &[left, right, row] in &tomb.ribs {
                 if right.saturating_sub(left) < 6 {
-                    return Err("Passage entre les côtes trop étroit".into());
+                    return Err("Passage between the ribs is too narrow".into());
                 }
                 for col in [left, right] {
                     if self
@@ -672,13 +724,13 @@ impl Plan {
                         .and_then(Cell::texture)
                         != Some("km_basalt")
                     {
-                        return Err("Les côtes doivent émerger de la lave".into());
+                        return Err("The ribs must rise above the lava".into());
                     }
                 }
             }
             for &[a, b] in &tomb.braziers {
                 if self.rows.get(b).and_then(|r| r.get(a)).map(Cell::terrain) != Some(Grass) {
-                    return Err("Brasier hors du sol libre".into());
+                    return Err("Brazier outside the open floor".into());
                 }
                 self.rows[b][a] = Cell::Auto(Blocked);
             }
@@ -690,7 +742,7 @@ impl Plan {
                 || right - left < 3
                 || !(z..z + h).contains(&row)
             {
-                return Err("Tuyau hors de la pièce ou trop court pour les raccords".into());
+                return Err("Pipe outside the room or too short for fittings".into());
             }
         }
         for &[a, b, width, depth] in &r.pools {
@@ -701,12 +753,12 @@ impl Plan {
                 || a.saturating_add(width) > x + w
                 || b.saturating_add(depth) > z + h
             {
-                return Err("Bassin hors de la pièce ou de taille nulle".into());
+                return Err("Pool outside the room or empty".into());
             }
             for row in &mut self.rows[b..b + depth] {
                 for cell in &mut row[a..a + width] {
                     if cell.terrain() != Grass {
-                        return Err("Chevauchement de bassin".into());
+                        return Err("Overlapping pools".into());
                     }
                     *cell = Cell::Auto(Water);
                 }
@@ -724,15 +776,49 @@ impl Plan {
                     (Water, Grass) | (Grass, Water)
                 )
             {
-                return Err("Échelle hors du bord du bassin".into());
+                return Err("Ladder outside the pool edge".into());
             }
         }
         let mut positions = std::collections::BTreeSet::new();
         for &[a, b] in &r.shrubs {
             if a >= stride || b >= height || self.rows[b][a].terrain() != Grass {
-                return Err(format!("Buisson invalide ou superposé en ({a}, {b})").into());
+                return Err(format!("Invalid or overlapping bush at ({a}, {b})").into());
             }
             self.rows[b][a] = Cell::Auto(Shrub);
+        }
+        for item in &r.decor {
+            use DecorKind::*;
+            let [a, b] = item.at;
+            let supported = match item.kind {
+                Blackboard => b == z && w >= 6 && a >= x + 2 && a < x + w - 3,
+                kind => self.props.iter().any(|prop| {
+                    let [left, back, width, depth] = prop.bounds;
+                    match kind {
+                        Doll => prop.model == 32779 && [a, b] == [left, back + 1],
+                        Magazine => prop.model == 32773 && [a, b] == [left, back + 2],
+                        Water | Soda | Lemonade => prop.model == 40979 && [a, b] == [left, back],
+                        _ => {
+                            prop.model == 32787
+                                && a >= left
+                                && a < left + width
+                                && b >= back
+                                && b < back + depth
+                        }
+                    }
+                }),
+            };
+            if !supported || !positions.insert(item.at) {
+                return Err(format!("Missing support or overlapping decor at ({a}, {b})").into());
+            }
+        }
+        for &[a, b] in &r.binoculars {
+            if a >= stride
+                || b >= height
+                || self.rows[b][a].terrain() != Grass
+                || !positions.insert([a, b])
+            {
+                return Err(format!("Invalid or overlapping binoculars at ({a}, {b})").into());
+            }
         }
         for grave in &r.graves {
             let [a, b] = grave.at;
@@ -741,7 +827,7 @@ impl Plan {
                 || self.rows[b][a].terrain() != Grass
                 || !positions.insert(grave.at)
             {
-                return Err(format!("Tombe invalide ou superposée en ({a}, {b})").into());
+                return Err(format!("Invalid or overlapping grave at ({a}, {b})").into());
             }
         }
         for panel in &r.panels {
@@ -752,7 +838,7 @@ impl Plan {
                 || matches!(panel.kind, PanelKind::Floor(11..))
                 || !positions.insert(panel.at)
             {
-                return Err(format!("Dalle invalide ou superposée en ({a}, {b})").into());
+                return Err(format!("Invalid or overlapping tile at ({a}, {b})").into());
             }
         }
         // Paint the existing floor cells. Solid partitions, cutouts and water
@@ -767,7 +853,7 @@ impl Plan {
                 || b.saturating_add(depth) > z + h
                 || r.floor == btx::POOL
             {
-                return Err("Zone de sol invalide ou incompatible avec le bassin".into());
+                return Err("Invalid floor area or conflict with pool".into());
             }
             for row in &mut self.rows[b..b + depth] {
                 for cell in &mut row[a..a + width] {
@@ -795,6 +881,7 @@ impl Plan {
         Self {
             grass_encounters: None,
             camera: None,
+            music: None,
             ring_road: None,
             mall: None,
             double_gate: None,
@@ -851,7 +938,7 @@ impl Plan {
                         != self.north_flights.contains(&z)
                 }))
         {
-            return Err("Volées nord incompatibles avec les plans de hauteur".into());
+            return Err("North stairs conflict with height maps".into());
         }
         if let Some(grass) = &self.grass_encounters {
             grass.encode()?;
@@ -863,7 +950,7 @@ impl Plan {
                     row.len() != 32 || row[0].terrain() != Blocked || row[31].terrain() != Blocked
                 }))
         {
-            return Err("Les lisières exigent un extérieur de 32 × 32 aux côtés bloqués".into());
+            return Err("Forest edges require a 32 × 32 outdoor map with blocked sides".into());
         }
         if let Some(road) = &self.ring_road {
             let [x, z] = road.center;
@@ -877,7 +964,7 @@ impl Plan {
                 || x.saturating_add(radius) > self.width()
                 || z.saturating_add(radius) > self.rows.len()
             {
-                return Err("Boulevard circulaire hors limites ou rayons invalides".into());
+                return Err("Ring road out of bounds or invalid radii".into());
             }
         }
         if let Some([x, z]) = self.double_gate {
@@ -892,7 +979,7 @@ impl Plan {
                 })
             {
                 return Err(
-                    "Le poste double doit occuper 6 × 11 cases bloquées dans un même bloc".into(),
+                    "The double gate requires 6 × 11 blocked tiles in a single block".into(),
                 );
             }
         }
@@ -903,17 +990,17 @@ impl Plan {
                 || x.saturating_add(17) > self.width()
                 || z.saturating_add(17) > self.rows.len()
             {
-                return Err("Centre commercial hors limites".into());
+                return Err("Department store out of bounds".into());
             }
         }
         if let Some(camera) = &self.camera {
             camera.area(0, 0)?;
             let [x, z] = camera.orbit;
             if z >= self.rows.len() || x >= self.width() {
-                return Err("Point de visée hors carte".into());
+                return Err("Camera target outside the map".into());
             }
             if self.room.is_some() || self.pokemon_center {
-                return Err("La caméra personnalisée est réservée aux extérieurs".into());
+                return Err("Custom cameras require outdoor maps".into());
             }
         }
         if self.name.is_empty()
@@ -921,7 +1008,7 @@ impl Plan {
             || self.name.chars().any(char::is_control)
             || self.name.chars().count() > 32
         {
-            return Err("Nom invalide (1 à 32 caractères)".into());
+            return Err("Invalid name (1 to 32 characters)".into());
         }
         let height = self.rows.len();
         let stride = self.width();
@@ -932,10 +1019,10 @@ impl Plan {
             || (height / 32) * (stride / 32) != self.chunks.len()
             || self.rows.iter().any(|r| r.len() != stride)
         {
-            return Err("Chaque bloc doit avoir 32 lignes de 32 cases".into());
+            return Err("Each block must have 32 rows of 32 tiles".into());
         }
         if self.north_offset.is_some() && self.north.is_none() {
-            return Err("Décalage sans voisin nord".into());
+            return Err("Offset without a northern neighbor".into());
         }
         // Zero reserves a hole for a neighbouring zone in a non-rectangular plan.
         for (i, &id) in self.chunks.iter().enumerate() {
@@ -947,16 +1034,16 @@ impl Plan {
                 .iter()
                 .any(|row| row[x..x + 32].iter().any(|c| *c != Cell::Auto(Blocked)))
             {
-                return Err("Un bloc absent doit être entièrement bloqué".into());
+                return Err("A missing block must be fully blocked".into());
             }
         }
         let mut blocked = vec![false; height * stride];
         let mut mark = |x: usize, z: usize| -> Result<()> {
             if x >= stride || z >= height {
-                return Err(format!("Hors carte en ({x}, {z})").into());
+                return Err(format!("Outside the map at ({x}, {z})").into());
             }
             if std::mem::replace(&mut blocked[z * stride + x], true) {
-                return Err(format!("Chevauchement en ({x}, {z})").into());
+                return Err(format!("Overlap at ({x}, {z})").into());
             }
             Ok(())
         };
@@ -969,7 +1056,7 @@ impl Plan {
                             .iter()
                             .any(|c| !matches!(c.terrain(), Grass | PathTile | Water)))
                 {
-                    return Err(format!("Arche sans passage de trois cases en ({x}, {z})").into());
+                    return Err(format!("Arch without a three-tile passage at ({x}, {z})").into());
                 }
                 match tile.terrain() {
                     BridgeEw | Grass | BridgeTile | PathTile | Flowers | TallGrass | CaveFloor
@@ -996,7 +1083,24 @@ impl Plan {
             }
         }
         if let Some(room) = &self.room {
-            for &[x, z] in &room.invisible_walls {
+            for fixture in &room.arcade {
+                let [x, z, w, h] = fixture.bounds();
+                if x >= stride || z >= height {
+                    return Err("Arcade fixture outside the map".into());
+                }
+                if matches!(fixture, Arcade::Poster(_)) {
+                    let [left, back, width, _] = room.bounds;
+                    if z + 1 != back || x <= left || x + 1 >= left + width {
+                        return Err("Casino poster must fit on the north wall".into());
+                    }
+                }
+                for row in z..z + h {
+                    for col in x..x + w {
+                        mark(col, row)?;
+                    }
+                }
+            }
+            for &[x, z] in room.invisible_walls.iter().chain(&room.binoculars) {
                 mark(x, z)?;
             }
             for &[x, z] in &room.rubble {
@@ -1028,7 +1132,7 @@ impl Plan {
                             )
                     })
                 {
-                    return Err(format!("Escalier latéral mal aligné en ({x}, {z})").into());
+                    return Err(format!("Misaligned side stairs at ({x}, {z})").into());
                 }
             }
             // A wall-mounted prop can sit behind the first collision row.
@@ -1046,7 +1150,7 @@ impl Plan {
                 || !(x as f32..(x + w) as f32).contains(&p.at[0])
                 || !(min_z..(z + d) as f32).contains(&p.at[1])
             {
-                return Err(format!("Emprise invalide pour le modèle {}", p.model).into());
+                return Err(format!("Invalid footprint for model {}", p.model).into());
             }
             if p.passable {
                 continue;
@@ -1059,7 +1163,7 @@ impl Plan {
         }
         let [x, z] = self.spawn;
         if x >= stride || z >= height || blocked[z * stride + x] {
-            return Err("Point de départ bloqué ou hors carte".into());
+            return Err("Spawn point blocked or outside the map".into());
         }
         // Count inaccessible pockets without rejecting intentionally enclosed gardens.
         if let Some([x, z, w, h]) = self.surf_channel {
@@ -1073,7 +1177,7 @@ impl Plan {
                 || h >= height.saturating_sub(z)
                 || (z..z + h).any(|b| (x..x + w).any(|a| self.rows[b][a].terrain() != Water))
             {
-                return Err("Le chenal Surf doit rester à l’intérieur d’un bassin d’eau.".into());
+                return Err("The Surf channel must stay inside a body of water.".into());
             }
         }
         for &[x, z] in &self.neutral_grass {
@@ -1082,7 +1186,7 @@ impl Plan {
                 || blocked[z * stride + x]
                 || self.rows[z][x].terrain() != Grass
             {
-                return Err(format!("Drapeaux neutres hors herbe libre en ({x}, {z})").into());
+                return Err(format!("Neutral flags outside open grass at ({x}, {z})").into());
             }
         }
         let mut visited = blocked.clone();
@@ -1105,7 +1209,7 @@ impl Plan {
                 || n.at == self.spawn
                 || !occupied.insert(n.at)
             {
-                return Err(format!("PNJ invalide en ({x}, {z})").into());
+                return Err(format!("Invalid NPC at ({x}, {z})").into());
             }
             visited[z * stride + x] = true;
         }
@@ -1123,7 +1227,7 @@ impl Plan {
                 .iter()
                 .any(|&(u, v)| u < stride && v < height && self.rows[v][u].terrain() == Water)
             {
-                return Err(format!("Débarcadère invalide en ({a}, {b})").into());
+                return Err(format!("Invalid dock at ({a}, {b})").into());
             }
             stack.push((a, b));
         }
@@ -1182,7 +1286,7 @@ impl Plan {
                                     && !occupied.contains(&[a, b])
                             })
                         {
-                            return Err(format!("Échelle inaccessible en ({x}, {z})").into());
+                            return Err(format!("Unreachable ladder at ({x}, {z})").into());
                         }
                         blocked[z * stride + x] = false;
                         visited[z * stride + x] = false;
@@ -1202,7 +1306,7 @@ impl Plan {
                     (CliffEntrance, events::Kind::Door) if z + 1 < height => stack.push((x, z + 1)),
                     (CaveFloor | Grass, events::Kind::Landing) => stack.push((x, z)),
                     (LadderUp | LadderDown | CaveLadderUp | CaveLadderDown, _) => {
-                        return Err("Sens d’échelle invalide".into())
+                        return Err("Invalid ladder direction".into())
                     }
                     _ => {}
                 }
@@ -1273,7 +1377,7 @@ impl Plan {
                     _ => w.width != 1,
                 }
             {
-                return Err("Largeur de passage invalide".into());
+                return Err("Invalid warp width".into());
             }
             for x in left..left + w.width {
                 let (dx, dz) = w.kind.approach();
@@ -1291,7 +1395,7 @@ impl Plan {
                     || occupied.contains(&[a, b])
                     || !occupied.insert([x, z])
                 {
-                    return Err(format!("Passage inaccessible en ({x}, {z})").into());
+                    return Err(format!("Unreachable warp at ({x}, {z})").into());
                 }
             }
         }
@@ -1300,7 +1404,7 @@ impl Plan {
             // The native floor has isolated staff positions behind the counters.
             for (x, z) in [(7, 12), (9, 16), (9, 18)] {
                 if blocked[z * stride + x] || !visited[z * stride + x] {
-                    return Err("Comptoir du Centre Pokémon inaccessible".into());
+                    return Err("Unreachable Pokémon Center counter".into());
                 }
             }
         } else if unreachable > 0 {
@@ -1336,7 +1440,7 @@ impl Plan {
             }
             if surf > 0 {
                 eprintln!(
-                    "Surf · zone {} · {} cases libres accessibles par l’eau",
+                    "Surf · zone {} · {} open tiles reachable by water",
                     self.zone, surf
                 );
             }
@@ -1367,7 +1471,7 @@ impl Plan {
                     .filter(|&&[x, z]| self.rows[z][x].terrain() == Water)
                     .count();
                 eprintln!(
-                    "Îlot · zone {} · sol {} · eau {} · ({},{}) · {}",
+                    "Island · zone {} · land {} · water {} · ({},{}) · {}",
                     self.zone,
                     component.len() - water,
                     water,
@@ -1433,13 +1537,13 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
                 || plan.warps[0].at != [6, 19]
                 || plan.warps[0].width != 3
             {
-                return Err("Centre Pokémon incompatible avec le modèle Noir/Blanc".into());
+                return Err("Pokémon Center incompatible with the Black/White template".into());
             }
         }
         plan.expand_room()?;
         let zone = plan.zone;
         if zone < ZONE || zone - ZONE >= 1024 {
-            return Err(format!("Zone invalide : {zone}").into());
+            return Err(format!("Invalid zone: {zone}").into());
         }
         for &id in plan
             .chunks
@@ -1447,11 +1551,11 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
             .filter(|&&id| !plan.pokemon_center && id != 0)
         {
             if !(CHUNK..65535).contains(&id) || !used.insert(id) {
-                return Err(format!("Bloc {id} invalide ou utilisé deux fois").into());
+                return Err(format!("Invalid or duplicate block {id}").into());
             }
         }
         if plans.insert(zone, plan).is_some() {
-            return Err(format!("Zone {zone} utilisée deux fois").into());
+            return Err(format!("Duplicate zone {zone}").into());
         }
     }
     Ok(plans)
@@ -1466,17 +1570,17 @@ fn join_approaches(plans: &mut BTreeMap<usize, Plan>) -> Result<()> {
         if count == 0 {
             continue;
         }
-        let north = plan.north.ok_or("Raccord sans zone nord")?;
+        let north = plan.north.ok_or("Connection without a northern zone")?;
         let approach = plan.north_approach.clone();
         let other = plans
             .get_mut(&north)
-            .ok_or_else(|| format!("Zone nord {north} absente"))?;
+            .ok_or_else(|| format!("Missing northern zone {north}"))?;
         let blocked = other.validate()?;
         let start = other
             .rows
             .len()
             .checked_sub(count)
-            .ok_or("Raccord trop long")?;
+            .ok_or("Connection too long")?;
         if approach.iter().any(|row| row.len() != other.width())
             || blocked[start * other.width()..].contains(&false)
             || other
@@ -1496,7 +1600,7 @@ fn join_approaches(plans: &mut BTreeMap<usize, Plan>) -> Result<()> {
                 .flatten()
                 .any(|t| t.terrain() == Cave)
         {
-            return Err(format!("Le raccord de {id} empiète sur la zone {north}").into());
+            return Err(format!("Connection from {id} overlaps zone {north}").into());
         }
         other.rows[start..].clone_from_slice(&approach);
     }
@@ -1534,27 +1638,29 @@ fn layouts(
             (Some(north), None) => Some((north, id)),
             (None, Some(south)) => Some((id, south)),
             (None, None) => None,
-            _ => return Err(format!("Deux liaisons verticales pour {id}").into()),
+            _ => return Err(format!("Two vertical connections for {id}").into()),
         };
         if let Some((north, below)) = vertical {
             let neighbor = plans
                 .get(&north)
-                .ok_or_else(|| format!("Zone nord {north} absente pour {id}"))?;
+                .ok_or_else(|| format!("Missing northern zone {north} for {id}"))?;
             let lower = plans
                 .get(&below)
-                .ok_or_else(|| format!("Zone sud {below} absente pour {id}"))?;
+                .ok_or_else(|| format!("Missing southern zone {below} for {id}"))?;
             if [neighbor, lower]
                 .iter()
                 .any(|p| p.room.is_some() || p.pokemon_center)
             {
-                return Err("Une pièce doit avoir sa propre matrice".into());
+                return Err("A room requires its own matrix".into());
             }
             if above.insert(below, north).is_some() || south.insert(north, below).is_some() {
-                return Err(format!("Liaison verticale en double entre {north} et {below}").into());
+                return Err(
+                    format!("Duplicate vertical connection between {north} and {below}").into(),
+                );
             }
             let shift = lower.north_offset.unwrap_or(0);
             if !(-30..=30).contains(&shift) {
-                return Err("Décalage hors matrice".into());
+                return Err("Offset outside matrix".into());
             }
             let start = neighbor.width() as i32 - lower.width() as i32 + shift * 32;
             let last = (neighbor.rows.len() - 1) * neighbor.width();
@@ -1562,29 +1668,29 @@ fn layouts(
                 let other = (start + x as i32) as usize;
                 other < neighbor.width() && crosses(lower, x, neighbor, last + other)
             }) {
-                return Err(format!("Passage bloqué entre {below} et {north}").into());
+                return Err(format!("Blocked passage between {below} and {north}").into());
             }
         }
         if plan.west.is_none() && (plan.west_offset.is_some() || !plan.west_trees.is_empty()) {
-            return Err(format!("Paramètres sans voisin ouest pour {id}").into());
+            return Err(format!("Settings without a western neighbor for {id}").into());
         }
         if let Some(west) = plan.west {
             let neighbor = plans
                 .get(&west)
-                .ok_or_else(|| format!("Zone ouest {west} absente pour {id}"))?;
+                .ok_or_else(|| format!("Missing western zone {west} for {id}"))?;
             if plan.room.is_some()
                 || plan.pokemon_center
                 || neighbor.room.is_some()
                 || neighbor.pokemon_center
                 || east.insert(west, id).is_some()
             {
-                return Err(format!("Liaison ouest invalide pour {id}").into());
+                return Err(format!("Invalid western connection for {id}").into());
             }
             // The eastern plan starts on the last rows of its western
             // neighbour, continuing south if it is taller.
             let offset = match plan.west_offset {
                 Some(n @ -30..=30) => n * 32,
-                Some(_) => return Err(format!("Décalage hors matrice pour {id}").into()),
+                Some(_) => return Err(format!("Offset outside matrix for {id}").into()),
                 None => neighbor.rows.len().saturating_sub(plan.rows.len()) as i32,
             };
             east_dz.insert(
@@ -1601,7 +1707,7 @@ fn layouts(
                         (other + 1) * neighbor.width() - 1,
                     )
             }) {
-                return Err(format!("Passage bloqué entre {west} et {id}").into());
+                return Err(format!("Blocked passage between {west} and {id}").into());
             }
         }
     }
@@ -1618,7 +1724,7 @@ fn layouts(
         let (mut left, mut upper, mut right, mut lower) = (0, 0, 0, 0);
         while let Some((id, parent, x, z)) = pending.pop() {
             if !seen.insert(id) {
-                return Err("Cycle dans les liaisons".into());
+                return Err("Cycle in connections".into());
             }
             let plan = &plans[&id];
             left = left.min(x - plan.width() as i32);
@@ -1657,7 +1763,7 @@ fn layouts(
         let height = (lower - upper) as usize;
         let columns = width / 32;
         if columns > 30 || height / 32 > 30 {
-            return Err("La matrice dépasse 30 × 30 blocs".into());
+            return Err("Matrix exceeds 30 × 30 blocks".into());
         }
         let mut rows = vec![vec![Cell::Auto(Blocked); width]; height];
         let mut cells = vec![u32::MAX; columns * (height / 32)];
@@ -1681,7 +1787,7 @@ fn layouts(
                 }
                 let at = (z / 32 + i / stride) * columns + x / 32 + i % stride;
                 if owners[at] != u32::MAX {
-                    return Err(format!("Chevauchement avec la zone {id}").into());
+                    return Err(format!("Overlap with zone {id}").into());
                 }
                 cells[at] = chunk as u32;
                 owners[at] = id as u32;
@@ -1700,7 +1806,7 @@ fn layouts(
                             && rows[z + r][x] == Cell::Auto(Blocked)
                     })
                 {
-                    return Err(format!("Arbre ouest invalide en {id}, ligne {row}").into());
+                    return Err(format!("Invalid western tree in {id}, row {row}").into());
                 }
                 rows[z + row][x - 1] = Cell::Auto(Tree);
             }
@@ -1756,7 +1862,7 @@ fn compile(
         || b.base_archive(125)?.len() != ZONE
         || b.base_archive(57)?.len() != 899
     {
-        return Err("Disposition des archives incompatible avec le profil Noir/Blanc".into());
+        return Err("Archive layout incompatible with the Black/White profile".into());
     }
     let bank = b.member(Member { arc: 2, index: 89 })?;
     let first_name = u16::from_le_bytes(bank[2..4].try_into()?) as usize;
@@ -1770,7 +1876,7 @@ fn compile(
         let mut settings = b.member(Member { arc: 60, index: 0 })?;
         let size = 44;
         if settings.len() % size != 0 || !(1..128).contains(&(settings.len() / size)) {
-            return Err("Banque de caméras incompatible".into());
+            return Err("Incompatible camera bank".into());
         }
         orbit_setting = (settings.len() / size) as u16;
         let mut record = settings[..size].to_vec();
@@ -1788,7 +1894,7 @@ fn compile(
         let layout = &layouts[&zone];
         let (matrix, script, name_id) = (layout.matrix, 899 + 2 * slot, first_name + slot);
         if name_id >= 1024 {
-            return Err("Banque de noms pleine".into());
+            return Err("Name bank full".into());
         }
 
         let mut header = template.clone();
@@ -1829,6 +1935,11 @@ fn compile(
         }
         if let Some(area) = resources.areas.get(&zone) {
             header[2..4].copy_from_slice(&area.to_le_bytes());
+        }
+        if let Some(sequence) = plan.music {
+            for season in header[12..20].chunks_exact_mut(2) {
+                season.copy_from_slice(&sequence.to_le_bytes());
+            }
         }
         let [x, z] = plan.spawn;
         let x = x + layout.origin_x;
@@ -1948,7 +2059,7 @@ fn compile(
                 })
             || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.props.len())
         {
-            return Err(format!("La relecture Kenon ne correspond pas au plan {zone}").into());
+            return Err(format!("Kenon readback does not match plan {zone}").into());
         }
         if !previews {
             continue;
@@ -1997,7 +2108,7 @@ fn run() -> Result<()> {
         ["new", file] => {
             let path = Path::new(file);
             if path.extension().is_none_or(|s| s != "json") {
-                return Err("Le plan doit avoir une extension .json".into());
+                return Err("Plan must have a .json extension".into());
             }
             let dir = path
                 .parent()
@@ -2014,7 +2125,7 @@ fn run() -> Result<()> {
             plan.zone = existing.keys().next_back().map_or(ZONE, |last| last + 1);
             plan.name = path
                 .file_stem()
-                .ok_or("Nom de plan manquant")?
+                .ok_or("Missing plan name")?
                 .to_string_lossy()
                 .into_owned();
             plan.validate()?;
@@ -2025,7 +2136,7 @@ fn run() -> Result<()> {
     let data = env::var_os("DATA")
         .map(PathBuf::from)
         .or_else(data_root::eidos_default)
-        .ok_or("Définis DATA")?;
+        .ok_or("Set DATA")?;
     let (check, source) = source::open(&data);
     let b = Bridge::new(source.ok_or_else(|| format!("{check:?}"))?);
     match args.as_slice() {
@@ -2051,11 +2162,11 @@ fn run() -> Result<()> {
         ["check", file] | ["build" | "compile", file, _] => {
             let path = Path::new(file);
             if args.len() == 3 && !path.is_dir() {
-                return Err("Indique le dossier de tous les plans".into());
+                return Err("Specify the directory containing all plans".into());
             }
             let mut plans = read_plans(path)?;
             if plans.is_empty() {
-                return Err("Aucun plan".into());
+                return Err("No plans found".into());
             }
             for plan in plans.values_mut().filter(|p| p.pokemon_center) {
                 // Use the original walkable floor, including counters and stairs.
@@ -2093,11 +2204,11 @@ fn run() -> Result<()> {
                 let blocked = plan.validate()?;
                 for p in &plan.props {
                     if !models.contains(&p.model) && props::imported_model(&b, p.model).is_none() {
-                        return Err(format!("Modèle inconnu : {}", p.model).into());
+                        return Err(format!("Unknown model: {}", p.model).into());
                     }
                 }
                 println!(
-                    "{} · zone {zone} · {} objets · {} cases libres",
+                    "{} · zone {zone} · {} objects · {} open tiles",
                     plan.name,
                     plan.props.len(),
                     blocked.iter().filter(|v| !**v).count()
@@ -2198,7 +2309,7 @@ fn run() -> Result<()> {
                                 &atlas,
                                 plan,
                             )
-                            .map_err(|e| format!("Zone {zone}, bloc {} : {e}", plan.chunks[i]))?;
+                            .map_err(|e| format!("Zone {zone}, block {}: {e}", plan.chunks[i]))?;
                         }
                     }
                 }
@@ -2225,7 +2336,7 @@ fn run() -> Result<()> {
                     if source.join("new-game.txt").is_file() {
                         let start = fs::read_to_string(source.join("new-game.txt"))?;
                         if !plans.contains_key(&start.trim().parse::<usize>()?) {
-                            return Err("Zone de départ absente des plans".into());
+                            return Err("Starting zone missing from plans".into());
                         }
                     }
                     for name in [
@@ -2244,7 +2355,7 @@ fn run() -> Result<()> {
                         save(&dir.join("kanto.png"), &loaded.serve("kanto")?.bytes)?;
                     }
                 }
-                println!("Projet Kenon : {}/mod", dir.display());
+                println!("Kenon project: {}/mod", dir.display());
             }
         }
         _ => return Err(HELP.into()),
@@ -2253,7 +2364,7 @@ fn run() -> Result<()> {
 }
 fn main() {
     if let Err(err) = run() {
-        eprintln!("kenon-map : {err}");
+        eprintln!("kenon-map: {err}");
         std::process::exit(1)
     }
 }
@@ -2289,7 +2400,7 @@ mod tests {
 
     #[test]
     fn fuchsia_maze_keeps_its_floor_and_openings() {
-        let source = include_str!("../../../../../maps/plans/parmanie-arene.json");
+        let source = include_str!("../../../../../maps/plans/fuchsia-gym.json");
         let mut plan: Plan = serde_json::from_str(source).unwrap();
         plan.expand_room().unwrap();
         let blocked = plan.validate().unwrap();
@@ -2337,7 +2448,7 @@ mod tests {
 
     #[test]
     fn celadon_floor_regions_preserve_collisions() {
-        let source = include_str!("../../../../../maps/plans/celadopole-arene.json");
+        let source = include_str!("../../../../../maps/plans/celadon-gym.json");
         let mut plan: Plan = serde_json::from_str(source).unwrap();
         plan.expand_room().unwrap();
         let blocked = plan.validate().unwrap();
@@ -2372,7 +2483,7 @@ mod tests {
 
     #[test]
     fn cerulean_pool_leaves_a_walkable_loop() {
-        let source = include_str!("../../../../../maps/plans/azuria-arene.json");
+        let source = include_str!("../../../../../maps/plans/cerulean-gym.json");
         let mut plan: Plan = serde_json::from_str(source).unwrap();
         plan.expand_room().unwrap();
         let blocked = plan.validate().unwrap();
@@ -2389,11 +2500,56 @@ mod tests {
     }
 
     #[test]
+    fn room_decor_needs_support_and_an_accessible_tile() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        for name in [
+            "viridian-school",
+            "saffron-copycat-upper-floor",
+            "saffron-house-east",
+            "lavender-rest-house",
+            "pokemon-mansion-736",
+            "pokemon-mansion-737",
+            "pokemon-mansion-738",
+            "celadon-store-6",
+        ] {
+            let path = root.join(format!("{name}.json"));
+            let mut plan: Plan = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            plan.expand_room().unwrap();
+            let blocked = plan.validate().unwrap();
+            let decor = &plan.room.as_ref().unwrap().decor;
+            assert!(!decor.is_empty());
+            for item in decor {
+                let [x, z] = item.at;
+                assert!(!blocked[(z + 1) * plan.width() + x], "{name} at {x},{z}");
+            }
+            plan.rows.clear();
+            plan.room.as_mut().unwrap().decor[0].at = [0, 0];
+            assert!(plan.expand_room().is_err());
+        }
+    }
+
+    #[test]
+    fn binoculars_block_only_the_stand_and_leave_room_to_look() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        for route in [11, 12, 15, 16, 18] {
+            let path = root.join(format!("route-{route}-gate-upper-floor.json"));
+            let mut plan: Plan = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            plan.expand_room().unwrap();
+            let blocked = plan.validate().unwrap();
+            let stands = &plan.room.as_ref().unwrap().binoculars;
+            assert_eq!(stands.len(), 2);
+            for &[x, z] in stands {
+                assert!(blocked[z * plan.width() + x]);
+                assert!(!blocked[(z + 1) * plan.width() + x]);
+            }
+        }
+    }
+
+    #[test]
     fn gym_arrows_lead_to_clear_stop_panels() {
-        let mut plan: Plan = serde_json::from_str(include_str!(
-            "../../../../../maps/plans/jadielle-arene.json"
-        ))
-        .unwrap();
+        let mut plan: Plan =
+            serde_json::from_str(include_str!("../../../../../maps/plans/viridian-gym.json"))
+                .unwrap();
         plan.expand_room().unwrap();
         let blocked = plan.validate().unwrap();
         let panels = &plan.room.as_ref().unwrap().panels;
@@ -2428,10 +2584,9 @@ mod tests {
 
     #[test]
     fn gym_north_corridor_requires_a_panel_on_both_sides() {
-        let mut plan: Plan = serde_json::from_str(include_str!(
-            "../../../../../maps/plans/jadielle-arene.json"
-        ))
-        .unwrap();
+        let mut plan: Plan =
+            serde_json::from_str(include_str!("../../../../../maps/plans/viridian-gym.json"))
+                .unwrap();
         plan.expand_room().unwrap();
         let mut blocked = plan.validate().unwrap();
         // The entire northern wall must block walking, independently of panels.
@@ -2457,7 +2612,7 @@ mod tests {
 
     #[test]
     fn legacy_league_sheet_is_distinct_from_seafoam_ice() {
-        let room = include_str!("../../../../../maps/plans/conseil-lorelei.json");
+        let room = include_str!("../../../../../maps/plans/elite-four-lorelei.json");
         let mut old: Plan = serde_json::from_str(&room.replace("km_lg_ice", "km_ice")).unwrap();
         let mut current: Plan = serde_json::from_str(room).unwrap();
         old.expand_room().unwrap();
@@ -2485,10 +2640,9 @@ mod tests {
 
     #[test]
     fn gym_walls_join_and_leave_the_west_passage_open() {
-        let mut plan: Plan = serde_json::from_str(include_str!(
-            "../../../../../maps/plans/jadielle-arene.json"
-        ))
-        .unwrap();
+        let mut plan: Plan =
+            serde_json::from_str(include_str!("../../../../../maps/plans/viridian-gym.json"))
+                .unwrap();
         plan.expand_room().unwrap();
         let blocked = plan.validate().unwrap();
         for z in 12..=13 {
@@ -2804,7 +2958,7 @@ mod tests {
         .enumerate()
         {
             let at = 10 + 5 * i;
-            // Route 22 fills the block immediately west of Jadielle.
+            // Route 22 fills the block immediately west of Viridian City.
             let west = if owner == 434 {
                 (1470, 748)
             } else {
@@ -3039,7 +3193,7 @@ mod tests {
         );
         let start = fs::read_to_string(data.join("new-game.txt")).unwrap();
         let zone = start.trim().parse::<usize>().unwrap();
-        assert_eq!(plans[&zone].name, "Chambre du joueur");
+        assert_eq!(plans[&zone].name, "Player's Bedroom");
         let flyover = fs::read_to_string(data.join("new-game-flyover.txt")).unwrap();
         let fields: Vec<i32> = flyover
             .split_whitespace()
@@ -3049,7 +3203,7 @@ mod tests {
         assert_eq!(fields[0], zone as i32);
         let exterior = fields[1] as usize;
         let village = &plans[&exterior];
-        assert_eq!(village.name, "Bourg Palette");
+        assert_eq!(village.name, "Pallet Town");
         let [x, z] = village.spawn.map(|n| n as i32);
         assert_eq!(
             village.rows[(z + fields[3]) as usize][(x + fields[2]) as usize].terrain(),
@@ -3152,7 +3306,7 @@ mod tests {
     #[test]
     fn example_and_overlapping_props() {
         let mut plan: Plan =
-            serde_json::from_str(include_str!("../../../../../maps/plans/bourg-palette.json"))
+            serde_json::from_str(include_str!("../../../../../maps/plans/pallet-town.json"))
                 .unwrap();
         assert!(plan.validate().is_ok());
         plan.props[1].at = plan.props[0].at;

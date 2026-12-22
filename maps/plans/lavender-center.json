@@ -1,0 +1,12 @@
+{
+  "zone": 497,
+  "chunks": [489],
+  "name": "Lavender Town Pokémon Center",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "warps": [
+    {"at": [6, 19], "width": 3, "kind": "exit", "to": [496, 0]},
+    {"at": [12, 6], "kind": "stairs_north", "to": [802, 0], "width": 2}
+  ],
+  "props": []
+}

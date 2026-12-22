@@ -35,6 +35,7 @@
 #include <time.h>
 
 #include "battle_view.h"
+#include "bw_safari.h"
 #if defined(__vita__)
 #include <malloc.h>
 #endif
@@ -192,7 +193,7 @@ static BvFrame g_frame;
 static void camera_clearance(G3dBackdrop *out);
 
 /*
- * Where each Pokemon was drawn (bw_battle_view_mon_box): the frame's
+ * Where each battle sprite was drawn (bw_battle_view_mon_box): the frame's
  * polygons that carry a sprite's own texture and palette (its shadow has
  * the shadow palette), their extent in the 3D picture.  The sprites are
  * listed at the field draw (capture) and measured when the snapshot is
@@ -203,10 +204,12 @@ typedef struct BvSprite {
     uint32_t pos, tex, pltt;
 } BvSprite;
 
-static BvSprite g_sprites[8];
+/* MCSS positions 0..7 and the near trainer, used for Safari throws. */
+#define TRACKED_SPRITES 9u
+static BvSprite g_sprites[TRACKED_SPRITES];
 static uint32_t g_n_sprites;
-static float g_box[8][4];
-static uint32_t g_box_frame[8];
+static float g_box[TRACKED_SPRITES][4];
+static uint32_t g_box_frame[TRACKED_SPRITES];
 static int g_cam_on;                /* the battle camera is known (G3D_CAMERA_Reset) */
 static float g_cam_game[2][3], g_cam_drawn[2][3];
 /* The map is shown from the battle's intro on: g_show 0 until the game's camera first leaves its place of rest (the
@@ -278,7 +281,8 @@ extern uint8_t GAME_DATA_GetWeatherId(const void *gameData) __attribute__((weak)
  * Original: before this check that renderer showed the battle on black. */
 static int real_map(void)
 {
-    return eidos_ui_active()
+    /* Tight stairwells hide the opponent behind the field geometry. */
+    return !bw_encounter.ghost && eidos_ui_active()
            && eidos_settings_get(EIDOS_OPT_BATTLE_BACKDROP) == 0
            && g3d_hw_gpu_draws(G3D_SNAP_BACKDROP);
 }
@@ -425,7 +429,7 @@ static void snapshot_hook(const G3dSnapshot *s)
 
 int bw_battle_view_mon_box(int pos, float box[4])
 {
-    if (pos < 0 || pos > 7 || !bw_battle_view_active() ||
+    if ((uint32_t)pos >= TRACKED_SPRITES || !bw_battle_view_active() ||
         bw_input_frame_number() - g_box_frame[pos] > 4u) {
         return 0;
     }
@@ -2214,7 +2218,7 @@ static void capture(uintptr_t eff, int warp)
             g_frame.poke[g_frame.n_poke][3] = pos <= 7u ? 12.0f : 18.0f;
             g_frame.key[g_frame.n_poke][0] = rd32(mc, MCSSW_TEX);
             g_frame.key[g_frame.n_poke][1] = rd32(mc, MCSSW_PLTT);
-            if (pos <= 7u && g_n_sprites < 8u) {
+            if (pos < TRACKED_SPRITES && g_n_sprites < TRACKED_SPRITES) {
                 g_sprites[g_n_sprites].pos = pos;
                 g_sprites[g_n_sprites].tex = rd32(mc, MCSSW_TEX);
                 g_sprites[g_n_sprites].pltt = rd32(mc, MCSSW_PLTT);

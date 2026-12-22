@@ -66,7 +66,30 @@ actors.place {id = "towerHealer", zone = FIFTH, x = 15, z = 11, sprite = MEDIUM,
 local function purified(x, z)
     return (x == 13 or x == 14) and (z == 12 or z == 13)
 end
-local inside = false
+-- A white memorial flame for the first healing on each visit to 5F.
+local function candle()
+    local palette = {
+        ["."] = "\0\0\0\0", k = "\55\38\91\255", v = "\136\103\202\255",
+        b = "\109\214\243\255", w = "\255\255\245\255",
+        g = "\245\169\63\255", y = "\255\229\134\255",
+    }
+    local rows = {
+        "...........v........", "..........vbv.......", "....y....vwbv.......",
+        "...ywy..vbwbv.......", "....y..vbwwwbv......", ".......vbwwwbv..y...",
+        ".......vbwwwbv.ywy..", "........vbybv...y...", ".........vkv........",
+        "......kkkkkkkk......", ".....kwwwwwwwvk.....", ".....kwywwwyvvk.....",
+        ".....kwwywvyvvk.....", ".....kwwywvvgvk.....", ".....kwwwwvvvvk.....",
+        "....kkwwwwvvvvkk....", "...kyyyyyyyyyyggk...", "....kggggggggggk....",
+        ".....kkkkkkkkkk.....",
+    }
+    local bytes = {}
+    for i, row in ipairs(rows) do
+        local line = row:gsub(".", function(c) return palette[c]:rep(3) end)
+        bytes[i] = line:rep(3)
+    end
+    return {width = #rows[1] * 3, height = #rows * 3, rgba = table.concat(bytes)}
+end
+local inside, lit = false, false
 local shrine = Q.map(FIFTH)
 groundItem(FIFTH, "towerHiddenElixir", 8, 15, 40, "an Elixir tucked behind the headstone",
     {hidden = true, title = "Elixir", full = "Your Bag is full!"})
@@ -74,6 +97,7 @@ groundItem(FIFTH, "towerHiddenElixir", 8, 15, 40, "an Elixir tucked behind the h
 shrine:onEnter(function()
     local pos = G.GetPlayer().position
     inside = pos and purified(pos.x, pos.z) or false
+    lit = inside
 end)
 shrine:onStep(function(e)
     local wasInside = inside
@@ -81,7 +105,11 @@ shrine:onStep(function(e)
     if inside and not wasInside then
         Q.run("tower-shrine", function()
             Q.player:heal()
-            Q.say("Your Pokémon recovered their strength on the purified ground!")
+            if not lit then
+                lit = true
+                Q.reward(candle(), "Purified Ground", "Pokémon Tower 5F", 1300) -- SEQ_ME_ASA
+            end
+            Q.say("The warm glow of the candles restored your Pokémon's strength!")
         end)
     end
 end)

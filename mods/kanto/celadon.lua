@@ -1,3 +1,4 @@
+local partnerReward = require("partner_reward")
 local Q, G = Mod.Quest(), Mod.Game
 local state, player = Q.data, Q.player
 local actors, items = require("actors"), require("items")
@@ -31,6 +32,7 @@ actors.place {zone = 591, id = "celadon-eevee", x = 5, z = 6, dir = 1, sprite = 
         end
         state.gotEevee = true
         actor:Despawn()
+        partnerReward(133, "Eevee", 25)
         Q.say(destination == "box" and "Eevee was sent to your PC!" or "Eevee joined your team!")
     end}
 
@@ -50,12 +52,15 @@ local drinks = {
     {item = 32, label = "Lemonade", price = 350, tm = items.tm49, number = "TM49", move = "Tri Attack"},
 }
 for i, drink in ipairs(drinks) do
-    roof:onInteract(11 + i, 5, function()
+    local function buy()
         local index, reason = Q.shop(drink.label .. " costs " .. drink.price .. ". Buy one?", {drink})
         if index then Q.say("You took the " .. drink.label .. " from the tray.")
         elseif reason == "funds" then Q.say("You don't have enough money.")
         elseif reason ~= "cancelled" then Q.say("The machine returned your money.") end
-    end)
+    end
+    local left = 9 + (i - 1) * 2
+    roof:onInteract(left, 5, buy)
+    roof:onInteract(left + 1, 5, buy)
 end
 
 actors.place {zone = 577, id = "celadon-thirsty", x = 10, z = 8, dir = 1, sprite = 15,

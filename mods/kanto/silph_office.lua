@@ -1,3 +1,4 @@
+local partnerReward = require("partner_reward")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
 local fight, silph, items = require("pewter_npcs"), require("silph"), require("items")
@@ -60,6 +61,7 @@ actors.onTalk(seventh:npc(0), function()
     local destination = G.GivePokemon(131, 15)
     if not destination then Q.say("Make some room first. Lapras can wait here with me.") return end
     state.gotLapras = true
+    partnerReward(131, "Lapras", 15)
     Q.say(destination == "box" and "Lapras was sent to your PC!" or "Lapras joined your team!")
 end)
 

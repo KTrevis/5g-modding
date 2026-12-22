@@ -1,104 +1,102 @@
 ---
 name: kenon-maps
-description: Reproduire et corriger des cartes extérieures et intérieures avec kenon-map, relier des zones dans Kenon et Eidos ou fournir des captures et comparaisons avant/après, même sans modification de carte. Utiliser aussi pour explorer PokéMaps hors ligne avec pokemaps-cli, inventorier les intérieurs et poursuivre une région existante à partir de plans fournis.
+description: Recreate or fix indoor and outdoor maps with kenon-map, connect zones in Kenon and Eidos, or provide screenshots and before-and-after comparisons, including requests that require no edits. Use pokemaps-cli to explore the offline atlas, inventory interiors and extend an existing region from supplied plans.
 ---
 
-# Reproduire et relier des cartes Kenon
+# Recreate and connect Kenon maps
 
-**Préserve le tracé validé.** Pour raccorder deux cartes, ajuste d’abord la carte en cours de création. Garde les distances, les obstacles et les passages de la carte de référence. Une allée trop longue ne justifie pas de déplacer une clôture ni d’inventer une clairière.
+**Preserve the approved layout.** When connecting two maps, adjust the new map first. Keep distances, obstacles and passages on the reference map. A long path does not justify moving a fence or inventing a clearing.
 
-Travaille depuis la racine du dépôt. Les [plans](../../../maps/plans) alimentent un seul [projet Kenon](../../../mods/kanto). Consulte le [format des plans](../../../maps/README.md) et relève les modifications locales avant de commencer. Les retouches faites dans Kenon ne remontent pas automatiquement dans les plans.
+Work from the repository root. The [plans](../../../maps/plans) feed a single [Kenon project](../../../mods/kanto). Read the [plan format](../../../maps/README.md) and inspect local changes first. Kenon edits do not automatically update the plans.
 
-## Fidélité à la référence en extérieur et en intérieur
+## Match the indoor and outdoor references
 
-1. **Inventorie les éléments avant de dessiner.** Pour chaque zone et chaque étage, relève les sols, bâtiments, meubles, arbres, clôtures, murets et autres obstacles. Note leur position, leurs dimensions, leur orientation, leurs raccords et leurs ouvertures.
-2. **Conserve la nature de chaque élément.** Une collision équivalente ne suffit pas. Par exemple, ne remplace pas un muret continu par une rangée de rochers.
-3. **Adapte les outils à la carte.** Cherche une ressource adaptée dans le catalogue. Si elle manque, étends le [générateur de maillage](../../../kenon/core/src/bin/kenon-map/mesh.rs) ou le format du plan selon le besoin. Ajoute un test du comportement introduit. Les limites du catalogue ou du compilateur ne justifient pas de modifier la référence.
-4. **Bloque la validation tant qu’un écart corrigeable subsiste.** Vérifie chaque élément de l’inventaire sur le rendu compilé et applique le cycle de correction de la section 5. Si un obstacle technique persiste, signale-le et laisse la zone en cours.
+1. Inventory floors, buildings, furniture, trees, fences, low walls and other obstacles on each map and floor. Record positions, dimensions, orientation, joins and openings before drawing.
+2. Preserve each element's type. A row of rocks cannot replace a continuous wall even if collisions match.
+3. Look for an appropriate asset in the catalog. If none exists, extend the [mesh generator](../../../kenon/core/src/bin/kenon-map/mesh.rs) or plan format as needed. Test the new behavior. Keep the reference layout despite catalog or compiler limitations.
+4. Check every inventory entry against the compiled render. Repeat the correction cycle in section 5 until all fixable differences are resolved. Report persistent technical blockers and leave the zone marked in progress.
 
-Obtiens l’accord explicite de l’utilisateur avant tout écart volontaire, sauf si une convention déjà documentée le prévoit. La boutique intégrée au Centre Pokémon en est un exemple.
+Get explicit user approval for intentional deviations unless a documented convention already covers them, such as integrating shops into Pokémon Centers.
 
-## Montagnes, falaises et plateaux
+## Mountains, cliffs and plateaus
 
-- **Compte les étages avant de dessiner.** Sur la référence, suis chaque pied de paroi et chaque crête. Relève les paliers, leur largeur, les décrochements et les endroits où deux niveaux se rejoignent. Distingue les éperons bas des massifs à plusieurs étages. Sur la Route 3, par exemple, une bande de roche sépare deux parois au nord du chemin de sable.
-- **Modélise chaque étage à sa propre hauteur.** Dans les plans Kenon, utilise `cliff` pour le premier étage et `upper_cliff` pour le second. Garde le retrait horizontal du niveau supérieur pour que le palier reste visible. Une texture rocheuse, des angles arrondis ou de petites variations de hauteur sur un seul plateau ne reproduisent pas une succession de falaises. Si le format ne permet pas de décrire le relief observé, étends le plan et le maillage, puis ajoute un test.
-- **Vérifie le relief en jeu depuis le chemin.** Compare le nombre de parois et la silhouette à la référence. Vérifie les raccords entre blocs, la visibilité du joueur au pied des falaises et les passages entre les éperons. La vue de dessus permet de vérifier les emprises, mais elle ne suffit pas pour valider les hauteurs.
+- Trace the base and crest of every wall. Count levels, measure shelf widths and record offsets and junctions. Distinguish low spurs from multi-level formations. On Route 3 a rocky shelf separates two cliffs north of the sandy path.
+- Model each level at its own height. Use `cliff` for the first level and `upper_cliff` for the second. Set the upper level back horizontally to keep the shelf visible. Textures, rounded corners and minor height variations on a single plateau cannot reproduce successive cliffs. Extend the plan and mesh and add a test if necessary.
+- Check the silhouette and number of walls from the path in the game. Check block boundaries, player visibility at cliff bases and passages between spurs. Use the overhead view for footprints. Verify heights from the ground.
 
-## Explorer une région et reprendre le travail
+## Explore or resume a region
 
-- Compare [les zones publiées](../../../maps/zones.json) aux plans et aux fichiers modifiés. Relève les identifiants réservés, les raccords et la dernière limite jouable. Utilise `kenon-map` pour les plans et la compilation. Le [CLI de consultation](../../../pokemaps/README.md) lit uniquement l’atlas.
-- Lance `./pokemaps-cli regions`, puis `./pokemaps-cli info REGION`. Distingue les éditions d’une même région. Pour une vue générale, utilise `./pokemaps-cli screenshot REGION --overview`. Lis le JSON et ouvre le PNG du champ `image` avec l’outil de vision. Sur chaque axe, multiplie la position dans l’aperçu par la dimension native divisée par la dimension de l’aperçu.
-- Consulte une zone avec `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1 --grid PAS --with-interiors`. Les limites droite et basse sont exclues. Ouvre aussi `grid` et les images de `interiors[].levels[]` si nécessaire. Pour un étage précis, utilise `./pokemaps-cli screenshot REGION --interior LIEU --floor ETAGE`. Les repères peuvent regrouper plusieurs bâtiments. Vérifie les portes sur le plan avant de déduire une connexion. Une liste vide ne prouve pas l’absence de bâtiments.
-- Pour concevoir une zone originale, relève les fonctions des lieux et les contraintes de circulation. Pour adapter un plan fourni par l’utilisateur, travaille depuis son image source. Ne déduis pas les cases du jeu de `tile_px`, qui mesure les fichiers de l’atlas. Établis le pas et l’origine sur les deux axes avant de convertir les pixels en cases X/Z.
-- Pour une tâche régionale, garde un relevé de progression sous `build-atlas/` avec les rectangles consultés, les zones du projet, les repères communs, les raccords à tester et les parties restantes. Choisis ensuite une zone adjacente. Prévois une bande commune pour contrôler les raccords. Après chaque compilation, distingue les zones observées, compilées et parcourues en jeu. Les aperçus d’intérieur ne créent ni salles jouables ni téléportations.
+- Compare [published zones](../../../maps/zones.json) with plans and local changes. Record reserved IDs, connections and the current playable boundary. Use `kenon-map` for plans and compilation. The [atlas CLI](../../../pokemaps/README.md) is read-only.
+- Run `./pokemaps-cli regions`, then `./pokemaps-cli info REGION`. Check the edition. For an overview, run `./pokemaps-cli screenshot REGION --overview`. Read the JSON and open the PNG specified by `image`. On each axis multiply the preview coordinate by the native dimension divided by the preview dimension.
+- Run `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1 --grid STEP --with-interiors`. Right and bottom bounds are exclusive. Inspect `grid` and `interiors[].levels[]` as needed. Use `./pokemaps-cli screenshot REGION --interior PLACE --floor FLOOR` for a specific floor. Markers may group buildings. Verify doors on the map before inferring connections. An empty list does not rule out buildings.
+- For an original zone, record each location's purpose and movement constraints. For a supplied plan, work from its source image. Atlas `tile_px` describes file tiles. Determine spacing and origin on both axes before converting pixels to X/Z game tiles.
+- For regional work, track inspected rectangles, project zones, shared landmarks, untested connections and remaining areas under `build-atlas/`. Choose an adjacent zone and include an overlapping strip for comparison. Record which zones you inspected, compiled and walked after each build. Interior previews do not create playable rooms or warps.
 
-## Centres Pokémon et boutiques
+## Pokémon Centers and shops
 
-- Dans chaque ville, applique la convention de la 5G. Réunis les soins et la boutique dans le Centre Pokémon. Si la référence montre une boutique indépendante, conserve son emplacement et remplace-la par une maison habitable avec sa propre porte et son intérieur. Garde cette adaptation lors des comparaisons.
-- Reprends le [Centre de Jadielle](../../../maps/plans/jadielle-centre.json) avec `pokemon_center: true`, le bloc partagé 489 et la sortie de trois cases en [6, 19]. Attribue une zone propre à la ville et adapte la destination de retour. Vérifie les deux comptoirs, la sortie et le retour devant le bon bâtiment. Ne modifie jamais la zone d’origine.
+- Follow Gen V conventions in every town. Combine healing and shopping in the Pokémon Center. Replace any standalone shop at its original location with an accessible house with its own door and interior. Account for this convention during comparisons.
+- Use the [Viridian Center](../../../maps/plans/viridian-center.json) as a template with `pokemon_center: true`, shared block 489 and a three-tile exit at [6, 19]. Assign a separate zone for the town and adjust the return destination. Check both counters and confirm the exit returns to the correct building. Preserve the original zone.
 
-## 1. Retrouver la grille de la capture
+## 1. Recover the screenshot grid
 
-- Délimite la zone visible. Repère les sorties et les éléments coupés par le cadre. Distingue la limite jouable de la marge nécessaire pour remplir un bloc.
-- Estime le pas de la grille sur plusieurs répétitions. Un arbre occupe 2 × 2 cases. Si quatre intervalles entre troncs couvrent 200 pixels, une case vaut environ 25 pixels. Vérifie avec les poteaux de clôture et la largeur d’un sentier. Mesure X et Z séparément si l’image est étirée.
-- Choisis un repère fixe, par exemple le centre de la sortie sud. Compte les cases depuis ce repère. X augmente vers la droite et Z vers le bas. La première case est (0, 0). En perspective, utilise le pied des objets et recoupe les mesures à plusieurs profondeurs.
-- Note les coordonnées des sorties, virages, ouvertures de clôtures, extrémités de rebords, façades et berges. Relève aussi les espaces libres entre eux. Signale les portions masquées que tu dois déduire.
+- Identify exits, cropped elements, playable limits and padding needed to fill a block.
+- Estimate grid spacing over several repetitions. A tree covers 2 × 2 tiles. Four trunk intervals spanning 200 pixels imply about 25 pixels per tile.
+- Count from a fixed landmark such as the center of the south exit. The first tile is (0, 0). X increases rightward and Z increases downward. In perspective, use object bases and cross-check at different depths.
+- Record exits, turns, fence openings, ledge ends, facades, banks and the gaps between them. Flag inferred areas hidden in the reference.
 
-## 2. Construire le plan
+## 2. Build the plan
 
-- Pour une nouvelle zone, lance `./kenon-map new maps/plans/village.json` avec le nom voulu. Pour une zone existante, conserve ses identifiants `zone` et `chunks`.
-- Construis `rows` avec des blocs de 32 × 32 cases. Liste les identifiants libres dans `chunks` de gauche à droite, puis du nord au sud. Chaque ligne de `north_approach` doit avoir la largeur de la carte nord. Garde l’échelle de la capture et place le surplus hors de la zone jouable.
-- Trace les passages et leurs largeurs avec `grass`, `path` et `water`. Garde les bordures automatiques aux virages et aux jonctions entre blocs.
-- Consulte le catalogue local dans `build-kenon-assets/`. S’il manque, lance `./kenon-map assets build-kenon-assets`. Si la ROM change, génère un autre dossier neuf avec le même `DATA` que pour la compilation. Garde les exports hors de Git.
-- Ouvre les planches `textures/sols-1.png`, `textures/vegetation-1.png`, `models/grands-1.png`, etc. Les pages regroupent 100 aperçus au maximum. Cherche aussi dans les autres catégories si nécessaire. Pour chaque numéro N, lis l’entrée N du fichier `index.json` du même dossier et examine `N.png` à sa taille d’origine. Copie son champ `id` dans le plan. Le numéro de vignette sert uniquement à consulter l’index.
-- Pour rechercher par lieu, repère les lots `packs` dans `zones.json` et compare-les aux `sources[].pack` des entrées. Le fichier `index.html` permet aussi de filtrer par zone, catégorie, nom ou lot. Une zone donne accès à un lot entier, même si certaines ressources ne sont jamais posées sur sa carte.
-- Compare le motif, l’échelle et la transparence à la capture. Utilise `"km086_087"` pour une case libre ou `{"terrain":"blocked","texture":"km086_087"}` pour conserver une collision. L’ID global fixe la variante choisie toute l’année. Préfère un nom de `./kenon-map textures` si la texture doit suivre les saisons. Contrôle les jonctions et l’herbe visible par transparence.
-- Pose un seul `tree` en haut à gauche de chaque carré de 2 × 2 cases. Laisse les trois autres cases en `grass`.
-- Utilise `fence`, `tall_grass` et `flowers` pour les clôtures, les hautes herbes et les fleurs. Les rebords `ledge` et `path_ledge` autorisent un saut vers le sud sans élever le terrain. Réserve `blocked` aux obstacles invisibles.
-- Pour un angle de rebord, termine la colonne de `west_ledge` ou `east_ledge` juste au-dessus de la première ou de la dernière case du rebord horizontal. Vérifie en jeu que le quart de cercle joint les deux segments sans trou et que le saut reste à sens unique.
-- Choisis un modèle dans `models/index.json`. Écris son identifiant **numérique** dans `props[].model`, par exemple `41248` pour le café. Lis `size` dans l’ordre largeur, profondeur, hauteur en cases. Les anciens numéros de `./kenon-map catalog` restent valables pour le lot de base. Pour chaque objet, distingue le centre `at` de la collision `bounds` au format `[x, z, largeur, profondeur]`. Vérifie les débords du toit en 3D. Place `spawn` sur une case libre reliée aux sorties.
-- Compare un rendu de dessus à la capture. Aligne les mêmes repères, puis compare les écarts en cases. Si tout est décalé, corrige l’origine. Si l’écart augmente avec la distance, revois le pas de grille. Si les cases sont correctes mais que la texture casse, inspecte [le maillage](../../../kenon/core/src/bin/kenon-map/mesh.rs).
+- Run `./kenon-map new maps/plans/village.json` with the desired name for a new zone. Keep existing `zone` and `chunks` IDs.
+- Build `rows` in 32 × 32 blocks. List free IDs in `chunks` from left to right, then north to south. Each `north_approach` row must span the northern map. Keep the screenshot scale and put padding outside the playable area.
+- Trace passages at their original widths with `grass`, `path` and `water`. Retain automatic borders at turns and block boundaries.
+- Open `build-kenon-assets/`. If missing, run `./kenon-map assets build-kenon-assets`. For a different ROM, generate a fresh directory using the same `DATA` as compilation. Keep exports out of Git.
+- Inspect sheets such as `textures/ground-1.png`, `textures/vegetation-1.png` and `models/large-1.png`. Each page holds up to 100 previews. Check other categories as needed. For thumbnail N, look up entry N in the adjacent `index.json` and view `N.png` at native size. Copy the entry's `id` into the plan. Thumbnail numbers are for lookup only.
+- Match `packs` in `zones.json` to `sources[].pack` to search by location. Filter `index.html` by zone, category, name or pack. A zone exposes the entire pack, including unused assets.
+- Match pattern, scale and transparency. Use `"km086_087"` for open ground or `{"terrain":"blocked","texture":"km086_087"}` to keep collision. A global ID selects one variant year-round. For seasonal textures use names from `./kenon-map textures`. Check joins and grass showing through transparent areas.
+- Put one `tree` in the upper left of each 2 × 2 square. Leave the other three tiles as `grass`.
+- Use `fence`, `tall_grass` and `flowers`. Both `ledge` and `path_ledge` allow southward jumps without raising terrain. Reserve `blocked` for invisible obstacles.
+- End a column of `west_ledge` or `east_ledge` directly above the first or last horizontal ledge tile. Check the quarter-circle join for gaps and test one-way jumping in the game.
+- Copy the numeric model ID from `models/index.json` into `props[].model`, such as `41248` for the café. Read `size` as width, depth and height in tiles. Legacy IDs from `./kenon-map catalog` remain valid for the base pack. Distinguish the center `at` from collision `bounds` in `[x, z, width, depth]` format. Check roof overhangs in 3D. Put `spawn` on an open tile connected to the exits.
+- Align landmarks in the overhead render and screenshot. Measure differences in tiles. Correct the origin for a uniform shift or grid spacing for a growing offset. Inspect the [mesh](../../../kenon/core/src/bin/kenon-map/mesh.rs) if positions match but textures break.
 
-## 3. Raccorder deux zones sans transition
+## 3. Connect zones seamlessly
 
-1. Choisis la carte qui doit rester fixe. Sur les deux bords, relève les colonnes praticables, la largeur du passage et la position des troncs. Mesure la longueur de l’allée entre deux repères visibles, par exemple le carrefour et les premières hautes herbes.
-2. Dans le plan du sud, renseigne `north` avec le numéro de la zone du nord. Si le plan du sud est déjà relié à une autre zone, indique plutôt `south` dans le plan du nord. Pour une liaison est-ouest, indique `west` dans le plan de l’est et aligne les bords sud. Une seule déclaration suffit pour les deux sens. Le [compilateur](../../../kenon/core/src/bin/kenon-map/main.rs) construit une matrice commune en mode 1. Le moteur change de zone à pied, sans téléportation.
-3. Aligne les colonnes libres de la dernière ligne nord et de la première ligne sud. Le CLI aligne les bords est et exige au moins une colonne commune. Vérifie toute la largeur prévue et les cases suivantes. Une ouverture peut déboucher sur un mur ou un saut à sens unique.
-4. Si nécessaire, décale ensemble le terrain, les objets, leurs collisions et le départ de la carte ajustable. Pour chaque objet, applique le même déplacement à `at` et aux deux premières valeurs de `bounds`. Vérifie les limites du bloc.
-5. Pour absorber une marge inutilisée au sud de la carte nord, ajoute `north_approach` dans le plan du sud. Ses N lignes remplacent à la compilation les N dernières lignes du nord. Elles restent dans le bloc nord en jeu. La marge initiale doit être entièrement bloquée, composée de `tree`, `grass` ou `blocked` sans texture explicite, sans objet ni arbre à cheval sur la coupe. Si ces conditions échouent, conserve la zone jouable et revois le placement côté sud.
-6. Compte chaque ligne de raccord une seule fois. Si tu transfères des lignes du début de `rows` vers `north_approach`, retranche leur nombre aux coordonnées Z locales restantes et complète le bas du bloc. Contrôle les deux jonctions, avant et après le raccord.
+1. Choose the fixed map. Record walkable columns, passage width and tree trunks on both edges. Measure the path between landmarks such as a junction and the first tall grass.
+2. Set `north` in the southern plan to the northern zone ID. If the south already has a connection, set `south` in the northern plan. For east–west travel set `west` in the eastern plan and align southern edges. One declaration covers both directions. The [compiler](../../../kenon/core/src/bin/kenon-map/main.rs) builds a shared mode 1 matrix for walking across zones without warps.
+3. Align open columns in the last northern row and first southern row. The CLI aligns eastern edges and requires at least one shared column. Check the full intended width and subsequent tiles for walls and one-way jumps.
+4. Move terrain, props, collisions and spawn together on the adjustable map. Apply the same offset to `at` and the first two `bounds` values. Check block limits.
+5. To absorb unused space at the bottom of the northern map, add `north_approach` to the southern plan. Its N rows replace the last N northern rows at compile time and remain in the northern block in the game. The original margin must be fully blocked and contain only `tree`, `grass` or `blocked`, without explicit textures, props or trees straddling the cut. Otherwise preserve the playable area and adjust the southern layout.
+6. Count connecting rows once. When moving rows from the start of `rows` to `north_approach`, subtract their count from remaining local Z coordinates and pad the bottom. Check both joins.
 
-Le CLI gère les chaînes nord-sud de 30 blocs maximum, emplacements vides compris. Pour un raccord est-ouest, il faut étendre le compilateur. Ne remplace pas un passage continu par un changement de carte avec fondu.
+North–south chains support up to 30 blocks including gaps. Extend the compiler for unsupported connections. Preserve continuous travel without fades.
 
-### Exemple vérifié dans ce dépôt
+### Verified example
 
-- [Bourg Palette](../../../maps/plans/bourg-palette.json), zone 428, déclare `"north": 429`. La [Route 1](../../../maps/plans/route-1.json) conserve son plan source.
-- Les huit lignes de `north_approach` occupent les lignes 56 à 63 de la Route 1. Ses 56 premières lignes restent intactes. Les arbres bordent le passage sur les colonnes 16 et 17.
-- Le décalage du village de deux cases vers l’est aligne le passage entre les maisons. L’allée mesure 10 cases au lieu de 18. Ces valeurs sont propres à ce raccord.
+- [Pallet Town](../../../maps/plans/pallet-town.json), zone 428, declares `"north": 429`. Keep the [Route 1](../../../maps/plans/route-1.json) source plan intact.
+- Eight `north_approach` rows occupy Route 1 rows 56–63. The first 56 rows stay intact. Trees flank the passage in columns 16 and 17.
+- Moving the village two tiles east aligns the passage between the houses. The path is 10 tiles long instead of 18. These values apply to this connection only.
 
-## 4. Vérifier et publier
+## 4. Verify and publish
 
-- Lance `./kenon-map check maps/plans` sur le dossier complet. Le CLI assemble les ressources de toutes les zones d’une matrice commune. Les modèles et leurs portes reçoivent des identifiants locaux lors de la compilation. Garde les identifiants du catalogue dans les plans. En cas de dépassement, réduis les matériaux distincts du bloc ou les ressources du lot signalé. Examine les avertissements de cases inaccessibles.
-- Pour comparer avant publication, lance `./kenon-map build maps/plans build-verification` vers un dossier neuf. Consulte `map.png` et `camera.png` dans le dossier de chaque zone. Une session live active publie déjà les plans à chaque sauvegarde.
-- Lance `./kenon-map sync` pour une publication ponctuelle, `./kenon-map dev` pour ouvrir Kenon en direct ou `./kenon-map watch` si Kenon est déjà ouvert. Réutilise la surveillance existante. En cas de conflit, compare le fichier manuel et la sortie compilée avant de résoudre le conflit. Préserve le manifeste et les retouches.
-- Contrôle [zones.json](../../../maps/zones.json). Les zones reliées partagent leur matrice et gardent leurs identifiants. `origin_x` et `origin_z` convertissent les coordonnées locales en coordonnées de matrice. Une sauvegarde antérieure au déplacement peut conserver une ancienne position.
-- Lance `./play`. Marche dans les deux sens sans téléportation pendant la traversée. Vérifie le passage depuis le départ, les collisions sur chaque côté, la continuité du sol et de la caméra, puis le point actif sur la carte régionale.
-- Compare le plan protégé à son état initial et les cases compilées hors raccord. Si tu modifies le CLI, lance `cargo test --locked --manifest-path kenon/Cargo.toml -p kenon-core --bin kenon-map` et `python3 -m unittest discover -s maps`. Indique ce que tu as vérifié et ce qui reste incertain.
+- Run `./kenon-map check maps/plans` on the complete directory. The CLI combines assets for zones in a shared matrix. Models and doors receive local IDs during compilation. Keep catalog IDs in plans. If a limit is exceeded, reduce distinct materials in the block or resources in the reported pack. Review unreachable tiles.
+- Run `./kenon-map build maps/plans build-verification` in a fresh output directory to compare before publishing. Inspect each zone's `map.png` and `camera.png`. A live session already publishes each save.
+- Use `./kenon-map sync` once, `./kenon-map dev` to open live Kenon or `./kenon-map watch` when Kenon is open. Reuse an existing watcher. Compare manual and compiled files before resolving conflicts. Preserve the manifest and edits.
+- Inspect [zones.json](../../../maps/zones.json). Connected zones share a matrix and retain their IDs. Convert local coordinates with `origin_x` and `origin_z`. Older saves can retain previous positions.
+- Run `./play`. Walk both ways without teleporting. Check access from spawn, collisions on both sides, ground and camera continuity and the active regional map marker.
+- Compare the protected plan with its original and inspect compiled tiles outside the join. For CLI changes run `cargo test --locked --manifest-path kenon/Cargo.toml -p kenon-core --bin kenon-map` and `python3 -m unittest discover -s maps`. Report verified results and uncertainties.
 
-## 5. Comparer et livrer un avant/après par extérieur, intérieur et étage
+## 5. Compare every exterior, interior and floor
 
-**Applique cette section dès la livraison d’une ville et à toute demande ultérieure de captures**, même si l’utilisateur demande seulement « les screenshots de l’intérieur ». Respecte une demande explicite de ne montrer qu’une version. Pour une demande de captures seule, utilise les rendus à jour et signale les écarts sans modifier la carte.
+**Apply these steps when delivering a town and for later screenshot requests**, including interior-only requests. Honor explicit requests for one version. For screenshots alone, use current renders and report differences without editing the map.
 
-- Dresse la liste des lieux demandés à partir des plans, des portes et des escaliers. Pour une ville entière, inclus l’extérieur, chaque bâtiment accessible, chaque étage et chaque aile à entrée indépendante. Pour une demande ciblée, limite la liste au périmètre demandé.
-- Recoupe cette liste avec `--with-interiors` et vérifie chaque étage avec `--interior LIEU --floor ETAGE` si nécessaire. Si un plan réunit plusieurs salles, identifie chacune sur la comparaison ou présente des cadrages distincts. Ne déduis pas la liste des intérieurs des seuls résultats de l’atlas.
-
-- Avant de dessiner la zone, conserve une capture de la zone d’origine. Utilise l’image fournie ou `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1`. Note l’édition et les limites du cadrage. Si l’original est indisponible, signale-le.
-- Avant de publier, compare toi-même le rendu compilé à la référence, zone par zone. Vérifie les positions relatives des bâtiments, les portes, les chemins, les clôtures, la forme des berges, les arbres et les sorties. Repère les éléments ajoutés ou manquants. Vérifie à pied les détours et les boucles autour des obstacles.
-- Corrige chaque écart dans le plan ou le générateur. Conserve les adaptations approuvées et les conventions documentées. Supprime les autres ajouts sans équivalent dans la référence. Relance `check` et `build`, ouvre le nouveau rendu et recommence la comparaison après chaque correction. Une compilation réussie ne valide pas la ressemblance.
-- Répète ce cycle jusqu’à résolution des écarts corrigeables. Documente les différences restantes, leur cause et leur incidence sur les déplacements. Si la référence est ambiguë, signale l’incertitude.
-- Après la dernière modification, recompile les plans et conserve la vue de dessus `ZONE/map.png` de la zone réimplémentée. Pour une référence en perspective, ajoute une capture en jeu depuis le même point de vue.
-- Enregistre les deux PNG sous `build-atlas/<zone>/` avec des noms distincts. Garde le nord en haut, les mêmes repères et un cadrage comparable. Préserve les proportions et indique toute différence d’échelle.
-- Présente les deux images côte à côte dans la réponse, avec l’édition d’origine à gauche et la version Kenon à droite. Ajoute les liens vers les PNG en pleine résolution et relève les principaux écarts visibles.
-- Pour chaque intérieur, nomme le bâtiment et l’étage. Compare les portes, escaliers, cloisons, meubles, objets exposés et passages. Recadre les marges vides. Si le rendu de dessus masque un élément, ajoute une capture en jeu qui le montre. Si l’utilisateur demande des captures en jeu, inclus-les pour chaque lieu demandé.
-- Si la référence d’un lieu manque, affiche quand même sa vue Kenon avec la mention « Référence indisponible » et indique la source consultée. Ne substitue pas un autre bâtiment. Une adaptation documentée reste à montrer.
-- **Avant l’envoi**, pointe chaque lieu de la liste dans la réponse. Il doit avoir soit sa paire visible, soit sa vue Kenon avec le motif précis de l’absence de référence. Vérifie que les images et les liens s’ouvrent. Une seule paire extérieure, une galerie Kenon seule ou une archive ZIP seule ne remplit pas ce contrôle.
+- Inventory requested locations using plans, doors and stairs. For a whole town include the exterior, all accessible buildings, floors and independently entered wings. For a narrower request stay within scope.
+- Cross-check with `--with-interiors` and verify floors with `--interior PLACE --floor FLOOR` as needed. Label rooms sharing a plan or show separate crops. The atlas alone cannot establish the complete inventory.
+- Before drawing, save the supplied reference or use `./pokemaps-cli screenshot REGION --bounds X0,Y0,X1,Y1`. Record edition and bounds. Report missing originals.
+- Before publishing, compare each compiled render with its reference. Check relative building positions, doors, paths, fences, banks, trees and exits. Identify additions and omissions. Walk detours and loops around obstacles.
+- Correct the plan or generator. Preserve approved adaptations and documented conventions. Remove unsupported additions. Repeat `check`, `build` and visual inspection after each correction until all fixable differences are resolved. Document remaining differences, causes, movement effects and ambiguities.
+- Rebuild after the final change. Keep the overhead `ZONE/map.png` and, for perspective references, an in-game screenshot from the corresponding viewpoint.
+- Save distinct PNGs under `build-atlas/<zone>/`. Keep north up, use shared landmarks and comparable framing, preserve proportions and report scale differences.
+- Show the original on the left and Kenon on the right, side by side. Link full-resolution PNGs and identify visible differences.
+- Name each building and floor. Compare doors, stairs, partitions, furniture, exhibits and passages. Crop empty margins. Include in-game views for obscured elements and for every requested location when the user asks for in-game screenshots.
+- If a reference is missing, show the Kenon view labeled “Reference unavailable” and identify the source checked. Never substitute another building. Include documented adaptations.
+- Before sending, check every listed location for a visible pair or a Kenon view with the specific reason the reference is missing. Verify images and links. An exterior pair alone, Kenon gallery alone or ZIP alone is insufficient.

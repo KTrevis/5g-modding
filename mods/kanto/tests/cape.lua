@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/cape.lua
+-- From the repository root, run lua mods/kanto/tests/cape.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, actors, bag = {}, {}, {}, {}, {}
 local zone, saved, pos, facing, messages = 458, "", {}, 0, {}
@@ -47,7 +47,8 @@ local function spawn(spec)
     function actor:Despawn() actors[spec.id] = nil return true end
     return actor
 end
-local currentParty
+local currentParty, focused, overlay
+local sounds, transfers = {}, 0
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
@@ -66,6 +67,19 @@ Mod = {
             if dir then assert(dir == 1) pos.z = pos.z + 1 end
         end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
+        PlaySound = function(id) sounds[#sounds+1] = id end,
+        FocusCamera = function(x, z, frames)
+            assert(frames == 24)
+            if focused then assert(x == 6 and z == 8)
+            else assert(x == 9 and z == 7) transfers = transfers + 1 end
+            focused = true
+            return true
+        end,
+        FollowPlayer = function() assert(focused) focused = false end,
+        FieldOverlay = function(data)
+            assert(focused and #data <= 512*12 and #data%12 == 0)
+            overlay = data
+        end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line) messages[#messages + 1] = line return true end,
@@ -92,7 +106,10 @@ Mod = {
 }
 Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
     interact, tick = talk, update
-end, {playerIdle = yes})
+end, {playerIdle = yes, dexPage = function(id, t)
+    assert(id == ({133,136,135,134})[5-#choices])
+    return t == 16 and 1 or 0
+end})
 local Q = Mod.Quest()
 Q.state {fields = require("cape_fields")}
 require("cape")
@@ -205,11 +222,14 @@ assert(state.billStage == "machine")
 failPod = true
 pc(0)
 assert(not actors.bill and state.billStage == "machine")
+assert(transfers == 1 and not focused and overlay == "")
 failPod = false
 pc(0)
 assert(state.billStage == "human" and actors.bill.sprite == 118 and actors.bill.x == 9 and actors.bill.z == 8)
 pc(0)
 assert(messages[#messages]:find("Bill is waiting"))
+assert(transfers == 2 and not focused and overlay == "")
+assert(table.concat(sounds,",") == "1366,1366,1372,1709,1721,1372,1709,1721,1365")
 enter(469)
 enter(470)
 bag.full = true

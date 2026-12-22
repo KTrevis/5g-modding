@@ -1,7 +1,8 @@
--- Depuis la racine, lua mods/kanto/tests/vermilion.lua
+-- From the repository root, run lua mods/kanto/tests/vermilion.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 551, "", 0, 0, 0, 0
+local sounds = {}
 local tick, interact, battle, rejectBadge, camera, blocked
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -63,6 +64,7 @@ Mod = {
         FollowPlayer = function() assert(camera) camera = false end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
+        PlaySound = function(id) table.insert(sounds, id) return true end,
         ShowReward = function(id)
             if type(id) == "table" then assert(id.badge == 2) return true end
             assert(id == 351 and state.gotTM24) return true end,
@@ -165,6 +167,7 @@ bin(8,14)
 assert(state.vermilionLocks == 2 and not camera and actors["verm-marshal"].x == 9)
 reload()
 bin(2,12)
+assert(table.concat(sounds, ",") == "1365,1370,1365,1369")
 assert(state.vermilionLocks == 2 and actors["verm-marshal"].x == 9)
 outcome = 1
 talk(0)

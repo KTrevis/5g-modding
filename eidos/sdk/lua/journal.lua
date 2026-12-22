@@ -28,10 +28,10 @@ local notebook = table.concat {
 }
 
 local states = {
-    AVAILABLE = {"Disponible", "94EE18"},
-    ACTIVE = {"En cours", "00D5C5"},
-    COMPLETED = {"À remettre", "FFDE31"},
-    REWARDED = {"Terminée", "9C9C9C"},
+    AVAILABLE = {"Available", "94EE18"},
+    ACTIVE = {"In progress", "00D5C5"},
+    COMPLETED = {"Ready to turn in", "FFDE31"},
+    REWARDED = {"Completed", "9C9C9C"},
 }
 
 -- Header, then five fields per list row. Detail blocks use a style byte
@@ -39,9 +39,9 @@ local states = {
 return function(entries)
     if #entries == 0 then return "" end
     local view = {
-        "JOURNAL", "Journal de quêtes", notebook,
-        "À suivre", "Terminées",
-        "Aucune quête à suivre pour le moment.", "Aucune quête terminée pour le moment.",
+        "JOURNAL", "Quest Journal", notebook,
+        "Current", "Completed",
+        "No current quests.", "No completed quests.",
     }
     local function clean(text) return (text:gsub("[%z\31]", " ")) end
     for _, entry in ipairs(entries) do
@@ -52,15 +52,15 @@ return function(entries)
         end
         block("T", entry.title)
         block("D", entry.description)
-        block("H", "OBJECTIFS")
+        block("H", "OBJECTIVES")
         for _, task in ipairs(entry.objectives) do
             block("O", ("%d/%d  %s"):format(task.current, task.total, task.text))
         end
         local r = entry.reward
         if r then
             block("I", tostring(r.item or 0))
-            block("R", "RÉCOMPENSE")
-            local name = r.title or (r.kind == "pokedex" and "Pokédex" or "Objet #" .. r.item)
+            block("R", "REWARD")
+            local name = r.title or (r.kind == "pokedex" and "Pokédex" or "Item #" .. r.item)
             block("O", (r.count > 1 and r.count .. " x " or "") .. name)
         end
         view[#view + 1] = entry.status == "REWARDED" and "archive" or "current"

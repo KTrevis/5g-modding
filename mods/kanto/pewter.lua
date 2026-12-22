@@ -6,8 +6,8 @@ local city, gym = Q.map(443), Q.map(446)
 local brock, trainer = gym:npc(0), gym:npc(1)
 local BOULDER = 0
 
--- Une victoire reste acquise si le moteur refuse momentanément le badge.
--- Une nouvelle interaction reprend la remise sans relancer le combat.
+-- Keep the win if the engine temporarily rejects the badge.
+-- The next interaction retries the award without restarting the battle.
 local function awardBadge()
     local granted, received = Q.player:receiveBadge(region, BOULDER)
     if not granted then
@@ -97,7 +97,7 @@ local function guide()
             move.left(15), move.up(9), move.left(16), move.down(8), move.right(9),
         }))
     end
-    -- Contourner les clôtures au nord, puis rejoindre la porte de l'arène.
+    -- Walk around the fences to the north, then head to the Gym door.
     for _, point in ipairs({{45, 46}, {45, 36}, {29, 36}, {29, 44}, {37, 44}}) do
         if not Q.player:walkTo(point[1], point[2]) then break end
     end

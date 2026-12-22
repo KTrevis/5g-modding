@@ -61,7 +61,7 @@ impl Library {
         }
         save(&dir.join("index.json"), &serde_json::to_vec(&self.entries)?)?;
         println!(
-            "{} · {} références · {} uniques",
+            "{} · {} references · {} unique",
             dir.display(),
             self.entries.iter().map(|e| e.sources.len()).sum::<usize>(),
             self.entries.len()
@@ -74,7 +74,7 @@ fn category(name: &str) -> &'static str {
     let n = name.to_ascii_lowercase();
     for (group, words) in [
         (
-            "eau",
+            "water",
             &[
                 "mizu", "kawa", "sea_", "water", "ike0", "taki", "shore", "nami",
             ][..],
@@ -86,12 +86,12 @@ fn category(name: &str) -> &'static str {
             ],
         ),
         (
-            "sols",
+            "ground",
             &[
                 "michi", "road", "yuka", "floor", "sand", "jimen", "saba", "tile",
             ],
         ),
-        ("relief", &["gake", "iwa", "dansa", "yama", "rock", "stone"]),
+        ("terrain", &["gake", "iwa", "dansa", "yama", "rock", "stone"]),
         (
             "structures",
             &[
@@ -103,7 +103,7 @@ fn category(name: &str) -> &'static str {
             return group;
         }
     }
-    "autres"
+    "other"
 }
 
 fn ground(b: &Bridge) -> Result<Library> {
@@ -112,14 +112,14 @@ fn ground(b: &Bridge) -> Result<Library> {
         let data = b.member(Member { arc: 14, index })?;
         let blocks = g3d::find_tex0(&data);
         let [block] = blocks.as_slice() else {
-            return Err(format!("Lot de terrain {index} incompatible").into());
+            return Err(format!("Incompatible terrain pack {index}").into());
         };
-        let set = g3d::Tex0::parse(block).ok_or("TEX0 terrain invalide")?;
+        let set = g3d::Tex0::parse(block).ok_or("Invalid terrain TEX0")?;
         for (slot, t) in set.textures.iter().enumerate() {
             let id = format!("km{index:03}_{slot:03}");
             let image = set
                 .decode(slot)
-                .ok_or_else(|| format!("Texture illisible {id}"))?;
+                .ok_or_else(|| format!("Cannot read texture {id}"))?;
             lib.insert(
                 pixels(&image),
                 json!({"pack":format!("g{index}"),"id":id,"name":t.name}),
@@ -147,7 +147,7 @@ fn models(b: &Bridge) -> Result<Library> {
             let textures = b.member(Member { arc: tex, index })?;
             let mut hashes = BTreeMap::new();
             for block in g3d::find_tex0(&textures) {
-                let set = g3d::Tex0::parse(block).ok_or("TEX0 modèle invalide")?;
+                let set = g3d::Tex0::parse(block).ok_or("Invalid model TEX0")?;
                 for (i, t) in set.textures.iter().enumerate() {
                     if let Some(img) = set.decode(i) {
                         hashes.insert(t.name.clone(), pixels(&img));
@@ -158,8 +158,8 @@ fn models(b: &Bridge) -> Result<Library> {
             for (slot, local, file) in props::model_files(&data) {
                 count += 1;
                 let id =
-                    props::pack_model(bank_229, index, slot).ok_or("Lot de modèles trop grand")?;
-                let model = nsbmd::parse(file).ok_or_else(|| format!("Modèle illisible {id}"))?;
+                    props::pack_model(bank_229, index, slot).ok_or("Model pack too large")?;
+                let model = nsbmd::parse(file).ok_or_else(|| format!("Cannot read model {id}"))?;
                 // Equal geometry may have different skins across sets.
                 let mut key = Sha256::new().chain_update(file);
                 for name in model.materials.iter().filter_map(|m| m.texture.as_ref()) {
@@ -172,11 +172,11 @@ fn models(b: &Bridge) -> Result<Library> {
                         let info = maprender::prop_info(b, TEMPLATE, id)?;
                         let image = maprender::render_prop(b, TEMPLATE, id, 160)?;
                         let category = if !bank_229 {
-                            "interieurs"
+                            "interiors"
                         } else if info.width.max(info.depth) >= 4. {
-                            "grands"
+                            "large"
                         } else {
-                            "decors"
+                            "scenery"
                         };
                         Ok(Entry {
                             id: json!(id),
@@ -190,7 +190,7 @@ fn models(b: &Bridge) -> Result<Library> {
                 )?;
             }
             if count != data.get(2).copied().unwrap_or(0) as usize / 2 {
-                return Err(format!("Table de modèles incomplète {arc}/{index}").into());
+                return Err(format!("Incomplete model table {arc}/{index}").into());
             }
         }
     }

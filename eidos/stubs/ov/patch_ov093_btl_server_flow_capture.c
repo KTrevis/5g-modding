@@ -25,6 +25,7 @@
  *   FX_Sqrt                              0x0207C7B4  arm
  */
 
+#include "bw_safari.h"
 typedef unsigned short u16;
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -67,6 +68,10 @@ int BTL_SERVER_FLOW_CalcCaptureShakes(BtlServerFlowHead *flow, struct BtlPokePar
     u32 count, i;
     u16 species, form;
     *criticalCapture = 0;
+    if (bw_safari.active && ballItemId == 5) {
+        *shakes = bw_safari.shakes;
+        return bw_safari.caught;
+    }
     if (bw_ball_catch_base(ballItemId) == ITEM_MASTER_BALL) { *shakes = 3; return 1; }
     a = BTL_POKEPARAM_GetValue((void *)target, 14) * 3;
     t = a - BTL_POKEPARAM_GetValue((void *)target, 13) * 2;

@@ -1,4 +1,4 @@
--- Les identifiants restent indépendants de l'ordre des dresseurs dans la carte.
+-- IDs stay independent of trainer order on the map.
 local fields = {
     boughtMagikarp = "boolean", beatMoonScientist = "boolean", moonFossil = "string",
     moonRoute4 = "boolean", moonWhirlwind = "boolean", moonWaterGun = "boolean",

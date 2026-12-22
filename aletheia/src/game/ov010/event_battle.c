@@ -228,6 +228,9 @@ struct Ctx;
 #include "../arm9/gf_standard.h"
 #include "../arm9/game_event.h"
 u32 EVENT_BATTLE_CallAndInvert(void (*fn)(void));
+#ifdef EIDOS_FIELD_SCENES
+#include "bw_safari.h"
+#endif
 int EVENT_BATTLE_ProcScriptedBattle(struct GameEvent *evt, int *state, void *work);
 struct GameEvent *EVENT_BATTLE_CreateScriptedBattle(struct GameSystem *gameSystem, struct FieldMap *battleSrc, struct BattleSetupParam *btlSetup, int returnImmediately, int effectId);
 struct GameEvent *EVENT_BATTLE_CreateEncounterTask(struct GameSystem *gameSystem, struct FieldMap *battleSrc, int battleMode, int battleFlags, int battleKind, int fieldEffect, int options);
@@ -303,6 +306,9 @@ int EVENT_BATTLE_ProcScriptedBattle(struct GameEvent *event, int *state, void *w
             if (args->btlSetup->rule != 1)
                 hasWildOpponent = 0;
             ENCEFF_SelectEffectAndBgm(species, args->effectId, hasWildOpponent, fieldMap, &work->encounterEffect, &work->btlSetup->bgmBattle);
+#ifdef EIDOS_FIELD_SCENES
+            if (bw_encounter.music) work->btlSetup->bgmBattle = bw_encounter.music;
+#endif
         }
         GAME_EVENT_CallEvent(event, taskEvent);
         (*state)++;
@@ -442,6 +448,11 @@ struct GameEvent *EVENT_BATTLE_CreateCatchTutorial(struct GameSystem *gameSystem
     POKE_TOOL_SetPartyValue(pokemon, 0x38, 0);
     POKE_TOOL_SetPartyValue(pokemon, 0x39, 0);
     POKEPARTY_Add(playerParty, pokemon);
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_encounter.tutorial)
+        POKE_TOOL_SetupPartyParam(pokemon, bw_encounter.species, bw_encounter.level, 0);
+    else
+#endif
     POKE_TOOL_SetupPartyParam(pokemon, 504, 2, 0);
     POKE_TOOL_SetPartyValue(pokemon, 0x36, 33);
     POKE_TOOL_SetPartyValue(pokemon, 0x37, 43);
@@ -459,6 +470,9 @@ struct GameEvent *EVENT_BATTLE_CreateCatchTutorial(struct GameSystem *gameSystem
     work = GAME_EVENT_GetWork(battleTask);
     EVENT_BATTLE_InitTaskWork(work, gameSystem, btlSetup);
     work->isScripted = 1;
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_encounter.tutorial) work->isScripted = 0;
+#endif
     ENCEFF_SelectEffectAndBgm(504, 5, 0, fieldMap, &work->encounterEffect, &work->btlSetup->bgmBattle);
     work->encounterEffect = 0;
     return battleTask;

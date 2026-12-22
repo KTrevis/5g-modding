@@ -1,7 +1,7 @@
 {
   "zone": 822,
   "chunks": [1803],
-  "name": "Port - Île 4",
+  "name": "Harbor - Four Island",
   "spawn": [16, 10],
   "warps": [
     {"at": [16, 7], "kind": "pad_up", "to": [813, 0]},

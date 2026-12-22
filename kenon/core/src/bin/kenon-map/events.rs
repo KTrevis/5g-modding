@@ -197,7 +197,7 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
             });
             if !valid {
                 return Err(format!(
-                    "Passage {}:{i} sans retour compatible en {zone}:{index}",
+                    "Warp {}:{i} has no matching return at {zone}:{index}",
                     p.zone
                 )
                 .into());
@@ -280,8 +280,8 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
         let (x, z, codes) = if w.cave_opening(p) {
             let (dx, dz) = w.kind.approach();
             (
-                x.checked_add_signed(dx).ok_or("Seuil hors carte")?,
-                z.checked_add_signed(dz).ok_or("Seuil hors carte")?,
+                x.checked_add_signed(dx).ok_or("Doorstep outside the map")?,
+                z.checked_add_signed(dz).ok_or("Doorstep outside the map")?,
                 Kind::Ladder.codes(),
             )
         } else {
@@ -318,10 +318,10 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
 // Retain the native actors, counter interactions and trailing script triggers.
 // Insert the optional upper landing before the native script triggers.
 pub fn redirect_center(native: &mut Vec<u8>, encoded: &[u8]) -> Result<()> {
-    let counts = native.get(4..8).ok_or("En-tête du Centre absent")?;
+    let counts = native.get(4..8).ok_or("Missing Pokémon Center header")?;
     let offset = 8 + 20 * counts[0] as usize + 36 * counts[1] as usize;
     if counts[2] != 1 || native.get(offset + 4..offset + 20) != Some(&encoded[12..28]) {
-        return Err("Sortie du Centre Pokémon inattendue".into());
+        return Err("Unexpected Pokémon Center exit".into());
     }
     if encoded[6] == 2 {
         let mut landing = encoded[28..48].to_vec();
@@ -329,7 +329,7 @@ pub fn redirect_center(native: &mut Vec<u8>, encoded: &[u8]) -> Result<()> {
         landing[10..12].copy_from_slice(&48u16.to_le_bytes());
         let size = u32::from_le_bytes(native[..4].try_into()?)
             .checked_add(20)
-            .ok_or("Taille des événements du Centre invalide")?;
+            .ok_or("Invalid Pokémon Center event size")?;
         native.splice(offset + 20..offset + 20, landing);
         native[6] = 2;
         native[..4].copy_from_slice(&size.to_le_bytes());
@@ -394,7 +394,7 @@ mod tests {
                         let [left, top, width, depth] = p.bounds;
                         !p.passable && (left..left + width).contains(&x) && top + depth == z + 1
                     })
-                    .unwrap_or_else(|| panic!("{} : aucune façade en {x},{z}", plan.name));
+                    .unwrap_or_else(|| panic!("{}: no facade at {x},{z}", plan.name));
                 // From the model pivot to the centre of its entrance, in tiles.
                 // The two house meshes have an asymmetric front (mailbox on the left).
                 let (dx, dz) = match facade.model {
@@ -432,7 +432,7 @@ mod tests {
                     41637 => (0.5, 1.5),
                     41639 => (1., 3.),
                     42025 => (0., 4.),
-                    id => panic!("Position de la porte à vérifier pour le modèle {id}"),
+                    id => panic!("Check the door position for model {id}"),
                 };
                 assert_eq!(
                     facade.rotation,
@@ -441,7 +441,7 @@ mod tests {
                 assert_eq!(
                     [facade.at[0] + dx, facade.at[1] + dz],
                     [x as f32 + 0.5, z as f32 + 0.5],
-                    "{} : modèle {}",
+                    "{}: model {}",
                     plan.name,
                     facade.model
                 );
@@ -488,7 +488,7 @@ mod tests {
     }
 
     #[test]
-    fn jadielle_doors_return_to_their_own_building() {
+    fn viridian_doors_return_to_their_own_building() {
         let plans = pallet_plans();
         validate(&plans).unwrap();
         let town = &plans[&434];
@@ -536,7 +536,7 @@ mod tests {
     }
 
     #[test]
-    fn carmin_stair_preserves_the_native_exit_and_script_table() {
+    fn vermilion_stair_preserves_the_native_exit_and_script_table() {
         let plans = pallet_plans();
         let center = &plans[&547];
         assert_eq!(center.chunks, [489]);

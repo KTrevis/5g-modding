@@ -5,6 +5,11 @@ import subprocess
 import tempfile
 import unittest
 
+if __package__:
+    from .lua_fixtures import make_mod
+else:
+    from lua_fixtures import make_mod
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -33,9 +38,10 @@ class CheckLuaMod(unittest.TestCase):
             self.assertIn(expected, output)
 
     def test_dependency(self):
-        self.manifest(dependencies=["session-clock"])
-        self.check_mod("requires session-clock")
-        self.check_mod(None, ROOT.parent / "mods/session-clock")
+        self.manifest(dependencies=["support"])
+        self.check_mod("requires support")
+        support = make_mod(self.mod.parent, "support", "return true")
+        self.check_mod(None, support)
 
     def test_manifest(self):
         self.manifest(lua="../main.lua")
@@ -61,11 +67,11 @@ class CheckLuaMod(unittest.TestCase):
         self.check_mod("param-type-mismatch")
 
     def test_quest_types(self):
-        script = ("local Q=Mod.Quest()\nlocal chen=Q.map(433):npc(0)\n"
-                  "chen:onTalk(function() chen:walkTo(Q.player)\n"
+        script = ("local Q=Mod.Quest()\nlocal oak=Q.map(433):npc(0)\n"
+                  "oak:onTalk(function() oak:walkTo(Q.player)\n"
                   "  Q.player:walkTo(9,16)\n"
                   "  if Q.player:hasItem(627) then Q.player:handOverItem(627) end\n"
-                  "  chen:say('Merci !') end)")
+                  "  oak:say('Thank you!') end)")
         self.entry.write_text(script)
         self.check_mod()
         self.entry.write_text(script.replace("hasItem(627)", "hasItem('parcel')"))

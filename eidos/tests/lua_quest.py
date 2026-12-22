@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCENARIO = """
 local G, player = Mod.Game, Q.player
 local lab = Q.map(433)
-local blue, chen = lab:npc(1), lab:npc(0)
+local blue, oak = lab:npc(1), lab:npc(0)
 local phase, outcome = "boot", nil
 Mod.On("battle.end", function(e) outcome = e.outcome end)
 Mod.OnFrame(function()
@@ -30,7 +30,7 @@ Mod.OnFrame(function()
         phase = "lab"
         tp(433)
     elseif phase == "lab" and zone == 433 then
-        assert(blue:position() and chen:position() and not outcome)
+        assert(blue:position() and oak:position() and not outcome)
         phase = "exit"
         Q.run("approach exit", function() assert(player:walkTo(7, 9)) end)
     elseif phase == "exit" and not outcome then
@@ -38,7 +38,7 @@ Mod.OnFrame(function()
     elseif phase == "exit" and Q.data.blueBattleCompleted then
         assert(outcome == G.OUTCOME_WIN or outcome == G.OUTCOME_LOSS)
         print("quest-outcome", outcome)
-        assert(not blue:position() and chen:position().z == 3)
+        assert(not blue:position() and oak:position().z == 3)
         assert(Q.status("parcel") == "AVAILABLE")
         print("quest-duel-ok")
         phase = "pickup"
@@ -55,7 +55,7 @@ Mod.OnFrame(function()
         local _, why = blue:position()
         assert(why == "absent")
         phase = "talk"
-        Q.run("approach Chen", function() assert(player:walkTo(chen)) end)
+        Q.run("approach Oak", function() assert(player:walkTo(oak)) end)
     elseif phase == "talk" and Q.data.chenParcel == "delivered" then
         assert(not player:hasItem(627) and G.NationalDex() == 0 and not blue:position())
         assert(Q.journal()[4].status == "REWARDED")
@@ -90,7 +90,7 @@ def main():
         env.pop("EIDOS_DEBUG_WARP", None)
         markers = ("quest-duel-ok", "quest-pickup-ok", "quest-delivered-ok")
         # --press is an absolute timeline. Once the final dialogue closes,
-        # another A would start Chen's native event and slide the HUD away.
+        # another A would start Oak's native event and slide the HUD away.
         log = root / "game.log"
         deadline = time.monotonic() + 240
         with log.open("wb") as output, subprocess.Popen(

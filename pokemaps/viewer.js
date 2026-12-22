@@ -110,7 +110,7 @@ function drawMarkers() {
     pin.style.left = x + 'px'
     pin.style.top = y + 'px'
     pin.textContent = single ? '↗' : keys.length
-    pin.setAttribute('aria-label', single ? rooms[keys[0]].label : keys.length + ' entrées')
+    pin.setAttribute('aria-label', single ? rooms[keys[0]].label : keys.length + ' entrances')
     pin.onclick = () => {
       if (single) return enter(keys[0])
       const first = rooms[keys[0]]
@@ -163,7 +163,7 @@ function select() {
   $('#places').hidden = !rooms
   building.replaceChildren()
   if (rooms) {
-    building.add(new Option('Intérieurs (' + Object.keys(rooms).length + ')', ''))
+    building.add(new Option('Interiors (' + Object.keys(rooms).length + ')', ''))
     for (const [key, place] of Object.entries(rooms).sort((a,b) => a[1].label.localeCompare(b[1].label))) {
       building.add(new Option(place.label, key))
     }
@@ -177,7 +177,7 @@ for (const [key, [name, game]] of Object.entries(regions)) {
   if (generation !== key[3]) {
     generation = key[3]
     const heading = document.createElement('h2')
-    heading.textContent = 'Génération ' + generation
+    heading.textContent = 'Generation ' + generation
     nav.append(heading)
   }
   const button = document.createElement('button')

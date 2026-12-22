@@ -1,4 +1,4 @@
--- Depuis la racine, lua mods/kanto/tests/sabrina.lua
+-- From the repository root, run lua mods/kanto/tests/sabrina.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, state, starts, bag, pos = {}, {}, {}, {}, {}
 local saved, outcome, whiteouts, badge, awards, rewards = "", 0, 0, 0, 0, 0

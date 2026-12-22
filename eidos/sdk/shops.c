@@ -9,6 +9,7 @@
 
 #include "bw_limits.h"
 #include "shops.h"
+BwShopCatalog bw_shop_catalog;
 #include "vfs.h"
 
 typedef struct List {

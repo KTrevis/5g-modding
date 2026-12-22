@@ -263,16 +263,66 @@ return function()
         return value
     end
 
-    function Q.wildBattle(species, level)
+    if field then
+        function field.waitTrade()
+            if scene and scene.thread == coroutine.running() then
+                pause("trade", nil, true)
+                ready("trade", true)
+            end
+        end
+    end
+
+    function Q.dexPage(species)
+        local previous, tick = 3, 0
+        while true do
+            local held = field.dexPage(species, tick)
+            if not held or (tick >= 16 and held & ~previous & 3 ~= 0) then return end
+            previous, tick = held, math.min(16, tick + 1)
+            pause("dex", nil, true)
+        end
+    end
+
+    local function encounter(species, level, safari, start, reveal, music)
         assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
-        if not G.StartWildBattle(species, level) then return nil end
+        if start then
+            if start(species, level, reveal) ~= 1 then return nil end
+        elseif safari then
+            assert(type(safari.turn) == "function" and safari.balls >= 1 and safari.balls <= 255)
+            if field.startSafari(species, level, safari.balls, music) ~= 1 then return nil end
+        elseif not G.StartWildBattle(species, level, music) then return nil end
         scene.wild = true
         -- A rejected encounter can return to the field without battle.end.
-        repeat pause("wild battle", nil, true) until scene.outcome or G.FieldReady()
+        repeat
+            pause("wild battle", nil, true)
+            if safari then
+                local action = field.safari()
+                if action and action > 0 then
+                    local caught, shakes, flee, mood = safari.turn(action)
+                    field.safari(action, caught and 1 or 0, shakes or 0, (mood or 0)*2 + (flee and 1 or 0))
+                end
+            end
+        until scene.outcome or G.FieldReady()
         local outcome = scene.outcome
         scene.wild, scene.outcome = nil, nil
         ready("return from battle")
         return outcome
+    end
+
+    function Q.wildBattle(species, level, safari, music)
+        return encounter(species, level, safari, nil, nil, music)
+    end
+
+    function Q.catchTutorial(species, level, instructor)
+        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
+        -- The demo is not a wild battle and has no player outcome.
+        if field.tutorial(species, level, instructor) ~= 1 then return false end
+        pause("capture lesson", nil, true)
+        ready("capture lesson", true)
+        return true
+    end
+
+    function Q.ghostBattle(species, level, reveal)
+        return encounter(species, level, nil, field.ghost, reveal)
     end
 
     function Q.choosePokemon(prompt, label, box)
@@ -290,6 +340,16 @@ return function()
             end
         end
         if #slots == 0 then return nil, "empty" end
+        if not box and field and field.selectParty then
+            if field.selectParty(1) ~= 1 then return nil, "unavailable" end
+            pause("party", nil, true)
+            ready("party", true)
+            local slot = field.selectParty(0)
+            if slot == 0 then return nil, "cancelled" end
+            local mon = G.GetPartyMember(slot)
+            if not mon or not label(mon, slot) then return nil, "stale" end
+            return mon, slot
+        end
         local index = Q.choose(prompt, labels)
         if not index then return nil, "cancelled" end
         local slot = slots[index]
@@ -307,6 +367,24 @@ return function()
                 and type(offer.label) == "string" and #offer.label > 0, "invalid shop offer")
             stock[i] = {item=offer.item, count=amount, price=offer.price}
             labels[i] = offer.label .. (amount > 1 and " x" .. amount or "") .. " - " .. offer.price
+        end
+        -- Native marts sell one unit per quoted price and handle repeat purchases.
+        if field and field.catalog and #stock > 0 and #stock <= 40 then
+            local rows, before = {}, {}
+            for i, offer in ipairs(stock) do
+                if offer.count ~= 1 or offer.price < 1 or offer.price > 99999 then break end
+                rows[i] = string.pack("<I2I4", offer.item, offer.price)
+                before[i] = bag:Count(offer.item)
+            end
+            if #rows == #stock then
+                if field.catalog(table.concat(rows)) ~= 1 then return nil, "unavailable" end
+                pause("shop", nil, true)
+                ready("shop", true)
+                for i, offer in ipairs(stock) do
+                    if bag:Count(offer.item) > before[i] then return i end
+                end
+                return nil, "cancelled"
+            end
         end
         local index = Q.choose(prompt, labels)
         if not index then return nil, "cancelled" end

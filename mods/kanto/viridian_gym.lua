@@ -8,7 +8,7 @@ local EARTH, TM27 = 7, 658 -- TM119 internally, Fissure
 -- Retire the plan's five placeholders, including the one on the leader's rug.
 for i = 0, 4 do gym:npc(i):visibleWhen(function() return false end) end
 
--- Straight runs from each arrow to its gold stop on jadielle-arene.
+-- Straight runs from each arrow to its gold stop on viridian-gym.
 local runs = {
     [3] = {[19] = {11,3}}, [4] = {[11] = {17,4}, [18] = {18,14}},
     [10] = {[5] = {5,17}}, [13] = {[16] = {16,15}}, [14] = {[19] = {19,4}},

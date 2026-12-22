@@ -1,0 +1,12 @@
+{
+  "zone": 853,
+  "chunks": [489],
+  "name": "Five Island - Pokémon Center",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "warps": [
+    {"at": [6, 19], "width": 3, "kind": "exit", "to": [814, 1]},
+    {"at": [12, 6], "width": 2, "kind": "stairs_north", "to": [854, 0]}
+  ],
+  "props": []
+}

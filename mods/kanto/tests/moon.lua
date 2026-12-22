@@ -1,8 +1,9 @@
--- Depuis la racine, lua mods/kanto/tests/moon.lua
+-- From the repository root, run lua mods/kanto/tests/moon.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 451, "", {name = "Ash", money = 500}
 local tick, interact, asking, answer, gift, battle, outcome
+local presented = {}
 local expectedGruntClass, lastMessage
 local faces = {}
 local wins, losses, gifts, attempts = 0, 0, 0, 0
@@ -66,7 +67,17 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
         PartyCount = function() return 1 end,
-        ShowReward = yes,
+        ShowReward = function(id, title, caption, jingle)
+            if type(id) == "table" then
+                assert(id.species == 129 and title == "Magikarp" and caption == "Lv. 5" and jingle == 1304)
+                assert(state.boughtMagikarp and player.money == 0)
+                table.insert(presented, title)
+            elseif title:find("Fossil") then
+                assert(bag[id] == 1 and title == state.moonFossil .. " Fossil" and jingle == 1303)
+                table.insert(presented, title)
+            end
+            return true
+        end,
         ShowMessage = function(line) lastMessage = line return true end,
         Ask = function() asking = true return 43 end,
         GivePokemon = function(id, level)
@@ -171,7 +182,7 @@ step(88,42)
 assert(approaches == 2)
 assert(losses == 1 and not state.moonRoute3_1 and #faces == 0)
 outcome = 0
--- Un dialogue de côté oriente le dresseur, puis rétablit sa pose.
+-- Talking from the side turns the trainer, then restores the original pose.
 player.position = {x = 86, z = 43}
 talk("moonRoute3_1")
 assert(#faces == 2 and faces[1] == 1 and faces[2] == 3)
@@ -251,6 +262,7 @@ for _, name in ipairs({"Dome", "Helix"}) do
     assert(state.moonFossil == name and wins == 20 and not actors.moonDome and not actors.moonHelix)
     bag[item] = nil
 end
+assert(table.concat(presented, ",") == "Magikarp,Dome Fossil,Helix Fossil")
 enter(454)
 talk("moonRoute4")
 talk("moonWhirlwind")

@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import tempfile
 
+from lua_fixtures import make_reload_pair
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -18,8 +20,8 @@ def stage(root):
     shutil.copytree(ROOT / "eidos/tools/commands", tools / "commands")
     shutil.copy2(ROOT / "play", root)
     (root / "eidosctl").symlink_to("eidos/tools/eidosctl")
-    for mod in ("patrol", "session-clock", "kanto"):
-        shutil.copytree(ROOT / "mods" / mod, root / "mods" / mod)
+    make_reload_pair(root / "mods")
+    shutil.copytree(ROOT / "mods/kanto", root / "mods/kanto")
 
 
 def test(root):

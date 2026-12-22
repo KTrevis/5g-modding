@@ -15,10 +15,10 @@ for dir in "$PWD"/mods/*; do
     # Eidos also accepts data-only mods without a manifest.
     [ -d "$dir" ] || continue
     case "$dir" in
-        *';'*) echo "Chemin incompatible avec Eidos (séparateur ;) : $dir" >&2; exit 1 ;;
+        *';'*) echo "Path contains the Eidos separator (;): $dir" >&2; exit 1 ;;
     esac
     mods=${mods:+$mods;}$dir
-    printf 'Mod détecté : %s\n' "${dir##*/}"
+    printf 'Detected mod: %s\n' "${dir##*/}"
 done
-[ -n "$mods" ] || { echo "Aucun mod dans $PWD/mods" >&2; exit 1; }
+[ -n "$mods" ] || { echo "No mods in $PWD/mods" >&2; exit 1; }
 exec ./eidos/tools/play-mods.sh "$mods" "$@"

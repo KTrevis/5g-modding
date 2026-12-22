@@ -25,7 +25,7 @@ After building `lua_ui_preview` above, install `uv` and `lua-language-server`
 on PATH. Run the following from the Eidos checkout.
 
 ```sh
-uv run --script tools/check_lua_mod.py ../mods/session-clock ../mods/patrol
+uv run --script tools/check_lua_mod.py /path/to/lua-only-mod
 python3 tests/test_check_lua_mod.py
 ```
 
@@ -44,26 +44,14 @@ code. It does not run frames or test game data, map geometry, profile overrides
 or deferred callbacks. Native code, rules, tables, overrides and legacy TXT
 manifests are outside the checker’s scope.
 
-## Run the examples and test hot reload
+## Test hot reload
 
-Run `./play` from the repository root on macOS to load all
-[worktree mods](../../../mods/README.md) together on a copy of the demo save.
-
-The [clock](../../../mods/session-clock/main.lua) shows session state.
-The [patrol](../../../mods/patrol/main.lua) demonstrates a closed route
-in the starting bedroom. For the desktop game, add `--lua-ui` to the usual
-`tools/build64.py` invocation. Use a single semicolon-separated argument
-to run both examples.
-
-```sh
-build-play/run/host/eidos --window --windowed --layout one \
-  --profile-dir "$PROFILE" --data-root "$DATA" \
-  --mod "$PWD/../mods/session-clock;$PWD/../mods/patrol"
-```
+Run `./play` from the repository root on macOS to load [Kanto](../../../mods/README.md).
+The Lua-only checker above does not cover Kanto's map and item data.
 
 For the regression test, set `DATA` to the extracted Pokémon Black data
 directory and `SAVE` to a bedroom save in zone 391. The test uses an
-isolated temporary profile and copies of the save and mods. It starts
+isolated temporary profile and a copy of the save with two temporary Lua probes. It starts
 the game with scripted inputs, introduces an invalid loop, verifies the
 old callback still runs, restores a valid script and verifies cleanup
 and clock continuity. It deletes the temporary profile on exit.
@@ -144,7 +132,7 @@ end)
   access. It also provides math, string, table, utf8 and coroutine.
   Resume a coroutine from a live callback. Yield inside the coroutine,
   never directly from the callback. Each resume has an instruction limit.
-  The Lua allocator caps each state at 4 MiB. The instruction hook limits
+  The Lua allocator caps each state at 6 MiB. The instruction hook limits
   entry evaluation and each callback. These limits are not a security sandbox.
 
 ## Gameplay scripts
@@ -274,7 +262,7 @@ end)
   Use an item ID, `"pokedex"`, `{species = 25}`, or
   `{width = w, height = h, rgba = bytes}` (1–96 pixels per side, RGBA8
   rows from top to bottom). Each caption accepts up to 63 UTF-8 bytes
-  without NUL. For example, `Game.ShowReward(627, "Colis de Chen", "Objets rares", 1303)`.
+  without NUL. For example, `Game.ShowReward(627, "Oak's Parcel", "Key Items", 1303)`.
 - `Game.HoldDirections(direction?)` overrides the D-pad for the next game frame.
   Omit the direction to stop, or use 0 up, 1 down, 2 left, 3 right.
   Call it from a live callback on each tick of a cutscene walk. Stop calling
@@ -379,9 +367,8 @@ before requesting a retry. An error is reported once for that visit.
 
 ## Field actors
 
-Use a live callback or the F1 console in the mod's tab. The
-[two-avatar example](../../../mods/npc-v2/main.lua) runs in zone 391.
-Try these expressions one at a time in its console.
+Use a live callback or the F1 console in the mod's tab. After the
+`OnZoneEnter` example above spawns Iris, try these expressions one at a time.
 
 ```lua
 Mod.Game.ListNPCs()[1]
@@ -508,7 +495,7 @@ for the Z axis. A loop must return to its starting tile. Constructing it
 at load time lets the SDK reject an open loop before replacing a running
 mod. `:Play()` checks absolute coordinates against the actor's current tile.
 Use `Move.sequence({...})` for a one-shot route that holds the final tile.
-See the [Patrol example](../../../mods/patrol/main.lua) for a complete mod.
+See the [field tests](../../tests/lua_npc.py) for blocked routes and retries.
 
 ## In-game Lua console
 

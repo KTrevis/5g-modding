@@ -8,7 +8,7 @@ if [ -z "$game" ]; then
     game=$(python3 ./eidos/tools/play_build.py)
 fi
 data=${DATA:-"$HOME/Library/Application Support/eidos/extract/data"}
-[ -x "$game" ] || { echo "Exécutable Eidos introuvable ou non exécutable : $game" >&2; exit 1; }
+[ -x "$game" ] || { echo "Eidos binary missing or not executable: $game" >&2; exit 1; }
 if [ -n "${SAVE:-}" ]; then
     # An explicit demo save is always disposable.
     profile=$(mktemp -d "${TMPDIR:-/tmp}/eidos-mods.XXXXXX")

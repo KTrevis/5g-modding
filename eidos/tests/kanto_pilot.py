@@ -13,7 +13,7 @@ from battle_spots import narc
 
 
 def check_trainer_text(data):
-    # Trainer IDs used by pewter_npcs.lua, blue.lua and maitre.lua.
+    # Trainer IDs used by pewter_npcs.lua, blue.lua and champion.lua.
     trainers = {26, 33, 34, 42, 575, 434, 11, 12, 21, 22, 23, 24, 25, 131,
                 228, 229, 230, 231, 13, 1, 53, 90, 91, 591}
     # Each record's position in the native table is its message ID in bank 189.
@@ -81,7 +81,7 @@ end)
 # would pass a position-only check but lose the actor and its animation.
 ESCORT = """
 local G = Mod.Game
-local guide, previous, crossed, faced, entered, finished
+local guide, previous, crossed, faced, entered, finished, heardOak, heardTown
 Mod.OnFrame(function(t)
     if t == 780 then assert(G.Warp(429, LANE, 246, 0)) end
     if t < 1100 or finished then return end
@@ -95,14 +95,19 @@ Mod.OnFrame(function(t)
             assert(math.abs(pos.x - previous.x) + math.abs(pos.z - previous.z) <= 1)
         end
         previous = pos
-        if pos.zone == 428 then crossed = true end
+        local track = G.FieldMusic()
+        if pos.zone == 429 and track == 2093 then heardOak = true end
+        if pos.zone == 428 then
+            crossed = true
+            if track == 2076 then heardTown = true end
+        end
         if pos.x == 54 and pos.z == 269 and pos.dir == 0 then faced = true end
         if pos.x == 54 and pos.z == 268 then
             assert(crossed and faced and pos.dir == 0)
             entered = true
         end
     elseif guide then
-        assert(entered)
+        assert(entered and heardOak and heardTown)
         if G.Zone() == 433 and Q.active() == "starter" then
             finished = true
             print("kanto-escort-ok-LANE")
@@ -266,6 +271,8 @@ def main():
                 return
             entry.write_text(original + scene, encoding='utf-8')
             cmd, env = window(args, root, frames)
+            # Fixed-frame input needs the sound sequencer on the game clock.
+            env["EIDOS_NO_AUDIO"] = "1"
             if touches:
                 path = root / 'touch.txt'
                 path.write_text(touches, encoding='ascii')
@@ -285,7 +292,7 @@ def main():
         run_scene(TRAINERS, 7900, inputs, 'kanto-trainers-ok')
         for lane in (48, 49):
             inputs = ['UP@1040:25', *(f'A@{t}:4' for t in range(1120, 2300, 35))]
-            run_scene(ESCORT.replace('LANE', str(lane)), 2300, inputs, f'kanto-escort-ok-{lane}')
+            run_scene(ESCORT.replace('LANE', str(lane)), 2600, inputs, f'kanto-escort-ok-{lane}')
         # R must leave Kanto selected in the unmodified campaign.
         run_scene(FLY, 4300, FLY_INPUTS + ['R@3160:5'], 'kanto-fly-ok', FLY_TOUCHES)
         run_scene(ROUND_TRIP, 7800, ROUND_TRIP_INPUTS, 'kanto-round-trip-ok', ROUND_TRIP_TOUCHES)

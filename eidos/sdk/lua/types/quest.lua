@@ -185,21 +185,41 @@ function Quest.choose(prompt, options, cursor) end
 ---@param species integer Positive configured species ID.
 ---@param level integer 1..100.
 ---@return integer? outcome Compare with Mod.Game.OUTCOME_*. Nil if rejected or no battle result.
-function Quest.wildBattle(species, level) end
+---@param safari? {balls:integer, turn:fun(action:integer):boolean,integer,boolean,integer} Single-screen Safari. Supply 1..255 balls. Called once per command (1 ball, 2 bait, 3 rock, 4 run). Return success, shakes (0..3), wild escape and mood (0 neutral, 2 eating, 3 angry). Track remaining balls in the callback.
+---@param music? integer Native BGM sequence (1000..1299) for this encounter only.
+function Quest.wildBattle(species, level, safari, music) end
+
+---Show a Pokédex entry without changing seen or caught flags.
+---@param species integer
+function Quest.dexPage(species) end
+
+---Scene only. Temporary parties and capture demonstration.
+---@param species integer Configured opponent.
+---@param level integer 1..100.
+---@param instructor? integer Back skin slot 1..255 using the male throw rig. Omit for the original lesson.
+---@return boolean started Waits for field control to return. False on rejection.
+function Quest.catchTutorial(species, level, instructor) end
+
+---Scene only. Use catch.attempt to protect a revealed story opponent.
+---@param species integer Configured opponent.
+---@param level integer 1..100.
+---@param reveal boolean Reveal the opponent, otherwise only escape is possible.
+---@return integer?
+function Quest.ghostBattle(species, level, reveal) end
 
 ---Scene only. Choose a party member or a member of one PC box. Same byte limit as choose.
 ---@param prompt string
----@param label fun(mon:EidosPokemon, slot:integer):string? Return nil to hide a slot.
+---@param label fun(mon:EidosPokemon, slot:integer):string? Return nil to reject a party member or hide a box slot.
 ---@param box? integer One-based PC box. Omit for the party.
 ---@return EidosPokemon? mon
 ---@return integer|'empty'|'unavailable'|'cancelled'|'stale' slotOrReason One-based slot on success.
 function Quest.choosePokemon(prompt, label, box) end
 
----Scene only. One selection buys a bundle immediately. B cancels. Same limits as choose.
+---Scene only. Native mart for up to 40 single-unit offers priced 1..99999. Other offers use the field menu.
 ---@param prompt string
 ---@param offers {item:integer, label:string, price:integer, count?:integer}[] Total price 0..9999999. Count defaults to 1.
----@return integer? index One-based purchased offer.
----@return 'cancelled'|'funds'|'payment'|'inventory'|nil reason
+---@return integer? index First offer with increased quantity, in stock order.
+---@return 'cancelled'|'funds'|'payment'|'inventory'|'unavailable'|nil reason
 function Quest.shop(prompt, offers) end
 ---Wait for the native entry screen. Raises on rejection. No save mutation.
 ---@param title string Nonempty UTF-8 title. The screen uses the first 63 units.

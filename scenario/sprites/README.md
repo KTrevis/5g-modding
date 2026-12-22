@@ -1,112 +1,112 @@
-# Inventaire des sprites de Kanto
+# Kanto sprite inventory
 
-[Progression](../progression.md) · [Terrain 1G](gen1.md) · [Équivalents HGSS](hgss.md) · [Catalogue Noir](bw.md) · [Portraits de combat](combats.md)
+[Progress](../walkthrough.md) · [Gen I overworld sprites](gen1.md) · [HGSS equivalents](hgss.md) · [Black catalog](bw.md) · [Combat portraits](battles.md)
 
-**HGSS donne un identifiant de terrain et une classe de combat pour les huit champions de Kanto.** Les personnages peuvent avoir changé de tenue, d’âge ou de fonction. Koga appartient au Conseil des Quatre dans HGSS. Blue y dirige une arène. Ni Olga ni Agatha n’ont de modèle individuel identifié dans les tables consultées.
+**HGSS gives a field ID and a combat class for the eight Kanto Gym Leaders.** Characters may have changed their outfit, age or function. Koga belongs to the Elite Four in HGSS. Blue runs a gym there. Neither Lorelei nor Agatha have an individual model identified in the tables consulted.
 
-## Conseil des Quatre
+## Elite Four
 
-- [Ultimate Gen 4 Overworlds Pack](Ultimate%20Gen%204%20Overworlds%20Pack.zip) fourni par l’utilisateur. **Crédit obligatoire à PurpleZaffre. Redistribution interdite** selon la notice incluse. Conserver cette archive et les fichiers dérivés en local.
-- Dans `Zaffre's Overworlds/`, les fichiers `NPC_Z35_Elite_Four_Lorelei.png` et `NPC_Z36_Elite_Four_Agatha.png` alimentent les codes 113 et 114. Kenon lit directement ces planches de 256 × 256 pixels.
-- Les [quatre références VS](conseil-vs/) proviennent du dossier Kanto de l’archive Battle Transitions fournie par l’utilisateur. Cette archive ne précise ni auteur ni licence. Voir les [affectations](../conseil.md).
-- Les GIF de **Skidmarc25** fournis par l’utilisateur pour [Olga](conseil-vs/lorelei_generation_4_style_sprite_by_skidmarc25_dmp00lh.gif) et [Agatha](conseil-vs/agatha_generation_4_style_sprite_by_skidmarc25_dmozzmd.gif) fournissent les bustes VS et les poses en pied. Conditions de redistribution non précisées. La dernière image de chaque GIF est utilisée, à l’échelle 1 pour Agatha et après suppression du doublement des pixels pour Olga. Les cellules de combat mesurent 80 × 80 et les bustes 96 × 64.
-- Les bustes d’Aldo et Peter viennent directement de la planche HGSS 27185 fournie par l’utilisateur, extraite par MufasaKong. Leurs cellules de 96 × 64 pixels commencent en (195,264) et (389,264). Le jeu les affiche sans agrandissement. Les portraits en pied restent indépendants.
+- [Ultimate Gen 4 Overworlds Pack](Ultimate%20Gen%204%20Overworlds%20Pack.zip) provided by the user. **Credit required for PurpleZaffre. Prohibited redistribution** according to the parcel leaflet included. Keep this archive and derived files in local.
+- In `Zaffre's Overworlds/`, files `NPC_Z35_Elite_Four_Lorelei.png` and `NPC_Z36_Elite_Four_Agatha.png` feed into codes 113 and 114. Kenon reads these boards directly 256 × 256 pixels.
+- The [four VS references](elite-four-vs/) come from the Kanto folder of the Battle Transitions archive provided by the user. This archive does not specify any author or license. See [Allocations](../elite-four.md).
+- The **Skidmarc25** GIFs provided by the user for [Lorelei](elite-four-vs/lorelei_generation_4_style_sprite_by_skidmarc25_dmp00lh.gif) and [Agatha](elite-four-vs/agatha_generation_4_style_sprite_by_skidmarc25_dmozzmd.gif) provide VS busts and foot positions. Unspecified redistribution conditions. The last image of each GIF is used, at scale 1 for Agatha and after removal of the pixel doubling for Lorelei. Combat cells measure 80 × 80 and busts 96 × 64.
+- The busts of Bruno and Lance come directly from the HGSS 27185 board supplied by the user, extracted by MufasaKong. Their cells of 96 × 64 pixels start in (195,264) and (389,264). The game displays them without enlargement. The portraits on foot remain independent.
 
-## Ressources HGSS disponibles dans le dépôt
+## HGSS resources available in the repository
 
-La [bibliothèque fournie](hgss/README.md) contient [80 planches de terrain](hgss/terrain/index.html) et [193 portraits et poses de combat](hgss/combat/index.csv). Les identifiants de son catalogue sont indépendants des correspondances par placement de `hgss.csv`.
+[library provided](hgss/README.md) contains [80 fieldboards](hgss/overworld/index.html) and [193 portraits and combat poses](hgss/battle/index.csv). The identifiers in its catalogue are independent of the `hgss.csv` placement correspondence.
 
-## Direction artistique
+## Artistic direction
 
-**Le joueur conserve ses sprites natifs 5G.** Cette règle couvre la marche, la course, le vélo, le Surf et les vues de combat. Le joueur est exclu des recherches de sprites et des remplacements. Les deux lignes `SPRITE_RED` de la 1G concernent les adversaires de liaison du Colisée et du Centre Troc.
+**Player retains native sprites Gen V.** This rule covers walking, racing, cycling, surfing and combat views. Players are excluded from sprite searches and replacements. Both lines `SPRITE_RED` of Gen I concern the connecting opponents of the Colosseum and the Troc Centre.
 
-- Pour les PNJ, choisir une représentation 4G ou 5G cohérente avec les personnages de Noir. Rouge Feu et Vert Feuille servent uniquement au placement. Exclure leurs sprites, y compris les versions simplement agrandies.
-- Si le personnage ou la pose manque, chercher une création de fan au style DS. Relever le lien d’origine, l’auteur, les conditions de réutilisation et le crédit demandé.
-- Comparer à l’échelle native la hauteur du personnage, les proportions, les contours, les ombres et la palette. Pour un personnage mobile, vérifier les quatre directions et la marche. Évaluer le portrait de combat séparément.
-- Les correspondances de cet inventaire décrivent une identité ou un rôle. La validation graphique exige une comparaison en jeu.
+- For NPCs, choose a Gen IV or Gen V representation consistent with Black characters. FireRed and LeafGreen are used only for placement. Exclude their sprites, including simply enlarged versions.
+- If the character or pose is missing, look for a DS-style fan creation. Remove the original link, author, re-use conditions and credit requested.
+- Compare to the native scale the height of the character, proportions, contours, shadows and palette. For a mobile character, check the four directions and walk. Evaluate the combat portrait separately.
+- The correspondence in this inventory describes an identity or role. Graphic validation requires a comparison at stake.
 
-## Comparaison visuelle avant import
+## Visual comparison before import
 
-Prendre comme repères les PNJ natifs de Noir en situation. Le laboratoire, zone 433, permet de comparer la silhouette de Chen aux scientifiques (73) et à l’éleveuse (35). Pour un personnage âgé, comparer aussi les codes 69 et 187 dans le [catalogue](bw.csv). Conserver le même zoom et une profondeur similaire sur la carte.
+The laboratory, zone 433, compares Oak's silhouette with the scientists (73) and the breeder (35). For an older character, compare also codes 69 and 187 in [catalogue](bw.csv). Keep the same zoom and a similar depth on the map.
 
-1. À taille de jeu, vérifier la tête large, le corps court, les pieds bien visibles et le visage lisible malgré la vue légèrement plongeante. Écarter les vues verticales qui masquent le visage et les silhouettes allongées.
-2. À zoom entier sans lissage, comparer la densité des pixels, le contour sombre et les aplats d’ombre. Une taille de fichier similaire ne garantit pas des proportions cohérentes.
-3. Vérifier ensuite les [poses et la palette de terrain](compat-terrain.md) et, séparément, les [ressources de combat](compat-combat.md). Comparer la marche et les changements de direction en jeu avant validation.
+1. At game size, check the head wide, the body short, the feet clearly visible and the face legible despite the slightly diving view. Remove the vertical views that mask the face and the elongated silhouettes.
+2. With full zoom without smoothing, compare the density of pixels, the dark contour and the shadow flats. A similar file size does not guarantee consistent proportions.
+3. Then check the [poses and the range of terrain](compat-overworld.md) and, separately, the [combat resources](compat-battle.md). Compare the step and the change of direction in play before validation.
 
-## Quel fichier consulter ?
+## What file do you see?
 
-| Question | Fichier | Clé |
+| Question | File | Key |
 | --- | --- | --- |
-| Quel acteur est placé sur la carte de Rouge/Bleu ? | [918 déclarations](gen1.csv) | `map` et `object_id` à partir de 1 |
-| Quel équivalent HGSS a été retenu pour cette apparition ? | [Correspondances par placement](hgss.csv) | Même paire, avec `actor` et `sprite` pour contrôle |
-| Quelles ressources existent dans Noir ? | [799 codes de terrain](bw.csv) | `code_bw` propre à la 5G |
-| Quels codes sont déjà affectés dans Kanto ? | [201 zones compilées](cartes-bw.csv) | Zone 5G, puis ordre dans le fichier d’événements |
-| Quel portrait correspond au combat ? | [47 classes 1G et candidats HGSS](combats.md) · [Table de Noir](combat-bw.csv) | Classe du jeu concerné |
+| Which actor is placed on Red/Blue's map? | [918 statements](gen1.csv) | `map` and `object_id` from 1 |
+| What HGSS equivalent was selected for this appearance? | [Matches by placement](hgss.csv) | Same pair, with `actor` and `sprite` for inspection |
+| What resources exist in Black? | [799 field codes](bw.csv) | `code_bw` Gen V specific |
+| What codes are already assigned in Kanto? | [397 compiled zones](maps-bw.csv) | Gen V field, then order in the event file |
+| What picture does the fight match? | [47 Gen I classes and HGSS candidates](battles.md) · [Black's Table](battle-bw.csv) | Game class concerned |
 
-Les numéros de carte, de sprite et de classe sont indépendants. Aucun de ces relevés n’ajoute un fichier graphique au mod. La mention d’un équivalent HGSS n’implique ni disponibilité dans Noir ni compatibilité de ses animations.
+Card, sprite and class numbers are independent. None of these statements add a graphic file to the mod. The mention of an HGSS equivalent does not imply availability in Black or compatibility of its animations.
 
-## Couverture des personnages sur le terrain
+## Field coverage of characters
 
-Sur 223 cartes 1G, 208 déclarent des acteurs. Les 918 placements se répartissent en 719 apparences humaines, 36 apparences de Pokémon et 163 apparences d’objets. Les répétitions, états masqués et variantes sont comptés. Le joueur contrôlé se charge séparément.
+On 223 Gen I maps, 208 people report actors. The 918 placements are divided into 719 human appearances, 36 Pokémon appearances and 163 appearances of objects. Rehearsals, masked states and variants are counted. The controlled player is charged separately.
 
-| Correspondance HGSS des 719 apparences humaines | Placements |
+| HGSS correspondence of 719 human appearances | Investments |
 | --- | ---: |
-| Même personnage nommé | 30 |
-| Même catégorie ou métier | 582 |
-| Analogie à examiner | 91 |
-| Sans candidat retenu | 16 |
+| Same character named | 30 |
+| Same category or occupation | 582 |
+| Analogy to be examined | 91 |
+| No successful candidate | 16 |
 
-Les 16 cas sans candidat couvrent huit cuisiniers, cinq dompteurs, Olga, Agatha et le vieil homme allongé de Jadielle. Un même sprite 1G peut avoir plusieurs rôles. Par exemple, le graphisme de Pierre est aussi celui de Léo humain. Leurs codes HGSS sont respectivement 373 et 235.
+The 16 cases without a candidate cover eight cooks, five tamtors, Lorelei, Agatha and the old elongated man from Viridian City. The same Gen I sprite can have several roles. For example, Brock's graphics is also that of Human Bill. Their HGSS codes are respectively 373 and 235.
 
-## Principaux personnages
+## Main characters
 
-| Personnage | Terrain HGSS | Classe de combat HGSS |
+| Character | HGSS field | HGSS combat class |
 | --- | ---: | ---: |
-| Pierre | 373 | 98 |
-| Ondine | 370 | 103 |
-| Major Bob | 368 | 104 |
+| Brock | 373 | 98 |
+| Misty | 370 | 103 |
+| Lt. Surge | 368 | 104 |
 | Erika | 371 | 105 |
 | Koga | 361 | 89 |
-| Morgane | 369 | 107 |
-| Auguste | 374 | 108 |
+| Sabrina | 369 | 107 |
+| Blaine | 374 | 108 |
 | Giovanni | 385 | 124 |
 | Blue | 375 | 110 |
-| Aldo | 362 | 112 |
-| Peter | 364 | 86 ou 123 |
-| Sbire Rocket masculin | 222 | 55 |
+| Bruno | 362 | 112 |
+| Lance | 364 | 86 or 123 |
+| Men's Rocket Grunt | 222 | 55 |
 
-Les [événements HGSS témoins](hgss.md) et les [exemples de dresseurs](combats.md) permettent de contrôler ces valeurs. Les 51 placements 1G avec la tenue Rocket partagent un candidat. Le recruteur déguisé de la Route 24 conserve une apparence distincte avant le combat.
+The [HGSS events witnesses](hgss.md)s and [examples of trainers](battles.md)s are used to control these values. The 51 Gen I placements with Rocket outfits share a candidate. The Route 24 recruiter in disguise maintains a distinct appearance before the fight.
 
-## Ressources natives de Noir
+## Native resources of Black
 
-Le [catalogue](bw.csv) distingue 759 codes de terrain en 2D, 10 modèles 3D et 30 codes sans dessin direct. Les 151 espèces de Kanto ont une entrée de terrain. Une espèce peut nécessiter une pose particulière, comme Ronflex couché. Les 55 catégories 1G liées à au moins un code dans le CSV comprennent des analogies et des remplacements du mod.
+The [catalogue](bw.csv) distinguishes 759 2D field codes, 10 3D models and 30 codes without direct drawing. The 151 species of Kanto have a field entry. A species may require a special laying, such as Snorlax lying. The 55 Gen I categories linked to at least one code in the CSV include analogies and mod replacements.
 
-Pour un personnage nommé, consulter d’abord le rôle dans [le relevé par apparition](hgss.csv). La colonne `sprite_1g` du catalogue Noir relie les apparences génériques, parfois à plusieurs candidats séparés par `|`. Elle ne suffit pas pour choisir une identité. Le scientifique 73 convient par exemple à un employé de laboratoire, mais son association à `SPRITE_SUPER_NERD` ne permet pas de reconnaître Pierre.
+For a named character, first consult the role in [the reading by appearance](hgss.csv). The column `sprite_1g` Black catalogue links generic appearances, sometimes with several candidates separated by `|`It is not enough to choose an identity. For example, the scientist 73 is suitable for a laboratory employee, but his or her association with a laboratory employee is not sufficient to determine the identity. `SPRITE_SUPER_NERD` I don't think it's possible to recognize Brock.
 
-## État du mod
+## Status of mod
 
-- Les fichiers d’événements contiennent 156 placements statiques dans 44 zones, dont 80 dans dix Centres Pokémon. Ce décompte inclut les objets et exclut les acteurs créés à l’exécution. Il ne donne pas un taux d’avancement sur les 918 placements 1G.
-- Le [laboratoire](../../maps/plans/laboratoire-chen.json) utilise déjà des planches propres à Chen (203) et Blue (202). Le [duel](../../mods/kanto/blue.lua) référence séparément la classe 103 de Noir. Le même numéro dans HGSS désigne Ondine.
-- Les emplacements centraux d’[Argenta](../../maps/plans/argenta-arene.json) et d’[Azuria](../../maps/plans/azuria-arene.json) utilisent tous deux le scientifique 73. Les quatre sous-sols du repaire Rocket ne contiennent encore aucun placement statique.
-- Priorité de contrôle visuel pour les personnages nommés, les poses spéciales et les 91 analogies. Vérifier séparément les directions de marche, l’échelle, les couleurs et les portraits en combat.
+- The event files contain 223 static placements in 58 zones. This count includes objects and excludes actors created during execution. It does not measure progress against the 918 Gen I placements.
+- [laboratory](../../maps/plans/oaks-lab.json) already uses Oak (203) and Blue (202)-specific boards. [duel](../../mods/kanto/blue.lua) is a separate reference to Black's Class 103. The same number in HGSS is Misty.
+- The central locations of [Pewter City](../../maps/plans/pewter-gym.json) and [Cerulean City](../../maps/plans/cerulean-gym.json) both use the scientist 73. The four basements of the Rocket den still contain no static placements.
+- Visual control priority for named characters, special poses and 91 analogies. Separately check directions of walking, scale, colors and portraits in combat.
 
-## Vérifier les relevés
+## Check the readings
 
-Depuis la racine du dépôt, exécuter `python3 scenario/sprites/verifier.py`. Avec une copie locale de [pokeheartgold à la révision auditée](https://github.com/pret/pokeheartgold/tree/da82c9d3c31ead534cc587721d8ab383fc608006), ajouter `--hgss /chemin/vers/pokeheartgold` pour contrôler aussi les constantes et les 76 fichiers témoins. Ces contrôles portent sur les données et les références. Ils ne testent pas le rendu dans le jeu.
+From the root of the repository, run `python3 scenario/sprites/verify.py`. With a local copy of [pokeheartgold to the audited revision](https://github.com/pret/pokeheartgold/tree/da82c9d3c31ead534cc587721d8ab383fc608006), add `--hgss /path/to/pokeheartgold` to also control constants and 76 cookies. These controls relate to data and references. They do not test the rendering in the game.
 
-## Créations de fans
+## Fan creations
 
-**Les quatre portraits de face ont été choisis. Sur le terrain, 15 des 16 apparitions sans équivalent HGSS ont désormais au moins une piste visuelle.** Ces résultats complètent les colonnes HGSS. Le relevé recense les publications et les crédits. Aucun fichier graphique n’a été intégré. Le rendu et les animations dans Noir restent à contrôler.
+**The four front portraits have been selected. In the field, 15 of the 16 appearances with no HGSS equivalents now have at least one visual track.** These results complement the HGSS columns. The survey lists publications and credits. No graphic file has been integrated. The rendering and animations in Black remain to be checked.
 
-| Rôle | Terrain envisagé | Portrait de face retenu |
+| Role | Proposed terrain | Face portrait retained |
 | --- | --- | --- |
-| [Olga](fans-conseil.md) | PurpleZaffre, tenue classique et lunettes. | Skidmarc25 |
-| [Agatha](fans-conseil.md) | PurpleZaffre, variante Let’s Go. | Skidmarc25 |
-| [Cuisiniers](fans-terrain.md) | 8 apparitions. Trois variantes, dont une à toque blanche. | Hors périmètre |
-| [Dompteurs](fans-terrain.md) | 5 apparitions. Habit de cirque rouge et cheveux verts. | [Habit de cirque · Kyledove](fans-combat.md) |
-| [Vieil homme de Jadielle](fans-terrain.md) | 1 apparition. Pose allongée introuvable dans les sources vérifiées. | Démonstration de capture à traiter séparément |
-| Joueur de jeux d’argent | Kimono gris sur [Pokéngine](fans-terrain.md). | [Parieur assis · duncapham](fans-combat.md) |
+| [Lorelei](fans-elite-four.md) | PurpleZaffre, classic outfit and glasses. | Skidmarc25 |
+| [Agatha](fans-elite-four.md) | PurpleZaffre, Let's Go variant. | Skidmarc25 |
+| [Cookers](fans-overworld.md) | 8 apparitions. Three variants, one with a white toque. | Outside perimeter |
+| [Retreaders](fans-overworld.md) | 5 apparitions. Red circus habit and green hair. | [Circus habit · Kyledove](fans-battle.md) |
+| [Old man from Viridian City](fans-overworld.md) | 1 appearance. Elongated place not found in verified sources. | Demonstration of capture to be treated separately |
+| Gambler | Kimono gray on [Pokéngine](fans-overworld.md). | [Sitting door · duncapham](fans-battle.md) |
 
-Le [comparatif des huit planches](fans-terrain.md) distingue les variantes, les hauteurs visibles et les palettes. La seule apparition encore sans piste est le vieil homme allongé de Jadielle. Ces relevés concernent les lacunes HGSS. Ils ne valident pas les 91 analogies ni le rendu dans le moteur.
+The [comparison of the eight boards](fans-overworld.md) distinguishes variants, visible heights and pallets. The only appearance still without track is the old elongated man of Viridian City. These surveys concern the HGSS gaps. They do not validate the 91 analogies or the rendering in the engine.
 
-Pour un même personnage, comparer le costume et les couleurs entre le terrain et le portrait. Les mentions FRLG et Let’s Go peuvent désigner le dessin du personnage. Vérifier séparément le style des pixels et la résolution de la planche. Toute reprise graphique 3G reste exclue.
+For the same character, compare the costume and colours between the field and the portrait. The FRLG and Let's Go mentions can designate the character's design. Check separately the style of the pixels and the resolution of the board. Any Gen III graphic cover remains excluded.

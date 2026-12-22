@@ -20,16 +20,7 @@ end)
 
 -- Keep unidentified encounters out of the Pokédex, including the mother.
 local function ghost()
-    Q.say("A GHOST appeared!")
-    while true do
-        local action = Q.choose("GHOST: Get out... Get out...", {"Fight", "Bag", "Run"})
-        if not action or action == 3 then return Q.say("You got away safely!") end
-        if action == 1 then
-            Q.say("Your Pokémon is too scared to move!")
-        else
-            Q.say("You can't aim a Poké Ball at something you can't see!")
-        end
-    end
+    Q.ghostBattle(92, 20, false)
 end
 
 local function spirit()
@@ -37,8 +28,7 @@ local function spirit()
     if not canSee() then
         ghost()
     else
-        Q.say("Through the Silph Scope you see a Marowak! Its spirit can't be caught.")
-        local outcome = Q.wildBattle(105, 30)
+        local outcome = Q.ghostBattle(105, 30, true)
         if outcome == G.OUTCOME_WIN then
             state.beatGhostMarowak = true
             stairs()

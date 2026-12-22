@@ -1,3 +1,4 @@
+#include "bw_safari.h"
 /*
  * sdk/mod_loader.c -- the loader: the mod's library, the host table, the
  * handlers it binds, the overrides it installs and the way back down
@@ -1296,6 +1297,33 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_daycare(id, r);
         return 1;
     }
+    case LUA_SELECT_PARTY: {
+        extern int bw_lua_select_party(int);
+        r->result = bw_lua_select_party(r->args[0]);
+        return 1;
+    }
+    case LUA_ITEM_LABEL: {
+        extern const char *ui_game_text(int, int, u32) __attribute__((weak));
+        if (!ui_game_text || !bytes || r->args[0] != LUA_TEXT_CAP ||
+            !r->args[1] || r->args[1] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
+        const char *name = ui_game_text(2, 54, r->args[1]);
+        if (!name || !*name || strlen(name) >= LUA_TEXT_CAP) return 0;
+        r->result = strlen(name);
+        memcpy(bytes, name, r->result);
+        return 1;
+    }
+    case LUA_CATALOG: {
+        extern int bw_lua_catalog(const char *, unsigned);
+        if (!bytes || r->args[0] <= 0 || r->args[0] > 240 || r->args[0] % 6) return 0;
+        r->result = bw_lua_catalog(bytes, r->args[0]/6);
+        return 1;
+    }
+    case LUA_DEX_PAGE: {
+        extern int eidos_ui_dex_page(int, int) __attribute__((weak));
+        if (!eidos_ui_dex_page || r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
+        r->result = eidos_ui_dex_page(r->args[0], r->args[1]);
+        return 1;
+    }
     case LUA_OPEN_PC: {
         extern int bw_lua_open_pc(void);
         r->result = bw_lua_open_pc();
@@ -1307,12 +1335,29 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_starter(m->slot, id == LUA_STARTER_OPEN);
         return 1;
     }
+    case LUA_SAFARI: {
+        if (!bw_safari.active || bw_safari.ready) return 0;
+        r->result = bw_safari.choice;
+        if (r->args[0] && r->args[0] == bw_safari.choice) {
+            bw_safari.caught = r->args[1] != 0;
+            bw_safari.shakes = r->args[2] > 3 ? 3 : r->args[2];
+            bw_safari.flee = r->args[3] & 1;
+            bw_safari.mood = r->args[3] >> 1;
+            if (bw_safari.choice == SAFARI_BALL) --bw_safari.balls;
+            bw_safari.reacting = bw_safari.choice == SAFARI_BAIT || bw_safari.choice == SAFARI_ROCK;
+            bw_safari.delay = bw_safari.reacting ? SAFARI_THROW_FRAMES : 0;
+            bw_safari.ready = 1;
+        }
+        return 1;
+    }
+    case LUA_TUTORIAL:
+    case LUA_GHOST:
     case LUA_WILD_BATTLE: {
-        extern int bw_lua_wild_battle(u16 species, u8 level);
+        extern int bw_lua_wild_battle(u16 species, u8 level, u8 option, int mode, u16 music);
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
             r->args[1] < 1 || r->args[1] > 100)
             return 0;
-        r->result = bw_lua_wild_battle((u16)r->args[0], (u8)r->args[1]);
+        r->result = bw_lua_wild_battle((u16)r->args[0], (u8)r->args[1], r->args[2], id, r->args[3]);
         return 1;
     }
     case LUA_DEFINE_TRAINER: {
@@ -1332,6 +1377,26 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_GAME_CLEAR: {
         extern int bw_lua_game_clear(void);
         r->result = bw_lua_game_clear();
+        return 1;
+    }
+    case LUA_PLAY_CRY: {
+        extern void eidos_ui_cry(u32) __attribute__((weak));
+        if (!eidos_ui_cry || r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
+        eidos_ui_cry((u32)r->args[0]);
+        r->result = 1;
+        return 1;
+    }
+    case LUA_FIELD_OVERLAY: {
+        extern void eidos_ui_field_overlay(const char *, unsigned) __attribute__((weak));
+        if (!eidos_ui_field_overlay || !bytes || (u64)r->args[0] > 512*12 || r->args[0] % 12) return 0;
+        eidos_ui_field_overlay(bytes, (unsigned)r->args[0]);
+        r->result = 1;
+        return 1;
+    }
+    case LUA_PIXEL_SCREEN: {
+        extern int eidos_ui_pixels(const char *, unsigned, unsigned, unsigned, s16 *) __attribute__((weak));
+        if (!eidos_ui_pixels || !bytes || !lua_screen_valid(r->args[0], r->args[1], r->args[2])) return 0;
+        r->result = eidos_ui_pixels(bytes, r->args[0], r->args[1], r->args[2], r->position);
         return 1;
     }
     case LUA_SAVE_FAILED: {

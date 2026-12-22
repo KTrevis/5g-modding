@@ -93,7 +93,7 @@ pub fn legacy(row: &str) -> Result<Row, String> {
                 'v' => Ledge,
                 'V' => PathLedge,
                 'T' => Tree,
-                _ => return Err(format!("Symbole inconnu dans l’ancien format : {ch}")),
+                _ => return Err(format!("Unknown legacy format symbol: {ch}")),
             }))
         })
         .collect()

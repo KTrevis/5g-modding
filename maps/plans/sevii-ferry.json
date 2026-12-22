@@ -1,7 +1,7 @@
 {
   "zone": 828,
   "chunks": [1809],
-  "name": "Ferry des Îles Sevii",
+  "name": "Sevii Islands Ferry",
   "spawn": [12, 7],
   "warps": [
     {"at": [3, 3], "kind": "pad_up", "to": [804, 3]},

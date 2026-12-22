@@ -9,7 +9,7 @@ local fields = {
     beatTowerRival = "boolean", beatGhostMarowak = "boolean",
     metChen = "boolean", starterChoice1g = "number",
     blueBattleCompleted = "boolean", chenParcel = "string",
-    rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number", route1Potion = "boolean",
+    rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number", pcItems = "string", route1Potion = "boolean",
     forestAntidote = "boolean", forestPotion = "boolean", forestBall = "boolean",
     beatPewterTrainer = "boolean", beatBrock = "boolean", gotTM34 = "boolean",
 }
@@ -80,6 +80,7 @@ require("garden")
 require("celadon")
 require("diploma")
 require("hideout")
+require("casino")
 require("tower_entry")
 require("tower_floors")
 require("tower_fuji")
@@ -91,15 +92,15 @@ require("sabrina")
 require("blaine")
 require("route23")
 require("plateau")
-require("conseil")
+require("elite_four")
 require("viridian_gym")
 require("fuchsia")
 require("bridges")
 require("cycling")
 require("safari")
 require("island")
-require("maitre")
-require("pantheon")
+require("champion")
+require("hall_of_fame")
 require("fly")
 editor.place()
 Q.register()

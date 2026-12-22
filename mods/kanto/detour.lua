@@ -73,12 +73,13 @@ end
 trader(441, "tradedMarcel", 63, "Abra", 122, "Mr. Mime", "MARCEL", "Kai")
 trader(523, "tradedTerry", 33, "Nidorino", 30, "Nidorina", "TERRY", "Sam")
 
+local observe = require("lookout")
 lookout:onInteract(4, 2, function()
-    Q.say(state.clearedRoute12Snorlax and "Through the binoculars, you see anglers walking along Route 12."
-        or "Through the binoculars, you see a Snorlax fast asleep across Route 12!")
+    if state.clearedRoute12Snorlax then observe("pier", "The anglers are back on Route 12!")
+    else observe("sleep", "Snorlax is asleep on Route 12!") end
 end)
 lookout:onInteract(8, 2, function()
-    Q.say("You look west through the binoculars. A trail of little mounds leads into Diglett's Cave!")
+    observe("cave", "The path to Diglett's Cave!")
 end)
 actors.place {id = "route11-guide", zone = 522, sprite = 15, x = 4, z = 4, dir = 1, talk = function()
     Q.say("Head upstairs for the view. A researcher up there wants to meet trainers with 30 Kanto species.")

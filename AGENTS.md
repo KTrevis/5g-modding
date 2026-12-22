@@ -1,34 +1,35 @@
-# Objets du jeu
+# Game items
 
-- Ne jamais modifier un objet existant, y compris son nom, sa description, son icône ou ses propriétés.
-- Si une adaptation est nécessaire, dupliquer l’objet sous un nouvel identifiant libre. Appliquer les changements uniquement au duplicata.
-- Vérifier que l’objet d’origine reste intact et que les scripts utilisent le nouvel identifiant.
+- Check whether the base game or a mod created the item.
+- Edit mod-created items directly. Keep their existing IDs, including when translating their names or descriptions.
+- Never edit a base-game item, including its name, description, icon or properties. If it needs changes, copy it to a free ID and edit only the copy.
+- When copying a base-game item, verify that the original is unchanged and that the affected scripts use the new ID.
 
-# Dialogues
+# Dialogue
 
-- Laisser le moteur gérer les retours à la ligne dans les dialogues Lua. Utiliser `\n` uniquement pour une coupure intentionnelle, jamais pour ajuster le texte à la largeur de la fenêtre.
-- Pour un dialogue direct avec un PNJ de Kanto, utiliser `actors.place` pour un personnage ajouté et `actors.onTalk` pour un PNJ natif. Ces fonctions orientent le personnage vers le joueur et rétablissent sa pose après le dialogue. Garder les déplacements et les orientations des scènes automatiques dans leur script.
-- Vérifier le dialogue en abordant le PNJ de côté ou de dos. Réserver les interactions sans rotation aux décors et aux objets fixes.
+- Let the engine wrap Lua dialogue. Use `\n` only for intentional line breaks. Never insert breaks to fit the window width.
+- For direct conversations in Kanto, use `actors.place` for added NPCs and `actors.onTalk` for native NPCs. Both turn the NPC toward the player and restore the original pose afterward. Keep movement and facing for automatic scenes in the scene script.
+- Test conversations from the side or behind the NPC. Reserve interactions without rotation for scenery and fixed objects.
 
-# Sprites de Kanto
+# Kanto sprites
 
-- Chercher d’abord les PNJ et les portraits dans la [bibliothèque HGSS fournie](scenario/sprites/hgss/README.md). Les numéros du catalogue de terrain sont propres à la planche. Vérifier le code de sprite disponible dans Noir avant l’intégration.
-- Conserver les sprites natifs 5G du joueur contrôlé, y compris les animations de déplacement et les vues de combat. Ne pas les remplacer par Red ou par une création de fan.
-- Pour les PNJ sur la carte et les portraits de combat, privilégier les ressources 4G et 5G. À défaut, chercher des créations de fans cohérentes avec la direction artistique DS.
-- Comparer chaque candidat de terrain aux PNJ natifs de Noir avant de le retenir. Vérifier la perspective, le rapport tête/corps, les contours, les ombres et la taille à l’écran. Exclure les personnages pixel art génériques qui s’écartent du style DS.
-- Réserver Rouge Feu et Vert Feuille au placement. Exclure les sprites 3G, même agrandis.
-- Consulter [l’inventaire](scenario/sprites/README.md) et contrôler le rendu à l’échelle du jeu. Documenter l’auteur, la source et les conditions de réutilisation des créations de fans.
+- Look for NPCs and portraits in the [supplied HGSS library](scenario/sprites/hgss/README.md) first. Overworld catalog numbers are specific to the sheet. Check the sprite code available in Black before integration.
+- Keep the playable character's native Gen V sprites, including movement animations and battle views. Never replace them with Red or fan art.
+- Prefer Gen IV and V assets for overworld NPCs and battle portraits. If none are available, look for fan art consistent with the DS art direction.
+- Compare each overworld candidate with native Black NPCs. Check perspective, head-to-body proportions, outlines, shadows and on-screen size. Exclude generic pixel art that departs from the DS style.
+- Use FireRed and LeafGreen only as placement references. Exclude Gen III sprites, even when enlarged.
+- Consult the [inventory](scenario/sprites/README.md) and check the result at game scale. Record the artist, source and reuse terms for fan art.
 
-# Tests dans Eidos
+# Eidos tests
 
-- Effectuer tous les tests en jeu et toutes les captures en mode écran unique (`--window --layout one`). Appliquer aussi cette règle aux missions déléguées.
-- Réserver le double écran aux demandes explicites de l’utilisateur.
+- Run all in-game tests and captures in single-screen mode (`--window --layout one`). Include this rule in delegated tasks.
+- Use dual-screen mode only when the user explicitly requests it.
 
-# Vidéos des scénarios de Kanto
+# Kanto scenario videos
 
-- Limiter le montage principal de chaque vague à 30 minutes. Privilégier les scènes qui font avancer l’histoire, les récompenses et les combats importants. Couper les duels répétitifs et les variantes de test avant d’accélérer les dialogues.
-- Conserver les captures intégrales des missions à part pour les vérifications.
-- Inclure cette consigne dans chaque mission déléguée qui crée ou corrige une scène. Chaque agent doit filmer son travail dans Eidos avant de terminer sa mission.
-- Enregistrer la version finale de chaque scène, du déclenchement au résultat visible. Montrer les déplacements, les dialogues et, selon la scène, les combats et les récompenses.
-- Enregistrer le MP4 dans `build-atlas/<vague>/<mission>/`, dans un dossier propre à la mission. Vérifier la lecture et fournir un lien vers la vidéo dans le compte rendu.
-- Signaler les passages accélérés, les états de test utilisés et les scènes non filmées. Si la capture échoue, préciser le blocage.
+- Limit the main edit for each wave to 30 minutes. Prioritize story progression, rewards and important battles. Cut repetitive battles and test variants before speeding up dialogue.
+- Keep full mission recordings separately for verification.
+- Include these instructions in every delegated task that creates or fixes a scene. Each agent must record their work in Eidos before finishing the task.
+- Record the final version of each scene from its trigger through its visible outcome. Show movement, dialogue and any battles and rewards.
+- Save the MP4 in a dedicated mission directory under `build-atlas/<wave>/<mission>/`. Verify playback and link to the video in the report.
+- Report any sped-up passages, test states and unrecorded scenes. If recording fails, explain the blocker.

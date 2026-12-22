@@ -1,54 +1,54 @@
-# Équivalents de terrain dans HeartGold et SoulSilver
+# Field equivalents in HeartGold and SoulSilver
 
-**Les huit champions de la 1G ont chacun une identité de terrain dans HGSS.** Le même constat vaut pour Red, Blue, Chen, Daisy, la mère de Red, Léo humain, Aldo et Peter. Je n’ai pas identifié de modèle individuel pour Olga ou Agatha.
+**The eight Gen I Gym Leaders each have a field identity in HGSS.** The same applies to Red, Blue, Oak, Daisy, Red's mother, Human Bill, Bruno and Lance. I did not identify an individual model for Lorelei or Agatha.
 
-Le [relevé par placement](hgss.csv) reprend les 918 lignes de [l’inventaire 1G](gen1.csv). La jointure utilise `map` et `object_id` à partir de 1. Les 223 cartes comprennent 208 cartes avec au moins un placement. Le joueur contrôlé et ses poses spéciales sortent de ce décompte.
+The [placement table](hgss.csv) covers all 918 rows of the [Gen I inventory](gen1.csv). The join uses `map` and `object_id` from 1. The 223 maps include 208 maps with at least one placement. The controlled player and his special poses come out of this count.
 
-| Statut | Placements | Ce que le rapprochement établit |
+| Status | Placements | What the match establishes |
 | --- | ---: | --- |
-| `identite` | 30 | Même personne nommée, parfois plus âgée ou dans un autre rôle. |
-| `classe` | 582 | Même métier, classe de dresseur ou catégorie de personnage. |
-| `espece` | 33 | Même espèce. Les poses de suiveur et les poses statiques peuvent différer. |
-| `objet` | 143 | Même fonction de terrain, Ball ou rocher. |
-| `analogie` | 91 | Substitut proposé. Une vérification visuelle et narrative reste nécessaire. |
-| `sans_candidat` | 39 | Aucune correspondance assez précise retenue. Les deux colonnes HGSS restent vides. |
+| `identity` | 30 | Same named character, sometimes older or in another role. |
+| `class` | 582 | Same trade, trainer class or character category. |
+| `species` | 33 | Same species. Follower poses and static poses may differ. |
+| `object` | 143 | Same field function, Ball or rock. |
+| `analogy` | 91 | Proposed replacement. Visual and narrative verification is still required. |
+| `no_candidate` | 39 | There is no precise match. The two HGSS columns remain empty. |
 
-Les 879 propositions utilisent 92 codes HGSS distincts. Pour 868 placements, le champ `zone_event` indique un exemple d’emploi du code dans un des 491 fichiers [d’événements HGSS](https://github.com/pret/pokeheartgold/tree/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/). Pour les 11 autres propositions, seule la constante est vérifiée. Le témoin confirme l’usage du code, sans garantir que la tenue convient à chaque scène. Aucun graphisme n’a été extrait ni testé en 5G.
+The 879 proposals use 92 separate HGSS codes. For 868 placements, field `zone_event` indicates an example of using the code in one of 491 files [HGSS events](https://github.com/pret/pokeheartgold/tree/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/). For the other 11 proposals, only the constant is checked. The witness confirms the use of the code, without ensuring that the holding is suitable for each scene. No graphics were extracted or tested in Gen V.
 
-## Personnages nommés
+## Named persons
 
-La colonne HGSS omet le préfixe `SPRITE_`. Le numéro décimal désigne un identifiant de terrain dans les [constantes HGSS](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/include/constants/sprites.h). Les numéros des classes de combat, les positions dans les archives graphiques et les codes 5G ont chacun leur propre numérotation.
+The HGSS column omits the prefix `SPRITE_`. The decimal number designates a field identifier in the [HGSS constants](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/include/constants/sprites.h). Combat class numbers, positions in the graphic archives and Gen V codes each have their own numbering.
 
-| Personnage | Sprite 1G | HGSS | Exemple HGSS |
+| Character | Sprite Gen I | HGSS | Example HGSS |
 | --- | --- | --- | --- |
 | Red | `RED` | 211 · `RED` | [419_D41R0108](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/419_D41R0108.json) |
 | Blue | `BLUE` | 375 · `GSLEADER16` | [448_T02GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/448_T02GYM0101.json) |
-| Prof. Chen | `OAK` | 366 · `OOKIDO` | [457_T01R0301](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/457_T01R0301.json) |
+| Prof. Oak | `OAK` | 366 · `OOKIDO` | [457_T01R0301](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/457_T01R0301.json) |
 | Daisy | `DAISY` | 392 · `NANAMI` | [456_T01R0201](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/456_T01R0201.json) |
-| Mère de Red | `MOM` | 393 · `REDMAMA` | [455_T01R0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/455_T01R0101.json) |
-| Léo humain | `SUPER_NERD` | 235 · `MASAKI` | [196_T25R0401](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/196_T25R0401.json) |
-| Pierre | `SUPER_NERD` | 373 · `GSLEADER14` | [426_T03GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/426_T03GYM0101.json) |
-| Ondine | `BRUNETTE_GIRL` | 370 · `GSLEADER11` | [382_T04GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/382_T04GYM0101.json) |
-| Major Bob | `ROCKER` | 368 · `GSLEADER9` | [322_T06GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/322_T06GYM0101.json) |
-| Érika | `SILPH_WORKER_F` | 371 · `GSLEADER12` | [352_T07GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/352_T07GYM0101.json) |
+| Red's mother | `MOM` | 393 · `REDMAMA` | [455_T01R0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/455_T01R0101.json) |
+| Human Bill | `SUPER_NERD` | 235 · `MASAKI` | [196_T25R0401](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/196_T25R0401.json) |
+| Brock | `SUPER_NERD` | 373 · `GSLEADER14` | [426_T03GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/426_T03GYM0101.json) |
+| Misty | `BRUNETTE_GIRL` | 370 · `GSLEADER11` | [382_T04GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/382_T04GYM0101.json) |
+| Lt. Surge | `ROCKER` | 368 · `GSLEADER9` | [322_T06GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/322_T06GYM0101.json) |
+| Erika | `SILPH_WORKER_F` | 371 · `GSLEADER12` | [352_T07GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/352_T07GYM0101.json) |
 | Koga | `KOGA` | 361 · `GSBIGFOUR2` | [273_T10R0301](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/273_T10R0301.json) |
-| Morgane | `GIRL` | 369 · `GSLEADER10` | [366_T11GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/366_T11GYM0101.json) |
-| Auguste | `MIDDLE_AGED_MAN` | 374 · `GSLEADER15` | [412_D11R0106](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/412_D11R0106.json) |
+| Sabrina | `GIRL` | 369 · `GSLEADER10` | [366_T11GYM0101](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/366_T11GYM0101.json) |
+| Blaine | `MIDDLE_AGED_MAN` | 374 · `GSLEADER15` | [412_D11R0106](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/412_D11R0106.json) |
 | Giovanni | `GIOVANNI` | 385 · `SAKAKI` | [269_D45R0102](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/269_D45R0102.json) |
-| Aldo | `BRUNO` | 362 · `GSBIGFOUR3` | [274_T10R0401](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/274_T10R0401.json) |
-| Peter | `LANCE` | 364 · `WATARU` | [276_T10R0601](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/276_T10R0601.json) |
+| Bruno | `BRUNO` | 362 · `GSBIGFOUR3` | [274_T10R0401](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/274_T10R0401.json) |
+| Lance | `LANCE` | 364 · `WATARU` | [276_T10R0601](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/276_T10R0601.json) |
 
-- Red figure dans le CSV comme apparence des adversaires de liaison. Le joueur contrôlé conserve ses sprites 5G, y compris à vélo et sur l’eau.
-- Blue dirige l’arène de Jadielle dans HGSS. Le rival de Johto est un autre personnage. À Parmanie, [Jeannine](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/433_T08GYM0101.json) a remplacé Koga. L’[annuaire des cartes](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/include/constants/maps.h) distingue sa salle de celle de Koga à la Ligue.
-- Giovanni apparaît notamment dans les événements de la [route 22](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/024_R22.json) et des [chutes Tohjo](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/269_D45R0102.json). Le sprite des [sbires](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/170_D26R0102.json) porte le code 222. Les 51 placements 1G en uniforme restent distincts du recruteur déguisé de la [route 24](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/data/maps/objects/Route24.asm).
-- La Copieuse, le spécialiste des noms et M. Psy ont des témoins dans les lieux correspondants. Ils emploient des silhouettes partagées. M. Fuji reste une analogie avec le vieil homme de la [Maison des Souvenirs](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/393_T05R0601.json).
-- Dans la [maison de la Copieuse](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/CopycatsHouse2F.asm), trois poupées utilisent des silhouettes de Pokémon. À la [Centrale](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/data/maps/objects/PowerPlant.asm), l’apparence de Ball cache volontairement les rencontres. Le [Nidoran d’Argenta](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/PewterNidoranHouse.asm) est mâle.
+- Red appears in the CSV as the appearance of the connecting opponents. The controlled player retains his Gen V sprites, including on bike and water.
+- Blue leads Viridian City's Gym in HGSS. Johto's rival is another character. In Fuchsia City, [Jeannine](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/433_T08GYM0101.json) replaced Koga. [map directory](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/include/constants/maps.h) distinguishes his room from Koga's in the League.
+- Giovanni appears in particular in the events of [Route 22](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/024_R22.json) and [Tohjo Falls](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/269_D45R0102.json). The sprite of [grunts](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/170_D26R0102.json) bears code 222. The 51 placements Gen I in uniform remain distinct from the disguised recruiter of [Route 24](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/data/maps/objects/Route24.asm).
+- The Copier, the name specialist and Mr. Psy have witnesses in the corresponding places, they use shared silhouettes. Mr. Fuji remains an analogy with the old man of the [House of Remembrance](https://github.com/pret/pokeheartgold/blob/da82c9d3c31ead534cc587721d8ab383fc608006/files/fielddata/eventdata/zone_event/393_T05R0601.json).
+- In [Home of the Copier](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/CopycatsHouse2F.asm), three dolls use Pokémon silhouettes. At [Central](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/data/maps/objects/PowerPlant.asm), the appearance of Ball deliberately hides encounters. The [Pewter City Nidoran](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/scripts/PewterNidoranHouse.asm) is male.
 
-## Index par sprite source
+## Source sprite index
 
-Cette table regroupe les lignes du CSV par [constante de terrain 1G](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/constants/sprite_constants.asm). Les six constantes inutilisées restent visibles. Le code nul `SPRITE_NONE` désigne l’absence de sprite. Pour chaque famille, les numéros HGSS rassemblent toutes les propositions, analogies comprises. Consulter le CSV pour choisir selon le rôle et la carte.
+This table groups the lines of the CSV by [Gen I terrain constant](https://github.com/pret/pokered/blob/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/constants/sprite_constants.asm). The six unused constants remain visible. The null code `SPRITE_NONE` refers to the absence of sprite. For each family, the HGSS numbers gather all the proposals, including analogies. See the CSV for a choice of role and map.
 
-| ID 1G | Constante sans préfixe | Placements | Codes HGSS proposés | Sans candidat |
+| ID 1G | Constant without prefix | Placements | Proposed HGSS Codes | No candidate |
 | ---: | --- | ---: | --- | ---: |
 | 1 | `RED` | 2 | 211 | 0 |
 | 2 | `BLUE` | 8 | 375 | 0 |
