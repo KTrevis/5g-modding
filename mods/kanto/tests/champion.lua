@@ -34,6 +34,7 @@ local function spawn(spec)
     return a
 end
 local lines = {}
+local music = 1018
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -42,6 +43,8 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        FieldMusic = function() return music end,
+        ChangeMusic = function(id) music = id return true end,
         Move = {right = step(1,0), up = step(0,-1), down = step(0,1), sequence = function(s) return s end},
         Zone = function() return zone end, FieldReady = yes, GetInventory = function() return {} end,
         ShowMessage = function(line) lines[#lines + 1] = line return true end, GetPlayer = function() return {position = player} end,
@@ -65,6 +68,7 @@ Mod = {
         end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
+            assert(music == (class == 103 and 1087 or 1018))
             assert(row == (name == "Blue" and 591 or 434))
             assert(class == 103 and name == (state.rivalName or "Blue"))
             assert(player.x == 8 and player.z == 10 and player.dir == 0)
@@ -96,7 +100,7 @@ local function finish()
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
         end
-        if not Q.active() then return end
+        if not Q.active() then assert(music == 1018) return end
     end
     error("Champion scene stalled")
 end
