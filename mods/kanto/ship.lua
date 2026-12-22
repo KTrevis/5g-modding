@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local startRivalMusic = require("rival_music")
 local state, player, M = Q.data, Q.player, G.Move
 local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
 local DOCK, LOBBY, UPPER, OFFICE = 650, 651, 666, 673
@@ -53,16 +54,19 @@ local function challenge(actor)
     if pos.z + 1 < p.z then steps[#steps + 1] = M.down(p.z - pos.z - 1) end
     if #steps > 0 then Q.walk(actor, steps) end
     if pos.z < p.z then actor:Face(1) end
+    local restoreMusic = startRivalMusic()
     Q.say(name .. ": Hey! Did you come to see the captain too?")
     Q.say(name .. ": The deck keeps rocking, but my team hasn't missed a step. How about yours?")
     while not starters[state.starterChoice1g] do
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    if not fight(Q.map(UPPER):npc(pos.object), name, 103, {
+    local won = fight(Q.map(UPPER):npc(pos.object), name, 103, {
         {17, 19, 51, 16, 28, 98}, {20, 16, 50, 33, 98, 44}, {64, 18, 28, 93, 50, 100},
         starters[state.starterChoice1g],
-    }) then return end
+    })
+    restoreMusic()
+    if not won then return end
     state.beatShipRival = true
     Q.say(name .. ": All right, you win. The captain's up those stairs. He knows Cut, but he's looking a little green.")
     Q.say(name .. ": I'm getting back on dry land before they cast off!")

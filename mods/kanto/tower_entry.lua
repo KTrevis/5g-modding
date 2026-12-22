@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local startRivalMusic = require("rival_music")
 local state, M = Q.data, G.Move
 local actors, fight = require("actors"), require("pewter_npcs")
 local LOBBY, UPPER = 502, 503
@@ -54,6 +55,7 @@ local function challenge(actor)
     end
     G.HoldDirections()
     local name = state.rivalName or "Blue"
+    local restoreMusic = startRivalMusic()
     Q.say(name .. ": " .. G.GetPlayer().name .. "? What are you doing here? Your Pokémon look alive and kicking!")
     Q.say(name .. ": Let's see if they're still standing after a battle!")
     while not teams[state.starterChoice1g] do
@@ -61,9 +63,11 @@ local function challenge(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local team = teams[state.starterChoice1g]
-    if not fight(Q.map(UPPER):npc(info.object), name, 103, {
+    local won = fight(Q.map(UPPER):npc(info.object), name, 103, {
         {17, 25, 51, 16, 28, 98}, team[1], team[2], {64, 20, 28, 93, 50, 100}, team[3],
-    }) then return end
+    })
+    restoreMusic()
+    if not won then return end
     state.beatTowerRival = true
     Q.say(name .. ": I should've gone all out from the start!")
     Q.say(name .. ": How's your Pokédex? I caught a Cubone, but I haven't seen a single Marowak.")

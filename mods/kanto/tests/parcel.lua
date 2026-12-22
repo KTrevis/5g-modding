@@ -9,6 +9,7 @@ local caught = 1
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, oak, guide
+local labMusic, fadeTicks = 1018, 0
 local warnings, alerts = 0, 0
 local function labActor(x, z)
     local actor = {x = x, z = z}
@@ -101,7 +102,15 @@ Mod = {
     Game = {
         SetCustomFly = yes, TakeFlyRequest = function() end,
         DexCaught = function(id) return id <= caught and 1 or 0 end,
+        FieldMusic = function() return labMusic end,
         ChangeMusic = function(id, fadeOut, fadeIn)
+            if zone == 433 then
+                assert(not fighting and fadeOut == 4 and fadeIn == 0)
+                assert(id == (labMusic == 1018 and 1087 or 1018))
+                if fadeTicks > 0 then fadeTicks = fadeTicks - 1 return false end
+                labMusic = id
+                return true
+            end
             assert(zone == 429 and id == 2093 and fadeOut == 4 and fadeIn == 0)
             warnings = warnings + 1
             return true
@@ -132,6 +141,7 @@ Mod = {
         TakeStarterChoice = function() local c = choice choice = nil return c end,
         AddPartyMember = function(id, level) assert(id == 4 and level == 5) return true end,
         StartTrainerDuel = function(row, name, class)
+            assert(labMusic == 1087)
             assert(name == (state.rivalName or "Blue") and class == 103)
             assert(row == (name == "Blue" and 53 or 1))
             local e = {trainer_id = row}
@@ -229,6 +239,7 @@ Mod = {
         end,
         ShowMessage = function(text)
             assert(ready)
+            if text:find("Let's check out our Pokémon", 1, true) then assert(labMusic == 1087) end
             if zone == 439 and text:find("order came in") then
                 assert(centerPos.x == 9 and (centerPos.z == 16 or centerPos.z == 17) and bag[627] == 1)
             end
@@ -406,10 +417,12 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(emit("menu.open") and heals == run - 1)
     emit("battle.end", {trainer_id = {run == 2 and 1 or 53}, outcome = outcome})
     fighting = false
+    fadeTicks = 60 -- The field music is still fading in after battle.
     finish()
     assert(hidden({zone = 433, object_id = 1}))
     assert(not hidden({zone = 433, object_id = 0}))
     assert(not hidden({zone = 439, object_id = 1}))
+    assert(labMusic == 1018)
     assert(state.blueBattleCompleted and exits == run and not rival)
     local visit = Mod.Quest().journal()[4]
     assert(visit.status == "AVAILABLE")

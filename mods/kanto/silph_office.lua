@@ -1,5 +1,6 @@
 local partnerReward = require("partner_reward")
 local Q, G = Mod.Quest(), Mod.Game
+local startRivalMusic = require("rival_music")
 local state, actors = Q.data, require("actors")
 local fight, silph, items = require("pewter_npcs"), require("silph"), require("items")
 local SEVENTH, OFFICE = 487, 491
@@ -24,6 +25,7 @@ local function rival(actor)
     local info = actor:Inspect()
     if not info or not waiting() then return end
     local name = state.rivalName or "Blue"
+    local restoreMusic = startRivalMusic()
     Q.say(name .. ": I knew you'd get here! Team Rocket's looking for the president.")
     Q.say(name .. ": Before you rush in, show me how far you've come since Lavender!")
     while not teams[state.starterChoice1g] do
@@ -31,9 +33,11 @@ local function rival(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local team = teams[state.starterChoice1g]
-    if not fight(seventh:npc(info.object), name, 103, {
+    local won = fight(seventh:npc(info.object), name, 103, {
         {18, 37, 51, 17, 28, 98}, team[1], team[2], {65, 35, 28, 60, 50, 105}, team[3],
-    }) then return end
+    })
+    restoreMusic()
+    if not won then return end
     state.beatSilphRival = true
     Q.say(name .. ": All right, the next panel is yours. I'm off to the Pokémon League!")
     local M = G.Move

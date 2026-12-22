@@ -35,6 +35,12 @@ In each group of three, take the line according to rival **'s partner **. Consta
 | Squirt | Bulbasaur, `STARTER3` | 2 |
 | Bulbasaur | Charmander, `STARTER1` | 3 |
 
+## Musique des huit duels
+
+[Le thème de rencontre de Blue](../mods/kanto/rival_music.lua) démarre à sa première réplique, y compris si une ancienne sauvegarde lui donne un autre nom. La séquence 1087 de Pokémon Noir (`SEQ_BGM_E_RIVAL`) laisse place à la musique native du combat. Au retour, le script rétablit la piste précédente uniquement si le joueur se trouve encore sur la même carte.
+
+[Enregistrement des huit scènes dans Eidos](../build-atlas/rival/blue.mp4). Les tests utilisent des copies de sauvegarde avec un Pokémon à 1 PV et une arrivée directe sur chaque carte. Les tests Lua couvrent aussi les victoires et les anciennes sauvegardes.
+
 ## Gen V backup risk
 
 [starter.lua](../mods/kanto/starter.lua) calculates the opposing choice from `starterChoice1g`. The Q1 format of [main.lua](../mods/kanto/main.lua) keeps this choice regardless of the first duel and package. The [backup tests](../mods/kanto/tests/parcel.lua) cover the three four-step choices.

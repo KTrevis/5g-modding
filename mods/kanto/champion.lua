@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local startRivalMusic = require("rival_music")
 local retry = require("scene_retry")(16)
 local state, player, room = Q.data, Q.player, Q.map(760)
 local plateau = require("plateau")
@@ -41,6 +42,7 @@ end
 
 local function duel(rival)
     local name = names.rival()
+    local restoreMusic = startRivalMusic()
     Q.say(name .. ": Hey, " .. names.player() .. "! You came after all! I kept looking for stronger Pokémon and putting together the perfect team.")
     Q.say("I beat the Elite Four! Know what that makes me? The Pokémon League Champion!")
     Q.say("That means I'm the most powerful Trainer in the world!")
@@ -49,8 +51,9 @@ local function duel(rival)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local info = rival:Inspect()
-    if not info then return false end
+    if not info then restoreMusic() return false end
     local result = room:npc(info.object):battle(row(), name, 103)
+    restoreMusic()
     if result == G.OUTCOME_WIN then
         state.leagueStage = 6
         Q.say(name .. ": No! I just became Champion! I worked so hard to put this team together. How did I lose?")
