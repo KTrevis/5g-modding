@@ -1,0 +1,113 @@
+"""Check the tables and the actual encounter flags in the published mod."""
+import hashlib
+import json
+from pathlib import Path
+import struct
+import unittest
+
+MAPS = Path(__file__).resolve().parents[1]
+ARCHIVES = MAPS.parent / "mods/kanto/a"
+
+
+def encounter_row(grass=None, surf=None, fishing=None):
+    row = bytearray(232)
+    for table, method, offset in [(grass, 0, 8), (surf, 3, 152),
+                                  (fishing, 5, 192), (fishing, 6, 212)]:
+        if table:
+            row[method] = table["rate"]
+            for i, slot in enumerate(table["slots"]):
+                struct.pack_into("<HBB", row, offset + 4*i, *slot)
+    return bytes(row)
+
+
+class WildEncounters(unittest.TestCase):
+    def test_published_rods_and_weights(self):
+        manifest = json.loads((ARCHIVES.parent / "kenon-map.json").read_text())["files"]
+
+        def read_table(name):
+            data = (ARCHIVES.parent / name).read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), manifest["mod/" + name])
+            lines = data.decode().splitlines()
+            values = dict(tuple(map(int, line.split(" = "))) for line in lines)
+            self.assertEqual(len(values), len(lines))
+            return values
+
+        rods = read_table("fishing_rods.txt")
+        weights = read_table("fishing_weights.txt")
+        expected_weights, expected_rods, shared = {}, {}, {}
+        fishing_zones = set()
+        for path in (MAPS / "plans").glob("*.json"):
+            plan = json.loads(path.read_text())
+            zone = plan["zone"]
+            tables = plan.get("rod_encounters", {})
+            if "fishing_encounters" in plan:
+                tables["447"] = plan["fishing_encounters"]
+                fishing_zones.add(zone)
+            for item, table in tables.items():
+                key = (int(item) << 16) | zone
+                if "weights" in table:
+                    self.assertEqual(sum(table["weights"]), 100)
+                    expected_weights[key] = sum(w << (7*i) for i, w in enumerate(table["weights"][:4]))
+                if item != "447":
+                    expected_rods[(int(item) << 16) | 0xffff] = 1
+                    index = rods[key]
+                    self.assertIn(index, range(112, 0xffff))
+                    expected = encounter_row(fishing=table)
+                    self.assertEqual((ARCHIVES / "1/2/6" / str(index)).read_bytes(), expected)
+                    expected_rods[key] = shared.setdefault(expected, index)
+        self.assertEqual(rods, expected_rods)
+        self.assertEqual(weights, expected_weights)
+        self.assertEqual(len(fishing_zones), 50)
+        for item in (665, 666):
+            zones = {key & 0xffff for key in rods if key >> 16 == item}
+            self.assertEqual(zones, fishing_zones | {496, 0xffff})
+
+    def test_published_tables_and_terrain(self):
+        headers = (ARCHIVES / "0/1/2/0").read_bytes()
+        ground, water = set(), set()
+        for path in (MAPS / "plans").glob("*.json"):
+            plan = json.loads(path.read_text())
+            zone = plan["zone"]
+            with self.subTest(zone=zone, name=plan["name"]):
+                index, = struct.unpack_from("<H", headers, zone * 48 + 20)
+                grass = plan.get("grass_encounters")
+                surf = plan.get("surf_encounters")
+                fishing = plan.get("fishing_encounters")
+                if not (grass or surf or fishing or plan.get("rod_encounters")):
+                    self.assertEqual(index, 0xffff)
+                    # Safari handles its own admission, steps and battle rules.
+                    if zone not in range(680, 684):
+                        self.assertNotIn('"tall_grass"', path.read_text())
+                    continue
+                self.assertIn(index, range(112, 0xffff))
+                record = (ARCHIVES / "1/2/6" / str(index)).read_bytes()
+                self.assertEqual(record, encounter_row(grass, surf, fishing))
+                if zone in range(680, 684):
+                    # The Safari ticket controls grass rolls even with a fishing row.
+                    self.assertFalse(grass or surf)
+                    continue
+
+                for chunk in filter(None, plan["chunks"]):
+                    block = (ARCHIVES / "0/0/8" / str(chunk)).read_bytes()
+                    grid, = struct.unpack_from("<I", block, 8)
+                    for i in range(1024):
+                        terrain, flags = struct.unpack_from("<HH", block, grid + 8 + 8*i)
+                        if flags & 4:
+                            self.assertFalse(flags & 1)
+                            if flags & 2:
+                                water.add(zone)
+                            else:
+                                self.assertTrue(terrain == 4 or plan.get("floor_encounters"))
+                                ground.add(zone)
+                self.assertEqual(zone in ground, bool(grass))
+                if surf:
+                    self.assertIn(zone, water)
+
+        # 23 land routes, Viridian Forest and 22 dungeon floors. The Tower
+        # and Safari Zone use scripted rolls. Route 20 spans two maps.
+        routes = {429,440,451,454,471,515,518,495,514,509,521,524,527,530,
+                  533,536,539,542,725,748,750,468,469}
+        caves = {442,455,456,457,511,512,513,641,735,736,737,738,742,743,
+                 744,745,746,751,752,753,763,764,765}
+        self.assertEqual({z for z in ground if z < 810}, routes | caves)
+        self.assertEqual(len([z for z in ground if z >= 810]), 45)

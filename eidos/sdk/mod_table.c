@@ -27,6 +27,7 @@ typedef struct ModTable {
 
 static ModTable g_tables[BW_MOD_TABLES_MAX];
 static u32      g_table_count;
+static u16      selected_rod;
 
 /* The entries a file may hold: a key per species, item or zone is a few
  * thousand; this leaves room for a map of every u16. */
@@ -373,6 +374,7 @@ void bw_mod_table_reset(void)
     }
     memset(g_tables, 0, sizeof g_tables);
     g_table_count = 0;
+    selected_rod = 0;
 }
 
 /* A mod can register interiors using the native Center layout and script.
@@ -388,4 +390,63 @@ int bw_center_destination(int zone)
             return value;
     }
     return 0;
+}
+
+/* The Bag returns an item, but the field link only carries a command.
+ * Keep the selected alternate rod until the fishing event takes it. */
+
+int bw_fishing_lookup(const char *table, u16 item, u16 zone)
+{
+    s32 key = (s32)(((u32)item << 16) | zone);
+    for (u32 i = g_table_count; i > 0; --i) {
+        const ModTable *t = &g_tables[i - 1];
+        s32 value;
+        if (!strcmp(t->name, table) && bw_mod_table_get(t->ns, table, key, &value) == 0)
+            return value;
+    }
+    return -1;
+}
+
+/* Codes are explicit so changing encounter tables or adding a rod does
+ * not change registered items in existing saves. 255 is the list cancel ID. */
+u32 bw_fishing_shortcut_item(u32 code)
+{
+    if (code <= 25 || code >= 255) return 0;
+    for (u32 i = g_table_count; i > 0; --i) {
+        const ModTable *t = &g_tables[i - 1];
+        s32 item;
+        if (!strcmp(t->name, "fishing_shortcuts") &&
+            bw_mod_table_get(t->ns, t->name, code, &item) == 0) {
+            if (item <= 0 || item > 65535 || item == 447) return 0;
+            return bw_fishing_lookup("fishing_rods", item, 0xffff) == 1 ? item : 0;
+        }
+    }
+    return 0;
+}
+
+u32 bw_fishing_shortcut_code(u32 item)
+{
+    if (!item || item > 65535) return 25;
+    for (u32 i = g_table_count; i > 0; --i) {
+        const ModTable *t = &g_tables[i - 1];
+        if (strcmp(t->name, "fishing_shortcuts")) continue;
+        for (u32 j = 0; j < t->count; ++j) {
+            const TableEntry *entry = &t->entries[j];
+            if (entry->value == (s32)item && bw_fishing_shortcut_item(entry->key) == item)
+                return entry->key;
+        }
+    }
+    return 25;
+}
+
+void bw_fishing_select(u32 item)
+{
+    selected_rod = bw_fishing_lookup("fishing_rods", item, 0xffff) == 1 ? item : 0;
+}
+
+u16 bw_fishing_take_rod(void)
+{
+    u16 rod = selected_rod;
+    selected_rod = 0;
+    return rod ? rod : 447;
 }

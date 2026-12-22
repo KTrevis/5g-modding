@@ -339,8 +339,19 @@ The `water` tiles form a continuous surface below the ground level. The CLI adds
 
 ## Limits
 
-The grid of the outside maps uses the material locations of the Gen V model block. The edges allow a jump without changing the height of the neighbouring terrain. High grasses trigger encounters if the plan defines `grass_encounters`. Field `rate` sets the base rate from 1 to 100. The 12 entries of `slots` each indicate [Species, minimum level, maximum level). Their respective weights are 20, 20, 10, 10, 10 and 10, 5, 5, 4, 4, 1 and 1%.](plans/route-1.json) offers Pidgey and Rattata equally in any season. The buildings without passage remain decorative.
+The grid of the outside maps uses the material locations of the Gen V model block. The edges allow a jump without changing the height of the neighbouring terrain. The buildings without passage remain decorative.
 
+### Wild encounters
+
+Each plan can define `grass_encounters` and `surf_encounters` independently. Both use a base `rate` from 1 to 100 and `slots` of [national species ID, minimum level, maximum level], inclusive. The compiler writes one native table for all seasons. Tall grass uses the 12 ground slots. Set `floor_encounters: true` with a ground table for walkable dungeon floors. Surf uses five slots on navigable water. See [Route 21](plans/route-21.json) and [Mt. Moon](plans/mt-moon.json).
+
+The [Red tables](https://github.com/pret/pokered/tree/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7/data/wild) supply Kanto's new species and levels. Round rates to percentages. Map Red's ten slots to Black's twelve in order 1, 2, 3, 4, 5, 6, 3, 7, 8, 9, 8, 10. This approximates the original weights to the nearest percent. Routes 1 and 21 retain their existing land tables. Sea routes use Tentacool with level ranges for the common slots. The Tower and Safari Zone retain scripted encounters. Sevii uses [FireRed](https://github.com/pret/pokefirered/blob/master/src/data/wild_encounters.json) with combined habitats where routes share a map.
+
+Face water and select a rod in the Bag’s Key Items pocket. Choose Use, then press A when the bite indicator appears. Pressing A directly at the shore still uses Black’s Surf check.
+
+`fishing_encounters` supplies the Super Rod (447) in both normal and rippling water. `rod_encounters` maps additional item IDs to five-slot tables. Kanto uses copies 665 and 666 for the Old and Good Rods. All three rods can be registered independently in Key Items. Y uses a single registered item directly or opens the native list when several are registered. The mod’s `fishing_shortcuts.txt` assigns stable save codes 26 and 27 to items 665 and 666. Keep those codes when editing plans. Black reserves codes 0–24 for its own shortcuts and 25 for empty slots. The native list holds 25 entries in total. Optional `weights` must sum to 100. Black defaults to 40/40/15/4/1. Kanto rounds the bite rates and the three-way split to whole percentages. Black handles the cast, timing, lead abilities and battle. The Safari Zone applies its own battle rules on a successful bite.
+
+Run `./kenon-map sync` after editing the plans. Kenon shares identical alternate rows in archive 126. Eidos reads the generated `fishing_rods.txt` and `fishing_weights.txt` tables declared in the mod manifest. Each key combines the item ID in the upper 16 bits and the zone in the lower 16 bits. Zone 65535 registers an alternate rod for the Bag. The weights table stores the first four percentages in successive seven-bit fields, starting at the low end.
 
 ### Door alignment
 

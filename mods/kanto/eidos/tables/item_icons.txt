@@ -36,3 +36,6 @@
 662 = 397 413
 663 = 397 398
 664 = 397 402
+# Old Rod and Good Rod reuse the native icons of 445 and 446.
+665 = 353 354
+666 = 355 356

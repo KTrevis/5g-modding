@@ -55,6 +55,7 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        ENCOUNTER_FISHING = 3,
         Move = {up = function(n) return n end, sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = function() return not battle end,
         GetInventory = function() return bag end,
@@ -101,8 +102,12 @@ end, {
         battle = {id, level}
         return 1
     end,
+    safariFishing = function(balls)
+        assert(battle and balls == 1)
+        return 1
+    end,
     safari = function(action, success, shakes, reaction)
-        if not action then return assert(choices[1]) end
+        if not action then return choices[1] end
         assert(table.remove(choices, 1) == action)
         if action == 2 or action == 3 then
             assert(reaction == action*2)
@@ -236,6 +241,25 @@ for _, row in ipairs({{680,77,98,113,23},{681,116,66,123,28},{682,80,35,128,28},
     local id,x,z,species,level = table.unpack(row)
     enter(id)
     assert(hooks["encounter.wild"][1]({zone=id}) and not hooks["encounter.wild"][1]({zone=620}))
+    s.safariSteps, s.safariBalls = 0, 0
+    local refuse = hooks["encounter.wild"][1]
+    assert(refuse({zone=id, method=3}))
+    s.safariSteps, s.safariBalls = 50, 1
+    assert(refuse({zone=id, method=0}))
+    local cast = {zone=id, method=3, species=147, level=15}
+    -- A native fishing event already owns the field when the roll arrives.
+    battle, rolls, choices = {147,15}, {128,128}, {}
+    assert(not refuse(cast) and Q.active() == "safari-fishing")
+    tick()
+    battle = nil -- missed the bite
+    finish()
+    assert(s.safariBalls == 1 and s.safariSteps == 50 and not warp)
+    battle, rolls, choices = {147,15}, {128,128,1,1}, {1}
+    assert(not refuse(cast))
+    finish()
+    assert(caught[1] == 147 and caught[2] == 15 and warp == 623)
+    assert(s.safariBalls == 0 and s.safariSteps == 0)
+    enter(id)
     s.safariSteps, s.safariBalls = 50, 1
     rolls, choices = {1,100,128,128,4,256,5,256}, {2,3,4}
     step(x,z)
@@ -253,6 +277,8 @@ assert(not caught and warp == 623 and s.safariBalls == 0 and s.safariSteps == 0)
 enter(680)
 s.safariSteps, s.safariBalls = 3, 1
 rolls, storageFull = {1,100}, true
+assert(hooks["encounter.wild"][1]({zone=680, method=3, species=147, level=15}))
+finish()
 step(77,98)
 assert(not caught and not warp and s.safariBalls == 1 and not battle)
 storageFull = false

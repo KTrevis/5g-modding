@@ -1,5 +1,15 @@
 /*
- * patches: src/game/ov021/field_encount.c FIELD_ENCOUNT_ApplyLeadAbility
+ * patches: src/game/ov021/field_encount.c FIELD_ENCOUNT_ApplyLeadAbility FIELD_ENCOUNT_CheckFishingEncount FIELD_ENCOUNT_PickFishingSlot
+ * keeps declarations
+ *
+ * symbols:
+ *   ARC_TOOL_GetMemberSize  0x020490A8  arm
+ *   ARC_TOOL_ReadMember  0x02048F4C  arm
+ *   FIELDMAP_GetZoneId  0x02188C9C  thumb  ov021
+ *   FIELDMAP_GetWeather  0x02188C6C  thumb  ov021
+ *   WEATHER_GetWeatherId  0x021A1BF4  thumb  ov021
+ *   BTL_SETUP_Create  0x02013090  thumb
+ *   BTL_SETUP_SetStatusFlag  0x02013144  thumb
  *
  * The lead Pokemon's ability outside battle: more or fewer wild Pokemon
  * (Illuminate, Arena Trap, No Guard; Stench, White Smoke, Quick Feet; Sand
@@ -145,4 +155,79 @@ void FIELD_ENCOUNT_ApplyLeadAbility(FieldEncountParam *param, u16 weather)
             apply_lead_ability(param, (u32)base, weather);
         }
     }
+}
+
+#include "ov021/field_encount_types.h"
+#include "arm9/btl_setup_types.h"
+extern struct BattleSetupParam *BTL_SETUP_Create(u32 heap);
+extern void BTL_SETUP_SetStatusFlag(struct BattleSetupParam *param, int flag);
+extern void ARC_TOOL_ReadMember(void *dst, u32 archiveID, u32 memberIdx);
+extern u32 ARC_TOOL_GetMemberSize(u32 archiveID, u32 memberIdx);
+
+struct WeatherSys;
+extern u16 FIELDMAP_GetZoneId(struct FieldMap *);
+extern struct WeatherSys *FIELDMAP_GetWeather(struct FieldMap *);
+extern u16 WEATHER_GetWeatherId(struct WeatherSys *);
+extern void FIELD_ENCOUNT_SetupParam(FieldEncountParam *, struct GameData *, int, int, u16);
+extern u32 FIELD_ENCOUNT_CalcEncountRate(FieldEncountParam *, struct GameData *, u32);
+extern u32 FIELD_ENCOUNT_RandRatePercent(void);
+extern int FIELD_ENCOUNT_CreateZoneWildMons(EncountData *, FieldEncountParam *, u16, void *);
+extern void FIELD_ENCOUNT_SetupWildBattle(FieldEncount *, FieldEncountParam *, struct BattleSetupParam *, u16, void *);
+extern int bw_fishing_lookup(const char *, u16, u16);
+extern u16 bw_fishing_take_rod(void);
+
+/* The picker in sSlotPickFuncs takes only a slot count. Scope custom
+ * weights to the synchronous roll, including any encounter.wild reroll. */
+static int fishingWeights = -1;
+
+u32 FIELD_ENCOUNT_PickFishingSlot(u8 slotCount)
+{
+    u32 roll = FIELD_ENCOUNT_RandPercent();
+    u32 weights = fishingWeights < 0 ? 40 | (40 << 7) | (15 << 14) | (4 << 21)
+                                     : (u32)fishingWeights;
+    (void)slotCount;
+    for (u32 i = 0; i < 4; ++i, weights >>= 7) {
+        if (roll < (weights & 127)) return i;
+        roll -= weights & 127;
+    }
+    return 4;
+}
+
+/* The Super Rod uses the loaded zone table. Alternate rods use their own
+ * native archive members for this cast. Never modify the live zone. */
+struct BattleSetupParam *FIELD_ENCOUNT_CheckFishingEncount(FieldEncount *encount, int triggerMode)
+{
+    u16 rod = bw_fishing_take_rod();
+    u16 zone = FIELDMAP_GetZoneId(encount->fieldMap);
+    EncountData alternate;
+    EncountData *data = encount->encountData;
+    int type = triggerMode == 1 ? 6 : 5;
+    if (rod != 447) {
+        int member = bw_fishing_lookup("fishing_rods", rod, zone);
+        if (member < 0 || ARC_TOOL_GetMemberSize(126, member) != sizeof alternate)
+            return 0;
+        ARC_TOOL_ReadMember(&alternate, 126, member);
+        alternate.enabled = 1;
+        data = &alternate;
+    }
+    if (!data || !data->enabled || !data->rate[type]) return 0;
+
+    FieldEncountParam param;
+    FIELD_ENCOUNT_SetupParam(&param, encount->gameData, type, triggerMode,
+                             WEATHER_GetWeatherId(FIELDMAP_GetWeather(encount->fieldMap)));
+    if (triggerMode != 1) {
+        u32 rate = FIELD_ENCOUNT_CalcEncountRate(&param, encount->gameData, data->rate[type]);
+        if (FIELD_ENCOUNT_RandRatePercent() > rate) return 0;
+    }
+    u32 mons[10] = {0}; /* two EncountMon records, 0x14 bytes each */
+    int previous = fishingWeights;
+    fishingWeights = bw_fishing_lookup("fishing_weights", rod, zone);
+    int count = FIELD_ENCOUNT_CreateZoneWildMons(data, &param, zone, mons);
+    fishingWeights = previous;
+    if (count < param.monCount) return 0;
+    struct BattleSetupParam *setup = BTL_SETUP_Create(4);
+    FIELD_ENCOUNT_SetupWildBattle(encount, &param, setup, 4, mons);
+    BTL_SETUP_SetStatusFlag(setup, 1);
+    setup->fieldSituation.bgAttr = 6;
+    return setup;
 }
