@@ -1,3 +1,4 @@
+local healSounds = 0
 -- lua mods/kanto/tests/plateau.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, npcs, entries, state = {}, {}, {}, {leagueChampion = true, leagueStage = 5}
@@ -46,6 +47,11 @@ Mod = {
                 return true
             end}
         end,
+        PlaySound = function(seq)
+            assert(seq == 2110 and heals > healSounds)
+            healSounds = healSounds + 1
+            return true
+        end,
         HealParty = function() heals = heals + 1 return true end,
         Warp = function(zone, x, z, dir)
             assert(zone == 755 and x == 16 and z == 13 and dir == 0)
@@ -62,7 +68,7 @@ Q.state {fields = {leagueStage = "number", leagueChampion = "boolean"}}
 local plateau = require("plateau")
 Q.register()
 local function finish()
-    for _ = 1, 30 do
+    for _ = 1, 60 do
         tick()
         if question then
             question = nil
@@ -133,5 +139,5 @@ finish()
 assert(not blocked and state.leagueStage == 1)
 assert(Q.run("loss", plateau.defeat))
 finish()
-assert(heals == 2 and warp and state.leagueStage == 0 and state.leagueChampion)
+assert(heals == 2 and healSounds == 1 and warp and state.leagueStage == 0 and state.leagueChampion)
 print("Indigo Plateau OK")

@@ -119,3 +119,8 @@ seq GS_SLOT3 = johto-slot3.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
 seq GS_SLOT4 = johto-slot4.sseq bank=JOHTO_SLOTS_BANK volume=47 player=4
 seq GS_SLOT5 = johto-slot5.sseq bank=JOHTO_SLOTS_BANK volume=79 player=3
 # End HeartGold slots
+
+# 2110 - Party healing outside Pokémon Centers
+wavarc PARTY_RESTORED_WAV = party-restored.swar
+bank PARTY_RESTORED_BANK = pallet_town.sbnk wavarc=PARTY_RESTORED_WAV
+seq PARTY_RESTORED = party-restored.sseq bank=PARTY_RESTORED_BANK volume=110 player=4
