@@ -1322,7 +1322,7 @@ static void menu_reset(void)
 }
 
 static const EidosUiRecipe recipe_menu = {
-    "field-menu", menu_match, menu_run, menu_reset, 0
+    "field-menu", menu_match, menu_run, menu_reset, UI_RECIPE_MENU
 };
 
 /* ------------------------------------------------------------------ */
@@ -3040,7 +3040,7 @@ static void field_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         view->hide_2d = 1;
     }
     if (choosing) {
-        /* a choice list is open: its own clicks (field_choices) */
+        view->menu_active = 1;
     } else if (GAMESYSTEM_IsEventActive != NULL && GAMESYSTEM_IsEventActive(f.gs) != 0) {
         /* An event (a talk, a scene): the game's speech bubbles go on
          * with A or B only (FIELD_MSGBG_KeyWaitCheckAdvance), so a click

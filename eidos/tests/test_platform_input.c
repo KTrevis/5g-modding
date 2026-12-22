@@ -11,11 +11,14 @@
  * a time).
  */
 
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "input.h"
 #include "platform.h"
+#include "ui.h"
 #include "port_test.h"
 
 static void test_tables(void)
@@ -204,11 +207,43 @@ static void test_fast_forward(void)
     }
 }
 
+static void test_menu_speed(void)
+{
+    EidosPlatformConfig cfg = {0};
+    EidosPlatform *p = NULL;
+    EidosUiView view = {0};
+
+    cfg.win_w = 512;
+    cfg.win_h = 384;
+    cfg.layout = EIDOS_LAYOUT_ONE;
+    if (eidos_platform_init(&p, &cfg) != 0) {
+        printf("no SDL video: menu speed test skipped\n");
+        return;
+    }
+    BW_CHECK_EQ("fast before menu", eidos_platform_fast_forward(p), EIDOS_FAST_FORWARD_X4);
+    view.menu_active = 1;
+    eidos_platform_set_view(p, &view);
+    BW_CHECK_EQ("normal speed in menu", eidos_platform_fast_forward(p), 1);
+    eidos_platform_fast_hidden(1);
+    BW_CHECK_EQ("hidden preview still runs", eidos_platform_fast_forward(p), EIDOS_FAST_FORWARD_MAX);
+    eidos_platform_fast_hidden(0);
+    view.menu_active = 0;
+    eidos_platform_set_view(p, &view);
+    BW_CHECK_EQ("fast again after menu", eidos_platform_fast_forward(p), EIDOS_FAST_FORWARD_X4);
+    eidos_platform_quit(p);
+}
+
 int main(void)
 {
+#ifdef _WIN32
+    _putenv_s("EIDOS_FAST_FORWARD", "4");
+#else
+    setenv("EIDOS_FAST_FORWARD", "4", 1);
+#endif
     test_tables();
     test_mapping();
     test_one_device();
     test_fast_forward();
+    test_menu_speed();
     BW_REPORT("test_platform_input");
 }

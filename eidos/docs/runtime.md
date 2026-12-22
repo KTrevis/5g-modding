@@ -367,7 +367,9 @@ sound plays at normal speed). `Fast-forward mode` makes it a
 toggle, on from one press to the next, and `Fast-forward speed` sets twice,
 four times, or as fast as the computer can. On the keyboard F held with it
 is at least four times and left Shift as fast as the computer can, whatever
-the setting. The button word keeps the DS keypad's bit order
+the setting. In the one-screen layout, menus and dialogue choices run at
+normal speed. Fast forward resumes when they close if the control is still
+held or toggled on. The button word keeps the DS keypad's bit order
 (`KEYINPUT`, the SDK's `PAD_*`) but is active high, because every caller asks
 "is A down" and the inversion belongs at the one place that reads the
 register. No key may be bound to two buttons: the word is rebuilt from the

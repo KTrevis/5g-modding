@@ -1317,7 +1317,7 @@ static void mp_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 }
 
 static const EidosUiRecipe recipe_multiplayer = {
-    "multiplayer", mp_match, mp_run, mp_reset, 0
+    "multiplayer", mp_match, mp_run, mp_reset, UI_RECIPE_MENU
 };
 
 const EidosUiRecipe *const ui_recipes_multiplayer[] = { &recipe_multiplayer };
