@@ -268,8 +268,6 @@ static const char *const k_option_help[EIDOS_OPT_COUNT][2] = {
     [EIDOS_OPT_LAYOUT_SWAP]         = { "", "" },
     [EIDOS_OPT_LAYOUT_GAP]          = { "", "" },
     [EIDOS_OPT_SOUND_VOLUME]        = { "", "" },
-    [EIDOS_OPT_EXTRAS_INSTANT_TEXT] = { "",
-                                        "" },
     [EIDOS_OPT_BATTLE_BACKDROP]     = { "Overworld map or original",
                                         "battle backgrounds." },
     [EIDOS_OPT_BATTLE_PLATFORMS]    = { "Original platforms under Pokemon.",
@@ -410,7 +408,6 @@ static const char *const k_option_labels[EIDOS_OPT_COUNT] = {
     [EIDOS_OPT_LAYOUT_SWAP]         = "Swap screens",
     [EIDOS_OPT_LAYOUT_GAP]          = "Screen gap",
     [EIDOS_OPT_SOUND_VOLUME]        = "Master volume",
-    [EIDOS_OPT_EXTRAS_INSTANT_TEXT] = "Instant text",
     [EIDOS_OPT_BATTLE_BACKDROP]     = "Battle backdrop",
     [EIDOS_OPT_BATTLE_PLATFORMS]    = "Battle platforms",
     [EIDOS_OPT_MOVE_COLOURS]        = "Move colours",
@@ -481,8 +478,7 @@ static const ValueName k_value_names[] = {
     { EIDOS_OPT_LAYOUT_ARRANGEMENT,  2, "One screen" },
     { EIDOS_OPT_LAYOUT_SWAP,         0, "Off" },
     { EIDOS_OPT_LAYOUT_SWAP,         1, "On" },
-    { EIDOS_OPT_EXTRAS_INSTANT_TEXT, 0, "Off" },
-    { EIDOS_OPT_EXTRAS_INSTANT_TEXT, 1, "On" },
+    { EIDOS_OPT_GAME_TEXT_SPEED, EIDOS_TEXT_SPEED_INSTANT, "Instant" },
     { EIDOS_OPT_BATTLE_BACKDROP,     0, "Real map" },
     { EIDOS_OPT_BATTLE_BACKDROP,     1, "Original" },
     { EIDOS_OPT_BATTLE_PLATFORMS,    0, "Off" },
@@ -1378,7 +1374,6 @@ static void build_rows(void)
         }
         break;
     case TAB_EXTRAS:
-        add_row(ROW_OPTION, EIDOS_OPT_EXTRAS_INSTANT_TEXT, 0);
         add_row(ROW_OPTION, EIDOS_OPT_TRANSITIONS, 0);
         if (eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT) == EIDOS_LAYOUT_ONE) {
             /* the battle backdrop is the one-screen layout's own */

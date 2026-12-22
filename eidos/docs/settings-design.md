@@ -149,7 +149,8 @@ only one with a key capture, so a control is bound without leaving the game.
   title menu keeps its own.
 - The Game tab holds the game's own five options (`EIDOS_OPT_GAME_*`): text
   speed, battle scene, battle style, sound and "Save before IR". They are the
-  save's, never the settings file's: `eidos_settings_get` and `_set` go to
+  save's, with one exception. The fourth text speed, Instant, uses the existing
+  global `[Extras] instant_text` flag. Choosing a native speed clears it. For native values, `eidos_settings_get` and `_set` go to
   `sdk/game_options.c`, which reads and writes the save's Config block through
   the game's accessors and switches the sound output as the game's screen
   does. Labels, choices and help are the game's own messages (bank 29), so

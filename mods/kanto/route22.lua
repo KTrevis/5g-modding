@@ -1,4 +1,5 @@
 local Q, G = Mod.Quest(), Mod.Game
+local startRivalMusic = require("rival_music")
 local state, actors, fight = Q.data, require("actors"), require("pewter_npcs")
 local route, gate = Q.map(748), Q.map(749)
 
@@ -25,6 +26,7 @@ local function challenge(actor)
         steps[#steps + 1] = M.right(24 - info.x)
         Q.walk(actor, steps)
     end
+    local restoreMusic = startRivalMusic()
     Q.say(name .. (late and ": Eight badges each. That puts us even, right? Let's fix that!"
         or ": They stopped me at the gate! Turns out you need a Gym Badge just to get through the door."))
     if not late then Q.say("I've got time for a battle before I head to Pewter. How about you?") end
@@ -37,7 +39,9 @@ local function challenge(actor)
         {18, 47, 51, 17, 28, 98}, {111, 45, 31, 30, 39, 32}, team[1], team[2],
         {65, 50, 28, 94, 50, 105}, team[3],
     } or {{16, 9, 51, 33, 28, 16}, starters[state.starterChoice1g]}
-    if not fight(route:npc(info.object), name, 103, party) then return end
+    local won = fight(route:npc(info.object), name, 103, party)
+    restoreMusic()
+    if not won then return end
     state[late and "beatRoute22Final" or "beatRoute22Early"] = true
     Q.say(name .. (late and ": You got me. But there's one race I can still win. See you at the League!"
         or ": Guess my team needs a little work. I'm taking the forest road to Pewter!"))

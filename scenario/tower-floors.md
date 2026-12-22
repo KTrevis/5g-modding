@@ -14,7 +14,7 @@ The floors follow the source numbering. The ground floor is 1F. The positions be
 ## Procedure
 
 - Talking to an exorcist or entering his line of sight triggers his duel. A defeat allows a new attempt. Each victory memorizes an independent indicator `beatChanneler1` to `beatChanneler13`. A new discussion only gives the line after the fight.
-- The Channeler at (15, 11) points to the four tiles southwest of her. Entering `x ∈ {13, 14}, z ∈ {12, 13}` restores the party. The first heal on each visit to 5F shows a memorial candle and plays Black's `SEQ_ME_ASA` jingle. Stepping off and back on heals again with only the message. Moving within the square or reloading on it leaves the scene idle. [Wild encounters](../mods/kanto/tower_scope.lua) use the same `purified(x,z)` check.
+- The Channeler at (15, 11) points to the four tiles southwest of her. Entering `x ∈ {13, 14}, z ∈ {12, 13}` restores the party. The first heal on each visit to 5F shows a memorial candle and plays Black's `SEQ_ME_ASA` jingle. Stepping off and back on heals again with the short party recovery sound (2110) and the message. Moving within the square or reloading on it leaves the scene idle. [Wild encounters](../mods/kanto/tower_scope.lua) use the same `purified(x,z)` check.
 - The seven visible objects and the stele have eight distinct indicators. A refusal of the Bag leaves each object available. Both Elixirs are independent. The objects use the native Black identifiers, verified in Bank 54 of `a/0/0/2`.
 - The wild encounters and Cubone's mother remain managed by the Scope module. The rigger duels do not release the 6F stairway.
 

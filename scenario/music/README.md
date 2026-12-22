@@ -11,6 +11,10 @@ The [sound archive declarations](../../mods/kanto/wb_sound_data.sdat/sdat.txt)
 assign sequence IDs starting at 2076 in declaration order. Append new tracks
 to keep existing IDs stable. Each theme has one looping wave archive.
 All themes reuse the sustained note and instrument from Pallet Town.
+The shared `pallet_town.sseq` enables tie once, then jumps back to the same
+note every six ticks. A live channel keeps playing its wave without a new
+attack. A pause (for example during battle) releases the channel, so the next
+note restarts the wave from the beginning. Looping over rests leaves it silent.
 Eidos loads these files when it starts. Restart the game after changing them.
 
 [Professor Oak](events/professor-oak.mp3) is an event track (disc 1, track 05).
@@ -44,3 +48,7 @@ Run `python3 scenario/music/poke_flute.py` from the repository root to rebuild
 the original wake-up melody for Routes 12 and 16. Sequence 2104 plays the
 generated wave on the field music player and loops only its silent tail.
 The script restores the previous track before the battle starts.
+
+## Soin de l’équipe
+
+La séquence 2110 (`PARTY_RESTORED`) utilise le fichier fourni `pokemon-restored.mp3` de 115 à 540 ms en mono PCM16 à 32 768 Hz, avec un gain de 3. Aucun des 726 effets de Pokémon Noir rendus avec l’outil audio du dépôt ne reproduisait les trois montées du MP3. La séquence joue une seule note sur l’instrument de Bourg Palette, sans boucle.

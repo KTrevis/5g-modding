@@ -1,3 +1,4 @@
+local healSounds = 0
 -- From the repository root, run lua mods/kanto/tests/tower_floors.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
@@ -55,6 +56,11 @@ Mod = {
         PartyCount = function() return 1 end, ShowMessage = yes,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() losses = losses + 1 return 0 end,
+        PlaySound = function(seq)
+            assert(seq == 2110 and heals > healSounds)
+            healSounds = healSounds + 1
+            return true
+        end,
         HealParty = function() heals = heals + 1 return true end,
         StartTrainerDuel = function(row, name, class)
             assert(not battle and class == 36 and name ~= "")
@@ -165,7 +171,7 @@ step(13,13)
 step(13,12)
 step(14,12)
 step(14,13)
-assert(heals == 1 and candles == 1)
+assert(heals == 1 and healSounds == 0 and candles == 1)
 step(12,13)
 step(13,13)
 assert(heals == 2 and candles == 1)
@@ -181,7 +187,7 @@ enter(505)
 enter(506)
 step(12,13)
 step(13,13)
-assert(heals == 4 and candles == 2)
+assert(heals == 4 and healSounds == 2 and candles == 2)
 for x = 12, 16 do
     for z = 11, 14 do
         assert(tower.purified(x,z) == (x >= 13 and x <= 14 and z >= 12 and z <= 13))

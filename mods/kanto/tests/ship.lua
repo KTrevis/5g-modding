@@ -68,6 +68,7 @@ Mod = {
         end,
         FieldMusic = function() return music end,
         ChangeMusic = function(id, fadeOut, fadeIn)
+            if zone == 666 then music = id return true end
             assert(blocked[138] and not state.shipLeft and fadeIn > 0 and fadeOut > 0)
             assert(busy == 0)
             soundtrack[#soundtrack + 1] = id
@@ -119,6 +120,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
+            assert(music == (class == 103 and 1087 or 1018))
             if expected then
                 assert(not battle and row == ({26,33,34})[#expected - 1])
                 for i = 2, #expected do
@@ -161,7 +163,10 @@ local function finish()
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
         end
-        if not Q.active() then return end
+        if not Q.active() then
+            if zone == 666 then assert(music == 1018) end
+            return
+        end
     end
     error("Unfinished scene " .. Q.active())
 end

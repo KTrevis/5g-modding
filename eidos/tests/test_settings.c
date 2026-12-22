@@ -641,7 +641,15 @@ static void test_game_options(void)
     g_game_on = 1;
     BW_CHECK_EQ("the save's text speed", eidos_settings_get(EIDOS_OPT_GAME_TEXT_SPEED), 2);
     BW_CHECK_EQ("the save's sound", eidos_settings_get(EIDOS_OPT_GAME_SOUND), 1);
+    BW_CHECK_EQ("select instant", eidos_settings_set(EIDOS_OPT_GAME_TEXT_SPEED, 3), 0);
+    BW_CHECK_EQ("instant preserves native speed", g_game_val[0], 2);
+    BW_CHECK_EQ("instant enables the page override", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 1);
+    BW_CHECK_EQ("save instant", eidos_settings_commit(), 0);
+    BW_CHECK_EQ("reload instant", eidos_settings_load(), 0);
+    BW_CHECK_EQ("instant restored", eidos_settings_get(EIDOS_OPT_GAME_TEXT_SPEED), 3);
     BW_CHECK_EQ("a set", eidos_settings_set(EIDOS_OPT_GAME_TEXT_SPEED, 0), 0);
+    BW_CHECK_EQ("native speed disables instant", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 0);
+    BW_CHECK_EQ("save override off", eidos_settings_commit(), 0);
     BW_CHECK_EQ("written to the save", g_game_val[0], 0);
     BW_CHECK_EQ("read back", eidos_settings_get(EIDOS_OPT_GAME_TEXT_SPEED), 0);
     BW_CHECK_EQ("a value past the last is the last", eidos_settings_set(EIDOS_OPT_GAME_BATTLE_SCENE, 9), 0);

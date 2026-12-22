@@ -46,6 +46,7 @@ local function spawn(spec)
     return actor
 end
 local currentParty
+local music = 1018
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
@@ -54,6 +55,8 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        FieldMusic = function() return music end,
+        ChangeMusic = function(id) music = id return true end,
         Move = {left = move(-1,0), right = move(1,0), up = move(0,-1), down = move(0,1),
             sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = yes,
@@ -87,6 +90,7 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
+            assert(music == (class == 103 and 1087 or 1018))
             assert(row == currentParty.row and class == currentParty.class and name == currentParty.name)
             for i, mon in ipairs(currentParty) do
                 local e = {trainer_id = row, index = i - 1}
@@ -120,7 +124,7 @@ local function finish()
             battle = nil
         end
         if ask then emit("confirm.done", {ticket = 33, answer = answer}) ask = nil end
-        if not Q.active() then return end
+        if not Q.active() then assert(music == 1018) return end
     end
     error("Scene stalled: " .. tostring(Q.active()))
 end

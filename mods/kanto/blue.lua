@@ -1,4 +1,6 @@
+local healParty = require("heal_party")
 local Q, G = Mod.Quest(), Mod.Game
+local startRivalMusic = require("rival_music")
 local state, player = Q.data, Q.player
 local npcs, names = require("npcs"), require("intro")
 local oak, blue = npcs.oak, npcs.blue
@@ -46,6 +48,7 @@ local function returnToDesk()
 end
 
 local function challenge()
+    local restoreMusic = startRivalMusic()
     local name = names.rival()
     blue:say(name .. ": Wait " .. names.player() .. "! Let's check out our Pokémon!")
     local p = assert(player:position())
@@ -53,11 +56,12 @@ local function challenge()
     blue:face(p.x > 6 and RIGHT or DOWN)
     blue:say("Come on, I'll take you on!")
     local outcome = blue:battle(trainerRow(), name, CLASS)
+    restoreMusic()
     Q.say(name .. (outcome == G.OUTCOME_WIN and ": WHAT? Unbelievable! I picked the wrong Pokémon!"
         or ": Yeah! Am I great or what?"))
     approachPlayer()
     oak:say("Oak: Let me heal your Pokémon before you go.")
-    player:heal()
+    healParty()
 end
 
 local function farewell()
