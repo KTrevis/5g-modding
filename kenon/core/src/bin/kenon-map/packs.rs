@@ -164,6 +164,34 @@ fn bind_names(
     Ok(())
 }
 
+// The high two bits distinguish the HGSS field archive from Black's catalog.
+pub fn hgss(code: u16) -> Option<&'static [u8]> {
+    match code.checked_sub(0xc000)? {
+        16 => Some(include_bytes!(
+            "../../../../../scenario/models/hgss/field/16.nsbmd"
+        )),
+        94 => Some(include_bytes!(
+            "../../../../../scenario/models/hgss/field/94.nsbmd"
+        )),
+        315 => Some(include_bytes!(
+            "../../../../../scenario/models/hgss/field/315.nsbmd"
+        )),
+        316 => Some(include_bytes!(
+            "../../../../../scenario/models/hgss/field/316.nsbmd"
+        )),
+        317 => Some(include_bytes!(
+            "../../../../../scenario/models/hgss/field/317.nsbmd"
+        )),
+        318 => Some(include_bytes!(
+            "../../../../../scenario/models/hgss/field/318.nsbmd"
+        )),
+        329 => Some(include_bytes!(
+            "../../../../../scenario/models/hgss/field/329.nsbmd"
+        )),
+        _ => None,
+    }
+}
+
 #[derive(Default)]
 struct Buildings {
     entries: Vec<(Vec<u8>, Vec<u8>)>,
@@ -171,6 +199,52 @@ struct Buildings {
     textures: Pack,
 }
 impl Buildings {
+    fn add_hgss(&mut self, code: u16, data: &[u8]) -> Result<u16> {
+        if let Some(&id) = self.ids.get(&(0, 0, code, false, false)) {
+            return Ok(id);
+        }
+        let id = self.free_id()?;
+        self.ids.insert((0, 0, code, false, false), id);
+        let src = set(data)?;
+        // Black stores textures separately. Rebuild a single-block container.
+        let mdl = g3d::container_block(data, b"MDL0").ok_or("Missing HGSS model")?;
+        let mut file = data[..20].to_vec();
+        file[8..12].copy_from_slice(&((20 + mdl.len()) as u32).to_le_bytes());
+        file[14..16].copy_from_slice(&1u16.to_le_bytes());
+        file[16..20].copy_from_slice(&20u32.to_le_bytes());
+        file.extend(mdl);
+        let mut def = vec![0; 20];
+        def[..2].copy_from_slice(&id.to_le_bytes());
+        // HGSS stores doors as separate placements. Attach them to the facade
+        // so camera occlusion hides the complete building in Black.
+        let door = match code - 0xc000 {
+            315 => Some((94, [2i16, -1, 11])),
+            316 => Some((94, [10, -1, 20])),
+            318 => Some((16, [0, 0, 34])),
+            _ => None,
+        };
+        if let Some((slot, offsets)) = door {
+            let child = 0xc000 + slot;
+            let door_id = self.add_hgss(child, hgss(child).ok_or("Missing HGSS door")?)?;
+            def[4..6].copy_from_slice(&door_id.to_le_bytes());
+            for (dst, value) in def[6..12].chunks_exact_mut(2).zip(offsets) {
+                dst.copy_from_slice(&value.to_le_bytes());
+            }
+        } else {
+            def[4..6].fill(0xff);
+        }
+        def[12..14].fill(0xff);
+        def.extend([0xff; 16]);
+        self.bind(src, def, file, 0, code as usize)?;
+        Ok(id)
+    }
+
+    fn free_id(&self) -> Result<u16> {
+        (304..400)
+            .find(|x| !self.ids.values().any(|v| v == x))
+            .ok_or_else(|| "Too many imported models in this matrix".into())
+    }
+
     fn add(
         &mut self,
         b: &Bridge,
@@ -196,9 +270,7 @@ impl Buildings {
         let id = if arc == 229 && index == 0 && !static_pose {
             local
         } else {
-            (304..400)
-                .find(|x| !self.ids.values().any(|v| v == x))
-                .ok_or("Too many imported models in this matrix")?
+            self.free_id()?
         };
         self.ids
             .insert((arc, index, local, static_pose, narrow), id);
@@ -235,6 +307,18 @@ impl Buildings {
         if narrow {
             nsbmd::halve_depth(&mut file).ok_or("Invalid stair depth")?;
         }
+        self.bind(src, def, file, arc, index)?;
+        Ok(id)
+    }
+
+    fn bind(
+        &mut self,
+        src: Tex0<'_>,
+        mut def: Vec<u8>,
+        mut file: Vec<u8>,
+        arc: u16,
+        index: usize,
+    ) -> Result<()> {
         let [textures, palettes] =
             nsbmd::binding_ranges(&file).ok_or("Cannot read model bindings")?;
         let [frames, colors] = pattern_names(&def)?;
@@ -261,7 +345,7 @@ impl Buildings {
             Ok(alias.to_string())
         })?;
         self.entries.push((def, file));
-        Ok(id)
+        Ok(())
     }
     fn encode(&self) -> Result<Vec<u8>> {
         let n = self.entries.len();
@@ -363,11 +447,11 @@ pub fn prepare(
     let mut next = 0;
     for group in groups.into_values() {
         let custom = group.iter().any(|p| {
-            p.props
-                .iter()
-                .any(|m| m.static_pose || props::unpack_model(m.model).is_some())
-                || p.textures()
-                    .any(|s| btx::is_generated(s) || maprender::ground_slot(s).is_some())
+            p.props.iter().any(|m| {
+                m.static_pose || hgss(m.model).is_some() || props::unpack_model(m.model).is_some()
+            }) || p
+                .textures()
+                .any(|s| btx::is_generated(s) || maprender::ground_slot(s).is_some())
         });
         if !custom {
             continue;
@@ -382,7 +466,7 @@ pub fn prepare(
             .flat_map(|p| p.textures())
             .filter(|id| btx::is_generated(*id) || maprender::ground_slot(id).is_some())
             .collect();
-        let models: BTreeSet<_> = group
+        let mut models: BTreeSet<_> = group
             .iter()
             .flat_map(|p| {
                 p.props
@@ -390,6 +474,11 @@ pub fn prepare(
                     .map(|p| (p.model, p.static_pose, p.side_stair()))
             })
             .collect();
+        // Retain the former gym's slot and palette in the shared pack.
+        // Removing it renumbers other towns and changes the warp pad preview.
+        if models.contains(&(49470, false, false)) {
+            models.insert((42146, false, false));
+        }
         let member = (area - 2) / 4;
         for plan in group {
             res.areas.insert(plan.zone, area as u16);
@@ -404,18 +493,22 @@ pub fn prepare(
         let mut buildings = Buildings::default();
         // The field uses entry 21 as its default for this placement table.
         for (code, static_pose, narrow) in std::iter::once((21, false, false)).chain(models) {
-            let (arc, index, local) = if let Some((inner, index, slot)) = props::unpack_model(code)
-            {
-                let arc = if inner { 229 } else { 230 };
-                let data = b.member(Member { arc, index })?;
-                let (_, local, _) = props::model_files(&data)
-                    .find(|r| r.0 == slot)
-                    .ok_or("Missing model")?;
-                (arc, index, local)
+            let id = if let Some(data) = hgss(code) {
+                buildings.add_hgss(code, data)?
             } else {
-                (229, 0, code)
+                let (arc, index, local) =
+                    if let Some((inner, index, slot)) = props::unpack_model(code) {
+                        let arc = if inner { 229 } else { 230 };
+                        let data = b.member(Member { arc, index })?;
+                        let (_, local, _) = props::model_files(&data)
+                            .find(|r| r.0 == slot)
+                            .ok_or("Missing model")?;
+                        (arc, index, local)
+                    } else {
+                        (229, 0, code)
+                    };
+                buildings.add(b, arc, index, local, static_pose, narrow)?
             };
-            let id = buildings.add(b, arc, index, local, static_pose, narrow)?;
             for p in group {
                 res.ids.insert((p.zone, code, static_pose, narrow), id);
             }
@@ -668,6 +761,39 @@ impl Resources {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn viridian_facades_share_doors_and_keep_their_textures() -> Result<()> {
+        let mut buildings = Buildings::default();
+        for code in (49467..=49470).chain([49481]) {
+            let data = hgss(code).unwrap();
+            let id = buildings.add_hgss(code, data)?;
+            assert_eq!(buildings.add_hgss(code, data)?, id);
+        }
+        let models = buildings.encode()?;
+        let textures = buildings.textures.encode()?;
+        let atlas = set(&textures)?;
+        let mut doors = BTreeMap::new();
+        for (slot, _, file) in props::model_files(&models) {
+            let model = nsbmd::parse(file).unwrap();
+            let start = offset(&models, slot)?;
+            let child = u16::from_le_bytes([models[start + 4], models[start + 5]]);
+            if child != u16::MAX {
+                let (_, _, door) = props::model_files(&models).find(|r| r.1 == child).unwrap();
+                doors.insert(model.name, nsbmd::parse(door).unwrap().name);
+            }
+            for material in model.materials {
+                if let Some(name) = material.texture {
+                    assert!(atlas.textures.iter().any(|t| t.name == name));
+                }
+            }
+        }
+        assert_eq!(buildings.entries.len(), 7);
+        assert_eq!(doors["to_h01"], "ko_door1");
+        assert_eq!(doors["to_h02"], "ko_door1");
+        assert_eq!(doors["to_gym"], "gym_door");
+        Ok(())
+    }
+
     #[test]
     fn doormat_keeps_its_edges_and_square_checks() {
         let triangles = nsbmd::decode_list(&doormat_list());

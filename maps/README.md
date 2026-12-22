@@ -285,6 +285,8 @@ In `rows` and `north_approach`, each line is a JSON table. Here is an extract of
 
 - The names in the table below activate automatic behaviors and borders.
 - A single texture ID covers a free tile. To keep a precise behavior, says `terrain` and `texture` together. The last two tiles in the example have the same stone floor. Only the last one blocks the player.
+- The [HeartGold library](../scenario/models/hgss/README.md) lists the Viridian facades and their model IDs.
+- Use `{"pavement":"km218_020"}` for a paved path. Kenon trims opaque paving with seasonal grass on sides that do not touch another path or a path ledge.
 - An explicit texture replaces the automatic drawing of the floor on this tile. It occupies the entire tile. The transparent areas show grass. The old lines of characters remain legible.
 
 ### ROM Catalogue
