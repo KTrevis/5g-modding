@@ -180,12 +180,23 @@ function Quest.ask(text) end
 ---@return integer? index One-based selection, nil on cancellation or display failure.
 function Quest.choose(prompt, options, cursor) end
 
+---@class EidosSafari
+---@field balls integer Initial count, 1..255. Track remaining balls in turn.
+---@field turn fun(action:integer):boolean,integer,boolean,integer Called once per command (1 ball, 2 bait, 3 rock, 4 run). Return success, shakes (0..3), wild escape and mood (0 neutral, 2 eating, 3 angry).
+
+---Only from encounter.wild for a native single fishing roll. Does not yield.
+---Runs a quest scene until the field returns, including missed bites.
+---@param safari EidosSafari Single-screen battle rules.
+---@param onReturn? fun(outcome:integer?) Scene callback on returning to the field. Receives nil without a battle result. A zone change cancels it.
+---@return boolean attached False outside that event, with a scene in progress or if Safari is busy.
+function Quest.safariFishing(safari, onReturn) end
+
 ---Scene only. Wait for a scripted wild battle and return to the field.
 ---A route change cancels the scene, including a whiteout that changes maps.
 ---@param species integer Positive configured species ID.
 ---@param level integer 1..100.
 ---@return integer? outcome Compare with Mod.Game.OUTCOME_*. Nil if rejected or no battle result.
----@param safari? {balls:integer, turn:fun(action:integer):boolean,integer,boolean,integer} Single-screen Safari. Supply 1..255 balls. Called once per command (1 ball, 2 bait, 3 rock, 4 run). Return success, shakes (0..3), wild escape and mood (0 neutral, 2 eating, 3 angry). Track remaining balls in the callback.
+---@param safari? EidosSafari Single-screen Safari rules.
 ---@param music? integer Native BGM sequence (1000..1299) for this encounter only.
 function Quest.wildBattle(species, level, safari, music) end
 

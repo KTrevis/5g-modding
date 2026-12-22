@@ -10,7 +10,7 @@ local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
 local function yes() return true end
-function bag:Count(id) if id > 664 then return nil end return self[id] or 0 end
+function bag:Count(id) if id > 666 then return nil end return self[id] or 0 end
 function bag:Add(id)
     assert((id == 442 or id == 17) and not self[id])
     if self.full then return false end

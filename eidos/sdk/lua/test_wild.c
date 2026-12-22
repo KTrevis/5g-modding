@@ -1,5 +1,6 @@
 /* Native Lua service, with the field scheduler and game overlay replaced. */
 #include "runtime.h"
+#include "bw_safari.h"
 #include "../../engine/ui/pc_box.h"
 #include "mod_event.h"
 #include "mod_loader.h"
@@ -319,12 +320,51 @@ static void daycare(void)
     CHECK(money == 100 && members == 6 && !care.count && slot.level == 14 && slot.item == 17);
 }
 
+static void safari_fishing(void)
+{
+    BwEventPayload p = {0};
+    p.encounter_wild.species = 147;
+    p.encounter_wild.level = 15;
+    current = &request;
+    bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
+    CHECK(!bw_safari.active); /* grass is not a cast */
+    p.encounter_wild.method = BW_ENCOUNTER_FISHING;
+    bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
+    CHECK(bw_safari.active && bw_safari.fishing && bw_safari.balls == 2);
+    bw_mod_state_frame();
+    CHECK(bw_safari.active);
+    bw_lua_tick();
+    /* A missed bite goes directly back to the field without battle.end. */
+    current = NULL;
+    bw_mod_state_frame();
+    bw_lua_tick();
+    CHECK(!bw_safari.active);
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.returned==1 and not Mod.Quest().active())"));
+    current = &request;
+    bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
+    bw_lua_tick();
+    bw_safari.choice = SAFARI_BALL;
+    bw_lua_tick();
+    CHECK(bw_safari.ready && bw_safari.balls == 1 && bw_safari.caught && bw_safari.shakes == 3);
+    bw_lua_tick();
+    CHECK(bw_safari.balls == 1);
+    current = NULL;
+    bw_mod_state_frame();
+    bw_lua_tick();
+    CHECK(!bw_safari.active);
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.returned==2 and not Mod.Quest().active())"));
+}
+
 int main(void)
 {
     FILE *f = fopen("eidos_mod.json", "w");
     CHECK(f && fputs("{\"id\":\"wild\",\"name\":\"Wild\",\"lua\":\"main.lua\"}", f) >= 0 && !fclose(f));
     f = fopen("main.lua", "w");
-    CHECK(f && fputs("Mod.On('battle.start', function(e) Mod.Session.started = e.wild end)\n"
+    CHECK(f && fputs("local Q = Mod.Quest(); Q.register(); Mod.Session.returned=0\n"
+                     "Mod.On('encounter.wild',function(e) Q.safariFishing({balls=2,turn=function(action) "
+                     "assert(action==1); return true,3,false,0 end},function() "
+                     "Mod.Session.returned=Mod.Session.returned+1 end) end)\n"
+                     "Mod.On('battle.start', function(e) Mod.Session.started = e.wild end)\n"
                      "Mod.On('battle.end', function(e) if e.wild == 1 then Mod.Session.result = e.outcome end end)", f) >= 0 && !fclose(f));
     CHECK(!bw_add_mod_root(".") && bw_mod_loader_load_all() == 1);
     CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(25,12))"));
@@ -351,6 +391,7 @@ int main(void)
     bw_mod_event_fire(BW_EVENT_BATTLE_END, &p);
     CHECK(run(current, &step, request.work));
     CHECK(bw_lua_eval(0, "assert(Mod.Session.result == Mod.Game.OUTCOME_CAUGHT)"));
+    safari_fishing();
     bw_mod_loader_stop_all();
     bw_clear_mods();
     CHECK(!remove("main.lua") && !remove("eidos_mod.json"));

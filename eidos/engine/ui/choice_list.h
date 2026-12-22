@@ -46,10 +46,12 @@ int  ui_choice_list(EidosUiCtx *c, const EidosUiFrame *in, void *list, const voi
 /*
  * The next ui_choice_list call draws its list as a panel with a place of its
  * own in the interface: its top-left at (x, y), at least minw wide, `title`
- * on its head (NULL: none), and icon(text) (NULL: none) at each row's left.
+ * on its head (NULL: none), and icon(text, value) at each row's left.
+ * The value is the game's selection code, independent of row order.
  * For the registered items under the top bar's Item button.
  */
-void ui_choice_list_place(int x, int y, int minw, const char *title, const UiImage *(*icon)(const char *text));
+typedef const UiImage *(*UiChoiceIcon)(const char *text, u32 value);
+void ui_choice_list_place(int x, int y, int minw, const char *title, UiChoiceIcon icon);
 
 /* No list is open this frame: a pending walk of the cursor is dropped. */
 void ui_choice_list_idle(void);

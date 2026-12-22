@@ -5,7 +5,12 @@
   "version": "1.0.0",
   "state": "kanto-lab",
   "api": 7,
-  "tables": ["pokemon_centers centers.txt"],
-  "limit.items": 664,
+  "tables": [
+    "pokemon_centers centers.txt",
+    "fishing_rods fishing_rods.txt",
+    "fishing_weights fishing_weights.txt",
+    "fishing_shortcuts fishing_shortcuts.txt"
+  ],
+  "limit.items": 666,
   "lua": "main.lua"
 }

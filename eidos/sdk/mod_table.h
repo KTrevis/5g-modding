@@ -57,6 +57,15 @@ int bw_mod_table_get(const char *ns, const char *name, s32 key, s32 *out);
 /* Registered Center exterior, or the fallback interior for key 0. */
 int bw_center_destination(int zone);
 
+/* The Bag chooses a rod only on a successful field command. The cast
+ * consumes it once. Missing entries return -1, ignoring table defaults. */
+int bw_fishing_lookup(const char *table, u16 item, u16 zone);
+/* Stable save codes 26..254. Code 25 is the native empty slot. */
+u32 bw_fishing_shortcut_item(u32 code);
+u32 bw_fishing_shortcut_code(u32 item);
+void bw_fishing_select(u32 item);
+u16 bw_fishing_take_rod(void);
+
 /* The services table's table_get: the same, for the mod that is calling. */
 int bw_mod_table_get_calling(const char *name, s32 key, s32 *out);
 

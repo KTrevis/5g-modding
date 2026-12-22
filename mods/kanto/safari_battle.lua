@@ -16,14 +16,15 @@ local function hasRoom()
     end
 end
 
-return function(species, level)
+return function(species, level, onReturn)
     if not hasRoom() then
-        Q.say("Your party and PC are full. Make room before catching more Pokémon.")
-        return
+        local function warn() Q.say("Your party and PC are full. Make room before catching more Pokémon.") end
+        if onReturn then Q.run("safari-full", warn) else warn() end
+        return false
     end
     local visit = Q.data
     local s = rules.new(G.GetSpecies(species), level)
-    return Q.wildBattle(species, level, {
+    local safari = {
         balls = visit.safariBalls,
         turn = function(action)
             if action == 4 then return false, 0, false, 0 end
@@ -32,5 +33,7 @@ return function(species, level)
             local flee = not caught and visit.safariBalls > 0 and rules.flees(s)
             return caught or false, shakes or 0, flee, moods[s.mood]
         end,
-    })
+    }
+    if onReturn then return Q.safariFishing(safari, onReturn) end
+    return Q.wildBattle(species, level, safari)
 end

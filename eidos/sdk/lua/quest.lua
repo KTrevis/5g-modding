@@ -282,14 +282,7 @@ return function()
         end
     end
 
-    local function encounter(species, level, safari, start, reveal, music)
-        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
-        if start then
-            if start(species, level, reveal) ~= 1 then return nil end
-        elseif safari then
-            assert(type(safari.turn) == "function" and safari.balls >= 1 and safari.balls <= 255)
-            if field.startSafari(species, level, safari.balls, music) ~= 1 then return nil end
-        elseif not G.StartWildBattle(species, level, music) then return nil end
+    local function waitWild(safari)
         scene.wild = true
         -- A rejected encounter can return to the field without battle.end.
         repeat
@@ -306,6 +299,33 @@ return function()
         scene.wild, scene.outcome = nil, nil
         ready("return from battle")
         return outcome
+    end
+
+    local function encounter(species, level, safari, start, reveal, music)
+        assert(scene and scene.thread == coroutine.running(), "expected a quest scene")
+        if start then
+            if start(species, level, reveal) ~= 1 then return nil end
+        elseif safari then
+            assert(type(safari.turn) == "function" and safari.balls >= 1 and safari.balls <= 255)
+            if field.startSafari(species, level, safari.balls, music) ~= 1 then return nil end
+        elseif not G.StartWildBattle(species, level, music) then return nil end
+        return waitWild(safari)
+    end
+
+    -- The Bag has already started a native event. Waiting for the idle
+    -- field before polling would leave its first Safari turn unanswered.
+    function Q.safariFishing(safari, onReturn)
+        if scene or blocked() then return false end
+        assert(type(safari.turn) == "function" and math.type(safari.balls) == "integer"
+            and safari.balls >= 1 and safari.balls <= 255)
+        assert(onReturn == nil or type(onReturn) == "function")
+        if field.safariFishing(safari.balls) ~= 1 then return false end
+        scene = {name = "safari-fishing", thread = coroutine.create(function()
+            local outcome = waitWild(safari)
+            if onReturn then onReturn(outcome) end
+        end)}
+        Mod.DeferReload(true)
+        return true
     end
 
     function Q.wildBattle(species, level, safari, music)

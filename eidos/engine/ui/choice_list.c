@@ -87,7 +87,7 @@ static int live_strbuf(const u8 *sb)
 /* Row i's text.  0 when the list is gone: B on a script's list frees its
  * items while the menu's event still names it for a frame (the Trainers'
  * School blackboard, #24); its strings are dead then. */
-static int item_text(const u8 *list, int i, char *out, int n)
+static int item_text(const u8 *list, int i, char *out, int n, u32 *value)
 {
     u8 *items = rdp(list), *sb;
 
@@ -98,6 +98,7 @@ static int item_text(const u8 *list, int i, char *out, int n)
     if (!bw_ds_game_ptr(items)) {
         return 0;
     }
+    if (value != NULL) *value = rd32(items + 8 * i + 4);
     sb = rdp(items + 8 * i);
     if (sb != NULL) {
         u16 len;
@@ -123,9 +124,9 @@ void ui_choice_list_idle(void)
 /* A place asked for the next list (ui_choice_list_place). */
 static int g_pl_on, g_pl_x, g_pl_y, g_pl_w;
 static const char *g_pl_title;
-static const UiImage *(*g_pl_icon)(const char *text);
+static UiChoiceIcon g_pl_icon;
 
-void ui_choice_list_place(int x, int y, int minw, const char *title, const UiImage *(*icon)(const char *text))
+void ui_choice_list_place(int x, int y, int minw, const char *title, UiChoiceIcon icon)
 {
     g_pl_on = 1;
     g_pl_x = x;
@@ -164,6 +165,7 @@ int ui_choice_list(EidosUiCtx *c, const EidosUiFrame *in, void *list_p, const vo
     int count, rows, scroll, row, cur;
     int gx0, gy0, gx1, gy1, pitch, bh, w, h, x, y, i, hover = -1;
     char text[CHOICE_MAX][48];
+    u32 values[CHOICE_MAX] = {0};
     EidosUiRect r;
     int placed = g_pl_on, head = 0, indent = 0;
 
@@ -202,7 +204,7 @@ int ui_choice_list(EidosUiCtx *c, const EidosUiFrame *in, void *list_p, const vo
     for (i = 0; i < rows; i++) {
         int tw;
 
-        if (!item_text(list, scroll + i, text[i], (int)sizeof text[i])) {
+        if (!item_text(list, scroll + i, text[i], (int)sizeof text[i], &values[i])) {
             g_target = -1;
             return 0;
         }
@@ -278,7 +280,7 @@ int ui_choice_list(EidosUiCtx *c, const EidosUiFrame *in, void *list_p, const vo
         st = eidos_ui_hit(r);
         if (ui_theme_active()->choice_row != NULL) {
             char padded[80];
-            const UiImage *ic = indent > 0 ? g_pl_icon(text[i]) : NULL;
+            const UiImage *ic = indent > 0 ? g_pl_icon(text[i], values[i]) : NULL;
             int sp = ui_text_w(" ", UI_FONT_LARGE), k = 0;
 
             /* the label stands past the picture */
@@ -325,7 +327,7 @@ int ui_choice_list(EidosUiCtx *c, const EidosUiFrame *in, void *list_p, const vo
         ui_text(c, r.x + 10 + indent, ry - (lit ? 1 : 0) + ui_text_y(bh, UI_FONT_LARGE), text[i], ink, shadow,
                 UI_FONT_LARGE, 1);
         if (indent > 0) {
-            const UiImage *ic = g_pl_icon(text[i]);
+            const UiImage *ic = g_pl_icon(text[i], values[i]);
 
             if (ic != NULL) {
                 EidosUiRect saved;
@@ -387,7 +389,7 @@ int ui_choice_list(EidosUiCtx *c, const EidosUiFrame *in, void *list_p, const vo
             for (k = 0; n > 0 && k < count; k++) {
                 char t[48];
 
-                if (item_text(list, k, t, (int)sizeof t) && strcmp(t, label) == 0) {
+                if (item_text(list, k, t, (int)sizeof t, NULL) && strcmp(t, label) == 0) {
                     g_target = k;
                     g_list = list;
                     picked++;

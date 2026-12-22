@@ -34,3 +34,5 @@
 662 = TM43 (Sky Attack)
 663 = TM17 (Submission)
 664 = TM05 (Mega Kick)
+665 = Old Rod
+666 = Good Rod

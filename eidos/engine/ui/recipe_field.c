@@ -2151,12 +2151,19 @@ static u8 *shortcut_now(const FieldNow *f)
 
 /* The picture of the item a shortcut row names (the rows are the items'
  * names; an entry that is no item has none). */
-static const UiImage *shortcut_icon(const char *text)
+extern unsigned int bw_fishing_shortcut_item(unsigned int code) WEAK;
+static const UiImage *shortcut_icon(const char *text, u32 code)
 {
     static struct { char name[48]; int item; } cache[8];
     static int n;
     char buf[64];
     int i, id;
+
+    /* A mod rod can share its label with an unused native item. */
+    if (code > 25) {
+        unsigned int item = bw_fishing_shortcut_item ? bw_fishing_shortcut_item(code) : 0;
+        return item ? ui_item_icon((u16)item) : NULL;
+    }
 
     for (i = 0; i < n; i++) {
         if (strcmp(cache[i].name, text) == 0) {

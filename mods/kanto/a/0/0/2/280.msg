@@ -34,3 +34,5 @@
 662 = TM43s (Sky Attack)
 663 = TM17s (Submission)
 664 = TM05s (Mega Kick)
+665 = Old Rods
+666 = Good Rods

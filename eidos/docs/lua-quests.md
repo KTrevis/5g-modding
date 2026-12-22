@@ -528,6 +528,14 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   To request a native battle track, pass its sequence ID (1000..1299) as
   the fourth argument. Omit it for normal music selection. For asynchronous
   use see `Mod.Game.StartWildBattle(species, level, music?)` and `battle.end`.
+- `Q.safariFishing(safari, onReturn?)` attaches the same single-screen Safari
+  rules to a native cast. Call it inside `encounter.wild` for a single fishing
+  encounter. It returns immediately. Refuse the roll if it returns false and
+  normal battles are forbidden. Supply `balls` (1..255) and a `turn(action)`
+  callback. For ball, bait, rock and run (1..4), return success, shakes (0..3),
+  escape and mood (0 neutral, 2 eating, 3 angry). Deduct throws in the callback.
+  The optional scene callback receives the battle outcome after control returns
+  to the field, or `nil` for a missed bite. Changing zones cancels the scene.
 - `Q.catchTutorial(species, level, instructor?)` runs the game's scripted
   capture lesson with temporary parties. Omit the instructor to use the
   original lesson. Supply a back skin slot to skip the partner and throw

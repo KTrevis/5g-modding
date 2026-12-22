@@ -34,3 +34,5 @@
 662 = The user takes aim, then dives on the next turn. The target may flinch.
 663 = The user tackles the target and takes some damage in the fall.
 664 = The user strikes with a single powerful kick.
+665 = An old and beat-up fishing rod. Use it by any body of water to fish for wild aquatic Pokémon.
+666 = A new, good-quality fishing rod. Use it by any body of water to fish for wild aquatic Pokémon.
