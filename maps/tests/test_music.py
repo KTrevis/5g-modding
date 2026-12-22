@@ -44,6 +44,8 @@ class Music(unittest.TestCase):
                     if seq <= 2093:
                         self.assertEqual(filename, "pallet_town.sseq")
                     tracks[seq] = bank
+                elif seq == 2110:
+                    self.assertEqual((name, bank, params["player"]), ("PARTY_RESTORED", "party-restored", "4"))
                 else:
                     self.assertIn(int(params["player"]), range(1, 6))
                     self.assertEqual(bank, "johto-reels" if seq in (2097,2098) else "johto-slots")
