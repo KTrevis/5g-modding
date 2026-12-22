@@ -63,6 +63,7 @@ Mod = {
         GetCameraTarget = function() return {remaining = 0} end,
         FollowPlayer = function() assert(camera) camera = false end,
         PartyCount = function() return 1 end,
+        Flag = function(id) assert(id == 0x961) return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
         PlaySound = function(id) table.insert(sounds, id) return true end,
         ShowReward = function(id)

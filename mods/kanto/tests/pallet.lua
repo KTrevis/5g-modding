@@ -48,6 +48,7 @@ Mod = {
             return true
         end,
         PartyCount = function() return 0 end,
+        FlagSet = function(id, value) assert(received and id == 0x961 and value == 1) end,
         OpenStarterCase = yes,
         TakeStarterChoice = function() return table.remove(selected, 1) end,
         Choose = function(_, labels) assert(#labels == 5 or #labels == 1) return 7 end,
