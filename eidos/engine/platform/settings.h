@@ -38,7 +38,7 @@
  * whose frame covers the destination rectangle, re-evaluated on resize.
  *     Layout    arrangement (vertical / horizontal / one), swap_screens, gap
  *     Sound     volume (0..100 percent, 50 by default: the game is loud)
- *     Extras    instant_text (off / on): every page of a message shows at
+ *     Extras    instant_text (storage for Game > Text speed) (off / on): every page of a message shows at
  *               once, whatever the game's text speed; the wait for a
  *               button at the end of a page is the game's, unchanged
  *
@@ -134,8 +134,8 @@ enum {
      * inside the game).  They are the save's, not settings.ini's: the model
      * holds no value for them, eidos_settings_get and _set go to the save's
      * Config block (sdk/game_options.c), and they are neither saved nor
-     * loaded here.  Their values are the game's (gOptionMenuChoices). */
-    EIDOS_OPT_GAME_TEXT_SPEED,      /* 0 slow, 1 mid, 2 fast               */
+     * loaded here.  Instant text is a port override of the saved speed. */
+    EIDOS_OPT_GAME_TEXT_SPEED,      /* 0 slow, 1 mid, 2 fast, 3 instant    */
     EIDOS_OPT_GAME_BATTLE_SCENE,    /* 0 on, 1 off                         */
     EIDOS_OPT_GAME_BATTLE_STYLE,    /* 0 shift, 1 set                      */
     EIDOS_OPT_GAME_SOUND,           /* 0 stereo, 1 mono                    */
@@ -144,6 +144,8 @@ enum {
                                        1 no save                           */
     EIDOS_OPT_COUNT
 };
+
+enum { EIDOS_TEXT_SPEED_INSTANT = 3 };
 
 /* 1 for one of the game's own options (EIDOS_OPT_GAME_*). */
 int eidos_settings_option_is_game(int id);

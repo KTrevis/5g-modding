@@ -30,6 +30,25 @@ void bw_mod_title_open_multiplayer(void);
 void bw_ingame_settings_begin(void);
 void bw_ingame_settings_end(void);
 
+/* Stand in for the save's three native speeds. */
+static int g_speed = 2;
+int bw_game_option_get(int which);
+int bw_game_option_set(int which, int value);
+
+int bw_game_option_get(int which)
+{
+    return which == 0 ? g_speed : -1;
+}
+
+int bw_game_option_set(int which, int value)
+{
+    if (which != 0 || value < 0 || value > 2) {
+        return -1;
+    }
+    g_speed = value;
+    return 0;
+}
+
 static char g_label[64];
 static char g_value[64];
 
@@ -360,6 +379,17 @@ int main(void)
     BW_CHECK_EQ("in game: the game's five options and the reset", eidos_sui_row_count(), 1 + 6);
     row(1);
     BW_CHECK_EQ("in game: text speed first", strcmp(g_label, "Text speed"), 0);
+    BW_CHECK_EQ("text speed has arrows", eidos_sui_row_adjustable(1), 1);
+    press(RIGHT);
+    row(1);
+    BW_CHECK_EQ("right from fast selects instant", strcmp(g_value, "Instant"), 0);
+    press(RIGHT);
+    BW_CHECK_EQ("right from instant wraps to slow", g_speed, 0);
+    BW_CHECK_EQ("slow clears instant", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 0);
+    press(LEFT);
+    BW_CHECK_EQ("left from slow selects instant", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 1);
+    press(LEFT);
+    BW_CHECK_EQ("left from instant selects fast", g_speed, 2);
     press(R);
     row(0);
     BW_CHECK_EQ("in game: R goes to Display", strcmp(g_label, "Display"), 0);
@@ -367,6 +397,8 @@ int main(void)
     press(L);
     row(0);
     BW_CHECK_EQ("in game: L wraps to Extras", strcmp(g_label, "Extras"), 0);
+    row(1);
+    BW_CHECK_EQ("Extras starts with transitions", strcmp(g_label, "Map transitions"), 0);
     r = press(B);
     BW_CHECK_EQ("in game: B leaves", r & EIDOS_SUI_EXIT, EIDOS_SUI_EXIT);
     eidos_sui_leave();
