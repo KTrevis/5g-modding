@@ -2339,7 +2339,10 @@ fn run() -> Result<()> {
             for (&zone, plan) in &plans {
                 let blocked = plan.validate()?;
                 for p in &plan.props {
-                    if !models.contains(&p.model) && props::imported_model(&b, p.model).is_none() {
+                    if !models.contains(&p.model)
+                        && packs::hgss(p.model).is_none()
+                        && props::imported_model(&b, p.model).is_none()
+                    {
                         return Err(format!("Unknown model: {}", p.model).into());
                     }
                 }

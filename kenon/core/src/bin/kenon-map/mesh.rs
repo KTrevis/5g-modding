@@ -1786,6 +1786,72 @@ impl Mesh {
         true
     }
 
+    // Clip the paving to its original UVs. The first rows of the seasonal
+    // dirt path contain grass and shadow, before the sand starts.
+    fn pavement(
+        &mut self,
+        x: i32,
+        z: i32,
+        id: &str,
+        info: &textures::Surface,
+        path: impl Fn(i32, i32) -> bool,
+    ) {
+        const D: f32 = 3. / 16.;
+        let inset = |dx, dz| if path(x + dx, z + dz) { 0. } else { D };
+        let (l, r) = (inset(-1, 0), 1. - inset(1, 0));
+        let (t, b) = (inset(0, -1), 1. - inset(0, 1));
+        let outer = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]];
+        let inner = [[l, b], [r, b], [r, t], [l, t]];
+        let world = |[u, v]: [f32; 2]| [x as f32 + u, 0., z as f32 + v];
+        // A diagonal patch of grass needs a return even when both sides
+        // are paved. Cut its square out of the slab before folding the edge.
+        let corner = |dx, dz| inset(dx, 0) == 0. && inset(0, dz) == 0. && !path(x + dx, z + dz);
+        let (nw, ne) = (corner(-1, -1), corner(1, -1));
+        let (sw, se) = (corner(-1, 1), corner(1, 1));
+        let top = if nw || ne { D } else { t };
+        let bottom = if sw || se { 1. - D } else { b };
+        let slabs = self.0.entry(id.into()).or_default();
+        for (start, end, left, right) in [
+            (t, top, nw, ne),
+            (top, bottom, false, false),
+            (bottom, b, sw, se),
+        ] {
+            if start == end {
+                continue;
+            }
+            let a = if left { D } else { l };
+            let c = if right { 1. - D } else { r };
+            let rect = [[a, end], [c, end], [c, start], [a, start]];
+            slabs.push((
+                rect.map(world),
+                rect.map(|[u, v]| [u * info.width as f32, v * info.height as f32]),
+            ));
+        }
+        for (i, turn) in [sw, se, ne, nw].into_iter().enumerate() {
+            if turn {
+                let [u, v] = outer[i];
+                let mut square = outer.map(|[a, b]| [u + (a - u) * D, v + (b - v) * D]);
+                square.rotate_left(i);
+                let uv = [[0., 0.], [0., 5.], [5., 5.], [0., 5.]];
+                self.0
+                    .entry("michi01a".into())
+                    .or_default()
+                    .push((square.map(world), uv));
+            }
+        }
+        // Adjacent strips share their diagonal at each exposed corner.
+        for (i, exposed) in [b < 1., r < 1., t > 0., l > 0.].into_iter().enumerate() {
+            if exposed {
+                let j = (i + 1) % 4;
+                let strip = [outer[i], outer[j], inner[j], inner[i]];
+                self.0
+                    .entry("michi01a".into())
+                    .or_default()
+                    .push((strip.map(world), [[0., 0.], [32., 0.], [32., 5.], [0., 5.]]));
+            }
+        }
+    }
+
     // Partition a row into disjoint grass, water, sand and border surfaces. Use
     // world-aligned UVs so splitting a run never restarts the texture.
     fn ground_row(
@@ -1860,6 +1926,11 @@ impl Mesh {
                 col += 1;
             } else if let Some(id) = cell.texture() {
                 let info = &atlas[id];
+                if matches!(cell, Cell::Pavement { .. }) && !info.transparent {
+                    self.pavement(col, row as i32, id, info, path);
+                    col += 1;
+                    continue;
+                }
                 if matches!(cell, Cell::Rounded { .. })
                     && self.rounded_corner(rows, col as usize, row, id, info)
                 {
@@ -3250,6 +3321,68 @@ fn all_path_neighbourhoods() {
         }
         assert_eq!(area, 1.);
         assert_eq!(midpoints, [2; 4]);
+    }
+}
+
+#[test]
+fn pavement_covers_each_inside_corner_once() {
+    let slab = textures::Surface::new(kenon_core::image::Rgba::new(16, 16));
+    let corners = [(-1, -1), (1, -1), (-1, 1), (1, 1)];
+    for mask in 0u8..16 {
+        let mut mesh = Mesh::default();
+        mesh.pavement(0, 0, "slab", &slab, |x, z| {
+            !corners
+                .iter()
+                .enumerate()
+                .any(|(i, &pos)| pos == (x, z) && mask & (1 << i) != 0)
+        });
+        let mut covered = [[None; 16]; 16];
+        for (mat, quads) in &mesh.0 {
+            for (points, _) in quads {
+                let xs = points.map(|p| (p[0] * 16.) as usize);
+                let zs = points.map(|p| (p[2] * 16.) as usize);
+                for z in *zs.iter().min().unwrap()..*zs.iter().max().unwrap() {
+                    for x in *xs.iter().min().unwrap()..*xs.iter().max().unwrap() {
+                        assert!(covered[z][x].replace(mat.as_str()).is_none());
+                    }
+                }
+            }
+        }
+        for (z, row) in covered.iter().enumerate() {
+            for (x, &mat) in row.iter().enumerate() {
+                let i = usize::from(x >= 8) + 2 * usize::from(z >= 8);
+                let edge = x.min(15 - x) < 3 && z.min(15 - z) < 3 && mask & (1 << i) != 0;
+                assert_eq!(mat, Some(if edge { "michi01a" } else { "slab" }));
+            }
+        }
+    }
+}
+
+#[test]
+fn pavement_meets_other_paths_without_a_grass_seam() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    rows[10][30] = Cell::Auto(PathTile);
+    rows[10][31..33].fill(Cell::Pavement {
+        pavement: "slab".into(),
+    });
+    let mut atlas = Atlas::new();
+    let mut slab = kenon_core::image::Rgba::new(16, 16);
+    slab.pixels.fill(255);
+    atlas.insert("slab".into(), textures::Surface::new(slab));
+    for (first, edges, width) in [(0, 2, 16.), (32, 3, 13.)] {
+        let mut mesh = Mesh::default();
+        mesh.ground_row(&rows, 10, first, &atlas, None);
+        let (points, uv) = mesh.0["slab"][0];
+        assert_eq!(uv, [[0., 13.], [width, 13.], [width, 3.], [0., 3.]]);
+        assert_eq!(points[0][0], if first == 0 { 31. } else { 32. });
+        assert_eq!(
+            mesh.0["michi01a"]
+                .iter()
+                .filter(|(p, _)| p[0][0] >= 31.)
+                .filter(|(_, uv)| uv[2][1] == 5.)
+                .count(),
+            edges
+        );
     }
 }
 

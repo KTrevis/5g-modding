@@ -1575,6 +1575,11 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         r->result = bw_lua_item_remove((u16)r->args[0], (u16)r->args[1]);
         return 1;
     }
+    case LUA_PLAYER_NAME: {
+        extern int bw_lua_player_name(char *bytes);
+        r->result = bw_lua_player_name(bytes);
+        return r->result > 0;
+    }
     case LUA_MON_NAME:
     case LUA_MON_RENAME:
     case LUA_MON_TRADE: {

@@ -99,6 +99,12 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_PLAYER_NAME: {
+        const u16 trainer[8] = {'L', 0xe9, 'o', 0xffff, 'X'};
+        memcpy(bytes, trainer, sizeof trainer);
+        r->result = sizeof trainer;
+        return 1;
+    }
     case LUA_IN_STEP: {
         static int step = -1;
         r->result = step++;
@@ -394,7 +400,7 @@ int main(void)
           "assert(Game.GetSpecies(25).atk == 26 and not Game.GetSpecies(701))\n"
           "assert(Game.GetMove(10).power == 13 and Game.GetItem(4).pocket == 9)\n"
           "local p = Game.GetPlayer()\n"
-          "assert(p.name == 'Sam' and p.position.x == -2 and p.position.z == 4)\n"
+          "assert(p.name == 'Léo' and p.position.x == -2 and p.position.z == 4)\n"
           "Mod.On('save.begin', function() mon.hp = 46 end)\n"
           "Mod.On('save.done', function() mon.level = 101 end)\n"
           "Mod.On('save.load', function() mon.hp = 10 end)\n"

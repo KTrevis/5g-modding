@@ -2654,6 +2654,19 @@ void bw_lua_trade_partner(void *mon, u16 *trainer, u32 *female)
     *female = trade.names.female;
 }
 
+/* Lua dialogues use the current trainer, independently of the multiplayer alias. */
+int bw_lua_player_name(char *bytes)
+{
+    struct GameData *data = live_game_data();
+    if (!data || !GAME_DATA_GetMyStatus || !MYSTATUS_GetName || !bytes) return 0;
+    struct MyStatus *status = GAME_DATA_GetMyStatus(data);
+    const u16 *name = status ? MYSTATUS_GetName(status) : NULL;
+    if (!name || !name[0] || name[0] == 0xffff) return 0;
+    const int size = sizeof(((BwLuaNames *)0)->trainer);
+    memcpy(bytes, name, size);
+    return size;
+}
+
 int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes)
 {
     u32 slot = r->mon.ref.slot;
