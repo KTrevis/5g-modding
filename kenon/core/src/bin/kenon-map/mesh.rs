@@ -3111,6 +3111,10 @@ fn wrap_block(
                 [1, 0]
             } else if kind == 4 {
                 [36, 0]
+            } else if plan.floor_encounters
+                && matches!(terrain, CaveFloor | CavePlateau | Grass | PathTile)
+            {
+                [132, 0] // normal walkable floor plus the native encounter bit
             } else if plan
                 .neutral_grass
                 .contains(&[base_x + i % 32, base_z + i / 32])

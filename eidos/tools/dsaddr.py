@@ -1812,6 +1812,33 @@ def main(argv=None) -> int:
             source = gamecut.add_returns(source, gamecut.returns_table())
             # mwcc's hand-written va_start/va_arg (gamecut.fix_va_macros)
             source = gamecut.fix_va_macros(source)
+            if spath.endswith("/arm9/pms_draw.c"):
+                # Keep the seven built-in items first. Both Bag UIs query
+                # this function for register, deselect and the row marker.
+                source = "extern unsigned bw_fishing_shortcut_code(unsigned);\n" + source
+                source = _need(source, """return ItemValueTable[i].registerFlag;
+        }
+    }
+    return 0x19;""", """return ItemValueTable[i].registerFlag;
+        }
+    }
+    return bw_fishing_shortcut_code(id);""")
+            if spath.endswith("/ov010/event_shortcut_menu.c"):
+                # Both the direct and the list paths must run Black's field
+                # checks for shortcut 4. Only commit the rod on success.
+                source = ("extern unsigned bw_fishing_shortcut_item(unsigned);\n"
+                          "extern int bw_fishing_has_rod(unsigned);\n"
+                          "extern void bw_fishing_select(unsigned);\n" + source)
+                for key, dispatch, first in (
+                    ("code", "launchEvent", "hasAvailBit = EVENT_SHORTCUT_MENU_GetAvailBit(code,"),
+                    ("shortcutId", "result", "result = EVENT_SHORTCUT_MENU_ResolveShortcut(work->link, shortcutId);"),
+                ):
+                    source = _need(source, first, f"""u32 rod = bw_fishing_shortcut_item({key});
+            if ({key} > 25 && (!rod || !bw_fishing_has_rod(rod))) blocked = 1;
+            if (rod) {key} = 4;
+            {first}""")
+                    line = f"switch ({dispatch}) {{"
+                    source = _need(source, line, f"if ({key} == 4) bw_fishing_select(rod);\n                " + line)
             if spath.endswith("/ov223/psel.c"):
                 # The case zoom normally uses three pre-rendered Unova
                 # sprites. For a changed species share its regular graphics
@@ -1844,6 +1871,20 @@ def main(argv=None) -> int:
         }
         void *buffer = ARC_UTIL_LoadPaletteBlockFromHandle(arc, index, &out, heap);
         if (arc != object) ARC_TOOL_DeleteHandle(arc);""")
+            if spath.endswith("/ov021/shortcut_menu.c"):
+                # The shortcut bank has no rows for mod rods. Copy the name
+                # from the item bank but keep the saved code for selection
+                # and reordering. Item zero labels an orphaned shortcut.
+                source = "extern unsigned int bw_fishing_shortcut_item(unsigned int);\n" + source
+                line = "BMP_MENUWORK_AddMsgItem(menu->listItems, menu->msgBank, (int)entryId, (int)entryId, heapId);"
+                source = _need(source, line, """if (entryId > 25) {
+            u32 item = bw_fishing_shortcut_item(entryId);
+            struct MsgBank *names = MSGDATA_CreateFromArchive(0, 2, 54, heapId);
+            BMP_MENUWORK_AddMsgItem(menu->listItems, names, item, entryId, heapId);
+            MSGDATA_Delete(names);
+        } else {
+            """ + line + """
+        }""")
             # Filter before allocation on map loads and warps. Continuous
             # boundaries can also use the neighbour copies in zone_people.c.
             if spath.endswith("/ov010/fldmmdl.c"):

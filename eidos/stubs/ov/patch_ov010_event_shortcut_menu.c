@@ -42,6 +42,8 @@
  *   d_021712CC     0x021712CC  data
  */
 
+#include "ov010/field_event_types.h"
+extern void bw_fishing_select(unsigned int item);
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -293,6 +295,10 @@ int EVENT_SHORTCUT_MENU_ProcEventMain(struct GameEvent *event, int *seq, void *w
     case 13:
         task->procResult = d_021712CC[task->proc].finish(task, task->procWork);
         result = task->procResult;
+        /* ReturnBag hands a field command (3) to the field menu. Preserve
+         * its item only after the native use and terrain checks succeeded. */
+        if (result == 3 && d_021712CC[task->proc].overlayId == 70)
+            bw_fishing_select(((PokeListParam *)task->procWork)->listArg);
         if (result == 0)
             task->link->result = 0;
         else if (result == 1)
