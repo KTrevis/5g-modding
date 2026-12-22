@@ -6,7 +6,11 @@
   "room": {
     "bounds": [1, 2, 13, 11],
     "floor": "km264_040",
-    "wall": "km217_043"
+    "wall": "km217_043",
+    "decor": [
+      {"kind": "pokedex", "at": [6, 2]},
+      {"kind": "pokedex", "at": [7, 2]}
+    ]
   },
   "warps": [
     {"at": [6, 12], "width": 3, "kind": "exit", "to": [428, 2]}
@@ -14,23 +18,18 @@
   "npcs": [
     {"sprite": 203, "sheet": "prof-oak.png", "at": [7, 3]},
     {"sprite": 202, "sheet": "rival-blue.png", "at": [6, 4]},
-    {"sprite": 35, "at": [3, 10]},
+    {"sprite": 154, "at": [3, 10]},
     {"sprite": 73, "at": [4, 11]},
-    {"sprite": 73, "at": [12, 10]},
-    {"sprite": 200, "at": [5, 2], "elevation": 1.0},
-    {"sprite": 201, "at": [6, 2], "elevation": 1.0}
+    {"sprite": 73, "at": [12, 10]}
   ],
   "props": [
     {"model": 32768, "at": [1.6, 1.9], "bounds": [1, 2, 1, 1]},
     {"model": 33707, "at": [2.7, 1.95], "bounds": [2, 2, 1, 1]},
-    {"model": 32786, "at": [4.5, 2.2], "bounds": [3, 2, 3, 1], "rotation": 90},
-    {"model": 32792, "at": [6.5, 2.2], "bounds": [6, 2, 1, 1]},
-    {"model": 32784, "at": [8, 1.42], "bounds": [7, 2, 2, 1], "passable": true},
+    {"model": 32786, "at": [4.5, 2.5], "bounds": [3, 2, 3, 1], "rotation": 270},
+    {"model": 32787, "at": [7.5, 2.5], "bounds": [6, 2, 3, 1], "rotation": 90},
     {"model": 32937, "at": [9.4, 1.45], "bounds": [9, 2, 1, 1], "passable": true},
-    {"model": 32941, "at": [11, 2.1], "bounds": [10, 2, 2, 1]},
-    {"model": 32941, "at": [13, 2.1], "bounds": [12, 2, 2, 1]},
-    {"model": 32797, "at": [1.45, 4.45], "bounds": [1, 4, 1, 1], "rotation": 90},
-    {"model": 32797, "at": [1.45, 5.45], "bounds": [1, 5, 1, 1], "rotation": 90},
+    {"model": 32941, "at": [11, 2.1], "bounds": [10, 2, 2, 1], "elevation": 0.02},
+    {"model": 32941, "at": [13, 2.1], "bounds": [12, 2, 2, 1], "elevation": 0.02},
     {"model": 32936, "at": [3.1, 5.05], "bounds": [2, 4, 2, 2]},
     {"model": 32787, "at": [10.5, 5.5], "bounds": [9, 5, 3, 1], "rotation": 90},
     {"model": 32943, "at": [9.5, 5.5], "bounds": [9, 5, 1, 1], "elevation": 0.6, "passable": true},
