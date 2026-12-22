@@ -55,14 +55,14 @@ end, sealed)
 actors.onEnter(CITY, function()
     -- All four entrances in the city plan lead to the same lobby.
     local closed = not state.rescuedFuji and not state.beatSilphBoss
-    return G.SetTileBlocked(32, 47, closed) and G.SetTileBlocked(31, 15, closed)
-        and G.SetTileBlocked(16, 32, closed) and G.SetTileBlocked(47, 31, closed)
-        and G.SetTileBlocked(31, 14, closed) and G.SetTileBlocked(15, 32, closed)
-        and G.SetTileBlocked(48, 31, closed)
+    return G.SetTileBlocked(28, 37, closed) and G.SetTileBlocked(28, 29, closed)
+        and G.SetTileBlocked(24, 33, closed) and G.SetTileBlocked(33, 33, closed)
+        and G.SetTileBlocked(28, 28, closed) and G.SetTileBlocked(23, 33, closed)
+        and G.SetTileBlocked(34, 33, closed)
 end)
 for _, offset in ipairs({0, 1}) do
     actors.place {zone = CITY, id = "silph-watch-" .. offset, sprite = require("rocket").male[1],
-        x = 32 + offset, z = 48, dir = 1,
+        x = 28 + offset, z = 38, dir = 1,
         when = function() return not state.beatSilphBoss and (state.rescuedFuji and 1 or 0) == offset end,
         talk = function()
             if state.rescuedFuji then

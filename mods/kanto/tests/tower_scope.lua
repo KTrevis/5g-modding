@@ -26,7 +26,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end,
         SpawnNPC = function(spec)
-            assert(spec.zone == 473 and spec.sprite == 109 and spec.z == 48)
+            assert(spec.zone == 473 and spec.sprite == 109 and spec.z == 38)
             local actor = {object = 0x8000, x = spec.x, IsValid = yes}
             function actor:Inspect() return self end
             actors[spec.id] = actor
@@ -99,13 +99,13 @@ enter(507)
 step(11, 18)
 assert(Q.data.beatGhostMarowak and not tiles["12,18"] and encounters == 5)
 enter(473)
-assert(actors["silph-watch-0"].x == 32 and tiles["32,47"] and tiles["31,15"] and tiles["16,32"] and tiles["47,31"])
+assert(actors["silph-watch-0"].x == 28 and tiles["28,37"] and tiles["28,29"] and tiles["24,33"] and tiles["33,33"])
 Q.data.rescuedFuji = true
 enter(473)
-assert(actors["silph-watch-1"].x == 33 and not tiles["32,47"])
+assert(actors["silph-watch-1"].x == 29 and not tiles["28,37"])
 Q.data.beatSilphBoss = true
 enter(473)
-assert(not next(actors) and not tiles["32,47"] and not tiles["31,15"] and not tiles["16,32"] and not tiles["47,31"])
+assert(not next(actors) and not tiles["28,37"] and not tiles["28,29"] and not tiles["24,33"] and not tiles["33,33"])
 local random = math.random
 math.random = function(n, m) if n == 256 then return 1 end return m or n end
 enter(506)

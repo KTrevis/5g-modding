@@ -3,6 +3,7 @@
 mod arcade;
 mod decor;
 mod league;
+mod margins;
 mod tomb;
 use super::tile::Terrain;
 use super::*;
@@ -1796,8 +1797,15 @@ impl Mesh {
         info: &textures::Surface,
         path: impl Fn(i32, i32) -> bool,
     ) {
-        const D: f32 = 3. / 16.;
-        let inset = |dx, dz| if path(x + dx, z + dz) { 0. } else { D };
+        // HGSS curbs share a sheet with their pavement. Sample the fill
+        // in world coordinates, so the two-tile pattern survives block seams.
+        let town = btx::town_sheet(id).is_some();
+        let (edge, v0, v1, depth) = if town {
+            (id, 32., 48., 5. / 16.)
+        } else {
+            ("michi01a", 0., 5., 3. / 16.)
+        };
+        let inset = |dx, dz| if path(x + dx, z + dz) { 0. } else { depth };
         let (l, r) = (inset(-1, 0), 1. - inset(1, 0));
         let (t, b) = (inset(0, -1), 1. - inset(0, 1));
         let outer = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]];
@@ -1808,8 +1816,8 @@ impl Mesh {
         let corner = |dx, dz| inset(dx, 0) == 0. && inset(0, dz) == 0. && !path(x + dx, z + dz);
         let (nw, ne) = (corner(-1, -1), corner(1, -1));
         let (sw, se) = (corner(-1, 1), corner(1, 1));
-        let top = if nw || ne { D } else { t };
-        let bottom = if sw || se { 1. - D } else { b };
+        let top = if nw || ne { depth } else { t };
+        let bottom = if sw || se { 1. - depth } else { b };
         let slabs = self.0.entry(id.into()).or_default();
         for (start, end, left, right) in [
             (t, top, nw, ne),
@@ -1819,22 +1827,28 @@ impl Mesh {
             if start == end {
                 continue;
             }
-            let a = if left { D } else { l };
-            let c = if right { 1. - D } else { r };
+            let a = if left { depth } else { l };
+            let c = if right { 1. - depth } else { r };
             let rect = [[a, end], [c, end], [c, start], [a, start]];
             slabs.push((
                 rect.map(world),
-                rect.map(|[u, v]| [u * info.width as f32, v * info.height as f32]),
+                rect.map(|[u, v]| {
+                    if town {
+                        [((x & 1) as f32 + u) * 16., ((z & 1) as f32 + v) * 16.]
+                    } else {
+                        [u * info.width as f32, v * info.height as f32]
+                    }
+                }),
             ));
         }
         for (i, turn) in [sw, se, ne, nw].into_iter().enumerate() {
             if turn {
                 let [u, v] = outer[i];
-                let mut square = outer.map(|[a, b]| [u + (a - u) * D, v + (b - v) * D]);
+                let mut square = outer.map(|[a, b]| [u + (a - u) * depth, v + (b - v) * depth]);
                 square.rotate_left(i);
-                let uv = [[0., 0.], [0., 5.], [5., 5.], [0., 5.]];
+                let uv = [[0., v0], [0., v1], [5., v1], [0., v1]];
                 self.0
-                    .entry("michi01a".into())
+                    .entry(edge.into())
                     .or_default()
                     .push((square.map(world), uv));
             }
@@ -1845,9 +1859,9 @@ impl Mesh {
                 let j = (i + 1) % 4;
                 let strip = [outer[i], outer[j], inner[j], inner[i]];
                 self.0
-                    .entry("michi01a".into())
+                    .entry(edge.into())
                     .or_default()
-                    .push((strip.map(world), [[0., 0.], [32., 0.], [32., 5.], [0., 5.]]));
+                    .push((strip.map(world), [[0., v0], [32., v0], [32., v1], [0., v1]]));
             }
         }
     }
@@ -1926,6 +1940,34 @@ impl Mesh {
                 col += 1;
             } else if let Some(id) = cell.texture() {
                 let info = &atlas[id];
+                if btx::town_sheet(id).is_some() {
+                    if matches!(id, "hg_cy_gate" | "hg_grass" | "hg_ve_sand" | "hg_sa_walk" | "hg_sa_tile" | "hg_sa_cover") {
+                        let mut end = col + 1;
+                        while end < first + 32 && rows[row][end as usize].texture() == Some(id) {
+                            end += 1;
+                        }
+                        self.ground_strip(id, col as f32, end as f32, row as f32, 0., first as f32);
+                        col = end;
+                    } else {
+                        self.pavement(col, row as i32, id, info, |x, z| {
+                            let Some(neighbor) = rows.get(z as usize).and_then(|r| r.get(x as usize)) else {
+                                return true;
+                            };
+                            let other = neighbor.texture().unwrap_or("");
+                            other == id || match id {
+                                "hg_ve_ns" | "hg_ve_ew" => matches!(other, "hg_ve_ns" | "hg_ve_ew"),
+                                "hg_sa_path" => other == "hg_sa_cover",
+                                "hg_lavender" | "hg_lavbrick" => other != "hg_grass",
+                                "hg_ce_path" | "hg_ce_walk" | "hg_pave" => {
+                                    other != "hg_grass" && neighbor != &Cell::Auto(Grass)
+                                }
+                                _ => false,
+                            }
+                        });
+                        col += 1;
+                    }
+                    continue;
+                }
                 if matches!(cell, Cell::Pavement { .. }) && !info.transparent {
                     self.pavement(col, row as i32, id, info, path);
                     col += 1;
@@ -2231,6 +2273,19 @@ fn outdoor_geometry(
                 }
                 Fence if end == x + 1 && bridge_side(row, x) => m.bridge_rail(rows, x, z),
                 Fence => {
+                    let fence = |m: &mut Mesh, from: [f32; 2], to: [f32; 2]| {
+                        if row[x].texture() == Some("hg_sa_walk") {
+                            let [a, b] = from;
+                            let [c, d] = to;
+                            let u = (a - c).hypot(b - d) * 32.;
+                            m.0.entry(btx::SAFFRON_FENCE.into()).or_default().push((
+                                [[a, 0., b], [c, 0., d], [c, 1., d], [a, 1., b]],
+                                [[0., 0.], [0., u], [16., u], [16., 0.]],
+                            ));
+                        } else {
+                            m.fence(from, to);
+                        }
+                    };
                     let adjacent = |col: usize| {
                         let north = z > 0 && rows[z - 1][col].terrain() == Fence;
                         let south = rows.get(z + 1).is_some_and(|r| r[col].terrain() == Fence);
@@ -2256,7 +2311,7 @@ fn outdoor_geometry(
                                 0.5
                             }
                         };
-                        m.fence(
+                        fence(&mut m,
                             [left + inset(x, west), top + 0.5],
                             [left + w - inset(end - 1, east), top + 0.5],
                         );
@@ -2271,7 +2326,7 @@ fn outdoor_geometry(
                             } else {
                                 top + 1.
                             };
-                            m.fence([mid, from], [mid, to]);
+                            fence(&mut m, [mid, from], [mid, to]);
                         }
                     }
                 }
@@ -2483,6 +2538,15 @@ pub fn block(
     atlas: &Atlas,
     plan: &Plan,
 ) -> Result<Vec<u8>> {
+    if plan.cycling_road {
+        macro_rules! land {
+            ($($file:literal),*) => {
+                [$(include_bytes!(concat!("../../../../../scenario/models/hgss/cycling/", $file, ".nsbmd")).as_slice()),*]
+            };
+        }
+        let models = land!("176w", "176e", "177w", "177e", "178w", "178e", "179w", "179e");
+        return wrap_block(models[index], plan, rows, blocked, [first, start], index);
+    }
     let raw = b.member(Member { arc: 8, index: 3 })?;
     let bmd = raw.get(20..).ok_or("Incomplete block 3")?;
     let model = nsbmd::parse(bmd).ok_or("Cannot read the model in block 3")?;
@@ -2887,6 +2951,7 @@ pub fn block(
             mesh.wall_opening((x % 32) as f32, (z % 32) as f32, w.kind.approach());
         }
     }
+    mesh.margins(plan, index);
     if plan.forest_edges {
         mesh.forest_edges();
     }
@@ -2979,7 +3044,8 @@ pub fn block(
             info.width as u16,
             info.height as u16,
             // Ground strips span multiple tiles. The borrowed material may clamp S.
-            id == CAVE_FLOOR || id == btx::FROST,
+            id == CAVE_FLOOR || id == btx::FROST || btx::town_sheet(&id).is_some()
+                || (!plan.scenery.is_empty() && matches!(id.as_str(), CLIFF_TOP | CLIFF_FACE)),
         )
         .ok_or_else(|| format!("Cannot bind {id} to material {old}"))?;
     }
@@ -2995,6 +3061,17 @@ pub fn block(
         body.extend(u32::try_from(sliding.len())?.to_le_bytes());
         body.extend(b"SLID");
     }
+    wrap_block(&body, plan, rows, blocked, [first, start], index)
+}
+
+fn wrap_block(
+    body: &[u8],
+    plan: &Plan,
+    rows: &[Row],
+    blocked: &[bool],
+    [first, start]: [usize; 2],
+    index: usize,
+) -> Result<Vec<u8>> {
     let grid = 20 + body.len() as u32;
     let objects = grid + 4 + 1024 * 8;
     let mut out = b"WB\x03\0".to_vec();
@@ -3352,6 +3429,46 @@ fn pavement_covers_each_inside_corner_once() {
             }
         }
     }
+}
+
+#[test]
+fn vermilion_crossroads_join_across_blocks_without_a_curb() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    let mut atlas = Atlas::new();
+    for (x, id) in [(31, "hg_ve_ew"), (32, "hg_ve_ns")] {
+        rows[10][x] = Cell::Texture(id.into());
+        atlas.insert(id.into(), textures::Surface::new(btx::preview(id).unwrap()));
+    }
+    for (first, id, inner, u) in [(0, "hg_ve_ew", 1, 32.), (32, "hg_ve_ns", 0, 0.)] {
+        let mut mesh = Mesh::default();
+        mesh.ground_row(&rows, 10, first, &atlas, None);
+        let faces = &mesh.0[id];
+        assert_eq!(faces.len(), 4); // one slab and three exposed sides
+        let (points, uv) = faces[0];
+        assert_eq!(points[inner][0], 32.);
+        assert_eq!(uv[inner][0], u);
+        for (_, uv) in &faces[1..] {
+            assert!(uv.iter().all(|p| (32.0..=48.0).contains(&p[1])));
+        }
+    }
+}
+
+#[test]
+fn saffron_barriers_keep_openings_above_the_paving() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+    rows[10][5..9].fill(Cell::Painted {
+        terrain: Fence,
+        texture: "hg_sa_walk".into(),
+    });
+    let mut atlas = Atlas::new();
+    for id in ["hg_sa_walk", btx::SAFFRON_FENCE] {
+        atlas.insert(id.into(), textures::Surface::new(btx::preview(id).unwrap()));
+    }
+    let mesh = geometry(&rows, [0, 0], &atlas);
+    assert_eq!(mesh.0["hg_sa_walk"].len(), 1);
+    assert_eq!(mesh.0[btx::SAFFRON_FENCE].len(), 1);
+    assert!(atlas[btx::SAFFRON_FENCE].transparent);
+    assert!(!atlas["hg_sa_walk"].transparent);
 }
 
 #[test]

@@ -1,4 +1,8 @@
 {
+  "scenery": [
+    {"bounds": [-12, -8, 12, 112], "terrain": "water"},
+    {"bounds": [32, -8, 12, 104], "terrain": "water"}
+  ],
   "zone": 725,
   "music": 2081,
   "north": 428,

@@ -127,11 +127,11 @@ local function reload()
     enter(zone)
 end
 enter(473)
-assert(tiles["45,24"] and tiles["23,16"] and tiles["18,39"])
+assert(tiles["48,12"] and tiles["17,26"] and tiles["38,26"])
 assert(actors["saffron-gym"].sprite == 109 and not actors["saffron-fan"])
 state.beatSilphBoss = true
 reload()
-assert(not tiles["45,24"] and not tiles["23,16"] and not tiles["18,39"])
+assert(not tiles["48,12"] and not tiles["17,26"] and not tiles["38,26"])
 assert(not actors["saffron-gym"] and actors["saffron-fan"])
 enter(476)
 talk("dojo-Hitmonlee")

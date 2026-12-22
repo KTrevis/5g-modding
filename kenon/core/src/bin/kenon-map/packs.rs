@@ -13,7 +13,7 @@ fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
             .ok_or("Invalid TEX0")?,
     )
 }
-fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
+fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, cycling: bool) -> Result<Vec<u8>> {
     let base = maprender::ground_textures(b, 2, season)?;
     let template = set(&base)?;
     let mut pack = Pack::default();
@@ -22,6 +22,15 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>) -> Result<Vec<u8>> {
     }
     for (i, p) in template.palettes.iter().enumerate() {
         pack.palette(&template, i, &p.name)?;
+    }
+    if cycling {
+        let bike = set(include_bytes!("../../../../../scenario/models/hgss/cycling/route-17.nsbtx"))?;
+        for (i, t) in bike.textures.iter().enumerate() {
+            pack.texture(&bike, i, &t.name)?;
+        }
+        for (i, p) in bike.palettes.iter().enumerate() {
+            pack.palette(&bike, i, &p.name)?;
+        }
     }
     for &id in ids {
         if btx::is_generated(id) {
@@ -166,30 +175,23 @@ fn bind_names(
 
 // The high two bits distinguish the HGSS field archive from Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
-    match code.checked_sub(0xc000)? {
-        16 => Some(include_bytes!(
-            "../../../../../scenario/models/hgss/field/16.nsbmd"
-        )),
-        94 => Some(include_bytes!(
-            "../../../../../scenario/models/hgss/field/94.nsbmd"
-        )),
-        315 => Some(include_bytes!(
-            "../../../../../scenario/models/hgss/field/315.nsbmd"
-        )),
-        316 => Some(include_bytes!(
-            "../../../../../scenario/models/hgss/field/316.nsbmd"
-        )),
-        317 => Some(include_bytes!(
-            "../../../../../scenario/models/hgss/field/317.nsbmd"
-        )),
-        318 => Some(include_bytes!(
-            "../../../../../scenario/models/hgss/field/318.nsbmd"
-        )),
-        329 => Some(include_bytes!(
-            "../../../../../scenario/models/hgss/field/329.nsbmd"
-        )),
-        _ => None,
+    macro_rules! field {
+        ($($member:literal),+ $(,)?) => {
+            match code.checked_sub(0xc000)? {
+                $($member => Some(include_bytes!(concat!(
+                    "../../../../../scenario/models/hgss/field/", stringify!($member), ".nsbmd"
+                )))),+,
+                _ => None,
+            }
+        };
     }
+    // Field numbers + 1000 identify scaled variants for the Game Corner
+    // and Lavender's east house. Keep the unscaled originals available.
+    field!(
+        15, 16, 24, 29, 31, 33, 87, 94, 133, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
+        250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 276, 277, 278, 280, 284, 286, 288, 292, 293, 294, 297, 299, 300,
+        301, 302, 303, 306, 307, 310, 311, 313, 314, 315, 316, 317, 318, 329, 330, 1015, 1280, 1288
+    )
 }
 
 #[derive(Default)]
@@ -203,7 +205,14 @@ impl Buildings {
         if let Some(&id) = self.ids.get(&(0, 0, code, false, false)) {
             return Ok(id);
         }
-        let id = self.free_id()?;
+        // All Black entries and their children have already been assigned.
+        // In a full import range we can reuse vacant slots below 304.
+        let id = self.free_id().or_else(|_| {
+            (1..304)
+                .rev()
+                .find(|x| !self.ids.values().any(|v| v == x))
+                .ok_or("No unused building slot for HGSS model")
+        })?;
         self.ids.insert((0, 0, code, false, false), id);
         let src = set(data)?;
         // Black stores textures separately. Rebuild a single-block container.
@@ -217,8 +226,26 @@ impl Buildings {
         def[..2].copy_from_slice(&id.to_le_bytes());
         // HGSS stores doors as separate placements. Attach them to the facade
         // so camera occlusion hides the complete building in Black.
-        let door = match code - 0xc000 {
-            315 => Some((94, [2i16, -1, 11])),
+        let door: Option<(u16, [i16; 3])> = match code - 0xc000 {
+            215 => Some((221, [2, 0, 13])),
+            217 => Some((225, [2, 0, 21])),
+            219 | 245 | 250 | 284 | 294 | 300 => Some((220, [0, 0, 23])),
+            240 => Some((24, [1, 2, 11])),
+            241 => Some((1015, [0, 4, 22])),
+            243 => Some((133, [2, -1, 9])),
+            251 | 258 => Some((259, [2, 0, 12])),
+            256 => Some((260, [10, 0, 32])),
+            257 => Some((261, [0, 0, 51])),
+            276 => Some((286, [3, 0, 10])),
+            278 => Some((15, [0, 0, 12])),
+            1280 => Some((1288, [2, 2, 8])),
+            280 => Some((288, [3, 2, 10])),
+            292 => Some((301, [2, 3, 12])),
+            297 => Some((307, [2, 0, 12])),
+            299 => Some((306, [3, 0, 12])),
+            313 => Some((310, [-4, 2, 15])),
+            314 => Some((311, [10, 3, 20])),
+            315 => Some((94, [2, -1, 11])),
             316 => Some((94, [10, -1, 20])),
             318 => Some((16, [0, 0, 34])),
             _ => None,
@@ -463,6 +490,7 @@ pub fn prepare(
     for (&area, group) in &pools {
         let ids: BTreeSet<_> = group
             .iter()
+            .filter(|p| !p.cycling_road)
             .flat_map(|p| p.textures())
             .filter(|id| btx::is_generated(*id) || maprender::ground_slot(id).is_some())
             .collect();
@@ -474,11 +502,36 @@ pub fn prepare(
                     .map(|p| (p.model, p.static_pose, p.side_stair()))
             })
             .collect();
-        // Retain the former gym's slot and palette in the shared pack.
-        // Removing it renumbers other towns and changes the warp pad preview.
-        if models.contains(&(49470, false, false)) {
-            models.insert((42146, false, false));
+        // Keep the original Black slots (including attached doors) in each
+        // shared pack. Other towns and rooms refer to them by local number.
+        for plan in group {
+            if !plan.props.iter().any(|p| hgss(p.model).is_some()) {
+                continue;
+            }
+            let previous: &[u16] = match plan.zone {
+                428 => &[5, 6],
+                434 => &[42146],
+                443 => &[4, 5, 41247, 42028],
+                458 => &[4, 5, 42028],
+                473 => &[40989, 42528, 42530, 42532, 43932, 46877],
+                496 => &[4, 5, 43038],
+                545 => &[4, 42017, 42028],
+                575 => &[41119, 41636, 42028, 43038, 43039, 43421],
+                620 => &[4, 5, 42017, 42028, 43038],
+                _ => &[],
+            };
+            models.extend(previous.iter().map(|&code| (code, false, false)));
         }
+        // Viridian was published first. Append new imports after its lights.
+        let mut models: Vec<_> = models.into_iter().collect();
+        models.sort_by_key(|&(code, _, _)| match code {
+            0..=0xbfff | 49467..=49470 | 49481 => 0,
+            // Append the station, Silph, signs, streetlights and closed buildings
+            // after the existing towns so their local IDs remain unchanged.
+            49181 | 49183 | 49185 | 49404..=49406 | 49408 | 49409 | 49482 => 2,
+            49454 | 49455 => 3,
+            _ => 1,
+        });
         let member = (area - 2) / 4;
         for plan in group {
             res.areas.insert(plan.zone, area as u16);
@@ -488,7 +541,7 @@ pub fn prepare(
             let src = (2 + season) * 10;
             res.records.copy_within(src..src + 10, i * 10);
             res.records[i * 10 + 2..i * 10 + 4].copy_from_slice(&(i as u16).to_le_bytes());
-            res.files.push((14, i, ground(b, season, &ids)?));
+            res.files.push((14, i, ground(b, season, &ids, group.iter().any(|p| p.cycling_road))?));
         }
         let mut buildings = Buildings::default();
         // The field uses entry 21 as its default for this placement table.
@@ -761,6 +814,59 @@ impl Resources {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cycling_road_preview_resolves_each_material_palette() -> Result<()> {
+        let bike = set(include_bytes!(
+            "../../../../../scenario/models/hgss/cycling/route-17.nsbtx"
+        ))?;
+        assert_eq!(bike.textures.len(), 30);
+        for (i, t) in bike.textures.iter().enumerate() {
+            let palette = &bike.palettes[bike.palette_index(i).unwrap()];
+            let base = palette.name.trim_end_matches("_pl");
+            assert!(
+                t.name.trim_end_matches("gs") == base
+                    || (t.name == "sea_on" && base == "sea_f02"),
+                "{} uses {}", t.name, palette.name
+            );
+            assert!(bike.decode(i).is_some());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn kanto_imports_keep_native_slots_and_resolve_attached_doors() -> Result<()> {
+        let mut buildings = Buildings::default();
+        for id in 303..400 {
+            buildings.ids.insert((229, 0, id, false, false), id);
+        }
+        let mut imported = BTreeSet::new();
+        for member in [
+            29, 31, 33, 87, 215, 216, 217, 219, 237, 238, 240, 241, 243, 245, 250, 251, 252, 253, 254, 255, 256, 257, 258, 276, 277,
+            278, 280, 284, 292, 293, 294, 297, 299, 300, 301, 302, 303, 313, 314, 330, 1280,
+        ] {
+            let code = 0xc000 + member;
+            let id = buildings.add_hgss(code, hgss(code).unwrap())?;
+            assert!(id < 303 && imported.insert(id));
+        }
+        let models = buildings.encode()?;
+        let atlas_bytes = buildings.textures.encode()?;
+        let atlas = set(&atlas_bytes)?;
+        let mut slots = BTreeSet::new();
+        for (slot, id, file) in props::model_files(&models) {
+            assert!(slots.insert(id));
+            let start = offset(&models, slot)?;
+            let child = u16::from_le_bytes([models[start + 4], models[start + 5]]);
+            assert!(child == u16::MAX || slots.contains(&child));
+            for material in nsbmd::parse(file).unwrap().materials {
+                if let Some(name) = material.texture {
+                    assert!(atlas.textures.iter().any(|t| t.name == name), "{name}");
+                }
+            }
+        }
+        assert_eq!(slots.len(), buildings.entries.len());
+        Ok(())
+    }
+
     #[test]
     fn viridian_facades_share_doors_and_keep_their_textures() -> Result<()> {
         let mut buildings = Buildings::default();

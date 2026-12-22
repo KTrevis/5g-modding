@@ -37,7 +37,7 @@ return {
     {zone=545, bit=16, name="Vermilion City", x=130, z=267},
     {zone=496, bit=32, name="Lavender Town", x=260, z=172},
     {zone=575, bit=64, name="Celadon City", x=118, z=192},
-    {zone=473, bit=128, name="Saffron City", x=24, z=47},
+    {zone=473, bit=128, name="Saffron City", x=14, z=51},
     {zone=620, bit=256, name="Fuchsia City", x=97, z=376},
     {zone=726, bit=512, name="Cinnabar Island", x=48, z=406},
     {zone=754, bit=1024, name="Indigo Plateau", x=16, z=12},

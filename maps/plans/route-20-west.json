@@ -1,4 +1,9 @@
 {
+  "scenery": [
+    {"bounds": [12, -10, 64, 10], "terrain": "water"},
+    {"bounds": [64, 0, 12, 32], "terrain": "water"},
+    {"bounds": [0, 32, 76, 10], "terrain": "water"}
+  ],
   "zone": 747,
   "music": 2081,
   "chunks": [

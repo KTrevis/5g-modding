@@ -5,6 +5,7 @@ mod btx;
 mod events;
 mod mesh;
 mod packs;
+mod scenery;
 mod textures;
 mod tile;
 use kenon_core::{
@@ -54,13 +55,15 @@ DATA = An .nds ROM or extracted Eidos data. See maps/README.md.";
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FieldCamera {
-    orbit: [usize; 2],
+#[serde(rename_all = "snake_case")]
+enum FieldCamera {
+    Orbit([usize; 2]),
+    Tilt([usize; 4]),
 }
 
 impl FieldCamera {
     fn area(&self, x: usize, z: usize) -> Result<Vec<u8>> {
-        // FieldCameraAreaSet (archive 108). Shape zero and "ORBT" are inert
+        // FieldCameraAreaSet (archive 108). Shape zero and custom tags are inert
         // on the stock engine. Eidos uses the matrix-space focus in 20.12.
         let axis = |origin: usize, offset: usize| -> Result<i32> {
             let tile = origin.checked_add(offset).ok_or("Coordinate too large")?;
@@ -68,15 +71,23 @@ impl FieldCamera {
                 .checked_mul(16 * 4096)
                 .ok_or("Camera target out of bounds")?)
         };
-        let [cx, cz] = self.orbit;
+        let (tag, cx, cz, right, bottom) = match *self {
+            Self::Orbit([cx, cz]) => (*b"ORBT", cx, cz, 0, 0),
+            Self::Tilt([left, top, right, bottom]) => {
+                if left >= right || top >= bottom {
+                    return Err("Invalid camera tilt rectangle".into());
+                }
+                (*b"TILT", left, top, axis(x, right)?, axis(z, bottom)?)
+            }
+        };
         let words = [
             1,
             0,
-            i32::from_le_bytes(*b"ORBT"),
+            i32::from_le_bytes(tag),
             axis(x, cx)?,
             axis(z, cz)?,
-            0,
-            0,
+            right,
+            bottom,
         ];
         Ok(words.map(i32::to_le_bytes).concat())
     }
@@ -163,6 +174,10 @@ struct Plan {
     forest_edges: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pass_margin: Option<PassMargin>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    scenery: Vec<scenery::Patch>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    cycling_road: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     surfable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -460,10 +475,9 @@ impl Plan {
                     .then_some(mesh::BACKDROP),
             )
             .chain(
-                self.rows
-                    .iter()
-                    .flatten()
-                    .any(|c| matches!(c.terrain(), Cliff | UpperCliff | CliffEntrance))
+                (self.rows.iter().flatten().any(|c| {
+                    matches!(c.terrain(), Cliff | UpperCliff | CliffEntrance)
+                }) || self.scenery.iter().any(|p| p.terrain.is_rock()))
                     .then_some([mesh::CLIFF_TOP, mesh::CLIFF_FACE])
                     .into_iter()
                     .flatten(),
@@ -558,6 +572,9 @@ impl Plan {
                     .any(|c| matches!(c.terrain(), BowNorth | BowSouth))
                     .then_some(mesh::DECK_PLANKS),
             )
+            .chain(self.rows.iter().flatten().any(|c| {
+                c.terrain() == Fence && c.texture() == Some("hg_sa_walk")
+            }).then_some(btx::SAFFRON_FENCE))
             .chain(self.mall.map(|_| btx::MALL))
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
@@ -899,6 +916,8 @@ impl Plan {
             west_trees: Vec::new(),
             forest_edges: false,
             pass_margin: None,
+            scenery: Vec::new(),
+            cycling_road: false,
             surfable: false,
             ice_cave: false,
             south: None,
@@ -946,6 +965,10 @@ impl Plan {
         }
         if let Some(grass) = &self.grass_encounters {
             grass.encode()?;
+        }
+        scenery::validate(self)?;
+        if self.cycling_road && (self.zone != 539 || self.width() != 64 || self.rows.len() != 128) {
+            return Err("Cycling Road needs the four paired HeartGold blocks".into());
         }
         if self.forest_edges
             && (self.room.is_some()
@@ -999,7 +1022,10 @@ impl Plan {
         }
         if let Some(camera) = &self.camera {
             camera.area(0, 0)?;
-            let [x, z] = camera.orbit;
+            let [x, z] = match *camera {
+                FieldCamera::Orbit(center) => center,
+                FieldCamera::Tilt([_, _, right, bottom]) => [right - 1, bottom - 1],
+            };
             if z >= self.rows.len() || x >= self.width() {
                 return Err("Camera target outside the map".into());
             }
@@ -1797,6 +1823,7 @@ fn layouts(
                 owners[at] = id as u32;
             }
         }
+        scenery::fill_voids(plans, &origins, &cells, &mut rows)?;
         // The shared grid can represent a tree spanning two plans. Both
         // plans must already block the trunk and both tiles under its crown.
         for &(id, x, z) in &origins {
@@ -1875,7 +1902,10 @@ fn compile(
     let mut next_encounter = b.base_archive(126)?.len();
     let mut next_camera = b.base_archive(108)?.len();
     let mut orbit_setting = 0;
-    if plans.values().any(|plan| plan.camera.is_some()) {
+    if plans
+        .values()
+        .any(|plan| matches!(plan.camera, Some(FieldCamera::Orbit(_))))
+    {
         // Append one perspective preset. Keep all original camera IDs intact.
         let mut settings = b.member(Member { arc: 60, index: 0 })?;
         let size = 44;
@@ -1930,8 +1960,10 @@ fn compile(
             next_encounter += 1;
         }
         if let Some(camera) = &plan.camera {
-            let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
-            header[28..30].copy_from_slice(&(flags | (orbit_setting << 9)).to_le_bytes());
+            if matches!(camera, FieldCamera::Orbit(_)) {
+                let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
+                header[28..30].copy_from_slice(&(flags | (orbit_setting << 9)).to_le_bytes());
+            }
             header[32..34].copy_from_slice(&u16::try_from(next_camera)?.to_le_bytes());
             let bytes = camera.area(layout.origin_x, layout.origin_z)?;
             project.write_member(108, next_camera, &bytes)?;
@@ -2275,6 +2307,7 @@ fn run() -> Result<()> {
                         }
                         let [x, z] = plan.block_origin(i, origin);
                         if plan.room.is_some()
+                            || !plan.scenery.is_empty()
                             || plan.forest_edges
                             || plan.pass_margin.is_some()
                             || plan.double_gate.is_some()
@@ -3029,8 +3062,21 @@ mod tests {
     }
 
     #[test]
+    fn tilt_box_moves_with_the_matrix_and_rejects_empty_bounds() {
+        let camera = FieldCamera::Tilt([1, 2, 8, 9]);
+        let expected = [1i32, 0, 0x544c4954, 33 << 16, 66 << 16, 40 << 16, 73 << 16];
+        assert_eq!(
+            camera.area(32, 64).unwrap(),
+            expected.map(i32::to_le_bytes).concat()
+        );
+        assert!(FieldCamera::Tilt([1, 2, 1, 3]).area(0, 0).is_err());
+        assert!(FieldCamera::Tilt([1, 2, 3, 0]).area(0, 0).is_err());
+        assert!(camera.area(0, usize::MAX - 4).is_err());
+    }
+
+    #[test]
     fn orbit_focus_moves_with_the_matrix() {
-        let camera = FieldCamera { orbit: [32, 32] };
+        let camera = FieldCamera::Orbit([32, 32]);
         let expected = [1i32, 0, 0x5442524f, 64 << 16, 96 << 16, 0, 0];
         assert_eq!(
             camera.area(32, 64).unwrap(),

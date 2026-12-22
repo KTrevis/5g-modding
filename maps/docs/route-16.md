@@ -8,7 +8,7 @@
 ## Fittings
 
 - The road is reached Celedon City at lines 42 to 44.
-- The slopes and tall grasses extend on Route 17 in the south, between the fences in X 23 and 44.
+- The paved approach and tall grass continue south into [Route 17](route-17.md), between the fences at X 23 and 44.
 
 ## Place and carpet rendering
 

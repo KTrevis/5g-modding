@@ -285,6 +285,20 @@ impl<'a> Tex0<'a> {
         if let Some(i) = self.palettes.iter().position(|p| p.name == wanted) {
             return Some(i);
         }
+        // HeartGold cycling road materials bind these palettes by name.
+        // Keep the original dictionaries intact in the DS field bank.
+        if self.textures.iter().any(|entry| entry.name == "cl_bg01") {
+            let name = match t.name.as_str() {
+                "cliff01gs" => "cliff01",
+                "grass01gs" => "grass01",
+                "tree01gs" => "tree01",
+                "sea_on" => "sea_f02_pl",
+                name => name,
+            };
+            if let Some(i) = self.palettes.iter().position(|p| p.name == name) {
+                return Some(i);
+            }
+        }
         let texel = self
             .texel
             .get(t.offset..t.offset + t.format.bytes(t.width, t.height))?;

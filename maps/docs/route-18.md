@@ -17,7 +17,7 @@
 
 ## Fittings
 
-- To the north, the road arrives from Route 17 in X 30 to 38 and turns west to find the track in X 10 to 18.
+- To the north, the road arrives from [Route 17](route-17.md) in X 29 to 38 and turns west to find the track in X 10 to 18.
 - To the east, lines 18 to 20 join lines 50 to 52 of Fuchsia City.
 - The two Z 8 edges leave the X 14 passage to go back to Route 17.
 - The western and eastern thresholds of the post are X 42 and 50, Z 18 to 20. They correspond to tiles X 1 and 15, Z 6 to 8 of the post.

@@ -347,21 +347,20 @@ mod tests {
     }
 
     #[test]
-    fn mall_portals_face_the_same_lobby() {
+    fn saffron_has_four_silph_exits_and_a_north_facing_camera() {
         let plans = pallet_plans();
-        validate(&plans).unwrap();
         let city = &plans[&473];
-        let center = city.mall.unwrap();
-        assert_eq!(city.camera.as_ref().unwrap().orbit, center);
-        let [x, z] = center;
-        let mut exits = std::collections::BTreeSet::new();
-        for at in [[x, z + 15], [x - 1, z - 17], [x - 16, z], [x + 15, z - 1]] {
-            let door = city.warps.iter().find(|w| w.at == at).unwrap();
-            assert_eq!(door.to[0], 481);
-            assert!(exits.insert(door.to[1]));
-        }
-        city.validate().unwrap();
-        plans[&481].validate().unwrap();
+        assert!(matches!(
+            city.camera,
+            Some(crate::FieldCamera::Tilt([23, 23, 34, 30]))
+        ));
+        assert!(city.mall.is_none() && city.ring_road.is_none());
+        let portals: std::collections::BTreeSet<_> = city.warps.iter()
+            .filter(|w| w.to[0] == 481)
+            .map(|w| w.to[1])
+            .collect();
+        assert_eq!(portals, [0, 3, 4, 5].into_iter().collect());
+        validate(&plans).unwrap();
     }
 
     #[test]
@@ -425,6 +424,27 @@ mod tests {
                     43421 => (0., 1.75),
                     41247 => (0., 2.25),
                     42146 => (0.5, 3.25),
+                    // HGSS thresholds measured from the model pivots after scaling.
+                    49239 => (0., 2.),
+                    49367 => (-0.5, 1.125),
+                    49369 => (-0.5, 1.625),
+                    49371 | 49452 => (0., 1.75),
+                    49392 => (-0.3125, 0.75),
+                    49393 => (0., 1.375),
+                    49395 => (-0.375, 0.625),
+                    49397 | 49436 | 49446 | 49466 => (0., 1.5),
+                    49402 | 49407 => (0., 1.5),
+                    49403 | 49410 => (-0.5, 0.75),
+                    49408 => (0., 2.),
+                    49409 => (0., 3.1875),
+                    49428 | 49444 => (-0.5, 1.),
+                    49430 => (0., 1.),
+                    49432 => (-0.4375, 1.),
+                    49445 => (0., 3.),
+                    49449 | 49451 => (-0.375, 1.125),
+                    49453 => (-0.625, -0.0625),
+                    49465 => (-0.75, 1.),
+                    50432 => (0., 0.875),
                     // HGSS Viridian: east house, north house, school and gym.
                     49467 => (-0.5, 1.),
                     49468 => (0., 1.),

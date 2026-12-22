@@ -4,6 +4,15 @@
   "music": 2078,
   "chunks": [771, 772, 773],
   "south": 496,
+  "scenery": [
+    {"bounds": [-12, 32, 12, 27], "terrain": "upper_cliff"},
+    {"bounds": [-12, 59, 12, 15], "terrain": "cliff"},
+    {"bounds": [-12, 74, 12, 3], "terrain": "upper_cliff"},
+    {"bounds": [-12, 77, 12, 16], "terrain": "cliff"},
+    {"bounds": [-12, 93, 12, 3], "terrain": "upper_cliff"},
+    {"bounds": [32, 0, 12, 8], "terrain": "upper_cliff"},
+    {"bounds": [32, 8, 12, 96], "terrain": "cliff"}
+  ],
   "name": "Route 10",
   "spawn": [22, 31],
   "surfable_water": true,
