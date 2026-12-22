@@ -51,6 +51,11 @@ Q.state({
     end,
 })
 
+local runningShoes = 0x963
+Q.onReady(function()
+    if Mod.Game.Flag(runningShoes) == 0 then Mod.Game.FlagSet(runningShoes, 1) end
+end)
+
 require("intro")
 require("starter")
 require("blue")

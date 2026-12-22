@@ -6,7 +6,7 @@ local centerPos, outside, busy, dexFailure, speed
 local zone, saved, grants, ready = 433, "", 0, true
 local rewards, messages = {}, {}
 local caught = 1
-local partyCount, partyMenu = 0, 0
+local partyCount, partyMenu, shoes = 0, 0, 0
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, oak, guide
@@ -132,8 +132,21 @@ Mod = {
         Move = {right = step(1, 0), left = step(-1, 0), down = step(0, 1),
             up = step(0, -1), sequence = function(steps) return steps end},
         PartyCount = function() return partyCount end,
-        Flag = function(id) assert(id == 0x961) return partyMenu end,
-        FlagSet = function(id, value) assert(id == 0x961 and value == 1) partyMenu = value end,
+        Flag = function(id)
+            if id == 0x963 then return shoes end
+            assert(id == 0x961)
+            return partyMenu
+        end,
+        FlagSet = function(id, value)
+            assert(value == 1)
+            if id == 0x963 then
+                assert(shoes == 0)
+                shoes = value
+                return
+            end
+            assert(id == 0x961)
+            partyMenu = value
+        end,
         OpenStarterCase = function()
             local e = {species = {}}
             emit("starter.choices", e)
@@ -369,9 +382,12 @@ assert(not state.metChen)
 
 for run, outcome in ipairs({0, 1, 0}) do
     speed = run == 2 and 2 or 1
+    shoes = 0
     emit("game.new")
     if run == 2 then state.rivalName = "Kai" end
     enter(431)
+    emit("frame")
+    assert(shoes == 1 and partyMenu == 0)
     enter(430)
     assert(not emit("menu.open"))
     assert(emit("npc.talk", {zone = 430, object_id = 0}))
@@ -403,11 +419,11 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(Mod.Quest().status("parcel") == "LOCKED" and #Mod.Quest().journal() == 3)
     for i = first, #messages do assert(not messages[i]:lower():find("parcel")) end
     -- A save from before the starter unlocked the native party menu.
-    partyMenu, partyCount = 0, 1
+    partyMenu, partyCount, shoes = 0, 1, 0
     reload()
     enter(439)
     emit("frame")
-    assert(partyMenu == 1)
+    assert(partyMenu == 1 and shoes == 1)
     partyMenu, partyCount = 0, 0
     counter()
     assert(not state.chenParcel and not emit("menu.open"))
