@@ -162,7 +162,7 @@ Pewter, Cerulean, Vermilion, Lavender, Celadon, Fuchsia and Saffron use [indexed
 
 ### Viridian Forest
 
-The [forest](plans/viridian-forest.json), zone 442, connects the two sections of Route 2. From the south gate, go right and go up along the trees. Passes south of the northeast grove, then bypasses the central row by the north. Redescends towards the left panel and crosses the tall grasses towards the north gate. The south gate connects Route 2 directly to the forest in both directions. The [north gate](plans/viridian-forest-north.json) (794) retains its interior. The six signs are decorative.
+The [forest](plans/viridian-forest.json), zone 442, connects the two sections of Route 2. From the south gate, go right and go up along the trees. Passes south of the northeast grove, then bypasses the central row by the north. Redescends towards the left panel and crosses the tall grasses towards the north gate. Both gates connect Route 2 directly to the forest in both directions. The six signs are decorative.
 
 The map takes over the route of FireRed and LeafGreen. The 54 × 69 tiles in the reference start in [5, 12] in a matrix of 64 × 96 tiles. Margins remain inaccessible. Buildings use Gen V models. The roofs on the arrival side are shifted southward to leave the player visible.
 

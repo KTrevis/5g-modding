@@ -77,7 +77,6 @@
 763 181 33 Cerulean Cave - 1F
 764 181 33 Cerulean Cave - 2F
 765 181 33 Cerulean Cave - Basement
-794 107 44 Viridian Forest - North Gate
 795 191 63 Route 5 Gate
 796 201 71 Route 8 Gate
 810 13 139 One Island
