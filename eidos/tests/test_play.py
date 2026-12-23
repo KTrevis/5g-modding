@@ -73,6 +73,28 @@ class PlayTest(unittest.TestCase):
         if success:
             self.assertIn("--frames\n10\n", marker.read_text())
 
+    def test_background_launch(self):
+        self.game.write_text(self.game.read_text() +
+                             'echo "${EIDOS_WINDOW_HIDDEN-unset} ${SDL_MAC_BACKGROUND_APP-unset}" > visibility\n')
+        self.env["GAME"] = str(self.game)
+        for key in ("CODEX_THREAD_ID", "T3CODE_THREAD_ID", "CLAUDECODE", "EIDOS_UI_SCRIPT",
+                    "EIDOS_WINDOW_VISIBLE", "EIDOS_WINDOW_HIDDEN", "SDL_MAC_BACKGROUND_APP"):
+            self.env.pop(key, None)
+        clean = self.env.copy()
+        for overrides, expected in [
+            ({}, "unset unset"),
+            ({"EIDOS_UI_SCRIPT": "capture"}, "1 1"),
+            ({"CODEX_THREAD_ID": "test"}, "1 1"),
+            ({"T3CODE_THREAD_ID": "test"}, "1 1"),
+            ({"CLAUDECODE": "1"}, "1 1"),
+            ({"EIDOS_WINDOW_HIDDEN": "1"}, "1 1"),
+            ({"CODEX_THREAD_ID": "test", "EIDOS_WINDOW_VISIBLE": "1"}, "unset unset"),
+        ]:
+            with self.subTest(overrides=overrides):
+                self.env = clean | overrides
+                self.launch()
+                self.assertEqual((self.root / "visibility").read_text().strip(), expected)
+
     def test_explicit_game_skips_build(self):
         self.env["GAME"] = str(self.game)
         self.launch()

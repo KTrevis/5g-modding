@@ -2490,9 +2490,23 @@ fn outdoor_geometry(
     m
 }
 
+// The furniture template uses posScale 4 instead of the terrain's 64.
+pub fn pokedex_list() -> Vec<u8> {
+    let mut mesh = Mesh::default();
+    mesh.pokedex(0., 0.);
+    let faces = mesh.0.get_mut(btx::POKEDEX).unwrap();
+    for (points, _) in faces.iter_mut() {
+        for [x, y, z] in points {
+            *x = 16. + *x * 16.;
+            *y *= 16.;
+            *z = 16. + *z * 16.;
+        }
+    }
+    display_list(faces)
+}
+
 // Pack four GX commands before their arguments. The template's position
 // scale is 64 world units, so one tile is 1024 in VTX_16 fixed point.
-#[cfg(test)]
 fn display_list(faces: &[Face]) -> Vec<u8> {
     encode_faces(faces, false, "")
 }
