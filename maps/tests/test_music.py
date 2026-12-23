@@ -71,5 +71,5 @@ class Music(unittest.TestCase):
                 self.assertTrue(source.is_file(), source)
                 self.assertEqual(tracks[seq], source.stem, row["map"])
                 self.assertEqual(struct.unpack_from("<4H", headers, 48 * zone + 12), (seq,) * 4)
-        self.assertEqual(len(zones), 60)
+        self.assertEqual(len(zones), 58)
         self.assertCountEqual(tracks.values(), [p.stem for p in MUSIC.glob("*/*.mp3")])

@@ -78,7 +78,6 @@
 764 = A maze of rocks above the\nriver inside the cave.
 765 = Powerful Pokémon live deep\ninside this cave.
 793 = The southern entrance to\nViridian Forest.
-794 = The forest opens onto the\nroad to Pewter City.
 795 = The northern gate of Saffron\nCity faces Route 5.
 796 = The eastern gate of Saffron\nCity faces Route 8.
 804 = Boats leave this port for\nthe Sevii Islands.

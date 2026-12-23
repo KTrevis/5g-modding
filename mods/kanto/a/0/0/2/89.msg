@@ -241,7 +241,6 @@
 454 = Cerulean Cave - Basement
 460 = Cinnabar Island – Link Room
 461 = Cinnabar Island House
-483 = Viridian Forest - North Gate
 484 = Route 5 Gate
 485 = Route 8 Gate
 486 = Link Room
