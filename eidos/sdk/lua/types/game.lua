@@ -117,6 +117,8 @@
 ---@field shiny integer Writable.
 ---@field nature integer Writable.
 ---@field personality integer Read only.
+---@field shiny_mode integer Writable.
+---@field shiny_odds integer Writable.
 
 ---The player gets a Pokemon (a catch, a gift, a static encounter, an egg, a trade), when it is stored.
 ---@class EidosMonReceive
@@ -582,6 +584,25 @@
 ---@field partner integer Read only.
 ---@field pad integer[] Read only.
 
+---A Pokemon is about to use a battle gimmick its trainer chose with its move (docs/battle-gimmicks.md).
+---@class EidosBattleGimmick
+---@field mon EidosMonRef Read only.
+---@field kind integer Read only.
+---@field species integer Read only.
+---@field value integer Read only.
+---@field side integer Read only.
+---@field pad integer Read only.
+
+---A battle event reached a move, an ability or a held item whose battle code is a mod's (docs/battle-code.md).
+---@class EidosBattleCode
+---@field mon EidosMonRef Read only.
+---@field point integer Read only.
+---@field id integer Read only.
+---@field kind integer Read only.
+---@field owner integer Read only.
+---@field side integer Read only.
+---@field pad integer Read only.
+
 ---@overload fun(name: 'game.new', callback: fun(event: EidosGameNew): boolean|integer|nil)
 ---@overload fun(name: 'save.begin', callback: fun(event: EidosSaveBegin): boolean|integer|nil)
 ---@overload fun(name: 'save.done', callback: fun(event: EidosSaveDone): boolean|integer|nil)
@@ -665,6 +686,9 @@
 ---@overload fun(name: 'confirm.done', callback: fun(event: EidosConfirmDone): boolean|integer|nil)
 ---@overload fun(name: 'trade.link', callback: fun(event: EidosTradeLink): boolean|integer|nil)
 ---@overload fun(name: 'battle.link', callback: fun(event: EidosBattleLink): boolean|integer|nil)
+---@overload fun(name: 'battle.gimmick', callback: fun(event: EidosBattleGimmick): boolean|integer|nil)
+---@overload fun(name: 'battle.gimmick_end', callback: fun(event: EidosBattleGimmick): boolean|integer|nil)
+---@overload fun(name: 'battle.code', callback: fun(event: EidosBattleCode): boolean|integer|nil)
 function Mod.On(name, callback) end
 
 ---@class EidosGame
@@ -758,6 +782,9 @@ Mod.Game = {
     EVENT_CONFIRM_DONE = 129,
     EVENT_TRADE_LINK = 130,
     EVENT_BATTLE_LINK = 131,
+    EVENT_BATTLE_GIMMICK = 132,
+    EVENT_BATTLE_GIMMICK_END = 133,
+    EVENT_BATTLE_CODE = 134,
     MOVE_SITE_FRONT_TILE = 0,
     MOVE_SITE_SCRIPT = 1,
     MOVE_SITE_PARTY_MENU = 2,
@@ -868,10 +895,86 @@ Mod.Game = {
     HEAL_HP_FIELD = 0,
     HEAL_HP_BATTLE = 1,
     HEAL_HP_PARTY = 2,
+    SHINY_NEVER = 0,
+    SHINY_ALWAYS = 1,
+    SHINY_ROLL = 2,
     AI_ITEM = 0,
     AI_SWITCH = 1,
     AI_MOVE = 2,
     WEB_FAILED = -1,
+    BC_MOVE = 0,
+    BC_FIELD = 1,
+    BC_SIDE = 2,
+    BC_ABILITY = 4,
+    BC_ITEM = 5,
+    BC_PRIORITY = 17,
+    BC_SPEED = 19,
+    BC_ACCURACY = 52,
+    BC_HIT_COUNT = 53,
+    BC_CRITICAL = 54,
+    BC_POWER = 55,
+    BC_POWER_RATIO = 56,
+    BC_ATTACK_STAT = 57,
+    BC_DEFENSE_STAT = 58,
+    BC_AFFINITY = 62,
+    BC_SAME_TYPE = 65,
+    BC_HIT = 69,
+    BC_FIXED_DAMAGE = 70,
+    BC_DAMAGE_RATIO = 71,
+    BC_DAMAGED = 75,
+    BC_DAMAGE_DEALT = 77,
+    BC_SWITCH_OUT = 84,
+    BC_ENTRY = 85,
+    BC_STAT_BLOCK = 91,
+    BC_STAT_CHANGED = 93,
+    BC_STATUS_BLOCK = 101,
+    BC_STATUS_ADDED = 105,
+    BC_FLINCH_CHANCE = 108,
+    BC_ITEM_USE = 114,
+    BC_ENDURE = 116,
+    BC_TURN_END = 118,
+    BC_TURN_END_LATE = 119,
+    BC_TURN_FORMS = 120,
+    BC_MOVE_USED = 129,
+    BC_MOVE_DONE = 136,
+    BC_STATUS_MOVE = 160,
+    BC_STATUS_MOVE_ALL = 161,
+    BC_MOVE_TYPE = 162,
+    BC_LEAVE = 163,
+    BVAR_POKE = 2,
+    BVAR_ATTACKER = 3,
+    BVAR_DEFENDER = 4,
+    BVAR_DEFENDER_COUNT = 5,
+    BVAR_TARGET = 6,
+    BVAR_MOVE = 18,
+    BVAR_DEFENDER_TYPE = 21,
+    BVAR_MOVE_TYPE = 22,
+    BVAR_PRIORITY = 24,
+    BVAR_CATEGORY = 26,
+    BVAR_STATUS = 29,
+    BVAR_STATUS_TURNS = 30,
+    BVAR_STAT = 31,
+    BVAR_STAGES = 32,
+    BVAR_EFFECT_CHANCE = 38,
+    BVAR_HIT_COUNT = 42,
+    BVAR_ACCURACY = 43,
+    BVAR_CRIT_RANK = 44,
+    BVAR_NEW_ITEM = 45,
+    BVAR_POWER = 48,
+    BVAR_POWER_RATIO = 49,
+    BVAR_DAMAGE = 50,
+    BVAR_RATIO = 53,
+    BVAR_FIXED_DAMAGE = 55,
+    BVAR_AFFINITY = 56,
+    BVAR_WEATHER = 57,
+    BVAR_ENDURE = 58,
+    BVAR_FAIL = 64,
+    BVAR_BLOCK = 65,
+    BVAR_SAME_TYPE = 68,
+    BVAR_CRITICAL = 69,
+    BVAR_SUBSTITUTE = 70,
+    BVAR_IMMUNITY_OFF = 75,
+    BVAR_RESULT = 81,
     GAME_HASH_RA = 1,
     POPUP_NONE = 0,
     POPUP_TROPHY = 1,
@@ -881,6 +984,9 @@ Mod.Game = {
     SCRIPT_VM_BATTLE = 1,
     SCRIPT_CONTINUE = 0,
     SCRIPT_REPLACE = 1,
+    SCRIPT_CMD_DONE = 0,
+    SCRIPT_CMD_YIELD = 1,
+    SCRIPT_CMD_WAIT = 2,
     MON_FIELD_SPECIES = 5,
     MON_FIELD_ITEM = 6,
     MON_FIELD_EXP = 8,

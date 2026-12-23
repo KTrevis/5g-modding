@@ -123,13 +123,13 @@ def main():
             setup = {
                 "new": "",
                 "pokedex": """
-    Q.data.momIntroCompleted, Q.data.blueBattleCompleted = true, true
+    Q.data.metChen, Q.data.blueBattleCompleted = true, true
     assert(Mod.Game.AddPartyMember(4, 5))
     assert(Q.player:receivePokedex(true))
     Q.data.chenParcel = "delivered"
     print("dex-ready")""",
                 "regions": """
-    Q.data.momIntroCompleted, Q.data.blueBattleCompleted = true, true
+    Q.data.metChen, Q.data.blueBattleCompleted = true, true
     assert(Mod.Game.AddPartyMember(4, 5))
     assert(Mod.Game.AddPartyMember(495, 5))
     assert(Q.player:receivePokedex(false))
@@ -139,8 +139,8 @@ def main():
     assert(not Mod.Game.SetPokedexRegions({"bad"}))
     Q.data.chenParcel = "delivered"
     print("dex-ready")""",
-                "mixed": "Q.data.momIntroCompleted, Q.data.blueBattleCompleted = true, true",
-                "finished": "Q.data.momIntroCompleted, Q.data.blueBattleCompleted, Q.data.chenParcel = true, true, 'delivered'",
+                "mixed": "Q.data.metChen, Q.data.blueBattleCompleted = true, true",
+                "finished": "Q.data.metChen, Q.data.blueBattleCompleted, Q.data.chenParcel = true, true, 'delivered'",
             }[args.state]
             entry.write(f"""
 Q.onReady(function()

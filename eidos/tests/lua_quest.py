@@ -26,7 +26,7 @@ Mod.OnFrame(function()
         mon.level = 50
         assert(mon:Recalculate())
         mon:Release()
-        Q.data.starterChoice1g, Q.data.momIntroCompleted = 2, true
+        Q.data.starterChoice1g, Q.data.metChen = 2, true
         phase = "lab"
         tp(433)
     elseif phase == "lab" and zone == 433 then

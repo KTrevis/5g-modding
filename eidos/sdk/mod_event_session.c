@@ -44,6 +44,7 @@
 #include "mod_slot.h"
 #include "mod_state.h"
 #include "egg_repair.h"
+#include "stat_repair.h"
 
 #include <string.h>
 
@@ -225,6 +226,10 @@ static u32 play_seconds_of_game(const struct GameData *gameData)
  * game.new: the new game start event.  The payload has no fields
  * (docs/mod-payloads.md, section 2): the event is the moment itself.
  */
+extern int bw_arm7_backup_flush(void) __attribute__((weak));       /* sdk/arm7/fs.c */
+extern void bw_mod_rule_new_game(void) __attribute__((weak));     /* sdk/mod_rule/ */
+extern void bw_mod_rule_save_loaded(void) __attribute__((weak));
+extern void bw_mod_rule_save_cells(void) __attribute__((weak));
 extern void bw_dex_ext_new_game(void) __attribute__((weak));    /* sdk/dex_save.c */
 extern void bw_dex_ext_save_loaded(void) __attribute__((weak)); /* sdk/dex_save.c */
 extern void bw_tm_pocket_new_game(void) __attribute__((weak));    /* sdk/tm_pocket.c */
@@ -241,6 +246,10 @@ static void build_game_new(const BwEventCall *call, BwEventPayload *out)
     /* and the TM pocket's (sdk/tm_pocket.c) */
     if (bw_tm_pocket_new_game != NULL) {
         bw_tm_pocket_new_game();
+    }
+    /* and the rules' cells (sdk/mod_rule/rules.c) */
+    if (bw_mod_rule_new_game != NULL) {
+        bw_mod_rule_new_game();
     }
 }
 
@@ -301,6 +310,8 @@ static void build_save_done(const BwEventCall *call, BwEventPayload *out)
     out->save_done.play_seconds = play_seconds_of_save(save);
     out->save_done.zone = save_zone(save);
     if (call->ret == 2) {
+        if (bw_mod_rule_save_cells) bw_mod_rule_save_cells();
+        if (bw_arm7_backup_flush) (void)bw_arm7_backup_flush();
         u32 check = bw_mod_savedata_save_check ? bw_mod_savedata_save_check() : 0;
         if (bw_mod_savedata_save_done && bw_mod_savedata_save_done(1, check) != 0) {
             if (bw_mod_popup)
@@ -338,12 +349,18 @@ static void build_save_load(const BwEventCall *call, BwEventPayload *out)
     if (bw_tm_pocket_save_loaded != NULL) {
         bw_tm_pocket_save_loaded();     /* (and the TM pocket's, sdk/tm_pocket.c) */
     }
+    if (bw_mod_rule_save_loaded != NULL) {
+        bw_mod_rule_save_loaded();
+    }
     save = GAME_DATA_GetSaveControl(gameData);
     out->save_load.play_seconds = play_seconds_of_save(save);
     out->save_load.zone = save_zone(save);
     /* the Bad Eggs of the binding move fault become Pokemon again, before
      * a handler or the field sees the party (sdk/egg_repair.c) */
     (void)bw_egg_repair_save_loaded(gameData, out->save_load.zone, NULL);
+    /* (and the party's stats, which the versions before the nature table was
+     * loaded stored without the nature, #88: sdk/stat_repair.c) */
+    (void)bw_stat_repair_save_loaded(gameData);
 
     /*
      * The field context is reset here (docs/mod-payloads.md, section 1):

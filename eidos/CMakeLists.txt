@@ -17,7 +17,7 @@
 #
 
 cmake_minimum_required(VERSION 3.16)
-project(eidos VERSION 0.2.10 LANGUAGES C)
+project(eidos VERSION 0.3.0 LANGUAGES C)
 
 # The version players and the lobby see (docs/distribution.md).  A release
 # build (EIDOS_RELEASE=ON, the release workflow) is the plain number; any
@@ -67,19 +67,15 @@ if(NOT EXISTS "${ALETHEIA_ROOT}/src/matched")
     message(FATAL_ERROR "ALETHEIA_ROOT=${ALETHEIA_ROOT} does not contain src/matched; pass -DALETHEIA_ROOT=<path to the aletheia checkout>")
 endif()
 
-# Which of aletheia's trees the boot and the overlays compile
-# (docs/game-tree.md): `matched` (src/matched, one function or unit per file)
-# or `game` (src/game, one original source file per file).  Every generator
-# reads it from the environment, so it is set here for the configure-time
-# tools and passed to the build-time ones with `cmake -E env`.
-set(EIDOS_SOURCE_TREE "game" CACHE STRING
-    "aletheia tree the boot compiles: matched (src/matched) or game (src/game)")
-set_property(CACHE EIDOS_SOURCE_TREE PROPERTY STRINGS matched game)
-if(EIDOS_SOURCE_TREE STREQUAL "game" AND NOT EXISTS "${ALETHEIA_ROOT}/src/game")
-    message(FATAL_ERROR "EIDOS_SOURCE_TREE=game but ${ALETHEIA_ROOT} has no src/game")
+# The boot and the overlays compile aletheia's src/game (docs/game-tree.md),
+# one original source file per file.  The generators (tools/closure.py) read
+# it from the environment: their own tests link small trees of the older
+# src/matched kind.
+if(NOT EXISTS "${ALETHEIA_ROOT}/src/game")
+    message(FATAL_ERROR "${ALETHEIA_ROOT} has no src/game")
 endif()
-set(ENV{EIDOS_SOURCE_TREE} "${EIDOS_SOURCE_TREE}")
-set(EIDOS_TREE_ENV ${CMAKE_COMMAND} -E env EIDOS_SOURCE_TREE=${EIDOS_SOURCE_TREE})
+set(ENV{EIDOS_SOURCE_TREE} "game")
+set(EIDOS_TREE_ENV ${CMAKE_COMMAND} -E env EIDOS_SOURCE_TREE=game)
 
 # Types past the game's 17 (limit.types, sdk/type_chart.c) need an aletheia
 # tree whose PC build reads the type chart by the type count and takes 31 as
@@ -107,7 +103,7 @@ file(TO_CMAKE_PATH "${BW_DATA_ROOT_ABS}" BW_DATA_ROOT_ABS)
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
-if(CMAKE_SYSTEM_NAME STREQUAL "WASI" AND EIDOS_SOURCE_TREE STREQUAL "game")
+if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
     set(_wasm_layout_dir "${CMAKE_BINARY_DIR}/wasm32-layout")
     execute_process(COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/wasm32_layout.py"
@@ -141,65 +137,63 @@ endif()
 # fingerprint of the same inputs now, so the header is written again exactly
 # when one of them changed.  The write is the slow part (it walks the tree's
 # src/matched), so it must not run when nothing changed.
-if(EIDOS_SOURCE_TREE STREQUAL "game")
-    set(EIDOS_GAMESPELL_H ${CMAKE_BINARY_DIR}/gamespell.h)
-    set(_gs_dirs ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/stubs
-                 ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/demo
-                 ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform)
+set(EIDOS_GAMESPELL_H ${CMAKE_BINARY_DIR}/gamespell.h)
+set(_gs_dirs ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+             ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/demo
+             ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform)
+execute_process(
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gamespell.py
+            --stamp ${ALETHEIA_ROOT} -o ${EIDOS_GAMESPELL_H} ${_gs_dirs}
+    RESULT_VARIABLE _gs_rc
+    OUTPUT_VARIABLE _gs_stamp
+    OUTPUT_STRIP_TRAILING_WHITESPACE)
+if(NOT _gs_rc EQUAL 0)
+    message(FATAL_ERROR "tools/gamespell.py --stamp failed (${_gs_rc})")
+endif()
+set(_gs_rewrite FALSE)
+if(NOT EXISTS ${EIDOS_GAMESPELL_H})
+    set(_gs_rewrite TRUE)
+else()
+    # What the header says it was made from, against what the same
+    # inputs say now.
+    file(READ ${EIDOS_GAMESPELL_H} _gs_head)
+    string(REGEX MATCH "/\\* inputs: ([0-9a-f]+) \\*/" _gs_match "${_gs_head}")
+    set(_gs_saved_stamp "${CMAKE_MATCH_1}")
+    if(EXISTS "${EIDOS_GAMESPELL_H}.inputs")
+        file(READ "${EIDOS_GAMESPELL_H}.inputs" _gs_saved_stamp)
+        string(STRIP "${_gs_saved_stamp}" _gs_saved_stamp)
+    endif()
+    if(NOT "${_gs_saved_stamp}" STREQUAL "${_gs_stamp}")
+        set(_gs_rewrite TRUE)
+    endif()
+    if(${CMAKE_CURRENT_SOURCE_DIR}/tools/gamespell_extra.txt IS_NEWER_THAN ${EIDOS_GAMESPELL_H})
+        set(_gs_rewrite TRUE)
+    endif()
+endif()
+if(_gs_rewrite)
     execute_process(
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gamespell.py
-                --stamp ${ALETHEIA_ROOT} -o ${EIDOS_GAMESPELL_H} ${_gs_dirs}
-        RESULT_VARIABLE _gs_rc
-        OUTPUT_VARIABLE _gs_stamp
-        OUTPUT_STRIP_TRAILING_WHITESPACE)
+                ${ALETHEIA_ROOT} -o ${EIDOS_GAMESPELL_H} ${_gs_dirs}
+        RESULT_VARIABLE _gs_rc)
     if(NOT _gs_rc EQUAL 0)
-        message(FATAL_ERROR "tools/gamespell.py --stamp failed (${_gs_rc})")
+        message(FATAL_ERROR "tools/gamespell.py failed (${_gs_rc})")
     endif()
-    set(_gs_rewrite FALSE)
-    if(NOT EXISTS ${EIDOS_GAMESPELL_H})
-        set(_gs_rewrite TRUE)
-    else()
-        # What the header says it was made from, against what the same
-        # inputs say now.
-        file(READ ${EIDOS_GAMESPELL_H} _gs_head)
-        string(REGEX MATCH "/\\* inputs: ([0-9a-f]+) \\*/" _gs_match "${_gs_head}")
-        set(_gs_saved_stamp "${CMAKE_MATCH_1}")
-        if(EXISTS "${EIDOS_GAMESPELL_H}.inputs")
-            file(READ "${EIDOS_GAMESPELL_H}.inputs" _gs_saved_stamp)
-            string(STRIP "${_gs_saved_stamp}" _gs_saved_stamp)
-        endif()
-        if(NOT "${_gs_saved_stamp}" STREQUAL "${_gs_stamp}")
-            set(_gs_rewrite TRUE)
-        endif()
-        if(${CMAKE_CURRENT_SOURCE_DIR}/tools/gamespell_extra.txt IS_NEWER_THAN ${EIDOS_GAMESPELL_H})
-            set(_gs_rewrite TRUE)
-        endif()
-    endif()
-    if(_gs_rewrite)
-        execute_process(
-            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gamespell.py
-                    ${ALETHEIA_ROOT} -o ${EIDOS_GAMESPELL_H} ${_gs_dirs}
-            RESULT_VARIABLE _gs_rc)
-        if(NOT _gs_rc EQUAL 0)
-            message(FATAL_ERROR "tools/gamespell.py failed (${_gs_rc})")
-        endif()
-    endif()
-    if(MSVC)
-        # cl.exe and clang-cl spell a forced include /FI
-        add_compile_options("/FI${EIDOS_GAMESPELL_H}")
-    else()
-        add_compile_options("SHELL:-include ${EIDOS_GAMESPELL_H}")
-    endif()
-    # Game bytes some src/game files include from build/gen/ (tools/aletheiagen.py).
-    get_filename_component(_eidos_extract_dir "${BW_DATA_ROOT_ABS}" DIRECTORY)
-    if(EXISTS "${_eidos_extract_dir}/arm9_dec.bin")
-        execute_process(
-            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/aletheiagen.py
-                    ${ALETHEIA_ROOT} ${_eidos_extract_dir}
-            RESULT_VARIABLE _ag_rc)
-        if(NOT _ag_rc EQUAL 0)
-            message(FATAL_ERROR "tools/aletheiagen.py failed (${_ag_rc})")
-        endif()
+endif()
+if(MSVC)
+    # cl.exe and clang-cl spell a forced include /FI
+    add_compile_options("/FI${EIDOS_GAMESPELL_H}")
+else()
+    add_compile_options("SHELL:-include ${EIDOS_GAMESPELL_H}")
+endif()
+# Game bytes some src/game files include from build/gen/ (tools/aletheiagen.py).
+get_filename_component(_eidos_extract_dir "${BW_DATA_ROOT_ABS}" DIRECTORY)
+if(EXISTS "${_eidos_extract_dir}/arm9_dec.bin")
+    execute_process(
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/aletheiagen.py
+                ${ALETHEIA_ROOT} ${_eidos_extract_dir}
+        RESULT_VARIABLE _ag_rc)
+    if(NOT _ag_rc EQUAL 0)
+        message(FATAL_ERROR "tools/aletheiagen.py failed (${_ag_rc})")
     endif()
 endif()
 
@@ -270,7 +264,7 @@ option(EIDOS_TCBL_MATCHED
        "Compile the nine pointer-width-dependent tcbl sources as written (needs 32-bit pointers)"
        ${_eidos_tcbl_matched_default})
 set(_native_tcbl_default OFF)
-if(EIDOS_SOURCE_TREE STREQUAL "game" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     set(_native_tcbl_default ON)
 endif()
 option(EIDOS_NATIVE_TCBL "Use the pointer-typed src/game scheduler" ${_native_tcbl_default})
@@ -576,7 +570,9 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_bw.c        # `.bw` mod packages, unpacked to a cache
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/bw_limits.c     # content limits mods raise (bw_limit_get)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_handlers.c  # mod moves, abilities, items that work like a built-in one
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_code.c  # a mod's own battle code (docs/battle-code.md)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/move_kinds.c  # bite, pulse, ball and powder moves (move_kinds.txt)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_gimmick.c  # Mega Evolution and the other battle gimmicks (docs/battle-gimmicks.md)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_moves.c  # guards' contact effects and third types of eidos's move bases
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/trainer_mons.c  # mod per-member numbers for trainers' Pokemon
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/shops.c  # mod shop lists
@@ -597,6 +593,8 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/item_heal.c  # how much HP items heal (item_heal.txt)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/balls.c  # the Poke Balls mods add or tune (balls.txt)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/text_from.c  # a mod's move and item lines in the game's language
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/png.c        # a mod's PNG pictures
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/ow_sprites.c # the field's sprites a mod gives as PNGs
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_strings.c  # a mod's own words per language (strings.<lang>.txt)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/type_icons.c  # the added types' icons and buttons (types.txt)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/palanm_fade.c  # a fade over a screen's type rows covers the added types' row
@@ -635,6 +633,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_manifest_file.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/json_read.c        # a small JSON reader (the mods index)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/sha256.c           # SHA-256, for a downloaded package's check
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/update_check.c     # whether a newer eidos is out
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_catalog.c      # the mods index: the list, the install, the removal
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/save_slots.c       # several single-player saves
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/save_games.c       # the saves the Multiplayer screen made
@@ -642,6 +641,8 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/save_move.c        # a save imported from a file, exported to one
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/save_species.c     # the species a save holds
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/egg_repair.c       # the Bad Eggs of 0.2.8 and 0.2.9 made Pokemon again
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/egg_menu.c         # Restore in the party's menu: the pages that name such an egg's Pokemon
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/stat_repair.c      # the party's stats worked out again when a save loads (#88)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/preview_save.c     # the style chooser's preview save, packed (tools/preview_save.py)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_frame.c        # the mod layer's frame tick
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_avatar.c       # the field avatars
@@ -659,6 +660,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/ui_box.c        # the PC boxes' proc hands over to the one-screen box program (#78)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/ui_dressup.c    # the one-screen Musical dress-up's flag (stubs/ov/patch_ov133_dup_fitting.c)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/ui_catch.c      # the one-screen catch card's flag (stubs/ov/patch_ov207_zukan_toroku_graphic.c)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/ui_demo3d.c     # the story scenes over both DS screens, on one (stubs/ov/patch_ov203_demo3d_engine.c)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/ui_hof.c        # the one-screen Hall of Fame's flag, camera and stage (stubs/ov/patch_ov180_hall_of_fame_scene.c, _sprites.c)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_fixed.c  # the place's move for an effect script's fixed points
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_yesno.c  # the battle's yes / no answers kept for the one-screen interface
@@ -669,7 +671,19 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/map_blocks.c  # map blocks built from parts of the game's own (#70)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_text.c           # the port's text path: the sink that shows a queued message
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_script.c         # the script command hooks: the field VM and the battle effect VM
-    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule.c           # the rule interpreter (docs/mod-rules-language.md)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_script_cmd.c     # a mod's own field script commands (opcodes 1000, 1001)
+    # the rule interpreter (sdk/mod_rule/rule.h, docs/mod-rules-language.md)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/action.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/cells.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/eval.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/file.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/parse.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/report.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/rules.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/run.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/scan.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/state.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/tables.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/plat_dir.c      # path kind and directory listing, Win32 and POSIX
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/plat_save.c     # save folder, mkdir, sync, replace: Win32 and POSIX
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/save.c          # the save folder and the atomic whole-file write
@@ -687,6 +701,7 @@ set(BW_SDK_SOURCES
     # caller of theirs is linked.
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/plat_thread.c   # host mutex/condvar/thread, Win32 and POSIX
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/plat_crash.c    # a host crash reported on stderr, Win32 and POSIX
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/crash_log.c     # and to a file in the profile's crashes/
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/os_thread.c     # OSThread on host threads, one run token
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/os_interrupt.c  # IE/IF/IME, the IRQ handler, OS_Halt, OS_WaitIrq
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/os_alarm.c      # alarms on the tick
@@ -776,6 +791,7 @@ set(BW_ASMSDK_BOOT_SOURCES
 set(BW_STUB_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs/reimpl_02045A98.c  # end-of-string code unit
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs/reimpl_0204960C.c  # archive stream seek
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs/reimpl_0204EA4C.c  # the double 3D display's screens, set up with their picture
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs/reimpl_vm_control.c  # the script VMs' dispatch, with the port's hook
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs/reimpl_fldmmdl_objcode.c  # object code rows, with the port's private codes
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs/stub_02017E1C.c
@@ -906,6 +922,8 @@ eidos_dsaddr(BW_MATCHED_SOURCES ${BW_MATCHED_SOURCES})
 # or by public NDS hardware documentation, and the file headers cite which.
 # No SDL, no third-party code, standard library only.
 #
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/world_sources.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ui_sources.cmake)
 set(BW_ENGINE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/g2d/lzss.c       # LZ77/LZ11 containers
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/g2d/resources.c  # NCGR/NCLR/NCER/NANR/NMCR
@@ -934,38 +952,7 @@ set(BW_ENGINE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/g3d/hw3d.c       # the 3D hardware: FIFO, ports, registers, swap
 
     # engine/world/ -- the overworld map as a lit, textured mesh (battle backdrop).
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_grass.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_leaf.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_data.c  # zone -> chunks -> world-space mesh
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_gimmick.c  # the gym puzzles' models
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_remade.c  # the remade models: which model, which builder
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/common.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cushion.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/bottles.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/disc.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/gate.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/floor.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock_faces.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/turned.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hedge.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/backwall.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/building.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/counter.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/sprite.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/chandelier.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hall.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/tower.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plant.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/box.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/mesh.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cup.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plate.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/candle.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/boardwalk.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/stake.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/skirt.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/driftwood.c
+    ${EIDOS_WORLD_SOURCES}                              # cmake/world_sources.cmake
 
     # engine/audio/ -- the SDAT sequencer and mixer, the host's stand-in for
     # the ARM7 sound core.  No SDL here either: the platform layer's audio
@@ -988,13 +975,7 @@ set(BW_ENGINE_SOURCES
 )
 
 # The stamp of the code that makes the remade models (cmake/remade_stamp.cmake).
-file(GLOB BW_REMADE_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/*.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/*.h)
-list(SORT BW_REMADE_SOURCES)
-list(APPEND BW_REMADE_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_data.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_remade.c)
+set(BW_REMADE_SOURCES ${EIDOS_REMADE_MODEL_SOURCES})
 set(BW_REMADE_STAMP ${CMAKE_CURRENT_BINARY_DIR}/remade_stamp/remade_stamp.h)
 add_custom_command(
     OUTPUT ${BW_REMADE_STAMP}
@@ -1002,7 +983,7 @@ add_custom_command(
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/remade_stamp.cmake
     DEPENDS ${BW_REMADE_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/remade_stamp.cmake
     COMMENT "The remade models' stamp" VERBATIM)
-set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_data.c PROPERTIES
+set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/engine/world/map/store.c PROPERTIES
     OBJECT_DEPENDS ${BW_REMADE_STAMP}
     INCLUDE_DIRECTORIES ${CMAKE_CURRENT_BINARY_DIR}/remade_stamp)
 
@@ -1158,6 +1139,10 @@ set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mp.c APPEND PROPERTY
 # `eidos` line (sdk/vfs.c): a test build counts as the release it will be.
 set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs.c APPEND PROPERTY
     COMPILE_DEFINITIONS "EIDOS_RELEASE_VERSION=\"${PROJECT_VERSION}\"")
+# The same number to the loader, for the port version a mod with raw hooks
+# pins (docs/mod-overrides.md); without it every build said "0.0.0-dev".
+set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_loader.c APPEND PROPERTY
+    COMPILE_DEFINITIONS "BW_MOD_PORT_VERSION=\"${PROJECT_VERSION}\"")
 # The public relay a session uses when the player has set none
 # (docs/distribution.md): `tls://name:port`.  Empty: no default.
 set(EIDOS_DEFAULT_RELAY "" CACHE STRING "The public relay (tls://name:port), empty for none")
@@ -1277,12 +1262,13 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/geometry.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/font.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/settings.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/settings_ui.c
+        ${EIDOS_SETTINGS_UI_SOURCES}                        # cmake/ui_sources.cmake
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/port_keyboard.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/mod_options_proc.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/mod_panel_draw.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_replace.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_g3d.c         # what the two GPU 3D renderers share
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl3d.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl2d.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl_view.c
@@ -1291,7 +1277,7 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_sdlgpu3d.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_sdlgpu2d.c
         # the one-screen layout: scenes, recipes, the interface kit
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ui.c
+        ${EIDOS_CORE_UI_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipes.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_settings.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_multiplayer.c
@@ -1301,36 +1287,38 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/touchpad.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ds_map.c         # a DS screen's map from the game's data
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/popup.c         # a mod's pop-up (mod API 7)
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_title.c
+        ${EIDOS_TITLE_UI_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_mystery.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_battle.c
+        ${EIDOS_BATTLE_UI_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/weather_layer.c     # the field's weather over a battle view
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bweather.c       # ... replayed from the game's weather kinds
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_bag.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_shop.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_dex.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_party.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_menus.c
+        ${EIDOS_PARTY_UI_SOURCES}
+        ${EIDOS_MENU_SOURCES}                               # cmake/ui_sources.cmake
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_pc.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/pc_box.c         # the PC boxes' own program (#78)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_input.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_keyboard.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_field.c
+        ${EIDOS_FIELD_UI_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/item_show.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/choice_list.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/textbox.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_starter.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_musical.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/kit.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/game_state.c        # which program the game runs
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/game_text.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_debug.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_plasma.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_bw.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_bw_kit.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_harmonia.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ui_lang.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ui_lang.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/padglyph.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/gimmick_icons.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_icons.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_sprites.c
@@ -1875,9 +1863,27 @@ add_test(NAME test_g2d COMMAND test_g2d ${BW_DATA_ROOT_ABS} ${BW_G2D_ORACLE_DIR}
 # Every overlay function a port file calls by name is in its symbols
 # block, so the overlay link gives it a plain name (tools/check_port_names.py).
 file(GLOB _eidos_port_c ${CMAKE_CURRENT_SOURCE_DIR}/sdk/*.c
-     ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/*.c ${CMAKE_CURRENT_SOURCE_DIR}/demo/*.c)
+     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_rule/*.c ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/*.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/*.c ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/settings_ui/*.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/demo/*.c)
 add_test(NAME check_port_names COMMAND ${Python3_EXECUTABLE}
          ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_port_names.py ${ALETHEIA_ROOT} ${_eidos_port_c})
+# Every game function the port replaced is still the one its copy was written
+# from (tools/patch_originals.py: what to do when aletheia changed one)
+if(WIN32 AND EIDOS_BOOT)
+    add_test(NAME patch_originals COMMAND ${Python3_EXECUTABLE}
+             ${CMAKE_CURRENT_SOURCE_DIR}/tools/patch_originals.py ${ALETHEIA_ROOT}
+             --cuts ${CMAKE_CURRENT_BINARY_DIR}/boot/boot_cuts.txt)
+endif()
+# The DS addresses and the struct offsets the engine reads the game's memory
+# with are aletheia's (tools/check_game_layout.py); the offsets need a
+# compiler with the DS's four-byte pointers
+set(_eidos_layout_cc)
+if(EIDOS_BOOT AND CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_SIZEOF_VOID_P EQUAL 4)
+    set(_eidos_layout_cc --cc ${CMAKE_C_COMPILER} --include ${CMAKE_CURRENT_BINARY_DIR}/gamespell.h)
+endif()
+add_test(NAME check_game_layout COMMAND ${Python3_EXECUTABLE}
+         ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_game_layout.py ${ALETHEIA_ROOT} ${_eidos_layout_cc})
 # sdk/features.json lists every table file and limit key the code reads
 # (kenon writes a mod's `eidos` line from it)
 add_test(NAME check_features COMMAND ${Python3_EXECUTABLE} -I
@@ -2045,7 +2051,7 @@ foreach(t test_affine test_bg_affine test_window test_frame test_tcbl test_heap 
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
 
-if(EIDOS_SOURCE_TREE STREQUAL "game" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     foreach(t test_arena_native test_dma_native test_heap_records_native test_wire_address test_globals_native)
         add_executable(${t} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${t}.c)
         target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -2066,7 +2072,9 @@ add_test(NAME test_native_port_tools COMMAND ${Python3_EXECUTABLE}
 # (docs/mod-state.md, section 4); test_mod_messages checks the message
 # service's queue (docs/mod-services.md); test_mod_text checks the port's
 # text path, the sink the queued text is shown through; test_mod_script
-# checks the script command hooks (docs/mod-events.md, section 5);
+# checks the script command hooks (docs/mod-events.md, section 5) and
+# test_mod_script_cmd a mod's own commands (the key, a clash, the count,
+# waiting);
 # test_mod_rule checks the rule interpreter (docs/mod-rules-language.md);
 # test_mod_timer checks the timer, the splits and the mod's own random
 # source, and test_mod_export the export and import of a Pokemon
@@ -2085,10 +2093,10 @@ add_test(NAME test_native_port_tools COMMAND ${Python3_EXECUTABLE}
 # words per language (the strings files, name.<lang>, a rule's @key,
 # string_get).
 foreach(t test_mod_surface test_mod_event test_mod_state test_mod_declare test_mod_messages
-          test_mod_text test_mod_script test_mod_rule test_mod_timer test_mod_export
+          test_mod_text test_mod_script test_mod_script_cmd test_mod_rule test_mod_timer test_mod_export
           test_mod_menu test_mod_input test_mod_handoff test_mod_restart
           test_mod_avatar test_mod_net test_save_games test_save_tidy test_save_species test_egg_repair test_battle_handlers test_trainer_mons test_shops test_item_heal test_move_anims test_https
-          test_mod_catalog test_mod_strings test_balls)
+          test_mod_catalog test_mod_strings test_balls test_crash_log test_png)
     add_executable(${t} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${t}.c)
     target_include_directories(${t} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -2199,6 +2207,13 @@ target_include_directories(test_mp PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 target_link_libraries(test_mp PRIVATE eidos)
 add_test(NAME test_mp COMMAND test_mp)
+# test_save_safety: a save that cannot be opened is not a free slot, and an
+# export holds every mod's file (sdk/save_slots.c, sdk/save_move.c).
+add_executable(test_save_safety ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_save_safety.c)
+target_include_directories(test_save_safety PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_link_libraries(test_save_safety PRIVATE eidos)
+add_test(NAME test_save_safety COMMAND test_save_safety)
 
 add_test(NAME test_mod_wasm COMMAND test_mod_wasm)
 # With the runtime, the test also registers an import of its own (an event
@@ -2284,6 +2299,12 @@ target_include_directories(test_mod_v7_host PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 target_link_libraries(test_mod_v7_host PRIVATE eidos)
 add_test(NAME test_mod_v7_host COMMAND test_mod_v7_host WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+# test_new_version: which releases count as newer (sdk/update_check.c).  (Windows takes a
+# 32-bit program with "update" in its name for an installer and asks for an administrator.)
+add_executable(test_new_version ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_new_version.c)
+target_include_directories(test_new_version PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/sdk ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_link_libraries(test_new_version PRIVATE eidos)
+add_test(NAME test_new_version COMMAND test_new_version)
 # The language-neutral API description (sdk/api/v7, tools/apigen.py): its
 # payload offsets compile against the headers, and the committed files are
 # the generator's current output.
@@ -2766,7 +2787,7 @@ add_test(NAME test_ovlink_none COMMAND ${CMAKE_COMMAND}
 set(BW_OVL_LIBRARY_SOURCES
     ${BW_MATCHED_ORIGINALS} ${BW_SDK_SOURCES} ${BW_STUB_SOURCES} ${BW_ENGINE_SOURCES})
 set(_real_overlay_default ON)
-if(EIDOS_SOURCE_TREE STREQUAL "game" AND NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     # startmenu_types.h asserts DS pointer layouts. Keep the real overlay
     # test available explicitly, but do not build it as a native LP64 test.
     set(_real_overlay_default OFF)
@@ -2939,40 +2960,8 @@ if(EIDOS_SDL_FOUND)
     # and not packaged (build it with `ninja eidos_spots.exe`).
     add_executable(eidos_spots EXCLUDE_FROM_ALL ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-editor/eidos_spots.c
         ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-editor/spots_embed.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_place.c
+        ${EIDOS_PLACE_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_spots.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_gimmick.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_remade.c  # the remade models: which model, which builder
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/common.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cushion.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/bottles.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/disc.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/gate.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/floor.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock_faces.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/turned.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hedge.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/backwall.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/building.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/counter.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/sprite.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/chandelier.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hall.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/tower.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plant.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/box.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/mesh.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cup.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plate.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/candle.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/boardwalk.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/stake.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/skirt.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/driftwood.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_grass.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_leaf.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_data.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_npc.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bcam_sim.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bweather.c
@@ -2984,13 +2973,13 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_bw.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_bw_kit.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_harmonia.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ui_lang.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ui_lang.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/padglyph.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/gimmick_icons.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_icons.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_sprites.c)
-    # the kit's own copy: the interface layer it calls into (engine/ui/ui.c)
+    # the kit's own copy: the interface layer it calls into (engine/ui/core/)
     # is the game's, so the editor answers its two hooks itself
     target_include_directories(eidos_spots PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world
@@ -3013,39 +3002,7 @@ if(EIDOS_SDL_FOUND)
     # bmap_npc_dump -- writes the NPC pictures of a zone as BMP files (a check
     # for engine/world/bmap_npc.c)
     add_executable(bmap_npc_dump EXCLUDE_FROM_ALL ${CMAKE_CURRENT_SOURCE_DIR}/demo/bmap_npc_dump.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_npc.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_gimmick.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_remade.c  # the remade models: which model, which builder
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/common.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cushion.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/bottles.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/disc.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/gate.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/floor.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock_faces.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/turned.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hedge.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/backwall.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/building.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/counter.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/sprite.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/chandelier.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hall.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/tower.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plant.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/box.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/mesh.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cup.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plate.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/candle.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/boardwalk.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/stake.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/skirt.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/driftwood.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_grass.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_leaf.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_data.c)
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_npc.c)
     target_include_directories(bmap_npc_dump PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform
@@ -3114,8 +3071,8 @@ if(EIDOS_SDL_FOUND)
     set_tests_properties(test_platform_input PROPERTIES
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
 
-    # The GPU 3D rasteriser against the software one (a hidden OpenGL 3.3
-    # window; skips where there is no window system).
+    # The two GPU 3D renderers, OpenGL and SDL's GPU API, against the software
+    # one (hidden windows; a renderer that cannot start here is skipped).
     add_executable(test_gpu3d ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_gpu3d.c)
     target_include_directories(test_gpu3d PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -3190,6 +3147,11 @@ if(EIDOS_SDL_FOUND)
     target_include_directories(test_settings_text PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(test_settings_text PRIVATE eidos_platform)
+    if(EIDOS_LUA_UI)
+        foreach(t test_platform_input test_gpu3d test_settings test_ui_trf test_settings_ui test_settings_text)
+            target_sources(${t} PRIVATE tests/platform_console_stub.c)
+        endforeach()
+    endif()
     if(EIDOS_SDL_RUNTIME)
         add_custom_command(TARGET test_settings_text POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -3233,11 +3195,11 @@ endif()
 # eidos_boot -- the game's own ARM9 boot (docs/boot.md)
 # ---------------------------------------------------------------------------
 #
-# demo/eidos_boot.c runs NitroMain on the OS layer, the frame loop as its
+# engine/boot/ runs NitroMain on the OS layer, the frame loop as its
 # halt hook.  It is always built; what it links depends on EIDOS_BOOT:
 #
-#   OFF (default)  only the parts that link today.  The executable reports
-#                  that the boot is not linked and exits 0.
+#   OFF (default)  engine/boot/boot_off.c: the executable reports that the
+#                  boot is not linked and exits 0.
 #   ON             NitroMain and the closure of its matched callees, with
 #                  the names, data bindings and stubs tools/bootlink.py and
 #                  tools/armdata.py generate to make it link.
@@ -3246,7 +3208,29 @@ endif()
 option(EIDOS_BOOT
        "Link the game's own boot (NitroMain and its closure) into eidos_boot" OFF)
 
-add_executable(eidos_boot ${CMAKE_CURRENT_SOURCE_DIR}/demo/eidos_boot.c)
+if(EIDOS_BOOT)
+    if(NOT TARGET eidos_platform)
+        message(FATAL_ERROR "EIDOS_BOOT needs the SDL3 platform layer (EIDOS_SDL=ON)")
+    endif()
+    add_executable(eidos_boot
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/audio.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/capture.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/flash.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/frame.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/scripted.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/gimmick_icon.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/hold.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/launcher.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/main.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/profile.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/render.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/run.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/shots.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/test_saves.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/vita.c)
+else()
+    add_executable(eidos_boot ${CMAKE_CURRENT_SOURCE_DIR}/engine/boot/boot_off.c)
+endif()
 target_include_directories(eidos_boot PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/avatar)
 if(VITA)
@@ -3265,12 +3249,12 @@ if(VITA)
     # overlaps").  __sce_headroom is VitaSDK's supported way to keep room
     # there (vitasdk/vita-toolchain issue 303).
     target_link_options(eidos_boot PRIVATE "-Wl,--defsym=__sce_headroom=0x10000")
-    # the clocks and the free memory (demo/eidos_boot.c, vita_system_setup)
+    # the clocks and the free memory (engine/boot/vita.c, vita_system_setup)
     target_link_libraries(eidos_boot PRIVATE ScePower_stub SceSysmem_stub)
     # The extended memory budget: an application has 256 MiB unless its
     # param.sfo asks for more; ATTRIBUTE2 12 is the largest (about 365 MiB),
     # which the 160 MiB C heap beside the GPU's memory and vitaGL's pools was
-    # sized for (demo/eidos_boot.c, _newlib_heap_size_user).
+    # sized for (engine/boot/vita.c, _newlib_heap_size_user).
     set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
     vita_create_self(eidos_boot.self eidos_boot UNSAFE)
     # the bubble's icon, the picture while it starts and the LiveArea page:
@@ -3389,7 +3373,7 @@ endif()
 # The one-screen interface's sounds play on the game's own main thread:
 # PM_VOICE_StopFinished runs once a frame in the game's frame loop
 # (GFL_USE_UpdateFrameSubsystems, right after the sound update), and the
-# interface's queued sounds go through it first (engine/ui/ui.c,
+# interface's queued sounds go through it first (engine/ui/core/,
 # eidos_ui_game_frame).  GNU ld only, and only with the game's boot.
 if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND TARGET eidos_platform)
     target_link_options(eidos_boot PRIVATE "-Wl,--wrap=PM_VOICE_StopFinished")
@@ -3397,7 +3381,7 @@ if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND TARGET eidos_platform)
 endif()
 
 # Only the new-game event uses this entry point. Continue reads the save.
-if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND EIDOS_SOURCE_TREE STREQUAL "game")
+if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT)
     target_link_options(eidos_boot PRIVATE "-Wl,--wrap=ZONEDATA_SetGameStartLocation")
     target_sources(eidos_boot PRIVATE demo/new_game.c)
     if(EIDOS_OVERLAYS STREQUAL "ALL")
@@ -3428,41 +3412,8 @@ if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND TARGET eidos_platform)
     target_sources(eidos_boot PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_view.c
         ${CMAKE_CURRENT_SOURCE_DIR}/sdk/field_clouds.c  # the sea of clouds under the Pokemon League, for wide screens (#70)
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_place.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_spots.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_gimmick.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_remade.c  # the remade models: which model, which builder
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/common.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cushion.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/bottles.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/disc.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/gate.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/floor.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/rock_faces.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/turned.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hedge.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/backwall.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/building.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/counter.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/sprite.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/chandelier.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/hall.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/tower.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plant.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/box.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/mesh.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/cup.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/plate.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/candle.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/boardwalk.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/stake.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/skirt.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/remade/driftwood.c)
-    target_sources(eidos_boot PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_grass.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_leaf.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_data.c)
+        ${EIDOS_PLACE_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_spots.c)
     target_include_directories(eidos_boot PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui
@@ -3499,7 +3450,7 @@ endif()
 #
 # EIDOS_OVERLAYS names the overlays tools/ovlink.py compiles into eidos_boot:
 # ids separated by ';' (9;10;88), ALL, or TITLE (the title path: ov009, ov010,
-# ov011, ov013, ov017, ov228, ov088, ov179; docs/title-closure.md).  Empty
+# ov011, ov013, ov017, ov228, ov088, ov179; docs/archive/title-closure.md).  Empty
 # means TITLE when EIDOS_BOOT is ON and none otherwise.  With
 # EIDOS_OVERLAYS_ARM9_STUBS the ARM9 functions the overlays call that the
 # link lacks are panicking stubs (tools/ovlink.py --arm9-stubs); off, they
@@ -3555,8 +3506,8 @@ if(EIDOS_BOOT)
     # (tools/armdata.py), the game's rewind/fseek lock a DS mutex, and the
     # game's fclose expects the game's own FILE: a port caller that mixes the
     # host's fopen with the game's fclose, or the host's fseek with the game's
-    # rewind (sdk/fs.c), or calls strtoul before run_boot installs the image
-    # (demo/eidos_boot.c for --watchdog), faults.  One name, two definitions:
+    # rewind (sdk/fs.c), or calls strtoul before boot_run_game installs the image
+    # (engine/boot/main.c for --watchdog), faults.  One name, two definitions:
     # the game's spellings are renamed for the boot's matched units only, so
     # the game's code keeps its own library and the port's code (demo/, sdk/,
     # engine/) gets the host's.  The wrappers are the boot's alone
@@ -3574,12 +3525,12 @@ endif()
 if(NOT _eidos_ovls STREQUAL "")
     set(_ovl_link ${BW_OVL_LIBRARY_SOURCES})
     if(EIDOS_BOOT)
-        # engine/platform/settings_ui.c and settings.c live in eidos_platform,
+        # engine/platform/settings_ui/ and settings.c live in eidos_platform,
         # not in a port source list: named here so the overlays' eidos_sui_*
-        # and eidos_settings_* calls resolve to them (docs/settings-design.md).
+        # and eidos_settings_* calls resolve to them (docs/archive/settings-design.md).
         list(APPEND _ovl_link ${EIDOS_BOOT_MATCHED} ${EIDOS_BOOT_PORT_SOURCES}
             ${EIDOS_BOOT_ASM_SUBST}
-            ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/settings_ui.c
+            ${EIDOS_SETTINGS_UI_SOURCES}
             ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/port_keyboard.c
             ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/settings.c
             ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/mod_options_proc.c)
@@ -3593,7 +3544,6 @@ if(NOT _eidos_ovls STREQUAL "")
         OVERLAYS ${_eidos_ovls}
         LINK_SOURCES ${_ovl_link}
         ${_ovl_stub_opt})
-    target_compile_definitions(eidos_boot PRIVATE EIDOS_OVERLAYS=1)
     message(STATUS "EIDOS_OVERLAYS: ${_eidos_ovls}, ${boot_OVL_UNITS} matched sources")
 
     # test_ovlink_title: every overlay of the set loaded from the extract in
@@ -3665,14 +3615,12 @@ endif()
 # Tests that compile their own copies of src/matched files under their own
 # renames keep the src/matched spellings: tools/gamespell.py's header steps
 # aside for them.
-if(EIDOS_SOURCE_TREE STREQUAL "game")
-    foreach(_t test_armdata_real test_backup test_firmware test_input test_pxi
-               test_snd_matched test_tp)
-        if(TARGET ${_t})
-            target_compile_definitions(${_t} PRIVATE EIDOS_NO_GAMESPELL)
-        endif()
-    endforeach()
-endif()
+foreach(_t test_armdata_real test_backup test_firmware test_input test_pxi
+           test_snd_matched test_tp)
+    if(TARGET ${_t})
+        target_compile_definitions(${_t} PRIVATE EIDOS_NO_GAMESPELL)
+    endif()
+endforeach()
 
 # The battle spot table (engine/world/bmap_spots.c, docs/battle-backdrop.md):
 # reading the built-in rows, finding a battle's row, the placement of each
@@ -3702,6 +3650,7 @@ set(UI_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_harmonia.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ui_lang.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/padglyph.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/gimmick_icons.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_icons.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_sprites.c
@@ -3722,6 +3671,8 @@ add_test(NAME test_ui_kit COMMAND test_ui_kit ${BW_DATA_ROOT_ABS})
 # UI_INPUT_OUT names a directory.
 add_executable(test_ui_input ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ui_input.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_input.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/game_state.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/game_text.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/kit.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/touchpad.c
@@ -3732,6 +3683,7 @@ add_executable(test_ui_input ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ui_input.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/theme_harmonia.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ui_lang.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/padglyph.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/gimmick_icons.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_icons.c
     ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/assets_sprites.c
