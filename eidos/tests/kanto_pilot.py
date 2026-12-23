@@ -293,13 +293,19 @@ def main():
 local beforeReset = false
 Mod.OnFrame(function(t)
     if t == 700 then beforeReset = true end
-    if t == 1100 then
+    -- Open the icon archive before reset. A different species afterwards
+    -- must read its own frames from a newly opened archive.
+    if t == 850 then assert(Mod.Game.ShowReward({species=4}, "Charmander", nil, 0)) end
+    if t == 1500 then
         assert(not beforeReset, "Kanto survived the soft reset")
         assert(Mod.Game.FieldReady() and Mod.Game.Zone() == 391, "Save did not resume")
+        assert(Mod.Game.AddPartyMember(21, 5))
+        assert(Mod.Game.OpenPC())
+    elseif t == 1600 then
         print("kanto-restart-ok")
     end
 end)
-""", 1150, [f'{key}@780:8' for key in ('L', 'R', 'START', 'SELECT')], 'kanto-restart-ok')
+""", 1210, [f'{key}@1110:8' for key in ('L', 'R', 'START', 'SELECT')], 'kanto-restart-ok')
         # Advance with B so a late press cannot start a second conversation.
         sample = ['A@985:4', *(f'B@{t}:4' for t in range(1010, 1790, 25))]
         run_scene(SCENARIO, 3500, sample, 'kanto-pilot-ok')
