@@ -1,7 +1,9 @@
+local Patrol = require("mods.actors.patrol")
 local fx = require("scene_fx")
 local partnerReward = require("partner_reward")
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local Shop = require("mods.shop-kit.shop")(Q)
 local state, player = Q.data, Q.player
 local actors, items = require("actors"), require("items")
 
@@ -15,17 +17,18 @@ end)
 resident(726, "island-guide", 73, 42, 406, function()
     Q.say("See that orange roof? We brought a fossil back to life in there. It bit straight through my glove!")
 end)
-resident(728, "island-clerk", 77, 7, 6, function()
-    local index, why = Q.shop("Stock up before you sail?", {
+resident(728, "island-clerk", 77, 7, 6, Shop.counter {
+    prompt = "Stock up before you sail?",
+    offers = {
         {item = 2, label = "Ultra Ball", price = 1200},
         {item = 25, label = "Hyper Potion", price = 1200},
         {item = 28, label = "Revive", price = 1500},
         {item = 78, label = "Escape Rope", price = 550},
-    })
-    if index then Q.say("Keep it dry out there!")
-    elseif why == "funds" then Q.say("You need a little more money.")
-    elseif why ~= "cancelled" then Q.say("Your Bag is full. Here's your money back.") end
-end)
+    },
+    success = "Keep it dry out there!",
+    funds = "You need a little more money.",
+    failed = "Your Bag is full. Here's your money back.",
+})
 resident(729, "lab-guide", 74, 9, 6, function()
     Q.say("Looking for a trade? Take the left stairs. The middle stairs lead to move research. Fossil restoration is on the right.")
 end)
@@ -66,10 +69,10 @@ local function openTank(scientist, fossil)
     end
     local restored
     fx.play("restore", fossil[3], 166, 90, function()
-        restored = G.SpawnNPC {id = "lab-specimen", zone = 732, sprite = fossil[5], x = 3, z = 6, dir = 1}
+        restored = Patrol.SpawnNPC {id = "lab-specimen", zone = 732, sprite = fossil[5], x = 3, z = 6, dir = 1}
     end)
     if restored then
-        Q.walk(restored, {G.Move.down(1)}, 60)
+        Q.walk(restored, {Patrol.Move.down(1)}, 60)
         restored:Face(3)
         wait(36)
     end
@@ -157,8 +160,8 @@ local function trainer(i, name, x, z, dir, range, level, species, before, after)
         party[#party + 1] = {id, level, set[1], set[2], set[3], set[4]}
     end
     x, z = x + 32, z + 288
-    placeTrainer {zone = 725, id = "beatRoute21Trainer" .. i,
-        x = x, z = z, dir = dir, range = range, sprite = range == 0 and 63 or 40,
+    Trainer.place {zone = 725, id = "beatRoute21Trainer" .. i,
+        x = x, z = z, dir = dir, sight = range, sprite = range == 0 and 63 or 40,
         name = name, class = range == 0 and 29 or 84, party = party,
         before = before, after = after}
 end

@@ -1,9 +1,11 @@
+local Economy = require("mods.shop-kit.economy")
+local Patrol = require("mods.actors.patrol")
 local partnerReward = require("partner_reward")
-local placeTrainer = require("trainer")
+local Trainer = require("trainer")
 local rocket = require("rocket")
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local items = require("items")
 local ROAD, WEST, CENTER, EAST, GROUND, DEEP = 451, 452, 453, 454, 455, 457
 
 -- Outdoor maps share matrix coordinates.
@@ -24,8 +26,8 @@ end
 local boy, lass, hiker, scientist = {11, 2}, {15, 3}, {64, 74}, {73, 52}
 local function trainer(zone, key, kind, name, x, z, dir, range, party, before, defeat, after)
     x, z = world(zone, x, z)
-    placeTrainer {zone = zone, id = key,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = zone, id = key,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after, defeat = defeat}
 end
@@ -81,12 +83,12 @@ place(CENTER, "moonSalesman", 77, 4, 16, 3, function()
         Q.say("I'll be here if you change your mind.")
         return
     end
-    local buyer = G.GetPlayer()
-    if buyer.money < 500 then Q.say("You'll need 500 to buy it.") return end
-    local destination = G.GivePokemon(129, 5)
+    local destination, why = Economy.transaction(Economy.money, 500, function()
+        return G.GivePokemon(129, 5)
+    end)
+    if why == "funds" then Q.say("You'll need 500 to buy it.") return end
     if not destination then Q.say("Make room in your party or PC first.") return end
     state.boughtMagikarp = true
-    buyer.money = buyer.money - 500
     partnerReward(129, "Magikarp", 5)
     Q.say(destination == "box" and "Your new Magikarp was sent to the PC!" or "Magikarp joined your team!")
 end)
@@ -143,7 +145,7 @@ local function scientistBattle(actor)
         local info = actor:Inspect()
         if not info then return end
         Q.say("Stop! I dug up those fossils. They're both mine!")
-        if fight(Q.map(DEEP):npc(info.object), "Miguel", scientist[2],
+        if Trainer.fight(Q.map(DEEP):npc(info.object), "Miguel", scientist[2],
             {{88, 12, 1, 1, 139, 50}, {100, 12, 43, 33, 103}, {109, 12, 26, 33, 123}}, {id = "moonScientist"}) then
             state.beatMoonScientist = true
             Q.say("All right, we'll split the find. Choose one fossil!")
@@ -154,26 +156,26 @@ place(DEEP, "moonScientist", scientist[1], 21, 21, 3, scientistBattle)
 Q.map(DEEP):onStep(function(e)
     if state.beatMoonScientist or state.moonFossil or Q.active() then return end
     if (e.x == 22 and e.z == 21) or ((e.x == 21 or e.x == 22) and e.z == 20) then
-        local actor = G.GetNPC("moonScientist")
+        local actor = Patrol.GetNPC("moonScientist")
         if actor then Q.run("moonScientist", function() scientistBattle(actor) end) end
     end
 end)
 
 local function takeOtherFossil(choseDome)
-    local actor, M = G.GetNPC("moonScientist"), G.Move
+    local actor, M = Patrol.GetNPC("moonScientist"), Patrol.Move
     if actor then
         local steps = choseDome and {M.right(1), M.up(1)} or {M.up(1)}
         Q.walk(actor, steps, 90)
     end
     Q.say("I'll keep the other one for my collection.")
-    local other = G.GetNPC(choseDome and "moonHelix" or "moonDome")
+    local other = Patrol.GetNPC(choseDome and "moonHelix" or "moonDome")
     if other then other:Despawn() end
 end
 
 local function fossil(id, sprite, x, item, name)
     place(DEEP, id, sprite, x, 19, 1, function(actor)
         if not state.beatMoonScientist then
-            local owner = G.GetNPC("moonScientist")
+            local owner = Patrol.GetNPC("moonScientist")
             if owner then scientistBattle(owner) end
             return
         end

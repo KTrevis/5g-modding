@@ -1039,5 +1039,5 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 }
 
 const EidosUiRecipe title_recipe_menu = {
-    "title_menu", menu_match, menu_run, menu_reset, UI_RECIPE_MENU
+    "title_menu", menu_match, menu_run, menu_reset, 0
 };

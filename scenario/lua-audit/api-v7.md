@@ -18,7 +18,7 @@ The [control](verify.py) instills the SDK, without calling operations that requi
 | `Mod.Game.Move` | 8 | `down`, `left`, `loop`, `right`, `run`, `sequence`, `up`, `wait` |
 | `map:npc(id)` | 8 | `battle`, `face`, `onTalk`, `position`, `say`, `sightDistance`, `visibleWhen`, `walkTo` |
 | `Q.player` | 7 | `handOverItem`, `hasItem`, `heal`, `position`, `receiveItem`, `receivePokedex`, `walkTo` |
-| `Mod.Quest()` | 23 | `active`, `ask`, `cancel`, `choose`, `choosePokemon`, `completed`, `define`, `journal`, `map`, `notCompleted`, `onReady`, `openPC`, `openShop`, `register`, `reward`, `run`, `say`, `shop`, `starter`, `state`, `status`, `textInput`, `wildBattle` |
+| `require("mods.scenario-kit.quest")` | 23 | `active`, `ask`, `cancel`, `choose`, `choosePokemon`, `completed`, `define`, `journal`, `map`, `notCompleted`, `onReady`, `openPC`, `openShop`, `register`, `reward`, `run`, `say`, `shop`, `starter`, `state`, `status`, `textInput`, `wildBattle` |
 | `Mod.Storage` | 3 | `InStep`, `Load`, `Store` |
 | `Mod.UI` | 1 | `CreateFrame` |
 

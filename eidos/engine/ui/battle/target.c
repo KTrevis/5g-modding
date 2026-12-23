@@ -357,4 +357,4 @@ static void target_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     bt_draw_hint_strip(c, 0, c->canvas->w, hints, 2, keys);
 }
 
-const EidosUiRecipe bt_recipe_target = { "battle_target", target_match, target_run, NULL, UI_RECIPE_MENU };
+const EidosUiRecipe bt_recipe_target = { "battle_target", target_match, target_run, NULL, 0 };

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from kanto_window import ROOT
+from lua_fixtures import kanto_mods
 
 
 WALK = """
@@ -50,7 +51,7 @@ def main():
         env = os.environ.copy()
         env.pop('EIDOS_FAST_FORWARD', None)
         run = subprocess.run([
-            './play-test', '--mods', mod, '--resolution', '1', '--press', 'RIGHT@2100:68',
+            './play-test', '--mods', kanto_mods(mod), '--resolution', '1', '--press', 'RIGHT@2100:68',
             '--frames', '2170', '--screenshot-dir', work, '--screenshot', ','.join(map(str, frames)),
         ], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, errors='replace', timeout=420)

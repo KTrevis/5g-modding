@@ -1,5 +1,4 @@
-local Q, G = Mod.Quest(), Mod.Game
-local actors, fight = require("actors"), require("pewter_npcs")
+local Trainer = require("trainer")
 local gentleman, boy, lass = {44,76}, {11,2}, {15,3}
 local fisher, sailor = {63,29}, {67,44}
 -- Species, ability and attacks. Use the same Black classes as Vermilion Gym.
@@ -12,29 +11,13 @@ local moves = {
 }
 local function trainer(index, zone, x, z, dir, kind, name, level, species, before, after)
     local flag = "shipTrainer" .. index
-    local map, team = Q.map(zone), {}
+    local team = {}
     for i, id in ipairs(species) do
         team[i] = {id, level, table.unpack(moves[id])}
     end
-    local function challenge(actor)
-        if not Q.data[flag] then
-            local info = actor:Inspect()
-            if not info then return end
-            Q.say(before)
-            if not fight(map:npc(info.object), name, kind[2], team) then return end
-            Q.data[flag] = true
-        end
-        Q.say(after)
-    end
-    actors.place {id = flag, zone = zone, x = x, z = z, dir = dir, sprite = kind[1], talk = challenge}
-    map:onStep(function(e)
-        if Q.data[flag] or Q.active() then return end
-        local dx, dz = e.x - x, e.z - z
-        local distance = dir == 2 and -dx or dx
-        if dz ~= 0 or distance < 1 or distance > 2 then return end
-        local actor = G.GetNPC(flag)
-        if actor then Q.run(flag, function() challenge(actor) end) end
-    end)
+    Trainer.place {id = flag, zone = zone, x = x, z = z, dir = dir, sprite = kind[1],
+        sight = 2, stationary = true, native = true, name = name, class = kind[2],
+        party = team, before = before, after = after}
 end
 
 trainer(1,652,3,5,3,gentleman,"Thomas",18,{58,58},

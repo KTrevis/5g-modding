@@ -1,5 +1,12 @@
 # Lua mods and optional Yoga UI
 
+Eidos Lua is an optional compiled extension. It groups the Lua runtime, the
+game and NPC bindings, and the development console. The desktop wasm32
+build uses `EIDOS_LUA_BRIDGE` to run Lua and Yoga on the host. The game
+keeps ownership of actor handles, battle calls, rendering and saves.
+On supported Unix desktops the bridge also builds the development endpoint
+for [eidosctl](../../docs/dev-cli.md). A mod does not need that endpoint to run.
+
 Run these commands from Eidos with the pinned Aletheia checkout next to
 it, SDL 3.4+, CMake 3.24+, a C compiler and C++20. The first configure
 downloads hash-checked Lua 5.4.8 and Yoga 3.2.1 archives.
@@ -17,7 +24,8 @@ The host polls scripts on its frame tick. The SDK-only option is
 `-DEIDOS_LUA=ON` without `EIDOS_LUA_UI`. It needs no Yoga.
 
 For map-scoped NPCs, dialogue, walking, rewards, battles and persistent
-state, see [Lua quests](../../docs/lua-quests.md).
+state, see [Lua quests](../../docs/lua-quests.md). To register a menu page, see
+[Extending the pause menu](../../docs/lua-pause.md).
 
 ## Validate a mod without the game
 
@@ -134,6 +142,86 @@ end)
   never directly from the callback. Each resume has an instruction limit.
   The Lua allocator caps each state at 6 MiB. The instruction hook limits
   entry evaluation and each callback. These limits are not a security sandbox.
+
+## Source libraries and public data
+
+A library supplies code to its consumers. Give it a JSON manifest with an
+earlier load order than the consumers. It occupies one loader slot and has
+no entry file, VM, callbacks or save of its own.
+
+```json
+{"id": "support", "library": "lua", "order": -100}
+```
+
+Declare the dependency in the consumer's manifest.
+
+```json
+{"id": "example", "lua": "main.lua", "dependencies": ["support"]}
+```
+
+In the consumer's `main.lua`, use `require("mods.support.maps.route")` to
+load `maps/route.lua` under the support directory. The `mods.` prefix selects a declared dependency by manifest ID.
+For dotted IDs the longest declared match wins. The code runs in the consumer's VM with the consumer's `Mod`
+table and storage. Unprefixed `require` calls still resolve in the consumer's
+directory. Use `require("mods.support.other")` for further files from the dependency.
+
+Use `dependencies` for mandatory providers. For features that use a library
+only when installed, declare optional imports on the source that calls
+`require`. This example accepts any release of Actors and Battle Kit from
+1.2.0 up to, but excluding, 2.0.0.
+
+```json
+{"id":"helpers","library":"lua","order":-100,"luaImports":{"actors":"*","battle-kit":"1.2.0"}}
+```
+
+Check `Mod.HasLibrary("battle-kit")` at initialization before using an
+optional feature. A direct import fails on a missing or incompatible release.
+A version constraint can also accompany a mandatory dependency. Each
+component of a release is an integer from 0 to 65535.
+The desktop launcher looks for mandatory libraries under the local `mods/`
+directory by manifest ID. It visits dependencies first and respects explicit
+paths. Ambiguous IDs, missing providers, cycles and conflicting load orders
+stop launch. It downloads nothing. For direct binary or preview launches,
+supply every provider before the consuming VM starts. A library may import its own files and declare imports for its
+submodules. The consumer must declare any provider it imports directly.
+Two libraries can refer to each other from independent modules. Loading a
+file recursively during its own initialization raises a cyclic require error.
+
+Imports are available only during initialization. They share the consumer's
+module cache, file limits, path validation and hot reload. Editing an imported
+file reloads every consumer that loaded it. A failed reload keeps the last
+working instance. Pass library folders along with the consuming mods when
+running the Lua validator. A required file receives the requested module
+name as its first argument (`...`). Tools can inspect existing exports via
+`Mod.Loaded["mods.support.maps.route"]` during gameplay. Editing that table
+does not invalidate the private module cache.
+
+A library can call `Mod.Field.Register(hidden, interact, update)` once per
+consumer at initialization. The first two handlers accept an event and
+return whether to hide an object or consume an interaction. The update runs
+after actor movement. `Mod.Storage.SetBlocked(true)` suppresses gameplay
+callbacks and rejects saves while a mod recovers from a storage error.
+Call it with `false` once recovery succeeds.
+
+For public data between separate VMs, publish a string under a topic.
+Readers get a fresh list in load order, including their own publication
+if present. The source is the writer's state namespace. Strings can contain
+zero bytes. Define the format in the publishing mod and validate it in readers.
+
+```lua
+Mod.Publish("example.score", "12")
+for _, entry in ipairs(Mod.Published("example.score")) do
+    print(entry.source, entry.data)
+end
+Mod.Publish("example.score", nil) -- withdraw
+```
+
+Each mod can publish 16 topics of 1–64 bytes each. A topic cannot contain
+a zero byte. A payload is limited to 256 KiB. A new string replaces the
+previous one. Publications stay in memory until withdrawn, replaced or
+unloaded. A successful reload swaps all publications at once. Data published
+during initialization becomes visible after the new instance takes over.
+Readers never call into another mod's VM.
 
 ## Gameplay scripts
 
@@ -349,11 +437,16 @@ zone counts as a new visit when loading a save or reloading the mod.
 A menu or battle in the same zone does not restart the script. Zones
 without native NPCs work too.
 
+For NPC movement, add `"actors"` to your manifest dependencies. Load
+[Actors](../../../mods/actors/patrol.lua) before the consuming mod. The
+consumer owns the actor pool, route progress and save namespace.
+
 ```lua
 local Game = Mod.Game
+local Patrol = require("mods.actors.patrol")
 
 Game.OnZoneEnter(391, function(zone)
-    local iris = Game.SpawnNPC({id="iris", zone=zone, sprite=4, x=3, z=4})
+    local iris = Patrol.SpawnNPC({id="iris", zone=zone, sprite=4, x=3, z=4})
     if not iris then return false end
     iris:Face(3)
     return true
@@ -371,11 +464,11 @@ Use a live callback or the F1 console in the mod's tab. After the
 `OnZoneEnter` example above spawns Iris, try these expressions one at a time.
 
 ```lua
-Mod.Game.ListNPCs()[1]
-Mod.Game.GetNPC("iris"):Inspect()
-Mod.Game.GetNPC("iris"):Face(1)
-Mod.Game.GetNPC("iris"):Run(2, 1)
-Mod.Game.GetNPC("iris"):Teleport(3, 4)
+Mod.Loaded["mods.actors.patrol"].ListNPCs()[1]
+Mod.Loaded["mods.actors.patrol"].GetNPC("iris"):Inspect()
+Mod.Loaded["mods.actors.patrol"].GetNPC("iris"):Face(1)
+Mod.Loaded["mods.actors.patrol"].GetNPC("iris"):Run(2, 1)
+Mod.Loaded["mods.actors.patrol"].GetNPC("iris"):Teleport(3, 4)
 ```
 
 - `ListNPCs()` returns detached records for native grid actors and this mod's
@@ -425,7 +518,7 @@ Mod.Game.GetNPC("iris"):Teleport(3, 4)
   where `result` is `"done"` or `"blocked"`. Registering again replaces the
   listener. Cancellation
   and invalidation do not emit completion events.
-- `Game.DespawnNPC(object)` removes an idle native NPC by its zone-local object
+- `Patrol.DespawnNPC(object)` removes an idle native NPC by its zone-local object
   ID (0–32767) after `FieldReady()`, even when movement is paused. It returns
   `true` on success, `false, "busy"` while moving or controlled, and
   `false, "stale"` for absent or excluded objects. Repeat on each visit
@@ -448,14 +541,14 @@ it on separate runs.
 
 ```lua
 -- In a live callback, e.g. after sequence.done
-local iris = Mod.Game.GetNPC("iris")
+local iris = Patrol.GetNPC("iris")
 local bytes = iris and iris:Snapshot()
 if bytes then assert(Mod.Storage.Store(bytes)) end
 
 -- On a later run, once the saved zone is ready
 local saved = Mod.Storage.Load()
 if saved and #saved > 0 then
-    local actor, reason = Mod.Game.RestoreNPC(saved)
+    local actor, reason = Patrol.RestoreNPC(saved)
     if not actor then print(reason) end
 end
 ```
@@ -475,14 +568,15 @@ Register the patrol with `OnZoneEnter`. Give the avatar a unique ID and
 an absolute starting tile. If the tile is occupied, return `false` to retry.
 
 ```lua
-local Game, Move = Mod.Game, Mod.Game.Move
+local Patrol = require("mods.actors.patrol")
+local Game, Move = Mod.Game, Patrol.Move
 local route = Move.loop({
     Move.right(3), Move.wait(60),
     Move.left(3), Move.wait(60),
 })
 
 Game.OnZoneEnter(391, function(zone)
-    local guard = Game.SpawnNPC({id="guard", zone=zone, sprite=4, x=3, z=7})
+    local guard = Patrol.SpawnNPC({id="guard", zone=zone, sprite=4, x=3, z=7})
     if not guard then return false end
     if guard:Play(route) then return true end
     guard:Stop()

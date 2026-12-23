@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run from the monorepo root with a semicolon-separated list of mod paths.
 set -eu
-mods=$1
+mods=$(python3 "$(dirname "$0")/resolve_mods.py" "$1")
 shift
 # SDL can activate the macOS application even when its window is hidden.
 if [ "${EIDOS_WINDOW_HIDDEN+x}" = x ]; then
@@ -19,13 +19,19 @@ if [ -n "${SAVE:-}" ]; then
     trap 'rm -rf "$profile"' EXIT
     mkdir "$profile/saves"
     cp "$SAVE" "$profile/saves/pokeblack.sav"
+    # Opt in to restoring sidecars for a restart test, always on a private copy.
+    if [ -n "${EIDOS_TEST_MOD_SAVES:-}" ]; then
+        cp -R "$EIDOS_TEST_MOD_SAVES" "$profile/saves/mods"
+    fi
     for frame in $(seq 40 35 530); do set -- "$@" --press "A@$frame:4"; done
 else
     profile="$PWD/profiles/play"
     mkdir -p "$profile/saves"
 fi
-if [ ! -e "$profile/settings.ini" ]; then
-    printf '[layout]\nui_theme = kosmos\n[controls]\nrun_mode = toggle\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
+# Only unattended, disposable sessions need to bypass first-run prompts.
+# Eidos applies the active mods' defaults after resolving their load order.
+if [ -n "${SAVE:-}" ] && [ "${EIDOS_WINDOW_HIDDEN:-}" = 1 ]; then
+    printf '[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
 fi
 "$game" --window --windowed --layout one --volume 0 --profile-dir "$profile" \
     --data-root "$data" --mod "$mods" "$@"

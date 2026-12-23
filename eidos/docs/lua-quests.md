@@ -1,8 +1,70 @@
-# Lua quests
+# Lua quests with Scenario Kit
 
-Call `Mod.Quest()` during initialization. Every module in the same mod gets the
+[Scenario Kit](../../mods/scenario-kit/quest.lua) runs in the Lua state of each
+mod that uses it. Add `"dependencies": ["scenario-kit"]` to the consuming
+mod’s JSON manifest and load the library before it. If the manifest already
+lists dependencies, append `"scenario-kit"` to that array. Each mod owns one
+scheduler and its own event handlers.
+
+## Scene ownership
+
+`scene.run(name, script)` returns false while another mod owns the field.
+Check its return value before committing story changes. An unsuccessful
+request is not queued. The scheduler uses `Mod.SceneLock(true)` to reserve
+the field and `Mod.SceneLock(false)` to release it. Only the owner can
+release the reservation. Native scripts and raw SDK calls outside this
+scheduler need their own coordination.
+
+Register `scene.onEnd(callback)` inside an active scene to release transient
+resources such as a camera override. Callbacks run in reverse registration
+order on completion, cancellation, warp or script error. They cannot yield.
+Unloading the VM releases its native reservation.
+
+## Using scenes without quests
+
+Load the modules you need at initialization. This example needs only
+`scenario-kit`. It never loads a quest registry or opens save storage.
+
+```lua
+local scene = require("mods.scenario-kit.scene")
+local dialogue = require("mods.scenario-kit.dialogue")
+local interactions = require("mods.scenario-kit.interactions")
+
+interactions.map(433):onInteract(4, 6, function()
+    dialogue.say("The research notes are still here.")
+end)
+```
+
+- [Scene](../../mods/scenario-kit/scene.lua) provides `run`, `cancel`, `active`
+  and `onReady`. It can run on its own.
+- [Dialogue](../../mods/scenario-kit/dialogue.lua) adds messages, questions,
+  choices, text input, rewards, shops, party selection and PC access.
+- [Interactions](../../mods/scenario-kit/interactions.lua) supplies map,
+  player and NPC handles, movement and field triggers. For actor control and
+  walking, also declare `"actors"` and bind `local Patrol = require("mods.actors.patrol")`.
+- [Combat](../../mods/scenario-kit/combat.lua) binds the scheduler to
+  [Battle Kit](../../mods/battle-kit/orchestrate.lua). Declare `"battle-kit"`
+  for trainer duels, wild battles and attached encounters. A missing library
+  produces an explicit error only when a battle operation is requested.
+- [Codec](../../mods/scenario-kit/codec.lua) encodes and decodes Q1 data.
+  [Persistence](../../mods/scenario-kit/persistence.lua) handles save events
+  and failed reads. The [entries codec](../../mods/scenario-kit/entries.lua)
+  serves the independent journal UI.
+
+A self-contained mod can copy the root Lua files from
+[Scenario Kit](../../mods/scenario-kit/) into `scenario_kit/` along with
+[patrol.lua](../../mods/actors/patrol.lua) and
+[orchestrate.lua](../../mods/battle-kit/orchestrate.lua). Load the local
+facade with `require("scenario_kit.quest")`. A standalone local scene needs
+only `scenario_kit/scene.lua`.
+
+## Full quest manager
+
+Call `require("mods.scenario-kit.quest")` during initialization. Every module in the same mod gets the
 same manager. Its update runs after NPC movement and before `Mod.OnFrame`.
-The original event, actor, storage and frame APIs remain available.
+The runtime keeps the lower-level field, storage and frame APIs.
+`Q.onReset(function(data) ... end)` runs before replacing save state.
+`Q.onBeforeSave(function(data) ... end)` runs before encoding it.
 
 ## Declarative quests
 
@@ -12,7 +74,7 @@ without invalidating progress. The registry checks duplicate IDs, missing
 dependencies, cycles, trigger combinations and objective parameters at load.
 
 ```lua
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 local oak = Q.map(433):npc(0)
 
 Q.define {
@@ -60,7 +122,7 @@ Q.register()
   the grant. After commit, the optional `onGranted()` scene and `granted`
   lines run before the animation. The `after` lines follow the animation.
   See [the parcel definition](../../mods/kanto/parcel.lua) and the
-  [LuaLS types](../sdk/lua/types/quest.lua) for all parameters.
+  [LuaLS types](../../mods/scenario-kit/types/quest.lua) for all parameters.
 
 ### In-game journal
 
@@ -71,20 +133,39 @@ to select a quest. Switch between **Current** and **Completed** with Left
 and Right or click the tabs. Scroll longer descriptions with L and R or
 the wheel. B or a right click returns to the X menu.
 
-[journal.lua](../sdk/lua/journal.lua) defines the notebook icon, menu label,
-status colors and the ordered text and image blocks. Run `python3 tools/apigen.py`
-and rebuild after editing the embedded view. The native menu measures text,
-draws each block with the active theme and handles navigation. The extra row
-has its own focus and never writes an extra slot into the game's menu.
+The optional [Quest Journal mod](../../mods/quest-journal/main.lua) owns the
+notebook icon, menu label, status colors, tabs and detail blocks. It uses
+the [generic pause menu](lua-pause.md). Removing this mod leaves quest progression, scenes,
+rewards and saves in the gameplay mod. Changes to the library or the
+journal need no engine rebuild.
 
 Mods using `Q.register()` populate the journal automatically. It appears when
 at least one unlocked quest exists. The journal opens on **Current**. Quests
 ready for handover stay there until the reward is committed. Only REWARDED
 quests appear in **Completed**. Both tabs show their quest count.
 The detail pane shows the description, objective counters and reward, including
-the item or Pokédex icon when available. The UI reads one snapshot per mod
-when the field menu opens. Each snapshot has a 256 KiB limit. It lives only
-in memory and is discarded on unload or reload. Reopen the menu to refresh.
+the item or Pokédex icon when available.
+
+At `menu.open`, each registered scenario publishes its unlocked entries on
+the `quests` topic with `Mod.Publish`. The [snapshot codec](../../mods/scenario-kit/entries.lua)
+uses the QJ1 format, distinct from the private Q1 save. Each publication
+has a 256 KiB limit. Reloading or disabling a mod drops its publication.
+The journal reads all sources when building the menu. A new menu opening
+refreshes progress. A custom viewer can read the same data.
+
+```lua
+local codec = require("mods.scenario-kit.entries")
+local function readQuests()
+    for _, packet in ipairs(Mod.Published("quests")) do
+        for _, entry in ipairs(codec.decode(packet.data)) do
+            print(packet.source, entry.id, entry.title)
+        end
+    end
+end
+```
+
+Use the publishing namespace (`packet.source`) and quest ID together.
+An empty, malformed or unsupported packet decodes to an empty list.
 
 ### Journal data
 
@@ -92,9 +173,8 @@ Use `Q.journal(id)` for a single registered quest. It returns a detached
 one-entry array, an empty array for a locked quest, or an error for an unknown ID.
 Read `Q.journal()` on the ready field when opening or refreshing a journal.
 Each call returns fresh tables in declaration order. It starts no dialogue,
-consumes no input and exposes no actor handles or callbacks. Use the mod ID
-and quest ID together as a stable UI key. Use objective IDs to reconcile rows
-when their order changes. The built-in menu uses the same snapshots.
+consumes no input and exposes no actor handles or callbacks. Use objective
+IDs to reconcile rows when their order changes.
 
 | Q.status(id) | Journal behavior |
 | --- | --- |
@@ -135,9 +215,10 @@ The call requires a live field and does not grant the device. Call it in
 the unlocking quest in the normal mod state.
 
 When using the region registry, set each descriptor’s `dex` field instead.
-The built-in keys are `kanto` (001–151) and `unova` (the cartridge table
-with overrides from `regional_dex.txt`). They select catalogs independently
-of map IDs. Campaigns without a catalog retain the original game views.
+The built-in key `unova` reads the cartridge table with overrides from
+`regional_dex.txt`. Kanto supplies its own [catalog](../../mods/kanto/kanto.dex)
+for species 001–151. Catalog keys are independent of map IDs. Campaigns
+without a catalog retain the original game views.
 
 For another catalog, put `<key>.dex` in the mod root. The first two lines
 are its short label (up to 23 UTF-8 bytes) and title (up to 63). List
@@ -155,7 +236,7 @@ ISLAND POKÉDEX
 ## Sequential scenes
 
 ```lua
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 local player = Q.player
 local quest = Q.state {fields = {duelOver = "boolean", delivered = "boolean"}}
 local lab = Q.map(433)
@@ -180,7 +261,7 @@ end, function() return quest.duelOver and not quest.delivered end)
 ```
 
 This example needs a mod that provides item 627. The complete
-[Kanto scripts](../../mods/kanto/main.lua) include the original save format,
+[Kanto scripts](../../mods/kanto/save.lua) include the original save format,
 starter setup and both duel outcomes.
 
 ## Field lifecycle
@@ -194,7 +275,9 @@ starter setup and both duel outcomes.
   The previous zone can be nil. Start a scene with `Q.run("arrival", fn)`.
   `Q.onReady(fn)` runs once per load or new game for repairs such as a
   missing legacy item. `map:onStep(fn)` reports tile changes outside scenes.
-  The initial tile and turns in place do not count as steps.
+  The initial tile and turns in place do not count as steps. When a step
+  handler starts a scene, Scenario Kit holds movement on the triggering tile
+  until the first scene tick. Other steps leave movement unchanged.
   `map:onIdle(fn)` runs on ready field ticks outside scenes. Keep it
   synchronous. For ambient NPCs, check the current tile and schedule one
   short step at a time. Avoid starting another step next to the player.
@@ -221,7 +304,7 @@ scene accepts, no other handler runs for that press. The guard cannot yield.
 Rail movement does not produce grid interactions.
 
 ```lua
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 local map = Q.map(391)
 map:onInteract(9, 4, function(e)
     Q.say("The path is closed.")
@@ -256,25 +339,28 @@ idle field with the one-based party slot. Check the return value. Wait for
 `Mod.Game.FieldReady()` before moving objects or changing maps. The game
 plays the native animation and cry, while the mod applies the map effect.
 
-Call `Mod.Game.SetRegions(regions, Q.data)` from `Q.onReady`. List only
+Declare both `regions` and `scenario-kit` as dependencies. Import the registry
+once during setup and call `registry.SetRegions(regions, Q.data)` from
+`Q.onReady`. List only
 accessible regions, in L/R order. This replaces maps and Pokédex catalogs
 together. If validation fails, the previous selection remains available.
 A list without any dex keys clears the previous catalogs and restores the
 cartridge rules. Editing the input list, the order or the visit bits has no
 effect until the next publication. Include all owned zones, including
 interiors. A zone belongs to at most one region. Map markers only control
-the display. Both endpoints must set `travel = true` for interregional Fly.
+the display. By default both endpoints must set `travel = true` for interregional Fly. A campaign can pass a routing function to `SetRegions` to replace this check.
 
 ```lua
+local registry = require("mods.regions.registry")
 local island = {
     id="island", name="Island", zones={900,901}, dex="island",
     visits="islandVisits", badges="islandBadges", badgeNames={"Stone"},
     towns={{zone=900, x=12, z=16, bit=1}},
 }
-Q.onReady(function() Mod.Game.SetRegions({island}, Q.data) end)
+Q.onReady(function() registry.SetRegions({island}, Q.data) end)
 Q.map(900):onEnter(function()
     Q.data.islandVisits = (Q.data.islandVisits or 0) | 1
-    Mod.Game.SetRegionVisits(island.id, Q.data.islandVisits)
+    registry.SetRegionVisits(island.id, Q.data.islandVisits)
 end)
 ```
 
@@ -284,7 +370,7 @@ fields before rebuilding the registry. The quest save hook also flushes them.
 New games and save loads detach the old banks before replacing the fields.
 Omit `badges` for native storage.
 
-Inside a scene, call `local granted, received = Q.player:receiveBadge(island, 0)`.
+Inside a scene, call `local granted, received = registry.receiveBadge(island, 0)`.
 The slot is zero-based. The first grant updates the quest state and plays
 the regional reward using `badgeNames[1]` and the matching `island.badges`
 file. Show the victory text only when `received` is true. When `granted`
@@ -314,7 +400,13 @@ For each custom ID, ship `<id>.rgba` (256 × 168, RGBA8) and `<id>.txt`
 (one `zone x y name` per line, in map pixels). Include every destination
 and outdoor zone. Use unique zone IDs across regions. The overlay displays
 up to 96 distinct points, prioritizing Fly destinations. Add descriptions
-to message bank 185 using custom zone IDs above 106.
+to message bank 185 using custom zone IDs above 106. The campaign that publishes
+the registry can declare a `map_markers` table with `zone = 1` for routes.
+Set `hoverRadius` per region to adjust the tracker’s hover threshold in
+map pixels (default 8, zero disables hover). The registry resolves shared
+pixels in favor of destinations, then the current zone, then file order.
+Other places use landmark icons. Fly destinations always use town icons.
+See [Kanto’s marker table](../../mods/kanto/map_markers.txt).
 
 On the first idle tick after entering each allowed custom outdoor zone,
 call `Mod.Game.SetCustomFly(true)`. The registry supplies the landing cells and visits. The native Town Map handles confirmation and both
@@ -372,6 +464,11 @@ modes changes the displayed mesh or writes map data.
 ## Scene operations
 
 Only one scene runs per mod. `Q.run(name, fn)` returns false when occupied.
+A successful start captures directions immediately, including a start from a
+step handler before the first scene tick. This prevents a held key from
+queuing another tile. The scheduler renews the field override each tick.
+Interactive menus, text entry and duels receive their native controls.
+An attached encounter already owns input and skips the initial field wait.
 Inside the callback use ordinary sequential Lua. Each operation resumes after
 its engine event finishes. Avoid raw yields. Use `Q.active()` in low-level
 hooks to customize the current starter or trainer.
@@ -381,9 +478,9 @@ hooks to customize the current starter or trainer.
   Supply intermediate tiles for obstacles. Check the returned boolean and
   reason. A blocked NPC route or 90 ticks without player progress returns
   `false, "blocked"`. `oak:face(1)` turns down.
-- `Q.walk(actor, {G.Move.up(2), G.Move.right(1)}, 240)` starts a finite
+- `Q.walk(actor, {Patrol.Move.up(2), Patrol.Move.right(1)}, 240)` starts a finite
   sequence on an actor handle and holds directional input while it runs.
-  To synchronize an escort, start `actor:Play(G.Move.sequence(steps))`,
+  To synchronize an escort, start `actor:Play(Patrol.Move.sequence(steps))`,
   move the player, then call `Q.waitForWalk(actor, 240)`. Both return
   `ok, reason, info`. Check the result before advancing the scene.
   The timeout defaults to 240 ticks and pauses an unfinished route.
@@ -401,7 +498,7 @@ hooks to customize the current starter or trainer.
   for a reward. Use `Q.reward` separately to insert dialogue. Inventory and
   Dex writes are immediate. Cancellation does not roll back completed writes.
   Update the quest stage before the next yielding operation.
-- On completion, errors, route changes, new games, save loads or
+- On completion, errors, warps, route changes, new games, save loads or
   `Q.cancel()`, the manager releases NPC control, menu suppression and
   automatic reload deferral. Native UI already opened can finish normally.
   Mechanical waits fail after 1800 ticks. Interactive waits log the scene,
@@ -444,6 +541,29 @@ end)
 
 ## Persistence and checks
 
+The [storage helper](../../mods/scenario-kit/storage.lua) composes feature
+schemas into one Q1 save. Each feature can own its defaults and migration.
+
+```lua
+local storage = require("mods.scenario-kit.storage")
+Q.state(storage({
+    fishing = {
+        fields = {count = "number"}, defaults = {count = 0}, version = 1,
+        migrate = function(values, old)
+            if old == 0 then values.count = math.max(0, values.count or 0) end
+        end,
+    },
+}))
+```
+
+Read and write `Q.data["fishing.count"]`. Migrations receive local field
+names, run on older nonempty saves and precede defaults. Newer save versions
+block loading. Removed domains retain their raw records across saves and
+reloads. Keep fields declared until their data has been migrated. Use
+`flat = true` only to preserve existing unprefixed keys, as in
+[Kanto](../../mods/kanto/save.lua). Pass a legacy decoder as the second
+argument to `storage` for older non-Q1 payloads.
+
 Declare at most one explicit `Q.state` per mod. Fields are optional booleans, numbers or
 strings in `Mod.Session`. Unset fields are nil. Only declared keys enter
 the default length-prefixed Q1 payload. The storage limit is 64 KiB.
@@ -472,9 +592,9 @@ Kanto retains `kanto-lab`, including unprefixed saves and the old
 
 Run `ctest --test-dir "$BUILD" -L kanto --output-on-failure` for every
 Lua test in `mods/kanto/tests` after building with Lua 5.4. Run
-`lua eidos/tests/quest_registry.lua` at the repository root for the registry. See the
+`lua mods/scenario-kit/tests/quest_registry.lua` at the repository root for the registry. See the
 [SDK test commands](../engine/lua_ui/README.md) for native and LuaLS checks.
-Regenerate the embedded libraries with `python3 tools/apigen.py` from Eidos.
+Run `python3 tools/apigen.py` from Eidos after changing an embedded SDK adapter.
 
 For the opt-in game test, use a desktop Lua build, extracted data and the
 empty-party demo save in zone 391. The runner copies the save and Kanto into
@@ -523,31 +643,31 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   384 × 216 coordinate system. The screen height sets the scale. An empty
   string clears the effect. While visible the overlay consumes game input.
 - `Mod.Game.PlayCry(species)` queues one native cry. The last call in a frame wins.
-- `Q.wildBattle(species, level, safari?, music?)` waits for a wild result and returns its
+- `Q.wildBattle(species, level, profile?, music?)` waits for a wild result and returns its
   outcome code or `nil` if no battle took place. Handle capture, escape and
   victory separately. A whiteout that changes zones cancels the scene.
   To request a native battle track, pass its sequence ID (1000..1299) as
   the fourth argument. Omit it for normal music selection. For asynchronous
   use see `Mod.Game.StartWildBattle(species, level, music?)` and `battle.end`.
-- `Q.safariFishing(safari, onReturn?)` attaches the same single-screen Safari
-  rules to a native cast. Call it inside `encounter.wild` for a single fishing
-  encounter. It returns immediately. Refuse the roll if it returns false and
-  normal battles are forbidden. Supply `balls` (1..255) and a `turn(action)`
-  callback. For ball, bait, rock and run (1..4), return success, shakes (0..3),
-  escape and mood (0 neutral, 2 eating, 3 angry). Deduct throws in the callback.
-  The optional scene callback receives the battle outcome after control returns
-  to the field, or `nil` for a missed bite. Changing zones cancels the scene.
-- `Q.catchTutorial(species, level, instructor?)` runs the game's scripted
-  capture lesson with temporary parties. Omit the instructor to use the
-  original lesson. Supply a back skin slot to skip the partner and throw
-  directly. Slot N requires an LZ11 bitmap (256 × 128, 4 bpp) at member
-  8N+1 of `a/0/7/3` and a 16-color palette at 8N+7. The male trainer rig
-  supplies the animation. The demonstrator supplies the ball and keeps
-  the catch. Returns true after the lesson or false if it could not start.
-- `Q.ghostBattle(species, level, reveal)` starts a single wild encounter.
-  With `reveal=false` the opponent stays unidentified and only escape works.
-  With `true` the silhouette fades into a normal battle. Use `catch.attempt`
-  separately to protect a story opponent from capture.
+- Register `Mod.OnFishingSlot(function(cast) ... end)` during setup to choose a
+  slot for the [Adventure rod registry](../../mods/adventure/README.md#rods-and-shortcuts). The callback receives
+  `rod`, `zone`, the raw table value in `weights`, and the native `roll` (0..99).
+  Set `cast.slot` to 0..4. Leaving it unset uses the native distribution.
+  A rod and zone without a row use the native game distribution.
+- Use [Battle Kit](../../mods/battle-kit/README.md) to compose a per-encounter
+  profile. A profile can hide or reveal the opponent, provide four commands,
+  track stock and resolve turns in Lua. [Kanto’s profiles](../../mods/kanto/battles.lua)
+  show the migration from the retired campaign-specific calls. There is no
+  implicit profile. Use `catch.attempt` to protect a story opponent from capture.
+- `Q.attachBattle(profile, onReturn?)` attaches a profile to a native cast from
+  `encounter.wild`. It returns immediately. Refuse the roll if attachment fails
+  and ordinary battles are forbidden. The callback receives the outcome after
+  the field resumes, or `nil` for a missed bite. A zone change cancels it.
+- A profile with `demo = true` uses temporary parties and returns `true` after
+  the demonstration. To skip the partner and throw directly, use a trainer
+  profile with release timing and a standard Ball. Instructor skin N requires
+  a 256 × 128 LZ11 bitmap (4 bpp) at member 8N+1 of `a/0/7/3` and a 16-color
+  palette at 8N+7. The instructor supplies the Ball and keeps the catch.
 - `Q.dexPage(species)` opens the one-screen Pokédex entry until A or B.
   Reading this page changes neither seen nor caught flags.
 - `Q.choosePokemon(prompt, label, box?)` opens the game's party selector or
@@ -563,7 +683,8 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   A busy field returns false. Use `Mod.Game.OpenShop(mode)` outside a scene
   and check `Mod.Game.FieldReady()` on a later frame. The native purchase
   flow fires `shop.buy` when the player selects an item.
-- `Q.shop(prompt, offers)` opens the native Poké Mart for up to 40 single-unit
+- With [Shop Kit](../../mods/shop-kit/README.md) declared, `Q.shop(prompt, offers)`
+  opens the native Poké Mart for up to 40 single-unit
   offers priced from 1 to 99,999. It supports repeat purchases, quantities and
   the native purchase hook. On exit it returns the first stock index whose
   quantity increased, or nil and a reason. Free items, bundles and prices
@@ -575,7 +696,7 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   older saves with no baseline still require an acquisition event.
 
 ```lua
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.map(391):npc(0):onTalk(function()
     local bought, why = Q.shop("Choose a bundle to buy.", {
         {item=17, label="Potion", price=300},

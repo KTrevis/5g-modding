@@ -151,10 +151,11 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 local fields = require("ship_fields")
 fields.rivalName, fields.starterChoice1g = "string", "number"
 Q.state{fields = fields}

@@ -760,7 +760,7 @@
  *   _u32_div_f                   0x0209C2B0  arm
  */
 #ifdef EIDOS_FIELD_SCENES
-#include "bw_safari.h"
+#include "battle_profile.h"
 #endif
 #include "btl_server_types.h"
 #include "btl_levelup_scan_types.h"
@@ -1035,9 +1035,9 @@ struct ScriptVm;
 extern BtlvMcssWork *ov094_BTLV_EFFECT_GetMcss(void);
 extern int ov094_BTLV_MCSS_SetAnimIndexIfValid(BtlvMcssWork *, int, int);
 extern void ov094_BTLV_MCSS_SetVanishMode(BtlvMcssWork *, int, int);
-static void SafariTrainerAnimation(int sequence)
+static void SetNearTrainerAnimation(int sequence)
 {
-    ov094_BTLV_MCSS_SetAnimIndexIfValid(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, sequence);
+    ov094_BTLV_MCSS_SetAnimIndexIfValid(ov094_BTLV_EFFECT_GetMcss(), BW_NEAR_TRAINER, sequence);
 }
 #endif
 #include "../ov094/btlv_effvm_types.h"
@@ -1978,13 +1978,17 @@ int BTL_CLIENT_StepSelectAction(BtlClient *client, u32 *state)
 {
     u32 viewResult;
 #ifdef EIDOS_FIELD_SCENES
-    if (bw_safari.active && bw_safari.choice) {
-        if (!bw_safari.ready && ++bw_safari.delay < 120) return 0;
-        if (!bw_safari.ready) { /* scene was cancelled */
-            bw_safari.choice = SAFARI_RUN;
-            bw_safari.delay = 0;
+    if (bw_battle.active && bw_battle.choice) {
+        if (!bw_battle.ready) {
+            if (++bw_battle.delay < 120) return 0;
+            /* The controller is gone. Close without executing the selected
+             * command or asking Lua for an additional turn. */
+            bw_battle.ready = 1;
+            bw_battle.reacting = 0;
+            bw_battle.turn = (BwScriptedTurn){0, BW_PLAYER_LEAVES};
+            bw_battle.delay = 0;
         }
-        if (bw_safari.delay > 0) { --bw_safari.delay; return 0; }
+        if (bw_battle.delay > 0) { --bw_battle.delay; return 0; }
         BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepAdvanceSlot));
         return 0;
     }
@@ -1996,8 +2000,8 @@ int BTL_CLIENT_StepSelectAction(BtlClient *client, u32 *state)
         client->extraActionCount = 0;
         BTL_ACTION_SetNone((client->actionCursor));
 #ifdef EIDOS_FIELD_SCENES
-        if (bw_safari.active) {
-            SafariTrainerAnimation(0);
+        if (bw_battle.active) {
+            if (bw_battle_profile.trainer) SetNearTrainerAnimation(0);
             *state = 3;
             break;
         }
@@ -2035,16 +2039,17 @@ int BTL_CLIENT_StepSelectAction(BtlClient *client, u32 *state)
         }
         viewResult = BTLV_CORE_PollActionMenu((client->view));
 #ifdef EIDOS_FIELD_SCENES
-        if (bw_encounter.ghost == 1 && viewResult >= 1 && viewResult <= 4) {
-            bw_encounter.reaction = viewResult;
-            BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepAdvanceSlot));
-            return 0;
-        }
-        if (bw_safari.active && viewResult >= SAFARI_BALL && viewResult <= SAFARI_RUN) {
-            if (viewResult == SAFARI_BAIT || viewResult == SAFARI_ROCK)
-                SafariTrainerAnimation(1);
-            bw_safari.choice = viewResult;
-            bw_safari.ready = bw_safari.delay = 0;
+        const BwBattleCommand *command = bw_scripted_command(viewResult);
+        if (command) {
+            if (bw_battle.active) {
+                if (command->icon && bw_battle_profile.trainer) SetNearTrainerAnimation(1);
+                bw_battle.choice = viewResult;
+                bw_battle.ready = bw_battle.delay = 0;
+            } else {
+                bw_battle.reaction = viewResult;
+                bw_battle.turn = (BwScriptedTurn){0, command->escape};
+                BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepAdvanceSlot));
+            }
             return 0;
         }
 #endif
@@ -5586,13 +5591,13 @@ int BTL_CLIENT_StepThrowBall(BtlClient *client, int *state, const u32 *args)
     case 0:
 #ifdef EIDOS_FIELD_SCENES
         /* Wind up after the item message. The game's own camera takes over at release. */
-        if (bw_safari.active) {
-            if (!bw_safari.throwFrame)
-                SafariTrainerAnimation(1);
-            if (++bw_safari.throwFrame < SAFARI_RELEASE_FRAME) return 0;
-            bw_safari.throwFrame = 0;
+        if (bw_battle_profile.trainer) {
+            if (!bw_battle.throwFrame)
+                SetNearTrainerAnimation(1);
+            if (++bw_battle.throwFrame < bw_battle_profile.releaseFrame) return 0;
+            bw_battle.throwFrame = 0;
             /* The capture camera crosses the near slot on its way to the ball. */
-            ov094_BTLV_MCSS_SetVanishMode(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, 1);
+            ov094_BTLV_MCSS_SetVanishMode(ov094_BTLV_EFFECT_GetMcss(), BW_NEAR_TRAINER, 1);
         }
 #endif
         BTLV_EFFECT_StartBallThrowEffect(BTL_MAIN_GetViewPosOfSlot(client->main, (u8)args[0]), (u16)args[5], (u8)args[1], args[2], args[4]);
@@ -5601,9 +5606,9 @@ int BTL_CLIENT_StepThrowBall(BtlClient *client, int *state, const u32 *args)
     case 1:
         if (!BTLV_EFFECT_IsBusy()) {
 #ifdef EIDOS_FIELD_SCENES
-            if (bw_safari.active) {
-                SafariTrainerAnimation(0);
-                ov094_BTLV_MCSS_SetVanishMode(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, 0);
+            if (bw_battle_profile.trainer) {
+                SetNearTrainerAnimation(0);
+                ov094_BTLV_MCSS_SetVanishMode(ov094_BTLV_EFFECT_GetMcss(), BW_NEAR_TRAINER, 0);
             }
 #endif
             if (args[2]) {

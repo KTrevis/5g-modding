@@ -4,7 +4,7 @@
  */
 
 #include "battle.h"
-#include "bw_safari.h"
+#include "battle_profile.h"
 
 /* The canvas row under the foes' plates when they stand at the right of
  * the screen (Harmonia), 0 when they stand at the left. */
@@ -57,7 +57,7 @@ void bt_shell_layout(EidosUiCtx *c, const Bt *b, Shell *s)
      * to the bottom, so the two plates traded places every turn and an
      * attack on one Pokemon could seem to take the other's HP (#24). */
     (void)i;
-    n = (bw_safari.active || bw_encounter.instructor) ? 0 : bt_rot_order(b, s, n);
+    n = bw_battle_profile.trainer ? 0 : bt_rot_order(b, s, n);
     room = (h - ui_bar_h(c) - 6 - 120) / (PLATE_H + PLATE_GAP);
     if (room < 1) {
         room = 1;
@@ -215,7 +215,7 @@ void bt_shell_draw(EidosUiCtx *c, const Bt *b, const Shell *s, const char *promp
     }
     y = l.foe_y;
     for (vp = 3; vp <= 7; vp += 2) {
-        if (bw_encounter.ghost && !bw_encounter.revealed) break;
+        if (bw_opponent_masked()) break;
         u8 *poke = bt_poke_at_view(b, vp);
         MonView m;
         GaugeView gv;

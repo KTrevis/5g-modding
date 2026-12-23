@@ -104,13 +104,14 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes, dexPage = function(id, t)
     assert(id == ({133,136,135,134})[5-#choices])
     return t == 16 and 1 or 0
 end})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("cape_fields")}
 require("cape")
 Q.register()

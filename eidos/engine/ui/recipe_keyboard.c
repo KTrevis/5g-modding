@@ -241,7 +241,7 @@ static void kb_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
 }
 
-static const EidosUiRecipe recipe_keyboard = { "port keyboard", kb_match, kb_run, NULL, UI_RECIPE_MENU };
+static const EidosUiRecipe recipe_keyboard = { "port keyboard", kb_match, kb_run, NULL, 0 };
 
 const EidosUiRecipe *const ui_recipes_keyboard[] = { &recipe_keyboard };
 const u32 ui_recipes_keyboard_count = 1;

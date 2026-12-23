@@ -1,0 +1,48 @@
+---@class PuzzleArea
+---@field zone integer
+---@field name string
+---@field x integer
+---@field z integer
+---@field width? integer
+---@field height? integer
+---@field when? fun(event:EidosPlayerStep):boolean
+
+---@alias PuzzleClosed fun():boolean
+---@alias PuzzleMovement fun(previous:number, current:number)
+---@class PuzzleGate
+---@field x integer
+---@field z integer
+---@field closed fun():boolean
+---@field move? PuzzleMovement
+---@field block fun():boolean
+
+---@class PuzzleSwitch
+---@field add fun(zone:integer, x:integer, z:integer, openOn:boolean, move?:PuzzleMovement, inspect?:fun()):PuzzleGate
+---@field nearest fun(zone:integer, x:integer, z:integer):PuzzleGate?
+---@field toggle fun(zone:integer):PuzzleGate[]
+
+---@class PuzzleGroup
+---@field solved fun():boolean
+---@field resetIncomplete fun()
+
+---@class PuzzlePush
+---@field x integer Target column.
+---@field z integer Target row.
+---@field dx integer Cardinal movement delta.
+---@field dz integer Cardinal movement delta.
+---@field steps table[]
+---@field timeout? integer
+---@field allow? fun():boolean
+---@field remove? boolean
+
+---@class PuzzleBinding
+---@field push fun(actor:table, spec:PuzzlePush):boolean, string?
+---@field area fun(area:PuzzleArea, action:fun(event:EidosPlayerStep))
+---@field teleporter fun(area:PuzzleArea, dest:{zone:integer,x:integer,z:integer,dir?:integer}, before?:fun(event:EidosPlayerStep):boolean?)
+---@field gate fun(zone:integer, x:integer, z:integer, closed:PuzzleClosed, move?:PuzzleMovement, inspect?:fun()):PuzzleGate
+---@field switch fun(state:table, key:string):PuzzleSwitch
+
+---@class PuzzleKit
+---@field group fun(state:table, keys:string[], goal:boolean|integer|string):PuzzleGroup
+---@field bind fun(field:table, onEnter?:fun(zone:integer, restore:fun():boolean?)):PuzzleBinding
+---@field slide fun(doors:PuzzleGate[], frames:integer, animate:function):boolean

@@ -1,5 +1,5 @@
 local partnerReward = require("partner_reward")
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, player = Q.data, Q.player
 local npcs, names = require("npcs"), require("intro")
 local oak, blue = npcs.oak, npcs.blue

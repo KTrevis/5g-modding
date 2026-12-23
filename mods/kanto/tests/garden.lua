@@ -45,7 +45,6 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
-        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash"} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -81,10 +80,12 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
+require("mods.kanto.tests.support.maps")(false)
 Q.state {fields = require("garden_fields")}
 require("garden")
 Q.register()
@@ -96,7 +97,7 @@ local function finish()
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
         end
-        if not Mod.Quest().active() then return end
+        if not require("mods.scenario-kit.quest").active() then return end
     end
     error("Scene stalled")
 end

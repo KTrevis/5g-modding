@@ -1,7 +1,8 @@
 -- Exercise the full-screen path, including exit and the native icon payload.
 package.path = "mods/kanto/?.lua;" .. package.path
 local G = {Zone = function() return 523 end, PlaySound = function(seq) assert(seq == 1351) end}
-Mod = {Game=G, Quest=function() return {} end}
+package.loaded["mods.scenario-kit.quest"] = {}
+Mod = {Game=G}
 local observe = require("lookout")
 local size = 768 + 384*216
 for view, id in pairs({sleep=143, pier=0, cave=50, fish=129, tower=16, bird=144,

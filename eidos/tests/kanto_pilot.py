@@ -13,7 +13,7 @@ from battle_spots import narc
 
 
 def check_trainer_text(data):
-    # Trainer IDs used by pewter_npcs.lua, blue.lua and champion.lua.
+    # Trainer IDs used by trainer.lua, blue.lua and champion.lua.
     trainers = {26, 33, 34, 42, 575, 434, 11, 12, 21, 22, 23, 24, 25, 131,
                 228, 229, 230, 231, 13, 1, 53, 90, 91, 591}
     # Each record's position in the native table is its message ID in bank 189.
@@ -66,7 +66,7 @@ Mod.OnFrame(function(t)
         assert(G.Zone() == stop[1] and not Q.active())
         assert(Q.data.route1Potion and bag:Count(17) == potions + 1)
         for i = 5, #stop do
-            local actor = assert(G.GetNPC(stop[i]), stop[i])
+            local actor = assert(Mod.Loaded["mods.actors.patrol"].GetNPC(stop[i]), stop[i])
             assert(actor:Inspect().object >= 0x8000)
         end
     end
@@ -87,7 +87,7 @@ local guide, previous, crossed, faced, entered, finished, heardOak, heardTown
 Mod.OnFrame(function(t)
     if t == 780 then assert(G.Warp(429, LANE, 246, 0)) end
     if t < 1100 or finished then return end
-    local actor = G.GetNPC("guide")
+    local actor = Mod.Loaded["mods.actors.patrol"].GetNPC("guide")
     if actor then
         guide = guide or actor
         assert(guide == actor)
@@ -197,10 +197,11 @@ FLY_TOUCHES = "3390 touch 62 83 4\n3580 touch 62 83 4\n"
 # Exercise the engine independently of the campaign. Only this temporary
 # test mod registers a second region. The shipped campaign remains Kanto-only.
 ROUND_TRIP = """
+local registry = require("mods.regions.registry")
 local G, state = Mod.Game, Q.data
 local stage, tested = 0, false
 local function testMaps()
-    assert(G.SetRegions({
+    assert(registry.SetRegions({
         {id="kanto", name="Kanto", zones={428}, badges="kantoBadges", travel=true, visited=1, towns={{zone=428,x=44,z=261}}},
         {id="unova", name="Unova", native=true, zones={389}, badges="testBadges", travel=true, visited=1, towns={{zone=389}}},
     }, state))
@@ -219,17 +220,17 @@ Mod.OnFrame(function(t)
     elseif stage == 1 and t >= 1090 then
         assert(G.Zone() == 428)
         testMaps()
-        assert(G.GetRegion()=="kanto" and G.BadgeHas(2)==0)
+        assert(registry.GetRegion()=="kanto" and G.BadgeHas(2)==0)
         G.BadgeSet(2)
         G.BadgeSet(6)
-        G.SyncRegionBadges(state)
+        registry.SyncRegionBadges(state)
         assert(state.kantoBadges==68 and state.testBadges==0)
         assert(G.Warp(389,782,750,1))
         stage = 2
     elseif stage == 2 and G.Zone() == 389 and not tested then
-        assert(G.GetRegion()=="unova" and G.BadgeHas(2)==0 and G.BadgeHas(6)==0)
+        assert(registry.GetRegion()=="unova" and G.BadgeHas(2)==0 and G.BadgeHas(6)==0)
         G.BadgeSet(2)
-        G.SyncRegionBadges(state)
+        registry.SyncRegionBadges(state)
         assert(state.kantoBadges==68 and state.testBadges==4)
         tested=true
     elseif stage == 2 and G.Zone() == 428 and t > 2600 then

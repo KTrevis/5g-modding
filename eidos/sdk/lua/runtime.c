@@ -5,10 +5,13 @@
 #include "game.h"
 #include <lualib.h>
 #include "mod_loader.h"
+#include "mod_table.h"
 #include "mod_strings.h"
 #include "json_read.h"
+#include "lua_imports.h"
 #include <lauxlib.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #ifdef _WIN32
@@ -20,22 +23,42 @@
 enum { MAX_FILES = 512, POLL_FILES = 32, MAX_BYTES = 65536 };
 typedef struct {
     char path[1200];
+    size_t root_len;
     u64 digest;
     int ref;
 } Source;
 typedef struct {
     Source *files;
     int count, capacity, cursor;
-    size_t root_len;
 } Watch;
+
+enum { MAX_PUBLICATIONS = 16, MAX_PUBLIC_BYTES = 256 * 1024 };
+typedef struct {
+    char topic[65];
+    const char *data; /* Immutable string pinned by ref in its owner's registry. */
+    size_t size;
+    int ref;
+} Publication;
+
+typedef struct ExportTable {
+    struct ExportTable *next;
+    char name[BW_MOD_TABLE_NAME_MAX];
+    int count;
+    BwModTableRow rows[];
+} ExportTable;
+enum { MAX_EXPORTS = 32, MAX_ROWS = LUA_STORAGE_LIMIT / sizeof(BwModTableRow) };
+
 typedef struct {
     lua_State *L;
+    ExportTable *exports;
     size_t bytes;
     void *context;
     int callback, session, load, unload;
     int defer_reload;
+    Publication publications[MAX_PUBLICATIONS];
     BwLuaBindings bindings;
     const BwModLua *mod;   /* only during initial evaluation */
+    const BwModLua *importer; /* active source during nested require */
     Watch *watch;
 } Instance;
 typedef struct {
@@ -48,6 +71,28 @@ typedef struct {
 } Slot;
 
 static Slot slots[BW_MOD_LOADER_MAX];
+/* All campaign VMs run on the game thread. A replacement VM must never
+ * inherit a field lock held by the previous instance in the same slot. */
+static Instance *scene_owner;
+
+static void release_scene(Instance *i)
+{
+    if (scene_owner == i) scene_owner = NULL;
+}
+
+static int scene_lock(lua_State *L)
+{
+    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
+    luaL_checktype(L, 1, LUA_TBOOLEAN);
+    if (!lua_toboolean(L, 1)) release_scene(i);
+    else if (!scene_owner && i->bindings.live) scene_owner = i;
+    else {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
 static BwLuaAttach attach;
 static void (*detach)(void *);
 static u32 tick;
@@ -300,14 +345,15 @@ static void destroy(Instance *instance, const char *reason)
         if (lua_pcall(L, 2, 0, 0))
             bw_lua_report(instance->bindings.slot, L, "OnUnload");
     }
-    if (instance->bindings.quest_update && reason) {
+    if (instance->bindings.pause_view && reason) {
         BwLuaRequest request = {0};
-        bw_lua_service(instance->bindings.slot, LUA_JOURNAL, &request, "");
+        bw_lua_service(instance->bindings.slot, LUA_PAUSE_VIEW, &request, "");
     }
     if (instance->bindings.actors) {
         BwLuaRequest request = {0};
         bw_lua_service(instance->bindings.slot, LUA_ACTORS_CLEAR, &request, NULL);
     }
+    release_scene(instance);
     if (instance->context) detach(instance->context);
     if (instance->L) lua_close(instance->L);
     free(instance);
@@ -352,7 +398,7 @@ void bw_lua_budget(lua_State *L)
     lua_sethook(L, timeout, LUA_MASKCOUNT, 200000);
 }
 
-/* Infrequent operations may visit every quest. Keep frame callbacks bounded. */
+/* Infrequent operations can process large data sets. Keep frame callbacks bounded. */
 void bw_lua_bulk_budget(lua_State *L)
 {
     lua_sethook(L, timeout, LUA_MASKCOUNT, 1000000);
@@ -361,6 +407,19 @@ void bw_lua_bulk_budget(lua_State *L)
 BwLuaBindings *bw_lua_bindings(u32 slot)
 {
     return slots[slot].live ? &slots[slot].live->bindings : NULL;
+}
+
+/* Return only file and line metadata. Never expose stack values or the
+ * debug library to mods. Level zero identifies the calling Lua line. */
+static int source_location(lua_State *L)
+{
+    lua_Integer level = luaL_checkinteger(L, 1);
+    luaL_argcheck(L, level >= 0 && level <= 32, 1, "expected level 0..32");
+    lua_Debug frame;
+    if (!lua_getstack(L, (int)level + 1, &frame) || !lua_getinfo(L, "Sl", &frame) ||
+        frame.currentline <= 0 || !frame.source || frame.source[0] != '@') return 0;
+    lua_pushfstring(L, "%s:%d", frame.source + 1, frame.currentline);
+    return 1;
 }
 
 static int mod_string(lua_State *L)
@@ -372,11 +431,12 @@ static int mod_string(lua_State *L)
 }
 
 /* Recheck every directory below the mod root, including on hot reload. */
-static u64 read_source(const Watch *watch, const char *path, char *bytes, size_t *size)
+static u64 read_source(const Source *file, char *bytes, size_t *size)
 {
+    const char *path = file->path;
     char dir[1200];
     size_t length = strlen(path);
-    for (size_t j = watch->root_len + 1; j < length; ++j) {
+    for (size_t j = file->root_len + 1; j < length; ++j) {
         if (path[j] != '/') continue;
         memcpy(dir, path, j);
         dir[j] = 0;
@@ -407,8 +467,10 @@ static u64 read_source(const Watch *watch, const char *path, char *bytes, size_t
     return hash;
 }
 
-static int load_source(lua_State *L, Watch *watch, const char *path)
+static int load_source(lua_State *L, Instance *instance, const BwModLua *source, const char *path, int module)
 {
+    Watch *watch = instance->watch;
+    const char *root = source->root;
     for (int i = 0; i < watch->count; i++) {
         Source *file = &watch->files[i];
         if (strcmp(file->path, path)) continue;
@@ -427,12 +489,12 @@ static int load_source(lua_State *L, Watch *watch, const char *path)
     /* A nested require can move files during lua_call. Keep the index. */
     int index = watch->count++;
     Source *file = &watch->files[index];
-    *file = (Source){0};
+    *file = (Source){.root_len = strlen(root)};
     snprintf(file->path, sizeof file->path, "%s", path);
     size_t size;
     char *bytes = malloc(MAX_BYTES + 1);
     if (!bytes) return luaL_error(L, "out of memory");
-    file->digest = read_source(watch, path, bytes, &size);
+    file->digest = read_source(file, bytes, &size);
     /* Lua truncates long chunk names before the filename. */
     const char *name = path;
     for (const char *c = path; *c; ++c)
@@ -443,7 +505,13 @@ static int load_source(lua_State *L, Watch *watch, const char *path)
     free(bytes);
     if (!file->digest) return luaL_error(L, "missing, empty or oversized Lua file: %s", path);
     if (error) return lua_error(L);
-    lua_call(L, 0, 1);
+    if (module) lua_pushvalue(L, 1);  /* Standard require passes the full module name. */
+    /* Restore the caller even when a nested load fails in a coroutine. */
+    const BwModLua *previous = instance->importer;
+    instance->importer = source;
+    int status = lua_pcall(L, module, 1, 0);
+    instance->importer = previous;
+    if (status != LUA_OK) return lua_error(L);
     if (lua_isnil(L, -1)) {
         lua_pop(L, 1);
         lua_pushboolean(L, 1);
@@ -453,21 +521,290 @@ static int load_source(lua_State *L, Watch *watch, const char *path)
     return 1;
 }
 
-static int require_local(lua_State *L)
+static int require_from(lua_State *L, Instance *i, const BwModLua *source, int arg)
 {
-    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
     size_t len;
-    const char *name = luaL_checklstring(L, 1, &len);
-    if (!i->mod || !len || len > 120 || name[0] == '.' || name[len-1] == '.' ||
+    const char *name = luaL_checklstring(L, arg, &len);
+    if (!len || len > 120 || name[0] == '.' || name[len-1] == '.' ||
         strstr(name, "..") || strspn(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.") != len)
         return luaL_error(L, "require expects a local module name at load time");
     char path[1200];
     char module[121];
     for (size_t j = 0; j < len; ++j) module[j] = name[j] == '.' ? '/' : name[j];
     module[len] = 0;
-    int n = snprintf(path, sizeof path, "%s/%s.lua", i->mod->root, module);
+    int n = snprintf(path, sizeof path, "%s/%s.lua", source->root, module);
     if (n < 0 || (size_t)n >= sizeof path) return luaL_error(L, "path too long");
-    return load_source(L, i->watch, path);
+    return load_source(L, i, source, path, 1);
+}
+
+/* IDs may contain dots. Scope each nested import to the manifest of the
+ * source being evaluated. The editable Mod.Manifest is never authoritative. */
+static size_t import_prefix(const BwModLua *source, const char *path, int exact, BwJson *minimum)
+{
+    BwJson manifest, list, key, value;
+    if (!source->json || bw_json_parse(source->json, strlen(source->json), &manifest)) return 0;
+    size_t best = 0;
+    char name[65];
+    const char *cursor = NULL;
+    if (bw_json_member(manifest, "dependencies", &list)) {
+        while (bw_json_next(list, &cursor, &key, &value)) {
+            if (bw_json_string(value, name, sizeof name)) continue;
+            size_t n = strlen(name);
+            if (n > best && !strncmp(name, path, n) && path[n] == (exact ? 0 : '.')) best = n;
+        }
+    }
+    /* A source library may compose its own public modules. */
+    if (bw_json_member(manifest, "library", &value) && bw_json_member(manifest, "id", &key)
+        && !bw_json_string(key, name, sizeof name)) {
+        size_t n = strlen(name);
+        if (n > best && !strncmp(name, path, n) && path[n] == (exact ? 0 : '.')) best = n;
+    }
+    cursor = NULL;
+    if (bw_json_member(manifest, "luaImports", &list)) {
+        while (bw_json_next(list, &cursor, &key, &value)) {
+            if (bw_json_string(key, name, sizeof name)) continue;
+            size_t n = strlen(name);
+            if (n >= best && !strncmp(name, path, n) && path[n] == (exact ? 0 : '.')) {
+                best = n;
+                *minimum = value;
+            }
+        }
+    }
+    return best;
+}
+
+static int compatible_release(BwJson manifest, BwJson minimum)
+{
+    if (!minimum.s) return 1;
+    char version[20];
+    unsigned need[3], have[3];
+    BwJson v;
+    if (bw_json_string(minimum, version, sizeof version)) return 0;
+    if (!strcmp(version, "*")) return 1;
+    if (!bw_lua_release(version, need) || !bw_json_member(manifest, "version", &v) ||
+        bw_json_string(v, version, sizeof version) || !bw_lua_release(version, have)) return 0;
+    return have[0] == need[0] && (have[1] > need[1] ||
+        (have[1] == need[1] && have[2] >= need[2]));
+}
+
+static size_t find_import(lua_State *L, Instance *i, const char *path, int optional, BwModLua *provider)
+{
+    BwJson minimum = {0};
+    size_t prefix = import_prefix(i->importer ? i->importer : i->mod, path, optional, &minimum);
+    if (!prefix) return optional ? 0 : luaL_error(L, "undeclared Lua dependency: %s", path);
+    char id[65];
+    memcpy(id, path, prefix);
+    id[prefix] = 0;
+    for (u32 j = 0; j < i->bindings.slot; ++j) {
+        BwJson manifest = {0}, value;
+        char name[96];
+        if (!bw_mod_loader_lua(j, provider)) continue;
+        const char *candidate = provider->ns;
+        if (provider->json && !bw_json_parse(provider->json, strlen(provider->json), &manifest) &&
+            bw_json_member(manifest, "id", &value) && !bw_json_string(value, name, sizeof name))
+            candidate = name;
+        if (strcmp(candidate, id)) continue;
+        if (compatible_release(manifest, minimum)) return prefix;
+        return optional ? 0 : luaL_error(L, "incompatible Lua dependency: %s", id);
+    }
+    return optional ? 0 : luaL_error(L, "missing Lua dependency: %s", id);
+}
+
+static int has_library(lua_State *L)
+{
+    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
+    if (!i->mod) return luaL_error(L, "check libraries during initialization");
+    BwModLua provider;
+    size_t len;
+    const char *id = luaL_checklstring(L, 1, &len);
+    lua_pushboolean(L, strlen(id) == len && find_import(L, i, id, 1, &provider));
+    return 1;
+}
+
+static int resolve_module(lua_State *L)
+{
+    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
+    if (!i->mod) return luaL_error(L, "require is only available at load time");
+    size_t len;
+    const char *path = luaL_checklstring(L, 1, &len);
+    if (strncmp(path, "mods.", 5))
+        return require_from(L, i, i->mod, 1);
+    if (strlen(path) != len) return luaL_error(L, "invalid module name");
+    path += 5;
+    BwModLua provider;
+    size_t prefix = find_import(L, i, path, 0, &provider);
+    lua_pushstring(L, path + prefix + 1);
+    return require_from(L, i, &provider, -1);
+}
+
+/* Keep loaded module exports available to in-game debug commands without
+ * allowing any new file access after initialization. The private source
+ * cache remains authoritative even if a script edits Mod.Loaded. */
+static int require_module(lua_State *L)
+{
+    resolve_module(L);
+    lua_pushvalue(L, 1);
+    lua_pushvalue(L, -2);
+    lua_rawset(L, lua_upvalueindex(2));
+    return 1;
+}
+
+static const char *table_name(lua_State *L)
+{
+    size_t n;
+    const char *name = luaL_checklstring(L, 1, &n);
+    luaL_argcheck(L, n > 0 && n < BW_MOD_TABLE_NAME_MAX && strlen(name) == n, 1, "expected table name of 1..31 bytes");
+    return name;
+}
+
+static int read_table(lua_State *L)
+{
+    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
+    BwLuaRequest r = {0};
+    strcpy((char *)r.args, table_name(L));
+    BwModTableRow *rows = lua_newuserdatauv(L, LUA_STORAGE_LIMIT, 0);
+    if (!bw_lua_service(i->bindings.slot, LUA_TABLE_ROWS, &r, (char *)rows)) {
+        lua_pushnil(L);
+        return 1;
+    }
+    if (r.result < 0 || r.result > LUA_STORAGE_LIMIT || r.result % sizeof *rows)
+        return luaL_error(L, "invalid table data");
+    int count = (int)r.result / sizeof *rows;
+    lua_createtable(L, 0, count);
+    for (int j = 0; j < count; ++j) {
+        lua_pushinteger(L, rows[j].value);
+        lua_rawseti(L, -2, rows[j].key);
+    }
+    return 1;
+}
+
+static int compare_rows(const void *a, const void *b)
+{
+    s32 x = ((const BwModTableRow *)a)->key, y = ((const BwModTableRow *)b)->key;
+    return (x > y) - (x < y);
+}
+
+static s32 table_integer(lua_State *L, int index)
+{
+    lua_Integer n = lua_tointeger(L, index);
+    if (!lua_isinteger(L, index) || n < INT32_MIN || n > INT32_MAX)
+        luaL_error(L, "table keys and values must be signed 32-bit integers");
+    return (s32)n;
+}
+
+static int export_table(lua_State *L)
+{
+    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
+    if (!i->mod) return luaL_error(L, "export tables during initialization");
+    const char *name = table_name(L);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    int tables = 0;
+    for (ExportTable *t = i->exports; t; t = t->next) {
+        if (!strcmp(t->name, name)) return luaL_error(L, "duplicate table export: %s", name);
+        ++tables;
+    }
+    if (tables == MAX_EXPORTS) return luaL_error(L, "too many exported tables");
+    int count = 0;
+    lua_pushnil(L);
+    while (lua_next(L, 2)) {
+        if (++count > MAX_ROWS) return luaL_error(L, "table exceeds 8192 entries");
+        lua_pop(L, 1);
+    }
+    /* Pin the independent copy in this VM, charging its memory budget.
+     * The native lookup never enters Lua, including during a nested host call. */
+    ExportTable *t = lua_newuserdatauv(L, sizeof *t + count * sizeof *t->rows, 0);
+    t->count = 0;
+    strcpy(t->name, name);
+    lua_pushnil(L);
+    while (lua_next(L, 2)) {
+        t->rows[t->count++] = (BwModTableRow){table_integer(L, -2), table_integer(L, -1)};
+        lua_pop(L, 1);
+    }
+    qsort(t->rows, t->count, sizeof *t->rows, compare_rows);
+    luaL_ref(L, LUA_REGISTRYINDEX);
+    t->next = i->exports;
+    i->exports = t;
+    return 0;
+}
+
+int bw_lua_lookup(const char *name, s32 key, s32 *out)
+{
+    for (int j = BW_MOD_LOADER_MAX - 1; j >= 0; --j) {
+        Instance *i = slots[j].live;
+        if (!i) continue;
+        for (const ExportTable *t = i->exports; t; t = t->next) {
+            if (strcmp(t->name, name)) continue;
+            const BwModTableRow *row = bw_mod_table_row(t->rows, t->count, key);
+            if (row) { *out = row->value; return j + 1; }
+            break;
+        }
+    }
+    return 0;
+}
+
+static const char *publication_topic(lua_State *L)
+{
+    size_t len;
+    const char *topic = luaL_checklstring(L, 1, &len);
+    luaL_argcheck(L, len && len <= 64 && strlen(topic) == len, 1, "expected a topic of 1..64 bytes");
+    return topic;
+}
+
+static int publish(lua_State *L)
+{
+    Instance *i = lua_touserdata(L, lua_upvalueindex(1));
+    const char *topic = publication_topic(L);
+    Publication *slot = NULL;
+    for (int j = 0; j < MAX_PUBLICATIONS; ++j) {
+        Publication *p = &i->publications[j];
+        if (!p->ref && !slot) slot = p;
+        if (!strcmp(p->topic, topic)) { slot = p; break; }
+    }
+    if (lua_isnil(L, 2)) {
+        if (slot && slot->ref) {
+            luaL_unref(L, LUA_REGISTRYINDEX, slot->ref);
+            *slot = (Publication){0};
+        }
+        return 0;
+    }
+    if (!slot) return luaL_error(L, "too many publication topics");
+    luaL_checktype(L, 2, LUA_TSTRING);
+    size_t size;
+    const char *data = lua_tolstring(L, 2, &size);
+    luaL_argcheck(L, size <= MAX_PUBLIC_BYTES, 2, "publication exceeds 256 KiB");
+    lua_pushvalue(L, 2);
+    int ref = luaL_ref(L, LUA_REGISTRYINDEX);
+    if (slot->ref) luaL_unref(L, LUA_REGISTRYINDEX, slot->ref);
+    *slot = (Publication){.data = data, .size = size, .ref = ref};
+    strcpy(slot->topic, topic);
+    return 0;
+}
+
+static int published(lua_State *L)
+{
+    const char *topic = publication_topic(L);
+    lua_newtable(L);
+    int count = 0;
+    /* Only the committed VM is visible. A failed reload cannot leak a partial
+     * snapshot. Copy bytes in the reader's heap without entering the writer. */
+    for (u32 j = 0; j < BW_MOD_LOADER_MAX; ++j) {
+        Instance *i = slots[j].live;
+        if (!i) continue;
+        for (int k = 0; k < MAX_PUBLICATIONS; ++k) {
+            const Publication *p = &i->publications[k];
+            if (strcmp(p->topic, topic)) continue;
+            BwModLua mod;
+            if (!bw_mod_loader_lua(j, &mod)) break;
+            lua_createtable(L, 0, 2);
+            lua_pushstring(L, mod.ns);
+            lua_setfield(L, -2, "source");
+            lua_pushlstring(L, p->data, p->size);
+            lua_setfield(L, -2, "data");
+            lua_rawseti(L, -2, ++count);
+            break;
+        }
+    }
+    return 1;
 }
 
 static int defer_reload(lua_State *L)
@@ -638,14 +975,22 @@ static int initialize(lua_State *L)
         lua_pushnil(L);
         lua_setglobal(L, blocked[j]);
     }
-    lua_pushlightuserdata(L, i);
-    lua_pushcclosure(L, require_local, 1);
-    lua_setglobal(L, "require");
     lua_pushinteger(L, i->bindings.slot);
     lua_pushcclosure(L, console_print, 1);
     lua_setglobal(L, "print");
     lua_newtable(L);
     if (attach) i->context = attach(L);
+    lua_newtable(L);
+    lua_pushlightuserdata(L, i);
+    lua_pushvalue(L, -2);
+    lua_pushcclosure(L, require_module, 2);
+    lua_setglobal(L, "require");
+    lua_setfield(L, -2, "Loaded");
+    lua_pushlightuserdata(L, i);
+    lua_pushcclosure(L, has_library, 1);
+    lua_setfield(L, -2, "HasLibrary");
+    lua_pushcfunction(L, source_location);
+    lua_setfield(L, -2, "SourceLocation");
     lua_pushstring(L, i->mod->name);
     lua_setfield(L, -2, "name");
     lua_pushstring(L, i->mod->ns);
@@ -657,8 +1002,22 @@ static int initialize(lua_State *L)
     lua_pushcclosure(L, on_frame, 1);
     lua_setfield(L, -2, "OnFrame");
     lua_pushlightuserdata(L, i);
+    lua_pushcclosure(L, scene_lock, 1);
+    lua_setfield(L, -2, "SceneLock");
+    lua_pushlightuserdata(L, i);
     lua_pushcclosure(L, defer_reload, 1);
     lua_setfield(L, -2, "DeferReload");
+    lua_pushlightuserdata(L, i);
+    lua_pushcclosure(L, read_table, 1);
+    lua_setfield(L, -2, "ReadTable");
+    lua_pushlightuserdata(L, i);
+    lua_pushcclosure(L, export_table, 1);
+    lua_setfield(L, -2, "ExportTable");
+    lua_pushlightuserdata(L, i);
+    lua_pushcclosure(L, publish, 1);
+    lua_setfield(L, -2, "Publish");
+    lua_pushcfunction(L, published);
+    lua_setfield(L, -2, "Published");
     for (int load = 0; load <= 1; ++load) {
         lua_pushlightuserdata(L, i);
         lua_pushboolean(L, load);
@@ -672,7 +1031,7 @@ static int initialize(lua_State *L)
     i->session = luaL_ref(L, LUA_REGISTRYINDEX);
     lua_setfield(L, -2, "Session");
     lua_setglobal(L, "Mod");
-    load_source(L, i->watch, i->mod->path);
+    load_source(L, i, i->mod, i->mod->path, 0);
     if (i->load != LUA_NOREF) {
         lua_rawgeti(L, LUA_REGISTRYINDEX, i->load);
         lua_pushstring(L, old ? "reload" : "load");
@@ -694,7 +1053,6 @@ static int reload(Slot *slot, const BwModLua *mod)
     i->mod = mod;
     i->watch = slot->watch;
     i->watch->count = i->watch->cursor = 0;
-    i->watch->root_len = strlen(mod->root);
     lua_pushcfunction(L, initialize);
     lua_pushlightuserdata(L, i);
     lua_pushlightuserdata(L, slot->live);
@@ -723,7 +1081,7 @@ static int changed(Watch *watch)
     for (int j = 0; j < watch->count && j < POLL_FILES; ++j) {
         Source *s = &watch->files[watch->cursor++];
         if (watch->cursor == watch->count) watch->cursor = 0;
-        if (read_source(watch, s->path, bytes, &size) != s->digest) return 1;
+        if (read_source(s, bytes, &size) != s->digest) return 1;
     }
     return 0;
 }
@@ -733,7 +1091,7 @@ void bw_lua_sync(u32 frame)
     for (u32 j = 0; j < BW_MOD_LOADER_MAX; ++j) {
         BwModLua mod;
         Slot *slot = &slots[j];
-        if (!bw_mod_loader_lua(j, &mod)) {
+        if (!bw_mod_loader_lua(j, &mod) || !*mod.path) {
             if (slot->watch) bw_lua_stop(j);
             continue;
         }
@@ -760,7 +1118,7 @@ void bw_lua_tick(void)
         Instance *i = slots[j].live;
         if (!i) continue;
         lua_State *L = i->L;
-        if (!i->bindings.quest_blocked && (i->bindings.actors || i->bindings.watch_zones)) {
+        if (!i->bindings.storage_blocked && (i->bindings.actors || i->bindings.watch_zones)) {
             bw_lua_budget(L);
             lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.update);
             i->bindings.busy = 1;
@@ -772,18 +1130,19 @@ void bw_lua_tick(void)
             }
             i->bindings.busy = 0;
         }
-        if (i->bindings.quest_update) {
+        if (i->bindings.field_update) {
             bw_lua_budget(L);
-            lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.quest_update);
+            lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.field_update);
             i->bindings.busy = 1;
             if (lua_pcall(L, 0, 0, 0)) {
                 i->defer_reload = 0;
-                bw_lua_report(j, L, "Quest");
+                release_scene(i);
+                bw_lua_report(j, L, "Field");
                 lua_pop(L, 1);
             }
             i->bindings.busy = 0;
         }
-        if (i->bindings.quest_blocked || i->callback == LUA_NOREF) continue;
+        if (i->bindings.storage_blocked || i->callback == LUA_NOREF) continue;
         bw_lua_budget(L);
         lua_rawgeti(L, LUA_REGISTRYINDEX, i->callback);
         lua_pushinteger(L, tick);

@@ -1,11 +1,18 @@
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, hall = Q.data, Q.map(761)
+local league = require("league")
 local oak = hall:npc(0)
-local retry = require("scene_retry")(60)
+local toHall = World.warp {zone=755, x=16, z=13, dir=0}
+local returnHome = World.warp {
+    zone=428, x=44, z=261, dir=1, retry=require("scene_retry")(60),
+    accepted=function() state.leagueReturn = nil end,
+}
 local queued, saving
 
 local function confirm()
-    state.leagueChampion, state.leagueStage = true, 0
+    state.leagueChampion = true
+    league.reset()
     queued, saving = nil, nil
 end
 
@@ -28,10 +35,7 @@ Mod.On("save.load", function()
 end)
 
 local function home()
-    if retry(G.Warp, 428, 44, 261, 1) then
-        state.leagueReturn = nil
-        return
-    end
+    if returnHome() then return end
     if G.Zone() == 761 then
         Q.say("Oak: Your team is registered. Talk to me again to return to Pallet Town.")
     else
@@ -49,7 +53,7 @@ end)
 
 local function register()
     if state.leagueReturn and not queued then return home() end
-    if state.leagueStage ~= 6 or queued then return end
+    if not league.finished() or queued then return end
     queued = G.StartGameClear()
     if queued then
         -- A rejected deferred event or a failed save may return to the
@@ -63,11 +67,11 @@ end
 
 local function ceremony()
     if state.leagueReturn and not queued then return home() end
-    if state.leagueStage ~= 6 then
-        G.Warp(755, 16, 13, 0)
+    if not league.finished() then
+        toHall()
         return
     end
-    G.SetTileBlocked(7, 13, true)
+    World.block(7, 13, true)
     if not Q.player:walkTo(7, 8) then
         Q.say("Oak: Come stand beside me when you're ready.")
         return
@@ -92,5 +96,5 @@ end
 
 hall:onEnter(function() Q.run("pantheon", ceremony) end)
 require("actors").onTalk(oak, register, function()
-    return not queued and (state.leagueStage == 6 or state.leagueReturn)
+    return not queued and (league.finished() or state.leagueReturn)
 end)

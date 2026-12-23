@@ -47,6 +47,15 @@ int main(void)
     BW_CHECK_EQ("another mod's table of the same name loads",
                 (long)bw_mod_table_load("modB", "caps", "tbl_other.txt", "B"), 0);
 
+    BW_CHECK_EQ("last profile wins", bw_mod_table_overlay("caps", 1, 0), 5);
+    BW_CHECK_EQ("partial profile", bw_mod_table_overlay("caps", 2, 0), 25);
+    BW_CHECK_EQ("ignore table defaults", bw_mod_table_overlay("caps", 9, 17), 17);
+    s32 rows[8];
+    BW_CHECK_EQ("explicit rows only", bw_mod_table_rows("modA", "caps", (char *)rows, sizeof rows), 32);
+    BW_CHECK_EQ("signed key", rows[0], -3);
+    BW_CHECK_EQ("signed value", rows[1], -7);
+    BW_CHECK_EQ("insufficient buffer", bw_mod_table_rows("modA", "caps", (char *)rows, 30), -2);
+    BW_CHECK_EQ("missing table", bw_mod_table_rows("modA", "missing", (char *)rows, sizeof rows), -1);
     printf("reading\n");
     BW_CHECK_EQ("a key is found", (long)bw_mod_table_get("modA", "caps", 0, &v), 0);
     BW_CHECK_EQ("its value", (long)v, 12);
@@ -68,50 +77,22 @@ int main(void)
     BW_CHECK_EQ("a refused table is not there",
                 (long)bw_mod_table_exists("modA", "bad"), 0);
 
-    BW_CHECK_EQ("no Center overrides", bw_center_destination(439), 0);
-    write_file("tbl_centers.txt", "0 = 430\n-1 = 428\n-2 = 10\n-3 = 6\n439 = 434\n447 = 443\n448 = -1\ndefault = 439\n");
-    BW_CHECK_EQ("load Centers", bw_mod_table_load("modA", "pokemon_centers", "tbl_centers.txt", "A"), 0);
-    BW_CHECK_EQ("fallback interior", bw_center_destination(0), 430);
-    BW_CHECK_EQ("home exterior", bw_center_destination(-1), 428);
-    BW_CHECK_EQ("home X", bw_center_destination(-2), 10);
-    BW_CHECK_EQ("home Z", bw_center_destination(-3), 6);
-    BW_CHECK_EQ("home is not a Center", bw_center_destination(430), 0);
-    BW_CHECK_EQ("registered exterior", bw_center_destination(447), 443);
-    BW_CHECK_EQ("ignore invalid exterior", bw_center_destination(448), 0);
-    BW_CHECK_EQ("unknown zones do not become Centers", bw_center_destination(450), 0);
-    remove("tbl_centers.txt");
-
-    write_file("tbl_rods.txt", "0x0299ffff = 1\n0x029901ac = 228\ndefault = 1\n");
-    BW_CHECK_EQ("rod table", bw_mod_table_load("modA", "fishing_rods", "tbl_rods.txt", "A"), 0);
-    write_file("tbl_shortcuts.txt", "4 = 665\n25 = 665\n26 = 665\n27 = 666\n28 = 447\n255 = 665\n");
-    BW_CHECK_EQ("load rod shortcuts", bw_mod_table_load("modA", "fishing_shortcuts", "tbl_shortcuts.txt", "A"), 0);
-    BW_CHECK_EQ("built-in code stays native", bw_fishing_shortcut_item(4), 0);
-    BW_CHECK_EQ("empty slot", bw_fishing_shortcut_item(25), 0);
-    BW_CHECK_EQ("reserved ID", bw_fishing_shortcut_item(255), 0);
-    BW_CHECK_EQ("no shortcut for absent rod", bw_fishing_shortcut_item(27), 0);
-    BW_CHECK_EQ("native rod cannot be remapped", bw_fishing_shortcut_item(28), 0);
-    BW_CHECK_EQ("alternate shortcut", bw_fishing_shortcut_code(665), 26);
-    BW_CHECK_EQ("unregistered rod", bw_fishing_shortcut_code(666), 25);
-    BW_CHECK_EQ("non-item", bw_fishing_shortcut_code(0), 25);
-    bw_fishing_select(bw_fishing_shortcut_item(26));
-    BW_CHECK_EQ("Y rod", bw_fishing_take_rod(), 665);
-    remove("tbl_shortcuts.txt");
-    BW_CHECK_EQ("native shortcut", bw_fishing_take_rod(), 447);
+    BW_CHECK_EQ("no campaign fallback", bw_checkpoint_id(0), 0);
+    BW_CHECK_EQ("no campaign visit", bw_checkpoint_id(439), 0);
+    BW_CHECK_EQ("unresolved checkpoint", bw_checkpoint_read(0x8000 | 439, NULL, NULL, NULL, NULL), 0);
+    BW_CHECK_EQ("native empty shortcut", bw_fishing_shortcut_code(665), 25);
+    BW_CHECK_EQ("unregistered shortcut", bw_fishing_shortcut_item(26), 0);
+    BW_CHECK_EQ("no alternate rods", bw_fishing_is_rod(665), 0);
+    BW_CHECK_EQ("no alternate encounters", bw_fishing_member(665, 428), -1);
+    BW_CHECK_EQ("native distribution", bw_fishing_pick_slot(447, 428, 17), -1);
     bw_fishing_select(665);
-    BW_CHECK_EQ("Bag rod", bw_fishing_take_rod(), 665);
-    BW_CHECK_EQ("next cast uses the native rod", bw_fishing_take_rod(), 447);
-    BW_CHECK_EQ("zone member", bw_fishing_lookup("fishing_rods", 665, 428), 228);
-    BW_CHECK_EQ("no fallback member", bw_fishing_lookup("fishing_rods", 665, 429), -1);
-    bw_fishing_select(666);
     BW_CHECK_EQ("unregistered item", bw_fishing_take_rod(), 447);
-    bw_fishing_select(665);
-    remove("tbl_rods.txt");
 
     printf("reset\n");
     bw_mod_table_reset();
     BW_CHECK_EQ("reset clears shortcuts", bw_fishing_shortcut_code(665), 25);
     BW_CHECK_EQ("reset clears pending rod", bw_fishing_take_rod(), 447);
-    BW_CHECK_EQ("reset removes Centers", bw_center_destination(439), 0);
+    BW_CHECK_EQ("reset removes Centers", bw_checkpoint_id(439), 0);
     BW_CHECK_EQ("the reset drops every table",
                 (long)bw_mod_table_exists("modA", "caps"), 0);
 

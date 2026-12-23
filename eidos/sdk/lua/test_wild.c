@@ -1,10 +1,11 @@
 /* Native Lua service, with the field scheduler and game overlay replaced. */
 #include "runtime.h"
-#include "bw_safari.h"
+#include "battle_profile.h"
 #include "../../engine/ui/pc_box.h"
 #include "mod_event.h"
 #include "mod_loader.h"
 #include "mod_state.h"
+#include "mod_table.h"
 #include "vfs.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -53,6 +54,12 @@ struct GameEvent *ov021_FIELD_ENCOUNT_StartScriptedWild(struct FieldEncount *enc
     BwEventPayload p = {0};
     p.battle_start.wild = 1;
     bw_mod_event_fire(BW_EVENT_BATTLE_START, &p);
+    return &battle;
+}
+
+struct GameEvent *ov010_EVENT_BATTLE_CreateCatchTutorial(struct GameSystem *s, struct FieldMap *map, u16 heap)
+{
+    CHECK(s == gs && map == gs->field && heap == 4);
     return &battle;
 }
 
@@ -320,53 +327,165 @@ static void daycare(void)
     CHECK(money == 100 && members == 6 && !care.count && slot.level == 14 && slot.item == 17);
 }
 
-static void safari_fishing(void)
+static void scripted_battles(void)
+{
+    int step = 0;
+    current = child = NULL;
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{mask=1,intro={},status={},commands={{},{},{},{}}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{mask=1,intro={},status={'a'..string.char(0)..'b'},"
+                          "commands={{},{},{},{escape=1}}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{demo=true,trainer=true,releaseFrame=36,intro={},frames=36,ball=1})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{demo=true,trainer=true,releaseFrame=36,intro={},frames=37,ball=17})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{demo=true,trainer=true,releaseFrame=36,intro={string.rep('x',128)},frames=37,ball=16})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.battleTurn(1,{ball=17})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.battleTurn(1,{ball=16,escape=3})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{mask=1,intro={},status={},"
+                          "commands={{label=string.rep('x',128)},{},{},{escape=1}}})"));
+    CHECK(!current);
+    CHECK(bw_lua_eval(0, "local p={mask=1,intro={'Hidden','Seen'},maskColor=123,status={'Blocked'},"
+                         "markSeen=true,commands={{escape=2},{label='Bag'},{},{}}};"
+                         "assert(Mod.Field.startBattle(25,12,p)==1); p.commands[2].label='Changed'"));
+    CHECK(!run(current, &step, request.work) && child == &battle);
+    CHECK(bw_scripted_turn() && bw_battle_profile.markSeen && bw_opponent_masked());
+    CHECK(bw_scripted_command(1)->escape == BW_OPPONENT_LEAVES);
+    CHECK(bw_scripted_command(4)->escape == BW_STAY);
+    CHECK(bw_battle_profile.maskColor == 123 && !strcmp(bw_scripted_command(2)->label, "Bag"));
+    CHECK(!bw_scripted_command(0) && !bw_scripted_command(5));
+    CHECK(run(current, &step, request.work) && !bw_scripted_turn() && !bw_opponent_masked());
+
+    current = child = NULL;
+    step = 0;
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{mask=1,intro={}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{demo=true,mask=2})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.battleTurn(1,0,0,0)"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.startBattle(25,12,{turn=function() end})"));
+    CHECK(!current);
+    CHECK(bw_lua_eval(0, "assert(Mod.Field.startBattle(25,12,{mask=2,frames=75,intro={},originalBackdrop=true})==1)"));
+    CHECK(!run(current, &step, request.work) && child == &battle);
+    CHECK(!bw_scripted_turn() && bw_battle_profile.mask == BW_TIMED_MASK && bw_battle_profile.originalBackdrop);
+    CHECK(bw_battle_profile.frames == 75 && !bw_battle_profile.markSeen);
+    CHECK(run(current, &step, request.work));
+
+    current = child = NULL;
+    step = 0;
+    CHECK(bw_lua_eval(0, "assert(Mod.Field.startBattle(25,12,{demo=true,trainer=true,releaseFrame=32,intro={'Demo','Go'},frames=95,ball=2})==1)"));
+    CHECK(!run(current, &step, request.work) && child == &battle);
+    CHECK(bw_battle_profile.demo && !bw_battle_profile.instructor);
+    CHECK(bw_battle_profile.ball == 2 && bw_battle_profile.frames == 95);
+    CHECK(run(current, &step, request.work));
+
+    current = child = NULL;
+    step = 0;
+    CHECK(bw_lua_eval(0, "assert(Mod.Field.startBattle(25,12,{demo=true,trainer=true,releaseFrame=36,intro={string.rep('x',127)},frames=37,ball=16})==1)"));
+    CHECK(!run(current, &step, request.work) && child == &battle);
+    CHECK(bw_battle_profile.ball == 16 && bw_battle_profile.frames == 37);
+    CHECK(strlen(bw_battle_profile.intro[0]) == 127 && !*bw_battle_profile.intro[1]);
+    CHECK(run(current, &step, request.work));
+    CHECK(!bw_battle_profile.demo && !bw_battle.species);
+}
+
+static void attached_battle(void)
 {
     BwEventPayload p = {0};
     p.encounter_wild.species = 147;
     p.encounter_wild.level = 15;
     current = &request;
     bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
-    CHECK(!bw_safari.active); /* grass is not a cast */
+    CHECK(!bw_battle.active); /* grass is not a cast */
     p.encounter_wild.method = BW_ENCOUNTER_FISHING;
     bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
-    CHECK(bw_safari.active && bw_safari.fishing && bw_safari.balls == 2);
+    CHECK(bw_battle.active && bw_battle.attached && bw_battle.stock == 2 && bw_battle.owner == 1);
+    CHECK(!strcmp(bw_battle_profile.stock, "Tickets") && !strcmp(bw_scripted_command(2)->label, "BAIT"));
+    CHECK(bw_scripted_command(2)->icon == 17 && bw_scripted_command(3)->icon == 0);
+    CHECK(bw_scripted_command(2)->impact == 1400);
+    CHECK(!bw_battle_profile.markSeen);
     bw_mod_state_frame();
-    CHECK(bw_safari.active);
+    CHECK(bw_battle.active);
     bw_lua_tick();
     /* A missed bite goes directly back to the field without battle.end. */
     current = NULL;
     bw_mod_state_frame();
     bw_lua_tick();
-    CHECK(!bw_safari.active);
-    CHECK(bw_lua_eval(0, "assert(Mod.Session.returned==1 and not Mod.Quest().active())"));
+    CHECK(!bw_battle.active && !bw_battle.owner && !bw_battle.attached);
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.returned==1 and not Mod.Loaded['scenario_kit.quest'].active())"));
     current = &request;
     bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
     bw_lua_tick();
-    bw_safari.choice = SAFARI_BALL;
+    bw_battle.choice = 1;
+    CHECK(bw_lua_eval(1, "assert(not Mod.Field.battleTurn() and not Mod.Field.battleTurn(1,{escape=1}))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Field.battleTurn(2,{escape=2})==1)"));
+    CHECK(!bw_battle.ready && bw_battle.stock == 2);
     bw_lua_tick();
-    CHECK(bw_safari.ready && bw_safari.balls == 1 && bw_safari.caught && bw_safari.shakes == 3);
+    CHECK(bw_battle.ready && bw_battle.stock == 1 && bw_battle.caught && bw_battle.shakes == 3);
+    CHECK(bw_scripted_turn()->ball == 5 && bw_scripted_turn()->escape == BW_STAY);
     bw_lua_tick();
-    CHECK(bw_safari.balls == 1);
+    CHECK(bw_battle.stock == 1);
     current = NULL;
     bw_mod_state_frame();
     bw_lua_tick();
-    CHECK(!bw_safari.active);
-    CHECK(bw_lua_eval(0, "assert(Mod.Session.returned==2 and not Mod.Quest().active())"));
+    CHECK(!bw_battle.active && !bw_battle.owner && !bw_battle.attached);
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.returned==2 and not Mod.Loaded['scenario_kit.quest'].active())"));
+    /* A campaign can spend stock on bait. The UI mirrors the Lua result. */
+    current = &request;
+    bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
+    bw_lua_tick();
+    bw_battle.choice = 2;
+    bw_lua_tick();
+    CHECK(bw_battle.ready && bw_battle.stock == 0 && bw_battle.mood == 2 && bw_battle.flee);
+    CHECK(!bw_scripted_turn()->ball && bw_scripted_turn()->escape == BW_OPPONENT_LEAVES);
+    current = NULL;
+    bw_mod_state_frame();
+    bw_lua_tick();
+    CHECK(!bw_battle.active && !bw_battle.owner && !bw_battle.attached);
+
+    /* A different controller now attaches to the next roll. */
+    CHECK(bw_lua_eval(0, "Mod.Session.skip=true"));
+    CHECK(bw_lua_eval(1, "Mod.Session.claim=true"));
+    current = &request;
+    bw_mod_event_fire(BW_EVENT_ENCOUNTER_WILD, &p);
+    CHECK(bw_battle.active && bw_battle.attached && bw_battle.owner == 2);
+    bw_battle.choice = 3;
+    CHECK(bw_lua_eval(0, "assert(not Mod.Field.battleTurn(3,{escape=1}))"));
+    CHECK(!bw_battle.ready);
+    CHECK(bw_lua_eval(1, "assert(Mod.Field.battleTurn()==3 and Mod.Field.battleTurn(3,{escape=2})==3)"));
+    CHECK(bw_battle.ready && bw_battle.turn.escape == BW_OPPONENT_LEAVES);
+    current = NULL;
+    bw_mod_state_frame();
+    CHECK(!bw_battle.owner && !bw_scripted_turn());
 }
 
 int main(void)
 {
     FILE *f = fopen("eidos_mod.json", "w");
-    CHECK(f && fputs("{\"id\":\"wild\",\"name\":\"Wild\",\"lua\":\"main.lua\"}", f) >= 0 && !fclose(f));
+    CHECK(f && fputs("{\"id\":\"wild\",\"name\":\"Wild\",\"state\":\"wild-save\",\"lua\":\"main.lua\"}", f) >= 0 && !fclose(f));
+    f = fopen("strings.txt", "w");
+    CHECK(f && fputs("safari.stock = Tickets\n", f) >= 0 && !fclose(f));
     f = fopen("main.lua", "w");
-    CHECK(f && fputs("local Q = Mod.Quest(); Q.register(); Mod.Session.returned=0\n"
-                     "Mod.On('encounter.wild',function(e) Q.safariFishing({balls=2,turn=function(action) "
-                     "assert(action==1); return true,3,false,0 end},function() "
+    CHECK(f && fputs("local Q = require('scenario_kit.quest'); Q.register(); Mod.Session.returned=0\n"
+                     "Mod.ExportTable('rod_weights',{[0x029901ac]=100})\n"
+                     "Mod.OnFishingSlot(function(e) assert(e.rod==665 and e.zone==428 and e.weights==100);"
+                     "if e.roll==17 then e.slot=3 end end)\n"
+                     "Mod.On('encounter.wild',function(e) if Mod.Session.skip then return end; Q.attachBattle({stockCount=2,"
+                     "stock=Mod.GetString('safari.stock'),status={'Idle'},trainer=true,"
+                     "releaseFrame=30,flightFrames=20,throwFrames=60,"
+                     "commands={{},{label='BAIT',icon=17,impact=1400},{icon=65000},{escape=1}},"
+                     "turn=function(action) "
+                     "if action==2 then return {state=2,stock=0,escape=2} end; "
+                     "assert(action==1); return {caught=true,shakes=3,stock=1,ball=5} end},function() "
                      "Mod.Session.returned=Mod.Session.returned+1 end) end)\n"
                      "Mod.On('battle.start', function(e) Mod.Session.started = e.wild end)\n"
                      "Mod.On('battle.end', function(e) if e.wild == 1 then Mod.Session.result = e.outcome end end)", f) >= 0 && !fclose(f));
-    CHECK(!bw_add_mod_root(".") && bw_mod_loader_load_all() == 1);
+    f = fopen("scenario_kit/eidos_mod.json", "w");
+    CHECK(f && fputs("{\"id\":\"second\",\"name\":\"Second\",\"lua\":\"second.lua\"}", f) >= 0 && !fclose(f));
+    f = fopen("scenario_kit/second.lua", "w");
+    CHECK(f && fputs("Mod.On('encounter.wild',function() if Mod.Session.claim then "
+                     "assert(Mod.Field.attachBattle({commands={{},{},{},{}},status={},turn=function() end})==1) "
+                     "end end)", f) >= 0 && !fclose(f));
+    CHECK(!bw_add_mod_root(".") && !bw_add_mod_root("scenario_kit") && bw_mod_loader_load_all() == 2);
+    CHECK(bw_fishing_pick_slot(665, 428, 17) == 3); /* Lua override */
+    CHECK(bw_fishing_pick_slot(665, 428, 18) == -1); /* preserve native odds */
+    CHECK(bw_fishing_pick_slot(665, 429, 17) == -1); /* no table row */
+    CHECK(!bw_lua_error(0));
     CHECK(bw_lua_eval(0, "assert(not Mod.Game.StartWildBattle(25,12))"));
     bw_dsref__GameSystemGlobal = &gs;
     gs->field = gs;
@@ -391,9 +510,12 @@ int main(void)
     bw_mod_event_fire(BW_EVENT_BATTLE_END, &p);
     CHECK(run(current, &step, request.work));
     CHECK(bw_lua_eval(0, "assert(Mod.Session.result == Mod.Game.OUTCOME_CAUGHT)"));
-    safari_fishing();
+    scripted_battles();
+    attached_battle();
     bw_mod_loader_stop_all();
     bw_clear_mods();
     CHECK(!remove("main.lua") && !remove("eidos_mod.json"));
+    CHECK(!remove("strings.txt"));
+    CHECK(!remove("scenario_kit/second.lua") && !remove("scenario_kit/eidos_mod.json"));
     return 0;
 }

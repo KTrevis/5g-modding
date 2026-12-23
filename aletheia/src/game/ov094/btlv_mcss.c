@@ -147,7 +147,7 @@
  *   _ull_mul                     0x0209C054  arm
  */
 #ifdef EIDOS_FIELD_SCENES
-#include "bw_safari.h"
+#include "battle_profile.h"
 #endif
 #include "btlv_mcss_shared_types.h"
 
@@ -442,8 +442,8 @@ void BTLV_MCSS_Update(BtlvMcssWork *work)
         if (BTLV_MCSS_IsSpriteLoaded(work, pos)) {
 #ifdef EIDOS_FIELD_SCENES
             /* The entry effect also writes the palette on every frame. */
-            if (pos == 1 && bw_encounter.ghost && !bw_encounter.revealed)
-                BTLV_MCSS_SetPaletteFade(work, pos, 16, 16, 0, 0x2005);
+            if (pos == 1 && bw_opponent_masked())
+                BTLV_MCSS_SetPaletteFade(work, pos, 16, 16, 0, bw_battle_profile.maskColor);
 #endif
             spriteIdx = BTLV_MCSS_FindSpriteIndex(work, pos);
             if (work->sprites[spriteIdx].flags.restartAnim) {
@@ -627,10 +627,10 @@ void BTLV_MCSS_AddTrainer(BtlvMcssWork *work, u32 trainer, int pos)
         work->sprites[i].pos = pos;
         BTLV_MCSS_MakeAddWorkFromTrainer(trainer, &addWork, pos);
 #ifdef EIDOS_FIELD_SCENES
-        /* Keep the native throw rig. Only this instructor uses the mod skin. */
-        if (pos == SAFARI_TRAINER && bw_encounter.instructor) {
-            addWork.textureMember = 8 * bw_encounter.instructor + 1;
-            addWork.paletteMember = 8 * bw_encounter.instructor + 7;
+        /* Keep the native throw rig. Apply the supplied skin to the near trainer only. */
+        if (pos == BW_NEAR_TRAINER && bw_battle_profile.instructor) {
+            addWork.textureMember = 8 * bw_battle_profile.instructor + 1;
+            addWork.paletteMember = 8 * bw_battle_profile.instructor + 7;
         }
 #endif
         BTLV_MCSS_CalcSlotPosition(work, &position, pos);

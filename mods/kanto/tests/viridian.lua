@@ -68,11 +68,13 @@ Mod = {
         Ask = function() waiting = true return 42 end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, interact, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, interact, update)
     talk, tick = interact, update
 end, {
-    tutorial = function(id, level, instructor)
-        assert(id == 13 and level == 5 and instructor == 6)
+    startBattle = function(id, level, profile)
+        assert(profile.demo and profile.trainer and profile.frames == 100 and profile.ball == 4)
+        assert(id == 13 and level == 5 and profile.instructor == 6)
         lessons = lessons + 1
         if lessons == 3 then return 0 end
         return 1
@@ -80,7 +82,7 @@ end, {
     position = function() return nil end,
     playerIdle = function() return true end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = {viridianTreeCut = "boolean", viridianPotion = "boolean",
     route1Potion = "boolean", chenParcel = "string", blue = "string", starter = "string"}}
 for _, id in ipairs({"starter", "blue"}) do

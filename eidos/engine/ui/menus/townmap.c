@@ -252,7 +252,7 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
 }
 
 const EidosUiRecipe menu_recipe_townmap = {
-    "townmap", townmap_match, townmap_run, NULL, UI_RECIPE_MENU
+    "townmap", townmap_match, townmap_run, NULL, 0
 };
 
 /* ------------------------------------------------------------------ */

@@ -1,0 +1,33 @@
+---@class ShopWallet
+---@field balance fun():integer? Current campaign balance.
+---@field set fun(value:integer):boolean Replace balance synchronously. Must also allow refunds.
+
+---@class ShopOffer
+---@field item integer
+---@field count? integer Positive bundle size. Defaults to one.
+---@field price integer Total price for the bundle.
+---@field label? string Required by open and counter.
+
+---@class ShopCounter
+---@field prompt string
+---@field offers ShopOffer[]
+---@field wallet? ShopWallet
+---@field success string
+---@field funds string
+---@field failed string
+
+---@class ShopKit
+---@field items fun(item:integer):ShopWallet Pay with items from the Bag.
+---@field buy fun(offer:ShopOffer, wallet?:ShopWallet):boolean, string? Purchase one bundle without opening a menu.
+---@field open fun(prompt:string, offers:ShopOffer[], wallet?:ShopWallet):integer?, string? Return the selected index or the reason for failure.
+---@field counter fun(spec:ShopCounter):fun() Bind a shop with campaign dialogue.
+
+---@alias BuildShopKit fun(dialogue:table):ShopKit
+
+---@class ShopEconomy
+---@field money ShopWallet Native cash balance.
+---@field currency fun(state:table, key:string, limit?:integer):ShopWallet Campaign integer counter.
+---@field items fun(item:integer):ShopWallet Stack available for barter.
+---@field credit fun(wallet:ShopWallet, n:integer):boolean Reject overflow or a refused write.
+---@field transaction fun(wallet:ShopWallet, price:integer, deliver:fun():any):any, string? Reserve the price and refund a failed synchronous delivery.
+---@field exchange fun(wallet:ShopWallet, price:integer, destination:ShopWallet, n:integer):boolean, string? Buy n units of another currency.

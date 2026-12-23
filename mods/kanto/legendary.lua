@@ -1,4 +1,4 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors = require("actors")
 
 -- Earlier saves also set the flag after a knockout or escape. Only repair it

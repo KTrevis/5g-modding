@@ -7,6 +7,8 @@ import struct
 import subprocess
 import tempfile
 
+from lua_fixtures import kanto_mods
+
 ROOT = Path(__file__).resolve().parents[2]
 
 STEPS = """mash field A 35
@@ -155,9 +157,9 @@ end)
         script = root / "steps.txt"
         script.write_text(DEX_STEPS if dex else STEPS)
         cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
-               "--mod", mod, "--volume", "0", "--window", "--windowed", "--layout", "one",
+               "--mod", f"{kanto_mods(mod)};{ROOT / 'mods/ui-kit'};{ROOT / 'mods/quest-journal'}", "--volume", "0", "--window", "--windowed", "--layout", "one",
                "--frames", "3200", "--screenshot-dir", root]
-        env = dict(os.environ, EIDOS_UI_SCREEN_LOG="1", EIDOS_UI_SCRIPT=str(script), EIDOS_FAST_FORWARD="1")
+        env = dict(os.environ, EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1", EIDOS_UI_SCREEN_LOG="1", EIDOS_UI_SCRIPT=str(script), EIDOS_FAST_FORWARD="1")
         env.pop("EIDOS_DEBUG_WARP", None)
         with (output / "game.log").open("wb") as stream:
             result = subprocess.run(cmd, env=env, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=100)

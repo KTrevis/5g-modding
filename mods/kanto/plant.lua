@@ -1,4 +1,5 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Patrol = require("mods.actors.patrol")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 Q.map(509):onInteract(271, 115, function()
     Q.say("Power Plant - Maintenance notice: If a capsule starts humming, step back!")
@@ -15,6 +16,7 @@ pickup("plantElixir", 49, 21, 40, "an Elixir")
 pickup("plantRope", 23, 21, 78, "an Escape Rope")
 
 local fx = require("scene_fx")
+local onEnd = require("mods.scenario-kit.scene").onEnd
 
 -- The disguise leaves its tile for a short arc. Never move a collision
 -- object onto the player or let it block the way back after a knockout.
@@ -39,14 +41,16 @@ local function tumble(rect, x, y, angle)
 end
 
 local function reveal(actor, x, z, species)
-    local player = G.GetPlayer().position
+    local player = assert(G.GetPlayer().position, "missing player position")
     local dx, dz = player.x-x, player.z-z
     local dir = dx < 0 and 2 or dx > 0 and 3 or dz < 0 and 0 or 1
-    local focused = G.FocusCamera(x, z, 12)
     local removed, wild
-    G.PlaySound(1351)
-    fx.run(108, function(t, rect)
-        G.HoldDirections()
+    fx.shot({
+        frames=108, onEnd=onEnd, sound=1351,
+        focus={x=x, z=z, frames=12},
+        back={x=player.x, z=player.z, at=96},
+        cues={[34]=function() G.PlaySound(1710) end, [65]=function() G.PlayCry(species) end},
+    }, function(t, rect)
         if t == 14 then removed = actor:Despawn() end
         if t >= 14 and t < 57 and removed then
             local u = math.max(0, (t-34)/23)
@@ -56,12 +60,10 @@ local function reveal(actor, x, z, species)
             rect(px-5,py+2,10,3,0x191128,95)
             tumble(rect,px,py-15*hop,2*math.pi*u+jitter*.33)
         end
-        if t == 34 then G.PlaySound(1710) end
         if t == 55 and removed then
             local sprite = species == 100 and 4197 or 4198
-            wild = G.SpawnNPC {id="plantReveal", zone=511, sprite=sprite, x=x, z=z, dir=dir}
+            wild = Patrol.SpawnNPC {id="plantReveal", zone=511, sprite=sprite, x=x, z=z, dir=dir}
         end
-        if t == 65 then G.PlayCry(species) end
         if t >= 57 then
             local age = t-57
             rect(-256,0,896,216,0xfffadd,155-age*15)
@@ -72,9 +74,7 @@ local function reveal(actor, x, z, species)
                 fx.star(rect,192+math.cos(a)*r,101+math.sin(a)*r,2,0xffff8c,240-age*10)
             end
         end
-        if t == 96 and focused then G.FocusCamera(player.x,player.z,12) end
     end)
-    if focused then G.FollowPlayer() end
     return wild
 end
 
@@ -124,13 +124,16 @@ end
 
 local function blackout(actor)
     local target, player = actor:Inspect(), G.GetPlayer().position
-    local focused = G.FocusCamera(target.x, target.z, 18)
-    G.PlaySound(1710) -- Thunder Shock
-    fx.run(114, function(t, rect)
-        G.HoldDirections()
-        if t == 36 or t == 64 then G.PlaySound(1710) end
-        if t == 72 then G.PlayCry(145) end
-        if t == 96 and focused then G.FocusCamera(player.x, player.z, 18) end
+    fx.shot({
+        frames=114, onEnd=onEnd, sound=1710, -- Thunder Shock
+        focus={x=target.x, z=target.z, frames=18},
+        back=player and {x=player.x, z=player.z, at=96},
+        cues={
+            [36]=function() G.PlaySound(1710) end,
+            [64]=function() G.PlaySound(1710) end,
+            [72]=function() G.PlayCry(145) end,
+        },
+    }, function(t, rect)
         local power = math.min(1,t/16,(102-t)/34)
         rect(-256,0,896,216,0x030921,212*power)
         if t < 18 then return end
@@ -153,7 +156,6 @@ local function blackout(actor)
             end
         end
     end)
-    if focused then G.FollowPlayer() end
 end
 
 require("legendary") {

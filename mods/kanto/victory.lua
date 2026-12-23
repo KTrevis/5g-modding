@@ -1,10 +1,11 @@
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local s, actors = Q.data, require("actors")
 local fieldMoves = require("field_moves")
 
-Mod.On("route.change", function(e)
-    if e.zone == 751 or e.zone == 752 or e.zone == 753 then return end
+World.group({751, 752, 753}, function()
     s.victoryDrop = nil
     for i = 1, 4 do s["victoryPlate"..i] = nil end
 end)
@@ -14,15 +15,13 @@ local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
     local hole = not gateX
     local refresh
     if not hole then
+        local cross = World.passage({zone=zone, x=gateX, z=gateZ}, reverse[1], reverse[2], function()
+            Q.say("A narrow return passage leads around the barrier.")
+        end)
         refresh = actors.place {zone=zone, id=key.."Gate", x=gateX, z=gateZ, sprite=181, dir=1,
             when=function() return not s[key] end,
             talk=function()
-                local p = Q.player:position()
-                if p and (p.x-gateX)*reverse[1]+(p.z-gateZ)*reverse[2] == 1 then
-                    Q.say("A narrow return passage leads around the barrier.")
-                    G.Warp(zone,gateX-reverse[1],gateZ-reverse[2],p.dir or 1)
-                    return
-                end
+                if cross(Q.player:position()) then return end
                 Q.say(dropped and "The last plate is bare. Look for a shaft upstairs." or
                     "A cable runs from the barrier to a floor plate. Push a boulder onto it from the north.")
             end}
@@ -36,7 +35,7 @@ local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
             if not p or p.x ~= x or p.z ~= z-1 then return Q.say("The groove runs south. Push from the north.") end
             if not fieldMoves.strength(hole and "Use Strength to push the boulder down the shaft?" or
                 "Use Strength to slide the boulder onto the plate?") then return end
-            local ok, _, info = Q.walk(actor, {G.Move.down(1)}, 120)
+            local ok, _, info = Q.walk(actor, {Patrol.Move.down(1)}, 120)
             if not ok or info.z ~= z+1 then return end
             if hole and not actor:Despawn() then return end
             s[key] = true
@@ -50,13 +49,9 @@ stone(752,"victoryPlate2",8,20,8,14,{0,-1})
 stone(753,"victoryPlate3",10,9,15,10,{1,0})
 stone(753,"victoryDrop",22,13)
 stone(752,"victoryPlate4",22,15,24,20,{0,1},true)
-Q.map(753):onStep(function(e)
-    if e.x ~= 22 or e.z ~= 14 or Q.active() then return end
-    Q.run("victory-shaft",function()
-        Q.say("Loose gravel gives way under your feet!")
-        G.Warp(752,22,14,1)
-    end)
-end)
+local puzzle = require("mods.puzzle-kit.puzzle").bind(Q)
+puzzle.teleporter({name="victory-shaft", zone=753, x=22, z=14}, {zone=752, x=22, z=14, dir=1},
+    function() Q.say("Loose gravel gives way under your feet!") end)
 
 local fx = require("scene_fx")
 local function ignition(actor)
@@ -139,8 +134,8 @@ local function team(level,...)
 end
 local man, woman, belt, nerd = {30,50}, {31,49}, {46,51}, {73,52}
 local function trainer(i, zone, x, z, dir, range, kind, name, party, before, after)
-    placeTrainer {zone = zone, id = "victoryTrainer" .. i,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = zone, id = "victoryTrainer" .. i,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after}
 end

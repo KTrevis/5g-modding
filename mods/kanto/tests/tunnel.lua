@@ -38,7 +38,12 @@ Mod = {
         BadgeHas = function(i) assert(i == 0) return badge end,
         StartFieldMoveCutIn = function(slot) assert(slot == 1) return true end,
         GetParty = function() return party end,
-        SetCaveDarkness = function(value) dark = value return true end,
+        SetRadialLight = function(inner, outer, edge, ramp)
+            dark = outer > 0
+            assert(#ramp == (dark and 257 or 0))
+            if dark then assert(outer > inner and edge > 0) end
+            return true
+        end,
         PartyCount = function() return 1 end, ShowMessage = yes,
         Ask = function() asking = true return 43 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
@@ -59,10 +64,11 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("tunnel_fields")}
 require("tunnel")
 Q.register()

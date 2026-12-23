@@ -1,0 +1,23 @@
+---@alias Actors ActorPatrol
+
+---@class ActorPlacement
+---@field onEnter fun(zone:integer, callback:fun(zone:integer):boolean?) Retry while any placement is busy or blocked.
+---@field onTalk fun(npc:EidosQuestNPC, talk:function, when?:function, actor?:EidosNPC) Turn toward the player and restore the original pose after the conversation.
+---@field place fun(spec:table, fixed?:boolean):function Return the refresh callback. Pass true for objects that must not turn.
+
+---@class ActorRoute
+---@field actor? EidosNPC Required unless optional.
+---@field steps? EidosPatrolStep[] Start a finite route or omit to join a running one.
+---@field options? EidosPlayOptions
+---@field optional? boolean Ignore a missing, blocked or timed-out participant.
+
+---@class ActorEscort : ActorRoute
+---@field waypoints integer[][] Player tile pairs in order.
+---@field headStart? integer Number of ticks before the player starts.
+---@field timeout? integer Shared join timeout after the last waypoint.
+
+---@alias ActorForeground fun():boolean?, string?
+
+---@class ActorMovement
+---@field parallel fun(routes:ActorRoute[], during?:ActorForeground, timeout?:integer):boolean, string?, integer? Start NPC routes in one tick. Failure index zero identifies the foreground action.
+---@field escort fun(spec:ActorEscort):boolean, string?, integer? Walk a player alongside a new or existing route.

@@ -1,8 +1,11 @@
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Q = require("mods.scenario-kit.quest")
+local battles = require("battles")
 local state, player = Q.data, Q.player
 local items, actors = require("items"), require("actors")
 local route, city = Q.map(429), Q.map(434)
-local delivered = Q.completed("parcel")
+local P = require("mods.progression-kit.progression")
+local delivered = P.define("viridian.north", {{label="Deliver Oak's parcel", test=Q.completed("parcel")}})
 
 -- Route 1. Leave the sample available when the bag refuses it.
 local function sample()
@@ -44,12 +47,8 @@ local function sleepy()
     Q.say("You can't go through here! This is private property!")
 end
 
-local function gymLocked()
-    for badge = 0, 6 do
-        if G.BadgeHas(badge) ~= 1 then return true end
-    end
-    return false
-end
+local gymOpen = P.define("viridian.gym", P.badges(require("region").badgeNames, 7))
+local function gymLocked() return not gymOpen() end
 
 city:onInteract(56, 168, function()
     Q.say("The Gym's doors are locked...")
@@ -64,15 +63,13 @@ city:onStep(function(e)
     end
 end)
 
+local northExit = World.line(42, 161, 4, false, function() return not delivered() end)
 actors.onEnter(434, function()
-    if not G.SetTileBlocked(56, 168, gymLocked()) then return false end
-    for x = 42, 45 do
-        if not G.SetTileBlocked(x, 161, not delivered()) then return false end
-    end
+    return World.block(56, 168, gymLocked()) and northExit()
 end)
 
 actors.place {id = "sleepy", zone = 434, sprite = 69, x = 43, z = 165, dir = 1,
-    when = Q.notCompleted("parcel"), talk = sleepy}
+    when = function() return not delivered() end, talk = sleepy}
 actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 163, dir = 3,
     when = delivered, talk = function()
         Q.say("Ahh, I've had my coffee now and I feel great! Sure you can go through!")
@@ -83,7 +80,7 @@ actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 163, dir = 3,
         Q.say("I see you're using a Pokédex. When you catch a Pokémon, your Pokédex is automatically updated.")
         Q.say("Watch closely! I'll use one of my own Poké Balls.")
         -- Skin 6 shares Black's throw animation, without a partner or a Bag menu.
-        if not Q.catchTutorial(13, 5, 6) then
+        if not Q.wildBattle(13, 5, battles.lesson) then
             return Q.say("Looks like the Pokémon got away. Let's try again later!")
         end
         Q.say("Got it! If a Pokémon keeps breaking free, weaken it a little before you throw.")

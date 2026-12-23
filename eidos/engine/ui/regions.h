@@ -2,7 +2,6 @@
 #include "map_regions.h"
 
 const BwMapRegion *ui_region_registry(int *count);
-int ui_region_home(const BwMapRegion *maps, int count, int zone);
 const UiImage *ui_region_load(const BwMapRegion *region);
-const char *ui_region_here(int zone, int *x, int *y);
-const char *ui_region_near(int *x, int *y);
+const char *ui_region_here(const BwMapRegion *region, int zone, int *x, int *y, int *small);
+const char *ui_region_near(const BwMapRegion *region, int *x, int *y, int *small);

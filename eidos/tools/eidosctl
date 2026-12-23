@@ -326,6 +326,52 @@ def scenario(args):
     print(json.dumps({"ok": True, "result": True}))
 
 
+def lua_commands():
+    """Discover local commands without reading or running their source."""
+    commands = {p.stem: p for p in (HERE / "commands").glob("*.lua")}
+    for path in sorted((ROOT / "mods").glob("*/commands/*.lua")):
+        if not re.fullmatch("[a-z][a-z0-9_-]*", path.stem) or not path.is_file():
+            continue
+        # A collision must never prevent session management or other commands.
+        commands[path.stem] = None if path.stem in commands else path
+    return commands
+
+
+def stopped():
+    state = request("status")
+    return state if state["paused"] else None
+
+
+def debug_until(invoke, params):
+    if len(params) not in (3, 4) or not 1 <= int(params[1]) <= 1000000:
+        raise ValueError("debug until TICKS KIND [ID] (1..1000000 ticks)")
+    if params[2] not in invoke(["help"])["kinds"]:
+        raise ValueError("unknown event kind, see debug help")
+    if invoke(["scene"]).get("breakpoint"):
+        raise ValueError("breakpoint already armed, use debug clear first")
+    start = request("pause")
+    invoke(["break", *params[2:]])
+    try:
+        end = request("step", str(int(params[1])))
+        status = wait(stopped)
+        snapshot = invoke([])
+    except (OSError, RuntimeError, ValueError):
+        # The command deadline may have expired. Cancel remaining ticks.
+        try:
+            request("pause")
+            invoke(["clear"])
+        except (OSError, RuntimeError, ValueError):
+            pass
+        raise
+    hit = snapshot.get("hit")
+    if not hit:
+        invoke(["clear"])
+        snapshot.pop("breakpoint", None)
+    reason = "breakpoint" if hit else "tick_limit" if status["frame"] == end else "interrupted"
+    return dict(matched=bool(hit), reason=reason, advanced=status["frame"]-start,
+                frame=status["frame"], paused=True, snapshot=snapshot)
+
+
 def execute(args):
     cmd, p = args.command, args.params
     if cmd == "sessions":
@@ -355,9 +401,6 @@ def execute(args):
         if len(p) != 1 or not 1 <= int(p[0]) <= 1000000:
             raise ValueError("step expects 1..1000000 ticks")
         end = request(cmd, p[0])
-        def stopped():
-            state = request("status")
-            return state if state["paused"] else None
         status = wait(stopped)
         if status["frame"] != end or not status["paused"]:
             raise RuntimeError("step interrupted")
@@ -384,10 +427,18 @@ def execute(args):
         if cmd == "wait":
             return wait(lambda: lua(slot, "return " + p[0]))
         return lua(slot, Path(p[0]).read_text() if cmd == "run" else p[0])
-    path = HERE / "commands" / (cmd + ".lua")
-    if not re.fullmatch("[a-z][a-z0-9_-]*", cmd) or not path.is_file():
+    commands = lua_commands()
+    if cmd not in commands:
         raise ValueError("unknown command")
-    return lua(slot, "local args = " + lua_literal(p) + "\n" + path.read_text())
+    path = commands[cmd]
+    if path is None:
+        raise ValueError(f"duplicate Lua command: {cmd}")
+    source = path.read_text()
+    def invoke(params):
+        return lua(slot, "local args = " + lua_literal(params) + "\n" + source)
+    if cmd == "debug" and p[:1] == ["until"]:
+        return debug_until(invoke, p)
+    return invoke(p)
 
 
 if __name__ == "__main__":
@@ -399,7 +450,7 @@ if __name__ == "__main__":
     parser.add_argument("--visible", action="store_true", help="show window on start")
     parser.add_argument("command", help="sessions, start, stop, status, show, hide, pause, resume, step, "
                         "checkpoint, mods, logs, errors, events, eval, run, scenario, wait, " +
-                        ", ".join(sorted(p.stem for p in (HERE / "commands").glob("*.lua"))))
+                        ", ".join(sorted(lua_commands())))
     parser.add_argument("params", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     deadline = time.monotonic() + args.timeout

@@ -1,5 +1,5 @@
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 local items = require("items")
 local moves = require("field_moves")
@@ -15,8 +15,8 @@ local keeper, girl, beauty, biker = {30,50}, {31,49}, {84,65}, {62,72}
 local function trainer(route, index, kind, name, x, z, dir, range, party, before, after)
     local origin = routes[route]
     x, z = x + origin[2], z + origin[3]
-    placeTrainer {zone = origin[1], id = "beatRoute" .. route .. "Trainer" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = origin[1], id = "beatRoute" .. route .. "Trainer" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after}
 end

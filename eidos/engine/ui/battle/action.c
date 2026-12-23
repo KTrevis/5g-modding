@@ -3,7 +3,7 @@
  */
 
 #include "battle.h"
-#include "bw_safari.h"
+#include "battle_profile.h"
 
 extern u32 ov093_BTL_MAIN_GetOwnClientId(void *btlMain) __attribute__((weak));
 extern int bw_ui_battle_auto_move(void) __attribute__((weak));
@@ -96,40 +96,44 @@ void bt_chooser_corners(EidosUiCtx *c, const Bt *b)
     }
 }
 
-void bt_safari_prompt(char *buf, size_t size)
+void bt_command_prompt(char *buf, size_t size)
 {
-    const char *status = bw_safari.choice == SAFARI_BAIT ? "You threw some bait!" :
-        bw_safari.choice == SAFARI_ROCK ? "You threw a rock!" :
-        bw_safari.mood == SAFARI_BAIT ? "Eating the bait." :
-        bw_safari.mood == SAFARI_ROCK ? "Angry!" : "Watching carefully.";
-    snprintf(buf, size, "%s  Balls: %d", status, bw_safari.balls);
+    const BwBattleCommand *command = bw_scripted_command(bw_battle.active ? bw_battle.choice : bw_battle.reaction);
+    int status = bw_battle.mood >= 0 && bw_battle.mood <= 3 ? bw_battle.mood : 0;
+    const char *text = command && *command->message ? command->message : bw_battle_profile.status[status];
+    if (!*text) text = bw_battle_profile.status[0];
+    if (*bw_battle_profile.stock)
+        snprintf(buf, size, "%s  %s: %d", text, bw_battle_profile.stock, bw_battle.stock);
+    else
+        snprintf(buf, size, "%s", text);
 }
 
 /* The item leaves the trainer's projected hand and lands on the wild sprite. */
-static void safari_projectile(EidosUiCtx *c)
+static void command_projectile(EidosUiCtx *c)
 {
     int w = c->canvas->w, h = c->canvas->h;
-    int t = bw_safari.choice && bw_safari.ready && bw_safari.reacting ?
-            SAFARI_THROW_FRAMES + 1 - bw_safari.delay : 0;
-    int u = t - SAFARI_RELEASE_FRAME, duration = SAFARI_FLIGHT_FRAMES;
-    if (u >= 0 && u <= duration) {
-        /* Oran Berry and Hard Stone from the game's bag. */
-        const UiImage *item = ui_item_icon(bw_safari.choice == SAFARI_BAIT ? 155 : 238);
+    int t = bw_battle.choice && bw_battle.ready && bw_battle.reacting ?
+            bw_battle_profile.throwFrames + 1 - bw_battle.delay : 0;
+    int u = t - bw_battle_profile.releaseFrame, duration = bw_battle_profile.flightFrames;
+    if (t > 0 && duration > 0 && u >= 0 && u <= duration) {
+        const BwBattleCommand *command = bw_scripted_command(bw_battle.choice);
+        if (!command || !command->icon) return;
+        const UiImage *item = ui_item_icon(command->icon);
         EidosUiRect foe, trainer;
         int x = w/3, y = h/2;
         int tx = 7*w/10, ty = h/3;
-        if (u == 0) eidos_ui_sound(1382);
-        if (u == duration) eidos_ui_sound(bw_safari.choice == SAFARI_BAIT ? 1381 : 1380);
+        if (u == 0 && bw_battle_profile.release) eidos_ui_sound(bw_battle_profile.release);
+        if (u == duration && command->impact) eidos_ui_sound(command->impact);
         if (bt_mon_rect(c, 1, &foe)) {
             tx = foe.x + foe.w/2;
             ty = foe.y + foe.h/2;
         }
-        if (bt_mon_rect(c, SAFARI_TRAINER, &trainer)) {
+        if (bw_battle_profile.trainer && bt_mon_rect(c, BW_NEAR_TRAINER, &trainer)) {
             x = trainer.x + trainer.w;
             y = trainer.y + trainer.h/5;
         }
         int px = x + (tx-x)*u/duration;
-        int py = y + (ty-y)*u/duration - h*u*(duration-u)/(duration*duration);
+        int py = y + (ty-y)*u/duration - (int)((long long)h*u*(duration-u)/((long long)duration*duration));
         if (item) ui_image(c, px-item->w/2, py-item->h/2, item, 1);
     }
 }
@@ -160,8 +164,8 @@ static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     view->hide_2d = 1;
     bt_shell_layout(c, &b, &sh);
     bt_battle_begin(c, &sh, &l, UI_BATTLE_COMMANDS);
-    if (bw_safari.active) {
-        safari_projectile(c);
+    if (bw_battle.active) {
+        command_projectile(c);
     } else {
         bt_chooser_corners(c, &b);
     }
@@ -174,10 +178,11 @@ static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     names[2] = ui_tr("POK\xC3\x89MON");
     snprintf(run_label, sizeof(run_label), "%s", can_back ? ui_tr("BACK") : ui_tr("RUN"));
     names[3] = run_label;
-    if (bw_safari.active) {
-        names[0] = "SAFARI BALL";
-        names[1] = "BAIT";
-        names[2] = "ROCK";
+    if (bw_scripted_turn()) {
+        for (i = 0; i < 4; i++) {
+            const char *label = bw_battle_profile.commands[i].label;
+            if (*label) names[i] = label;
+        }
     }
     for (i = 0; i < 4; i++) {
         en[i] = b.in[0x25A + i] != 0;
@@ -230,16 +235,10 @@ static void action_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (eidos_ui_right_click() && can_back) {
         eidos_ui_press(BW_KEY_B, 2);
     }
-    if (bw_safari.active) {
-        bt_safari_prompt(prompt_buf, sizeof prompt_buf);
-    } else if (bw_encounter.ghost == 1) {
-        snprintf(prompt_buf, sizeof prompt_buf, "%s",
-            bw_encounter.reaction == 1 ? "Too scared to move!" :
-            bw_encounter.reaction == 2 ? "You cannot use items on a ghost!" :
-            bw_encounter.reaction == 3 ? "Your entire team is terrified!" : "The ghost blocks your way!");
-    } else bt_prompt_choosing(&b, prompt_buf, sizeof(prompt_buf));
-    bt_shell_draw(c, &b, &sh, prompt_buf, bw_safari.active || bw_encounter.ghost == 1);
+    if (bw_battle_profile.commandsEnabled) bt_command_prompt(prompt_buf, sizeof prompt_buf);
+    else bt_prompt_choosing(&b, prompt_buf, sizeof(prompt_buf));
+    bt_shell_draw(c, &b, &sh, prompt_buf, bw_battle_profile.commandsEnabled);
     bt_draw_hint_strip(c, 0, c->canvas->w, hints, can_back ? 2 : 1, keys);
 }
 
-const EidosUiRecipe bt_recipe_action = { "battle_action", action_match, action_run, NULL, UI_RECIPE_MENU };
+const EidosUiRecipe bt_recipe_action = { "battle_action", action_match, action_run, NULL, 0 };

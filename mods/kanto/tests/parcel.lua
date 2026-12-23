@@ -93,6 +93,7 @@ local function reload()
 end
 local function yes() return true end
 Mod = {
+    OnFishingSlot = function(fn) assert(type(fn) == "function") end,
     Session = state,
     DeferReload = function(value) deferred = value end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
@@ -181,7 +182,7 @@ Mod = {
         end,
         DespawnNPC = function(id)
             if id == 0 then assert(not state.metChen) oak = nil return true end
-            assert(id == 1 and ready and zone == 433 and not Mod.Quest().active())
+            assert(id == 1 and ready and zone == 433 and not require("mods.scenario-kit.quest").active())
             if busy then return false, "busy" end
             if not rival then return false, "stale" end
             return rival:Despawn()
@@ -262,7 +263,7 @@ Mod = {
         GetPlayer = function()
             if zone == 428 or zone == 429 then return {position = outside} end
             if zone == 439 then return {position = centerPos} end
-            return {position = Mod.Quest().active() == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
+            return {position = require("mods.scenario-kit.quest").active() == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
         end,
         ShowMessage = function(text)
             if text:find("Take these with you!", 1, true) then assert(not next(hiddenDevices)) end
@@ -291,15 +292,15 @@ Mod = {
             grants = grants + 1
             return true
         end,
-        SetRegions = function(regions) return Mod.Game.SetPokedexRegions({regions[1].dex}) end,
-        SetRegionVisits = function() return true end, SetPokedexRegions = function(keys)
+        SetPokedexRegions = function(keys)
             assert(#keys == 1 and keys[1] == "kanto")
             return true
         end,
         NationalDexSet = function() error("unexpected National Dex grant") end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(filter, interact, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(filter, interact, update)
     hidden, hooks["npc.talk"], tick = filter, {interact}, update
 end, {
     playerIdle = yes,
@@ -310,6 +311,8 @@ end, {
         return {x = a.x, z = a.z, dir = a.dir}
     end,
 })
+require("mods.kanto.tests.support.maps")(true)
+dofile("mods/kanto/tests/support/tables.lua")
 dofile("mods/kanto/main.lua")
 
 -- A first-wave Q1 save lacks the second-wave fields. Completing scenes
@@ -362,7 +365,7 @@ local function advance(untilDone)
         if untilDone() then return end
         for _ = 1, speed do emit("frame") end
     end
-    error("Scene stalled: " .. tostring(Mod.Quest().active()))
+    error("Scene stalled: " .. tostring(require("mods.scenario-kit.quest").active()))
 end
 
 local function finish()
@@ -421,7 +424,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     finishReward("Charmander")
     assert(partyMenu == 1)
     assert(state.starterChoice1g == 2)
-    assert(Mod.Quest().status("parcel") == "LOCKED" and #Mod.Quest().journal() == 3)
+    assert(require("mods.scenario-kit.quest").status("parcel") == "LOCKED" and #require("mods.scenario-kit.quest").journal() == 3)
     for i = first, #messages do assert(not messages[i]:lower():find("parcel")) end
     -- A save from before the starter unlocked the native party menu.
     partyMenu, partyCount, shoes = 0, 1, 0
@@ -454,7 +457,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(not hidden({zone = 439, object_id = 1}))
     assert(labMusic == 2111)
     assert(state.blueBattleCompleted and exits == run and not rival)
-    local visit = Mod.Quest().journal()[4]
+    local visit = require("mods.scenario-kit.quest").journal()[4]
     assert(visit.status == "AVAILABLE")
     assert(not (visit.title .. visit.description .. visit.objectives[1].text):lower():find("parcel"))
     assert(heals == run and healSounds == run and oak.x == 7 and oak.z == 3 and oak.dir == 1)
@@ -554,7 +557,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     hiddenDevices = {}
     entries[433]()
     assert(hiddenDevices[7] and hiddenDevices[8])
-    local entry = Mod.Quest().journal()[4]
+    local entry = require("mods.scenario-kit.quest").journal()[4]
     assert(entry.status == "REWARDED" and entry.objectives[1].current == 1)
     assert(entry.turnInZone == 433 and entry.turnInNpc == 0 and not entry.reward.national and entry.reward.title == "Kanto Pokédex")
     enter(439)
@@ -607,7 +610,7 @@ for _ = 1, 120 do
 end
 finishReward(627)
 assert(bag[627] == 1 and not emit("menu.open"))
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 local blue = Q.map(433):npc(1)
 local _, unavailable = blue:position()
 assert(unavailable == "unavailable")

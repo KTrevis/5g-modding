@@ -1,23 +1,24 @@
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
 local partnerReward = require("partner_reward")
-local watch = require("trainer_sight")
-local Q, G = Mod.Quest(), Mod.Game
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local Shop = require("mods.shop-kit.shop")(Q)
 local state, player = Q.data, Q.player
-local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
+local actors, items = require("actors"), require("items")
 local rocket = require("rocket")
 local CITY, DOJO = 473, 476
 
 -- The Silph guard moves earlier, when Fuji returns. The other guards stay
 -- until Giovanni leaves. Close the door cells as well as their approaches.
-local function occupied() return not state.beatSilphBoss end
-local function free() return state.beatSilphBoss end
+local P = require("mods.progression-kit.progression")
+local free = P.define("saffron.city", {P.flag(state, "beatSilphBoss", "Defeat Giovanni at Silph Co.")})
+local function occupied() return not free() end
 local function citizen(id, x, z, sprite, dir, text, when)
     actors.place {zone = CITY, id = id, x = x, z = z, sprite = sprite, dir = dir,
         when = when, talk = function() Q.say(text) end}
 end
-actors.onEnter(CITY, function()
-    return G.SetTileBlocked(48, 12, occupied()) and G.SetTileBlocked(17, 26, occupied())
-        and G.SetTileBlocked(38, 26, occupied())
-end)
+actors.onEnter(CITY, World.barrier({{48,12}, {17,26}, {38,26}}, occupied))
 citizen("saffron-gym", 48, 13, rocket.male[1], 1,
     "No challengers today. Our boss is still at Silph Co.", occupied)
 citizen("saffron-copycat", 17, 27, rocket.female[1], 1,
@@ -50,7 +51,7 @@ local function karate(index, x, z, dir, range, name, party, before, after)
             local info = actor:Inspect()
             if not info then return end
             Q.say(name .. ": " .. before)
-            if not fight(dojo:npc(info.object), name, 51, party, {id = flag}) then return end
+            if not Trainer.fight(dojo:npc(info.object), name, 51, party, {id = flag}) then return end
             state[flag] = true
             if index == 0 then
                 for i = 1, 4 do state["beatDojo" .. i] = true end
@@ -64,13 +65,13 @@ local function karate(index, x, z, dir, range, name, party, before, after)
     end
     actors.place {zone = DOJO, id = flag, sprite = 46, x = x, z = z, dir = dir, talk = challenge}
     if index ~= 0 then
-        watch(dojo, flag, x, z, dir, range, challenge, function() return state.beatKarateMaster end)
+        Trainer.watch(dojo, flag, x, z, dir, range, challenge, function() return state.beatKarateMaster end)
         return
     end
     dojo:onStep(function(e)
         if state[flag] or Q.active() then return end
         if not (e.x == x and e.z == z + 1 or e.z == z and math.abs(e.x - x) == 1) then return end
-        local actor = G.GetNPC(flag)
+        local actor = Patrol.GetNPC(flag)
         if actor then Q.run(flag, function()
             local facing = e.x == x and dir or (e.x < x and 2 or 3)
             if actor:ApproachPlayer(1, facing) then challenge(actor) end
@@ -114,13 +115,13 @@ partner(7, 107, "Hitmonchan")
 
 -- Extra toy counter at the Pokémon Center, separate from both native shops.
 actors.place {zone = 492, id = "saffron-toys", sprite = 77, x = 5, z = 15, dir = 3,
-    talk = function()
-        local index, why = Q.shop("Would you like a Poké Doll for 1,000?",
-            {{item = items.pokeDoll, label = "Poké Doll", price = 1000}})
-        if index then Q.say("Here's your Poké Doll. Copycat collects these!")
-        elseif why == "funds" then Q.say("You need 1,000 to buy a doll.")
-        elseif why ~= "cancelled" then Q.say("No room? Here's your money back.") end
-    end}
+    talk = Shop.counter {
+        prompt = "Would you like a Poké Doll for 1,000?",
+        offers = {{item = items.pokeDoll, label = "Poké Doll", price = 1000}},
+        success = "Here's your Poké Doll. Copycat collects these!",
+        funds = "You need 1,000 to buy a doll.",
+        failed = "No room? Here's your money back.",
+    }}
 
 local function resident(zone, id, x, z, sprite, text)
     actors.place {zone = zone, id = id, x = x, z = z, sprite = sprite, dir = 1,
@@ -148,10 +149,9 @@ actors.onTalk(room:npc(0), function()
         return
     end
     if Q.ask("Copycat: A Poké Doll! Will you trade it for my TM31?") ~= 1 then return end
-    if not player:handOverItem(items.pokeDoll) then return end
-    if not player:receiveItem(items.tm31) then
-        assert(player:receiveItem(items.pokeDoll), "Could not return doll")
-        Q.say("Here's your doll back. Make room for the TM first!")
+    local ok, why = Shop.buy({item=items.tm31, price=1}, Shop.items(items.pokeDoll))
+    if not ok then
+        if why == "inventory" then Q.say("Here's your doll back. Make room for the TM first!") end
         return
     end
     state.gotTM31 = true

@@ -14,7 +14,7 @@ python3 -m unittest maps.tests.test_music
 ```
 
 - Members 0–2 contain Smeargle, the thought bubbles and the easel. Members 4–6 contain the reel symbols and picture fragments. Members 8–10, 13–16 and 20–24 supply the cabinet, backgrounds, glass and counters.
-- Overlay 77 contains two sets of three 21-entry reel strips at offsets `0x54ec` and `0x55e8`. The importer reads the tables only. The game runs [Lua rules](../../mods/kanto/slot_rules.lua).
+- Overlay 77 contains two sets of three 21-entry reel strips at offsets `0x54ec` and `0x55e8`. The importer reads the tables only. [Casino Kit](../../mods/casino-kit/README.md) applies the [reel rules](../../mods/casino-kit/rules.lua) to these strips.
 - The generated indexed pixel rows use a shared 256-color palette. Three Lua modules keep each file under the Eidos 64 KiB limit. A tilde marks transparent pixels.
 - The importer copies 15 sequences from `data/sound/gs_sound_data.sdat` without changing their events. It retains only the instruments and samples they use across three banks. Effects use IDs 2094–2101 and 2105–2109. ID 2104 stays reserved for the Poké Flute.
 - The machine plays `SEQ_GS_GAME` (1069 → 2102) during regular play and `SEQ_GS_GAMEATARI` (1162 → 2103) during bonuses. Leaving restores the previous field track. Music and effects use 90% and 88% of their original volumes to leave headroom.

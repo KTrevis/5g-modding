@@ -63,31 +63,23 @@ A table belongs to the mod that declares it. Two mods can each have a
 table called `caps`, and each one reads its own. A mod cannot read another
 mod's table.
 
-## Pokémon Center checkpoints
+## Lua tables
 
-A region using the native Pokémon Center interior and nurse recovery script
-can register a table with `"tables": ["pokemon_centers centers.txt"]`.
-Each positive key is an interior zone. Its value is the exterior zone for
-the escape location. Both zone IDs must be in 1..32767. Register only
-interiors with the native counter at (7, 12). An explicit key 0 selects a
-fallback interior for saves without a recognized mod checkpoint.
-Omit that key to preserve the original game's recovery destinations.
+`Mod.ReadTable(name)` returns a copy of the calling mod’s explicit rows.
+It omits defaults and resolves duplicates as in the original file. A missing
+table or a table with more than 8192 rows returns `nil`. Read it at load
+time or from a callback.
 
-To use a home instead of a registered Center, set key 0 to its interior,
-key -1 to the exterior and keys -2 and -3 to the arrival tile X and Z
-(positive coordinates). The game restores the field without launching
-either native recovery script. The mod must heal the party on arrival.
-The home is not a Center and visiting it never updates a checkpoint.
+`Mod.ExportTable(name, rows)` publishes an immutable integer lookup for
+native hooks. Call it once per name during initialization. Keys and values
+are signed 32-bit integers. Each name is 1..31 bytes. Each mod can export
+32 tables of at most 8192 entries each. The native
+`bw_mod_table_export(name, key, &value)` function returns 1 for an explicit
+match and 0 otherwise. For each key, the last loaded provider wins. An
+unsuccessful reload keeps the previous snapshot. Unloading removes it.
+An export never changes a source file or another mod’s private table.
 
-    0 = 430
-    -1 = 428
-    -2 = 10
-    -3 = 6
-    439 = 434
-    463 = 458
-
-On entry the field saves the interior zone with bit 15 set in the native
-checkpoint field. The next blackout restores that location and runs the
-nurse script. No healing interaction is needed to register a visit. Later
-loaded tables take precedence for the same key. The table's default value
-does not register unlisted maps. Keep the mod enabled when using its saves.
+[Adventure](../../mods/adventure/README.md) compiles checkpoint destinations,
+recovery modes, rod registrations and shortcut pairs in the campaign’s VM.
+[Kanto](../../mods/kanto/field_services.lua) uses its own table names. It
+keeps the existing tagged checkpoint IDs, item IDs and save layout.

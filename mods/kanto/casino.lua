@@ -1,4 +1,6 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Economy = require("mods.shop-kit.economy")
+local wallet = require("wallet")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors = require("actors")
 local room = Q.map(584)
 
@@ -26,16 +28,16 @@ end
 local function cashier()
     if not caseReady() then return end
     if not state.casinoWelcome then
+        if not Economy.credit(wallet, 10) then return end
         state.casinoWelcome = true
-        state.casinoCoins = (state.casinoCoins or 0) + 10
         Q.say("Your first ten coins are on the house! Exchange your winnings next door.")
     end
-    local choice = Q.choose("You have " .. state.casinoCoins .. " coins. Buy more?",
+    local choice = Q.choose("You have " .. wallet.balance() .. " coins. Buy more?",
         {"50 coins - 1,000", "500 coins - 10,000", "No thanks"})
     if choice == 1 or choice == 2 then
         local n = choice == 1 and 50 or 500
         if Q.ask("Buy " .. n .. " coins for " .. n*20 .. "?") ~= 1 then return end
-        Q.say(slots.buy(n) and "You now have " .. state.casinoCoins .. " coins." or "Not enough money.")
+        Q.say(slots.buy(n) and "You now have " .. wallet.balance() .. " coins." or "Not enough money.")
     end
 end
 actors.place {zone=584,id="casino-clerk",sprite=80,x=4,z=4,dir=1,talk=cashier}
@@ -58,7 +60,7 @@ local prizes = {
 }
 local function exchange()
     if not caseReady() then return end
-    local balance = state.casinoCoins or 0
+    local balance = wallet.balance()
     local labels = {}
     for i,p in ipairs(prizes) do labels[i] = p[1] .. " - " .. p[2] end
     local index = Q.choose("Prize Exchange   /   " .. balance .. " coins",labels)
@@ -67,19 +69,18 @@ local function exchange()
     if balance < cost then Q.say("You need " .. (cost-balance) .. " more coins.") return end
     if not level and Q.player:hasItem(id) then Q.say("You already have that TM.") return end
     if Q.ask("Trade " .. cost .. " coins for " .. name .. "?") ~= 1 then return end
-    local destination
-    if level then
-        destination = G.GivePokemon(id,level)
-        if not destination then Q.say("Make room in your party or PC first.") return end
-    elseif not Q.player:receiveItem(id) then
-        Q.say("Make room in your Bag first.")
+    local destination = Economy.transaction(wallet, cost, function()
+        if level then return G.GivePokemon(id, level) end
+        return Q.player:receiveItem(id)
+    end)
+    if not destination then
+        Q.say(level and "Make room in your party or PC first." or "Make room in your Bag first.")
         return
     end
-    state.casinoCoins = balance-cost
     if level then partnerReward(id,name,level)
     else Q.reward(id,name,"Prize Exchange",items.keyItemJingle) end
     Q.say((destination=="box" and name .. " went to your PC! " or "Enjoy your prize! ") ..
-        state.casinoCoins .. " coins left.")
+        wallet.balance() .. " coins left.")
 end
 actors.place {zone=585,id="prize-clerk",sprite=77,x=6,z=4,dir=1,talk=exchange}
 for x=3,9 do Q.map(585):onInteract(x,5,exchange) end

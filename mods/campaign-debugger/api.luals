@@ -1,0 +1,10 @@
+---@class CampaignInspector
+---@field command fun(args:string[], pause:fun(), frame:fun():integer):any
+---@field register fun(zone:integer, map:table)
+---@field event fun(kind:string, id:string, detail?:string, source?:string)
+---@field tick fun()
+---@field stopped fun():boolean
+---@alias CreateInspector fun(scheduler:table):CampaignInspector
+---@alias CampaignSample fun(tick:integer, scene?:string)
+---@alias CampaignChanges fun(args:string[], tick:integer, scene?:string):table
+---@alias BuildCampaignChanges fun():CampaignSample, CampaignChanges

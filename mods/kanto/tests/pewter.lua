@@ -3,7 +3,7 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, bag, state = {}, {}, {}, {}
 local zone, saved, actors, pos, collision = 440, "", {}, {}, {}
 local battle, outcome, whiteouts, badge, awards, rejectBadge = nil, 0, 0, 0, 0, false
-local tick, interact
+local tick, interact, held
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -47,6 +47,7 @@ local function spawn(spec)
     return actor
 end
 Mod = {
+    OnFishingSlot = function(fn) assert(type(fn) == "function") end,
     Session = state, DeferReload = function() end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
     On = function(name, fn)
@@ -57,12 +58,11 @@ Mod = {
         SetCustomFly = yes, TakeFlyRequest = function() end,
         Move = {left = move(-1,0), right = move(1,0), up = move(0,-1), down = move(0,1),
             sequence = function(steps) return steps end},
-        Zone = function() return zone end, FieldReady = yes, SetRegions = function(regions) return Mod.Game.SetPokedexRegions({regions[1].dex}) end,
-        SetRegionVisits = function() return true end, SetPokedexRegions = yes,
-        GetRegion = function() return "kanto" end,
+        Zone = function() return zone end, FieldReady = yes, SetPokedexRegions = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = {x = pos.x, z = pos.z}} end,
         HoldDirections = function(dir)
+            held = dir == nil
             if dir == 0 then pos.z = pos.z - 1 elseif dir == 1 then pos.z = pos.z + 1
             elseif dir == 2 then pos.x = pos.x - 1 elseif dir == 3 then pos.x = pos.x + 1 end
         end,
@@ -109,7 +109,8 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     playerIdle = yes,
@@ -120,6 +121,8 @@ end, {
         if pos.x > 5 and pos.x <= 10 then return pos.x - 5 end
     end,
 })
+require("mods.kanto.tests.support.maps")(true)
+dofile("mods/kanto/tests/support/tables.lua")
 dofile("mods/kanto/main.lua")
 local function finish()
     for _ = 1, 150 do
@@ -128,7 +131,7 @@ local function finish()
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
         end
-        if not Mod.Quest().active() then return end
+        if not require("mods.scenario-kit.quest").active() then return end
     end
     error("Scene stalled")
 end
@@ -148,9 +151,12 @@ local function talk(id)
     assert(interact({zone = zone, object_id = id}))
     finish()
 end
-local function step(x, z)
+local function step(x, z, expectHold)
+    held = false
     pos = {x = x, z = z}
     emit("player.step", {zone = zone, x = x, z = z})
+    -- The next movement is sampled before finish() runs the first scene tick.
+    if expectHold ~= nil then assert(held == expectHold) end
     finish()
 end
 
@@ -168,19 +174,19 @@ for _, flag in ipairs({"forestBall", "forestPotion", "forestAntidote"}) do
 end
 assert(pickups[4] == "Poké Ball" and pickups[17] == "Potion" and pickups[18] == "Antidote")
 assert(bag[4] == 1 and bag[17] == 1 and bag[18] == 1)
-step(43,57)
+step(43,57,false)
 assert(not starts["Scout2"])
 outcome = 1
-step(44,57)
+step(44,57,true)
 assert(whiteouts == 1 and not state.kenon_bug_catcher_1)
 outcome = 0
-step(45,57)
-step(46,57)
+step(45,57,true)
+step(46,57,false)
 assert(starts["Scout2"] == 2 and state.kenon_bug_catcher_1)
-step(44,41)
-step(10,34)
+step(44,41,true)
+step(10,34,false)
 assert(state.kenon_bug_catcher_2 and not state.kenon_bug_catcher_3)
-step(11,34)
+step(11,34,true)
 reload()
 assert(state.kenon_bug_catcher_3 and not actors.forestBall and not actors.forestPotion and not actors.forestAntidote)
 talk(actors.kenon_bug_catcher_3.object)
@@ -195,8 +201,8 @@ for z = 46, 47 do
 end
 enter(446)
 outcome = 1
-step(7,23)
-step(7,22)
+step(7,23,false)
+step(7,22,true)
 assert(starts["Jr. Trainer"] == 1 and not state.beatPewterTrainer)
 talk(0)
 assert(not state.beatBrock and badge == 0 and whiteouts == 3)

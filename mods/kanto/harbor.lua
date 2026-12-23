@@ -1,4 +1,5 @@
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
+local Shop = require("mods.shop-kit.shop")(Q)
 local state, player = Q.data, Q.player
 local actors, items = require("actors"), require("items")
 
@@ -52,10 +53,9 @@ local function shop()
     elseif not player:hasItem(items.bikeVoucher) then
         Q.say("We're saving this Bicycle for the winner of the Vermilion Fan Club race.")
     elseif Q.ask("Trade your Bike Voucher for this Bicycle?") == 1 then
-        if not player:handOverItem(items.bikeVoucher) then return end
-        if not player:receiveItem(items.bicycle) then
-            assert(player:receiveItem(items.bikeVoucher), "Unable to return the Bike Voucher")
-            Q.say("Here's your voucher back. Make room in your Bag first.")
+        local ok, why = Shop.buy({item=items.bicycle, price=1}, Shop.items(items.bikeVoucher))
+        if not ok then
+            if why == "inventory" then Q.say("Here's your voucher back. Make room in your Bag first.") end
             return
         end
         state.gotBicycle = true

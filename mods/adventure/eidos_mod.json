@@ -1,0 +1,10 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "adventure",
+  "name": "Adventure",
+  "version": "1.0.0",
+  "api": 7,
+  "order": -100,
+  "luaImports": {"shop-kit": "1.0.0", "scenario-kit": "1.0.0"},
+  "library": "lua"
+}

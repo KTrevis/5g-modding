@@ -129,4 +129,4 @@ static void choice_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     bt_draw_hint_strip(c, 0, c->canvas->w, hints, 2, keys);
 }
 
-const EidosUiRecipe bt_recipe_choice = { "battle_choice", choice_match, choice_run, NULL, UI_RECIPE_MENU };
+const EidosUiRecipe bt_recipe_choice = { "battle_choice", choice_match, choice_run, NULL, 0 };

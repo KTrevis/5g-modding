@@ -4,6 +4,26 @@
 #include <string.h>
 #include "../stubs/ov/patch_ov021_field_camera.c"
 
+static int settings[4], applied_pitch;
+int bw_mod_table_overlay(const char *name, int key, int fallback)
+{
+    return !strcmp(name, "field_camera") && key > 0 && key < 4 && settings[key]
+        ? settings[key] : fallback;
+}
+
+static int custom_door;
+int bw_mod_table_export(const char *name, int key, int *out)
+{
+    if (!custom_door || strcmp(name, "door_travel")) return 0;
+    if (custom_door == -2) {
+        *out = key >= 640 ? 0 : key <= 256 ? 1536 : (640 - key) * 4;
+        return 1;
+    }
+    if (key != 384) return 0;
+    *out = custom_door;
+    return 1;
+}
+
 static OrbitCamera camera;
 static int player, spectator;
 static int trace[3], position[3];
@@ -31,7 +51,7 @@ void FIELD_CAMERA_PullTargetFromTrace(struct FieldCamera *c)
 }
 void eidos_lua_camera_target(struct FieldCamera *c, int *target) { (void)c; (void)target; }
 void FIELD_CAMERA_SolveTargetMode(struct FieldCamera *c) { (void)c; }
-void FIELD_CAMERA_ApplyToG3d(struct FieldCamera *c) { (void)c; }
+void FIELD_CAMERA_ApplyToG3d(struct FieldCamera *c) { applied_pitch = ((OrbitCamera *)c)->pitch; }
 unsigned short FX_Atan2Idx(int x, int z) { (void)x; (void)z; return 0; }
 
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "line %d: %s\n", __LINE__, #expr); return 1; } } while (0)
@@ -159,13 +179,64 @@ static int stairs(void)
     return 0;
 }
 
+static int camera_profile(void)
+{
+    struct FieldCamera *c = (struct FieldCamera *)&camera;
+    memset(&camera, 0, sizeof camera);
+    camera.trace = trace;
+    trace[0] = 8 * 4096;
+    trace[2] = 0;
+    camera.areaCount = camera.areasEnabled = 1;
+    camera.areas[0].kind = 0x544c4954;
+    camera.pitch = 8000;
+    settings[2] = 16;
+    FIELD_CAMERA_UpdateTargetMode(c, 0);
+    CHECK(applied_pitch == 8000);
+    settings[3] = 12000;
+    FIELD_CAMERA_UpdateTargetMode(c, 0);
+    CHECK(applied_pitch == 10000 && camera.pitch == 8000);
+    settings[2] = -1;
+    FIELD_CAMERA_UpdateTargetMode(c, 0);
+    CHECK(applied_pitch == 8000);
+    settings[2] = 16;
+    settings[3] = 20000;
+    FIELD_CAMERA_UpdateTargetMode(c, 0);
+    CHECK(applied_pitch == 8000);
+    camera.areas[0].kind = 0x5442524f;
+    trace[0] = 20 * 65536;
+    for (int i = 0; i <= 1; i++) {
+        settings[1] = i * 121;
+        CHECK(eidos_orbit_keys(&camera, 0x10) == 0x10);
+        FIELD_CAMERA_UpdateTargetMode(c, 0);
+        CHECK(!camera.yaw && !eidos_orbit_facing(&player));
+    }
+    settings[1] = 3;
+    eidos_orbit_keys(&camera, 0x10);
+    for (int i = 3; i > 0; --i) {
+        CHECK(eidos_orbit_facing(&player) == i);
+        FIELD_CAMERA_UpdateTargetMode(c, 0);
+    }
+    CHECK(!eidos_orbit_facing(&player));
+    memset(settings, 0, sizeof settings);
+    return 0;
+}
+
 int main(void)
 {
-    if (stairs())
+    custom_door = 511;
+    CHECK(door_travel(384) == 511 && door_travel(385) == 0);
+    custom_door = -1;
+    CHECK(door_travel(384) == 0);
+    custom_door = 5000;
+    CHECK(door_travel(384) == 0);
+    custom_door = 0;
+    if (camera_profile() || stairs())
         return 1;
+    custom_door = -2;
     for (int axis = 1; axis <= 2; ++axis)
         if (sliding_panel(axis) || sliding_panel(-axis))
             return 1;
+    settings[1] = 8;
     for (int lane = 20; lane <= 23; ++lane)
         if (lap(lane, 1) || lap(lane, -1))
             return 1;
