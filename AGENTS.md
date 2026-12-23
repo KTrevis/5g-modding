@@ -22,7 +22,7 @@
 
 # Eidos tests
 
-- Keep automated tests and captures in the background. For direct binary launches, export `EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1` before launch. Only show a window when the user requests it. Include this rule in delegated tasks.
+- Use `./play-test` for automated tests and captures. Use `./play-test --mods "$mods"` for custom mod paths or `./eidosctl start` for a controlled session. Reserve `./play` for interactive play. For direct binary launches, export `EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1` before launch. Only show a window when the user requests it. Include this rule in delegated tasks.
 - Run all in-game tests and captures in single-screen mode (`--window --layout one`). Include this rule in delegated tasks.
 - Use dual-screen mode only when the user explicitly requests it.
 

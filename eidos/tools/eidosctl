@@ -145,7 +145,6 @@ def start(args):
     env = os.environ.copy()
     if args.visible:
         env.pop("EIDOS_WINDOW_HIDDEN", None)
-        env["EIDOS_WINDOW_VISIBLE"] = "1"
     else:
         env["EIDOS_WINDOW_HIDDEN"] = "1"
     if not env.get("SAVE"):
