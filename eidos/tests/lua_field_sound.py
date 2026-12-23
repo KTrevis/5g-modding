@@ -24,7 +24,7 @@ end)
     env = dict(os.environ, GAME=str(args.game.resolve()), SAVE=str(args.save.resolve()),
                EIDOS_NO_AUDIO="1", EIDOS_AUDIO_WAV=str(wav), EIDOS_FAST_FORWARD="max")
     repo = Path(__file__).resolve().parents[2]
-    result = subprocess.run(["sh", "eidos/tools/play-mods.sh", mod, "--frames", "980"],
+    result = subprocess.run(["./play-test", "--mods", mod, "--frames", "980"],
                             cwd=repo, env=env, capture_output=True, text=True, timeout=90)
     if result.returncode or "field-ready" not in result.stdout:
         raise RuntimeError(result.stdout[-1000:] + result.stderr[-1000:])

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Run independently of the player's session, on a disposable save.
+set -eu
+cd "$(dirname "$0")"
+export EIDOS_WINDOW_HIDDEN=1
+if [ -z "${SAVE:-}" ]; then
+    common=$(git rev-parse --path-format=absolute --git-common-dir)
+    export SAVE="$(dirname "$common")/eidos/build-play/profile/saves/pokeblack.sav"
+fi
+case "${1:-}" in
+    --mods) shift; : "${1:?expected mod paths}"; exec ./eidos/tools/play-mods.sh "$@" ;;
+    --dev) exec ./play "$@" ;;
+    *) exec ./play --no-dev "$@" ;;
+esac
