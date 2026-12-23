@@ -12,6 +12,25 @@ The same window can change text depending on the progress. Conversely, a tile wi
 
 The [captures of objects and strength](../build-atlas/audit/objets/objets-force.mp4)s use demo copies with HM04, badge and strength. Each extract begins with a test placement. The three puzzles and several different collection variants are filmed at normal speed.
 
+## Départs des PNJ dans Kanto
+
+[actors.leave](../mods/kanto/actors.lua) attend la fin de la marche avant de retirer le PNJ. Les trajets vers le bord de l’écran tiennent compte de la perspective. Par exemple, le guide d’Argenta longe la clôture puis remonte au nord avant de reprendre son poste. Pour un escalier ou un téléporteur, le personnage rejoint la dernière case accessible et disparaît pendant un fondu noir ou blanc. Un trajet interrompu déclenche un fondu noir de secours.
+
+[Montage des départs](../build-atlas/kanto-audit/sorties/sorties.mp4) · [Test des transitions](../mods/kanto/tests/actors.lua)
+
+Les captures Eidos utilisent un écran, des copies de sauvegarde et un Mewtwo niveau 100. Le test place le joueur près du PNJ et lance la scène Lua. Les combats se déroulent dans le moteur. Les conversations de reprise pour la clé et les adieux à Jadielle s’enchaînent automatiquement.
+
+| Zone | Enregistrements complets |
+| --- | --- |
+| [Route 22](route-22.md) | [Premier duel](../build-atlas/kanto-audit/sorties/route22.mp4) · [Dernier duel](../build-atlas/kanto-audit/sorties/route22-final.mp4) |
+| [Argenta](pewter.md) | [Guide](../build-atlas/kanto-audit/sorties/argenta.mp4) |
+| [Azuria](cerulean.md) | [Blue](../build-atlas/kanto-audit/sorties/azuria-blue.mp4) · [Voleur de la CT28](../build-atlas/kanto-audit/sorties/azuria-vol.mp4) |
+| [Océane](ss-anne.md) | [Blue](../build-atlas/kanto-audit/sorties/oceane.mp4) |
+| [Repaire Rocket](hideout.md) | [Affiche du casino](../build-atlas/kanto-audit/sorties/casino.mp4) · [Clé](../build-atlas/kanto-audit/sorties/cle.mp4) · [Giovanni](../build-atlas/kanto-audit/sorties/repaire.mp4) |
+| [Tour Pokémon](tower-fuji.md) | [Blue](../build-atlas/kanto-audit/sorties/tour-blue.mp4) · [Sbire 1](../build-atlas/kanto-audit/sorties/tour-1.mp4) · [Sbire 2](../build-atlas/kanto-audit/sorties/tour-2.mp4) · [Sbire 3](../build-atlas/kanto-audit/sorties/tour-3.mp4) |
+| [Sylphe](silph.md) | [Blue](../build-atlas/kanto-audit/sorties/sylphe-blue.mp4) · [Deux sbires et Giovanni](../build-atlas/kanto-audit/sorties/sylphe.mp4) |
+| [Arène de Jadielle](viridian-gym.md) | [Giovanni](../build-atlas/kanto-audit/sorties/jadielle.mp4) |
+
 ## Movements of characters
 
 - [Kenon](../kenon/docs/lua-people.md) records a list of characters in [kenon_npcs.lua](../mods/kanto/kenon_npcs.lua). The [loading](../mods/kanto/editor_actors.lua) connects trainers to the duels system and residents to the management of dialogues. The characters whose presence depends on a quest remain in their scripts.

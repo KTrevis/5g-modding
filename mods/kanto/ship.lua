@@ -70,8 +70,7 @@ local function challenge(actor)
     state.beatShipRival = true
     Q.say(name .. ": All right, you win. The captain's up those stairs. He knows Cut, but he's looking a little green.")
     Q.say(name .. ": I'm getting back on dry land before they cast off!")
-    Q.walk(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(7)})
-    actor:Despawn()
+    actors.leave(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(12)})
 end
 actors.place {id = "ship-rival", zone = UPPER, x = 33, z = 5, sprite = 202, dir = 1,
     when = function() return not state.beatShipRival end, talk = challenge}

@@ -61,3 +61,35 @@ for _, sprite in ipairs({108, 110, 123, 181, 196, 206, 4240}) do
     assert(turns == 0)
 end
 print("Direct talks: four directions, native and spawned NPCs, scripted turns, movement, despawn and scenery OK")
+
+-- A blocked route or a visible transfer must hide the actor before releasing it.
+local overlay, releases
+Mod.Game.FieldOverlay = function(data) overlay = data end
+local function checkExit(walked, transition, color)
+    overlay, releases = "", 0
+    Q.walk = function(a, _, timeout)
+        assert(a == actor and timeout > 240)
+        return walked
+    end
+    function actor:Despawn()
+        if color then
+            local rgb, alpha = string.unpack(">I3B", overlay, 9)
+            assert(rgb == color and alpha == 255)
+        else
+            assert(overlay == "")
+        end
+        releases = releases + 1
+        return true
+    end
+    local scene = coroutine.create(function() assert(actors.leave(actor, {}, transition)) end)
+    repeat
+        local ok, err = coroutine.resume(scene)
+        assert(ok, err)
+    until coroutine.status(scene) == "dead"
+    assert(overlay == "" and releases == 1)
+end
+checkExit(true)
+checkExit(false, nil, 0)
+checkExit(true, "stairs", 0)
+checkExit(true, "warp", 0xffffff)
+print("Off-screen exits, blocked paths, stairs and teleporters OK")

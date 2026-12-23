@@ -102,8 +102,7 @@ local function challengeRival(actor)
     state.beatCeruleanRival = true
     Q.say(name .. ": Guess I spent too long looking at Bill's collection. His cottage is past the bridge, up on the cape.")
     Q.say(name .. ": I'm heading south. Next time, I'll be ready for you!")
-    Q.walk(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(7)})
-    actor:Despawn()
+    actors.leave(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(10)})
 end
 actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 202, dir = 1,
     when = function() return not state.beatCeruleanRival end, talk = challengeRival}
@@ -144,7 +143,10 @@ local function challengeThief(actor)
     state.gotTM28 = true
     Q.reward(items.tm28, "TM28", "Dig", items.keyItemJingle)
     Q.say("Rocket: I'm out of here!")
-    actor:Despawn()
+    local p = player:position()
+    local path = p.x == 179 and p.z == 69 and {M.down(1), M.right(3), M.down(9)}
+        or {M.right(3), M.down(10)}
+    actors.leave(actor, path)
 end
 actors.place {id = "cerulean-thief", zone = 458, x = 178, z = 69, sprite = rocket.male[1], dir = 2,
     when = function() return not state.gotTM28 end, talk = challengeThief}

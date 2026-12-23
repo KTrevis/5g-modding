@@ -26,6 +26,14 @@ local function spawn(spec)
     function actor:Face(dir) self.dir = dir return true end
     actors[spec.id] = actor
     actor.SightDistance, actor.ApproachPlayer = yes, yes
+    function actor:Play(steps)
+        for _, step in ipairs(steps) do
+            self.x, self.z = self.x + step[1], self.z + step[2]
+        end
+        assert(self.x == 7 and self.z == 14)
+        self.state = "done"
+        return true
+    end
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
@@ -47,6 +55,10 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        Move = {
+            right = function(n) return {n,0} end, left = function(n) return {-n,0} end,
+            down = function(n) return {0,n} end, sequence = function(s) return s end,
+        },
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
         GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,

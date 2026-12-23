@@ -29,6 +29,15 @@ local function spawn(spec)
     actors[spec.id] = actor
     function actor:Despawn() actors[spec.id] = nil return true end
     actor.SightDistance, actor.ApproachPlayer = yes, yes
+    function actor:Play(steps)
+        for _, step in ipairs(steps) do
+            self.x, self.z = self.x + step[1], self.z + step[2]
+        end
+        local target = {hideoutRocket1 = 14, hideoutRocket10 = 18, beatHideoutBoss = 20}
+        assert(self.z == target[spec.id])
+        self.state = "done"
+        return true
+    end
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     return actor
@@ -46,6 +55,10 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
+        Move = {
+            right = function(n) return {n,0} end, left = function(n) return {-n,0} end,
+            down = function(n) return {0,n} end, sequence = function(s) return s end,
+        },
         Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, ShowReward = yes, HoldDirections = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,

@@ -38,7 +38,7 @@ local function spawn(spec)
                 if self.z >= 15 then assert(self.x >= 13 and self.x <= 15) end
             end
         end
-        assert(self.z == 17)
+        assert(self.x == 13 and self.z == 18)
         self.state = "done"
         return true
     end
