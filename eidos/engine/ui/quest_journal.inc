@@ -116,16 +116,16 @@ static void journal_run(EidosUiCtx *c, const EidosUiFrame *in, const char *title
     JournalRow rows[8];
     int counts[2];
     journal_rows(counts, NULL, 0, 0);
-    int max_height = 70 + 40 * clampi(counts[0] > counts[1] ? counts[0] : counts[1], 4, 8);
+    int max_height = 70 + 40 * ui_clamp(counts[0] > counts[1] ? counts[0] : counts[1], 4, 8);
     if (w > 500) { x += (w - 500) / 2; w = 500; }
     if (h > max_height) { y += (h - max_height) / 2; h = max_height; }
-    int top = y + 60, body = h - 65, left = clampi(w * 36 / 100, 110, 180);
+    int top = y + 60, body = h - 65, left = ui_clamp(w * 36 / 100, 110, 180);
     int pitch = body < 160 ? 32 : 40;
-    int visible = clampi(body / pitch, 1, 8);
+    int visible = ui_clamp(body / pitch, 1, 8);
     u32 k = eidos_ui_keys_pressed();
     eidos_ui_take_keys(BW_KEY_GAME);
-    int hint = hint_bar(c, ch - ui_bar_h(c), cw, keys, 4);
-    if (hint == 0 || right_click(in) || (k & (BW_KEY_B | BW_KEY_X | BW_KEY_Y))) {
+    int hint = field_hint_bar(c, ch - ui_bar_h(c), cw, keys, 4);
+    if (hint == 0 || field_right_click(in) || (k & (BW_KEY_B | BW_KEY_X | BW_KEY_Y))) {
         journal_open = 0;
         return;
     }
@@ -169,8 +169,8 @@ static void journal_run(EidosUiCtx *c, const EidosUiFrame *in, const char *title
     int old = journal_index;
     int move = (k & BW_KEY_DOWN ? 1 : k & BW_KEY_UP ? -1 : 0)
         - eidos_ui_wheel((EidosUiRect){x, top, left, body});
-    journal_index = (clampi(old, 0, count - 1) + count + move % count) % count;
-    int first = clampi(journal_index - visible / 2, 0, count > visible ? count - visible : 0);
+    journal_index = (ui_clamp(old, 0, count - 1) + count + move % count) % count;
+    int first = ui_clamp(journal_index - visible / 2, 0, count > visible ? count - visible : 0);
     journal_rows(counts, rows, first, visible);
     for (int i = 0; i < visible && first + i < count; i++) {
         EidosUiRect box = {x + 6, top + i * pitch, left - 8, pitch - 3};
@@ -221,7 +221,7 @@ static void journal_run(EidosUiCtx *c, const EidosUiFrame *in, const char *title
         if (style == 'I') {
             text.y += 6;
             int item = atoi(block);
-            const UiImage *icon = item ? ui_item_icon((u16)item) : pokedex_icon();
+            const UiImage *icon = item ? ui_item_icon((u16)item) : field_pokedex_icon();
             if (icon && dw >= 115) {
                 ui_image(&text.c, dx, text.y, icon, 1);
                 text.x += 40;
@@ -238,8 +238,8 @@ static void journal_run(EidosUiCtx *c, const EidosUiFrame *in, const char *title
     }
     int height = text.y + journal_scroll - top;
     if (height > detail.h && detail.h > 0) {
-        journal_scroll = clampi(journal_scroll + scroll, 0, height - detail.h);
-        int thumb = clampi(detail.h * detail.h / height, 5, detail.h);
+        journal_scroll = ui_clamp(journal_scroll + scroll, 0, height - detail.h);
+        int thumb = ui_clamp(detail.h * detail.h / height, 5, detail.h);
         int offset = journal_scroll * (detail.h - thumb) / (height - detail.h);
         ui_fill(c, x + w - 6, top, 2, detail.h, UI_EDGE, 255);
         ui_fill(c, x + w - 6, top + offset, 2, thumb, UI_CYAN, 255);

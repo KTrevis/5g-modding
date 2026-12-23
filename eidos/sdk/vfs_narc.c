@@ -700,6 +700,8 @@ typedef struct MemLines {
     BwMsgLines lines;
 } MemLines;
 
+/* (set and cleared on the game's thread, walked by a merge on the job
+ * thread too: every use holds bw_shared_lock) */
 static MemLines *g_lines;
 static u32 g_lines_count, g_lines_cap;
 
@@ -743,6 +745,7 @@ int bw_vfs_lines_set(const char *root, const char *rel, u32 bank, const BwMsgLin
         copy_lines(&made, lines, count) != 0) {
         return -1;
     }
+    bw_shared_lock();
     for (k = 0; k < g_lines_count; k++) {
         if (g_lines[k].bank == bank && strcmp(g_lines[k].root, root) == 0 && strcmp(g_lines[k].rel, rel) == 0) {
             m = &g_lines[k];
@@ -756,6 +759,7 @@ int bw_vfs_lines_set(const char *root, const char *rel, u32 bank, const BwMsgLin
             MemLines *grown = (MemLines *)realloc(g_lines, cap * sizeof(*grown));
 
             if (grown == NULL) {
+                bw_shared_unlock();
                 bw_msg_lines_free(&made);
                 return -1;
             }
@@ -768,6 +772,7 @@ int bw_vfs_lines_set(const char *root, const char *rel, u32 bank, const BwMsgLin
         if (m->root == NULL || m->rel == NULL) {
             free(m->root);
             free(m->rel);
+            bw_shared_unlock();
             bw_msg_lines_free(&made);
             return -1;
         }
@@ -775,6 +780,7 @@ int bw_vfs_lines_set(const char *root, const char *rel, u32 bank, const BwMsgLin
         g_lines_count++;
     }
     m->lines = made;
+    bw_shared_unlock();
     bw_vfs_flush_path(rel);
     return 0;
 }
@@ -783,6 +789,7 @@ void bw_vfs_lines_clear(void)
 {
     u32 k;
 
+    bw_shared_lock();
     for (k = 0; k < g_lines_count; k++) {
         bw_vfs_flush_path(g_lines[k].rel);
         free(g_lines[k].root);
@@ -792,6 +799,7 @@ void bw_vfs_lines_clear(void)
     free(g_lines);
     g_lines = NULL;
     g_lines_count = g_lines_cap = 0;
+    bw_shared_unlock();
 }
 
 static int collect_one(void *ctx, const char *name)
@@ -935,19 +943,20 @@ static int collect(const char *rel, int layer, Collect *c)
                 return -1;
             }
         }
-        bw_shared_unlock();
         /* the lines the port made for the mod, after its line files */
         for (k = 0; (int)i > layer && k < g_lines_count; k++) {
             if (strcmp(g_lines[k].rel, rel) != 0 || strcmp(g_lines[k].root, root) != 0) {
                 continue;
             }
             if (add_entry(&c->msg, &c->msg_count, &c->msg_cap, g_lines[k].bank, i * 2u, NULL) != 0) {
+                bw_shared_unlock();
                 free_collect(c);
                 return -1;
             }
             c->msg[c->msg_count - 1].lang = 2;
             c->msg[c->msg_count - 1].lines = &g_lines[k].lines;
         }
+        bw_shared_unlock();
     }
     /* The port's own layer (root ""), over every mod: what the port puts
      * in for a moment, the title of a mod's text input (sdk/mod_v6.c). */
@@ -965,7 +974,6 @@ static int collect(const char *rel, int layer, Collect *c)
                 return -1;
             }
         }
-        bw_shared_unlock();
         /* the port's own made lines (root ""), after every mod's: the lines
          * no mod wrote for what the mods add (sdk/text_from.c) */
         for (k = 0; k < g_lines_count; k++) {
@@ -973,12 +981,14 @@ static int collect(const char *rel, int layer, Collect *c)
                 continue;
             }
             if (add_entry(&c->msg, &c->msg_count, &c->msg_cap, g_lines[k].bank, n * 2u, NULL) != 0) {
+                bw_shared_unlock();
                 free_collect(c);
                 return -1;
             }
             c->msg[c->msg_count - 1].lang = 2;
             c->msg[c->msg_count - 1].lines = &g_lines[k].lines;
         }
+        bw_shared_unlock();
     }
     /* The line files go in load order per bank, a mod's `<bank>.<lang>.msg`
      * after its `<bank>.msg` (the merge applies them in this order; a

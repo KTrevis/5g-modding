@@ -68,4 +68,6 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *request, char *bytes);
 enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT, LUA_TILE_INTERACT };
 /* A NULL payload queries the number of interested mods. */
 int bw_lua_event(u32 kind, BwEvent *event);
+/* A private battle event belongs to the mod that registered its table. */
+int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns);
 int bw_lua_script(u32 vm, BwScriptCommand *cmd);

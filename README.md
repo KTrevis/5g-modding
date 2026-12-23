@@ -34,8 +34,15 @@ Keep ROMs, extracted data, saves, local tools and build directories out of Git.
 
 ## Source history
 
-Eidos history is retained in Git. The Aletheia sources were imported from
-the locally available revision `1e6de9cc409368e8d263aa623411f0e3fd37126a`.
+The current upstream baselines are
+[Project-Holon/eidos at 9a6364ebb](https://github.com/Project-Holon/eidos/commit/9a6364ebb90fc5f6f0681d077da28e2807ad47b2)
+and its pinned dependency
+[Project-Holon/aletheia at c020493bea](https://github.com/Project-Holon/aletheia/commit/c020493bea2ef3659bd181583a186bfb600e4a7d).
+Each directory also contains local changes. For the next update, use these
+upstream revisions as the bases for three-way merges of the respective
+directories. Update the local Aletheia tree ID in
+[eidos/cmake/aletheia_pin.cmake](eidos/cmake/aletheia_pin.cmake) after merging.
+
 Both projects retain their own licenses in [eidos/LICENSE](eidos/LICENSE)
 and [aletheia/LICENSE](aletheia/LICENSE).
 

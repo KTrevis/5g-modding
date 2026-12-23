@@ -189,7 +189,7 @@ function(eidos_overlays name)
     endif()
     # src/game: read the boot's units as their cut copies (cmake/boot.cmake).
     set(_ovl_cut_arg)
-    if(EIDOS_SOURCE_TREE STREQUAL "game" AND EIDOS_GAME_CUT_LIST)
+    if(EIDOS_GAME_CUT_LIST)
         set(_ovl_cut_arg --cut-list ${EIDOS_GAME_CUT_LIST})
     endif()
     # sdk/ decides some names with `#if EIDOS_HEAP_MATCHED`.
@@ -258,7 +258,7 @@ function(eidos_overlays name)
         set(copy ${dir}/src/${rel})
         get_filename_component(src_dir "${src}" DIRECTORY)
         # Port patches can use the layout headers of the configured game tree.
-        if(rel MATCHES "^port/patch_" AND EIDOS_SOURCE_TREE STREQUAL "game")
+        if(rel MATCHES "^port/patch_")
             list(APPEND src_dir "${A_ROOT}/src/game")
         endif()
         # A src/game unit's copy has its asm bodies cut (docs/game-tree.md).
