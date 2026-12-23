@@ -1677,7 +1677,7 @@ impl Plan {
                 || left > stride - w.width
                 || match w.kind {
                     StairsNorth | StairsSouth => w.width != 2,
-                    Exit => false,
+                    Door | Exit => false,
                     _ => w.width != 1,
                 }
             {
@@ -2556,7 +2556,7 @@ fn run() -> Result<()> {
                             .warps
                             .iter()
                             .filter(|w| w.kind == events::Kind::Door)
-                            .map(|w| (w.to[0], w.at[0], w.at[1]))
+                            .map(|w| (w.to[0], w.at[0] + w.width / 2, w.at[1]))
                             .collect(),
                     })
                     .collect::<Vec<_>>();
@@ -3267,7 +3267,7 @@ mod tests {
             &[496, 524, 714, 527, 530, 533, 716, 620],
             &[473, 712, 518, 575, 536, 538, 539, 542, 543, 620],
             &[521, 642, 641, 640, 440],
-            &[440, 793, 442, 794],
+            &[440, 442],
             &[795, 473, 796, 495],
             &[545, 650, 828, 804, 726],
             &[726, 728, 729, 730, 731, 732, 739, 772],
@@ -3666,8 +3666,8 @@ mod tests {
             }
         }
         // Both approaches are reachable from the spawn (checked by validate).
-        assert_eq!(forest.warps[0].at, [33, 74]);
-        assert_eq!(forest.warps[1].at, [10, 21]);
+        assert_eq!(forest.warps[0].at, [33, 76]);
+        assert_eq!(forest.warps[1].at, [9, 21]);
         assert_eq!(forest.rows[41][44].terrain(), TallGrass);
         assert!(!flags[41 * 64 + 44]);
     }
