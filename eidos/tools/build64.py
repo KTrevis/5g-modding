@@ -73,7 +73,7 @@ def patch_mismatches(text):
     return bad
 
 
-def run_module_build(args):
+def run_module_build(args, *, on_line=None):
     """The module's build, its output shown as it comes and read for
     patch_mismatches() afterwards: one found fails the build."""
     print("+ " + " ".join(args), flush=True)
@@ -82,6 +82,8 @@ def run_module_build(args):
     seen = []
     for line in p.stdout:
         sys.stdout.write(line)
+        if on_line:
+            on_line(line)
         seen.append(line)
     if p.wait() != 0:
         raise subprocess.CalledProcessError(p.returncode, args)
