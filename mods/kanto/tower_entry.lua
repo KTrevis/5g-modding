@@ -36,8 +36,7 @@ local function leave(actor, east)
     -- Clear the player's tile before following the aisle above the graves.
     local path = east and {M.down(2), M.right(3), M.down(1)}
         or {M.right(1), M.down(2), M.right(2), M.down(1)}
-    Q.walk(actor, path, 240)
-    actor:Despawn()
+    actors.leave(actor, path, "stairs")
 end
 
 local function challenge(actor)

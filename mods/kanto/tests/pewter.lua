@@ -31,9 +31,14 @@ local function spawn(spec)
     actors[spec.id] = actor
     function actor:Play(steps)
         for _, step in ipairs(steps) do self.x, self.z = self.x + step[1], self.z + step[2] end
-        assert(self.x == 38 and self.z == 44)
+        assert(self.x == 38 and self.z == 44 or self.x == 28 and self.z == 34)
+        self.state = "done"
+        return true
     end
-    function actor:Teleport(x, z) self.x, self.z = x, z end
+    function actor:Teleport(x, z)
+        assert(self.x == 28 and self.z == 34)
+        self.x, self.z = x, z
+    end
     function actor:Face(dir) self.dir = dir end
     actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end

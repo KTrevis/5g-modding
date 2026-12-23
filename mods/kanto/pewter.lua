@@ -104,8 +104,11 @@ local function guide()
     if actor then actor:Face(2) end
     Q.say("If you have the right stuff, go take on Brock!")
     if actor then
-        actor:Teleport(60, 45)
-        actor:Face(1)
+        -- Pass behind the player along the south side of the Gym.
+        actors.leave(actor, {move.down(1), move.left(10), move.up(11)}, nil, function(guide)
+            guide:Teleport(60, 45)
+            guide:Face(1)
+        end)
     end
 end
 actors.place {id = "pewter-guide", zone = 443, x = 60, z = 45,

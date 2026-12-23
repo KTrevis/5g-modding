@@ -2,6 +2,7 @@ local watch = require("trainer_sight")
 local rocket = require("rocket")
 local Q, G = Mod.Quest(), Mod.Game
 local state, actors = Q.data, require("actors")
+local M = G.Move
 local fight, items = require("pewter_npcs"), require("items")
 local casino, b1, b2, b3, b4 = 584, 586, 587, 588, 589
 
@@ -117,7 +118,10 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         if state[flag] then
             if n == 10 then
                 Q.say("Wait. Where's my lift key? I must have dropped it!")
-                if actor:Despawn() then state.liftKeyDropped = true key() end
+                local a, p = actor:Inspect(), Q.player:position()
+                local path = p.x == 13 and p.z == a.z and {M.down(18 - a.z)}
+                    or {M.right(1), M.down(18 - a.z)}
+                if actors.leave(actor, path) then state.liftKeyDropped = true key() end
             else Q.say(after) end
             return
         end
@@ -136,8 +140,17 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         end
         state[flag] = true
         Q.say(after)
-        if n == 1 then actor:Despawn()
-        elseif n == 13 then actor:Despawn() scope()
+        if n == 1 then
+            local p = Q.player:position()
+            local path = p.x == 10 and p.z == 4 and {M.down(1), M.right(4), M.down(9)}
+                or {M.right(4), M.down(10)}
+            actors.leave(actor, path)
+        elseif n == 13 then
+            local p = Q.player:position()
+            local path = p.x == 20 and p.z == 11 and {M.down(1), M.left(2), M.down(8)}
+                or {M.left(2), M.down(9)}
+            actors.leave(actor, path)
+            scope()
         elseif (n == 11 or n == 12) and not sealed() then
             lockA()
             lockB()
