@@ -23,3 +23,9 @@ Run the Lua tests from the repository root with Lua 5.4 or newer.
 for test in mods/kanto/tests/*.lua; do lua "$test" || break; done
 python3 -m unittest discover -s maps
 ```
+
+## Better Shinies
+
+[Better Shinies](better-shinies/README.md) customizes 233 shiny palettes across Kanto and Johto.
+The [offline editor](better-shinies/README.md#complete-offline-comparison) can preview additional species. The included WebAssembly
+module loads automatically with `./play`.
