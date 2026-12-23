@@ -15,7 +15,7 @@
     {"model": 5, "at": [20.0, 31.25], "bounds": [18, 30, 5, 3]}
   ],
   "warps": [
-    {"at": [15, 38], "kind": "exit", "to": [623, 1]},
+    {"at": [14, 38], "width": 3, "kind": "exit", "to": [623, 1]},
     {"at": [19, 32], "kind": "door", "to": [684, 0]}
   ],
   "north": 682,
@@ -59,8 +59,8 @@
     ["grass", "grass", "grass", "grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "grass", "grass", "grass", "grass", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "tall_grass", "tall_grass", "tall_grass", "tall_grass", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "path", "path", "path", "path", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
-    ["forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass", "fence", "blocked", "blocked", "blocked", "path", "blocked", "blocked", "blocked", "blocked", "fence", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "blocked", "blocked", "blocked", "path", "blocked", "blocked", "blocked", "blocked", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass", "fence", "blocked", "blocked", "path", "path", "path", "blocked", "blocked", "blocked", "fence", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "blocked", "blocked", "path", "path", "path", "blocked", "blocked", "blocked", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "forest_tree", "grass", "grass", "tree", "grass"],
