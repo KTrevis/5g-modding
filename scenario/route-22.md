@@ -3,13 +3,13 @@
 ## Fittings
 
 - [Viridian City](../maps/plans/viridian.json), zone 434, keeps its origin (32,160). The four tiles in X 0–1, Z 16–17 extend the driveway westward.
-- [Route 22](../maps/plans/route-22.json), zone 748, block 1470, origin (0,160). The trees channel the two running lines. The road turns north before the basin. Gate 0 in (8.10) leads to exit 0 of the post.
+- [Route 22](../maps/plans/route-22.json), zone 748, block 1470, origin (0,160). The FireRed layout (atlas bounds 64,2992–1008,3504) is compressed horizontally into one block. Walk south around the trees, then north through the grass. Follow the upper path west past the pond and enter the fenced yard from the south. The lower path returns east. Warp 0 at (6,11) connects the [HeartGold gate](models/hgss/README.md#route-22) to exit 0 of the post.
 - [Post](../maps/plans/route-22-gate.json), zone 749, block 1471. Exit south (8.14). Passage north 1 in 8.3 to [Route 23](../maps/plans/route-23.json), zone 750, passage 0 in (16.91). Return to (8.4).
 - Original plans. The models and textures belong to the project catalogue. The characters take over the codes used at Silph and Saffron City stations. Blue uses sprite 202 and class 103. The guard uses sprite 72.
 
 ## Triggers
 
-In [route22.lua](../mods/kanto/route22.lua), the rival approached X 25, Z local 16 or 17 (1976 or 177 in the matrix) and left by the other line to Viridian City after the first duel and to the post post after the second.
+In [route22.lua](../mods/kanto/route22.lua), Blue approaches at X 25, local Z 16 or 17 (176 or 177 in the matrix). After the first duel he passes the player on the other lane and rounds the trees at local Z 22. After the second duel he heads west.
 
 - After delivery of the parcel, before Brock, the victory lays `beatRoute22Early`. The player can ignore this detour. The possible donation of Poké Balls to the laboratory is part of [laboratory](route-22-early.md) and is not part of this scene.
 - By `beatGiovanniGym`, the second duel takes precedence, even if the first one has been ignored. The victory poses `beatRoute22Final`. Remove the TM later does not reset anything.
