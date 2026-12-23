@@ -77,12 +77,16 @@ class PlayTest(unittest.TestCase):
         self.game.write_text(self.game.read_text() +
                              'echo "${EIDOS_WINDOW_HIDDEN-unset} ${SDL_MAC_BACKGROUND_APP-unset}" > visibility\n')
         self.env["GAME"] = str(self.game)
-        for key in ("CODEX_THREAD_ID", "T3CODE_THREAD_ID", "CLAUDECODE", "EIDOS_UI_SCRIPT",
+        for key in ("TERM_PROGRAM", "CODEX_THREAD_ID", "T3CODE_THREAD_ID", "CLAUDECODE", "EIDOS_UI_SCRIPT",
                     "EIDOS_WINDOW_VISIBLE", "EIDOS_WINDOW_HIDDEN", "SDL_MAC_BACKGROUND_APP"):
             self.env.pop(key, None)
         clean = self.env.copy()
+        shared = {"T3CODE_THREAD_ID": "test", "TERM_PROGRAM": "t3code"}
         for overrides, expected in [
             ({}, "unset unset"),
+            (shared, "unset unset"),
+            (shared | {"CODEX_THREAD_ID": "test"}, "1 1"),
+            (shared | {"EIDOS_UI_SCRIPT": "capture"}, "1 1"),
             ({"EIDOS_UI_SCRIPT": "capture"}, "1 1"),
             ({"CODEX_THREAD_ID": "test"}, "1 1"),
             ({"T3CODE_THREAD_ID": "test"}, "1 1"),

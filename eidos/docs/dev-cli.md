@@ -25,7 +25,8 @@ Only the optional local scenario runner needs a `lua` executable (5.4 or newer).
 
 `./play` starts a visible development session by default. `./play --dev` remains
 an alias. Both `./play` and `eidos/tools/play-mods.sh` hide the window for
-`EIDOS_UI_SCRIPT`, Codex, T3 Code and Claude Code runs. Set
+`EIDOS_UI_SCRIPT`, Codex, T3 Code and Claude Code agent runs.
+Manual launches in the T3 Code shared terminal stay visible. Set
 `EIDOS_WINDOW_VISIBLE=1` to watch one of these runs. An explicit
 `EIDOS_WINDOW_HIDDEN` still takes precedence in these launchers.
 Use `./play --no-dev` to play privately. Running the game binary
