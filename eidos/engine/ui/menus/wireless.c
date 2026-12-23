@@ -167,5 +167,5 @@ static void wireless_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_wireless = {
-    "wireless", wireless_match, wireless_run, wireless_reset, UI_RECIPE_MENU
+    "wireless", wireless_match, wireless_run, wireless_reset, 0
 };

@@ -1,4 +1,3 @@
-#include "bw_safari.h"
 /*
  * sdk/mod_loader.c -- the loader: the mod's library, the host table, the
  * handlers it binds, the overrides it installs and the way back down
@@ -319,10 +318,11 @@ typedef struct BwModLoaderSlot {
     void        *fn;         /* the hook the mod installed */
 } BwModLoaderSlot;
 
-#include "map_regions.h"
+#include "mod_domains.h"
 typedef struct BwModLoaderMod {
-    int region_count;
-    BwMapRegion regions[BW_REGION_MAX];
+    BwRegionService regions;
+    BwFieldService field;
+    BwPresentationService presentation;
     int           loaded;      /* the slot holds a mod with code */
     u32           slot;        /* the slot's number */
     char          name[BW_MOD_LOADER_NAME_MAX];
@@ -330,12 +330,6 @@ typedef struct BwModLoaderMod {
     char          path[BW_MOD_LOADER_PATH_MAX];
     char          lua_path[BW_MOD_LOADER_PATH_MAX];
     u64           lua_generation;
-    char         *journal;
-    int           dark_zone_plus_one;
-    int           fly_zone_plus_one, fly_slot_plus_one;
-    int           flow_zone_plus_one, flow[5];
-    u32           choice_ticket;
-    int           choice_result;
     char          root[BW_MOD_LOADER_PATH_MAX];   /* the mod's folder (v6: its memory layer) */
     void         *manifest;   /* the manifest record (the loader keeps it) */
     void         *library;     /* the handle: HMODULE or a dlopen handle */
@@ -442,48 +436,24 @@ static int loader_run(int slot, void *state, BwEvent *event);
         return loader_run(n, state, event);                            \
     }
 
-BW_MOD_LOADER_SLOT(0)
-BW_MOD_LOADER_SLOT(1)
-BW_MOD_LOADER_SLOT(2)
-BW_MOD_LOADER_SLOT(3)
-BW_MOD_LOADER_SLOT(4)
-BW_MOD_LOADER_SLOT(5)
-BW_MOD_LOADER_SLOT(6)
-BW_MOD_LOADER_SLOT(7)
-BW_MOD_LOADER_SLOT(8)
-BW_MOD_LOADER_SLOT(9)
-BW_MOD_LOADER_SLOT(10)
-BW_MOD_LOADER_SLOT(11)
-BW_MOD_LOADER_SLOT(12)
-BW_MOD_LOADER_SLOT(13)
-BW_MOD_LOADER_SLOT(14)
-BW_MOD_LOADER_SLOT(15)
+#define BW_EACH_SLOT(F) \
+    F(0)  F(1)  F(2)  F(3)  F(4)  F(5)  F(6)  F(7)  \
+    F(8)  F(9)  F(10) F(11) F(12) F(13) F(14) F(15) \
+    F(16) F(17) F(18) F(19) F(20) F(21) F(22) F(23) \
+    F(24) F(25) F(26) F(27) F(28) F(29) F(30) F(31)
+BW_EACH_SLOT(BW_MOD_LOADER_SLOT)
 
-/* The registration call of each slot. */
-static int (*const g_on_table[BW_MOD_LOADER_MAX])(u32, BwEventHandler) = {
-    loader_on_0,  loader_on_1,  loader_on_2,  loader_on_3,
-    loader_on_4,  loader_on_5,  loader_on_6,  loader_on_7,
-    loader_on_8,  loader_on_9,  loader_on_10, loader_on_11,
-    loader_on_12, loader_on_13, loader_on_14, loader_on_15
-};
-
-/* The script registration call of each slot. */
-static int (*const g_script_table[BW_MOD_LOADER_MAX])(u32, u16, BwScriptHandler) = {
-    loader_script_0,  loader_script_1,  loader_script_2,  loader_script_3,
-    loader_script_4,  loader_script_5,  loader_script_6,  loader_script_7,
-    loader_script_8,  loader_script_9,  loader_script_10, loader_script_11,
-    loader_script_12, loader_script_13, loader_script_14, loader_script_15
-};
-
-/* The entry the dispatch holds for each slot. */
-static int (*const g_handler_table[BW_MOD_LOADER_MAX])(void *, BwEvent *) = {
-    loader_handler_0,  loader_handler_1,  loader_handler_2,
-    loader_handler_3,  loader_handler_4,  loader_handler_5,
-    loader_handler_6,  loader_handler_7,  loader_handler_8,
-    loader_handler_9,  loader_handler_10, loader_handler_11,
-    loader_handler_12, loader_handler_13, loader_handler_14,
-    loader_handler_15
-};
+#define ON_SLOT(n) loader_on_##n,
+#define SCRIPT_SLOT(n) loader_script_##n,
+#define HANDLER_SLOT(n) loader_handler_##n,
+static int (*const g_on_table[])(u32, BwEventHandler) = { BW_EACH_SLOT(ON_SLOT) };
+static int (*const g_script_table[])(u32, u16, BwScriptHandler) = { BW_EACH_SLOT(SCRIPT_SLOT) };
+static int (*const g_handler_table[])(void *, BwEvent *) = { BW_EACH_SLOT(HANDLER_SLOT) };
+_Static_assert(sizeof g_on_table / sizeof *g_on_table == BW_MOD_LOADER_MAX, "slot count");
+#undef ON_SLOT
+#undef SCRIPT_SLOT
+#undef HANDLER_SLOT
+#undef BW_EACH_SLOT
 
 /* ------------------------------------------------------------------ */
 /* The small helpers                                                   */
@@ -951,6 +921,34 @@ static int loader_free_slot(void)
     return -1;
 }
 
+/* Resolve the union once on load, including data-only mods. */
+static char normal_screens[128][64];
+static u32 normal_count;
+
+int bw_mod_normal_speed(const char *screen)
+{
+    for (u32 i = 0; i < normal_count; i++)
+        if (!strcmp(normal_screens[i], screen)) return 1;
+    return 0;
+}
+
+static void loader_speed_screens(const BwModManifest *m)
+{
+    BwJson root, list, key, value;
+    const char *cursor = NULL;
+    if (!m->json || bw_json_parse(m->json, strlen(m->json), &root) ||
+        !bw_json_member(root, "normalSpeedScreens", &list)) return;
+    while (bw_json_next(list, &cursor, &key, &value)) {
+        char name[64];
+        if (bw_json_string(value, name, sizeof name) || !*name || bw_mod_normal_speed(name)) continue;
+        if (normal_count == sizeof normal_screens / sizeof normal_screens[0]) {
+            fprintf(stderr, "eidos: too many normalSpeedScreens entries\n");
+            break;
+        }
+        strcpy(normal_screens[normal_count++], name);
+    }
+}
+
 /*
  * Keep a manifest record.  The manifest layer's applied list holds it as
  * well, so it lives until the loader releases every record.
@@ -966,6 +964,7 @@ static int loader_keep_manifest(void *manifest)
         return -1;
     }
     g_applied[g_applied_count++] = manifest;
+    loader_speed_screens(manifest);
     return 0;
 }
 
@@ -1161,190 +1160,69 @@ static void loader_services(BwModLoaderMod *m)
     bw_bc_services(&m->services);
 }
 
-const BwMapRegion *bw_map_regions(int *count)
+BwRegionService *bw_mod_regions_at(u32 slot)
 {
-    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
-        BwModLoaderMod *m = &g_mods[i];
-        if (m->loaded && m->region_count) {
-            *count = m->region_count;
-            return m->regions;
-        }
-    }
-    *count = 0;
-    return NULL;
-}
-/* Use the field zone even when viewing the card or entering a battle.
- * Selecting another map page must never change the active badge bank. */
-static BwMapRegion *active_region(void)
-{
-    const BwModState *state = bw_mod_state_table();
-    if (!state || !state->zone) return NULL;
-    int zone = state->zone();
-    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
-        BwModLoaderMod *m = &g_mods[i];
-        if (!m->loaded || !m->region_count) continue;
-        int id = bw_region_index(m->regions, m->region_count, zone);
-        return id < 0 ? NULL : &m->regions[id];
-    }
-    return NULL;
-}
-int bw_region_badges(int award)
-{
-    BwMapRegion *r = active_region();
-    if (!r || r->badges == 0xffff) return -1;
-    if ((unsigned)award < BW_REGION_BADGES) r->badges |= 1u << award;
-    return r->badges;
-}
-const char *bw_current_region_key(void)
-{
-    BwMapRegion *r = active_region();
-    return r ? r->key : NULL;
-}
-const char *bw_region_badge_key(void)
-{
-    BwMapRegion *r = active_region();
-    return r && !r->native && r->badges != 0xffff ? r->key : NULL;
-}
-extern const char *ui_region_label(int) __attribute__((weak));
-extern void ui_region_hint_tiles(u8 *, const char *) __attribute__((weak));
-const char *bw_region_label(int fly)
-{
-    return ui_region_label && ui_region_hint_tiles ? ui_region_label(fly) : NULL;
-}
-void bw_region_hint_tiles(u8 *tiles, const char *label)
-{
-    if (ui_region_hint_tiles) ui_region_hint_tiles(tiles, label);
-}
-extern int ui_region_cycle(int, int, int) __attribute__((weak));
-int bw_region_cycle(int zone, int direction, int fly)
-{
-    return ui_region_cycle && ui_region_cycle(zone, direction, fly);
-}
-extern int ui_region_landing(int, int, int *, int *) __attribute__((weak));
-extern int ui_region_native_visit(int) __attribute__((weak));
-int bw_region_native_visit(int zone)
-{
-    return ui_region_native_visit ? ui_region_native_visit(zone) : -1;
-}
-extern const u8 *ui_region_pixels(void) __attribute__((weak));
-const u8 *bw_region_pixels(void)
-{
-    return ui_region_pixels ? ui_region_pixels() : NULL;
+    return slot < BW_MOD_LOADER_MAX && g_mods[slot].loaded ? &g_mods[slot].regions : NULL;
 }
 
-/* The same overlay handles the Town Map item and the party Fly command.
- * Keep the Lua picker as a fallback for mods without a regional map. */
-extern int ui_region_rows(int, u16 (*)[27]) __attribute__((weak));
-int bw_region_rows(int zone, u16 rows[][27])
+BwFieldService *bw_mod_field_at(u32 slot)
 {
-    return ui_region_rows ? ui_region_rows(zone, rows) : 0;
+    return slot < BW_MOD_LOADER_MAX && g_mods[slot].loaded ? &g_mods[slot].field : NULL;
 }
 
-extern int bw_lua_cave_zone(void) __attribute__((weak));
-int bw_region_landing(int zone, int *x, int *z)
+BwPresentationService *bw_mod_presentation_at(u32 slot)
 {
-    int origin = bw_lua_cave_zone ? bw_lua_cave_zone() : -1;
-    return origin >= 0 && ui_region_landing && ui_region_landing(origin, zone, x, z);
+    return slot < BW_MOD_LOADER_MAX && g_mods[slot].loaded ? &g_mods[slot].presentation : NULL;
 }
 
 #ifdef EIDOS_LUA
 #include "lua/access.h"
-#include "dex_data.h"
 #include "lua/actors.h"
-#include "input.h"
-
-
-int bw_lua_water_current(int start, int out[5])
-{
-    for (u32 i = start; i < BW_MOD_LOADER_MAX; ++i) {
-        BwModLoaderMod *m = &g_mods[i];
-        if (!m->loaded || !m->flow_zone_plus_one) continue;
-        int zone = bw_lua_cave_zone();
-        if (zone < 0) continue;
-        if (m->flow_zone_plus_one != zone + 1) {
-            m->flow_zone_plus_one = 0;
-            continue;
-        }
-        memcpy(out, m->flow, sizeof m->flow);
-        return i + 1;
-    }
-    return 0;
-}
-
-/* Probe with -1, queue the actual party slot when the menu closes. */
-int bw_lua_custom_fly(int slot)
-{
-    if (slot < -1 || slot >= 6) return 0;
-    int zone = bw_lua_cave_zone();
-    if (zone < 0) return 0;
-    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
-        BwModLoaderMod *m = &g_mods[i];
-        if (!m->loaded || m->fly_zone_plus_one != zone + 1) continue;
-        if (slot >= 0 && m->region_count && bw_region_rows(zone, NULL)) return 0;
-        if (slot >= 0) m->fly_slot_plus_one = slot + 1;
-        return 1;
-    }
-    return 0;
-}
-
-int bw_lua_cave_darkness(void)
-{
-    int dark = 0;
-    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
-        BwModLoaderMod *m = &g_mods[i];
-        if (!m->loaded || !m->dark_zone_plus_one) continue;
-        int zone = bw_lua_cave_zone();
-        if (zone < 0) continue;
-        if (m->dark_zone_plus_one == zone + 1) dark = 1;
-        else m->dark_zone_plus_one = 0;
-    }
-    return dark;
-}
-
-const char *bw_lua_journal(u32 slot)
-{
-    return slot < BW_MOD_LOADER_MAX ? g_mods[slot].journal : NULL;
-}
-
-static void lua_choice_done(void *user, u32 ticket, u32 tag, int answer)
-{
-    BwModLoaderMod *m = user;
-    (void)tag;
-    if (m->choice_ticket == ticket) m->choice_result = answer;
-}
-
-#include "lua/trainer.inc"
 
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
-    case LUA_CHOOSE: {
-        extern int bw_lua_field_ready(void);
-        if (!bw_lua_field_ready() || (u64)r->args[0] > LUA_TEXT_CAP ||
-            (u64)r->args[1] > 32 ||
-            bw_mod_message_choose(m->ns, bytes, (u32)r->args[0], (u32)r->args[1],
-                                  lua_choice_done, m, &m->choice_ticket)) return 0;
-        m->choice_result = -1;
-        r->result = m->choice_ticket;
-        return 1;
-    }
+    case LUA_WATER_CURRENT:
+    case LUA_RADIAL_LIGHT:
+    case LUA_FIELD_MOVE_CUTIN:
+    case LUA_FIELD_READY:
+    case LUA_HOLD_DPAD:
+    case LUA_TELEPORT:
+    case LUA_WARP:
+        return bw_service_field(&m->field, m->root, id, r, bytes);
+    case LUA_CHOOSE:
     case LUA_TAKE_CHOICE:
-        if (!m->choice_ticket || m->choice_ticket != r->args[0] || m->choice_result < 0) return 0;
-        r->result = m->choice_result;
-        m->choice_ticket = 0;
-        return 1;
+    case LUA_PAUSE_VIEW:
+    case LUA_SHOW_REWARD:
+    case LUA_PLAY_CRY:
+    case LUA_FIELD_OVERLAY:
+    case LUA_PIXEL_SCREEN:
+    case LUA_PLAY_SE:
+    case LUA_CHANGE_MUSIC:
+    case LUA_FIELD_MUSIC:
+    case LUA_MUSIC_BUSY:
+        return bw_service_presentation(&m->presentation, m->ns, id, r, bytes);
+    case LUA_BATTLE_TURN:
+    case LUA_ATTACH_BATTLE:
+    case LUA_WILD_BATTLE:
+    case LUA_DEFINE_TRAINER:
+    case LUA_TRAINER_DUEL:
+        return bw_service_battle(m->slot, m->root, id, r, bytes);
+    case LUA_CUSTOM_FLY:
+    case LUA_TAKE_FLY:
+    case LUA_REGION_STATE:
+    case LUA_MAP_MARKERS:
+    case LUA_MAP_REGIONS:
+    case LUA_DEX_REGIONS:
+        return bw_service_regions(&m->regions, id, r, bytes);
     case LUA_DAYCARE_INFO:
     case LUA_DAYCARE_DEPOSIT:
-    case LUA_DAYCARE_WITHDRAW: {
-        extern int bw_lua_daycare(int, BwLuaRequest *);
+    case LUA_DAYCARE_WITHDRAW:
         r->result = bw_lua_daycare(id, r);
         return 1;
-    }
-    case LUA_SELECT_PARTY: {
-        extern int bw_lua_select_party(int);
+    case LUA_SELECT_PARTY:
         r->result = bw_lua_select_party(r->args[0]);
         return 1;
-    }
     case LUA_ITEM_LABEL: {
         extern const char *ui_game_text(int, int, u32) __attribute__((weak));
         if (!ui_game_text || !bytes || r->args[0] != LUA_TEXT_CAP ||
@@ -1355,100 +1233,26 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         memcpy(bytes, name, r->result);
         return 1;
     }
-    case LUA_CATALOG: {
-        extern int bw_lua_catalog(const char *, unsigned);
+    case LUA_CATALOG:
         if (!bytes || r->args[0] <= 0 || r->args[0] > 240 || r->args[0] % 6) return 0;
         r->result = bw_lua_catalog(bytes, r->args[0]/6);
         return 1;
-    }
     case LUA_DEX_PAGE: {
         extern int eidos_ui_dex_page(int, int) __attribute__((weak));
         if (!eidos_ui_dex_page || r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
         r->result = eidos_ui_dex_page(r->args[0], r->args[1]);
         return 1;
     }
-    case LUA_OPEN_PC: {
-        extern int bw_lua_open_pc(void);
+    case LUA_OPEN_PC:
         r->result = bw_lua_open_pc();
         return 1;
-    }
     case LUA_STARTER_OPEN:
-    case LUA_STARTER_RESULT: {
-        extern int bw_lua_starter(u32 owner, int open);
+    case LUA_STARTER_RESULT:
         r->result = bw_lua_starter(m->slot, id == LUA_STARTER_OPEN);
         return 1;
-    }
-    case LUA_SAFARI_FISHING: {
-        extern void bw_lua_safari_start(u8 balls, int fishing);
-        if (bw_safari.active || r->args[0] < 1 || r->args[0] > 255) return 0;
-        bw_lua_safari_start((u8)r->args[0], 1);
-        r->result = 1;
-        return 1;
-    }
-    case LUA_SAFARI: {
-        if (!bw_safari.active || bw_safari.ready) return 0;
-        r->result = bw_safari.choice;
-        if (r->args[0] && r->args[0] == bw_safari.choice) {
-            bw_safari.caught = r->args[1] != 0;
-            bw_safari.shakes = r->args[2] > 3 ? 3 : r->args[2];
-            bw_safari.flee = r->args[3] & 1;
-            bw_safari.mood = r->args[3] >> 1;
-            if (bw_safari.choice == SAFARI_BALL) --bw_safari.balls;
-            bw_safari.reacting = bw_safari.choice == SAFARI_BAIT || bw_safari.choice == SAFARI_ROCK;
-            bw_safari.delay = bw_safari.reacting ? SAFARI_THROW_FRAMES : 0;
-            bw_safari.ready = 1;
-        }
-        return 1;
-    }
-    case LUA_TUTORIAL:
-    case LUA_GHOST:
-    case LUA_WILD_BATTLE: {
-        extern int bw_lua_wild_battle(u16 species, u8 level, u8 option, int mode, u16 music);
-        if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
-            r->args[1] < 1 || r->args[1] > 100)
-            return 0;
-        r->result = bw_lua_wild_battle((u16)r->args[0], (u8)r->args[1], r->args[2], id, r->args[3]);
-        return 1;
-    }
-    case LUA_DEFINE_TRAINER: {
-        BwLuaTrainer trainer;
-        if (!bytes || r->args[0] != sizeof trainer) return 0;
-        memcpy(&trainer, bytes, sizeof trainer);
-        r->result = lua_define_trainer(m->root, &trainer);
-        return 1;
-    }
-    case LUA_TRAINER_DUEL: {
-        extern int bw_lua_trainer_duel(u16 id, const char *name, u8 type);
-        if (!bytes || r->args[0] < 2 || r->args[0] > 49 || bytes[r->args[0] - 1] ||
-            r->args[1] < 1 || r->args[1] > 65535) return 0;
-        r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2]);
-        return 1;
-    }
-    case LUA_GAME_CLEAR: {
-        extern int bw_lua_game_clear(void);
+    case LUA_GAME_CLEAR:
         r->result = bw_lua_game_clear();
         return 1;
-    }
-    case LUA_PLAY_CRY: {
-        extern void eidos_ui_cry(u32) __attribute__((weak));
-        if (!eidos_ui_cry || r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
-        eidos_ui_cry((u32)r->args[0]);
-        r->result = 1;
-        return 1;
-    }
-    case LUA_FIELD_OVERLAY: {
-        extern void eidos_ui_field_overlay(const char *, unsigned) __attribute__((weak));
-        if (!eidos_ui_field_overlay || !bytes || (u64)r->args[0] > 512*12 || r->args[0] % 12) return 0;
-        eidos_ui_field_overlay(bytes, (unsigned)r->args[0]);
-        r->result = 1;
-        return 1;
-    }
-    case LUA_PIXEL_SCREEN: {
-        extern int eidos_ui_pixels(const char *, unsigned, unsigned, unsigned, s16 *) __attribute__((weak));
-        if (!eidos_ui_pixels || !bytes || !lua_screen_valid(r->args[0], r->args[1], r->args[2])) return 0;
-        r->result = eidos_ui_pixels(bytes, r->args[0], r->args[1], r->args[2], r->position);
-        return 1;
-    }
     case LUA_SAVE_FAILED: {
         extern void bw_mod_savedata_stage_failed(void);
         bw_mod_savedata_stage_failed();
@@ -1458,186 +1262,34 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         if (!m->services.state_in_step) return 0;
         r->result = m->services.state_in_step();
         return 1;
-    case LUA_PLAY_SE:
-    case LUA_CHANGE_MUSIC:
-    case LUA_FIELD_MUSIC:
-    case LUA_MUSIC_BUSY: {
-        extern int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in);
-        for (int i = 0; i < 3; ++i)
-            if ((u64)r->args[i] > 65535) return 0;
-        r->result = bw_lua_field_audio(id, (u16)r->args[0], (u16)r->args[1], (u16)r->args[2]);
-        return r->result >= 0;
-    }
-    case LUA_WATER_CURRENT: {
-        int zone = bw_lua_cave_zone();
-        if (zone < 0 || (u64)r->args[0] >= 32 || (u64)r->args[1] >= 32 ||
-            (u64)r->args[2] > 32 || (u64)r->args[3] > 255) return 0;
-        int x = r->args[0], z = r->args[1], w = r->args[2], h = r->args[3] & 63;
-        if (x + w > 32 || z + h > 32) return 0;
-        int flow[] = { x, z, w, h, r->args[3] >> 6 };
-        memcpy(m->flow, flow, sizeof flow);
-        m->flow_zone_plus_one = w && h ? zone + 1 : 0;
-        r->result = 1;
-        return 1;
-    }
-    case LUA_CAVE_DARKNESS: {
-        int zone = bw_lua_cave_zone();
-        if (zone < 0 || (u64)r->args[0] > 1) return 0;
-        m->dark_zone_plus_one = r->args[0] ? zone + 1 : 0;
-        r->result = 1;
-        return 1;
-    }
-    case LUA_CUSTOM_FLY: {
-        int zone = bw_lua_cave_zone();
-        if (zone < 0 || (u64)r->args[0] > 1) return 0;
-        m->fly_zone_plus_one = r->args[0] ? zone + 1 : 0;
-        m->fly_slot_plus_one = 0;
-        r->result = 1;
-        return 1;
-    }
-    case LUA_TAKE_FLY:
-        r->result = m->fly_slot_plus_one && m->fly_zone_plus_one == bw_lua_cave_zone() + 1
-            ? m->fly_slot_plus_one : 0;
-        m->fly_slot_plus_one = 0;
-        return 1;
-    case LUA_FIELD_MOVE_CUTIN: {
-        extern int bw_lua_field_move_cutin(u32 slot);
-        if ((u64)r->args[0] >= 6) return 0;
-        r->result = bw_lua_field_move_cutin((u32)r->args[0]);
-        return 1;
-    }
-    case LUA_FIELD_READY: {
-        extern int bw_lua_field_ready(void);
-        r->result = bw_lua_field_ready();
-        return 1;
-    }
-    case LUA_JOURNAL: {
-        /* Seven header fields, five per row and a final empty group sentinel. */
-        size_t n = (size_t)r->args[0], fields = 0;
-        if (!n) {
-            free(m->journal);
-            m->journal = NULL;
-            return 1;
-        }
-        if (!bytes || n > LUA_JOURNAL_LIMIT || bytes[n - 1]) return 0;
-        for (size_t i = 0; i < n; ++i) fields += bytes[i] == 0;
-        if (fields < 12 || (fields - 7) % 5) return 0;
-        char *data = malloc(n + 1);
-        if (!data) return 0;
-        memcpy(data, bytes, n);
-        data[n] = 0;
-        free(m->journal);
-        m->journal = data;
-        return 1;
-    }
-    case LUA_SHOW_REWARD: {
-        extern int bw_lua_show_reward(const char *, size_t);
-        r->result = bw_lua_show_reward(bytes, (size_t)r->args[0]);
-        return 1;
-    }
-    case LUA_REGION_STATE: {
-        if ((u64)r->args[0] >= (u64)m->region_count) return 0;
-        BwMapRegion *region = &m->regions[r->args[0]];
-        if (r->args[1] >= 0)
-            for (int j = 0; j < region->count; ++j) region->towns[j][3] = (r->args[1] >> j) & 1;
-        r->result = region->badges;
-        return 1;
-    }
-    case LUA_MAP_REGIONS: {
-        extern int bw_lua_field_ready(void);
-        u64 size = r->args[0], catalogs = r->args[1];
-        if (size > LUA_STORAGE_LIMIT || catalogs > LUA_TEXT_CAP || catalogs > size) return 0;
-        size -= catalogs;
-        /* A save switch explicitly detaches the old badge banks until
-         * Q.onReady publishes the new save's regions on the idle field. */
-        if (!size) {
-            if (catalogs) return 0;
-            bw_dex_set_regions(NULL, 0);
-            m->region_count = 0;
-            r->result = 1;
-            return 1;
-        }
-        if (!bytes || size > sizeof m->regions || size % sizeof(BwMapRegion)) return 0;
-        for (u32 offset = 0; offset < size; offset += sizeof(BwMapRegion)) {
-            BwMapRegion entry;
-            memcpy(&entry, bytes + offset, sizeof entry);
-            if (entry.zone_count > BW_REGION_ZONES || entry.native > 1 || entry.count > BW_REGION_TOWNS || !entry.key[0] || entry.key[23] || entry.label[23] ||
-                strspn(entry.key, "abcdefghijklmnopqrstuvwxyz0123456789_-") != strlen(entry.key)) return 0;
-        }
-        /* Catalog parsing may fail. Only infallible copies follow its commit. */
-        if (!bw_lua_field_ready() || !bw_dex_set_regions(bytes + size, (u32)catalogs)) return 0;
-        memcpy(m->regions, bytes, size);
-        m->region_count = size / sizeof(BwMapRegion);
-        r->result = 1;
-        return 1;
-    }
-    case LUA_DEX_REGIONS: {
-        extern int bw_lua_field_ready(void);
-        r->result = bw_lua_field_ready() && (u64)r->args[0] <= LUA_TEXT_CAP &&
-                    bw_dex_set_regions(bytes, (u32)r->args[0]);
-        return 1;
-    }
-    case LUA_GIVE_POKEDEX: {
-        extern int bw_lua_give_pokedex(void);
+    case LUA_GIVE_POKEDEX:
         r->result = bw_lua_give_pokedex();
         return 1;
-    }
-    case LUA_HEAL_PARTY: {
-        extern int bw_lua_heal_party(void);
+    case LUA_HEAL_PARTY:
         r->result = bw_lua_heal_party();
         return 1;
-    }
-    case LUA_HOLD_DPAD:
-        if (r->args[1]) bw_input_spin_player();
-        if (r->args[0]) bw_input_guide_dpad(r->args[0] - 1);
-        else bw_input_hold_dpad();
-        return 1;
-    case LUA_OPEN_SHOP: {
-        extern int bw_lua_open_shop(int sell);
+    case LUA_OPEN_SHOP:
         if ((u64)r->args[0] > 1) return 0;
         r->result = bw_lua_open_shop((int)r->args[0]);
         return 1;
-    }
-    case LUA_WARP: {
-        extern int bw_lua_warp(u16 zone, const s16 *position, u16 dir, int use_height);
-        if ((u64)r->args[0] >= 65535 || (u64)r->args[1] > 3 || (u64)r->args[2] > 1 ||
-            r->position[0] < 0 || r->position[2] < 0) return 0;
-        r->result = bw_lua_warp((u16)r->args[0], r->position, (u16)r->args[1], (int)r->args[2]);
-        return 1;
-    }
-    case LUA_TELEPORT: {
-        extern int bw_lua_teleport(u16 zone);
-        if (r->args[0] < 0 || r->args[0] >= 65535) return 0;
-        r->result = bw_lua_teleport((u16)r->args[0]);
-        return 1;
-    }
-    case LUA_ITEM_REMOVE: {
-        extern int bw_lua_item_remove(u16 item, u16 count);
+    case LUA_ITEM_REMOVE:
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) ||
             r->args[1] < 1 || r->args[1] > 65535) return 0;
         r->result = bw_lua_item_remove((u16)r->args[0], (u16)r->args[1]);
         return 1;
-    }
-    case LUA_PLAYER_NAME: {
-        extern int bw_lua_player_name(char *bytes);
+    case LUA_PLAYER_NAME:
         r->result = bw_lua_player_name(bytes);
         return r->result > 0;
-    }
     case LUA_MON_NAME:
     case LUA_MON_RENAME:
-    case LUA_MON_TRADE: {
-        extern int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes);
+    case LUA_MON_TRADE:
         return bw_lua_party_action(id, r, bytes);
-    }
     case LUA_GIFT:
-    case LUA_PARTY_ADD: {
-        extern int bw_lua_gift(u16 species, u16 level);
-        extern int bw_lua_party_add(u16 species, u16 level);
+    case LUA_PARTY_ADD:
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
             r->args[1] < 1 || r->args[1] > 100) return 0;
         r->result = (id == LUA_GIFT ? bw_lua_gift : bw_lua_party_add)((u16)r->args[0], (u16)r->args[1]);
         return 1;
-    }
     case LUA_ACTORS_CLEAR:
         bw_lua_actors_clear(m->slot);
         return 1;
@@ -1645,6 +1297,10 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         return bw_lua_actor(m->slot, r);
     case LUA_OPCODE:
         return loader_script_command_exists((u32)r->args[0], (u16)r->args[1]);
+    case LUA_TABLE_ROWS:
+        if (!memchr(r->args, 0, sizeof r->args)) return 0;
+        r->result = bw_mod_table_rows(m->ns, (const char *)r->args, bytes, LUA_STORAGE_LIMIT);
+        return r->result >= 0;
     case LUA_LOAD:
         r->result = m->services.state_load(bytes, LUA_STORAGE_LIMIT + 1);
         return r->result >= 0 && r->result <= LUA_STORAGE_LIMIT;
@@ -1818,6 +1474,15 @@ static int loader_load(u32 index)
     m->api = BW_MOD_API_VERSION;
 #ifdef EIDOS_LUA
     const char *entry = ((const BwModManifest *)manifest)->lua_entry;
+    /* A source library participates in dependency resolution and unloading.
+     * Leave the entry path empty: consumers evaluate imports in their own VM. */
+    const char *json = ((const BwModManifest *)manifest)->json;
+    BwJson object, library_type;
+    char kind[8];
+    if (!entry && json && !bw_json_parse(json, strlen(json), &object) &&
+        bw_json_member(object, "library", &library_type) &&
+        !bw_json_string(library_type, kind, sizeof kind) && !strcmp(kind, "lua"))
+        m->lua_generation = ++g_lua_generation;
     if (entry) {
         int n = snprintf(m->lua_path, sizeof m->lua_path, "%s/%s", *root ? root : dir_name, entry);
         if (n > 0 && (size_t)n < sizeof m->lua_path) {
@@ -1994,8 +1659,12 @@ static void loader_stop(BwModLoaderMod *m)
 
 #ifdef EIDOS_LUA
     bw_lua_stop(m->slot);
-    free(m->journal);
-    m->journal = NULL;
+    free(m->field.flow_rgba);
+    free(m->regions.regions);
+    free(m->presentation.pause_view);
+    m->field = (BwFieldService){0};
+    m->regions = (BwRegionService){0};
+    m->presentation = (BwPresentationService){0};
     bw_lua_actors_clear(m->slot);
 #endif
     /* 1. the slots the mod installed go back to their originals.  The
@@ -2079,6 +1748,7 @@ static void loader_release_manifests(void)
         g_applied[i] = NULL;
     }
     g_applied_count = 0;
+    normal_count = 0;
     /* The applied manifests are the records the loader released. */
     bw_mod_manifest_applied_clear();
 }

@@ -1,13 +1,90 @@
-# Kanto
+# Mods
+
+The [Eidos Lua extension](../eidos/engine/lua_ui/README.md) provides the runtime,
+NPCs, game services and console. The desktop launcher builds it with the game.
+The following directories are selected independently at launch.
+
+| Directory | Role |
+| --- | --- |
+| [actors](actors/patrol.lua) | NPC creation, movement, escorts and patrols. |
+| [battle-kit](battle-kit/battle.lua) | Battle profiles and commands. |
+| [visual-effects](visual-effects/README.md) | Field overlays, particles, lighting, sliding doors and currents. |
+| [scenario-kit](../eidos/docs/lua-quests.md) | Shared scenes, dialogue, save codec and quest registry. |
+| [regions](regions/README.md) | Region definitions, visits, Fly, badges and Pokédex progress. |
+| [adventure](adventure/README.md) | Field moves, encounters, fishing, checkpoints, Safari and gifts. |
+| [trainer-kit](trainer-kit/README.md) | Trainer placement, sight, duels, rematches and rewards. |
+| [casino-kit](casino-kit/README.md) | Slot machines, payouts, tokens and rendering. |
+| [gym-kit](gym-kit/README.md) | Gym victories, badges and outstanding prizes. |
+| [shop-kit](shop-kit/README.md) | Stores, wallets, currencies and item exchanges. |
+| [puzzle-kit](puzzle-kit/README.md) | Doors, switches, teleporters and pushable objects. |
+| [cutscene-kit](cutscene-kit/README.md) | Timed animation, camera control and cleanup. |
+| [progression-kit](progression-kit/README.md) | Inspectable prerequisites and ordered progression. |
+| [world-kit](world-kit/README.md) | Warps, exits, connections and persistent doors. |
+| [kanto](kanto/main.lua) | Campaign, maps, regional assets and progression. Requires the fourteen libraries above. |
+| [campaign-debugger](campaign-debugger/README.md) | Optional developer diagnostics, event breakpoints and JSON field map. |
+| [cinematics](cinematics/README.md) | Optional opening track, orbit release and roof camera settings. |
+| [ui-kit](../eidos/docs/lua-pause.md) | Pause pages, lists, detail styles and icon palettes. |
+| [quest-journal](quest-journal/main.lua) | Optional [pause page](../eidos/docs/lua-pause.md). Requires Scenario Kit and UI Kit. |
+| [quality-of-life](quality-of-life/README.md) | Optional control and display defaults, plus normal speed in menus. Saved choices take precedence. |
+
+Each library uses `"library": "lua"` and loads before its consumers. It runs
+inside the importing mod. Kanto keeps its own `kanto-lab` save namespace.
+The journal has no access to the private save through its publication API.
+
+The [desktop resolver](../eidos/tools/resolve_mods.py) follows mandatory
+dependencies recursively and adds installed Lua libraries. Pass an explicit
+path to use a local copy. Optional imports and gameplay mods must be selected
+separately. For example, run a disposable copy of Kanto with the Journal.
+
+```sh
+./play-test --mods "$PWD/mods/kanto;$PWD/mods/quest-journal" --frames 1000
+```
+
+See [Field Academy](../eidos/tests/fixtures/academy/README.md) for a standalone campaign using the fifteen gameplay and UI libraries.
+
+See [campaign checks](../eidos/docs/campaign-validation.md) for validation,
+restart tests and performance measurements.
+
+## Typed Lua imports
+
+Use literal module names for completion and signature help. The workspace and
+the isolated LuaLS checker both read [generated types](../eidos/sdk/lua/types/imports.lua).
+
+```lua
+local progress = require("mods.regions.progress")
+local caught = progress.caught(1, 151)
+```
+
+Declare the dependency in the consumer's manifest. In Eidos, `require("local.module")`
+loads a local file and `require("mods.regions.progress")` loads a module from
+the declared `regions` dependency. The longest declared ID wins for dotted IDs.
+For standalone Lua tests, run from the repository root and keep library paths
+aligned with their IDs. LuaLS follows the literal path to the source file.
+
+To expose a typed module, declare its class or function alias in the library's
+[api.luals](regions/api.luals). End the module with a named return and its
+LuaLS type, for example `return progress --[[@as RegionProgress]]`. Use a
+unique type name across libraries. The generator validates export types and collects declarations without running Lua. Keep the signatures in sync with
+the implementation. The generator does not infer them from function bodies.
+
+Run from the repository root and include the generated file with the change.
+
+```sh
+python3 eidos/tools/apigen.py
+python3 eidos/tools/apigen.py --check
+python3 eidos/tests/test_lua_import_types.py
+```
+
+## Kanto
 
 | Mod | Entry point | What to check |
 | --- | --- | --- |
-| Kanto | [main.lua](kanto/main.lua) · [New game](kanto/new-game.txt) | New games fly over Pallet Town and start in the player's bedroom. See the [map project](../maps/README.md). |
+| Kanto | [main.lua](kanto/main.lua) · [New game](kanto/new-game.txt) | With Cinematics, new games fly over Pallet Town and start in the player's bedroom. See the [map project](../maps/README.md). |
 | Kanto · Lab | [starter.lua](kanto/starter.lua) · [blue.lua](kanto/blue.lua) | Choose a starter at the lab (433) and battle Blue on the way out. Oak walks over to heal the team and returns to his desk before Blue leaves. Blue uses trainer class 103 and the [sprite sheet](../maps/plans/rival-blue.png) ripped by ChrisX698. |
 | Kanto · Intro | [intro.lua](kanto/intro.lua) | Mom is optional. Before the first visit to the grass on Route 1 (429), only Blue is waiting in the lab. Oak stops the player at the grass and leads them through Pallet Town (428) to the lab. |
 | Kanto · Parcel | [parcel.lua](kanto/parcel.lua) | After either duel outcome, Blue leaves the lab permanently. At the Viridian City Pokémon Center (439), the seller introduces the parcel at the shop counter (x=9, z=16 or 17). Face Oak at the lab (433) and press A for directions or to trade the parcel for the Kanto Pokédex. Unova stays locked until a future quest. Key item 627 (Oak's Parcel) copies item 459 and its icon. Oak takes one on delivery. |
 
-Kanto declares each quest in a separate module. [main.lua](kanto/main.lua) restores the saved progress, loads the modules and registers the quests. The [Lua quest SDK](../eidos/docs/lua-quests.md) runs scenes, handles interruptions and supplies the journal. Open Journal in the field menu or press Y there. Use Left and Right to switch between current and finished quests.
+Kanto declares each quest in a separate module. [main.lua](kanto/main.lua) restores the saved progress, loads the modules and registers the quests. The [Lua quest SDK](../eidos/docs/lua-quests.md) runs scenes, handles interruptions and publishes public quest entries for the optional journal. Open Journal in the field menu or press Y there. Use Left and Right to switch between current and finished quests.
 
 Keep the JSON manifest alongside the map compiler’s generated text manifest. Eidos reads JSON first.
 

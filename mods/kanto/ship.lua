@@ -1,10 +1,17 @@
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
-local state, player, M = Q.data, Q.player, G.Move
-local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
+local state, player, M = Q.data, Q.player, Patrol.Move
+local actors, Trainer, items = require("actors"), require("trainer"), require("items")
 local DOCK, LOBBY, UPPER, OFFICE = 650, 651, 666, 673
 
 -- The dock starts at (96,288) on the same matrix as Vermilion City. The boarding officer stands in the left lane.
+local P = require("mods.progression-kit.progression")
+local boarding = P.define("ship.board", {
+    P.flag(state, "shipLeft", "Ship still docked", false),
+    {label="Bring the S.S. Ticket", test=function() return player:hasItem(items.ssTicket) end},
+})
 local function canEnterDock()
     return state.shipLeft or player:hasItem(items.ssTicket)
 end
@@ -26,7 +33,7 @@ actors.place {id = "boarding-officer", zone = DOCK, x = 137, z = 298, dir = 0, s
 Q.map(DOCK):onStep(function(e)
     if e.z ~= 297 or e.x < 137 or e.x > 139 or G.GetPlayerFacing() ~= 1 then return end
     Q.run("ship-ticket", function()
-        local officer = G.GetNPC("boarding-officer")
+        local officer = Patrol.GetNPC("boarding-officer")
         if officer then officer:Face(e.x == 137 and 0 or 3) end
         checkTicket()
         if not canEnterDock() then
@@ -61,7 +68,7 @@ local function challenge(actor)
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    local won = fight(Q.map(UPPER):npc(pos.object), name, 103, {
+    local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, 103, {
         {17, 19, 51, 16, 28, 98}, {20, 16, 50, 33, 98, 44}, {64, 18, 28, 93, 50, 100},
         starters[state.starterChoice1g],
     })
@@ -76,7 +83,7 @@ actors.place {id = "ship-rival", zone = UPPER, x = 33, z = 5, sprite = 202, dir 
     when = function() return not state.beatShipRival end, talk = challenge}
 Q.map(UPPER):onStep(function(e)
     if e.z == 9 and e.x >= 32 and e.x <= 34 and not state.beatShipRival then
-        local rival = G.GetNPC("ship-rival")
+        local rival = Patrol.GetNPC("ship-rival")
         if rival then Q.run("ship-rival", function() challenge(rival) end) end
     end
 end)
@@ -155,18 +162,18 @@ local function setSail()
 end
 
 actors.onEnter(DOCK, function()
-    if not G.SetTileBlocked(138, 314, state.shipLeft or not player:hasItem(items.ssTicket)) then return false end
+    if not World.block(138, 314, not boarding()) then return false end
     if state.shipLeft then clearBerth(berthX, berthZ) end
 end)
-Q.map(DOCK):onEnter(function(from)
-    if from ~= LOBBY or state.shipLeft then return end
+World.connection(Q, LOBBY, DOCK, function()
+    if state.shipLeft then return end
     Q.run("ship-disembark", function()
         if not state.gotHM01 then
             Q.say("The ship is still taking passengers. You can go back aboard with your ticket.")
             return
         end
         Q.say("Sailor: All aboard! Stand clear of the gangway!")
-        if not player:walkTo(138, 312) or not player:walkTo(138, 313) or not retry(G.SetTileBlocked, 138, 314, true) then
+        if not player:walkTo(138, 312) or not player:walkTo(138, 313) or not World.block(138, 314, true, retry) then
             Q.say("The ship is still moored. Go aboard and step ashore again when the gangway is clear.")
             return
         end

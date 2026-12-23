@@ -1,12 +1,19 @@
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
 local region = require("region")
-local Q, G = Mod.Quest(), Mod.Game
+local registry = require("mods.regions.registry")
+local Q = require("mods.scenario-kit.quest")
 local state, gym, actors = Q.data, Q.map(739), require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local Trainer, items = require("trainer"), require("items")
 local VOLCANO, TM38 = 6, 365 -- Native Fire Blast
 
-local function gymLocked() return not Q.player:hasItem(items.secretKey) end
+local P = require("mods.progression-kit.progression")
+local unlocked = P.define("cinnabar.gym", {{label="Find the Secret Key", test=function()
+    return Q.player:hasItem(items.secretKey)
+end}})
+local function gymLocked() return not unlocked() end
 actors.onEnter(726, function()
-    return G.SetTileBlocked(55, 394, gymLocked())
+    return World.block(55, 394, gymLocked())
 end)
 Q.map(726):onInteract(55, 394, function()
     Q.say("The Gym is locked. The keyhole bears the same crest as the old mansion.")
@@ -37,14 +44,14 @@ local function station(i, name, party, before, after, question, answer)
     local left, z = i % 2 == 1, i == 0 and 26 or 30 - 4 * i
     local function unlock()
         state[gate] = true
-        local barrier = G.GetNPC(gate)
+        local barrier = Patrol.GetNPC(gate)
         if barrier then barrier:Despawn() end
         Q.say("Gate " .. i .. " slides open!")
     end
     local function challenge(actor)
         if not state[flag] and not state.beatBlaine then
             Q.say(name .. ": " .. before)
-            if not fight(gym:npc(actor:Inspect().object), name, left and 57 or 52, party, {id = flag}) then return end
+            if not Trainer.fight(gym:npc(actor:Inspect().object), name, left and 57 or 52, party, {id = flag}) then return end
             state[flag] = true
             if question and not state[gate] then unlock() end
         end
@@ -63,7 +70,7 @@ local function station(i, name, party, before, after, question, answer)
                 unlock()
             else
                 Q.say("Wrong! " .. name .. " steps in for a battle!")
-                challenge(G.GetNPC(flag))
+                challenge(Patrol.GetNPC(flag))
             end
         end}
 end
@@ -93,13 +100,13 @@ actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 106, t
     if not state.beatBlaine then
         Q.say("Blaine: Six clicks! I can tell when a challenger is coming without looking up.")
         Q.say("Blaine: One last question. What burns hotter than a volcano? Show me your answer!")
-        if not fight(gym:npc(actor:Inspect().object), "Blaine", 54, {
+        if not Trainer.fight(gym:npc(actor:Inspect().object), "Blaine", 54, {
             growlithe(42), ponyta(40), rapidash(42), {59, 47, 22, 126, 36, 44},
         }) then return end
         state.beatBlaine = true
         Q.say("Blaine: Ha! That look in your eyes when Arcanine came out. There's my answer!")
     end
-    local granted, received = Q.player:receiveBadge(region, VOLCANO)
+    local granted, received = registry.receiveBadge(region, VOLCANO)
     if not granted then return Q.say("Blaine: Come talk to me again for your Badge.") end
     if received then
         Q.say("You received the Volcano Badge!")

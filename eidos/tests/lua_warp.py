@@ -1,12 +1,11 @@
 """Desktop integration test for grid warps, facing and native collision on the zone 391 demo."""
 import argparse
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-from lua_fixtures import make_mod
+from lua_fixtures import game_env, kanto_mods, make_mod
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -72,12 +71,13 @@ def main():
         kanto = root / 'kanto'
         shutil.copytree(ROOT / 'mods/kanto', kanto)
         cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
-               '--mod', f'{mod};{kanto}', '--volume', '0', '--frames', '2470']
+               '--window', '--windowed', '--layout', 'one',
+               '--mod', f'{mod};{kanto_mods(kanto)}', '--volume', '0', '--frames', '2470']
         for frame in range(40, 531, 35):
             cmd.extend(['--press', f'A@{frame}:4'])
         for key in ('LEFT@1250:10', 'LEFT@1400:10', 'RIGHT@1550:10', 'LEFT@1700:10'):
             cmd.extend(['--press', key])
-        env = os.environ.copy()
+        env = game_env()
         env.pop('EIDOS_DEBUG_WARP', None)
         run = subprocess.run(cmd, env=env, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, errors='replace', timeout=120)

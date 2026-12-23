@@ -66,6 +66,30 @@ or use `./eidosctl --visible start`. The launcher retains
 `game.log` in the session directory for diagnostics. Mods are read directly from
 the worktree. Editing them changes your sources.
 
+## Campaign diagnostics
+
+Start with the session ID returned by `start`. The default development session
+loads Campaign Debugger for campaigns using Scenario Kit.
+
+```sh
+./eidosctl --session "$id" --mod kanto-lab debug
+./eidosctl --session "$id" --mod kanto-lab debug why route22.boulder
+./eidosctl --session "$id" --mod kanto-lab debug until 300 scene
+./eidosctl --session "$id" --mod kanto-lab debug since 42
+```
+
+Use the snapshot's `cursor` in place of 42. A bounded run leaves the game paused.
+Check `result.matched` and `result.reason` before continuing. `debug help` lists
+the available events and commands. See the [debugger guide](../../mods/campaign-debugger/README.md)
+for breakpoint timing, history limits, guard decisions and collision maps.
+
+Use `debug diff mark` before a reproduction and `debug diff` afterward to
+compare field summaries and campaign variables. Use `debug trace on [KEY]`,
+`debug trace [CURSOR]` and `debug trace off` for a bounded change log sampled
+each tick. Writes within one tick can coalesce. Read `source` on triggers
+and `why` for the Lua registration site. Use `debug until 900 stall` to catch
+600 ticks on the same non-interactive wait. This warning leaves the scene intact.
+
 ## Results and time
 
 - Commands print one JSON response. Success returns `{"ok":true,"result":...}`.
@@ -84,6 +108,11 @@ the worktree. Editing them changes your sources.
   with sequence, tick, kind and name. Events skipped by the engine are absent.
 
 ## Runtime commands
+
+The [Actors command](../../mods/actors/commands/npc.lua) reads the selected
+mod's existing actor pool. Use `./eidosctl --mod kanto-lab npc list` for
+native objects and Kanto avatars. Use `npc get ID` with a controlled actor's
+local name. The target must have loaded `require("mods.actors.patrol")`.
 
 ```sh
 ./eidosctl player get
@@ -140,7 +169,11 @@ It uses the live SDK, sandbox and instruction budget. Return one scalar, a
 dense array or a string-keyed table. Empty tables become arrays. Read fields
 from SDK proxies explicitly. Requests are limited to 64 KiB and replies to
 256 KiB. Add a file to [commands](../tools/commands) to expose a new command
-without rebuilding. It receives a local array of strings named `args`.
+without rebuilding. Mods in this checkout can also provide
+`mods/<id>/commands/<name>.lua`. Choose a unique command name. The client
+reads the file only when invoked and passes a local string array named `args`.
+The [quest command](../../mods/scenario-kit/commands/quest.lua) inspects the
+selected mod’s existing manager through `Mod.Loaded`.
 
 `./eidosctl --mod kanto-lab scenario path.lua` runs a **trusted local file** with
 the system Lua interpreter. It has normal filesystem and shell access. Only

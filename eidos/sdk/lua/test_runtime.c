@@ -1,15 +1,26 @@
 #include "runtime.h"
 #include "mod_loader.h"
+#include "game.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
-static int calls;
+static int calls, with_library;
 static char last[64];
 
 int bw_mod_loader_lua(u32 slot, BwModLua *out)
 {
+    if (with_library && slot == 0) {
+        *out = (BwModLua){2, "", ".", "Core", "core-state",
+            "{\"id\":\"core\",\"library\":\"lua\"}", NULL};
+        return 1;
+    }
+    if (with_library && slot == 1) {
+        *out = (BwModLua){2, "./second.lua", ".", "Second", "second",
+            "{\"id\":\"consumer\",\"dependencies\":[\"core\"]}", NULL};
+        return 1;
+    }
     if (slot == 1) {
         *out = (BwModLua){1, "./second.lua", ".", "Second", "second", NULL, NULL};
         return 1;
@@ -68,11 +79,32 @@ int main(void)
     CHECK(!bw_lua_eval(0, "string.rep('x', 5000000)") && bw_lua_log(0)->level == BW_LUA_ERROR);
     CHECK(!bw_lua_error(0) && bw_lua_eval(0, "2+2") && !strcmp(bw_lua_log(0)->text, "= 4"));
     CHECK(!bw_lua_reload(BW_MOD_LOADER_MAX));
-    write_file("second.lua", "local =");
+    CHECK(bw_lua_eval(0, "assert(Mod.SceneLock(true))"));
+    CHECK(bw_lua_eval(1, "assert(not Mod.SceneLock(true)); Mod.SceneLock(false)"));
+    CHECK(bw_lua_eval(1, "assert(not Mod.SceneLock(true))"));
+    CHECK(bw_lua_eval(0, "Mod.SceneLock(false)"));
+    CHECK(bw_lua_eval(1, "assert(Mod.SceneLock(true))"));
+    CHECK(bw_lua_eval(0, "Mod.Publish('quests', 'a'..string.char(0)..'b')"));
+    CHECK(bw_lua_eval(1, "Mod.Publish('quests', '42'); local t=Mod.Published('quests'); "
+                         "assert(#t==2 and t[1].source=='counter' and t[1].data=='a'..string.char(0)..'b'); "
+                         "assert(t[2].source=='second' and t[2].data=='42'); t[1].data='changed'"));
+    CHECK(bw_lua_eval(0, "assert(#Mod.Published('quests')[1].data==3); Mod.Publish('quests', nil)"));
+    CHECK(!bw_lua_eval(1, "Mod.Publish('quests', string.rep('x', 262145))"));
+    CHECK(!bw_lua_eval(1, "Mod.Publish('quests', {})"));
+    CHECK(bw_lua_eval(0, "assert(#Mod.Published('quests')==1 and Mod.Published('quests')[1].data=='42')"));
+    write_file("second.lua", "Mod.Publish('quests','bad'); error('rejected')");
     CHECK(!bw_lua_reload(1) && bw_lua_error(1));
+    CHECK(bw_lua_eval(0, "assert(Mod.Published('quests')[1].data=='42')"));
     CHECK(bw_lua_eval(1, "assert(Mod.Session.count == 43)"));
     write_file("second.lua", "assert(Mod.Session.count == 43)");
+    CHECK(bw_lua_eval(0, "assert(not Mod.SceneLock(true))"));
     CHECK(bw_lua_reload(1) && !bw_lua_error(1));
+    CHECK(bw_lua_eval(0, "assert(Mod.SceneLock(true)); Mod.SceneLock(false)"));
+    CHECK(bw_lua_eval(0, "assert(#Mod.Published('quests')==0)"));
+    CHECK(bw_lua_eval(0, "assert(not Mod.Game.Move and not Mod.Game.SpawnNPC and Mod.Game.Actor)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Actor('camera', 0)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Actor('face', 1, 9)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.Actor('step', 1, 0, 0, -1, 0)"));
     char input[BW_LUA_INPUT] = "print(Mod.Game.Mov";
     CHECK(bw_lua_complete(0, input) && !strcmp(input, "print(Mod.Game.Move"));
     for (int j = 0; j < 11; j++) bw_lua_tick();
@@ -140,12 +172,74 @@ int main(void)
         snprintf(path, sizeof path, "part%d.lua", n);
         CHECK(!remove(path));
     }
+    /* A menu built by an earlier mod sees the data from this opening.
+     * The provider owns no menu entry and can withdraw the data on unload. */
+    write_file("main.lua", "Mod.OnPauseBuild(function() "
+        "local score=Mod.Published('score')[1]; Mod.Session.score=score and score.data; "
+        "end)");
+    write_file("second.lua", "local n=0; Mod.On('menu.open', function() "
+        "n=n+1; Mod.Publish('score', tostring(n)) end)");
+    bw_lua_sync(288);
+    BwMenuOpen menu = {.h={sizeof menu, BW_EVENT_MENU_OPEN}};
+    CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.score=='1')"));
+    CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.score=='2')"));
+    bw_lua_stop(1);
+    CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.score==nil)"));
+    bw_lua_stop(0);
+    /* Exported snapshots belong to committed instances. The latest explicit
+     * key wins, but an absent key retains the earlier provider's value. */
+    write_file("main.lua", "local t={[-2]=17,[8]=4}; Mod.ExportTable('tiles', t); t[-2]=9; "
+               "for n=1,31 do Mod.ExportTable('empty'..n, {}) end");
+    write_file("second.lua", "Mod.ExportTable('tiles',{[8]=0})");
+    bw_lua_sync(294);
+    BwLuaTableLookup query = {.h={sizeof query, LUA_TABLE_LOOKUP}, .name="tiles", .key=-2};
+    CHECK(bw_lua_event(LUA_TABLE_LOOKUP, &query.h) == 1 && query.value == 17);
+    query.key = 8;
+    CHECK(bw_lua_event(LUA_TABLE_LOOKUP, &query.h) == 2 && query.value == 0);
+    CHECK(!bw_lua_eval(1, "Mod.ExportTable('late', {})"));
+    write_file("second.lua", "for n=1,33 do Mod.ExportTable('extra'..n, {}) end");
+    CHECK(!bw_lua_reload(1) && strstr(bw_lua_error(1)->message, "too many exported tables"));
+    write_file("second.lua", "Mod.ExportTable('a',{}); Mod.ExportTable('a',{})");
+    CHECK(!bw_lua_reload(1) && strstr(bw_lua_error(1)->message, "duplicate table export"));
+    write_file("second.lua", "Mod.ExportTable('tiles',{[8]=12}); Mod.ExportTable('invalid',{[0]=2147483648})");
+    CHECK(!bw_lua_reload(1));
+    CHECK(bw_lua_event(LUA_TABLE_LOOKUP, &query.h) == 2 && query.value == 0);
+    bw_lua_stop(1);
+    CHECK(bw_lua_event(LUA_TABLE_LOOKUP, &query.h) == 1 && query.value == 4);
+    bw_lua_stop(0);
+    CHECK(!bw_lua_event(LUA_TABLE_LOOKUP, &query.h));
+    /* A source-only dependency has no VM. The consumer owns the imported
+     * module, its cache and its reload boundary. */
+    with_library = 1;
+    write_file("step.lua", "assert((...)=='mods.core.step'); return {owner=Mod.namespace, version=1}");
+    write_file("second.lua", "assert(Mod['Import']==nil); local step=require('mods.core.step'); "
+        "assert(step.owner=='second' and step==require('mods.core.step')); "
+        "Mod.Session.version=step.version");
+    bw_lua_sync(300);
+    CHECK(!bw_lua_name(0) && !bw_lua_error(1));
+    CHECK(bw_lua_eval(1, "assert(Mod.Session.version==1 and Mod.Loaded['mods.core.step'].version==1 and Mod['Quest']==nil)"));
+    CHECK(!bw_lua_eval(1, "require('mods.core.step')"));
+    write_file("step.lua", "return {owner=Mod.namespace, version=2}");
+    bw_lua_sync(312);
+    CHECK(bw_lua_eval(1, "assert(Mod.Session.version==2 and Mod.Loaded['mods.core.step'].version==2)"));
+    write_file("second.lua", "Mod.Manifest.dependencies[2]='other'; require('mods.other.step')");
+    CHECK(!bw_lua_reload(1) && strstr(bw_lua_error(1)->message, "undeclared Lua dependency"));
+    write_file("second.lua", "require('mods.core.../step')");
+    CHECK(!bw_lua_reload(1) && strstr(bw_lua_error(1)->message, "local module name"));
+    write_file("second.lua", "require('mods.core.')");
+    CHECK(!bw_lua_reload(1) && strstr(bw_lua_error(1)->message, "local module name"));
+    write_file("second.lua", "require('mods.core.step' .. string.char(0) .. 'x')");
+    CHECK(!bw_lua_reload(1) && strstr(bw_lua_error(1)->message, "invalid module name"));
+    CHECK(bw_lua_eval(1, "assert(Mod.Session.version==2 and Mod.Loaded['mods.core.step'].version==2)"));
+    bw_lua_stop(1);
     CHECK(!remove("second.lua"));
     CHECK(!remove("main.lua") && !remove("step.lua"));
     return 0;
 }
 
-#include "game.h"
 int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
 {
     CHECK(slot == 0);

@@ -1,5 +1,18 @@
 package.path = "mods/kanto/?.lua;" .. package.path
-local rules = require("safari_rules")
+local rules = require("mods.adventure.safari_rules")
+-- A failed last throw still animates before the player leaves. A capture
+-- takes priority, and wild flight belongs to the opposite side.
+local function outcome(action, stock, caught, fled, expectedBall, expectedSide)
+    local ball, side = rules.resolve(action, stock, caught, fled)
+    assert(ball == expectedBall and side == expectedSide)
+end
+outcome(1, 0, true, false, 5, 0)
+outcome(1, 0, false, false, 5, 1)
+outcome(1, 3, false, true, 5, 2)
+outcome(2, 1, false, true, 0, 2)
+outcome(3, 1, false, false, 0, 0)
+outcome(4, 1, false, false, 0, 1)
+
 local random = math.random
 local rolls = {}
 math.random = function(n)

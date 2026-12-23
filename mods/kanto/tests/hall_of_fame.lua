@@ -1,3 +1,4 @@
+package.preload["mods.actors.patrol"] = function() return Mod.Game end
 -- Simulate the asynchronous native ending, including failed writes and reloads.
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, state, hall, oak = {}, {}, {}, {}
@@ -20,7 +21,8 @@ function hall:onEnter(fn) hooks.enter = fn end
 function oak:face(dir) assert(dir == 3) end
 function oak:onTalk(fn, when) hooks.retry, hooks.canRetry = fn, when end
 function oak:position() return nil end
-Mod = {Quest = function() return Q end, On = function(k, fn) hooks[k] = fn end, Game = {
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {On = function(k, fn) hooks[k] = fn end, Game = {
     HoldDirections = function() end,
     GetPlayer = function() return {name = "Ash"} end, GetPlayerFacing = function() return 2 end,
     SetTileBlocked = function(x, z, value) blocked = x == 7 and z == 13 and value end,

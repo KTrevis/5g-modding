@@ -242,7 +242,7 @@
 #define STRBUF_Create STRBUF_CreateHeader
 #endif
 #ifdef EIDOS_FIELD_SCENES
-#include "bw_safari.h"
+#include "battle_profile.h"
 #endif
 #include "../version.h"
 #include "btlv_scu_types.h"
@@ -876,12 +876,12 @@ int BTLV_SCU_ProcEntrySingleWild(int *state, BtlvScu *scu)
     case 2:
         if (!BTLV_EFFECT_IsBusy()) {
 #ifdef EIDOS_FIELD_SCENES
-            if (bw_encounter.ghost == 2 && !bw_encounter.revealed) {
+            if (bw_battle_profile.mask == BW_TIMED_MASK && !bw_battle.revealed) {
                 extern void *ov094_BTLV_EFFECT_GetMcss(void);
                 extern void ov094_BTLV_MCSS_SetPaletteFade(void *, int, u8, u8, u8, u32);
-                if (++bw_encounter.timer < 75) break;
-                ov094_BTLV_MCSS_SetPaletteFade(ov094_BTLV_EFFECT_GetMcss(), 1, 16, 0, 1, 0x2005);
-                bw_encounter.revealed = 1;
+                if (++bw_battle.timer < bw_battle_profile.frames) break;
+                ov094_BTLV_MCSS_SetPaletteFade(ov094_BTLV_EFFECT_GetMcss(), 1, 16, 0, 1, bw_battle_profile.maskColor);
+                bw_battle.revealed = 1;
             }
 #endif
             BTL_MSG_FormatArgs(scu->textBuf, BTLV_SCU_GetEntryMessageId(scu), 1, intro->single.monId);
@@ -899,9 +899,10 @@ int BTLV_SCU_ProcEntrySingleWild(int *state, BtlvScu *scu)
     case 4:
         if (BTLV_SCU_UpdateMsgWinFade(&scu->slide)) {
 #ifdef EIDOS_FIELD_SCENES
-            if (bw_safari.active || bw_encounter.instructor) {
+            if (bw_battle_profile.trainer) {
+                if (bw_battle_profile.mask == BW_FIXED_MASK) bw_battle.reaction = -1;
                 /* The trainer occupies the near side throughout the encounter. */
-                BTLV_EFFECT_AddPokeSprite(bw_safari.body, SAFARI_TRAINER, 0, 0, 0);
+                BTLV_EFFECT_AddPokeSprite(bw_battle.body, BW_NEAR_TRAINER, 0, 0, 0);
                 return 1;
             }
 #endif
@@ -913,7 +914,7 @@ int BTLV_SCU_ProcEntrySingleWild(int *state, BtlvScu *scu)
     case 5:
         if (!BTLV_EFFECT_IsBusy()) {
 #ifdef EIDOS_FIELD_SCENES
-            if (bw_encounter.ghost == 1) bw_encounter.reaction = -1;
+            if (bw_battle_profile.mask == BW_FIXED_MASK) bw_battle.reaction = -1;
 #endif
             intro->single.side = 0;
             intro->single.monIdx = BTL_MAIN_GetSlotFromViewPos((struct BtlMain *)scu->context, intro->single.side);

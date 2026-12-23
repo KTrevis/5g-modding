@@ -1,5 +1,25 @@
 """Create isolated Lua probes in a test's temporary directory."""
 import json
+import os
+from pathlib import Path
+
+MODS = Path(__file__).resolve().parents[2] / "mods"
+ACTORS = MODS / "actors"
+SCENARIO_KIT = MODS / "scenario-kit"
+
+
+def kanto_libraries():
+    manifest = json.loads((MODS / "kanto/eidos_mod.json").read_text())
+    return [MODS / name for name in manifest["dependencies"]]
+
+
+def kanto_mods(path):
+    """Use the actual shared libraries and the test's disposable Kanto copy."""
+    return ";".join(map(str, [*kanto_libraries(), path]))
+
+
+def game_env(**settings):
+    return dict(os.environ, EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1", **settings)
 
 
 def make_mod(root, identifier="probe", source="", **metadata):
@@ -11,26 +31,27 @@ def make_mod(root, identifier="probe", source="", **metadata):
     return mod
 
 
-def make_reload_pair(root):
+def make_reload_pair(root, *, clock_dependencies=()):
     # dev_cli edits distance and checks the first wait at (4, 7).
     make_mod(root, "patrol", """
-local Game, Move = Mod.Game, Mod.Game.Move
+local Patrol = require("mods.actors.patrol")
+local Game, Move = Mod.Game, Patrol.Move
 local distance = 3
 local route = Move.loop({
     Move.right(distance), Move.wait(30), Move.left(distance), Move.wait(30),
     Move.up(2), Move.down(2),
 })
 Game.OnZoneEnter(391, function(zone)
-    local guard = Game.SpawnNPC({id="patrol-1", zone=zone, sprite=4, x=3, z=7})
+    local guard = Patrol.SpawnNPC({id="patrol-1", zone=zone, sprite=4, x=3, z=7})
     if not guard then return false end
     if guard:Play(route, {onBlocked="wait"}) then return true end
     guard:Stop()
     return false
 end)
-""", name="Patrol")
+""", name="Patrol", dependencies=["actors"])
     make_mod(root, "session-clock", """
 Mod.Session.ticks = Mod.Session.ticks or 0
 Mod.OnFrame(function()
     Mod.Session.ticks = Mod.Session.ticks + 1
 end)
-""", name="Session Clock", state="session_clock")
+""", name="Session Clock", state="session_clock", dependencies=clock_dependencies)

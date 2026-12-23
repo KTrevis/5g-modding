@@ -67,7 +67,8 @@ Mod = {
         AddPartyMember = function(id, level) assert(not received and level == 5) received = id return true end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     position = function()
@@ -78,7 +79,7 @@ end, {
         return {Face = function(_, dir) momDir = dir return true end, Stop = yes}
     end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state { fields = {
     metChen = "boolean", starterChoice1g = "number", blueBattleCompleted = "boolean",
     chenParcel = "string", rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number", pcItems = "string",

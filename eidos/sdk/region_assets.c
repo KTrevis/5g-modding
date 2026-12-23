@@ -1,4 +1,4 @@
-/* Regional graphics for the trainer card and its native badge viewer. */
+/* Shared map, portrait and badge assets for regional displays. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,21 +13,55 @@ enum {
     BADGE_PALETTES = BW_REGION_BADGES * 16 * 2
 };
 
-static int load_asset(const char *key, const char *suffix, u8 *dest, size_t size)
+FILE *bw_region_open(const char *key, const char *suffix)
 {
     char path[1024], file[48];
     if (!key || snprintf(file, sizeof file, "%s.%s", key, suffix) >= (int)sizeof file ||
-        bw_data_path(path, sizeof path, file)) return 0;
-    FILE *f = fopen(path, "rb");
+        bw_data_path(path, sizeof path, file)) return NULL;
+    return fopen(path, "rb");
+}
+
+int bw_region_load_asset(const char *key, const char *suffix, u8 *dest, size_t size)
+{
+    FILE *f = bw_region_open(key, suffix);
     if (!f) return 0;
     int ok = fread(dest, 1, size, f) == size && fgetc(f) == EOF;
     fclose(f);
     return ok;
 }
 
+/* Lua reads the positions when publishing a map. The UI also needs the
+ * translated names. Parse both once, in exactly the same order. */
+int bw_region_labels(const char *key, const BwMapLabel **labels)
+{
+    static BwMapLabel index[BW_REGION_MARKERS];
+    static u32 generation;
+    static char loaded[24];
+    static int count;
+    *labels = index;
+    if (generation == bw_data_generation() && !strcmp(loaded, key)) return count;
+    generation = bw_data_generation();
+    snprintf(loaded, sizeof loaded, "%s", key);
+    count = 0;
+    FILE *f = bw_region_open(key, "txt");
+    if (!f) return 0;
+    char line[128];
+    while (fgets(line, sizeof line, f)) {
+        int zone, x, y;
+        BwMapLabel label = {0};
+        if (sscanf(line, "%5d %3d %3d %63[^\r\n]", &zone, &x, &y, label.name) != 4 ||
+            (unsigned)zone >= 65535 || (unsigned)x >= 256 || (unsigned)y >= 168) continue;
+        if (count == BW_REGION_MARKERS) { count = 0; break; }
+        label.pos = (BwMarkerPosition){(u16)zone, (u8)x, (u8)y};
+        index[count++] = label;
+    }
+    fclose(f);
+    return count;
+}
+
 int bw_region_load_faces(const char *key, u8 *dest)
 {
-    return load_asset(key, "leaders", dest, BW_LEADER_BYTES);
+    return bw_region_load_asset(key, "leaders", dest, BW_LEADER_BYTES);
 }
 
 const u8 *bw_region_model_faces(const u8 *model, u32 length)
@@ -119,7 +153,7 @@ int bw_region_archive_acquire(const char *rel, const u8 **data, u32 *size, u32 *
     const char *key = bw_region_badge_key ? bw_region_badge_key() : NULL;
     if (!key) return 0;
     u8 skin[BADGE_TILES + BADGE_PALETTES];
-    if (!load_asset(key, "badgecase", skin, sizeof skin)) return 0;
+    if (!bw_region_load_asset(key, "badgecase", skin, sizeof skin)) return 0;
     u32 len, total;
     const u8 *member;
     u8 *img = bw_vfs_archive_copy(rel, &total);

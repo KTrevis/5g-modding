@@ -59,7 +59,8 @@ int main(int argc, char **argv)
         int failed = bw_mod_loader_load_all() != argc - 2;
         for (int j = 0; j < argc - 2; ++j) {
             BwModLua mod;
-            if (!bw_mod_loader_lua(j, &mod) || bw_lua_error(j) || !bw_lua_context(j))
+            if (!bw_mod_loader_lua(j, &mod) || bw_lua_error(j) ||
+                (*mod.path && !bw_lua_context(j)))
                 failed = 1;
         }
         bw_mod_loader_stop_all();

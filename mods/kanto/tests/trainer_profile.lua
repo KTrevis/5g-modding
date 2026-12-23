@@ -11,8 +11,9 @@ local G = {
         return id
     end,
 }
+package.loaded["mods.scenario-kit.quest"] = Q
+package.loaded["mods.actors.patrol"] = {}
 Mod = {
-    Quest = function() return Q end,
     Game = G,
     On = function(event, fn)
         assert(event == "battle.trainer_mon")
@@ -38,7 +39,7 @@ function npc:battle(row, name, class)
     return 0
 end
 
-local fight = require("pewter_npcs")
+local fight = require("trainer").fight
 local team = {{21,14,51,64,45,31,43}}
 local a = {id="calvin", defeat="Just one wasn't enough."}
 local b = {id="other", after="Back to training!", ai=0, moneyRate=12}

@@ -20,7 +20,7 @@ The [Lua module](../mods/kanto/tower_entry.lua) covers the first two levels of t
 | Charmander | Caninos | Noeun egg | Carabaffe |
 | Squirtle | Leviator | Caninos | Herbizarre |
 
-- If the choice is missing, the player specifies it before the fight. [duel module](../mods/kanto/pewter_npcs.lua) uses class 103 and line 91 for Blue's headband. The custom name retains the regular line 575.
+- If the choice is missing, the player specifies it before the fight. [duel module](../mods/kanto/trainer.lua) uses class 103 and line 91 for Blue's headband. The custom name retains the regular line 575.
 - A defeat allows revenge. Only the victory records `beatTowerRival`. Blue bypasses the player by starting by going down if the player occupies the east tile, or by going right if the player occupy the south tile. He disappears at the entrance of the staircase in (22, 12). No object handed over.
 
 ## Verification

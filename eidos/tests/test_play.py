@@ -46,14 +46,13 @@ class PlayTest(unittest.TestCase):
         self.build = self.root / "eidos/build-play/run"
         (self.root / "mods/demo").mkdir(parents=True)
         for name in ("play", "play-test", "maps/region-limits.json", "eidos/tools/play-mods.sh", "eidos/tools/play_build.py",
-                     "eidos/tools/build64.py", "eidos/tools/apigen.py"):
+                     "eidos/tools/build64.py", "eidos/tools/resolve_mods.py", "eidos/tools/apigen.py"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
         self.lua = self.root / "eidos/sdk/lua"
         self.lua.mkdir(parents=True)
-        for name in ("objects", "quest", "journal"):
-            (self.lua / f"{name}.lua").write_text("return 1\n")
+        (self.lua / "objects.lua").write_text("return 1\n")
         self.game = self.root / "game stub"
         self.game.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > launched\n')
         self.game.chmod(0o755)
@@ -91,6 +90,17 @@ class PlayTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.launch(command=command)
                 self.assertEqual((self.root / "visibility").read_text().strip(), expected)
+
+    def test_development_only_library(self):
+        library = self.root / "mods/diagnostics"
+        library.mkdir()
+        (library / ".dev-only").touch()
+        self.env["GAME"] = str(self.game)
+        self.launch()
+        self.assertNotIn("diagnostics", (self.root / "launched").read_text())
+        self.env["EIDOS_DEV_FD"] = "9"
+        self.launch(command=("./play",))
+        self.assertIn("diagnostics", (self.root / "launched").read_text())
 
     def test_explicit_game_skips_build(self):
         self.env["GAME"] = str(self.game)
@@ -135,14 +145,14 @@ add_custom_target({target} DEPENDS built.stamp)
         module = self.build / "module/game.wasm"
         game = self.build / "host/eidos"
         self.stage("module", "eidos_boot", module, self.game, self.game)
-        self.stage("host", "eidos", game, module, f"{module};{self.lua}/quest.inc")
+        self.stage("host", "eidos", game, module, f"{module};{self.lua}/objects.inc")
         self.launch()
         mtimes = module.stat().st_mtime_ns, game.stat().st_mtime_ns
         self.launch()
         self.assertEqual(mtimes, (module.stat().st_mtime_ns, game.stat().st_mtime_ns))
         # macOS Make compares file timestamps with one-second precision.
         time.sleep(1.05)
-        (self.lua / "quest.lua").write_text("return 2\n")
+        (self.lua / "objects.lua").write_text("return 2\n")
         self.launch()
         self.assertEqual(module.stat().st_mtime_ns, mtimes[0])
         self.assertGreater(game.stat().st_mtime_ns, mtimes[1])

@@ -63,6 +63,8 @@ Mod = {
         Move = {right = function(n) return {n,0} end, up = function(n) return {0,-n} end,
             sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
+        Money = function() return player.money end,
+        MoneySet = function(n) player.money=n return 0 end,
         GetPlayer = function() return player end, GetInventory = function() return bag end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
@@ -81,7 +83,7 @@ Mod = {
         ShowMessage = function(line) lastMessage = line return true end,
         Ask = function() asking = true return 43 end,
         GivePokemon = function(id, level)
-            assert(id == 129 and level == 5 and player.money >= 500)
+            assert(id == 129 and level == 5 and player.money == 0)
             attempts = attempts + 1
             if gift then gifts = gifts + 1 end
             return gift
@@ -108,10 +110,11 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("moon_fields")}
 require("moon")
 Q.register()

@@ -11,6 +11,7 @@ import tempfile
 from kanto_window import prepare, window
 
 SETUP = """
+local registry = require("mods.regions.registry")
 local G, state = Mod.Game, Q.data
 local region = require("region")
 local stage = 0
@@ -29,7 +30,7 @@ Mod.OnFrame(function(t)
         assert(state.kantoBadges == (1 << (LAST+1))-1)
         stage = 2
     elseif stage == 2 and t > CHECK then
-        assert(G.GetRegion() == "kanto")
+        assert(registry.GetRegion() == "kanto")
         for i = 0, 7 do assert(G.BadgeHas(i) == (i <= LAST and 1 or 0)) end
         stage = 3
         print("card-closed-ok")
@@ -77,14 +78,14 @@ def record(path, frames):
 def run(args, work):
     multi = args.second_region
     mod = prepare(args, work)
-    second = 'assert(G.SetRegions({region,{id="base",name="Unova",native=true,zones={389}}},state))'
+    second = 'assert(registry.SetRegions({region,{id="base",name="Unova",native=true,zones={389}}},state))'
     with (mod/'main.lua').open('a', encoding='utf-8') as lua:
         # Award a few native badges on the disposable save before entering Kanto.
         native = 'for _, i in ipairs({0,3,7}) do assert(G.BadgeSet(i)==0) end'
         lua.write(SETUP.replace('LAST', '7' if multi else '4')
                   .replace('NATIVE_BADGES', native if multi else '')
                   .replace('CHECK', '3550' if multi else '3070')
-                  .replace('SECOND', second if multi else 'assert(G.SetRegions({region},state))'))
+                  .replace('SECOND', second if multi else 'assert(registry.SetRegions({region},state))'))
 
     end = 3820 if multi else 3350
     checks = [2730, 2940, 3310] if multi else [2730, 2940]

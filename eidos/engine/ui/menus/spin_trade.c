@@ -219,5 +219,5 @@ static void lobby_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_guru2_lobby = {
-    "union_spin_lobby", lobby_match, lobby_run, lobby_reset, UI_RECIPE_MENU
+    "union_spin_lobby", lobby_match, lobby_run, lobby_reset, 0
 };

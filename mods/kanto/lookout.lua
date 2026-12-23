@@ -1,6 +1,6 @@
 -- Tiny panoramas for the five gatehouses. Keep the player on the original
 -- tile so that looking across a route never triggers its entrance scripts.
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local floor, sin, abs = math.floor, math.sin, math.abs
 local colors = {
     0x091322,0x263855,0x54698b,0x98cbe0,0xe6fcff,0xfffcdb,

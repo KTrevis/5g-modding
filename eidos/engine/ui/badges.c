@@ -74,6 +74,10 @@ static PortraitSet native_faces, regional_faces;
 
 static void decode_faces(PortraitSet *set, const u8 *data)
 {
+    if (!data) {
+        memset(set->images, 0, sizeof set->images);
+        return;
+    }
     for (int i = 0; i < BW_REGION_BADGES; ++i) {
         const u8 *palette = data + BW_LEADER_IMAGES + i*BW_LEADER_PALETTE;
         for (int y = 0; y < PORTRAIT; ++y) {
@@ -94,18 +98,9 @@ static void decode_faces(PortraitSet *set, const u8 *data)
     }
 }
 
-static void load_portraits(const char *key)
-{
-    u8 data[BW_LEADER_BYTES];
-    memset(regional_faces.images, 0, sizeof regional_faces.images);
-    if (bw_region_load_faces(key, data)) decode_faces(&regional_faces, data);
-}
-
 void ui_native_portraits(const u8 *model, u32 length)
 {
-    const u8 *data = bw_region_model_faces(model, length);
-    memset(native_faces.images, 0, sizeof native_faces.images);
-    if (data) decode_faces(&native_faces, data);
+    decode_faces(&native_faces, bw_region_model_faces(model, length));
 }
 
 const UiImage *ui_case_portrait(const char *key, int slot, int earned)
@@ -118,11 +113,9 @@ const UiImage *ui_case_portrait(const char *key, int slot, int earned)
 
 static int load(const char *key)
 {
-    char path[1024], file[48], magic[4];
+    char magic[4];
     u32 count[BW_REGION_BADGES];
-    snprintf(file, sizeof file, "%s.badges", key);
-    if (bw_data_path(path, sizeof path, file)) return 0;
-    FILE *f = fopen(path, "rb");
+    FILE *f = bw_region_open(key, "badges");
     if (!f) return 0;
     int ok = fread(magic,1,4,f)==4 && !memcmp(magic,"BDG1",4) && fread(count,4,BW_REGION_BADGES,f)==BW_REGION_BADGES;
     for (int i=0; ok && i<BW_REGION_BADGES; ++i) {
@@ -132,6 +125,8 @@ static int load(const char *key)
     ok = ok && fread(faces,sizeof(Face),first[BW_REGION_BADGES],f)==first[BW_REGION_BADGES] && fgetc(f)==EOF;
     fclose(f);
     if (!ok) return 0;
+    u8 data[BW_LEADER_BYTES];
+    decode_faces(&regional_faces, bw_region_load_faces(key, data) ? data : NULL);
     for (int i=0;i<BW_REGION_BADGES;++i) {
         render(i,ICON,0,0,pixels[i][1]);
         for (int j=0;j<ICON*ICON;++j) {
@@ -158,7 +153,6 @@ const UiImage *ui_case_badge(const char *key, int slot, int earned)
         generation=bw_data_generation();
         snprintf(loaded,sizeof loaded,"%s",key);
         valid=load(key);
-        if (valid) load_portraits(key);
     }
     return valid ? &icons[slot][!!earned] : NULL;
 }

@@ -1,3 +1,4 @@
+package.preload["mods.actors.patrol"] = function() return Mod.Game end
 -- Run with lua mods/kanto/tests/actors.lua from the repository root.
 package.path = "mods/kanto/?.lua;" .. package.path
 local player, npc, actor = {}, {}, {}
@@ -17,7 +18,8 @@ local Q = {
     player = {position = function() return player end},
     map = function() return {npc = function() return npc end} end,
 }
-Mod = {Quest = function() return Q end, Game = {
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {Game = {
     OnZoneEnter = function(_, callback) enter = callback end,
     GetNPC = function() return actor end,
 }}

@@ -1,5 +1,6 @@
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 local north, south = Q.map(471), Q.map(515)
 
@@ -24,17 +25,12 @@ hiddenItem(16, 48, "tunnelXSpecial", 61, "X Special")
 -- The north and east checkpoints are outdoor exits. The other two have
 -- gatehouses. Block every lane, including approaches from the sides.
 local drinks = {{30, "Fresh Water"}, {31, "Soda Pop"}, {32, "Lemonade"}}
+local P = require("mods.progression-kit.progression")
+local open = P.define("saffron.gates", {P.flag(state, "gaveSaffronDrink", "Give a drink to a guard")})
 local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour)
     local map = Q.map(zone)
-    local function closed() return not state.gaveSaffronDrink end
-    local function barriers()
-        for lane = 0, width - 1 do
-            if not G.SetTileBlocked(x + lane * math.abs(dz), z + lane * math.abs(dx), closed()) then
-                return false
-            end
-        end
-        return true
-    end
+    local function closed() return not open() end
+    local barriers = World.line(x, z, width, dx ~= 0, closed)
     actors.onEnter(zone, barriers)
 
     local function check()
@@ -160,8 +156,8 @@ end}
 -- Route 6 starts at (128, 192) in matrix 281. The pair by the bend
 -- only battle when spoken to. All four sight lines stay on dry land.
 local function trainer(index, x, z, dir, range, sprite, class, name, party, before, after)
-    placeTrainer {zone = 515, id = "beatRoute6Trainer" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = sprite,
+    Trainer.place {zone = 515, id = "beatRoute6Trainer" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = sprite,
         name = name, class = class, party = party,
         before = before, after = after}
 end

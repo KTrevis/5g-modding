@@ -1,6 +1,7 @@
 """Repeat SDK loading measurements without launching the game."""
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -8,21 +9,38 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 EIDOS = ROOT / "eidos"
-PREVIEW = EIDOS / "build-sdk/engine/lua_ui/lua_ui_preview"
+PREVIEW = Path(os.environ.get("EIDOS_LUA_PREVIEW", EIDOS / "build-sdk/engine/lua_ui/lua_ui_preview")).resolve()
+if not PREVIEW.is_file():
+    PREVIEW = EIDOS / "build-lua-module/engine/lua_ui/lua_ui_preview"
 
 
-def probe(code, modules=None, expected=None):
+def probe(code, modules=None, expected=None, *, campaign=False):
     """Each test uses the real loader with a separate temporary mod."""
     with tempfile.TemporaryDirectory(prefix="eidos-api-") as work:
         mod = Path(work) / "probe"
         mod.mkdir()
+        kanto = ROOT / "mods/kanto"
+        source_manifest = json.loads((kanto / "eidos_mod.json").read_text())
+        libraries = source_manifest["dependencies"]
         manifest = dict(id="probe", name="Probe", version="1.0.0", state="probe",
-                        api=7, lua="main.lua")
+                        api=7, lua="main.lua", dependencies=libraries)
+        if campaign:
+            manifest["tables"] = source_manifest["tables"]
+            for table in manifest["tables"]:
+                filename = table.split(maxsplit=1)[1]
+                (mod / filename).write_bytes((kanto / filename).read_bytes())
+        if modules and "field_services.lua" in modules:
+            campaign = ROOT / "mods/kanto"
+            manifest["tables"] = json.loads((campaign / "eidos_mod.json").read_text())["tables"]
+            for row in manifest["tables"]:
+                filename = row.split()[1]
+                (mod / filename).write_bytes((campaign / filename).read_bytes())
         (mod / "eidos_mod.json").write_text(json.dumps(manifest))
         for filename, source in {"main.lua": code, **(modules or {})}.items():
             (mod / filename).parent.mkdir(exist_ok=True)
             (mod / filename).write_text(source)
-        result = subprocess.run([PREVIEW, "--check", mod], cwd=work, text=True,
+        roots = [ROOT / "mods" / name for name in libraries]
+        result = subprocess.run([PREVIEW, "--check", *roots, mod], cwd=work, text=True,
                                 capture_output=True, timeout=30)
         log = result.stdout + result.stderr
         failed = result.returncode != 0 or "Lua error |" in log
@@ -50,8 +68,10 @@ end
 show("Mod", Mod)
 show("Game", Mod.Game)
 show("Storage", Mod.Storage)
-show("Move", Mod.Game.Move)
-local Q = Mod.Quest()
+local actors = require("mods.actors.patrol")
+show("Actors", actors)
+show("Move", actors.Move)
+local Q = require("mods.scenario-kit.quest")
 show("Q", Q)
 show("Player", Q.player)
 local m = Q.map(1)
@@ -85,10 +105,10 @@ def limits():
     kanto = ROOT / "mods/kanto"
     modules = {p.name: p.read_text() for p in kanto.glob("*.lua")}
     entry = modules.pop("main.lua")
-    for code, files, spare in [("", {}, 128), (entry, modules, 97)]:
+    for code, files, spare in [("", {}, 128), (entry, modules, 94)]:
         for count in (spare, spare + 1):
             probe(code + f'\nfor i=1,{count} do Mod.On("player.step",function() end) end',
-                  files, "too many subscriptions" if count > spare else None)
+                  files, "too many subscriptions" if count > spare else None, campaign=bool(files))
     print("Reproduced file, path and subscription limits")
 
 
@@ -96,7 +116,7 @@ def scale():
     # Synthetic load. Maps and actors are Lua references without rendering.
     for count in (0, 100, 223, 322, 512):
         probe("""
-local q = Mod.Quest()
+local q = require("mods.scenario-kit.quest")
 for i=1,223 do q.map(i):onStep(function() end) end
 for i=1,918 do q.map((i-1)%223+1):npc(i):onTalk(function() end) end
 for i=1,COUNT do
@@ -110,22 +130,24 @@ q.register()
 
 
 def journal():
-    renderer = (EIDOS / "sdk/lua/journal.lua").read_text()
     for count in (100, 223, 322):
         code = """
-local render = require("journal")
+local codec = require("mods.scenario-kit.entries")
 local entries = {}
 for i=1,COUNT do
-    entries[i]={status="REWARDED", title=string.rep("T", 25),
+    entries[i]={id="test"..i, startZone=1, status="REWARDED", title=string.rep("T", 25),
                 description=string.rep("D", 120),
-                objectives={{current=1,total=1,text=string.rep("O", 50)}},
-                reward={item=17, count=1, title=string.rep("R", 20)}}
+                objectives={{id="go",kind="visitMap",zone=2,current=1,total=1,text=string.rep("O", 50)}},
+                reward={kind="item",item=17, count=1, title=string.rep("R", 20)}}
 end
-print("SIZE:" .. #render(entries))
+local packet = codec.encode(entries)
+assert(#codec.decode(packet) == #entries)
+Mod.Publish("quests", packet)
+print("SIZE:" .. #packet)
 """.replace("COUNT", str(count))
-        log = probe(code, {"journal.lua": renderer})
+        log = probe(code)
         size = int(re.search(r"SIZE:(\d+)", log)[1])
-        print(count, "journal entries,", size, "bytes")
+        print(count, "public quest entries,", size, "bytes")
 
 
 if __name__ == "__main__":

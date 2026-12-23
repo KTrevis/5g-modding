@@ -1,4 +1,4 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 
 return function()
     Q.player:heal()

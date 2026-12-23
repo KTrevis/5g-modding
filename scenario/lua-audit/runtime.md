@@ -30,11 +30,11 @@ The [test](verify.py) provides 223 map references with a step handler each and d
 
 The [budget](../../eidos/sdk/lua/runtime.c) increases to 1,000,000 instructions for initialization and new game, load, save start and menu opening events. Ordinary handlers keep 200,000 instructions. An infinite loop at loading remains interrupted.
 
-**Consequence.** An ordinary trainer does not need a journal quest. Prefer an indexed win state per encounter. Avoid a global subscription per NPC. Also measure `advance` and `interaction` of [quest.lua](../../eidos/sdk/lua/quest.lua), which go through the definitions. For automatic inventory objectives, the manager questions the Bag on the available field. If the measures justify it, index the active objectives by event and by actor.
+**Consequence.** An ordinary trainer does not need a journal quest. Prefer an indexed win state per encounter. Avoid a global subscription per NPC. Also measure `advance` and `interaction` of [quest.lua](../../mods/scenario-kit/quest.lua), which go through the definitions. For automatic inventory objectives, the manager questions the Bag on the available field. If the measures justify it, index the active objectives by event and by actor.
 
 ## Journal and interface
 
-The [current status](../../eidos/sdk/lua/journal.lua) includes archived entries, their descriptions, objectives and rewards. The [publication bridge](../../eidos/sdk/lua/bindings.c) refuses any snapshots greater than 262 144 bytes. The budget is separate from the save. The embedded library supplies the journal headings and status labels in English. A mod's string catalog does not override them.
+The [current status](../../mods/scenario-kit/entries.lua) includes archived entries, their descriptions, objectives and rewards. The [publication bridge](../../eidos/sdk/lua/bindings.c) refuses any snapshots greater than 262 144 bytes. The budget is separate from the save. The embedded library supplies the journal headings and status labels in English. A mod's string catalog does not override them.
 
 The test calls the actual journal renderer with completed entries, a 25 character ASCII title, a 120 description, a 50 goal and a 20 reward. It measures the result before publication.
 
@@ -55,7 +55,7 @@ These sizes describe an artificial load. Measure the actual log with all archive
 | `BadgeSet(0)` on the first land ready | Yes, back 0 | 0 | 1 |
 | `BadgeSet(1)` by evaluation CLI | Yes, back 0 | 0 | 2 |
 
-The [runtime](../../eidos/sdk/lua/runtime.c) marks active callbacks with `busy`. The [distribution of events](../../eidos/sdk/lua/bindings.c) skips a busy instance. The [Manager](../../eidos/sdk/lua/quest.lua) advances `obtainBadge` on receipt of the event. The latter therefore does not constitute a reliable confirmation for synchronous assignments of the same mod.
+The [runtime](../../eidos/sdk/lua/runtime.c) marks active callbacks with `busy`. The [distribution of events](../../eidos/sdk/lua/bindings.c) skips a busy instance. The [Manager](../../mods/scenario-kit/quest.lua) advances `obtainBadge` on receipt of the event. The latter therefore does not constitute a reliable confirmation for synchronous assignments of the same mod.
 
 **Manager correction.** For `obtainBadge`, the manager memorizes an absence observed on activation and checks the badge on the field. Backups without this information retain event behaviour. The test in game `lua_extensions.py` checks the assignment by the mod itself.
 
@@ -64,7 +64,7 @@ The [runtime](../../eidos/sdk/lua/runtime.c) marks active callbacks with `busy`.
 ## Life cycle and native scripts
 
 - `Q.run` refuses a second simultaneous scene. A zone transition cancels the scene. The scripts already made remain acquired. Save a pick-up point before handing over to the engine. Test two triggers on the same tile and the finish directly on a trigger tile.
-- `Q.map(zone):onEnter` accumulates functions. `Mod.Game.OnZoneEnter` limits the mod to one function per zone. `npc:onTalk` replaces the previous handler. `Mod.OnFrame` replaces the frame callback. See [objects.lua](../../eidos/sdk/lua/objects.lua), [quest.lua](../../eidos/sdk/lua/quest.lua) and [runtime.c](../../eidos/sdk/lua/runtime.c).
+- `Q.map(zone):onEnter` accumulates functions. `Mod.Game.OnZoneEnter` limits the mod to one function per zone. `npc:onTalk` replaces the previous handler. `Mod.OnFrame` replaces the frame callback. See [objects.lua](../../eidos/sdk/lua/objects.lua), [quest.lua](../../mods/scenario-kit/quest.lua) and [runtime.c](../../eidos/sdk/lua/runtime.c).
 - `Mod.Game.RunScript(id)` requires a field script already present. The [native file](../../eidos/sdk/mod_v6.c) contains 32 waiting places. The launch requires ten consecutive frames of available terrain. The request memorizes the script, ticket and namespace, without zone ID. Follow `script.done` by ticket and test the change of card before execution. The end of the task does not prove the business effect.
 - `Mod.OnScript` intercepts a known field or combat opcode. The mod can modify the operands or replace the command. Check the context before intercepting and the effects on the other maps. This intercept does not create a new map script. See [SDK guide](../../eidos/engine/lua_ui/README.md).
 - The engine pushes back automatic reloading during a scene. Manual reloading remains possible. `Mod.Session` only copy scalar with text keys. The references of actors and cooutines do not go through this change.
@@ -73,7 +73,7 @@ The [runtime](../../eidos/sdk/lua/runtime.c) marks active callbacks with `busy`.
 
 The following corrections complete [first audit](eidos.md).
 
-1. If the play fails, [Q.state](../../eidos/sdk/lua/quest.lua) disables writing until the next game load or start.
+1. If the play fails, [Q.state](../../mods/scenario-kit/quest.lua) disables writing until the next game load or start.
 2. `Mod.Storage.InStep()` indicates the consistency of the current mod. The [checkpoints](../../eidos/tools/eidosctl) group the save and its mod files. Foreign files remain in place.
 3. [Kanto](../../mods/kanto/main.lua) separately records the initial choice, the duel and the parcel in Q1. The [12 combinations](../../mods/kanto/tests/parcel.lua) pass. Migration cannot recover a choice already erased.
 

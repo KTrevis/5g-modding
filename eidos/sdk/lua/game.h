@@ -1,5 +1,6 @@
 #pragma once
 #include "mod_api.h"
+#include <stddef.h>
 
 /* Fixed-width, pointer-free messages shared by native and wasm32 builds. */
 /* Indexed screens carry a 256-entry RGB palette, w*h pixels and optional
@@ -10,7 +11,7 @@ static inline int lua_screen_valid(u64 n, u64 w, u64 h)
     u64 extra = n - 768 - w*h;
     return extra <= 256*12 && extra % 12 == 0;
 }
-enum { LUA_JOURNAL_LIMIT = 256 * 1024 };
+enum { LUA_TRANSFER_LIMIT = 256 * 1024 };
 enum { LUA_STORAGE_LIMIT = 65536, LUA_LOAD = -1, LUA_STORE = -2, LUA_OPCODE = -3 };
 enum {
     LUA_POSITION = -4, LUA_PLAYER_NAME = -5, LUA_MESSAGE = -6, LUA_ASK = -7,
@@ -20,9 +21,9 @@ enum {
     LUA_HOLD_DPAD = -20, LUA_STARTER_OPEN = -21, LUA_STARTER_RESULT = -22,
     LUA_TRAINER_DUEL = -23, LUA_HEAL_PARTY = -24, LUA_FIELD_READY = -25,
     LUA_GIVE_POKEDEX = -26, LUA_ITEM_REMOVE = -27, LUA_SHOW_REWARD = -28,
-    LUA_JOURNAL = -29, LUA_DEX_REGIONS = -30,
+    LUA_PAUSE_VIEW = -29, LUA_DEX_REGIONS = -30,
     LUA_WILD_BATTLE = -31,
-    LUA_TEXT_INPUT = -32, LUA_CHOOSE = -33, LUA_TAKE_CHOICE = -34, LUA_CAVE_DARKNESS = -35, LUA_WATER_CURRENT = -36,
+    LUA_TEXT_INPUT = -32, LUA_CHOOSE = -33, LUA_TAKE_CHOICE = -34, LUA_RADIAL_LIGHT = -35, LUA_WATER_CURRENT = -36,
     LUA_FIELD_MOVE_CUTIN = -37, LUA_CUSTOM_FLY = -38, LUA_TAKE_FLY = -39,
     LUA_GIFT = -40,
     LUA_WARP = -41,
@@ -33,16 +34,18 @@ enum {
     LUA_OPEN_SHOP = -63,
     LUA_DAYCARE_INFO = -66, LUA_DAYCARE_DEPOSIT = -67, LUA_DAYCARE_WITHDRAW = -68,
     LUA_PIXEL_SCREEN = -74, LUA_REGION_STATE = -73, LUA_MAP_REGIONS = -72, LUA_GAME_CLEAR = -70, LUA_DEFINE_TRAINER = -71,
-    LUA_SAFARI = -75, LUA_SELECT_PARTY = -76, LUA_TUTORIAL = -77, LUA_CATALOG = -78,
-    LUA_DEX_PAGE = -79, LUA_ITEM_LABEL = -80, LUA_GHOST = -81,
-    LUA_FIELD_OVERLAY = -82, LUA_PLAY_CRY = -83, LUA_SAFARI_FISHING = -84,
+    LUA_BATTLE_TURN = -75, LUA_SELECT_PARTY = -76, LUA_CATALOG = -78,
+    LUA_DEX_PAGE = -79, LUA_ITEM_LABEL = -80,
+    LUA_FIELD_OVERLAY = -82, LUA_PLAY_CRY = -83, LUA_ATTACH_BATTLE = -84,
+    LUA_TABLE_ROWS = -86,
+    LUA_MAP_MARKERS = -85,
     LUA_TEXT_CAP = 513
 };
 enum {
     ACTOR_SPAWN, ACTOR_NATIVE, ACTOR_NEXT, ACTOR_READ, ACTOR_STEP,
     ACTOR_FACE, ACTOR_TELEPORT, ACTOR_STOP, ACTOR_DESPAWN, ACTOR_DESPAWN_NATIVE, ACTOR_PLAYER_IDLE,
     ACTOR_LOOKUP, ACTOR_SCENE, ACTOR_SIGHT, ACTOR_BARRIER, ACTOR_FACING, ACTOR_CAMERA, ACTOR_OPEN_DOOR,
-    ACTOR_LEASE_SIGHT, ACTOR_ALERT, ACTOR_MOVE_PROP
+    ACTOR_LEASE_SIGHT, ACTOR_ALERT, ACTOR_MOVE_PROP, ACTOR_COLLISION
 };
 enum { ACTOR_OK, ACTOR_BLOCKED, ACTOR_BUSY, ACTOR_STALE, ACTOR_FULL, ACTOR_MOVING };
 typedef struct {
@@ -61,13 +64,51 @@ typedef struct {
     s64 args[4], result;
     BwLuaMon mon;
     s16 position[3];
+    /* A scripted turn supplies a complete command result. */
+    u8 stock, ball, escape;
 } BwLuaRequest;
 
 int bw_lua_service(u32 slot, int id, BwLuaRequest *request, char *bytes);
-/* Internal bridge messages reuse the read-only NPC and step layouts. */
-enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT, LUA_TILE_INTERACT };
+/* Internal bridge messages are outside the public native event ID range. */
+enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT, LUA_TILE_INTERACT, LUA_FISHING_SLOT, LUA_TABLE_LOOKUP };
+typedef struct {
+    BwEvent h;
+    s32 key, value;
+    char name[32];
+} BwLuaTableLookup;
+typedef struct {
+    BwEvent h;
+    u32 weights;
+    u16 rod, zone;
+    u8 roll, slot;
+} BwLuaFishingSlot;
 /* A NULL payload queries the number of interested mods. */
 int bw_lua_event(u32 kind, BwEvent *event);
 /* A private battle event belongs to the mod that registered its table. */
 int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns);
 int bw_lua_script(u32 vm, BwScriptCommand *cmd);
+
+/* Internal game-state services shared by the loader and mod_state.c. */
+struct BwBattleProfile;
+int bw_lua_warp(u16 zone, const s16 *position, u16 dir, int use_height);
+int bw_lua_field_ready(void);
+int bw_lua_daycare(int, BwLuaRequest *);
+int bw_lua_select_party(int);
+int bw_lua_catalog(const char *, unsigned);
+int bw_lua_open_pc(void);
+int bw_lua_starter(u32 owner, int open);
+int bw_lua_attach_battle(const struct BwBattleProfile *profile);
+int bw_lua_wild_battle(u16 species, u8 level, u16 music, const struct BwBattleProfile *profile);
+int bw_lua_trainer_duel(u16 id, const char *name, u8 type);
+int bw_lua_game_clear(void);
+int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in);
+int bw_lua_field_move_cutin(u32 slot);
+int bw_lua_show_reward(const char *, size_t);
+int bw_lua_give_pokedex(void);
+int bw_lua_heal_party(void);
+int bw_lua_open_shop(int sell);
+int bw_lua_item_remove(u16 item, u16 count);
+int bw_lua_player_name(char *bytes);
+int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes);
+int bw_lua_gift(u16 species, u16 level);
+int bw_lua_party_add(u16 species, u16 level);

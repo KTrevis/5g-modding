@@ -1,0 +1,9 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "progression-kit",
+  "name": "Progression Kit",
+  "version": "1.0.0",
+  "api": 7,
+  "order": -109,
+  "library": "lua"
+}

@@ -142,5 +142,5 @@ static void cghelp_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_cghelp = {
-    "cghelp", cghelp_match, cghelp_run, cghelp_reset, UI_RECIPE_MENU
+    "cghelp", cghelp_match, cghelp_run, cghelp_reset, 0
 };

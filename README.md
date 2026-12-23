@@ -17,7 +17,7 @@ No submodule initialization is needed.
 
 ## Run locally
 
-Run `./play` from the repository root on macOS. It loads Kanto with a local profile in `profiles/play`.
+Run `./play` from the repository root on macOS. It loads Kanto, its shared libraries and the [optional mods](mods/README.md) with a local profile in `profiles/play`.
 New games fly over Pallet Town and start in the player's bedroom. Continue keeps the saved position.
 Set `SAVE` to run a disposable copy of a specific save. Use `GAME` and `DATA`
 to override the local executable and extracted data paths.

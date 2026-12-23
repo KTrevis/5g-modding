@@ -1,0 +1,95 @@
+#include "bind_access.h"
+#include <string.h>
+
+int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
+{
+    BwLuaRequest r = {0};
+    char *bytes = NULL;
+    switch (id) {
+    case LUA_PLAY_CRY:
+        r.args[0] = checked(L, 1, 16, 0);
+        break;
+    case LUA_FIELD_OVERLAY: {
+        size_t n;
+        bytes = (char *)luaL_checklstring(L, 1, &n);
+        luaL_argcheck(L, n <= 512*12 && n % 12 == 0, 1, "invalid field rectangles");
+        r.args[0] = n;
+        r.args[1] = lua_toboolean(L, 2);
+        break;
+    }
+    case LUA_PIXEL_SCREEN: {
+        size_t size;
+        bytes = (char *)luaL_checklstring(L, 3, &size);
+        r.args[1] = checked(L, 1, 16, 0);
+        r.args[2] = checked(L, 2, 16, 0);
+        luaL_argcheck(L, lua_screen_valid(size, r.args[1], r.args[2]), 3, "invalid indexed screen");
+        r.args[0] = size;
+        if (!bw_lua_service(b->slot, id, &r, bytes)) return 0;
+        lua_pushinteger(L, r.result);
+        lua_pushinteger(L, r.position[0]);
+        lua_pushinteger(L, r.position[1]);
+        return 3;
+    }
+    case LUA_CHANGE_MUSIC:
+        r.args[1] = checked(L, 2, 16, 0);
+        r.args[2] = checked(L, 3, 16, 0);
+        /* fall through */
+    case LUA_PLAY_SE:
+        r.args[0] = checked(L, 1, 16, 0);
+        break;
+    case LUA_GAME_CLEAR:
+    case LUA_MUSIC_BUSY:
+    case LUA_FIELD_MUSIC: break;
+    case LUA_WATER_CURRENT:
+        for (int j = 0; j < 4; ++j) r.args[j] = checked(L, j+1, 6, 0);
+        /* Low byte: height and direction. Then period, S and T size exponents. */
+        r.args[3] |= checked(L, 5, 2, 0) << 6;
+        r.args[3] |= checked(L, 6, 8, 0) << 8;
+        r.args[3] |= checked(L, 7, 2, 0) << 16;
+        r.args[3] |= checked(L, 8, 2, 0) << 18;
+        break;
+    case LUA_FIELD_MOVE_CUTIN:
+        r.args[0] = checked(L, 1, 8, 0);
+        luaL_argcheck(L, r.args[0] >= 1 && r.args[0] <= 6, 1, "expected party slot 1..6");
+        --r.args[0];
+        break;
+    case LUA_RADIAL_LIGHT: {
+        r.args[1] = checked(L, 1, 8, 0);
+        r.args[2] = checked(L, 2, 8, 0);
+        r.args[3] = checked(L, 3, 24, 0);
+        luaL_argcheck(L, !r.args[2] || r.args[1] < r.args[2], 2, "expected inner < outer");
+        size_t n = 0;
+        bytes = (char *)luaL_checklstring(L, 4, &n);
+        luaL_argcheck(L, n == (r.args[2] ? 257 : 0), 4, "expected 257 alpha samples or empty string to clear");
+        r.args[0] = n;
+        break;
+    }
+    case LUA_HOLD_DPAD:
+        r.args[1] = lua_toboolean(L, 2);
+        if (!lua_isnoneornil(L, 1)) r.args[0] = checked(L, 1, 2, 0) + 1;
+        break;
+    case LUA_WARP:
+        r.args[0] = checked(L, 1, 16, 0);
+        r.position[0] = (s16)checked(L, 2, 15, 0);
+        r.position[2] = (s16)checked(L, 3, 15, 0);
+        r.args[1] = checked(L, 4, 2, 0);
+        if (!lua_isnoneornil(L, 5)) {
+            r.args[2] = 1;
+            r.position[1] = (s16)checked(L, 5, 16, 1);
+        }
+        break;
+    case LUA_TELEPORT:
+        r.args[0] = checked(L, 1, 16, 0);
+        break;
+    case LUA_FIELD_READY:
+        break;
+    default: return luaL_error(L, "unknown service");
+    }
+    if (!bw_lua_service(b->slot, id, &r, bytes)) lua_pushnil(L);
+    else if (id == LUA_FIELD_OVERLAY || id == LUA_PLAY_CRY || id == LUA_RADIAL_LIGHT || id == LUA_WATER_CURRENT || id == LUA_FIELD_MOVE_CUTIN) {
+        lua_pushboolean(L, r.result);
+        return 1;
+    }
+    else lua_pushinteger(L, r.result);
+    return 1;
+}

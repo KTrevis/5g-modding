@@ -1,0 +1,27 @@
+---@class GymPrize
+---@field flag string Saved receipt separate from the victory flag.
+---@field item integer
+---@field title string
+---@field caption string
+---@field jingle? integer
+---@field unique? boolean Accept an already owned item as delivered.
+---@field full string Message on failure.
+---@field before? fun()
+---@field received? fun() Replaces after on the first successful delivery.
+
+---@class GymLeader
+---@field id string Saved victory flag.
+---@field badge integer Region-local badge slot.
+---@field region table
+---@field receiveBadge fun(region:table, slot:integer):boolean, boolean Returns owned and newly awarded.
+---@field retry string Message if the badge cannot be recorded.
+---@field challenge fun(actor?:EidosNPC):boolean? Run the battle and return true on victory.
+---@field enabled? fun(actor?:EidosNPC):boolean Check campaign prerequisites.
+---@field retire? string[] Flags of other trainers to retire.
+---@field victory? fun(actor?:EidosNPC) First win only.
+---@field earned? fun() Newly awarded badge only.
+---@field prize? GymPrize
+---@field after? fun(actor?:EidosNPC)
+
+---@class GymKit
+---@field leader fun(spec:GymLeader):fun(actor?:EidosNPC) Bind the result to an actor's talk handler.

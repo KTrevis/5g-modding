@@ -23,7 +23,8 @@ function inventory:Remove(id, n)
     self[id] = self[id]-n
     return true
 end
-Mod = {Quest=function() return Q end, Game={
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {Game={
     GetInventory=function() return inventory end,
     GetItem=function(id) return {pocket=id == 442 and 4 or id == 328 and 2 or 0} end,
     ItemName=function(id) return "Item" .. id end,

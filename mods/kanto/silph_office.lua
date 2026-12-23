@@ -1,15 +1,22 @@
+local World = require("mods.world-kit.world")
+local Movement = require("mods.actors.movement")
+local Patrol = require("mods.actors.patrol")
 local partnerReward = require("partner_reward")
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
 local state, actors = Q.data, require("actors")
-local fight, silph, items = require("pewter_npcs"), require("silph"), require("items")
+local Trainer, silph, items = require("trainer"), require("silph"), require("items")
 local SEVENTH, OFFICE = 487, 491
 local seventh, office = Q.map(SEVENTH), Q.map(OFFICE)
 
 -- The panel beyond the rival leads to the isolated west corridor on 11F.
-local function waiting() return not state.beatSilphRival and not state.beatSilphBoss end
+local P = require("mods.progression-kit.progression")
+local waiting = P.define("silph.rival", {
+    P.flag(state, "beatSilphRival", "Rival battle still available", false),
+    P.flag(state, "beatSilphBoss", "Before defeating Giovanni", false),
+})
 -- A directional warp fires before collision on the pad itself.
-local function panel() return G.SetTileBlocked(22, 7, waiting()) end
+local function panel() return World.block(22, 7, (waiting())) end
 seventh:onInteract(22, 7, function() Q.say("Your rival is waiting by the table.") end, waiting)
 actors.onEnter(SEVENTH, panel)
 local function growlithe(level) return {58, level, 18, 44, 52, 36} end
@@ -33,14 +40,14 @@ local function rival(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local team = teams[state.starterChoice1g]
-    local won = fight(seventh:npc(info.object), name, 103, {
+    local won = Trainer.fight(seventh:npc(info.object), name, 103, {
         {18, 37, 51, 17, 28, 98}, team[1], team[2], {65, 35, 28, 60, 50, 105}, team[3],
     })
     restoreMusic()
     if not won then return end
     state.beatSilphRival = true
     Q.say(name .. ": All right, the next panel is yours. I'm off to the Pokémon League!")
-    local M = G.Move
+    local M = Patrol.Move
     local player = Q.player:position()
     local path = player and player.x == 19 and player.z == 7
         and {M.left(1), M.down(2), M.right(3)}
@@ -52,7 +59,7 @@ actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite
     when = waiting, talk = rival}
 seventh:onStep(function(e)
     if not waiting() or e.z ~= 5 or e.x < 17 or e.x > 19 then return end
-    local actor = G.GetNPC("silph-rival")
+    local actor = Patrol.GetNPC("silph-rival")
     if actor then Q.run("silph-rival", function() rival(actor) end) end
 end)
 
@@ -74,25 +81,26 @@ local function boss(actor)
     if not info or not occupied() then return end
     Q.say("Giovanni: You again! I was just explaining to the president how useful his new Poké Ball could be.")
     Q.say("Giovanni: I won't let you ruin another deal!")
-    if not fight(office:npc(info.object), "Giovanni", 22, {
+    if not Trainer.fight(office:npc(info.object), "Giovanni", 22, {
         {33, 37, 38, 31, 30, 40}, {115, 35, 48, 4, 44, 99},
         {111, 37, 69, 30, 23, 31}, {31, 41, 38, 34, 40, 24},
     }) then return end
     state.beatSilphBoss = true
     Q.say("Giovanni: The deal is off. All units, leave Silph Co.! We still have business elsewhere.")
-    local M, p = G.Move, Q.player:position()
+    local M, p = Patrol.Move, Q.player:position()
     -- Both corridors can be visible. Send the east guard to the lift while
     -- the west guard walks back to the warp panel.
-    local east = G.GetNPC("silphTrainer29")
-    if east then
-        local a = east:Inspect()
-        if a and a.z > 4 then east:Play(M.sequence({M.up(a.z - 4), M.left(3)})) end
+    local east = Patrol.GetNPC("silphTrainer29")
+    local pos = east and east:Inspect()
+    local routes = {}
+    if pos and pos.z > 4 then
+        routes[1] = {actor = east, optional = true, steps = {M.up(pos.z - 4), M.left(3)}}
     end
-    local guard = G.GetNPC("silphTrainer30")
-    if guard then
-        local a = guard:Inspect()
+    Movement.parallel(routes, function()
+        local guard = Patrol.GetNPC("silphTrainer30")
+        local a = guard and guard:Inspect()
         if a and a.z > 6 then actors.leave(guard, {M.up(a.z - 6)}, "warp") end
-    end
+    end)
     local path = p.x == 13 and {M.left(1), M.down(7)} or {M.down(7)}
     path[#path + 1] = M.left(p.x == 13 and 4 or 5)
     path[#path + 1] = M.up(12)
@@ -107,7 +115,7 @@ actors.place {zone = OFFICE, id = "silph-boss", x = 13, z = 11, dir = 1, sprite 
     when = occupied, talk = boss}
 office:onStep(function(e)
     if not occupied() or e.z ~= 14 or (e.x ~= 12 and e.x ~= 13) then return end
-    local actor = G.GetNPC("silph-boss")
+    local actor = Patrol.GetNPC("silph-boss")
     if actor then Q.run("silph-boss", function() boss(actor) end) end
 end)
 

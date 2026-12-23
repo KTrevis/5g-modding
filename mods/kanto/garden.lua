@@ -1,8 +1,10 @@
+local Gym = require("mods.gym-kit.gym")
 local region = require("region")
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local registry = require("mods.regions.registry")
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
-local moves, items, fight = require("field_moves"), require("items"), require("pewter_npcs")
+local moves, items = require("field_moves"), require("items")
 local GYM, RAINBOW = 576, 3
 local gym = Q.map(GYM)
 
@@ -16,8 +18,8 @@ actors.place {id = "celadon-gym-tree", zone = 575, x = 81, z = 211, sprite = mov
     end}
 
 local function trainer(index, x, z, dir, range, sprite, name, class, party, before, after)
-    placeTrainer {zone = GYM, id = "beatGarden" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = sprite,
+    Trainer.place {zone = GYM, id = "beatGarden" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = sprite,
         name = name, class = class, party = party,
         before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatErika"}
 end
@@ -43,32 +45,36 @@ trainer(6, 3, 10, 3, 2, 17, "Hazel", 42, {{102, 26, 34, 93, 73, 115}},
 trainer(7, 9, 6, 2, 2, 31, "Laurel", 49, {bell(24), gloom(24), ivy()},
     "I tend the toughest patch in the garden. Let's see how you fare!", "Erika is right beside me. Watch out for Mega Drain.")
 
+local function explainMegaDrain()
+    Q.say("Erika: Mega Drain restores half the damage you deal as HP. Try it when your partner needs a little care.")
+end
+
 actors.place {id = "erika", zone = GYM, x = 7, z = 4, dir = 1, sprite = 142,
-    talk = function(actor)
-        if not state.beatErika then
+    talk = Gym.leader {
+        id = "beatErika", badge = RAINBOW, region = region, receiveBadge = registry.receiveBadge,
+        challenge = function(actor)
             local info = actor:Inspect()
             if not info then return end
             Q.say("Erika: Welcome to my garden. Can you hear the leaves stirring? My team knows a challenger is here.")
-            if not fight(gym:npc(info.object), "Erika", 21, {
+            return Trainer.fight(gym:npc(info.object), "Erika", 21, {
                 {71, 29, 34, 75, 35, 77}, {114, 24, 34, 20, 72, 78}, {45, 29, 34, 72, 80, 79},
-            }) then return end
-            state.beatErika = true
+            })
+        end,
+        victory = function()
             Q.say("Erika: What a lovely battle! You gave each of your partners room to shine.")
-        end
-        local granted, received = Q.player:receiveBadge(region, RAINBOW)
-        if not granted then return Q.say("Erika: Please speak to me again to collect your Badge.") end
-        if received then
+        end,
+        retry = "Erika: Please speak to me again to collect your Badge.",
+        earned = function()
             Q.say("You received the Rainbow Badge!")
             Q.say("Erika: Once a partner learns Strength, you can move boulders outside battle.")
-        end
-        if not state.gotTM21 then
-            if not Q.player:receiveItem(items.tm21) then
-                Q.say("Erika: Your Bag is full. I'll keep the TM here for you.")
-                return
-            end
-            state.gotTM21 = true
-            Q.reward(items.tm21, "TM21", "Mega Drain", items.keyItemJingle)
-            Q.say("You received TM21, Mega Drain!")
-        end
-        Q.say("Erika: Mega Drain restores half the damage you deal as HP. Try it when your partner needs a little care.")
-    end}
+        end,
+        prize = {
+            flag = "gotTM21", item = items.tm21, title = "TM21", caption = "Mega Drain", jingle = items.keyItemJingle,
+            full = "Erika: Your Bag is full. I'll keep the TM here for you.",
+            received = function()
+                Q.say("You received TM21, Mega Drain!")
+                explainMegaDrain()
+            end,
+        },
+        after = explainMegaDrain,
+    }}

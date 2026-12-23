@@ -520,5 +520,5 @@ static void summary_reset(void)
 }
 
 const EidosUiRecipe party_recipe_summary = {
-    "pokemon summary", summary_match, summary_run, summary_reset, UI_RECIPE_MENU
+    "pokemon summary", summary_match, summary_run, summary_reset, 0
 };

@@ -65,7 +65,6 @@ Mod = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
-        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         ShowMessage = function(line) table.insert(messages, line) return true end,
@@ -120,7 +119,8 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     position = function() return nil end,
@@ -131,7 +131,8 @@ end, {
         if distance > 0 and distance <= range then return distance end
     end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
+require("mods.kanto.tests.support.maps")(false)
 local fields = require("cerulean_fields")
 fields.gotSSTicket, fields.rivalName, fields.starterChoice1g = "boolean", "string", "number"
 Q.state{fields = fields}

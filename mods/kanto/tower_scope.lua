@@ -1,4 +1,6 @@
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local battles = require("battles")
 local state, actors = Q.data, require("actors")
 local scope = require("items").silphScope
 local purified = require("tower_floors").purified
@@ -10,7 +12,7 @@ end
 
 -- Keep the warp closed even when approaching from the side or loading a save.
 local function stairs()
-    return G.SetTileBlocked(12, 18, not state.beatGhostMarowak)
+    return World.block(12, 18, not state.beatGhostMarowak)
 end
 actors.onEnter(SIXTH, stairs)
 
@@ -20,7 +22,7 @@ end)
 
 -- Keep unidentified encounters out of the Pokédex, including the mother.
 local function ghost()
-    Q.ghostBattle(92, 20, false)
+    Q.wildBattle(92, 20, battles.masked)
 end
 
 local function spirit()
@@ -28,7 +30,7 @@ local function spirit()
     if not canSee() then
         ghost()
     else
-        local outcome = Q.ghostBattle(105, 30, true)
+        local outcome = Q.wildBattle(105, 30, battles.revealed)
         if outcome == G.OUTCOME_WIN then
             state.beatGhostMarowak = true
             stairs()
@@ -52,14 +54,10 @@ floor:onInteract(12, 18, function()
 end, sealed)
 
 -- The rescue moves the guard, even if the player left the Flute at the refuge.
-actors.onEnter(CITY, function()
-    -- All four entrances in the city plan lead to the same lobby.
-    local closed = not state.rescuedFuji and not state.beatSilphBoss
-    return G.SetTileBlocked(28, 37, closed) and G.SetTileBlocked(28, 29, closed)
-        and G.SetTileBlocked(24, 33, closed) and G.SetTileBlocked(33, 33, closed)
-        and G.SetTileBlocked(28, 28, closed) and G.SetTileBlocked(23, 33, closed)
-        and G.SetTileBlocked(34, 33, closed)
-end)
+local entrances = {{28,37}, {28,29}, {24,33}, {33,33}, {28,28}, {23,33}, {34,33}}
+actors.onEnter(CITY, World.barrier(entrances, function()
+    return not state.rescuedFuji and not state.beatSilphBoss
+end))
 for _, offset in ipairs({0, 1}) do
     actors.place {zone = CITY, id = "silph-watch-" .. offset, sprite = require("rocket").male[1],
         x = 28 + offset, z = 38, dir = 1,
@@ -82,32 +80,25 @@ local wild = {
     [507] = {{92,21},{92,22},{92,23},{92,24},{92,20},{92,19},{93,26},{104,22},{104,24},{93,28}},
     [508] = {{92,21},{92,22},{92,23},{92,24},{92,20},{93,28},{104,22},{104,24},{93,28},{93,30}},
 }
+local encounters = require("mods.adventure.step_encounters")
 local limits = {51,102,141,166,191,216,229,242,253,256}
 
 -- Tower interiors have no native grass rolls. Give the player a few safe
 -- steps on each landing, and let scripted battles and the shrine go first.
 for zone = 504, 508 do
-    local map, steps = Q.map(zone), 0
-    map:onEnter(function() steps = 0 end)
-    map:onStep(function(e)
-        if Q.active() or G.PartyCount() == 0 then return end
-        if zone == 506 and purified(e.x, e.z) then return end
-        if zone == SIXTH and e.x == 11 and e.z == 18 then return end
-        steps = steps + 1
-        if steps < 6 or math.random(256) > (zone >= SIXTH and 15 or 10) then return end
-        steps = 0
-        Q.run("tower-wild", function()
-            if not canSee() then
-                ghost()
-                return
-            end
-            local roll = math.random(256)
-            for i, limit in ipairs(limits) do
-                if roll <= limit then
-                    Q.wildBattle(table.unpack(wild[zone][i]))
-                    return
-                end
-            end
-        end)
-    end)
+    encounters {
+        zone = zone, id = "tower-wild", minimum = 6, scale = 256,
+        rate = zone >= SIXTH and 15 or 10, slots = wild[zone], limits = limits,
+        eligible = function(e)
+            if G.PartyCount() == 0 then return false end
+            if zone == 506 and purified(e.x, e.z) then return false end
+            return not (zone == SIXTH and e.x == 11 and e.z == 18)
+        end,
+        override = function()
+            if canSee() then return false end
+            ghost()
+            return true
+        end,
+        battle = Q.wildBattle,
+    }
 end

@@ -474,5 +474,5 @@ static void survey_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_survey = {
-    "survey", survey_match, survey_run, survey_reset, UI_RECIPE_MENU
+    "survey", survey_match, survey_run, survey_reset, 0
 };

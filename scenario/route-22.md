@@ -15,7 +15,7 @@ Dans [route22.lua](../mods/kanto/route22.lua), Blue approche en X 25, Z local 16
 
 - After delivery of the parcel, before Brock, the victory lays `beatRoute22Early`. The player can ignore this detour. The possible donation of Poké Balls to the laboratory is part of [laboratory](route-22-early.md) and is not part of this scene.
 - By `beatGiovanniGym`, the second duel takes precedence, even if the first one has been ignored. The victory poses `beatRoute22Final`. Remove the TM later does not reset anything.
-- A defeat triggers the return to the care of [pewter_npcs.lua](../mods/kanto/pewter_npcs.lua). Indicators remain available for another attempt. Combat rewards follow the engine. No gift of object on the road.
+- A defeat triggers the return to the care of [trainer.lua](../mods/kanto/trainer.lua). Indicators remain available for another attempt. Combat rewards follow the engine. No gift of object on the road.
 - The saves without choice of starter require the initial choice. The personal name of the rival remains usable.
 - At the post, the guard controls the native badge 0 in (8.8). Without Roche, the game blocks (8.7) and brings back the player in (8.9). The south journey remains free with the badge.
 

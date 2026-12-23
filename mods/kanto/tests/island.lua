@@ -1,3 +1,4 @@
+package.preload["mods.actors.patrol"] = function() return Mod.Game end
 -- From the repository root, run lua mods/kanto/tests/island.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local items, fields = require("items"), require("island_fields")
@@ -48,7 +49,9 @@ function Q.map(id)
         npc = function(_, object) return object end,
     }
 end
-Mod = {Quest = function() return Q end, On = function(name, fn)
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {On = function(name, fn)
+    if name == "battle.trainer_mon" then return end
     assert(name == "move.known") permit = fn
 end, Game = {
     Zone = function() return zone end,
@@ -95,7 +98,7 @@ package.loaded.actors = {place = function(spec)
     function spec:ApproachPlayer() return true end
     function spec:Inspect() return {object = self.id} end
 end}
-package.loaded.pewter_npcs = function(id, _, class, party)
+require("trainer").fight = function(id, _, class, party)
     assert(class == 84 or class == 29)
     battle = {id, #party}
     return victory

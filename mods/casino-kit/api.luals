@@ -1,0 +1,32 @@
+---@class CasinoMachine
+---@field buy fun(count:integer):boolean
+---@field play fun()
+
+---@class CasinoRules
+---@field starters string[]
+---@field payouts integer[]
+---@field lines integer[][]
+---@field target fun(starter:integer):integer
+---@field symbol fun(column:integer, position:integer, bonus?:boolean):integer
+---@field score fun(stops:integer[], bet:integer, extra?:integer):integer, table, integer?, boolean
+---@field bonusPrize fun(bonus:table):integer
+---@field bonusScore fun(stops:integer[], bonus:table):integer
+---@field stop fun(column:integer, position:integer, spin:table):integer
+---@field finish fun(spin:table)
+
+---@alias CasinoScreen fun():fun(spin:table, offsets:integer[], tick:integer):string
+
+---@class CasinoOptions
+---@field zone integer
+---@field price integer Money per coin.
+---@field pack integer Coins per purchase at a machine.
+---@field wallet ShopWallet Currency shared by the machine and counters.
+---@field rules CasinoRules
+---@field screen CasinoScreen
+---@field sound table<string,integer>
+---@field music {game:integer, bonus:integer}
+---@field retry fun(action:function, ...):any
+
+---@alias BuildCasinoSlots fun(config:CasinoOptions):CasinoMachine
+---@alias BuildCasinoRules fun(strips:table, starters:string[]):CasinoRules
+---@alias BuildCasinoScreen fun(rules:CasinoRules, panel:table, tiles:table, painter:table, labels:string[]):CasinoScreen

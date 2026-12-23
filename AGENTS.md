@@ -26,6 +26,13 @@
 - Run all in-game tests and captures in single-screen mode (`--window --layout one`). Include this rule in delegated tasks.
 - Use dual-screen mode only when the user explicitly requests it.
 
+# Campaign debugging
+
+- Use the ID from your own hidden `./eidosctl start` session. Run `./eidosctl --session "$id" --mod kanto-lab debug` for a compact JSON snapshot. Change the namespace for other campaigns.
+- Append `why ID` for a trainer or prerequisite, `since CURSOR` for new events, or `until 300 KIND [ID]` for a bounded run. Check `result.matched`. The game stays paused after `until`.
+- Use `debug diff mark` before an action and `debug diff` afterward. Use `debug trace on [KEY]` and `debug trace off` for sampled changes. Read `source` for the registration line. Catch a long non-interactive wait with `debug until 900 stall`.
+- Use `debug help` for event kinds. See the [debugger guide](mods/campaign-debugger/README.md) for codes and optional map output.
+
 # Kanto scenario videos
 
 - Limit the main edit for each wave to 30 minutes. Prioritize story progression, rewards and important battles. Cut repetitive battles and test variants before speeding up dialogue.

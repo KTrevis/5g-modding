@@ -518,7 +518,7 @@ void ui_tracker_open(void)
 {
     int count;
     const BwMapRegion *maps = ui_region_registry(&count);
-    int home = ui_region_home(maps, count, my_zone());
+    int home = bw_region_index(maps, count, my_zone());
     g_tab = home >= 0 ? home + 1 : 0;
     g_stamp = 0xFFFFFFFFu;
     g_follow = 1;
@@ -698,8 +698,8 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
     int custom = g_tab > 0 && g_tab <= count && !maps[g_tab-1].native;
     const UiImage *picture = custom ? ui_region_load(&maps[g_tab-1]) : &g_map;
     if (!custom) map_load();
-    const char *here = custom ? ui_region_here(my_zone(), &px, &py) : NULL;
-    int small = here && strncmp(here, "Route ", 6) == 0;
+    int small = 0;
+    const char *here = custom && picture ? ui_region_here(&maps[g_tab-1], my_zone(), &px, &py, &small) : NULL;
     int located = custom ? here != NULL :
         my_zone() >= 0 && !here && zone_place((u32)my_zone(), &px, &py, &small);
     if (!picture || picture->rgba == NULL) {
@@ -740,10 +740,10 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
         hx >= mx && hx < mx + area.w && hy >= vy && hy < vy + vh) {
         hx = (hx-mx)/scale;
         hy = (hy-my)/scale;
-        point = ui_region_near(&hx, &hy);
+        point = ui_region_near(&maps[g_tab-1], &hx, &hy, &small);
     }
     if (point) {
-        ui_map_highlight(c, mx + hx * scale, my + hy * scale, scale, 0, !strncmp(point, "Route ", 6));
+        ui_map_highlight(c, mx + hx * scale, my + hy * scale, scale, 0, small);
         ui_fill(c, mx, vy, ui_text_w(point, UI_FONT_MEDIUM)+12, 19, UI_RAW(0x101010), 225);
         ui_text(c, mx+6, vy+3, point, UI_WHITE, -1, UI_FONT_MEDIUM, 1);
     } else if (located && !you) {

@@ -9,6 +9,7 @@
 /* Ordered zero-terminated region keys. Zero bytes clears all catalogs. Rebuild on game.new and save.load.
  * With no campaign configuration the original Unova/National rules apply. */
 int bw_dex_set_regions(const char *keys, u32 bytes);
+const char *bw_dex_region_text(const char *key, const char *fallback);
 const char *bw_dex_region_title(void);
 int bw_dex_can_cycle(void);
 void bw_dex_cycle(void);

@@ -235,7 +235,7 @@
  *   BTLV_CORE_GetTaskWork 0x021E9100 thumb ov093
  */
 #ifdef EIDOS_FIELD_SCENES
-#include "bw_safari.h"
+#include "battle_profile.h"
 extern void *ov094_BTLV_EFFECT_GetMcss(void);
 extern int ov094_BTLV_MCSS_SetAnimIndexIfValid(void *, int, int);
 extern void ov094_BTLV_MCSS_SetAnimPendingCallback(void *, int);
@@ -715,11 +715,11 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
     case 2:
         if (BTLV_SCU_RunProc(core->sceneUnit)) {
 #ifdef EIDOS_FIELD_SCENES
-            if (bw_encounter.instructor) {
+            if (bw_battle_profile.demo && bw_battle_profile.trainer) {
                 /* Skip the partner, moves and scripted Bag. The demo owns its ball. */
                 BTLV_SCD_CloseInput(core->auxView);
-                demo->timer = 100;
-                bw_encounter.reaction = 1;
+                demo->timer = bw_battle_profile.frames;
+                bw_battle.reaction = 1;
                 *state = 21;
                 break;
             }
@@ -841,7 +841,7 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
             struct BtlvMessage msg;
             struct BtlPokeParam *pokeParam = BTLV_CORE_GetPokeParamAtViewPos(core, 1);
 #ifdef EIDOS_FIELD_SCENES
-            if (bw_encounter.instructor) bw_encounter.reaction = 0;
+            if (bw_battle_profile.demo && bw_battle_profile.trainer) bw_battle.reaction = 0;
 #endif
             BTLV_SCU_InitMessage(&msg, 1, 0x41);
             BTLV_SCU_AppendMessageArg(&msg, BTL_POKEPARAM_GetPokeId(pokeParam));
@@ -867,12 +867,12 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
 #ifdef EIDOS_FIELD_SCENES
     case 21: {
         void *mcss = ov094_BTLV_EFFECT_GetMcss();
-        if (--demo->timer == SAFARI_RELEASE_FRAME &&
-            ov094_BTLV_MCSS_SetAnimIndexIfValid(mcss, SAFARI_TRAINER, 1))
-            ov094_BTLV_MCSS_SetAnimPendingCallback(mcss, SAFARI_TRAINER);
+        if (demo->timer && --demo->timer == bw_battle_profile.releaseFrame &&
+            ov094_BTLV_MCSS_SetAnimIndexIfValid(mcss, BW_NEAR_TRAINER, 1))
+            ov094_BTLV_MCSS_SetAnimPendingCallback(mcss, BW_NEAR_TRAINER);
         if (!demo->timer) {
-            bw_encounter.reaction = 2;
-            BTLV_EFFECT_StartBallThrowEffect(1, 4, 3, 1, 0);
+            bw_battle.reaction = 2;
+            BTLV_EFFECT_StartBallThrowEffect(1, bw_battle_profile.ball, 3, 1, 0);
             *state = 22;
         }
         break;
@@ -880,8 +880,8 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
     case 22: {
         /* Return to idle at the end of the throw, even while the ball effect continues. */
         void *mcss = ov094_BTLV_EFFECT_GetMcss();
-        if (!ov094_BTLV_MCSS_IsAnimPending(mcss, SAFARI_TRAINER) || !BTLV_EFFECT_IsBusy()) {
-            ov094_BTLV_MCSS_SetAnimIndexIfValid(mcss, SAFARI_TRAINER, 0);
+        if (!ov094_BTLV_MCSS_IsAnimPending(mcss, BW_NEAR_TRAINER) || !BTLV_EFFECT_IsBusy()) {
+            ov094_BTLV_MCSS_SetAnimIndexIfValid(mcss, BW_NEAR_TRAINER, 0);
             *state = 17;
         }
         break;

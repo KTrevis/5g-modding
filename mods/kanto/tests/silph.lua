@@ -74,10 +74,11 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {position = function() return nil end})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 local fields = require("silph_fields")
 fields.beatSilphBoss = "boolean"
 Q.state {fields = fields}

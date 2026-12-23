@@ -1,4 +1,5 @@
 #include "mod_manifest_file.h"
+#include "lua_imports.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,6 +46,14 @@ static int json_field(BwModFile *f)
         if (bw_json_string(k, f->key, sizeof f->key)) return -1;
         const char *key = f->key;
         if (!strcmp(key, "$schema")) continue;
+        if (!strcmp(key, "luaImports")) {
+            if (!bw_lua_imports_valid(v)) return -1;
+            continue;
+        }
+        if (!strcmp(key, "normalSpeedScreens")) {
+            if (bw_json_kind(v) != BW_JSON_ARRAY) return -1;
+            continue;
+        }
         if (!strcmp(key, "settings") && bw_json_kind(v) == BW_JSON_OBJECT) continue;
         if (!strcmp(key, "dependencies") || !strcmp(key, "rules") ||
             !strcmp(key, "tables") || !strcmp(key, "overrides")) {

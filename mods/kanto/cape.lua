@@ -1,8 +1,9 @@
-local placeTrainer = require("trainer")
+local Patrol = require("mods.actors.patrol")
+local Trainer = require("trainer")
 local rocket = require("rocket")
-local Q, G = Mod.Quest(), Mod.Game
-local state, player, M = Q.data, Q.player, G.Move
-local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local state, player, M = Q.data, Q.player, Patrol.Move
+local actors, items = require("actors"), require("items")
 local bridge, cape, cottage = Q.map(468), Q.map(469), Q.map(470)
 
 local moves = {
@@ -30,8 +31,8 @@ end
 
 local function trainer(route, index, x, z, dir, range, sprite, class, name, party, before, after)
     local zone = route == 24 and 468 or 469
-    placeTrainer {zone = zone, id = "beatRoute" .. route .. "Trainer" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = sprite,
+    Trainer.place {zone = zone, id = "beatRoute" .. route .. "Trainer" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = sprite,
         name = name, class = class, party = party,
         before = before, after = after}
 end
@@ -66,7 +67,7 @@ local function recruit(actor, onBridge)
     state.gotNugget = true
     Q.reward(items.nugget, "Nugget", "Nugget Bridge")
     Q.say("How about a job with Team Rocket? No? Then let's see how you do against me!")
-    if fight(bridge:npc(info.object), "Grunt", rocket.male[2], team(15, 23, 41), {id = "bridge-rocket"}) then
+    if Trainer.fight(bridge:npc(info.object), "Grunt", rocket.male[2], team(15, 23, 41), {id = "bridge-rocket"}) then
         state.beatBridgeRocket = true
         Q.say("You could run your own crew with a team like that!")
     end
@@ -77,7 +78,7 @@ actors.place {id = "bridge-rocket", zone = 468, sprite = 61, x = 169, z = 38, di
     when = function() return state.billStage ~= "returned" end, talk = recruit}
 bridge:onStep(function(e)
     if state.gotNugget or not watches(e, 169, 38, 2, 2) then return end
-    local actor = G.GetNPC("bridge-rocket")
+    local actor = Patrol.GetNPC("bridge-rocket")
     if actor then Q.run("bridge-prize", function() recruit(actor, true) end) end
 end)
 
@@ -152,9 +153,9 @@ local function ticket()
 end
 
 local function placeBill(x, z, transformed)
-    local bill = G.GetNPC("bill")
+    local bill = Patrol.GetNPC("bill")
     if not bill then
-        bill = G.SpawnNPC {id = "bill", zone = 470, sprite = transformed and 4132 or 118,
+        bill = Patrol.SpawnNPC {id = "bill", zone = 470, sprite = transformed and 4132 or 118,
             x = x, z = z, dir = 1}
     end
     if not bill then return nil end

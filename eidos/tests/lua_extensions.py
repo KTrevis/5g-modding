@@ -5,11 +5,12 @@ import shutil
 import subprocess
 import tempfile
 
-from lua_fixtures import make_mod
+from lua_fixtures import ACTORS, MODS, SCENARIO_KIT, game_env, make_mod
 
 
 FIELD = """
-local G, Q = Mod.Game, Mod.Quest()
+local Patrol = require("mods.actors.patrol")
+local G, Q = Mod.Game, require('mods.scenario-kit.quest')
 local started
 Mod.OnFrame(function(t)
     if started or t < 555 or G.Zone() ~= 391 or not G.FieldReady() then return end
@@ -48,7 +49,7 @@ AUDIO = FIELD + """
 end)
 """
 JOURNAL = """
-local Q = Mod.Quest()
+local Q = require('mods.scenario-kit.quest')
 for i=1,512 do
     Q.define{id="entry"..i, title="Survey "..i, description=string.rep("x",160),
         start={zone=1}, objectives={{id="find",kind="catchSpecies",text="Find",count=2}}}
@@ -194,7 +195,8 @@ BATTLE = FIELD + """
 end)
 """
 TERRAIN = """
-local G, Q = Mod.Game, Mod.Quest()
+local Patrol = require("mods.actors.patrol")
+local G, Q = Mod.Game, require('mods.scenario-kit.quest')
 local hit = false
 Q.define{id="gym", title="Badge", start={zone=391},
     objectives={{id="badge", kind="obtainBadge", badge=0, text="Earn a badge"}}}
@@ -204,7 +206,7 @@ Mod.OnFrame(function(t)
     if t == 930 then
         assert(hit and Q.status("gym") == "ACTIVE" and G.BadgeHas(0) == 0)
         assert(G.BadgeSet(0) == 0)
-        local guide = assert(G.ControlNPC("guide",0))
+        local guide = assert(Patrol.ControlNPC("guide",0))
         assert(guide:Teleport(5,3))
         local npc = Q.map(391):npc(0)
         assert(npc:sightDistance(4,1) == 2)
@@ -256,12 +258,13 @@ def main():
             (profile / 'saves').mkdir(parents=True)
             shutil.copyfile(args.save, profile / 'saves/pokeblack.sav')
             (profile / 'settings.ini').write_text('[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n')
-            mod = make_mod(root, source=source)
+            mod = make_mod(root, source=source, dependencies=["actors", "battle-kit", "scenario-kit"])
             cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
-                   '--mod', mod, '--volume', '0', '--frames', str(frames)]
+                   '--window', '--windowed', '--layout', 'one',
+                   '--mod', f"{ACTORS};{MODS / 'battle-kit'};{SCENARIO_KIT};{mod}", '--volume', '0', '--frames', str(frames)]
             for key in [f'A@{n}:4' for n in range(40, 531, 35)] + keys:
                 cmd.extend(['--press', key])
-            run = subprocess.run(cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            run = subprocess.run(cmd, cwd=root, env=game_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, errors='replace', timeout=120)
             if run.returncode or 'Lua error |' in run.stdout or run.stdout.count(marker) != 1:
                 raise RuntimeError(f'{marker} failed\n{run.stdout[-3000:]}')

@@ -1,14 +1,16 @@
-local watch = require("trainer_sight")
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
+local Trainer = require("trainer")
 local rocket = require("rocket")
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
-local M = G.Move
-local fight, items = require("pewter_npcs"), require("items")
+local M = Patrol.Move
+local items = require("items")
 local casino, b1, b2, b3, b4 = 584, 586, 587, 588, 589
 
 -- The floor pads themselves remain native warps, including the three lift buttons.
 local function shutter(zone, x, z, closed, hint)
-    local function refresh() return G.SetTileBlocked(x, z, closed()) end
+    local function refresh() return World.block(x, z, closed()) end
     actors.onEnter(zone, refresh)
     Q.map(zone):onInteract(x, z, function() Q.say(hint) end, closed)
     return refresh
@@ -84,7 +86,7 @@ end)
 local function drop(flag, visible, x, z, item, name)
     local function put()
         if not state[visible] or state[flag] then return end
-        local ball = G.GetNPC(flag) or G.SpawnNPC {id = flag, zone = b4, sprite = 110, dir = 1, x = x, z = z}
+        local ball = Patrol.GetNPC(flag) or Patrol.SpawnNPC {id = flag, zone = b4, sprite = 110, dir = 1, x = x, z = z}
         if not ball then return false end
         local info = ball:Inspect()
         if not info then return false end
@@ -130,7 +132,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         if not info then return end
         Q.say(before)
         local profile = n ~= 13 and {id = flag} or nil
-        if not fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt",
+        if not Trainer.fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt",
             n == 13 and 22 or grunt[2], party, profile) then return end
         -- Battles rebuild the field props without firing a zone entry.
         if n == 1 then
@@ -159,7 +161,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
     end
     actors.place {zone = zone, id = flag, sprite = n == 13 and 185 or grunt[1],
         x = x, z = z, dir = dir, talk = challenge, when = present}
-    watch(map, flag, x, z, dir, distance, challenge, function() return not present() end)
+    Trainer.watch(map, flag, x, z, dir, distance, challenge, function() return not present() end)
 end
 
 local function rat(l) return {19,l,50,98,44,39} end

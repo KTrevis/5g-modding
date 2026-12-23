@@ -1,5 +1,6 @@
 local partnerReward = require("partner_reward")
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local Shop = require("mods.shop-kit.shop")(Q)
 local state, player = Q.data, Q.player
 local actors, items = require("actors"), require("items")
 
@@ -52,12 +53,11 @@ local drinks = {
     {item = 32, label = "Lemonade", price = 350, tm = items.tm49, number = "TM49", move = "Tri Attack"},
 }
 for i, drink in ipairs(drinks) do
-    local function buy()
-        local index, reason = Q.shop(drink.label .. " costs " .. drink.price .. ". Buy one?", {drink})
-        if index then Q.say("You took the " .. drink.label .. " from the tray.")
-        elseif reason == "funds" then Q.say("You don't have enough money.")
-        elseif reason ~= "cancelled" then Q.say("The machine returned your money.") end
-    end
+    local buy = Shop.counter {
+        prompt = drink.label .. " costs " .. drink.price .. ". Buy one?", offers = {drink},
+        success = "You took the " .. drink.label .. " from the tray.",
+        funds = "You don't have enough money.", failed = "The machine returned your money.",
+    }
     local left = 9 + (i - 1) * 2
     roof:onInteract(left, 5, buy)
     roof:onInteract(left + 1, 5, buy)
@@ -71,10 +71,9 @@ actors.place {zone = 577, id = "celadon-thirsty", x = 10, z = 8, dir = 1, sprite
             if not state[key] then
                 pending = true
                 if player:hasItem(drink.item) and Q.ask("Trade your " .. drink.label .. " for " .. drink.number .. "?") == 1 then
-                    if not player:handOverItem(drink.item) then return end
-                    if not player:receiveItem(drink.tm) then
-                        assert(player:receiveItem(drink.item), "Could not return drink")
-                        Q.say("Here's your drink back. Make room for the TM first.")
+                    local ok, why = Shop.buy({item = drink.tm, price = 1}, Shop.items(drink.item))
+                    if not ok then
+                        if why == "inventory" then Q.say("Here's your drink back. Make room for the TM first.") end
                         return
                     end
                     state[key] = true
