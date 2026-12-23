@@ -1,16 +1,17 @@
 {
   "zone": 445,
+  "music": 2118,
   "chunks": [676],
   "name": "Pewter Museum - 2F",
   "spawn": [12, 9],
-  "room": {"bounds": [2, 3, 19, 8], "floor": "hg_i_muse", "wall": "hg_i_paper", "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[4, 6, 4, 3], [9, 7, 1, 4], [12, 7, 1, 1], [10, 7, 2, 1], [11, 3, 1, 2], [14, 6, 4, 3]]}},
+  "room": {"bounds": [2, 3, 19, 8], "floor": "hg_i_muse", "wall": "hg_i_labw", "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[4, 6, 4, 3], [9, 7, 1, 4], [12, 7, 1, 1], [10, 7, 2, 1], [11, 3, 1, 2], [14, 6, 4, 3]]}},
   "warps": [
     {"at": [11, 9], "kind": "down", "to": [444, 2]}
   ],
   "props": [
     {"model": 32772, "at": [11.0, 9.5], "bounds": [10, 9, 2, 1], "rotation": 180},
-    {"model": 33446, "at": [9.4, 3.7], "bounds": [9, 3, 1, 1], "passable": true, "elevation": 1},
-    {"model": 37671, "static_pose": true, "at": [18.2, 7.5], "bounds": [18, 7, 1, 1], "passable": true, "elevation": -4.1, "rotation": 0},
+    {"model": 33446, "at": [9.5, 3.875], "bounds": [9, 3, 1, 1], "passable": true, "elevation": 0.15625},
+    {"model": 37671, "static_pose": true, "at": [18.15, 7.5], "bounds": [18, 7, 1, 1], "passable": true, "elevation": -4.19, "rotation": 0},
     {"model": 53382, "at": [2.5, 10.5], "bounds": [2, 10, 1, 1]},
     {"model": 53382, "at": [3.5, 10.5], "bounds": [3, 10, 1, 1]},
     {"model": 53382, "at": [19.5, 10.5], "bounds": [19, 10, 1, 1]},

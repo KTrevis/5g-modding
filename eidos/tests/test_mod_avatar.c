@@ -941,5 +941,12 @@ int main(void)
     BW_CHECK_EQ("and the pool is empty again",
                 (long)pool_used(), 0);
 
+    reset_pool();
+    handle = bw_mod_avatar_create(T_SPRITE_HERO, 40, 42, T_DIR_DOWN);
+    BW_REQUIRE("an avatar is live at restart", handle != 0u);
+    bw_port_restart();
+    BW_CHECK_EQ("restart forgets the avatar", (long)bw_mod_avatar_count(), 0);
+    BW_CHECK_EQ("restart avoids outgoing field callbacks", (long)g_calls_delete, 0);
+
     BW_REPORT("test_mod_avatar");
 }

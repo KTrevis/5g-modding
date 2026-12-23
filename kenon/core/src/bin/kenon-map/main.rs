@@ -455,6 +455,7 @@ struct Decor {
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum DecorKind {
+    Books,
     Journal,
     Letter,
     List,
@@ -541,6 +542,17 @@ struct Panel {
 }
 
 impl Room {
+    fn book_height(&self, [x, z]: [usize; 2], props: &[Building]) -> Option<f32> {
+        let covers = |[a, b, w, h]: [usize; 4]| {
+            x >= a && z >= b && x - a < w && z - b < h
+        };
+        if self.partitions.as_ref().is_some_and(|p| !p.pillars && p.bounds.iter().copied().any(covers)) {
+            return Some(1.03125);
+        }
+        props.iter().find(|p| p.model == 53342 && covers(p.bounds))
+            .map(|p| p.elevation + 0.8125)
+    }
+
     fn back_row(&self, x: usize) -> Option<usize> {
         let [_, top, _, depth] = self.bounds;
         (top..top + depth).find(|&z| {
@@ -747,7 +759,10 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
-                    .chain((!r.decor.is_empty()).then_some(btx::DECOR))
+                    .chain(r.decor.iter().flat_map(|item| match item.kind {
+                        DecorKind::Books => &mesh::BOOKS[..],
+                        _ => &[btx::DECOR][..],
+                    }).copied())
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
                     .chain(r.tomb.iter().flat_map(|_| ["km_fossil", "km_magma"]))
@@ -1015,19 +1030,23 @@ impl Plan {
         for item in &r.decor {
             use DecorKind::*;
             let [a, b] = item.at;
-            let supported = self.props.iter().any(|prop| {
-                let [left, back, width, depth] = prop.bounds;
-                match item.kind {
-                    Doll => prop.model == 32779 && [a, b] == [left, back + 1],
-                    _ => {
-                        prop.model == 32787
-                            && a >= left
-                            && a < left + width
-                            && b >= back
-                            && b < back + depth
+            let supported = if matches!(item.kind, Books) {
+                r.book_height(item.at, &self.props).is_some()
+            } else {
+                self.props.iter().any(|prop| {
+                    let [left, back, width, depth] = prop.bounds;
+                    match item.kind {
+                        Doll => prop.model == 32779 && [a, b] == [left, back + 1],
+                        _ => {
+                            prop.model == 32787
+                                && a >= left
+                                && a < left + width
+                                && b >= back
+                                && b < back + depth
+                        }
                     }
-                }
-            });
+                })
+            };
             if !supported || !positions.insert(item.at) {
                 return Err(format!("Missing support or overlapping decor at ({a}, {b})").into());
             }
@@ -1658,7 +1677,7 @@ impl Plan {
                 || left > stride - w.width
                 || match w.kind {
                     StairsNorth | StairsSouth => w.width != 2,
-                    Exit => false,
+                    Door | Exit => false,
                     _ => w.width != 1,
                 }
             {
@@ -2284,7 +2303,7 @@ fn compile(
         let mut events = events::encode(plan, [layout.origin_x, layout.origin_z])?;
         if plan.pokemon_center {
             let mut native = b.member(Member { arc: 125, index: 1 })?;
-            events::redirect_center(&mut native, &events)?;
+            events::redirect_center(zone, &mut native, &events)?;
             events = native;
         }
         project.write_member(125, zone, &events)?;
@@ -2537,7 +2556,7 @@ fn run() -> Result<()> {
                             .warps
                             .iter()
                             .filter(|w| w.kind == events::Kind::Door)
-                            .map(|w| (w.to[0], w.at[0], w.at[1]))
+                            .map(|w| (w.to[0], w.at[0] + w.width / 2, w.at[1]))
                             .collect(),
                     })
                     .collect::<Vec<_>>();
@@ -2888,6 +2907,22 @@ mod tests {
     }
 
     #[test]
+    fn museum_books_rest_on_two_counters_and_a_table() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/pewter-museum.json"
+        )).unwrap();
+        plan.expand_room().unwrap();
+        let room = plan.room.as_ref().unwrap();
+        for (at, height) in [([14, 7], 1.03125), ([18, 9], 1.03125), ([23, 7], 0.8125)] {
+            assert!(room.decor.iter().any(|d| d.at == at && matches!(d.kind, DecorKind::Books)));
+            assert_eq!(room.book_height(at, &plan.props), Some(height));
+        }
+        plan.rows.clear();
+        plan.room.as_mut().unwrap().decor[0].at = [15, 7];
+        assert!(plan.expand_room().is_err());
+    }
+
+    #[test]
     fn room_decor_needs_support_and_an_accessible_tile() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         for name in [
@@ -3026,7 +3061,14 @@ mod tests {
         assert_eq!(plan.terrace_height(4), 3);
         assert_eq!(plan.terrace_height(22), 1);
         assert!(!blocked[22 * 32 + 6]);
-        assert!(!blocked[26 * 32 + 9]);
+        // The entire tiled lobby is walkable except for the two statue bases.
+        for z in 24..=27 {
+            for x in 1..=13 {
+                let wall = x == 1 || x == 13;
+                let statue = z == 25 && matches!(x, 4 | 10);
+                assert_eq!(blocked[z * 32 + x], wall || statue, "lobby ({x}, {z})");
+            }
+        }
     }
 
     #[test]
@@ -3225,7 +3267,7 @@ mod tests {
             &[496, 524, 714, 527, 530, 533, 716, 620],
             &[473, 712, 518, 575, 536, 538, 539, 542, 543, 620],
             &[521, 642, 641, 640, 440],
-            &[440, 793, 442, 794],
+            &[440, 442],
             &[795, 473, 796, 495],
             &[545, 650, 828, 804, 726],
             &[726, 728, 729, 730, 731, 732, 739, 772],
@@ -3624,8 +3666,8 @@ mod tests {
             }
         }
         // Both approaches are reachable from the spawn (checked by validate).
-        assert_eq!(forest.warps[0].at, [33, 74]);
-        assert_eq!(forest.warps[1].at, [10, 21]);
+        assert_eq!(forest.warps[0].at, [33, 76]);
+        assert_eq!(forest.warps[1].at, [9, 21]);
         assert_eq!(forest.rows[41][44].terrain(), TallGrass);
         assert!(!flags[41 * 64 + 44]);
     }

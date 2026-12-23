@@ -55,6 +55,27 @@ impl Mesh {
         }
     }
 
+    // Separate the two covers and striped page edges from the desk atlas.
+    pub(super) fn books(&mut self, x: f32, y: f32, z: f32) {
+        for (i, id) in BOOKS.into_iter().enumerate() {
+            let offset = i as f32 * 0.125;
+            let (l, b) = (x - 0.3125 + offset, z - 0.3125 - offset);
+            let (r, f) = (l + 0.5, b + 0.75);
+            let bottom = y + offset;
+            let top = bottom + 0.125;
+            self.floor_patch(id, [l, b, r - l, f - b], top, [0., 0., 9., 15.]);
+            for ([a, c], [d, e]) in [
+                ([l, f], [r, f]), ([r, f], [r, b]),
+                ([r, b], [l, b]), ([l, b], [l, f]),
+            ] {
+                self.0.get_mut(id).unwrap().push((
+                    [[a, bottom, c], [d, bottom, e], [d, top, e], [a, top, c]],
+                    [[12., 1.], [12., 7.], [9., 7.], [9., 1.]],
+                ));
+            }
+        }
+    }
+
     pub(super) fn pokedex(&mut self, x: f32, z: f32) {
         // Keep the supplied sprite intact. Inset the UVs on the lid to thin
         // the outline, and let the case replace the sprite's bottom shadow.

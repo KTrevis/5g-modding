@@ -871,16 +871,6 @@ static void party_bottom(PartyFrame *pf)
         if (pf->v.mode != 21 && back_click) {
             eidos_ui_tap(236, 180, 3);
         }
-        if (pf->click_slot < 0) {
-            /* the start menu's party row: pick that Pokemon now */
-            int want;
-
-            if (eidos_ui_scene_age() >= 20 &&
-                eidos_ui_take_intent(EIDOS_UI_INTENT_PARTY_PICK, &want) &&
-                want >= 0 && want < 6) {
-                pf->click_slot = want;
-            }
-        }
         if (pf->click_slot >= 0) {
             eidos_ui_tap(k_plate_tap[pf->click_slot][0], k_plate_tap[pf->click_slot][1], 3);
         }

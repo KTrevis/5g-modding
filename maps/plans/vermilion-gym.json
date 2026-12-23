@@ -1,6 +1,7 @@
 {
   "actor_sheets": {"135": "gym-guide.png"},
   "zone": 551,
+  "music": 2137,
   "chunks": [917],
   "name": "Vermilion Gym",
   "spawn": [6, 21],

@@ -46,7 +46,8 @@ actors.onTalk(brock, Gym.leader {
 })
 
 Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "beatBrock",
-    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = "Jr. Trainer", class = 49,
+    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = "Jr. Trainer", class = 27,
+    ai = 7, moneyRate = 15,
     party = {
         {50, 11, 8, 10}, -- Diglett
         {27, 11, 8, 10, 28}, -- Sandshrew

@@ -1935,6 +1935,9 @@ target_include_directories(test_bg_row PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
 target_link_libraries(test_bg_row PRIVATE eidos)
 add_test(NAME test_bg_row COMMAND test_bg_row)
 
+add_executable(test_bg_init_run tests/test_bg_init_run.c stubs/reimpl_02040B94.c)
+add_test(NAME test_bg_init_run COMMAND test_bg_init_run)
+
 # The map mesh: builds Route 1 and Accumula Town and renders them to PPM
 # files (second argument) for a look; needs only the data root.
 add_executable(test_bmap ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_bmap.c)

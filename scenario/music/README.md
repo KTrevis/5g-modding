@@ -1,16 +1,44 @@
 # Kanto music
 
-[maps.csv](maps.csv) pairs each [map plan](../../maps/plans) filename without its
-extension with an MP3 path relative to this directory. Shared themes have one
-source file. The index covers mainland Kanto and its offshore routes and caves.
-Each plan's `music` field sets all four seasons in the compiled zone header.
-Plans without that field keep the template's music. Routes 4 and 20 each
-have separate east and west plans.
+[Map assignments](maps.csv) use the **HeartGold** sequence ID. Look it up in
+[the catalog](hgss.csv) for the original symbol, bank, ordered wave archives
+and playback settings. The [native library](../../mods/kanto/wb_sound_data.sdat/hgss)
+contains the full BGM block (1000–1361), including jingles, GB Sounds,
+test sequences, silence and technical markers. Each file uses
+its original numeric ID. To extract again with ndspy 4.2 installed, run
+`python3 scenario/music/import_hgss.py path/to/HeartGold.zip` (French IPKF,
+ZIP or NDS). Extraction updates only the library and catalog.
 
-The [sound archive declarations](../../mods/kanto/wb_sound_data.sdat/sdat.txt)
-assign sequence IDs starting at 2076 in declaration order. Append new tracks
-to keep existing IDs stable. Each theme has one looping wave archive.
-All themes reuse the sustained note and instrument from Pallet Town.
+Only selected tracks load in game. In [sdat.txt](../../mods/kanto/wb_sound_data.sdat/sdat.txt),
+`HG_1046` means HeartGold 1046, for example. Its **Black** ID is 2120,
+counting sequence declarations from 2076. The casino and Oak's lab reuse
+2102 and 2111. For a new track, append any missing waves and bank, preserving
+wave order (700 is already OAKS_LAB_WAV), then append the sequence with
+player 0. Put the Black ID in the plan's `music` field, add the HeartGold ID
+to maps.csv and run `./kenon-map sync`. Restart Eidos after audio changes.
+
+## Assignment choices
+
+The French ROM's map headers give the day themes. Map numbers follow
+[pret's map constants](https://github.com/pret/pokeheartgold/blob/master/include/constants/maps.h).
+All four Black seasons use the same theme.
+
+- Routes 2, 10 and 16 use their main HGSS map where the mod joins sections.
+  Separate gates and houses can use the other section's theme. Route 17
+  uses the cycling track. Route 23 extends Indigo Plateau.
+- Oak's lab keeps its dedicated lab theme. Lavender Tower uses Lavender's
+  theme like the House of Memories. Pokémon Mansion uses Burned Tower.
+- Both day cares use Route 34. The ships use S.S. Aqua, the Rocket bases
+  use Mahogany HQ, and the Safari Park uses the Safari field and house cues.
+- Sevii has no direct HGSS region. Shared facilities use their counterparts.
+  Icefall Cave uses Ice Path, Tanoby uses the Ruins of Alph, and Trainer
+  Tower uses Battle Tower. Other island maps retain their template music.
+
+## Previous Let's Go soundtrack
+
+[lets-go.csv](lets-go.csv) preserves the old MP3 assignments. IDs 2076–2093
+remain available to scripts. Each MP3 theme has one looping wave archive.
+These MP3 themes reuse the sustained note and instrument from Pallet Town.
 The shared `pallet_town.sseq` enables tie once, then jumps back to the same
 note every six ticks. A live channel keeps playing its wave without a new
 attack. A pause (for example during battle) releases the channel, so the next
@@ -22,7 +50,7 @@ The [intro script](../../mods/kanto/intro.lua) requests sequence 2093 on Route 1
 It does not replace the area's regular music in the map index.
 
 The MP3s come from discs 1 and 2 of the [Pokémon Let's Go soundtrack](https://downloads.khinsider.com/game-soundtracks/album/pokemon-let-s-go-pikachu-and-let-s-go-eevee).
-The original track titles remain in the ID3 tags. The assignments follow the
+The original track titles remain in the ID3 tags. The previous assignments follow the
 [Red and Blue map music table](https://github.com/pret/pokered/blob/master/data/maps/songs.asm)
 with two choices for this project. Routes 16–18 use Pokémon Road and routes
 19–21 use The Sea across the entire map.
