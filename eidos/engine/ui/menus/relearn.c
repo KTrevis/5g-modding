@@ -188,5 +188,5 @@ static void relearn_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_relearn = {
-    "relearn", relearn_match, relearn_run, relearn_reset, UI_RECIPE_MENU
+    "relearn", relearn_match, relearn_run, relearn_reset, 0
 };

@@ -35,7 +35,7 @@
 #include <time.h>
 
 #include "battle_view.h"
-#include "bw_safari.h"
+#include "battle_profile.h"
 #if defined(__vita__)
 #include <malloc.h>
 #endif
@@ -204,7 +204,7 @@ typedef struct BvSprite {
     uint32_t pos, tex, pltt;
 } BvSprite;
 
-/* MCSS positions 0..7 and the near trainer, used for Safari throws. */
+/* MCSS positions 0..7 and the near trainer, used for item throws. */
 #define TRACKED_SPRITES 9u
 static BvSprite g_sprites[TRACKED_SPRITES];
 static uint32_t g_n_sprites;
@@ -287,8 +287,8 @@ extern uint8_t GAME_DATA_GetWeatherId(const void *gameData) __attribute__((weak)
  * Original: before this check that renderer showed the battle on black. */
 static int real_map(void)
 {
-    /* Tight stairwells hide the opponent behind the field geometry. */
-    return !bw_encounter.ghost && eidos_ui_active()
+    /* A profile may require a clear view of the opponent regardless of field geometry. */
+    return !bw_battle_profile.originalBackdrop && eidos_ui_active()
            && eidos_settings_get(EIDOS_OPT_BATTLE_BACKDROP) == 0
            && g3d_hw_gpu_draws(G3D_SNAP_BACKDROP);
 }

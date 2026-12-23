@@ -173,24 +173,24 @@ extern u32 FIELD_ENCOUNT_CalcEncountRate(FieldEncountParam *, struct GameData *,
 extern u32 FIELD_ENCOUNT_RandRatePercent(void);
 extern int FIELD_ENCOUNT_CreateZoneWildMons(EncountData *, FieldEncountParam *, u16, void *);
 extern void FIELD_ENCOUNT_SetupWildBattle(FieldEncount *, FieldEncountParam *, struct BattleSetupParam *, u16, void *);
-extern int bw_fishing_lookup(const char *, u16, u16);
+extern int bw_fishing_member(u16, u16);
 extern u16 bw_fishing_take_rod(void);
+extern int bw_fishing_pick_slot(u16, u16, u32);
 
 /* The picker in sSlotPickFuncs takes only a slot count. Scope custom
  * weights to the synchronous roll, including any encounter.wild reroll. */
-static int fishingWeights = -1;
+static u16 fishingRod, fishingZone;
 
 u32 FIELD_ENCOUNT_PickFishingSlot(u8 slotCount)
 {
     u32 roll = FIELD_ENCOUNT_RandPercent();
-    u32 weights = fishingWeights < 0 ? 40 | (40 << 7) | (15 << 14) | (4 << 21)
-                                     : (u32)fishingWeights;
     (void)slotCount;
-    for (u32 i = 0; i < 4; ++i, weights >>= 7) {
-        if (roll < (weights & 127)) return i;
-        roll -= weights & 127;
+    if (fishingRod) {
+        int selected = bw_fishing_pick_slot(fishingRod, fishingZone, roll);
+        if (selected >= 0) return (u32)selected;
     }
-    return 4;
+    /* Black's original five slots. */
+    return roll < 40 ? 0 : roll < 80 ? 1 : roll < 95 ? 2 : roll < 99 ? 3 : 4;
 }
 
 /* The Super Rod uses the loaded zone table. Alternate rods use their own
@@ -203,7 +203,7 @@ struct BattleSetupParam *FIELD_ENCOUNT_CheckFishingEncount(FieldEncount *encount
     EncountData *data = encount->encountData;
     int type = triggerMode == 1 ? 6 : 5;
     if (rod != 447) {
-        int member = bw_fishing_lookup("fishing_rods", rod, zone);
+        int member = bw_fishing_member(rod, zone);
         if (member < 0 || ARC_TOOL_GetMemberSize(126, member) != sizeof alternate)
             return 0;
         ARC_TOOL_ReadMember(&alternate, 126, member);
@@ -220,10 +220,12 @@ struct BattleSetupParam *FIELD_ENCOUNT_CheckFishingEncount(FieldEncount *encount
         if (FIELD_ENCOUNT_RandRatePercent() > rate) return 0;
     }
     u32 mons[10] = {0}; /* two EncountMon records, 0x14 bytes each */
-    int previous = fishingWeights;
-    fishingWeights = bw_fishing_lookup("fishing_weights", rod, zone);
+    u16 previousRod = fishingRod, previousZone = fishingZone;
+    fishingRod = rod;
+    fishingZone = zone;
     int count = FIELD_ENCOUNT_CreateZoneWildMons(data, &param, zone, mons);
-    fishingWeights = previous;
+    fishingRod = previousRod;
+    fishingZone = previousZone;
     if (count < param.monCount) return 0;
     struct BattleSetupParam *setup = BTL_SETUP_Create(4);
     FIELD_ENCOUNT_SetupWildBattle(encount, &param, setup, 4, mons);

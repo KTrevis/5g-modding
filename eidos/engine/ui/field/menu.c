@@ -343,13 +343,13 @@ static void menu_places(EidosUiCtx *c, int n, const int *slot_of, int np, UiFiel
     }
 }
 
-#include "../quest_journal.inc"
+#include "../pause_view.inc"
 
 /* The extra row never enters the DS cursor or its six-element touch table. */
 static void menu_focus(u8 *menu, int slot)
 {
-    journal_focus = slot == JOURNAL_SLOT;
-    if (journal_focus) return;
+    pause_focus = slot == PAUSE_SLOT;
+    if (pause_focus) return;
     menu[0x1E] = (u8)(slot & 1);
     menu[0x1F] = (u8)(slot >> 1);
     wr32(menu, 0x24, 1);
@@ -368,7 +368,7 @@ typedef struct {
     int ready;                          /* it waits for a choice */
     int n;                              /* how many buttons */
     int sel;                            /* the slot the game's cursor is on, or -1 */
-    const char *journal_label;           /* NULL when the journal is unavailable */
+    const char *pause_label;           /* NULL without mod entries */
     int slot_of[7];                     /* each button's slot and its icon */
     char label[7][40];                  /* its words */
     PartyLine party[6];                 /* the party, and how many */
@@ -393,7 +393,7 @@ static void keys_places(MenuFrame *mf)
     if (!mf->ready || !n) return;
     eidos_ui_take_keys(UI_KEY_ARROWS);
     if (ui_key_arrow(k, &dx, &dy)) {
-        int at = journal_focus ? JOURNAL_SLOT : menu[0x1E] + 2 * menu[0x1F], pos = -1, best;
+        int at = pause_focus ? PAUSE_SLOT : menu[0x1E] + 2 * menu[0x1F], pos = -1, best;
 
         for (i = 0; i < n; i++) {
             if (mf->slot_of[i] == at) {
@@ -474,14 +474,14 @@ static void menu_slots(MenuFrame *mf)
             mf->n++;
         }
     }
-    if (mf->journal_label) {
+    if (mf->pause_label) {
         int at = 0;
         while (at < mf->n && mf->btn_of[at] != 5 && mf->btn_of[at] != 6) at++;
         for (i = mf->n; i > at; i--) {
             mf->slot_of[i] = mf->slot_of[i - 1];
             mf->btn_of[i] = mf->btn_of[i - 1];
         }
-        mf->slot_of[at] = mf->btn_of[at] = JOURNAL_SLOT;
+        mf->slot_of[at] = mf->btn_of[at] = PAUSE_SLOT;
         mf->n++;
     }
     /* The menu opens on the entry used last (the first one, POKEMON, when
@@ -505,7 +505,7 @@ static void menu_slots(MenuFrame *mf)
             g_menu_last_slot = mf->sel;
         }
     }
-    if (journal_focus) mf->sel = JOURNAL_SLOT;
+    if (pause_focus) mf->sel = PAUSE_SLOT;
 }
 
 static void menu_labels(MenuFrame *mf)
@@ -520,8 +520,8 @@ static void menu_labels(MenuFrame *mf)
         static const u8 msg_of[7] = { 7, 2, 1, 3, 4, 5, 6 };
 
         mf->label[i][0] = '\0';
-        if (mf->slot_of[i] == JOURNAL_SLOT) {
-            snprintf(mf->label[i], sizeof mf->label[i], "%s", mf->journal_label);
+        if (mf->slot_of[i] == PAUSE_SLOT) {
+            snprintf(mf->label[i], sizeof mf->label[i], "%s", mf->pause_label);
             continue;
         }
         if (mf->btn_of[i] == 4) {
@@ -571,7 +571,7 @@ static void menu_icons(MenuFrame *mf)
     if (mf->ready && in->objs_rgba[1] != NULL) {
         for (i = 0; i < n; i++) {
             int s = mf->slot_of[i];
-            if (s == JOURNAL_SLOT) continue;
+            if (s == PAUSE_SLOT) continue;
             MenuIcon *ic = &g_icons[mf->btn_of[i]];
 
             if (!ic->ok || (ic->lit && s != sel)) {
@@ -930,18 +930,29 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         }
         ui_fill(mf.c, 0, 0, mf.cw, mf.ch, 0x000008u, g_scrim);
     }
-    const char *header = mf.ready ? journal_header() : NULL;
-    int has_journal = header != NULL;
-    if (has_journal) {
-        mf.journal_label = journal_field(&header);
-        const char *title = journal_field(&header);
-        journal_icon(journal_field(&header));
-        eidos_ui_take_keys(BW_KEY_Y);
-        if (journal_open) {
-            journal_run(c, in, title, header);
-            return;
+    /* Layout uses the published snapshot even during the slide-in.
+     * Only accept input once the native menu owns the controls. */
+    PauseEntry entries[BW_MOD_LOADER_MAX];
+    int shortcut = -1;
+    int count = pause_entries(entries, &shortcut);
+    if (count) {
+        mf.pause_label = count == 1 ? entries[0].label : "MODS";
+        pause_icon(entries[0].icon);
+        if (mf.ready && shortcut >= 0) eidos_ui_take_keys(BW_KEY_Y);
+        if (mf.ready && pause_open) {
+            if (pause_open < 0 && count > 1) {
+                pause_choose(c, in, entries, count);
+                return;
+            }
+            for (int i = 0; i < count; ++i) {
+                if (pause_open == entries[i].slot) {
+                    pause_run(c, in, entries[i].title, entries[i].tabs);
+                    return;
+                }
+            }
+            pause_open = 0;
         }
-    } else journal_open = journal_focus = 0;
+    } else pause_open = pause_focus = 0;
 
     menu_slots(&mf);
     menu_layout(&mf);
@@ -956,15 +967,16 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
     menu_party(&mf);
     menu_buttons(&mf);
-    static const char *const journal_hints[] = {"X", "Close", "A", "Open", "Y", "Journal"};
-    mf.hint = field_hint_bar(c, mf.ch - ui_bar_h(c), mf.cw, has_journal ? journal_hints : hints, 3);
-    if (mf.sel == JOURNAL_SLOT) eidos_ui_take_keys(BW_KEY_A);
-    if (has_journal && (mf.click_slot == JOURNAL_SLOT || mf.hint == 2 || (eidos_ui_keys_pressed() & BW_KEY_Y)
-            || (mf.sel == JOURNAL_SLOT && (mf.hint == 1 || (eidos_ui_keys_pressed() & BW_KEY_A))))) {
-        journal_open = 1;
-        journal_tab = journal_index = journal_scroll = 0;
+    const char *pause_hints[] = {"X", "Close", "A", "Open", "Y",
+                                 shortcut >= 0 ? entries[shortcut].label : ""};
+    mf.hint = field_hint_bar(c, mf.ch - ui_bar_h(c), mf.cw, shortcut >= 0 ? pause_hints : hints, 3);
+    if (mf.sel == PAUSE_SLOT) eidos_ui_take_keys(BW_KEY_A);
+    int quick = shortcut >= 0 && (mf.hint == 2 || (eidos_ui_keys_pressed() & BW_KEY_Y));
+    if (mf.ready && count && (quick || mf.click_slot == PAUSE_SLOT ||
+            (mf.sel == PAUSE_SLOT && (mf.hint == 1 || (eidos_ui_keys_pressed() & BW_KEY_A))))) {
+        pause_choice = 0;
+        pause_select(quick ? entries[shortcut].slot : count == 1 ? entries[0].slot : -1);
         eidos_ui_take_keys(BW_KEY_GAME);
-        eidos_ui_sound(0x548);
         return;
     }
     menu_title_button(&mf);
@@ -973,7 +985,7 @@ static void menu_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
 static void menu_reset(void)
 {
-    journal_open = journal_focus = 0;
+    pause_open = pause_focus = 0;
     memset(g_icons, 0, sizeof(g_icons));
     g_menu_frame_open = 0;
     g_menu_primed = 0;
@@ -983,6 +995,6 @@ static void menu_reset(void)
 }
 
 const EidosUiRecipe field_recipe_menu = {
-    "field-menu", menu_match, menu_run, menu_reset, UI_RECIPE_MENU
+    "field-menu", menu_match, menu_run, menu_reset, 0
 };
 extern u16 bw_io_read16(u32 addr) WEAK;

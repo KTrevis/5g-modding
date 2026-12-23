@@ -4,13 +4,14 @@ local npc, caught, outcome, music, gone
 local state = {}
 local Q = {data = state, ask = function() return 1 end}
 local G = {OUTCOME_CAUGHT = 3, DexCaught = function() return caught end}
-Mod = {Game = G, Quest = function() return Q end}
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {Game = G}
 package.loaded.actors = {place = function(spec) npc = spec end}
 local legendary = require("legendary")
 for _, species in ipairs({144,145,146,150}) do
     local level = species == 150 and 70 or 50
-    function Q.wildBattle(id, lv, safari, theme)
-        assert(id == species and lv == level and safari == nil)
+    function Q.wildBattle(id, lv, profile, theme)
+        assert(id == species and lv == level and profile == nil)
         music = theme
         return outcome
     end

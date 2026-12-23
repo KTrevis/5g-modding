@@ -28,8 +28,10 @@ local function encounter(dir, distance, interrupt)
             return status, 42, 0x8000, dir, x, 0, z
         end,
     }
-    assert(loadfile("eidos/sdk/lua/objects.lua"))(game, {}, setmetatable)
-    local actor = assert(game.SpawnNPC {id="test", zone=451, sprite=11, x=x, z=z, dir=dir})
+    local _, _, field = assert(loadfile("eidos/sdk/lua/objects.lua"))(game, {}, setmetatable)
+    Mod = {Game=game, Field=field}
+    package.loaded["mods.actors.patrol"] = nil
+    local actor = assert(require("mods.actors.patrol").SpawnNPC {id="test", zone=451, sprite=11, x=x, z=z, dir=dir})
     local scene = coroutine.create(function() return actor:ApproachPlayer(4, dir) end)
     repeat
         local ok, result = coroutine.resume(scene)

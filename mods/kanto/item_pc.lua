@@ -1,4 +1,4 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, potion = Q.data, require("items").potion
 
 -- Older saves tracked either a single gift or a Potion balance.

@@ -79,6 +79,7 @@ int eidos_ui_enabled(void)
     return g_ui_enabled;
 }
 
+extern int bw_mod_normal_speed(const char *screen) __attribute__((weak));
 extern void g2d_hw_hide_main_bgs(u32 mask) __attribute__((weak));
 extern void bw_ui_text_set_own(int on) __attribute__((weak));
 extern void eidos_ui_field_weather_release(void) __attribute__((weak));     /* engine/ui/field/weather.c */
@@ -333,20 +334,21 @@ int eidos_ps4_fps(void);     /* engine/platform/plat_sdlgpu.c */
 /* Renewed by a running script every frame. A stopped quest or a failed
  * reload must never leave the field controls masked. */
 static struct {
-    u8 pixels[LUA_JOURNAL_LIMIT];
+    u8 pixels[LUA_TRANSFER_LIMIT];
     u32 frame;
     int w, h, x, y, units;
 } pixel_screen;
 
 /* Transient, transparent drawing over the live world. Positions use the
  * height of a 384x216 viewport, centered even on an ultrawide window. */
-static struct { u8 bytes[512*12]; unsigned len; u32 frame; } field_overlay;
+static struct { u8 bytes[512*12]; unsigned len; u32 frame; int passive; } field_overlay;
 
-void eidos_ui_field_overlay(const char *data, unsigned len)
+void eidos_ui_field_overlay(const char *data, unsigned len, int passive)
 {
     if (len > sizeof field_overlay.bytes || len % 12) return;
     memcpy(field_overlay.bytes, data, len);
     field_overlay.len = len;
+    field_overlay.passive = passive;
     field_overlay.frame = bw_input_frame_number();
 }
 
@@ -363,7 +365,33 @@ static void draw_field_overlay(EidosUiCtx *c)
         int t = y*h/216, b = (y+height)*h/216;
         ui_fill(c, l, t, r-l, b-t, UI_RAW((p[8]<<16) | (p[9]<<8) | p[10]), p[11]);
     }
-    g_ui_take |= BW_KEY_GAME;
+    if (!field_overlay.passive) g_ui_take |= BW_KEY_GAME;
+}
+
+/* Blend behind the HUD on both GPU and software presentations. */
+extern const u8 *bw_lua_radial_light(int out[3]) __attribute__((weak));
+static void draw_field_light(EidosUiCtx *c)
+{
+    int light[3];
+    const u8 *ramp = bw_lua_radial_light ? bw_lua_radial_light(light) : NULL;
+    if (!ramp) return;
+    int w = c->canvas->w, h = c->canvas->h;
+    int inner = light[0]*light[0], outer = light[1]*light[1];
+    if (outer <= inner) return;
+    for (int y = 0; y < h; ++y) {
+        int dy = (y-h/2)*192/h;
+        int start = 0, prev = -1;
+        for (int x = 0; x <= w; ++x) {
+            int dx = (x-w/2)*192/h;
+            int d2 = dx*dx + dy*dy;
+            int t = d2 <= inner ? 0 : d2 >= outer ? 256 : (d2-inner)*256/(outer-inner);
+            int alpha = x == w ? -1 : ramp[t];
+            if (alpha == prev) continue;
+            if (prev > 0) ui_fill(c, start, y, x-start, 1, UI_RAW(light[2]), prev);
+            start = x;
+            prev = alpha;
+        }
+    }
 }
 
 static struct { int species, open; u32 frame; } dex_page;
@@ -619,7 +647,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             }
         }
     }
-    if (r != NULL && ((r->flags & UI_RECIPE_ROUND_SCALE) || g_ds_scale_req)) {
+    if (r != NULL && (r->round_scale || g_ds_scale_req)) {
         /* round_scale: the window's height over 270, rounded; a scene that
          * shows the game's text (eidos_ui_want_ds_scale): the DS screen's
          * own scale, so the letters are as big as the game's; neither
@@ -737,8 +765,13 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             fprintf(stderr, "eidos: ui trace %u run %s\n", (unsigned)in->frame, r->name);
             fflush(stderr);
         }
-        view->menu_active = (r->flags & UI_RECIPE_MENU) != 0;
+        view->menu_active = 0;
+#ifdef EIDOS_LUA_UI
+        if (!strcmp(r->name, "field")) draw_field_light(&g_ui_ctx);
+#endif
         r->run(&g_ui_ctx, view, &f);
+        view->menu_active = bw_mod_normal_speed &&
+            (bw_mod_normal_speed(r->name) || (view->menu_active && bw_mod_normal_speed("@choice")));
 #ifdef EIDOS_LUA_UI
         if (view->mode == EIDOS_VIEW_WORLD) draw_field_overlay(&g_ui_ctx);
         lua_ui_draw_mods(&g_ui_ctx);

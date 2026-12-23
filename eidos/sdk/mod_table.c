@@ -11,16 +11,15 @@
 #include <string.h>
 
 #include "mod_table.h"
-
-typedef struct TableEntry {
-    s32 key;
-    s32 value;
-} TableEntry;
+#ifdef EIDOS_LUA
+#include "lua/game.h"
+#include "mod_loader.h"
+#endif
 
 typedef struct ModTable {
     char        ns[96];
     char        name[BW_MOD_TABLE_NAME_MAX];
-    TableEntry *entries;
+    BwModTableRow *entries;
     u32         count;
     s32         fallback;   /* the `default` line, or 0 */
 } ModTable;
@@ -235,7 +234,7 @@ static int parse_table(const char *text, ModTable *t, const char *label,
         return 0;
     }
     qsort(lines, n, sizeof(*lines), cmp_line_entry);
-    t->entries = (TableEntry *)malloc((size_t)n * sizeof(*t->entries));
+    t->entries = (BwModTableRow *)malloc((size_t)n * sizeof(*t->entries));
     if (t->entries == NULL) {
         free(lines);
         return -1;
@@ -329,40 +328,61 @@ int bw_mod_table_exists(const char *ns, const char *name)
 int bw_mod_table_get(const char *ns, const char *name, s32 key, s32 *out)
 {
     const ModTable *t = find(ns, name);
-    u32 lo, hi;
-
-    if (out != NULL) {
-        *out = 0;
-    }
-    if (t == NULL) {
+    if (!t) {
+        if (out) *out = 0;
         return -1;
     }
-    lo = 0;
-    hi = t->count;
-    while (lo < hi) {
-        u32 mid = lo + (hi - lo) / 2u;
+    const BwModTableRow *row = bw_mod_table_row(t->entries, t->count, key);
+    if (out) *out = row ? row->value : t->fallback;
+    return row ? 0 : 1;
+}
 
-        if (t->entries[mid].key == key) {
-            if (out != NULL) {
-                *out = t->entries[mid].value;
-            }
-            return 0;
-        }
-        if (t->entries[mid].key < key) {
-            lo = mid + 1u;
-        } else {
-            hi = mid;
-        }
+int bw_mod_table_overlay(const char *name, int key, int fallback)
+{
+    for (u32 i = g_table_count; i; --i) {
+        const ModTable *t = &g_tables[i - 1];
+        if (strcmp(t->name, name)) continue;
+        const BwModTableRow *row = bw_mod_table_row(t->entries, t->count, key);
+        if (row) return row->value;
     }
-    if (out != NULL) {
-        *out = t->fallback;
-    }
-    return 1;
+    return fallback;
 }
 
 int bw_mod_table_get_calling(const char *name, s32 key, s32 *out)
 {
     return bw_mod_table_get(bw_mod_savedata_namespace(), name, key, out);
+}
+
+int bw_mod_table_rows(const char *ns, const char *name, char *out, u32 capacity)
+{
+    const ModTable *t = find(ns, name);
+    if (!t) return -1;
+    _Static_assert(sizeof(BwModTableRow) == 8, "expected two signed 32-bit integers");
+    u32 size = t->count * sizeof(BwModTableRow);
+    if (size > capacity) return -2;
+    if (size) memcpy(out, t->entries, size);
+    return (int)size;
+}
+
+static int export_owner(const char *name, int key, int *out)
+{
+#ifdef EIDOS_LUA
+    BwLuaTableLookup query = {.h={sizeof query, LUA_TABLE_LOOKUP}, .key=key};
+    if (!name || strlen(name) >= sizeof query.name || !out) return 0;
+    strcpy(query.name, name);
+    int slot = bw_lua_event(LUA_TABLE_LOOKUP, &query.h);
+    if (!slot) return 0;
+    *out = query.value;
+    return slot;
+#else
+    (void)name; (void)key; (void)out;
+    return 0;
+#endif
+}
+
+int bw_mod_table_export(const char *name, int key, int *out)
+{
+    return export_owner(name, key, out) != 0;
 }
 
 void bw_mod_table_reset(void)
@@ -377,34 +397,77 @@ void bw_mod_table_reset(void)
     selected_rod = 0;
 }
 
-/* A mod can register interiors using the native Center layout and script.
- * Key zero selects a fallback for saves with no registered visit yet. */
-int bw_center_destination(int zone)
+/* A tagged save ID selects one complete destination. A visit must come
+ * from the same provider as the site, tile and recovery mode. */
+static int checkpoint(int id, int expected, int *site, int *tile)
 {
-    for (u32 i = g_table_count; i > 0; --i) {
-        const ModTable *t = &g_tables[i - 1];
-        s32 value;
-        if (!strcmp(t->name, "pokemon_centers") &&
-            bw_mod_table_get(t->ns, t->name, zone, &value) == 0 &&
-            value > 0 && value <= 32767)
-            return value;
-    }
-    return 0;
+    if (id < 0x8000 || id > 0xffff) return 0;
+    int owner = export_owner("checkpoint_site", id, site);
+    int mode;
+    if (!owner || (expected && owner != expected) ||
+        export_owner("checkpoint_tile", id, tile) != owner ||
+        export_owner("checkpoint_mode", id, &mode) != owner ||
+        *site < 65536 || !(*site & 65535) || (*site & 32768) ||
+        *tile < 0 || (*tile & 32768)) return 0;
+    return mode == 1 || mode == 2 ? mode : 0;
 }
 
-/* The Bag returns an item, but the field link only carries a command.
- * Keep the selected alternate rod until the fishing event takes it. */
-
-int bw_fishing_lookup(const char *table, u16 item, u16 zone)
+int bw_checkpoint_read(int id, int *zone, int *town, int *x, int *z)
 {
-    s32 key = (s32)(((u32)item << 16) | zone);
-    for (u32 i = g_table_count; i > 0; --i) {
-        const ModTable *t = &g_tables[i - 1];
-        s32 value;
-        if (!strcmp(t->name, table) && bw_mod_table_get(t->ns, table, key, &value) == 0)
-            return value;
-    }
+    int site, tile;
+    int mode = checkpoint(id, 0, &site, &tile);
+    if (!mode) return 0;
+    if (zone) *zone = site >> 16;
+    if (town) *town = site & 65535;
+    if (x) *x = tile >> 16;
+    if (z) *z = tile & 65535;
+    return mode;
+}
+
+int bw_checkpoint_id(int zone)
+{
+    if (zone < 0 || zone > 32767) return 0;
+    int id, site, tile;
+    int owner = export_owner("checkpoint_ids", zone, &id);
+    return owner && checkpoint(id, owner, &site, &tile) ? id : 0;
+}
+
+static s32 rod_key(u16 item, u16 zone)
+{
+    return (s32)(((u32)item << 16) | zone);
+}
+
+int bw_fishing_is_rod(u32 item)
+{
+    int flag;
+    return item && item <= 65535 && item != 447 &&
+           bw_mod_table_export("rod_items", item, &flag) && flag == 1;
+}
+
+int bw_fishing_member(u16 rod, u16 zone)
+{
+    int member;
+    return bw_mod_table_export("rod_members", rod_key(rod, zone), &member) &&
+           member >= 0 && member <= 65535 ? member : -1;
+}
+
+int bw_fishing_pick_slot(u16 rod, u16 zone, u32 roll)
+{
+#ifdef EIDOS_LUA
+    if (roll >= 100) return -1;
+    int packed;
+    int provider = export_owner("rod_weights", rod_key(rod, zone), &packed);
+    /* Only the campaign supplying this row may interpret the native roll. */
+    BwModLua mod;
+    if (!provider || !bw_mod_loader_lua(provider - 1, &mod)) return -1;
+    BwLuaFishingSlot pick = {.h={sizeof pick, LUA_FISHING_SLOT}, .weights=(u32)packed,
+                             .rod=rod, .zone=zone, .roll=(u8)roll, .slot=255};
+    bw_lua_event_for(LUA_FISHING_SLOT, &pick.h, mod.ns);
+    return pick.slot < 5 ? pick.slot : -1;
+#else
+    (void)rod; (void)zone; (void)roll;
     return -1;
+#endif
 }
 
 /* Codes are explicit so changing encounter tables or adding a rod does
@@ -412,41 +475,28 @@ int bw_fishing_lookup(const char *table, u16 item, u16 zone)
 u32 bw_fishing_shortcut_item(u32 code)
 {
     if (code <= 25 || code >= 255) return 0;
-    for (u32 i = g_table_count; i > 0; --i) {
-        const ModTable *t = &g_tables[i - 1];
-        s32 item;
-        if (!strcmp(t->name, "fishing_shortcuts") &&
-            bw_mod_table_get(t->ns, t->name, code, &item) == 0) {
-            if (item <= 0 || item > 65535 || item == 447) return 0;
-            return bw_fishing_lookup("fishing_rods", item, 0xffff) == 1 ? item : 0;
-        }
-    }
-    return 0;
+    int item, reverse;
+    int owner = export_owner("rod_shortcuts", code, &item);
+    if (!owner || item <= 0 || item > 65535 || item == 447 ||
+        export_owner("rod_codes", item, &reverse) != owner || reverse != (int)code) return 0;
+    return item;
 }
 
 u32 bw_fishing_shortcut_code(u32 item)
 {
-    if (!item || item > 65535) return 25;
-    for (u32 i = g_table_count; i > 0; --i) {
-        const ModTable *t = &g_tables[i - 1];
-        if (strcmp(t->name, "fishing_shortcuts")) continue;
-        for (u32 j = 0; j < t->count; ++j) {
-            const TableEntry *entry = &t->entries[j];
-            if (entry->value == (s32)item && bw_fishing_shortcut_item(entry->key) == item)
-                return entry->key;
-        }
-    }
-    return 25;
+    int code;
+    return item && item <= 65535 && bw_mod_table_export("rod_codes", item, &code) &&
+           bw_fishing_shortcut_item(code) == item ? (u32)code : 25;
 }
 
 void bw_fishing_select(u32 item)
 {
-    selected_rod = bw_fishing_lookup("fishing_rods", item, 0xffff) == 1 ? item : 0;
+    selected_rod = item <= 65535 ? (u16)item : 0;
 }
 
 u16 bw_fishing_take_rod(void)
 {
     u16 rod = selected_rod;
     selected_rod = 0;
-    return rod ? rod : 447;
+    return bw_fishing_is_rod(rod) ? rod : 447;
 }

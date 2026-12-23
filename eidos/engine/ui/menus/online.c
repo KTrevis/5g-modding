@@ -491,5 +491,5 @@ static void online_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_online = {
-    "online", online_match, online_run, online_reset, UI_RECIPE_MENU
+    "online", online_match, online_run, online_reset, 0
 };

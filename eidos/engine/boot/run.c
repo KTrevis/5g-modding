@@ -551,6 +551,7 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
     } else {
         bw_mod_menu_start();
     }
+    eidos_settings_apply_mod_defaults();
     bw_mod_menu_mode_from_env();        /* test switch EIDOS_MOD_MODE */
     /* the field's sprite archives, with the mods' overworld sprites, made
      * again with this run's mod list (sdk/ow_sprites.h) */

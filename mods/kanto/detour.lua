@@ -1,5 +1,5 @@
-local placeTrainer = require("trainer")
-local Q = Mod.Quest()
+local Trainer = require("trainer")
+local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("actors")
 local items = require("items")
 local moves = require("field_moves")
@@ -105,8 +105,8 @@ groundItem(521, "route11Rope", 226, 271, 78, "Escape Rope", {
 -- Road coordinates are local to the map plan. Its origin in the matrix is (160, 256).
 local function trainer(index, x, z, dir, range, sprite, class, name, party, before, after)
     x, z = 160 + x, 256 + z
-    placeTrainer {zone = 521, id = "beatRoute11Trainer" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = sprite,
+    Trainer.place {zone = 521, id = "beatRoute11Trainer" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = sprite,
         name = name, class = class, party = party,
         before = before, after = after}
 end

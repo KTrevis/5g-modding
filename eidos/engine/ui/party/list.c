@@ -997,7 +997,7 @@ static void party_reset(void)
 }
 
 const EidosUiRecipe party_recipe_list = {
-    "party list", party_match, party_run, party_reset, UI_RECIPE_MENU
+    "party list", party_match, party_run, party_reset, 0
 };
 #define SP_CONFIG      0x08
 /* PStaSkillWork */

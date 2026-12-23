@@ -476,5 +476,5 @@ static void entree_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_entree = {
-    "entree", entree_match, entree_run, entree_reset, UI_RECIPE_MENU
+    "entree", entree_match, entree_run, entree_reset, 0
 };

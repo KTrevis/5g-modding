@@ -42,6 +42,7 @@ local teams = {
     ["Lt. Surge"] = {{100,21}, {25,18}, {26,24}},
 }
 Mod = {
+    OnFishingSlot = function(fn) assert(type(fn) == "function") end,
     Session = state, DeferReload = function() end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
     On = function(name, fn)
@@ -52,9 +53,7 @@ Mod = {
         SetCustomFly = yes, TakeFlyRequest = function() end,
         Move = {up = function(n) return {0,-n} end, right = function(n) return {n,0} end,
             sequence = function(steps) return steps end},
-        Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetRegions = function(regions) return Mod.Game.SetPokedexRegions({regions[1].dex}) end,
-        SetRegionVisits = function() return true end, SetPokedexRegions = yes,
-        GetRegion = function() return "kanto" end,
+        Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash"} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -92,9 +91,12 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {position = function() return nil end, playerIdle = yes})
+require("mods.kanto.tests.support.maps")(true)
+dofile("mods/kanto/tests/support/tables.lua")
 dofile("mods/kanto/main.lua")
 local function finish()
     for _ = 1, 200 do
@@ -103,7 +105,7 @@ local function finish()
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
         end
-        if not Mod.Quest().active() then return end
+        if not require("mods.scenario-kit.quest").active() then return end
     end
     error("Scene stalled")
 end

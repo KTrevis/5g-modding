@@ -5,11 +5,13 @@
   "version": "1.0.0",
   "state": "kanto-lab",
   "api": 7,
+  "dependencies": ["actors", "battle-kit", "visual-effects", "scenario-kit", "regions", "adventure", "trainer-kit", "shop-kit", "casino-kit", "gym-kit", "progression-kit", "world-kit", "puzzle-kit", "cutscene-kit"],
   "tables": [
-    "pokemon_centers centers.txt",
-    "fishing_rods fishing_rods.txt",
-    "fishing_weights fishing_weights.txt",
-    "fishing_shortcuts fishing_shortcuts.txt"
+    "kanto_centers centers.txt",
+    "map_markers map_markers.txt",
+    "kanto_rods fishing_rods.txt",
+    "kanto_weights fishing_weights.txt",
+    "kanto_shortcuts fishing_shortcuts.txt"
   ],
   "limit.items": 666,
   "lua": "main.lua"

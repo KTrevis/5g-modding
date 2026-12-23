@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from lua_fixtures import make_reload_pair
+from lua_fixtures import kanto_libraries, make_reload_pair
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -15,13 +15,15 @@ ROOT = Path(__file__).resolve().parents[2]
 def stage(root):
     tools = root / "eidos/tools"
     tools.mkdir(parents=True)
-    for name in ("play-mods.sh", "eidosctl", "scenario.lua"):
+    for name in ("play-mods.sh", "resolve_mods.py", "eidosctl", "scenario.lua"):
         shutil.copy2(ROOT / "eidos/tools" / name, tools)
     shutil.copytree(ROOT / "eidos/tools/commands", tools / "commands")
     shutil.copy2(ROOT / "play", root)
     shutil.copy2(ROOT / "play-test", root)
     (root / "eidosctl").symlink_to("eidos/tools/eidosctl")
-    make_reload_pair(root / "mods")
+    for library in [*kanto_libraries(), ROOT / "mods/campaign-debugger"]:
+        shutil.copytree(library, root / "mods" / library.name)
+    make_reload_pair(root / "mods", clock_dependencies=["scenario-kit"])
     shutil.copytree(ROOT / "mods/kanto", root / "mods/kanto")
 
 
@@ -31,7 +33,7 @@ def test(root):
     original = route.read_text()
     # Test the normal save.begin/save.load callbacks on a copy of the demo.
     with (root / "mods/session-clock/main.lua").open("a") as script:
-        script.write('\nMod.Quest().state({fields={progress="number"}})\n')
+        script.write('\nrequire("mods.scenario-kit.quest").state({fields={progress="number"}})\n')
 
     target = []
 
@@ -64,7 +66,7 @@ def test(root):
         assert {m["namespace"] for m in mods if m["live"]} == {"patrol", "session_clock", "kanto-lab"}
         # Actor IDs are local to the mod. Kanto may be the first loaded slot.
         target.extend(["--mod", "patrol"])
-        cli("wait", 'Mod.Game.GetNPC("patrol-1") ~= nil')
+        cli("wait", 'Mod.Loaded["mods.actors.patrol"].GetNPC("patrol-1") ~= nil')
         frame = cli("pause")
         assert cli("step", "5")["frame"] == frame + 5
         assert cli("status")["paused"]
@@ -93,6 +95,67 @@ def test(root):
         def kanto(source):
             return cli("--mod", "kanto-lab", "eval", source)
 
+        def debug(*args, fail=False):
+            return cli("--mod", "kanto-lab", "debug", *args, fail=fail)
+
+        assert not debug("scene")["active"]
+        assert not debug("progress", "route22.boulder")["ready"]
+        assert not debug("flag", "leagueChampion")["set"] or not debug("flag", "leagueChampion")["value"]
+        assert not debug("overlay", "on", fail=True)["ok"]
+        assert not debug("break", "unknown", fail=True)["ok"]
+        assert not debug("map", "7", fail=True)["ok"]
+        assert len(debug("map", "2")["cells"]) == 25
+        assert debug("break", "wait", "probe")["kind"] == "wait"
+        assert kanto('local s=Mod.Loaded["mods.scenario-kit.scene"] return s.run("diagnostic",function() s.pause("probe") end)')
+        cli("resume")
+        cli("--mod", "kanto-lab", "wait", 'Mod.Loaded["mods.scenario-kit.scene"].current() and Mod.Loaded["mods.scenario-kit.scene"].current().label=="probe"')
+        assert cli("status")["paused"]
+        stopped = debug("scene")
+        assert stopped["name"] == "diagnostic" and stopped["hit"]["id"] == "probe"
+        cli("step", "1")
+        assert not debug("scene")["active"]
+        assert debug("history", "1")[0]["kind"] == "finish"
+        assert debug("clear")
+        summary = debug()
+        assert "overlay" not in summary
+        assert summary["recent"][-1]["kind"] == "finish" and summary["position"]
+        gate = debug("why", "route22.boulder")
+        assert gate["code"] == "requirements_unmet" and gate["missing"]
+        assert gate["source"].startswith("route22.lua:")
+        assert not debug("trace", "on", "bad key", fail=True)["ok"]
+        assert not debug("until", "0", "wait", fail=True)["ok"]
+        assert not debug("until", "3", "bad", fail=True)["ok"]
+        assert kanto('local s=Mod.Loaded["mods.scenario-kit.scene"] return s.run("bounded",function() s.pause("marker") end)')
+        hit = debug("until", "20", "wait", "marker")
+        assert hit["matched"] and hit["advanced"] == 1 and hit["snapshot"]["hit"]["id"] == "marker", hit
+        limit = debug("until", "3", "scene", "missing")
+        assert limit["reason"] == "tick_limit" and limit["advanced"] == 3 and cli("status")["paused"], limit
+        assert not debug().get("breakpoint")
+        delta = debug("since", str(summary["cursor"]))
+        assert [e["kind"] for e in delta["events"]] == ["scene", "wait", "finish"], delta
+
+        assert not debug("diff", fail=True)["ok"]
+        assert debug("diff", "mark")["marked"]
+        assert debug("trace", "on", "probeFlag")["active"]
+        kanto("Mod.Session.probeFlag=false")
+        assert debug("trace")["changes"][0]["after"] is False
+        assert {"key":"probeFlag","op":"add","after":False} in debug("diff")["flags"]
+        kanto("Mod.Session.probeFlag=nil")
+        assert debug("trace", "1")["changes"][0]["op"] == "remove"
+        assert not debug("trace", "off")["active"]
+        assert not debug("trace", "-1", fail=True)["ok"]
+        assert not debug("diff")["flags"]
+        assert debug("trace", "on")["active"]
+        assert kanto('local s=Mod.Loaded["mods.scenario-kit.scene"] return s.run("write",function() Mod.Session.probeFlag=42 end)')
+        cli("step", "1")
+        change = next(row for row in debug("trace", "off")["changes"] if row["key"]=="probeFlag")
+        assert change["scene"]=="write" and change["after"]==42
+        kanto("Mod.Session.probeFlag=nil")
+        assert kanto('local s=Mod.Loaded["mods.scenario-kit.scene"] return s.run("stuck",function() for i=1,600 do s.pause("door") end end)')
+        stalled = debug("until", "610", "stall", "stuck")
+        assert stalled["matched"] and stalled["snapshot"]["stalled"] and stalled["advanced"] == 600, stalled
+        cli("step", "1")
+        assert not debug()["stalled"]
         assert quest("list")["entries"][0]["id"] == "intro"
         assert quest("get", "intro")["objectives"][0]["id"] == "meet"
         assert quest("get", "parcel")["status"] == "LOCKED"
@@ -101,7 +164,7 @@ def test(root):
         assert quest("storage")["loaded"]
         count = cli("bag", "count", "17")
         assert cli("eval", "return Mod.Game.BadgeHas(0)") == 0
-        kanto("local d=Mod.Quest().data d.metChen=true d.starterChoice1g=2 d.blueBattleCompleted=true")
+        kanto("local d=Mod.Session d.metChen=true d.starterChoice1g=2 d.blueBattleCompleted=true")
         assert quest("get", "parcel")["status"] == "AVAILABLE"
         clock("Mod.Session.progress = 3")
         cli("checkpoint", "create", "base")
@@ -112,7 +175,7 @@ def test(root):
         cli("player", "money", "5678")
         assert cli("bag", "add", "17") == count + 1
         assert cli("eval", "return Mod.Game.BadgeSet(0)") == 0
-        kanto('local d=Mod.Quest().data d.starterChoice1g=3 d.chenParcel="delivered"')
+        kanto('local d=Mod.Session d.starterChoice1g=3 d.chenParcel="delivered"')
         clock("Mod.Session.progress = 8")
         assert cli("eval", 'return Mod.Storage.Store("second")')
         cli("checkpoint", "create", "later")
@@ -130,13 +193,13 @@ def test(root):
         assert cli("eval", "return Mod.Game.BadgeHas(0)") == 0
         assert clock("return Mod.Session.progress") == 3
         assert quest("storage") == {"loaded": True, "inStep": True}
-        assert kanto("return Mod.Quest().data.starterChoice1g") == 2
+        assert kanto("return Mod.Session.starterChoice1g") == 2
         assert quest("get", "parcel")["status"] == "AVAILABLE"
         assert not sidecar.exists() and not cli("eval", "return Mod.Storage.Load()")
         assert unrelated.read_bytes() == b"untouched"
         assert cli("player", "money") == 1234
         cli("checkpoint", "restore", "later")
-        assert kanto("return Mod.Quest().data.starterChoice1g") == 3
+        assert kanto("return Mod.Session.starterChoice1g") == 3
         assert quest("get", "parcel")["status"] == "REWARDED"
         assert cli("player", "money") == 5678 and clock("return Mod.Session.progress") == 8
         assert cli("bag", "count", "17") == count + 1
@@ -148,13 +211,13 @@ def test(root):
         assert cli("party", "list")[-1]["hp"] == 5
         assert cli("status")["paused"]
         cli("resume")
-        cli("wait", 'Mod.Game.GetNPC("patrol-1") ~= nil')
+        cli("wait", 'Mod.Loaded["mods.actors.patrol"].GetNPC("patrol-1") ~= nil')
         cli("pause")
         route.write_text(original.replace("local distance = 3", "local distance = 1"))
         cli("mods", "reload", "patrol")
         for _ in range(50):
             cli("step", "5")
-            info = cli("eval", 'local n = Mod.Game.GetNPC("patrol-1") return n and n:Inspect()')
+            info = cli("eval", 'local n = Mod.Loaded["mods.actors.patrol"].GetNPC("patrol-1") return n and n:Inspect()')
             if info and info["x"] == 4 and info["step"] == 2:
                 break
         assert info and (info["x"], info["z"], info["step"]) == (4, 7, 2)
@@ -171,7 +234,25 @@ def test(root):
         cli("eval", "tp(427)", fail=True)
         cli("eval", "tp(65534)", fail=True)
         assert cli("player", "get")["zone"] == 391
-        for zone, x, z in [(473, 32, 52), (455, 26, 49)]:
+        assert kanto("return Mod.Game.Warp(442,47,59,0)")
+        cli("wait", "Mod.Game.Zone()==442 and Mod.Game.FieldReady()")
+        cli("step", "90")
+        assert debug("triggers")["steps"] > 0
+        trainer = debug("trainer", "kenon_bug_catcher_1")
+        assert debug("why", trainer["id"])["code"] == "outside_lane"
+        assert trainer["id"] in [row["id"] for row in debug()["nearby"]]
+        assert ".lua:" in trainer["source"] and debug("triggers")["handlers"][0]["source"]
+        assert trainer["present"] and trainer["reason"] == "outside lane"
+        cells = debug("map")["cells"]
+        assert any(c.get("sight") == trainer["id"] for c in cells)
+        assert any(c.get("mask") for c in cells)
+        assert not cli("errors")
+        cli("resume")
+        # tp uses the map's current spawn, including any moved city blocks.
+        zones = {m["zone"]: m for m in json.loads((ROOT / "maps/zones.json").read_text())}
+        for zone in (473, 455):
+            _, map_x, _, map_z, _ = map(int, zones[zone]["debug_warp"].split())
+            x, z = map_x // 16, map_z // 16
             assert cli("eval", f"return tp({zone})") is True
             cli("wait", f"Mod.Game.GetPlayer().zone == {zone} and Mod.Game.GetPlayer().position ~= nil")
             cli("step", "120")

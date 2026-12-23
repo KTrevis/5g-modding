@@ -1,73 +1,60 @@
+local World = require("mods.world-kit.world")
+local Movement = require("mods.actors.movement")
+local Gym = require("mods.gym-kit.gym")
+local Patrol = require("mods.actors.patrol")
 local region = require("region")
-local Q, G = Mod.Quest(), Mod.Game
+local registry = require("mods.regions.registry")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local Trainer, items = require("trainer"), require("items")
 local city, gym = Q.map(443), Q.map(446)
 local brock, trainer = gym:npc(0), gym:npc(1)
 local BOULDER = 0
 
--- Keep the win if the engine temporarily rejects the badge.
--- The next interaction retries the award without restarting the battle.
-local function awardBadge()
-    local granted, received = Q.player:receiveBadge(region, BOULDER)
-    if not granted then
-        Q.say("Please talk to me again to collect your Boulder Badge.")
-        return false
-    end
-    if not received then return true end
-    Q.say(G.GetPlayer().name .. " received the Boulder Badge!")
-    Q.say("That's an official Pokémon League Badge! Its bearer's Pokémon become more powerful!")
-    return true
-end
-
-actors.onTalk(brock, function()
-    if not state.beatBrock then
+actors.onTalk(brock, Gym.leader {
+    id = "beatBrock", badge = BOULDER, region = region, receiveBadge = registry.receiveBadge,
+    retire = {"beatPewterTrainer"},
+    challenge = function()
         Q.say("I'm Brock! I'm Pewter's Gym Leader! I believe in rock hard defense and determination!")
         Q.say("That's why my Pokémon are all the rock-type! Do you still want to challenge me? Fine then! Show me your best!")
-        if not fight(brock, "Brock", 104, {
+        return Trainer.fight(brock, "Brock", 104, {
             {74, 12, 69, 33, 111}, -- Geodude, Tackle / Defense Curl
             {95, 14, 69, 33, 103, 117}, -- Onix, Tackle / Screech / Bide
-        }) then return end
-        state.beatBrock, state.beatPewterTrainer = true, true
+        })
+    end,
+    victory = function()
         Q.say("I took you for granted. As proof of your victory, here's the Boulder Badge!")
-    end
-    if not awardBadge() then return end
-    if state.gotTM34 then
+    end,
+    retry = "Please talk to me again to collect your Boulder Badge.",
+    earned = function()
+        Q.say(G.GetPlayer().name .. " received the Boulder Badge!")
+        Q.say("That's an official Pokémon League Badge! Its bearer's Pokémon become more powerful!")
+    end,
+    prize = {
+        flag = "gotTM34", item = items.tm34, title = "TM34", caption = "Bide", jingle = items.keyItemJingle,
+        full = "You don't have room for this!",
+        before = function() Q.say("Wait! Take this with you!") end,
+        received = function()
+            Q.say("A TM contains a technique that can be taught to Pokémon! TM34 contains Bide!")
+            Q.say("Your Pokémon will absorb damage in battle then pay it back double!")
+        end,
+    },
+    after = function()
         Q.say("There are all kinds of trainers in the world! You appear to be very gifted as a Pokémon trainer!")
         Q.say("Go to the Gym in Cerulean and test your abilities!")
-        return
-    end
-    Q.say("Wait! Take this with you!")
-    if not Q.player:receiveItem(items.tm34) then
-        Q.say("You don't have room for this!")
-        return
-    end
-    state.gotTM34 = true
-    Q.reward(items.tm34, "TM34", "Bide", items.keyItemJingle)
-    Q.say("A TM contains a technique that can be taught to Pokémon! TM34 contains Bide!")
-    Q.say("Your Pokémon will absorb damage in battle then pay it back double!")
-end)
+    end,
+})
 
-local function challenge()
-    if state.beatPewterTrainer or state.beatBrock then
-        Q.say("You're pretty hot, but not as hot as Brock!")
-        return
-    end
-    Q.say("Stop right there, kid! You're still light years from facing Brock!")
-    if fight(trainer, "Jr. Trainer", 27, {
+Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "beatBrock",
+    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = "Jr. Trainer", class = 27,
+    ai = 7, moneyRate = 15,
+    party = {
         {50, 11, 8, 10}, -- Diglett
         {27, 11, 8, 10, 28}, -- Sandshrew
-    }, {id = "beatPewterTrainer", ai = 7, moneyRate = 15}) then
-        state.beatPewterTrainer = true
-        Q.say("Darn! Light years isn't time! It measures distance!")
-    end
-end
-actors.onTalk(trainer, challenge)
-gym:onStep(function(e)
-    if e.z == 22 and not state.beatPewterTrainer and not state.beatBrock then
-        actors.challengeOnSight(trainer, "pewter-trainer", 5, 3, challenge)
-    end
-end)
+    },
+    before = "Stop right there, kid! You're still light years from facing Brock!",
+    fieldText = true, defeat = "Darn! Light years isn't time! It measures distance!",
+    after = "You're pretty hot, but not as hot as Brock!"}
 
 actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 135, dir = 2,
     talk = function()
@@ -85,22 +72,19 @@ actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 135, dir = 2
     end}
 
 -- A defeat retires the gym trainers. The exit requires the badge itself.
-local function closed() return G.BadgeHas(BOULDER) ~= 1 end
-actors.onEnter(443, function()
-    return G.SetTileBlocked(63, 46, closed()) and G.SetTileBlocked(63, 47, closed())
-end)
+local P = require("mods.progression-kit.progression")
+local east = P.define("pewter.east", {P.badge(BOULDER, "Boulder Badge")})
+local function closed() return not east() end
+actors.onEnter(443, World.line(63, 46, 2, true, closed))
 local function guide()
     Q.say("You're a trainer right? Brock's looking for new challengers! Follow me!")
-    local actor, move = G.GetNPC("pewter-guide"), G.Move
-    if actor then
-        actor:Play(move.sequence({
-            move.left(15), move.up(9), move.left(16), move.down(8), move.right(9),
-        }))
-    end
+    local actor, move = Patrol.GetNPC("pewter-guide"), Patrol.Move
     -- Walk around the fences to the north, then head to the Gym door.
-    for _, point in ipairs({{45, 46}, {45, 36}, {29, 36}, {29, 44}, {37, 44}}) do
-        if not Q.player:walkTo(point[1], point[2]) then break end
-    end
+    Movement.escort {
+        actor = actor, optional = true, timeout = 540,
+        steps = {move.left(15), move.up(9), move.left(16), move.down(8), move.right(9)},
+        waypoints = {{45, 46}, {45, 36}, {29, 36}, {29, 44}, {37, 44}},
+    }
     if actor then actor:Face(2) end
     Q.say("If you have the right stuff, go take on Brock!")
     if actor then

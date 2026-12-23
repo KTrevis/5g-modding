@@ -1930,7 +1930,7 @@ static void musical_reset(void)
 }
 
 static const EidosUiRecipe recipe_musical = {
-    "musical_dressup", musical_match, musical_run, musical_reset, UI_RECIPE_MENU
+    "musical_dressup", musical_match, musical_run, musical_reset, 0
 };
 
 const EidosUiRecipe *const ui_recipes_musical[] = { &recipe_musical };

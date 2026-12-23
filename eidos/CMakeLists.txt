@@ -603,6 +603,10 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_slot.c      # the mod seam's slot registry (docs/mod-interface.md)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_event.c     # the event dispatch: bindings, handlers, the scope stack
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_context.c   # the contexts the payloads read (docs/mod-payloads.md)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_regions.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_battle_service.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_field_service.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_presentation_service.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_state.c     # the state calls over the game's accessors
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_event_session.c  # the session and save events
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_event_items.c    # the item, money and heal events

@@ -45,10 +45,18 @@ typedef struct {
 
 extern struct FieldCamera *FIELDMAP_GetCamera(void *fieldMap);
 
-static int orbit_active(const OrbitCamera *c)
+extern int bw_mod_table_overlay(const char *, int, int);
+
+static int camera_setting(int key, int limit)
+{
+    int value = bw_mod_table_overlay("field_camera", key, 0);
+    return value > 0 && value <= limit ? value : 0;
+}
+
+static int orbit_duration(const OrbitCamera *c)
 {
     return c && c->areasEnabled && c->areaCount == 1 && c->areas[0].shape == 0 &&
-           c->areas[0].kind == 0x5442524f; /* ORBT */
+           c->areas[0].kind == 0x5442524f ? camera_setting(1, 120) : 0; /* ORBT */
 }
 
 /* Up approaches the focus. For lateral movement choose the grid step
@@ -60,7 +68,8 @@ unsigned eidos_orbit_keys(void *map, unsigned keys)
     unsigned dpad = keys & 0xf0;
     int x, z, ax, az;
     unsigned dir;
-    if (!dpad || !orbit_active(c) || !c->trace)
+    int duration = dpad ? orbit_duration(c) : 0;
+    if (!duration || !c->trace)
         return keys;
     x = c->trace[0] / 4096 - c->areas[0].x / 4096;
     z = c->trace[2] / 4096 - c->areas[0].z / 4096;
@@ -80,7 +89,7 @@ unsigned eidos_orbit_keys(void *map, unsigned keys)
             return keys;
         if (!c->areas[0].reserved[0])
             c->areas[0].reserved[0] = (int)radius;
-        c->areas[0].reserved[1] = sign * 8;
+        c->areas[0].reserved[1] = sign * duration;
         delta = radius - c->areas[0].reserved[0] + 256;
         ex = delta + 32*x*sx;
         ez = delta + 32*z*sz;
@@ -98,7 +107,7 @@ unsigned eidos_orbit_keys(void *map, unsigned keys)
  * Preserve that progress and solve for |x| + |z| on the circle. This
  * removes the radial staircase without changing any collision position.
  * Coordinates here are in 1/256 world units. */
-static void orbit_project(const OrbitCamera *c, int *x, int *z)
+static void orbit_project(const OrbitCamera *c, int duration, int *x, int *z)
 {
     int radius = c->areas[0].reserved[0];
     int weight = c->areas[0].reserved[1];
@@ -119,8 +128,9 @@ static void orbit_project(const OrbitCamera *c, int *x, int *z)
         return;
     for (i = 0; i < 3; i++)
         sum = (int)((sum + square / sum) / 2);
-    *x += weight * ((dx < 0 ? -8 : 8) * (sum + diff) - dx * 16) / 8;
-    *z += weight * ((dz < 0 ? -8 : 8) * (sum - diff) - dz * 16) / 8;
+    if (weight > duration) weight = duration;
+    *x += (int)((long long)weight * ((dx < 0 ? -8LL : 8LL) * (sum + diff) - dx * 16LL) / duration);
+    *z += (int)((long long)weight * ((dz < 0 ? -8LL : 8LL) * (sum - diff) - dz * 16LL) / duration);
 }
 
 extern void *FLDMMDL_GetMmdlSys(void *);
@@ -128,38 +138,43 @@ extern void *FLDMMDL_SysGetFieldMap(void *);
 extern void *FIELDMAP_GetFieldPlayer(void *);
 extern void *FIELD_PLAYER_GetMmdl(void *);
 
-static OrbitCamera *orbit_player(void *model)
+static OrbitCamera *orbit_player(void *model, int *duration)
 {
     void *map = FLDMMDL_SysGetFieldMap(FLDMMDL_GetMmdlSys(model));
     OrbitCamera *c = map ? (OrbitCamera *)FIELDMAP_GetCamera(map) : 0;
     /* The camera traces fieldMap->nowPos, a copy of the model position. */
-    void *player = orbit_active(c) ? FIELDMAP_GetFieldPlayer(map) : 0;
+    *duration = orbit_duration(c);
+    void *player = *duration ? FIELDMAP_GetFieldPlayer(map) : 0;
     return player && FIELD_PLAYER_GetMmdl(player) == model ? c : 0;
 }
 
 void eidos_orbit_draw(void *model, int *x, int *z)
 {
-    OrbitCamera *c = orbit_player(model);
+    int duration;
+    OrbitCamera *c = orbit_player(model, &duration);
     if (c)
-        orbit_project(c, x, z);
+        orbit_project(c, duration, x, z);
 }
 
 int eidos_orbit_facing(void *model)
 {
-    OrbitCamera *c = orbit_player(model);
+    int duration;
+    OrbitCamera *c = orbit_player(model, &duration);
     return c ? c->areas[0].reserved[1] : 0;
 }
 
 extern void eidos_lua_camera_target(struct FieldCamera *, int *);
 
-/* TILT marks a street behind a tall model. Interpolate over four tiles
+/* TILT marks a street behind a tall model. Interpolate
  * outside the box, with no change to yaw or to the stored field preset. */
 static void tilt_over_roof(OrbitCamera *c)
 {
     if (!c->areasEnabled || c->areaCount != 1 || c->areas[0].shape ||
         c->areas[0].kind != 0x544c4954 || !c->trace)
         return;
-    enum { blend = 4 * 16, overhead = 15656 }; /* 86 degrees */
+    int blend = camera_setting(2, 512); /* sixteenths of a tile */
+    int overhead = camera_setting(3, 16384); /* quarter turn at most */
+    if (!blend || c->pitch >= overhead) return;
     int distance = 0;
     for (int i = 0; i < 2; ++i) {
         int position = c->trace[i * 2] / 4096;
@@ -168,7 +183,7 @@ static void tilt_over_roof(OrbitCamera *c)
         if (low - position > distance) distance = low - position;
         if (position - high > distance) distance = position - high;
     }
-    if (distance < blend && c->pitch < overhead)
+    if (distance < blend)
         c->pitch += (overhead - c->pitch) * (blend - distance) / blend;
 }
 
@@ -178,7 +193,8 @@ void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
 
     FIELD_CAMERA_PullTargetFromTrace(camera);
     if (c->trace) eidos_lua_camera_target(camera, c->target);
-    if (orbit_active(c)) {
+    int duration = orbit_duration(c);
+    if (duration) {
         int dx, dz;
         if (!(arg & 0x30) || (arg & 0xc0)) {
             /* Ease back onto the actual tile when the lateral key is released. */
@@ -189,7 +205,7 @@ void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
                 *weight = 0;
             }
         }
-        orbit_project(c, &c->target[0], &c->target[2]);
+        orbit_project(c, duration, &c->target[0], &c->target[2]);
         dx = c->target[0] - c->areas[0].x;
         dz = c->target[2] - c->areas[0].z;
         if (dx || dz)
@@ -200,6 +216,20 @@ void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
     FIELD_CAMERA_SolveTargetMode(camera);
     FIELD_CAMERA_ApplyToG3d(camera);
     c->pitch = pitch;
+}
+
+extern int bw_mod_table_export(const char *, int, int *);
+
+/* Distance in 1/256 tiles, aperture in model units. A campaign publishes
+ * a sampled curve at load time. Missing samples leave the door closed. */
+static int door_travel(int distance)
+{
+    int travel;
+    if (distance > 4096) return 0;
+    if (bw_mod_table_export("door_travel", distance, &travel) &&
+        travel >= 0 && travel <= 4096)
+        return travel;
+    return 0;
 }
 
 /* Kenon places a SLID directory between the BMD and the collision grid.
@@ -239,9 +269,8 @@ void eidos_slide_doors(unsigned char *buffer, unsigned size, int x, int z)
         dz = z / 256 - leaf[2] * 256;
         if (dx < 0) dx = -dx;
         if (dz < 0) dz = -dz;
-        /* Open between 2.5 and 1 tiles, along either approach axis. */
         distance = dx > dz ? dx : dz;
-        travel = distance >= 640 ? 0 : distance <= 256 ? 1536 : (640 - distance) * 4;
+        travel = door_travel(distance);
         if (leaf[3] < 0) travel = -travel;
         for (k = 0; k < 4; ++k) {
             unsigned *v = &quad[2 + axis + (k / 2) * 7 + (k % 2) * 3];

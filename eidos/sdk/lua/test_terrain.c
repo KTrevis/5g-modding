@@ -33,6 +33,13 @@ u32 FLDMMDL_GetObjId(const struct Mmdl *m) { CHECK(m); return 12; }
 int FLDMMDL_CheckStatusBit(const struct Mmdl *m, u32 bit) { CHECK(m && bit); return 0; }
 u32 ov010_FLDMMDL_SysCheckStatusBit(struct MmdlSys *sys, u32 bit) { CHECK(sys && bit); return 0; }
 s16 ov010_FLDMMDL_GetGridNowX(struct Mmdl *m) { CHECK(m); return 9; }
+s16 ov010_FLDMMDL_GetGridNowY(struct Mmdl *m) { CHECK(m); return 1; }
+s16 ov010_FLDMMDL_GetGridNowZ(struct Mmdl *m) { CHECK(m); return 4; }
+u32 ov010_FLDMMDL_MOVE_HitCheckMoveCurrent(struct Mmdl *m, s16 x, s16 y, int z, u16 dir)
+{
+    CHECK(m && y == 1 && x == 9 && z == 4 && dir == 2);
+    return 1 | 4 | (eidos_tile_blocked(x, z) ? 2 : 0);
+}
 u16 ov010_FLDMMDL_GetZoneId(struct Mmdl *m) { CHECK(m); return 391; }
 u16 ov010_FLDMMDL_GetDirDisp(struct Mmdl *m) { CHECK(m); return 1; }
 struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *map) { return (void *)map; }
@@ -111,6 +118,11 @@ int main(void)
     CHECK(barrier(0, 9, 1) == ACTOR_OK && barrier(1, 9, 1) == ACTOR_OK);
     CHECK(sight(12, 3, 1) == ACTOR_BLOCKED);
     CHECK(barrier(1, 9, 0) == ACTOR_OK && eidos_tile_blocked(9, 4));
+    BwLuaRequest probe = {.args={ACTOR_COLLISION, 2}, .position={9, 0, 4}};
+    CHECK(bw_lua_actor(0, &probe) && probe.result == ACTOR_OK && probe.args[1] == 6);
+    probe.position[0] = 16;
+    probe.args[1] = 2;
+    CHECK(bw_lua_actor(0, &probe) && probe.result == ACTOR_BUSY);
     CHECK(!eidos_tile_blocked(9, 5));
     CHECK(barrier(1, 9, 2) == ACTOR_OK && eidos_tile_move_attr(9, 4, 0x30004) == 0x30004);
     CHECK(barrier(0, 9, 0) == ACTOR_OK && !eidos_tile_blocked(9, 4));

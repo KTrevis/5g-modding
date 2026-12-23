@@ -44,8 +44,46 @@ function bag:Remove(id, n)
     self[id] = nil
     return true
 end
-Mod = {Game = {GetInventory = function() return bag end}, Quest = function() return Q end}
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {Game = {GetInventory = function() return bag end}}
+local pick
+Mod.OnFishingSlot = function(fn) pick = fn end
+local snapshot = dofile("mods/kanto/tests/support/tables.lua")
+require("field_services")
+assert(snapshot.checkpoint_ids[0] == 0x8000 and not snapshot.checkpoint_ids[430])
+assert(snapshot.checkpoint_site[0x8000] == (430 << 16 | 428))
+assert(snapshot.checkpoint_mode[0x8000] == 2 and snapshot.checkpoint_tile[0x8000] == (10 << 16 | 6))
+for zone, town in pairs(Mod.ReadTable("kanto_centers")) do
+    if zone > 0 then
+        local id = 0x8000 | zone
+        assert(snapshot.checkpoint_ids[zone] == id and snapshot.checkpoint_mode[id] == 1)
+        assert(snapshot.checkpoint_site[id] == (zone << 16 | town) and snapshot.checkpoint_tile[id] == (7 << 16 | 12))
+    end
+end
+for item, code in pairs(shortcuts) do
+    assert(snapshot.rod_items[item] and snapshot.rod_codes[item] == code and snapshot.rod_shortcuts[code] == item)
+end
+for key, value in pairs(Mod.ReadTable("kanto_rods")) do
+    if key & 65535 ~= 65535 then assert(snapshot.rod_members[key] == value) end
+end
+for key, value in pairs(Mod.ReadTable("kanto_weights")) do assert(snapshot.rod_weights[key] == value) end
 require("rod_migration")
+-- Check every published distribution, including empty and guaranteed slots.
+for packed in read("fishing_weights.txt"):gmatch(" = (%d+)") do
+    local weights, total = tonumber(packed), 0
+    local counts = {0, 0, 0, 0, 0}
+    for roll = 0, 99 do
+        local cast = {weights=weights, roll=roll}
+        pick(cast)
+        counts[cast.slot+1] = counts[cast.slot+1] + 1
+    end
+    for i = 1, 4 do
+        local expected = (weights >> ((i-1)*7)) & 127
+        assert(counts[i] == expected)
+        total = total + expected
+    end
+    assert(counts[5] == 100 - total)
+end
 ready()
 assert(bag[445] and bag[446] and not bag[665] and not bag[666]) -- unrelated items
 Q.data.gotOldRod, bag.full = true, true

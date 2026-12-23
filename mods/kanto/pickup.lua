@@ -1,4 +1,4 @@
-local Q, actors, items = Mod.Quest(), require("actors"), require("items")
+local Q, actors, items = require("mods.scenario-kit.quest"), require("actors"), require("items")
 
 -- Visible balls and hidden tiles share the same one-time inventory change.
 return function(zone, flag, x, z, item, label, options)

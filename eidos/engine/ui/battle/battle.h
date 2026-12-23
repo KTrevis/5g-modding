@@ -568,7 +568,7 @@ extern int g_bt_column_across;
 int bt_column_step(const int *order, int n, const int *enabled, int cur);
 
 /* action.c */
-void bt_safari_prompt(char *buf, size_t size);
+void bt_command_prompt(char *buf, size_t size);
 const char *bt_prompt_choosing(const Bt *b, char *buf, int cap);
 int bt_mon_rect(EidosUiCtx *c, int vp, EidosUiRect *r);
 int bt_chooser_vp(const Bt *b);

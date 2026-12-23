@@ -572,4 +572,4 @@ static void pl_draw(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, u8
     bt_draw_hint_strip(c, 0, c->canvas->w, h0, 2, keys);
 }
 
-const EidosUiRecipe bt_recipe_party = { "battle_party", pl_match, pl_run, NULL, UI_RECIPE_MENU };
+const EidosUiRecipe bt_recipe_party = { "battle_party", pl_match, pl_run, NULL, 0 };

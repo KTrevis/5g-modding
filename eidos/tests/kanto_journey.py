@@ -10,6 +10,7 @@ from kanto_card import case_pixels, check_portraits
 # Use the native Hall of Fame save to exercise the asynchronous completion
 # callback. Only the first launch seeds a team, story flags and Fly visits.
 PLAY = """
+local registry = require("mods.regions.registry")
 local G, s = Mod.Game, Q.data
 local region = require("region")
 local stage = 0
@@ -27,7 +28,7 @@ Mod.OnFrame(function(t)
     elseif stage==1 and s.moonRoute3_6 then
         stage=2
         Q.run("journey-badge", function()
-            local ok, fresh = Q.player:receiveBadge(region,2)
+            local ok, fresh = registry.receiveBadge(region,2)
             assert(ok and fresh)
             stage=3
         end)
@@ -46,6 +47,7 @@ end)
 """
 
 RESUME = """
+local registry = require("mods.regions.registry")
 local G, s = Mod.Game, Q.data
 local stage = 0
 Mod.OnFrame(function(t)
@@ -56,7 +58,7 @@ Mod.OnFrame(function(t)
         assert(G.Warp(428,46,270,1))
         stage=1
     elseif stage==1 and G.Zone()==428 then
-        assert(G.BadgeHas(2)==1 and G.GetRegion()=="kanto" and not G.GetRegionForZone(389))
+        assert(G.BadgeHas(2)==1 and registry.GetRegion()=="kanto" and not registry.GetRegionForZone(389))
         print("journey-restored",t)
         stage=2
     elseif stage==2 and G.Zone()==754 then

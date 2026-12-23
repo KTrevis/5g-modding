@@ -25,6 +25,7 @@
 #define BW_PORT_MOD_TABLE_H
 
 #include "types.h"
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,6 +35,21 @@ extern "C" {
  * long a table's name may be. */
 #define BW_MOD_TABLES_MAX     128
 #define BW_MOD_TABLE_NAME_MAX 32
+
+/* Static files and immutable Lua snapshots share a sorted wire format. */
+typedef struct { s32 key, value; } BwModTableRow;
+
+static inline const BwModTableRow *bw_mod_table_row(const BwModTableRow *rows, u32 count, s32 key)
+{
+    u32 lo = 0;
+    while (lo < count) {
+        u32 mid = lo + (count - lo) / 2;
+        if (rows[mid].key == key) return &rows[mid];
+        if (rows[mid].key < key) lo = mid + 1;
+        else count = mid;
+    }
+    return NULL;
+}
 
 /*
  * Read the file at `path` as the table `name` of the mod whose namespace
@@ -47,6 +63,9 @@ int bw_mod_table_load(const char *ns, const char *name, const char *path,
 /* Whether the mod `ns` has a table `name`. */
 int bw_mod_table_exists(const char *ns, const char *name);
 
+/* Explicit keys of shared data profiles, last loaded mod first. */
+int bw_mod_table_overlay(const char *name, int key, int fallback);
+
 /*
  * The value of `key` in the table `name` of the mod `ns`.  0 when the key
  * is in the table, 1 when it is not and *out holds the default, -1 when the
@@ -54,12 +73,22 @@ int bw_mod_table_exists(const char *ns, const char *name);
  */
 int bw_mod_table_get(const char *ns, const char *name, s32 key, s32 *out);
 
-/* Registered Center exterior, or the fallback interior for key 0. */
-int bw_center_destination(int zone);
+/* Copy explicit rows as consecutive signed 32-bit key/value pairs.
+ * Returns byte count, -1 for no table, -2 when it exceeds capacity. */
+int bw_mod_table_rows(const char *ns, const char *name, char *out, u32 capacity);
+/* Last active Lua export wins. Return 1 if found, 0 otherwise. */
+int bw_mod_table_export(const char *name, int key, int *out);
 
-/* The Bag chooses a rod only on a successful field command. The cast
- * consumes it once. Missing entries return -1, ignoring table defaults. */
-int bw_fishing_lookup(const char *table, u16 item, u16 zone);
+/* Tagged save ID for a visit, or zone 0 for the fallback. Read returns
+ * the native recovery mode (1 nurse, 2 field only), or 0 if unknown. */
+int bw_checkpoint_id(int zone);
+int bw_checkpoint_read(int id, int *zone, int *town, int *x, int *z);
+
+/* Alternate rods use exported Bag IDs and per-zone archive members.
+ * A missing slot override leaves the native distribution in effect. */
+int bw_fishing_is_rod(u32 item);
+int bw_fishing_member(u16 rod, u16 zone);
+int bw_fishing_pick_slot(u16 rod, u16 zone, u32 roll);
 /* Stable save codes 26..254. Code 25 is the native empty slot. */
 u32 bw_fishing_shortcut_item(u32 code);
 u32 bw_fishing_shortcut_code(u32 item);

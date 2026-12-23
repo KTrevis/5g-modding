@@ -1,0 +1,9 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "campaign-debugger",
+  "name": "Campaign Debugger",
+  "version": "1.0.0",
+  "api": 7,
+  "order": -120,
+  "library": "lua"
+}

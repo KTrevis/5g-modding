@@ -1,7 +1,9 @@
+local Gym = require("mods.gym-kit.gym")
 local region = require("region")
-local Q, G = Mod.Quest(), Mod.Game
+local registry = require("mods.regions.registry")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, gym, MARSH = Q.data, Q.map(477), 5
-local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
+local actors, Trainer, items = require("actors"), require("trainer"), require("items")
 
 -- Green pads are reciprocal. The red pad returns to the entrance. Keep all landing tiles clear.
 actors.onTalk(gym:npc(8), function()
@@ -22,20 +24,9 @@ gym:onInteract(17, 24, plaque)
 
 local function trainer(index, npcId, column, name, class, party, before, after)
     local flag, npc = "beatSaffronTrainer" .. index, gym:npc(npcId)
-    local function challenge()
-        if not state[flag] and not state.beatSabrina then
-            Q.say(name .. ": " .. before)
-            if not fight(npc, name, class, party, {id = flag}) then return end
-            state[flag] = true
-        end
-        Q.say(name .. ": " .. after)
-    end
-    actors.onTalk(npc, challenge)
-    gym:onStep(function(e)
-        if e.x == column and not state[flag] and not state.beatSabrina then
-            actors.challengeOnSight(npc, flag, 3, 1, challenge)
-        end
-    end)
+    Trainer.place {npc = npc, zone = 477, id = flag, leader = "beatSabrina", lane = column,
+        dir = 1, sight = 3, name = name, class = class, party = party,
+        fieldText = true, before = name .. ": " .. before, after = name .. ": " .. after}
 end
 
 local function ghost(species, level) return {species, level, 26, 101, 122, 109} end
@@ -60,31 +51,27 @@ trainer(7, 0, 5, "Preston", 35, {slowbro(38)},
     "Slowbro and I can battle without saying a word.", "We have a lot to talk about now.")
 
 local leader = gym:npc(4)
-actors.onTalk(leader, function()
-    if not state.beatSabrina then
+actors.onTalk(leader, Gym.leader {
+    id = "beatSabrina", badge = MARSH, region = region, receiveBadge = registry.receiveBadge,
+    challenge = function()
         Q.say("Sabrina: I saw you arrive in this room before you even stepped on the first pad.")
         Q.say("Sabrina: But when I tried to see who would win, the vision went dark. Show me why.")
-        if not fight(leader, "Sabrina", 23, {
+        return Trainer.fight(leader, "Sabrina", 23, {
             kadabra(38), mime(37), {49, 38, 19, 60, 16, 78}, {65, 43, 28, 94, 149, 105},
-        }) then return end
-        state.beatSabrina = true
+        })
+    end,
+    victory = function()
         Q.say("Sabrina: I could see your thoughts, but your Pokémon made their own choices. You earned this.")
-    end
-    local granted, received = Q.player:receiveBadge(region, MARSH)
-    if not granted then return Q.say("Sabrina: Speak to me again to collect your Badge.") end
-    if received then
-        Q.say("You received the Marsh Badge!")
-    end
-    if not state.gotTM46 then
-        if not Q.player:receiveItem(items.tm46) then
-            Q.say("Sabrina: Make some room in your Bag. I'll hold on to your TM.")
-            return
-        end
-        state.gotTM46 = true
-        Q.reward(items.tm46, "TM46", "Psywave", items.keyItemJingle)
-        Q.say("You received TM46, Psywave!")
-        Q.say("Sabrina: The damage varies with each use. Even I can't predict it.")
-        return
-    end
-    Q.say("Sabrina: When I close my eyes now, I see you heading for another Gym.")
-end)
+    end,
+    retry = "Sabrina: Speak to me again to collect your Badge.",
+    earned = function() Q.say("You received the Marsh Badge!") end,
+    prize = {
+        flag = "gotTM46", item = items.tm46, title = "TM46", caption = "Psywave", jingle = items.keyItemJingle,
+        full = "Sabrina: Make some room in your Bag. I'll hold on to your TM.",
+        received = function()
+            Q.say("You received TM46, Psywave!")
+            Q.say("Sabrina: The damage varies with each use. Even I can't predict it.")
+        end,
+    },
+    after = function() Q.say("Sabrina: When I close my eyes now, I see you heading for another Gym.") end,
+})

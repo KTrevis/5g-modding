@@ -1,7 +1,8 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Patrol = require("mods.actors.patrol")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
-local state, M = Q.data, G.Move
-local actors, fight = require("actors"), require("pewter_npcs")
+local state, M = Q.data, Patrol.Move
+local actors, Trainer = require("actors"), require("trainer")
 local LOBBY, UPPER = 502, 503
 
 local function visitor(zone, id, x, z, dir, sprite, text)
@@ -62,7 +63,7 @@ local function challenge(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local team = teams[state.starterChoice1g]
-    local won = fight(Q.map(UPPER):npc(info.object), name, 103, {
+    local won = Trainer.fight(Q.map(UPPER):npc(info.object), name, 103, {
         {17, 25, 51, 16, 28, 98}, team[1], team[2], {64, 20, 28, 93, 50, 100}, team[3],
     })
     restoreMusic()
@@ -78,6 +79,6 @@ actors.place {id = "tower-rival", zone = UPPER, x = 19, z = 9, dir = 0, sprite =
     when = function() return not state.beatTowerRival end, talk = challenge}
 Q.map(UPPER):onStep(function(e)
     if state.beatTowerRival or not (e.x == 20 and e.z == 9 or e.x == 19 and e.z == 10) then return end
-    local rival = G.GetNPC("tower-rival")
+    local rival = Patrol.GetNPC("tower-rival")
     if rival then Q.run("tower-rival", function() challenge(rival) end) end
 end)

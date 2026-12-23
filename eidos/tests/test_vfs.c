@@ -96,6 +96,8 @@ static void build_tree(void)
     write_file(T_BASE "/only_base.txt", "b");
     write_file(T_MOD "/shared.txt", "mod");
     write_file(T_MOD "/only_mod.txt", "m");
+    write_file(T_MOD "/strings.txt", "dex.results = MATCHES\n");
+    write_file(T_MOD "/kanto.dex", "FIRST\nLOCAL DEX\n10 25 61\n");
     write_file(T_MOD "/island.dex", "ISLAND\nISLAND DEX\n25 7 1\n");
     write_file(T_MOD "/invalid.dex", "INVALID\nINVALID DEX\n7 7\n");
 }
@@ -105,6 +107,8 @@ static void clean_tree(void)
     remove(T_BASE "/only_base.txt");
     remove(T_MOD "/shared.txt");
     remove(T_MOD "/only_mod.txt");
+    remove(T_MOD "/strings.txt");
+    remove(T_MOD "/kanto.dex");
     remove(T_MOD "/island.dex");
     remove(T_MOD "/invalid.dex");
     remove(T_A "/eidos_mod.txt");
@@ -135,6 +139,8 @@ int main(void)
     BW_CHECK_EQ("exists: base file", bw_data_exists("shared.txt"), 1);
     BW_CHECK_EQ("exists: absent file", bw_data_exists("absent.txt"), 0);
 
+    BW_CHECK_EQ("no campaign catalog without its mod", bw_dex_set_regions("kanto", 6), 0);
+
     printf("mod overlay on\n");
     bw_set_mod_root(T_MOD);
     BW_REQUIRE("mod root is set", bw_mod_root()[0] != '\0');
@@ -154,7 +160,12 @@ int main(void)
 
     static const char keys[] = "kanto\0island";
     BW_REQUIRE("custom catalog", bw_dex_set_regions(keys, sizeof keys));
-    BW_CHECK_EQ("first catalog", bw_dex_regional(25), 25);
+    BW_CHECK_EQ("campaign text", strcmp(bw_dex_region_text("dex.results", ""), "MATCHES"), 0);
+    BW_CHECK_EQ("missing text", strcmp(bw_dex_region_text("dex.entry", "ENTRY"), "ENTRY"), 0);
+    BW_CHECK_EQ("campaign label", strcmp(bw_dex_region_name(), "FIRST"), 0);
+    BW_CHECK_EQ("campaign title", strcmp(bw_dex_region_title(), "LOCAL DEX"), 0);
+    BW_CHECK_EQ("campaign order", bw_dex_regional(25), 2);
+    BW_CHECK_EQ("campaign excludes absent species", bw_dex_regional(1), -1);
     bw_dex_cycle();
     BW_CHECK_EQ("modded catalog label", strcmp(bw_dex_region_name(), "ISLAND"), 0);
     BW_CHECK_EQ("regional order", bw_dex_regional(25), 1);
@@ -165,6 +176,7 @@ int main(void)
 
     BW_CHECK_EQ("clear catalogs", bw_dex_set_regions(NULL, 0), 1);
     BW_CHECK_EQ("no catalog label", bw_dex_region_name() == NULL, 1);
+    BW_CHECK_EQ("no stale campaign text", bw_dex_region_text("dex.results", NULL) == NULL, 1);
     BW_CHECK_EQ("no stale catalog", bw_dex_can_cycle(), 0);
 
     printf("trailing separator on a root\n");

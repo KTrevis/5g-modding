@@ -38,10 +38,11 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, _, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, _, update)
     tick = update
 end, {playerIdle = yes})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("route23_fields")}
 require("route23")
 require("field_moves")

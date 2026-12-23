@@ -1,37 +1,15 @@
 -- Transient effects over the live field. No sprites, flags or RNG state survive a scene.
 local G = Mod.Game
-local fx = {}
+local field = require("mods.visual-effects.field")
+local cutscene = require("mods.cutscene-kit.cutscene")
+local fx = {run=field.run, star=field.star, ring=field.ring}
 local floor, sin, cos, tau = math.floor, math.sin, math.cos, 2 * math.pi
 
--- Call draw(t, rect) once per game tick. Rectangles are in 384x216 screen units.
-function fx.run(frames, draw)
-    if not G.FieldOverlay then return false end
-    for t = 1, frames do
-        local commands = {}
-        local function rect(x,y,w,h,color,alpha)
-            if w < 1 or h < 1 or (alpha and alpha < 1) then return end
-            commands[#commands+1] = string.pack("<i2i2I2I2>I3B", floor(x+.5), floor(y+.5),
-                floor(w), floor(h), color, math.min(255, floor(alpha or 255)))
-        end
-        draw(t, rect)
-        G.FieldOverlay(table.concat(commands))
-        coroutine.yield()
-    end
-    G.FieldOverlay("")
-    return true
-end
-
-function fx.star(rect,x,y,r,color,a)
-    rect(x-r,y,2*r+1,1,color,a)
-    rect(x,y-r,1,2*r+1,color,a)
-    rect(x-1,y-1,3,3,0xffffff,a*.8)
-end
-
-function fx.ring(rect,x,y,r,ratio,color,a)
-    for i=0,47 do
-        local angle = i*tau/48
-        rect(x+r*cos(angle),y+r*ratio*sin(angle),2,1,color,a)
-    end
+-- Supply the live field renderer without tying Cutscene Kit to a UI library.
+function fx.shot(spec, draw)
+    spec.render = field.run
+    spec.clear = function() G.FieldOverlay("") end
+    return cutscene.shot(spec, draw)
 end
 
 local function restore(t,rect,x,y)

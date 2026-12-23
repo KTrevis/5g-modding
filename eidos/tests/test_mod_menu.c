@@ -47,6 +47,7 @@
 #include "mod_loader.h"
 #include "mod_menu.h"
 #include "mod_rule.h"
+#include "mod_table.h"
 #include "plat_dir.h"
 #include "save.h"
 #include "types.h"
@@ -418,6 +419,22 @@ void bw_mod_loader_stop_all(void)
     }
 }
 
+/* Keep the optional callbacks in the same test doubles. Otherwise
+ * linking with Lua also pulls in the real loader through mod_table. */
+int bw_mod_event_fire(u32 kind, BwEventPayload *payload)
+{
+    (void)kind;
+    (void)payload;
+    return 0;
+}
+
+void bw_mod_rule_save_changed(void) {}
+
+void bw_mod_table_reset(void)
+{
+    note("table_reset");
+}
+
 /* The event layer: the port's own rows are bound again. */
 void bw_mod_event_reset(void)
 {
@@ -548,8 +565,10 @@ int main(void)
                 strcmp(log_at(2), "event_bind"), 0);
     BW_CHECK_EQ("then the rules are dropped",
                 strcmp(log_at(3), "rule_reset"), 0);
+    BW_CHECK_EQ("then the previous campaign tables are cleared",
+                strcmp(log_at(4), "table_reset"), 0);
     BW_CHECK_EQ("and the wanted mods are loaded again",
-                strcmp(log_at(4), "load_all"), 0);
+                strcmp(log_at(5), "load_all"), 0);
     BW_CHECK_EQ("the roots were rebuilt before the reload",
                 (long)g_roots_at_load, 2);
     BW_CHECK_EQ("the list holds the mods that are on",

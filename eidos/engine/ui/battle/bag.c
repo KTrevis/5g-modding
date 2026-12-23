@@ -764,4 +764,4 @@ static void bag_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     bt_draw_hint_strip(c, 0, c->canvas->w, v.page == 2 ? h2 : h0, 2, keys);
 }
 
-const EidosUiRecipe bt_recipe_bag = { "battle_bag", bag_match, bag_run, NULL, UI_RECIPE_MENU };
+const EidosUiRecipe bt_recipe_bag = { "battle_bag", bag_match, bag_run, NULL, 0 };

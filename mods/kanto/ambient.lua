@@ -1,6 +1,7 @@
+local Patrol = require("mods.actors.patrol")
 -- Only one tile is queued at a time. A scene or a conversation prevents
 -- further decisions. The normal field collision check owns every step.
-local Q, G = Mod.Quest(), Mod.Game
+local Q = require("mods.scenario-kit.quest")
 local dx, dz = {[0]=0, 0, -1, 1}, {[0]=-1, 1, 0, 0}
 local behaviors = {turn=true, horizontal=true, vertical=true, wander=true}
 
@@ -22,7 +23,7 @@ return function(spec)
     Q.map(spec.zone):onIdle(function()
         if wait > 0 then wait = wait - 1 return end
         wait = 45 + random(75)
-        local actor = G.GetNPC(spec.id)
+        local actor = Patrol.GetNPC(spec.id)
         if not actor or (spec.when and not spec.when()) then return end
         local a, p = actor:Inspect(), Q.player:position()
         if not a or a.moving or a.state == "playing" or a.state == "paused" or not p then return end
@@ -39,7 +40,7 @@ return function(spec)
         end
         if outside(dir) then dir = dir ~ 1 end
         if outside(dir) then return end
-        local step = ({[0]=G.Move.up, G.Move.down, G.Move.left, G.Move.right})[dir]
-        actor:Play(G.Move.sequence({step(1)}))
+        local step = ({[0]=Patrol.Move.up, Patrol.Move.down, Patrol.Move.left, Patrol.Move.right})[dir]
+        actor:Play(Patrol.Move.sequence({step(1)}))
     end)
 end

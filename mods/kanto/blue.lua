@@ -1,5 +1,5 @@
 local healParty = require("heal_party")
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
 local state, player = Q.data, Q.player
 local npcs, names = require("npcs"), require("intro")

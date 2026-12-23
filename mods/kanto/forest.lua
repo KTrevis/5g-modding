@@ -1,4 +1,4 @@
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 local items = require("items")
 local forest, route = Q.map(442), Q.map(440)
 

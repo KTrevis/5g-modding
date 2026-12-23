@@ -1,7 +1,9 @@
-local watch = require("trainer_sight")
-local Q, G = Mod.Quest(), Mod.Game
-local state, M = Q.data, G.Move
-local actors, fight, rocket, items = require("actors"), require("pewter_npcs"), require("rocket"), require("items")
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
+local Trainer = require("trainer")
+local Q = require("mods.scenario-kit.quest")
+local state, M = Q.data, Patrol.Move
+local actors, rocket, items = require("actors"), require("rocket"), require("items")
 local TOWN, HOME, TOP = 496, 498, 508
 local tower = Q.map(TOP)
 
@@ -27,14 +29,14 @@ local function guard(n, x, z, kind, team, before, after)
         local a = actor:Inspect()
         if not a or not present() then return end
         Q.say(before)
-        if not fight(tower:npc(a.object), "Grunt", kind[2], team, {id = id}) then return end
+        if not Trainer.fight(tower:npc(a.object), "Grunt", kind[2], team, {id = id}) then return end
         state[id] = true
         Q.say(after)
         leave(actor)
     end
     actors.place {zone = TOP, id = id, x = x, z = z, dir = x == 12 and 3 or 2,
         sprite = kind[1], talk = challenge, when = present}
-    watch(tower, id, x, z, x == 12 and 3 or 2, 4, challenge, function() return not present() end)
+    Trainer.watch(tower, id, x, z, x == 12 and 3 or 2, 4, challenge, function() return not present() end)
 end
 
 local function bat(level) return {41, level, 39, 44, 48, 17} end
@@ -48,6 +50,10 @@ guard(3, 12, 9, rocket.male, {bat(23), {19, 23, 50, 98, 44, 39}, {20, 23, 50, 98
     "You'll have to get past me to reach that old man!",
     "The boss will hear about this! I'm out of here!")
 
+local escortHome = World.warp {
+    zone=HOME, x=7, z=8, dir=0, accepted=function() state.rescuedFuji = true end,
+}
+
 local function rescue()
     if not (state.towerRocket1 and state.towerRocket2 and state.towerRocket3) then
         Q.say("Mr. Fuji: Please help me drive Team Rocket out of this place.")
@@ -56,9 +62,7 @@ local function rescue()
     Q.say("Mr. Fuji: You came looking for me? I came here to pray for Cubone's mother.")
     Q.say("Mr. Fuji: Marowak can rest now. Thank you for giving her peace.")
     Q.say("Mr. Fuji: Come home with me. I live at the Pokémon House, just below the tower.")
-    if G.Warp(HOME, 7, 8, 0) then
-        state.rescuedFuji = true
-    else
+    if not escortHome() then
         Q.say("Mr. Fuji: Let's catch our breath before we go. Speak to me when you're ready.")
     end
 end

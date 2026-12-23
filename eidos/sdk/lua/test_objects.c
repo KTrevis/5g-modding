@@ -11,7 +11,7 @@
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 static u32 pid = 123, hp = 42, level = 8, money = 300, quantity = 1;
-static int sent, asked, released, done, holds, published, recovery_prompts, failed_saves;
+static int sent, asked, released, done, holds, recovery_prompts, failed_saves;
 static u32 one(void) { return 1; }
 static int party(u32 slot, BwMonRef *out)
 {
@@ -114,17 +114,28 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(r->args[0] == 0 || r->args[0] == 5);
         r->result = r->args[0] == 0;
         return 1;
+    case LUA_MAP_MARKERS: {
+        CHECK(!strcmp((char *)r->args, "test"));
+        const u8 index[] = {132,3,7,9,133,3,44,55};
+        memcpy(bytes, index, sizeof index);
+        r->result = sizeof index;
+        return 1;
+    }
     case LUA_MAP_REGIONS: {
         if (!r->args[0]) { r->result = 1; return 1; }
         BwMapRegion maps[3];
         CHECK(r->args[0] == sizeof maps + 12);
         CHECK(r->args[1] == 12 && !memcmp(bytes + sizeof maps, "kanto\0unova", 12));
         memcpy(maps, bytes, sizeof maps);
-        CHECK(!strcmp(maps[0].key, "kanto") && maps[0].travel == 1);
-        CHECK(!strcmp(maps[1].key, "base") && maps[1].native && !maps[0].native && !maps[1].travel);
+        CHECK(!strcmp(maps[0].key, "kanto") && maps[0].fly_mask == 4);
+        CHECK(!strcmp(maps[1].key, "base") && maps[1].native && !maps[0].native && !maps[1].fly_mask);
         CHECK(!strcmp(maps[2].key, "test") && maps[2].count == 2);
         CHECK(maps[2].zone_count == 2 && maps[2].zones[0] == 900 && maps[2].zones[1] == 901);
         CHECK(bw_region_index(maps, 3, 901) == 2 && bw_region_index(maps, 3, 899) == -1);
+        CHECK(!maps[1].point_count && maps[2].point_count == 1);
+        const BwMapPoint *point = maps[2].points;
+        CHECK(point->zone == 901 && point->rank == 3 && point->focused_rank == 1);
+        CHECK(point->destination == 2 && point->style == 0 && point->size == 8 && point->radius == 5);
         CHECK(maps[2].badges == 64 && maps[1].badges == 65535);
         CHECK(maps[2].towns[0][3] == 0 && maps[2].towns[1][3] == 1);
         CHECK(maps[2].towns[1][1] == 12 && maps[2].towns[1][2] == 16);
@@ -146,6 +157,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_FIELD_OVERLAY:
         CHECK(bytes && (r->args[0] == 0 || r->args[0] == 512 * 12));
+        CHECK(r->args[1] == (r->args[0] != 0));
         r->result = 1;
         return 1;
     case LUA_PLAY_SE:
@@ -183,21 +195,10 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_TELEPORT:
         r->result = r->args[0] == 473 ? 1 : r->args[0] == 455 ? 0 : -1;
         return 1;
-    case LUA_JOURNAL: {
-        static const char row[] = "Current\0Completed\0"
-            "No current quests.\0No completed quests.\0"
-            "current\0Available\0" "94EE18\0Survey\0"
-            "TSurvey\037DGo outside\037HOBJECTIVES\037O0/2  Walk\037I9\037RREWARD\037OGift";
-        if (!r->args[0]) { published = 0; return 1; }
-        CHECK(!strcmp(bytes, "JOURNAL"));
-        const char *title = bytes + strlen(bytes) + 1;
-        CHECK(!strcmp(title, "Quest Journal"));
-        const char *icon = title + strlen(title) + 1;
-        CHECK(strlen(icon) == 22 * 24);
-        CHECK(r->args[0] == icon + strlen(icon) + 1 - bytes + sizeof row && !memcmp(icon + strlen(icon) + 1, row, sizeof row));
-        published++;
+    case LUA_PAUSE_VIEW:
+        /* A provider alone never creates a pause entry. */
+        CHECK(!r->args[0]);
         return 1;
-    }
     case LUA_SHOW_REWARD: {
         const BwReward *reward = (const BwReward *)bytes;
         CHECK(!strcmp(reward->title, "Gift"));
@@ -254,7 +255,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(t.count == 2 && t.type == 2 && t.ai == 1 && t.rate == 4);
         CHECK(t.party[0][0] == 21 && t.party[0][1] == 14 && t.party[0][2] == 64);
         CHECK(t.party[0][5] == 43 && t.party[1][2] == 33 && t.party[1][5] == 0);
-        r->result = 616;
+        r->result = 616 + r->args[2];
         return 1;
     }
     case LUA_TRAINER_DUEL:
@@ -270,11 +271,14 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     }
     case LUA_WATER_CURRENT:
-        r->result = r->args[0] == 3 && r->args[1] == 16 && r->args[2] == 26 && r->args[3] == 129;
+        r->result = r->args[0] == 3 && r->args[1] == 16 && r->args[2] == 26 && r->args[3] == (129 | (4 << 8) | (2 << 16) | (1 << 18));
+        return 1;
+    case LUA_RADIAL_LIGHT:
+        CHECK(!r->args[0] || (r->args[0] == 257 && bytes && bytes[256] == 123));
+        r->result = 1;
         return 1;
     case LUA_OPEN_PC:
     case LUA_STARTER_OPEN:
-    case LUA_CAVE_DARKNESS:
     case LUA_FIELD_READY:
     case LUA_GIVE_POKEDEX:
     case LUA_HEAL_PARTY: r->result = 1; return 1;
@@ -299,6 +303,12 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
             r->args[2] = 12;
             r->position[0] = 7;
             r->position[2] = 5;
+            return 1;
+        }
+        if (op == ACTOR_COLLISION) {
+            CHECK(k == 2 && r->position[0] == 9 && r->position[2] == 4);
+            r->result = ACTOR_OK;
+            r->args[1] = 6;
             return 1;
         }
         if (op == ACTOR_FACING) {
@@ -413,22 +423,26 @@ int main(void)
           "  assert(Game.ShowReward({species=25}, 'Gift'))\n"
           "  assert(Game.ShowReward({width=2,height=1,rgba=string.char(0,0,0,0,1,2,3,255)}, 'Gift', nil, 0))\n"
           "  Game.HoldDirections(3)\n"
-          "  assert(Game.SetWaterCurrent(3,16,26,1,2))\n"
-          "  assert(Game.SetCaveDarkness(true) and Game.SetCaveDarkness(false))\n"
+          "  assert(Game.SetWaterCurrent(3,16,26,1,2,4,32,16))\n"
+          "  assert(Game.SetRadialLight(32,68,0x293456,string.rep(string.char(123),257)) and Game.SetRadialLight(0,0,0,''))\n"
           "  assert(Game.FieldReady() and Game.OpenPC() and Game.OpenStarterCase())\n"
           "  assert(Game.TakeStarterChoice() == 3 and Game.HealParty() and Game.GivePokedex())\n"
           "  assert(Mod.Storage.InStep()==nil and Mod.Storage.InStep()==false and Mod.Storage.InStep()==true)\n"
           "  assert(Game.StartFieldMoveCutIn(1) and not Game.StartFieldMoveCutIn(6))\n"
-          "  assert(Game.SetRegions({{id='kanto',name='Kanto',dex='kanto',travel=true}, {id='base',name='Unova',dex='unova',native=true,zones={389}},"
-          "    {id='test',name='Test',zones={901,900},badges='bank',visited=2,towns={{zone=900,x=2,z=3},{zone=901,x=12,z=16}}}}, {bank=64}))\n"
-          "  local data = {} Game.SyncRegionBadges(data) assert(data.bank==65)\n"
-          "  assert(Game.SetRegionVisits('test',3) and not Game.SetRegionVisits('missing',1))\n"
+          "  assert(not Game.SetRegions and not Game.GetRegion and not Game.SyncRegionBadges)\n"
+          "  local index = Mod.Field.mapMarkers('test')\n"
+          "  assert(#index==2 and index[1].zone==900 and index[2].x==44 and index[2].y==55)\n"
+          "  assert(Mod.Field.setMapRegions({{id='kanto',name='Kanto',dex='kanto',flyMask=4}, {id='base',name='Unova',dex='unova',native=true,zones={389}},"
+          "    {id='test',name='Test',zones={900,901},badges=64,"
+          "    points={{zone=901,rank=3,focusedRank=1,destination=2,style=0,size=8,radius=5}},towns={{zone=900,x=2,z=3},{zone=901,x=12,z=16,visited=true}}}}))\n"
+          "  assert(Mod.Field.regionState(2)==65 and Mod.Field.regionState(2,3)==65)\n"
+          "  assert(Mod.Field.setMapRegions({}))\n"
           "  assert(Game.SetCustomFly(true) and Game.TakeFlyRequest() == 2)\n"
-          "  assert(Game.GetRegionForZone(900)=='test' and not Game.GetRegionForZone(899))\n"
           "  assert(Game.PlaySound(1351) and not Game.PlaySound(1010))\n"
           "  assert(Game.ChangeMusic(1010) and Game.FieldMusic()==1010 and Game.MusicBusy()==false)\n"
           "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4) == 616)\n"
+          "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"
@@ -450,7 +464,7 @@ int main(void)
     CHECK(!fclose(f));
     bw_lua_tick();
     CHECK(bw_lua_eval(0, "assert(Mod.Game.PlayCry(144) and not Mod.Game.PlayCry(0))"));
-    CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(string.rep(string.char(0), 512*12)))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(string.rep(string.char(0), 512*12), true))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(''))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay(string.rep('x', 513*12))"));
@@ -488,10 +502,8 @@ int main(void)
     CHECK(bw_lua_eval(0, "assert(tp(473))"));
     CHECK(!bw_lua_eval(0, "tp(455)") && strstr(bw_lua_log(0)->text, "field"));
     CHECK(!bw_lua_eval(0, "tp(427)") && strstr(bw_lua_log(0)->text, "unknown"));
-    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='a',name='A',native=true},{id='b',name='B',native=true}})"));
-    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='unova',name='A',zones={1},towns={{zone=1}}}})"));
-    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='a',name='A',native=true,zones={1},towns={{zone=2}}}})"));
-    CHECK(!bw_lua_eval(0, "Mod.Game.SetRegions({{id='a',name='A',zones={1}}, {id='b',name='B',zones={1}}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.setMapRegions({{id='../outside',name='A'}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Field.setMapRegions({{id='a',name='A',badges=256}})"));
     CHECK(!bw_lua_eval(0, "Mod.Game.ShowReward({badge=8}, 'Gift')"));
     CHECK(!bw_lua_eval(0, "tp(-1)"));
     CHECK(!bw_lua_eval(0, "tp(65535)"));
@@ -517,9 +529,9 @@ int main(void)
     bw_lua_stop(0);
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("local M = Mod.Game.Move\n"
+    fputs("local A = require('scenario_kit.patrol'); local M = A.Move\n"
           "Mod.Game.OnZoneEnter(391,function(zone)\n"
-          " local a=assert(Mod.Game.SpawnNPC{id='guard',zone=zone,sprite=4,x=3,z=6})\n"
+          " local a=assert(A.SpawnNPC{id='guard',zone=zone,sprite=4,x=3,z=6})\n"
           " assert(a:Play(M.loop({M.right(1),M.wait(2),M.left(1)})))\n"
           "end)", f);
     CHECK(!fclose(f));
@@ -528,7 +540,7 @@ int main(void)
     int before = frames;
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("Mod.Game.Move.loop({Mod.Game.Move.up(1)})", f);
+    fputs("local M=require('scenario_kit.patrol').Move; M.loop({M.up(1)})", f);
     CHECK(!fclose(f));
     for (int i = 0; i < 12; ++i) bw_lua_tick();
     CHECK(frames > before && active == 1 && stops == 0 && bw_lua_error(0));
@@ -538,9 +550,9 @@ int main(void)
     once = 1;
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("local M = Mod.Game.Move\n"
+    fputs("local A = require('scenario_kit.patrol'); local M = A.Move\n"
           "Mod.Game.OnZoneEnter(391,function(zone)\n"
-          " local a=assert(Mod.Game.SpawnNPC{id='guard',zone=zone,sprite=4,x=3,z=6})\n"
+          " local a=assert(A.SpawnNPC{id='guard',zone=zone,sprite=4,x=3,z=6})\n"
           " Mod.Game.HoldDirections()\n"
           " assert(a:Play(M.sequence({M.down(2)})))\n"
           "end)", f);
@@ -552,7 +564,7 @@ int main(void)
     once = 0;
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("local G, M = Mod.Game, Mod.Game.Move\n"
+    fputs("local G = require('scenario_kit.patrol'); local M = G.Move\n"
           "local a,b,n,t,ms,ss=nil,nil,nil,0,0,0\n"
           "Mod.OnFrame(function() t=t+1\n"
           " if t==1 then\n"
@@ -580,14 +592,14 @@ int main(void)
     CHECK(!fclose(f));
     for (int i = 0; i < 10; ++i) bw_lua_tick();
     CHECK(done == 2 && active == 3 && native && !bw_lua_error(0));
-    CHECK(bw_lua_eval(0, "local n=Mod.Game.GetNPC('c'); assert(n:Despawn() and not n:IsValid() "
-                         "and not Mod.Game.GetNPC('c') and not n:Despawn())"));
+    CHECK(bw_lua_eval(0, "local n=Mod.Loaded['scenario_kit.patrol'].GetNPC('c'); assert(n:Despawn() and not n:IsValid() "
+                         "and not Mod.Loaded['scenario_kit.patrol'].GetNPC('c') and not n:Despawn())"));
     CHECK(active == 2);
     field_busy = 1;
-    CHECK(bw_lua_eval(0, "local ok,why=Mod.Game.DespawnNPC(12); assert(not ok and why=='busy')"));
+    CHECK(bw_lua_eval(0, "local ok,why=Mod.Loaded['scenario_kit.patrol'].DespawnNPC(12); assert(not ok and why=='busy')"));
     field_busy = 0;
-    CHECK(bw_lua_eval(0, "assert(Mod.Game.DespawnNPC(12))"));
-    CHECK(!bw_lua_eval(0, "Mod.Game.DespawnNPC(-1)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Loaded['scenario_kit.patrol'].DespawnNPC(12))"));
+    CHECK(!bw_lua_eval(0, "Mod.Loaded['scenario_kit.patrol'].DespawnNPC(-1)"));
     CHECK(bw_lua_event(BW_EVENT_SAVE_LOAD, NULL));
     bw_lua_event(BW_EVENT_SAVE_LOAD, &load.h);
     CHECK(!active && !native);
@@ -597,7 +609,7 @@ int main(void)
     bw_lua_tick();
     CHECK(done == 4 && !bw_lua_error(0));
     f = fopen("main.lua", "wb");
-    CHECK(f && fputs("assert(not Mod.Game.GetNPC('b'))", f) >= 0 && !fclose(f));
+    CHECK(f && fputs("assert(not require('scenario_kit.patrol').GetNPC('b'))", f) >= 0 && !fclose(f));
     for (int i = 0; i < 12; ++i) bw_lua_tick();
     CHECK(!active && !native && stops == 4 && !bw_lua_error(0));
     bw_lua_stop(0);
@@ -648,8 +660,8 @@ int main(void)
     /* Stop the loop on collision, then retry the blocked tile in a one-shot route. */
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("local G, M = Mod.Game, Mod.Game.Move\n"
-          "G.OnZoneEnter(391, function(zone)\n"
+    fputs("local G = require('scenario_kit.patrol'); local M = G.Move\n"
+          "Mod.Game.OnZoneEnter(391, function(zone)\n"
           " local a=assert(G.SpawnNPC{id='iris',zone=zone,sprite=4,x=7,z=6})\n"
           " local loop=M.loop{M.right(2),M.left(2)}\n"
           " local moves=0\n"
@@ -686,8 +698,8 @@ int main(void)
      * during a conversation consumes A without queuing a second script. */
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("local Q=Mod.Quest()\n"
-          "assert(Q==Mod.Quest())\n"
+    fputs("local Q=require('scenario_kit.quest')\n"
+          "assert(Q==require('scenario_kit.quest'))\n"
           "Q.state{fields={won='boolean',n='number',parcel='string'}}\n"
           "Q.define{id='survey',title='Survey',description='Go outside',start={zone=5},\n"
           " objectives={{id='walk',kind='obtainItem',item=8,count=2,text='Walk'}},\n"
@@ -703,6 +715,7 @@ int main(void)
           " assert(Mod.Game.FocusCamera(9,4,15))\n"
           " local p=Mod.Game.GetCameraTarget()\n"
           " assert(p.owned and p.remaining==12 and p.x==7 and p.z==5 and Mod.Game.FollowPlayer())\n"
+          " assert(Mod.Game.TileCollision(9,4,2)==6)\n"
           " assert(Mod.Game.GetPlayerFacing()==3)\n"
           " assert(Mod.Game.SetTileCollision(9,4,'open'))\n"
           " assert(Mod.Game.SetTileCollision(9,4,'default'))\n"
@@ -716,12 +729,12 @@ int main(void)
     CHECK(!fclose(f));
     stored = done = sent = 0;
     bw_lua_tick();
-    CHECK(bw_lua_eval(0, "local d=Mod.Quest().data; d.won=false; d.n=3; d.parcel='a:b'"));
+    CHECK(bw_lua_eval(0, "local d=Mod.Loaded['scenario_kit.quest'].data; d.won=false; d.n=3; d.parcel='a:b'"));
     bw_lua_event(BW_EVENT_SAVE_BEGIN, &begin.h);
     CHECK(stored > 2);
-    CHECK(bw_lua_eval(0, "local d=Mod.Quest().data; d.won=true; d.n=nil; d.parcel=''"));
+    CHECK(bw_lua_eval(0, "local d=Mod.Loaded['scenario_kit.quest'].data; d.won=true; d.n=nil; d.parcel=''"));
     bw_lua_event(BW_EVENT_SAVE_LOAD, &load.h);
-    CHECK(bw_lua_eval(0, "local d=Mod.Quest().data; assert(d.won==false and d.n==3 and d.parcel=='a:b')"));
+    CHECK(bw_lua_eval(0, "local d=Mod.Loaded['scenario_kit.quest'].data; assert(d.won==false and d.n==3 and d.parcel=='a:b')"));
     BwNpcTalk talk = {.h={sizeof talk, LUA_NPC_HIDE}, .zone=391, .object_id=12};
     CHECK(bw_lua_event(LUA_NPC_HIDE, &talk.h));
     talk.object_id = 0;
@@ -734,11 +747,13 @@ int main(void)
     bw_lua_tick();
     CHECK(sent == 1 && !done);
     BwMenuOpen menu = {.h={sizeof menu, BW_EVENT_MENU_OPEN}};
-    CHECK(bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h) && !published);
+    CHECK(bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h));
     bw_lua_tick();
     CHECK(sent == 1 && done == 1 && !bw_lua_error(0));
-    CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h) && published == 1);
-    CHECK(bw_lua_eval(0, "assert(Mod.Session.frames==3 and not Mod.Quest().active())"));
+    CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h));
+    CHECK(bw_lua_eval(0, "local p=Mod.Published('quests')[1]; assert(p.source=='objects' and "
+                          "p.data:sub(1,3)=='QJ1' and p.data:find('Survey'))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.frames==3 and not Mod.Loaded['scenario_kit.quest'].active())"));
     BwPlayerStep tile = {.h={sizeof tile, LUA_TILE_INTERACT}, .zone=391, .x=9, .y=2, .z=4};
     CHECK(!bw_lua_event(LUA_TILE_INTERACT, &talk.h)); /* wrong payload */
     CHECK(!bw_lua_event(LUA_TILE_INTERACT, &tile.h)); /* guard */
@@ -753,19 +768,26 @@ int main(void)
     CHECK(bw_lua_event(LUA_TILE_INTERACT, &tile.h));
     bw_lua_tick();
     CHECK(!bw_lua_error(0));
-    CHECK(!bw_lua_eval(0, "Mod.Game.SetCaveDarkness(1)"));
-    CHECK(!bw_lua_eval(0, "Mod.Quest().map(391):onInteract(9,4,function() end)"));
-    CHECK(!bw_lua_eval(0, "Mod.Quest().map(391):onInteract(-1,4,function() end)"));
-    CHECK(bw_lua_eval(0, "assert(Mod.Session.read==1 and not Mod.Quest().active())"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.DefineTrainer('Calvin',2,{{21,14,51,64}},'Enough!',1,4,true)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(80,40,0,string.rep('a',257))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(1,2,0)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(0,0,0,string.rep('a',257))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetWaterCurrent(1,1,1,1,1)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(1,2,0,'short')"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.SetRadialLight(1,2,0,string.rep(string.char(123),257)))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetWaterCurrent(1,1,1,1,1,0)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetWaterCurrent(1,1,1,1,1,3,12,16)"));
+    CHECK(!bw_lua_eval(0, "Mod.Loaded['scenario_kit.quest'].map(391):onInteract(9,4,function() end)"));
+    CHECK(!bw_lua_eval(0, "Mod.Loaded['scenario_kit.quest'].map(391):onInteract(-1,4,function() end)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Session.read==1 and not Mod.Loaded['scenario_kit.quest'].active())"));
     bw_lua_stop(0);
-    CHECK(!published);
     CHECK(!remove("main.lua"));
     /* Exercise blocked recovery through the restricted Lua environment.
      * Save handlers must not run while decoding failed, and retrying an
      * intact file must re-enable normal frame and save callbacks. */
     f = fopen("main.lua", "wb");
     CHECK(f);
-    fputs("local Q=Mod.Quest()\n"
+    fputs("local Q=require('scenario_kit.quest')\n"
           "Q.state{fields={n='number'}}\n"
           "Mod.OnFrame(function() Mod.Session.ran=true end)\n", f);
     CHECK(!fclose(f));

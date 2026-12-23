@@ -1,22 +1,20 @@
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, player = Q.data, Q.player
 local actors, items = require("actors"), require("items")
 local fieldMoves = require("field_moves")
 local gate = Q.map(623)
+local enterPark = World.warp {zone=680, x=79, z=100, dir=0}
 
-local function playing()
-    return (state.safariSteps or 0) > 0 and (state.safariBalls or 0) > 0
-end
-
-local function clear()
-    state.safariSteps, state.safariBalls = 0, 0
-end
+local ticket = require("mods.adventure.safari_visit")(state, "safariSteps", "safariBalls")
+local playing, clear, expired = ticket.active, ticket.clear, ticket.expired
 
 -- A failed return leaves the ticket intact. Both the keeper and the
 -- turnstile can retry it without billing for another visit.
 local function leave()
     if Q.ask("You still have " .. state.safariSteps .. " steps. End your safari now?") ~= 1 then
-        if not G.Warp(680, 79, 100, 0) then
+        if not enterPark() then
             Q.say("The gate is stuck. Your ticket is still valid. Talk to me to try again.")
         end
         return
@@ -36,18 +34,14 @@ local function admit()
     else
         -- No movement is charged for the trip through the gate.
         Q.say("Here are 30 Safari Balls! Head east, then north and west to reach the Secret House.")
-        if G.MoneySet(balance - 500) == 0 and G.Money() == balance - 500 and G.Warp(680, 79, 100, 0) then
-            state.safariSteps, state.safariBalls = 500, 30
-            return
-        end
-        G.MoneySet(balance)
+        if ticket.admit(500, 500, 30, enterPark) then return end
         Q.say("The gate is stuck. Please try again.")
     end
     player:walkTo(6, 7)
 end
 
 actors.place {zone = 623, id = "safari-keeper", sprite = 72, x = 5, z = 5, dir = 3, talk = admit}
-actors.onEnter(623, function() return G.SetTileBlocked(6, 4, true) end)
+actors.onEnter(623, function() return World.block(6, 4, true) end)
 gate:onInteract(6, 4, admit)
 gate:onStep(function(e)
     if e.x == 6 and e.z == 5 and e.dir == 0 then Q.run("safari-ticket", admit) end
@@ -56,16 +50,9 @@ gate:onEnter(function()
     if playing() then Q.run("safari-exit", leave) else clear() end
 end)
 
--- When exactly one counter is exhausted, the return is still pending.
--- Keep it across saves. Retry on movement or entry if the field stays busy.
-local function expired()
-    return not playing() and ((state.safariSteps or 0) > 0 or (state.safariBalls or 0) > 0)
-end
-
-local retry = require("scene_retry")(30)
-local function returnToGate()
-    if retry(G.Warp, 623, 6, 7, 1) then clear() end
-end
+local returnToGate = World.warp {
+    zone=623, x=6, z=7, dir=1, retry=require("scene_retry")(30), accepted=clear,
+}
 
 local function finish(message)
     Q.say("Ding-dong! " .. message .. " Your safari is over.")
@@ -97,12 +84,10 @@ local function afterBattle()
     if state.safariBalls == 0 then finish("That was your last Safari Ball.") end
 end
 
+local rollEncounter = require("mods.adventure.encounters")
+local limits = {20,40,55,65,75,85,90,95,99,100}
 local function encounter(zone)
-    local roll, index = math.random(100), 1
-    for i, limit in ipairs({20,40,55,65,75,85,90,95,99,100}) do
-        if roll <= limit then index = i break end
-    end
-    battle(table.unpack(slots[zone][index]))
+    battle(rollEncounter(slots[zone], limits))
     afterBattle()
 end
 
@@ -123,8 +108,7 @@ for zone = 680, 688 do
     map:onStep(function(e)
         if not playing() then return retryExit() end
         if zone > 683 or Q.active() then return end
-        state.safariSteps = state.safariSteps - 1
-        if state.safariSteps == 0 then
+        if not ticket.step() then
             Q.run("safari-time", function() finish("Time's up!") end)
         elseif tallGrass(zone, e) and math.random(256) <= 30 then
             Q.run("safari-wild", function() encounter(zone) end)
@@ -205,6 +189,6 @@ actors.place {zone = 622, id = "warden-rock", sprite = 206, x = 3, z = 8, dir = 
         if not p or not rock or rock.z ~= 8 or p.x ~= 3 or p.z ~= 9 then return Q.say("There's no room to push it that way.") end
         if fieldMoves.strength("Use Strength to push the boulder?", "A Pokémon could push this boulder with Strength.",
             "You need the Rainbow Badge to use Strength here.", "Teach Strength to a Pokémon and bring it here.") then
-            Q.walk(actor, {G.Move.up(1)}, 120)
+            Q.walk(actor, {Patrol.Move.up(1)}, 120)
         end
     end}

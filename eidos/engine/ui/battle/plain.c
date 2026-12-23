@@ -3,7 +3,7 @@
  */
 
 #include "battle.h"
-#include "bw_safari.h"
+#include "battle_profile.h"
 
 extern int bw_anim_effect_bg_shown(void) __attribute__((weak));     /* sdk/move_anims.c */
 extern void g2d_hw_hide_main_bgs(u32 mask) __attribute__((weak));
@@ -86,17 +86,15 @@ static void plain_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         bt_shell_layout(c, &b, &sh);
         bt_battle_begin(c, &sh, &l, UI_BATTLE_MESSAGE);
         char reaction[96];
-        int reacting = bw_safari.active && bw_safari.reacting && !bw_safari.flee;
-        if (reacting) bt_safari_prompt(reaction, sizeof reaction);
-        if (bw_encounter.instructor && bw_encounter.reaction) {
+        int reacting = bw_battle.active && bw_battle.reacting && !bw_battle.flee;
+        if (reacting) bt_command_prompt(reaction, sizeof reaction);
+        if (bw_battle_profile.demo && bw_battle_profile.trainer && bw_battle.reaction) {
             reacting = 1;
-            snprintf(reaction, sizeof reaction, "%s", bw_encounter.reaction == 1 ?
-                     "Watch closely..." : "Go! Poké Ball!");
+            snprintf(reaction, sizeof reaction, "%s", bw_battle_profile.intro[bw_battle.reaction != 1]);
         }
-        if (bw_encounter.ghost && !bw_encounter.revealed && !bw_encounter.reaction) {
+        if (bw_opponent_masked() && !bw_battle.reaction) {
             reacting = 1;
-            snprintf(reaction, sizeof reaction, "%s", bw_encounter.ghost == 2 ?
-                     "The Silph Scope reveals the ghost's identity!" : "A ghost appeared!");
+            snprintf(reaction, sizeof reaction, "%s", bw_battle_profile.intro[bw_battle_profile.mask == BW_TIMED_MASK]);
         }
         bt_shell_draw(c, &b, &sh, reacting ? reaction : NULL, 1);
         if (reacting || bt_draw_battle_message(c, &b, l.msg.x, l.msg.y, l.msg.w, l.msg.h)) {

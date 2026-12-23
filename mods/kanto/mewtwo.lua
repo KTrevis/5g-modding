@@ -1,16 +1,16 @@
-local Q, G, fx = Mod.Quest(), Mod.Game, require("scene_fx")
+local Q, G, fx = require("mods.scenario-kit.quest"), Mod.Game, require("scene_fx")
 local sin, cos, min = math.sin, math.cos, math.min
+local onEnd = require("mods.scenario-kit.scene").onEnd
 
 local function awakening(actor)
     local target = actor:Inspect()
     local player = G.GetPlayer().position
-    local focused = G.FocusCamera(target.x, target.z, 18)
-    G.PlaySound(1461) -- Hypnosis
-    fx.run(144, function(t, rect)
-        G.HoldDirections()
-        if t == 54 then G.PlaySound(1462) end
-        if t == 94 then G.PlayCry(150) end
-        if t == 126 and focused then G.FocusCamera(player.x, player.z, 18) end
+    fx.shot({
+        frames=144, onEnd=onEnd, sound=1461, -- Hypnosis
+        focus={x=target.x, z=target.z, frames=18},
+        back=player and {x=player.x, z=player.z, at=126},
+        cues={[54]=function() G.PlaySound(1462) end, [94]=function() G.PlayCry(150) end},
+    }, function(t, rect)
         local x, y = 192, 96
         local power = min(1, t/48, (144-t)/50)
         rect(-256,0,896,216,0x170933,72*power)
@@ -47,13 +47,13 @@ local function awakening(actor)
             end
         end
     end)
-    if focused then G.FollowPlayer() end
 end
 
+local P = require("mods.progression-kit.progression")
 require("legendary") {
     zone = 765, id = "mewtwo", sprite = 4247, x = 19, z = 17,
     species = 150, level = 70, flag = "beatMewtwo",
-    unlocked = function() return Q.data.leagueChampion end,
+    unlocked = P.define("cerulean.mewtwo", {P.flag(Q.data, "leagueChampion", "Enter the Hall of Fame")}),
     intro = awakening,
     prompt = "The water is perfectly still. A voice echoes in your head. Face Mewtwo?",
 }

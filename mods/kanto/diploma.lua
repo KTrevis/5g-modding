@@ -1,4 +1,4 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local items, caught = require("items"), require("kanto_caught")
 
 -- Parchment with a gold border and a wax seal, drawn at twice the grid size.

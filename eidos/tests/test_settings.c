@@ -15,6 +15,7 @@
 #include "platform.h"
 #include "port_test.h"
 #include "settings.h"
+#include "vfs.h"
 
 #define INI "test_settings_work.ini"
 
@@ -594,6 +595,72 @@ static void test_file(void)
     remove(INI);
 }
 
+static int test_mod_defaults(void)
+{
+    FILE *fp;
+    bw_clear_mods();
+    eidos_settings_set_path(INI);
+    fp = fopen(INI, "wb");
+    BW_REQUIRE("profile opened", fp != NULL);
+    fputs("[controls]\nfast_forward_speed = max\n", fp);
+    fclose(fp);
+    BW_CHECK_EQ("read profile", eidos_settings_load(), 0);
+    BW_CHECK_EQ("first preset dir", bw_mkdirs_utf8("settings_preset_a"), 0);
+    BW_CHECK_EQ("second preset dir", bw_mkdirs_utf8("settings_preset_b"), 0);
+    fp = fopen("settings_preset_a/profile-defaults.ini", "wb");
+    BW_REQUIRE("first preset opened", fp != NULL);
+    fputs("[layout]\nui_theme = plasma\narrangement = horizontal\n"
+          "[controls]\nrun_mode = toggle\nfast_forward_speed = 2x\n"
+          "[extras]\nbattle_models = 2\ninstant_text = on\n"
+          "[network]\nrelay = forbidden\n[input]\nmax_press = 0\n", fp);
+    fclose(fp);
+    fp = fopen("settings_preset_b/profile-defaults.ini", "wb");
+    BW_REQUIRE("second preset opened", fp != NULL);
+    fputs("[layout]\nui_theme = harmonia\n[controls]\nrun_mode = invalid\n", fp);
+    fclose(fp);
+    BW_CHECK_EQ("add first preset", bw_add_mod_root("settings_preset_a"), 0);
+    BW_CHECK_EQ("add second preset", bw_add_mod_root("settings_preset_b"), 0);
+    eidos_settings_apply_mod_defaults();
+    BW_CHECK_EQ("last valid preset", eidos_settings_get(EIDOS_OPT_UI_THEME), 2);
+    BW_CHECK_EQ("preset selected theme", eidos_settings_style_chosen(), 1);
+    BW_CHECK_EQ("invalid value ignored", eidos_settings_get(EIDOS_OPT_RUN_MODE), 1);
+    BW_CHECK_EQ("profile outranks preset", eidos_settings_get(EIDOS_OPT_FAST_SPEED), 3);
+    BW_CHECK_EQ("layout untouched", eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT), EIDOS_LAYOUT_VERTICAL);
+    BW_CHECK_EQ("network untouched", *eidos_settings_net_relay(), 0);
+    BW_CHECK_EQ("injection untouched", eidos_settings_input_inject_max() > 0, 1);
+    BW_CHECK_EQ("instant text", eidos_settings_get(EIDOS_OPT_GAME_TEXT_SPEED), EIDOS_TEXT_SPEED_INSTANT);
+    BW_CHECK_EQ("clean preset", eidos_settings_dirty(), 0);
+    eidos_settings_set(EIDOS_OPT_RUN_MODE, 0);
+    BW_CHECK_EQ("explicit choice even at original default", eidos_settings_get(EIDOS_OPT_RUN_MODE), 0);
+    BW_CHECK_EQ("save choice", eidos_settings_commit(), 0);
+    BW_CHECK_EQ("reload profile", eidos_settings_load(), 0);
+    eidos_settings_apply_mod_defaults();
+    BW_CHECK_EQ("saved choice", eidos_settings_get(EIDOS_OPT_RUN_MODE), 0);
+    BW_CHECK_EQ("still using preset", eidos_settings_get(EIDOS_OPT_BATTLE_PREPARE), 2);
+    bw_clear_mods();
+    eidos_settings_apply_mod_defaults();
+    BW_CHECK_EQ("preset not persisted", eidos_settings_get(EIDOS_OPT_BATTLE_PREPARE), 0);
+    BW_CHECK_EQ("theme removed", eidos_settings_style_chosen(), 0);
+    BW_CHECK_EQ("instant removed", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 0);
+    /* An unrelated save while the preset is disabled must not turn
+     * the engine defaults into explicit player choices. */
+    eidos_settings_set(EIDOS_OPT_SOUND_VOLUME, 30);
+    BW_CHECK_EQ("save without preset", eidos_settings_commit(), 0);
+    BW_CHECK_EQ("reload without preset", eidos_settings_load(), 0);
+    BW_CHECK_EQ("restore first preset", bw_add_mod_root("settings_preset_a"), 0);
+    eidos_settings_apply_mod_defaults();
+    BW_CHECK_EQ("preserve explicit run mode", eidos_settings_get(EIDOS_OPT_RUN_MODE), 0);
+    BW_CHECK_EQ("preserve explicit speed", eidos_settings_get(EIDOS_OPT_FAST_SPEED), 3);
+    BW_CHECK_EQ("restore battle default", eidos_settings_get(EIDOS_OPT_BATTLE_PREPARE), 2);
+    BW_CHECK_EQ("restore text default", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 1);
+    bw_clear_mods();
+    eidos_settings_apply_mod_defaults();
+    remove("settings_preset_a/profile-defaults.ini");
+    remove("settings_preset_b/profile-defaults.ini");
+    remove(INI);
+    return 0;
+}
+
 /* The game's own options (sdk/game_options.c in the game): a save's five values here, when g_game_on. */
 static int g_game_on;
 static int g_game_val[5] = { 2, 1, 1, 1, 0 };
@@ -642,6 +709,8 @@ static void test_game_options(void)
     g_game_on = 1;
     BW_CHECK_EQ("the save's text speed", eidos_settings_get(EIDOS_OPT_GAME_TEXT_SPEED), 2);
     BW_CHECK_EQ("the save's sound", eidos_settings_get(EIDOS_OPT_GAME_SOUND), 1);
+    BW_CHECK_EQ("explicit native speed", eidos_settings_set(EIDOS_OPT_GAME_TEXT_SPEED, 2), 0);
+    BW_CHECK_EQ("explicit preference over future presets", eidos_settings_dirty(), 1);
     BW_CHECK_EQ("select instant", eidos_settings_set(EIDOS_OPT_GAME_TEXT_SPEED, 3), 0);
     BW_CHECK_EQ("instant preserves native speed", g_game_val[0], 2);
     BW_CHECK_EQ("instant enables the page override", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 1);
@@ -752,6 +821,7 @@ int main(void)
     eidos_settings_detach();
     eidos_platform_quit(p);
     test_file();
+    BW_REQUIRE("mod defaults", !test_mod_defaults());
     test_game_options();
     /* The relay's port: 4141 by default, and typed as digits. */
     eidos_settings_net_defaults();

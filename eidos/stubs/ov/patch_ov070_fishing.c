@@ -15,11 +15,11 @@ typedef struct ItemUseRange {
     void (*useHandler)(void *);
 } ItemUseRange;
 extern const ItemUseRange gItemMenuUseRanges[8];
-extern int bw_fishing_lookup(const char *, u16, u16);
+extern int bw_fishing_is_rod(u32);
 
 int ITEMMENU_FindUseRange(u16 itemId)
 {
-    if (bw_fishing_lookup("fishing_rods", itemId, 0xffff) == 1)
+    if (bw_fishing_is_rod(itemId))
         itemId = 447;
     for (int i = 0; i < 8; ++i) {
         const ItemUseRange *range = &gItemMenuUseRanges[i];

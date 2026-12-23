@@ -1,12 +1,13 @@
 """Opt-in Kanto duel and delivery at 2x on a disposable empty-party demo save."""
 import argparse
-import os
 from pathlib import Path
 import shutil
 import signal
 import subprocess
 import tempfile
 import time
+
+from lua_fixtures import game_env, kanto_mods
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -82,11 +83,11 @@ def main():
         with (mod / "main.lua").open("a") as entry:
             entry.write(SCENARIO)
         cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
-               "--mod", mod, "--volume", "0", "--window", "--windowed", "--layout", "one",
+               "--mod", kanto_mods(mod), "--volume", "0", "--window", "--windowed", "--layout", "one",
                "--frames", "13800"]
         for frame in [*range(40, 531, 35), *range(1120, 13800, 30)]:
             cmd.extend(["--press", f"A@{frame}:3"])
-        env = dict(os.environ, EIDOS_FAST_FORWARD="1", EIDOS_MOD_MESSAGE_LOG="1")
+        env = game_env(EIDOS_FAST_FORWARD="1", EIDOS_MOD_MESSAGE_LOG="1")
         env.pop("EIDOS_DEBUG_WARP", None)
         markers = ("quest-duel-ok", "quest-pickup-ok", "quest-delivered-ok")
         # --press is an absolute timeline. Once the final dialogue closes,

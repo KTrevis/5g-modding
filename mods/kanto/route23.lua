@@ -1,4 +1,6 @@
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Q = require("mods.scenario-kit.quest")
+local P = require("mods.progression-kit.progression")
 local retry = require("scene_retry")(16)
 local actors = require("actors")
 local route = Q.map(750)
@@ -9,20 +11,23 @@ local function checkpoint(badge, localZ, name, city, welcome)
     local z = originZ + localZ
     local key = "route23Pass" .. badge
     local left = badge % 2 == 1
-    local function closed()
-        return not Q.data[key] or G.BadgeHas(badge) ~= 1
-    end
+    local earned = P.badge(badge, name .. " Badge")
+    local passed = P.define("route23." .. badge, {
+        P.flag(Q.data, key, "Pass the inspection"),
+        earned,
+    })
+    local function closed() return not passed() end
     local function gate()
-        return G.SetTileBlocked(16, z - 1, closed())
+        return World.block(16, z - 1, closed())
     end
     actors.onEnter(750, gate)
 
     local function inspect()
-        if G.BadgeHas(badge) ~= 1 then
+        if not earned.test() then
             Q.say("This post needs the " .. name .. " Badge. Try the Gym in " .. city .. ".")
             return
         end
-        if not retry(G.SetTileBlocked, 16, z - 1, false) then
+        if not World.block(16, z - 1, false, retry) then
             return Q.say("The gate is stuck. Please try again.")
         end
         if not Q.data[key] then

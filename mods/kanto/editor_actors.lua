@@ -13,11 +13,14 @@ function editor.declare(fields)
 end
 
 function editor.place()
-    local Q, actors, trainer = Mod.Quest(), require("actors"), require("trainer")
+    local Q, actors, trainer = require("mods.scenario-kit.quest"), require("actors"), require("trainer")
     for _, spec in ipairs(entries) do
         if spec.party then
             assert(spec.behavior == "still", "Trainers must be stationary: " .. spec.id)
-            trainer(spec)
+            local entry = {}
+            for key, value in pairs(spec) do entry[key] = value end
+            entry.sight = spec.range
+            trainer.place(entry)
         else
             actors.place {id=spec.id, zone=spec.zone, x=spec.x, z=spec.z, dir=spec.dir,
                 sprite=spec.sprite, behavior=spec.behavior, radius=spec.radius,

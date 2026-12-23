@@ -1,0 +1,11 @@
+{
+  "id": "academy",
+  "name": "Field Academy",
+  "api": 7,
+  "dependencies": [
+    "actors", "battle-kit", "visual-effects", "scenario-kit", "regions",
+    "adventure", "trainer-kit", "shop-kit", "casino-kit", "gym-kit",
+    "progression-kit", "world-kit", "puzzle-kit", "cutscene-kit", "ui-kit"
+  ],
+  "lua": "main.lua"
+}

@@ -47,6 +47,15 @@ function Mod.Game.FollowPlayer() end
 ---@return integer? direction 0 up, 1 down, 2 left or 3 right. Nil if unavailable.
 function Mod.Game.GetPlayerFacing() end
 
+---Sample a cell within six tiles per axis at player height on a quiet field.
+---A zero mask excludes terrain, object, height and boundary blocks for this direction.
+---This is a placement probe. Special travel and scripted rules can differ.
+---@param x integer Grid X, 0..32767.
+---@param z integer Grid Z, 0..32767.
+---@param dir integer 0 north, 1 south, 2 west, 3 east.
+---@return integer? mask 2 terrain, 4 object, 8 height, 16 boundary. Nil if unavailable.
+function Mod.Game.TileCollision(x, z, dir) end
+
 ---Override movement collision in the current zone. Does not change graphics or create ground.
 ---A solid overlay wins across mods. Reapply after warp, save load or mod reload.
 ---@param x integer Matrix tile column 0..32767.
@@ -71,41 +80,25 @@ function Mod.Game.FieldReady() end
 ---@return boolean started False for a busy field, missing member or egg.
 function Mod.Game.StartFieldMoveCutIn(slot) end
 
----@class TownMapRegion
----@field id string Unique asset basename. No ID is reserved for the cartridge map.
----@field native? boolean Use the cartridge map, landing cells and portraits. At most one region.
----@field name string Tracker tab label.
----@field zones integer[] Explicit area ownership, including interiors.
----@field dex? string Regional Pokédex identifier.
----@field visits? string Quest field containing the visited town mask.
----@field initialVisits? integer Default mask for a new game.
----@field badges? string Quest field containing the eight badge bits.
----@field badgeNames? string[] Ordered names for player:receiveBadge, starting at slot zero.
----@field towns? {zone:integer, x:integer?, z:integer?, bit:integer?}[] Up to 32. The cartridge map supplies its own landing cells.
----@field visited? integer Region-specific mask of visited towns.
----@field travel? boolean Allow interregional Fly if both endpoints opt in.
+---@class EidosMapPoint
+---@field zone integer
+---@field rank integer Display priority in ascending order. Zero hides this marker.
+---@field focusedRank integer Priority while in this area.
+---@field destination? integer One-based index into the region's towns.
+---@field style integer Native symbol index (0..2).
+---@field size integer Native hit area.
+---@field radius integer Tracker hover radius in map pixels.
 
----Replace the map and dex lists together on the idle field, in L/R order.
----No dex keys restores cartridge rules. Republish after changing region definitions.
----@param regions TownMapRegion[]
----@param data? table Quest data for the visit and badge fields.
----@return boolean success
-function Mod.Game.SetRegions(regions, data) end
-
----@param zone integer
----@return string?
-function Mod.Game.GetRegionForZone(zone) end
-
----@return string?
-function Mod.Game.GetRegion() end
-
----@param key string
----@param mask integer
----@return boolean
-function Mod.Game.SetRegionVisits(key, mask) end
-
----@param data table
-function Mod.Game.SyncRegionBadges(data) end
+---@class EidosMapRegion
+---@field points? EidosMapPoint[] Same order as mapMarkers.
+---@field id string Asset basename.
+---@field name string Map label.
+---@field zones? integer[] Ascending list of zone IDs.
+---@field towns? {zone:integer, x:integer?, z:integer?, visited:boolean?}[]
+---@field native? boolean Use the cartridge map.
+---@field badges? integer Eight badge bits. Omit for native storage.
+---@field flyMask? integer Bit mask of reachable regions in list order.
+---@field dex? string Catalog basename.
 
 ---Register regional Fly destinations for the current outdoor zone.
 ---Consume TakeFlyRequest only for the script picker or missing map data.
@@ -117,11 +110,13 @@ function Mod.Game.SetCustomFly(enabled) end
 ---@return integer? slot One-based party slot, or nil if no request is pending.
 function Mod.Game.TakeFlyRequest() end
 
----Dim the field outside the player’s light radius until the zone changes.
----Call again on map entry after loading a save. Battles are unaffected.
----@param enabled boolean
----@return boolean? success True on success, nil when unavailable.
-function Mod.Game.SetCaveDarkness(enabled) end
+---Apply a soft radial mask to the field until a zone change. Battles are unaffected.
+---@param inner integer Full brightness radius in DS pixels.
+---@param outer integer End of fade, up to 255. Zero clears the mask.
+---@param edge integer RGB tint at the edge, 0x000000..0xFFFFFF.
+---@param ramp string Empty to clear, otherwise 257 alpha bytes sampled uniformly in squared radius from inner to outer.
+---@return boolean? success
+function Mod.Game.SetRadialLight(inner, outer, edge, ramp) end
 
 ---Draw one animated current per mod on a single 32×32 Kenon water block.
 ---Call on zone entry. Does not move the player. Zero dimensions clear the effect.
@@ -130,8 +125,11 @@ function Mod.Game.SetCaveDarkness(enabled) end
 ---@param width integer Columns within this block (0..32).
 ---@param height integer Rows within this block (0..32).
 ---@param dir EidosDirection Direction of flow.
+---@param period integer 1..255 field ticks per texel.
+---@param sheetWidth 8|16|32|64
+---@param sheetHeight 8|16|32|64
 ---@return boolean? accepted Nil outside the field or on invalid bounds.
-function Mod.Game.SetWaterCurrent(x, z, width, height, dir) end
+function Mod.Game.SetWaterCurrent(x, z, width, height, dir, period, sheetWidth, sheetHeight) end
 
 ---Add or remove this mod's solid overlay in the current zone on an idle grid.
 ---Affects all heights. No graphics change. Removing it never opens native walls.
@@ -172,7 +170,8 @@ function Mod.Game.PlayCry(species) end
 ---Coordinates use a centered 384x216 viewport scaled to the window height.
 ---@param data string Up to 512 packed rectangles, each "<i2i2I2I2>I3B" (x,y,w,h,RGB,alpha). Empty clears.
 ---@return boolean? accepted
-function Mod.Game.FieldOverlay(data) end
+---@param passive? boolean Leave game controls active for ambient effects.
+function Mod.Game.FieldOverlay(data, passive) end
 
 ---Read the field track including queued changes. Save it before changing music.
 ---@return integer? seq Nil outside the idle field.
@@ -240,7 +239,7 @@ function Mod.Game.TakeStarterChoice() end
 ---@param music? integer Native BGM sequence (1000..1299) for this encounter only.
 function Mod.Game.StartWildBattle(species, level, music) end
 
----Add an in-memory single-battle record. Cache its ID for this session only.
+---Add an in-memory trainer record. Cache its ID for this session only.
 ---Set the exact ability ID in battle.trainer_mon. The native party format uses ability slots.
 ---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
 ---@param class integer Trainer class 1..104.
@@ -248,13 +247,14 @@ function Mod.Game.StartWildBattle(species, level, music) end
 ---@param defeat string In-battle loss line, 1..256 bytes, rendered up to 127 characters.
 ---@param ai integer Combination of basic AI flags 0..7.
 ---@param rate integer Base prize coefficient 0..255.
+---@param double? boolean Use a double battle with a single opposing trainer and at least two Pokémon.
 ---@return integer? id Temporary trainer ID, or nil if unavailable.
 ---@return string? reason
-function Mod.Game.DefineTrainer(name, class, party, defeat, ai, rate) end
+function Mod.Game.DefineTrainer(name, class, party, defeat, ai, rate, double) end
 
----Queue a single trainer battle on the idle field. Listen for battle.end.
+---Queue a single or double trainer battle on the idle field. Listen for battle.end.
 ---Losing returns to the field without a blackout. Heal fainted parties there.
----@param id integer Existing single-battle trainer row, starting at 1.
+---@param id integer Existing single or double battle trainer row, starting at 1.
 ---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
 ---@param class? integer Trainer class 1..104. Zero or nil retains the original.
 ---@return boolean queued False if busy, no party, or an invalid trainer row.

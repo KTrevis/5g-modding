@@ -1,5 +1,6 @@
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Trainer = require("trainer")
+local Q = require("mods.scenario-kit.quest")
 local state, actors, items = Q.data, require("actors"), require("items")
 local moves = require("field_moves")
 local north, slope, south = 536, 539, 542
@@ -8,8 +9,8 @@ local origin = {[north] = 160, [slope] = 224, [south] = 352}
 -- Positions below are local to the three route plans.
 local function trainer(index, zone, kind, name, x, z, dir, range, party, before, after)
     z = z + origin[zone]
-    placeTrainer {zone = zone, id = "beatCyclist" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = zone, id = "beatCyclist" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after}
 end
@@ -89,17 +90,15 @@ actors.place {zone = 537, id = "fly-pilot", sprite = 14, x = 5, z = 5, dir = 3,
 
 -- Both gates face east. Seal the entire west approach, including the edges
 -- off the carpet. Keep the exit clear for a stranded rider coming from the west.
+local P = require("mods.progression-kit.progression")
+local riding = P.define("cycling.bicycle", {{label="Bring a Bicycle", test=function()
+    return Q.player:hasItem(items.bicycle)
+end}})
 local function gate(zone, first, last)
     local map = Q.map(zone)
     local west
-    local function closed() return not west and not Q.player:hasItem(items.bicycle) end
-    local function barrier()
-        local block = closed()
-        for z = first, last do
-            if not G.SetTileBlocked(5, z, block) then return false end
-        end
-        return true
-    end
+    local function closed() return not west and not riding() end
+    local barrier = World.line(5, first, last-first+1, true, closed)
     actors.onEnter(zone, function()
         local pos = Q.player:position()
         if not pos then return false end

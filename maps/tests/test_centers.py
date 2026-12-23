@@ -8,7 +8,7 @@ class CenterCheckpoints(unittest.TestCase):
         maps = Path(__file__).parents[1]
         mod = maps.parent / "mods/kanto"
         manifest = json.loads((mod / "eidos_mod.json").read_text())
-        self.assertIn("pokemon_centers centers.txt", manifest["tables"])
+        self.assertIn("kanto_centers centers.txt", manifest["tables"])
         entries = {}
         for line in (mod / "centers.txt").read_text().splitlines():
             if line and not line.startswith("#"):

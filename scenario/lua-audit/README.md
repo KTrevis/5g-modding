@@ -72,4 +72,4 @@ python3 eidos/tests/lua_warp.py --game "$GAME" --save "$SAVE" --data "$DATA"
 GAME="$GAME" python3 eidos/tests/dev_cli.py
 ```
 
-The first test checks thirteen isolated scenarios. The second controls the grid, collision, zone change and transition to field 473. The third checks the commands and checkpoints on a copy of the local demo. Full storage is simulated in the donation service test (`test_wild.c`). The [Registry tests](../../eidos/tests/quest_registry.lua) also covers the refund, an outdated reference and the save of the initial status of the badge.
+The first test checks thirteen isolated scenarios. The second controls the grid, collision, zone change and transition to field 473. The third checks the commands and checkpoints on a copy of the local demo. Full storage is simulated in the donation service test (`test_wild.c`). The [Registry tests](../../mods/scenario-kit/tests/quest_registry.lua) also covers the refund, an outdated reference and the save of the initial status of the badge.

@@ -1,7 +1,10 @@
+local Movement = require("mods.actors.movement")
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
 local healParty = require("heal_party")
 local actors = require("actors")
-local Q, G = Mod.Quest(), Mod.Game
-local npcs, player, M = require("npcs"), Q.player, G.Move
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local npcs, player, M = require("npcs"), Q.player, Patrol.Move
 local met = Q.completed("intro")
 local needsPartner = Q.notCompleted("starter")
 
@@ -85,7 +88,7 @@ end)
 local function guide(zone, x, z, dir, nextZone)
     local spec = {id = "guide", zone = zone, nextZone = nextZone, sprite = 203, x = x, z = z, dir = dir}
     for _ = 1, 90 do
-        local actor, why = G.SpawnNPC(spec)
+        local actor, why = Patrol.SpawnNPC(spec)
         if why ~= "busy" then return actor end
         G.HoldDirections()
         coroutine.yield()
@@ -144,19 +147,21 @@ Q.define {
 }
 
 -- Crossing the map boundary ends the route scene. Resume in the village.
-Q.map(428):onEnter(function(from)
-    if from ~= 429 or not met() or not needsPartner() then return end
+World.connection(Q, 429, 428, function()
+    if not met() or not needsPartner() then return end
     Q.run("escort", function()
         local x = player:position().x
-        local oak = G.GetNPC("guide")
+        local oak = Patrol.GetNPC("guide")
         if not oak then
             -- A save resumed on Route 1 can have no active escort.
             oak = guide(428, x, 258, 1)
             if oak then walkToLab(oak, x, 258) end
         end
-        local arrived = player:walkTo(x, 269) and player:walkTo(53, 269)
+        local arrived = Movement.escort {
+            actor = oak, optional = true, timeout = 600,
+            waypoints = {{x, 269}, {53, 269}},
+        }
         if oak then
-            Q.waitForWalk(oak, 600)
             local pos = oak:Inspect()
             if arrived and pos and pos.x == 54 and pos.z == 269 and oak:Face(0) then
                 pause(10)

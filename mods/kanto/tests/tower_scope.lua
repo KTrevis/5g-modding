@@ -42,19 +42,24 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, _, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, _, update)
     tick = update
-end, {playerIdle = yes, ghost = function(id, level, reveal)
-    if reveal then
+end, {playerIdle = yes, startBattle = function(id, level, profile)
+    assert(profile.originalBackdrop and profile.maskColor == 0x2005)
+    if profile.mask == 2 then
+        assert(profile.frames == 75 and not profile.commands)
         assert(id == 105 and level == 30)
         Mod.Game.StartWildBattle(id, level)
     else
         assert(id == 92 and level == 20)
+        assert(profile.mask == 1 and not profile.markSeen)
+        assert(profile.commands[4].escape == 1 and not profile.commands[3].escape)
         ghosts = ghosts + 1
     end
     return 1
 end})
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = {beatGhostMarowak = "boolean", rescuedFuji = "boolean", beatSilphBoss = "boolean", gotSilphScope = "boolean"}}
 package.loaded.tower_floors = {purified = function(x, z) return x == 13 and z == 12 end}
 require("tower_scope")

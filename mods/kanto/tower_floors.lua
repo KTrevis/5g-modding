@@ -1,30 +1,20 @@
 local healParty = require("heal_party")
-local watch = require("trainer_sight")
-local Q, G = Mod.Quest(), Mod.Game
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local items = require("items")
 local THIRD, FOURTH, FIFTH, SIXTH = 504, 505, 506, 507
 local MEDIUM, PSYCHIC = 184, 36
 
 local function channeler(zone, index, name, x, z, dir, range, level, species, count, before, after)
-    local flag, floor = "beatChanneler" .. index, Q.map(zone)
-    local function challenge(actor)
-        if not state[flag] then
-            local info = actor:Inspect()
-            if not info then return end
-            Q.say(name .. ": " .. before)
-            local party = {}
-            for i = 1, count do
-                -- Levitate, Night Shade, Lick, Confuse Ray.
-                party[i] = {species, level, 26, 101, 122, 109}
-            end
-            if not fight(floor:npc(info.object), name, PSYCHIC, party, {id = flag}) then return end
-            state[flag] = true
-        end
-        Q.say(name .. ": " .. after)
+    local party = {}
+    for i = 1, count do
+        -- Levitate, Night Shade, Lick, Confuse Ray.
+        party[i] = {species, level, 26, 101, 122, 109}
     end
-    actors.place {id = flag, zone = zone, sprite = MEDIUM, x = x, z = z, dir = dir, talk = challenge}
-    watch(floor, flag, x, z, dir, range, challenge)
+    Trainer.place {id = "beatChanneler" .. index, zone = zone, sprite = MEDIUM,
+        x = x, z = z, dir = dir, sight = range, name = name, class = PSYCHIC, party = party,
+        fieldText = true, before = name .. ": " .. before, after = name .. ": " .. after}
 end
 
 local groundItem = require("pickup")

@@ -1,0 +1,312 @@
+Projet,Fichier,Groupe,Écart initial +,Écart initial -,Écart actuel +,Écart actuel -,État
+eidos,.gitignore,Autres,12,0,12,0,Écart existant
+eidos,AGENTS.md,Autres,6,0,6,0,Écart existant
+eidos,CMakeLists.txt,Autres,48,1,52,1,Écart existant
+eidos,cmake/aletheia_pin.cmake,Autres,17,2,17,2,Écart existant
+eidos,cmake/overlays.cmake,Autres,5,1,5,1,Écart existant
+eidos,demo/new_game.c,Autres,218,0,231,0,Écart existant
+eidos,demo/new_game_camera.h,Autres,0,0,40,0,Nouvel écart
+eidos,docs/archive/settings-design.md,Autres,2,1,2,1,Écart existant
+eidos,docs/campaign-validation.md,Autres,0,0,47,0,Nouvel écart
+eidos,docs/dev-cli.md,Autres,184,0,193,0,Écart existant
+eidos,docs/eidos_mod.schema.json,Autres,44,0,57,0,Écart existant
+eidos,docs/lua-pause.md,Autres,0,0,62,0,Nouvel écart
+eidos,docs/lua-quests.md,Autres,768,0,889,0,Écart existant
+eidos,docs/mod-events.md,Autres,4,6,4,6,Écart existant
+eidos,docs/mod-payloads.md,Autres,9,12,9,12,Écart existant
+eidos,docs/mod-state.md,Autres,18,5,18,5,Écart existant
+eidos,docs/mod-tables.md,Autres,29,0,21,0,Écart existant
+eidos,docs/modding.md,Autres,3,2,3,2,Écart existant
+eidos,docs/mods.md,Autres,33,4,33,4,Écart existant
+eidos,docs/runtime.md,Autres,9,1,9,1,Écart existant
+eidos,docs/test-switches.md,Autres,1,1,1,1,Écart existant
+eidos,engine/boot/boot.h,Intégration native,2,0,2,0,Écart existant
+eidos,engine/boot/frame.c,Intégration native,24,14,24,14,Écart existant
+eidos,engine/boot/render.c,Intégration native,8,0,8,0,Écart existant
+eidos,engine/boot/run.c,Intégration native,25,4,26,4,Écart existant
+eidos,engine/boot/shots.c,Intégration native,2,0,2,0,Écart existant
+eidos,engine/g3d/hw3d.c,Intégration native,261,2,230,1,Écart existant
+eidos,engine/g3d/hw3d.h,Intégration native,2,0,2,0,Écart existant
+eidos,engine/lua_ui/CMakeLists.txt,Lua,60,0,60,0,Écart existant
+eidos,engine/lua_ui/README.md,Lua,526,0,620,0,Écart existant
+eidos,engine/lua_ui/bridge.h,Lua,11,0,11,0,Écart existant
+eidos,engine/lua_ui/console.c,Lua,304,0,304,0,Écart existant
+eidos,engine/lua_ui/console.h,Lua,11,0,11,0,Écart existant
+eidos,engine/lua_ui/overlay.c,Lua,177,0,177,0,Écart existant
+eidos,engine/lua_ui/overlay.h,Lua,6,0,6,0,Écart existant
+eidos,engine/lua_ui/preview.c,Lua,107,0,108,0,Écart existant
+eidos,engine/lua_ui/test_overlay.c,Lua,260,0,260,0,Écart existant
+eidos,engine/lua_ui/wasm.c,Lua,108,0,108,0,Écart existant
+eidos,engine/platform/plat_g3d.c,Intégration native,45,8,45,8,Écart existant
+eidos,engine/platform/plat_g3d.h,Intégration native,4,3,4,3,Écart existant
+eidos,engine/platform/plat_gl3d.c,Intégration native,15,4,15,4,Écart existant
+eidos,engine/platform/platform.c,Intégration native,80,5,80,5,Écart existant
+eidos,engine/platform/settings.c,Intégration native,27,8,91,23,Écart existant
+eidos,engine/platform/settings.h,Intégration native,6,3,9,5,Écart existant
+eidos,engine/platform/settings_ui/names.c,Intégration native,5,5,5,5,Écart existant
+eidos,engine/platform/settings_ui/rows.c,Intégration native,1,1,1,1,Écart existant
+eidos,engine/platform/text_instant.c,Intégration native,1,1,1,1,Écart existant
+eidos,engine/ui/assets_icons.c,Intégration native,2,0,2,0,Écart existant
+eidos,engine/ui/badges.c,Intégration native,196,0,190,0,Écart existant
+eidos,engine/ui/badges.h,Intégration native,9,0,9,0,Écart existant
+eidos,engine/ui/battle/action.c,Intégration native,59,4,57,3,Écart existant
+eidos,engine/ui/battle/bag.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/battle/battle.h,Intégration native,1,0,1,0,Écart existant
+eidos,engine/ui/battle/choice.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/battle/move.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/battle/party.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/battle/plain.c,Intégration native,16,2,14,2,Écart existant
+eidos,engine/ui/battle/shell.c,Intégration native,3,1,3,1,Écart existant
+eidos,engine/ui/battle/target.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/choice_list.c,Intégration native,10,8,10,8,Écart existant
+eidos,engine/ui/choice_list.h,Intégration native,4,2,4,2,Écart existant
+eidos,engine/ui/core/frame.c,Intégration native,194,4,226,3,Écart existant
+eidos,engine/ui/field/cards.c,Intégration native,39,0,39,0,Écart existant
+eidos,engine/ui/field/cgear.c,Intégration native,8,1,8,1,Écart existant
+eidos,engine/ui/field/field.c,Intégration native,2,2,2,2,Écart existant
+eidos,engine/ui/field/field.h,Intégration native,3,1,3,1,Écart existant
+eidos,engine/ui/field/menu.c,Intégration native,106,81,117,80,Écart existant
+eidos,engine/ui/item_show.c,Intégration native,23,4,23,4,Écart existant
+eidos,engine/ui/item_show.h,Intégration native,2,0,2,0,Écart existant
+eidos,engine/ui/kit.c,Intégration native,4,1,4,1,Écart existant
+eidos,engine/ui/kit.h,Intégration native,6,1,6,1,Écart existant
+eidos,engine/ui/menus/card.c,Intégration native,190,123,189,122,Écart existant
+eidos,engine/ui/menus/catch.c,Intégration native,1,0,1,0,Écart existant
+eidos,engine/ui/menus/cgear_help.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/entree.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/geonet.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/link_trade.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/menus.h,Intégration native,1,0,1,0,Écart existant
+eidos,engine/ui/menus/online.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/options.c,Intégration native,3,1,2,0,Écart existant
+eidos,engine/ui/menus/relearn.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/save.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/spin_trade.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/survey.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/menus/townmap.c,Intégration native,117,31,117,31,Écart existant
+eidos,engine/ui/menus/wireless.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/party/evolution.c,Intégration native,1,0,1,0,Écart existant
+eidos,engine/ui/party/list.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/party/summary.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/pause_view.inc,Intégration native,0,0,297,0,Nouvel écart
+eidos,engine/ui/pc_box.c,Intégration native,0,17,0,17,Écart existant
+eidos,engine/ui/pc_box.h,Intégration native,17,0,17,0,Écart existant
+eidos,engine/ui/quest_journal.inc,Intégration native,247,0,0,0,Aligné sur la base
+eidos,engine/ui/recipe_bag.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_dex.c,Intégration native,34,11,39,10,Écart existant
+eidos,engine/ui/recipe_input.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_keyboard.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_multiplayer.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_musical.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_mystery.c,Intégration native,2,2,0,0,Aligné sur la base
+eidos,engine/ui/recipe_pc.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_settings.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_shop.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/recipe_starter.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/regions.c,Intégration native,229,0,229,0,Écart existant
+eidos,engine/ui/regions.h,Intégration native,8,0,7,0,Écart existant
+eidos,engine/ui/theme.h,Intégration native,2,2,2,2,Écart existant
+eidos,engine/ui/title/menu.c,Intégration native,1,1,0,0,Aligné sur la base
+eidos,engine/ui/tracker.c,Intégration native,79,16,79,16,Écart existant
+eidos,engine/ui/ui.h,Intégration native,5,2,1,0,Écart existant
+eidos,engine/ui/ui_lang.tsv,Intégration native,3,1,3,1,Écart existant
+eidos,engine/ui/ui_lang_table.h,Intégration native,3,1,3,1,Écart existant
+eidos,engine/world/bmap_leaf.c,Intégration native,63,65,63,65,Écart existant
+eidos,host/CMakeLists.txt,Intégration native,14,0,14,0,Écart existant
+eidos,host/dev_cli.c,Intégration native,313,0,313,0,Écart existant
+eidos,host/dev_cli.h,Intégration native,3,0,3,0,Écart existant
+eidos,host/lua_bridge.c,Lua,219,0,231,0,Écart existant
+eidos,sdk/api/v5/ui_text_template.txt,Intégration native,3,1,3,1,Écart existant
+eidos,sdk/api/v7/events.json,Intégration native,2,2,2,2,Écart existant
+eidos,sdk/asm/func_01FF8460.c,Intégration native,7,1,7,1,Écart existant
+eidos,sdk/battle_profile.h,Intégration native,0,0,52,0,Nouvel écart
+eidos,sdk/battle_view.c,Intégration native,11,7,11,7,Écart existant
+eidos,sdk/battle_view.h,Intégration native,1,1,1,1,Écart existant
+eidos,sdk/bw_limits.c,Intégration native,8,33,8,33,Écart existant
+eidos,sdk/bw_safari.h,Intégration native,18,0,0,0,Aligné sur la base
+eidos,sdk/dex_data.c,Intégration native,127,2,142,2,Écart existant
+eidos,sdk/dex_data.h,Intégration native,10,2,11,2,Écart existant
+eidos,sdk/input.c,Intégration native,40,0,40,0,Écart existant
+eidos,sdk/input.h,Intégration native,8,0,8,0,Écart existant
+eidos,sdk/json_read.c,Intégration native,8,0,8,0,Écart existant
+eidos,sdk/json_read.h,Intégration native,3,0,3,0,Écart existant
+eidos,sdk/lua/CMakeLists.txt,Lua,58,0,107,0,Écart existant
+eidos,sdk/lua/access.h,Lua,110,0,110,0,Écart existant
+eidos,sdk/lua/actors.h,Lua,5,0,5,0,Écart existant
+eidos,sdk/lua/actors.inc,Lua,535,0,535,0,Écart existant
+eidos,sdk/lua/bind_access.h,Lua,0,0,19,0,Nouvel écart
+eidos,sdk/lua/bind_battle.c,Lua,0,0,208,0,Nouvel écart
+eidos,sdk/lua/bind_field.c,Lua,0,0,95,0,Nouvel écart
+eidos,sdk/lua/bind_regions.c,Lua,0,0,87,0,Nouvel écart
+eidos,sdk/lua/bindings.c,Lua,960,0,859,0,Écart existant
+eidos,sdk/lua/bindings.h,Lua,23,0,26,0,Écart existant
+eidos,sdk/lua/game.h,Lua,73,0,114,0,Écart existant
+eidos,sdk/lua/generated.inc,Lua,917,0,917,0,Écart existant
+eidos,sdk/lua/journal.inc,Lua,73,0,0,0,Aligné sur la base
+eidos,sdk/lua/journal.lua,Lua,73,0,0,0,Aligné sur la base
+eidos,sdk/lua/objects.inc,Lua,783,0,460,0,Écart existant
+eidos,sdk/lua/objects.lua,Lua,783,0,460,0,Écart existant
+eidos,sdk/lua/quest.inc,Lua,1095,0,0,0,Aligné sur la base
+eidos,sdk/lua/quest.lua,Lua,1095,0,0,0,Aligné sur la base
+eidos,sdk/lua/reward.h,Lua,13,0,13,0,Écart existant
+eidos,sdk/lua/runtime.c,Lua,809,0,1153,0,Écart existant
+eidos,sdk/lua/runtime.h,Lua,35,0,35,0,Écart existant
+eidos,sdk/lua/services.inc,Lua,229,0,229,0,Écart existant
+eidos,sdk/lua/test_domains.c,Lua,0,0,142,0,Nouvel écart
+eidos,sdk/lua/test_game.c,Lua,96,0,207,0,Écart existant
+eidos,sdk/lua/test_objects.c,Lua,792,0,807,0,Écart existant
+eidos,sdk/lua/test_runtime.c,Lua,161,0,255,0,Écart existant
+eidos,sdk/lua/test_terrain.c,Lua,135,0,135,0,Écart existant
+eidos,sdk/lua/test_wild.c,Lua,399,0,521,0,Écart existant
+eidos,sdk/lua/trainer.inc,Lua,102,0,0,0,Aligné sur la base
+eidos,sdk/lua/types/eidos.lua,Lua,101,0,215,0,Écart existant
+eidos,sdk/lua/types/game.lua,Lua,1270,0,1270,0,Écart existant
+eidos,sdk/lua/types/imports.lua,Lua,0,0,466,0,Nouvel écart
+eidos,sdk/lua/types/objects.lua,Lua,405,0,396,0,Écart existant
+eidos,sdk/lua/types/patrol.lua,Lua,220,0,20,0,Écart existant
+eidos,sdk/lua/types/pause.lua,Lua,0,0,5,0,Nouvel écart
+eidos,sdk/lua/types/quest.lua,Lua,368,0,0,0,Aligné sur la base
+eidos,sdk/lua_imports.h,Intégration native,0,0,39,0,Nouvel écart
+eidos,sdk/map_edges.c,Intégration native,11,4,11,4,Écart existant
+eidos,sdk/map_regions.h,Intégration native,27,0,35,0,Écart existant
+eidos,sdk/mod_api.h,Intégration native,3,3,3,3,Écart existant
+eidos,sdk/mod_avatar.c,Intégration native,21,1,21,1,Écart existant
+eidos,sdk/mod_battle_service.c,Intégration native,0,0,355,0,Nouvel écart
+eidos,sdk/mod_bw.c,Intégration native,3,2,3,2,Écart existant
+eidos,sdk/mod_catalog.c,Intégration native,5,2,5,2,Écart existant
+eidos,sdk/mod_domains.h,Intégration native,0,0,35,0,Nouvel écart
+eidos,sdk/mod_event.c,Intégration native,43,0,43,0,Écart existant
+eidos,sdk/mod_event_battle.c,Intégration native,29,14,29,14,Écart existant
+eidos,sdk/mod_event_field.c,Intégration native,18,13,18,13,Écart existant
+eidos,sdk/mod_event_session.c,Intégration native,15,46,15,46,Écart existant
+eidos,sdk/mod_event_v6.c,Intégration native,3,2,3,2,Écart existant
+eidos,sdk/mod_field_service.c,Intégration native,0,0,212,0,Nouvel écart
+eidos,sdk/mod_frame.c,Intégration native,6,0,6,0,Écart existant
+eidos,sdk/mod_loader.c,Intégration native,739,126,451,168,Écart existant
+eidos,sdk/mod_loader.h,Intégration native,9,1,10,1,Écart existant
+eidos,sdk/mod_manifest.c,Intégration native,45,136,45,136,Écart existant
+eidos,sdk/mod_manifest.h,Intégration native,3,0,3,0,Écart existant
+eidos,sdk/mod_manifest_file.c,Intégration native,128,0,137,0,Écart existant
+eidos,sdk/mod_manifest_file.h,Intégration native,18,0,18,0,Écart existant
+eidos,sdk/mod_menu.c,Intégration native,7,3,7,3,Écart existant
+eidos,sdk/mod_message.c,Intégration native,49,16,49,16,Écart existant
+eidos,sdk/mod_message.h,Intégration native,13,2,13,2,Écart existant
+eidos,sdk/mod_presentation_service.c,Intégration native,0,0,265,0,Nouvel écart
+eidos,sdk/mod_regions.c,Intégration native,0,0,198,0,Nouvel écart
+eidos,sdk/mod_savedata.c,Intégration native,63,9,63,9,Écart existant
+eidos,sdk/mod_scene.h,Intégration native,0,0,35,0,Nouvel écart
+eidos,sdk/mod_script.c,Intégration native,6,0,6,0,Écart existant
+eidos,sdk/mod_state.c,Intégration native,959,2,563,23,Écart existant
+eidos,sdk/mod_table.c,Intégration native,76,0,159,33,Écart existant
+eidos,sdk/mod_table.h,Intégration native,12,0,41,0,Écart existant
+eidos,sdk/mp.c,Intégration native,18,0,18,0,Écart existant
+eidos,sdk/port.h,Intégration native,3,0,3,0,Écart existant
+eidos,sdk/region_assets.c,Intégration native,155,0,189,0,Écart existant
+eidos,sdk/region_assets.h,Intégration native,20,0,29,0,Écart existant
+eidos,sdk/region_limits.h,Intégration native,8,0,8,0,Écart existant
+eidos,sdk/shops.c,Intégration native,1,0,1,0,Écart existant
+eidos,sdk/shops.h,Intégration native,5,0,5,0,Écart existant
+eidos,sdk/text_from.c,Intégration native,7,19,7,19,Écart existant
+eidos,sdk/vfs.c,Intégration native,11,32,11,32,Écart existant
+eidos,sdk/vfs.h,Intégration native,13,0,13,0,Écart existant
+eidos,sdk/vfs_narc.c,Intégration native,62,45,62,45,Écart existant
+eidos,sdk/zone_people.c,Intégration native,4,2,4,2,Écart existant
+eidos,stubs/ov/patch_ov010_event_shortcut_menu.c,Intégration native,6,0,6,0,Écart existant
+eidos,stubs/ov/patch_ov010_fly_check.c,Intégration native,23,0,23,0,Écart existant
+eidos,stubs/ov/patch_ov010_fly_landing.c,Intégration native,47,0,47,0,Écart existant
+eidos,stubs/ov/patch_ov010_fly_menu.c,Intégration native,72,0,72,0,Écart existant
+eidos,stubs/ov/patch_ov010_map_replace.c,Intégration native,58,0,53,0,Écart existant
+eidos,stubs/ov/patch_ov010_scrcmd_network.c,Intégration native,87,0,83,0,Écart existant
+eidos,stubs/ov/patch_ov021_field_camera.c,Intégration native,339,0,368,0,Écart existant
+eidos,stubs/ov/patch_ov021_field_encount.c,Intégration native,86,1,88,1,Écart existant
+eidos,stubs/ov/patch_ov021_field_player.c,Intégration native,33,0,33,0,Écart existant
+eidos,stubs/ov/patch_ov021_scrcmd_msgwin.c,Intégration native,79,11,79,11,Écart existant
+eidos,stubs/ov/patch_ov021_scrcmd_proc_fld.c,Intégration native,7,2,7,2,Écart existant
+eidos,stubs/ov/patch_ov068_option_menu.c,Intégration native,4,0,4,0,Écart existant
+eidos,stubs/ov/patch_ov070_fishing.c,Intégration native,30,0,30,0,Écart existant
+eidos,stubs/ov/patch_ov072_pages.c,Intégration native,82,0,82,0,Écart existant
+eidos,stubs/ov/patch_ov072_region.c,Intégration native,116,0,116,0,Écart existant
+eidos,stubs/ov/patch_ov091_pokelist.c,Intégration native,32,0,32,0,Écart existant
+eidos,stubs/ov/patch_ov093_btl_server_flow_capture.c,Intégration native,5,0,5,0,Écart existant
+eidos,stubs/ov/patch_ov209_zukan_list.c,Intégration native,53,4,53,4,Écart existant
+eidos,stubs/ov/patch_ov212_zukan.c,Intégration native,72,0,72,0,Écart existant
+eidos,tests/campaign_performance.lua,Autres,0,0,70,0,Nouvel écart
+eidos,tests/campaign_restart.py,Autres,0,0,99,0,Nouvel écart
+eidos,tests/campaign_zones.py,Autres,0,0,53,0,Nouvel écart
+eidos,tests/dev_cli.py,Autres,194,0,200,0,Écart existant
+eidos,tests/dev_sessions.py,Autres,68,0,68,0,Écart existant
+eidos,tests/fixtures/training/eidos_mod.json,Autres,0,0,7,0,Nouvel écart
+eidos,tests/fixtures/training/main.lua,Autres,0,0,12,0,Nouvel écart
+eidos,tests/kanto_battle_profiles.py,Autres,0,0,72,0,Nouvel écart
+eidos,tests/kanto_camera.py,Autres,72,0,73,0,Écart existant
+eidos,tests/kanto_card.py,Autres,126,0,127,0,Écart existant
+eidos,tests/kanto_gym_doors.py,Autres,65,0,65,0,Écart existant
+eidos,tests/kanto_journey.py,Autres,112,0,114,0,Écart existant
+eidos,tests/kanto_pilot.py,Autres,319,0,320,0,Écart existant
+eidos,tests/kanto_window.py,Autres,30,0,31,0,Écart existant
+eidos,tests/lua_extensions.py,Autres,272,0,275,0,Écart existant
+eidos,tests/lua_field_sound.py,Autres,54,0,54,0,Écart existant
+eidos,tests/lua_fixtures.py,Autres,36,0,57,0,Écart existant
+eidos,tests/lua_hot_reload.py,Autres,168,0,169,0,Écart existant
+eidos,tests/lua_journal.py,Autres,205,0,207,0,Écart existant
+eidos,tests/lua_npc.py,Autres,133,0,130,0,Écart existant
+eidos,tests/lua_quest.py,Autres,121,0,122,0,Écart existant
+eidos,tests/lua_warp.py,Autres,91,0,91,0,Écart existant
+eidos,tests/platform_console_stub.c,Autres,12,0,12,0,Écart existant
+eidos,tests/quest_registry.lua,Autres,325,0,0,0,Aligné sur la base
+eidos,tests/region_badges.lua,Autres,146,0,0,0,Aligné sur la base
+eidos,tests/test_check_lua_mod.py,Autres,110,0,177,0,Écart existant
+eidos,tests/test_field_orbit.c,Autres,173,0,244,0,Écart existant
+eidos,tests/test_g3dhw.c,Autres,147,0,171,0,Écart existant
+eidos,tests/test_gpu3d.c,Autres,122,0,122,0,Écart existant
+eidos,tests/test_input.c,Autres,24,0,24,0,Écart existant
+eidos,tests/test_lua_dependencies.py,Autres,0,0,87,0,Nouvel écart
+eidos,tests/test_lua_import_types.py,Autres,0,0,102,0,Nouvel écart
+eidos,tests/test_macos_port_tools.py,Autres,25,0,25,0,Écart existant
+eidos,tests/test_mod_avatar.c,Autres,7,0,7,0,Écart existant
+eidos,tests/test_mod_defaults.py,Autres,0,0,49,0,Nouvel écart
+eidos,tests/test_mod_manifest.c,Autres,23,0,23,0,Écart existant
+eidos,tests/test_mod_menu.c,Autres,0,0,20,1,Nouvel écart
+eidos,tests/test_mod_messages.c,Autres,23,0,23,0,Écart existant
+eidos,tests/test_mod_savedata.c,Autres,62,1,62,1,Écart existant
+eidos,tests/test_mod_script_cmd.c,Autres,9,6,9,6,Écart existant
+eidos,tests/test_mod_table.c,Autres,42,0,23,0,Écart existant
+eidos,tests/test_new_game_camera.py,Autres,0,0,84,0,Nouvel écart
+eidos,tests/test_platform_input.c,Autres,35,0,35,0,Écart existant
+eidos,tests/test_play.py,Autres,154,0,153,0,Écart existant
+eidos,tests/test_region_markers.py,Autres,0,0,97,0,Nouvel écart
+eidos,tests/test_resolve_mods.py,Autres,0,0,66,0,Nouvel écart
+eidos,tests/test_settings.c,Autres,9,0,79,0,Écart existant
+eidos,tests/test_settings_ui.c,Autres,43,3,43,3,Écart existant
+eidos,tests/test_ui_kit.c,Autres,4,0,4,0,Écart existant
+eidos,tests/test_vfs.c,Autres,20,0,32,0,Écart existant
+eidos,tests/test_vfs_members.c,Autres,49,0,49,0,Écart existant
+eidos,tests/training_campaign.py,Autres,0,0,66,0,Nouvel écart
+eidos,tools/aletheiagen.py,Autres,5,3,5,3,Écart existant
+eidos,tools/apigen.py,Autres,148,1,195,1,Écart existant
+eidos,tools/build64.py,Autres,5,0,5,0,Écart existant
+eidos,tools/check_lua_mod.py,Autres,108,0,128,0,Écart existant
+eidos,tools/commands/bag.lua,Autres,10,0,10,0,Écart existant
+eidos,tools/commands/npc.lua,Autres,5,0,0,0,Aligné sur la base
+eidos,tools/commands/party.lua,Autres,42,0,42,0,Écart existant
+eidos,tools/commands/player.lua,Autres,14,0,14,0,Écart existant
+eidos,tools/commands/quest.lua,Autres,26,0,0,0,Aligné sur la base
+eidos,tools/dsaddr.py,Autres,187,0,187,0,Écart existant
+eidos,tools/eidosctl,Autres,439,0,453,0,Écart existant
+eidos,tools/ovlink.py,Autres,4,0,4,0,Écart existant
+eidos,tools/pinned_checkout.py,Autres,15,6,15,6,Écart existant
+eidos,tools/play-mods.sh,Autres,31,0,37,0,Écart existant
+eidos,tools/play_build.py,Autres,53,0,53,0,Écart existant
+eidos,tools/resolve_mods.py,Autres,0,0,86,0,Nouvel écart
+eidos,tools/scenario.lua,Autres,32,0,32,0,Écart existant
+eidos,tools/validate_campaign.lua,Autres,0,0,107,0,Nouvel écart
+aletheia,src/game/ov010/event_battle.c,Aletheia,14,0,14,0,Écart existant
+aletheia,src/game/ov010/field_event_types.h,Aletheia,1,0,1,0,Écart existant
+aletheia,src/game/ov010/trcard_sys.c,Aletheia,1,20,1,20,Écart existant
+aletheia,src/game/ov010/trcard_sys_types.h,Aletheia,27,0,27,0,Écart existant
+aletheia,src/game/ov021/fld_trade.c,Aletheia,14,1,14,1,Écart existant
+aletheia,src/game/ov093/btl_client.c,Aletheia,63,0,68,0,Écart existant
+aletheia,src/game/ov093/btl_server_flow.c,Aletheia,36,0,30,0,Écart existant
+aletheia,src/game/ov093/btlv_core.c,Aletheia,43,0,43,0,Écart existant
+aletheia,src/game/ov093/btlv_scu.c,Aletheia,22,0,23,0,Écart existant
+aletheia,src/game/ov094/btlv_mcss.c,Aletheia,16,0,16,0,Écart existant

@@ -1,19 +1,20 @@
+local World = require("mods.world-kit.world")
+local Gym = require("mods.gym-kit.gym")
+local Patrol = require("mods.actors.patrol")
 local playFlute = require("poke_flute")
 local region = require("region")
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local registry = require("mods.regions.registry")
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, gym, SOUL = Q.data, Q.map(621), 4
-local actors, fight, items = require("actors"), require("pewter_npcs"), require("items")
+local actors, items = require("actors"), require("items")
 
+local P = require("mods.progression-kit.progression")
 local function snorlax(zone, x, z, flag, sprite, extraTiles)
     local id = "snorlax" .. zone
-    local function sleeping() return not state[flag] end
-    local function barrier()
-        for _, tile in ipairs(extraTiles) do
-            if not G.SetTileBlocked(tile[1], tile[2], sleeping()) then return false end
-        end
-        return true
-    end
+    local cleared = P.define("snorlax." .. zone, {P.flag(state, flag, "Wake Snorlax")})
+    local function sleeping() return not cleared() end
+    local barrier = World.barrier(extraTiles, sleeping)
     local refresh
     local function wake(actor)
         if not Q.player:hasItem(items.pokeFlute) then
@@ -40,7 +41,7 @@ local function snorlax(zone, x, z, flag, sprite, extraTiles)
     if #extraTiles > 0 then actors.onEnter(zone, barrier) end
     for _, tile in ipairs(extraTiles) do
         Q.map(zone):onInteract(tile[1], tile[2], function()
-            local actor = G.GetNPC(id)
+            local actor = Patrol.GetNPC(id)
             if actor then wake(actor) end
         end, sleeping)
     end
@@ -75,8 +76,8 @@ gym:onInteract(12, 20, plaque)
 
 local function trainer(i, x, z, dir, range, name, party, before, after)
     local tamer = i == 4 or i == 5
-    placeTrainer {zone = 621, id = "beatFuchsiaTrainer" .. i,
-        x = x, z = z, dir = dir, range = range, sprite = tamer and 36 or 54,
+    Trainer.place {zone = 621, id = "beatFuchsiaTrainer" .. i,
+        x = x, z = z, dir = dir, sight = range, sprite = tamer and 36 or 54,
         name = name, class = tamer and 24 or 32, party = party,
         before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatKoga"}
 end
@@ -98,27 +99,28 @@ trainer(5, 6, 8, 2, 2, "Edgar", {arbok(33), sandslash(33), arbok(33)},
 trainer(6, 4, 18, 1, 2, "Kayden", {drowzee(34), hypno(34)},
     "One wrong turn and you're in a battle!", "Try the far right side.")
 
-actors.place {zone = 621, id = "koga", sprite = 151, x = 9, z = 14, dir = 1, talk = function(actor)
-    if not state.beatKoga then
-        Q.say("Koga: You found your way through my walls. Now try to see through the smoke!")
-        if not fight(gym:npc(actor:Inspect().object), "Koga", 19, {
-            {109, 37, 26, 124, 108, 120}, {89, 39, 1, 124, 107, 50},
-            {109, 37, 26, 124, 108, 120}, {110, 43, 26, 92, 124, 120},
-        }) then return end
-        state.beatKoga = true
-        Q.say("Koga: You struck before the poison could take hold. You have earned my respect.")
-    end
-    local granted, received = Q.player:receiveBadge(region, SOUL)
-    if not granted then return Q.say("Koga: Come back for your Badge.") end
-    if received then
-        Q.say("You received the Soul Badge! You can now use Surf outside battle.")
-    end
-    if state.gotTM06 then return Q.say("Koga: A patient Trainer can turn time into an ally.") end
-    if not Q.player:receiveItem(items.tm06) then return Q.say("Koga: Make room in your Bag for my TM.") end
-    state.gotTM06 = true
-    Q.reward(items.tm06, "TM06", "Toxic", items.keyItemJingle)
-    Q.say("You received TM06, Toxic! Its poison grows stronger with each turn.")
-end}
+actors.place {zone = 621, id = "koga", sprite = 151, x = 9, z = 14, dir = 1,
+    talk = Gym.leader {
+        id = "beatKoga", badge = SOUL, region = region, receiveBadge = registry.receiveBadge,
+        challenge = function(actor)
+            Q.say("Koga: You found your way through my walls. Now try to see through the smoke!")
+            return Trainer.fight(gym:npc(actor:Inspect().object), "Koga", 19, {
+                {109, 37, 26, 124, 108, 120}, {89, 39, 1, 124, 107, 50},
+                {109, 37, 26, 124, 108, 120}, {110, 43, 26, 92, 124, 120},
+            })
+        end,
+        victory = function()
+            Q.say("Koga: You struck before the poison could take hold. You have earned my respect.")
+        end,
+        retry = "Koga: Come back for your Badge.",
+        earned = function() Q.say("You received the Soul Badge! You can now use Surf outside battle.") end,
+        prize = {
+            flag = "gotTM06", item = items.tm06, title = "TM06", caption = "Toxic", jingle = items.keyItemJingle,
+            full = "Koga: Make room in your Bag for my TM.",
+            received = function() Q.say("You received TM06, Toxic! Its poison grows stronger with each turn.") end,
+        },
+        after = function() Q.say("Koga: A patient Trainer can turn time into an ally.") end,
+    }}
 
 -- Outdoor placements use the city's matrix origin (64, 320).
 local city = Q.map(620)

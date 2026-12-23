@@ -1,7 +1,9 @@
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
+local Q = require("mods.scenario-kit.quest")
 local retry = require("scene_retry")(16)
-local actors, fight, plateau = require("actors"), require("pewter_npcs"), require("plateau")
-local state = Q.data
+local actors, Trainer, plateau = require("actors"), require("trainer"), require("plateau")
+local league = require("league")
 
 local members = {
     {
@@ -42,14 +44,15 @@ for stage, member in ipairs(members) do
     local zone, id = 755 + stage, "league-" .. member.name
     local map = Q.map(zone)
     local exitZ = stage == 4 and 15 or 13
-    local function closed() return state.leagueStage ~= stage + 1 end
+    local eligible, cleared, advance = league.round(stage)
+    local function closed() return not cleared() end
     local function gates()
-        return G.SetTileBlocked(8, 4, closed())
-            and G.SetTileBlocked(8, exitZ, true)
+        return World.block(8, 4, closed())
+            and World.block(8, exitZ, true)
     end
     local function speak(line) Q.say(member.name .. ": " .. line) end
     local function open()
-        if retry(G.SetTileBlocked, 8, 4, false) then return true end
+        if World.block(8, 4, false, retry) then return true end
         Q.say("The north gate is stuck. Press A at the gate to try again.")
         return false
     end
@@ -58,10 +61,10 @@ for stage, member in ipairs(members) do
             if open() then speak(member.after) end
             return
         end
-        if state.leagueStage ~= stage then return plateau.returnToHall() end
+        if not eligible() then return plateau.returnToHall() end
         speak(member.intro)
-        if not fight(map:npc(actor:Inspect().object), member.name, member.class, member.party, {onDefeat = plateau.defeat}) then return end
-        state.leagueStage = stage + 1
+        if not Trainer.fight(map:npc(actor:Inspect().object), member.name, member.class, member.party, {onDefeat = plateau.defeat}) then return end
+        if not advance() then return plateau.returnToHall() end
         if open() then speak(member.won) end
     end
     actors.place {zone = zone, id = id, sprite = member.sprite, x = 8, z = 7, dir = 1, talk = challenge}
@@ -70,7 +73,7 @@ for stage, member in ipairs(members) do
         if closed() then Q.say("The north gate opens only after a victory.") else open() end
     end)
     map:onStep(function(e)
-        if state.leagueStage == 0 then return Q.run(id .. "-return", plateau.returnToHall) end
+        if league.idle() then return Q.run(id .. "-return", plateau.returnToHall) end
         if e.z == exitZ - 1 and e.x == 8 then
             Q.run(id .. "-lock", function()
                 Q.say("The entrance is sealed. The only way through is north.")
@@ -80,7 +83,7 @@ for stage, member in ipairs(members) do
     end)
     map:onEnter(function()
         Q.run(id .. "-entry", function()
-            if state.leagueStage ~= stage and closed() then
+            if not eligible() and closed() then
                 return plateau.returnToHall()
             end
             local p = Q.player:position()
@@ -88,7 +91,7 @@ for stage, member in ipairs(members) do
                 Q.player:walkTo(8, 10)
                 if stage == 4 and closed() then
                     Q.player:walkTo(8, 8)
-                    local actor = G.GetNPC(id)
+                    local actor = Patrol.GetNPC(id)
                     if actor then challenge(actor) end
                 end
             end
