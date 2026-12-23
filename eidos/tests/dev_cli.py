@@ -19,6 +19,7 @@ def stage(root):
         shutil.copy2(ROOT / "eidos/tools" / name, tools)
     shutil.copytree(ROOT / "eidos/tools/commands", tools / "commands")
     shutil.copy2(ROOT / "play", root)
+    shutil.copy2(ROOT / "play-test", root)
     (root / "eidosctl").symlink_to("eidos/tools/eidosctl")
     make_reload_pair(root / "mods")
     shutil.copytree(ROOT / "mods/kanto", root / "mods/kanto")
