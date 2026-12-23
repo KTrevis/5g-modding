@@ -669,6 +669,9 @@ void boot_run_restart(void)
         bw_battle_view_stop_workers();
     }
     eidos_map_edges_ahead_reset();
+    /* Drop UI archives before bw_fs_restart releases their file slots.
+     * Cached icons otherwise survive while new species read reused slots. */
+    eidos_ui_data_changed();
     /* The port's own restart: the old game's threads stop (the caller's own
      * thread is left alone, and this is the frame thread), and the machine
      * goes back to power-on (sdk/port_reset.c). */
