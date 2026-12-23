@@ -5,6 +5,7 @@
   "floor_encounters": true,
   "surf_encounters": {"rate": 2, "slots": [[86, 5, 35], [54, 5, 35], [87, 35, 40], [194, 5, 15], [194, 5, 15]]},
   "zone": 883,
+  "music": 2141,
   "chunks": [2019, 2020],
   "name": "Icefall Cave - Entrance",
   "spawn": [18, 43],
