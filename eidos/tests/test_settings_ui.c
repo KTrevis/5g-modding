@@ -166,19 +166,19 @@ int main(void)
     BW_CHECK_EQ("volume -5", eidos_settings_get(EIDOS_OPT_SOUND_VOLUME), 45);
 
     /* Controls: the button icons, 12 buttons, fast forward's control and its
-     * two settings, and the defaults, six shown, a scrollbar. */
+     * two settings, run mode and the defaults, six shown, a scrollbar. */
     press(L);
     BW_CHECK_EQ("controls tab", eidos_sui_tab(), 2);
     BW_CHECK_EQ("controls rows shown", eidos_sui_row_count(), 1 + 6);
     eidos_sui_scroll(&first, &shown, &total);
     BW_CHECK_EQ("the scroll starts at the top", first, 0);
     BW_CHECK_EQ("six shown", shown, 6);
-    BW_CHECK_EQ("seventeen in all", total, 17);
+    BW_CHECK_EQ("eighteen in all", total, 18);
     press(UP);                                /* wraps to the last row */
     row(eidos_sui_cursor_row());
     BW_CHECK_EQ("last row", strcmp(g_label, "Restore defaults"), 0);
     eidos_sui_scroll(&first, &shown, &total);
-    BW_CHECK_EQ("scrolled to the bottom", first, 17 - 6);
+    BW_CHECK_EQ("scrolled to the bottom", first, 18 - 6);
     press(DOWN);                              /* wraps to the first row */
     row(eidos_sui_cursor_row());
     BW_CHECK_EQ("the button icons first", strcmp(g_label, "Button icons"), 0);
@@ -205,6 +205,14 @@ int main(void)
     row(eidos_sui_cursor_row());
     BW_CHECK_EQ("fast forward's speed", strcmp(g_label, "Fast-forward speed"), 0);
     BW_CHECK_EQ("twice by default", eidos_settings_get(EIDOS_OPT_FAST_SPEED), 0);
+    press(DOWN);
+    row(eidos_sui_cursor_row());
+    BW_CHECK_EQ("run mode", strcmp(g_label, "Run mode"), 0);
+    BW_CHECK_EQ("hold B by default", eidos_settings_get(EIDOS_OPT_RUN_MODE), 0);
+    press(RIGHT);
+    BW_CHECK_EQ("toggle running", eidos_settings_get(EIDOS_OPT_RUN_MODE), 1);
+    press(LEFT);
+    BW_CHECK_EQ("hold B again", eidos_settings_get(EIDOS_OPT_RUN_MODE), 0);
     press(DOWN);                              /* the defaults */
     press(DOWN);                              /* back to the first row */
     press(DOWN);                              /* past the button icons */

@@ -24,7 +24,11 @@ Only the optional local scenario runner needs a `lua` executable (5.4 or newer).
 ## Select a session
 
 `./play` starts a visible development session by default. `./play --dev` remains
-an alias. Use `./play --no-dev` to play privately. Running the game binary
+an alias. Both `./play` and `eidos/tools/play-mods.sh` hide the window for
+`EIDOS_UI_SCRIPT`, Codex, T3 Code and Claude Code runs. Set
+`EIDOS_WINDOW_VISIBLE=1` to watch one of these runs. An explicit
+`EIDOS_WINDOW_HIDDEN` still takes precedence in these launchers.
+Use `./play --no-dev` to play privately. Running the game binary
 directly also leaves the bridge disabled. For a visible background session,
 use `./eidosctl --visible start`. Showing and hiding keep the process and pause state.
 

@@ -13,12 +13,13 @@
 - **Gen I** — In `scripts/ViridianCity.asm`, `ViridianCityCheckGotPokedexScript` pushes the player back into (19, 9) without `EVENT_GOT_POKEDEX`. These coordinates are specific to Gen I. The dialogue of the girl also changes.
 - **English Dialogue** — `text/ViridianCity.asm` → [`_ViridianCityOldManSleepyPrivatePropertyText`](maps/ViridianCity.md#viridiancityoldmansleepyprivatepropertytext).
 - **To be checked** — Compare the passage and the two states of the old man before and after the Pokédex, even if the player does not own the Card.
+- The [FireRed and LeafGreen map](https://github.com/pret/pokefirered/blob/master/data/maps/ViridianCity/map.json#L135-L162) places a Potion immediately west of a Cut tree. In zone 434, face west from (42, 164) to cut the tree at (41, 164). Step west to collect the Potion at (40, 164). The game saves each action separately.
 
 ## Demonstration and bifurcation
 
 - In `scripts/ViridianCity.asm`, `ViridianCityOldManText` offers a choice. The second answer launches a catch demonstration against Weedle Level 5. The first one retains the player's control. The demonstration remains optional.
 - See `text/ViridianCity.asm` → [`_ViridianCityOldManHadMyCoffeeNowText`](maps/ViridianCity.md#viridiancityoldmanhadmycoffeenowtext). In `scripts/ViridianCity.asm`, `ViridianCityOldManStartCatchTrainingScript` selects `BATTLE_TYPE_OLD_MAN` and Weedle.
-- After parcel delivery, speak to the man at (42, 164) in zone 434. Answer No. The [scene](../mods/kanto/viridian.lua) uses the native capture demonstration with a direct throw. The old man stays in the battle scene. No partner enters and the Bag stays closed. The demo has its own ball and party.
+- After parcel delivery, speak to the man at (42, 163) in zone 434. Answer No. The [scene](../mods/kanto/viridian.lua) uses the native capture demonstration with a direct throw. The old man stays in the battle scene. No partner enters and the Bag stays closed. The demo has its own ball and party.
 - The [supplied HGSS sheet](sprites/hgss/overworld/sprites/21-elderly-man.png) extracted by Dragoon contains field poses only. The new head and green jacket match Black's field NPC 69. [Texture 49](../mods/kanto/a/0/7/3/49) and [palette 55](../mods/kanto/a/0/7/3/55) use the player's male throw rig in a separate skin slot. The player’s files are unchanged.
 - [Scene tests](../mods/kanto/tests/viridian.lua) cover skipping, repeating and a rejected lesson. In Eidos, check the return to the field, party, Poké Ball count and Weedle's caught flag.
 - After the Pokédex, the player can search for [West rival](route-22-early.md) before continuing north towards [Pewter City](pewter.md).

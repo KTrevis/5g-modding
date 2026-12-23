@@ -28,13 +28,22 @@ actors.place {id = "ledges", behavior = "horizontal", zone = 429, sprite = 11, x
 end}
 route:onInteract(45, 236, function() Q.say("Route 1 — Pallet Town to Viridian City") end)
 
+local moves, groundItem = require("field_moves"), require("pickup")
+actors.place {id = "viridianTree", zone = 434, sprite = moves.cutTreeSprite, x = 41, z = 164, dir = 1,
+    when = function() return not state.viridianTreeCut end,
+    talk = function(actor)
+        if moves.cut("Use Cut on this tree?") and actor:Despawn() then
+            state.viridianTreeCut = true
+        end
+    end}
+groundItem(434, "viridianPotion", 40, 164, items.potion, "a Potion", {location = "Medicine"})
+
 -- Viridian's north exit has two paved lanes and two grass tiles.
 -- Guard all four tiles as a fallback for saves made behind the old man or a blocked return step.
 local function sleepy()
     Q.say("You can't go through here! This is private property!")
 end
 
--- The Gym's warp is in the building. Stop the player on the doorstep.
 local function gymLocked()
     for badge = 0, 6 do
         if G.BadgeHas(badge) ~= 1 then return true end
@@ -42,14 +51,11 @@ local function gymLocked()
     return false
 end
 
+city:onInteract(56, 168, function()
+    Q.say("The Gym's doors are locked...")
+end, gymLocked)
+
 city:onStep(function(e)
-    if e.x == 56 and e.z == 169 and gymLocked() then
-        Q.run("viridianGym", function()
-            Q.say("The Gym's doors are locked...")
-            player:walkTo(56, 170)
-        end)
-        return
-    end
     if e.dir == 0 and e.z == 166 and (e.x == 43 or e.x == 44) and not delivered() then
         Q.run("privateProperty", function()
             sleepy()
@@ -59,6 +65,7 @@ city:onStep(function(e)
 end)
 
 actors.onEnter(434, function()
+    if not G.SetTileBlocked(56, 168, gymLocked()) then return false end
     for x = 42, 45 do
         if not G.SetTileBlocked(x, 161, not delivered()) then return false end
     end
@@ -66,7 +73,7 @@ end)
 
 actors.place {id = "sleepy", zone = 434, sprite = 69, x = 43, z = 165, dir = 1,
     when = Q.notCompleted("parcel"), talk = sleepy}
-actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 164, dir = 3,
+actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 163, dir = 3,
     when = delivered, talk = function()
         Q.say("Ahh, I've had my coffee now and I feel great! Sure you can go through!")
         if Q.ask("Are you in a hurry?") == 1 then

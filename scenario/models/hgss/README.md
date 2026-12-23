@@ -22,16 +22,16 @@ HeartGold land member 118 places the four facades and seven streetlights. The Ke
 | 315 | 49467 | East house | Facade with door 94 |
 | 316 | 49468 | North house | Windows moved apart for a central door 94 |
 | 317 | 49469 | Trainers’ School | 62.5% scale with door 94, rear flowers moved 64 source units toward the building |
-| 318 | 49470 | Gym | 150% scale with door 16 |
+| 318 | 49470 | Gym | Native scale with door 16 |
 | 329 | 49481 | Streetlight | Original model, placed three tiles above ground to match its high origin |
 | 94 | 49246 | House door | Shared by both houses and the school |
-| 16 | 49168 | Gym door | 150% scale |
+| 16 | 49168 | Gym door | Native scale |
 
 The seven streetlights follow the current street layout. Two pairs flank the west road. Three lights line the east side near the gym, the junction and the flower bed. Each pole blocks one grass tile. The original halo stays visible day and night.
 
 The two houses and the school use the facade lighting for the `mado` material (light mask 1, ambient 0x7FFF). The original mask 4 with zero ambient rendered black panes in Black. The `h_mado` reflection texture and the archived models are unchanged.
 
-The existing Black warps handle traversal. The Pokémon Center and interiors keep their original definitions. The former gym remains in the shared pack to preserve slot numbers and palette ordering elsewhere. Only the HeartGold gym appears on the map.
+The existing Black warps handle traversal. The Gym occupies seven by five tiles, with the door at (24, 8). The Pokémon Center and interiors keep their original definitions. The former gym remains in the shared pack to preserve slot numbers and palette ordering elsewhere. Only the HeartGold gym appears on the map.
 
 ## Kanto towns
 
@@ -65,8 +65,7 @@ and shadows. The lab covers columns 19–25 and rows 9–12. The museum’s
 last two rows block only the three columns of its projecting entrance.
 The Name Rater’s tent sits one tile farther south to meet the existing warp.
 
-Door 220 has the original gym door geometry. Viridian keeps its enlarged member
-16. Working copies use light 1 for window materials authored for light 4
+Door 220 has the original gym door geometry. Viridian uses member 16 at the same scale. Working copies use light 1 for window materials authored for light 4
 (`mado` variants, `nbc_mm01w` and `mt_okl02`). The source ZIP remains unchanged.
 IDs 1015, 1280 and 1288 are local variants in the field namespace.
 
@@ -146,3 +145,10 @@ models against the source archive and check the Center connections.
 Both use [bank 52](celadon/52.nsbtx). [Room model 202](room/202.nsbmd)
 spans both blocks and uses [clip 199](celadon/199.nsbta) from `a/1/0/6`.
 The walkable floor is at level 1. The central steps rise to level 2.
+
+## Route 22
+
+The League checkpoint uses field 42 (`kn_gate`, Kenon 49194) and its
+two-panel door 151 (`kn_door2`). Both files are unchanged copies from
+`a/0/4/0`. The door attaches at [0, 2, 65] in model units, just in front
+of the recessed entrance. Clips 100 and 101 from `a/1/0/6` animate both panels. The warp to zone 749 handles the transition.

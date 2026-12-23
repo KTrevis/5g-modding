@@ -34,7 +34,8 @@ def test(base):
             assert cli(observer, "status")["id"] == first["id"]
         assert "unknown" in cli(a, "--session", "", "status", fail=True)
         cli(a, "pause")
-        with subprocess.Popen([b / "play", "--frames", "1200"]) as game:
+        with subprocess.Popen([b / "play", "--frames", "1200"],
+                              env=dict(os.environ, CODEX_THREAD_ID="test")) as game:
             try:
                 end = time.monotonic() + 30
                 while time.monotonic() < end:
@@ -43,7 +44,7 @@ def test(base):
                         break
                     time.sleep(0.1)
                 second = listed[str(b)]
-                assert second["visible"] and second["state"] == "running"
+                assert not second["visible"] and second["state"] == "running"
                 assert not listed[str(a)]["visible"] and listed[str(a)]["state"] == "paused"
                 assert cli(a, "status")["id"] == first["id"]
                 assert cli(b, "status")["id"] == second["id"]
