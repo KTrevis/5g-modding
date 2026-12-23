@@ -250,7 +250,7 @@ fn bind_names(
 
 fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
     macro_rules! clip {
-        ($member:literal) => {
+        ($member:tt) => {
             include_bytes!(concat!(
                 "../../../../../scenario/models/hgss/field/", stringify!($member), ".nsbca"
             )).as_slice()
@@ -260,8 +260,10 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
         // Single leaf with the origin on its right hinge.
         24 | 94 | 133 | 221 | 225 | 259 | 260 | 286 | 288 | 301 | 306 | 307 | 310 | 311 | 1288 =>
             Some((1, [clip!(1), clip!(2)])),
-        // Centre-pivot shutters use one node, including the gym doors.
-        15 | 16 | 220 | 1015 => Some((2, [clip!(35), clip!(36)])),
+        // Single-panel shutters.
+        15 | 1015 => Some((2, [clip!(35), clip!(36)])),
+        // Use Black's Center rotations around the recessed gym door pivot.
+        16 | 220 => Some((2, [clip!(door_pc_op), clip!(door_pc_cl)])),
         // The League checkpoint has two hinged panels.
         151 => Some((2, [clip!(100), clip!(101)])),
         // Silph has two independently sliding leaves under a common root.
@@ -363,7 +365,7 @@ impl Buildings {
             87 => Some((15, [0, 0, 6])),
             215 => Some((221, [2, 0, 13])),
             217 => Some((225, [2, 0, 21])),
-            219 | 245 | 250 | 284 | 294 | 300 => Some((220, [0, 0, 23])),
+            219 | 245 | 250 | 284 | 294 | 300 => Some((220, [0, 0, 15])),
             240 => Some((24, [1, 2, 11])),
             241 => Some((1015, [0, 4, 22])),
             243 => Some((133, [2, -1, 9])),
@@ -384,7 +386,7 @@ impl Buildings {
             315 => Some((94, [2, -1, 11])),
             316 => Some((94, [10, -1, 20])),
             317 => Some((94, [10, -2, 13])),
-            318 => Some((16, [0, 0, 23])),
+            318 => Some((16, [0, 0, 15])),
             _ => None,
         };
         if let Some((slot, offsets)) = door {
@@ -1125,6 +1127,32 @@ mod tests {
             assert!(bike.decode(i).is_some());
         }
         Ok(())
+    }
+
+    #[test]
+    fn gym_doors_rotate_like_the_pokemon_center() {
+        for member in [16, 220] {
+            let (_, clips) = hgss_door_motion(0xc000 + member).unwrap();
+            for (clip, name) in clips.into_iter().zip([b"door_pc_op", b"door_pc_cl"]) {
+                let jnt = g3d::container_block(clip, b"JNT0").unwrap();
+                assert_eq!(&jnt[32..42], name);
+                assert_eq!(&jnt[52..56], &[8, 0, 3, 0]); // eight frames, three nodes
+            }
+            let model = nsbmd::parse(hgss(0xc000 + member).unwrap()).unwrap();
+            assert_eq!(model.nodes.len(), 3);
+            assert_eq!(model.draws.len(), 2);
+            for (node, sign) in [(1, -1.0), (2, 1.0)] {
+                let draw = model.draws.iter().find(|d| d.node == node).unwrap();
+                let leaf = &model.shapes[draw.shape];
+                assert_eq!(leaf.len(), 4);
+                // The center seam must sweep an arc around the recessed pivot.
+                assert!(leaf.iter().flatten().all(|v| v.pos[2] > 0.0));
+                let mut xs = leaf.iter().flatten().map(|v| sign * v.pos[0]);
+                assert!(xs.clone().any(|x| x == 0.0));
+                assert!(xs.clone().any(|x| x > 0.0));
+                assert!(xs.all(|x| x >= 0.0));
+            }
+        }
     }
 
     #[test]
