@@ -421,6 +421,25 @@ mod tests {
     }
 
     #[test]
+    fn hgss_walls_stop_at_the_lab_sides_and_museum_portico() {
+        let plans = pallet_plans();
+        let town = &plans[&428];
+        let blocked = town.validate().unwrap();
+        for z in 9..=12 {
+            for x in 18..=26 {
+                assert_eq!(blocked[z * town.width() + x], (19..=25).contains(&x));
+            }
+        }
+        let museum = &plans[&443];
+        let blocked = museum.validate().unwrap();
+        for z in 31..=32 {
+            for x in 34..=44 {
+                assert_eq!(blocked[z * museum.width() + x], (38..=40).contains(&x));
+            }
+        }
+    }
+
+    #[test]
     fn kanto_doors_match_the_visible_thresholds() {
         let plans = pallet_plans();
         validate(&plans).unwrap();
@@ -484,7 +503,7 @@ mod tests {
                     41247 => (0., 2.25),
                     42146 => (0.5, 3.25),
                     // HGSS thresholds measured from the model pivots after scaling.
-                    49239 => (0., 2.),
+                    49239 => (0., 1.),
                     49367 => (-0.5, 1.125),
                     49369 => (-0.5, 1.625),
                     49371 | 49452 => (0., 1.75),

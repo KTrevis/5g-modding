@@ -1440,6 +1440,12 @@ impl Plan {
             }
             for row in z..z + d {
                 for col in x..x + w {
+                    // Only the museum portico projects two tiles beyond the wings.
+                    if p.model == 0xc000 + 293 && row + 2 >= z + d
+                        && col.abs_diff(x + w / 2) > 1
+                    {
+                        continue;
+                    }
                     mark(col, row)?
                 }
             }
