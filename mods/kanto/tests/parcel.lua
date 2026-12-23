@@ -10,7 +10,7 @@ local partyCount, partyMenu, shoes = 0, 0, 0
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, oak, guide
-local labMusic, fadeTicks = 1018, 0
+local labMusic, fadeTicks = 2111, 0
 local warnings, alerts = 0, 0
 local function labActor(x, z)
     local actor = {x = x, z = z}
@@ -107,7 +107,7 @@ Mod = {
         ChangeMusic = function(id, fadeOut, fadeIn)
             if zone == 433 then
                 assert(not fighting and fadeOut == 4 and fadeIn == 0)
-                assert(id == (labMusic == 1018 and 1087 or 1018))
+                assert(id == (labMusic == 2111 and 1087 or 2111))
                 if fadeTicks > 0 then fadeTicks = fadeTicks - 1 return false end
                 labMusic = id
                 return true
@@ -444,7 +444,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(hidden({zone = 433, object_id = 1}))
     assert(not hidden({zone = 433, object_id = 0}))
     assert(not hidden({zone = 439, object_id = 1}))
-    assert(labMusic == 1018)
+    assert(labMusic == 2111)
     assert(state.blueBattleCompleted and exits == run and not rival)
     local visit = Mod.Quest().journal()[4]
     assert(visit.status == "AVAILABLE")

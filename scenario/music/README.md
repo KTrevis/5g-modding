@@ -42,6 +42,13 @@ Rock Tunnel and Victory Road use the Mt. Moon theme. Diglett's Cave and
 Seafoam Islands use Viridian Forest. Cerulean Cave uses Team Rocket Hideout,
 which shares its original dungeon theme.
 
+## Professor Oak's Lab
+
+[Oak's lab](../../maps/plans/oaks-lab.json) uses sequence 2111 in all seasons.
+The French HeartGold archive supplies `SEQ_GS_OHKIDO_RABO` (1103, volume 89),
+bank 700 and wave archive 700. These native DS files are stored as
+`oaks-lab.sseq`, `oaks-lab.sbnk` and `oaks-lab.swar` outside the MP3 index.
+
 ## Poké Flute
 
 Run `python3 scenario/music/poke_flute.py` from the repository root to rebuild
