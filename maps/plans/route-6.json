@@ -15,7 +15,7 @@
   "name": "Route 6",
   "spawn": [17, 28],
   "warps": [
-    {"at": [17, 27], "kind": "door", "to": [710, 0]},
+    {"at": [16, 27], "width": 3, "kind": "door", "to": [710, 0]},
     {"at": [24, 35], "kind": "door", "to": [702, 0]}
   ],
   "props": [

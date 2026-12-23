@@ -7,7 +7,7 @@
   "name": "Saffron City",
   "spawn": [21, 54],
   "warps": [
-    {"at": [21, 5], "kind": "door", "to": [795, 0]},
+    {"at": [20, 5], "width": 3, "kind": "door", "to": [795, 0]},
     {"at": [17, 26], "kind": "door", "to": [474, 0]},
     {"at": [41, 12], "kind": "door", "to": [476, 0]},
     {"at": [48, 12], "kind": "door", "to": [477, 0]},

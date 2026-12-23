@@ -463,7 +463,8 @@ mod tests {
         validate(&plans).unwrap();
         for plan in plans.values() {
             for door in plan.warps.iter().filter(|w| w.kind == Kind::Door) {
-                let [x, z] = door.at;
+                let [left, z] = door.at;
+                let x = left + door.width / 2;
                 // The tomb mesh centres its skull directly on the door warp.
                 if let Some(room) = plan.room.as_ref().filter(|r| r.tomb.is_some()) {
                     assert_eq!(z, room.bounds[1]);
@@ -552,7 +553,10 @@ mod tests {
                     43038 => (0., 2.25),
                     41637 if facade.bounds[3] == 4 => (0.5, 1.875),
                     41637 => (0.5, 1.5),
-                    41639 => (1., 3.),
+                    41639 => {
+                        assert_eq!(door.width, 3, "{}", plan.name);
+                        (1., 3.)
+                    }
                     42025 => (0., 4.),
                     id => panic!("Check the door position for model {id}"),
                 };
@@ -1174,7 +1178,8 @@ mod tests {
                 Kind::Exit | Kind::PadDown | Kind::StairsSouth => (zone, x + w.width / 2, z - 1),
                 Kind::Up | Kind::PadRight => (zone, x - 1, z),
                 Kind::Down | Kind::PadLeft | Kind::ExitWest => (zone, x + 1, z),
-                Kind::Door | Kind::PadUp | Kind::StairsNorth => (zone, x, z + 1),
+                Kind::Door => (zone, x + w.width / 2, z + 1),
+                Kind::PadUp | Kind::StairsNorth => (zone, x, z + 1),
                 Kind::DoorNorth => (zone, x, z - 1),
                 Kind::DoorEast => (zone, x + 1, z),
                 Kind::DoorWest => (zone, x - 1, z),
