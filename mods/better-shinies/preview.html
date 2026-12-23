@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier shiny</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:880px;color:var(--foreground,#242938);font:14px var(--font-sans,system-ui)}
+nav,footer,.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav{margin:6px 0 14px}nav strong{margin-right:auto}
+button,select,#search{font:inherit;color:inherit;background:var(--card,#fff);border:1px solid var(--border,#ccd1d9);border-radius:8px;padding:6px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--foreground,#242938);color:var(--background,white)}
+.grid{display:grid;grid-template-columns:20% repeat(3,1fr);align-items:center;text-align:center}
+.labels{font-size:12px;color:var(--muted-foreground,#526179);font-weight:600}
+.labels b{color:var(--foreground,#242938)}
+h3{font-size:14px;margin:12px 0 0;padding:9px 12px;border-radius:10px 10px 0 0;background:var(--secondary,#eeeef3)}
+h3:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tone);margin-right:8px}
+.row{border-bottom:1px solid var(--border,#e1e4eb);padding:5px 0}
+.name{text-align:left;padding-left:9px;font-weight:600}
+small{display:block;color:var(--muted-foreground,#67748a);font:11px var(--font-mono,monospace);margin-bottom:4px}
+canvas{width:100%;max-width:192px;image-rendering:pixelated;display:block;margin:auto}
+.sample{background:var(--accent-surface,#eaf5f2);border-radius:10px;cursor:pointer}
+.tools{margin:12px 0}
+input[type=color]{width:32px;height:32px;cursor:pointer;border:none;background:none;padding:0}
+#swatches{display:flex;flex-wrap:wrap;gap:5px}label{text-align:center;font-size:11px}input{display:block}
+footer{margin-top:12px;font-size:12px}
+textarea{width:100%;height:130px;margin-top:8px}
+@media(max-width:520px){body{font-size:12px}.name{padding:0;font-size:11px}.labels{font-size:10px}button,select{padding:5px}}
+
+header{position:sticky;top:0;z-index:1;background:var(--background,#fff);padding:4px 0 9px;border-bottom:1px solid var(--border,#ccd1d9)}
+.row{scroll-margin-top:100px}
+@media(max-width:420px){.grid{grid-template-columns:24% repeat(3,minmax(0,1fr))}.name{font-size:10px}.name small{font:10px system-ui}}
+.row.active{outline:2px solid var(--ring,#5c91c5);outline-offset:-2px}
+[hidden]{display:none!important}
+#search{width:205px;max-width:100%}
+.row:target,.row.found{outline:2px solid var(--ring,#5c91c5);outline-offset:-2px}
+@media(max-width:600px){#search{order:1;width:100%}.row{scroll-margin-top:135px}}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;--background:#11141b;--foreground:#f2f5fc;--muted-foreground:#adb9d0;--border:#303848;--card:#1e2430;--secondary:#202737;--accent-surface:#182930}
+  body{background:var(--background)}
+}
+</style>
+<header><nav><strong id="title"></strong><input type="search" id="search" list="species" placeholder="Nom ou numéro…" aria-label="Aller à un Pokémon"><datalist id="species"></datalist><button id="front" aria-pressed="true">Face</button><button id="back" aria-pressed="false">Dos</button></nav>
+<div class="grid labels"><span></span><span>Normal</span><span>Shiny officiel</span><b>Proposition</b></div>
+</header>
+<main></main>
+<section id="editor" hidden>
+<div class="tools"><strong>Palette</strong><select id="pick" aria-label="Pokémon"></select><button id="undo">Réinitialiser</button><button id="exporter">Voir le JSON</button></div>
+<div id="swatches"></div>
+<footer>Choisis un Pokémon, puis une couleur. Les changements restent dans cet aperçu.</footer>
+<textarea readonly hidden aria-label="Règles de couleur"></textarea>
+</section>
+<script>
+const {sprites,rules,sources}=/*DATA*/;
+const $=s=>document.querySelector(s);
+const dex=id=>String(id).padStart(3,'0');
+const complete=sprites.length===251 && sprites.every((m,i)=>m.id===i+1);
+$('#title').textContent=complete ? 'Kanto & Johto · 251 Pokémon' : sprites.every(m=>m.id>=152&&m.id<=251)
+  ? 'Johto · '+sprites.length+' Pokémon'
+  : sprites.at(-1).id<=151 && sprites.every((m,i)=>m.id===sprites[0].id+i)
+  ? 'Kanto · '+dex(sprites[0].id)+' – '+dex(sprites.at(-1).id)
+  : 'Shinies · '+sprites.length+' Pokémon';
+const groups={
+  152:['Feuilles orange et cuivre','#ff8915'],155:['Flammes bleues','#1189ff'],158:['Indigo et crêtes turquoise','#24efde'],
+  161:['Neige et bleu marine','#88bcde'],163:['Harfangs des neiges','#b4bedc'],165:['Carapace saphir','#24cceb'],
+  167:['Graphite et vert acide','#c2f325'],169:['Ailes écarlates','#c81449'],170:['Lumières des abysses','#10e6cd'],
+  172:['Ivoire et ambre','#ffb81c'],173:['Lavande','#b5a4fa'],174:['Menthe','#65dfbc'],
+  175:['Bleu pervenche et or','#899efa'],177:['Violet et jade','#8b58df'],179:['Laine sombre et éclairs cyan','#12ccea'],
+  180:['Laine assortie à Wattouat','#b7a7ca'],182:['Robe turquoise et crème','#2eb0ac'],183:['Rose framboise','#e44276'],185:['Cerisier en fleurs','#ff83bf'],
+  186:['Rouge carmin','#ed3248'],187:['Pissenlits dorés','#ffc938'],190:['Mandarine','#fa6633'],
+  191:['Tournesols rouges','#e73317'],193:['Libellule irisée','#12b9da'],194:['Axolotls abricot','#ffa84b'],
+  196:['Lune argentée et anneaux rubis','#ff365d'],198:['Plumes argentées','#ccd9f1'],199:['Abricot et crème','#ffaa55'],
+  200:['Glace et framboise','#ec427a'],201:['Glyphe doré','#fbb931'],202:['Rouge grenadine','#d82f66'],
+  203:['Noir, blanc et ambre','#ffdb52'],204:['Cuivre et vert-de-gris','#c77748'],206:['Mauve et rose','#cb90ff'],
+  207:['Graphite et écarlate','#f03258'],208:['Acier de glace','#42b8e4'],209:['Sable et grenat','#d6ac80'],
+  211:['Épines de corail','#ef3340'],212:['Noir et or','#ffc33a'],213:['Shiny officiel','#aaaec1'],
+  214:['Scarabée doré','#ffba3b'],215:['Neige et azur','#3bcbf2'],216:['Ours noirs et lune dorée','#ffca45'],
+  218:['Lave bleue','#28d1ff'],220:['Fourrure polaire','#c6d3f0'],
+  222:['Shiny officiel','#aaaec1'],224:['Shinies officiels','#aaaec1'],233:['Shiny officiel','#aaaec1'],241:['Shiny officiel','#aaaec1'],250:['Shinies officiels','#aaaec1'],
+  223:['Corail et lagon','#35d8cd'],226:['Bleu de minuit','#42455e'],
+  227:['Anthracite et or','#ffc137'],228:['Bordeaux et braises','#b61c0c'],230:['Rouge corail','#ff3544'],
+  231:['Sable et turquoise','#29d4bd'],234:['Bois de givre','#5dd8e1'],
+  235:['Encre framboise','#ff407c'],236:['Bleu et rouge','#569ff6'],238:['Glace et argent','#2bc8ee'],
+  239:['Électricité bleue','#139cee'],240:['Feu bleu','#4232b2'],
+  242:['Lilas et vanille','#b087ed'],243:['Bleu glacier','#39a2e8'],246:['Obsidienne et cyan','#28ecdc'],
+  249:['Regard contrasté','#c9c5ef'],
+
+  102:['Or et palmes d’automne','#ef9231'],104:['Os et charbon','#777892'],
+  106:['Duel bleu et rouge','#569ff6'],108:['Mangue et framboise','#ffb452'],
+  109:['Fumées acides','#a3ec23'],111:['Armure de cuivre','#c36d31'],
+  113:['Lilas et vanille','#b087ed'],114:['Lianes carmin','#f05460'],
+  115:['Graphite et argent','#dc9554'],116:['Corail et or','#ff6469'],
+  118:['Bleu outremer','#1459fe'],120:['Saphir et or','#03d6d3'],
+  122:['Prune et turquoise','#26d5bd'],123:['Laque rouge et lames de glace','#ef4251'],
+  124:['Robe de givre','#2bc8ee'],125:['Électricité bleue','#139cee'],
+  126:['Feu bleu','#4232b2'],127:['Indigo et cornes dorées','#5170a9'],
+  128:['Bison blanc','#b9beda'],129:['Shinies officiels','#a8b4cf'],
+  117:['Rouge corail','#ff3544'],136:['Argent et orange','#ff7910'],
+  133:['Argent et reflets élémentaires','#b9beda'],137:['Ambre et graphite','#ff8423'],
+  138:['Améthyste et or','#b268e7'],140:['Jade et ambre','#1aa58e'],
+  142:['Obsidienne et lave','#ff5541'],143:['Cacao et crème','#90564c'],
+  144:['Glace rose','#ffa7d7'],145:['Bleu électrique','#48ddff'],146:['Flammes bleues','#159bff'],147:['Nacre et turquoise','#13bda9'],
+  150:['Gris fumé et rose poudré','#d9b0c9'],151:['Shiny officiel','#77c1ff'],
+  52:['Fourrure graphite et or','#c99a45'],53:['Perle émeraude','#22eea2'],54:['Bleu canard et mandarine','#267776'],
+  56:['Cendre et braise','#ef633e'],58:['Tigre blanc','#aab9ea'],
+  60:['Rouge carmin','#ed3248'],63:['Améthyste et or','#9968e6'],
+  66:['Acier et or','#627790'],69:['Hibiscus','#e93828'],
+  72:['Abysses et turquoise','#3fe9ea'],74:['Obsidienne et lave','#ff8322'],
+  77:['Crinière de feu bleu','#159bff'],79:['Abricot et crème','#ffaa55'],
+  81:['Acier noir et laiton','#e99931'],83:['Poireau d’automne','#ef683d'],
+  84:['Corail et ardoise','#ff947e'],86:['Fourrure anthracite','#858199'],
+  88:['Magma','#ff9627'],90:['Corail et perle bleue','#f06974'],
+  92:['Spectres blancs','#96c4fa'],95:['Cristal de glace','#42b8e4'],
+  96:['Ivoire et turquoise','#44c4bd'],98:['Crabe bleu','#18bce3'],
+  100:['Noir et or','#ffbe25'],
+  10:['Shinies officiels','#36cabb'],13:['Rouge braise','#ef633e'],
+  16:['Plumage argenté et or','#eca62d'],19:['Fourrure ardoise et miel','#9297bb'],
+  21:['Bleu pétrole et cramoisi','#3394af'],23:['Graphite et rubis','#e83d70'],
+  25:['Ivoire et ambre','#f9b122'],27:['Turquoise et indigo','#2fb1b4'],
+  29:['Grenat et or','#e54c74'],32:['Bleu électrique et or','#1680ff'],
+  35:['Lavande et caramel','#ad87fa'],37:['Argent et bleu · Feunard inchangé','#76bdfd'],
+  39:['Menthe et yeux ambrés','#65dfbc'],41:['Ailes écarlates','#f03258'],
+  43:['Violet et fleurs de feu','#ff8825'],46:['Champignons lumineux','#00c0bf'],
+  48:['Bleu électrique','#4addff'],50:['Acier et pépites d’or','#ffcd39'],
+  1:['Bleu nuit et fleurs de cerisier','#e977a1'],4:['Anthracite · Dracaufeu inchangé','#86849b'],7:['Blanc glacier et bleu marine','#5eb4da']};
+let side=0;
+function rgb(hex){
+  return '#'+hex.slice(1).match(/../g).map(c=>Math.floor((parseInt(c,16)>>3)*255/31).toString(16).padStart(2,'0')).join('');
+}
+function draw(mon){
+  const [w,h,pixels]=mon.views[side];
+  const colors=mon.shiny.slice();
+  for(const [index,value] of Object.entries(mon.changes))
+    colors[index]=Array.isArray(value)?sources[value[0]][value[1]]:rgb(value);
+  mon.palette=colors;
+  if(mon.official)mon.official.hidden=Object.keys(mon.changes).length>0;
+  mon.canvases.forEach((canvas,i)=>{
+    const ctx=canvas.getContext('2d'), palette=[mon.normal,mon.shiny,colors][i];
+    canvas.height=Math.max(...mon.views.map(view=>view[1]));
+    for(let n=0;n<pixels.length;n++){
+      const c=parseInt(pixels[n],16);
+      if(!c)continue;
+      ctx.fillStyle=palette[c];
+      ctx.fillRect(n%w+Math.floor((canvas.width-w)/2),Math.floor(n/w)+Math.floor((canvas.height-h)/2),1,1);
+    }
+  });
+}
+function selected(){return sprites.find(m=>m.id===Number($('#pick').value))}
+function output(){
+  $('textarea').value=JSON.stringify(sprites.filter(m=>Object.keys(m.changes).length).map(m=>({species:m.id,name:m.name,colors:m.changes})),null,2)
+}
+function edit(){
+  const m=selected();
+  m.row.after($('#editor'));
+  $("#editor").hidden=false;
+  for(const mon of sprites)mon.row.classList.toggle('active',m===mon);
+  $('#swatches').replaceChildren();
+  for(let i=1;i<16;i++){
+    const label=document.createElement('label'),input=document.createElement('input');
+    label.textContent=i;input.type='color';input.value=m.palette[i];input.title='Indice '+i+' · '+m.palette[i];
+    input.oninput=()=>{m.changes[i]=input.value;draw(m);output()};
+    label.append(input);$('#swatches').append(label);
+  }
+  output()
+}
+for(const m of sprites){
+  if(complete && (m.id===1 || m.id===152)){
+    const region=document.createElement('h2');
+    region.textContent=m.id===1?'Kanto · 001 – 151':'Johto · 152 – 251';
+    $('main').append(region);
+  }
+  if(groups[m.id]){
+    const [title,tone]=groups[m.id],h=document.createElement('h3');
+    h.textContent=title;h.style.setProperty('--tone',tone);$('main').append(h)
+  }
+  m.initial=rules.find(r=>r.species===m.id)?.colors||{};
+  m.changes={...m.initial};
+  const row=document.createElement('div');row.className='row grid';m.row=row;
+  row.innerHTML='<div class="name"><small>#'+dex(m.id)+'</small></div>';
+  row.firstChild.append(m.name);
+  $('#species').append(new Option('#'+dex(m.id),m.name));
+  if(!Object.keys(m.initial).length){
+    const tag=document.createElement('small');
+    m.official=tag;tag.textContent='Shiny officiel';
+    row.firstChild.append(tag);
+  }
+  m.canvases=[0,1,2].map(i=>{
+    const c=document.createElement('canvas');c.width=Math.max(96,...m.views.map(view=>view[0]));
+    if(i===2){
+      c.className='sample';c.title='Modifier la palette de '+m.name;
+      c.onclick=()=>{
+        $('#pick').value=m.id;
+        edit();
+      };
+    }
+    row.append(c);return c
+  });
+  $('main').append(row);$('#pick').add(new Option(m.name,m.id));draw(m);
+}
+for(const [i,key] of ['#front','#back'].entries())$(key).onclick=()=>{
+  side=i;$('#front').setAttribute('aria-pressed',!i);$('#back').setAttribute('aria-pressed',!!i);sprites.forEach(draw)
+};
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function jump(partial){
+  const q=normalize($('#search').value).replace(/^#/,'');
+  const found=sprites.find(m=>m.id===Number(q)||normalize(m.name)===q)
+    || (partial&&q&&sprites.find(m=>normalize(m.name).startsWith(q)));
+  $('.found')?.classList.remove('found');
+  if(found){
+    found.row.classList.add('found');
+    found.row.scrollIntoView({block:'center'});
+  }
+}
+$('#search').oninput=()=>jump(false);
+$('#search').onkeydown=e=>{if(e.key==='Enter')jump(true)};
+$('#pick').onchange=()=>{
+  edit();
+  selected().row.scrollIntoView({block:'start'});
+};
+$('#undo').onclick=()=>{const m=selected();m.changes={...m.initial};draw(m);edit()};
+$('#exporter').onclick=()=>{$('textarea').hidden=!$('textarea').hidden;if(!$('textarea').hidden)$('textarea').select()};
+output();
+</script></html>
