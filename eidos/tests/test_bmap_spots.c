@@ -35,6 +35,12 @@ static float tile_centre(int t)
     return (float)t * 16.0f + 8.0f;
 }
 
+static int same_camera(const BmapIntro *a, const BmapIntro *b)
+{
+    return a->zoom == b->zoom && a->yaw == b->yaw && a->lift == b->lift &&
+           a->side == b->side && a->tilt == b->tilt && a->aim == b->aim;
+}
+
 static int row_of(const char *id)
 {
     int i;
@@ -101,6 +107,46 @@ int main(void)
             const BmapSpot *gym = bmap_spots_get(bmap_spots_find_trainer(gyms[i], 0, 120, 344));
             BW_REQUIRE("Kanto gym has a fixed view", gym != NULL && gym->mode == BMAP_SPOT_FIXED);
             BW_CHECK_EQ("leader uses the same view", strcmp(found(gyms[i], 1, gym->tx, gym->tz + 1), gym->id), 0);
+        }
+    }
+
+    /* Kanto routes use matrix tiles, even where one map spans several chunks.
+     * Starting at the opposite end or turning around must not move the stage. */
+    {
+        BmapPlaceSpec other;
+        int first = bmap_spots_find(429, 0, tile_centre(48), tile_centre(240));
+        int last = bmap_spots_find(429, 0, tile_centre(47), tile_centre(199));
+        BW_REQUIRE("Route 1 covers both chunks", first >= 0 && first == last);
+        bmap_spots_spec(bmap_spots_get(first), tile_centre(48), tile_centre(240), 0, &sp);
+        bmap_spots_spec(bmap_spots_get(last), tile_centre(47), tile_centre(199), 0x8000, &other);
+        BW_REQUIRE("Route 1 keeps the camera", sp.reach == -1 && sp.px == other.px &&
+                   sp.pz == other.pz && sp.facing == other.facing);
+        BW_REQUIRE("Sevii wild encounter", bmap_spots_find(810, 0, tile_centre(16), tile_centre(146)) >= 0);
+    }
+    /* The mod uses a single stage per zone. The encounter and portrait
+     * columns can differ, but the camera must match across every trigger. */
+    for (i = 0; i < bmap_spots_count(); i++) {
+        const BmapSpot *stage = bmap_spots_get(i);
+        const BmapSpot *first;
+        int j;
+
+        if (stage->zone < 428) {
+            continue;
+        }
+        BW_REQUIRE("fixed mod camera", stage->mode == BMAP_SPOT_FIXED && stage->view == 0 &&
+                   stage->angle >= 0 && stage->angle < 360);
+        if (stage->kind == 'T') {
+            BW_REQUIRE("scripted fight has a fallback", bmap_spots_find_trainer(stage->zone, 0, 8, 8) >= 0);
+        }
+        for (j = 0; j < i; j++) {
+            first = bmap_spots_get(j);
+            if (first->zone == stage->zone) {
+                BW_REQUIRE("same 3D battle camera throughout the zone",
+                           first->sx == stage->sx && first->sz == stage->sz && first->angle == stage->angle &&
+                           first->foe_dz == stage->foe_dz && same_camera(&first->intro, &stage->intro) &&
+                           same_camera(&first->cam, &stage->cam));
+                break;
+            }
         }
     }
 

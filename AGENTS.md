@@ -20,6 +20,12 @@
 - Use FireRed and LeafGreen only as placement references. Exclude Gen III sprites, even when enlarged.
 - Consult the [inventory](scenario/sprites/README.md) and check the result at game scale. Record the artist, source and reuse terms for fan art.
 
+# 3D battle cameras
+
+- Give each zone one fixed camera position and angle for battles in the 3D environment. Use the same framing for wild encounters, trainer battles and scripted fights, regardless of the player's position or facing.
+- Set the view in `eidos/engine/world/battle_spots.tsv` and regenerate the built-in table with `python3 eidos/tools/battle_spots.py inc`.
+- Check the introduction and command view in Eidos. Keep both combatants visible and avoid foreground obstacles and exposed map edges.
+
 # Eidos tests
 
 - Use `./play-test` for automated tests and captures. Use `./play-test --mods "$mods"` for custom mod paths or `./eidosctl start` for a controlled session. Reserve `./play` for interactive play. For direct binary launches, export `EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1` before launch. Only show a window when the user requests it. Include this rule in delegated tasks.
