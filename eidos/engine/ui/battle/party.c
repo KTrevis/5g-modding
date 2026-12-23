@@ -50,6 +50,13 @@ static u8 *pl_row(const PlV *v, int r)
     return s;
 }
 
+/* The high bit of the level byte suppresses the gender symbol for
+ * default Nidoran names (param 0xAD). The name already contains it. */
+static int pl_gender(const u8 *s)
+{
+    return (s[0x16] & 0x80) ? 2 : (s[0x17] & 7);
+}
+
 static int pl_status_badge(const u8 *s)
 {
     int anim = (s[0x17] >> 3) & 15;
@@ -133,7 +140,7 @@ static void pl_summary(EidosUiCtx *c, const PlV *v, int ix, int iy, int iw, int 
             ui_image(c, ix + 8, iy + 6, icon, 1);
         }
         nx = ui_text(c, ix + 38, iy + 6, mon.name, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
-        ui_gender(c, nx + 3, iy + 6, s[0x17] & 7, UI_FONT_LARGE);
+        ui_gender(c, nx + 3, iy + 6, pl_gender(s), UI_FONT_LARGE);
         snprintf(q, sizeof(q), "%s%d", ui_tr("Lv."), level);
         ui_text(c, ix + iw - 8 - ui_text_w(q, UI_FONT_LARGE), iy + 6, q, UI_LIGHT, UI_EDGE,
                 UI_FONT_LARGE, 1);
@@ -436,13 +443,15 @@ static void pl_draw(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, u8
             char name[40];
             int sel;
             const UiImage *icon;
-            int badge;
+            int badge, egg;
 
             if (s == NULL) {
                 ui_party_row(c, px, py, colw, i, NULL, 0, 0, 0, 0, NULL, 0);
                 continue;
             }
-            if ((s[0x16] >> 7) != 0) {
+            /* B_PLIST_MAIN_ReadSummary stores IS_EGG (0x4C) above the status bits. */
+            egg = s[0x17] >> 7;
+            if (egg) {
                 snprintf(name, sizeof(name), "%s", ui_tr("EGG"));
             } else if (!bt_nickname(rdp(s, 0), name, sizeof(name))) {
                 species_name((int)rd16(s, 4), name, sizeof(name));
@@ -451,8 +460,8 @@ static void pl_draw(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, u8
             icon = ui_mon_icon((u16)rd16(s, 4), s[0x15], 0);
             /* what it holds (B_PlistSlot.heldItem, +0x1A): the mark the DS's
              * battle list has on the plate, on the row's icon here */
-            ui_party_row_held((s[0x16] >> 7) != 0 ? 0 : ui_held_kind(rd16(s, 0x1A)));
-            ui_party_row(c, px, py, colw, i, name, s[0x17] & 7, s[0x16] & 0x7F, (int)rd16(s, 0x10),
+            ui_party_row_held(egg ? 0 : ui_held_kind(rd16(s, 0x1A)));
+            ui_party_row(c, px, py, colw, i, name, egg ? 2 : pl_gender(s), s[0x16] & 0x7F, (int)rd16(s, 0x10),
                          (int)rd16(s, 0x12), icon, sel);
             if (swap && gptr_ok(v.host) && i < (int)v.host[0x22] && rd16(s, 0x10) == 0) {
                 ui_cursor_corners(c, px, py, colw, rowh, UI_CYAN);  /* a place it can take */
