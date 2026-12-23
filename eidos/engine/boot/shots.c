@@ -327,10 +327,8 @@ void boot_screenshot(BootRun *run, u64 n)
                                       unsupported);
         }
     }
-#if EIDOS_BOOT_SDL
     const u8 *badge = ui_badge_screen();
     if (badge) memcpy(run->top, badge, 256*192*4);
-#endif
     snprintf(path, sizeof(path), "%s/eidos_boot_frame%llu.png", g_boot_shot_dir,
              (unsigned long long)n);
     if (boot_write_screens_png(path, run->top, run->bottom) == 0) {

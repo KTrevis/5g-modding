@@ -361,7 +361,6 @@ void boot_frame(void *user)
     if (!audio_device) {
         boot_audio_silent(boot_audio_frames(run), speed);
     }
-#if EIDOS_BOOT_SDL && EIDOS_BOOT
     {
         extern int eidos_ui_field_zone(void);
         int field = eidos_ui_field_zone() >= 0 &&
@@ -370,7 +369,6 @@ void boot_frame(void *user)
                           (!run->plat || eidos_platform_fast_forward(run->plat) == 1) &&
                           !(bw_io_read32(G2D_HW_DISPCAPCNT) & 0x80000000u));
     }
-#endif
     eidos_prof_frame(eidos_frame_count(&run->loop));
     g_game_since = eidos_prof_begin();  /* the game's own threads run from here */
 }
