@@ -329,7 +329,8 @@ regional map data is unavailable.
 Call `Mod.Game.SetTileBlocked(x, z, true)` on the idle field to add a solid
 grid cell in this zone. Use `false` to remove only this mod's barrier.
 Native walls and other mods' barriers remain. The overlay affects movement
-and sight at all heights. It changes no graphics. The operation returns
+and sight at all heights. It also blocks a native door transition into the
+cell in front of the player. A tile interaction there still works with A. It changes no graphics. The operation returns
 `true` on success or `false` with `"busy"` or `"full"` (256 entries shared).
 Repeat calls are idempotent. Save the puzzle state and reapply on the first
 idle frame after a warp, save load or mod reload. A walking zone boundary
