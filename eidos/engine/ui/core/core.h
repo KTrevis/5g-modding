@@ -144,7 +144,6 @@ extern int g_ui_before_k;
 extern const void *g_ui_shown;
 extern int g_ui_fade_w, g_ui_fade_h, g_ui_fade_left;
 extern u32 g_ui_scene_frames;
-extern u32 g_ui_intent_left;
 u32 ui_game_darkness(void);
 extern int g_ui_leaving;
 extern u32 g_ui_leave_frame;
