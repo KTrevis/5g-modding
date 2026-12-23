@@ -10,6 +10,7 @@
 #include "avatar.h"
 #include "avatar_int.h"
 #include "port.h"
+#include "plat_thread.h"
 #include "mp.h"                     /* a session's players see the look */
 
 /* engine/platform/settings.h */
@@ -423,7 +424,7 @@ static int recolor_masked(const u8 *idx, int w, int h, const u16 *pal, int c0_cl
  *     colours, the front palette in row 4, 5): its own smaller drawing
  *     (avatar_mask_card).  A BG of the card (the two-screen layout); the
  *     one-screen layout's card and save screen draw it themselves
- *     (engine/ui/recipe_menus.c), through avatar_recolor_tile8 too.
+ *     (engine/ui/menus/), through avatar_recolor_tile8 too.
  * Each is read from the cartridge once and its mask made from it.  A tile
  * of an OBJ or a BG that draws one is an 8 x 8 window of it, maybe
  * flipped: avatar_recolor_tile finds the window by the tile's own pixels
@@ -788,29 +789,22 @@ u32 avatar_card_generation(void)
     return g_card_gen;
 }
 
-/* The composers run the screens on several threads at once: the pictures,
- * their colours and the tile cache are shared, so one lookup at a time. */
-#if defined(__wasm__)
-/* The single-threaded wasm target lowers __sync_lock_test_and_set to a
- * load followed by a store. The host actually runs the two screen tasks
- * concurrently, so a waiter could overwrite an unlock and spin forever. */
-#include "wasm_host.h"
-static void lock_2d(void) { bw_host_avatar_lock(); }
-static void unlock_2d(void) { bw_host_avatar_unlock(); }
-#else
-static volatile int g_2d_lock;
-
+/* The composers run the screens on several threads at once: the palettes
+ * read at the first use, the look, the pictures, their colours and the tile
+ * cache are shared, so one lookup at a time.  bw_shared_lock, which a thread
+ * may take again: a spin lock made here with the compiler's own atomics is
+ * no lock in the wasm32 build (that module is compiled without threads, so
+ * they are a plain load and store).  Two threads could then both find it
+ * taken after the last had given it back, and wait for good. */
 static void lock_2d(void)
 {
-    while (__sync_lock_test_and_set(&g_2d_lock, 1)) {
-    }
+    bw_shared_lock();
 }
 
 static void unlock_2d(void)
 {
-    __sync_lock_release(&g_2d_lock);
+    bw_shared_unlock();
 }
-#endif
 
 /* The window of picture p that holds these 64 pixels (any of the four
  * flips), its colours in rgb: 1, or 0 when no window has them or two
@@ -937,7 +931,7 @@ static int recolor_px(const u16 pal[16], const u8 px[64], u32 kinds, int first, 
     return ok;
 }
 
-int avatar_recolor_tile(const u16 pal[16], const u8 tile[32], u8 rgb[64 * 3])
+static int recolor_tile(const u16 pal[16], const u8 tile[32], u8 rgb[64 * 3])
 {
     u8 px[64];
     int i, set, first = -1;
@@ -963,7 +957,6 @@ int avatar_recolor_tile(const u16 pal[16], const u8 tile[32], u8 rgb[64 * 3])
         return 0;
     }
     version = look_now_version(&own);   /* the Hall of Fame's and the intro's: the player's own */
-    lock_2d();
     {
         /* the OBJ's palette entry 0 says which picture it was loaded with */
         int body = set == AVATAR_SET_HEROINE_FRONT, k;
@@ -976,19 +969,31 @@ int avatar_recolor_tile(const u16 pal[16], const u8 tile[32], u8 rgb[64 * 3])
             }
         }
     }
-    i = recolor_px(pal, px, 1u << PK_FRONT | 1u << PK_INTRO, first, &own, version, rgb);
+    return recolor_px(pal, px, 1u << PK_FRONT | 1u << PK_INTRO, first, &own, version, rgb);
+}
+
+int avatar_recolor_tile(const u16 pal[16], const u8 tile[32], u8 rgb[64 * 3])
+{
+    int ok;
+
+    lock_2d();
+    ok = recolor_tile(pal, tile, rgb);
     unlock_2d();
-    return i;
+    return ok;
 }
 
 int avatar_palette_is_player(const u16 pal[16])
 {
-    int set;
+    int set = -1;
 
-    if (pal == NULL || avatar_init() != 0) {
+    if (pal == NULL) {
         return 0;
     }
-    set = set_of(pal);
+    lock_2d();
+    if (avatar_init() == 0) {
+        set = set_of(pal);
+    }
+    unlock_2d();
     return set == AVATAR_SET_HERO_FRONT || set == AVATAR_SET_HEROINE_FRONT;
 }
 
@@ -1001,13 +1006,13 @@ int avatar_recolor_tile8(const u16 pal[16], const u8 px[64], u8 rgb[64 * 3])
     if (g_card_whose == 2) {
         return 0;                       /* a card whose look is not known */
     }
+    lock_2d();
     if (g_card_whose == 1) {
         look = g_card_look;
         version = avatar_version();
     } else {
         version = look_now_version(&look);
     }
-    lock_2d();
     ok = recolor_px(pal, px, 1u << PK_CARD, PK_CARD, &look, version, rgb);
     unlock_2d();
     return ok;

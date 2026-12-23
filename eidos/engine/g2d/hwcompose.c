@@ -129,6 +129,7 @@
 #include "dsmem.h"
 #include "g2d.h"
 #include "g2d_gpu.h"
+#include "plat_thread.h"
 #include "prof.h"
 
 #define SCREEN_W   G2D_SCREEN_WIDTH
@@ -315,7 +316,7 @@ static u32 reg32(const Engine *e, u32 off)
  */
 #define POOL_SETS 5
 static struct BufSet {
-    volatile int busy;
+    int busy;                   /* buf_set_take, buf_set_give */
     u8 *bgv, *objv, *obj_index, *obj_prio, *obj_src, *obj_semi, *objwin;
 } g_pool[POOL_SETS];
 
@@ -324,12 +325,33 @@ static struct BufSet {
  * off read the same VRAM): set by render_scaled_impl around them. */
 static const struct BufSet *g_shared_main;
 
+/* A set's flag, taken (1) when it was free, and given back.  Under
+ * bw_shared_lock: the compiler's atomics are a plain load and store in the
+ * wasm32 build, where two threads could take the same set. */
+static int buf_set_take(struct BufSet *b)
+{
+    int got;
+
+    bw_shared_lock();
+    got = !b->busy;
+    b->busy = 1;
+    bw_shared_unlock();
+    return got;
+}
+
+static void buf_set_give(struct BufSet *b)
+{
+    bw_shared_lock();
+    b->busy = 0;
+    bw_shared_unlock();
+}
+
 static struct BufSet *pool_take(void)
 {
     u32 i;
 
     for (i = 0; i < POOL_SETS; i++) {
-        if (__sync_lock_test_and_set(&g_pool[i].busy, 1) == 0) {
+        if (buf_set_take(&g_pool[i])) {
             struct BufSet *b = &g_pool[i];
 
             if (b->bgv == NULL) {
@@ -346,7 +368,7 @@ static struct BufSet *pool_take(void)
                     free(b->bgv); free(b->objv); free(b->obj_index); free(b->obj_prio);
                     free(b->obj_src); free(b->obj_semi); free(b->objwin);
                     b->bgv = NULL;
-                    __sync_lock_release(&b->busy);
+                    buf_set_give(b);
                     return NULL;
                 }
             }
@@ -361,7 +383,7 @@ static void engine_free(Engine *e)
     u32 i;
 
     if (e->bufs != NULL) {
-        __sync_lock_release(&e->bufs->busy);
+        buf_set_give(e->bufs);
         e->bufs = NULL;
     } else {
         free(e->bgv);
@@ -1763,6 +1785,13 @@ int g2d_gpu_cpu_skipped(int slot)
     return (slot == 0 || slot == 1) && g_gpu_skipped[slot];
 }
 
+void g2d_gpu_unread(int slot, int on)
+{
+    if (slot == 0 || slot == 1) {
+        g_gpu_frames[slot].unread = on != 0;
+    }
+}
+
 void g2d_gpu_export(int on)
 {
     g_gpu_export = on;
@@ -2019,6 +2048,45 @@ static volatile u32 g_hide_main_bgs;
 void g2d_hw_hide_main_bgs(u32 mask)
 {
     g_hide_main_bgs = mask & 0x1Fu;     /* BG0..BG3 and the OBJs */
+}
+
+int g2d_hw_main_bg_one_screen(u32 bg)
+{
+    G2dHwState hw;
+    u32 dispcnt, map, chr, tile_size, col, row, k;
+    u16 cnt;
+
+    g2d_hw_state_from_dsmem(&hw);
+    if (bg > 3u || hw.io == NULL) {
+        return 0;
+    }
+    dispcnt = bw_rd32(hw.io + REG_DISPCNT);
+    cnt = bw_rd16(hw.io + REG_BG0CNT + bg * 2u);
+    if ((cnt & 0x4000u) == 0u) {
+        return 0;                       /* (256 wide: it repeats past the sides, as the hardware wraps it) */
+    }
+    map = ((u32)(cnt >> 8) & 0x1Fu) * 0x800u + ((dispcnt >> 27) & 7u) * 0x10000u + 0x800u;    /* the right half */
+    chr = ((u32)(cnt >> 2) & 0xFu) * 0x4000u + ((dispcnt >> 24) & 7u) * 0x10000u;
+    tile_size = (cnt & 0x80u) != 0u ? 64u : 32u;
+    for (col = 0; col < 32u; col++) {
+        for (row = 0; row < 24u; row++) {
+            const u32 at = map + (row * 32u + col) * 2u;
+            const u8 *page = at / G2D_HW_PAGE_SIZE < G2D_HW_BG_PAGES ? hw.bg_page[0][at / G2D_HW_PAGE_SIZE] : NULL;
+            const u32 entry = page != NULL ? bw_rd16(page + at % G2D_HW_PAGE_SIZE) : 0u;
+            const u32 tile = chr + (entry & 0x3FFu) * tile_size;
+            const u8 *t = tile / G2D_HW_PAGE_SIZE < G2D_HW_BG_PAGES ? hw.bg_page[0][tile / G2D_HW_PAGE_SIZE] : NULL;
+
+            for (k = 0; t != NULL && k < tile_size && t[tile % G2D_HW_PAGE_SIZE + k] == 0u; k++) {
+            }
+            if (t != NULL && k < tile_size) {
+                break;                  /* (something is drawn in this column) */
+            }
+        }
+        if (row == 24u) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static u32 shown_dispcnt(const Engine *e, u32 dispcnt)
@@ -2556,7 +2624,7 @@ static int render_scaled_impl(const G2dHwState *hw, u32 scale, int adaptive,
             g2d_par_run(jobs.behind != NULL ? 3u : 2u, engine_task, &jobs);
             g_shared_main = NULL;
             if (sh != NULL) {
-                __sync_lock_release(&sh->busy);
+                buf_set_give(sh);
             }
         }
         if (jobs.main_rc != 0 || jobs.sub_rc != 0) {

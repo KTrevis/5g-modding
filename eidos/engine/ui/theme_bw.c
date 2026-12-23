@@ -272,6 +272,15 @@ void rx_dex_stats(int seen, int own, int part, int whole)
     g_dex_whole = whole;
 }
 
+int rx_dex_screen(EidosUiCtx *c, int screen, EidosUiRect *r)
+{
+    RxDex g;
+
+    rx_dex_geom(c, 256, &g);
+    *r = screen == 1 ? g.s1 : g.s2;
+    return 1;
+}
+
 void rx_dex_geom(const EidosUiCtx *c, int open, RxDex *g)
 {
     int W = c->canvas->w, H = c->canvas->h - ui_bar_h(c);
@@ -745,7 +754,12 @@ void rx_plate(EidosUiCtx *c, int x, int y, int w, const char *name, int gender, 
 
     /* the name line */
     nx = rx_otext(c, c0 + 2, y + 1, name, RX_TEXT, RX_PLATE_OL, UI_FONT_LARGE);
-    ui_gender(c, nx + 3, y + 1, gender, UI_FONT_LARGE);
+    /* (the sign stands on the battle's picture, so its colour is not picked by what is under it: a grain of a
+     * sandstorm passing there turned it white for a moment) */
+    if (gender == 0 || gender == 1) {
+        ui_text(c, nx + 3, y + 1, gender == 0 ? "\xE2\x99\x82" : "\xE2\x99\x80", R(gender == 0 ? UI_MALE : UI_FEMALE),
+                (s32)R(0x313131u), UI_FONT_LARGE, 1);
+    }
     if (ui_plate_caught()) {
         /* already caught: the party's ball, after the gender sign */
         rx_ball(c, nx + 3 + (gender == 0 || gender == 1 ? 10 : 0) + 7, y + 7, 1);

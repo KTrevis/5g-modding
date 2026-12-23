@@ -837,7 +837,7 @@ static int invoke(lua_State *L)
     return 1;
 }
 
-static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
+static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload, const char *ns)
 {
     int result = 0;
     size_t size = e ? (size_t)e->size : sizeof(BwScriptCommand);
@@ -846,6 +846,10 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
     for (u32 j = 0; j < BW_MOD_LOADER_MAX; j++) {
         BwLuaBindings *b = bw_lua_bindings(j);
         if (!b) continue;
+        if (ns) {
+            BwModLua mod;
+            if (!bw_mod_loader_lua(j, &mod) || !mod.ns || strcmp(ns, mod.ns)) continue;
+        }
         if (payload && b->quest_blocked && vm == -1 && key == BW_EVENT_SAVE_BEGIN) {
             BwLuaRequest request = {0};
             bw_lua_service(j, LUA_SAVE_FAILED, &request, NULL);
@@ -909,6 +913,11 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload)
 
 int bw_lua_event(u32 kind, BwEvent *event)
 {
+    return bw_lua_event_for(kind, event, NULL);
+}
+
+int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns)
+{
     if (kind == LUA_TILE_INTERACT) {
         if (event && event->size != sizeof(BwPlayerStep)) return 0;
         /* Share the quest interaction hook and its first-consumer semantics.
@@ -916,11 +925,11 @@ int bw_lua_event(u32 kind, BwEvent *event)
         LuaEvent tile = events[BW_EVENT_PLAYER_STEP];
         tile.name = "tile interaction";
         tile.refusable = 1;
-        return dispatch(-1, LUA_NPC_INTERACT, &tile, event);
+        return dispatch(-1, LUA_NPC_INTERACT, &tile, event, NULL);
     }
     if (kind == LUA_NPC_HIDE || kind == LUA_NPC_INTERACT) {
         if (event && event->size != sizeof(BwNpcTalk)) return 0;
-        return dispatch(-1, kind, &events[BW_EVENT_NPC_TALK], event);
+        return dispatch(-1, kind, &events[BW_EVENT_NPC_TALK], event, NULL);
     }
     if (kind >= COUNT(events) || !events[kind].name ||
         (event && event->size != (u32)events[kind].size)) return 0;
@@ -929,20 +938,20 @@ int bw_lua_event(u32 kind, BwEvent *event)
         for (u32 j = 0; j < BW_MOD_LOADER_MAX; j++) {
             BwLuaBindings *b = bw_lua_bindings(j);
             if (!b || (!b->actors && !b->watch_zones)) continue;
-            if (!event) return 1 + dispatch(-1, kind, &events[kind], NULL);
+            if (!event) return 1 + dispatch(-1, kind, &events[kind], NULL, NULL);
             b->reset_zone = 1;
             if (!b->actors) continue;
             BwLuaRequest request = {0};
             bw_lua_service(j, LUA_ACTORS_CLEAR, &request, NULL);
         }
     }
-    return dispatch(-1, kind, &events[kind], event);
+    return dispatch(-1, kind, &events[kind], event, ns);
 }
 
 int bw_lua_script(u32 vm, BwScriptCommand *cmd)
 {
     if (vm > 1 || !cmd || cmd->nargs > BW_SCRIPT_ARGS_MAX) return 0;
-    return dispatch((int)vm, cmd->opcode, NULL, cmd);
+    return dispatch((int)vm, cmd->opcode, NULL, cmd, NULL);
 }
 
 const char *bw_lua_event_name(u32 kind)

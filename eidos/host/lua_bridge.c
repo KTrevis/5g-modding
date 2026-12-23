@@ -163,7 +163,7 @@ void ui_image(EidosUiCtx *c, int x, int y, const UiImage *image, int k)
 
 #include "lua/game.h"
 
-u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr)
+u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr, u32 ns)
 {
     (void)e;
     if (!addr) return bw_lua_event(kind, NULL);
@@ -172,7 +172,10 @@ u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr)
 #ifdef EIDOS_DEV_CLI
     if (kind < LUA_NPC_HIDE) dev_event(kind);
 #endif
-    return bw_lua_event(kind, event);
+    /* Lua callbacks may grow the module memory. Copy its string first. */
+    char target[sizeof mods[0].ns];
+    if (ns) snprintf(target, sizeof target, "%s", module_string(ns));
+    return bw_lua_event_for(kind, event, ns ? target : NULL);
 }
 
 u32 w2c_eidos_lua_script(struct w2c_eidos *e, u32 vm, u32 addr)
