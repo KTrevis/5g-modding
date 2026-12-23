@@ -106,6 +106,8 @@ pub struct Npc {
     pub at: [usize; 2],
     pub sprite: u16,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub dir: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sheet: Option<String>,
     #[serde(default)]
     pub elevation: f32,
@@ -267,11 +269,14 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
     out.extend([0, p.npcs.len().try_into()?, p.warps.len().try_into()?, 0]);
     for (i, n) in p.npcs.iter().enumerate() {
         let [x, z] = n.at;
-        // Stationary, facing south, no script or story flag.
+        // Stationary, default facing south, no script or story flag.
         let mut record = [0u16; 18];
         record[0] = i as u16;
         record[1] = n.sprite;
-        record[6] = 1;
+        record[6] = n.dir.unwrap_or(1);
+        if record[6] > 3 {
+            return Err(format!("Invalid NPC direction in zone {}", p.zone).into());
+        }
         record[14] = (origin_x + x) as u16;
         record[15] = (origin_z + z) as u16;
         // Field objects placed on furniture use signed 16.16 tile heights.
@@ -781,12 +786,28 @@ mod tests {
     }
 
     #[test]
+    fn school_pupils_face_north_and_teacher_defaults_to_south() {
+        let mut school: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/viridian-school.json"
+        )).unwrap();
+        school.expand_room().unwrap();
+        let bytes = encode(&school, [0, 0]).unwrap();
+        for (i, dir) in [1u16, 0, 0].into_iter().enumerate() {
+            let at = 8 + 36 * i + 12;
+            assert_eq!(&bytes[at..at + 2], &dir.to_le_bytes());
+        }
+        school.npcs[1].dir = Some(4);
+        assert!(encode(&school, [0, 0]).is_err());
+    }
+
+    #[test]
     fn raised_field_objects_require_support_and_keep_their_height() {
         let mut plans = pallet_plans();
         let lab = plans.get_mut(&433).unwrap();
         let index = lab.npcs.len();
         lab.npcs.push(Npc {
             sprite: 200,
+            dir: None,
             at: [5, 2],
             elevation: 1.,
             sheet: None,

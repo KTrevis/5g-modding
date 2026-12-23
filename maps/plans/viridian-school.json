@@ -19,8 +19,8 @@
   ],
   "npcs": [
     {"sprite": 73, "at": [7, 4]},
-    {"sprite": 35, "at": [6, 8]},
-    {"sprite": 48, "at": [12, 7]}
+    {"sprite": 16, "dir": 0, "at": [6, 8]},
+    {"sprite": 12, "dir": 0, "at": [10, 8]}
   ],
   "props": [
     {"model": 32769, "at": [7.5, 12.5], "bounds": [6, 12, 3, 1], "passable": true},

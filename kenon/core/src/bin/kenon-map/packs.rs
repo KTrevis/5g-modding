@@ -384,7 +384,7 @@ impl Buildings {
             313 => Some((310, [-4, 2, 15])),
             314 => Some((311, [10, 3, 20])),
             315 => Some((94, [2, -1, 11])),
-            316 => Some((94, [10, -1, 20])),
+            316 => Some((94, [10, -1, 16])),
             317 => Some((94, [10, -2, 13])),
             318 => Some((16, [0, 0, 15])),
             _ => None,
@@ -1341,6 +1341,7 @@ mod tests {
         town.npcs.push(super::super::events::Npc {
             at: [3, 5],
             sprite: 107,
+            dir: None,
             sheet: None,
             elevation: 0.0,
         });
