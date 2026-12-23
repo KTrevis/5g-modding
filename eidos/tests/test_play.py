@@ -72,6 +72,8 @@ class PlayTest(unittest.TestCase):
         if success:
             self.assertIn("--frames\n10\n", marker.read_text())
 
+        return result.stderr
+
     def test_background_launch(self):
         self.game.write_text(self.game.read_text() +
                              'echo "${EIDOS_WINDOW_HIDDEN-unset} ${SDL_MAC_BACKGROUND_APP-unset}" > visibility\n')
@@ -119,10 +121,30 @@ if __name__ == "__main__":
     game = Path(sys.argv[sys.argv.index("--build-dir") + 1]) / "host/eidos"
     game.parent.mkdir()
     shutil.copy2("game stub", game)
+    print("+ cmake --build module --target eidos_boot")
+    print("[1/1] Re-running CMake...")
+    print("[1/4] Building C object CMakeFiles/boot.dir/main.c.o")
+    print("[4/4] Linking C executable eidos_boot.wasm")
+    print("+ python tools/wasm_weakcheck.py")
+    print("+ cmake -S host -B build")
+    print("+ cmake --build host --parallel 8")
+    print("[  1%] wasm-opt --fpcast-emu -O2")
+    print("[  2%] wasm2c")
+    print("[ 55%] Building C object CMakeFiles/eidos.dir/game_31.c.o")
+    print("[100%] Linking C executable eidos")
     print("build output")
 """)
         self.env["DATA"] = "data path"
-        self.launch()
+        status = self.launch()
+        self.assertIn("1/2 module  25%", status)
+        self.assertIn("2/2 host  55%", status)
+        self.assertIn("2/2 host 100%", status)
+        for detail in ("Resolving mod dependencies", "Preparing Lua scripts", "Compiling 1/4  main.c",
+                       "Linking 4/4  eidos_boot.wasm", "Checking WebAssembly symbols",
+                       "Configuring Eidos host", "Optimizing WebAssembly", "Converting WebAssembly to C",
+                       "Compiling game_31.c", "Linking eidos", "Preparing game profile", "Launching Eidos"):
+            self.assertIn(detail, status)
+        self.assertNotIn("Building C object", status)
         self.assertIn("build output", (self.build / "build.log").read_text())
 
     def stage(self, name, target, output, source, depends):
@@ -153,11 +175,13 @@ add_custom_target({target} DEPENDS built.stamp)
         # macOS Make compares file timestamps with one-second precision.
         time.sleep(1.05)
         (self.lua / "objects.lua").write_text("return 2\n")
-        self.launch()
+        status = self.launch()
+        self.assertIn("1/2 module 100%", status)
+        self.assertIn("2/2 host 100%", status)
         self.assertEqual(module.stat().st_mtime_ns, mtimes[0])
         self.assertGreater(game.stat().st_mtime_ns, mtimes[1])
         self.game.unlink()
-        self.launch(success=False)
+        self.assertNotIn("1/2 module 100%", self.launch(success=False))
 
 
 if __name__ == "__main__":
