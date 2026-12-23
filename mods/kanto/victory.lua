@@ -143,13 +143,13 @@ trainer(1,751,13,16,3,2,woman,"Lina",team(44,53,38),
     "Hear those claws on the stone? We're ready.", "Persian heard you before I did.")
 trainer(2,751,17,7,2,4,man,"Roy",team(42,2,8,5,6),
     "My first partner brought three friends.", "We grew up on the same little road.")
-trainer(3,752,11,18,2,2,belt,"Bo",team(43,67,66,67),
+trainer(3,752,11,18,1,3,belt,"Bo",team(43,67,66,67),
     "I train by moving rocks. How do you train?", "Try pushing south along the groove.")
 trainer(4,752,6,11,3,3,nerd,"Pip",team(41,96,97,64,64),
     "Watch the pendulum swing!", "I nearly fell asleep myself.")
 trainer(5,752,13,5,2,3,man,"Len",team(44,53,55),
     "My partners disagree about water.", "They agree on a good battle.")
-trainer(6,752,27,9,2,1,nerd,"Hugo",team(40,5,131,108),
+trainer(6,752,27,9,2,2,nerd,"Hugo",team(40,5,131,108),
     "My thermometer just melted!", "Follow the heat around the east rim.")
 trainer(7,752,23,23,3,3,nerd,"Dex",team(48,122),
     "One more invisible wall for you!", "That was my last trick. Good luck out there.")

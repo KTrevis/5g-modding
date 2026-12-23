@@ -87,3 +87,9 @@ The script restores the previous track before the battle starts.
 ## Soin de l’équipe
 
 La séquence 2110 (`PARTY_RESTORED`) utilise le fichier fourni `pokemon-restored.mp3` de 115 à 540 ms en mono PCM16 à 32 768 Hz, avec un gain de 3. Aucun des 726 effets de Pokémon Noir rendus avec l’outil audio du dépôt ne reproduisait les trois montées du MP3. La séquence joue une seule note sur l’instrument de Bourg Palette, sans boucle.
+
+## Repérage à Kanto
+
+Le [script de rencontre](../../mods/kanto/encounter_music.lua) vérifie que la carte appartient à Kanto avant de changer la musique. Il utilise les variantes de Kanto pour les dresseuses (HGSS 1113), les dresseurs (1114) et les personnages suspects (1115). Les sbires utilisent le thème Rocket commun aux deux régions (1112). Les variantes de Johto (1107 à 1109) restent disponibles dans le catalogue.
+
+Les quatre séquences sont ajoutées aux positions 2153 à 2156 et utilisent la banque 700 du laboratoire. Les séquences natives de Noir conservent leurs identifiants et leurs données. Le [test Lua](../../mods/kanto/tests/encounter_music.lua) vérifie les associations et la limite régionale.

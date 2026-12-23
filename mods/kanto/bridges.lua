@@ -49,7 +49,7 @@ trainer(12,3,camper,"Glen", 15,97, 2,3, team(29,32,33),
     "Mind the spikes when you walk past my tent!", "The little one chewed through my sleeping bag.")
 trainer(12,4,rocker,"Lars", 13,87, 2,5, team(29,100,101),
     "Can you hear my amp from the other pier?", "One spark and the whole thing went quiet.")
-trainer(12,5,fisher,"Neil", 15,43, 2,1, team(27,118),
+trainer(12,5,fisher,"Neil", 15,43, 1,3, team(27,118),
     "One cast. One catch. One battle?", "A single fish kept me busy all day!")
 trainer(12,6,fisher,"Finn", 7,48, 3,4, team(21,60,90,118,116),
     "I try a different bait on each hook.", "Horsea went for the bit of red ribbon.")

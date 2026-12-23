@@ -91,7 +91,8 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or 1018))
+            local theme = ({Luis = 2154, Diana = 2153})[name]
+            assert(music == (class == 103 and 1087 or theme or 1018))
             if name == "Grunt" then assert(class == 39) end
             assert(not battle)
             local key = class == 103 and "Rival" or name

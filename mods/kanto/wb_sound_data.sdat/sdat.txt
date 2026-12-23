@@ -212,3 +212,9 @@ seq HG_1071 = hgss/1071.sseq bank=HG_B731 volume=70 cpr=30 ppr=64 player=0
 wavarc HG_W734 = hgss/734.swar
 bank HG_B734 = hgss/734.sbnk wavarc=OAKS_LAB_WAV,HG_W734
 seq HG_1074 = hgss/1074.sseq bank=HG_B734 volume=93 cpr=30 ppr=64 player=0
+
+# 2153–2156. HeartGold Kanto encounters and the shared Team Rocket theme.
+seq HG_1113 = hgss/1113.sseq bank=OAKS_LAB_BANK volume=97 cpr=30 ppr=64 player=0
+seq HG_1114 = hgss/1114.sseq bank=OAKS_LAB_BANK volume=89 cpr=30 ppr=64 player=0
+seq HG_1115 = hgss/1115.sseq bank=OAKS_LAB_BANK volume=86 cpr=30 ppr=64 player=0
+seq HG_1112 = hgss/1112.sseq bank=OAKS_LAB_BANK volume=71 cpr=30 ppr=64 player=0

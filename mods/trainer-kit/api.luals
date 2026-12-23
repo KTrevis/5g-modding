@@ -37,6 +37,7 @@
 ---@field onVictory? fun(rematch:boolean) After every win.
 
 ---@class TrainerKitOptions
+---@field onSight? fun(sprite:integer?, class?:integer):function? Start an automatic encounter and optionally return its cleanup.
 ---@field onTalk? fun(npc:EidosQuestNPC, callback:function, when?:function) Bind native interactions.
 ---@field place? fun(spec:table):function? Campaign actor placement with facing and talk.
 ---@field classes? table<integer,integer[]> Native AI and prize coefficient by trainer class.
@@ -48,7 +49,7 @@
 
 ---@class TrainerKit
 ---@field place fun(spec:TrainerPlacement):function? Place a trainer and register manual and automatic challenges.
----@field watch fun(map:EidosQuestMap, id:string, x:integer, z:integer, dir:integer, sight:integer, challenge:fun(actor:EidosNPC), retired?:fun():boolean, stationary?:boolean)
+---@field watch fun(map:EidosQuestMap, id:string, x:integer, z:integer, dir:integer, sight:integer, challenge:fun(actor:EidosNPC), retired?:fun():boolean, stationary?:boolean, sprite?:integer)
 ---@field fight fun(npc:EidosQuestNPC, name:string, class:integer, party:integer[][], spec?:TrainerProfile):boolean, boolean? Returns victory and whether a defeat line played.
 
 ---@alias BuildTrainerKit fun(config:TrainerKitOptions):TrainerKit

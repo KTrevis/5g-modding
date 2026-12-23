@@ -57,15 +57,15 @@ trainer(2, gentleman, "Cyril", 37,20, 0,4, {poliwag,poliwag,{61,22,11,55,95,3}},
     "Which way do the spirals turn? Take a good look!", "You spotted the one that turns the other way.")
 trainer(3, researcher, "Emil", 73,15, 0,4, {grimer,{89,22,1,124,1,50},grimer},
     "I took three samples from a drain. All three wriggled away!", "I think we owe the city a new drain.")
-trainer(4, girl, "Iris", 61,10, 2,2, {{29,23,38,40,24,10},{30,23,38,40,24,10}},
+trainer(4, girl, "Iris", 61,10, 2,3, {{29,23,38,40,24,10},{30,23,38,40,24,10}},
     "These two can hear footsteps over the ridge.", "They heard you coming before I did!")
 trainer(5, researcher, "Otis", 61,11, 3,3, {{109,26,26,123,33,108}},
     "Which way is the wind blowing? This matters!", "Keep Koffing out of the tunnel. Lesson learned.")
 trainer(6, girl, "Nell", 61,12, 2,3, {meowth,meowth,meowth},
     "Three hungry mouths and only one tin of food!", "Maybe I can buy a few more tins in Celadon.")
-trainer(7, girl, "Faye", 61,13, 3,2, {{16,19,51,16,98,28},{19,19,50,98,44,39},{32,19,38,40,24,64},{52,19,53,44,6,103},{25,19,9,84,86,98}},
+trainer(7, girl, "Faye", 61,13, 3,3, {{16,19,51,16,98,28},{19,19,50,98,44,39},{32,19,38,40,24,64},{52,19,53,44,6,103},{25,19,9,84,86,98}},
     "My friends each picked a partner for me. Ready to meet them?", "Five partners, five different ways to make me smile.")
-trainer(8, gentleman, "Roy", 81,20, 1,2, {{58,24,22,52,44,46},{37,24,18,52,98,39}},
+trainer(8, gentleman, "Roy", 81,20, 1,3, {{58,24,22,52,44,46},{37,24,18,52,98,39}},
     "Two warm tails are all I need to camp out here.", "We keep well away from the dry grass.")
 trainer(9, girl, "Lily", 86,16, 2,4, {clefairy,clefairy},
     "My Clefairy found each other under a full moon.", "Take the path above the fence for the tunnel.")
