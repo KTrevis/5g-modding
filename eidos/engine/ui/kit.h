@@ -360,7 +360,6 @@ void ui_townmap_hover(int x, int y);
 const UiImage *ui_region_map(void);
 const char *ui_region_label(int fly);
 
-const char *ui_tracker_label(void);
 int  ui_tracker_available(void);
 void ui_tracker_open(void);
 int  ui_tracker_run(EidosUiCtx *c, const struct EidosUiFrame *in, int cw, int ch, int top);
