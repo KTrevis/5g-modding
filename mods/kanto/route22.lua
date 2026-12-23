@@ -45,16 +45,26 @@ local function challenge(actor)
     state[late and "beatRoute22Final" or "beatRoute22Early"] = true
     Q.say(name .. (late and ": You got me. But there's one race I can still win. See you at the League!"
         or ": Guess my team needs a little work. I'm taking the forest road to Pewter!"))
-    if p.x == 25 then
-        if late then Q.walk(actor, {M.left(8)})
-        else
-            -- Pass the player, then go around the south end of the trees.
-            local lane = p.z == 176 and 177 or 176
-            Q.walk(actor, {lane == 177 and M.down(1) or M.up(1), M.right(2),
-                M.down(182 - lane), M.right(3), M.up(5), M.right(2)})
-        end
+    local pos = actor:Inspect()
+    if not pos then return end
+    local steps = {}
+    -- A direct conversation can start before Blue approaches the player.
+    if pos.z == p.z and (late and p.x < pos.x or not late and p.x > pos.x) then
+        steps[1] = pos.z == 176 and M.down(1) or M.up(1)
     end
-    actor:Despawn()
+    if late then
+        steps[#steps + 1] = M.left(pos.x - math.max(11, p.x - 12))
+    else
+        local lane = steps[1] and (pos.z == 176 and 177 or 176) or pos.z
+        steps[#steps + 1] = M.right(26 - pos.x)
+        -- Round the trees, then continue onto the road into Viridian.
+        steps[#steps + 1] = M.down(182 - lane)
+        steps[#steps + 1] = M.right(3)
+        steps[#steps + 1] = M.up(5)
+        steps[#steps + 1] = M.right(8)
+    end
+    -- The west fence limits the walk when a direct talk starts near the gate.
+    actors.leave(actor, steps, late and p.x < 23 and "fade" or nil)
 end
 
 actors.place {id = "route22-rival", zone = 748, x = 19, z = 176, sprite = 202, dir = 3,

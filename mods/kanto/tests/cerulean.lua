@@ -30,14 +30,19 @@ local function spawn(spec)
         for _, step in ipairs(steps) do
             self.x, self.z = self.x + step[1], self.z + step[2]
             assert(self.x ~= pos.x or self.z ~= pos.z)
-            assert(self.x >= 167 and self.x <= 169)
+            if spec.id == "cerulean-rival" then assert(self.x >= 167 and self.x <= 169) end
         end
+        self.state = "done"
         return true
     end
     function actor:Face(dir) self.dir = dir return true end
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
-    function actor:Despawn() actors[spec.id] = nil return true end
+    function actor:Despawn()
+        assert(self.z == (spec.id == "cerulean-thief" and 79 or 76))
+        actors[spec.id] = nil
+        return true
+    end
     return actor
 end
 local teams = {

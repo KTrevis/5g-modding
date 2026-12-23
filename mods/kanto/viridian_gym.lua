@@ -81,7 +81,10 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
         if state.gotTM27 then
             Q.say("Giovanni: After a defeat like that, how could I face my men? Team Rocket is disbanded for good.")
             Q.say("Giovanni: From now on, I'll devote my life to studying Pokémon. Perhaps we'll meet again. Farewell!")
-            if actor:Despawn() then state.giovanniLeft = true end
+            local M, p = G.Move, Q.player:position()
+            local path = p.x == 5 and p.z == 4 and {M.down(2), M.right(3), M.down(8)}
+                or {M.right(1), M.down(2), M.right(2), M.down(8)}
+            if actors.leave(actor, path) then state.giovanniLeft = true end
             return
         end
         if not Q.player:hasItem(TM27) and not Q.player:receiveItem(TM27) then

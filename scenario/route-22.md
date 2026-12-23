@@ -9,7 +9,9 @@
 
 ## Triggers
 
-In [route22.lua](../mods/kanto/route22.lua), Blue approaches at X 25, local Z 16 or 17 (176 or 177 in the matrix). After the first duel he passes the player on the other lane and rounds the trees at local Z 22. After the second duel he heads west.
+Dans [route22.lua](../mods/kanto/route22.lua), Blue approche en X 25, Z local 16 ou 17 (176 ou 177 dans la matrice). Après le premier duel, Blue contourne le joueur puis les arbres par le sud en Z local 22. Il poursuit sa marche jusqu’en X 37 sur la route de Jadielle. Après le second duel, il part à l’ouest jusqu’en X 13. Le délai de 540 ticks couvre le détour qui dépassait les 240 ticks par défaut. Une interruption déclenche un fondu de secours.
+
+[Premier duel et sortie dans Eidos](../build-atlas/kanto-audit/sorties/route22.mp4) sur une copie de sauvegarde avec téléportation et Mewtwo niveau 100. [Dernier duel et départ vers l’ouest](../build-atlas/kanto-audit/sorties/route22-final.mp4) avec `beatGiovanniGym` activé sur la copie de test.
 
 - After delivery of the parcel, before Brock, the victory lays `beatRoute22Early`. The player can ignore this detour. The possible donation of Poké Balls to the laboratory is part of [laboratory](route-22-early.md) and is not part of this scene.
 - By `beatGiovanniGym`, the second duel takes precedence, even if the first one has been ignored. The victory poses `beatRoute22Final`. Remove the TM later does not reset anything.

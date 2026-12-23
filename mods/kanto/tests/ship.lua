@@ -33,12 +33,17 @@ local function spawn(spec)
             assert(self.x ~= pos.x or self.z ~= pos.z)
             assert(self.z >= 12 or self.x >= 32 and self.x <= 34)
         end
+        self.state = "done"
         return true
     end
     function actor:Face(dir) self.dir = dir return true end
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
-    function actor:Despawn() actors[spec.id] = nil return true end
+    function actor:Despawn()
+        assert(self.x <= pos.x - 11)
+        actors[spec.id] = nil
+        return true
+    end
     return actor
 end
 Mod = {
