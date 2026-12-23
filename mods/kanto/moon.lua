@@ -44,16 +44,16 @@ local function rattata(level) return {19, level, 50, 33, 39, 98} end
 local function zubat(level) return {41, level, 39, 141, 48, 44} end
 local function ekans(level) return {23, level, 22, 35, 43, 40} end
 
-trainer(ROAD, "moonRoute3_1", boy, "Colton", 22, 10, 3, 2,
+trainer(ROAD, "moonRoute3_1", boy, "Colton", 22, 10, 3, 3,
     {caterpie(10), weedle(10), caterpie(10)},
     "Can your team get through all this silk?", "You tore through it!", "I caught these three back in the forest.")
 trainer(ROAD, "moonRoute3_2", boy, "Ben", 27, 8, 1, 2,
     {rattata(11), ekans(11)},
     "Shorts are the best for running up this trail!", "I ran out of steam.", "Watch out for Ekans in the grass.")
-trainer(ROAD, "moonRoute3_3", lass, "Janice", 27, 13, 2, 2,
+trainer(ROAD, "moonRoute3_3", lass, "Janice", 27, 13, 2, 3,
     {{16, 9, 51, 33, 28, 16}, {16, 9, 51, 33, 28, 16}},
     "Were you looking at my Pidgey?", "They both need a rest.", "I can tell them apart by their feathers.")
-trainer(ROAD, "moonRoute3_4", boy, "Greg", 35, 9, 1, 1,
+trainer(ROAD, "moonRoute3_4", boy, "Greg", 35, 9, 2, 3,
     {weedle(9), {14, 9, 61, 106}, caterpie(9), {11, 9, 61, 106}},
     "My bugs are about to change. Want to see?", "Maybe tomorrow!", "Kakuna and Metapod are almost ready.")
 trainer(ROAD, "moonRoute3_5", lass, "Sally", 40, 8, 2, 4,
@@ -192,7 +192,7 @@ fossil("moonDome", 143, 21, items.domeFossil, "Dome")
 fossil("moonHelix", 144, 22, items.helixFossil, "Helix")
 
 Q.map(EAST):onInteract(70, 80, function() Q.say("Route 4 — Mt. Moon to Cerulean City") end)
-trainer(EAST, "moonRoute4", lass, "Crissy", 40, 12, 3, 1,
+trainer(EAST, "moonRoute4", lass, "Crissy", 40, 12, 2, 3,
     {{46, 31, 27, 10, 78, 141}, {46, 31, 27, 10, 78, 141}, {47, 31, 27, 10, 78, 147}},
     "You climbed back up here? Let's see how strong you are!", "Even my mushrooms wilted.", "Paras grows mushrooms on its back.")
 pickup(EAST, "moonWhirlwind", 30, 14, items.tm04, "TM04 Whirlwind")

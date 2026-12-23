@@ -52,17 +52,17 @@ local bee = {15,19,68,31,116,41}
 
 trainer(9, 1, girl, "Ivy", 15,18, 2,3, {oddish,bellsprout,oddish,bellsprout},
     "My team grows in pairs. Can you spot the pattern?", "Next time I'll mix up the order!")
-trainer(9, 2, boy, "Ashby", 22,23, 0,1, {{58,21,22,52,44,46},{4,21,66,52,108,10}},
+trainer(9, 2, boy, "Ashby", 22,23, 2,3, {{58,21,22,52,44,46},{4,21,66,52,108,10}},
     "These two kept our camp warm all night.", "There's a ball below the ledge to the west. Did you see it?")
 trainer(9, 3, boy, "Dale", 24,26, 3,2, {{19,19,50,98,44,39},{50,19,8,189,10,45},{23,19,22,40,44,35},{27,19,8,10,28,129}},
     "Four sets of tracks and only one pair of boots. Guess who's with me!", "Diglett's trail is the easy one.")
 trainer(9, 4, girl, "Cleo", 27,16, 3,2, {{52,23,53,44,6,103}},
     "Meowth keeps digging around the ledges. Look what it found!", "Try searching the west end of the ledge.")
-trainer(9, 5, hiker, "Flint", 35,20, 3,1, {machop,{95,20,69,88,99,20}},
+trainer(9, 5, hiker, "Flint", 35,20, 2,3, {machop,{95,20,69,88,99,20}},
     "Steady feet! Show me your stance.", "Take the path above the ledges to reach the river.")
-trainer(9, 6, hiker, "Bert", 39,23, 0,1, {geodude,machop,geodude},
+trainer(9, 6, hiker, "Bert", 39,23, 2,3, {geodude,machop,geodude},
     "I brought two rocks and a friend to lift them!", "My turn to carry the packs.")
-trainer(9, 7, bug, "Wes", 44,17, 3,1, {bee,bee},
+trainer(9, 7, bug, "Wes", 44,17, 2,2, {bee,bee},
     "Hear that hum? Both of them are ready!", "They sound louder when they fly together.")
 trainer(9, 8, hiker, "Doug", 55,16, 0,2, {rock,snake},
     "I train on the steepest part of the trail.", "Keep east along the top. The river is just ahead.")
@@ -77,7 +77,7 @@ trainer(10, 3, scientist, "Reed", 2,86, 0,4, {{104,20,69,125,29,39},{79,20,12,55
     "I've timed every echo on this slope. Want to make one?", "Even Slowpoke heard that!")
 trainer(10, 4, girl, "Luz", 14,20, 2,3, {{25,20,9,84,86,98},{35,20,56,1,47,3}},
     "Pikachu lights the path. Clefairy sets the pace.", "Need a rest? The Pokémon Center is just south of here.")
-trainer(10, 5, hiker, "Gran", 14,36, 0,2, {{95,19,69,88,99,20},{75,19,69,88,205,111}},
+trainer(10, 5, hiker, "Gran", 14,36, 0,3, {{95,19,69,88,99,20},{75,19,69,88,205,111}},
     "Let's see how you handle a rockslide!", "Flash helps in the tunnel. Ask the aide on Route 2.")
-trainer(10, 6, girl, "Wren", 10,91, 3,2, {{16,21,51,16,98,28},{17,21,51,16,98,28}},
+trainer(10, 6, girl, "Wren", 10,91, 3,3, {{16,21,51,16,98,28},{17,21,51,16,98,28}},
     "My birds always race me to Lavender Town!", "Follow their shadows south. You're almost there.")

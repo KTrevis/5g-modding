@@ -24,6 +24,12 @@
 - **Fossiles** — The researcher waits in (21, 21). The tile (22, 21), the two tiles in front of the fossils and direct interaction can trigger the duel. A victory records `beatMoonScientist`. Black's dark and clear stones (sprites 143 and 144) occupy the two tiles of the passage in (21, 19) and (22, 19). The successful donation of the Dome or Nautile inscribed `"Dome"` or `"Helix"` respectively in `moonFossil`. The researcher advances towards the other fossil, then takes it away. These two objects also disappear at the reloading. The laboratory of Cinnabar Island will have to control the object in the Bag before its restoration.
 - **References** — See `scripts/Route3.asm`, `scripts/Route4.asm`, `scripts/MtMoon1F.asm` and `scripts/MtMoonB2F.asm` for trainers detection distances, then homonymous files of `text/` for variants `BattleText`, `EndBattleText` and `AfterBattleText`. Investments start from local plans and files `data/maps/<map>/map.json` of FireRed for `Route3`, `Route4`, `Route4_PokemonCenter_1F`, `MtMoon_1F` and `MtMoon_B2F`.
 
+## Détection et musique de rencontre
+
+- Sur la Route 3, Janice et Colton voient à trois cases. Greg regarde vers l’ouest pour éviter le rebord au sud. Sur la Route 4, Crissy regarde aussi vers l’ouest. Le moteur vérifie l’alignement, la hauteur et les obstacles.
+- [Les thèmes de rencontre](../mods/kanto/encounter_music.lua) dépendent du sprite de terrain. Les PNJ natifs des arènes utilisent leur classe. La musique démarre au repérage. Le combat utilise sa propre piste. La musique précédente reprend sur la même carte, y compris après une approche interrompue.
+- Eidos, copie de la sauvegarde de démonstration avec Mewtwo niveau 90, placement initial par téléportation et approche à pied. [Janice, HG_1113](../build-atlas/vision/route-3/janice.mp4) et [Colton, HG_1114](../build-atlas/vision/route-3/colton.mp4). Les vidéos conservent la durée du jeu à 10 images par seconde.
+
 ## Checks
 
 - The [manager of fixed trainers](../mods/kanto/trainer.lua) uses local detection distances and distinguishes the defeat text from the following dialogue. The simulation also checks Colton's rotation side and his pose after the conversation.

@@ -35,7 +35,7 @@ trainer(6, north, biker, "Walt", 25,43, 3,4, {grimer,grimer,grimer,grimer},
     "I found a shortcut through a drain.", "Four new friends and a ruined jacket!")
 trainer(7, slope, tough, "Leon", 33,19, 2,4, {mankey,primeape},
     "Race you to the next bend!", "My Primeape hates coming second.")
-trainer(8, slope, tough, "Glen", 32,16, 3,2, {machop,machoke},
+trainer(8, slope, tough, "Glen", 32,16, 3,3, {machop,machoke},
     "We train with the wind against us.", "Now for the ride back up!")
 trainer(9, slope, biker, "Clay", 30,18, 0,4, {weezing,{109,28,26,123,33,108},weezing},
     "Did you see that cloud behind me?", "No rain today. Just Weezing.")
