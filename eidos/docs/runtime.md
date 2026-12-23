@@ -357,6 +357,12 @@ QWERTZ or AZERTY keyboard. A caller may pass its own table. The defaults:
 | L | Q | R | E |
 | SELECT | Right Shift, Backspace | | |
 
+Settings > Controls > Run mode selects how B works on foot. Hold runs
+while B is down. Toggle switches between walking and running with each
+press of B. The game still requires the Running Shoes. The mode is saved
+as `run_mode = hold` or `run_mode = toggle` in `[Controls]`. Eidos defaults
+to Hold. New profiles created by `./play` use Toggle.
+
 Escape quits and F12 writes a screenshot; those two are the platform
 layer's own and are not in the table. Fast forward has a row of its own in
 the table (`EIDOS_PAD_FAST`, not a DS button: the pump takes it out of the

@@ -130,6 +130,7 @@ enum {
                                        effective" and "not very effective"
                                        messages take a colour for the hit's
                                        multiplier (engine/ui/recipe_battle.c) */
+    EIDOS_OPT_RUN_MODE,             /* 0 hold B, 1 toggle running on foot */
     /* The game's own five options (the Game tab of the settings opened from
      * inside the game).  They are the save's, not settings.ini's: the model
      * holds no value for them, eidos_settings_get and _set go to the save's
