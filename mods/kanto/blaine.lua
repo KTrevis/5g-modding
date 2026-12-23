@@ -4,15 +4,13 @@ local state, gym, actors = Q.data, Q.map(739), require("actors")
 local fight, items = require("pewter_npcs"), require("items")
 local VOLCANO, TM38 = 6, 365 -- Native Fire Blast
 
--- Island origin (32,384). The door warp itself takes priority over collision.
-Q.map(726):onStep(function(e)
-    if e.x == 55 and e.z == 395 and not Q.player:hasItem(items.secretKey) then
-        Q.run("cinnabarLock", function()
-            Q.say("The Gym is locked. The keyhole bears the same crest as the old mansion.")
-            Q.player:walkTo(55, 396)
-        end)
-    end
+local function gymLocked() return not Q.player:hasItem(items.secretKey) end
+actors.onEnter(726, function()
+    return G.SetTileBlocked(55, 394, gymLocked())
 end)
+Q.map(726):onInteract(55, 394, function()
+    Q.say("The Gym is locked. The keyhole bears the same crest as the old mansion.")
+end, gymLocked)
 
 actors.place {id = "cinnabarGuide", zone = 739, sprite = 135, x = 18, z = 27, dir = 1,
     talk = function()
