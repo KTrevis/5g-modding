@@ -29,6 +29,7 @@ void FIELD_CAMERA_PullTargetFromTrace(struct FieldCamera *c)
     (void)c;
     memcpy(camera.target, trace, sizeof(trace));
 }
+void eidos_lua_camera_target(struct FieldCamera *c, int *target) { (void)c; (void)target; }
 void FIELD_CAMERA_SolveTargetMode(struct FieldCamera *c) { (void)c; }
 void FIELD_CAMERA_ApplyToG3d(struct FieldCamera *c) { (void)c; }
 unsigned short FX_Atan2Idx(int x, int z) { (void)x; (void)z; return 0; }

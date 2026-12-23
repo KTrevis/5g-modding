@@ -401,6 +401,7 @@ int main(void)
           "assert(Game.GetMove(10).power == 13 and Game.GetItem(4).pocket == 9)\n"
           "local p = Game.GetPlayer()\n"
           "assert(p.name == 'Léo' and p.position.x == -2 and p.position.z == 4)\n"
+          "Mod.On('battle.code', function() end)\n"
           "Mod.On('save.begin', function() mon.hp = 46 end)\n"
           "Mod.On('save.done', function() mon.level = 101 end)\n"
           "Mod.On('save.load', function() mon.hp = 10 end)\n"
@@ -497,6 +498,8 @@ int main(void)
     CHECK(!bw_lua_eval(0, "tp(1.5)"));
     CHECK(!bw_lua_eval(0, "tp('473')"));
     CHECK(sent == 1 && asked == 1 && released == 1 && money == 5000);
+    CHECK(bw_lua_event_for(BW_EVENT_BATTLE_CODE, NULL, "objects") == 1);
+    CHECK(bw_lua_event_for(BW_EVENT_BATTLE_CODE, NULL, "other") == 0);
     BwSaveBegin begin = {0};
     BwSaveDone end = {0};
     BwSaveLoad load = {0};

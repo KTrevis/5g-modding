@@ -80,9 +80,6 @@ BW_WASM_IMPORT(read_ahead) void bw_host_read_ahead(const char *dir);
 BW_WASM_IMPORT(job_ready) int bw_host_job_ready(void);
 BW_WASM_IMPORT(job_start) int bw_host_job_start(unsigned fn, void *ctx);
 BW_WASM_IMPORT(job_join) void bw_host_job_join(void);
-/* The shared 2D avatar pictures and tile cache (engine/avatar/avatar.c). */
-BW_WASM_IMPORT(avatar_lock) void bw_host_avatar_lock(void);
-BW_WASM_IMPORT(avatar_unlock) void bw_host_avatar_unlock(void);
 /* The heap's lock (sdk/wasm_heap.c): the C library's malloc has none, and
  * the host's threads run module code that allocates.  Recursive. */
 BW_WASM_IMPORT(heap_lock) void bw_host_heap_lock(void);
@@ -90,6 +87,10 @@ BW_WASM_IMPORT(heap_unlock) void bw_host_heap_unlock(void);
 /* A console window for the program's messages (sdk/plat_crash.h,
  * bw_plat_console_open), where the platform has such a thing. */
 BW_WASM_IMPORT(console_open) void bw_host_console_open(void);
+/* Where the host writes a crash's report and its header (sdk/crash_log.h,
+ * bw_plat_crash_folder): a trap leaves nothing of the game's to run, so the
+ * host keeps them from the start.  NULL keeps what it was. */
+BW_WASM_IMPORT(crash_folder) void bw_host_crash_folder(const char *dir, const char *about);
 
 /* TCP sockets for the relay (sdk/mod_net.c): the host's own, all
  * non-blocking, named by small numbers.  sock_connect: 0 connected, 1 in

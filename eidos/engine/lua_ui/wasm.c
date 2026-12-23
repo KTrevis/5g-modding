@@ -60,10 +60,11 @@ const char *lua_command(int kind)
 }
 
 #include "lua/game.h"
-BW_WASM_IMPORT(lua_event) int host_lua_event(u32 kind, BwEvent *event);
+BW_WASM_IMPORT(lua_event) int host_lua_event(u32 kind, BwEvent *event, const char *ns);
 BW_WASM_IMPORT(lua_script) int host_lua_script(u32 vm, BwScriptCommand *command);
 
-int bw_lua_event(u32 kind, BwEvent *event) { return host_lua_event(kind, event); }
+int bw_lua_event(u32 kind, BwEvent *event) { return host_lua_event(kind, event, NULL); }
+int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns) { return host_lua_event(kind, event, ns); }
 int bw_lua_script(u32 vm, BwScriptCommand *command) { return host_lua_script(vm, command); }
 
 static BwLuaRequest request;

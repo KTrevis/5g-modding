@@ -56,8 +56,8 @@ eidos runs Pokémon Black and White natively (no emulator) on Windows, macOS, Li
 - **Single-Screen & Dual-Screen Modes:** Play in a unified widescreen window with adapted UI layouts for the overworld, battles, menus, and C-Gear/Pokédex apps, or use the classic dual-screen DS layout.
 - **Remaster Battles:** Battles take place directly in the surrounding overworld map, using hand-tuned camera placements across ~150 locations.
 - **Hardware-Accelerated 3D:** High-resolution internal rendering with fog, edge marking, and anti-aliasing. Uses OpenGL by default, with native backends for Direct3D 12, Metal, and Vulkan.
-- **Display & Speed Controls:** Native refresh-rate VSync, instant text, and fast-forward (`Tab` for 2× speed, `Tab + F` for 4×, `Left Shift + Tab` for uncapped, hold or toggle, rebindable).
-- **Input & Settings:** Remappable keyboard, gamepad, and touch controls, with the full Settings screen available from the in-game menu.
+- **Display & Speed Controls:** Native refresh-rate VSync, instant text, and fast-forward (`Tab` for 2× speed, `Tab + F` for 4×, `Left Shift + Tab` for uncapped, hold or toggle, rebindable, with a `>>` button on phones). A 3× speed is in `Settings > Controls`, and music and sound effects keep their normal speed.
+- **Input & Settings:** Remappable keyboard and gamepad controls, touch controls (walk with the left thumb, act with the right), with the full Settings screen available from the in-game menu.
 - **Mod Support:** Built-in mod loader supporting file overrides, rule tweaks, and code mods (`docs/modding.md`). Install mods from the mod index via the launcher's **Mods** page or the in-game Mod Manager (`MODS` on the title menu).
 - **Saves & Versions:** Play Black and White from one install using the title menu's `VERSION` button, with separate profiles (saves and mods) for each version and unlimited save slots. The `SAVES` window imports and exports emulator-compatible `.sav` files, always adding imported saves to a new slot without overwriting existing ones.
 - **Multiplayer & WFC (Experimental):** Co-op overworld presence, online Union Room trades and battles, and Mystery Gift distribution via a custom relay server.
@@ -146,6 +146,8 @@ Saves are stored in `profiles/Black/saves` and `profiles/White/saves` inside you
 - **macOS:** `~/Library/Application Support/eidos`
 - **Linux:** `~/.local/share/eidos`
 
+When the game crashes, it writes a crash report to `profiles/Black/crashes` or `profiles/White/crashes`. Attach that file to your bug report.
+
 ### Default Controls
 
 | DS Input | Keyboard / Mouse | DS Input | Keyboard / Mouse |
@@ -164,29 +166,21 @@ Join the [Project Holon Discord](https://discord.gg/5s46T9XbZm) for troubleshoot
 
 ## Documentation
 
+[`docs/README.md`](docs/README.md) lists every page. The main ones:
+
 | File | Description |
 | --- | --- |
-| `docs/architecture.md` | High-level architecture and integration with aletheia |
-| `docs/runtime.md` | Frame loop, scheduler, heap, platform layer, and boot sequence |
-| `docs/engine-2d.md` | 2D rendering engine |
-| `docs/engine-3d.md` | 3D rendering engine |
-| `docs/graphics-backends.md` | OpenGL and native graphics backends |
-| `docs/audio.md` | Audio engine and ARM7 sound driver |
-| `docs/files.md` | Virtual filesystem, overlays, and first-run ROM extractor |
-| `docs/building.md` | Build options, compilers, and platform toolchains |
-| `docs/consoles.md` | Nintendo Switch and PlayStation Vita builds |
-| `docs/launcher.md` | Desktop launcher architecture |
-| `docs/distribution.md` | Releases, folders, the standalone game, and the in-game Mod Manager |
-| `docs/milestones-detail.md` | Detailed milestone breakdown and verification notes |
-| `docs/status.md` | Current implementation status and remaining work |
-| `docs/unified-view.md` | Single-screen composition rules (layers, canvas, input, placeholders) |
-| `docs/unified-view-inventory.md` | Per-screen inventory and single-screen layout strategies |
-| `docs/modding.md` | Mod loader, rules, and code mods |
-| `docs/game-tables.md` | Data tables mods can change (species, types, TMs, shops, and more) |
-| `docs/mod-ui-text.md` | Translating UI text via mods |
-| `docs/multiplayer.md` | Relay-based multiplayer architecture |
-| `docs/link-play.md` | Online Union Room and link play |
-| `docs/test-switches.md` | Debug and test flags |
+| [`docs/architecture.md`](docs/architecture.md) | Overview: layers, the frame, folders, and integration with aletheia |
+| [`docs/building.md`](docs/building.md) | Build options, compilers, and platform toolchains |
+| [`docs/one-screen-ui.md`](docs/one-screen-ui.md) | The one-screen interface and how to add a screen |
+| [`docs/controls.md`](docs/controls.md) | Keyboard, gamepad, mouse, and touch input |
+| [`docs/battle-map.md`](docs/battle-map.md) | Real-map battles, from the game's files to the picture |
+| [`docs/platforms.md`](docs/platforms.md) | Supported platforms and their differences |
+| [`docs/hooks.md`](docs/hooks.md) | Replacing functions of the game |
+| [`docs/distribution.md`](docs/distribution.md) | Folders, profiles, saves, and the standalone game |
+| [`docs/modding.md`](docs/modding.md) | Mod loader, rules, and code mods |
+| [`docs/multiplayer.md`](docs/multiplayer.md) | Relay-based multiplayer architecture |
+| [`docs/test-switches.md`](docs/test-switches.md) | Debug and test flags |
 
 ## Legal
 

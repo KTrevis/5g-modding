@@ -24,7 +24,7 @@
 # included; the guard below makes a second include a no-op.
 #
 
-set(EIDOS_ALETHEIA_PIN "1e6de9cc409368e8d263aa623411f0e3fd37126a")
+set(EIDOS_ALETHEIA_PIN "c020493bea2ef3659bd181583a186bfb600e4a7d")
 
 if(EIDOS_ALETHEIA_PIN_CHECKED)
     return()
@@ -64,7 +64,7 @@ endif()
 
 # Inside the monorepo HEAD identifies the whole game. Compare the imported
 # Aletheia tree instead and scope the dirty check to this directory.
-set(EIDOS_ALETHEIA_TREE "58739d95a7b49b7d26448d05abf37a6605fdd821")
+set(EIDOS_ALETHEIA_TREE "ce84050e0a316427d9a70827e29f57cb1fc8721d")
 execute_process(
     COMMAND ${_pin_git} -C "${ALETHEIA_ROOT}" rev-parse --show-prefix
     OUTPUT_VARIABLE _pin_prefix ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
