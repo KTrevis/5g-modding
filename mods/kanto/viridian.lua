@@ -28,6 +28,16 @@ actors.place {id = "ledges", behavior = "horizontal", zone = 429, sprite = 11, x
 end}
 route:onInteract(45, 236, function() Q.say("Route 1 — Pallet Town to Viridian City") end)
 
+local moves, groundItem = require("field_moves"), require("pickup")
+actors.place {id = "viridianTree", zone = 434, sprite = moves.cutTreeSprite, x = 41, z = 164, dir = 1,
+    when = function() return not state.viridianTreeCut end,
+    talk = function(actor)
+        if moves.cut("Use Cut on this tree?") and actor:Despawn() then
+            state.viridianTreeCut = true
+        end
+    end}
+groundItem(434, "viridianPotion", 40, 164, items.potion, "a Potion", {location = "Medicine"})
+
 -- Viridian's north exit has two paved lanes and two grass tiles.
 -- Guard all four tiles as a fallback for saves made behind the old man or a blocked return step.
 local function sleepy()
@@ -63,7 +73,7 @@ end)
 
 actors.place {id = "sleepy", zone = 434, sprite = 69, x = 43, z = 165, dir = 1,
     when = Q.notCompleted("parcel"), talk = sleepy}
-actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 164, dir = 3,
+actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 163, dir = 3,
     when = delivered, talk = function()
         Q.say("Ahh, I've had my coffee now and I feel great! Sure you can go through!")
         if Q.ask("Are you in a hurry?") == 1 then
