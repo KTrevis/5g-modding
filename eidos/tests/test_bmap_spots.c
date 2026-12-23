@@ -82,6 +82,28 @@ int main(void)
     BW_CHECK_EQ("T7.7 tile x", r->tx, 9);
     BW_CHECK_EQ("T7.7 sight", r->range, 6);
 
+    /* Both Pewter Gym battles look up the aisle, even from a side approach. */
+    BW_CHECK_EQ("Pewter sight line", strcmp(found(446, 1, 7, 22), "T446.1"), 0);
+    BW_CHECK_EQ("Pewter direct challenge", strcmp(found(446, 1, 4, 22), "T446.1"), 0);
+    BW_CHECK_EQ("Brock", strcmp(found(446, 1, 7, 5), "T446.0"), 0);
+    for (i = 0; i < 2; i++) {
+        const BmapSpot *gym = bmap_spots_get(row_of(i == 0 ? "T446.0" : "T446.1"));
+        BW_REQUIRE("Pewter battle has a fixed view", gym != NULL && gym->mode == BMAP_SPOT_FIXED);
+        BW_REQUIRE("Pewter battle looks north", (gym->angle >= 340 && gym->angle < 360)
+                   || (gym->angle >= 0 && gym->angle <= 20));
+    }
+
+    /* The other Kanto gyms share one view between the leader and all challengers.
+     * Lua trainer IDs are allocated at runtime, so off-axis fights use the story fallback. */
+    {
+        static const unsigned gyms[] = {438, 464, 477, 551, 576, 621, 739};
+        for (i = 0; i < (int)(sizeof gyms / sizeof gyms[0]); i++) {
+            const BmapSpot *gym = bmap_spots_get(bmap_spots_find_trainer(gyms[i], 0, 120, 344));
+            BW_REQUIRE("Kanto gym has a fixed view", gym != NULL && gym->mode == BMAP_SPOT_FIXED);
+            BW_CHECK_EQ("leader uses the same view", strcmp(found(gyms[i], 1, gym->tx, gym->tz + 1), gym->id), 0);
+        }
+    }
+
     /* finding a battle's row */
     BW_CHECK_EQ("sight line, 2 tiles", strcmp(found(7, 1, 11, 30), "T7.7"), 0);
     BW_CHECK_EQ("sight line, 6 tiles", strcmp(found(7, 1, 15, 30), "T7.7"), 0);
