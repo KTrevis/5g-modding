@@ -46,28 +46,6 @@ int g_ui_fade_w, g_ui_fade_h, g_ui_fade_left;
 static int g_ring_x = -1, g_ring_y, g_ring_age;
 u32 g_ui_scene_frames;       /* frames since the scene began          */
 
-static int g_intent_kind, g_intent_arg;
-u32 g_ui_intent_left;
-
-void eidos_ui_set_intent(int kind, int arg, u32 frames)
-{
-    g_intent_kind = kind;
-    g_intent_arg = arg;
-    g_ui_intent_left = frames;
-}
-
-int eidos_ui_take_intent(int kind, int *arg)
-{
-    if (g_ui_intent_left == 0 || g_intent_kind != kind) {
-        return 0;
-    }
-    if (arg != NULL) {
-        *arg = g_intent_arg;
-    }
-    g_ui_intent_left = 0;
-    return 1;
-}
-
 void eidos_ui_take_keys(u32 mask)
 {
     g_ui_take |= mask & BW_KEY_GAME;

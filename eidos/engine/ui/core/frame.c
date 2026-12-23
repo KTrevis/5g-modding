@@ -687,9 +687,6 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
     } else {
         g_ui_scene_frames++;
     }
-    if (g_ui_intent_left > 0) {
-        g_ui_intent_left--;
-    }
     if (g_ui_tap_end != 0 && in->frame >= g_ui_tap_end) {
         g_ui_tap_end = 0;
         if (UI_GetInputMode != NULL && UI_SetInputMode != NULL && UI_GetInputMode() != 0) {
