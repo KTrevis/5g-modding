@@ -137,6 +137,35 @@ fn doormat_list() -> Vec<u8> {
     bytes
 }
 
+// in39_hiko shares shape 0 between the wings, engines and suspension arm.
+// The three arm strips and both end caps sample a single blue texel.
+// Repack the remaining triangles because the strips share GX command words.
+fn aircraft_wings(list: &[u8]) -> Result<Vec<u8>> {
+    let mut triangles = nsbmd::decode_list(list);
+    let original = triangles.len();
+    triangles.retain(|t| !t.iter().all(|v| v.uv == [-4.3125, 2.875]));
+    if original != 64 || triangles.len() != 44 {
+        return Err("Unexpected aircraft suspension geometry".into());
+    }
+    let mut bytes = Vec::new();
+    let mut word = |value: u32| bytes.extend(value.to_le_bytes());
+    let fixed = |v: f32, scale: f32| (v * scale).round() as i16 as u16 as u32;
+    word(0x40); // BEGIN triangles
+    word(0);
+    for v in triangles.into_iter().flatten() {
+        let [r, g, b] = v.color.map(|c| fixed(c, 31.));
+        let [u, t] = v.uv.map(|n| fixed(n, 16.));
+        let [x, y, z] = v.pos.map(|n| fixed(n, 4096.));
+        word(0x00232220); // COLOR, TEXCOORD, VTX_16, NOP
+        word(r | g << 5 | b << 10);
+        word(u | t << 16);
+        word(x | y << 16);
+        word(z);
+    }
+    word(0x41);
+    Ok(bytes)
+}
+
 // The original sink01 is open on its right. Close that side
 // with two copies of the opposite cabinet panel and countertop trim.
 // Coordinates are world units (posScale 4), UVs are in sixteenths of a texel.
@@ -221,7 +250,7 @@ fn bind_names(
 
 fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
     macro_rules! clip {
-        ($member:literal) => {
+        ($member:tt) => {
             include_bytes!(concat!(
                 "../../../../../scenario/models/hgss/field/", stringify!($member), ".nsbca"
             )).as_slice()
@@ -231,8 +260,10 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
         // Single leaf with the origin on its right hinge.
         24 | 94 | 133 | 221 | 225 | 259 | 260 | 286 | 288 | 301 | 306 | 307 | 310 | 311 | 1288 =>
             Some((1, [clip!(1), clip!(2)])),
-        // Centre-pivot shutters use one node, including the gym doors.
-        15 | 16 | 220 | 1015 => Some((2, [clip!(35), clip!(36)])),
+        // Single-panel shutters.
+        15 | 1015 => Some((2, [clip!(35), clip!(36)])),
+        // Use Black's Center rotations around the recessed gym door pivot.
+        16 | 220 => Some((2, [clip!(door_pc_op), clip!(door_pc_cl)])),
         // The League checkpoint has two hinged panels.
         151 => Some((2, [clip!(100), clip!(101)])),
         // Silph has two independently sliding leaves under a common root.
@@ -334,7 +365,7 @@ impl Buildings {
             87 => Some((15, [0, 0, 6])),
             215 => Some((221, [2, 0, 13])),
             217 => Some((225, [2, 0, 21])),
-            219 | 245 | 250 | 284 | 294 | 300 => Some((220, [0, 0, 23])),
+            219 | 245 | 250 | 284 | 294 | 300 => Some((220, [0, 0, 15])),
             240 => Some((24, [1, 2, 11])),
             241 => Some((1015, [0, 4, 22])),
             243 => Some((133, [2, -1, 9])),
@@ -355,7 +386,7 @@ impl Buildings {
             315 => Some((94, [2, -1, 11])),
             316 => Some((94, [10, -1, 20])),
             317 => Some((94, [10, -2, 13])),
-            318 => Some((16, [0, 0, 23])),
+            318 => Some((16, [0, 0, 15])),
             _ => None,
         };
         if let Some((slot, offsets)) = door {
@@ -473,6 +504,12 @@ impl Buildings {
         })?;
         let src = set(&tex)?;
         let mut file = file.to_vec();
+        if static_pose && props::pack_model(arc == 229, index, slot) == Some(37671) {
+            let mut lists = nsbmd::model_lists(&file).ok_or("Missing aircraft geometry")?;
+            let wing = lists.first_mut().ok_or("Missing aircraft wing")?;
+            *wing = aircraft_wings(wing)?;
+            file = nsbmd::replace_map_lists(&file, &lists).ok_or("Cannot detach aircraft")?;
+        }
         if (arc, index, slot) == (230, 0, 1) {
             file = nsbmd::replace_map_lists(&file, &[doormat_list()])
                 .ok_or("Cannot re-encode the doormat")?;
@@ -710,6 +747,9 @@ pub fn prepare(
                 428 => &[5, 6],
                 434 => &[42146],
                 443 => &[4, 5, 41247, 42028],
+                // Preserve local IDs in the shared gym and mansion pack after
+                // moving the museum books into the room mesh.
+                444 => &[53309],
                 446 => &[32790, 32791],
                 458 => &[4, 5, 42028],
                 473 => &[40989, 42528, 42530, 42532, 43932, 46877],
@@ -1090,6 +1130,32 @@ mod tests {
     }
 
     #[test]
+    fn gym_doors_rotate_like_the_pokemon_center() {
+        for member in [16, 220] {
+            let (_, clips) = hgss_door_motion(0xc000 + member).unwrap();
+            for (clip, name) in clips.into_iter().zip([b"door_pc_op", b"door_pc_cl"]) {
+                let jnt = g3d::container_block(clip, b"JNT0").unwrap();
+                assert_eq!(&jnt[32..42], name);
+                assert_eq!(&jnt[52..56], &[8, 0, 3, 0]); // eight frames, three nodes
+            }
+            let model = nsbmd::parse(hgss(0xc000 + member).unwrap()).unwrap();
+            assert_eq!(model.nodes.len(), 3);
+            assert_eq!(model.draws.len(), 2);
+            for (node, sign) in [(1, -1.0), (2, 1.0)] {
+                let draw = model.draws.iter().find(|d| d.node == node).unwrap();
+                let leaf = &model.shapes[draw.shape];
+                assert_eq!(leaf.len(), 4);
+                // The center seam must sweep an arc around the recessed pivot.
+                assert!(leaf.iter().flatten().all(|v| v.pos[2] > 0.0));
+                let mut xs = leaf.iter().flatten().map(|v| sign * v.pos[0]);
+                assert!(xs.clone().any(|x| x == 0.0));
+                assert!(xs.clone().any(|x| x > 0.0));
+                assert!(xs.all(|x| x >= 0.0));
+            }
+        }
+    }
+
+    #[test]
     fn every_hgss_front_door_has_two_playable_groups() -> Result<()> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let plans = read_plans(&root)?;
@@ -1398,6 +1464,27 @@ mod tests {
             assert!((78..=82).contains(&(left + right)));
             if i < 4 {
                 assert!(right - left + 1 >= 32);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires locally extracted Black/White game data"]
+    fn aircraft_keeps_the_wings_and_engines_without_the_suspension_arm() -> Result<()> {
+        let path = env::var_os("DATA").map(PathBuf::from).or_else(data_root::eidos_default).unwrap();
+        let b = Bridge::new(source::open(&path).1.unwrap());
+        let (_, index, slot) = props::unpack_model(37671).unwrap();
+        let data = b.member(Member { arc: 230, index })?;
+        let (_, _, file) = props::model_files(&data).nth(slot).unwrap();
+        let lists = nsbmd::model_lists(file).unwrap();
+        let original = nsbmd::decode_list(&lists[0]);
+        let wings = nsbmd::decode_list(&aircraft_wings(&lists[0])?);
+        let expected: Vec<_> = original.iter().filter(|t| t.iter().all(|v| v.pos[1] < 2.35)).collect();
+        assert_eq!(wings.len(), expected.len());
+        for (tri, source) in wings.iter().zip(expected) {
+            for (v, src) in tri.iter().zip(source) {
+                assert_eq!((v.pos, v.uv, v.color), (src.pos, src.uv, src.color));
             }
         }
         Ok(())
