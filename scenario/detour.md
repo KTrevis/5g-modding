@@ -8,7 +8,8 @@ This adaptation of the [Rock Tunnel file](rock-tunnel.md) uses the maps and nati
 - At the station, approach the staircase from the left. Upstairs, the left binoculars show Snorlax on Route 12. Anglers replace it when `clearedRoute12Snorlax` is true. The right pair overlooks Diglett's Cave. Press A or B, or click, to close the view.
 - On this floor, exchange Nidorino for TERRY, a Nidorina. With 30 species obtained, ask the assistant for the Search'Objet. A Corde Exit is hidden west of the post in (226, 271).
 - Back to the Diglett's Cave. Take the ladders from the left and follow the gallery to the northwest. No staged duel will be triggered.
-- From the cave, bypass the house by the east. Use Cut on the shrub in front of the door. It uses Black native sprite 108, as on Route 9. This map does not have a separate post for Route 2. The house therefore welcomes the assistant and the boy who exchanges Abra for MARCEL, a Mr. Mime.
+- On the first trip from Viridian to Pewter, cross Viridian Forest. Cut opens the two southern passages at (48, 149) and (48, 141) and the northern passage beside the cave at (46, 94).
+- From the cave, bypass the house by the east. Use Cut on the shrub in the fence south of the house (53, 106). It uses Black native sprite 108, as on Route 9. This map does not have a separate post for Route 2. The house therefore welcomes the assistant and the boy who exchanges Abra for MARCEL, a Mr. Mime.
 - After 10 species obtained, ask Flash. To reach the south, cross the fence in (53, 106). Recover the PV Plus and the Moon Stone along the road to the east.
 
 ## Backup and verification

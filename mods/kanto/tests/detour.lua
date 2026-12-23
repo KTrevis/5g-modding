@@ -138,6 +138,7 @@ end
 
 enter(440)
 local tree = "route2-tree"
+assert(actors[tree].x == 53 and actors[tree].z == 106)
 party = {member(1)}
 party[1].move1, party[1].isEgg = 15, 0
 talk(tree)
@@ -155,6 +156,20 @@ answer = 1
 talk(tree)
 reload()
 assert(state.clearedRoute2Door and not actors[tree])
+
+for _, routeTree in ipairs({
+    {"route2-south", 48, 149}, {"route2-grass", 48, 141}, {"route2-north", 46, 94},
+}) do
+    local id, x, z = table.unpack(routeTree)
+    assert(actors[id].x == x and actors[id].z == z)
+    badge = 0
+    talk(id)
+    assert(actors[id])
+    badge = 1
+    talk(id)
+    reload()
+    assert(not actors[id] and not actors[tree])
+end
 
 for id, item in pairs({route2HpUp = 45, route2MoonStone = 81}) do
     failure = true

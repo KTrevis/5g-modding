@@ -4,7 +4,7 @@
   "433": {"slots": 1, "cells": {"6,11": "dexRival"}},
   "434": {"slots": 5, "cells": {"42,163": "coffee", "42,166": "granddaughter", "43,165": "sleepy", "40,164": "viridianPotion", "41,164": "viridianTree"}},
   "438": {"slots": 10, "cells": {"4,4": "gymGiovanni", "18,19": "viridianGuide", "12,10": "viridianTrainer1", "11,14": "viridianTrainer2", "10,10": "viridianTrainer3", "3,11": "viridianTrainer4", "13,6": "viridianTrainer5", "10,4": "viridianTrainer6", "3,20": "viridianTrainer7", "6,8": "viridianTrainer8"}},
-  "440": {"slots": 3, "cells": {"50,104": "route2-tree", "55,116": "route2HpUp", "55,128": "route2MoonStone"}},
+  "440": {"slots": 6, "cells": {"48,141": "route2-grass", "46,94": "route2-north", "48,149": "route2-south", "53,106": "route2-tree", "55,116": "route2HpUp", "55,128": "route2MoonStone"}},
   "441": {"slots": 2, "cells": {"4,6": "gotFlash", "10,6": "tradedMarcel"}},
   "442": {"slots": 3, "cells": {"45,33": "forestAntidote", "10,53": "forestBall", "26,44": "forestPotion"}},
   "443": {"slots": 1, "cells": {"60,45": "pewter-guide"}},
