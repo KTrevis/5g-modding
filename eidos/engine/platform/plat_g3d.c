@@ -97,9 +97,23 @@ void bd_pieces_free(BdPieces *p)
     memset(p, 0, sizeof *p);
 }
 
+/* Only a soft-edged draw can occupy more than one triangle in a single
+ * piece. Its vertices are already contiguous in the scene buffer. Keep
+ * its place in the sort, but draw that range directly. The Vita binds a
+ * separate, reordered vertex buffer for the entire blended pass. */
+static int bd_direct(const BdPiece *pc)
+{
+#if defined(__vita__)
+    (void)pc;
+    return 0;
+#else
+    return pc->count > 3u;
+#endif
+}
+
 void bd_pieces_make(BdPieces *p, const BmapScene *sc)
 {
-    unsigned i, n = 0, cap = 0, verts = 0;
+    unsigned i, n = 0, cap = 0, verts = 0, direct = 0;
 
     bd_pieces_free(p);
     p->bound = sc->nd > 0 ? (BdBound *)malloc(sc->nd * sizeof *p->bound) : NULL;
@@ -148,7 +162,11 @@ void bd_pieces_make(BdPieces *p, const BmapScene *sc)
                 pc->mid[1] += sc->v[j].y / (float)(e - a);
                 pc->mid[2] += sc->v[j].z / (float)(e - a);
             }
-            verts += pc->count;
+            if (bd_direct(pc)) {
+                direct += pc->count;
+            } else {
+                verts += pc->count;
+            }
         }
     }
     cap = n > 0 ? n : 1;
@@ -160,6 +178,8 @@ void bd_pieces_make(BdPieces *p, const BmapScene *sc)
     p->at = (unsigned *)malloc(cap * sizeof *p->at);
     if (p->order == NULL || p->dist == NULL || p->tmp == NULL || p->idx == NULL || p->at == NULL) {
         p->n_piece = 0;
+    } else if (getenv("EIDOS_BD_LOG") != NULL) {
+        fprintf(stderr, "backdrop log: %u blended pieces, %u direct vertices, %u indices\n", n, direct, verts);
     }
 }
 
@@ -213,6 +233,7 @@ static void far_first(unsigned *order, const float *dist, unsigned n, unsigned *
 int bd_pieces_sort(BdPieces *p, const float eye[3])
 {
     unsigned i, k;
+    int changed = 0;
 
     if (p->n_piece == 0 || (p->ok && p->eye[0] == eye[0] && p->eye[1] == eye[1] && p->eye[2] == eye[2])) {
         return 0;
@@ -229,13 +250,27 @@ int bd_pieces_sort(BdPieces *p, const float eye[3])
         const BdPiece *pc = &p->piece[p->order[i]];
 
         p->at[i] = p->n_idx;
-        for (k = 0; k < pc->count; k++) {
-            p->idx[p->n_idx++] = pc->first + k;
+        if (bd_direct(pc)) {
+            continue;
+        }
+        /* Each triangle always has three consecutive indices. Moving a
+         * direct draw past it need not change the index buffer at all. */
+        for (k = 0; k < pc->count; k += 3u) {
+            const unsigned first = pc->first + k;
+            unsigned *idx = p->idx + p->n_idx;
+
+            if (!p->ok || idx[0] != first) {
+                idx[0] = first;
+                idx[1] = first + 1u;
+                idx[2] = first + 2u;
+                changed = 1;
+            }
+            p->n_idx += 3u;
         }
     }
     memcpy(p->eye, eye, sizeof p->eye);
     p->ok = 1;
-    return 1;
+    return changed;
 }
 
 /* ------------------------------------------------------------------ */
@@ -477,6 +512,7 @@ int bd_next(const BdView *v, BdWalk *w, BdStep *s)
         const unsigned i = w->i;
         const BmapDraw *d;
         unsigned di = i;
+        int indexed = sorted;
 
         if (sorted) {
             const BdPiece *pc = &p->piece[p->order[i]];
@@ -489,8 +525,9 @@ int bd_next(const BdView *v, BdWalk *w, BdStep *s)
                 end++;
             }
             w->i = end;
-            s->first = p->at[i];
-            s->count = (end < n ? p->at[end] : p->n_idx) - p->at[i];
+            indexed = !bd_direct(pc);
+            s->first = indexed ? p->at[i] : pc->first;
+            s->count = indexed ? (end < n ? p->at[end] : p->n_idx) - p->at[i] : pc->count;
             d = &sc->d[di];
         } else {
             w->i = i + 1u;
@@ -523,7 +560,7 @@ int bd_next(const BdView *v, BdWalk *w, BdStep *s)
             continue;
         }
         s->d = d;
-        s->sorted = sorted;
+        s->sorted = indexed;
         s->cull = d->cull == 0 ? 0 : d->cull == 1 ? 1 : 2;
         s->tex = d->tex >= 0 && (unsigned)d->tex < sc->nt ? d->tex : -1;
         s->uv = same;

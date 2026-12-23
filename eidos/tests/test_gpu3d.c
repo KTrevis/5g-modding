@@ -27,6 +27,7 @@
 #include "g3d.h"
 #include "hw3d.h"
 #include "plat_gpu.h"
+#include "plat_g3d.h"
 #include "port.h"
 #include "port_test.h"
 
@@ -768,10 +769,131 @@ static int test_renderer(const char *name, EidosGpu *(*create)(SDL_Window *), SD
     return 1;
 }
 
+/* A whole soft-edged draw moves between two translucent triangles.
+ * Check the actual vertex stream, including the tie at eye x = 5. */
+static void test_backdrop_order(void)
+{
+    BmapVertex vertices[12] = {0};
+    BmapDraw draws[2] = {0};
+    BmapScene sc = {0};
+    G3dBackdrop b = {0};
+    BdPieces pieces = {0};
+    BdView view = {0};
+    static const unsigned expected[][12] = {
+        {3,4,5, 6,7,8,9,10,11, 0,1,2},
+        {3,4,5, 0,1,2, 6,7,8,9,10,11},
+        {0,1,2, 3,4,5, 6,7,8,9,10,11},
+        {0,1,2, 6,7,8,9,10,11, 3,4,5}
+    };
+    static const float eyes[] = {0, 3, 5, 8};
+    unsigned i;
+
+    sc.v = vertices;
+    sc.nv = 12;
+    sc.d = draws;
+    sc.nd = 2;
+    draws[0].translucent = draws[1].translucent = 1;
+    draws[0].count = draws[1].count = 6;
+    draws[0].alpha = 16;
+    draws[1].first = 6;
+    draws[1].alpha = 31;
+    for (i = 3; i < 12; i++) {
+        vertices[i].x = i < 6 ? 10.0f : 4.0f;
+    }
+    bd_pieces_make(&pieces, &sc);
+    view.sc = &sc;
+    view.p = &pieces;
+    view.b = &b;
+    for (i = 0; i < 4; i++) {
+        BdWalk walk = {0};
+        BdStep step;
+        unsigned n = 0;
+        int upload;
+
+        b.eye[0] = eyes[i];
+        upload = bd_pieces_sort(&pieces, b.eye);
+#if defined(__vita__)
+        BW_CHECK_EQ("Vita reorders the full copy", upload, 1);
+#else
+        BW_CHECK_EQ("upload only changed triangles", upload, i == 0 || i == 2);
+        BW_CHECK_EQ("soft edges use the scene buffer", pieces.n_idx, 6);
+#endif
+        BW_CHECK_EQ("same eye reuses order", bd_pieces_sort(&pieces, b.eye), 0);
+        walk.pass = 1;
+        while (bd_next(&view, &walk, &step)) {
+            unsigned j;
+            for (j = 0; j < step.count; j++, n++) {
+                unsigned at = step.first + j;
+                if (n < 12) {
+                    BW_CHECK_EQ("blended vertex order", step.sorted ? pieces.idx[at] : at, expected[i][n]);
+                }
+            }
+        }
+        BW_CHECK_EQ("all vertices drawn", n, 12);
+    }
+    bd_pieces_free(&pieces);
+#if !defined(__vita__)
+    draws[0].alpha = 31;
+    bd_pieces_make(&pieces, &sc);
+    BW_CHECK_EQ("direct-only scene needs no upload", bd_pieces_sort(&pieces, b.eye), 0);
+    BW_CHECK_EQ("direct-only order is valid", pieces.ok, 1);
+    BW_CHECK_EQ("direct-only scene has no indices", pieces.n_idx, 0);
+    bd_pieces_free(&pieces);
+#endif
+}
+
+/* Three leaves in one ring cross the sprite depth. Two are visible,
+ * with tips on opposite sides. The third is outside the viewport. */
+static void test_grass_depth(void)
+{
+    BmapVertex vertices[9] = {0};
+    BmapLeaf leaves[3] = {0};
+    BmapScene sc = {0};
+    BmapLeafView view = {0};
+    const float r[4][4] = {{1,0,0,0}, {0,1,0,0}, {0,0,-1,8}, {0,0,-1,10}};
+    const BmapLeafItem *plan;
+    unsigned i, n;
+
+    sc.v = vertices;
+    sc.nv = 9;
+    sc.leaf = leaves;
+    sc.n_leaf = 3;
+    view.eye[2] = 10;
+    view.znear = 1;
+    view.np = 1;
+    view.covered[0] = 1;
+    view.poke[0][3] = 6;
+    for (i = 0; i < 3; i++) {
+        leaves[i].first = 3 * i;
+        leaves[i].count = 3;
+        leaves[i].reach = 2;
+        leaves[i].tip[2] = i == 1 ? -1 : 1;
+        vertices[3 * i].z = -1;
+        vertices[3 * i + 1].z = 1;
+    }
+    for (i = 6; i < 9; i++) {
+        vertices[i].x = 20;
+    }
+    plan = bmap_leaf_plan(&sc, 1, &view, r, &n);
+    BW_CHECK_EQ("offscreen leaf skipped", n, 2);
+    if (n == 2) {
+        BW_CHECK_EQ("near tip over sprite", plan[0].under, 0);
+        BW_CHECK_EQ("far tip under sprite", plan[1].under, 1);
+        BW_CHECK_EQ("leaf depths ordered", plan[0].at < plan[1].at, 1);
+    }
+    for (i = 6; i < 9; i++) {
+        vertices[i].x = 0;
+    }
+    bmap_leaf_plan(&sc, 2, &view, r, &n);
+    BW_CHECK_EQ("new scene recomputes bounds", n, 3);
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);   /* a crash must not eat the log */
     test_sort();
+    test_backdrop_order();
+    test_grass_depth();
     SDL_SetMainReady();
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         printf("test_gpu3d: SKIP (no video: %s)\n", SDL_GetError());
