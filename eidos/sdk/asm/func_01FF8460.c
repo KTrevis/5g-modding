@@ -43,7 +43,7 @@ void OSi_DoBoot(void)
 {
     /* UI_Main stops polling keys while UI_SoftReset waits for the card.
      * Its last sample distinguishes the shortcut from other system resets. */
-    const u32 shortcut = BW_KEY_L | BW_KEY_R | BW_KEY_START | BW_KEY_SELECT;
+    const u32 shortcut = BW_KEY_SOFT_RESET;
     bw_mod_restart(KEY_GetCont != NULL && (KEY_GetCont() & shortcut) == shortcut
                    ? BW_RESTART_SOFT : 0u);
     (void)OS_SetIrqMask(0);     /* no interrupt wakes the halt */

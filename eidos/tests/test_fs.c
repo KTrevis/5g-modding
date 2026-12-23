@@ -204,7 +204,7 @@ static int reads(void *file, const char *want)
 
 static int synthetic(void)
 {
-    File f;
+    File f, g;
     FileID fid;
     char path[256];
     u32 id = 0;
@@ -361,6 +361,14 @@ static int synthetic(void)
     BW_CHECK_EQ("and the new is kept", FS_SetDefaultDMA(1), 0xFFFFFFFFu);
     FS_Init(3);
     BW_CHECK_EQ("a second init is a no-op", bw_fs_default_dma(), 1);
+    BW_REQUIRE("leave two files open", FS_OpenFile(&f, "a/x.bin") && FS_OpenFile(&g, "a/x.bin"));
+    BW_CHECK_EQ("two live handles", bw_fs_archive_open("a/x.bin", NULL), 2);
+    memset(&f, 0, sizeof f);  /* the game has already lost this record */
+    bw_port_restart();
+    BW_CHECK_EQ("restart releases both slots", bw_fs_archive_open("a/x.bin", NULL), 0);
+    BW_CHECK_EQ("restart clears FS initialisation", FS_IsAvailable(), 0);
+    BW_REQUIRE("reopen after restart", FS_OpenFile(&f, "a/x.bin"));
+    FS_CloseFile(&f);
     return 0;
 }
 
