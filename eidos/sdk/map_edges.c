@@ -131,7 +131,13 @@ static const OutsideCell k_outside[] = {
 
 #define BLOCK_ROOM (2u * (0x1B008u + 0x1000u))   /* two block buffers of map type 0, and their slot records */
 
-static int g_granted;                   /* heap 1 got BLOCK_ROOM at boot */
+/* The save prompt shares field heap 0x15 with the loaded map. In addition
+ * to the menu resources, FIELD_SAVEANIME_Start needs a contiguous 32 KiB
+ * scratch buffer (BG_SYS_InitRun). Keep a further 32 KiB for the menu and
+ * fragmentation on dense maps. Neither may be spent on extra blocks. */
+#define FIELD_MENU_ROOM 0x10000u
+
+static int g_granted;                   /* heap 1 got both reserves at boot */
 
 static int on(void)
 {
@@ -150,7 +156,7 @@ unsigned eidos_map_edges_game_heap(void)
 {
     const char *t = getenv("EIDOS_MAP_EDGES_HEAP");
 
-    return t != NULL && t[0] == '0' ? 0u : BLOCK_ROOM;
+    return t != NULL && t[0] == '0' ? 0u : BLOCK_ROOM + FIELD_MENU_ROOM;
 }
 
 void eidos_map_edges_grant(int granted)
@@ -270,10 +276,12 @@ unsigned eidos_map_edges_cols(unsigned cols, unsigned rows, unsigned layout)
  * (stubs/ov/patch_ov021_field_event_check.c). */
 unsigned eidos_map_edges_heap(unsigned cols, unsigned rows, unsigned layout, unsigned block_buffer, unsigned zone)
 {
+    unsigned menu = g_granted ? FIELD_MENU_ROOM : 0u;
+
     if (widened(cols, rows, layout)) {
-        return 2u * (block_buffer + 0x1000u) <= BLOCK_ROOM ? BLOCK_ROOM : 0u;
+        return menu + (2u * (block_buffer + 0x1000u) <= BLOCK_ROOM ? BLOCK_ROOM : 0u);
     }
-    return outside_room(zone, cols, rows, layout, block_buffer) ? BLOCK_ROOM : 0u;
+    return menu + (outside_room(zone, cols, rows, layout, block_buffer) ? BLOCK_ROOM : 0u);
 }
 
 /* One fill of the test switch EIDOS_MAP_EDGES_FILL ("matrix:cx,cz=block;..."), or NULL at its end. */
