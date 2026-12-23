@@ -4,6 +4,15 @@ local player, state, move = Q.player, Q.data, G.Move
 local oak = require("npcs").oak
 local items, names = require("items"), require("intro")
 
+-- The desk owns the collision. Move only the two devices out of view.
+local function clearDesk()
+    for x = 7, 8 do G.MoveProp(x, 2.5, x, 64) end
+end
+
+actors.onEnter(433, function()
+    if state.chenParcel == "delivered" then clearDesk() end
+end)
+
 -- The original lab actor has left after the duel. Use the same sprite for
 -- the visit, without changing its visibility rule or the battle state.
 local function handover()
@@ -18,6 +27,7 @@ local function handover()
     Q.say("On the desk there is my invention, Pokédex!")
     Q.say("It automatically records data on Pokémon you've seen or caught! It's a hi-tech encyclopedia!")
     Q.say("Oak: " .. names.player() .. " and " .. rival .. "! Take these with you!")
+    clearDesk()
     Q.say("Oak: To make a complete guide on all the Pokémon in the world... That was my dream!")
     Q.say("But, I'm too old! I can't do it! So, I want you two to fulfill my dream for me!")
     Q.say(rival .. ": Alright Gramps! Leave it all to me!")

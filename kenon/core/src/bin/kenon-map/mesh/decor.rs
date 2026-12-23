@@ -13,7 +13,6 @@ impl Mesh {
             ));
         };
         match decor.kind {
-            Pokedex => self.pokedex(x + 0.5, z),
             Doll => {
                 // A pink plush peeks out just below the pillow.
                 let x = x + 0.5;
@@ -56,7 +55,7 @@ impl Mesh {
         }
     }
 
-    fn pokedex(&mut self, x: f32, z: f32) {
+    pub(super) fn pokedex(&mut self, x: f32, z: f32) {
         // Keep the supplied sprite intact. Inset the UVs on the lid to thin
         // the outline, and let the case replace the sprite's bottom shadow.
         let top = 0.79;
