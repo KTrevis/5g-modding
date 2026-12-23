@@ -2303,7 +2303,7 @@ fn compile(
         let mut events = events::encode(plan, [layout.origin_x, layout.origin_z])?;
         if plan.pokemon_center {
             let mut native = b.member(Member { arc: 125, index: 1 })?;
-            events::redirect_center(&mut native, &events)?;
+            events::redirect_center(zone, &mut native, &events)?;
             events = native;
         }
         project.write_member(125, zone, &events)?;
