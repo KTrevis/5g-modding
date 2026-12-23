@@ -19,11 +19,6 @@ const BwMapRegion *ui_region_registry(int *count)
     *count = 0;
     return bw_map_regions ? bw_map_regions(count) : NULL;
 }
-int ui_region_available(void)
-{
-    int count;
-    return ui_region_registry(&count) != NULL && count > 0;
-}
 /* Cache the mod's picture and index until the VFS changes. */
 static struct { int zone, x, y; char name[64]; } markers[BW_REGION_MARKERS];
 static int marker_count;
