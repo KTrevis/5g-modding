@@ -241,6 +241,9 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
     }
 }
 
+// Generated furniture. Borrow only the single-shape container of poster02.
+pub const POKEDEX_MODEL: u16 = 0xe000;
+
 // HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
     macro_rules! catalog {
@@ -252,6 +255,9 @@ pub fn hgss(code: u16) -> Option<&'static [u8]> {
                 _ => None,
             }
         };
+    }
+    if code == POKEDEX_MODEL {
+        return hgss(0xd000 + 139);
     }
     if code >= 0xd000 {
         return catalog!("room", 0xd000,
@@ -389,7 +395,16 @@ impl Buildings {
             def[20..24].copy_from_slice(&20u32.to_le_bytes());
             def.extend(clip);
         }
-        self.bind(src, def, file, 0, code as usize)?;
+        if code == POKEDEX_MODEL {
+            file = nsbmd::replace_map_lists(&file, &[mesh::pokedex_list()])
+                .ok_or("Cannot encode Pokédex")?;
+            nsbmd::retarget_map_material(&mut file, 0, "poster02", btx::POKEDEX, 64, 64, false)
+                .ok_or("Cannot bind Pokédex texture")?;
+            self.textures.generated(btx::POKEDEX)?;
+            self.entries.push((def, file));
+        } else {
+            self.bind(src, def, file, 0, code as usize)?;
+        }
         Ok(id)
     }
 
@@ -716,6 +731,7 @@ pub fn prepare(
             49181 | 49183 | 49185 | 49404..=49406 | 49408 | 49409 | 49482 => 2,
             49454 | 49455 => 3,
             49194 => 4,
+            POKEDEX_MODEL => 5,
             _ => 1,
         });
         let member = (area - 2) / 4;
@@ -1036,7 +1052,7 @@ mod tests {
     fn room_models_bind_palettes_and_leave_link_room_slots_free() -> Result<()> {
         for area in [94, 138] {
             let mut buildings = Buildings::for_area(area);
-            for code in 0xd000..0xd100 {
+            for code in (0xd000..0xd100).chain([POKEDEX_MODEL]) {
                 if let Some(data) = hgss(code) {
                     let id = buildings.add_hgss(code, data)?;
                     assert!(!buildings.link_room_slots.iter().any(|entry| entry.2 == id));
