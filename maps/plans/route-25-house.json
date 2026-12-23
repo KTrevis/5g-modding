@@ -1,6 +1,7 @@
 {
   "actor_sheets": {"118": "bill.png"},
   "zone": 470,
+  "music": 2133,
   "chunks": [
     718
   ],

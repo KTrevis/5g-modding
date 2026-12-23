@@ -10,7 +10,7 @@
     {"bounds": [32, 58, 6, 2], "terrain": "water"},
     {"bounds": [32, 60, 6, 4], "terrain": "forest"}
   ],
-  "music": 2078,
+  "music": 2124,
   "chunks": [788, 789],
   "name": "Route 6",
   "spawn": [17, 28],

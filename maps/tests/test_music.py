@@ -26,6 +26,15 @@ class Music(unittest.TestCase):
     def test_map_tracks(self):
         archive = MOD / "wb_sound_data.sdat"
         waves, banks, tracks = {}, {}, {}
+        with (MUSIC / "hgss.csv").open() as stream:
+            catalog = {row["hgss"]: row for row in csv.DictReader(stream)}
+        self.assertEqual(set(map(int, catalog)), set(range(1000, 1362)))
+        for key, row in catalog.items():
+            for kind, ids in (("sseq", [key]), ("sbnk", [row["bank"]]),
+                              ("swar", row["waves"].split())):
+                for index in ids:
+                    file = archive / "hgss" / f"{index}.{kind}"
+                    self.assertEqual(file.read_bytes()[:4], kind.upper().encode(), file)
         seq = 2076
         for line in (archive / "sdat.txt").read_text().splitlines():
             fields = line.partition("#")[0].split()
@@ -35,11 +44,24 @@ class Music(unittest.TestCase):
             self.assertTrue((archive / filename).is_file(), filename)
             params = dict(option.split("=", 1) for option in options)
             if kind == "wavarc":
-                waves[name] = Path(filename).stem.replace("_", "-")
+                waves[name] = filename
             elif kind == "bank":
-                banks[name] = waves[params["wavarc"]]
+                banks[name] = (filename, [waves[w] for w in params["wavarc"].split(",")])
             elif kind == "seq":
-                bank = banks[params["bank"]]
+                bankfile, refs = banks[params["bank"]]
+                if name.startswith("HG_"):
+                    key = name[3:]
+                    row = catalog[key]
+                    self.assertEqual(filename, f"hgss/{key}.sseq")
+                    self.assertEqual(bankfile, f"hgss/{row['bank']}.sbnk")
+                    self.assertEqual(refs, ["oaks-lab.swar" if w == "700" else f"hgss/{w}.swar"
+                                            for w in row["waves"].split()])
+                    self.assertEqual(params["volume"], row["volume"])
+                    self.assertEqual(params["player"], "0")
+                    tracks[seq] = key
+                    seq += 1
+                    continue
+                bank = Path(refs[0]).stem.replace("_", "-")
                 if params["player"] == "0":
                     if seq <= 2093:
                         self.assertEqual(filename, "pallet_town.sseq")
@@ -56,20 +78,26 @@ class Music(unittest.TestCase):
         self.assertEqual(tracks.pop(2103), "johto-slots")
         self.assertEqual(tracks.pop(2104), "poke-flute")
         headers = (MOD / "a/0/1/2/0").read_bytes()
-        # Oak's lab uses a native HeartGold sequence outside the MP3 index.
-        lab = json.loads((ROOT / "maps/plans/oaks-lab.json").read_text())
-        self.assertEqual(tracks.pop(lab["music"]), "oaks-lab")
-        self.assertEqual(struct.unpack_from("<4H", headers, 48 * lab["zone"] + 12), (lab["music"],) * 4)
+        self.assertEqual(tracks.pop(2111), "oaks-lab")
+        legacy = [tracks.pop(i) for i in range(2076, 2094)]
+        self.assertCountEqual(legacy, [p.stem for p in MUSIC.glob("*/*.mp3")])
+        for name, key in (("johto-game", "1069"), ("oaks-lab", "1103")):
+            self.assertEqual((archive / f"{name}.sseq").read_bytes(),
+                             (archive / "hgss" / f"{key}.sseq").read_bytes())
+        self.assertEqual((archive / "oaks-lab.swar").read_bytes(),
+                         (archive / "hgss/700.swar").read_bytes())
+        tracks.update({2102: "1069", 2111: "1103"})
         zones = set()
+        used = set()
         with (MUSIC / "maps.csv").open(newline="") as stream:
             for row in csv.DictReader(stream):
                 plan = json.loads((ROOT / "maps/plans" / (row["map"] + ".json")).read_text())
                 zone, seq = plan["zone"], plan["music"]
                 self.assertNotIn(zone, zones)
                 zones.add(zone)
-                source = MUSIC / row["track"]
-                self.assertTrue(source.is_file(), source)
-                self.assertEqual(tracks[seq], source.stem, row["map"])
+                used.add(seq)
+                self.assertEqual(tracks[seq], row["hgss"], row["map"])
                 self.assertEqual(struct.unpack_from("<4H", headers, 48 * zone + 12), (seq,) * 4)
-        self.assertEqual(len(zones), 58)
-        self.assertCountEqual(tracks.values(), [p.stem for p in MUSIC.glob("*/*.mp3")])
+        plans = (json.loads(p.read_text()) for p in (ROOT / "maps/plans").glob("*.json"))
+        self.assertEqual(zones, {plan["zone"] for plan in plans if "music" in plan})
+        self.assertEqual(used, set(tracks))
