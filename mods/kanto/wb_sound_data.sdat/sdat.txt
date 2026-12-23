@@ -124,3 +124,8 @@ seq GS_SLOT5 = johto-slot5.sseq bank=JOHTO_SLOTS_BANK volume=79 player=3
 wavarc PARTY_RESTORED_WAV = party-restored.swar
 bank PARTY_RESTORED_BANK = pallet_town.sbnk wavarc=PARTY_RESTORED_WAV
 seq PARTY_RESTORED = party-restored.sseq bank=PARTY_RESTORED_BANK volume=110 player=4
+
+# 2111 - HeartGold SEQ_GS_OHKIDO_RABO (1103), bank and wave archive 700
+wavarc OAKS_LAB_WAV = oaks-lab.swar
+bank OAKS_LAB_BANK = oaks-lab.sbnk wavarc=OAKS_LAB_WAV
+seq GS_OHKIDO_RABO = oaks-lab.sseq bank=OAKS_LAB_BANK volume=89 player=0

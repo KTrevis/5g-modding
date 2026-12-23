@@ -790,6 +790,8 @@ static const OptRow k_controls[] = {
       EIDOS_OPT_FAST_MODE, OPT_CHOICE, 2, { "HOLD", "TOGGLE", 0 }, { 0, 1, 0 }, 0, 0, 0, 0, 0 },
     { "FAST-FORWARD SPEED", "",
       EIDOS_OPT_FAST_SPEED, OPT_CHOICE, 3, { "2X", "4X", "MAX" }, { 0, 1, 2 }, 0, 0, 0, 0, 0, 1 },
+    { "RUN MODE", "",
+      EIDOS_OPT_RUN_MODE, OPT_CHOICE, 2, { "HOLD", "TOGGLE", 0 }, { 0, 1, 0 }, 0, 0, 0, 0, 0 },
 };
 
 static const OptRow k_sound[] = {

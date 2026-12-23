@@ -231,8 +231,10 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
         // Single leaf with the origin on its right hinge.
         24 | 94 | 133 | 221 | 225 | 259 | 260 | 286 | 288 | 301 | 306 | 307 | 310 | 311 | 1288 =>
             Some((1, [clip!(1), clip!(2)])),
-        // Centre-pivot shutters use one node, including both gym scales.
+        // Centre-pivot shutters use one node, including the gym doors.
         15 | 16 | 220 | 1015 => Some((2, [clip!(35), clip!(36)])),
+        // The League checkpoint has two hinged panels.
+        151 => Some((2, [clip!(100), clip!(101)])),
         // Silph has two independently sliding leaves under a common root.
         261 => Some((2, [clip!(110), clip!(111)])),
         _ => None,
@@ -262,7 +264,7 @@ pub fn hgss(code: u16) -> Option<&'static [u8]> {
     }
     // Field numbers + 1000 identify scaled variants.
     catalog!("field", 0xc000,
-        15, 16, 24, 29, 31, 33, 87, 94, 133, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
+        15, 16, 24, 29, 31, 33, 42, 87, 94, 133, 151, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
         250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 276, 277, 278, 280, 284, 286, 288, 292, 293, 294, 297, 299, 300,
         301, 302, 303, 306, 307, 310, 311, 313, 314, 315, 316, 317, 318, 329, 330, 1015, 1280, 1288
     )
@@ -322,6 +324,7 @@ impl Buildings {
         // HGSS stores doors as separate placements. Attach them to the facade
         // so camera occlusion hides the complete building in Black.
         let door: Option<(u16, [i16; 3])> = match code - 0xc000 {
+            42 => Some((151, [0, 2, 65])),
             87 => Some((15, [0, 0, 6])),
             215 => Some((221, [2, 0, 13])),
             217 => Some((225, [2, 0, 21])),
@@ -346,7 +349,7 @@ impl Buildings {
             315 => Some((94, [2, -1, 11])),
             316 => Some((94, [10, -1, 20])),
             317 => Some((94, [10, -2, 13])),
-            318 => Some((16, [0, 0, 34])),
+            318 => Some((16, [0, 0, 23])),
             _ => None,
         };
         if let Some((slot, offsets)) = door {
@@ -699,6 +702,7 @@ pub fn prepare(
                 545 => &[4, 42017, 42028],
                 575 => &[41119, 41636, 42028, 43038, 43039, 43421],
                 620 => &[4, 5, 42017, 42028, 43038],
+                748 => &[4],
                 _ => &[],
             };
             models.extend(previous.iter().map(|&code| (code, false, false)));
@@ -711,6 +715,7 @@ pub fn prepare(
             // after the existing towns so their local IDs remain unchanged.
             49181 | 49183 | 49185 | 49404..=49406 | 49408 | 49409 | 49482 => 2,
             49454 | 49455 => 3,
+            49194 => 4,
             _ => 1,
         });
         let member = (area - 2) / 4;
@@ -1101,7 +1106,7 @@ mod tests {
                 count += 1;
             }
         }
-        assert_eq!(count, 50);
+        assert_eq!(count, 51);
         Ok(())
     }
 
@@ -1113,7 +1118,7 @@ mod tests {
         }
         let mut imported = BTreeSet::new();
         for member in [
-            29, 31, 33, 87, 215, 216, 217, 219, 237, 238, 240, 241, 243, 245, 250, 251, 252, 253, 254, 255, 256, 257, 258, 276, 277,
+            29, 31, 33, 42, 87, 215, 216, 217, 219, 237, 238, 240, 241, 243, 245, 250, 251, 252, 253, 254, 255, 256, 257, 258, 276, 277,
             278, 280, 284, 292, 293, 294, 297, 299, 300, 301, 302, 303, 313, 314, 330, 1280,
         ] {
             let code = 0xc000 + member;

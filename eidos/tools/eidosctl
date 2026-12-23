@@ -104,9 +104,6 @@ def serve(args):
         session.mkdir()
         (session / "worktree").write_text(str(ROOT))
         env = dict(os.environ, EIDOS_DEV_FD=str(server.fileno()), TMPDIR=str(session))
-        env.pop("EIDOS_WINDOW_HIDDEN", None)
-        if not args.visible:
-            env["EIDOS_WINDOW_HIDDEN"] = "1"
         try:
             return subprocess.call([ROOT / "play", *args.params], env=env, cwd=ROOT,
                                    pass_fds=(server.fileno(),))
@@ -146,6 +143,11 @@ def start(args):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     # Automated sessions and their checkpoints must never overwrite ./play's profile.
     env = os.environ.copy()
+    if args.visible:
+        env.pop("EIDOS_WINDOW_HIDDEN", None)
+        env["EIDOS_WINDOW_VISIBLE"] = "1"
+    else:
+        env["EIDOS_WINDOW_HIDDEN"] = "1"
     if not env.get("SAVE"):
         common = subprocess.check_output(
             ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
@@ -161,8 +163,7 @@ def start(args):
                 raise RuntimeError(f"build failed, see {LOG}")
             env["GAME"] = result.stdout.rstrip("\n")
             deadline = time.monotonic() + args.timeout
-        proc = subprocess.Popen([sys.executable, __file__, *(["--visible"] if args.visible else []),
-                                 "_serve", *args.params], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+        proc = subprocess.Popen([sys.executable, __file__, "_serve", *args.params], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
                                 stdout=log, stderr=log, start_new_session=True)
     def ready():
         if proc.poll() is not None:

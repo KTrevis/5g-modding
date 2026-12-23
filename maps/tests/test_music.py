@@ -56,6 +56,10 @@ class Music(unittest.TestCase):
         self.assertEqual(tracks.pop(2103), "johto-slots")
         self.assertEqual(tracks.pop(2104), "poke-flute")
         headers = (MOD / "a/0/1/2/0").read_bytes()
+        # Oak's lab uses a native HeartGold sequence outside the MP3 index.
+        lab = json.loads((ROOT / "maps/plans/oaks-lab.json").read_text())
+        self.assertEqual(tracks.pop(lab["music"]), "oaks-lab")
+        self.assertEqual(struct.unpack_from("<4H", headers, 48 * lab["zone"] + 12), (lab["music"],) * 4)
         zones = set()
         with (MUSIC / "maps.csv").open(newline="") as stream:
             for row in csv.DictReader(stream):

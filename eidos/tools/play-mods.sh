@@ -3,6 +3,15 @@
 set -eu
 mods=$1
 shift
+# Scripted captures still need the renderer. Keep interactive launches visible.
+if [ "${EIDOS_WINDOW_VISIBLE:-}" != 1 ] &&
+   [ -n "${EIDOS_UI_SCRIPT:-}${CODEX_THREAD_ID:-}${T3CODE_THREAD_ID:-}${CLAUDECODE:-}" ]; then
+    export EIDOS_WINDOW_HIDDEN=1
+fi
+# SDL can activate the macOS application even when its window is hidden.
+if [ "${EIDOS_WINDOW_HIDDEN+x}" = x ]; then
+    export SDL_MAC_BACKGROUND_APP=1
+fi
 game=${GAME:-}
 if [ -z "$game" ]; then
     game=$(python3 ./eidos/tools/play_build.py)
@@ -21,7 +30,7 @@ else
     mkdir -p "$profile/saves"
 fi
 if [ ! -e "$profile/settings.ini" ]; then
-    printf '[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
+    printf '[layout]\nui_theme = kosmos\n[controls]\nrun_mode = toggle\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
 fi
 "$game" --window --windowed --layout one --volume 0 --profile-dir "$profile" \
     --data-root "$data" --mod "$mods" "$@"

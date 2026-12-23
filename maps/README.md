@@ -56,7 +56,7 @@ The common matrix places Pewter City in [0, 0], Route 2 in [32, 64], Viridian Ci
 
 ### From Viridian City to Indigo Plateau
 
-- [Route 22](../scenario/route-22.md) (748) began in [0, 160] in matrix 255. It does not shift Viridian City. Enters the post (749) in [8, 10]. Control of the Roche Badge precedes [Route 23]](../scenario/route-23.md) (750).
+- [Route 22](../scenario/route-22.md) (748) starts at [0, 160] in matrix 255. The League gate at [6, 11] leads to the Boulder Badge checkpoint (749) before [Route 23](../scenario/route-23.md) (750).
 - On Route 23, pass the other seven controls and cross the river with Surf. Enters into [Victory Road](../scenario/victory-road-floors.md) (751 to 753) in [16, 22]. The floor passage reaches Route 23 in [10], 8.
 - To the north, [Indigo Plateau](../scenario/indigo-plateau.md) (754) and Route 23 share the matrix 577. Their origins are [0, 0] and [0, 32]. Cross the pass on foot. The door in [16, 11] leads to the hall (755). The staircase gives access to the communication room (762).
 - The north gate of the hall leads to [Elite Four](../scenario/elite-four.md) (756 to 759).After Lorelei, Bruno, Agatha and Lance, face [Master](../scenario/champion.md) (760). Follow Oak at [Hall of Fame](../scenario/hall-of-fame.md) (761).

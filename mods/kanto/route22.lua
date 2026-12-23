@@ -47,7 +47,12 @@ local function challenge(actor)
         or ": Guess my team needs a little work. I'm taking the forest road to Pewter!"))
     if p.x == 25 then
         if late then Q.walk(actor, {M.left(8)})
-        else Q.walk(actor, {p.z == 176 and M.down(1) or M.up(1), M.right(7)}) end
+        else
+            -- Pass the player, then go around the south end of the trees.
+            local lane = p.z == 176 and 177 or 176
+            Q.walk(actor, {lane == 177 and M.down(1) or M.up(1), M.right(2),
+                M.down(182 - lane), M.right(3), M.up(5), M.right(2)})
+        end
     end
     actor:Despawn()
 end
