@@ -1888,6 +1888,15 @@ static void job_discard(void)
     free(j);
 }
 
+/* The old run's archives are about to close. No map worker may still
+ * be reading them, including a battle that never reached its first frame. */
+void bw_battle_view_stop_workers(void)
+{
+    prep_give_way(1);
+    warm_wait();
+    job_discard();
+}
+
 /* The job's row of the spot table (bmap_spots.c) and its placing, from its place (read_place). */
 static void job_spec(BvJob *j)
 {

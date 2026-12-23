@@ -53,6 +53,7 @@ typedef struct InputEvent {
 
 static struct {
     BwInputState host;
+    int reset_held;
     BwInputState current;
 
     u32 frame;
@@ -210,6 +211,12 @@ static void merge(void)
 
     c->buttons = (((g_in.host.buttons | g_in.s_buttons) & ~g_host_mask) | inject_mask()) &
                  BW_KEY_ALL;
+    /* A physical chord survives a restart. Wait for a release before
+     * publishing it again, even if the UI temporarily masks a button. */
+    if ((g_in.host.buttons & BW_KEY_SOFT_RESET) != BW_KEY_SOFT_RESET)
+        g_in.reset_held = 0;
+    if (g_in.reset_held)
+        c->buttons &= ~BW_KEY_SOFT_RESET;
     if (g_in.hold_dpad) {
         c->buttons &= ~(BW_KEY_UP | BW_KEY_DOWN | BW_KEY_LEFT | BW_KEY_RIGHT);
         c->buttons |= g_in.guided_key;
@@ -711,6 +718,7 @@ void bw_input_restart(void)
      * still to come and its frame count), and what it held is let go, as a
      * player's hands leave the buttons at a reset.  Starting the script over
      * pressed its reset again after every reset, for ever. */
+    g_in.reset_held = (g_in.host.buttons & BW_KEY_SOFT_RESET) == BW_KEY_SOFT_RESET;
     g_in.hold_dpad = 0;
     g_in.spin_requested = g_in.spin_frame = 0;
     g_in.s_buttons = 0;
