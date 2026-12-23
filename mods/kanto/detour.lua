@@ -11,7 +11,7 @@ local function aide(zone, x, flag, threshold, item, name, subtitle, tip)
     actors.place {id = flag, sprite = 73, zone = zone, x = x, z = 6, dir = 1, talk = function()
         if state[flag] then Q.say(tip) return end
         if zone == 441 and not state.clearedRoute2Door then
-            Q.say("Could you clear the small tree outside with Cut first?")
+            Q.say("Could you clear the small tree in the fence south of here with Cut first?")
             return
         end
         if Q.ask("I'm Professor Oak's aide. May I check your Pokédex? I've got a " .. name ..
@@ -41,16 +41,21 @@ aide(441, 4, "gotFlash", 10, 397, "TM70", "Flash",
 aide(523, 5, "gotItemfinder", 30, 471, "Dowsing MCHN", "Route 11",
     "The Dowsing MCHN helps you look for hidden items. Try the ground by the west entrance to this gate.")
 
--- The Route 2 map has one house and no separate gatehouse.
-actors.place {id = "route2-tree", zone = 440, sprite = moves.cutTreeSprite, x = 50, z = 104, dir = 1,
-    when = function() return not state.clearedRoute2Door end,
-    talk = function(actor)
-        Q.say("A small tree blocks the entrance.")
-        if moves.cut("Use Cut on this tree?") and actor:Despawn() then
-            state.clearedRoute2Door = true
-            Q.say("The path is clear!")
-        end
-    end}
+-- Route 2 starts at (32, 64). Keep the existing save flag for the aide.
+local function cutTree(id, flag, x, z)
+    actors.place {id = id, zone = 440, sprite = moves.cutTreeSprite, x = x, z = z, dir = 1,
+        when = function() return not state[flag] end,
+        talk = function(actor)
+            if moves.cut("Use Cut on this tree?") and actor:Despawn() then
+                state[flag] = true
+                Q.say("The path is clear!")
+            end
+        end}
+end
+cutTree("route2-north", "clearedRoute2North", 46, 94)
+cutTree("route2-tree", "clearedRoute2Door", 53, 106)
+cutTree("route2-grass", "clearedRoute2Grass", 48, 141)
+cutTree("route2-south", "clearedRoute2South", 48, 149)
 
 local function trader(zone, flag, wanted, offer, species, partner, nickname, owner)
     actors.place {id = flag, zone = zone, sprite = 11, x = 10, z = 6, dir = 1, talk = function()
