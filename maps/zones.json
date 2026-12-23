@@ -3467,13 +3467,13 @@
     "chunks": [
       1470
     ],
-    "debug_warp": "748 456 0 2824 1",
+    "debug_warp": "748 488 0 2824 1",
     "matrix": 255,
     "name": "Route 22",
     "origin_x": 0,
     "origin_z": 160,
     "spawn": [
-      28,
+      30,
       16
     ],
     "zone": 748
