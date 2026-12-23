@@ -104,7 +104,7 @@
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
   ],
   "warps": [
-    {"at": [33, 74], "width": 3, "kind": "exit", "to": [793, 1]},
+    {"at": [33, 74], "width": 3, "kind": "exit", "to": [440, 1]},
     {"at": [10, 21], "kind": "door", "to": [794, 0]}
   ],
   "props": [

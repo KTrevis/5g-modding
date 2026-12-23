@@ -11,7 +11,7 @@ The statement compares groups `gMapGroup_Indoor*` from [FireRed catalogue](https
 
 ## East Post of Route 2
 
-[FireRed Route 2](https://github.com/pret/pokefirered/blob/master/data/maps/Route2/map.json) has two accesses to [East post](https://github.com/pret/pokefirered/blob/master/data/maps/Route2_EastBuilding/map.json). The building connects both sides of the trail. [Kenon Route 2](../plans/route-2.json) leaves the passage open. House 441 and doors 793 and 794 of the Viridian Forest are separate from this post.
+[FireRed Route 2](https://github.com/pret/pokefirered/blob/master/data/maps/Route2/map.json) has two accesses to [East post](https://github.com/pret/pokefirered/blob/master/data/maps/Route2_EastBuilding/map.json). The building connects both sides of the trail. [Kenon Route 2](../plans/route-2.json) leaves the passage open. House 441 and the two Viridian Forest entrances are separate from this post.
 
 ## Adaptations and exclusions
 
