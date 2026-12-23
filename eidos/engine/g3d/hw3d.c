@@ -1033,6 +1033,7 @@ static G3dSnapshot g_snap;
 static struct {
     G3dVertex *prev, *mid;
     u32 count, prev_cap, mid_cap;
+    u32 *next, next_cap;
     u8 *pixels;
     u32 pixel_cap;
     u32 tick, last;
@@ -1214,9 +1215,50 @@ static int field_match(const G3dVertex *a, const G3dVertex *b)
            llabs((int64_t)a->w - b->w) < 16 * FX32_ONE;
 }
 
+/* Culling a model can move the rest of the stream by hundreds of vertices.
+ * Index the previous view only when the sequential match first fails.
+ * Equal object coordinates are common across instances of the same model,
+ * so prefer the nearest match in clip space. Links use zero as the end. */
+static u32 field_bucket(const G3dVertex *v)
+{
+    u32 h = (u32)v->ox * 73856093u ^ (u32)v->oy * 19349663u ^ (u32)v->oz * 83492791u;
+    return h >> 20;
+}
+
+static u32 field_lookup(const G3dVertex *v, int *indexed)
+{
+    static u32 heads[4096];
+    u32 best = motion.count;
+    s64 distance = INT64_MAX;
+
+    if (!*indexed) {
+        if (snap_grow((void **)&motion.next, &motion.next_cap, motion.count, sizeof(u32)))
+            return best;
+        memset(heads, 0, sizeof(heads));
+        for (u32 i = 0; i < motion.count; ++i) {
+            u32 bucket = field_bucket(motion.prev + i);
+            motion.next[i] = heads[bucket];
+            heads[bucket] = i + 1;
+        }
+        *indexed = 1;
+    }
+    for (u32 link = heads[field_bucket(v)]; link; link = motion.next[link - 1]) {
+        const G3dVertex *old = motion.prev + link - 1;
+        if (!field_match(v, old)) continue;
+        s64 d = llabs((s64)v->x - old->x) + llabs((s64)v->y - old->y) +
+                llabs((s64)v->z - old->z) + llabs((s64)v->w - old->w);
+        if (d < distance) {
+            distance = d;
+            best = link - 1;
+        }
+    }
+    return best;
+}
+
 static void field_motion(const G3dGeom *g)
 {
     u32 n = g->n_verts, i, j = 0;
+    int indexed = 0;
     motion.show = motion.cpu = 0;
     if (!motion.enabled || !n ||
         snap_grow((void **)&motion.prev, &motion.prev_cap, n, sizeof(G3dVertex)) ||
@@ -1229,20 +1271,10 @@ static void field_motion(const G3dGeom *g)
         for (i = 0; i < n; ++i, ++j) {
             G3dVertex *v = motion.mid + i;
             const G3dVertex *old;
-            /* A sprite entering/leaving the view shifts the following quads. */
             if (j >= motion.count || !field_match(v, motion.prev + j)) {
-                u32 k;
-                for (k = 1; k <= 16; ++k) {
-                    if (j >= k && j - k < motion.count && field_match(v, motion.prev + (j - k))) {
-                        j -= k;
-                        break;
-                    }
-                    if (j + k < motion.count && field_match(v, motion.prev + (j + k))) {
-                        j += k;
-                        break;
-                    }
-                }
-                if (k > 16) continue;
+                u32 match = field_lookup(v, &indexed);
+                if (match == motion.count) continue;
+                j = match;
             }
             old = motion.prev + j;
             if (v->x == old->x && v->y == old->y && v->z == old->z && v->w == old->w) continue;
