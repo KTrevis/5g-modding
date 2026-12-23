@@ -455,7 +455,6 @@ struct Decor {
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum DecorKind {
-    Pokedex,
     Journal,
     Letter,
     List,
@@ -748,10 +747,7 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
-                    .chain(r.decor.iter().map(|item| match item.kind {
-                        DecorKind::Pokedex => btx::POKEDEX,
-                        _ => btx::DECOR,
-                    }))
+                    .chain((!r.decor.is_empty()).then_some(btx::DECOR))
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
                     .chain(r.tomb.iter().flat_map(|_| ["km_fossil", "km_magma"]))
@@ -2863,10 +2859,32 @@ mod tests {
     }
 
     #[test]
+    fn oak_desk_keeps_its_collision_when_both_devices_move() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/oaks-lab.json"
+        )).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        assert!(plan.room.as_ref().unwrap().decor.is_empty());
+        // MoveProp in parcel.lua requires one unique model at each pivot.
+        for at in [[7., 2.5], [8., 2.5]] {
+            let mut props = plan.props.iter().filter(|p| p.at == at);
+            let device = props.next().unwrap();
+            assert_eq!(device.model, packs::POKEDEX_MODEL);
+            assert!(device.passable && props.next().is_none());
+        }
+        plan.props.retain(|p| p.model != packs::POKEDEX_MODEL);
+        assert_eq!(blocked, plan.validate().unwrap());
+        for x in 6..=8 {
+            assert!(blocked[2 * plan.width() + x]);
+            assert!(!blocked[3 * plan.width() + x]);
+        }
+    }
+
+    #[test]
     fn room_decor_needs_support_and_an_accessible_tile() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         for name in [
-            "oaks-lab",
             "saffron-copycat-upper-floor",
             "saffron-house-east",
             "pokemon-mansion-736",

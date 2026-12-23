@@ -6,7 +6,7 @@ case "${1:-}" in
     *)
         if [ "${1:-}" = --dev ]; then shift; fi
         if [ -z "${EIDOS_DEV_FD:-}" ]; then
-            exec ./eidosctl --visible _serve "$@"
+            exec ./eidosctl _serve "$@"
         fi
         ;;
 esac
