@@ -137,6 +137,35 @@ fn doormat_list() -> Vec<u8> {
     bytes
 }
 
+// in39_hiko shares shape 0 between the wings, engines and suspension arm.
+// The three arm strips and both end caps sample a single blue texel.
+// Repack the remaining triangles because the strips share GX command words.
+fn aircraft_wings(list: &[u8]) -> Result<Vec<u8>> {
+    let mut triangles = nsbmd::decode_list(list);
+    let original = triangles.len();
+    triangles.retain(|t| !t.iter().all(|v| v.uv == [-4.3125, 2.875]));
+    if original != 64 || triangles.len() != 44 {
+        return Err("Unexpected aircraft suspension geometry".into());
+    }
+    let mut bytes = Vec::new();
+    let mut word = |value: u32| bytes.extend(value.to_le_bytes());
+    let fixed = |v: f32, scale: f32| (v * scale).round() as i16 as u16 as u32;
+    word(0x40); // BEGIN triangles
+    word(0);
+    for v in triangles.into_iter().flatten() {
+        let [r, g, b] = v.color.map(|c| fixed(c, 31.));
+        let [u, t] = v.uv.map(|n| fixed(n, 16.));
+        let [x, y, z] = v.pos.map(|n| fixed(n, 4096.));
+        word(0x00232220); // COLOR, TEXCOORD, VTX_16, NOP
+        word(r | g << 5 | b << 10);
+        word(u | t << 16);
+        word(x | y << 16);
+        word(z);
+    }
+    word(0x41);
+    Ok(bytes)
+}
+
 // The original sink01 is open on its right. Close that side
 // with two copies of the opposite cabinet panel and countertop trim.
 // Coordinates are world units (posScale 4), UVs are in sixteenths of a texel.
@@ -473,6 +502,12 @@ impl Buildings {
         })?;
         let src = set(&tex)?;
         let mut file = file.to_vec();
+        if static_pose && props::pack_model(arc == 229, index, slot) == Some(37671) {
+            let mut lists = nsbmd::model_lists(&file).ok_or("Missing aircraft geometry")?;
+            let wing = lists.first_mut().ok_or("Missing aircraft wing")?;
+            *wing = aircraft_wings(wing)?;
+            file = nsbmd::replace_map_lists(&file, &lists).ok_or("Cannot detach aircraft")?;
+        }
         if (arc, index, slot) == (230, 0, 1) {
             file = nsbmd::replace_map_lists(&file, &[doormat_list()])
                 .ok_or("Cannot re-encode the doormat")?;
@@ -710,6 +745,9 @@ pub fn prepare(
                 428 => &[5, 6],
                 434 => &[42146],
                 443 => &[4, 5, 41247, 42028],
+                // Preserve local IDs in the shared gym and mansion pack after
+                // moving the museum books into the room mesh.
+                444 => &[53309],
                 446 => &[32790, 32791],
                 458 => &[4, 5, 42028],
                 473 => &[40989, 42528, 42530, 42532, 43932, 46877],
@@ -1398,6 +1436,27 @@ mod tests {
             assert!((78..=82).contains(&(left + right)));
             if i < 4 {
                 assert!(right - left + 1 >= 32);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires locally extracted Black/White game data"]
+    fn aircraft_keeps_the_wings_and_engines_without_the_suspension_arm() -> Result<()> {
+        let path = env::var_os("DATA").map(PathBuf::from).or_else(data_root::eidos_default).unwrap();
+        let b = Bridge::new(source::open(&path).1.unwrap());
+        let (_, index, slot) = props::unpack_model(37671).unwrap();
+        let data = b.member(Member { arc: 230, index })?;
+        let (_, _, file) = props::model_files(&data).nth(slot).unwrap();
+        let lists = nsbmd::model_lists(file).unwrap();
+        let original = nsbmd::decode_list(&lists[0]);
+        let wings = nsbmd::decode_list(&aircraft_wings(&lists[0])?);
+        let expected: Vec<_> = original.iter().filter(|t| t.iter().all(|v| v.pos[1] < 2.35)).collect();
+        assert_eq!(wings.len(), expected.len());
+        for (tri, source) in wings.iter().zip(expected) {
+            for (v, src) in tri.iter().zip(source) {
+                assert_eq!((v.pos, v.uv, v.color), (src.pos, src.uv, src.color));
             }
         }
         Ok(())
