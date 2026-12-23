@@ -133,3 +133,10 @@ models against the source archive and check the Center connections.
 Both use [bank 52](celadon/52.nsbtx). [Room model 202](room/202.nsbmd)
 spans both blocks and uses [clip 199](celadon/199.nsbta) from `a/1/0/6`.
 The walkable floor is at level 1. The central steps rise to level 2.
+
+## Route 22
+
+The League checkpoint uses field 42 (`kn_gate`, Kenon 49194) and its
+two-panel door 151 (`kn_door2`). Both files are unchanged copies from
+`a/0/4/0`. The door attaches at [0, 2, 65] in model units, just in front
+of the recessed entrance. The warp to zone 749 handles the transition.

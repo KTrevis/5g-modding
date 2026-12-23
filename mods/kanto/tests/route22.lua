@@ -14,12 +14,23 @@ local function spawn(spec)
     actors[spec.id] = a
     function a:Inspect() return self end
     function a:IsValid() return actors[spec.id] == self end
-    function a:Despawn() actors[spec.id] = nil return true end
+    function a:Despawn()
+        if spec.id == "route22-rival" and outcome == 0 then
+            assert(self.x == (state.beatGiovanniGym and 16 or 31))
+        end
+        actors[spec.id] = nil
+        return true
+    end
     function a:Play(steps)
         for _, step in ipairs(steps) do
             for _ = 1, step[3] do
                 self.x, self.z = self.x + step[1], self.z + step[2]
-                assert(self.z == 176 or self.z == 177)
+                local onRoad = self.z == 176 or self.z == 177
+                if self.x == 27 or self.x == 28 then
+                    assert(self.z == 182, "Blue must go south of the trees")
+                elseif not onRoad then
+                    assert((self.x == 26 or self.x == 29) and self.z > 177 and self.z <= 182)
+                end
                 assert(self.x ~= position.x or self.z ~= position.z)
             end
         end
