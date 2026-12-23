@@ -455,6 +455,7 @@ struct Decor {
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum DecorKind {
+    Books,
     Journal,
     Letter,
     List,
@@ -541,6 +542,17 @@ struct Panel {
 }
 
 impl Room {
+    fn book_height(&self, [x, z]: [usize; 2], props: &[Building]) -> Option<f32> {
+        let covers = |[a, b, w, h]: [usize; 4]| {
+            x >= a && z >= b && x - a < w && z - b < h
+        };
+        if self.partitions.as_ref().is_some_and(|p| !p.pillars && p.bounds.iter().copied().any(covers)) {
+            return Some(1.03125);
+        }
+        props.iter().find(|p| p.model == 53342 && covers(p.bounds))
+            .map(|p| p.elevation + 0.8125)
+    }
+
     fn back_row(&self, x: usize) -> Option<usize> {
         let [_, top, _, depth] = self.bounds;
         (top..top + depth).find(|&z| {
@@ -747,7 +759,10 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
-                    .chain((!r.decor.is_empty()).then_some(btx::DECOR))
+                    .chain(r.decor.iter().flat_map(|item| match item.kind {
+                        DecorKind::Books => &mesh::BOOKS[..],
+                        _ => &[btx::DECOR][..],
+                    }).copied())
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
                     .chain(r.tomb.iter().flat_map(|_| ["km_fossil", "km_magma"]))
@@ -1015,19 +1030,23 @@ impl Plan {
         for item in &r.decor {
             use DecorKind::*;
             let [a, b] = item.at;
-            let supported = self.props.iter().any(|prop| {
-                let [left, back, width, depth] = prop.bounds;
-                match item.kind {
-                    Doll => prop.model == 32779 && [a, b] == [left, back + 1],
-                    _ => {
-                        prop.model == 32787
-                            && a >= left
-                            && a < left + width
-                            && b >= back
-                            && b < back + depth
+            let supported = if matches!(item.kind, Books) {
+                r.book_height(item.at, &self.props).is_some()
+            } else {
+                self.props.iter().any(|prop| {
+                    let [left, back, width, depth] = prop.bounds;
+                    match item.kind {
+                        Doll => prop.model == 32779 && [a, b] == [left, back + 1],
+                        _ => {
+                            prop.model == 32787
+                                && a >= left
+                                && a < left + width
+                                && b >= back
+                                && b < back + depth
+                        }
                     }
-                }
-            });
+                })
+            };
             if !supported || !positions.insert(item.at) {
                 return Err(format!("Missing support or overlapping decor at ({a}, {b})").into());
             }
@@ -2885,6 +2904,22 @@ mod tests {
             assert!(blocked[2 * plan.width() + x]);
             assert!(!blocked[3 * plan.width() + x]);
         }
+    }
+
+    #[test]
+    fn museum_books_rest_on_two_counters_and_a_table() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/pewter-museum.json"
+        )).unwrap();
+        plan.expand_room().unwrap();
+        let room = plan.room.as_ref().unwrap();
+        for (at, height) in [([14, 7], 1.03125), ([18, 9], 1.03125), ([23, 7], 0.8125)] {
+            assert!(room.decor.iter().any(|d| d.at == at && matches!(d.kind, DecorKind::Books)));
+            assert_eq!(room.book_height(at, &plan.props), Some(height));
+        }
+        plan.rows.clear();
+        plan.room.as_mut().unwrap().decor[0].at = [15, 7];
+        assert!(plan.expand_room().is_err());
     }
 
     #[test]
