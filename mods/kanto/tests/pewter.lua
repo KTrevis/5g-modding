@@ -195,6 +195,17 @@ talk(actors.kenon_bug_catcher_3.object)
 assert(starts["Scout1"] == 1)
 
 enter(443)
+local moves = require("field_moves")
+local cut = moves.cut
+moves.cut = function() return false end
+talk(actors.museumTree.object)
+assert(actors.museumTree and not state.museumTreeCut)
+moves.cut = function() return true end
+talk(actors.museumTree.object)
+moves.cut = cut
+assert(not actors.museumTree and state.museumTreeCut)
+reload()
+assert(not actors.museumTree and state.museumTreeCut)
 assert(collision[46] and collision[47] and actors["pewter-guide"])
 for z = 46, 47 do
     step(61,z)

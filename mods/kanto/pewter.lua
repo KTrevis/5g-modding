@@ -10,6 +10,13 @@ local Trainer, items = require("trainer"), require("items")
 local city, gym = Q.map(443), Q.map(446)
 local brock, trainer = gym:npc(0), gym:npc(1)
 local BOULDER = 0
+local moves = require("field_moves")
+
+actors.place {id = "museumTree", zone = 443, sprite = moves.cutTreeSprite, x = 48, z = 31, dir = 1,
+    when = function() return not state.museumTreeCut end,
+    talk = function(actor)
+        if moves.cut() and actor:Despawn() then state.museumTreeCut = true end
+    end}
 
 actors.onTalk(brock, Gym.leader {
     id = "beatBrock", badge = BOULDER, region = region, receiveBadge = registry.receiveBadge,
