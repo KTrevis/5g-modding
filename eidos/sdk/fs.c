@@ -1492,20 +1492,12 @@ u32 FS_GetFilePosition(void *file)
     return record_of(file)->pos;
 }
 
-/* FS_CloseFile: TRUE, or FALSE for an object that is not open. */
-BOOL FS_CloseFile(void *file)
+static void close_slot(BwFsSlot *s)
 {
-    BwFsRecord *r = (BwFsRecord *)file;
-    BwFsSlot *s;
     FILE *fp;
     u32 vfs;
     char *rel;
 
-    if (r == NULL || r->magic != BW_FS_MAGIC || r->slot == 0 ||
-        r->slot > g_nslots) {
-        return FALSE;
-    }
-    s = slot_at(r->slot - 1);
     /* the slot is given back under the lock (a walk over the slots, or the
      * other thread taking a free one, sees it whole); its file is closed
      * after, by this thread alone */
@@ -1515,8 +1507,6 @@ BOOL FS_CloseFile(void *file)
     rel = s->rel;
     memset(s, 0, sizeof(*s));
     bw_shared_unlock();
-    r->magic = 0;
-    r->slot = 0;
     if (fp != NULL) {
         open_give(fp);
     }
@@ -1524,6 +1514,32 @@ BOOL FS_CloseFile(void *file)
         bw_vfs_release(vfs);
     }
     free(rel);
+}
+
+/* Once the game and map workers have stopped, no FSFile survives.
+ * Its record may already be gone. Release the host resources by slot. */
+void bw_fs_restart(void)
+{
+    for (u32 i = 0; i < g_nslots; i++) {
+        BwFsSlot *s = slot_at(i);
+        if (s->used) close_slot(s);
+    }
+    g_fs_init = 0;
+    g_default_dma = 0xFFFFFFFFu;
+}
+
+/* FS_CloseFile: TRUE, or FALSE for an object that is not open. */
+BOOL FS_CloseFile(void *file)
+{
+    BwFsRecord *r = (BwFsRecord *)file;
+
+    if (r == NULL || r->magic != BW_FS_MAGIC || r->slot == 0 ||
+        r->slot > g_nslots) {
+        return FALSE;
+    }
+    close_slot(slot_at(r->slot - 1));
+    r->magic = 0;
+    r->slot = 0;
     return TRUE;
 }
 

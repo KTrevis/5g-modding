@@ -417,6 +417,22 @@ static void test_restart(void)
     int i;
 
     start();
+    host(BW_KEY_SOFT_RESET, 0);
+    bw_input_frame();
+    BW_CHECK_EQ("first chord reaches the game", keyinput(), 0x03FF ^ BW_KEY_SOFT_RESET);
+    bw_input_restart();
+    for (i = 0; i < 10; i++) {
+        host(BW_KEY_SOFT_RESET | BW_KEY_A, 0);
+        bw_input_frame();
+        BW_CHECK_EQ("held chord cannot restart again, A still works", keyinput(), 0x03FE);
+    }
+    host(BW_KEY_SOFT_RESET & ~BW_KEY_START, 0);
+    bw_input_frame();
+    host(BW_KEY_SOFT_RESET, 0);
+    bw_input_frame();
+    BW_CHECK_EQ("a new press can restart", keyinput(), 0x03FF ^ BW_KEY_SOFT_RESET);
+
+    start();
     BW_CHECK_EQ("restart: START held from frame 2", bw_input_script_press(2, BW_KEY_START, 10), 0);
     BW_CHECK_EQ("restart: A at frame 30", bw_input_script_press(30, BW_KEY_A, 2), 0);
     for (i = 0; i < 5; i++) {

@@ -20,6 +20,7 @@
  * frame loop carries it out at its next safe point (boot_frame).
  */
 
+extern void bw_battle_view_stop_workers(void) __attribute__((weak));
 extern void bw_text_from_apply(void);    /* sdk/text_from.c */
 extern void eidos_map_edges_ahead_reset(void);  /* sdk/map_edges.c */
 /* sdk/save_games.h (its BwGame is not install/setup.h's): the records read again */
@@ -615,7 +616,6 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
         }
         boot_crash_folder(1);       /* (a crash's report names them) */
     }
-    eidos_map_edges_ahead_reset();  /* (the overworld's blocks built ahead, with this run's mods) */
     commit_main_ram();
 
     eidos_frame_init(&g_boot_run.loop, hooks, g_boot_run.top, g_boot_run.bottom);
@@ -663,6 +663,12 @@ void boot_run_restart(void)
     /* The image is in place before the reset, which copies it into main
      * RAM, binds the names and relocates the pointers. */
     bw_data_install(&bw_arm9_data, sizeof(void *) > 4 ? BW_DATA_ALLOW_UNRELOCATED : 0);
+    /* Map workers also open archives. Join them before the reset closes
+     * those files and drops the old mod list. */
+    if (bw_battle_view_stop_workers != NULL) {
+        bw_battle_view_stop_workers();
+    }
+    eidos_map_edges_ahead_reset();
     /* The port's own restart: the old game's threads stop (the caller's own
      * thread is left alone, and this is the frame thread), and the machine
      * goes back to power-on (sdk/port_reset.c). */

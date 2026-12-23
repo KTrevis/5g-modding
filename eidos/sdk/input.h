@@ -66,6 +66,7 @@ extern "C" {
 #define BW_KEY_DEBUG    0x2000u
 #define BW_KEY_KEYINPUT 0x03FFu         /* the bits KEYINPUT carries       */
 #define BW_KEY_XY       0x2C00u         /* the bits the ARM7 carries       */
+#define BW_KEY_SOFT_RESET (BW_KEY_L | BW_KEY_R | BW_KEY_START | BW_KEY_SELECT)
 #define BW_KEY_ALL      0x2FFFu         /* PAD_Read's mask                 */
 #define BW_KEY_GAME     0x0FFFu         /* the game's twelve buttons       */
 

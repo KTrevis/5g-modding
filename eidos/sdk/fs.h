@@ -88,6 +88,9 @@ u32 bw_fs_default_dma(void);
 /* 1 once FS_Init has run. */
 int bw_fs_initialised(void);
 
+/* Release all open files after stopping the old run and its workers. */
+void bw_fs_restart(void);
+
 #ifdef __cplusplus
 }
 #endif
