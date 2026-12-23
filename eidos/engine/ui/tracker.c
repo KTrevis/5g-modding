@@ -190,7 +190,7 @@ static void debug_text(void)
 int ui_tracker_available(void)
 {
     debug_text();
-    return bw_mod_tracker_text()[0] != '\0' || ui_region_available();
+    return bw_mod_tracker_text()[0] != '\0';
 }
 
 /* ------------------------------------------------------------------ */
@@ -383,11 +383,6 @@ static int my_zone(void)
     return st != NULL && st->zone != NULL ? (int)st->zone() : -1;
 }
 
-const char *ui_tracker_label(void)
-{
-    return bw_mod_tracker_text()[0] ? "Tracker" : "Map";
-}
-
 /* TownMap overlay 72: sequence 2 lights the centre of a city, 3 a
  * smaller point. Read the game's palette and origin with the sprite. */
 void ui_map_highlight(EidosUiCtx *c, int x, int y, int scale, int compact, int small)
@@ -547,7 +542,7 @@ void ui_tracker_open(void)
     int count;
     const BwMapRegion *maps = ui_region_registry(&count);
     int home = ui_region_home(maps, count, my_zone());
-    g_tab = home >= 0 ? home + 1 : !bw_mod_tracker_text()[0];
+    g_tab = home >= 0 ? home + 1 : 0;
     g_stamp = 0xFFFFFFFFu;
     g_follow = 1;
     g_map_pan = -10000;             /* centred on the player again */
@@ -871,8 +866,8 @@ int ui_tracker_run(EidosUiCtx *c, const EidosUiFrame *in, int cw, int ch, int to
     debug_text();
     int regions;
     const BwMapRegion *maps = ui_region_registry(&regions);
-    int first = bw_mod_tracker_text()[0] ? 0 : 1, last = regions ? regions : 1;
-    if (g_tab < first || g_tab > last) g_tab = first;
+    int last = regions ? regions : 1;
+    if (g_tab < 0 || g_tab > last) g_tab = 0;
     if (bw_mod_tracker_stamp() != g_stamp) {
         g_stamp = bw_mod_tracker_stamp();
         parse();
@@ -892,8 +887,8 @@ int ui_tracker_run(EidosUiCtx *c, const EidosUiFrame *in, int cw, int ch, int to
                        BW_KEY_Y | BW_KEY_L | BW_KEY_R | BW_KEY_START | BW_KEY_SELECT);
     if (k & (BW_KEY_L | BW_KEY_R | BW_KEY_LEFT | BW_KEY_RIGHT)) {
         g_tab += (k & (BW_KEY_L | BW_KEY_LEFT)) ? -1 : 1;
-        if (g_tab < first) g_tab = last;
-        if (g_tab > last) g_tab = first;
+        if (g_tab < 0) g_tab = last;
+        if (g_tab > last) g_tab = 0;
         g_map_pan = -10000;
         eidos_ui_sound(0x548);
     }
@@ -948,15 +943,14 @@ int ui_tracker_run(EidosUiCtx *c, const EidosUiFrame *in, int cw, int ch, int to
         }
         ui_push(c, 0, 0, &saved);
         ui_clip(c, mx, my, mw, shown);
-        const char *title = ui_tr(first ? "Map" : "TRACKER");
-        if (first) sub[0] = 0;
-        else snprintf(sub, sizeof sub, ui_trf("%d of %d checks found"), g_found, g_total);
+        const char *title = ui_tr("TRACKER");
+        snprintf(sub, sizeof sub, ui_trf("%d of %d checks found"), g_found, g_total);
         ui_text(c, mx + 10, my + 7, title, UI_CYAN, -1, UI_FONT_SMALL, 1);
         ui_text(c, mx + 14 + ui_text_w(title, UI_FONT_SMALL), my + 7, sub, UI_GREY, -1, UI_FONT_SMALL, 1);
         int right = mx + mw - 10;
         int visible = (mw - 100) / 60;
         if (visible < 1) visible = 1;
-        int begin = g_tab - visible + 1 > first ? g_tab - visible + 1 : first;
+        int begin = g_tab - visible + 1 > 0 ? g_tab - visible + 1 : 0;
         int end = begin + visible - 1 < last ? begin + visible - 1 : last;
         for (int tab = begin; tab <= end; ++tab) {
             const char *label = !tab ? ui_tr("You") : regions ? maps[tab-1].label : ui_tr("Map");
