@@ -10,7 +10,7 @@
 
 ## Procedure
 
-- [Viridian City](viridian.md), zone 434. The threshold (56,169) pushes the player back in (56,170) if one of the native 0 to 6 badges is missing. Gate 3 leads to gate 0 of the gym. Entrance observed in (17,22), exit on three tiles towards (56,169).
+- [Viridian City](viridian.md), zone 434. If any badge from 0 to 6 is missing, the door (56,168) stays locked. Walk freely across (56,169) or face north and press A to read the warning. Gate 3 leads to gate 0 of the gym. Entrance observed in (17,22), exit on three tiles towards (56,169).
 - The twelve arrows lead in a straight line to the golden square, with a rotation of the sprite every 16 frames. The sprite resumes the direction of the path at the stop. From the entrance, take the left arrow on row 22, then the top arrow on (2,20). Continue towards (5,10) to reach the inner corridors.
 - Traineres engage in visual or dialogue. Each win memorizes `viridianTrainer1` to `viridianTrainer8` according to the trainer. Duels remain optional.
 - Giovanni waits in (4.4). Rhinocorne 45, Triopikeur 42, Nidoqueen 44, Nidoking 45 and Rhinoferos 50. A defeat retains the duels already won and leaves the champion available.

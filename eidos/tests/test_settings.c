@@ -479,6 +479,7 @@ static void test_file(void)
     eidos_settings_set(EIDOS_OPT_LAYOUT_SWAP, 1);
     eidos_settings_set(EIDOS_OPT_LAYOUT_GAP, 12);
     eidos_settings_set(EIDOS_OPT_SOUND_VOLUME, 35);
+    eidos_settings_set(EIDOS_OPT_RUN_MODE, 1);
     eidos_settings_set_key(0, -1, SDL_SCANCODE_J);
     eidos_settings_set_pad(2, 0, EIDOS_PADBIND_AXIS_POS, SDL_GAMEPAD_AXIS_RIGHTY);
     BW_CHECK_EQ("dirty", eidos_settings_dirty(), 1);

@@ -53,7 +53,7 @@ static const char *const k_transitions[] = { "original", "fast", "seamless" };
 static const char *const k_pad_icons[] = {
     "auto", "xbox360", "xboxone", "ps3", "ps4", "ps5", "switch", "gamecube", "steamdeck"
 };
-static const char *const k_fast_modes[] = { "hold", "toggle" };
+static const char *const k_hold_modes[] = { "hold", "toggle" };
 static const char *const k_fast_speeds[] = { "2x", "4x", "max" };
 static const char *const k_game_speeds[] = { "slow", "mid", "fast", "instant" };
 static const char *const k_game_onoff[] = { "on", "off" };
@@ -109,13 +109,15 @@ static const EidosOption k_options[EIDOS_OPT_COUNT] = {
     { "Extras", "weather_haze", "Weather haze", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
       0, k_offon, "", 0, NULL },
     { "Controls", "fast_forward_mode", "Fast-forward mode", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
-      0, k_fast_modes, "", 0, NULL },
+      0, k_hold_modes, "", 0, NULL },
     { "Controls", "fast_forward_speed", "Fast-forward speed", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
       0, k_fast_speeds, "", 0, NULL },
     { "Extras", "battle_models", "Battle models", EIDOS_OPTKIND_INT, 0, 2, 1,
       0, NULL, "", 1, NULL },
     { "Extras", "effect_colours", "Effect colours", EIDOS_OPTKIND_CHOICE, 0, 1,
       1, 1, k_offon, "", 0, NULL },
+    { "Controls", "run_mode", "Run mode", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
+      0, k_hold_modes, "", 0, NULL },
     /* the game's own (the save's): the defaults are CONFIG_Init's */
     { "Game", "text_speed", "Text speed", EIDOS_OPTKIND_CHOICE, 0, EIDOS_TEXT_SPEED_INSTANT, 1,
       1, k_game_speeds, "", 0, NULL },
@@ -138,6 +140,7 @@ int eidos_settings_option_is_game(int id)
     return id >= EIDOS_OPT_GAME_TEXT_SPEED && id <= EIDOS_OPT_GAME_BUTTON_MODE;
 }
 
+_Static_assert(EIDOS_OPT_RUN_MODE == 26, "patch_ov021_field_player.c and patch_ov068_option_menu.c");
 /* sdk/field_fade.c reads this option by number */
 _Static_assert(EIDOS_OPT_TRANSITIONS == 16, "sdk/field_fade.c's OPT_TRANSITIONS");
 /* stubs/ov/patch_ov068_option_menu.c (the game's Options screen) names its options by number too */

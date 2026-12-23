@@ -21,7 +21,7 @@ else
     mkdir -p "$profile/saves"
 fi
 if [ ! -e "$profile/settings.ini" ]; then
-    printf '[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
+    printf '[layout]\nui_theme = kosmos\n[controls]\nrun_mode = toggle\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
 fi
 "$game" --window --windowed --layout one --volume 0 --profile-dir "$profile" \
     --data-root "$data" --mod "$mods" "$@"

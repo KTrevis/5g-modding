@@ -1899,6 +1899,12 @@ def main(argv=None) -> int:
                 FLDMMDL_DeleteMmdl(mmdl);""")
                 source = "extern int eidos_npc_hidden(int, unsigned);\n" + source
             if spath.endswith("/ov021/field_event_check.c"):
+                # Front-facing doors start a transition before movement collision.
+                # Honor solid overlays here too, without suppressing A interactions.
+                line = "connectId = (int)FIELD_EVENT_CHECK_FindGridConnectId(input, &frontPos);"
+                source = _need(source, line, """if (eidos_tile_blocked(frontPos.x >> 16, frontPos.z >> 16)) return 0;
+    """ + line)
+                source = "extern int eidos_tile_blocked(int, int);\n" + source
                 # Returning from the A branch also consumes the sign/tile fallback.
                 for mode in ("Grid", "Rail"):
                     line = f"frontMmdl = FIELD_EVENT_CHECK_Search{mode}FrontMmdl(&input, fieldMap);"
