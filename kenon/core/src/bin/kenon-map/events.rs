@@ -599,6 +599,18 @@ mod tests {
     }
 
     #[test]
+    fn museum_tree_blocks_only_the_east_entrance() {
+        let mut plans = pallet_plans();
+        let town = plans.get_mut(&443).unwrap();
+        town.validate().unwrap();
+        // Simulate the solid tree placed by pewter.lua before Cut.
+        town.rows[31][48] = Cell::Auto(Blocked);
+        assert_eq!(town.validate().unwrap_err().to_string(), "Unreachable warp at (46, 30)");
+        town.warps.remove(1);
+        town.validate().unwrap();
+    }
+
+    #[test]
     fn museum_wings_have_independent_returns_and_a_shared_staircase_pair() {
         let plans = pallet_plans();
         validate(&plans).unwrap();

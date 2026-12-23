@@ -44,7 +44,7 @@ the door column identifies an attached model. Offsets in map units are in
 | Town | Facade members | Door members | Adaptation |
 | --- | --- | --- | --- |
 | Pallet | 313 houses, 314 lab | 310, 311 | Both houses use Red’s exterior as placed in land 201. Houses at 75%. |
-| Pewter | 292 houses, 293 museum, 294 gym | 301, 301, 220 | Museum annex front advanced 32 units, ridge advanced 16. The annex has its own 301 placement on the east wing. |
+| Pewter | 292 houses, 293 museum, 294 gym | 301, 301, 220 | Museum annex front advanced 32 units, ridge advanced 16. The [museum generator](pewter_museum.py) replaces the middle east window with a stone arch. A separate 301 door sits behind the arch at local X=112, Z=17. |
 | Cerulean | 276 houses, 277 closed houses, 278 bikes, 284 gym | 286, —, 15, 220 | Native scale. |
 | Vermilion | 215 houses, 216 closed houses, 217 fan club, 219 gym | 221, —, 225, 220 | Native scale. |
 | Lavender | 87 Name Rater, 280 houses, 1280 east house | 15, 288, 1288 | 1280 and 1288 are 75% copies of 280 and 288 to clear the cliff. |
