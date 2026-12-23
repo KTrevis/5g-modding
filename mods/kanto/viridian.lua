@@ -34,7 +34,6 @@ local function sleepy()
     Q.say("You can't go through here! This is private property!")
 end
 
--- The Gym's warp is in the building. Stop the player on the doorstep.
 local function gymLocked()
     for badge = 0, 6 do
         if G.BadgeHas(badge) ~= 1 then return true end
@@ -42,14 +41,11 @@ local function gymLocked()
     return false
 end
 
+city:onInteract(56, 168, function()
+    Q.say("The Gym's doors are locked...")
+end, gymLocked)
+
 city:onStep(function(e)
-    if e.x == 56 and e.z == 169 and gymLocked() then
-        Q.run("viridianGym", function()
-            Q.say("The Gym's doors are locked...")
-            player:walkTo(56, 170)
-        end)
-        return
-    end
     if e.dir == 0 and e.z == 166 and (e.x == 43 or e.x == 44) and not delivered() then
         Q.run("privateProperty", function()
             sleepy()
@@ -59,6 +55,7 @@ city:onStep(function(e)
 end)
 
 actors.onEnter(434, function()
+    if not G.SetTileBlocked(56, 168, gymLocked()) then return false end
     for x = 42, 45 do
         if not G.SetTileBlocked(x, 161, not delivered()) then return false end
     end

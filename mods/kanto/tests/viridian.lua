@@ -45,13 +45,13 @@ Mod = {
             return actor
         end,
         SetTileBlocked = function(x, z, value)
-            assert(zone == 434 and x >= 42 and x <= 45 and z == 161)
+            assert(zone == 434 and ((x >= 42 and x <= 45 and z == 161) or (x == 56 and z == 168)))
             walls[x] = value
             return true
         end,
         HoldDirections = function(dir)
             if dir then
-                assert(dir == 1 and (position.z == 166 or position.z == 169))
+                assert(dir == 1 and position.z == 166)
                 position.z = position.z + 1
             end
         end,
@@ -143,11 +143,16 @@ for x = 42, 45 do assert(walls[x]) end
 assert(actors.sleepy and not actors.coffee)
 for n = 0, 7 do
     missingBadge = n
+    enter(434)
+    assert(walls[56] == (n < 7))
+    local count = #messages
     position = {x = 56, z = 169}
     emit("player.step", {zone = zone, x = 56, z = 170})
     emit("player.step", {zone = zone, x = 56, z = 169})
     finish()
-    assert(position.z == (missingBadge == 7 and 169 or 170))
+    assert(position.z == 169 and #messages == count)
+    assert(not not talk({zone = zone, x = 56, z = 168}) == (n < 7))
+    if n < 7 then assert(finish():find("doors are locked")) end
 end
 assert(speak("granddaughter"):find("Grandpa"))
 assert(approach(43) == 167 and approach(44) == 167)
