@@ -345,6 +345,7 @@ void *boot_resolve_code(unsigned int ds_addr, const char **name);
 extern BootRun g_boot_run;
 extern BootRunNext g_boot_run_next;
 extern int g_boot_restart_pending;
+void boot_restart(u32 flags);
 extern int g_boot_game_switch_pending;
 extern int g_boot_run_quick;
 extern int g_boot_push;

@@ -32,14 +32,20 @@
 
 #include "asmsdk.h"
 #include "../port.h"
+#include "../input.h"
 
 void bw_mod_restart(u32 flags);
+extern u32 KEY_GetCont(void) __attribute__((weak));
 u32 OS_SetIrqMask(u32 mask);
 void OS_Halt(void);
 
 void OSi_DoBoot(void)
 {
-    bw_mod_restart(0);          /* to the title screen, as the DS's reset */
+    /* UI_Main stops polling keys while UI_SoftReset waits for the card.
+     * Its last sample distinguishes the shortcut from other system resets. */
+    const u32 shortcut = BW_KEY_L | BW_KEY_R | BW_KEY_START | BW_KEY_SELECT;
+    bw_mod_restart(KEY_GetCont != NULL && (KEY_GetCont() & shortcut) == shortcut
+                   ? BW_RESTART_SOFT : 0u);
     (void)OS_SetIrqMask(0);     /* no interrupt wakes the halt */
     for (;;) {
         OS_Halt();              /* frames pass until the restart stops it */

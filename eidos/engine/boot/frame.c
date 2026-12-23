@@ -53,16 +53,15 @@ static void restart_step(BootRun *run)
         g_boot_game_switch_pending = 0;
         g_boot_restart_pending = 0;
         boot_game_switch_now();
-    } else
-    if (g_boot_restart_pending) {
-        g_boot_restart_pending = 0;
-        boot_run_restart();
-    } else if (bw_mod_restart_take(&flags) != 0) {
-        /* A request that came in with no handler in place waits for the
-         * port to take it, so that it is not lost. */
-        g_boot_run_next = ((flags & BW_RESTART_NEW_GAME) != 0u)
-                     ? BOOT_RUN_NEW_GAME : BOOT_RUN_TITLE;
-        boot_run_restart();
+    } else {
+        /* Pick up requests made before the handler was installed. */
+        if (!g_boot_restart_pending && bw_mod_restart_take(&flags) != 0) {
+            boot_restart(flags);
+        }
+        if (g_boot_restart_pending) {
+            g_boot_restart_pending = 0;
+            boot_run_restart();
+        }
     }
 }
 

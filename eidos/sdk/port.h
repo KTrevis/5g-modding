@@ -385,6 +385,9 @@ void bw_port_reset(void);
  */
 void bw_port_restart(void);
 
+/* Internal bw_mod_restart request from the player's reset shortcut. */
+#define BW_RESTART_SOFT 0x80000000u
+
 #ifdef __cplusplus
 }
 #endif
