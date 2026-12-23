@@ -916,7 +916,10 @@ def cmd_gen(args):
     # stay, on the battle's new data with their own placement and trainer.
     # Without this, gen kept one row a battle and dropped 364 placed views.
     for k, r in old.items():
-        if k != r['id'] and r['id'] in rows:
+        # Mod zones beyond the ROM's headers have no NPC records in this dump.
+        if int(r['zone']) >= rom.nzones:
+            rows[k] = r
+        elif k != r['id'] and r['id'] in rows:
             v = dict(rows[r['id']])
             for c in PLACEMENT + ['vw', 'tid', 'tn']:
                 v[c] = r.get(c, '-')

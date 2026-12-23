@@ -3061,7 +3061,14 @@ mod tests {
         assert_eq!(plan.terrace_height(4), 3);
         assert_eq!(plan.terrace_height(22), 1);
         assert!(!blocked[22 * 32 + 6]);
-        assert!(!blocked[26 * 32 + 9]);
+        // The entire tiled lobby is walkable except for the two statue bases.
+        for z in 24..=27 {
+            for x in 1..=13 {
+                let wall = x == 1 || x == 13;
+                let statue = z == 25 && matches!(x, 4 | 10);
+                assert_eq!(blocked[z * 32 + x], wall || statue, "lobby ({x}, {z})");
+            }
+        }
     }
 
     #[test]
