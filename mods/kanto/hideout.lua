@@ -161,7 +161,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
     end
     actors.place {zone = zone, id = flag, sprite = n == 13 and 185 or grunt[1],
         x = x, z = z, dir = dir, talk = challenge, when = present}
-    Trainer.watch(map, flag, x, z, dir, distance, challenge, function() return not present() end)
+    Trainer.watch(map, flag, x, z, dir, distance, challenge, function() return not present() end, false, grunt[1])
 end
 
 local function rat(l) return {19,l,50,98,44,39} end

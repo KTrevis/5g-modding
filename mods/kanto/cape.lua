@@ -89,7 +89,7 @@ trainer(25, 2, 203, 27, 0, 2, 11, 2, "Dan", team(17, 79),
     "My Slowpoke takes a while to warm up.", "I think it's only just noticed you!")
 trainer(25, 3, 209, 27, 1, 3, 30, 50, "Flint", team(14, 19, 23),
     "This stretch of the cape is my training ground!", "There's a shortcut through the bushes if you can use Cut.")
-trainer(25, 4, 203, 31, 3, 2, 15, 3, "Kelsey", team(15, 32, 29),
+trainer(25, 4, 203, 31, 3, 3, 15, 3, "Kelsey", team(15, 32, 29),
     "My two Nidoran do everything together.", "Even their naps start at the same time!")
 trainer(25, 5, 217, 27, 2, 4, 11, 2, "Chad", team(14, 23, 27),
     "I had a feeling someone would come this way.", "I didn't see that loss coming, though.")

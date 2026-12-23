@@ -3,6 +3,7 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 451, "", {name = "Ash", money = 500}
 local tick, interact, asking, answer, gift, battle, outcome
+local music, changes = 1161, 0
 local presented = {}
 local expectedGruntClass, lastMessage
 local faces = {}
@@ -60,6 +61,11 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
+        FieldMusic = function() return music end,
+        ChangeMusic = function(id)
+            music, changes = id, changes + 1
+            return true
+        end,
         Move = {right = function(n) return {n,0} end, up = function(n) return {0,-n} end,
             sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
@@ -164,25 +170,26 @@ outcome = 1
 local first = actors.moonRoute3_1
 local visible, clear, approaches = false, false, 0
 function first:SightDistance(range, dir)
-    assert(range == 2 and dir == 3)
+    assert(range == 3 and dir == 3)
     return visible and 2 or nil
 end
 function first:ApproachPlayer(range, dir)
-    assert(range == 2 and dir == 3)
+    assert(range == 3 and dir == 3)
+    assert(music == 2154)
     approaches = approaches + 1
     return clear
 end
-step(89,42)
+step(90,42)
 step(88,42)
-assert(approaches == 0 and losses == 0)
+assert(approaches == 0 and losses == 0 and changes == 0)
 visible = true
-step(89,42)
+step(90,42)
 step(88,42)
-assert(approaches == 1 and losses == 0)
+assert(approaches == 1 and losses == 0 and music == 1161 and changes == 2)
 clear = true
-step(89,42)
+step(90,42)
 step(88,42)
-assert(approaches == 2)
+assert(approaches == 2 and changes == 4 and music == 1161)
 assert(losses == 1 and not state.moonRoute3_1 and #faces == 0)
 outcome = 0
 -- Talking from the side turns the trainer, then restores the original pose.
@@ -190,13 +197,22 @@ player.position = {x = 86, z = 43}
 talk("moonRoute3_1")
 assert(#faces == 2 and faces[1] == 1 and faces[2] == 3)
 assert(lastMessage == "You tore through it!")
-step(89,42)
+step(90,42)
 step(88,42)
 assert(approaches == 2 and wins == 1)
 reload()
 talk("moonRoute3_1")
 assert(lastMessage == "I caught these three back in the forest." and wins == 1)
+assert(changes == 4)
+function actors.moonRoute3_3:ApproachPlayer(range, dir)
+    assert(range == 3 and dir == 2 and music == 2153)
+    return true
+end
+step(87,45)
+step(88,45)
+assert(state.moonRoute3_3 and music == 1161 and changes == 6)
 for i = 2, 8 do talk("moonRoute3_" .. i) end
+assert(changes == 6)
 assert(wins == 8)
 enter(452)
 talk("moonWalker")

@@ -36,7 +36,7 @@ local function guard(n, x, z, kind, team, before, after)
     end
     actors.place {zone = TOP, id = id, x = x, z = z, dir = x == 12 and 3 or 2,
         sprite = kind[1], talk = challenge, when = present}
-    Trainer.watch(tower, id, x, z, x == 12 and 3 or 2, 4, challenge, function() return not present() end)
+    Trainer.watch(tower, id, x, z, x == 12 and 3 or 2, 4, challenge, function() return not present() end, false, kind[1])
 end
 
 local function bat(level) return {41, level, 39, 44, 48, 17} end
