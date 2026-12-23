@@ -35,7 +35,9 @@ local function spawn(spec)
                 assert(self.x ~= pos.x or self.z ~= pos.z)
             end
         end
-        assert(self.x == 22 and self.z == 8)
+        if spec.id == "silph-rival" then assert(self.x == 21 and self.z == 8)
+        elseif spec.id == "silphTrainer29" then assert(self.x == 20 and self.z == 4)
+        else assert(self.x == 9 and self.z == 6) end
         self.state = "done"
         return true
     end
@@ -183,7 +185,10 @@ step(12,14)
 assert(not state.beatSilphBoss and released == 0 and whiteouts == 4)
 reload()
 outcome = 0
+spawn {zone = 491, id = "silphTrainer29", x = 23, z = 12}
+spawn {zone = 491, id = "silphTrainer30", x = 9, z = 17}
 step(13,14)
+assert(not actors.silphTrainer30 and actors.silphTrainer29.state == "done")
 assert(state.beatSilphBoss and released == 1 and not state.gotMasterBall)
 bag.full = true
 talk(0)

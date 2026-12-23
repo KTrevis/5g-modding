@@ -43,11 +43,10 @@ local function rival(actor)
     local M = G.Move
     local player = Q.player:position()
     local path = player and player.x == 19 and player.z == 7
-        and {M.left(1), M.down(2), M.right(4)}
-        or {M.down(2), M.right(3)}
+        and {M.left(1), M.down(2), M.right(3)}
+        or {M.down(2), M.right(2)}
     panel()
-    Q.walk(actor, path, 180)
-    actor:Despawn()
+    actors.leave(actor, path, "warp")
 end
 actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite = 202,
     when = waiting, talk = rival}
@@ -81,8 +80,27 @@ local function boss(actor)
     }) then return end
     state.beatSilphBoss = true
     Q.say("Giovanni: The deal is off. All units, leave Silph Co.! We still have business elsewhere.")
-    actor:Despawn()
-    silph.liberate()
+    local M, p = G.Move, Q.player:position()
+    -- Both corridors can be visible. Send the east guard to the lift while
+    -- the west guard walks back to the warp panel.
+    local east = G.GetNPC("silphTrainer29")
+    if east then
+        local a = east:Inspect()
+        if a and a.z > 4 then east:Play(M.sequence({M.up(a.z - 4), M.left(3)})) end
+    end
+    local guard = G.GetNPC("silphTrainer30")
+    if guard then
+        local a = guard:Inspect()
+        if a and a.z > 6 then actors.leave(guard, {M.up(a.z - 6)}, "warp") end
+    end
+    local path = p.x == 13 and {M.left(1), M.down(7)} or {M.down(7)}
+    path[#path + 1] = M.left(p.x == 13 and 4 or 5)
+    path[#path + 1] = M.up(12)
+    path[#path + 1] = M.right(1)
+    actors.leave(actor, path, "warp", function(boss)
+        boss:Despawn()
+        silph.liberate()
+    end)
     Q.say("The building is quiet again. The president is waiting by his desk.")
 end
 actors.place {zone = OFFICE, id = "silph-boss", x = 13, z = 11, dir = 1, sprite = 185,

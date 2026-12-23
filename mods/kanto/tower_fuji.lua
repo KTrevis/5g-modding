@@ -13,9 +13,11 @@ local function leave(actor)
         local inward = a.x <= 14 and M.right or M.left
         local steps = p.x == a.x and {inward(1), M.down(17 - a.z)}
             or {M.down(1), inward(1), M.down(16 - a.z)}
-        Q.walk(actor, steps, 240)
+        local x = a.x <= 14 and a.x + 1 or a.x - 1
+        if x ~= 13 then steps[#steps + 1] = M.left(x - 13) end
+        steps[#steps + 1] = M.down(1)
+        actors.leave(actor, steps, "stairs")
     end
-    actor:Despawn()
 end
 
 local function guard(n, x, z, kind, team, before, after)

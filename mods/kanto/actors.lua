@@ -1,6 +1,7 @@
 -- The SDK accepts one entry callback per zone. Retry only pending placements
 -- when the field is busy, keeping already spawned actors and their bindings.
 local Q, G = Mod.Quest(), Mod.Game
+local fx = require("scene_fx")
 local actors, zones = {}, {}
 
 function actors.onEnter(zone, callback)
@@ -88,6 +89,24 @@ function actors.place(spec)
     end
     actors.onEnter(spec.zone, refresh)
     return refresh
+end
+
+-- Walk beyond the camera before releasing the model. Stairs and warp pads
+-- stop NPCs at the threshold. Cover the transfer, also if a route is blocked.
+function actors.leave(actor, steps, transition, finish)
+    local walked = Q.walk(actor, steps, 540)
+    local function release()
+        if finish then return finish(actor) end
+        return actor:Despawn()
+    end
+    if walked and not transition then return release() end
+    local removed
+    if not fx.run(26, function(t, rect)
+        local alpha = math.min(255, t * 26, (27 - t) * 26)
+        rect(-256, 0, 896, 216, transition == "warp" and 0xffffff or 0, alpha)
+        if t == 13 then removed = release() end
+    end) then return release() end
+    return removed
 end
 
 function actors.challengeOnSight(npc, id, range, dir, challenge)

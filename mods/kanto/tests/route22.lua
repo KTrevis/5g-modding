@@ -2,7 +2,7 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, actors = {}, {}, {}, {}
 local zone, saved, position, badge = 748, "", {}, 0
-local tick, battle, expected, outcome, blocked
+local tick, interact, battle, expected, outcome, blocked
 local starts, whiteouts = 0, 0
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -12,17 +12,32 @@ local function move(dx, dz) return function(n) return {dx, dz, n} end end
 local function spawn(spec)
     local a = {x = spec.x, z = spec.z, dir = spec.dir, object = 0x8000}
     actors[spec.id] = a
-    function a:Inspect() return self end
+    function a:Inspect()
+        if self.state == "playing" then
+            self.remaining = self.remaining - 1
+            if self.remaining == 0 then self.state = "done" end
+        end
+        return self
+    end
+    function a:Face(dir) self.dir = dir return true end
+    function a:Pause() self.state = "paused" end
     function a:IsValid() return actors[spec.id] == self end
     function a:Despawn()
         if spec.id == "route22-rival" and outcome == 0 then
-            assert(self.x == (state.beatGiovanniGym and 16 or 31))
+            assert(self.state == "done", "Blue disappeared before finishing his walk")
+            if state.beatGiovanniGym then
+                assert(self.x == (position.x == 25 and 13 or 11))
+            else
+                assert(self.x == 37)
+            end
         end
         actors[spec.id] = nil
         return true
     end
     function a:Play(steps)
+        self.state, self.remaining = "playing", 0
         for _, step in ipairs(steps) do
+            self.remaining = self.remaining + 16 * step[3]
             for _ = 1, step[3] do
                 self.x, self.z = self.x + step[1], self.z + step[2]
                 local onRoad = self.z == 176 or self.z == 177
@@ -69,7 +84,8 @@ Mod = {
             assert(row == (#expected == 2 and 33 or 434))
             assert(class == 103 and name == (state.rivalName or "Blue"))
             local a = actors["route22-rival"]
-            assert(a.x == 24 and a.z == position.z)
+            if position.x == 25 then assert(a.x == 24 and a.z == position.z)
+            else assert(a.x == 19 and a.z == 176) end
             for i, mon in ipairs(expected) do
                 local e = {trainer_id = row, index = i - 1}
                 emit("battle.trainer_mon", e)
@@ -80,8 +96,8 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, _, update)
-    tick = update
+Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+    interact, tick = talk, update
 end, {playerIdle = yes, position = function() return nil end})
 local Q = Mod.Quest()
 Q.state {fields = {beatGiovanniGym = "boolean", beatBrock = "boolean", chenParcel = "string",
@@ -94,10 +110,14 @@ local function enter(id)
     tick()
     emit("player.step", {zone = zone, x = 0, z = 0})
 end
-local function step(z)
-    position = {x = 25, z = z}
-    emit("player.step", {zone = zone, x = 25, z = z})
-    for _ = 1, 200 do
+local function step(z, talkX)
+    position = {x = talkX or 25, z = z}
+    if talkX then
+        assert(interact {zone = zone, object_id = actors["route22-rival"].object})
+    else
+        emit("player.step", {zone = zone, x = 25, z = z})
+    end
+    for _ = 1, 700 do
         tick()
         if battle then
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
@@ -140,14 +160,19 @@ for i, group in ipairs({{4,102,130,6}, {7,58,102,9}, {1,130,58,3}}) do
         assert(not state[flag])
         reload()
         outcome = 0
-        step(177)
+        step(i == 1 and 176 or 177)
         assert(state[flag] and not actors["route22-rival"])
         reload()
         assert(state[flag] and not actors["route22-rival"])
         step(176)
+        -- Direct talks from behind and from the side bypass the approach.
+        state[flag] = nil
+        enter(748)
+        step(i == 2 and 177 or 176, 17 + i)
+        assert(state[flag] and not actors["route22-rival"])
     end
 end
-assert(starts == 12 and whiteouts == 6)
+assert(starts == 18 and whiteouts == 6)
 enter(749)
 assert(blocked)
 badge = 1
