@@ -101,6 +101,7 @@ int  g_boot_game_switch_pending;
 
 /* The game's save control (weak: declared again below with the boot's
  * other game calls). */
+extern u8 SAVE_CONTROL_HasFlashSave(const void *saveControl) __attribute__((weak));
 extern void *SAVE_CONTROL_Get(void) __attribute__((weak));
 
 /*
@@ -238,12 +239,14 @@ static void boot_window(EidosFrameHooks *hooks, int window)
 
 /*
  * The restart the mod layer asks for: the request is recorded here, and the
- * frame loop carries it out.  With BW_RESTART_NEW_GAME the game goes into a
- * new game directly; without it the game boots to the title, the way the
- * port's own reset leaves it.
+ * frame loop carries it out. The player's shortcut resumes the active save.
  */
-static void boot_restart(u32 flags)
+void boot_restart(u32 flags)
 {
+    if (flags == BW_RESTART_SOFT) {
+        eidos_boot_restart_to(1);
+        return;
+    }
     g_boot_run_next = ((flags & BW_RESTART_NEW_GAME) != 0u) ? BOOT_RUN_NEW_GAME
                                                        : BOOT_RUN_TITLE;
     g_boot_restart_pending = 1;
@@ -381,6 +384,15 @@ void boot_start_game(BootRunNext next)
         if (bw_slots_try_active() && !bw_slots_try_reload()) {
             fprintf(stderr, "eidos_boot: the preview's save did not load; "
                             "the game stays at the title\n");
+            return;
+        }
+
+        /* A quick restart skips the title's Continue check. Leave the
+         * normal boot queued if startup found no usable player save. */
+        if (g_boot_run_quick && !bw_slots_try_active() &&
+            (save == NULL || SAVE_CONTROL_HasFlashSave == NULL ||
+             !SAVE_CONTROL_HasFlashSave(save))) {
+            fprintf(stderr, "eidos_boot: no usable save; staying at the title\n");
             return;
         }
 
@@ -615,6 +627,11 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
          * OS layer's idle thread's host, so it cannot be the launcher at the
          * same time (sdk/os.h). */
         (void)bw_thread_start(boot_game_thread, NULL);
+#if defined(__wasm__)
+        /* Let the new launcher take the run token. The idle loop can
+         * otherwise keep rendering frames without yielding to its fiber. */
+        bw_thread_sleep_ns(0);
+#endif
     } else {
         NitroMain();
         bw_panic("NitroMain returned", 0x02005124u, "its loop has no exit");
