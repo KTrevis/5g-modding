@@ -3770,21 +3770,6 @@
   },
   {
     "chunks": [
-      2253
-    ],
-    "debug_warp": "794 120 0 152 1",
-    "matrix": 621,
-    "name": "Viridian Forest - North Gate",
-    "origin_x": 0,
-    "origin_z": 0,
-    "spawn": [
-      7,
-      9
-    ],
-    "zone": 794
-  },
-  {
-    "chunks": [
       2254
     ],
     "debug_warp": "795 120 0 152 1",
