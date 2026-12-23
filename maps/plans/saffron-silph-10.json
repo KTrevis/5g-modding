@@ -1,6 +1,7 @@
 {
   "actor_sheets": {"109": "rocket-male.png", "112": "rocket-female.png"},
   "zone": 490,
+  "music": 2113,
   "chunks": [742],
   "name": "Silph Co. – 10F",
   "spawn": [15, 4],

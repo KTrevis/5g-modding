@@ -53,7 +53,7 @@ the door column identifies an attached model. Offsets in map units are in
 | Fuchsia | 297 houses, 299 office and warden, 300 gym | 307, 306, 220 | Houses and offices at 75% to preserve rear access. |
 
 Black plays the opening and closing groups on each door instance. The
-[working clips](field/) come from `a/1/0/6` in the supplied archive.
+[HGSS clips](field/) come from `a/1/0/6` in the supplied archive.
 Members 1 and 2 rotate a right-hinged leaf. Members 35 and 36 retract
 a single panel, including the recessed panel behind the Name Rater’s tent.
 Members 110 and 111 slide the two Silph leaves apart. The annex door
@@ -65,7 +65,15 @@ and shadows. The lab covers columns 19–25 and rows 9–12. The museum’s
 last two rows block only the three columns of its projecting entrance.
 The Name Rater’s tent sits one tile farther south to meet the existing warp.
 
-Door 220 has the original gym door geometry. Viridian uses member 16 at the same scale. Working copies use light 1 for window materials authored for light 4
+[gym_doors.py](gym_doors.py) splits the original quad strips of doors 16
+(Viridian) and 220 (the other six gym facades) into separate shapes.
+They retain their textures and scale. Field member 269 supplies the
+two independent nodes. Both leaves rotate around a vertical axis 8 units
+behind the original model origin. The attachment moves from Z 23 to 15
+to keep the closed door in place. The script reads Black’s original
+`door_pc_op` and `door_pc_cl` clips from the Pokémon Center door (local
+ID 93 in Kanto pack 32).
+Working copies use light 1 for window materials authored for light 4
 (`mado` variants, `nbc_mm01w` and `mt_okl02`). The source ZIP remains unchanged.
 IDs 1015, 1280 and 1288 are local variants in the field namespace.
 
