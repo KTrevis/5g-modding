@@ -3,7 +3,7 @@
 ## Access and route
 
 - [Original plan 739](../maps/plans/cinnabar-gym.json) uses block 1440. Door 4 of [Island 726](../maps/plans/cinnabar-island.json) leads to exit 0, width three. The return leads to (55, 395) in the matrix.
-- [The script](../mods/kanto/blaine.lua) checks the Secret Key 661 in the Bag on the threshold. Without it, the player moves back in (55, 396). The key remains in the Bag.
+- [The script](../mods/kanto/blaine.lua) locks the door (55, 394) unless the Bag contains Secret Key 661. Walk freely across (55, 395) or face north and press A to read the warning. The key remains in the Bag.
 - The guide is held in (18:27). The statues in (12:28) and (18:28) indicate specialty and victory. From the entrance, head north on column 15.
 - Each partition has an opening. A black construction cone (181) materializes the closing. Press A in front of the cone to read the question. A good answer removes the barrier and leaves the optional duel. Cancel does not change anything. An error launches the duel of the post. Beat directly its coach also frees the passage.
 - The optional Avery student doesn't command any doors. The seven challenges stop after the victory over Blaine.
