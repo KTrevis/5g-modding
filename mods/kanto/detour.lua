@@ -112,7 +112,7 @@ local function trainer(index, x, z, dir, range, sprite, class, name, party, befo
 end
 trainer(1, 26, 11, 3, 3, 44, 76, "Hal", {{60,18,11,55,95}, {116,18,33,145,108}},
     "Heads, I lead with Poliwag. Tails, Horsea!", "That coin always lands on heads.")
-trainer(2, 39, 12, 2, 2, 44, 76, "Len", {{69,18,34,22,35}, {43,18,34,71,77}},
+trainer(2, 39, 12, 2, 3, 44, 76, "Len", {{69,18,34,22,35}, {43,18,34,71,77}},
     "I picked my team on a walk through the grass.", "Next time I'll try fishing.")
 trainer(3, 32, 16, 3, 3, 11, 2, "Bo", {{23,21,22,44,40,35}},
     "Watch where you step! That's my Ekans!", "It likes the warm stones.")

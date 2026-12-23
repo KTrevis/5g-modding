@@ -33,7 +33,7 @@ end
 
 -- The lane is a cheap filter. The actor checks height, terrain and obstacles
 -- again when the scene starts and before each step.
-local function watch(map, id, x, z, dir, sight, challenge, retired, stationary)
+local function watch(map, id, x, z, dir, sight, challenge, retired, stationary, sprite, onSight)
     if map.trackTrainer then map.trackTrainer(id, x, z, dir, sight, retired, stationary) end
     if sight == 0 then return end
     local dx, dz = table.unpack(vectors[dir])
@@ -47,13 +47,18 @@ local function watch(map, id, x, z, dir, sight, challenge, retired, stationary)
             return
         end
         Q.run(id, function()
+            local restore = onSight and onSight(sprite)
             if stationary or approach(map, id, actor, sight, dir) then challenge(actor) end
+            if restore then restore() end
         end)
     end)
 end
 
 local function build(config)
-    local Trainer, rows = {watch = watch}, {}
+    local Trainer, rows = {}, {}
+    function Trainer.watch(map, id, x, z, dir, sight, challenge, retired, stationary, sprite)
+        watch(map, id, x, z, dir, sight, challenge, retired, stationary, sprite, config.onSight)
+    end
     local place, onTalk = config.place or placement.place, config.onTalk or placement.onTalk
     -- Cache native records by identity. Rematches can use a separate record.
     local function record(spec, name, class, party)
@@ -150,7 +155,9 @@ local function build(config)
                         return
                     end
                     Q.run(spec.scene or id, function()
+                        local restore = config.onSight and config.onSight(spec.sprite, spec.class)
                         if approach(map, id, npc, spec.sight, spec.dir) then challenge() end
+                        if restore then restore() end
                     end)
                 end)
             end
@@ -158,7 +165,7 @@ local function build(config)
         end
         local refresh = place {zone = spec.zone, id = id, sprite = spec.sprite,
             x = spec.x, z = spec.z, dir = spec.dir, talk = challenge, when = spec.when}
-        Trainer.watch(map, id, spec.x, spec.z, spec.dir, spec.sight or 0, challenge, retired, spec.stationary)
+        Trainer.watch(map, id, spec.x, spec.z, spec.dir, spec.sight or 0, challenge, retired, spec.stationary, spec.sprite)
         return refresh
     end
     return Trainer

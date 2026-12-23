@@ -182,7 +182,7 @@ local function clear(route, tiles)
         assert(starts == before + 1)
     end
 end
-clear(9, {{205,82},{214,86},{217,90},{220,80},{228,84},{231,86},{237,81},{247,79},{250,75}})
+clear(9, {{205,82},{211,87},{217,90},{220,80},{224,84},{228,87},{234,81},{247,79},{250,75}})
 enter(509)
 step(265,143) -- cliff above Glen
 assert(starts == 11)

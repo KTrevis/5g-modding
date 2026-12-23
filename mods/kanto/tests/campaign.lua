@@ -37,6 +37,10 @@ end)
 observe(Q, "define", function() report.quests = report.quests+1 end)
 observe(require("mods.actors.placement"), "place", report.actor)
 observe(require("trainer"), "place", report.trainer)
+observe(require("trainer"), "watch", function(_, id, _, _, _, sight)
+    -- Silph 5F has a one-tile corridor in front of the Card Key guard.
+    assert(sight ~= 1 or id == "silphTrainer10", "Check the sight line for " .. id)
+end)
 observe(require("mods.gym-kit.gym"), "leader", function(spec)
     report.field(spec.id, "boolean", "gym")
     if spec.prize then report.field(spec.prize.flag, "boolean", spec.id) end

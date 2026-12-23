@@ -64,7 +64,7 @@ trainer(747,15,man,"Otis",32,17,3,4,team(35,120),
     "I only brought one partner.", "One is plenty for a long swim.")
 trainer(741,16,man,"Gus",43,18,3,4,team(28,116,116,117,116),
     "How far can you swim against the tide?", "I let it carry me back to the beach.")
-trainer(747,17,keeper,"Kit",39,14,2,2,team(30,22,22,17),
+trainer(747,17,keeper,"Kit",39,14,2,3,team(30,22,22,17),
     "My scouts spotted a blue tail in the mist!", "They came back with frost on their wings.")
 trainer(747,18,woman,"Bea",24,10,3,3,team(30,90,90,91),
     "I dive for shells at low tide.", "These three came up on their own.")

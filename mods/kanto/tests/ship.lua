@@ -6,7 +6,7 @@ local zone, pos, facing, saved = 545, {}, 1, ""
 local tick, interact, battle
 local outcome, whiteouts, rewards, duels, messages = 0, 0, 0, 0, 0
 local shipX, shipZ, moves, camera = 138, 318.65, 0, false
-local expected
+local expected, encounterTheme
 local soundtrack, music, busy, returnTicks = {}, 1018, 0, 0
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -25,7 +25,7 @@ end
 local function spawn(spec)
     if spec.id == "ship-captain" then assert(spec.sprite == 119) end
     assert(spec.zone == zone and not actors[spec.id])
-    local actor = {object = 0x8000 + spec.x, x = spec.x, z = spec.z, dir = spec.dir}
+    local actor = {object = 0x8000 + spec.x, x = spec.x, z = spec.z, dir = spec.dir, sprite = spec.sprite}
     actors[spec.id] = actor
     function actor:Play(steps)
         for _, step in ipairs(steps) do
@@ -73,7 +73,7 @@ Mod = {
         end,
         FieldMusic = function() return music end,
         ChangeMusic = function(id, fadeOut, fadeIn)
-            if zone == 666 then music = id return true end
+            if zone == 666 or expected then music = id return true end
             assert(blocked[138] and not state.shipLeft and fadeIn > 0 and fadeOut > 0)
             assert(busy == 0)
             soundtrack[#soundtrack + 1] = id
@@ -125,7 +125,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or 1018))
+            assert(music == (class == 103 and 1087 or encounterTheme or 1018))
             if expected then
                 assert(not battle and row == ({26,33,34})[#expected - 1])
                 for i = 2, #expected do
@@ -261,7 +261,10 @@ for i, team in ipairs({
     local dir = actor.dir
     outcome = 1
     step(actor.x + (dir == 3 and 1 or -1), actor.z - 1)
+    encounterTheme = assert(({[11]=2154, [15]=2153, [44]=2154, [63]=2154, [67]=2154})[actor.sprite])
     step(actor.x + (dir == 3 and 1 or -1), actor.z)
+    assert(music == 1018)
+    encounterTheme = nil
     assert(not state[flag] and whiteouts == 3 + i)
     pos = {x = actor.x, z = actor.z + 1}
     outcome = 0

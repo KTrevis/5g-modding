@@ -55,13 +55,13 @@ trainer(3, "Jason", 10,10,1,4,48,52, {horn(43)},
     "One straight run is all we need!", "Turning is still a work in progress.")
 trainer(4, "Kiyo", 3,11,2,2,61,57, {choke(43)},
     "A gold tile makes a fine sparring mat.", "Take the narrow path along the wall.")
-trainer(5, "Samuel", 13,6,1,1,73,52, {horn(43)},
+trainer(5, "Samuel", 13,6,3,3,73,52, {horn(43)},
     "My partner can hear your footsteps through the stone.", "That horn can drill through solid rock.")
 trainer(6, "Takashi", 10,4,2,3,61,57, {choke(38),chop(38),choke(38)},
     "Think you can push past all three of us?", "The leader trains alone these days.")
 trainer(7, "Cole", 3,20,3,3,48,52, {{24,39,22,44,137,51},{128,39,22,36,23,99}},
     "A coil and a charge. Which comes first?", "Arbok sets the pace for Tauros.")
-trainer(8, "Warren", 6,8,3,1,73,52, {{33,39,38,64,24,31},{34,39,38,37,24,40}},
+trainer(8, "Warren", 6,8,2,3,73,52, {{33,39,38,64,24,31},{34,39,38,37,24,40}},
     "Those scuffs on the walls are from my team.", "Leave room for the tail when you dodge!")
 
 actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 185,
