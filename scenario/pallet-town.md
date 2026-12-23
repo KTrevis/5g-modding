@@ -27,7 +27,7 @@ To be controlled for each starter, with victory and then defeat on separate save
 - **Condition** — In `scripts/OaksLab.asm`, `.check_got_parcel` tests the presence of `OAKS_PARCEL` in the Bag. The delivery branch removes the parcel and launches the arrival of the rival.
 - **Sequence** — `OaksLabOakGivesPokedexScript` masks both Pokédex, poses `EVENT_GOT_POKEDEX` and `EVENT_OAK_GOT_PARCEL`, then replaces the old man lying by his variant standing at [Viridian City](viridian.md#north-passage).
 - **English** — `text/OaksLab.asm` → [`_OaksLabOak1DeliverParcelText`](maps/OaksLab.md#oakslaboak1deliverparceltext), [`_OaksLabOakMyInventionPokedexText`](maps/OaksLab.md#oakslaboakmyinventionpokedextext), [`_OaksLabOakGotPokedexText`](maps/OaksLab.md#oakslaboakgotpokedextext).
-- **Gen V** — [parcel.lua](../mods/kanto/parcel.lua) reads `chenParcel` with states `carrying` and `delivered`. [main.lua](../mods/kanto/main.lua) keeps them in the save. The quest does not stage the return of the rival during delivery.
+- **Gen V** — [parcel.lua](../mods/kanto/parcel.lua) reads `chenParcel` with states `carrying` and `delivered`. [main.lua](../mods/kanto/main.lua) keeps them in the save. Blue returns for the handover. Both devices leave the desk after “Take these with you!” and stay hidden on lab entry when the state is `delivered`.
 - **To be checked** — Talk to the teacher without parcels, then with the parcel. Check the recovery after failure of the reward and the absence of second distribution after reloading.
 
 ## Map

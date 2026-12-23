@@ -65,7 +65,7 @@ function bag:Remove(id)
     return true
 end
 local tick, hidden, confirm
-local entries = {}
+local entries, hiddenDevices = {}, {}
 local function emit(name, event)
     if name == "frame" then
         if confirm then
@@ -101,6 +101,12 @@ Mod = {
         table.insert(hooks[name], handler)
     end,
     Game = {
+        MoveProp = function(x, z, toX, toZ)
+            assert(zone == 433 and state.chenParcel == "delivered")
+            assert((x == 7 or x == 8) and z == 2.5 and toX == x and toZ == 64)
+            hiddenDevices[x] = true
+            return true
+        end,
         SetCustomFly = yes, TakeFlyRequest = function() end,
         DexCaught = function(id) return id <= caught and 1 or 0 end,
         FieldMusic = function() return labMusic end,
@@ -259,6 +265,8 @@ Mod = {
             return {position = Mod.Quest().active() == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
         end,
         ShowMessage = function(text)
+            if text:find("Take these with you!", 1, true) then assert(not next(hiddenDevices)) end
+            if text:find("To make a complete guide", 1, true) then assert(hiddenDevices[7] and hiddenDevices[8]) end
             assert(ready)
             if text:find("Let's check out our Pokémon", 1, true) then assert(labMusic == 1087) end
             if zone == 439 and text:find("Hey! You came from Pallet Town?", 1, true) then
@@ -527,18 +535,25 @@ for run, outcome in ipairs({0, 1, 0}) do
         bag.full = false
         assert(emit("npc.talk", {zone = zone, object_id = 0}))
     end
+    hiddenDevices = {}
+    entries[433]()
     dexFailure = true
     finish()
     assert(state.chenParcel == "carrying" and bag[627] == 1 and grants == run - 1)
+    assert(not next(hiddenDevices))
     dexFailure = false
     assert(emit("npc.talk", {zone = zone, object_id = 0}))
     local first = #messages + 1
     finishReward("pokedex")
+    assert(hiddenDevices[7] and hiddenDevices[8])
     assert(not rival and oak)
     assert(table.concat(messages, " ", first):find((run == 2 and "Kai" or "Blue") .. ": Gramps!"))
     assert(#rewards == 3 * run)
     reload()
     assert(state.chenParcel == "delivered")
+    hiddenDevices = {}
+    entries[433]()
+    assert(hiddenDevices[7] and hiddenDevices[8])
     local entry = Mod.Quest().journal()[4]
     assert(entry.status == "REWARDED" and entry.objectives[1].current == 1)
     assert(entry.turnInZone == 433 and entry.turnInNpc == 0 and not entry.reward.national and entry.reward.title == "Kanto Pokédex")
