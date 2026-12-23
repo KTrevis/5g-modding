@@ -1,8 +1,14 @@
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local World = require("mods.world-kit.world")
+local effects = require("mods.visual-effects.field")
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 local FLOOR, LOWER = 512, 513
 
+local lights = {
+    [FLOOR] = {radius=36, falloff=41, edge=0x101b33},
+    [LOWER] = {radius=32, falloff=40, edge=0x080e21},
+}
 local moves = require("field_moves")
 
 local function offerLight()
@@ -12,13 +18,12 @@ local function offerLight()
 end
 
 -- Keep the light across ladders and saves, but never across separate visits.
-Mod.On("route.change", function(e)
-    if e.zone ~= FLOOR and e.zone ~= LOWER then state.tunnelLit = nil end
-end)
-for _, zone in ipairs({FLOOR, LOWER}) do
+local floors = {FLOOR, LOWER}
+local inside = World.group(floors, function() state.tunnelLit = nil end)
+for _, zone in ipairs(floors) do
     Q.map(zone):onEnter(function(from)
-        G.SetCaveDarkness(not state.tunnelLit)
-        if from ~= FLOOR and from ~= LOWER and not state.tunnelLit then
+        effects.radialLight(not state.tunnelLit and lights[zone] or nil)
+        if not inside(from) and not state.tunnelLit then
             Q.run("tunnel-flash", offerLight)
         end
     end)
@@ -40,8 +45,8 @@ end)
 
 local hiker, scout, researcher = {64, 74}, {15, 3}, {73, 52}
 local function trainer(zone, index, kind, name, x, z, dir, range, party, before, defeat, after)
-    placeTrainer {zone = zone, id = "beatTunnel" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = zone, id = "beatTunnel" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after, defeat = defeat}
 end

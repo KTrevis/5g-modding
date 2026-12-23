@@ -648,4 +648,4 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     bt_draw_hint_strip(c, 0, c->canvas->w, hints, g_gim_at.h > 0 ? 3 : 2, keys);
 }
 
-const EidosUiRecipe bt_recipe_move = { "battle_move", move_match, move_run, NULL, UI_RECIPE_MENU };
+const EidosUiRecipe bt_recipe_move = { "battle_move", move_match, move_run, NULL, 0 };

@@ -1,8 +1,10 @@
+local Patrol = require("mods.actors.patrol")
 local region = require("region")
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local registry = require("mods.regions.registry")
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local items = require("items")
 local ZONE, THUNDER, TM24 = 551, 2, 351
 local gym = Q.map(ZONE)
 
@@ -32,7 +34,7 @@ end)
 actors.place(marshal)
 
 local function clearPassage()
-    local guard = G.GetNPC("verm-marshal")
+    local guard = Patrol.GetNPC("verm-marshal")
     if not guard then return end
     local camera = G.FocusCamera(6, 8, 18)
     if camera then
@@ -42,7 +44,7 @@ local function clearPassage()
             coroutine.yield()
         end
     end
-    local M = G.Move
+    local M = Patrol.Move
     Q.walk(guard, {M.up(1), M.right(3)}, 180)
     local pos = guard:Inspect()
     if pos and pos.z == 8 then
@@ -91,8 +93,8 @@ actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 135, dir =
     end}
 
 local function trainer(flag, x, z, dir, range, sprite, name, class, party, before, after)
-    placeTrainer {zone = ZONE, id = flag,
-        x = x, z = z, dir = dir, range = range, sprite = sprite,
+    Trainer.place {zone = ZONE, id = flag,
+        x = x, z = z, dir = dir, sight = range, sprite = sprite,
         name = name, class = class, party = party,
         before = before, after = after, leader = "beatSurge"}
 end
@@ -116,13 +118,13 @@ actors.onTalk(surge, function()
     if not open() then status() return end
     if not state.beatSurge then
         Q.say("Lt. Surge: You cut the power to my Gym. Now let's see you stop my Raichu!")
-        if not fight(surge, "Lt. Surge", 20, {
+        if not Trainer.fight(surge, "Lt. Surge", 20, {
             voltorb(21), pikachu(18), {26, 24, 9, 85, 98, 45},
         }) then return end
         state.beatSurge = true
         Q.say("Lt. Surge: Quick on your feet, cool under fire. You earned this!")
     end
-    local granted, received = Q.player:receiveBadge(region, THUNDER)
+    local granted, received = registry.receiveBadge(region, THUNDER)
     if not granted then return Q.say("Lt. Surge: Give me a moment. Come back for your Badge.") end
     if received then
         Q.say("You received the Thunder Badge!")

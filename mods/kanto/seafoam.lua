@@ -1,7 +1,12 @@
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local effects = require("mods.visual-effects.field")
+local Patrol = require("mods.actors.patrol")
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 local fieldMoves = require("field_moves")
+local kit = require("mods.puzzle-kit.puzzle")
+local puzzle = kit.bind(Q)
+local onEnd = require("mods.scenario-kit.scene").onEnd
 
 -- Route 20 belongs to two independent matrices, one on each side of the caves.
 local origins = {[740]={64,384}, [741]={0,416}, [747]={64,384}}
@@ -21,8 +26,8 @@ end
 local man, woman, keeper = {40,84}, {41,85}, {30,50}
 local function trainer(zone, index, kind, name, x, z, dir, range, party, before, after)
     x, z = x + origins[zone][1], z + origins[zone][2]
-    placeTrainer {zone = zone, id = "foamTrainer" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = zone, id = "foamTrainer" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after}
 end
@@ -68,15 +73,12 @@ trainer(747,19,woman,"Lou",22,18,2,4,team(31,118,119),
 trainer(747,20,woman,"Iris",10,12,3,4,team(31,60,119),
     "Last sprint before Cinnabar!", "I can almost smell the hot springs.")
 
-local function calm()
-    return state.foamWest == 3 and state.foamEast == 3
-end
-local function deepCalm()
-    return state.foamDeepWest and state.foamDeepEast
-end
+local upper = kit.group(state, {"foamWest", "foamEast"}, 3)
+local lower = kit.group(state, {"foamDeepWest", "foamDeepEast"}, true)
+local calm, deepCalm = upper.solved, lower.solved
 local function leave()
-    if not calm() then state.foamEast, state.foamWest = nil, nil end
-    if not deepCalm() then state.foamDeepEast, state.foamDeepWest = nil, nil end
+    upper.resetIncomplete()
+    lower.resetIncomplete()
 end
 Q.map(741):onEnter(leave)
 Q.map(747):onEnter(leave)
@@ -89,12 +91,15 @@ local function shaft(floor, x, key)
     end
     actors.place {zone=zone, id=key..floor, sprite=206, x=x, z=z-1, dir=1, when=present,
         talk=function(actor)
-            local p = Q.player:position()
-            if not p or p.x ~= x or p.z ~= z-2 then return Q.say("Push from the north side, toward the opening.") end
-            if not fieldMoves.strength("Use Strength to push the rock into the shaft?",
-                "A Pokémon could push this rock with Strength.") then return end
-            local ok, _, info = Q.walk(actor, {G.Move.down(1)}, 120)
-            if not ok or info.z ~= z or not actor:Despawn() then return end
+            local ok, why = puzzle.push(actor, {
+                x=x, z=z, dx=0, dz=1, steps={Patrol.Move.down(1)}, timeout=120, remove=true,
+                allow=function()
+                    return fieldMoves.strength("Use Strength to push the rock into the shaft?",
+                        "A Pokémon could push this rock with Strength.") == true
+                end,
+            })
+            if why == "side" then return Q.say("Push from the north side, toward the opening.") end
+            if not ok then return end
             state[key] = floor == 3 or floor + 1
             if floor < 2 then return Q.say("The rock landed with a thud one floor below.") end
             if (floor == 2 and calm()) or (floor == 3 and deepCalm()) then
@@ -102,15 +107,10 @@ local function shaft(floor, x, key)
             end
             return Q.say("The rock splashes into the water. The current is still strong.")
         end}
-    Q.map(zone):onStep(function(e)
-        if e.x ~= x or e.z ~= z or Q.active() then return end
-        Q.run("seafoam-fall", function()
-            Q.say("The ground drops away!")
-            -- Keep the landing clear of the second pair on B3F.
-            local landing = ({13, 14, 14, 20})[floor+1]
-            G.Warp(zone+1, x, landing, 1)
-        end)
-    end)
+    -- Keep the landing clear of the second pair on B3F.
+    local landing = ({13, 14, 14, 20})[floor+1]
+    puzzle.teleporter({zone=zone, x=x, z=z, name="seafoam-fall"},
+        {zone=zone+1, x=x, z=landing}, function() Q.say("The ground drops away!") end)
 end
 for floor = 0, 3 do
     shaft(floor,20,floor == 3 and "foamDeepWest" or "foamWest")
@@ -122,13 +122,11 @@ end
 local function current(zone, x, z, width, height, dir, stopped, sweep)
     local map = Q.map(zone)
     map:onEnter(function()
-        G.SetWaterCurrent(x, z, stopped() and 0 or width, height, dir)
+        effects.current{x=x, z=z, width=stopped() and 0 or width, height=height,
+            dir=dir, period=zone == 745 and 3 or 2}
     end)
-    map:onStep(function(e)
-        if e.x < x or e.x >= x + width or e.z < z or e.z >= z + height then return end
-        if stopped() or Q.active() then return end
-        Q.run("seafoam-rapids", function() sweep(e.x, e.z) end)
-    end)
+    puzzle.area({zone=zone, x=x, z=z, width=width, height=height, name="seafoam-rapids",
+        when=function() return not stopped() end}, function(e) sweep(e.x, e.z) end)
 end
 
 current(745, 15, 4, 2, 24, 1, calm, function(x, z)
@@ -146,12 +144,12 @@ end)
 local fx = require("scene_fx")
 local function blizzard(actor)
     local bird, player = actor:Inspect(), G.GetPlayer().position
-    local focused = G.FocusCamera(bird.x, bird.z, 20)
-    G.PlaySound(1717) -- SEQ_SE_W059_01, Blizzard
-    fx.run(126, function(t, rect)
-        G.HoldDirections()
-        if t == 68 then G.PlayCry(144) end
-        if t == 106 and focused then G.FocusCamera(player.x, player.z, 20) end
+    fx.shot({
+        frames=126, onEnd=onEnd, sound=1717, -- SEQ_SE_W059_01, Blizzard
+        focus={x=bird.x, z=bird.z, frames=20},
+        back=player and {x=player.x, z=player.z, at=106},
+        cues={[68]=function() G.PlayCry(144) end},
+    }, function(t, rect, focused)
         local cold = math.min(1, t/55, (126-t)/37)
         rect(-256, 0, 896, 216, 0x558aff, 76*cold)
         -- Interlocking ice crystals spread in from the edges.
@@ -188,7 +186,6 @@ local function blizzard(actor)
             else rect(x,y,1+i%4,1+i%2,0xffffff,210*cold) end
         end
     end)
-    if focused then G.FollowPlayer() end
 end
 
 require("legendary") {

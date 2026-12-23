@@ -1,24 +1,44 @@
--- Matrix coordinates. Zero range requires talking to the trainer to battle.
-local Q = Mod.Quest()
-local actors, fight = require("actors"), require("pewter_npcs")
-local watch = require("trainer_sight")
-
-return function(spec)
-    local map, state, flag = Q.map(spec.zone), Q.data, spec.id
-    local function retired()
-        return state[flag] or (spec.leader and state[spec.leader])
+-- Only narrative duels select fixed native rows for their VS introductions.
+local rowsBySize = {26, 33, 34, 42, 575, 434}
+-- Each leader uses an exclusive intro and a fixed native party size.
+local leaderRows = {
+    [78] = {row = 228, size = 5}, -- Lorelei
+    [79] = {row = 229, size = 5}, -- Bruno
+    [80] = {row = 230, size = 5}, -- Agatha
+    [81] = {row = 231, size = 5}, -- Lance
+    [104] = {row = 11, size = 2}, -- Brock
+    [11] = {row = 12, size = 2},  -- Misty
+    [19] = {row = 21, size = 4}, -- Koga
+    [20] = {row = 22, size = 3},  -- Lt. Surge
+    [21] = {row = 23, size = 3},  -- Erika
+    [23] = {row = 25, size = 4}, -- Sabrina
+    [54] = {row = 131, size = 4}, -- Blaine
+    [22] = {row = 24, size = 3},  -- Giovanni
+}
+local function resolve(name, class, party)
+    local leader = leaderRows[class]
+    local row
+    if class == 103 and name == "Blue" and #party == 4 then
+        row = 90 -- Same VS portrait as the lab duel, with four party slots.
+    elseif class == 103 and name == "Blue" and #party == 5 then
+        row = 91 -- Dedicated Tower duel with one extra party slot.
+    elseif class == 22 and #party == 5 then
+        row = rowsBySize[5] -- Viridian Gym
+    elseif class == 22 and #party == 4 then
+        row = 13 -- Silph Co. uses Giovanni’s intro with a fourth party slot.
+    elseif leader then
+        assert(#party == leader.size, "Wrong party size for this leader introduction")
+        row = leader.row
+    else
+        row = assert(rowsBySize[#party], "Unsupported Kanto trainer party size")
     end
-    local function challenge(actor)
-        if retired() then return Q.say(spec.after) end
-        local info = actor:Inspect()
-        if not info then return end
-        Q.say(spec.before)
-        local won, spoke = fight(map:npc(info.object), spec.name, spec.class, spec.party, spec)
-        if not won then return end
-        state[flag] = true
-        if not spoke then Q.say(spec.defeat or spec.after) end
-    end
-    actors.place {zone = spec.zone, id = flag, sprite = spec.sprite,
-        x = spec.x, z = spec.z, dir = spec.dir, talk = challenge}
-    watch(map, flag, spec.x, spec.z, spec.dir, spec.range, challenge, retired)
+    return row
 end
+
+return require("mods.trainer-kit.trainer")({
+    classes = require("trainer_profile"),
+    defeat = "You got the better of me!",
+    resolve = resolve,
+    onTalk = function(...) return require("actors").onTalk(...) end,
+    place = function(spec) return require("actors").place(spec) end,
+})

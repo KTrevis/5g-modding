@@ -507,8 +507,6 @@ int  eidos_ui_script_frozen(void);
  * until the call runs: pass a value, not a pointer to a stack object. */
 int eidos_ui_game_call(void (*fn)(void *arg), void *arg);
 
-enum { UI_RECIPE_ROUND_SCALE = 1, UI_RECIPE_MENU = 2 };
-
 typedef struct EidosUiRecipe {
     const char *name;
     /* Non-zero when the game is in this recipe's scene now. */
@@ -517,10 +515,10 @@ typedef struct EidosUiRecipe {
     void (*run)(EidosUiCtx *ctx, EidosUiView *view, const EidosUiFrame *in);
     /* Forget the recipe's state (optional). */
     void (*reset)(void);
-    /* UI_RECIPE_ROUND_SCALE: the canvas scale is the window's height over 270 rounded,
+    /* Non-zero: the canvas scale is the window's height over 270 rounded,
      * not rounded down: a full-screen app drawn for about 240 rows (the
      * PC) keeps the same size against the window at 720p as at 1080p. */
-    int flags;
+    int round_scale;
 } EidosUiRecipe;
 
 /*

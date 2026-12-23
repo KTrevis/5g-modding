@@ -39,10 +39,11 @@ Mod = {
         end,
     },
 }
-Mod.Quest=assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, interact, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, interact, update)
     talk, tick=interact, update
 end, {})
-local Q=Mod.Quest()
+local Q=require("mods.scenario-kit.quest")
 for i,behavior in ipairs({"horizontal","vertical","wander","turn","still"}) do
     entries[i]={zone=zone,id="kenon_"..behavior,x=10*i,z=10,dir=3,sprite=11,behavior=behavior,
                 radius=2,text="Hello "..behavior}
@@ -50,7 +51,7 @@ end
 entries[6]={zone=zone,id="kenon_duel",x=96,z=47,sprite=11,dir=3,behavior="still",radius=1,
     name="Jo",class=2,range=3,before="Ready?",after="Hi!",defeat="Well played!",party={{21,14,51,64,45,31,43}}}
 package.loaded.kenon_npcs=entries
-package.loaded.pewter_npcs=function(_, name, class, party)
+require("trainer").fight=function(_, name, class, party)
     assert(name=="Jo" and class==2 and party[1][7]==43 and message=="Ready?")
     return true
 end

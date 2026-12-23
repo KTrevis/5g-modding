@@ -11,7 +11,8 @@ local Q = {
         rewards[#rewards + 1] = caption
     end,
 }
-Mod = {Quest = function() return Q end, Game = {
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {Game = {
     GetPlayer = function() return player end,
     DexCaught = function(id)
         assert(id >= 1 and id <= 151)

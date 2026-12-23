@@ -29,7 +29,7 @@
 
 - See [Reference revisions](walkthrough.md), [Gen I form](maps/CinnabarGym.md) and [the island](cinnabar-island.md). In pokered, consult `scripts/CinnabarIsland.asm` → `CinnabarIslandDefaultScript`, `engine/events/hidden_events/cinnabar_gym_quiz.asm` → `CinnabarGymQuiz_AskQuestion`, `scripts/CinnabarGym.asm` → `CinnabarGymOpenGateScript` and `CinnabarGymBlainePostBattleScript`. The teams come from `data/trainers/parties.asm`.
 - The questions take up the themes of the `data/text/text_2.asm` → `_CinnabarQuizQuestionsText1…6`The English dialogues are original. The positions replace the separate machines. The coach engages the fight from his post. No external plan imported.
-- Blaine uses the [Dragoon’s overworld sheet 49](sprites/hgss/overworld/sprites/49-blaine.png), code 106 of the mod. [portrait of MufasaKong](sprites/hgss/battle/kanto/blaine-1.png) uses members 424, 425 and 431. The [duel line 131](../mods/kanto/pewter_npcs.lua) receives four seats, class 54. The headband comes from the Blaine cell (98, 428, 96 × 64) of board 27185 provided, members 12 and 34, message 11. See [Library conditions](sprites/hgss/README.md).
+- Blaine uses the [Dragoon’s overworld sheet 49](sprites/hgss/overworld/sprites/49-blaine.png), code 106 of the mod. [portrait of MufasaKong](sprites/hgss/battle/kanto/blaine-1.png) uses members 424, 425 and 431. The [duel line 131](../mods/kanto/trainer.lua) receives four seats, class 54. The headband comes from the Blaine cell (98, 428, 96 × 64) of board 27185 provided, members 12 and 34, message 11. See [Library conditions](sprites/hgss/README.md).
 - Students use native field and combat couples 61/57 and 73/52. The player retains his Gen V resources.
 
 ## Checks

@@ -1,0 +1,6 @@
+# ORBT release time in field ticks (1..120)
+1 = 8
+# TILT blend width in sixteenths of a tile (1..512)
+2 = 64
+# TILT maximum pitch in turns / 65536 (1..16384)
+3 = 15656

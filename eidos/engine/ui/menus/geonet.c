@@ -151,5 +151,5 @@ static void geonet_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_geonet = {
-    "geonet", geonet_match, geonet_run, geonet_reset, UI_RECIPE_MENU
+    "geonet", geonet_match, geonet_run, geonet_reset, 0
 };

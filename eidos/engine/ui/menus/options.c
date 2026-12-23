@@ -607,5 +607,5 @@ static void options_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
 }
 
 const EidosUiRecipe menu_recipe_options = {
-    "options", options_match, options_run, options_reset, UI_RECIPE_MENU
+    "options", options_match, options_run, options_reset, 0
 };

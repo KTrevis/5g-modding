@@ -28,7 +28,7 @@ def unique_fields(pairs):
     return result
 
 
-def stage(root, target):
+def stage(root, target, staged):
     manifest = root / "eidos_mod.json"
     if manifest.stat().st_size > 1024 * 1024:
         raise ValueError(f"{manifest} exceeds 1 MiB")
@@ -39,7 +39,7 @@ def stage(root, target):
     for error in SCHEMA.iter_errors(data):
         raise ValueError(f"{manifest} {error.json_path}: {error.message}")
     entry = data.get("lua", data.get("ui_lua"))
-    if not entry or not (root / entry).is_file():
+    if not data.get("library") and (not entry or not (root / entry).is_file()):
         raise ValueError(f"{root}: missing Lua entry {entry!r}")
     if any(key in data for key in ("code", "overrides", "rules", "tables")):
         raise ValueError(f"{root}: only Lua-only mods are supported")
@@ -59,7 +59,27 @@ def stage(root, target):
         if path.is_file() and not path.is_symlink():
             shutil.copyfile(path, target / path.name)
     shutil.copyfile(manifest, target / manifest.name)
-    config = {"runtime.version": "Lua 5.4", "workspace.ignoreDir": ["tests"], "workspace.library": [str(ROOT / "sdk/lua/types")]}
+    # Give LuaLS the same mods.<manifest ID> namespace as the runtime.
+    # Keep dependency copies outside the consumer's executable tree.
+    libraries = [str(ROOT / "sdk/lua/types")]
+    sources = target.parent / "dependencies"
+    pending = list(data.get("dependencies", [])) + list(data.get("luaImports", {}))
+    seen = set()
+    while pending:
+        dependency = pending.pop()
+        if dependency in seen:
+            continue
+        seen.add(dependency)
+        if dependency in staged:
+            provider = json.loads((staged[dependency] / "eidos_mod.json").read_text())
+            pending.extend(provider.get("dependencies", []))
+            pending.extend(provider.get("luaImports", {}))
+            dest = sources / "mods" / Path(*dependency.split("."))
+            shutil.copytree(staged[dependency], dest, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("tests", ".luarc.json", "*.json", "*.txt"))
+    if sources.exists():
+        libraries.append(str(sources))
+    config = {"runtime.version": "Lua 5.4", "workspace.ignoreDir": ["tests"], "workspace.library": libraries}
     (target / ".luarc.json").write_text(json.dumps(config))
     return data.get("id", data.get("state", root.name))
 
@@ -72,7 +92,7 @@ def check(mods, preview):
         staged = {}
         for index, root in enumerate(mods):
             target = temp / str(index) / root.name
-            name = stage(root, target)
+            name = stage(root, target, staged)
             if name in staged:
                 raise ValueError(f"{root}: duplicate mod ID {name}")
             staged[name] = target

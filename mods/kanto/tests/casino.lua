@@ -25,7 +25,10 @@ local Q = {
     choose = function() return choice end,
     reward = function(_,name) reward = name end,
 }
-Mod = {Quest = function() return Q end, Game = {
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {Game = {
+    Money = function() return player.money end,
+    MoneySet = function(n) player.money=n return 0 end,
     GetPlayer = function() return player end,
     Zone = function() return 584 end,
     FieldMusic = function() return 1161 end,

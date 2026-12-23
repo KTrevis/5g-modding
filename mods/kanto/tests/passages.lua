@@ -105,12 +105,13 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     playerIdle = yes, position = function() return nil end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("passages_fields")}
 require("passages")
 Q.register()

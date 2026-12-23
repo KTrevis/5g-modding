@@ -22,23 +22,19 @@ struct GameData;
 extern unsigned short GAME_DATA_GetSituationWarpId(const struct GameData *);
 extern void GAME_DATA_SetWarpId(const struct GameData *, unsigned short);
 extern int MAP_REPLACE_GetDefaultWarpId(void);
-extern int bw_center_destination(int zone);
+extern int bw_checkpoint_id(int zone);
+extern int bw_checkpoint_read(int id, int *zone, int *town, int *x, int *z);
 
 int SCRCMD_NETWORK_HasSituationWarpChanged(struct GameData *data)
 {
     int id = GAME_DATA_GetSituationWarpId(data);
-    int fallback = bw_center_destination(0);
-    if (id > 0x8000 && bw_center_destination(id & 0x7fff)) return 1;
-    if (fallback && bw_center_destination(-1) && bw_center_destination(-2) &&
-        bw_center_destination(-3)) {
-        /* The house is never registered by walking into it. Only a
-         * blackout with no known Center selects this special location. */
-        GAME_DATA_SetWarpId(data, 0x8000);
-        return 2;
-    }
-    if (fallback && bw_center_destination(fallback)) {
-        GAME_DATA_SetWarpId(data, 0x8000 | fallback);
-        return 1;
+    int mode = bw_checkpoint_read(id, 0, 0, 0, 0);
+    if (mode) return mode;
+    int fallback = bw_checkpoint_id(0);
+    mode = bw_checkpoint_read(fallback, 0, 0, 0, 0);
+    if (mode) {
+        GAME_DATA_SetWarpId(data, (unsigned short)fallback);
+        return mode;
     }
     return id != MAP_REPLACE_GetDefaultWarpId();
 }

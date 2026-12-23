@@ -41,6 +41,7 @@
 
 #include "bw_limits.h"
 #include "dex_data.h"
+#include "mod_strings.h"
 #include "region_limits.h"
 #include "port.h"
 #include "types.h"
@@ -230,23 +231,14 @@ static int unova_number(u32 species)
     return species < g_regional_rows && g_regional[species] != NOT_REGIONAL ? (int)g_regional[species] : -1;
 }
 
-static int kanto_number(u32 species)
-{
-    return species >= 1 && species <= 151 ? (int)species : -1;
-}
-
-/* Built-in catalogs retain the game's numbering rules. Other regions may
- * supply <id>.dex with a label, a title and species in regional order. */
+/* A NULL order uses the cartridge's regional table. Mods supply all
+ * other catalogs, including their labels and numbering, as <id>.dex. */
 typedef struct {
     char key[24], name[24], title[64];
-    int (*number)(u32 species);
+    int layer;
     u16 *order;
 } DexRegion;
 
-static const DexRegion builtin[] = {
-    {"kanto", "KANTO", "POKÉDEX DE KANTO", kanto_number, NULL},
-    {"unova", "UNYS", "POKÉDEX D’UNYS", unova_number, NULL},
-};
 static DexRegion available[BW_REGION_MAX];
 static u32 unlocked, current;
 
@@ -256,16 +248,16 @@ static int load_catalog(DexRegion *region, const char *key)
     size_t n = strlen(key);
     if (!n || n >= sizeof region->key || strspn(key, "abcdefghijklmnopqrstuvwxyz0123456789_-") != n)
         return 0;
-    for (size_t i = 0; i < sizeof builtin / sizeof builtin[0]; ++i) {
-        if (strcmp(key, builtin[i].key)) continue;
-        *region = builtin[i];
+    if (!strcmp(key, "unova")) {
+        *region = (DexRegion){"unova", "UNOVA", "UNOVA POKÉDEX", -1, NULL};
         u32 last = bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST);
         for (u32 species = 1; species <= last; ++species)
-            if (region->number(species) > 0 && bw_dex_species_exists(species)) return 1;
+            if (unova_number(species) > 0 && bw_dex_species_exists(species)) return 1;
         return 0;
     }
     snprintf(file, sizeof file, "%s.dex", key);
     if (bw_data_path(path, sizeof path, file)) return 0;
+    region->layer = bw_vfs_file_layer(file);
     char *text = read_text(path);
     if (!text) return 0;
     char *line = text;
@@ -325,6 +317,16 @@ int bw_dex_set_regions(const char *keys, u32 bytes)
         keys += len;
         bytes -= len;
     }
+    /* A cartridge page has no mod file. Use the first campaign's labels
+     * when it is offered alongside custom catalogs. */
+    for (u32 i = 0; i < count; ++i) {
+        if (next[i].order) continue;
+        for (u32 j = 0; j < count; ++j) {
+            if (next[j].layer < 0) continue;
+            next[i].layer = next[j].layer;
+            break;
+        }
+    }
     clear_catalogs();
     memcpy(available, next, count * sizeof next[0]);
     unlocked = count;
@@ -334,20 +336,33 @@ reject:
     return 0;
 }
 
+const char *bw_dex_region_text(const char *key, const char *fallback)
+{
+    int layer = unlocked ? available[current].layer : -1;
+    const char *text = layer < 0 ? NULL : bw_mod_strings_get(bw_mod_root_at((u32)layer), key);
+    return text && *text ? text : fallback;
+}
+
 const char *bw_dex_region_title(void)
 {
-    return unlocked ? available[current].title : NULL;
+    if (!unlocked) return NULL;
+    DexRegion *r = &available[current];
+    return r->order ? r->title : bw_dex_region_text("dex.unova.title", r->title);
 }
 
 int bw_dex_can_cycle(void) { return unlocked > 1; }
 void bw_dex_cycle(void) { if (unlocked) current = (current + 1) % unlocked; }
-const char *bw_dex_region_name(void) { return unlocked ? available[current].name : NULL; }
+const char *bw_dex_region_name(void)
+{
+    if (!unlocked) return NULL;
+    DexRegion *r = &available[current];
+    return r->order ? r->name : bw_dex_region_text("dex.unova.name", r->name);
+}
 
 int bw_dex_regional(u32 species)
 {
-    if (!unlocked) return unova_number(species);
     const DexRegion *region = &available[current];
-    if (region->number) return region->number(species);
+    if (!unlocked || !region->order) return unova_number(species);
     return species < DEX_IDS && region->order[species] ? region->order[species] : -1;
 }
 

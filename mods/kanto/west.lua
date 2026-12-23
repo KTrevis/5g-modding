@@ -1,5 +1,5 @@
-local placeTrainer = require("trainer")
-local Q = Mod.Quest()
+local Trainer = require("trainer")
+local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("actors")
 local moves = require("field_moves")
 local road = Q.map(495)
@@ -42,8 +42,8 @@ tree("cutRoute8East", 229, 178)
 -- Trainer coordinates are local to the Route 8 plan.
 local function trainer(index, kind, name, x, z, dir, range, party, before, after)
     x, z = x + 160, z + 160
-    placeTrainer {zone = 495, id = "beatRoute8Trainer" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = 495, id = "beatRoute8Trainer" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after}
 end

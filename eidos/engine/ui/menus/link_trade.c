@@ -758,5 +758,5 @@ static void ut_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_union_trade = {
-    "union_trade", ut_match, ut_run, ut_reset, UI_RECIPE_MENU
+    "union_trade", ut_match, ut_run, ut_reset, 0
 };

@@ -1,30 +1,23 @@
+local World = require("mods.world-kit.world")
+local Patrol = require("mods.actors.patrol")
 local healParty = require("heal_party")
-local watch = require("trainer_sight")
-local Q, G = Mod.Quest(), Mod.Game
+local Trainer = require("trainer")
+local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("actors")
-local fight, rocket, items = require("pewter_npcs"), require("rocket"), require("items")
+local rocket, items = require("rocket"), require("items")
 
 -- Stairs, elevator and warp panels are native map connections. Only the
 -- security checkpoints need an overlay. A double opening has one reader.
 local function door(index, floor, x, z, width)
-    local flag, zone = "silphDoor" .. index, 480 + floor
-    local function closed() return not state[flag] end
-    local function swipe()
-        if not Q.player:hasItem(items.cardKey) then
+    World.door({
+        state=state, key="silphDoor" .. index, zone=480 + floor,
+        x=x, z=z, width=width, sprite=181, dir=1,
+        allow=function()
+            if Q.player:hasItem(items.cardKey) then return true end
             Q.say("The security light is red. You need a Card Key from the fifth floor.")
-            return
-        end
-        state[flag] = true
-        for lane = 1, width do
-            local marker = G.GetNPC(flag .. "-" .. lane)
-            if marker then marker:Despawn() end
-        end
-        Q.say("The reader beeps. Your Card Key unlocked the door!")
-    end
-    for lane = 1, width do
-        actors.place {zone = zone, id = flag .. "-" .. lane, x = x + lane - 1, z = z,
-            sprite = 181, dir = 1, when = closed, talk = swipe}
-    end
+        end,
+        opened=function() Q.say("The reader beeps. Your Card Key unlocked the door!") end,
+    }, actors.place, Patrol.GetNPC)
 end
 door(1, 2, 18, 8, 2)
 door(2, 2, 18, 15, 2)
@@ -91,27 +84,14 @@ local scientist, juggler = {73, 52}, {54, 32}
 local m, f = rocket.male, rocket.female
 local function trainer(index, floor, x, z, dir, range, role, name, level, species, before, after)
     local flag, zone = "silphTrainer" .. index, 480 + floor
-    local map = Q.map(zone)
-    local function present() return not state.beatSilphBoss end
-    local function challenge(actor)
-        if not present() then return end
-        if not state[flag] then
-            local info = actor:Inspect()
-            if not info then return end
-            local team = {}
-            for i, id in ipairs(species) do
-                local attacks = moves[id]
-                team[i] = {id, level, attacks[1], attacks[2], attacks[3], attacks[4]}
-            end
-            Q.say(before)
-            if not fight(map:npc(info.object), name, role[2], team, {id = flag}) then return end
-            state[flag] = true
-        end
-        Q.say(after)
+    local team = {}
+    for i, id in ipairs(species) do
+        local attacks = moves[id]
+        team[i] = {id, level, attacks[1], attacks[2], attacks[3], attacks[4]}
     end
-    actors.place {zone = zone, id = flag, x = x, z = z, dir = dir, sprite = role[1],
-        when = present, talk = challenge}
-    watch(map, flag, x, z, dir, range, challenge, function() return not present() end)
+    Trainer.place {zone = zone, id = flag, x = x, z = z, dir = dir, sprite = role[1],
+        when = function() return not state.beatSilphBoss end, sight = range,
+        name = name, class = role[2], party = team, fieldText = true, before = before, after = after}
 end
 
 trainer(1, 2, 18, 18, 3, 3, scientist, "Connor", 26, {88,110,109,110},
@@ -234,7 +214,7 @@ staff(10, 17, 17, 53, 3, "Please help the president upstairs!", "He'd like to th
 local function liberate()
     if not state.beatSilphBoss then return end
     for i = 1, 30 do
-        local actor = G.GetNPC("silphTrainer" .. i)
+        local actor = Patrol.GetNPC("silphTrainer" .. i)
         if actor then actor:Despawn() end
     end
 end

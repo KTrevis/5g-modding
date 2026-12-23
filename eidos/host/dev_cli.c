@@ -118,11 +118,29 @@ static void value(lua_State *L, int depth)
     }
 }
 
+/* Only chunks from the private developer socket receive these capabilities.
+ * Stopping takes effect at the next safe tick, never inside a Lua callback. */
+static int debug_pause(lua_State *L)
+{
+    (void)L;
+    paused = 1;
+    steps = 0;
+    return 0;
+}
+
+static int debug_frame(lua_State *L)
+{
+    lua_pushinteger(L, frame);
+    return 1;
+}
+
 static int evaluate(lua_State *L)
 {
     const char *src = lua_touserdata(L, 1);
     if (luaL_loadbufferx(L, src, strlen(src), "=dev", "t")) return lua_error(L);
-    lua_call(L, 0, 1);
+    lua_pushcfunction(L, debug_pause);
+    lua_pushcfunction(L, debug_frame);
+    lua_call(L, 2, 1);
     value(L, 0);
     return 0;
 }

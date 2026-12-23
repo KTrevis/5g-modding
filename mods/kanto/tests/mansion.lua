@@ -67,14 +67,15 @@ Mod = {
         Warp = function(id, x, z) warp = {id, x, z} return true end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     playerIdle = yes, position = function() return nil end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("mansion_fields")}
-package.loaded.pewter_npcs = function(_, _, _, party)
+require("trainer").fight = function(_, _, _, party)
     duels = duels + 1
     assert(#party >= 1 and #party <= 3)
     return win

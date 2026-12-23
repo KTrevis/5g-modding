@@ -26,6 +26,7 @@ extern "C" {
  * manifest that cannot be read) is reported and not loaded.
  */
 int bw_mod_loader_load_all(void);
+int bw_mod_normal_speed(const char *screen);
 
 /*
  * Stop and unload every loaded mod, the last loaded first: the mod's state
@@ -42,7 +43,7 @@ void bw_mod_loader_stop_all(void);
 int bw_mod_loader_stop(u32 index);
 
 /* Stable loader slot, invalidated on unload. Each load gets a new identity. */
-#define BW_MOD_LOADER_MAX 16
+#define BW_MOD_LOADER_MAX 32
 typedef struct BwModLua {
     u64 generation;
     const char *path, *root, *name, *ns, *json, *preferences;

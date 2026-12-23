@@ -1,9 +1,12 @@
-local Q, G = Mod.Quest(), Mod.Game
+local Movement = require("mods.actors.movement")
+local Patrol = require("mods.actors.patrol")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
 local retry = require("scene_retry")(16)
 local state, player, room = Q.data, Q.player, Q.map(760)
 local plateau = require("plateau")
-local names, actors, M = require("intro"), require("actors"), G.Move
+local league = require("league")
+local names, actors, M = require("intro"), require("actors"), Patrol.Move
 
 -- Player's choice in Pallet Town. Each row gives the last three opponents.
 local teams = {
@@ -55,7 +58,7 @@ local function duel(rival)
     local result = room:npc(info.object):battle(row(), name, 103)
     restoreMusic()
     if result == G.OUTCOME_WIN then
-        state.leagueStage = 6
+        if not league.winFinal() then return false end
         Q.say(name .. ": No! I just became Champion! I worked so hard to put this team together. How did I lose?")
         return true
     end
@@ -67,7 +70,7 @@ local function duel(rival)
 end
 
 local function escort(rival)
-    local oak = retry(G.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 203, x = 7, z = 16, dir = 0})
+    local oak = retry(Patrol.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 203, x = 7, z = 16, dir = 0})
     if not oak then return false end
     if not Q.walk(oak, {M.up(6)}) then return end
     oak:Face(3)
@@ -86,9 +89,10 @@ local function escort(rival)
     rival:Face(1)
     face(2)
     Q.say("Oak: " .. names.player() .. ", you know you didn't win alone. That bond you share with your Pokémon is what won you the title! Come with me.")
-    if not oak:Play(M.sequence({M.up(6), M.right(1)})) then return end
-    pause(24)
-    if not player:walkTo(7, 10) or not player:walkTo(7, 5) or not Q.waitForWalk(oak) then return end
+    if not Movement.escort {
+        actor = oak, steps = {M.up(6), M.right(1)}, headStart = 24,
+        waypoints = {{7, 10}, {7, 5}},
+    } then return end
     oak:Face(0)
     pause(10)
     if oak:OpenDoor() then
@@ -105,16 +109,16 @@ local pending
 local function start()
     Q.run("maitre", function()
         pending = false
-        if (state.leagueStage ~= 5 and state.leagueStage ~= 6) or G.PartyCount() == 0 then
+        if not league.finalRoom() then
             return plateau.defeat()
         end
-        local rival = retry(G.GetNPC, "maitre-rival")
+        local rival = retry(Patrol.GetNPC, "maitre-rival")
         if rival and player:walkTo(8, 10) then
-            if state.leagueStage == 6 or duel(rival) then
+            if league.finished() or duel(rival) then
                 if escort(rival) then return end
-                local oak = G.GetNPC("maitre-oak")
+                local oak = Patrol.GetNPC("maitre-oak")
                 if oak then oak:Despawn() end
-            elseif state.leagueStage == 0 then return end
+            elseif league.idle() then return end
         end
         pending = true
         Q.say("Someone is on the way. Take a step to try again.")
@@ -122,6 +126,6 @@ local function start()
 end
 room:onEnter(start)
 room:onStep(function()
-    if state.leagueStage == 0 then Q.run("maitre-return", plateau.returnToHall)
+    if league.idle() then Q.run("maitre-return", plateau.returnToHall)
     elseif pending then start() end
 end)

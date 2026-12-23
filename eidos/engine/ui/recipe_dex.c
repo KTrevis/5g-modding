@@ -31,6 +31,7 @@
 #include <string.h>
 
 #include "game_mem.h"
+#include "mod_strings.h"
 #include "game_text.h"
 #include "game_state.h"
 #include "ui.h"
@@ -802,12 +803,17 @@ static void run_list(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         seen += s != 0;
         own += s == 2;
     }
-    if (bw_dex_region_title() && !v->mode)
-        snprintf(right, sizeof right, "VUS %d   CAPTURÉS %d/%d", seen, own, v->count);
-    else if (bw_dex_region_title())
-        snprintf(right, sizeof right, "VUS %d   CAPTURÉS %d", seen, own);
-    else
+    const char *counts = bw_dex_region_text(v->mode ? "dex.searchCounts" : "dex.counts", NULL);
+    if (counts) {
+        char a[12], b[12], total[12];
+        snprintf(a, sizeof a, "%d", seen);
+        snprintf(b, sizeof b, "%d", own);
+        snprintf(total, sizeof total, "%d", v->count);
+        const char *values[] = {a, b, total};
+        bw_mod_strings_fill(counts, values, 3, right, sizeof right);
+    } else {
         snprintf(right, sizeof(right), ui_trf("SEEN %d  OWN %d"), seen, own);
+    }
     dex_layout(c, &L);
     if (L.dev) {
         /* a device that shows the counts itself (none on the list's head
@@ -851,7 +857,7 @@ static void run_list(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         if (bw_dex_region_title()) t = bw_dex_region_title();
         snprintf(head, sizeof head, "%s", t != NULL && t[0] != '\0' ? t : ui_tr("POK\xC3\x89" "DEX"));
         t = v->mode == 1 ? ui_game_text(2, DEX_LIST_BANK, DEX_LIST_RESULTS) : "";
-        if (v->mode == 1 && bw_dex_region_title()) t = "RÉSULTATS";
+        if (v->mode == 1) t = bw_dex_region_text("dex.results", t);
         snprintf(found, sizeof found, "%s", t != NULL ? t : "");
         dex_modal_titled(c, &L, head, L.dev && found[0] == '\0' ? head : found, right);
     }
@@ -1533,8 +1539,8 @@ static void run_entry(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
         run_entry_dev(c, view, in, v, &L);
         return;
     }
-    if (bw_dex_region_title() && !L.dev)
-        dex_modal_titled(c, &L, bw_dex_region_title(), "FICHE", right);
+    if (bw_dex_region_title())
+        dex_modal_titled(c, &L, bw_dex_region_title(), bw_dex_region_text("dex.entry", ui_tr("ENTRY")), right);
     else
         dex_modal(c, &L, ui_tr("ENTRY"), right);
 
@@ -1825,7 +1831,7 @@ static void run_search(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in,
     dex_layout(c, &L);
     const char *region = bw_dex_region_title();
     if (region)
-        dex_modal_titled(c, &L, region, L.dev ? NULL : "RECHERCHE", "");
+        dex_modal_titled(c, &L, region, L.dev ? NULL : bw_dex_region_text("dex.search", ui_tr("Search")), "");
     else
         dex_modal(c, &L, L.dev ? NULL : "", "");
     if (L.dev) {
@@ -2362,7 +2368,7 @@ void ui_species_form_types(int species, int form, int *t1, int *t2)
     species_types(species, form, t1, t2);
 }
 
-static const EidosUiRecipe recipe_dex = { "pokedex", dex_match, dex_run, dex_reset, UI_RECIPE_MENU };
+static const EidosUiRecipe recipe_dex = { "pokedex", dex_match, dex_run, dex_reset, 0 };
 
 const EidosUiRecipe *const ui_recipes_dex[] = { &recipe_dex };
 const u32 ui_recipes_dex_count = 1;

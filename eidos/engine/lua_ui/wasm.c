@@ -68,8 +68,8 @@ int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns) { return host_lua
 int bw_lua_script(u32 vm, BwScriptCommand *command) { return host_lua_script(vm, command); }
 
 static BwLuaRequest request;
-static char storage[LUA_JOURNAL_LIMIT + 1];
-_Static_assert(LUA_JOURNAL_LIMIT >= LUA_STORAGE_LIMIT, "shared Lua transfer buffer");
+static char storage[LUA_TRANSFER_LIMIT + 1];
+_Static_assert(LUA_TRANSFER_LIMIT >= LUA_STORAGE_LIMIT, "shared Lua transfer buffer");
 
 __attribute__((export_name("lua_buffer")))
 void *lua_buffer(int bytes) { return bytes ? (void *)storage : (void *)&request; }

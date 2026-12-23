@@ -31,6 +31,7 @@
 #include "setup.h"
 #include "settings.h"
 #include "ui_lang.h"
+#include "vfs.h"
 #if defined(__wasm__)
 #include "wasm_host.h"          /* the clipboard's text (bw_host_clipboard_get) */
 #endif
@@ -258,13 +259,32 @@ typedef struct Model {
     int inject_max;                 /* the longest press the port allows */
     int panel_visible;               /* the run-status panel: 1 when shown */
     SessionModel session;            /* the session's code                */
-    int style_chosen;                /* the player has chosen an interface style:
-                                        ui_theme is in the file only then  */
+    int chosen[EIDOS_OPT_COUNT];     /* profile or explicit player preference */
     int avatar[5];                   /* [avatar]: body (0 Hilbert, 1 Hilda), hair,
                                         accent, pants, skin (0: the game's own) */
 } Model;
 
 static Model g_cur, g_saved;
+/* Mod defaults are a separate layer. They never become profile settings
+ * just because the user resizes a window or edits an unrelated option. */
+static int g_preset[EIDOS_OPT_COUNT];  /* 0 absent, otherwise value + 1 */
+
+static int preset_allowed(int id)
+{
+    switch (id) {
+    case EIDOS_OPT_UI_THEME:
+    case EIDOS_OPT_RUN_MODE:
+    case EIDOS_OPT_FAST_MODE:
+    case EIDOS_OPT_FAST_SPEED:
+    case EIDOS_OPT_FAST_SOUND:
+    case EIDOS_OPT_BATTLE_PREPARE:
+    case EIDOS_OPT_EXTRAS_INSTANT_TEXT:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 static int g_ovr[EIDOS_OPT_COUNT];       /* set from the command line         */
 static int g_ovr_val[EIDOS_OPT_COUNT];
 static EidosPlatform *g_plat;
@@ -335,6 +355,7 @@ static void model_defaults(Model *m)
 
     for (o = 0; o < EIDOS_OPT_COUNT; o++) {
         m->v[o] = k_options[o].def;
+        m->chosen[o] = 0;
     }
     for (b = 0; b < NBTN; b++) {
         for (s = 0; s < EIDOS_BIND_SLOTS; s++) {
@@ -567,7 +588,7 @@ int eidos_settings_get(int id)
         int v = bw_game_option_get != NULL ? bw_game_option_get(id - EIDOS_OPT_GAME_TEXT_SPEED) : -1;
 
         if (id == EIDOS_OPT_GAME_TEXT_SPEED) {
-            if (g_cur.v[EIDOS_OPT_EXTRAS_INSTANT_TEXT]) {
+            if (eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT)) {
                 return EIDOS_TEXT_SPEED_INSTANT;
             }
             /* Only the first three speeds are valid in the game's Config. */
@@ -578,7 +599,9 @@ int eidos_settings_get(int id)
         /* the save's value; with no game (or no save yet) the game's default */
         return v >= k_options[id].min && v <= k_options[id].max ? v : k_options[id].def;
     }
-    return id >= 0 && id < EIDOS_OPT_COUNT ? g_cur.v[id] : 0;
+    if (id < 0 || id >= EIDOS_OPT_COUNT) return 0;
+    if (!g_ovr[id] && !g_cur.chosen[id] && g_preset[id]) return g_preset[id] - 1;
+    return g_cur.v[id];
 }
 
 static int clamp_opt(int id, int v)
@@ -602,7 +625,8 @@ int eidos_settings_set(int id, int value)
             return eidos_settings_set(EIDOS_OPT_EXTRAS_INSTANT_TEXT, 1);
         }
         rc = bw_game_option_set != NULL ? bw_game_option_set(id - EIDOS_OPT_GAME_TEXT_SPEED, value) : -1;
-        if (rc == 0 && id == EIDOS_OPT_GAME_TEXT_SPEED && g_cur.v[EIDOS_OPT_EXTRAS_INSTANT_TEXT]) {
+        if (rc == 0 && id == EIDOS_OPT_GAME_TEXT_SPEED) {
+            /* A native speed also opts out of any future instant-text preset. */
             return eidos_settings_set(EIDOS_OPT_EXTRAS_INSTANT_TEXT, 0);
         }
         return rc;
@@ -615,16 +639,14 @@ int eidos_settings_set(int id, int value)
         g_cur.v[id] = old;
         return -1;
     }
-    if (id == EIDOS_OPT_UI_THEME) {
-        g_cur.style_chosen = 1;
-    }
+    if (preset_allowed(id)) g_cur.chosen[id] = 1;
     return 0;
 }
 
 int eidos_settings_style_chosen(void)
 {
     ensure_init();
-    return g_cur.style_chosen;
+    return g_cur.chosen[EIDOS_OPT_UI_THEME] || g_preset[EIDOS_OPT_UI_THEME];
 }
 
 const char *eidos_settings_value_text(int id, char *buf, size_t n)
@@ -2241,6 +2263,7 @@ static void model_dedupe(Model *m)
     }
 }
 
+/* A NULL model reads only public presentation defaults from a mod. */
 static void parse_file(FILE *fp, Model *m)
 {
     char line[2048];
@@ -2285,6 +2308,17 @@ static void parse_file(FILE *fp, Model *m)
         val = trim(eq + 1);
         lower_into(key, strlen(key) + 1, key);
 
+        if (!m) {
+            for (id = 0; id < EIDOS_OPT_COUNT; id++) {
+                char group[32];
+                int v;
+                if (!preset_allowed(id) || strcmp(k_options[id].key, key)) continue;
+                lower_into(group, sizeof group, k_options[id].group);
+                if (!strcmp(group, section) && !parse_value(id, val, &v))
+                    g_preset[id] = v + 1;
+            }
+            continue;
+        }
         if (strcmp(section, "network") == 0) {
             /* The port's own network settings: the relay's address and the
              * player's name are text, the two ports are numbers. */
@@ -2411,11 +2445,9 @@ static void parse_file(FILE *fp, Model *m)
                 int v;
 
                 found = 1;
-                if (id == EIDOS_OPT_UI_THEME) {
-                    m->style_chosen = 1;        /* in the file: chosen */
-                }
                 if (parse_value(id, val, &v) == 0) {
                     m->v[id] = v;
+                    if (preset_allowed(id)) m->chosen[id] = 1;
                 } else {
                     fprintf(stderr, "eidos: settings.ini:%d: bad value "
                             "'%s' for %s.%s, kept the default\n", lineno, val,
@@ -2431,7 +2463,23 @@ static void parse_file(FILE *fp, Model *m)
                     "[%s], ignored\n", lineno, key, section);
         }
     }
-    model_dedupe(m);
+    if (m) model_dedupe(m);
+}
+
+void eidos_settings_apply_mod_defaults(void)
+{
+    memset(g_preset, 0, sizeof g_preset);
+    for (u32 j = 0; j < bw_mod_count(); ++j) {
+        char path[PATH_MAX_LEN];
+        const char *root = bw_mod_root_at(j);
+        if (!root || !*root) continue;
+        int n = snprintf(path, sizeof path, "%s/profile-defaults.ini", root);
+        if (n < 0 || (size_t)n >= sizeof path || bw_path_kind_utf8(path) != BW_PATH_FILE) continue;
+        FILE *fp = bw_fopen_utf8(path, "rb");
+        if (!fp) continue;
+        parse_file(fp, NULL);
+        fclose(fp);
+    }
 }
 
 static int write_file(FILE *fp, const Model *m)
@@ -2446,8 +2494,9 @@ static int write_file(FILE *fp, const Model *m)
         const EidosOption *o = &k_options[id];
         char grp[32];
 
-        if (id == EIDOS_OPT_UI_THEME && !m->style_chosen) {
-            continue;                   /* not chosen yet: the game asks at its title menu */
+        if (preset_allowed(id) && !m->chosen[id]) {
+            /* Neither an engine default nor a mod default is a player choice. */
+            continue;
         }
         if (eidos_settings_option_is_game(id)) {
             continue;                   /* the save's, never the file's */
@@ -2686,10 +2735,10 @@ void eidos_settings_defaults(void)
 
     ensure_init();
     {
-        int chosen = g_cur.style_chosen;    /* a reset does not ask for the style again */
+        int chosen = g_cur.chosen[EIDOS_OPT_UI_THEME];    /* a reset does not ask for the style again */
 
         model_defaults(&g_cur);
-        g_cur.style_chosen = chosen;
+        g_cur.chosen[EIDOS_OPT_UI_THEME] = chosen;
     }
     for (i = 0; i < EIDOS_OPT_COUNT; i++) {
         g_ovr[i] = 0;

@@ -1188,4 +1188,4 @@ static void card_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
 }
 
-const EidosUiRecipe menu_recipe_card = { "card", card_match, card_run, card_reset, UI_RECIPE_MENU };
+const EidosUiRecipe menu_recipe_card = { "card", card_match, card_run, card_reset, 0 };

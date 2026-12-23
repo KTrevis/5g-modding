@@ -71,6 +71,8 @@ void __wrap_ZONEDATA_SetGameStartLocation(Location *loc)
 }
 
 #ifdef EIDOS_NEW_GAME_FLYOVER
+#include "new_game_camera.h"
+
 typedef struct GameEvent Event;
 typedef int (*Step)(Event *, int *, void *);
 extern Event *__real_ov020_EVENT_MAPCHANGE_CreateByMode(void *, void *);
@@ -105,26 +107,32 @@ typedef struct {
     Event *destination;
     Start exterior;
     int path[6];
-    int frame;
+    unsigned frame;
     unsigned distance;
 } Flyover;
 
-enum { FRAMES = 300 };
-static int coordinate(int origin, const int *p, double t)
+static CameraTrack track;
+
+static int load_camera_track(void)
 {
-    double s = 1 - t;
-    return origin + 32768 + (int)(65536 * (s*s*p[0] + 2*s*t*p[2] + t*t*p[4]));
+    FILE *f = open_mod_file("new-game-camera.txt");
+    if (!f)
+        return 0;
+    int valid = read_camera_track(f, &track);
+    fclose(f);
+    if (!valid)
+        fprintf(stderr, "eidos: invalid new-game-camera.txt, skipping the flyover\n");
+    return valid;
 }
 
 static void move_camera(Flyover *w, void *camera)
 {
-    double t = (double)w->frame / FRAMES;
-    t = t*t*(3 - 2*t);
+    const CameraSample *sample = &track.samples[w->frame];
     Position pos = w->exterior.location.pos;
-    pos.x = coordinate(pos.x, w->path, t);
-    pos.z = coordinate(pos.z, w->path + 1, t);
+    pos.x = coordinate(pos.x, w->path, sample);
+    pos.z = coordinate(pos.z, w->path + 1, sample);
     ov021_FIELD_CAMERA_SetTarget(camera, &pos);
-    ov021_FIELD_CAMERA_SetDistance(camera, (unsigned)(w->distance * (1.24 - 0.46*t)));
+    ov021_FIELD_CAMERA_SetDistance(camera, (unsigned)(w->distance * sample->zoom));
 }
 
 static int flyover(Event *event, int *seq, void *work)
@@ -147,26 +155,29 @@ static int flyover(Event *event, int *seq, void *work)
     switch (*seq) {
     case 5: {
         void *camera = ov021_FIELDMAP_GetCamera(map);
-        void *player = ov021_FIELDMAP_GetFieldPlayer(map);
-        ov010_FLDMMDL_SetStatusBitVanish(ov021_FIELD_PLAYER_GetMmdl(player), 1);
+        if (track.hide_player) {
+            void *player = ov021_FIELDMAP_GetFieldPlayer(map);
+            ov010_FLDMMDL_SetStatusBitVanish(ov021_FIELD_PLAYER_GetMmdl(player), 1);
+        }
         ov021_FIELD_CAMERA_StopTargetTrace(camera);
         w->distance = ov021_FIELD_CAMERA_GetDistance(camera);
         w->frame = 0;
         move_camera(w, camera);
-        GAME_EVENT_CallEvent(event, ov021_EVENT_FIELDMAP_CONTROL_StartFadeIn(system, map, 1, 0, 1, 0, 0));
+        GAME_EVENT_CallEvent(event, ov021_EVENT_FIELDMAP_CONTROL_StartFadeIn(system, map, track.fade_in, 0, 1, 0, 0));
         break;
     }
     case 6:
         ++w->frame;
         move_camera(w, ov021_FIELDMAP_GetCamera(map));
-        if (w->frame < FRAMES)
+        if (w->frame + 1 < track.count)
             return 0;
-        GAME_EVENT_CallEvent(event, ov021_EVENT_FIELDMAP_CONTROL_StartFadeOut(system, map, 1, 0));
+        GAME_EVENT_CallEvent(event, ov021_EVENT_FIELDMAP_CONTROL_StartFadeOut(system, map, track.fade_out, 0));
         break;
     case 7:
         /* The player model survives field changes. Restore it after the fade-out. */
-        ov010_FLDMMDL_SetStatusBitVanish(
-            ov021_FIELD_PLAYER_GetMmdl(ov021_FIELDMAP_GetFieldPlayer(map)), 0);
+        if (track.hide_player)
+            ov010_FLDMMDL_SetStatusBitVanish(
+                ov021_FIELD_PLAYER_GetMmdl(ov021_FIELDMAP_GetFieldPlayer(map)), 0);
         GAME_EVENT_CallEvent(event, FIELD_STATUS_CreateFieldCloseNoSoundWaitEvent(system, map));
         break;
     case 8: {
@@ -200,6 +211,8 @@ Event *__wrap_ov020_EVENT_MAPCHANGE_CreateByMode(void *system, void *init)
             Location location;
             ZONEDATA_SetZoneStartLocation(&location, zone);
             if (!location.pos_type) {
+                if (!load_camera_track())
+                    return __real_ov020_EVENT_MAPCHANGE_CreateByMode(system, init);
                 Event *event = GAME_EVENT_Create(system, NULL, flyover, sizeof(Flyover));
                 Flyover *w = GAME_EVENT_GetWork(event);
                 w->system = w->exterior.system = system;

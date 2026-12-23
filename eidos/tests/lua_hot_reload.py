@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from lua_fixtures import make_reload_pair
+from lua_fixtures import ACTORS, make_reload_pair
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,9 +23,10 @@ def run(args, temp):
     (profile / "saves").mkdir(parents=True)
     shutil.copyfile(args.save, profile / "saves/pokeblack.sav")
     (profile / "settings.ini").write_text("[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n")
-    make_reload_pair(temp)
+    make_reload_pair(temp, clock_dependencies=["actors"])
     patrol = temp / "patrol/main.lua"
     clock = temp / "session-clock/main.lua"
+    clock.write_text('require("mods.actors.patrol")\n' + clock.read_text())
     original = patrol.read_text()
     # The clock owns OnFrame. Patrol uses OnZoneEnter, leaving OnFrame free.
     def probe(source, checks):
@@ -41,9 +42,9 @@ end
 
     replace(patrol, original + """
 Mod.OnFrame(function(t)
-    if t == 850 then assert(Mod.Game.ControlNPC('guide', 0)) end
+    if t == 850 then assert(Patrol.ControlNPC('guide', 0)) end
     if t == 1000 then
-        assert(Mod.Game.GetNPC('guide') and Mod.Game.GetNPC('patrol-1'))
+        assert(Patrol.GetNPC('guide') and Patrol.GetNPC('patrol-1'))
         print('old-patrol-alive')
     end
 end)
@@ -53,7 +54,7 @@ Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
     replace(clock, probe(clock.read_text(),
                          "if t == 1000 or t == 1200 then print('clock', t, Mod.Session.ticks, Mod.Game.Zone()) end"))
     cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
-           "--mod", f"{temp / 'session-clock'};{temp / 'patrol'}", "--volume", "0",
+           "--mod", f"{ACTORS};{temp / 'session-clock'};{temp / 'patrol'}", "--volume", "0",
            "--frames", "1320", "--screenshot", "910,1060,1250", "--screenshot-dir", temp]
     env = os.environ.copy()
     if args.console:
@@ -63,12 +64,12 @@ frames 225
 pckey F1
 type Mod.Session
 pckey Return
-type #Mod.Game.ListNPCs()
+type #Mod.Loaded['mods.actors.patrol'].ListNPCs()
 pckey Return
 pckey Right
 type Mod.Session
 pckey Return
-type #Mod.Game.ListNPCs()
+type #Mod.Loaded['mods.actors.patrol'].ListNPCs()
 pckey Return
 type $BAD_SYNTAX
 pckey Return
@@ -102,13 +103,13 @@ play
                     time.sleep(0.005)
 
             checkpoint(910)
-            replace(patrol, "local M = Mod.Game.Move\nM.loop({M.down(3)})")
+            replace(patrol, "local M = require('mods.actors.patrol').Move\nM.loop({M.down(3)})")
             checkpoint(1060)
             replace(patrol, original + """
 Mod.OnFrame(function(t)
     if t == 1200 then
-        assert(Mod.Game.ControlNPC('guide', 0):Stop())
-        assert(Mod.Game.GetNPC('patrol-1'):Inspect().object == 0x8000)
+        assert(Patrol.ControlNPC('guide', 0):Stop())
+        assert(Patrol.GetNPC('patrol-1'):Inspect().object == 0x8000)
         print('npc-reacquired')
     end
 end)

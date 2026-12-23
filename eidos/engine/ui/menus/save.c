@@ -435,5 +435,5 @@ static void save_reset(void)
 }
 
 const EidosUiRecipe menu_recipe_save = {
-    "save", save_match, save_run, save_reset, UI_RECIPE_MENU
+    "save", save_match, save_run, save_reset, 0
 };

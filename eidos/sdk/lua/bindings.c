@@ -1,14 +1,12 @@
 #include "bindings.h"
+#include "bind_access.h"
 #include "game.h"
-#include "map_regions.h"
 #include "reward.h"
 #include "mod_state.h"
 #include "mod_loader.h"
 #include <lauxlib.h>
 #include <stdio.h>
 #include <string.h>
-
-_Static_assert(sizeof(BwMapRegion)*BW_REGION_MAX <= LUA_STORAGE_LIMIT, "registry exceeds Lua bridge");
 
 typedef struct {
     const char *name;
@@ -23,16 +21,6 @@ typedef struct { const char *name; s64 value; } LuaConstant;
 typedef struct { const char *name; int argc, bits[4], writes; } LuaCall;
 #include "generated.inc"
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
-
-static lua_Integer checked(lua_State *L, int index, int bits, int sign)
-{
-    lua_Integer n = luaL_checkinteger(L, index);
-    if (bits < 64) {
-        s64 limit = (s64)1 << (bits - sign);
-        luaL_argcheck(L, n >= (sign ? -limit : 0) && n < limit, index, "integer out of range");
-    }
-    return n;
-}
 
 /* References live in Lua-owned userdata, never in the game's heap. */
 static int mon_field(lua_State *L, int place, int write)
@@ -151,71 +139,34 @@ static int access_call(lua_State *L)
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
     case LUA_PLAY_CRY:
-        r.args[0] = checked(L, 1, 16, 0);
-        break;
-    case LUA_FIELD_OVERLAY: {
-        size_t n;
-        bytes = (char *)luaL_checklstring(L, 1, &n);
-        luaL_argcheck(L, n <= 512*12 && n % 12 == 0, 1, "invalid field rectangles");
-        r.args[0] = n;
-        break;
-    }
-    case LUA_PIXEL_SCREEN: {
-        size_t size;
-        bytes = (char *)luaL_checklstring(L, 3, &size);
-        r.args[1] = checked(L, 1, 16, 0);
-        r.args[2] = checked(L, 2, 16, 0);
-        luaL_argcheck(L, lua_screen_valid(size, r.args[1], r.args[2]), 3, "invalid indexed screen");
-        r.args[0] = size;
-        if (!bw_lua_service(b->slot, id, &r, bytes)) return 0;
-        lua_pushinteger(L, r.result);
-        lua_pushinteger(L, r.position[0]);
-        lua_pushinteger(L, r.position[1]);
-        return 3;
-    }
+    case LUA_FIELD_OVERLAY:
+    case LUA_PIXEL_SCREEN:
     case LUA_CHANGE_MUSIC:
-        r.args[1] = checked(L, 2, 16, 0);
-        r.args[2] = checked(L, 3, 16, 0);
-        /* fall through */
     case LUA_PLAY_SE:
-        r.args[0] = checked(L, 1, 16, 0);
-        break;
     case LUA_GAME_CLEAR:
     case LUA_MUSIC_BUSY:
-    case LUA_FIELD_MUSIC: break;
+    case LUA_FIELD_MUSIC:
+    case LUA_WATER_CURRENT:
+    case LUA_FIELD_MOVE_CUTIN:
+    case LUA_RADIAL_LIGHT:
+    case LUA_HOLD_DPAD:
+    case LUA_WARP:
+    case LUA_TELEPORT:
+    case LUA_FIELD_READY:
+        return bw_bind_field(L, b, id);
     case LUA_REGION_STATE:
-        r.args[0] = checked(L, 1, 8, 0);
-        r.args[1] = lua_isnoneornil(L, 2) ? -1 : checked(L, 2, 32, 0);
-        break;
-    case LUA_MAP_REGIONS: {
-        size_t size;
-        bytes = (char *)luaL_checklstring(L, 1, &size);
-        luaL_argcheck(L, size <= LUA_STORAGE_LIMIT, 1, "map registry too large");
-        size_t dex = checked(L, 2, 16, 0);
-        luaL_argcheck(L, dex <= size && dex <= LUA_TEXT_CAP, 2, "invalid catalog length");
-        r.args[0] = size; /* the host copies this many bytes, catalogs included */
-        r.args[1] = dex;
-        break;
-    }
-    case LUA_DEX_REGIONS: {
-        size_t used = 0;
-        luaL_checktype(L, 1, LUA_TTABLE);
-        lua_Integer count = luaL_len(L, 1);
-        luaL_argcheck(L, count > 0 && count <= BW_REGION_MAX, 1, "expected a list of regions");
-        for (lua_Integer i = 1; i <= count; ++i) {
-            size_t len;
-            lua_geti(L, 1, i);
-            luaL_checktype(L, -1, LUA_TSTRING);
-            const char *key = lua_tolstring(L, -1, &len);
-            luaL_argcheck(L, len && len < sizeof text - used && !memchr(key, 0, len), 1, "invalid region");
-            memcpy(text + used, key, len + 1);
-            used += len + 1;
-            lua_pop(L, 1);
-        }
-        bytes = text;
-        r.args[0] = used;
-        break;
-    }
+    case LUA_MAP_MARKERS:
+    case LUA_MAP_REGIONS:
+    case LUA_DEX_REGIONS:
+    case LUA_CUSTOM_FLY:
+    case LUA_TAKE_FLY:
+        return bw_bind_regions(L, b, id);
+    case LUA_ATTACH_BATTLE:
+    case LUA_BATTLE_TURN:
+    case LUA_WILD_BATTLE:
+    case LUA_DEFINE_TRAINER:
+    case LUA_TRAINER_DUEL:
+        return bw_bind_battle(L, b, id);
     case LUA_ACTOR:
         for (int j = 0; j < 4; j++)
             r.args[j] = lua_isnoneornil(L, j+1) ? 0 : checked(L, j+1, 32, 0);
@@ -225,19 +176,6 @@ static int access_call(lua_State *L)
         break;
     case LUA_OPEN_SHOP:
         r.args[0] = checked(L, 1, 1, 0);
-        break;
-    case LUA_WARP:
-        r.args[0] = checked(L, 1, 16, 0);
-        r.position[0] = (s16)checked(L, 2, 15, 0);
-        r.position[2] = (s16)checked(L, 3, 15, 0);
-        r.args[1] = checked(L, 4, 2, 0);
-        if (!lua_isnoneornil(L, 5)) {
-            r.args[2] = 1;
-            r.position[1] = (s16)checked(L, 5, 16, 1);
-        }
-        break;
-    case LUA_TELEPORT:
-        r.args[0] = checked(L, 1, 16, 0);
         break;
     case LUA_ITEM_REMOVE:
         r.args[0] = checked(L, 1, 16, 0);
@@ -260,28 +198,10 @@ static int access_call(lua_State *L)
         r.args[0] = sizeof text;
         r.args[1] = checked(L, 1, 16, 0);
         break;
-    case LUA_TUTORIAL:
-    case LUA_GHOST:
     case LUA_DEX_PAGE:
-        if (id == LUA_TUTORIAL && !lua_isnoneornil(L, 3))
-            r.args[2] = checked(L, 3, 8, 0);
-        else if (id == LUA_GHOST) r.args[2] = lua_toboolean(L, 3);
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 16, 0);
         break;
-    case LUA_SAFARI_FISHING:
-        if (!b->fishing_roll) return 0;
-        r.args[0] = checked(L, 1, 8, 0);
-        break;
-    case LUA_SAFARI:
-        if (lua_gettop(L)) {
-            for (int i=0; i<4; ++i) r.args[i] = checked(L, i+1, 8, 0);
-        }
-        break;
-    case LUA_WILD_BATTLE:
-        if (!lua_isnoneornil(L, 4)) r.args[3] = checked(L, 4, 16, 0);
-        if (!lua_isnoneornil(L, 3)) r.args[2] = checked(L, 3, 8, 0);
-        /* fall through */
     case LUA_GIFT:
     case LUA_PARTY_ADD:
         r.args[0] = checked(L, 1, 16, 0);
@@ -292,82 +212,14 @@ static int access_call(lua_State *L)
         r.args[0] = checked(L, 1, 32, 0);
         r.args[1] = checked(L, 2, 32, 0);
         break;
-    case LUA_WATER_CURRENT:
-        for (int j = 0; j < 4; ++j) r.args[j] = checked(L, j+1, 6, 0);
-        r.args[3] |= checked(L, 5, 2, 0) << 6;
-        break;
-    case LUA_FIELD_MOVE_CUTIN:
-        r.args[0] = checked(L, 1, 8, 0);
-        luaL_argcheck(L, r.args[0] >= 1 && r.args[0] <= 6, 1, "expected party slot 1..6");
-        --r.args[0];
-        break;
-    case LUA_CUSTOM_FLY:
-        luaL_checktype(L, 1, LUA_TBOOLEAN);
-        r.args[0] = lua_toboolean(L, 1);
-        break;
-    case LUA_CAVE_DARKNESS:
-        luaL_checktype(L, 1, LUA_TBOOLEAN);
-        r.args[0] = lua_toboolean(L, 1);
-        break;
-    case LUA_TAKE_FLY:
     case LUA_DAYCARE_INFO:
     case LUA_OPEN_PC:
     case LUA_STARTER_OPEN:
     case LUA_STARTER_RESULT:
-    case LUA_FIELD_READY:
     case LUA_GIVE_POKEDEX:
     case LUA_HEAL_PARTY:
     case LUA_POSITION: break;
-    case LUA_HOLD_DPAD:
-        r.args[1] = lua_toboolean(L, 2);
-        if (!lua_isnoneornil(L, 1)) r.args[0] = checked(L, 1, 2, 0) + 1;
-        break;
     case LUA_PLAYER_NAME: bytes = text; break;
-    case LUA_DEFINE_TRAINER: {
-        BwLuaTrainer t = {0};
-        size_t n;
-        const char *name = luaL_checklstring(L, 1, &n);
-        luaL_argcheck(L, n && n < sizeof t.name && !memchr(name, 0, n), 1, "invalid trainer name");
-        memcpy(t.name, name, n);
-        t.type = (u8)checked(L, 2, 8, 0);
-        luaL_checktype(L, 3, LUA_TTABLE);
-        size_t count = lua_rawlen(L, 3);
-        luaL_argcheck(L, count && count <= 6, 3, "expected 1..6 Pokemon");
-        t.count = (u8)count;
-        for (int i = 0; i < t.count; ++i) {
-            lua_rawgeti(L, 3, i + 1);
-            luaL_checktype(L, -1, LUA_TTABLE);
-            for (int k = 0; k < 6; ++k) {
-                lua_rawgeti(L, -1, k < 2 ? k+1 : k+2);
-                if (k < 3 || !lua_isnil(L, -1)) t.party[i][k] = (u16)checked(L, -1, 16, 0);
-                lua_pop(L, 1);
-            }
-            lua_pop(L, 1);
-        }
-        const char *defeat = luaL_checklstring(L, 4, &n);
-        luaL_argcheck(L, n && n < sizeof t.defeat && !memchr(defeat, 0, n), 4, "invalid defeat line");
-        memcpy(t.defeat, defeat, n);
-        t.ai = (u8)checked(L, 5, 3, 0);
-        t.rate = (u8)checked(L, 6, 8, 0);
-        memcpy(text, &t, sizeof t);
-        bytes = text;
-        r.args[0] = sizeof t;
-        break;
-    }
-    case LUA_TRAINER_DUEL: {
-        size_t len;
-        const char *name = luaL_checklstring(L, 2, &len);
-        luaL_argcheck(L, len && len <= 48 && !memchr(name, 0, len), 2, "invalid trainer name");
-        memcpy(text, name, len + 1);
-        bytes = text;
-        r.args[0] = len + 1;
-        r.args[1] = checked(L, 1, 16, 0);
-        if (!lua_isnoneornil(L, 3)) {
-            r.args[2] = checked(L, 3, 8, 0);
-            luaL_argcheck(L, r.args[2] <= 104, 3, "invalid trainer class");
-        }
-        break;
-    }
     case LUA_TAKE_CHOICE:
         r.args[0] = checked(L, 1, 32, 0);
         break;
@@ -450,10 +302,6 @@ static int access_call(lua_State *L)
         lua_pushnil(L);
         return 1;
     }
-    if (id == LUA_FIELD_OVERLAY || id == LUA_PLAY_CRY || id == LUA_CAVE_DARKNESS || id == LUA_WATER_CURRENT || id == LUA_FIELD_MOVE_CUTIN) {
-        lua_pushboolean(L, r.result);
-        return 1;
-    }
     if (id == LUA_DAYCARE_INFO && r.result == 1) {
         lua_pushinteger(L, r.result);
         for (int j = 0; j < 4; j++) lua_pushinteger(L, r.args[j]);
@@ -494,22 +342,23 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"DaycareInfo", LUA_DAYCARE_INFO, -1},
         {"DaycareDeposit", LUA_DAYCARE_DEPOSIT, -1},
         {"DaycareWithdraw", LUA_DAYCARE_WITHDRAW, -1},
-        {"SelectParty", LUA_SELECT_PARTY, -1}, {"Tutorial", LUA_TUTORIAL, -1},
+        {"SelectParty", LUA_SELECT_PARTY, -1},
         {"Catalog", LUA_CATALOG, -1}, {"DexPage", LUA_DEX_PAGE, -1},
-        {"ItemLabel", LUA_ITEM_LABEL, -1}, {"Ghost", LUA_GHOST, -1},
+        {"ItemLabel", LUA_ITEM_LABEL, -1},
         {"OpenPC", LUA_OPEN_PC, -1},
         {"OpenShop", LUA_OPEN_SHOP, -1},
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
-        {"WildBattle", LUA_WILD_BATTLE, -1}, {"Safari", LUA_SAFARI, -1},
-        {"SafariFishing", LUA_SAFARI_FISHING, -1},
+        {"WildBattle", LUA_WILD_BATTLE, -1}, {"BattleTurn", LUA_BATTLE_TURN, -1},
+        {"AttachBattle", LUA_ATTACH_BATTLE, -1},
         {"DefineTrainer", LUA_DEFINE_TRAINER, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
         {"SetWaterCurrent", LUA_WATER_CURRENT, -1},
-        {"SetCaveDarkness", LUA_CAVE_DARKNESS, -1},
+        {"SetRadialLight", LUA_RADIAL_LIGHT, -1},
         {"CustomFly", LUA_CUSTOM_FLY, -1}, {"TakeFly", LUA_TAKE_FLY, -1},
         {"StartFieldMoveCutIn", LUA_FIELD_MOVE_CUTIN, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"RegionState", LUA_REGION_STATE, -1},
+        {"MapMarkers", LUA_MAP_MARKERS, -1},
         {"SetMapRegions", LUA_MAP_REGIONS, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
@@ -580,29 +429,60 @@ static int service(lua_State *L)
     return 1;
 }
 
-static int publish_journal(lua_State *L)
+static int publish_pause(lua_State *L)
 {
     BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
-    size_t size;
-    const char *data = luaL_checklstring(L, 1, &size);
+    lua_pushvalue(L, lua_upvalueindex(2));
+    lua_call(L, 0, 1);
+    size_t size = 0;
+    const char *data = lua_isnil(L, -1) ? "" : luaL_checklstring(L, -1, &size);
     BwLuaRequest r = {.args = {size}};
-    if (!b->live || size > LUA_JOURNAL_LIMIT || !bw_lua_service(b->slot, LUA_JOURNAL, &r, (char *)data))
-        return luaL_error(L, "cannot publish quest journal (limit 256 KiB)");
+    if (!b->live || size > LUA_TRANSFER_LIMIT || !bw_lua_service(b->slot, LUA_PAUSE_VIEW, &r, (char *)data))
+        return luaL_error(L, "invalid pause view or size above 256 KiB");
+    b->pause_view = size != 0;
     return 0;
 }
 
-static int register_quest(lua_State *L)
+/* Second phase of menu.open, after every data provider has run. */
+enum { PAUSE_BUILD = -2 };
+static int register_pause(lua_State *L)
 {
     BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
-    if (b->live || b->quest_update || b->count + 2 > (int)COUNT(b->hooks))
-        return luaL_error(L, "initialize one quest manager at load time");
+    if (b->live || b->count == COUNT(b->hooks))
+        return luaL_error(L, "register pause entries during initialization");
+    luaL_checktype(L, 1, LUA_TFUNCTION);
+    for (int j = 0; j < b->count; ++j)
+        if (b->hooks[j].vm == PAUSE_BUILD) return luaL_error(L, "only one pause entry per mod");
+    lua_pushlightuserdata(L, b);
+    lua_pushvalue(L, 1);
+    lua_pushcclosure(L, publish_pause, 2);
+    b->hooks[b->count++] = (BwLuaHook){PAUSE_BUILD, BW_EVENT_MENU_OPEN, luaL_ref(L, LUA_REGISTRYINDEX)};
+    return 0;
+}
+
+static int register_field(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    if (b->live || b->field_update || b->count + 2 > (int)COUNT(b->hooks))
+        return luaL_error(L, "register one field handler at load time");
     for (int i = 1; i <= 3; i++) luaL_checktype(L, i, LUA_TFUNCTION);
     for (int i = 0; i < 2; i++) {
         lua_pushvalue(L, i + 1);
         b->hooks[b->count++] = (BwLuaHook){-1, LUA_NPC_HIDE + i, luaL_ref(L, LUA_REGISTRYINDEX)};
     }
     lua_pushvalue(L, 3);
-    b->quest_update = luaL_ref(L, LUA_REGISTRYINDEX);
+    b->field_update = luaL_ref(L, LUA_REGISTRYINDEX);
+    return 0;
+}
+
+static int on_fishing_slot(lua_State *L)
+{
+    BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
+    if (b->live) return luaL_error(L, "subscribe during mod initialization");
+    if (b->count == COUNT(b->hooks)) return luaL_error(L, "too many subscriptions");
+    luaL_checktype(L, 1, LUA_TFUNCTION);
+    lua_pushvalue(L, 1);
+    b->hooks[b->count++] = (BwLuaHook){-1, LUA_FISHING_SLOT, luaL_ref(L, LUA_REGISTRYINDEX)};
     return 0;
 }
 
@@ -665,11 +545,12 @@ static int command_index(lua_State *L)
     return 1;
 }
 
-/* Only the private quest library may suspend the mod during recovery. */
+/* Suspend gameplay while a mod is recovering its own save state. */
 static int storage_blocked(lua_State *L)
 {
     BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
-    b->quest_blocked = lua_toboolean(L, 1);
+    luaL_checktype(L, 1, LUA_TBOOLEAN);
+    b->storage_blocked = lua_toboolean(L, 1);
     return 0;
 }
 
@@ -697,6 +578,9 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
         lua_pushcclosure(L, subscribe, 2);
         lua_setfield(L, -2, script ? "OnScript" : "On");
     }
+    lua_pushlightuserdata(L, b);
+    lua_pushcclosure(L, on_fishing_slot, 1);
+    lua_setfield(L, -2, "OnFishingSlot");
     lua_newtable(L);
     static const struct { const char *name; int id; } storage[] = {
         {"Store", LUA_STORE}, {"Load", LUA_LOAD}, {"InStep", LUA_IN_STEP}
@@ -708,6 +592,9 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
         lua_pushcclosure(L, service, 2);
         lua_setfield(L, -2, storage[j].name);
     }
+    lua_pushlightuserdata(L, b);
+    lua_pushcclosure(L, storage_blocked, 1);
+    lua_setfield(L, -2, "SetBlocked");
     lua_setfield(L, -2, "Storage");
     static const char objects[] =
 #include "objects.inc"
@@ -731,38 +618,22 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
     /* Only the embedded library receives the raw reference accessors. */
     lua_newtable(L);
     bind_access(L, b);
-#define CAPACITY(name) lua_pushinteger(L, BW_REGION_##name); lua_setfield(L, -2, "REGION_" #name)
-    CAPACITY(MAX);
-    CAPACITY(ZONES);
-    CAPACITY(TOWNS);
-    CAPACITY(BADGES);
-#undef CAPACITY
+    bw_bind_region_limits(L);
     lua_pushlightuserdata(L, b);
     lua_pushcclosure(L, watch_zones, 1);
     lua_setfield(L, -2, "WatchZones");
     lua_getglobal(L, "setmetatable");
-    lua_call(L, 3, 3); /* Game, actor update, private field access */
+    lua_call(L, 3, 3); /* Game, actor update, field access */
     lua_insert(L, -3);
     b->update = luaL_ref(L, LUA_REGISTRYINDEX);
     lua_setfield(L, -3, "Game");
-    static const char quest[] =
-#include "quest.inc"
-    ;
-    if (luaL_loadbufferx(L, quest, sizeof quest - 1, "@eidos/quest.lua", "t")) lua_error(L);
     lua_pushlightuserdata(L, b);
-    lua_pushcclosure(L, register_quest, 1);
-    lua_rotate(L, -3, -1); /* quest chunk, register, field */
+    lua_pushcclosure(L, register_field, 1);
+    lua_setfield(L, -2, "Register");
+    lua_setfield(L, -2, "Field");
     lua_pushlightuserdata(L, b);
-    lua_pushcclosure(L, publish_journal, 1);
-    static const char journal[] =
-#include "journal.inc"
-    ;
-    if (luaL_loadbufferx(L, journal, sizeof journal - 1, "@eidos/journal.lua", "t")) lua_error(L);
-    lua_call(L, 0, 1);
-    lua_pushlightuserdata(L, b);
-    lua_pushcclosure(L, storage_blocked, 1);
-    lua_call(L, 5, 1);
-    lua_setfield(L, -2, "Quest");
+    lua_pushcclosure(L, register_pause, 1);
+    lua_setfield(L, -2, "OnPauseBuild");
     lua_pushnil(L);
     lua_setglobal(L, "setmetatable");
 }
@@ -850,7 +721,7 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload, const cha
             BwModLua mod;
             if (!bw_mod_loader_lua(j, &mod) || !mod.ns || strcmp(ns, mod.ns)) continue;
         }
-        if (payload && b->quest_blocked && vm == -1 && key == BW_EVENT_SAVE_BEGIN) {
+        if (payload && b->storage_blocked && vm == -1 && key == BW_EVENT_SAVE_BEGIN) {
             BwLuaRequest request = {0};
             bw_lua_service(j, LUA_SAVE_FAILED, &request, NULL);
         }
@@ -860,13 +731,13 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload, const cha
             if (hook->vm != vm || hook->key != key || hook->ref == LUA_NOREF) continue;
             if (!payload) { result++; continue; }
             if (b->busy) continue; /* do not re-enter a running handler */
-            if (b->quest_blocked && (vm != -1 || (key != BW_EVENT_SAVE_LOAD &&
+            if (b->storage_blocked && (vm != -1 || (key != BW_EVENT_SAVE_LOAD &&
                 key != BW_EVENT_GAME_NEW && key != BW_EVENT_MENU_OPEN &&
                 key != BW_EVENT_CONFIRM_DONE && key != LUA_NPC_INTERACT))) continue;
             memcpy(temp, payload, size);
             Invocation in = {hook, e, temp};
-            if (vm == -1 && (key == BW_EVENT_MENU_OPEN || key == BW_EVENT_SAVE_BEGIN ||
-                             key == BW_EVENT_SAVE_LOAD || key == BW_EVENT_GAME_NEW))
+            if (vm == PAUSE_BUILD || (vm == -1 && (key == BW_EVENT_MENU_OPEN || key == BW_EVENT_SAVE_BEGIN ||
+                             key == BW_EVENT_SAVE_LOAD || key == BW_EVENT_GAME_NEW)))
                 bw_lua_bulk_budget(L);
             else
                 bw_lua_budget(L);
@@ -881,6 +752,11 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload, const cha
             b->fishing_roll = 0;
             b->busy = 0;
             if (error) {
+                if (vm == PAUSE_BUILD && b->pause_view) {
+                    BwLuaRequest clear = {0};
+                    bw_lua_service(j, LUA_PAUSE_VIEW, &clear, "");
+                    b->pause_view = 0;
+                }
                 char phase[64];
                 snprintf(phase, sizeof phase, "%s %u", e ? e->name : "opcode", key);
                 bw_lua_report(j, L, phase);
@@ -898,7 +774,7 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload, const cha
                 int refuse = lua_isboolean(L, -1) ? lua_toboolean(L, -1) :
                              lua_isinteger(L, -1) && lua_tointeger(L, -1) == 1;
                 if (refuse && (!e || e->refusable)) result = 1;
-                /* Only one quest may consume the press. Public SDK events
+                /* Only one handler may consume the press. Public SDK events
                  * still run every registered handler in load order. */
                 if (result && vm == -1 && key == LUA_NPC_INTERACT) {
                     lua_pop(L, 1);
@@ -918,9 +794,27 @@ int bw_lua_event(u32 kind, BwEvent *event)
 
 int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns)
 {
+    if (kind == LUA_TABLE_LOOKUP) {
+        BwLuaTableLookup *query = (BwLuaTableLookup *)event;
+        if (!event || event->size != sizeof *query || query->name[sizeof query->name-1]) return 0;
+        return bw_lua_lookup(query->name, query->key, &query->value);
+    }
+    if (kind == LUA_FISHING_SLOT) {
+        static const LuaField fields[] = {
+            {"rod", offsetof(BwLuaFishingSlot, rod), 2, 0, 0, 0},
+            {"zone", offsetof(BwLuaFishingSlot, zone), 2, 0, 0, 0},
+            {"weights", offsetof(BwLuaFishingSlot, weights), 4, 0, 0, 0},
+            {"roll", offsetof(BwLuaFishingSlot, roll), 1, 0, 0, 0},
+            {"slot", offsetof(BwLuaFishingSlot, slot), 1, 0, 0, 1},
+            {0}
+        };
+        static const LuaEvent pick = {"fishing slot", sizeof(BwLuaFishingSlot), 0, fields};
+        if (!ns || (event && event->size != sizeof(BwLuaFishingSlot))) return 0;
+        return dispatch(-1, kind, &pick, event, ns);
+    }
     if (kind == LUA_TILE_INTERACT) {
         if (event && event->size != sizeof(BwPlayerStep)) return 0;
-        /* Share the quest interaction hook and its first-consumer semantics.
+        /* Share the field interaction hook and its first-consumer semantics.
          * The public player.step event remains non-refusable. */
         LuaEvent tile = events[BW_EVENT_PLAYER_STEP];
         tile.name = "tile interaction";
@@ -945,7 +839,12 @@ int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns)
             bw_lua_service(j, LUA_ACTORS_CLEAR, &request, NULL);
         }
     }
-    return dispatch(-1, kind, &events[kind], event, ns);
+    int result = dispatch(-1, kind, &events[kind], event, ns);
+    if (kind == BW_EVENT_MENU_OPEN && (!event || !result)) {
+        int views = dispatch(PAUSE_BUILD, kind, &events[kind], event, ns);
+        if (!event) result += views;
+    }
+    return result;
 }
 
 int bw_lua_script(u32 vm, BwScriptCommand *cmd)

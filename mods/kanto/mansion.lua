@@ -1,5 +1,5 @@
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local Trainer = require("trainer")
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 local items = require("items")
 local hall, library, attic, lab = 735, 736, 737, 738
@@ -9,40 +9,32 @@ actors.onEnter(726, function()
 end)
 
 local fx = require("scene_fx")
-local gates = {}
+local cutscene = require("mods.cutscene-kit.cutscene")
+local onEnd = require("mods.scenario-kit.scene").onEnd
+local kit = require("mods.puzzle-kit.puzzle")
+local puzzle = kit.bind(Q, actors.onEnter)
+local shutters = puzzle.switch(state, "mansionSwitch")
 -- Kenon's steel door pivots at its right edge. Sideways doors use both
 -- faces and a crossbar that is visible when viewed edge-on.
-local function shutter(zone, x, z, sideways, closed, inspect)
+local function panelsAt(x, z, sideways)
     local dx, dz = sideways and 0 or 1.25, sideways and 1.25 or 0
     local panels = sideways and {{x+.5, z+1.0625}, {x+.625, z-.0625}, {x+1.0625, z+.5}}
                             or {{x+1.0625, z+.5}}
-    local gate = {x=x, z=z, closed=closed}
     -- The crossbar is wider than the wall. Park it beyond the room once
     -- retracted, keeping the original column unique for each shutter.
     local function offset(index, fraction)
         return index == 3 and fraction == 1 and 32 or dz*fraction
     end
-    function gate.move(from, to)
+    return function(from, to)
         for i, p in ipairs(panels) do
             G.MoveProp(p[1]+dx*from, p[2]+offset(i, from), p[1]+dx*to, p[2]+offset(i, to))
         end
     end
-    function gate.block()
-        return G.SetTileBlocked(x, z, closed())
-    end
-    actors.onEnter(zone, function()
-        if not gate.block() then return false end
-        if not closed() then gate.move(0, 1) end
-    end)
-    Q.map(zone):onInteract(x, z, inspect, closed)
-    return gate
 end
 
 local function gate(zone, x, z, openOn, sideways)
-    gates[zone] = gates[zone] or {}
-    table.insert(gates[zone], shutter(zone, x, z, sideways,
-        function() return (state.mansionSwitch == true) ~= openOn end,
-        function() Q.say("A steel shutter. The crest matches the statues.") end))
+    shutters.add(zone, x, z, openOn, panelsAt(x, z, sideways),
+        function() Q.say("A steel shutter. The crest matches the statues.") end)
 end
 gate(hall, 13, 18, true)
 gate(library, 15, 14, false, true)
@@ -52,43 +44,21 @@ gate(lab, 12, 17, false)
 gate(lab, 18, 22, true, true)
 
 local function slide(doors)
-    local frames = 30
     G.PlaySound(1369) -- Mechanical rattle
-    for i = 1, frames do
-        G.HoldDirections()
-        for _, door in ipairs(doors) do
-            local from, to = (i-1)/frames, i/frames
-            if door.closed() then from, to = 1-from, 1-to end
-            door.move(from, to)
-        end
-        coroutine.yield()
-    end
-    for _, door in ipairs(doors) do door.block() end
+    kit.slide(doors, 30, cutscene.animate)
     G.PlaySound(1370) -- Stop at the end of the track
 end
 
-local function pause(frames)
-    for _ = 1, frames do
-        G.HoldDirections()
-        coroutine.yield()
-    end
-end
-
 local function statue(zone, x, z)
-    local nearest, best = nil, math.huge
-    for _, door in ipairs(gates[zone]) do
-        local distance = (door.x-x)^2 + (door.z-z)^2
-        if distance < best then nearest, best = door, distance end
-    end
+    local nearest = assert(shutters.nearest(zone, x, z))
     Q.map(zone):onInteract(x, z, function()
         if Q.ask("One stone eye sinks under your thumb. Press it?") ~= 1 then return end
         local player = Q.player:position()
-        local focused = player and G.FocusCamera(x, z, 12)
+        local camera = player and cutscene.camera(x, z, 12, onEnd)
         G.PlaySound(1365)
         local on = not state.mansionSwitch
-        fx.run(52, function(t, rect)
-            G.HoldDirections()
-            if not focused or t < 16 then return end
+        fx.shot({frames=52, onEnd=onEnd}, function(t, rect)
+            if not camera or t < 16 then return end
             local glow = math.min(1, (t-15)/12, (53-t)/12)
             local color = on and 0xff241a or 0x7ad4ee
             rect(-256, 0, 896, 216, 0x140e26, 78*glow)
@@ -99,14 +69,16 @@ local function statue(zone, x, z)
                 rect(cx-1,cy-1,2,2,0xfffcde,255*glow)
             end
         end)
-        if focused then G.FocusCamera(nearest.x, nearest.z, 22) pause(32) end
-        state.mansionSwitch = on
-        slide(gates[zone])
-        if focused then
-            pause(12)
-            G.FocusCamera(player.x, player.z, 22)
-            pause(32)
-            G.FollowPlayer()
+        if camera then
+            camera.pan(nearest.x, nearest.z, 22)
+            cutscene.wait(32)
+        end
+        slide(shutters.toggle(zone))
+        if camera and player then
+            cutscene.wait(12)
+            camera.pan(player.x, player.z, 22)
+            cutscene.wait(32)
+            camera.release()
         end
         Q.say(on and "The shutters clatter into place." or "The shutters slide back.")
     end)
@@ -123,7 +95,7 @@ statue(lab, 21, 20)
 
 -- The service corridor can only be opened from the landing.
 local bolt
-bolt = shutter(hall, 20, 24, true, function() return not state.mansionLatch end,
+bolt = puzzle.gate(hall, 20, 24, function() return not state.mansionLatch end, panelsAt(20, 24, true),
     function()
         if Q.player:position().x ~= 21 then Q.say("The bolt is on the other side.") return end
         state.mansionLatch = true
@@ -131,16 +103,14 @@ bolt = shutter(hall, 20, 24, true, function() return not state.mansionLatch end,
         Q.say("You draw the bolt. The front hall is just ahead.")
     end)
 
-Q.map(attic):onStep(function(e)
-    if Q.active() or e.z ~= 23 then return end
-    local deep = e.x >= 9 and e.x <= 12
-    if not deep and e.x ~= 19 and e.x ~= 20 then return end
-    Q.run("mansionFall", function()
-        if Q.ask(deep and "You can see the ground floor through this gap. Jump down?"
-            or "A bookcase pokes through the floor below. Jump down?") ~= 1 then return end
-        if deep then G.Warp(hall, 23, 19, 1) else G.Warp(library, 21, 24, 1) end
+puzzle.teleporter({name="mansionFall", zone=attic, x=9, z=23, width=4},
+    {zone=hall, x=23, z=19}, function()
+        return Q.ask("You can see the ground floor through this gap. Jump down?") == 1
     end)
-end)
+puzzle.teleporter({name="mansionFall", zone=attic, x=19, z=23, width=2},
+    {zone=library, x=21, z=24}, function()
+        return Q.ask("A bookcase pokes through the floor below. Jump down?") == 1
+    end)
 
 local function journal(zone, x, z, text)
     for dx = -1, 1 do Q.map(zone):onInteract(x + dx, z, function() Q.say(text) end) end
@@ -174,8 +144,8 @@ pickup(0, lab, 23, 21, items.secretKey, "the Secret Key")
 
 local scientist, burglar = {73, 52}, {61, 57}
 local function trainer(index, zone, x, z, role, name, party, before, after)
-    placeTrainer {zone = zone, id = "mansionTrainer" .. index,
-        x = x, z = z, dir = 1, range = 2, sprite = role[1],
+    Trainer.place {zone = zone, id = "mansionTrainer" .. index,
+        x = x, z = z, dir = 1, sight = 2, sprite = role[1],
         name = name, class = role[2], party = party,
         before = before, after = after}
 end

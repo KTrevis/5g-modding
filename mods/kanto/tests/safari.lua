@@ -93,35 +93,43 @@ Mod = {
             return {{isEgg = 1, move1 = 70}, {isEgg = 0, move4 = move, Name = function() return "Rocky" end}} end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     playerIdle = yes,
-    startSafari = function(id, level, balls)
-        assert(not battle and balls == 1)
+    startBattle = function(id, level, profile)
+        assert(profile.markSeen and profile.commands[1].ball == 5)
+        assert(not battle and profile.stockCount == 1)
         battle = {id, level}
         return 1
     end,
-    safariFishing = function(balls)
-        assert(battle and balls == 1)
+    attachBattle = function(profile)
+        assert(profile.commands[2].icon == 155 and profile.commands[3].icon == 238)
+        assert(battle and profile.stockCount == 1)
         return 1
     end,
-    safari = function(action, success, shakes, reaction)
+    battleTurn = function(action, result)
         if not action then return choices[1] end
+        local remaining, ball, escape = result.stock, result.ball, result.escape
         assert(table.remove(choices, 1) == action)
+        assert(remaining == Mod.Session.safariBalls)
+        assert(ball == (action == 1 and 5 or 0))
+        local left = action == 4 or remaining == 0 and not result.caught
+        assert(escape == (left and 1 or 0))
         if action == 2 or action == 3 then
-            assert(reaction == action*2)
+            assert(result.state == action)
             return
         end
-        if success == 1 then
-            assert(shakes == 3 and action == 1)
+        if result.caught then
+            assert(result.shakes == 3 and action == 1)
             caught = battle
             captures = captures+1
         end
         battle = nil
     end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("safari_fields")}
 require("safari")
 Q.register()
@@ -249,7 +257,7 @@ for _, row in ipairs({{680,77,98,113,23},{681,116,66,123,28},{682,80,35,128,28},
     local cast = {zone=id, method=3, species=147, level=15}
     -- A native fishing event already owns the field when the roll arrives.
     battle, rolls, choices = {147,15}, {128,128}, {}
-    assert(not refuse(cast) and Q.active() == "safari-fishing")
+    assert(not refuse(cast) and Q.active() == "attached-battle")
     tick()
     battle = nil -- missed the bite
     finish()

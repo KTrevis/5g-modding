@@ -29,8 +29,12 @@ local Q = {
         end, onIdle = function(_, fn) idle[id] = fn end}
     end,
 }
+package.loaded["mods.scenario-kit.quest"] = Q
+package.loaded["mods.regions.registry"] = {
+    SetRegions = function(list) maps = list return true end,
+    SetRegionVisits = function(id, mask) assert(id == "kanto") maps[1].visited = mask end,
+}
 Mod = {
-    Quest = function() return Q end,
     On = function(event, fn) hooks[event] = fn end,
     Game = {
         Zone = function() return zone end,
@@ -44,8 +48,6 @@ Mod = {
             return accept
         end,
         HoldDirections = function() frames = frames + 1 end,
-        SetRegions = function(list) maps = list return true end,
-        SetRegionVisits = function(id, mask) assert(id == "kanto") maps[1].visited = mask end,
         SetCustomFly = function(value)
             local towns, visited = maps[1].towns, maps[1].visited
             enabled = value

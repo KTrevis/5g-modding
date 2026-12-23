@@ -1,7 +1,16 @@
 #pragma once
 
+#include <stdio.h>
 #include "types.h"
 #include "region_limits.h"
+
+typedef struct { u16 zone; u8 x, y; } BwMarkerPosition;
+typedef struct { BwMarkerPosition pos; char name[64]; } BwMapLabel;
+
+/* The index is borrowed until another region or VFS generation is requested. */
+int bw_region_labels(const char *key, const BwMapLabel **labels);
+FILE *bw_region_open(const char *key, const char *suffix);
+int bw_region_load_asset(const char *key, const char *suffix, u8 *dest, size_t size);
 
 /* A leader pack has all 64x64 4-bpp textures followed by all RGB555 palettes. */
 enum {

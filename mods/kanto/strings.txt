@@ -1,0 +1,29 @@
+# Safari action buttons, move feedback and stock label.
+safari.ball = SAFARI BALL
+safari.bait = BAIT
+safari.rock = ROCK
+safari.stock = Balls
+safari.watching = Watching carefully.
+safari.eating = Eating the bait.
+safari.angry = Angry!
+safari.throwBait = You threw some bait!
+safari.throwRock = You threw a rock!
+
+# The first catch lesson and the Pokémon Tower spirit.
+tutorial.watch = Watch closely...
+tutorial.throw = Go! Poké Ball!
+ghost.appeared = A ghost appeared!
+ghost.reveal = The Silph Scope reveals the ghost's identity!
+ghost.blocked = The ghost blocks your way!
+ghost.fight = Too scared to move!
+ghost.bag = You cannot use items on a ghost!
+ghost.party = Your entire team is terrified!
+
+# Regional Pokédex. Counters receive seen, caught and list size.
+dex.counts = VUS {1}   CAPTURÉS {2}/{3}
+dex.searchCounts = VUS {1}   CAPTURÉS {2}
+dex.results = RÉSULTATS
+dex.entry = FICHE
+dex.search = RECHERCHE
+dex.unova.name = UNYS
+dex.unova.title = POKÉDEX D’UNYS

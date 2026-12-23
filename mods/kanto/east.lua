@@ -1,5 +1,5 @@
-local placeTrainer = require("trainer")
-local Q = Mod.Quest()
+local Trainer = require("trainer")
+local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("actors")
 local moves = require("field_moves")
 local items = require("items")
@@ -38,8 +38,8 @@ treasure(river, "route10MaxEther", 266, 147, 39, "a Max Ether")
 local function trainer(route, index, kind, name, x, z, dir, range, party, before, after)
     local zone = route == 9 and 514 or 509
     x, z = x + (route == 9 and 192 or 256), z + 64
-    placeTrainer {zone = zone, id = "beatRoute" .. route .. "Trainer" .. index,
-        x = x, z = z, dir = dir, range = range, sprite = kind[1],
+    Trainer.place {zone = zone, id = "beatRoute" .. route .. "Trainer" .. index,
+        x = x, z = z, dir = dir, sight = range, sprite = kind[1],
         name = name, class = kind[2], party = party,
         before = before, after = after}
 end

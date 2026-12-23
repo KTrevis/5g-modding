@@ -1,8 +1,10 @@
+local Patrol = require("mods.actors.patrol")
 local region = require("region")
-local placeTrainer = require("trainer")
-local Q, G = Mod.Quest(), Mod.Game
+local registry = require("mods.regions.registry")
+local Trainer = require("trainer")
+local Q = require("mods.scenario-kit.quest")
 local state, gym, actors = Q.data, Q.map(438), require("actors")
-local fight, items = require("pewter_npcs"), require("items")
+local items = require("items")
 local EARTH, TM27 = 7, 658 -- TM119 internally, Fissure
 
 -- Retire the plan's five placeholders, including the one on the leader's rug.
@@ -35,8 +37,8 @@ gym:onInteract(15, 20, plaque)
 gym:onInteract(19, 20, plaque)
 
 local function trainer(n, name, x, z, dir, range, sprite, class, party, before, after)
-    placeTrainer {zone = 438, id = "viridianTrainer" .. n,
-        x = x, z = z, dir = dir, range = range, sprite = sprite,
+    Trainer.place {zone = 438, id = "viridianTrainer" .. n,
+        x = x, z = z, dir = dir, sight = range, sprite = sprite,
         name = name, class = class, party = party,
         before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatGiovanniGym"}
 end
@@ -68,12 +70,12 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
         if not state.beatGiovanniGym then
             Q.say("Giovanni: So you found my hideout again! I was going to rebuild Team Rocket right here in this Gym.")
             Q.say("Giovanni: This time I won't hold back. Face Giovanni, the greatest Trainer of all!")
-            if not fight(gym:npc(actor:Inspect().object), "Giovanni", 22, {
+            if not Trainer.fight(gym:npc(actor:Inspect().object), "Giovanni", 22, {
                 horn(45), trio(42), {31,44,38,34,24,40}, {34,45,38,37,24,40}, {112,50,31,90,23,350},
             }) then return end
             state.beatGiovanniGym = true
         end
-        local granted, received = Q.player:receiveBadge(region, EARTH)
+        local granted, received = registry.receiveBadge(region, EARTH)
         if not granted then return Q.say("Giovanni: Speak to me again for your Badge.") end
         if received then
             Q.say("You received the Earth Badge!")
@@ -81,7 +83,7 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
         if state.gotTM27 then
             Q.say("Giovanni: After a defeat like that, how could I face my men? Team Rocket is disbanded for good.")
             Q.say("Giovanni: From now on, I'll devote my life to studying Pokémon. Perhaps we'll meet again. Farewell!")
-            local M, p = G.Move, Q.player:position()
+            local M, p = Patrol.Move, Q.player:position()
             local path = p.x == 5 and p.z == 4 and {M.down(2), M.right(3), M.down(8)}
                 or {M.right(1), M.down(2), M.right(2), M.down(8)}
             if actors.leave(actor, path) then state.giovanniLeft = true end

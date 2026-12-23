@@ -380,6 +380,20 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         FLDMMDL_DeleteMmdl(m);
         return ACTOR_OK;
     }
+    if (op == ACTOR_COLLISION) {
+        /* Sample only the loaded neighborhood, with the player's current
+         * height. Movement limits for wandering actors do not apply. */
+        if (!ready || key > 3 || x < 0 || z < 0 ||
+            !ov010_FLDMMDL_MOVE_HitCheckMoveCurrent || !ov010_FLDMMDL_GetGridNowY ||
+            !ov010_FLDMMDL_GetGridNowZ) return ACTOR_BUSY;
+        m = FLDMMDL_SysSearchObjId(sys, BW_MOD_AVATAR_OBJ_ID_PLAYER);
+        if (!m || FLDMMDL_CheckStatusBit(m, RAIL_MOVEMENT)) return ACTOR_STALE;
+        int dx = x - ov010_FLDMMDL_GetGridNowX(m), dz = z - ov010_FLDMMDL_GetGridNowZ(m);
+        if (dx < -6 || dx > 6 || dz < -6 || dz > 6) return ACTOR_BUSY;
+        r->args[1] = ov010_FLDMMDL_MOVE_HitCheckMoveCurrent(m, x,
+            ov010_FLDMMDL_GetGridNowY(m), z, (u16)key) & ~1u;
+        return ACTOR_OK;
+    }
     if (op == ACTOR_BARRIER) {
         if (!ready || x < 0 || z < 0 || key > TILE_OPEN) return ACTOR_BUSY;
         return set_barrier(owner, current_zone(), x, z, (int)key);

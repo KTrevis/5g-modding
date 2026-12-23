@@ -16,6 +16,8 @@ function player:handOverItem(id)
     stock[id] = nil
     return true
 end
+local bag = {Add=player.receiveItem, Remove=player.handOverItem}
+function bag:Count(id) return stock[id] or 0 end
 local shop = {}
 function shop:npc(id) assert(id == 0) return self end
 function shop:onTalk(fn) clerk = fn end
@@ -30,7 +32,9 @@ local Q = {
         rewards[id] = true
     end,
 }
-Mod = {On = function() end, Quest = function() return Q end, Game = {
+package.loaded["mods.scenario-kit.quest"] = Q
+Mod = {On = function() end, Game = {
+    GetInventory = function() return bag end,
     Zone = function() return 545 end,
     GetPlayer = function() return {name = "Test"} end,
     StartFieldMoveCutIn = function(slot) assert(slot == 1) return true end,

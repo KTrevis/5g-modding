@@ -1,10 +1,10 @@
 /* Regional map resources and page selection, independent of the tracker. */
-#include <stdio.h>
 #include <string.h>
 #include "ui.h"
 #include "kit.h"
 #include "port.h"
 #include "regions.h"
+#include "region_assets.h"
 #define MAP_W 256
 #define MAP_H 168
 #if defined(__GNUC__) || defined(__clang__)
@@ -20,7 +20,7 @@ const BwMapRegion *ui_region_registry(int *count)
     return bw_map_regions ? bw_map_regions(count) : NULL;
 }
 /* Cache the mod's picture and index until the VFS changes. */
-static struct { int zone, x, y; char name[64]; } markers[BW_REGION_MARKERS];
+static const BwMapLabel *markers;
 static int marker_count;
 
 const UiImage *ui_region_load(const BwMapRegion *region)
@@ -29,85 +29,81 @@ const UiImage *ui_region_load(const BwMapRegion *region)
     static UiImage image = { MAP_W, MAP_H, pixels };
     static u32 generation;
     static char loaded[24];
-    char path[1024], line[128], file[40];
-    FILE *f;
+    static int valid;
 
     if (!region || region->native) return NULL;
     if (strcmp(loaded, region->key) || generation != bw_data_generation()) {
         generation = bw_data_generation();
         memcpy(loaded, region->key, sizeof loaded);
-        marker_count = 0;
-        snprintf(file, sizeof file, "%s.rgba", region->key);
-        if (bw_data_path(path, sizeof path, file) || !(f = fopen(path, "rb"))) return NULL;
-        size_t n = fread(pixels, 1, sizeof pixels, f);
-        int exact = n == sizeof pixels && fgetc(f) == EOF;
-        fclose(f);
-        snprintf(file, sizeof file, "%s.txt", region->key);
-        if (!exact || bw_data_path(path, sizeof path, file) || !(f = fopen(path, "rb"))) return NULL;
-        while (fgets(line, sizeof line, f)) {
-            if (marker_count == BW_REGION_MARKERS) {
-                marker_count = 0;
-                break;
-            }
-            int i = marker_count;
-            if (sscanf(line, "%5d %3d %3d %63[^\r\n]", &markers[i].zone, &markers[i].x,
-                       &markers[i].y, markers[i].name) == 4 && (unsigned)markers[i].zone < 65535 &&
-                (unsigned)markers[i].x < MAP_W && (unsigned)markers[i].y < MAP_H) marker_count++;
-        }
-        fclose(f);
+        valid = bw_region_load_asset(region->key, "rgba", pixels, sizeof pixels);
     }
-    return marker_count ? &image : NULL;
+    marker_count = valid ? bw_region_labels(region->key, &markers) : 0;
+    if (!marker_count || marker_count != region->point_count) return NULL;
+    for (int i = 0; i < marker_count; ++i)
+        if (markers[i].pos.zone != region->points[i].zone) return NULL;
+    return &image;
 }
 
-static const char *region_place(int z, int *x, int *y)
+static int region_place(int zone)
 {
-    for (int i = 0; i < marker_count; ++i) {
-        if (markers[i].zone == z) {
-            if (x) *x = markers[i].x;
-            if (y) *y = markers[i].y;
-            return markers[i].name;
-        }
-    }
-    return NULL;
+    for (int i = 0; i < marker_count; ++i)
+        if (markers[i].pos.zone == zone) return i;
+    return -1;
 }
 
-const char *ui_region_here(int z, int *x, int *y)
+static int current_place(int zone)
 {
-    const char *name = region_place(z, x, y);
-    if (!name && z >= 0 && ZONEDATA_GetParentZoneId)
-        name = region_place((int)ZONEDATA_GetParentZoneId((u32)z), x, y);
-    return name;
+    int i = region_place(zone);
+    if (i < 0 && zone >= 0 && ZONEDATA_GetParentZoneId)
+        i = region_place((int)ZONEDATA_GetParentZoneId((u32)zone));
+    return i;
+}
+
+static const char *map_label(const BwMapRegion *region, int i, int *x, int *y, int *small)
+{
+    if (i < 0 || i >= region->point_count) return NULL;
+    *x = markers[i].pos.x;
+    *y = markers[i].pos.y;
+    *small = region->points[i].style == 1;
+    return markers[i].name;
+}
+
+const char *ui_region_here(const BwMapRegion *region, int zone, int *x, int *y, int *small)
+{
+    return map_label(region, current_place(zone), x, y, small);
 }
 
 /* A page selection lasts only for this invocation of overlay 72. */
-static int page = -1, pending_page = -1;
-int ui_region_home(const BwMapRegion *maps, int count, int zone)
+static int page = -1, pending_page = -1, origin_page = -1;
+
+static int fly_page(const BwMapRegion *maps, int home, int target)
 {
-    return bw_region_index(maps, count, zone);
+    return home == target || (maps[home].fly_mask & (1u << target));
 }
 
 const char *ui_region_label(int fly)
 {
-    int count, available = 0;
+    int count;
     const BwMapRegion *maps = ui_region_registry(&count);
     if (count < 2 || page < 0 || page >= count) return NULL;
     if (!fly) return maps[page].label;
-    if (!maps[page].travel) return NULL;
-    for (int i = 0; i < count; ++i) available += maps[i].travel != 0;
-    return available > 1 ? maps[page].label : NULL;
+    if (origin_page < 0 || origin_page >= count) return NULL;
+    for (int i = 0; i < count; ++i)
+        if (i != origin_page && fly_page(maps, origin_page, i)) return maps[page].label;
+    return NULL;
 }
 
 int ui_region_cycle(int zone, int direction, int fly)
 {
-    if (!direction) { page = pending_page = -1; return 0; }
+    if (!direction) { page = pending_page = origin_page = -1; return 0; }
     int count;
     const BwMapRegion *maps = ui_region_registry(&count);
-    int home = ui_region_home(maps, count, zone);
+    int home = bw_region_index(maps, count, zone);
     if (home < 0 || count < 2) return 0;
     int start = page < 0 ? home : page;
     for (int i = 1; i < count; ++i) {
         int next = (start + direction*i + count) % count;
-        if (fly && (!maps[home].travel || !maps[next].travel)) continue;
+        if (fly && !fly_page(maps, home, next)) continue;
         if (!maps[next].native && !ui_region_load(&maps[next])) continue;
         pending_page = next;
         return 1;
@@ -132,11 +128,10 @@ int ui_region_landing(int origin, int zone, int *x, int *z)
 {
     int count;
     const BwMapRegion *maps = ui_region_registry(&count);
-    int home = ui_region_home(maps, count, origin);
+    int home = bw_region_index(maps, count, origin);
     if (home < 0) return 0;
     for (int i = 0; i < count; ++i) {
-        if (maps[i].native) continue;
-        if (i != home && (!maps[i].travel || !maps[home].travel)) continue;
+        if (maps[i].native || !fly_page(maps, home, i)) continue;
         for (int j = 0; j < maps[i].count; ++j) {
             const u16 *row = maps[i].towns[j];
             if (row[0] != zone || !row[3]) continue;
@@ -154,52 +149,60 @@ const UiImage *ui_region_map(void)
     return page >= 0 && page < count ? ui_region_load(&maps[page]) : NULL;
 }
 
-/* Overlay 72 consumes 27 halfwords per place. The regional table is separate from the 61 Unova rows.
- * Prioritize destinations, then the current zone, then unique landmarks. */
+/* Overlay 72 consumes 27 halfwords per place. The regional table is separate
+ * from the cartridge rows. Regions supplies both priority orders. */
 int ui_region_rows(int zone, u16 rows[][27])
 {
-    int x, y, n = 0;
     int total;
     const BwMapRegion *maps = ui_region_registry(&total);
-    int home = ui_region_home(maps, total, zone);
+    int home = bw_region_index(maps, total, zone);
     int selected = rows && pending_page >= 0 ? pending_page : home;
     if (rows) {
         page = selected;
+        origin_page = home;
         pending_page = -1;
     }
     if (selected < 0 || selected >= total || !ui_region_load(&maps[selected])) return 0;
-    const u16 (*towns)[4] = maps[selected].towns;
-    int count = maps[selected].count;
-    if (selected != home) zone = -1;
-    else if (!region_place(zone, &x, &y) && ZONEDATA_GetParentZoneId)
-        zone = ZONEDATA_GetParentZoneId(zone);
-    for (int i = 0; i < count; ++i)
-        if (!region_place(towns[i][0], NULL, NULL)) return 0;
+    const BwMapRegion *region = &maps[selected];
+    int current = selected == home ? current_place(zone) : -1;
+    for (int i = 0; i < region->count; ++i)
+        if (region_place(region->towns[i][0]) < 0) return 0;
     if (!rows) return 1;
-    /* Mods append descriptions at the zone IDs in the native Town Map
-     * bank. The original 107 entries still belong to Unova. */
-    int descriptions = bw_data_exists("a/0/0/2/185.msg");
-    for (int i = 0; i <= count+marker_count && n < BW_REGION_POINTS; ++i) {
-        int id = i < count ? towns[i][0] : i == count ? zone : markers[i-count-1].zone;
-        const char *name = region_place(id, &x, &y);
-        if (!name) continue;
-        int seen = 0;
-        for (int j = 0; j < n; ++j)
-            if (rows[j][4] == x && rows[j][5] == y) seen = 1;
-        if (seen) continue;
+    u16 order[BW_REGION_MARKERS], ranks[BW_REGION_MARKERS];
+    int count = 0;
+    for (int i = 0; i < marker_count; ++i) {
+        const BwMapPoint *p = &region->points[i];
+        ranks[i] = i == current ? p->focused_rank : p->rank;
+        if (!ranks[i]) continue;
+        int j = count++;
+        while (j > 0 && ranks[order[j-1]] > ranks[i]) {
+            order[j] = order[j-1];
+            --j;
+        }
+        order[j] = i;
+    }
+    int descriptions = bw_data_exists("a/0/0/2/185.msg"), n = 0;
+    for (int j = 0; j < count && n < BW_REGION_POINTS; ++j) {
+        int i = order[j];
+        const BwMapPoint *point = &region->points[i];
+        int id = point->zone, x = markers[i].pos.x, y = markers[i].pos.y;
+        /* The focused marker may occupy an existing pixel. */
+        int k = 0;
+        while (k < n && (rows[k][4] != x || rows[k][5] != y)) ++k;
+        if (k < n) continue;
         u16 *row = rows[n++];
         memset(row, 0xff, 27 * sizeof(u16));
         row[0] = id; row[1] = 1;
         row[2] = row[4] = row[6] = row[8] = x;
         row[3] = row[5] = y;
         row[7] = y-3; row[9] = y+3;
-        row[10] = i < count ? 8 : 4;
-        row[11] = !strncmp(name, "Route ", 6) ? 1 : 2;
+        row[10] = point->size;
+        row[11] = point->style;
         row[12] = row[13] = row[14] = 0;
-        if (i < count) {
-            row[11] = 0;
-            row[12] = towns[i][3] && id != zone;
-            row[13] = towns[i][1]; row[14] = towns[i][2];
+        if (point->destination) {
+            const u16 *town = region->towns[point->destination-1];
+            row[12] = town[3] && i != current;
+            row[13] = town[1]; row[14] = town[2];
         }
         if (descriptions && id >= 107) row[17] = id;
         row[24] = 0; row[25] = x-8; row[26] = y-8;
@@ -214,16 +217,13 @@ const u8 *ui_region_pixels(void)
 }
 
 /* The same map index serves the tracker, Town Map item and Fly. */
-const char *ui_region_near(int *x, int *y)
+const char *ui_region_near(const BwMapRegion *region, int *x, int *y, int *small)
 {
-    int best = 64, hit = -1;
-    for (int i = 0; i < marker_count; ++i) {
-        int dx = markers[i].x - *x, dy = markers[i].y - *y;
-        int d = dx*dx + dy*dy;
-        if (d < best) { best = d; hit = i; }
+    int best = 0, hit = -1;
+    for (int i = 0; i < region->point_count; ++i) {
+        int dx = markers[i].pos.x - *x, dy = markers[i].pos.y - *y;
+        int d = dx*dx + dy*dy, radius = region->points[i].radius;
+        if (d < radius*radius && (hit < 0 || d < best)) { best = d; hit = i; }
     }
-    if (hit < 0) return NULL;
-    *x = markers[hit].x;
-    *y = markers[hit].y;
-    return markers[hit].name;
+    return map_label(region, hit, x, y, small);
 }

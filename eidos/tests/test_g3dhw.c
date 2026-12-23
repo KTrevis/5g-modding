@@ -915,10 +915,20 @@ static void field_quad(u32 dx)
 }
 
 static int current_enabled;
-int bw_lua_water_current(int start, int out[5])
+u8 *bw_lua_water_texture(u32 slot)
+{
+    static u8 pixels[32 * 16 * 4];
+    if (slot) return NULL;
+    for (int i = 0; i < 32 * 16; i++)
+        pixels[4*i+3] = (i / 32) & 1 ? 255 : 50;
+    return pixels;
+}
+
+int bw_lua_water_current(int start, int out[8])
 {
     if (start || !current_enabled) return 0;
-    int flow[] = {15, 16, 2, current_enabled, current_enabled == 1 ? 2 : 1};
+    int flow[] = {15, 16, 2, current_enabled, current_enabled == 1 ? 2 : 1,
+                  current_enabled == 2 ? 2 : 4, current_enabled == 2 ? 1 : 2, 1};
     memcpy(out, flow, sizeof flow);
     return 1;
 }
@@ -972,6 +982,20 @@ static void test_current(void)
         for (int i = 0; i < 4; ++i) g3d_hw_field_tick(0);
         water_row();
         BW_CHECK_EQ("current: one texel downstream", (prev - g3d_hw_snapshot()->verts[4].s) & 511, 16);
+    }
+    current_enabled = 2;
+    water_row();
+    s = g3d_hw_snapshot();
+    int square = 0;
+    for (u32 j = 0; j < s->n_tex; ++j)
+        if (s->tex[j].w == 16 && s->tex[j].h == 16) square = 1;
+    BW_CHECK_EQ("current: custom sheet size", square, 1);
+    if (s->n_polys == 2) {
+        int prev = s->verts[4].s;
+        g3d_hw_field_tick(0);
+        g3d_hw_field_tick(0);
+        water_row();
+        BW_CHECK_EQ("current: custom period", (prev - g3d_hw_snapshot()->verts[4].s) & 255, 16);
     }
     current_enabled = 3;
     water_row_at(0);

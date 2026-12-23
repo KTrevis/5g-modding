@@ -202,8 +202,7 @@ int eidos_settings_get(int id);
 /* Clamp to the range, apply to the platform now.  0 on success, -1 when the
  * host refused the change (the value is left as it was). */
 int eidos_settings_set(int id, int value);
-/* Whether the player has chosen an interface style (EIDOS_OPT_UI_THEME was
- * in the file, or was set since): until then the title menu asks. */
+/* Whether the player or an active preset selected an interface style. */
 int eidos_settings_style_chosen(void);
 /* The value as text for the screen: a choice's name or "3x", "80%". */
 const char *eidos_settings_value_text(int id, char *buf, size_t n);
@@ -398,6 +397,8 @@ void eidos_settings_share_with(const char *path);
 /* Defaults, then the file.  0 loaded, 1 no file (defaults), -1 unreadable
  * (defaults; the file is left alone).  Resets the committed state too. */
 int  eidos_settings_load(void);
+/* Refresh presentation defaults after selecting the active mod roots. */
+void eidos_settings_apply_mod_defaults(void);
 
 /* One command-line argument.  Returns 0 when it is not a settings option,
  * 1 when consumed (*i advanced past a value), -1 for a bad value (reported):

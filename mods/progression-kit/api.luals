@@ -1,0 +1,26 @@
+---@class ProgressionCondition
+---@field label string
+---@field test fun():boolean Non-yielding read with no side effects.
+
+---@class ProgressionStatus
+---@field source? string Registration file and line when available.
+---@field id string
+---@field ready boolean
+---@field conditions {label:string,met:boolean}[]
+
+---@class ProgressionSequence
+---@field reset fun() Set the saved stage to zero.
+---@field idle fun():boolean
+---@field start fun() Enter the first stage.
+---@field at fun(id:string):boolean
+---@field advance fun(id:string):boolean Move only from the specified stage to its successor.
+
+---@alias ProgressionPredicate fun():boolean, integer?
+---@class ProgressionKit
+---@field flag fun(state:table, key:string, label:string, expected?:boolean):ProgressionCondition
+---@field value fun(state:table, key:string, expected:any, label:string):ProgressionCondition
+---@field badge fun(index:integer, label:string):ProgressionCondition
+---@field badges fun(names:string[], count?:integer):ProgressionCondition[]
+---@field define fun(id:string, conditions:ProgressionCondition[]):ProgressionPredicate
+---@field inspect fun():ProgressionStatus[]
+---@field sequence fun(state:table, key:string, stages:string[]):ProgressionSequence

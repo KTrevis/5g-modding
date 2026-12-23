@@ -1,0 +1,11 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "gym-kit",
+  "name": "Gym Kit",
+  "version": "1.0.0",
+  "api": 7,
+  "order": -80,
+  "dependencies": ["scenario-kit", "trainer-kit"],
+  "luaImports": {"scenario-kit": "1.0.0", "trainer-kit": "1.0.0"},
+  "library": "lua"
+}

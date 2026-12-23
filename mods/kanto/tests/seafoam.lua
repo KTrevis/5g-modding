@@ -54,7 +54,11 @@ Mod = {
         ShowReward = yes, HoldDirections = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,
-        SetWaterCurrent = function(...) flow = table.concat({...}, ",") return true end,
+        SetWaterCurrent = function(x,z,w,h,dir,period,sw,sh)
+            assert(period == (dir == 1 and 3 or 2) and sw == 32 and sh == 16)
+            flow = table.concat({x,z,w,h,dir}, ",")
+            return true
+        end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
@@ -81,14 +85,15 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     playerIdle = yes, position = function() return nil end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
 Q.state {fields = require("seafoam_fields")}
-package.loaded.pewter_npcs = function(_, _, _, party)
+require("trainer").fight = function(_, _, _, party)
     assert(#party >= 1 and #party <= 5)
     return won
 end

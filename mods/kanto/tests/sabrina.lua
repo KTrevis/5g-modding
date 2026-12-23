@@ -34,7 +34,6 @@ Mod = {
     end,
     Game = {
         Zone = function() return 477 end, FieldReady = yes, HoldDirections = yes,
-        GetRegion = function() return "kanto" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         PartyCount = function() return 1 end,
@@ -73,7 +72,8 @@ Mod = {
         end,
     },
 }
-Mod.Quest = assert(loadfile("eidos/sdk/lua/quest.lua"))(function(_, talk, update)
+local bindField = require("mods.scenario-kit.tests.support.field")
+bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     playerIdle = yes,
@@ -91,7 +91,8 @@ end, {
         if pos.x == t[1] and d > 0 and d <= range then return d end
     end,
 })
-local Q = Mod.Quest()
+local Q = require("mods.scenario-kit.quest")
+require("mods.kanto.tests.support.maps")(false)
 Q.state {fields = require("sabrina_fields")}
 require("sabrina")
 Q.register()
