@@ -88,9 +88,9 @@ typedef struct BdPieces {
     unsigned *order;            /* ... their order, far to near,           */
     float *dist;
     unsigned *tmp;              /* ... bd_pieces_sort's, three a piece,    */
-    unsigned *idx;              /* ... their vertices in that order,       */
+    unsigned *idx;              /* ... indices for non-direct pieces,       */
     unsigned n_idx;
-    unsigned *at;               /* ... and where each piece starts in them */
+    unsigned *at;               /* ... index count before each piece */
     float eye[3];               /* the camera the order is for             */
     int ok;                     /* ... there is one                        */
     BdBound *bound;             /* a sphere a draw (sc->nd), or NULL       */
@@ -99,7 +99,8 @@ typedef struct BdPieces {
 /* The bounds and the see-through parts of a scene. */
 void bd_pieces_make(BdPieces *p, const BmapScene *sc);
 void bd_pieces_free(BdPieces *p);
-/* The order for this eye.  1: it is a new one, and idx (n_idx of them) goes to the GPU again. */
+/* Update the order for this eye. Returns 1 only when idx must be uploaded.
+ * Direct ranges can move in the order without changing idx. */
 int bd_pieces_sort(BdPieces *p, const float eye[3]);
 
 /* ------------------------------------------------------------------ */

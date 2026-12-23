@@ -486,6 +486,7 @@ static const char *k_fsb =
     "uniform int u_only;\n"
     "uniform vec4 u_clr[32];\n"
     "uniform int u_nclr;\n"
+    "uniform int u_first_tree;\n"
     "uniform vec4 u_sky;\n"
     "uniform vec3 u_skyu;\n"
     "uniform vec3 u_skyv;\n"
@@ -507,7 +508,7 @@ static const char *k_fsb =
     "        o = vec4(v_rgb * t.rgb * a, a);\n"
     "        return;\n"
     "    }\n"
-    "    if (u_nclr > 0 && v_tag > 0.5) {\n"
+    "    if (u_first_tree < u_nclr && v_tag > 0.5) {\n"
     "        /* a tree the camera's clearance reaches goes whole: an entry with a\n"
     "           negative radius names the tree's tag (its y) at its place within\n"
     "           its width; the triangles that carry that tag are not drawn.  Its\n"
@@ -536,11 +537,11 @@ static const char *k_fsb =
     "        }\n"
     "        /* (the canopy, tag 255: a wide level sheet of leaves over a forest;\n"
     "           it goes round each tree that is out, a little wider than the tree) */\n"
-    "        for (int i = 0; i < u_nclr; i++) {\n"
+    "        for (int i = u_first_tree; i < u_nclr; i++) {\n"
     "            if (v_tag > 254.5 && u_clr[i].w < 0.0\n"
     "                && length(v_pos.xz - u_clr[i].xz) < -u_clr[i].w + 1.5) { discard; }\n"
     "        }\n"
-    "        for (int i = 0; i < u_nclr; i++) {\n"
+    "        for (int i = u_first_tree; i < u_nclr; i++) {\n"
     "            if (u_clr[i].w < 0.0 && abs(v_tag - u_clr[i].y) < 0.5) {\n"
     "                vec2 rel = cp.xz - u_clr[i].xz;\n"
     "                float al = dot(rel, sd);\n"
@@ -651,7 +652,7 @@ typedef struct Gl3dBackdrop {
     GLint u_fog2;
     GLint u_r[4], u_pivot, u_bb, u_eye, u_foc, u_fog, u_fogc, u_tex, u_texture, u_alpha, u_cut, u_cut_hi;
     GLint u_leaf, u_only, u_tint;
-    GLint u_front, u_poke, u_npoke, u_grass, u_uv0, u_uv1, u_clr, u_nclr, u_sky, u_skyu, u_skyv;
+    GLint u_front, u_poke, u_npoke, u_grass, u_uv0, u_uv1, u_clr, u_nclr, u_first_tree, u_sky, u_skyu, u_skyv;
     /* es2 (see k_bd_nclr): `prog` and the locations above are those of the program in use (backdrop_use) */
     int es2;
     GLint u_mid;                /* the clearance programs' u_mid */
@@ -1007,6 +1008,7 @@ static void backdrop_locs(EidosGl *g)
     g_bd.u_npoke = g->glGetUniformLocation(g_bd.prog, "u_npoke");
     g_bd.u_clr = g->glGetUniformLocation(g_bd.prog, "u_clr");
     g_bd.u_nclr = g->glGetUniformLocation(g_bd.prog, "u_nclr");
+    g_bd.u_first_tree = g->glGetUniformLocation(g_bd.prog, "u_first_tree");
     g_bd.u_grass = g->glGetUniformLocation(g_bd.prog, "u_grass");
     g_bd.u_leaf = g->glGetUniformLocation(g_bd.prog, "u_leaf");
     g_bd.u_only = g->glGetUniformLocation(g_bd.prog, "u_only");
@@ -1699,6 +1701,15 @@ static void backdrop_draw(EidosGl *g, const G3dBackdrop *b, int what)
             g->glUniform4fv(g_bd.u_clr, (GLsizei)g_bd.n_clr, &b->clear[0][0]);
         }
     } else {
+        /* Only negative radii can remove trees. Skip the camera trail
+         * once per pass instead of testing it twice per foliage pixel. */
+        const unsigned n = b->n_clear > G3D_BACKDROP_CLEAR ? G3D_BACKDROP_CLEAR : b->n_clear;
+        unsigned first = 0;
+
+        while (first < n && b->clear[first][3] >= 0.0f) {
+            first++;
+        }
+        BD_SWITCH(g, g_bd.u_first_tree, first);
         BD_SWITCH(g, g_bd.u_front, v.front);
         BD_SWITCH(g, g_bd.u_npoke, (GLint)(b->n_poke > G3D_BACKDROP_SPRITES ? G3D_BACKDROP_SPRITES : b->n_poke));
         g->glUniform4fv(g_bd.u_poke, G3D_BACKDROP_SPRITES, &b->poke[0][0]);

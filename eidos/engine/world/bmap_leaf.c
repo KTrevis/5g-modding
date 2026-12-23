@@ -59,7 +59,6 @@ static struct {
     BmapLeafItem *it;
 } g_plan;
 
-#ifdef EIDOS_PS4
 /*
  * The leaves in rings: runs of leaves with one heart and one reach, which the rule takes the same way.  A camera that
  * moves asks for a new plan every frame, and a route's grass is some three million vertices: a ring off the sprites'
@@ -195,7 +194,6 @@ static int out_of_view(const float plane[5][4], const float ball[4])
     }
     return 0;
 }
-#endif
 
 const BmapLeafItem *bmap_leaf_plan(const BmapScene *sc, unsigned gen, const BmapLeafView *v, const float r[4][4], unsigned *n)
 {
@@ -234,7 +232,6 @@ const BmapLeafItem *bmap_leaf_plan(const BmapScene *sc, unsigned gen, const Bmap
             live++;
         }
     }
-#ifdef EIDOS_PS4
     if (live > 0u && rings_of(sc, gen)) {
         const float f2 = r[3][0] * r[3][0] + r[3][1] * r[3][1] + r[3][2] * r[3][2], fl = sqrtf(f2);
         /* (the depth is m + b / w over 2, plus a half, when the matrix's z row is m times its w row plus b) */
@@ -351,77 +348,78 @@ const BmapLeafItem *bmap_leaf_plan(const BmapScene *sc, unsigned gen, const Bmap
                 g_plan.n++;
             }
         }
-    }
-#else
-    for (li = 0; live > 0u && li < sc->n_leaf; li++) {
-        const BmapLeaf *lf = &sc->leaf[li];
-        float lo = 0.0f, hi = 1.0f, dmin = 1.0f, dmax = 0.0f;
-        unsigned q;
+    } else {
+        /* No memory for the acceleration structure. Keep the exact
+         * per-leaf path so the grass still covers sprites correctly. */
+        for (li = 0; live > 0u && li < sc->n_leaf; li++) {
+            const BmapLeaf *lf = &sc->leaf[li];
+            float lo = 0.0f, hi = 1.0f, dmin = 1.0f, dmax = 0.0f;
+            unsigned q;
 
-        if (lf->count == 0u || lf->first + lf->count > sc->nv) {
-            continue;
-        }
-        for (k = 0; k < np; k++) {
-            const float *pp = v->poke[k];
-            const float hx = lf->heart[0] - pp[0], hz = lf->heart[1] - pp[2];
-            float val;
-
-            if (before[k] <= 0.0f) {
+            if (lf->count == 0u || lf->first + lf->count > sc->nv) {
                 continue;
             }
-            /* (too far to the side of the line from the eye to stand over or under its picture) */
-            if (fabsf(hz * cx[k] - hx * cz[k]) > pp[3] + lf->reach + 1.0f) {
+            for (k = 0; k < np; k++) {
+                const float *pp = v->poke[k];
+                const float hx = lf->heart[0] - pp[0], hz = lf->heart[1] - pp[2];
+                float val;
+
+                if (before[k] <= 0.0f) {
+                    continue;
+                }
+                /* (too far to the side of the line from the eye to stand over or under its picture) */
+                if (fabsf(hz * cx[k] - hx * cz[k]) > pp[3] + lf->reach + 1.0f) {
+                    continue;
+                }
+                val = sqrtf(hx * hx + hz * hz) > lf->reach ? hx * cx[k] + hz * cz[k]
+                                                           : (lf->tip[0] - pp[0]) * cx[k] + (lf->tip[2] - pp[2]) * cz[k];
+                if (val > 0.0f) {
+                    hi = before[k] < hi ? before[k] : hi;
+                } else {
+                    lo = behind[k] > lo ? behind[k] : lo;
+                }
+            }
+            if (lo <= 0.0f && hi >= 1.0f) {
                 continue;
             }
-            val = sqrtf(hx * hx + hz * hz) > lf->reach ? hx * cx[k] + hz * cz[k]
-                                                       : (lf->tip[0] - pp[0]) * cx[k] + (lf->tip[2] - pp[2]) * cz[k];
-            if (val > 0.0f) {
-                hi = before[k] < hi ? before[k] : hi;
+            for (q = lf->first; q < lf->first + lf->count; q++) {
+                const BmapVertex *p = &sc->v[q];
+                const float c2 = r[2][0] * p->x + r[2][1] * p->y + r[2][2] * p->z + r[2][3];
+                const float c3 = r[3][0] * p->x + r[3][1] * p->y + r[3][2] * p->z + r[3][3];
+                const float z = c3 > 1e-6f ? 0.5f * (c2 / c3) + 0.5f : 0.0f;
+
+                dmin = z < dmin ? z : dmin;
+                dmax = z > dmax ? z : dmax;
+            }
+            if (dmin >= lo && dmax <= hi) {
+                continue;                   /* (its own depth already agrees with the rule) */
+            }
+            if (g_plan.n == g_plan.cap) {
+                const unsigned nc = g_plan.cap ? g_plan.cap * 2u : 256u;
+                BmapLeafItem *ni = (BmapLeafItem *)realloc(g_plan.it, nc * sizeof *ni);
+
+                if (ni == NULL) {
+                    break;
+                }
+                g_plan.it = ni;
+                g_plan.cap = nc;
+            }
+            g_plan.it[g_plan.n].leaf = li;
+            if (dmin < lo && lo < hi) {
+                /* under a sprite, part of it nearer than that sprite: whole just behind the sprite (and so still before
+                 * a farther sprite it is over) */
+                g_plan.it[g_plan.n].under = 1;
+                g_plan.it[g_plan.n].at = lo;
             } else {
-                lo = behind[k] > lo ? behind[k] : lo;
+                /* over a sprite, part of it farther than that sprite: whole just before the sprite, as well as at its
+                 * own depth; the nearer of the two holds, so the part that reaches far before the sprite still hides
+                 * what lies under it (the sprite's shadow) */
+                g_plan.it[g_plan.n].under = 0;
+                g_plan.it[g_plan.n].at = hi;
             }
+            g_plan.n++;
         }
-        if (lo <= 0.0f && hi >= 1.0f) {
-            continue;
-        }
-        for (q = lf->first; q < lf->first + lf->count; q++) {
-            const BmapVertex *p = &sc->v[q];
-            const float c2 = r[2][0] * p->x + r[2][1] * p->y + r[2][2] * p->z + r[2][3];
-            const float c3 = r[3][0] * p->x + r[3][1] * p->y + r[3][2] * p->z + r[3][3];
-            const float z = c3 > 1e-6f ? 0.5f * (c2 / c3) + 0.5f : 0.0f;
-
-            dmin = z < dmin ? z : dmin;
-            dmax = z > dmax ? z : dmax;
-        }
-        if (dmin >= lo && dmax <= hi) {
-            continue;                   /* (its own depth already agrees with the rule) */
-        }
-        if (g_plan.n == g_plan.cap) {
-            const unsigned nc = g_plan.cap ? g_plan.cap * 2u : 256u;
-            BmapLeafItem *ni = (BmapLeafItem *)realloc(g_plan.it, nc * sizeof *ni);
-
-            if (ni == NULL) {
-                break;
-            }
-            g_plan.it = ni;
-            g_plan.cap = nc;
-        }
-        g_plan.it[g_plan.n].leaf = li;
-        if (dmin < lo && lo < hi) {
-            /* under a sprite, part of it nearer than that sprite: whole just behind the sprite (and so still before
-             * a farther sprite it is over) */
-            g_plan.it[g_plan.n].under = 1;
-            g_plan.it[g_plan.n].at = lo;
-        } else {
-            /* over a sprite, part of it farther than that sprite: whole just before the sprite, as well as at its
-             * own depth; the nearer of the two holds, so the part that reaches far before the sprite still hides
-             * what lies under it (the sprite's shadow) */
-            g_plan.it[g_plan.n].under = 0;
-            g_plan.it[g_plan.n].at = hi;
-        }
-        g_plan.n++;
     }
-#endif
     if (getenv("BMAP_LEAF_LOG") != NULL) {
         /* (research: this view's plan in a line: how many leaves the rule moves, how many of them under a sprite,
          * and a sum that changes when a leaf changes sides; a line only when one of the three changes) */
