@@ -219,6 +219,26 @@ fn bind_names(
     Ok(())
 }
 
+fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
+    macro_rules! clip {
+        ($member:literal) => {
+            include_bytes!(concat!(
+                "../../../../../scenario/models/hgss/field/", stringify!($member), ".nsbca"
+            )).as_slice()
+        };
+    }
+    match code.checked_sub(0xc000)? {
+        // Single leaf with the origin on its right hinge.
+        24 | 94 | 133 | 221 | 225 | 259 | 260 | 286 | 288 | 301 | 306 | 307 | 310 | 311 | 1288 =>
+            Some((1, [clip!(1), clip!(2)])),
+        // Centre-pivot shutters use one node, including both gym scales.
+        15 | 16 | 220 | 1015 => Some((2, [clip!(35), clip!(36)])),
+        // Silph has two independently sliding leaves under a common root.
+        261 => Some((2, [clip!(110), clip!(111)])),
+        _ => None,
+    }
+}
+
 // HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
     macro_rules! catalog {
@@ -302,6 +322,7 @@ impl Buildings {
         // HGSS stores doors as separate placements. Attach them to the facade
         // so camera occlusion hides the complete building in Black.
         let door: Option<(u16, [i16; 3])> = match code - 0xc000 {
+            87 => Some((15, [0, 0, 6])),
             215 => Some((221, [2, 0, 13])),
             217 => Some((225, [2, 0, 21])),
             219 | 245 | 250 | 284 | 294 | 300 => Some((220, [0, 0, 23])),
@@ -309,6 +330,7 @@ impl Buildings {
             241 => Some((1015, [0, 4, 22])),
             243 => Some((133, [2, -1, 9])),
             251 | 258 => Some((259, [2, 0, 12])),
+            255 => Some((94, [10, 0, 20])),
             256 => Some((260, [10, 0, 32])),
             257 => Some((261, [0, 0, 51])),
             276 => Some((286, [3, 0, 10])),
@@ -316,12 +338,14 @@ impl Buildings {
             1280 => Some((1288, [2, 2, 8])),
             280 => Some((288, [3, 2, 10])),
             292 => Some((301, [2, 3, 12])),
+            293 => Some((301, [10, 2, 45])),
             297 => Some((307, [2, 0, 12])),
             299 => Some((306, [3, 0, 12])),
             313 => Some((310, [-4, 2, 15])),
             314 => Some((311, [10, 3, 20])),
             315 => Some((94, [2, -1, 11])),
             316 => Some((94, [10, -1, 20])),
+            317 => Some((94, [10, -2, 13])),
             318 => Some((16, [0, 0, 34])),
             _ => None,
         };
@@ -337,6 +361,18 @@ impl Buildings {
         }
         def[12..14].fill(0xff);
         def.extend([0xff; 16]);
+        // A door is a separate field entry. Black selects it by kind and
+        // plays group 0 on entry, group 1 on closing, per placement.
+        if let Some((kind, clips)) = hgss_door_motion(code) {
+            def[2] = kind;
+            def[16..20].copy_from_slice(&[2, 0, 1, 2]);
+            for (slot, clip) in clips.iter().enumerate() {
+                let relative = (def.len() - 16) as u32;
+                let start = 20 + slot * 4;
+                def[start..start + 4].copy_from_slice(&relative.to_le_bytes());
+                def.extend_from_slice(clip);
+            }
+        }
         // Black stores looping clips relative to the animation header.
         let clip: Option<&[u8]> = match code {
             53398 => Some(include_bytes!("../../../../../scenario/models/hgss/name-rater/88.nsbta")),
@@ -1033,6 +1069,43 @@ mod tests {
     }
 
     #[test]
+    fn every_hgss_front_door_has_two_playable_groups() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let plans = read_plans(&root)?;
+        let mut count = 0;
+        for plan in plans.values().filter(|p| p.room.is_none()) {
+            for warp in plan.warps.iter().filter(|w| w.kind == events::Kind::Door) {
+                let [x, z] = warp.at;
+                let Some(facade) = plan.props.iter().find(|p| {
+                    let [a, b, w, h] = p.bounds;
+                    (0xc000..0xd000).contains(&p.model) && !p.passable
+                        && (a..a + w).contains(&x) && b + h == z + 1
+                }) else {
+                    continue;
+                };
+                let mut pack = Buildings::default();
+                pack.add_hgss(facade.model, hgss(facade.model).unwrap())?;
+                // Pewter annex places the door itself. Other buildings add it first.
+                let (def, file) = &pack.entries[0];
+                assert!(matches!(def[2], 1 | 2), "{} at {x},{z}", plan.name);
+                let header = &def[16..];
+                assert_eq!(&header[..4], &[2, 0, 1, 2]);
+                let model = nsbmd::parse(file).unwrap();
+                for slot in 0..2 {
+                    let clip = &header[offset(header, slot)?..];
+                    let jnt = g3d::container_block(clip, b"JNT0").unwrap();
+                    let track = &jnt[48..];
+                    assert!(u16::from_le_bytes([track[4], track[5]]) > 1);
+                    assert_eq!(u16::from_le_bytes([track[6], track[7]]) as usize, model.nodes.len());
+                }
+                count += 1;
+            }
+        }
+        assert_eq!(count, 50);
+        Ok(())
+    }
+
+    #[test]
     fn kanto_imports_keep_native_slots_and_resolve_attached_doors() -> Result<()> {
         let mut buildings = Buildings::default();
         for id in 303..400 {
@@ -1093,6 +1166,7 @@ mod tests {
             }
         }
         assert_eq!(buildings.entries.len(), 7);
+        assert_eq!(doors["to_trainer"], "ko_door1");
         assert_eq!(doors["to_h01"], "ko_door1");
         assert_eq!(doors["to_h02"], "ko_door1");
         assert_eq!(doors["to_gym"], "gym_door");
