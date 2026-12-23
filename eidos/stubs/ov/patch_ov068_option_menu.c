@@ -281,6 +281,7 @@ extern int eidos_settings_commit(void);
 #define OPT_UI_THEME            20
 #define OPT_FAST_MODE           22
 #define OPT_FAST_SPEED          23
+#define OPT_RUN_MODE            26
 
 /* ------------------------------------------------------------------ */
 /* The pages                                                           */
@@ -340,6 +341,9 @@ static const PortRow k_controls_rows[] = {
       /* (a stepper: this label reaches the first choice's marker, and a stepper's arrow starts 6 pixels on) */
       OPT_FAST_SPEED, ROW_STEP, 3, { "2X", "4X", "MAX" }, { 0, 1, 2 },
       0, 2, 1, 0, 0 },
+    { "RUN MODE", "",
+      OPT_RUN_MODE, ROW_CHOICE, 2, { "HOLD", "TOGGLE", 0 }, { 0, 1, 0 },
+      0, 0, 0, 0, 0 },
 };
 
 static const PortRow k_sound_rows[] = {

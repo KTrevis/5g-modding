@@ -37,7 +37,7 @@ Mod = {
         GetNPC = function(id) return actors[id] end,
         SpawnNPC = function(spec)
             assert(spec.zone == zone and not actors[spec.id])
-            local actor = {object = 0x8000 + #actors}
+            local actor = {object = 0x8000 + #actors, x = spec.x, z = spec.z}
             function actor:Despawn() actors[spec.id] = nil return true end
             function actor:Inspect() return self end
             function actor:IsValid() return actors[spec.id] == self end
@@ -45,19 +45,20 @@ Mod = {
             return actor
         end,
         SetTileBlocked = function(x, z, value)
-            assert(zone == 434 and x >= 42 and x <= 45 and z == 161)
+            assert(zone == 434 and ((x >= 42 and x <= 45 and z == 161) or (x == 56 and z == 168)))
             walls[x] = value
             return true
         end,
         HoldDirections = function(dir)
             if dir then
-                assert(dir == 1 and (position.z == 166 or position.z == 169))
+                assert(dir == 1 and position.z == 166)
                 position.z = position.z + 1
             end
         end,
         ShowReward = function(id, title, caption, jingle)
-            assert(id == 17 and title == "Potion" and caption == "Medicine" and jingle == 1302)
-            assert(bag.count == 1)
+            assert(id == 17 and title == "Potion" and caption == "Medicine")
+            assert(jingle == (zone == 429 and 1302 or nil))
+            assert(bag.count == rewards + 1)
             rewards = rewards + 1
             return true
         end,
@@ -80,7 +81,8 @@ end, {
     playerIdle = function() return true end,
 })
 local Q = Mod.Quest()
-Q.state {fields = {route1Potion = "boolean", chenParcel = "string", blue = "string", starter = "string"}}
+Q.state {fields = {viridianTreeCut = "boolean", viridianPotion = "boolean",
+    route1Potion = "boolean", chenParcel = "string", blue = "string", starter = "string"}}
 for _, id in ipairs({"starter", "blue"}) do
     Q.define {id = id, title = id, start = {zone = 433, scene = function() end},
         objectives = {{id = id, kind = "scene", text = id}}}
@@ -143,11 +145,16 @@ for x = 42, 45 do assert(walls[x]) end
 assert(actors.sleepy and not actors.coffee)
 for n = 0, 7 do
     missingBadge = n
+    enter(434)
+    assert(walls[56] == (n < 7))
+    local count = #messages
     position = {x = 56, z = 169}
     emit("player.step", {zone = zone, x = 56, z = 170})
     emit("player.step", {zone = zone, x = 56, z = 169})
     finish()
-    assert(position.z == (missingBadge == 7 and 169 or 170))
+    assert(position.z == 169 and #messages == count)
+    assert(not not talk({zone = zone, x = 56, z = 168}) == (n < 7))
+    if n < 7 then assert(finish():find("doors are locked")) end
 end
 assert(speak("granddaughter"):find("Grandpa"))
 assert(approach(43) == 167 and approach(44) == 167)
@@ -172,6 +179,30 @@ assert(speak("coffee", 0):find("try again") and lessons == 3)
 assert(not actors["lesson-weedle"] and not actors["lesson-ball"])
 enter(439)
 for id = 5, 6 do assert(not talk({zone = zone, object_id = id})) end
+enter(434)
+assert(actors.viridianTree.x == 41 and actors.viridianTree.z == 164)
+assert(actors.viridianPotion.x == 40 and actors.viridianPotion.z == 164)
+for _, actor in ipairs(actors) do
+    assert(actor.x ~= 42 or actor.z ~= 164, "Keep the east approach to the tree open")
+end
+missingBadge = 1
+assert(speak("viridianTree"):find("Cascade Badge") and actors.viridianTree)
+missingBadge = 7
+Mod.Game.GetParty = function()
+    return {{isEgg = 0, move1 = 15, Name = function() return "Bulbasaur" end}}
+end
+Mod.Game.StartFieldMoveCutIn = function(slot) return slot == 1 end
+speak("viridianTree", 0)
+assert(actors.viridianTree and not Q.data.viridianTreeCut)
+speak("viridianTree", 1)
+reload()
+assert(not actors.viridianTree and actors.viridianPotion)
+bag.full = true
+assert(speak("viridianPotion"):find("full") and actors.viridianPotion)
+bag.full = false
+assert(speak("viridianPotion"):find("Potion") and not actors.viridianPotion)
+reload()
+assert(not actors.viridianTree and not actors.viridianPotion and bag.count == 2 and rewards == 2)
 enter(436)
 assert(talk({zone = zone, x = 5, z = 7}) and finish(0):find("trainers"))
 assert(talk({zone = zone, x = 5, z = 7}) and finish(1):find("my notes"))

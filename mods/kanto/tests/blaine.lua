@@ -2,6 +2,7 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 739, "", 0, 0, 0, 0
+local locked, warning
 local tick, interact, battle, rejectBadge, answer, rewards, pos
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -48,6 +49,11 @@ Mod = {
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
         GetRegion = function() return "kanto" end,
+        SetTileBlocked = function(x, z, value)
+            assert(zone == 726 and x == 55 and z == 394)
+            locked = value
+            return true
+        end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = pos} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -59,6 +65,7 @@ Mod = {
         TakeChoice = function() return answer end,
         PartyCount = function() return 1 end,
         ShowMessage = function(line)
+            if zone == 726 then warning = line end
             if pos.x == 14 and pos.z == 3 then assert(actors.blaine.dir == 2) end
             return #line > 0
         end,
@@ -133,18 +140,17 @@ end
 
 zone = 726
 emit("route.change", {zone = zone})
-local retreat
-function Q.player:walkTo(x, z)
-    assert(x == 55 and z == 396)
-    retreat = true
-end
+assert(entries[726]() and locked)
 step(55, 396)
 step(55, 395)
-assert(retreat)
-retreat, bag[items.secretKey] = false, 1
-step(55, 396)
-step(55, 395)
-assert(not retreat and bag[items.secretKey] == 1)
+assert(not warning)
+assert(interact({zone = zone, x = 55, z = 394}))
+finish()
+assert(warning:find("Gym is locked"))
+bag[items.secretKey] = 1
+assert(entries[726]() and not locked)
+assert(not interact({zone = zone, x = 55, z = 394}))
+assert(bag[items.secretKey] == 1)
 
 zone = 739
 enter()

@@ -10,6 +10,7 @@ local fields = {
     metChen = "boolean", starterChoice1g = "number",
     blueBattleCompleted = "boolean", chenParcel = "string",
     rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number", pcItems = "string", route1Potion = "boolean",
+    viridianTreeCut = "boolean", viridianPotion = "boolean",
     forestAntidote = "boolean", forestPotion = "boolean", forestBall = "boolean",
     beatPewterTrainer = "boolean", beatBrock = "boolean", gotTM34 = "boolean",
 }

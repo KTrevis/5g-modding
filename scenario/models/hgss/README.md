@@ -22,16 +22,16 @@ HeartGold land member 118 places the four facades and seven streetlights. The Ke
 | 315 | 49467 | East house | Facade with door 94 |
 | 316 | 49468 | North house | Windows moved apart for a central door 94 |
 | 317 | 49469 | Trainers’ School | 62.5% scale, rear flowers moved 64 source units toward the building |
-| 318 | 49470 | Gym | 150% scale with door 16 |
+| 318 | 49470 | Gym | Native scale with door 16 |
 | 329 | 49481 | Streetlight | Original model, placed three tiles above ground to match its high origin |
 | 94 | 49246 | House door | Shared by both houses |
-| 16 | 49168 | Gym door | 150% scale |
+| 16 | 49168 | Gym door | Native scale |
 
 The seven streetlights follow the current street layout. Two pairs flank the west road. Three lights line the east side near the gym, the junction and the flower bed. Each pole blocks one grass tile. The original halo stays visible day and night.
 
 The two houses and the school use the facade lighting for the `mado` material (light mask 1, ambient 0x7FFF). The original mask 4 with zero ambient rendered black panes in Black. The `h_mado` reflection texture and the archived models are unchanged.
 
-The attached doors are static. The existing Black warps handle traversal. The Pokémon Center, interiors and building collision rectangles keep their original definitions. The former gym remains in the shared pack to preserve slot numbers and palette ordering elsewhere. Only the HeartGold gym appears on the map.
+The attached doors are static. The existing Black warps handle traversal. The Gym occupies seven by five tiles, with the door at (24, 8). The Pokémon Center and interiors keep their original definitions. The former gym remains in the shared pack to preserve slot numbers and palette ordering elsewhere. Only the HeartGold gym appears on the map.
 
 ## Kanto towns
 
@@ -52,8 +52,7 @@ the door column identifies an attached model. Offsets in map units are in
 | Saffron | 250 gym, 251 houses, 252–254 towers, 255 dojo, 256 station, 257 Silph, 258 Copycat | 220, 259, —, —, 260, 261, 259 | Native scale. Land members 133–136 supply the new street grid. Signs use 29, 31 and 33. Lamps use 330. Only the south entrance to Silph has a visible door. |
 | Fuchsia | 297 houses, 299 office and warden, 300 gym | 307, 306, 220 | Houses and offices at 75% to preserve rear access. |
 
-Door 220 has the original gym door geometry. Viridian keeps its enlarged member
-16. Working copies use light 1 for window materials authored for light 4
+Door 220 has the original gym door geometry. Viridian uses member 16 at the same scale. Working copies use light 1 for window materials authored for light 4
 (`mado` variants, `nbc_mm01w` and `mt_okl02`). The source ZIP remains unchanged.
 IDs 1015, 1280 and 1288 are local variants in the field namespace.
 

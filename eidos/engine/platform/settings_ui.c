@@ -293,6 +293,7 @@ static const char *const k_option_help[EIDOS_OPT_COUNT][2] = {
     [EIDOS_OPT_UI_THEME]            = { "Applies to one-screen",
                                         "menus and battles." },
     [EIDOS_OPT_FAST_MODE]           = { "", "" },
+    [EIDOS_OPT_RUN_MODE]            = { "", "" },
     [EIDOS_OPT_FAST_SPEED]          = { "", "" },
 };
 #define HELP_BIND1     "Bind a key or gamepad button."
@@ -421,6 +422,7 @@ static const char *const k_option_labels[EIDOS_OPT_COUNT] = {
     [EIDOS_OPT_VSYNC]               = "VSync",
     [EIDOS_OPT_UI_THEME]            = "Interface style",
     [EIDOS_OPT_FAST_MODE]           = "Fast-forward mode",
+    [EIDOS_OPT_RUN_MODE]            = "Run mode",
     [EIDOS_OPT_FAST_SPEED]          = "Fast-forward speed",
     /* (the game's own: shown in the game's own words, game_option_text; these are for a program without them) */
     [EIDOS_OPT_GAME_TEXT_SPEED]     = "Text speed",
@@ -504,7 +506,9 @@ static const ValueName k_value_names[] = {
     { EIDOS_OPT_TRANSITIONS,         1, "Fast" },
     { EIDOS_OPT_TRANSITIONS,         2, "Seamless" },
     { EIDOS_OPT_FAST_MODE,           0, "Hold" },
+    { EIDOS_OPT_RUN_MODE,            0, "Hold" },
     { EIDOS_OPT_FAST_MODE,           1, "Toggle" },
+    { EIDOS_OPT_RUN_MODE,            1, "Toggle" },
     { EIDOS_OPT_FAST_SPEED,          0, "2x" },
     { EIDOS_OPT_FAST_SPEED,          1, "4x" },
     { EIDOS_OPT_FAST_SPEED,          2, "Max" },
@@ -1364,6 +1368,7 @@ static void build_rows(void)
         /* (fast forward's control is the last of them: its two settings under it) */
         add_row(ROW_OPTION, EIDOS_OPT_FAST_MODE, 0);
         add_row(ROW_OPTION, EIDOS_OPT_FAST_SPEED, 0);
+        add_row(ROW_OPTION, EIDOS_OPT_RUN_MODE, 0);
         break;
     case 3:
         add_row(ROW_OPTION, EIDOS_OPT_SOUND_VOLUME, 0);
