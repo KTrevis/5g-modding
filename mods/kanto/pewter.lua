@@ -54,10 +54,10 @@ local function challenge()
         return
     end
     Q.say("Stop right there, kid! You're still light years from facing Brock!")
-    if fight(trainer, "Jr. Trainer", 49, {
+    if fight(trainer, "Jr. Trainer", 27, {
         {50, 11, 8, 10}, -- Diglett
         {27, 11, 8, 10, 28}, -- Sandshrew
-    }, {id = "beatPewterTrainer"}) then
+    }, {id = "beatPewterTrainer", ai = 7, moneyRate = 15}) then
         state.beatPewterTrainer = true
         Q.say("Darn! Light years isn't time! It measures distance!")
     end
