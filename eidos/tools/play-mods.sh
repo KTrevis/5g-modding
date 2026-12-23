@@ -1,6 +1,7 @@
 #!/bin/sh
 # Run from the monorepo root with a semicolon-separated list of mod paths.
 set -eu
+echo "Resolving mod dependencies…" >&2
 mods=$(python3 "$(dirname "$0")/resolve_mods.py" "$1")
 shift
 # SDL can activate the macOS application even when its window is hidden.
@@ -13,6 +14,7 @@ if [ -z "$game" ]; then
 fi
 data=${DATA:-"$HOME/Library/Application Support/eidos/extract/data"}
 [ -x "$game" ] || { echo "Eidos binary missing or not executable: $game" >&2; exit 1; }
+echo "Preparing game profile…" >&2
 if [ -n "${SAVE:-}" ]; then
     # An explicit demo save is always disposable.
     profile=$(mktemp -d "${TMPDIR:-/tmp}/eidos-mods.XXXXXX")
@@ -33,5 +35,6 @@ fi
 if [ -n "${SAVE:-}" ] && [ "${EIDOS_WINDOW_HIDDEN:-}" = 1 ]; then
     printf '[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
 fi
+echo "Launching Eidos…" >&2
 "$game" --window --windowed --layout one --volume 0 --profile-dir "$profile" \
     --data-root "$data" --mod "$mods" "$@"
