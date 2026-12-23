@@ -6,7 +6,7 @@
     {"bounds": [-8, 0, 8, 96], "terrain": "forest"},
     {"bounds": [32, 10, 4, 94], "terrain": "forest"}
   ],
-  "music": 2077,
+  "music": 2123,
   "chunks": [661, 662, 663],
   "name": "Route 2",
   "spawn": [12, 94],

@@ -1,6 +1,7 @@
 {
   "actor_sheets": {"109": "rocket-male.png"},
   "zone": 587,
+  "music": 2140,
   "chunks": [986],
   "name": "Rocket Hideout – B2F",
   "warps": [

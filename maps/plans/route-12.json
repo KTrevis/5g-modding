@@ -11,7 +11,7 @@
     {"bounds": [-12, 125, 12, 3], "terrain": "water"},
     {"bounds": [32, 96, 12, 32], "terrain": "water"}
   ],
-  "music": 2079,
+  "music": 2132,
   "surf_channel": [13, 29, 3, 5],
   "actor_sheets": {"123": {"wide_pokemon": 4240}},
   "replace_sprites": [123],

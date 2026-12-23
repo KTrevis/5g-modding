@@ -8,7 +8,7 @@
     {"bounds": [0, -2, 24, 2], "terrain": "cliff"},
     {"bounds": [0, 32, 32, 4], "terrain": "cliff"}
   ],
-  "music": 2078,
+  "music": 2123,
   "chunks": [1470],
   "name": "Route 22",
   "spawn": [30, 16],

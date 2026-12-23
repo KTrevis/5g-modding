@@ -2,7 +2,7 @@
   "actor_sheets": {"109": "rocket-male.png", "112": "rocket-female.png"},
   "zone": 473,
   "camera": {"tilt": [23, 23, 34, 30]},
-  "music": 2084,
+  "music": 2113,
   "chunks": [722, 723, 724, 725],
   "name": "Saffron City",
   "spawn": [21, 54],

@@ -1,6 +1,7 @@
 {
   "actor_sheets": {"135": "gym-guide.png"},
   "zone": 446,
+  "music": 2137,
   "chunks": [677],
   "name": "Pewter Gym",
   "spawn": [7, 26],
