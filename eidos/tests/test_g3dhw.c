@@ -900,11 +900,16 @@ static u32 e5(u32 c5)
     return c5 * 255u / 31u;
 }
 
-static void field_quad(u32 dx)
+static void field_translate(u32 dx)
 {
     w32(0x04000470u, dx); /* MTX_TRANS */
     w32(0x04000470u, 0);
     w32(0x04000470u, 0);
+}
+
+static void field_quad(u32 dx)
+{
+    field_translate(dx);
     quad_at(0x001F00C0u, 31, -2048, -1024, -1024, 1024, 0, NULL);
     swap(0);
 }
@@ -1006,6 +1011,25 @@ static void test_field_motion(void)
     BW_CHECK_EQ("field: GPU destination", g3d_hw_snapshot()->verts[0].x, 0);
     BW_CHECK_EQ("field: CPU destination", rgb_at(110, 96), 0);
     BW_CHECK_EQ("field: no extra swaps", g3d_hw_frame_count(), 2);
+
+    /* More than four quads can enter or leave before a persistent object.
+     * Its vertices still need both half-steps on the CPU and GPU. */
+    g3d_hw_field_tick(1);
+    for (int i = 0; i < 5; ++i)
+        quad_at(0x001F00C0u, 31, 6000, 0, 7000, 1024, 0, NULL);
+    field_translate(-2048);
+    quad_at(0x001F00C0u, 31, -2048, -1024, -1024, 1024, 0, NULL);
+    /* A second instance shares the model coordinates. It must not be
+     * picked in place of the closer one when the leading quads leave. */
+    field_quad(4 * FX32_ONE);
+    BW_CHECK_EQ("field: inserted geometry", g3d_hw_snapshot()->verts[20].x, -1024);
+    BW_CHECK_EQ("field: inserted CPU midpoint", rgb_at(110, 96), 0xFF0000u);
+    g3d_hw_field_tick(1);
+    g3d_hw_field_tick(1);
+    field_quad(2048 - 4 * FX32_ONE);
+    BW_CHECK_EQ("field: removed geometry", g3d_hw_snapshot()->verts[0].x, -1024);
+    BW_CHECK_EQ("field: removed CPU midpoint", rgb_at(110, 96), 0xFF0000u);
+    g3d_hw_field_tick(1);
 
     /* No inserted view for consecutive swaps, a cut, or leaving the field. */
     field_quad(1024);
