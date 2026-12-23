@@ -1,6 +1,7 @@
 {
   "actor_sheets": {"109": "rocket-male.png", "112": "rocket-female.png"},
   "zone": 508,
+  "music": 2115,
   "chunks": [770],
   "name": "Pokémon Tower - 7F",
   "spawn": [14, 19],

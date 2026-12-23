@@ -94,6 +94,8 @@ Mod = {
             if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
             if name == "Brock" then
                 assert(row == 11 and class == 104)
+            elseif name == "Jr. Trainer" then
+                assert(row == 616 and class == 27) -- Backpacker, field sprite 48.
             else
                 assert(row == ({26,33,34})[#teams[key]])
             end
@@ -200,6 +202,11 @@ for z = 46, 47 do
     assert(pos.x == 37 and pos.z == 44)
 end
 enter(446)
+Mod.Game.DefineTrainer = function(name, class, party, line, ai, rate)
+    assert(name == "Jr. Trainer" and class == 27)
+    assert(ai == 7 and rate == 15)
+    return 616
+end
 outcome = 1
 step(7,23,false)
 step(7,22,true)

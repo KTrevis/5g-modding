@@ -16,6 +16,7 @@ extern "C" {
 
 /* Non-zero while a battle runs and its scenery is the real map. */
 int bw_battle_view_active(void);
+void bw_battle_view_stop_workers(void);
 
 /* The remade models of all the battle maps, made ahead (bmap_prepare): asked for at the title menu.
  * _offered: 1 when this build and these settings draw battles on the real map and a thread can make them beside the

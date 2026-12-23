@@ -369,7 +369,6 @@ void boot_game_switch_now(void)
     bw_set_data_root(data);
     bw_arm9_forget();
     bw_ovl_forget_files();
-    eidos_ui_data_changed();            /* the interface's own text, fonts, icons and logo */
     bw_arm7_backup_set_path(NULL);      /* the chip reads the other profile's save */
     boot_game_note(other);
     fprintf(stderr, "eidos: Pokemon %s from %s; saves in %s; standalone\n",

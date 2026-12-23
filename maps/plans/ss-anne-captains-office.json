@@ -1,6 +1,7 @@
 {
   "actor_sheets": {"119": "captain.png"},
   "zone": 673,
+  "music": 2146,
   "chunks": [1145],
   "name": "S.S. Anne - Captain's Office",
   "spawn": [5, 9],

@@ -414,16 +414,6 @@ u32  eidos_ui_scene_age(void);
 void eidos_ui_take_keys(u32 mask);
 u32  eidos_ui_keys_pressed(void);
 
-/*
- * Intents: one recipe asks the next scene to go on with a step (the start
- * menu's party row: open the party list, then pick that Pokemon).  An
- * intent lasts `frames` frames; take_intent returns non-zero once and
- * clears it.
- */
-#define EIDOS_UI_INTENT_PARTY_PICK 1   /* arg: the party slot */
-void eidos_ui_set_intent(int kind, int arg, u32 frames);
-int  eidos_ui_take_intent(int kind, int *arg);
-
 /* The mouse in canvas pixels relative to the drawing origin; 0 (and -1s)
  * when the mouse is outside the window. */
 int  eidos_ui_mouse_pos(int *x, int *y);

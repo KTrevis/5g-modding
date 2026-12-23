@@ -2,6 +2,7 @@
   "actor_sheets": {"109": "rocket-male.png", "129": "casino-regular.png"},
   "replace_sprites": [129],
   "zone": 584,
+  "music": 2102,
   "chunks": [980],
   "name": "Celadon Game Corner",
   "warps": [

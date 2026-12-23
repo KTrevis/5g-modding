@@ -44,6 +44,7 @@
 #include "cp.h"
 #include "dsmem.h"
 #include "firmware.h"
+#include "fs.h"
 #include "mod_avatar.h"
 #include "mod_context.h"
 #include "mod_event.h"
@@ -166,6 +167,10 @@ void bw_port_restart(void)
      * menu's apply does: the reset drops their handlers, and the run's
      * start-up loads them again.  Without this every restart loaded each
      * mod once more into a new slot, with the old library still open. */
+    /* The field may already have torn down its draw and move callbacks.
+     * Forget actors without dispatching into the outgoing game. */
+    bw_mod_avatar_set_game_data(NULL);
     bw_mod_loader_stop_all();
+    bw_fs_restart();
     bw_port_reset();          /* the machine's power-on */
 }

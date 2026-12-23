@@ -144,10 +144,9 @@ static const OutsideCell k_outside[] = {
 
 #define BLOCK_ROOM (2u * (0x1B008u + 0x1000u))   /* two block buffers of map type 0, and their slot records */
 
-/* The save prompt shares field heap 0x15 with the loaded map. In addition
- * to the menu resources, FIELD_SAVEANIME_Start needs a contiguous 32 KiB
- * scratch buffer (BG_SYS_InitRun). Keep a further 32 KiB for the menu and
- * fragmentation on dense maps. Neither may be spent on extra blocks. */
+/* The save prompt and other menus share field heap 0x15 with the map.
+ * Leave headroom for their resources and fragmentation. BG clears no
+ * longer allocate a full tile buffer (stubs/reimpl_02040B94.c). */
 #define FIELD_MENU_ROOM 0x10000u
 
 static int g_granted;                   /* heap 1 got both reserves at boot */
