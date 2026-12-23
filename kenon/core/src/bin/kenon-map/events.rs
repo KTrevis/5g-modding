@@ -331,9 +331,9 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-// Retain the native actors, counter interactions and trailing script triggers.
+// Retain the native staff, counter interactions and trailing script triggers.
 // Insert the optional upper landing before the native script triggers.
-pub fn redirect_center(native: &mut Vec<u8>, encoded: &[u8]) -> Result<()> {
+pub fn redirect_center(zone: usize, native: &mut Vec<u8>, encoded: &[u8]) -> Result<()> {
     let counts = native.get(4..8).ok_or("Missing Pokémon Center header")?;
     let offset = 8 + 20 * counts[0] as usize + 36 * counts[1] as usize;
     if counts[2] != 1 || native.get(offset + 4..offset + 20) != Some(&encoded[12..28]) {
@@ -351,6 +351,24 @@ pub fn redirect_center(native: &mut Vec<u8>, encoded: &[u8]) -> Result<()> {
         native[..4].copy_from_slice(&size.to_le_bytes());
     }
     native[offset..offset + 4].copy_from_slice(&encoded[8..12]);
+
+    // viridian.lua gives this NPC a local dialogue about free healing.
+    if zone == 439 {
+        return Ok(());
+    }
+    // The native backpacker talks about White Forest. Keep all service NPC IDs.
+    let actors = 8 + 20 * native[4] as usize;
+    if let Some(index) = native[actors..offset].chunks_exact(36).position(|npc| {
+        npc[..4] == [7, 0, 48, 0] && npc[28..32] == [4, 0, 14, 0]
+    }) {
+        let start = actors + index * 36;
+        let size = u32::from_le_bytes(native[..4].try_into()?)
+            .checked_sub(36)
+            .ok_or("Invalid Pokémon Center event size")?;
+        native.drain(start..start + 36);
+        native[5] -= 1;
+        native[..4].copy_from_slice(&size.to_le_bytes());
+    }
     Ok(())
 }
 
@@ -629,7 +647,7 @@ mod tests {
         native.splice(28..28, [42; 16]);
         native[..4].copy_from_slice(&40u32.to_le_bytes());
         let original = native.clone();
-        redirect_center(&mut native, &encoded).unwrap();
+        redirect_center(center.zone, &mut native, &encoded).unwrap();
         assert_eq!(&native[..8], &[60, 0, 0, 0, 0, 0, 2, 1]);
         assert_eq!(&native[8..28], &encoded[8..28]);
         assert_eq!(&native[28..38], &encoded[28..38]);
@@ -650,13 +668,40 @@ mod tests {
         native[6] = 1;
         native.extend([4, 0, 155, 40, 0, 0, 0, 0]);
         let original = native.clone();
-        redirect_center(&mut native, &encoded).unwrap();
+        redirect_center(center.zone, &mut native, &encoded).unwrap();
         assert_eq!(&native[..8], &[44, 0, 0, 0, 0, 0, 2, 0]);
         assert_eq!(&native[8..28], &original[8..28]);
         assert_eq!(&native[28..34], &[210, 2, 0, 0, 2, 2]);
         assert_eq!(&native[36..44], &[200, 0, 48, 0, 104, 0, 2, 0]);
         assert_eq!(&native[48..], &original[28..]);
         assert_eq!(plans[&722].warps[0].to, [547, 1]);
+    }
+
+    #[test]
+    fn center_removes_only_the_white_forest_backpacker() {
+        let plans = pallet_plans();
+        let center = &plans[&447];
+        let encoded = encode(center, [0, 0]).unwrap();
+        let mut native = encoded[..28].to_vec();
+        native[..8].copy_from_slice(&[96, 0, 0, 0, 0, 2, 1, 0]);
+        let mut backpacker = [0; 36];
+        backpacker[..4].copy_from_slice(&[7, 0, 48, 0]);
+        backpacker[28..32].copy_from_slice(&[4, 0, 14, 0]);
+        native.splice(8..8, backpacker);
+        native.splice(8..8, [42; 36]);
+        native.extend([99; 8]);
+
+        let mut viridian = native.clone();
+        let local = encode(&plans[&439], [0, 0]).unwrap();
+        redirect_center(439, &mut viridian, &local).unwrap();
+        assert_eq!(viridian[5], 2);
+        assert_eq!(&viridian[44..80], &backpacker);
+
+        redirect_center(center.zone, &mut native, &encoded).unwrap();
+        assert_eq!(&native[..8], &[80, 0, 0, 0, 0, 1, 2, 0]);
+        assert_eq!(&native[8..44], &[42; 36]);
+        assert_eq!(&native[44..64], &encoded[8..28]);
+        assert_eq!(&native[84..], &[99; 8]);
     }
 
     #[test]
@@ -673,13 +718,13 @@ mod tests {
         native[4..8].copy_from_slice(&[1, 2, 1, 0]);
         native[start + 4..start + 20].copy_from_slice(&encoded[12..28]);
         let original = native.clone();
-        redirect_center(&mut native, &encoded).unwrap();
+        redirect_center(center.zone, &mut native, &encoded).unwrap();
         assert_eq!(&native[..start], &original[..start]);
         assert_eq!(&native[start..start + 4], &[178, 1, 4, 0]);
         assert_eq!(&native[start + 4..], &original[start + 4..]);
         native[start + 8] += 16;
-        assert!(redirect_center(&mut native, &encoded).is_err());
-        assert!(redirect_center(&mut native[..start].to_vec(), &encoded).is_err());
+        assert!(redirect_center(center.zone, &mut native, &encoded).is_err());
+        assert!(redirect_center(center.zone, &mut native[..start].to_vec(), &encoded).is_err());
     }
 
     #[test]

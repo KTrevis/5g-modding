@@ -9,6 +9,8 @@ use super::tile::Terrain;
 use super::*;
 use kenon_core::nsbmd;
 
+// Black desk_book01 and desk_book02, shared with the desks in block 506.
+pub const BOOKS: [&str; 2] = ["km213_024", "km213_025"];
 // Clearance for the top of the player sprite on the northernmost tile.
 pub const WALL_INSET: f32 = 0.625;
 pub const BACKDROP: &str = "km090_068";
@@ -2888,7 +2890,13 @@ pub fn block(
             }
         }
         for item in &r.decor {
-            m.decor(item);
+            if matches!(item.kind, DecorKind::Books) {
+                let y = r.book_height(item.at, &plan.props).ok_or("Missing book support")?;
+                let [x, z] = item.at.map(|n| n as f32 + 0.5);
+                m.books(x, y, z);
+            } else {
+                m.decor(item);
+            }
         }
         for &[x, z] in &r.binoculars {
             m.binoculars(x as f32 + 0.5, z as f32 + 0.45);
