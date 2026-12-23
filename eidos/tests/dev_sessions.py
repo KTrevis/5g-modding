@@ -21,8 +21,7 @@ def test(base):
     for root in (a, b, observer):
         stage(root)
     existing = cli(observer, "sessions")
-    with subprocess.Popen([a / "play", "--no-dev", "--frames", "120"],
-                          env=dict(os.environ, EIDOS_WINDOW_HIDDEN="1")) as game:
+    with subprocess.Popen([a / "play-test", "--frames", "120"]) as game:
         time.sleep(0.5)
         assert game.poll() is None
         assert all(s["worktree"] != str(a) for s in cli(observer, "sessions"))
@@ -34,8 +33,7 @@ def test(base):
             assert cli(observer, "status")["id"] == first["id"]
         assert "unknown" in cli(a, "--session", "", "status", fail=True)
         cli(a, "pause")
-        with subprocess.Popen([b / "play", "--frames", "1200"],
-                              env=dict(os.environ, CODEX_THREAD_ID="test")) as game:
+        with subprocess.Popen([b / "play-test", "--dev", "--frames", "1200"]) as game:
             try:
                 end = time.monotonic() + 30
                 while time.monotonic() < end:

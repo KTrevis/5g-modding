@@ -45,7 +45,7 @@ class PlayTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.build = self.root / "eidos/build-play/run"
         (self.root / "mods/demo").mkdir(parents=True)
-        for name in ("play", "maps/region-limits.json", "eidos/tools/play-mods.sh", "eidos/tools/play_build.py",
+        for name in ("play", "play-test", "maps/region-limits.json", "eidos/tools/play-mods.sh", "eidos/tools/play_build.py",
                      "eidos/tools/build64.py", "eidos/tools/apigen.py"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -61,10 +61,10 @@ class PlayTest(unittest.TestCase):
         for key in ("SAVE", "GAME", "EIDOS_DEV_FD"):
             self.env.pop(key, None)
 
-    def launch(self, success=True):
+    def launch(self, success=True, command=("./play", "--no-dev")):
         marker = self.root / "launched"
         marker.unlink(missing_ok=True)
-        result = subprocess.run(["./play", "--no-dev", "--frames", "10"], cwd=self.root,
+        result = subprocess.run([*command, "--frames", "10"], cwd=self.root,
                                 env=self.env, capture_output=True, text=True)
         log = self.build / "build.log"
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr
@@ -77,26 +77,19 @@ class PlayTest(unittest.TestCase):
         self.game.write_text(self.game.read_text() +
                              'echo "${EIDOS_WINDOW_HIDDEN-unset} ${SDL_MAC_BACKGROUND_APP-unset}" > visibility\n')
         self.env["GAME"] = str(self.game)
-        for key in ("TERM_PROGRAM", "CODEX_THREAD_ID", "T3CODE_THREAD_ID", "CLAUDECODE", "EIDOS_UI_SCRIPT",
-                    "EIDOS_WINDOW_VISIBLE", "EIDOS_WINDOW_HIDDEN", "SDL_MAC_BACKGROUND_APP"):
+        for key in ("EIDOS_WINDOW_HIDDEN", "SDL_MAC_BACKGROUND_APP"):
             self.env.pop(key, None)
-        clean = self.env.copy()
-        shared = {"T3CODE_THREAD_ID": "test", "TERM_PROGRAM": "t3code"}
-        for overrides, expected in [
-            ({}, "unset unset"),
-            (shared, "unset unset"),
-            (shared | {"CODEX_THREAD_ID": "test"}, "1 1"),
-            (shared | {"EIDOS_UI_SCRIPT": "capture"}, "1 1"),
-            ({"EIDOS_UI_SCRIPT": "capture"}, "1 1"),
-            ({"CODEX_THREAD_ID": "test"}, "1 1"),
-            ({"T3CODE_THREAD_ID": "test"}, "1 1"),
-            ({"CLAUDECODE": "1"}, "1 1"),
-            ({"EIDOS_WINDOW_HIDDEN": "1"}, "1 1"),
-            ({"CODEX_THREAD_ID": "test", "EIDOS_WINDOW_VISIBLE": "1"}, "unset unset"),
+        save = self.root / "demo.sav"
+        save.write_bytes(b"demo")
+        self.env.update(SAVE=str(save), TERM_PROGRAM="t3code", T3CODE_THREAD_ID="test",
+                        CODEX_THREAD_ID="test", EIDOS_UI_SCRIPT="capture")
+        for command, expected in [
+            (("./play", "--no-dev"), "unset unset"),
+            (("./play-test",), "1 1"),
+            (("./play-test", "--mods", "mods/demo"), "1 1"),
         ]:
-            with self.subTest(overrides=overrides):
-                self.env = clean | overrides
-                self.launch()
+            with self.subTest(command=command):
+                self.launch(command=command)
                 self.assertEqual((self.root / "visibility").read_text().strip(), expected)
 
     def test_explicit_game_skips_build(self):
