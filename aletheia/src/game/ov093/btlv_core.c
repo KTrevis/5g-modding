@@ -236,6 +236,10 @@
  */
 #ifdef EIDOS_FIELD_SCENES
 #include "bw_safari.h"
+extern void *ov094_BTLV_EFFECT_GetMcss(void);
+extern int ov094_BTLV_MCSS_SetAnimIndexIfValid(void *, int, int);
+extern void ov094_BTLV_MCSS_SetAnimPendingCallback(void *, int);
+extern int ov094_BTLV_MCSS_IsAnimPending(void *, int);
 #endif
 #include "../version.h"
 #include "btlv_core_types.h"
@@ -862,13 +866,22 @@ int BTLV_CORE_StepOpeningDemo(struct BtlvCore *core, int *state, BtlvDemoWork *d
         break;
 #ifdef EIDOS_FIELD_SCENES
     case 21: {
-        extern void *ov094_BTLV_EFFECT_GetMcss(void);
-        extern int ov094_BTLV_MCSS_SetAnimIndexIfValid(void *, int, int);
-        if (--demo->timer == SAFARI_RELEASE_FRAME)
-            ov094_BTLV_MCSS_SetAnimIndexIfValid(ov094_BTLV_EFFECT_GetMcss(), SAFARI_TRAINER, 1);
+        void *mcss = ov094_BTLV_EFFECT_GetMcss();
+        if (--demo->timer == SAFARI_RELEASE_FRAME &&
+            ov094_BTLV_MCSS_SetAnimIndexIfValid(mcss, SAFARI_TRAINER, 1))
+            ov094_BTLV_MCSS_SetAnimPendingCallback(mcss, SAFARI_TRAINER);
         if (!demo->timer) {
             bw_encounter.reaction = 2;
             BTLV_EFFECT_StartBallThrowEffect(1, 4, 3, 1, 0);
+            *state = 22;
+        }
+        break;
+    }
+    case 22: {
+        /* Return to idle at the end of the throw, even while the ball effect continues. */
+        void *mcss = ov094_BTLV_EFFECT_GetMcss();
+        if (!ov094_BTLV_MCSS_IsAnimPending(mcss, SAFARI_TRAINER) || !BTLV_EFFECT_IsBusy()) {
+            ov094_BTLV_MCSS_SetAnimIndexIfValid(mcss, SAFARI_TRAINER, 0);
             *state = 17;
         }
         break;
