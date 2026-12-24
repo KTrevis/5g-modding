@@ -5,25 +5,28 @@
   "name": "Safari Zone Central Rest House",
   "spawn": [6, 9],
   "room": {
-    "bounds": [2, 3, 13, 8],
-    "floor": "hg_i_wood",
-    "wall": "hg_i_maple"
+    "decor": [{"kind": "books", "at": [4, 6]}], "bounds": [2, 3, 13, 8],
+    "floor": "km214_034",
+    "wall": "km212_034",
+    "rug": [3, 4, 6, 5],
+    "carpet": "km217_045",
+    "tiled_carpet": true
   },
   "warps": [
     {"at": [5, 10], "kind": "exit", "to": [680, 1], "width": 3}
   ],
   "props": [
-    {"model": 53251, "at": [6.5, 10.25], "bounds": [5, 10, 3, 1], "passable": true, "elevation": 0.035},
-    {"model": 53382, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
-    {"model": 53288, "at": [3.5, 3.5], "bounds": [3, 3, 1, 1]},
-    {"model": 53271, "at": [9.5, 3.5], "bounds": [9, 3, 1, 1]},
-    {"model": 53382, "at": [10.5, 3.5], "bounds": [10, 3, 1, 1]},
-    {"model": 53316, "at": [12.0, 3.5], "bounds": [11, 3, 2, 1]},
-    {"model": 53317, "at": [14.0, 3.5], "bounds": [13, 3, 2, 1]},
+    {"model": 32769, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1], "passable": true},
+    {"model": 32782, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32788, "at": [3.5, 3.5], "bounds": [3, 3, 1, 1]},
+    {"model": 32782, "at": [9.5, 3.5], "bounds": [9, 3, 1, 1]},
+    {"model": 32782, "at": [10.5, 3.5], "bounds": [10, 3, 1, 1]},
+    {"model": 32775, "at": [12.0, 3.5], "bounds": [11, 3, 2, 1]},
+    {"model": 32776, "at": [14.0, 3.5], "bounds": [13, 3, 2, 1]},
     {"model": 32774, "at": [4.5, 5.5], "bounds": [4, 5, 1, 1]},
-    {"model": 32774, "at": [4.5, 8.5], "bounds": [4, 8, 1, 1]},
+    {"model": 32774, "at": [4.5, 8.5], "bounds": [4, 8, 1, 1], "rotation": 180},
     {"model": 32774, "at": [7.5, 5.5], "bounds": [7, 5, 1, 1]},
-    {"model": 32774, "at": [7.5, 8.5], "bounds": [7, 8, 1, 1]},
+    {"model": 32774, "at": [7.5, 8.5], "bounds": [7, 8, 1, 1], "rotation": 180},
     {"model": 53339, "at": [10.5, 7.5], "bounds": [10, 6, 1, 3], "rotation": 90},
     {"model": 53337, "at": [10.5, 9.5], "bounds": [10, 9, 1, 1]},
     {"model": 53339, "at": [12.5, 6.5], "bounds": [11, 6, 3, 1], "rotation": 0},
@@ -37,6 +40,9 @@
     {"model": 32798, "at": [14.5, 7.5], "bounds": [14, 7, 1, 1]},
     {"model": 32798, "at": [14.5, 8.5], "bounds": [14, 8, 1, 1]},
     {"model": 32798, "at": [14.5, 9.5], "bounds": [14, 9, 1, 1]},
-    {"model": 32798, "at": [14.5, 10.5], "bounds": [14, 10, 1, 1]}
+    {"model": 32798, "at": [14.5, 10.5], "bounds": [14, 10, 1, 1]},
+    {"model": 53341, "at": [4.5, 7.0], "bounds": [4, 6, 1, 2]},
+    {"model": 53341, "at": [7.5, 7.0], "bounds": [7, 6, 1, 2]},
+    {"model": 33831, "at": [7.5, 6.5], "bounds": [7, 6, 1, 1], "elevation": 0.8, "passable": true}
   ]
 }

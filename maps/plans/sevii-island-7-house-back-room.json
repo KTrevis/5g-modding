@@ -7,13 +7,20 @@
     {"at": [5, 10], "kind": "exit", "to": [867, 1]}
   ],
   "props": [
-    {"model": 53251, "at": [5.5, 10.25], "bounds": [4, 10, 3, 1], "passable": true, "elevation": 0.035},
-    {"model": 53288, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
-    {"model": 53271, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1]},
-    {"model": 53382, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
-    {"model": 53288, "at": [13.5, 4.5], "bounds": [13, 4, 1, 1]},
-    {"model": 53271, "at": [13.5, 6.5], "bounds": [13, 6, 1, 1]},
-    {"model": 53382, "at": [13.5, 9.5], "bounds": [13, 9, 1, 1]}
+    {"model": 32769, "at": [5.5, 10.5], "bounds": [4, 10, 3, 1], "passable": true},
+    {"model": 32788, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
+    {"model": 32782, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1]},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32788, "at": [13.5, 4.5], "bounds": [13, 4, 1, 1]},
+    {"model": 32782, "at": [13.5, 6.5], "bounds": [13, 6, 1, 1]},
+    {"model": 32782, "at": [13.5, 9.5], "bounds": [13, 9, 1, 1]}
   ],
-  "room": {"bounds": [2, 3, 12, 8], "floor": "hg_i_wood", "wall": "hg_i_paper", "rug": [5, 5, 6, 3], "tiled_carpet": true, "carpet": "hg_i_rugred"}
+  "room": {
+    "bounds": [2, 3, 12, 8],
+    "floor": "km213_045",
+    "wall": "km217_042",
+    "rug": [5, 5, 6, 3],
+    "carpet": "km239_026",
+    "full_carpet": true
+  }
 }

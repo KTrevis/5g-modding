@@ -9,6 +9,11 @@
     {"at": [2, 5], "kind": "pad_left", "to": [589, 1]}
   ],
   "props": [],
-  "room": {"bounds": [2, 4, 5, 5], "floor": "hg_i_office", "wall": "hg_i_steel", "panels": [{"at": [2, 7], "kind": {"floor": 1}}, {"at": [2, 6], "kind": {"floor": 2}}, {"at": [2, 5], "kind": {"floor": 4}}]},
+  "room": {
+    "bounds": [2, 4, 5, 5],
+    "floor": "km231_047",
+    "wall": "km231_028",
+    "panels": [{"at": [2, 7], "kind": {"floor": 1}}, {"at": [2, 6], "kind": {"floor": 2}}, {"at": [2, 5], "kind": {"floor": 4}}]
+  },
   "spawn": [3, 7]
 }

@@ -13,8 +13,8 @@
   ],
   "room": {
     "bounds": [2, 4, 5, 5],
-    "floor": "hg_i_office",
-    "wall": "hg_i_steel",
+    "floor": "km220_024",
+    "wall": "km217_043",
     "panels": [{"at": [2, 7], "kind": {"floor": 0}}, {"at": [2, 5], "kind": {"floor": 9}}]
   }
 }

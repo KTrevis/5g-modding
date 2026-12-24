@@ -19,8 +19,8 @@
       21,
       21
     ],
-    "floor": "hg_i_pine",
-    "wall": "hg_i_dark",
+    "floor": "km217_034",
+    "wall": "km217_050",
     "partitions": {
       "side": "km229_045",
       "trim": "km229_053",
@@ -85,110 +85,21 @@
     }
   ],
   "props": [
-    {
-      "model": 32771,
-      "at": [
-        8.0,
-        8.5
-      ],
-      "bounds": [
-        7,
-        8,
-        2,
-        1
-      ],
-      "rotation": 180
-    },
+    {"model": 32771, "at": [8.0, 8.5], "bounds": [7, 8, 2, 1], "rotation": 180},
     {"model": 53328, "at": [10.5, 15.5], "bounds": [10, 15, 1, 1]},
     {"model": 53326, "at": [15.5, 20.5], "bounds": [15, 20, 1, 1]},
     {"model": 53327, "at": [21.5, 20.5], "bounds": [21, 20, 1, 1]},
-    {
-      "model": 32787,
-      "rotation": 90,
-      "at": [
-        14.5,
-        25.5
-      ],
-      "bounds": [
-        13,
-        25,
-        3,
-        1
-      ]
-    },
-    {"model": 53312, "at": [13.0, 8.5], "bounds": [12, 8, 2, 1]},
-    {"model": 53314, "at": [15.0, 8.5], "bounds": [14, 8, 2, 1]},
-    {"model": 53316, "at": [24.0, 18.5], "bounds": [23, 18, 2, 1]},
-    {"model": 53317, "at": [6.0, 20.5], "bounds": [5, 20, 2, 1]},
-    {"model": 53271, "at": [6.5, 12.5], "bounds": [6, 12, 1, 1]},
-    {"model": 53382, "at": [24.5, 27.5], "bounds": [24, 27, 1, 1]},
-    {"model": 53288, "at": [11.5, 27.5], "bounds": [11, 27, 1, 1]},
-    {
-      "model": 40985,
-      "at": [
-        13.0625,
-        17.5
-      ],
-      "bounds": [
-        12,
-        17,
-        2,
-        1
-      ],
-      "rotation": 0,
-      "elevation": -1.0,
-      "passable": true,
-      "static_pose": true
-    },
-    {
-      "model": 40985,
-      "at": [
-        18.5,
-        23.0625
-      ],
-      "bounds": [
-        18,
-        22,
-        1,
-        2
-      ],
-      "rotation": 270,
-      "elevation": -1.0,
-      "passable": true,
-      "static_pose": true
-    },
-    {
-      "model": 40985,
-      "at": [
-        18.625,
-        21.9375
-      ],
-      "bounds": [
-        18,
-        21,
-        1,
-        2
-      ],
-      "rotation": 90,
-      "elevation": -1.0,
-      "passable": true,
-      "static_pose": true
-    },
-    {
-      "model": 40985,
-      "at": [
-        19.0625,
-        22.5
-      ],
-      "bounds": [
-        18,
-        22,
-        2,
-        1
-      ],
-      "elevation": -1.0,
-      "passable": true,
-      "static_pose": true
-    }
+    {"model": 32787, "rotation": 90, "at": [14.5, 25.5], "bounds": [13, 25, 3, 1]},
+    {"model": 32775, "at": [13.0, 8.5], "bounds": [12, 8, 2, 1]},
+    {"model": 32775, "at": [15.0, 8.5], "bounds": [14, 8, 2, 1]},
+    {"model": 32776, "at": [24.0, 18.5], "bounds": [23, 18, 2, 1]},
+    {"model": 32805, "at": [6.0, 20.5], "bounds": [5, 20, 2, 1]},
+    {"model": 32782, "at": [6.5, 12.5], "bounds": [6, 12, 1, 1]},
+    {"model": 32782, "at": [24.5, 27.5], "bounds": [24, 27, 1, 1]},
+    {"model": 32788, "at": [11.5, 27.5], "bounds": [11, 27, 1, 1]},
+    {"model": 40985, "at": [13.0625, 17.5], "bounds": [12, 17, 2, 1], "rotation": 0, "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [18.5, 23.0625], "bounds": [18, 22, 1, 2], "rotation": 270, "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [18.625, 21.9375], "bounds": [18, 21, 1, 2], "rotation": 90, "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [19.0625, 22.5], "bounds": [18, 22, 2, 1], "elevation": -1.0, "passable": true, "static_pose": true}
   ]
 }

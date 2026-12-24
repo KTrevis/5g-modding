@@ -16,8 +16,8 @@
   ],
   "room": {
     "bounds": [2, 6, 15, 11],
-    "floor": "hg_i_gym",
-    "wall": "hg_i_steel",
+    "floor": "km217_035",
+    "wall": "km217_043",
     "cutouts": [[6, 6, 7, 3]],
     "stepped_walls": true,
     "panels": [{"at": [9, 9], "kind": {"floor": 1}}],
