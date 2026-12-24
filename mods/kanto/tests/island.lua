@@ -29,7 +29,7 @@ local Q = {
     reward = function(id, title, caption, jingle)
         if type(id) == "table" then
             assert(not camera and not specimen and tankX == 3.1 and cries[#cries] == id.species)
-            assert(id.species == received[#received] and caption == "Lv. 30" and jingle == 1304)
+            assert(id.species == received[#received] and caption == "Lv. 5" and jingle == 1304)
             assert(not state.islandFossil and not state.islandReady)
         else
             assert(not rewarded and id == 657)
@@ -85,7 +85,7 @@ end, Game = {
     BadgeHas = function(i) assert(i == 4) return badge end,
     GetNPC = function(key) return actors[key] end,
     GivePokemon = function(species, level)
-        assert(level == 30)
+        assert(level == 5)
         if not capacity then return end
         table.insert(received, species)
         return capacity

@@ -38,12 +38,14 @@ actors.place {id = "fan-chair", zone = 548, x = 7, z = 9, sprite = 44, dir = 1,
             return
         end
         if not state.heardFanClubStory then
-            if Q.ask("I chair the Fan Club. Have a minute to hear about our last race?") ~= 1 then return end
-            Q.say("I rode down to the pier with my partner in the basket. Halfway there, I heard a splash!")
-            Q.say("It had jumped out, swum to the finish, and was already waiting for me with the prize!")
+            if Q.ask("I chair the Fan Club! Would you like to hear about my favorite Pokémon?") ~= 1 then
+                return Q.say("Oh. Come back when you want to hear my story!")
+            end
+            Q.say("My Rapidash is so graceful, so clever, so warm! Its mane lights up the whole stable.")
+            Q.say("And when it runs, its hooves barely touch the ground! Oh dear, look at the time!")
             state.heardFanClubStory = true
         end
-        Q.say("I already have a bike. Take our prize to the shop in Cerulean!")
+        Q.say("My Fearow can Fly me anywhere. Take this voucher to the Bike Shop in Cerulean City!")
         gift("gotBikeVoucher", items.bikeVoucher, "Bike Voucher")
     end}
 
@@ -51,7 +53,11 @@ local function shop()
     if state.gotBicycle or player:hasItem(items.bicycle) then
         Q.say("Keep your tires pumped up for the ride back to Vermilion!")
     elseif not player:hasItem(items.bikeVoucher) then
-        Q.say("We're saving this Bicycle for the winner of the Vermilion Fan Club race.")
+        if Q.ask("This Bicycle costs 1,000,000. Would you like it?") == 1 then
+            Q.say("Sorry! You can't afford it. We also accept Bike Vouchers from the Vermilion Fan Club.")
+        else
+            Q.say("Come back again sometime!")
+        end
     elseif Q.ask("Trade your Bike Voucher for this Bicycle?") == 1 then
         local ok, why = Shop.buy({item=items.bicycle, price=1}, Shop.items(items.bikeVoucher))
         if not ok then
@@ -75,3 +81,5 @@ actors.place {id = "harbor-angler", zone = 546, x = 9, z = 6, sprite = 63, dir =
             gift("gotOldRod", items.oldRod, "Old Rod")
         end
     end}
+
+require("harbor_residents")

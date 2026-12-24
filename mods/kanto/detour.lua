@@ -93,7 +93,7 @@ actors.place {id = "diglett-south", zone = 642, sprite = 67, x = 14, z = 16, dir
     Q.say("Diglett dug all the way to Route 2. Take the ladder and follow the tunnel northwest.")
 end}
 actors.place {id = "diglett-north", zone = 640, sprite = 69, x = 14, z = 16, dir = 1, talk = function()
-    Q.say("The house south of here has a visitor from the lab. Bring a Pokémon that knows Cut.")
+    Q.say("I got lost in the dark in Rock Tunnel. The aide south of here can help with Flash. Bring a Pokémon that knows Cut.")
 end}
 road:onInteract(167, 271, function() Q.say("Route 11 - Vermilion City to the west. Route 12 to the east.") end)
 road:onInteract(173, 271, function() Q.say("Diglett's Cave - Underground passage to Route 2.") end)

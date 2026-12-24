@@ -1,0 +1,120 @@
+local Q, actors = require("mods.scenario-kit.quest"), require("actors")
+local moves, M = require("field_moves"), require("mods.actors.patrol").Move
+local step = {[0]=M.up,M.down,M.left,M.right}
+local cleared, registered = {}, {}
+local function reset() cleared={} end
+Mod.On("route.change",reset)
+Mod.On("game.new",reset)
+Mod.On("save.load",reset)
+local function rock(zone, line, x, z, push)
+    if not registered[zone] then
+        registered[zone]=true
+        actors.onEnter(zone,function()
+            if cleared[zone] then return end
+            local p=Q.player:position()
+            if not p then return false end
+            -- A save can resume on the original tile of a removed rock.
+            cleared[zone]={start=p}
+        end)
+    end
+    actors.place {zone=zone,id="sevii-rock-"..line,sprite=206,x=x,z=z,dir=1,
+        when=function()
+            local visit=cleared[zone]
+            return visit and visit.start and (visit.start.x~=x or visit.start.z~=z) and not visit[line]
+        end,
+        talk=function(actor)
+            if push then
+                local dir=Mod.Game.GetPlayerFacing()
+                if moves.strength("Push this boulder with Strength?") and not Q.walk(actor,{step[dir](1)},120) then
+                    Q.say("There's no room to move it that way.")
+                end
+                return
+            end
+            local mon,slot=moves.user(249)
+            if not mon then
+                Q.say(slot=="badge" and "You need the Marsh Badge to use Rock Smash."
+                    or "A Pokémon could shatter this cracked rock with Rock Smash.")
+                return
+            end
+            if moves.use(mon,slot,"Rock Smash","Use Rock Smash?") and actor:Despawn() then
+                cleared[zone][line]=true
+            end
+        end}
+end
+
+-- The second argument identifies the placement in sevii-islands.md.
+-- The boulder at line 2747 is part of the Ruby scene in sevii_ember.
+rock(870, 2560, 24, 50, true)
+rock(870, 2561, 15, 50, true)
+rock(870, 2562, 42, 15, true)
+rock(870, 2565, 39, 16, true)
+rock(870, 2566, 41, 18, true)
+rock(870, 2558, 36, 45, false)
+rock(870, 2559, 38, 47, false)
+rock(870, 2563, 35, 15, false)
+rock(870, 2564, 38, 19, false)
+rock(870, 2567, 17, 42, false)
+rock(870, 2568, 19, 44, false)
+rock(880, 2738, 7, 9, true)
+rock(880, 2739, 25, 23, true)
+rock(880, 2740, 27, 16, true)
+rock(880, 2741, 5, 6, false)
+rock(880, 2742, 2, 9, false)
+rock(880, 2743, 11, 10, false)
+rock(880, 2744, 9, 6, false)
+rock(880, 2745, 14, 9, false)
+rock(880, 2746, 13, 6, false)
+rock(813, 2799, 32, 31, false)
+rock(810, 3985, 40, 98, false)
+rock(810, 3986, 42, 76, false)
+rock(810, 3987, 43, 79, false)
+rock(810, 3988, 40, 78, false)
+rock(810, 3989, 40, 102, false)
+rock(810, 3990, 48, 28, false)
+rock(810, 3991, 47, 56, false)
+rock(810, 3992, 47, 25, false)
+rock(810, 3993, 44, 22, false)
+rock(810, 3994, 52, 114, false)
+rock(810, 3995, 41, 63, false)
+rock(810, 3996, 39, 113, false)
+rock(810, 3997, 50, 118, false)
+rock(879, 4341, 16, 16, false)
+rock(879, 4342, 18, 16, false)
+rock(877, 4350, 17, 15, false)
+rock(874, 4359, 16, 24, true)
+rock(874, 4360, 14, 22, true)
+rock(874, 4361, 6, 13, true)
+rock(874, 4362, 9, 14, true)
+rock(875, 4423, 3, 12, false)
+rock(875, 4424, 25, 22, false)
+rock(875, 4425, 13, 14, false)
+rock(875, 4426, 7, 11, false)
+rock(875, 4427, 19, 17, false)
+rock(876, 4435, 12, 8, false)
+rock(876, 4436, 11, 15, false)
+rock(876, 4437, 14, 19, false)
+rock(876, 4438, 15, 25, false)
+rock(878, 4446, 19, 13, true)
+rock(878, 4447, 21, 15, true)
+rock(878, 4448, 16, 14, true)
+rock(878, 4449, 12, 18, false)
+rock(878, 4450, 13, 15, false)
+rock(878, 4451, 21, 11, false)
+rock(878, 4452, 15, 16, false)
+rock(872, 4460, 48, 17, false)
+rock(872, 4461, 41, 14, false)
+rock(872, 4462, 23, 28, false)
+rock(872, 4463, 21, 32, false)
+rock(872, 4464, 20, 35, false)
+rock(872, 4465, 15, 47, false)
+rock(872, 4466, 17, 45, false)
+rock(872, 4467, 15, 43, false)
+rock(872, 4468, 23, 36, false)
+rock(816, 7134, 78, 162, true)
+rock(816, 7139, 77, 159, true)
+rock(816, 7133, 71, 145, false)
+rock(816, 7135, 73, 152, false)
+rock(816, 7136, 76, 156, false)
+rock(816, 7137, 80, 157, false)
+rock(816, 7138, 80, 153, false)
+rock(816, 7140, 76, 111, false)

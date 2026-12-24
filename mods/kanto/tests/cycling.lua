@@ -188,7 +188,7 @@ end
 enter(720)
 party[1].IsValid, party[1].level = yes, 35
 party[1].Trade = function(mon, trade)
-    assert(mon.species == 80 and trade.wanted == 80 and trade.species == 108)
+    assert((mon.species == 80 or mon.species == 55) and trade.wanted == mon.species and trade.species == 108)
     if failure then return false end
     mon.species = trade.species
     return true
@@ -204,6 +204,9 @@ assert(not state.tradedMarc)
 failure = nil
 talk("cycling-trader")
 reload()
+talk("cycling-trader")
+assert(state.tradedMarc and party[1].species == 108)
+state.tradedMarc, party[1].species = nil, 55
 talk("cycling-trader")
 assert(state.tradedMarc and party[1].species == 108)
 for _, target in ipairs({{37,14,50},{27,45,23},{42,72,51},{25,91,29},{30,121,41}}) do
@@ -246,4 +249,10 @@ for i, target in ipairs(targets) do
     assert(starts == before + 1)
 end
 assert(starts == 21)
+local heard
+Mod.Game.PlayCry = function(species) heard = species end
+enter(537)
+step(10,4)
+talk("fly-fearow")
+assert(heard == 22)
 print("Cycling Road: Cut, Fly, both gates, trade, five hidden items and 19 trainers OK")

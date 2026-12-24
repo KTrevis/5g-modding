@@ -52,7 +52,7 @@ Mod = {
         Zone = function() return zone end, FieldReady = yes, ShowMessage = yes, HoldDirections = yes,
         ShowReward = function(id, title, caption, jingle)
             if type(id) == "table" then
-                assert(id.species == state.dojoGift and caption == "Lv. 30" and jingle == 1304)
+                assert(id.species == state.dojoGift and caption == "Lv. 25" and jingle == 1304)
                 table.insert(presented, title)
             end
             return true
@@ -67,7 +67,7 @@ Mod = {
         Money = function() return money end, MoneySet = function(n) money = n return 0 end,
         PartyCount = function() return 1 end,
         GivePokemon = function(id, level)
-            assert((id == 106 or id == 107) and level == 30)
+            assert((id == 106 or id == 107) and level == 25)
             attempts = attempts + 1
             return destination
         end,
@@ -92,7 +92,8 @@ bindField(function(_, talk, update)
 end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
 local fields = require("saffron_fields")
-fields.beatSilphBoss = "boolean"
+fields.beatSilphBoss, fields.leagueChampion = "boolean", "boolean"
+for k,v in pairs(require("exploration_fields")) do fields[k] = v end
 Q.state {fields = fields}
 require("saffron")
 Q.register()
@@ -206,4 +207,16 @@ reload()
 talk(0)
 assert(bag[items.pokeDoll] == 0 and state.gotTM31 and bag[items.tm31] == 1)
 assert(table.concat(presented, ",") == "Hitmonchan,Hitmonlee")
+enter(478)
+talk(0)
+assert(not state.clubMeet)
+state.leagueChampion = true
+talk(0)
+talk(1)
+assert(state.clubMeet and state.clubSupport == 1)
+state.returnWins = 7
+for _, id in ipairs({1,"club-sabrina","club-brock","club-gentleman","club-rocker","club-beauty","club-dojo"}) do talk(id) end
+reload()
+talk(0)
+assert(state.clubSupport == 255 and state.returnWins == 7)
 print("Saffron occupation, Dojo battles, unique gift, PC, doll exchange, TM29 and reloads OK")

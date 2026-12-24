@@ -54,7 +54,7 @@ end, {
 })
 local Q = require("mods.scenario-kit.quest")
 local fields = require("cerulean_cave_fields")
-fields.leagueChampion = "boolean"
+fields.leagueChampion, fields.seviiNetwork = "boolean", "number"
 Q.state {fields = fields}
 require("cerulean_cave")
 require("field_moves")
@@ -100,6 +100,9 @@ assert(faces[1] == 3 and faces[2] == 1)
 reload()
 assert(actors.caveGuard)
 Q.data.leagueChampion = true
+reload()
+assert(actors.caveGuard)
+Q.data.seviiNetwork = 7
 reload()
 assert(not actors.caveGuard)
 

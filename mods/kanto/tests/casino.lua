@@ -150,4 +150,30 @@ full = false
 exchange()
 exchange()
 assert(bag[342] and reward == "TM15 Hyper Beam" and state.casinoCoins == 6500)
+for _, id in ipairs({"casino-fisher", "casino-clerk-off-duty", "casino-gentleman"}) do
+    local gift = guests[id].talk
+    bag[444] = nil
+    gift()
+    assert(state.casinoCoins == 6500)
+    bag[444], state.casinoCoins = true, 9990
+    gift()
+    assert(state.casinoCoins == 9990)
+    state.casinoCoins = 6500
+    gift()
+    gift()
+    assert(state.casinoCoins == (id == "casino-fisher" and 6510 or 6520))
+    state.casinoCoins = 6500
+end
+state.casinoCoins, choice = 6000, 1
+local supply = tiles[585][5*32+5]
+full=true
+supply()
+assert(not bag[228] and state.casinoCoins==6000)
+full=false
+supply()
+supply()
+assert(bag[228] and state.casinoCoins==4700)
+tiles[585][5*32+7]()
+tiles[585][5*32+7]()
+assert(bag[340] and state.casinoCoins==700)
 print("Celadon Game Corner OK")

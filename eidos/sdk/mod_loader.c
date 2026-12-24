@@ -1215,6 +1215,11 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_MAP_REGIONS:
     case LUA_DEX_REGIONS:
         return bw_service_regions(&m->regions, id, r, bytes);
+    case LUA_GIFT_EGG:
+        if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
+        r->result = bw_lua_gift_egg((u16)r->args[0]);
+        return 1;
+    case LUA_DAYCARE_EGG:
     case LUA_DAYCARE_INFO:
     case LUA_DAYCARE_DEPOSIT:
     case LUA_DAYCARE_WITHDRAW:
@@ -1223,11 +1228,13 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_SELECT_PARTY:
         r->result = bw_lua_select_party(r->args[0]);
         return 1;
+    case LUA_MOVE_LABEL:
     case LUA_ITEM_LABEL: {
+        const int move = id == LUA_MOVE_LABEL;
         extern const char *ui_game_text(int, int, u32) __attribute__((weak));
         if (!ui_game_text || !bytes || r->args[0] != LUA_TEXT_CAP ||
-            !r->args[1] || r->args[1] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
-        const char *name = ui_game_text(2, 54, r->args[1]);
+            !r->args[1] || r->args[1] > bw_limit_get(move ? BW_PORT_LIMIT_MOVE_LAST : BW_PORT_LIMIT_ITEM_LAST)) return 0;
+        const char *name = ui_game_text(2, move ? 203 : 54, r->args[1]);
         if (!name || !*name || strlen(name) >= LUA_TEXT_CAP) return 0;
         r->result = strlen(name);
         memcpy(bytes, name, r->result);
@@ -1236,6 +1243,13 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_CATALOG:
         if (!bytes || r->args[0] <= 0 || r->args[0] > 240 || r->args[0] % 6) return 0;
         r->result = bw_lua_catalog(bytes, r->args[0]/6);
+        return 1;
+    case LUA_PLAYER_SEX:
+        r->result = bw_lua_player_sex();
+        return r->result >= 0;
+    case LUA_DEX_SIGHTING:
+        if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;
+        r->result = bw_lua_dex_sighting((u16)r->args[0]);
         return 1;
     case LUA_DEX_PAGE: {
         extern int eidos_ui_dex_page(int, int) __attribute__((weak));

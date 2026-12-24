@@ -62,8 +62,20 @@ for stage, member in ipairs(members) do
             return
         end
         if not eligible() then return plateau.returnToHall() end
-        speak(member.intro)
-        if not Trainer.fight(map:npc(actor:Inspect().object), member.name, member.class, member.party, {onDefeat = plateau.defeat}) then return end
+        local party = member.party
+        if Q.data.seviiComplete and Q.data.leagueChampion then
+            speak("I've been training in the Sevii Islands. Let's see how you handle my new team!")
+            party = {}
+            for i, original in ipairs(member.party) do
+                local mon = {table.unpack(original)}
+                mon[2] = mon[2] + 10
+                mon[7] = mon[7] or 182 -- Protect
+                party[i] = mon
+            end
+        else
+            speak(member.intro)
+        end
+        if not Trainer.fight(map:npc(actor:Inspect().object), member.name, member.class, party, {onDefeat = plateau.defeat}) then return end
         if not advance() then return plateau.returnToHall() end
         if open() then speak(member.won) end
     end

@@ -36,7 +36,7 @@ local function spawn(spec)
     return actor
 end
 local function member(species)
-    local mon = {species = species, level = 14, personality = species + 100, IsValid = yes}
+    local mon = {species = species, item = 0, level = 14, personality = species + 100, IsValid = yes}
     function mon:Name() return "Test" end
     function mon:Trade(offer)
         assert(self.species == offer.wanted and offer.wanted == 32)
@@ -163,6 +163,12 @@ for _, g in ipairs(gates) do
         assert(not state.gaveSaffronDrink)
     end
 end
+enter(710)
+state.teaFlask = true
+talk("saffron-gate-710")
+assert(not state.teaFlask and state.gaveSaffronDrink and not barriers["7:4"])
+reload()
+assert(state.gaveSaffronDrink)
 for n = 30, 32 do
     emit("game.new")
     enter(471)
@@ -180,6 +186,16 @@ for n = 30, 32 do
         talk("saffron-gate-" .. zone)
     end
     for i = n, 32 do assert(bag[i] == (i == n and 1 or 2)) end
+end
+-- The native desk attendants share the same unlock. No outdoor barrier
+-- may be written into an indoor map, even during a drink handover.
+emit("game.new")
+bag[30], bag[31], bag[32] = 1, 0, 0
+for _, office in ipairs({795, 796}) do
+    enter(office)
+    assert(interact({zone = office, object_id = 0}))
+    finish()
+    assert(state.gaveSaffronDrink and bag[30] == 0 and not next(barriers))
 end
 emit("game.new")
 party = {member(25)}
@@ -221,7 +237,7 @@ failure = nil
 talk("route5-trade")
 reload()
 talk("route5-trade")
-assert(trades == 1 and party[1].species == 29 and state.tradedSpot)
+assert(trades == 1 and party[1].species == 29 and party[1].item == 86 and state.tradedSpot)
 enter(701)
 for _, target in ipairs({{14,5,23},{16,48,61}}) do
     local x,z,id = table.unpack(target)

@@ -85,7 +85,7 @@ local function known(move, site, value)
     return e.known
 end
 for site = 0, 2 do
-    for move, badge in pairs({[15]=1, [19]=2, [57]=4, [70]=3, [148]=0}) do
+    for move, badge in pairs({[15]=1, [19]=2, [57]=4, [70]=3, [148]=0, [249]=5}) do
         local item = ({[15]=items.hm01,[19]=items.hm02,[57]=items.hm03,[70]=items.hm04})[move]
         assert(known(move, site, 1) == 0)
         flags[badge] = 1

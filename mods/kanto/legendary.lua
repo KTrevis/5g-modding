@@ -19,7 +19,11 @@ return function(spec)
             -- Black's roaming trio and stationary legendary themes. The battle
             -- owns the track and restores the map music on return.
             local music = spec.species == 150 and 1144 or 1143
-            if Q.wildBattle(spec.species, spec.level, nil, music) ~= G.OUTCOME_CAUGHT then return end
+            local outcome = Q.wildBattle(spec.species, spec.level, nil, music)
+            if outcome ~= G.OUTCOME_CAUGHT then
+                if spec.onMiss then spec.onMiss(actor, outcome) end
+                return
+            end
             Q.data[spec.flag] = true
             actor:Despawn()
         end,

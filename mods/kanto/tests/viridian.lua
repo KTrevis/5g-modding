@@ -6,7 +6,7 @@ local choices, missingBadge, lessons = {}, 0, 0
 local bag = {count = 0}
 local rewards = 0
 function bag:Add(id)
-    assert(id == 17)
+    assert(id == 17 or id == 412)
     if self.full then return false end
     self.count = self.count + 1
     return true
@@ -56,6 +56,10 @@ Mod = {
             end
         end,
         ShowReward = function(id, title, caption, jingle)
+            if id == 412 then
+                assert(title == "TM85" and caption == "Dream Eater" and bag.count == 3)
+                return true
+            end
             assert(id == 17 and title == "Potion" and caption == "Medicine")
             assert(jingle == (zone == 429 and 1302 or nil))
             assert(bag.count == rewards + 1)
@@ -83,7 +87,7 @@ end, {
     playerIdle = function() return true end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = {viridianTreeCut = "boolean", viridianPotion = "boolean",
+Q.state {fields = {gotDreamEater = "boolean", viridianTreeCut = "boolean", viridianPotion = "boolean",
     route1Potion = "boolean", chenParcel = "string", blue = "string", starter = "string"}}
 for _, id in ipairs({"starter", "blue"}) do
     Q.define {id = id, title = id, start = {zone = 433, scene = function() end},
@@ -149,6 +153,7 @@ for n = 0, 7 do
     missingBadge = n
     enter(434)
     assert(walls[56] == (n < 7))
+    assert(speak("viridian-elder"):find(n < 7 and "always closed" or "has returned"))
     local count = #messages
     position = {x = 56, z = 169}
     emit("player.step", {zone = zone, x = 56, z = 170})
@@ -173,7 +178,10 @@ for x = 42, 45 do assert(walls[x] == false) end
 assert(not actors.sleepy and actors.coffee)
 assert(approach(43) == 166 and approach(44) == 166)
 assert(speak("granddaughter"):find("Pewter City"))
+Q.data.beatBrock = true
 assert(speak("coffee", 1):find("Time is money"))
+assert(messages[#messages - 1]:find("Boulder Badge"))
+Q.data.beatBrock = nil
 assert(speak("coffee", 0):find("weaken"))
 assert(lessons == 1 and messages[#messages-1]:find("my own Poké Balls"))
 assert(speak("coffee", 0):find("weaken") and lessons == 2)
@@ -205,6 +213,19 @@ bag.full = false
 assert(speak("viridianPotion"):find("Potion") and not actors.viridianPotion)
 reload()
 assert(not actors.viridianTree and not actors.viridianPotion and bag.count == 2 and rewards == 2)
+assert(speak("viridian-boy"):find("Poké Balls"))
+assert(speak("viridian-bugs", 1):find("Poison Sting"))
+assert(speak("viridian-bugs", 0):find("OK then"))
+bag.full = true
+assert(speak("viridian-dreamer"):find("too much") and not Q.data.gotDreamEater)
+bag.full = false
+assert(speak("viridian-dreamer"):find("Dream Eater") and Q.data.gotDreamEater)
+reload()
+assert(speak("viridian-dreamer"):find("Snore") and bag.count == 3)
+Mod.Game.PlayCry = function(species) assert(species == 21) end
+enter(435)
+assert(speak("viridian-speary"):find("Tetweet"))
+assert(talk({zone = zone, x = 7, z = 3}) and finish():find("Speary"))
 enter(436)
 assert(talk({zone = zone, x = 5, z = 7}) and finish(0):find("trainers"))
 assert(talk({zone = zone, x = 5, z = 7}) and finish(1):find("my notes"))

@@ -1,3 +1,4 @@
+local placeNearby = require("sevii_nearby")
 local placement = require("mods.actors.placement")
 local Q = require("mods.scenario-kit.quest")
 local fx = require("scene_fx")
@@ -13,7 +14,7 @@ function actors.place(spec)
         assert(not fixed[spec.sprite], "Scenery cannot roam: " .. spec.id)
         require("ambient")(spec)
     end
-    return placement.place(spec, fixed[spec.sprite])
+    return placeNearby(spec, fixed[spec.sprite])
 end
 
 -- Walk beyond the camera before releasing the model. Stairs and warp pads

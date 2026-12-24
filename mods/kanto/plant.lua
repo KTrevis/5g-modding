@@ -96,10 +96,10 @@ end
 encounter("plantBall1", 14, 42, 100, 40)
 encounter("plantBall2", 10, 36, 100, 40)
 encounter("plantBall3", 23, 31, 100, 40)
-encounter("plantBall4", 34, 41, 101, 43)
+encounter("plantBall4", 34, 41, 101, 34)
 encounter("plantBall5", 48, 34, 100, 40)
 encounter("plantBall6", 53, 32, 100, 40)
-encounter("plantBall7", 44, 21, 101, 43)
+encounter("plantBall7", 44, 21, 101, 34)
 encounter("plantBall8", 32, 20, 100, 40)
 
 -- A stepped white core inside an amber glow. The changing kinks are

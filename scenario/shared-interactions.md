@@ -1,6 +1,6 @@
 # Shared interactions between maps
 
-[Back to the course](walkthrough.md) · [Inventory by map](#inventory-by-map) · [Trade](#exchanges-with-npcs) · [Assistants](#professors-assistants) · [Centres and PCs](#centres-and-pcs) · [Procurement](#purchases-and-sales)
+[Back to the course](walkthrough.md) · [Sevii and return matches](sevii.md) · [Inventory by map](#inventory-by-map) · [Trade](#exchanges-with-npcs) · [Assistants](#professors-assistants) · [Centres and PCs](#centres-and-pcs) · [Procurement](#purchases-and-sales)
 
 The same window can change text depending on the progress. Conversely, a tile without NPC can open a dialog. The identifiers below allow you to find English variants. All coordinates are Red and Blue maps.
 

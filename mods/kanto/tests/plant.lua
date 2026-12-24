@@ -73,7 +73,7 @@ Mod = {
             assert(not focused and overlay == "")
             if species == 145 then assert(music == 1143)
             else assert(actors.plantReveal.sprite == 4097+species and music == nil) end
-            assert(({[100]=40, [101]=43, [145]=50})[species] == level)
+            assert(({[100]=40, [101]=34, [145]=50})[species] == level)
             if result == nil then return false end
             starts, battle = starts + 1, species
             return true

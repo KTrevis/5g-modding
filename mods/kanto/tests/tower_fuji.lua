@@ -215,3 +215,45 @@ assert(bag:Count(items.pokeFlute) == 1 and rewards[items.pokeFlute] == 1)
 enter(508)
 assert(not next(actors))
 print("Lavender, three guards, exits, rescue, flute, retries and reload OK")
+
+-- Exercise both sides of the rescue flag, including the native rename rejection.
+enter(500)
+talk("lavender-caretaker")
+assert(messages[#messages]:find("rest"))
+state.rescuedFuji = nil
+talk("lavender-caretaker")
+assert(messages[#messages]:find("Team Rocket"))
+local cried
+Mod.Game.PlayCry = function(species) cried = species end
+talk("lavender-cubone")
+assert(cried == 104)
+enter(499)
+local mon = {isEgg=0, name="Pika", owned=false}
+function mon:Name() return self.name end
+function mon:Rename(text)
+    if not self.owned then return false end
+    self.name = text
+    return true
+end
+local selected, input = mon, "Sparky"
+Q.choosePokemon = function(_, label)
+    if selected and label(selected) then return selected end
+    return nil, "empty"
+end
+Q.textInput = function(_, limit) assert(limit == 10) return input end
+answer=0
+talk("lavender-name-rater")
+assert(mon.name == "Pika")
+answer=1
+talk("lavender-name-rater")
+assert(mon.name == "Pika" and messages[#messages]:find("original Trainer"))
+mon.owned, mon.isEgg = true, 1
+talk("lavender-name-rater")
+assert(mon.name == "Pika")
+mon.isEgg, input = 0, nil
+talk("lavender-name-rater")
+assert(mon.name == "Pika")
+input = "Sparky"
+talk("lavender-name-rater")
+assert(mon.name == input and messages[#messages]:find(input))
+print("Cubone and Name Rater: refusal, cancellation, egg, foreign and owned partner OK")

@@ -222,4 +222,7 @@ for floor = 2, 11 do
         if id:match("^silphStaff") then talk(id) end
     end
 end
+enter(489)
+talk("silphMedic")
+assert(heals == 2 and healSounds == 2)
 print("Silph: 30 duels, 20 checkpoints, key, items, TM36, healing, liberation and reload OK")

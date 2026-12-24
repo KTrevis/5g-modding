@@ -2576,6 +2576,29 @@ fn walk_plane(terrain: Terrain, row: usize) -> [u8; 4] {
     (u32::from(normal) << 2 | u32::from(dist) << 16).to_le_bytes()
 }
 
+fn snap_rock_vertices(faces: &mut [Face]) {
+    for (points, _) in faces {
+        for coord in points.iter_mut().flatten() {
+            *coord = (*coord * 16.).round() / 16.;
+        }
+    }
+}
+
+// Adjacent Icefall floors must fit during a warp. Keep small caves
+// byte-identical. Only the walls and crystals share the ICE material.
+fn compact_ice(mesh: &mut Mesh) {
+    let bytes = mesh
+        .0
+        .iter()
+        .map(|(id, faces)| encode_faces(faces, true, id).len())
+        .sum::<usize>();
+    if bytes > 96 * 1024 {
+        if let Some(faces) = mesh.0.get_mut(btx::ICE) {
+            snap_rock_vertices(faces);
+        }
+    }
+}
+
 pub fn block(
     b: &Bridge,
     rows: &[Row],
@@ -3120,13 +3143,12 @@ pub fn block(
     if rows.iter().flatten().any(|c| c.terrain() == CavePlateau) {
         for material in [ROCK, ROCK_FACE] {
             if let Some(faces) = mesh.0.get_mut(material) {
-                for (points, _) in faces {
-                    for coord in points.iter_mut().flatten() {
-                        *coord = (*coord * 16.).round() / 16.;
-                    }
-                }
+                snap_rock_vertices(faces);
             }
         }
+    }
+    if compact && plan.ice_cave {
+        compact_ice(&mut mesh);
     }
     let mut lists = vec![vec![0; 4]; model.shapes.len()];
     let mut free = Vec::new();
@@ -3893,6 +3915,26 @@ fn fence_cap_meets_the_crossbar_below_the_pickets() {
     assert!(cap.iter().all(|p| p[1] == rail_y));
     assert!(cap[3][2] < posts[0][2] && posts[0][2] < cap[0][2]);
     assert_eq!((uv[0][0], uv[3][0]), (27., 29.));
+}
+
+#[test]
+fn compact_ice_keeps_frost_and_snaps_only_dense_crystals() {
+    let mut mesh = Mesh::default();
+    mesh.crystals(1, 1);
+    let sample = mesh.0[btx::ICE].clone();
+    compact_ice(&mut mesh);
+    assert_eq!(mesh.0[btx::ICE], sample);
+    mesh.0.insert(btx::FROST.into(), sample.clone());
+    for x in 2..12 {
+        for z in 2..12 {
+            mesh.crystals(x, z);
+        }
+    }
+    let bytes = |m: &Mesh| encode_faces(&m.0[btx::ICE], true, btx::ICE).len();
+    let before = bytes(&mesh);
+    compact_ice(&mut mesh);
+    assert!(bytes(&mesh) < before);
+    assert_eq!(mesh.0[btx::FROST], sample);
 }
 
 #[test]

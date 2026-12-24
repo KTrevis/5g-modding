@@ -104,11 +104,11 @@ local function partner(x, species, name)
             if not state.beatKarateMaster then Q.say("Ask the master first.") return end
             if state.dojoGift then Q.say("The other Pokémon will stay with the master.") return end
             if Q.ask("Choose " .. name .. " as your partner?") ~= 1 then return end
-            local destination = G.GivePokemon(species, 30)
+            local destination = G.GivePokemon(species, 25)
             if not destination then Q.say("Make room in your party or your PC and try again.") return end
             state.dojoGift = species
             actor:Despawn()
-            partnerReward(species, name, 30)
+            partnerReward(species, name, 25)
             Q.say(name .. (destination == "box" and " was sent to your PC!" or " joined your team!"))
         end}
 end
@@ -176,11 +176,51 @@ end)
 local post = Q.map(479)
 actors.onTalk(post:npc(0), function() Q.say("A letter came from the Pokémon League. You can read it on the table.") end)
 resident(479, "saffron-pidgey", 5, 7, 4112, "Pidgey: Coo!")
-resident(479, "saffron-mail", 6, 5, 14, "My Pidgey delivers messages. It's earned a good rest.")
+resident(479, "saffron-mail", 6, 5, 14, "My Pidgey delivers messages. Copycat sent a request for a Poké Doll!")
 post:onInteract(8, 6, function() Q.say("Trainers! Collect all eight Gym Badges to enter the Pokémon League at Indigo Plateau.") end)
 local club = Q.map(478)
-actors.onTalk(club:npc(0), function() Q.say("The Dojo trains Fighting types. Psychic Pokémon have an advantage there.") end)
-actors.onTalk(club:npc(1), function() Q.say("At the Gym, the floor panels send you from room to room.") end)
+-- The Trainers Club follows Kanto's League result, including after a reload.
+local fanIndex = 0
+local function fan(before, after)
+    local index = fanIndex
+    fanIndex = fanIndex + 1
+    local bit = 1 << index
+    return function()
+        if not state.leagueChampion then return Q.say(before) end
+        if not state.clubMeet then
+            state.clubMeet = true
+            Q.say("Everyone, look! The new Champion has come to our club!")
+        end
+        if (state.clubSupport or 0) & bit ~= 0 then return Q.say(after) end
+        local wins = state.returnWins or 0
+        if wins < index then
+            Q.say(before)
+            return Q.say("I follow the return matches. Win " .. (index-wins) .. " more and I'll join your cheering section!")
+        end
+        state.clubSupport = (state.clubSupport or 0) | bit
+        Q.say(after)
+        Q.say("You have a new supporter!")
+    end
+end
+actors.onTalk(club:npc(0), fan("The Dojo trains Fighting types. Psychic Pokémon have an advantage there.",
+    "Did you see the Champion's battles? I've started training at the Dojo again!"))
+actors.onTalk(club:npc(1), fan("At the Gym, the floor panels send you from room to room.",
+    "I watched you battle all the way to the top. I'm your number one fan!"))
+local function member(id, sprite, x, z, before, after)
+    actors.place {zone=478, id="club-" .. id, sprite=sprite, x=x, z=z, dir=1, talk=fan(before, after)}
+end
+member("sabrina", 14, 5, 4, "I want to be just like Sabrina. Do you think I could be a Gym Leader?",
+    "You're the Champion! Could you show me how to train like you?")
+member("brock", 11, 3, 5, "Brock's my hero. He never loses his cool!",
+    "Champion! Could you autograph my shorts?")
+member("gentleman", 44, 10, 4, "Keep winning and soon everyone here will know your name.",
+    "I had the pleasure of watching your last match. A magnificent performance!")
+member("rocker", 18, 12, 6, "I love the way Lt. Surge talks. You can hear him across the Gym!",
+    "I knew you'd win! I kept telling everyone here.")
+member("beauty", 21, 11, 8, "Some Trainers look their best in the middle of a battle.",
+    "I was cheering so loudly when you won that I lost my voice!")
+member("dojo", 46, 5, 8, "My master trains in the Dojo every day. No one works harder.",
+    "Congratulations, Champion! I'm still rooting for my master at the Dojo.")
 local house = Q.map(480)
 actors.onTalk(house:npc(0), function()
     Q.say(occupied() and "I hope everyone at Silph Co. is safe." or "My husband is home from Silph Co. at last!")
