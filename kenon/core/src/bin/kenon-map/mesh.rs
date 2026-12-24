@@ -2669,6 +2669,34 @@ fn walk_plane(terrain: Terrain, row: usize) -> [u8; 4] {
     (u32::from(normal) << 2 | u32::from(dist) << 16).to_le_bytes()
 }
 
+// Preserve the native colour and UV on each retained triangle.
+fn filter_room_shape(
+    walls: &mut Vec<u8>,
+    triangles: &[nsbmd::Triangle],
+    remove: impl Fn(&nsbmd::Triangle) -> bool,
+) {
+    walls.clear();
+    walls.extend([0x40, 0, 0, 0, 0, 0, 0, 0]);
+    for tri in triangles {
+        if remove(tri) {
+            continue;
+        }
+        for v in tri {
+            walls.extend([0x20, 0x22, 0x23, 0]); // COLOR, TEXCOORD, VTX_16
+            let [r, g, b] = v.color.map(|c| (c * 31.).round() as u32);
+            walls.extend((r | g << 5 | b << 10).to_le_bytes());
+            for t in v.uv {
+                walls.extend(((t * 16.) as i16).to_le_bytes());
+            }
+            for c in v.pos {
+                walls.extend(((c * 4096.) as i16).to_le_bytes());
+            }
+            walls.extend([0; 2]);
+        }
+    }
+    walls.extend([0x41, 0, 0, 0]);
+}
+
 pub fn block(
     b: &Bridge,
     rows: &[Row],
@@ -2681,7 +2709,15 @@ pub fn block(
     if plan.hgss_interior() {
         // HGSS clears to black. Black's wider camera exposes the sky outside
         // the shell, so extend the opaque path with a black quad underneath.
-        let source: &[u8] = if plan.celadon_gym() {
+        let source: &[u8] = if let Some(land) = plan.league_land() {
+            match land {
+                291 => include_bytes!("../../../../../scenario/models/hgss/league/291.nsbmd"),
+                292 => include_bytes!("../../../../../scenario/models/hgss/league/292.nsbmd"),
+                293 => include_bytes!("../../../../../scenario/models/hgss/league/293.nsbmd"),
+                294 => include_bytes!("../../../../../scenario/models/hgss/league/294.nsbmd"),
+                _ => return Err("Unknown League land".into()),
+            }
+        } else if plan.celadon_gym() {
             if index == 0 {
                 include_bytes!("../../../../../scenario/models/hgss/celadon/316.nsbmd")
             } else {
@@ -2698,11 +2734,28 @@ pub fn block(
         };
         let room = plan.room.as_ref().unwrap();
         let model = nsbmd::parse(source).ok_or("Invalid HGSS interior model")?;
-        let path = model.draws.iter()
+        let path = model
+            .draws
+            .iter()
             .find(|d| model.materials[d.material].texture.as_deref() == Some(room.floor.as_str()))
             .ok_or("Missing HGSS interior floor")?;
         let mut backdrop = Mesh::default();
-        backdrop.room_backdrop(room.bounds, 0);
+        if plan.league_land().is_some() {
+            backdrop.floor(BACKDROP, -12., -12., -4., 48., 48.);
+            // Seal the horizon behind the ribs and spires for low battle angles.
+            let corners = [[-3., 25.], [-3., -2.], [16., -2.], [16., 25.]];
+            for edge in corners.windows(2) {
+                let [[x, z], [u, v]] = [edge[0], edge[1]];
+                backdrop.quad(
+                    BACKDROP,
+                    [[x, -4., z], [u, -4., v], [u, 12., v], [x, 12., z]],
+                    16.,
+                    16.,
+                );
+            }
+        } else {
+            backdrop.room_backdrop(room.bounds, 0);
+        }
         let mut commands = encode_faces(&backdrop.0[BACKDROP], false, BACKDROP);
         commands[1] = 0x20; // GX COLOR instead of NORMAL
         commands[8..12].copy_from_slice(&0u32.to_le_bytes());
@@ -2732,39 +2785,105 @@ pub fn block(
             // Black's lower camera looks through the lintel and suspended cables.
             // Keep the doorway posts, walls and cable anchors in land 314.
             lists[5] = vec![0; 4];
-            let walls = &mut lists[1];
-            walls.clear();
-            walls.extend([0x40, 0, 0, 0, 0, 0, 0, 0]); // BEGIN triangles
-            for tri in &model.shapes[1] {
-                if tri.iter().all(|v| v.pos[2] * 4. + 16. > 27. && v.pos[1] * 4. > 3.) {
+            filter_room_shape(&mut lists[1], &model.shapes[1], |tri| {
+                tri.iter()
+                    .all(|v| v.pos[2] * 4. + 16. > 27. && v.pos[1] * 4. > 3.)
+            });
+        }
+        let mut aliases = Vec::new();
+        if let Some(land) = plan.league_land() {
+            // The side vault and the two gate frames share the mon3 mesh.
+            let (wall, gate, material) = match land {
+                291 => ("gof_kabe1", "gof_mon3", "km_lg_ice"),
+                292 => ("gof_kabe1", "gof_mon3", "km_dojo"),
+                293 => ("gof_3_kabe2", "gof_3_mon3", "km_fossil"),
+                294 => ("gof_4_kabe1", "gof_4_mon3", "km_ghost"),
+                _ => unreachable!(),
+            };
+            let mut sides = Mesh::default();
+            sides.league_sides(land, material);
+            aliases.push((wall, material));
+            let white = |faces: &[Face]| {
+                let mut bytes = encode_faces(faces, false, "");
+                bytes[1] = 0x20;
+                bytes[8..12].copy_from_slice(&0x7fffu32.to_le_bytes());
+                bytes
+            };
+            for draw in &model.draws {
+                let Some(tex) = model.materials[draw.material].texture.as_deref() else {
                     continue;
-                }
-                for v in tri {
-                    walls.extend([0x20, 0x22, 0x23, 0]); // COLOR, TEXCOORD, VTX_16
-                    let [r, g, b] = v.color.map(|c| (c * 31.).round() as u32);
-                    walls.extend((r | g << 5 | b << 10).to_le_bytes());
-                    for t in v.uv {
-                        walls.extend(((t * 16.) as i16).to_le_bytes());
+                };
+                let list = &mut lists[draw.shape];
+                // HGSS stores spare geometry outside the room. It becomes
+                // visible on a wide screen once the vaults are removed.
+                if tex.contains("_yobi") {
+                    *list = vec![0; 4];
+                } else if land == 292 && tex == "gof_mon2" {
+                    // Only the centre bar fits between the corridor walls.
+                    filter_room_shape(list, &model.shapes[draw.shape], |tri| {
+                        tri.iter().any(|v| (v.pos[0] * 4. + 9.5).abs() > 1.5)
+                    });
+                } else if tex == gate {
+                    filter_room_shape(list, &model.shapes[draw.shape], |tri| {
+                        tri.iter().all(|v| {
+                            let z = v.pos[2] * 4. + 16.;
+                            (5.0..19.5).contains(&z) || (land == 292 && z >= 19.5)
+                                || (v.pos[0] * 4. + 9.5).abs() > 5.
+                        })
+                    });
+                } else if tex == wall {
+                    *list = white(&sides.0[material]);
+                } else if land == 292 {
+                    match tex {
+                        "gof_2_ki1" | "gof_2_ki4" | "gof_2_ha" | "gof_2_ne1"
+                        | "gof_2_yuka3" | "gof_2_miti1" | "gof_2_miti2" | "gof_2_yuka1"
+                        | "gof_2_yuka2" => *list = vec![0; 4],
+                        "gof_2_f01" => {
+                            let mut mat = Mesh::default();
+                            for x in 1..12 {
+                                for z in 8..16 {
+                                    mat.floor_patch(
+                                        "hg_i_mft",
+                                        [x as f32, z as f32, 1., 1.],
+                                        0.07,
+                                        [0., 0., 16., 16.],
+                                    );
+                                }
+                            }
+                            *list = white(&mat.0["hg_i_mft"]);
+                            aliases.push((tex, "hg_i_mft"));
+                        }
+                        _ => {}
                     }
-                    for c in v.pos {
-                        walls.extend(((c * 4096.) as i16).to_le_bytes());
-                    }
-                    walls.extend([0; 2]);
                 }
             }
-            walls.extend([0x41, 0, 0, 0]);
+            if land == 294 {
+                aliases.push(("gof_mark", "gof_mark4"));
+            }
         }
         lists[path.shape].extend(commands);
-        let mut body = nsbmd::replace_map_lists(source, &lists)
-            .ok_or("Cannot add HGSS interior backdrop")?;
+        let mut body =
+            nsbmd::replace_map_lists(source, &lists).ok_or("Cannot add HGSS interior backdrop")?;
+        if !aliases.is_empty() {
+            for range in nsbmd::binding_ranges(&body).ok_or("Missing League bindings")? {
+                btx::rebind(&mut body[range], |name| {
+                    let key = name.strip_suffix("_pl").unwrap_or(name);
+                    let alias = aliases.iter().find(|(old, _)| *old == key);
+                    Ok(alias
+                        .map_or_else(|| name.to_string(), |(_, new)| name.replacen(key, new, 1)))
+                })?;
+            }
+        }
         if plan.name_rater() {
             // Keep the material bindings in sync with Black's palette names.
             let [_, palettes] = nsbmd::binding_ranges(&body).ok_or("Missing house palettes")?;
-            btx::rebind(&mut body[palettes], |name| Ok(match name {
-                "bike_02" => "name_yuka_pl".into(),
-                "bike_02_2" | "book02" => format!("{name}_pl"),
-                other => other.to_string(),
-            }))?;
+            btx::rebind(&mut body[palettes], |name| {
+                Ok(match name {
+                    "bike_02" => "name_yuka_pl".into(),
+                    "bike_02_2" | "book02" => format!("{name}_pl"),
+                    other => other.to_string(),
+                })
+            })?;
         }
         return wrap_block(&body, plan, rows, blocked, [first, start], index);
     }

@@ -3,25 +3,25 @@
   "music": 2145,
   "chunks": [1545],
   "name": "Elite Four - Lorelei",
-  "spawn": [8, 12],
+  "spawn": [6, 19],
   "warps": [
-    {"at": [8, 13], "kind": "exit", "to": [755, 1], "width": 1},
-    {"at": [8, 3], "kind": "door", "to": [757, 0], "width": 1}
+    {"at": [6, 20], "kind": "exit", "to": [755, 1], "width": 1},
+    {"at": [6, 3], "kind": "door", "to": [757, 0], "width": 1}
   ],
-  "props": [
-    {"model": 40985, "at": [8.5, 2.7], "bounds": [8, 3, 1, 1], "static_pose": true}
-  ],
+  "props": [],
   "actor_sheets": {"113": "elite-four-lorelei.png"},
   "replace_sprites": [113],
   "room": {
-    "bounds": [2, 3, 13, 11],
-    "wall": "km244_030",
-    "floor": "km_lg_ice",
-    "cutouts": [[2, 12, 5, 2], [10, 12, 5, 2]],
-    "partitions": {"bounds": [[4, 4, 1, 1], [4, 7, 1, 1], [4, 10, 1, 1], [12, 4, 1, 1], [12, 7, 1, 1], [12, 10, 1, 1]], "pillars": true, "side": "km_lg_ice", "trim": "km_lg_ice", "cap": "km_lg_ice"},
-    "floor_regions": [{"bounds": [8, 3, 1, 2], "texture": "km_lg_ice"}, {"bounds": [8, 10, 1, 4], "texture": "km_lg_ice"}],
-    "rug": [6, 5, 5, 5],
-    "full_carpet": true,
-    "carpet": "km_lg_ice"
+    "league_land": 291,
+    "invisible_walls": [[6, 3]],
+    "bounds": [2, 3, 9, 18],
+    "wall": "gof_kabe1",
+    "floor": "gof_f01",
+    "cutouts": [
+      [2, 3, 4, 2], [7, 3, 4, 2],
+      [2, 6, 3, 2], [8, 6, 3, 2],
+      [2, 13, 3, 8], [8, 13, 3, 8],
+      [5, 20, 1, 1], [7, 20, 1, 1]
+    ]
   }
 }

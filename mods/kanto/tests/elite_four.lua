@@ -14,7 +14,7 @@ local function emit(event, data)
 end
 local function yes() return true end
 local function spawn(spec)
-    assert(spec.zone == zone and spec.x == 8 and spec.z == 7)
+    assert(spec.zone == zone and spec.x == 6 and spec.z == (zone == 757 and 11 or 10))
     local actor = {object = 32768, x = spec.x, z = spec.z, dir = spec.dir}
     function actor:Face(dir) self.dir = dir return true end
     function actor:Inspect() return self end
@@ -42,7 +42,7 @@ Mod = {
             end
         end,
         ShowMessage = function(line)
-            if pos.x == 7 and line:match("^(%w+):") then assert(actors["league-" .. line:match("^(%w+):")].dir == 2) end
+            if pos.x == 5 and line:match("^(%w+):") then assert(actors["league-" .. line:match("^(%w+):")].dir == 2) end
             return true
         end,
         PartyCount = function() return 1 end,
@@ -88,7 +88,7 @@ local function enter(x,z)
     emit("route.change", {zone = zone})
     assert(entries[zone]() ~= false)
     finish()
-    assert(blocked[zone == 759 and 815 or 813])
+    assert(blocked[620])
 end
 local function reload()
     emit("save.begin")
@@ -98,7 +98,7 @@ local function reload()
     assert(state.leagueChampion)
 end
 local function talk(name)
-    pos = {x=7,z=7}
+    pos = {x=5,z=zone == 757 and 11 or 10}
     assert(interact({zone=zone,object_id=32768}))
     finish()
     assert(actors["league-" .. name].dir == 1)
@@ -107,31 +107,31 @@ state.leagueChampion = true
 for stage,name in ipairs({"Lorelei","Bruno","Agatha","Lance"}) do
     zone = 755 + stage
     state.leagueStage = stage - 1
-    enter(8,stage == 4 and 14 or 12)
+    enter(6,19)
     assert(warp == 755 and state.leagueStage == 0)
     for _,result in ipairs({1,4,0}) do
         state.seviiComplete = result == 0
         outcome, state.leagueStage = result, stage
         local count, healed = starts, heals
-        enter(8,stage == 4 and 14 or 12)
-        assert(pos.x == 8 and pos.z == (stage == 4 and 8 or 10))
+        enter(6,19)
+        assert(pos.x == 6 and pos.z == (stage == 4 and 11 or stage == 2 and 14 or 13))
         if stage < 4 then
-            assert(blocked[804] and starts == count)
-            emit("player.step",{zone=zone,x=8,z=11})
-            pos = {x=8,z=12}
-            emit("player.step",{zone=zone,x=8,z=12})
+            assert(blocked[604] and starts == count)
+            emit("player.step",{zone=zone,x=6,z=18})
+            pos = {x=6,z=19}
+            emit("player.step",{zone=zone,x=6,z=19})
             finish()
-            assert(pos.z == 11)
+            assert(pos.z == 18)
             reload()
-            assert(pos.z == 11 and state.leagueStage == stage and blocked[804])
+            assert(pos.z == 18 and state.leagueStage == stage and blocked[604])
             talk(name)
         end
         assert(starts == count + 1 and state.leagueChampion)
         if result == 0 then
-            assert(not warp and not blocked[804] and state.leagueStage == stage + 1)
+            assert(not warp and not blocked[604] and state.leagueStage == stage + 1)
             reload()
             talk(name)
-            assert(not blocked[804] and starts == count + 1)
+            assert(not blocked[604] and starts == count + 1)
         else
             assert(warp == 755 and state.leagueStage == 0 and heals == healed + 1)
         end
@@ -147,11 +147,11 @@ G.Warp = function(...)
     if attempts == 1 then return false end
     return warpHome(...)
 end
-enter(8, 12)
+enter(6, 19)
 talk("Lorelei")
 assert(warp == 755 and attempts == 2 and state.leagueStage == 0)
 state.leagueStage = 1
-enter(8, 12)
+enter(6, 19)
 G.Warp = function() return false end
 talk("Lorelei")
 assert(not warp and state.leagueStage == 0)
@@ -163,21 +163,21 @@ assert(warp == 755 and starts == count)
 -- The victory remains valid while the north gate is jammed.
 for _, persistent in ipairs({false, true}) do
     state.leagueStage, outcome, attempts = 1, 0, 0
-    enter(8, 12)
+    enter(6, 19)
     G.SetTileBlocked = function(...)
         attempts = attempts + 1
         if persistent or attempts == 1 then return false end
         return setGate(...)
     end
     talk("Lorelei")
-    assert(state.leagueStage == 2 and blocked[804] == persistent and blocked[813])
+    assert(state.leagueStage == 2 and blocked[604] == persistent and blocked[620])
     G.SetTileBlocked = setGate
     if persistent then
-        pos = {x=8, z=5}
-        assert(interact {zone=zone, x=8, z=4})
+        pos = {x=6, z=5}
+        assert(interact {zone=zone, x=6, z=4})
         finish()
     end
     count = count + 1
-    assert(not blocked[804] and starts == count)
+    assert(not blocked[604] and starts == count)
 end
 print("Conseil OK")

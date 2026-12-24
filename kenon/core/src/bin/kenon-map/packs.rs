@@ -45,6 +45,9 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
     if group.iter().any(|p| p.celadon_gym()) {
         add_sheet(include_bytes!("../../../../../scenario/models/hgss/celadon/52.nsbtx"))?;
     }
+    if group.iter().any(|p| p.league_land().is_some()) {
+        pack.league_bank(&set(include_bytes!("../../../../../scenario/models/hgss/league/41.nsbtx"))?)?;
+    }
     if group.iter().any(|p| p.silph_lobby()) {
         // Bank 39 also contains unrelated rooms. Bind only the lobby materials.
         let bank = set(include_bytes!("../../../../../scenario/models/hgss/silph/39.nsbtx"))?;
@@ -296,7 +299,7 @@ pub fn hgss(code: u16) -> Option<&'static [u8]> {
             39, 40, 45, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67,
             68, 69, 70, 71, 74, 75, 78, 79, 80, 85, 86, 88, 89, 90, 91, 92,
             93, 94, 95, 99, 101, 102, 103, 104, 107, 129, 130, 134, 136, 137, 139, 143, 150, 159,
-            160, 177, 202, 204, 211, 212,
+            160, 177, 202, 204, 211, 212, 218,
         );
     }
     // Field numbers + 1000 identify scaled variants.
@@ -586,6 +589,9 @@ impl Buildings {
             let alias = aliases.get(name).map_or(name, String::as_str);
             if let Some(i) = src.palettes.iter().position(|p| p.name == name) {
                 self.textures.palette(&src, i, alias)?;
+                if index == 0xd000 + 218 && name == "gof_3_doramu_pl" {
+                    self.textures.crimson(alias);
+                }
             }
             Ok(alias.to_string())
         })?;
@@ -708,7 +714,7 @@ pub fn prepare(
                 // Museum exhibits, gyms and mansion statues.
                 444..=446 | 476..=477 | 735..=738 => 130,
                 // Silph, Cerulean and the original Link Room bank.
-                464..=465 | 481..=491 | 494 | 723..=724 | 797..=803
+                756..=759 | 464..=465 | 481..=491 | 494 | 723..=724 | 797..=803
                 | 830 | 834 | 839 | 847 | 854 | 859 | 865 => 138,
                 _ => 94,
             }

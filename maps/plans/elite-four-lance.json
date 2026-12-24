@@ -3,40 +3,27 @@
   "music": 2145,
   "chunks": [1548],
   "name": "Elite Four - Lance",
-  "spawn": [8, 14],
+  "spawn": [6, 19],
   "warps": [
-    {"at": [8, 15], "kind": "exit", "to": [758, 1], "width": 1},
-    {"at": [8, 3], "kind": "door", "to": [760, 0], "width": 1}
+    {"at": [6, 20], "kind": "exit", "to": [758, 1], "width": 1},
+    {"at": [6, 3], "kind": "door", "to": [760, 0], "width": 1}
   ],
-  "props": [],
+  "props": [
+    {"model": 53466, "at": [16, 16], "bounds": [16, 16, 1, 1], "passable": true}
+  ],
   "actor_sheets": {"207": "elite-four-lance.png"},
   "replace_sprites": [207],
   "room": {
-    "bounds": [1, 3, 15, 13],
-    "wall": "km_basalt",
-    "floor": "km_basalt",
-    "cutouts": [[1, 15, 6, 1], [10, 15, 6, 1]],
-    "invisible_walls": [[6, 3], [8, 3], [10, 3]],
-    "tomb": {
-      "lava": [
-        [1, 3, 3, 12],
-        [13, 3, 3, 12],
-        [4, 3, 2, 2],
-        [11, 3, 2, 2],
-        [4, 14, 2, 1],
-        [11, 14, 2, 1]
-      ],
-      "ribs": [
-        [3, 13, 5],
-        [3, 13, 9],
-        [3, 13, 13]
-      ],
-      "braziers": [
-        [6, 4],
-        [10, 4],
-        [6, 14],
-        [10, 14]
-      ]
-    }
+    "league_land": 293,
+    "invisible_walls": [[6, 3]],
+    "bounds": [2, 3, 9, 18],
+    "wall": "gof_3_kabe2",
+    "floor": "gof_3_f01",
+    "cutouts": [
+      [2, 3, 4, 2], [7, 3, 4, 2],
+      [2, 6, 3, 2], [8, 6, 3, 2],
+      [2, 13, 3, 8], [8, 13, 3, 8],
+      [5, 20, 1, 1], [7, 20, 1, 1]
+    ]
   }
 }

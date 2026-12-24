@@ -3589,14 +3589,14 @@
     "chunks": [
       1545
     ],
-    "debug_warp": "756 136 0 200 1",
+    "debug_warp": "756 104 0 312 1",
     "matrix": 583,
     "name": "Elite Four - Lorelei",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      8,
-      12
+      6,
+      19
     ],
     "zone": 756
   },
@@ -3604,14 +3604,14 @@
     "chunks": [
       1546
     ],
-    "debug_warp": "757 136 0 200 1",
+    "debug_warp": "757 104 0 312 1",
     "matrix": 584,
     "name": "Elite Four - Bruno",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      8,
-      12
+      6,
+      19
     ],
     "zone": 757
   },
@@ -3619,14 +3619,14 @@
     "chunks": [
       1547
     ],
-    "debug_warp": "758 136 0 200 1",
+    "debug_warp": "758 104 0 312 1",
     "matrix": 585,
     "name": "Elite Four - Agatha",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      8,
-      12
+      6,
+      19
     ],
     "zone": 758
   },
@@ -3634,14 +3634,14 @@
     "chunks": [
       1548
     ],
-    "debug_warp": "759 136 0 232 1",
+    "debug_warp": "759 104 0 312 1",
     "matrix": 586,
     "name": "Elite Four - Lance",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      8,
-      14
+      6,
+      19
     ],
     "zone": 759
   },

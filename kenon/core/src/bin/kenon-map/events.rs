@@ -470,6 +470,14 @@ mod tests {
             for door in plan.warps.iter().filter(|w| w.kind == Kind::Door) {
                 let [left, z] = door.at;
                 let x = left + door.width / 2;
+                // The League entrance is part of the land model.
+                if plan.league_land().is_some() {
+                    assert_eq!(door.at, [6, 3]);
+                    assert_eq!(plan.tile_height(6, 3), 2);
+                    assert!(plan.room.as_ref().unwrap().invisible_walls.contains(&door.at));
+                    assert!(!plan.validate().unwrap()[4 * plan.width() + 6]);
+                    continue;
+                }
                 // The tomb mesh centres its skull directly on the door warp.
                 if let Some(room) = plan.room.as_ref().filter(|r| r.tomb.is_some()) {
                     assert_eq!(z, room.bounds[1]);

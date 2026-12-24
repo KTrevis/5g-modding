@@ -122,7 +122,7 @@ impl Mesh {
         self.tomb_face(BONE, ring(*sections.last().unwrap()), [32., 48., 16., 16.]);
     }
 
-    fn rib(&mut self, x: f32, z: f32, s: f32, scale: f32) {
+    pub(super) fn rib(&mut self, x: f32, z: f32, s: f32, scale: f32) {
         let curve = [
             [0., DEPTH, 0., 0.46, 0.46],
             [-0.40, 0.66, 0.12, 0.43, 0.36],
@@ -192,7 +192,7 @@ impl Mesh {
         }
     }
 
-    fn skull(&mut self, x: f32, z: f32) {
+    pub(super) fn skull(&mut self, x: f32, z: f32) {
         // Recessed mouth. A one-tile lane in front of it activates the exit.
         self.quad(
             BACKDROP,
@@ -297,10 +297,7 @@ mod tests {
     use super::*;
 
     fn peter() -> Plan {
-        serde_json::from_str(include_str!(
-            "../../../../../../maps/plans/elite-four-lance.json"
-        ))
-        .unwrap()
+        serde_json::from_str(include_str!("tomb-test.json")).unwrap()
     }
 
     #[test]
