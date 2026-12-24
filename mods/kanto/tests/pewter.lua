@@ -4,6 +4,7 @@ local hooks, entries, bag, state = {}, {}, {}, {}
 local zone, saved, actors, pos, collision = 440, "", {}, {}, {}
 local battle, outcome, whiteouts, badge, awards, rejectBadge = nil, 0, 0, 0, 0, false
 local tick, interact, held
+local money, asking, answer, rejectDoors = 49, false, 1, false
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -68,7 +69,15 @@ Mod = {
         end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
-        SetTileBlocked = function(x, z, value) assert(zone == 443 and x == 63) collision[z] = value return true end,
+        Money = function() return money end,
+        MoneySet = function(n) money = n return 0 end,
+        Ask = function() asking = true return 42 end,
+        SetTileBlocked = function(x, z, value)
+            assert(zone == 443 and x == 63 or zone == 444 and x == 13)
+            if rejectDoors and z == 6 and not value then return false end
+            collision[z] = value
+            return true
+        end,
         PartyCount = function() return 1 end,
         Flag = function(id) assert(id == 0x961 or id == 0x963) return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
@@ -129,6 +138,10 @@ dofile("mods/kanto/main.lua")
 local function finish()
     for _ = 1, 150 do
         tick()
+        if asking then
+            asking = false
+            emit("confirm.done", {ticket = 42, answer = answer})
+        end
         if battle then
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
@@ -165,6 +178,12 @@ end
 enter(440)
 assert(interact({zone = zone, x = 41, z = 153}))
 finish()
+for _, id in ipairs({"forest-maze", "forest-rattata", "forest-habitats", "forest-bushes"}) do
+    talk(actors[id].object)
+end
+enter(441)
+talk(actors["route2-flash"].object)
+talk(actors["route2-scientist"].object)
 enter(442)
 bag.full = true
 talk(actors.forestBall.object)
@@ -196,6 +215,13 @@ assert(starts["Scout1"] == 1)
 
 enter(443)
 assert(collision[46] and collision[47] and actors["pewter-guide"])
+pos = {x=60,z=46}
+answer = 0
+talk(actors["pewter-guide"].object)
+assert(pos.x == 60 and pos.z == 46)
+answer = 1
+talk(actors["pewter-guide"].object)
+assert(pos.x == 37 and pos.z == 44)
 for z = 46, 47 do
     step(61,z)
     step(62,z)
@@ -237,4 +263,85 @@ assert(starts["Brock"] == 2 and awards == 1 and state.gotTM34 and bag[628] == 1)
 local other = {trainer_id = 11, index = 0}
 emit("battle.trainer_mon", other)
 assert(not other.species)
-print("Viridian Forest and Pewter Gym OK")
+enter(443)
+for _, id in ipairs({"pewter-moon", "pewter-fan", "pewter-gardener", "pewter-museum-guide"}) do
+    talk(actors[id].object)
+end
+enter(448)
+talk(0)
+local calls = 0
+Mod.Game.PlayCry = function(species) assert(species == 32) calls = calls + 1 end
+talk(1)
+talk(actors["pewter-nidoran"].object)
+assert(calls == 2)
+enter(449)
+talk(0)
+enter(450)
+talk(actors["pewter-teacher"].object)
+talk(actors["pewter-catcher"].object)
+pos = {x = 16, z = 10}
+enter(444)
+assert(collision[5] and collision[6])
+local function tickets() talk(actors["museum-tickets"].object) end
+tickets()
+assert(money == 49 and not state.museumTicket)
+money, answer = 50, 0
+step(15, 5)
+step(14, 5)
+assert(money == 50 and pos.x == 15 and not state.museumTicket)
+answer, rejectDoors = 1, true
+tickets()
+assert(money == 50 and collision[5] and collision[6] and not state.museumTicket)
+rejectDoors = false
+step(15, 6)
+step(14, 6)
+assert(money == 0 and state.museumTicket and not collision[5] and not collision[6])
+enter(445)
+for _, id in ipairs({"museum-moon", "museum-landing", "museum-space", "museum-daughter", "museum-father"}) do
+    talk(actors[id].object)
+end
+enter(444)
+talk(actors["museum-admirer"].object)
+talk(actors["museum-researcher"].object)
+reload()
+tickets()
+assert(money == 0 and state.museumTicket and not collision[5])
+enter(443)
+enter(444)
+assert(not state.museumTicket and collision[5] and collision[6])
+bag.full = true
+talk(actors["museum-amber"].object)
+assert(not state.gotOldAmber and not bag[103])
+bag.full = false
+talk(actors["museum-amber"].object)
+assert(state.gotOldAmber and bag[103] == 1 and pickups[103] == "Old Amber")
+reload()
+talk(actors["museum-amber"].object)
+assert(bag[103] == 1 and not interact({zone = 444, x = 24, z = 7}))
+local student = {species = 129, form = 0, isEgg = 0, move1 = 1, move2 = 0, move3 = 0, move4 = 0,
+    Name = function() return "Partner" end, IsValid = yes}
+Mod.Game.GetParty = function() return {student} end
+Mod.Game.Choose = function() return 7 end
+Mod.Game.TakeChoice = function() return 1 end
+Mod.Game.GetMove = function(move) assert(move == 69) return {pp = 20} end
+Mod.Game.SpeciesLearns = function(species, form, move, level)
+    assert(form == 0 and move == 69 and level == 0)
+    return species == 151 and 2 or 0
+end
+local function tutor() talk(actors["museum-tutor"].object) end
+tutor()
+assert(not state.taughtSeismicToss and student.move2 == 0)
+student.species, answer = 151, 0
+tutor()
+assert(not state.taughtSeismicToss and student.move2 == 0)
+answer = 1
+tutor()
+assert(state.taughtSeismicToss and student.move2 == 69 and student.pp2 == 20)
+reload()
+student.move2 = 0
+tutor()
+assert(student.move2 == 0 and state.taughtSeismicToss)
+pos = {x = 11, z = 8}
+enter(444)
+assert(money == 0 and state.museumTicket and not collision[5] and not collision[6])
+print("Viridian Forest, Pewter Gym and museum OK")

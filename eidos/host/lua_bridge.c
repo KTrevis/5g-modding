@@ -214,7 +214,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     size_t capacity = 0;
     if (id == LUA_MAP_MARKERS) capacity = BW_REGION_MARKERS * sizeof(BwMarkerPosition);
     else if (id == LUA_LOAD || id == LUA_TABLE_ROWS) capacity = LUA_STORAGE_LIMIT;
-    else if (id == LUA_ITEM_LABEL || id == LUA_PLAYER_NAME || id == LUA_MON_NAME) capacity = LUA_TEXT_CAP;
+    else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL || id == LUA_PLAYER_NAME || id == LUA_MON_NAME) capacity = LUA_TEXT_CAP;
     if (capacity) {
         char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), capacity);
         if (!buf || (u64)r->result > capacity) return 0;

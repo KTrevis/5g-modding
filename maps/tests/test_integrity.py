@@ -121,9 +121,10 @@ class Atlas(unittest.TestCase):
                     if name == "indigo-clerk":
                         # The shopkeeper serves players across the counter at (3,9).
                         self.assertIn((4,9), seen)
-                    elif name == "prize-clerk":
+                    elif name in ("prize-items", "prize-clerk", "prize-machines"):
                         # Only the player side of the prize desk is accessible.
-                        self.assertEqual((zone,x,z), (585,6,4))
+                        column = {"prize-items": 5, "prize-clerk": 6, "prize-machines": 7}[name]
+                        self.assertEqual((zone,x,z), (585,column,4))
                         self.assertTrue(cells[x,z+1][2] & 1)
                         self.assertIn((x,z+2), seen)
                     elif kind != "scenery":

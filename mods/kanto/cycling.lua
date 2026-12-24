@@ -71,7 +71,11 @@ local function resident(zone, id, sprite, x, z, dir, text)
     actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = dir,
         talk = function() Q.say(text) end}
 end
-resident(537, "fly-fearow", 4118, 10, 5, 2, "Fearow spreads its wings. Fwee-ow!")
+actors.place {zone = 537, id = "fly-fearow", sprite = 4118, x = 10, z = 5, dir = 2,
+    talk = function()
+        Mod.Game.PlayCry(22)
+        Q.say("Fearow spreads its wings. Fwee-ow!")
+    end}
 actors.place {zone = 537, id = "fly-pilot", sprite = 14, x = 5, z = 5, dir = 3,
     talk = function()
         if not state.gotHM02 and not Q.player:hasItem(items.hm02) then
@@ -131,24 +135,24 @@ end
 gate(538, 9, 13)
 gate(543, 4, 11) -- Bookshelves close the passage at (5,3).
 resident(538, "cycling-walker", 44, 8, 4, 1, "The north path is open to walkers. There's a cottage just beyond the gate.")
-resident(718, "cycling-boy", 8, 7, 5, 2, "From up here I can see the whole line of riders waiting at the top!")
-resident(718, "cycling-girl", 9, 5, 6, 3, "I saw a huge bird land by that little cottage.")
+resident(718, "cycling-boy", 8, 7, 5, 2, "My girlfriend and I have matching bikes. We're watching the riders line up before our first trip down the hill!")
+resident(718, "cycling-girl", 9, 5, 6, 3, "We're taking our new bikes down to the sea. Maybe that huge bird by the cottage will race us!")
 actors.place {zone = 720, id = "cycling-trader", sprite = 12, x = 9, z = 6, dir = 2,
     talk = function()
-        if state.tradedMarc then Q.say("Slowbro is still staring out the window. How's MARC?") return end
-        if Q.ask("Would you trade a Slowbro for MARC, my Lickitung?") ~= 1 then return end
-        local mon = Q.choosePokemon("Choose a Slowbro.", function(m)
+        if state.tradedMarc then Q.say("My new friend loves the river. How's MARC?") return end
+        if Q.ask("Would you trade a Golduck or Slowbro for MARC, my Lickitung?") ~= 1 then return end
+        local mon = Q.choosePokemon("Choose a Golduck or Slowbro.", function(m)
             return (m:Name() or "Pokémon") .. " Lv. " .. m.level
         end)
         if not mon then return end
-        if mon.species ~= 80 then Q.say("I'm looking for a Slowbro. I'll wait here.") return end
-        if not mon:Trade {wanted = 80, species = 108, trainer = "Toby", trainerId = 50720,
+        if mon.species ~= 80 and mon.species ~= 55 then Q.say("I need a Golduck or Slowbro. I'll wait here.") return end
+        if not mon:Trade {wanted = mon.species, species = 108, trainer = "Toby", trainerId = 50720,
             female = false, nickname = "MARC"} then
             Q.say("The trade didn't go through. Check for a held item first.")
             return
         end
         state.tradedMarc = true
-        Q.say("You traded Slowbro for MARC, a Lickitung!")
+        Q.say("You received MARC, a Lickitung!")
     end}
 
 local groundItem = require("pickup")

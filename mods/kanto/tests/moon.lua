@@ -5,6 +5,7 @@ local zone, saved, player = 451, "", {name = "Ash", money = 500}
 local tick, interact, asking, answer, gift, battle, outcome
 local music, changes = 1161, 0
 local presented = {}
+local naming, renamed
 local expectedGruntClass, lastMessage
 local faces = {}
 local wins, losses, gifts, attempts = 0, 0, 0, 0
@@ -75,6 +76,11 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
         PartyCount = function() return 1 end,
+        GetPartyMember = function(slot)
+            assert(slot == 1 and gift == "party")
+            return {species=129, Rename=function(_, name) renamed = name return true end}
+        end,
+        TextInput = function(_, limit) assert(limit == 10) naming = true return 77 end,
         ShowReward = function(id, title, caption, jingle)
             if type(id) == "table" then
                 assert(id.species == 129 and title == "Magikarp" and caption == "Lv. 5" and jingle == 1304)
@@ -131,7 +137,11 @@ local function finish()
         if asking then
             assert(answer ~= nil)
             emit("confirm.done", {ticket = 43, answer = answer})
-            asking, answer = false, nil
+            asking, answer = false, gift == "party" and 1 or nil
+        end
+        if naming then
+            naming = false
+            emit("text_input.done", {ticket=77, cancelled=0, count=3, units={70,105,110}})
         end
         if battle then
             if outcome == 0 then wins = wins + 1 end
@@ -288,4 +298,8 @@ talk("moonWhirlwind")
 reload()
 talk("moonRoute4")
 assert(not actors.moonWhirlwind and bag[items.tm04] == 1 and wins == 21)
-print("Routes 3 and 4, Mt. Moon and both fossils OK")
+state.boughtMagikarp, gift, player.money = nil, "party", 500
+enter(453)
+talk("moonSalesman", 1)
+assert(renamed == "Fin" and state.boughtMagikarp and player.money == 0)
+print("Routes 3 and 4, Magikarp party nickname and PC, Mt. Moon and both fossils OK")

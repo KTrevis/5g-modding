@@ -70,6 +70,8 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Ask = function() asking = true return 33 end,
+        Choose = function() return 7 end,
+        TakeChoice = function(ticket) assert(ticket == 7) return 1 end,
         PartyCount = function() return #party end,
         StartFieldMoveCutIn = function(slot) assert(slot == 1) return true end,
         GetParty = function() return party end, GetPartyMember = function(i) return party[i] end,
@@ -176,6 +178,26 @@ for _, row in ipairs({
     side(id)
     assert(state[flag] and bag[item] == 1)
 end
+enter(525)
+party[1] = {species=129, isEgg=1, personality=69, level=8, IsValid=yes, Name=function() return "Magikarp" end}
+side("bridge-angler")
+assert(not state.magikarpRecord and not bag[6])
+party[1].isEgg, failure = 0, "full"
+side("bridge-angler")
+assert(not state.magikarpRecord and not bag[6])
+failure = nil
+side("bridge-angler")
+assert(state.magikarpRecord == 669 and bag[6] == 1)
+reload()
+party[1].level = 15
+side("bridge-angler")
+party[1].personality = 30
+side("bridge-angler")
+assert(state.magikarpRecord == 669 and bag[6] == 1)
+party[1].personality = 100
+side("bridge-angler")
+assert(state.magikarpRecord == 700 and bag[6] == 2)
+party[1] = nil
 for _, row in ipairs({
     {524, "gotTM16", items.tm16}, {524, "route12Iron", 47}, {533, "gotTM20", items.tm20},
 }) do

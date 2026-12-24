@@ -114,7 +114,7 @@ local function build(config)
         local function retired()
             return (spec.leader and Q.data[spec.leader]) or (spec.when and not spec.when())
         end
-        local function challenge(actor)
+        local function challenge(actor, opening)
             local again = Q.data[id]
             if again and spec.reward and not Q.data[spec.rewardFlag] then return deliver() end
             if retired() or (again and not (spec.rematch and spec.rematch())) then
@@ -126,7 +126,7 @@ local function build(config)
                 if not info then return end
                 npc = map:npc(info.object)
             end
-            Q.say(spec.before)
+            Q.say(opening or spec.before)
             local team, profile = spec.party, spec
             if again and spec.rematchParty then
                 team = spec.rematchParty
@@ -166,7 +166,8 @@ local function build(config)
         local refresh = place {zone = spec.zone, id = id, sprite = spec.sprite,
             x = spec.x, z = spec.z, dir = spec.dir, talk = challenge, when = spec.when}
         Trainer.watch(map, id, spec.x, spec.z, spec.dir, spec.sight or 0, challenge, retired, spec.stationary, spec.sprite)
-        return refresh
+        -- A second speaker can share the same battle record, flags and rewards.
+        return refresh, challenge
     end
     return Trainer
 end

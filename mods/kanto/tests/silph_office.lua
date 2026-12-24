@@ -76,7 +76,7 @@ Mod = {
         ShowMessage = yes,
         ShowReward = function(id, title, caption, jingle)
             if type(id) == "table" then
-                assert(id.species == 131 and state.gotLapras and caption == "Lv. 15" and jingle == 1304)
+                assert(id.species == 131 and state.gotLapras and caption == "Lv. 25" and jingle == 1304)
                 table.insert(presented, title)
             else
                 rewards[id] = (rewards[id] or 0) + 1
@@ -85,7 +85,7 @@ Mod = {
         end,
         Ask = function() ask = true return 33 end,
         GivePokemon = function(species, level)
-            assert(species == 131 and level == 15)
+            assert(species == 131 and level == 25)
             if destination then gifts = gifts + 1 end
             return destination
         end,

@@ -1,3 +1,4 @@
+local tradeGift = require("trade_gift")
 local Patrol = require("mods.actors.patrol")
 local fx = require("scene_fx")
 local partnerReward = require("partner_reward")
@@ -24,6 +25,9 @@ resident(728, "island-clerk", 77, 7, 6, Shop.counter {
         {item = 25, label = "Hyper Potion", price = 1200},
         {item = 28, label = "Revive", price = 1500},
         {item = 78, label = "Escape Rope", price = 550},
+        {item = 3, label = "Great Ball", price = 600},
+        {item = 27, label = "Full Heal", price = 600},
+        {item = 77, label = "Max Repel", price = 700},
     },
     success = "Keep it dry out there!",
     funds = "You need a little more money.",
@@ -88,13 +92,13 @@ resident(732, "lab-restore", 73, 5, 6, function(scientist)
     if state.islandFossil then
         if not state.islandReady then return Q.say("Still growing! Take a walk outside the lab.") end
         local fossil = fossils[state.islandFossil]
-        local destination = G.GivePokemon(fossil[3], 30)
+        local destination = G.GivePokemon(fossil[3], 5)
         if not destination then return Q.say("Make room in your party or PC. I'll look after it here.") end
         -- Commit before any dialogue or animation can yield.
         state.islandFossil, state.islandReady = nil, nil
         Q.say("Look at the tank! Something's moving in there!")
         openTank(scientist, fossil)
-        partnerReward(fossil[3], fossil[4], 30)
+        partnerReward(fossil[3], fossil[4], 5)
         Q.say("Your " .. fossil[2] .. " came back to life! " .. fossil[4] .. (destination == "box" and " went to your PC!" or " joined your team!"))
         return
     end
@@ -138,6 +142,7 @@ local function trade(zone, key, sprite, x, z, wanted, request, species, offer, t
             return Q.say("The trade failed. Check for held items and try again.")
         end
         state[key] = true
+        tradeGift(why, species)
         Q.say("Trade complete! You received " .. nickname .. ", a " .. offer .. "!")
     end)
 end
@@ -184,3 +189,16 @@ trainer(8,"Nico",18,56,2,0,31,{90,91},
     "I thought I'd hooked a treasure chest.", "It snapped shut on my thumb!")
 trainer(9,"Hal",24,57,3,0,33,{119,118},
     "Look at the ripples. Something big is coming!", "Oh. That was your wake.")
+
+resident(728, "island-battler", 26, 4, 8, function()
+    Q.say("I came here looking for X Attack. It's great for a long battle!")
+end)
+resident(728, "island-supplies", 73, 11, 10, function()
+    Q.say("Always pack a few extra supplies. It's a long swim back to shore.")
+end)
+resident(730, "lab-collector", 73, 7, 9, function()
+    Q.say("I found a strange fossil at Mt. Moon. Imagine holding a Pokémon that lived millions of years ago!")
+end)
+resident(731, "lab-evolution", 74, 10, 7, function()
+    Q.say("We gave three Eevee different stones. We ended up with Vaporeon, Jolteon and Flareon!")
+end)

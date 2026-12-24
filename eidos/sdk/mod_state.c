@@ -2465,6 +2465,38 @@ void bw_lua_trade_partner(void *mon, u16 *trainer, u32 *female)
 }
 
 /* Lua dialogues use the current trainer, independently of the multiplayer alias. */
+int bw_lua_player_sex(void)
+{
+    void *data = live_game_data();
+    if (!data || !GAME_DATA_GetMyStatus || !MYSTATUS_GetSex) return -1;
+    struct MyStatus *status = GAME_DATA_GetMyStatus(data);
+    return status ? (int)MYSTATUS_GetSex(status) : -1;
+}
+
+/* A picture shows a non-shiny base form. Never change an existing view,
+ * create a party member, consume randomness or set ownership flags. */
+extern u32 ZUKAN_SAVE_IsSeen(struct ZukanSave *, u16) __attribute__((weak));
+extern void ZUKAN_SAVE_UpdateViewFlags(struct ZukanSave *, u16, u32, u32, u32) __attribute__((weak));
+extern void ZUKAN_SAVE_SetSeenGenderFlag(struct ZukanSave *, u32, int, int) __attribute__((weak));
+extern void ZUKAN_SAVE_SetSeenFormFlag(struct ZukanSave *, u32, u32, u32, u32) __attribute__((weak));
+
+int bw_lua_dex_sighting(u16 species)
+{
+    if (!bw_scene_field() || !g_game_data || !ZUKAN_SAVE_GetFromGameData ||
+        !ZUKAN_SAVE_IsSeen || !ZUKAN_SAVE_UpdateViewFlags ||
+        !ZUKAN_SAVE_SetSeenGenderFlag || !ZUKAN_SAVE_SetSeenFormFlag) return 0;
+    struct ZukanSave *dex = ZUKAN_SAVE_GetFromGameData(live_game_data());
+    if (!dex) return 0;
+    if (ZUKAN_SAVE_IsSeen(dex, species)) return 1;
+    u32 ratio;
+    if (state_species_value(species, 20, &ratio)) return 0;
+    u32 female = ratio == 254;
+    ZUKAN_SAVE_UpdateViewFlags(dex, species, female, 0, 0);
+    ZUKAN_SAVE_SetSeenGenderFlag(dex, species, (int)female, 0);
+    ZUKAN_SAVE_SetSeenFormFlag(dex, species, female, 0, 0);
+    return ZUKAN_SAVE_IsSeen(dex, species) == 1;
+}
+
 int bw_lua_player_name(char *bytes)
 {
     struct GameData *data = live_game_data();
@@ -2588,6 +2620,39 @@ extern void ov021_SODATEYA_DepositPokemon(struct SodateyaWork *, void *, u32) __
 extern void ov021_SODATEYA_WithdrawPokemon(struct SodateyaWork *, u32, void *) __attribute__((weak));
 
 /* A single boarder. Leave native breeding pairs alone. */
+extern u8 ov021_SODATEYA_GetCompatibility(struct SodateyaWork *) __attribute__((weak));
+extern void ov021_SODATEYA_DeclineEgg(struct SodateyaWork *) __attribute__((weak));
+extern int ov021_SODATEYA_HasEgg(void *) __attribute__((weak));
+extern void ov021_SODATEYA_ReceiveEgg(struct SodateyaWork *, void *) __attribute__((weak));
+extern void SAVE_EVENT_Write(void *, u32, struct MyStatus *, u32, u32) __attribute__((weak));
+
+/* Mirror the field script gift. The Egg never enters a box or the Pokédex. */
+int bw_lua_gift_egg(u16 species)
+{
+    struct Party *party = bw_scene_party();
+    if (!party || !bw_scene_field() || g_move_count || g_battle_wild >= 0 ||
+        !POKEPARTY_GetCount || !POKEPARTY_GetCapacity || !POKEPARTY_Add || !POKE_TOOL_Create ||
+        !GAME_DATA_GetMyStatus || !MYSTATUS_GetName || !POKE_TOOL_SetPartyValue ||
+        !POKE_TOOL_RecalcParam || !SAVE_EVENT_Write || !GFL_HEAP_Free) return 0;
+    u32 cycles;
+    if (POKEPARTY_GetCount(party) >= POKEPARTY_GetCapacity(party) ||
+        state_species_value(species, 0x15, &cycles)) return 0;
+    struct MyStatus *status = GAME_DATA_GetMyStatus(live_game_data());
+    if (!status) return 0;
+    struct PokemonParam *mon = POKE_TOOL_Create(species, 1, (u64)-1, BW_STATE_BAG_HEAP);
+    if (!mon) return 0;
+    const u16 nickname[11] = {'E','g','g',0xffff};
+    POKE_TOOL_SetPartyValue(mon, 0x8e, (uintptr_t)MYSTATUS_GetName(status));
+    POKE_TOOL_SetPartyValue(mon, 9, cycles);
+    POKE_TOOL_SetPartyValue(mon, 0x4c, 1);
+    POKE_TOOL_SetPartyValue(mon, 0x74, (uintptr_t)nickname);
+    POKE_TOOL_RecalcParam(mon);
+    SAVE_EVENT_Write(mon, 5, status, 0xea63, BW_STATE_BAG_HEAP);
+    int added = POKEPARTY_Add(party, mon);
+    GFL_HEAP_Free(mon);
+    return added != 0;
+}
+
 int bw_lua_daycare(int id, BwLuaRequest *r)
 {
     struct GameSystem *gs = bw_scene_field();
@@ -2604,8 +2669,20 @@ int bw_lua_daycare(int id, BwLuaRequest *r)
     if (!work) return 0;
     int count = ov021_SODATEYA_GetPokemonCount(work);
     u32 members = POKEPARTY_GetCount(party);
+    if (id == LUA_DAYCARE_EGG) {
+        if (count != 2 || !ov021_SODATEYA_HasEgg || !ov021_SODATEYA_HasEgg(work)) return 0;
+        if (!r->args[2]) return 1;
+        if (r->args[2] == 2 && ov021_SODATEYA_DeclineEgg) {
+            ov021_SODATEYA_DeclineEgg(work);
+            return !ov021_SODATEYA_HasEgg(work);
+        }
+        if (r->args[2] != 1 || !ov021_SODATEYA_ReceiveEgg || members >= POKEPARTY_GetCapacity(party)) return 0;
+        ov021_SODATEYA_ReceiveEgg(work, party);
+        return POKEPARTY_GetCount(party) == members + 1;
+    }
+    int pair = r->args[2] == 1;
     if (id == LUA_DAYCARE_DEPOSIT) {
-        if (count) return -2;
+        if (count >= (pair ? 2 : 1)) return -2;
         if ((u64)r->args[0] >= members) return -3;
         u32 slot = r->args[0];
         struct PokemonParam *mon = live_member(slot);
@@ -2614,19 +2691,26 @@ int bw_lua_daycare(int id, BwLuaRequest *r)
         u32 ready = POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_HP, 0) != 0;
         if (members <= 1 || POKEPARTY_GetBattleReadyCount(party) <= ready) return -4;
         ov021_SODATEYA_DepositPokemon(work, party, slot);
-        return ov021_SODATEYA_GetPokemonCount(work) == 1 && POKEPARTY_GetCount(party) == members - 1;
+        return ov021_SODATEYA_GetPokemonCount(work) == count + 1 && POKEPARTY_GetCount(party) == members - 1;
     }
     if (!count) return -1;
-    if (count != 1) return -2;
-    struct PokemonParam *mon = ov021_SODATEYA_GetPokemon(work, 0);
+    if (count != 1 && !(pair && count == 2)) return -2;
+    if (count == 2 && id == LUA_DAYCARE_WITHDRAW &&
+        (!ov021_SODATEYA_HasEgg || ov021_SODATEYA_HasEgg(work))) return -2;
+    u32 boarder = r->args[3];
+    if (boarder > 1 || boarder >= (u32)count || (boarder && !pair)) return -1;
+    struct PokemonParam *mon = ov021_SODATEYA_GetPokemon(work, boarder);
     if (!mon || !POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_SPECIES, 0)) return 0;
     u32 pid = POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_PERSONALITY, 0);
-    int price = ov021_SODATEYA_GetWithdrawCost(work, 0);
+    int price = ov021_SODATEYA_GetWithdrawCost(work, boarder);
     if (price <= 0) return 0;
     if (id == LUA_DAYCARE_INFO) {
+        POKE_TOOL_GetPartyValue(mon, 0x74, (uintptr_t)r->daycare_name);
+        if (count == 2 && ov021_SODATEYA_GetCompatibility)
+            r->daycare_compatibility = ov021_SODATEYA_GetCompatibility(work);
         r->args[0] = POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_SPECIES, 0);
-        r->args[1] = ov021_SODATEYA_GetCurrentLevel(work, 0);
-        r->args[2] = ov021_SODATEYA_GetLevelsGained(work, 0);
+        r->args[1] = ov021_SODATEYA_GetCurrentLevel(work, boarder);
+        r->args[2] = ov021_SODATEYA_GetLevelsGained(work, boarder);
         r->args[3] = price;
         r->mon.personality = pid;
         return 1;
@@ -2637,7 +2721,7 @@ int bw_lua_daycare(int id, BwLuaRequest *r)
     u32 balance = state_money();
     if (balance < (u32)price) return -7;
     if (state_money_set(balance - price)) return 0;
-    ov021_SODATEYA_WithdrawPokemon(work, 0, party);
+    ov021_SODATEYA_WithdrawPokemon(work, boarder, party);
     if (POKEPARTY_GetCount(party) != members + 1) {
         state_money_set(balance);
         return 0;

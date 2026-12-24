@@ -43,6 +43,9 @@ static int mon_field(lua_State *L, int place, int write)
     case BW_MON_FIELD_HP:
     case BW_MON_FIELD_ITEM: return value <= 65535;
     case BW_MON_FIELD_EXP: return place != BW_MON_BATTLE;
+    case LUA_MON_FIELD_PP_UP1: case LUA_MON_FIELD_PP_UP2:
+    case LUA_MON_FIELD_PP_UP3: case LUA_MON_FIELD_PP_UP4:
+        return place != BW_MON_BATTLE && value <= 3;
     case BW_MON_FIELD_FRIENDSHIP:
     case BW_MON_FIELD_PP1: case BW_MON_FIELD_PP2:
     case BW_MON_FIELD_PP3: case BW_MON_FIELD_PP4:
@@ -135,7 +138,7 @@ static int access_call(lua_State *L)
     char text[LUA_TEXT_CAP];
     char *bytes = NULL;
     if (!b->live && id != LUA_MON_REF && id != LUA_MON_GET &&
-        id != LUA_POSITION && id != LUA_PLAYER_NAME)
+        id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX)
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
     case LUA_PLAY_CRY:
@@ -193,11 +196,17 @@ static int access_call(lua_State *L)
         bytes = text;
         break;
     }
+    case LUA_MOVE_LABEL:
     case LUA_ITEM_LABEL:
         bytes = text;
         r.args[0] = sizeof text;
         r.args[1] = checked(L, 1, 16, 0);
         break;
+    case LUA_GIFT_EGG:
+    case LUA_DEX_SIGHTING:
+        r.args[0] = checked(L, 1, 16, 0);
+        break;
+    case LUA_PLAYER_SEX: break;
     case LUA_DEX_PAGE:
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 16, 0);
@@ -211,8 +220,16 @@ static int access_call(lua_State *L)
     case LUA_DAYCARE_WITHDRAW:
         r.args[0] = checked(L, 1, 32, 0);
         r.args[1] = checked(L, 2, 32, 0);
+        r.args[2] = lua_toboolean(L, 3);
+        if (id == LUA_DAYCARE_WITHDRAW) r.args[3] = checked(L, 4, 8, 0);
+        break;
+    case LUA_DAYCARE_EGG:
+        r.args[2] = checked(L, 1, 8, 0);
         break;
     case LUA_DAYCARE_INFO:
+        r.args[2] = lua_toboolean(L, 1);
+        r.args[3] = checked(L, 2, 8, 0);
+        break;
     case LUA_OPEN_PC:
     case LUA_STARTER_OPEN:
     case LUA_STARTER_RESULT:
@@ -306,7 +323,13 @@ static int access_call(lua_State *L)
         lua_pushinteger(L, r.result);
         for (int j = 0; j < 4; j++) lua_pushinteger(L, r.args[j]);
         lua_pushinteger(L, r.mon.personality);
-        return 6;
+        lua_pushinteger(L, r.daycare_compatibility);
+        lua_createtable(L, 10, 0);
+        for (int j = 0; j < 10 && r.daycare_name[j] && r.daycare_name[j] != 0xffff; ++j) {
+            lua_pushinteger(L, r.daycare_name[j]);
+            lua_seti(L, -2, j + 1);
+        }
+        return 8;
     }
     if (id == LUA_ACTOR) {
         lua_pushinteger(L, r.result);
@@ -331,7 +354,7 @@ static int access_call(lua_State *L)
             lua_pushinteger(L, units[j]);
             lua_seti(L, -2, j + 1);
         }
-    } else if (id == LUA_ITEM_LABEL) lua_pushlstring(L, text, (size_t)r.result);
+    } else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL) lua_pushlstring(L, text, (size_t)r.result);
     else lua_pushinteger(L, r.result);
     return 1;
 }
@@ -339,12 +362,14 @@ static int access_call(lua_State *L)
 static void bind_access(lua_State *L, BwLuaBindings *b)
 {
     static const struct { const char *name; int id, place; } methods[] = {
+        {"GiftEgg", LUA_GIFT_EGG, -1}, {"DaycareEgg", LUA_DAYCARE_EGG, -1},
         {"DaycareInfo", LUA_DAYCARE_INFO, -1},
         {"DaycareDeposit", LUA_DAYCARE_DEPOSIT, -1},
         {"DaycareWithdraw", LUA_DAYCARE_WITHDRAW, -1},
         {"SelectParty", LUA_SELECT_PARTY, -1},
+        {"PlayerSex", LUA_PLAYER_SEX, -1}, {"DexSighting", LUA_DEX_SIGHTING, -1},
         {"Catalog", LUA_CATALOG, -1}, {"DexPage", LUA_DEX_PAGE, -1},
-        {"ItemLabel", LUA_ITEM_LABEL, -1},
+        {"ItemLabel", LUA_ITEM_LABEL, -1}, {"MoveName", LUA_MOVE_LABEL, -1},
         {"OpenPC", LUA_OPEN_PC, -1},
         {"OpenShop", LUA_OPEN_SHOP, -1},
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},

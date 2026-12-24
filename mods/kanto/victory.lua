@@ -100,7 +100,17 @@ end
 
 require("legendary") {
     intro = ignition,
-    zone = 752, id = "victoryBird", sprite = 4243, x = 23, z = 5,
+    unlocked = function() return not s.moltresDefeated end,
+    onMiss = function(actor, outcome)
+        if outcome == G.OUTCOME_WIN then
+            s.moltresDefeated = true
+            actor:Despawn()
+        elseif outcome == G.OUTCOME_FLED then
+            actor:Despawn()
+            Q.say("Moltres flew away!")
+        end
+    end,
+    zone = 874, id = "emberMoltres", sprite = 4243, x = 15, z = 11,
     species = 146, level = 50, flag = "beatMoltres",
     prompt = "A single feather sets the dust alight. Approach the fiery bird?",
 }
@@ -161,3 +171,11 @@ trainer(10,753,19,12,3,2,man,"Dean",team(43,99,73,9),
     "We climbed here from the coast.", "Drop the rock down that shaft. You can follow it.")
 trainer(11,753,24,21,2,3,woman,"Faye",team(43,47,87,113),
     "Need a break? My team just woke up!", "Chansey likes the warm air down here.")
+
+-- Species without Double-Edge in the Kanto portion of FireRed's tutor learnsets.
+local excluded = {}
+for _, species in ipairs({10,11,13,14,88,89,92,93,100,101,109,110,129,132}) do excluded[species] = true end
+actors.place {zone=752, id="victory-double-edge", sprite=46, x=26, z=12, dir=1,
+    talk=require("move_specialists").tutor("taughtDoubleEdge", 38, "Double-Edge",
+        "Double-Edge hurts the user too. Keep an eye on its HP!",
+        function(mon) return mon.species <= 151 and not excluded[mon.species] end)}

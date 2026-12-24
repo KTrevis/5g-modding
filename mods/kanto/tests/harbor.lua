@@ -22,11 +22,27 @@ local shop = {}
 function shop:npc(id) assert(id == 0) return self end
 function shop:onTalk(fn) clerk = fn end
 function shop:onInteract(x, z, fn) assert(x == 11 and z == 5) counter = fn end
+local native, letter, last = {}, nil, nil
+local function house(zone)
+    native[zone] = native[zone] or {}
+    return {
+        npc = function(_, id)
+            return {onTalk = function(_, fn)
+                assert(not native[zone][id])
+                native[zone][id] = fn
+            end}
+        end,
+        onInteract = function(_, x, z, fn)
+            assert(zone == 550 and (x == 5 or x == 6) and z == 5)
+            letter = fn
+        end,
+    }
+end
 local Q = {
     player = player, data = state,
-    say = function(text) assert(#text > 0) end,
+    say = function(text) assert(#text > 0) last = text end,
     ask = function() return answer end,
-    map = function(id) assert(id == 465) return shop end,
+    map = function(id) return id == 465 and shop or house(id) end,
     reward = function(id)
         assert(stock[id] and not rewards[id])
         rewards[id] = true
@@ -42,7 +58,7 @@ Mod = {On = function() end, Game = {
     GetParty = function() return party end,
     BadgeHas = function(id) assert(id == 1) return badge end,
 }}
-package.loaded.actors = {onTalk = shop.onTalk, place = function(spec) people[spec.id] = spec end}
+package.loaded.actors = {onTalk = function(npc, fn) npc:onTalk(fn) end, place = function(spec) people[spec.id] = spec end}
 require("harbor")
 local chair, angler = people["fan-chair"].talk, people["harbor-angler"].talk
 assert(clerk == counter)
@@ -50,7 +66,10 @@ answer = 0
 chair()
 angler()
 clerk()
-assert(not next(state) and not next(stock))
+assert(last:find("Come back") and not next(state) and not next(stock))
+answer = 1
+clerk()
+assert(last:find("afford") and not next(state) and not next(stock))
 answer, reject = 1, items.bikeVoucher
 chair()
 assert(state.heardFanClubStory and not state.gotBikeVoucher)
@@ -103,5 +122,137 @@ assert(door.when())
 actor.blocked = false
 talk()
 assert(not door.when() and state.clearedGymDoor and actor.attempts == 2 and stock[items.hm01])
+-- The two exchanges support refusal, a wrong species, a failed transaction
+-- and a retry. The callback must never offer the same partner twice.
+local selected
+Q.choosePokemon = function() return selected, selected == nil and "empty" or nil end
+for _, row in ipairs({
+    {native[466][1], "tradedLola", 61, 124, "LOLA"},
+    {people["verm-dux"].talk, "tradedDux", 21, 83, "DUX"},
+}) do
+    local exchange, flag, wanted, species, nickname = table.unpack(row)
+    answer, selected = 0, nil
+    exchange()
+    assert(not state[flag])
+    answer = 1
+    exchange()
+    assert(not state[flag])
+    local tries, allow = 0, false
+    selected = {species=25, Trade=function(_, offer)
+        assert(offer.wanted == wanted and offer.species == species and offer.nickname == nickname)
+        tries = tries + 1
+        return allow
+    end}
+    exchange()
+    assert(not state[flag] and tries == 0)
+    selected.species, selected.isEgg = wanted, 1
+    exchange()
+    assert(tries == 0)
+    selected.isEgg = 0
+    exchange()
+    assert(not state[flag] and tries == 1)
+    allow = true
+    exchange()
+    exchange()
+    assert(state[flag] and tries == 2 and last:find(nickname))
+end
+answer = 0
+for i = 1, 8 do
+    Q.choose = function(_, labels)
+        assert(#labels == 8)
+        return i
+    end
+    native[459][0]()
+    assert(last:find(require("region").badgeNames[i]))
+end
+local pika, seel = people["fan-pikachu-owner"].talk, people["fan-seel-owner"].talk
+pika()
+assert(state.seelBoast)
+seel()
+assert(not state.seelBoast and last:find("attractive"))
+seel()
+assert(state.pikachuBoast)
+pika()
+assert(not state.pikachuBoast and last:find("twice"))
+letter()
+assert(last:find("Pippi"))
+local cries = {}
+Mod.Game.PlayCry = function(species) cries[species] = true end
+for _, id in ipairs({"cerulean-coach", "cerulean-slowbro", "verm-machop", "verm-pidgey", "fan-pikachu", "fan-seel"}) do
+    last = nil
+    people[id].talk()
+    assert(last, id)
+end
+assert(cries[80] and cries[66] and cries[16] and cries[25] and cries[86])
 for key in pairs(state) do assert(require("harbor_fields")[key] == "boolean") end
 print("Vermilion Cut tree, Fan Club, Bicycle and Old Rod OK")
+
+-- Newsletter, sample and milling are distinct steps. A full Bag never costs
+-- a reader their sample or the contents of their jar.
+require("early_visitors")
+local club, editor, mill = people["pewter-club"].talk, people["berry-editor"].talk, native[467][0]
+answer = 0
+club()
+assert(not state.berryBulletin)
+editor()
+assert(last:find("Pewter") and not state.berryIssueClaimed)
+answer = 1
+club()
+assert(state.berryBulletin)
+answer = 0
+editor()
+assert(not stock[155])
+answer, reject = 1, 155
+editor()
+assert(not state.berryIssueClaimed and not stock[155])
+reject = nil
+editor()
+assert(state.berryIssueClaimed and stock[155] == 1)
+editor()
+answer = 0
+mill()
+assert(stock[155] == 1 and state.berryPowder == 0)
+answer, reject = 1, items.potion
+mill()
+assert(not stock[155] and state.berryPowder == 1 and not stock[items.potion])
+reject = nil
+mill()
+assert(stock[items.potion] == 1 and state.berryPowder == 0)
+mill()
+assert(last:find("samples"))
+assert(people["cerulean-coach"].when() and not people["cerulean-coach-shade"].when())
+state.gotSSTicket = true
+for _, id in ipairs({"cerulean-coach","cerulean-slowbro"}) do
+    assert(not people[id].when() and people[id .. "-shade"].when())
+    assert(people[id].z ~= people[id .. "-shade"].z)
+end
+local aide = people["verm-aide"]
+assert(aide.when())
+aide.talk({Despawn=function() return true end})
+assert(not aide.when())
+state.leagueChampion = true
+people["fan-reception"].talk()
+assert(last:find("Daisy"))
+print("Berry Club, mill, harbor residents and postgame OK")
+local ferry, sailed = people["verm-ferry"].talk, 0
+Mod.Game.Warp = function(zone, x, z, dir)
+    assert(zone == 828 and x == 5 and z == 4 and dir == 0)
+    sailed = sailed + 1
+    if sailed == 1 then return false, "destination" end
+    return true
+end
+state.shipLeft = false
+ferry()
+assert(sailed == 0 and last:find("S.S. Anne"))
+state.shipLeft, answer = true, 0
+ferry()
+assert(sailed == 0 and last:find("Tri%-Pass"))
+state.seviiTrip = 3
+ferry()
+assert(sailed == 0 and last:find("east pier"))
+answer = 1
+ferry()
+assert(sailed == 1 and last:find("blocked"))
+ferry()
+assert(sailed == 2 and last:find("One Island"))
+print("Vermilion ferry cancellation, retry and boarding OK")

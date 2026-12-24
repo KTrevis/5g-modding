@@ -10,7 +10,7 @@
 #include <string.h>
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
-static u32 pid = 123, hp = 42, level = 8, money = 300, quantity = 1;
+static u32 pp_up, pid = 123, hp = 42, level = 8, money = 300, quantity = 1;
 static int sent, asked, released, done, holds, recovery_prompts, failed_saves;
 static u32 one(void) { return 1; }
 static int party(u32 slot, BwMonRef *out)
@@ -34,6 +34,7 @@ static int get(BwMonRef ref, u32 field, u32 *out)
     case BW_MON_FIELD_PERSONALITY: *out = pid; break;
     case BW_MON_FIELD_HP: *out = hp; break;
     case BW_MON_FIELD_MAX_HP: *out = 45; break;
+    case 0x3e: *out = pp_up; break; /* PP Ups of move 1 */
     case BW_MON_FIELD_LEVEL: *out = level; break;
     case BW_MON_FIELD_SPECIES: *out = 25 + ref.place; break;
     default: return -1;
@@ -43,7 +44,8 @@ static int get(BwMonRef ref, u32 field, u32 *out)
 static int set(BwMonRef ref, u32 field, u32 value)
 {
     if (ref.place != BW_MON_PARTY) return -1;
-    if (field == BW_MON_FIELD_LEVEL) level = value;
+    if (field == 0x3e) pp_up = value;
+    else if (field == BW_MON_FIELD_LEVEL) level = value;
     else if (field == BW_MON_FIELD_HP) hp = value;
     else return -1;
     return 0;
@@ -99,6 +101,39 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_MOVE_LABEL:
+        CHECK(r->args[0] == LUA_TEXT_CAP);
+        if (r->args[1] != 57) return 0;
+        memcpy(bytes, "Surf", 4);
+        r->result = 4;
+        return 1;
+    case LUA_GIFT_EGG:
+        r->result = r->args[0] == 175;
+        return 1;
+    case LUA_DAYCARE_INFO:
+        CHECK(r->args[2] && r->args[3] == 1);
+        r->args[0] = 132;
+        r->args[1] = 25;
+        r->args[2] = 2;
+        r->args[3] = 300;
+        r->mon.personality = 101;
+        r->daycare_compatibility = 20;
+        r->daycare_name[0] = 'D';
+        r->result = 1;
+        return 1;
+    case LUA_DAYCARE_WITHDRAW:
+        CHECK(r->args[0] == 101 && r->args[1] == 300 && r->args[2] && r->args[3] == 1);
+        r->result = 4;
+        return 1;
+    case LUA_DAYCARE_EGG:
+        r->result = r->args[2] != 1;
+        return 1;
+    case LUA_PLAYER_SEX:
+        r->result = 1;
+        return 1;
+    case LUA_DEX_SIGHTING:
+        r->result = r->args[0] == 143;
+        return 1;
     case LUA_PLAYER_NAME: {
         const u16 trainer[8] = {'L', 0xe9, 'o', 0xffff, 'X'};
         memcpy(bytes, trainer, sizeof trainer);
@@ -410,7 +445,7 @@ int main(void)
           "assert(Game.GetSpecies(25).atk == 26 and not Game.GetSpecies(701))\n"
           "assert(Game.GetMove(10).power == 13 and Game.GetItem(4).pocket == 9)\n"
           "local p = Game.GetPlayer()\n"
-          "assert(p.name == 'Léo' and p.position.x == -2 and p.position.z == 4)\n"
+          "assert(p.sex == 1 and p.name == 'Léo' and p.position.x == -2 and p.position.z == 4)\n"
           "Mod.On('battle.code', function() end)\n"
           "Mod.On('save.begin', function() mon.hp = 46 end)\n"
           "Mod.On('save.done', function() mon.level = 101 end)\n"
@@ -441,12 +476,20 @@ int main(void)
           "  assert(Game.PlaySound(1351) and not Game.PlaySound(1010))\n"
           "  assert(Game.ChangeMusic(1010) and Game.FieldMusic()==1010 and Game.MusicBusy()==false)\n"
           "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"
+          "  local daycare = Game.GetDaycare(true,2)\n"
+          "  assert(daycare.name=='D' and daycare.species==132 and daycare.compatibility==20)\n"
+          "  assert(Game.WithdrawDaycare(daycare.personality,daycare.price,true,2)==4 and Game.DeclineDaycareEgg())\n"
+          "  assert(Game.GiveEgg(175) and Game.DaycareEggReady() and not Game.ReceiveDaycareEgg())\n"
+          "  assert(Game.DexSighting(143) and not Game.DexSighting(0))\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4) == 616)\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"
           "  assert(Game.AddPartyMember(25, 20))\n"
+          "  assert(Game.MoveName(57) == 'Surf' and not Game.MoveName(0))\n"
+          "  mon.ppUp1 = 3; assert(mon.ppUp1 == 3)\n"
+          "  mon.ppUp1 = 0; assert(mon.ppUp1 == 0)\n"
           "  mon.level = 50; mon.hp = 17; p.money = 5000\n"
           "  assert(mon.level == 50 and mon.hp == 17 and p.money == 5000)\n"
           "  local bag = Game.GetInventory()\n"

@@ -3,7 +3,9 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local items = require("items")
 local hooks, entries, actors, state, bag, blocked = {}, {}, {}, {}, {}, {}
 local zone, pos, facing, saved = 545, {}, 1, ""
-local tick, interact, battle
+local tick, interact, battle, restChoice, pending
+local sex, seen = 0, nil
+local healed, page, cries, lastLine = 0, nil, {}
 local outcome, whiteouts, rewards, duels, messages = 0, 0, 0, 0, 0
 local shipX, shipZ, moves, camera = 138, 318.65, 0, false
 local expected, encounterTheme
@@ -25,7 +27,7 @@ end
 local function spawn(spec)
     if spec.id == "ship-captain" then assert(spec.sprite == 119) end
     assert(spec.zone == zone and not actors[spec.id])
-    local actor = {object = 0x8000 + spec.x, x = spec.x, z = spec.z, dir = spec.dir, sprite = spec.sprite}
+    local actor = {object = 0x8000 + spec.z * 64 + spec.x, x = spec.x, z = spec.z, dir = spec.dir, sprite = spec.sprite}
     actors[spec.id] = actor
     function actor:Play(steps)
         for _, step in ipairs(steps) do
@@ -55,6 +57,7 @@ Mod = {
     end,
     Game = {
         Move = {left = move(-1,0), right = move(1,0), down = move(0,1), sequence = function(s) return s end},
+        DexSighting = function(id) assert(page == id) seen = id return true end,
         Zone = function() return zone end, FieldReady = yes,
         HoldDirections = function(dir)
             if dir == nil then return end
@@ -64,8 +67,12 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         GetInventory = function() return bag end,
-        GetPlayer = function() return {name = "Ash", position = pos} end,
-        ShowMessage = function() messages = messages + 1 return true end,
+        GetPlayer = function() return {name = "Ash", position = pos, sex = sex} end,
+        ShowMessage = function(text) lastLine = text messages = messages + 1 return true end,
+        PlayCry = function(id) cries[id] = true end,
+        Ask = function() pending = assert(restChoice) return 7 end,
+        HealParty = function() healed = healed + 1 return true end,
+        PlaySound = function(id) assert(id == 2110) return true end,
         ShowReward = function(id)
             assert(id == 420 and state.gotHM01 and state.helpedCaptain)
             rewards = rewards + 1
@@ -156,6 +163,7 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
+Mod.Field.dexPage = function(id) page = id return nil end
 local fields = require("ship_fields")
 fields.rivalName, fields.starterChoice1g = "string", "number"
 Q.state{fields = fields}
@@ -165,6 +173,10 @@ Q.register()
 local function finish()
     for _ = 1, 650 do
         tick()
+        if pending then
+            emit("confirm.done", {ticket=7, answer=pending})
+            pending = nil
+        end
         if battle then
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
@@ -275,6 +287,35 @@ for i, team in ipairs({
     talk(flag)
 end
 expected = nil
+restChoice = 2
+local passengers = 0
+for _, cabin in ipairs({651,654,655,656,657,658,659,661,666,667,669,671,672,674,675}) do
+    enter(cabin)
+    for id, actor in pairs(actors) do
+        if id:match("^ship%-") then
+            local dir, before = actor.dir, messages
+            pos = {x = actor.x + 1, z = actor.z}
+            talk(id)
+            assert(actor.dir == dir and messages > before, id)
+            passengers = passengers + 1
+        end
+    end
+end
+assert(passengers == 30 and cries[40] and cries[67] and page == 143 and seen == 143 and healed == 0)
+enter(655)
+pos = {x=7,z=6}
+talk("ship-pie")
+assert(lastLine:find("passenger"))
+restChoice = 1
+talk("ship-pie")
+assert(lastLine:find("tray") and lastLine:find("Sir"))
+sex = 1
+talk("ship-pie")
+assert(lastLine:find("Miss"))
+enter(657)
+restChoice, pos = 1, {x = 7, z = 5}
+talk("ship-rest")
+assert(healed == 1)
 pos = {x = 6, z = 6}
 enter(673)
 bag.full = true

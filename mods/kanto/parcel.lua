@@ -98,13 +98,23 @@ end)
 
 -- The quest owns the conversation until the handover is complete.
 local caught = require("kanto_caught")
+-- One appraisal for each ten-species bracket, including 150 and 151.
 local ratings = {
     "Start by looking in the tall grass on Route 1.",
-    "Try a fishing rod. There are Pokémon beneath the surface, too!",
-    "Check how your Pokémon evolve. Some need a special stone.",
-    "Try trading with other Trainers. Some Pokémon only evolve in a trade.",
-    "Excellent work! Have you explored every floor of the caves?",
-    "You're almost there. Compare your Pokédex with a friend's.",
+    "You're on the right track! My aide on Route 2 has Flash for you.",
+    "Try catching some different species. Have you checked the caves?",
+    "Good work! Ask my aide on Route 11 about the Dowsing MCHN.",
+    "Looking good! Visit my aide on Route 15 when you reach 50.",
+    "Fifty species already! Be sure to collect the Exp. Share from my aide on Route 15.",
+    "Your collection keeps getting better!",
+    "Very good! Try fishing for Pokémon in the sea.",
+    "Wonderful! Do you collect other things, too?",
+    "I'm impressed! That must have taken a lot of work.",
+    "A hundred species already! I can't believe how good you are!",
+    "You've even found evolved forms of Pokémon! Super!",
+    "Excellent! Try trading with friends to get some more.",
+    "Outstanding! You've become a real pro at this!",
+    "What can I teach you now? You're the authority on Pokémon!",
     "You've completed my dream! What a magnificent Pokédex!",
 }
 actors.onTalk(oak, function()
@@ -122,7 +132,20 @@ actors.onTalk(oak, function()
         return Q.say("Oak: Come back and show me your Pokédex when you've caught some Pokémon!")
     end
     Q.say("Oak: Let's see how your Pokédex is coming along. You've caught " .. count .. " different species in Kanto!")
-    local rank = count >= 150 and 7 or count >= 120 and 6 or count >= 90 and 5
-        or count >= 60 and 4 or count >= 30 and 3 or count >= 10 and 2 or 1
-    Q.say("Oak: " .. ratings[rank])
+    Q.say("Oak: " .. ratings[1 + count // 10])
+    -- The lab can extend the native Pokédex. Kanto rewards still count
+    -- only local species, even if an older save already has this upgrade.
+    if not state.leagueChampion or G.NationalDex() ~= 0 then return end
+    if count < 60 then
+        return Q.say("Oak: Bring me records of 60 different species from Kanto and I can expand your Pokédex.")
+    end
+    if state.seviiTrip ~= 3 then
+        return Q.say("Oak: Finish your trip to One Island with Bill first. Look for him at the Cinnabar Pokémon Center.")
+    end
+    if Q.ask("Oak: Ready to add pages for Pokémon from other regions?") ~= 1 then
+        return Q.say("Oak: Come back when you're ready. Your records are safe.")
+    end
+    if G.NationalDexSet() ~= 0 then return Q.say("Oak: The update failed. Let's try again later.") end
+    Q.reward("pokedex", "National Pokédex", "New regions", items.keyItemJingle)
+    Q.say("Oak: There! You can keep your Kanto records and study species from farther afield.")
 end, function() return state.chenParcel == "delivered" end)

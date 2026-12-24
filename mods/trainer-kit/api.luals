@@ -48,7 +48,7 @@
 ---@field needTwo? string Fewer than two party members able to battle.
 
 ---@class TrainerKit
----@field place fun(spec:TrainerPlacement):function? Place a trainer and register manual and automatic challenges.
+---@field place fun(spec:TrainerPlacement):function?, (fun(actor:EidosNPC, opening?:string))? Spawned trainers return refresh and challenge callbacks.
 ---@field watch fun(map:EidosQuestMap, id:string, x:integer, z:integer, dir:integer, sight:integer, challenge:fun(actor:EidosNPC), retired?:fun():boolean, stationary?:boolean, sprite?:integer)
 ---@field fight fun(npc:EidosQuestNPC, name:string, class:integer, party:integer[][], spec?:TrainerProfile):boolean, boolean? Returns victory and whether a defeat line played.
 

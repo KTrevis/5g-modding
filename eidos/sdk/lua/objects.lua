@@ -16,6 +16,11 @@ local field = {startBattle = sdk.WildBattle, attachBattle = sdk.AttachBattle, ba
 game.WildBattle, game.AttachBattle, game.BattleTurn = nil, nil, nil
 game.SelectParty, game.Catalog, game.DexPage = nil, nil, nil
 game.ItemName, game.ItemLabel = sdk.ItemLabel, nil
+game.MoveName = sdk.MoveName
+game.PlayerSex = nil
+function game.DexSighting(species)
+    return sdk.DexSighting(species) == 1
+end
 local fields = {}
 for name, id in pairs(sdk) do
     local suffix = name:match("^MON_FIELD_(.+)")
@@ -223,6 +228,7 @@ function game.GetPlayer()
     return proxy({}, {
         __index = function(_, k)
             if k == "name" then return decodeName(sdk.PlayerName()) end
+            if k == "sex" then return sdk.PlayerSex() end
             if k == "money" then return sdk.Money() end
             if k == "zone" then return sdk.Zone() end
             if k == "badges" then return sdk.BadgeCount() end
@@ -294,20 +300,35 @@ local daycareErrors = {"empty", "occupied", "stale", "last", "egg", "full", "fun
 local function daycareReason(code)
     return daycareErrors[-(code or 0)] or "unavailable"
 end
-function game.GetDaycare()
-    local code, species, level, gained, price, pid = sdk.DaycareInfo()
-    if code ~= 1 then return nil, daycareReason(code) end
-    return {species=species, level=level, gained=gained, price=price, personality=pid}
+function game.GiveEgg(species)
+    return sdk.GiftEgg(species) == 1
 end
-function game.DepositDaycare(slot, personality)
+function game.DaycareEggReady()
+    return sdk.DaycareEgg(0) == 1
+end
+function game.ReceiveDaycareEgg()
+    return sdk.DaycareEgg(1) == 1
+end
+function game.DeclineDaycareEgg()
+    return sdk.DaycareEgg(2) == 1
+end
+function game.GetDaycare(pair, boarder)
+    local code, species, level, gained, price, pid, compatibility, name =
+        sdk.DaycareInfo(pair == true, integer(boarder or 1, 1, 2, "boarder") - 1)
+    if code ~= 1 then return nil, daycareReason(code) end
+    return {species=species, level=level, gained=gained, price=price, personality=pid,
+            compatibility=compatibility, name=decodeName(name)}
+end
+function game.DepositDaycare(slot, personality, pair)
     local code = sdk.DaycareDeposit(integer(slot, 1, 6, "slot") - 1,
-                                    integer(personality, 0, 0xffffffff, "personality"))
+                                    integer(personality, 0, 0xffffffff, "personality"), pair == true)
     if code == 1 then return true end
     return false, daycareReason(code)
 end
-function game.WithdrawDaycare(personality, price)
+function game.WithdrawDaycare(personality, price, pair, boarder)
     local code = sdk.DaycareWithdraw(integer(personality, 0, 0xffffffff, "personality"),
-                                     integer(price, 0, 0xffffffff, "price"))
+                                     integer(price, 0, 0xffffffff, "price"), pair == true,
+                                     integer(boarder or 1, 1, 2, "boarder") - 1)
     if code and code > 0 then return code end
     return nil, daycareReason(code)
 end

@@ -192,3 +192,25 @@ actors.place {zone = 622, id = "warden-rock", sprite = 206, x = 3, z = 8, dir = 
             Q.walk(actor, {Patrol.Move.up(1)}, 120)
         end
     end}
+
+actors.place {zone = 623, id = "safari-instructor", x = 7, z = 6, sprite = 24, dir = 2,
+    talk = function()
+        if Q.ask("Is this your first visit to the Safari Zone?") ~= 1 then
+            return Q.say("A regular, eh? Good luck out there!")
+        end
+        Q.say("For ¥500 you get 30 Safari Balls and 500 steps. The game ends when either runs out.")
+        Q.say("Throw a Safari Ball to catch a Pokémon. Bait keeps it nearby. A rock makes it easier to catch, but it might run!")
+    end}
+
+local function guest(zone, id, x, z, sprite, text)
+    actors.place {zone = zone, id = "safari-" .. id, x = x, z = z, sprite = sprite, dir = 1,
+        talk = function() Q.say(text) end}
+end
+guest(684, "sara", 5, 6, 26, "Sara: Have you seen Erik? We agreed to meet at the zoo. I thought he meant in here!")
+guest(684, "gifts", 12, 4, 11, "I'm catching Pokémon to take home as gifts!")
+guest(685, "count", 5, 6, 24, "How many did you catch? I'm worn out!")
+guest(685, "chansey", 12, 4, 21, "I caught a Chansey! That made the whole trip worthwhile.")
+guest(686, "collector", 5, 6, 11, "You can keep anything you find here. Watch your step count if you go after every item!")
+guest(686, "eevee", 12, 4, 14, "My Eevee evolved into Flareon. My friend's turned into Vaporeon. How did that happen?")
+guest(687, "bait", 5, 6, 63, "I throw bait if a Pokémon looks ready to bolt. A rock might scare it off.")
+guest(687, "hiker", 12, 4, 28, "I walked all that way and didn't meet the Pokémon I wanted. Time for another try!")

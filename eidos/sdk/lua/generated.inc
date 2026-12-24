@@ -519,6 +519,10 @@ static const LuaEvent events[] = {
         {"pad", 23, 1, 0, 0, 0},
         {0}}},
 };
+#define LUA_MON_FIELD_PP_UP1 62
+#define LUA_MON_FIELD_PP_UP2 63
+#define LUA_MON_FIELD_PP_UP3 64
+#define LUA_MON_FIELD_PP_UP4 65
 static const LuaConstant constants[] = {
     {"MON_PARTY", 0},
     {"MON_BOX", 1},
@@ -870,6 +874,10 @@ static const LuaConstant constants[] = {
     {"SESSION_LEAVE", 2},
     {"RESTART_NEW_GAME", 1},
     {"RESTART_DELETE_SAVE", 2},
+    {"MON_FIELD_PP_UP1", 62},
+    {"MON_FIELD_PP_UP2", 63},
+    {"MON_FIELD_PP_UP3", 64},
+    {"MON_FIELD_PP_UP4", 65},
 };
 static const LuaCall calls[] = {
     {"PartyCount", 0, {0}, 0},

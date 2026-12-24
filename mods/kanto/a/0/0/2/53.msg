@@ -36,3 +36,10 @@
 664 = The user strikes with a single powerful kick.
 665 = An old and beat-up fishing rod. Use it by any body of water to fish for wild aquatic Pokémon.
 666 = A new, good-quality fishing rod. Use it by any body of water to fish for wild aquatic Pokémon.
+667 = A stone that fell from the sky. Bill wants it delivered to the Game Corner on Two Island.
+668 = A pass for the Seagallop ferries between Vermilion City and Islands One, Two and Three.
+669 = A pass for the Seagallop ferries between Vermilion City and all seven Sevii Islands.
+670 = A brilliant red gemstone from Mt. Ember. Celio needs it for the Network Machine.
+671 = A brilliant blue gemstone that pairs with the Ruby in Celio's Network Machine.
+672 = An event ticket for the Seagallop ferry to Navel Rock. Show it at Vermilion Harbor.
+673 = An event ticket for the Seagallop ferry to Birth Island. Show it at Vermilion Harbor.

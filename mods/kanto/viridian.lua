@@ -72,7 +72,11 @@ actors.place {id = "sleepy", zone = 434, sprite = 69, x = 43, z = 165, dir = 1,
     when = function() return not delivered() end, talk = sleepy}
 actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 163, dir = 3,
     when = delivered, talk = function()
-        Q.say("Ahh, I've had my coffee now and I feel great! Sure you can go through!")
+        if state.beatBrock then
+            Q.say("A Boulder Badge! Remember our catching lesson? A sleeping Pokémon is easier to catch. I can show you the basics again.")
+        else
+            Q.say("Ahh, I've had my coffee now and I feel great! Sure you can go through!")
+        end
         if Q.ask("Are you in a hurry?") == 1 then
             Q.say("Time is money... Go along then.")
             return
@@ -113,13 +117,44 @@ end)
 
 actors.onTalk(school:npc(0), function() Q.say("Okay! Be sure to read the blackboard carefully!") end)
 actors.onTalk(school:npc(1), function() Q.say("Whew! I'm trying to memorize all my notes.") end)
-actors.onTalk(school:npc(2), function()
+local function caterpillars()
     if Q.ask("You want to know about the two kinds of caterpillar Pokémon?") == 1 then
         Q.say("Caterpie has no poison, but Weedle does. Watch out for its Poison Sting!")
     else
         Q.say("Oh, OK then!")
     end
-end)
+end
+actors.onTalk(school:npc(2), caterpillars)
+actors.place {id = "viridian-bugs", zone = 434, sprite = 12, x = 57, z = 183, dir = 2, talk = caterpillars}
+actors.place {id = "viridian-boy", zone = 434, sprite = 11, x = 41, z = 179, dir = 1,
+    talk = function()
+        Q.say("Those Poké Balls at your waist! You have Pokémon! Isn't it great to have them with you anywhere you go?")
+    end}
+actors.place {id = "viridian-elder", zone = 434, sprite = 69, x = 59, z = 169, dir = 2,
+    talk = function()
+        Q.say(gymOpen() and "Viridian Gym's Leader has returned!"
+            or "This Pokémon Gym is always closed. I wonder who the Leader is?")
+    end}
+
+-- Black teaches Dream Eater with its native TM85, not Kanto's TM42.
+local dreamEater = 412
+actors.place {id = "viridian-dreamer", zone = 434, sprite = 63, x = 36, z = 183, dir = 1,
+    talk = function()
+        if not state.gotDreamEater then
+            Q.say("Yawn! I must have dozed off in the sun. I dreamed a Drowzee was eating my dream!")
+            Q.say("Where did this TM come from? Spooky! Here, you can have it.")
+            if not player:receiveItem(dreamEater) then return Q.say("You have too much stuff already.") end
+            state.gotDreamEater = true
+            Q.reward(dreamEater, "TM85", "Dream Eater", items.keyItemJingle)
+        end
+        Q.say("TM85 contains Dream Eater... Snore...")
+    end}
+actors.place {id = "viridian-speary", zone = 435, sprite = 4117, x = 9, z = 8, dir = 2,
+    talk = function()
+        Mod.Game.PlayCry(21)
+        Q.say("Speary: Tetweet!")
+    end}
+house:onInteract(7, 3, function() Q.say("Spearow named Speary") end)
 
 school:onInteract(5, 7, function()
     Q.say("You looked at the notebook!")
@@ -155,3 +190,5 @@ local function blackboard()
 end
 school:onInteract(6, 3, blackboard)
 school:onInteract(7, 3, blackboard)
+
+require("early_visitors")

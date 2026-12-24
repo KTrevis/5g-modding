@@ -30,7 +30,7 @@ The [three-storey record](victory-road-floors.md) describes the four slabs, the 
 
 `Route23SetVictoryRoadBoulders` resets floors above zero to the loading of Route 23. Check the exit, re-entry and return from [Indigo Plateau](league.md). Do not treat these slabs as permanent badges.
 
-**Optional deviation** — Moltres is on the 1st floor in Gen I. See `data/maps/objects/VictoryRoad2F.asm` (level 50), `EVENT_BEAT_MOLTRES` and `text/VictoryRoad2F.asm` → [`_VictoryRoad2FMoltresBattleText`](maps/VictoryRoad2F.md#victoryroad2fmoltresbattletext). Maintain this distinction with placement Gen III.
+**Optional deviation** — Moltres is on the 1st floor in Gen I. See `data/maps/objects/VictoryRoad2F.asm` (level 50), `EVENT_BEAT_MOLTRES` and `text/VictoryRoad2F.asm` → [`_VictoryRoad2FMoltresBattleText`](maps/VictoryRoad2F.md#victoryroad2fmoltresbattletext). The mod follows [FireRed](sevii.md) and places Moltres on the summit of Mt. Ember.
 
 **Controls Gen V** — test the rival's two lines, the refusal of each guard, the return to a validated control and a backup after the rock falls. The records of each zone indicate the coordinates specific to the mod.
 

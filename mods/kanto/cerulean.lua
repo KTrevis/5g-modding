@@ -89,7 +89,8 @@ local function challengeRival(actor)
     if not won then return end
     state.beatCeruleanRival = true
     Q.say(name .. ": Guess I spent too long looking at Bill's collection. His cottage is past the bridge, up on the cape.")
-    Q.say(name .. ": I'm heading south. Next time, I'll be ready for you!")
+    Q.say(name .. ": I've started a Field Journal. Talk to people who know the local Trainers and you can read their stories, too!")
+    Q.say("Field Journal unlocked! Ask witnesses to see your notes.")
     actors.leave(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(10)})
 end
 actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 202, dir = 1,

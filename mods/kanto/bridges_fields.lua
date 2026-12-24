@@ -1,5 +1,5 @@
 local fields = {
-    gotSuperRod = "boolean", gotTM39 = "boolean", gotExpShare = "boolean",
+    gotSuperRod = "boolean", magikarpRecord = "number", gotTM39 = "boolean", gotExpShare = "boolean",
     gotTM16 = "boolean", route12Iron = "boolean", gotTM20 = "boolean",
     route12Potion = "boolean", route13PPUp = "boolean", route13Calcium = "boolean",
     cutRoute12Iron = "boolean", cutRoute12Grass = "boolean", cutRoute15 = "boolean", cutRoute15North = "boolean",
