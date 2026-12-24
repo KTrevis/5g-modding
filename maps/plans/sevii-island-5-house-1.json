@@ -7,21 +7,27 @@
     {"at": [5, 10], "kind": "exit", "to": [814, 5], "width": 3}
   ],
   "props": [
-    {"model": 53309, "at": [7.5, 6.5], "bounds": [7, 6, 1, 1], "passable": true, "elevation": 0.8125},
-    {"model": 53309, "at": [6.5, 5.5], "bounds": [6, 5, 1, 1], "passable": true, "elevation": 0.8125},
-    {"model": 53251, "at": [6.5, 10.25], "bounds": [5, 10, 3, 1], "passable": true, "elevation": 0.035},
-    {"model": 53347, "at": [7.5, 6.5], "bounds": [6, 5, 3, 3]},
+    {"model": 32769, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1], "passable": true},
+    {"model": 32773, "at": [7.5, 6.5], "bounds": [6, 5, 3, 3]},
     {"model": 32774, "at": [5.5, 6.5], "bounds": [5, 6, 1, 1], "rotation": 90},
     {"model": 32774, "at": [5.5, 7.5], "bounds": [5, 7, 1, 1], "rotation": 90},
     {"model": 32774, "at": [9.5, 6.5], "bounds": [9, 6, 1, 1], "rotation": 270},
     {"model": 32774, "at": [9.5, 7.5], "bounds": [9, 7, 1, 1], "rotation": 270},
-    {"model": 53382, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
-    {"model": 53288, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1]},
-    {"model": 53271, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
-    {"model": 53313, "at": [3.5, 3.5], "bounds": [3, 3, 1, 1]},
-    {"model": 32786, "at": [5.5, 3.5], "bounds": [4, 3, 3, 1], "rotation": 90},
-    {"model": 53268, "at": [11.0, 3.5], "bounds": [10, 3, 2, 1]},
-    {"model": 53269, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]}
+    {"model": 32782, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32788, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1]},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32778, "at": [3.5, 3.5], "bounds": [3, 3, 1, 1]},
+    {"model": 32786, "at": [5.5, 3.5], "bounds": [4, 3, 3, 1], "rotation": 270},
+    {"model": 32780, "at": [11.0, 3.32], "bounds": [10, 3, 2, 1]},
+    {"model": 32781, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]},
+    {"model": 32785, "at": [8.0, 2.58], "bounds": [7, 3, 2, 1], "passable": true, "elevation": 0.72}
   ],
-  "room": {"bounds": [2, 3, 11, 8], "floor": "hg_i_pine", "wall": "hg_i_blue"}
+  "room": {
+    "decor": [{"kind": "books", "at": [7, 6]}, {"kind": "books", "at": [6, 5]}], "bounds": [2, 3, 11, 8],
+    "floor": "km214_035",
+    "wall": "km217_042",
+    "rug": [4, 4, 7, 5],
+    "carpet": "km217_051",
+    "tiled_carpet": true
+  }
 }

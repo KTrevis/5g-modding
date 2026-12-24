@@ -4,26 +4,26 @@
   "chunks": [914],
   "name": "Vermilion Pokémon Fan Club",
   "spawn": [7, 11],
-  "room": {"bounds": [2, 3, 12, 10], "floor": "hg_i_club", "wall": "hg_i_blue", "rug": [4, 5, 7, 5], "tiled_carpet": true, "carpet": "hg_i_rugblu"},
+  "room": {"bounds": [2, 3, 12, 10], "floor": "hg_i_club", "wall": "km214_069", "rug": [3, 4, 9, 7], "carpet": "km239_026", "full_carpet": true},
   "warps": [
     {"at": [6, 12], "width": 3, "kind": "exit", "to": [545, 2]}
   ],
   "props": [
     {"model": 32769, "at": [7.5, 12.5], "bounds": [6, 12, 3, 1], "passable": true},
-    {"model": 53271, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
-    {"model": 53316, "at": [4.0, 3.21], "bounds": [3, 3, 2, 1]},
-    {"model": 53288, "at": [5.5, 3.5], "bounds": [5, 3, 1, 1]},
-    {"model": 53288, "at": [10.5, 3.5], "bounds": [10, 3, 1, 1]},
-    {"model": 53316, "at": [12.0, 3.21], "bounds": [11, 3, 2, 1]},
-    {"model": 53271, "at": [13.5, 3.5], "bounds": [13, 3, 1, 1]},
+    {"model": 32782, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32775, "at": [4.0, 3.5], "bounds": [3, 3, 2, 1]},
+    {"model": 32788, "at": [5.5, 3.5], "bounds": [5, 3, 1, 1]},
+    {"model": 32788, "at": [10.5, 3.5], "bounds": [10, 3, 1, 1]},
+    {"model": 32775, "at": [12.0, 3.5], "bounds": [11, 3, 2, 1]},
+    {"model": 32782, "at": [13.5, 3.5], "bounds": [13, 3, 1, 1]},
     {"model": 53352, "at": [8.0, 5.5], "bounds": [6, 5, 4, 1]},
     {"model": 53351, "at": [4.5, 8.0], "bounds": [4, 7, 1, 2]},
     {"model": 53350, "at": [10.5, 8.0], "bounds": [10, 7, 1, 2]},
     {"model": 53342, "at": [8.0, 8.0], "bounds": [7, 7, 2, 2]},
     {"model": 53355, "at": [7.5, 7.5], "bounds": [7, 7, 1, 1], "passable": true, "elevation": 0.765625},
-    {"model": 53339, "at": [12.5, 6.5], "bounds": [11, 6, 3, 1]},
+    {"model": 32787, "at": [12.5, 6.5], "bounds": [11, 6, 3, 1], "rotation": 90},
     {"model": 32774, "at": [12.5, 5.5], "bounds": [12, 5, 1, 1]},
-    {"model": 53271, "at": [2.5, 11.5], "bounds": [2, 11, 1, 1]},
-    {"model": 53271, "at": [13.5, 11.5], "bounds": [13, 11, 1, 1]}
+    {"model": 32782, "at": [2.5, 11.5], "bounds": [2, 11, 1, 1]},
+    {"model": 32782, "at": [13.5, 11.5], "bounds": [13, 11, 1, 1]}
   ]
 }

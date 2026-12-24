@@ -13,5 +13,13 @@
     {"model": 53391, "at": [9.5, 14.5], "bounds": [9, 14, 1, 1]},
     {"model": 53387, "at": [6.5, 2.58], "bounds": [5, 3, 2, 1], "passable": true, "elevation": 1.75}
   ],
-  "room": {"bounds": [1, 3, 11, 14], "floor": "hg_i_mft", "wall": "hg_i_panel", "rug": [4, 7, 5, 5], "tiled_carpet": true, "carpet": "hg_i_rugred", "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[4, 3, 1, 4], [8, 3, 1, 4]]}}
+  "room": {
+    "bounds": [1, 3, 11, 14],
+    "floor": "hg_i_mft",
+    "wall": "km247_031",
+    "rug": [5, 3, 3, 3],
+    "carpet": "km213_051",
+    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[4, 3, 1, 4], [8, 3, 1, 4]]},
+    "tiled_carpet": true
+  }
 }

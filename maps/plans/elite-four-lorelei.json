@@ -15,7 +15,7 @@
   "replace_sprites": [113],
   "room": {
     "bounds": [2, 3, 13, 11],
-    "wall": "hg_i_blue",
+    "wall": "km244_030",
     "floor": "km_lg_ice",
     "cutouts": [[2, 12, 5, 2], [10, 12, 5, 2]],
     "partitions": {"bounds": [[4, 4, 1, 1], [4, 7, 1, 1], [4, 10, 1, 1], [12, 4, 1, 1], [12, 7, 1, 1], [12, 10, 1, 1]], "pillars": true, "side": "km_lg_ice", "trim": "km_lg_ice", "cap": "km_lg_ice"},

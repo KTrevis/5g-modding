@@ -13,6 +13,7 @@ impl Mesh {
             ));
         };
         match decor.kind {
+            FloorBooks => self.books(x, 0., z),
             Doll => {
                 // A pink plush peeks out just below the pillow.
                 let x = x + 0.5;

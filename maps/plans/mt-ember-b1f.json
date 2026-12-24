@@ -1,6 +1,7 @@
 {
   "grass_encounters": {"rate": 7, "slots": [[74, 38, 38], [74, 36, 36], [74, 34, 34], [74, 40, 40], [218, 24, 24], [218, 26, 26], [74, 42, 42], [218, 28, 28], [74, 42, 42], [218, 30, 30], [74, 42, 42], [218, 30, 30]]},
   "floor_encounters": true,
+  "cave_palette": "volcanic",
   "zone": 876,
   "chunks": [2012],
   "name": "Mt. Ember - Basement 1",
