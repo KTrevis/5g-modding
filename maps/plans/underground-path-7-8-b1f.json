@@ -5,14 +5,11 @@
   "name": "Underground Path 7–8 – B1F",
   "spawn": [4, 4],
   "room": {
-    "bounds": [2, 3, 60, 6], "floor": "hg_i_tower", "wall": "hg_i_steel",
-    "partitions": {
-      "side": "km229_045", "trim": "km229_053", "cap": "km231_047",
-      "bounds": [
-        [12, 3, 1, 1], [20, 3, 1, 1], [28, 3, 1, 1],
-        [36, 3, 1, 1], [44, 3, 1, 1], [52, 3, 1, 1]
-      ]
-    }
+    "bounds": [2, 3, 60, 6],
+    "floor": "km217_035",
+    "wall": "km217_043",
+    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[12, 3, 1, 1], [20, 3, 1, 1], [28, 3, 1, 1], [36, 3, 1, 1], [44, 3, 1, 1], [52, 3, 1, 1]]},
+    "floor_regions": [{"bounds": [5, 5, 54, 2], "texture": "km217_036"}]
   },
   "warps": [
     {"at": [5, 3], "kind": "up", "to": [704, 1]},

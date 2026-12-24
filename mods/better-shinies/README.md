@@ -1,6 +1,6 @@
 # Better Shinies
 
-The release customizes 141 Kanto and 92 Johto species. The other 18
+The release customizes 141 Kanto, 92 Johto and 117 Hoenn species. The other 36
 keep their official shiny palettes. The launcher loads the compiled
 WebAssembly module automatically. No sprite files are shipped.
 The mod only overrides palette data in memory. It never writes to the
@@ -59,7 +59,7 @@ EIDOS_DEBUG_PARTY=4s:25 EIDOS_DEBUG_BATTLE="wild 5s 18" \
 ## Complete offline comparison
 
 Run `python3 mods/better-shinies/preview.py --all` from the repository root.
-Open `build-atlas/shinies/atelier/complete/index.html` in a browser. All 251
+Open `build-atlas/shinies/atelier/complete/index.html` in a browser. All 386
 species, including the unchanged shinies, are embedded in one file.
 Type a name or number to jump to a row. This does not change the game.
 
@@ -89,13 +89,13 @@ EIDOS_DEBUG_PARTY=9s:25 EIDOS_DEBUG_BATTLE="wild 3s 18" \
 ## Create and test new shinies
 
 From the repository root, open a selection of base species by Pokédex
-number. For example, to start the first three Hoenn families, run
+number. For example, to start the first three Sinnoh families, run
 
 ```sh
-python3 mods/better-shinies/preview.py --only 252 253 254 255 256 257 258 259 260
+python3 mods/better-shinies/preview.py --only 387 388 389 390 391 392 393 394 395
 ```
 
-Open the printed file, click a sprite in **Proposition**, then edit its
+Open the printed file, click a sprite in **Nouveau shiny**, then edit its
 colors. **Voir le JSON** selects the edited rules for copying. Save them
 to a temporary JSON file and replace generic labels with the species names.
 The export contains only the displayed species with overrides.

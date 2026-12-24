@@ -12,11 +12,21 @@
     {"model": 40979, "at": [14.0, 5.5], "bounds": [13, 5, 2, 1]},
     {"model": 32771, "at": [17.0, 7.5], "bounds": [16, 7, 2, 1], "rotation": 180},
     {"model": 53342, "at": [7.0, 8.0], "bounds": [6, 7, 2, 2]},
-    {"model": 32774, "at": [5.5, 7.5], "bounds": [5, 7, 1, 1], "rotation": 90},
-    {"model": 32774, "at": [5.5, 8.5], "bounds": [5, 8, 1, 1], "rotation": 90},
-    {"model": 32774, "at": [8.5, 7.5], "bounds": [8, 7, 1, 1], "rotation": 270},
-    {"model": 32774, "at": [8.5, 8.5], "bounds": [8, 8, 1, 1], "rotation": 270}
+    {"model": 33575, "at": [5.5, 7.5], "bounds": [5, 7, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [5.5, 8.5], "bounds": [5, 8, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [8.5, 7.5], "bounds": [8, 7, 1, 1], "rotation": 270},
+    {"model": 33575, "at": [8.5, 8.5], "bounds": [8, 8, 1, 1], "rotation": 270},
+    {"model": 32782, "at": [3.5, 6.5], "bounds": [3, 6, 1, 1]},
+    {"model": 32782, "at": [3.5, 10.5], "bounds": [3, 10, 1, 1]}
   ],
-  "room": {"bounds": [2, 5, 19, 9], "floor": "hg_i_dep3", "wall": "hg_i_depw", "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[2, 5, 1, 9], [20, 5, 1, 9], [3, 12, 17, 2], [3, 11, 17, 1], [15, 5, 5, 1], [18, 6, 2, 5]]}, "rug": [5, 6, 4, 4], "tiled_carpet": true, "carpet": "hg_i_depbl"},
+  "room": {
+    "bounds": [2, 5, 19, 9],
+    "floor": "km215_038",
+    "wall": "km254_034",
+    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[2, 5, 1, 9], [20, 5, 1, 9], [3, 12, 17, 2], [3, 11, 17, 1], [15, 5, 5, 1], [18, 6, 2, 5]]},
+    "rug": [5, 6, 4, 4],
+    "tiled_carpet": true,
+    "carpet": "km265_040"
+  },
   "spawn": [15, 7]
 }

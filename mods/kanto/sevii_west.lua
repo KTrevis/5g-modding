@@ -107,6 +107,7 @@ person(842,"spoon",24,9,8,"Bend... Bend! Nothing. Do you think a smaller spoon w
 person(843,"fishing",84,10,6,"I bought this place for the quiet. The fish are the only ones who know my favorite spot.")
 person(844,"ghost",44,4,8,"I tell my son there are ghosts in Berry Forest. I don't want him going alone.")
 person(844,"child",11,9,8,"Dad made up those ghosts. I just want to play outside!")
+person(845,"berry-girl",9,4,7,"My fingers are purple! Now everyone knows who picked the berries.")
 person(840,"department",31,10,6,"Could this whole shop really fit inside a single floor of Celadon Department Store?")
 person(840,"medicine",11,9,9,"We often use Berries from the forest instead of buying medicine.")
 person(840,"relief",30,3,6,function()

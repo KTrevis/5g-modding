@@ -43,3 +43,12 @@ visitor(547, "vermilion-types", 31, 3, 15, function()
         Q.say("Electric attacks can't touch Ground types. Try looking in Diglett's Cave.")
     end
 end)
+
+actors.place {zone=437, id="viridian-customer", sprite=30, x=4, z=6, dir=3,
+    talk=function() Q.say("I came for Potions. Looks like everyone else had the same idea!") end}
+
+actors.place {zone=501, id="lavender-battle-items", sprite=25, x=9, z=6, dir=1,
+    talk=function() Q.say("I'm looking for X Attack and X Speed. You use them during a battle.") end}
+
+actors.place {zone=501, id="lavender-revive", sprite=30, x=4, z=8, dir=3,
+    talk=function() Q.say("I always pack a Revive for the trip through Rock Tunnel. It gets a fainted Pokémon back on its feet!") end}

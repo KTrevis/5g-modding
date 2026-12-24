@@ -6,8 +6,9 @@
   "spawn": [7, 11],
   "room": {
     "bounds": [1, 2, 13, 11],
-    "floor": "hg_i_oak",
-    "wall": "hg_i_labw"
+    "floor": "km210_068",
+    "wall": "km213_056",
+    "floor_regions": [{"bounds": [5, 2, 4, 4], "texture": "km212_020"}, {"bounds": [7, 4, 6, 4], "texture": "km212_020"}]
   },
   "warps": [
     {"at": [6, 12], "width": 3, "kind": "exit", "to": [428, 2]}
@@ -20,29 +21,25 @@
     {"sprite": 73, "at": [12, 10]}
   ],
   "props": [
-    {"model": 53384, "at": [1.6, 2.1], "bounds": [1, 2, 1, 1]},
-    {"model": 53275, "at": [2.7, 2.2], "bounds": [2, 2, 1, 1]},
+    {"model": 32935, "at": [2.0, 3.0], "bounds": [1, 2, 2, 2]},
     {"model": 32786, "at": [4.5, 2.5], "bounds": [3, 2, 3, 1], "rotation": 270},
     {"model": 32787, "at": [7.5, 2.5], "bounds": [6, 2, 3, 1], "rotation": 90},
     {"model": 57344, "at": [7, 2.5], "bounds": [6, 2, 3, 1], "passable": true},
     {"model": 57344, "at": [8, 2.5], "bounds": [6, 2, 3, 1], "passable": true},
     {"model": 32937, "at": [9.4, 1.45], "bounds": [9, 2, 1, 1], "passable": true},
-    {"model": 53408, "at": [11, 2.3], "bounds": [10, 2, 2, 1]},
-    {"model": 53408, "at": [13, 2.3], "bounds": [12, 2, 2, 1]},
-    {"model": 53276, "at": [3.1, 5.05], "bounds": [2, 4, 2, 2]},
+    {"model": 32776, "at": [11.0, 2.5], "bounds": [10, 2, 2, 1]},
+    {"model": 32776, "at": [13.0, 2.5], "bounds": [12, 2, 2, 1]},
+    {"model": 32936, "at": [3.0, 6.0], "bounds": [2, 5, 2, 2]},
+    {"model": 33575, "at": [4.5, 3.5], "bounds": [4, 3, 1, 1]},
+    {"model": 33575, "at": [3.5, 3.5], "bounds": [3, 3, 1, 1]},
     {"model": 32787, "at": [10.5, 5.5], "bounds": [9, 5, 3, 1], "rotation": 90},
     {"model": 32943, "at": [9.5, 5.5], "bounds": [9, 5, 1, 1], "elevation": 0.6, "passable": true},
     {"model": 32943, "at": [10.5, 5.5], "bounds": [10, 5, 1, 1], "elevation": 0.6, "passable": true},
     {"model": 32943, "at": [11.5, 5.5], "bounds": [11, 5, 1, 1], "elevation": 0.6, "passable": true},
-    {"model": 53313, "at": [1.5, 9.5], "bounds": [1, 9, 1, 1]},
-    {"model": 53313, "at": [13.5, 9.5], "bounds": [13, 9, 1, 1]},
-    {"model": 53287, "at": [3.0, 9.5], "bounds": [2, 9, 2, 1]},
-    {"model": 53287, "at": [5.0, 9.5], "bounds": [4, 9, 2, 1]},
-    {"model": 53287, "at": [10.0, 9.5], "bounds": [9, 9, 2, 1]},
-    {"model": 53287, "at": [12.0, 9.5], "bounds": [11, 9, 2, 1]},
-    {"model": 53271, "at": [1.5, 12.5], "bounds": [1, 12, 1, 1]},
-    {"model": 53271, "at": [13.5, 12.5], "bounds": [13, 12, 1, 1]},
-    {"model": 32769, "at": [7.5, 12.5], "bounds": [6, 12, 3, 1], "passable": true},
-    {"model": 53263, "at": [8.0, 1.58], "bounds": [7, 2, 2, 1], "passable": true, "elevation": 1.3}
+    {"model": 32776, "at": [2.0, 9.5], "bounds": [1, 9, 2, 1]},
+    {"model": 32776, "at": [4.0, 9.5], "bounds": [3, 9, 2, 1]},
+    {"model": 32776, "at": [11.0, 9.5], "bounds": [10, 9, 2, 1]},
+    {"model": 32776, "at": [13.0, 9.5], "bounds": [12, 9, 2, 1]},
+    {"model": 32769, "at": [7.5, 12.5], "bounds": [6, 12, 3, 1], "passable": true}
   ]
 }
