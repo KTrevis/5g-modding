@@ -13,8 +13,12 @@
   ],
   "room": {
     "bounds": [2, 4, 5, 5],
-    "floor": "km220_024",
-    "wall": "km217_043",
-    "panels": [{"at": [2, 7], "kind": {"floor": 0}}, {"at": [2, 5], "kind": {"floor": 9}}]
+    "floor": "km258_030",
+    "wall": "km259_027",
+    "panels": [{"at": [2, 7], "kind": {"floor": 0}}, {"at": [2, 5], "kind": {"floor": 9}}],
+    "floor_regions": [
+      {"bounds": [2, 4, 5, 1], "texture": "km258_047"},
+      {"bounds": [3, 5, 3, 3], "texture": "km258_032", "stretch": true}
+    ]
   }
 }

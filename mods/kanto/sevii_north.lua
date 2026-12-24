@@ -60,7 +60,7 @@ duel("m",2,16,48,1,"Beth",15,3,{{69,38,34,75,35,78},{44,38,34,72,51,78},{44,38,3
 duel("m",3,22,42,1,"Jocelyn",31,49,{{107,38,51,7,9,97},{107,38,51,8,183,68}},
     "One glove for the heat and one for the cold!", "Sometimes they trade gloves to fool me.")
 
-duel("n",4,50,24,1,"Dario",11,52,{{203,52,39,94,23,97}},
+duel("n",4,50,24,1,"Dario",27,52,{{203,52,39,94,23,97}},
     "I can see the tower reflected in your eyes.", "My partner can see it even with its back turned.")
 duel("n",5,48,41,1,"Rodette",26,5,{{177,48,28,64,93,101},{96,48,15,93,50,29},{97,50,15,94,29,60}},
     "Do you dream in letters? I keep seeing an eye.", "The dreams started when I visited the ruins.")
