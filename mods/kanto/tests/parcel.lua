@@ -586,9 +586,48 @@ for run, outcome in ipairs({0, 1, 0}) do
     reload()
     visit()
     assert(not bag[4] and messages[#messages]:find("Oak:"))
-    caught = 150
-    visit()
+    local appraisals = {}
+    for count = 0, 150, 10 do
+        caught = count
+        visit()
+        local appraisal = messages[#messages]
+        assert(not appraisals[appraisal])
+        appraisals[appraisal] = true
+        caught = math.min(count + 9, 151)
+        visit()
+        assert(messages[#messages] == appraisal)
+    end
     assert(messages[#messages]:find("completed my dream"))
+    if run == 3 then
+        local enabled, attempts = 0, 0
+        Mod.Game.NationalDex = function() return enabled end
+        Mod.Game.NationalDexSet = function()
+            attempts = attempts + 1
+            if attempts == 1 then return -1 end
+            enabled = 1
+            return 0
+        end
+        local ask = Mod.Game.Ask
+        Mod.Game.Ask = function(text)
+            assert(text:find("other regions"))
+            confirm = true
+            return 42
+        end
+        state.leagueChampion, caught = true, 59
+        visit()
+        assert(messages[#messages]:find("60 different") and attempts == 0)
+        caught = 60
+        visit()
+        assert(attempts == 0 and messages[#messages]:find("Bill"))
+        state.seviiTrip = 3
+        visit()
+        assert(attempts == 1 and enabled == 0 and messages[#messages]:find("failed"))
+        assert(emit("npc.talk", {zone = zone, object_id = 0}))
+        finishReward("pokedex")
+        visit()
+        assert(enabled == 1 and attempts == 2 and appraisals[messages[#messages]])
+        state.leagueChampion, Mod.Game.Ask = nil, ask
+    end
     caught = 1
     assert(not rival and oak and not emit("menu.open") and grants == run)
     assert(bag[627] == 0 and bag[459] == 1)

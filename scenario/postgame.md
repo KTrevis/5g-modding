@@ -4,11 +4,11 @@
 
 ## Cerulean Cave
 
-The [end of the League](league.md) masks the guard of [Cerulean City](cerulean.md). Opening depends on this event. The diploma of the Pokédex and the quests of the Gen III version islands are not required.
+Become Champion and complete [Celio’s Network Machine](sevii.md) to remove the guard in Cerulean City. The diploma is independent.
 
 - **Access** — reach the entrance via Surf. Follow the passages of `data/maps/objects/CeruleanCave1F.asm`, `data/maps/objects/CeruleanCave2F.asm` and `data/maps/objects/CeruleanCaveB1F.asm`. Do not confuse this place with [Rock Tunnel of Route 10](rock-tunnel.md).
 - **Meeting** — In the basement, Mewtwo is fixed, level 70, in (27, 13) on the Gen I plane. `scripts/CeruleanCaveB1F.asm`, `CeruleanCaveB1FMewtwoText` launches the interaction associated with `MewtwoTrainerHeader` and `EVENT_BEAT_MEWTWO`. English in `text/CeruleanCaveB1F.asm` → [`_MewtwoBattleText`](maps/CeruleanCaveB1F.md#mewtwobattletext).
-- **Controls Gen V** — check the presence of the guard before the League and then his absence after recovery. Test separately capture, K.O., escape and defeat. Control the presence of meeting after exit and reload for each result.
+- **Controls Gen V** — check the presence of the guard before giving Celio the Sapphire and his absence after the link to Hoenn. Test separately capture, K.O., escape and defeat. Control the presence of meeting after exit and reload for each result.
 
 ## Independent Diploma of the League
 

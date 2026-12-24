@@ -21,6 +21,13 @@ TRANSIENT = {
 # These pairs cannot be visible at the same time. Other conditional actors
 # reserve a slot even if an earlier playthrough collected an item.
 ALTERNATES = {
+    **{f"west-tree-{i}": f"lostelle-bike-{i + 2}" for i in range(2, 5)},
+    # Island matrices stream mutually exclusive groups as the player travels.
+    **{f"east5{g}{n}": f"east5N{n}" for g, count in [("V", 6), ("M", 4)] for n in range(1, count+1)},
+    **{f"east6{g}{n}": f"east6R{n}" for g, count in [("W", 8), ("C", 11)] for n in range(1, count+1)},
+    **{f"north-s{i}": f"north-n{i}" for i in range(1, 12)},
+    "west-woman3": "lostelle-bike-1", "west-boy3": "lostelle-bike-2",
+    "west-doduo": "lostelle-bike-3", "west-amara": "sevii-bill-pier",
     "saffron-engineer": "saffron-west", "saffron-staff": "saffron-south",
     "saffron-worker": "saffron-east", "saffron-owner": "saffron-north",
     "parkKabuto": "parkOmanyte",
@@ -36,7 +43,21 @@ def declarations():
         yield kind, int(zone), int(x), int(z), name, [int(n) for n in args]
 
 
+def window_sizes():
+    script = 'for z,r in pairs(dofile("mods/kanto/sevii_radius.lua")) do print(z,r) end'
+    lines = subprocess.check_output(["lua", "-e", script], cwd=ROOT, text=True)
+    return dict(tuple(map(int, row.split())) for row in lines.splitlines())
+
+
+def peak_slots(entries, radius):
+    # A maximum square can always slide left and up to an occupied edge.
+    points = [p for cells in entries.values() for p in cells]
+    return max(sum(left <= x <= left + 2*radius and top <= y <= top + 2*radius
+                   for x, y in points) for left, _ in points for _, top in points)
+
+
 def reservations(rows):
+    radii = window_sizes()
     by_zone = defaultdict(dict)
     for kind, zone, x, z, name, _ in rows:
         if kind == "position" and not name.startswith("kenon_"):
@@ -59,9 +80,10 @@ def reservations(rows):
                 if key in occupied and occupied[key] != slot:
                     raise ValueError(f"Scripted actors overlap at {zone} {key}")
                 occupied[key] = slot
-        if len(slots) > 16:
+        count = peak_slots(entries, radii[zone]) if zone in radii else len(slots)
+        if count > 16:
             raise ValueError(f"Too many scripted actors in zone {zone}")
-        result[str(zone)] = dict(slots=len(slots), cells=occupied)
+        result[str(zone)] = dict(slots=count, cells=occupied)
     return result
 
 

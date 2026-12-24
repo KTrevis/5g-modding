@@ -1,12 +1,14 @@
 local Q, actors = require("mods.scenario-kit.quest"), require("actors")
 local P = require("mods.progression-kit.progression")
-local unlocked = P.define("cerulean.cave", {P.flag(Q.data, "leagueChampion", "Enter the Hall of Fame")})
+local unlocked = P.define("cerulean.cave", {P.flag(Q.data, "leagueChampion", "Enter the Hall of Fame"),
+    {label="Connect Celio's Network Machine to Hoenn",test=function() return Q.data.seviiNetwork == 7 end}})
 
 -- Cerulean City (17,12) in matrix 281, directly south of the entrance.
 actors.place {
     zone = 458, id = "caveGuard", sprite = 72, x = 145, z = 76, dir = 1,
     when = function() return not unlocked() end,
     talk = function()
+        if Q.data.leagueChampion then return Q.say("Champion, please help Celio complete his Network Machine on One Island before you enter.") end
         Q.say("We lost two lanterns and a whole coil of rope on our last patrol. Only a League Champion can enter Cerulean Cave.")
     end,
 }

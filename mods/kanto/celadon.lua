@@ -86,3 +86,5 @@ actors.place {zone = 577, id = "celadon-thirsty", x = 10, z = 8, dir = 1, sprite
         Q.say(pending and "I trade TMs for drinks from those three machines. One per flavor!"
             or "I've tried all three! Lemonade wins.")
     end}
+
+require("celadon_residents")

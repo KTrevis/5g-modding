@@ -186,3 +186,5 @@ World.connection(Q, LOBBY, DOCK, function()
 end)
 
 require("ship_crew")
+
+require("ship_passengers")

@@ -6,7 +6,7 @@
 
 In Red and Blue, `scripts/CeruleanCity.asm` calls `CeruleanCitySuperNerd3Text`. The English text is in `text/CeruleanCity.asm` under `_CeruleanCitySuperNerd3Text`. The Hall of Fame masks the character with `TOGGLE_CERULEAN_CAVE_GUY` in `scripts/HallOfFame.asm`.
 
-In Gen V, [the guard](../mods/kanto/cerulean_cave.lua) takes over the sprite 72 of the agent of Cerulean City. He blocks the only tile in front of door 11, in (17.12), on the plane, that is (145.76) in matrix 281. His English dialogue is original. Only the permanent title `Q.data.leagueChampion` makes it disappear. Eight badges alone are not enough. A new attempt at the League does not restore the guard.
+In Gen V, [the guard](../mods/kanto/cerulean_cave.lua) takes over the sprite 72 of the agent of Cerulean City. He blocks the only tile in front of door 11, in (17.12), on the plane, that is (145.76) in matrix 281. His English dialogue is original. The guard leaves when the player is Champion and [Celio links Kanto to Hoenn](sevii.md). Eight badges alone are not enough. A new attempt at the League does not restore the guard.
 
 - From the west bank of Route 24, enter the water at (162.41). Take the bridge south and follow the elbow to the west. Land just east of the entrance to Cerulean City (145.75).
 - [Surfing](../mods/kanto/field_moves.lua) requires the Soul Badge and a Pokémon who knows the ability. The plans of Route 24, of Cerulean City, of the 1F and of the basement allow navigation.

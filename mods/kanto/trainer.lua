@@ -35,7 +35,7 @@ local function resolve(name, class, party)
     return row
 end
 
-return require("mods.trainer-kit.trainer")({
+local trainer = require("mods.trainer-kit.trainer")({
     onSight = require("encounter_music"),
     classes = require("trainer_profile"),
     defeat = "You got the better of me!",
@@ -43,3 +43,4 @@ return require("mods.trainer-kit.trainer")({
     onTalk = function(...) return require("actors").onTalk(...) end,
     place = function(spec) return require("actors").place(spec) end,
 })
+return require("rematches").install(trainer)

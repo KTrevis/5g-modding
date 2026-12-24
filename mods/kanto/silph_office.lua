@@ -68,10 +68,10 @@ actors.onTalk(seventh:npc(0), function()
     if waiting() then Q.say("Your friend has been waiting for you by that panel.") return end
     if state.gotLapras then Q.say("Lapras loves to carry people across the sea. Take good care of it!") return end
     if Q.ask("I've kept Lapras safe here. Will you take it somewhere it can swim freely?") ~= 1 then return end
-    local destination = G.GivePokemon(131, 15)
+    local destination = G.GivePokemon(131, 25)
     if not destination then Q.say("Make some room first. Lapras can wait here with me.") return end
     state.gotLapras = true
-    partnerReward(131, "Lapras", 15)
+    partnerReward(131, "Lapras", 25)
     Q.say(destination == "box" and "Lapras was sent to your PC!" or "Lapras joined your team!")
 end)
 
@@ -128,3 +128,9 @@ actors.onTalk(office:npc(0), function()
     Q.reward(1, "Master Ball", "Silph Co.", items.keyItemJingle)
     Q.say("President: The Master Ball will catch any wild Pokémon without fail. Choose carefully!")
 end)
+
+actors.place {zone = OFFICE, id = "silph-secretary", x = 14, z = 12, dir = 1, sprite = 53,
+    talk = function()
+        Q.say(occupied() and "The president won't give Giovanni the Master Ball. Please help him!"
+            or "You rescued everyone at Silph Co.! We all admire your courage.")
+    end}

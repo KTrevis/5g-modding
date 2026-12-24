@@ -189,6 +189,7 @@ for i, starter in ipairs({4, 7, 1, 1}) do
     outcome = 0
     step(x, 67)
     assert(state.beatCeruleanRival and not actors["cerulean-rival"])
+    assert(messages[#messages]:find("Field Journal unlocked"))
     reload()
     assert(not actors["cerulean-rival"] and starts["Rival"] == i * 2)
     if i == 4 then assert(state.starterChoice1g == 3 and #choices == 0) end

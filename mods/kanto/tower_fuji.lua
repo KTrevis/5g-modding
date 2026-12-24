@@ -126,3 +126,41 @@ sign(10, 10, "Silph Co. presents the Silph Scope. See what your eyes alone can't
 sign(19, 13, "Pokémon Tower. May our dear friends rest in peace.")
 sign(5, 17, "Lavender Volunteer Pokémon House")
 sign(13, 17, "Lavender Town. A town of violet blossoms.")
+
+resident(HOME, "fuji-volunteer", 10, 8, 11, 1, function()
+    Q.say(state.rescuedFuji and "Mr. Fuji's back! I'll finish feeding the Pokémon so he can rest."
+        or "Mr. Fuji looks after Pokémon that lost their homes. Today it's my turn to feed them.")
+end)
+resident(500, "lavender-cubone", 9, 6, 4201, 1, function()
+    Mod.Game.PlayCry(104)
+    Q.say("Cubone: Kyarugoo!")
+end)
+resident(500, "lavender-caretaker", 5, 5, 26, 1, function()
+    Q.say(state.rescuedFuji and "The ghost in Pokémon Tower is gone. Someone finally put Cubone's mother to rest."
+        or "Poor Cubone. Its mother died trying to escape from Team Rocket.")
+end)
+
+local function rateName()
+    if Q.ask("Hello, hello! I'm the Name Rater. Shall I rate one of your Pokémon's nicknames?") ~= 1 then
+        return Q.say("Come back any time!")
+    end
+    local mon, why = Q.choosePokemon("Which Pokémon shall I look at?", function(member)
+        if member.isEgg == 0 then return member:Name() end
+    end)
+    if not mon then
+        return Q.say(why == "empty" and "Bring me a Pokémon after it hatches." or "Come back any time!")
+    end
+    local old = mon:Name()
+    if not old then return end
+    if Q.ask(old .. ", is it? That's a fine name! Would you like to give it a new one?") ~= 1 then
+        return Q.say("Take good care of " .. old .. "!")
+    end
+    local name = Q.textInput("New nickname?", 10)
+    if not name or not name:find("%S") or name == old then return Q.say(old .. " it is, then!") end
+    -- Rename checks the original Trainer's identity and rejects stale party slots.
+    if not mon:Rename(name) then
+        return Q.say("I can't change that name. Only a Pokémon's original Trainer can rename it.")
+    end
+    Q.say("There! Your Pokémon is now called " .. name .. ". What a splendid name!")
+end
+resident(499, "lavender-name-rater", 7, 5, 28, 1, rateName)

@@ -1,4 +1,5 @@
 local fields = {
+    taughtThunderWave = "boolean",
     gotCardKey = "boolean", gotTM36 = "boolean", silphElixir = "boolean", silphMaxPotion = "boolean",
 }
 for i = 1, 20 do fields["silphDoor" .. i] = "boolean" end
