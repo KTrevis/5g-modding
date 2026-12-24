@@ -13,5 +13,7 @@ return {
     tm16 = 652, tm20 = 653, tm39 = 654, tm37 = 655, tm40 = 656,
     tm35 = 657, oldAmber = 103,
     secretKey = 661,
+    meteorite = 667, triPass = 668, rainbowPass = 669, ruby = 670, sapphire = 671,
+    mysticTicket = 672, auroraTicket = 673,
     keyItemJingle = 1303,
 }

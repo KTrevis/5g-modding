@@ -1,3 +1,4 @@
+local tradeGift = require("trade_gift")
 local World = require("mods.world-kit.world")
 local Trainer = require("trainer")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -27,7 +28,7 @@ hiddenItem(16, 48, "tunnelXSpecial", 61, "X Special")
 local drinks = {{30, "Fresh Water"}, {31, "Soda Pop"}, {32, "Lemonade"}}
 local P = require("mods.progression-kit.progression")
 local open = P.define("saffron.gates", {P.flag(state, "gaveSaffronDrink", "Give a drink to a guard")})
-local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour)
+local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour, gatehouse)
     local map = Q.map(zone)
     local function closed() return not open() end
     local barriers = World.line(x, z, width, dx ~= 0, closed)
@@ -38,6 +39,11 @@ local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour
             Q.say("You're on the list. All four gates are open to you.")
             return
         end
+        if state.teaFlask then
+            state.teaFlask, state.gaveSaffronDrink = nil, true
+            if G.Zone() == zone then barriers() end
+            return Q.say("Tea from Celadon! There's enough for every post. I'll let the others know you can pass.")
+        end
         local bag = G.GetInventory()
         for _, drink in ipairs(drinks) do
             if bag:Count(drink[1]) > 0 then
@@ -46,13 +52,16 @@ local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour
                     return
                 end
                 state.gaveSaffronDrink = true
-                barriers()
+                if G.Zone() == zone then barriers() end
                 Q.say("Thanks for the " .. drink[2] .. "! I'll radio the other posts. You can enter Saffron City now.")
                 return
             end
         end
         Q.say("The water's off in the guardhouse. Could you spare a drink? " .. detour)
     end
+    -- The Route 5 and 8 offices also have a native desk attendant.
+    -- The outdoor checkpoint already controls every incoming lane.
+    if gatehouse then actors.onTalk(Q.map(gatehouse):npc(0), check) end
     if zone == 710 or zone == 712 then
         map:npc(0):visibleWhen(function() return false end)
     end
@@ -73,10 +82,10 @@ local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour
         end
     end)
 end
-gate(471, 175, 130, 0, 1, 4, 174, 129, 3, "The tunnel to Route 6 is just east of here.")
+gate(471, 175, 130, 0, 1, 4, 174, 129, 3, "The tunnel to Route 6 is just east of here.", 795)
 gate(710, 7, 4, 0, -1, 1, 4, 5, 1, "The tunnel on Route 6 leads to Cerulean City.")
 gate(712, 12, 6, 1, 0, 3, 7, 4, 1, "Take the tunnel on Route 7 to reach Lavender Town.")
-gate(495, 188, 175, -1, 0, 3, 190, 174, 1, "The tunnel on Route 8 leads to Celadon City.")
+gate(495, 188, 175, -1, 0, 3, 190, 174, 1, "The tunnel on Route 8 leads to Celadon City.", 796)
 
 local function label(mon)
     return (mon:Name() or "Pokémon") .. " Lv. " .. mon.level
@@ -134,7 +143,7 @@ local function trade()
         return
     end
     if Q.ask("My Nidoran♀ is called SPOT. Would you trade a Nidoran♂ for her?") ~= 1 then return end
-    local mon = Q.choosePokemon("Choose a Nidoran♂.", label)
+    local mon, slot = Q.choosePokemon("Choose a Nidoran♂.", label)
     if not mon then return end
     if mon.species ~= 32 then
         Q.say("I'm looking for a Nidoran♂. I'll wait here.")
@@ -146,11 +155,12 @@ local function trade()
         return
     end
     state.tradedSpot = true
+    tradeGift(slot, 29)
     Q.say("You traded Nidoran♂ for SPOT, a Nidoran♀!")
 end
 actors.place {id = "route5-trade", zone = 700, sprite = 14, x = 8, z = 6, dir = 2, talk = trade}
 actors.place {id = "route6-guide", zone = 702, sprite = 15, x = 8, z = 6, dir = 2, talk = function()
-    Q.say("Hear that whistle? That's the harbor! Go outside and follow the road south to Vermilion City.")
+    Q.say("See that glint between the tiles? People drop things in the dark. Past this exit, follow the whistle south to Vermilion.")
 end}
 
 -- Route 6 starts at (128, 192) in matrix 281. The pair by the bend

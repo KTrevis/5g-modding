@@ -1043,6 +1043,10 @@ Mod.Game = {
     SESSION_LEAVE = 2,
     RESTART_NEW_GAME = 1,
     RESTART_DELETE_SAVE = 2,
+    MON_FIELD_PP_UP1 = 62,
+    MON_FIELD_PP_UP2 = 63,
+    MON_FIELD_PP_UP3 = 64,
+    MON_FIELD_PP_UP4 = 65,
 }
 
 ---@return integer? result
@@ -1262,6 +1266,10 @@ function Mod.Game.TicksMs() end
 ---@field pp2 integer?
 ---@field pp3 integer?
 ---@field pp4 integer?
+---@field ppUp1 integer? PP Ups applied (0..3). Writable on party and boxed Pokémon only.
+---@field ppUp2 integer? PP Ups applied (0..3). Writable on party and boxed Pokémon only.
+---@field ppUp3 integer? PP Ups applied (0..3). Writable on party and boxed Pokémon only.
+---@field ppUp4 integer? PP Ups applied (0..3). Writable on party and boxed Pokémon only.
 ---@field IsValid fun(self:EidosPokemon):boolean
 ---@field Release fun(self:EidosPokemon):boolean
 ---@field TakeItem fun(self:EidosPokemon):boolean

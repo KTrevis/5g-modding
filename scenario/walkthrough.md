@@ -11,7 +11,7 @@ Follow Red and Blue from the opening scene to Cerulean Cave. The middle badges a
 - [First cabin on the S.S. Anne](../build-atlas/fidelite/cabine/cabine.mp4), [Cut](../build-atlas/fidelite/coupe/coupe.mp4), [Ghost without the Silph Scope](../build-atlas/fidelite/fantome/fantome.mp4) and [Strength](../build-atlas/fidelite/force/force.mp4). The other fifteen battles of the ship were simulated in Lua. The sixteen placements were checked in Eidos.
 - Pokémon Mansion journals from [5 July](../build-atlas/fidelite/journal/journal.mp4), [10 July](../build-atlas/fidelite/journal2/journal2.mp4), [6 February](../build-atlas/fidelite/journal3/journal3.mp4) and [1 September](../build-atlas/fidelite/journal4/journal4.mp4). They link the discovery of Mew in Guyana to the loss of control of Mewtwo.
 - [Giovanni](../build-atlas/fidelite/boss/boss.mp4) explains his project to rebuild Team Rocket. After the TM, talk to him again to see his dissolution and departure. [Blue and Oak](../build-atlas/fidelite/champion/champion.mp4) restore the role of trust and affection towards the Pokémon. The English dialogues remain adapted.
-- Only capture retires [Zapdos](../build-atlas/kanto-polish/rematches/zapdos.mp4), [Articuno](../build-atlas/kanto-polish/rematches/articuno-ko.mp4), [Moltres](../build-atlas/kanto-polish/rematches/moltres.mp4) or [Mewtwo](../build-atlas/kanto-polish/rematches/mewtwo-capture.mp4). Interact again immediately after fleeing or knocking out the opponent. After a loss, return from the Pokémon Center.
+- Only capture retires [Zapdos](../build-atlas/kanto-polish/rematches/zapdos.mp4), [Articuno](../build-atlas/kanto-polish/rematches/articuno-ko.mp4) or [Mewtwo](../build-atlas/kanto-polish/rematches/mewtwo-capture.mp4). Interact again immediately after fleeing or knocking out the opponent. After a loss, return from the Pokémon Center.
 - Each catch uses a copy of the demonstration backup and a teleportation start. The test partner is Mewtwo level 100. The starter choice is Bulbasaur. The badges, the optional victory of Route 22, stage 5 of the League and the title are prepared according to the scene. The shots do not constitute a continuous part.
 
 ## Reading path
@@ -31,8 +31,9 @@ Follow Red and Blue from the opening scene to Cerulean Cave. The middle badges a
 | 11 · South | [Routes 12 to 18](routes-12-18.md) → [Fuchsia City and Safari Zone](fuchsia.md) | Wake either Snorlax to take the eastern or western route. Get Surf and return the Gold Teeth for Strength. |
 | 12 · Island | [Routes 19 and 20, Seafoam Islands](seafoam-islands.md) or [Route 21 and Cinnabar Island](cinnabar-island.md) | Both routes lead to Cinnabar Island. The Secret Key in the [Pokémon Mansion](pokemon-mansion.md) opens [Blaine's Gym](cinnabar-gym.md). |
 | 13 · Eighth badge | [Back to Viridian City, Routes 22 and 23, Victory Road](victory-road.md) | Collect the other seven badges, beat the final Gym Leader and pass the badge checks. |
-| 14 · League | [Indigo Plateau and Hall of Fame](league.md) | Defeat the Elite Four and the Champion. The Hall of Fame record opens Cerulean Cave. |
-| 15 · Optional objectives | [Cerulean Cave and Diploma](postgame.md) | Cerulean Cave requires a League victory. The diploma depends only on the species obtained. |
+| 14 · League | [Indigo Plateau and Hall of Fame](league.md) | Defeat the Elite Four and the Champion. The Hall of Fame record counts toward the National Pokédex. |
+| 15 · [Sevii Islands](sevii.md) | [FireRed scenario](sevii-islands.md) | Visit Bill after Blaine. Finish the first trip, become Champion and show Oak 60 caught Kanto species. Return the Ruby and Sapphire to Celio. |
+| 16 · Optional objectives | [Cerulean Cave and Diploma](postgame.md) | Cerulean Cave requires a League victory and the link to Hoenn. The diploma depends only on the species obtained. |
 
 ## Non-combat capabilities
 

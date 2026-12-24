@@ -55,8 +55,9 @@ Mod = {
             for index, mon in ipairs(teams[name]) do
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
-                assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
+                assert(e.species == mon[1] and e.level == mon[2] + (state.seviiComplete and 10 or 0) and e.item == 0 and e.form == 0)
                 assert(e.move1 and e.move2 and e.move3 and e.ability)
+                assert(e.move4 == (state.seviiComplete and 182 or 0))
             end
             battle = row
             return true
@@ -68,7 +69,7 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = {leagueStage = "number", leagueChampion = "boolean"}}
+Q.state {fields = {leagueStage = "number", leagueChampion = "boolean", seviiComplete = "boolean"}}
 require("elite_four")
 Q.register()
 local function finish()
@@ -109,6 +110,7 @@ for stage,name in ipairs({"Lorelei","Bruno","Agatha","Lance"}) do
     enter(8,stage == 4 and 14 or 12)
     assert(warp == 755 and state.leagueStage == 0)
     for _,result in ipairs({1,4,0}) do
+        state.seviiComplete = result == 0
         outcome, state.leagueStage = result, stage
         local count, healed = starts, heals
         enter(8,stage == 4 and 14 or 12)

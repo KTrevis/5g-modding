@@ -88,3 +88,8 @@ trainer(LOWER, 14, scout, "Ada", 19, 26, 2, 3, {{43, 22, 34, 71, 77, 51}, {16, 2
     "I'm taking these two out for some sun!", "Time for a picnic!", "The last ladder is in the northwest corner.")
 trainer(LOWER, 15, hiker, "Rory", 12, 19, 2, 2, {onix(23), rock(21)},
     "Last stop for a battle below ground!", "Up you go!", "At the top, head south until you can turn west.")
+
+local specialists = require("move_specialists")
+actors.place {zone=LOWER, id="tunnel-rock-slide", sprite=11, x=12, z=48, dir=1,
+    talk=specialists.tutor("taughtRockSlide", 157, "Rock Slide",
+        "A shower of rocks can make the target flinch!", specialists.machine(157))}

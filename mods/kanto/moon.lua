@@ -74,7 +74,7 @@ end)
 Q.map(ROAD):onInteract(144, 47, function() Q.say("Route 3 — Pewter City to Mt. Moon") end)
 Q.map(WEST):onInteract(150, 23, function() Q.say("Mt. Moon — Tunnel to Cerulean City") end)
 place(WEST, "moonWalker", 15, 13, 24, 3, function()
-    Q.say("Some people in black went into the cave with shovels. What are they digging for?")
+    Q.say("I tripped over a Geodude! While I was picking myself up, a crowd in black coats hurried into the cave with shovels.")
 end)
 
 place(CENTER, "moonSalesman", 77, 4, 16, 3, function()
@@ -90,7 +90,16 @@ place(CENTER, "moonSalesman", 77, 4, 16, 3, function()
     if not destination then Q.say("Make room in your party or PC first.") return end
     state.boughtMagikarp = true
     partnerReward(129, "Magikarp", 5)
-    Q.say(destination == "box" and "Your new Magikarp was sent to the PC!" or "Magikarp joined your team!")
+    if destination == "box" then return Q.say("Your new Magikarp was sent to the PC!") end
+    Q.say("Magikarp joined your team!")
+    if Q.ask("Would you like to give Magikarp a nickname?") ~= 1 then return end
+    local mon = G.GetPartyMember(G.PartyCount())
+    local name = Q.textInput("Nickname for Magikarp?", 10)
+    if not name or not name:find("%S") then return end
+    if not mon or mon.species ~= 129 or not mon:Rename(name) then
+        return Q.say("That nickname didn't stick. The Name Rater in Lavender can help.")
+    end
+    Q.say("Take good care of " .. name .. "!")
 end)
 
 trainer(GROUND, "moonGround1", hiker, "Marcos", 15, 22, 1, 2,
@@ -196,3 +205,19 @@ trainer(EAST, "moonRoute4", lass, "Crissy", 40, 12, 2, 3,
     {{46, 31, 27, 10, 78, 141}, {46, 31, 27, 10, 78, 141}, {47, 31, 27, 10, 78, 147}},
     "You climbed back up here? Let's see how strong you are!", "Even my mushrooms wilted.", "Paras grows mushrooms on its back.")
 pickup(EAST, "moonWhirlwind", 30, 14, items.tm04, "TM04 Whirlwind")
+
+-- The two rivals west of Cerulean teach one move each, as on FireRed's Route 4.
+local specialists = require("move_specialists")
+actors.place {zone=454, id="route4-punch", sprite=46, x=76, z=79, dir=1,
+    talk=specialists.tutor("taughtMegaPunch", 5, "Mega Punch",
+        "A punch packed with power! Don't let that kicker tell you otherwise.", specialists.machine(5))}
+-- FireRed tutor learnset for Kanto species. Black has no Mega Kick machine.
+local kick = {}
+for _, species in ipairs({4,5,6,7,8,9,25,26,31,34,35,36,39,40,54,55,56,57,61,62,63,64,65,66,67,68,
+    76,80,94,96,97,104,105,106,107,108,112,113,115,122,124,125,126,141,143,150,151}) do
+    kick[species] = true
+end
+actors.place {zone=454, id="route4-kick", sprite=46, x=80, z=80, dir=1,
+    talk=specialists.tutor("taughtMegaKick", 25, "Mega Kick",
+        "Now that's a kick! Who needs a punch when you've got legs like these?",
+        function(mon) return kick[mon.species] end)}

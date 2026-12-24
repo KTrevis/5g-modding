@@ -12,8 +12,16 @@ end
 
 visitor(LOBBY, "tower-host", 21, 14, 0, 80,
     "Welcome to Pokémon Tower. People come here to remember the Pokémon they've lost.")
-visitor(LOBBY, "tower-woman", 18, 9, 0, 26,
-    "Are you here to pay your respects, too? That's kind of you.")
+actors.place {zone=LOBBY, id="tower-woman", x=18, z=9, dir=0, sprite=26,
+    talk=function()
+        local player = G.GetPlayer()
+        local name = player.name
+        if not name or name == "" then return Q.say("Are you here to pay your respects, too? That's kind of you.") end
+        local partner = ({"Bulbasaur", "Charmander", "Squirtle"})[state.starterChoice1g]
+        if not partner then return Q.say("Thank you for visiting, " .. name .. ".") end
+        local memory = player.sex == 1 and "You remind me of my granddaughter." or "You remind me of my grandson."
+        Q.say(memory .. " " .. name .. ", do you remember the day you met " .. partner .. "?")
+    end}
 visitor(LOBBY, "tower-man", 11, 15, 1, 25,
     "I came to say a prayer for Clefairy. I thought I was all cried out...")
 visitor(LOBBY, "tower-girl", 10, 11, 3, 14,

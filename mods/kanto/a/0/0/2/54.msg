@@ -36,3 +36,10 @@
 664 = TM05 (Mega Kick)
 665 = Old Rod
 666 = Good Rod
+667 = Meteorite
+668 = Tri-Pass
+669 = Rainbow Pass
+670 = Ruby
+671 = Sapphire
+672 = MysticTicket
+673 = AuroraTicket

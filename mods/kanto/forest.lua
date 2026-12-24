@@ -24,3 +24,16 @@ end
 pickup("forestAntidote", 45, 33, 18, "an Antidote")
 pickup("forestPotion", 26, 44, items.potion, "a Potion")
 pickup("forestBall", 10, 53, 4, "a Poké Ball")
+
+-- Both gatehouses are part of Route 2. Keep the centre lanes clear for the warps.
+local actors = require("actors")
+local function visitor(zone, id, sprite, x, z, dir, text)
+    actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = dir,
+        talk = function() Q.say(text) end}
+end
+visitor(440, "forest-maze", 14, 38, 133, 3, "Going into Viridian Forest? Be careful, it's a natural maze!")
+visitor(440, "forest-rattata", 154, 43, 133, 2, "Rattata may be small, but its bite is wicked! Did you catch one?")
+visitor(440, "forest-habitats", 12, 38, 92, 3, "Some Pokémon live only in forests or caves. Look everywhere to find different kinds!")
+visitor(440, "forest-bushes", 69, 43, 92, 2, "Have you noticed the bushes by the road? A special Pokémon move can cut them down.")
+visitor(441, "route2-flash", 11, 5, 8, 3, "Once a Pokémon learns Flash, you can get through Rock Tunnel.")
+visitor(441, "route2-scientist", 73, 11, 8, 2, "A fainted Pokémon can't fight, but it can still use moves like Cut!")

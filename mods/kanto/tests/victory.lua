@@ -63,7 +63,7 @@ Mod = {
         FocusCamera = function(x, z, ticks)
             assert(ticks == 18)
             if focus then assert(x == pos.x and z == pos.z)
-            else assert(x == 23 and z == 5) end
+            else assert(x == 15 and z == 11) end
             focus = true
             return true
         end,
@@ -191,26 +191,39 @@ enter(752)
 reload()
 assert(actors.victoryPlate4.z == 15 and s.victoryPlate1 and s.victoryPlate2 and s.victoryPlate3)
 push(4,22,14)
+enter(874)
 answer = 0
-talk("victoryBird")
+talk("emberMoltres")
 assert(starts == 0 and frames == 0 and not focus)
 answer = 1
 s.beatMoltres = true
 reload()
-assert(not s.beatMoltres and actors.victoryBird)
+assert(not s.beatMoltres and actors.emberMoltres)
 for _, outcome in ipairs({1,2,4,0}) do
     result = outcome
-    talk("victoryBird")
-    assert(not s.beatMoltres and actors.victoryBird)
+    talk("emberMoltres")
+    assert(not s.beatMoltres)
+    if outcome == 2 or outcome == 0 then
+        assert(not actors.emberMoltres)
+        reload()
+        if outcome == 0 then
+            assert(s.moltresDefeated and not actors.emberMoltres)
+            s.moltresDefeated = nil
+            reload()
+        end
+    end
+    assert(actors.emberMoltres)
 end
 result, caught = 3, 1
-talk("victoryBird")
-assert(starts == 5 and s.beatMoltres and not actors.victoryBird)
+talk("emberMoltres")
+assert(starts == 5 and s.beatMoltres and not actors.emberMoltres)
 enter(750)
 for i = 1,4 do assert(not s["victoryPlate"..i]) end
 assert(not s.victoryDrop)
+enter(874)
+assert(not actors.emberMoltres)
 enter(752)
-assert(not actors.victoryBird and actors.victoryPlate4Gate and not actors.victoryPlate4)
+assert(actors.victoryPlate4Gate and not actors.victoryPlate4)
 step(24,21)
 talk("victoryPlate4Gate")
 assert(destination[1] == 752 and destination[3] == 19 and not s.victoryPlate4)

@@ -12,7 +12,10 @@ Q.map(754):onInteract(18, 12, function()
     Q.say("Indigo Plateau. League registration straight ahead. Route 23 to the south.")
 end)
 
+local interview = require("field_journal").interview
 local function staff(id, sprite, x, z, talk)
+    if id == "black-belt" then talk = interview(9, talk) end
+    if id == "challenger" then talk = interview(10, talk) end
     actors.place {zone = 755, id = "indigo-" .. id, sprite = sprite, x = x, z = z, dir = id == "clerk" and 3 or 1, talk = talk}
 end
 
@@ -29,6 +32,10 @@ local shop = Shop.counter {
         {item = 23, label = "Full Restore", price = 3000},
         {item = 28, label = "Revive", price = 1500},
         {item = 27, label = "Full Heal", price = 600},
+        {item = 2, label = "Ultra Ball", price = 1200},
+        {item = 3, label = "Great Ball", price = 600},
+        {item = 24, label = "Max Potion", price = 2500},
+        {item = 77, label = "Max Repel", price = 700},
     },
     success = "Packed and ready. Good luck in there!",
     funds = "You're a little short on cash.",
@@ -45,6 +52,20 @@ staff("challenger", 31, 9, 12, function()
 end)
 staff("guide", 135, 8, 6, function()
     Q.say("Once you go through that door, there's no turning back. Beat the Elite Four in a row to face the Champion.")
+end)
+
+staff("guard", 72, 5, 5, function()
+    if Q.data.leagueChampion then
+        if Mod.Game.NationalDex and Mod.Game.NationalDex() == 0 then
+            Q.say("Professor Oak can expand your Pokédex once you've caught 60 species in Kanto.")
+        end
+        return Q.say(Q.data.seviiComplete and "The Elite Four have finished training on the islands. Expect a tougher challenge!"
+            or "Celio needs a Champion's help at the Net Center on One Island.")
+    end
+    Q.say("Stand in front of the door to register. Each victory opens the door to the next room. Good luck!")
+end)
+staff("black-belt", 46, 20, 14, function()
+    Q.say("Your team won't get a rest between battles. Check your supplies before you go in!")
 end)
 
 local function gate()

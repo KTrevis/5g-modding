@@ -34,7 +34,8 @@ end
 
 actors.onTalk(npcs.mom, function()
     if needsPartner() then
-        Q.say("Mom: Right. All boys leave home some day. It said so on TV.")
+        Q.say(G.GetPlayer().sex == 1 and "Mom: My little girl is off on her first adventure! I packed extra socks."
+            or "Mom: I packed an extra pair of socks. Adventures get muddy!")
         Q.say("Prof. Oak, next door, is looking for you.")
     else
         restAtHome()
@@ -64,9 +65,75 @@ Q.map(430):onEnter(function(previous, reason)
     end)
 end)
 
--- Daisy is the only NPC in the rival's house.
-actors.onTalk(Q.map(432):npc(0), function()
-    if state.townMapReceived or player:hasItem(items.townMap) then
+actors.place {zone = 428, id = "pallet-girl", sprite = 14, x = 41, z = 264, dir = 1,
+    talk = function()
+        Q.say("I'm raising Pokémon too! When they get strong, they can protect me!")
+    end}
+actors.place {zone = 428, id = "pallet-fisher", sprite = 63, x = 50, z = 272, dir = 2,
+    talk = function()
+        Q.say("Technology is incredible! You can store items and Pokémon on a PC and get them back anywhere!")
+    end}
+
+local function townSign()
+    Q.say("Pallet Town. North to Route 1. Professor Oak's lab is southeast of here.")
+    state.readPalletSign = true
+end
+Q.map(428):onInteract(46, 264, townSign)
+actors.place {zone = 428, id = "pallet-reader", sprite = 26, x = 47, z = 264, dir = 2,
+    talk = function(actor)
+        if state.readPalletSign then
+            return Q.say("I painted that arrow twice. The first one pointed straight into the pond!")
+        end
+        Q.say("Lost? Stand next to a sign, face it and press A. I'll read this one to you.")
+        actor:Face(2)
+        townSign()
+    end}
+
+local lab = Q.map(433)
+actors.onTalk(lab:npc(2), function()
+    Q.say("Prof. Oak is the authority on Pokémon! Many Pokémon trainers hold him in high regard!")
+end)
+for id = 3, 4 do
+    actors.onTalk(lab:npc(id), function()
+        if not state.leagueChampion then return Q.say("I study Pokémon as Prof. Oak's aide.") end
+        Q.say(id == 3 and "The professor is recording a radio show. My job is to keep the Pokémon away from the microphone!"
+            or "Daisy can groom a Pokémon for you. Even the shy ones lean into her brush.")
+    end)
+end
+
+-- After returning to town with the map, Daisy switches to her care advice.
+local blueHouse = Q.map(432)
+Q.map(428):onEnter(function()
+    if state.townMapReceived then state.daisyAdvice = true end
+end)
+blueHouse:onInteract(7, 6, function() Q.say("It's a big map! This looks useful!") end,
+    function() return not state.townMapReceived and not player:hasItem(items.townMap) end)
+Mod.On("player.step", function()
+    if state.groomingSteps then
+        state.groomingSteps = state.groomingSteps > 1 and state.groomingSteps - 1 or nil
+    end
+end)
+local function groom()
+    if state.groomingSteps then
+        return Q.say("I'm washing my brushes. Take a walk and come back in " .. state.groomingSteps .. " steps.")
+    end
+    if Q.ask("You've come a long way, Champion! May I groom one of your Pokémon?") ~= 1 then
+        return Q.say("I'll put the brush away for now.")
+    end
+    local mon, why = Q.choosePokemon("Who needs a little care?", function(p) return p:Name() end)
+    if why == "empty" then return Q.say("Bring a Pokémon with you next time!") end
+    if not mon then return end
+    if mon.isEgg == 1 then return Q.say("Let's wait until it hatches.") end
+    if mon.friendship == 255 then return Q.say(mon:Name() .. " already feels completely at home with you!") end
+    mon.friendship = math.min(255, mon.friendship + 10)
+    state.groomingSteps = 256
+    Q.say("Daisy gently brushes " .. mon:Name() .. ". It nestles closer to you!")
+end
+actors.onTalk(blueHouse:npc(0), function()
+    if state.leagueChampion and (state.townMapReceived or player:hasItem(items.townMap)) then return groom() end
+    if state.daisyAdvice then
+        Q.say("Pokémon are living things! If they get tired, give them a rest!")
+    elseif state.townMapReceived or player:hasItem(items.townMap) then
         state.townMapReceived = true
         Q.say("Use the Town Map to find out where you are.")
     elseif state.chenParcel ~= "delivered" then

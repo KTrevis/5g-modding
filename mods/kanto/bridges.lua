@@ -162,6 +162,27 @@ actors.place {zone = 715, id = "bridge-swift", sprite = 31, x = 5, z = 7, dir = 
     end
     Q.say("Swift sends out a shower of stars. They find their way even if your opponent is hard to hit.")
 end}
+-- Each Magikarp keeps its length when it levels up or changes owners.
+-- The field API exposes personality, not individual values.
+local function measure()
+    local record = state.magikarpRecord or 0
+    local prompt = record == 0 and "I keep a fishing log." or "My record is " .. record .. " mm."
+    if Q.ask(prompt .. " Shall we measure a Magikarp for a chance at a Net Ball?") ~= 1 then return end
+    local fish, why = Q.choosePokemon("Which Magikarp?", function(mon)
+        if mon.isEgg == 0 and mon.species == 129 then return mon:Name() .. " Lv. " .. mon.level end
+    end)
+    if why == "empty" then return Q.say("Bring a Magikarp in your party and we'll get out the tape!") end
+    if not fish then return end
+    local size = 600 + ((fish.personality ~ (fish.personality >> 16)) % 601)
+    Q.say("From its nose to the tip of its tail... " .. size .. " mm!")
+    if size == record then return Q.say("An exact tie! Can you reel in a longer one?") end
+    if size < record then return Q.say("Just " .. (record - size) .. " mm short. Keep fishing!") end
+    if not Q.player:receiveItem(6) then return Q.say("Your Bag is full. Bring that fish back when you've made room!") end
+    state.magikarpRecord = size
+    Q.say("A new record! Here's a Net Ball to help you catch the next one.")
+    Q.reward(6, "Net Ball", "Fishing record")
+end
+
 actors.place {zone = 525, id = "bridge-angler", sprite = 63, x = 4, z = 6, dir = 1, talk = function()
     if not state.gotSuperRod and not Q.player:hasItem(items.superRod) then
         if Q.ask("My brothers and I fish all over Kanto. Do you like fishing too?") ~= 1 then
@@ -170,8 +191,9 @@ actors.place {zone = 525, id = "bridge-angler", sprite = 63, x = 4, z = 6, dir =
         end
         Q.say("Try my spare rod. It can handle the strongest fish in these waters.")
         if not give("gotSuperRod", items.superRod, "Super Rod", "Route 12") then return end
+        return Q.say("Face the water to cast. Bring me a big Magikarp and I'll measure it!")
     end
-    Q.say("Face the water and cast your line. Reel it in as soon as you get a bite!")
+    measure()
 end}
 actors.place {zone = 717, id = "bridge-aide", sprite = 73, x = 4, z = 6, dir = 1, talk = function()
     if not state.gotExpShare then

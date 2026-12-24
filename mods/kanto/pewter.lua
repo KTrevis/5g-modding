@@ -104,7 +104,21 @@ local function guide()
 end
 actors.place {id = "pewter-guide", zone = 443, x = 60, z = 45,
     sprite = 11, dir = 1, when = closed,
-    talk = function() Q.say("If you have the right stuff, go take on Brock!") end}
+    talk = function()
+        if Q.ask("Looking for Brock? Shall I walk you to the Gym?") ~= 1 then
+            return Q.say("Look for the stone steps west of here.")
+        end
+        -- Leave the first westbound tile clear for the guide.
+        local p = Q.player:position()
+        if p.x == 59 and p.z == 45 then Q.player:walkTo(59, 46) end
+        guide()
+    end}
+-- This campaign enables running from the start. The aide only relays Mom's note.
+actors.place {id = "pewter-running-aide", zone = 443, x = 59, z = 45,
+    sprite = 73, dir = 1, when = function() return state.beatBrock end,
+    talk = function()
+        Q.say("I'm Professor Oak's aide! Your mom asked me to remind you to hold B while you walk to use your Running Shoes.")
+    end}
 city:onStep(function(e)
     if closed() and e.x == 62 and (e.z == 46 or e.z == 47) then Q.run("pewter-guide", guide) end
 end)
@@ -113,3 +127,66 @@ city:onInteract(33, 41, function() Q.say("Pewter City Pokémon Gym — Leader Br
 city:onInteract(42, 56, function() Q.say("Pewter City — A Stone Gray City") end)
 city:onInteract(61, 45, function() Q.say("NOTICE! Thieves have been stealing Pokémon fossils at Mt. Moon! Please call Pewter Police with any info!") end)
 city:onInteract(53, 51, function() Q.say("Trainer Tips — Any Pokémon that takes part in battle, however short, earns EXP!") end)
+
+actors.place {zone = 443, id = "pewter-moon", sprite = 15, x = 31, z = 37, dir = 3,
+    talk = function()
+        Q.say("Some say Clefairy came from the moon! They first appeared after a Moon Stone fell on Mt. Moon.")
+    end}
+actors.place {zone = 443, id = "pewter-fan", sprite = 12, x = 43, z = 53, dir = 1,
+    talk = function()
+        Q.say("Most trainers around here are Bug Catchers. Brock at the Pewter Gym takes training seriously!")
+    end}
+actors.place {zone = 443, id = "pewter-gardener", sprite = 11, x = 54, z = 55, dir = 2,
+    talk = function()
+        if Q.ask("Pssst! Do you know what I'm doing?") == 1 then
+            Q.say("That's right! It's hard work!")
+        else
+            Q.say("I'm spraying Repel to keep Pokémon out of my garden!")
+        end
+    end}
+actors.place {zone = 443, id = "pewter-museum-guide", sprite = 73, x = 44, z = 38, dir = 1,
+    talk = function(actor)
+        if Q.ask("Did you check out the Museum?") == 1 then
+            return Q.say("Weren't those fossils from Mt. Moon amazing?")
+        end
+        Q.say("Really? You absolutely have to go! Follow me!")
+        local move, p = Patrol.Move, Q.player:position()
+        -- Leave the northbound path clear even when approached from behind.
+        if p.z == 37 then Q.player:walkTo(45, 37) end
+        Movement.escort {actor = actor, steps = {move.up(4), move.left(5)}, headStart = 12,
+            waypoints = {{44, 38}, {44, 35}, {40, 35}, {40, 34}}}
+        actor:Face(3)
+        Q.say("It's right here! You have to pay to get in, but it's worth it. See you around!")
+        Q.walk(actor, {move.down(1), move.right(5), move.down(3)})
+        actor:Face(1)
+    end}
+
+local north, eastHouse = Q.map(448), Q.map(449)
+actors.onTalk(north:npc(0), function()
+    Q.say("We got our Pokémon in a trade. It grows fast, but it doesn't always listen to us in battle.")
+    Q.say("If only we had some Badges...")
+end)
+actors.onTalk(north:npc(1), function()
+    Q.say("Nidoran, sit!")
+    G.PlayCry(32)
+    Q.say("Did you see that? It sat down before I even held up the treat!")
+end)
+actors.place {zone = 448, id = "pewter-nidoran", sprite = 4129, x = 6, z = 8, dir = 2,
+    talk = function()
+        G.PlayCry(32)
+        Q.say("Nidoran: Bowbow!")
+    end}
+-- The old Mart's doorway leads to the east house in this map.
+actors.onTalk(eastHouse:npc(0), function()
+    Q.say("Looking for the Poké Mart? The counter's inside the Pokémon Center now.")
+end)
+actors.place {zone = 450, id = "pewter-teacher", sprite = 44, x = 10, z = 5, dir = 2,
+    talk = function()
+        Q.say("Pokémon learn new moves as they grow! Some moves, though, have to be taught by a trainer.")
+    end}
+actors.place {zone = 450, id = "pewter-catcher", sprite = 11, x = 5, z = 8, dir = 3,
+    talk = function()
+        Q.say("It's easier to catch a Pokémon if it's hurt or asleep. But it's still no sure thing!")
+    end}
+
+require("pewter_museum")

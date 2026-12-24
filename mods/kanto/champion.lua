@@ -23,8 +23,10 @@ Mod.On("battle.trainer_mon", function(e)
     local mon = lead[e.index + 1] or teams[state.starterChoice1g][e.index - 2]
     if not mon then return end
     e.species, e.level, e.ability = mon[1], mon[2], mon[3]
-    e.form, e.item = 0, 0
-    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], 0
+    local veteran = state.leagueChampion and state.seviiComplete
+    if veteran then e.level = e.level + 10 end
+    e.form, e.item = 0, veteran and 158 or 0
+    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], veteran and 182 or 0
 end)
 
 local function pause(frames)
@@ -47,8 +49,12 @@ local function duel(rival)
     local name = names.rival()
     local restoreMusic = startRivalMusic()
     Q.say(name .. ": Hey, " .. names.player() .. "! You came after all! I kept looking for stronger Pokémon and putting together the perfect team.")
-    Q.say("I beat the Elite Four! Know what that makes me? The Pokémon League Champion!")
-    Q.say("That means I'm the most powerful Trainer in the world!")
+    if state.seviiComplete and state.leagueChampion then
+        Q.say(name .. ": I spent weeks training in the islands. You won't take the title back so easily!")
+    else
+        Q.say("I beat the Elite Four! Know what that makes me? The Pokémon League Champion!")
+        Q.say("That means I'm the most powerful Trainer in the world!")
+    end
     while not teams[state.starterChoice1g] do
         state.starterChoice1g = Q.choose("Who was your first partner in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})

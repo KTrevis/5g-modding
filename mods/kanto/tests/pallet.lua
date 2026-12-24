@@ -31,6 +31,7 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
+        OnZoneEnter = function(zone) assert(zone == 428) end,
         Zone = function() return zone end, FieldReady = yes,
         GetItem = function() return {pocket=1} end, ItemName = function() return "Potion" end,
         GetInventory = function() return bag end,
@@ -60,7 +61,7 @@ Mod = {
         Choose = function(_, labels) assert(#labels == 5 or #labels == 1) return 7 end,
         TakeChoice = function() return table.remove(response, 1) end,
         Ask = function(text)
-            assert(text:find("So! You want") or text:find("Withdraw a Potion"))
+            assert(text:find("groom") or text:find("So! You want") or text:find("Withdraw a Potion"))
             pending = true
             return 92
         end,
@@ -81,8 +82,8 @@ end, {
 })
 local Q = require("mods.scenario-kit.quest")
 Q.state { fields = {
-    metChen = "boolean", starterChoice1g = "number", blueBattleCompleted = "boolean",
-    chenParcel = "string", rivalName = "string", townMapReceived = "boolean", bedroomPotion = "boolean", pcPotions = "number", pcItems = "string",
+    leagueChampion = "boolean", groomingSteps = "number", readPalletSign = "boolean", metChen = "boolean", starterChoice1g = "number", blueBattleCompleted = "boolean",
+    chenParcel = "string", rivalName = "string", townMapReceived = "boolean", daisyAdvice = "boolean", bedroomPotion = "boolean", pcPotions = "number", pcItems = "string",
 } }
 local names = require("intro")
 local rival = require("starter")
@@ -144,6 +145,9 @@ talk(430)
 assert(heals == 0)
 talk(432)
 assert(messages[#messages]:find("Kai") and grants == 0)
+assert(interact({zone = 432, x = 7, z = 6}))
+finish()
+assert(messages[#messages]:find("big map"))
 state.chenParcel, bag.full = "delivered", true
 talk(432)
 assert(not state.townMapReceived and grants == 0)
@@ -153,7 +157,36 @@ assert(state.townMapReceived and grants == 1)
 reload()
 talk(432)
 assert(grants == 1 and state.townMapReceived)
+assert(messages[#messages]:find("Use the Town Map") and not interact({zone = 432, x = 7, z = 6}))
+zone = 428
+emit("route.change", {zone = 428, prev_zone = 432})
+finish()
+assert(interact({zone=428, x=46, z=264}))
+finish()
+assert(state.readPalletSign and messages[#messages]:find("Route 1"))
+talk(432)
+assert(messages[#messages]:find("give them a rest") and grants == 1)
 
+state.leagueChampion = true
+local mon = {Name=function() return "Pikachu" end, isEgg=1, friendship=250}
+local oldChoose = Q.choosePokemon
+Q.choosePokemon = function() return mon end
+response = {0, 1, 1, 1}
+talk(432)
+assert(not state.groomingSteps)
+talk(432)
+assert(not state.groomingSteps and mon.friendship == 250)
+mon.isEgg = 0
+talk(432)
+assert(state.groomingSteps == 256 and mon.friendship == 255)
+reload()
+talk(432)
+assert(messages[#messages]:find("256 steps"))
+for i=1,256 do emit("player.step",{zone=432,x=10,z=7+i%2}) end
+assert(not state.groomingSteps)
+talk(432)
+assert(not state.groomingSteps and mon.friendship == 255)
+Q.choosePokemon = oldChoose
 for i = 1, 3 do
     emit("game.new")
     zone = 431

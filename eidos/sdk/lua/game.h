@@ -37,7 +37,9 @@ enum {
     LUA_BATTLE_TURN = -75, LUA_SELECT_PARTY = -76, LUA_CATALOG = -78,
     LUA_DEX_PAGE = -79, LUA_ITEM_LABEL = -80,
     LUA_FIELD_OVERLAY = -82, LUA_PLAY_CRY = -83, LUA_ATTACH_BATTLE = -84,
-    LUA_TABLE_ROWS = -86,
+    LUA_TABLE_ROWS = -86, LUA_MOVE_LABEL = -87,
+    LUA_PLAYER_SEX = -88, LUA_DEX_SIGHTING = -89,
+    LUA_GIFT_EGG = -90, LUA_DAYCARE_EGG = -91,
     LUA_MAP_MARKERS = -85,
     LUA_TEXT_CAP = 513
 };
@@ -63,6 +65,8 @@ typedef struct {
 typedef struct {
     s64 args[4], result;
     BwLuaMon mon;
+    u16 daycare_name[11];
+    u8 daycare_compatibility;
     s16 position[3];
     /* A scripted turn supplies a complete command result. */
     u8 stock, ball, escape;
@@ -109,6 +113,9 @@ int bw_lua_heal_party(void);
 int bw_lua_open_shop(int sell);
 int bw_lua_item_remove(u16 item, u16 count);
 int bw_lua_player_name(char *bytes);
+int bw_lua_player_sex(void);
+int bw_lua_dex_sighting(u16 species);
 int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes);
+int bw_lua_gift_egg(u16 species);
 int bw_lua_gift(u16 species, u16 level);
 int bw_lua_party_add(u16 species, u16 level);

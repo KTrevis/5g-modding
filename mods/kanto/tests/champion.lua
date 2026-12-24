@@ -75,8 +75,8 @@ Mod = {
             for i, species in ipairs(expected) do
                 local e = {trainer_id = row, index = i - 1}
                 emit("battle.trainer_mon", e)
-                assert(e.species == species and e.level == ({61,59,61,61,63,65})[i])
-                assert(e.item == 0 and e.ability and e.move1 and e.move2 and e.move3)
+                assert(e.species == species and e.level == ({61,59,61,61,63,65})[i] + (state.seviiComplete and 10 or 0))
+                assert(e.item == (state.seviiComplete and 158 or 0) and e.ability and e.move1 and e.move2 and e.move3)
             end
             starts, battle = starts + 1, row
             return true
@@ -120,6 +120,7 @@ assert(zone == 755 and starts == 0 and state.leagueStage == 0)
 for i, team in ipairs({{18,65,112,103,130,6}, {18,65,112,59,103,9}, {18,65,112,130,59,3}}) do
     expected, state.starterChoice1g, state.rivalName = team, i, i == 2 and "Rudy" or nil
     state.leagueChampion = i > 1
+    state.seviiComplete = i == 2
     for _, result in ipairs({1,4,0}) do
         state.leagueStage = 5
         lines = {}

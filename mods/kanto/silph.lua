@@ -160,11 +160,12 @@ trainer(29, 11, 23, 12, 0, 5, f, "Grunt", 25, {19,19,41,19,23},
 trainer(30, 11, 9, 17, 0, 5, m, "Grunt", 32, {104,96,105},
     "Nobody gets past me to the president!", "The office is still locked.")
 
+local interview = require("field_journal").interview
 local function staff(floor, x, z, sprite, dir, before, after, when)
+    local function talk() Q.say(state.beatSilphBoss and after or before) end
+    local page = sprite == 73 and ({[5]=11, [8]=12})[floor]
     actors.place {zone = 480 + floor, id = "silphStaff-" .. floor .. "-" .. x .. "-" .. z,
-        x = x, z = z, dir = dir, sprite = sprite, when = when, talk = function()
-            Q.say(state.beatSilphBoss and after or before)
-        end}
+        x = x, z = z, dir = dir, sprite = sprite, when = when, talk = page and interview(page, talk) or talk}
 end
 
 local lobby = Q.map(481)
@@ -188,6 +189,10 @@ actors.place {id = "silphTechnician", zone = 482, x = 23, z = 4, dir = 1, sprite
         Q.reward(items.tm36, "TM36", "Self-Destruct")
         Q.say("Self-Destruct knocks out the user. Save it for an emergency.")
     end}
+local specialists = require("move_specialists")
+actors.place {zone = 482, id = "silph-tutor", x = 21, z = 5, dir = 1, sprite = 74,
+    talk = specialists.tutor("taughtThunderWave", 86, "Thunder Wave",
+        "Thunder Wave paralyzes its target. It won't work on Ground types.", specialists.machine(86))}
 staff(3, 47, 13, 52, 2, "Our Card Key works on every floor.", "I'm changing every door code tomorrow.")
 staff(4, 28, 5, 52, 1, "The storeroom is just south of here.", "The supplies are safe now.")
 staff(5, 34, 13, 52, 2, "The key went missing in the south hall!", "Did you find the Card Key?")
@@ -199,12 +204,12 @@ staff(6, 31, 9, 52, 1, "The lift doesn't reach the president's office.", "I can 
 staff(6, 32, 12, 53, 2, "Try the warp panel behind the door on the third floor.", "You found the right panel!")
 staff(7, 27, 10, 53, 1, "They're searching every desk.", "Thanks for getting us out of here!")
 staff(7, 29, 14, 52, 0, "One of our people is hiding with a Lapras.", "I hope that Lapras is all right.")
-staff(7, 26, 14, 52, 0, nil, "The west wing is safe again.",
-    function() return state.beatSilphBoss end)
+staff(7, 26, 14, 52, 0, "If they seize this floor, they can reach every office!", "The west wing is safe again.")
 staff(8, 21, 5, 52, 1, "The panels can take you past locked doors.", "Those panels saved us.")
 staff(8, 48, 9, 73, 2, "A colleague is helping the injured on the ninth floor.", "The rest room is still open.")
 actors.place {id = "silphMedic", zone = 489, x = 16, z = 16, sprite = 51, dir = 1,
     talk = function()
+        if state.beatSilphBoss then return Q.say("You got everyone out safely. Thank you!") end
         Q.say("Take a break. I'll look after your Pokémon.")
         healParty()
         Q.say("Your team is feeling better now!")

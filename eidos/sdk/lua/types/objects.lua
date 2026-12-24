@@ -193,30 +193,52 @@ function Mod.Game.ChangeMusic(seq, fadeOut, fadeIn) end
 function Mod.Game.OpenShop(mode) end
 
 ---@class EidosDaycare
+---@field name string Boarder's nickname.
+---@field compatibility integer Native compatibility score for the pair, zero for a single boarder.
 ---@field species integer
 ---@field personality integer
 ---@field level integer Current level including experience earned while boarded.
 ---@field gained integer Levels gained since deposit.
 ---@field price integer Current withdrawal fee.
 
----Inspect a single boarder on an idle field.
+---Add an Egg to a free party slot without registering a catch.
+---@param species integer
+---@return boolean
+function Mod.Game.GiveEgg(species) end
+
+---@return boolean
+function Mod.Game.DaycareEggReady() end
+
+---@return boolean received
+function Mod.Game.ReceiveDaycareEgg() end
+
+---Permanently decline the pending Egg. Requires explicit confirmation by the player.
+---@return boolean declined
+function Mod.Game.DeclineDaycareEgg() end
+
+---Inspect one boarder on an idle field.
+---@param boarder? integer One-based index, default 1.
+---@param pair? boolean Also accept a breeding pair.
 ---@return EidosDaycare? boarder
 ---@return string? reason empty, occupied (breeding pair) or unavailable.
-function Mod.Game.GetDaycare() end
+function Mod.Game.GetDaycare(pair, boarder) end
 
 ---Board one party member. Keep a battle-ready member in the party.
 ---@param slot integer One-based party slot.
 ---@param personality integer Identity read from the selected party member.
 ---@return boolean deposited
 ---@return string? reason occupied, stale, last, egg or unavailable.
-function Mod.Game.DepositDaycare(slot, personality) end
+---@param pair? boolean Allow a second boarder.
+function Mod.Game.DepositDaycare(slot, personality, pair) end
 
 ---Pay the quoted price and return the boarder to the party.
 ---@param personality integer From GetDaycare.
 ---@param price integer From GetDaycare.
 ---@return integer? slot One-based party slot on success.
 ---@return string? reason empty, occupied, stale, full, funds or unavailable.
-function Mod.Game.WithdrawDaycare(personality, price) end
+---@param pair? boolean Allow a second boarder.
+---@param boarder? integer One-based index of the quoted boarder, default 1.
+function Mod.Game.WithdrawDaycare(personality, price, pair, boarder) end
 
 ---Open native Pokémon storage (Move Pokémon) on an idle field with a nonempty party.
 ---Check FieldReady on a later frame before using references again. Other mods may veto pc.open.
@@ -288,7 +310,13 @@ function Mod.Game.SetPokedexRegions(regions) end
 ---@return boolean started False when busy or the ID is outside game limits.
 function Mod.Game.ShowReward(sprite, title, subtitle, jingle) end
 
+---Register a sighting of the standard form from a picture, without granting a Pokémon.
+---@param species integer
+---@return boolean seen True if the entry was already seen or has been recorded.
+function Mod.Game.DexSighting(species) end
+
 ---@class EidosPlayer
+---@field sex integer? Saved player appearance (0 or 1), if available.
 ---@field name string? Current saved trainer name, or nil before naming or loading a game.
 ---@field position {x:integer, y:integer, z:integer}?
 ---@field money integer
@@ -378,6 +406,11 @@ function Mod.Game.GetItem(id) end
 ---@param id integer
 ---@return string?
 function Mod.Game.ItemName(id) end
+
+---Read the move name from the active game text bank during a live callback.
+---@param id integer Positive move ID within the loaded game’s move table.
+---@return string? name Nil if the move or text is unavailable.
+function Mod.Game.MoveName(id) end
 ---@param text string
 ---@return boolean
 function Mod.Game.ShowMessage(text) end
