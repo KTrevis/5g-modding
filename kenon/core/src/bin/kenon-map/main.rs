@@ -452,18 +452,19 @@ struct Tomb {
 #[serde(rename_all = "snake_case")]
 enum Arcade {
     Slots([usize; 2]),
-    Table([usize; 2]),
-    Counter([usize; 2]),
     Poster([usize; 2]),
+    Cashier([usize; 2]),
+    Counter([usize; 2]),
 }
 
 impl Arcade {
     fn bounds(&self) -> [usize; 4] {
-        let [x, z] = match *self {
-            Self::Poster([x, z]) => return [x, z, 1, 0],
-            Self::Slots(at) | Self::Table(at) | Self::Counter(at) => at,
-        };
-        [x, z, 4, if matches!(self, Self::Table(_)) { 2 } else { 1 }]
+        match *self {
+            Self::Poster([x, z]) => [x, z, 1, 0],
+            Self::Slots([x, z]) => [x, z, 2, 4],
+            Self::Cashier([x, z]) => [x, z, 6, 1],
+            Self::Counter([x, z]) => [x, z, 4, 1],
+        }
     }
 }
 
@@ -812,6 +813,7 @@ impl Plan {
                     }).copied())
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
+                    .chain(r.arcade.iter().filter(|f| matches!(f, Arcade::Poster(_))).map(|_| "hg_i_gamead"))
                     .chain(r.tomb.iter().flat_map(|_| ["km_fossil", "km_magma"]))
                     .chain(
                         (!r.rubble.is_empty())

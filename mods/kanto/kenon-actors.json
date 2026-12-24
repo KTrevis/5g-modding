@@ -101,7 +101,7 @@
   "580": {"slots": 5, "cells": {"9,8": "celadon-counter", "7,8": "celadon-graveler", "5,8": "celadon-kangaskhan", "8,15": "celadon-trade-id", "5,11": "celadon-trainer-id"}},
   "581": {"slots": 5, "cells": {"12,8": "celadon-machines", "6,12": "celadon-repel", "7,15": "celadon-revive", "6,8": "celadon-supplies", "11,13": "journal-8"}},
   "582": {"slots": 1, "cells": {"8,14": "celadon-receptionist"}},
-  "584": {"slots": 11, "cells": {"4,4": "casino-clerk", "14,9": "casino-clerk-off-duty", "11,8": "casino-dealer", "5,9": "casino-fan", "6,11": "casino-fisher", "18,11": "casino-gentleman", "8,10": "casino-regular", "16,13": "casino-visitor", "4,13": "casino-watcher", "17,9": "casino-worker", "9,4": "hideoutRocket1"}},
+  "584": {"slots": 11, "cells": {"6,4": "casino-clerk", "14,9": "casino-clerk-off-duty", "12,8": "casino-dealer", "4,9": "casino-fan", "9,10": "casino-fisher", "17,11": "casino-gentleman", "7,10": "casino-regular", "14,11": "casino-visitor", "4,11": "casino-watcher", "17,9": "casino-worker", "9,4": "hideoutRocket1"}},
   "585": {"slots": 5, "cells": {"6,4": "prize-clerk", "4,8": "prize-collector", "5,4": "prize-items", "7,4": "prize-machines", "8,7": "prize-winner"}},
   "586": {"slots": 5, "cells": {"15,9": "hideoutRocket2", "6,16": "hideoutRocket3", "16,17": "hideoutRocket4", "24,28": "hideoutRocket5", "15,28": "hideoutRocket6"}},
   "587": {"slots": 1, "cells": {"21,8": "hideoutRocket7"}},
