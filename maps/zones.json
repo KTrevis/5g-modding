@@ -1887,14 +1887,14 @@
     "chunks": [
       980
     ],
-    "debug_warp": "584 184 0 232 1",
+    "debug_warp": "584 184 0 200 1",
     "matrix": 411,
     "name": "Celadon Game Corner",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       11,
-      14
+      12
     ],
     "zone": 584
   },

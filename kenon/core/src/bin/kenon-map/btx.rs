@@ -133,7 +133,6 @@ pub const SLATE_SAND: &str = "km_slate_sand";
 pub const ICE_SAND: &str = "km_ice_sand";
 pub const BLUE_SAND: &str = "km_blue_sand";
 pub const CAVE_SAND: &str = "km_cavesand";
-pub const CASINO: &str = "km_casino";
 pub const SAFFRON_FENCE: &str = "hg_sa_fence";
 pub const POKEDEX: &str = "km_pokedex";
 pub const DECOR: &str = "km_decor";
@@ -168,7 +167,7 @@ pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
             };
         }
         return room!(
-            "hg_i_wood", "hg_i_oak", "hg_i_warm", "hg_i_straw", "hg_i_pine",
+            "hg_i_gamead", "hg_i_games", "hg_i_gamew", "hg_i_wood", "hg_i_oak", "hg_i_warm", "hg_i_straw", "hg_i_pine",
             "hg_i_sand", "hg_i_lilac", "hg_i_sea", "hg_i_lab", "hg_i_mart",
             "hg_i_mall", "hg_i_lobby", "hg_i_office", "hg_i_gate", "hg_i_diner",
             "hg_i_dojo", "hg_i_hide", "hg_i_tower", "hg_i_casino", "hg_i_ship",
@@ -219,7 +218,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
 
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, CASINO | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | GRAVES)
+        || matches!(id, ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -264,7 +263,7 @@ impl Pack {
             return Ok(());
         }
         match id {
-            CASINO | ARCADE => self.pal16(id, super::arcade::pixels(id), super::arcade::COLORS),
+            ARCADE => self.pal16(id, super::arcade::pixels(), super::arcade::COLORS),
             PANELS => self.panels(),
             MALL => self.mall(),
             LIFT => self.lift(),

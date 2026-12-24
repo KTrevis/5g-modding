@@ -18,15 +18,15 @@ local function caseReady()
     Q.say("You'll need a Coin Case. Ask the man eating noodles at the Celadon restaurant.")
 end
 
-guest("regular", 129, 8, 10, 3, "Keep your voice down. They say Team Rocket runs this place.")
-guest("dealer", 52, 11, 8, 1, "Games can be scary. I sat down for one round, and now it's dark outside!")
-guest("fan", 45, 5, 9, 0, "My grandson says these are old-fashioned. Wait till he sees three sevens!")
-guest("worker", 53, 17, 9, 0, "I used to think I could predict the reels. Each spin is a new chance.")
-guest("visitor", 135, 16, 13, 0, function()
+guest("regular", 129, 7, 10, 2, "Keep your voice down. They say Team Rocket runs this place.")
+guest("dealer", 52, 12, 8, 2, "Games can be scary. I sat down for one round, and now it's dark outside!")
+guest("fan", 45, 4, 9, 3, "My grandson says these are old-fashioned. Wait till he sees three sevens!")
+guest("worker", 53, 17, 9, 2, "I used to think I could predict the reels. Each spin is a new chance.")
+guest("visitor", 135, 14, 11, 3, function()
     Q.say(state.beatErika and "Those rare Pokémon next door cost so many coins. What's your secret, champ?"
         or "Hey, champ in the making! Erika trains Grass types. A Fire or Flying move will help!")
 end)
-guest("watcher", 17, 4, 13, 0, "Welcome! Exchange your coins for prizes next door.")
+guest("watcher", 17, 4, 11, 3, "Welcome! Exchange your coins for prizes next door.")
 
 local function coins(flag, amount, offer, after)
     return function()
@@ -38,9 +38,9 @@ local function coins(flag, amount, offer, after)
         Q.say(offer .. " You received " .. amount .. " coins!")
     end
 end
-guest("fisher", 63, 6, 11, 1, coins("casinoFisher", 10, "Want to play? Here!", "Wins come and go."))
+guest("fisher", 63, 9, 10, 3, coins("casinoFisher", 10, "Want to play? Here!", "Wins come and go."))
 guest("clerk-off-duty", 52, 14, 9, 3, coins("casinoClerk", 20, "Have some of mine!", "I still need more coins for the Pokémon I want."))
-guest("gentleman", 44, 18, 11, 1, coins("casinoGentleman", 20, "You're throwing me off! Take these and scoot!", "Watch the reels closely!"))
+guest("gentleman", 44, 17, 11, 2, coins("casinoGentleman", 20, "You're throwing me off! Take these and scoot!", "Watch the reels closely!"))
 
 actors.place {zone=585, id="prize-collector", sprite=25, x=4, z=8, dir=3,
     talk=function() Q.say("I have my eye on Porygon. It's going to take a lot of coins!") end}
@@ -62,14 +62,14 @@ local function cashier()
         Q.say(slots.buy(n) and "You now have " .. wallet.balance() .. " coins." or "Not enough money.")
     end
 end
-actors.place {zone=584,id="casino-clerk",sprite=80,x=4,z=4,dir=1,talk=cashier}
-for x=3,6 do room:onInteract(x,5,cashier) end
+actors.place {zone=584,id="casino-clerk",sprite=80,x=6,z=4,dir=1,talk=cashier}
+for x=3,8 do room:onInteract(x,5,cashier) end
 
 local function play()
     if caseReady() then slots.play() end
 end
-for _, z in ipairs({8, 12}) do
-    for _, x in ipairs({3, 4, 5, 6, 15, 16, 17, 18}) do
+for _, z in ipairs({8, 9, 10, 11}) do
+    for _, x in ipairs({5, 6, 10, 11, 15, 16}) do
         room:onInteract(x, z, play)
     end
 end
