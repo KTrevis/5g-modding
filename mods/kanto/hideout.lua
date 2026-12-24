@@ -18,7 +18,7 @@ end
 -- Native transitions take priority over collision on the warp tile itself.
 -- Close the approach instead. The casino stair also has a walkable back row.
 local function hidden() return not state.hideoutOpen end
-local notice = "A wire runs under the floor to the 777 poster on the back wall."
+local notice = "A wire runs under the floor to the poster on the back wall."
 local stairs = shutter(casino, 17, 5, hidden, notice)
 local backRow = shutter(casino, 17, 4, hidden, notice)
 -- Kenon's draw_z shifts this stair 3/8 tile toward the back wall.
@@ -55,7 +55,7 @@ end
 Q.map(casino):onInteract(9, 3, function()
     if state.hideoutOpen then Q.say("The stairs to the east are open.") return end
     if not state.hideoutRocket1 then Q.say("A Rocket is watching the poster.") return end
-    if Q.ask("There's a switch behind the 777 poster. Press it?") ~= 1 then return end
+    if Q.ask("There's a switch behind the poster. Press it?") ~= 1 then return end
     local player = Q.player:position()
     G.PlaySound(1365) -- SEQ_SE_OPEN2
     local camera = player and pan(16, 6, 26)

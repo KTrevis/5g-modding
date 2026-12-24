@@ -2796,8 +2796,10 @@ pub fn block(
         let mut previous_back = None;
         let floor_tile = |m: &mut Mesh, a: usize, b: usize, top: f32, w: f32, h: f32| {
             let left = a as f32;
-            if r.floor == btx::CASINO {
-                m.casino_tile(r, a, b, top, h);
+            if r.floor == "hg_i_games" {
+                // One 32-pixel diamond pattern spans two tiles on each axis.
+                m.floor_patch(&r.floor, [left, top, w, h], 0.,
+                    [(a % 2) as f32 * 16., (top % 2.) * 16., w * 16., h * 16.]);
                 return;
             }
             if r.tomb.is_some() {

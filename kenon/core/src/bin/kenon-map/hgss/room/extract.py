@@ -45,6 +45,7 @@ FLOORS = [
     ("power", 44, "kn_c_yuka2"),
 ]
 WALLS = [
+    ("gamew", 27, "game_02"),
     ("depw", 39, "t_d_kabe1"),
     ("cream", 25, "03kabe_012"),
     ("blue", 25, "03kabe_15"),
@@ -61,6 +62,8 @@ WALLS = [
     ("dark", 77, "d15_wall01"),
 ]
 CARPETS = [
+    ("gamead", 27, "g_poster2"),
+    ("games", 27, "game_01"),
     ("depgr", 39, "t_d_yuka3"),
     ("deppu", 39, "t_d_yuka1"),
     ("depbl", 39, "t_d_yuka6"),
@@ -103,7 +106,7 @@ def texture(data, name):
     width = 8 << (flags >> 4 & 7)
     height = 8 << (flags >> 7 & 7)
     bits = {2: 2, 3: 4}[flags >> 10 & 7]
-    if flags & 0x2000:
+    if flags & 0x2000 and name != "g_poster2":
         raise ValueError(f"{name}: unexpected transparent colour")
     start = u32(block, 20) + u16(entry, 0) * 8
     indices = bytes(

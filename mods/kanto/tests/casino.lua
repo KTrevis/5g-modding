@@ -46,8 +46,8 @@ end}
 require("casino")
 local desk, exchange = tiles[584][5*32+4], tiles[585][5*32+6]
 assert(guests["casino-regular"].sprite == 129 and not tiles[584][5*32+9])
-for _,z in ipairs({8,12}) do
-    for _,x in ipairs({3,4,5,6,15,16,17,18}) do tiles[584][z*32+x]() end
+for _,z in ipairs({8,9,10,11}) do
+    for _,x in ipairs({5,6,10,11,15,16}) do tiles[584][z*32+x]() end
 end
 desk()
 assert(not state.casinoWelcome and not state.casinoCoins and player.money == 1000)
@@ -99,7 +99,7 @@ Mod.Game.PixelScreen = function(w,h,data)
     if frame==210 then return 1,-1,-1 end
     return 0,-1,-1
 end
-local thread = coroutine.create(tiles[584][12*32+6])
+local thread = coroutine.create(tiles[584][10*32+5])
 repeat assert(coroutine.resume(thread)) until coroutine.status(thread) == "dead"
 math.random = random
 local rules = require("slot_rules")
@@ -126,7 +126,7 @@ math.random = function(n)
     rolls=rolls+1
     return ({12,2,13,1,1,13})[rolls]
 end
-thread = coroutine.create(tiles[584][12*32+6])
+thread = coroutine.create(tiles[584][10*32+5])
 repeat assert(coroutine.resume(thread)) until coroutine.status(thread)=="dead"
 math.random = random
 assert(table.concat(tracks,",")=="2102,1161,2102,2103,1161")
