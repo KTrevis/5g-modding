@@ -43,16 +43,16 @@ local members = {
 for stage, member in ipairs(members) do
     local zone, id = 755 + stage, "league-" .. member.name
     local map = Q.map(zone)
-    local exitZ = stage == 4 and 15 or 13
+    local exitZ, centerZ = 20, stage == 2 and 11 or 10
     local eligible, cleared, advance = league.round(stage)
     local function closed() return not cleared() end
     local function gates()
-        return World.block(8, 4, closed())
-            and World.block(8, exitZ, true)
+        return World.block(6, 4, closed())
+            and World.block(6, exitZ, true)
     end
     local function speak(line) Q.say(member.name .. ": " .. line) end
     local function open()
-        if World.block(8, 4, false, retry) then return true end
+        if World.block(6, 4, false, retry) then return true end
         Q.say("The north gate is stuck. Press A at the gate to try again.")
         return false
     end
@@ -79,14 +79,14 @@ for stage, member in ipairs(members) do
         if not advance() then return plateau.returnToHall() end
         if open() then speak(member.won) end
     end
-    actors.place {zone = zone, id = id, sprite = member.sprite, x = 8, z = 7, dir = 1, talk = challenge}
+    actors.place {zone = zone, id = id, sprite = member.sprite, x = 6, z = centerZ, dir = 1, talk = challenge}
     actors.onEnter(zone, gates)
-    map:onInteract(8, 4, function()
+    map:onInteract(6, 4, function()
         if closed() then Q.say("The north gate opens only after a victory.") else open() end
     end)
     map:onStep(function(e)
         if league.idle() then return Q.run(id .. "-return", plateau.returnToHall) end
-        if e.z == exitZ - 1 and e.x == 8 then
+        if e.z == exitZ - 1 and e.x == 6 then
             Q.run(id .. "-lock", function()
                 Q.say("The entrance is sealed. The only way through is north.")
                 Q.player:walkTo(e.x, exitZ - 2)
@@ -100,9 +100,9 @@ for stage, member in ipairs(members) do
             end
             local p = Q.player:position()
             if p.z >= exitZ - 1 then
-                Q.player:walkTo(8, 10)
+                Q.player:walkTo(6, centerZ + 3)
                 if stage == 4 and closed() then
-                    Q.player:walkTo(8, 8)
+                    Q.player:walkTo(6, centerZ + 1)
                     local actor = Patrol.GetNPC(id)
                     if actor then challenge(actor) end
                 end

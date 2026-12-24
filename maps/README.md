@@ -64,10 +64,8 @@ The common matrix places Pewter City in [0, 0], Route 2 in [32, 64], Viridian Ci
 
 #### Elite Four decors
 
-- The [Ligue boards](../kenon/core/src/bin/kenon-map/league) are indexed PNGs of 64 × 64 pixels with 16 colors, 8 bits per index and without transparency. The compiler converts them into 4-bit Nitro textures. The first three rooms share the layout of the patterns. The [embossed models](../kenon/core/src/bin/kenon-map/mesh/league.rs) use the shades of the board for facets.
-- The room of Lorelei combines crystals and flakes (`km_ice`). The room of Bruno combines wood, lanterns and fist (`km_dojo`). Agatha turquoise braids frame a spectrum (`km_ghost`).
-- The [Tomb of Lance](../kenon/core/src/bin/kenon-map/mesh/tomb.rs) keeps the aligned doors of the other rooms. The room measures 15 × 13 tiles and the square central platform measures 9 × 9 tiles. The skull and ribs (`km_fossil`) frame a basalt aisle (`km_basalt`). In `room.tomb`, the lava rectangles (`lava`, texture `km_magma`) and the braces (`braziers`) block the passage. Each triplet of `ribs` indicates the two columns and the rib line in the lava. The flames and lava are fixed.
-- In the first three rooms, the soil regions of the same texture as the main floor trace the carpets. The longest dimension determines their orientation. To display a single image on a whole area of soil, uses `"stretch": true` in its entrance of `floor_regions`. The decor keeps the collisions of the plane.
+- The [HeartGold League models](../scenario/models/hgss/league) provide the central marks and gates. Lorelei uses land 291 with ice spires. Bruno uses land 292 with the Saffron dojo floor, ropes and four punching bags. Agatha uses land 294 with tombstones and turquoise flames. Lance uses land 293 with the lava model 218 at [16, 16], ribs and a dragon skull.
+- The trainer stands on the center of the original Poké Ball at [6, 10] or [6, 11] for Bruno. The south entrance is at [6, 20]. Rows 7 and 6 rise to the north landing. The campaign unlocks [6, 4] after victory.
 - In [Master's room](plans/champion.json), the medallion of seven tiles carries a crown. The four pillars support crystals. At [Hall of Fame](plans/hall-of-fame.json), six golden lanterns frame the mosaic of five tiles and the terminal. The pillars use the grips of the old statues.
 - The `km244_040king` and `km254_056hof` identifiers keep the prefix of the old soils. The compiler sorts the groups by soil name before distributing the models between the lots. Keeping these prefixes avoids renumbering the other interiors.
 

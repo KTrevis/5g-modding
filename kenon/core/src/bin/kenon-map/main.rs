@@ -491,6 +491,8 @@ enum DecorKind {
 struct Room {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pewter_gym: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    league_land: Option<usize>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     saffron_gym: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -899,6 +901,14 @@ impl Plan {
         for row in &mut self.rows[z..z + h] {
             row[x..x + w].fill(Cell::Auto(Grass));
         }
+        if let Some(land) = r.league_land {
+            if !(291..=294).contains(&land) || r.bounds != [2, 3, 9, 18] || self.chunks.len() != 1 {
+                return Err("Invalid HeartGold League room".into());
+            }
+            for row in &mut self.rows[6..8] {
+                row[5..8].fill(Cell::Auto(StairsNorth));
+            }
+        }
         if r.pewter_gym {
             // Land 318 rises from level 1 to 3 through the center staircase.
             if self.zone != 446 || r.bounds != [2, 4, 11, 24] || self.north_flights != [8, 9]
@@ -1234,12 +1244,19 @@ impl Plan {
         self.room.as_ref().is_some_and(|room| room.celadon_gym)
     }
 
+    fn league_land(&self) -> Option<usize> {
+        self.room.as_ref()?.league_land
+    }
+
     fn hgss_interior(&self) -> bool {
         self.pewter_gym() || self.saffron_gym() || self.silph_lobby() || self.name_rater()
-            || self.celadon_gym()
+            || self.celadon_gym() || self.league_land().is_some()
     }
 
     fn tile_height(&self, x: usize, z: usize) -> usize {
+        if self.league_land().is_some() {
+            return 8usize.saturating_sub(z + 1).min(2);
+        }
         if self.celadon_gym() {
             return if z < 5 { 2 } else { 1 };
         }
@@ -3091,8 +3108,27 @@ mod tests {
     }
 
     #[test]
+    fn league_walk_reaches_the_high_door_through_the_native_mark() {
+        for (src, land, z) in [
+            (include_str!("../../../../../maps/plans/elite-four-lorelei.json"), 291, 10),
+            (include_str!("../../../../../maps/plans/elite-four-bruno.json"), 292, 11),
+            (include_str!("../../../../../maps/plans/elite-four-agatha.json"), 294, 10),
+            (include_str!("../../../../../maps/plans/elite-four-lance.json"), 293, 10),
+        ] {
+            let mut plan: Plan = serde_json::from_str(src).unwrap();
+            plan.expand_room().unwrap();
+            let blocked = plan.validate().unwrap();
+            assert_eq!(plan.league_land(), Some(land));
+            assert!((4..=20).all(|row| !blocked[row * 32 + 6]));
+            assert!((5..=7).all(|x| !blocked[z * 32 + x]));
+            assert_eq!([8, 7, 6, 5].map(|row| plan.tile_height(6, row)), [0, 0, 1, 2]);
+            assert!(blocked[18 * 32 + 4] && blocked[18 * 32 + 8]);
+        }
+    }
+
+    #[test]
     fn legacy_league_sheet_is_distinct_from_seafoam_ice() {
-        let room = include_str!("../../../../../maps/plans/elite-four-lorelei.json");
+        let room = include_str!("league/legacy-test.json");
         let mut old: Plan = serde_json::from_str(&room.replace("km_lg_ice", "km_ice")).unwrap();
         let mut current: Plan = serde_json::from_str(room).unwrap();
         old.expand_room().unwrap();

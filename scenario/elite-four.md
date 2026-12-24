@@ -1,26 +1,26 @@
 # Elite Four
 
-Decors taken from `main` (`db959dea1`). The [visits to the rooms](../build-atlas/vague11/main/Ligue.mp4) shows this version. The catches of the original lots show the old decorations.
+The [HeartGold League models](models/hgss/league) supply the geometry and floor patterns. Earlier videos show the previous rooms.
 
 [Progress of the League](league.md) · [Script](../mods/kanto/elite_four.lua) · [Tests](../mods/kanto/tests/elite_four.lua)
 
-The four plans are original. The local references in [growth](walkthrough.md) are used for rules and teams. The English texts were written for the mod.
+The local references in [growth](walkthrough.md) are used for rules and teams. The English texts were written for the mod.
 
 | Room | Plan and block | Script and text in pokered | Label before combat | Team of data/trainers/parties.asm |
 |---|---|---|---|---|
 | 756 | [Lorelei](../maps/plans/elite-four-lorelei.json) · 1545 | LoreleisRoom.asm | _LoreleisRoomLoreleiBeforeBattleText | Dewgong 54, Cloyster 53, Slowbro 54, Jynx 56, Lapras 56 |
 | 757 | [Bruno](../maps/plans/elite-four-bruno.json) · 1546 | BrunosRoom.asm | _BrunoBeforeBattleText | Onix 53, Hitmonchan 55, Hitmonlee 55, Onix 56, Machamp 58 |
 | 758 | [Agatha](../maps/plans/elite-four-agatha.json) · 1547 | AgathasRoom.asm | _AgathaBeforeBattleText | Gengar 56, Golbat 56, Haunter 55, Arbok 58, Gengar 60 |
-| 759 | [Launch](../maps/plans/elite-four-lance.json) · 1548 | LancesRoom.asm | _LancesRoomLanceBeforeBattleText | Gyarados 58, Dragonair 56, Dragonair56, Aerodactyl 60, Dragonite 62 |
+| 759 | [Lance](../maps/plans/elite-four-lance.json) · 1548 | LancesRoom.asm | _LancesRoomLanceBeforeBattleText | Gyarados 58, Dragonair 56, Dragonair56, Aerodactyl 60, Dragonite 62 |
 
-The same file names are found in scripts/, text/ and data/maps/objects/. The winning and recall variants bear the EndBattleText and AfterBattleText suffixes. The first three refusals to return are the DontRunAwayText suffx. The positions of the PokemonLeague_* files of pokefirered have been consulted. Geometries, sets and routes are specific to these plans. Capabilities and talents are adapted to Gen V.
+The same file names are found in scripts/, text/ and data/maps/objects/. The winning and recall variants bear the EndBattleText and AfterBattleText suffixes. The first three refusals to return are the DontRunAwayText suffx. The positions of the PokemonLeague_* files of pokefirered have been consulted. Capabilities and talents are adapted to Gen V.
 
 ## Course and recovery
 
 - The hall launches the attempt with LeagueStage at 1. Each room accepts its challenge number or this number plus one after victory. An inconsistent step takes you back to the hall. The permanent LeagueChampion state remains intact.
-- The southern threshold remains blocked in [8,13] at Lorelei, Bruno and Agatha, in [8,15] at Lance. The player joins [8,10]. If he returns to the threshold, a message explains the lock and the player rises from a tile.
-- The NPC waits for [8.7]. The first three challenges start by interaction. At Lance, the player automatically joins [8.8] and the duel starts. This straight-line approach adapts WalkToLance. Interaction remains available in case of interruption.
-- The victory opens [8.4] before passage 1, in [8.3]. The passage of Lance leads to the Master in zone 760. A second dialogue after victory does not revive any duel.
+- The southern threshold at [6, 20] locks behind the player. The player walks to [6, 13] or [6, 14] for Bruno. Returning to [6, 19] triggers a warning and moves the player one tile north.
+- The trainer waits at [6, 10] or [6, 11] for Bruno. Talk to the first three trainers to start each challenge. In the last room the player walks to [6, 11] and challenges Lance automatically.
+- Victory opens [6, 4] in front of the north door at [6, 3]. Lance’s door leads to the Champion in zone 760.
 - The Q1 backup keeps LeagueStage. The loading restores collisions and conversation. A defeat or tie calls plateau.defeat, heals the team and returns to the hall in [16,13] to step 0.
 
 ## Resources and controls

@@ -231,6 +231,92 @@ pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
 }
 
 impl Pack {
+    pub fn crimson(&mut self, name: &str) {
+        for pair in self.colors.get_mut(name).unwrap().data.chunks_exact_mut(2) {
+            let c = u16::from_le_bytes([pair[0], pair[1]]);
+            let v = (c & 31).max((c >> 5) & 31).max(c >> 10 & 31);
+            let red = v | ((v * v / 64) << 5) | ((v / 4) << 10);
+            pair.copy_from_slice(&red.to_le_bytes());
+        }
+    }
+
+    // Keep HeartGold's indexed patterns. Only change the colour tables.
+    // Lorelei and Agatha use different palettes for the same inlay.
+    pub fn league_bank(&mut self, bank: &Tex0) -> Result<()> {
+        for id in ["km_lg_ice", "km_dojo", "hg_i_mft", "km_ghost", "km_fossil"] {
+            self.generated(id)?;
+        }
+        for (i, t) in bank.textures.iter().enumerate() {
+            if !t.name.starts_with("gof_") {
+                continue;
+            }
+            self.texture(bank, i, &t.name)?;
+            let index = bank.palette_index(i).ok_or("Missing League palette")?;
+            let mut palette = bank.raw_palette(index).ok_or("Invalid League palette")?;
+            let paint = |palette: &mut RawPalette, colors: &[u32]| {
+                for (pair, &rgb) in palette.data.chunks_exact_mut(2).zip(colors) {
+                    let bgr = ((rgb >> 19) & 31) | ((rgb >> 6) & 992) | ((rgb << 7) & 31744);
+                    pair.copy_from_slice(&(bgr as u16).to_le_bytes());
+                }
+            };
+            match t.name.as_str() {
+                "gof_mark" => {
+                    paint(
+                        &mut palette,
+                        &[
+                            0, 0x075488, 0x248abb, 0x96def8, 0xeaffff, 0xb6edff, 0x0080d0, 0xffffff,
+                        ],
+                    );
+                    self.texture(bank, i, "gof_mark4")?;
+                    let mut spirit = bank.raw_palette(index).ok_or("Missing spirit palette")?;
+                    paint(
+                        &mut spirit,
+                        &[
+                            0, 0x43206b, 0x8357ba, 0x42c7c6, 0xb2fff0, 0x9fe5ee, 0x692ab0, 0xffffff,
+                        ],
+                    );
+                    self.colors.insert("gof_mark4_pl".into(), spirit);
+                }
+                "gof_mark2" => paint(
+                    &mut palette,
+                    &[
+                        0x99351f, 0x451c1b, 0xc25732, 0xb54029, 0xde6030, 0xffe6af, 0x77201b,
+                        0xe6a24a,
+                    ],
+                ),
+                "gof_mark3" => paint(
+                    &mut palette,
+                    &[
+                        0, 0xb42018, 0x570b20, 0xc03116, 0x901420, 0xffbe53, 0xd78d40, 0xffedbb,
+                        0xffd768,
+                    ],
+                ),
+                "gof_f01" | "gof_grid2" | "gof_kabe2" | "gof_4_f01" | "gof_4_grid2"
+                | "gof_4_kabe2" | "gof_4_kar1" | "gof_4_kar2" | "gof_4_mon3" | "gof_4_kira" => {
+                    for pair in palette.data.chunks_exact_mut(2) {
+                        let c = u16::from_le_bytes([pair[0], pair[1]]);
+                        let [r, g, b] = [c & 31, (c >> 5) & 31, (c >> 10) & 31];
+                        let tint = if t.name.starts_with("gof_4") {
+                            [r / 2, (g + b / 3).min(31), (b + g / 4).min(31)]
+                        } else {
+                            [g.saturating_sub((b.saturating_sub(g)) / 2), r, b]
+                        };
+                        pair.copy_from_slice(
+                            &(tint[0] | tint[1] << 5 | tint[2] << 10).to_le_bytes(),
+                        );
+                    }
+                }
+                _ => {}
+            }
+            let name = &bank.palettes[index].name;
+            self.colors.insert(name.clone(), palette);
+            if t.name.starts_with("gof_3_") {
+                self.crimson(name);
+            }
+        }
+        Ok(())
+    }
+
     pub fn generated(&mut self, id: &str) -> Result<()> {
         if let Some(bytes) = indexed_png(id) {
             let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info()?;
