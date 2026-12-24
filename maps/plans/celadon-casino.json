@@ -11,20 +11,17 @@
   ],
   "props": [
     {"model": 32769, "at": [11.5, 15.5], "bounds": [10, 15, 3, 1], "passable": true},
-    {"model": 53271, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
-    {"model": 53271, "at": [2.5, 15.5], "bounds": [2, 15, 1, 1]},
-    {"model": 53271, "at": [19.5, 15.5], "bounds": [19, 15, 1, 1]},
+    {"model": 32782, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
+    {"model": 32782, "at": [2.5, 15.5], "bounds": [2, 15, 1, 1]},
+    {"model": 32782, "at": [19.5, 15.5], "bounds": [19, 15, 1, 1]},
     {"model": 32771, "at": [19.0, 5.5], "bounds": [18, 5, 2, 1], "rotation": 180},
-    {"model": 53308, "at": [5.5, 3.58], "bounds": [5, 4, 1, 1], "passable": true, "elevation": 1.25}
+    {"model": 32784, "at": [5.5, 3.58], "bounds": [5, 4, 1, 1], "passable": true, "elevation": 0.63}
   ],
   "room": {
-    "bounds": [2, 4, 18, 12], "floor": "km_casino", "wall": "hg_i_maple",
-    "arcade": [
-      {"counter": [3, 5]}, {"poster": [9, 3]}, {"counter": [16, 6]},
-      {"slots": [3, 8]}, {"slots": [15, 8]},
-      {"table": [9, 9]},
-      {"slots": [3, 12]}, {"slots": [15, 12]}
-    ]
+    "bounds": [2, 4, 18, 12],
+    "floor": "km_casino",
+    "wall": "km214_065",
+    "arcade": [{"counter": [3, 5]}, {"poster": [9, 3]}, {"counter": [16, 6]}, {"slots": [3, 8]}, {"slots": [15, 8]}, {"table": [9, 9]}, {"slots": [3, 12]}, {"slots": [15, 12]}]
   },
   "spawn": [11, 14]
 }

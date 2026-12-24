@@ -4,7 +4,14 @@
   "chunks": [1344],
   "name": "Route 7 Gate",
   "spawn": [4, 7],
-  "room": {"bounds": [2, 3, 11, 8], "floor": "hg_i_gate", "wall": "hg_i_gatew", "rug": [3, 6, 9, 3], "tiled_carpet": true, "carpet": "hg_i_rugred"},
+  "room": {
+    "decor": [{"kind": "books", "at": [8, 5]}], "bounds": [2, 3, 11, 8],
+    "floor": "km217_036",
+    "wall": "km217_043",
+    "rug": [3, 6, 9, 3],
+    "carpet": "km217_051",
+    "tiled_carpet": true
+  },
   "warps": [
     {"at": [2, 6], "kind": "pad_left", "to": [518, 0]},
     {"at": [2, 7], "kind": "pad_left", "to": [518, 1]},
@@ -19,13 +26,12 @@
   "props": [
     {"model": 32769, "at": [2.5, 7.5], "bounds": [2, 6, 1, 3], "rotation": 90},
     {"model": 32769, "at": [12.5, 7.5], "bounds": [12, 6, 1, 3], "rotation": 270},
-    {"model": 53253, "at": [7.5, 2.45], "bounds": [6, 3, 3, 1], "passable": true, "elevation": 0.72},
-    {"model": 53339, "at": [7.5, 5.5], "bounds": [6, 5, 3, 1], "rotation": 0},
-    {"model": 53309, "at": [8.5, 5.5], "bounds": [8, 5, 1, 1], "passable": true, "elevation": 0.8},
-    {"model": 32786, "at": [3.5, 2.88], "bounds": [2, 3, 3, 1], "rotation": 90},
-    {"model": 53317, "at": [11, 2.8], "bounds": [10, 3, 2, 1]},
-    {"model": 53313, "at": [12.5, 2.8], "bounds": [12, 3, 1, 1]},
-    {"model": 53271, "at": [2.5, 10.5], "bounds": [2, 10, 1, 1]},
-    {"model": 53382, "at": [12.5, 10.5], "bounds": [12, 10, 1, 1]}
+    {"model": 32785, "at": [7.5, 2.58], "bounds": [6, 3, 3, 1], "passable": true, "elevation": 0.72},
+    {"model": 32787, "at": [7.5, 5.5], "bounds": [6, 5, 3, 1], "rotation": 90},
+    {"model": 32786, "at": [3.5, 2.88], "bounds": [2, 3, 3, 1], "rotation": 270},
+    {"model": 32805, "at": [11, 2.8], "bounds": [10, 3, 2, 1]},
+    {"model": 32778, "at": [12.5, 2.8], "bounds": [12, 3, 1, 1]},
+    {"model": 32782, "at": [2.5, 10.5], "bounds": [2, 10, 1, 1]},
+    {"model": 32782, "at": [12.5, 10.5], "bounds": [12, 10, 1, 1]}
   ]
 }

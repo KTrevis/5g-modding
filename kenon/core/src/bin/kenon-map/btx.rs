@@ -129,6 +129,9 @@ pub const MALL: &str = "km_mall";
 pub const GRAVES: &str = "km_graves";
 pub const ICE: &str = "km_ice";
 pub const FROST: &str = "km_frost";
+pub const SLATE_SAND: &str = "km_slate_sand";
+pub const ICE_SAND: &str = "km_ice_sand";
+pub const BLUE_SAND: &str = "km_blue_sand";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const CASINO: &str = "km_casino";
 pub const SAFFRON_FENCE: &str = "hg_sa_fence";
@@ -216,7 +219,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
 
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, CASINO | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | PIPE | MALL | LIFT | GRAVES)
+        || matches!(id, CASINO | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -268,7 +271,7 @@ impl Pack {
             POOL => self.pool(),
             ICE => self.ice(),
             FROST => self.frost(),
-            CAVE_SAND => self.cave_sand(),
+            CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND => self.cave_sand(id),
             GRAVES => self.graves(),
             PIPE => self.pipe(),
             _ => unreachable!(),
@@ -357,7 +360,7 @@ impl Pack {
     }
 
     // Each 16x16 patch spans four tile centres. Bits run NW, NE, SW, SE.
-    fn cave_sand(&mut self) {
+    fn cave_sand(&mut self, id: &str) {
         let mut pixels = [0; 4096];
         for (i, pixel) in pixels.iter_mut().enumerate() {
             let (x, y) = (i % 64, i / 64);
@@ -371,16 +374,31 @@ impl Pack {
             let seed = ((x % 16 % 15) + 17 * (y % 16 % 15)) as u32 + 1;
             let hash = seed.wrapping_mul(0x9e3779b9);
             let grain = ((hash ^ (hash >> 16)).wrapping_mul(0x85ebca6b) >> 24) as f32 / 255. - 0.5;
-            *pixel = (7.5 + (sand - 0.5) * 14. + grain * 5.).clamp(0., 15.) as u8;
+            let blend = sand * sand * (3. - 2. * sand);
+            *pixel = (1.5 + blend * 12. + grain * 3.).clamp(0., 15.) as u8;
         }
-        self.pal16(
-            CAVE_SAND,
-            pixels,
-            [
-                0x907568, 0x887f68, 0x987e68, 0xa18469, 0xab8969, 0xb49069, 0xba976c, 0xc49f6f,
-                0xcfa874, 0xd9b077, 0xe1b979, 0xeac37d, 0xf0cd80, 0xf6d583, 0xffde83, 0xf6dc84,
-            ],
-        );
+        let mut colors = [
+            0x907568, 0x887f68, 0x987e68, 0xa18469, 0xab8969, 0xb49069, 0xba976c, 0xc49f6f,
+            0xcfa874, 0xd9b077, 0xe1b979, 0xeac37d, 0xf0cd80, 0xf6d583, 0xffde83, 0xf6dc84,
+        ];
+        let base = match id {
+            SLATE_SAND => Some([0x505963, 0x59636b, 0x636b73]),
+            ICE_SAND => Some([0x67a8ce, 0x71b2d5, 0x7dbfdf]),
+            BLUE_SAND => Some([0x465a7b, 0x526a8b, 0x52739c]),
+            _ => None,
+        };
+        if let Some(base) = base {
+            colors[..3].copy_from_slice(&base);
+            for i in 3..12 {
+                let channel = |shift: u32| {
+                    let a = (base[1] >> shift) & 255u32;
+                    let b = (colors[12] >> shift) & 255u32;
+                    ((a * (12 - i) + b * (i - 2)) / 10) << shift
+                };
+                colors[i as usize] = channel(16) | channel(8) | channel(0);
+            }
+        }
+        self.pal16(id, pixels, colors);
     }
 
     // Numbered floor selectors fit within the footprint of the lift.

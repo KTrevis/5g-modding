@@ -265,6 +265,26 @@ enum PassMargin {
     South,
 }
 
+// Native Black cave textures, ordered as floor, crest and vertical face.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum CavePalette {
+    Slate,
+    DarkSlate,
+    Crystal,
+    Volcanic,
+}
+
+impl CavePalette {
+    fn materials(self) -> [&'static str; 3] {
+        match self {
+            Self::Slate | Self::DarkSlate => ["km222_029", "km222_027", "km222_020"],
+            Self::Crystal => ["km221_044", "km221_047", "km221_031"],
+            Self::Volcanic => ["km222_026", "km224_018", "km224_008"],
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Plan {
@@ -311,6 +331,8 @@ struct Plan {
     surfable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     ice_cave: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cave_palette: Option<CavePalette>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     south: Option<usize>,
     // Optional approach built on the fully blocked margin of the northern plan.
@@ -456,6 +478,7 @@ struct Decor {
 #[serde(rename_all = "snake_case")]
 enum DecorKind {
     Books,
+    FloorBooks,
     Journal,
     Letter,
     List,
@@ -549,8 +572,17 @@ impl Room {
         if self.partitions.as_ref().is_some_and(|p| !p.pillars && p.bounds.iter().copied().any(covers)) {
             return Some(1.03125);
         }
-        props.iter().find(|p| p.model == 53342 && covers(p.bounds))
-            .map(|p| p.elevation + 0.8125)
+        props.iter().filter(|p| covers(p.bounds)).find_map(|p| {
+            let height = match p.model {
+                32773 => 0.75,
+                32787 => 0.59375,
+                32792 => 0.625,
+                53340 | 53341 => 0.796875,
+                53342 => 0.8125,
+                _ => return None,
+            };
+            Some(p.elevation + height)
+        })
     }
 
     fn back_row(&self, x: usize) -> Option<usize> {
@@ -615,12 +647,23 @@ impl Plan {
             .collect()
     }
 
+    fn sand_material(&self) -> &'static str {
+        match self.cave_palette {
+            Some(CavePalette::Slate | CavePalette::DarkSlate) => btx::SLATE_SAND,
+            Some(CavePalette::Crystal) => btx::BLUE_SAND,
+            _ if self.ice_cave => btx::ICE_SAND,
+            _ => btx::CAVE_SAND,
+        }
+    }
+
     fn textures(&self) -> impl Iterator<Item = &str> {
         self.rows
             .iter()
             .chain(&self.north_approach)
             .flatten()
             .filter_map(Cell::texture)
+            .chain(self.rows.iter().flatten().any(|c| c.texture() == Some(btx::CAVE_SAND))
+                .then_some(self.sand_material()))
             .chain(
                 self.rows
                     .iter()
@@ -634,13 +677,16 @@ impl Plan {
                                 | CavePlateau
                                 | CaveLadderDown
                                 | CaveLadderUp
-                                | CaveSwitch
                         )
                     })
                     .then_some([mesh::PLATEAU_TOP, mesh::PLATEAU_ROCK, mesh::STAIR_STONE])
                     .into_iter()
                     .flatten(),
             )
+            .chain(self.rows.iter().flatten().any(|c| c.terrain() == CavePit)
+                .then_some(mesh::PIT_WALL))
+            .chain(self.rows.iter().flatten().any(|c| c.terrain() == CaveSwitch)
+                .then_some(mesh::CAVE_SWITCH))
             .chain(
                 self.ring_road
                     .iter()
@@ -661,9 +707,10 @@ impl Plan {
                     .into_iter()
                     .flatten(),
             )
+            .chain(self.cave_palette.map(CavePalette::materials).into_iter().flatten())
             .chain(
                 self.ice_cave
-                    .then_some([btx::ICE, btx::FROST])
+                    .then_some([btx::ICE, btx::FROST, mesh::BACKDROP])
                     .into_iter()
                     .flatten(),
             )
@@ -760,7 +807,7 @@ impl Plan {
                     .into_iter()
                     .chain(r.carpet.as_deref())
                     .chain(r.decor.iter().flat_map(|item| match item.kind {
-                        DecorKind::Books => &mesh::BOOKS[..],
+                        DecorKind::Books | DecorKind::FloorBooks => &mesh::BOOKS[..],
                         _ => &[btx::DECOR][..],
                     }).copied())
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
@@ -1030,13 +1077,15 @@ impl Plan {
         for item in &r.decor {
             use DecorKind::*;
             let [a, b] = item.at;
-            let supported = if matches!(item.kind, Books) {
+            let supported = if matches!(item.kind, FloorBooks) {
+                a < stride && b < height && self.rows[b][a].terrain() != Blocked
+            } else if matches!(item.kind, Books) {
                 r.book_height(item.at, &self.props).is_some()
             } else {
                 self.props.iter().any(|prop| {
                     let [left, back, width, depth] = prop.bounds;
                     match item.kind {
-                        Doll => prop.model == 32779 && [a, b] == [left, back + 1],
+                        Doll => matches!(prop.model, 32779 | 53265) && [a, b] == [left, back + 1],
                         _ => {
                             prop.model == 32787
                                 && a >= left
@@ -1143,6 +1192,7 @@ impl Plan {
             cycling_road: false,
             surfable: false,
             ice_cave: false,
+            cave_palette: None,
             south: None,
             north_approach: Vec::new(),
             room: None,
@@ -1217,6 +1267,9 @@ impl Plan {
     }
 
     fn validate(&self) -> Result<Vec<bool>> {
+        if self.cave_palette.is_some() && (self.ice_cave || self.room.is_some()) {
+            return Err("cave_palette requires a non-ice cave".into());
+        }
         if !self.north_flights.is_empty()
             && (self.rows.len() != 32
                 || (self.room.is_some() && !self.pewter_gym())
@@ -1381,6 +1434,11 @@ impl Plan {
             }
         }
         if let Some(room) = &self.room {
+            for item in &room.decor {
+                if matches!(item.kind, DecorKind::FloorBooks) {
+                    mark(item.at[0], item.at[1])?;
+                }
+            }
             for fixture in &room.arcade {
                 let [x, z, w, h] = fixture.bounds();
                 if x >= stride || z >= height {

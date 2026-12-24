@@ -34,6 +34,8 @@ pub const LEAGUE_MATERIALS: [&str; 5] = [
 pub const GATE_MATERIALS: [&str; 4] = ["km244_043", "km258_071", "km244_045", "km215_041"];
 pub const PLATEAU_TOP: &str = "km000_010";
 pub const PLATEAU_ROCK: &str = "km000_003";
+pub const PIT_WALL: &str = "km221_024"; // Chargestone Cave, d6_udan1
+pub const CAVE_SWITCH: &str = "km230_014"; // Castelia City, c03_switch2.1
 pub const STAIR_STONE: &str = "km000_018";
 const LEDGE_HEIGHT: f32 = 0.3125;
 const LEDGE_SLOPES: [(&str, f32, f32, f32); 2] =
@@ -453,9 +455,13 @@ impl Mesh {
     }
 
     fn room_backdrop(&mut self, [x, _, width, _]: [usize; 4], first: usize) {
-        // At the eastern limit the field camera sees beyond the usual four-tile margin.
-        let reach = if x + width == first + 32 { 54. } else { 48. };
-        self.floor(BACKDROP, -12., -12., -2., reach, 48.);
+        // The wide field camera can see 15 tiles past the player. Keep
+        // coordinates below 48 to fit signed VTX_16 relative to (16,16).
+        if x + width > first + 21 || x < first + 2 {
+            self.floor(BACKDROP, -15., -15., -2., 62., 62.);
+        } else {
+            self.floor(BACKDROP, -12., -12., -2., 48., 48.);
+        }
     }
 
     // Imported textures may clamp. Use one complete source image per cell,
@@ -647,12 +653,98 @@ impl Mesh {
             for i in 0..4 {
                 let j = (i + 1) % 4;
                 for (a, b, u) in [(base, rim, 33.), (rim, tip, 49.)] {
+                    // The rear vertical faces are hidden from the field camera.
+                    // Keep all four sloping facets of the pointed cap.
+                    if i >= 2 && u == 33. {
+                        continue;
+                    }
                     let u = u + i as f32 * 4.;
                     self.0.entry(btx::ICE.into()).or_default().push((
                         [a[i], a[j], b[j], b[i]],
                         [[u, 63.], [u + 1., 63.], [u + 1., 32.], [u, 32.]],
                     ));
                 }
+            }
+        }
+    }
+
+    fn cave_palette(&mut self, palette: CavePalette) {
+        for (src, dst) in [CAVE_FLOOR, ROCK, ROCK_FACE].into_iter().zip(palette.materials()) {
+            if src == dst {
+                continue;
+            }
+            let Some(mut faces) = self.0.remove(src) else { continue };
+            if src == ROCK && matches!(palette, CavePalette::Crystal) {
+                // Sample all four quadrants of Black's 32 px rock sheet.
+                for (points, uv) in &mut faces {
+                    let [x, _, z] = points[3];
+                    for [u, v] in uv {
+                        *u += x.round().rem_euclid(2.) * 16.;
+                        *v += z.round().rem_euclid(2.) * 16.;
+                    }
+                }
+            }
+            if src == ROCK && matches!(palette, CavePalette::Slate | CavePalette::DarkSlate) {
+                // Skip the bright ledge and its fringe when tiling the crest.
+                for (_, uv) in &mut faces {
+                    for [_, v] in uv {
+                        *v = 6. + 0.625 * *v;
+                    }
+                }
+            }
+            if src == ROCK_FACE {
+                let crystal = matches!(palette, CavePalette::Crystal);
+                let columns = if crystal { 4. } else { 2. };
+                for (points, uv) in &mut faces {
+                    let offset = (points[0][0] + points[0][2]).round().rem_euclid(columns) * 16.;
+                    for [u, v] in uv {
+                        *u += offset;
+                        if crystal || matches!(palette, CavePalette::Slate | CavePalette::DarkSlate) {
+                            *v *= 2.;
+                        }
+                    }
+                }
+            }
+            self.0.entry(dst.into()).or_default().extend(faces);
+        }
+    }
+
+    // Keep the walk plane intact. Offset the opening towards the viewer
+    // to expose more of the far wall, even at the field camera's low angle.
+    fn cave_pit(&mut self, x: f32, z: f32, ice: bool) {
+        const OUTLINE: [(f32, f32); 9] = [
+            (-4., -7.), (3., -7.), (7., -4.), (8., 1.), (5., 6.),
+            (0., 8.), (-6., 6.), (-8., 2.), (-7., -3.),
+        ];
+        let point = |(a, b): (f32, f32), scale: f32, drop: f32| {
+            [x + 0.5 + a * scale / 16., 0.03125, z + 0.5 + b * scale / 16. + drop]
+        };
+        let uv = |(a, b): (f32, f32), scale: f32| {
+            [32. + a * 3.65 * scale, 32. + b * 3.55 * scale]
+        };
+        let center = point((0., 0.), 0., 0.125);
+        for (i, &a) in OUTLINE.iter().enumerate() {
+            let b = OUTLINE[(i + 1) % OUTLINE.len()];
+            let f = point(a, 0.79, 0.06);
+            let g = point(b, 0.79, 0.06);
+            let inner_a = point(a, 0.56, 0.125);
+            let inner_b = point(b, 0.56, 0.125);
+            self.quad(BACKDROP, [inner_b, inner_a, center, center], 8., 8.);
+            self.0.entry(PIT_WALL.into()).or_default().push((
+                [inner_a, inner_b, g, f],
+                [uv(a, 0.53), uv(b, 0.53), uv(b, 1.), uv(a, 1.)],
+            ));
+            // The rock face follows the plan's palette. Ice uses the same
+            // four strips as the surrounding frozen cliffs.
+            let rim = [f, g, point(b, 1., 0.), point(a, 1., 0.)];
+            if ice {
+                let u = (i % 4) as f32 * 16.;
+                self.0.entry(btx::ICE.into()).or_default().push((
+                    rim,
+                    [[u, 30.], [u + 16., 30.], [u + 16., 0.], [u, 0.]],
+                ));
+            } else {
+                self.quad(ROCK_FACE, rim, 16., 15.);
             }
         }
     }
@@ -1963,6 +2055,19 @@ impl Mesh {
             if sand(col) {
                 self.cave_sand(rows, col as usize, row);
                 col += 1;
+            } else if cell.texture() == Some("km000_065") {
+                // Beach sand meets seasonal grass. Keep the sand flush against cliffs and water.
+                let beach = |dx: i32, dz: i32| {
+                    rows.get((row as i32 + dz) as usize)
+                        .and_then(|r| r.get((col + dx) as usize))
+                        .is_none_or(|c| !matches!(c, Cell::Auto(Grass | TallGrass | Flowers)))
+                };
+                if (-1..=1).all(|dx| (-1..=1).all(|dz| beach(dx, dz))) {
+                    self.floor("km000_065", col as f32, row as f32, 0., 1., 1.);
+                } else {
+                    self.path_border(col, row as i32, ["michi01a", "km000_065"], beach);
+                }
+                col += 1;
             } else if cell.texture() == Some("michi03b") && cell.terrain() == Grass {
                 // Use the seasonal grass-to-lawn strip, including across block edges.
                 self.path_border(col, row as i32, ["michi03a", "michi03b"], |dx, dz| {
@@ -2364,37 +2469,15 @@ fn outdoor_geometry(
                     }
                 }
                 Flowers => m.floor("hana01.1", left, top, 0.125, w, 1.),
-                CaveSwitch | CavePit => {
+                CaveSwitch => {
+                    // The transparent corners reveal the cave floor underneath.
                     for col in x..end {
-                        let x = col as f32;
-                        // Three strips bevel the corners of the hole and pressure plate.
-                        let mut octagon = |material, radius: f32, y| {
-                            let mid = x + 0.5;
-                            let center = top + 0.5;
-                            for (a, b, left, right) in [
-                                (-radius, -radius / 2., radius / 2., radius),
-                                (-radius / 2., radius / 2., radius, radius),
-                                (radius / 2., radius, radius, radius / 2.),
-                            ] {
-                                m.quad(
-                                    material,
-                                    [
-                                        [mid - right, y, center + b],
-                                        [mid + right, y, center + b],
-                                        [mid + left, y, center + a],
-                                        [mid - left, y, center + a],
-                                    ],
-                                    8.,
-                                    8.,
-                                );
-                            }
-                        };
-                        if tile == CavePit {
-                            octagon(BACKDROP, 0.5, 0.03125);
-                        } else {
-                            octagon(ROCK_FACE, 0.5, 0.03125);
-                            octagon(STAIR_STONE, 0.375, 0.0625);
-                        }
+                        m.floor(CAVE_SWITCH, col as f32, top, 0.03125, 1., 1.);
+                    }
+                }
+                CavePit => {
+                    for col in x..end {
+                        m.cave_pit(col as f32, top, ice_cave);
                     }
                 }
                 LadderUp | LadderDown | CaveLadderDown | CaveLadderUp => {
@@ -2514,14 +2597,24 @@ fn display_list(faces: &[Face]) -> Vec<u8> {
 }
 
 fn encode_faces(faces: &[Face], compact: bool, material: &str) -> Vec<u8> {
+    encode_terrain(faces, compact, material, None)
+}
+
+fn encode_terrain(faces: &[Face], compact: bool, material: &str, palette: Option<CavePalette>) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut word = |v: u32| bytes.extend(v.to_le_bytes());
-    // Ice has baked facet shading. Use GX COLOR instead of NORMAL
-    // so the outdoor night light cannot turn underground snow cobalt.
-    let ice = matches!(material, btx::ICE | btx::FROST);
-    word(if ice { 0x00002040 } else { 0x00002140 });
+    // GX COLOR bakes the shade into these surfaces. Other materials keep
+    // the native lighting, including the walkable gravel and sand.
+    let color = match palette {
+        _ if material == PIT_WALL => Some(14 * 0x421),
+        _ if matches!(material, btx::ICE | btx::FROST) => Some(0x7f9b),
+        Some(p @ CavePalette::DarkSlate) if material == p.materials()[1] => Some(19 * 0x421),
+        Some(p @ CavePalette::DarkSlate) if material == p.materials()[2] => Some(24 * 0x421),
+        _ => None,
+    };
+    word(if color.is_some() { 0x00002040 } else { 0x00002140 });
     word(1); // BEGIN quads
-    word(if ice { 0x7f9b } else { 511 << 10 });
+    word(color.unwrap_or(511 << 10));
     let pair = |a: f32, b: f32| {
         (a.round() as i16 as u16 as u32) | ((b.round() as i16 as u16 as u32) << 16)
     };
@@ -3117,8 +3210,8 @@ pub fn block(
     // Multi-level caves combine dense rubble, walls and staircases. Snap only
     // their rock meshes to the VTX_10 grid to fit the field loader's buffer.
     // Apply this to every block so shared cliff edges stay coincident.
-    if rows.iter().flatten().any(|c| c.terrain() == CavePlateau) {
-        for material in [ROCK, ROCK_FACE] {
+    if plan.ice_cave || rows.iter().flatten().any(|c| c.terrain() == CavePlateau) {
+        for material in [ROCK, ROCK_FACE, btx::ICE] {
             if let Some(faces) = mesh.0.get_mut(material) {
                 for (points, _) in faces {
                     for coord in points.iter_mut().flatten() {
@@ -3127,6 +3220,15 @@ pub fn block(
                 }
             }
         }
+    }
+    if plan.ice_cave || plan.cave_palette.is_some() {
+        mesh.floor(BACKDROP, -15., -15., -2., 62., 62.);
+    }
+    if let Some(palette) = plan.cave_palette {
+        mesh.cave_palette(palette);
+    }
+    if let Some(sand) = mesh.0.remove(btx::CAVE_SAND) {
+        mesh.0.insert(plan.sand_material().into(), sand);
     }
     let mut lists = vec![vec![0; 4]; model.shapes.len()];
     let mut free = Vec::new();
@@ -3139,7 +3241,7 @@ pub fn block(
             continue;
         };
         if let Some(faces) = mesh.0.remove(id) {
-            lists[draw.shape] = encode_faces(&faces, compact, id);
+            lists[draw.shape] = encode_terrain(&faces, compact, id, plan.cave_palette);
         } else if id != "sea_mizu1" {
             // Water has two passes sharing the same texture binding.
             free.push((draw, id));
@@ -3153,7 +3255,7 @@ pub fn block(
         let info = atlas
             .get(&id)
             .ok_or_else(|| format!("Missing material {id}"))?;
-        lists[draw.shape] = encode_faces(&faces, compact, &id);
+        lists[draw.shape] = encode_terrain(&faces, compact, &id, plan.cave_palette);
         if id == btx::MALL && !doors.is_empty() {
             // Insert ordinary VTX_16 quads before END. Unmodified renderers
             // see the closed doors. Eidos moves just their sliding axis.
@@ -3191,6 +3293,7 @@ pub fn block(
             info.height as u16,
             // Ground strips span multiple tiles. The borrowed material may clamp S.
             id == CAVE_FLOOR || id == btx::FROST || btx::town_sheet(&id).is_some()
+                || plan.cave_palette.is_some_and(|p| id == p.materials()[0])
                 || (!plan.scenery.is_empty() && matches!(id.as_str(), CLIFF_TOP | CLIFF_FACE)),
         )
         .ok_or_else(|| format!("Cannot bind {id} to material {old}"))?;
@@ -3263,7 +3366,12 @@ fn wrap_block(
             } else if kind == 4 {
                 [36, 0]
             } else if plan.floor_encounters
-                && matches!(terrain, CaveFloor | CavePlateau | Grass | PathTile)
+                && (matches!(terrain, CaveFloor | CavePlateau | CaveSwitch | Grass | PathTile)
+                    // Scripted shafts keep the floor's encounter flag. Native
+                    // fall warps must transfer the player before any encounter.
+                    || (terrain == CavePit && !plan.warps.iter().any(|warp| {
+                        warp.kind == events::Kind::Fall && warp.at == [base_x + i % 32, base_z + row]
+                    })))
             {
                 [132, 0] // normal walkable floor plus the native encounter bit
             } else if plan
@@ -3896,6 +4004,53 @@ fn fence_cap_meets_the_crossbar_below_the_pickets() {
 }
 
 #[test]
+fn cave_switches_use_one_castelia_button_per_tile_and_leave_pits_open() {
+    let mut rows = vec![vec![Cell::Auto(CaveFloor); 32]; 32];
+    rows[8][9..11].fill(Cell::Auto(CaveSwitch));
+    rows[8][11] = Cell::Auto(CavePit);
+    let mesh = geometry(&rows, [0, 0], &Atlas::new());
+    let buttons = &mesh.0[CAVE_SWITCH];
+    assert_eq!(buttons.len(), 2);
+    for (i, (points, uv)) in buttons.iter().enumerate() {
+        assert_eq!(points[3], [9. + i as f32, 0.03125, 8.]);
+        assert_eq!(*uv, [[0., 16.], [16., 16.], [16., 0.], [0., 0.]]);
+    }
+    assert_eq!(mesh.0[BACKDROP].len(), 9);
+    assert_eq!(mesh.0[PIT_WALL].len(), 9);
+    assert!(!mesh.0.contains_key(STAIR_STONE));
+}
+
+#[test]
+fn pit_rims_follow_cave_materials_without_changing_the_opening() {
+    let mut rows = vec![vec![Cell::Auto(CaveFloor); 32]; 32];
+    rows[8][11] = Cell::Auto(CavePit);
+    let mut stone = geometry(&rows, [0, 0], &Atlas::new());
+    stone.cave_palette(CavePalette::Slate);
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None);
+    assert_eq!(stone.0[PIT_WALL], ice.0[PIT_WALL]);
+    assert_eq!(stone.0[BACKDROP], ice.0[BACKDROP]);
+    let rim = &stone.0[CavePalette::Slate.materials()[2]];
+    assert_eq!(rim.len(), 9);
+    assert!(rim.iter().map(|f| f.0).eq(ice.0[btx::ICE].iter().map(|f| f.0)));
+}
+
+#[test]
+fn cave_palettes_keep_geometry_and_water() {
+    let mut rows = vec![vec![Cell::Auto(CaveFloor); 32]; 32];
+    rows[2][4] = Cell::Auto(CaveWall);
+    rows[7][9] = Cell::Auto(Water);
+    let stone = geometry(&rows, [0, 0], &Atlas::new());
+    for palette in [CavePalette::Slate, CavePalette::DarkSlate, CavePalette::Crystal, CavePalette::Volcanic] {
+        let mut mesh = geometry(&rows, [0, 0], &Atlas::new());
+        mesh.cave_palette(palette);
+        for (src, dst) in [CAVE_FLOOR, ROCK, ROCK_FACE].into_iter().zip(palette.materials()) {
+            assert!(stone.0[src].iter().map(|f| f.0).eq(mesh.0[dst].iter().map(|f| f.0)));
+        }
+        assert_eq!(stone.0["sea_mizu1"], mesh.0["sea_mizu1"]);
+    }
+}
+
+#[test]
 fn ice_cave_keeps_the_water_and_walk_plane() -> Result<()> {
     let mut rows = vec![vec![Cell::Auto(CaveFloor); 32]; 32];
     rows[2][4] = Cell::Auto(CaveWall);
@@ -3949,6 +4104,20 @@ fn seafoam_floor_repeats_on_both_axes() -> Result<()> {
         assert_eq!(floor.flip, [false, false]);
     }
     Ok(())
+}
+
+#[test]
+fn beach_edges_follow_grass_across_blocks_but_stop_at_cliffs() {
+    let mut rows = vec![vec![Cell::Auto(Cliff); 64]; 32];
+    rows[8][31] = Cell::Texture("km000_065".into());
+    let mut mesh = Mesh::default();
+    mesh.ground_row(&rows, 8, 0, &Atlas::new(), None);
+    assert_eq!(mesh.0["km000_065"].len(), 1);
+    rows[8][32] = Cell::Auto(TallGrass);
+    let mut mesh = Mesh::default();
+    mesh.ground_row(&rows, 8, 0, &Atlas::new(), None);
+    assert_eq!(mesh.0["michi01a"].len(), 2);
+    assert_eq!(mesh.0["km000_065"].len(), 2);
 }
 
 #[test]
@@ -4362,7 +4531,9 @@ fn room_at_eastern_edge_masks_the_sky_behind_the_stairs() {
     let mut mesh = Mesh::default();
     mesh.room_backdrop([3, 3, 29, 18], 0);
     mesh.room_backdrop([2, 3, 12, 7], 0);
-    assert_eq!(mesh.0[BACKDROP][0].0[1][0], 42.);
+    mesh.room_backdrop([5, 5, 19, 16], 0);
+    assert_eq!(mesh.0[BACKDROP][0].0[1][0], 47.);
+    assert_eq!(mesh.0[BACKDROP][2].0[1][0], 47.);
     assert_eq!(mesh.0[BACKDROP][1].0[1][0], 36.);
 }
 

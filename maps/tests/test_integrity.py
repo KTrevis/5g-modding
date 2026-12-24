@@ -15,6 +15,25 @@ MOD = ROOT / "mods/kanto"
 
 
 class Atlas(unittest.TestCase):
+    def test_interior_furniture_and_cave_edges(self):
+        for path in (MAPS / "plans").glob("*.json"):
+            plan = json.loads(path.read_text())
+            for prop in plan.get("props", []):
+                # HGSS beds and TVs, Black book stacks, no HGSS clock.
+                self.assertNotIn(prop["model"], {32770, 32779, 53264, 53309}, path)
+                if prop["model"] == 32786 and prop["bounds"][2] == 3:
+                    self.assertEqual(prop.get("rotation"), 270, path)
+            if plan.get("ice_cave") or plan.get("cave_palette"):
+                self.assertNotIn("km000_065", str(plan["rows"]), path)
+
+    def test_icefall_basement_model_budget(self):
+        # The dense crystal field used to crash Eidos on the ladder from 1F.
+        plan = json.loads((MAPS / "plans/icefall-cave-b1f.json").read_text())
+        for chunk in plan["chunks"]:
+            block = (MOD / "a/0/0/8" / str(chunk)).read_bytes()
+            model, grid = struct.unpack_from("<II", block, 4)
+            self.assertLessEqual(grid - model, 96 * 1024, chunk)
+
     def test_published_members(self):
         manifest = json.loads((MOD / "kenon-map.json").read_text())
         differences = []
