@@ -54,9 +54,16 @@ function run(path, error) {
 
 const [, , release, full] = process.argv;
 const actual = run(release);
-const official = new Set([6, 10, 11, 12, 38, 129, 130, 131, 132, 151, 213, 222, 224, 225, 233, 241, 250, 251]);
-const ids = Array.from({length: 251}, (_, i) => i + 1);
-assert.deepEqual([...actual.keys()].filter(id => id <= 251), ids.filter(id => !official.has(id)));
+const official = new Set([6, 10, 11, 12, 38, 129, 130, 131, 132, 151, 213, 222, 224, 225, 233, 241, 250, 251,
+    258, 259, 260, 263, 264, 283, 325, 331, 332, 333, 334, 335, 369, 370, 374, 375, 376, 384]);
+const ids = Array.from({length: 386}, (_, i) => i + 1);
+assert.deepEqual([...actual.keys()].filter(id => id <= 386), ids.filter(id => !official.has(id)));
+// Masquerain borrows Surskit’s official shiny. Surskit itself stays untouched.
+const masquerain = palette(284);
+for (const [slot, source] of [2, 3, 4, 5, 6, 7, 8, 3, 2, 12, 9, 10, 11].entries()) {
+    masquerain.writeUInt16LE(283 * 16 + source, 42 + slot * 2);
+}
+assert.deepEqual(actual.get(284), masquerain);
 const vulpix = palette(37);
 for (const [slot, source] of [10, 11, null, 12, 13, 14, 10, 11, 6, 14, 10, 11, 12, 14].entries()) {
     if (source !== null) vulpix.writeUInt16LE(38 * 16 + source, 40 + (slot + 2) * 2);
