@@ -14,6 +14,11 @@ import narc
 import rig
 
 
+def open_archive():
+    data = Path(os.getenv("DATA", Path.home() / "Library/Application Support/eidos/extract/data"))
+    return narc.Narc((data / "a/0/0/4").read_bytes())
+
+
 def pose(archive, offset):
     tiles, cells, nodes, anim, *_ = rig.load_rig_block(archive, offset, 9)
     w, h, pixels = rig.compose_pose(rig.parse_ncgr(tiles), rig.parse_ncer(cells),
@@ -53,6 +58,10 @@ def main():
         132: "Métamorph", 151: "Mew", 213: "Caratroc", 222: "Corayon",
         224: "Octillery", 225: "Cadoizo", 233: "Porygon2", 241: "Écrémeuh",
         250: "Ho-Oh", 251: "Celebi",
+        258: "Gobou", 259: "Flobio", 260: "Laggron", 263: "Zigzaton", 264: "Linéon",
+        283: "Arakdo", 325: "Spoink", 331: "Cacnea", 332: "Cacturne", 333: "Tylton",
+        334: "Altaria", 335: "Mangriff", 369: "Relicanth", 370: "Lovdisc",
+        374: "Terhal", 375: "Métang", 376: "Métalosse", 384: "Rayquaza",
     }
     names = {} if args.changes else originals.copy()
     names.update({r["species"]: r["name"] for r in visible})
@@ -63,8 +72,7 @@ def main():
             parser.error("expected species 1..649")
         names = {i: names.get(i) or originals.get(i, f"Pokémon {i}") for i in args.only}
         visible = [r for r in visible if r["species"] in names]
-    data = Path(os.getenv("DATA", Path.home() / "Library/Application Support/eidos/extract/data"))
-    archive = narc.Narc((data / "a/0/0/4").read_bytes())
+    archive = open_archive()
     out = ROOT.parents[1] / "build-atlas/shinies/atelier"
     if args.all:
         out = out / "complete"

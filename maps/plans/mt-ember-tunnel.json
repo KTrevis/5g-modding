@@ -1,6 +1,7 @@
 {
   "grass_encounters": {"rate": 7, "slots": [[74, 36, 36], [66, 38, 38], [74, 32, 32], [74, 34, 34], [66, 34, 34], [66, 36, 36], [74, 38, 38], [67, 40, 40], [74, 40, 40], [67, 42, 42], [74, 40, 40], [67, 42, 42]]},
   "floor_encounters": true,
+  "cave_palette": "volcanic",
   "zone": 875,
   "chunks": [2011],
   "name": "Mt. Ember - Rocket Tunnel",

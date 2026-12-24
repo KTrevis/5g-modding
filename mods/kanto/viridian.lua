@@ -188,7 +188,9 @@ local function blackboard()
         Q.say(notes[index])
     end
 end
-school:onInteract(6, 3, blackboard)
-school:onInteract(7, 3, blackboard)
+-- The board hangs on the wall north of the last walkable row.
+for x = 6, 7 do
+    school:onInteract(x, 2, blackboard)
+end
 
 require("early_visitors")

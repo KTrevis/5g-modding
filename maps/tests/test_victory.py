@@ -46,7 +46,7 @@ class VictoryRoad(unittest.TestCase):
         ):
             with self.subTest(zone=zone, gate=gate):
                 x, z = push
-                self.assertEqual(self.floors[zone]["rows"][z + 2][x], "km010_067")
+                self.assertEqual(self.floors[zone]["rows"][z + 2][x], "cave_switch")
                 self.assertNotIn(goal, walk(zone, start, {gate}))
                 self.assertIn(push, walk(zone, start, obstacles[zone] | {gate, (x, z + 1)}))
                 reached = walk(zone, start, obstacles[zone] | {(x, z + 2)})

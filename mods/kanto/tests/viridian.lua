@@ -230,6 +230,6 @@ enter(436)
 assert(talk({zone = zone, x = 5, z = 7}) and finish(0):find("trainers"))
 assert(talk({zone = zone, x = 5, z = 7}) and finish(1):find("my notes"))
 choices = {2, 5, 0}
-assert(talk({zone = zone, x = 6, z = 3}) and finish():find("Ice Heal"))
+assert(talk({zone = zone, x = 6, z = 2}) and finish():find("Ice Heal"))
 assert(#choices == 0)
 print("Viridian scenes OK")

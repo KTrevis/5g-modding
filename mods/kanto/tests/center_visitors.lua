@@ -34,5 +34,5 @@ state.rescuedFuji = true
 assert(talk("lavender-shopper"):find("Nugget"))
 package.loaded["mods.scenario-kit.quest"].ask = function() return 0 end
 require("early_visitors")
-assert(count == 43 and zones[439] == 4 and zones[447] == 8 and zones[463] == 6 and zones[547] == 5)
+assert(count == 46 and zones[437] == 1 and zones[501] == 2 and zones[439] == 4 and zones[447] == 8 and zones[463] == 6 and zones[547] == 5)
 for id in pairs(visitors) do talk(id) end

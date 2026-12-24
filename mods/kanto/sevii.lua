@@ -43,6 +43,7 @@ for _, zone in ipairs({840, 848, 860, 866}) do
         offers={
             {item=2, label="Ultra Ball", price=1200}, {item=25, label="Hyper Potion", price=1200},
             {item=28, label="Revive", price=1500}, {item=77, label="Max Repel", price=700},
+            {item=78, label="Escape Rope", price=550},
         },
         success="Safe travels!", funds="You're a little short.", failed="Check the space in your Bag.",
     })

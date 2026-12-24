@@ -9,18 +9,7 @@
     6,
     9
   ],
-  "room": {
-    "bounds": [
-      2,
-      3,
-      12,
-      8
-    ],
-    "floor": "hg_i_pine",
-    "wall": "hg_i_maple",
-    "rug": [7, 5, 6, 4],
-    "tiled_carpet": true, "carpet": "hg_i_rugred"
-  },
+  "room": {"bounds": [2, 3, 12, 8], "floor": "km213_045", "wall": "km212_034", "rug": [7, 3, 7, 6], "carpet": "km213_051", "tiled_carpet": true, "floor_regions": [{"bounds": [2, 9, 12, 2], "texture": "km214_033"}]},
   "warps": [
     {
       "at": [
@@ -36,20 +25,15 @@
     }
   ],
   "props": [
+    {"model": 32785, "at": [7.0, 2.58], "bounds": [6, 3, 2, 1], "passable": true},
     {"model": 32769, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1], "passable": true},
-    {"model": 53269, "at": [2.5, 3.21], "bounds": [2, 3, 1, 1]},
-    {"model": 53268, "at": [4.0, 3.21], "bounds": [3, 3, 2, 1]},
-    {"model": 53253, "at": [7.0, 2.58], "bounds": [6, 3, 2, 1], "passable": true, "elevation": 0.54},
-    {"model": 53313, "at": [11.5, 3.21], "bounds": [11, 3, 1, 1]},
-    {"model": 53316, "at": [13.0, 3.21], "bounds": [12, 3, 2, 1]},
-    {"model": 53342, "at": [10.0, 7.0], "bounds": [9, 6, 2, 2]},
-    {"model": 32774, "at": [8.5, 6.5], "bounds": [8, 6, 1, 1], "rotation": 90},
-    {"model": 32774, "at": [8.5, 7.5], "bounds": [8, 7, 1, 1], "rotation": 90},
-    {"model": 32774, "at": [11.5, 6.5], "bounds": [11, 6, 1, 1], "rotation": 270},
-    {"model": 32774, "at": [11.5, 7.5], "bounds": [11, 7, 1, 1], "rotation": 270},
-    {"model": 53288, "at": [2.5, 7.5], "bounds": [2, 7, 1, 1]},
-    {"model": 53382, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
-    {"model": 53288, "at": [13.5, 7.5], "bounds": [13, 7, 1, 1]},
-    {"model": 53382, "at": [13.5, 9.5], "bounds": [13, 9, 1, 1]}
+    {"model": 32781, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32780, "at": [4.0, 3.5], "bounds": [3, 3, 2, 1]},
+    {"model": 32775, "at": [12.0, 3.5], "bounds": [11, 3, 2, 1]},
+    {"model": 32773, "at": [10.5, 6.5], "bounds": [9, 5, 3, 3]},
+    {"model": 33575, "at": [8.5, 6.5], "bounds": [8, 6, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [8.5, 7.5], "bounds": [8, 7, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [12.5, 6.5], "bounds": [12, 6, 1, 1], "rotation": 270},
+    {"model": 32774, "at": [12.5, 7.5], "bounds": [12, 7, 1, 1], "rotation": 270}
   ]
 }
