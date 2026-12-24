@@ -40,7 +40,7 @@ header{position:sticky;top:0;z-index:1;background:var(--background,#fff);padding
 }
 </style>
 <header><nav><strong id="title"></strong><input type="search" id="search" list="species" placeholder="Nom ou numéro…" aria-label="Aller à un Pokémon"><datalist id="species"></datalist><button id="front" aria-pressed="true">Face</button><button id="back" aria-pressed="false">Dos</button></nav>
-<div class="grid labels"><span></span><span>Normal</span><span>Shiny officiel</span><b>Proposition</b></div>
+<div class="grid labels"><span></span><span>Normal</span><span>Shiny officiel</span><b>Nouveau shiny</b></div>
 </header>
 <main></main>
 <section id="editor" hidden>
@@ -53,8 +53,10 @@ header{position:sticky;top:0;z-index:1;background:var(--background,#fff);padding
 const {sprites,rules,sources}=/*DATA*/;
 const $=s=>document.querySelector(s);
 const dex=id=>String(id).padStart(3,'0');
-const complete=sprites.length===251 && sprites.every((m,i)=>m.id===i+1);
-$('#title').textContent=complete ? 'Kanto & Johto · 251 Pokémon' : sprites.every(m=>m.id>=152&&m.id<=251)
+const complete=sprites.length===386 && sprites.every((m,i)=>m.id===i+1);
+$('#title').textContent=complete ? 'Kanto, Johto & Hoenn · 386 Pokémon' : sprites.every(m=>m.id>=252&&m.id<=386)
+  ? 'Hoenn · '+sprites.length+' Pokémon'
+  : sprites.every(m=>m.id>=152&&m.id<=251)
   ? 'Johto · '+sprites.length+' Pokémon'
   : sprites.at(-1).id<=151 && sprites.every((m,i)=>m.id===sprites[0].id+i)
   ? 'Kanto · '+dex(sprites[0].id)+' – '+dex(sprites.at(-1).id)
@@ -163,9 +165,9 @@ function edit(){
   output()
 }
 for(const m of sprites){
-  if(complete && (m.id===1 || m.id===152)){
+  if(complete && (m.id===1 || m.id===152 || m.id===252)){
     const region=document.createElement('h2');
-    region.textContent=m.id===1?'Kanto · 001 – 151':'Johto · 152 – 251';
+    region.textContent=m.id===1?'Kanto · 001 – 151':m.id===152?'Johto · 152 – 251':'Hoenn · 252 – 386';
     $('main').append(region);
   }
   if(groups[m.id]){
