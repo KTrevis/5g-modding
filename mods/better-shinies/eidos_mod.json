@@ -2,7 +2,7 @@
   "$schema": "../../eidos/docs/eidos_mod.schema.json",
   "id": "better-shinies",
   "name": "Better Shinies",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "api": 7,
   "code": "mod.wasm"
 }
