@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pokémon Kanto 5G — Envoi YouTube"
+  short_description: "Envoyer et programmer les vidéos et Shorts Kanto 5G"
+  default_prompt: "Utilise $youtube-upload pour vérifier le calendrier de la chaîne et préparer l'envoi demandé."

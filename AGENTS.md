@@ -26,6 +26,11 @@
 - Set the view in `eidos/engine/world/battle_spots.tsv` and regenerate the built-in table with `python3 eidos/tools/battle_spots.py inc`.
 - Check the introduction and command view in Eidos. Keep both combatants visible and avoid foreground obstacles and exposed map edges.
 
+# YouTube
+
+- Pour envoyer, programmer ou lister une vidéo ou un Short, suivre le [skill youtube-upload](.agents/skills/youtube-upload/SKILL.md). Ne pas écrire un autre script Playwright.
+- Envoyer uniquement sur demande explicite de l'utilisateur. Inclure cette règle dans les tâches déléguées.
+
 # Eidos tests
 
 - Use `./play-test` for automated tests and captures. Use `./play-test --mods "$mods"` for custom mod paths or `./eidosctl start` for a controlled session. Reserve `./play` for interactive play. For direct binary launches, export `EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1` before launch. Only show a window when the user requests it. Include this rule in delegated tasks.
