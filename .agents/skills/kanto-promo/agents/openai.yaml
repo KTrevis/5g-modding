@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pokémon Kanto 5G — Vidéos et Shorts"
+  short_description: "Monter et vérifier les trailers et Shorts Kanto 5G"
+  default_prompt: "Utilise $kanto-promo pour monter un Short anglais à partir des captures du mod et vérifier la carte Discord, sans publication."
