@@ -43,3 +43,29 @@ def glyph(c):
     glyph = im.crop(bounds)
     y = bounds[1] if c in "'‘’-" else 13 - glyph.height + (2 if c in "gpqy" else 0)
     return glyph, y
+
+
+def label(text):
+    """Compose a single line at native resolution, preserving glyph baselines."""
+    if not text or "\n" in text:
+        raise ValueError("Expected one non-empty line")
+    glyphs = [glyph(char) for char in text]
+    image = Image.new("RGBA", (sum(g.width + 1 for g, _ in glyphs), 16))
+    x = 0
+    for g, y in glyphs:
+        image.paste(g, (x, y))
+        x += g.width + 1
+    return image
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Export one Black label as a transparent PNG")
+    parser.add_argument("text")
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    image = label(args.text)
+    args.output.parent.mkdir(exist_ok=True, parents=True)
+    with args.output.open("xb") as output:
+        image.save(output, format="PNG")
