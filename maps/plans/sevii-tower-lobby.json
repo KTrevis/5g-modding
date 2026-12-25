@@ -28,7 +28,7 @@
   ],
   "room": {
     "bounds": [1, 2, 19, 14],
-    "floor": "km258_030",
+    "floor": "km_tower",
     "wall": "km259_027",
     "stepped_walls": true,
     "cutouts": [[1, 2, 7, 7], [13, 2, 7, 7]],
@@ -38,16 +38,6 @@
       "cap": "km258_047",
       "bounds": [[2, 10, 7, 1], [2, 9, 1, 1], [9, 5, 1, 5], [11, 5, 1, 5], [12, 10, 5, 1], [16, 9, 1, 1]],
       "pillars": false
-    },
-    "floor_regions": [
-      {"bounds": [1, 11, 19, 4], "texture": "km258_048"},
-      {"bounds": [1, 14, 19, 1], "texture": "km258_047"},
-      {"bounds": [1, 15, 19, 1], "texture": "km258_047"},
-      {"bounds": [8, 2, 5, 14], "texture": "km258_047"},
-      {"bounds": [9, 2, 3, 14], "texture": "km229_039", "stretch": true},
-      {"bounds": [9, 11, 3, 3], "texture": "km233_042", "stretch": true},
-      {"bounds": [3, 12, 3, 2], "texture": "km258_032", "stretch": true},
-      {"bounds": [15, 12, 3, 2], "texture": "km258_032", "stretch": true}
-    ]
+    }
   }
 }

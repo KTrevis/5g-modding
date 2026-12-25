@@ -204,6 +204,17 @@ void bt_shell_draw(EidosUiCtx *c, const Bt *b, const Shell *s, const char *promp
     EidosUiRect stack_clip;
 
     bt_battle_place(c, s, &l, s->what);
+    /* Leave room for the foe's plate on either side, even on a narrow screen. */
+    int width = ui_trial_width();
+    if (width) {
+        int center = l.w / 2;
+        if (l.foe_x < center) {
+            center = ui_max(center, l.foe_x + l.foe_w + 4 + width / 2);
+        } else {
+            center = ui_min(center, l.foe_x - 4 - width / 2);
+        }
+        ui_trial_tab(c, center, width, 0);
+    }
     {
         /* every frame, plates or not: the game shows a trainer's bar
          * before any plate is up */

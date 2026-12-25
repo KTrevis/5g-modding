@@ -778,8 +778,8 @@ pub fn prepare(
     for (&area, group) in &pools {
         let ids: BTreeSet<_> = group
             .iter()
-            .filter(|p| !p.cycling_road && !p.hgss_interior())
-            .flat_map(|p| p.textures())
+            .filter(|p| !p.cycling_road)
+            .flat_map(|p| p.textures().filter(move |id| !p.hgss_interior() || *id == btx::TOWER))
             .filter(|id| btx::is_generated(*id) || maprender::ground_slot(id).is_some())
             .collect();
         let mut models: BTreeSet<_> = group

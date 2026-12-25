@@ -139,6 +139,7 @@ pub const POKEDEX: &str = "km_pokedex";
 pub const DECOR: &str = "km_decor";
 pub const OPTICS: &str = "km254_056hof";
 pub const ARCADE: &str = "km_arcade";
+pub const TOWER: &str = "km_tower";
 pub const POOL: &str = "km_pool";
 
 // Shared UV layout for the indexed League sheets (see mesh/league.rs).
@@ -219,7 +220,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
 
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
+        || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -350,6 +351,12 @@ impl Pack {
             return Ok(());
         }
         match id {
+            TOWER => {
+                // Extend the two-tone, two-pixel stripes at the edge of km258_032.
+                let mut colors = [0; 16];
+                colors[..2].copy_from_slice(&[0x4a525a, 0x414a52]);
+                self.pal16(id, std::array::from_fn(|i| ((i / 128) % 2) as u8), colors);
+            }
             ARCADE => self.pal16(id, super::arcade::pixels(), super::arcade::COLORS),
             PANELS => self.panels(),
             MALL => self.mall(),
@@ -898,6 +905,18 @@ impl Pack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tower_floor_repeats_every_four_rows() -> Result<()> {
+        let tile = preview(TOWER)?;
+        assert_ne!(tile.get(0, 0), tile.get(0, 2));
+        for y in 0..64 {
+            for x in 0..64 {
+                assert_eq!(tile.get(x, y), tile.get(0, y % 4 / 2 * 2));
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn cycling_tiles_repeat_losslessly_within_the_field_budget() -> Result<()> {
         let mut pack = Pack::default();

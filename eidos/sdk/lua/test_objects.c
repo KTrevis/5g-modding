@@ -204,6 +204,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         const BwLuaRecordBoard *board = (const BwLuaRecordBoard *)bytes;
         CHECK(board && r->args[0] == sizeof *board && board->count == 1);
         CHECK(!strcmp(board->rows[0].value, "02:51.23") && board->rows[0].item == 252);
+        if (board->headings[0][0]) {
+            CHECK(!strcmp(board->headings[3], "Bonus") && board->rows[0].bonusItem == 50);
+            CHECK(!strcmp(board->rows[0].bonus, "Under 15:00"));
+            CHECK(board->rows[0].claimed && !board->rows[0].bonusClaimed);
+        }
         r->result = 2;
         return 1;
     }
@@ -538,6 +543,10 @@ int main(void)
     CHECK(!bw_lua_eval(0, "Mod.Game.RecordBoard('Title','Subtitle',{{label=string.rep('x',32)}})"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.RecordBoard('Title','Subtitle',"
                          "{{label='Singles',value='02:51.23',status='Received',item=252}})==2)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.RecordBoard('Title','Subtitle',{{}}, {'Missing'})"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.RecordBoard('Title','Subtitle',"
+                         "{{label='Singles',value='02:51.23',status='Up-Grade',item=252,claimed=true,"
+                         "bonusItem=50,bonus='Under 15:00'}},{'Course','Best','Clear','Bonus'})==2)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(string.rep(string.char(0), 512*12), true))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(''))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));

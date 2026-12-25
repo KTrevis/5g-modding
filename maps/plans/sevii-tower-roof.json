@@ -18,16 +18,10 @@
   ],
   "room": {
     "bounds": [2, 2, 14, 9],
-    "floor": "km258_030",
+    "floor": "km_tower",
     "wall": "km248_067",
     "stepped_walls": true,
     "cutouts": [[12, 2, 4, 3], [2, 10, 1, 1], [15, 10, 1, 1]],
-    "floor_regions": [
-      {"bounds": [2, 2, 14, 4], "texture": "km248_099"},
-      {"bounds": [2, 5, 14, 1], "texture": "km258_046"},
-      {"bounds": [6, 7, 6, 3], "texture": "km229_039", "stretch": true},
-      {"bounds": [8, 7, 2, 2], "texture": "km233_042", "stretch": true}
-    ],
     "partitions": {
       "side": "km248_067",
       "trim": "km242_036",
