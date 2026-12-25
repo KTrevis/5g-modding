@@ -115,8 +115,10 @@ function Mod.Game.TakeFlyRequest() end
 ---@param outer integer End of fade, up to 255. Zero clears the mask.
 ---@param edge integer RGB tint at the edge, 0x000000..0xFFFFFF.
 ---@param ramp string Empty to clear, otherwise 257 alpha bytes sampled uniformly in squared radius from inner to outer.
+---@param offsetX? integer Horizontal offset from screen center in DS pixels, right positive, -256..255. Defaults to zero.
+---@param offsetY? integer Vertical offset from screen center in DS pixels, down positive, -256..255. Defaults to zero.
 ---@return boolean? success
-function Mod.Game.SetRadialLight(inner, outer, edge, ramp) end
+function Mod.Game.SetRadialLight(inner, outer, edge, ramp, offsetX, offsetY) end
 
 ---Draw one animated current per mod on a single 32×32 Kenon water block.
 ---Call on zone entry. Does not move the player. Zero dimensions clear the effect.
@@ -146,6 +148,20 @@ function Mod.Game.SetTileBlocked(x, z, blocked) end
 ---Commit your quest state first. game.cleared signals entry, not completion.
 ---@return boolean queued False if the field is busy, the party is empty or the event is unavailable.
 function Mod.Game.StartGameClear() end
+
+---Renew the C-Gear clock and progress counter for one field frame.
+---@param centiseconds integer
+---@param completed integer
+---@param total integer From 1 to 255.
+---@return integer? accepted
+function Mod.Game.FieldTimer(centiseconds, completed, total) end
+
+---Open a themed board for one frame. A tap returns the B button mask.
+---@param title string
+---@param subtitle string
+---@param rows {label:string,value:string,item:integer,status:string}[] One to four entries.
+---@return integer? buttons Held button mask, or nil if unavailable.
+function Mod.Game.RecordBoard(title, subtitle, rows) end
 
 ---Renew a full-screen indexed image for one frame. See lua-quests.md for the format.
 ---@param width integer
@@ -261,11 +277,21 @@ function Mod.Game.TakeStarterChoice() end
 ---@param music? integer Native BGM sequence (1000..1299) for this encounter only.
 function Mod.Game.StartWildBattle(species, level, music) end
 
+---@class EidosTrainerTraining
+---@field ivs integer[] Six values 0..31 in HP, Atk, Def, Sp. Atk, Sp. Def, Speed order.
+---@field evs integer[] Six values 0..255 in the same order.
+---@field nature? integer Nature ID 0..24, default 0.
+---@field friendship? integer 0..255, default 0.
+---@field shiny? boolean Default false.
+
+---@class EidosTrainerMember: integer[]
+---@field training? EidosTrainerTraining Optional overrides applied before battle.trainer_mon.
+
 ---Add an in-memory trainer record. Cache its ID for this session only.
 ---Set the exact ability ID in battle.trainer_mon. The native party format uses ability slots.
 ---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
 ---@param class integer Trainer class 1..104.
----@param party integer[][] 1..6 rows of species, level, reserved ability ID, move1, move2?, move3?, move4?
+---@param party EidosTrainerMember[]|integer[][] 1..6 rows of species, level, reserved ability ID, move1, move2?, move3?, move4?
 ---@param defeat string In-battle loss line, 1..256 bytes, rendered up to 127 characters.
 ---@param ai integer Combination of basic AI flags 0..7.
 ---@param rate integer Base prize coefficient 0..255.
@@ -309,6 +335,11 @@ function Mod.Game.SetPokedexRegions(regions) end
 ---@param jingle? integer Game music effect ID 1300..1330, default 1302 (item). Zero plays silently.
 ---@return boolean started False when busy or the ID is outside game limits.
 function Mod.Game.ShowReward(sprite, title, subtitle, jingle) end
+
+---Read the localized name only for a species already seen in the Pokédex.
+---@param species integer
+---@return string? name
+function Mod.Game.SeenSpeciesName(species) end
 
 ---Register a sighting of the standard form from a picture, without granting a Pokémon.
 ---@param species integer

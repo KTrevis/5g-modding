@@ -143,6 +143,8 @@ static int access_call(lua_State *L)
     switch (id) {
     case LUA_PLAY_CRY:
     case LUA_FIELD_OVERLAY:
+    case LUA_FIELD_TIMER:
+    case LUA_RECORD_BOARD:
     case LUA_PIXEL_SCREEN:
     case LUA_CHANGE_MUSIC:
     case LUA_PLAY_SE:
@@ -196,6 +198,7 @@ static int access_call(lua_State *L)
         bytes = text;
         break;
     }
+    case LUA_SEEN_SPECIES_NAME:
     case LUA_MOVE_LABEL:
     case LUA_ITEM_LABEL:
         bytes = text;
@@ -354,7 +357,7 @@ static int access_call(lua_State *L)
             lua_pushinteger(L, units[j]);
             lua_seti(L, -2, j + 1);
         }
-    } else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL) lua_pushlstring(L, text, (size_t)r.result);
+    } else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL || id == LUA_SEEN_SPECIES_NAME) lua_pushlstring(L, text, (size_t)r.result);
     else lua_pushinteger(L, r.result);
     return 1;
 }
@@ -369,6 +372,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"SelectParty", LUA_SELECT_PARTY, -1},
         {"PlayerSex", LUA_PLAYER_SEX, -1}, {"DexSighting", LUA_DEX_SIGHTING, -1},
         {"Catalog", LUA_CATALOG, -1}, {"DexPage", LUA_DEX_PAGE, -1},
+        {"SeenSpeciesName", LUA_SEEN_SPECIES_NAME, -1},
         {"ItemLabel", LUA_ITEM_LABEL, -1}, {"MoveName", LUA_MOVE_LABEL, -1},
         {"OpenPC", LUA_OPEN_PC, -1},
         {"OpenShop", LUA_OPEN_SHOP, -1},
@@ -388,6 +392,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
         {"PixelScreen", LUA_PIXEL_SCREEN, -1},
+        {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1}, {"Warp", LUA_WARP, -1},
         {"ItemRemove", LUA_ITEM_REMOVE, -1},
@@ -500,14 +505,14 @@ static int register_field(lua_State *L)
     return 0;
 }
 
-static int on_fishing_slot(lua_State *L)
+static int on_private_event(lua_State *L)
 {
     BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
     if (b->live) return luaL_error(L, "subscribe during mod initialization");
     if (b->count == COUNT(b->hooks)) return luaL_error(L, "too many subscriptions");
     luaL_checktype(L, 1, LUA_TFUNCTION);
     lua_pushvalue(L, 1);
-    b->hooks[b->count++] = (BwLuaHook){-1, LUA_FISHING_SLOT, luaL_ref(L, LUA_REGISTRYINDEX)};
+    b->hooks[b->count++] = (BwLuaHook){-1, (u32)lua_tointeger(L, lua_upvalueindex(2)), luaL_ref(L, LUA_REGISTRYINDEX)};
     return 0;
 }
 
@@ -603,9 +608,15 @@ void bw_lua_bind(BwLuaBindings *b, lua_State *L, u32 slot)
         lua_pushcclosure(L, subscribe, 2);
         lua_setfield(L, -2, script ? "OnScript" : "On");
     }
-    lua_pushlightuserdata(L, b);
-    lua_pushcclosure(L, on_fishing_slot, 1);
-    lua_setfield(L, -2, "OnFishingSlot");
+    static const struct { const char *name; int id; } callbacks[] = {
+        {"OnFishingSlot", LUA_FISHING_SLOT}, {"OnFieldItem", LUA_FIELD_ITEM}, {"OnRoamer", LUA_ROAMER}
+    };
+    for (size_t j = 0; j < COUNT(callbacks); ++j) {
+        lua_pushlightuserdata(L, b);
+        lua_pushinteger(L, callbacks[j].id);
+        lua_pushcclosure(L, on_private_event, 2);
+        lua_setfield(L, -2, callbacks[j].name);
+    }
     lua_newtable(L);
     static const struct { const char *name; int id; } storage[] = {
         {"Store", LUA_STORE}, {"Load", LUA_LOAD}, {"InStep", LUA_IN_STEP}
@@ -801,7 +812,7 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload, const cha
                 if (refuse && (!e || e->refusable)) result = 1;
                 /* Only one handler may consume the press. Public SDK events
                  * still run every registered handler in load order. */
-                if (result && vm == -1 && key == LUA_NPC_INTERACT) {
+                if (result && vm == -1 && (key == LUA_NPC_INTERACT || key == LUA_FIELD_ITEM)) {
                     lua_pop(L, 1);
                     return 1;
                 }
@@ -823,6 +834,24 @@ int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns)
         BwLuaTableLookup *query = (BwLuaTableLookup *)event;
         if (!event || event->size != sizeof *query || query->name[sizeof query->name-1]) return 0;
         return bw_lua_lookup(query->name, query->key, &query->value);
+    }
+    if (kind == LUA_FIELD_ITEM) {
+        static const LuaField fields[] = {{"item", offsetof(BwLuaFieldItem, item), 2, 0, 0, 0}, {0}};
+        static const LuaEvent use = {"field item", sizeof(BwLuaFieldItem), 1, fields};
+        if (event && event->size != sizeof(BwLuaFieldItem)) return 0;
+        return dispatch(-1, kind, &use, event, NULL);
+    }
+    if (kind == LUA_ROAMER) {
+#define ROAM_FIELD(k, write) {#k, offsetof(BwLuaRoamer, k), sizeof(((BwLuaRoamer *)0)->k), 0, 0, write}
+        static const LuaField fields[] = {
+            ROAM_FIELD(species, 0), ROAM_FIELD(finished, 0), ROAM_FIELD(roaming, 1),
+            ROAM_FIELD(personality, 1), ROAM_FIELD(ivs, 1), ROAM_FIELD(nature, 1),
+            ROAM_FIELD(hp, 1), ROAM_FIELD(status, 1), {0}
+        };
+#undef ROAM_FIELD
+        static const LuaEvent roam = {"roamer", sizeof(BwLuaRoamer), 0, fields};
+        if (event && event->size != sizeof(BwLuaRoamer)) return 0;
+        return dispatch(-1, kind, &roam, event, NULL);
     }
     if (kind == LUA_FISHING_SLOT) {
         static const LuaField fields[] = {

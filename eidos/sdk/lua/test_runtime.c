@@ -189,6 +189,22 @@ int main(void)
     CHECK(!bw_lua_event(BW_EVENT_MENU_OPEN, &menu.h));
     CHECK(bw_lua_eval(0, "assert(Mod.Session.score==nil)"));
     bw_lua_stop(0);
+    write_file("main.lua", "Mod.OnFieldItem(function(e) return e.item==674 end); "
+        "Mod.OnRoamer(function(e) assert(e.species==244 and e.finished==0); "
+        "e.roaming=1; e.personality=4294967295; e.ivs=1073741823; e.nature=12; e.hp=19; e.status=5 end)");
+    write_file("second.lua", "Mod.OnFieldItem(function(e) assert(e.item~=674) end)");
+    bw_lua_sync(293);
+    BwLuaFieldItem use = {.h={sizeof use, LUA_FIELD_ITEM}, .item=674};
+    CHECK(bw_lua_event(LUA_FIELD_ITEM, &use.h)==1 && !bw_lua_error(1));
+    use.item=447;
+    CHECK(!bw_lua_event(LUA_FIELD_ITEM, &use.h));
+    BwLuaRoamer roam = {.h={sizeof roam, LUA_ROAMER}, .species=244};
+    CHECK(bw_lua_event(LUA_ROAMER, NULL)==1);
+    bw_lua_event(LUA_ROAMER, &roam.h);
+    CHECK(roam.roaming && roam.personality==0xffffffffu && roam.ivs==0x3fffffffu &&
+          roam.nature==12 && roam.hp==19 && roam.status==5);
+    bw_lua_stop(1);
+    bw_lua_stop(0);
     /* Exported snapshots belong to committed instances. The latest explicit
      * key wins, but an absent key retains the earlier provider's value. */
     write_file("main.lua", "local t={[-2]=17,[8]=4}; Mod.ExportTable('tiles', t); t[-2]=9; "

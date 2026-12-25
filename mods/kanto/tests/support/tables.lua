@@ -1,3 +1,5 @@
+Mod.OnFieldItem = Mod.OnFieldItem or function(fn) assert(type(fn)=="function") end
+Mod.OnRoamer = Mod.OnRoamer or function(fn) assert(type(fn)=="function") end
 -- Use the campaign's real data files in standalone Lua tests.
 local snapshot = {}
 local manifest = assert(io.open("mods/kanto/eidos_mod.json"))

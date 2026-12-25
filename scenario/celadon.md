@@ -37,7 +37,7 @@ Each exchange consumes only one drink. In case of a full bag, the distributor re
 
 The 638 and 639 objects duplicate the data of the SubSol Key and the Boat Pass (456). The Scope uses the Lentilscope icon (232). The TM21, 18, 48 and 49 use the new 640 to 643 objects and the internal machines 104 to 107. The TM13 and the Token Holder retain their native identifiers 340 and 444. The mod assigns the compatibility of Mega-Sangsue, Riposte and Scrambling from the TMs of Black Lance-Sun, Casse-Brique and Scramble. Triplattack uses a selection of 18 species including Porygon. These compatibility choices are specific to the mod.
 
-**Gen V Controls** — The [Local plan](../maps/docs/celadon.md) identifies casino 584, basements 586–589 and elevator 590. Test the stairs before and after the poster, the journey on both sides of the SS4, the two combat orders of the guards and the elevator slabs without key. Reload between appearance and collection of each object with a full bag and then a free space.
+**Gen V Controls** — The [Local plan](../maps/docs/celadon.md) identifies casino 584, basements 586–589 and elevator 590. Test the stairs before and after the poster, the journey on both sides of the SS4, the two combat orders of the guards and the [elevator panel](transports.md) without the Lift Key. Reload between appearance and collection of each object with a full bag and then a free space.
 
 ### Eidos reward presentation
 

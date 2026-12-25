@@ -123,6 +123,11 @@ function NPC:SightDistance(range, direction) end
 ---@return string? reason
 function NPC:ApproachPlayer(range, direction) end
 
+---Start the native trainer alert above this actor without moving it.
+---@return boolean started
+---@return EidosNPCError? reason
+function NPC:Alert() end
+
 ---Open a native building door immediately north of a stationary, north-facing
 ---spawned NPC. After opening, walk up one tile to hide the NPC and close
 ---the door. Despawn after closing to release the door animation.

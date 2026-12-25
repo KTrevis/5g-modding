@@ -17,6 +17,12 @@ actors.place {id = "celadon-gym-tree", zone = 575, x = 81, z = 211, sprite = mov
         end
     end}
 
+actors.place {id = "celadon-guide", zone = GYM, x = 8, z = 44, sprite = 82, dir = 2,
+    talk = function()
+        Q.say(state.beatErika and "That Rainbow Badge looks great on you, champ!"
+            or "Erika's Pokémon can put your team to sleep. Got any Awakenings in your Bag?")
+    end}
+
 local function trainer(index, x, z, dir, range, sprite, name, class, party, before, after)
     Trainer.place {zone = GYM, id = "beatGarden" .. index,
         x = x, z = z, dir = dir, sight = range, sprite = sprite,

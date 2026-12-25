@@ -1,9 +1,29 @@
+local slidingGate = require("sliding_gate")
 local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
 local Trainer = require("trainer")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local s, actors = Q.data, require("actors")
 local fieldMoves = require("field_moves")
+local effects = require("mods.visual-effects.field")
+local cutscene = require("mods.cutscene-kit.cutscene")
+local onEnd = require("mods.scenario-kit.scene").onEnd
+
+-- All grooves point south. The native Castelia switch lies two tiles
+-- below the stationary player once the Strength animation has ended.
+local function pressPlate()
+    local lit = true
+    local function clear()
+        if lit then effects.radialLight() lit=false end
+    end
+    onEnd(clear)
+    G.PlaySound(1370)
+    cutscene.animate(16, function(t)
+        effects.radialLight{radius=3,falloff=11,edge=0xffb52c,glow=true,
+            opacity=math.min(144,t*32,(17-t)*18),offsetX=0,offsetY=34}
+    end)
+    clear()
+end
 
 World.group({751, 752, 753}, function()
     s.victoryDrop = nil
@@ -13,14 +33,16 @@ end)
 -- Each stone slides south along a short groove. Recreate it on the plate after a reload.
 local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
     local hole = not gateX
-    local refresh
+    local open
     if not hole then
         local cross = World.passage({zone=zone, x=gateX, z=gateZ}, reverse[1], reverse[2], function()
             Q.say("A narrow return passage leads around the barrier.")
         end)
-        refresh = actors.place {zone=zone, id=key.."Gate", x=gateX, z=gateZ, sprite=181, dir=1,
-            when=function() return not s[key] end,
-            talk=function()
+        local panels = reverse[1] == 0 and {{gateX+1.0625,gateZ+.5,1.25,0}}
+            or {{gateX+.5,gateZ+1.0625,0,-1.25}, {gateX+.625,gateZ-.0625,0,-1.25},
+                {gateX+1.0625,gateZ+.5,0,-1.25}}
+        open = slidingGate {zone=zone, key=key, x=gateX, z=gateZ, panels=panels, focus=true, silentLatch=true,
+            inspect=function()
                 if cross(Q.player:position()) then return end
                 Q.say(dropped and "The last plate is bare. Look for a shaft upstairs." or
                     "A cable runs from the barrier to a floor plate. Push a boulder onto it from the north.")
@@ -37,10 +59,13 @@ local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
                 "Use Strength to slide the boulder onto the plate?") then return end
             local ok, _, info = Q.walk(actor, {Patrol.Move.down(1)}, 120)
             if not ok or info.z ~= z+1 then return end
-            if hole and not actor:Despawn() then return end
-            s[key] = true
-            if hole then return Q.say("A crash echoes below. The boulder has landed on the floor beneath you.") end
-            refresh()
+            if hole then
+                if not actor:Despawn() then return end
+                s[key] = true
+                return Q.say("A crash echoes below. The boulder has landed on the floor beneath you.")
+            end
+            pressPlate()
+            open()
             return Q.say("The plate sinks. A barrier slides into the wall.")
         end}
 end
@@ -53,53 +78,8 @@ local puzzle = require("mods.puzzle-kit.puzzle").bind(Q)
 puzzle.teleporter({name="victory-shaft", zone=753, x=22, z=14}, {zone=752, x=22, z=14, dir=1},
     function() Q.say("Loose gravel gives way under your feet!") end)
 
-local fx = require("scene_fx")
-local function ignition(actor)
-    local target, player = actor:Inspect(), G.GetPlayer().position
-    local focused = G.FocusCamera(target.x, target.z, 18)
-    local sin, min, max = math.sin, math.min, math.max
-    G.PlaySound(1815) -- SEQ_SE_W221_NOISE, Sacred Fire
-    fx.run(126, function(t, rect)
-        G.HoldDirections()
-        if t == 72 then G.PlayCry(146) end
-        if t == 108 and focused then G.FocusCamera(player.x, player.z, 18) end
-        local burst = max(0,t-72)
-        local heat = min(1,t/45,(126-t)/42)
-        rect(-256,0,896,216,0x561108,96*heat)
-        -- Two banks of fire rise beside the bird and part as it calls.
-        if focused and t >= 18 and t <= 108 then
-            local rise = min(1,(t-18)/50,(108-t)/35)
-            for side=-1,1,2 do
-                for i=0,11 do
-                    local phase = i*1.6+t*.21+side
-                    local x = 192+side*(38+4*i+burst*2.7)
-                    local y = 114-i*.5
-                    local h = (17+36*sin(i*.27)+10*sin(phase))*rise
-                    for j=0,5 do
-                        local w = 9-j
-                        local px = x-w*.5+j*sin(phase+j*.6)
-                        rect(px,y-h*(j+1)/6,w,h/6+1,j<3 and 0xff870e or 0xf13b0d,205*rise)
-                        if j<3 then rect(px+2,y-h*(j+1)/10,w-4,h/10+1,0xffea65,230*rise) end
-                    end
-                end
-            end
-        end
-        if burst>0 then fx.ring(rect,192,109,burst*4,.32,0xffcb50,245-burst*6) end
-        for i=1,52 do
-            local age = (i*37+t*(1+i%3*.45))%142
-            local x = 192+(i%2*2-1)*(16+i*29%122+burst*1.6)+7*sin(i+age*.07)
-            local y = 135-age
-            local alpha = min(age*7,(142-age)*8,240)*heat
-            if i%7==0 then fx.star(rect,x,y,2,0xfff090,alpha)
-            else rect(x,y,2,2+i%3,i%3==0 and 0xff7310 or 0xffcf38,alpha) end
-        end
-        rect(-256,0,896,216,0xffecaf,190-math.abs(t-72)*15)
-    end)
-    if focused then G.FollowPlayer() end
-end
-
 require("legendary") {
-    intro = ignition,
+    intro = require("field_lighting").bird{species=146, sound=1815, cry=72, pan=18, tint=0xbf3910, flare=0xffda73},
     unlocked = function() return not s.moltresDefeated end,
     onMiss = function(actor, outcome)
         if outcome == G.OUTCOME_WIN then

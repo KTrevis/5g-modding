@@ -21,6 +21,14 @@ class Integration(unittest.TestCase):
         source = self.zones[zone]
         return source["origin_x"] + at[0], source["origin_z"] + at[1]
 
+    def test_seafoam_bird_uses_b3f_graphics_bank(self):
+        headers = (Path(__file__).parents[2] / "mods/kanto/a/0/1/2/0").read_bytes()
+        def bank(zone):
+            return int.from_bytes(headers[48 * zone + 2:48 * zone + 4], "little")
+
+        self.assertEqual(bank(746), bank(745))
+        self.assertNotEqual(bank(746), 138)
+
     def test_safari_grass_matches_compiled_maps(self):
         maps = Path(__file__).parents[1]
         actual = (maps.parent / "mods/kanto/safari_grass.lua").read_text()
@@ -62,7 +70,13 @@ class Integration(unittest.TestCase):
 
     def test_ferry_connections(self):
         destinations = [804, *range(819, 828), 650]
-        ferry = self.plans[828]["warps"]
+        cabin = self.plans[828]
+        self.assertTrue(cabin["room"]["sea_backdrop"])
+        hull = next(p for p in cabin["props"] if p["at"] == [29, 25])
+        for zone in destinations:
+            self.assertTrue(any(p["model"] == hull["model"] and p.get("rotation") == hull["rotation"]
+                                for p in self.plans[zone]["props"]))
+        ferry = cabin["warps"]
         self.assertEqual([w["to"][0] for w in ferry], destinations)
         for index, warp in enumerate(ferry):
             port, dock = warp["to"]

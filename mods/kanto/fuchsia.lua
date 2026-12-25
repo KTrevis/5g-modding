@@ -2,6 +2,9 @@ local World = require("mods.world-kit.world")
 local Gym = require("mods.gym-kit.gym")
 local Patrol = require("mods.actors.patrol")
 local playFlute = require("poke_flute")
+local finishAlert = require("scene_retry")(90)
+local scene = require("mods.scenario-kit.scene")
+local effects = require("mods.visual-effects.field")
 local region = require("region")
 local registry = require("mods.regions.registry")
 local Trainer = require("trainer")
@@ -10,6 +13,21 @@ local state, gym, SOUL = Q.data, Q.map(621), 4
 local actors, items = require("actors"), require("items")
 
 local P = require("mods.progression-kit.progression")
+local function clearedRoad(result)
+    return result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED
+end
+
+-- The field starts fading in before it accepts actor commands. Keep the
+-- return black until the sleeping sprite and its collision are both gone.
+local fighting, returning
+local black = string.pack("<i2i2I2I2>I3B", -256, 0, 896, 216, 0, 255)
+Mod.On("battle.end", function(e)
+    if fighting and e.wild == 1 and clearedRoad(e.outcome) then returning = true end
+end)
+scene.onDisplay(function()
+    if returning and G.FieldOverlay then G.FieldOverlay(black) end
+end)
+
 local function snorlax(zone, x, z, flag, sprite, extraTiles)
     local id = "snorlax" .. zone
     local cleared = P.define("snorlax." .. zone, {P.flag(state, flag, "Wake Snorlax")})
@@ -23,17 +41,26 @@ local function snorlax(zone, x, z, flag, sprite, extraTiles)
         end
         if G.PartyCount() == 0 then return Q.say("Bring a Pokémon before you wake it up!") end
         if Q.ask("Play the Poké Flute?") ~= 1 then return end
-        playFlute(actor, x, z, #extraTiles > 0)
-        if not actor:Despawn() then return end
+        playFlute(actor, x, z)
+        -- Keep Snorlax on the field throughout the native battle transition.
+        fighting = true
+        scene.onEnd(function() fighting, returning = nil, nil end)
         local result = Q.wildBattle(143, 30)
-        if result == G.OUTCOME_WIN or result == G.OUTCOME_CAUGHT or result == G.OUTCOME_FLED then
+        fighting = nil
+        if clearedRoad(result) then
             state[flag] = true
             if G.Zone() == zone then
+                local current = Patrol.GetNPC(id)
+                if current then finishAlert(current.Despawn, current) end
                 barrier()
+                returning = nil
+                effects.run(12, function(t, rect)
+                    rect(-256, 0, 896, 216, 0, (12-t)*21)
+                end)
                 if result ~= G.OUTCOME_CAUGHT then Q.say("Snorlax wanders off to find a quieter spot.") end
             end
         elseif G.Zone() == zone then
-            refresh()
+            if actor:IsValid() then actor:Face(1) else refresh() end
         end
     end
     refresh = actors.place {zone = zone, id = id, x = x, z = z, dir = 1, sprite = sprite,
@@ -62,7 +89,7 @@ actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 63
     Q.say("You received the Good Rod!")
 end}
 
-actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 135, talk = function()
+actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 82, talk = function()
     if state.beatKoga then return Q.say("You saw through Koga's tricks!") end
     Q.say("Invisible walls divide the room. Keep right, then follow the back wall to the left.")
     Q.say("Koga relies on poison. Bring Antidotes and try a Psychic attack!")

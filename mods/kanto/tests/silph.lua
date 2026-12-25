@@ -1,4 +1,5 @@
 local healSounds = 0
+local blocked, moves, signal = {}, 0, nil
 -- From the repository root, run lua mods/kanto/tests/silph.lua
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
@@ -17,7 +18,7 @@ function bag:Add(id)
 end
 local function spawn(spec)
     assert(zone == spec.zone and not actors[spec.id])
-    if spec.id:match("^silphDoor") then assert(spec.sprite == 181) end
+    assert(not spec.id:match("^silphDoor"))
     local actor = {object = 0x8000, x = spec.x, z = spec.z, dir = spec.dir, sprite = spec.sprite}
     function actor:Face(d) self.dir = d return true end
     for _, current in pairs(actors) do
@@ -45,11 +46,21 @@ Mod = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
         GetPlayer = function() return player end, GetInventory = function() return bag end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
+        SetTileBlocked = function(x, z, value) blocked[x*100+z] = value return true end,
+        FocusCamera = yes, FollowPlayer = yes,
+        SetRadialLight = function(inner,outer,tint,ramp)
+            if outer > 0 then
+                assert(inner==2 and outer==10 and #ramp==257 and ramp:byte(1)>ramp:byte(257))
+                signal = tint
+            end
+        end,
+        MoveProp = function() moves = moves+1 return true end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
         PartyCount = function() return 1 end, ShowMessage = yes, ShowReward = yes,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() losses = losses + 1 return 0 end,
         PlaySound = function(seq)
+            if seq == 1365 or seq == 1367 then return true end
             assert(seq == 2110 and heals > healSounds)
             healSounds = healSounds + 1
             return true
@@ -142,9 +153,13 @@ for i, floor in ipairs({2,2,2,2,3,3,4,4,4,5,5,5,5,6,6,6,7,7,7,7,8,8,8,9,9,9,10,1
     assert(wins == i)
 end
 
+local function use(x,z)
+    assert(interact {zone=zone, x=x, z=z})
+    finish()
+end
 enter(483)
-talk("silphDoor4-1")
-assert(not state.silphDoor4 and actors["silphDoor4-1"])
+use(37,12)
+assert(not state.silphDoor4 and blocked[3712] and signal==0xff241a)
 enter(485)
 bag.full = true
 talk("gotCardKey")
@@ -154,18 +169,30 @@ talk("gotCardKey")
 reload()
 assert(state.gotCardKey and not actors.gotCardKey and bag[items.cardKey] == 1)
 bag[items.cardKey] = nil
-talk("silphDoor7-1")
+use(26,8)
 assert(not state.silphDoor7)
 bag[items.cardKey] = 1
-for i, floor in ipairs({2,2,3,3,4,4,5,5,5,6,7,7,7,8,9,9,9,9,10,11}) do
+local doors = {
+    {2,18,8,2}, {2,18,15,2}, {3,26,12,1}, {3,37,12,1}, {4,26,16,2}, {4,37,11,2},
+    {5,25,9,1}, {5,25,18,1}, {5,36,13,1}, {6,22,15,1}, {7,28,8,2}, {7,41,7,2},
+    {7,42,13,2}, {8,24,10,1}, {9,14,10,1}, {9,24,16,1}, {9,33,6,2}, {9,33,12,2},
+    {10,19,11,2}, {11,12,16,2},
+}
+for i, door in ipairs(doors) do
+    local floor,x,z,width = table.unpack(door)
     enter(480 + floor)
     local flag = "silphDoor" .. i
-    local a,b = flag .. "-1", flag .. "-2"
-    assert(actors[a] and not state[flag])
-    talk(actors[b] and b or a)
-    assert(state[flag] and not actors[a] and not actors[b])
+    local a,b = x*100+z,(x+width-1)*100+z
+    assert(blocked[a] and blocked[b] and not state[flag])
+    moves = 0
+    if i == 2 then use(x-1,z+1)
+    elseif i == 3 then use(x+1,z-1)
+    else use(x+width-1,z) end
+    assert(state[flag] and not blocked[a] and not blocked[b] and signal==0x28ff86)
+    assert(moves == (width==2 and 48 or 24))
+    blocked = {}
     reload()
-    assert(not actors[a] and not actors[b] and bag[items.cardKey] == 1)
+    assert(blocked[a]==false and blocked[b]==false and bag[items.cardKey] == 1)
 end
 
 local function take(zoneId, flag, item)

@@ -15,6 +15,26 @@ MOD = ROOT / "mods/kanto"
 
 
 class Atlas(unittest.TestCase):
+    def test_trainer_tower_courts(self):
+        for floor in range(2, 10):
+            with self.subTest(floor=floor):
+                path = MAPS / "plans" / f"sevii-tower-upper-floor-{floor-1}.json"
+                plan = json.loads(path.read_text())
+                zone = 955 + floor
+                self.assertEqual(plan["zone"], zone)
+                room = plan["room"]
+                self.assertEqual(room["panels"][0]["kind"]["wall_floor"], floor)
+                self.assertTrue(room["partitions"]["railings"])
+                for x in (5, 13):
+                    walls = [(z, z+h) for left, z, w, h in room["partitions"]["bounds"]
+                             if left <= x < left+w]
+                    self.assertEqual([z for z in range(6, 16)
+                                      if not any(a <= z < b for a, b in walls)], [11])
+                down, up = plan["warps"]
+                self.assertEqual(down["to"], [zone-1, 2 if floor == 2 else 1])
+                self.assertEqual(up["to"], [zone+1, 0])
+                self.assertEqual(up["at"], [15, 7])
+
     def test_interior_furniture_and_cave_edges(self):
         for path in (MAPS / "plans").glob("*.json"):
             plan = json.loads(path.read_text())

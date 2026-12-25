@@ -5,8 +5,9 @@ local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 511, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
 local starts, serial, reveals = 0, 0, 0
-local cries, shocks, focused, overlay = 0, 0, false, ""
+local cries, shocks, focused, ramp = 0, 0, false, ""
 local failure
+local facing = {[0]={0,-1}, {0,1}, {-1,0}, {1,0}}
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -56,21 +57,22 @@ Mod = {
         PlaySound = function(id) if id == 1710 then shocks = shocks + 1 end end,
         PlayCry = function(id)
             if id == 145 then
-                assert(focused and #overlay > 0)
+                assert(focused and #ramp > 0)
                 cries = cries + 1
             else
                 local wild = assert(actors.plantReveal)
-                assert(focused and #overlay > 0 and wild.sprite == 4097+id)
-                assert(wild.dir == 2 and wild.x == pos.x+1 and wild.z == pos.z)
+                assert(focused and #ramp > 0 and wild.sprite == 4097+id)
+                local offset = facing[wild.dir]
+                assert(wild.x+offset[1] == pos.x and wild.z+offset[2] == pos.z)
                 reveals = reveals + 1
             end
         end,
-        FieldOverlay = function(data)
-            assert(#data <= 512*12 and #data%12 == 0)
-            overlay = data
+        SetRadialLight = function(inner, outer, tint, data)
+            assert((outer == 0 and data == "") or (inner < outer and #data == 257))
+            ramp = data
         end,
         StartWildBattle = function(species, level, music)
-            assert(not focused and overlay == "")
+            assert(not focused and ramp == "")
             if species == 145 then assert(music == 1143)
             else assert(actors.plantReveal.sprite == 4097+species and music == nil) end
             assert(({[100]=40, [101]=34, [145]=50})[species] == level)
@@ -119,8 +121,9 @@ local function reload()
     emit("save.load")
     enter(zone)
 end
-local function talk(id)
-    pos = {x = actors[id].x-1, z = actors[id].z}
+local function talk(id, dir)
+    local offset = facing[dir or 2]
+    pos = {x = actors[id].x+offset[1], z = actors[id].z+offset[2]}
     assert(interact({zone = zone, object_id = actors[id].object}))
     finish()
 end
@@ -165,7 +168,7 @@ assert(actors.plantBall1.sprite == 110 and not actors.plantReveal)
 
 for i = 1, 8 do
     result = i == 1 and 2 or i % 2 == 0 and 0 or 3
-    talk("plantBall" .. i)
+    talk("plantBall" .. i, i%4)
 end
 reload()
 assert(starts == 15 and reveals == 11 and not next(actors))

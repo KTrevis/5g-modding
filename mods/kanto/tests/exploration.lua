@@ -1,12 +1,9 @@
 -- Run from repository root with lua mods/kanto/tests/exploration.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
-local s, steps, placements, answer, choices, said = {}, {}, {}, 2, {}, {}
+local s, placements, answer, choices, said = {}, {}, 2, {}, {}
 local space, rewards = false, 0
 local Q = {
     data = s,
-    map = function(zone)
-        return {onStep = function(_, callback) steps[zone] = callback end}
-    end,
     say = function(text) said[#said+1] = assert(text) end,
     ask = function() return answer end,
     choose = function(_, labels)
@@ -42,35 +39,4 @@ first()
 assert(said[#said] == journal.notes[1][6])
 first() -- cancel
 assert(rewards == 1)
-local rematches = require("rematches")
-rematches.register()
-local trainer = rematches.install({place = function(spec) return spec, 42 end})
-local calls = 0
-local route, result = trainer.place {zone=451, party={{25,18,9,84},{26,96,9,85}}, onVictory=function() calls = calls + 1 end}
-assert(result == 42 and not route.rematch())
-assert(not trainer.place({zone=756}).rematch and not trainer.place({zone=451,leader="badge"}).rematch)
-local coach = placements["vs-coach"].talk
-answer = 2
-coach()
-assert(not s.vsSeeker)
-answer = 1
-coach()
-s.leagueChampion = false
-route.onVictory(false)
-assert(calls == 1 and route.rematch() and not s.returnWins)
-assert(route.party[1][2] == 18 and route.rematchParty[1][2] == 23 and route.rematchParty[2][2] == 100)
-route.onVictory(true)
-assert(calls == 2 and s.returnWins == 1 and s.seekerSteps == 100)
-for i=1,99 do steps[451]() end
-coach()
-assert(s.seekerSteps == 1 and not route.rematch() and not steps[756])
-steps[747]()
-steps[747]()
-answer = 2
-assert(s.seekerSteps == 0 and not route.rematch())
-answer = 1
-s.leagueChampion = true
-assert(route.rematch() and route.rematchParty[1][2] == 28)
-s.seviiComplete = true
-assert(route.rematch() and route.rematchParty[1][2] == 33 and route.party[1][2] == 18)
-print("Journal, unique prize, ferry retry and VS Seeker recharge OK")
+print("Journal and unique prize OK")

@@ -2480,6 +2480,13 @@ extern void ZUKAN_SAVE_UpdateViewFlags(struct ZukanSave *, u16, u32, u32, u32) _
 extern void ZUKAN_SAVE_SetSeenGenderFlag(struct ZukanSave *, u32, int, int) __attribute__((weak));
 extern void ZUKAN_SAVE_SetSeenFormFlag(struct ZukanSave *, u32, u32, u32, u32) __attribute__((weak));
 
+int bw_lua_dex_seen(u16 species)
+{
+    if (!g_game_data || !ZUKAN_SAVE_GetFromGameData || !ZUKAN_SAVE_IsSeen) return 0;
+    struct ZukanSave *dex = ZUKAN_SAVE_GetFromGameData(live_game_data());
+    return dex && ZUKAN_SAVE_IsSeen(dex, species) == 1;
+}
+
 int bw_lua_dex_sighting(u16 species)
 {
     if (!bw_scene_field() || !g_game_data || !ZUKAN_SAVE_GetFromGameData ||

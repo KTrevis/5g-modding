@@ -367,6 +367,7 @@
 ---@field cancel fun()
 ---@field onEnd fun(callback:fun()) Register non-yielding cleanup for the running scene.
 ---@field onReady fun(callback:fun())
+---@field onDisplay fun(callback:fun(zone:integer)) Renew field UI, even during dialogue. Must not yield.
 ---@field pause fun(label:string, direction?:integer, interactive?:boolean, spin?:boolean)
 ---@field ready fun(label:string, interactive?:boolean, keepControl?:boolean)
 
@@ -525,7 +526,7 @@
 ---@field run fun(frames:integer,draw:fun(t:integer,rect:FieldRect)):boolean
 ---@field star fun(rect:FieldRect,x:number,y:number,r:number,color:integer,alpha:number)
 ---@field ring fun(rect:FieldRect,x:number,y:number,r:number,ratio:number,color:integer,alpha:number)
----@field radialLight fun(spec?:{radius:integer,falloff:integer,edge:integer,opacity?:integer,smooth?:boolean}):boolean
+---@field radialLight fun(spec?:{radius:integer,falloff:integer,edge:integer,opacity?:integer,smooth?:boolean,glow?:boolean,offsetX?:integer,offsetY?:integer}):boolean
 ---@field doors fun(spec:{openAt:number,closedAt:number,travel:integer,smooth?:boolean})
 ---@field current fun(spec:{x:integer,z:integer,width:integer,height:integer,dir:integer,period?:integer,sheetWidth?:integer,sheetHeight?:integer}):boolean
 ---@field particles fun(spec:{count:integer,color:integer,dx:number,dy:number}):fun()

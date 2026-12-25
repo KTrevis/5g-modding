@@ -124,6 +124,7 @@ pub fn rebind(data: &mut [u8], mut bind: impl FnMut(&str) -> Result<String>) -> 
 pub const PANELS: &str = "km_panels";
 
 pub const PIPE: &str = "km_pipe";
+pub const LIFT_FRAME: &str = "hg_ele_ent";
 pub const LIFT: &str = "km_lift";
 pub const MALL: &str = "km_mall";
 pub const GRAVES: &str = "km_graves";
@@ -218,7 +219,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
 
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | GRAVES)
+        || matches!(id, ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -353,6 +354,14 @@ impl Pack {
             PANELS => self.panels(),
             MALL => self.mall(),
             LIFT => self.lift(),
+            LIFT_FRAME => {
+                let bytes = include_bytes!("../../../../../scenario/models/hgss/silph/39.nsbtx");
+                let bank = Tex0::parse(&bytes[20..]).ok_or("Missing Silph textures")?;
+                let i = bank.textures.iter().position(|t| t.name == "ele_ent").ok_or("Missing lift frame")?;
+                let j = bank.palette_index(i).ok_or("Missing lift frame palette")?;
+                self.texture(&bank, i, id)?;
+                self.palette(&bank, j, &format!("{id}_pl"))?;
+            }
             POOL => self.pool(),
             ICE => self.ice(),
             FROST => self.frost(),

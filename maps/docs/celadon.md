@@ -19,7 +19,7 @@
 | [43, 49], [47, 49] and [55, 49] | Restaurant, house and hotel | 597-599 |
 
 - The two entrances of the residence remain separate. From the north, descend to the rear door. Go up through the west wing to reach the roof chamber.
-- The elevators use the Silph numbered slabs. The number 0 is the 1F of the store. In the den, numbers 1, 2 and 4 indicate the basements. The stairs and elevators approach each other laterally.
+- Speak to the [lift attendant](../../scenario/transports.md) for 1F through 5F at the store. In the hideout, choose B1F, B2F or B4F on entry. Walk south through the central doorway.
 - The SS2 serves both parts of the SS1. The SS3 stairway leads to the west wing of the SS4. The elevator provides access to the east wing.
 - The gym's dirt aisles and the grand store bearings use `room.floor_regions`. The engine repeats the pattern on each tile without altering the collisions.
 - The coordinates of `room.shrubs` place a tile-blocking bush in the mesh of the room. The Gym and SS4 use this list to limit the objects that the game must load.

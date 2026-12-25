@@ -4,15 +4,15 @@
 
 ## Crossing
 
-- On 1F, climb either staircase from the rotunda. The elevator is at (3, 2) and the stairs to 2F at (18, 3). The receptionist at (22, 6) answers across the counter. The north door is at (11, 2), the west and east doors at (1, 9) and (23, 9), and the main exit at (11, 14). The map of the [elevator](../maps/plans/saffron-silph-elevator.json) uses the French numbering from 0 to 10. The buttons 0 to 5 are left, from bottom to top. The following are to the right, from top to bottom. The stairs, the 17 pairs of transporters and the 11 exits of the elevator are based on the native passages of the planes.
-- [5F](../maps/plans/saffron-silph-5.json) · From the exit of the elevator (39, 3), go down to (39, 5), follow the corridor to the west until (27, 5), then descend to (27, 21). The slab (28, 20) remains on the right. Go east, face the grunt in (32, 20) then pick up the Card Key in (40, 21). No door to open before this step.
+- On 1F, climb either staircase from the rotunda. The elevator is at (3, 2) and the stairs to 2F at (18, 3). The receptionist at (22, 6) answers across the counter. The north door is at (11, 2), the west and east doors at (1, 9) and (23, 9), and the main exit at (11, 14). Select 1F through 11F in the [elevator](transports.md), then walk south through the central doorway.
+- [5F](../maps/plans/saffron-silph-5.json) · From the exit of the elevator (40, 4), go down to (40, 5), follow the corridor to the west until (27, 5), then descend to (27, 21). The slab (28, 20) remains on the right. Go east, face the grunt in (32, 20) then pick up the Card Key in (40, 21). No door to open before this step.
 - [3F](../maps/plans/saffron-silph-3.json) · Since (38, 12), look west and use the map on the control (37, 12). Pass through (35, 14), then walk left on (30, 14). The slab leads directly to the west wing of the 7F.
 - [7F](../maps/plans/saffron-silph-7.json) · The rival's room has two slabs. The second, in (22, 8), leads to the west corridor of the 11F after victory over Blue. The three doors of the other wing do not lead to this room.
 - [11F](../maps/plans/saffron-silph-11.json) · Go down to the west corridor. Facing the guard in (9, 17) and then passing east under the partition. Present the map in (12, 16) or (13, 16) to open the office. Victory over Giovanni calls `liberate()` To remove the two grunts from this floor. Other enemies remain absent at the next entrances.
 
 ## Doors and backup
 
-The safety markers use the Black fixed site cone, code 181. The engine reserves the tiles occupied by these markers. They visually replace the sliding indicator panels of the reference version. Only one interaction frees the entire width of the control. The map does not consume. The script checks the object 645 in the Bag, regardless of field `gotCardKey`.
+The twenty security doors use [HeartGold doors and card readers](models/hgss/README.md#security-doors). The upper floors have two-tile walls. Each reader sits on a recessed wall face, to the left of a double door or to the right of a side shutter. Interact with the reader or a door panel. The reader flashes red if the Bag lacks the Card Key and green when access is granted. The script checks item 645 without consuming it. Each door retains its own saved state. Both halves of a double door open together.
 
 | Level | Checks in the order of the fields | Personnel and objects |
 | --- | --- | --- |

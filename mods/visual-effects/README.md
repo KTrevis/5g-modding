@@ -4,7 +4,7 @@ Declare `visual-effects` in the campaign's dependencies and load
 `local effects = require("mods.visual-effects.field")` at initialization.
 
 - `map:onIdle(effects.particles{count=24, color=0xfff594, dx=.19, dy=.09})` draws a deterministic layer. Speeds are in 384 × 216 viewport units per tick. The layer leaves the controls active and stops when callbacks stop. Use one layer per frame.
-- `effects.radialLight{radius=36, falloff=41, edge=0x101b33}` sets the clear radius and transition width in DS pixels. Their sum must be at most 255. The outer tint blends at 80% opacity. Call `effects.radialLight()` to clear it. A map change also clears it.
+- `effects.radialLight{radius=36, falloff=41, edge=0x101b33}` sets the clear radius and transition width in DS pixels. Their sum must be at most 255. The outer tint blends at 80% opacity. Set `glow=true` to tint the center instead. `offsetX` and `offsetY` shift the center in DS pixels (−256 to 255, positive right and down). Call `effects.radialLight()` to clear it. A map change also clears it.
 - `effects.current{x=15, z=4, width=2, height=24, dir=1, period=3}` scrolls a texture on the water. Use a width of zero to stop it. The period is 1–255 ticks per texel and defaults to 4. Movement rules belong to the campaign.
 - `effects.run(frames, draw)` calls `draw(tick, rect)` in a scene coroutine and captures input while drawing. Use `rect(x,y,w,h,rgb,alpha)`, `effects.star` or `effects.ring` with a total of up to 512 rectangles per frame.
 

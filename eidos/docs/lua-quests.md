@@ -637,6 +637,15 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   The service registers a successful gift as caught and does not unlock the
   Pokédex screen. Mark the gift claimed on either success before yielding.
   `AddPartyMember` retains its existing party-only behavior.
+- `Mod.Game.FieldTimer(centiseconds, completed, total)` replaces the time on
+  the C-Gear bar for one field frame. It shows elapsed time and progress.
+  Pass 0 to `total` completed stages, with `total` between 1 and 255.
+- `Mod.Game.RecordBoard(title, subtitle, rows)` shows a themed window with
+  one to four records. Pass up to 47 bytes for each heading and a sequence
+  of rows such as `{label="Singles", value="02:51.23", item=252, status="Received"}`.
+  Labels allow 31 bytes. Values and statuses allow 23 bytes each.
+  Call every frame while open. The result is the held button mask, or
+  `nil` if unavailable. A tap or right click counts as B.
 - `Mod.Game.FieldOverlay(data)` draws translucent rectangles over the live world
   for one frame in single-screen mode. Submit up to 512 records packed with
   `string.pack("<i2i2I2I2>I3B", x, y, width, height, rgb, alpha)`. Use a centered
@@ -854,6 +863,18 @@ Append up to 256 units in draw order. Icons take one unit each. Use `string.pack
 Kinds 0 and 1 select party icon poses by species ID. Kind 2 uses a Bag item ID.
 Coordinates start at zero. Size is 1–96 pixels. The clipping interval includes
 top and excludes bottom. The complete payload must fit in 256 KiB.
+
+For a live outdoor view, put a camera in the first unit with
+`string.pack("<BBI2I2I2i2i2", 5, 0, zone, tileX, tileZ, panX, panZ)`.
+Use absolute matrix tiles and signed offsets in 1/256 tile units.
+Keep the zone and tile fixed while panning to reuse the loaded map.
+Palette index zero reveals the 3D view and clips sprites to the opening.
+Labels and keycaps remain visible over the opaque frame. The player
+stays in the original zone. Check for a nil mask if the map or GPU
+renderer is unavailable.
+
+Kinds 6–9 use the icon layout with a field sprite code and direction
+(north, south, west, east respectively).
 
 Native labels take four units. Pack each with
 `string.pack("<BBBBi2i2I2I2I2c34", 3, scale, font, color, x, y, top, bottom, width, text)`.

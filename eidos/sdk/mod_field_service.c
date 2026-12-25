@@ -57,7 +57,7 @@ int bw_lua_water_current(int start, int out[8])
     return 0;
 }
 
-const u8 *bw_lua_radial_light(int out[3])
+const u8 *bw_lua_radial_light(int out[5])
 {
     const u8 *ramp = NULL;
     for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
@@ -99,6 +99,8 @@ int bw_service_field(BwFieldService *m, const char *root, int id, BwLuaRequest *
             memcpy(m->light_ramp, bytes, sizeof m->light_ramp);
         }
         for (int j = 0; j < 3; j++) m->light[j] = r->args[j+1];
+        m->light[3] = r->position[0];
+        m->light[4] = r->position[1];
         m->light_zone_plus_one = r->args[2] ? zone + 1 : 0;
         r->result = 1;
         return 1;

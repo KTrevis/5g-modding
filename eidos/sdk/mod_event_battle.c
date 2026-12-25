@@ -460,6 +460,7 @@ typedef struct BwPortSetup {
 
 #ifdef EIDOS_LUA
 #include "mod_message.h"
+#include "lua/game.h"
 struct Strbuf;
 extern void STRBUF_SetStringN(struct Strbuf *, const u16 *, u32) BW_PORT_WEAK;
 void bw_lua_trainer_name(void *setup, const char *name, u8 type)
@@ -473,6 +474,40 @@ void bw_lua_trainer_name(void *setup, const char *name, u8 type)
     STRBUF_SetStringN(trainer->name, text, n + 1);
 }
 #endif
+
+/* Use the game's own roamer AI (setup status bit 8). Do not occupy a
+ * Unova save slot: those are indexed only by Tornadus and Thundurus. */
+int bw_field_roamer(struct PokemonParam *mon, int finished)
+{
+#ifdef EIDOS_LUA
+    extern void POKE_TOOL_SetupPartyParamEx(struct PokemonParam *, u16, u16, u64, u32, u64) BW_PORT_WEAK;
+    extern void POKE_TOOL_RecalcParam(struct PokemonParam *) BW_PORT_WEAK;
+    if (!mon || !POKE_TOOL_GetPartyValue || !POKE_TOOL_SetPartyValue ||
+        !POKE_TOOL_SetupPartyParamEx || !POKE_TOOL_RecalcParam || !bw_lua_event(LUA_ROAMER, NULL)) return 0;
+    /* Same fields as FIELD_ENCOUNT_InitRoamerPokemon. */
+#define READ(field) POKE_TOOL_GetPartyValue(mon, field, 0)
+    BwLuaRoamer v = {.h={sizeof v, LUA_ROAMER}, .species=READ(5), .finished=finished,
+        .personality=READ(0), .ivs=READ(0xAC), .nature=READ(0x70),
+        .hp=READ(0xA0), .status=READ(0x9D)};
+    bw_lua_event(LUA_ROAMER, &v.h);
+    if (finished || !v.roaming || v.nature >= 25 || v.ivs > 0x3fffffff || !v.hp) return 0;
+    u16 level = READ(0x9E);
+    u32 owner = READ(7);
+    /* PACKED_IVS reads Speed before SpAtk/SpDef but writes it last. */
+    u32 ivs = (v.ivs & 0x7fffu) | ((v.ivs >> 5) & 0x01ff8000u) | ((v.ivs & 0xf8000u) << 10);
+    POKE_TOOL_SetupPartyParamEx(mon, v.species, level, owner, ivs, v.personality);
+    POKE_TOOL_SetPartyValue(mon, 0x70, v.nature);
+    POKE_TOOL_RecalcParam(mon);
+    u32 maxHp = READ(0xA1);
+    POKE_TOOL_SetPartyValue(mon, 0xA0, v.hp > maxHp ? maxHp : v.hp);
+    POKE_TOOL_SetPartyValue(mon, 0x9D, v.status);
+#undef READ
+    return 1;
+#else
+    (void)mon; (void)finished;
+    return 0;
+#endif
+}
 
 BW_PORT_STATIC_ASSERT(setup_competitor, sizeof(void *) != 4 ||
                       offsetof(BwPortSetup, competitor) == 0x000u);
@@ -2197,6 +2232,9 @@ static void build_battle_end(const BwEventCall *call, BwEventPayload *out)
         out->battle_end.wild = (u8)(setup->competitor == 0u ? 1u : 0u);
         fill_setup_trainer_ids(out->battle_end.trainer_id, setup);
         out->battle_end.turns = setup->turnCount;
+        if (out->battle_end.wild && (setup->statusFlags & 8) && setup->party[1] &&
+            POKEPARTY_GetCount && POKEPARTY_GetMember && POKEPARTY_GetCount(setup->party[1]))
+            bw_field_roamer(POKEPARTY_GetMember(setup->party[1], 0), 1);
     }
 
     /*

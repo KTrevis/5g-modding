@@ -1,5 +1,4 @@
 {
-  "actor_sheets": {"135": "gym-guide.png"},
   "zone": 551,
   "music": 2137,
   "chunks": [917],
@@ -10,11 +9,11 @@
     {"at": [5, 22], "kind": "exit", "to": [545, 5], "width": 3}
   ],
   "props": [
+    {"model": 53447, "at": [6.5, 10.25], "bounds": [5, 10, 3, 1], "passable": true, "elevation": 1.0},
+    {"model": 53448, "at": [6.5, 8.25], "bounds": [5, 8, 3, 1], "passable": true, "elevation": 1.0},
     {"model": 32769, "at": [6.5, 22.5], "bounds": [5, 22, 3, 1], "passable": true},
     {"model": 53327, "at": [4.5, 19.5], "bounds": [4, 19, 1, 1]},
     {"model": 53327, "at": [8.5, 19.5], "bounds": [8, 19, 1, 1]},
-    {"model": 32797, "at": [3.5, 9.5], "bounds": [3, 9, 1, 1], "passable": true},
-    {"model": 32797, "at": [9.5, 9.5], "bounds": [9, 9, 1, 1], "passable": true},
     {"model": 32793, "at": [2.5, 2.65], "bounds": [2, 3, 1, 1], "passable": true, "elevation": 0.7},
     {"model": 32793, "at": [10.5, 2.65], "bounds": [10, 3, 1, 1], "passable": true, "elevation": 0.7},
     {"model": 32783, "at": [2.5, 12.5], "bounds": [2, 12, 1, 1]},
@@ -39,8 +38,8 @@
     "wall": "km231_048",
     "rug": [5, 4, 3, 2],
     "carpet": "km244_041",
-    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[4, 3, 1, 3], [8, 3, 1, 3], [3, 9, 1, 2], [9, 9, 1, 2]]},
-    "cutouts": [[1, 3, 1, 6], [11, 3, 1, 6], [2, 8, 3, 1], [8, 8, 3, 1]],
+    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[4, 3, 1, 3], [8, 3, 1, 3], [2, 8, 3, 1], [8, 8, 3, 1], [4, 9, 1, 2], [8, 9, 1, 2]]},
+    "cutouts": [[1, 3, 1, 6], [11, 3, 1, 6]],
     "tiled_carpet": true
   }
 }

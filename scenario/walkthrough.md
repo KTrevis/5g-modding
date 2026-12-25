@@ -1,5 +1,7 @@
 # Kanto Progression
 
+[Ascenseurs et ferry](transports.md)
+
 [Inventory of field and combat sprites](sprites/README.md) · [HGSS correspondence per placement](sprites/hgss.csv)
 
 Follow Red and Blue from the opening scene to Cerulean Cave. The middle badges and side trips can be completed in a different order. Each guide separates Gen I events from checks in Gen V. The [223 map guides](maps/README.md) link script IDs to English dialogue and its variants. See also [shared interactions](shared-interactions.md) and [dialogue choices](maps/choices.md).

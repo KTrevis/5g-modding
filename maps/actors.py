@@ -14,13 +14,15 @@ TRANSIENT = {
     429: ("guide", [(48, 249), (49, 249)]),
     433: ("dexRival", [(6, 11)]),
     470: ("bill", [(9, 8), (12, 8), (5, 6)]),
-    551: ("verm-marshal", [(6, 8), (9, 7)]),
     760: ("maitre-oak", [(7, 16)]),
 }
 
 # These pairs cannot be visible at the same time. Other conditional actors
 # reserve a slot even if an earlier playthrough collected an item.
 ALTERNATES = {
+    # The course changes the coach at each of the three starting positions.
+    **{f"trial-{mode}-{floor}-{slot}": f"trial-{slot}-{floor}-{slot}"
+       for floor in range(1, 9) for slot in range(1, 4) for mode in range(slot + 1, 5)},
     **{f"west-tree-{i}": f"lostelle-bike-{i + 2}" for i in range(2, 5)},
     # Island matrices stream mutually exclusive groups as the player travels.
     **{f"east5{g}{n}": f"east5N{n}" for g, count in [("V", 6), ("M", 4)] for n in range(1, count+1)},

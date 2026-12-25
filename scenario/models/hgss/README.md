@@ -102,6 +102,28 @@ from `a/1/0/6` loops over 81 frames on materials `yuka2`, `maruk`, `lambert3` an
 All four source files match the supplied archive. At build time Kenon hides
 the overhead cables and entrance lintel for Black's camera and adds a black backdrop.
 
+## Elevators
+
+The [four Kanto cabins](../../transports.md) share the HeartGold elevator scene.
+All eight elevator headers in HeartGold point to matrix 262, land 372 and
+area 44. The source files below come from the supplied Japanese archive.
+
+| Source | Copy | Use |
+| --- | --- | --- |
+| `a/0/6/5`, 372 | [Cabin](elevator/372.nsbmd) | Five columns and four rows, south exit at (3, 6) |
+| `a/0/4/4`, 44 and 27 | [Cabin textures](elevator/44.nsbtx), [surround](name-rater/27.nsbtx) | Floor, walls, glass and rail |
+| `a/1/4/8`, 208 | [Moving light](room/208.nsbmd) | Window and floor reflection, anchored to the map origin |
+| `a/1/0/6`, 224 and 225 | [Up](elevator/224.nsbta), [down](elevator/225.nsbta) | Two directions of the same texture animation |
+| `a/1/4/8`, 63 | [Door](room/63.nsbmd) | Animated leaves, Kenon ID 53311 |
+| `a/1/0/6`, 200 and 201 | [Open](elevator/200.nsbtp), [close](elevator/201.nsbtp) | Native door animation groups |
+
+The landing frame uses the `ele_ent` triangles of [land 303](silph/303.nsbmd)
+and [bank 39](silph/39.nsbtx). The Silph lobby already includes the frame.
+Kenon binds both directions to room 208. ID 53456 carries the ascent clip
+and variant 57345 carries the descent clip. Eidos runs the two clips in
+loops offscreen. The script brings the selected surface into view for the
+duration of the ride. Its initial phase can differ from HeartGold.
+
 ## Silph Co.
 
 [The lobby](../../../maps/plans/saffron-silph-1.json) uses [land 303](silph/303.nsbmd)
@@ -160,3 +182,21 @@ The League checkpoint uses field 42 (`kn_gate`, Kenon 49194) and its
 two-panel door 151 (`kn_door2`). Both files are unchanged copies from
 `a/0/4/0`. The door attaches at [0, 2, 65] in model units, just in front
 of the recessed entrance. Clips 100 and 101 from `a/1/0/6` animate both panels. The warp to zone 749 handles the transition.
+
+## Vermilion Gym
+
+HeartGold matrix 255 uses land member 313. The two electric fences sit at
+(6.5, 1, 10.25) and (6.5, 1, 8.25). The [gym plan](../../../maps/plans/vermilion-gym.json)
+retains those pivots and the three collision tiles of each row. The
+[switch script](../../../mods/kanto/vermilion.lua) hides a disconnected fence
+and restores it on a reset. The original archive supplies each 120-frame
+texture transform, pattern and joint animation from `a/1/0/6`.
+
+| Room member | Kenon ID | Animation members | Gate |
+| --- | --- | --- | --- |
+| [199](room/199.nsbmd) | 53447 | [192](vermilion/192.nsbta), [193](vermilion/193.nsbtp), [194](vermilion/194.nsbca) | South |
+| [200](room/200.nsbmd) | 53448 | [195](vermilion/195.nsbta), [196](vermilion/196.nsbtp), [197](vermilion/197.nsbca) | North |
+
+## Security doors
+
+The [sliding gate controller](../../../mods/kanto/sliding_gate.lua) moves the original room models from HeartGold archive `a/1/4/8`. At Silph Co., member 108 (`door_pc01`) provides the blue panels and 135 (`card_key01`) the reader. Cinnabar Gym uses 109 (`door_wi01`) for the yellow panel and 136 (`pc03`) for the quiz terminal. Each side corridor uses one front-facing shutter that slides north into the wall. Its reader is on the wall one tile east of the shutter. The plans leave the tiles passable so the saved lock state can control collisions. Victory Road uses the same controller with Black’s steel door 40985.

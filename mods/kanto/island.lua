@@ -1,6 +1,8 @@
 local tradeGift = require("trade_gift")
 local Patrol = require("mods.actors.patrol")
-local fx = require("scene_fx")
+local lighting = require("field_lighting")
+local kit = require("mods.cutscene-kit.cutscene")
+local scene = require("mods.scenario-kit.scene")
 local partnerReward = require("partner_reward")
 local Trainer = require("trainer")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -46,46 +48,44 @@ Q.map(726):onEnter(function()
     if state.islandFossil then state.islandReady = true end
 end)
 
-local function wait(frames)
-    for _ = 1, frames do
-        G.HoldDirections()
-        coroutine.yield()
-    end
-end
-
 local function openTank(scientist, fossil)
     local pos, facing = player:position(), scientist:Inspect()
-    scientist:Face(2)
-    local camera = pos and G.FocusCamera(3, 5, 24)
-    G.PlaySound(1372) -- PC login
-    wait(26)
-
-    -- The tank pivot is fractional. Move only the model, never its collision.
     local origin, z = 3.1, 5.05
-    local x = origin
-    for _, offset in ipairs({-0.04, 0.04, 0, -0.07, 0.07, -0.05, 0.05, 0}) do
-        if not G.MoveProp(x, z, origin + offset, z) then
-            G.MoveProp(x, z, origin, z)
-            break
+    local x, restored = origin, nil
+    local function reset()
+        if restored then restored:Despawn() restored = nil end
+        if G.Zone() == 732 and x ~= origin then G.MoveProp(x, z, origin, z) end
+    end
+    scene.onEnd(reset)
+    scientist:Face(2)
+    lighting.shot(3, 5, 24, function(camera, _, glow)
+        G.PlaySound(1372) -- PC login
+        kit.wait(26)
+        -- Move the tank around its fractional pivot without moving its collision.
+        local shake = {-0.04, 0.04, 0, -0.07, 0.07, -0.05, 0.05, 0}
+        kit.animate(48, function(t)
+            if t <= 24 and t%3 == 1 then
+                local target = origin + shake[(t+2)//3]
+                if G.MoveProp(x, z, target, z) then x = target end
+            end
+            -- Let the native tank flare, then follow the specimen out.
+            local pulse = math.min(1, t/24, (48-t)/18)
+            glow(0xbafff9, 6, 12+math.floor(pulse*12), math.floor(215*pulse), -22, -24)
+            if t == 30 then
+                restored = Patrol.SpawnNPC {id = "lab-specimen", zone = 732, sprite = fossil[5], x = 3, z = 6, dir = 1}
+            end
+        end)
+        if restored then
+            if camera then camera.pan(3, 7, 20) end
+            Q.walk(restored, {Patrol.Move.down(1)}, 60)
+            restored:Face(3)
         end
-        x = origin + offset
-        wait(3)
-    end
-    local restored
-    fx.play("restore", fossil[3], 166, 90, function()
-        restored = Patrol.SpawnNPC {id = "lab-specimen", zone = 732, sprite = fossil[5], x = 3, z = 6, dir = 1}
+        G.PlayCry(fossil[3])
+        kit.wait(42)
+        if camera and pos and camera.pan(pos.x, pos.z, 18) then kit.wait(20) end
     end)
-    if restored then
-        Q.walk(restored, {Patrol.Move.down(1)}, 60)
-        restored:Face(3)
-        wait(36)
-    end
-    if camera then
-        if G.FocusCamera(pos.x, pos.z, 18) then wait(20) end
-        G.FollowPlayer()
-    end
     if facing then scientist:Face(facing.dir) end
-    if restored then restored:Despawn() end
+    reset()
 end
 
 resident(732, "lab-restore", 73, 5, 6, function(scientist)

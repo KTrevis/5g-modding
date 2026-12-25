@@ -9,7 +9,11 @@ if ... ~= "scenario_kit.scene" and Mod.HasLibrary and Mod.HasLibrary("campaign-d
     S.inspector = inspector
 end
 local reason, pending = "load", true
-local listeners = {}
+local listeners, displays = {}, {}
+
+-- Field UI renews its state even when a conversation owns the controls.
+-- Callbacks only draw and must not yield or start a scene.
+function S.onDisplay(callback) displays[#displays + 1] = callback end
 
 function S.onReady(callback) listeners[#listeners + 1] = callback end
 function S.hasLibrary(id)
@@ -171,6 +175,9 @@ local function update()
     resume()
     if S.poll and G.FieldReady() then S.poll() end
     if S.idle and not scene and G.FieldReady() then S.idle(zone) end
+    if S.entered == zone then
+        for _, fn in ipairs(displays) do fn(zone) end
+    end
 end
 
 field.Register(function(e) return S.hidden and S.hidden(e) or false end,

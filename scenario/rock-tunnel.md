@@ -24,9 +24,10 @@ The mod resumes this course in three stages. See [the detour from Vermilion](det
 ### Power Plant in Eidos
 
 - The [field 511 script](../mods/kanto/plant.lua) uses the existing plan. The positions and the five rewards are specific to the mod. The real capsules give a Full Restore, a Thunder Stone, a Rare Candy, an Elixir and an Escape Rope. If the Bag refuses the object, the capsule stays on site.
-- Each disguised capsule shudders and spins toward the player. A spark reveals [Voltorb](../build-atlas/kanto-polish/voltorb/voltorb.mp4) or [Electrode](../build-atlas/kanto-polish/voltorb/electrode.mp4) using Black sprites 4197 and 4198 and the matching cry. The hop is a visual effect. The actor never enters the player's tile.
-- Capture, victory or escape removes that capsule. A draw, loss or rejected launch leaves it available. The two clips show escape from test encounters with a level 100 Crobat on a disposable save.
-- Zapdos waits in the northwest room. Only capture retires Zapdos. [Save tests](../mods/kanto/tests/plant.lua) cover both behaviors.
+- The real Poké Ball sprite stays on its tile until the field light changes. [Voltorb](../build-atlas/refonte/voltorb/voltorb.mp4) or [Electrode](../build-atlas/refonte/electrode/electrode.mp4) turns toward the player and cries. Black supplies sprites 110, 4197 and 4198 and the sound effects.
+- Capture, victory or escape removes that capsule. A draw, loss or rejected launch leaves it available.
+- [Zapdos](../build-atlas/refonte/zapdos/zapdos.mp4) waits in the northwest room. The room darkens, two discharges light it up, and the bird cries. Only capture retires Zapdos. [Save tests](../mods/kanto/tests/plant.lua) cover both behaviors and all four approach directions for the capsules.
+- The three recordings use disposable saves, a level 100 Zekrom with Rock Slide and a warp to each encounter.
 - The Eidos tests start inside with a test team. Both exits take you back to Route 10. The arrival by Surf remains to be checked when the capacity will be accessible.
 
 **Controls Gen V** — Check the thresholds 9/10 and 29/30, a bag full and the return after backup. Test the two senses of [gallery](../maps/plans/digletts-cave-tunnel.json), the scales of [1F](../maps/plans/rock-tunnel.json) and [subsoil](../maps/plans/rock-tunnel-b1f.json). At [Central](../maps/plans/power-plant.json), check the two exits and distinguish capture, K.O., escape and defeat before deciding when to hide the encounter.

@@ -2,7 +2,7 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 551, "", 0, 0, 0, 0
-local sounds = {}
+local sounds, tiles, props = {}, {}, {}
 local tick, interact, battle, rejectBadge, camera, blocked
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -16,7 +16,7 @@ function bag:Add(id)
     return true
 end
 local function spawn(spec)
-    if spec.id == "verm-guide" then assert(spec.sprite == 135) end
+    if spec.id == "verm-guide" then assert(spec.sprite == 82) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do
@@ -29,12 +29,6 @@ local function spawn(spec)
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn() actors[spec.id] = nil return true end
     function actor:Face(dir) self.dir = dir end
-    function actor:Play(plan)
-        if blocked then return false end
-        for _, step in ipairs(plan) do self.x, self.z = self.x + step[1], self.z + step[2] end
-        assert(self.x == 9 and self.z == 7)
-        return true
-    end
     return actor
 end
 local teams = {
@@ -55,11 +49,26 @@ Mod = {
             sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
         GetInventory = function() return bag end,
-        GetPlayer = function() return {name = "Ash"} end,
+        GetPlayer = function() return {name = "Ash", position = {x=6,z=15}} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
-        FocusCamera = function(x, z) assert(x == 6 and z == 8) camera = not blocked return camera end,
-        GetCameraTarget = function() return {remaining = 0} end,
+        SetTileBlocked = function(x, z, closed)
+            assert(x>=5 and x<=7 and (z==8 or z==10))
+            tiles[z*32+x]=closed
+            return true
+        end,
+        MoveProp = function(x, z, tx, tz)
+            assert(x==6.5 and tx==6.5)
+            if not props[z] then return false end
+            assert(not props[tz])
+            props[tz],props[z]=true,nil
+            return true
+        end,
+        FocusCamera = function(x, z)
+            assert(x==6 and (z==9 or z==15))
+            camera=not blocked
+            return camera
+        end,
         FollowPlayer = function() assert(camera) camera = false end,
         PartyCount = function() return 1 end,
         Flag = function(id) assert(id == 0x961 or id == 0x963) return 1 end,
@@ -110,7 +119,7 @@ local function finish()
     error("Scene stalled")
 end
 local function enter()
-    actors = {}
+    actors, props, tiles = {}, {[8.25]=true,[10.25]=true}, {}
     emit("route.change", {zone = zone})
     assert(entries[zone]() ~= false)
     finish()
@@ -134,10 +143,20 @@ local function step(x, z)
     finish()
 end
 
+local function fences(first,second)
+    for _,z in ipairs({10,8}) do
+        local powered = z==10 and first or z==8 and second
+        assert((props[z+.25] or false) == powered)
+        assert((props[z+32] or false) == not powered)
+        for x=5,7 do assert(tiles[z*32+x] == powered) end
+    end
+    assert(not camera)
+end
 enter()
+fences(true,true)
 talk("verm-guide")
 talk(0)
-assert(not starts["Lt. Surge"] and actors["verm-marshal"].z == 8)
+assert(not starts["Lt. Surge"])
 step(5, 17)
 step(2, 15)
 step(7, 11)
@@ -152,26 +171,39 @@ step(8,11)
 reload()
 talk("beatVermilionGentleman")
 assert(starts.Finn == 2 and starts.Kit == 1 and starts.Hugh == 1)
-for z = 12, 16, 2 do
-    for x = 2, 10, 2 do
-        if x ~= 6 or z ~= 14 then bin(x, z) end
-    end
+local function check(index)
+    bin((index-1)%5*2+2, (index-1)//5*2+12)
 end
+local function pair()
+    local a,b = state.vermilionFirst, state.vermilionSecond
+    assert(a >= 1 and a <= 15 and b >= 1 and b <= 15)
+    assert(math.abs((a-1)%5 - (b-1)%5) + math.abs((a-1)//5 - (b-1)//5) == 1)
+    return a,b
+end
+local a,b = pair()
+for i=1,15 do if i~=a then check(i) end end
 assert(not state.vermilionLocks)
-bin(6,14)
+check(a)
+fences(false,true)
 reload()
-assert(state.vermilionLocks == 1 and actors["verm-marshal"].z == 8)
-bin(6,12)
+fences(false,true)
+assert(state.vermilionLocks == 1)
+assert(state.vermilionFirst==a and state.vermilionSecond==b)
+check(a)
+fences(true,true)
 assert(state.vermilionLocks == 0)
-bin(8,14)
+a,b=pair()
+check(b)
 assert(state.vermilionLocks == 0)
-bin(6,14)
-bin(8,14)
-assert(state.vermilionLocks == 2 and not camera and actors["verm-marshal"].x == 9)
+check(a)
+check(b)
+fences(false,false)
+assert(state.vermilionLocks == 2)
 reload()
+fences(false,false)
 bin(2,12)
 assert(table.concat(sounds, ",") == "1365,1370,1365,1369")
-assert(state.vermilionLocks == 2 and actors["verm-marshal"].x == 9)
+assert(state.vermilionLocks == 2)
 outcome = 1
 talk(0)
 assert(not state.beatSurge and whiteouts == 2 and badge == 0)
@@ -189,11 +221,13 @@ reload()
 talk(0)
 assert(starts["Lt. Surge"] == 2 and awards == 1 and state.gotTM24 and bag[351] == 1)
 
--- A failed camera request or interrupted marshal movement must not trap the player.
+-- A failed camera request must not trap the player.
 emit("game.new")
 enter()
 blocked = true
-bin(6,14)
-bin(8,14)
-assert(state.vermilionLocks == 2 and not camera and not actors["verm-marshal"])
+a,b=pair()
+check(a)
+check(b)
+fences(false,false)
+assert(state.vermilionLocks == 2)
 print("Vermilion Gym locks, trainers and rewards OK")

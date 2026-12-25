@@ -42,6 +42,7 @@ function npc:battle(row)
     local e = {trainer_id=row, index=1}
     hook(e)
     assert(e.species == registry[row][2][1] and e.ability == 19)
+    assert(e.item == (row == 1 and 234 or 0))
     local unrelated = {trainer_id=row+1, index=0}
     hook(unrelated)
     assert(not unrelated.species)
@@ -63,7 +64,7 @@ local rematch, losses = false, 0
 Trainer.place {
     id="lin", zone=61, x=9, z=5, dir=2, sight=3, sprite=11,
     name="Lin", class=3, before="Ready?", after="Well played!", ai=0, moneyRate=6,
-    party={{21,14,51,64},{10,7,19,33}}, double=true,
+    party={{21,14,51,64},{10,7,19,33,item=234}}, double=true,
     rematch=function() return rematch end, rematchParty={{21,20,51,64},{13,20,19,33}},
     onDefeat=function() losses = losses + 1 end,
     rewardFlag="linPaid", reward=function() reward = reward + 1 return true end,
