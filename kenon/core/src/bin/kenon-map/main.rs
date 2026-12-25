@@ -416,6 +416,10 @@ impl Building {
 struct Partitions {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pillars: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    tall: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    railings: bool,
     side: String,
     trim: String,
     cap: String,
@@ -498,6 +502,8 @@ struct Room {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     silph_lobby: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    hgss_elevator: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     name_rater: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     celadon_gym: bool,
@@ -532,6 +538,8 @@ struct Room {
     pipes: Vec<[usize; 3]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pools: Vec<[usize; 4]>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    sea_backdrop: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pool_ladders: Vec<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -558,6 +566,7 @@ enum PanelKind {
     Up,
     Stop,
     Floor(u8),
+    WallFloor(u8),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -572,8 +581,8 @@ impl Room {
         let covers = |[a, b, w, h]: [usize; 4]| {
             x >= a && z >= b && x - a < w && z - b < h
         };
-        if self.partitions.as_ref().is_some_and(|p| !p.pillars && p.bounds.iter().copied().any(covers)) {
-            return Some(1.03125);
+        if let Some(p) = self.partitions.as_ref().filter(|p| !p.pillars && !p.railings && p.bounds.iter().copied().any(covers)) {
+            return Some(if p.tall { 2.03125 } else { 1.03125 });
         }
         props.iter().filter(|p| covers(p.bounds)).find_map(|p| {
             let height = match p.model {
@@ -606,13 +615,16 @@ impl Plan {
         let y = p.elevation + self.tile_height(x, z) as f32;
         let original = [p.at[0], y, p.draw_z()];
         let Some(room) = &self.room else { return original };
+        // The Rocket basements have a second rear edge after a void.
+        if p.model == 53311 && p.rotation == 0. {
+            let wall = if self.silph_lobby() { 2.5 } else { z as f32 - mesh::WALL_INSET };
+            return [p.at[0], y, wall + 0.125];
+        }
         if self.hgss_interior() || p.rotation != 0. || room.back_row(x) != Some(z) {
             return original;
         }
         let wall = z as f32 - mesh::WALL_INSET;
         match p.model {
-            // The lift's sliding panels are 6/16 ahead of its pivot. Bury
-            // the shaft behind the wall, leaving its frame and buttons visible.
             33709 => [p.at[0] - 0.5, y, wall - 0.25],
             // Black supplies the right-hand hinge as the origin of each leaf.
             39847 => [x as f32 + 1.0625, y, wall + 0.03125],
@@ -665,6 +677,8 @@ impl Plan {
             .chain(&self.north_approach)
             .flatten()
             .filter_map(Cell::texture)
+            .chain((!self.hgss_interior() && self.props.iter().any(|p| p.model == 53311))
+                .then_some(btx::LIFT_FRAME))
             .chain(self.rows.iter().flatten().any(|c| c.texture() == Some(btx::CAVE_SAND))
                 .then_some(self.sand_material()))
             .chain(
@@ -826,7 +840,7 @@ impl Plan {
                     .chain((!r.graves.is_empty()).then_some(btx::GRAVES))
                     .chain((!r.pipes.is_empty()).then_some(btx::PIPE))
                     .chain(r.panels.iter().map(|panel| {
-                        if matches!(panel.kind, PanelKind::Floor(_)) {
+                        if matches!(panel.kind, PanelKind::Floor(_) | PanelKind::WallFloor(_)) {
                             btx::LIFT
                         } else {
                             btx::PANELS
@@ -892,6 +906,7 @@ impl Plan {
             || h > height
             || x > stride - w
             || z > height - h
+            || (r.sea_backdrop && (self.chunks.len() != 1 || z + h > 10))
             || (r.tiled_carpet && r.full_carpet)
             || invalid_rug
         {
@@ -928,6 +943,11 @@ impl Plan {
             }
             self.rows[5][7] = Cell::Auto(StairsNorth);
         }
+        if r.hgss_elevator && (r.bounds != [1, 3, 5, 4] || self.chunks.len() != 1
+            || self.warps.len() != 1 || self.warps[0].at != [3, 6] || !self.warps[0].dynamic_exit)
+        {
+            return Err("HeartGold elevator needs land 372 and a shared south exit".into());
+        }
         if r.name_rater && (self.zone != 499 || r.bounds != [1, 3, 9, 6]
             || self.chunks.len() != 1 || !self.north_flights.is_empty())
         {
@@ -947,6 +967,9 @@ impl Plan {
             self.rows[16][15] = Cell::Auto(StairsNorth);
         }
         if let Some(walls) = &r.partitions {
+            if walls.railings && (walls.tall || walls.pillars || walls.bounds.iter().any(|b| b[2] != 1)) {
+                return Err("Railings require single-column runs without pillars".into());
+            }
             for &[a, b, width, depth] in &walls.bounds {
                 if width == 0
                     || depth == 0
@@ -1136,7 +1159,8 @@ impl Plan {
             if a >= stride
                 || b >= height
                 || self.rows[b][a].terrain() != Grass
-                || matches!(panel.kind, PanelKind::Floor(11..))
+                || matches!(panel.kind, PanelKind::Floor(11..) | PanelKind::WallFloor(11..))
+                || (matches!(panel.kind, PanelKind::WallFloor(_)) && r.back_row(a) != Some(b))
                 || !positions.insert(panel.at)
             {
                 return Err(format!("Invalid or overlapping tile at ({a}, {b})").into());
@@ -1232,6 +1256,10 @@ impl Plan {
         self.room.as_ref().is_some_and(|room| room.saffron_gym)
     }
 
+    fn hgss_elevator(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.hgss_elevator)
+    }
+
     fn silph_lobby(&self) -> bool {
         self.room.as_ref().is_some_and(|room| room.silph_lobby)
     }
@@ -1249,7 +1277,7 @@ impl Plan {
     }
 
     fn hgss_interior(&self) -> bool {
-        self.pewter_gym() || self.saffron_gym() || self.silph_lobby() || self.name_rater()
+        self.hgss_elevator() || self.pewter_gym() || self.saffron_gym() || self.silph_lobby() || self.name_rater()
             || self.celadon_gym() || self.league_land().is_some()
     }
 
@@ -1632,16 +1660,19 @@ impl Plan {
         for w in &self.warps {
             let [x, z] = w.at;
             if x < stride && z < height {
-                // Two wings of the same storey can have independent staircases.
+                // An isolated wing may only be reachable by elevator.
+                let lift = w.kind == events::Kind::Door && self.props.iter().any(|p| {
+                    p.model == 53311 && p.bounds == [x, z, 1, 1]
+                });
                 if self.room.is_some()
                     && w.to[0] != self.zone
-                    && matches!(
+                    && (lift || matches!(
                         w.kind,
                         events::Kind::Up
                             | events::Kind::Down
                             | events::Kind::StairsNorth
                             | events::Kind::StairsSouth
-                    )
+                    ))
                 {
                     let (dx, dz) = w.kind.approach();
                     let a = x.wrapping_add_signed(dx);
@@ -2890,6 +2921,36 @@ mod tests {
     }
 
     #[test]
+    fn ferry_sea_stays_outside_the_playable_room() {
+        let source = include_str!("../../../../../maps/plans/sevii-ferry.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        assert!(plan.room.as_ref().unwrap().sea_backdrop);
+        let mut bad: Plan = serde_json::from_str(source).unwrap();
+        bad.room.as_mut().unwrap().bounds[3] += 1;
+        assert!(bad.expand_room().is_err());
+        plan.expand_room().unwrap();
+        assert_eq!(plan.rows[25][29].terrain(), Blocked);
+    }
+
+    #[test]
+    fn vermilion_fences_fill_the_only_passage_to_surge() {
+        let source = include_str!("../../../../../maps/plans/vermilion-gym.json");
+        let mut plan: Plan = serde_json::from_str(source).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        for (code, z) in [(53447, 10), (53448, 8)] {
+            let fence = plan.props.iter().find(|p| p.model == code).unwrap();
+            assert_eq!(plan.prop_position(fence), [6.5, 1., z as f32 + 0.25]);
+            for x in 0..32 {
+                if z == 8 || (4..=8).contains(&x) {
+                    assert_eq!(!blocked[z * 32 + x], (5..=7).contains(&x));
+                }
+            }
+        }
+        assert!(blocked[9 * 32 + 4] && blocked[9 * 32 + 8]);
+    }
+
+    #[test]
     fn cerulean_pool_leaves_a_walkable_loop() {
         let source = include_str!("../../../../../maps/plans/cerulean-gym.json");
         let mut plan: Plan = serde_json::from_str(source).unwrap();
@@ -3057,7 +3118,7 @@ mod tests {
                 PanelKind::Down => (0, 1),
                 PanelKind::Left => (-1, 0),
                 PanelKind::Right => (1, 0),
-                PanelKind::Stop | PanelKind::Floor(_) => continue,
+                PanelKind::Stop | PanelKind::Floor(_) | PanelKind::WallFloor(_) => continue,
             };
             let [mut x, mut z] = panel.at;
             loop {
@@ -3181,6 +3242,65 @@ mod tests {
         );
         plan.rows[29][8] = Cell::Auto(Grass);
         assert!(plan.validate().is_err());
+    }
+
+    #[test]
+    fn tower_numbers_match_the_landings_and_leave_both_gates_scriptable() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let plans = read_plans(&root).unwrap();
+        let arena = &plans[&957];
+        let room = arena.room.as_ref().unwrap();
+        assert!(matches!(room.panels.as_slice(),
+            [Panel { at: [9, 6], kind: PanelKind::WallFloor(2) }]));
+        assert!(room.partitions.as_ref().unwrap().railings);
+        assert!(arena.props.iter().all(|p| !matches!(p.model, 32943 | 40970)));
+        let blocked = arena.validate().unwrap();
+        for x in [5, 13] {
+            for z in 6..16 {
+                assert_eq!(blocked[z * arena.width() + x], z != 11);
+            }
+        }
+        for x in 4..=15 {
+            assert!(!blocked[11 * arena.width() + x]);
+        }
+        for zone in 958..=964 {
+            let plan = &plans[&zone];
+            let room = plan.room.as_ref().unwrap();
+            let blocked = plan.validate().unwrap();
+            assert!(matches!(room.panels.as_slice(),
+                [Panel { at: [9, 9], kind: PanelKind::WallFloor(n) }] if *n as usize == zone - 955));
+            assert!(plan.props.iter().all(|p| p.model != 32943));
+            for z in [9, 13] {
+                assert!(!blocked[z * plan.width() + 9]);
+                let pivot = if z == 9 { 9.1875 } else { 13.25 };
+                for (x, rotation) in [(9.0, 90.), (10.0, 270.)] {
+                    assert!(plan.props.iter().any(|p| p.model == 40970 && p.passable
+                        && p.static_pose && p.rotation == rotation && p.at == [x, pivot]));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn silph_readers_are_on_solid_walls_with_a_clear_approach() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        let plans = read_plans(&root).unwrap();
+        let mut count = 0;
+        for zone in 482..=491 {
+            let plan = &plans[&zone];
+            let blocked = plan.validate().unwrap();
+            let walls = plan.room.as_ref().unwrap().partitions.as_ref().unwrap();
+            assert!(walls.tall);
+            for reader in plan.props.iter().filter(|prop| prop.model == 53383) {
+                let [x, z, _, _] = reader.bounds;
+                assert!(blocked[z * plan.width() + x]);
+                assert!(!blocked[(z + 1) * plan.width() + x], "{zone}: {x},{z}");
+                assert_eq!(reader.at, [x as f32 + 0.5, z as f32 + 0.4375]);
+                assert_eq!(reader.elevation, 1.1875);
+                count += 1;
+            }
+        }
+        assert_eq!(count, 20);
     }
 
     #[test]

@@ -16,7 +16,7 @@ The original planes use the floors, walls, edges, rocks and ladders of the Black
 - The return passages allow to cross a barrier from its downstream by speaking to it. They do not validate any slab. The return to Route 23 ends in (16.23) to the south and (10.9) to the north.
 - Strength requires the Rainbow Badge and a non-egg member with capacity 70. Each groove imposes a thrust towards the south. The final position of the actor is checked before validating the thrust.
 - The four victoryPlate1 fields to victoryPlace4 and victoryDrop remain during the visit, including reloading. Any output from group 751–753 erases them. Unlike VictoryRoad2FResetBoulderEventScript, the first climb also retains the 1F slab.
-- Reach Moltres (23, 5) by going around the northeast edge. After confirmation the camera centers on Moltres. Embers rise, two banks of flame part at its cry and the battle begins. Only capturing the level 50 bird sets `beatMoltres`. The exit remains independent of this fight.
+- In this campaign, [Moltres](../build-atlas/refonte/light-fire/fire.mp4) waits at (15, 11) on Mt. Ember in zone 874. The camera centers on the native sprite. Amber light brightens at the cry and clears before combat. Catching the level 50 bird sets `beatMoltres`. A knockout sets `moltresDefeated`. The test recording uses a level 100 Zekrom, the MAX setting and no audio.
 
 ## Traineres and objects
 

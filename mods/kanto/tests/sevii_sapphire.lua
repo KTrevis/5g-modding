@@ -57,7 +57,8 @@ local function walk(actor,steps)
     end
     return true
 end
-Mod={Game={GetPlayerFacing=function() return facing end, HoldDirections=function(d) if d then facing=d end end,
+Mod={Game={SeenSpeciesName=function(id) if id==52 then return "Meowth" end end,
+    ItemName=function(id) return "item "..id end, GetPlayerFacing=function() return facing end, HoldDirections=function(d) if d then facing=d end end,
     FocusCamera=function() end, FollowPlayer=function() end, PlayCry=function(id) cry=id end,
     GetParty=function() return party end}}
 package.loaded["mods.scenario-kit.quest"]={data=s,map=map,say=function(text) last=text end,
@@ -72,7 +73,7 @@ package.loaded["mods.world-kit.world"]={block=function(x,z,b) blocks[x..","..z]=
 package.loaded.actors={place=place,onEnter=function(zone,fn) map(zone):onEnter(fn) end,
     leave=function(actor,steps) walk(actor,steps) actor:Despawn() end}
 package.loaded.field_moves={cut=function() return cut end}
-package.loaded.scene_fx={run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
+package.loaded["mods.visual-effects.field"]={run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
 package.loaded.scene_retry=function() return function() end end
 package.loaded.rival_music=function() return function() end end
 package.loaded.trainer={place=place,fight=function(_,_,_,team) lastFight=team return won end}
@@ -178,20 +179,27 @@ talk("selphyHome")
 assert(s.selphySteps==250)
 for _=1,250 do step(814,90,16) end
 talk("selphyHome")
-assert(s.selphyRequest==2 and s.selphySteps==250)
+assert(s.selphySpecies==52 and s.selphyName=="Meowth" and s.selphySteps==250)
+local prize = s.selphyReward
+assert(({[11]=true,[89]=true,[88]=true,[90]=true,[91]=true,[92]=true,[50]=true})[prize])
 party[1]={species=52,isEgg=1}
 talk("selphyHome")
-assert(not bag[11])
+assert(not bag[prize])
 party[1].isEgg,full=0,true
 at(4,4)
 talk("selphyHome")
-assert(s.selphyGift and not bag[11] and cry==52)
+assert(s.selphyGift and not bag[prize] and s.selphyReward==prize and cry==52)
 full=false
 for i,p in ipairs({{4,6},{4,4},{3,5},{5,5}}) do
     at(table.unpack(p))
-    s.selphySteps=100
+    if i>1 then
+        s.selphyRequest=2 -- an existing save with an unfinished request
+        s.selphySteps=100
+    end
     talk("selphyHome")
-    assert(bag[11]==i and not s.selphyGift and not s.selphySteps)
+    assert(not s.selphyGift and not s.selphySteps and not s.selphyReward)
+    if i==1 then assert(bag[prize]==1)
+    else assert(bag[11]==i-1+(prize==11 and 1 or 0)) end
     assert(live.selphyButler.x==10 and live.selphyButler.z==8)
 end
 print("Sevii Sapphire, warehouse, Memorial Pillar and Selphy OK")

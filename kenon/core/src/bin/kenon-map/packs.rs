@@ -59,6 +59,19 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
             }
         }
     }
+    if group.iter().any(|p| p.hgss_elevator()) {
+        let bank = set(include_bytes!("../../../../../scenario/models/hgss/elevator/44.nsbtx"))?;
+        for (i,t) in bank.textures.iter().enumerate().filter(|(_,t)| t.name.starts_with("elev_")) {
+            pack.texture(&bank, i, &t.name)?;
+            let j = bank.palette_index(i).ok_or("Missing elevator palette")?;
+            pack.palette(&bank, j, &bank.palettes[j].name)?;
+        }
+        let surround = set(include_bytes!("../../../../../scenario/models/hgss/name-rater/27.nsbtx"))?;
+        let i = surround.textures.iter().position(|t| t.name == "bike_02_2").ok_or("Missing surround")?;
+        let j = surround.palettes.iter().position(|t| t.name == "bike_02_2").ok_or("Missing surround palette")?;
+        pack.texture(&surround, i, "bike_02_2")?;
+        pack.palette(&surround, j, "bike_02_2_pl")?;
+    }
     if group.iter().any(|p| p.name_rater()) {
         // Only the black surround uses bank 27. The floor shares bike_02's
         // palette in bank 42. The rest of both banks belongs to other rooms.
@@ -259,6 +272,12 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
             )).as_slice()
         };
     }
+    if code == 53311 {
+        return Some((2, [
+            include_bytes!("../../../../../scenario/models/hgss/elevator/200.nsbtp"),
+            include_bytes!("../../../../../scenario/models/hgss/elevator/201.nsbtp"),
+        ]));
+    }
     match code.checked_sub(0xc000)? {
         // Single leaf with the origin on its right hinge.
         24 | 94 | 133 | 221 | 225 | 259 | 260 | 286 | 288 | 301 | 306 | 307 | 310 | 311 | 1288 =>
@@ -277,6 +296,8 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
 
 // Generated furniture. Borrow only the single-shape container of poster02.
 pub const POKEDEX_MODEL: u16 = 0xe000;
+// Room 208 with the reverse motion. Leave the unrelated room 209 available.
+const LIFT_DOWN: u16 = 0xe001;
 
 // HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
@@ -293,13 +314,16 @@ pub fn hgss(code: u16) -> Option<&'static [u8]> {
     if code == POKEDEX_MODEL {
         return hgss(0xd000 + 139);
     }
+    if code == LIFT_DOWN {
+        return hgss(0xd000 + 208);
+    }
     if code >= 0xd000 {
         return catalog!("room", 0xd000,
             1, 3, 5, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 30,
             39, 40, 45, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67,
             68, 69, 70, 71, 74, 75, 78, 79, 80, 85, 86, 88, 89, 90, 91, 92,
-            93, 94, 95, 99, 101, 102, 103, 104, 107, 129, 130, 134, 136, 137, 139, 143, 150, 159,
-            160, 177, 202, 204, 211, 212, 218,
+            93, 94, 95, 99, 101, 102, 103, 104, 107, 108, 109, 129, 130, 134, 135, 136, 137, 139, 143, 150, 159,
+            160, 177, 199, 200, 202, 204, 208, 211, 212, 218,
         );
     }
     // Field numbers + 1000 identify scaled variants.
@@ -417,17 +441,33 @@ impl Buildings {
             }
         }
         // Black stores looping clips relative to the animation header.
-        let clip: Option<&[u8]> = match code {
-            53398 => Some(include_bytes!("../../../../../scenario/models/hgss/name-rater/88.nsbta")),
-            53425 => Some(include_bytes!("../../../../../scenario/models/hgss/silph/181.nsbca")),
-            53450 => Some(include_bytes!("../../../../../scenario/models/hgss/celadon/199.nsbta")),
-            53452 => Some(include_bytes!("../../../../../scenario/models/hgss/saffron/206.nsbta")),
-            _ => None,
+        let clips: &[&[u8]] = match code {
+            53447 => &[
+                include_bytes!("../../../../../scenario/models/hgss/vermilion/192.nsbta"),
+                include_bytes!("../../../../../scenario/models/hgss/vermilion/193.nsbtp"),
+                include_bytes!("../../../../../scenario/models/hgss/vermilion/194.nsbca"),
+            ],
+            53448 => &[
+                include_bytes!("../../../../../scenario/models/hgss/vermilion/195.nsbta"),
+                include_bytes!("../../../../../scenario/models/hgss/vermilion/196.nsbtp"),
+                include_bytes!("../../../../../scenario/models/hgss/vermilion/197.nsbca"),
+            ],
+            53456 => &[include_bytes!("../../../../../scenario/models/hgss/elevator/224.nsbta")],
+            LIFT_DOWN => &[include_bytes!("../../../../../scenario/models/hgss/elevator/225.nsbta")],
+            53398 => &[include_bytes!("../../../../../scenario/models/hgss/name-rater/88.nsbta")],
+            53425 => &[include_bytes!("../../../../../scenario/models/hgss/silph/181.nsbca")],
+            53450 => &[include_bytes!("../../../../../scenario/models/hgss/celadon/199.nsbta")],
+            53452 => &[include_bytes!("../../../../../scenario/models/hgss/saffron/206.nsbta")],
+            _ => &[],
         };
-        if let Some(clip) = clip {
-            def[16..20].copy_from_slice(&[1, 0, 1, 1]);
-            def[20..24].copy_from_slice(&20u32.to_le_bytes());
-            def.extend(clip);
+        if !clips.is_empty() {
+            def[16..20].copy_from_slice(&[1, 0, clips.len() as u8, 1]);
+            for (slot, clip) in clips.iter().enumerate() {
+                let relative = (def.len() - 16) as u32;
+                let start = 20 + slot * 4;
+                def[start..start + 4].copy_from_slice(&relative.to_le_bytes());
+                def.extend_from_slice(clip);
+            }
         }
         if code == POKEDEX_MODEL {
             file = nsbmd::replace_map_lists(&file, &[mesh::pokedex_list()])
@@ -714,14 +754,21 @@ pub fn prepare(
                 // Museum exhibits, gyms and mansion statues.
                 444..=446 | 476..=477 | 735..=738 => 130,
                 // Silph, Cerulean and the original Link Room bank.
-                756..=759 | 464..=465 | 481..=491 | 494 | 723..=724 | 797..=803
+                756..=759 | 464..=465 | 481..=491 | 723..=724 | 797..=803
                 | 830 | 834 | 839 | 847 | 854 | 859 | 865 => 138,
                 _ => 94,
             }
         } else {
             let area = *free.get(next).ok_or("No free seasonal sector")?;
             next = (next + 1) % free.len();
-            area
+            // Bank 138 corrupts Articuno and the port sprites. Reuse
+            // Seafoam B3F and Two Island respectively. Advance the rotation
+            // above to preserve unrelated matrix IDs.
+            match (area, group[0].zone) {
+                (138, 746) => 130,
+                (138, 819..=827) => 94,
+                _ => area,
+            }
         };
         if !free.contains(&area) {
             return Err(format!("Seasonal sector {area} is occupied").into());
@@ -761,6 +808,9 @@ pub fn prepare(
                 473 => &[40989, 42528, 42530, 42532, 43932, 46877],
                 496 => &[4, 5, 43038],
                 545 => &[4, 42017, 42028],
+                // Keep both old Black lift models in bank 94. Removing their
+                // slots would renumber furniture throughout the islands.
+                583 => &[32804, 33709],
                 575 => &[41119, 41636, 42028, 43038, 43039, 43421],
                 620 => &[4, 5, 42017, 42028, 43038],
                 748 => &[4],
@@ -778,6 +828,9 @@ pub fn prepare(
             49454 | 49455 => 3,
             49194 => 4,
             POKEDEX_MODEL => 5,
+            53311 if area == 94 => 6,
+            53456 | LIFT_DOWN => 6,
+            53447 | 53448 => 7,
             _ => 1,
         });
         let member = (area - 2) / 4;
@@ -1063,6 +1116,28 @@ impl Resources {
 mod tests {
     use super::*;
     #[test]
+    fn vermilion_fences_loop_surface_pattern_and_joint_clips() -> Result<()> {
+        let mut buildings = Buildings::default();
+        for code in [53447, 53448] {
+            buildings.add_hgss(code, hgss(code).unwrap())?;
+            let def = &buildings.entries.last().unwrap().0;
+            let header = &def[16..];
+            assert_eq!(&header[..4], &[1, 0, 3, 1]);
+            for (slot, kind) in [b"BTA0", b"BTP0", b"BCA0"].iter().enumerate() {
+                let start = offset(header, slot)?;
+                assert_eq!(&header[start..start + 4], *kind);
+            }
+            assert_eq!(offset(header, 3)?, u32::MAX as usize);
+            let surface = nsbmd::SrtAnim::parse(&header[offset(header, 0)?..], 0).unwrap();
+            assert_eq!(surface.frames, 120);
+            assert_eq!(surface.names(), ["lambert19"]);
+            let [frames, palettes] = pattern_names(def)?;
+            assert_eq!((frames.len(), palettes.len()), (9, 9));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn celadon_greenhouse_animates_all_three_materials() -> Result<()> {
         let mut buildings = Buildings::default();
         let code = 0xd000 + 202;
@@ -1098,7 +1173,7 @@ mod tests {
     fn room_models_bind_palettes_and_leave_link_room_slots_free() -> Result<()> {
         for area in [94, 138] {
             let mut buildings = Buildings::for_area(area);
-            for code in (0xd000..0xd100).chain([POKEDEX_MODEL]) {
+            for code in (0xd000..0xd100).chain([POKEDEX_MODEL, LIFT_DOWN]) {
                 if let Some(data) = hgss(code) {
                     let id = buildings.add_hgss(code, data)?;
                     assert!(!buildings.link_room_slots.iter().any(|entry| entry.2 == id));

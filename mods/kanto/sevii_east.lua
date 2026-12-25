@@ -192,7 +192,6 @@ for _,zone in ipairs({823,824}) do
     resident(zone,"sailor-"..zone,75,18,10,2,function()
         if (s.seviiNetwork or 0)<3 then return Q.say("Celio issues Rainbow Passes at the Net Center on One Island.") end
         if Q.ask("Ready to board? You can choose your destination on the ferry.")~=1 then return end
-        Q.say("The numbered gates run from One Island to Seven Island. The gate at the far right goes to Vermilion.")
         if not board() then Q.say("The gangway is busy. Please try again.") end
     end)
 end

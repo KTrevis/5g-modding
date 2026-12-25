@@ -143,24 +143,24 @@ resident(545, "verm-sailor", 75, 140, 280, 2, function()
     Q.say(state.shipLeft and "The S.S. Anne has left port. The ferry uses the east pier."
         or "The S.S. Anne is a luxury liner. We visit Vermilion once a year!")
 end)
--- Board at the One Island gate. The pass controls the available destinations.
+-- The purser checks destinations on board.
 local board = require("mods.world-kit.world").warp {zone=828, x=5, z=4, dir=0, retry=require("scene_retry")(16)}
 resident(545, "verm-ferry", 67, 139, 273, 1, function()
     if not state.shipLeft then return Q.say("Welcome to the S.S. Anne! Have your ticket ready at the pier.") end
     if not state.seviiTrip then return Q.say("You'll need a Tri-Pass. Meet Bill on Cinnabar Island after beating Blaine.") end
     if not keys.migrate() or not keys.hasPass() then return Q.say("Please bring your Tri-Pass or Rainbow Pass.") end
     if state.mysticTicket and not state.shownMystic and Q.player:hasItem(items.mysticTicket) then
-        Q.say("A MysticTicket! We can take you to Navel Rock. Use the gate after Seven Island.")
+        Q.say("A MysticTicket! We can take you to Navel Rock.")
         state.shownMystic = true
     end
     if state.auroraTicket and not state.shownAurora and Q.player:hasItem(items.auroraTicket) then
-        Q.say("An AuroraTicket! Use the gate just before the return crossing to reach Birth Island.")
+        Q.say("An AuroraTicket! We'll take you to Birth Island.")
         state.shownAurora = true
     end
     if Q.ask("The Sevii ferry is boarding. Show your pass and come aboard?") ~= 1 then
         return Q.say("We'll be at the east pier when you're ready.")
     end
-    Q.say("The gate ahead goes to One Island. Use the far right gate to return to Vermilion.")
+    Q.say("The purser will announce the stops, starting with Cinnabar and One Island.")
     if not board() then Q.say("The gangway is blocked. Let's try again in a moment.") end
 end)
 actors.place {zone=545, id="verm-aide", sprite=69, x=148, z=279, dir=2,

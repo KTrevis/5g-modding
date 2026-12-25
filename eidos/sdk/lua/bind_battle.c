@@ -151,6 +151,7 @@ int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
         r.args[1] = checked(L, 2, 8, 0);
         break;
     case LUA_DEFINE_TRAINER: {
+        _Static_assert(sizeof(BwLuaTrainer) <= LUA_TEXT_CAP, "trainer exceeds service buffer");
         BwLuaTrainer t = {0};
         size_t n;
         const char *name = luaL_checklstring(L, 1, &n);
@@ -174,7 +175,27 @@ int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
                 if (k < 3 || !lua_isnil(L, -1)) t.party[i][k] = (u16)checked(L, -1, 16, 0);
                 lua_pop(L, 1);
             }
-            lua_pop(L, 1);
+            lua_getfield(L, -1, "training");
+            if (!lua_isnil(L, -1)) {
+                luaL_checktype(L, -1, LUA_TTABLE);
+                t.training[i].enabled = 1;
+                for (int j = 0; j < 2; j++) {
+                    lua_getfield(L, -1, j ? "evs" : "ivs");
+                    luaL_checktype(L, -1, LUA_TTABLE);
+                    luaL_argcheck(L, lua_rawlen(L, -1) == 6, 3, "expected six stats");
+                    u8 *stats = j ? t.training[i].evs : t.training[i].ivs;
+                    for (int k = 0; k < 6; k++) {
+                        lua_rawgeti(L, -1, k + 1);
+                        stats[k] = (u8)checked(L, -1, j ? 8 : 5, 0);
+                        lua_pop(L, 1);
+                    }
+                    lua_pop(L, 1);
+                }
+                t.training[i].nature = profile_number(L, -1, "nature", 0, 24);
+                t.training[i].friendship = profile_number(L, -1, "friendship", 0, 255);
+                t.training[i].shiny = profile_bool(L, -1, "shiny");
+            }
+            lua_pop(L, 2);
         }
         const char *defeat = luaL_checklstring(L, 4, &n);
         luaL_argcheck(L, n && n < sizeof t.defeat && !memchr(defeat, 0, n), 4, "invalid defeat line");

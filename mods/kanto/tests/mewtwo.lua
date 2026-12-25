@@ -3,8 +3,8 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local caught = 0
 local hooks, saved, zone, actor, enterBasement = {}, ""
 local interact, tick, asking, battling, answer, outcome
-local starts, cries, frames, focused, overlay = 0, 0, 0, false, ""
-local introCalls = 144 + 1 -- The final call clears the overlay.
+local starts, cries, frames, focused, ramp = 0, 0, 0, false, ""
+local introCalls = 72 + 1 -- The final call clears the ramp.
 local function yes() return true end
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -39,12 +39,12 @@ Mod = {
         FollowPlayer = function() focused = false end,
         PlaySound = yes,
         PlayCry = function(id)
-            assert(id == 150 and focused and frames == starts*introCalls + 93)
+            assert(id == 150 and focused and frames == starts*introCalls + 46)
             cries = cries + 1
         end,
-        FieldOverlay = function(data)
-            assert(#data <= 512*12 and #data%12 == 0)
-            overlay = data
+        SetRadialLight = function(inner, outer, tint, data)
+            assert((outer == 0 and data == "") or (inner < outer and #data == 257))
+            ramp = data
             frames = frames + 1
         end,
         Ask = function() assert(actor.dir == 3) asking = true return 33 end,
@@ -52,7 +52,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_FLED = 2, OUTCOME_CAUGHT = 3,
         StartWildBattle = function(species, level)
             assert(species == 150 and level == 70)
-            assert(not focused and overlay == "")
+            assert(not focused and ramp == "")
             starts = starts + 1
             battling = outcome ~= nil
             return battling

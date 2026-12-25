@@ -1733,6 +1733,8 @@ static struct {
     int state, rc;
 } g_prep;
 
+#include "lookout.inc"
+
 static void spots_user_file(void);
 
 static void prep_main(void *arg)

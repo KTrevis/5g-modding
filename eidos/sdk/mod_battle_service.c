@@ -24,6 +24,7 @@ void bw_battle_service_reset(void)
 
 #ifdef EIDOS_LUA
 #include "bw_limits.h"
+#include "trainer_mons.h"
 #include "mod_domains.h"
 #include "mod_message.h"
 #include "mod_state.h"
@@ -119,7 +120,25 @@ static int lua_define_trainer(const char *root, const BwLuaTrainer *t, s64 forma
         {"a/0/9/3", id, party, t->count*sizeof(party[0])},
         {"a/0/9/2", id, record, sizeof record},
     };
+    u32 trained = 0;
+    for (u32 i = 0; i < t->count; i++) {
+        if (!t->training[i].enabled) continue;
+        if (t->training[i].nature > 24 || t->training[i].shiny > 1) goto done;
+        for (u32 j = 0; j < 6; j++) if (t->training[i].ivs[j] > 31) goto done;
+        trained++;
+    }
+    if (!bw_trmons_reserve(trained)) goto done;
     if (bw_vfs_mem_set_many(root, members, sizeof members / sizeof members[0])) goto done;
+    for (u32 i = 0; i < t->count; i++) {
+        if (!t->training[i].enabled) continue;
+        BwTrMon m = {.trainer = id, .slot = i, .nature = t->training[i].nature,
+            .friendship = t->training[i].friendship, .shiny = t->training[i].shiny,
+            .has = BW_TRMON_HAS_IVS | BW_TRMON_HAS_EVS | BW_TRMON_HAS_NATURE |
+                   BW_TRMON_HAS_FRIENDSHIP | BW_TRMON_HAS_SHINY};
+        memcpy(m.ivs, t->training[i].ivs, sizeof m.ivs);
+        memcpy(m.evs, t->training[i].evs, sizeof m.evs);
+        bw_trmons_set(m);
+    }
     bw_vfs_flush_path("a/0/0/2");
     bw_vfs_flush_path("a/0/9/0");
     bw_vfs_flush_path("a/0/9/1");

@@ -38,6 +38,22 @@
 #include "mod_state.h"
 #include "battle_gimmick.h"
 #include "mod_v6.h"
+#ifdef EIDOS_LUA
+#include "lua/game.h"
+#endif
+
+/* A field mod can consume Use on a key item. The Bag returns to the
+ * overworld before the campaign can start its queued scene. */
+int bw_field_item_use(unsigned item)
+{
+#ifdef EIDOS_LUA
+    BwLuaFieldItem use = {.h={sizeof use, LUA_FIELD_ITEM}, .item=(u16)item};
+    return bw_lua_event(LUA_FIELD_ITEM, &use.h);
+#else
+    (void)item;
+    return 0;
+#endif
+}
 
 #include <stddef.h>
 #include <string.h>

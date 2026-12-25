@@ -1812,6 +1812,25 @@ def main(argv=None) -> int:
             source = gamecut.add_returns(source, gamecut.returns_table())
             # mwcc's hand-written va_start/va_arg (gamecut.fix_va_macros)
             source = gamecut.fix_va_macros(source)
+            if spath.endswith("/ov070/itemmenu.c"):
+                source = "extern int bw_field_item_use(unsigned);\n" + source
+                source = _need(source, "if (work->currentPocket != 4)\n                GAME_BEACON_SetItemUse(work->selectedItemId);",
+                    """if (work->currentPocket == 4 && ITEMMENU_IsBrowseMode(work) &&
+                    bw_field_item_use(work->selectedItemId)) {
+                    work->nextState = 1;
+                    ITEMMENU_SetTask(work, 0);
+                    break;
+                }
+                if (work->currentPocket != 4)
+                    GAME_BEACON_SetItemUse(work->selectedItemId);""")
+            if spath.endswith("/ov021/field_encount.c"):
+                source = "struct PokemonParam; extern int bw_field_roamer(struct PokemonParam *, int);\n" + source
+                line = "FIELD_ENCOUNT_InitWildPokemon(pp, param, &mons[i]);"
+                source = _need(source, line, line + "\n        if (!param->isDoubleBattle) roaming = bw_field_roamer(pp, 0);")
+                start = "for (i = 0; i < (u8)param->isDoubleBattle + 1; i++) {\n        " + line
+                source = _need(source, start, "int roaming = 0;\n    " + start)
+                line = "BTL_SETUP_SetupWild(btlSetup, encount->gameData, party, &situation, param->isDoubleBattle, heapId);"
+                source = _need(source, line, line + "\n    if (roaming) BTL_SETUP_SetStatusFlag(btlSetup, 8);")
             if spath.endswith("/arm9/pms_draw.c"):
                 # Keep the seven built-in items first. Both Bag UIs query
                 # this function for register, deselect and the row marker.

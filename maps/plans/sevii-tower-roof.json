@@ -2,18 +2,17 @@
   "zone": 965,
   "music": 2151,
   "chunks": [2249],
-  "name": "Trainer Tower – Roof",
+  "name": "Trainer Tower - Roof",
   "spawn": [4, 7],
   "warps": [
     {"at": [3, 6], "kind": "down", "to": [964, 1], "width": 1},
-    {"at": [13, 6], "kind": "pad_right", "to": [966, 1], "width": 1}
+    {"at": [13, 5], "kind": "door", "to": [966, 0], "width": 1}
   ],
   "props": [
     {"model": 32772, "at": [3.0, 6.5], "bounds": [2, 6, 2, 1], "rotation": 180},
     {"model": 35878, "at": [6.5, 5.5], "bounds": [6, 5, 1, 1]},
     {"model": 35878, "at": [11.5, 5.5], "bounds": [11, 5, 1, 1]},
-    {"model": 33709, "at": [13.5, 5.5], "bounds": [12, 5, 3, 1]},
-    {"model": 32804, "at": [13.5, 6.5], "bounds": [13, 6, 1, 1]},
+    {"model": 53311, "at": [13.5, 5.5], "bounds": [13, 5, 1, 1]},
     {"model": 32794, "at": [4.5, 2.7], "bounds": [4, 2, 1, 1], "passable": true},
     {"model": 32794, "at": [10.5, 2.7], "bounds": [10, 2, 1, 1], "passable": true}
   ],

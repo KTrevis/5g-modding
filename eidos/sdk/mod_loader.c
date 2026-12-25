@@ -1195,6 +1195,8 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_PAUSE_VIEW:
     case LUA_SHOW_REWARD:
     case LUA_PLAY_CRY:
+    case LUA_FIELD_TIMER:
+    case LUA_RECORD_BOARD:
     case LUA_FIELD_OVERLAY:
     case LUA_PIXEL_SCREEN:
     case LUA_PLAY_SE:
@@ -1228,6 +1230,15 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_SELECT_PARTY:
         r->result = bw_lua_select_party(r->args[0]);
         return 1;
+    case LUA_SEEN_SPECIES_NAME: {
+        extern int ui_species_name(int, char *, int) __attribute__((weak));
+        if (!ui_species_name || !bytes || r->args[0] != LUA_TEXT_CAP ||
+            r->args[1] < 1 || r->args[1] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
+            !bw_lua_dex_seen((u16)r->args[1])) return 0;
+        if (ui_species_name((int)r->args[1], bytes, LUA_TEXT_CAP) <= 0) return 0;
+        r->result = strlen(bytes);
+        return 1;
+    }
     case LUA_MOVE_LABEL:
     case LUA_ITEM_LABEL: {
         const int move = id == LUA_MOVE_LABEL;

@@ -101,6 +101,12 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     const struct MockMod *m = &mod;
     CHECK(slot == 0);
     switch (id) {
+    case LUA_SEEN_SPECIES_NAME:
+        CHECK(r->args[0] == LUA_TEXT_CAP);
+        if (r->args[1] != 25) return 0;
+        memcpy(bytes, "Pikachu", 7);
+        r->result = 7;
+        return 1;
     case LUA_MOVE_LABEL:
         CHECK(r->args[0] == LUA_TEXT_CAP);
         if (r->args[1] != 57) return 0;
@@ -190,6 +196,17 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_PLAY_CRY:
         r->result = r->args[0] == 144;
         return 1;
+    case LUA_FIELD_TIMER:
+        CHECK(r->args[0] == 17123 && r->args[1] == 2 && r->args[2] == 8);
+        r->result = 1;
+        return 1;
+    case LUA_RECORD_BOARD: {
+        const BwLuaRecordBoard *board = (const BwLuaRecordBoard *)bytes;
+        CHECK(board && r->args[0] == sizeof *board && board->count == 1);
+        CHECK(!strcmp(board->rows[0].value, "02:51.23") && board->rows[0].item == 252);
+        r->result = 2;
+        return 1;
+    }
     case LUA_FIELD_OVERLAY:
         CHECK(bytes && (r->args[0] == 0 || r->args[0] == 512 * 12));
         CHECK(r->args[1] == (r->args[0] != 0));
@@ -290,6 +307,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(t.count == 2 && t.type == 2 && t.ai == 1 && t.rate == 4);
         CHECK(t.party[0][0] == 21 && t.party[0][1] == 14 && t.party[0][2] == 64);
         CHECK(t.party[0][5] == 43 && t.party[1][2] == 33 && t.party[1][5] == 0);
+        CHECK(t.training[0].enabled == r->args[2] && !t.training[1].enabled);
+        if (t.training[0].enabled) {
+            CHECK(t.training[0].ivs[5] == 31 && t.training[0].evs[0] == 255);
+            CHECK(t.training[0].nature == 17 && t.training[0].friendship == 201 && t.training[0].shiny);
+        }
         r->result = 616 + r->args[2];
         return 1;
     }
@@ -310,6 +332,8 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_RADIAL_LIGHT:
         CHECK(!r->args[0] || (r->args[0] == 257 && bytes && bytes[256] == 123));
+        if (r->args[1] == 7) CHECK(r->position[0] == 12 && r->position[1] == -17);
+        else CHECK(!r->position[0] && !r->position[1]);
         r->result = 1;
         return 1;
     case LUA_OPEN_PC:
@@ -480,9 +504,10 @@ int main(void)
           "  assert(daycare.name=='D' and daycare.species==132 and daycare.compatibility==20)\n"
           "  assert(Game.WithdrawDaycare(daycare.personality,daycare.price,true,2)==4 and Game.DeclineDaycareEgg())\n"
           "  assert(Game.GiveEgg(175) and Game.DaycareEggReady() and not Game.ReceiveDaycareEgg())\n"
+          "  assert(Game.SeenSpeciesName(25) == 'Pikachu' and not Game.SeenSpeciesName(1))\n"
           "  assert(Game.DexSighting(143) and not Game.DexSighting(0))\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4) == 616)\n"
-          "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
+          "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43,training={ivs={1,2,3,4,5,31},evs={255,0,0,0,0,0},nature=17,friendship=201,shiny=true}},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"
@@ -507,6 +532,12 @@ int main(void)
     CHECK(!fclose(f));
     bw_lua_tick();
     CHECK(bw_lua_eval(0, "assert(Mod.Game.PlayCry(144) and not Mod.Game.PlayCry(0))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldTimer(17123,2,8))"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.FieldTimer(1,9,8)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.RecordBoard('Title','Subtitle',{})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.RecordBoard('Title','Subtitle',{{label=string.rep('x',32)}})"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.RecordBoard('Title','Subtitle',"
+                         "{{label='Singles',value='02:51.23',status='Received',item=252}})==2)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(string.rep(string.char(0), 512*12), true))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(''))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));
@@ -817,6 +848,9 @@ int main(void)
     CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(0,0,0,string.rep('a',257))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetWaterCurrent(1,1,1,1,1)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(1,2,0,'short')"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(1,2,0,string.rep('a',257),256)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(1,2,0,string.rep('a',257),0,-257)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.SetRadialLight(7,20,0,string.rep(string.char(123),257),12,-17))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.SetRadialLight(1,2,0,string.rep(string.char(123),257)))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetWaterCurrent(1,1,1,1,1,0)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetWaterCurrent(1,1,1,1,1,3,12,16)"));

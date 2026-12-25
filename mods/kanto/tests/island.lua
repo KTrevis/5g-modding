@@ -7,6 +7,8 @@ local answer, choice, selected, capacity, received, victory = 1, 1, nil, false, 
 local zone, badge, permit, battle, full, rewarded = 428, 0
 local specimen, tankX, camera, cries, sounds = nil, 3.1, false, {}, {}
 local player = {}
+local cleanup, lit = {}, false
+package.loaded["mods.scenario-kit.scene"] = {onEnd = function(fn) table.insert(cleanup, fn) end}
 function player:position() return {x = 4, z = 6} end
 function player:hasItem(id) return bag[id] == true end
 function player:handOverItem(id)
@@ -59,18 +61,22 @@ end, Game = {
     HoldDirections = function() end,
     Move = {down = function(n) assert(n == 1) return "down" end},
     FocusCamera = function(x, z)
-        assert((x == 3 and z == 5) or (x == 4 and z == 6))
+        assert((x == 3 and (z == 5 or z == 7)) or (x == 4 and z == 6))
         camera = true
         return true
     end,
     FollowPlayer = function() camera = false end,
+    SetRadialLight = function(inner, outer, edge, ramp, x, y)
+        lit = outer ~= 0
+        if lit then assert(camera and #ramp == 257 and edge == 0xbafff9 and x == -22 and y == -24) end
+    end,
     MoveProp = function(x,z,tx,tz)
         assert(camera and tankX == x and z == 5.05 and tz == z)
         tankX = tx
         return true
     end,
     SpawnNPC = function(spec)
-        assert(camera and not specimen and not state.islandFossil and not state.islandReady)
+        assert(lit and camera and not specimen and not state.islandFossil and not state.islandReady)
         assert(spec.zone == 732 and spec.x == 3 and spec.z == 6)
         assert(spec.sprite == 4097 + received[#received])
         specimen = {}
@@ -129,7 +135,8 @@ local function restore()
     while coroutine.status(scene) ~= "dead" do
         assert(coroutine.resume(scene, scientist))
     end
-    assert(scientist.dir == 3 and not specimen and not camera)
+    assert(scientist.dir == 3 and not specimen and not camera and not lit)
+    for i=#cleanup,1,-1 do cleanup[i]() cleanup[i] = nil end
 end
 bag[101], bag[102], bag[103] = true, true, true
 choice = nil

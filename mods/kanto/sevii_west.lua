@@ -66,7 +66,7 @@ person(812,"woman3",26,115,27,"This is our busiest island. I hope the next visit
 person(812,"boy3",11,119,36,"I'm training Doduo in Berry Forest. With one more head, we can pick three Berries at once!",quiet,3)
 person(812,"doduo",4181,120,36,function() G.PlayCry(84) Q.say("Doduo: Kwee! Kwee!") end,quiet,2)
 
--- Local ferries all lead to the same deck. The existing gates check passes.
+-- Local ferries all lead to the same deck. The purser checks passes before departure.
 local World = require("mods.world-kit.world")
 for i=1,3 do
     local board=World.warp{zone=828,x=3+2*i,z=4,dir=0,retry=require("scene_retry")(16)}

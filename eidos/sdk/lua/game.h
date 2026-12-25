@@ -40,7 +40,8 @@ enum {
     LUA_TABLE_ROWS = -86, LUA_MOVE_LABEL = -87,
     LUA_PLAYER_SEX = -88, LUA_DEX_SIGHTING = -89,
     LUA_GIFT_EGG = -90, LUA_DAYCARE_EGG = -91,
-    LUA_MAP_MARKERS = -85,
+    LUA_MAP_MARKERS = -85, LUA_SEEN_SPECIES_NAME = -96,
+    LUA_FIELD_TIMER = -97, LUA_RECORD_BOARD = -98,
     LUA_TEXT_CAP = 513
 };
 enum {
@@ -51,10 +52,21 @@ enum {
 };
 enum { ACTOR_OK, ACTOR_BLOCKED, ACTOR_BUSY, ACTOR_STALE, ACTOR_FULL, ACTOR_MOVING };
 typedef struct {
+    struct {
+        u8 enabled, ivs[6], evs[6], nature, friendship, shiny;
+    } training[6];
     u16 party[6][6]; /* species, level, four moves */
     u8 type, count, ai, rate;
     char name[49], defeat[257];
 } BwLuaTrainer;
+typedef struct {
+    char title[48], subtitle[48];
+    struct {
+        char label[32], value[24], status[24];
+        u16 item;
+    } rows[4];
+    u16 count;
+} BwLuaRecordBoard;
 typedef struct {
     u16 nickname[11], trainer[8], female;
 } BwLuaNames;
@@ -74,7 +86,8 @@ typedef struct {
 
 int bw_lua_service(u32 slot, int id, BwLuaRequest *request, char *bytes);
 /* Internal bridge messages are outside the public native event ID range. */
-enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT, LUA_TILE_INTERACT, LUA_FISHING_SLOT, LUA_TABLE_LOOKUP };
+enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT, LUA_TILE_INTERACT, LUA_FISHING_SLOT, LUA_TABLE_LOOKUP,
+       LUA_FIELD_ITEM, LUA_ROAMER };
 typedef struct {
     BwEvent h;
     s32 key, value;
@@ -86,6 +99,13 @@ typedef struct {
     u16 rod, zone;
     u8 roll, slot;
 } BwLuaFishingSlot;
+typedef struct { BwEvent h; u16 item; } BwLuaFieldItem;
+typedef struct {
+    BwEvent h;
+    u32 personality, ivs, status;
+    u16 species, hp;
+    u8 nature, finished, roaming;
+} BwLuaRoamer;
 /* A NULL payload queries the number of interested mods. */
 int bw_lua_event(u32 kind, BwEvent *event);
 /* A private battle event belongs to the mod that registered its table. */
@@ -115,6 +135,7 @@ int bw_lua_item_remove(u16 item, u16 count);
 int bw_lua_player_name(char *bytes);
 int bw_lua_player_sex(void);
 int bw_lua_dex_sighting(u16 species);
+int bw_lua_dex_seen(u16 species);
 int bw_lua_party_action(int id, BwLuaRequest *r, char *bytes);
 int bw_lua_gift_egg(u16 species);
 int bw_lua_gift(u16 species, u16 level);

@@ -43,3 +43,4 @@
 671 = a Sapphire
 672 = a MysticTicket
 673 = an AuroraTicket
+674 = a VS Seeker

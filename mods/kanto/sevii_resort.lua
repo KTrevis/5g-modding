@@ -67,7 +67,25 @@ Q.map(814):onIdle(function()
 end)
 Q.map(814):onInteract(93,13,function() Q.say("Selphy's residence. Please wipe the sand off your shoes.") end)
 
-local wishes = {{25,"Pikachu"},{52,"Meowth"},{54,"Psyduck"},{129,"Magikarp"},{133,"Eevee"}}
+-- Legacy saves used a 1..5 index. Keep their outstanding requests and gifts.
+local legacy = {25, 52, 54, 129, 133}
+local deluxe = {89, 88, 90, 91, 92, 50}
+local function sample()
+    -- Fisher-Yates without materializing the full pool of Gen V IDs.
+    local remaining = {}
+    for n=649,1,-1 do
+        local index = math.random(n)
+        local id = remaining[index] or index
+        remaining[index] = remaining[n] or n
+        local name = G.SeenSpeciesName(id)
+        if name then
+            s.selphySpecies, s.selphyName, s.selphySteps = id, name, 250
+            s.selphyReward = math.random(100) <= 70 and 11 or deluxe[math.random(#deluxe)]
+            s.selphyRequest = nil
+            return true
+        end
+    end
+end
 local function tick()
     if (s.selphySteps or 0) > 0 and not s.selphyGift then s.selphySteps=s.selphySteps-1 end
 end
@@ -85,10 +103,12 @@ local function deliver()
         route,back = {M.up(4),M.left(5)},{M.right(5),M.down(4)}
     end
     if Q.walk(butler,route) then butler:Face(p.z == 4 and 2 or p.x == 5 and 1 or 0) end
-    if Q.player:receiveItem(11) then
-        s.selphySteps,s.selphyGift = nil,nil
+    local item = s.selphyReward or 11
+    if Q.player:receiveItem(item) then
+        s.selphySteps,s.selphyGift,s.selphyReward = nil,nil,nil
+        s.selphyRequest,s.selphyName,s.selphySpecies = nil,nil,nil
         Q.say("Butler: A small gift from the lady of the house.")
-        Q.reward(11,"Luxury Ball","Resort Gorgeous")
+        Q.reward(item,G.ItemName(item),"Resort Gorgeous")
     else Q.say("Butler: Your Bag is full. I'll hold the gift for you.") end
     Q.walk(butler,back)
     butler:Face(2)
@@ -97,20 +117,20 @@ local function request()
     if s.selphyGift then return deliver() end
     if (s.selphySteps or 0) == 0 then
         if s.selphySteps then Q.say("Selphy: It's been so long! A different Pokémon caught my eye.") end
-        s.selphyRequest = (s.selphyRequest or 0) % #wishes + 1
-        s.selphySteps = 250
-        return Q.say("Selphy: I'd love to see a " .. wishes[s.selphyRequest][2] .. " up close. Can you bring one within 250 steps?")
+        if not sample() then return Q.say("Selphy: Come back when you've seen some Pokémon!") end
+        return Q.say("Selphy: I'd love to see " .. s.selphyName .. " up close. Can you bring one within 250 steps?")
     end
-    local wish = wishes[s.selphyRequest]
+    local species = s.selphySpecies or legacy[s.selphyRequest]
+    local name = s.selphyName or ({"Pikachu","Meowth","Psyduck","Magikarp","Eevee"})[s.selphyRequest]
     for _,mon in ipairs(G.GetParty()) do
-        if mon.isEgg == 0 and mon.species == wish[1] then
-            G.PlayCry(wish[1])
-            Q.say("Selphy: A " .. wish[2] .. "! Look how it follows your every move. Please give our guest a present.")
+        if mon.isEgg == 0 and mon.species == species then
+            G.PlayCry(species)
+            Q.say("Selphy: " .. name .. "! Look how it follows your every move. Please give our guest a present.")
             s.selphyGift = true
             return deliver()
         end
     end
-    Q.say("Selphy: Have you found a " .. wish[2] .. "? You still have " .. s.selphySteps .. " steps.")
+    Q.say("Selphy: Have you found " .. name .. "? You still have " .. s.selphySteps .. " steps.")
 end
 actors.place {zone=855,id="selphyHome",sprite=15,x=4,z=5,dir=3,
     when=function() return s.selphyStage == 3 end,talk=request}

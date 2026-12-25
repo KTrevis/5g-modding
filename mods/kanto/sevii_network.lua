@@ -227,17 +227,4 @@ local function access(x)
     if x <= 9 then return trip() >= 1 and keys.hasPass() end
     return network() >= 3 and Q.player:hasItem(items.rainbowPass)
 end
-local ferry = Q.map(828)
-for x=3,23,2 do
-    local function closed() return not access(x) end
-    actors.onEnter(828,function() return World.block(x,3,closed()) end)
-    ferry:onInteract(x,3,function()
-        if trip() == 0 then return Q.say("Meet Bill on Cinnabar Island after winning the Volcano Badge.") end
-        if x == 3 or x == 23 then return Q.say("Bill is waiting for you at the Net Center on One Island.") end
-        if x == 19 then return Q.say("The ship to Navel Rock requires a MysticTicket.") end
-        if x == 21 then return Q.say("The ship to Birth Island requires an AuroraTicket.") end
-        if x <= 9 then return Q.say("Show your Tri-Pass or Rainbow Pass to board.") end
-        Q.say("You'll need a Rainbow Pass for this crossing. Speak to Celio on One Island.")
-    end,closed)
-end
 return {access=access, trip=trip, network=network}

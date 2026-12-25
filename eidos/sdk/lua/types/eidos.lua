@@ -218,3 +218,26 @@ function Mod.UI.CreateFrame(kind, name, parent) end
 ---Choose the slot before wild generation, only for this mod's rod weight rows.
 ---@param callback fun(cast:EidosFishingSlot)
 function Mod.OnFishingSlot(callback) end
+
+---@class EidosFieldItem
+---@field item integer Selected key item ID.
+
+---Called on Use in the field Bag. Return true to close the Bag without
+---consuming the item. Start dialogue only once the field becomes idle.
+---@param callback fun(event:EidosFieldItem):boolean?
+function Mod.OnFieldItem(callback) end
+
+---@class EidosRoamer
+---@field species integer Read only.
+---@field finished integer 0 on single wild generation, 1 at the end of a roaming battle.
+---@field roaming integer Set to 1 at generation to use the native roaming AI.
+---@field personality integer Unsigned 32-bit identity.
+---@field ivs integer Six packed 5-bit IVs, HP first.
+---@field nature integer Nature ID, 0..24.
+---@field hp integer Current hit points, clamped to maximum on restoration.
+---@field status integer Native party status condition.
+
+---Subscribe during initialization. At generation, identify the encounter and
+---restore its state. End-of-battle values are snapshots, changes are ignored.
+---@param callback fun(event:EidosRoamer)
+function Mod.OnRoamer(callback) end

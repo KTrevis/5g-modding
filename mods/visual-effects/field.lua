@@ -43,9 +43,10 @@ function fx.radialLight(spec)
     for i = 0, 256 do
         local t = i / 256
         if spec.smooth ~= false then t = t * t * (3 - 2 * t) end
+        if spec.glow then t = 1 - t end
         ramp[i+1] = string.char(floor(floor(t * 256) * opacity / 256))
     end
-    return G.SetRadialLight(spec.radius, spec.radius + spec.falloff, spec.edge, table.concat(ramp))
+    return G.SetRadialLight(spec.radius, spec.radius + spec.falloff, spec.edge, table.concat(ramp), spec.offsetX, spec.offsetY)
 end
 
 -- Export the full range. An earlier mod may have a longer approach.

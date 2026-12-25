@@ -3,7 +3,7 @@ local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, Patrol = require("actors"), require("mods.actors.patrol")
 local World, moves = require("mods.world-kit.world"), require("field_moves")
 local Trainer, rocket = require("trainer"), require("rocket").male
-local fx, rivalMusic = require("scene_fx"), require("rival_music")
+local fx, rivalMusic = require("mods.visual-effects.field"), require("rival_music")
 local s, M = Q.data, Patrol.Move
 local function stage() return s.seviiNetwork or 0 end
 

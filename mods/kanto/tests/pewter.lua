@@ -25,7 +25,7 @@ local function move(dx, dz)
     return function(n) return {dx * n, dz * n} end
 end
 local function spawn(spec)
-    if spec.id == "gym-guide" then assert(spec.sprite == 135) end
+    if spec.id == "gym-guide" then assert(spec.sprite == 82) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do actor.object = math.max(actor.object, other.object + 1) end

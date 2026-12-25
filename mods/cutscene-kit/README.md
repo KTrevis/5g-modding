@@ -52,6 +52,6 @@ cleanup and reports whether it ran. Supply `onEnd` and a non-yielding
 `clear` callback to release an interrupted overlay and camera on cancellation,
 errors and warps. A normal return releases the camera immediately.
 
-[Kanto's renderer adapter](../kanto/scene_fx.lua) keeps graphics in the
-campaign. [Seafoam](../kanto/seafoam.lua) and [the Power Plant](../kanto/plant.lua)
-supply their own sound cues, durations and drawing callbacks.
+[Kanto's field lighting](../kanto/field_lighting.lua) releases the camera
+and clears the light when a scene ends. [The Power Plant](../kanto/plant.lua)
+supplies its own timing and sound cues.

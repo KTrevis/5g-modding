@@ -82,6 +82,12 @@ pub struct Warp {
     pub at: [usize; 2],
     pub kind: Kind,
     pub(super) to: [usize; 2],
+    // Preserve inbound facing and exit indices when a script chooses the return.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub arrival_only: bool,
+    // map.warp changes the destination zone, retaining a common door index.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dynamic_exit: bool,
     #[serde(default = "one_tile")]
     pub width: usize,
 }
@@ -121,6 +127,12 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                 let Some(back) = dest.warps.get(index) else {
                     return false;
                 };
+                if w.dynamic_exit && (w.kind != Kind::Exit || w.arrival_only) {
+                    return false;
+                }
+                if w.kind == Kind::Door && back.kind == Kind::Exit && back.dynamic_exit {
+                    return !w.arrival_only && i == back.to[1];
+                }
                 // A side exit returns to the main exterior door. Re-entry
                 // still leads to the primary exit of this same room.
                 if w.kind == Kind::ExitWest || (w.kind == Kind::Exit && back.to != [p.zone, i]) {
@@ -153,12 +165,6 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                 // Side entrances have an opposing door on the same axis.
                 if matches!((w.kind, back.kind), (Kind::DoorEast, Kind::DoorWest)
                     | (Kind::DoorWest, Kind::DoorEast))
-                {
-                    return true;
-                }
-                // The lobby faces the lift. The cabin's ground-floor button is on the left.
-                if matches!((p.zone, w.kind, zone, back.kind),
-                    (481, Kind::PadUp, 494, Kind::PadLeft) | (494, Kind::PadLeft, 481, Kind::PadUp))
                 {
                     return true;
                 }
@@ -288,7 +294,7 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
     for w in &p.warps {
         let [x, z] = w.at;
         // A disabled exit remains a valid arrival point by index.
-        let destination = if w.kind == Kind::Landing {
+        let destination = if w.kind == Kind::Landing || w.arrival_only {
             [u16::MAX as usize; 2]
         } else {
             w.to
@@ -423,19 +429,22 @@ mod tests {
                 continue; // Imported lands have their own wall geometry.
             }
             for p in &plan.props {
-                if p.passable || !matches!(p.model, 33709 | 39847 | 40985) {
+                if p.passable || !matches!(p.model, 33709 | 53311 | 39847 | 40985) {
                     continue;
                 }
                 let [left, row, width, _] = p.bounds;
                 let [x, _, z] = plan.prop_position(p);
                 let (center, front) = match p.model {
                     33709 => (x + 0.5, z + 0.375),
+                    53311 => (x, z),
                     39847 => (x - 0.554, z + 0.138),
                     _ => (x - 0.5, z + 0.125),
                 };
                 assert!((center - (left as f32 + width as f32 / 2.)).abs() < 0.02, "{}", plan.name);
                 for col in left..left + width {
-                    assert_eq!(room.back_row(col), Some(row), "{}", plan.name);
+                    assert!(room.back_row(col) == Some(row) || room.cutouts.iter().any(|&[a,b,w,h]| {
+                        (a..a+w).contains(&col) && b+h == row
+                    }), "{}", plan.name);
                     let wall = row as f32 - crate::mesh::WALL_INSET;
                     assert!((0.01..0.18).contains(&(front - wall)), "{}", plan.name);
                 }
@@ -505,6 +514,7 @@ mod tests {
                 // From the model pivot to the centre of its entrance, in tiles.
                 // The two house meshes have an asymmetric front (mailbox on the left).
                 let (dx, dz) = match facade.model {
+                    53311 => (0., 0.),
                     39847 => (0., 0.46),
                     4 | 5 => (-0.5, 1.25),
                     6 => (0., 1.),
@@ -878,8 +888,8 @@ mod tests {
             }
         }
         let rocket = &plans[&586];
-        assert_ne!(stair_hint(rocket, &rocket.warps[1]), 0);
-        assert_eq!(stair_hint(rocket, &rocket.warps[3]), 0);
+        assert_ne!(stair_hint(rocket, &rocket.warps[3]), 0);
+        assert_eq!(stair_hint(rocket, &rocket.warps[1]), 0);
         let house = &plans[&430];
         assert_eq!(stair_hint(house, &house.warps[1]), 0x53fa);
     }
@@ -1088,6 +1098,37 @@ mod tests {
     }
 
     #[test]
+    fn transport_cabins_share_one_native_threshold() {
+        let plans = pallet_plans();
+        for zone in [494, 583, 590, 828, 966] {
+            let cabin = &plans[&zone];
+            if zone != 828 {
+                assert_eq!(cabin.warps.len(), 1);
+                let exit = &cabin.warps[0];
+                assert!(exit.kind == Kind::Exit && exit.dynamic_exit && !exit.arrival_only);
+                let mut count = 0;
+                for plan in plans.values() {
+                    for (i, w) in plan.warps.iter().enumerate().filter(|(_,w)| w.to[0] == zone) {
+                        assert!(w.kind == Kind::Door && i == exit.to[1] && w.to[1] == 0);
+                        assert!(plan.props.iter().any(|p| p.model == 53311 && p.bounds[..2] == w.at));
+                        count += 1;
+                    }
+                }
+                assert_eq!(count, match zone {494 => 11, 583 => 5, 590 => 3, _ => 2});
+                continue;
+            }
+            let encoded = encode(cabin, [0, 0]).unwrap();
+            let start = 8 + 36 * cabin.npcs.len();
+            for (i, w) in cabin.warps.iter().enumerate() {
+                let offset = start + i * 20;
+                assert_eq!(&encoded[offset..offset+4], &[255; 4]);
+                assert_eq!(&encoded[offset+4..offset+6], &w.kind.codes());
+                assert!(!plans[&w.to[0]].warps[w.to[1]].arrival_only);
+            }
+        }
+    }
+
+    #[test]
     fn silph_floors_are_connected_from_the_lobby() {
         let plans = pallet_plans();
         validate(&plans).unwrap();
@@ -1103,7 +1144,7 @@ mod tests {
                 _ => [17, 18],
             };
             assert_eq!([width, height], size);
-            assert_eq!(plans[&494].warps[zone - 481].to[0], zone);
+            assert!(plan.warps.iter().any(|w| w.kind == Kind::Door && w.to == [494, 0]));
             if zone != 481 {
                 for w in plan.warps.iter().filter(|w| matches!(w.kind, Kind::PadLeft | Kind::PadRight)) {
                     let [x, z] = w.at;

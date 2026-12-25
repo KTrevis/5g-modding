@@ -378,7 +378,7 @@ static void *limited_alloc(void *ud, void *ptr, size_t old, size_t size)
         *used -= old;
         return NULL;
     }
-    if (size > 6 * 1024 * 1024 - (*used - old)) return NULL;
+    if (size > 8 * 1024 * 1024 - (*used - old)) return NULL;
     void *result = realloc(ptr, size);
     if (result) *used = *used - old + size;
     return result;
@@ -1047,6 +1047,9 @@ static int reload(Slot *slot, const BwModLua *mod)
     if (!i) return 0;
     lua_State *L = i->L = lua_newstate(limited_alloc, &i->bytes);
     if (!L) { free(i); return 0; }
+    /* A campaign can retain several MiB in registered scenes. Collect
+     * temporary screen buffers before a doubling would hit the VM cap. */
+    lua_gc(L, LUA_GCINC, 115, 300, 13);
     i->callback = i->load = i->unload = LUA_NOREF;
     i->bindings.slot = (u32)(slot - slots);
     snprintf(slot->name, sizeof slot->name, "%s", mod->name);

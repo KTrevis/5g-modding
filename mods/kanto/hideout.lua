@@ -8,7 +8,7 @@ local M = Patrol.Move
 local items = require("items")
 local casino, b1, b2, b3, b4 = 584, 586, 587, 588, 589
 
--- The floor pads themselves remain native warps, including the three lift buttons.
+-- Guard the lift approaches. The panel checks the key again inside the cabin.
 local function shutter(zone, x, z, closed, hint)
     local function refresh() return World.block(x, z, closed()) end
     actors.onEnter(zone, refresh)

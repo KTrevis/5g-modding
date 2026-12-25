@@ -1,5 +1,6 @@
 -- Run from the repository root with lua mods/kanto/tests/sevii_ember.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
+local entries={}
 local s, maps, specs, actors, tiles, steps = {}, {}, {}, {}, {}, {}
 local moving, full, win, answer, strong, bag, party, hooks = true, false, false, 1, true, {}, {}, {}
 local heading, count, cry, last, choice, trainers = {}, 0, nil, nil, nil, {}
@@ -56,9 +57,9 @@ end
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.actors.patrol"] = Patrol
 package.loaded.actors = {place=function(spec) assert(not specs[spec.id]) specs[spec.id]=spec end,
-    onEnter=function() end, leave=function(actor) actor:Despawn() end}
+    onEnter=function(zone,fn) entries[zone]=fn end, leave=function(actor) actor:Despawn() end}
 package.loaded.field_moves = {strength=function() return strong end,use=function() return answer==1 end}
-package.loaded.scene_fx = {run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
+package.loaded["mods.visual-effects.field"] = {run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
 package.loaded.rival_music = function() return function() end end
 package.loaded.trainer = {fight=function(id,_,class,partySpec,profile)
     assert(class==39 and profile.defeat and #partySpec==({emberBones=2,emberClaws=4,["ice-three"]=3})[id])
@@ -156,19 +157,46 @@ measure(200)
 assert(s.heracrossRecord==1400 and bag[8]==2)
 tiles[861]["9,2"]()
 assert(last:find("1400"))
-position(15,12)
+position(15,21)
+entries[948]()
+position(15,15)
 strong=false
 talk("tanoby-rock-1")
-assert(not s.tanobyStones)
+assert(not s.tanobyStones and specs["tanoby-rock-1"].z==14)
 strong=true
 assert(not hooks["encounter.wild"]({zone=888}))
-for i,p in ipairs({{15,12},{14,12},{16,12},{15,14},{15,14},{15,16},{15,16}}) do
-    for zone=949,955 do assert(hooks["encounter.wild"]({zone=zone})) end
-    position(table.unpack(p))
-    talk("tanoby-rock-"..i)
-    assert(specs["tanoby-seat-"..i].when() and not specs["tanoby-rock-"..i].when())
-    assert(s.tanobyStones==(1<<i)-1)
+local offsets={U={0,1},L={1,0},R={-1,0}}
+local function pushes(i,route)
+    local id="tanoby-rock-"..i
+    local r=specs[id]
+    for k=1,#route do
+        for zone=949,955 do assert(hooks["encounter.wild"]({zone=zone})) end
+        local dx,dz=table.unpack(offsets[route:sub(k,k)])
+        position(r.x+dx,r.z+dz)
+        local x,z=r.x,r.z
+        talk(id)
+        assert(r.x==x-dx and r.z==z-dz and heading.x==x and heading.z==z)
+    end
 end
+pushes(1,"UU")
+entries[948]()
+assert(specs["tanoby-rock-1"].z==12)
+entries[816]()
+position(15,21)
+entries[948]()
+assert(specs["tanoby-rock-1"].z==14)
+spawn("tanoby-rock-1")
+pushes(1,"UUUU")
+pushes(7,"RUURRR")
+pushes(2,"LUULLL")
+pushes(3,"LUUURR")
+pushes(6,"RUUULL")
+pushes(4,"UUL")
+pushes(5,"UUR")
+assert(s.tanobyStones==127)
+entries[816]()
+entries[948]()
+assert(s.tanobyStones==127 and specs["tanoby-rock-1"].z==10)
 for zone=949,955 do assert(not hooks["encounter.wild"]({zone=zone})) end
 for i=1,12 do assert(trainers["patternTrainer"..i].zone==888) end
 print("Sevii: Heracross records, Nest Ball, seven switches, chamber unlock and 12 Pattern Bush trainers OK")

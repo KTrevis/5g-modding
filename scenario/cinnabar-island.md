@@ -41,9 +41,9 @@
 
 ### Eidos reward presentation
 
-The camera pans to the shaking tank. At the flash, the restored Pokémon appears with its cry, steps forward and turns to the scientist. The reward panel shows the level 30 Pokémon and plays the partner fanfare. The scientist confirms whether it joined the party or went to the PC.
+The camera pans to the shaking tank. Its glass lights up as the restored Pokémon emerges. The camera follows the Pokémon as it steps forward, turns to the scientist and cries. The reward panel shows the level 5 Pokémon and plays the partner fanfare. The scientist confirms whether it joined the party or went to the PC.
 
-Single-screen Eidos recordings use disposable saves and normal playback speed. [Kabuto](../build-atlas/kanto-polish/fossils/kabuto.mp4) includes the deposit and scripted travel outside and back. [Omanyte](../build-atlas/kanto-polish/fossils/omanyte.mp4) starts with a ready sample and a full party. [Aerodactyl](../build-atlas/kanto-polish/fossils/aerodactyl.mp4) starts with a ready sample and an open party slot.
+Single-screen Eidos recordings start from a ready sample on a disposable save and play at normal speed. [Kabuto](../build-atlas/refonte/fossil-revival/kabuto.mp4) and [Aerodactyl](../build-atlas/refonte/fossil-revival/aerodactyl.mp4) join the party. [Omanyte](../build-atlas/refonte/fossil-revival/omanyte.mp4) goes to the PC because the party is full.
 
 ## Gen I reference sheets
 
