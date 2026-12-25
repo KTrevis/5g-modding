@@ -12,7 +12,7 @@ typedef struct {
 } BwRegionService;
 
 typedef struct {
-    int light_zone_plus_one, light[3];
+    int light_zone_plus_one, light[5];
     u8 light_ramp[257];
     int flow_zone_plus_one, flow[8];
     size_t flow_bytes;

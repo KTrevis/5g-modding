@@ -14,16 +14,18 @@ In `scripts/Route12.asm` and `scripts/Route16.asm`, the script hides the sprite 
 ### Eighth wave in Eidos
 
 - [Awakening](../mods/kanto/fuchsia.lua) on Route 12 in (268, 258) and on Route 16 in (53, 203). On the pontoon, Snorlax occupies columns 268 and 269 and rows 257 and 258. The four tiles trigger the same interaction and are released together. On Route 16, the bushes limit the passage to a tile. Without the flute, without team or in case of refusal, the passage remains closed.
-- On confirmation, the camera focuses on Snorlax during an [original Poké Flute melody](music/poke_flute.py). Snorlax turns toward the player and cries before the level 30 encounter. The script restores the route music for the return from battle.
-- Winning, catching Snorlax or fleeing opens only the current road. After a defeat, the return to the map restores Snorlax. Both states persist separately. The flute remains in the Bag.
-- [Lua tests](../mods/kanto/tests/fuchsia.lua) of the exits and reloading. Eidos captures show the two wins in independent test parts.
+- On confirmation, the camera focuses on Snorlax during the [HeartGold radio Poké Flute](music/README.md#poké-flute). Snorlax turns toward the player and cries before the level 30 encounter. The script restores the route music for the return from battle.
+- Route 12 uses the same [battle camera](../eidos/engine/world/battle_spots.tsv) for wild encounters, Snorlax and Trainers. The view looks north from the pier at (269, 263), clear of the tall grass and signs.
+- Snorlax stays visible until the battle transition covers the field. Winning, catching Snorlax or fleeing opens only the current road. After a defeat, the return to the map restores Snorlax. Both states persist separately. The flute remains in the Bag.
+- [Lua tests](../mods/kanto/tests/fuchsia.lua) of the exits and reloading. In the [Route 12](../build-atlas/refonte/snorlax/route-12.mp4) and [Route 16](../build-atlas/refonte/snorlax/route-16.mp4) test recordings, the player wakes Snorlax and flees. Each disposable save starts with a level 75 partner and the Poké Flute.
 - Details of the course by [pontoons](docks.md) or [Cyclable Track](cycling-road.md).
 
 ## Gatehouse views
 
-- The [mounted binoculars](../mods/kanto/lookout.lua) show animated illustrations. The player stays on the same tile. Seeing a Pokémon here does not add a Pokédex entry.
+- The [mounted binoculars](../mods/kanto/lookout.lua) render the outdoor maps in real time using the current season and time of day. The camera pans over the terrain. Water uses the map’s own animation. The Route 15 sighting plays Articuno’s cry. The player stays on the same tile. Seeing a Pokémon here does not add a Pokédex entry.
 - In gatehouse 523, the [Route 11 binoculars](detour.md) overlook Route 12 and Diglett's Cave. The binoculars in 715 show an angler and Pokémon Tower. The binoculars in 717 show a blue bird and an island.
 - The [Cycling Road](cycling-road.md) binoculars show Celadon Department Store and Cycling Road in 718, then Pallet Town and swimmers in 720.
+- The script places local sprites over the view. Remote NPC scripts and triggers stay inactive. Hosts without GPU support show the caption alone.
 - Run `lua mods/kanto/tests/lookout.lua` to check the eleven views, including the two states of Route 12, and the controls for closing the screen.
 
 ## East by the pontoons

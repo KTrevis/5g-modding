@@ -31,7 +31,7 @@ local function spawn(spec)
     return actor
 end
 local lines, blocked, pans, sounds = {}, {}, {}, {}
-local moves, overlay, focused = 0, "", false
+local moves, lit, focused, tints = 0, false, false, {}
 local function solid(x, z) return blocked[x*32+z] end
 Mod = {
     Session = state, DeferReload = function() end,
@@ -50,9 +50,13 @@ Mod = {
         end,
         FollowPlayer = function() focused = false end,
         PlaySound = function(id) sounds[#sounds+1] = id end,
-        FieldOverlay = function(data)
-            assert(#data <= 512*12 and #data%12 == 0)
-            overlay = data
+        SetRadialLight = function(inner, outer, edge, ramp, x, y)
+            lit = outer ~= 0
+            if lit then
+                assert(focused and inner < outer and #ramp == 257)
+                assert(x == 0 and y == -30 and ramp:byte(257) == 0)
+                tints[edge] = true
+            end
         end,
         MoveProp = function(x, z, nx, nz)
             assert((x == nx) ~= (z == nz))
@@ -124,15 +128,19 @@ tile(13, 18)
 assert(lines[#lines]:find("steel shutter"))
 answer = 1
 tile(11, 20)
-assert(not solid(13, 18) and moves == 30 and #sounds == 3)
-assert(not focused and overlay == "" and #pans == 3)
+assert(not solid(13, 18) and moves == 30 and table.concat(sounds, ",") == "1367,1365")
+assert(not focused and not lit and tints[0xff3519] and #pans == 3)
 assert(pans[2][1] == 13 and pans[2][2] == 18)
 reload()
 assert(Q.data.mansionSwitch and not solid(13, 18) and moves == 31)
+tile(11, 20)
+assert(solid(13, 18) and sounds[#sounds] == 1366 and tints[0x42ebff] and not lit)
+tile(11, 20)
+assert(not solid(13, 18) and sounds[#sounds] == 1365)
 enter(736)
 assert(solid(15, 14) and not solid(15, 23))
 tile(12, 12)
-assert(not solid(15, 14) and solid(15, 23))
+assert(not solid(15, 14) and solid(15, 23) and tints[0x42ebff] and not lit)
 tile(12, 9)
 assert(lines[#lines]:find("Guyana"))
 tile(8, 23)

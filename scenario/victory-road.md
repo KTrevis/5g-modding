@@ -28,7 +28,9 @@ The [three-storey record](victory-road-floors.md) describes the four slabs, the 
 | 1st | `scripts/VictoryRoad2F.asm` | Two switches control the obstacles. `VictoryRoad2FResetBoulderEventScript` resets the one on the 1F. |
 | 2nd | `scripts/VictoryRoad3F.asm` | The fallen rock disappears at the top and appears below. Check the two floors before reset the room. |
 
-`Route23SetVictoryRoadBoulders` resets floors above zero to the loading of Route 23. Check the exit, re-entry and return from [Indigo Plateau](league.md). Do not treat these slabs as permanent badges.
+The four Castelia floor switches use the Black texture `km230_014`. Once a boulder lands on a switch, the camera shows its steel shutter sliding into the wall. The far side still allows a return trip.
+
+`Route23SetVictoryRoadBoulders` resets the switches on returning to Route 23. Check the exit, re-entry and return from [Indigo Plateau](league.md).
 
 **Optional deviation** — Moltres is on the 1st floor in Gen I. See `data/maps/objects/VictoryRoad2F.asm` (level 50), `EVENT_BEAT_MOLTRES` and `text/VictoryRoad2F.asm` → [`_VictoryRoad2FMoltresBattleText`](maps/VictoryRoad2F.md#victoryroad2fmoltresbattletext). The mod follows [FireRed](sevii.md) and places Moltres on the summit of Mt. Ember.
 

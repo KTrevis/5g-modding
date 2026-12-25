@@ -1,4 +1,6 @@
-local World = require("mods.world-kit.world")
+local slidingGate = require("sliding_gate")
+local lighting = require("field_lighting")
+local cutscene = require("mods.cutscene-kit.cutscene")
 local Patrol = require("mods.actors.patrol")
 local healParty = require("heal_party")
 local Trainer = require("trainer")
@@ -6,18 +8,40 @@ local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("actors")
 local rocket, items = require("rocket"), require("items")
 
--- Stairs, elevator and warp panels are native map connections. Only the
--- security checkpoints need an overlay. A double opening has one reader.
+-- Stairs, lift entrances and warp panels are native connections. The lift
+-- panel handles return trips. A double security door has one reader.
 local function door(index, floor, x, z, width)
-    World.door({
-        state=state, key="silphDoor" .. index, zone=480 + floor,
-        x=x, z=z, width=width, sprite=181, dir=1,
-        allow=function()
-            if Q.player:hasItem(items.cardKey) then return true end
-            Q.say("The security light is red. You need a Card Key from the fifth floor.")
+    local open
+    local reader = width==2 and {x-1,z+1} or {x+1,z-1}
+    -- The side shutter retracts north. Keep its reader on the adjacent
+    -- wall so it stays visible throughout the opening animation.
+    open = slidingGate {
+        key="silphDoor" .. index, zone=480 + floor, x=x, z=z, width=width,
+        panels=width==2 and {{x+.5,z+.75,-1.25,0}, {x+1.5,z+.8125,1.25,0}}
+                         or {{x+.6875,z+.8125,0,-1.75}},
+        reader=reader, silentLatch=true,
+        inspect=function()
+            local valid = Q.player:hasItem(items.cardKey)
+            lighting.shot(reader[1],reader[2],10,function(camera,_,glow)
+                if not camera then return end
+                cutscene.wait(18)
+                Mod.Game.PlaySound(1367)
+                cutscene.animate(22,function(t)
+                    glow(valid and 0x28ff86 or 0xff241a, 2, 8, math.min(200,t*40,(23-t)*32), 0, -6)
+                end)
+                local player = Q.player:position()
+                if player then
+                    camera.pan(player.x,player.z,10)
+                    cutscene.wait(18)
+                end
+            end)
+            if not valid then
+                return Q.say("The security light is red. You need a Card Key from the fifth floor.")
+            end
+            open()
+            Q.say("The reader beeps. Your Card Key unlocked the door!")
         end,
-        opened=function() Q.say("The reader beeps. Your Card Key unlocked the door!") end,
-    }, actors.place, Patrol.GetNPC)
+    }
 end
 door(1, 2, 18, 8, 2)
 door(2, 2, 18, 15, 2)

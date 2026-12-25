@@ -47,7 +47,7 @@ local function spawn(spec)
     function actor:Despawn() actors[spec.id] = nil return true end
     return actor
 end
-local currentParty, focused, overlay
+local currentParty, focused, light
 local sounds, transfers = {}, 0
 Mod = {
     Session = state, DeferReload = function() end,
@@ -69,16 +69,26 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         PlaySound = function(id) sounds[#sounds+1] = id end,
         FocusCamera = function(x, z, frames)
-            assert(frames == 24)
-            if focused then assert(x == 6 and z == 8)
-            else assert(x == 9 and z == 7) transfers = transfers + 1 end
+            if not focused then
+                assert(x == 12 and z == 6 and frames == 24)
+                transfers = transfers + 1
+            elseif x == 5 then
+                assert(z == 6 and frames == 48)
+            else
+                assert(x == 6 and z == 8 and frames == 24)
+            end
             focused = true
             return true
         end,
         FollowPlayer = function() assert(focused) focused = false end,
-        FieldOverlay = function(data)
-            assert(focused and #data <= 512*12 and #data%12 == 0)
-            overlay = data
+        SetRadialLight = function(inner, outer, edge, data)
+            if outer == 0 then
+                assert(inner == 0 and data == "")
+            else
+                assert(inner >= 0 and outer == inner + 86 and #data == 257)
+                assert(edge ~= 0 and data:byte(1) == 0)
+            end
+            light = data
         end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         PartyCount = function() return 1 end,
@@ -223,13 +233,13 @@ assert(state.billStage == "machine")
 failPod = true
 pc(0)
 assert(not actors.bill and state.billStage == "machine")
-assert(transfers == 1 and not focused and overlay == "")
+assert(transfers == 1 and not focused and light == "")
 failPod = false
 pc(0)
 assert(state.billStage == "human" and actors.bill.sprite == 118 and actors.bill.x == 9 and actors.bill.z == 8)
 pc(0)
 assert(messages[#messages]:find("Bill is waiting"))
-assert(transfers == 2 and not focused and overlay == "")
+assert(transfers == 2 and not focused and light == "")
 assert(table.concat(sounds,",") == "1366,1366,1372,1709,1721,1372,1709,1721,1365")
 enter(469)
 enter(470)

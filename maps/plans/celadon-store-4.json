@@ -2,16 +2,16 @@
   "zone": 579,
   "music": 2136,
   "chunks": [975],
-  "name": "Department Store – 4F",
+  "name": "Department Store - 4F",
   "warps": [
     {"at": [12, 5], "kind": "up", "to": [580, 1]},
     {"at": [4, 5], "kind": "down", "to": [578, 0]},
-    {"at": [8, 4], "kind": "pad_left", "to": [583, 3]}
+    {"at": [8, 4], "kind": "door", "to": [583, 0]}
   ],
   "props": [
     {"model": 32771, "at": [13.0, 5.5], "bounds": [12, 5, 2, 1], "rotation": 180},
     {"model": 32772, "at": [4.0, 5.5], "bounds": [3, 5, 2, 1], "rotation": 180},
-    {"model": 33709, "at": [8.5, 4.5], "bounds": [8, 4, 1, 1]},
+    {"model": 53311, "at": [8.5, 4.5], "bounds": [8, 4, 1, 1]},
     {"model": 32934, "at": [8.5, 9.5], "bounds": [7, 9, 3, 1]},
     {"model": 32934, "at": [8.5, 11.5], "bounds": [7, 11, 3, 1]},
     {"model": 32934, "at": [12.5, 9.5], "bounds": [11, 9, 3, 1]},

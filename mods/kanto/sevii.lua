@@ -19,10 +19,8 @@ local function guidance()
     Q.say("Talk to Celio at the Net Center on One Island.")
 end
 
-person(828, "purser", 67, 12, 6, function()
-    Q.say("From the left, the first gate is Cinnabar. The next seven take you to islands One through Seven, in order.")
-    guidance()
-end)
+local ferry = require("ferry")(require("sevii_network").access)
+person(828, "purser", 67, 12, 6, ferry)
 
 local function gift(id, name, key, value)
     if not Q.player:receiveItem(id) then return Q.say("Make room in your Bag. I'll hold on to your prize.") end

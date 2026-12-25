@@ -2,7 +2,7 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 524, "", 0, 0, 0, 0
-local track, focused, cries, drawn, facing = 1161, false, 0, 0, 3
+local track, focused, cries, alerts, facing = 1161, false, 0, 0, 3
 local tick, interact, battle, rejectBadge, asking, answer
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -26,12 +26,21 @@ local function spawn(spec)
     if spec.id == "snorlax" .. zone then
         actor.dir = spec.dir
         function actor:Face(dir) self.dir = dir return true end
+        function actor:Alert()
+            assert(self.dir == (facing ~ 1) and focused and track == 2104)
+            alerts = alerts + 1
+            self.finishingAlert = true
+        end
     end
     actors[spec.id] = actor
     actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
-    function actor:Despawn() actors[spec.id] = nil return true end
+    function actor:Despawn()
+        if self.finishingAlert then self.finishingAlert = nil return false, "moving" end
+        actors[spec.id] = nil
+        return true
+    end
     return actor
 end
 local teams = {
@@ -40,6 +49,7 @@ local teams = {
     Koga = {{109,37},{89,39},{109,37},{110,43}},
 }
 local wild, blocked, wildStarts = false, {}, 0
+local fieldReady, overlay = true, ""
 local items = require("items")
 local permits = {}
 Mod = {
@@ -50,7 +60,8 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
-        Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
+        Zone = function() return zone end, FieldReady = function() return fieldReady end,
+        FieldOverlay = function(data) overlay = data end, HoldDirections = yes, SetPokedexRegions = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash"} end,
         GetPlayerFacing = function() return facing end,
@@ -59,17 +70,12 @@ Mod = {
         FocusCamera = function(x, z)
             local actor = actors["snorlax" .. zone]
             assert(track == 2104 and actor.dir == 1 and actor.x == x and actor.z == z)
-            focused, drawn = true, 0
+            focused = true
             return true
         end,
         FollowPlayer = function() assert(focused) focused = false return true end,
-        FieldOverlay = function(bytes)
-            assert(focused and #bytes % 12 == 0)
-            if #bytes > 0 then drawn = drawn + 1 end
-            return true
-        end,
         PlayCry = function(species)
-            assert(species == 143 and track == 2104 and focused and drawn > 160)
+            assert(species == 143 and track == 2104 and focused and alerts == cries + 1)
             assert(actors["snorlax" .. zone].dir == (facing ~ 1))
             cries = cries + 1
             return true
@@ -100,7 +106,7 @@ Mod = {
         StartWildBattle = function(species, level)
             assert(species == 143 and level == 30)
             assert(track == 1161 and not focused and cries == wildStarts + 1)
-            assert(bag[items.pokeFlute] == 1 and not actors["snorlax" .. zone])
+            assert(bag[items.pokeFlute] == 1 and actors["snorlax" .. zone])
             wild, wildStarts = true, wildStarts + 1
             return true
         end,
@@ -135,8 +141,16 @@ local function finish()
         tick()
         if asking then emit("confirm.done", {ticket = 123, answer = answer}) asking = nil end
         if wild then
+            local actor = actors["snorlax" .. zone]
+            assert(actor and overlay == "")
+            fieldReady = false
+            tick()
+            assert(actor:IsValid() and overlay == "")
             emit("battle.end", {wild = 1, outcome = outcome})
-            wild = false
+            tick()
+            assert(actor:IsValid())
+            if outcome == 1 then assert(overlay == "") else assert(overlay:byte(12) == 255) end
+            wild, fieldReady = false, true
         end
         if battle then
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
@@ -179,19 +193,19 @@ for _, x in ipairs({268, 269}) do
     finish()
 end
 talk("snorlax524")
-assert(wildStarts == 0 and cries == 0 and drawn == 0 and track == 1161)
+assert(wildStarts == 0 and cries == 0 and alerts == 0 and track == 1161)
 bag[items.pokeFlute], answer = 1, 0
 talk("snorlax524")
-assert(wildStarts == 0 and cries == 0 and drawn == 0 and track == 1161)
+assert(wildStarts == 0 and cries == 0 and alerts == 0 and track == 1161)
 outcome, answer = 1, 1
 talk("snorlax524")
 assertFootprint()
-assert(not state.clearedRoute12Snorlax)
+assert(not state.clearedRoute12Snorlax and actors.snorlax524.dir == 1)
 outcome, facing = 3, 0
 local secondTile = {zone = 524, x = 269, z = 258}
 assert(interact(secondTile))
 finish()
-assert(not next(blocked))
+assert(not next(blocked) and not actors.snorlax524 and overlay == "")
 reload()
 assert(not next(blocked) and not actors.snorlax524 and state.clearedRoute12Snorlax)
 assert(not interact(secondTile))
@@ -199,6 +213,7 @@ zone, outcome, facing = 536, 2, 2
 enter()
 assert(actors.snorlax536.sprite == 4240 and not next(blocked))
 talk("snorlax536")
+assert(not actors.snorlax536)
 reload()
 assert(not actors.snorlax536 and state.clearedRoute16Snorlax and wildStarts == 3)
 zone, bag.full = 629, true

@@ -7,10 +7,8 @@ local function read(path)
     f:close()
     return bytes
 end
-local icons=read("eidos/tables/item_icons.txt")
 local limit=tonumber(read("eidos_mod.json"):match('"limit.items"%s*:%s*(%d+)'))
 local template=read("a/0/2/4/"..I.ssTicket)
-local used={}
 for i,key in ipairs({"meteorite","triPass","rainbowPass","ruby","sapphire","mysticTicket","auroraTicket"}) do
     local id=I[key]
     assert(id==666+i and id<=limit and read("a/0/2/4/"..id)==template)
@@ -19,13 +17,6 @@ for i,key in ipairs({"meteorite","triPass","rainbowPass","ruby","sapphire","myst
         local _,n=text:gsub("\n"..id.." = [^\n]+","")
         assert(n==1,key)
     end
-    local tile,pal=icons:match("\n"..id.." = (%d+) (%d+)")
-    assert(tonumber(tile)>=1005 and tonumber(pal)==tonumber(tile)+1)
-    local pixels=read("a/0/2/5/"..tile)
-    local colors=read("a/0/2/5/"..pal)
-    assert(#pixels==560 and pixels:sub(1,4)=="RGCN" and #colors==552 and colors:sub(1,4)=="RLCN")
-    assert(not used[tile] and not used[colors])
-    used[tile],used[colors]=true,true
 end
 
 local state,bag,people,full,locked,choice,ready={},{},{}

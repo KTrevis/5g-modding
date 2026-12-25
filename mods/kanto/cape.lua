@@ -193,55 +193,30 @@ local function collection()
     end
 end
 
--- Center the cottage's overhead pipe before lighting it from right to left.
-local fx = require("scene_fx")
+-- Follow the actual transfer pipe between the two pods. Light the exit
+-- as Bill reappears, then return to the player at the keyboard.
+local kit = require("mods.cutscene-kit.cutscene")
+local lighting = require("field_lighting")
 local function separate()
-    local focused = G.FocusCamera(9, 7, 24)
-    G.PlaySound(1372) -- PC login
     local bill
-    local function release()
-        bill = placeBill(5, 6, false)
-        if bill then G.PlaySound(1365) end
-    end
-    if not fx.run(154, function(t, rect)
-        G.HoldDirections()
-        if t == 31 then G.PlaySound(1709) end -- Teleport out
-        if t == 96 then G.PlaySound(1721) end -- Teleport in
-        if t == 114 then release() end
-        if t == 130 and focused then G.FocusCamera(6, 8, 24) end
-        if not focused or t < 30 or t >= 130 then return end
-
-        local power = math.min(1, (t-30)/20, (130-t)/16)
-        rect(-256, 0, 896, 216, 0x091238, 105*power)
-        -- The two cylinders share a horizontal duct at screen height 42.
-        for i = 0, 2 do
-            local u = t-34-6*i
-            if u >= 0 and u < 29 then
-                fx.ring(rect, 249, 65-u*.84, 13-u*.24, .33, 0xffc7ea, 240*power)
+    lighting.shot(12, 6, 24, function(camera, light)
+        G.PlaySound(1372)
+        kit.animate(154, function(t)
+            if t==31 then G.PlaySound(1709) end
+            if t==48 and camera then camera.pan(5, 6, 48) end
+            if t==96 then G.PlaySound(1721) end
+            if t==114 then
+                bill = placeBill(5, 6, false)
+                if bill then G.PlaySound(1365) end
             end
-            if u >= 61 and u < 88 then
-                fx.ring(rect, 114, 43+(u-61)*.93, 7+(u-61)*.31, .33, 0x95ffff, 250*power)
+            if t==130 and camera then camera.pan(6, 8, 24) end
+            if t%2==0 then
+                local power = math.min(1,t/45,(154-t)/40)
+                local color = t>=108 and t<118 and 0xd8ffff or 0x0b163e
+                light(color,math.floor(90-56*power),math.floor(175*power))
             end
-        end
-        for i = 0, 25 do
-            local progress = (t-57-i*.7)/37
-            if progress >= 0 and progress <= 1 then
-                local x = 227-91*progress
-                rect(x-1, 38, 3, 10, 0x89efff, 85-i*3)
-                rect(x-1, 41, 3, 4, 0xbaffff, 245-i*9)
-                if i%7 == 0 then fx.star(rect, x, 42, 4, 0xffffff, 255-i*9) end
-            end
-        end
-        if t >= 106 then
-            local radius = 4+(t-106)*1.25
-            for i = 1, 12 do
-                local a = i*math.pi/6
-                fx.star(rect, 114+radius*math.cos(a), 68+radius*math.sin(a), 2, 0xfeffbc, 245*power)
-            end
-            rect(-256, 0, 896, 216, 0xe7ffff, 230-30*math.abs(t-122))
-        end
-    end) then release() end
-    if focused then G.FollowPlayer() end
+        end)
+    end)
     return bill
 end
 

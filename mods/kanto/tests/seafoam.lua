@@ -5,7 +5,7 @@ local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 742, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
 local starts, messages = 0, 0
-local focused, overlay, cries, sounds = false, "", 0, 0
+local focused, light, cries, sounds = false, "", 0, 0
 local flow
 local badge, move, destination, won = 0, 0, nil, false
 local function emit(event, data)
@@ -71,15 +71,20 @@ Mod = {
             return true
         end,
         FollowPlayer = function() assert(focused) focused = false end,
-        FieldOverlay = function(data)
-            assert(focused and #data <= 512*12 and #data%12 == 0)
-            overlay = data
+        SetRadialLight = function(inner, outer, edge, data)
+            if outer == 0 then
+                assert(inner == 0 and data == "")
+            else
+                assert(inner >= 0 and outer == inner + 86 and #data == 257)
+                assert(edge ~= 0 and data:byte(1) == 0)
+            end
+            light = data
         end,
         PlaySound = function(id) assert(id == 1717) sounds = sounds + 1 end,
-        PlayCry = function(id) assert(id == 144 and #overlay > 0) cries = cries + 1 end,
+        PlayCry = function(id) assert(id == 144 and #light > 0) cries = cries + 1 end,
         StartWildBattle = function(species, level, music)
             assert(species == 144 and level == 50 and music == 1143)
-            assert(not focused and overlay == "" and cries == starts+1 and sounds == cries)
+            assert(not focused and light == "" and cries == starts+1 and sounds == cries)
             starts, battle = starts + 1, species
             return true
         end,

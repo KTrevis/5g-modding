@@ -39,8 +39,11 @@ package.loaded["mods.world-kit.world"] = {warp=function(dest) return function()
     if ok and dest.accepted then dest.accepted() end
     return ok
 end end}
+package.loaded["mods.scenario-kit.scene"]={onEnd=function() end,onDisplay=function() end}
+package.loaded.encounter_music=function() end
 package.loaded.scene_retry=function() end
 package.loaded["mods.scenario-kit.quest"] = {
+    onReady=function() end,onBeforeSave=function() end,
     data=s,say=function(text) last=text messages[#messages+1]=text end,ask=ask,choose=ask,map=map,
     choosePokemon=function() return first,1 end,
     reward=function(id) assert(bag[id]) end,run=function(_,f) f() end,

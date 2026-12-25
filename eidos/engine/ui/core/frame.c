@@ -336,7 +336,7 @@ int eidos_ps4_fps(void);     /* engine/platform/plat_sdlgpu.c */
 static struct {
     u8 pixels[LUA_TRANSFER_LIMIT];
     u32 frame;
-    int w, h, x, y, units;
+    int w, h, x, y, units, lookout;
 } pixel_screen;
 
 /* Transient, transparent drawing over the live world. Positions use the
@@ -368,21 +368,75 @@ static void draw_field_overlay(EidosUiCtx *c)
     if (!field_overlay.passive) g_ui_take |= BW_KEY_GAME;
 }
 
+/* A transient native menu. The mod provides the records and item IDs,
+ * the active theme supplies the window, font, rows and bound back key. */
+static struct { BwLuaRecordBoard data; u32 frame; int tap; } records;
+
+int eidos_ui_record_board(const BwLuaRecordBoard *data)
+{
+    u32 now = bw_input_frame_number();
+    int tap = now - records.frame <= 1 && records.tap;
+    records.data = *data;
+    records.frame = now;
+    records.tap = 0;
+    return bw_input_player_buttons() | (tap ? BW_KEY_B : 0);
+}
+
+static int draw_records(EidosUiCtx *c)
+{
+    const BwLuaRecordBoard *b = &records.data;
+    if (!b->count || bw_input_frame_number() - records.frame > 1) return 0;
+    int cw = c->canvas->w, ch = c->canvas->h, bar = ch - ui_bar_h(c);
+    int w = ui_min(324, cw - c->safe_l - c->safe_r - 8), h = 34 + 30 * b->count;
+    int x = c->safe_l + (cw - c->safe_l - c->safe_r - w) / 2;
+    int y = c->safe_t + (bar - c->safe_t - h) / 2;
+    ui_fill(c, 0, 0, cw, ch, UI_INK, 112);
+    ui_window(c, "records", &x, &y, &w, &h, NULL);
+    char title[64], subtitle[64];
+    ui_header(c, x+4, y+4, w-8, ui_text_fit(title, sizeof title, b->title, w/2-24, UI_FONT_LARGE),
+              NULL, ui_text_fit(subtitle, sizeof subtitle, b->subtitle, w/2-14, UI_FONT_LARGE), UI_CYAN);
+    /* The menu row's diagonal starts at its midpoint. Keep the whole
+     * time on the label side, with a common right edge for every row. */
+    int split = x + w/2, score_end = split - 7, label_x = x + 40;
+    int score_w = 0;
+    for (int i = 0; i < b->count; i++)
+        score_w = ui_max(score_w, ui_text_w(b->rows[i].value, UI_FONT_LARGE));
+    score_w = ui_min(score_w, ui_max(0, score_end - label_x - 40));
+    int label_w = ui_max(0, score_end - score_w - 8 - label_x);
+    for (int i = 0; i < b->count; i++) {
+        int top = y + 28 + 30*i;
+        char label[48], status[48], value[48];
+        ui_menu_row(c, x+6, top, w-12, ui_text_fit(label, sizeof label, b->rows[i].label,
+                    label_w, UI_FONT_LARGE), ui_item_icon(b->rows[i].item), 0, 0);
+        const char *score = ui_text_fit(value, sizeof value, b->rows[i].value, score_w, UI_FONT_LARGE);
+        const char *note = ui_text_fit(status, sizeof status, b->rows[i].status, w/2-45, UI_FONT_SMALL);
+        ui_text(c, score_end - ui_text_w(score, UI_FONT_LARGE), top + ui_text_y(26, UI_FONT_LARGE),
+                score, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+        ui_text(c, x+w-15-ui_text_w(note, UI_FONT_SMALL), top + ui_text_y(26, UI_FONT_SMALL),
+                note, UI_CYAN, UI_INK, UI_FONT_SMALL, 1);
+    }
+    const char *hints[] = {"B", ui_tr("Back")};
+    ui_hints(c, bar, cw, hints, 1, NULL);
+    records.tap |= g_ui_pressed || g_ui_right;
+    return 1;
+}
+
 /* Blend behind the HUD on both GPU and software presentations. */
-extern const u8 *bw_lua_radial_light(int out[3]) __attribute__((weak));
+extern const u8 *bw_lua_radial_light(int out[5]) __attribute__((weak));
 static void draw_field_light(EidosUiCtx *c)
 {
-    int light[3];
+    int light[5];
     const u8 *ramp = bw_lua_radial_light ? bw_lua_radial_light(light) : NULL;
     if (!ramp) return;
     int w = c->canvas->w, h = c->canvas->h;
     int inner = light[0]*light[0], outer = light[1]*light[1];
     if (outer <= inner) return;
+    int cx = w/2 + light[3]*h/192, cy = h/2 + light[4]*h/192;
     for (int y = 0; y < h; ++y) {
-        int dy = (y-h/2)*192/h;
+        int dy = (y-cy)*192/h;
         int start = 0, prev = -1;
         for (int x = 0; x <= w; ++x) {
-            int dx = (x-w/2)*192/h;
+            int dx = (x-cx)*192/h;
             int d2 = dx*dx + dy*dy;
             int t = d2 <= inner ? 0 : d2 >= outer ? 256 : (d2-inner)*256/(outer-inner);
             int alpha = x == w ? -1 : ramp[t];
@@ -403,6 +457,29 @@ int eidos_ui_dex_page(int species, int elapsed)
     return bw_input_player_buttons();
 }
 
+extern int bw_lookout_view(unsigned, int, int, int, int) __attribute__((weak));
+extern int bmap_npc_picture(unsigned, int, u8 **, int *, int *, float *, float *) __attribute__((weak));
+
+/* A small bounded cache for the field actors visible through the lenses. */
+static const UiImage *lookout_actor(unsigned code, unsigned dir)
+{
+    static struct { unsigned code, dir; UiImage image; } cache[16];
+    static unsigned next;
+    if (!bmap_npc_picture || dir > 3) return NULL;
+    for (unsigned i=0; i<16; i++)
+        if (cache[i].image.rgba && cache[i].code == code && cache[i].dir == dir) return &cache[i].image;
+    u8 *pixels = NULL;
+    int w, h;
+    float ww, wh;
+    if (bmap_npc_picture(code, dir, &pixels, &w, &h, &ww, &wh) != 0) return NULL;
+    unsigned i = next++ % 16;
+    free((void *)cache[i].image.rgba);
+    cache[i].image = (UiImage){w,h,pixels};
+    cache[i].code = code;
+    cache[i].dir = dir;
+    return &cache[i].image;
+}
+
 int eidos_ui_pixels(const char *data, unsigned size, unsigned w, unsigned h, s16 *click)
 {
     u32 now = bw_input_frame_number();
@@ -414,6 +491,14 @@ int eidos_ui_pixels(const char *data, unsigned size, unsigned w, unsigned h, s16
     pixel_screen.h = h;
     pixel_screen.frame = now;
     pixel_screen.units = (size - 768 - w*h) / 12;
+    const u8 *p = (const u8 *)data + 768 + w*h;
+    pixel_screen.lookout = pixel_screen.units && p[0] == 5;
+    if (pixel_screen.lookout && (!bw_lookout_view || !bw_lookout_view(
+            p[2] | p[3]<<8, p[4] | p[5]<<8, p[6] | p[7]<<8,
+            (s16)(p[8] | p[9]<<8), (s16)(p[10] | p[11]<<8)))) {
+        pixel_screen.w = 0;
+        return -1;
+    }
     memcpy(pixel_screen.pixels, data, size);
     return bw_input_player_buttons();
 }
@@ -443,6 +528,10 @@ static int draw_pixel_screen(EidosUiCanvas *canvas)
             unsigned index = 0;
             if (x >= left && x < left+dw && y >= top && y < top+dh)
                 index = palette[768 + sy*w + (x-left)*w/dw];
+            if (pixel_screen.lookout && !index && x>=left && x<left+dw && y>=top && y<top+dh) {
+                memset(out, 0, 4);
+                continue;
+            }
             memcpy(out, palette + index*3, 3);
             out[3] = 255;
         }
@@ -492,7 +581,9 @@ static int draw_pixel_screen(EidosUiCanvas *canvas)
             y -= height/2;
         } else {
             if (!size || !id || size > 96) continue;
-            icon = p[0] == 2 ? ui_item_icon(id) :
+            if (pixel_screen.lookout && p[0] >= 6 && p[0] <= 9)
+                icon = lookout_actor(id, p[0]-6);
+            else icon = p[0] == 2 ? ui_item_icon(id) :
                    p[0] <= 1 ? ui_mon_icon(id, 0, p[0]) : NULL;
         }
         if (!icon || !icon->rgba || x >= w || y >= h || x+width <= 0 || y+height <= 0) continue;
@@ -502,6 +593,7 @@ static int draw_pixel_screen(EidosUiCanvas *canvas)
             for (int k = 0; k < width; k++) {
                 int col = x+k;
                 if (col < 0 || col >= w) continue;
+                if (pixel_screen.lookout && icon != &label && palette[768+row*w+col]) continue;
                 const u8 *src = icon->rgba + 4*((j*icon->h/height)*icon->w + k*icon->w/width);
                 if (!src[3]) continue;
                 for (int yy = (row*dh+h-1)/h; yy < ((row+1)*dh+h-1)/h; yy++)
@@ -621,7 +713,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
         *canvas = &g_ui_canvas;
         return;
     }
-    if (draw_pixel_screen(&g_ui_canvas)) {
+    if (draw_records(&g_ui_ctx) || draw_pixel_screen(&g_ui_canvas)) {
         view->mode = EIDOS_VIEW_WORLD;
         g_ui_take = BW_KEY_GAME;
         bw_input_set_host_mask(g_ui_take);

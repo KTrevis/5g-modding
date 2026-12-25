@@ -934,6 +934,32 @@ impl Mesh {
     }
 
     // Join neighbouring sections of a recessed back wall, facing the room.
+    fn lift_frame(&mut self, x: f32, z: f32) -> Result<()> {
+        let source = include_bytes!("../../../../../scenario/models/hgss/silph/303.nsbmd");
+        let model = nsbmd::parse(source).ok_or("Invalid lobby model")?;
+        let draw = model.draws.iter()
+            .find(|d| model.materials[d.material].texture.as_deref() == Some("ele_ent"))
+            .ok_or("Missing elevator entrance")?;
+        let faces = self.0.entry(btx::LIFT_FRAME.into()).or_default();
+        for tri in &model.shapes[draw.shape] {
+            let verts = [tri[0], tri[1], tri[2], tri[2]];
+            // Original entry is centred at x=3.5, z=2.5 on the upper gallery.
+            let points = verts.map(|v| [
+                x + v.pos[0] * 4. + 12.5,
+                v.pos[1] * 4. - 1.8125,
+                z + v.pos[2] * 4. + 13.5,
+            ]);
+            let offset = if tri[0].uv[1] < 0. { 32. } else { 0. };
+            faces.push((points, verts.map(|v| [v.uv[0], v.uv[1] + offset])));
+        }
+        let front = z + 0.0625;
+        self.quad(BACKDROP, [
+            [x - 0.875, 0., front], [x + 0.875, 0., front],
+            [x + 0.875, 1.8125, front], [x - 0.875, 1.8125, front],
+        ], 16., 16.);
+        Ok(())
+    }
+
     fn wall_step(&mut self, material: &str, x: f32, from: usize, to: usize) {
         for row in from.min(to)..from.max(to) {
             let z = row as f32 - WALL_INSET;
@@ -952,17 +978,34 @@ impl Mesh {
     }
 
     // Use the same union of rectangles for collisions and visible edges.
-    fn partition(&mut self, p: &Partitions, x: f32, z: f32, neighbours: [bool; 4]) {
+    fn partition(&mut self, p: &Partitions, x: f32, z: f32, neighbours: [bool; 4], south_corners: [bool; 2]) {
         let [north, east, south, west] = neighbours;
+        if p.railings {
+            let (left, right) = (x + 0.4375, x + 0.5625);
+            self.floor(&p.cap, left, z, 0.75, right - left, 1.);
+            for (a, b) in [(left, z), (right, z + 1.)] {
+                let end = if a == left { z + 1. } else { z };
+                self.quad(&p.side, [[a, 0., b], [a, 0., end], [a, 0.75, end], [a, 0.75, b]], 16., 32.);
+            }
+            for (joined, a, b, end) in [(north, right, left, z), (south, left, right, z + 1.)] {
+                if !joined {
+                    self.quad(&p.trim, [[a, 0., end], [b, 0., end], [b, 0.75, end], [a, 0.75, end]], 2., 12.);
+                }
+            }
+            return;
+        }
+        // Leave clearance for field sprites in the row facing a high wall.
+        let depth = if p.tall && !south { 0.5 } else { 1. };
+        let end = z + depth;
         let edge = |joined| if joined { 0. } else { 0.0625 };
         let (left, right) = (x + edge(west), x + 1. - edge(east));
-        let (back, front) = (z + edge(north), z + 1. - edge(south));
-        let height = if p.pillars && !neighbours.contains(&true) {
+        let (back, front) = (z + edge(north), end - edge(south));
+        let height = if p.tall || (p.pillars && !neighbours.contains(&true)) {
             2.
         } else {
             1.
         };
-        self.floor(&p.trim, x, z, height, 1., 1.);
+        self.floor(&p.trim, x, z, height, 1., depth);
         // Sample inside the slab so its bevel does not repeat at each join.
         let y = height + 0.03125;
         self.0.entry(p.cap.clone()).or_default().push((
@@ -974,11 +1017,15 @@ impl Mesh {
             ],
             [[3., 13.], [13., 13.], [13., 3.], [3., 3.]],
         ));
+        // At an inside corner the last half of the adjoining side
+        // becomes visible where the neighbouring facade steps back.
+        let [se, sw] = south_corners;
+        let side_start = |joined| if joined { z + 0.5 } else { z };
         for (joined, [a, b], [c, d]) in [
-            (south, [x, z + 1.], [x + 1., z + 1.]),
-            (east, [x + 1., z + 1.], [x + 1., z]),
+            (south, [x, end], [x + 1., end]),
+            (east && (!p.tall || !south || se), [x + 1., end], [x + 1., side_start(east)]),
             (north, [x + 1., z], [x, z]),
-            (west, [x, z], [x, z + 1.]),
+            (west && (!p.tall || !south || sw), [x, side_start(west)], [x, end]),
         ] {
             if joined {
                 continue;
@@ -2725,6 +2772,8 @@ pub fn block(
             }
         } else if plan.name_rater() {
             include_bytes!("../../../../../scenario/models/hgss/name-rater/280.nsbmd")
+        } else if plan.hgss_elevator() {
+            include_bytes!("../../../../../scenario/models/hgss/elevator/372.nsbmd")
         } else if plan.silph_lobby() {
             include_bytes!("../../../../../scenario/models/hgss/silph/303.nsbmd")
         } else if plan.saffron_gym() {
@@ -2874,7 +2923,7 @@ pub fn block(
                 })?;
             }
         }
-        if plan.name_rater() {
+        if plan.name_rater() || plan.hgss_elevator() {
             // Keep the material bindings in sync with Black's palette names.
             let [_, palettes] = nsbmd::binding_ranges(&body).ok_or("Missing house palettes")?;
             btx::rebind(&mut body[palettes], |name| {
@@ -3001,7 +3050,17 @@ pub fn block(
                         if btx::league_sheet(&p.side).is_some() {
                             m.league_pillar(&p.side, left, b as f32, neighbours);
                         } else {
-                            m.partition(p, left, b as f32, neighbours);
+                            let corners = [
+                                neighbours[1] && neighbours[2] && wall(a + 1, b + 1),
+                                neighbours[3] && neighbours[2] && wall(a - 1, b + 1),
+                            ];
+                            if p.railings {
+                                floor_tile(&mut m, a, b, b as f32, 1., 1.);
+                            }
+                            m.partition(p, left, b as f32, neighbours, corners);
+                            if p.tall && !neighbours[2] {
+                                floor_tile(&mut m, a, b, b as f32 + 0.5, 1., 0.5);
+                            }
                         }
                         continue;
                     }
@@ -3074,6 +3133,20 @@ pub fn block(
             }
             m.wall_panel(&r.wall, [left, north], [left + 1., north]);
         }
+        // Reuse the entrance from HeartGold land 303. Its original lobby
+        // already includes the frame, other rooms only place the two leaves.
+        for door in plan.props.iter().filter(|p| p.model == 53311) {
+            let [a, b, _, _] = door.bounds;
+            let north = b as f32 - WALL_INSET;
+            if r.back_row(a) != Some(b) {
+                // A second section of the Rocket basement after a cutout.
+                for col in a-1..=a+1 {
+                    floor_tile(&mut m, col, b, north, 1., WALL_INSET);
+                    m.wall_panel(&r.wall, [col as f32, north], [col as f32 + 1., north]);
+                }
+            }
+            m.lift_frame(a as f32 + 0.5, north)?;
+        }
         for &[a, b] in &r.pool_ladders {
             let south = rows[b - 1][a].terrain() == Water;
             m.pool_ladder(
@@ -3145,23 +3218,35 @@ pub fn block(
         }
         for panel in &r.panels {
             let [x, z] = panel.at.map(|v| v as f32);
-            if let PanelKind::Floor(n) = panel.kind {
+            if let PanelKind::Floor(n) | PanelKind::WallFloor(n) = panel.kind {
                 let u = (n % 4) as f32 * 16.;
                 let v = (n / 4) as f32 * 16.;
-                let y = 0.0625;
-                m.0.entry(btx::LIFT.into()).or_default().push((
+                let points = if matches!(panel.kind, PanelKind::WallFloor(_)) {
+                    // Reuse the lift number above the shutter on the rear wall.
+                    let front = z - WALL_INSET + 0.03125;
+                    [
+                        [x - 0.125, 1.75, front],
+                        [x + 1.125, 1.75, front],
+                        [x + 1.125, 3., front],
+                        [x - 0.125, 3., front],
+                    ]
+                } else {
+                    let y = 0.0625;
                     [
                         [x, y, z + 1.],
                         [x + 1., y, z + 1.],
                         [x + 1., y, z],
                         [x, y, z],
-                    ],
+                    ]
+                };
+                m.0.entry(btx::LIFT.into()).or_default().push((
+                    points,
                     [[u, v + 16.], [u + 16., v + 16.], [u + 16., v], [u, v]],
                 ));
                 continue;
             }
             let (u, turns) = match panel.kind {
-                PanelKind::Floor(_) => unreachable!(),
+                PanelKind::Floor(_) | PanelKind::WallFloor(_) => unreachable!(),
                 PanelKind::Right => (0., 0),
                 PanelKind::Down => (0., 1),
                 PanelKind::Left => (0., 2),
@@ -3248,6 +3333,13 @@ pub fn block(
             m.0.retain(|_, faces| !faces.is_empty());
         }
         m.room_backdrop(r.bounds, first);
+        if r.sea_backdrop {
+            // The camera cuts south of the cabin. Leave the playable area
+            // and its black surround intact, even on wide displays.
+            for z in 16..40 {
+                m.ground_strip("sea_mizu1", -15., 47., z as f32, WATER_LEVEL, 0.);
+            }
+        }
         m
     } else {
         outdoor_geometry(

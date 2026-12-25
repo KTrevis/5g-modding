@@ -84,7 +84,7 @@ package.loaded["mods.world-kit.world"]={warp=function(spec)
         return warp
     end
 end}
-package.loaded.scene_fx={run=function() return false end}
+package.loaded["mods.visual-effects.field"]={run=function() return false end}
 local items=require("items")
 package.loaded.scene_retry=function() end
 package.loaded.trainer={fight=function(a, name, class, roster)

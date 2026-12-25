@@ -8,7 +8,7 @@
   "warps": [
     {"at": [10, 14], "kind": "exit", "to": [473, 7], "width": 3},
     {"at": [18, 3], "kind": "up", "to": [482, 0]},
-    {"at": [3, 2], "kind": "pad_up", "to": [494, 0]},
+    {"at": [3, 2], "kind": "door", "to": [494, 0]},
     {"at": [11, 2], "kind": "door", "to": [473, 10]},
     {"at": [1, 9], "kind": "door_east", "to": [473, 11]},
     {"at": [23, 9], "kind": "door_west", "to": [473, 12]}
@@ -16,7 +16,7 @@
   "props": [
     {"model": 32769, "at": [11.5, 14.45], "bounds": [10, 14, 3, 1], "passable": true},
     {"model": 32771, "at": [19, 3.5], "bounds": [18, 3, 2, 1], "rotation": 180},
-    {"model": 53311, "at": [3.5, 2.61], "bounds": [3, 2, 1, 1]},
+    {"model": 53311, "at": [3.5, 2.5], "bounds": [3, 2, 1, 1]},
     {"model": 40985, "at": [11.96875, 2.625], "bounds": [11, 2, 1, 1], "static_pose": true, "elevation": -0.5},
     {"model": 32769, "at": [11.5, 3.4], "bounds": [10, 3, 3, 1], "rotation": 180, "passable": true},
     {"model": 40985, "at": [1.125, 9.03125], "bounds": [1, 9, 1, 1], "rotation": 90, "static_pose": true, "elevation": -0.5},

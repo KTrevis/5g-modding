@@ -17,6 +17,7 @@ game.WildBattle, game.AttachBattle, game.BattleTurn = nil, nil, nil
 game.SelectParty, game.Catalog, game.DexPage = nil, nil, nil
 game.ItemName, game.ItemLabel = sdk.ItemLabel, nil
 game.MoveName = sdk.MoveName
+game.SeenSpeciesName = sdk.SeenSpeciesName
 game.PlayerSex = nil
 function game.DexSighting(species)
     return sdk.DexSighting(species) == 1
@@ -95,6 +96,7 @@ end
 
 function game.StartGameClear() return sdk.GameClear() == 1 end
 game.PixelScreen = sdk.PixelScreen
+game.FieldTimer, game.RecordBoard = sdk.FieldTimer, sdk.RecordBoard
 game.FieldOverlay, game.PlayCry = sdk.FieldOverlay, sdk.PlayCry
 function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end
 function game.FieldMusic() return sdk.FieldMusic() end

@@ -2,6 +2,7 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 739, "", 0, 0, 0, 0
+local blocked = {}
 local locked, warning
 local tick, interact, battle, rejectBadge, answer, rewards, pos
 local function emit(event, data)
@@ -48,7 +49,9 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, SetPokedexRegions = yes,
+        MoveProp = yes, PlaySound = yes,
         SetTileBlocked = function(x, z, value)
+            if zone == 739 then assert(x==15) blocked[z]=value return true end
             assert(zone == 726 and x == 55 and z == 394)
             locked = value
             return true
@@ -153,23 +156,27 @@ assert(entries[726]() and not locked)
 assert(not interact({zone = zone, x = 55, z = 394}))
 assert(bag[items.secretKey] == 1)
 
+local function quiz(i, terminal)
+    assert(interact({zone=zone, x=terminal and 16 or 15, z=29-4*i}))
+    finish()
+end
 zone = 739
 enter()
 talk("beatCinnabarTrainer0")
-assert(state.beatCinnabarTrainer0 and actors.cinnabarGate1)
+assert(state.beatCinnabarTrainer0 and blocked[25])
 answer = 0
-talk("cinnabarGate1")
-assert(not starts.Quinn and actors.cinnabarGate1)
+quiz(1,true)
+assert(not starts.Quinn and blocked[25])
 for i, correct in ipairs({1, 2, 2, 2, 1, 2}) do
     local gate, trainer = "cinnabarGate" .. i, "beatCinnabarTrainer" .. i
     outcome, answer = 1, 3 - correct
-    talk(gate)
-    assert(whiteouts == i and actors[gate] and not state[trainer])
+    quiz(i)
+    assert(whiteouts == i and blocked[29-4*i] and not state[trainer])
     outcome, answer = 0, correct
-    talk(gate)
-    assert(state[gate] and not actors[gate] and not state[trainer])
+    quiz(i)
+    assert(state[gate] and not blocked[29-4*i] and not state[trainer])
     reload()
-    assert(not actors[gate])
+    assert(not blocked[29-4*i])
     talk(trainer)
     assert(state[trainer])
 end
@@ -194,8 +201,8 @@ emit("game.new")
 pos = {}
 enter()
 answer = 2
-talk("cinnabarGate1")
-assert(state.beatCinnabarTrainer1 and state.cinnabarGate1 and not actors.cinnabarGate1)
+quiz(1,true)
+assert(state.beatCinnabarTrainer1 and state.cinnabarGate1 and not blocked[25])
 talk("beatCinnabarTrainer2")
-assert(state.cinnabarGate2 and not actors.cinnabarGate2 and actors.cinnabarGate3)
+assert(state.cinnabarGate2 and not blocked[21] and blocked[17])
 print("Cinnabar Gym OK")

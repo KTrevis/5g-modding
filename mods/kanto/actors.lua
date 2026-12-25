@@ -1,7 +1,7 @@
 local placeNearby = require("sevii_nearby")
 local placement = require("mods.actors.placement")
 local Q = require("mods.scenario-kit.quest")
-local fx = require("scene_fx")
+local fx = require("mods.visual-effects.field")
 local actors = {onEnter = placement.onEnter, onTalk = placement.onTalk}
 
 local fixed = {

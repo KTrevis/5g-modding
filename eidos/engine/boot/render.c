@@ -99,6 +99,10 @@ static void boot_gpu3d_do(BootRun *run, int behind_done, const char **why)
         return;
     }
     snap = g3d_hw_snapshot();
+#ifdef EIDOS_LUA_UI
+    extern const G3dSnapshot *bw_lookout_snapshot(const G3dSnapshot *) __attribute__((weak));
+    if (bw_lookout_snapshot) snap = bw_lookout_snapshot(snap);
+#endif
     dispcnt = bw_io_read32(0x04000000u);
     if (snap == NULL || snap->unsupported != 0u || (dispcnt & 0x8u) == 0u
         || (dispcnt & 0x100u) == 0u || ((dispcnt >> 16) & 3u) != 1u) {

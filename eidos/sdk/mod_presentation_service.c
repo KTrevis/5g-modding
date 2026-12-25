@@ -74,11 +74,30 @@ int bw_service_presentation(BwPresentationService *m, const char *ns, int id, Bw
         r->result = 1;
         return 1;
     }
+    case LUA_FIELD_TIMER: {
+        extern void eidos_ui_field_timer(u32, int, int) __attribute__((weak));
+        if (!eidos_ui_field_timer || (u64)r->args[0] > 0xffffffffu ||
+            (u64)r->args[2] > 255 || !r->args[2] || (u64)r->args[1] > (u64)r->args[2]) return 0;
+        eidos_ui_field_timer(r->args[0], r->args[1], r->args[2]);
+        r->result = 1;
+        return 1;
+    }
+    case LUA_RECORD_BOARD: {
+        extern int eidos_ui_record_board(const BwLuaRecordBoard *) __attribute__((weak));
+        BwLuaRecordBoard board;
+        if (!eidos_ui_record_board || !bytes || r->args[0] != sizeof board) return 0;
+        memcpy(&board, bytes, sizeof board);
+        if (!board.count || board.count > 4) return 0;
+        for (int i = 0; i < board.count; i++)
+            if (board.rows[i].item > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
+        r->result = eidos_ui_record_board(&board);
+        return 1;
+    }
     case LUA_PIXEL_SCREEN: {
         extern int eidos_ui_pixels(const char *, unsigned, unsigned, unsigned, s16 *) __attribute__((weak));
         if (!eidos_ui_pixels || !bytes || !lua_screen_valid(r->args[0], r->args[1], r->args[2])) return 0;
         r->result = eidos_ui_pixels(bytes, r->args[0], r->args[1], r->args[2], r->position);
-        return 1;
+        return (int)r->result >= 0;
     }
     case LUA_PLAY_SE:
     case LUA_CHANGE_MUSIC:

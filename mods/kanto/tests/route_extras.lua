@@ -43,6 +43,7 @@ package.loaded.actors = {place=function(spec)
 end}
 package.loaded.encounter_music = function() end
 local fields = require("route_extras_fields")
+package.loaded["mods.cutscene-kit.cutscene"]={wait=function() end}
 require("route_extras")
 local actor = {Inspect=function() return {object=7} end}
 local function talk(id)
@@ -109,6 +110,20 @@ end
 assert(solos == 5 and pairsTested == 8 and definitions == 13 and whiteouts == 8)
 -- Either lane starts the same encounter. Once won, only a deliberate
 -- conversation with a charged VS Seeker can start it again.
+local pendingUse, idle
+G.Zone=function() return 495 end
+Q.player.position=function() return {x=209,z=183} end
+Q.onReady=function() end
+map.onIdle=function(_,f) idle=f end
+map.onEnter=function() end
+map.onStep=function() end
+Mod.OnFieldItem=function(f) pendingUse=f end
+G.PlaySound=function() end
+require("rematches").register()
+function actor:Inspect() return {object=7,x=209,z=182,dir=1} end
+function actor:Alert() end
+function actor:Face() end
+math.random=function() return 100 end
 G.GetNPC = function(id) if specs[id] then return actor end end
 for _, id in ipairs({"pair8", "pair8-partner"}) do
     local other = id == "pair8" and "pair8-partner" or "pair8"
@@ -121,6 +136,9 @@ for _, id in ipairs({"pair8", "pair8-partner"}) do
     stepInFront(id)
     stepInFront(other)
     assert(state.pair8 and battleCount == before + 1)
+    talk(other)
+    assert(battleCount == before + 1 and pendingUse({item=674}))
+    idle()
     talk(other)
     talk(id)
     assert(state.seekerSteps == 100 and battleCount == before + 2)

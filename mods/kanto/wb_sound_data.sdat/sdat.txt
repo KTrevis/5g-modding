@@ -107,10 +107,10 @@ seq GS_PAY = johto-pay.sseq bank=JOHTO_SLOTS_BANK volume=106 player=2
 seq GS_GAME = johto-game.sseq bank=JOHTO_GAME_BANK volume=83 player=0
 seq GS_BONUS = johto-bonus.sseq bank=JOHTO_SLOTS_BANK volume=70 player=0
 
-# 2104 - Poké Flute (scenario/music/poke_flute.py)
-wavarc POKE_FLUTE_WAV = poke-flute.swar
-bank POKE_FLUTE_BANK = pallet_town.sbnk wavarc=POKE_FLUTE_WAV
-seq POKE_FLUTE = pallet_town.sseq bank=POKE_FLUTE_BANK volume=118 player=0
+# 2104 - HeartGold radio Poké Flute, shared bank 700
+wavarc OAKS_LAB_WAV = oaks-lab.swar
+bank OAKS_LAB_BANK = oaks-lab.sbnk wavarc=OAKS_LAB_WAV
+seq HG_1102 = hgss/1102.sseq bank=OAKS_LAB_BANK volume=89 cpr=30 ppr=64 player=0
 
 # 2105..2109
 seq GS_SLOT1 = johto-slot1.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
@@ -126,8 +126,6 @@ bank PARTY_RESTORED_BANK = pallet_town.sbnk wavarc=PARTY_RESTORED_WAV
 seq PARTY_RESTORED = party-restored.sseq bank=PARTY_RESTORED_BANK volume=110 player=4
 
 # 2111 - HeartGold SEQ_GS_OHKIDO_RABO (1103), bank and wave archive 700
-wavarc OAKS_LAB_WAV = oaks-lab.swar
-bank OAKS_LAB_BANK = oaks-lab.sbnk wavarc=OAKS_LAB_WAV
 seq GS_OHKIDO_RABO = oaks-lab.sseq bank=OAKS_LAB_BANK volume=89 player=0
 
 # HeartGold field music (scenario/music/hgss.csv), starting at 2112

@@ -39,13 +39,23 @@ local function wait()
     coroutine.yield()
     coroutine.yield()
 end
+local displays = 0
+S.onDisplay(function(current)
+    if S.active()=="control" then
+        assert(current==zone)
+        displays=displays+1
+    end
+end)
 assert(S.run("control", wait) and held > 0 and deferred and emit("menu.open"))
 assert(not S.run("busy", wait))
 for _ = 1, 2 do
     local before = held
     frame()
     assert(held > before and S.active() == "control")
+    ready=false
 end
+ready=true
+assert(displays==2)
 frame()
 released()
 assert(S.run("stop", function() S.cancel() error("cancel returned") end))

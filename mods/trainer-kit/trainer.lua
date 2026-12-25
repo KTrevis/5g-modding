@@ -19,7 +19,7 @@ Mod.On("battle.trainer_mon", function(e)
     local mon = duel.party[e.index + 1]
     if not mon then return end
     e.species, e.level, e.ability = mon[1], mon[2], mon[3]
-    e.form, e.item = 0, 0
+    e.form, e.item = 0, mon.item or 0
     e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5] or 0, mon[6] or 0, mon[7] or 0
 end)
 
@@ -132,7 +132,7 @@ local function build(config)
                 team = spec.rematchParty
                 profile = {}
                 for key, value in pairs(spec) do profile[key] = value end
-                profile.id = id .. ":rematch"
+                profile.id = id .. ":rematch:" .. #team
             end
             local won, spoke = Trainer.fight(npc, spec.name, spec.class, team, profile)
             if not won then return end

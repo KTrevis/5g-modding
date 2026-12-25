@@ -851,7 +851,7 @@
     ],
     "debug_warp": "482 696 0 72 1",
     "matrix": 309,
-    "name": "Silph Co. – 2F",
+    "name": "Silph Co. - 2F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -867,7 +867,7 @@
     ],
     "debug_warp": "483 728 0 72 1",
     "matrix": 310,
-    "name": "Silph Co. – 3F",
+    "name": "Silph Co. - 3F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -883,7 +883,7 @@
     ],
     "debug_warp": "484 856 0 72 1",
     "matrix": 311,
-    "name": "Silph Co. – 4F",
+    "name": "Silph Co. - 4F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -899,7 +899,7 @@
     ],
     "debug_warp": "485 744 0 72 1",
     "matrix": 312,
-    "name": "Silph Co. – 5F",
+    "name": "Silph Co. - 5F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -915,7 +915,7 @@
     ],
     "debug_warp": "486 696 0 72 1",
     "matrix": 313,
-    "name": "Silph Co. – 6F",
+    "name": "Silph Co. - 6F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -931,7 +931,7 @@
     ],
     "debug_warp": "487 584 0 72 1",
     "matrix": 314,
-    "name": "Silph Co. – 7F",
+    "name": "Silph Co. - 7F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -947,7 +947,7 @@
     ],
     "debug_warp": "488 760 0 72 1",
     "matrix": 315,
-    "name": "Silph Co. – 8F",
+    "name": "Silph Co. - 8F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -963,7 +963,7 @@
     ],
     "debug_warp": "489 456 0 72 1",
     "matrix": 316,
-    "name": "Silph Co. – 9F",
+    "name": "Silph Co. - 9F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -978,7 +978,7 @@
     ],
     "debug_warp": "490 248 0 72 1",
     "matrix": 317,
-    "name": "Silph Co. – 10F",
+    "name": "Silph Co. - 10F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -993,7 +993,7 @@
     ],
     "debug_warp": "491 232 0 72 1",
     "matrix": 318,
-    "name": "Silph Co. – 11F",
+    "name": "Silph Co. - 11F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1036,14 +1036,14 @@
     "chunks": [
       746
     ],
-    "debug_warp": "494 232 0 104 1",
+    "debug_warp": "494 56 0 88 1",
     "matrix": 321,
     "name": "Silph Co. Elevator",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      14,
-      6
+      3,
+      5
     ],
     "zone": 494
   },
@@ -1799,7 +1799,7 @@
     ],
     "debug_warp": "578 184 0 88 1",
     "matrix": 405,
-    "name": "Department Store – 5F",
+    "name": "Department Store - 5F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1814,7 +1814,7 @@
     ],
     "debug_warp": "579 184 0 88 1",
     "matrix": 406,
-    "name": "Department Store – 4F",
+    "name": "Department Store - 4F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1829,7 +1829,7 @@
     ],
     "debug_warp": "580 184 0 88 1",
     "matrix": 407,
-    "name": "Department Store – 3F",
+    "name": "Department Store - 3F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1844,7 +1844,7 @@
     ],
     "debug_warp": "581 184 0 88 1",
     "matrix": 408,
-    "name": "Department Store – 2F",
+    "name": "Department Store - 2F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1859,7 +1859,7 @@
     ],
     "debug_warp": "582 72 0 264 1",
     "matrix": 409,
-    "name": "Department Store – 1F",
+    "name": "Department Store - 1F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1872,14 +1872,14 @@
     "chunks": [
       979
     ],
-    "debug_warp": "583 56 0 120 1",
+    "debug_warp": "583 56 0 88 1",
     "matrix": 410,
     "name": "Department Store Elevator",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       3,
-      7
+      5
     ],
     "zone": 583
   },
@@ -1922,7 +1922,7 @@
     ],
     "debug_warp": "586 232 0 88 1",
     "matrix": 413,
-    "name": "Rocket Hideout – B1F",
+    "name": "Rocket Hideout - B1F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1937,7 +1937,7 @@
     ],
     "debug_warp": "587 488 0 88 1",
     "matrix": 414,
-    "name": "Rocket Hideout – B2F",
+    "name": "Rocket Hideout - B2F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1967,7 +1967,7 @@
     ],
     "debug_warp": "589 216 0 280 1",
     "matrix": 416,
-    "name": "Rocket Hideout – B4F",
+    "name": "Rocket Hideout - B4F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -1980,14 +1980,14 @@
     "chunks": [
       989
     ],
-    "debug_warp": "590 56 0 120 1",
+    "debug_warp": "590 56 0 88 1",
     "matrix": 417,
     "name": "Rocket Hideout Elevator",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       3,
-      7
+      5
     ],
     "zone": 590
   },
@@ -6008,7 +6008,7 @@
     ],
     "debug_warp": "956 168 0 232 1",
     "matrix": 783,
-    "name": "Trainer Tower – Lobby",
+    "name": "Trainer Tower - Lobby",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6023,7 +6023,7 @@
     ],
     "debug_warp": "957 72 0 120 1",
     "matrix": 784,
-    "name": "Trainer Tower – 2F",
+    "name": "Trainer Tower - 2F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6038,7 +6038,7 @@
     ],
     "debug_warp": "958 72 0 120 1",
     "matrix": 785,
-    "name": "Trainer Tower – 3F",
+    "name": "Trainer Tower - 3F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6053,7 +6053,7 @@
     ],
     "debug_warp": "959 72 0 120 1",
     "matrix": 786,
-    "name": "Trainer Tower – 4F",
+    "name": "Trainer Tower - 4F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6068,7 +6068,7 @@
     ],
     "debug_warp": "960 72 0 120 1",
     "matrix": 787,
-    "name": "Trainer Tower – 5F",
+    "name": "Trainer Tower - 5F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6083,7 +6083,7 @@
     ],
     "debug_warp": "961 72 0 120 1",
     "matrix": 788,
-    "name": "Trainer Tower – 6F",
+    "name": "Trainer Tower - 6F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6098,7 +6098,7 @@
     ],
     "debug_warp": "962 72 0 120 1",
     "matrix": 789,
-    "name": "Trainer Tower – 7F",
+    "name": "Trainer Tower - 7F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6113,7 +6113,7 @@
     ],
     "debug_warp": "963 72 0 120 1",
     "matrix": 790,
-    "name": "Trainer Tower – 8F",
+    "name": "Trainer Tower - 8F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6128,7 +6128,7 @@
     ],
     "debug_warp": "964 72 0 120 1",
     "matrix": 791,
-    "name": "Trainer Tower – 9F",
+    "name": "Trainer Tower - 9F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6143,7 +6143,7 @@
     ],
     "debug_warp": "965 72 0 120 1",
     "matrix": 792,
-    "name": "Trainer Tower – Roof",
+    "name": "Trainer Tower - Roof",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
@@ -6156,14 +6156,14 @@
     "chunks": [
       2250
     ],
-    "debug_warp": "966 56 0 120 1",
+    "debug_warp": "966 56 0 88 1",
     "matrix": 793,
-    "name": "Trainer Tower – Elevator",
+    "name": "Trainer Tower - Elevator",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
       3,
-      7
+      5
     ],
     "zone": 966
   },
