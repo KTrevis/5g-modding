@@ -1,13 +1,28 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 export const channel = "UCaH2GrKj5Zk8gvjpV0vm3fQ";
 export const url = "https://studio.youtube.com/channel/" + channel;
 const profile = homedir() + "/Library/Application Support/Kanto-Shorts-Login";
 mkdirSync(profile, { recursive: true, mode: 0o700 });
+// Un seul agent à la fois sur le profil, tous worktrees confondus.
+export function lock() {
+  const file = profile + "/agent.lock";
+  try {
+    const owner = Number(readFileSync(file, "utf8"));
+    process.kill(owner, 0);
+    throw Error("Studio déjà utilisé par le processus " + owner);
+  } catch (error) {
+    if (!["ENOENT", "ESRCH"].includes(error.code)) throw error;
+    rmSync(file, { force: true });
+  }
+  writeFileSync(file, String(process.pid), { flag: "wx" });
+  return () => rmSync(file, { force: true });
+}
+
 async function connect() {
   const port = Number(
     readFileSync(profile + "/DevToolsActivePort", "utf8").split("\n")[0],
@@ -43,7 +58,7 @@ export async function studio() {
       { detached: true, stdio: "ignore" },
     );
     proc.unref();
-    for (let i = 0; i < 5 && !b; i++) {
+    for (let i = 0; i < 40 && !b; i++) {
       await delay(500);
       try {
         b = await connect();
@@ -61,6 +76,11 @@ export async function studio() {
           p.url().startsWith("https://accounts.google.com/"),
       ) ?? (await ctx.newPage());
   if (p.url() === "about:blank") await p.goto(url);
+  await p.waitForLoadState("domcontentloaded");
+  if (p.url().startsWith("https://accounts.google.com/"))
+    throw Error(
+      "Connexion Google requise : voir .agents/skills/youtube-upload/SKILL.md",
+    );
   return { p, b };
 }
 

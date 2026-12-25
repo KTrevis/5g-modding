@@ -73,4 +73,4 @@ JS
 
 ### Diffusion
 
-Voir [la procédure YouTube](../.agents/skills/kanto-promo/references/youtube.md). Les outils Playwright et le planning gardent les paramètres de la campagne initiale. La commande directe `node discord-shorts.mjs` réécrit ses cinq exports locaux. Pour une nouvelle campagne, définir un nouveau manifeste et contrôler les dates avant tout envoi.
+Voir le skill [youtube-upload](../.agents/skills/youtube-upload/SKILL.md). `node youtube.mjs list` affiche la chaîne et `node youtube.mjs upload manifeste.json` envoie ou programme une vidéo ou un Short. Les autres outils Playwright et le planning gardent les paramètres de la campagne initiale. La commande directe `node discord-shorts.mjs` réécrit ses cinq exports locaux. Pour une nouvelle campagne, définir un nouveau manifeste et contrôler les dates avant tout envoi.
