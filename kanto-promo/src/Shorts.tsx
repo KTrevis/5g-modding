@@ -7,6 +7,7 @@ import {
   Sequence,
   staticFile,
   useCurrentFrame,
+  useVideoConfig,
   Composition,
 } from "remotion";
 const src = (s: string) => staticFile("local/" + s);
@@ -84,13 +85,14 @@ function Video({
   width?: number;
   y?: number;
 }) {
+  const { fps } = useVideoConfig();
   return (
     <Sequence from={start} durationInFrames={frames}>
       <OffthreadVideo
         muted
         src={src(name + ".mp4")}
         playbackRate={speed}
-        trimBefore={Math.round(offset * 30)}
+        trimBefore={Math.round(offset * fps)}
         style={{
           position: "absolute",
           width,
