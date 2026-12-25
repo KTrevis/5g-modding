@@ -1,90 +1,76 @@
-# Pokémon Kanto 5G
+# Pokémon Kanto 5G · production vidéo
 
-See the [Kanto promo skill](../.agents/skills/kanto-promo/SKILL.md) for the approved edit, isolated renders, Discord end card and YouTube checks. The commands below reproduce the original campaign and can overwrite its local files.
+Lire la [charte du skill](../.agents/skills/kanto-promo/SKILL.md) et les [exemples de montage](../.agents/skills/kanto-promo/references/montage.md). Toutes les commandes de cette page partent de **kanto-promo/**.
 
-English trailer. The Remotion composition is `Kanto5G`, 113 seconds at 1920 × 1080 and 60 fps. Run from this directory.
+## Installation et médias
 
-```sh
-npm ci
-npm run dev
-npm run lint
-npx remotion render Kanto5G out/Kanto-5G-v13.mp4 --concurrency=5 --crf=16 --jpeg-quality=95
-```
+Utiliser Node compatible avec [package.json](package.json), npm, FFmpeg et ffprobe. Exécuter `npm ci` sur un nouveau checkout, puis `npm run lint`. Pour prévisualiser les compositions, utiliser `npm run dev`.
 
-## Editing
+Git contient le projet Remotion et [la fin horizontale](public/Kanto5G-Outro.mp4). Les captures de jeu, les PNG de la police, les pistes, les masters et les journaux de campagne restent locaux. Un clone seul permet de réutiliser la fin 16:9. Il ne contient pas les rushes nécessaires aux compositions historiques.
 
-The timeline is in `src/Composition.tsx`. Shot start, length and source offset are in seconds. Music is separate from the muted video. Adjust the clip speed with `speed`.
-
-| Time | Material |
-| --- | --- |
-| 00:00 | GB Sounds into HeartGold, Pallet Town, Oak |
-| 00:14 | Starter case and Blue |
-| 00:25 | Kanto, rebuilt in Gen V. Followed at 00:27.2 by six running shots |
-| 00:40 | Eight leaders with VS intros, battle poses, overworld sprites and badges |
-| 00:53 | Shinies reimagined, five synchronized comparisons |
-| 01:05 | Rebuilt Game Corner, jackpot, Porygon |
-| 01:14 | Safari Zone, binoculars, Articuno |
-| 01:23 | Lavender and Silph |
-| 01:26 | Elite Four rooms in order, two seconds each |
-| 01:34 | League battle |
-| 01:41 | Sevii and Moltres |
-| 01:47 | Closing title, [Kanto 5G Discord](https://discord.gg/JbwcPaezHH) and [Project Holon](https://github.com/Project-Holon) credit |
-| 01:51 | 2027 |
-
-The Elite Four rooms use the layouts at commit `31973738e`. The new single-screen Eidos captures use prepared League progression. The hidden window produced 2560 × 1440 images at 60 ticks per second. Take every other frame from 900 through 1018 to match the field's 30 fps animation. Crop to 2112 × 1188 at (224, 88) before scaling down to 1920 × 1080 with Lanczos. The resulting `league756.mp4` through `league759.mp4` play at normal speed with no browser zoom.
-
-## Local media
-
-Keep `public/local` with the project. Its contents are excluded from Git. A local backup is in `../build-atlas/promo/media`. Copy the contents into `public/local` to restore the complete media set. A fresh checkout alone cannot render the trailer.
-
-- `footage.py` restores missing clips from that backup or transcodes retained Eidos window captures. Capture sessions used hidden, single-screen play-test profiles with Plasma. Field shots crop the status bar. Source rates are 20 or 30 fps.
-- `discord_qr.py` generates the Discord QR code using OpenCV. Keep the invite in sync with the text in `assets.py`.
-- `assets.py` reads the Black font and sprite animation data, with Pillow and the Better Shinies preview module. Edit its text list to change the title cards. Keep the existing indices.
-- `sounds.py` reads the Black game archive for cries and selection sounds. The HeartGold playback steps are below.
-- The Game Corner footage comes from the updated room in the HGSS interiors worktree. A test controller timed the reel stops for 777. The exchange used a separate 9,999-coin test balance. The prize and slots ran in isolated profiles after the full campaign hit the Lua memory limit on the slot screen.
-- The footage uses staged saves, map warps and test parties for the rival and leader battles. The shots are independent captures. Cuts and playback speed changes condense gameplay. The title is a custom typesetting of the game's glyphs.
-
-
-## V6 edit
-
-Run `python3 leaders.py` from this directory to decode the mod's VS heads and battle portraits. The overworld sheets come from the supplied HGSS library and the badge sprites from `maps/badges/kanto`. See the library credits in `../scenario/sprites/hgss/README.md`. The player side and VS mark are taken from the local Eidos introduction at 3.5 s in the original Brock clip. Refresh the frame with the command below.
+1. Inspecter `public/local/`, `out/`, `out/previews/` et `../build-atlas/promo/media/`. Lister les autres checkouts avec `git worktree list`. Chercher les mêmes chemins dans chacun, y compris les fichiers ignorés. Vérifier les cibles des liens symboliques avant toute copie.
+2. Pour la Tour, chercher `kanto-promo/out/previews/tour-v4/` pour les prises, `tour-v5/` pour le mix synchronisé et `tour-v6/Kanto-5G-Trainer-Tower-60fps.mp4` pour la référence. Vérifier la durée et les pistes avec ffprobe. Ces dossiers peuvent exister dans un seul worktree. Pour la série initiale, le mix vient de `out/Kanto-5G-v13.mp4`.
+3. Récupérer uniquement les fichiers utiles. Pour restaurer le cache depuis une sauvegarde locale identifiée, ajuster la source si elle vient d’un autre checkout.
 
 ```sh
-ffmpeg -ss 3.5 -i public/local/brock.mp4 -frames:v 1 -y public/local/introFrame.png
+mkdir -p public/local
+rsync -a --ignore-existing ../build-atlas/promo/media/ public/local/
 ```
 
-The 11-second lineup begins at 42 s, after the two-second title. The Game Corner walk and the Pokémon Tower run play at 80% speed. The Tower run uses an isolated test map without trainers. The opening retains the scripted Oak scene. The legendary encounters use stationary captures. The last gameplay shot uses the Mt. Ember summit capture with Moltres in full view.
+Si une prise manque, refaire la capture en suivant [AGENTS.md](../AGENTS.md) ou utiliser un autre extrait approuvé. Si seul un master existe, signaler ses textes déjà incrustés et les limites de recadrage. Si le mix manque, utiliser un mix local autorisé ou livrer une prévisualisation explicitement muette. Indiquer les sources manquantes. Ne pas télécharger de musique ni écraser un master.
 
-## V3 running shots
+Les plans de coupe ponctuels restent avec la production locale. Dans le worktree du nettoyage, les copies antérieures sont dans `out/archives/da40daf24/`. Le commit `da40daf24` permet aussi de consulter les anciens scripts avec Git. Il ne contient pas les prises.
 
-In Eidos the character runs east with B + Right. The route crosses Pewter City, Route 3, Mt. Moon, Route 25, Celadon City and Cinnabar Island. These shots use a test profile with wild encounters disabled. The six exploration shots begin 16 game frames into the run and last 128, 128, 128, 112, 144 and 128 timeline frames. The camera follows the player. A straight cut changes the location on a full stride. All six source clips run at 1×. The clips sample every other Eidos frame.
+## Outils partagés
 
-The zone labels and seven English captions use the Black font. Edit their text in `assets.py` and their timing in `src/Composition.tsx`.
-
-## V2 and V3 audio
-
-The existing `hg-*.wav` files are ready to use. To regenerate them, run `python3 music.py /path/to/gs_sound_data.sdat` in this directory. You can also pass a local HeartGold ROM ZIP with ndspy installed. The script checks the game sequences against the supplied Kanto catalog. It wraps the original archive for [NCSF123](https://github.com/CyberBotX/NCSF) and decodes each track to 48 kHz stereo. Fixed gain per track keeps the dynamics intact.
-
-The local NCSF123 build is in `../build-atlas/promo/ncsftool` at revision `d80eccf5b552ff37994355b4ebc24bbdc73b717f`. To reproduce the local build, target net10.0 in the checkout's project files and run `dotnet build NCSF123 -c Release` there. The development machine has the .NET 10 SDK.
-
-## YouTube Shorts
-
-Run `python3 shorts.py` with the same Python environment as `assets.py` and the approved V13 MP4 in `out/`. This extracts the existing mix and builds the vertical captions. Run `npx remotion render ShortRun out/shorts/Run.mp4 --concurrency=4 --jpeg-quality=96 --crf=15` for the first cut. The other composition suffixes are Shiny, Starter, Gyms, Arcade and League.
-
-Run `python3 shorts-plan.py 2026-12-25T18:00` with the desired Paris start time to create the proposed schedule and metadata in `out/shorts/planning.csv`. The CSV does not publish videos. Check the trailer channel and confirm scheduling in YouTube Studio.
-
-## Reusable 16:9 outro
-
-Use [Kanto5G-Outro.mp4](public/Kanto5G-Outro.mp4) for horizontal promos. This silent H.264 clip contains the complete V13 ending from 107 to 113 seconds. It runs for 360 frames at 1920 × 1080 and 60 fps. The first 240 frames show the animated logo, Discord invitation, QR code and Project Holon credit. The last 120 frames show 2027.
-
-In Remotion, place the clip in a 360-frame Sequence at 60 fps with `<OffthreadVideo muted src={staticFile("Kanto5G-Outro.mp4")} />`. Keep the full frame and continue the promo mix beneath it. The asset works from a fresh checkout without the local trailer master. For vertical videos, use the existing DiscordCard composition.
-
-## Trainer Tower
-
-Run from `kanto-promo` with FFmpeg, Python, Pillow, NumPy, OpenCV and the local DS extraction used by `assets.py`. The 72-second horizontal edit uses the 1280×720 single-screen captures at 60 fps. Keep the numbered floor directories and shot names listed in `trainer_tower.py`. The walking and lightning shots are on 2F. The edit replaces the cleared-floor count beside the live clock with the current floor from 2F through 9F. The game still counts completed floors.
+- [footage.py](footage.py) convertit une plage de BMP Eidos à 60 Hz en MP4 muet. Le dossier contient les fichiers `eidos_boot_frameN_window.bmp`. Début inclus, fin exclue. Choisir une sortie neuve. Exemple pour deux secondes à la résolution de capture :
 
 ```sh
-python3 trainer_tower.py out/previews/tour-v4 out/tower-review.mp4 --mix out/previews/tour-v5/Kanto-5G-Trainer-Tower-60fps.mp4
+python3 footage.py "$captures" public/local/prise.mp4 900 1020
 ```
 
-The captures and synchronized mix stay local. Omit `--mix` for a silent render. Choose a new output name for each render. The shared outro includes the QR code.
+Le défaut garde chaque image. Les options historiques `--step 2` et `--step 3` donnent 30 et 20 i/s. `--field` applique le recadrage de terrain V13 à 90 % puis redimensionne à 1536 × 864. Contrôler le HUD avant de l’utiliser.
+
+- [ds_font.py](ds_font.py) utilise Pillow et la police extraite de Black par Eidos dans `~/Library/Application Support/eidos/extract/data/a/0/2/3`. Exemple indépendant du mix et des sprites :
+
+```sh
+python3 ds_font.py "Eight floors. One clock." public/local/tower-caption.png
+```
+
+- [assets.py](assets.py) génère les textes tN et les planches animées Better Shinies. [leaders.py](leaders.py) extrait VS, poses, sprites et badges depuis le mod et la [bibliothèque HGSS](../scenario/sprites/hgss/README.md). Pour la miniature, copier si absent [le sprite de Chen](../maps/plans/prof-oak.png) dans `public/local/`. Le visuel VS du joueur vient de `ffmpeg -n -ss 3.5 -i public/local/brock.mp4 -frames:v 1 public/local/introFrame.png`.
+- [shorts.py](shorts.py) prépare les libellés sN et les WAV des six compositions verticales historiques. [shorts-v13.json](shorts-v13.json) associe leur nom au début et à la durée dans V13, en secondes. Les générateurs de série réécrivent leurs dérivés. Pour un épisode isolé, privilégier les commandes ciblées.
+- [sounds.py](sounds.py) lit les effets locaux de Black. [music.py](music.py) réutilise une archive HeartGold fournie localement avec NCSF123. Utiliser les WAV existants en priorité. Pour les régénérer, passer le SDAT local en argument ou le ZIP local avec ndspy installé. Le lecteur attendu est `../build-atlas/promo/ncsftool/NCSF123/bin/Release/net10.0/NCSF123.dll` ([NCSF](https://github.com/CyberBotX/NCSF), révision d80eccf5b552ff37994355b4ebc24bbdc73b717f, cible net10.0).
+- [discord_qr.py](discord_qr.py) génère le QR vertical via OpenCV. Garder l’invitation [discord.gg/JbwcPaezHH](https://discord.gg/JbwcPaezHH) cohérente avec les textes et les tests.
+
+## Rendus locaux
+
+Le [script du skill](../.agents/skills/kanto-promo/scripts/render.mjs) écrit dans un nouveau dossier sous `out/previews/`. Choisir le rendu voulu. Aucun de ces appels ne publie.
+
+```sh
+node ../.agents/skills/kanto-promo/scripts/render.mjs Kanto5G
+node ../.agents/skills/kanto-promo/scripts/render.mjs TrailerThumbnail
+node ../.agents/skills/kanto-promo/scripts/render.mjs DiscordCard
+node ../.agents/skills/kanto-promo/scripts/render.mjs ShortShiny
+```
+
+Les autres compositions historiques sont ShortRun, ShortStarter, ShortGyms, ShortArcade et ShortLeague. La version publique initiale de Run n’avait pas de carte. Le rendu du skill fournit la base et la version avec Discord.
+
+### Ajouter la carte à un MP4 vertical
+
+Pour un épisode monté hors Remotion, préparer un MP4 1080 × 1920 à 30 ou 60 i/s et un mix continu couvrant aussi les quatre secondes finales. Adapter les deux chemins. La fonction conserve la cadence, remplace le son par le mix et teste le QR sur le MP4 final.
+
+```sh
+mkdir -p out/previews
+d=$(mktemp -d out/previews/short-XXXXXX)
+npx remotion still DiscordCard "$d/card.png" --frame=0
+node --input-type=module - "$d" <<'JS'
+import {appendCard} from './discord-shorts.mjs';
+const dir = process.argv[2];
+appendCard({name: 'Preview', video: 'out/base.mp4', mix: 'out/mix.wav', start: 0,
+  card: dir + '/card.png', file: dir + '/final.mp4'});
+JS
+```
+
+### Diffusion
+
+Voir [la procédure YouTube](../.agents/skills/kanto-promo/references/youtube.md). Les outils Playwright et le planning gardent les paramètres de la campagne initiale. La commande directe `node discord-shorts.mjs` réécrit ses cinq exports locaux. Pour une nouvelle campagne, définir un nouveau manifeste et contrôler les dates avant tout envoi.

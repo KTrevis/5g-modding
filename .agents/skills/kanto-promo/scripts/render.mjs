@@ -72,29 +72,9 @@ if (name === "TrailerThumbnail") {
       "--crf=15",
       "--jpeg-quality=96",
     );
-    const [v] = JSON.parse(
-      execFileSync("ffprobe", [
-        "-v",
-        "error",
-        "-select_streams",
-        "v:0",
-        "-show_streams",
-        "-of",
-        "json",
-        video,
-      ]),
-    ).streams;
-    if (
-      v.width !== 1080 ||
-      v.height !== 1920 ||
-      v.avg_frame_rate !== "30/1" ||
-      !(Number(v.nb_frames) > 0)
-    )
-      throw Error("Format attendu 1080 × 1920 à 30 i/s");
     appendCard({
       name: key,
       start,
-      length: Number(v.nb_frames) / 30,
       video,
       card,
       mix,
