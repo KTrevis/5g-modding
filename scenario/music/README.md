@@ -79,10 +79,9 @@ bank 700 and wave archive 700. These native DS files are stored as
 
 ## Poké Flute
 
-Run `python3 scenario/music/poke_flute.py` from the repository root to rebuild
-the original wake-up melody for Routes 12 and 16. Sequence 2104 plays the
-generated wave on the field music player and loops only its silent tail.
-The script restores the previous track before the battle starts.
+On Routes 12 and 16, sequence 2104 uses the supplied HeartGold radio
+Poké Flute (`SEQ_GS_HUE`, 1102). It shares bank and wave archive 700
+with Oak's lab. The script fades back to route music as Snorlax cries.
 
 ## Soin de l’équipe
 

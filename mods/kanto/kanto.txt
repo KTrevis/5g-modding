@@ -108,5 +108,5 @@
 921 25 158 Dotted Hole - 1F
 945 69 157 Navel Rock - Entrance
 948 49 156 Tanoby Key
-956 49 156 Trainer Tower – Lobby
+956 49 156 Trainer Tower - Lobby
 967 79 134 Rocket Warehouse

@@ -3,18 +3,18 @@
   "zone": 586,
   "music": 2140,
   "chunks": [982, 983, 984, 985],
-  "name": "Rocket Hideout – B1F",
+  "name": "Rocket Hideout - B1F",
   "warps": [
     {"at": [13, 5], "kind": "pad_left", "to": [584, 1]},
-    {"at": [20, 5], "kind": "pad_right", "to": [587, 0]},
+    {"at": [26, 28], "kind": "door", "to": [590, 0]},
     {"at": [18, 33], "kind": "pad_left", "to": [587, 2]},
-    {"at": [26, 28], "kind": "pad_right", "to": [590, 0]}
+    {"at": [20, 5], "kind": "pad_right", "to": [587, 0]}
   ],
   "props": [
     {"model": 32772, "at": [13.0, 5.5], "bounds": [12, 5, 2, 1], "rotation": 180},
     {"model": 32771, "at": [21.0, 5.5], "bounds": [20, 5, 2, 1], "rotation": 180},
     {"model": 32772, "at": [18.0, 33.5], "bounds": [17, 33, 2, 1], "rotation": 180},
-    {"model": 32804, "at": [26.5, 28.5], "bounds": [26, 28, 1, 1]},
+    {"model": 53311, "at": [26.5, 28.5], "bounds": [26, 28, 1, 1]},
     {"model": 32788, "at": [12.5, 15.5], "bounds": [12, 15, 1, 1]},
     {"model": 32782, "at": [18.5, 15.5], "bounds": [18, 15, 1, 1]},
     {"model": 32782, "at": [12.5, 17.5], "bounds": [12, 17, 1, 1]},

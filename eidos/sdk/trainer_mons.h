@@ -78,6 +78,9 @@ enum {
     BW_TRMON_HAS_GIMMICKS = 1 << 9
 };
 
+/* Reserve memory before committing a batch of in-memory trainer records. */
+int bw_trmons_reserve(u32 extra);
+void bw_trmons_set(BwTrMon member);
 const BwTrMon *bw_trmons_find(u32 trainer, u32 slot);
 
 #ifdef __cplusplus

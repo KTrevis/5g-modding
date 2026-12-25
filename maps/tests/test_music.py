@@ -53,7 +53,8 @@ class Music(unittest.TestCase):
                     key = name[3:]
                     row = catalog[key]
                     self.assertEqual(filename, f"hgss/{key}.sseq")
-                    self.assertEqual(bankfile, f"hgss/{row['bank']}.sbnk")
+                    self.assertEqual(bankfile, "oaks-lab.sbnk" if row["bank"] == "700"
+                                     else f"hgss/{row['bank']}.sbnk")
                     self.assertEqual(refs, ["oaks-lab.swar" if w == "700" else f"hgss/{w}.swar"
                                             for w in row["waves"].split()])
                     self.assertEqual(params["volume"], row["volume"])
@@ -76,7 +77,7 @@ class Music(unittest.TestCase):
         # The casino plays its own field tracks from the supplied Japanese SDAT.
         self.assertEqual(tracks.pop(2102), "johto-game")
         self.assertEqual(tracks.pop(2103), "johto-slots")
-        self.assertEqual(tracks.pop(2104), "poke-flute")
+        self.assertEqual(tracks.pop(2104), "1102")
         headers = (MOD / "a/0/1/2/0").read_bytes()
         self.assertEqual(tracks.pop(2111), "oaks-lab")
         legacy = [tracks.pop(i) for i in range(2076, 2094)]
@@ -84,6 +85,8 @@ class Music(unittest.TestCase):
         for name, key in (("johto-game", "1069"), ("oaks-lab", "1103")):
             self.assertEqual((archive / f"{name}.sseq").read_bytes(),
                              (archive / "hgss" / f"{key}.sseq").read_bytes())
+        self.assertEqual((archive / "oaks-lab.sbnk").read_bytes(),
+                         (archive / "hgss/700.sbnk").read_bytes())
         self.assertEqual((archive / "oaks-lab.swar").read_bytes(),
                          (archive / "hgss/700.swar").read_bytes())
         tracks.update({2102: "1069", 2111: "1103"})
@@ -100,4 +103,7 @@ class Music(unittest.TestCase):
                 self.assertEqual(struct.unpack_from("<4H", headers, 48 * zone + 12), (seq,) * 4)
         plans = (json.loads(p.read_text()) for p in (ROOT / "maps/plans").glob("*.json"))
         self.assertEqual(zones, {plan["zone"] for plan in plans if "music" in plan})
+        # encounter_music.lua starts these on approach, outside map headers.
+        self.assertEqual([tracks.pop(i) for i in range(2153, 2157)],
+                         ["1113", "1114", "1115", "1112"])
         self.assertEqual(used, set(tracks))

@@ -63,7 +63,7 @@ Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "be
     fieldText = true, defeat = "Darn! Light years isn't time! It measures distance!",
     after = "You're pretty hot, but not as hot as Brock!"}
 
-actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 135, dir = 2,
+actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 82, dir = 2,
     talk = function()
         if state.beatBrock then
             Q.say("Just as I thought! You're Pokémon champ material!")

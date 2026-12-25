@@ -132,7 +132,7 @@ local function binoculars(zone, x, z, scene, text)
 end
 binoculars(715, 5,4, "fish", "A huge bite on Silence Bridge!")
 binoculars(715, 9,4, "tower", "Pokémon Tower in Lavender Town.")
-binoculars(717, 5,3, "bird", "A blue bird trails ice crystals!")
+binoculars(717, 5,3, "bird", "A blue bird over the sea!")
 binoculars(717, 9,3, "island", "An island in the southern sea.")
 local function view(zone, x, z, text)
     Q.map(zone):onInteract(x, z, function() Q.say(text) end)

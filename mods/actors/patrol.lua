@@ -150,6 +150,13 @@ local function attach(id, op, key, dir, x, z, nextZone)
     function ref:Run(direction, tiles)
         return self:Play(Patrol.Move.sequence({Patrol.Move.run(direction, tiles)}))
     end
+    -- Show the native trainer exclamation without starting a pursuit.
+    function ref:Alert()
+        local err = request(a, READ)
+        if err then return false, err end
+        err = request(a, ALERT, a.dir, false, a.x, a.z)
+        return not err or err == "moving", err
+    end
     function ref:Face(direction)
         local err = request(a, FACE, integer(direction, 0, 3, "direction"))
         return not err, err

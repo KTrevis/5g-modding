@@ -27,6 +27,12 @@ class InteriorCatalog(unittest.TestCase):
     def test_interior_assets_match_archived_members(self):
         with ZipFile(MODELS / "heartgold-jp.zip") as archive:
             for filename, member in [
+                ("elevator/372.nsbmd", "land/372_m_elevator01_00_.nsbmd"),
+                ("elevator/44.nsbtx", "a/0/4/4/44.nsbtx"),
+                *((f"elevator/{clip}", f"a/1/0/6/{clip}") for clip in
+                  ("200.nsbtp", "201.nsbtp", "224.nsbta", "225.nsbta")),
+                *((f"vermilion/{clip}", f"a/1/0/6/{clip}") for clip in
+                  ("192.nsbta", "193.nsbtp", "194.nsbca", "195.nsbta", "196.nsbtp", "197.nsbca")),
                 ("league/41.nsbtx", "a/0/4/4/41.nsbtx"),
                 *((f"league/{290+i}.nsbmd", f"land/{290+i}_m_gof0{i}_00_00c.nsbmd") for i in range(1, 5)),
                 ("celadon/316.nsbmd", "land/316_m_gym1201_00_00c.nsbmd"),

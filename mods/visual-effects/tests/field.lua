@@ -45,6 +45,12 @@ for t=0,256 do
 end
 effects.radialLight{radius=32, falloff=40, edge=0x203040, opacity=160, smooth=false}
 assert(ramp:byte(65) == 40 and ramp:byte(257) == 160)
+Mod.Game.SetRadialLight = function(_, outer, _, bytes, x, y)
+    if outer > 0 then assert(x == -22 and y == 7) end
+    ramp = bytes
+end
+effects.radialLight{radius=3, falloff=12, edge=0x203040, opacity=162, glow=true, offsetX=-22, offsetY=7}
+assert(#ramp == 257 and ramp:byte(1) == 162 and ramp:byte(129) == 81 and ramp:byte(257) == 0)
 effects.radialLight()
 assert(ramp == "")
 

@@ -17,7 +17,7 @@ See [the playable version of the S.S. Anne](ss-anne.md) for access, duel, captai
 
 ## Gym and detours
 
-- Cut requires the cerulean city badge out of combat. The gym bins order two locks. An error on the second resets the first. See `engine/events/hidden_events/vermilion_gym_trash.asm` and `EVENT_2ND_LOCK_OPENED`.
+- Cut requires the cerulean city badge out of combat. The [two hidden switches](jeux-et-enigmes.md#arène-de-carmin) occupy adjacent bins. A wrong second choice resets both switches and randomizes their locations. See `engine/events/hidden_events/vermilion_gym_trash.asm` and `EVENT_2ND_LOCK_OPENED`.
 - `scripts/VermilionGym.asm` separate `EVENT_BEAT_LT_SURGE` of the gift `EVENT_GOT_TM24`After the win, the badge allows Fly out of combat. If the Bag is full, talk to the champion again to recover the CT. Team `LtSurgeData` — Voltorb 21, Pikachu 18, Raichu 24. English in `text/VermilionGym.asm` → [`_VermilionGymLTSurgePreBattleText`](maps/VermilionGym.md#vermiliongymltsurgeprebattletext).
 - At the Fan Club, listening to the president gives the right to exchange in Cerulean City. `scripts/PokemonFanClub.asm` → `EVENT_GOT_BIKE_VOUCHER` and `scripts/BikeShop.asm` → `EVENT_GOT_BICYCLE`. English in `text/PokemonFanClub.asm` → [`_PokemonFanClubReceivedBikeVoucherText`](maps/PokemonFanClub.md#pokemonfanclubreceivedbikevouchertext).
 - The fisherman offers the first cane in `scripts/VermilionOldRodHouse.asm`. The [Route 11](rock-tunnel.md) remains accessible without the Vermilion badge.
@@ -34,7 +34,7 @@ See [the playable version of the S.S. Anne](ss-anne.md) for access, duel, captai
 ### Gym playable in Eidos
 
 - [gym script](../mods/kanto/vermilion.lua) uses [Vermilion's plan](../maps/plans/vermilion-gym.json) tiles, field 551. English dialogues and indices are specific to the mod.
-- The 15 trash cans react to the A button. The first switch is in the center in (6, 14). The second one is a trash can to the east in (8, 14). Any other choice in the second test rearms both locks. The [saved field](../mods/kanto/vermilion_fields.lua) `vermilionLocks` keeps the number of locks open.
+- Press A to inspect any of the 15 trash cans. The first switch can be in any can. The second is one tile away in the grid, horizontally or vertically. A wrong second pick rewires both locks. The [save](../mods/kanto/vermilion_fields.lua) keeps both positions and the number of open locks.
 - The technicians occupy the side tiles of the passage. At the opening, the camera joins the guard who leaves (6, 8) on foot and joins (9, 7). The central lane remains clear after reloading.
 - Finn, Kit and Hugh have their own sights and win indicators. Finn uses the port worker's outfit. Teams follow [Gym file](maps/VermilionGym.md#teams). Lt. Surge occupies the tile (6, 4) with sprite 145. He uses a [personalized VS banner and its HGSS portrait](sprites/compat-battle.md) in class 20.
 - Victory over Lt. Surge validates `beatSurge` and stops the challenges of his three trainers. The dialogue resumes the distribution of the Thunder Badge (index 2) and the TM24 native Tonnerre (object 351) if necessary. `gotTM24` prevents a second donation. Fly's use outside is a further progression.

@@ -1,4 +1,5 @@
-local Patrol = require("mods.actors.patrol")
+local cutscene = require("mods.cutscene-kit.cutscene")
+local onEnd = require("mods.scenario-kit.scene").onEnd
 local region = require("region")
 local registry = require("mods.regions.registry")
 local Trainer = require("trainer")
@@ -16,66 +17,87 @@ local function status()
     if open() then
         Q.say("The power is off. You can walk through the middle now.")
     elseif state.vermilionLocks == 1 then
-        Q.say("One light is still on. Look one bin east of the first switch.")
+        Q.say("One electric fence is still up. Try a bin right next to the first switch.")
     else
-        Q.say("Two locks keep the power on. Start at the very center of the fifteen bins.")
+        Q.say("Two electric fences block the aisle. Search the fifteen bins for a hidden switch.")
     end
 end
 
--- The two technicians occupy the outer tiles of the narrow passage.
--- The marshal steps out of the middle once both switches have tripped.
-actors.place {id = "verm-west", zone = ZONE, x = 5, z = 8, sprite = 67, dir = 1, talk = status}
-actors.place {id = "verm-east", zone = ZONE, x = 7, z = 8, sprite = 155, dir = 1, talk = status}
-local marshal = {id = "verm-marshal", zone = ZONE, sprite = 68, dir = 1, talk = status}
-actors.onEnter(ZONE, function()
-    marshal.x, marshal.z = 6, 8
-    if open() then marshal.x, marshal.z = 9, 7 end
-end)
-actors.place(marshal)
+-- HeartGold land 313. Each electric screen spans the three centre tiles.
+-- Keep their pivots distinct while parked beyond the southern camera limit.
+local function barrier(index, powered)
+    local z = index == 1 and 10 or 8
+    for x=5,7 do G.SetTileBlocked(x, z, powered) end
+    local here, away = z + .25, z + 32
+    if powered then
+        G.MoveProp(6.5, away, 6.5, here)
+    else
+        G.MoveProp(6.5, here, 6.5, away)
+    end
+end
 
-local function clearPassage()
-    local guard = Patrol.GetNPC("verm-marshal")
-    if not guard then return end
-    local camera = G.FocusCamera(6, 8, 18)
+for index,z in ipairs({10,8}) do
+    local function powered()
+        return not open() and (state.vermilionLocks or 0) < index
+    end
+    actors.onEnter(ZONE, function() barrier(index, powered()) end)
+    for x=5,7 do gym:onInteract(x, z, status, powered) end
+end
+
+local function switch(unlocked, sound)
+    local player = Q.player:position()
+    local camera = player and cutscene.camera(6, 9, 14, onEnd)
+    if camera then cutscene.wait(32) end
+    G.PlaySound(sound)
+    state.vermilionLocks = unlocked
+    if unlocked == 0 then barrier(1, true) else barrier(unlocked, false) end
     if camera then
-        for _ = 1, 90 do
-            local view = G.GetCameraTarget()
-            if not view or view.remaining == 0 then break end
-            coroutine.yield()
-        end
+        cutscene.wait(36)
+        camera.pan(player.x, player.z, 14)
+        cutscene.wait(28)
+        camera.release()
     end
-    local M = Patrol.Move
-    Q.walk(guard, {M.up(1), M.right(3)}, 180)
-    local pos = guard:Inspect()
-    if pos and pos.z == 8 then
-        guard:Despawn()
-    elseif pos then
-        guard:Face(1)
-    end
-    Q.say("All clear! Take the center aisle to Lt. Surge.")
-    if camera then G.FollowPlayer() end
 end
+
+-- Row-major, one-based. Draw from the actual neighbours even on corners.
+local function wireBins()
+    local first = math.random(15)
+    local adjacent = {}
+    if first > 5 then adjacent[#adjacent+1] = first-5 end
+    if first <= 10 then adjacent[#adjacent+1] = first+5 end
+    if first % 5 ~= 1 then adjacent[#adjacent+1] = first-1 end
+    if first % 5 ~= 0 then adjacent[#adjacent+1] = first+1 end
+    state.vermilionFirst, state.vermilionSecond = first, adjacent[math.random(#adjacent)]
+end
+
+actors.onEnter(ZONE, function()
+    if open() or state.vermilionFirst then return end
+    if state.vermilionLocks == 1 then
+        -- Preserve the clue given to players who saved mid-puzzle before the update.
+        state.vermilionFirst, state.vermilionSecond = 8, 9
+    else
+        wireBins()
+    end
+end)
 
 local function inspectBin(x, z)
+    local index = (z-12)//2*5 + x//2
     if open() then
-        Q.say("The panel is dark. Both locks are open.")
+        Q.say("Both electric fences are off.")
     elseif state.vermilionLocks == 1 then
-        if x == 8 and z == 14 then
-            state.vermilionLocks = 2
-            G.PlaySound(1369) -- SEQ_SE_KAIDAN
-            Q.say("Click! The second light goes out. The humming stops.")
-            clearPassage()
+        if index == state.vermilionSecond then
+            switch(2, 1369)
+            Q.say("Click! Both fences are off. The path is clear!")
         else
-            state.vermilionLocks = 0
-            G.PlaySound(1370) -- SEQ_SE_WALL_HIT
-            Q.say("Buzz! Both lights come back on. Start again in the center.")
+            switch(0, 1370)
+            wireBins()
+            Q.say("Buzz! Both fences are back on. The switches moved!")
         end
-    elseif x == 6 and z == 14 then
-        state.vermilionLocks = 1
-        G.PlaySound(1365) -- SEQ_SE_OPEN2
-        Q.say("Click! The first light goes out. An arrow points one bin to the east.")
+    elseif index == state.vermilionFirst then
+        switch(1, 1365)
+        Q.say("Click! One fence down. Try a bin next to this one!")
     else
-        Q.say("A wire runs from here to the bin in the very center.")
+        Q.say("Just trash. No switch under this lid.")
     end
 end
 
@@ -85,7 +107,7 @@ for z = 12, 16, 2 do
     end
 end
 
-actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 135, dir = 2,
+actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 82, dir = 2,
     talk = function()
         if state.beatSurge then Q.say("The whole port heard that last hit!") return end
         Q.say("The crew hid two switches under the bin lids. A wrong second pick resets both locks.")
@@ -104,14 +126,14 @@ local function voltorb(level) return {100, level, 43, 209, 49, 103} end
 
 trainer("beatVermilionWorker", 1, 17, 3, 3, 67, "Finn", 44, {pikachu(21), pikachu(21)},
     "Finn: My two partners light up the docks at night. Let's see what they can do indoors!",
-    "Finn: The first switch sits where the middle row and the middle column meet.")
+    "Finn: Try the bins beside the first switch. Diagonals don't count.")
 trainer("beatVermilionMusician", 5, 15, 2, 2, 205, "Kit", 30,
     {voltorb(20), {81, 20, 42, 84, 48, 49}, voltorb(20)},
     "Kit: My amp just blew a fuse. Want to hear the acoustic version?",
     "Kit: Hear that hum? Each lock you open cuts out one note.")
 trainer("beatVermilionGentleman", 11, 11, 2, 3, 44, "Hugh", 76, {pikachu(23)},
     "Hugh: One small spark can start a mighty engine. Shall I demonstrate?",
-    "Hugh: East is to your right when you face the Leader.")
+    "Hugh: A wrong guess rewires the whole grid. Even the first switch moves!")
 
 local surge = gym:npc(0)
 actors.onTalk(surge, function()

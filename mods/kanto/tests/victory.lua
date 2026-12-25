@@ -1,11 +1,12 @@
 -- Run with lua mods/kanto/tests/victory.lua from the repository root.
 package.path = "mods/kanto/?.lua;" .. package.path
 local caught = 0
+local blocked, gates = {}, {1414,814,1510,2420}
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 751, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
 local starts, messages = 0, 0
-local focus, frames, cries, sounds, overlay = false, 0, 0, 0, ""
+local focus, pulses, cries, sounds, light = false, 0, 0, 0, ""
 local full
 local badge, move, destination, won = 0, 0, nil, false
 local function emit(event, data)
@@ -42,6 +43,8 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
+        MoveProp = yes,
+        SetTileBlocked = function(x,z,value) blocked[x*100+z] = value return true end,
         Move = {sequence = yes, down = yes},
         BadgeHas = function(i) assert(i == 3) return badge end,
         StartFieldMoveCutIn = function(slot) assert(slot == 2) return true end,
@@ -63,26 +66,38 @@ Mod = {
         FocusCamera = function(x, z, ticks)
             assert(ticks == 18)
             if focus then assert(x == pos.x and z == pos.z)
-            else assert(x == 15 and z == 11) end
+            elseif zone == 874 then assert(x == 15 and z == 11)
+            else assert(blocked[x*100+z]) end
             focus = true
             return true
         end,
         FollowPlayer = function() focus = false end,
         PlaySound = function(id)
+            if zone ~= 874 then assert(id==1370 or (id==1365 and focus)) return end
             assert(id == 1815 and focus)
             sounds = sounds + 1
         end,
-        FieldOverlay = function(data)
-            assert(#data%12 == 0 and #data <= 512*12)
-            frames, overlay = frames + 1, data
+        SetRadialLight = function(inner, outer, edge, data, dx, dz)
+            if zone ~= 874 and outer > 0 then
+                assert(not focus and dx==0 and dz==34 and data:byte(1)>data:byte(257))
+                return
+            end
+            if outer == 0 then
+                assert(inner == 0 and data == "")
+            else
+                pulses = pulses + 1
+                assert(inner >= 0 and outer == inner + 86 and #data == 257)
+                assert(edge ~= 0 and data:byte(1) == 0)
+            end
+            light = data
         end,
         PlayCry = function(id)
-            assert(id == 146 and focus and frames == starts*127 + 71)
+            assert(id == 146 and focus and pulses == starts*63 + 35)
             cries = cries + 1
         end,
         StartWildBattle = function(species, level, music)
             assert(species == 146 and level == 50 and music == 1143)
-            assert(not focus and overlay == "" and frames == (starts+1)*127)
+            assert(not focus and light == "" and pulses == (starts+1)*63)
             assert(cries == starts+1 and sounds == cries)
             starts, battle = starts + 1, species
             return true
@@ -104,7 +119,7 @@ end
 require("victory")
 Q.register()
 local function finish()
-    for _ = 1, 150 do
+    for _ = 1, 200 do
         tick()
         if battle then
             emit("battle.end", {wild = 1, outcome = result})
@@ -143,13 +158,13 @@ local function push(i,x,z)
     local key = "victoryPlate"..i
     step(x,z)
     talk(key)
-    assert(s[key] and not actors[key.."Gate"])
+    assert(s[key] and not blocked[gates[i]])
     reload()
-    assert(actors[key.."Rest"].z == z+2 and not actors[key] and not actors[key.."Gate"])
+    assert(actors[key.."Rest"].z == z+2 and not actors[key] and not blocked[gates[i]])
 end
 local function refused()
     talk("victoryPlate1")
-    assert(not s.victoryPlate1 and actors.victoryPlate1Gate)
+    assert(not s.victoryPlate1 and blocked[gates[1]])
 end
 step(8,18)
 refused()
@@ -176,7 +191,7 @@ step(14,17)
 step(14,16)
 assert(s.victoryTrainer1)
 enter(752)
-assert(not actors.victoryPlate4 and actors.victoryPlate4Gate)
+assert(not actors.victoryPlate4 and blocked[gates[4]])
 push(2,8,19)
 enter(753)
 push(3,10,8)
@@ -194,7 +209,7 @@ push(4,22,14)
 enter(874)
 answer = 0
 talk("emberMoltres")
-assert(starts == 0 and frames == 0 and not focus)
+assert(starts == 0 and pulses == 0 and not focus)
 answer = 1
 s.beatMoltres = true
 reload()
@@ -223,12 +238,13 @@ assert(not s.victoryDrop)
 enter(874)
 assert(not actors.emberMoltres)
 enter(752)
-assert(actors.victoryPlate4Gate and not actors.victoryPlate4)
+assert(blocked[gates[4]] and not actors.victoryPlate4)
 step(24,21)
-talk("victoryPlate4Gate")
+assert(interact {zone=zone, x=24, z=20})
+finish()
 assert(destination[1] == 752 and destination[3] == 19 and not s.victoryPlate4)
 enter(751)
-assert(not actors.victoryItem1 and s.victoryTrainer1 and actors.victoryPlate1Gate)
+assert(not actors.victoryItem1 and s.victoryTrainer1 and blocked[gates[1]])
 enter(753)
 assert(actors.victoryDrop)
 print("Victory Road OK")

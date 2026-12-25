@@ -57,6 +57,7 @@ class ImportTypes(unittest.TestCase):
             probe.write_text("""local progress = require('mods.regions.progress')
 Mod.SourceLocation(0)
 Mod.Game.TileCollision(10, 4, 2)
+Mod.Game.SetRadialLight(1, 10, 0x112233, string.rep("x",257), -2, 8)
 local rules = require('mods.adventure.safari_rules')
 local upgrade = require('mods.adventure.upgrade_gift')
 local buildTrainer = require('mods.trainer-kit.trainer')
@@ -86,6 +87,7 @@ entries.decode('snapshot')
             probe.write_text(probe.read_text() + """
 Mod.SourceLocation('bad')
 Mod.Game.TileCollision(10, 4, 'left')
+Mod.Game.SetRadialLight(1, 10, 0x112233, string.rep('x',257), 0, 'up')
 progress.caught('invalid', 151)
 rules.cost('invalid')
 upgrade(true, 'invalid', 2)
@@ -99,7 +101,10 @@ storage(42)
 quests.wildBattle(25, 12, false)
 """)
             invalid = diagnose()
-            self.assertEqual(invalid.stdout.count('param-type-mismatch'), 13, invalid.stdout)
+            # LuaLS can report several mismatched alternatives on a single call.
+            diagnostics = invalid.stdout.split('probe.lua:')[1:]
+            self.assertEqual(len(diagnostics), 14, invalid.stdout)
+            self.assertTrue(all('param-type-mismatch' in d for d in diagnostics), invalid.stdout)
 
 
 if __name__ == '__main__':

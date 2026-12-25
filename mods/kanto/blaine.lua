@@ -1,3 +1,4 @@
+local slidingGate = require("sliding_gate")
 local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
 local region = require("region")
@@ -19,10 +20,10 @@ Q.map(726):onInteract(55, 394, function()
     Q.say("The Gym is locked. The keyhole bears the same crest as the old mansion.")
 end, gymLocked)
 
-actors.place {id = "cinnabarGuide", zone = 739, sprite = 135, x = 18, z = 27, dir = 1,
+actors.place {id = "cinnabarGuide", zone = 739, sprite = 82, x = 18, z = 27, dir = 1,
     talk = function()
         if state.beatBlaine then return Q.say("I could hear Blaine laughing all the way down here!") end
-        Q.say("Press A at each gate. Get the answer right and you can skip a battle.")
+        Q.say("Check the terminal beside each gate. Get the answer right and you can skip a battle.")
         Q.say("Miss one and the Trainer takes over. You can also challenge them directly.")
     end}
 local function plaque()
@@ -42,10 +43,9 @@ local function ninetales(lv) return {38, lv, 18, 52, 98, 83} end
 local function station(i, name, party, before, after, question, answer)
     local flag, gate = "beatCinnabarTrainer" .. i, "cinnabarGate" .. i
     local left, z = i % 2 == 1, i == 0 and 26 or 30 - 4 * i
+    local open
     local function unlock()
-        state[gate] = true
-        local barrier = Patrol.GetNPC(gate)
-        if barrier then barrier:Despawn() end
+        open()
         Q.say("Gate " .. i .. " slides open!")
     end
     local function challenge(actor)
@@ -60,9 +60,10 @@ local function station(i, name, party, before, after, question, answer)
     actors.place {id = flag, zone = 739, x = left and 12 or 18, z = z,
         sprite = left and 61 or 73, dir = 1, talk = challenge}
     if not question then return end
-    actors.place {id = gate, zone = 739, x = 15, z = z - 1, sprite = 181, dir = 1,
-        when = function() return not state[gate] and not state.beatBlaine end,
-        talk = function()
+    open = slidingGate {
+        key=gate, zone=739, x=15, z=z-1, cleared="beatBlaine",
+        panels={{15.5,z-.375,-1.25,0}}, reader={16,z-1},
+        inspect = function()
             local choice = Q.choose(question, {"Yes", "No"})
             if not choice then return end
             if choice == answer then

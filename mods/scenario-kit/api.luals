@@ -19,6 +19,7 @@
 ---@field cancel fun()
 ---@field onEnd fun(callback:fun()) Register non-yielding cleanup for the running scene.
 ---@field onReady fun(callback:fun())
+---@field onDisplay fun(callback:fun(zone:integer)) Renew field UI, even during dialogue. Must not yield.
 ---@field pause fun(label:string, direction?:integer, interactive?:boolean, spin?:boolean)
 ---@field ready fun(label:string, interactive?:boolean, keepControl?:boolean)
 

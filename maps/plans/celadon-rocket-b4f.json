@@ -2,15 +2,15 @@
   "zone": 589,
   "music": 2140,
   "chunks": [988],
-  "name": "Rocket Hideout – B4F",
+  "name": "Rocket Hideout - B4F",
   "actor_sheets": {"112": "rocket-female.png", "109": "rocket-male.png", "185": "giovanni.png"},
   "warps": [
     {"at": [14, 17], "kind": "pad_right", "to": [588, 1]},
-    {"at": [22, 26], "kind": "pad_right", "to": [590, 2]}
+    {"at": [22, 26], "kind": "door", "to": [590, 0]}
   ],
   "props": [
     {"model": 32771, "at": [15.0, 17.5], "bounds": [14, 17, 2, 1], "rotation": 180},
-    {"model": 32804, "at": [22.5, 26.5], "bounds": [22, 26, 1, 1]},
+    {"model": 53311, "at": [22.5, 26.5], "bounds": [22, 26, 1, 1]},
     {"model": 32773, "at": [5.5, 7.0], "bounds": [4, 6, 3, 2]},
     {"model": 53384, "at": [7.5, 4.5], "bounds": [7, 4, 1, 1]},
     {"model": 53384, "at": [8.5, 4.5], "bounds": [8, 4, 1, 1]},

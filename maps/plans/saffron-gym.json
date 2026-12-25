@@ -2,7 +2,7 @@
   "zone": 477,
   "music": 2137,
   "replace_sprites": [107],
-  "actor_sheets": {"107": "sabrina.png", "135": "gym-guide.png"},
+  "actor_sheets": {"107": "sabrina.png"},
   "chunks": [729],
   "name": "Saffron Gym",
   "spawn": [15, 26],
@@ -56,6 +56,6 @@
     {"at": [25, 14], "sprite": 183},
     {"at": [5, 23], "sprite": 184},
     {"at": [25, 23], "sprite": 183},
-    {"at": [16, 25], "sprite": 135}
+    {"at": [16, 25], "sprite": 82}
   ]
 }

@@ -3,6 +3,7 @@ return {
     shownMystic = "boolean", shownAurora = "boolean",
     mysticTicket = "boolean", auroraTicket = "boolean",
     roamerRoute = "number", roamerDone = "boolean",
+    roamerIdentity = "string", roamerPrevious = "number", roamerOlder = "number",
     seviiEgg = "boolean", seviiEggReserved = "boolean", seviiSmash = "boolean",
     seviiTrip = "number", seviiNetwork = "number", seviiArrival = "boolean",
     seviiInvited = "boolean", seviiFarewell = "boolean", seviiMap = "boolean",

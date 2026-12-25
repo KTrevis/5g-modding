@@ -140,7 +140,7 @@ end)
   access. It also provides math, string, table, utf8 and coroutine.
   Resume a coroutine from a live callback. Yield inside the coroutine,
   never directly from the callback. Each resume has an instruction limit.
-  The Lua allocator caps each state at 6 MiB. The instruction hook limits
+  The Lua allocator caps each state at 8 MiB. The instruction hook limits
   entry evaluation and each callback. These limits are not a security sandbox.
 
 ## Source libraries and public data

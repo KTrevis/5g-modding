@@ -8,9 +8,8 @@ actors.onEnter(726, function()
     state.mansionSwitch, state.mansionLatch = false, false
 end)
 
-local fx = require("scene_fx")
+local lighting = require("field_lighting")
 local cutscene = require("mods.cutscene-kit.cutscene")
-local onEnd = require("mods.scenario-kit.scene").onEnd
 local kit = require("mods.puzzle-kit.puzzle")
 local puzzle = kit.bind(Q, actors.onEnter)
 local shutters = puzzle.switch(state, "mansionSwitch")
@@ -43,10 +42,9 @@ gate(attic, 11, 18, true)
 gate(lab, 12, 17, false)
 gate(lab, 18, 22, true, true)
 
-local function slide(doors)
-    G.PlaySound(1369) -- Mechanical rattle
+local function slide(doors, nearest)
+    G.PlaySound(nearest.closed() and 1366 or 1365) -- SEQ_SE_CLOSE1 / OPEN2
     kit.slide(doors, 30, cutscene.animate)
-    G.PlaySound(1370) -- Stop at the end of the track
 end
 
 local function statue(zone, x, z)
@@ -54,32 +52,26 @@ local function statue(zone, x, z)
     Q.map(zone):onInteract(x, z, function()
         if Q.ask("One stone eye sinks under your thumb. Press it?") ~= 1 then return end
         local player = Q.player:position()
-        local camera = player and cutscene.camera(x, z, 12, onEnd)
-        G.PlaySound(1365)
         local on = not state.mansionSwitch
-        fx.shot({frames=52, onEnd=onEnd}, function(t, rect)
-            if not camera or t < 16 then return end
-            local glow = math.min(1, (t-15)/12, (53-t)/12)
-            local color = on and 0xff241a or 0x7ad4ee
-            rect(-256, 0, 896, 216, 0x140e26, 78*glow)
-            for _, dx in ipairs({-3,3}) do
-                local cx, cy = 192+dx, 91
-                rect(cx-5,cy-4,10,8,color,48*glow)
-                rect(cx-3,cy-2,6,4,color,145*glow)
-                rect(cx-1,cy-1,2,2,0xfffcde,255*glow)
+        lighting.shot(x, z, 12, function(camera, _, glow)
+            cutscene.wait(14)
+            G.PlaySound(1367) -- SEQ_SE_BEEP
+            -- The stone face sits 30 DS pixels above the camera target.
+            cutscene.animate(38, function(t)
+                local pulse = math.min(1, t/10, (38-t)/18)
+                glow(on and 0xff3519 or 0x42ebff, 2, 8, math.floor(166*pulse), 0, -30)
+            end)
+            if camera then
+                camera.pan(nearest.x, nearest.z, 22)
+                cutscene.wait(32)
+            end
+            slide(shutters.toggle(zone), nearest)
+            if camera and player then
+                cutscene.wait(12)
+                camera.pan(player.x, player.z, 22)
+                cutscene.wait(32)
             end
         end)
-        if camera then
-            camera.pan(nearest.x, nearest.z, 22)
-            cutscene.wait(32)
-        end
-        slide(shutters.toggle(zone))
-        if camera and player then
-            cutscene.wait(12)
-            camera.pan(player.x, player.z, 22)
-            cutscene.wait(32)
-            camera.release()
-        end
         Q.say(on and "The shutters clatter into place." or "The shutters slide back.")
     end)
 end
@@ -99,7 +91,7 @@ bolt = puzzle.gate(hall, 20, 24, function() return not state.mansionLatch end, p
     function()
         if Q.player:position().x ~= 21 then Q.say("The bolt is on the other side.") return end
         state.mansionLatch = true
-        slide({bolt})
+        slide({bolt}, bolt)
         Q.say("You draw the bolt. The front hall is just ahead.")
     end)
 

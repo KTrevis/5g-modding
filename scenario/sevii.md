@@ -21,15 +21,17 @@
 - **Île 1** — Éclate-Roc aux sources et Sulfura au sommet du Mont Braise. Une fuite permet une nouvelle rencontre en revenant. Un K.O. ou une capture retire Sulfura.
 - **Îles 2 et 3** — capacités ultimes, rappel de capacités contre des champignons et Pépite du prospecteur après le Pokédex National.
 - **Île 4** — deux pensionnaires et retrait d’Œuf. La pension utilise le registre natif partagé avec la Route 5. Choisir le pensionnaire à reprendre. Le couple indique la compatibilité des deux Pokémon. Récupérer l’Œuf ou confirmer son abandon avant un retrait.
-- **Île 5** — Œuf de Togepi avec amitié maximale, Limonade au Mémorial, Selphy dans la Grotte Perdue puis à sa résidence.
+- **Île 5** — Œuf de Togepi avec amitié maximale, Limonade au Mémorial, [Selphy](jeux-et-enigmes.md#selphy) dans la Grotte Perdue puis à sa résidence.
 - **Île 6** — dresseurs et revanches à Forbuissons, record de taille de Scarhino.
-- **Île 7** — Tour Dresseurs et sept rochers de la Clé Tanoby. Les Zarbi apparaissent dans les chambres après la résolution du puzzle.
+- **Île 7** — [Tour Dresseurs](trainer-tower.md) et sept rochers de la [Clé Tanoby](jeux-et-enigmes.md#clé-tanoby). Les Zarbi apparaissent dans les chambres après la résolution du puzzle.
 
 ## Adaptations et sauvegardes
 
-Les dialogues sont en anglais. Le voyage utilise les quais et les transitions des cartes de Noir. Le lien avec Hoenn est un événement du scénario sans échange réseau réel. Les sept Centres Pokémon conservent les services natifs de Noir. La Salle de Jeu de l’Île 2 accueille la quête de Lostelle et la livraison de la Météorite. Aucun mini-jeu n’y est proposé.
+Les dialogues sont en anglais. Le voyage utilise les quais et les transitions des cartes de Noir. Le lien avec Hoenn est un événement du scénario sans échange réseau réel. Les sept Centres Pokémon conservent les services natifs de Noir. La Salle de Jeu de l’Île 2 accueille la quête de Lostelle et la livraison de la Météorite.
 
 La poche Objets rares contient sept [objets de quête](../mods/kanto/sevii_items.lua). La Météorite (667) est remise au père de Lostelle. Ciléo reprend le Tri-Passe (668) et le Rubis (670) en échange du Passe Prisme (669). Il conserve le Saphir (671) après la réparation. La Carte reste la Carte de Kanto. Les pages des îles dépendent du scénario.
+
+Les sept [icônes du Sac](../mods/kanto/eidos/tables/item_icons.txt) proviennent de l’archive `a/0/2/5` de Noir. Le Rubis et le Saphir partagent le dessin 464 avec les palettes 463 et 465. Le [test des icônes](../mods/kanto/tests/item_icons.lua) contrôle les correspondances des objets et des CT. La [capture du Sac](../build-atlas/refonte/bag-icons/bag-icons.mp4) utilise un profil de test réunissant les 19 objets hors CT, y compris ceux normalement échangés en cours de partie.
 
 Après la connexion avec Hoenn, parler deux fois au [livreur](../mods/kanto/sevii_delivery.lua) à l’étage de l’un des sept Centres. Cette distribution locale donne le Ticketmystik (672) et le Ticketaurora (673). Présenter les billets au marin de Carmin sur Mer pour rejoindre le Roc Nombri et l’Île Aurore. Chaque billet est unique, même si on change de Centre.
 
@@ -39,4 +41,4 @@ Avec le Badge Marais et Éclate-Roc, briser les rochers fissurés. Avec le Badge
 
 Les étapes du [Centre Réseau](../mods/kanto/sevii_network.lua) sont séparées entre le voyage initial (seviiTrip) et la recherche des gemmes (seviiNetwork). Les anciens résultats de la patrouille conservent les bonus de revanche déjà gagnés. Ils ne valident pas le scénario des gemmes. Les anciennes quêtes de la patrouille, des paniers, des estampes et des relevés ne sont plus proposées.
 
-Après la connexion, les revanches de route gagnent 15 niveaux et la Ligue propose des équipes renforcées. Le Cherche VS impose 100 pas entre deux revanches sur les routes éligibles.
+Après la connexion, la Ligue propose des équipes renforcées. Les dresseurs de route atteignent le dernier palier de revanche. Voir le [Cherche VS et le légendaire itinérant](rematches.md).

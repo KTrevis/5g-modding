@@ -126,7 +126,6 @@ int bw_trmons_parse_line(const char *text, char *why, int why_size)
     long trainer, slot, v;
     const char *s, *e;
     BwTrMon m;
-    u32 i;
 
     snprintf(line, sizeof line, "%s", text);
     if ((hash = strchr(line, '#')) != NULL) {
@@ -287,24 +286,32 @@ int bw_trmons_parse_line(const char *text, char *why, int why_size)
         }
         s = e;
     }
-    for (i = 0; i < g_count; i++) {
-        if (g_lines[i].trainer == m.trainer && g_lines[i].slot == m.slot) {
-            g_lines[i] = m;     /* a later line (a later mod's) wins */
-            return 0;
-        }
-    }
-    if (g_count == g_cap) {
-        u32 cap = g_cap != 0 ? g_cap * 2 : 64;
-        BwTrMon *grown = (BwTrMon *)realloc(g_lines, cap * sizeof *grown);
+    if (!bw_trmons_reserve(1)) return fail(why, why_size, "out of memory");
+    bw_trmons_set(m);
+    return 0;
+}
 
-        if (grown == NULL) {
-            return fail(why, why_size, "out of memory");
+int bw_trmons_reserve(u32 extra)
+{
+    if (g_cap - g_count >= extra) return 1;
+    u32 cap = g_cap ? g_cap * 2 : 64;
+    if (cap < g_count + extra) cap = g_count + extra;
+    BwTrMon *grown = realloc(g_lines, cap * sizeof *grown);
+    if (!grown) return 0;
+    g_lines = grown;
+    g_cap = cap;
+    return 1;
+}
+
+void bw_trmons_set(BwTrMon m)
+{
+    for (u32 i = 0; i < g_count; i++) {
+        if (g_lines[i].trainer == m.trainer && g_lines[i].slot == m.slot) {
+            g_lines[i] = m;
+            return;
         }
-        g_lines = grown;
-        g_cap = cap;
     }
     g_lines[g_count++] = m;
-    return 0;
 }
 
 void bw_trmons_load(void)

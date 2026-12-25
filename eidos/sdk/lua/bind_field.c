@@ -1,6 +1,14 @@
 #include "bind_access.h"
 #include <string.h>
 
+static void board_text(lua_State *L, int index, char *out, size_t cap)
+{
+    size_t size;
+    const char *s = luaL_checklstring(L, index, &size);
+    if (size >= cap || memchr(s, 0, size)) luaL_error(L, "invalid record board text");
+    memcpy(out, s, size + 1);
+}
+
 int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
 {
     BwLuaRequest r = {0};
@@ -16,6 +24,41 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         r.args[0] = n;
         r.args[1] = lua_toboolean(L, 2);
         break;
+    }
+    case LUA_FIELD_TIMER:
+        r.args[0] = checked(L, 1, 32, 0);
+        r.args[1] = checked(L, 2, 8, 0);
+        r.args[2] = checked(L, 3, 8, 0);
+        luaL_argcheck(L, r.args[2] && r.args[1] <= r.args[2], 3, "invalid progress");
+        break;
+    case LUA_RECORD_BOARD: {
+        BwLuaRecordBoard board = {0};
+        board_text(L, 1, board.title, sizeof board.title);
+        board_text(L, 2, board.subtitle, sizeof board.subtitle);
+        luaL_checktype(L, 3, LUA_TTABLE);
+        size_t n = lua_rawlen(L, 3);
+        luaL_argcheck(L, n > 0 && n <= 4, 3, "expected one to four records");
+        board.count = n;
+        for (size_t i = 0; i < n; ++i) {
+            lua_rawgeti(L, 3, i + 1);
+            luaL_checktype(L, -1, LUA_TTABLE);
+            lua_getfield(L, -1, "label");
+            board_text(L, -1, board.rows[i].label, sizeof board.rows[i].label);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "value");
+            board_text(L, -1, board.rows[i].value, sizeof board.rows[i].value);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "status");
+            board_text(L, -1, board.rows[i].status, sizeof board.rows[i].status);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "item");
+            board.rows[i].item = checked(L, -1, 16, 0);
+            lua_pop(L, 2);
+        }
+        r.args[0] = sizeof board;
+        if (!bw_lua_service(b->slot, id, &r, (char *)&board)) return 0;
+        lua_pushinteger(L, r.result);
+        return 1;
     }
     case LUA_PIXEL_SCREEN: {
         size_t size;
@@ -57,6 +100,8 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         r.args[1] = checked(L, 1, 8, 0);
         r.args[2] = checked(L, 2, 8, 0);
         r.args[3] = checked(L, 3, 24, 0);
+        if (!lua_isnoneornil(L, 5)) r.position[0] = (s16)checked(L, 5, 9, 1);
+        if (!lua_isnoneornil(L, 6)) r.position[1] = (s16)checked(L, 6, 9, 1);
         luaL_argcheck(L, !r.args[2] || r.args[1] < r.args[2], 2, "expected inner < outer");
         size_t n = 0;
         bytes = (char *)luaL_checklstring(L, 4, &n);
