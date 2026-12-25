@@ -7,10 +7,11 @@ from pathlib import Path
 from PIL import Image, ImageColor
 
 sys.path.insert(0, "../mods/better-shinies")
-from ds_font import glyph
+from ds_font import label
 from preview import open_archive, palette, rig
 
 out = Path("public/local")
+out.mkdir(exist_ok=True, parents=True)
 
 for key, line in enumerate(
     [
@@ -66,13 +67,7 @@ for key, line in enumerate(
 ):
     if not line:
         continue
-    im = Image.new("RGBA", (512, 16))
-    x = 0
-    for c in line:
-        g, y = glyph(c)
-        im.paste(g, (x, y))
-        x += g.width + 1
-    im.crop((0, 0, x, 16)).save(out / f"t{key}.png")
+    label(line).save(out / f"t{key}.png")
 archive = open_archive()
 rules = {
     r["species"]: r["colors"]
