@@ -3248,35 +3248,21 @@ mod tests {
     fn tower_numbers_match_the_landings_and_leave_both_gates_scriptable() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let plans = read_plans(&root).unwrap();
-        let arena = &plans[&957];
-        let room = arena.room.as_ref().unwrap();
-        assert!(matches!(room.panels.as_slice(),
-            [Panel { at: [9, 6], kind: PanelKind::WallFloor(2) }]));
-        assert!(room.partitions.as_ref().unwrap().railings);
-        assert!(arena.props.iter().all(|p| !matches!(p.model, 32943 | 40970)));
-        let blocked = arena.validate().unwrap();
-        for x in [5, 13] {
-            for z in 6..16 {
-                assert_eq!(blocked[z * arena.width() + x], z != 11);
-            }
-        }
-        for x in 4..=15 {
-            assert!(!blocked[11 * arena.width() + x]);
-        }
-        for zone in 958..=964 {
-            let plan = &plans[&zone];
-            let room = plan.room.as_ref().unwrap();
-            let blocked = plan.validate().unwrap();
+        for zone in 957..=964 {
+            let arena = &plans[&zone];
+            let room = arena.room.as_ref().unwrap();
             assert!(matches!(room.panels.as_slice(),
-                [Panel { at: [9, 9], kind: PanelKind::WallFloor(n) }] if *n as usize == zone - 955));
-            assert!(plan.props.iter().all(|p| p.model != 32943));
-            for z in [9, 13] {
-                assert!(!blocked[z * plan.width() + 9]);
-                let pivot = if z == 9 { 9.1875 } else { 13.25 };
-                for (x, rotation) in [(9.0, 90.), (10.0, 270.)] {
-                    assert!(plan.props.iter().any(|p| p.model == 40970 && p.passable
-                        && p.static_pose && p.rotation == rotation && p.at == [x, pivot]));
+                [Panel { at: [9, 6], kind: PanelKind::WallFloor(n) }] if *n as usize == zone - 955));
+            assert!(room.partitions.as_ref().unwrap().railings);
+            assert!(arena.props.iter().all(|p| !matches!(p.model, 32943 | 40970)));
+            let blocked = arena.validate().unwrap();
+            for x in [5, 13] {
+                for z in 6..16 {
+                    assert_eq!(blocked[z * arena.width() + x], z != 11);
                 }
+            }
+            for x in 4..=15 {
+                assert!(!blocked[11 * arena.width() + x]);
             }
         }
     }

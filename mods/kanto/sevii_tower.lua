@@ -8,6 +8,15 @@ local scene, music = require("mods.scenario-kit.scene"), require("encounter_musi
 local s, clock = Q.data, display.format
 local formats = {"Singles","Doubles","Knockout","Mixed"}
 local prizes = {{252,"Up-Grade"}, {235,"Dragon Scale"}, {233,"Metal Coat"}, {221,"King's Rock"}}
+-- Strict time limits in minutes, in course order.
+local limits = {15,12,35,20}
+local function bonusDue(mode)
+    local time=s.towerTimeCs or (s.towerTime and s.towerTime*100)
+    return not s["towerCandy"..mode] and time and time<limits[mode]*6000
+end
+local function target(mode)
+    return "Rare Candy: finish in under "..limits[mode].." minutes."
+end
 local stock = {
     {item=2,label="Ultra Ball",price=1200}, {item=3,label="Great Ball",price=600},
     {item=23,label="Full Restore",price=3000}, {item=24,label="Max Potion",price=2500},
@@ -56,9 +65,9 @@ local function partyInfo()
     return count,level
 end
 local function records()
-    if display.board(formats,best,prizes,s) then return end
+    if display.board(formats,best,prizes,s,limits) then return end
     for i,mode in ipairs(formats) do
-        Q.say(mode.." time trial: "..(best(i) and clock(best(i)) or "No record yet."))
+        Q.say(mode.." time trial: "..(best(i) and clock(best(i)) or "No record yet.").." "..(s["towerCandy"..i] and "Rare Candy received." or target(i)))
     end
 end
 
@@ -78,11 +87,12 @@ local function desk(claim)
         end
         return
     end
-    if s.towerResult and not s["towerAward"..s.towerResult] then return claim(s.towerResult) end
+    if s.towerResult and (not s["towerAward"..s.towerResult] or bonusDue(s.towerResult)) then return claim(s.towerResult) end
     local action=Q.choose("Trainer Tower time trials",{"Enter","Records","Rules","Leave"})
     if action==2 then return records() end
     if action==3 then
         Q.say("Race up eight floors and speak to the owner on the roof. Each opponent matches your highest level. No experience or prize money here.")
+        Q.say("Finish for the course prize. Beat the target for a Rare Candy. Each reward is yours once per course.")
         Q.say("Singles and Doubles pit you against two Pokémon. Knockout means three battles in a row. Mixed combines all three formats.")
         return Q.say("You can use items or come back here to heal, but the clock keeps running. Leaving the building ends your run.")
     end
@@ -92,7 +102,11 @@ local function desk(claim)
     heal()
     local minimum=(mode==2 or mode==4) and 2 or 1
     if partyInfo()<minimum then return Q.say("Bring at least "..minimum.." Pokémon able to battle.") end
-    Q.say(formats[mode].." course. Eight floors to the roof. Ready? Go!")
+    if display.rewards(mode,formats[mode],prizes[mode],s,limits[mode]) then
+        if Q.choose("Stop the clock on the roof.",{"Start "..formats[mode],"Back"})~=1 then return end
+    else
+        Q.say(formats[mode].." rewards (once each): "..prizes[mode][2].." for finishing. "..target(mode))
+    end
     s.towerMode,s.towerWins,s.towerStart,s.towerElapsedCs=mode,0,G.PlaySeconds(),0
     resume()
     retry(lobbyGate)
@@ -218,7 +232,19 @@ local function floor(round)
 end
 
 return function(person,gift)
-    local function claim(mode) gift(prizes[mode][1],prizes[mode][2],"towerAward"..mode,true) end
+    local function claim(mode)
+        local key="towerAward"..mode
+        if not s[key] then
+            gift(prizes[mode][1],prizes[mode][2],key,true)
+            if not s[key] then return end
+        end
+        if bonusDue(mode) then
+            Q.say("You beat the "..limits[mode].."-minute target! Here's your bonus.")
+            gift(50,"Rare Candy","towerCandy"..mode,true)
+        elseif not s["towerCandy"..mode] then
+            Q.say(target(mode).." You can try again!")
+        end
+    end
     local function register() desk(claim) end
     local lobby=Q.map(956)
     actors.onEnter(956,lobbyGate)
@@ -257,8 +283,8 @@ return function(person,gift)
         end
         local mode=s.towerResult
         if not mode then return Q.say("Take the elevator down and enter a time trial at reception.") end
-        if s["towerAward"..mode] then
-            return Q.say("Your last run took "..clock(s.towerTimeCs or s.towerTime*100)..". One prize per course. Keep training!")
+        if s["towerCandy"..mode] then
+            return Q.say("You already earned both prizes for "..formats[mode]..". Can you beat your best time of "..clock(best(mode)).."?")
         end
         claim(mode)
     end)

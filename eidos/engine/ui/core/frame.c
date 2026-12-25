@@ -382,12 +382,53 @@ int eidos_ui_record_board(const BwLuaRecordBoard *data)
     return bw_input_player_buttons() | (tap ? BW_KEY_B : 0);
 }
 
+static void record_cell(EidosUiCtx *c, int x, int y, int w, const char *text, int font, u32 color)
+{
+    char fit[48];
+    ui_text(c, x, y + ui_text_y(26, font), ui_text_fit(fit, sizeof fit, text, w, font),
+            color, UI_EDGE, font, 1);
+}
+
+static void reward_cell(EidosUiCtx *c, int x, int y, int w, u16 item, const char *label, int claimed)
+{
+    const UiImage *icon = ui_item_icon(item);
+    if (icon) ui_image(c, x + (24-icon->w)/2, y + (26-icon->h)/2, icon, 1);
+    if (claimed) {
+        for (int i = 0; i < 2; i++) {
+            ui_line(c, x+15, y+19+i, x+18, y+22+i, UI_CYAN, 255);
+            ui_line(c, x+18, y+22+i, x+25, y+15+i, UI_CYAN, 255);
+        }
+    }
+    record_cell(c, x+28, y, w-30, label, w < 113 ? UI_FONT_SMALL : UI_FONT_LARGE,
+                claimed ? UI_CYAN : UI_WHITE);
+}
+
+static void draw_reward_rows(EidosUiCtx *c, const BwLuaRecordBoard *b, int x, int y, int w)
+{
+    int first = x+14, best = first + (w-24)/5, prize = first + (w-24)*2/5;
+    int bonus = prize + (x+w-10-prize)/2;
+    int columns[] = {first, best, prize, bonus, x+w-10};
+    for (int col = 0; col < 4; col++)
+        record_cell(c, columns[col], y+24, columns[col+1]-columns[col]-2,
+                    b->headings[col], UI_FONT_SMALL, UI_CYAN);
+    for (int i = 0; i < b->count; i++) {
+        int top = y+50+30*i;
+        ui_fill(c, x+6, top, w-12, 26, UI_INK, 192);
+        record_cell(c, first, top, best-first-3, b->rows[i].label, UI_FONT_LARGE, UI_WHITE);
+        record_cell(c, best, top, prize-best-3, b->rows[i].value, UI_FONT_LARGE, UI_WHITE);
+        reward_cell(c, prize, top, bonus-prize, b->rows[i].item, b->rows[i].status, b->rows[i].claimed);
+        reward_cell(c, bonus, top, x+w-10-bonus, b->rows[i].bonusItem, b->rows[i].bonus, b->rows[i].bonusClaimed);
+    }
+}
+
 static int draw_records(EidosUiCtx *c)
 {
     const BwLuaRecordBoard *b = &records.data;
     if (!b->count || bw_input_frame_number() - records.frame > 1) return 0;
     int cw = c->canvas->w, ch = c->canvas->h, bar = ch - ui_bar_h(c);
-    int w = ui_min(324, cw - c->safe_l - c->safe_r - 8), h = 34 + 30 * b->count;
+    int rewards = b->headings[0][0] != 0;
+    int w = ui_min(rewards ? 458 : 324, cw - c->safe_l - c->safe_r - 8);
+    int h = (rewards ? 56 : 34) + 30 * b->count;
     int x = c->safe_l + (cw - c->safe_l - c->safe_r - w) / 2;
     int y = c->safe_t + (bar - c->safe_t - h) / 2;
     ui_fill(c, 0, 0, cw, ch, UI_INK, 112);
@@ -395,25 +436,28 @@ static int draw_records(EidosUiCtx *c)
     char title[64], subtitle[64];
     ui_header(c, x+4, y+4, w-8, ui_text_fit(title, sizeof title, b->title, w/2-24, UI_FONT_LARGE),
               NULL, ui_text_fit(subtitle, sizeof subtitle, b->subtitle, w/2-14, UI_FONT_LARGE), UI_CYAN);
-    /* The menu row's diagonal starts at its midpoint. Keep the whole
-     * time on the label side, with a common right edge for every row. */
-    int split = x + w/2, score_end = split - 7, label_x = x + 40;
-    int score_w = 0;
-    for (int i = 0; i < b->count; i++)
-        score_w = ui_max(score_w, ui_text_w(b->rows[i].value, UI_FONT_LARGE));
-    score_w = ui_min(score_w, ui_max(0, score_end - label_x - 40));
-    int label_w = ui_max(0, score_end - score_w - 8 - label_x);
-    for (int i = 0; i < b->count; i++) {
-        int top = y + 28 + 30*i;
-        char label[48], status[48], value[48];
-        ui_menu_row(c, x+6, top, w-12, ui_text_fit(label, sizeof label, b->rows[i].label,
-                    label_w, UI_FONT_LARGE), ui_item_icon(b->rows[i].item), 0, 0);
-        const char *score = ui_text_fit(value, sizeof value, b->rows[i].value, score_w, UI_FONT_LARGE);
-        const char *note = ui_text_fit(status, sizeof status, b->rows[i].status, w/2-45, UI_FONT_SMALL);
-        ui_text(c, score_end - ui_text_w(score, UI_FONT_LARGE), top + ui_text_y(26, UI_FONT_LARGE),
-                score, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
-        ui_text(c, x+w-15-ui_text_w(note, UI_FONT_SMALL), top + ui_text_y(26, UI_FONT_SMALL),
-                note, UI_CYAN, UI_INK, UI_FONT_SMALL, 1);
+    if (rewards) draw_reward_rows(c, b, x, y, w);
+    else {
+        /* The menu row's diagonal starts at its midpoint. Keep the whole
+         * time on the label side, with a common right edge for every row. */
+        int split = x + w/2, score_end = split - 7, label_x = x + 40;
+        int score_w = 0;
+        for (int i = 0; i < b->count; i++)
+            score_w = ui_max(score_w, ui_text_w(b->rows[i].value, UI_FONT_LARGE));
+        score_w = ui_min(score_w, ui_max(0, score_end - label_x - 40));
+        int label_w = ui_max(0, score_end - score_w - 8 - label_x);
+        for (int i = 0; i < b->count; i++) {
+            int top = y + 28 + 30*i;
+            char label[48], status[48], value[48];
+            ui_menu_row(c, x+6, top, w-12, ui_text_fit(label, sizeof label, b->rows[i].label,
+                        label_w, UI_FONT_LARGE), ui_item_icon(b->rows[i].item), 0, 0);
+            const char *score = ui_text_fit(value, sizeof value, b->rows[i].value, score_w, UI_FONT_LARGE);
+            const char *note = ui_text_fit(status, sizeof status, b->rows[i].status, w/2-45, UI_FONT_SMALL);
+            ui_text(c, score_end - ui_text_w(score, UI_FONT_LARGE), top + ui_text_y(26, UI_FONT_LARGE),
+                    score, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+            ui_text(c, x+w-15-ui_text_w(note, UI_FONT_SMALL), top + ui_text_y(26, UI_FONT_SMALL),
+                    note, UI_CYAN, UI_INK, UI_FONT_SMALL, 1);
+        }
     }
     const char *hints[] = {"B", ui_tr("Back")};
     ui_hints(c, bar, cw, hints, 1, NULL);

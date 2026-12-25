@@ -89,7 +89,8 @@ int bw_service_presentation(BwPresentationService *m, const char *ns, int id, Bw
         memcpy(&board, bytes, sizeof board);
         if (!board.count || board.count > 4) return 0;
         for (int i = 0; i < board.count; i++)
-            if (board.rows[i].item > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
+            if (board.rows[i].item > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) ||
+                board.rows[i].bonusItem > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
         r->result = eidos_ui_record_board(&board);
         return 1;
     }

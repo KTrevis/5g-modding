@@ -72,3 +72,19 @@ The local NCSF123 build is in `../build-atlas/promo/ncsftool` at revision `d80ec
 Run `python3 shorts.py` with the same Python environment as `assets.py` and the approved V13 MP4 in `out/`. This extracts the existing mix and builds the vertical captions. Run `npx remotion render ShortRun out/shorts/Run.mp4 --concurrency=4 --jpeg-quality=96 --crf=15` for the first cut. The other composition suffixes are Shiny, Starter, Gyms, Arcade and League.
 
 Run `python3 shorts-plan.py 2026-12-25T18:00` with the desired Paris start time to create the proposed schedule and metadata in `out/shorts/planning.csv`. The CSV does not publish videos. Check the trailer channel and confirm scheduling in YouTube Studio.
+
+## Reusable 16:9 outro
+
+Use [Kanto5G-Outro.mp4](public/Kanto5G-Outro.mp4) for horizontal promos. This silent H.264 clip contains the complete V13 ending from 107 to 113 seconds. It runs for 360 frames at 1920 × 1080 and 60 fps. The first 240 frames show the animated logo, Discord invitation, QR code and Project Holon credit. The last 120 frames show 2027.
+
+In Remotion, place the clip in a 360-frame Sequence at 60 fps with `<OffthreadVideo muted src={staticFile("Kanto5G-Outro.mp4")} />`. Keep the full frame and continue the promo mix beneath it. The asset works from a fresh checkout without the local trailer master. For vertical videos, use the existing DiscordCard composition.
+
+## Trainer Tower
+
+Run from `kanto-promo` with FFmpeg, Python, Pillow, NumPy, OpenCV and the local DS extraction used by `assets.py`. The 72-second horizontal edit uses the 1280×720 single-screen captures at 60 fps. Keep the numbered floor directories and shot names listed in `trainer_tower.py`. The walking and lightning shots are on 2F. The edit replaces the cleared-floor count beside the live clock with the current floor from 2F through 9F. The game still counts completed floors.
+
+```sh
+python3 trainer_tower.py out/previews/tour-v4 out/tower-review.mp4 --mix out/previews/tour-v5/Kanto-5G-Trainer-Tower-60fps.mp4
+```
+
+The captures and synchronized mix stay local. Omit `--mix` for a silent render. Choose a new output name for each render. The shared outro includes the QR code.

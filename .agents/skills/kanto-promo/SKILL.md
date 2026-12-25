@@ -28,6 +28,8 @@ rsync -a --ignore-existing build-atlas/promo/media/ kanto-promo/public/local/
 - Employer les glyphes de Black, les pixels nets, le bleu nuit, le cyan et l’or du montage existant. Préserver les indices de texte. Ajouter les nouveaux libellés en fin de liste. Vérifier les apostrophes, les tirets et la casse du lien Discord.
 - Garder le son des prises muet si le mix contient déjà les bruitages. Écouter les raccords et le fondu final. Pour les choix détaillés, lire [Montage et nouveaux épisodes](references/montage.md).
 
+Pour les vidéos horizontales, réutiliser [la fin du trailer V13](../../../kanto-promo/public/Kanto5G-Outro.mp4) en plein écran. Ce fichier muet de 6 s à 60 i/s contient le carton Discord original et « 2027 ». Conserver le cadrage et la taille du QR code. Continuer le mix du montage sous le carton.
+
 ## Rendre sans écraser un export
 
 Depuis la racine, choisir la commande utile. Chaque appel crée un dossier unique sous `kanto-promo/out/previews/`. Le script n’ouvre pas YouTube.

@@ -15,6 +15,13 @@ MOD = ROOT / "mods/kanto"
 
 
 class Atlas(unittest.TestCase):
+    def test_trainer_tower_common_rooms(self):
+        for name in ("lobby", "roof", "elevator"):
+            with self.subTest(name=name):
+                room = json.loads((MAPS / "plans" / f"sevii-tower-{name}.json").read_text())["room"]
+                self.assertEqual(room["floor"], "km_tower")
+                self.assertFalse(room.get("floor_regions"))
+
     def test_trainer_tower_courts(self):
         for floor in range(2, 10):
             with self.subTest(floor=floor):
@@ -23,6 +30,10 @@ class Atlas(unittest.TestCase):
                 zone = 955 + floor
                 self.assertEqual(plan["zone"], zone)
                 room = plan["room"]
+                self.assertEqual(room["floor"], "km_tower")
+                self.assertEqual(room["floor_regions"], [
+                    {"bounds": [7, 9, 5, 5], "texture": "km258_032", "stretch": True}
+                ])
                 self.assertEqual(room["panels"][0]["kind"]["wall_floor"], floor)
                 self.assertTrue(room["partitions"]["railings"])
                 for x in (5, 13):

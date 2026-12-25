@@ -637,13 +637,18 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   The service registers a successful gift as caught and does not unlock the
   Pokédex screen. Mark the gift claimed on either success before yielding.
   `AddPartyMember` retains its existing party-only behavior.
-- `Mod.Game.FieldTimer(centiseconds, completed, total)` replaces the time on
-  the C-Gear bar for one field frame. It shows elapsed time and progress.
+- `Mod.Game.FieldTimer(centiseconds, completed, total)` shows elapsed time
+  and progress in the C-Gear clock tab on the field and above the battle.
+  Renew it every frame, including while the battle controls the player.
   Pass 0 to `total` completed stages, with `total` between 1 and 255.
-- `Mod.Game.RecordBoard(title, subtitle, rows)` shows a themed window with
+- `Mod.Game.RecordBoard(title, subtitle, rows, headings)` shows a themed window with
   one to four records. Pass up to 47 bytes for each heading and a sequence
   of rows such as `{label="Singles", value="02:51.23", item=252, status="Received"}`.
   Labels allow 31 bytes. Values and statuses allow 23 bytes each.
+  Optional `headings` contains four strings (up to 23 bytes each) for the label,
+  value, primary item and bonus columns. In this layout every row also needs
+  `bonusItem` (item ID) and `bonus` (up to 23 bytes). Set `claimed` and
+  `bonusClaimed` independently to mark collected rewards. Both default to false.
   Call every frame while open. The result is the held button mask, or
   `nil` if unavailable. A tap or right click counts as B.
 - `Mod.Game.FieldOverlay(data)` draws translucent rectangles over the live world

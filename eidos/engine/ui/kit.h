@@ -160,6 +160,10 @@ int ui_theme_active_has_frame(void);
  * h.  The bar's contents sit in its middle. */
 /* The height of the field's top bar (16, more with the large touch bars). */
 int ui_top_bar_h(void);
+
+/* FieldTimer's shared tab. Width is zero unless a script renewed the trial. */
+int ui_trial_width(void);
+void ui_trial_tab(EidosUiCtx *c, int center, int width, int hot);
 int ui_bottom_bar(const EidosUiCtx *c, int y, int h, int *bh);
 /* The left inset for a piece drawn from the canvas's left edge. */
 int ui_safe_left(const EidosUiCtx *c);

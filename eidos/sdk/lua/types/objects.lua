@@ -149,7 +149,7 @@ function Mod.Game.SetTileBlocked(x, z, blocked) end
 ---@return boolean queued False if the field is busy, the party is empty or the event is unavailable.
 function Mod.Game.StartGameClear() end
 
----Renew the C-Gear clock and progress counter for one field frame.
+---Renew the clock and progress counter for one field or battle frame.
 ---@param centiseconds integer
 ---@param completed integer
 ---@param total integer From 1 to 255.
@@ -159,9 +159,10 @@ function Mod.Game.FieldTimer(centiseconds, completed, total) end
 ---Open a themed board for one frame. A tap returns the B button mask.
 ---@param title string
 ---@param subtitle string
----@param rows {label:string,value:string,item:integer,status:string}[] One to four entries.
+---@param rows {label:string,value:string,item:integer,status:string,bonusItem?:integer,bonus?:string,claimed?:boolean,bonusClaimed?:boolean}[] One to four entries. With headings, supply bonusItem and bonus per row. Claimed flags default to false.
+---@param headings? string[] Four column names for label, value, item with status, and bonusItem with bonus. Each heading and bonus has at most 23 UTF-8 bytes.
 ---@return integer? buttons Held button mask, or nil if unavailable.
-function Mod.Game.RecordBoard(title, subtitle, rows) end
+function Mod.Game.RecordBoard(title, subtitle, rows, headings) end
 
 ---Renew a full-screen indexed image for one frame. See lua-quests.md for the format.
 ---@param width integer

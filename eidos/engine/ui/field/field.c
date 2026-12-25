@@ -8,7 +8,7 @@
 extern u32   ZONEDATA_GetPlaceNameId(u32 id) WEAK;
 extern void  GF_STANDARD_GetCachedTime(u32 *time) WEAK;
 /* The active trial borrows the C-Gear clock. A script renews the time
- * and progress only while the player is walking the course. */
+ * and progress each frame, including in battle. */
 static struct { char time[20], progress[12]; u32 frame; } trial;
 
 void eidos_ui_field_timer(u32 elapsed, int done, int total)
@@ -31,6 +31,21 @@ static int trial_line(EidosUiCtx *c, int x, int h, const char *text, int font, u
         x += cell;
     }
     return x;
+}
+
+int ui_trial_width(void)
+{
+    if (!trial.time[0] || bw_input_frame_number() - trial.frame > 1) return 0;
+    return trial_line(NULL, 0, 0, trial.time, UI_FONT_LARGE, 0)
+         + trial_line(NULL, 0, 0, trial.progress, UI_FONT_SMALL, 0) + 32;
+}
+
+void ui_trial_tab(EidosUiCtx *c, int center, int width, int hot)
+{
+    int h = ui_top_bar_h() - 1;
+    field_bar_trapezoid(c, center, width, h, hot);
+    int after = trial_line(c, center - width / 2 + 12, h, trial.time, UI_FONT_LARGE, UI_WHITE);
+    trial_line(c, after + 8, h, trial.progress, UI_FONT_SMALL, UI_CYAN);
 }
 
 #define P_STATUS     0x9Du
@@ -771,10 +786,8 @@ void field_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
      * and the C-Gear left of it: the buttons keep their places whatever
      * the width, and never run under the time.  Buttons come before the
      * bar's own click, so a click on one is not also a click on the bar. */
-    int timing = trial.time[0] && bw_input_frame_number() - trial.frame <= 1;
-    tab_w = ui_text_w("00:00", UI_FONT_LARGE) + 24;
-    if (timing) tab_w = trial_line(NULL, 0, 0, trial.time, UI_FONT_LARGE, 0)
-                       + trial_line(NULL, 0, 0, trial.progress, UI_FONT_SMALL, 0) + 32;
+    int timing = ui_trial_width();
+    tab_w = timing ? timing : ui_text_w("00:00", UI_FONT_LARGE) + 24;
     tab_l = cw / 2 - tab_w / 2;
     tab_r = cw / 2 + tab_w / 2;
     st = 0;
@@ -921,11 +934,10 @@ void field_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         }
     }
     /* the middle: the time on its slanted tab */
-    field_bar_trapezoid(c, cw / 2, tab_w, bh - 1, st_bar & EIDOS_UI_HOVER);
     if (timing) {
-        int after = trial_line(c, tab_l+12, bh-1, trial.time, UI_FONT_LARGE, UI_WHITE);
-        trial_line(c, after+8, bh-1, trial.progress, UI_FONT_SMALL, UI_CYAN);
+        ui_trial_tab(c, cw / 2, tab_w, st_bar & EIDOS_UI_HOVER);
     } else {
+        field_bar_trapezoid(c, cw / 2, tab_w, bh - 1, st_bar & EIDOS_UI_HOVER);
         /* Clock: hours and minutes at fixed anchored positions so the
          * digits never drift when the colon blinks.  The colon sits at
          * the centre of the tab; h is to its left, m to its right. */

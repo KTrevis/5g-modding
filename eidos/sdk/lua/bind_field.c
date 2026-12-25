@@ -39,6 +39,17 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         size_t n = lua_rawlen(L, 3);
         luaL_argcheck(L, n > 0 && n <= 4, 3, "expected one to four records");
         board.count = n;
+        int rewards = !lua_isnoneornil(L, 4);
+        if (rewards) {
+            luaL_checktype(L, 4, LUA_TTABLE);
+            luaL_argcheck(L, lua_rawlen(L, 4) == 4, 4, "expected four column headings");
+            for (int col = 0; col < 4; col++) {
+                lua_rawgeti(L, 4, col + 1);
+                board_text(L, -1, board.headings[col], sizeof board.headings[col]);
+                lua_pop(L, 1);
+            }
+            luaL_argcheck(L, board.headings[0][0], 4, "missing first heading");
+        }
         for (size_t i = 0; i < n; ++i) {
             lua_rawgeti(L, 3, i + 1);
             luaL_checktype(L, -1, LUA_TTABLE);
@@ -51,6 +62,20 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
             lua_getfield(L, -1, "status");
             board_text(L, -1, board.rows[i].status, sizeof board.rows[i].status);
             lua_pop(L, 1);
+            if (rewards) {
+                lua_getfield(L, -1, "bonusItem");
+                board.rows[i].bonusItem = checked(L, -1, 16, 0);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "bonus");
+                board_text(L, -1, board.rows[i].bonus, sizeof board.rows[i].bonus);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "claimed");
+                board.rows[i].claimed = lua_toboolean(L, -1);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "bonusClaimed");
+                board.rows[i].bonusClaimed = lua_toboolean(L, -1);
+                lua_pop(L, 1);
+            }
             lua_getfield(L, -1, "item");
             board.rows[i].item = checked(L, -1, 16, 0);
             lua_pop(L, 2);

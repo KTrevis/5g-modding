@@ -7,5 +7,6 @@ for i=1,4 do
     fields["towerBest"..i]="number"
     fields["towerBestCs"..i]="number"
     fields["towerAward"..i]="boolean"
+    fields["towerCandy"..i]="boolean"
 end
 return fields

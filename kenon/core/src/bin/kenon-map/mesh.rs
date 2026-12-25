@@ -2783,10 +2783,12 @@ pub fn block(
         };
         let room = plan.room.as_ref().unwrap();
         let model = nsbmd::parse(source).ok_or("Invalid HGSS interior model")?;
+        let tower_lift = plan.hgss_elevator() && room.floor == btx::TOWER;
+        let floor = if tower_lift { "elev_a" } else { &room.floor };
         let path = model
             .draws
             .iter()
-            .find(|d| model.materials[d.material].texture.as_deref() == Some(room.floor.as_str()))
+            .find(|d| model.materials[d.material].texture.as_deref() == Some(floor))
             .ok_or("Missing HGSS interior floor")?;
         let mut backdrop = Mesh::default();
         if plan.league_land().is_some() {
@@ -2840,6 +2842,9 @@ pub fn block(
             });
         }
         let mut aliases = Vec::new();
+        if tower_lift {
+            aliases.push(("elev_a", btx::TOWER));
+        }
         if let Some(land) = plan.league_land() {
             // The side vault and the two gate frames share the mon3 mesh.
             let (wall, gate, material) = match land {
@@ -2994,6 +2999,12 @@ pub fn block(
                     0.,
                     [(a - x) as f32 * du, (b - z) as f32 * dv, du * w, dv * h],
                 );
+            } else if r.floor == btx::TOWER {
+                // Continue the five-tile court texture across the whole room.
+                let step = 64. / 5.;
+                let origin = r.floor_regions.first().map_or(0, |q| q.bounds[1]);
+                let v = (top - origin as f32).rem_euclid(5.) * step;
+                m.floor_patch(&r.floor, [left, top, w, h], 0., [0., v, w * step, h * step]);
             } else if btx::league_sheet(&r.floor).is_some() {
                 let [x, _, width, _] = r.bounds;
                 let patch = if rows[b][a].texture() == Some(&r.floor) {

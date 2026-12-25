@@ -20,20 +20,12 @@
   ],
   "room": {
     "bounds": [2, 6, 15, 10],
-    "floor": "km258_048",
+    "floor": "km_tower",
     "wall": "km259_027",
     "panels": [{"at": [9, 6], "kind": {"wall_floor": 3}}],
     "partitions": {"side": "km259_027", "trim": "km258_047", "cap": "km258_047", "bounds": [[5, 6, 1, 5], [5, 12, 1, 4], [13, 6, 1, 5], [13, 12, 1, 4]], "railings": true},
     "floor_regions": [
-      {"bounds": [2, 6, 15, 2], "texture": "km258_047"},
-      {"bounds": [2, 8, 15, 1], "texture": "km221_045", "stretch": true},
-      {"bounds": [5, 7, 9, 9], "texture": "km258_047"},
-      {"bounds": [6, 8, 7, 7], "texture": "km221_045", "stretch": true},
-      {"bounds": [7, 9, 5, 5], "texture": "km258_032", "stretch": true},
-      {"bounds": [2, 11, 5, 1], "texture": "km221_045", "stretch": true},
-      {"bounds": [12, 11, 5, 1], "texture": "km221_045", "stretch": true},
-      {"bounds": [2, 9, 1, 7], "texture": "km258_047"},
-      {"bounds": [16, 9, 1, 7], "texture": "km258_047"}
+      {"bounds": [7, 9, 5, 5], "texture": "km258_032", "stretch": true}
     ]
   }
 }

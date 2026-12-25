@@ -2,7 +2,7 @@
 package.path="mods/kanto/?.lua;"..package.path
 local s,people,maps,hooks,choices,bag={},{},{},{},{},{}
 local seconds,duels,party,zone=20,0,2,956
-local lose,full,last,format=false,false
+local lose,full,last,format,fullCandy=false,false
 local ready,save,started,hud
 local blocked,lines={},{}
 local admitted,officials=0,{}
@@ -86,6 +86,13 @@ package.loaded.trainer={fight=function(floor,name,class,team,spec)
 end}
 require("sevii_tower")(function(_,id,_,_,_,talk) people[id]=talk end,function(id,_,key)
     if full then return end
+    if id==50 then
+        assert(not s[key])
+        if fullCandy then return end
+        bag[id]=(bag[id] or 0)+1
+        s[key]=true
+        return
+    end
     assert(not bag[id])
     bag[id],s[key]=true,true
 end)
@@ -163,8 +170,29 @@ for _,course in ipairs({1,2,3,4,1}) do
     full=false
     talk("referee")
     talk("referee")
-    assert(s["towerAward"..course])
+    assert(s["towerAward"..course] and s["towerCandy"..course])
 end
+assert(bag[50]==4)
+-- Test an exact tie, then a faster run with a full medicine pocket.
+s.towerCandy1,s.towerAward1,bag[252]=nil,nil,nil
+local function finish(cs)
+    s.towerMode,s.towerWins,s.towerElapsedCs=1,8,cs
+    ready()
+    talk("referee")
+end
+finish(90000)
+assert(bag[252] and bag[50]==4 and last:find("under 15 minutes"))
+finish(90001)
+assert(bag[50]==4)
+fullCandy=true
+finish(89999)
+assert(not s.towerCandy1 and bag[50]==4)
+reload()
+fullCandy=false
+talk("tower")
+reload()
+talk("referee")
+assert(s.towerCandy1 and bag[50]==5)
 talk("tower",2)
 assert(last:find("Mixed") and bag[252] and bag[235] and bag[233] and bag[221])
 
@@ -175,18 +203,42 @@ local ui=require("sevii_clock")
 assert(ui.format(359999)=="59:59.99")
 -- Holding A on entry must not dismiss the records.
 local presses={1,1,0,2,0}
-s.towerBestCs1,s.towerAward1=17123,true
+s.towerBestCs1,s.towerAward1,s.towerCandy1=17123,true,nil
+s.towerCandy4=nil
 s.towerBestCs4,s.towerBest4,s.towerAward4=nil,nil,nil
-Mod.Game.RecordBoard=function(title,subtitle,rows)
-    assert(title=="Trainer Tower" and subtitle:find("8 floors") and #rows==4)
-    assert(rows[1].value=="02:51.23" and rows[1].status=="Received")
-    assert(rows[4].value=="--:--.--" and rows[4].status=="King's Rock")
-    for i,item in ipairs({252,235,233,221}) do assert(rows[i].item==item) end
+Mod.Game.RecordBoard=function(title,subtitle,rows,headings)
+    assert(title=="Trainer Tower" and subtitle=="One-time rewards" and #rows==4)
+    assert(table.concat(headings,",")=="Course,Best time,First clear,Rare Candy")
+    assert(rows[1].value=="02:51.23" and rows[1].claimed and not rows[1].bonusClaimed)
+    assert(rows[2].claimed and rows[2].bonusClaimed)
+    assert(rows[4].value=="--:--.--" and not rows[4].claimed and not rows[4].bonusClaimed)
+    for i,item in ipairs({252,235,233,221}) do
+        assert(rows[i].item==item and rows[i].bonusItem==50)
+        assert(rows[i].status==({"Up-Grade","Dragon Scale","Metal Coat","King's Rock"})[i])
+        assert(rows[i].bonus=="Under "..({15,12,35,20})[i]..":00")
+    end
     return table.remove(presses,1)
 end
 local board=coroutine.create(map(956)["7,10"])
 while coroutine.status(board)~="dead" do assert(coroutine.resume(board)) end
 assert(#presses==0)
+-- Preview all three reward states, then back out without starting the clock.
+s.towerResult=nil
+for count=0,2 do
+    s.towerAward1,s.towerCandy1=count>=1,count==2
+    presses={1,0,1,0}
+    Mod.Game.RecordBoard=function(title,subtitle,rows)
+        assert(title=="Singles" and subtitle==({"One-time rewards","1 reward left","All rewards claimed"})[count+1])
+        assert(#rows==2 and rows[1].item==252 and rows[2].item==50)
+        assert(rows[1].value=="Any time" and rows[2].value=="15:00.00")
+        assert(rows[1].status==(count>=1 and "Claimed" or "Up-Grade"))
+        assert(rows[2].status==(count==2 and "Claimed" or "Rare Candy"))
+        return table.remove(presses,1)
+    end
+    local preview=coroutine.create(function() talk("tower",1,1,2) end)
+    while coroutine.status(preview)~="dead" do assert(coroutine.resume(preview)) end
+    assert(#presses==0 and not s.towerMode and not started)
+end
 s.towerMode,s.towerStart,s.towerWins=1,seconds-5,0
 ready()
 save()

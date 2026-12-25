@@ -14,7 +14,7 @@
   "room": {
     "hgss_elevator": true,
     "bounds": [1, 3, 5, 4],
-    "floor": "elev_a",
+    "floor": "km_tower",
     "wall": "elev_d"
   }
 }

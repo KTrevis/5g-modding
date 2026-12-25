@@ -151,7 +151,7 @@ void ui_speed_button_keep(void)
 static void badge(EidosUiCtx *c, int battle, int factor)
 {
     const int x = battle ? c->canvas->w / 2 : c->canvas->w - 6 - c->safe_r;
-    const int y = battle ? 5 : ui_top_bar_h() + 4, k = c->canvas->k;
+    const int y = battle && !ui_trial_width() ? 5 : ui_top_bar_h() + 4, k = c->canvas->k;
     const int w = factor < 0 ? 40 : 64;             /* (the styles' badges are 26 to 56 wide) */
 
     ui_speed_badge(c, x, y, battle, factor);

@@ -63,8 +63,11 @@ typedef struct {
     char title[48], subtitle[48];
     struct {
         char label[32], value[24], status[24];
-        u16 item;
+        u16 item, bonusItem;
+        char bonus[24];
+        u8 claimed, bonusClaimed;
     } rows[4];
+    char headings[4][24];
     u16 count;
 } BwLuaRecordBoard;
 typedef struct {
