@@ -29,6 +29,8 @@ Open [mods/kanto](../mods/kanto) in Kenon. In **Overworld map**, select **Kanto*
 
 **Old saves** — Before the update, backup in a building if you are in Cerulean City, Lavender Town, on Route 4 East or on Routes 5, 8, 9, 10, 24 or 25. In matrix 281, these areas move from 64 tiles to the east. The local coordinates remain the same. For a test start, take the value `debug_warp` in [zones.json](zones.json).
 
+Route 6 also moved 5 tiles west so that Vermilion's passage runs straight, as in FireRed. Save outside Route 6 before this update.
+
 - From Saffron City, pass south via Route 6, Vermilion and [Route 11](docs/route-11.md). At Route 12, follow the pontoons south, then Route 13, 14 and 15 to Fuchsia City.
 - From Lavender Town, cross the north post of Route 12 to reach the pontoons.
 - From Saffron City, pass to the west via Route 7, [Celadon City](docs/celadon.md) and the south passage of the post of [Route 16](docs/route-16.md). Go down Route 17 and then cross the post of the [Route 18](docs/route-18.md).

@@ -1366,13 +1366,13 @@
       788,
       789
     ],
-    "debug_warp": "515 2328 0 3528 1",
+    "debug_warp": "515 2248 0 3528 1",
     "matrix": 281,
     "name": "Route 6",
     "origin_x": 128,
     "origin_z": 192,
     "spawn": [
-      17,
+      12,
       28
     ],
     "zone": 515
