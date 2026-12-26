@@ -61,6 +61,7 @@ static struct {
 
     /* What the script holds.                                              */
     int hold_dpad;
+    int guided;         /* the last published frame's directions were a mod's */
     unsigned guided_key;
     unsigned spin_requested, spin_frame;
     u32 s_buttons;
@@ -203,6 +204,11 @@ void bw_input_guide_dpad(unsigned direction)
     if (direction >= 4) return;
     g_in.hold_dpad = 1;
     g_in.guided_key = keys[direction];
+}
+
+int bw_input_dpad_guided(void)
+{
+    return g_in.guided;
 }
 
 static void merge(void)
@@ -719,7 +725,7 @@ void bw_input_restart(void)
      * player's hands leave the buttons at a reset.  Starting the script over
      * pressed its reset again after every reset, for ever. */
     g_in.reset_held = (g_in.host.buttons & BW_KEY_SOFT_RESET) == BW_KEY_SOFT_RESET;
-    g_in.hold_dpad = 0;
+    g_in.hold_dpad = g_in.guided = 0;
     g_in.spin_requested = g_in.spin_frame = 0;
     g_in.s_buttons = 0;
     g_in.s_touch = 0;
@@ -748,6 +754,7 @@ void bw_input_frame(void)
     /* The injection ages: the frame that was just published counted, so a
      * button asked for N frames is gone after N frames, whether the mod
      * asks again or not. */
+    g_in.guided = g_in.hold_dpad;
     g_in.hold_dpad = 0;
     g_in.spin_frame = g_in.spin_requested ? g_in.spin_frame % 16 + 1 : 0;
     g_in.spin_requested = 0;

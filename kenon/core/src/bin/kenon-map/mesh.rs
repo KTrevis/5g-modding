@@ -14,6 +14,8 @@ pub const BOOKS: [&str; 2] = ["km213_024", "km213_025"];
 // Clearance for the top of the player sprite on the northernmost tile.
 pub const WALL_INSET: f32 = 0.625;
 pub const BACKDROP: &str = "km090_068";
+/// Black's daylight falling into a cave, clear at the top and white at the bottom.
+pub const DAYLIGHT: &str = "km219_047";
 pub const DECK_PLANKS: &str = "km223_048";
 pub const CABIN_WALL: &str = "km217_043";
 pub const CABIN_ROOF: &str = "km006_072";
@@ -2068,6 +2070,31 @@ impl Mesh {
         self.0.entry(texture.into()).or_default().push((pos, uv));
     }
 
+    fn verge(&mut self, rows: &[Row], col: i32, row: usize, road: &str) {
+        let cell = &rows[row][col as usize];
+        let is_road = |x: i32| {
+            rows[row].get(x as usize).is_some_and(|c| {
+                c.texture() == Some(road) || road == "michi01b" && c.terrain() == PathTile
+            })
+        };
+        let west = is_road(col - 1);
+        for (from, inner) in [(0., west), (0.5, !west)] {
+            let id = if inner { road } else { cell.texture().unwrap_or("grass01ax") };
+            let uv = [[from, 1.], [from + 0.5, 1.], [from + 0.5, 0.], [from, 0.]];
+            let town = btx::town_sheet(id).is_some();
+            self.0.entry(id.into()).or_default().push((
+                uv.map(|[u, v]| [col as f32 + u, 0., row as f32 + v]),
+                uv.map(|[u, v]| {
+                    if town {
+                        [((col & 1) as f32 + u) * 16., ((row & 1) as f32 + v) * 16.]
+                    } else {
+                        [u * 16., v * 16.]
+                    }
+                }),
+            ));
+        }
+    }
+
     // Map a quarter of each surrounding four-centre patch onto this tile.
     fn cave_sand(&mut self, rows: &[Row], x: usize, z: usize) {
         for dz in 0..=1 {
@@ -2261,7 +2288,7 @@ impl Mesh {
         let path = |x: i32, z: i32| {
             rows.get(z as usize)
                 .and_then(|r| r.get(x as usize))
-                .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge))
+                .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge) || t.verge() == Some("michi01b"))
         };
         let open = open_air(rows);
         let sand = |col: i32| {
@@ -2286,7 +2313,7 @@ impl Mesh {
         };
         let surface = |col: i32| {
             let cell = &rows[row][col as usize];
-            if ground_id(rows, col, row as i32, open).is_some() || sand(col) {
+            if cell.verge().is_some() || ground_id(rows, col, row as i32, open).is_some() || sand(col) {
                 None
             } else if matches!(
                 cell.terrain(),
@@ -2317,7 +2344,10 @@ impl Mesh {
         let mut col = first;
         while col < first + 32 {
             let cell = &rows[row][col as usize];
-            if sand(col) {
+            if let Some(road) = cell.verge() {
+                self.verge(rows, col, row, road);
+                col += 1;
+            } else if sand(col) {
                 self.cave_sand(rows, col as usize, row);
                 col += 1;
             } else if let Some(id) = ground_id(rows, col, row as i32, open)
@@ -2392,6 +2422,7 @@ impl Mesh {
                         let mut end = col + 1;
                         while end < first + 32
                             && ground_id(rows, end, row as i32, open) == Some(id)
+                            && rows[row][end as usize].verge().is_none()
                             && joint(end).is_none()
                         {
                             end += 1;
@@ -2403,7 +2434,7 @@ impl Mesh {
                             let Some(neighbor) = rows.get(z as usize).and_then(|r| r.get(x as usize)) else {
                                 return true;
                             };
-                            let other = neighbor.texture().unwrap_or("");
+                            let other = neighbor.verge().or(neighbor.texture()).unwrap_or("");
                             other == id || match id {
                                 "hg_ve_ns" | "hg_ve_ew" => matches!(other, "hg_ve_ns" | "hg_ve_ew"),
                                 "hg_sa_path" => other == "hg_sa_cover",
@@ -2546,7 +2577,7 @@ fn ledge_corner(rows: &[Row], x: usize, z: usize) -> Option<Terrain> {
 }
 
 // Outdoors, km_cavesand is beach sand. In a cave it blends with the cave floor.
-fn open_air(rows: &[Row]) -> bool {
+pub fn open_air(rows: &[Row]) -> bool {
     !rows
         .iter()
         .flatten()
@@ -2554,7 +2585,7 @@ fn open_air(rows: &[Row]) -> bool {
 }
 
 // Loose ground that continues under the walls and rocks standing on it.
-fn spreads(id: &str, open: bool) -> bool {
+pub fn spreads(id: &str, open: bool) -> bool {
     matches!(
         id,
         "michi01b" | "km218_024" | "km062_076" | "km220_032" | "km118_080" | "hg_grass"
@@ -2652,6 +2683,9 @@ fn turf(rows: &[Row], x: i32, z: i32, open: bool) -> bool {
     let Some(cell) = rows.get(z as usize).and_then(|r| r.get(x as usize)) else {
         return false;
     };
+    if cell.verge().is_some() {
+        return false;
+    }
     match ground_id(rows, x, z, open) {
         Some(id) => id == "michi03b",
         None => matches!(
@@ -3096,8 +3130,16 @@ fn pack_terrain(faces: &[Face], color: Option<u32>) -> Vec<u8> {
             })
         })
         .collect();
+    // A strip may split a quad along its other diagonal. Keep the turned
+    // corners of a path, whose texture folds along the first one, on their own.
+    let folded = |(points, uv): &Face| {
+        let gap = |v: [f32; 4]| (v[0] - v[1] + v[2] - v[3]).abs() > 0.01;
+        (0..2).any(|n| gap(std::array::from_fn(|k| uv[k][n])))
+            && !(0..3).any(|n| gap(std::array::from_fn(|k| points[k][n])))
+    };
+    let folded: Vec<bool> = faces.iter().map(folded).collect();
     let mut edges: BTreeMap<[Corner; 2], Vec<(usize, usize)>> = BTreeMap::new();
-    for (i, quad) in quads.iter().enumerate() {
+    for (i, quad) in quads.iter().enumerate().filter(|(i, _)| !folded[*i]) {
         for k in 0..4 {
             edges.entry([quad[k], quad[(k + 1) % 4]]).or_default().push((i, k));
         }
@@ -3120,7 +3162,7 @@ fn pack_terrain(faces: &[Face], color: Option<u32>) -> Vec<u8> {
     let mut used = vec![false; quads.len()];
     let (mut strips, mut single) = (Vec::new(), Vec::new());
     for i in 0..quads.len() {
-        if used[i] {
+        if used[i] || folded[i] {
             continue;
         }
         // Walk back to the start of the row, then forward from there.
@@ -3597,6 +3639,18 @@ pub fn block(
                     continue;
                 }
                 if let Some(stair) = plan.warps.iter().find(|w| {
+                    w.kind == events::Kind::DownEast && w.at[1] == b && (w.at[0]..=w.at[0] + 1).contains(&a)
+                }) {
+                    // The east-facing rail ends a quarter tile inside the model.
+                    // Keep the landing flush with its first tread.
+                    if a == stair.at[0] {
+                        floor_tile(&mut m, a, b, z + row as f32, 0.25, 1.);
+                    } else {
+                        m.floor(&r.floor, left + 0.875, b as f32, 0., 0.125, 1.);
+                    }
+                    continue;
+                }
+                if let Some(stair) = plan.warps.iter().find(|w| {
                     w.kind == events::Kind::Down && w.at[1] == b && (a..=a + 1).contains(&w.at[0])
                 }) {
                     // The handrail starts a quarter tile inside the opening.
@@ -3934,6 +3988,21 @@ pub fn block(
         }
     }
     if let Some(relief) = &plan.ground {
+        mesh.margins(plan, index);
+        // The strip at the foot of a terrace belongs to the lower ground.
+        if let Some(low) = relief.lower_ground(rows, [first, start]) {
+            let mut foot = Mesh::default();
+            for z in start..start + 32 {
+                foot.ground_row(&low, z, first, atlas, plan.ring_road.as_ref());
+            }
+            for (material, mut faces) in foot.0 {
+                for p in faces.iter_mut().flat_map(|(points, _)| points) {
+                    p[0] -= first as f32;
+                    p[2] -= start as f32;
+                }
+                mesh.0.insert(format!("{}{material}", relief::FOOT_LAYER), faces);
+            }
+        }
         relief.apply(&mut mesh.0, [first, start]);
     }
     for w in &plan.warps {
@@ -3953,7 +4022,28 @@ pub fn block(
             }
         }
     }
-    mesh.margins(plan, index);
+    // A cave mouth shows as daylight on the floor, brightest where it is left.
+    for w in &plan.warps {
+        let [x, z] = w.at;
+        if z / 32 * (plan.width() / 32) + x / 32 == index && w.daylight(plan) {
+            let level = plan.ground.as_ref().map_or(0., |ground| ground.level(x, z - 1));
+            // The beam spreads as it falls into the cave.
+            let [a, b, width] = [(x % 32) as f32, (z % 32) as f32, w.width as f32];
+            let y = level + 0.04;
+            mesh.0.entry(DAYLIGHT.into()).or_default().push((
+                [
+                    [a - 0.5, y, b + 1.],
+                    [a + width + 0.5, y, b + 1.],
+                    [a + width, y, b - 1.],
+                    [a, y, b - 1.],
+                ],
+                [[0., 16.], [16., 16.], [12., 0.], [4., 0.]],
+            ));
+        }
+    }
+    if plan.ground.is_none() {
+        mesh.margins(plan, index);
+    }
     if plan.forest_edges {
         mesh.forest_edges();
     }
@@ -4099,6 +4189,8 @@ pub fn block(
             id == CAVE_FLOOR || id == btx::FROST || btx::town_sheet(&id).is_some()
                 || plan.cave_palette.is_some_and(|p| id == p.materials()[0])
                 || (!plan.scenery.is_empty() && matches!(id.as_str(), CLIFF_TOP | CLIFF_FACE)),
+            // Loose ground runs on across blocks, so its shade must match.
+            spreads(&id, open_air(rows)),
         )
         .ok_or_else(|| format!("Cannot bind {id} to material {old}"))?;
     }
@@ -4218,6 +4310,29 @@ fn wrap_block(
     }
     out.extend([0; 4]);
     Ok(out)
+}
+
+#[test]
+fn compact_blocks_keep_the_fold_of_path_corners() {
+    let mut mesh = Mesh::default();
+    let path = |x: i32, z: i32| (0..4).contains(&x) && (0..4).contains(&z);
+    for z in 0..4 {
+        for x in 0..4 {
+            mesh.path_border(x, z, ["michi01a", "michi01b"], 0., |dx, dz| path(x + dx, z + dz));
+        }
+    }
+    let faces = &mesh.0["michi01a"];
+    let (turned, straight): (Vec<Face>, Vec<Face>) = faces
+        .iter()
+        .partition(|(_, uv)| uv[0][0] - uv[1][0] + uv[2][0] - uv[3][0] != 0.);
+    assert_eq!(turned.len(), 4);
+    let strips = |faces: &[Face]| {
+        pack_terrain(faces, None).chunks_exact(4).any(|w| w == 3u32.to_le_bytes())
+    };
+    assert!(strips(&straight));
+    for corner in turned {
+        assert!(straight.iter().all(|edge| !strips(&[corner, *edge])));
+    }
 }
 
 #[test]
@@ -5584,4 +5699,24 @@ fn town_lawn_meets_the_meadow_under_a_fringe() {
     assert_eq!(mesh.0["michi01a"].len(), 1);
     // One long strip, then the trimmed tile along the joint.
     assert_eq!(mesh.0["hg_grass"].len(), 2);
+}
+
+#[test]
+fn a_road_stops_at_the_foot_of_a_fence() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+    rows[10][10] = Cell::Verge {
+        terrain: Fence,
+        verge: "michi01b".into(),
+        outer: None,
+    };
+    rows[10][11] = Cell::Auto(PathTile);
+    let mut mesh = Mesh::default();
+    mesh.verge(&rows, 10, 10, "michi01b");
+    let span = |id: &str| {
+        let xs = mesh.0[id][0].0.map(|p| p[0]);
+        (xs[0].min(xs[1]), xs[0].max(xs[1]))
+    };
+    assert_eq!(span("grass01ax"), (10., 10.5));
+    assert_eq!(span("michi01b"), (10.5, 11.));
+    assert!(!turf(&rows, 10, 10, true));
 }

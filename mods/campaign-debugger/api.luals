@@ -8,3 +8,5 @@
 ---@alias CampaignSample fun(tick:integer, scene?:string)
 ---@alias CampaignChanges fun(args:string[], tick:integer, scene?:string):table
 ---@alias BuildCampaignChanges fun():CampaignSample, CampaignChanges
+---@alias ExploreCommand fun(args:string[]):{exploring:boolean}
+---@alias BuildExploration fun(scheduler:table):ExploreCommand

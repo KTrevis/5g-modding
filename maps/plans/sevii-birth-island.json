@@ -15,7 +15,6 @@
     {"model": 153, "at": [14.5, 27.5], "bounds": [14, 27, 1, 1]},
     {"model": 43680, "at": [16.0, 36.65], "bounds": [9, 34, 14, 7], "rotation": 120}
   ],
-  "relief": {"slopes": [{"bounds": [8, 16, 17, 1], "up": "south", "rise": 0.5}, {"bounds": [7, 17, 19, 1], "up": "south", "rise": 0.5}, {"bounds": [11, 18, 11, 1], "up": "south", "rise": 0.5}]},
   "rows": [
     ["sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock", "sea_rock"],
     ["sea_rock", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "sea_rock"],

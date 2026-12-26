@@ -15,6 +15,7 @@ pub enum Kind {
     Landing,
     Up,
     Down,
+    DownEast,
     StairsNorth,
     StairsSouth,
     PadUp,
@@ -37,7 +38,7 @@ impl Kind {
             DoorWest => (-1, 0),
             DoorEast => (1, 0),
             Exit | PadDown | StairsSouth => (0, -1),
-            Up | PadRight => (-1, 0),
+            Up | DownEast | PadRight => (-1, 0),
             Down | PadLeft | ExitWest => (1, 0),
         }
     }
@@ -53,7 +54,7 @@ impl Kind {
             Self::DoorWest => [3, 2],
             Self::DoorEast => [4, 2],
             Self::Exit => [1, 1],
-            Self::Up | Self::PadRight => [3, 2],
+            Self::Up | Self::DownEast | Self::PadRight => [3, 2],
             Self::Down | Self::PadLeft | Self::ExitWest => [4, 2],
         }
     }
@@ -65,7 +66,7 @@ impl Kind {
             Self::Fall => Self::Landing,
             Self::Landing => Self::Fall,
             Self::Up => Self::Down,
-            Self::Down => Self::Up,
+            Self::Down | Self::DownEast => Self::Up,
             Self::StairsNorth => Self::StairsSouth,
             Self::StairsSouth => Self::StairsNorth,
             Self::PadUp => Self::PadDown,
@@ -93,6 +94,14 @@ pub struct Warp {
 }
 
 impl Warp {
+    /// Whether this warp leaves a cave for the open air.
+    pub(super) fn daylight(&self, plan: &Plan) -> bool {
+        self.kind == Kind::Exit
+            && plan.room.is_none()
+            && self.at[1] > 0
+            && plan.rows.iter().flatten().any(|cell| cell.terrain() == CaveWall)
+    }
+
     pub(super) fn cave_opening(&self, plan: &Plan) -> bool {
         let [x, z] = self.at;
         matches!(
@@ -216,6 +225,7 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                         true
                     }
                     _ if w.kind == Kind::Exit => back.kind.reverse() == Kind::Exit,
+                    _ if w.kind == Kind::Up && back.kind == Kind::DownEast => true,
                     _ => back.kind == w.kind.reverse(),
                 }
             });
@@ -243,18 +253,21 @@ fn stair_hint(p: &Plan, w: &Warp) -> u16 {
     let model = match w.kind {
         Kind::StairsNorth | Kind::StairsSouth => return STAIR,
         Kind::Up | Kind::PadRight => 32771,
-        Kind::Down | Kind::PadLeft => 32772,
+        Kind::Down | Kind::DownEast | Kind::PadLeft => 32772,
         _ => return 0,
     };
     let [x, z] = w.at;
     for prop in &p.props {
         let [left, top, width, depth] = prop.bounds;
-        if prop.model == model
+        let west_up = prop.model == 32771 && prop.mirrored_stair && w.kind == Kind::PadLeft;
+        if (prop.model == model || west_up)
             && (left..left + width).contains(&x)
             && (top..top + depth).contains(&z)
         {
             let lateral = ((prop.draw_z() - z as f32 - 0.5) * 16.).round() as i8;
-            return STAIR | lateral as u8 as u16;
+            // Mirrored flights reverse the usual slope for this direction.
+            let tag = if west_up || w.kind == Kind::DownEast { 0x5400 } else { STAIR };
+            return tag | lateral as u8 as u16;
         }
     }
     // A custom stair mesh needs no model registration. Only ambiguous pads
@@ -394,6 +407,15 @@ mod tests {
     }
 
     #[test]
+fn a_cave_exit_shows_daylight() {
+    let mut plan = Plan::blank();
+    let exit: Warp = serde_json::from_str(r#"{"at": [5, 20], "kind": "exit", "to": [1, 0]}"#).unwrap();
+    assert!(!exit.daylight(&plan));
+    plan.rows[21][5] = super::Cell::Auto(CaveWall);
+    assert!(exit.daylight(&plan));
+}
+
+#[test]
     fn saffron_has_four_silph_exits_and_a_north_facing_camera() {
         let plans = pallet_plans();
         let city = &plans[&473];
@@ -879,9 +901,9 @@ mod tests {
             let encoded = encode(p, [0, 0]).unwrap();
             for (i, w) in p.warps.iter().enumerate() {
                 let offset = 8 + 36 * p.npcs.len() + 20 * i + 18;
-                let tagged = encoded[offset + 1] == 0x53;
+                let tagged = matches!(encoded[offset + 1], 0x53 | 0x54);
                 match w.kind {
-                    Kind::Up | Kind::Down | Kind::StairsNorth | Kind::StairsSouth => {
+                    Kind::Up | Kind::Down | Kind::DownEast | Kind::StairsNorth | Kind::StairsSouth => {
                         assert_eq!(tagged, p.room.is_some(), "zone {}", p.zone);
                     }
                     Kind::PadLeft | Kind::PadRight => {}
@@ -890,7 +912,13 @@ mod tests {
             }
         }
         let rocket = &plans[&586];
-        assert_ne!(stair_hint(rocket, &rocket.warps[3]), 0);
+        assert_eq!(stair_hint(rocket, &rocket.warps[0]), 0x54fa);
+        for (zone, index) in [(586, 2), (586, 3), (587, 3), (588, 1)] {
+            let plan = &plans[&zone];
+            let stair = &plan.warps[index];
+            assert!(stair.kind == Kind::DownEast);
+            assert_eq!(stair_hint(plan, stair), 0x5400);
+        }
         assert_eq!(stair_hint(rocket, &rocket.warps[1]), 0);
         let house = &plans[&430];
         assert_eq!(stair_hint(house, &house.warps[1]), 0x53fa);
@@ -1260,7 +1288,7 @@ mod tests {
             match w.kind {
                 Kind::Ladder | Kind::Fall | Kind::Landing => (zone, x, z),
                 Kind::Exit | Kind::PadDown | Kind::StairsSouth => (zone, x + w.width / 2, z - 1),
-                Kind::Up | Kind::PadRight => (zone, x - 1, z),
+                Kind::Up | Kind::DownEast | Kind::PadRight => (zone, x - 1, z),
                 Kind::Down | Kind::PadLeft | Kind::ExitWest => (zone, x + 1, z),
                 Kind::Door => (zone, x + w.width / 2, z + 1),
                 Kind::PadUp | Kind::StairsNorth => (zone, x, z + 1),

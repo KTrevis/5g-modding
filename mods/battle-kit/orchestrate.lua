@@ -30,6 +30,7 @@ local function orchestrate(S)
 
     function combat.wildBattle(species, level, profile, music)
         S.running()
+        if S.exploring then return nil end
         if profile then
             if field.startBattle(species, level, profile, music) ~= 1 then return nil end
             if profile.demo then
@@ -57,6 +58,8 @@ local function orchestrate(S)
 
     function combat.trainer(trainer, name, class)
         local scene = S.running()
+        -- No outcome: the campaign records neither a win nor a loss.
+        if S.exploring then return nil end
         while not G.StartTrainerDuel(trainer, name, class) do pause("start battle") end
         scene.trainer = trainer
         while not scene.outcome do pause("battle " .. trainer, nil, true) end

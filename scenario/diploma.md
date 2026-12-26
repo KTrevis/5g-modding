@@ -13,7 +13,7 @@ Enter through the facade of the residence of Celadon City. Go up two floors thro
 - On each visit, the [common counter for assistants and designer](../mods/kanto/kanto_caught.lua) adds the 151 indicators `DexCaught` from 1 to 151 included. A value other than 0 or 1 suspends the presentation and invites you to try again.
 - Up to 149 species obtained, the designer recalls the total and the objective. Only sighted species and species outside the region do not count.
 - At 150 or 151, he congratulates the player. Mew can replace any other species. No badge or title of Master is required.
-- The diploma is the award. The single screen mode displays an original parchment with a seal. Both modes display signed text and total. If Eidos does not transmit any name, the diploma indicates "Trainer".
+- The diploma is the award. The single screen mode displays the award certificate from Black (`a/2/0/1`) with its seven gold stars, on the felt of the same archive. [The importer](diploma/import_bw.py) rebuilds `mods/kanto/diploma_art.lua`, including the reduced icon of the reward window. Both modes display signed text and total. If Eidos does not transmit any name, the diploma indicates "Trainer".
 - Talk to the designer again to review the diploma. Pokédex native data persists after backup. No Q1, object, cave release or effect on the League.
 
 ## Sources
