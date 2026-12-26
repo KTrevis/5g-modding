@@ -360,6 +360,8 @@ struct Plan {
     spawn: [usize; 2],
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     surfable_water: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    no_water_reflections: bool,
     // Optional interior channel for an island. Other shores stay sealed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     surf_channel: Option<[usize; 4]>,
@@ -663,6 +665,11 @@ impl Plan {
 
     fn width(&self) -> usize {
         self.rows.first().map_or(0, Vec::len)
+    }
+
+    fn surf_flags(&self) -> u16 {
+        // WB bit 6 mirrors sprites on the tile. The other flags control Surf.
+        if self.no_water_reflections { 0x16 } else { 0x56 }
     }
 
     fn can_surf(&self, x: usize, z: usize) -> bool {
@@ -1318,6 +1325,7 @@ impl Plan {
             name: "Village".into(),
             spawn: [16, 16],
             surfable_water: false,
+            no_water_reflections: false,
             surf_channel: None,
             shore_landings: Vec::new(),
             neutral_grass: Vec::new(),
@@ -2570,7 +2578,7 @@ fn compile(
                     if plan.can_surf(i % map.width, i / map.width)
                         && plan.rows[i / map.width][i % map.width].terrain() == Water
                     {
-                        *f != mesh::SURF_FLAGS
+                        *f != plan.surf_flags()
                     } else {
                         (f & 1 != 0) != *b
                     }
