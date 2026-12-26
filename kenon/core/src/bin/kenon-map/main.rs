@@ -644,11 +644,20 @@ impl Plan {
     }
 
     fn can_surf(&self, x: usize, z: usize) -> bool {
-        self.surfable
-            || self.surfable_water
-            || self.surf_channel.is_some_and(|[left, top, w, h]| {
-                x >= left && z >= top && x - left < w && z - top < h
-            })
+        // A docked ship keeps the player out of the water below it.
+        !self.moored(x, z)
+            && (self.surfable
+                || self.surfable_water
+                || self.surf_channel.is_some_and(|[left, top, w, h]| {
+                    x >= left && z >= top && x - left < w && z - top < h
+                }))
+    }
+
+    fn moored(&self, x: usize, z: usize) -> bool {
+        self.props.iter().any(|p| {
+            let [left, top, w, d] = p.bounds;
+            !p.passable && x >= left && z >= top && x - left < w && z - top < d
+        })
     }
 
     fn block_origin(&self, index: usize, origin_z: usize) -> [usize; 2] {
@@ -1601,6 +1610,12 @@ impl Plan {
                     // Only the museum portico projects two tiles beyond the wings.
                     if p.model == 0xc000 + 293 && row + 2 >= z + d
                         && col.abs_diff(x + w / 2) > 1
+                    {
+                        continue;
+                    }
+                    // Water is already closed to walkers in this mode.
+                    if self.surfable_water
+                        && self.rows.get(row).and_then(|r| r.get(col)).is_some_and(|c| c.terrain() == Water)
                     {
                         continue;
                     }
@@ -3501,10 +3516,11 @@ mod tests {
                     .push(approach(to, &plans[&to].warps[i]));
             }
         }
+        // The old pier maps 804 and 819 to 827 only receive old saves.
         // Restrict each search to one itinerary so a detour cannot hide a broken crossing.
         let islands: Vec<_> = [650, 828]
             .into_iter()
-            .chain(plans.keys().copied().filter(|z| *z >= 810 && *z != 828))
+            .chain(plans.keys().copied().filter(|z| *z >= 810 && !(819..=828).contains(z)))
             .collect();
         let mut errors = vec![];
         for path in [
@@ -3516,7 +3532,7 @@ mod tests {
             &[521, 642, 641, 640, 440],
             &[440, 442],
             &[795, 473, 796, 495],
-            &[545, 650, 828, 804, 726],
+            &[545, 650, 828, 726],
             &[726, 728, 729, 730, 731, 732, 739, 772],
             // Return via Cerulean to reach the top of Route 5’s one-way ledges.
             &[471, 458, 700, 701, 702, 515],
@@ -3604,7 +3620,7 @@ mod tests {
             (city.origin_z, road.origin_z, town.origin_z),
             (160, 192, 256)
         );
-        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 5, 0, 13, 0]);
+        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 5, 0, 14, 0]);
         let cells: Vec<_> = town.bytes[8..]
             .chunks_exact(4)
             .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
@@ -3615,7 +3631,7 @@ mod tests {
             &[671, 672, empty, empty, 684, 673, 674, 681, 682, 683]
         );
         assert_eq!((world[&452].origin_x, world[&452].origin_z), (128, 0));
-        let owners = &cells[65..];
+        let owners = &cells[70..];
         assert_eq!(owners[4], 452);
         assert_eq!(&owners[61..64], &[726, 747, 747]);
         assert_eq!((world[&725].origin_x, world[&725].origin_z), (32, 288));
@@ -4036,6 +4052,24 @@ mod tests {
         assert!(!plan.can_surf(8, 8));
         plan.surfable_water = true;
         assert!(plan.validate().is_err());
+
+        // A ship moored on open water closes the tiles below its hull.
+        plan.surf_channel = None;
+        plan.neutral_grass.clear();
+        plan.rows[8][8] = Cell::Auto(Water);
+        plan.props.push(Building {
+            model: 43680,
+            at: [7.5, 8.5],
+            bounds: [7, 8, 1, 1],
+            rotation: 0.,
+            elevation: 0.,
+            passable: false,
+            static_pose: false,
+        });
+        assert!(plan.validate().unwrap()[8 * 32 + 7]);
+        assert!(!plan.can_surf(7, 8) && plan.can_surf(8, 8));
+        plan.props[0].passable = true;
+        assert!(plan.can_surf(7, 8));
     }
 
     #[test]

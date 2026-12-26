@@ -42,7 +42,10 @@ local Q={data=s,map=map,say=function(text) last=text end,reward=function() end,
         return true
     end}}
 package.loaded["mods.scenario-kit.quest"]=Q
-package.loaded.ferry_boarding=function(x) return function() destination={zone=828,x=x} return true end end
+package.loaded.ferry_boarding=function(stop,side)
+    assert(side==2 and (stop==6 or stop==7))
+    return function() destination={zone=828,x=1+2*stop} return true end,808+stop,stop,155
+end
 package.loaded.actors={place=place,onEnter=enter}
 package.loaded.trainer={place=trainer,watch=function() end}
 package.loaded.field_moves={cutTreeSprite=108,cut=function() return cut end,strength=function() return strength end}
@@ -67,7 +70,7 @@ local function move(zone,x,z,group,n,first)
     assert(count==n,group..": "..count)
 end
 local function talk(id) specs[id].talk(live[id]) end
-move(814,64,59,"5V",6,true)
+move(814,64,59,"5V",7,true)
 talk("east5V2")
 assert(live.east5V2 and not s.east5V2)
 cut=true
@@ -81,8 +84,8 @@ talk("east5V5")
 assert(s.east5V5 and bag[24]==1)
 move(814,91,15,"5N",8)
 move(814,110,110,"5M",4)
-move(814,63,56,"5V",4)
-move(815,76,151,"6C",6,true)
+move(814,63,56,"5V",5)
+move(815,76,151,"6C",7,true)
 move(815,95,111,"6C",5)
 talk("east6C6")
 assert(challenge=="east6C5")
@@ -104,8 +107,7 @@ s.selphyStage=2
 assert(not specs.eastCave10.when())
 s.selphyStage=3
 assert(specs.eastCave10.when())
-for _,zone in ipairs({823,824}) do
-    local id="east-sailor-"..zone
+for id,cabin in pairs({east5V7=13,east6C12=15}) do
     destination=nil
     s.seviiNetwork,yes=2,true
     talk(id)
@@ -115,7 +117,7 @@ for _,zone in ipairs({823,824}) do
     assert(not destination)
     yes=true
     talk(id)
-    assert(destination.zone==828 and destination.x==(zone==823 and 13 or 15))
+    assert(destination.zone==828 and destination.x==cabin)
 end
 local count=0
 for id,team in pairs(party) do

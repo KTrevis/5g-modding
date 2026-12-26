@@ -25,8 +25,8 @@ ALTERNATES = {
        for floor in range(1, 9) for slot in range(1, 4) for mode in range(slot + 1, 5)},
     **{f"west-tree-{i}": f"lostelle-bike-{i + 2}" for i in range(2, 5)},
     # Island matrices stream mutually exclusive groups as the player travels.
-    **{f"east5{g}{n}": f"east5N{n}" for g, count in [("V", 6), ("M", 4)] for n in range(1, count+1)},
-    **{f"east6{g}{n}": f"east6R{n}" for g, count in [("W", 8), ("C", 11)] for n in range(1, count+1)},
+    **{f"east5{g}{n}": f"east5N{n}" for g, count in [("V", 7), ("M", 4)] for n in range(1, count+1)},
+    **{f"east6{g}{n}": f"east6R{n}" for g, count in [("W", 8), ("C", 12)] for n in range(1, count+1)},
     **{f"north-s{i}": f"north-n{i}" for i in range(1, 12)},
     "west-woman3": "lostelle-bike-1", "west-boy3": "lostelle-bike-2",
     "west-doduo": "lostelle-bike-3", "west-amara": "sevii-bill-pier",

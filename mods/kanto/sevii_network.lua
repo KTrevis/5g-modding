@@ -19,20 +19,19 @@ local function face(id, dir)
     local actor = Patrol.GetNPC(id)
     if actor then actor:Face(dir) end
 end
--- Bill travels on foot between the towns, their piers and the ferry. Every
--- map change uses a native door, gangway or the crossing. The saved leg
+-- Bill travels on foot between the towns and the ferry at the end of their
+-- piers. The town and its pier share a map. Every map change uses a native
+-- door, gangway or the crossing. The saved leg
 -- (1 out, 2 back) starts when Bill sets off and ends at the landing pier.
 -- Warps below only recover from a blocked path.
 local function recover(zone, x, z, dir) return World.warp {zone=zone,x=x,z=z,dir=dir,retry=retry} end
 local onward = {
-    [727]=recover(726,48,406,1), [726]=recover(804,16,8,1), [829]=recover(810,22,135,1),
-    [804]=recover(828,3,4,1), [819]=recover(828,5,4,1),
+    [727]=recover(726,48,406,1), [726]=recover(828,3,4,1), [829]=recover(810,22,135,1),
 }
 local function onwardFrom(zone)
     if zone == 810 then
-        return s.seviiSailing and recover(819,16,8,1) or recover(829,7,18,0)
-    elseif zone == 819 and s.seviiArrival then return recover(810,20,147,0)
-    elseif zone == 804 and s.seviiFarewell then return recover(726,48,410,0) end
+        return s.seviiSailing and recover(828,5,4,1) or recover(829,7,18,0)
+    end
     return onward[zone]
 end
 -- The last waypoint is a door, a gangway or the tile past an exit mat. It
@@ -74,7 +73,7 @@ local function stage(zone, name, actorId, when, play)
     map:onEnter(function(previous)
         tried = false
         -- Two stages can share a map. Only the one about to play covers it.
-        if previous and (when() or zone == 810 and previous == 819 and s.seviiArrival) then cover() end
+        if previous and (when() or zone == 810 and previous == 828 and s.seviiArrival) then cover() end
     end)
     map:onIdle(function()
         if tried or not when() then return end
@@ -87,38 +86,27 @@ local function stage(zone, name, actorId, when, play)
 end
 local function sailing() return s.seviiSailing ~= nil end
 
--- The piers. Bill walks in lane 17 and the player in lane 16.
-for _, zone in ipairs({804,819}) do
-    local id = "sevii-bill-dock-" .. zone
-    local leg = zone == 804 and 1 or 2
-    local function boarding() return s.seviiSailing == leg end
-    local function landed()
-        if zone == 804 then return s.seviiFarewell end
-        return s.seviiArrival
+local piers = require("piers")
+local cinnabar, one = piers[1], piers[2]
+local function onPier(pier, margin)
+    local p = Q.player:position()
+    return p and p.z >= pier.quay-(margin or 0) and math.abs(p.x-pier.x) <= 6
+end
+-- Down to the gangway, Bill one lane beside the player. He stops next to it
+-- and lets the player board first.
+local function aboard(bill, pier, side)
+    local at, steps = bill and bill:Inspect(), {}
+    if at and at.x == pier.x+side and at.z < pier.gangway-1 then
+        steps[1] = M.down(pier.gangway-1-at.z)
     end
-    local function walk()
-        local bill = Patrol.GetNPC(id)
-        if boarding() then
-            if leg == 1 then Q.say("Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!") end
-            lead(bill, {M.down(3)}, {{16,13},{16,14}}, 8)
-        else
-            lead(bill, {M.up(4)}, {{16,8},{16,7}}, 8)
-        end
-    end
-    local spec = {zone=zone,id=id,sprite=118,x=17,z=10,dir=1,talk=walk}
-    spec.when = function()
-        if boarding() then spec.z, spec.dir = 10, 1 else spec.z, spec.dir = 12, 0 end
-        return boarding() or landed()
-    end
-    actors.place(spec)
-    stage(zone, "sevii-pier", id, spec.when, walk)
+    lead(bill, steps, {{pier.x,pier.gangway-1},{pier.x,pier.gangway}}, 8)
 end
 
 -- At sea. The boat drops its passengers at the pier of the other town.
 local legs = {
-    World.warp {zone=819,x=16,z=13,dir=0,retry=retry,
+    World.warp {zone=one.zone,x=one.x,z=one.gangway-1,dir=0,retry=retry,
         accepted=function() s.seviiSailing, s.seviiArrival, s.sailedWithBill = nil, true, true end},
-    World.warp {zone=804,x=16,z=13,dir=0,retry=retry,
+    World.warp {zone=cinnabar.zone,x=cinnabar.x,z=cinnabar.gangway-1,dir=0,retry=retry,
         accepted=function() s.seviiSailing, s.seviiTrip, s.seviiFarewell = nil, 3, true end},
 }
 local cabin = {zone=828,id="sevii-bill-cabin",sprite=118,x=4,z=4,dir=2}
@@ -159,10 +147,19 @@ local function depart(bill)
     end
     actors.leave(bill, steps)
 end
+-- Bill stops where the bridge meets the quay, then goes on to the ferry.
+local function toFerry(bill, steps, waypoints, headStart)
+    if waypoints then
+        Movement.escort {actor=bill, optional=true, steps=steps, waypoints=waypoints,
+            headStart=headStart, timeout=900}
+    end
+    Q.say("Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!")
+    aboard(bill, cinnabar, -1)
+end
 -- From the Gym, around the Pokémon Center and down to the harbor.
 local function toHarbor(bill)
     local at, p = bill and bill:Inspect(), Q.player:position()
-    if not at or not p then return lead(nil, nil, {{52,407},{48,407},{48,411}}) end
+    if not at or not p then return toFerry(nil, nil, {{52,407},{48,407},{48,411}}, 0) end
     local steps, ahead = {}, 48
     local x = at.x
     if p.x == x and p.z > at.z then
@@ -171,8 +168,8 @@ local function toHarbor(bill)
     end
     steps[#steps+1] = M.down(398 - at.z)
     steps[#steps+1] = M.left(x - 52)
-    for _, step in ipairs({M.down(9), M.left(5), M.down(3)}) do steps[#steps+1] = step end
-    lead(bill, steps, {{p.x,398},{52,398},{52,407},{48,407},{48,411}}, ahead)
+    for _, step in ipairs({M.down(9), M.left(5), M.down(4)}) do steps[#steps+1] = step end
+    toFerry(bill, steps, {{p.x,398},{52,398},{52,407},{48,407},{48,411}}, ahead)
 end
 -- Leave the Pokémon Center through its front door, Bill first.
 local function toDoor(bill)
@@ -187,20 +184,39 @@ end
 actors.place {zone=727,id="island-pilot",sprite=118,x=9,z=15,dir=1,when=waiting,talk=toDoor}
 
 local function farewell()
+    local bill, p = Patrol.GetNPC("sevii-bill-home"), Q.player:position()
+    local at = bill and bill:Inspect()
+    if at and p and at.z > 408 then
+        Movement.escort {actor=bill, optional=true, timeout=900, headStart=8,
+            steps={M.up(at.z-408)}, waypoints={{48,410}}}
+        bill:Face(1)
+    end
     Q.say("Bill: Hey, wasn't that a long cruise? My buddy Celio really enjoyed your company.")
     Q.say("Bill: Use your Tri-Pass at Vermilion Harbor to see him again!")
     if not s.beatGiovanniGym then Q.say("Bill: One Badge left? Try the Gym in Viridian City!") end
     s.seviiFarewell = nil
-    local bill = Patrol.GetNPC("sevii-bill-home")
     if bill then actors.leave(bill, {M.up(1), M.left(14)}) end
 end
-actors.place {zone=726,id="sevii-bill-home",sprite=118,x=48,z=408,dir=1,
-    when=function() return s.seviiFarewell end,talk=farewell}
+-- Bill walks up from the ferry with the player and takes his leave in town.
+local home = {zone=726,id="sevii-bill-home",sprite=118,x=48,z=408,dir=1,talk=farewell}
+home.when = function()
+    home.z = onPier(cinnabar) and cinnabar.gangway-3 or 408
+    return s.seviiFarewell
+end
+actors.place(home)
 stage(726, "sevii-farewell", "sevii-bill-home", function() return s.seviiFarewell end, farewell)
 -- Out of the Center, Bill waits by the door and leads on to the harbor.
-local function toPier() lead(Patrol.GetNPC("sevii-bill-shore"), {M.down(2)}, {{48,411}}, 8) end
-actors.place {zone=726,id="sevii-bill-shore",sprite=118,x=47,z=408,dir=1,
-    when=function() return s.seviiSailing == 1 end,talk=toPier}
+local function toPier()
+    local bill = Patrol.GetNPC("sevii-bill-shore")
+    if onPier(cinnabar) then return toFerry(bill) end
+    toFerry(bill, {M.down(3)}, {{48,411}}, 8)
+end
+local shore = {zone=726,id="sevii-bill-shore",sprite=118,x=47,z=408,dir=1,talk=toPier}
+shore.when = function()
+    shore.z = onPier(cinnabar) and cinnabar.gangway-2 or 408
+    return s.seviiSailing == 1
+end
+actors.place(shore)
 stage(726, "sevii-embark", "sevii-bill-shore", function() return s.seviiSailing == 1 end, toPier)
 
 -- After the Gym, Bill comes up the road from beyond the screen. On any other
@@ -232,11 +248,10 @@ actors.place(outside)
 -- One Island. Bill leads the way up to the Center and goes in first.
 local function landing()
     local bill = Patrol.GetNPC("sevii-bill-pier")
-    local p = Q.player:position()
-    if p and p.x == 20 and p.z == 147 then Q.player:walkTo(20,146) end
+    local at = bill and bill:Inspect()
     Q.say("Bill: Here we are! This is One Island. Come meet my friend Celio. He looks after all the PCs here.")
     Movement.escort {actor=bill, optional=true, timeout=900, headStart=8,
-        steps={M.up(5), M.right(2), M.up(4)}, waypoints={{20,139},{22,139},{22,137}}}
+        steps={M.up(at and at.z-139 or 1), M.right(2), M.up(4)}, waypoints={{20,139},{22,139},{22,137}}}
     if bill then
         bill:Face(0)
         kit.wait(10)
@@ -253,15 +268,28 @@ local function fromPier()
     local p = Q.player:position()
     return s.seviiArrival and p and p.z >= 144 and math.abs(p.x-20) <= 1
 end
-actors.place {zone=810,id="sevii-bill-pier",sprite=118,x=20,z=144,dir=1,when=fromPier,talk=landing}
+-- Bill's two posts here lie further apart than the island's actor window.
+-- Register him halfway and choose his tile when he appears.
+local guide = {zone=810,id="sevii-bill-pier",sprite=118,x=20,z=145,dir=1,talk=landing}
+guide.when = function()
+    guide.z = onPier(one,-1) and one.gangway-3 or 144
+    return fromPier()
+end
+actors.place(guide)
 stage(810, "sevii-landing", "sevii-bill-pier", fromPier, landing)
 -- The way back starts at the door of the Center.
 local function toBoat()
-    lead(Patrol.GetNPC("sevii-bill-return"), {M.down(2), M.left(1), M.down(8)},
-        {{22,139},{20,139},{20,147},{20,148}}, 8)
+    local bill = Patrol.GetNPC("sevii-bill-return")
+    if onPier(one) then return aboard(bill, one, 1) end
+    lead(bill, {M.down(2), M.left(1), M.down(one.gangway-140)},
+        {{22,139},{20,139},{20,one.gangway-1},{20,one.gangway}}, 8)
 end
-actors.place {zone=810,id="sevii-bill-return",sprite=118,x=22,z=137,dir=1,
-    when=function() return s.seviiSailing == 2 end,talk=toBoat}
+local back = {zone=810,id="sevii-bill-return",sprite=118,x=21,z=145,dir=1,talk=toBoat}
+back.when = function()
+    if onPier(one) then back.x, back.z = 21, one.gangway-2 else back.x, back.z = 22, 137 end
+    return s.seviiSailing == 2
+end
+actors.place(back)
 stage(810, "sevii-return", "sevii-bill-return", function() return s.seviiSailing == 2 end, toBoat)
 
 local function mapPage()

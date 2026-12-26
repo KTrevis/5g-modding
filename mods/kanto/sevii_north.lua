@@ -232,8 +232,8 @@ end
 local World=require("mods.world-kit.world")
 local boarding=require("ferry_boarding")
 for _,island in ipairs({4,7}) do
-    local board=boarding(3+2*island)
-    resident(818+island,"sailor"..island,67,15,10,function()
+    local board,zone,x,z=boarding(island+1,-1)
+    resident(zone,"sailor"..island,67,x,z,function()
         if (s.seviiNetwork or 0)<3 then return Q.say("Please show a Rainbow Pass to board here.") end
         if Q.ask("Board the ferry? Choose your destination on deck.")~=1 then return end
         if not board() then Q.say("The gangway is busy. Try again at the end of the pier.") end

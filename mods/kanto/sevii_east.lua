@@ -189,14 +189,16 @@ local function resident(zone,id,sprite,x,z,dir,line)
         talk=type(line)=="function" and line or text(line)}
 end
 local function sign(zone,x,z,line) Q.map(zone):onInteract(x,z,text(line)) end
-for _,zone in ipairs({823,824}) do
-    local board = require("ferry_boarding")(zone==823 and 13 or 15)
-    resident(zone,"sailor-"..zone,75,18,10,2,function()
+local function sailor(island,register,group,n)
+    local board,_,x,z = require("ferry_boarding")(island+1,2)
+    register(group,n,{sprite=75,x=x,z=z,dir=2,talk=function()
         if (s.seviiNetwork or 0)<3 then return Q.say("Celio issues Rainbow Passes at the Net Center on One Island.") end
         if Q.ask("Ready to board? You can choose your destination on the ferry.")~=1 then return end
         if not board() then Q.say("The gangway is busy. Please try again.") end
-    end)
+    end})
 end
+sailor(5,five,"5V",7)
+sailor(6,six,"6C",12)
 five("5V",1,{sprite=11,x=68,z=57,dir=1,talk=function()
     Q.say(s.depotClear and "The meadow is ours again! I'm going to look for bugs behind the old warehouse."
         or "I used to chase bugs through the meadow. Now the people at that warehouse keep shooing me away.")

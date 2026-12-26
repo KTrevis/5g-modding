@@ -1,16 +1,13 @@
 local Q, World = require("mods.scenario-kit.quest"), require("mods.world-kit.world")
 local keys, crossing = require("sevii_items"), require("ferry_scene")
 local retry, s = require("scene_retry")(16), Q.data
-local names = {"Cinnabar Island","One Island","Two Island","Three Island","Four Island",
-    "Five Island","Six Island","Seven Island","Navel Rock","Birth Island","Vermilion City"}
-local docks = {804,819,820,821,822,823,824,825,826,827,650}
+local piers = require("piers")
 local byZone = {}
-for i,zone in ipairs(docks) do byZone[zone]=i end
+for i,pier in ipairs(piers) do byZone[pier.zone]=i end
 
 local function land(index, sail)
-    local vermilion = docks[index]==650
-    local warp = World.warp{zone=docks[index],x=vermilion and 164 or 16,z=vermilion and 325 or 13,
-        dir=0,retry=retry}
+    local pier = piers[index]
+    local warp = World.warp{zone=pier.zone,x=pier.x,z=pier.gangway-1,dir=0,retry=retry}
     local ok
     if sail then ok = crossing(warp) else ok = warp() end
     if not ok then Q.say("The gangway is blocked. Speak to the purser to try again.") end
@@ -26,7 +23,7 @@ return function(access)
         if s.seviiSailing then boarding=false end
         -- A save aboard the old ferry has no origin. Never strand a player
         -- on the islands or let them leave before Bill's return voyage.
-        if not docks[s.ferryPort] then
+        if not piers[s.ferryPort] then
             s.ferryPort=(s.seviiTrip==1 or s.seviiTrip==2 or s.seviiArrival) and 2 or 1
         end
     end)
@@ -34,9 +31,9 @@ return function(access)
     local function travel()
         local options, destinations = {}, {}
         if keys.migrate() and keys.hasPass() and (s.seviiTrip or 0)>0 then
-            for i,name in ipairs(names) do
+            for i,pier in ipairs(piers) do
                 if i~=s.ferryPort and (i~=11 or s.shipLeft) and access(1+2*i) then
-                    options[#options+1]=name
+                    options[#options+1]=pier.name
                     destinations[#options]=i
                 end
             end
@@ -46,10 +43,10 @@ return function(access)
             return leave()
         end
         options[#options+1]="Disembark"
-        local choice = Q.choose("Departing from "..names[s.ferryPort]..". Where to?",options)
+        local choice = Q.choose("Departing from "..piers[s.ferryPort].name..". Where to?",options)
         local destination = destinations[choice]
         if not destination then return leave() end
-        Q.say("All aboard! Next stop, "..names[destination].."!")
+        Q.say("All aboard! Next stop, "..piers[destination].name.."!")
         land(destination, true)
     end
     map:onIdle(function()
