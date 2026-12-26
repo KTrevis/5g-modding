@@ -683,6 +683,8 @@ def lua_bindings(events, enums, state, services):
             payloads[cls] = fields[1:]
         else:
             assert payloads[cls] == fields[1:], cls
+    # Lua-only bridge event, outside the native mod ABI.
+    overloads.append("---@overload fun(name: 'egg.shiny.roll', callback: fun(event: EidosEggShinyRoll))")
     types.extend(overloads + ['function Mod.On(name, callback) end', '', '---@class EidosGame', 'Mod.Game = {'])
     data.append('};')
     for key, value in pp_ups:

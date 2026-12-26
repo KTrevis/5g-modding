@@ -519,6 +519,13 @@ static int on_private_event(lua_State *L)
     return 0;
 }
 
+static const LuaEvent egg_shiny_roll = {
+    "egg.shiny.roll", sizeof(BwLuaEggShinyRoll), 0, (const LuaField[]){
+        {"playerId", offsetof(BwLuaEggShinyRoll, playerId), 4, 0, 0, 0},
+        {"extraRolls", offsetof(BwLuaEggShinyRoll, extraRolls), 1, 0, 0, 1},
+        {0}}
+};
+
 static int subscribe(lua_State *L)
 {
     BwLuaBindings *b = lua_touserdata(L, lua_upvalueindex(1));
@@ -536,6 +543,7 @@ static int subscribe(lua_State *L)
         const char *name = luaL_checkstring(L, 1);
         for (u32 j = 1; j < COUNT(events); j++)
             if (events[j].name && !strcmp(events[j].name, name)) { hook.key = j; break; }
+        if (!strcmp(name, egg_shiny_roll.name)) hook.key = LUA_EGG_SHINY_ROLL;
         luaL_argcheck(L, hook.key, 1, "unknown SDK event");
     }
     luaL_checktype(L, 2 + script, LUA_TFUNCTION);
@@ -715,6 +723,19 @@ static int invoke(lua_State *L)
         luaL_setmetatable(L, "Eidos.Command");
     } else {
         lua_newtable(L);
+        if (e == &egg_shiny_roll) {
+            BwLuaEggShinyRoll egg;
+            memcpy(&egg, data, sizeof egg);
+            lua_createtable(L, 2, 0);
+            for (int i = 0; i < 2; ++i) {
+                lua_createtable(L, 0, 4);
+#define PARENT_FIELD(k) lua_pushinteger(L, egg.parents[i].k); lua_setfield(L, -2, #k)
+                PARENT_FIELD(species); PARENT_FIELD(otId); PARENT_FIELD(language); PARENT_FIELD(item);
+#undef PARENT_FIELD
+                lua_rawseti(L, -2, i + 1);
+            }
+            lua_setfield(L, 2, "parents");
+        }
         for (const LuaField *f = e->fields; f->name; f++) {
             if (f->count) {
                 lua_createtable(L, f->count, 0);
@@ -838,6 +859,10 @@ int bw_lua_event_for(u32 kind, BwEvent *event, const char *ns)
         if (!event || event->size != sizeof *query || query->name[sizeof query->name-1]) return 0;
         return bw_lua_lookup(query->name, query->key, &query->value);
     }
+    if (kind == LUA_EGG_SHINY_ROLL) {
+        if (event && event->size != sizeof(BwLuaEggShinyRoll)) return 0;
+        return dispatch(-1, kind, &egg_shiny_roll, event, ns);
+    }
     if (kind == LUA_FIELD_ITEM) {
         static const LuaField fields[] = {{"item", offsetof(BwLuaFieldItem, item), 2, 0, 0, 0}, {0}};
         static const LuaEvent use = {"field item", sizeof(BwLuaFieldItem), 1, fields};
@@ -912,5 +937,6 @@ int bw_lua_script(u32 vm, BwScriptCommand *cmd)
 
 const char *bw_lua_event_name(u32 kind)
 {
+    if (kind == LUA_EGG_SHINY_ROLL) return egg_shiny_roll.name;
     return kind < COUNT(events) ? events[kind].name : NULL;
 }

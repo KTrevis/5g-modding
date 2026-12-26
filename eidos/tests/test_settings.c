@@ -825,6 +825,7 @@ int main(void)
     test_game_options();
     /* The relay's port: 4141 by default, and typed as digits. */
     eidos_settings_net_defaults();
+    BW_CHECK_EQ("a fresh profile has a relay", eidos_settings_net_relay_in_use()[0] != 0, 1);
     BW_CHECK_EQ("the relay port is the relay's own",
                 eidos_settings_net_relay_port(), 4141);
     eidos_settings_net_port_text_begin(0);
@@ -851,6 +852,8 @@ int main(void)
     (void)eidos_settings_net_text_key(SDL_SCANCODE_9);
     (void)eidos_settings_net_text_key(SDL_SCANCODE_RETURN);
     BW_CHECK_EQ("a domain with a port", strcmp(eidos_settings_net_relay(), "a.b:9"), 0);
+    BW_CHECK_EQ("the player relay overrides the build default",
+                strcmp(eidos_settings_net_relay_in_use(), "a.b:9"), 0);
     eidos_settings_net_defaults();
 
     BW_REPORT("test_settings");

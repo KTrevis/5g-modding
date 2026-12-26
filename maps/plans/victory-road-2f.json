@@ -13,8 +13,8 @@
     25
   ],
   "props": [
-    {"model": 40985, "at": [9.0625, 14.5], "bounds": [8, 14, 2, 1], "passable": true, "static_pose": true},
-    {"model": 40985, "at": [25.0625, 20.5], "bounds": [24, 20, 2, 1], "passable": true, "static_pose": true}
+    {"model": 32790, "static_pose": true, "at": [8.5, 14.0], "bounds": [8, 13, 1, 2], "passable": true, "rotation": 90},
+    {"model": 32790, "static_pose": true, "at": [24.5, 21.0], "bounds": [24, 20, 1, 2], "passable": true, "rotation": 90}
   ],
   "warps": [
     {

@@ -1149,8 +1149,8 @@ set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs.c APPEND PROPERTY
 set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_loader.c APPEND PROPERTY
     COMPILE_DEFINITIONS "BW_MOD_PORT_VERSION=\"${PROJECT_VERSION}\"")
 # The public relay a session uses when the player has set none
-# (docs/distribution.md): `tls://name:port`.  Empty: no default.
-set(EIDOS_DEFAULT_RELAY "" CACHE STRING "The public relay (tls://name:port), empty for none")
+# (docs/distribution.md). An empty override selects the built-in K5 relay.
+set(EIDOS_DEFAULT_RELAY "" CACHE STRING "Relay override (name:port or tls://name:port), empty for K5")
 set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/settings.c APPEND PROPERTY
     COMPILE_DEFINITIONS "EIDOS_DEFAULT_RELAY=\"${EIDOS_DEFAULT_RELAY}\"")
 

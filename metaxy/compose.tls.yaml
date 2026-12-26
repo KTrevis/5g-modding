@@ -1,0 +1,20 @@
+services:
+  metaxy:
+    ports: !override
+      - "${METAXY_TLS_LISTEN:-0.0.0.0:443}:4141/tcp"
+    command:
+      - --plain
+      - "false"
+      - --tls-port
+      - "4141"
+      - --tls-cert
+      - /certs/fullchain.pem
+      - --tls-key
+      - /certs/privkey.pem
+    volumes:
+      - type: bind
+        source: ${METAXY_CERT_DIR:-./certs}
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: false

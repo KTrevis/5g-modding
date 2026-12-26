@@ -1245,7 +1245,15 @@ void SODATEYA_ApplyMasudaMethod(struct PokemonParam **parents, DayCareEgg *egg)
     int i = 0;
     u32 fatherLanguage = POKE_TOOL_GetPartyValue((struct PokemonParam *)parents[0], MON_DATA_LANGUAGE, 0);
 
+#ifdef EIDOS_FIELD_SCENES
+    u32 motherLanguage = POKE_TOOL_GetPartyValue(parents[1], MON_DATA_LANGUAGE, 0);
+    extern int bw_egg_shiny_roll(struct PokemonParam **, u32, u32, u32);
+    int rolls = bw_egg_shiny_roll(parents, egg->otId, fatherLanguage, motherLanguage);
+    if (!rolls)
+#else
+    const int rolls = 5;
     if (fatherLanguage == POKE_TOOL_GetPartyValue((struct PokemonParam *)parents[1], MON_DATA_LANGUAGE, 0))
+#endif
         return;
     if (POKE_TOOL_IsShinyOtIdPersonality(egg->otId, egg->personalRnd) != 0)
         return;
@@ -1254,7 +1262,7 @@ void SODATEYA_ApplyMasudaMethod(struct PokemonParam **parents, DayCareEgg *egg)
         if (POKE_TOOL_IsShinyOtIdPersonality(egg->otId, egg->personalRnd) != 0)
             return;
         i++;
-    } while (i < 5);
+    } while (i < rolls);
 }
 
 /*

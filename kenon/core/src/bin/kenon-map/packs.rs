@@ -600,7 +600,11 @@ impl Buildings {
             .ok_or("Truncated model definition")?
             .to_vec();
         // Keep base IDs intact. Imported models and their doors get unused local IDs.
-        let id = if arc == 229 && index == 0 && !static_pose {
+        let barrier = static_pose && props::pack_model(arc == 229, index, slot) == Some(32790);
+        let id = if barrier {
+            // These are appended after all regular imports, including HGSS.
+            self.spare_id()?
+        } else if arc == 229 && index == 0 && !static_pose {
             local
         } else if let Some(&(_, _, id)) = self.link_room_slots.iter().find(|&&(code, side, _)| {
             !static_pose && side == narrow && props::pack_model(arc == 229, index, slot) == Some(code)
@@ -661,6 +665,16 @@ impl Buildings {
         // The frontal flight shares the source model but spans two lanes.
         if narrow {
             nsbmd::halve_depth(&mut file).ok_or("Invalid stair depth")?;
+        }
+        if barrier {
+            // Give the barrier its own palette, leaving ordinary cave rocks intact.
+            let [_, palettes] = nsbmd::binding_ranges(&file).ok_or("Missing rock palette")?;
+            bind_names(&mut file[palettes], &mut def, Vec::new(), |name| {
+                let i = src.palettes.iter().position(|p| p.name == name).ok_or("Missing rock colours")?;
+                self.textures.palette(&src, i, "km_slate_rock")?;
+                self.textures.slate_rock("km_slate_rock");
+                Ok("km_slate_rock".into())
+            })?;
         }
         self.bind(src, def, file, arc, index)?;
         Ok(id)
@@ -913,7 +927,9 @@ pub fn prepare(
         // Viridian was published first. Append new imports after its lights.
         let mut models: Vec<_> = models.into_iter().collect();
         // The cut plant takes the original's place so later local IDs stay put.
-        models.sort_by_key(|&(code, _, _)| (match code {
+        models.sort_by_key(|&(code, fixed, _)| (match code {
+            // Append Victory Road's rock without renumbering the shared furniture.
+            32790 if fixed => 9,
             DEPOT_DOOR_MODEL => 8,
             0..=0xbfff | 49467..=49470 | 49481 | DEPOT_MODEL => 0,
             // Append the station, Silph, signs, streetlights and closed buildings

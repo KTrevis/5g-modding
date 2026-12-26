@@ -3498,16 +3498,18 @@
     "chunks": [
       1480,
       1481,
-      1482
+      1482,
+      1483,
+      1484
     ],
-    "debug_warp": "750 168 112 664 1",
+    "debug_warp": "750 360 0 1016 1",
     "matrix": 577,
     "name": "Route 23",
     "origin_x": 0,
     "origin_z": 32,
     "spawn": [
-      10,
-      9
+      22,
+      31
     ],
     "zone": 750
   },
@@ -3560,7 +3562,7 @@
     "chunks": [
       1530
     ],
-    "debug_warp": "754 328 144 456 1",
+    "debug_warp": "754 328 16 456 1",
     "matrix": 577,
     "name": "Indigo Plateau",
     "origin_x": 0,

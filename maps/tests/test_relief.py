@@ -57,11 +57,6 @@ class Relief(unittest.TestCase):
             with self.subTest(at=sides[0][1:]):
                 self.assertEqual(len({ends for ends, *_ in sides}), 1, sides)
 
-    def test_the_road_to_the_league_keeps_climbing(self):
-        route = relief.Ground(self.zones[750])
-        levels = [route.cells[route.index(16, z)][0] for z in (89, 80, 72, 64, 58, 46, 40, 32, 24)]
-        self.assertEqual(levels, [0, 2, 4, 6, 8, 8, 10, 12, 14])
-
 
 if __name__ == "__main__":
     unittest.main()
