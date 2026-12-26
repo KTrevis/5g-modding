@@ -145,11 +145,6 @@ int bw_service_regions(BwRegionService *m, int id, BwLuaRequest *r, char *bytes)
             ? m->fly_slot_plus_one : 0;
         m->fly_slot_plus_one = 0;
         return 1;
-    case LUA_FIX_SEASON:
-        if (r->args[0] < -1 || r->args[0] > 3) return 0;
-        m->season_plus_one = (int)r->args[0] + 1;
-        r->result = 1;
-        return 1;
     case LUA_REGION_STATE: {
         if ((u64)r->args[0] >= (u64)m->region_count) return 0;
         BwMapRegion *region = &m->regions[r->args[0]];
