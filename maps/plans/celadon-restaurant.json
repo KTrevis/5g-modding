@@ -12,7 +12,7 @@
     "carpet": "km239_026",
     "full_carpet": true
   },
-  "npcs": [{"sprite": 48, "at": [11, 7]}, {"at": [5, 6], "sprite": 147}],
+  "npcs": [{"sprite": 25, "at": [11, 7]}, {"at": [5, 6], "sprite": 53}],
   "props": [
     {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
     {"model": 32781, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},

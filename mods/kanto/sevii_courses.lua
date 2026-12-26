@@ -1,4 +1,6 @@
 -- Selected teams in course order. Numbers use Black's item and ability IDs.
+-- Swimmers (classes 84 and 85) wear street clothes here. Codes 40 and 41 only
+-- show a swimmer in the water, and the courts have none.
 -- Stat order matches Eidos (Speed last). Level is filled at battle time.
 local function mon(species, ability, item, moves, ivs, evs, nature, friendship, shiny)
     return {species, 1, ability, moves[1], moves[2], moves[3], moves[4], item=item,
@@ -38,7 +40,7 @@ return {
             }},
         },
         {style=1,
-            {name="Braden", sprite=40, class=84, team={
+            {name="Braden", sprite=19, class=84, team={
                 mon(206, 32, 156, {352,89,157,281}, {20,20,20,20,20,20}, {255,255,0,0,0,0}, 2, 255),
                 mon(186, 6, 150, {57,89,95,207}, {20,20,20,20,20,20}, {100,100,110,100,100,0}, 0, 255),
             }},
@@ -94,7 +96,7 @@ return {
             }},
         },
         {style=2,
-            {name="Axe & Ren", sprite=41, class=85, partner=40, team={
+            {name="Axe & Ren", sprite=17, class=85, partner=19, team={
                 mon(171, 10, 213, {240,57,87,58}, {20,20,20,20,20,20}, {0,0,0,255,0,255}, 10, 255),
                 mon(148, 61, 253, {87,57,59,200}, {20,20,20,20,20,20}, {0,0,50,255,50,155}, 10, 255),
             }},
@@ -180,7 +182,7 @@ return {
             {name="Charlotte", sprite=84, class=65, team={
                 mon(211, 38, 217, {56,188,247,194}, {10,10,10,10,10,10}, {100,100,0,100,210,0}, 0, 255),
             }},
-            {name="Shania", sprite=41, class=85, team={
+            {name="Shania", sprite=17, class=85, team={
                 mon(226, 33, 219, {57,58,109,213}, {10,10,10,10,10,10}, {0,0,0,255,255,0}, 15, 255),
             }},
         },
@@ -222,7 +224,7 @@ return {
             }},
         },
         {style=2,
-            {name="Kat & Kipp", sprite=41, class=85, partner=40, team={
+            {name="Kat & Kipp", sprite=17, class=85, partner=19, team={
                 mon(222, 55, 217, {91,243,105,109}, {10,10,10,10,10,10}, {155,0,100,0,255,0}, 23, 255),
                 mon(99, 75, 217, {291,106,43,133}, {10,10,10,10,10,10}, {255,0,0,0,255,0}, 20, 255),
             }},

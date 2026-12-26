@@ -19,6 +19,7 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
+        PlayCry = function(id) assert(id == 105) end,
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes,
         ShowMessage = function() messages = messages + 1 return true end,
         GetInventory = function() return bag end, PartyCount = function() return 1 end,

@@ -5,82 +5,249 @@ local keys = require("sevii_items")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, Patrol = require("actors"), require("mods.actors.patrol")
 local World, items = require("mods.world-kit.world"), require("items")
+local crossing, lighting = require("ferry_scene"), require("field_lighting")
+local Movement, M = require("mods.actors.movement"), Patrol.Move
+local fx, scene = require("mods.visual-effects.field"), require("mods.scenario-kit.scene")
+local BLACK = string.pack("<i2i2I2I2>I3B", -256, 0, 896, 216, 0, 255)
+local kit = require("mods.cutscene-kit.cutscene")
 local s, retry = Q.data, require("scene_retry")(16)
 local function trip() return s.seviiTrip or 0 end
 local function network() return s.seviiNetwork or 0 end
 local function name() return G.GetPlayer().name or "Trainer" end
-local function waiting() return s.beatBlaine and trip() == 0 and not s.seviiArrival end
+local function waiting() return s.beatBlaine and trip() == 0 and not s.seviiArrival and not s.seviiSailing end
 local function face(id, dir)
     local actor = Patrol.GetNPC(id)
     if actor then actor:Face(dir) end
 end
-local sail = World.warp {zone=810,x=20,z=147,dir=0,retry=retry,
-    accepted=function() s.seviiArrival, s.sailedWithBill = true, true end}
-local center = World.warp {zone=829,x=6,z=13,dir=2,retry=retry}
-local home = World.warp {zone=726,x=48,z=406,dir=1,retry=retry,
-    accepted=function() s.seviiTrip, s.seviiFarewell = 3, true end}
+-- Bill travels on foot between the towns, their piers and the ferry. Every
+-- map change uses a native door, gangway or the crossing. The saved leg
+-- (1 out, 2 back) starts when Bill sets off and ends at the landing pier.
+-- Warps below only recover from a blocked path.
+local function recover(zone, x, z, dir) return World.warp {zone=zone,x=x,z=z,dir=dir,retry=retry} end
+local onward = {
+    [727]=recover(726,48,406,1), [726]=recover(804,16,8,1), [829]=recover(810,22,135,1),
+    [804]=recover(828,3,4,1), [819]=recover(828,5,4,1),
+}
+local function onwardFrom(zone)
+    if zone == 810 then
+        return s.seviiSailing and recover(819,16,8,1) or recover(829,7,18,0)
+    elseif zone == 819 and s.seviiArrival then return recover(810,20,147,0)
+    elseif zone == 804 and s.seviiFarewell then return recover(726,48,410,0) end
+    return onward[zone]
+end
+-- The last waypoint is a door, a gangway or the tile past an exit mat. It
+-- changes the map and ends the scene there. Bill waits beside it, one lane
+-- away from the player.
+local function lead(bill, steps, waypoints, headStart)
+    Movement.escort {actor=bill, optional=true, steps=steps, waypoints=waypoints,
+        headStart=headStart or 0, timeout=900}
+    kit.wait(30)
+    return onwardFrom(G.Zone())()
+end
+-- Bill can only be placed once the player has stepped through the door, after
+-- the native fade. Hold the black screen until then, so he never pops in.
+local function curtain(actorId)
+    scene.onEnd(function() G.FieldOverlay("") end)
+    for _ = 1, 45 do
+        if Patrol.GetNPC(actorId) then break end
+        G.FieldOverlay(BLACK)
+        kit.wait(1)
+    end
+    fx.run(12, function(t, rect) rect(-256, 0, 896, 216, 0, 255 - t*21) end)
+end
+-- One attempt per visit. A blocked path hands control back to the player,
+-- who can still walk on alone or talk to Bill.
+local function stage(zone, name, actorId, when, play)
+    local map, tried, covered = Q.map(zone), false, false
+    map:onEnter(function(previous)
+        tried = false
+        covered = previous ~= nil and (when() or zone == 810 and previous == 819 and s.seviiArrival)
+        if covered then G.FieldOverlay(BLACK) end
+    end)
+    map:onIdle(function()
+        if tried or not when() then
+            if covered then covered = false G.FieldOverlay("") end
+            return
+        end
+        Q.run(name, function()
+            tried = true
+            if covered then curtain(actorId) end
+            covered = false
+            play()
+        end)
+    end)
+end
+local function sailing() return s.seviiSailing ~= nil end
+
+-- The piers. Bill walks in lane 17 and the player in lane 16.
+for _, zone in ipairs({804,819}) do
+    local id = "sevii-bill-dock-" .. zone
+    local leg = zone == 804 and 1 or 2
+    local function boarding() return s.seviiSailing == leg end
+    local function landed()
+        if zone == 804 then return s.seviiFarewell end
+        return s.seviiArrival
+    end
+    local function walk()
+        local bill = Patrol.GetNPC(id)
+        if boarding() then
+            if leg == 1 then Q.say("Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!") end
+            lead(bill, {M.down(3)}, {{16,13},{16,14}}, 8)
+        else
+            lead(bill, {M.up(4)}, {{16,8},{16,7}}, 8)
+        end
+    end
+    local spec = {zone=zone,id=id,sprite=118,x=17,z=10,dir=1,talk=walk}
+    spec.when = function()
+        if boarding() then spec.z, spec.dir = 10, 1 else spec.z, spec.dir = 12, 0 end
+        return boarding() or landed()
+    end
+    actors.place(spec)
+    stage(zone, "sevii-pier", id, spec.when, walk)
+end
+
+-- At sea. The boat drops its passengers at the pier of the other town.
+local legs = {
+    World.warp {zone=819,x=16,z=13,dir=0,retry=retry,
+        accepted=function() s.seviiSailing, s.seviiArrival, s.sailedWithBill = nil, true, true end},
+    World.warp {zone=804,x=16,z=13,dir=0,retry=retry,
+        accepted=function() s.seviiSailing, s.seviiTrip, s.seviiFarewell = nil, 3, true end},
+}
+local cabin = {zone=828,id="sevii-bill-cabin",sprite=118,x=4,z=4,dir=2}
+cabin.when = function()
+    cabin.x = s.seviiSailing == 2 and 6 or 4
+    return sailing()
+end
+local function voyage()
+    Q.say(s.seviiSailing == 1 and "Bill: All aboard! Next stop, One Island!"
+        or "Bill: All aboard! Next stop, Cinnabar Island!")
+    for _ = 1, 3 do
+        if crossing(legs[s.seviiSailing]) then return end
+        Q.say("Bill: We can't dock yet. Hold on a moment.")
+    end
+end
+cabin.talk = voyage
+actors.place(cabin)
+stage(828, "sevii-voyage", cabin.id, sailing, voyage)
 
 local function invite()
     s.seviiInvited = true
     if Q.ask("Bill: Hey, " .. name() .. "! I'm visiting a friend on One Island. Ready to set sail with me?") ~= 1 then
-        return Q.say("Bill: Still busy? I'll wait in the Cinnabar Pokémon Center.")
+        Q.say("Bill: Still busy? I'll wait in the Cinnabar Pokémon Center.")
+        return false
     end
-    Q.say("Bill: My pal sent his boat specially to pick me up. All right, then. Let's go!")
-    if not sail() then Q.say("Bill: The boat isn't ready. Meet me in the Pokémon Center.") end
+    Q.say("Bill: All right, then. Let's go!")
+    s.seviiSailing = 1
+    return true
 end
-actors.place {zone=727,id="island-pilot",sprite=118,x=9,z=15,dir=1,when=waiting,talk=invite}
+-- Bill heads west along the shore road toward the Pokémon Center, past the
+-- edge of the screen. Step aside first if the player stands below him.
+local function depart(bill)
+    if not bill or not bill:IsValid() then return end
+    local at, p = bill:Inspect(), Q.player:position()
+    local steps = {M.down(2), M.left(12)}
+    if at and p and p.x == at.x and p.z > at.z then
+        steps = {M.left(1), M.down(2), M.left(11)}
+    end
+    actors.leave(bill, steps)
+end
+-- From the Gym, around the Pokémon Center and down to the harbor.
+local function toHarbor(bill)
+    local at, p = bill and bill:Inspect(), Q.player:position()
+    if not at or not p then return lead(nil, nil, {{52,407},{48,407},{48,411}}) end
+    local steps, ahead = {}, 48
+    local x = at.x
+    if p.x == x and p.z > at.z then
+        x, ahead = x + 1, 80
+        steps[1] = M.right(1)
+    end
+    steps[#steps+1] = M.down(398 - at.z)
+    steps[#steps+1] = M.left(x - 52)
+    for _, step in ipairs({M.down(9), M.left(5), M.down(3)}) do steps[#steps+1] = step end
+    lead(bill, steps, {{p.x,398},{52,398},{52,407},{48,407},{48,411}}, ahead)
+end
+-- Leave the Pokémon Center through its front door, Bill first.
+local function toDoor(bill)
+    if not invite() then return end
+    local p = Q.player:position()
+    local steps = {M.left(2), M.down(3)}
+    if p and p.x == 8 then steps = {M.down(1), M.left(2), M.down(2)} end
+    local path = {{8,18},{8,20}}
+    if p and p.x > 9 then table.insert(path, 1, {9,p.z}) end -- a seat blocks x=10
+    lead(bill, steps, path, 56)
+end
+actors.place {zone=727,id="island-pilot",sprite=118,x=9,z=15,dir=1,when=waiting,talk=toDoor}
+
 local function farewell()
-    Q.say("Bill: My buddy Celio really enjoyed your company. Use your Tri-Pass at Vermilion Harbor to see him again!")
+    Q.say("Bill: Hey, wasn't that a long cruise? My buddy Celio really enjoyed your company.")
+    Q.say("Bill: Use your Tri-Pass at Vermilion Harbor to see him again!")
     if not s.beatGiovanniGym then Q.say("Bill: One Badge left? Try the Gym in Viridian City!") end
     s.seviiFarewell = nil
     local bill = Patrol.GetNPC("sevii-bill-home")
-    if bill then actors.leave(bill,{Patrol.Move.up(4)}, "warp") end
+    if bill then actors.leave(bill, {M.up(1), M.left(14)}) end
 end
-actors.place {zone=726,id="sevii-bill-home",sprite=118,x=49,z=406,dir=2,
+actors.place {zone=726,id="sevii-bill-home",sprite=118,x=48,z=408,dir=1,
     when=function() return s.seviiFarewell end,talk=farewell}
-local street = Q.map(726)
+stage(726, "sevii-farewell", "sevii-bill-home", function() return s.seviiFarewell end, farewell)
+-- Out of the Center, Bill waits by the door and leads on to the harbor.
+local function toPier() lead(Patrol.GetNPC("sevii-bill-shore"), {M.down(2)}, {{48,411}}, 8) end
+actors.place {zone=726,id="sevii-bill-shore",sprite=118,x=47,z=408,dir=1,
+    when=function() return s.seviiSailing == 1 end,talk=toPier}
+stage(726, "sevii-embark", "sevii-bill-shore", function() return s.seviiSailing == 1 end, toPier)
+
 local exiting
-street:onEnter(function(previous) exiting = previous == 739 end)
-street:onIdle(function()
-    if s.seviiFarewell then
-        Q.run("sevii-farewell",farewell)
-    elseif exiting and waiting() and not s.seviiInvited then
+Q.map(726):onEnter(function(previous) exiting = previous == 739 end)
+Q.map(726):onIdle(function()
+    if exiting and waiting() and not s.seviiInvited then
         Q.run("sevii-invitation",function()
             local bill = Patrol.GetNPC("sevii-bill-outside")
             if bill then
                 local p = Q.player:position()
-                if p and p.x == 55 and p.z == 395 then Q.walk(bill,{Patrol.Move.right(1)},120) end
+                if p and p.x == 55 and p.z == 395 then Q.walk(bill,{M.right(1)},120) end
                 bill:Face(3)
             end
-            invite()
-            if bill and bill:IsValid() then bill:Despawn() end
+            if invite() then toHarbor(bill) else depart(bill) end
         end)
     end
 end)
 actors.place {zone=726,id="sevii-bill-outside",sprite=118,x=53,z=395,dir=3,
     when=function() return waiting() and not s.seviiInvited end,
-    talk=function(actor) invite() if actor:IsValid() then actor:Despawn() end end}
+    talk=function(actor) if invite() then toHarbor(actor) else depart(actor) end end}
 
+-- One Island. Bill leads the way up to the Center and goes in first.
 local function landing()
+    local bill = Patrol.GetNPC("sevii-bill-pier")
+    local p = Q.player:position()
+    if p and p.x == 20 and p.z == 147 then Q.player:walkTo(20,146) end
     Q.say("Bill: Here we are! This is One Island. Come meet my friend Celio. He looks after all the PCs here.")
-    if not center() then Q.say("Bill: Meet me inside the Pokémon Net Center.") end
-end
-actors.place {zone=810,id="sevii-bill-pier",sprite=118,x=21,z=147,dir=0,
-    when=function() return s.seviiArrival end,talk=landing}
-local landed
-Q.map(810):onEnter(function() landed = false end)
-Q.map(810):onIdle(function()
-    if s.seviiArrival and not landed then
-        Q.run("sevii-landing",function()
-            landed = true
-            local bill = Patrol.GetNPC("sevii-bill-pier")
-            if bill then bill:Play(Patrol.Move.sequence({Patrol.Move.up(3)})) end
-            Q.player:walkTo(20,144)
-            if bill then bill:Face(2) end
-            landing()
-        end)
+    Movement.escort {actor=bill, optional=true, timeout=900, headStart=8,
+        steps={M.up(5), M.right(2), M.up(4)}, waypoints={{20,139},{22,139},{22,137}}}
+    if bill then
+        bill:Face(0)
+        kit.wait(10)
+        if bill:OpenDoor() then
+            kit.wait(20)
+            Q.walk(bill, {M.up(1)}, 240)
+            kit.wait(16) -- Let the door close before releasing the model.
+        end
+        bill:Despawn()
     end
-end)
+    lead(nil, nil, {{22,135},{22,134}})
+end
+local function fromPier()
+    local p = Q.player:position()
+    return s.seviiArrival and p and p.z >= 144 and math.abs(p.x-20) <= 1
+end
+actors.place {zone=810,id="sevii-bill-pier",sprite=118,x=20,z=144,dir=1,when=fromPier,talk=landing}
+stage(810, "sevii-landing", "sevii-bill-pier", fromPier, landing)
+-- The way back starts at the door of the Center.
+local function toBoat()
+    lead(Patrol.GetNPC("sevii-bill-return"), {M.down(2), M.left(1), M.down(8)},
+        {{22,139},{20,139},{20,147},{20,148}}, 8)
+end
+actors.place {zone=810,id="sevii-bill-return",sprite=118,x=22,z=137,dir=1,
+    when=function() return s.seviiSailing == 2 end,talk=toBoat}
+stage(810, "sevii-return", "sevii-bill-return", function() return s.seviiSailing == 2 end, toBoat)
 
 local function mapPage()
     if s.seviiMap then return end
@@ -116,7 +283,12 @@ end
 local function returnHome()
     Q.say("Bill: We got the PCs working! Ready to head back to Cinnabar?")
     Q.say("Celio: I'm sorry I kept Bill so long. Come visit again when you have time!")
-    if not home() then Q.say("Bill: The boat will be ready soon. Talk to me again.") end
+    s.seviiSailing = 2
+    -- Bill rounds the player to the south, then both leave by the front door.
+    local p = Q.player:position()
+    local bill = Patrol.GetNPC("sevii-bill")
+    if p and p.x == 3 and p.z == 14 then Q.player:walkTo(4,14) Q.player:walkTo(4,13) end
+    lead(bill, {M.down(1), M.right(5), M.down(4)}, {{7,14},{7,18},{7,20}}, 56)
 end
 local function bill()
     if s.seviiArrival then return commission() end
@@ -130,6 +302,41 @@ local tips = {
     [4]="A scientist was looking into the ruins on Six Island.",
     [5]="Team Rocket has a warehouse in the meadow on Five Island. Do you know both passwords?",
 }
+-- Celio works at the console one tile east of his post. A player waiting
+-- there steps around to the south first.
+local function atMachine(actor, work)
+    local p = Q.player:position()
+    if p and p.x == 4 and p.z == 12 then Q.player:walkTo(3,13) end
+    local walked = Q.walk(actor, {Patrol.Move.right(1)}, 120)
+    actor:Face(0)
+    work()
+    if walked then Q.walk(actor, {Patrol.Move.left(1)}, 120) end
+    p = Q.player:position()
+    actor:Face(p and p.z > 12 and 1 or p and p.x < 3 and 2 or 3)
+end
+local function setStone()
+    kit.wait(16)
+    G.PlaySound(1356)
+    kit.wait(30)
+end
+local function checkMachine(actor)
+    actor:Face(3)
+    kit.wait(8)
+    actor:Face(0)
+    kit.wait(16)
+end
+-- The console lights up with the PC start-up sound while Celio reports.
+local function powerOn()
+    lighting.shot(4,11,24,function(_,_,glow)
+        kit.wait(24)
+        G.PlaySound(1371)
+        for t=1,30 do
+            glow(0x78e0ff, 4, 36, t*6, 0, 4)
+            kit.wait(1)
+        end
+        Q.say("Celio: I did it! I linked up with Lanette!")
+    end)
+end
 local function celio(actor)
     if s.seviiArrival then return commission() end
     if trip() == 0 then return Q.say("Celio: Bill is visiting from Cinnabar. Have you met him there?") end
@@ -148,30 +355,39 @@ local function celio(actor)
     elseif stage == 2 then
         if not Q.player:hasItem(items.ruby) then return Q.say("Celio: Please bring the Ruby from Mt. Ember.") end
         if not Q.player:hasItem(items.triPass) then return Q.say("Celio: I'll need your Tri-Pass to upgrade it.") end
-        Q.say("Celio: That's the Ruby! There's a second stone that goes with it.")
-        repeat
-            if Q.ask("Celio: Could I ask you to find its partner, too?") == 1 then break end
-            Q.say("Celio: Please reconsider. You're the only person I can ask.")
-        until false
+        Q.say("Celio: Oh! Th-that's...")
+        Q.say("You handed the Ruby to Celio.")
+        atMachine(actor, setStone)
+        Q.say("Celio: Thank you! " .. name() .. ", you're simply amazing. Um... May I ask one more giant favor of you?")
+        while Q.ask("Celio: Will you help me?") ~= 1 do
+            Q.say("Celio: It... It's not anything weird. Please, I need your help.")
+        end
+        Q.say("Celio: There's another gem that forms a pair with this Ruby. It should be in the Sevii Islands. Please find it!")
+        Q.say("Celio: May I have your ferry pass and your Town Map?")
         if not keys.exchange({items.ruby,items.triPass},items.rainbowPass) then return end
         s.seviiNetwork = 3
-        actor:Face(0)
         keys.show(items.rainbowPass)
-        Q.say("You handed over the Ruby and exchanged the Tri-Pass for a Rainbow Pass!")
-        actor:Face(3)
+        Q.say("You returned the Tri-Pass and received the Rainbow Pass!")
         return Q.say("Celio: I've added the other four islands to your map. You can visit all seven now.")
     elseif stage == 6 then
         if not keys.exchange({items.sapphire}) then return end
+        -- Commit with the hand-over: an interrupted scene leaves the link made.
         s.seviiNetwork, s.seviiComplete, s.seviiLinkedNow = 7, true, true
         Q.say("You handed the Sapphire to Celio.")
-        actor:Face(0)
-        Q.say("Celio: So this is the gem that forms a pair with the Ruby... Give me a moment.")
-        actor:Face(2)
-        Q.say("Celio: Okay, this is good...")
-        actor:Face(0)
-        Q.say("Celio: I did it! I linked up with Lanette! Kanto and Hoenn are connected!")
-        actor:Face(3)
-        return Q.say("Celio: Thank you, " .. name() .. "! I couldn't have done this without you.")
+        Q.say("Celio: So this is the gem that forms a pair with the Ruby... " .. name() .. ", I know it wasn't easy to get. Thank you so much!")
+        Q.say("Celio: Now it's my turn to work for you! Please give me a little time.")
+        atMachine(actor, function()
+            setStone()
+            Q.say("Celio: Okay, this is good...")
+            kit.wait(60)
+            checkMachine(actor)
+            kit.wait(30)
+            checkMachine(actor)
+            kit.wait(40)
+            powerOn()
+        end)
+        Q.say("Celio: " .. name() .. ", I did it! I've managed to link up with Trainers in the Hoenn region! Finally, the Network Machine is fully operational!")
+        return Q.say("Celio: I owe it all to you! Thanks to you, my dream came true...")
     elseif stage == 7 then
         if s.seviiLinkedNow then return Q.say("Celio: I... I'm not crying. Thank you for everything!") end
         return Q.say("Celio: Did you know Bill's first Pokémon was an Abra? He's loved every kind of Pokémon ever since.")
@@ -179,19 +395,27 @@ local function celio(actor)
     Q.say("Celio: " .. tips[stage])
 end
 actors.place {zone=829,id="sevii-celio",sprite=73,x=3,z=12,dir=3,talk=celio}
-actors.place {zone=829,id="sevii-bill",sprite=118,x=3,z=13,dir=0,
-    when=function() return s.seviiArrival or trip()==1 or trip()==2 end,talk=bill}
+-- On the first visit Bill has just walked in ahead of the player.
+local guest = {zone=829,id="sevii-bill",sprite=118,x=3,z=13,dir=0,talk=bill}
+guest.when = function()
+    if s.seviiArrival then guest.x, guest.z = 7, 16 else guest.x, guest.z = 3, 13 end
+    return s.seviiArrival or (trip()==1 or trip()==2) and not s.seviiSailing
+end
+actors.place(guest)
 local net, attempted = Q.map(829)
 net:onEnter(function()
     attempted = false
     s.seviiLinkedNow = nil
 end)
 net:onIdle(function()
-    if attempted or not (s.seviiArrival or trip()==2) then return end
+    if attempted or s.seviiSailing or not (s.seviiArrival or trip()==2) then return end
     Q.run("sevii-net-center",function()
         attempted = true
         local p = Q.player:position()
-        if p and p.x == 6 and p.z == 13 then Q.player:walkTo(4,13) end
+        if s.seviiArrival then
+            Movement.escort {actor=Patrol.GetNPC("sevii-bill"), optional=true, timeout=600, headStart=8,
+                steps={M.up(3), M.left(4)}, waypoints={{7,13},{4,13}}}
+        elseif p and p.z >= 13 then Q.player:walkTo(4,13) end
         bill()
     end)
 end)

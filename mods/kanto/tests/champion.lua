@@ -75,7 +75,7 @@ Mod = {
             for i, species in ipairs(expected) do
                 local e = {trainer_id = row, index = i - 1}
                 emit("battle.trainer_mon", e)
-                assert(e.species == species and e.level == ({61,59,61,61,63,65})[i] + (state.seviiComplete and 10 or 0))
+                assert(e.species == species and e.level == ({59,57,59,59,61,63})[i] + (state.seviiComplete and 10 or 0))
                 assert(e.item == (state.seviiComplete and 158 or 0) and e.ability and e.move1 and e.move2 and e.move3)
             end
             starts, battle = starts + 1, row

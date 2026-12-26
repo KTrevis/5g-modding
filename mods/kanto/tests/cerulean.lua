@@ -20,7 +20,7 @@ local function move(dx, dz)
     return function(n) assert(n > 0) return {dx * n, dz * n} end
 end
 local function spawn(spec)
-    if spec.id == "cerulean-guide" then assert(spec.sprite == 82) end
+    if spec.id == "cerulean-guide" then assert(spec.sprite == 135) end
     if spec.id == "cerulean-thief" then assert(spec.sprite == 109) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z, dir = spec.dir}
@@ -48,7 +48,7 @@ end
 local teams = {
     ["Diana"] = {{118, 19}}, ["Luis"] = {{116, 16}, {90, 16}},
     ["Misty"] = {{120, 18}, {121, 21}}, ["Grunt"] = {{66, 17}, {96, 17}},
-    ["Rival"] = {{17, 18}, {63, 15}, {19, 15}, {7, 17}},
+    ["Rival"] = {{17, 17}, {63, 16}, {19, 15}, {7, 18}},
 }
 local music = 1018
 Mod = {

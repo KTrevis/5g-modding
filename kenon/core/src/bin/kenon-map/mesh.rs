@@ -1755,7 +1755,7 @@ impl Mesh {
 
     // A water tile owns only its shores against land. The outside of
     // the block is open, so a canal can continue into the next block.
-    fn banks(&mut self, rows: &[Row], x: i32, z: i32) {
+    fn banks(&mut self, rows: &[Row], x: i32, z: i32, open: bool) {
         let water = |dx: i32, dz: i32| {
             rows.get((z + dz) as usize)
                 .and_then(|row| row.get((x + dx) as usize))
@@ -1781,6 +1781,9 @@ impl Mesh {
                     z as f32 + 0.5 + nz as f32 * (0.5 - inset) + dz as f32 * length,
                 ]
             };
+            // A beach slides under the foam. Its sheet darkens from sand to wet
+            // ground across the third patch of the first row.
+            let beach = open && ground_id(rows, x + nx, z + nz, open) == Some(btx::CAVE_SAND);
             // Use the opaque rows of the rock and waterline textures.
             for (material, (a, y, v), (b, h, w)) in [
                 ("sea_gake01", (0., 0., 3.), (0.125, 0., 6.)),
@@ -1791,9 +1794,14 @@ impl Mesh {
                     (0.3125, WATER_LEVEL, 11.),
                 ),
             ] {
+                let (material, u, v, w) = if beach && material == "sea_gake01" {
+                    (btx::CAVE_SAND, 48., (v - 3.) * 0.75, (w - 3.) * 0.75)
+                } else {
+                    (material, 0., v, w)
+                };
                 self.0.entry(material.into()).or_default().push((
                     [end(-1, b, h), end(1, b, h), end(1, a, y), end(-1, a, y)],
-                    [[0., w], [16., w], [16., v], [0., v]],
+                    [[u, w], [u + 16., w], [u + 16., v], [u, v]],
                 ));
             }
         }
@@ -2053,7 +2061,11 @@ impl Mesh {
                 .and_then(|r| r.get(x as usize))
                 .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge))
         };
+        let open = open_air(rows);
         let sand = |col: i32| {
+            if open {
+                return false;
+            }
             let cell = &rows[row][col as usize];
             cell.texture() == Some(btx::CAVE_SAND)
                 || ((cell == &Cell::Auto(CaveFloor) || cell.texture() == Some(CAVE_FLOOR))
@@ -2068,7 +2080,7 @@ impl Mesh {
         };
         let surface = |col: i32| {
             let cell = &rows[row][col as usize];
-            if cell.texture().is_some() || sand(col) {
+            if ground_id(rows, col, row as i32, open).is_some() || sand(col) {
                 None
             } else if matches!(
                 cell.terrain(),
@@ -2102,33 +2114,48 @@ impl Mesh {
             if sand(col) {
                 self.cave_sand(rows, col as usize, row);
                 col += 1;
-            } else if cell.texture() == Some("km000_065") {
-                // Beach sand meets seasonal grass. Keep the sand flush against cliffs and water.
-                let beach = |dx: i32, dz: i32| {
-                    rows.get((row as i32 + dz) as usize)
-                        .and_then(|r| r.get((col + dx) as usize))
-                        .is_none_or(|c| !matches!(c, Cell::Auto(Grass | TallGrass | Flowers)))
-                };
-                if (-1..=1).all(|dx| (-1..=1).all(|dz| beach(dx, dz))) {
-                    self.floor("km000_065", col as f32, row as f32, 0., 1., 1.);
-                } else {
-                    self.path_border(col, row as i32, ["michi01a", "km000_065"], beach);
+            } else if let Some(id) = ground_id(rows, col, row as i32, open)
+                .filter(|&id| open && matches!(id, btx::CAVE_SAND | "michi01b"))
+            {
+                // Sand and dirt fade into the seasonal grass. They stay flush
+                // against cliffs, water, stairs and other paving. The last
+                // patch of the cave sheet holds pure sand.
+                let origin = if id == btx::CAVE_SAND { 48. } else { 0. };
+                if (-1..=1).all(|dx| {
+                    (-1..=1).all(|dz| !turf(rows, col + dx, row as i32 + dz, open))
+                }) {
+                    let (x, z, far) = (col as f32, row as f32, origin + 16.);
+                    self.0.entry(id.into()).or_default().push((
+                        [[x, 0., z + 1.], [x + 1., 0., z + 1.], [x + 1., 0., z], [x, 0., z]],
+                        [[origin, far], [far, far], [far, origin], [origin, origin]],
+                    ));
+                    col += 1;
+                    continue;
                 }
+                self.path_border(col, row as i32, ["michi01a", id], origin, |dx, dz| {
+                    !turf(rows, col + dx, row as i32 + dz, open)
+                });
                 col += 1;
             } else if cell.texture() == Some("michi03b") && cell.terrain() == Grass {
                 // Use the seasonal grass-to-lawn strip, including across block edges.
-                self.path_border(col, row as i32, ["michi03a", "michi03b"], |dx, dz| {
+                self.path_border(col, row as i32, ["michi03a", "michi03b"], 0., |dx, dz| {
                     rows.get((row as i32 + dz) as usize)
                         .and_then(|r| r.get((col + dx) as usize))
                         .is_some_and(|c| c.texture() == Some("michi03b") && c.terrain() == Grass)
                 });
                 col += 1;
-            } else if let Some(id) = cell.texture() {
+            } else if let Some(id) = ground_id(rows, col, row as i32, open) {
                 let info = &atlas[id];
+                // Outdoor quays and slabs get the same grass kerb as town paving.
+                if open && matches!(id, "km219_041" | "km010_068" | "km220_029" | "km222_029") {
+                    self.pavement(col, row as i32, id, info, |x, z| !turf(rows, x, z, open));
+                    col += 1;
+                    continue;
+                }
                 if btx::town_sheet(id).is_some() {
                     if matches!(id, "hg_cy_gate" | "hg_grass" | "hg_ve_sand" | "hg_sa_walk" | "hg_sa_tile" | "hg_sa_cover") {
                         let mut end = col + 1;
-                        while end < first + 32 && rows[row][end as usize].texture() == Some(id) {
+                        while end < first + 32 && ground_id(rows, end, row as i32, open) == Some(id) {
                             end += 1;
                         }
                         self.ground_strip(id, col as f32, end as f32, row as f32, 0., first as f32);
@@ -2201,7 +2228,7 @@ impl Mesh {
                 self.ground_strip(texture, x, right, z, y, first as f32);
                 col = end;
             } else {
-                self.path_border(col, row as i32, ["michi01a", "michi01b"], |dx, dz| {
+                self.path_border(col, row as i32, ["michi01a", "michi01b"], 0., |dx, dz| {
                     path(col + dx, row as i32 + dz)
                 });
                 col += 1;
@@ -2216,6 +2243,7 @@ impl Mesh {
         col: i32,
         row: i32,
         [edge, fill]: [&str; 2],
+        origin: f32,
         path: impl Fn(i32, i32) -> bool,
     ) {
         let (x, z) = (col as f32, row as f32);
@@ -2238,7 +2266,7 @@ impl Mesh {
                 (true, true) if !path(dx, dz) => {
                     (edge, [[0., 0.], [0., 16.], [16., 16.], [0., 16.]])
                 }
-                (true, true) => (fill, points.map(|(a, b)| [8. + a * 16., 8. + b * 16.])),
+                (true, true) => (fill, points.map(|(a, b)| [origin + 8. + a * 16., origin + 8. + b * 16.])),
             };
             if dx != dz {
                 pos.swap(1, 3);
@@ -2266,6 +2294,103 @@ fn ledge_corner(rows: &[Row], x: usize, z: usize) -> Option<Terrain> {
         (WestLedge, false, true) => Some(WestLedge),
         (EastLedge, true, false) => Some(EastLedge),
         _ => None,
+    }
+}
+
+// Outdoors, km_cavesand is beach sand. In a cave it blends with the cave floor.
+fn open_air(rows: &[Row]) -> bool {
+    !rows
+        .iter()
+        .flatten()
+        .any(|c| matches!(c.terrain(), CaveWall | CaveRim | CaveFloor))
+}
+
+// Loose ground that continues under the walls and rocks standing on it.
+fn spreads(id: &str, open: bool) -> bool {
+    matches!(
+        id,
+        "michi01b" | "km218_024" | "km062_076" | "km220_032" | "km118_080" | "hg_grass"
+    ) || (open && id == btx::CAVE_SAND)
+}
+
+// The painted ground of a tile. A bare wall, rock, ledge or fence takes the
+// ground around it, so its rounded corners never reveal a square of grass.
+fn ground_id<'a>(rows: &'a [Row], x: i32, z: i32, open: bool) -> Option<&'a str> {
+    let at = |dx: i32, dz: i32| -> Option<&'a str> {
+        rows.get((z + dz) as usize)
+            .and_then(|r| r.get((x + dx) as usize))
+            .and_then(Cell::texture)
+    };
+    if let Some(id) = at(0, 0) {
+        return Some(id);
+    }
+    match rows.get(z as usize)?.get(x as usize)?.terrain() {
+        Cliff | UpperCliff | CliffEntrance | CaveRock | CaveWall | CaveRim => {
+            // Edges weigh more than corners. The first of two equals wins,
+            // and painted ground wins over an equal share of bare grass.
+            let mut votes: Vec<(&str, u32)> = Vec::new();
+            let mut grass = 0;
+            let mut hidden = true;
+            for (dx, dz, weight) in [
+                (0, 1, 2), (1, 0, 2), (0, -1, 2), (-1, 0, 2),
+                (1, 1, 1), (-1, 1, 1), (1, -1, 1), (-1, -1, 1),
+            ] {
+                let cell = rows.get((z + dz) as usize).and_then(|r| r.get((x + dx) as usize));
+                hidden &= cell.is_none_or(|c| {
+                    matches!(c.terrain(), Cliff | UpperCliff | CliffEntrance | CaveWall | CaveRim)
+                });
+                let Some(id) = at(dx, dz).filter(|id| spreads(id, open)) else {
+                    if matches!(cell, Some(Cell::Auto(Grass | TallGrass | Flowers))) {
+                        grass += weight;
+                    }
+                    continue;
+                };
+                match votes.iter_mut().find(|v| v.0 == id) {
+                    Some(v) => v.1 += weight,
+                    None => votes.push((id, weight)),
+                }
+            }
+            // The inside of a massif shows no ground. Keep its merged strips.
+            if hidden {
+                return None;
+            }
+            // A tile enclosed by rock looks one ring further.
+            if votes.is_empty() && grass == 0 && open {
+                let ring = (-2..=2).flat_map(|dz| (-2..=2).map(move |dx| (dx, dz)));
+                return ring
+                    .filter(|(dx, dz): &(i32, i32)| dx.abs().max(dz.abs()) == 2)
+                    .find_map(|(dx, dz)| at(dx, dz).filter(|id| spreads(id, open)));
+            }
+            let best = votes.iter().map(|v| v.1).max()?;
+            // Crystals on the edge of a snow field keep the ice floor.
+            let snow = rows[z as usize][x as usize].terrain() == CaveRock
+                && votes[0].0 == "km220_032";
+            if grass > best || (snow && best < 8) {
+                return None;
+            }
+            votes.into_iter().find(|v| v.1 == best).map(|v| v.0)
+        }
+        Ledge | WestLedge | EastLedge | Fence | StonePost => [(1, 0), (0, 1)]
+            .into_iter()
+            .find_map(|(dx, dz)| {
+                at(dx, dz).filter(|id| spreads(id, open) && at(-dx, -dz) == Some(*id))
+            }),
+        _ => None,
+    }
+}
+
+// Seasonal grass or lawn: the only grounds that need a fringe against sand.
+fn turf(rows: &[Row], x: i32, z: i32, open: bool) -> bool {
+    let Some(cell) = rows.get(z as usize).and_then(|r| r.get(x as usize)) else {
+        return false;
+    };
+    match ground_id(rows, x, z, open) {
+        Some(id) => id == "michi03b",
+        None => matches!(
+            cell.terrain(),
+            Grass | TallGrass | Flowers | Tree | ForestTree | Shrub | Hedge | Fence | Blocked
+                | Ledge | WestLedge | EastLedge | StonePost
+        ),
     }
 }
 
@@ -2309,6 +2434,7 @@ fn outdoor_geometry(
     } else {
         rows
     };
+    let open = open_air(rows);
     for (z, row) in rows.iter().enumerate().skip(start).take(32 + extra) {
         m.ground_row(rows, z, first, atlas, road);
         let mut x = first;
@@ -2329,7 +2455,7 @@ fn outdoor_geometry(
                         if tile == SeaRock {
                             m.sea_rock(col, z);
                         }
-                        m.banks(rows, col as i32, z as i32);
+                        m.banks(rows, col as i32, z as i32, open);
                     }
                 }
                 BowNorth | BowSouth => {
@@ -2654,7 +2780,7 @@ fn encode_terrain(faces: &[Face], compact: bool, material: &str, palette: Option
     // the native lighting, including the walkable gravel and sand.
     let color = match palette {
         _ if material == PIT_WALL => Some(14 * 0x421),
-        _ if matches!(material, btx::ICE | btx::FROST) => Some(0x7f9b),
+        _ if matches!(material, btx::ICE | btx::FROST | btx::ICE_SAND) => Some(0x7f9b),
         Some(p @ CavePalette::DarkSlate) if material == p.materials()[1] => Some(19 * 0x421),
         Some(p @ CavePalette::DarkSlate) if material == p.materials()[2] => Some(24 * 0x421),
         _ => None,
@@ -3853,7 +3979,7 @@ fn all_path_neighbourhoods() {
                 .any(|(i, &p)| p == (x, z) && mask & (1 << i) != 0)
         };
         let mut mesh = Mesh::default();
-        mesh.path_border(16, 16, ["michi01a", "michi01b"], path);
+        mesh.path_border(16, 16, ["michi01a", "michi01b"], 0., path);
         let mut area = 0.;
         let mut midpoints = [0; 4];
         for (mat, faces) in mesh.0 {
@@ -4333,15 +4459,17 @@ fn seafoam_floor_repeats_on_both_axes() -> Result<()> {
 #[test]
 fn beach_edges_follow_grass_across_blocks_but_stop_at_cliffs() {
     let mut rows = vec![vec![Cell::Auto(Cliff); 64]; 32];
-    rows[8][31] = Cell::Texture("km000_065".into());
+    rows[8][31] = Cell::Texture(btx::CAVE_SAND.into());
     let mut mesh = Mesh::default();
     mesh.ground_row(&rows, 8, 0, &Atlas::new(), None);
-    assert_eq!(mesh.0["km000_065"].len(), 1);
+    // The sand runs under the neighbouring cliff, without a grass fringe.
+    assert_eq!(mesh.0[btx::CAVE_SAND].len(), 2);
+    assert!(!mesh.0.contains_key("michi01a"));
     rows[8][32] = Cell::Auto(TallGrass);
     let mut mesh = Mesh::default();
     mesh.ground_row(&rows, 8, 0, &Atlas::new(), None);
     assert_eq!(mesh.0["michi01a"].len(), 2);
-    assert_eq!(mesh.0["km000_065"].len(), 2);
+    assert_eq!(mesh.0[btx::CAVE_SAND].len(), 3);
 }
 
 #[test]
@@ -4801,5 +4929,41 @@ fn long_decks_repeat_boards_on_both_sides_of_a_block_boundary() {
             width += span;
         }
         assert_eq!(width, 14.); // Two rows of half-depth boards over seven tiles.
+    }
+}
+
+#[test]
+fn sand_runs_under_rocks_and_fades_into_grass_only() {
+    let sand = || Cell::Texture(btx::CAVE_SAND.into());
+    let mut rows = vec![vec![sand(); 32]; 32];
+    for row in &mut rows {
+        row[20..].fill(Cell::Auto(Grass));
+    }
+    rows[10][10] = Cell::Auto(CaveRock);
+    rows[10][14] = Cell::Auto(Cliff);
+    rows[10][25] = Cell::Auto(Cliff);
+    assert_eq!(ground_id(&rows, 10, 10, true), Some(btx::CAVE_SAND));
+    assert_eq!(ground_id(&rows, 14, 10, true), Some(btx::CAVE_SAND));
+    assert_eq!(ground_id(&rows, 25, 10, true), None);
+    let mut mesh = Mesh::default();
+    mesh.ground_row(&rows, 10, 0, &Atlas::new(), None);
+    // Only the two quarters facing the grass use the seasonal fringe.
+    assert_eq!(mesh.0["michi01a"].len(), 2);
+    assert!(!mesh.0.contains_key(CAVE_FLOOR));
+}
+
+#[test]
+fn beaches_slope_into_the_water_without_a_stone_rim() {
+    for (land, sandy) in [
+        (Cell::Texture(btx::CAVE_SAND.into()), true),
+        (Cell::Auto(Grass), false),
+    ] {
+        let mut rows = vec![vec![Cell::Auto(Water); 32]; 32];
+        rows[8].fill(land);
+        let mut mesh = Mesh::default();
+        mesh.banks(&rows, 4, 9, true);
+        assert_eq!(mesh.0.contains_key(btx::CAVE_SAND), sandy);
+        assert_eq!(mesh.0.contains_key("sea_gake01"), !sandy);
+        assert_eq!(mesh.0["sea_gake02"].len(), 1);
     }
 }

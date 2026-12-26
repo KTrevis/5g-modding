@@ -29,13 +29,13 @@ trainer(3, north, tough, "Dale", 33,43, 0,2, {mankey,machop},
     "You got past that sleeping giant?", "I tried ringing my bell for an hour.")
 trainer(4, north, biker, "Rudy", 31,42, 2,3, {{110,33,26,123,33,108}},
     "My partner runs on fumes!", "Best stay upwind of us.")
-trainer(5, north, tough, "Gene", 28,41, 3,3, {{66,33,62,2,43,67}},
+trainer(5, north, tough, "Gene", 28,41, 3,3, {{56,29,72,2,154,116,69}, {66,29,62,2,69,193,279}},
     "Last one up the hill carries the bikes!", "Machop likes that part best.")
-trainer(6, north, biker, "Walt", 25,43, 3,4, {grimer,grimer,grimer,grimer},
-    "I found a shortcut through a drain.", "Four new friends and a ruined jacket!")
+trainer(6, north, biker, "Walt", 25,43, 3,4, {{110,28,26,108,124,123,33}, {109,28,26,108,124,123,33}, {110,28,26,108,124,123,33}},
+    "I found a shortcut through a drain.", "Now my whole gang smells like a drain!")
 trainer(7, slope, tough, "Leon", 33,19, 2,4, {mankey,primeape},
     "Race you to the next bend!", "My Primeape hates coming second.")
-trainer(8, slope, tough, "Glen", 32,16, 3,3, {machop,machoke},
+trainer(8, slope, tough, "Glen", 32,16, 3,3, {{66,29,62,2,69,193,279}, {68,29,62,2,69,193,279}},
     "We train with the wind against us.", "Now for the ride back up!")
 trainer(9, slope, biker, "Clay", 30,18, 0,4, {weezing,{109,28,26,123,33,108},weezing},
     "Did you see that cloud behind me?", "No rain today. Just Weezing.")
@@ -45,7 +45,7 @@ trainer(11, slope, biker, "Oren", 39,34, 3,4, {voltorb,voltorb},
     "Those red lights aren't reflectors!", "They spark every time I brake.")
 trainer(12, slope, tough, "Hank", 41,58, 2,2, {{67,33,62,2,67,69}},
     "My chain snapped. Want a battle while I wait?", "Machoke just tied the ends together!")
-trainer(13, slope, tough, "Bert", 24,68, 3,3, {{56,26,72,2,10,154},{56,26,72,2,10,154},{67,26,62,2,67,69},{66,26,62,2,43,67}},
+trainer(13, slope, tough, "Bert", 24,68, 3,3, {{56,26,72,2,154,116,69}, {56,26,72,2,154,116,69}, {68,26,62,2,69,193,279}, {66,26,62,2,69,193,279}},
     "Four training partners. Pick a lane!", "We take turns leading the pack.")
 trainer(14, slope, tough, "Cody", 39,98, 3,4, {primeape,machoke},
     "My partners keep racing each other.", "At least we all made it here together.")

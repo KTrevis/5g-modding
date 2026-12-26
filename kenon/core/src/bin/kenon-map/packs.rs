@@ -296,6 +296,51 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
 
 // Generated furniture. Borrow only the single-shape container of poster02.
 pub const POKEDEX_MODEL: u16 = 0xe000;
+// Kanto copies of Black's plant (catalogue 42142): the facade with its painted
+// door cut out, and that door as a separate leaf that scripts can slide.
+pub const DEPOT_MODEL: u16 = 0xe010;
+pub const DEPOT_DOOR_MODEL: u16 = 0xe011;
+const PLANT: u16 = 42142;
+
+pub fn depot(code: u16) -> bool {
+    matches!(code, DEPOT_MODEL | DEPOT_DOOR_MODEL)
+}
+
+// The plant draws its door as one textured quad (shape 4) on the front wall.
+// Coordinates are tiles. U is in texels, with 32.25 across the 1.5-tile quad.
+fn depot_door_list(leaf: bool) -> Vec<u8> {
+    const FRONT: f32 = 2.5;
+    // The leaf pivot sits two tiles south of the building pivot.
+    const PIVOT: f32 = 2.;
+    let x = |u: f32| u / 32.25 * 1.5 - 0.75;
+    let y = |v: f32| (32. - v) / 30.875 * 2.;
+    let mut bytes = Vec::new();
+    let mut word = |value: u32| bytes.extend(value.to_le_bytes());
+    let fixed = |v: f32, scale: f32| (v * scale).round() as i16 as u16 as u32;
+    word(0x40); // BEGIN quads
+    word(1);
+    let mut quad = |[left, right]: [f32; 2], [top, bottom]: [f32; 2], z: f32, dark: bool| {
+        for (u, v) in [(left, top), (left, bottom), (right, bottom), (right, top)] {
+            word(if dark { 0x00232220 } else { 0x00232221 }); // COLOR or NORMAL, TEXCOORD, VTX_16
+            word(if dark { 2 | 2 << 5 | 3 << 10 } else { 511 << 20 });
+            word(fixed(u, 16.) | fixed(v, 16.) << 16);
+            word(fixed(x(u), 4096.) | fixed(y(v), 4096.) << 16);
+            word(fixed(z, 4096.));
+        }
+    };
+    // Opening inside the painted frame.
+    let (left, right, top) = (10., 21., 14.);
+    if leaf {
+        quad([left, right], [top, 32.], FRONT - 0.03125 - PIVOT, false);
+    } else {
+        quad([0., left], [1.125, 32.], FRONT, false);
+        quad([right, 32.25], [1.125, 32.], FRONT, false);
+        quad([left, right], [1.125, top], FRONT, false);
+        quad([left, right], [top, 32.], FRONT - 0.0625, true);
+    }
+    word(0x41); // END
+    bytes
+}
 // Room 208 with the reverse motion. Leave the unrelated room 209 available.
 const LIFT_DOWN: u16 = 0xe001;
 
@@ -368,12 +413,7 @@ impl Buildings {
         }
         // All Black entries and their children have already been assigned.
         // In a full import range we can reuse vacant slots below 304.
-        let id = self.free_id().or_else(|_| {
-            (1..304)
-                .rev()
-                .find(|x| !self.ids.values().any(|v| v == x))
-                .ok_or("No unused building slot for HGSS model")
-        })?;
+        let id = self.spare_id()?;
         self.ids.insert((0, 0, code, false, false), id);
         let src = set(data)?;
         // Black stores textures separately. Rebuild a single-block container.
@@ -480,6 +520,48 @@ impl Buildings {
             self.bind(src, def, file, 0, code as usize)?;
         }
         Ok(id)
+    }
+
+    fn add_depot(&mut self, b: &Bridge, code: u16) -> Result<u16> {
+        if let Some(&id) = self.ids.get(&(0, 0, code, false, false)) {
+            return Ok(id);
+        }
+        let (_, index, slot) = props::unpack_model(PLANT).ok_or("Invalid plant model")?;
+        let data = b.member(Member { arc: 229, index })?;
+        let (slot, _, file) = props::model_files(&data)
+            .find(|r| r.0 == slot)
+            .ok_or("Missing plant model")?;
+        let mut def = data
+            .get(offset(&data, slot)?..offset(&data, slot + 1)?)
+            .filter(|x| x.len() >= 16)
+            .ok_or("Truncated model definition")?
+            .to_vec();
+        let id = self.spare_id()?;
+        self.ids.insert((0, 0, code, false, false), id);
+        def[..2].copy_from_slice(&id.to_le_bytes());
+        let mut lists = nsbmd::model_lists(file).ok_or("Missing plant geometry")?;
+        if lists.len() != 8 || nsbmd::decode_list(&lists[4]).len() != 2 {
+            return Err("Unexpected plant door geometry".into());
+        }
+        let leaf = code == DEPOT_DOOR_MODEL;
+        if leaf {
+            lists.iter_mut().for_each(|list| *list = vec![0; 4]);
+        }
+        lists[4] = depot_door_list(leaf);
+        let file = nsbmd::replace_map_lists(file, &lists).ok_or("Cannot cut the plant door")?;
+        let tex = b.member(Member { arc: 176, index })?;
+        self.bind(set(&tex)?, def, file, 229, index)?;
+        Ok(id)
+    }
+
+    // A free imported slot, else a vacant one below the imported range.
+    fn spare_id(&self) -> Result<u16> {
+        self.free_id().or_else(|_| {
+            (1..304)
+                .rev()
+                .find(|x| !self.ids.values().any(|v| v == x))
+                .ok_or_else(|| "No unused building slot".into())
+        })
     }
 
     fn free_id(&self) -> Result<u16> {
@@ -738,7 +820,10 @@ pub fn prepare(
     for ((indoor, _), group) in groups {
         let custom = group.iter().any(|p| {
             p.props.iter().any(|m| {
-                m.static_pose || hgss(m.model).is_some() || props::unpack_model(m.model).is_some()
+                m.static_pose
+                    || depot(m.model)
+                    || hgss(m.model).is_some()
+                    || props::unpack_model(m.model).is_some()
             }) || p
                 .textures()
                 .any(|s| btx::is_generated(s) || maprender::ground_slot(s).is_some())
@@ -820,8 +905,10 @@ pub fn prepare(
         }
         // Viridian was published first. Append new imports after its lights.
         let mut models: Vec<_> = models.into_iter().collect();
-        models.sort_by_key(|&(code, _, _)| match code {
-            0..=0xbfff | 49467..=49470 | 49481 => 0,
+        // The cut plant takes the original's place so later local IDs stay put.
+        models.sort_by_key(|&(code, _, _)| (match code {
+            DEPOT_DOOR_MODEL => 8,
+            0..=0xbfff | 49467..=49470 | 49481 | DEPOT_MODEL => 0,
             // Append the station, Silph, signs, streetlights and closed buildings
             // after the existing towns so their local IDs remain unchanged.
             49181 | 49183 | 49185 | 49404..=49406 | 49408 | 49409 | 49482 => 2,
@@ -832,7 +919,7 @@ pub fn prepare(
             53456 | LIFT_DOWN => 6,
             53447 | 53448 => 7,
             _ => 1,
-        });
+        }, if code == DEPOT_MODEL { PLANT } else { code }));
         let member = (area - 2) / 4;
         for plan in group {
             res.areas.insert(plan.zone, area as u16);
@@ -847,7 +934,9 @@ pub fn prepare(
         let mut buildings = Buildings::for_area(area);
         // The field uses entry 21 as its default for this placement table.
         for (code, static_pose, narrow) in std::iter::once((21, false, false)).chain(models) {
-            let id = if let Some(data) = hgss(code) {
+            let id = if depot(code) {
+                buildings.add_depot(b, code)?
+            } else if let Some(data) = hgss(code) {
                 buildings.add_hgss(code, data)?
             } else {
                 let (arc, index, local) =

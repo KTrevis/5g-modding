@@ -53,17 +53,14 @@ actors.onTalk(brock, Gym.leader {
 })
 
 Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "beatBrock",
-    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = "Jr. Trainer", class = 27,
+    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = "Jr. Trainer", class = 2,
     ai = 7, moneyRate = 15,
-    party = {
-        {50, 11, 8, 10}, -- Diglett
-        {27, 11, 8, 10, 28}, -- Sandshrew
-    },
+    party = {{74,10,69,33,111}, {27,11,8,10,111,28}},
     before = "Stop right there, kid! You're still light years from facing Brock!",
     fieldText = true, defeat = "Darn! Light years isn't time! It measures distance!",
     after = "You're pretty hot, but not as hot as Brock!"}
 
-actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 82, dir = 2,
+actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 135, dir = 2,
     talk = function()
         if state.beatBrock then
             Q.say("Just as I thought! You're Pokémon champ material!")
@@ -184,7 +181,7 @@ actors.place {zone = 450, id = "pewter-teacher", sprite = 44, x = 10, z = 5, dir
     talk = function()
         Q.say("Pokémon learn new moves as they grow! Some moves, though, have to be taught by a trainer.")
     end}
-actors.place {zone = 450, id = "pewter-catcher", sprite = 11, x = 5, z = 8, dir = 3,
+actors.place {zone = 450, id = "pewter-catcher", sprite = 8, x = 5, z = 8, dir = 3,
     talk = function()
         Q.say("It's easier to catch a Pokémon if it's hurt or asleep. But it's still no sure thing!")
     end}

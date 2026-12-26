@@ -169,11 +169,11 @@ end
 enter(468)
 step(166, 54)
 assert(#starts == 0)
-outcome, currentParty = 1, {14,10,13}
+outcome, currentParty = 1, {10,10,13,11,14}
 step(167, 54)
 assert(whiteouts == 1 and not state.beatRoute24Trainer1)
 outcome = 0
-for i, team in ipairs({{14,10,13}, {14,16,29}, {14,19,23,41}, {16,16,29}, {18,56}, {14,19,23}}) do
+for i, team in ipairs({{10,10,13,11,14}, {12,16,43,69}, {14,27,23}, {16,32,29}, {18,56}, {14,19,23}}) do
     currentParty = team
     local id = "beatRoute24Trainer" .. i
     if i == 6 then step(162, 40) else step(168, actors[id].z) end

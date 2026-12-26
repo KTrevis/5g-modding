@@ -99,6 +99,7 @@ local function shaft(floor, x, key)
             })
             if why == "side" then return Q.say("Push from the north side, toward the opening.") end
             if not ok then return end
+            Mod.Game.PlaySound(1370) -- SEQ_SE_WALL_HIT
             state[key] = floor == 3 or floor + 1
             if floor < 2 then return Q.say("The rock landed with a thud one floor below.") end
             if (floor == 2 and calm()) or (floor == 3 and deepCalm()) then

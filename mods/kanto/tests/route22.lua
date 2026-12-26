@@ -153,8 +153,8 @@ for i, group in ipairs({{4,102,130,6}, {7,58,102,9}, {1,130,58,3}}) do
             assert(not actors["route22-rival"])
             state.beatGiovanniGym = true
         end
-        expected = late and {{18,47},{111,45},{group[2],45},{group[3],47},{65,50},{group[4],53}}
-            or {{16,9},{group[1],8}}
+        expected = late and {{18,47},{111,45},{group[2],45},{group[3],45},{65,47},{group[4],53}}
+            or {{16,9},{group[1],9}}
         enter(748)
         outcome = 1
         step(176)
