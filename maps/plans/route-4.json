@@ -184,6 +184,7 @@
       ]
     }
   ],
+  "relief": {"slopes": [{"bounds": [7, 24, 18, 1], "up": "north", "rise": 0.5}, {"bounds": [12, 30, 13, 1], "up": "north", "rise": 0.5}]},
   "rows": [
     ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
     ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
