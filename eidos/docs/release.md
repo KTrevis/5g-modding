@@ -32,7 +32,7 @@ makes a draft release only when you tick "Also make a draft release".
 | Name | Kind | What it is |
 |---|---|---|
 | `ALETHEIA_TOKEN` | secret | A token that can read the private `Project-Holon/aletheia` repository. A fine-grained personal access token with "Contents: read" on that one repository is enough. Add it in the eidos repository: Settings, Secrets and variables, Actions. |
-| `EIDOS_DEFAULT_RELAY` | variable (optional) | The public relay, `tls://name:port`. Empty means none. |
+| `EIDOS_DEFAULT_RELAY` | variable (optional) | Relay override (`name:port` or `tls://name:port`). Empty uses the K5 relay. |
 | `EIDOS_RUNNER_WINDOWS` | variable (optional) | A JSON list of runner labels for the Windows job, for example `["self-hosted","windows"]`. Empty means GitHub's `windows-2022`. |
 
 The release uses the workflow's own `GITHUB_TOKEN` (permission `contents:

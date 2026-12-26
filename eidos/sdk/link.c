@@ -6,7 +6,8 @@
  * radio is simply there; when the game turns it on (WM initialised: the
  * C-Gear on, the Union Room, the Entralink) this file joins metaxy's public
  * rooms (`A`, bw:<version>:<activity>) in the background, and when the game
- * turns it off it leaves.  No code, no host.  Inside a multiplayer game
+ * turns it off it leaves.  In solo the Union Room also offers
+ * a private session with a code. Inside a multiplayer game
  * (sdk/mp.h) the air is that game's own session: the radio's frames go to
  * its players under the link's key, so they find each other and nobody
  * else, and turning the radio off never leaves the session.  The last is a
@@ -55,7 +56,7 @@ static struct {
     /* the shared air */
     int air_installed;          /* the radio is on the air (wm.c)          */
     int air_want;               /* the game's radio is on                  */
-    volatile int air_up;        /* joined a public room                    */
+    int air_up;                 /* joined a relay room                     */
     volatile int air_busy;      /* a join is running on its thread         */
     int air_game;               /* the air is the multiplayer game's session */
     u64 air_last_try;
@@ -170,6 +171,8 @@ static void rate_tick(void)
 static int air_send(void *user, const u8 *bytes, u32 n)
 {
     (void)user;
+    if (g_link.state != BW_LINK_OPEN && !g_link.air_up)
+        return -1;
     g_rate_out++;
     return bw_mod_net_link_send(0, bytes, n) == 0 ? 0 : -1;
 }
@@ -197,6 +200,8 @@ static int air_recv(void *user, u8 *bytes, u32 cap, u32 *n)
 static void on_link(u32 peer, int kind, const void *buf, u32 size)
 {
     if (kind != BW_SESSION_MESSAGE || buf == NULL || size == 0 || size > BW_WM_AIR_MAX)
+        return;
+    if (g_link.state != BW_LINK_OPEN && !g_link.air_up)
         return;
     if (g_link.air_game) {
         /* a multiplayer game's players send their radio's frames whether
@@ -274,44 +279,101 @@ static void air_key(char *out, u32 size)
     }
 }
 
-/* The key the join thread uses, made on the game's thread: the activity is
- * read from the game, whose functions only its own thread may call. */
-static char g_air_join_key[80];
+/* Only the solo single-screen UI offers a choice. A private room uses
+ * the relay's H/J sessions, never a public activity key. */
+extern int eidos_ui_enabled(void) LINK_WEAK;
+static BwUnionState g_union;
+static char g_union_code[40];
+static struct {
+    BwUnionState mode;
+    char key[80], code[40];
+    int result, cancelled;
+} g_join;
+static BwThread *g_air_thread;
+
+BwUnionState bw_link_union_state(void) { return g_union; }
+const char *bw_link_union_code(void) { return g_union_code; }
+
+void bw_link_union_connect(const char *code)
+{
+    if (g_union != BW_UNION_CHOOSE && g_union != BW_UNION_FAILED)
+        return;
+    snprintf(g_union_code, sizeof g_union_code, "%s", code ? code : "");
+    g_union = code == NULL ? BW_UNION_PUBLIC : BW_UNION_PRIVATE;
+    g_link.air_last_try = 0;
+}
 
 static void air_join_thread(void *arg)
 {
-    char key[80];
-    int rc;
-
     (void)arg;
-    snprintf(key, sizeof key, "%s", g_air_join_key);
-    rc = bw_mod_net_session_air(key);
-    if (rc == 0) {
-        snprintf(g_air_key, sizeof g_air_key, "%s", key);
-        g_link.air_up = 1;
-        fprintf(stderr, "eidos: link: on the air (%s)\n", key);
-    } else {
-        fprintf(stderr, "eidos: link: the air is not reachable (%d)\n", rc);
-    }
+    if (g_join.mode != BW_UNION_PRIVATE)
+        g_join.result = bw_mod_net_session_air(g_join.key);
+    else if (g_join.code[0])
+        g_join.result = bw_mod_net_session_join(g_join.code);
+    else
+        g_join.result = bw_mod_net_session_host(g_join.code, sizeof g_join.code);
     g_link.air_busy = 0;
 }
 
-/* The last join thread: joined before the next one starts.  Never joined,
- * every try every 15 s while the relay was out of reach kept its thread,
- * and the 64-bit build's 64 fibers ran out after about 15 minutes (#23). */
-static BwThread *g_air_thread;
+/* Publish the worker's result on the game thread. The player can leave
+ * while the connection is in flight. Discard that session in this case. */
+static void air_finish(void)
+{
+    bw_thread_join(g_air_thread);
+    g_air_thread = NULL;
+    if (g_join.cancelled || !g_link.air_want) {
+        if (g_join.result == 0)
+            bw_mod_net_session_leave();
+    } else if (g_join.result != 0) {
+        fprintf(stderr, "eidos: link: the air is not reachable (%d)\n", g_join.result);
+        if (g_union != BW_UNION_OFF)
+            g_union = BW_UNION_FAILED;
+    } else {
+        snprintf(g_air_key, sizeof g_air_key, "%s", g_join.key);
+        if (g_join.mode == BW_UNION_PRIVATE)
+            snprintf(g_union_code, sizeof g_union_code, "%s", g_join.code);
+        g_link.air_up = 1;
+        fprintf(stderr, "eidos: link: on the air (%s)\n",
+                g_join.mode == BW_UNION_PRIVATE ? "private union" : g_air_key);
+    }
+}
+
+static void union_update(void)
+{
+    int inside = !in_game_session() && strcmp(air_activity(), "union") == 0
+                 && (g_union != BW_UNION_OFF || (eidos_ui_enabled && eidos_ui_enabled()
+                     && !getenv("EIDOS_UI_PLAIN_FIELD")));
+    if (inside == (g_union != BW_UNION_OFF))
+        return;
+    if (g_air_thread)
+        g_join.cancelled = 1;
+    if (g_link.air_up && !g_link.air_game) {
+        g_link.air_up = 0;
+        bw_mod_net_session_leave();
+    }
+    lock();
+    g_link.q_head = g_link.q_count = 0;
+    unlock();
+    memset(g_link.macs, 0, sizeof g_link.macs);
+    g_union_code[0] = 0;
+    g_union = inside ? BW_UNION_CHOOSE : BW_UNION_OFF;
+    g_link.air_last_try = 0;
+}
+
 
 static void air_try(void)
 {
     u64 now = link_ms();
 
-    if (g_link.state == BW_LINK_OPEN || g_link.air_up || g_link.air_busy || !g_link.air_want)
+    if (g_link.state == BW_LINK_OPEN)
         return;
-    if (g_air_thread != NULL) {
-        /* air_busy is 0: the thread is at its end, the join is at once */
-        bw_thread_join(g_air_thread);
-        g_air_thread = NULL;
-    }
+    if (g_link.air_want || g_union != BW_UNION_OFF)
+        union_update();
+    if (g_air_thread && !g_link.air_busy)
+        air_finish();
+    if (g_link.air_up || g_air_thread || !g_link.air_want
+        || g_union == BW_UNION_CHOOSE || g_union == BW_UNION_FAILED)
+        return;
     if (in_game_session()) {
         /* the multiplayer game's session is the air: nothing to join */
         if (bw_mod_net_session_active()) {
@@ -327,22 +389,33 @@ static void air_try(void)
         }
         return;
     }
-    if (bw_mod_net_session_active())
+    if (bw_mod_net_session_active()) {
+        if (g_union != BW_UNION_OFF)
+            g_union = BW_UNION_FAILED;
         return;                     /* a mod's session holds the relay      */
+    }
     if (g_link.air_last_try != 0 && now - g_link.air_last_try < 15000u)
         return;
     g_link.air_last_try = now;
     g_link.air_busy = 1;
-    air_key(g_air_join_key, sizeof g_air_join_key);
+    g_join.mode = g_union;
+    g_join.cancelled = 0;
+    snprintf(g_join.code, sizeof g_join.code, "%s", g_union_code);
+    air_key(g_join.key, sizeof g_join.key);
     g_air_thread = bw_thread_start(air_join_thread, NULL);
-    if (g_air_thread == NULL)
+    if (g_air_thread == NULL) {
         g_link.air_busy = 0;
+        if (g_union != BW_UNION_OFF)
+            g_union = BW_UNION_FAILED;
+    }
 }
 
 static void air_power(void *user, int on)
 {
     (void)user;
     g_link.air_want = on;
+    if (!on && g_air_thread)
+        g_join.cancelled = 1;
     if (on) {
         g_link.air_last_try = 0;
         air_try();
@@ -534,14 +607,17 @@ void bw_link_frame(void)
     rate_tick();
     if (g_link.air_installed && g_link.state != BW_LINK_OPEN) {
         if (g_link.air_up && !bw_mod_net_session_active()) {
-            g_link.air_up = 0;         /* the relay dropped us: try again    */
+            g_link.air_up = 0;
+            if (g_union != BW_UNION_OFF)
+                g_union = BW_UNION_FAILED;
             g_link.air_game = 0;
         }
         if (g_link.air_up && g_link.air_game && !in_game_session()) {
             g_link.air_up = 0;         /* the multiplayer game is over       */
             g_link.air_game = 0;
         }
-        if (g_link.air_up && !g_link.air_game) {
+        air_try();
+        if (g_link.air_up && !g_link.air_game && g_union != BW_UNION_PRIVATE) {
             /* the player went somewhere else (into the Union Room, out of
              * the Entralink): another room of the air */
             static u32 tick;
@@ -555,7 +631,6 @@ void bw_link_frame(void)
                 }
             }
         }
-        air_try();
         return;
     }
     if (g_link.state != BW_LINK_OPEN)
