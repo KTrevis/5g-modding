@@ -1216,6 +1216,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_MAP_MARKERS:
     case LUA_MAP_REGIONS:
     case LUA_DEX_REGIONS:
+    case LUA_SEASONLESS:
         return bw_service_regions(&m->regions, id, r, bytes);
     case LUA_GIFT_EGG:
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST)) return 0;

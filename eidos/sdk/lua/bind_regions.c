@@ -62,6 +62,22 @@ int bw_bind_regions(lua_State *L, BwLuaBindings *b, int id)
         r.args[0] = used;
         break;
     }
+    case LUA_SEASONLESS: {
+        size_t used = 0;
+        luaL_checktype(L, 1, LUA_TTABLE);
+        lua_Integer count = luaL_len(L, 1);
+        luaL_argcheck(L, count >= 0 && (size_t)count <= sizeof text / 2, 1, "too many zones");
+        for (lua_Integer i = 1; i <= count; ++i) {
+            lua_geti(L, 1, i);
+            uint16_t zone = (uint16_t)checked(L, -1, 16, 0);
+            memcpy(text + used, &zone, sizeof zone);
+            used += sizeof zone;
+            lua_pop(L, 1);
+        }
+        bytes = text;
+        r.args[0] = used;
+        break;
+    }
     case LUA_CUSTOM_FLY:
         luaL_checktype(L, 1, LUA_TBOOLEAN);
         r.args[0] = lua_toboolean(L, 1);
