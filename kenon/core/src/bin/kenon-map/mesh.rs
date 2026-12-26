@@ -41,6 +41,8 @@ pub const STAIR_STONE: &str = "km000_018";
 const LEDGE_HEIGHT: f32 = 0.3125;
 const LEDGE_SLOPES: [(&str, f32, f32, f32); 2] =
     [("gake1_1", -0.375, 8., 0.), ("sea_gake01", 0.3125, 3., 16.)];
+// WB's 0x56 mirrors sprites below swimmers. Clear bit 6 and keep Surf.
+pub const SURF_FLAGS: u16 = 0x16;
 const WATER_LEVEL: f32 = -0.375;
 // Material and endpoints (distance offshore, height, texture row).
 type BankStrip = (&'static str, (f32, f32, f32), (f32, f32, f32));
@@ -4190,7 +4192,7 @@ fn wrap_block(
         // Keep the walking flood fill blocked even when Surf is allowed.
         out.extend(
             if terrain == Water && plan.can_surf(base_x + i % 32, base_z + i / 32) {
-                plan.surf_flags().to_le_bytes()
+                SURF_FLAGS.to_le_bytes()
             } else if solid {
                 [1, 0]
             } else if kind == 4 {

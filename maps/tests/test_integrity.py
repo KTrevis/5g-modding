@@ -166,11 +166,6 @@ class Atlas(unittest.TestCase):
                     elif kind in ("door_east", "down", "pad_left", "exit_west"):
                         x += 1
                     entrances.append((ox+x, oz+z))
-            if matrix == zones[810]["matrix"]:
-                # Garrett and the water between him and the beach allow Surf
-                # without mirroring the swimmer below the waterline.
-                for x in (52, 53):
-                    self.assertEqual(cells[x, 88], (810, 0x3d, 0x16))
             seen = set()
             while entrances:
                 x, z = entrances.pop()
@@ -202,6 +197,12 @@ class Atlas(unittest.TestCase):
                     elif kind != "scenery":
                         self.assertTrue((x,z) in seen, (name,x,z,"outside routes"))
 
+    def test_water_does_not_mirror_swimmers(self):
+        for path in (MOD / "a/0/0/8").iterdir():
+            for pos, attr in audit_people.chunk(int(path.name)).items():
+                if attr & 0xffff == 0x3d:
+                    self.assertFalse(attr >> 16 & 0x40, (path.name, pos))
+
     def test_island_access_and_progression_boundaries(self):
         zones = {z["zone"]: z for z in json.loads((MAPS / "zones.json").read_text())}
         # Only the strip between the existing path and the island may open.
@@ -222,8 +223,8 @@ class Atlas(unittest.TestCase):
                     terrain, flag = struct.unpack_from("<HH", data, offset + 8 + 8*j)
                     flags[pos] = flag
                     if terrain == 0x3d:
-                        self.assertEqual(flag, 0x56 if pos in navigable else 1, (zone,pos))
-            self.assertEqual({p for p,v in flags.items() if v == 0x56}, navigable)
+                        self.assertEqual(flag, 0x16 if pos in navigable else 1, (zone,pos))
+            self.assertEqual({p for p,v in flags.items() if v == 0x16}, navigable)
             for cell in (shore, landing):
                 self.assertFalse(flags[cell] & 1)
                 self.assertTrue(any(abs(a-cell[0])+abs(b-cell[1]) == 1 for a,b in navigable))
