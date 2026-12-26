@@ -20,7 +20,10 @@ local function team(party, double, id, limits)
         integer(mon[1], 1, limits.species, label .. " species")
         integer(mon[2], 1, 100, label .. " level")
         integer(mon[3], 1, limits.ability, label .. " ability")
-        for key in pairs(mon) do integer(key, 1, 7, label .. " field") end
+        for key in pairs(mon) do
+            if key == "item" then integer(mon.item, 1, limits.item or 65535, label .. " item")
+            else integer(key, 1, 7, label .. " field") end
+        end
         for j = 4, 7 do
             if j == 4 or mon[j] ~= nil then
                 integer(mon[j], j == 4 and 1 or 0, limits.move, label .. " move " .. (j-3))

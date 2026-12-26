@@ -23,7 +23,7 @@ An entry into the line of sight or direct interaction initiates the fight. Each 
 | Laurel | (9, 6) | West, 2 | 31 / 49 |
 | Erika | (7, 4) | Interaction | 142 / 21 |
 
-Erika uses the HGSS banner provided on line 23. The [plate provided](../maps/plans/erika.png) appears on the field. The standing portrait comes from [HGSS batch](sprites/hgss/battle/kanto/erika-1.png). Class 21 displays the title of champion. The sprite of the player remains that of Black.
+Erika uses the HGSS banner provided on line 23. The [plate provided](../maps/plans/erika.png) appears on the field. The standing portrait comes from [HGSS batch](sprites/hgss/battle/index.csv). Class 21 displays the title of champion. The sprite of the player remains that of Black.
 
 ## Badge and CT
 

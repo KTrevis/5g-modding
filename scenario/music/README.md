@@ -6,8 +6,8 @@ and playback settings. The [native library](../../mods/kanto/wb_sound_data.sdat/
 contains the full BGM block (1000–1361), including jingles, GB Sounds,
 test sequences, silence and technical markers. Each file uses
 its original numeric ID. To extract again with ndspy 4.2 installed, run
-`python3 scenario/music/import_hgss.py path/to/HeartGold.zip` (French IPKF,
-ZIP or NDS). Extraction updates only the library and catalog.
+`python3 scenario/music/import_hgss.py path/to/HeartGold.zip` (Japanese IPKJ,
+ZIP or NDS). Extraction updates the library, catalog and Oak’s lab files.
 
 Only selected tracks load in game. In [sdat.txt](../../mods/kanto/wb_sound_data.sdat/sdat.txt),
 `HG_1046` means HeartGold 1046, for example. Its **Black** ID is 2120,
@@ -19,7 +19,7 @@ to maps.csv and run `./kenon-map sync`. Restart Eidos after audio changes.
 
 ## Assignment choices
 
-The French ROM's map headers give the day themes. Map numbers follow
+The original day-theme assignments were documented from French map headers. Rebuilding the audio only requires IPKJ. Map numbers follow
 [pret's map constants](https://github.com/pret/pokeheartgold/blob/master/include/constants/maps.h).
 All four Black seasons use the same theme.
 
@@ -73,7 +73,7 @@ which shares its original dungeon theme.
 ## Professor Oak's Lab
 
 [Oak's lab](../../maps/plans/oaks-lab.json) uses sequence 2111 in all seasons.
-The French HeartGold archive supplies `SEQ_GS_OHKIDO_RABO` (1103, volume 89),
+The Japanese HeartGold archive supplies `SEQ_GS_OHKIDO_RABO` (1103, volume 89),
 bank 700 and wave archive 700. These native DS files are stored as
 `oaks-lab.sseq`, `oaks-lab.sbnk` and `oaks-lab.swar` outside the MP3 index.
 

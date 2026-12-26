@@ -16,7 +16,7 @@ function bag:Add(id)
     return true
 end
 local function spawn(spec)
-    if spec.id == "verm-guide" then assert(spec.sprite == 82) end
+    if spec.id == "verm-guide" then assert(spec.sprite == 135) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do
@@ -32,7 +32,7 @@ local function spawn(spec)
     return actor
 end
 local teams = {
-    Hugh = {{25,23}}, Kit = {{100,20}, {81,20}, {100,20}}, Finn = {{25,21}, {25,21}},
+    Hugh = {{25,23}}, Kit = {{100,21}, {81,21}}, Finn = {{25,21}, {25,21}},
     ["Lt. Surge"] = {{100,21}, {25,18}, {26,24}},
 }
 Mod = {

@@ -71,20 +71,22 @@ local function team(...)
     return members
 end
 local lass, boy, bird, hiker, swimmer, diver = {15,3},{11,2},{30,50},{64,74},{40,84},{41,85}
+local painter,lady,breeder,psychic = {28,33},{17,42},{35,18},{184,36}
+-- Swimmers come up to the player. Their line of sight stays over water.
 local function fight(group,n,name,x,z,kind,party,before,after,when,dir)
     local register = group:sub(1,1)=="5" and five or six
     local spec = {name=name,x=x,z=z,dir=dir or 1,sprite=kind[1],class=kind[2],party=party,
-        sight=2,seviiRematch=not when,stationary=true,before=before,after=after,when=when}
+        sight=2,seviiRematch=not when,stationary=kind~=swimmer and kind~=diver,before=before,after=after,when=when}
     register(group,n,spec,Trainer.place)
 end
-fight("5N",1,"Daisy",95,15,lass,team(235,50),"Hold still! I'm painting your battle stance.","I never knew a pose could change so fast.")
-fight("5N",2,"Celina",84,16,lass,team(235,50),"My model keeps dipping its tail in the paint.","Maybe I'll let Smeargle sign this one.")
-fight("5N",3,"Rayna",64,15,lass,team(235,50),"I came here to paint a storm.","That battle gave me enough inspiration.")
-fight("5N",4,"Jacki",75,14,lass,team(187,48,188,50),"My little friends arrived on the breeze.","They'll be gone when the wind changes.")
-fight("5N",5,"Gillian",85,12,lass,team(179,47,179,48,180,49),"My wool sweater crackles when I move.","I knitted it myself. It still holds a charge.")
+fight("5N",1,"Damian",95,15,painter,team(235,50),"Hold still! I'm painting your battle stance.","I never knew a pose could change so fast.")
+fight("5N",2,"Cedric",84,16,painter,team(235,50),"My model keeps dipping its tail in the paint.","Maybe I'll let Smeargle sign this one.")
+fight("5N",3,"Raymond",64,15,painter,team(235,50),"I came here to paint a storm.","That battle gave me enough inspiration.")
+fight("5N",4,"Jacki",75,14,lady,team(187,48,188,50),"My little friends arrived on the breeze.","They'll be gone when the wind changes.")
+fight("5N",5,"Gillian",85,12,lady,team(179,47,179,48,180,49),"My wool sweater crackles when I move.","I knitted it myself. It still holds a charge.")
 fight("5N",6,"Destin",86,9,boy,team(20,48,17,48),"I've got the whole beach to myself!","I could use a little company.",nil,0)
 fight("5N",7,"Toby",100,15,swimmer,team(61,48,72,48,73,48),"Race me to Lost Cave!","Don't let the current carry you past the entrance.")
-fight("5N",8,"Alize",12,32,lass,team(25,48,35,48,183,48),"Everyone wants a turn on my lap.","I raised all three from Eggs.")
+fight("5N",8,"Alize",12,32,breeder,team(25,48,35,48,183,48),"Everyone wants a turn on my lap.","I raised all three from Eggs.")
 fight("5M",1,"Milo",112,69,bird,team(16,47,17,49),"My flock can see the next island.","They follow the shoreline home.")
 fight("5M",2,"Chaz",114,82,bird,team(21,47,22,49),"Hear that sharp whistle?","That's our signal to land.")
 fight("5M",3,"Harold",117,95,bird,team(163,47,164,49),"I keep watch at night.","The owls take over when I fall asleep.")
@@ -95,8 +97,8 @@ fight("6R",4,"Daryl",55,180,hiker,team(185,50),"That tree just winked at me.","S
 fight("6R",5,"Hector",62,200,{54,32},team(111,49,115,49),"I followed some enormous footprints.","They led right back to my team.",nil,0)
 fight("6C",1,"Rose",101,103,lass,team(191,49,192,49),"I grow flowers for their scent.","The breeze brings it all the way to town.")
 fight("6C",2,"Edward",101,142,{54,32},team(100,46,100,46,101,47,122,48),"I can keep four balls in the air!","One of them floated away on its own.")
-fight("6C",3,"Samir",100,117,swimmer,team(130,50),"See that wake behind me?","Gyarados hates swimming slowly.")
-fight("6C",4,"Denise",101,140,diver,team(170,49,171,49),"My partners light the way after dark.","Look for little lights below the waves.")
+fight("6C",3,"Samir",100,118,swimmer,team(130,50),"See that wake behind me?","Gyarados hates swimming slowly.")
+fight("6C",4,"Denise",103,140,diver,team(170,49,171,49),"My partners light the way after dark.","Look for little lights below the waves.",nil,3)
 fight("6C",7,"Earl",100,166,hiker,team(95,49,67,49),"My boots are full of sand.","The ruins lie beyond this bend.",nil,0)
 fight("6W",1,"Tylor",29,25,{63,29},team(211,49,211,49),"Careful with my catch!","Those spines go straight through a glove.")
 fight("6W",2,"Mymo",27,43,swimmer,team(99,49,8,49),"You made it through the reefs!","Follow the rocks north to the cave.")
@@ -104,7 +106,7 @@ fight("6W",3,"Nicole",28,70,diver,team(183,50),"I learned to float by watching M
 fight("6W",6,"Grunt",23,33,require("rocket").male,team(89,48,42,48,20,48),
     "Empty nets again! You'd better have something rare.","Did you see anything unusual in that cave?",
     function() return not s.depotClear and (s.seviiNetwork or 0)<6 end)
-fight("6W",7,"Jaclyn",31,97,lass,team(177,48,80,48,64,49),"I saw you coming in a dream.","The ending came as a surprise.",nil,0)
+fight("6W",7,"Jaclyn",31,97,psychic,team(177,48,80,48,64,49),"I saw you coming in a dream.","The ending came as a surprise.",nil,0)
 local function pair(group,n,x,z,name,kind,other,party)
     local id = "east"..group..n
     local challenge = six(group,n,{name=name,x=x,z=z,dir=1,sprite=kind[1],class=kind[2],party=party,
@@ -113,11 +115,11 @@ local function pair(group,n,x,z,name,kind,other,party)
     six(group,n+1,{sprite=other,x=x+1,z=z,dir=1,talk=talk})
     Trainer.watch(Q.map(815), "east"..group..(n+1),x+1,z,1,2,talk,function() return s[id] end,true,other)
 end
-pair("6C",5,95,111,"Miu & Mia",{31,16},31,team(25,50,25,50))
-pair("6W",4,25,53,"Ava & Geb",{41,68},40,team(61,50,121,50))
+pair("6C",5,95,111,"Miu & Mia",{9,16},9,team(25,50,25,50))
+pair("6W",4,25,53,"Ava & Geb",{41,85},40,team(61,50,121,50))
 Trainer.place {zone=906,id="eastLawson",name="Lawson",x=15,z=15,dir=1,sprite=64,class=74,sight=2,
     party=team(95,47,75,48,105,49),before="Did we pass each other before?",after="Count the rocks and think of a clock."}
-Trainer.place {zone=909,id="eastLaura",name="Laura",x=16,z=15,dir=1,sprite=15,class=3,sight=2,
+Trainer.place {zone=909,id="eastLaura",name="Laura",x=16,z=15,dir=1,sprite=184,class=36,sight=2,
     party=team(177,48,177,48,178,49),before="I can sense a fork in your path.",after="Sometimes a wrong turn leads to treasure."}
 
 -- The eight pushable stones reset on leaving the valley. The pickups persist.
@@ -187,14 +189,16 @@ local function resident(zone,id,sprite,x,z,dir,line)
         talk=type(line)=="function" and line or text(line)}
 end
 local function sign(zone,x,z,line) Q.map(zone):onInteract(x,z,text(line)) end
-for _,zone in ipairs({823,824}) do
-    local board = World.warp {zone=828,x=zone==823 and 13 or 15,z=4,dir=1,retry=require("scene_retry")(16)}
-    resident(zone,"sailor-"..zone,75,18,10,2,function()
+local function sailor(island,register,group,n)
+    local board,_,x,z = require("ferry_boarding")(island+1,2)
+    register(group,n,{sprite=75,x=x,z=z,dir=2,talk=function()
         if (s.seviiNetwork or 0)<3 then return Q.say("Celio issues Rainbow Passes at the Net Center on One Island.") end
         if Q.ask("Ready to board? You can choose your destination on the ferry.")~=1 then return end
         if not board() then Q.say("The gangway is busy. Please try again.") end
-    end)
+    end})
 end
+sailor(5,five,"5V",7)
+sailor(6,six,"6C",12)
 five("5V",1,{sprite=11,x=68,z=57,dir=1,talk=function()
     Q.say(s.depotClear and "The meadow is ours again! I'm going to look for bugs behind the old warehouse."
         or "I used to chase bugs through the meadow. Now the people at that warehouse keep shooing me away.")

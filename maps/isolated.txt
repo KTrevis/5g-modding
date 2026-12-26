@@ -67,6 +67,7 @@ Island · zone 681 · land 12 · water 0 · (0,89) · 44c894e9211a
 Island · zone 683 · land 10 · water 0 · (63,13) · b4f764279a3c
 Island · zone 683 · land 1 · water 0 · (63,27) · 0b054cbc035d
 Island · zone 683 · land 8 · water 0 · (63,29) · 327c2205b9c2
+Island · zone 726 · land 0 · water 608 · (0,45) · 5779094c6bb7
 Island · zone 740 · land 0 · water 729 · (0,1) · f2d26f9eb0f9
 Island · zone 740 · land 0 · water 1652 · (44,1) · b1e8ea28a00f
 Island · zone 740 · land 0 · water 4 · (20,29) · 96172d470a78

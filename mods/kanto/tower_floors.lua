@@ -46,7 +46,7 @@ channeler(FIFTH, 8, "Ruth", 14, 8, 2, 3, 22, 92, 1,
     "I can't stop laughing! Help me!", "That spirit was playing tricks on me.")
 channeler(FIFTH, 9, "Karina", 10, 14, 3, 2, 24, 92, 1,
     "Something is pulling me away from the shrine!", "Step onto the purified ground to heal your team.")
-channeler(FIFTH, 10, "Janae", 14, 19, 3, 2, 22, 93, 1,
+channeler(FIFTH, 10, "Janae", 14, 19, 3, 2, 22, 92, 1,
     "The candles went out all at once!", "We light them to guide the spirits home.")
 pickup(FIFTH, "towerNugget", 9, 19, items.nugget, "a Nugget")
 

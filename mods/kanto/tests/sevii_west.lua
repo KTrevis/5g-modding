@@ -19,7 +19,7 @@ Mod={On=function(id,fn) events[id]=fn end,Game={PlayCry=function(id) cry=id end}
 local codec=require("mods.scenario-kit.storage")({west={flat=true,fields=require("sevii_west_fields")}})
 package.loaded["mods.scenario-kit.quest"]={map=map,data=state,choose=choose,ask=choose,
     say=function(line) last=line end,run=function(_,f) f() end,reward=function() end,
-    player={receiveItem=function(_,id)
+    player={heal=function() heal=heal+1 end,receiveItem=function(_,id)
         if full then return false end
         inventory[id]=(inventory[id] or 0)+1
         return true
@@ -35,7 +35,10 @@ package.loaded["mods.shop-kit.shop"]=function()
 end
 package.loaded["mods.world-kit.world"]={warp=function(dest) return function() warped=dest return true end end}
 package.loaded.scene_retry=function() end
-package.loaded.heal_party=function() heal=heal+1 end
+package.loaded.ferry_boarding=function(stop,side)
+    assert(side==-1)
+    return function() warped={zone=828,x=1+2*stop} return true end,808+stop,stop,0
+end
 package.loaded.field_moves={cutTreeSprite=108,cut=function() return not full end}
 require("sevii_west")
 local function talk(id,...)
@@ -49,8 +52,21 @@ for id,t in pairs(trainers) do
     assert(require("sevii_west_fields")[id]=="boolean" and t.sight==2 and t.seviiRematch)
     battles=battles+1
     if t.double then doubles=doubles+1 assert(#t.party==2) end
+    for _,mon in ipairs(t.party) do assert(#mon>=4 and #mon<=7) end
 end
 assert(battles==19 and doubles==2)
+-- FireRed rosters as species:level.
+for id,roster in pairs({
+    amara="86:36 86:36 87:36", maria="117:37 117:37", abigail="54:35 54:36 55:37", finn="121:38",
+    garrett="90:35 91:35 8:38", tommy="118:33 118:33 119:35 119:35 119:35", sharon="56:37 57:37",
+    tanya="106:38 107:38", shea="66:38 67:38", hugh="66:37 67:37", bryce="33:36 20:36 28:36",
+    claire="52:35 52:35 25:35 35:35", mik="67:39 57:39", nikki="69:37 70:37", violet="1:36 2:36 2:36",
+    amira="60:34 61:35 60:34", alexis="120:34 120:34 98:34 98:34", tisha="99:38", joy="35:37 35:37",
+}) do
+    local got={}
+    for i,mon in ipairs(trainers["west-"..id].party) do got[i]=mon[1]..":"..mon[2] end
+    assert(table.concat(got," ")==roster,id)
+end
 talk("kia")
 assert(last=="Mik & Kia")
 talk("meg")

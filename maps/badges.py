@@ -83,12 +83,11 @@ def badge_case(path):
     return tiles, palette
 
 
-def leader_faces():
+def leader_faces(archive=ROOT.parent/"mods/kanto/a/1/8/0"):
     """Use the same VS busts as the eight Kanto battles, in badge order."""
     import sys
     sys.path.insert(0, str(ROOT.parent/"aletheia/tools/assets"))
     from narc import decompress_lz11
-    archive = ROOT.parent/"mods/kanto/a/1/8/0"
     textures, palettes = bytearray(), bytearray()
     for member, center in [(4,64), (6,48), (8,78), (9,55),
                            (7,84), (11,70), (12,50), (10,65)]:

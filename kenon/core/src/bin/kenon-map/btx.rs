@@ -130,9 +130,13 @@ pub const MALL: &str = "km_mall";
 pub const GRAVES: &str = "km_graves";
 pub const ICE: &str = "km_ice";
 pub const FROST: &str = "km_frost";
+// The same sheet over the brown floor of the volcanic palette.
+pub const DIRT_SAND: &str = "km_dirt_sand";
 pub const SLATE_SAND: &str = "km_slate_sand";
 pub const ICE_SAND: &str = "km_ice_sand";
 pub const BLUE_SAND: &str = "km_blue_sand";
+// Town lawn over a pavement that has no curb in its own sheet.
+pub const LAWN_EDGE: &str = "hg_ve_dirt";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const SAFFRON_FENCE: &str = "hg_sa_fence";
 pub const POKEDEX: &str = "km_pokedex";
@@ -163,7 +167,7 @@ pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
         macro_rules! room {
             ($($name:literal),+ $(,)?) => {
                 match id {
-                    $($name => Some(include_bytes!(concat!("hgss/room/", $name, ".png")).as_slice())),+,
+                    $($name => Some(rom_asset!(concat!("kenon/core/src/bin/kenon-map/hgss/room/", $name, ".png")).as_slice())),+,
                     _ => None,
                 }
             };
@@ -184,24 +188,24 @@ pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
         );
     }
     match id {
-        "hg_ce_path" => Some(include_bytes!("hgss/hg_ce_path.png")),
-        "hg_ce_walk" => Some(include_bytes!("hgss/hg_ce_walk.png")),
-        "hg_fu_path" => Some(include_bytes!("hgss/hg_fu_path.png")),
-        "hg_grass" => Some(include_bytes!("hgss/hg_grass.png")),
-        "hg_lavbrick" => Some(include_bytes!("hgss/hg_lavbrick.png")),
-        "hg_lavender" => Some(include_bytes!("hgss/hg_lavender.png")),
-        "hg_pave" => Some(include_bytes!("hgss/hg_pave.png")),
-        "hg_pewter" => Some(include_bytes!("hgss/hg_pewter.png")),
-        "hg_cy_gate" => Some(include_bytes!("hgss/hg_cy_gate.png")),
-        SAFFRON_FENCE => Some(include_bytes!("hgss/hg_sa_fence.png")),
-        "hg_sa_cover" => Some(include_bytes!("hgss/hg_sa_cover.png")),
-        "hg_sa_path" => Some(include_bytes!("hgss/hg_sa_path.png")),
-        "hg_sa_tile" => Some(include_bytes!("hgss/hg_sa_tile.png")),
-        "hg_sa_walk" => Some(include_bytes!("hgss/hg_sa_walk.png")),
-        "hg_ve_dirt" => Some(include_bytes!("hgss/hg_ve_dirt.png")),
-        "hg_ve_ew" => Some(include_bytes!("hgss/hg_ve_ew.png")),
-        "hg_ve_ns" => Some(include_bytes!("hgss/hg_ve_ns.png")),
-        "hg_ve_sand" => Some(include_bytes!("hgss/hg_ve_sand.png")),
+        "hg_ce_path" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ce_path.png")),
+        "hg_ce_walk" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ce_walk.png")),
+        "hg_fu_path" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_fu_path.png")),
+        "hg_grass" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_grass.png")),
+        "hg_lavbrick" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_lavbrick.png")),
+        "hg_lavender" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_lavender.png")),
+        "hg_pave" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_pave.png")),
+        "hg_pewter" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_pewter.png")),
+        "hg_cy_gate" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_cy_gate.png")),
+        SAFFRON_FENCE => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_fence.png")),
+        "hg_sa_cover" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_cover.png")),
+        "hg_sa_path" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_path.png")),
+        "hg_sa_tile" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_tile.png")),
+        "hg_sa_walk" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_walk.png")),
+        "hg_ve_dirt" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_dirt.png")),
+        "hg_ve_ew" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_ew.png")),
+        "hg_ve_ns" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_ns.png")),
+        "hg_ve_sand" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_sand.png")),
         _ => None,
     }
 }
@@ -218,9 +222,24 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
     }
 }
 
+// HeartGold paints its town lawns mint. Give them the green of the meadows
+// around them (michi03b), from the open lawn to the shade along a curb.
+fn lawn(rgb: u32) -> u32 {
+    match rgb {
+        0x73deac => 0xb1f68b,
+        0x73d5ac => 0xa4ee83,
+        0x6acda4 => 0x94de7b,
+        0x62bd9c => 0x7bc56a,
+        0x73a48b => 0x7ba473,
+        0x739784 | 0x739483 | 0x6a9483 => 0x73946a,
+        0x6a8b73 => 0x6a8b62,
+        _ => rgb,
+    }
+}
+
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
+        || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -337,6 +356,9 @@ impl Pack {
             }
             for (dest, c) in colors.iter_mut().zip(palette.chunks_exact(3)) {
                 *dest = u32::from_be_bytes([0, c[0], c[1], c[2]]);
+                if town_sheet(id).is_some() && !id.starts_with("hg_i_") {
+                    *dest = lawn(*dest);
+                }
             }
             let mut pixels = [0; 4096];
             reader.next_frame(&mut pixels)?;
@@ -362,7 +384,7 @@ impl Pack {
             MALL => self.mall(),
             LIFT => self.lift(),
             LIFT_FRAME => {
-                let bytes = include_bytes!("../../../../../scenario/models/hgss/silph/39.nsbtx");
+                let bytes = rom_asset!("scenario/models/hgss/silph/39.nsbtx");
                 let bank = Tex0::parse(&bytes[20..]).ok_or("Missing Silph textures")?;
                 let i = bank.textures.iter().position(|t| t.name == "ele_ent").ok_or("Missing lift frame")?;
                 let j = bank.palette_index(i).ok_or("Missing lift frame palette")?;
@@ -372,7 +394,7 @@ impl Pack {
             POOL => self.pool(),
             ICE => self.ice(),
             FROST => self.frost(),
-            CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND => self.cave_sand(id),
+            CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND => self.cave_sand(id),
             GRAVES => self.graves(),
             PIPE => self.pipe(),
             _ => unreachable!(),
@@ -483,6 +505,9 @@ impl Pack {
             0xcfa874, 0xd9b077, 0xe1b979, 0xeac37d, 0xf0cd80, 0xf6d583, 0xffde83, 0xf6dc84,
         ];
         let base = match id {
+            // Sampled from the floors these sheets fade into.
+            CAVE_SAND => Some([0x8b7352, 0x947b5a, 0x9c8362]),
+            DIRT_SAND => Some([0x7b5a39, 0x835a39, 0x8b6241]),
             SLATE_SAND => Some([0x505963, 0x59636b, 0x636b73]),
             ICE_SAND => Some([0x67a8ce, 0x71b2d5, 0x7dbfdf]),
             BLUE_SAND => Some([0x465a7b, 0x526a8b, 0x52739c]),

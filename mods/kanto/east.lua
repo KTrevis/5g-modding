@@ -54,7 +54,7 @@ trainer(9, 1, girl, "Ivy", 15,18, 2,3, {oddish,bellsprout,oddish,bellsprout},
     "My team grows in pairs. Can you spot the pattern?", "Next time I'll mix up the order!")
 trainer(9, 2, boy, "Ashby", 22,23, 2,3, {{58,21,22,52,44,46},{4,21,66,52,108,10}},
     "These two kept our camp warm all night.", "There's a ball below the ledge to the west. Did you see it?")
-trainer(9, 3, boy, "Dale", 24,26, 3,2, {{19,19,50,98,44,39},{50,19,8,189,10,45},{23,19,22,40,44,35},{27,19,8,10,28,129}},
+trainer(9, 3, boy, "Dale", 24,26, 3,2, {{19,19,50,33,39,98,158}, {27,19,8,10,111,28,40}, {23,19,22,35,43,40,44}, {27,19,8,10,111,28,40}},
     "Four sets of tracks and only one pair of boots. Guess who's with me!", "Diglett's trail is the easy one.")
 trainer(9, 4, girl, "Cleo", 27,16, 3,2, {{52,23,53,44,6,103}},
     "Meowth keeps digging around the ledges. Look what it found!", "Try searching the west end of the ledge.")
@@ -69,7 +69,7 @@ trainer(9, 8, hiker, "Doug", 55,16, 0,2, {rock,snake},
 trainer(9, 9, bug, "Pip", 58,10, 1,2, {{10,20,19,33,81},{13,20,19,40,81},{48,20,14,93,77,50}},
     "One of my bugs can see in the dark. Can you tell which?", "Venonat spots every little light in the tunnel.")
 
-trainer(10, 1, scientist, "Watts", 27,54, 2,4, {{111,30,31,30,39,23},{108,30,20,122,35,23}},
+trainer(10, 1, scientist, "Watts", 27,54, 2,4, {{111,29,31,23,31,184,350}, {108,29,20,111,282,23,35}},
     "My meter just spiked! Let's test your team's power.", "Even here, I can hear the generators.")
 trainer(10, 2, hiker, "Glen", 9,82, 0,2, {rock,snake},
     "How about one last climb before town?", "I can see the tower from this ridge.")

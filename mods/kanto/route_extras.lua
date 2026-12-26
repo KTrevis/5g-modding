@@ -50,15 +50,15 @@ local function solo(zone, id, sprite, class, name, x, z, party, before, after)
         x=x, z=z, dir=1, sight=2, party=party, before=before, after=after}
 end
 
-solo(442, "forestLeaf", 11, 2, "Ashwin", 53,22, {{10,7,19,33,81},{13,7,19,40,81}},
+solo(442, "forestLeaf", 11, 2, "Ashwin", 53,22, {{10,7,19,33,81}, {10,8,19,33,81}},
     "Which bug got to that leaf first? Let's settle it with a race!", "Look! They've eaten the finish line!")
-solo(442, "forestSilk", 11, 2, "Cory", 21,21, {{14,8,61,106,40},{10,8,19,33,81}},
+solo(442, "forestSilk", 11, 2, "Cory", 21,21, {{11,7,61,106}, {10,7,19,33,81}, {11,7,61,106}},
     "I followed a silk thread all the way here. Ready for a battle?", "I can follow the same thread home.")
-solo(495, "route8Spark", 73, 52, "Ren", 211,169, {{81,22,42,84,48,33},{100,23,43,49,33,103}},
-    "Every time we train, the lights in the tunnel flicker.", "Maybe we should train farther from the power lines.")
-solo(495, "route8Smog", 73, 52, "Jules", 237,182, {{88,23,1,124,50,1},{109,23,26,123,33,108}},
+solo(495, "route8Spark", 73, 52, "Ren", 211,169, {{88,24,1,106,50,124,107}, {88,24,1,106,50,124,107}},
+    "My Grimer crawled out of a drain and followed me here.", "Maybe we should both take a bath.")
+solo(495, "route8Smog", 73, 52, "Jules", 237,182, {{109,22,26,124,123,33,139}, {109,22,26,124,123,33,139}, {88,23,1,107,124,50,1}},
     "My air filter is ready for its toughest test!", "I forgot to plug it in.")
-solo(735, "mansionScout", 11, 2, "Jack", 8,19, {{23,33,22,44,35,137},{20,34,50,158,98,44},{42,33,39,17,44,48}},
+solo(735, "mansionScout", 11, 2, "Jack", 8,19, {{23,33,22,44,137,103,51}, {23,33,22,44,137,103,51}, {20,34,50,98,158,184,228}},
     "Did you hear that click? Someone's playing with the switches!", "Now which doors did I leave open?")
 
 -- Both partners stay together. The second uses the same victory flag and
@@ -72,19 +72,21 @@ local function pair(zone, id, x, z, left, right, class, name, party, hello, repl
     Trainer.watch(Q.map(zone), partner, x+1, z, 1, 2, talk, function() return Q.data[id] end, true, right)
 end
 
-pair(495, "pair8", 209,182, 31,31,16, "Eve & Flo", {{35,22,56,3,47,107},{52,22,53,6,44,103}},
+pair(495, "pair8", 209,182, 9,9,16, "Eve & Flo", {{35,22,56,47,3,266,107}, {39,22,56,111,1,50,205}},
     "Two beats on the tambourine means attack!", "I take the high notes. Eve keeps time!", "We missed a beat!")
-pair(524, "pair12", 271,242, 11,11,68, "Bo & Gil", {{60,24,11,55,95,3},{90,24,75,55,48,110}},
-    "We both hooked the same line!", "Two rods, two Pokémon, one battle!", "That untangled the line!")
-pair(530, "pair14", 210,375, 30,30,68, "Cal & Kit", {{17,29,51,17,98,28},{83,29,51,64,210,14}},
-    "When I whistle, our birds switch places.", "Watch my left hand. That's the signal!", "Both birds followed the same signal!")
-pair(533, "pair15", 150,370, 31,31,16, "Pia & Pip", {{44,29,34,72,78,79},{70,29,34,75,35,79}},
-    "My garden grows down one side of the road.", "Mine grows on the other. See how they work together!", "We could use a little more sun.")
-pair(536, "pair16", 39,197, 62,62,63, "Max & Mo", {{77,29,50,52,23,98},{58,29,22,52,44,46}},
+pair(524, "pair12", 271,242, 11,11,2, "Bo & Gil", {{32,24,38,24,40,30,270}, {29,24,38,24,40,44,270}},
+    "We came here on a date!", "Two hearts, two Pokémon, one battle!", "We still make a good pair!")
+pair(530, "pair14", 210,375, 30,30,50, "Cal & Kit", {{4,29,66,52,232,108,184}, {7,29,67,55,44,229,182}},
+    "I picked fire, so my sister picked water.", "We always finish each other's battles!", "Fire and water still get along!")
+pair(533, "pair15", 150,370, 9,9,16, "Pia & Pip", {{107,29,51,183,9,8,7}, {106,29,7,26,280,116,136}},
+    "My sister taught me how to punch.", "And my brother taught me how to kick!", "We need more sparring practice.")
+pair(536, "pair16", 39,197, 62,62,63, "Max & Mo", {{78,29,50,39,52,23,83}, {38,29,18,52,98,109,219}},
     "It's a relay. I'll take the first stretch!", "Pass me the baton! Here we come!", "You crossed the line first!")
-pair(740, "pair19", 92,389, 40,40,68, "Kai & Kim", {{86,30,47,29,62,156},{116,30,33,55,108,43}},
+-- One tile of water separates them from the sandbar. Any closer, their
+-- sprites cover the sand behind them.
+pair(740, "pair19", 90,424, 40,40,84, "Kai & Kim", {{118,30,33,48,30,175,31}, {119,30,33,48,30,175,31}},
     "We've got time for a match before the tide turns!", "My brother thinks he can race the waves!", "Back to the shallows!")
-pair(725, "pair21", 42,311, 63,63,68, "Al & Lou", {{117,33,38,61,108,239},{119,33,33,64,48,31}},
+pair(725, "pair21", 42,311, 63,63,29, "Al & Lou", {{117,33,38,108,43,55,239}, {121,33,35,229,105,129,109}},
     "I'll cast upstream, you cast down!", "Mind the splash! Two catches coming in!", "That's quite a catch!")
-pair(753, "pairVictory", 8,14, 31,31,69, "Sol & Rae", {{31,45,38,34,44,24},{112,45,69,23,88,31}},
+pair(753, "pairVictory", 8,14, 31,31,49, "Sol & Rae", {{31,45,38,276,34,24,40}, {34,45,38,224,37,24,40}},
     "You moved the boulders. Now try moving us!", "We trained together on every floor.", "There's room at the top for you too.")

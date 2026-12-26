@@ -5,7 +5,7 @@ return {
     roamerRoute = "number", roamerDone = "boolean",
     roamerIdentity = "string", roamerPrevious = "number", roamerOlder = "number",
     seviiEgg = "boolean", seviiEggReserved = "boolean", seviiSmash = "boolean",
-    seviiTrip = "number", seviiNetwork = "number", seviiArrival = "boolean",
+    seviiSailing = "number", seviiTrip = "number", seviiNetwork = "number", seviiArrival = "boolean",
     seviiInvited = "boolean", seviiFarewell = "boolean", seviiMap = "boolean",
     seviiPassword1 = "boolean", seviiRivalSix = "boolean", seviiLinkedNow = "boolean",
     -- Keep records from earlier saves separate from the new campaign.

@@ -16,13 +16,14 @@ local function safe() return (s.lostelleStage or 0)>=4 or (s.seviiTrip or 0)>=2 
 local function quiet() return s.seviiTrip~=1 or (s.lostelleStage or 0)>=3 end
 
 -- Treasure Beach, Kindle Road and Bond Bridge share their island matrices.
--- Keep swimmers by the waterline so a land or Surf approach can start a duel.
-local woman, man, belt, girl = {41,85},{40,84},{46,51},{31,49}
-local function rival(zone,name,x,z,kind,mon,before,after,when,partner)
+-- Swimmers keep their FireRed tiles and never leave the water. With water all
+-- along the line of sight they swim up to the surfer. Garrett watches the
+-- beach instead, so he waits for the player. Never place them right below a
+-- bank: the sprite covers the sand behind it (see maps/audit_people.py).
+local woman, man, belt, girl, crush = {41,85},{40,84},{46,51},{31,49},{47,64}
+local function rival(zone,name,x,z,kind,team,before,after,when,partner,dir,swims)
     local id="west-"..name:lower()
-    local team={mon}
-    if partner then team[2]=partner.mon end
-    local _,battle=Trainer.place {zone=zone,id=id,x=x,z=z,dir=1,sight=2,stationary=true,seviiRematch=true,
+    local _,battle=Trainer.place {zone=zone,id=id,x=x,z=z,dir=dir or 1,sight=2,stationary=not swims,seviiRematch=true,
         name=partner and name.." & "..partner.name or name,class=kind[2],sprite=kind[1],
         party=team,double=partner~=nil,before=before,after=after,when=when}
     if partner then
@@ -33,28 +34,28 @@ local function rival(zone,name,x,z,kind,mon,before,after,when,partner)
     end
 end
 
-rival(810,"Amara",20,172,woman,{119,37,33,64,55,31,48},"Race me to the sandbar!","The spring must run under this beach. Even the shallows are warm.",function() return not s.seviiArrival end)
-rival(810,"Maria",48,35,woman,{117,37,38,55,61,108,43},"Watch that wave!","There goes my waterproof makeup.")
-rival(810,"Abigail",42,126,woman,{61,36,11,55,95,34,3},"I could use a break from the sun.","I need a cap like yours.")
-rival(810,"Finn",43,62,man,{73,38,29,61,51,35,48},"The clouds are racing us!","You can see the whole sky out here.")
-rival(810,"Garrett",41,84,man,{8,37,67,55,44,110,33},"Ever tried racing a Pokémon on foot?","Try swimming beside your partner next time.")
-rival(810,"Tommy",45,27,{63,29},{130,38,22,44,82,43,33},"Something's tugging my line!","I lost the match and the catch.")
-rival(810,"Sharon",44,72,girl,{56,38,72,67,2,43,154},"Spar with me before I head to the spa.","I like the way you time your attacks.")
-rival(810,"Tanya",43,104,girl,{57,39,72,67,154,43,2},"Show me your strongest move!","Another hundred kicks before dinner!")
-rival(810,"Shea",43,87,belt,{106,38,7,136,24,116,96},"That's my tenth lap. Your turn!","I should have saved a little strength.")
-rival(810,"Hugh",49,86,belt,{107,38,89,183,7,9,97},"See my new gloves?","A good fit matters as much as style.")
-rival(810,"Bryce",44,93,{30,50},{33,37,38,40,24,43,31},"Refill your flask before we fight.","The water tastes different near the volcano.")
-rival(810,"Claire",46,120,girl,{30,37,38,40,24,45,44},"Can we finish before lunch?","I ate half my picnic on the way here.")
-rival(810,"Mik",45,122,{46,68},{66,39,62,67,69,43,116},"My sister covers my blind side.","We need to work on our timing.",nil,
-    {name="Kia",sprite=31,mon={56,39,72,67,2,43,154},before="My brother and I train as a pair!"})
+rival(810,"Amara",8,167,woman,{{86,36,47,45,196,62,156},{86,36,47,45,196,62,156},{87,36,47,196,62,156,329}},"Race me to the sandbar!","The spring must run under this beach. Even the shallows are warm.",function() return not s.seviiArrival end,nil,3,true)
+rival(810,"Maria",46,34,woman,{{117,37,38,108,43,55,239},{117,37,38,108,43,55,239}},"Watch that wave!","There goes my waterproof makeup.",nil,nil,2,true)
+rival(810,"Abigail",52,134,woman,{{54,35,6,50,93,103,244},{54,36,6,50,93,103,244},{55,37,6,50,93,103,244}},"I could use a break from the sun.","I need a cap like yours.",nil,nil,1,true)
+rival(810,"Finn",42,41,man,{{121,38,35,229,105,129,109}},"The clouds are racing us!","You can see the whole sky out here.",nil,nil,3,true)
+rival(810,"Garrett",52,88,man,{{90,35,75,333,48,62,182},{91,35,75,110,48,62,182},{8,38,67,44,229,182,240}},"Ever tried racing a Pokémon on foot?","Try swimming beside your partner next time.",nil,nil,2)
+rival(810,"Tommy",45,27,{63,29},{{118,33,33,48,30,175,31},{118,33,33,48,30,175,31},{119,35,33,48,30,175,31},{119,35,33,48,30,175,31},{119,35,33,48,30,175,31}},"Something's tugging my line!","I lost the match and the catch.")
+rival(810,"Sharon",44,72,crush,{{56,37,72,116,69,238,207,item=241},{57,37,72,116,69,99,238,item=241}},"Spar with me before I head to the spa.","I like the way you time your attacks.")
+rival(810,"Tanya",43,104,crush,{{106,38,7,116,136,170,193,item=241},{107,38,51,8,7,327,5,item=241}},"Show me your strongest move!","Another hundred kicks before dinner!")
+rival(810,"Shea",43,87,belt,{{66,38,62,193,279,233,66,item=241},{67,38,62,69,193,279,233,item=241}},"That's my tenth lap. Your turn!","I should have saved a little strength.")
+rival(810,"Hugh",49,86,belt,{{66,37,62,193,279,233,66,item=241},{67,37,62,69,193,279,233,item=241}},"See my new gloves?","A good fit matters as much as style.")
+rival(810,"Bryce",44,93,{30,50},{{33,36,38,40,30,270,31},{20,36,50,98,158,184,228},{28,36,8,28,40,163,129}},"Refill your flask before we fight.","The water tastes different near the volcano.")
+rival(810,"Claire",46,120,girl,{{52,35,53,44,6,185,103},{52,35,53,44,6,185,103},{25,35,9,104,21,85,97},{35,35,56,107,111,118,322}},"Can we finish before lunch?","I ate half my picnic on the way here.")
+rival(810,"Mik",45,122,{46,51},{{67,39,62,69,193,279,233,item=241},{57,39,72,116,69,99,238,item=241}},"My sister covers my blind side.","We need to work on our timing.",nil,
+    {name="Kia",sprite=47,before="My brother and I train as a pair!"})
 
-rival(812,"Nikki",29,28,{84,65},{44,37,34,78,72,51,80},"Try to spot my partner among the flowers.","The forest is just north of here.")
-rival(812,"Violet",91,29,{84,65},{70,37,34,22,79,51,35},"Can you hear the leaves rustle?","Careful on the bridge. Sound carries.")
-rival(812,"Amira",37,31,girl,{60,34,11,55,95,3,34},"My float doubles as a battle ring!","Poliwag loves those little pools.")
-rival(812,"Alexis",68,29,girl,{116,35,33,55,108,43,61},"Guess who hides in the spray!","I always get soaked first.")
-rival(812,"Tisha",63,30,woman,{120,36,30,55,105,129,33},"Last one into the water loses!","I'm taking a rest on the bank.")
-rival(812,"Joy",100,29,{13,16},{35,37,56,47,3,118,45},"My twin knows what I'm thinking.","We both picked the same plan.",nil,
-    {name="Meg",sprite=13,mon={39,37,56,47,3,50,45},before="Joy and I can battle together!"})
+rival(812,"Nikki",29,28,{84,65},{{69,37,34,78,51,230,75},{70,37,34,77,78,51,230}},"Try to spot my partner among the flowers.","The forest is just north of here.")
+rival(812,"Violet",91,29,{84,65},{{1,36,65,79,75,230,74},{2,36,65,77,79,75,230},{2,36,65,77,79,75,230}},"Can you hear the leaves rustle?","Careful on the bridge. Sound carries.")
+rival(812,"Amira",37,31,girl,{{60,34,11,55,3,240,34},{61,35,11,55,3,240,34},{60,34,11,55,3,240,34}},"My float doubles as a battle ring!","Poliwag loves those little pools.")
+rival(812,"Alexis",68,29,girl,{{120,34,35,293,129,61,107},{120,34,35,293,129,61,107},{98,34,52,106,341,23,12},{98,34,52,106,341,23,12}},"Guess who hides in the spray!","I always get soaked first.")
+rival(812,"Tisha",49,22,woman,{{99,38,52,106,341,23,12}},"Last one into the water loses!","Something nibbled my swimsuit. I'd better stay in the water!",nil,nil,1,true)
+rival(812,"Joy",100,29,{9,16},{{35,37,56,111,118,322,236},{35,37,56,111,118,322,236}},"My twin knows what I'm thinking.","We both picked the same plan.",nil,
+    {name="Meg",sprite=9,before="Joy and I can battle together!"})
 
 person(810,"grandfather",28,19,143,function()
     if linked() then return Q.say("My granddaughter traded with Hoenn this morning. Celio finally got through!") end
@@ -63,26 +64,26 @@ person(810,"grandfather",28,19,143,function()
 end)
 person(810,"sun",44,24,139,"Come to thaw out? Even the winter wind feels warm here.")
 person(812,"woman3",26,115,27,"This is our busiest island. I hope the next visitors leave their bikes at home.",quiet)
-person(812,"boy3",11,119,36,"I'm training Doduo in Berry Forest. With one more head, we can pick three Berries at once!",quiet,3)
+person(812,"boy3",8,119,36,"I'm training Doduo in Berry Forest. With one more head, we can pick three Berries at once!",quiet,3)
 person(812,"doduo",4181,120,36,function() G.PlayCry(84) Q.say("Doduo: Kwee! Kwee!") end,quiet,2)
 
 -- Local ferries all lead to the same deck. The purser checks passes before departure.
-local World = require("mods.world-kit.world")
+local boarding = require("ferry_boarding")
 for i=1,3 do
-    local board=World.warp{zone=828,x=3+2*i,z=4,dir=0,retry=require("scene_retry")(16)}
-    person(818+i,"sailor"..i,67,15,10,function()
+    local board,zone,x,z=boarding(i+1,-1)
+    person(zone,"sailor"..i,67,x,z,function()
         if not s.seviiTrip or s.seviiTrip==0 then return Q.say("Ask Bill about a pass before boarding.") end
         if Q.ask("Board the ferry? Pick your destination on deck.")~=1 then return end
         if not board() then Q.say("The gangway is busy. You can also board at the end of the pier.") end
     end,nil,3)
 end
-person(819,"shells",11,12,9,"I comb Treasure Beach after the tide goes out. Look south of One Island for the sandbar.")
+person(810,"shells",11,16,149,"I comb Treasure Beach after the tide goes out. Look south of One Island for the sandbar.")
 local function riders() return not quiet() end
-person(821,"port-biker1",62,12,9,"Kanto Riders! Vrrrooom! My engine's so quiet I have to do the noise myself.",riders)
-person(821,"port-biker2",62,21,9,"Hey! Who's paying for the gang's holiday? You?",riders,2)
+person(812,"port-biker1",62,117,74,"Kanto Riders! Vrrrooom! My engine's so quiet I have to do the noise myself.",riders)
+person(812,"port-biker2",62,126,74,"Hey! Who's paying for the gang's holiday? You?",riders,2)
 
 -- The nurse and the two sales staff downstairs belong to the native Center.
-person(829,"pallet",11,5,16,"You came from Pallet Town? I've never seen that name on our ferry board.")
+person(829,"pallet",8,5,16,"You came from Pallet Town? I've never seen that name on our ferry board.")
 person(829,"volcano",64,11,12,"Mt. Ember has been quiet for years. Try the trail beyond Kindle Road.")
 person(829,"trade",31,9,15,function()
     Q.say(linked() and "I traded with my boyfriend in Hoenn! Tell Celio we both said thanks."
@@ -98,7 +99,7 @@ end)
 person(831,"couple1",28,4,8,"Every clear morning I take my tea outside and watch the steam rise from Mt. Ember.",nil,3)
 person(831,"couple2",29,9,8,"When did the volcano last erupt? My husband and I can't agree on a year.",nil,2)
 person(832,"home",15,10,6,"My friends want to move to the city. I want to wake up to these waves forever.")
-person(841,"friend",13,4,8,function()
+person(841,"friend",154,4,8,function()
     Q.say(safe() and "I'm going to play with Lostelle today. We're packing lunch together!"
         or "I'm not Lostelle! Have you checked Berry Forest? She picks fruit there.")
 end)
@@ -106,7 +107,7 @@ witness(842,"fan",56,4,8,"Sabrina and the spoon","Sabrina in Saffron City can mo
 person(842,"spoon",24,9,8,"Bend... Bend! Nothing. Do you think a smaller spoon would work?",nil,2)
 person(843,"fishing",84,10,6,"I bought this place for the quiet. The fish are the only ones who know my favorite spot.")
 person(844,"ghost",44,4,8,"I tell my son there are ghosts in Berry Forest. I don't want him going alone.")
-person(844,"child",11,9,8,"Dad made up those ghosts. I just want to play outside!")
+person(844,"child",8,9,8,"Dad made up those ghosts. I just want to play outside!")
 person(845,"berry-girl",9,4,7,"My fingers are purple! Now everyone knows who picked the berries.")
 person(840,"department",31,10,6,"Could this whole shop really fit inside a single floor of Celadon Department Store?")
 person(840,"medicine",11,9,9,"We often use Berries from the forest instead of buying medicine.")
@@ -119,14 +120,19 @@ person(889,"chowder",44,19,32,"I have a bowl of chowder after my bath. That warm
 witness(889,"bruno",46,15,34,"Bruno at the spa","Bruno sometimes comes here to rest after training. I can never match his pace.")
 person(889,"spring",29,18,31,"The mineral water keeps my skin soft. Try it for yourself.")
 person(889,"spa-entry",44,13,35,"A hot soak is just what sore muscles need after the long climb.")
-local healParty,soaked=require("heal_party"),false
+local fx,soaked=require("mods.visual-effects.field"),false
 Q.map(889):onEnter(function() soaked=false end)
 Q.map(889):onStep(function(e)
     if not soaked and e.x==15 and e.z==32 then
         Q.run("west-spring",function()
             soaked=true
-            healParty()
-            Q.say("You and your Pokémon feel refreshed in the warm spring.")
+            -- FireRed's Ember Spa heals behind a white fade, with no jingle.
+            if not fx.run(26,function(t,rect)
+                rect(-256,0,896,216,0xffffff,math.min(255,t*26,(27-t)*26))
+                if t==13 then Q.player:heal() end
+            end) then Q.player:heal() end
+            Q.say("The water is perfectly warm. It feels exquisite…")
+            Q.say("You and your Pokémon were fully refreshed!")
         end)
     end
 end)
@@ -170,7 +176,7 @@ person(811,"seller",26,39,50,"The shopkeeper's brother works at the Game Corner 
 witness(811,"beauty",84,44,44,"Bruno on Two Island","I saw Bruno carrying his own luggage off the ship. One training weight in each hand!",function() return shopLevel()>=3 end)
 person(811,"collector",73,35,52,"I check this stall after every shipment. They get some rare imports.",function() return shopLevel()>=4 end)
 person(811,"stall-sailor",67,33,57,"The brothers who started this stall came all the way from Celadon.")
-person(811,"jumper",11,46,57,"Lostelle picks Berries on Three Island. I wish I could go with her!")
+person(811,"jumper",8,46,57,"Lostelle picks Berries on Three Island. I wish I could go with her!")
 person(811,"cape-boy",30,26,58,"The teacher at Cape Brink wants to see the first Pokémon in your party.")
 
 Q.map(837):onInteract(7,5,function() Q.say("Rare stones gleam inside the display case.") end)

@@ -1,0 +1,36 @@
+"""Recompile only the published Kanto outputs which consume HGSS inputs."""
+from hashlib import sha256
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE if getattr(sys, "frozen", False) else HERE.parents[1]
+
+
+def compile_maps(work, dest, compiler, black):
+    # The input directory is private. Never load plans from an installed mod.
+    with TemporaryDirectory() as tmp:
+        output = Path(tmp) / "compiled"
+        plans = Path(tmp) / "plans"
+        plans.mkdir()
+        for plan in (ROOT / "maps/plans").glob("*.json"):
+            shutil.copyfile(plan, plans / plan.name)
+        for sheet in (work / "maps/plans").glob("*.png"):
+            shutil.copyfile(sheet, plans / sheet.name)
+        proc = subprocess.run([compiler, "rom-compile", plans, output],
+                              env=dict(os.environ, DATA=str(black), KENON_ROM_ASSETS=str(work)),
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        if proc.returncode:
+            raise RuntimeError(proc.stderr.decode(errors="replace")[-1500:])
+        for line in (HERE / "packs.sha256").read_text().splitlines():
+            expected, name = line.split("  ")
+            data = (output / "mod" / name).read_bytes()
+            if sha256(data).hexdigest() != expected:
+                raise ValueError(f"Kenon output mismatch: {name}")
+            path = dest / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)

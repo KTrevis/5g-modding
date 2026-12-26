@@ -17,7 +17,7 @@ actors.place {id = "celadon-gym-tree", zone = 575, x = 81, z = 211, sprite = mov
         end
     end}
 
-actors.place {id = "celadon-guide", zone = GYM, x = 8, z = 44, sprite = 82, dir = 2,
+actors.place {id = "celadon-guide", zone = GYM, x = 8, z = 44, sprite = 135, dir = 2,
     talk = function()
         Q.say(state.beatErika and "That Rainbow Badge looks great on you, champ!"
             or "Erika's Pokémon can put your team to sleep. Got any Awakenings in your Bag?")
@@ -46,9 +46,9 @@ trainer(4, 3, 14, 3, 2, 17, "Rose", 42, {sprout(24), sprout(24)},
     "My two partners sway in perfect time. Can you keep up?", "They both started swaying when you walked in.")
 trainer(5, 11, 10, 2, 2, 15, "Daisy", 3, {oddish(23), gloom(23)},
     "I grew up in this garden. So did my Oddish!", "Gloom smells sweet to me. You get used to it.")
-trainer(6, 3, 10, 3, 2, 17, "Hazel", 42, {{102, 26, 34, 93, 73, 115}},
+trainer(6, 3, 10, 3, 2, 17, "Hazel", 42, {{102,24,34,95,115,73,93}},
     "I count six on my team. How many do you see?", "Six faces, but they make every decision together.")
-trainer(7, 9, 6, 2, 2, 31, "Laurel", 49, {bell(24), gloom(24), ivy()},
+trainer(7, 9, 6, 2, 2, 31, "Laurel", 49, {{69,22,34,35,78,77,74}, {43,22,34,77,78,71,230}, {70,22,34,22,78,77,74}, {44,22,34,71,78,77,230}, {2,22,65,75,79,22,73}},
     "I tend the toughest patch in the garden. Let's see how you fare!", "Erika is right beside me. Watch out for Mega Drain.")
 
 local function explainMegaDrain()

@@ -158,7 +158,7 @@ local function trade()
     tradeGift(slot, 29)
     Q.say("You traded Nidoran♂ for SPOT, a Nidoran♀!")
 end
-actors.place {id = "route5-trade", zone = 700, sprite = 14, x = 8, z = 6, dir = 2, talk = trade}
+actors.place {id = "route5-trade", zone = 700, sprite = 9, x = 8, z = 6, dir = 2, talk = trade}
 actors.place {id = "route6-guide", zone = 702, sprite = 15, x = 8, z = 6, dir = 2, talk = function()
     Q.say("See that glint between the tiles? People drop things in the dark. Past this exit, follow the whistle south to Vermilion.")
 end}

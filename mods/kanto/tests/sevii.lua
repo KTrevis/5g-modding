@@ -5,9 +5,13 @@ local ok, dex, full, last, ready, party = false, 0, true, "", false, 6
 local first = {friendship=254,isEgg=0,personality=77,Name=function() return "Pikachu" end}
 local actor = {Face=function() end,Inspect=function() return {object=7} end}
 local function ask() return assert(table.remove(choices,1)) end
+local function chain(old,f)
+    return old and function(...) old(...) f(...) end or f
+end
 local function map(zone)
     maps[zone] = maps[zone] or {
-        onEnter=function(self,f) self.enter=f end, onIdle=function(self,f) self.idle=f end,
+        onEnter=function(self,f) self.enter=chain(self.enter,f) end,
+        onIdle=function(self,f) self.idle=chain(self.idle,f) end,
         onStep=function(self,f) self.step=f end,
         onInteract=function(self,x,z,f,when) self[x]={talk=f,closed=when} end,
         npc=function() return zone end,
@@ -34,26 +38,82 @@ package.loaded.actors = {place=function(spec)
     assert(not people[spec.id],spec.id)
     people[spec.id]=spec
 end,onEnter=function() end}
-package.loaded["mods.actors.patrol"] = {GetNPC=function() end}
+local function none() end
+package.loaded["mods.actors.patrol"] = {GetNPC=none,Move={up=none,down=none,left=none,right=none}}
+-- Doors and gangways of the maps between Cinnabar and the Center. Stepping
+-- on one cancels the scene and enters the next map, as the field does.
+local doors = {
+    [726]={["48,417"]={828,3,4}}, [727]={["8,20"]={726,48,406}},
+    [810]={["22,134"]={829,7,18},["20,154"]={828,5,4}}, [829]={["7,20"]={810,22,135}},
+}
+local zone, route, moved = 0, {}, {}
+-- Bill appears after the native fade, so his maps must start covered.
+local overlay, display, dark = "", nil, {}
+local function walkTo(_,x,z)
+    position={x=x,z=z}
+    local door=doors[zone] and doors[zone][x..","..z]
+    if door then error(door) end
+    return true
+end
+local function scene(fn,...)
+    local fine,why=pcall(fn,...)
+    if not fine then
+        assert(type(why)=="table",why)
+        moved=why
+    end
+end
+-- Run each map's callbacks until the party stands still.
+local function travel(first)
+    if first then moved=first end
+    while moved[1] do
+        local previous=zone
+        zone,position,moved=moved[1],{x=moved[2],z=moved[3]},{}
+        route[#route+1]=zone
+        overlay=""
+        if maps[zone].enter then maps[zone].enter(previous) end
+        display()
+        if overlay~="" then dark[#dark+1]=zone end
+        if maps[zone].idle then maps[zone].idle() end
+    end
+    local text=table.concat(route," ")
+    route={}
+    return text
+end
+package.loaded["mods.actors.movement"]={escort=function(spec)
+    for _,point in ipairs(spec.waypoints) do walkTo(nil,point[1],point[2]) end
+end}
+package.loaded["mods.cutscene-kit.cutscene"] = {wait=none}
+package.loaded.field_lighting = {shot=function(_,_,_,play) play(nil,none,none) end}
+G.PlaySound=none
+G.FieldOverlay=function(data) overlay=data end
+G.FieldReady=function() return true end
+G.Zone=function() return zone end
 package.loaded["mods.world-kit.world"] = {warp=function(dest) return function()
-    if ok and dest.accepted then dest.accepted() end
+    assert(not ok or zone==828,"unexpected warp from map "..zone)
+    if ok then
+        if dest.accepted then dest.accepted() end
+        error({dest.zone,dest.x,dest.z})
+    end
     return ok
 end end}
-package.loaded["mods.scenario-kit.scene"]={onEnd=function() end,onDisplay=function() end}
+package.loaded["mods.scenario-kit.scene"]={onEnd=function() end,
+    onDisplay=function(f) display=f end}
+package.loaded["mods.visual-effects.field"]={run=none}
 package.loaded.encounter_music=function() end
 package.loaded.scene_retry=function() end
 package.loaded["mods.scenario-kit.quest"] = {
     onReady=function() end,onBeforeSave=function() end,
+    walk=function() return true end,
     data=s,say=function(text) last=text messages[#messages+1]=text end,ask=ask,choose=ask,map=map,
     choosePokemon=function() return first,1 end,
-    reward=function(id) assert(bag[id]) end,run=function(_,f) f() end,
+    reward=function(id) assert(bag[id]) end,run=function(_,f) scene(f) end,
     player={receiveItem=function(_,id)
             if full and id==I.townMap then return false end
             bag[id]=true
             return true
         end,hasItem=function(_,id) return bag[id] end,
         handOverItem=function(_,id) if bag[id] then bag[id]=nil return true end end,
-        position=function() return position end,walkTo=function() end},
+        position=function() return position end,walkTo=walkTo},
 }
 package.loaded.trainer = {fight=function() return ok end}
 package.loaded.heal_party = function() end
@@ -62,7 +122,7 @@ local network=require("sevii_network")
 require("sevii")
 local function talk(id, ...)
     choices={...}
-    people["sevii-"..id].talk(actor)
+    scene(people["sevii-"..id].talk,actor)
     assert(#choices==0)
 end
 assert(not network.access(5) and network.access(23))
@@ -70,17 +130,21 @@ s.beatBlaine=true
 choices={2}
 map(726).enter(739)
 map(726).idle()
-assert(s.seviiInvited and not s.seviiArrival)
-choices={1,1}
-people["island-pilot"].talk()
-assert(not s.seviiArrival)
-ok=true
-people["island-pilot"].talk()
-assert(s.seviiArrival and not network.access(3))
-map(810).enter()
-map(810).idle()
-map(829).enter()
-map(829).idle()
+assert(s.seviiInvited and not s.seviiArrival and not s.seviiSailing)
+zone,position,choices,ok=727,{x=9,z=14},{1},true
+assert(people["island-pilot"].when())
+scene(people["island-pilot"].talk)
+assert(s.seviiSailing==1 and not s.seviiArrival and not people["island-pilot"].when())
+reload()
+-- Bill leaves the Center first, boards beside the player and waits aboard.
+local bill=people["sevii-bill-shore"]
+position={x=48,z=406}
+assert(bill.when() and bill.z==408 and people["sevii-bill-cabin"].when() and people["sevii-bill-cabin"].x==4)
+position={x=48,z=416} -- moved here from the old pier map
+assert(bill.when() and bill.x==47 and bill.z==415)
+assert(not people["sevii-bill-pier"].when() and not people["sevii-bill-return"].when())
+assert(travel()=="726 828 810 829")
+assert(table.concat(dark," ")=="726 828 810 829")
 assert(s.seviiTrip==1 and not s.seviiMap)
 assert(bag[I.triPass] and bag[I.meteorite])
 map(829)[5].talk()
@@ -94,15 +158,16 @@ s.seviiDetour=true
 map(829)[5].talk()
 assert(last:find("Level 1"))
 assert(not map(829)[4].closed())
+-- A crossing that cannot dock keeps the leg and resumes on the next visit.
 s.seviiTrip,ok=2,false
-map(829).enter()
-map(829).idle()
-assert(s.seviiTrip==2)
+assert(travel({829,7,18})=="829 810 828")
+assert(s.seviiSailing==2 and s.seviiTrip==2 and last:find("can't dock"))
+assert(people["sevii-bill-cabin"].when() and people["sevii-bill-cabin"].x==6 and not people["sevii-bill"].when())
+reload()
 ok=true
-talk("bill")
-assert(s.seviiTrip==3 and network.access(23) and s.seviiFarewell)
-map(726).idle()
-assert(not s.seviiFarewell)
+assert(travel({828,5,4})=="828 726")
+assert(s.seviiTrip==3 and network.access(23) and not s.seviiFarewell and not s.seviiSailing)
+assert(not s.seviiArrival and not people["sevii-bill-home"].when())
 s.leagueChampion=true
 talk("celio")
 assert(not s.seviiNetwork)
@@ -190,30 +255,30 @@ assert(not ready)
 talk("spa-master")
 assert(s.seviiSmash)
 reload()
--- Re-enter the actual map callbacks for each presentation and return.
+-- Leave from each side of Bill and check both presentations and returns.
 for i,point in ipairs({{8,15},{10,15},{9,16},{55,395}}) do
     bag={}
     for key in pairs(s) do s[key]=nil end
     s.beatBlaine,s.leagueChampion,s.townMapReceived=true,i%2==0,i>2
-    messages,choices,position={},{1},{x=point[1],z=point[2]}
+    messages,choices,moved,route={},{1},{},{}
     full=i>2
+    local path="726 828 810 829"
     if i==4 then
-        map(726).enter(739)
-        map(726).idle()
+        zone=739
+        assert(travel({726,55,395})==path)
     else
-        people["island-pilot"].talk()
+        zone,position=727,{x=point[1],z=point[2]}
+        scene(people["island-pilot"].talk)
+        assert(travel()==path)
     end
-    assert(s.seviiArrival and #choices==0)
-    map(829).enter()
-    map(829).idle()
-    assert(s.seviiMap and s.seviiTrip==1 and s.townMapReceived)
+    assert(#choices==0 and s.seviiMap and s.seviiTrip==1 and s.townMapReceived and not s.seviiArrival)
     local text=table.concat(messages," ")
     assert(text:find(s.leagueChampion and "reigning" or "rising"))
     if i>2 then assert(text:find("add a page")) end
-    position={x=6,z=10+i}
     s.seviiTrip=2
-    map(829).enter()
-    map(829).idle()
-    assert(s.seviiTrip==3 and s.seviiFarewell)
+    dark={}
+    assert(travel({829,7,18})=="829 810 828 726")
+    assert(table.concat(dark," ")=="810 828 726")
+    assert(s.seviiTrip==3 and not s.seviiFarewell)
 end
 print("Sevii travel, network, Day Care and rewards OK")

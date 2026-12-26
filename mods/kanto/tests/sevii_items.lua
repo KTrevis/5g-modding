@@ -38,7 +38,8 @@ package.loaded["mods.scenario-kit.quest"]={
     data=state,player=player,say=function() end,ask=function() return choice end,
     onReady=function(f) ready=f end,reward=function(id) assert(bag[id]) shown=shown+1 end,
 }
-package.loaded.actors={place=function(spec) people[spec.zone]=spec end}
+local entries={}
+package.loaded.actors={onEnter=function(zone,f) entries[zone]=f end,place=function(spec) people[spec.zone]=spec end}
 local keys=require("sevii_items")
 require("sevii_delivery")
 local function load(trip,stage)
@@ -91,5 +92,8 @@ people[854].talk(actor)
 assert(state.mysticTicket and not removed and bag[I.mysticTicket])
 people[865].talk(actor)
 people[830].talk(actor)
-assert(removed and bag[I.auroraTicket] and not people[834].when() and shown==2)
+-- The courier never vanishes in view. He is gone on the next visit.
+assert(not removed and bag[I.auroraTicket] and people[830].when() and shown==2)
+entries[830]()
+assert(not people[830].when() and not people[834].when())
 print("Seven Sevii items, migrations, exchanges, refusals and shared deliveries OK")

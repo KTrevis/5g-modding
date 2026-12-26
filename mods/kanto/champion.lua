@@ -10,11 +10,19 @@ local names, actors, M = require("intro"), require("actors"), Patrol.Move
 
 -- Player's choice in Pallet Town. Each row gives the last three opponents.
 local teams = {
-    {{103, 61, 34, 95, 140, 76}, {130, 63, 22, 56, 44, 82}, {6, 65, 66, 126, 163, 17}},
-    {{59, 61, 18, 53, 44, 36}, {103, 63, 34, 95, 140, 76}, {9, 65, 67, 56, 59, 130}},
-    {{130, 61, 22, 56, 44, 82}, {59, 63, 18, 53, 44, 36}, {3, 65, 65, 76, 75, 73}},
+    {{103,59,34,202,121,79,113},
+        {130,61,22,56,82,44,37},
+        {6,63,66,126,332,163,83}},
+    {{59,59,22,245,53,46,44},
+        {103,61,34,202,121,79,113},
+        {9,63,67,56,240,130,44}},
+    {{130,59,22,56,82,44,37},
+        {59,61,22,245,53,46,44},
+        {3,63,65,76,235,241,74}},
 }
-local lead = {{18, 61, 51, 17, 119, 98}, {65, 59, 28, 94, 105, 115}, {112, 61, 31, 89, 39, 31}}
+local lead = {{18,59,51,332,297,28,18},
+    {65,57,28,94,248,105,115},
+    {112,59,31,36,89,317,184}}
 
 -- Blue's six-slot VS intro has a fixed name. Preserve custom names on old saves.
 local function row() return names.rival() == "Blue" and 591 or 434 end
@@ -26,7 +34,7 @@ Mod.On("battle.trainer_mon", function(e)
     local veteran = state.leagueChampion and state.seviiComplete
     if veteran then e.level = e.level + 10 end
     e.form, e.item = 0, veteran and 158 or 0
-    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], veteran and 182 or 0
+    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], veteran and 182 or mon[7] or 0
 end)
 
 local function pause(frames)

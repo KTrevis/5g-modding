@@ -57,7 +57,7 @@ trainer(ROAD, "moonRoute3_4", boy, "Greg", 35, 9, 2, 3,
     {weedle(9), {14, 9, 61, 106}, caterpie(9), {11, 9, 61, 106}},
     "My bugs are about to change. Want to see?", "Maybe tomorrow!", "Kakuna and Metapod are almost ready.")
 trainer(ROAD, "moonRoute3_5", lass, "Sally", 40, 8, 2, 4,
-    {rattata(10), {32, 10, 38, 43, 64, 116}},
+    {{19,10,50,33,39,98}, {29,10,38,45,10,39}},
     "It's a long way to the mountain. How about a battle?", "That was quick!", "The Pokémon Center is just before the cave.")
 trainer(ROAD, "moonRoute3_6", boy, "Calvin", 37, 14, 2, 3,
     {{21, 14, 51, 64, 45, 31}},
@@ -137,10 +137,10 @@ trainer(DEEP, "moonRocket2", rocket.female, "Grunt", 26, 39, 1, 4,
     {{27, 11, 8, 10, 111, 28}, rattata(11), zubat(11)},
     "Hand over whatever you found!", "Keep it!", "A fossil could make us rich.")
 trainer(DEEP, "moonRocket3", rocket.male, "Grunt", 43, 24, 0, 4,
-    {zubat(12), ekans(12)},
+    {{41,11,39,141,310,48}, {23,11,22,35,43,40}},
     "This tunnel belongs to Team Rocket!", "Who sent you?", "Someone beat us to the dig.")
 trainer(DEEP, "moonRocket4", rocket.female, "Grunt", 45, 33, 2, 4,
-    {{20, 16, 50, 98, 39, 158}},
+    {{19,13,50,33,39,98,158}, {27,13,8,10,111,28}},
     "Turn back. You saw nothing!", "I won't forget this!", "Team Rocket has bigger plans.")
 pickup(DEEP, "moonHpUp", 38, 38, 45, "an HP Up")
 pickup(DEEP, "moonMegaPunch", 43, 17, items.tm01, "TM01 Mega Punch")

@@ -36,7 +36,8 @@ end
 local function spawn(spec)
     local actor={x=spec.x,z=spec.z}
     function actor:Face(d) self.dir=d end
-    function actor:Despawn() live[spec.id]=nil end
+    function actor:Despawn() live[spec.id]=nil return true end
+    function actor:Teleport(tx,tz) self.x,self.z=tx,tz return true end
     function actor:Inspect() return {object=spec.id} end
     live[spec.id]=actor
     return actor
@@ -45,6 +46,7 @@ local function place(spec) assert(not specs[spec.id]) specs[spec.id]=spec end
 local function talk(id) run(specs[id].talk,live[id] or spawn(specs[id])) end
 local M={}
 for _,dir in ipairs({"left","right","up","down"}) do M[dir]=function(n) return {dir,n} end end
+function M.run(dir,n) return {({"up","down","left","right"})[dir+1],n} end
 local function walk(actor,steps)
     for _,action in ipairs(steps) do
         local d,n=table.unpack(action)
@@ -57,9 +59,11 @@ local function walk(actor,steps)
     end
     return true
 end
-Mod={Game={SeenSpeciesName=function(id) if id==52 then return "Meowth" end end,
+local leaf = 88.5
+Mod={Game={MoveProp=function(x,_,toX) if x~=leaf then return false end leaf=toX return true end,
+    SeenSpeciesName=function(id) if id==52 then return "Meowth" end end,
     ItemName=function(id) return "item "..id end, GetPlayerFacing=function() return facing end, HoldDirections=function(d) if d then facing=d end end,
-    FocusCamera=function() end, FollowPlayer=function() end, PlayCry=function(id) cry=id end,
+    FocusCamera=function() end, FollowPlayer=function() end, PlayCry=function(id) cry=id end, PlaySound=function() return true end, SetTileCollision=function() return true end,
     GetParty=function() return party end}}
 package.loaded["mods.scenario-kit.quest"]={data=s,map=map,say=function(text) last=text end,
     ask=function() return answer end, run=function(_,fn) run(fn) end, walk=walk,reward=function() end,
@@ -71,7 +75,7 @@ package.loaded["mods.actors.patrol"]={GetNPC=function(id) return live[id] end,Sp
 package.loaded["mods.world-kit.world"]={block=function(x,z,b) blocks[x..","..z]=b return true end,
     warp=function(spec) return function() at(spec.x,spec.z) spec.accepted() return true end end}
 package.loaded.actors={place=place,onEnter=function(zone,fn) map(zone):onEnter(fn) end,
-    leave=function(actor,steps) walk(actor,steps) actor:Despawn() end}
+    leave=function(actor,steps,_,finish) walk(actor,steps) if finish then finish(actor) else actor:Despawn() end end}
 package.loaded.field_moves={cut=function() return cut end}
 package.loaded["mods.visual-effects.field"]={run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
 package.loaded.scene_retry=function() return function() end end
@@ -115,9 +119,10 @@ enter(921)
 assert(not blocks["21,16"])
 local start=ticks
 map(814).tiles["88,66"]()
-assert(s.depotDoor and ticks-start==60)
+assert(s.depotDoor and ticks-start==120 and leaf==89.03125)
+leaf=88.5 -- the block reloads with the leaf closed
 enter(814)
-assert(not blocks["88,66"])
+assert(not blocks["88,66"] and leaf==89.03125)
 enter(967)
 assert(blocks["22,10"])
 step(967,26,20)

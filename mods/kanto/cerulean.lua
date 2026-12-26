@@ -36,20 +36,21 @@ actors.onTalk(misty, Gym.leader {
     end,
 })
 
-local function gymTrainer(npc, flag, z, name, class, party, before, after)
+local function gymTrainer(npc, flag, z, dir, sight, name, class, party, before, after)
     Trainer.place {npc = npc, zone = 464, id = flag, leader = "beatMisty", lane = z,
-        dir = 3, sight = 4, name = name, class = class, party = party,
+        dir = dir, sight = sight, name = name, class = class, party = party,
         fieldText = true, before = before, after = after}
 end
 
-gymTrainer(junior, "beatCeruleanJunior", 7, "Diana", 3, {{118, 19, 33, 64, 39, 48}},
+gymTrainer(junior, "beatCeruleanJunior", 7, 3, 4, "Diana", 3, {{118, 19, 33, 64, 39, 48}},
     "Diana: My Goldeen can hear your steps on the boards. Ready?",
     "Diana: Misty trains here long after everyone else has gone home.")
-gymTrainer(swimmer, "beatCeruleanSwimmer", 13, "Luis", 84,
+-- Luis swims beside the walkway. He sees one tile, so he never climbs out.
+gymTrainer(swimmer, "beatCeruleanSwimmer", 13, 2, 1, "Luis", 84,
     {{116, 16, 33, 145, 108}, {90, 16, 75, 33, 110}},
     "Luis: One more lap? No, let's have a battle instead!",
     "Luis: You made it past me. Watch out for Starmie!")
-actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 82, dir = 2,
+actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 135, dir = 2,
     talk = function()
         Q.say(state.beatMisty and "That Cascade Badge looks good on you!"
             or "Misty trains Water types. Grass and Electric moves will give you an edge.")
@@ -57,9 +58,9 @@ actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 82, di
 
 -- Cerulean City starts at (128,64) in matrix 281. The bridge is three tiles wide.
 local rivalStarter = {
-    {4, 17, 66, 10, 52, 43},    -- Charmander vs Bulbasaur
-    {7, 17, 67, 33, 55, 145},   -- Squirtle vs Charmander
-    {1, 17, 65, 33, 73, 22},    -- Bulbasaur vs Squirtle
+    {4,18,66,232,52,45,10}, -- Charmander vs Bulbasaur
+    {7,18,67,33,39,110,55}, -- Squirtle vs Charmander
+    {1,18,65,79,77,22,73}, -- Bulbasaur vs Squirtle
 }
 
 local function challengeRival(actor)
@@ -82,7 +83,8 @@ local function challengeRival(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local won = Trainer.fight(city:npc(pos.object), name, 103, {
-        {17, 18, 51, 16, 28, 98}, {63, 15, 28, 100}, {19, 15, 50, 33, 39, 98},
+        {17,17,51,33,28,16,98}, {63,16,28,100},
+        {19,15,50,33,39,98},
         rivalStarter[state.starterChoice1g],
     })
     restoreMusic()

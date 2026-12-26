@@ -9,8 +9,8 @@
     {"at": [6, 10], "width": 3, "kind": "exit", "to": [434, 0]}
   ],
   "npcs": [
-    {"sprite": 147, "at": [9, 6]},
-    {"sprite": 35, "at": [4, 8]}
+    {"sprite": 25, "at": [9, 6]},
+    {"sprite": 9, "at": [4, 8]}
   ],
   "props": [
     {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},

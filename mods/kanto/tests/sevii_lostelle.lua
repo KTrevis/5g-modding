@@ -95,10 +95,10 @@ package.loaded.trainer={fight=function(a, name, class, roster)
 end}
 require("sevii_lostelle")
 local room, town=maps[835], maps[812]
-maps[821].enter()
+maps[812].enter()
 assert(not state.seviiDetour)
 state.seviiTrip=1
-maps[821].enter()
+maps[812].enter()
 assert(state.seviiDetour and not state.lostelleStage)
 talk("bike-1")
 room.idle()

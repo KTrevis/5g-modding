@@ -28,6 +28,6 @@
   ],
   "npcs": [
     {"at": [7, 4], "sprite": 146, "sheet": "brock-hgss.png"},
-    {"at": [5, 22], "sprite": 48}
+    {"at": [5, 22], "sprite": 11}
   ]
 }

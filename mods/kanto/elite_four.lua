@@ -11,32 +11,36 @@ local members = {
         intro = "Ice sings just before it breaks. Listen closely. Can you hear it under your feet?",
         won = "You found the thin spot! Bruno's training hall is through that door.",
         after = "A frozen lake can look perfectly still. Always watch the current underneath.",
-        party = {{87,54,47,62,58,156}, {91,53,75,131,128,62}, {80,54,12,93,55,133},
-            {124,56,12,142,8,37}, {131,56,11,34,109,59}},
+        party = {{87,52,47,58,57,258,219}, {91,51,75,191,182,258,291},
+            {80,52,12,58,57,133,281}, {124,54,12,8,3,142,213},
+            {131,54,11,109,58,57,34}},
     },
     {
         name = "Bruno", sprite = 205, class = 79,
         intro = "Feel that tremor? My Onix is warming up. Plant your feet and show me your stance!",
         won = "I gave it everything. You held your ground! Agatha is waiting.",
         after = "Rest your hands. A steady grip helps when the lights go out.",
-        party = {{95,53,5,88,21,99}, {107,55,51,7,8,9}, {106,55,7,24,26,136},
-            {95,56,5,157,21,20}, {68,58,62,66,2,90}},
+        party = {{95,51,69,89,317,231,46}, {107,53,51,327,183,317,68},
+            {106,53,7,25,193,280,263}, {95,54,69,38,89,231,328},
+            {68,56,62,238,339,184,317}},
     },
     {
         name = "Agatha", sprite = 114, class = 80,
         intro = "Oak used to count every shadow in this room. He never caught the one behind him. Will you?",
         won = "Ha! You kept an eye on me all along. Go on, give Lance a fright!",
         after = "If you see Oak, tell him I still have the quicker Gengar.",
-        party = {{94,56,26,95,138,109}, {42,56,39,44,109,17}, {93,55,26,101,95,138},
-            {24,58,22,44,137,51}, {94,60,26,95,138,92}},
+        party = {{94,54,26,325,109,92,104}, {42,54,39,109,305,314,44},
+            {93,53,26,95,138,174,212}, {24,56,22,188,103,231,44},
+            {94,58,26,247,188,95,171}},
     },
     {
         name = "Lance", sprite = 207, class = 81,
         intro = "The gate has shut. My dragons can hear your heartbeat from here. Give them a reason to remember it!",
         won = "My dragons bow to you. You've beaten the Elite Four! One Trainer got here first. The Champion is just ahead.",
         after = "Take a breath before you go in. The Champion knows your team well.",
-        party = {{130,58,22,56,82,63}, {148,56,61,86,21,63}, {148,56,61,35,97,63},
-            {142,60,69,44,48,63}, {149,62,39,21,112,63}},
+        party = {{130,56,22,63,82,239,44}, {148,54,61,63,219,82,200},
+            {148,54,61,63,219,86,200}, {142,58,69,63,246,17,184},
+            {149,60,39,63,219,200,17}},
     },
 }
 
@@ -69,7 +73,7 @@ for stage, member in ipairs(members) do
             for i, original in ipairs(member.party) do
                 local mon = {table.unpack(original)}
                 mon[2] = mon[2] + 10
-                mon[7] = mon[7] or 182 -- Protect
+                mon[7] = 182 -- Protect
                 party[i] = mon
             end
         else

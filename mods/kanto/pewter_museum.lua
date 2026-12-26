@@ -82,7 +82,7 @@ actors.place {zone = 444, id = "museum-tutor", sprite = 73, x = 26, z = 5, dir =
 visitor(445, "museum-moon", 11, 5, 9, 0, "A Moon Stone? What's so special about it?")
 visitor(445, "museum-landing", 69, 3, 5, 3, "July 20, 1969! The first moon landing! I bought a color TV to watch it!")
 visitor(445, "museum-space", 73, 10, 5, 1, "We have a space exhibit now.")
-visitor(445, "museum-daughter", 14, 16, 9, 3, "I want a Pikachu! It's so cute! I asked my daddy to catch one for me!")
+visitor(445, "museum-daughter", 9, 16, 9, 3, "I want a Pikachu! It's so cute! I asked my daddy to catch one for me!")
 visitor(445, "museum-father", 64, 17, 9, 2, "Yes, a Pikachu soon, I promise!")
 upstairs:onInteract(6, 8, function() Q.say("Meteorite from Mt. Moon. Could this be a Moon Stone?") end)
 upstairs:onInteract(15, 8, function() Q.say("Space Shuttle Columbia") end)
