@@ -93,6 +93,14 @@ pub struct Warp {
 }
 
 impl Warp {
+    /// Whether this warp leaves a cave for the open air.
+    pub(super) fn daylight(&self, plan: &Plan) -> bool {
+        self.kind == Kind::Exit
+            && plan.room.is_none()
+            && self.at[1] > 0
+            && plan.rows.iter().flatten().any(|cell| cell.terrain() == CaveWall)
+    }
+
     pub(super) fn cave_opening(&self, plan: &Plan) -> bool {
         let [x, z] = self.at;
         matches!(
@@ -394,6 +402,15 @@ mod tests {
     }
 
     #[test]
+fn a_cave_exit_shows_daylight() {
+    let mut plan = Plan::blank();
+    let exit: Warp = serde_json::from_str(r#"{"at": [5, 20], "kind": "exit", "to": [1, 0]}"#).unwrap();
+    assert!(!exit.daylight(&plan));
+    plan.rows[21][5] = super::Cell::Auto(CaveWall);
+    assert!(exit.daylight(&plan));
+}
+
+#[test]
     fn saffron_has_four_silph_exits_and_a_north_facing_camera() {
         let plans = pallet_plans();
         let city = &plans[&473];

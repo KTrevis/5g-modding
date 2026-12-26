@@ -802,6 +802,7 @@ impl Plan {
                     .flatten(),
             )
             .chain(self.cave_palette.map(CavePalette::materials).into_iter().flatten())
+            .chain(self.warps.iter().any(|w| w.daylight(self)).then_some(mesh::DAYLIGHT))
             .chain(
                 self.ice_cave
                     .then_some([btx::ICE, btx::FROST, mesh::BACKDROP])

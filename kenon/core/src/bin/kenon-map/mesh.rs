@@ -14,6 +14,8 @@ pub const BOOKS: [&str; 2] = ["km213_024", "km213_025"];
 // Clearance for the top of the player sprite on the northernmost tile.
 pub const WALL_INSET: f32 = 0.625;
 pub const BACKDROP: &str = "km090_068";
+/// Black's daylight falling into a cave, clear at the top and white at the bottom.
+pub const DAYLIGHT: &str = "km219_047";
 pub const DECK_PLANKS: &str = "km223_048";
 pub const CABIN_WALL: &str = "km217_043";
 pub const CABIN_ROOF: &str = "km006_072";
@@ -3974,6 +3976,25 @@ pub fn block(
                 }
                 mesh.0.entry(material).or_default().extend(faces);
             }
+        }
+    }
+    // A cave mouth shows as daylight on the floor, brightest where it is left.
+    for w in &plan.warps {
+        let [x, z] = w.at;
+        if z / 32 * (plan.width() / 32) + x / 32 == index && w.daylight(plan) {
+            let level = plan.ground.as_ref().map_or(0., |ground| ground.level(x, z - 1));
+            // The beam spreads as it falls into the cave.
+            let [a, b, width] = [(x % 32) as f32, (z % 32) as f32, w.width as f32];
+            let y = level + 0.04;
+            mesh.0.entry(DAYLIGHT.into()).or_default().push((
+                [
+                    [a - 0.5, y, b + 1.],
+                    [a + width + 0.5, y, b + 1.],
+                    [a + width, y, b - 1.],
+                    [a, y, b - 1.],
+                ],
+                [[0., 16.], [16., 16.], [12., 0.], [4., 0.]],
+            ));
         }
     }
     if plan.ground.is_none() {
