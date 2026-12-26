@@ -13,14 +13,25 @@ Open [mods/kanto](../mods/kanto) in Kenon. In **Overworld map**, select **Kanto*
 
 ## Steps and texture scale
 
-- Place a rectangle of `stairs` on a standalone outdoor or cave map. Each row has four stone steps and climbs half a tile northward. The plan sets the height of both the model and the walking surface. Use `relief.flights` to override the total rise by naming a cell in a flight. See [One Island](plans/sevii-island-1.json).
-- If another route connects the two landings, use `relief.slopes` to match their heights. Each slope names a rectangle `[x, z, width, depth]`, the uphill direction and the total rise. Walkable cells can climb half a tile or a full tile per row or column. The compiler rejects inconsistent loops and raised Surf landings.
+- Place a rectangle of `stairs` on an outdoor map or in a cave without plateaus. Each row has four stone steps and climbs half a tile northward. The plan sets the height of both the model and the walking surface. Use `relief.flights` to override the total rise by naming a cell in a flight. See [One Island](plans/sevii-island-1.json).
+- Zones that connect share one solved ground, so a climb on Route 3 carries on to Route 4. Coordinates stay local to each plan. Water, trees, buildings, NPCs and cliffs follow the ground beside them. Ledges join two sides at the same level, as in the original games.
+- Use `relief.slopes` where plain ground climbs, for a pass between two rocks or for the path that goes around a flight. Each slope names a rectangle `[x, z, width, depth]`, the uphill direction and the total rise. Walkable cells can climb half a tile or a full tile per row or column. The compiler rejects inconsistent loops and Surf landings more than one tile above the water.
+- Ground that no walk joins to the rest starts at height 0. Name one of its level cells in `relief.levels` to raise it. An islet takes the height of its water.
+- Every `exit` warp of a cave gets a beam of daylight on the floor. Leave its tile painted like the floor around it, without a mat.
+- Draw a `fence` as a single line. Use `blocked` behind it where the space is closed.
+- Raise a wood or other scenery nobody walks on with `relief.banks`. Give its `bounds`, its `rise` in half tiles and the `fade` sides where it comes back down to the ground. A negative rise sinks it. See the wood behind the gate on [Route 8](plans/route-8.json).
+- A line of `cliff` one tile thick between two levels becomes a terrace edge by itself, with the ground running to its rim. A band two or three tiles deep goes down in steps. Terrace edges block the walk both ways, so nobody can jump off. An edge runs on under the rock it meets and closes to a point where the ground beside it slopes, so end it against one or the other. Use `ledge` where a jump is wanted. Lines that only touch by a corner leave a gap, so join them through a full side. A thin `cliff` with the same level on both sides stays a rock wall, so give one side its own height or place boulders instead.
+- Keep a landing until the ground really descends. Slope the grass at the foot of the climb, where it meets the path, never on the landing. Run `python3 maps/relief.py` to list flights that lead back down within eight steps. Add `--draw DIRECTORY` with Pillow for one height map per zone. Run `./kenon-map heights maps/plans NEW_FILE.json` for the raw heights.
 - Map wood and stone at 16 texels per tile along both axes. Repeat or crop a pattern at a joint. Run `./kenon-map stretch mods/kanto/a/0/0/8` after publication. Add `--all` for the raw measurements. Each record identifies the block, material, local position and two principal texel densities.
 - The regression test compares visible distortion area in tile units against [the existing limits](tests/uv-baseline.json) for each block and material. The limits include intentional atlas crops, murals, carpets and existing terrain irregularities. Inspect changes in Eidos before adjusting any limit. Unknown imported materials appear in the summary. A separate Rust test checks all bridge boards and stone steps without allowances.
 
 ## From Saffron City and Lavender Town to Fuchsia City
 
 **Old saves** — Before the update, backup in a building if you are in Cerulean City, Lavender Town, on Route 4 East or on Routes 5, 8, 9, 10, 24 or 25. In matrix 281, these areas move from 64 tiles to the east. The local coordinates remain the same. For a test start, take the value `debug_warp` in [zones.json](zones.json).
+
+Route 6 also moved 5 tiles west so that Vermilion's passage runs straight, as in FireRed. Save outside Route 6 before this update.
+
+**Road against a fence** — A fence stands in the middle of its tile. Write `{"terrain": "fence", "verge": "hg_ve_ns", "outer": "hg_ve_sand"}` to give the half facing the road the road's ground, so the road ends at the foot of the fence without passing under it. `verge` is the road texture, or `michi01b` for a dirt path. Without `outer`, the other half is grass.
 
 - From Saffron City, pass south via Route 6, Vermilion and [Route 11](docs/route-11.md). At Route 12, follow the pontoons south, then Route 13, 14 and 15 to Fuchsia City.
 - From Lavender Town, cross the north post of Route 12 to reach the pontoons.
@@ -345,7 +356,7 @@ Field line extract and object example placed using two different batches.
 | `tall_grass` | High grasses | Free |
 | `ledge` | Edge on the grass | Jump south |
 | `west_ledge` / `east_ledge` | Vertical edge, angle rounded to connection with a horizontal edge to the south | Jump west or east |
-| `cliff_entrance` | Opening on the south face of the first rocky floor | Blocked without passage |
+| `cliff_entrance` | Opening on the south face of the first rocky floor. Keep `cliff` on its left and right, or it stands out from the wall | Blocked without passage |
 | `path_ledge` | Border on a path | Jump south |
 | `league_wall` | Covered wall of the checkpoint | Blocked |
 | `league_arch` | West pillar of an arch. Leave three tiles free or water before the east wall | Blocked pillar |

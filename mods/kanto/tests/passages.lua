@@ -255,15 +255,15 @@ end
 enter(702)
 talk("route6-guide")
 enter(515)
-step(137,233)
+step(132,233)
 assert(starts == 0)
 result = 1
-step(150,239)
+step(145,239)
 assert(whiteouts == 1 and not state.beatRoute6Trainer6)
 result = 0
-step(148,239)
+step(143,239)
 assert(starts == 1)
-for _, tile in ipairs({{150,239},{138,227},{142,245},{143,246}}) do step(table.unpack(tile)) end
+for _, tile in ipairs({{145,239},{133,227},{137,245},{138,246}}) do step(table.unpack(tile)) end
 assert(starts == 5)
 talk("beatRoute6Trainer1")
 talk("beatRoute6Trainer2")

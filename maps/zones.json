@@ -376,7 +376,7 @@
     "chunks": [
       684
     ],
-    "debug_warp": "452 2312 0 488 1",
+    "debug_warp": "452 2312 76 488 1",
     "matrix": 255,
     "name": "Route 4 - West",
     "origin_x": 128,
@@ -407,7 +407,7 @@
       685,
       686
     ],
-    "debug_warp": "454 1096 0 1272 1",
+    "debug_warp": "454 1096 16 1272 1",
     "matrix": 281,
     "name": "Route 4 - East",
     "origin_x": 64,
@@ -1265,7 +1265,7 @@
       772,
       773
     ],
-    "debug_warp": "509 4456 0 1528 1",
+    "debug_warp": "509 4456 32 1528 1",
     "matrix": 281,
     "name": "Route 10",
     "origin_x": 256,
@@ -1366,13 +1366,13 @@
       788,
       789
     ],
-    "debug_warp": "515 2328 0 3528 1",
+    "debug_warp": "515 2248 0 3528 1",
     "matrix": 281,
     "name": "Route 6",
     "origin_x": 128,
     "origin_z": 192,
     "spawn": [
-      17,
+      12,
       28
     ],
     "zone": 515
@@ -3547,7 +3547,7 @@
     "chunks": [
       1502
     ],
-    "debug_warp": "753 120 0 168 1",
+    "debug_warp": "753 120 16 168 1",
     "matrix": 580,
     "name": "Victory Road - 3F",
     "origin_x": 0,
@@ -3562,7 +3562,7 @@
     "chunks": [
       1530
     ],
-    "debug_warp": "754 328 0 456 1",
+    "debug_warp": "754 328 16 456 1",
     "matrix": 577,
     "name": "Indigo Plateau",
     "origin_x": 0,
@@ -4075,7 +4075,7 @@
       1679,
       1680
     ],
-    "debug_warp": "815 1224 0 2456 1",
+    "debug_warp": "815 1224 16 2456 1",
     "matrix": 642,
     "name": "Six Island",
     "origin_x": 0,

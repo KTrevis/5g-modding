@@ -7,6 +7,7 @@ local inspector
 if ... ~= "scenario_kit.scene" and Mod.HasLibrary and Mod.HasLibrary("campaign-debugger") then
     inspector = require("mods.campaign-debugger.inspector")(S)
     S.inspector = inspector
+    S.explore = require("mods.campaign-debugger.exploration")(S)
 end
 local reason, pending = "load", true
 local listeners, displays = {}, {}
