@@ -454,14 +454,47 @@ static void attached_battle(void)
     CHECK(!bw_battle.owner && !bw_scripted_turn());
 }
 
+extern int bw_egg_shiny_roll(struct PokemonParam **, u32, u32, u32);
+
+static void egg_rolls(void)
+{
+    struct PokemonParam a = {.species = 25, .ot = 42, .item = 123};
+    struct PokemonParam b = {.species = 132, .ot = 0x8000002a};
+    struct PokemonParam *parents[] = {&a, &b};
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
+#ifdef TEST_MASUDA
+    CHECK(!bw_add_mod_root(TEST_MASUDA) && bw_mod_loader_load_all() == 1);
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 5);
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
+    CHECK(bw_egg_shiny_roll(parents, b.ot, 3, 3) == 0);
+    parents[0] = &b;
+    parents[1] = &a;
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 5);
+    b.species = 26;
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
+    CHECK(!bw_lua_error(0));
+    bw_mod_loader_stop_all();
+    bw_clear_mods();
+    b.species = 132;
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
+#endif
+}
+
 int main(void)
 {
+    egg_rolls();
     FILE *f = fopen("eidos_mod.json", "w");
     CHECK(f && fputs("{\"id\":\"wild\",\"name\":\"Wild\",\"state\":\"wild-save\",\"lua\":\"main.lua\"}", f) >= 0 && !fclose(f));
     f = fopen("strings.txt", "w");
     CHECK(f && fputs("safari.stock = Tickets\n", f) >= 0 && !fclose(f));
     f = fopen("main.lua", "w");
     CHECK(f && fputs("local Q = require('scenario_kit.quest'); Q.register(); Mod.Session.returned=0\n"
+                     "Mod.On('egg.shiny.roll', function(e) "
+                     "assert(e.playerId==42 and #e.parents==2 and e.extraRolls==5); "
+                     "assert(e.parents[1].item==123 and e.parents[1].language==3); "
+                     "assert(e.parents[2].otId==0x8000002a and e.parents[2].language==2); "
+                     "e.extraRolls=7 end)\n"
                      "Mod.ExportTable('rod_weights',{[0x029901ac]=100})\n"
                      "Mod.OnFishingSlot(function(e) assert(e.rod==665 and e.zone==428 and e.weights==100);"
                      "if e.roll==17 then e.slot=3 end end)\n"
@@ -482,6 +515,8 @@ int main(void)
                      "assert(Mod.Field.attachBattle({commands={{},{},{},{}},status={},turn=function() end})==1) "
                      "end end)", f) >= 0 && !fclose(f));
     CHECK(!bw_add_mod_root(".") && !bw_add_mod_root("scenario_kit") && bw_mod_loader_load_all() == 2);
+    struct PokemonParam a = {.item = 123}, b = {.ot = 0x8000002a};
+    CHECK(bw_egg_shiny_roll((struct PokemonParam *[]){&a, &b}, 42, 3, 2) == 7);
     CHECK(bw_fishing_pick_slot(665, 428, 17) == 3); /* Lua override */
     CHECK(bw_fishing_pick_slot(665, 428, 18) == -1); /* preserve native odds */
     CHECK(bw_fishing_pick_slot(665, 429, 17) == -1); /* no table row */
