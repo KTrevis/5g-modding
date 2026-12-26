@@ -546,6 +546,7 @@ pub fn retarget_map_material(
     width: u16,
     height: u16,
     tiled: bool,
+    bright: bool,
 ) -> Option<()> {
     let mdl = rd32(data, 16)? as usize;
     let model = mdl + dict(data, mdl + 8)?.offset(0)?;
@@ -575,6 +576,11 @@ pub fn retarget_map_material(
         let dst = data.get_mut(offset..offset + 16)?;
         dst.fill(0);
         dst[..value.len()].copy_from_slice(value.as_bytes());
+    }
+    if bright {
+        // Two slots of the template are dimmed for their own texture. Give the
+        // new one the shade it has in the next block.
+        data.get_mut(record + 4..record + 8)?.copy_from_slice(&0x7fff_e739u32.to_le_bytes());
     }
     if tiled {
         // GX TEXIMAGE_PARAM bits 16..19: repeat S/T, no mirrored tiles.

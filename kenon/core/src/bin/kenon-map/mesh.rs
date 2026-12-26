@@ -4124,6 +4124,8 @@ pub fn block(
             id == CAVE_FLOOR || id == btx::FROST || btx::town_sheet(&id).is_some()
                 || plan.cave_palette.is_some_and(|p| id == p.materials()[0])
                 || (!plan.scenery.is_empty() && matches!(id.as_str(), CLIFF_TOP | CLIFF_FACE)),
+            // Loose ground runs on across blocks, so its shade must match.
+            spreads(&id, open_air(rows)),
         )
         .ok_or_else(|| format!("Cannot bind {id} to material {old}"))?;
     }
