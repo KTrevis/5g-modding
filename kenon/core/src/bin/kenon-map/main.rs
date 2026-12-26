@@ -415,6 +415,9 @@ struct Building {
     passable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     static_pose: bool,
+    // Opt in because some rooms use the unrotated stair as scenery.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    mirrored_stair: bool,
 }
 
 impl Building {
@@ -429,7 +432,8 @@ impl Building {
     }
 
     fn side_stair(&self) -> bool {
-        matches!(self.model, 32771 | 32772) && self.rotation.rem_euclid(360.) == 180.
+        self.mirrored_stair
+            || matches!(self.model, 32771 | 32772) && self.rotation.rem_euclid(360.) == 180.
     }
 }
 
@@ -639,7 +643,9 @@ impl Plan {
     fn prop_position(&self, p: &Building) -> [f32; 3] {
         let [x, z, _, _] = p.bounds;
         let y = p.elevation + self.level(x, z);
-        let original = [p.at[0], y, p.draw_z()];
+        // The descending rail stops a quarter tile short of the east wall.
+        let draw_x = if p.mirrored_stair && p.model == 32772 { p.at[0] + 0.25 } else { p.at[0] };
+        let original = [draw_x, y, p.draw_z()];
         let Some(room) = &self.room else { return original };
         // The Rocket basements have a second rear edge after a void.
         if p.model == 53311 && p.rotation == 0. {
@@ -1608,17 +1614,22 @@ impl Plan {
             let [x, z, w, d] = p.bounds;
             // Side stairs occupy two tiles along the flight, one across.
             // Keep the passage and the mesh on that same row.
+            if p.mirrored_stair && (!matches!(p.model, 32771 | 32772) || p.rotation.rem_euclid(360.) != 0.) {
+                return Err(format!("Invalid mirrored staircase at ({x}, {z})").into());
+            }
             if p.side_stair() {
-                let up = p.model == 32771;
+                let east = (p.model == 32771) != p.mirrored_stair;
                 if [w, d] != [2, 1]
                     || p.at[1] != z as f32 + 0.5
                     || !self.warps.iter().any(|warp| {
                         use events::Kind::*;
-                        warp.at == [x + usize::from(!up), z]
-                            && matches!(
-                                (up, warp.kind),
-                                (true, Up | PadRight) | (false, Down | PadLeft)
-                            )
+                        warp.at == [x + usize::from(!east), z]
+                            && match (p.model, p.mirrored_stair) {
+                                (32771, true) => warp.kind == PadLeft,
+                                (32772, true) => warp.kind == DownEast,
+                                (32771, false) => matches!(warp.kind, Up | PadRight),
+                                _ => matches!(warp.kind, Down | PadLeft),
+                            }
                     })
                 {
                     return Err(format!("Misaligned side stairs at ({x}, {z})").into());
@@ -1762,6 +1773,7 @@ impl Plan {
                         w.kind,
                         events::Kind::Up
                             | events::Kind::Down
+                            | events::Kind::DownEast
                             | events::Kind::StairsNorth
                             | events::Kind::StairsSouth
                     ))
@@ -4118,6 +4130,7 @@ mod tests {
             elevation: 0.,
             passable: false,
             static_pose: false,
+            mirrored_stair: false,
         });
         assert!(plan.validate().unwrap()[8 * 32 + 7]);
         assert!(!plan.can_surf(7, 8) && plan.can_surf(8, 8));

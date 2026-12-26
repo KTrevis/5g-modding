@@ -5,12 +5,12 @@
   "chunks": [987],
   "name": "Rocket Hideout – B3F",
   "warps": [
-    {"at": [21, 4], "kind": "pad_right", "to": [587, 3]},
-    {"at": [16, 21], "kind": "pad_left", "to": [589, 0]}
+    {"at": [21, 4], "kind": "up", "to": [587, 3]},
+    {"at": [17, 21], "kind": "down_east", "to": [589, 0]}
   ],
   "props": [
     {"model": 32771, "at": [22, 4.5], "bounds": [21, 4, 2, 1], "rotation": 180},
-    {"model": 32772, "at": [16.0, 21.5], "bounds": [15, 21, 2, 1], "rotation": 180},
+    {"model": 32772, "at": [18.0, 21.5], "bounds": [17, 21, 2, 1], "mirrored_stair": true},
     {"model": 32936, "at": [4.0, 5.0], "bounds": [3, 4, 2, 2]},
     {"model": 53385, "at": [6.5, 4.5], "bounds": [6, 4, 1, 1]},
     {"model": 53385, "at": [7.5, 4.5], "bounds": [7, 4, 1, 1]},
