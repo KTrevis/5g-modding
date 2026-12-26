@@ -4,7 +4,13 @@
 #include <string.h>
 #include "../stubs/ov/patch_ov021_field_camera.c"
 
-static int settings[4], applied_pitch;
+const short FX_SinCosTable_[8192] = {
+    [1] = 4096, [2048] = 4096, [4097] = -4096, [6144] = -4096,
+};
+static unsigned keys;
+unsigned KEY_GetCont(void) { return keys; }
+
+static int settings[4], applied_pitch, applied_yaw, applied_distance;
 int bw_mod_table_overlay(const char *name, int key, int fallback)
 {
     return !strcmp(name, "field_camera") && key > 0 && key < 4 && settings[key]
@@ -32,6 +38,8 @@ static StairConnect connection;
 void *FIELDMAP_GetGameSystem(void *map) { return map; }
 void *GAMESYSTEM_GetGameData(void *system) { return system; }
 void *GAME_DATA_GetEventData(void *data) { return data; }
+static unsigned facing = 3;
+unsigned FLDMMDL_GetDirDisp(void *actor) { (void)actor; return facing; }
 void FLDMMDL_GetPos(void *actor, int *out) { (void)actor; memcpy(out, position, sizeof(position)); }
 const StairConnect *EVENTDATA_SYSTEM_GetConnectData(void *events, unsigned i)
 {
@@ -51,7 +59,12 @@ void FIELD_CAMERA_PullTargetFromTrace(struct FieldCamera *c)
 }
 void eidos_lua_camera_target(struct FieldCamera *c, int *target) { (void)c; (void)target; }
 void FIELD_CAMERA_SolveTargetMode(struct FieldCamera *c) { (void)c; }
-void FIELD_CAMERA_ApplyToG3d(struct FieldCamera *c) { applied_pitch = ((OrbitCamera *)c)->pitch; }
+void FIELD_CAMERA_ApplyToG3d(struct FieldCamera *c) {
+    OrbitCamera *view = (OrbitCamera *)c;
+    applied_pitch = view->pitch;
+    applied_yaw = view->yaw;
+    applied_distance = view->distance;
+}
 unsigned short FX_Atan2Idx(int x, int z) { (void)x; (void)z; return 0; }
 
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "line %d: %s\n", __LINE__, #expr); return 1; } } while (0)
@@ -74,7 +87,7 @@ static int lap(int lane, int sign)
     trace[2] = z;
     camera.areaCount = camera.areasEnabled = 1;
     CHECK(eidos_orbit_keys(&camera, key) == key);
-    CHECK(eidos_orbit_facing(&player) == 0);
+    CHECK(eidos_orbit_facing(&player) == -1);
     camera.areas[0].kind = 0x5442524f;
     do {
         unsigned dir = eidos_orbit_keys(&camera, key);
@@ -87,8 +100,8 @@ static int lap(int lane, int sign)
             z = trace[2];
             eidos_orbit_draw(&player, &x, &z);
             CHECK(x == camera.target[0] && z == camera.target[2]);
-            CHECK(eidos_orbit_facing(&player) * sign > 0);
-            CHECK(eidos_orbit_facing(&spectator) == 0);
+            CHECK(eidos_orbit_facing(&player) == (sign > 0 ? 3 : 2));
+            CHECK(eidos_orbit_facing(&spectator) == -1);
             /* Strictly monotone angular progress and <0.01% radial error. */
             CHECK(sign * ((long long)x * last_z - (long long)z * last_x) > 0);
             CHECK(squared(x, z) > radius2 - radius2 / 10000);
@@ -98,7 +111,7 @@ static int lap(int lane, int sign)
     } while (trace[0] != x0 || trace[2] != z0);
     for (int i = 0; i < 8; ++i)
         FIELD_CAMERA_UpdateTargetMode(c, 0);
-    CHECK(eidos_orbit_facing(&player) == 0);
+    CHECK(eidos_orbit_facing(&player) == -1);
     CHECK(camera.target[0] == x0 && camera.target[2] == z0);
     return 0;
 }
@@ -135,6 +148,125 @@ static int sliding_panel(int direction)
     block[27] = 0;
     eidos_slide_doors((unsigned char *)block, sizeof(block), 32 * 65536, 48 * 65536);
     CHECK(quad[2 + axis] == 2000);
+    return 0;
+}
+
+static int flight_visibility(void)
+{
+    enum { steps = 72, directory = 5 + steps * (7*14 + 3) };
+    unsigned block[directory + 8] = {0x34257, 20, sizeof block};
+    unsigned *tread[steps], *cursor = block + 5;
+    for (int i = 0; i < steps; i++) {
+        tread[i] = cursor;
+        *cursor++ = 0x00402941;
+        *cursor++ = 0x001f8081;
+        *cursor++ = 1;
+        for (int j = 0; j < (i%2 ? 12 : 16); j++, cursor += 7) {
+            cursor[0] = 0x23222322;
+            cursor[2] = cursor[5] = 0x0800d604;
+            cursor[3] = cursor[6] = 0x0800fc08;
+        }
+    }
+    const unsigned record[] = {20, steps, 1, 104*4096, 216*4096, 1, 1, 0x324c4548};
+    memcpy(block + directory, record, sizeof record);
+    eidos_slide_doors((unsigned char *)block, sizeof block, 88*4096, 216*4096);
+    CHECK(tread[0][5] == 0x0800d604 && tread[1][5] == 0x9000d604);
+    eidos_slide_doors((unsigned char *)block, sizeof block, 96*4096, 216*4096);
+    CHECK(tread[1][5] == 0x0800d604 && tread[62][1] == 0x00108081);
+    CHECK(tread[68][5] == 0x9000d604);
+    eidos_slide_doors((unsigned char *)block, sizeof block, 104*4096, 216*4096);
+    CHECK(tread[71][5] == 0x0800d604 && tread[62][1] == 0x001f8081);
+    eidos_slide_doors((unsigned char *)block, sizeof block, 200*4096, 215*4096);
+    CHECK(tread[24][1] == 0x001f8081 && tread[30][1] == 0x00108081);
+    CHECK(tread[36][5] == 0x9000d604);
+    block[directory + 1] = steps + 2;
+    eidos_slide_doors((unsigned char *)block, sizeof block, 104*4096, 216*4096);
+    CHECK(tread[36][5] == 0x9000d604);
+    return 0;
+}
+
+static int spiral(void)
+{
+    memset(&camera, 0, sizeof camera);
+    camera.areaCount = camera.areasEnabled = 1;
+    camera.areas[0].kind = 0x4c525053;
+    camera.areas[0].x = 104 * 4096;
+    camera.areas[0].reserved[0] = 360 * 4096;
+    camera.areas[0].z = camera.areas[0].reserved[1] = 216 * 4096;
+    camera.trace = trace;
+    camera.pitch = 9688;
+    camera.distance = 237 * 4096;
+    connection = (StairConnect){ .type = 2, .width = 1, .dir = 3,
+        .tag = 0x53, .x = 104, .z = 216 };
+    for (int i = 0; i <= 256; ++i) {
+        int frame = i <= 128 ? i : 256 - i;
+        int x = position[0] = 88*4096 + frame*512;
+        int y = position[1] = 0;
+        int z = position[2] = 216*4096;
+        if (!frame) {
+            keys = 2;
+            CHECK(eidos_stair_walk(&player, 3) == 128);
+            keys = 0;
+            CHECK(eidos_stair_walk(&player, 3) == 256);
+        }
+        memcpy(trace, position, sizeof trace);
+        eidos_stair_draw(&player, &x, &y, &z);
+        FIELD_CAMERA_UpdateTargetMode((struct FieldCamera *)&camera, 0);
+        CHECK(x == camera.target[0] && y == camera.target[1] && z == camera.target[2]);
+        CHECK(!camera.yaw && camera.pitch == 9688 && camera.distance == 237 * 4096);
+        CHECK(y == 10 * frame * 512);
+        if (frame == 1) CHECK((short)applied_yaw < 0 && (short)applied_yaw > -128);
+        if (frame > 0) {
+            facing = 3;
+            CHECK(eidos_orbit_facing(&player) == (frame < 43 ? 0 : 2));
+            facing = 2;
+            CHECK(eidos_orbit_facing(&player) == (frame < 43 ? 1 : 3));
+            facing = 3;
+        }
+        if (frame == 128) {
+            CHECK(applied_yaw == 49152);
+            CHECK(applied_pitch == 7068 && applied_distance == 236 * 4096);
+            CHECK(x == 7*TILE && z == 216*4096);
+            CHECK(eidos_orbit_facing(&player) == 2);
+            CHECK(eidos_orbit_facing(&spectator) == -1);
+        }
+        if (!frame) CHECK(!applied_yaw && x == position[0] && z == position[2]);
+    }
+    // Check both side approaches and the south landing independently
+    // of the camera's wrapped 16-bit yaw.
+    for (int side = -1; side <= 1; ++side) {
+        camera.areas[0].x = (side < 0 ? 104 : side ? 360 : 200) * 4096;
+        trace[2] = camera.areas[0].z = (side ? 216 : 296) * 4096;
+        int previous = 0;
+        for (int frame = 1; frame <= 128; frame++) {
+            trace[0] = camera.areas[0].x - TILE + frame * 512;
+            Flight f = flight_at(&camera, trace);
+            int angle = room_yaw(f) * f.side;
+            CHECK(angle > previous && angle - previous < 900);
+            previous = angle;
+            if (frame == 1 || frame == 128) {
+                int back = side && frame == 1;
+                facing = 3;
+                CHECK(eidos_orbit_facing(&player) == (back ? 0 : side < 0 ? 2 : 3));
+                facing = 2;
+                CHECK(eidos_orbit_facing(&player) == (back ? 1 : side < 0 ? 3 : 2));
+            }
+        }
+    }
+    facing = 3;
+    camera.areas[0].kind = STWL;
+    for (int i = 0; i <= 22; ++i) {
+        int x = position[0] = (88+i*16)*4096;
+        int y = position[1] = 0;
+        int z = position[2] = 264*4096;
+        memcpy(trace, position, sizeof trace);
+        eidos_stair_draw(&player, &x, &y, &z);
+        FIELD_CAMERA_UpdateTargetMode((struct FieldCamera *)&camera, 0);
+        CHECK(x == camera.target[0] && y == camera.target[1] && z == camera.target[2]);
+        CHECK(y == 9 * (i*TILE/22));
+        if (!i) CHECK(x == 16*TILE && z == 22*TILE);
+        if (i == 22) CHECK(x == 10*TILE && z == 16*TILE);
+    }
     return 0;
 }
 
@@ -208,15 +340,16 @@ static int camera_profile(void)
         settings[1] = i * 121;
         CHECK(eidos_orbit_keys(&camera, 0x10) == 0x10);
         FIELD_CAMERA_UpdateTargetMode(c, 0);
-        CHECK(!camera.yaw && !eidos_orbit_facing(&player));
+        CHECK(!camera.yaw && eidos_orbit_facing(&player) == -1);
     }
     settings[1] = 3;
     eidos_orbit_keys(&camera, 0x10);
     for (int i = 3; i > 0; --i) {
-        CHECK(eidos_orbit_facing(&player) == i);
+        CHECK(camera.areas[0].reserved[1] == i);
+        CHECK(eidos_orbit_facing(&player) == 3);
         FIELD_CAMERA_UpdateTargetMode(c, 0);
     }
-    CHECK(!eidos_orbit_facing(&player));
+    CHECK(eidos_orbit_facing(&player) == -1);
     memset(settings, 0, sizeof settings);
     return 0;
 }
@@ -230,7 +363,7 @@ int main(void)
     custom_door = 5000;
     CHECK(door_travel(384) == 0);
     custom_door = 0;
-    if (camera_profile() || stairs())
+    if (camera_profile() || stairs() || spiral() || flight_visibility())
         return 1;
     custom_door = -2;
     for (int axis = 1; axis <= 2; ++axis)

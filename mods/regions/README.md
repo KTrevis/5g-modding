@@ -9,6 +9,10 @@ Declare `regions` as a dependency. For the registry and Fly, also declare `scena
 
 [Kanto](../kanto/region.lua) supplies the map data, badge names, permission rules, and save field names. [Adventure](../adventure/README.md) registers the campaign’s recovery destinations. The engine renders the map, Pokédex and Trainer Card. It also owns native Fly transitions and badge banks. Loading this library alone does not add a region.
 
+## Seasons
+
+Set `seasons = false` in a region definition to turn the season cycle off in its zones, as [Kanto](../kanto/region.lua) does. They always play the spring season (maps, light, music, weather and encounters), and no season card appears on Continue or on a map change. Leave the field out to follow the clock. On the way back to a seasonal region, the game shows its usual season change. The zones are registered as the mod loads (`Mod.Game.DisableSeasons`), so call `prepareRegion` during setup.
+
 ## Campaign files
 
 - Supply a [catalog](../kanto/kanto.dex) for each custom Pokédex. Its first two lines give the label and title. Subsequent lines list species IDs in display order. The `unova` key retains cartridge numbering.

@@ -1406,6 +1406,16 @@
       "aliases": []
     },
     {
+      "address": "0x0218403C",
+      "name": "EVENT_MAPCHANGE_CheckSeasonChange",
+      "region": "ov020",
+      "events": [],
+      "prototype": null,
+      "signature": null,
+      "aletheia_name": "EVENT_MAPCHANGE_CheckSeasonChange",
+      "aliases": []
+    },
+    {
       "address": "0x021841C0",
       "name": "EVENT_MAPCHANGE_ChangeFieldEvent",
       "region": "ov020",
@@ -1435,6 +1445,16 @@
       "prototype": "int EVENT_MAPCHANGE_RunSituationWarpArrivalEvent(void *, void *, void *)",
       "signature": "int (void *, void *, void *)",
       "aletheia_name": "EVENT_MAPCHANGE_RunSituationWarpArrivalEvent",
+      "aliases": []
+    },
+    {
+      "address": "0x02185A68",
+      "name": "EVENT_MAPCHANGE_UpdateFieldStateForZone",
+      "region": "ov020",
+      "events": [],
+      "prototype": null,
+      "signature": null,
+      "aletheia_name": "EVENT_MAPCHANGE_UpdateFieldStateForZone",
       "aliases": []
     },
     {

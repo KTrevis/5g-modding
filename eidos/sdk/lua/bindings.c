@@ -139,7 +139,7 @@ static int access_call(lua_State *L)
     char *bytes = NULL;
     if (!b->live && id != LUA_MON_REF && id != LUA_MON_GET &&
         id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX &&
-        id != LUA_FIX_SEASON) /* before the save, hence its season, is read */
+        id != LUA_SEASONLESS) /* static data, registered as the mod loads */
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
     case LUA_PLAY_CRY:
@@ -164,9 +164,9 @@ static int access_call(lua_State *L)
     case LUA_MAP_MARKERS:
     case LUA_MAP_REGIONS:
     case LUA_DEX_REGIONS:
+    case LUA_SEASONLESS:
     case LUA_CUSTOM_FLY:
     case LUA_TAKE_FLY:
-    case LUA_FIX_SEASON:
         return bw_bind_regions(L, b, id);
     case LUA_ATTACH_BATTLE:
     case LUA_BATTLE_TURN:
@@ -386,13 +386,13 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"SetWaterCurrent", LUA_WATER_CURRENT, -1},
         {"SetRadialLight", LUA_RADIAL_LIGHT, -1},
         {"CustomFly", LUA_CUSTOM_FLY, -1}, {"TakeFly", LUA_TAKE_FLY, -1},
-        {"FixSeason", LUA_FIX_SEASON, -1},
         {"StartFieldMoveCutIn", LUA_FIELD_MOVE_CUTIN, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"RegionState", LUA_REGION_STATE, -1},
         {"MapMarkers", LUA_MAP_MARKERS, -1},
         {"SetMapRegions", LUA_MAP_REGIONS, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
+        {"DisableSeasons", LUA_SEASONLESS, -1},
         {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
         {"PixelScreen", LUA_PIXEL_SCREEN, -1},
         {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},
