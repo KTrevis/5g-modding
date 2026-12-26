@@ -139,3 +139,56 @@ def bundle(channel, out, public, release):
             for path, name in theme(channel.parent):
                 z.write(path, name)
         target.replace(out / "onboarding.zip")
+
+
+def mac_app(host):
+    """Make a relocatable app, including the SDL library selected by CMake."""
+    import plistlib
+    import shutil
+    import tempfile
+
+    version = re.search(r"project\(eidos VERSION ([0-9.]+)", (EIDOS / "CMakeLists.txt").read_text())[1]
+    app = host.parent / "Eidos.app"
+    with tempfile.TemporaryDirectory(dir=host.parent) as tmp:
+        stage = Path(tmp) / app.name
+        contents = stage / "Contents"
+        resources = contents / "Resources"
+        binary = contents / "MacOS/eidos"
+        binary.parent.mkdir(parents=True)
+        resources.mkdir()
+        shutil.copy2(host / "eidos", binary)
+        shutil.copy2(EIDOS / "launcher/src-tauri/icons/icon.icns", resources)
+        shutil.copy2(EIDOS / "LICENSE", resources / "Eidos.txt")
+        shutil.copy2(host / "_deps/yoga-src/LICENSE", resources / "Yoga.txt")
+        shutil.copy2(host / "_deps/lua54-src/doc/readme.html", resources / "Lua.html")
+        info = dict(CFBundleExecutable="eidos", CFBundleIconFile="icon.icns",
+                    CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="Eidos",
+                    CFBundlePackageType="APPL", CFBundleShortVersionString=version,
+                    CFBundleVersion=version, NSHighResolutionCapable=True)
+        (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+        links = subprocess.check_output(["otool", "-L", binary], text=True)
+        for line in links.splitlines()[1:]:
+            linked = line.strip().split(" (compatibility", 1)[0]
+            if linked.startswith(("/usr/lib/", "/System/Library/")):
+                continue
+            if not Path(linked).name.startswith("libSDL3"):
+                raise ValueError(f"Unexpected macOS runtime dependency - {linked}")
+            sdl = next(line.split("=", 1)[1] for line in (host / "CMakeCache.txt").read_text().splitlines()
+                       if line.startswith("_sdl3:FILEPATH="))
+            library = Path(sdl).resolve()
+            dest = contents / "Frameworks" / Path(linked).name
+            dest.parent.mkdir(exist_ok=True)
+            shutil.copyfile(library, dest)
+            license_path = library.parent.parent / "LICENSE.txt"
+            if license_path.is_file():
+                shutil.copyfile(license_path, resources / "SDL3.txt")
+            new = "@executable_path/../Frameworks/" + dest.name
+            subprocess.run(["install_name_tool", "-id", new, dest], check=True)
+            subprocess.run(["install_name_tool", "-change", linked, new, binary], check=True)
+            subprocess.run(["codesign", "--force", "--sign", "-", dest], check=True)
+        subprocess.run(["codesign", "--force", "--sign", "-", stage], check=True)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", stage], check=True)
+        if app.exists():
+            app.rename(Path(tmp) / "previous.app")
+        stage.rename(app)
+    return app

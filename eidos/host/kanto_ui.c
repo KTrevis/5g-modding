@@ -52,7 +52,7 @@ static int hit(KantoUI *ui, float x, float y)
     SDL_FPoint point = {x, y};
     if (ui->ready) return SDL_PointInRectFloat(&point, boxes + PLAY) ? PLAY : 0;
     if (!ui->black && SDL_PointInRectFloat(&point, boxes + PICK_BLACK)) return PICK_BLACK;
-    return SDL_PointInRectFloat(&point, boxes + PICK_GOLD) ? PICK_GOLD : 0;
+    return !ui->gold && SDL_PointInRectFloat(&point, boxes + PICK_GOLD) ? PICK_GOLD : 0;
 }
 
 static void button(KantoUI *ui, int id, int row)

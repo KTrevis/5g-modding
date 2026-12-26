@@ -94,7 +94,9 @@ partagent une compilation du module WebAssembly. Le dossier de build par
 défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de sous-dossiers distincts.
 
 - Windows x64 produit `~/Downloads/Kanto-Windows-x64.zip` avec `./deploy build --platform windows`.
-- macOS produit `eidos/host/eidos` dans le dossier de build. Prévoir SDL3.
+- macOS produit `eidos/Eidos.app` dans le dossier de build avec SDL3 intégrée.
+  La signature locale permet les tests. Pour distribuer l’application hors de ce Mac,
+  prévoir la signature Developer ID et la notarisation.
 - Android ARM64 produit un APK de débogage dans
   `eidos/android/app/build/outputs/apk/debug/` du dépôt.
 - iOS ARM64 produit `ios/eidos.app` dans le dossier de build. Signer pour installer.
@@ -138,6 +140,18 @@ au client natif. Aucun transfert de dossier depuis un PC ni installation de
 Python sur l’appareil n’est nécessaire. Les ROM et le cache restent locaux.
 Pour modifier les recettes d’import ou les ressources fixes, reconstruire
 les applications. Pour modifier le Lua, choisir **Game**.
+
+### Vérifier le client Mac
+
+Depuis la racine du dépôt, exécuter le test avec les chemins des deux ROM locales.
+
+```sh
+python3 updates/test_onboarding.py /chemin/Eidos.app /chemin/Black.nds /chemin/HeartGold.nds
+```
+
+Le test utilise un profil temporaire et fournit les chemins au lieu d’ouvrir les
+sélecteurs système. Il vérifie la signature de l’application, les deux imports
+et les empreintes des fichiers. Il redémarre ensuite le jeu sans les ROM.
 
 ## Publications suivantes
 

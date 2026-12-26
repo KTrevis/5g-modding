@@ -113,6 +113,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     run([os.path.join(here, "gradlew"), "--no-daemon",
          "assembleRelease" if a.release else "assembleDebug",
+         "-Peidos.kanto=" + ("true" if a.kanto_channel else "false"),
          "-Peidos.sdl=" + sdl, "-Peidos.jniLibs=" + os.path.join(build, "jniLibs")],
         cwd=here, env=genv)
     kind = "release" if a.release else "debug"

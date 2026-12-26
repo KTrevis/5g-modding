@@ -357,6 +357,28 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(package.call_args.args[:2], (self.root / "host", dest))
         self.assertNotIn("base", json.loads((home / "vps.json").read_bytes()))
 
+    def test_native_build_is_self_contained(self):
+        main = runpy.run_path(str(release.ROOT / "deploy"))["main"]
+        home = self.root / "settings"
+        self.write("settings/vps.json", client.encode({"mods": ["masuda-ditto"]}))
+        with (
+            patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
+            patch.object(sys, "argv", ["deploy", "build", "--platform", "macos", "--platform", "ios"]),
+            patch("subprocess.run"),
+            patch("native.clients") as clients,
+            patch("native.bundle") as bundle,
+            patch("native.mac_app") as app,
+            patch("windows.engine", side_effect=self.fail),
+            patch("rich.console.Console.print"),
+        ):
+            main()
+        clients.assert_called_once_with({"macos", "ios"}, home / "channel.json", home / "build")
+        app.assert_called_once_with(home / "build/eidos/host")
+        baseline = bundle.call_args.args[-1]
+        self.assertEqual(baseline["mods"], ["masuda-ditto"])
+        self.assertEqual(baseline["platform"], "all")
+        self.assertEqual(baseline, json.loads((home / "public/manifest.json").read_bytes())["release"])
+
     def test_windows_sources_without_previous_zip(self):
         self.write("eidos.exe", b"built engine")
         self.write("bootstrap.exe", b"built bootstrap")
