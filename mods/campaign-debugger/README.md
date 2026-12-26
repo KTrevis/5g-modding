@@ -6,6 +6,12 @@ It keeps a separate ring of 128 events in each campaign VM. It writes no save da
 The non-development launcher skips directories marked `.dev-only`.
 For a custom mod list, include the library explicitly.
 
+## Walk without battles
+
+`./eidosctl --session "$id" --mod kanto-lab explore on` stops wild Pokémon,
+trainers and scripted fights until `explore off`. See the
+[CLI guide](../../eidos/docs/dev-cli.md#explore-without-battles).
+
 ## Diagnose an interaction
 
 Use the session ID from your own `./eidosctl start`. Read the JSON `result` field.

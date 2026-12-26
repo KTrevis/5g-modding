@@ -10,6 +10,8 @@ local function approach(map, id, actor, sight, dir)
     if map.trackEvent then map.trackEvent("approach", id, ok and "arrived" or why or "interrupted") end
     return ok
 end
+-- Development only: eidosctl explore keeps every trainer from noticing.
+local function exploring() return Q.exploring and Q.exploring() end
 local vectors = {[0] = {0,-1}, {0,1}, {-1,0}, {1,0}}
 
 -- One listener per campaign VM. Only the active duel can change its party.
@@ -38,7 +40,7 @@ local function watch(map, id, x, z, dir, sight, challenge, retired, stationary, 
     if sight == 0 then return end
     local dx, dz = table.unpack(vectors[dir])
     map:onStep(function(e)
-        if Q.active() or Q.data[id] or (retired and retired()) then return end
+        if Q.active() or exploring() or Q.data[id] or (retired and retired()) then return end
         local distance = (e.x - x) * dx + (e.z - z) * dz
         if distance < 1 or distance > sight or x + dx * distance ~= e.x or z + dz * distance ~= e.z then return end
         local actor = Patrol.GetNPC(id)
@@ -147,7 +149,7 @@ local function build(config)
             onTalk(npc, challenge, spec.when)
             if (spec.sight or 0) > 0 then
                 map:onStep(function(e)
-                    if Q.active() or Q.data[id] or retired() then return end
+                    if Q.active() or exploring() or Q.data[id] or retired() then return end
                     if spec.lane and (spec.dir <= 1 and e.x or e.z) ~= spec.lane then return end
                     local seen, why = npc:sightDistance(spec.sight, spec.dir)
                     if not seen then

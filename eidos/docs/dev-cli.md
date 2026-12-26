@@ -90,6 +90,26 @@ each tick. Writes within one tick can coalesce. Read `source` on triggers
 and `why` for the Lua registration site. Use `debug until 900 stall` to catch
 600 ticks on the same non-interactive wait. This warning leaves the scene intact.
 
+## Explore without battles
+
+```sh
+./eidosctl --session "$id" --mod kanto-lab explore on
+./eidosctl --session "$id" --mod kanto-lab explore
+./eidosctl --session "$id" --mod kanto-lab explore off
+```
+
+While exploration is on, the campaign starts no battle:
+
+- wild Pokémon never appear in grass, caves, water or while fishing;
+- trainers do not notice the player, whether they belong to the game or to the campaign;
+- a trainer spoken to, a rival or a legendary plays its dialogue, then the scene
+  carries on without an outcome. No win, loss, reward or money is recorded.
+
+A gate that needs a victory stays closed. Use `quest` or `eval` to open it.
+The mode is off by default, is never saved and turns off after a restart or a
+reload of the mod. It also works on a visible `./play` session. It does not
+stop battles started by a native script of the original game.
+
 ## Results and time
 
 - Commands print one JSON response. Success returns `{"ok":true,"result":...}`.

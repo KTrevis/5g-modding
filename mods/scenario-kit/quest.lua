@@ -7,7 +7,7 @@ local D = vendored and require("scenario_kit.dialogue") or require("mods.scenari
 local I = vendored and require("scenario_kit.interactions") or require("mods.scenario-kit.interactions")
 local combat = vendored and require("scenario_kit.combat") or require("mods.scenario-kit.combat")
 local persistence = vendored and require("scenario_kit.persistence") or require("mods.scenario-kit.persistence")
-local Q = {run=S.run, active=S.active, cancel=S.cancel, onReady=S.onReady,
+local Q = {run=S.run, active=S.active, exploring=function() return S.exploring end, cancel=S.cancel, onReady=S.onReady,
     wildBattle=combat.wildBattle, attachBattle=combat.attachBattle}
 for key, fn in pairs(D) do Q[key] = fn end
 for key, fn in pairs(I) do Q[key] = fn end

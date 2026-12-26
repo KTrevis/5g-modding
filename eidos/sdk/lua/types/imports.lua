@@ -130,6 +130,8 @@
 ---@alias CampaignSample fun(tick:integer, scene?:string)
 ---@alias CampaignChanges fun(args:string[], tick:integer, scene?:string):table
 ---@alias BuildCampaignChanges fun():CampaignSample, CampaignChanges
+---@alias ExploreCommand fun(args:string[]):{exploring:boolean}
+---@alias BuildExploration fun(scheduler:table):ExploreCommand
 
 -- casino-kit
 ---@class CasinoMachine
@@ -365,6 +367,8 @@
 ---@class ScenarioScene
 ---@field run fun(name:string, script:fun(), source?:string):boolean
 ---@field active fun():string?
+---@field exploring? boolean Development only. True while eidosctl explore refuses battles.
+---@field explore? ExploreCommand
 ---@field cancel fun()
 ---@field onEnd fun(callback:fun()) Register non-yielding cleanup for the running scene.
 ---@field onReady fun(callback:fun())
