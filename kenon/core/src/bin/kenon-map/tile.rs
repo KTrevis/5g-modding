@@ -40,6 +40,7 @@ pub enum Terrain {
     Plateau,
     PlateauEdge,
     StairsNorth,
+    Stairs,
     CliffEntrance,
     WestLedge,
     EastLedge,

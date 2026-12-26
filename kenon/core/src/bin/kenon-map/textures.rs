@@ -17,6 +17,10 @@ impl Surface {
             preview,
         }
     }
+
+    pub fn pixels(&self) -> &[u8] {
+        &self.preview.pixels
+    }
 }
 
 pub type Atlas = BTreeMap<String, Surface>;

@@ -36,6 +36,7 @@ pub const PLATEAU_TOP: &str = "km000_010";
 pub const PLATEAU_ROCK: &str = "km000_003";
 pub const PIT_WALL: &str = "km221_024"; // Chargestone Cave, d6_udan1
 pub const CAVE_SWITCH: &str = "km230_014"; // Castelia City, c03_switch2.1
+pub const STEP: &str = "km162_091"; // Black out42_step01
 pub const STAIR_STONE: &str = "km000_018";
 const LEDGE_HEIGHT: f32 = 0.3125;
 const LEDGE_SLOPES: [(&str, f32, f32, f32); 2] =
@@ -47,8 +48,8 @@ const WATER_LEVEL: f32 = -0.375;
 // its neighbours and crashes the game when the zone loads.
 const BLOCK_BYTES: usize = 110_600;
 
-type Point = [f32; 3];
-type Face = ([Point; 4], [[f32; 2]; 4]);
+pub type Point = [f32; 3];
+pub type Face = ([Point; 4], [[f32; 2]; 4]);
 
 struct DoorLeaf {
     face: Face,
@@ -1381,26 +1382,32 @@ impl Mesh {
         while a < right {
             let index = ((a - origin) / half).floor();
             let start = origin + index * half;
-            let b = (start + half).min(right);
-            let (u, du) = if index as usize % 2 == 0 {
-                (11., 21.)
+            // Nails sit at the outer end of each pair of boards. Past the 21
+            // texels of the nailed end, the grain runs back on itself.
+            let (nail, away) = if index as usize % 2 == 0 {
+                (start, 1.)
             } else {
-                (32., -21.)
+                (start + half, -1.)
             };
-            // Crop the grain at a seam or a short final board instead of squeezing it.
-            let uv = [u + du * (a - start) / half, 0., du * (b - a) / half, 16.];
-            for back in [z, z + 0.5] {
-                let front = back + 0.5;
-                self.timber(
-                    [[a, y, front], [b, y, front], [b, y, back], [a, y, back]],
-                    uv,
-                );
+            let fold = nail + away * NAILED_END;
+            let mut b = (start + half).min(right);
+            if fold > a + 0.001 && fold < b - 0.001 {
+                b = fold;
             }
+            let grain = |x: f32| {
+                let t = (x - nail).abs();
+                11. + 16. * if t > NAILED_END { 2. * NAILED_END - t } else { t }
+            };
+            let (from, to) = (grain(a), grain(b));
+            self.timber(
+                [[a, y, z + 1.], [b, y, z + 1.], [b, y, z], [a, y, z]],
+                [from, 0., to - from, 16.],
+            );
             a = b;
         }
     }
 
-    // Rotate the two half-boards of a two-tile deck by 90 degrees.
+    // Rotate the boards of a two-tile deck by 90 degrees.
     // Read the neighbouring row across chunk boundaries to keep nails outside.
     fn bridge_ew(&mut self, rows: &[Row], x: usize, z: usize) {
         let south = z > 0 && rows[z - 1][x].terrain() == BridgeEw;
@@ -1412,25 +1419,22 @@ impl Mesh {
             // The centre board of a wide pier has no nail on either end.
             (16., 16.)
         } else if south {
-            (32., -21.)
+            (27., -16.)
         } else {
-            (11., 21.)
+            (11., 16.)
         };
         let y = 0.03125;
-        let top = z as f32;
-        let bottom = top + 1.;
-        for left in [x as f32, x as f32 + 0.5] {
-            let right = left + 0.5;
-            self.timber(
-                [
-                    [left, y, top],
-                    [left, y, bottom],
-                    [right, y, bottom],
-                    [right, y, top],
-                ],
-                [u, 0., w, 16.],
-            );
-        }
+        let (left, top) = (x as f32, z as f32);
+        let (right, bottom) = (left + 1., top + 1.);
+        self.timber(
+            [
+                [left, y, top],
+                [left, y, bottom],
+                [right, y, bottom],
+                [right, y, top],
+            ],
+            [u, 0., w, 16.],
+        );
     }
 
     fn bridge_rail(&mut self, rows: &[Row], x: usize, z: usize) {
@@ -1447,7 +1451,7 @@ impl Mesh {
         for (a, b, c) in [(l, back, front), (r, front, back)] {
             self.timber(
                 [[a, y - 0.1875, b], [a, y - 0.1875, c], [a, y, c], [a, y, b]],
-                [11., 0., 21., 16.],
+                [11., 0., 16., 3.],
             );
         }
         let continues = |row: usize| rows.get(row).is_some_and(|r| bridge_side(r, x));
@@ -1565,31 +1569,34 @@ impl Mesh {
 
     fn stairs_north(&mut self, x: f32, z: f32, width: f32) {
         // Both treads and risers use the stone strip between the side trims.
-        let right = x + width;
         let faces = self.0.entry(STAIR_STONE.into()).or_default();
-        for step in 0..8 {
-            let low = step as f32 / 8.;
-            let high = low + 0.125;
-            let front = z + 1. - low;
-            let back = front - 0.125;
-            faces.push((
-                [
-                    [x, low, front],
-                    [right, low, front],
-                    [right, high, front],
-                    [x, high, front],
-                ],
-                [[5., 8.], [27., 8.], [27., 6.], [5., 6.]],
-            ));
-            faces.push((
-                [
-                    [x, high, front],
-                    [right, high, front],
-                    [right, high, back],
-                    [x, high, back],
-                ],
-                [[5., 6.], [27., 6.], [27., 1.], [5., 1.]],
-            ));
+        for column in 0..width as usize {
+            let x = x + column as f32;
+            let right = x + 1.;
+            for step in 0..8 {
+                let low = step as f32 / 8.;
+                let high = low + 0.125;
+                let front = z + 1. - low;
+                let back = front - 0.125;
+                faces.push((
+                    [
+                        [x, low, front],
+                        [right, low, front],
+                        [right, high, front],
+                        [x, high, front],
+                    ],
+                    [[5., 8.], [21., 8.], [21., 6.], [5., 6.]],
+                ));
+                faces.push((
+                    [
+                        [x, high, front],
+                        [right, high, front],
+                        [right, high, back],
+                        [x, high, back],
+                    ],
+                    [[5., 6.], [21., 6.], [21., 4.], [5., 4.]],
+                ));
+            }
         }
     }
 
@@ -2509,6 +2516,9 @@ impl Mesh {
         }
     }
 }
+
+// Length in tiles of the nailed end of a hashi01a board, 21 texels.
+const NAILED_END: f32 = 21. / 16.;
 
 // Sheet, first and last rows, and depth in tiles of the grass over a joint.
 type Kerb = (&'static str, f32, f32, f32);
@@ -3924,10 +3934,24 @@ pub fn block(
             );
         }
     }
+    if let Some(relief) = &plan.ground {
+        relief.apply(&mut mesh.0, [first, start]);
+    }
     for w in &plan.warps {
         let [x, z] = w.at;
         if z / 32 * (plan.width() / 32) + x / 32 == index && w.cave_opening(plan) {
-            mesh.wall_opening((x % 32) as f32, (z % 32) as f32, w.kind.approach());
+            let mut opening = Mesh::default();
+            let (dx, dz) = w.kind.approach();
+            opening.wall_opening((x % 32) as f32, (z % 32) as f32, (dx, dz));
+            let level = plan.ground.as_ref().map_or(0., |ground| {
+                ground.level(x.wrapping_add_signed(dx), z.wrapping_add_signed(dz))
+            });
+            for (material, mut faces) in opening.0 {
+                for p in faces.iter_mut().flat_map(|(points, _)| points) {
+                    p[1] += level;
+                }
+                mesh.0.entry(material).or_default().extend(faces);
+            }
         }
     }
     mesh.margins(plan, index);
@@ -4084,6 +4108,11 @@ pub fn block(
     if plan.spiral_stairs() {
         nsbmd::set_map_box_height(&mut body, -20, 22).ok_or("Invalid stairwell bounds")?;
     }
+    if let Some(relief) = &plan.ground {
+        let [low, high] = relief.range();
+        nsbmd::set_map_box_height(&mut body, low.floor() as i16 - 2, high.ceil() as i16 + 5)
+            .ok_or("Invalid relief bounds")?;
+    }
     if !flights.is_empty() {
         let end = 20 + body.len();
         for (shape, at, record) in &flights {
@@ -4149,6 +4178,9 @@ fn wrap_block(
             // Overlay 21 planes for the two lateral flights, in block coordinates.
             // West: y = -160 - x. East: y = x - 16.
             let (normal, dist) = if i % 32 == 4 { (6u32, 103) } else { (1, 96) };
+            out.extend((normal << 2 | dist << 16).to_le_bytes());
+        } else if let Some(relief) = &plan.ground {
+            let (normal, dist) = relief.plane(base_x + i % 32, base_z + row);
             out.extend((normal << 2 | dist << 16).to_le_bytes());
         } else if level == 0 || terrain == StairsNorth {
             out.extend(walk_plane(terrain, row + level));
@@ -5086,12 +5118,12 @@ fn east_west_bridge_rotates_and_repeats_across_chunk_seams() {
         for start in [0, 32] {
             let mesh = geometry(&rows, [first, start], &Atlas::new());
             let wood = &mesh.0["hashi01a"];
-            assert_eq!(wood.len(), 14);
+            assert_eq!(wood.len(), 7);
             for ([a, b, c, _], uv) in wood {
                 assert_eq!(b[2] - a[2], 1.);
-                assert_eq!(c[0] - b[0], 0.5);
-                assert_eq!(uv[0][0], if start == 0 { 11. } else { 32. });
-                assert_eq!((uv[0][0] - uv[1][0]).abs(), 21.);
+                assert_eq!(c[0] - b[0], 1.);
+                assert_eq!(uv[0][0], if start == 0 { 11. } else { 27. });
+                assert_eq!((uv[0][0] - uv[1][0]).abs(), 16.);
                 assert_eq!(uv[1][1] - uv[2][1], 16.);
             }
         }
@@ -5363,9 +5395,9 @@ fn three_row_pier_keeps_nails_on_the_edges() {
     }
     let mesh = geometry(&rows, [0, 0], &Atlas::new());
     let boards = &mesh.0["hashi01a"];
-    assert_eq!(boards.len(), 6);
-    assert_eq!(boards[2].1[0][0], 16.);
-    assert_eq!(boards[2].1[1][0], 32.);
+    assert_eq!(boards.len(), 3);
+    assert_eq!(boards[1].1[0][0], 16.);
+    assert_eq!(boards[1].1[1][0], 32.);
 }
 
 #[test]
@@ -5437,15 +5469,15 @@ fn long_decks_repeat_boards_on_both_sides_of_a_block_boundary() {
         for (face, uv) in &m.0["hashi01a"] {
             let span = face[1][0] - face[0][0];
             assert!(span > 0. && span <= 2.);
-            assert_eq!((uv[1][0] - uv[0][0]).abs(), 10.5 * span);
+            assert_eq!((uv[1][0] - uv[0][0]).abs(), 16. * span);
             for (p, t) in face.iter().zip(uv) {
                 if p[0] + first as f32 == 32. {
-                    assert_eq!(t[0], 21.5);
+                    assert_eq!(t[0], 27.);
                 }
             }
             width += span;
         }
-        assert_eq!(width, 14.); // Two rows of half-depth boards over seven tiles.
+        assert_eq!(width, 7.);
     }
 }
 
