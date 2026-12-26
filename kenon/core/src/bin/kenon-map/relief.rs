@@ -796,3 +796,25 @@ fn stairs_cannot_end_in_a_flat_loop() {
     plan.rows[5][6] = Cell::Auto(Stairs);
     assert!(solve(&plan, &vec![false; 32 * 32]).is_err());
 }
+
+#[test]
+fn kindle_road_grass_and_stairs_reach_the_same_landing() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans/sevii-island-1.json");
+    let plan = read_plans(&file).unwrap().remove(&810).unwrap();
+    let ground = solve(&plan, &plan.validate().unwrap()).unwrap().unwrap();
+    for x in 39..=41 {
+        assert_eq!(ground.level(x, 95), 0.);
+        assert_eq!(ground.level(x, 94), 0.25);
+        assert_eq!(ground.level(x, 93), 0.75);
+        assert_eq!(ground.plane(x, 94).0, 10);
+        assert_eq!(ground.plane(x, 93).0, 10);
+    }
+    for x in 44..=45 {
+        assert_eq!(ground.level(x, 95), 0.);
+        assert_eq!(ground.level(x, 94), 0.5);
+        assert_eq!(ground.level(x, 93), 1.);
+    }
+    for x in (39..=41).chain(43..=48) {
+        assert_eq!(ground.level(x, 92), 1.);
+    }
+}
