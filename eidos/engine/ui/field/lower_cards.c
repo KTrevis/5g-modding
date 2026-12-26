@@ -3,6 +3,7 @@
  */
 
 #include "field.h"
+#include "link.h"
 
 extern u32 ov021_FIELDMAP_GetHeapId(void *fieldMap) WEAK;
 
@@ -395,6 +396,113 @@ static void card_window(EidosUiCtx *c, int x, int y, int w, int h, const char *t
     ui_fill(c, x + 10, y + 19, w - 20, 1, CARD_EDGE, 255);
 }
 
+static int union_button(EidosUiCtx *c, int x, int y, int w, int h, const char *label, int focus)
+{
+    EidosUiRect rect = { x, y, w, h };
+    int hit = eidos_ui_hit(rect);
+    int active = focus || (hit & EIDOS_UI_HOVER);
+
+    ui_panel(c, x, y, w, h, UI_CUT_TL | UI_CUT_BR, 4, active ? 0x05343Eu : CARD_TILE,
+             active ? CARD_HL : CARD_EDGE, 255);
+    ui_text(c, x + (w - ui_text_w(label, UI_FONT_LARGE)) / 2, y + ui_text_y(h, UI_FONT_LARGE),
+            label, active ? UI_WHITE : UI_LIGHT, 0x313131u, UI_FONT_LARGE, 1);
+    return hit & EIDOS_UI_CLICK;
+}
+
+static int union_picker(EidosUiCtx *c, const EidosUiFrame *in, u32 keys)
+{
+    static const char *const options[] = { "Public room", "Create a private room", "Join with a code" };
+    static const char alphabet[] = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    static int choice, typing, cursor, length, dismissed;
+    static char code[7];
+    BwUnionState mode = bw_link_union_state();
+    int x = (c->canvas->w - 248) / 2, y = (c->canvas->h - 156) / 2;
+    int i, pick = -1;
+    char title[64];
+
+    if (mode == BW_UNION_OFF || bw_link_on_air()) {
+        choice = typing = dismissed = 0;
+        return 0;
+    }
+    if (dismissed) {
+        int right = c->canvas->w - 6;
+        eidos_ui_take_keys(BW_KEY_SELECT);
+        if ((field_small_button(c, &right, 24, "Connect", 17, "SELECT") & EIDOS_UI_CLICK)
+            || (keys & BW_KEY_SELECT))
+            dismissed = 0;
+        return 1;
+    }
+    eidos_ui_take_keys(BW_KEY_GAME);
+    if (mode == BW_UNION_PUBLIC || mode == BW_UNION_PRIVATE) {
+        card_window(c, x, y + 60, 248, 32, ui_tr("Connecting..."));
+        return 1;
+    }
+    if (!typing) {
+        card_window(c, x, y, 248, 156, ui_tr(mode == BW_UNION_FAILED ?
+                    "Connection failed. Try again." : "UNION ROOM"));
+        int right = x + 242;
+        if ((field_small_button(c, &right, y + 4, "Back", 13, "B") & EIDOS_UI_CLICK)
+            || (keys & BW_KEY_B)) {
+            dismissed = 1;
+            return 1;
+        }
+        if (keys & BW_KEY_UP) choice = (choice + 2) % 3;
+        if (keys & BW_KEY_DOWN) choice = (choice + 1) % 3;
+        for (i = 0; i < 3; i++)
+            if (union_button(c, x + 12, y + 29 + i * 41, 224, 34, ui_tr(options[i]), i == choice))
+                pick = i;
+        if (keys & BW_KEY_A) pick = choice;
+        if (pick == 2) {
+            typing = 1;
+            cursor = length = code[0] = 0;
+        } else if (pick >= 0) {
+            bw_link_union_connect(pick == 0 ? NULL : "");
+            choice = pick;
+        }
+        return 1;
+    }
+
+    eidos_ui_want_text(1);
+    card_window(c, x, y, 248, 156, ui_tr("ROOM CODE"));
+    snprintf(title, sizeof title, "%s%s", code, &"______"[length]);
+    ui_text(c, x + 100, y + 2, title, UI_WHITE, 0x313131u, UI_FONT_LARGE, 1);
+    if (keys & BW_KEY_LEFT) cursor = (cursor & 24) | ((cursor + 7) & 7);
+    if (keys & BW_KEY_RIGHT) cursor = (cursor & 24) | ((cursor + 1) & 7);
+    if (keys & BW_KEY_UP) cursor = (cursor + 24) % 32;
+    if (keys & BW_KEY_DOWN) cursor = (cursor + 8) % 32;
+    for (i = 0; i < 32; i++) {
+        char label[] = { alphabet[i], 0 };
+        if (union_button(c, x + 9 + i % 8 * 29, y + 24 + i / 8 * 25, 27, 23,
+                         i == 31 ? "<" : label, i == cursor))
+            pick = i;
+    }
+    if (keys & BW_KEY_A) pick = cursor;
+    if (union_button(c, x + 9, y + 126, 111, 23, ui_tr("Back"), 0)) typing = 0;
+    if (keys & BW_KEY_B || pick == 31) {
+        if (length) code[--length] = 0;
+        else typing = 0;
+    } else if (pick >= 0 && length < 6) {
+        code[length++] = alphabet[pick];
+        code[length] = 0;
+    }
+    for (const char *p = in->text; p && *p; p++) {
+        char ch = *p >= 'a' && *p <= 'z' ? *p - 'a' + 'A' : *p;
+        if (ch == '\b' && length) code[--length] = 0;
+        if (ch == '\n' || ch == '\r') keys |= BW_KEY_START;
+        if (length < 6 && strchr(alphabet, ch)) {
+            code[length++] = ch;
+            code[length] = 0;
+        }
+    }
+    if ((union_button(c, x + 127, y + 126, 111, 23, ui_tr("START  Join"), length == 6)
+         || (keys & BW_KEY_START)) && typing && length == 6) {
+        bw_link_union_connect(code);
+        typing = 0;
+        choice = 2;
+    }
+    return 1;
+}
+
 int field_union_card(EidosUiCtx *c, const EidosUiFrame *in, const FieldNow *f)
 {
     static const char *const names[5] = { "Talk", "Battle", "Trade", "Draw", "Spin" };
@@ -414,6 +522,8 @@ int field_union_card(EidosUiCtx *c, const EidosUiFrame *in, const FieldNow *f)
         || (uw = (u8 *)GAME_COMM_GetWork(GAMESYSTEM_GetGameComm(f->gs))) == NULL) {
         return 0;
     }
+    if (union_picker(c, in, keys))
+        return 1;
     log = uw + 0x30E0;
     newest = (s32)rd32(log, 0x43C);
     eidos_ui_want_objs(1);
@@ -458,7 +568,12 @@ int field_union_card(EidosUiCtx *c, const EidosUiFrame *in, const FieldNow *f)
         chh += 11 + 16 * (nwrap[i] > 0 ? nwrap[i] : 1) + 4;
     }
     chh += 2;
-    card_window(c, x0, top, pw, chh, ui_tr("UNION ROOM"));
+    if (bw_link_union_state() == BW_UNION_PRIVATE) {
+        card_window(c, x0, top, pw, chh, ui_tr("CODE"));
+        ui_text(c, x0 + 43, top + 2, bw_link_union_code(), UI_WHITE, 0x313131u, UI_FONT_LARGE, 1);
+    } else {
+        card_window(c, x0, top, pw, chh, ui_tr("UNION ROOM"));
+    }
     {
         /* Hide: the card goes away so the room shows */
         int hx = x0 + pw - 6;

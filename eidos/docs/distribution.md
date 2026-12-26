@@ -76,8 +76,9 @@ the saves where they are ("A standalone game" below).
   adds its commit. The multiplayer hello carries it; the lobby will not
   start while a player runs another one, and a player of another version
   who joins a running game is removed with the reason in the host's log.
-- The public relay: `-DEIDOS_DEFAULT_RELAY=tls://name:port` at configure
-  time; a player's own relay setting wins.
+- This fork defaults to the K5 relay at `82.64.155.44:4141` over plain TCP.
+  Set `-DEIDOS_DEFAULT_RELAY=tls://name:port` at configure time to override
+  it. A player's own relay setting takes priority over both.
 - The lobby's code row: A copies the code to the clipboard.
 
 ## The mods index

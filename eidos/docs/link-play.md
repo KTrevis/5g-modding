@@ -104,21 +104,35 @@ blocks once every peer's frame N has arrived, and the game waits a frame
 when the radio drops a frame. Trades and battles wait for both sides and do
 not notice. The Entralink and the Musical move a little later than on a DS.
 
-## The shared air (no codes)
+## Union Room from a solo save
 
-Link play works like a DS's radio: nobody hosts and nobody types a code.
-While a relay is set, the game is told it has wireless
-(`APP_ENV_IsWirelessAvailable`), and when it turns its radio on (the WM is
-initialised: the C-Gear on, the Union Room, the Entralink) `sdk/link.c`
-joins metaxy's shared air in the background with an `A` frame
-(metaxy `docs/SPEC.md`, section 4a). metaxy puts the player in the fullest
-public room of the key `bw:<eidos version>:radio`, up to `air_room` players
-(8), which stands for the radio's range; everyone in the room hears
-everyone else's beacons. When the game turns its radio off, the player
-leaves. `EIDOS_NO_LINK=1` keeps the radio off.
+In the single-screen layout, enter the Union Room through the Pokémon
+Center counter. Pick a room before the radio starts sharing beacons.
 
-A session with a code (`bw_link_host`, `bw_link_join`) still exists for
-tests (`EIDOS_LINK_TEST`) and private play.
+- **Public room** joins the public Union Room for this build.
+- **Create a private room** opens a relay session. Share the six-character
+  code shown above the chat with the other players.
+- **Join with a code** accepts the code on the keyboard or the on-screen
+  keypad. On a controller, move with the D-pad, select with A, delete with
+  B and connect with START. On a keyboard, press Enter to connect.
+
+Press B at the room menu to stay offline. Press SELECT or click Connect
+to bring the menu back. If chat is hidden, open Chat to see the code.
+
+The code admits anyone who knows it. Leaving the room ends your connection.
+If the connection fails, choose again. A private room never falls back to
+a public room. Each player keeps their own solo save, including any trades.
+The relay uses its existing H and J requests. No co-op game is started.
+
+## The shared air
+
+While a relay is set, the game reports wireless availability
+(`APP_ENV_IsWirelessAvailable`). Public radio uses metaxy's `A` frame
+(metaxy `docs/SPEC.md`, section 4a). The relay assigns players to the
+fullest available room for `bw:<eidos version>:<activity>` (radio, union
+or entralink). Everyone in the room hears everyone else's beacons.
+The original dual-screen layout still joins public rooms automatically.
+Turning the radio off leaves the room. `EIDOS_NO_LINK=1` disables the radio.
 
 ## Inside a multiplayer game
 
@@ -141,9 +155,6 @@ player whose radio is off does not hear the others' frames.
   both at once. The host's game writes its own save; a joiner's save goes to
   the host as any save does, and the joiner keeps a note until the host
   says it has kept it (`docs/multiplayer.md`, "The saves").
-
-Next: the activity in the key (the Union Room, the Entralink, the field),
-so a player meets others doing the same thing; IR paired the same way.
 
 ## Phases
 
