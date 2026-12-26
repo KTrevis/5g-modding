@@ -48,6 +48,7 @@
 #include "mod_event.h"
 #include "mod_avatar.h"
 #include "mod_context.h"
+#include "mod_domains.h"
 #include "mod_slot.h"
 #include "mod_state.h"
 #include "mp.h"
@@ -138,6 +139,8 @@ extern u16 GAME_DATA_GetPlayerZoneId(const struct PlayerWork *player)
     BW_PORT_WEAK;                                        /* 0x02012AC8 */
 extern struct GameData *GAMESYSTEM_GetGameData(const struct GameSystem *gameSystem)
     BW_PORT_WEAK;                                        /* 0x020120F4 */
+extern void GAME_DATA_SetSeason(struct GameData *gameData, u8 season)
+    BW_PORT_WEAK;                                        /* 0x0201298C */
 
 /* The party and a Pokemon's own fields. */
 extern struct PokemonParam *POKEPARTY_GetMember(struct Party *party, u32 pos)
@@ -1621,7 +1624,53 @@ static void build_encounter_trainer(const BwEventCall *call,
  * menu.build row fires on the return of the menu's creation for the same
  * reason: the entries it names are the slots the menu has.
  */
+/*
+ * Seasonless regions (a region's `seasons = false`, mods/regions): their
+ * zones always play the spring season and no map change into them shows the
+ * season card. Two port rows do it, with no event.
+ */
+typedef struct BwPortSeasonWork {
+    BwPortMapChangeWork change;
+    int exitType;               /* 0x2C */
+    u8  changeKind[4];          /* 0x30 */
+    s32 targetPos[3];           /* 0x34 */
+    int seasonFadeAllowed;      /* 0x40 */
+    int seasonChanged;          /* 0x44 */
+} BwPortSeasonWork;
+
+BW_PORT_STATIC_ASSERT(season_changed, sizeof(void *) != 4 ||
+                      offsetof(BwPortSeasonWork, seasonChanged) == 0x44u);
+
+/* EVENT_MAPCHANGE_CheckSeasonChange(work), after: drop the season change. */
+static void keep_season(const BwEventPayload *in, BwEventCall *call)
+{
+    BwPortSeasonWork *work = (BwPortSeasonWork *)call->a[0];
+
+    (void)in;
+    if (work != NULL && bw_region_seasonless(work->change.destination.zoneId)) {
+        work->seasonChanged = 0;
+    }
+}
+
+/* EVENT_MAPCHANGE_UpdateFieldStateForZone(gameSystem, zone), before: the
+ * zone's data is read for the season the game data holds. */
+static void set_region_season(const BwEventPayload *in, BwEventCall *call)
+{
+    const struct GameSystem *gameSystem = (const struct GameSystem *)call->a[0];
+
+    (void)in;
+    if (gameSystem != NULL && GAMESYSTEM_GetGameData != NULL && GAME_DATA_SetSeason != NULL &&
+        bw_region_seasonless((u16)call->a[1])) {
+        GAME_DATA_SetSeason(GAMESYSTEM_GetGameData(gameSystem), 0u);
+    }
+}
+
 static const BwEventBinding g_field_rows[] = {
+    { BW_MOD_REGION_OVL(20), 0x0218403Cu, BW_EVENT_PORT, BW_EVENT_AFTER,
+      BW_SCOPE_ANY, 0u, 0u, NULL, keep_season, NULL, NULL },
+    { BW_MOD_REGION_OVL(20), 0x02185A68u, BW_EVENT_PORT, BW_EVENT_BEFORE,
+      BW_SCOPE_ANY, 0u, 0u, NULL, set_region_season, NULL, NULL },
+
     { BW_MOD_REGION_OVL(10), 0x021643E8u, BW_EVENT_ROUTE_CHANGE, BW_EVENT_BEFORE,
       BW_SCOPE_ANY, 0u, 0u, build_route_change, NULL, NULL, NULL },
 

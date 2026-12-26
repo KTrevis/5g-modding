@@ -100,6 +100,11 @@ function Mod.Game.StartFieldMoveCutIn(slot) end
 ---@field flyMask? integer Bit mask of reachable regions in list order.
 ---@field dex? string Catalog basename.
 
+---Turn the season cycle off in these zones: they play the spring season and show no season card.
+---@param zones integer[]
+---@return boolean success
+function Mod.Game.DisableSeasons(zones) end
+
 ---Register regional Fly destinations for the current outdoor zone.
 ---Consume TakeFlyRequest only for the script picker or missing map data.
 ---@param enabled boolean

@@ -385,6 +385,7 @@ void EVENT_MAPCHANGE_AddPresetMail(GameData *gameData);
 struct FieldStatus;
 void EVENT_MAPCHANGE_DeleteAllMmdlOfSystem(GameSystem *gameSystem);
 void EVENT_MAPCHANGE_StartSeasonEffect(GameData *gameData);
+void EVENT_MAPCHANGE_CheckSeasonChange(MapChangeWork *work);
 #include "../arm9/game_beacon.h"
 #include "../ov010/field_clock.h"
 #include "../ov010/field_map_change.h"

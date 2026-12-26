@@ -238,13 +238,19 @@ int EVENT_FIELDMAP_CONTROL_GetEntranceEffect(int fromZoneId, int toZoneId)
  * own switch.  One case more: in the style chooser's preview
  * (eidos_field_plain_continue, sdk/field_fade.c) the season's sign (effect
  * 3, what Continue fades in through: 192 frames) is the plain fade-in
- * (effect 0 with the planes restored, as after a battle).  Everywhere else
- * this is the matched function.
+ * (effect 0 with the planes restored, as after a battle), and so it is in a
+ * zone with the season cycle off.  Everywhere else this is the matched
+ * function.
  */
 struct GameSystem;
 struct FieldMap;
 
 extern int eidos_field_plain_continue(void);
+/* A zone of a region with the season cycle off (sdk/mod_regions.c). */
+extern int bw_region_seasonless(int zone);
+extern struct GameData *GAMESYSTEM_GetGameData(struct GameSystem *gameSystem);
+extern struct PlayerWork *GAME_DATA_GetMyPlayerWork(struct GameData *gameData);
+extern unsigned short GAME_DATA_GetPlayerZoneId(struct PlayerWork *player);
 extern struct GameEvent *EVENT_FIELDMAP_CONTROL_CreateFadeInEventDefault(struct GameSystem *gameSystem,
                                                                          struct FieldMap *fieldMap);
 extern struct GameEvent *EVENT_FIELDMAP_CONTROL_CreateFadeInEventForEffect(struct GameSystem *gameSystem,
@@ -268,7 +274,8 @@ struct GameEvent *EVENT_FIELDMAP_CONTROL_StartFadeIn(struct GameSystem *gameSyst
                                                      int effect, int skipWait, int restoreBg,
                                                      unsigned char seasonShown, unsigned char seasonTarget)
 {
-    if (effect == 3 && eidos_field_plain_continue()) {
+    if (effect == 3 && (eidos_field_plain_continue()
+            || bw_region_seasonless(GAME_DATA_GetPlayerZoneId(GAME_DATA_GetMyPlayerWork(GAMESYSTEM_GetGameData(gameSystem)))))) {
         return EVENT_FIELDMAP_CONTROL_CreateFadeInEventForEffect(gameSystem, fieldMap, 0, 0, 1);
     }
     switch (effect) {

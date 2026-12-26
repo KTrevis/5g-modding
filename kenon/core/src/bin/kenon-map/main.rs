@@ -527,6 +527,10 @@ struct Room {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     stepped_walls: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    spiral_stairs: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    stairwell: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     tiled_carpet: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     full_carpet: bool,
@@ -660,6 +664,32 @@ impl Plan {
             .take(32)
             .flat_map(|row| row[x..x + 32].iter().copied())
             .collect()
+    }
+
+    fn spiral_stairs(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.spiral_stairs || room.stairwell)
+    }
+
+    // Keep the side stair footprints for collision and warp validation.
+    // The ascending flight is part of the block. Keep the upper opening.
+    fn placed_props(&self) -> impl Iterator<Item = &Building> {
+        self.props.iter().filter(|p| !self.spiral_stairs() || !p.side_stair() || p.model != 32771)
+    }
+
+    fn spiral_area(&self, x: usize, z: usize) -> Result<Vec<u8>> {
+        let kind = if self.room.as_ref().is_some_and(|r| r.stairwell) { *b"STWL" } else { *b"SPRL" };
+        let mut words = [1, 0, i32::from_le_bytes(kind), 0, 0, 0, 0];
+        for p in self.props.iter().filter(|p| p.side_stair()) {
+            let down = p.model == 32772;
+            let index = if down { 5 } else { 3 };
+            if words[index] != 0 {
+                return Err("Only one spiral flight per direction is supported".into());
+            }
+            // Center of the warp tile in 20.12, same as the field trace.
+            words[index] = ((x + p.bounds[0] + usize::from(down)) * 16 + 8) as i32 * 4096;
+            words[index + 1] = ((z + p.bounds[1]) * 16 + 8) as i32 * 4096;
+        }
+        Ok(words.map(i32::to_le_bytes).concat())
     }
 
     fn sand_material(&self) -> &'static str {
@@ -845,7 +875,7 @@ impl Plan {
                             .into_iter()
                             .flatten(),
                     )
-                    .chain((!r.graves.is_empty()).then_some(btx::GRAVES))
+                    .chain((r.spiral_stairs || r.stairwell || !r.graves.is_empty()).then_some(btx::GRAVES))
                     .chain((!r.pipes.is_empty()).then_some(btx::PIPE))
                     .chain(r.panels.iter().map(|panel| {
                         if matches!(panel.kind, PanelKind::Floor(_) | PanelKind::WallFloor(_)) {
@@ -2291,6 +2321,7 @@ fn compile(
     let mut zones = Vec::new();
     let mut next_encounter = b.base_archive(126)?.len();
     let mut next_camera = b.base_archive(108)?.len();
+    let mut next_spiral = next_camera + plans.values().filter(|p| p.camera.is_some()).count();
     let mut orbit_setting = 0;
     if plans
         .values()
@@ -2358,6 +2389,11 @@ fn compile(
             let bytes = camera.area(layout.origin_x, layout.origin_z)?;
             project.write_member(108, next_camera, &bytes)?;
             next_camera += 1;
+        } else if plan.spiral_stairs() {
+            header[32..34].copy_from_slice(&u16::try_from(next_spiral)?.to_le_bytes());
+            let bytes = plan.spiral_area(layout.origin_x, layout.origin_z)?;
+            project.write_member(108, next_spiral, &bytes)?;
+            next_spiral += 1;
         }
         if let Some(area) = resources.areas.get(&zone) {
             header[2..4].copy_from_slice(&area.to_le_bytes());
@@ -2440,7 +2476,7 @@ fn compile(
     resources.write(&project)?;
     let writer = Bridge::new(b.source().clone()).with_project(Some(project));
     for (&zone, plan) in plans {
-        for p in &plan.props {
+        for p in plan.placed_props() {
             let [x, y, z] = plan.prop_position(p);
             props::add_prop(
                 &writer,
@@ -2485,7 +2521,7 @@ fn compile(
                         (f & 1 != 0) != *b
                     }
                 })
-            || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.props.len())
+            || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.placed_props().count())
         {
             return Err(format!("Kenon readback does not match plan {zone}").into());
         }
