@@ -82,8 +82,9 @@ pair(533, "pair15", 150,370, 9,9,16, "Pia & Pip", {{107,29,51,183,9,8,7}, {106,2
     "My sister taught me how to punch.", "And my brother taught me how to kick!", "We need more sparring practice.")
 pair(536, "pair16", 39,197, 62,62,63, "Max & Mo", {{78,29,50,39,52,23,83}, {38,29,18,52,98,109,219}},
     "It's a relay. I'll take the first stretch!", "Pass me the baton! Here we come!", "You crossed the line first!")
--- In the water below the sandbar. Talk from the sand or surf past them.
-pair(740, "pair19", 90,423, 40,40,84, "Kai & Kim", {{118,30,33,48,30,175,31}, {119,30,33,48,30,175,31}},
+-- One tile of water separates them from the sandbar. Any closer, their
+-- sprites cover the sand behind them.
+pair(740, "pair19", 90,424, 40,40,84, "Kai & Kim", {{118,30,33,48,30,175,31}, {119,30,33,48,30,175,31}},
     "We've got time for a match before the tide turns!", "My brother thinks he can race the waves!", "Back to the shallows!")
 pair(725, "pair21", 42,311, 63,63,29, "Al & Lou", {{117,33,38,108,43,55,239}, {121,33,35,229,105,129,109}},
     "I'll cast upstream, you cast down!", "Mind the splash! Two catches coming in!", "That's quite a catch!")

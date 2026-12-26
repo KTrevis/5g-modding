@@ -127,8 +127,10 @@ end, {
     position = function() return nil end,
     control = function() return {ApproachPlayer = yes, Stop = yes} end,
     sight = function(id, range, dir)
-        assert(zone == 464 and dir == 3)
-        local distance = pos.x - (id == 1 and 4 or 5)
+        assert(zone == 464)
+        -- Luis (2) faces the walkway from the pool. Diana (1) faces east.
+        assert(id == 2 and dir == 2 and range == 1 or id == 1 and dir == 3 and range == 4)
+        local distance = id == 2 and 10 - pos.x or pos.x - 4
         if distance > 0 and distance <= range then return distance end
     end,
 })
