@@ -112,10 +112,40 @@ static void lag_step(BootRun *run)
 }
 
 
+#ifdef __wasm__
+/* eidosctl's screenshot and key (host/dev_cli.c), called between frames. */
+static BootRun *g_dev_run;
+static char g_dev_shot[1024];
+
+__attribute__((export_name("dev_shot_path")))
+char *dev_shot_path(void)
+{
+    return g_dev_shot;
+}
+
+/* The window as last shown, so a paused game can be read too. */
+__attribute__((export_name("dev_shot")))
+int dev_shot(void)
+{
+    g_dev_shot[sizeof g_dev_shot - 1] = 0;
+    return g_dev_run != NULL && g_dev_run->plat != NULL
+        && eidos_platform_screenshot(g_dev_run->plat, g_dev_shot) == 0;
+}
+
+__attribute__((export_name("dev_key")))
+int dev_key(u32 buttons, u32 hold)
+{
+    return bw_input_script_press(bw_input_frame_number() + 1u, buttons, hold) == 0;
+}
+#endif
+
 static void shots_step(BootRun *run)
 {
     u64 n = eidos_frame_count(&run->loop);
     int i;
+#ifdef __wasm__
+    g_dev_run = run;
+#endif
     for (i = 0; i < g_boot_shot_count; i++) {
         if (g_boot_shots[i] == n) {
             boot_screenshot(run, n);

@@ -201,6 +201,18 @@ static void dispatch(char *cmd)
             fail("checkpoint requires pause and clean save"); return;
         }
         append("true");
+    } else if (!strcmp(cmd, "key")) {
+        unsigned buttons, hold;
+        if (sscanf(arg, "%u %u", &buttons, &hold) != 2 || !hold ||
+            !w2c_game_dev_key(&g_game, buttons, hold)) { fail("invalid key"); return; }
+        append("true");
+    } else if (!strcmp(cmd, "screenshot")) {
+        size_t len = strlen(arg) + 1;
+        char *path = host_ptr(w2c_game_dev_shot_path(&g_game), 1024);
+        if (!path || len > 1024) { fail("invalid path"); return; }
+        memcpy(path, arg, len);
+        if (!w2c_game_dev_shot(&g_game)) { fail("screenshot failed"); return; }
+        append("true");
     } else if (!strcmp(cmd, "events")) {
         append("[");
         for (unsigned j = sequence > 128 ? sequence - 128 : 0; j < sequence; j++) {

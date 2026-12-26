@@ -13,11 +13,13 @@ import secrets
 import signal
 import socket
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import zipfile
+import zlib
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -268,17 +270,53 @@ def restore_checkpoint(save, dest):
         return loads
 
 
-def checkpoint(params, mod):
-    if params == ["list"]:
-        return sorted(p.stem for p in (DIR / "active/checkpoints").glob("*.zip"))
-    if len(params) != 2 or params[0] not in ("create", "restore") or not re.fullmatch(r"[\w-]+", params[1]):
-        raise ValueError("checkpoint create|restore NAME or checkpoint list")
+def disposable_save():
     profiles = list(DIR.glob("active/eidos-mods.*/saves/pokeblack.sav"))
     if len(profiles) != 1:
         raise RuntimeError("no unique disposable save for this session")
     save = profiles[0]
     if save.is_symlink() or save.parent.is_symlink() or save.parent.parent.is_symlink() or not save.is_file():
         raise ValueError("unsafe disposable save")
+    return save
+
+
+def flush_save():
+    """Run a native save from an idle field and leave the game paused."""
+    request("pause")
+    request("save")
+    request("resume")
+    wait(lambda: request("saved"))
+    request("pause")
+    request("flush")
+
+
+def export_save(params):
+    if len(params) != 1:
+        raise ValueError("save DIRECTORY")
+    dest = Path(params[0]).resolve()
+    save = disposable_save()
+    paused = request("status")["paused"]
+    try:
+        flush_save()
+        shutil.rmtree(dest / "mods", ignore_errors=True)
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(save, dest / save.name)
+        (dest / "mods").mkdir()
+        for path in state_files(save):
+            target_path = dest / path.relative_to(save.parent)
+            target_path.parent.mkdir()
+            shutil.copy2(path, target_path)
+    finally:
+        request("pause" if paused else "resume")
+    return {"SAVE": str(dest / save.name), "EIDOS_TEST_MOD_SAVES": str(dest / "mods")}
+
+
+def checkpoint(params, mod):
+    if params == ["list"]:
+        return sorted(p.stem for p in (DIR / "active/checkpoints").glob("*.zip"))
+    if len(params) != 2 or params[0] not in ("create", "restore") or not re.fullmatch(r"[\w-]+", params[1]):
+        raise ValueError("checkpoint create|restore NAME or checkpoint list")
+    save = disposable_save()
     dest = DIR / "active/checkpoints" / (params[1] + ".zip")
     dest.parent.mkdir(exist_ok=True)
     slot = target(mod)
@@ -286,11 +324,7 @@ def checkpoint(params, mod):
     request("pause")
     try:
         if params[0] == "create":
-            request("save")
-            request("resume")
-            wait(lambda: request("saved"))
-            request("pause")
-            request("flush")
+            flush_save()
             write_checkpoint(save, dest)
         else:
             request("flush")
@@ -335,6 +369,64 @@ def lua_commands():
         # A collision must never prevent session management or other commands.
         commands[path.stem] = None if path.stem in commands else path
     return commands
+
+
+BUTTONS = dict(A=0x1, B=0x2, SELECT=0x4, START=0x8, RIGHT=0x10, LEFT=0x20,
+               UP=0x40, DOWN=0x80, R=0x100, L=0x200, X=0x400, Y=0x800)
+
+
+def png_from_bmp(bmp):
+    """Only the uncompressed 24 bit BMP that the engine writes."""
+    offset, = struct.unpack_from("<I", bmp, 10)
+    width, height, _, bpp, compression = struct.unpack_from("<iiHHI", bmp, 18)
+    if bmp[:2] != b"BM" or bpp != 24 or compression:
+        raise ValueError("unsupported screenshot format")
+    stride = (width * 3 + 3) & ~3
+    rows = bytearray()
+    for y in range(abs(height)):
+        start = offset + (height - 1 - y if height > 0 else y) * stride
+        row = bytearray(bmp[start:start + width * 3])
+        row[0::3], row[2::3] = row[2::3], row[0::3]
+        rows += b"\0" + row
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", width, abs(height), 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b""))
+
+
+def screenshot(params):
+    if len(params) != 1 or not params[0].endswith(".png"):
+        raise ValueError("screenshot PATH.png")
+    dest = Path(params[0]).resolve()
+    with tempfile.TemporaryDirectory(dir=DIR / "active") as tmp:
+        bmp = Path(tmp) / "shot.bmp"
+        request("screenshot", str(bmp))
+        dest.write_bytes(png_from_bmp(bmp.read_bytes()))
+    return str(dest)
+
+
+def press(params):
+    """Return once the button is released, so that presses never merge."""
+    if len(params) not in (1, 2):
+        raise ValueError("key BUTTON[+BUTTON] [FRAMES]")
+    mask = 0
+    for name in params[0].upper().split("+"):
+        if name not in BUTTONS:
+            raise ValueError("unknown button, use " + " ".join(BUTTONS))
+        mask |= BUTTONS[name]
+    hold = int(params[1]) if len(params) == 2 else 4
+    if not 1 <= hold <= 3600:
+        raise ValueError("expected 1..3600 frames")
+    state = request("status")
+    request("key", f"{mask} {hold}")
+    end = state["frame"] + hold + 2
+    if state["paused"]:
+        request("step", str(hold + 2))
+        return wait(stopped)
+    return wait(lambda: (now := request("status"))["frame"] >= end and now)
 
 
 def stopped():
@@ -397,6 +489,8 @@ def execute(args):
         return start(args)
     if cmd == "checkpoint":
         return checkpoint(p, args.mod)
+    if cmd == "save":
+        return export_save(p)
     if cmd == "step":
         if len(p) != 1 or not 1 <= int(p[0]) <= 1000000:
             raise ValueError("step expects 1..1000000 ticks")
@@ -412,6 +506,10 @@ def execute(args):
         if cmd == "stop":
             wait(lambda: not SOCK.exists())
         return result
+    if cmd == "screenshot":
+        return screenshot(p)
+    if cmd == "key":
+        return press(p)
     if cmd == "errors":
         return [m for m in request("mods") if m["error"]]
     if cmd == "mods":
@@ -449,7 +547,7 @@ if __name__ == "__main__":
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--visible", action="store_true", help="show window on start")
     parser.add_argument("command", help="sessions, start, stop, status, show, hide, pause, resume, step, "
-                        "checkpoint, mods, logs, errors, events, eval, run, scenario, wait, " +
+                        "checkpoint, save, key, screenshot, mods, logs, errors, events, eval, run, scenario, wait, " +
                         ", ".join(sorted(lua_commands())))
     parser.add_argument("params", nargs=argparse.REMAINDER)
     args = parser.parse_args()
