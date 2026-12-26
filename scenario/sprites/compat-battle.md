@@ -56,3 +56,5 @@ A complementary local trial tested four transparent synthetic PNGs with the Keno
 The portraits announced in 80 × 80 in search [Elite Four](fans-elite-four.md) and [Gambler and Tamer](fans-battle.md) are candidates for the small board. No fan files have been tested in this control. A WebP file does not go directly through the PNG decoder.
 
 To conclude with compatibility in play, it remains to control the real file, the common colors, the framing, the poses, the size on the screen and the lack of effect on the other classes. No fan portraits or combat animations have been validated visually.
+
+- Sailor uses Black class 7 (unused in Kanto): members 56 to 63 of `a/0/7/2` hold the HGSS portrait `hgss/battle/trainers/group-05-03.png`, with the static cells of class 19 copied byte for byte (some are compressed). The title is line 7 of `a/0/0/2/191.msg`.

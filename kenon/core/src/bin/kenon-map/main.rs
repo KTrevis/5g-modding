@@ -663,6 +663,10 @@ impl Plan {
     }
 
     fn sand_material(&self) -> &'static str {
+        // Altering Cave has blue walls around a brown floor.
+        if self.rows.iter().flatten().any(|c| c.texture() == Some("km218_024")) {
+            return btx::CAVE_SAND;
+        }
         match self.cave_palette {
             Some(CavePalette::Slate | CavePalette::DarkSlate) => btx::SLATE_SAND,
             Some(CavePalette::Crystal) => btx::BLUE_SAND,
@@ -2624,6 +2628,7 @@ fn run() -> Result<()> {
                 let blocked = plan.validate()?;
                 for p in &plan.props {
                     if !models.contains(&p.model)
+                        && !packs::depot(p.model)
                         && packs::hgss(p.model).is_none()
                         && props::imported_model(&b, p.model).is_none()
                     {

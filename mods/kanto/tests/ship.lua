@@ -273,7 +273,7 @@ for i, team in ipairs({
     local dir = actor.dir
     outcome = 1
     step(actor.x + (dir == 3 and 1 or -1), actor.z - 1)
-    encounterTheme = assert(({[11]=2154, [15]=2153, [44]=2154, [63]=2154, [67]=2154})[actor.sprite])
+    encounterTheme = assert(({[11]=2154, [15]=2153, [44]=2154, [63]=2154, [67]=2154, [75]=2154})[actor.sprite])
     step(actor.x + (dir == 3 and 1 or -1), actor.z)
     assert(music == 1018)
     encounterTheme = nil

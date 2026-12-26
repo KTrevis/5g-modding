@@ -38,13 +38,13 @@ local function trainer(route, index, x, z, dir, range, sprite, class, name, part
 end
 
 -- The bridge has three walkable columns, from x = 167 to 169.
-trainer(24, 1, 169, 54, 2, 2, 11, 2, "Bug Catcher", team(14, 10, 13),
+trainer(24, 1, 169, 54, 2, 2, 11, 2, "Bug Catcher", {{10,10,19,33,81}, {13,10,19,40,81}, {11,10,61,106}, {14,10,61,106}},
     "Welcome to Nugget Bridge! I'm the first of five. Ready?", "Four more to go! Try to save some energy.")
-trainer(24, 2, 167, 51, 3, 2, 15, 3, "Ali", team(14, 16, 29),
+trainer(24, 2, 167, 51, 3, 2, 15, 3, "Ali", {{16,12,51,33,28,16}, {43,12,34,71,230}, {69,12,34,22,74,35}},
     "I'm number two. Let's see how you handle a flying start!", "You got past my Pidgey in a flash!")
-trainer(24, 3, 169, 48, 2, 2, 11, 2, "Timmy", team(14, 19, 23, 41),
-    "Third in line, with three Pokémon. See a pattern?", "I should have asked for the fifth spot!")
-trainer(24, 4, 167, 45, 3, 2, 15, 3, "Reli", team(16, 16, 29),
+trainer(24, 3, 169, 48, 2, 2, 11, 2, "Timmy", {{27,14,8,10,111,28}, {23,14,22,35,43,40,44}},
+    "Third in line! My partners love a sandy battle.", "I should have asked for the fifth spot!")
+trainer(24, 4, 167, 45, 3, 2, 15, 3, "Reli", {{32,16,38,43,64,116,24}, {29,16,38,45,10,39,24}},
     "I'm fourth! My team trains with Ali's every morning.", "Only one trainer stands between you and the prize now.")
 trainer(24, 5, 169, 42, 2, 2, 30, 50, "Ethan", team(18, 56),
     "Last match! My Mankey has been itching for a fight.", "You beat all five of us! Go claim your prize.")

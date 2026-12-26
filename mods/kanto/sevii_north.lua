@@ -53,49 +53,49 @@ local function duel(key,i,x,z,dir,name,sprite,class,party,before,after,partner)
     Trainer.watch(seven,"north-"..key..(i+1),x+1,z,1,2,talk,function() return not when() or s[id] end,true,partner[1])
 end
 
-duel("m",1,17,36,1,"Logan",11,2,{{102,37,34,93,78,115},{103,40,34,93,23,73}},
+duel("m",1,17,36,1,"Logan",36,24,{{102,37,34,93,78,115},{103,40,34,93,23,73}},
     "This grove grows in volcanic ash. So does my team!", "The first shower turns all that ash into mud.")
-duel("m",2,16,48,1,"Beth",15,3,{{69,38,34,75,35,78},{44,38,34,72,51,78},{44,38,34,80,51,77}},
+duel("m",2,16,48,1,"Beth",37,25,{{69,38,34,75,35,78},{44,38,34,72,51,78},{44,38,34,80,51,77}},
     "Stand downwind. My partners are flowering!", "That scent carries all the way to the spa.")
-duel("m",3,22,42,1,"Jocelyn",31,49,{{107,38,51,7,9,97},{107,38,51,8,183,68}},
+duel("m",3,22,42,1,"Jocelyn",47,64,{{107,38,51,7,9,97},{107,38,51,8,183,68}},
     "One glove for the heat and one for the cold!", "Sometimes they trade gloves to fool me.")
 
-duel("n",4,50,24,1,"Dario",27,52,{{203,52,39,94,23,97}},
+duel("n",4,50,24,1,"Dario",183,35,{{203,52,39,94,23,97}},
     "I can see the tower reflected in your eyes.", "My partner can see it even with its back turned.")
-duel("n",5,48,41,1,"Rodette",26,5,{{177,48,28,64,93,101},{96,48,15,93,50,29},{97,50,15,94,29,60}},
+duel("n",5,48,41,1,"Rodette",184,36,{{177,48,28,64,93,101},{96,48,15,93,50,29},{97,50,15,94,29,60}},
     "Do you dream in letters? I keep seeing an eye.", "The dreams started when I visited the ruins.")
 duel("n",6,47,75,1,"Miah",14,5,{{182,50,34,80,78,72},{182,50,34,75,51,77}},
     "Follow the scent of flowers!", "My team prefers dancing to hiking.")
-duel("n",7,54,80,1,"Mason",30,52,{{100,47,43,33,49,103},{204,47,5,33,36,42},{100,47,43,129,85,33},{204,47,5,36,42,33}},
+duel("n",7,54,80,1,"Mason",54,32,{{100,47,43,33,49,103},{204,47,5,33,36,42},{100,47,43,129,85,33},{204,47,5,36,42,33}},
     "Catch! Wait, which one did I throw?", "Next time I'll juggle empty Poké Balls.")
-duel("n",8,48,85,0,"Nicolas",11,2,{{70,51,34,75,35,78},{71,51,34,75,51,79}},
+duel("n",8,48,85,0,"Nicolas",36,24,{{70,51,34,75,35,78},{71,51,34,75,51,79}},
     "Those leaves look sharp. Can you get past them?", "I wear thick gloves when we train.")
-duel("n",9,52,90,1,"Madeline",15,3,{{44,51,34,72,51,78},{45,51,34,80,51,77}},
+duel("n",9,52,90,1,"Madeline",37,25,{{44,51,34,72,51,78},{45,51,34,80,51,77}},
     "Is your team ready for pollen season?", "Carry a handkerchief in the canyon.")
-duel("n",10,44,96,1,"Eve & Jon",14,69,{{55,50,13,57,93,39},{54,50,13,55,50,93}},
+duel("n",10,44,96,1,"Eve & Jon",31,49,{{55,50,13,57,93,39},{54,50,13,55,50,93}},
     "We met by this very stream.", "Neither of us remembers who won that day.",{30,"Two ducks against two of yours!"})
 
-duel("s",1,78,115,1,"Cyndy",31,49,{{57,48,72,2,154,43},{237,48,22,27,98,68},{67,48,62,2,69,43}},
+duel("s",1,78,115,1,"Cyndy",47,64,{{57,48,72,2,154,43},{237,48,22,27,98,68},{67,48,62,2,69,43}},
     "I ran all the way here. Ready for round two?", "Maybe I should rest before the tower.")
-duel("s",2,67,120,1,"Evan",30,8,{{28,48,8,163,28,91},{108,48,20,122,23,35},{217,49,62,163,185,43}},
+duel("s",2,67,120,1,"Evan",36,24,{{28,48,8,163,28,91},{108,48,20,122,23,35},{217,49,62,163,185,43}},
     "Careful where you step. The sand is moving!", "Sandslash digs a bed every time we stop.")
-duel("s",3,72,125,1,"Jackson",11,2,{{114,49,34,72,20,78},{102,49,34,93,78,115},{103,49,34,93,23,73}},
+duel("s",3,72,125,1,"Jackson",36,24,{{114,49,34,72,20,78},{102,49,34,93,78,115},{103,49,34,93,23,73}},
     "Take a look at the roots on that cliff!", "My Tangela blends right in.")
-duel("s",4,80,130,1,"Katelyn",15,3,{{113,52,30,3,135,47}},
+duel("s",4,80,130,1,"Katelyn",37,25,{{113,52,30,3,135,47}},
     "We carry enough supplies for two.", "Chansey always packs an extra egg.")
-duel("s",5,74,145,1,"Leroy",30,4,{{112,47,69,23,31,39},{80,48,20,55,93,29},{115,47,48,5,44,39},{67,48,62,2,69,43},{217,50,62,163,185,43}},
+duel("s",5,74,145,1,"Leroy",30,50,{{112,47,69,23,31,39},{80,48,20,55,93,29},{115,47,48,5,44,39},{67,48,62,2,69,43},{217,50,62,163,185,43}},
     "Five different ways to cross a canyon. Pick one!", "The long way round gave us time to train.")
-duel("s",6,78,155,1,"Michelle",26,5,{{53,47,7,6,44,103},{87,47,47,62,29,55},{38,48,18,52,98,109},{78,48,50,23,52,97},{203,50,39,94,23,97}},
+duel("s",6,78,155,1,"Michelle",31,49,{{53,47,7,6,44,103},{87,47,47,62,29,55},{38,48,18,52,98,109},{78,48,50,23,52,97},{203,50,39,94,23,97}},
     "I race the tide to the last chamber every morning.", "You beat me there today.")
-duel("s",7,72,110,1,"Lex & Nya",30,69,{{241,52,47,23,111,205},{128,52,22,23,30,39}},
+duel("s",7,72,110,1,"Lex & Nya",30,50,{{241,52,47,23,111,205},{128,52,22,23,30,39}},
     "Hear those hooves? Here comes the herd!", "Time to let them graze.",{26,"Stay together and watch our flanks!"})
 duel("s",10,47,180,2,"Brandon",64,74,{{95,50,69,88,20,103}},
     "A stone just moved behind you!", "Onix keeps rearranging my excavation.")
 duel("s",11,60,175,2,"Benjamin",64,74,{{74,48,69,88,33,111},{75,48,69,88,205,111},{75,48,69,88,33,205}},
     "Help me sort these rocks by weight!", "They keep climbing out of the scale.")
-duel("s",12,118,175,3,"Edna",15,3,{{235,50,20,129,98,55}},
+duel("s",12,118,175,3,"Edgard",28,33,{{235,50,20,129,98,55}},
     "Hold that pose! I need a model for my mural.", "Smeargle paints faster than I do.")
-duel("s",13,135,185,0,"Clifford",44,42,{{105,49,69,125,29,43},{55,49,13,57,93,39}},
+duel("s",13,135,185,0,"Clifford",44,76,{{105,49,69,125,29,43},{55,49,13,57,93,39}},
     "A battle among the ruins? What a splendid setting!", "I must bring a folding chair next time.")
 
 local journal = require("field_journal")
@@ -104,7 +104,7 @@ local function testimony(zone,title,sprite,x,z,text)
     journal.notes[i]={zone,title,sprite,x,z,text}
     return journal.interview(i)
 end
-local dolls=testimony(813,"Lorelei's dolls",31,39,39,
+local dolls=testimony(813,"Lorelei's dolls",9,39,39,
     "I peeked into Lorelei's house. Her dolls have their own chairs! Please don't tell her I looked.")
 local lapras=testimony(813,"First partners",46,29,37,
     "Lorelei has left for the League. She was just a girl when she met Lapras in Icefall Cave.")
@@ -137,7 +137,7 @@ resident(870,"blaster",64,36,48,moves.tutor("northExplosion",153,"Explosion",
 resident(851,"slam",18,4,8,moves.tutor("northSlam",34,"Body Slam",
     "Bend your knees when you land. The floorboards will thank you!",slam))
 resident(851,"cushion",18,10,8,"Oof! My brother calls that practice. I call it a very short nap.")
-resident(813,"dolls",31,39,39,dolls)
+resident(813,"dolls",9,39,39,dolls)
 resident(813,"snow",18,35,35,"A handful of clean ice from the cave, a splash of juice... instant slush!")
 resident(813,"neighbor",46,29,37,function()
     if s.seviiNetwork==7 then return lapras() end
@@ -230,8 +230,9 @@ for _,zone in ipairs({846,864}) do
     end
 end
 local World=require("mods.world-kit.world")
+local boarding=require("ferry_boarding")
 for _,island in ipairs({4,7}) do
-    local board=World.warp{zone=828,x=3+2*island,z=4,dir=0,retry=require("scene_retry")(16)}
+    local board=boarding(3+2*island)
     resident(818+island,"sailor"..island,67,15,10,function()
         if (s.seviiNetwork or 0)<3 then return Q.say("Please show a Rainbow Pass to board here.") end
         if Q.ask("Board the ferry? Choose your destination on deck.")~=1 then return end

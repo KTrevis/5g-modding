@@ -10,7 +10,7 @@
     {"at": [12, 3], "kind": "up", "to": [475, 0]}
   ],
   "npcs": [
-    {"sprite": 147, "at": [9, 6]}
+    {"sprite": 26, "at": [9, 6]}
   ],
   "props": [
     {"model": 32769, "passable": true, "at": [5.5, 9.5], "bounds": [4, 9, 3, 1]},

@@ -42,6 +42,7 @@ local Q={data=s,map=map,say=function(text) last=text end,reward=function() end,
         return true
     end}}
 package.loaded["mods.scenario-kit.quest"]=Q
+package.loaded.ferry_boarding=function(x) return function() destination={zone=828,x=x} return true end end
 package.loaded.actors={place=place,onEnter=enter}
 package.loaded.trainer={place=trainer,watch=function() end}
 package.loaded.field_moves={cutTreeSprite=108,cut=function() return cut end,strength=function() return strength end}

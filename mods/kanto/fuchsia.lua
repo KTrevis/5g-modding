@@ -89,7 +89,7 @@ actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 63
     Q.say("You received the Good Rod!")
 end}
 
-actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 82, talk = function()
+actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 135, talk = function()
     if state.beatKoga then return Q.say("You saw through Koga's tricks!") end
     Q.say("Invisible walls divide the room. Keep right, then follow the back wall to the left.")
     Q.say("Koga relies on poison. Bring Antidotes and try a Psychic attack!")
@@ -192,11 +192,11 @@ resident(626, "parkNeighbour", 26, 10, 6, "The zoo lets you see rare Pokémon ev
 resident(627, "billGrandpa", 28, 10, 6, "My grandson Bill lives up on the cape. He used to bring me every Pokémon he caught!")
 resident(628, "pondNeighbour", 21, 10, 6, "My neighbor keeps spare fishing rods. His house has a back door leading to the pond.")
 resident(620, "park-voltorb-fan", 18, 105, 355, "See that Poké Ball in the pen? Look closely. It's watching us!")
-resident(620, "park-regular", 14, 91, 360, "The zoo's free. If you want to catch rare Pokémon, try the Safari Game through the gate.")
+resident(620, "park-regular", 8, 91, 360, "The zoo's free. If you want to catch rare Pokémon, try the Safari Game through the gate.")
 resident(624, "park-warden-fan", 28, 17, 8, "We call the Warden Slowpoke. They both have that same faraway look!")
 resident(624, "park-researcher", 73, 14, 6, "The Warden keeps fossils of extinct Pokémon. Ask him about his collection sometime.")
 resident(627, "bill-family", 26, 5, 5, "The Safari Zone Warden is still active at his age. Every one of his teeth is false, though!")
-resident(627, "bill-student", 11, 4, 8, "Bill keeps all his Pokémon data on his PC. Did he show you how it works?")
+resident(627, "bill-student", 8, 4, 8, "Bill keeps all his Pokémon data on his PC. Did he show you how it works?")
 actors.place {zone=620, id="park-janine", sprite=14, x=89, z=374, dir=1,
     when=function() return state.leagueChampion end,
     talk=function() Q.say("Dad keeps asking who will guard the Gym while he's away. I'm going to show him my training paid off!") end}

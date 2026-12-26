@@ -1,0 +1,44 @@
+# Texture memory for the people of the field
+
+A field gives its textures three banks of VRAM (384 KiB) and its palettes one
+(16 KiB). The map, its props and the sprite sheets of its people share them.
+The game's own zones fit. A mod that adds people with sheets of their own can
+fill the memory, and the game does not check.
+
+## What went wrong
+
+- `FLDMMDL_BLACT_AddVramSlot` returns -1 when the manager has no room. The
+  game lists the sheet with slot 0xFFFF. The first person drawn from it reads
+  past the slots: a bus error, or a division by zero in the frame lookup.
+- When the field ends, `FLDMMDL_BLACT_DeleteVramSlot` frees the keys it finds
+  past the slots. That breaks the manager's lists of free blocks. The next
+  window that closes can then loop forever in
+  `NNSi_GfdMergeAdjacentFreeBlocks`.
+- The table of sheets has 32 lines. Sheets past the last one were loaded but
+  never listed, so their people stayed invisible.
+
+## What the port does
+
+`stubs/ov/patch_ov021_fldmmdl_blact.c` replaces four functions of
+`fldmmdl_blact.c`:
+
+- A sheet first goes to memory the DS does not have: 128 KiB behind the
+  texture banks and 16 KiB behind the palette bank (`sdk/field_vram.c`,
+  `bw_vram_spare` in `sdk/dsmem.h`). When that is full, it takes the game's
+  memory, as before.
+- The table has 64 lines, as many as the field has people and image slots.
+- A sheet that finds no room anywhere is dropped. Its people are not drawn,
+  the game goes on, and the log says
+  `eidos: no texture memory left for the overworld sprite N: it is not shown`.
+
+The renderer sees the spare memory only while a sheet is in it. A bank that
+the game maps at the same place comes first. The encounter effects do this
+with bank D, so sprites in the spare memory can show wrong textures during
+the battle transition.
+
+## Limits
+
+- 512 KiB is all the DS's texture addresses reach, so there is no more to add.
+- A field still has 64 people, the player included.
+
+`tests/test_dsmem.c` checks the mapping and the allocator.

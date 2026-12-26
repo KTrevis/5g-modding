@@ -338,6 +338,10 @@ src/game/ov021/fieldmap.c	FIELDMAP_ProcMain	447b8488ffc5
 src/game/ov021/fieldmap.c	FIELDMAP_SetupMapperParam	f51378275442
 src/game/ov021/fld3d_ci.c	FLD3D_CI_DrawEffect	bce5f4167f5f
 src/game/ov021/fld_wipe_3dobj.c	SCRCMD_StartFld3dCiByTable	cf21d3f8e216
+src/game/ov021/fldmmdl_blact.c	FLDMMDL_BLACT_AddRes	599ec32b5c68
+src/game/ov021/fldmmdl_blact.c	FLDMMDL_BLACT_AddVramSlot	2958c18d522b
+src/game/ov021/fldmmdl_blact.c	FLDMMDL_BLACT_CreateResTable	5a7a6666e251
+src/game/ov021/fldmmdl_blact.c	FLDMMDL_BLACT_DeleteVramSlot	9dac407bd370
 src/game/ov021/scrcmd_msgwin.c	SCRCMD_MSGWIN_CmdAddMenuItem	16598739f06f
 src/game/ov021/scrcmd_proc_fld.c	SCRCMD_PROC_FLD_BuildItemListByBadges	f34adeca19ae
 src/game/ov021/scrcmd_proc_fld.c	SCRCMD_PROC_FLD_BuildItemListFixed	8c87e524280f

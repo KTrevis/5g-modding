@@ -36,6 +36,7 @@ local function house(zone)
             assert(zone == 550 and (x == 5 or x == 6) and z == 5)
             letter = fn
         end,
+        onIdle = function(_, fn) assert(zone == 650) native.pier = fn end,
     }
 end
 local Q = {
@@ -236,7 +237,7 @@ assert(last:find("Daisy"))
 print("Berry Club, mill, harbor residents and postgame OK")
 local ferry, sailed = people["verm-ferry"].talk, 0
 Mod.Game.Warp = function(zone, x, z, dir)
-    assert(zone == 828 and x == 5 and z == 4 and dir == 0)
+    assert(zone == 650 and x == 164 and z == 321 and dir == 1)
     sailed = sailed + 1
     if sailed == 1 then return false, "destination" end
     return true
@@ -254,5 +255,12 @@ answer = 1
 ferry()
 assert(sailed == 1 and last:find("blocked"))
 ferry()
-assert(sailed == 2 and last:find("One Island"))
+assert(sailed == 2 and last:find("Follow me to the east pier"))
+-- The player walks aboard at the pier, once per trip.
+local walked = 0
+function player:walkTo(x, z) assert(x == 164 and z == 326) walked = walked + 1 end
+package.loaded["mods.scenario-kit.quest"].run = function(_, fn) fn() end
+native.pier()
+native.pier()
+assert(walked == 1)
 print("Vermilion ferry cancellation, retry and boarding OK")

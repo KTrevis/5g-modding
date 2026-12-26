@@ -26,14 +26,14 @@
   ],
   "npcs": [
     {
-      "sprite": 147,
+      "sprite": 29,
       "at": [
         9,
         6
       ]
     },
     {
-      "sprite": 35,
+      "sprite": 69,
       "at": [
         4,
         8

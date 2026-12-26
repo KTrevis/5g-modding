@@ -6,11 +6,11 @@ local state, actors, Trainer = Q.data, require("actors"), require("trainer")
 local route, gate = Q.map(748), Q.map(749)
 
 -- Indexed by the player's choice in Pallet Town.
-local starters = {{4, 8, 66, 10, 45, 52}, {7, 8, 67, 33, 39, 145}, {1, 8, 65, 33, 45, 73}}
+local starters = {{4,9,66,10,45}, {7,9,67,33,39}, {1,9,65,33,45}}
 local teams = {
-    {{102, 45, 34, 140, 95, 73}, {130, 47, 22, 44, 82, 56}, {6, 53, 66, 53, 163, 17}},
-    {{58, 45, 18, 44, 52, 36}, {102, 47, 34, 140, 95, 73}, {9, 53, 67, 56, 44, 130}},
-    {{130, 45, 22, 44, 82, 56}, {58, 47, 18, 44, 52, 36}, {3, 53, 65, 75, 73, 77}},
+    {{102,45,34,76,79,77,78}, {130,45,22,56,239,43,240}, {6,53,66,53,17,163,184}},
+    {{58,45,22,172,36,43,97}, {102,45,34,76,79,77,78}, {9,53,67,55,240,44,229}},
+    {{130,45,22,56,239,43,240}, {58,45,22,172,36,43,97}, {3,53,65,75,230,74,235}},
 }
 
 local P = require("mods.progression-kit.progression")
@@ -46,9 +46,9 @@ local function challenge(actor)
     end
     local team = teams[state.starterChoice1g]
     local party = late and {
-        {18, 47, 51, 17, 28, 98}, {111, 45, 31, 30, 39, 32}, team[1], team[2],
-        {65, 50, 28, 94, 50, 105}, team[3],
-    } or {{16, 9, 51, 33, 28, 16}, starters[state.starterChoice1g]}
+        {18,47,51,297,17,16,98}, {111,45,31,36,32,350,31}, team[1], team[2],
+        {65,47,28,94,347,248,50}, team[3],
+    } or {{16,9,51,33,28}, starters[state.starterChoice1g]}
     local won = Trainer.fight(route:npc(info.object), name, 103, party)
     restoreMusic()
     if not won then return end

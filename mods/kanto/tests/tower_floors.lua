@@ -71,7 +71,7 @@ Mod = {
                 emit("battle.trainer_mon", e)
                 if i == count then assert(not e.species)
                 else
-                    assert(e.species == ((expected == 7 or expected == 10) and 93 or 92))
+                    assert(e.species == (expected == 7 and 93 or 92))
                     assert(e.level == levels[expected] and e.ability == 26 and e.move1 == 101)
                 end
             end

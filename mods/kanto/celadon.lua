@@ -63,7 +63,7 @@ for i, drink in ipairs(drinks) do
     roof:onInteract(left + 1, 5, buy)
 end
 
-actors.place {zone = 577, id = "celadon-thirsty", x = 10, z = 8, dir = 1, sprite = 15,
+actors.place {zone = 577, id = "celadon-thirsty", x = 10, z = 8, dir = 1, sprite = 9,
     talk = function()
         local pending = false
         for _, drink in ipairs(drinks) do

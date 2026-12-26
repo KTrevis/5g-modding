@@ -45,10 +45,10 @@ place(835, "lostelle-dad", 24, 8, 6, 1, nil, father)
 local function daughter()
     Q.say("Lostelle: Daddy and I packed two lunches today. You can have one next time we go picking Berries!")
 end
-place(835, "lostelle-back", 13, 7, 6, 3, function()
+place(835, "lostelle-back", 9, 7, 6, 3, function()
     return stage() >= RETURNING and state.seviiTrip ~= 3
 end, daughter)
-place(837, "lostelle-home", 13, 10, 8, 1, function()
+place(837, "lostelle-home", 9, 10, 8, 1, function()
     return state.seviiTrip == 3 and stage() == HOME
 end, daughter)
 
@@ -213,7 +213,7 @@ end)
 
 local escort = World.warp {zone=835, x=7, z=7, dir=0, retry=require("scene_retry")(16),
     accepted=function() state.lostelleStage = RETURNING end}
-place(887, "lostelle-forest", 13, 8, 14, 1, function()
+place(887, "lostelle-forest", 9, 8, 14, 1, function()
     return visit() and stage() == CLEAR
 end, function(girl)
     if not state.lostelleEscorted then

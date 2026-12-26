@@ -80,7 +80,10 @@ Mod = {
             end
             light = data
         end,
-        PlaySound = function(id) assert(id == 1717) sounds = sounds + 1 end,
+        PlaySound = function(id)
+            if id == 1370 then return end -- rock landing below
+            assert(id == 1717) sounds = sounds + 1
+        end,
         PlayCry = function(id) assert(id == 144 and #light > 0) cries = cries + 1 end,
         StartWildBattle = function(species, level, music)
             assert(species == 144 and level == 50 and music == 1143)

@@ -22,6 +22,8 @@ return function(access)
         local port = byZone[previous]
         boarding = port~=nil
         if port then s.ferryPort=port end
+        -- Bill already chose the destination on his two voyages.
+        if s.seviiSailing then boarding=false end
         -- A save aboard the old ferry has no origin. Never strand a player
         -- on the islands or let them leave before Bill's return voyage.
         if not docks[s.ferryPort] then

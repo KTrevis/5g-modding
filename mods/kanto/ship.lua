@@ -88,18 +88,33 @@ Q.map(UPPER):onStep(function(e)
     end
 end)
 
+local function waitFrames(n)
+    for _ = 1, n do
+        G.HoldDirections()
+        coroutine.yield()
+    end
+end
+
 local function captain(actor)
-    local p = player:position()
-    if p then actor:Face(p.z > 5 and 1 or p.z < 5 and 0 or p.x > 6 and 3 or 2) end
+    local function facePlayer()
+        local p = player:position()
+        if p then actor:Face(p.z > 5 and 1 or p.z < 5 and 0 or p.x > 6 and 3 or 2) end
+    end
     if not state.helpedCaptain then
+        -- FireRed: he keeps his back turned until the massage is over.
         Q.say("Captain: Even at anchor I can feel the swell. Could you rub my back for a moment?")
-        Q.say("You rubbed the captain's back. His breathing steadied.")
+        local jingle = G.PlaySound(2110) -- PARTY_RESTORED
+        Q.say("You rubbed the captain's back. Rub-rub… Rub-rub…")
+        if jingle then waitFrames(26) end
         state.helpedCaptain = true
+        facePlayer()
         Q.say("Captain: Ah, that's better! Here, I'll teach you a trick we use to clear the rigging.")
     end
+    facePlayer()
     if not state.gotHM01 then
         if not player:hasItem(items.hm01) and not player:receiveItem(items.hm01) then
             Q.say("Captain: Your Bag's full. I'll keep this machine on my desk until you have room.")
+            actor:Face(0)
             return
         end
         state.gotHM01 = true
@@ -108,8 +123,9 @@ local function captain(actor)
     end
     Q.say("Captain: Teach Cut to a Pokémon. With the Cascade Badge, you can clear small trees on land.")
     Q.say("Captain: We're sailing as soon as you step ashore. Take one last look around before you go.")
+    actor:Face(0)
 end
-actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite = 119, talk = captain}
+actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite = 119, noTurn = true, talk = captain}
 
 -- The Sevii ferry shares this dock. Only the S.S. Anne gangway closes.
 local retry = require("scene_retry")(30)
@@ -118,13 +134,6 @@ local berthX, berthZ = 138, 318.65
 -- Keep the model out of view until this chunk unloads.
 local function clearBerth(x, z)
     G.MoveProp(x, z, 0, 64)
-end
-
-local function waitFrames(n)
-    for _ = 1, n do
-        G.HoldDirections()
-        coroutine.yield()
-    end
 end
 
 local function setSail()

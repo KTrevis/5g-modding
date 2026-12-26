@@ -46,8 +46,8 @@ local function slowbro()
     Mod.Game.PlayCry(80)
     Q.say(reactions[math.random(#reactions)])
 end
-resident(458, "cerulean-trainer", 14, 180, 85, 1, line("You're a Trainer too? Collecting, battling... It's a tough life!"))
-resident(458, "cerulean-path", 72, 171, 85, 2, function()
+resident(458, "cerulean-trainer", 11, 180, 85, 1, line("You're a Trainer too? Collecting, battling... It's a tough life!"))
+resident(458, "cerulean-path", 8, 171, 85, 2, function()
     Q.say(state.gotSSTicket and "Slowbro finally moved! Turns out it just wanted to sit in the shade."
         or "I thought that Slowbro was going to cut down a bush. I've been waiting all morning.")
 end)
@@ -143,8 +143,19 @@ resident(545, "verm-sailor", 75, 140, 280, 2, function()
     Q.say(state.shipLeft and "The S.S. Anne has left port. The ferry uses the east pier."
         or "The S.S. Anne is a luxury liner. We visit Vermilion once a year!")
 end)
--- The purser checks destinations on board.
-local board = require("mods.world-kit.world").warp {zone=828, x=5, z=4, dir=0, retry=require("scene_retry")(16)}
+-- The town and the port share a field. The sailor takes the player down to
+-- the east pier, then the walk aboard is visible there. The purser checks
+-- destinations on board.
+local pier, aboard = Q.map(650), false
+local board = require("mods.world-kit.world").warp {zone=650, x=164, z=321, dir=1,
+    retry=require("scene_retry")(16), accepted=function() aboard = true end}
+pier:onIdle(function()
+    if not aboard then return end
+    Q.run("ferry-boarding", function()
+        aboard = false
+        Q.player:walkTo(164, 326)
+    end)
+end)
 resident(545, "verm-ferry", 67, 139, 273, 1, function()
     if not state.shipLeft then return Q.say("Welcome to the S.S. Anne! Have your ticket ready at the pier.") end
     if not state.seviiTrip then return Q.say("You'll need a Tri-Pass. Meet Bill on Cinnabar Island after beating Blaine.") end
@@ -160,7 +171,7 @@ resident(545, "verm-ferry", 67, 139, 273, 1, function()
     if Q.ask("The Sevii ferry is boarding. Show your pass and come aboard?") ~= 1 then
         return Q.say("We'll be at the east pier when you're ready.")
     end
-    Q.say("The purser will announce the stops, starting with Cinnabar and One Island.")
+    Q.say("Follow me to the east pier! The purser will announce the stops on board.")
     if not board() then Q.say("The gangway is blocked. Let's try again in a moment.") end
 end)
 actors.place {zone=545, id="verm-aide", sprite=69, x=148, z=279, dir=2,

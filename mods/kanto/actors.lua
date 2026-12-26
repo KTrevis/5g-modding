@@ -14,7 +14,7 @@ function actors.place(spec)
         assert(not fixed[spec.sprite], "Scenery cannot roam: " .. spec.id)
         require("ambient")(spec)
     end
-    return placeNearby(spec, fixed[spec.sprite])
+    return placeNearby(spec, spec.noTurn or fixed[spec.sprite])
 end
 
 -- Walk beyond the camera before releasing the model. Stairs and warp pads

@@ -245,6 +245,15 @@ static u32 g_probe_base;
 static u8 *g_vslot[BW_VSLOT_KINDS][VSLOT_MAX];
 static u8  g_vramcnt_built[BW_VRAM_BANKS];
 
+/* bw_vram_spare: the texture space's last slot, and the palette space's
+ * second one (the field's own palettes are bank G, the first). */
+#define SPARE_TEX_BASE 0x60000u
+#define SPARE_TEX_SIZE 0x20000u
+#define SPARE_PAL_BASE 0x04000u
+#define SPARE_PAL_SIZE 0x04000u
+static u8 *g_spare;                 /* textures, then palettes */
+static int g_spare_on;
+
 /* Offset into g_vram, size, and register offset of each bank. */
 static const u32 k_bank_off[BW_VRAM_BANKS] = {
     0x00000, 0x20000, 0x40000, 0x60000, 0x80000,
@@ -884,6 +893,10 @@ static void vram_remap_do(void)
         g_vramcnt_built[b] = cnt[b];
         map_bank(b, g_vramcnt_built[b]);
     }
+    if (g_spare_on) {               /* last: a real bank comes first */
+        map_slot(BW_VSLOT_TEX, SPARE_TEX_BASE, g_spare, SPARE_TEX_SIZE);
+        map_slot(BW_VSLOT_TEXPAL, SPARE_PAL_BASE, g_spare + SPARE_TEX_SIZE, SPARE_PAL_SIZE);
+    }
     mirror_window(VRAM_MAIN_BG, 0x80000u);
     mirror_window(VRAM_SUB_BG, 0x20000u);
     mirror_window(VRAM_MAIN_OBJ, 0x40000u);
@@ -945,6 +958,25 @@ u8 *bw_vram_slot(int kind, u32 offset, u32 *contig_out)
         *contig_out = n;
     }
     return piece + (offset & (VSLOT_SIZE - 1u));
+}
+
+u8 *bw_vram_spare(int kind, u32 *base, u32 *size)
+{
+    if (g_spare == NULL || (kind != BW_VSLOT_TEX && kind != BW_VSLOT_TEXPAL)) {
+        return NULL;
+    }
+    *base = kind == BW_VSLOT_TEX ? SPARE_TEX_BASE : SPARE_PAL_BASE;
+    *size = kind == BW_VSLOT_TEX ? SPARE_TEX_SIZE : SPARE_PAL_SIZE;
+    return kind == BW_VSLOT_TEX ? g_spare : g_spare + SPARE_TEX_SIZE;
+}
+
+void bw_vram_spare_map(int on)
+{
+    on = on != 0 && g_spare != NULL;
+    if (on != g_spare_on) {
+        g_spare_on = on;
+        bw_vram_remap();
+    }
 }
 
 static void vramcnt_hook(u32 addr, u32 old_value, u32 new_value)
@@ -1345,11 +1377,14 @@ void bw_ds_reset(void)
     if (g_vram == NULL) {
         g_vram = (u8 *)calloc(1, VRAM_TOTAL);
         g_vram_move = (u8 *)calloc(1, VRAM_TOTAL);
-        if (g_vram == NULL || g_vram_move == NULL) {
+        g_spare = (u8 *)calloc(1, SPARE_TEX_SIZE + SPARE_PAL_SIZE);
+        if (g_vram == NULL || g_vram_move == NULL || g_spare == NULL) {
             bw_panic("bw_ds_reset", BW_DS_VRAM_BASE, "cannot allocate VRAM");
         }
     }
     memset(g_vram, 0, VRAM_TOTAL);
+    memset(g_spare, 0, SPARE_TEX_SIZE + SPARE_PAL_SIZE);
+    g_spare_on = 0;
     for (b = 0; b < BW_VRAM_BANKS; b++) {
         g_bank_home[b] = &g_vram[k_bank_off[b]];
     }
