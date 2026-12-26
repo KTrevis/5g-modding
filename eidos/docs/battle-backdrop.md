@@ -198,6 +198,13 @@ the foe's height and distance, and to the trainer sprites already standing.
 The scripts that walk a trainer in or out of the picture move it from the
 changed slot.
 
+For the opening throw, the game places the player's back sprite at
+`(-15, -11, 0)` before those offsets. Kanto uses `tuy = 11.4` to put its
+base on the battle floor at Y = 0.4. Adjust `tux`, `tuz` and the size
+`tos` for the framing. Keep the cropped bottom of the back sprite below
+the screen edge. The throw still draws over foreground objects so that
+the rocks in Pewter Gym, for example, cannot hide the trainer.
+
 ## Views
 
 A row can have several views, each with its own spot, angle, cameras and
