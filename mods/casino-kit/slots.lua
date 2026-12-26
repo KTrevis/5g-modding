@@ -93,9 +93,9 @@ local function build(config)
             local key = held & ~previous
             previous,tick = held,tick+1
             local function hit(l,t,r,b) return x>=l and x<r and y>=t and y<b end
-            local back = key&2~=0 or hit(302,192,384,216)
-            local accept = key&1~=0 or hit(0,192,92,216) or hit(44,32,212,140)
-            local buy = key&1024~=0 or hit(210,192,302,216)
+            local back = key&2~=0 or hit(301,192,384,216)
+            local accept = key&1~=0 or hit(0,192,131,216) or hit(44,32,212,140)
+            local buy = key&1024~=0 or hit(225,192,301,216)
             if s.spinning then
                 step(s,offsets,accept)
             elseif s.buying then
@@ -120,8 +120,8 @@ local function build(config)
             elseif buy or ((accept or key&128~=0) and s.coins<s.cost) then
                 G.PlaySound(sound.open)
                 s.buying,s.notice = true,nil
-            elseif (key&112~=0 or hit(92,192,210,216)) and not (s.replay or s.bonus or s.pending) then
-                s.bet = (s.bet-1+((key&32~=0 or hit(92,192,123,216)) and -1 or 1))%3+1
+            elseif (key&112~=0 or hit(131,192,225,216)) and not (s.replay or s.bonus or s.pending) then
+                s.bet = (s.bet-1+((key&32~=0 or hit(131,192,178,216)) and -1 or 1))%3+1
                 s.notice,s.win,s.wins = nil,0,{}
                 G.PlaySound(sound.bet)
             elseif accept or key&128~=0 then

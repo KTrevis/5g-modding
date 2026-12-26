@@ -24,6 +24,43 @@ local function build(rules, panel, tiles, painter, labels)
         list[#list+1] = string.pack("<BBBBi2i2I2I2I2c34",4,1,0,0,x,y,0,216,w,key)
     end
 
+    local function near(r,g,b)
+        local best,dist = 0,math.huge
+        for i=1,#panel.palette//3-1 do
+            local x,y,z = panel.palette:byte(i*3+1,i*3+3)
+            local d = (x-r)^2+(y-g)^2+(z-b)^2
+            if d<dist then best,dist = i,d end
+        end
+        return best
+    end
+    -- Face, highlight and shade of each button.
+    local function tone(face,light,shade)
+        return {near(table.unpack(face)),near(table.unpack(light)),near(table.unpack(shade))}
+    end
+    local green = tone({65,170,70},{140,230,110},{30,100,45})
+    local blue = tone({60,120,220},{120,190,255},{35,70,140})
+    local gold = tone({230,170,30},{255,225,90},{150,100,10})
+    local red = tone({220,60,45},{255,130,100},{130,25,20})
+    local off = tone({115,115,130},{150,150,165},{75,70,90})
+    local steel,shine,shadow = near(91,98,115),near(197,197,197),near(20,18,30)
+    local rivet,slot,coin = near(150,150,165),near(50,45,70),near(255,230,60)
+
+    local function disc(rows,cx,cy,r,c)
+        for j=-r,r do
+            local w = math.floor(r*math.sqrt(1-(j/(r+.4))^2)+.5)
+            rect(rows,cx-w,cy+j,w*2,1,c)
+        end
+    end
+
+    local function button(rows,x,w,color)
+        local face,light,shade = table.unpack(color)
+        rect(rows,x+1,197,w,17,shadow)
+        rect(rows,x+1,194,w-2,17,face)
+        rect(rows,x,195,w,15,face)
+        rect(rows,x+1,194,w-2,2,light)
+        rect(rows,x+1,209,w-2,2,shade)
+    end
+
     local function digits(rows,x,value)
         local text = string.format("%5d",math.min(99999,value))
         for j,row in ipairs(panel.digits) do
@@ -73,9 +110,13 @@ local function build(rules, panel, tiles, painter, labels)
             sprite(rows,274,92+i*16,painter["line"..(5-i)])
             rect(rows,333,99+i*16,6,1,7)
         end
-        rect(rows,0,191,384,1,7)
-        rect(rows,0,192,384,1,2)
-        for _,x in ipairs({92,210,302}) do rect(rows,x,196,1,16,7) end
+        rect(rows,0,191,384,25,steel)
+        rect(rows,0,191,384,2,shine)
+        rect(rows,0,214,384,2,slot)
+        for _,x in ipairs({7,376}) do
+            disc(rows,x,203,3,rivet)
+            rect(rows,x-2,203,5,1,slot)
+        end
         return rows
     end
 
@@ -130,18 +171,26 @@ local function build(rules, panel, tiles, painter, labels)
         end
     end
 
-    local function controls(art,s)
+    local function controls(rows,art,s)
         local prompt = s.buying or s.leaving
         local active = not (s.spinning or prompt)
         local bet = active and not (s.pending or s.bonus or s.replay)
-        if not s.spinning or s.next<=3 then keycap(art,22,204,"A",30) end
-        label(art,57,204,prompt and "Yes" or s.spinning and "Stop" or "Spin",3,49)
-        if bet then keycap(art,111,204,"LEFT",23) keycap(art,134,204,"RIGHT",23) end
-        label(art,bet and 176 or 151,204,s.replay and "Free" or "Bet "..s.cost,bet and 4 or 9,55)
-        if active then keycap(art,233,204,"X",36) end
-        label(art,active and 271 or 256,204,"Buy",active and 4 or 9,48)
-        if not s.spinning then keycap(art,321,204,"B",30) end
-        label(art,s.spinning and 343 or 357,204,prompt and "No" or "Exit",s.spinning and 9 or 4,45)
+        local stoppable = not s.spinning or s.next<=3
+        button(rows,16,112,stoppable and green or off)
+        button(rows,134,88,bet and blue or off)
+        button(rows,228,70,active and gold or off)
+        button(rows,304,64,s.spinning and off or red)
+        if stoppable then keycap(art,34,203,"A",24) end
+        label(art,82,203,prompt and "YES" or s.spinning and "STOP" or "SPIN",4,68)
+        if bet then keycap(art,146,203,"LEFT",18) keycap(art,210,203,"RIGHT",18) end
+        label(art,166,203,s.replay and "FREE" or "BET",4,24)
+        if not s.replay then
+            for i=1,3 do disc(rows,174+i*7,202,3,i<=s.cost and coin or slot) end
+        end
+        if active then keycap(art,241,203,"X",22) end
+        label(art,273,203,"COINS",active and 4 or 9,40)
+        if not s.spinning then keycap(art,318,203,"B",22) end
+        label(art,346,203,prompt and "NO" or "EXIT",s.spinning and 9 or 4,34)
     end
 
     return function()
@@ -176,7 +225,7 @@ local function build(rules, panel, tiles, painter, labels)
                     label(art,356,100+i*16,i==5 and "Free" or tostring(prize),3,36,0)
                 end
             end
-            controls(art,s)
+            controls(rows,art,s)
             rows[-1],rows[216] = panel.palette,table.concat(art)
             return table.concat(rows,"",-1,216)
         end
