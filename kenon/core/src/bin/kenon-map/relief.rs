@@ -55,6 +55,35 @@ pub struct Spec {
     /// such as the far side of a cave. Its other parts follow.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub levels: Vec<Level>,
+    /// Scenery nobody walks on, such as a wood, raised above the ground around it
+    /// or sunk below when the rise is negative.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub banks: Vec<Bank>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bank {
+    pub bounds: [usize; 4],
+    pub rise: f32,
+    /// Sides where the bank comes back to the ground, half a tile per tile.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fade: Vec<Side>,
+}
+
+impl Bank {
+    /// Height added at a corner of the grid, in local tiles.
+    fn rise_at(&self, x: usize, z: usize) -> f32 {
+        let [x0, z0, w, d] = self.bounds;
+        let near = self.fade.iter().map(|side| match side {
+            Side::North => z - z0,
+            Side::South => z0 + d - z,
+            Side::West => x - x0,
+            Side::East => x0 + w - x,
+        });
+        let tall = near.min().map_or(f32::MAX, |n| n as f32 / 2.);
+        self.rise.signum() * self.rise.abs().min(tall)
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -144,8 +173,12 @@ const FOOT: f32 = 0.75;
 /// Lines across the edge of a terrace, from the upper side to the lower one:
 /// start, rim, foot and end, as tile units and height. A corner turns in a fan.
 fn ribs(c: &Corners) -> Option<Vec<[[f32; 3]; 4]>> {
+    ribs_above(c, steps_of(c).1)
+}
+
+fn ribs_above(c: &Corners, up: [bool; 4]) -> Option<Vec<[[f32; 3]; 4]>> {
     const AT: [[f32; 2]; 4] = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]];
-    let ([low, high], up) = steps_of(c);
+    let ([low, high], _) = steps_of(c);
     if high - low <= LEAST {
         return None;
     }
@@ -659,6 +692,26 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
                 let i = b * w + a;
                 if kinds[i] != Kind::Walk && front.is_some() {
                     cells[i] = front;
+                }
+            }
+        }
+    }
+
+    for (plan, _, [ox, oz]) in parts {
+        for bank in plan.relief.iter().flat_map(|r| &r.banks) {
+            let [x, z, bw, bd] = bank.bounds;
+            if x + bw > plan.width() || z + bd > plan.rows.len() || (bank.rise * 2.).fract() != 0. {
+                return Err(format!("Zone {}: invalid bank {:?}", plan.zone, bank.bounds).into());
+            }
+            for (a, b) in (x..x + bw).flat_map(|a| (z..z + bd).map(move |b| (a, b))) {
+                let i = (oz + b) * w + ox + a;
+                if kinds[i] != Kind::Block {
+                    return Err(format!("Zone {}: open ground on the bank at ({a}, {b})", plan.zone).into());
+                }
+                if let Some(c) = &mut cells[i] {
+                    for (y, (a, b)) in c.iter_mut().zip([(a, b + 1), (a + 1, b + 1), (a + 1, b), (a, b)]) {
+                        *y += bank.rise_at(a, b);
+                    }
                 }
             }
         }
@@ -1306,9 +1359,38 @@ impl Field {
             .filter(|(j, _)| *j < self.cells.len())
     }
 
+    /// Corners of an edge above its drop. Where the lower ground slopes along a
+    /// straight edge, the high end of that slope still lies below the drop.
+    fn above(&self, i: usize) -> [bool; 4] {
+        let c = &self.cells[i];
+        let ([low, high], mut up) = steps_of(c);
+        let Some(k) = (0..4).find(|&k| {
+            up.iter().filter(|u| **u).count() == 3
+                && up[k]
+                && up[(k + 2) % 4]
+                && c[k] - low < high - c[k] + 0.01
+                && (0..4).all(|n| n == k || !up[n] || c[n] == high)
+        }) else {
+            return up;
+        };
+        // The side towards the lowest corner, then the one towards the top.
+        let foot = (0..4).find(|&n| !up[n]);
+        let edged = |low: bool| {
+            SIDES.iter().any(|&(_, _, side, _)| {
+                let ends = edge(&[0., 1., 2., 3.], side).map(|n| Some(n as usize));
+                ends.contains(&Some(k))
+                    && ends.contains(&foot) == low
+                    && self.beside(i, side).is_some_and(|(j, _)| self.kinds[j] == Kind::Terrace)
+            })
+        };
+        // An edge that only carries on from the foot makes it a true corner.
+        up[k] = edged(true) && !edged(false);
+        up
+    }
+
     /// Whether the rock face of an edge crosses this side of its tile.
     fn split(&self, i: usize, side: Side) -> bool {
-        let (_, up) = steps_of(&self.cells[i]);
+        let up = self.above(i);
         let [a, b] = edge(&up.map(|u| if u { 1. } else { 0. }), side);
         a != b
     }
@@ -1351,7 +1433,7 @@ impl Field {
         if self.bank(i) {
             return Vec::new();
         }
-        let mut lines = ribs(&self.cells[i]).unwrap_or_default();
+        let mut lines = ribs_above(&self.cells[i], self.above(i)).unwrap_or_default();
         let last = lines.len().saturating_sub(1);
         for k in [0, last] {
             let Some(line) = lines.get_mut(k) else { break };
@@ -1696,6 +1778,56 @@ fn thin_cliff_between_two_levels_becomes_a_terrace() {
     ground.mark(&mut plan.rows);
     assert_eq!(plan.rows[10][15].terrain(), Terrace);
     assert_eq!(plan.rows[15][12].terrain(), Cliff);
+}
+
+#[test]
+fn edge_stays_straight_beside_a_sloping_foot() {
+    let mut plan = Plan::blank();
+    // The west stands one tile up, by a flight at the north end of the edge.
+    for z in 4..20 {
+        plan.rows[z][10] = Cell::Auto(Cliff);
+    }
+    for x in 0..10 {
+        plan.rows[20][x] = Cell::Auto(Cliff);
+    }
+    plan.relief = serde_json::from_str(
+        r#"{"slopes": [{"bounds": [0, 3, 32, 1], "up": "north", "rise": 0.5},
+            {"bounds": [11, 10, 21, 1], "up": "north", "rise": 0.5}]}"#,
+    )
+    .unwrap();
+    let field = solve(&plan, &plan.validate().unwrap()).unwrap().unwrap().field;
+    let at = |z: usize| z * 32 + 10;
+    assert_eq!(field.above(at(12)), [true, false, false, true]);
+    // Two straight ends meet beside the slope, so the face goes on.
+    assert!(!field.fades(at(11), Side::North));
+    assert_eq!(field.lines(at(11)).len(), 2);
+}
+
+#[test]
+fn bank_raises_a_wood_behind_its_edge() {
+    let mut plan = Plan::blank();
+    for x in 10..20 {
+        plan.rows[12][x] = Cell::Auto(Cliff);
+        for z in 6..12 {
+            plan.rows[z][x] = Cell::Auto(Fence);
+        }
+    }
+    plan.relief = serde_json::from_str(
+        r#"{"banks": [{"bounds": [10, 6, 10, 6], "rise": 1, "fade": ["north", "west", "east"]}]}"#,
+    )
+    .unwrap();
+    let ground = solve(&plan, &plan.validate().unwrap()).unwrap().unwrap();
+    let cell = |x: usize, z: usize| ground.field.cells[z * 32 + x];
+    // Level inside, back to the ground on three sides, a terrace on the fourth.
+    assert_eq!(cell(15, 10), [1.; 4]);
+    assert_eq!(cell(15, 6), [0.5, 0.5, 0., 0.]);
+    assert_eq!(cell(10, 6), [0., 0.5, 0., 0.]);
+    assert_eq!(cell(15, 12), [0., 0., 1., 1.]);
+    assert!(ground.field.kinds[12 * 32 + 15] == Kind::Terrace);
+    // Nobody may stand on it.
+    plan.rows[8][15] = Cell::Auto(Grass);
+    let open = vec![false; 32 * 32];
+    assert!(solve(&plan, &open).is_err());
 }
 
 #[test]
