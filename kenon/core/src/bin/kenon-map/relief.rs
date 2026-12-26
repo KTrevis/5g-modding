@@ -51,6 +51,17 @@ pub struct Spec {
     /// Plain ground that slopes, where a level also rejoins another on foot.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub slopes: Vec<Slope>,
+    /// Height of a stretch of ground that no walk joins to the rest of the map,
+    /// such as the far side of a cave. Its other parts follow.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub levels: Vec<Level>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Level {
+    pub at: [usize; 2],
+    pub height: f32,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -76,11 +87,20 @@ enum Kind {
     Walk,
     Stairs,
     Water,
+    /// Jumped one way. As in the original games, both sides lie level.
+    Ledge,
     Block,
     Rock,
 }
 
+/// Ground of one zone, read from the map it shares with its neighbours.
 pub struct Relief {
+    field: Arc<Field>,
+    origin: [usize; 2],
+    size: [usize; 2],
+}
+
+pub struct Field {
     width: usize,
     cells: Vec<Corners>,
     kinds: Vec<Kind>,
@@ -114,23 +134,12 @@ const SIDES: [(i32, i32, Side, Side); 4] = [
     (-1, 0, Side::West, Side::East),
 ];
 
-pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
-    let has = plan.rows.iter().flatten().any(|c| c.terrain() == Stairs);
-    if !has {
-        return if plan.relief.is_some() {
-            Err(format!("Zone {}: relief without stairs", plan.zone).into())
-        } else {
-            Ok(None)
-        };
-    }
+/// Terrain with its own fixed heights cannot follow the solved ground.
+pub fn validate(plan: &Plan) -> Result<()> {
     if plan.room.is_some()
         || !plan.north_flights.is_empty()
-        || !plan.scenery.is_empty()
         || plan.forest_edges
         || plan.pass_margin.is_some()
-        || plan.north.is_some()
-        || plan.south.is_some()
-        || plan.west.is_some()
         || plan.rows.iter().flatten().any(|c| {
             matches!(
                 c.terrain(),
@@ -138,40 +147,84 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
             )
         })
     {
-        return Err(format!(
-            "Zone {}: stairs need a standalone map without plateaus",
-            plan.zone
-        )
-        .into());
+        return Err(format!("Zone {}: relief needs a map without plateaus", plan.zone).into());
     }
-    let (w, h) = (plan.width(), plan.rows.len());
+    Ok(())
+}
+
+/// One zone and its first tile on the map.
+pub type Part<'a> = (&'a Plan, &'a [bool], [usize; 2]);
+
+/// Solve a zone on its own, as if its neighbours did not exist.
+pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
+    let map = solve_map(&plan.rows, &[(plan, blocked, [0, 0])])?;
+    Ok(map.and_then(|field| field.zone(plan, [0, 0])))
+}
+
+/// Solve every zone of a map at once, so that levels continue across borders.
+pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
+    let zone = parts.iter().map(|(p, ..)| p.zone).min().ok_or("Empty map")?;
+    for (plan, ..) in parts {
+        let flights = plan.relief.as_ref().is_some_and(|r| !r.flights.is_empty());
+        if flights && !plan.rows.iter().flatten().any(|c| c.terrain() == Stairs) {
+            return Err(format!("Zone {}: relief without stairs", plan.zone).into());
+        }
+    }
+    let wanted = parts.iter().any(|(p, ..)| p.relief.is_some())
+        || rows.iter().flatten().any(|c| c.terrain() == Stairs);
+    if !wanted {
+        return Ok(None);
+    }
+    let (w, h) = (rows[0].len(), rows.len());
     let at = |x: i32, z: i32| {
         (x >= 0 && z >= 0 && x < w as i32 && z < h as i32).then(|| z as usize * w + x as usize)
     };
+    // Tiles outside every zone are mountain, as far as heights are concerned.
+    let mut blocked: Vec<Option<bool>> = vec![None; w * h];
+    for (plan, solid, [ox, oz]) in parts {
+        for (i, &solid) in solid.iter().enumerate() {
+            let (x, z) = (i % plan.width(), i / plan.width());
+            if plan.chunks[z / 32 * (plan.width() / 32) + x / 32] != 0 {
+                blocked[(oz + z) * w + ox + x] = Some(solid);
+            }
+        }
+    }
     let mut kinds: Vec<Kind> = (0..w * h)
         .map(|i| {
-            let terrain = plan.rows[i / w][i % w].terrain();
-            match terrain {
+            let cell = &rows[i / w][i % w];
+            match cell.terrain() {
                 Water | SeaRock => Kind::Water,
                 Stairs => Kind::Stairs,
+                Ledge | PathLedge | WestLedge | EastLedge => Kind::Ledge,
                 Cliff | UpperCliff | CliffEntrance | CaveWall | CaveRim => Kind::Rock,
-                Blocked if plan.rows[i / w][i % w].texture() == Some(mesh::BACKDROP) => Kind::Rock,
-                _ if blocked[i] => Kind::Block,
-                _ => Kind::Walk,
+                Blocked if cell.texture() == Some(mesh::BACKDROP) => Kind::Rock,
+                _ => match blocked[i] {
+                    None => Kind::Rock,
+                    Some(true) => Kind::Block,
+                    Some(false) => Kind::Walk,
+                },
             }
         })
         .collect();
     // Doors and ladders are blocked for the mesh but the player stands there.
-    for warp in &plan.warps {
-        let i = warp.at[1] * w + warp.at[0];
-        if kinds[i] == Kind::Rock {
-            kinds[i] = Kind::Block;
+    for (plan, _, [ox, oz]) in parts {
+        for warp in &plan.warps {
+            let i = (oz + warp.at[1]) * w + ox + warp.at[0];
+            if kinds[i] == Kind::Rock {
+                kinds[i] = Kind::Block;
+            }
         }
     }
+    let flights: Vec<([usize; 2], f32)> = parts
+        .iter()
+        .flat_map(|(p, _, [ox, oz])| {
+            p.relief.iter().flat_map(|r| &r.flights).map(move |f| ([ox + f.at[0], oz + f.at[1]], f.rise))
+        })
+        .collect();
 
     // Shape of each cell above its lowest corner.
     let mut shape = vec![[0f32; 4]; w * h];
-    let mut used = vec![false; plan.relief.as_ref().map_or(0, |r| r.flights.len())];
+    let mut used = vec![false; flights.len()];
     let mut seen = vec![false; w * h];
     for i in 0..w * h {
         if kinds[i] != Kind::Stairs || seen[i] {
@@ -190,7 +243,7 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
                 if kinds[b * w + a] != Kind::Stairs {
                     return Err(format!(
                         "Zone {}: the flight at ({x}, {z}) is not a rectangle",
-                        plan.zone
+                        zone
                     )
                     .into());
                 }
@@ -198,22 +251,15 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
             }
         }
         let mut rise = deep as f32 / 2.;
-        if let Some(spec) = &plan.relief {
-            for (k, flight) in spec
-                .flights
-                .iter()
-                .enumerate()
-                .filter(|(_, f)| inside(f.at))
-            {
-                rise = flight.rise;
-                used[k] = true;
-            }
+        for (k, flight) in flights.iter().enumerate().filter(|(_, f)| inside(f.0)) {
+            rise = flight.1;
+            used[k] = true;
         }
         let step = rise / deep as f32;
         if step != 1. && step != 0.5 {
             return Err(format!(
                 "Zone {}: the flight at ({x}, {z}) must climb 0.5 or 1 per row",
-                plan.zone
+                zone
             )
             .into());
         }
@@ -226,11 +272,14 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
     if used.contains(&false) {
         return Err(format!(
             "Zone {}: relief names a flight that does not exist",
-            plan.zone
+            zone
         )
         .into());
     }
-    for slope in plan.relief.iter().flat_map(|r| &r.slopes) {
+    let slopes = parts
+        .iter()
+        .flat_map(|(p, _, o)| p.relief.iter().flat_map(|r| &r.slopes).map(move |s| (*p, *o, s)));
+    for (plan, [ox, oz], slope) in slopes {
         let [x, z, sw, sh] = slope.bounds;
         let length = if matches!(slope.up, Side::North | Side::South) {
             sh
@@ -238,11 +287,11 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
             sw
         };
         let step = slope.rise / length as f32;
-        if x + sw > w || z + sh > h || (step != 0.5 && step != 1.) {
+        if x + sw > plan.width() || z + sh > plan.rows.len() || (step != 0.5 && step != 1.) {
             return Err(format!("Zone {}: invalid slope {:?}", plan.zone, slope.bounds).into());
         }
-        for b in z..z + sh {
-            for a in x..x + sw {
+        for b in oz + z..oz + z + sh {
+            for a in ox + x..ox + x + sw {
                 if kinds[b * w + a] == Kind::Walk {
                     shape[b * w + a] = climb(slope.up, step);
                 }
@@ -251,9 +300,11 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
     }
 
     // Flood each stretch of ground and collect every disagreement.
-    let ground = |i: usize| matches!(kinds[i], Kind::Walk | Kind::Stairs);
+    let ground = |i: usize| matches!(kinds[i], Kind::Walk | Kind::Stairs | Kind::Ledge);
     let mut base: Vec<Option<f32>> = vec![None; w * h];
     let mut faults = Vec::new();
+    let mut stretches: Vec<Vec<usize>> = Vec::new();
+    let mut owner = vec![usize::MAX; w * h];
     for seed in 0..w * h {
         if base[seed].is_some() || !ground(seed) {
             continue;
@@ -292,7 +343,9 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
             .fold(f32::MAX, f32::min);
         for &i in &part {
             *base[i].as_mut().unwrap() -= origin;
+            owner[i] = stretches.len();
         }
+        stretches.push(part);
     }
     if !faults.is_empty() {
         let list: Vec<_> = faults
@@ -303,23 +356,22 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
             .collect();
         return Err(format!(
             "Zone {}: the ground is not level between {}. Add a slope to relief",
-            plan.zone,
+            zone,
             list.join(", ")
         )
         .into());
     }
 
-    // A pond lies level with its lowest bank.
-    let mut cells: Vec<Option<Corners>> = (0..w * h)
-        .map(|i| base[i].map(|b| shape[i].map(|v| v + b)))
-        .collect();
+    // Name the bodies of water and the banks each of them touches.
+    let mut lake = vec![usize::MAX; w * h];
+    let mut lakes: Vec<(Vec<usize>, BTreeMap<usize, f32>)> = Vec::new();
     for seed in 0..w * h {
-        if kinds[seed] != Kind::Water || cells[seed].is_some() {
+        if kinds[seed] != Kind::Water || lake[seed] != usize::MAX {
             continue;
         }
         let mut part = vec![seed];
-        cells[seed] = Some([0.; 4]);
-        let mut level = f32::MAX;
+        let mut shores = BTreeMap::new();
+        lake[seed] = lakes.len();
         let mut next = 0;
         while let Some(&i) = part.get(next) {
             next += 1;
@@ -327,18 +379,72 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
                 let Some(j) = at((i % w) as i32 + dx, (i / w) as i32 + dz) else {
                     continue;
                 };
-                if kinds[j] == Kind::Water && cells[j].is_none() {
-                    cells[j] = Some([0.; 4]);
+                if kinds[j] == Kind::Water && lake[j] == usize::MAX {
+                    lake[j] = lakes.len();
                     part.push(j);
                 } else if ground(j) {
-                    level = level.min(base[j].unwrap());
+                    let low = shores.entry(owner[j]).or_insert(f32::MAX);
+                    *low = f32::min(*low, base[j].unwrap());
                 }
             }
         }
-        if level < f32::MAX {
-            for i in part {
-                cells[i] = Some([level; 4]);
+        lakes.push((part, shores));
+    }
+
+    // Raise the stretches a plan names, then the islets of each lake, so that
+    // one body of water never meets the same bank at two heights.
+    let mut lift: Vec<Option<f32>> = vec![None; stretches.len()];
+    for (plan, _, [ox, oz]) in parts {
+        for level in plan.relief.iter().flat_map(|r| &r.levels) {
+            let i = at((ox + level.at[0]) as i32, (oz + level.at[1]) as i32)
+                .filter(|&i| ground(i) && shape[i] == [0.; 4]);
+            let Some(i) = i else {
+                return Err(format!("Zone {}: no level ground at {:?}", plan.zone, level.at).into());
+            };
+            let up = level.height - base[i].unwrap();
+            if up < 0. || (up * 2.).fract() != 0. || lift[owner[i]].is_some_and(|v| v != up) {
+                return Err(format!("Zone {}: invalid level at {:?}", plan.zone, level.at).into());
             }
+            lift[owner[i]] = Some(up);
+        }
+    }
+    let mut order: Vec<usize> = (0..stretches.len()).collect();
+    order.sort_by_key(|&k| std::cmp::Reverse((lift[k].is_some(), stretches[k].len())));
+    for first in order {
+        lift[first].get_or_insert(0.);
+        let mut next = vec![first];
+        while let Some(k) = next.pop() {
+            for (_, shores) in lakes.iter().filter(|(_, s)| s.contains_key(&k)) {
+                let water = shores
+                    .iter()
+                    .filter_map(|(k, low)| lift[*k].map(|up| low + up))
+                    .fold(f32::MAX, f32::min);
+                for (&other, low) in shores {
+                    if lift[other].is_none() {
+                        lift[other] = Some((water - low).max(0.));
+                        next.push(other);
+                    }
+                }
+            }
+        }
+    }
+    for (part, up) in stretches.iter().zip(&lift) {
+        for &i in part {
+            *base[i].as_mut().unwrap() += up.unwrap();
+        }
+    }
+
+    // Water lies level with its lowest bank.
+    let mut cells: Vec<Option<Corners>> = (0..w * h)
+        .map(|i| base[i].map(|b| shape[i].map(|v| v + b)))
+        .collect();
+    for (part, shores) in &lakes {
+        let level = shores
+            .iter()
+            .map(|(&k, low)| low + lift[k].unwrap())
+            .fold(f32::MAX, f32::min);
+        for &i in part {
+            cells[i] = Some([if level < f32::MAX { level } else { 0. }; 4]);
         }
     }
 
@@ -359,8 +465,67 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
             }
         }
     }
-    let mut footprints: Vec<[usize; 4]> = plan.props.iter().map(|p| p.bounds).collect();
-    for (z, row) in plan.rows.iter().enumerate() {
+    // A fence between two terraces stays in line where a tree hides one of them.
+    for z in 0..h {
+        let mut x = 0;
+        while x < w {
+            let run = (x..w).take_while(|&a| rows[z][a].terrain() == Fence).count();
+            let row = z * w + x..z * w + x + run;
+            x += run.max(1);
+            let held = |i: usize| i >= w && ground(i - w) && shape[i - w] == [0.; 4];
+            let north: Vec<_> = row.clone().filter(|&i| held(i)).map(|i| cells[i - w]).collect();
+            if north.first().is_some_and(|f| north.iter().all(|c| c == f)) {
+                for i in row {
+                    let tops = [i.checked_sub(w), i.checked_add(w).filter(|&i| i < w * h)];
+                    let joins = tops.into_iter().flatten().any(|j| rows[j / w][j % w].terrain() == Fence);
+                    if kinds[i] == Kind::Block && !joins {
+                        cells[i] = north[0];
+                    }
+                }
+            }
+        }
+    }
+    // A fence along a slope climbs with it, then keeps to the same side.
+    let mut climbing: Vec<usize> = Vec::new();
+    for i in 0..w * h {
+        let (x, z) = ((i % w) as i32, (i / w) as i32);
+        if kinds[i] != Kind::Block || rows[i / w][i % w].terrain() != Fence {
+            continue;
+        }
+        let beside = SIDES.iter().find_map(|&(dx, dz, _, _)| {
+            let j = at(x + dx, z + dz)?;
+            let c = shape[j];
+            let along = if dx == 0 { c[0] == c[3] } else { c[0] == c[1] };
+            (kinds[j] == Kind::Walk && c != [0.; 4] && along).then_some(cells[j])
+        });
+        if let Some(c) = beside {
+            cells[i] = c;
+            climbing.push(i);
+        }
+    }
+    let mut settled: std::collections::BTreeSet<usize> = climbing.iter().copied().collect();
+    while let Some(i) = climbing.pop() {
+        let (x, z) = ((i % w) as i32, (i / w) as i32);
+        for (dx, dz, side, _) in SIDES {
+            let Some(j) = at(x + dx, z + dz) else { continue };
+            let [a, b] = edge(&cells[i].unwrap(), side);
+            let touches = SIDES.iter().any(|&(u, v, _, _)| {
+                at(x + dx + u, z + dz + v)
+                    .is_some_and(|k| ground(k) && cells[k] == Some([a; 4]))
+            });
+            if a == b && touches && kinds[j] == Kind::Block && rows[j / w][j % w].terrain() == Fence && settled.insert(j) {
+                cells[j] = Some([a; 4]);
+                climbing.push(j);
+            }
+        }
+    }
+    let mut footprints: Vec<[usize; 4]> = parts
+        .iter()
+        .flat_map(|(p, _, [ox, oz])| {
+            p.props.iter().map(move |p| [ox + p.bounds[0], oz + p.bounds[1], p.bounds[2], p.bounds[3]])
+        })
+        .collect();
+    for (z, row) in rows.iter().enumerate() {
         for (x, cell) in row.iter().enumerate() {
             match cell.terrain() {
                 Tree => footprints.push([x, z, 2, 2]),
@@ -370,6 +535,18 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
         }
     }
     for [x, z, fw, fh] in footprints {
+        // A boulder or a sign beside a slope sits on it.
+        if fw == 1 && fh == 1 {
+            let sloped = [(-1, 0), (1, 0), (0, -1), (0, 1)].into_iter().find_map(|(dx, dz)| {
+                let j = at(x as i32 + dx, z as i32 + dz)?;
+                let along = if dx == 0 { shape[j][0] == shape[j][3] } else { shape[j][0] == shape[j][1] };
+                (kinds[j] == Kind::Walk && shape[j] != [0.; 4] && along).then_some(cells[j])
+            });
+            if let (Some(c), Kind::Block) = (sloped, kinds[z * w + x]) {
+                cells[z * w + x] = c;
+                continue;
+            }
+        }
         // The front of a building faces south. Its door sets the level.
         let front = (x..x + fw)
             .filter_map(|a| at(a as i32, (z + fh) as i32))
@@ -457,30 +634,117 @@ pub fn solve(plan: &Plan, blocked: &[bool]) -> Result<Option<Relief>> {
     {
         return Err(format!(
             "Zone {}: ({}, {}) is out of range at {:?}",
-            plan.zone,
+            zone,
             i % w,
             i / w,
             cells[i]
         )
         .into());
     }
-    let cave = plan
-        .rows
+    let cave = rows
         .iter()
         .flatten()
         .any(|c| matches!(c.terrain(), CaveWall | CaveRim | CaveFloor));
-    Ok(Some(Relief {
+    Ok(Some(Arc::new(Field {
         width: w,
         cells,
         kinds,
         corners,
         cave,
-    }))
+    })))
+}
+
+/// Write the solved ground of every zone for `maps/relief.py`. Corners are
+/// stored in half tiles, SW, SE, NE and NW, row by row.
+pub fn export(plans: &BTreeMap<usize, Plan>, file: &Path) -> Result<()> {
+    let zones: BTreeMap<_, _> = plans
+        .iter()
+        .filter_map(|(zone, plan)| {
+            let ground = plan.ground.as_ref()?;
+            let kinds: String = ground
+                .tiles()
+                .map(|i| match ground.field.kinds[i] {
+                    Kind::Walk => '.',
+                    Kind::Stairs => 'S',
+                    Kind::Water => '~',
+                    Kind::Ledge => 'v',
+                    Kind::Block => 'o',
+                    Kind::Rock => '#',
+                })
+                .collect();
+            let cells: Vec<_> = ground
+                .tiles()
+                .map(|i| ground.field.cells[i].map(|y| (y * 2.).round() as i32))
+                .collect();
+            Some((
+                zone,
+                serde_json::json!({
+                    "name": plan.name, "width": ground.size[0], "kinds": kinds, "cells": cells,
+                    "warps": plan.warps.iter().map(|w| w.at).collect::<Vec<_>>(),
+                }),
+            ))
+        })
+        .collect();
+    save(file, &serde_json::to_vec(&zones)?)
 }
 
 impl Relief {
+    /// Matrix index of each tile, row by row.
+    fn tiles(&self) -> impl Iterator<Item = usize> + '_ {
+        let ([ox, oz], [w, h], stride) = (self.origin, self.size, self.field.width);
+        (oz..oz + h).flat_map(move |z| (ox..ox + w).map(move |x| z * stride + x))
+    }
+
     /// Height at the centre of a tile.
     pub fn level(&self, x: usize, z: usize) -> f32 {
+        self.field.level(self.origin[0] + x, self.origin[1] + z)
+    }
+
+    /// Normal and distance indices of the walking plane, for the game's grid.
+    pub fn plane(&self, x: usize, z: usize) -> (u32, u32) {
+        self.field.plane(self.origin[0] + x, self.origin[1] + z)
+    }
+
+    /// Lift a finished block. `origin` is its first tile on the shared map.
+    pub fn apply(&self, mesh: &mut BTreeMap<String, Vec<mesh::Face>>, origin: [usize; 2]) {
+        self.field.apply(mesh, origin);
+    }
+
+    pub fn range(&self) -> [f32; 2] {
+        self.tiles()
+            .flat_map(|i| self.field.cells[i])
+            .fold([0., 0.], |[a, b], y| [f32::min(a, y), f32::max(b, y)])
+    }
+
+    /// Ground next to water standing above it.
+    pub fn high_banks(&self) -> Vec<([usize; 2], f32)> {
+        let ([ox, oz], [w, h]) = (self.origin, self.size);
+        self.field
+            .high_banks()
+            .into_iter()
+            .filter(|([x, z], _)| (ox..ox + w).contains(x) && (oz..oz + h).contains(z))
+            .map(|([x, z], gap)| ([x - ox, z - oz], gap))
+            .collect()
+    }
+}
+
+impl Field {
+    /// The zone's share of the map, unless it lies flat at the base level.
+    pub fn zone(self: &Arc<Self>, plan: &Plan, origin: [usize; 2]) -> Option<Relief> {
+        let zone = Relief {
+            field: self.clone(),
+            origin,
+            size: [plan.width(), plan.rows.len()],
+        };
+        let raised = plan.relief.is_some()
+            || zone.tiles().any(|i| {
+                self.kinds[i] == Kind::Stairs || self.cells[i].iter().any(|y| y.abs() > 0.02)
+            });
+        raised.then_some(zone)
+    }
+
+    /// Height at the centre of a tile.
+    fn level(&self, x: usize, z: usize) -> f32 {
         self.cells[z * self.width + x].iter().sum::<f32>() / 4.
     }
 
@@ -489,7 +753,7 @@ impl Relief {
     }
 
     /// Normal and distance indices of the walking plane, for the game's grid.
-    pub fn plane(&self, x: usize, z: usize) -> (u32, u32) {
+    fn plane(&self, x: usize, z: usize) -> (u32, u32) {
         let i = z * self.width + x;
         let c = self.cells[i];
         let (px, pz) = ((x % 32) as f32 - 16., (z % 32) as f32 - 16.);
@@ -588,7 +852,7 @@ impl Relief {
     }
 
     /// Lift a finished block. `origin` is its first tile.
-    pub fn apply(&self, mesh: &mut BTreeMap<String, Vec<mesh::Face>>, origin: [usize; 2]) {
+    fn apply(&self, mesh: &mut BTreeMap<String, Vec<mesh::Face>>, origin: [usize; 2]) {
         let [ox, oz] = origin.map(|v| v as f32);
         for faces in mesh.values_mut() {
             let mut lifted = Vec::with_capacity(faces.len());
@@ -742,7 +1006,7 @@ impl Relief {
     }
 
     /// Ground next to water standing above it.
-    pub fn high_banks(&self) -> Vec<([usize; 2], f32)> {
+    fn high_banks(&self) -> Vec<([usize; 2], f32)> {
         let mut out = Vec::new();
         for (i, cell) in self.cells.iter().enumerate() {
             let (x, z) = ((i % self.width) as i32, (i / self.width) as i32);
@@ -765,13 +1029,6 @@ impl Relief {
             }
         }
         out
-    }
-
-    pub fn range(&self) -> [f32; 2] {
-        self.cells
-            .iter()
-            .flatten()
-            .fold([0., 0.], |[a, b], &y| [f32::min(a, y), f32::max(b, y)])
     }
 }
 

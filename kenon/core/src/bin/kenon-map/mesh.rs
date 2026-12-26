@@ -3096,8 +3096,16 @@ fn pack_terrain(faces: &[Face], color: Option<u32>) -> Vec<u8> {
             })
         })
         .collect();
+    // A strip may split a quad along its other diagonal. Keep the turned
+    // corners of a path, whose texture folds along the first one, on their own.
+    let folded = |(points, uv): &Face| {
+        let gap = |v: [f32; 4]| (v[0] - v[1] + v[2] - v[3]).abs() > 0.01;
+        (0..2).any(|n| gap(std::array::from_fn(|k| uv[k][n])))
+            && !(0..3).any(|n| gap(std::array::from_fn(|k| points[k][n])))
+    };
+    let folded: Vec<bool> = faces.iter().map(folded).collect();
     let mut edges: BTreeMap<[Corner; 2], Vec<(usize, usize)>> = BTreeMap::new();
-    for (i, quad) in quads.iter().enumerate() {
+    for (i, quad) in quads.iter().enumerate().filter(|(i, _)| !folded[*i]) {
         for k in 0..4 {
             edges.entry([quad[k], quad[(k + 1) % 4]]).or_default().push((i, k));
         }
@@ -3120,7 +3128,7 @@ fn pack_terrain(faces: &[Face], color: Option<u32>) -> Vec<u8> {
     let mut used = vec![false; quads.len()];
     let (mut strips, mut single) = (Vec::new(), Vec::new());
     for i in 0..quads.len() {
-        if used[i] {
+        if used[i] || folded[i] {
             continue;
         }
         // Walk back to the start of the row, then forward from there.
@@ -3934,6 +3942,7 @@ pub fn block(
         }
     }
     if let Some(relief) = &plan.ground {
+        mesh.margins(plan, index);
         relief.apply(&mut mesh.0, [first, start]);
     }
     for w in &plan.warps {
@@ -3953,7 +3962,9 @@ pub fn block(
             }
         }
     }
-    mesh.margins(plan, index);
+    if plan.ground.is_none() {
+        mesh.margins(plan, index);
+    }
     if plan.forest_edges {
         mesh.forest_edges();
     }
@@ -4218,6 +4229,29 @@ fn wrap_block(
     }
     out.extend([0; 4]);
     Ok(out)
+}
+
+#[test]
+fn compact_blocks_keep_the_fold_of_path_corners() {
+    let mut mesh = Mesh::default();
+    let path = |x: i32, z: i32| (0..4).contains(&x) && (0..4).contains(&z);
+    for z in 0..4 {
+        for x in 0..4 {
+            mesh.path_border(x, z, ["michi01a", "michi01b"], 0., |dx, dz| path(x + dx, z + dz));
+        }
+    }
+    let faces = &mesh.0["michi01a"];
+    let (turned, straight): (Vec<Face>, Vec<Face>) = faces
+        .iter()
+        .partition(|(_, uv)| uv[0][0] - uv[1][0] + uv[2][0] - uv[3][0] != 0.);
+    assert_eq!(turned.len(), 4);
+    let strips = |faces: &[Face]| {
+        pack_terrain(faces, None).chunks_exact(4).any(|w| w == 3u32.to_le_bytes())
+    };
+    assert!(strips(&straight));
+    for corner in turned {
+        assert!(straight.iter().all(|edge| !strips(&[corner, *edge])));
+    }
 }
 
 #[test]
