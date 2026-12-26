@@ -119,7 +119,7 @@ def water(row, level):
     return halves
 
 
-def convert(data, row):
+def convert(data, row, output=HERE):
     mdl = u32(data, 16)
     model = mdl + u32(next(iter(records(data, mdl + 8).values())), 0)
     assert u32(data, model + 28) == 64 * 4096
@@ -140,7 +140,7 @@ def convert(data, row):
             out.extend(pair[side])
         for offset, start in [(8, 0), (mdl + 4, mdl), (model, model), (model + 16, model)]:
             pack_into('<I', out, offset, len(out) - start)
-        (HERE / f'{176 + row}{suffix}.nsbmd').write_bytes(out)
+        (output / f'{176 + row}{suffix}.nsbmd').write_bytes(out)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,7 @@
 """Decode the mod's actual VS and battle graphics for the Remotion timeline."""
 from pathlib import Path
+import json
+import subprocess
 import struct
 import sys
 import shutil
@@ -12,7 +14,12 @@ out = Path("public/local")
 archive = Path("../mods/kanto/a")
 vs = archive / "1/8/0"
 battle = archive / "0/7/2"
-sheets = Path("../scenario/sprites/hgss/overworld/sprites")
+subprocess.run(["../game-assets", "catalog"], check=True)
+catalog = Path("../extract/heartgold/catalog")
+sheets = {row["label"]: catalog / row["image"]
+          for row in json.loads((catalog / "index.json").read_text())
+          if row["category"] == "overworld" and row.get("label")}
+out.mkdir(parents=True, exist_ok=True)
 
 
 def decode(source, index, palette, width, height, name):
@@ -31,10 +38,17 @@ def decode(source, index, palette, width, height, name):
 for i, (face, graphic, sheet, badge) in enumerate(zip(
     [4, 6, 8, 9, 7, 11, 12, 10],
     [94, 11, 20, 21, 19, 23, 53, 22],
-    [48, 45, 43, 46, 38, 44, 49, 75],
+    "brock-hgss misty lt-surge erika koga sabrina blaine giovanni".split(),
     "Boulder Cascade Thunder Rainbow Soul Marsh Volcano Earth".split(),
 )):
     decode(vs, face, face + 22, 128, 64, f"vs{i}.png")
     decode(battle, graphic*8, graphic*8+7, 80, 80, f"pose{i}.png")
-    shutil.copyfile(next(sheets.glob(f"{sheet}-*.png")), out / f"walk{i}.png")
+    # The catalog has four directions per phase. Remotion uses three phases per direction.
+    walk = Image.new("RGBA", (96, 128))
+    with Image.open(sheets[sheet]) as source:
+        for phase in range(3):
+            for direction in range(4):
+                x, y = 32 * direction, 32 * phase
+                walk.paste(source.crop((x, y, x + 32, y + 32)), (y, x))
+    walk.save(out / f"walk{i}.png")
     shutil.copyfile(f"../maps/badges/kanto/{badge}.png", out / f"badge{i}.png")

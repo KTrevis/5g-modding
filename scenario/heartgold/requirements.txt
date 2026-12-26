@@ -1,0 +1,4 @@
+ndspy==4.2.0
+numpy
+Pillow
+bsdiff4==1.4.4
