@@ -3639,6 +3639,18 @@ pub fn block(
                     continue;
                 }
                 if let Some(stair) = plan.warps.iter().find(|w| {
+                    w.kind == events::Kind::DownEast && w.at[1] == b && (w.at[0]..=w.at[0] + 1).contains(&a)
+                }) {
+                    // The east-facing rail ends a quarter tile inside the model.
+                    // Keep the landing flush with its first tread.
+                    if a == stair.at[0] {
+                        floor_tile(&mut m, a, b, z + row as f32, 0.25, 1.);
+                    } else {
+                        m.floor(&r.floor, left + 0.875, b as f32, 0., 0.125, 1.);
+                    }
+                    continue;
+                }
+                if let Some(stair) = plan.warps.iter().find(|w| {
                     w.kind == events::Kind::Down && w.at[1] == b && (a..=a + 1).contains(&w.at[0])
                 }) {
                     // The handrail starts a quarter tile inside the opening.

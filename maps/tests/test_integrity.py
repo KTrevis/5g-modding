@@ -161,7 +161,7 @@ class Atlas(unittest.TestCase):
                         z += 1
                     elif kind in ("door_north", "exit", "pad_down", "stairs_south"):
                         z -= 1
-                    elif kind in ("door_west", "up", "pad_right"):
+                    elif kind in ("door_west", "up", "down_east", "pad_right"):
                         x -= 1
                     elif kind in ("door_east", "down", "pad_left", "exit_west"):
                         x += 1
