@@ -314,6 +314,13 @@ game: each is a lookup or the answer to this game's own call.
   command by setting `known` to 0. No command is added to an empty slot.
   The test switch `EIDOS_DEBUG_MOVE_KNOWN=<slot>`
   answers known for that slot without a mod.
+- `egg.shiny.roll` (Lua only) fires once when the Day Care builds an egg,
+  before the first shiny check. Register with `Mod.On("egg.shiny.roll", callback)`.
+  The callback receives `playerId` and two read-only snapshots in `parents[1]`
+  and `parents[2]` with `species`, `otId`, `language`, and `item` (0 if empty).
+  Trainer IDs include both 16-bit halves. Set `extraRolls` to an integer from
+  0 to 255. It starts at 5 for different languages and 0 otherwise. Each
+  handler sees the previous handler's value. The first shiny stops the rolls.
 - `egg.species` is in the surface and is not fired yet: `SODATEYA_BuildEgg`
   runs every step of the egg (the base species, then the Nidoran, Volbeat,
   Phione, incense and form rules) as calls inside its own unit, which a slot

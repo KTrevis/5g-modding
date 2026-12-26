@@ -50,6 +50,9 @@
  */
 #include "mod_event.h"
 #include "mod_avatar.h"
+#ifdef EIDOS_LUA
+#include "lua/game.h"
+#endif
 #include "mod_export.h"
 #include "mod_slot.h"
 #include "mod_state.h"
@@ -196,6 +199,31 @@ extern u32 GPOWER_ApplyExpRate(u32 exp) BW_PORT_WEAK;
 #define BW_PORT_FIELD_IS_EGG      0x4Cu
 #define BW_PORT_FIELD_FORM        0x6Fu
 #define BW_PORT_FIELD_LEVEL       0x9Eu
+
+/* Called inside BuildEgg, before the original shiny check and reroll loop. */
+int bw_egg_shiny_roll(struct PokemonParam **parents, u32 player, u32 first, u32 second)
+{
+    int rolls = first != second ? 5 : 0;
+#ifdef EIDOS_LUA
+    if (bw_lua_event(LUA_EGG_SHINY_ROLL, NULL)) {
+        BwLuaEggShinyRoll event = {.h = {sizeof event, LUA_EGG_SHINY_ROLL},
+                                   .playerId = player, .extraRolls = (u8)rolls};
+        for (int i = 0; i < 2; ++i) {
+            BwLuaEggParent *p = &event.parents[i];
+            p->language = (u8)(i ? second : first);
+            p->species = (u16)POKE_TOOL_GetPartyValue(parents[i], BW_PORT_FIELD_SPECIES, 0);
+            p->item = (u16)POKE_TOOL_GetPartyValue(parents[i], BW_PORT_FIELD_ITEM, 0);
+            p->otId = POKE_TOOL_GetPartyValue(parents[i], BW_MON_FIELD_OT_ID, 0);
+        }
+        bw_lua_event(LUA_EGG_SHINY_ROLL, &event.h);
+        rolls = event.extraRolls;
+    }
+#else
+    (void)parents;
+    (void)player;
+#endif
+    return rolls;
+}
 
 /* ------------------------------------------------------------------ */
 /* The port's own views of the game's work blocks                     */

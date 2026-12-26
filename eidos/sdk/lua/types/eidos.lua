@@ -208,6 +208,18 @@ Mod.UI = {}
 ---@return EidosFrame
 function Mod.UI.CreateFrame(kind, name, parent) end
 
+---@class EidosEggParent
+---@field species integer Read only. Species ID.
+---@field otId integer Read only. Full 32-bit original trainer ID.
+---@field language integer Read only. Game language ID.
+---@field item integer Read only. Held item ID, or 0 if empty.
+
+---Day Care only, before the first shiny check. The first shiny ends the roll.
+---@class EidosEggShinyRoll
+---@field parents EidosEggParent[] Read only. Exactly two parents in breeding order.
+---@field playerId integer Read only. Full 32-bit trainer ID of the player receiving the egg.
+---@field extraRolls integer Writable, 0..255 additional attempts. Starts at 5 for different languages, otherwise 0.
+
 ---@class EidosFishingSlot
 ---@field rod integer Item used for this cast.
 ---@field zone integer

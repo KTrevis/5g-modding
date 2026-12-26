@@ -689,6 +689,7 @@
 ---@overload fun(name: 'battle.gimmick', callback: fun(event: EidosBattleGimmick): boolean|integer|nil)
 ---@overload fun(name: 'battle.gimmick_end', callback: fun(event: EidosBattleGimmick): boolean|integer|nil)
 ---@overload fun(name: 'battle.code', callback: fun(event: EidosBattleCode): boolean|integer|nil)
+---@overload fun(name: 'egg.shiny.roll', callback: fun(event: EidosEggShinyRoll))
 function Mod.On(name, callback) end
 
 ---@class EidosGame

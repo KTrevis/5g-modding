@@ -91,7 +91,18 @@ typedef struct {
 int bw_lua_service(u32 slot, int id, BwLuaRequest *request, char *bytes);
 /* Internal bridge messages are outside the public native event ID range. */
 enum { LUA_NPC_HIDE = 0x10000, LUA_NPC_INTERACT, LUA_TILE_INTERACT, LUA_FISHING_SLOT, LUA_TABLE_LOOKUP,
-       LUA_FIELD_ITEM, LUA_ROAMER };
+       LUA_FIELD_ITEM, LUA_ROAMER, LUA_EGG_SHINY_ROLL };
+typedef struct {
+    u32 otId;
+    u16 species, item;
+    u8 language;
+} BwLuaEggParent;
+typedef struct {
+    BwEvent h;
+    BwLuaEggParent parents[2];
+    u32 playerId;
+    u8 extraRolls;
+} BwLuaEggShinyRoll;
 typedef struct {
     BwEvent h;
     s32 key, value;
