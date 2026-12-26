@@ -1,5 +1,6 @@
 //! Only enabled Kanto profiles use the Japanese HeartGold converter.
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -22,12 +23,36 @@ fn valid(root: &Path) -> bool {
     })
 }
 
-fn install(cache: &Path, root: &Path) -> io::Result<()> {
-    for (_, name) in entries() {
+fn matches_legacy(path: &Path, hash: &str) -> bool {
+    !path.is_symlink()
+        && fs::read(path).is_ok_and(|data| format!("{:x}", Sha256::digest(data)) == hash)
+}
+
+type Pending<'a> = Vec<(&'static str, Option<&'a str>)>;
+
+fn pending<'a>(root: &Path, legacy: &'a str) -> Pending<'a> {
+    let hashes: HashMap<_, _> = legacy
+        .lines()
+        .filter_map(|line| {
+            let (hash, path) = line.split_once("  ")?;
+            Some((path.strip_prefix("mods/kanto/")?, hash))
+        })
+        .collect();
+    entries()
+        .filter_map(|(_, name)| {
+            let path = root.join(name);
+            if !path.is_file() {
+                return Some((name, None));
+            }
+            let hash = *hashes.get(name)?;
+            matches_legacy(&path, hash).then_some((name, Some(hash)))
+        })
+        .collect()
+}
+
+fn install(cache: &Path, root: &Path, files: Pending<'_>) -> io::Result<()> {
+    for (name, legacy) in files {
         let path = root.join(name);
-        if path.is_file() {
-            continue; // Preserve local edits, including alternative portraits.
-        }
         let parent = path.parent().unwrap();
         for dir in parent.ancestors().take_while(|p| *p != root) {
             if dir.is_symlink() {
@@ -40,7 +65,14 @@ fn install(cache: &Path, root: &Path) -> io::Result<()> {
         fs::create_dir_all(parent)?;
         let mut file = tempfile::NamedTempFile::new_in(parent)?;
         file.write_all(&fs::read(cache.join(name))?)?;
-        file.persist_noclobber(path)?;
+        if let Some(hash) = legacy {
+            // Conversion can take a while. Check again before replacing an old copy.
+            if matches_legacy(&path, hash) {
+                file.persist(path)?;
+            }
+        } else {
+            file.persist_noclobber(path)?;
+        }
     }
     Ok(())
 }
@@ -109,11 +141,18 @@ pub fn prepare(
                 })
             }
         };
-        if kanto && !entries().all(|(_, name)| root.join(name).is_file()) {
+        if kanto {
+            let files = pending(
+                &root,
+                include_str!("../../../../scenario/heartgold/legacy.sha256"),
+            );
+            if files.is_empty() {
+                continue;
+            }
             if root.is_symlink() {
                 return Err("Install Kanto in the profile before importing HeartGold.".into());
             }
-            targets.push(root);
+            targets.push((root, files));
         }
     }
     if targets.is_empty() {
@@ -123,8 +162,9 @@ pub fn prepare(
         let path = pick().ok_or("HeartGold import cancelled. Kanto was not started.")?;
         convert(&path, cache, black)?;
     }
-    for root in targets {
-        install(cache, &root).map_err(|e| format!("Could not install Kanto resources: {e}"))?;
+    for (root, files) in targets {
+        install(cache, &root, files)
+            .map_err(|e| format!("Could not install Kanto resources: {e}"))?;
     }
     Ok(())
 }
@@ -138,6 +178,31 @@ mod tests {
         fs::create_dir_all(&path).unwrap();
         fs::write(path.join("eidos_mod.json"), r#"{"id":"kanto"}"#).unwrap();
         path
+    }
+
+    #[test]
+    fn migrate_only_matching_files_in_complete_profile() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("mod");
+        let cache = dir.path().join("cache");
+        fs::create_dir(&cache).unwrap();
+        for (_, name) in entries() {
+            let path = root.join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "old").unwrap();
+        }
+        let legacy = format!("{:x}  mods/kanto/slot_panel.lua", Sha256::digest(b"old"));
+        fs::write(cache.join("slot_panel.lua"), "new").unwrap();
+        let panel = root.join("slot_panel.lua");
+        let files = pending(&root, &legacy);
+        assert_eq!(files.len(), 1);
+        fs::write(&panel, "custom").unwrap();
+        install(&cache, &root, files).unwrap();
+        assert_eq!(fs::read(&panel).unwrap(), b"custom");
+        fs::write(&panel, "old").unwrap();
+        install(&cache, &root, pending(&root, &legacy)).unwrap();
+        assert_eq!(fs::read(panel).unwrap(), b"new");
+        assert!(pending(&root, &legacy).is_empty());
     }
 
     #[test]

@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,6 +17,33 @@ MODELS = ROOT / "scenario/models/hgss"
 
 
 class HeartGold(unittest.TestCase):
+    def test_migrate_known_copies_only(self):
+        from scenario.heartgold import cache
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            generated = root / "generated"
+            generated.mkdir()
+            names = ["legacy", "edited", "unrelated"]
+            (generated / ".complete.json").write_text(json.dumps(names))
+            old = sha256(b"old").hexdigest()
+            (root / "legacy.sha256").write_text(f"{old}  legacy\n{old}  edited\n")
+            for name in names:
+                (generated / name).write_bytes(b"new")
+                (root / name).write_bytes(b"custom" if name == "edited" else b"old")
+            with patch.multiple(cache, ROOT=root, HERE=root, LOCAL=root):
+                cache.install(generated)
+                cache.install(generated)
+                self.assertEqual((root / "legacy").read_bytes(), b"new")
+                self.assertEqual((root / "edited").read_bytes(), b"custom")
+                self.assertEqual((root / "unrelated").read_bytes(), b"old")
+                report = root / "preserved.txt"
+                self.assertEqual(report.read_text().splitlines(), ["edited", "unrelated"])
+                (root / "edited").unlink()
+                (root / "unrelated").unlink()
+                cache.install(generated)
+                self.assertFalse(report.exists())
+
     def test_inventory(self):
         with (HG / "models.tsv").open() as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))

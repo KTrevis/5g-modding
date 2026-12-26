@@ -129,6 +129,10 @@ def install(generated):
     # Copy only declared outputs. No hard links between editable worktrees.
     state = LOCAL / "installed.json"
     old = json.loads(state.read_text()) if state.is_file() else {}
+    legacy = {}
+    for line in (HERE / "legacy.sha256").read_text().splitlines():
+        checksum, name = line.split("  ", 1)
+        legacy[name] = checksum
     new = {}
     preserved = []
     for name in json.loads((generated / ".complete.json").read_text()):
@@ -145,7 +149,8 @@ def install(generated):
         expected = hashlib.sha256(src.read_bytes()).hexdigest()
         current = hashlib.sha256(dest.read_bytes()).hexdigest() if dest.is_file() else None
         if current != expected:
-            if current and (not isinstance(previous, dict) or current != previous["sha256"]):
+            installed = previous.get("sha256") if isinstance(previous, dict) else None
+            if current and current not in (installed, legacy.get(name)):
                 preserved.append(name)
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
