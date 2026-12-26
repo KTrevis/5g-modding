@@ -252,6 +252,15 @@ pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
 }
 
 impl Pack {
+    pub fn slate_rock(&mut self, name: &str) {
+        for pair in self.colors.get_mut(name).unwrap().data.chunks_exact_mut(2) {
+            let c = u16::from_le_bytes([pair[0], pair[1]]);
+            let v = c & 31; // Red carries the highlights in the brown rock palette.
+            let slate = v * 4 / 5 | ((v * 9 / 10) << 5) | (v << 10);
+            pair.copy_from_slice(&slate.to_le_bytes());
+        }
+    }
+
     pub fn crimson(&mut self, name: &str) {
         for pair in self.colors.get_mut(name).unwrap().data.chunks_exact_mut(2) {
             let c = u16::from_le_bytes([pair[0], pair[1]]);
