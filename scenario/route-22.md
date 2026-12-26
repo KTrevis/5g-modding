@@ -4,7 +4,7 @@
 
 - [Viridian City](../maps/plans/viridian.json), zone 434, keeps its origin (32,160). The four tiles in X 0–1, Z 16–17 extend the driveway westward.
 - [Route 22](../maps/plans/route-22.json), zone 748, block 1470, origin (0,160). The FireRed layout (atlas bounds 64,2992–1008,3504) is compressed horizontally into one block. Walk south around the trees, then north through the grass. Follow the upper path west past the pond and enter the fenced yard from the south. The lower path returns east. Warp 0 at (6,11) connects the [HeartGold gate](models/hgss/README.md#route-22) to exit 0 of the post.
-- [Post](../maps/plans/route-22-gate.json), zone 749, block 1471. Exit south (8.14). Passage north 1 in 8.3 to [Route 23](../maps/plans/route-23.json), zone 750, passage 0 in (16.91). Return to (8.4).
+- [Post](../maps/plans/route-22-gate.json), zone 749, block 1471. Exit south (8.14). Passage north 1 in 8.3 to [Route 23](../maps/plans/route-23.json), zone 750, passage 0 in (12,155). Return to (8.4).
 - Original plans. The models and textures belong to the project catalogue. The characters take over the codes used at Silph and Saffron City stations. Blue uses sprite 202 and class 103. The guard uses sprite 72.
 
 ## Triggers

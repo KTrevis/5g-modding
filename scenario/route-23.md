@@ -1,44 +1,40 @@
 # Route 23
 
-[Ligue course](victory-road.md) · [Original plan](../maps/plans/route-23.json) · [Checks](../mods/kanto/route23.lua) · [English reference](maps/Route23.md)
+[League route](victory-road.md) · [Plan](../maps/plans/route-23.json) · [Checks](../mods/kanto/route23.lua) · [Dialogue reference](maps/Route23.md)
 
-## Plan and connections
+## Map and connections
 
-Zone 750 uses blocks 1480 to 1482 with an origin in (0.32) in matrix 577. The coordinates below are local. The scripts add 32 to Z for guards and interactions. The trail follows a parade at two levels of cliffs. Seven fences cross the parade. Two rocky islets frame the crossing. A ridge separates the two accesses to the cave. The only passages between the two sectors pass through the Victory Road.
+Zone 750 occupies blocks 1480–1484 in matrix 577. Add 32 to local Z for gameplay coordinates. The north end connects to Indigo Plateau on foot at X = 20. The preview starts outside the upper cave exit.
 
-| Index | Box | Destination | Return to Field 750 |
+| Warp | Local tile | Destination | Return tile |
 | --- | --- | --- | --- |
-| 0 | (16,91) | Item 749, passage 1 | (16,90) |
-| 1 | (16,22) | 1F 751, exit 0 | (16,23) |
-| 2 | (10,8) | First floor 752, exit 0 | (10,9) |
-| On foot | (20,0) | [Indigo Plateau](indigo-plateau.md) 754, south edge (20.31) | (20,0) |
+| 0 | (12,155) | Route 22 Gate 749, warp 1 | (12,154) |
+| 1 | (9,30) | Victory Road 1F 751, warp 0 | (9,31) |
+| 2 | (22,30) | Victory Road 2F 752, warp 0 | (22,31) |
 
-The panel in (14.24) recalls Strength. The passage in (20.3) leads to the plateau. The fence in (21.3) indicates the direction of the League. The pre-view start Kenon is in (10.9) to validate the isolated game. From Viridian City, the player arrives by post.
+The two cave mouths face south. The mountain separates the approach from the exit. The sign at (7,33) reminds the player to bring Strength. The [cave](../mods/kanto/victory.lua) resets its puzzles on exit.
 
-## Controls and backup
+## Badge checks
 
-Station 749 controls Roche. Black's native guards (Sprite 72, already used at Saffron City stations) alternate between columns 15 and 17. The scripts use original English dialogues.
+The officer in zone 749 checks the Boulder Badge. Each remaining officer stands two tiles west of the center of the inspection line. Each trigger spans three columns. The scripted barrier occupies the same columns one row north.
 
-| Badge | Native index | Z of the guard and trigger in X = 16 |
-| --- | --- | --- |
-| Cascade | 1 | 85 |
-| Lightning | 2 | 77 |
-| Prism | 3 | 69 |
-| Soul | 4 | 61 |
-| Marais | 5 | 44 |
-| Volcano | 6 | 36 |
-| Earth | 7 | 28 |
+| Badge | Slot | Local center (X,Z) | Travel |
+| --- | --- | --- | --- |
+| Cascade | 1 | (18,151) | Walk |
+| Thunder | 2 | (11,142) | Walk |
+| Rainbow | 3 | (17,125) | Walk |
+| Soul | 4 | (18,114) | Surf |
+| Marsh | 5 | (12,96) | Surf |
+| Volcano | 6 | (17,63) | Walk |
+| Earth | 7 | (9,37) | Walk |
 
-- The tile (16,Z−1) remains blocked as long as the guard does not validate the badge. Automatic refusal brings the player back in (16,Z+1). Talking directly to the guard also allows to present the badge.
-- The seven Q1 `route23Pass1` to `route23Pass7` Booleans are missing from the old saves. A success activates them separately. Each entry reapplies collisions by also checking native badges. The return does not restart any validated controls.
-- The two close water checks are carried out on land. Soul control precedes the bank because Surf requires this badge. The engine manages boarding, travel and disembarkation between lines 57 and 47. The [capacity](../mods/kanto/field_moves.lua) filter covers areas 428 to 765 and also requires a Pokémon who knows Surf.
-- [Victory Road](../mods/kanto/victory.lua) resets its puzzles when the cave exits. No object in the game changes.
+Surf requires the Soul Badge and a Pokémon with Surf. The player boards north of the Rainbow arch, passes the Soul guard, goes around the island and passes the Marsh guard. The northern landing leads through the rocks to the Volcano arch.
 
-## Sources and verifications
+The guards use Black sprite 72. Talking directly to a guard also starts the check. A refusal on approach moves the player south one tile. Entry restores the barriers from the native badges and the existing flags `route23Pass1` through `route23Pass7`. Save outside Route 23 before upgrading from the three-block map. Old positions may now fall inside a wall or on water.
 
-Local revisions conforming to [growth](walkthrough.md). In pokered, see `scripts/Route23.asm` (Route23DefaultScript, Route23GuardsYCoords, Route23SetVictoryRoadBoulders), `data/maps/objects/Route23.asm` and `text/Route23.asm` (_Route23YouDontHaveTheBadgeYetText, _Route23OhThatIsTheBadgesText, _Rute23GoRightAheadText, _Ruute23VictoryRoadGateSignText). Pokefirered's `data/maps/Route23/map.json` file is used to record accesses.
+## Reference and tests
 
-- `lua mods/kanto/tests/route23.lua` simulates refusals, validation, backup, reloading, return and conditions of Surf. The 40 Lua scripts pass, including parl.
-- `python3 -m unittest maps/tests/test_route23.py` verifies the separation of the sectors, the seven closures and the mandatory passage on the water. Kenon validated, compiled and synchronized the plans.
-- Eidos showed the seven refusals, the side dialogue with the back to the pose, the path from the post to the 1F, Surf in both directions, the return to the post, the two doors of the cave in both directions and, in wave 11, the north crossing in both directions. The disk backup remains unverified in Eidos.
-- [Comprehensive](../build-atlas/vague10/route23/Route-23-integrale.mp4) of 153.1 s and [extract](../build-atlas/vague10/route23/Route-23.mp4) of 67.4 s. Mutilated captures at 10 images/s, without acceleration, decoded by FFmpeg. The scenes use a backup copy with completed introduction, HM03 and a test Pokémon knowing Surf. Refusals use incomplete badges. The entire journey starts north of the post with the eight badges. South return uses the seven pre-activated validations. The variants and both sides of the cave start at prepared positions. The interior crossing falls under the Victory Road lot.
+Use `./pokemaps-cli screenshot gen3-kanto --bounds 64,800,448,3040` for the FireRed and LeafGreen reference. The base plan comes from revision `f2bca705c6`. The northern approach retains the current Indigo Plateau connection. HeartGold Cerulean paving (`hg_pave`) also covers the wall caps. The remaining League materials come from Black. The UV limits for blocks 1480–1484 cover the cliff and shoreline atlas strips and a sand corner. The arch faces use planar mapping.
+
+- `lua mods/kanto/tests/route23.lua` checks each lane, refusals, retries, save restoration and the Surf permit.
+- `python3 -m unittest maps.tests.test_route23 maps.tests.test_victory` checks gate coverage, the mandatory crossing, the cave connections and the northern route.
