@@ -36,7 +36,6 @@ local function house(zone)
             assert(zone == 550 and (x == 5 or x == 6) and z == 5)
             letter = fn
         end,
-        onIdle = function(_, fn) assert(zone == 650) native.pier = fn end,
     }
 end
 local Q = {
@@ -235,32 +234,39 @@ state.leagueChampion = true
 people["fan-reception"].talk()
 assert(last:find("Daisy"))
 print("Berry Club, mill, harbor residents and postgame OK")
-local ferry, sailed = people["verm-ferry"].talk, 0
+local guide, ferry, sailed = people["verm-ferry"].talk, people["verm-pier"], 0
+local position
+function player:position() return position end
+-- The gangway is blocked first, then the walk ends aboard.
+function player:walkTo(x, z)
+    assert(z == position.z or x == position.x, "walked through the sailor")
+    assert(x ~= 165 or z ~= 323)
+    position = {x=x, z=z}
+end
 Mod.Game.Warp = function(zone, x, z, dir)
-    assert(zone == 650 and x == 164 and z == 321 and dir == 1)
+    assert(zone == 828 and x == 23 and z == 4 and dir == 1)
+    assert(position.x == 164 and position.z == 326)
     sailed = sailed + 1
     if sailed == 1 then return false, "destination" end
     return true
 end
 state.shipLeft = false
-ferry()
-assert(sailed == 0 and last:find("S.S. Anne"))
-state.shipLeft, answer = true, 0
-ferry()
+guide()
+assert(last:find("S.S. Anne") and not ferry.when())
+state.shipLeft, state.seviiTrip, answer = true, nil, 0
+guide()
+assert(last:find("Tri%-Pass") and ferry.when())
+ferry.talk()
 assert(sailed == 0 and last:find("Tri%-Pass"))
 state.seviiTrip = 3
-ferry()
-assert(sailed == 0 and last:find("east pier"))
+guide()
+assert(last:find("bridge south") and sailed == 0)
+ferry.talk()
+assert(sailed == 0 and last:find("when you're ready"))
 answer = 1
-ferry()
-assert(sailed == 1 and last:find("blocked"))
-ferry()
-assert(sailed == 2 and last:find("Follow me to the east pier"))
--- The player walks aboard at the pier, once per trip.
-local walked = 0
-function player:walkTo(x, z) assert(x == 164 and z == 326) walked = walked + 1 end
-package.loaded["mods.scenario-kit.quest"].run = function(_, fn) fn() end
-native.pier()
-native.pier()
-assert(walked == 1)
-print("Vermilion ferry cancellation, retry and boarding OK")
+for i, point in ipairs({{164,323}, {165,322}, {165,324}}) do
+    position = {x=point[1], z=point[2]}
+    ferry.talk()
+    assert(sailed == i and last:find(i == 1 and "blocked" or "Welcome aboard"))
+end
+print("Vermilion ferry directions, passes, retry and boarding OK")

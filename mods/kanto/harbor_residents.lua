@@ -143,21 +143,25 @@ resident(545, "verm-sailor", 75, 140, 280, 2, function()
     Q.say(state.shipLeft and "The S.S. Anne has left port. The ferry uses the east pier."
         or "The S.S. Anne is a luxury liner. We visit Vermilion once a year!")
 end)
--- The town and the port share a field. The sailor takes the player down to
--- the east pier, then the walk aboard is visible there. The purser checks
--- destinations on board.
-local pier, aboard = Q.map(650), false
-local board = require("mods.world-kit.world").warp {zone=650, x=164, z=321, dir=1,
-    retry=require("scene_retry")(16), accepted=function() aboard = true end}
-pier:onIdle(function()
-    if not aboard then return end
-    Q.run("ferry-boarding", function()
-        aboard = false
-        Q.player:walkTo(164, 326)
-    end)
-end)
+-- The town and the port share a field. A bridge leads south to the east
+-- pier, where the sailor checks passes and walks the player aboard. The
+-- purser asks for the destination on deck.
 resident(545, "verm-ferry", 67, 139, 273, 1, function()
     if not state.shipLeft then return Q.say("Welcome to the S.S. Anne! Have your ticket ready at the pier.") end
+    if not state.seviiTrip then return Q.say("You'll need a Tri-Pass. Meet Bill on Cinnabar Island after beating Blaine.") end
+    Q.say("The Sevii ferry boards at the east pier. Cross the bridge south of town, then turn east at the fork.")
+end)
+local gangway = require("mods.world-kit.world").warp {zone=828, x=23, z=4, dir=1,
+    retry=require("scene_retry")(16)}
+local function embark()
+    local p = Q.player:position()
+    if p and p.x ~= 164 then Q.player:walkTo(164, p.z) end
+    -- The native gangway takes over on arrival and ends this scene.
+    Q.player:walkTo(164, 326)
+    return gangway()
+end
+actors.place {zone=650, id="verm-pier", sprite=67, x=165, z=323, dir=2,
+    when=function() return state.shipLeft end, talk=function()
     if not state.seviiTrip then return Q.say("You'll need a Tri-Pass. Meet Bill on Cinnabar Island after beating Blaine.") end
     if not keys.migrate() or not keys.hasPass() then return Q.say("Please bring your Tri-Pass or Rainbow Pass.") end
     if state.mysticTicket and not state.shownMystic and Q.player:hasItem(items.mysticTicket) then
@@ -169,11 +173,11 @@ resident(545, "verm-ferry", 67, 139, 273, 1, function()
         state.shownAurora = true
     end
     if Q.ask("The Sevii ferry is boarding. Show your pass and come aboard?") ~= 1 then
-        return Q.say("We'll be at the east pier when you're ready.")
+        return Q.say("We'll be here when you're ready.")
     end
-    Q.say("Follow me to the east pier! The purser will announce the stops on board.")
-    if not board() then Q.say("The gangway is blocked. Let's try again in a moment.") end
-end)
+    Q.say("Welcome aboard! The purser will announce the stops.")
+    if not embark() then Q.say("The gangway is blocked. Let's try again in a moment.") end
+end}
 actors.place {zone=545, id="verm-aide", sprite=69, x=148, z=279, dir=2,
     when=function() return not state.spokeToPortAide end, talk=function(actor)
         Q.say(state.gotFlash and "Did Flash help you find your way through Rock Tunnel?"

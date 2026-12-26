@@ -23,7 +23,7 @@ Références de Rouge et Bleu, dans `pokered/scripts` à la révision `1982c0c` 
 
 ## Traversée
 
-Parler à un marin ou rejoindre le bout du quai. À bord, le [commissaire](../mods/kanto/ferry.lua) propose les destinations accessibles. La ville de départ ne figure pas dans la liste. Annuler ramène au quai de départ. Le tapis rouge permet aussi de quitter la cabine. En cas d’échec de la transition, reparler au commissaire.
+Parler au marin du quai ou rejoindre le bout de la jetée. Après accord, le joueur contourne le marin et marche jusqu’à la passerelle ([script](../mods/kanto/ferry_boarding.lua)). À Carmin sur Mer, le marin de la ville indique le chemin. Celui de la jetée orientale contrôle le passe et fait embarquer. À bord, le [commissaire](../mods/kanto/ferry.lua) propose les destinations accessibles. La ville de départ ne figure pas dans la liste. Annuler ramène au quai de départ. Le tapis rouge permet aussi de quitter la cabine. En cas d’échec de la transition, reparler au commissaire.
 
 - Le Tri-Passe ouvre les trois premières îles. Le retour à Kanto reste fermé pendant la mission de Léo.
 - Le Passe Prisme ouvre les quatre îles suivantes après la remise du Rubis. Les deux billets spéciaux permettent de sélectionner le Roc Nombri et l’Île Aurore.
@@ -36,7 +36,7 @@ La [traversée](../mods/kanto/ferry_scene.lua) suit le bateau 3D de Pokémon Noi
 
 [Traversée de l’Île 2 à l’Île 1 dans Eidos](../build-atlas/refonte/ferry/ferry.mp4), à vitesse normale, sans piste audio, avec les passes débloqués sur un profil de test.
 
-Le [script de référence](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/scripts/seagallop.inc) utilise `EventScript_ChooseDestFromOneIsland`, `EventScript_SailToDest` et `EventScript_SetSail`. Le premier voyage avec Léo et son retour restent des transitions du scénario.
+Le [script de référence](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/scripts/seagallop.inc) utilise `EventScript_ChooseDestFromOneIsland`, `EventScript_SailToDest` et `EventScript_SetSail`. Pour le premier voyage et son retour, [Léo](sevii.md#premier-voyage) choisit la destination.
 
 ## Vérification
 

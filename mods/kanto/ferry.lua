@@ -4,7 +4,7 @@ local retry, s = require("scene_retry")(16), Q.data
 local names = {"Cinnabar Island","One Island","Two Island","Three Island","Four Island",
     "Five Island","Six Island","Seven Island","Navel Rock","Birth Island","Vermilion City"}
 local docks = {804,819,820,821,822,823,824,825,826,827,650}
-local byZone = {[545]=11} -- The sailor in town boards the Vermilion ferry.
+local byZone = {}
 for i,zone in ipairs(docks) do byZone[zone]=i end
 
 local function land(index, sail)

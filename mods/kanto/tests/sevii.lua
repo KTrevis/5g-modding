@@ -49,6 +49,8 @@ local doors = {
     [810]={["22,134"]={829,7,18},["20,148"]={819,16,8}}, [829]={["7,20"]={810,22,135}},
 }
 local zone, route, moved = 0, {}, {}
+-- Bill appears after the native fade, so his maps must start covered.
+local overlay, display, dark = "", nil, {}
 local function walkTo(_,x,z)
     position={x=x,z=z}
     local door=doors[zone] and doors[zone][x..","..z]
@@ -69,7 +71,10 @@ local function travel(first)
         local previous=zone
         zone,position,moved=moved[1],{x=moved[2],z=moved[3]},{}
         route[#route+1]=zone
+        overlay=""
         if maps[zone].enter then maps[zone].enter(previous) end
+        display()
+        if overlay~="" then dark[#dark+1]=zone end
         if maps[zone].idle then maps[zone].idle() end
     end
     local text=table.concat(route," ")
@@ -82,6 +87,8 @@ end}
 package.loaded["mods.cutscene-kit.cutscene"] = {wait=none}
 package.loaded.field_lighting = {shot=function(_,_,_,play) play(nil,none,none) end}
 G.PlaySound=none
+G.FieldOverlay=function(data) overlay=data end
+G.FieldReady=function() return true end
 G.Zone=function() return zone end
 package.loaded["mods.world-kit.world"] = {warp=function(dest) return function()
     assert(not ok or zone==828,"unexpected warp from map "..zone)
@@ -91,7 +98,9 @@ package.loaded["mods.world-kit.world"] = {warp=function(dest) return function()
     end
     return ok
 end end}
-package.loaded["mods.scenario-kit.scene"]={onEnd=function() end,onDisplay=function() end}
+package.loaded["mods.scenario-kit.scene"]={onEnd=function() end,
+    onDisplay=function(f) display=f end}
+package.loaded["mods.visual-effects.field"]={run=none}
 package.loaded.encounter_music=function() end
 package.loaded.scene_retry=function() end
 package.loaded["mods.scenario-kit.quest"] = {
@@ -134,6 +143,7 @@ local bill=people["sevii-bill-dock-804"]
 assert(bill.when() and bill.z==10 and people["sevii-bill-cabin"].when() and people["sevii-bill-cabin"].x==4)
 assert(not people["sevii-bill-dock-819"].when())
 assert(travel()=="726 804 828 819 810 829")
+assert(table.concat(dark," ")=="726 804 828 819 810 829")
 assert(s.seviiTrip==1 and not s.seviiMap)
 assert(bag[I.triPass] and bag[I.meteorite])
 map(829)[5].talk()
@@ -265,7 +275,9 @@ for i,point in ipairs({{8,15},{10,15},{9,16},{55,395}}) do
     assert(text:find(s.leagueChampion and "reigning" or "rising"))
     if i>2 then assert(text:find("add a page")) end
     s.seviiTrip=2
+    dark={}
     assert(travel({829,7,18})=="829 810 819 828 804 726")
+    assert(table.concat(dark," ")=="810 819 828 804 726")
     assert(s.seviiTrip==3 and not s.seviiFarewell)
 end
 print("Sevii travel, network, Day Care and rewards OK")
