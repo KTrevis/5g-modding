@@ -6,10 +6,11 @@ Utilise Docker Engine et Docker Compose 2.24.4 ou plus récent pour la directive
 ## Déploiement SSH sans TLS
 
 Depuis la racine du dépôt sur ton Mac, exécute la commande suivante avec
-Python 3 et OpenSSH installés.
+Python 3.11 ou plus récent, pip et OpenSSH installés. Le menu `./deploy` permet aussi
+de choisir le relais ou [les mises à jour du jeu](../updates/README.md).
 
 ```sh
-./deploy-metaxy
+./deploy relay
 ```
 
 Saisis `utilisateur@serveur` ou un alias de ta configuration SSH. OpenSSH
@@ -32,7 +33,7 @@ Exemple avec SSH sur le port 2222 et le relais sur le port 5141.
 L’option `--host` indique l’adresse à tester si elle diffère de la cible SSH.
 
 ```sh
-./deploy-metaxy utilisateur@serveur -p 2222 --port 5141 --host jeu.example.org
+./deploy relay utilisateur@serveur -p 2222 --port 5141 --host jeu.example.org
 ```
 
 Dans Eidos, indique l’adresse publique et le port du relais sans préfixe TLS.

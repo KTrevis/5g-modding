@@ -63,6 +63,18 @@ for area in (94, 130, 138):
     OPTIONAL_PACKS.update(f"mod/a/{arc}/{(area - 2) // 4}" for arc in ("2/2/9", "1/7/6"))
 
 
+def heartgold_packs(manifest, hashes):
+    """Keep the converter's explicit file list and use the fresh compiler output."""
+    lines = []
+    for line in manifest.read_text().splitlines():
+        _, name = line.split("  ")
+        key = "mod/" + name
+        if key not in hashes:
+            raise ValueError(f"Missing HeartGold pack: {name}")
+        lines.append(f"{hashes[key]}  {name}\n")
+    return "".join(lines)
+
+
 def publish(stage, project):
     """Update compiler-owned files only. A changed manifest signals Kenon."""
     # The ROM belongs to the local Kenon settings, not to the repository.
@@ -84,10 +96,13 @@ def publish(stage, project):
         raise ValueError(f"Symbolic link in project: {mod}")
     mod.mkdir(parents=True, exist_ok=True)
     manifest = (mod if mod.parent != project else project) / marker
+    packs = Path("scenario/heartgold/packs.sha256")
 
     def destination(f):
         if f == marker:
             return manifest
+        if f == packs:
+            return project.parent / packs
         return mod / f.relative_to("mod") if f.parts[0] == "mod" else project / f
 
     with project_lock(mod):
@@ -117,6 +132,15 @@ def publish(stage, project):
             if current != before:
                 raise ValueError(f"Conflict with a Kenon edit: {dest}")
             changes.append(f)
+        if mod == ROOT / "mods/kanto":
+            dest = destination(packs)
+            if dest.resolve() != dest:
+                raise ValueError(f"Symbolic link in project: {dest}")
+            updated = heartgold_packs(dest, hashes)
+            if updated != dest.read_text():
+                (stage / packs).parent.mkdir(parents=True, exist_ok=True)
+                (stage / packs).write_text(updated)
+                changes.append(packs)
         if not changes and digest(manifest) == digest(stage / marker):
             return
         # Both directories are on the same filesystem. Replace whole files

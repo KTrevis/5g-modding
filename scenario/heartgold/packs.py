@@ -23,6 +23,7 @@ def compile_maps(work, dest, compiler, black):
             shutil.copyfile(sheet, plans / sheet.name)
         proc = subprocess.run([compiler, "rom-compile", plans, output],
                               env=dict(os.environ, DATA=str(black), KENON_ROM_ASSETS=str(work)),
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         if proc.returncode:
             raise RuntimeError(proc.stderr.decode(errors="replace")[-1500:])

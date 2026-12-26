@@ -1,0 +1,604 @@
+//! Shared installer. Only the out-of-process Windows bootstrap can request native updates.
+#[cfg(feature = "onboarding")]
+mod onboarding;
+
+use anyhow::{ensure, Context, Result};
+use ring::{digest, signature};
+use serde::Deserialize;
+use serde_json::value::RawValue;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ffi::{c_char, CStr},
+    fs,
+    io::{Cursor, Read},
+    path::Path,
+    time::Duration,
+};
+use zip::ZipArchive;
+
+const STATE: &str = "tools/installed.json";
+const LIMIT: u64 = 128 << 20;
+const WINDOWS: [&str; 4] = [
+    "tools/game.exe",
+    "tools/SDL3.dll",
+    "tools/update.py",
+    "tools/prepare.py",
+];
+
+#[derive(Deserialize)]
+struct Channel {
+    key: String,
+    url: String,
+}
+#[derive(Deserialize)]
+struct Envelope {
+    release: Box<RawValue>,
+    signature: String,
+    shared: Option<Box<Envelope>>,
+}
+#[derive(Deserialize)]
+struct Release {
+    format: u8,
+    api: Option<u32>,
+    platform: String,
+    revision: u64,
+    relay_port: Option<u16>,
+    mods: Vec<String>,
+    packages: BTreeMap<String, Package>,
+}
+#[derive(Deserialize)]
+struct Package {
+    files: Vec<String>,
+    size: u64,
+    sha256: String,
+}
+
+fn safe(path: &str) -> bool {
+    path.split('/').all(|part| {
+        !part.is_empty()
+            && !part.starts_with('.')
+            && !part.ends_with('.')
+            && part
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
+    })
+}
+
+fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
+    let outer: Envelope = serde_json::from_slice(raw)?;
+    let envelope = if native {
+        &outer
+    } else {
+        outer.shared.as_deref().unwrap_or(&outer)
+    };
+    // The publisher embeds its exact canonical JSON bytes. Do not re-serialize Unicode.
+    signature::UnparsedPublicKey::new(&signature::ED25519, key)
+        .verify(
+            envelope.release.get().as_bytes(),
+            &hex::decode(&envelope.signature)?,
+        )
+        .map_err(|_| anyhow::anyhow!("invalid release signature"))?;
+    let data: Release = serde_json::from_str(envelope.release.get())?;
+    let windows = native && data.format == 1 && data.platform == "windows-x64";
+    ensure!(
+        windows || (data.format == 2 && data.platform == "all" && data.api == Some(7)),
+        "unsupported release"
+    );
+    ensure!(
+        !data.mods.is_empty() && data.relay_port != Some(0),
+        "invalid release"
+    );
+    let mut ids = BTreeSet::new();
+    for id in &data.mods {
+        ensure!(
+            safe(id)
+                && !id.contains(['/', '.'])
+                && !matches!(id.as_str(), "engine" | "launcher")
+                && ids.insert(id.as_str()),
+            "invalid mod id"
+        );
+    }
+    if windows {
+        ids.extend(["engine", "launcher"]);
+    }
+    ensure!(
+        ids.into_iter().eq(data.packages.keys().map(String::as_str)),
+        "incomplete release"
+    );
+    let mut paths = BTreeSet::new();
+    for (name, pkg) in &data.packages {
+        ensure!(
+            (1..=LIMIT).contains(&pkg.size) && hex::decode(&pkg.sha256)?.len() == 32,
+            "invalid package"
+        );
+        let files = &pkg.files;
+        match name.as_str() {
+            "engine" => ensure!(
+                files == &["SDL3.dll", "game.exe"],
+                "unexpected engine files"
+            ),
+            "launcher" => ensure!(
+                files == &["tools/prepare.py", "tools/update.py"],
+                "unexpected launcher files"
+            ),
+            _ => {
+                let prefix = format!("mods/{name}/");
+                ensure!(
+                    files.contains(&format!("{prefix}eidos_mod.json"))
+                        && files.iter().all(|path| path.starts_with(&prefix)
+                            && (path == &format!("{prefix}mod.wasm")
+                                || [".lua", ".json", ".txt"].iter().any(|e| path.ends_with(e)))),
+                    "unexpected mod files"
+                );
+            }
+        }
+        for path in files {
+            ensure!(
+                safe(path) && paths.insert(path.to_ascii_lowercase()),
+                "invalid path"
+            );
+        }
+    }
+    Ok(data)
+}
+
+fn get(agent: &ureq::Agent, url: &str, max: u64, seconds: u64) -> Result<Vec<u8>> {
+    let response = agent
+        .get(url)
+        .timeout(Duration::from_secs(seconds))
+        .call()?;
+    let mut bytes = Vec::new();
+    response
+        .into_reader()
+        .take(max + 1)
+        .read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 <= max, "oversize response");
+    Ok(bytes)
+}
+
+// Package names stay compatible with launchers that install the engine at the root.
+// The new bootstrap owns the physical layout, including backup and rollback paths.
+fn installed_path(path: &str) -> &str {
+    match path {
+        "game.exe" => "tools/game.exe",
+        "SDL3.dll" => "tools/SDL3.dll",
+        _ => path,
+    }
+}
+
+fn stage_package(stage: &Path, pkg: &Package, bytes: Vec<u8>) -> Result<()> {
+    ensure!(
+        bytes.len() as u64 == pkg.size
+            && hex::encode(digest::digest(&digest::SHA256, &bytes)) == pkg.sha256,
+        "package hash mismatch"
+    );
+    let mut zip = ZipArchive::new(Cursor::new(bytes))?;
+    ensure!(zip.len() == pkg.files.len(), "wrong package length");
+    let mut remaining = LIMIT;
+    for (i, path) in pkg.files.iter().enumerate() {
+        let file = zip.by_index(i)?;
+        ensure!(
+            file.name() == path && file.size() <= remaining,
+            "unexpected ZIP entry"
+        );
+        let dest = stage.join(installed_path(path));
+        fs::create_dir_all(dest.parent().unwrap())?;
+        let n = std::io::copy(&mut file.take(remaining + 1), &mut fs::File::create(dest)?)?;
+        remaining = remaining.checked_sub(n).context("oversize archive")?;
+    }
+    Ok(())
+}
+
+fn checked(root: &Path, path: &str) -> Result<()> {
+    ensure!(
+        path == STATE || path.starts_with("mods/") || WINDOWS.contains(&path),
+        "unexpected update path"
+    );
+    check_path(root, path)
+}
+
+fn check_path(root: &Path, path: &str) -> Result<()> {
+    ensure!(safe(path), "unsafe path");
+    let mut p = root.to_path_buf();
+    for part in path.split('/') {
+        p.push(part);
+        ensure!(!p.is_symlink(), "linked update path");
+    }
+    Ok(())
+}
+
+fn recover(root: &Path) -> Result<()> {
+    let work = root.join("tools/.pending");
+    ensure!(
+        !root.join("tools").is_symlink() && !work.is_symlink(),
+        "linked work folder"
+    );
+    let journal = work.join("journal");
+    if journal.exists() {
+        let entries: BTreeMap<String, bool> = serde_json::from_slice(&fs::read(&journal)?)?;
+        for (path, existed) in entries {
+            checked(root, &path)?;
+            let dest = root.join(&path);
+            if existed {
+                fs::copy(work.join("old").join(path), dest)?;
+            } else if dest.exists() {
+                fs::remove_file(dest)?;
+            }
+        }
+        fs::remove_file(journal)?;
+    }
+    if work.exists() {
+        fs::remove_dir_all(work)?;
+    }
+    Ok(())
+}
+
+fn install(
+    root: &Path,
+    current: Option<&Release>,
+    next: &Release,
+    raw: &[u8],
+    updating: impl FnOnce(),
+    mut fetch: impl FnMut(&Package) -> Result<Vec<u8>>,
+) -> Result<()> {
+    let work = root.join("tools/.pending");
+    let stage = work.join("new");
+    fs::create_dir_all(stage.join("tools"))?;
+    let mut changes = BTreeSet::from([STATE]);
+    if let Some(old) = current {
+        for (name, p) in &old.packages {
+            if next.platform == "all" && matches!(name.as_str(), "engine" | "launcher") {
+                continue;
+            }
+            if next.packages.get(name).is_none_or(|n| n.sha256 != p.sha256) {
+                changes.extend(p.files.iter().map(|path| installed_path(path)));
+            }
+        }
+    }
+    let downloads: Vec<_> = next
+        .packages
+        .iter()
+        .filter(|(name, p)| {
+            current
+                .and_then(|r| r.packages.get(*name))
+                .is_none_or(|old| old.sha256 != p.sha256)
+        })
+        .map(|(_, p)| p)
+        .collect();
+    // A revision alone does not change installed content.
+    if !downloads.is_empty()
+        || changes.len() > 1
+        || current.is_some_and(|old| old.mods != next.mods)
+    {
+        updating();
+    }
+    for p in downloads {
+        stage_package(&stage, p, fetch(p)?)?;
+        changes.extend(p.files.iter().map(|path| installed_path(path)));
+    }
+    fs::write(stage.join(STATE), raw)?;
+    let mut entries = BTreeMap::new();
+    for path in changes {
+        checked(root, path)?;
+        let dest = root.join(path);
+        if dest.exists() {
+            let backup = work.join("old").join(path);
+            fs::create_dir_all(backup.parent().unwrap())?;
+            fs::copy(&dest, backup)?;
+        }
+        entries.insert(path, dest.exists());
+    }
+    fs::write(work.join("draft"), serde_json::to_vec(&entries)?)?;
+    fs::rename(work.join("draft"), work.join("journal"))?;
+    for (path, existed) in entries {
+        let dest = root.join(path);
+        let source = stage.join(path);
+        if source.exists() {
+            fs::create_dir_all(dest.parent().unwrap())?;
+            fs::rename(source, dest)?;
+        } else if existed {
+            fs::remove_file(dest)?;
+        }
+    }
+    fs::remove_file(work.join("journal"))?;
+    Ok(())
+}
+
+fn sync(root: &Path, channel: &Channel, native: bool, updating: &dyn Fn()) -> Result<Release> {
+    recover(root)?;
+    let key = hex::decode(&channel.key)?;
+    let state = root.join(STATE);
+    let current = if state.exists() {
+        Some(verify(&fs::read(state)?, &key, native)?)
+    } else {
+        None
+    };
+    let url = channel.url.trim_end_matches('/');
+    let agent = ureq::AgentBuilder::new().redirects(0).build();
+    let attempt = || -> Result<Option<Release>> {
+        let raw = get(&agent, &format!("{url}/manifest.json"), 2 << 20, 4)?;
+        let next = verify(&raw, &key, native)?;
+        if current
+            .as_ref()
+            .is_some_and(|r| r.revision >= next.revision)
+        {
+            return Ok(None);
+        }
+        install(root, current.as_ref(), &next, &raw, updating, |p| {
+            get(&agent, &format!("{url}/{}.zip", p.sha256), p.size, 30)
+        })?;
+        Ok(Some(next))
+    };
+    let log = root.join("tools/update.log");
+    match attempt() {
+        Ok(next) => {
+            let _ = fs::remove_file(log);
+            next.or(current).context("no installed version")
+        }
+        Err(e) => {
+            recover(root)?;
+            fs::write(log, format!("{e:#}"))?;
+            current.ok_or(e)
+        }
+    }
+}
+
+fn relay(root: &Path, config: &Channel, data: &Release) -> Result<()> {
+    let url = url::Url::parse(&config.url)?;
+    let host = url
+        .host_str()
+        .context("missing host")?
+        .trim_matches(['[', ']']);
+    ensure!(
+        matches!(url.scheme(), "http" | "https") && host.len() < 64,
+        "invalid host"
+    );
+    let path = root.join("profile/settings.ini");
+    let original = if path.exists() {
+        fs::read_to_string(&path)?
+    } else {
+        String::new()
+    };
+    let mut lines = Vec::new();
+    let mut network = false;
+    let mut at = None;
+    for line in original.lines() {
+        let text = line.trim_start_matches('\u{feff}').trim();
+        if let Some(section) = text.strip_prefix('[') {
+            network = section
+                .split(']')
+                .next()
+                .unwrap()
+                .trim()
+                .eq_ignore_ascii_case("network");
+            if network {
+                at = Some(lines.len() + 1);
+            }
+        }
+        if network
+            && line.split_once('=').is_some_and(|(k, _)| {
+                matches!(
+                    k.trim().to_ascii_lowercase().as_str(),
+                    "relay" | "relay_port"
+                )
+            })
+        {
+            continue;
+        }
+        lines.push(line);
+    }
+    let settings = format!(
+        "relay = {host}\nrelay_port = {}",
+        data.relay_port.unwrap_or(4141)
+    );
+    if let Some(pos) = at {
+        lines.insert(pos, &settings);
+    } else {
+        lines.extend(["[network]", &settings]);
+    }
+    let mut text = lines.join("\n") + "\n";
+    if original.contains("\r\n") {
+        text = text.replace('\n', "\r\n");
+    }
+    if text != original {
+        let tmp = path.with_extension("relay.tmp");
+        fs::write(&tmp, text)?;
+        fs::rename(tmp, path)?;
+    }
+    Ok(())
+}
+
+fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<String> {
+    let channel: Channel = serde_json::from_slice(config)?;
+    fs::create_dir_all(root.join("tools"))?;
+    fs::create_dir_all(root.join("profile"))?;
+    #[cfg(feature = "onboarding")]
+    onboarding::seed(root, &channel)?;
+    let data = sync(root, &channel, native, updating)?;
+    relay(root, &channel, &data)?;
+    let mut paths = Vec::new();
+    for name in data.mods {
+        let path = root.join("mods").join(name);
+        let path = path.to_str().context("invalid mod folder")?;
+        ensure!(!path.contains(';'), "invalid folder separator");
+        paths.push(path.to_owned());
+    }
+    Ok(paths.join(";"))
+}
+
+/// Returns zero and a semicolon-separated mod list, or one and an error.
+/// # Safety
+/// root and channel are UTF-8 C strings; out must have capacity writable bytes.
+/// If supplied, updating and context must remain valid until this synchronous call returns.
+/// A null channel selects the portable Windows bootstrap and its local channel.
+#[no_mangle]
+pub unsafe extern "C" fn kanto_sync(
+    root: *const c_char,
+    channel: *const c_char,
+    out: *mut c_char,
+    capacity: usize,
+    updating: Option<extern "C" fn(*mut std::ffi::c_void)>,
+    context: *mut std::ffi::c_void,
+) -> i32 {
+    if capacity == 0 || root.is_null() || out.is_null() {
+        return 1;
+    }
+    let result = std::panic::catch_unwind(|| -> Result<String> {
+        let notify = || {
+            if let Some(callback) = updating {
+                callback(context);
+            }
+        };
+        let folder = Path::new(CStr::from_ptr(root).to_str()?);
+        if channel.is_null() {
+            ensure!(cfg!(windows), "external bootstrap is Windows-only");
+            run(
+                folder,
+                &fs::read(folder.join("tools/channel.json"))?,
+                true,
+                &notify,
+            )
+        } else {
+            run(folder, CStr::from_ptr(channel).to_bytes(), false, &notify)
+        }
+    });
+    let (rc, text) = match result {
+        Ok(Ok(value)) if value.len() < capacity => (0, value),
+        Ok(Err(err)) => (1, format!("{err:#}")),
+        _ => (1, "Could not initialize Kanto".to_owned()),
+    };
+    let len = text.len().min(capacity - 1);
+    std::ptr::copy_nonoverlapping(text.as_ptr(), out.cast(), len);
+    *out.add(len) = 0;
+    rc
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+    use serde_json::json;
+    use std::io::Write;
+    use tempfile::tempdir;
+    use zip::write::SimpleFileOptions;
+
+    fn signed(key: &Ed25519KeyPair, data: serde_json::Value) -> serde_json::Value {
+        let bytes = serde_json::to_vec(&data).unwrap();
+        json!({"release":data,"signature":hex::encode(key.sign(&bytes).as_ref())})
+    }
+
+    #[test]
+    fn signed_content_only_and_corruption() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let path = "mods/demo/eidos_mod.json";
+        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        zip.start_file(path, SimpleFileOptions::default())?;
+        zip.write_all(b"{}")?;
+        let module = "mods/demo/mod.wasm";
+        zip.start_file(module, SimpleFileOptions::default())?;
+        zip.write_all(b"\0asm\x01\0\0\0")?;
+        let bytes = zip.finish()?.into_inner();
+        let content = json!({"platform":"all","format":2,"api":7,"revision":42,
+            "mods":["demo"],"packages":{"demo":{"files":[path,module],"size":bytes.len(),
+            "sha256":hex::encode(digest::digest(&digest::SHA256,&bytes))}}});
+        let mut outer = signed(&key, json!({"format":1,"platform":"windows-x64"}));
+        outer["shared"] = signed(&key, content);
+        let raw = serde_json::to_vec(&outer)?;
+        let data = verify(&raw, key.public_key().as_ref(), false)?;
+        assert!(verify(&raw, &[0; 32], false).is_err());
+        assert!(install(root, None, &data, &raw, || {}, |_| Ok(vec![0; bytes.len()])).is_err());
+        assert!(!root.join(path).exists());
+        recover(root)?;
+        let mut notified = false;
+        install(
+            root,
+            None,
+            &data,
+            &raw,
+            || notified = true,
+            |_| Ok(bytes.clone()),
+        )?;
+        assert!(notified);
+        assert_eq!(fs::read(root.join(path))?, b"{}");
+        assert_eq!(fs::read(root.join(module))?, b"\0asm\x01\0\0\0");
+        assert!(!root.join("game.exe").exists());
+        recover(root)?;
+        install(
+            root,
+            Some(&data),
+            &data,
+            &raw,
+            || panic!("spurious update"),
+            |_| panic!("unnecessary download"),
+        )?;
+        Ok(())
+    }
+
+    #[test]
+    fn windows_engine_stays_under_tools() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        fs::create_dir(root.join("tools"))?;
+        let files = ["SDL3.dll", "game.exe"];
+        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for file in files {
+            fs::write(root.join("tools").join(file), b"previous")?;
+            zip.start_file(file, SimpleFileOptions::default())?;
+            zip.write_all(file.as_bytes())?;
+        }
+        let bytes = zip.finish()?.into_inner();
+        let data: Release = serde_json::from_value(json!({
+            "format":1, "platform":"windows-x64", "revision":7, "mods":[],
+            "packages":{"engine":{"files":files,"size":bytes.len(),
+                "sha256":hex::encode(digest::digest(&digest::SHA256,&bytes))}}
+        }))?;
+        install(root, None, &data, b"state", || {}, |_| Ok(bytes.clone()))?;
+        for file in files {
+            assert_eq!(fs::read(root.join("tools").join(file))?, file.as_bytes());
+            assert_eq!(
+                fs::read(root.join("tools/.pending/old/tools").join(file))?,
+                b"previous"
+            );
+            assert!(!root.join(file).exists());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rollback_and_profile() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        let work = root.join("tools/.pending");
+        fs::create_dir_all(work.join("old/mods/demo"))?;
+        fs::create_dir_all(root.join("mods/demo"))?;
+        fs::write(work.join("old/mods/demo/main.lua"), "before")?;
+        fs::write(root.join("mods/demo/main.lua"), "after")?;
+        fs::write(work.join("journal"), br#"{"mods/demo/main.lua":true}"#)?;
+        recover(root)?;
+        assert_eq!(
+            fs::read_to_string(root.join("mods/demo/main.lua"))?,
+            "before"
+        );
+        fs::create_dir(root.join("profile"))?;
+        let path = root.join("profile/settings.ini");
+        fs::write(
+            &path,
+            "[network]\nname = Alice\nrelay = old\n[video]\nx = 1\n",
+        )?;
+        let channel = Channel {
+            key: String::new(),
+            url: "https://updates.example.org:8080".into(),
+        };
+        let data = serde_json::from_value(
+            json!({"format":2,"platform":"all","mods":[],"packages":{},"revision":1,"relay_port":5141}),
+        )?;
+        for _ in 0..2 {
+            relay(root, &channel, &data)?;
+        }
+        assert_eq!(fs::read_to_string(path)?,"[network]\nrelay = updates.example.org\nrelay_port = 5141\nname = Alice\n[video]\nx = 1\n");
+        assert!(checked(root, "mods/../profile/settings.ini").is_err());
+        Ok(())
+    }
+}
