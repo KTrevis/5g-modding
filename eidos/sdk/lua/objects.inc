@@ -162,7 +162,6 @@
 "    local slot = sdk.TakeFly()\n"
 "    if slot and slot > 0 then return slot end\n"
 "end\n"
-"function game.FixSeason(season) return sdk.FixSeason(season) == 1 end\n"
 "function game.StartFieldMoveCutIn(slot) return sdk.StartFieldMoveCutIn(slot) end\n"
 "function game.OpenShop(mode)\n"
 "    assert(mode == nil or mode == \"buy\" or mode == \"sell\", \"expected buy or sell\")\n"

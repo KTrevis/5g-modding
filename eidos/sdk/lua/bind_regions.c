@@ -68,9 +68,6 @@ int bw_bind_regions(lua_State *L, BwLuaBindings *b, int id)
         break;
     case LUA_TAKE_FLY:
         break;
-    case LUA_FIX_SEASON:
-        r.args[0] = lua_isnoneornil(L, 1) ? -1 : checked(L, 1, 3, 0);
-        break;
     default: return luaL_error(L, "unknown service");
     }
     if (!bw_lua_service(b->slot, id, &r, bytes)) lua_pushnil(L);
