@@ -2070,6 +2070,31 @@ impl Mesh {
         self.0.entry(texture.into()).or_default().push((pos, uv));
     }
 
+    fn verge(&mut self, rows: &[Row], col: i32, row: usize, road: &str) {
+        let cell = &rows[row][col as usize];
+        let is_road = |x: i32| {
+            rows[row].get(x as usize).is_some_and(|c| {
+                c.texture() == Some(road) || road == "michi01b" && c.terrain() == PathTile
+            })
+        };
+        let west = is_road(col - 1);
+        for (from, inner) in [(0., west), (0.5, !west)] {
+            let id = if inner { road } else { cell.texture().unwrap_or("grass01ax") };
+            let uv = [[from, 1.], [from + 0.5, 1.], [from + 0.5, 0.], [from, 0.]];
+            let town = btx::town_sheet(id).is_some();
+            self.0.entry(id.into()).or_default().push((
+                uv.map(|[u, v]| [col as f32 + u, 0., row as f32 + v]),
+                uv.map(|[u, v]| {
+                    if town {
+                        [((col & 1) as f32 + u) * 16., ((row & 1) as f32 + v) * 16.]
+                    } else {
+                        [u * 16., v * 16.]
+                    }
+                }),
+            ));
+        }
+    }
+
     // Map a quarter of each surrounding four-centre patch onto this tile.
     fn cave_sand(&mut self, rows: &[Row], x: usize, z: usize) {
         for dz in 0..=1 {
@@ -2263,7 +2288,7 @@ impl Mesh {
         let path = |x: i32, z: i32| {
             rows.get(z as usize)
                 .and_then(|r| r.get(x as usize))
-                .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge))
+                .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge) || t.verge() == Some("michi01b"))
         };
         let open = open_air(rows);
         let sand = |col: i32| {
@@ -2288,7 +2313,7 @@ impl Mesh {
         };
         let surface = |col: i32| {
             let cell = &rows[row][col as usize];
-            if ground_id(rows, col, row as i32, open).is_some() || sand(col) {
+            if cell.verge().is_some() || ground_id(rows, col, row as i32, open).is_some() || sand(col) {
                 None
             } else if matches!(
                 cell.terrain(),
@@ -2319,7 +2344,10 @@ impl Mesh {
         let mut col = first;
         while col < first + 32 {
             let cell = &rows[row][col as usize];
-            if sand(col) {
+            if let Some(road) = cell.verge() {
+                self.verge(rows, col, row, road);
+                col += 1;
+            } else if sand(col) {
                 self.cave_sand(rows, col as usize, row);
                 col += 1;
             } else if let Some(id) = ground_id(rows, col, row as i32, open)
@@ -2394,6 +2422,7 @@ impl Mesh {
                         let mut end = col + 1;
                         while end < first + 32
                             && ground_id(rows, end, row as i32, open) == Some(id)
+                            && rows[row][end as usize].verge().is_none()
                             && joint(end).is_none()
                         {
                             end += 1;
@@ -2405,7 +2434,7 @@ impl Mesh {
                             let Some(neighbor) = rows.get(z as usize).and_then(|r| r.get(x as usize)) else {
                                 return true;
                             };
-                            let other = neighbor.texture().unwrap_or("");
+                            let other = neighbor.verge().or(neighbor.texture()).unwrap_or("");
                             other == id || match id {
                                 "hg_ve_ns" | "hg_ve_ew" => matches!(other, "hg_ve_ns" | "hg_ve_ew"),
                                 "hg_sa_path" => other == "hg_sa_cover",
@@ -2654,6 +2683,9 @@ fn turf(rows: &[Row], x: i32, z: i32, open: bool) -> bool {
     let Some(cell) = rows.get(z as usize).and_then(|r| r.get(x as usize)) else {
         return false;
     };
+    if cell.verge().is_some() {
+        return false;
+    }
     match ground_id(rows, x, z, open) {
         Some(id) => id == "michi03b",
         None => matches!(
@@ -5655,4 +5687,24 @@ fn town_lawn_meets_the_meadow_under_a_fringe() {
     assert_eq!(mesh.0["michi01a"].len(), 1);
     // One long strip, then the trimmed tile along the joint.
     assert_eq!(mesh.0["hg_grass"].len(), 2);
+}
+
+#[test]
+fn a_road_stops_at_the_foot_of_a_fence() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+    rows[10][10] = Cell::Verge {
+        terrain: Fence,
+        verge: "michi01b".into(),
+        outer: None,
+    };
+    rows[10][11] = Cell::Auto(PathTile);
+    let mut mesh = Mesh::default();
+    mesh.verge(&rows, 10, 10, "michi01b");
+    let span = |id: &str| {
+        let xs = mesh.0[id][0].0.map(|p| p[0]);
+        (xs[0].min(xs[1]), xs[0].max(xs[1]))
+    };
+    assert_eq!(span("grass01ax"), (10., 10.5));
+    assert_eq!(span("michi01b"), (10.5, 11.));
+    assert!(!turf(&rows, 10, 10, true));
 }

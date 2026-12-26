@@ -31,6 +31,8 @@ Open [mods/kanto](../mods/kanto) in Kenon. In **Overworld map**, select **Kanto*
 
 Route 6 also moved 5 tiles west so that Vermilion's passage runs straight, as in FireRed. Save outside Route 6 before this update.
 
+**Road against a fence** — A fence stands in the middle of its tile. Write `{"terrain": "fence", "verge": "hg_ve_ns", "outer": "hg_ve_sand"}` to give the half facing the road the road's ground, so the road ends at the foot of the fence without passing under it. `verge` is the road texture, or `michi01b` for a dirt path. Without `outer`, the other half is grass.
+
 - From Saffron City, pass south via Route 6, Vermilion and [Route 11](docs/route-11.md). At Route 12, follow the pontoons south, then Route 13, 14 and 15 to Fuchsia City.
 - From Lavender Town, cross the north post of Route 12 to reach the pontoons.
 - From Saffron City, pass to the west via Route 7, [Celadon City](docs/celadon.md) and the south passage of the post of [Route 16](docs/route-16.md). Go down Route 17 and then cross the post of the [Route 18](docs/route-18.md).
