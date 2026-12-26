@@ -4178,9 +4178,11 @@ static void draw_inspector(int x0, int y0, int w0, int h0)
 
         text(x, y, C_TEXT, "%s", i ? "Foe trainer" : "Your trainer");
         y += U(28);
-        setting(30 + 3 * i, x, y, third, "Right", "%+.1f", &tr[0], -10.0f, 10.0f, 0.1f, 0);
-        setting(31 + 3 * i, x + third + U(16), y, third, "Up", "%+.1f", &tr[1], -10.0f, 10.0f, 0.1f, 0);
-        setting(32 + 3 * i, x + 2 * (third + U(16)), y, third, "Back", "%+.1f", &tr[2], -10.0f, 10.0f, 0.1f, 0);
+        /* From the DS send-out (-15, -11, 0), reaching the floor alone needs +11.4. */
+        const float limit = i ? 10.0f : 15.0f;
+        setting(30 + 3 * i, x, y, third, "Right", "%+.1f", &tr[0], -limit, limit, 0.1f, 0);
+        setting(31 + 3 * i, x + third + U(16), y, third, "Up", "%+.1f", &tr[1], -limit, limit, 0.1f, 0);
+        setting(32 + 3 * i, x + 2 * (third + U(16)), y, third, "Back", "%+.1f", &tr[2], -limit, limit, 0.1f, 0);
         if (before != tr[0] + 3.0f * tr[1] + 7.0f * tr[2]) {
             A.show_tr = 1;
         }
