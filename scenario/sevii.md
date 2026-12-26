@@ -9,12 +9,12 @@
 3. Entrer dans la Salle de Jeu de l’Île 2. Le père de Lostelle demande de la retrouver. Sur l’Île 3, battre les quatre motards, puis chercher Lostelle au Bois Baies. Affronter Hypnomade.
 4. De retour sur l’Île 2, reparler au père pour livrer la Météorite et recevoir la Pierre Lune. Rejoindre Léo au Centre Réseau de l’Île 1 pour rentrer à Cramois’Île. Pour revenir, prendre le ferry à Carmin sur Mer après le départ de l’Océane.
 
-Léo fait le trajet à pied, un couloir à côté du joueur. À l’aller, il part de l’arène ou du Centre, descend au ponton, embarque et débarque sur l’Île 1. Il ouvre la porte du Centre, entre le premier et rejoint Ciléo. Au retour, le parcours est inversé et il quitte le joueur à Cramois’Île. Chaque changement de carte passe par une porte, une passerelle ou la [traversée](transports.md#traversée).
+Léo fait le trajet à pied avec le joueur. À l’aller, il part de l’arène ou du Centre, traverse le quai jusqu’à la passerelle, embarque et débarque sur l’Île 1. Chaque quai fait partie de la carte de sa ville, on y marche sans chargement. Il ouvre la porte du Centre, entre le premier et rejoint Ciléo. Au retour, le parcours est inversé et il quitte le joueur à Cramois’Île. La [traversée](transports.md#traversée) est la seule transition entre Cramois’Île et l’Île 1.
 
-- `seviiSailing` vaut 1 à l’aller et 2 au retour, du départ de Léo jusqu’au débarquement. `seviiArrival` et `seviiFarewell` couvrent la suite de chaque trajet. Après un chargement, la scène reprend sur la carte sauvegardée.
+- `seviiSailing` vaut 1 à l’aller et 2 au retour, du départ de Léo jusqu’au débarquement. `seviiArrival` et `seviiFarewell` couvrent la suite de chaque trajet. Après un chargement, la scène reprend sur la carte sauvegardée. Une partie enregistrée sur un ancien quai séparé reprend sur le quai de la ville.
 - Un PNJ ajouté n’apparaît qu’après le fondu natif. L’écran reste noir jusqu’à la présence de Léo, puis s’éclaircit.
 - Les téléportations de [`sevii_network.lua`](../mods/kanto/sevii_network.lua) servent uniquement de secours si le chemin est bloqué.
-- [Aller](../build-atlas/frlg-fidelity/celio/aller/aller_one_island.mp4) · [Retour](../build-atlas/frlg-fidelity/celio/retour/retour_cramoisile.mp4) · [Embarquement à Carmin](../build-atlas/frlg-fidelity/celio/carmin/embarquement_carmin.mp4). Vitesse normale, profils de test.
+- [Aller](../build-atlas/frlg-fidelity/celio/aller-leo.mp4) · [Retour](../build-atlas/frlg-fidelity/celio/retour-leo.mp4) · [Embarquement à Carmin](../build-atlas/frlg-fidelity/celio/carmin/embarquement_carmin.mp4). Vitesse normale, profils de test.
 
 ## Relier Kanto à Hoenn
 
