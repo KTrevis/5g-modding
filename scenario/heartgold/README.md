@@ -12,7 +12,7 @@ déclarée dans [source.py](source.py) est acceptée. Noir et Blanc conservent
 leur import habituel. Le lancement direct du moteur contourne cette étape.
 
 Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
-Il ne conserve pas la ROM. Le lanceur vérifie les [529 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
+Il ne conserve pas la ROM. Le lanceur vérifie les [532 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
 et les [91 sorties Kenon](packs.sha256)
 avant de publier le cache dans `launcher/heartgold-ipkj-v1` sous le répertoire
 des données Eidos. Il copie uniquement les fichiers manquants dans le mod.
@@ -90,7 +90,7 @@ Elle utilise les scripts du dépôt, les tables ci-dessous, les correctifs et le
 manifeste texte du mod. Elle ne lit ni le ZIP de modèles ni les PNG de référence
 pour produire les sorties.
 
-## 819 sorties directes vérifiées
+## 822 sorties directes vérifiées
 
 | Nombre | Ressources | Reproduction |
 | ---: | --- | --- |
@@ -103,7 +103,7 @@ pour produire les sorties.
 | 13 | Planches de PNJ | [Membres et décalages](sprites.tsv) de `a/0/8/1`. Conversion de la palette et réorganisation des 12 poses. Le capitaine remonte de 1 px, le client du casino se décale de 2 px à droite et de 1 px vers le haut, Peter de 1 px à gauche. Comparaison RGBA hors couleur des pixels transparents. |
 | 5 | Planches particulières de PNJ | Pierre, Ondine, Blue, Chen et Major Bob. [Formats et ordre des poses](walking.py) |
 | 1 | Vélo de décor | Texture rouge `c_bike01` du modèle `cycle_bike01`, membre 83 de `a/1/4/8`. |
-| 39 | 13 portraits de combat | Petite image, texture et palette par personnage. |
+| 42 | 14 portraits de combat | Petite image, texture et palette par personnage. |
 | 22 | 11 bandeaux VS | Image et palette par personnage. |
 | 440 | Bibliothèque sonore | 362 séquences et leurs banques et échantillons. [Catalogue](../music/hgss.csv) |
 | 3 | Laboratoire de Chen | Doubles de la séquence 1103, de la banque 700 et des échantillons 700. |
