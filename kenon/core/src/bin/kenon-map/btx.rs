@@ -222,6 +222,21 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
     }
 }
 
+// HeartGold paints its town lawns mint. Give them the green of the meadows
+// around them (michi03b), from the open lawn to the shade along a curb.
+fn lawn(rgb: u32) -> u32 {
+    match rgb {
+        0x73deac => 0xb1f68b,
+        0x73d5ac => 0xa4ee83,
+        0x6acda4 => 0x94de7b,
+        0x62bd9c => 0x7bc56a,
+        0x73a48b => 0x7ba473,
+        0x739784 | 0x739483 | 0x6a9483 => 0x73946a,
+        0x6a8b73 => 0x6a8b62,
+        _ => rgb,
+    }
+}
+
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
         || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
@@ -341,6 +356,9 @@ impl Pack {
             }
             for (dest, c) in colors.iter_mut().zip(palette.chunks_exact(3)) {
                 *dest = u32::from_be_bytes([0, c[0], c[1], c[2]]);
+                if town_sheet(id).is_some() && !id.starts_with("hg_i_") {
+                    *dest = lawn(*dest);
+                }
             }
             let mut pixels = [0; 4096];
             reader.next_frame(&mut pixels)?;

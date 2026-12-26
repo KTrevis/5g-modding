@@ -4,7 +4,7 @@ Source: the supplied offline `pokemaps-cli` atlas, region `gen4-johto`, at 16 pi
 
 Each PNG stores a repeating 64 × 64 indexed sheet with at most 16 colors. Town samples ending in `_edge` occupy rows 32–47 of the matching road sheet. For Pewter and Celadon sidewalks skip the first 6 and 5 edge rows respectively. For Saffron roads use the first 12 rows. Resize these strips to 32 × 16 with nearest-neighbor sampling before repeating. The Lavender edge goes with `hg_lavbrick`. Both Vermilion brick directions share the east–west strip.
 
-`hg_sa_tile` uses the sidewalk palette at 80% brightness. For `hg_sa_fence` the blue part of the railing is rotated and doubled along its length. Index zero is transparent. The mesh code positions the railings at sidewalk boundaries.
+`hg_sa_tile` uses the sidewalk palette at 80% brightness. For `hg_sa_fence` the blue part of the railing is rotated and doubled along its length. Index zero is transparent. The PNGs keep HeartGold's mint lawns. The compiler repaints those shades (`lawn` in `btx.rs`) to match the green meadows. The mesh code positions the railings at sidewalk boundaries.
 
 | Sample | Town | X | Y | Width | Height |
 | --- | --- | ---: | ---: | ---: | ---: |
