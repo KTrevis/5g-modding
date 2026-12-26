@@ -1,0 +1,56 @@
+"""Smoke-test an actual Kanto macOS app with two local cartridge images."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def smoke(app, black, gold):
+    binary = app.resolve() / "Contents/MacOS/eidos"
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+    with tempfile.TemporaryDirectory(prefix="Eidos test ") as temp:
+        root = Path(temp) / "Kanto"
+        env = dict(os.environ, EIDOS_KANTO_DIR=str(root), EIDOS_HOME=temp, EIDOS_NO_BUILT_DATA="1",
+                   EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1")
+        env.pop("KANTO_BLACK_ROM", None)
+        env.pop("HEARTGOLD_JP", None)
+
+        def start(**roms):
+            result = subprocess.run(
+                [binary, "--window", "--layout", "one", "--volume", "0", "--frames", "650"],
+                env={**env, **roms}, cwd=temp, capture_output=True, timeout=180,
+            )
+            logs = result.stdout + result.stderr
+            if result.returncode or b"ran after 650 frames" not in logs or b"/mods/kanto" not in logs:
+                raise RuntimeError(logs.decode(errors="replace")[-2000:])
+
+        start(KANTO_BLACK_ROM=str(black.resolve()), HEARTGOLD_JP=str(gold.resolve()))
+        assert json.loads((root / "extract/eidos_manifest.json").read_bytes())["gamecode"] == "IRBO"
+        assert (root / "extract/data/a").is_dir()
+        files = {}
+        for manifest in (ROOT / "scenario/heartgold/packs.sha256",
+                         ROOT / "eidos/launcher/src-tauri/src/heartgold.sha256"):
+            for line in manifest.read_text().splitlines():
+                digest, name = line.split("  ")
+                path = root / "mods/kanto" / name
+                assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
+                files[path] = path.stat().st_mtime_ns
+        assert not list(root.rglob("*.nds"))
+        print(f"Black imported, {len(files)} HeartGold files verified")
+        start()
+        assert all(path.stat().st_mtime_ns == stamp for path, stamp in files.items())
+        print("Restart without ROMs OK")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("app", type=Path)
+    parser.add_argument("black", type=Path)
+    parser.add_argument("gold", type=Path)
+    smoke(**vars(parser.parse_args()))

@@ -567,6 +567,10 @@ def run_deployment(parser, args, legacy):
                     baseline = build(None, public, key, mods, relay_port=cfg["relay_port"])
                     bundle(HOME / "channel.json", out, public, baseline)
             clients(platforms, HOME / "channel.json", out)
+            if "macos" in platforms:
+                from native import mac_app
+
+                console.print("[green]✓[/]  macOS app", mac_app(out / "eidos/host"))
             if "windows" in platforms:
                 from windows import engine
 
