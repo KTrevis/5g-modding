@@ -110,6 +110,8 @@ pub struct Field {
     cave: bool,
     /// Rock with nothing but rock around it.
     buried: Vec<bool>,
+    /// Tiles of loose sand, which meet the water as a beach.
+    sand: Vec<bool>,
     /// Ground above and below each terrace edge. `None` is the plain grass.
     terraces: BTreeMap<usize, [Option<String>; 2]>,
 }
@@ -870,6 +872,7 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
         .collect();
     Ok(Some(Arc::new(Field {
         buried,
+        sand: rows.iter().flatten().map(|c| c.texture() == Some(btx::CAVE_SAND)).collect(),
         width: w,
         cells,
         kinds,
@@ -1109,11 +1112,13 @@ impl Field {
     /// Lift a finished block. `origin` is its first tile.
     fn apply(&self, mesh: &mut BTreeMap<String, Vec<mesh::Face>>, origin: [usize; 2]) {
         let [ox, oz] = origin.map(|v| v as f32);
+        let mut rocks: Vec<(String, mesh::Face)> = Vec::new();
         let edged = (0..32 * 32)
             .map(|k| (origin[1] + k / 32) * self.width + origin[0] + k % 32)
             .any(|i| self.kinds.get(i) == Some(&Kind::Terrace));
         for (material, faces) in mesh.iter_mut() {
             let foot = material.starts_with(FOOT_LAYER);
+            let sand = material == btx::CAVE_SAND;
             let mut lifted = Vec::with_capacity(faces.len());
             for (mut p, uv) in faces.drain(..) {
                 for q in &mut p {
@@ -1160,6 +1165,26 @@ impl Field {
                     if foot {
                         continue;
                     }
+                    // A beach whose sand stands above the water drops to it by a
+                    // band of rock, round where the shore is.
+                    let mut uv = uv;
+                    let mut material = None;
+                    if sand {
+                        let tops = q.map(|v| if v[1].abs() < 0.01 { self.high_sand(owner, v[0], v[2]) } else { 0. });
+                        for (v, top) in q.iter_mut().zip(tops) {
+                            v[1] += top;
+                        }
+                        let flat = tops.iter().all(|&t| t > 0.);
+                        if !flat && tops.iter().any(|&t| t > 0.) {
+                            material = Some(mesh::CLIFF_FACE);
+                            for (k, t) in uv.iter_mut().enumerate() {
+                                let other = 3 - k;
+                                let run = (0..3).map(|n| (q[k][n] - q[other][n]).powi(2)).sum::<f32>().sqrt();
+                                // The sand lies in the last patch of its sheet.
+                                *t = [t[0] - 48., if k < 2 { run * 24. } else { 0. }];
+                            }
+                        }
+                    }
                     let wall = q[0][1].abs() + q[1][1].abs() < 0.01 && q[2][1].min(q[3][1]) > 0.5;
                     for v in &mut q {
                         v[1] += self.height(owner, v[0], v[2]);
@@ -1178,7 +1203,10 @@ impl Field {
                             lifted.push(([foot[0], foot[1], q[1], q[0]], [deep[0], deep[1], uv[1], uv[0]]));
                         }
                     }
-                    lifted.push((q, uv));
+                    match material {
+                        Some(name) => rocks.push((name.to_string(), (q, uv))),
+                        None => lifted.push((q, uv)),
+                    }
                 }
             }
             *faces = lifted;
@@ -1187,6 +1215,9 @@ impl Field {
         for name in feet {
             let faces = mesh.remove(&name).unwrap();
             mesh.entry(name[FOOT_LAYER.len()..].into()).or_default().extend(faces);
+        }
+        for (name, face) in rocks {
+            mesh.entry(name).or_default().push(face);
         }
         for z in origin[1]..origin[1] + 32 {
             for x in origin[0]..origin[0] + 32 {
@@ -1247,6 +1278,24 @@ impl Field {
                 [[u, 5.], [v, 5.], [v, 1.], [u, 1.]],
             ));
         }
+    }
+
+    /// How far the nearest sand stands above the water of this tile.
+    fn high_sand(&self, owner: Option<usize>, x: f32, z: f32) -> f32 {
+        let Some(i) = owner.filter(|&i| self.kinds[i] == Kind::Water) else { return 0. };
+        let (a, b) = ((i % self.width) as i32, (i / self.width) as i32);
+        let deep = (self.cells.len() / self.width) as i32;
+        (0..9)
+            .map(|k| (a + k % 3 - 1, b + k / 3 - 1))
+            .filter(|&(u, v)| u >= 0 && v >= 0 && u < self.width as i32 && v < deep)
+            .map(|(u, v)| (v as usize * self.width + u as usize, u as f32, v as f32))
+            .filter(|&(j, _, _)| (self.sand[j] || self.kinds[j] == Kind::Terrace) && self.kinds[j] != Kind::Water)
+            .map(|(j, u, v)| {
+                let (near_x, near_z) = (x.clamp(u, u + 1.), z.clamp(v, v + 1.));
+                ((x - near_x).hypot(z - near_z), self.height(Some(j), near_x, near_z) - self.cells[i][0])
+            })
+            .min_by(|p, q| p.0.total_cmp(&q.0).then(q.1.total_cmp(&p.1)))
+            .map_or(0., |(_, top)| if top > 0.1 { top } else { 0. })
     }
 
     fn beside(&self, i: usize, side: Side) -> Option<(usize, Side)> {
@@ -1690,4 +1739,26 @@ fn terrace_ends_fade_into_slopes_and_run_under_rock() {
     assert_eq!(field.profile(at(4), Side::East), field.profile(at(5), Side::West));
     assert!(field.joint(at(20)) && !field.joint(at(21)));
     assert_eq!(field.profile(at(19), Side::East), field.profile(at(20), Side::West));
+}
+
+#[test]
+fn high_sand_drops_to_the_water_by_a_round_band_of_rock() {
+    let mut plan = Plan::blank();
+    let sand = || Cell::Painted { terrain: Grass, texture: btx::CAVE_SAND.into() };
+    for (x, z) in (0..32).flat_map(|x| (0..32).map(move |z| (x, z))) {
+        plan.rows[z][x] = if x < 24 { sand() } else { Cell::Auto(Water) };
+    }
+    // The north stands one tile above the south, which holds the water.
+    for x in 0..24 {
+        plan.rows[16][x] = Cell::Auto(if x == 4 { Stairs } else { Cliff });
+    }
+    plan.relief = serde_json::from_str(r#"{"flights": [{"at": [4, 16], "rise": 1}]}"#).unwrap();
+    plan.spawn = [12, 24];
+    let blocked = plan.validate().unwrap();
+    let field = solve(&plan, &blocked).unwrap().unwrap().field;
+    let water = |z: usize| Some(z * 32 + 24);
+    assert_eq!(field.high_sand(water(5), 24., 5.5), 1.);
+    assert_eq!(field.high_sand(water(25), 24., 25.5), 0.);
+    // Land never moves.
+    assert_eq!(field.high_sand(Some(5 * 32 + 23), 24., 5.5), 0.);
 }
