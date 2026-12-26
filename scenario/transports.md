@@ -23,14 +23,16 @@ Références de Rouge et Bleu, dans `pokered/scripts` à la révision `1982c0c` 
 
 ## Traversée
 
+Les dix quais de Cramois’Île et de Sevii sont intégrés à la carte de leur ville ou de leur île, comme celui de Carmin sur Mer. On y marche sans chargement, la cabine du ferry est la seule transition. Les [positions des quais](../mods/kanto/piers.lua) servent à l’embarquement, au débarquement et aux scènes de Léo. Les anciennes cartes 804 et 819 à 827 restent compilées pour les sauvegardes faites sur place. Le script [`old_piers.lua`](../mods/kanto/old_piers.lua) conduit alors le joueur au quai de la ville.
+
 Parler au marin du quai ou rejoindre le bout de la jetée. Après accord, le joueur contourne le marin et marche jusqu’à la passerelle ([script](../mods/kanto/ferry_boarding.lua)). À Carmin sur Mer, le marin de la ville indique le chemin. Celui de la jetée orientale contrôle le passe et fait embarquer. À bord, le [commissaire](../mods/kanto/ferry.lua) propose les destinations accessibles. La ville de départ ne figure pas dans la liste. Annuler ramène au quai de départ. Le tapis rouge permet aussi de quitter la cabine. En cas d’échec de la transition, reparler au commissaire.
 
 - Le Tri-Passe ouvre les trois premières îles. Le retour à Kanto reste fermé pendant la mission de Léo.
 - Le Passe Prisme ouvre les quatre îles suivantes après la remise du Rubis. Les deux billets spéciaux permettent de sélectionner le Roc Nombri et l’Île Aurore.
-- Le trajet vers Carmin devient disponible après le départ de l’Océane et le retour de Léo. Le mod conserve son quai supplémentaire de Cramois’Île.
+- Le trajet vers Carmin devient disponible après le départ de l’Océane et le retour de Léo. Le mod conserve le quai supplémentaire de Cramois’Île.
 - Le commissaire ne retire aucun billet. La sauvegarde conserve le port d’embarquement dans `ferryPort`. Sur une ancienne sauvegarde à bord, le repli est l’Île 1 pendant la mission de Léo et Cramois’Île sinon.
 
-Les quais des îles 1, 4 et 7 utilisent la même banque graphique que celui de l’Île 2. Avec la banque 138, le moteur lisait zéro colonne en dessinant les personnages et s’arrêtait à l’arrivée.
+L’Île 6 a un quai plus court, limité au sud par une rangée de récifs. Sur l’Île 7, le bateau pointe vers l’est pour laisser libre le pont voisin.
 
 La [traversée](../mods/kanto/ferry_scene.lua) suit le bateau 3D de Pokémon Noir pendant 180 images. Le [plan de la cabine](../maps/plans/sevii-ferry.json) place la mer animée `sea_mizu1` hors de la zone jouable. Le navire `c03_ship_05` (43680) est celui des onze quais. En mer, le modèle est relevé de 0,55 case pour laisser apparaître l’écume. Les récifs utilisent les modèles 40967 et 40968. Le fondu du jeu mène directement au quai choisi.
 
