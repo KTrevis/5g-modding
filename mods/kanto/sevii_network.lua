@@ -45,34 +45,42 @@ local function lead(bill, steps, waypoints, headStart)
     return onwardFrom(G.Zone())()
 end
 -- Bill can only be placed once the player has stepped through the door, after
--- the native fade. Hold the black screen until then, so he never pops in.
+-- the native fade. Keep the screen black from the first frame of the new map
+-- until then, so nobody pops in. Give up after a second of free control.
+local veil = 0
+scene.onDisplay(function()
+    if veil == 0 then return end
+    if G.FieldReady() then veil = veil - 1 end
+    G.FieldOverlay(veil > 0 and BLACK or "")
+end)
+local function cover()
+    veil = 60
+    G.FieldOverlay(BLACK)
+end
 local function curtain(actorId)
-    scene.onEnd(function() G.FieldOverlay("") end)
+    if veil == 0 then return end
+    scene.onEnd(function() veil = 0 G.FieldOverlay("") end)
     for _ = 1, 45 do
         if Patrol.GetNPC(actorId) then break end
-        G.FieldOverlay(BLACK)
         kit.wait(1)
     end
+    veil = 0
     fx.run(12, function(t, rect) rect(-256, 0, 896, 216, 0, 255 - t*21) end)
 end
 -- One attempt per visit. A blocked path hands control back to the player,
 -- who can still walk on alone or talk to Bill.
 local function stage(zone, name, actorId, when, play)
-    local map, tried, covered = Q.map(zone), false, false
+    local map, tried = Q.map(zone), false
     map:onEnter(function(previous)
         tried = false
-        covered = previous ~= nil and (when() or zone == 810 and previous == 819 and s.seviiArrival)
-        if covered then G.FieldOverlay(BLACK) end
+        -- Two stages can share a map. Only the one about to play covers it.
+        if previous and (when() or zone == 810 and previous == 819 and s.seviiArrival) then cover() end
     end)
     map:onIdle(function()
-        if tried or not when() then
-            if covered then covered = false G.FieldOverlay("") end
-            return
-        end
+        if tried or not when() then return end
         Q.run(name, function()
             tried = true
-            if covered then curtain(actorId) end
-            covered = false
+            curtain(actorId)
             play()
         end)
     end)
@@ -195,24 +203,31 @@ actors.place {zone=726,id="sevii-bill-shore",sprite=118,x=47,z=408,dir=1,
     when=function() return s.seviiSailing == 1 end,talk=toPier}
 stage(726, "sevii-embark", "sevii-bill-shore", function() return s.seviiSailing == 1 end, toPier)
 
-local exiting
+-- After the Gym, Bill comes up the road from beyond the screen. On any other
+-- visit he is already waiting outside.
+local outside, exiting = {zone=726,id="sevii-bill-outside",sprite=118}, false
+outside.when = function()
+    if exiting then outside.x, outside.z, outside.dir = 52, 404, 0
+    else outside.x, outside.z, outside.dir = 53, 395, 3 end
+    return waiting() and not s.seviiInvited
+end
+outside.when()
+outside.talk = function(actor) if invite() then toHarbor(actor) else depart(actor) end end
 Q.map(726):onEnter(function(previous) exiting = previous == 739 end)
 Q.map(726):onIdle(function()
     if exiting and waiting() and not s.seviiInvited then
         Q.run("sevii-invitation",function()
-            local bill = Patrol.GetNPC("sevii-bill-outside")
-            if bill then
-                local p = Q.player:position()
-                if p and p.x == 55 and p.z == 395 then Q.walk(bill,{M.right(1)},120) end
-                bill:Face(3)
+            local bill, p = Patrol.GetNPC(outside.id), Q.player:position()
+            local at = bill and bill:Inspect()
+            if at and p and at.z > p.z and at.x < p.x-1 then
+                Q.walk(bill,{M.up(at.z-p.z),M.right(p.x-1-at.x)},360)
             end
+            if bill then bill:Face(3) end
             if invite() then toHarbor(bill) else depart(bill) end
         end)
     end
 end)
-actors.place {zone=726,id="sevii-bill-outside",sprite=118,x=53,z=395,dir=3,
-    when=function() return waiting() and not s.seviiInvited end,
-    talk=function(actor) if invite() then toHarbor(actor) else depart(actor) end end}
+actors.place(outside)
 
 -- One Island. Bill leads the way up to the Center and goes in first.
 local function landing()
@@ -403,14 +418,16 @@ guest.when = function()
 end
 actors.place(guest)
 local net, attempted = Q.map(829)
-net:onEnter(function()
+net:onEnter(function(previous)
     attempted = false
+    if previous and s.seviiArrival then cover() end
     s.seviiLinkedNow = nil
 end)
 net:onIdle(function()
     if attempted or s.seviiSailing or not (s.seviiArrival or trip()==2) then return end
     Q.run("sevii-net-center",function()
         attempted = true
+        curtain("sevii-bill")
         local p = Q.player:position()
         if s.seviiArrival then
             Movement.escort {actor=Patrol.GetNPC("sevii-bill"), optional=true, timeout=600, headStart=8,

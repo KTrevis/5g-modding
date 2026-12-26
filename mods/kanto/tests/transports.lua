@@ -164,7 +164,7 @@ assert(not result)
 s.late=true
 s.seviiTrip=3
 s.shipLeft=true
-ferry.enter(545)
+ferry.enter(650)
 choice=9
 ferry.idle()
 assert(result.zone==826 and #labels==10 and labels[9]=="Navel Rock")
