@@ -17,6 +17,21 @@ class VictoryRoad(unittest.TestCase):
                 target, index = warp["to"]
                 self.assertEqual(self.floors[target]["warps"][index]["to"], [zone, i])
 
+    def test_rock_barriers(self):
+        for zone, spans in {
+            751: [[14, 13, 1, 2]],
+            752: [[8, 13, 1, 2], [24, 20, 1, 2]],
+            753: [[15, 10, 2, 1]],
+        }.items():
+            props = self.floors[zone]["props"]
+            self.assertEqual([p["bounds"] for p in props], spans)
+            for rock in props:
+                x, z, w, h = rock["bounds"]
+                self.assertEqual(rock["model"], 32790)
+                self.assertTrue(rock["static_pose"] and rock["passable"])
+                self.assertEqual(rock["at"], [x + w / 2, z + h / 2])
+                self.assertEqual(rock.get("rotation", 0), 90 if h == 2 else 0)
+
     def test_plates(self):
         # Include trainers, items and the pit in collision checks.
         obstacles = {

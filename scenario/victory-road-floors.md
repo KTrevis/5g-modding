@@ -13,7 +13,7 @@ The original planes use the floors, walls, edges, rocks and ladders of the Black
 | [753 · second](../maps/plans/victory-road-3f.json) | 0 (6,10) ↔ 752/2, 1 (26,11) ↔ 752/3 | From 10.8 to 10.10 to open (15.10). Since (22.12), push the rock into the well (22.14). |
 
 - The two galleries of 752 communicate by 753. To the east, the player can follow the rock in the well or take the ladder. The fallen rock appears in (22.15) on 752. The player lands just north.
-- The return passages allow to cross a barrier from its downstream by speaking to it. They do not validate any slab. The return to Route 23 ends in (16.23) to the south and (10.9) to the north.
+- The return passages allow to cross a barrier from its downstream by speaking to it. They do not validate any slab. The return to Route 23 ends in (9,31) to the south and (22,31) to the north.
 - Strength requires the Rainbow Badge and a non-egg member with capacity 70. Each groove imposes a thrust towards the south. The final position of the actor is checked before validating the thrust.
 - The four victoryPlate1 fields to victoryPlace4 and victoryDrop remain during the visit, including reloading. Any output from group 751–753 erases them. Unlike VictoryRoad2FResetBoulderEventScript, the first climb also retains the 1F slab.
 - In this campaign, [Moltres](../build-atlas/refonte/light-fire/fire.mp4) waits at (15, 11) on Mt. Ember in zone 874. The camera centers on the native sprite. Amber light brightens at the cry and clears before combat. Catching the level 50 bird sets `beatMoltres`. A knockout sets `moltresDefeated`. The test recording uses a level 100 Zekrom, the MAX setting and no audio.

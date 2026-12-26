@@ -7,29 +7,51 @@ class Route23(unittest.TestCase):
     def test_badge_checks_and_river(self):
         plan = json.loads((Path(__file__).parents[1] / "plans/route-23.json").read_text())
         self.assertTrue(plan["surfable"])
-        # Allow trees and scenery to bound all possible detours.
-        def reachable(blocked=None, surf=True):
-            seen = set()
-            stack = [(16, 90)]
+        rows = plan["rows"]
+        obstacles = set()
+        water = set()
+        for z, row in enumerate(rows):
+            for x, tile in enumerate(row):
+                terrain = tile["terrain"] if isinstance(tile, dict) else tile
+                if terrain == "water":
+                    water.add((x, z))
+                elif terrain == "tree":
+                    obstacles.update((x + dx, z + dz) for dx in range(2) for dz in range(2))
+                elif terrain not in ("path", "grass", "tall_grass", "flowers"):
+                    obstacles.add((x, z))
+        for prop in plan["props"]:
+            x, z, w, h = prop["bounds"]
+            obstacles.update((x + dx, z + dz) for dx in range(w) for dz in range(h))
+
+        gates = [(18, 150), (11, 141), (17, 124), (18, 113), (12, 95), (17, 62), (9, 36)]
+        obstacles.update((x - 2, z + 1) for x, z in gates)
+
+        def reachable(start, blocked=()):
+            seen, stack = set(), [start]
             while stack:
                 x, z = stack.pop()
-                if not (0 <= x < 32 and 0 <= z < 96) or (x, z) in seen or (x, z) == blocked:
+                if not (0 <= x < len(rows[0]) and 0 <= z < len(rows)):
                     continue
-                tile = plan["rows"][z][x]
-                if tile in ("cliff", "upper_cliff", "cliff_entrance", "fence") or isinstance(tile, dict):
-                    continue
-                if tile == "water" and not surf:
+                if (x, z) in seen or (x, z) in obstacles or (x, z) in blocked:
                     continue
                 seen.add((x, z))
                 stack.extend(((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)))
             return seen
 
-        self.assertIn((16, 23), reachable())
-        self.assertNotIn((10, 9), reachable())
-        self.assertNotIn((16, 23), reachable(surf=False))
-        for z in (85, 77, 69, 61, 44, 36, 28):
+        start = (12, 154)
+        entrance = (9, 31)
+        exit_tile = (22, 31)
+        self.assertIn(entrance, reachable(start))
+        self.assertNotIn(exit_tile, reachable(start))
+        self.assertIn((20, 0), reachable(exit_tile))
+        self.assertNotIn(entrance, reachable(start, water))
+        for x, z in gates:
             with self.subTest(z=z):
-                self.assertNotIn((16, 23), reachable((16, z - 1)))
+                span = {(x + dx, z) for dx in (-1, 0, 1)}
+                self.assertTrue(span <= reachable(start))
+                self.assertNotIn(entrance, reachable(start, span))
+                if z in (113, 95):
+                    self.assertTrue(span <= water)
 
     def test_indigo_pass_is_continuous(self):
         maps = Path(__file__).parents[1]

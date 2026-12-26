@@ -1,0 +1,8 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "masuda-ditto",
+  "name": "Masuda Ditto",
+  "version": "1.0.0",
+  "api": 7,
+  "lua": "main.lua"
+}

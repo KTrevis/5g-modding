@@ -1,6 +1,7 @@
 -- Run with lua mods/kanto/tests/victory.lua from the repository root.
 package.path = "mods/kanto/?.lua;" .. package.path
 local caught = 0
+local backs = {1413,813,1610,2421}
 local blocked, gates = {}, {1414,814,1510,2420}
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 751, "", {x = 0, z = 0}
@@ -156,11 +157,12 @@ local s = Q.data
 enter(751)
 local function push(i,x,z)
     local key = "victoryPlate"..i
+    assert(blocked[gates[i]] and blocked[backs[i]])
     step(x,z)
     talk(key)
-    assert(s[key] and not blocked[gates[i]])
+    assert(s[key] and not blocked[gates[i]] and not blocked[backs[i]])
     reload()
-    assert(actors[key.."Rest"].z == z+2 and not actors[key] and not blocked[gates[i]])
+    assert(actors[key.."Rest"].z == z+2 and not actors[key] and not blocked[gates[i]] and not blocked[backs[i]])
 end
 local function refused()
     talk("victoryPlate1")
@@ -239,8 +241,8 @@ enter(874)
 assert(not actors.emberMoltres)
 enter(752)
 assert(blocked[gates[4]] and not actors.victoryPlate4)
-step(24,21)
-assert(interact {zone=zone, x=24, z=20})
+step(24,22)
+assert(interact {zone=zone, x=24, z=21})
 finish()
 assert(destination[1] == 752 and destination[3] == 19 and not s.victoryPlate4)
 enter(751)

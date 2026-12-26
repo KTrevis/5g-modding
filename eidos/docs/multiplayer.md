@@ -9,11 +9,20 @@ built.
 The relay (metaxy) only forwards messages. Every decision is the host's
 game's, as in a Minecraft world opened to LAN.
 
+## K5 relay compatibility
+
+The default relay is `82.64.155.44:4141` (unencrypted TCP). A custom relay
+in Network settings takes priority. This fork sends `k5-net/1` for private sessions, public rooms, world sessions,
+code lookups and Mystery Gifts, regardless of which mods are loaded. The
+client never retries with an upstream protocol. Use a relay that accepts
+`k5-net/1` and keeps its rooms and codes separate from upstream clients.
+A stock relay that rejects unknown protocols will refuse the connection.
+
 ## The layers
 
 | Layer | File | What it does |
 |---|---|---|
-| The relay client | `sdk/mod_net.c` | the connection, the frames of `eidos-net/1`, the mods' messages |
+| The relay client | `sdk/mod_net.c` | the connection, the frames of `k5-net/1`, the mods' messages |
 | Multiplayer | `sdk/mp.c` | the lobby, the start, the grace after a drop, the pause |
 | The held game | `engine/boot/hold.c`, `boot_mp_hold` | holds the game's thread and draws the waiting screen |
 | The lobby screen | `engine/platform/settings_ui/multiplayer.c` | Host, Join, the players, your name, Start |

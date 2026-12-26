@@ -25,6 +25,7 @@ The following directories are selected independently at launch.
 | [cinematics](cinematics/README.md) | Optional opening track, orbit release and roof camera settings. |
 | [ui-kit](../eidos/docs/lua-pause.md) | Pause pages, lists, detail styles and icon palettes. |
 | [quest-journal](quest-journal/main.lua) | Optional [pause page](../eidos/docs/lua-pause.md). Requires Scenario Kit and UI Kit. |
+| [masuda-ditto](masuda-ditto/README.md) | A Ditto from another trainer grants the Masuda bonus even for parents of the same language. |
 | [quality-of-life](quality-of-life/README.md) | Optional control and display defaults, plus normal speed in menus. Saved choices take precedence. |
 
 Each library uses `"library": "lua"` and loads before its consumers. It runs

@@ -26,6 +26,15 @@ typedef enum BwLinkState {
     BW_LINK_ENDED         /* the session ended (the reason says why)          */
 } BwLinkState;
 
+typedef enum BwUnionState {
+    BW_UNION_OFF, BW_UNION_CHOOSE, BW_UNION_PUBLIC, BW_UNION_PRIVATE, BW_UNION_FAILED
+} BwUnionState;
+
+BwUnionState bw_link_union_state(void);
+const char *bw_link_union_code(void);
+/* NULL selects public, "" creates a room, a relay code joins one. */
+void bw_link_union_connect(const char *code);
+
 /* Host a Link session; the relay's code goes to `code`.  0 on success, else
  * the relay client's error (sdk/mod_net.h), or -1 while co-op is open.    */
 int  bw_link_host(char *code, u32 size);
@@ -46,8 +55,7 @@ u32  bw_link_players(void);
  * game's APP_ENV_IsWirelessAvailable answers it.                          */
 int  bw_link_wireless_on(void);
 
-/* 1 while the console is on an air: one of metaxy's public rooms, or a
- * multiplayer game's own session.                                         */
+/* The radio joined a public room, a private room or the co-op session. */
 int  bw_link_on_air(void);
 
 /* Inside a multiplayer game: the session's peer number of the console with

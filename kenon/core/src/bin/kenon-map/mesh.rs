@@ -26,12 +26,13 @@ pub const ROCK_FACE: &str = "km001_015";
 pub const LADDER: &str = "km229_033";
 pub const CLIFF_TOP: &str = "km058_075";
 pub const CLIFF_FACE: &str = "km058_076";
+// Reuse the HGSS paving on the copings to fit the water blocks’ material budget.
 pub const LEAGUE_MATERIALS: [&str; 5] = [
     "km250_037",
     "km219_040",
     "km214_040",
     "km215_041",
-    "km215_038",
+    "hg_pave",
 ];
 pub const GATE_MATERIALS: [&str; 4] = ["km244_043", "km258_071", "km244_045", "km215_041"];
 pub const PLATEAU_TOP: &str = "km000_010";
@@ -866,17 +867,16 @@ impl Mesh {
                     16.,
                 );
                 for (mat, lo, hi) in [(gold, 0., 0.1), (stone, 0.1, 0.25)] {
-                    self.quad(
-                        mat,
-                        [
-                            [left, l + lo, b + 1.],
-                            [right, r + lo, b + 1.],
-                            [right, r + hi, b + 1.],
-                            [left, l + hi, b + 1.],
-                        ],
-                        16.,
-                        4.,
-                    );
+                    // Project onto the facade so the rising ends keep the same
+                    // texel density as the horizontal lintel.
+                    let front = [
+                        [left, l + lo, b + 1.],
+                        [right, r + lo, b + 1.],
+                        [right, r + hi, b + 1.],
+                        [left, l + hi, b + 1.],
+                    ];
+                    let uv = front.map(|[x, y, _]| [(x - left) * 16., (height + 1. - y) * 16.]);
+                    self.0.entry(mat.into()).or_default().push((front, uv));
                 }
             }
         }

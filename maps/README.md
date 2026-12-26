@@ -16,7 +16,7 @@ Open [mods/kanto](../mods/kanto) in Kenon. In **Overworld map**, select **Kanto*
 - Place a rectangle of `stairs` on an outdoor map or in a cave without plateaus. Each row has four stone steps and climbs half a tile northward. The plan sets the height of both the model and the walking surface. Use `relief.flights` to override the total rise by naming a cell in a flight. See [One Island](plans/sevii-island-1.json).
 - Zones that connect share one solved ground, so a climb on Route 3 carries on to Route 4. Coordinates stay local to each plan. Water, trees, buildings, NPCs and cliffs follow the ground beside them. Ledges join two sides at the same level, as in the original games.
 - Use `relief.slopes` where plain ground climbs, for a pass between two rocks or for the path that goes around a flight. Each slope names a rectangle `[x, z, width, depth]`, the uphill direction and the total rise. Walkable cells can climb half a tile or a full tile per row or column. The compiler rejects inconsistent loops and Surf landings more than one tile above the water.
-- Ground that no walk joins to the rest starts at height 0. Name one of its level cells in `relief.levels` to raise it, like the far side of Victory Road on [Route 23](plans/route-23.json). An islet takes the height of its water.
+- Ground that no walk joins to the rest starts at height 0. Name one of its level cells in `relief.levels` to raise it. An islet takes the height of its water.
 - Every `exit` warp of a cave gets a beam of daylight on the floor. Leave its tile painted like the floor around it, without a mat.
 - Draw a `fence` as a single line. Use `blocked` behind it where the space is closed.
 - Raise a wood or other scenery nobody walks on with `relief.banks`. Give its `bounds`, its `rise` in half tiles and the `fade` sides where it comes back down to the ground. A negative rise sinks it. See the wood behind the gate on [Route 8](plans/route-8.json).
@@ -75,7 +75,7 @@ The common matrix places Pewter City in [0, 0], Route 2 in [32, 64], Viridian Ci
 ### From Viridian City to Indigo Plateau
 
 - [Route 22](../scenario/route-22.md) (748) starts at [0, 160] in matrix 255. The League gate at [6, 11] leads to the Boulder Badge checkpoint (749) before [Route 23](../scenario/route-23.md) (750).
-- On Route 23, pass the other seven controls and cross the river with Surf. Enters into [Victory Road](../scenario/victory-road-floors.md) (751 to 753) in [16, 22]. The floor passage reaches Route 23 in [10], 8.
+- On Route 23, pass the other seven controls and cross the river with Surf. Enter [Victory Road](../scenario/victory-road-floors.md) (751 to 753) at [9, 30]. The upper exit returns to Route 23 at [22, 30].
 - To the north, [Indigo Plateau](../scenario/indigo-plateau.md) (754) and Route 23 share the matrix 577. Their origins are [0, 0] and [0, 32]. Cross the pass on foot. The door in [16, 11] leads to the hall (755). The staircase gives access to the communication room (762).
 - The north gate of the hall leads to [Elite Four](../scenario/elite-four.md) (756 to 759).After Lorelei, Bruno, Agatha and Lance, face [Master](../scenario/champion.md) (760). Follow Oak at [Hall of Fame](../scenario/hall-of-fame.md) (761).
 - **Backup of the old map without scenario** — Route 1 and Pallet Town are 32 tiles further west. Several identifiers between 725 and 765 now designate different places. Before updating, backup in a house whose card and identifier remain unchanged.
