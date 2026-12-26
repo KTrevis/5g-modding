@@ -113,6 +113,36 @@ typedef struct {
 
 static CameraTrack track;
 
+/* A zone of a region with the season cycle off (sdk/mod_regions.c). */
+extern int bw_region_seasonless(int zone);
+
+/* The opening's first two steps: the game's own setup, then its season card,
+ * which a new game starting in a seasonless region leaves out. */
+static int opening(Event *event, int *seq, void *work)
+{
+    int zone = start_zone();
+    if (*seq == 1 && zone >= 0 && bw_region_seasonless(zone)) {
+        *seq = 2; /* the flyover takes over from here, so run no further step */
+        return 0;
+    }
+    return ov020_EVENT_MAPCHANGE_FirstStartEvent(event, seq, work);
+}
+
+typedef struct { void *system, *init; } Opening; /* FirstStartWork */
+
+/* The game's own opening, without the season card where there is none. */
+static Event *create_opening(void *system, void *init)
+{
+    int zone = *(int *)init == 0 ? start_zone() : -1;
+    if (zone < 0 || !bw_region_seasonless(zone))
+        return __real_ov020_EVENT_MAPCHANGE_CreateByMode(system, init);
+    Event *event = GAME_EVENT_Create(system, NULL, opening, sizeof(Opening));
+    Opening *w = GAME_EVENT_GetWork(event);
+    w->system = system;
+    w->init = init;
+    return event;
+}
+
 static int load_camera_track(void)
 {
     FILE *f = open_mod_file("new-game-camera.txt");
@@ -139,8 +169,11 @@ static int flyover(Event *event, int *seq, void *work)
 {
     Flyover *w = work;
     void *system = w->system;
-    if (*seq < 2) /* Keep the original season setup and card. */
-        return ov020_EVENT_MAPCHANGE_FirstStartEvent(event, seq, work);
+    if (*seq < 2) { /* The original season setup and card. */
+        int result = opening(event, seq, work);
+        if (*seq < 2 || result)
+            return result;
+    }
     if (*seq == 2) {
         w->destination = ov020_EVENT_MAPCHANGE_CreateNewGameStartEvent(system);
         w->exterior.data = ((Start *)GAME_EVENT_GetWork(w->destination))->data;
@@ -212,7 +245,7 @@ Event *__wrap_ov020_EVENT_MAPCHANGE_CreateByMode(void *system, void *init)
             ZONEDATA_SetZoneStartLocation(&location, zone);
             if (!location.pos_type) {
                 if (!load_camera_track())
-                    return __real_ov020_EVENT_MAPCHANGE_CreateByMode(system, init);
+                    return create_opening(system, init);
                 Event *event = GAME_EVENT_Create(system, NULL, flyover, sizeof(Flyover));
                 Flyover *w = GAME_EVENT_GetWork(event);
                 w->system = w->exterior.system = system;
@@ -226,6 +259,6 @@ Event *__wrap_ov020_EVENT_MAPCHANGE_CreateByMode(void *system, void *init)
         }
         fprintf(stderr, "eidos: invalid new-game-flyover.txt, using the original opening\n");
     }
-    return __real_ov020_EVENT_MAPCHANGE_CreateByMode(system, init);
+    return create_opening(system, init);
 }
 #endif

@@ -106,7 +106,6 @@ nothing to switch.
 | What | Where |
 |---|---|
 | A mod's moves, abilities and items that work like a built-in one ([battle-handlers.md](battle-handlers.md)) | `patch_ov093_*`, the `*_ability.c` patches of overlays 21, 92, 93, 95 and 96; `sdk/battle_handlers.c`, `sdk/move_kinds.c`, `sdk/poke_value.c` |
-| A season a mod keeps (`Mod.Game.FixSeason`) | `sdk/season.c` |
 | Battle gimmicks ([battle-gimmicks.md](battle-gimmicks.md)) | `patch_ov093_*`; `sdk/battle_gimmick.c` |
 | Forms past the 31 a box record can hold ([game-tables.md](game-tables.md)) | `patch_ov093_btl_pokeparam_form.c`, `patch_ov021_field_encount_form.c`; `sdk/mon_form.c`, `sdk/dex_save.c`, `sdk/wild_forms.c` |
 | The events of mods at places a call alone does not reach ([mod-events.md](mod-events.md)) | several `patch_ov*`; `sdk/mod_event*.c`, `stubs/reimpl_vm_control.c` |

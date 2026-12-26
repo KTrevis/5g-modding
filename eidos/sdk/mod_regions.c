@@ -24,6 +24,17 @@ const BwMapRegion *bw_map_regions(int *count)
     return m ? m->regions : NULL;
 }
 
+/* Set by the mods as they load, so it also covers Continue, which runs before
+ * a campaign publishes its maps. */
+int bw_region_seasonless(int zone)
+{
+    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
+        BwRegionService *m = bw_mod_regions_at(i);
+        if (m && (unsigned)zone < 0x10000 && (m->seasonless[zone >> 3] >> (zone & 7)) & 1) return 1;
+    }
+    return 0;
+}
+
 /* The field zone owns the badge bank even while another page is open. */
 static BwMapRegion *active_region(void)
 {
@@ -132,6 +143,17 @@ static int valid_regions(const BwMapRegion *maps, int count)
 int bw_service_regions(BwRegionService *m, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
+    case LUA_SEASONLESS: {
+        u64 size = r->args[0];
+        if (!bytes || size > LUA_TEXT_CAP || size % 2) return 0;
+        for (u64 i = 0; i < size; i += 2) {
+            u16 zone;
+            memcpy(&zone, bytes + i, 2);
+            m->seasonless[zone >> 3] |= 1u << (zone & 7);
+        }
+        r->result = 1;
+        return 1;
+    }
     case LUA_CUSTOM_FLY: {
         int zone = bw_lua_field_zone();
         if (zone < 0 || (u64)r->args[0] > 1) return 0;
@@ -144,11 +166,6 @@ int bw_service_regions(BwRegionService *m, int id, BwLuaRequest *r, char *bytes)
         r->result = m->fly_slot_plus_one && m->fly_zone_plus_one == bw_lua_field_zone() + 1
             ? m->fly_slot_plus_one : 0;
         m->fly_slot_plus_one = 0;
-        return 1;
-    case LUA_FIX_SEASON:
-        if (r->args[0] < -1 || r->args[0] > 3) return 0;
-        m->season_plus_one = (int)r->args[0] + 1;
-        r->result = 1;
         return 1;
     case LUA_REGION_STATE: {
         if ((u64)r->args[0] >= (u64)m->region_count) return 0;

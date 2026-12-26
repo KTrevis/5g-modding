@@ -8,6 +8,11 @@ local function prepareRegion(region)
     local members = {}
     for _, id in ipairs(region.zones) do members[id] = true end
     function region.contains(zone) return members[zone] == true end
+    -- Registered as the mod loads: Continue reads it before any map is published.
+    -- Mod is absent from the offline tests.
+    if region.seasons == false and Mod and Mod.Game.DisableSeasons then
+        assert(Mod.Game.DisableSeasons(region.zones), "seasonless zones rejected")
+    end
     return region
 end
 

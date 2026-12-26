@@ -10,7 +10,7 @@ local Q = stub{
     completed = function() return noop end,
     map = function(zone) return stub{zone = zone, npc = function() return stub() end} end,
 }
-Mod = stub{Game = stub{Move = stub()}}
+Mod = stub{Game = stub{Move = stub(), DisableSeasons = function() return true end}}
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.scenario-kit.scene"] = stub()
 package.loaded["mods.actors.patrol"] = Mod.Game

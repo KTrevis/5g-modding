@@ -2,13 +2,14 @@
 // ../.agents/skills/youtube-upload/SKILL.md
 //   node youtube.mjs list
 //   node youtube.mjs upload manifeste.json [--dry-run]
+//   node youtube.mjs reschedule dates.json [--dry-run]
 import assert from "node:assert/strict";
 import { accessSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { lock, studio, url, verify } from "./studio.mjs";
 
 const zone = "Europe/Paris";
-const check = "node youtube.mjs upload manifeste.json [--dry-run]";
+const check = "node youtube.mjs upload|reschedule fichier.json [--dry-run]";
 // Libellés de Studio : état dans la liste et bouton final.
 const modes = {
   private: { radio: "Privée", state: "Privée", button: "Enregistrer" },
@@ -54,19 +55,29 @@ function load(path) {
       mode: date ? "scheduled" : visibility,
       record: file + ".youtube.json",
     };
-    if (!date) return base;
-    const [, clock, offset] =
-      date.match(/^\d{4}-\d\d-\d\dT(\d\d:\d\d)(?::00)?([+-]\d\d:\d\d)$/) ?? [];
-    assert(clock, "Date attendue : AAAA-MM-JJTHH:MM+01:00");
-    assert(Date.parse(date) > Date.now(), "Date passée : " + date);
-    const local = new Intl.DateTimeFormat("fr-FR", {
-      timeZone: zone,
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(date));
-    assert.equal(local, clock, "Décalage " + offset + " faux pour Paris");
-    return { ...base, date, clock, gmt: "GMT" + offset.replace(":", "") };
+    return date ? { ...base, ...slot(date) } : base;
   });
+}
+
+function slot(date) {
+  const [, clock, offset] =
+    date.match(/^\d{4}-\d\d-\d\dT(\d\d:\d\d)(?::00)?([+-]\d\d:\d\d)$/) ?? [];
+  assert(clock, "Date attendue : AAAA-MM-JJTHH:MM+01:00");
+  assert(Date.parse(date) > Date.now(), "Date passée : " + date);
+  const local = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(date));
+  assert.equal(local, clock, "Décalage " + offset + " faux pour Paris");
+  return { date, clock, gmt: "GMT" + offset.replace(":", "") };
+}
+
+// Déplace des vidéos déjà programmées : tableau de {id, date}.
+function moves(path) {
+  return [JSON.parse(readFileSync(path))]
+    .flat()
+    .map(({ id, date }) => ({ id, ...slot(date) }));
 }
 
 async function list(p) {
@@ -147,9 +158,8 @@ async function details(d, item) {
   await d.getByRole("tab", { name: "Visibilité" }).click();
 }
 
-async function schedule(p, d, item) {
+async function pick(p, d, item) {
   const label = french(item.date, "short");
-  await d.getByRole("button", { name: "Click to expand" }).click();
   await d
     .getByRole("button", {
       name: /^\d{1,2} (janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)/,
@@ -164,7 +174,59 @@ async function schedule(p, d, item) {
   const time = d.locator("input:visible");
   await time.fill(item.clock);
   await time.press("Enter");
+}
+
+async function schedule(p, d, item) {
+  await d.getByRole("button", { name: "Click to expand" }).click();
+  await pick(p, d, item);
   await d.getByText("Programmer comme publique", { exact: true }).click();
+}
+
+async function reschedule(p, item) {
+  await home(p);
+  await p.getByRole("menuitem", { name: "Contenus", exact: true }).click();
+  await p
+    .getByRole("tab", {
+      name: item.type === "short" ? "Shorts" : "Vidéos",
+      exact: true,
+    })
+    .click();
+  const row = p
+    .getByRole("row")
+    .filter({ has: p.locator('a[href="/video/' + item.id + '/edit"]') });
+  const popup = p.getByRole("dialog", {
+    name: /Sélectionnez les paramètres de confidentialité/,
+  });
+  const open = async () => {
+    const cell = row.getByRole("cell", { name: "Programmée", exact: true });
+    await cell.hover();
+    await cell.getByRole("button").click();
+    await popup.getByRole("textbox").waitFor();
+  };
+  await open();
+  await pick(p, popup, item);
+  // Recharger avant la réponse de Studio annulerait l'enregistrement.
+  const [saved] = await Promise.all([
+    p.waitForResponse((r) => r.url().includes("/metadata_update"), {
+      timeout: 60000,
+    }),
+    popup.getByRole("button", { name: "Programmer", exact: true }).click(),
+  ]);
+  assert(saved.ok(), "Enregistrement refusé : " + saved.status());
+  await popup.waitFor({ state: "hidden" });
+  await row
+    .filter({ hasText: french(item.date, "short") })
+    .waitFor({ timeout: 60000 });
+  // Relit la programmation enregistrée, heure comprise.
+  await p.reload();
+  await open();
+  assert.equal(await popup.getByRole("textbox").inputValue(), item.clock);
+  await popup
+    .getByRole("button", { name: french(item.date, "short") })
+    .last()
+    .waitFor();
+  await popup.getByRole("button", { name: "Annuler" }).click();
+  await popup.waitFor({ state: "hidden" });
 }
 
 async function confirm(p, d, item) {
@@ -200,11 +262,13 @@ async function confirm(p, d, item) {
 
 const [command, manifest, flag] = process.argv.slice(2);
 assert(
-  command === "list" || (command === "upload" && manifest),
+  command === "list" ||
+    (["upload", "reschedule"].includes(command) && manifest),
   "node youtube.mjs list | " + check,
 );
 assert(!flag || flag === "--dry-run", check);
 const items = command === "upload" ? load(manifest) : [];
+const changes = command === "reschedule" ? moves(manifest) : [];
 const unlock = lock();
 const { p, b } = await studio();
 let done = false;
@@ -216,6 +280,32 @@ try {
   assert.equal(await d.count(), 0, "Fermer la fenêtre ouverte dans Studio");
   const rows = await list(p);
   if (command === "list") console.table(rows);
+  for (const change of changes) {
+    const row = rows.find((r) => r.id === change.id);
+    assert(
+      row?.visibility === "Programmée",
+      "Vidéo non programmée : " + change.id,
+    );
+    const label = french(change.date, "short");
+    const taken = rows.find(
+      (r) =>
+        r.visibility === "Programmée" &&
+        r.date === label &&
+        !changes.some((c) => c.id === r.id),
+    );
+    assert(!taken, "Jour déjà pris par : " + taken?.title);
+    if (row.date === label) {
+      // Studio refuse d'enregistrer une date inchangée.
+      console.log("Déjà au", label, ":", row.title);
+      continue;
+    }
+    const when = row.date + " -> " + label + " " + change.clock;
+    if (flag) console.log("Prêt :", row.title, "|", when);
+    else {
+      await reschedule(p, { ...change, type: row.type });
+      console.log("Déplacé :", row.title, "|", when);
+    }
+  }
   for (const item of items) {
     const label = item.date && french(item.date, "short");
     if (existsSync(item.record)) {

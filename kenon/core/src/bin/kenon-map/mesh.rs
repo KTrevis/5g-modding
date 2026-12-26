@@ -915,6 +915,76 @@ impl Mesh {
         self.quad(ROCK, top, 16., 16.);
     }
 
+    fn spiral(&mut self, landing: Option<&super::Building>) -> usize {
+        use std::f32::consts::PI;
+        // Match flight_at in patch_ov021_field_camera.c, in tile units.
+        let (cx, cz, side, radius, steps, rise) = match landing {
+            None => (16., 16., 0., 6., 48, 9.),
+            Some(p) => {
+                let [left, row, _, _] = p.bounds;
+                let side = if row >= 16 { 0. } else if left > 14 { 1. } else { -1. };
+                (left as f32 - 0.5 - side * 7.5,
+                 row as f32 + 0.5 - if side == 0. { 7.5 } else { 0. },
+                 side, 7.5, 64, 10.)
+            }
+        };
+        let sign = if side < 0. { -1. } else { 1. };
+        let point = |i: usize, r: f32, h| {
+            let a = side * PI / 2. + sign * i as f32 * PI / 32.;
+            let t = if landing.is_some() { (i as f32 / 16.).min(1.) } else { 0. };
+            [cx + (14.5 - cx) * t + r * a.sin(), h, cz + (13.5 - cz) * t + r * a.cos()]
+        };
+        let faces = self.0.entry(btx::GRAVES.into()).or_default();
+        let tile = |u, v, w, h| [[u, v+h], [u+w, v+h], [u+w, v], [u, v]];
+        let stone = tile(2., 0., 12., 4.);
+        let dark = tile(2., 17., 12., 12.);
+        let gold = tile(18., 0., 12., 4.);
+        let width = if landing.is_some() { 0.92 } else { 1.5 };
+        let (inner, outer) = (radius-width, radius+width);
+        let height = |i: usize| rise * i as f32 / steps as f32;
+        // Continue just beyond the warp so the last tread stays out of view.
+        let drawn = if landing.is_some() { steps + 8 } else { steps };
+        for i in 0..drawn {
+            let y = height(i);
+            let top = height(i+1);
+            let panel = |r, low, high| [point(i, r, y+low), point(i+1, r, top+low),
+                                       point(i+1, r, top+high), point(i, r, y+high)];
+            faces.push(([point(i, outer, top), point(i+1, outer, top),
+                         point(i+1, inner, top), point(i, inner, top)], stone));
+            faces.push(([point(i, inner, y), point(i, outer, y),
+                         point(i, outer, top), point(i, inner, top)], dark));
+            faces.push((panel(outer, -0.5, 0.2), dark));
+            faces.push((panel(outer, 0.7, 0.82), gold));
+            if i % 2 == 0 {
+                faces.push(([point(i, outer, y), point(i, outer-0.18, y),
+                             point(i, outer-0.18, y+0.8), point(i, outer, y+0.8)], dark));
+                faces.push((panel(outer-0.02, 0., 0.74), tile(1., 16., 3., 12.)));
+            }
+            if landing.is_some() {
+                let mut inside = panel(inner, -0.5, 0.2);
+                inside.reverse();
+                faces.push((inside, dark));
+                faces.push((panel(inner, 0.2, 0.32), gold));
+            }
+        }
+        if landing.is_none() {
+            for i in 0..64 {
+                let column = |r, low, high| [point(i, r, low), point(i+1, r, low),
+                                              point(i+1, r, high), point(i, r, high)];
+                faces.push((column(inner, -20., 22.), dark));
+                if i % 4 == 0 {
+                    faces.push((column(inner+0.08, -20., 22.), tile(2., 3., 12., 9.)));
+                    let y = height(i);
+                    faces.push((column(inner+0.12, y+1.5, y+2.9), tile(16., 0., 16., 16.)));
+                }
+            }
+        }
+        if sign < 0. {
+            for (points, _) in faces { points.reverse(); }
+        }
+        drawn
+    }
+
     fn grave(&mut self, [x, z]: [usize; 2], gold: bool) {
         let (x, z) = (x as f32, z as f32);
         let u = if gold { 16. } else { 0. };
@@ -3772,7 +3842,24 @@ pub fn block(
             }
             m.0.retain(|_, faces| !faces.is_empty());
         }
-        m.room_backdrop(r.bounds, first);
+        if r.stairwell {
+            m = Mesh::default();
+            m.spiral(None);
+        }
+        if !plan.spiral_stairs() {
+            m.room_backdrop(r.bounds, first);
+        } else {
+            m.floor(BACKDROP, -15., -15., -20., 62., 62.);
+            // At the lower pitch, the wide view reaches past the floor
+            // backdrop during the turn. Close its horizon on all sides.
+            let corners = [[-14., 46.], [-14., -14.], [46., -14.], [46., 46.], [-14., 46.]];
+            for edge in corners.windows(2) {
+                let [[x, z], [u, v]] = [edge[0], edge[1]];
+                m.quad(BACKDROP, [
+                    [x, -20., z], [u, -20., v], [u, 22., v], [x, 22., z],
+                ], 16., 16.);
+            }
+        }
         if r.sea_backdrop {
             // The camera cuts south of the cabin. Leave the playable area
             // and its black surround intact, even on wide displays.
@@ -3857,6 +3944,10 @@ pub fn block(
         .map(|center| mesh.mall(center, first, start))
         .unwrap_or_default();
     let mut sliding = Vec::new();
+    let mut flights = Vec::new();
+    if plan.spiral_stairs() {
+        mesh.0.entry(btx::GRAVES.into()).or_default();
+    }
     // Leave small maps byte-identical. Reserve room for the model header
     // and material tables when the uncompressed quads approach 96 KiB.
     let compact = mesh.0.values().map(Vec::len).sum::<usize>() * 56 > 88 * 1024;
@@ -3909,6 +4000,43 @@ pub fn block(
             .get(&id)
             .ok_or_else(|| format!("Missing material {id}"))?;
         lists[draw.shape] = encode_terrain(&faces, compact, &id, plan.cave_palette);
+        if id == btx::GRAVES && plan.spiral_stairs() {
+            if let Some(p) = plan.props.iter().find(|p| p.side_stair() && p.model == 32771) {
+                let list = &mut lists[draw.shape];
+                list.truncate(list.len() - 4);
+                let mut flight = Mesh::default();
+                let steps = flight.spiral(Some(p));
+                let faces = &flight.0[btx::GRAVES];
+                let [x, z, _, _] = p.bounds;
+                flights.push((draw.shape, list.len(), [
+                    steps as i32, 5,
+                    (x * 65536 + 32768) as i32,
+                    (z * 65536 + 32768) as i32, 1,
+                ]));
+                // VTX_16 ignores the high halfword of Z. Preserve the true
+                // height there for the overhead cutaway.
+                let encoded = encode_faces(faces, false, &id);
+                let mut pairs = encoded[12..encoded.len()-4].chunks_exact(28);
+                for i in 0..steps {
+                    // END, POLYGON_ATTR, BEGIN. Eidos adjusts just the alpha.
+                    list.extend(0x00402941u32.to_le_bytes());
+                    list.extend(0x001f8081u32.to_le_bytes());
+                    list.extend(1u32.to_le_bytes());
+                    let count = if i % 2 == 0 { 8 } else { 6 };
+                    for _ in 0..count*2 {
+                        let pair = pairs.next().ok_or("Missing tread faces")?;
+                        let mut words = <[u8; 28]>::try_from(pair).unwrap();
+                        for y in [10, 22] {
+                            words.copy_within(y..y+2, y+4);
+                        }
+                        list.extend(words);
+                    }
+                }
+                if pairs.next().is_some() { return Err("Extra tread faces".into()); }
+                list.extend(0x00002941u32.to_le_bytes());
+                list.extend(0x001f8081u32.to_le_bytes());
+            }
+        }
         if id == btx::MALL && !doors.is_empty() {
             // Insert ordinary VTX_16 quads before END. Unmodified renderers
             // see the closed doors. Eidos moves just their sliding axis.
@@ -3953,6 +4081,19 @@ pub fn block(
     }
     // replace_map_lists writes the lists contiguously at the end of BMD.
     // The optional directory sits outside the BMD, before the grid.
+    if plan.spiral_stairs() {
+        nsbmd::set_map_box_height(&mut body, -20, 22).ok_or("Invalid stairwell bounds")?;
+    }
+    if !flights.is_empty() {
+        let end = 20 + body.len();
+        for (shape, at, record) in &flights {
+            let offset = end - lists[*shape..].iter().map(Vec::len).sum::<usize>() + at;
+            body.extend(u32::try_from(offset)?.to_le_bytes());
+            body.extend(record.map(i32::to_le_bytes).concat());
+        }
+        body.extend(u32::try_from(flights.len())?.to_le_bytes());
+        body.extend(b"HEL2");
+    }
     if !sliding.is_empty() {
         let end = 20 + body.len();
         for (shape, at, record) in &sliding {
@@ -5023,6 +5164,36 @@ fn fence_corners_and_junctions_match_on_both_sides_of_a_block_seam() {
             assert_eq!(spans, expected);
         }
     }
+}
+
+#[test]
+fn spiral_preserves_landings_and_collisions() {
+    let source = include_str!("../../../../../maps/plans/lavender-tower-2.json");
+    let mut plan: Plan = serde_json::from_str(source).unwrap();
+    plan.expand_room().unwrap();
+    let blocked = plan.validate().unwrap();
+    let events = events::encode(&plan, [0, 0]).unwrap();
+    assert_eq!(plan.placed_props().count(), 1);
+    let stair = plan.props.iter().find(|p| p.model == 32771).unwrap();
+    let mut flight = Mesh::default();
+    let steps = flight.spiral(Some(stair));
+    let faces = &flight.0[btx::GRAVES];
+    // Eidos cuts away a whole tread, including its handrail and posts.
+    assert_eq!(steps, 72);
+    assert_eq!(faces.len(), steps * 7);
+    for i in 0..64 {
+        let tread = &faces[i / 2 * 14 + (i % 2) * 8].0;
+        assert!(tread.iter().all(|v| v[1] == (i+1) as f32 * 10. / 64.));
+    }
+    let area = plan.spiral_area(0, 0).unwrap();
+    assert_eq!(&area[8..12], b"SPRL");
+    for (word, tile) in area[12..].chunks_exact(4).zip([6, 13, 22, 13]) {
+        assert_eq!(word, ((tile * 16 + 8) * 4096i32).to_le_bytes());
+    }
+    plan.room.as_mut().unwrap().spiral_stairs = false;
+    assert_eq!(plan.placed_props().count(), 2);
+    assert_eq!(plan.validate().unwrap(), blocked);
+    assert_eq!(events::encode(&plan, [0, 0]).unwrap(), events);
 }
 
 #[test]

@@ -75,6 +75,8 @@ export async function studio() {
           p.url().startsWith("https://studio.youtube.com/") ||
           p.url().startsWith("https://accounts.google.com/"),
       ) ?? (await ctx.newPage());
+  // Une fenêtre étroite replie le menu et masque le nom de la chaîne.
+  await p.setViewportSize({ width: 1600, height: 1000 });
   if (p.url() === "about:blank") await p.goto(url);
   await p.waitForLoadState("domcontentloaded");
   if (p.url().startsWith("https://accounts.google.com/"))
@@ -92,7 +94,7 @@ export async function verify(p) {
   await p
     .getByText("Nikev", { exact: true })
     .first()
-    .waitFor({ timeout: 8000 });
+    .waitFor({ timeout: 30000 });
   assert.equal(
     await p.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
     "Europe/Paris",

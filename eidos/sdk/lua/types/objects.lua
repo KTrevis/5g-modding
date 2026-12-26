@@ -100,17 +100,16 @@ function Mod.Game.StartFieldMoveCutIn(slot) end
 ---@field flyMask? integer Bit mask of reachable regions in list order.
 ---@field dex? string Catalog basename.
 
+---Turn the season cycle off in these zones: they play the spring season and show no season card.
+---@param zones integer[]
+---@return boolean success
+function Mod.Game.DisableSeasons(zones) end
+
 ---Register regional Fly destinations for the current outdoor zone.
 ---Consume TakeFlyRequest only for the script picker or missing map data.
 ---@param enabled boolean
 ---@return boolean success
 function Mod.Game.SetCustomFly(enabled) end
-
----Keep one season whatever the clock and the save say. Call while the mod
----loads. Unloading the mod returns to the clock.
----@param season integer? 0 spring, 1 summer, 2 autumn, 3 winter. Nil follows the clock.
----@return boolean success
-function Mod.Game.FixSeason(season) end
 
 ---Consume one pending Fly request after the party menu closes.
 ---@return integer? slot One-based party slot, or nil if no request is pending.

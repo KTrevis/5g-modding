@@ -7,7 +7,7 @@ description: Envoyer, programmer ou lister les vidéos et Shorts YouTube de la c
 
 Répondre en français. Titres et descriptions en anglais.
 
-**Envoyer uniquement sur demande explicite.** Une demande de montage ou un envoi précédent ne suffit pas. Sans précision, programmer. N'utiliser `public` que si l'utilisateur veut une publication immédiate. L'outil ne modifie ni ne supprime aucune vidéo existante.
+**Envoyer uniquement sur demande explicite.** Une demande de montage ou un envoi précédent ne suffit pas. Sans précision, programmer. N'utiliser `public` que si l'utilisateur veut une publication immédiate. L'outil ne supprime aucune vidéo. La seule modification d'une vidéo existante est le changement de date avec `reschedule`, sur demande explicite.
 
 ## Commandes
 
@@ -35,9 +35,18 @@ Un objet, ou un tableau pour une série. `file` est relatif au manifeste.
 ```
 
 - `date` programme la publication. La remplacer par `"visibility": "private"`, `"unlisted"` ou `"public"` pour un envoi sans date.
-- Sans date demandée, prendre trois jours après la dernière programmation de la même série dans `list`, à 17 h 45. Le décalage de Paris vaut +01:00 en hiver et +02:00 en été.
+- Sans date demandée, prendre une semaine après la dernière programmation de la même série dans `list`, à 17 h 45. Le décalage de Paris vaut +01:00 en hiver et +02:00 en été.
 - La description doit contenir Project Holon et l'invitation Discord. L'audience déclarée est « non destinée aux enfants ».
 - La miniature personnalisée n'est pas gérée : l'ajouter dans Studio.
+
+## Déplacer une programmation
+
+```sh
+node youtube.mjs reschedule out/previews/dates.json --dry-run
+node youtube.mjs reschedule out/previews/dates.json
+```
+
+Le fichier est un tableau de `{"id": "…", "date": "2027-01-14T17:45+01:00"}`, avec l'`id` affiché par `list`. Seules les vidéos « Programmée » sont acceptées. L'outil relit la date et l'heure après chaque changement. Mettre aussi à jour la date du manifeste et du journal d'envoi s'ils sont encore présents.
 
 ## Échecs et reprise
 
