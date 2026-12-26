@@ -133,6 +133,9 @@ int main(void)
         if (stage->zone < 428) {
             continue;
         }
+        /* The back sprite starts at Y = -11 before the trainer offsets. */
+        BW_REQUIRE("Kanto trainer on the battle floor",
+                   fabsf(stage->trainer_own[1] - 11.0f - 0.4f) < 1.0f / 4096.0f);
         BW_REQUIRE("fixed mod camera", stage->mode == BMAP_SPOT_FIXED && stage->view == 0 &&
                    stage->angle >= 0 && stage->angle < 360);
         if (stage->kind == 'T') {

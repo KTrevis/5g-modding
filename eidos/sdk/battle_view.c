@@ -2321,10 +2321,8 @@ static void capture(uintptr_t eff, int warp)
                 g_n_sprites++;
             }
             {
-                /* the player's own trainer away from its slot (the
-                 * send-out's point, below the ground before the camera, as
-                 * the DS frames it) is drawn over the map, as over the
-                 * game's own backdrop: no map in front of it */
+                /* Keep the throw visible even where the trainer is placed on
+                 * the floor behind foreground objects (e.g. Pewter Gym). */
                 float in[3], at[3];
 
                 memcpy(in, g_frame.poke[g_frame.n_poke], sizeof in);
