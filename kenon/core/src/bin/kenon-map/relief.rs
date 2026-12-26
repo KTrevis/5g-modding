@@ -108,6 +108,8 @@ pub struct Field {
     kinds: Vec<Kind>,
     corners: Vec<f32>,
     cave: bool,
+    /// Rock with nothing but rock around it.
+    buried: Vec<bool>,
     /// Ground above and below each terrace edge. `None` is the plain grass.
     terraces: BTreeMap<usize, [Option<String>; 2]>,
 }
@@ -124,10 +126,13 @@ fn climb(up: Side, rise: f32) -> Corners {
     }
 }
 
-/// Lower and upper level of a terrace edge, and the corners on the upper one.
+/// Least drop that shows as rock. Ground may tilt on either side of it.
+const LEAST: f32 = 0.4;
+
+/// Lowest and highest corner of a terrace edge, and those above the drop.
 fn steps_of(c: &Corners) -> ([f32; 2], [bool; 4]) {
     let (low, high) = (c.iter().copied().fold(f32::MAX, f32::min), c.iter().copied().fold(f32::MIN, f32::max));
-    ([low, high], c.map(|y| y - low > (high - low) / 2.))
+    ([low, high], c.map(|y| y - low > LEAST))
 }
 
 /// Where the rock face starts and ends, from the upper side to the lower one.
@@ -135,11 +140,11 @@ const RIM: f32 = 0.4;
 const FOOT: f32 = 0.75;
 
 /// Lines across the edge of a terrace, from the upper side to the lower one:
-/// start, rim, foot and end, in tile units. A corner turns in a fan.
-fn ribs(c: &Corners) -> Option<Vec<[[f32; 2]; 4]>> {
+/// start, rim, foot and end, as tile units and height. A corner turns in a fan.
+fn ribs(c: &Corners) -> Option<Vec<[[f32; 3]; 4]>> {
     const AT: [[f32; 2]; 4] = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]];
     let ([low, high], up) = steps_of(c);
-    if high - low < 0.4 {
+    if high - low <= LEAST {
         return None;
     }
     let mix = |a: [f32; 2], b: [f32; 2], k: f32| [0, 1].map(|n| a[n] + (b[n] - a[n]) * k);
@@ -148,7 +153,11 @@ fn ribs(c: &Corners) -> Option<Vec<[[f32; 2]; 4]>> {
         let k = (0..4).find(|&k| up[k] && up[(k + 1) % 4])?;
         return Some(
             [(k, (k + 3) % 4), ((k + 1) % 4, (k + 2) % 4)]
-                .map(|(a, b)| [0., RIM, FOOT, 1.].map(|t| mix(AT[a], AT[b], t)))
+                .map(|(a, b)| {
+                    let [s, e] = [AT[a], AT[b]];
+                    let (rim, foot) = (mix(s, e, RIM), mix(s, e, FOOT));
+                    [[s[0], s[1], c[a]], [rim[0], rim[1], c[a]], [foot[0], foot[1], c[b]], [e[0], e[1], c[b]]]
+                })
                 .into(),
         );
     }
@@ -156,9 +165,16 @@ fn ribs(c: &Corners) -> Option<Vec<[[f32; 2]; 4]>> {
     let k = (0..4).find(|&k| up[k] == (count == 1))?;
     let [p, q, r] = [AT[k], AT[(k + 1) % 4], AT[(k + 3) % 4]];
     let far = AT[(k + 2) % 4];
-    let ends = [q, mix(q, far, 0.45), far, mix(r, far, 0.45), r];
+    let [cq, cr, cf] = [c[(k + 1) % 4], c[(k + 3) % 4], c[(k + 2) % 4]];
+    let ends = [
+        (q, cq),
+        (mix(q, far, 0.45), cq + (cf - cq) * 0.45),
+        (far, cf),
+        (mix(r, far, 0.45), cr + (cf - cr) * 0.45),
+        (r, cr),
+    ];
     Some(
-        ends.map(|end| {
+        ends.map(|(end, y)| {
             let near = |goal: f32| {
                 let (u, v) = ((end[0] - p[0]).abs(), (end[1] - p[1]).abs());
                 let (mut a, mut b) = (0., 1.);
@@ -168,10 +184,11 @@ fn ribs(c: &Corners) -> Option<Vec<[[f32; 2]; 4]>> {
                 }
                 mix(p, end, a)
             };
+            let at = |v: [f32; 2], y: f32| [v[0], v[1], y];
             if count == 1 {
-                [p, near(RIM), near(FOOT), end]
+                [at(p, c[k]), at(near(RIM), c[k]), at(near(FOOT), y), at(end, y)]
             } else {
-                [end, near(1. - RIM), near(1. - FOOT), p]
+                [at(end, y), at(near(1. - RIM), y), at(near(1. - FOOT), c[k]), at(p, c[k])]
             }
         })
         .into(),
@@ -612,7 +629,11 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
             }
         }
     }
+    let mut posed = vec![false; w * h];
     for [x, z, fw, fh] in footprints {
+        if fw == 1 && fh == 1 && x < w && z < h {
+            posed[z * w + x] = true;
+        }
         // A boulder or a sign beside a slope sits on it.
         if fw == 1 && fh == 1 {
             let sloped = [(-1, 0), (1, 0), (0, -1), (0, 1)].into_iter().find_map(|(dx, dz)| {
@@ -653,7 +674,7 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
         .map(|k| {
             let top = |walk: bool| {
                 around_corner(k)
-                    .filter(|&(i, _)| !walk || ground(i))
+                    .filter(|&(i, _)| !walk || ground(i) || (posed[i] && kinds[i] == Kind::Block))
                     .filter_map(|(i, c)| cells[i].map(|v| v[c]))
                     .reduce(f32::max)
             };
@@ -726,7 +747,7 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
     let open = mesh::open_air(rows);
     let mut painted = BTreeMap::new();
     for (i, c) in terraces {
-        let ([low, high], raised) = steps_of(&c);
+        let ([low, high], _) = steps_of(&c);
         kinds[i] = Kind::Terrace;
         let (x, z) = ((i % w) as i32, (i / w) as i32);
         painted.insert(i, [high, low].map(|level| {
@@ -753,7 +774,7 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
             }
             votes.into_iter().max_by_key(|v| v.1).and_then(|v| v.0).map(String::from)
         }));
-        cells[i] = Some(raised.map(|up| if up { high } else { low }));
+        cells[i] = Some(c);
     }
     let ground = |i: usize| matches!(kinds[i], Kind::Walk | Kind::Stairs | Kind::Ledge);
 
@@ -838,7 +859,17 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
         .iter()
         .flatten()
         .any(|c| matches!(c.terrain(), CaveWall | CaveRim | CaveFloor));
+    let solid = |x: i32, z: i32| {
+        at(x, z).is_some_and(|i| kinds[i] == Kind::Rock && matches!(rows[i / w][i % w].terrain(), Cliff | UpperCliff))
+    };
+    let buried = (0..w * h)
+        .map(|i| {
+            let (x, z) = ((i % w) as i32, (i / w) as i32);
+            (0..9).all(|k| solid(x + k % 3 - 1, z + k / 3 - 1))
+        })
+        .collect();
     Ok(Some(Arc::new(Field {
+        buried,
         width: w,
         cells,
         kinds,
@@ -915,7 +946,8 @@ impl Relief {
     pub fn lower_ground(&self, rows: &[Row], [ox, oz]: [usize; 2]) -> Option<Vec<Row>> {
         let width = self.field.width;
         let edges = || self.field.terraces.iter().map(|(i, [_, low])| (i % width, i / width, low));
-        edges().find(|(x, z, _)| (ox..ox + 32).contains(x) && (oz..oz + 32).contains(z))?;
+        // An edge just across the seam runs on under the rock of this block.
+        edges().find(|(x, z, _)| (ox..ox + 34).contains(&(x + 1)) && (oz..oz + 34).contains(&(z + 1)))?;
         let mut rows = rows.to_vec();
         for (x, z, low) in edges() {
             rows[z][x] = terrace(low);
@@ -1077,6 +1109,9 @@ impl Field {
     /// Lift a finished block. `origin` is its first tile.
     fn apply(&self, mesh: &mut BTreeMap<String, Vec<mesh::Face>>, origin: [usize; 2]) {
         let [ox, oz] = origin.map(|v| v as f32);
+        let edged = (0..32 * 32)
+            .map(|k| (origin[1] + k / 32) * self.width + origin[0] + k % 32)
+            .any(|i| self.kinds.get(i) == Some(&Kind::Terrace));
         for (material, faces) in mesh.iter_mut() {
             let foot = material.starts_with(FOOT_LAYER);
             let mut lifted = Vec::with_capacity(faces.len());
@@ -1110,8 +1145,14 @@ impl Field {
                     if owner.is_some_and(|i| self.kinds[i] == Kind::Stairs) {
                         continue;
                     }
+                    // Terraces weigh on the field loader. Nobody sees the
+                    // ground deep under a massif, so leave it out there.
+                    if edged && owner.is_some_and(|i| self.buried[i]) && q.iter().all(|v| v[1].abs() < 0.1) {
+                        continue;
+                    }
                     if let Some(i) = owner.filter(|&i| {
-                        self.kinds[i] == Kind::Terrace && q.iter().all(|v| v[1].abs() < 0.1)
+                        ((self.kinds[i] == Kind::Terrace && !self.bank(i)) || self.joint(i))
+                            && q.iter().all(|v| v[1].abs() < 0.1)
                     }) {
                         self.shelf(i, foot, &q, &uv, [ox, oz], &mut lifted);
                         continue;
@@ -1119,10 +1160,23 @@ impl Field {
                     if foot {
                         continue;
                     }
+                    let wall = q[0][1].abs() + q[1][1].abs() < 0.01 && q[2][1].min(q[3][1]) > 0.5;
                     for v in &mut q {
                         v[1] += self.height(owner, v[0], v[2]);
                         v[0] -= ox;
                         v[2] -= oz;
+                    }
+                    // The rock beside a terrace edge reaches the lower ground.
+                    if let Some(i) = owner.filter(|&i| wall && self.joint(i)) {
+                        let low = steps_of(&self.cells[i]).0[0];
+                        if q[0][1].max(q[1][1]) - low > 0.02 {
+                            let foot = [0, 1].map(|k| [q[k][0], low.min(q[k][1]), q[k][2]]);
+                            let deep = [0, 1].map(|k| {
+                                let rate = (uv[k][1] - uv[3 - k][1]) / (q[3 - k][1] - q[k][1]);
+                                [uv[k][0], uv[k][1] + rate * (q[k][1] - foot[k][1])]
+                            });
+                            lifted.push(([foot[0], foot[1], q[1], q[0]], [deep[0], deep[1], uv[1], uv[0]]));
+                        }
                     }
                     lifted.push((q, uv));
                 }
@@ -1195,6 +1249,78 @@ impl Field {
         }
     }
 
+    fn beside(&self, i: usize, side: Side) -> Option<(usize, Side)> {
+        let (dx, dz, _, back) = *SIDES.iter().find(|s| s.2 == side)?;
+        let (x, z) = ((i % self.width) as i32 + dx, (i / self.width) as i32 + dz);
+        (x >= 0 && z >= 0 && x < self.width as i32)
+            .then(|| (z as usize * self.width + x as usize, back))
+            .filter(|(j, _)| *j < self.cells.len())
+    }
+
+    /// Whether the rock face of an edge crosses this side of its tile.
+    fn split(&self, i: usize, side: Side) -> bool {
+        let (_, up) = steps_of(&self.cells[i]);
+        let [a, b] = edge(&up.map(|u| if u { 1. } else { 0. }), side);
+        a != b
+    }
+
+    /// Rock where the edge of a terrace runs into a massif. Its bevelled
+    /// corner leaves some ground in view, so the edge carries on below it.
+    fn joint(&self, i: usize) -> bool {
+        self.kinds[i] == Kind::Rock
+            && ribs(&self.cells[i]).is_some()
+            && SIDES.iter().any(|&(_, _, side, back)| {
+                self.split(i, side)
+                    && self.beside(i, side).is_some_and(|(j, _)| {
+                        self.kinds[j] == Kind::Terrace && self.split(j, back)
+                    })
+            })
+    }
+
+    /// Whether an edge dies away on this side, into ground that slopes too.
+    fn fades(&self, i: usize, side: Side) -> bool {
+        self.kinds[i] == Kind::Terrace
+            && self.split(i, side)
+            && self.beside(i, side).is_some_and(|(j, back)| match self.kinds[j] {
+                Kind::Rock | Kind::Stairs => false,
+                Kind::Terrace => !self.split(j, back),
+                _ => {
+                    let ([a, b], [c, d]) = (edge(&self.cells[i], side), edge(&self.cells[j], back));
+                    (a - b) * (c - d) > 0.05
+                }
+            })
+    }
+
+    /// An edge that dies away at both ends of one tile is only a steep bank.
+    fn bank(&self, i: usize) -> bool {
+        let mut ends = SIDES.iter().map(|s| s.2).filter(|&side| self.split(i, side)).peekable();
+        ends.peek().is_some() && ends.all(|side| self.fades(i, side))
+    }
+
+    /// Lines across an edge, drawn together at mid-height where it dies away.
+    fn lines(&self, i: usize) -> Vec<[[f32; 3]; 4]> {
+        if self.bank(i) {
+            return Vec::new();
+        }
+        let mut lines = ribs(&self.cells[i]).unwrap_or_default();
+        let last = lines.len().saturating_sub(1);
+        for k in [0, last] {
+            let Some(line) = lines.get_mut(k) else { break };
+            let (s, e) = (line[0], line[3]);
+            let side = match (s[0] == e[0], s[0] > 0.5, s[1] > 0.5) {
+                (true, true, _) => Side::East,
+                (true, false, _) => Side::West,
+                (false, _, true) => Side::South,
+                (false, _, false) => Side::North,
+            };
+            if self.fades(i, side) {
+                let middle = [0, 1, 2].map(|n| (s[n] + e[n]) / 2.);
+                *line = [s, middle, middle, e];
+            }
+        }
+        lines
+    }
+
     // Cut the ground of a terrace edge at the rim and at the foot of its face.
     fn shelf(
         &self,
@@ -1206,7 +1332,6 @@ impl Field {
         out: &mut Vec<mesh::Face>,
     ) {
         let (x, z) = ((i % self.width) as f32, (i / self.width) as f32);
-        let ([low, high], _) = steps_of(&self.cells[i]);
         // Barycentric weights over each half carry the folded path corners.
         // Everything else is cut in one piece, to spare the field loader.
         let gap = |n: usize, v: &dyn Fn(usize, usize) -> f32| {
@@ -1224,12 +1349,29 @@ impl Field {
             if whole.abs() < 0.0001 {
                 continue;
             }
-            for pair in ribs(&self.cells[i]).into_iter().flatten().collect::<Vec<_>>().windows(2) {
-                for (from, level) in [if foot { (2, low) } else { (0, high) }] {
-                    let mut shape: Vec<[f32; 2]> =
-                        [pair[0][from], pair[1][from], pair[1][from + 1], pair[0][from + 1]]
-                            .map(|[u, v]| [x + u, z + v])
-                            .into();
+            for pair in self.lines(i).windows(2) {
+                let from = if foot { 2 } else { 0 };
+                let ring = [pair[0][from], pair[1][from], pair[1][from + 1], pair[0][from + 1]]
+                    .map(|[u, v, y]| [x + u, z + v, y]);
+                let rise = |[a, b, c]: [[f32; 3]; 3], p: [f32; 2]| {
+                    let [u, v, t] = [a, b, c].map(|p| [p[0], p[1]]);
+                    (area(v, t, p) * a[2] + area(t, u, p) * b[2] + area(u, v, p) * c[2]) / area(u, v, t)
+                };
+                // An even plane is cut in one piece, a twisted one in two.
+                let halves = [[ring[0], ring[1], ring[2]], [ring[0], ring[2], ring[3]]];
+                let solid: Vec<_> = halves
+                    .into_iter()
+                    .filter(|h| area([h[0][0], h[0][1]], [h[1][0], h[1][1]], [h[2][0], h[2][1]]).abs() > 0.0001)
+                    .collect();
+                let even = solid.first().is_some_and(|h| ring.iter().all(|p| (rise(*h, [p[0], p[1]]) - p[2]).abs() < 0.001));
+                let pieces: Vec<(Vec<[f32; 3]>, [[f32; 3]; 3])> = if even {
+                    vec![(ring.into(), solid[0])]
+                } else {
+                    solid.into_iter().map(|h| (h.into(), h)).collect()
+                };
+                for (piece, plane) in pieces {
+                    let lift = |p: [f32; 2]| rise(plane, p);
+                    let mut shape: Vec<[f32; 2]> = piece.iter().map(|p| [p[0], p[1]]).collect();
                     let d = [q[3][0], q[3][2]];
                     let sides = if folded {
                         vec![(a, b), (b, c), (c, a)]
@@ -1267,8 +1409,7 @@ impl Field {
                             let w = [area(b, c, p), area(c, a, p), area(a, b, p)].map(|v| v / whole);
                             [0, 1].map(|n| (0..3).map(|m| w[m] * uv[half[m]][n]).sum::<f32>())
                         });
-                        let lift = q[0][1] + level;
-                        out.push(facing_up(points.map(|p| [p[0] - ox, lift, p[1] - oz]), texels));
+                        out.push(facing_up(points.map(|p| [p[0] - ox, q[0][1] + lift(p), p[1] - oz]), texels));
                     }
                 }
             }
@@ -1283,21 +1424,26 @@ impl Field {
         [ox, oz]: [f32; 2],
     ) {
         let i = z * self.width + x;
-        if self.kinds[i] != Kind::Terrace {
+        if self.kinds[i] != Kind::Terrace && !self.joint(i) {
             return;
         }
-        let ([low, high], _) = steps_of(&self.cells[i]);
-        let lines = ribs(&self.cells[i]).unwrap();
-        let drop = (high - low).hypot(FOOT - RIM) * 24.;
+        let lines = self.lines(i);
+        if lines.is_empty() {
+            return;
+        }
         let start = ((x + z) % 2) as f32 * 16.;
         let count = (lines.len() - 1) as f32;
-        let at = |[u, v]: [f32; 2], y: f32| [x as f32 + u - ox, y, z as f32 + v - oz];
+        let at = |[u, v, y]: [f32; 3]| [x as f32 + u - ox, y, z as f32 + v - oz];
         let faces = mesh.entry(mesh::CLIFF_FACE.into()).or_default();
         for (k, pair) in lines.windows(2).enumerate() {
             let [u, v] = [k, k + 1].map(|k| start + k as f32 * 16. / count);
+            let drop = [0, 1].map(|k| {
+                let [_, a, b, _] = pair[k];
+                (a[2] - b[2]).hypot(a[0] - b[0]).hypot(a[1] - b[1]) * 24.
+            });
             faces.push(facing_up(
-                [at(pair[0][2], low), at(pair[1][2], low), at(pair[1][1], high), at(pair[0][1], high)],
-                [[u, drop], [v, drop], [v, 0.], [u, 0.]],
+                [at(pair[0][2]), at(pair[1][2]), at(pair[1][1]), at(pair[0][1])],
+                [[u, drop[0]], [v, drop[1]], [v, 0.], [u, 0.]],
             ));
         }
     }
@@ -1305,7 +1451,8 @@ impl Field {
     /// Height along one side of a tile, west to east or south to north.
     fn profile(&self, i: usize, side: Side) -> Vec<[f32; 2]> {
         let [a, b] = edge(&self.cells[i], side);
-        if self.kinds[i] == Kind::Terrace && a != b {
+        let edged = self.kinds[i] == Kind::Terrace || self.joint(i);
+        if edged && self.split(i, side) && !self.fades(i, side) {
             let (s, t) = if a > b { (RIM, FOOT) } else { (1. - FOOT, 1. - RIM) };
             vec![[0., a], [s, a], [t, b], [1., b]]
         } else {
@@ -1329,7 +1476,14 @@ impl Field {
                 continue;
             }
             let j = b as usize * self.width + a as usize;
-            let (high, low) = (self.profile(i, side), self.profile(j, back));
+            let (mut high, low) = (self.profile(i, side), self.profile(j, back));
+            if self.kinds[i] == Kind::Stairs && matches!(side, Side::East | Side::West) {
+                // Reach the nose of each step, above the slope they stand for.
+                let [a, b] = edge(&self.cells[i], side);
+                if self.kinds[j] != Kind::Stairs {
+                    high = vec![[0., a + (b - a) / 4.], [0.75, b], [1., b]];
+                }
+            }
             let read = |line: &[[f32; 2]], s: f32| {
                 let k = line.windows(2).position(|p| s <= p[1][0]).unwrap_or(line.len() - 2);
                 let [[a, y], [b, w]] = [line[k], line[k + 1]];
@@ -1503,7 +1657,7 @@ fn terrace_corners_meet_the_straight_edges() {
         let fan = ribs(&corner).unwrap();
         assert_eq!(fan.len(), 5);
         for end in [&fan[0], &fan[side]] {
-            let run = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+            let run = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[1] - b[1]);
             assert!((run(end[0], end[1]) - RIM).abs() < 0.001);
             assert!((run(end[0], end[2]) - FOOT).abs() < 0.001);
         }
@@ -1511,4 +1665,29 @@ fn terrace_corners_meet_the_straight_edges() {
     assert_eq!(straight.len(), 2);
     // Level ground and two opposite corners keep their rock.
     assert!(ribs(&[1.; 4]).is_none() && ribs(&[0., 1., 0., 1.]).is_none());
+}
+
+#[test]
+fn terrace_ends_fade_into_slopes_and_run_under_rock() {
+    let mut plan = Plan::blank();
+    for x in 0..32 {
+        plan.rows[10][x] = Cell::Auto(Cliff);
+    }
+    // A slope opens the edge at one end, a massif closes it at the other.
+    plan.rows[10][5] = Cell::Auto(Grass);
+    for (x, z) in (20..32).flat_map(|x| (8..13).map(move |z| (x, z))) {
+        plan.rows[z][x] = Cell::Auto(Cliff);
+    }
+    plan.relief = serde_json::from_str(r#"{"slopes": [{"bounds": [5, 10, 1, 1], "up": "north", "rise": 1}]}"#).unwrap();
+    let blocked = plan.validate().unwrap();
+    let field = solve(&plan, &blocked).unwrap().unwrap().field;
+    let at = |x: usize| 10 * 32 + x;
+    assert!(field.fades(at(4), Side::East) && field.fades(at(6), Side::West));
+    assert!(!field.fades(at(8), Side::West) && !field.fades(at(19), Side::East));
+    // The face closes to a point halfway up, on the line of the slope.
+    let tip = field.lines(at(4)).into_iter().find(|l| l[0][0] == 1.).unwrap();
+    assert_eq!(tip[1], tip[2]);
+    assert_eq!(field.profile(at(4), Side::East), field.profile(at(5), Side::West));
+    assert!(field.joint(at(20)) && !field.joint(at(21)));
+    assert_eq!(field.profile(at(19), Side::East), field.profile(at(20), Side::West));
 }
