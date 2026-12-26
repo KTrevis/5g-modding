@@ -37,6 +37,9 @@ pub enum Terrain {
     LadderDown,
     Cliff,
     UpperCliff,
+    /// A thin cliff between two levels. The compiler finds it in the relief.
+    #[serde(skip_deserializing)]
+    Terrace,
     Plateau,
     PlateauEdge,
     StairsNorth,

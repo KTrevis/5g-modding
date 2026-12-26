@@ -91,6 +91,8 @@ enum Kind {
     Ledge,
     Block,
     Rock,
+    /// Edge of the upper level, with a rock face down to the lower one.
+    Terrace,
 }
 
 /// Ground of one zone, read from the map it shares with its neighbours.
@@ -106,7 +108,12 @@ pub struct Field {
     kinds: Vec<Kind>,
     corners: Vec<f32>,
     cave: bool,
+    /// Ground above and below each terrace edge. `None` is the plain grass.
+    terraces: BTreeMap<usize, [Option<String>; 2]>,
 }
+
+/// Prefix of the ground meshes that only show below a terrace edge.
+pub const FOOT_LAYER: &str = "foot:";
 
 fn climb(up: Side, rise: f32) -> Corners {
     match up {
@@ -114,6 +121,77 @@ fn climb(up: Side, rise: f32) -> Corners {
         Side::South => [rise, rise, 0., 0.],
         Side::East => [0., rise, rise, 0.],
         Side::West => [rise, 0., 0., rise],
+    }
+}
+
+/// Lower and upper level of a terrace edge, and the corners on the upper one.
+fn steps_of(c: &Corners) -> ([f32; 2], [bool; 4]) {
+    let (low, high) = (c.iter().copied().fold(f32::MAX, f32::min), c.iter().copied().fold(f32::MIN, f32::max));
+    ([low, high], c.map(|y| y - low > (high - low) / 2.))
+}
+
+/// Where the rock face starts and ends, from the upper side to the lower one.
+const RIM: f32 = 0.4;
+const FOOT: f32 = 0.75;
+
+/// Lines across the edge of a terrace, from the upper side to the lower one:
+/// start, rim, foot and end, in tile units. A corner turns in a fan.
+fn ribs(c: &Corners) -> Option<Vec<[[f32; 2]; 4]>> {
+    const AT: [[f32; 2]; 4] = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]];
+    let ([low, high], up) = steps_of(c);
+    if high - low < 0.4 {
+        return None;
+    }
+    let mix = |a: [f32; 2], b: [f32; 2], k: f32| [0, 1].map(|n| a[n] + (b[n] - a[n]) * k);
+    let count = up.iter().filter(|u| **u).count();
+    if count == 2 {
+        let k = (0..4).find(|&k| up[k] && up[(k + 1) % 4])?;
+        return Some(
+            [(k, (k + 3) % 4), ((k + 1) % 4, (k + 2) % 4)]
+                .map(|(a, b)| [0., RIM, FOOT, 1.].map(|t| mix(AT[a], AT[b], t)))
+                .into(),
+        );
+    }
+    // One corner stands apart. Its distance fades along both sides.
+    let k = (0..4).find(|&k| up[k] == (count == 1))?;
+    let [p, q, r] = [AT[k], AT[(k + 1) % 4], AT[(k + 3) % 4]];
+    let far = AT[(k + 2) % 4];
+    let ends = [q, mix(q, far, 0.45), far, mix(r, far, 0.45), r];
+    Some(
+        ends.map(|end| {
+            let near = |goal: f32| {
+                let (u, v) = ((end[0] - p[0]).abs(), (end[1] - p[1]).abs());
+                let (mut a, mut b) = (0., 1.);
+                for _ in 0..20 {
+                    let s = (a + b) / 2.;
+                    if 1. - (1. - s * u) * (1. - s * v) < goal { a = s } else { b = s }
+                }
+                mix(p, end, a)
+            };
+            if count == 1 {
+                [p, near(RIM), near(FOOT), end]
+            } else {
+                [end, near(1. - RIM), near(1. - FOOT), p]
+            }
+        })
+        .into(),
+    )
+}
+
+fn terrace(ground: &Option<String>) -> Cell {
+    match ground {
+        Some(id) => Cell::Painted { terrain: Terrace, texture: id.clone() },
+        None => Cell::Auto(Terrace),
+    }
+}
+
+/// Order a quad like the ground, so that it faces up.
+fn facing_up<T: Copy>(p: [[f32; 3]; 4], uv: [T; 4]) -> ([[f32; 3]; 4], [T; 4]) {
+    let area: f32 = (0..4).map(|k| p[k][0] * p[(k + 1) % 4][2] - p[(k + 1) % 4][0] * p[k][2]).sum();
+    if area > 0. {
+        ([p[1], p[0], p[3], p[2]], [uv[1], uv[0], uv[3], uv[2]])
+    } else {
+        (p, uv)
     }
 }
 
@@ -563,8 +641,123 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
         }
     }
 
-    // Rock joins whatever touches it, then relaxes across the massif.
+    // A thin cliff between two levels is the edge of the upper one, not a wall.
     let cw = w + 1;
+    let around_corner = |k: usize| {
+        let (x, z) = ((k % cw) as i32, (k / cw) as i32);
+        [(0, -1, 0), (-1, -1, 1), (-1, 0, 2), (0, 0, 3)]
+            .into_iter()
+            .filter_map(move |(dx, dz, c)| at(x + dx, z + dz).map(|i| (i, c)))
+    };
+    let tops: Vec<Option<f32>> = (0..cw * (h + 1))
+        .map(|k| {
+            let top = |walk: bool| {
+                around_corner(k)
+                    .filter(|&(i, _)| !walk || ground(i))
+                    .filter_map(|(i, c)| cells[i].map(|v| v[c]))
+                    .reduce(f32::max)
+            };
+            top(true).or_else(|| top(false))
+        })
+        .collect();
+    // A cliff two or three tiles deep goes down in as many steps, like the
+    // flights beside it. Name its inner corners by even division.
+    let mut stepped = vec![false; w * h];
+    let mut shares: BTreeMap<usize, Vec<f32>> = BTreeMap::new();
+    let is_cliff = |i: usize| kinds[i] == Kind::Rock && rows[i / w][i % w].terrain() == Cliff;
+    for i in 0..w * h {
+        for (stride, side, back) in [(1, [1, 2], [0, 3]), (w, [0, 1], [3, 2])] {
+            let last = if stride == 1 { i / w * w + w - 1 } else { w * h - 1 };
+            let deep = (1..=4)
+                .take_while(|n| i + n * stride <= last && is_cliff(i + n * stride))
+                .count();
+            let end = i + (deep + 1) * stride;
+            if !(2..=3).contains(&deep) || !ground(i) || end > last || !ground(end) {
+                continue;
+            }
+            let (a, b) = (cells[i].unwrap(), cells[end].unwrap());
+            let (from, to) = (side.map(|c| a[c]), back.map(|c| b[c]));
+            if from[0] != from[1] || to[0] != to[1] || (from[0] - to[0]).abs() < deep as f32 / 2. {
+                continue;
+            }
+            for n in 1..=deep {
+                stepped[i + n * stride] = true;
+                if n < deep {
+                    let level = from[0] + (to[0] - from[0]) * n as f32 / deep as f32;
+                    let k = (i + n * stride) / w * cw + i % w;
+                    let pair = if stride == 1 {
+                        let k = i / w * cw + i % w + n + 1;
+                        [k, k + cw]
+                    } else {
+                        [k + cw, k + cw + 1]
+                    };
+                    for k in pair {
+                        shares.entry(k).or_default().push(level);
+                    }
+                }
+            }
+        }
+    }
+    let top = |k: usize| {
+        let share = shares.get(&k).map(|v| v.iter().sum::<f32>() / v.len() as f32);
+        tops[k].or(share).or_else(|| {
+            let (x, z) = (k % cw, k / cw);
+            [(x > 0, k.wrapping_sub(1)), (x < w, k + 1), (z > 0, k.wrapping_sub(cw)), (z < h, k + cw)]
+                .into_iter()
+                .filter(|(inside, _)| *inside)
+                .filter_map(|(_, j)| tops[j])
+                .reduce(f32::min)
+        })
+    };
+    let rock = |x: i32, z: i32| at(x, z).is_none_or(|i| kinds[i] == Kind::Rock);
+    let terraces: Vec<(usize, Corners)> = (0..w * h)
+        .filter(|&i| kinds[i] == Kind::Rock && rows[i / w][i % w].terrain() == Cliff)
+        .filter_map(|i| {
+            let (x, z) = ((i % w) as i32, (i / w) as i32);
+            let massif = [(-1, -1), (0, -1), (-1, 0), (0, 0)].into_iter().any(|(a, b)| {
+                (0..4).all(|k| rock(x + a + k % 2, z + b + k / 2))
+            });
+            let k = i / w * cw + i % w;
+            let c = [top(k + cw)?, top(k + cw + 1)?, top(k + 1)?, top(k)?];
+            ((!massif || stepped[i]) && ribs(&c).is_some()).then_some((i, c))
+        })
+        .collect();
+    let mut kinds = kinds.clone();
+    let open = mesh::open_air(rows);
+    let mut painted = BTreeMap::new();
+    for (i, c) in terraces {
+        let ([low, high], raised) = steps_of(&c);
+        kinds[i] = Kind::Terrace;
+        let (x, z) = ((i % w) as i32, (i / w) as i32);
+        painted.insert(i, [high, low].map(|level| {
+            let mut votes: Vec<(Option<&str>, u32)> = Vec::new();
+            // A shelf halfway down takes whatever ground is near.
+            for (slack, reach) in [(0.3, 1), (f32::MAX, 2)] {
+            if !votes.is_empty() {
+                break;
+            }
+            for (dx, dz) in (-reach..=reach).flat_map(|a| (-reach..=reach).map(move |b| (a, b))) {
+                let Some(j) = at(x + dx, z + dz).filter(|&j| matches!(kinds[j], Kind::Walk | Kind::Ledge)) else {
+                    continue;
+                };
+                if cells[j].is_none_or(|c| (c.iter().sum::<f32>() / 4. - level).abs() > slack) {
+                    continue;
+                }
+                let id = rows[j / w][j % w].texture().filter(|id| mesh::spreads(id, open));
+                let weight = if dx == 0 || dz == 0 { 2 } else { 1 };
+                match votes.iter_mut().find(|v| v.0 == id) {
+                    Some(v) => v.1 += weight,
+                    None => votes.push((id, weight)),
+                }
+            }
+            }
+            votes.into_iter().max_by_key(|v| v.1).and_then(|v| v.0).map(String::from)
+        }));
+        cells[i] = Some(raised.map(|up| if up { high } else { low }));
+    }
+    let ground = |i: usize| matches!(kinds[i], Kind::Walk | Kind::Stairs | Kind::Ledge);
+
+    // Rock joins whatever touches it, then relaxes across the massif.
     let mut corners = vec![f32::MAX; cw * (h + 1)];
     for i in 0..w * h {
         if let Some(c) = cells[i] {
@@ -651,6 +844,7 @@ pub fn solve_map(rows: &[Row], parts: &[Part]) -> Result<Option<Arc<Field>>> {
         kinds,
         corners,
         cave,
+        terraces: painted,
     })))
 }
 
@@ -670,6 +864,7 @@ pub fn export(plans: &BTreeMap<usize, Plan>, file: &Path) -> Result<()> {
                     Kind::Ledge => 'v',
                     Kind::Block => 'o',
                     Kind::Rock => '#',
+                    Kind::Terrace => 't',
                 })
                 .collect();
             let cells: Vec<_> = ground
@@ -716,6 +911,22 @@ impl Relief {
             .fold([0., 0.], |[a, b], y| [f32::min(a, y), f32::max(b, y)])
     }
 
+    /// Rows as seen from below the terraces, when the block holds any.
+    pub fn lower_ground(&self, rows: &[Row], [ox, oz]: [usize; 2]) -> Option<Vec<Row>> {
+        let width = self.field.width;
+        let edges = || self.field.terraces.iter().map(|(i, [_, low])| (i % width, i / width, low));
+        edges().find(|(x, z, _)| (ox..ox + 32).contains(x) && (oz..oz + 32).contains(z))?;
+        let mut rows = rows.to_vec();
+        for (x, z, low) in edges() {
+            rows[z][x] = terrace(low);
+        }
+        Some(rows)
+    }
+
+    pub fn mark(&self, rows: &mut [Row]) {
+        self.field.mark(rows, self.origin);
+    }
+
     /// Ground next to water standing above it.
     pub fn high_banks(&self) -> Vec<([usize; 2], f32)> {
         let ([ox, oz], [w, h]) = (self.origin, self.size);
@@ -729,6 +940,18 @@ impl Relief {
 }
 
 impl Field {
+    /// Draw the edges of the terraces as such, no longer as rock.
+    pub fn mark(&self, rows: &mut [Row], [ox, oz]: [usize; 2]) {
+        for (z, row) in rows.iter_mut().enumerate() {
+            for (x, cell) in row.iter_mut().enumerate() {
+                let i = (oz + z) * self.width + ox + x;
+                if let Some([high, _]) = self.terraces.get(&i) {
+                    *cell = terrace(high);
+                }
+            }
+        }
+    }
+
     /// The zone's share of the map, unless it lies flat at the base level.
     pub fn zone(self: &Arc<Self>, plan: &Plan, origin: [usize; 2]) -> Option<Relief> {
         let zone = Relief {
@@ -749,7 +972,7 @@ impl Field {
     }
 
     fn flat(&self, i: usize) -> bool {
-        self.kinds[i] != Kind::Rock && self.cells[i].iter().all(|&y| y == self.cells[i][0])
+        !matches!(self.kinds[i], Kind::Rock | Kind::Terrace) && self.cells[i].iter().all(|&y| y == self.cells[i][0])
     }
 
     /// Normal and distance indices of the walking plane, for the game's grid.
@@ -854,7 +1077,8 @@ impl Field {
     /// Lift a finished block. `origin` is its first tile.
     fn apply(&self, mesh: &mut BTreeMap<String, Vec<mesh::Face>>, origin: [usize; 2]) {
         let [ox, oz] = origin.map(|v| v as f32);
-        for faces in mesh.values_mut() {
+        for (material, faces) in mesh.iter_mut() {
+            let foot = material.starts_with(FOOT_LAYER);
             let mut lifted = Vec::with_capacity(faces.len());
             for (mut p, uv) in faces.drain(..) {
                 for q in &mut p {
@@ -886,6 +1110,15 @@ impl Field {
                     if owner.is_some_and(|i| self.kinds[i] == Kind::Stairs) {
                         continue;
                     }
+                    if let Some(i) = owner.filter(|&i| {
+                        self.kinds[i] == Kind::Terrace && q.iter().all(|v| v[1].abs() < 0.1)
+                    }) {
+                        self.shelf(i, foot, &q, &uv, [ox, oz], &mut lifted);
+                        continue;
+                    }
+                    if foot {
+                        continue;
+                    }
                     for v in &mut q {
                         v[1] += self.height(owner, v[0], v[2]);
                         v[0] -= ox;
@@ -896,9 +1129,15 @@ impl Field {
             }
             *faces = lifted;
         }
+        let feet: Vec<_> = mesh.keys().filter(|k| k.starts_with(FOOT_LAYER)).cloned().collect();
+        for name in feet {
+            let faces = mesh.remove(&name).unwrap();
+            mesh.entry(name[FOOT_LAYER.len()..].into()).or_default().extend(faces);
+        }
         for z in origin[1]..origin[1] + 32 {
             for x in origin[0]..origin[0] + 32 {
                 self.steps(mesh, x, z, [ox, oz]);
+                self.cliff_edge(mesh, x, z, [ox, oz]);
                 self.skirts(mesh, x, z, [ox, oz]);
             }
         }
@@ -956,6 +1195,124 @@ impl Field {
         }
     }
 
+    // Cut the ground of a terrace edge at the rim and at the foot of its face.
+    fn shelf(
+        &self,
+        i: usize,
+        foot: bool,
+        q: &[[f32; 3]; 4],
+        uv: &[[f32; 2]; 4],
+        [ox, oz]: [f32; 2],
+        out: &mut Vec<mesh::Face>,
+    ) {
+        let (x, z) = ((i % self.width) as f32, (i / self.width) as f32);
+        let ([low, high], _) = steps_of(&self.cells[i]);
+        // Barycentric weights over each half carry the folded path corners.
+        // Everything else is cut in one piece, to spare the field loader.
+        let gap = |n: usize, v: &dyn Fn(usize, usize) -> f32| {
+            (v(0, n) - v(1, n) + v(2, n) - v(3, n)).abs() > 0.01
+        };
+        let folded = [0, 2].iter().any(|&n| gap(n, &|k, n| q[k][n]))
+            || [0, 1].iter().any(|&n| gap(n, &|k, n| uv[k][n]));
+        let halves: &[[usize; 3]] = if folded { &[[0, 1, 2], [0, 2, 3]] } else { &[[0, 1, 2]] };
+        for &half in halves {
+            let [a, b, c] = half.map(|k| [q[k][0], q[k][2]]);
+            let area = |a: [f32; 2], b: [f32; 2], c: [f32; 2]| {
+                (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            };
+            let whole = area(a, b, c);
+            if whole.abs() < 0.0001 {
+                continue;
+            }
+            for pair in ribs(&self.cells[i]).into_iter().flatten().collect::<Vec<_>>().windows(2) {
+                for (from, level) in [if foot { (2, low) } else { (0, high) }] {
+                    let mut shape: Vec<[f32; 2]> =
+                        [pair[0][from], pair[1][from], pair[1][from + 1], pair[0][from + 1]]
+                            .map(|[u, v]| [x + u, z + v])
+                            .into();
+                    let d = [q[3][0], q[3][2]];
+                    let sides = if folded {
+                        vec![(a, b), (b, c), (c, a)]
+                    } else {
+                        vec![(a, b), (b, c), (c, d), (d, a)]
+                    };
+                    for (s, t) in sides {
+                        let side = |p: [f32; 2]| area(s, t, p) * whole.signum();
+                        let mut next = Vec::new();
+                        for k in 0..shape.len() {
+                            let (p, r) = (shape[k], shape[(k + 1) % shape.len()]);
+                            let (d, e) = (side(p), side(r));
+                            if d >= -0.00001 {
+                                next.push(p);
+                            }
+                            if (d > 0.00001 && e < -0.00001) || (d < -0.00001 && e > 0.00001) {
+                                next.push([0, 1].map(|n| p[n] + (r[n] - p[n]) * d / (d - e)));
+                            }
+                        }
+                        shape = next;
+                    }
+                    shape.dedup_by(|p, r| (p[0] - r[0]).abs() + (p[1] - r[1]).abs() < 0.001);
+                    while shape.len() > 1 && {
+                        let (p, r) = (shape[0], shape[shape.len() - 1]);
+                        (p[0] - r[0]).abs() + (p[1] - r[1]).abs() < 0.001
+                    } {
+                        shape.pop();
+                    }
+                    let mut k = 1;
+                    while k + 1 < shape.len() {
+                        let last = (k + 2).min(shape.len() - 1);
+                        let points = [shape[0], shape[k], shape[k + 1], shape[last]];
+                        k += 2;
+                        let texels = points.map(|p| {
+                            let w = [area(b, c, p), area(c, a, p), area(a, b, p)].map(|v| v / whole);
+                            [0, 1].map(|n| (0..3).map(|m| w[m] * uv[half[m]][n]).sum::<f32>())
+                        });
+                        let lift = q[0][1] + level;
+                        out.push(facing_up(points.map(|p| [p[0] - ox, lift, p[1] - oz]), texels));
+                    }
+                }
+            }
+        }
+    }
+
+    fn cliff_edge(
+        &self,
+        mesh: &mut BTreeMap<String, Vec<mesh::Face>>,
+        x: usize,
+        z: usize,
+        [ox, oz]: [f32; 2],
+    ) {
+        let i = z * self.width + x;
+        if self.kinds[i] != Kind::Terrace {
+            return;
+        }
+        let ([low, high], _) = steps_of(&self.cells[i]);
+        let lines = ribs(&self.cells[i]).unwrap();
+        let drop = (high - low).hypot(FOOT - RIM) * 24.;
+        let start = ((x + z) % 2) as f32 * 16.;
+        let count = (lines.len() - 1) as f32;
+        let at = |[u, v]: [f32; 2], y: f32| [x as f32 + u - ox, y, z as f32 + v - oz];
+        let faces = mesh.entry(mesh::CLIFF_FACE.into()).or_default();
+        for (k, pair) in lines.windows(2).enumerate() {
+            let [u, v] = [k, k + 1].map(|k| start + k as f32 * 16. / count);
+            faces.push(facing_up(
+                [at(pair[0][2], low), at(pair[1][2], low), at(pair[1][1], high), at(pair[0][1], high)],
+                [[u, drop], [v, drop], [v, 0.], [u, 0.]],
+            ));
+        }
+    }
+
+    /// Height along one side of a tile, west to east or south to north.
+    fn profile(&self, i: usize, side: Side) -> Vec<[f32; 2]> {
+        let [a, b] = edge(&self.cells[i], side);
+        if self.kinds[i] == Kind::Terrace && a != b {
+            let (s, t) = if a > b { (RIM, FOOT) } else { (1. - FOOT, 1. - RIM) };
+            vec![[0., a], [s, a], [t, b], [1., b]]
+        } else {
+            vec![[0., a], [1., b]]
+        }
+    }
+
     // Close the drop between two neighbours that do not share an edge height.
     fn skirts(
         &self,
@@ -972,10 +1329,15 @@ impl Field {
                 continue;
             }
             let j = b as usize * self.width + a as usize;
-            let (high, low) = (edge(&self.cells[i], side), edge(&self.cells[j], back));
-            if high[0] - low[0] < 0.02 && high[1] - low[1] < 0.02 {
-                continue;
-            }
+            let (high, low) = (self.profile(i, side), self.profile(j, back));
+            let read = |line: &[[f32; 2]], s: f32| {
+                let k = line.windows(2).position(|p| s <= p[1][0]).unwrap_or(line.len() - 2);
+                let [[a, y], [b, w]] = [line[k], line[k + 1]];
+                y + (w - y) * (s - a) / (b - a)
+            };
+            let mut marks: Vec<f32> = high.iter().chain(&low).map(|p| p[0]).collect();
+            marks.sort_by(f32::total_cmp);
+            marks.dedup();
             let ends = match side {
                 Side::North => [[x + 1, z], [x, z]],
                 Side::South => [[x, z + 1], [x + 1, z + 1]],
@@ -983,25 +1345,39 @@ impl Field {
                 Side::West => [[x, z], [x, z + 1]],
             };
             let flip = matches!(side, Side::North | Side::West);
-            let pick = |e: [f32; 2]| if flip { [e[1], e[0]] } else { e };
-            let (top, foot) = (pick(high), pick(low));
-            let point = |k: usize, y: f32| [ends[k][0] as f32 - ox, y, ends[k][1] as f32 - oz];
-            let u = ((x + z) % 2) as f32 * 16.;
+            let point = |s: f32, y: f32| {
+                let [a, b] = [0, 1].map(|n| ends[0][n] as f32 + (ends[1][n] as f32 - ends[0][n] as f32) * s);
+                [a - ox, y, b - oz]
+            };
+            let start = ((x + z) % 2) as f32 * 16.;
             let (material, density) = if self.cave {
                 (mesh::ROCK_FACE, 16.)
             } else {
                 (mesh::CLIFF_FACE, 24.)
             };
-            let v = |k: usize| (top[k] - foot[k]).max(0.) * density;
-            mesh.entry(material.into()).or_default().push((
-                [
-                    point(0, foot[0].min(top[0])),
-                    point(1, foot[1].min(top[1])),
-                    point(1, top[1]),
-                    point(0, top[0]),
-                ],
-                [[u, v(0)], [u + 16., v(1)], [u + 16., 0.], [u, 0.]],
-            ));
+            for pair in marks.windows(2) {
+                let span = if flip { [pair[1], pair[0]] } else { [pair[0], pair[1]] };
+                let (top, foot) = (span.map(|s| read(&high, s)), span.map(|s| read(&low, s)));
+                if top[0] - foot[0] < 0.02 && top[1] - foot[1] < 0.02 {
+                    continue;
+                }
+                let [s, t] = if flip { span.map(|s| 1. - s) } else { span };
+                let v = |k: usize| (top[k] - foot[k]).max(0.) * density;
+                mesh.entry(material.into()).or_default().push((
+                    [
+                        point(s, foot[0].min(top[0])),
+                        point(t, foot[1].min(top[1])),
+                        point(t, top[1]),
+                        point(s, top[0]),
+                    ],
+                    [
+                        [start + s * 16., v(0)],
+                        [start + t * 16., v(1)],
+                        [start + t * 16., 0.],
+                        [start + s * 16., 0.],
+                    ],
+                ));
+            }
         }
     }
 
@@ -1087,4 +1463,52 @@ fn kindle_road_grass_and_stairs_reach_the_same_landing() {
     assert_eq!(ground.level(48, 87), 1.);
     assert_eq!(ground.plane(49, 87).0, 6);
     assert_eq!(ground.level(50, 87), 0.);
+}
+
+#[test]
+fn thin_cliff_between_two_levels_becomes_a_terrace() {
+    let mut plan = Plan::blank();
+    for x in 0..32 {
+        plan.rows[10][x] = Cell::Auto(Cliff);
+        plan.rows[20][x] = Cell::Auto(Cliff);
+        plan.rows[21][x] = Cell::Auto(Cliff);
+    }
+    // One flight beside each cliff, and a spur with the same ground all round.
+    plan.rows[10][5] = Cell::Auto(Stairs);
+    plan.rows[20][5] = Cell::Auto(Stairs);
+    plan.rows[21][5] = Cell::Auto(Stairs);
+    for z in 14..17 {
+        plan.rows[z][12] = Cell::Auto(Cliff);
+    }
+    let blocked = plan.validate().unwrap();
+    let ground = solve(&plan, &blocked).unwrap().unwrap();
+    let cell = |x: usize, z: usize| ground.field.cells[z * 32 + x];
+    // The edge joins the upper ground to the lower one, half a tile per row.
+    assert_eq!(cell(15, 10), [1., 1., 1.5, 1.5]);
+    assert_eq!(cell(15, 20), [0.5, 0.5, 1., 1.]);
+    assert_eq!(cell(15, 21), [0., 0., 0.5, 0.5]);
+    assert!(ground.field.kinds[15 * 32 + 12] == Kind::Rock);
+    // It stays closed to the player.
+    assert!(blocked[10 * 32 + 15]);
+    ground.mark(&mut plan.rows);
+    assert_eq!(plan.rows[10][15].terrain(), Terrace);
+    assert_eq!(plan.rows[15][12].terrain(), Cliff);
+}
+
+#[test]
+fn terrace_corners_meet_the_straight_edges() {
+    // A straight side cuts its ends where the fan of a corner does.
+    let straight = ribs(&[0., 0., 1., 1.]).unwrap();
+    for (corner, side) in [([0., 0., 0., 1.], 4), ([0., 1., 1., 1.], 4)] {
+        let fan = ribs(&corner).unwrap();
+        assert_eq!(fan.len(), 5);
+        for end in [&fan[0], &fan[side]] {
+            let run = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+            assert!((run(end[0], end[1]) - RIM).abs() < 0.001);
+            assert!((run(end[0], end[2]) - FOOT).abs() < 0.001);
+        }
+    }
+    assert_eq!(straight.len(), 2);
+    // Level ground and two opposite corners keep their rock.
+    assert!(ribs(&[1.; 4]).is_none() && ribs(&[0., 1., 0., 1.]).is_none());
 }

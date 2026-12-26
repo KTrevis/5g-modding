@@ -2546,7 +2546,7 @@ fn ledge_corner(rows: &[Row], x: usize, z: usize) -> Option<Terrain> {
 }
 
 // Outdoors, km_cavesand is beach sand. In a cave it blends with the cave floor.
-fn open_air(rows: &[Row]) -> bool {
+pub fn open_air(rows: &[Row]) -> bool {
     !rows
         .iter()
         .flatten()
@@ -2554,7 +2554,7 @@ fn open_air(rows: &[Row]) -> bool {
 }
 
 // Loose ground that continues under the walls and rocks standing on it.
-fn spreads(id: &str, open: bool) -> bool {
+pub fn spreads(id: &str, open: bool) -> bool {
     matches!(
         id,
         "michi01b" | "km218_024" | "km062_076" | "km220_032" | "km118_080" | "hg_grass"
@@ -3943,6 +3943,20 @@ pub fn block(
     }
     if let Some(relief) = &plan.ground {
         mesh.margins(plan, index);
+        // The strip at the foot of a terrace belongs to the lower ground.
+        if let Some(low) = relief.lower_ground(rows, [first, start]) {
+            let mut foot = Mesh::default();
+            for z in start..start + 32 {
+                foot.ground_row(&low, z, first, atlas, plan.ring_road.as_ref());
+            }
+            for (material, mut faces) in foot.0 {
+                for p in faces.iter_mut().flat_map(|(points, _)| points) {
+                    p[0] -= first as f32;
+                    p[2] -= start as f32;
+                }
+                mesh.0.insert(format!("{}{material}", relief::FOOT_LAYER), faces);
+            }
+        }
         relief.apply(&mut mesh.0, [first, start]);
     }
     for w in &plan.warps {

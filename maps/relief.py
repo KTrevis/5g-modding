@@ -123,7 +123,7 @@ def draw(zones, folder):
         for i, (cell, kind) in enumerate(zip(ground.cells, ground.kinds)):
             x, z = i % ground.width * s, i // ground.width * s
             t = sum(cell) / 4 / top
-            colour = {"~": (30, 60, 150), "#": (45, 35, 30), "o": (20, 60, 30),
+            colour = {"~": (30, 60, 150), "#": (45, 35, 30), "o": (20, 60, 30), "t": (200, 90, 60),
                       "S": (255, 40, 200)}.get(kind, (60 + int(195 * t), 200 - int(60 * t), 90 - int(90 * t)))
             pen.rectangle([x, z, x + s - 1, z + s - 1], fill=colour)
             up = ground.uphill(i)
