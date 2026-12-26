@@ -172,6 +172,10 @@ function Quest.waitForWalk(actor, timeout) end
 function Quest.walk(actor, steps, timeout) end
 ---@return string? name
 function Quest.active() end
+
+--- True while `eidosctl explore on` refuses every battle. Always nil outside development sessions.
+---@return boolean? exploring
+function Quest.exploring() end
 ---Stop the current scene and release its movement lease.
 function Quest.cancel() end
 ---@param text string Scene dialogue, 1..512 UTF-8 bytes.

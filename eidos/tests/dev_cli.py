@@ -252,6 +252,22 @@ def test(root):
         assert kanto("return Mod.Game.Warp(442,47,59,0)")
         cli("wait", "Mod.Game.Zone()==442 and Mod.Game.FieldReady()")
         cli("step", "90")
+
+        def explore(*args, fail=False):
+            return cli("--mod", "kanto-lab", "explore", *args, fail=fail)
+
+        assert explore() == {"exploring": False}
+        assert explore("on") == {"exploring": True}
+        explore("maybe", fail=True)
+        # A duel ends at once: the scene goes on, with neither a win nor a loss.
+        assert kanto('''exploreProbe=nil return Mod.Loaded["mods.scenario-kit.quest"].run("explore", function()
+            local Q = Mod.Loaded["mods.scenario-kit.quest"]
+            exploreProbe={duel=Q.map(442):npc(1):battle(1,"Probe",1)==nil, wild=Q.wildBattle(16,3)==nil}
+        end)''')
+        cli("step", "5")
+        assert kanto("return exploreProbe") == {"duel": True, "wild": True}
+        assert kanto("return Mod.Game.FieldReady()")
+        assert explore("off") == {"exploring": False}
         assert debug("triggers")["steps"] > 0
         trainer = debug("trainer", "kenon_bug_catcher_1")
         assert debug("why", trainer["id"])["code"] == "outside_lane"

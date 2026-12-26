@@ -12,6 +12,7 @@
   "chunks": [1470],
   "name": "Route 22",
   "spawn": [30, 16],
+  "relief": {"slopes": [{"bounds": [3, 19, 7, 2], "up": "north", "rise": 1.0}]},
   "rows": [
     ["upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
     ["upper_cliff", "upper_cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],

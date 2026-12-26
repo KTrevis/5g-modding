@@ -45,7 +45,7 @@ use tile::{
         CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
         CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
         Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
-        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Tree, UpperCliff,
+        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
         Water, WestLedge,
     },
 };
@@ -66,6 +66,7 @@ kenon-map textures [NEW_DIRECTORY]
 kenon-map geography PROJECT [--check]
 kenon-map check PLAN.json|PLANS
 kenon-map build PLANS NEW_DIRECTORY
+kenon-map heights PLAN.json|PLANS NEW_FILE.json
 kenon-map stretch BLOCKS [--all]
 kenon-map render MOD [ZONE] OUTPUT.png
 DATA = An .nds ROM or extracted Eidos data. See maps/README.md.";
@@ -807,6 +808,7 @@ impl Plan {
                     .flatten(),
             )
             .chain(self.cave_palette.map(CavePalette::materials).into_iter().flatten())
+            .chain(self.warps.iter().any(|w| w.daylight(self)).then_some(mesh::DAYLIGHT))
             .chain(
                 self.ice_cave
                     .then_some([btx::ICE, btx::FROST, mesh::BACKDROP])
@@ -1554,7 +1556,7 @@ impl Plan {
                     Water if self.surfable => {}
                     LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
                     | Deckhouse | Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
-                    | UpperCliff | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
+                    | UpperCliff | Terrace | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
                     | LadderDown | CaveLadderDown | CaveLadderUp | Blocked | PlateauEdge
                     | Ledge | PathLedge => mark(x, z)?,
                     Tree | ForestTree | Cave => {
@@ -2693,9 +2695,9 @@ fn run() -> Result<()> {
             let p = Project::open(Path::new(project))?;
             render(&b.with_project(Some(Arc::new(p))), zone, Path::new(path))?;
         }
-        ["check", file] | ["build" | "compile" | "rom-compile", file, _] => {
+        ["check", file] | ["heights" | "build" | "compile" | "rom-compile", file, _] => {
             let path = Path::new(file);
-            if args.len() == 3 && !path.is_dir() {
+            if args.len() == 3 && args[0] != "heights" && !path.is_dir() {
                 return Err("Specify the directory containing all plans".into());
             }
             let mut plans = read_plans(path)?;
@@ -2736,7 +2738,6 @@ fn run() -> Result<()> {
             let mut collisions = BTreeMap::new();
             for (&zone, plan) in &mut plans {
                 let blocked = plan.validate()?;
-                plan.ground = relief::solve(plan, &blocked)?;
                 for p in &plan.props {
                     if !models.contains(&p.model)
                         && !packs::depot(p.model)
@@ -2752,22 +2753,61 @@ fn run() -> Result<()> {
                     plan.props.len(),
                     blocked.iter().filter(|v| !**v).count()
                 );
-                if let Some(ground) = &plan.ground {
-                    let [low, high] = ground.range();
-                    let banks = ground.high_banks();
-                    if let Some((at, _)) = banks.iter().find(|(at, _)| plan.shore_landings.contains(at)) {
-                        return Err(format!("Zone {zone}: landing {at:?} is above water level").into());
-                    }
-                    println!("  relief {low} to {high}, {} elevated bank edges", banks.len());
-                }
                 collisions.insert(zone, blocked);
             }
-            let layouts = if path.is_dir() {
+            let mut layouts = if path.is_dir() {
                 layouts(&plans, &collisions)?
             } else {
                 // Checking one plan does not require the neighbouring files.
                 BTreeMap::new()
             };
+            let mut grounds = BTreeMap::new();
+            let mut solved = std::collections::BTreeSet::new();
+            let mut shared: Vec<(usize, Arc<Vec<Row>>)> = Vec::new();
+            for (zone, plan) in &plans {
+                let Some(layout) = layouts.get(zone) else {
+                    if let Some(ground) = relief::solve(plan, &collisions[zone])? {
+                        grounds.insert(*zone, ground);
+                    }
+                    continue;
+                };
+                if !solved.insert(layout.matrix) {
+                    continue;
+                }
+                let parts: Vec<relief::Part> = layouts
+                    .iter()
+                    .filter(|(_, l)| l.matrix == layout.matrix)
+                    .map(|(id, l)| (&plans[id], &collisions[id][..], [l.origin_x, l.origin_z]))
+                    .collect();
+                if let Some(field) = relief::solve_map(&layout.rows, &parts)? {
+                    let mut rows = layout.rows.to_vec();
+                    field.mark(&mut rows, [0, 0]);
+                    shared.push((layout.matrix, Arc::new(rows)));
+                    for (plan, _, origin) in parts {
+                        if let Some(ground) = field.zone(plan, origin) {
+                            grounds.insert(plan.zone, ground);
+                        }
+                    }
+                }
+            }
+            for (matrix, rows) in shared {
+                for layout in layouts.values_mut().filter(|l| l.matrix == matrix) {
+                    layout.rows = rows.clone();
+                }
+            }
+            for (zone, ground) in grounds {
+                let plan = plans.get_mut(&zone).unwrap();
+                ground.mark(&mut plan.rows);
+                relief::validate(plan)?;
+                let [low, high] = ground.range();
+                let banks = ground.high_banks();
+                // The field refuses a step of 1.25 tiles, in or out of the water.
+                if let Some((at, _)) = banks.iter().find(|(at, gap)| *gap > 1. && plan.shore_landings.contains(at)) {
+                    return Err(format!("Zone {zone}: landing {at:?} is above water level").into());
+                }
+                println!("{} · relief {low} to {high}, {} elevated bank edges", plan.name, banks.len());
+                plan.ground = Some(ground);
+            }
             // Use this compilation's actual matrix origins, never an old zones.json.
             let workspace = path
                 .canonicalize()?
@@ -2862,6 +2902,9 @@ fn run() -> Result<()> {
                         }
                     }
                 }
+            }
+            if args[0] == "heights" {
+                return relief::export(&plans, Path::new(args[2]));
             }
             if let Some(output) = args.get(2) {
                 let dir = Path::new(output);

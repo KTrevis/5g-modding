@@ -7,7 +7,7 @@ local function install(spec)
     local map = Q.map(spec.zone)
     map:onEnter(function() steps = 0 end)
     map:onStep(function(e)
-        if Q.active() or not spec.eligible(e) then return end
+        if Q.active() or (Q.exploring and Q.exploring()) or not spec.eligible(e) then return end
         steps = steps + 1
         if steps < (spec.minimum or 1) or math.random(spec.scale) > spec.rate then return end
         steps = 0

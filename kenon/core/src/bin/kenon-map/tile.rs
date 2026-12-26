@@ -37,6 +37,9 @@ pub enum Terrain {
     LadderDown,
     Cliff,
     UpperCliff,
+    /// A thin cliff between two levels. The compiler finds it in the relief.
+    #[serde(skip_deserializing)]
+    Terrace,
     Plateau,
     PlateauEdge,
     StairsNorth,
@@ -58,13 +61,18 @@ pub enum Cell {
     Pavement { pavement: String },
     Rounded { rounded: String },
     Painted { terrain: Terrain, texture: String },
+    // A fence stands in the middle of its tile. The half facing the road
+    // takes the road's ground, so the road ends at the foot of the fence.
+    Verge { terrain: Terrain, verge: String, outer: Option<String> },
 }
 
 impl Cell {
     pub fn terrain(&self) -> Terrain {
         match self {
             Self::Pavement { .. } => Terrain::Path,
-            Self::Auto(t) | Self::Painted { terrain: t, .. } => *t,
+            Self::Auto(t)
+            | Self::Painted { terrain: t, .. }
+            | Self::Verge { terrain: t, .. } => *t,
             Self::Texture(_) | Self::Rounded { .. } => Terrain::Grass,
         }
     }
@@ -72,10 +80,18 @@ impl Cell {
     pub fn texture(&self) -> Option<&str> {
         match self {
             Self::Auto(_) => None,
+            Self::Verge { outer, .. } => outer.as_deref(),
             Self::Texture(id)
             | Self::Pavement { pavement: id }
             | Self::Rounded { rounded: id }
             | Self::Painted { texture: id, .. } => Some(id),
+        }
+    }
+
+    pub fn verge(&self) -> Option<&str> {
+        match self {
+            Self::Verge { verge, .. } => Some(verge),
+            _ => None,
         }
     }
 }
