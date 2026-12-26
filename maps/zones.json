@@ -4117,7 +4117,7 @@
       1709,
       1710
     ],
-    "debug_warp": "816 904 0 1016 1",
+    "debug_warp": "816 904 8 1016 1",
     "matrix": 643,
     "name": "Seven Island",
     "origin_x": 0,
@@ -4995,7 +4995,7 @@
     "chunks": [
       2010
     ],
-    "debug_warp": "874 248 0 408 1",
+    "debug_warp": "874 248 4 408 1",
     "matrix": 701,
     "name": "Mt. Ember - Summit",
     "origin_x": 0,
@@ -5085,7 +5085,7 @@
     "chunks": [
       2016
     ],
-    "debug_warp": "880 40 0 136 1",
+    "debug_warp": "880 40 16 136 1",
     "matrix": 707,
     "name": "Mt. Ember - Basement 3",
     "origin_x": 0,

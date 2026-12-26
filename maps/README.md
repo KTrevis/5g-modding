@@ -11,6 +11,13 @@ Open [mods/kanto](../mods/kanto) in Kenon. In **Overworld map**, select **Kanto*
 - In single-screen mode, open **Map** on the top bar. Click a region or use L and R to switch. Use the up and down arrows to scroll. The Town Map in the Bag also supports region switching. Fly keeps its original destinations.
 - Only completed areas are playable. Walk north from Pallet Town to the tall grass on Route 1. Oak leads you to the lab. Choose your first Pokémon from the case and battle Blue. Pick up Oak's Parcel at the shop counter inside the Viridian City Pokémon Center. Return to the lab, face Oak and press A to receive the Pokédex.
 
+## Steps and texture scale
+
+- Place a rectangle of `stairs` on a standalone outdoor or cave map. Each row has four stone steps and climbs half a tile northward. The plan sets the height of both the model and the walking surface. Use `relief.flights` to override the total rise by naming a cell in a flight. See [One Island](plans/sevii-island-1.json).
+- If another route connects the two landings, use `relief.slopes` to match their heights. Each slope names a rectangle `[x, z, width, depth]`, the uphill direction and the total rise. Walkable cells can climb half a tile or a full tile per row or column. The compiler rejects inconsistent loops and raised Surf landings.
+- Map wood and stone at 16 texels per tile along both axes. Repeat or crop a pattern at a joint. Run `./kenon-map stretch mods/kanto/a/0/0/8` after publication. Add `--all` for the raw measurements. Each record identifies the block, material, local position and two principal texel densities.
+- The regression test compares visible distortion area in tile units against [the existing limits](tests/uv-baseline.json) for each block and material. The limits include intentional atlas crops, murals, carpets and existing terrain irregularities. Inspect changes in Eidos before adjusting any limit. Unknown imported materials appear in the summary. A separate Rust test checks all bridge boards and stone steps without allowances.
+
 ## From Saffron City and Lavender Town to Fuchsia City
 
 **Old saves** — Before the update, backup in a building if you are in Cerulean City, Lavender Town, on Route 4 East or on Routes 5, 8, 9, 10, 24 or 25. In matrix 281, these areas move from 64 tiles to the east. The local coordinates remain the same. For a test start, take the value `debug_warp` in [zones.json](zones.json).

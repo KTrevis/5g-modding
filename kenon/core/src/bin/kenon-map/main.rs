@@ -18,9 +18,11 @@ mod btx;
 mod events;
 mod mesh;
 mod packs;
+mod relief;
 mod scenery;
 mod textures;
 mod tile;
+mod uv;
 use kenon_core::{
     bridge::{Bridge, Member},
     data_root, maprender,
@@ -43,7 +45,7 @@ use tile::{
         CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
         CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
         Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
-        Plateau, PlateauEdge, SeaRock, Shrub, StairsNorth, StonePost, TallGrass, Tree, UpperCliff,
+        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Tree, UpperCliff,
         Water, WestLedge,
     },
 };
@@ -64,6 +66,7 @@ kenon-map textures [NEW_DIRECTORY]
 kenon-map geography PROJECT [--check]
 kenon-map check PLAN.json|PLANS
 kenon-map build PLANS NEW_DIRECTORY
+kenon-map stretch BLOCKS [--all]
 kenon-map render MOD [ZONE] OUTPUT.png
 DATA = An .nds ROM or extracted Eidos data. See maps/README.md.";
 
@@ -373,6 +376,11 @@ struct Plan {
     // Rows of successive northbound flights, starting one level above the south neighbour's ground.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     north_flights: Vec<usize>,
+    // Overrides for the levels solved from `stairs` cells.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    relief: Option<relief::Spec>,
+    #[serde(skip)]
+    ground: Option<relief::Relief>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     room: Option<Room>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -630,7 +638,7 @@ impl Plan {
     // logical anchor, warp and collision on the first tile in front of it.
     fn prop_position(&self, p: &Building) -> [f32; 3] {
         let [x, z, _, _] = p.bounds;
-        let y = p.elevation + self.tile_height(x, z) as f32;
+        let y = p.elevation + self.level(x, z);
         let original = [p.at[0], y, p.draw_z()];
         let Some(room) = &self.room else { return original };
         // The Rocket basements have a second rear edge after a void.
@@ -761,6 +769,13 @@ impl Plan {
                     .into_iter()
                     .flatten(),
             )
+            .chain(self.rows.iter().flatten().any(|c| c.terrain() == Stairs).then_some(mesh::STEP))
+            .chain(self.rows.iter().flatten().any(|c| c.terrain() == Stairs)
+                .then(|| if self.rows.iter().flatten().any(|c| matches!(c.terrain(), CaveWall | CaveRim | CaveFloor)) {
+                    mesh::ROCK_FACE
+                } else {
+                    mesh::CLIFF_FACE
+                }))
             .chain(self.rows.iter().flatten().any(|c| c.terrain() == CavePit)
                 .then_some(mesh::PIT_WALL))
             .chain(self.rows.iter().flatten().any(|c| c.terrain() == CaveSwitch)
@@ -1276,6 +1291,8 @@ impl Plan {
             mall: None,
             double_gate: None,
             north_flights: vec![],
+            relief: None,
+            ground: None,
             zone: ZONE,
             chunks: vec![CHUNK],
             north: None,
@@ -1340,6 +1357,14 @@ impl Plan {
     fn hgss_interior(&self) -> bool {
         self.hgss_elevator() || self.pewter_gym() || self.saffron_gym() || self.silph_lobby() || self.name_rater()
             || self.celadon_gym() || self.league_land().is_some()
+    }
+
+    /// Ground height at the centre of a tile, once the relief is solved.
+    fn level(&self, x: usize, z: usize) -> f32 {
+        match &self.ground {
+            Some(ground) => ground.level(x, z),
+            None => self.tile_height(x, z) as f32,
+        }
     }
 
     fn tile_height(&self, x: usize, z: usize) -> usize {
@@ -1519,7 +1544,7 @@ impl Plan {
                 }
                 match tile.terrain() {
                     BridgeEw | Grass | BridgeTile | PathTile | Flowers | TallGrass | CaveFloor
-                    | Plateau | StairsNorth | CavePlateau | CaveSwitch | CavePit => {}
+                    | Plateau | Stairs | StairsNorth | CavePlateau | CaveSwitch | CavePit => {}
                     Water if self.surfable => {}
                     LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
                     | Deckhouse | Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
@@ -2494,7 +2519,7 @@ fn compile(
         let warp = format!(
             "{zone} {} {} {} 1",
             x * 16 + 8,
-            plan.tile_height(plan.spawn[0], plan.spawn[1]) * 16,
+            (plan.level(plan.spawn[0], plan.spawn[1]) * 16.).round(),
             z * 16 + 8
         );
         zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_x":layout.origin_x,"origin_z":layout.origin_z,"debug_warp":warp}));
@@ -2634,6 +2659,9 @@ fn run() -> Result<()> {
     let (check, source) = source::open(&data);
     let b = Bridge::new(source.ok_or_else(|| format!("{check:?}"))?);
     match args.as_slice() {
+        // Texel density of every block in a compiled project's a/0/0/8.
+        ["stretch", folder] => uv::audit(&b, Path::new(folder), false)?,
+        ["stretch", folder, "--all"] => uv::audit(&b, Path::new(folder), true)?,
         ["assets", dir] => assets::export(&b, Path::new(dir))?,
         ["textures"] | ["textures", _] => {
             textures::catalog(&b, args.get(1).map(Path::new))?;
@@ -2694,8 +2722,9 @@ fn run() -> Result<()> {
             }
             let models = props::prop_models(&b, TEMPLATE)?;
             let mut collisions = BTreeMap::new();
-            for (&zone, plan) in &plans {
+            for (&zone, plan) in &mut plans {
                 let blocked = plan.validate()?;
+                plan.ground = relief::solve(plan, &blocked)?;
                 for p in &plan.props {
                     if !models.contains(&p.model)
                         && !packs::depot(p.model)
@@ -2711,6 +2740,14 @@ fn run() -> Result<()> {
                     plan.props.len(),
                     blocked.iter().filter(|v| !**v).count()
                 );
+                if let Some(ground) = &plan.ground {
+                    let [low, high] = ground.range();
+                    let banks = ground.high_banks();
+                    if let Some((at, _)) = banks.iter().find(|(at, _)| plan.shore_landings.contains(at)) {
+                        return Err(format!("Zone {zone}: landing {at:?} is above water level").into());
+                    }
+                    println!("  relief {low} to {high}, {} elevated bank edges", banks.len());
+                }
                 collisions.insert(zone, blocked);
             }
             let layouts = if path.is_dir() {
@@ -2778,6 +2815,7 @@ fn run() -> Result<()> {
                                         Plateau
                                             | PlateauEdge
                                             | StairsNorth
+                                            | Stairs
                                             | LeagueWall
                                             | LeagueArch
                                             | StonePost

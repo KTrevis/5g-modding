@@ -286,7 +286,7 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
         record[14] = (origin_x + x) as u16;
         record[15] = (origin_z + z) as u16;
         // Field objects placed on furniture use signed 16.16 tile heights.
-        let height = ((n.elevation + p.tile_height(x, z) as f32) * 65536.).round() as i32;
+        let height = ((n.elevation + p.level(x, z)) * 65536.).round() as i32;
         record[16] = height as u16;
         record[17] = (height >> 16) as u16;
         out.extend(record.into_iter().flat_map(u16::to_le_bytes));
@@ -318,7 +318,9 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
         for value in [
             0,
             (x + origin_x) * 16 + 8,
-            if !p.north_flights.is_empty() || p.hgss_interior() {
+            if p.ground.is_some() {
+                (p.level(x, z) * 16.).round() as usize
+            } else if !p.north_flights.is_empty() || p.hgss_interior() {
                 p.tile_height(x, z) * 16
             } else if p
                 .rows
