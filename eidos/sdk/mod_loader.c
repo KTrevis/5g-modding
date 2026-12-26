@@ -1212,6 +1212,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         return bw_service_battle(m->slot, m->root, id, r, bytes);
     case LUA_CUSTOM_FLY:
     case LUA_TAKE_FLY:
+    case LUA_FIX_SEASON:
     case LUA_REGION_STATE:
     case LUA_MAP_MARKERS:
     case LUA_MAP_REGIONS:

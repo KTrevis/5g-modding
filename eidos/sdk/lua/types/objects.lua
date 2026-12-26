@@ -106,6 +106,12 @@ function Mod.Game.StartFieldMoveCutIn(slot) end
 ---@return boolean success
 function Mod.Game.SetCustomFly(enabled) end
 
+---Keep one season whatever the clock and the save say. Call while the mod
+---loads. Unloading the mod returns to the clock.
+---@param season integer? 0 spring, 1 summer, 2 autumn, 3 winter. Nil follows the clock.
+---@return boolean success
+function Mod.Game.FixSeason(season) end
+
 ---Consume one pending Fly request after the party menu closes.
 ---@return integer? slot One-based party slot, or nil if no request is pending.
 function Mod.Game.TakeFlyRequest() end

@@ -9,6 +9,7 @@ typedef struct {
     int region_count;
     BwMapRegion *regions;
     int fly_zone_plus_one, fly_slot_plus_one;
+    int season_plus_one; /* zero follows the clock */
 } BwRegionService;
 
 typedef struct {

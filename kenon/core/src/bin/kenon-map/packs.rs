@@ -13,6 +13,8 @@ fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
             .ok_or("Invalid TEX0")?,
     )
 }
+const SUMMER: usize = 1;
+
 fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> Result<Vec<u8>> {
     let base = maprender::ground_textures(b, 2, season)?;
     let template = set(&base)?;
@@ -924,12 +926,14 @@ pub fn prepare(
         for plan in group {
             res.areas.insert(plan.zone, area as u16);
         }
+        // Kanto stays in summer, so every seasonal slot holds the same ground.
+        let summer = ground(b, SUMMER, &ids, group)?;
         for season in 0..4 {
             let i = area + season;
-            let src = (2 + season) * 10;
+            let src = (2 + SUMMER) * 10;
             res.records.copy_within(src..src + 10, i * 10);
             res.records[i * 10 + 2..i * 10 + 4].copy_from_slice(&(i as u16).to_le_bytes());
-            res.files.push((14, i, ground(b, season, &ids, group)?));
+            res.files.push((14, i, summer.clone()));
         }
         let mut buildings = Buildings::for_area(area);
         // The field uses entry 21 as its default for this placement table.

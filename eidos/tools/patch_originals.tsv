@@ -17,6 +17,7 @@ src/game/arm9/card_backup.c	CARDi_IdentifyBackupCore2	b761f5f9e105
 src/game/arm9/clact.c	CLACT_SetCellAnimSeq	6116131a70ba
 src/game/arm9/clact.c	CLACT_SetMultiCellAnimSeq	f860e5776dbc
 src/game/arm9/clact.c	CLACT_SetVramAnimSeq	94ee48d577b6
+src/game/arm9/comm_player_support.c	COMM_PLAYER_SUPPORT_GetSeasonFromClock	9c0a0d815b95
 src/game/arm9/cp_context.c	CP_SaveContext	559f46aaf369
 src/game/arm9/cp_context.c	CPi_RestoreContext	a0f512411e55
 src/game/arm9/ctrdg.c	CTRDG_IsExistedAtInit	2b9ed0358fef
@@ -248,6 +249,7 @@ src/game/arm9/particle.c	PARTICLE_DeleteSystem	a9034605fb80
 src/game/arm9/particle.c	PARTICLE_DrawAllSystems	63cccdd84b39
 src/game/arm9/particle.c	PARTICLE_ExitManager	988d0aedc0c5
 src/game/arm9/particle.c	PARTICLE_UpdateAllSystems	e253242700ac
+src/game/arm9/player_location.c	PLAYER_LOCATION_GetSeason	e61e18592c55
 src/game/arm9/pm_voice.c	PM_VOICE_GetCryIndex	65bb1d2604cd
 src/game/arm9/pm_voice.c	PM_VOICE_Stop	2abbb1107d8f
 src/game/arm9/poke_personal.c	POKE_PERSONAL_GetFormDataId	f5f9360df838
