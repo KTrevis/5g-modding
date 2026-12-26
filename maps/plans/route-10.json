@@ -33,6 +33,7 @@
     {"at": [17, 28], "kind": "door", "to": [512, 0]},
     {"at": [6, 79], "kind": "door", "to": [512, 5]}
   ],
+  "relief": {"slopes": [{"bounds": [7, 17, 2, 3], "up": "east", "rise": 1.0}, {"bounds": [9, 93, 11, 2], "up": "north", "rise": 1.0}]},
   "rows": [
     ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],
     ["upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff", "upper_cliff"],

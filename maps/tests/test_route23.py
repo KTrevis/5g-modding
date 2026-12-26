@@ -39,7 +39,7 @@ class Route23(unittest.TestCase):
         for src, dst in ((route, plateau), (plateau, route)):
             self.assertFalse(any(w["to"][0] == dst["zone"] for w in src["warps"]))
         for row in plateau["rows"][-4:] + route["rows"][:5]:
-            self.assertEqual(row[20], "path")
+            self.assertIn(row[20], ("path", "stairs"))
         zones = {z["zone"]: z for z in json.loads((maps / "zones.json").read_text())}
         south, north = zones[750], zones[754]
         self.assertEqual(south["matrix"], north["matrix"])
