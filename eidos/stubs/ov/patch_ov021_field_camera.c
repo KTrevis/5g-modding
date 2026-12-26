@@ -9,6 +9,7 @@
  * symbols:
  *   EVENTDATA_SYSTEM_GetConnectData  0x021625CC  thumb  ov010
  *   FIELDMAP_GetGameSystem  0x02188C80  thumb  ov021
+ *   FLDMMDL_GetDirDisp  0x0216D5F8  thumb  ov010
  *   FLDMMDL_GetPos  0x0216D88C  thumb  ov010
  *   GAMESYSTEM_GetGameData  0x020120F4  thumb
  *   GAME_DATA_GetEventData  0x02012844  thumb
@@ -20,6 +21,8 @@
  *   FLDMMDL_SysGetFieldMap  0x0216D534  thumb  ov010
  *   FIELDMAP_GetFieldPlayer  0x02188CB4  thumb  ov021
  *   FIELD_PLAYER_GetMmdl  0x021A3074  thumb  ov021
+ *   KEY_GetCont  0x0203630C  arm
+ *   FX_SinCosTable_  0x020A1B38  data
  *   FX_Atan2Idx  0x0207CFB8  arm
  */
 
@@ -138,13 +141,15 @@ extern void *FLDMMDL_SysGetFieldMap(void *);
 extern void *FIELDMAP_GetFieldPlayer(void *);
 extern void *FIELD_PLAYER_GetMmdl(void *);
 
+static int spiral_camera(const OrbitCamera *c);
+
 static OrbitCamera *orbit_player(void *model, int *duration)
 {
     void *map = FLDMMDL_SysGetFieldMap(FLDMMDL_GetMmdlSys(model));
     OrbitCamera *c = map ? (OrbitCamera *)FIELDMAP_GetCamera(map) : 0;
     /* The camera traces fieldMap->nowPos, a copy of the model position. */
     *duration = orbit_duration(c);
-    void *player = *duration ? FIELDMAP_GetFieldPlayer(map) : 0;
+    void *player = (*duration || spiral_camera(c)) ? FIELDMAP_GetFieldPlayer(map) : 0;
     return player && FIELD_PLAYER_GetMmdl(player) == model ? c : 0;
 }
 
@@ -152,15 +157,8 @@ void eidos_orbit_draw(void *model, int *x, int *z)
 {
     int duration;
     OrbitCamera *c = orbit_player(model, &duration);
-    if (c)
+    if (duration && c)
         orbit_project(c, duration, x, z);
-}
-
-int eidos_orbit_facing(void *model)
-{
-    int duration;
-    OrbitCamera *c = orbit_player(model, &duration);
-    return c ? c->areas[0].reserved[1] : 0;
 }
 
 extern void eidos_lua_camera_target(struct FieldCamera *, int *);
@@ -185,6 +183,103 @@ static void tilt_over_roof(OrbitCamera *c)
     }
     if (distance < blend)
         c->pitch += (overhead - c->pitch) * (blend - distance) / blend;
+}
+
+/* Both layouts use a horizontal grid to retain native collision and warp
+ * behavior. STWL is a walkable corridor, SPRL is the room's up connection.
+ * Match the radii, angles and rise in kenon-map/mesh.rs. */
+enum { TILE = 65536, SPRL = 0x4c525053, STWL = 0x4c575453 };
+extern const short FX_SinCosTable_[];
+extern unsigned KEY_GetCont(void);
+
+static int spiral_camera(const OrbitCamera *c)
+{
+    if (!c || !c->areasEnabled || c->areaCount != 1 || c->areas[0].shape)
+        return 0;
+    unsigned kind = c->areas[0].kind;
+    return kind == SPRL || kind == STWL ? (int)kind : 0;
+}
+
+typedef struct {
+    int progress, yaw, cx, cz, radius, height, side;
+} Flight;
+
+static Flight flight_at(const OrbitCamera *c, const int *pos)
+{
+    int kind = spiral_camera(c);
+    if (!kind || !pos) return (Flight){0};
+    if (kind == STWL) {
+        int step = (pos[0] - 5*TILE - TILE/2) / 22;
+        if (step < 0) step = 0;
+        if (step > TILE) step = TILE;
+        return (Flight){step, step * 3 / 4, 16*TILE, 16*TILE, 96, 9*step, 1};
+    }
+    int x = c->areas[0].x - TILE, z = c->areas[0].z;
+    int step = pos[0] - x;
+    if (pos[2] != z || step <= 0 || step > TILE) return (Flight){0};
+    int side = z > 16*TILE ? 0 : x > 14*TILE ? 1 : -1;
+    int sign = side < 0 ? -1 : 1;
+    // Join the common perimeter over a quarter turn, preserving each
+    // floor's original landing, including the offset southern entrance.
+    int lead = step < TILE/4 ? TILE/4 - step : 0;
+    int cx = 14*TILE + TILE/2, cz = 13*TILE + TILE/2;
+    cx += (x - side*120*4096 - cx) / 4096 * lead / 4;
+    cz += (z - (side == 0 ? 120*4096 : 0) - cz) / 4096 * lead / 4;
+    return (Flight){step, side*16384 + sign*step, cx, cz, 120, 10*step, sign};
+}
+
+static void spiral_step(Flight f, const int *pos, int *x, int *y, int *z)
+{
+    int index = ((unsigned short)f.yaw >> 4) * 2;
+    // Put the table first. The overlay scanner reads "radius * table"
+    // as a local pointer declaration and unbinds the shared trig table.
+    *x += f.cx + FX_SinCosTable_[index] * f.radius - pos[0];
+    *z += f.cz + FX_SinCosTable_[index + 1] * f.radius - pos[2];
+    *y += f.height;
+}
+
+extern unsigned FLDMMDL_GetDirDisp(void *);
+
+static int ease_orbit(int t)
+{
+    if (t >= 4096) return 4096;
+    return (t*t / 4096) * (12288 - 2*t) / 4096;
+}
+
+// Start from the room's stationary camera. Let the extra quarter turn
+// catch up over two thirds of the flight, independently of the pitch.
+static int room_yaw(Flight f)
+{
+    int turn = f.side * f.progress;
+    int bearing = f.yaw - turn;
+    int ramp = TILE / 8;
+    if (f.progress < ramp) {
+        int left = ramp - f.progress;
+        turn -= (long long)turn * left * left / (ramp * ramp);
+    }
+    return turn + bearing * ease_orbit(f.progress * 3 / 32) / 4096;
+}
+
+// Native screen direction, or -1 to keep the actor's usual facing.
+int eidos_orbit_facing(void *model)
+{
+    int duration;
+    OrbitCamera *c = orbit_player(model, &duration);
+    if (!c) return -1;
+    if (duration) {
+        int weight = c->areas[0].reserved[1];
+        return weight ? (weight > 0 ? 3 : 2) : -1;
+    }
+    Flight f = flight_at(c, c->trace);
+    if (!f.side) return -1;
+    int up = FLDMMDL_GetDirDisp(model) == 3;
+    if (spiral_camera(c) == SPRL) {
+        // At both side entrances the first treads lead away from the
+        // viewer. Switch to profile as the camera passes the diagonal.
+        int delta = (f.yaw - room_yaw(f)) * f.side;
+        if (delta > 8192) return up ? 0 : 1;
+    }
+    return (up ? f.side : -f.side) > 0 ? 3 : 2;
 }
 
 void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
@@ -212,10 +307,23 @@ void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
             c->yaw = FX_Atan2Idx(dx, dz);
     }
     unsigned short pitch = c->pitch;
+    unsigned short yaw = c->yaw;
+    int distance = c->distance;
+    Flight flight = flight_at(c, c->trace);
+    if (flight.side) {
+        spiral_step(flight, c->trace, &c->target[0], &c->target[1], &c->target[2]);
+        int room = spiral_camera(c) == SPRL;
+        int blend = room ? ease_orbit(flight.progress * 3 / 16) : 4096;
+        c->yaw += room ? room_yaw(flight) : flight.yaw;
+        c->pitch += (7068 - pitch) * blend / 4096;
+        c->distance += (236 * 4096LL - distance) * blend / 4096;
+    }
     tilt_over_roof(c);
     FIELD_CAMERA_SolveTargetMode(camera);
     FIELD_CAMERA_ApplyToG3d(camera);
     c->pitch = pitch;
+    c->yaw = yaw;
+    c->distance = distance;
 }
 
 extern int bw_mod_table_export(const char *, int, int *);
@@ -232,6 +340,57 @@ static int door_travel(int distance)
     return 0;
 }
 
+/* HEL2 stores a polygon attribute command before each tread. Fade the
+ * entire tread, including its rail, into the ceiling above the player.
+ * The high half of VTX_16's Z word preserves the original height. */
+static void reveal_flights(unsigned *block, unsigned grid, int x, int z)
+{
+    unsigned count = block[grid - 2];
+    if (count != 1 || grid < 13) return;
+    const int *record = (const int *)&block[grid - 8];
+    unsigned offset = record[0], steps = record[1], preview = record[2];
+    if ((offset & 3) || offset < 20 || steps > 72 || steps % 2 || preview > steps ||
+        offset / 4 > grid - 8 || steps * (7*14 + 3) > grid - 8 - offset / 4) return;
+    long long step = TILE + (long long)x - record[3];
+    int active = z == record[4] && step > 0 && step <= TILE;
+    int ceiling = 36*4096 + (active ? (int)step * 4 : 0);
+    unsigned *quad = block + offset / 4;
+    for (unsigned i = 0; i < steps; ++i) {
+        if (quad[0] != 0x00402941 || quad[2] != 1) return;
+        unsigned *attr = quad + 1;
+        quad += 3;
+        int light = (ceiling - (int)i*4096) / 12;
+        if (light > 4096) light = 4096;
+        if (!active && i >= preview && light > 0) {
+            int cx = 0, cz = 0, cy = 0;
+            for (int k = 0; k < 4; ++k) {
+                unsigned *v = quad + 2 + k / 2 * 7 + k % 2 * 3;
+                cx += (short)v[0];
+                cz += (short)v[1];
+                cy += (short)(v[1] >> 16);
+            }
+            int dx = 16*4096 + cx - x/16;
+            int dz = 16*4096 + cz - z/16 - cy*3/4 - 1024;
+            if (dx < 0) dx = -dx;
+            if (dz < 0) dz = -dz;
+            int clearance = (dx > dz ? dx : dz) - 7168;
+            if (clearance < light) light = clearance;
+        }
+        int alpha = light > 0 ? (ease_orbit(light)*31 + 2048) / 4096 : 0;
+        // Zero alpha is wireframe on DS. Move invisible faces below the floor.
+        *attr = (*attr & ~0x1f0000u) | ((alpha ? (unsigned)alpha : 31u) << 16);
+        unsigned faces = i % 2 ? 6 : 8;
+        for (unsigned j = 0; j < faces; ++j, quad += 14) {
+            if (quad[0] != 0x23222322 || quad[7] != 0x23222322) return;
+            for (int k = 0; k < 4; ++k) {
+                unsigned *v = quad + 2 + k / 2 * 7 + k % 2 * 3;
+                unsigned height = alpha ? v[1] : 0x90000000u;
+                v[0] = (v[0] & 65535) | (height & 0xffff0000u);
+            }
+        }
+    }
+}
+
 /* Kenon places a SLID directory between the BMD and the collision grid.
  * Entries describe one VTX_16 quad each. Derive the aperture from the
  * player position, so reversing or returning through a warp also works. */
@@ -245,6 +404,10 @@ void eidos_slide_doors(unsigned char *buffer, unsigned size, int x, int z)
     if (grid > size || grid < 28 || (grid & 3))
         return;
     grid /= 4;
+    if (block[grid - 1] == 0x324c4548) { /* HEL2 */
+        reveal_flights(block, grid, x, z);
+        return;
+    }
     if (block[grid - 1] != 0x44494c53) /* SLID */
         return;
     count = block[grid - 2];
@@ -313,6 +476,12 @@ static int stair_step(void *model, int dir, int *x, int *y, int *z)
         return 0;
     int pos[3];
     FLDMMDL_GetPos(model, pos);
+    OrbitCamera *camera = (OrbitCamera *)FIELDMAP_GetCamera(map);
+    int spiral = spiral_camera(camera);
+    if (spiral == STWL) {
+        if (dir < 0) spiral_step(flight_at(camera, pos), pos, x, y, z);
+        return 0;
+    }
     const StairConnect *w;
     for (unsigned i = 0; (w = EVENTDATA_SYSTEM_GetConnectData(events, i)); ++i) {
         if (w->posType || w->tag != 0x53 || w->type != 2 || pos[1] != w->y * 4096)
@@ -326,11 +495,16 @@ static int stair_step(void *model, int dir, int *x, int *y, int *z)
         if (dir >= 0) {
             int move = dir == 3 ? dx : dir == 2 ? -dx : dir == 1 ? dz : -dz;
             if ((step == 0 && move == 1) || (step == 65536 && move == -1))
-                return 1;
+                return spiral == SPRL && dx > 0 ? ((KEY_GetCont() & 2) ? 128 : 256) : 16;
             continue;
         }
         if (step <= 0 || step > 65536)
             continue;
+        if (spiral == SPRL && dx > 0) {
+            Flight flight = flight_at(camera, pos);
+            if (flight.side) spiral_step(flight, pos, x, y, z);
+            return 1;
+        }
         enum { tile = 65536, lip = tile / 4 };
         if (dx < 0) {
             /* The upper opening ends 3/8 tile before the far wall.

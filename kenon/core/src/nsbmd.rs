@@ -473,6 +473,22 @@ fn halve_list_depth(mut dl: &mut [u8]) -> Option<()> {
     Some(())
 }
 
+/// Extend the single map model's vertical box for terrain above and
+/// below the ordinary room. The box scale is independent of vertex scale.
+pub fn set_map_box_height(data: &mut [u8], low: i16, high: i16) -> Option<()> {
+    let mdl = rd32(data, 16)? as usize;
+    let model = mdl + dict(data.get(mdl..)?, 8)?.offset(0)?;
+    let scale = i64::from(rd32(data, model + 56)?);
+    let units = |tiles: i16| {
+        i16::try_from((i64::from(tiles) * 16 * 4096 * 4096).checked_div(scale)?).ok()
+    };
+    let y = units(low)?;
+    let height = units(high)?.checked_sub(y)?;
+    data.get_mut(model + 46..model + 48)?.copy_from_slice(&y.to_le_bytes());
+    data.get_mut(model + 52..model + 54)?.copy_from_slice(&height.to_le_bytes());
+    Some(())
+}
+
 /// Rebuild the display-list tail of a single-model map BMD0. Keep the
 /// original material dictionary, node transforms and render commands.
 pub fn replace_map_lists(data: &[u8], lists: &[Vec<u8>]) -> Option<Vec<u8>> {
