@@ -1981,11 +1981,12 @@ def main(argv=None) -> int:
                 else:
                     line = "out->z = pos.z + drawOffset.z + drawOffsetOutside.z + attrOffset.z + modelOffset.z;"
                     model, coord = "mmdl", "out->"
-                    # Two tiles of visual travel need two walking beats.
+                    # Match the walk duration to the flight, keeping the native grid step.
                     init = "work->speed = speed;\n    FLDMMDL_MOVE_UpdateGridPosDir(mmdl, (u16)dir);"
-                    source = _need(source, init, """if (frames == 8 && eidos_stair_walk(mmdl, dir)) {
-        work->framesLeft = 16;
-        speed = ACMD_GRID_SPEED(16);
+                    source = _need(source, init, """int stairs = frames <= 16 ? eidos_stair_walk(mmdl, dir) : 0;
+    if (stairs > 16 || (stairs && frames == 8)) {
+        work->framesLeft = stairs;
+        speed = ACMD_GRID_SPEED(stairs);
     }
     """ + init)
                     source = "extern int eidos_stair_walk(void *, unsigned);\n" + source
@@ -2001,9 +2002,9 @@ def main(argv=None) -> int:
                 line = "u32 dirDisp = FLDMMDL_GetDirDisp(mmdl);"
                 source = _need(source, line, line + """
     dirDisp = bw_input_draw_facing(FLDMMDL_GetObjId(mmdl), dirDisp);
-    int lateral = eidos_orbit_facing(mmdl);
-    if (lateral)
-        return FLDMMDL_MOVE_GetRelativeDirCode(lateral > 0 ? 3 : 2, 0);""")
+    int facing = eidos_orbit_facing(mmdl);
+    if (facing >= 0)
+        return FLDMMDL_MOVE_GetRelativeDirCode(facing, 0);""")
                 source = "extern int eidos_orbit_facing(void *);\n" + source
             header_copies = []
             _rewrite_local_headers(src_path, a.output, set(), header_copies)
