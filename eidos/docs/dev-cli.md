@@ -162,6 +162,54 @@ for state that must survive a restart. Unsaved Lua variables, private files,
 other slots, code, active battles, animations and the exact tick are outside
 the snapshot. Checkpoints exist only for the lifetime of the test session.
 
+## Capture an interface
+
+Drive one session and look at it. No restart is needed between two looks.
+
+```sh
+./eidosctl screenshot /tmp/shot.png   # the window as last shown
+./eidosctl key A                      # A, B, X, Y, L, R, START, SELECT, UP, DOWN, LEFT, RIGHT
+./eidosctl key L+R 30                 # a combination held for 30 frames
+```
+
+`key` returns after the release, so two calls never merge into one press. On a
+paused game it advances by the hold plus 2 ticks and stays paused. These are
+the game's buttons, not the keys of the PC keyboard. `screenshot` works while
+paused. It overwrites the file.
+
+### Test saves
+
+The demo save starts in the opening bedroom. Prepare a state once, export it,
+then start from it. Wait for `Mod.Game.FieldReady()` before a warp or a save.
+
+```sh
+e() { ./eidosctl --mod kanto-lab "$@"; }
+saves="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/eidos/build-play/test-saves"
+```
+
+This recipe puts the player in front of a Celadon slot machine, with a Coin
+Case and 100,000 money. Press `key A` after the load to open the machine.
+
+```sh
+./eidosctl start
+e wait 'Mod.Game.FieldReady()'
+e eval 'return Mod.Game.Warp(584,4,10,3)'
+e wait 'Mod.Game.Zone()==584 and Mod.Game.FieldReady()'
+e bag add 444 1
+e player money 100000
+e save "$saves/casino"
+e stop
+
+SAVE="$saves/casino/pokeblack.sav" EIDOS_TEST_MOD_SAVES="$saves/casino/mods" ./eidosctl start
+e wait 'Mod.Game.Zone()==584 and Mod.Game.FieldReady()'
+e key A
+e screenshot /tmp/casino.png
+```
+
+`save DIRECTORY` writes the native save and the mods' state files. It needs an
+idle field, like `checkpoint create`. The export stays after the session and is
+not tracked by Git. Create it again if a change makes it unreadable.
+
 ## Two kinds of scripts
 
 `./eidosctl run path.lua` runs one chunk in the selected mod like `eval`.

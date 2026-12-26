@@ -71,6 +71,14 @@ def test(root):
         assert cli("step", "5")["frame"] == frame + 5
         assert cli("status")["paused"]
         assert not cli("status")["visible"]
+        shot = root / "shot.png"
+        cli("screenshot", str(shot))
+        assert shot.read_bytes().startswith(b"\x89PNG")
+        cli("screenshot", "shot.bmp", fail=True)
+        tick = cli("status")["frame"]
+        assert cli("key", "l+r", "3")["frame"] == tick + 5
+        cli("key", "Q", fail=True)
+        cli("key", "A", "0", fail=True)
         assert cli("--timeout", "0.5", "wait", "false", fail=True)["timeout"]
         scenario = root / "test.lua"
         scenario.write_text("local t = Dev.Pause()\nassert(Dev.Step(2).frame == t+2)\n"
