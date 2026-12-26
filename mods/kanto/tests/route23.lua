@@ -25,8 +25,8 @@ Mod = {
         end,
         BadgeHas = function(i) return badges[i] and 1 or 0 end,
         SetTileBlocked = function(x, z, closed)
-            assert(x == 16)
-            barriers[z] = closed
+            barriers[z] = barriers[z] or {}
+            barriers[z][x] = closed
             return true
         end,
         OnZoneEnter = function(zone, fn) assert(zone == 750) enter = fn end,
@@ -47,9 +47,9 @@ Q.state {fields = require("route23_fields")}
 require("route23")
 require("field_moves")
 Q.register()
-local function step(z)
-    pos = {x = 16, z = z}
-    emit("player.step", {zone = 750, x = 16, z = z})
+local function step(x, z)
+    pos = {x = x, z = z}
+    emit("player.step", {zone = 750, x = x, z = z})
     for _ = 1, 100 do
         tick()
         if not Q.active() then return end
@@ -60,7 +60,7 @@ local function arrive()
     actors, barriers = {}, {}
     emit("route.change", {zone = 750})
     assert(enter())
-    step(122)
+    step(12, 186)
 end
 local function surf(known)
     local e = {move = 57, known = known}
@@ -70,25 +70,30 @@ end
 arrive()
 hm = true
 assert(surf(1) == 0)
-for i, z in ipairs({117, 109, 101, 93, 76, 68, 60}) do
+local centers = {18, 11, 17, 18, 12, 17, 9}
+for i, z in ipairs({183, 174, 157, 146, 128, 95, 69}) do
+    local x = centers[i]
     local key = "route23Pass" .. i
     assert(actors["route23-" .. i].object == 0x8000 + z)
-    assert(barriers[z - 1])
-    step(z + 1)
-    step(z)
-    assert(pos.z == z + 1 and not Q.data[key] and barriers[z - 1])
+    for lane = x - 1, x + 1 do
+        assert(barriers[z - 1][lane])
+        step(lane, z + 1)
+        step(lane, z)
+        assert(pos.z == z + 1 and not Q.data[key] and barriers[z - 1][lane])
+    end
     badges[i] = true
-    step(z + 1)
-    step(z)
-    assert(Q.data[key] and not barriers[z - 1])
+    step(x, z + 1)
+    step(x, z)
+    assert(Q.data[key])
+    for lane = x - 1, x + 1 do assert(barriers[z - 1][lane] == false) end
     emit("save.begin")
     emit("game.new")
     emit("save.load")
     arrive()
-    assert(Q.data[key] and not barriers[z - 1])
+    assert(Q.data[key] and not barriers[z - 1][x])
     local before = messages
-    step(z - 1)
-    step(z)
+    step(x, z - 1)
+    step(x, z)
     assert(messages == before and pos.z == z)
 end
 assert(surf(1) == 1 and surf(0) == 0)
@@ -98,15 +103,15 @@ Q.data.route23Pass1 = nil
 arrive()
 local setGate = Mod.Game.SetTileBlocked
 Mod.Game.SetTileBlocked = function() return false end
-step(117)
-assert(not Q.data.route23Pass1 and barriers[116])
+step(18, 183)
+assert(not Q.data.route23Pass1 and barriers[182][18])
 local attempts = 0
 Mod.Game.SetTileBlocked = function(...)
     attempts = attempts + 1
     if attempts == 1 then return false end
     return setGate(...)
 end
-step(118)
-step(117)
-assert(Q.data.route23Pass1 and not barriers[116])
+step(18, 184)
+step(18, 183)
+assert(Q.data.route23Pass1 and not barriers[182][18])
 print("Route 23 OK")
