@@ -24,6 +24,10 @@ return function(spec)
     for i=1,spec.width or 1 do
         leaves[i] = puzzle.gate(spec.zone, x+i-1, z, closed, i==1 and move, spec.inspect)
     end
+    if spec.back then
+        local back = spec.back
+        leaves[#leaves+1] = puzzle.gate(spec.zone, back.x, back.z, closed, nil, back.inspect)
+    end
     if spec.reader then
         Q.map(spec.zone):onInteract(spec.reader[1], spec.reader[2], spec.inspect, closed)
     end

@@ -35,17 +35,18 @@ local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
     local hole = not gateX
     local open
     if not hole then
-        local cross = World.passage({zone=zone, x=gateX, z=gateZ}, reverse[1], reverse[2], function()
+        -- Block both halves of the rock. Only the far side offers the return path.
+        local dx, dz = reverse[1], reverse[2]
+        local cross = World.warp {zone=zone, x=gateX-dx, z=gateZ-dz}
+        local back = {x=gateX+dx, z=gateZ+dz, inspect=function()
             Q.say("A narrow return passage leads around the barrier.")
-        end)
-        local panels = reverse[1] == 0 and {{gateX+1.0625,gateZ+.5,1.25,0}}
-            or {{gateX+.5,gateZ+1.0625,0,-1.25}, {gateX+.625,gateZ-.0625,0,-1.25},
-                {gateX+1.0625,gateZ+.5,0,-1.25}}
-        open = slidingGate {zone=zone, key=key, x=gateX, z=gateZ, panels=panels, focus=true, silentLatch=true,
+            cross(Q.player:position().dir)
+        end}
+        local panels = {{gateX+.5+dx*.5, gateZ+.5+dz*.5, 1.5*math.abs(dz), -1.5*dx}}
+        open = slidingGate {zone=zone, key=key, x=gateX, z=gateZ, panels=panels, back=back, focus=true, silentLatch=true,
             inspect=function()
-                if cross(Q.player:position()) then return end
                 Q.say(dropped and "The last plate is bare. Look for a shaft upstairs." or
-                    "A cable runs from the barrier to a floor plate. Push a boulder onto it from the north.")
+                    "A rock blocks the passage. Push a boulder onto the floor plate from the north.")
             end}
         actors.place {zone=zone, id=key.."Rest", x=x, z=z+1, sprite=206, dir=1,
             when=function() return s[key] end}
@@ -67,7 +68,7 @@ local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
             end
             pressPlate()
             open()
-            return Q.say("The plate sinks. A barrier slides into the wall.")
+            return Q.say("The plate sinks. The rock slides into the wall.")
         end}
 end
 stone(751,"victoryPlate1",8,19,14,14,{0,-1})
