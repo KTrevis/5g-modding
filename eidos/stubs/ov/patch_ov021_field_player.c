@@ -2,7 +2,9 @@
  * patches: src/game/ov021/field_player.c FIELD_PLAYER_MoveGrid
  *
  * Only change the held keys delivered to grid movement. Menus, scripts
- * and battles still receive the actual B button.
+ * and battles still receive the actual B button. While a scene owns the
+ * directions, the player walks: neither B nor the run toggle applies, and
+ * a B press that closes a message does not flip the toggle.
  *
  * symbols:
  *   FIELD_PLAYER_GetGrid  0x021A36E0  thumb  ov021
@@ -14,6 +16,7 @@ extern void *FIELD_PLAYER_GetGrid(void *player);
 extern u32 FIELD_PLAYER_GetFormCode(void *player);
 extern void FIELD_PLAYER_GRID_Move(void *grid, u32 trigger, u32 held, u32 flags);
 extern int eidos_settings_get(int id);
+extern int bw_input_dpad_guided(void);
 
 enum { OPT_RUN_MODE = 26, BUTTON_B = 2 };
 
@@ -21,9 +24,13 @@ void FIELD_PLAYER_MoveGrid(void *player, u32 trigger, u32 held, u32 flags)
 {
     static int running;
 
-    if (!eidos_settings_get(OPT_RUN_MODE)) {
+    int toggle = eidos_settings_get(OPT_RUN_MODE);
+
+    if (!toggle)
         running = 0;
-    } else if ((flags & 1) && FIELD_PLAYER_GetFormCode(player) == 0) {
+    if (bw_input_dpad_guided()) {
+        held &= ~BUTTON_B;
+    } else if (toggle && (flags & 1) && FIELD_PLAYER_GetFormCode(player) == 0) {
         /* Sample every press, even between two steps. */
         if (trigger & BUTTON_B)
             running = !running;

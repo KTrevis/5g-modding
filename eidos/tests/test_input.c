@@ -131,11 +131,14 @@ static void test_registers(void)
     bw_input_hold_dpad();
     bw_input_frame();
     BW_CHECK_EQ("cutscene: A and R still held", keyinput(), 0x02FE);
+    BW_CHECK_EQ("cutscene: directions guided", bw_input_dpad_guided(), 1);
     bw_input_frame();
     BW_CHECK_EQ("cutscene: held UP resumes", keyinput(), 0x02BE);
+    BW_CHECK_EQ("cutscene: directions released", bw_input_dpad_guided(), 0);
     bw_input_guide_dpad(1);
     bw_input_frame();
     BW_CHECK_EQ("cutscene: guide down instead of up", keyinput(), 0x027E);
+    BW_CHECK_EQ("cutscene: guided step", bw_input_dpad_guided(), 1);
     bw_input_frame();
     BW_CHECK_EQ("cutscene: guide expires", keyinput(), 0x02BE);
 
