@@ -69,6 +69,7 @@ actors.place {zone=880, id="ember-boulder", sprite=206, x=14, z=17, dir=1,
         local p = Q.player:position()
         if not p or not Q.walk(actor, {p.x > 14 and M.left(1) or M.right(1)}) then return end
         if actor:Despawn() then
+            Mod.Game.PlaySound(1370) -- SEQ_SE_WALL_HIT
             s.emberStrength = true
             Q.say("The boulder dropped through the floor. The passage is clear!")
         end

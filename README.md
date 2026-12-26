@@ -22,6 +22,12 @@ New games fly over Pallet Town and start in the player's bedroom. Continue keeps
 Set `SAVE` to run a disposable copy of a specific save. Use `GAME` and `DATA`
 to override the local executable and extracted data paths.
 
+Kanto also needs a Japanese HeartGold dump (IPKJ). The macOS launcher
+asks for it on first use. Run `./game-assets prepare --rom /path/to/HeartGold.nds`
+to prepare a headless checkout. Run `./game-assets catalog` for the
+[offline catalogs and search](scenario/heartgold/README.md). Run prepare
+before direct Cargo builds or tests in a fresh checkout.
+
 The first launch builds Eidos with Lua support in `eidos/build-play/run`.
 Install CMake, a C/C++ toolchain, pkg-config and SDL3 first. The launcher
 fetches the WebAssembly toolchain if needed. Subsequent launches use CMake

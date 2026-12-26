@@ -95,7 +95,7 @@ resident(HOME, "fuji-helper", 4, 7, 13, 3, function()
     Q.say(state.rescuedFuji and "Mr. Fuji went all that way to pray for Cubone's mother."
         or "Mr. Fuji missed feeding time. He's never this late. Where could he be?")
 end)
-resident(HOME, "fuji-girl", 11, 6, 14, 1, function()
+resident(HOME, "fuji-girl", 11, 6, 154, 1, function()
     Q.say(state.rescuedFuji and "Psyduck feels so warm when I hug it!"
         or "Mr. Fuji shares his house with Pokémon who have nowhere else to go.")
 end)
@@ -106,7 +106,7 @@ Q.map(HOME):onInteract(7, 7, function()
 end)
 
 -- Lavender Town starts at (256,160) on the shared field matrix.
-resident(TOWN, "lavender-girl", 275, 175, 14, 2, function()
+resident(TOWN, "lavender-girl", 275, 175, 9, 2, function()
     if Q.ask("Do you think ghosts live in the tower?") == 1 then
         Q.say("Oh, good! I thought I was the only one who saw them.")
     else

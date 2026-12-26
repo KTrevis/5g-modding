@@ -209,7 +209,7 @@ actors.onTalk(club:npc(1), fan("At the Gym, the floor panels send you from room 
 local function member(id, sprite, x, z, before, after)
     actors.place {zone=478, id="club-" .. id, sprite=sprite, x=x, z=z, dir=1, talk=fan(before, after)}
 end
-member("sabrina", 14, 5, 4, "I want to be just like Sabrina. Do you think I could be a Gym Leader?",
+member("sabrina", 9, 5, 4, "I want to be just like Sabrina. Do you think I could be a Gym Leader?",
     "You're the Champion! Could you show me how to train like you?")
 member("brock", 11, 3, 5, "Brock's my hero. He never loses his cool!",
     "Champion! Could you autograph my shorts?")

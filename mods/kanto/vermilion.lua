@@ -107,7 +107,7 @@ for z = 12, 16, 2 do
     end
 end
 
-actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 82, dir = 2,
+actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 135, dir = 2,
     talk = function()
         if state.beatSurge then Q.say("The whole port heard that last hit!") return end
         Q.say("The crew hid two switches under the bin lids. A wrong second pick resets both locks.")
@@ -127,8 +127,8 @@ local function voltorb(level) return {100, level, 43, 209, 49, 103} end
 trainer("beatVermilionWorker", 1, 17, 3, 3, 67, "Finn", 44, {pikachu(21), pikachu(21)},
     "Finn: My two partners light up the docks at night. Let's see what they can do indoors!",
     "Finn: Try the bins beside the first switch. Diagonals don't count.")
-trainer("beatVermilionMusician", 5, 15, 2, 2, 205, "Kit", 30,
-    {voltorb(20), {81, 20, 42, 84, 48, 49}, voltorb(20)},
+trainer("beatVermilionMusician", 5, 15, 2, 2, 56, "Kit", 30,
+    {{100,21,43,33,103,49,209}, {81,21,42,84,48,49,86}},
     "Kit: My amp just blew a fuse. Want to hear the acoustic version?",
     "Kit: Hear that hum? Each lock you open cuts out one note.")
 trainer("beatVermilionGentleman", 11, 11, 2, 3, 44, "Hugh", 76, {pikachu(23)},

@@ -5,12 +5,7 @@
   "chunks": [1802],
   "name": "Harbor - Three Island",
   "spawn": [16, 10],
-  "warps": [
-    {"at": [16, 7], "kind": "pad_up", "to": [812, 0]},
-    {"at": [15, 7], "kind": "pad_up", "to": [812, 11]},
-    {"at": [17, 7], "kind": "pad_up", "to": [812, 12]},
-    {"at": [16, 14], "kind": "pad_down", "to": [828, 3]}
-  ],
+  "warps": [],
   "props": [
     {"model": 32798, "at": [8.5, 8.5], "bounds": [8, 8, 1, 1]},
     {"model": 32798, "at": [9.5, 8.5], "bounds": [9, 8, 1, 1]},

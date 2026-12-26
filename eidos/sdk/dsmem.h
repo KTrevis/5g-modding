@@ -206,6 +206,17 @@ enum {
  */
 u8 *bw_vram_slot(int kind, u32 offset, u32 *contig_out);
 
+/*
+ * Memory the DS does not have, behind the end of the texture (BW_VSLOT_TEX)
+ * and texture palette (BW_VSLOT_TEXPAL) spaces: `*base` is its offset there,
+ * `*size` its bytes.  While `on`, the renderer finds it where no bank is
+ * mapped; a bank VRAMCNT puts there comes first, as before.  The caller
+ * writes through the returned pointer (sdk/field_vram.c).  Off after a
+ * reset, and NULL for the other spaces.
+ */
+u8  *bw_vram_spare(int kind, u32 *base, u32 *size);
+void bw_vram_spare_map(int on);
+
 /* ------------------------------------------------------------------ */
 /* Reset                                                               */
 /* ------------------------------------------------------------------ */

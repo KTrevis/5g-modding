@@ -32,7 +32,7 @@ end
 local teams = {
     Fern = {{69,23},{70,23}}, Viola = {{43,21},{69,21},{43,21},{69,21}},
     Dawn = {{1,24},{2,24}}, Rose = {{69,24},{69,24}}, Daisy = {{43,23},{44,23}},
-    Hazel = {{102,26}}, Laurel = {{70,24},{44,24},{2,24}}, Erika = {{71,29},{114,24},{45,29}},
+    Hazel = {{102,24}}, Laurel = {{69,22},{43,22},{70,22},{44,22},{2,22}}, Erika = {{71,29},{114,24},{45,29}},
 }
 local items = require("items")
 local party = {{isEgg = 0, move4 = 15, Name = function() return "Test" end}}
@@ -67,7 +67,7 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(not battle and row == (name == "Erika" and 23 or ({26,33,34,42})[#teams[name]]))
+            assert(not battle and row == (name == "Erika" and 23 or ({26,33,34,42,575})[#teams[name]]))
             starts[name] = (starts[name] or 0) + 1
             for index, mon in ipairs(teams[name]) do
                 local e = {trainer_id = row, index = index - 1}
@@ -137,7 +137,7 @@ reload()
 assert(state.cutCeladonGym and not actors[tree])
 zone = 576
 enter()
-assert(actors["celadon-guide"].sprite == 82)
+assert(actors["celadon-guide"].sprite == 135)
 talk("celadon-guide")
 step(7,45)
 step(7,44)

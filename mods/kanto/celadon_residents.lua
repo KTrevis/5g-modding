@@ -13,7 +13,7 @@ local softboiled = require("move_specialists").tutor("taughtSoftboiled", 135, "S
     "Soft-Boiled restores half of the user's maximum HP. A little rest goes a long way!",
     function(mon) return mon.species == 113 or mon.species == 151 end)
 
-resident(575, "koffing", 14, 78, 198, 3, "I caught a Koffing on Cinnabar Island. He's sweet, but when he's angry, he breathes poison!")
+resident(575, "koffing", 154, 78, 198, 3, "I caught a Koffing on Cinnabar Island. He's sweet, but when he's angry, he breathes poison!")
 resident(575, "gym-fan", 28, 79, 211, 0, "I came to watch a Gym battle. I stayed to see the flowers bloom!")
 resident(575, "reputation", 21, 88, 201, 2, "All those flowers, and people only know our city for the Game Corner!")
 resident(575, "lost-coins", 28, 98, 205, 0, "I should've traded my coins for a prize. Now I haven't got a single one left!")
@@ -38,7 +38,7 @@ resident(598, "shipment", rocket.male[1], 6, 5, 2, "Chief! We just shipped two t
 resident(599, "hotel-desk", 29, 6, 6, 1, "Pokémon? This hotel is for people. And we're full tonight!")
 resident(599, "tourist", 17, 10, 7, 2, "I'm here with my brother and my boyfriend. Isn't Celadon pretty?")
 resident(599, "boyfriend", 19, 12, 7, 2, "I thought it was just the two of us. Why did she bring her brother?")
-resident(599, "brother", 12, 12, 4, 1, "My sister promised we'd go to the game shop. It's on 3F!")
+resident(599, "brother", 8, 12, 4, 1, "My sister promised we'd go to the game shop. It's on 3F!")
 
 resident(595, "manager", 29, 7, 12, 2, function()
     if Q.data.leagueChampion then return Q.say("Daisy taught me to brush Meowth gently behind the ears. Now he never wants me to stop!") end
@@ -52,7 +52,7 @@ resident(595, "clefairy", 4132, 4, 15, 1, "Clefairy: Pi pippippi!")
 resident(595, "nidoran", 4126, 8, 10, 2, "Nidoran: Kya kyaoo!")
 resident(593, "programmer", 73, 7, 10, 1, "I'm the programmer! See that little fellow walking across the screen? I taught him to do that.")
 resident(593, "artist", 28, 7, 13, 0, "I'm the graphic artist. Hold still... Yes, I drew you!")
-resident(593, "writer", 53, 13, 12, 0, "I wrote the story. My favorite Gym Leader? Erika! Or Misty. Wait, I forgot about Sabrina!")
+resident(593, "writer", 25, 13, 12, 0, "I wrote the story. My favorite Gym Leader? Erika! Or Misty. Wait, I forgot about Sabrina!")
 resident(591, "hiker", 64, 9, 7, 2, "I know everything about Pokémon! Want to finish your Pokédex? Try trading with friends.")
 
 local function clerk(zone, id, x, z, offers)
@@ -78,7 +78,7 @@ clerk(581, "machines", 12, 8, {
 })
 resident(581, "repel", 25, 6, 12, 2, "Super Repel keeps weaker Pokémon away for longer than an ordinary Repel.")
 resident(581, "revive", 15, 7, 15, 0, "Going on a long trip? Pick up a few Revives before you go.")
-resident(580, "trainer-id", 10, 5, 11, 3, "Check a Pokémon's summary to find its original Trainer's name and ID number.")
+resident(580, "trainer-id", 9, 5, 11, 3, "Check a Pokémon's summary to find its original Trainer's name and ID number.")
 resident(580, "kangaskhan", 12, 5, 8, 3, "My friend's trading me a Kangaskhan for my Graveler!")
 resident(580, "graveler", 13, 7, 8, 2, "I collect Graveler. Wait... The one I just got turned into a Golem!")
 resident(580, "trade-id", 11, 8, 15, 0, "Different Trainer ID? That Pokémon came from a trade!")

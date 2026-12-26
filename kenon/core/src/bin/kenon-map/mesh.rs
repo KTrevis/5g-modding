@@ -43,6 +43,10 @@ const LEDGE_SLOPES: [(&str, f32, f32, f32); 2] =
 pub const SURF_FLAGS: u16 = 0x56;
 const WATER_LEVEL: f32 = -0.375;
 
+// Memory the field reserves for one land block file. A larger file overwrites
+// its neighbours and crashes the game when the zone loads.
+const BLOCK_BYTES: usize = 110_600;
+
 type Point = [f32; 3];
 type Face = ([Point; 4], [[f32; 2]; 4]);
 
@@ -614,7 +618,13 @@ impl Mesh {
         let peak = rim.map(|[u, v]| [x + 0.28 + u * 0.4, h - v * 0.15, z + 0.25 + v * 0.4]);
         for i in 0..8 {
             let j = (i + 1) % 8;
-            self.quad(SEA_ROCK, [base[i], base[j], peak[j], peak[i]], 12., 32.);
+            // Mirror every other side. The ring then has no seam and packs as
+            // one strip, which keeps reefs within the block budget.
+            let [u, v] = if i % 2 == 0 { [0., 12.] } else { [12., 0.] };
+            self.0.entry(SEA_ROCK.into()).or_default().push((
+                [base[i], base[j], peak[j], peak[i]],
+                [[u, 32.], [v, 32.], [v, 0.], [u, 0.]],
+            ));
         }
         for i in [1, 3, 5] {
             self.quad(
@@ -865,7 +875,8 @@ impl Mesh {
     fn stone_post(&mut self, x: f32, z: f32) {
         // A single tapered shaft and cap keep the northern maze within
         // the field map buffer. The camera never sees the north face.
-        let [_, _, _, _, cap] = LEAGUE_MATERIALS;
+        // Dressed stone: the plain cap texture reads as a missing one outdoors.
+        let [_, stone, ..] = LEAGUE_MATERIALS;
         let ring = |i: f32, y| {
             [
                 [x + i, y, z + i],
@@ -877,9 +888,9 @@ impl Mesh {
         let base = ring(0.06, 0.);
         let top = ring(0.16, 0.9);
         for i in 0..3 {
-            self.quad(cap, [base[i], base[i + 1], top[i + 1], top[i]], 16., 16.);
+            self.quad(stone, [base[i], base[i + 1], top[i + 1], top[i]], 16., 16.);
         }
-        self.floor(cap, x + 0.1, z + 0.1, 0.9, 0.8, 0.8);
+        self.floor(stone, x + 0.1, z + 0.1, 0.9, 0.8, 0.8);
     }
 
     fn rubble(&mut self, [x, z]: [usize; 2]) {
@@ -902,6 +913,76 @@ impl Mesh {
             self.quad(ROCK_FACE, [base[i], base[j], top[j], top[i]], 16., 12.);
         }
         self.quad(ROCK, top, 16., 16.);
+    }
+
+    fn spiral(&mut self, landing: Option<&super::Building>) -> usize {
+        use std::f32::consts::PI;
+        // Match flight_at in patch_ov021_field_camera.c, in tile units.
+        let (cx, cz, side, radius, steps, rise) = match landing {
+            None => (16., 16., 0., 6., 48, 9.),
+            Some(p) => {
+                let [left, row, _, _] = p.bounds;
+                let side = if row >= 16 { 0. } else if left > 14 { 1. } else { -1. };
+                (left as f32 - 0.5 - side * 7.5,
+                 row as f32 + 0.5 - if side == 0. { 7.5 } else { 0. },
+                 side, 7.5, 64, 10.)
+            }
+        };
+        let sign = if side < 0. { -1. } else { 1. };
+        let point = |i: usize, r: f32, h| {
+            let a = side * PI / 2. + sign * i as f32 * PI / 32.;
+            let t = if landing.is_some() { (i as f32 / 16.).min(1.) } else { 0. };
+            [cx + (14.5 - cx) * t + r * a.sin(), h, cz + (13.5 - cz) * t + r * a.cos()]
+        };
+        let faces = self.0.entry(btx::GRAVES.into()).or_default();
+        let tile = |u, v, w, h| [[u, v+h], [u+w, v+h], [u+w, v], [u, v]];
+        let stone = tile(2., 0., 12., 4.);
+        let dark = tile(2., 17., 12., 12.);
+        let gold = tile(18., 0., 12., 4.);
+        let width = if landing.is_some() { 0.92 } else { 1.5 };
+        let (inner, outer) = (radius-width, radius+width);
+        let height = |i: usize| rise * i as f32 / steps as f32;
+        // Continue just beyond the warp so the last tread stays out of view.
+        let drawn = if landing.is_some() { steps + 8 } else { steps };
+        for i in 0..drawn {
+            let y = height(i);
+            let top = height(i+1);
+            let panel = |r, low, high| [point(i, r, y+low), point(i+1, r, top+low),
+                                       point(i+1, r, top+high), point(i, r, y+high)];
+            faces.push(([point(i, outer, top), point(i+1, outer, top),
+                         point(i+1, inner, top), point(i, inner, top)], stone));
+            faces.push(([point(i, inner, y), point(i, outer, y),
+                         point(i, outer, top), point(i, inner, top)], dark));
+            faces.push((panel(outer, -0.5, 0.2), dark));
+            faces.push((panel(outer, 0.7, 0.82), gold));
+            if i % 2 == 0 {
+                faces.push(([point(i, outer, y), point(i, outer-0.18, y),
+                             point(i, outer-0.18, y+0.8), point(i, outer, y+0.8)], dark));
+                faces.push((panel(outer-0.02, 0., 0.74), tile(1., 16., 3., 12.)));
+            }
+            if landing.is_some() {
+                let mut inside = panel(inner, -0.5, 0.2);
+                inside.reverse();
+                faces.push((inside, dark));
+                faces.push((panel(inner, 0.2, 0.32), gold));
+            }
+        }
+        if landing.is_none() {
+            for i in 0..64 {
+                let column = |r, low, high| [point(i, r, low), point(i+1, r, low),
+                                              point(i+1, r, high), point(i, r, high)];
+                faces.push((column(inner, -20., 22.), dark));
+                if i % 4 == 0 {
+                    faces.push((column(inner+0.08, -20., 22.), tile(2., 3., 12., 9.)));
+                    let y = height(i);
+                    faces.push((column(inner+0.12, y+1.5, y+2.9), tile(16., 0., 16., 16.)));
+                }
+            }
+        }
+        if sign < 0. {
+            for (points, _) in faces { points.reverse(); }
+        }
+        drawn
     }
 
     fn grave(&mut self, [x, z]: [usize; 2], gold: bool) {
@@ -935,7 +1016,7 @@ impl Mesh {
 
     // Join neighbouring sections of a recessed back wall, facing the room.
     fn lift_frame(&mut self, x: f32, z: f32) -> Result<()> {
-        let source = include_bytes!("../../../../../scenario/models/hgss/silph/303.nsbmd");
+        let source = rom_asset!("scenario/models/hgss/silph/303.nsbmd");
         let model = nsbmd::parse(source).ok_or("Invalid lobby model")?;
         let draw = model.draws.iter()
             .find(|d| model.materials[d.material].texture.as_deref() == Some("ele_ent"))
@@ -1755,7 +1836,7 @@ impl Mesh {
 
     // A water tile owns only its shores against land. The outside of
     // the block is open, so a canal can continue into the next block.
-    fn banks(&mut self, rows: &[Row], x: i32, z: i32) {
+    fn banks(&mut self, rows: &[Row], x: i32, z: i32, open: bool) {
         let water = |dx: i32, dz: i32| {
             rows.get((z + dz) as usize)
                 .and_then(|row| row.get((x + dx) as usize))
@@ -1768,9 +1849,30 @@ impl Mesh {
             // Traverse clockwise. Miter both ends, shortening at an
             // inside corner and extending around a projecting land tile.
             let (tx, tz) = (-nz, nx);
+            // A beach slides under the foam. Its sheet darkens from sand to wet
+            // ground across the third patch of the first row.
+            let sandy = |dx, dz| {
+                open && ground_id(rows, x + dx, z + dz, open) == Some(btx::CAVE_SAND)
+            };
+            let beach = sandy(nx, nz);
+            // Two beaches meeting around the water share a rounded cove. A
+            // one-tile inlet leaves less room for the arcs.
+            let cove = |side: i32| {
+                let (dx, dz) = (side * tx, side * tz);
+                (beach && water(dx, dz) == Some(false) && sandy(dx, dz)).then(|| {
+                    if water(-dx, -dz) == Some(false) || water(-nx, -nz) == Some(false) {
+                        0.5
+                    } else {
+                        0.65
+                    }
+                })
+            };
             let end = |side: i32, inset: f32, height: f32| {
                 let (dx, dz) = (side * tx, side * tz);
                 let length = match water(dx, dz) {
+                    _ if cove(side).is_some() => 0.5 - cove(side).unwrap_or(inset),
+                    // The rounded headland closes this end.
+                    Some(true) if beach && water(dx + nx, dz + nz) == Some(true) => 0.5,
                     Some(false) => 0.5 - inset,
                     Some(true) if water(dx + nx, dz + nz) == Some(true) => 0.5 + inset,
                     _ => 0.5,
@@ -1791,10 +1893,100 @@ impl Mesh {
                     (0.3125, WATER_LEVEL, 11.),
                 ),
             ] {
+                // Stay half a texel inside the patch, clear of its neighbours.
+                let (material, [u, t], v, w) = if beach && material == "sea_gake01" {
+                    (btx::CAVE_SAND, [48.5, 63.5], (v - 3.) * 0.75, (w - 3.) * 0.75)
+                } else {
+                    (material, [0., 16.], v, w)
+                };
                 self.0.entry(material.into()).or_default().push((
                     [end(-1, b, h), end(1, b, h), end(1, a, y), end(-1, a, y)],
-                    [[0., w], [16., w], [16., v], [0., v]],
+                    [[u, w], [t, w], [t, v], [u, v]],
                 ));
+            }
+            if beach {
+                self.beach_turn([x, z], [nx, nz], [tx, tz], &water, cove(1));
+            }
+        }
+    }
+
+    // Close the clockwise end of a beach with quarter rings: around the corner
+    // of a headland, or inside a cove whose sand fills the square corner.
+    fn beach_turn(
+        &mut self,
+        [x, z]: [i32; 2],
+        [nx, nz]: [i32; 2],
+        [tx, tz]: [i32; 2],
+        water: &impl Fn(i32, i32) -> Option<bool>,
+        cove: Option<f32>,
+    ) {
+        const ARCS: usize = 4;
+        let headland = water(tx, tz) == Some(true) && water(tx + nx, tz + nz) == Some(true);
+        if cove.is_none() && !headland {
+            return;
+        }
+        // The corner shared by the two beaches, on the edge of this tile.
+        let corner = [
+            x as f32 + 0.5 + (nx + tx) as f32 * 0.5,
+            z as f32 + 0.5 + (nz + tz) as f32 * 0.5,
+        ];
+        let reach = cove.unwrap_or(0.);
+        let center = [
+            corner[0] - (nx + tx) as f32 * reach,
+            corner[1] - (nz + tz) as f32 * reach,
+        ];
+        // A cove runs from this shore to the next one, a headland around the land.
+        let (from, to) = if headland {
+            ([-nx as f32, -nz as f32], [tx as f32, tz as f32])
+        } else {
+            ([nx as f32, nz as f32], [tx as f32, tz as f32])
+        };
+        let point = |step: usize, inset: f32, height: f32| {
+            let (sin, cos) =
+                (step as f32 / ARCS as f32 * std::f32::consts::FRAC_PI_2).sin_cos();
+            let radius = if headland { inset } else { reach - inset };
+            [
+                center[0] + radius * (from[0] * cos + to[0] * sin),
+                height,
+                center[1] + radius * (from[1] * cos + to[1] * sin),
+            ]
+        };
+        for (material, [a, b], [y, h], [v, w]) in [
+            (btx::CAVE_SAND, [0., 0.25], [0., -0.3125], [0., 9.75]),
+            ("sea_gake02", [0.25, 0.3125], [-0.3125, WATER_LEVEL], [5., 11.]),
+        ] {
+            let faces = self.0.entry(material.into()).or_default();
+            let origin = if material == btx::CAVE_SAND { 49. } else { 0. };
+            for step in 0..ARCS {
+                let u = [step, step + 1].map(|i| origin + i as f32 * 3.5);
+                faces.push((
+                    [
+                        point(step, b, h),
+                        point(step + 1, b, h),
+                        point(step + 1, a, y),
+                        point(step, a, y),
+                    ],
+                    [[u[0], w], [u[1], w], [u[1], v], [u[0], v]],
+                ));
+            }
+        }
+        if cove.is_some() {
+            let faces = self.0.entry(btx::CAVE_SAND.into()).or_default();
+            for step in 0..ARCS {
+                let points = [
+                    point(step, 0., 0.),
+                    point(step + 1, 0., 0.),
+                    [corner[0], 0., corner[1]],
+                    [corner[0], 0., corner[1]],
+                ];
+                // Pure sand, in the last patch of the sheet.
+                let uv = points.map(|[px, _, pz]| {
+                    [
+                        48.5 + (px - x as f32) * 15.,
+                        48.5 + (pz - z as f32) * 15.,
+                    ]
+                });
+                faces.push((points, uv));
             }
         }
     }
@@ -1969,14 +2161,26 @@ impl Mesh {
         info: &textures::Surface,
         path: impl Fn(i32, i32) -> bool,
     ) {
+        let kerb = if btx::town_sheet(id).is_some() {
+            (id, 32., 48., 5. / 16.)
+        } else {
+            TURF_KERB
+        };
+        self.kerbed(x, z, id, info, kerb, path);
+    }
+
+    fn kerbed(
+        &mut self,
+        x: i32,
+        z: i32,
+        id: &str,
+        info: &textures::Surface,
+        (edge, v0, v1, depth): (&str, f32, f32, f32),
+        path: impl Fn(i32, i32) -> bool,
+    ) {
         // HGSS curbs share a sheet with their pavement. Sample the fill
         // in world coordinates, so the two-tile pattern survives block seams.
         let town = btx::town_sheet(id).is_some();
-        let (edge, v0, v1, depth) = if town {
-            (id, 32., 48., 5. / 16.)
-        } else {
-            ("michi01a", 0., 5., 3. / 16.)
-        };
         let inset = |dx, dz| if path(x + dx, z + dz) { 0. } else { depth };
         let (l, r) = (inset(-1, 0), 1. - inset(1, 0));
         let (t, b) = (inset(0, -1), 1. - inset(0, 1));
@@ -2053,10 +2257,18 @@ impl Mesh {
                 .and_then(|r| r.get(x as usize))
                 .is_some_and(|t| matches!(t.terrain(), PathTile | PathLedge))
         };
+        let open = open_air(rows);
         let sand = |col: i32| {
+            if open {
+                return false;
+            }
             let cell = &rows[row][col as usize];
             cell.texture() == Some(btx::CAVE_SAND)
-                || ((cell == &Cell::Auto(CaveFloor) || cell.texture() == Some(CAVE_FLOOR))
+                // The rounded corner of a wall reveals the ground under it.
+                || ((cell == &Cell::Auto(CaveFloor)
+                    || cell.texture() == Some(CAVE_FLOOR)
+                    || cell.texture() == Some("km218_024")
+                    || matches!(cell, Cell::Auto(CaveWall | CaveRim)))
                     && (-1..=1).any(|dz| {
                         (-1..=1).any(|dx| {
                             rows.get((row as i32 + dz) as usize)
@@ -2068,7 +2280,7 @@ impl Mesh {
         };
         let surface = |col: i32| {
             let cell = &rows[row][col as usize];
-            if cell.texture().is_some() || sand(col) {
+            if ground_id(rows, col, row as i32, open).is_some() || sand(col) {
                 None
             } else if matches!(
                 cell.terrain(),
@@ -2102,33 +2314,80 @@ impl Mesh {
             if sand(col) {
                 self.cave_sand(rows, col as usize, row);
                 col += 1;
-            } else if cell.texture() == Some("km000_065") {
-                // Beach sand meets seasonal grass. Keep the sand flush against cliffs and water.
-                let beach = |dx: i32, dz: i32| {
-                    rows.get((row as i32 + dz) as usize)
-                        .and_then(|r| r.get((col + dx) as usize))
-                        .is_none_or(|c| !matches!(c, Cell::Auto(Grass | TallGrass | Flowers)))
-                };
-                if (-1..=1).all(|dx| (-1..=1).all(|dz| beach(dx, dz))) {
-                    self.floor("km000_065", col as f32, row as f32, 0., 1., 1.);
-                } else {
-                    self.path_border(col, row as i32, ["michi01a", "km000_065"], beach);
+            } else if let Some(id) = ground_id(rows, col, row as i32, open)
+                .filter(|&id| open && matches!(id, btx::CAVE_SAND | "michi01b"))
+            {
+                // Sand and dirt fade into the seasonal grass. They stay flush
+                // against cliffs, water, stairs and other paving. The last
+                // patch of the cave sheet holds pure sand.
+                let origin = if id == btx::CAVE_SAND { 48. } else { 0. };
+                if (-1..=1).all(|dx| {
+                    (-1..=1).all(|dz| !turf(rows, col + dx, row as i32 + dz, open))
+                }) {
+                    let (x, z, far) = (col as f32, row as f32, origin + 16.);
+                    self.0.entry(id.into()).or_default().push((
+                        [[x, 0., z + 1.], [x + 1., 0., z + 1.], [x + 1., 0., z], [x, 0., z]],
+                        [[origin, far], [far, far], [far, origin], [origin, origin]],
+                    ));
+                    col += 1;
+                    continue;
                 }
+                self.path_border(col, row as i32, ["michi01a", id], origin, |dx, dz| {
+                    !turf(rows, col + dx, row as i32 + dz, open)
+                });
                 col += 1;
             } else if cell.texture() == Some("michi03b") && cell.terrain() == Grass {
                 // Use the seasonal grass-to-lawn strip, including across block edges.
-                self.path_border(col, row as i32, ["michi03a", "michi03b"], |dx, dz| {
+                self.path_border(col, row as i32, ["michi03a", "michi03b"], 0., |dx, dz| {
                     rows.get((row as i32 + dz) as usize)
                         .and_then(|r| r.get((col + dx) as usize))
                         .is_some_and(|c| c.texture() == Some("michi03b") && c.terrain() == Grass)
                 });
                 col += 1;
-            } else if let Some(id) = cell.texture() {
+            } else if let Some(id) = ground_id(rows, col, row as i32, open) {
                 let info = &atlas[id];
+                // Outdoor quays and slabs get the same grass kerb as town paving.
+                if open && matches!(id, "km219_041" | "km010_068" | "km220_029" | "km222_029") {
+                    self.pavement(col, row as i32, id, info, |x, z| !turf(rows, x, z, open));
+                    col += 1;
+                    continue;
+                }
                 if btx::town_sheet(id).is_some() {
                     if matches!(id, "hg_cy_gate" | "hg_grass" | "hg_ve_sand" | "hg_sa_walk" | "hg_sa_tile" | "hg_sa_cover") {
+                        // These sheets have no curb of their own. Tufts of the
+                        // meadow outside, or of the town lawn, cover the joint.
+                        let joint = |col: i32| {
+                            let near = |test: &dyn Fn(i32, i32) -> bool| {
+                                (-1..=1).any(|dz| {
+                                    (-1..=1).any(|dx| test(col + dx, row as i32 + dz))
+                                })
+                            };
+                            if near(&|x, z| turf(rows, x, z, open)) {
+                                Some(TURF_KERB)
+                            } else if matches!(id, "hg_ve_sand" | "hg_sa_walk")
+                                && near(&|x, z| ground_id(rows, x, z, open) == Some("hg_grass"))
+                            {
+                                Some(LAWN_KERB)
+                            } else {
+                                None
+                            }
+                        };
+                        if let Some(kerb) = joint(col) {
+                            self.kerbed(col, row as i32, id, info, kerb, |x, z| {
+                                if kerb == TURF_KERB {
+                                    !turf(rows, x, z, open)
+                                } else {
+                                    ground_id(rows, x, z, open) != Some("hg_grass")
+                                }
+                            });
+                            col += 1;
+                            continue;
+                        }
                         let mut end = col + 1;
-                        while end < first + 32 && rows[row][end as usize].texture() == Some(id) {
+                        while end < first + 32
+                            && ground_id(rows, end, row as i32, open) == Some(id)
+                            && joint(end).is_none()
+                        {
                             end += 1;
                         }
                         self.ground_strip(id, col as f32, end as f32, row as f32, 0., first as f32);
@@ -2144,7 +2403,7 @@ impl Mesh {
                                 "hg_sa_path" => other == "hg_sa_cover",
                                 "hg_lavender" | "hg_lavbrick" => other != "hg_grass",
                                 "hg_ce_path" | "hg_ce_walk" | "hg_pave" => {
-                                    other != "hg_grass" && neighbor != &Cell::Auto(Grass)
+                                    other != "hg_grass" && !turf(rows, x, z, open)
                                 }
                                 _ => false,
                             }
@@ -2181,7 +2440,8 @@ impl Mesh {
                     match cell.terrain() {
                         Water => self.ground_strip("sea_mizu1", x, x + 1., z, y, first as f32),
                         CaveFloor => self.floor(CAVE_FLOOR, x, z, y, 1., 1.),
-                        _ => self.floor("grass01ax", x, z, y, 1., 1.),
+                        // Keep the meadow in phase, or the tile shows as a pale square.
+                        _ => self.ground_strip("grass01ax", x, x + 1., z, y, first as f32),
                     }
                     y += 1. / 32.;
                 }
@@ -2201,7 +2461,7 @@ impl Mesh {
                 self.ground_strip(texture, x, right, z, y, first as f32);
                 col = end;
             } else {
-                self.path_border(col, row as i32, ["michi01a", "michi01b"], |dx, dz| {
+                self.path_border(col, row as i32, ["michi01a", "michi01b"], 0., |dx, dz| {
                     path(col + dx, row as i32 + dz)
                 });
                 col += 1;
@@ -2216,6 +2476,7 @@ impl Mesh {
         col: i32,
         row: i32,
         [edge, fill]: [&str; 2],
+        origin: f32,
         path: impl Fn(i32, i32) -> bool,
     ) {
         let (x, z) = (col as f32, row as f32);
@@ -2238,7 +2499,7 @@ impl Mesh {
                 (true, true) if !path(dx, dz) => {
                     (edge, [[0., 0.], [0., 16.], [16., 16.], [0., 16.]])
                 }
-                (true, true) => (fill, points.map(|(a, b)| [8. + a * 16., 8. + b * 16.])),
+                (true, true) => (fill, points.map(|(a, b)| [origin + 8. + a * 16., origin + 8. + b * 16.])),
             };
             if dx != dz {
                 pos.swap(1, 3);
@@ -2248,6 +2509,12 @@ impl Mesh {
         }
     }
 }
+
+// Sheet, first and last rows, and depth in tiles of the grass over a joint.
+type Kerb = (&'static str, f32, f32, f32);
+const TURF_KERB: Kerb = ("michi01a", 0., 5., 3. / 16.);
+// The curb of the Vermilion garden soil, which shares a block with its quays.
+const LAWN_KERB: Kerb = (btx::LAWN_EDGE, 32., 40., 0.25);
 
 fn horizontal_ledge(tile: Terrain) -> bool {
     matches!(tile, Ledge | PathLedge)
@@ -2266,6 +2533,123 @@ fn ledge_corner(rows: &[Row], x: usize, z: usize) -> Option<Terrain> {
         (WestLedge, false, true) => Some(WestLedge),
         (EastLedge, true, false) => Some(EastLedge),
         _ => None,
+    }
+}
+
+// Outdoors, km_cavesand is beach sand. In a cave it blends with the cave floor.
+fn open_air(rows: &[Row]) -> bool {
+    !rows
+        .iter()
+        .flatten()
+        .any(|c| matches!(c.terrain(), CaveWall | CaveRim | CaveFloor))
+}
+
+// Loose ground that continues under the walls and rocks standing on it.
+fn spreads(id: &str, open: bool) -> bool {
+    matches!(
+        id,
+        "michi01b" | "km218_024" | "km062_076" | "km220_032" | "km118_080" | "hg_grass"
+    ) || (open && id == btx::CAVE_SAND)
+}
+
+// The painted ground of a tile. A bare wall, rock, ledge or fence takes the
+// ground around it, so its rounded corners never reveal a square of grass.
+fn ground_id<'a>(rows: &'a [Row], x: i32, z: i32, open: bool) -> Option<&'a str> {
+    let at = |dx: i32, dz: i32| -> Option<&'a str> {
+        rows.get((z + dz) as usize)
+            .and_then(|r| r.get((x + dx) as usize))
+            .and_then(Cell::texture)
+    };
+    if let Some(id) = at(0, 0) {
+        return Some(id);
+    }
+    match rows.get(z as usize)?.get(x as usize)?.terrain() {
+        Cliff | UpperCliff | CliffEntrance | CaveRock | CaveWall | CaveRim => {
+            // Edges weigh more than corners. The first of two equals wins,
+            // and painted ground wins over an equal share of bare ground.
+            let mut votes: Vec<(&str, u32)> = Vec::new();
+            let mut grass = 0;
+            let mut hidden = true;
+            for (dx, dz, weight) in [
+                (0, 1, 2), (1, 0, 2), (0, -1, 2), (-1, 0, 2),
+                (1, 1, 1), (-1, 1, 1), (1, -1, 1), (-1, -1, 1),
+            ] {
+                let cell = rows.get((z + dz) as usize).and_then(|r| r.get((x + dx) as usize));
+                hidden &= cell.is_none_or(|c| {
+                    matches!(c.terrain(), Cliff | UpperCliff | CliffEntrance | CaveWall | CaveRim)
+                });
+                let Some(id) = at(dx, dz).filter(|id| spreads(id, open)) else {
+                    if matches!(cell, Some(Cell::Auto(Grass | TallGrass | Flowers | CaveFloor))) {
+                        grass += weight;
+                    }
+                    continue;
+                };
+                match votes.iter_mut().find(|v| v.0 == id) {
+                    Some(v) => v.1 += weight,
+                    None => votes.push((id, weight)),
+                }
+            }
+            // The inside of a massif shows no ground. Keep its merged strips.
+            if hidden {
+                return None;
+            }
+            // Rock with nothing but rock and water around it takes the nearest
+            // ground, so a shore keeps one material along the foot of a cliff.
+            if votes.is_empty() && grass == 0 && open {
+                for reach in 2..=10_i32 {
+                    let mut found = None;
+                    for dz in -reach..=reach {
+                        let step = if dz.abs() == reach { 1 } else { 2 * reach };
+                        for dx in (-reach..=reach).step_by(step as usize) {
+                            if let Some(id) = at(dx, dz) {
+                                found = found.or(Some(id).filter(|id| spreads(id, open)));
+                            } else if rows
+                                .get((z + dz) as usize)
+                                .and_then(|r| r.get((x + dx) as usize))
+                                .is_some_and(|c| {
+                                    matches!(c.terrain(), Grass | TallGrass | Flowers | Tree)
+                                })
+                            {
+                                return None;
+                            }
+                        }
+                    }
+                    if found.is_some() {
+                        return found;
+                    }
+                }
+                return None;
+            }
+            let best = votes.iter().map(|v| v.1).max()?;
+            // Crystals on the edge of a snow field keep the ice floor.
+            let snow = rows[z as usize][x as usize].terrain() == CaveRock
+                && votes[0].0 == "km220_032";
+            if grass > best || (snow && best < 8) {
+                return None;
+            }
+            votes.into_iter().find(|v| v.1 == best).map(|v| v.0)
+        }
+        Ledge | WestLedge | EastLedge | Fence | StonePost => [(1, 0), (0, 1)]
+            .into_iter()
+            .find_map(|(dx, dz)| {
+                at(dx, dz).filter(|id| spreads(id, open) && at(-dx, -dz) == Some(*id))
+            }),
+        _ => None,
+    }
+}
+
+// Seasonal grass or lawn: the only grounds that need a fringe against sand.
+fn turf(rows: &[Row], x: i32, z: i32, open: bool) -> bool {
+    let Some(cell) = rows.get(z as usize).and_then(|r| r.get(x as usize)) else {
+        return false;
+    };
+    match ground_id(rows, x, z, open) {
+        Some(id) => id == "michi03b",
+        None => matches!(
+            cell.terrain(),
+            Grass | TallGrass | Flowers | Tree | ForestTree | Shrub | Hedge | Fence | Blocked
+                | Ledge | WestLedge | EastLedge | StonePost
+        ),
     }
 }
 
@@ -2309,6 +2693,7 @@ fn outdoor_geometry(
     } else {
         rows
     };
+    let open = open_air(rows);
     for (z, row) in rows.iter().enumerate().skip(start).take(32 + extra) {
         m.ground_row(rows, z, first, atlas, road);
         let mut x = first;
@@ -2329,7 +2714,7 @@ fn outdoor_geometry(
                         if tile == SeaRock {
                             m.sea_rock(col, z);
                         }
-                        m.banks(rows, col as i32, z as i32);
+                        m.banks(rows, col as i32, z as i32, open);
                     }
                 }
                 BowNorth | BowSouth => {
@@ -2648,55 +3033,169 @@ fn encode_faces(faces: &[Face], compact: bool, material: &str) -> Vec<u8> {
 }
 
 fn encode_terrain(faces: &[Face], compact: bool, material: &str, palette: Option<CavePalette>) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    let mut word = |v: u32| bytes.extend(v.to_le_bytes());
     // GX COLOR bakes the shade into these surfaces. Other materials keep
     // the native lighting, including the walkable gravel and sand.
     let color = match palette {
         _ if material == PIT_WALL => Some(14 * 0x421),
-        _ if matches!(material, btx::ICE | btx::FROST) => Some(0x7f9b),
+        _ if matches!(material, btx::ICE | btx::FROST | btx::ICE_SAND) => Some(0x7f9b),
         Some(p @ CavePalette::DarkSlate) if material == p.materials()[1] => Some(19 * 0x421),
         Some(p @ CavePalette::DarkSlate) if material == p.materials()[2] => Some(24 * 0x421),
         _ => None,
     };
+    if compact {
+        return pack_terrain(faces, color);
+    }
+    let mut bytes = Vec::new();
+    let mut word = |v: u32| bytes.extend(v.to_le_bytes());
     word(if color.is_some() { 0x00002040 } else { 0x00002140 });
     word(1); // BEGIN quads
     word(color.unwrap_or(511 << 10));
-    let pair = |a: f32, b: f32| {
-        (a.round() as i16 as u16 as u32) | ((b.round() as i16 as u16 as u32) << 16)
-    };
     for (points, uv) in faces {
         for i in [0, 2] {
-            // VTX_10 is lossless on the 1/16-tile grid. Keep VTX_16
-            // for slopes, rounded shores and points outside the signed range.
-            let packed = [i, i + 1].map(|k| {
-                let [x, y, z] = points[k];
-                let coords = [x - 16., y, z - 16.].map(|v| v * 16.);
-                if !compact
-                    || !coords
-                        .iter()
-                        .all(|v| v.fract() == 0. && (-512.0..512.0).contains(v))
-                {
-                    return None;
-                }
-                let [a, b, c] = coords.map(|v| v as i32 as u32 & 1023);
-                Some(a | b << 10 | c << 20)
-            });
-            let op = |v: Option<u32>| if v.is_some() { 0x24 } else { 0x23 };
-            word(0x00220022 | op(packed[0]) << 8 | op(packed[1]) << 24);
-            for (k, vertex) in (i..i + 2).zip(packed) {
-                word(pair(uv[k][0] * 16., uv[k][1] * 16.));
-                if let Some(v) = vertex {
-                    word(v);
-                } else {
-                    let [x, y, z] = points[k];
-                    word(pair((x - 16.) * 1024., y * 1024.));
-                    word(pair((z - 16.) * 1024., 0.));
-                }
+            word(0x23222322);
+            for k in [i, i + 1] {
+                let [x, y, z] = vtx16(points[k]);
+                word(half_words(uv[k][0] * 16., uv[k][1] * 16.));
+                word(x | y << 16);
+                word(z);
             }
         }
     }
     word(0x41);
+    bytes
+}
+
+fn half_words(a: f32, b: f32) -> u32 {
+    (a.round() as i16 as u16 as u32) | ((b.round() as i16 as u16 as u32) << 16)
+}
+
+fn vtx16([x, y, z]: Point) -> [u32; 3] {
+    [x - 16., y, z - 16.].map(|v| (v * 1024.).round() as i16 as u16 as u32)
+}
+
+// Shortest lossless list for the same quads. Neighbours sharing an edge and
+// its UVs are chained into quad strips. VTX_10 covers the 1/16-tile grid. Off
+// the grid, a vertex sharing an axis with the previous one keeps it with
+// VTX_XY, VTX_XZ or VTX_YZ, and a close one uses VTX_DIFF. An unchanged TEXCOORD stays in effect.
+fn pack_terrain(faces: &[Face], color: Option<u32>) -> Vec<u8> {
+    type Corner = ([u32; 3], u32);
+    let quads: Vec<[Corner; 4]> = faces
+        .iter()
+        .map(|(points, uv)| {
+            std::array::from_fn(|k| {
+                (vtx16(points[k]), half_words(uv[k][0] * 16., uv[k][1] * 16.))
+            })
+        })
+        .collect();
+    let mut edges: BTreeMap<[Corner; 2], Vec<(usize, usize)>> = BTreeMap::new();
+    for (i, quad) in quads.iter().enumerate() {
+        for k in 0..4 {
+            edges.entry([quad[k], quad[(k + 1) % 4]]).or_default().push((i, k));
+        }
+    }
+    // Leave a quad by the side opposite its entry. The winding is preserved.
+    let follow = |used: &[bool], first: usize, side: usize| {
+        let mut chain = vec![(first, side)];
+        loop {
+            let (i, k) = chain[chain.len() - 1];
+            let (a, b) = (quads[i][(k + 2) % 4], quads[i][(k + 3) % 4]);
+            let next = edges.get(&[b, a]).into_iter().flatten().find(|(j, _)| {
+                !used[*j] && !chain.iter().any(|(seen, _)| seen == j)
+            });
+            match next {
+                Some(&next) => chain.push(next),
+                None => return chain,
+            }
+        }
+    };
+    let mut used = vec![false; quads.len()];
+    let (mut strips, mut single) = (Vec::new(), Vec::new());
+    for i in 0..quads.len() {
+        if used[i] {
+            continue;
+        }
+        // Walk back to the start of the row, then forward from there.
+        let chain = [0, 1]
+            .map(|side| {
+                let &(start, entry) = follow(&used, i, side + 2).last().unwrap();
+                follow(&used, start, (entry + 2) % 4)
+            })
+            .into_iter()
+            .max_by_key(Vec::len)
+            .unwrap();
+        if chain.len() == 1 {
+            continue;
+        }
+        for (j, _) in &chain {
+            used[*j] = true;
+        }
+        strips.push(chain);
+    }
+    single.extend((0..quads.len()).filter(|i| !used[*i]));
+
+    let mut commands: Vec<(u8, Vec<u32>)> =
+        vec![color.map_or((0x21, vec![511 << 10]), |c| (0x20, vec![c]))];
+    let (mut last, mut last_uv) = (None::<[u32; 3]>, None);
+    // VTX_DIFF reaches half a tile from the previous vertex.
+    let step = |from: [u32; 3], to: [u32; 3]| {
+        let delta: [i16; 3] =
+            std::array::from_fn(|i| (to[i] as u16).wrapping_sub(from[i] as u16) as i16);
+        delta
+            .iter()
+            .all(|d| (-512..512).contains(d))
+            .then(|| delta.map(|d| d as u16 as u32 & 1023))
+    };
+    let mut emit = |commands: &mut Vec<(u8, Vec<u32>)>, (v, uv): Corner| {
+        if last_uv.replace(uv) != Some(uv) {
+            commands.push((0x22, vec![uv]));
+        }
+        let [x, y, z] = v;
+        let same = |axis: usize| last.is_some_and(|l| l[axis] == v[axis]);
+        commands.push(if v.iter().all(|c| c % 64 == 0) {
+            let [a, b, c] = v.map(|c| c >> 6);
+            (0x24, vec![a | b << 10 | c << 20])
+        } else if same(1) {
+            (0x26, vec![x | z << 16])
+        } else if same(2) {
+            (0x25, vec![x | y << 16])
+        } else if same(0) {
+            (0x27, vec![y | z << 16])
+        } else if let Some([a, b, c]) = last.and_then(|l| step(l, v)) {
+            (0x28, vec![a | b << 10 | c << 20])
+        } else {
+            (0x23, vec![x | y << 16, z])
+        });
+        last = Some(v);
+    };
+    for chain in strips {
+        commands.push((0x40, vec![3])); // BEGIN quad strip
+        let (first, side) = chain[0];
+        emit(&mut commands, quads[first][side]);
+        emit(&mut commands, quads[first][(side + 1) % 4]);
+        for (i, k) in chain {
+            emit(&mut commands, quads[i][(k + 3) % 4]);
+            emit(&mut commands, quads[i][(k + 2) % 4]);
+        }
+    }
+    // Plain quads come last: the sliding doors extend them.
+    commands.push((0x40, vec![1]));
+    for i in single {
+        for corner in quads[i] {
+            emit(&mut commands, corner);
+        }
+    }
+    let mut bytes = Vec::new();
+    for group in commands.chunks(4) {
+        let mut ops = [0; 4];
+        for (op, (command, _)) in ops.iter_mut().zip(group) {
+            *op = *command;
+        }
+        bytes.extend(ops);
+        for word in group.iter().flat_map(|(_, params)| params) {
+            bytes.extend(word.to_le_bytes());
+        }
+    }
+    bytes.extend(0x41u32.to_le_bytes());
     bytes
 }
 
@@ -2758,28 +3257,28 @@ pub fn block(
         // the shell, so extend the opaque path with a black quad underneath.
         let source: &[u8] = if let Some(land) = plan.league_land() {
             match land {
-                291 => include_bytes!("../../../../../scenario/models/hgss/league/291.nsbmd"),
-                292 => include_bytes!("../../../../../scenario/models/hgss/league/292.nsbmd"),
-                293 => include_bytes!("../../../../../scenario/models/hgss/league/293.nsbmd"),
-                294 => include_bytes!("../../../../../scenario/models/hgss/league/294.nsbmd"),
+                291 => rom_asset!("scenario/models/hgss/league/291.nsbmd"),
+                292 => rom_asset!("scenario/models/hgss/league/292.nsbmd"),
+                293 => rom_asset!("scenario/models/hgss/league/293.nsbmd"),
+                294 => rom_asset!("scenario/models/hgss/league/294.nsbmd"),
                 _ => return Err("Unknown League land".into()),
             }
         } else if plan.celadon_gym() {
             if index == 0 {
-                include_bytes!("../../../../../scenario/models/hgss/celadon/316.nsbmd")
+                rom_asset!("scenario/models/hgss/celadon/316.nsbmd")
             } else {
-                include_bytes!("../../../../../scenario/models/hgss/celadon/374.nsbmd")
+                rom_asset!("scenario/models/hgss/celadon/374.nsbmd")
             }
         } else if plan.name_rater() {
-            include_bytes!("../../../../../scenario/models/hgss/name-rater/280.nsbmd")
+            rom_asset!("scenario/models/hgss/name-rater/280.nsbmd")
         } else if plan.hgss_elevator() {
-            include_bytes!("../../../../../scenario/models/hgss/elevator/372.nsbmd")
+            rom_asset!("scenario/models/hgss/elevator/372.nsbmd")
         } else if plan.silph_lobby() {
-            include_bytes!("../../../../../scenario/models/hgss/silph/303.nsbmd")
+            rom_asset!("scenario/models/hgss/silph/303.nsbmd")
         } else if plan.saffron_gym() {
-            include_bytes!("../../../../../scenario/models/hgss/saffron/314.nsbmd")
+            rom_asset!("scenario/models/hgss/saffron/314.nsbmd")
         } else {
-            include_bytes!("../../../../../scenario/models/hgss/pewter/318.nsbmd")
+            rom_asset!("scenario/models/hgss/pewter/318.nsbmd")
         };
         let room = plan.room.as_ref().unwrap();
         let model = nsbmd::parse(source).ok_or("Invalid HGSS interior model")?;
@@ -2944,7 +3443,7 @@ pub fn block(
     if plan.cycling_road {
         macro_rules! land {
             ($($file:literal),*) => {
-                [$(include_bytes!(concat!("../../../../../scenario/models/hgss/cycling/", $file, ".nsbmd")).as_slice()),*]
+                [$(rom_asset!(concat!("scenario/models/hgss/cycling/", $file, ".nsbmd")).as_slice()),*]
             };
         }
         let models = land!("176w", "176e", "177w", "177e", "178w", "178e", "179w", "179e");
@@ -3343,7 +3842,24 @@ pub fn block(
             }
             m.0.retain(|_, faces| !faces.is_empty());
         }
-        m.room_backdrop(r.bounds, first);
+        if r.stairwell {
+            m = Mesh::default();
+            m.spiral(None);
+        }
+        if !plan.spiral_stairs() {
+            m.room_backdrop(r.bounds, first);
+        } else {
+            m.floor(BACKDROP, -15., -15., -20., 62., 62.);
+            // At the lower pitch, the wide view reaches past the floor
+            // backdrop during the turn. Close its horizon on all sides.
+            let corners = [[-14., 46.], [-14., -14.], [46., -14.], [46., 46.], [-14., 46.]];
+            for edge in corners.windows(2) {
+                let [[x, z], [u, v]] = [edge[0], edge[1]];
+                m.quad(BACKDROP, [
+                    [x, -20., z], [u, -20., v], [u, 22., v], [x, 22., z],
+                ], 16., 16.);
+            }
+        }
         if r.sea_backdrop {
             // The camera cuts south of the cabin. Leave the playable area
             // and its black surround intact, even on wide displays.
@@ -3428,6 +3944,10 @@ pub fn block(
         .map(|center| mesh.mall(center, first, start))
         .unwrap_or_default();
     let mut sliding = Vec::new();
+    let mut flights = Vec::new();
+    if plan.spiral_stairs() {
+        mesh.0.entry(btx::GRAVES.into()).or_default();
+    }
     // Leave small maps byte-identical. Reserve room for the model header
     // and material tables when the uncompressed quads approach 96 KiB.
     let compact = mesh.0.values().map(Vec::len).sum::<usize>() * 56 > 88 * 1024;
@@ -3480,6 +4000,43 @@ pub fn block(
             .get(&id)
             .ok_or_else(|| format!("Missing material {id}"))?;
         lists[draw.shape] = encode_terrain(&faces, compact, &id, plan.cave_palette);
+        if id == btx::GRAVES && plan.spiral_stairs() {
+            if let Some(p) = plan.props.iter().find(|p| p.side_stair() && p.model == 32771) {
+                let list = &mut lists[draw.shape];
+                list.truncate(list.len() - 4);
+                let mut flight = Mesh::default();
+                let steps = flight.spiral(Some(p));
+                let faces = &flight.0[btx::GRAVES];
+                let [x, z, _, _] = p.bounds;
+                flights.push((draw.shape, list.len(), [
+                    steps as i32, 5,
+                    (x * 65536 + 32768) as i32,
+                    (z * 65536 + 32768) as i32, 1,
+                ]));
+                // VTX_16 ignores the high halfword of Z. Preserve the true
+                // height there for the overhead cutaway.
+                let encoded = encode_faces(faces, false, &id);
+                let mut pairs = encoded[12..encoded.len()-4].chunks_exact(28);
+                for i in 0..steps {
+                    // END, POLYGON_ATTR, BEGIN. Eidos adjusts just the alpha.
+                    list.extend(0x00402941u32.to_le_bytes());
+                    list.extend(0x001f8081u32.to_le_bytes());
+                    list.extend(1u32.to_le_bytes());
+                    let count = if i % 2 == 0 { 8 } else { 6 };
+                    for _ in 0..count*2 {
+                        let pair = pairs.next().ok_or("Missing tread faces")?;
+                        let mut words = <[u8; 28]>::try_from(pair).unwrap();
+                        for y in [10, 22] {
+                            words.copy_within(y..y+2, y+4);
+                        }
+                        list.extend(words);
+                    }
+                }
+                if pairs.next().is_some() { return Err("Extra tread faces".into()); }
+                list.extend(0x00002941u32.to_le_bytes());
+                list.extend(0x001f8081u32.to_le_bytes());
+            }
+        }
         if id == btx::MALL && !doors.is_empty() {
             // Insert ordinary VTX_16 quads before END. Unmodified renderers
             // see the closed doors. Eidos moves just their sliding axis.
@@ -3524,6 +4081,19 @@ pub fn block(
     }
     // replace_map_lists writes the lists contiguously at the end of BMD.
     // The optional directory sits outside the BMD, before the grid.
+    if plan.spiral_stairs() {
+        nsbmd::set_map_box_height(&mut body, -20, 22).ok_or("Invalid stairwell bounds")?;
+    }
+    if !flights.is_empty() {
+        let end = 20 + body.len();
+        for (shape, at, record) in &flights {
+            let offset = end - lists[*shape..].iter().map(Vec::len).sum::<usize>() + at;
+            body.extend(u32::try_from(offset)?.to_le_bytes());
+            body.extend(record.map(i32::to_le_bytes).concat());
+        }
+        body.extend(u32::try_from(flights.len())?.to_le_bytes());
+        body.extend(b"HEL2");
+    }
     if !sliding.is_empty() {
         let end = 20 + body.len();
         for (shape, at, record) in &sliding {
@@ -3534,7 +4104,15 @@ pub fn block(
         body.extend(u32::try_from(sliding.len())?.to_le_bytes());
         body.extend(b"SLID");
     }
-    wrap_block(&body, plan, rows, blocked, [first, start], index)
+    let block = wrap_block(&body, plan, rows, blocked, [first, start], index)?;
+    if block.len() > BLOCK_BYTES {
+        return Err(format!(
+            "The block at X={first}, Z={start} needs {} bytes. The field loader reserves {BLOCK_BYTES}: simplify its terrain",
+            block.len()
+        )
+        .into());
+    }
+    Ok(block)
 }
 
 fn wrap_block(
@@ -3800,22 +4378,57 @@ fn upper_cliff_meets_the_lower_terrace_at_a_chunk_boundary() {
 }
 
 #[test]
+fn cave_rock_keeps_the_bare_floor_it_stands_on() {
+    let mut rows = vec![vec![Cell::Auto(CaveFloor); 5]; 5];
+    rows[2][2] = Cell::Auto(CaveRock);
+    rows[1][3] = Cell::Texture("km118_080".into());
+    assert_eq!(ground_id(&rows, 2, 2, false), None);
+    rows[2][1..4].fill(Cell::Texture("km118_080".into()));
+    rows[1][2] = Cell::Texture("km118_080".into());
+    rows[2][2] = Cell::Auto(CaveRock);
+    assert_eq!(ground_id(&rows, 2, 2, false), Some("km118_080"));
+}
+
+#[test]
 fn compact_vertices_preserve_positions_and_uvs() {
     let mut m = Mesh::default();
     m.floor("grass", 0., 0., 0., 32., 32.);
     m.floor("grass", 0., 0., 0.125, 1.125, 1. / 32.);
+    // Two tiles sharing an edge and its UVs, off the 1/16 grid and sloped.
+    let row = |x: f32, u: f32| {
+        (
+            [[x, 0., 1.], [x + 0.9, 0., 1.], [x + 0.9, 1.03, 0.2], [x, 1.03, 0.2]],
+            [[u, 16.], [u + 16., 16.], [u + 16., 0.], [u, 0.]],
+        )
+    };
+    m.0.get_mut("grass").unwrap().extend([row(0., 0.), row(0.9, 16.), row(9.3, 0.)]);
     let faces = &m.0["grass"];
     let full = display_list(faces);
     let compact = encode_faces(faces, true, "");
-    assert_eq!(full.len() - compact.len(), 6 * 4);
+    assert!(compact.len() < full.len() * 3 / 4);
     let decode = |bytes: &[u8]| {
-        nsbmd::decode_list(bytes)
+        let mut corners: Vec<_> = nsbmd::decode_list(bytes)
             .into_iter()
             .flatten()
-            .map(|v| (v.pos, v.uv))
-            .collect::<Vec<_>>()
+            .map(|v| (v.pos.map(f32::to_bits), v.uv.map(f32::to_bits)))
+            .collect();
+        corners.sort();
+        corners.dedup();
+        corners
     };
     assert_eq!(decode(&full), decode(&compact));
+    // Strips keep every triangle on the same side.
+    let area = |bytes: &[u8]| {
+        nsbmd::decode_list(bytes)
+            .into_iter()
+            .map(|[a, b, c]| {
+                let edge = |v: &nsbmd::Vertex, i: usize| v.pos[i] - a.pos[i];
+                edge(&b, 2) * edge(&c, 0) - edge(&b, 0) * edge(&c, 2)
+            })
+            .fold((0., 0.), |(up, down): (f32, f32), v| (up + v.max(0.), down + v.min(0.)))
+    };
+    let (full, compact) = (area(&full), area(&compact));
+    assert!((full.0 - compact.0).abs() < 1e-3 && (full.1 - compact.1).abs() < 1e-3);
 }
 
 #[test]
@@ -3853,7 +4466,7 @@ fn all_path_neighbourhoods() {
                 .any(|(i, &p)| p == (x, z) && mask & (1 << i) != 0)
         };
         let mut mesh = Mesh::default();
-        mesh.path_border(16, 16, ["michi01a", "michi01b"], path);
+        mesh.path_border(16, 16, ["michi01a", "michi01b"], 0., path);
         let mut area = 0.;
         let mut midpoints = [0; 4];
         for (mat, faces) in mesh.0 {
@@ -3942,7 +4555,7 @@ fn vermilion_crossroads_join_across_blocks_without_a_curb() {
 
 #[test]
 fn saffron_barriers_keep_openings_above_the_paving() {
-    let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+    let mut rows = vec![vec![Cell::Auto(PathTile); 32]; 32];
     rows[10][5..9].fill(Cell::Painted {
         terrain: Fence,
         texture: "hg_sa_walk".into(),
@@ -4288,7 +4901,7 @@ fn ice_cave_keeps_the_water_and_walk_plane() -> Result<()> {
     assert!(!stone.0.contains_key(btx::ICE));
     for id in [btx::ICE, btx::FROST] {
         assert!(!textures::Surface::new(btx::preview(id)?).transparent);
-        assert_eq!(encode_faces(&ice.0[id], true, id)[1], 0x20);
+        assert_eq!(encode_faces(&ice.0[id], true, id)[0], 0x20);
     }
     assert!(ice.0[btx::ICE].iter().any(|(face, _)| {
         face.iter()
@@ -4333,15 +4946,17 @@ fn seafoam_floor_repeats_on_both_axes() -> Result<()> {
 #[test]
 fn beach_edges_follow_grass_across_blocks_but_stop_at_cliffs() {
     let mut rows = vec![vec![Cell::Auto(Cliff); 64]; 32];
-    rows[8][31] = Cell::Texture("km000_065".into());
+    rows[8][31] = Cell::Texture(btx::CAVE_SAND.into());
     let mut mesh = Mesh::default();
     mesh.ground_row(&rows, 8, 0, &Atlas::new(), None);
-    assert_eq!(mesh.0["km000_065"].len(), 1);
+    // The sand runs under the neighbouring cliff, without a grass fringe.
+    assert_eq!(mesh.0[btx::CAVE_SAND].len(), 2);
+    assert!(!mesh.0.contains_key("michi01a"));
     rows[8][32] = Cell::Auto(TallGrass);
     let mut mesh = Mesh::default();
     mesh.ground_row(&rows, 8, 0, &Atlas::new(), None);
     assert_eq!(mesh.0["michi01a"].len(), 2);
-    assert_eq!(mesh.0["km000_065"].len(), 2);
+    assert_eq!(mesh.0[btx::CAVE_SAND].len(), 3);
 }
 
 #[test]
@@ -4549,6 +5164,36 @@ fn fence_corners_and_junctions_match_on_both_sides_of_a_block_seam() {
             assert_eq!(spans, expected);
         }
     }
+}
+
+#[test]
+fn spiral_preserves_landings_and_collisions() {
+    let source = include_str!("../../../../../maps/plans/lavender-tower-2.json");
+    let mut plan: Plan = serde_json::from_str(source).unwrap();
+    plan.expand_room().unwrap();
+    let blocked = plan.validate().unwrap();
+    let events = events::encode(&plan, [0, 0]).unwrap();
+    assert_eq!(plan.placed_props().count(), 1);
+    let stair = plan.props.iter().find(|p| p.model == 32771).unwrap();
+    let mut flight = Mesh::default();
+    let steps = flight.spiral(Some(stair));
+    let faces = &flight.0[btx::GRAVES];
+    // Eidos cuts away a whole tread, including its handrail and posts.
+    assert_eq!(steps, 72);
+    assert_eq!(faces.len(), steps * 7);
+    for i in 0..64 {
+        let tread = &faces[i / 2 * 14 + (i % 2) * 8].0;
+        assert!(tread.iter().all(|v| v[1] == (i+1) as f32 * 10. / 64.));
+    }
+    let area = plan.spiral_area(0, 0).unwrap();
+    assert_eq!(&area[8..12], b"SPRL");
+    for (word, tile) in area[12..].chunks_exact(4).zip([6, 13, 22, 13]) {
+        assert_eq!(word, ((tile * 16 + 8) * 4096i32).to_le_bytes());
+    }
+    plan.room.as_mut().unwrap().spiral_stairs = false;
+    assert_eq!(plan.placed_props().count(), 2);
+    assert_eq!(plan.validate().unwrap(), blocked);
+    assert_eq!(events::encode(&plan, [0, 0]).unwrap(), events);
 }
 
 #[test]
@@ -4802,4 +5447,93 @@ fn long_decks_repeat_boards_on_both_sides_of_a_block_boundary() {
         }
         assert_eq!(width, 14.); // Two rows of half-depth boards over seven tiles.
     }
+}
+
+#[test]
+fn sand_runs_under_rocks_and_fades_into_grass_only() {
+    let sand = || Cell::Texture(btx::CAVE_SAND.into());
+    let mut rows = vec![vec![sand(); 32]; 32];
+    for row in &mut rows {
+        row[20..].fill(Cell::Auto(Grass));
+    }
+    rows[10][10] = Cell::Auto(CaveRock);
+    rows[10][14] = Cell::Auto(Cliff);
+    rows[10][25] = Cell::Auto(Cliff);
+    assert_eq!(ground_id(&rows, 10, 10, true), Some(btx::CAVE_SAND));
+    assert_eq!(ground_id(&rows, 14, 10, true), Some(btx::CAVE_SAND));
+    assert_eq!(ground_id(&rows, 25, 10, true), None);
+    let mut mesh = Mesh::default();
+    mesh.ground_row(&rows, 10, 0, &Atlas::new(), None);
+    // Only the two quarters facing the grass use the seasonal fringe.
+    assert_eq!(mesh.0["michi01a"].len(), 2);
+    assert!(!mesh.0.contains_key(CAVE_FLOOR));
+}
+
+#[test]
+fn beaches_slope_into_the_water_without_a_stone_rim() {
+    for (land, sandy) in [
+        (Cell::Texture(btx::CAVE_SAND.into()), true),
+        (Cell::Auto(Grass), false),
+    ] {
+        let mut rows = vec![vec![Cell::Auto(Water); 32]; 32];
+        rows[8].fill(land);
+        let mut mesh = Mesh::default();
+        mesh.banks(&rows, 4, 9, true);
+        assert_eq!(mesh.0.contains_key(btx::CAVE_SAND), sandy);
+        assert_eq!(mesh.0.contains_key("sea_gake01"), !sandy);
+        assert_eq!(mesh.0["sea_gake02"].len(), 1);
+    }
+}
+
+#[test]
+fn beaches_round_headlands_and_coves_within_the_water() {
+    let sand = Cell::Texture(btx::CAVE_SAND.into());
+    // Land fills all but the north-west quarter, then only the south-east one.
+    for (cove, cells) in [(true, [[9, 9]].as_slice()), (false, [[9, 10], [10, 9]].as_slice())] {
+        let mut rows = vec![vec![Cell::Auto(Water); 32]; 32];
+        for (z, row) in rows.iter_mut().enumerate() {
+            for (x, cell) in row.iter_mut().enumerate() {
+                if (cove && (x > 9 || z > 9)) || (x > 9 && z > 9) {
+                    *cell = sand.clone();
+                }
+            }
+        }
+        let mut mesh = Mesh::default();
+        for &[x, z] in cells {
+            mesh.banks(&rows, x, z, true);
+        }
+        // Every arc meets the straight foam at the same distance from the land.
+        let foam = &mesh.0["sea_gake02"];
+        assert_eq!(foam.len(), 6);
+        assert!(!mesh.0.contains_key("sea_gake01"));
+        let ends: Vec<_> = foam
+            .iter()
+            .flat_map(|(p, _)| [(p[0], p[1])])
+            .flat_map(|(a, b)| [a, b])
+            .collect();
+        for p in &ends {
+            assert_eq!(p[1], WATER_LEVEL);
+            // Joined on one side, except at the two outer ends.
+            let shared = ends.iter().filter(|q| (0..3).all(|i| (p[i] - q[i]).abs() < 1e-4)).count();
+            assert!(shared == 2 || p[0].fract() == 0. || p[2].fract() == 0., "{p:?}");
+        }
+        // The visible water edge never crosses the centre of a water tile.
+        let limit = if cove { 9.5 } else { 9.68 };
+        assert!(ends.iter().all(|p| p[0] > limit || p[2] > limit));
+    }
+}
+
+#[test]
+fn town_lawn_meets_the_meadow_under_a_fringe() {
+    let mut rows = vec![vec![Cell::Texture("hg_grass".into()); 32]; 32];
+    for row in &mut rows {
+        row[20..].fill(Cell::Auto(Grass));
+    }
+    let mut atlas = Atlas::new();
+    atlas.insert("hg_grass".into(), textures::Surface::new(btx::preview("hg_grass").unwrap()));
+    let mut mesh = Mesh::default();
+    mesh.ground_row(&rows, 10, 0, &atlas, None);
+    assert_eq!(mesh.0["michi01a"].len(), 1);
+    // One long strip, then the trimmed tile along the joint.
+    assert_eq!(mesh.0["hg_grass"].len(), 2);
 }

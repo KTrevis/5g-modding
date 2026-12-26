@@ -22,11 +22,11 @@
 | [Misty](../../maps/plans/misty.png) | 263 × 193 | 194 / 766 | 12 | 26 to 28 px | 15 |
 | [Oak](../../maps/plans/prof-oak.png) | 256 × 256 | 203 / 769 | 12 | 25 px | 15 |
 | [Blue](../../maps/plans/rival-blue.png) | 191 × 254 | 202 / 768 | 12 | 27 to 29 px | 13 |
-| [Decoration bike](../../maps/plans/bike.png) | 256 × 256 | 196 / 767 | 1 | 17 px | 7 |
+| [Decoration bike](../../maps/plans/bike.png) | 256 × 256 | 196 / 767 | 1 | 19 px | 11 |
 
 - The 180 poses have visible contents. No extracted pixel has partial transparency. Heights measure the interval between the first and last opaque lines after cutting. They do not set a mandatory size for future NPCs.
-- The bike repeats a static image. It is the setting of the Cerulean City, independent of the player's movements.
-- The textures of Brock, Misty, bike, Blue and Oak remain identical to the byte near after moving to members 765-769. Brock's rendering was checked in Eidos next to the player.
+- The bike repeats the red c_bike01 texture from Japanese HeartGold room model 83. See the [rebuild instructions](../heartgold/README.md). It is the setting of the Cerulean City, independent of the player's movements.
+- The textures of Brock, Misty, Blue and Oak remain identical to the byte near after moving to members 765-769. Brock's rendering was checked in Eidos next to the player.
 - The [Lt. Surge board.](../../maps/plans/lt-surge.png) was provided by the user, without any specified author or license. The compiler reads the 32 × 32 cells from the upper left corner, starting at zero. Order `0 2 10 / 5 8 11 / 6 3 9 / 1 4 7` gives the back, front, left and right positions. The four directions were checked in Eidos.
 - The [Misty board](../../maps/plans/misty.png) was provided by the user. It credits ChrisX698 for extraction (2010), without specifying a redistribution license. The front rendering was checked in Eidos next to the player and the NPCs of the Gym. The views on the right are used for [combat and VS headband](compat-battle.md).
 - The [Brock board](../../maps/plans/brock-hgss.png) comes from Pokémon Gold HeartGold and Silver SoulSilver. The file provided `pokemon_hg_ss_sprite_brock_by_chrisx698_d2qdu1z.png` retains the ChrisX698 (2010) extraction credit. The board does not specify any redistribution license.

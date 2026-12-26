@@ -9,6 +9,13 @@
 3. Entrer dans la Salle de Jeu de l’Île 2. Le père de Lostelle demande de la retrouver. Sur l’Île 3, battre les quatre motards, puis chercher Lostelle au Bois Baies. Affronter Hypnomade.
 4. De retour sur l’Île 2, reparler au père pour livrer la Météorite et recevoir la Pierre Lune. Rejoindre Léo au Centre Réseau de l’Île 1 pour rentrer à Cramois’Île. Pour revenir, prendre le ferry à Carmin sur Mer après le départ de l’Océane.
 
+Léo fait le trajet à pied avec le joueur. À l’aller, il part de l’arène ou du Centre, traverse le quai jusqu’à la passerelle, embarque et débarque sur l’Île 1. Chaque quai fait partie de la carte de sa ville, on y marche sans chargement. Il ouvre la porte du Centre, entre le premier et rejoint Ciléo. Au retour, le parcours est inversé et il quitte le joueur à Cramois’Île. La [traversée](transports.md#traversée) est la seule transition entre Cramois’Île et l’Île 1.
+
+- `seviiSailing` vaut 1 à l’aller et 2 au retour, du départ de Léo jusqu’au débarquement. `seviiArrival` et `seviiFarewell` couvrent la suite de chaque trajet. Après un chargement, la scène reprend sur la carte sauvegardée. Une partie enregistrée sur un ancien quai séparé reprend sur le quai de la ville.
+- Un PNJ ajouté n’apparaît qu’après le fondu natif. L’écran reste noir jusqu’à la présence de Léo, puis s’éclaircit.
+- Les téléportations de [`sevii_network.lua`](../mods/kanto/sevii_network.lua) servent uniquement de secours si le chemin est bloqué.
+- [Aller](../build-atlas/frlg-fidelity/celio/aller-leo.mp4) · [Retour](../build-atlas/frlg-fidelity/celio/retour-leo.mp4) · [Embarquement à Carmin](../build-atlas/frlg-fidelity/celio/carmin/embarquement_carmin.mp4). Vitesse normale, profils de test.
+
 ## Relier Kanto à Hoenn
 
 1. Terminer le voyage, entrer au Panthéon et présenter 60 espèces de Kanto capturées au Professeur Chen. Revenir avec le Pokédex National chez Ciléo.
@@ -33,7 +40,7 @@ La poche Objets rares contient sept [objets de quête](../mods/kanto/sevii_items
 
 Les sept [icônes du Sac](../mods/kanto/eidos/tables/item_icons.txt) proviennent de l’archive `a/0/2/5` de Noir. Le Rubis et le Saphir partagent le dessin 464 avec les palettes 463 et 465. Le [test des icônes](../mods/kanto/tests/item_icons.lua) contrôle les correspondances des objets et des CT. La [capture du Sac](../build-atlas/refonte/bag-icons/bag-icons.mp4) utilise un profil de test réunissant les 19 objets hors CT, y compris ceux normalement échangés en cours de partie.
 
-Après la connexion avec Hoenn, parler deux fois au [livreur](../mods/kanto/sevii_delivery.lua) à l’étage de l’un des sept Centres. Cette distribution locale donne le Ticketmystik (672) et le Ticketaurora (673). Présenter les billets au marin de Carmin sur Mer pour rejoindre le Roc Nombri et l’Île Aurore. Chaque billet est unique, même si on change de Centre.
+Après la connexion avec Hoenn, parler deux fois au [livreur](../mods/kanto/sevii_delivery.lua) à l’étage de l’un des sept Centres. Cette distribution locale donne le Ticketmystik (672) et le Ticketaurora (673). Présenter les billets au marin de la jetée est de Carmin sur Mer pour rejoindre le Roc Nombri et l’Île Aurore. Chaque billet est unique, même si on change de Centre.
 
 Au premier chargement, les anciennes sauvegardes récupèrent les objets correspondant à l’étape atteinte. Si le sac est plein, libérer une place puis recharger. Les remises déjà effectuées ne sont pas annulées.
 

@@ -161,12 +161,33 @@ depot:onStep(function(e)
     end)
 end)
 
-local function lock(zone,x,z,key,attempt)
+-- The warehouse leaf is its own prop (maps/plans/sevii-island-5.json).
+-- It slides east, behind the wall of the cut facade.
+local leafX, openX, leafZ = 88.5, 88.5+136/256, 65.5
+local function slideLeaf()
+    local x = leafX
+    for i=1,30 do
+        local nextX = leafX + (openX-leafX)*i/30
+        nextX = math.floor(nextX*256+0.5)/256
+        if G.MoveProp(x,leafZ,nextX,leafZ) then x = nextX end
+        coroutine.yield()
+    end
+end
+-- Field blocks reload as the player walks, which puts the leaf back.
+local function keepOpen()
+    if s.depotDoor then G.MoveProp(leafX,leafZ,openX,leafZ) end
+end
+actors.onEnter(814,keepOpen)
+Q.map(814):onStep(keepOpen)
+Q.map(814):onIdle(keepOpen)
+
+local function lock(zone,x,z,key,attempt,sound)
     local function closed() return not s[key] end
     actors.onEnter(zone, function() return World.block(x,z,closed()) end)
     Q.map(zone):onInteract(x,z,function()
         if attempt() and World.block(x,z,false) then
             s[key] = true
+            if sound then sound() end
             Q.say("The door slid open.")
         end
     end,closed)
@@ -178,6 +199,11 @@ lock(814,88,66,"depotDoor",function()
     Q.say("Yes, nah, CHANSEY. Second password accepted.")
     wait(60)
     return true
+end,function()
+    G.PlaySound(1365) -- SEQ_SE_OPEN2
+    slideLeaf()
+    G.PlaySound(1367) -- SEQ_SE_BEEP, the latch clicks.
+    wait(30)
 end)
 actors.place {zone=815,id="dottedGuard",sprite=73,x=65,z=195,dir=0,
     when=function() return stage() < 4 end,
@@ -197,32 +223,66 @@ for index, direction in ipairs({"UP","LEFT","RIGHT","DOWN"}) do
     map:onInteract(15,15,hint)
 end
 
--- Enter on the free side, then skirt the player if they stand on the exit route.
+-- Snap one tile at a time, with no walking animation, like FireRed's fall-in slide.
+-- The drop starts above the north wall, whose collision is opened for its duration.
+local function fall(x, top, bottom)
+    local function wall(mode) for z = top, bottom do G.SetTileCollision(x, z, mode) end end
+    wall("open")
+    local thief = Patrol.SpawnNPC {id="dottedThief",zone=926,sprite=73,x=x,z=top,dir=1}
+    if thief then
+        G.PlaySound(1374) -- SEQ_SE_DANSA
+        for z = top+1, bottom do
+            thief:Teleport(x, z)
+            wait(2)
+        end
+        G.PlaySound(1459) -- SEQ_SE_W088_01, a heavy impact.
+    end
+    wall("default")
+    return thief
+end
+-- Half-tile jolts: reverse the pan before the camera reaches its target.
+local function quake(p)
+    for i = 1, 12 do
+        G.FocusCamera(p.x, p.z + (i%2 == 0 and 1 or -1), 8)
+        wait(3)
+    end
+    G.FocusCamera(p.x, p.z, 4)
+    wait(5)
+    G.FollowPlayer()
+end
+
+-- Fall on the free side, then skirt the player if they stand on the exit route.
 local function steal(stone)
+    G.PlaySound(items.keyItemJingle)
     Q.say("A blue stone shines in the hollow. You found the Sapphire!")
     local p = Q.player:position()
     local x = p.x == 14 and 16 or 14
-    local thief = Patrol.SpawnNPC {id="dottedThief",zone=926,sprite=73,x=x,z=14,dir=1}
+    local thief = fall(x, 9, 14)
     if not thief then return end
-    Q.walk(thief,{M.down(2)})
     face(x < p.x and 2 or 3)
-    for i=1,4 do G.FocusCamera(i%2==0 and 15 or 16,16,3) wait(3) end
-    G.FollowPlayer()
+    quake(p)
+    wait(20)
+    Q.walk(thief,{M.down(2)})
     thief:Face(x==14 and 3 or 2)
-    Q.say("Gideon: Oof! I followed you down every last hole. You made a fine guide.")
+    Q.say("Gideon: Fufu... Fufufufu... I guessed right. I was right in tailing you!")
     stone:Despawn()
-    Q.walk(thief,{x==14 and M.right(1) or M.left(1)})
-    thief:Face(p.x==14 and 2 or p.x==16 and 3 or p.z==15 and 0 or 1)
     s.seviiNetwork = 5
-    Q.say("Gideon snatched the Sapphire!")
-    Q.say("Gideon: Team Rocket will pay handsomely for this. Meet me at the Five Island warehouse if you want to bid.")
-    Q.say("Gideon: Here's their second password. Yes, nah, CHANSEY.")
+    face(x < p.x and 2 or 3)
+    Q.say("Gideon: I knew there was a Sapphire here, so it belongs to me! I'll sell it to Team Rocket for serious money.")
+    Q.say("Gideon: ...D-don't glare at me like that! If you want it back, why don't you go get it after I sell it?")
+    Q.say("Gideon: I'll even tell you one of the passwords to Team Rocket's warehouse. The one I know is \"Yes, nah, CHANSEY.\"")
+    Q.say("Gideon: I'm done. Don't think badly of me!")
     local exit
-    if p.x == 16 then exit = {M.up(1),M.right(3),M.down(1)}
-    elseif p.z == 15 then exit = {M.down(1),M.right(3),M.up(1)}
-    elseif p.z == 17 then exit = {M.up(1),M.right(3),M.down(1)}
-    else exit = {M.right(3)} end
-    actors.leave(thief,exit,"fade")
+    if p.x == 16 then exit = {M.run(0,1),M.run(3,3),M.run(1,1)}
+    elseif p.z == 15 then exit = {M.run(1,1),M.run(3,3),M.run(0,1)}
+    elseif p.z == 17 then exit = {M.run(0,1),M.run(3,3),M.run(1,1)}
+    else exit = {M.run(3,3)} end
+    face(3)
+    actors.leave(thief,exit,"fade",function(actor)
+        G.PlaySound(1369) -- SEQ_SE_KAIDAN
+        return actor:Despawn()
+    end)
+    wait(35)
 end
 actors.place {zone=926,id="dottedSapphire",sprite=110,x=15,z=16,dir=1,
     when=function() return stage()==4 end,talk=steal}

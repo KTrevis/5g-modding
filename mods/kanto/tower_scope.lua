@@ -34,7 +34,9 @@ local function spirit()
         if outcome == G.OUTCOME_WIN then
             state.beatGhostMarowak = true
             stairs()
-            Q.say("It was Cubone's mother. Her last cry fades, and the mist lifts from the stairs.")
+            G.PlayCry(105)
+            Q.say("The ghost was the restless spirit of Cubone's mother!")
+            Q.say("The mother's spirit was calmed. It departed to the afterlife…")
             return
         end
         if outcome == G.OUTCOME_LOSS or G.Zone() ~= SIXTH then return end

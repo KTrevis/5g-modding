@@ -61,6 +61,7 @@ local function stone(zone, key, x, z, gateX, gateZ, reverse, dropped)
             if not ok or info.z ~= z+1 then return end
             if hole then
                 if not actor:Despawn() then return end
+                Mod.Game.PlaySound(1370) -- SEQ_SE_WALL_HIT
                 s[key] = true
                 return Q.say("A crash echoes below. The boulder has landed on the floor beneath you.")
             end
@@ -129,10 +130,10 @@ local function trainer(i, zone, x, z, dir, range, kind, name, party, before, aft
         name = name, class = kind[2], party = party,
         before = before, after = after}
 end
-trainer(1,751,13,16,3,2,woman,"Lina",team(44,53,38),
+trainer(1,751,13,16,3,2,woman,"Lina",{{53,42,7,154,103,185,6}, {77,42,50,97,36,83,23}, {78,42,50,31,83,23,45}, {37,42,18,53,109,98,286}, {38,42,18,219,261,109,83}},
     "Hear those claws on the stone? We're ready.", "Persian heard you before I did.")
-trainer(2,751,17,7,2,4,man,"Roy",team(42,2,8,5,6),
-    "My first partner brought three friends.", "We grew up on the same little road.")
+trainer(2,751,17,7,2,4,man,"Roy",{{20,42,50,162,228,184,98}, {2,42,65,75,79,230,235}, {8,42,67,55,44,229,39}, {5,42,66,53,163,108,184}, {6,42,66,53,17,108,184}},
+    "My first partner brought four friends.", "We grew up on the same little road.")
 trainer(3,752,11,18,1,3,belt,"Bo",team(43,67,66,67),
     "I train by moving rocks. How do you train?", "Try pushing south along the groove.")
 trainer(4,752,6,11,3,3,nerd,"Pip",team(41,96,97,64,64),
@@ -143,13 +144,13 @@ trainer(6,752,27,9,2,2,nerd,"Hugo",team(40,5,131,108),
     "My thermometer just melted!", "Follow the heat around the east rim.")
 trainer(7,752,23,23,3,3,nerd,"Dex",team(48,122),
     "One more invisible wall for you!", "That was my last trick. Good luck out there.")
-trainer(8,753,12,22,2,4,man,"Max",team(43,103,91,59),
-    "Three partners, three different climates.", "We take turns picking the campsite.")
-trainer(9,753,7,8,3,2,woman,"Ivy",team(43,69,70,71),
+trainer(8,753,12,22,2,4,man,"Max",{{103,42,34,121,93,78,79}, {28,42,8,154,129,40,28}, {91,42,75,131,191,62,48}, {101,42,43,209,49,103,113}, {59,42,22,172,46,44,36}},
+    "Five partners, five different climates.", "We take turns picking the campsite.")
+trainer(9,753,7,8,3,2,woman,"Ivy",{{69,42,34,75,51,78,77}, {70,42,34,75,51,79,77}, {71,42,34,75,51,78,79}, {46,42,27,74,163,141,78}, {47,42,27,147,163,141,77}},
     "My garden grows in the dark.", "I carry a little sunlight in my bag.")
-trainer(10,753,19,12,3,2,man,"Dean",team(43,99,73,9),
+trainer(10,753,19,12,3,2,man,"Dean",{{99,41,52,12,23,341,145}, {61,42,11,34,3,55,95}, {73,42,29,112,35,61,51}, {117,42,38,55,108,239,43}, {9,43,67,55,44,229,240}},
     "We climbed here from the coast.", "Drop the rock down that shaft. You can follow it.")
-trainer(11,753,24,21,2,3,woman,"Faye",team(43,47,87,113),
+trainer(11,753,24,21,2,3,woman,"Faye",{{35,42,56,113,322,3,227}, {39,42,56,47,34,205,50}, {53,42,7,6,185,44,103}, {87,42,47,329,36,156,62}, {113,42,30,47,121,135,107}},
     "Need a break? My team just woke up!", "Chansey likes the warm air down here.")
 
 -- Species without Double-Edge in the Kanto portion of FireRed's tutor learnsets.

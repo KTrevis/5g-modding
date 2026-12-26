@@ -1,25 +1,22 @@
-# Sprites HGSS provided for Kanto
+# HGSS sprite references
 
-The files in this library come from the archive `hgss-terrain-combat.zip` provided by the user. The filenames are in English. The original palettes and dimensions are unchanged. The game does not automatically load them.
+Run `./game-assets catalog` from the repository root. Open the
+[local gallery](../../../extract/heartgold/catalog/index.html) or use
+`./game-assets catalog --find erika`. Check the archive and member in
+`sources`. The catalog is generated locally from the Japanese HeartGold ROM.
 
-| Use | Catalogue | Format | Extraction |
-| --- | --- | --- | --- |
-| Overworld | [Local Gallery](overworld/index.html) · [Overview](overworld/preview.png) · [CSV Index](overworld/index.csv) | 80 PNG 96 × 128 px, 12 frames of 32 × 32 px per file | [Dragoon](overworld/README.txt) |
-| Battle | [CSV Index](battle/index.csv) | 193 PNG of 80 × 80 px, including unused variants and poses | [MufasaKong](battle/README.txt) |
+The original supplied archive was `hgss-terrain-combat.zip`. Only its historical
+indexes and credits are maintained here. The old PNG paths are archival names.
 
-The paths of the CSV are from the folder of each index. Credits are optional according to the records provided. Dragoon wishes to be credited. Other redistribution conditions are not specified.
-
-## Characters of Celadon City and Grunts
-
-| Character | Overworld | Face combat |
+| Historical index | Contents | Credit |
 | --- | --- | --- |
-| Grunt Rocket man | [55](overworld/sprites/55-rocket-male.png) | [Portrait](battle/team-rocket/rocket-male.png) |
-| Grunt Rocket woman | [54](overworld/sprites/54-rocket-female.png) | [Portrait](battle/team-rocket/rocket-female.png) |
-| Erika | [46](overworld/sprites/46-erika.png) | [Sets 1](battle/kanto/erika-1.png) · [2](battle/kanto/erika-2.png) · [3](battle/kanto/erika-3.png) |
-| Giovanni | [75](overworld/sprites/75-giovanni.png) | [Sets 1](battle/team-rocket/giovanni-1.png) · [2](battle/team-rocket/giovanni-2.png) · [3](battle/team-rocket/giovanni-3.png) |
+| [Overworld](overworld/index.csv) | 80 sheets, 12 poses each | [Dragoon](overworld/README.txt) |
+| [Battle](battle/index.csv) | 193 portraits, including variants | [MufasaKong](battle/README.txt) |
 
-## Integration into mod
+Dragoon appreciates credit. Further redistribution terms were unspecified.
+Sheet numbers are independent of ROM members and Kenon character codes.
+For example, Erika was sheet 46, uses member 165 of `a/0/8/1` and has code 142.
 
-- Keep the originals here. For an NPC, copy the chosen board in [plans](../../../maps/plans/) and follow [field guide](../compat-overworld.md). For a character placed by Lua, use `actor_sheets`.
-- File numbers refer to the positions on the board. For example, Erika has number 46 in this gallery and code 142 in the mod. Some file names are descriptive.
-- For fighting, see [portrait guide](../compat-battle.md). Suffixes 1 to 3 follow the left to right poses. VS bands use separate resources.
+Use the [walking recipes](../../heartgold/sprites.tsv) and
+[portrait recipes](../../heartgold/portraits.tsv) to add a character.
+See the [overworld guide](../compat-overworld.md) and [battle guide](../compat-battle.md).

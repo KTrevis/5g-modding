@@ -10,6 +10,7 @@
 mod catalog;
 mod datamove;
 mod ghdownload;
+mod heartgold;
 mod launch;
 mod layout;
 mod mods;
@@ -343,8 +344,8 @@ struct Started {
 }
 
 #[tauri::command]
-fn play(
-    app: State<App>,
+async fn play(
+    app: State<'_, App>,
     handle: tauri::AppHandle,
     name: String,
     join: Option<String>,
@@ -392,6 +393,26 @@ fn play(
         }
     }
     let dir = app.layout.profile(&name);
+    let profile = dir.clone();
+    let cache = app.layout.launcher().join("heartgold-ipkj-v1");
+    let dialog = handle.clone();
+    let black = chosen.path.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_dialog::DialogExt;
+        heartgold::prepare(&profile, &cache, &black, || {
+            if let Some(path) = std::env::var_os("HEARTGOLD_JP") {
+                return Some(path.into());
+            }
+            dialog.dialog().file()
+                .set_title("Kanto — Select Japanese Pokémon HeartGold (IPKJ)")
+                .add_filter("Nintendo DS", &["nds"])
+                .blocking_pick_file()
+                .and_then(|file| file.into_path().ok())
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    app.refuse_if_running(&name)?;
     let args = launch::eidos_args(&dir, &data_root, join.as_deref(), layout);
     let mut child = launch::spawn(&v.exe, &args).map_err(|e| format!("Could not start eidos: {e}"))?;
     app.running.lock().unwrap().insert(name.clone(), child.id());

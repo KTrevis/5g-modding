@@ -17,6 +17,10 @@
 #include "dsmem.h"
 #include "port_test.h"
 
+int  eidos_field_vram_put(const void *tex, u32 tex_bytes, const void *pal, u32 pal_bytes, u32 *tex_key, u32 *pal_key);
+int  eidos_field_vram_free(u32 tex_key, u32 pal_key);
+void eidos_field_vram_reset(void);
+
 /* A game global sdk/game_globals.c registers at its DS address. */
 extern s32 g_020A7820;
 
@@ -415,6 +419,67 @@ static int test_vram(void)
            bank(BW_VRAM_E) + 0xC000);
     PTR_EQ("bgext F OFS1", bw_vram_slot(BW_VSLOT_BGEXT_MAIN, 0x4000, NULL),
            bank(BW_VRAM_F));
+
+    /* the spare memory: seen while on, behind any real bank */
+    {
+        u32 base = 0, size = 0;
+        u8 *spare = bw_vram_spare(BW_VSLOT_TEX, &base, &size);
+
+        vram_all_off();
+        vramcnt(BW_VRAM_A, 0x83);   /* texture slot 0 */
+        vramcnt(BW_VRAM_G, 0x83);   /* texture palette slot 0 */
+        BW_REQUIRE("spare textures", spare != NULL);
+        BW_CHECK_EQ("spare textures base", base, 0x60000);
+        BW_CHECK_EQ("spare textures size", size, 0x20000);
+        BW_REQUIRE("spare off", bw_vram_slot(BW_VSLOT_TEX, base, NULL) == NULL);
+        bw_vram_spare_map(1);
+        PTR_EQ("spare on", bw_vram_slot(BW_VSLOT_TEX, base + 0x4010, NULL), spare + 0x4010);
+        PTR_EQ("spare leaves slot 0", bw_vram_slot(BW_VSLOT_TEX, 0, NULL), bank(BW_VRAM_A));
+        vramcnt(BW_VRAM_D, 0x9B);   /* texture slot 3 */
+        PTR_EQ("a bank before the spare", bw_vram_slot(BW_VSLOT_TEX, base, NULL), bank(BW_VRAM_D));
+        vramcnt(BW_VRAM_D, 0x00);
+        PTR_EQ("the spare again", bw_vram_slot(BW_VSLOT_TEX, base, NULL), spare);
+        spare = bw_vram_spare(BW_VSLOT_TEXPAL, &base, &size);
+        BW_CHECK_EQ("spare palettes base", base, 0x4000);
+        PTR_EQ("spare palettes", bw_vram_slot(BW_VSLOT_TEXPAL, base, NULL), spare);
+        PTR_EQ("spare leaves palette slot 0", bw_vram_slot(BW_VSLOT_TEXPAL, 0, NULL), bank(BW_VRAM_G));
+        BW_REQUIRE("no spare BG", bw_vram_spare(BW_VSLOT_BGEXT_MAIN, &base, &size) == NULL);
+        bw_vram_spare_map(0);
+        BW_REQUIRE("spare off again", bw_vram_slot(BW_VSLOT_TEX, 0x60000, NULL) == NULL);
+    }
+
+    /* the people's sheets in it: keys, reuse, and what is not its own */
+    {
+        static u8 tex[0x8000], pal[0x20];
+        u32 t[5], p[5], base, size;
+        int i;
+
+        memset(tex, 0x5A, sizeof(tex));
+        eidos_field_vram_reset();
+        for (i = 0; i < 4; i++) {
+            BW_REQUIRE("sheet fits", eidos_field_vram_put(tex, sizeof(tex), pal, sizeof(pal), &t[i], &p[i]) == 1);
+        }
+        BW_REQUIRE("fifth does not", eidos_field_vram_put(tex, sizeof(tex), pal, sizeof(pal), &t[4], &p[4]) == 0);
+        BW_CHECK_EQ("second sheet's address", (t[1] & 0xFFFFu) << 3, 0x68000);
+        BW_CHECK_EQ("second sheet's size", (t[1] >> 16) << 4, 0x8000);
+        BW_CHECK_EQ("second palette's address", (p[1] & 0xFFFFu) << 3, 0x4020);
+        BW_CHECK_EQ("sheet's bytes", bw_vram_slot(BW_VSLOT_TEX, 0x68000, NULL)[5], 0x5A);
+        BW_REQUIRE("the game's key", eidos_field_vram_free(0x08000100u, 0x00040010u) == 0);
+        BW_REQUIRE("freed", eidos_field_vram_free(t[1], p[1]) == 1);
+        BW_REQUIRE("reused", eidos_field_vram_put(tex, sizeof(tex), pal, sizeof(pal), &t[4], &p[4]) == 1);
+        BW_CHECK_EQ("same place", t[4], t[1]);
+        t[1] = t[4];
+        p[1] = p[4];
+        for (i = 0; i < 4; i++) {
+            BW_REQUIRE("all freed", eidos_field_vram_free(t[i], p[i]) == 1);
+        }
+        BW_REQUIRE("empty is off", bw_vram_slot(BW_VSLOT_TEX, 0x60000, NULL) == NULL);
+        BW_REQUIRE("palettes full", bw_vram_spare(BW_VSLOT_TEXPAL, &base, &size) != NULL
+                   && eidos_field_vram_put(tex, 0x100, tex, size + 1u, &t[0], &p[0]) == 0);
+        BW_REQUIRE("no half sheet kept", eidos_field_vram_put(tex, 0x8000, pal, 0x20, &t[0], &p[0]) == 1
+                   && (t[0] & 0xFFFFu) << 3 == 0x60000);
+        eidos_field_vram_reset();
+    }
 
     /* data written through one mapping is there through another */
     vram_all_off();

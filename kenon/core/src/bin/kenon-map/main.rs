@@ -1,4 +1,17 @@
 //! Compile maps into one Kenon project, without editing the ROM.
+// Kanto builds share one immutable extraction for the life of this CLI.
+// Resolve at run time so distributing the compiler does not distribute HGSS.
+macro_rules! rom_asset {
+    ($path:expr) => {{
+        static DATA: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+        DATA.get_or_init(|| {
+            let root = std::env::var_os("KENON_ROM_ASSETS").map(std::path::PathBuf::from)
+                .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
+            let path = root.join($path);
+            std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}. Run ./game-assets prepare", path.display()))
+        })
+    }};
+}
 mod arcade;
 mod assets;
 mod btx;
@@ -46,6 +59,7 @@ kenon-map sync [PROJECT]
 kenon-map watch [PROJECT]
 kenon-map catalog
 kenon-map assets NEW_DIRECTORY
+kenon-map nitro-assets RAW_DIRECTORY NEW_DIRECTORY
 kenon-map textures [NEW_DIRECTORY]
 kenon-map geography PROJECT [--check]
 kenon-map check PLAN.json|PLANS
@@ -527,6 +541,10 @@ struct Room {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     stepped_walls: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    spiral_stairs: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    stairwell: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     tiled_carpet: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     full_carpet: bool,
@@ -640,11 +658,20 @@ impl Plan {
     }
 
     fn can_surf(&self, x: usize, z: usize) -> bool {
-        self.surfable
-            || self.surfable_water
-            || self.surf_channel.is_some_and(|[left, top, w, h]| {
-                x >= left && z >= top && x - left < w && z - top < h
-            })
+        // A docked ship keeps the player out of the water below it.
+        !self.moored(x, z)
+            && (self.surfable
+                || self.surfable_water
+                || self.surf_channel.is_some_and(|[left, top, w, h]| {
+                    x >= left && z >= top && x - left < w && z - top < h
+                }))
+    }
+
+    fn moored(&self, x: usize, z: usize) -> bool {
+        self.props.iter().any(|p| {
+            let [left, top, w, d] = p.bounds;
+            !p.passable && x >= left && z >= top && x - left < w && z - top < d
+        })
     }
 
     fn block_origin(&self, index: usize, origin_z: usize) -> [usize; 2] {
@@ -662,10 +689,41 @@ impl Plan {
             .collect()
     }
 
+    fn spiral_stairs(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.spiral_stairs || room.stairwell)
+    }
+
+    // Keep the side stair footprints for collision and warp validation.
+    // The ascending flight is part of the block. Keep the upper opening.
+    fn placed_props(&self) -> impl Iterator<Item = &Building> {
+        self.props.iter().filter(|p| !self.spiral_stairs() || !p.side_stair() || p.model != 32771)
+    }
+
+    fn spiral_area(&self, x: usize, z: usize) -> Result<Vec<u8>> {
+        let kind = if self.room.as_ref().is_some_and(|r| r.stairwell) { *b"STWL" } else { *b"SPRL" };
+        let mut words = [1, 0, i32::from_le_bytes(kind), 0, 0, 0, 0];
+        for p in self.props.iter().filter(|p| p.side_stair()) {
+            let down = p.model == 32772;
+            let index = if down { 5 } else { 3 };
+            if words[index] != 0 {
+                return Err("Only one spiral flight per direction is supported".into());
+            }
+            // Center of the warp tile in 20.12, same as the field trace.
+            words[index] = ((x + p.bounds[0] + usize::from(down)) * 16 + 8) as i32 * 4096;
+            words[index + 1] = ((z + p.bounds[1]) * 16 + 8) as i32 * 4096;
+        }
+        Ok(words.map(i32::to_le_bytes).concat())
+    }
+
     fn sand_material(&self) -> &'static str {
+        // Altering Cave has blue walls around a brown floor.
+        if self.rows.iter().flatten().any(|c| c.texture() == Some("km218_024")) {
+            return btx::CAVE_SAND;
+        }
         match self.cave_palette {
             Some(CavePalette::Slate | CavePalette::DarkSlate) => btx::SLATE_SAND,
             Some(CavePalette::Crystal) => btx::BLUE_SAND,
+            Some(CavePalette::Volcanic) => btx::DIRT_SAND,
             _ if self.ice_cave => btx::ICE_SAND,
             _ => btx::CAVE_SAND,
         }
@@ -677,6 +735,9 @@ impl Plan {
             .chain(&self.north_approach)
             .flatten()
             .filter_map(Cell::texture)
+            .chain(self.rows.iter().flatten()
+                .any(|c| matches!(c.texture(), Some("hg_ve_sand" | "hg_sa_walk")))
+                .then_some(btx::LAWN_EDGE))
             .chain((!self.hgss_interior() && self.props.iter().any(|p| p.model == 53311))
                 .then_some(btx::LIFT_FRAME))
             .chain(self.rows.iter().flatten().any(|c| c.texture() == Some(btx::CAVE_SAND))
@@ -837,7 +898,7 @@ impl Plan {
                             .into_iter()
                             .flatten(),
                     )
-                    .chain((!r.graves.is_empty()).then_some(btx::GRAVES))
+                    .chain((r.spiral_stairs || r.stairwell || !r.graves.is_empty()).then_some(btx::GRAVES))
                     .chain((!r.pipes.is_empty()).then_some(btx::PIPE))
                     .chain(r.panels.iter().map(|panel| {
                         if matches!(panel.kind, PanelKind::Floor(_) | PanelKind::WallFloor(_)) {
@@ -1566,6 +1627,12 @@ impl Plan {
                     {
                         continue;
                     }
+                    // Water is already closed to walkers in this mode.
+                    if self.surfable_water
+                        && self.rows.get(row).and_then(|r| r.get(col)).is_some_and(|c| c.terrain() == Water)
+                    {
+                        continue;
+                    }
                     mark(col, row)?
                 }
             }
@@ -2283,6 +2350,7 @@ fn compile(
     let mut zones = Vec::new();
     let mut next_encounter = b.base_archive(126)?.len();
     let mut next_camera = b.base_archive(108)?.len();
+    let mut next_spiral = next_camera + plans.values().filter(|p| p.camera.is_some()).count();
     let mut orbit_setting = 0;
     if plans
         .values()
@@ -2350,6 +2418,11 @@ fn compile(
             let bytes = camera.area(layout.origin_x, layout.origin_z)?;
             project.write_member(108, next_camera, &bytes)?;
             next_camera += 1;
+        } else if plan.spiral_stairs() {
+            header[32..34].copy_from_slice(&u16::try_from(next_spiral)?.to_le_bytes());
+            let bytes = plan.spiral_area(layout.origin_x, layout.origin_z)?;
+            project.write_member(108, next_spiral, &bytes)?;
+            next_spiral += 1;
         }
         if let Some(area) = resources.areas.get(&zone) {
             header[2..4].copy_from_slice(&area.to_le_bytes());
@@ -2432,7 +2505,7 @@ fn compile(
     resources.write(&project)?;
     let writer = Bridge::new(b.source().clone()).with_project(Some(project));
     for (&zone, plan) in plans {
-        for p in &plan.props {
+        for p in plan.placed_props() {
             let [x, y, z] = plan.prop_position(p);
             props::add_prop(
                 &writer,
@@ -2477,7 +2550,7 @@ fn compile(
                         (f & 1 != 0) != *b
                     }
                 })
-            || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.props.len())
+            || (!plan.pokemon_center && props::props(&loaded, zone)?.len() != plan.placed_props().count())
         {
             return Err(format!("Kenon readback does not match plan {zone}").into());
         }
@@ -2516,6 +2589,7 @@ fn run() -> Result<()> {
             println!("{HELP}");
             return Ok(());
         }
+        ["nitro-assets", raw, dir] => return assets::nitro(Path::new(raw), Path::new(dir)),
         ["geography", dir] | ["geography", dir, "--check"] => {
             let project = Path::new(dir);
             let config: region::Region =
@@ -2579,7 +2653,7 @@ fn run() -> Result<()> {
             let p = Project::open(Path::new(project))?;
             render(&b.with_project(Some(Arc::new(p))), zone, Path::new(path))?;
         }
-        ["check", file] | ["build" | "compile", file, _] => {
+        ["check", file] | ["build" | "compile" | "rom-compile", file, _] => {
             let path = Path::new(file);
             if args.len() == 3 && !path.is_dir() {
                 return Err("Specify the directory containing all plans".into());
@@ -2624,6 +2698,7 @@ fn run() -> Result<()> {
                 let blocked = plan.validate()?;
                 for p in &plan.props {
                     if !models.contains(&p.model)
+                        && !packs::depot(p.model)
                         && packs::hgss(p.model).is_none()
                         && props::imported_model(&b, p.model).is_none()
                     {
@@ -2678,7 +2753,7 @@ fn run() -> Result<()> {
             } else {
                 path.parent().unwrap_or(Path::new("."))
             };
-            resources.sprites(&b, &plans, folder)?;
+            resources.sprites(&b, &plans, folder, args[0] == "rom-compile")?;
             if args[0] == "check" {
                 for (&zone, plan) in &plans {
                     let (rows, offset, origin) = layouts
@@ -3456,10 +3531,11 @@ mod tests {
                     .push(approach(to, &plans[&to].warps[i]));
             }
         }
+        // The old pier maps 804 and 819 to 827 only receive old saves.
         // Restrict each search to one itinerary so a detour cannot hide a broken crossing.
         let islands: Vec<_> = [650, 828]
             .into_iter()
-            .chain(plans.keys().copied().filter(|z| *z >= 810 && *z != 828))
+            .chain(plans.keys().copied().filter(|z| *z >= 810 && !(819..=828).contains(z)))
             .collect();
         let mut errors = vec![];
         for path in [
@@ -3471,7 +3547,7 @@ mod tests {
             &[521, 642, 641, 640, 440],
             &[440, 442],
             &[795, 473, 796, 495],
-            &[545, 650, 828, 804, 726],
+            &[545, 650, 828, 726],
             &[726, 728, 729, 730, 731, 732, 739, 772],
             // Return via Cerulean to reach the top of Route 5’s one-way ledges.
             &[471, 458, 700, 701, 702, 515],
@@ -3559,7 +3635,7 @@ mod tests {
             (city.origin_z, road.origin_z, town.origin_z),
             (160, 192, 256)
         );
-        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 5, 0, 13, 0]);
+        assert_eq!(&town.bytes[..8], &[1, 0, 0, 0, 5, 0, 14, 0]);
         let cells: Vec<_> = town.bytes[8..]
             .chunks_exact(4)
             .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
@@ -3570,7 +3646,7 @@ mod tests {
             &[671, 672, empty, empty, 684, 673, 674, 681, 682, 683]
         );
         assert_eq!((world[&452].origin_x, world[&452].origin_z), (128, 0));
-        let owners = &cells[65..];
+        let owners = &cells[70..];
         assert_eq!(owners[4], 452);
         assert_eq!(&owners[61..64], &[726, 747, 747]);
         assert_eq!((world[&725].origin_x, world[&725].origin_z), (32, 288));
@@ -3991,6 +4067,24 @@ mod tests {
         assert!(!plan.can_surf(8, 8));
         plan.surfable_water = true;
         assert!(plan.validate().is_err());
+
+        // A ship moored on open water closes the tiles below its hull.
+        plan.surf_channel = None;
+        plan.neutral_grass.clear();
+        plan.rows[8][8] = Cell::Auto(Water);
+        plan.props.push(Building {
+            model: 43680,
+            at: [7.5, 8.5],
+            bounds: [7, 8, 1, 1],
+            rotation: 0.,
+            elevation: 0.,
+            passable: false,
+            static_pose: false,
+        });
+        assert!(plan.validate().unwrap()[8 * 32 + 7]);
+        assert!(!plan.can_surf(7, 8) && plan.can_surf(8, 8));
+        plan.props[0].passable = true;
+        assert!(plan.can_surf(7, 8));
     }
 
     #[test]

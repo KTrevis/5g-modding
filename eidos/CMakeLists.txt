@@ -671,6 +671,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/field_fade.c  # the door fade-in's step (stubs/ov/patch_ov021_event_fieldmap_control.c)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/scene_walks.c  # the scenes changed for wide screens (docs/scene-walks.md)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/zone_people.c  # the people of the zone next door, for wide screens (docs/zone-people.md)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/field_vram.c  # the texture and palette memory past the DS's, for more sprites outdoors (docs/field-vram.md)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/map_edges.c  # the map past the DS screen's edge, for wide screens (#70)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/map_blocks.c  # map blocks built from parts of the game's own (#70)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_text.c           # the port's text path: the sink that shows a queued message

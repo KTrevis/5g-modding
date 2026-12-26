@@ -22,6 +22,10 @@ package.loaded["mods.scenario-kit.quest"]=Q
 package.loaded["mods.world-kit.world"]={warp=function(dest) return function() warp=dest.zone return true end end}
 package.loaded["mods.actors.patrol"]={GetNPC=function() return actor end}
 package.loaded.scene_retry=function() end
+package.loaded.ferry_boarding=function(stop,side)
+    assert(side==-1 and (stop==5 or stop==8))
+    return function() warp=828 return true end,808+stop,stop,0
+end
 local function place(spec)
     assert(not registry[spec.id],spec.id)
     registry[spec.id]=spec

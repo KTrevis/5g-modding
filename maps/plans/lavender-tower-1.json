@@ -8,6 +8,7 @@
     "bounds": [5, 5, 19, 17],
     "floor": "km217_033",
     "stepped_walls": true,
+    "spiral_stairs": true,
     "rug": [13, 9, 3, 12],
     "carpet": "km212_047",
     "wall": "km242_042",

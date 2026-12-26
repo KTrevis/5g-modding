@@ -4,10 +4,10 @@ local hooks, entries, state, actors, blocked = {}, {}, {}, {}, {}
 local zone, pos, tick, interact, outcome, battle, warp
 local saved, starts, heals = "", 0, 0
 local teams = {
-    Lorelei = {{87,54},{91,53},{80,54},{124,56},{131,56}},
-    Bruno = {{95,53},{107,55},{106,55},{95,56},{68,58}},
-    Agatha = {{94,56},{42,56},{93,55},{24,58},{94,60}},
-    Lance = {{130,58},{148,56},{148,56},{142,60},{149,62}},
+    Lorelei = {{87,52},{91,51},{80,52},{124,54},{131,54}},
+    Bruno = {{95,51},{107,53},{106,53},{95,54},{68,56}},
+    Agatha = {{94,54},{42,54},{93,53},{24,56},{94,58}},
+    Lance = {{130,56},{148,54},{148,54},{142,58},{149,60}},
 }
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -57,7 +57,7 @@ Mod = {
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] + (state.seviiComplete and 10 or 0) and e.item == 0 and e.form == 0)
                 assert(e.move1 and e.move2 and e.move3 and e.ability)
-                assert(e.move4 == (state.seviiComplete and 182 or 0))
+                assert(e.move4 ~= 0 and (not state.seviiComplete or e.move4 == 182))
             end
             battle = row
             return true

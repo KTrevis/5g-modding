@@ -135,9 +135,9 @@ local function bug(i, name, x, z, sprite, class, party, hello, after)
     Trainer.place {zone=888, id="patternTrainer"..i, x=x, z=z, dir=1, sight=2,
         sprite=sprite, class=class, name=name, party=party, before=hello, after=after}
 end
-bug(1,"Bethany",48,15,15,3,{{113,50,30,3,135,47}},
+bug(1,"Bethany",48,15,35,18,{{113,50,30,3,135,47}},
     "I packed a whole basket of eggs for this hike.", "Chansey likes to share hers with tired travelers.")
-bug(2,"Allison",10,5,15,3,{{35,48,56,3,47,107},{35,48,56,118,60,107},{36,48,56,3,60,115}},
+bug(2,"Allison",10,5,35,18,{{35,48,56,3,47,107},{35,48,56,118,60,107},{36,48,56,3,60,115}},
     "Watch the pattern of their steps.", "The biggest one leads the dance.")
 bug(3,"Garret",51,6,11,2,{{214,49,62,31,280,30}},
     "I found a champion on this very tree!", "The judge on Water Path measures Heracross.")

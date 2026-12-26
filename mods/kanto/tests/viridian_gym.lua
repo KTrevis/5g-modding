@@ -40,10 +40,10 @@ local function spawn(spec)
     return actor
 end
 local teams = {
-    Yuji = {{28,39},{51,39}}, Atsushi = {{66,40},{67,40}}, Jason = {{111,43}},
-    Kiyo = {{67,43}}, Samuel = {{111,43}}, Takashi = {{67,38},{66,38},{67,38}},
-    Cole = {{24,39},{128,39}}, Warren = {{33,39},{34,39}},
-    Giovanni = {{111,45},{51,42},{31,44},{34,45},{112,50}},
+    Yuji = {{28,38},{75,38},{95,38},{75,38},{105,38}}, Atsushi = {{66,40},{67,40}}, Jason = {{111,43}},
+    Kiyo = {{67,43}}, Samuel = {{28,37},{28,37},{111,38},{33,39},{34,39}}, Takashi = {{67,38},{66,38},{67,38}},
+    Cole = {{24,39},{128,39}}, Warren = {{105,37},{105,37},{111,38},{30,39},{31,39}},
+    Giovanni = {{111,45},{51,42},{31,44},{34,45},{111,50}},
 }
 rewards, pos = 0, {}
 local lines = {}
@@ -87,7 +87,7 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(not battle and row == (name == "Giovanni" and 575 or ({26,33,34,42})[#teams[name]]))
+            assert(not battle and row == (name == "Giovanni" and 575 or ({26,33,34,42,575})[#teams[name]]))
             starts[name] = (starts[name] or 0) + 1
             for index, mon in ipairs(teams[name]) do
                 local e = {trainer_id = row, index = index - 1}

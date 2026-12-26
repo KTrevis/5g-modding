@@ -17,7 +17,7 @@ function bag:Add(id)
     return true
 end
 local teams = {
-    ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{50,11}, {27,11}},
+    ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{74,10}, {27,11}},
     ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
 }
 local starts, pickups = {}, {}
@@ -25,7 +25,7 @@ local function move(dx, dz)
     return function(n) return {dx * n, dz * n} end
 end
 local function spawn(spec)
-    if spec.id == "gym-guide" then assert(spec.sprite == 82) end
+    if spec.id == "gym-guide" then assert(spec.sprite == 135) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do actor.object = math.max(actor.object, other.object + 1) end
@@ -104,7 +104,7 @@ Mod = {
             if name == "Brock" then
                 assert(row == 11 and class == 104)
             elseif name == "Jr. Trainer" then
-                assert(row == 616 and class == 27) -- Backpacker, field sprite 48.
+                assert(row == 616 and class == 2) -- Youngster, field sprite 11.
             else
                 assert(row == ({26,33,34})[#teams[key]])
             end
@@ -240,7 +240,7 @@ for z = 46, 47 do
 end
 enter(446)
 Mod.Game.DefineTrainer = function(name, class, party, line, ai, rate)
-    assert(name == "Jr. Trainer" and class == 27)
+    assert(name == "Jr. Trainer" and class == 2)
     assert(ai == 7 and rate == 15)
     return 616
 end
