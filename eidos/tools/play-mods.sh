@@ -4,6 +4,10 @@ set -eu
 echo "Resolving mod dependencies…" >&2
 mods=$(python3 "$(dirname "$0")/resolve_mods.py" "$1")
 shift
+# Only the repository's Kanto campaign uses the generated HeartGold inputs.
+case ";$mods;" in
+    *";$PWD/mods/kanto;"*|*";mods/kanto;"*|*";./mods/kanto;"*) ./game-assets prepare ;;
+esac
 # SDL can activate the macOS application even when its window is hidden.
 if [ "${EIDOS_WINDOW_HIDDEN+x}" = x ]; then
     export SDL_MAC_BACKGROUND_APP=1

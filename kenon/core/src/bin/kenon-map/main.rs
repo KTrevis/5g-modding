@@ -1,4 +1,17 @@
 //! Compile maps into one Kenon project, without editing the ROM.
+// Kanto builds share one immutable extraction for the life of this CLI.
+// Resolve at run time so distributing the compiler does not distribute HGSS.
+macro_rules! rom_asset {
+    ($path:expr) => {{
+        static DATA: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+        DATA.get_or_init(|| {
+            let root = std::env::var_os("KENON_ROM_ASSETS").map(std::path::PathBuf::from)
+                .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
+            let path = root.join($path);
+            std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}. Run ./game-assets prepare", path.display()))
+        })
+    }};
+}
 mod arcade;
 mod assets;
 mod btx;
@@ -46,6 +59,7 @@ kenon-map sync [PROJECT]
 kenon-map watch [PROJECT]
 kenon-map catalog
 kenon-map assets NEW_DIRECTORY
+kenon-map nitro-assets RAW_DIRECTORY NEW_DIRECTORY
 kenon-map textures [NEW_DIRECTORY]
 kenon-map geography PROJECT [--check]
 kenon-map check PLAN.json|PLANS
@@ -2575,6 +2589,7 @@ fn run() -> Result<()> {
             println!("{HELP}");
             return Ok(());
         }
+        ["nitro-assets", raw, dir] => return assets::nitro(Path::new(raw), Path::new(dir)),
         ["geography", dir] | ["geography", dir, "--check"] => {
             let project = Path::new(dir);
             let config: region::Region =
@@ -2638,7 +2653,7 @@ fn run() -> Result<()> {
             let p = Project::open(Path::new(project))?;
             render(&b.with_project(Some(Arc::new(p))), zone, Path::new(path))?;
         }
-        ["check", file] | ["build" | "compile", file, _] => {
+        ["check", file] | ["build" | "compile" | "rom-compile", file, _] => {
             let path = Path::new(file);
             if args.len() == 3 && !path.is_dir() {
                 return Err("Specify the directory containing all plans".into());
@@ -2738,7 +2753,7 @@ fn run() -> Result<()> {
             } else {
                 path.parent().unwrap_or(Path::new("."))
             };
-            resources.sprites(&b, &plans, folder)?;
+            resources.sprites(&b, &plans, folder, args[0] == "rom-compile")?;
             if args[0] == "check" {
                 for (&zone, plan) in &plans {
                     let (rows, offset, origin) = layouts

@@ -1,7 +1,7 @@
 //! Offline catalogue. Keep provenance separate from the deduplicated visual index.
 use super::*;
 use kenon_core::{g3d, image::Rgba, nsbmd, world};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 #[derive(Serialize)]
@@ -91,7 +91,10 @@ fn category(name: &str) -> &'static str {
                 "michi", "road", "yuka", "floor", "sand", "jimen", "saba", "tile",
             ],
         ),
-        ("terrain", &["gake", "iwa", "dansa", "yama", "rock", "stone"]),
+        (
+            "terrain",
+            &["gake", "iwa", "dansa", "yama", "rock", "stone"],
+        ),
         (
             "structures",
             &[
@@ -157,8 +160,7 @@ fn models(b: &Bridge) -> Result<Library> {
             let mut count = 0;
             for (slot, local, file) in props::model_files(&data) {
                 count += 1;
-                let id =
-                    props::pack_model(bank_229, index, slot).ok_or("Model pack too large")?;
+                let id = props::pack_model(bank_229, index, slot).ok_or("Model pack too large")?;
                 let model = nsbmd::parse(file).ok_or_else(|| format!("Cannot read model {id}"))?;
                 // Equal geometry may have different skins across sets.
                 let mut key = Sha256::new().chain_update(file);
@@ -248,6 +250,83 @@ pub fn export(b: &Bridge, dir: &Path) -> Result<()> {
     let html =
         include_str!("assets.html").replace("/*DATA*/", &data.to_string().replace('<', "\\u003c"));
     save(&dir.join("index.html"), html.as_bytes())
+}
+
+/// Archive member IDs remain stable even when two images look alike.
+pub fn nitro(raw: &Path, dir: &Path) -> Result<()> {
+    fs::create_dir(dir)?;
+    let hg = raw.join("a/1/4/8").is_file() && raw.join("fielddata").is_dir();
+    let mut archives = vec![("overworld", if hg { "a/0/8/1" } else { "a/0/4/9" })];
+    if hg {
+        archives.extend([
+            ("buildings", "a/0/4/0"),
+            ("furniture", "a/1/4/8"),
+            ("textures", "a/0/4/4"),
+        ]);
+    }
+    for (category, path) in archives {
+        let bank = nds::narc::Narc::parse(fs::read(raw.join(path))?)?;
+        let mut library = Library::default();
+        for (member, file) in bank.iter_raw().enumerate() {
+            let source = json!({"archive":path, "member":member});
+            if file.starts_with(b"BMD0") {
+                if let Some(model) = nsbmd::parse(file) {
+                    let (image, size) = maprender::preview_model(&model, file, 160)?;
+                    library.entries.push(Entry {
+                        id: json!(member),
+                        name: model.name,
+                        category,
+                        size: json!(size),
+                        sources: vec![source],
+                        image,
+                    });
+                }
+                continue;
+            }
+            for block in g3d::find_tex0(file) {
+                let Some(set) = g3d::Tex0::parse(block) else {
+                    continue;
+                };
+                for (slot, t) in set.textures.iter().enumerate() {
+                    let Some(mut image) = set.decode(slot) else {
+                        continue;
+                    };
+                    if category == "overworld" && set.textures.len() > 1 {
+                        let cols = set.textures.len().min(4);
+                        let mut sheet =
+                            Rgba::new(cols * t.width, set.textures.len().div_ceil(cols) * t.height);
+                        for j in 0..set.textures.len() {
+                            if let Some(frame) = set.decode(j) {
+                                for y in 0..frame.height.min(t.height) {
+                                    let dst = ((j / cols * t.height + y) * sheet.width
+                                        + j % cols * t.width)
+                                        * 4;
+                                    let src = y * frame.width * 4;
+                                    let len = frame.width.min(t.width) * 4;
+                                    sheet.pixels[dst..dst + len]
+                                        .copy_from_slice(&frame.pixels[src..src + len]);
+                                }
+                            }
+                        }
+                        image = sheet;
+                    }
+                    library.entries.push(Entry {
+                        id: json!(format!("{member}-{slot}")),
+                        name: t.name.clone(),
+                        category,
+                        size: json!([t.width, t.height]),
+                        sources: vec![source.clone()],
+                        image,
+                    });
+                    if category == "overworld" {
+                        break;
+                    }
+                }
+            }
+        }
+        library.write(&dir.join(category))?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

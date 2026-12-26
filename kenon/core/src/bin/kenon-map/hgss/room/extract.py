@@ -95,8 +95,10 @@ def records(data, at):
     return result
 
 
-def texture(data, name):
-    block = data[u32(data, 16):]
+def texture(data, name, transparent=False):
+    # NSBTX has a single TEX0 block. NSBMD embeds it after MDL0.
+    offset = 20 if data[:4] == b"BMD0" and u16(data, 14) == 2 else 16
+    block = data[u32(data, offset):]
     if block[:4] != b"TEX0":
         raise ValueError(f"{name}: missing texture block")
     entry = records(block, 60)[name]
@@ -106,7 +108,7 @@ def texture(data, name):
     width = 8 << (flags >> 4 & 7)
     height = 8 << (flags >> 7 & 7)
     bits = {2: 2, 3: 4}[flags >> 10 & 7]
-    if flags & 0x2000 and name != "g_poster2":
+    if flags & 0x2000 and not transparent and name not in ("g_poster2", "c_bike01"):
         raise ValueError(f"{name}: unexpected transparent colour")
     start = u32(block, 20) + u16(entry, 0) * 8
     indices = bytes(
