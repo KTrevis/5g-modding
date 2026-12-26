@@ -70,17 +70,17 @@ person(812,"doduo",4181,120,36,function() G.PlayCry(84) Q.say("Doduo: Kwee! Kwee
 -- Local ferries all lead to the same deck. The purser checks passes before departure.
 local boarding = require("ferry_boarding")
 for i=1,3 do
-    local board=boarding(3+2*i)
-    person(818+i,"sailor"..i,67,15,10,function()
+    local board,zone,x,z=boarding(i+1,-1)
+    person(zone,"sailor"..i,67,x,z,function()
         if not s.seviiTrip or s.seviiTrip==0 then return Q.say("Ask Bill about a pass before boarding.") end
         if Q.ask("Board the ferry? Pick your destination on deck.")~=1 then return end
         if not board() then Q.say("The gangway is busy. You can also board at the end of the pier.") end
     end,nil,3)
 end
-person(819,"shells",11,12,9,"I comb Treasure Beach after the tide goes out. Look south of One Island for the sandbar.")
+person(810,"shells",11,16,149,"I comb Treasure Beach after the tide goes out. Look south of One Island for the sandbar.")
 local function riders() return not quiet() end
-person(821,"port-biker1",62,12,9,"Kanto Riders! Vrrrooom! My engine's so quiet I have to do the noise myself.",riders)
-person(821,"port-biker2",62,21,9,"Hey! Who's paying for the gang's holiday? You?",riders,2)
+person(812,"port-biker1",62,117,74,"Kanto Riders! Vrrrooom! My engine's so quiet I have to do the noise myself.",riders)
+person(812,"port-biker2",62,126,74,"Hey! Who's paying for the gang's holiday? You?",riders,2)
 
 -- The nurse and the two sales staff downstairs belong to the native Center.
 person(829,"pallet",8,5,16,"You came from Pallet Town? I've never seen that name on our ferry board.")

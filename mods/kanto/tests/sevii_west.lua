@@ -35,7 +35,10 @@ package.loaded["mods.shop-kit.shop"]=function()
 end
 package.loaded["mods.world-kit.world"]={warp=function(dest) return function() warped=dest return true end end}
 package.loaded.scene_retry=function() end
-package.loaded.ferry_boarding=function(x) return function() warped={zone=828,x=x} return true end end
+package.loaded.ferry_boarding=function(stop,side)
+    assert(side==-1)
+    return function() warped={zone=828,x=1+2*stop} return true end,808+stop,stop,0
+end
 package.loaded.field_moves={cutTreeSprite=108,cut=function() return not full end}
 require("sevii_west")
 local function talk(id,...)

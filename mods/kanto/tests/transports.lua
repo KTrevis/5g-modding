@@ -153,11 +153,11 @@ local menu=require("ferry")(function(x)
 end)
 local ferry=map(828)
 s.seviiTrip=1
-ferry.enter(819)
+ferry.enter(810)
 choice=2
 ferry.idle()
 assert(table.concat(labels,",")=="Two Island,Three Island,Disembark")
-assert(result.zone==821 and sailings==1)
+assert(result.zone==812 and sailings==1)
 result=nil
 ferry.idle()
 assert(not result)
@@ -167,26 +167,27 @@ s.shipLeft=true
 ferry.enter(650)
 choice=9
 ferry.idle()
-assert(result.zone==826 and #labels==10 and labels[9]=="Navel Rock")
+assert(result.zone==817 and #labels==10 and labels[9]=="Navel Rock")
 reload()
 ferry.enter(nil)
 choice=nil
 menu()
 assert(result.zone==650 and result.x==164 and result.z==325)
-local ports={804,819,820,821,822,823,824,825,826,827,650}
-for _,origin in ipairs(ports) do
+local ports={726,810,811,812,813,814,815,816,817,818,650}
+local piers=require("piers")
+for index,origin in ipairs(ports) do
     ferry.enter(origin)
     choice=nil
     local before=sailings
     ferry.idle()
     assert(sailings==before)
     assert(result.zone==origin and result.dir==0)
-    if origin==650 then assert(result.x==164 and result.z==325)
-    else assert(result.x==16 and result.z==13) end
+    local pier=piers[index]
+    assert(pier.zone==origin and result.x==pier.x and result.z==pier.gangway-1)
     for i=1,#labels-1 do
         choice=i
         menu()
-        assert(result.zone~=origin and result.zone~=827)
+        assert(result.zone~=origin and result.zone~=818)
     end
 end
 pending=true
@@ -194,13 +195,13 @@ menu()
 assert(last:find("gangway"))
 pending=false
 menu()
-assert(result.zone==826)
+assert(result.zone==817)
 pass=false
-ferry.enter(804)
+ferry.enter(726)
 ferry.idle()
-assert(result.zone==804)
+assert(result.zone==726)
 s.ferryPort,s.seviiTrip=nil,1
 ferry.enter(nil)
 ferry.step({x=12,z=9,dir=1})
-assert(result.zone==819)
+assert(result.zone==810)
 print("All lift stops, saved destinations, locked panel, roof descent, ferry menu, returns and retries OK")

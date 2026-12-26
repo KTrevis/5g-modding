@@ -43,10 +43,8 @@ package.loaded["mods.actors.patrol"] = {GetNPC=none,Move={up=none,down=none,left
 -- Doors and gangways of the maps between Cinnabar and the Center. Stepping
 -- on one cancels the scene and enters the next map, as the field does.
 local doors = {
-    [726]={["48,411"]={804,16,8}}, [727]={["8,20"]={726,48,406}},
-    [804]={["16,14"]={828,3,4},["16,7"]={726,48,410}},
-    [819]={["16,14"]={828,5,4},["16,7"]={810,20,147}},
-    [810]={["22,134"]={829,7,18},["20,148"]={819,16,8}}, [829]={["7,20"]={810,22,135}},
+    [726]={["48,417"]={828,3,4}}, [727]={["8,20"]={726,48,406}},
+    [810]={["22,134"]={829,7,18},["20,154"]={828,5,4}}, [829]={["7,20"]={810,22,135}},
 }
 local zone, route, moved = 0, {}, {}
 -- Bill appears after the native fade, so his maps must start covered.
@@ -138,12 +136,15 @@ assert(people["island-pilot"].when())
 scene(people["island-pilot"].talk)
 assert(s.seviiSailing==1 and not s.seviiArrival and not people["island-pilot"].when())
 reload()
--- Bill boards beside the player, then waits on the far pier.
-local bill=people["sevii-bill-dock-804"]
-assert(bill.when() and bill.z==10 and people["sevii-bill-cabin"].when() and people["sevii-bill-cabin"].x==4)
-assert(not people["sevii-bill-dock-819"].when())
-assert(travel()=="726 804 828 819 810 829")
-assert(table.concat(dark," ")=="726 804 828 819 810 829")
+-- Bill leaves the Center first, boards beside the player and waits aboard.
+local bill=people["sevii-bill-shore"]
+position={x=48,z=406}
+assert(bill.when() and bill.z==408 and people["sevii-bill-cabin"].when() and people["sevii-bill-cabin"].x==4)
+position={x=48,z=416} -- moved here from the old pier map
+assert(bill.when() and bill.x==47 and bill.z==415)
+assert(not people["sevii-bill-pier"].when() and not people["sevii-bill-return"].when())
+assert(travel()=="726 828 810 829")
+assert(table.concat(dark," ")=="726 828 810 829")
 assert(s.seviiTrip==1 and not s.seviiMap)
 assert(bag[I.triPass] and bag[I.meteorite])
 map(829)[5].talk()
@@ -159,14 +160,14 @@ assert(last:find("Level 1"))
 assert(not map(829)[4].closed())
 -- A crossing that cannot dock keeps the leg and resumes on the next visit.
 s.seviiTrip,ok=2,false
-assert(travel({829,7,18})=="829 810 819 828")
+assert(travel({829,7,18})=="829 810 828")
 assert(s.seviiSailing==2 and s.seviiTrip==2 and last:find("can't dock"))
 assert(people["sevii-bill-cabin"].when() and people["sevii-bill-cabin"].x==6 and not people["sevii-bill"].when())
 reload()
 ok=true
-assert(travel({828,5,4})=="828 804 726")
+assert(travel({828,5,4})=="828 726")
 assert(s.seviiTrip==3 and network.access(23) and not s.seviiFarewell and not s.seviiSailing)
-assert(not s.seviiArrival and not people["sevii-bill-dock-804"].when())
+assert(not s.seviiArrival and not people["sevii-bill-home"].when())
 s.leagueChampion=true
 talk("celio")
 assert(not s.seviiNetwork)
@@ -261,7 +262,7 @@ for i,point in ipairs({{8,15},{10,15},{9,16},{55,395}}) do
     s.beatBlaine,s.leagueChampion,s.townMapReceived=true,i%2==0,i>2
     messages,choices,moved,route={},{1},{},{}
     full=i>2
-    local path="726 804 828 819 810 829"
+    local path="726 828 810 829"
     if i==4 then
         zone=739
         assert(travel({726,55,395})==path)
@@ -276,8 +277,8 @@ for i,point in ipairs({{8,15},{10,15},{9,16},{55,395}}) do
     if i>2 then assert(text:find("add a page")) end
     s.seviiTrip=2
     dark={}
-    assert(travel({829,7,18})=="829 810 819 828 804 726")
-    assert(table.concat(dark," ")=="810 819 828 804 726")
+    assert(travel({829,7,18})=="829 810 828 726")
+    assert(table.concat(dark," ")=="810 828 726")
     assert(s.seviiTrip==3 and not s.seviiFarewell)
 end
 print("Sevii travel, network, Day Care and rewards OK")

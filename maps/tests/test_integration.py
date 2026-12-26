@@ -69,17 +69,20 @@ class Integration(unittest.TestCase):
         self.assertFalse(any(w["to"][0] == 545 for w in pier["warps"]))
 
     def test_ferry_connections(self):
-        destinations = [804, *range(819, 828), 650]
+        destinations = [726, *range(810, 819), 650]
         cabin = self.plans[828]
         self.assertTrue(cabin["room"]["sea_backdrop"])
+        # The ferry points the other way at Seven Island to clear the bridge.
         hull = next(p for p in cabin["props"] if p["at"] == [29, 25])
         for zone in destinations:
-            self.assertTrue(any(p["model"] == hull["model"] and p.get("rotation") == hull["rotation"]
+            self.assertTrue(any(p["model"] == hull["model"] and p.get("rotation") in (hull["rotation"], 300)
                                 for p in self.plans[zone]["props"]))
         ferry = cabin["warps"]
         self.assertEqual([w["to"][0] for w in ferry], destinations)
         for index, warp in enumerate(ferry):
             port, dock = warp["to"]
             self.assertEqual(self.plans[port]["warps"][dock]["to"], [828, index])
-        self.assertEqual(self.plans[804]["warps"][0]["to"][0], 726)
+        # Each pier is part of its town. The old pier maps only serve old saves.
+        for zone in (804, *range(819, 828)):
+            self.assertEqual(self.plans[zone]["warps"], [])
         self.assertEqual(self.plans[650]["warps"][0]["to"], [651, 0])

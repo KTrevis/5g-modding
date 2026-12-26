@@ -3,12 +3,7 @@
   "chunks": [1807],
   "name": "Harbor - Navel Rock",
   "spawn": [16, 10],
-  "warps": [
-    {"at": [16, 7], "kind": "pad_up", "to": [817, 0]},
-    {"at": [15, 7], "kind": "pad_up", "to": [817, 2]},
-    {"at": [17, 7], "kind": "pad_up", "to": [817, 3]},
-    {"at": [16, 14], "kind": "pad_down", "to": [828, 8]}
-  ],
+  "warps": [],
   "props": [
     {"model": 32798, "at": [8.5, 8.5], "bounds": [8, 8, 1, 1]},
     {"model": 32798, "at": [9.5, 8.5], "bounds": [9, 8, 1, 1]},

@@ -109,10 +109,10 @@ corner:onIdle(function()
     end
 end)
 
-Q.map(821):onEnter(function()
+Q.map(812):onEnter(function()
     if visit() then state.seviiDetour = true end
 end)
-place(821, "lostelle-port", 26, 18, 9, 2, nil, function()
+place(812, "lostelle-port", 26, 123, 74, 2, nil, function()
     if stage() >= RETURNING then return Q.say("They found Lostelle! The whole harbor was waiting for that news.") end
     if stage() >= CLEAR then return Q.say("The last bike is aboard. Now we can look for that little girl.") end
     Q.say("A gang of bikers just rode into town. I could hear their engines over the ferry horn.")
