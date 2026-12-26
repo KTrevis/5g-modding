@@ -203,9 +203,6 @@ static void net_leave_mod(const char *saved)
 /* The protocol                                                        */
 /* ------------------------------------------------------------------ */
 
-/* The protocol version the client states in its host and join requests. */
-#define BW_MOD_NET_PROTO "eidos-net/1"
-
 /* The frame types. */
 #define BW_MOD_NET_MSG_HOST    'H'   /* client -> relay: host a session    */
 #define BW_MOD_NET_MSG_JOIN    'J'   /* client -> relay: join a session    */
@@ -4282,7 +4279,7 @@ int bw_mod_net_lookup_start(const char *code)
         lookup_close();
         return -1;
     }
-    n = snprintf(req, sizeof req, "eidos-net/2 %s", code);
+    n = snprintf(req, sizeof req, "%s %s", BW_MOD_NET_PROTO, code);
     h = snprintf(frame, sizeof frame, "C %d\n%s", n, req);
     if (n <= 0 || h <= 0 || h >= (int)sizeof frame || sock_send_all(g_look.s, frame, (u32)h) != 0) {
         lookup_close();

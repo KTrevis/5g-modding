@@ -37,7 +37,6 @@
 /* sdk/save_games.c (weak: the world tests link without it) */
 extern void bw_games_world_code(const char *code) __attribute__((weak));
 
-#define WORLD_PROTO     "eidos-net/2"
 #define PIECE_MAX       4096u                 /* the bytes of one F piece */
 #define BIG_MAX         (2u * 1024u * 1024u)  /* an Archipelago message */
 #define ASSEMBLY_MAX    4
@@ -405,7 +404,7 @@ int bw_mod_world_create(const char *config_json, u32 *ticket)
         return -1;
     }
     token(tok);
-    snprintf(head, sizeof(head), "%s %s", WORLD_PROTO, tok);
+    snprintf(head, sizeof(head), "%s %s", BW_MOD_NET_PROTO, tok);
     if (send_big('N', head, 1, (const u8 *)config_json, (u32)n) != 0) {
         return -1;
     }
@@ -426,7 +425,7 @@ int bw_mod_world_owner(const char *code, const char *owner_key, u32 action)
         ensure_open() != 0) {
         return -1;
     }
-    n = snprintf(frame, sizeof(frame), "%s %s %s %s", WORLD_PROTO, code, owner_key, names[action]);
+    n = snprintf(frame, sizeof(frame), "%s %s %s %s", BW_MOD_NET_PROTO, code, owner_key, names[action]);
     return bw_mod_net_world_send('O', frame, (u32)n);
 }
 
@@ -504,7 +503,7 @@ static int send_join(const char *code, const char *name_or_key)
         return -1;
     }
     token(tok);
-    n = snprintf(frame, sizeof(frame), "%s %s %s %s", WORLD_PROTO, tok, code, name_or_key);
+    n = snprintf(frame, sizeof(frame), "%s %s %s %s", BW_MOD_NET_PROTO, tok, code, name_or_key);
     if (n < 0 || (size_t)n >= sizeof(frame) || bw_mod_net_world_send('I', frame, (u32)n) != 0) {
         return -1;
     }
@@ -648,7 +647,7 @@ int bw_mod_ap_link(const char *room, const char *slot, const char *password, u32
         return -1;
     }
     token(tok);
-    snprintf(head, sizeof(head), "%s %s", WORLD_PROTO, tok);
+    snprintf(head, sizeof(head), "%s %s", BW_MOD_NET_PROTO, tok);
     if (send_big('L', head, 1, (const u8 *)room, (u32)n) != 0) {
         return -1;
     }

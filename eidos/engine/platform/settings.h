@@ -242,7 +242,7 @@ void        eidos_settings_net_set_name(const char *name);
 void        eidos_settings_avatar(int out[5]);
 void        eidos_settings_avatar_set(const int v[5]);
 /* The relay sessions use: the player's own, else the build's public relay
- * (EIDOS_DEFAULT_RELAY); "" when there is neither. */
+ * (EIDOS_DEFAULT_RELAY), then the K5 relay. */
 const char *eidos_settings_net_relay_in_use(void);
 /* Text onto the system clipboard (the lobby's code).  0, or -1. */
 int         eidos_settings_clipboard_set(const char *text);

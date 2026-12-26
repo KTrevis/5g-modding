@@ -117,7 +117,7 @@ extern const char *bw_mod_savedata_namespace(void);
 #define T_JOIN_CODE "XYZ789"
 
 /* The protocol version the client states in its requests. */
-#define T_PROTO "eidos-net/1"
+#define T_PROTO "k5-net/1"
 
 /* The port the external control listens on.  The first one that is free
  * is used, so a port another program holds does not fail the test. */
@@ -814,6 +814,19 @@ static void test_protocol(void)
     BW_CHECK_EQ("the third is the code the port was given",
                 strcmp(join_code, T_JOIN_CODE), 0);
     BW_CHECK_EQ("the fourth is the player's name", strcmp(name, T_NAME), 0);
+
+    printf("public room entry and move\n");
+    bw_mod_net_session_leave();
+    relay_reset();
+    relay_say('W', "1 " T_NAME);
+    BW_STEP("enter the public room", bw_mod_net_session_air("bw:test:radio") == BW_MOD_NET_OK);
+    BW_STEP("the client wrote a room request", relay_take(&frame) == 1);
+    BW_CHECK_EQ("room entry uses A", frame.type, 'A');
+    BW_CHECK_EQ("room entry uses K5", strncmp(frame.payload, T_PROTO " ", sizeof(T_PROTO)), 0);
+    BW_STEP("move to Union", bw_mod_net_air_move("bw:test:union") == BW_MOD_NET_OK);
+    BW_STEP("the client wrote a room move", relay_take(&frame) == 1);
+    BW_CHECK_EQ("room move uses A", frame.type, 'A');
+    BW_CHECK_EQ("room move uses K5", strncmp(frame.payload, T_PROTO " ", sizeof(T_PROTO)), 0);
 
     printf("a join back to the hosted code\n");
     bw_mod_net_session_leave();

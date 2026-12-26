@@ -1,7 +1,7 @@
 # 5g-modding
 
-This repository contains [Eidos](eidos/README.md), [Aletheia](aletheia/README.md)
-and the [Kanto mod](mods/kanto/). Each Git worktree has its own sources and
+This repository contains [Eidos](eidos/README.md), [Aletheia](aletheia/README.md),
+[Metaxy](metaxy/README.md) and the [Kanto mod](mods/kanto/). Each Git worktree has its own sources and
 launcher. Create a branch with `git worktree add -b my-feature ../my-feature main`.
 No submodule initialization is needed.
 
@@ -14,6 +14,26 @@ No submodule initialization is needed.
 | Maps | [Guide](maps/README.md) · [Plans](maps/plans/) · [Design notes](maps/docs/) · [Tests](maps/tests/) |
 | Editors | [Kenon](kenon/) · [Pokemaps](pokemaps/) |
 | Engine | [Eidos](eidos/) · [Lua SDK](eidos/sdk/lua/) · [Aletheia](aletheia/) |
+
+## K5 relay
+
+Run `./deploy-metaxy` from your Mac for an interactive SSH deployment to a VPS
+over plain TCP. See the [deployment guide](metaxy/DEPLOIEMENT.md) for requirements
+and TLS options.
+
+### Local K5 relay
+
+Run `./game-assets prepare` in a new worktree. With Rust and Cargo installed,
+start the [relay](metaxy/README.md) from the repository root with:
+
+```sh
+(cd metaxy && cargo run --locked -- --bind 127.0.0.1 --port 4141 --world-store worlds)
+```
+
+In Eidos network settings, set the relay address to `127.0.0.1` and the port
+to `4141`. This setup accepts local connections only. The fork uses
+`k5-net/1` with or without Kanto. Run `(cd metaxy && cargo test --locked)`
+to test the relay.
 
 ## Run locally
 

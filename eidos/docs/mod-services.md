@@ -164,7 +164,7 @@ same token joining the same code again gets the same number back; and it
 refuses a join with an unknown code with `E`.
 
 The relay is metaxy (its own repository; its `docs/SPEC.md` is the relay's
-side of this protocol). `<version>` is the text `eidos-net/1`. The token is
+side of this protocol). `<version>` is the text `k5-net/1`. The token is
 32 hexadecimal digits from the operating system's random source, one per
 session code, kept in `net_tokens.txt` in the save folder, so a player who
 comes back to a code (after a drop or a restart) is the same peer. The

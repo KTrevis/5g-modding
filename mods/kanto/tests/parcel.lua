@@ -6,7 +6,7 @@ local centerPos, outside, busy, dexFailure, speed
 local zone, saved, grants, ready = 433, "", 0, true
 local rewards, messages = {}, {}
 local caught = 1
-local partyCount, partyMenu, shoes = 0, 0, 0
+local partyCount, partyMenu, shoes, wirelessClub = 0, 0, 0, 0
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, oak, guide
@@ -140,12 +140,18 @@ Mod = {
             up = step(0, -1), sequence = function(steps) return steps end},
         PartyCount = function() return partyCount end,
         Flag = function(id)
+            if id == 0x73 then return wirelessClub end
             if id == 0x963 then return shoes end
             assert(id == 0x961)
             return partyMenu
         end,
         FlagSet = function(id, value)
             assert(value == 1)
+            if id == 0x73 then
+                assert(state.chenParcel == "delivered" and wirelessClub == 0)
+                wirelessClub = value
+                return
+            end
             if id == 0x963 then
                 assert(shoes == 0)
                 shoes = value
@@ -390,7 +396,7 @@ assert(not state.metChen)
 
 for run, outcome in ipairs({0, 1, 0}) do
     speed = run == 2 and 2 or 1
-    shoes = 0
+    shoes, wirelessClub = 0, 0
     emit("game.new")
     if run == 2 then state.rivalName = "Kai" end
     enter(431)
@@ -543,17 +549,21 @@ for run, outcome in ipairs({0, 1, 0}) do
     dexFailure = true
     finish()
     assert(state.chenParcel == "carrying" and bag[627] == 1 and grants == run - 1)
+    assert(wirelessClub == 0)
     assert(not next(hiddenDevices))
     dexFailure = false
     assert(emit("npc.talk", {zone = zone, object_id = 0}))
     local first = #messages + 1
     finishReward("pokedex")
+    assert(wirelessClub == 1)
     assert(hiddenDevices[7] and hiddenDevices[8])
     assert(not rival and oak)
     assert(table.concat(messages, " ", first):find((run == 2 and "Kai" or "Blue") .. ": Gramps!"))
     assert(#rewards == 3 * run)
+    wirelessClub = 0 -- Existing save from before the unlock.
     reload()
-    assert(state.chenParcel == "delivered")
+    emit("frame")
+    assert(state.chenParcel == "delivered" and wirelessClub == 1)
     hiddenDevices = {}
     entries[433]()
     assert(hiddenDevices[7] and hiddenDevices[8])
