@@ -11,18 +11,6 @@ MOD = ROOT / "mods/kanto"
 
 
 class Music(unittest.TestCase):
-    def test_theme_resumes_after_pause(self):
-        # Pausing releases the channel. The backward jump must replay the
-        # tied note, without repeating the tie command (which releases it).
-        seq = (MOD / "wb_sound_data.sdat/pallet_town.sseq").read_bytes()
-        start, = struct.unpack_from("<I", seq, 24)
-        events = seq[start:]
-        self.assertEqual(events[10:12], b"\xc8\x01")  # tie on
-        self.assertEqual(events[12:14], bytes([60, 127]))
-        self.assertTrue(0 < events[14] <= 12)  # at most 1/8 s at 120 BPM
-        self.assertEqual(events[15], 0x94)
-        self.assertEqual(int.from_bytes(events[16:19], "little"), 12)
-
     def test_map_tracks(self):
         archive = MOD / "wb_sound_data.sdat"
         waves, banks, tracks = {}, {}, {}
@@ -49,6 +37,11 @@ class Music(unittest.TestCase):
                 banks[name] = (filename, [waves[w] for w in params["wavarc"].split(",")])
             elif kind == "seq":
                 bankfile, refs = banks[params["bank"]]
+                if seq < 2093:
+                    self.assertEqual((name, filename, params["bank"], params["volume"]),
+                                     (f"RESERVED_{seq}", "hgss/1001.sseq", "HG_B702", "0"))
+                    seq += 1
+                    continue
                 if name.startswith("HG_"):
                     key = name[3:]
                     row = catalog[key]
@@ -64,8 +57,6 @@ class Music(unittest.TestCase):
                     continue
                 bank = Path(refs[0]).stem.replace("_", "-")
                 if params["player"] == "0":
-                    if seq <= 2093:
-                        self.assertEqual(filename, "pallet_town.sseq")
                     tracks[seq] = bank
                 elif seq == 2110:
                     self.assertEqual((name, bank, params["player"]), ("PARTY_RESTORED", "party-restored", "4"))
@@ -80,8 +71,8 @@ class Music(unittest.TestCase):
         self.assertEqual(tracks.pop(2104), "1102")
         headers = (MOD / "a/0/1/2/0").read_bytes()
         self.assertEqual(tracks.pop(2111), "oaks-lab")
-        legacy = [tracks.pop(i) for i in range(2076, 2094)]
-        self.assertCountEqual(legacy, [p.stem for p in MUSIC.glob("*/*.mp3")])
+        self.assertEqual(tracks.pop(2093), "1067")
+        self.assertEqual(tracks[2120], "1046")
         for name, key in (("johto-game", "1069"), ("oaks-lab", "1103")):
             self.assertEqual((archive / f"{name}.sseq").read_bytes(),
                              (archive / "hgss" / f"{key}.sseq").read_bytes())

@@ -101,7 +101,8 @@ public class EidosActivity extends SDLActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SharedPreferences prefs = getSharedPreferences("eidos", MODE_PRIVATE);
-        boolean ask = !haveFileAccess() && !prefs.getBoolean("asked_file_access", false);
+        // Kanto picks individual documents. It can install entirely in private storage.
+        boolean ask = !BuildConfig.KANTO && !haveFileAccess() && !prefs.getBoolean("asked_file_access", false);
 
         if (ask) {
             synchronized (sAskLock) {

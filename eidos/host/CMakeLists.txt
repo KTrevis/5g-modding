@@ -82,7 +82,12 @@ endif()
 add_custom_command(
     OUTPUT ${CMAKE_BINARY_DIR}/game.opt.wasm
     COMMAND ${WASM_OPT} ${EIDOS_WASM_MODULE} ${_eidos_fpcast} ${EIDOS_HOST_OPT} -g
-            -o ${CMAKE_BINARY_DIR}/game.opt.wasm
+            -o ${CMAKE_BINARY_DIR}/game.opt.tmp.wasm
+    # Stage one can relink an identical module. Keep wasm2c outputs and their
+    # object files when only the module timestamp changed.
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_BINARY_DIR}/game.opt.tmp.wasm ${CMAKE_BINARY_DIR}/game.opt.wasm
+    COMMAND ${CMAKE_COMMAND} -E rm -f ${CMAKE_BINARY_DIR}/game.opt.tmp.wasm
     DEPENDS ${EIDOS_WASM_MODULE}
     COMMENT "wasm-opt --fpcast-emu ${EIDOS_HOST_OPT}")
 set(_mod "${CMAKE_BINARY_DIR}/game.opt.wasm")
@@ -247,7 +252,15 @@ if(WIN32)
     # compiler makes CMake reset its cache on every configure, and windres
     # runs its preprocessor as `gcc`.  windres and the preprocessor both come
     # from the compiler's own folder.
-    if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    if(EIDOS_ZIG)
+        set(_icon_res ${CMAKE_CURRENT_BINARY_DIR}/eidos.res)
+        add_custom_command(OUTPUT ${_icon_res}
+            COMMAND "${EIDOS_ZIG}" rc /fo "${_icon_res}" eidos.rc
+            DEPENDS ${_root}/assets/eidos.rc ${_root}/assets/icon.ico
+            WORKING_DIRECTORY ${_root}/assets VERBATIM)
+        set_source_files_properties(${_icon_res} PROPERTIES EXTERNAL_OBJECT TRUE)
+        target_sources(eidos PRIVATE ${_icon_res})
+    elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU")
         get_filename_component(_cc_dir "${CMAKE_C_COMPILER}" DIRECTORY)
         find_program(EIDOS_HOST_WINDRES NAMES x86_64-w64-mingw32-windres windres
             HINTS "${_cc_dir}")
@@ -300,11 +313,22 @@ else()
     endif()
 endif()
 
+set(EIDOS_KANTO_CHANNEL "" CACHE FILEPATH "Public Kanto channel.json, empty for vanilla Eidos")
+if(EIDOS_KANTO_CHANNEL)
+    set(EIDOS_LUA_BRIDGE ON)
+    include(kanto.cmake)
+endif()
 option(EIDOS_LUA_BRIDGE "Run Lua and Yoga on the host for wasm32 mods" OFF)
 if(EIDOS_LUA_BRIDGE)
     enable_language(CXX)
     add_subdirectory(${_root}/sdk/lua sdk_lua)
     add_subdirectory(${_root}/engine/lua_ui lua_ui)
+    if(IOS)
+        target_compile_definitions(sdk_lua54 PRIVATE LUA_USE_IOS)
+    elseif(ANDROID)
+        # Match the DS SDK's signed plain char on ARM targets.
+        target_compile_options(lua_ui PUBLIC -fsigned-char)
+    endif()
     if(UNIX AND NOT IOS AND NOT ANDROID AND NOT SWITCH)
         target_sources(eidos PRIVATE dev_cli.c)
         target_compile_definitions(eidos PRIVATE EIDOS_DEV_CLI)
@@ -312,4 +336,22 @@ if(EIDOS_LUA_BRIDGE)
     target_sources(eidos PRIVATE lua_bridge.c ${_root}/sdk/json_read.c)
     target_include_directories(eidos PRIVATE ${_root}/engine/ui ${_root}/engine/lua_ui)
     target_link_libraries(eidos PRIVATE lua_ui)
+endif()
+
+option(EIDOS_KANTO_PORTABLE "Start the portable Windows Kanto campaign" OFF)
+if(EIDOS_KANTO_PORTABLE)
+    if(NOT WIN32 OR NOT EIDOS_LUA_BRIDGE)
+        message(FATAL_ERROR "Kanto needs Windows and EIDOS_LUA_BRIDGE")
+    endif()
+    set(_kanto_core "${_root}/../updates/core")
+    target_sources(eidos PRIVATE kanto_win.c kanto_ui.c kanto_update.c)
+    target_include_directories(eidos PRIVATE "${_kanto_core}")
+    # Separate SDL instance so the updater can replace the game's SDL3.dll.
+    add_library(kanto_launcher SHARED kanto_win.c kanto_ui.c kanto_update.c ${_root}/install/picker.c)
+    set_target_properties(kanto_launcher PROPERTIES PREFIX "" OUTPUT_NAME "launcher")
+    target_include_directories(kanto_launcher PRIVATE "${_kanto_core}" ${_root}/install ${_sdl_include})
+    target_compile_definitions(kanto_launcher PRIVATE KANTO_LAUNCHER_DLL)
+    target_link_libraries(kanto_launcher PRIVATE ${_sdl3} ole32 shell32 uuid comdlg32)
+    add_dependencies(eidos kanto_launcher)
+    target_compile_definitions(eidos PRIVATE EIDOS_KANTO_PORTABLE)
 endif()
