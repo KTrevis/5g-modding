@@ -15,7 +15,9 @@ Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
 Il ne conserve pas la ROM. Le lanceur vérifie les [532 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
 et les [91 sorties Kenon](packs.sha256)
 avant de publier le cache dans `launcher/heartgold-ipkj-v1` sous le répertoire
-des données Eidos. Il copie uniquement les fichiers manquants dans le mod.
+des données Eidos. Il installe les fichiers manquants dans le mod.
+Même si le profil est complet, il remplace les anciennes copies du dépôt
+dont le chemin et le SHA-256 figurent ensemble dans [legacy.sha256](legacy.sha256).
 Un second profil utilise le même cache. Une annulation ou une erreur empêche
 le lancement. Les modifications locales sont conservées.
 
@@ -48,7 +50,8 @@ utiliser `HEARTGOLD_JP` ou fournir le fichier une fois en ligne de commande.
 Le cache se trouve dans `~/Library/Caches/kenon-assets`. La variable
 `KENON_ASSET_CACHE` permet de choisir un autre emplacement. Le verrou
 sérialise les créations concurrentes. Chaque worktree reçoit ses propres copies
-des sorties ignorées. Les variantes locales sont conservées et listées dans
+des sorties ignorées. La commande migre les mêmes anciennes copies que le lanceur,
+y compris les images de travail de `maps/plans` propres au dépôt. Les variantes locales sont conservées et listées dans
 `extract/preserved.txt` si nécessaire. Pour rétablir une sortie, déplacer
 la copie locale puis relancer `./game-assets prepare`. Un cache brut effacé
 nécessite à nouveau la ROM. Aucune copie du fichier NDS n’est conservée.
@@ -182,7 +185,7 @@ Pour modifier ces ressources, mettre à jour les plans ou les recettes puis
 compiler dans un répertoire neuf avec `./kenon-map compile maps/plans SORTIE`.
 Comparer les fichiers dans `SORTIE/mod`. Mettre à jour les empreintes des
 fichiers validés, et ajouter toute nouvelle sortie HGSS au manifeste et à
-`.gitignore`. Les fichiers préexistants du joueur sont préservés.
+`.gitignore`. Les retouches du joueur sont conservées.
 
 Les [index historiques de sprites](../sprites/hgss/README.md) conservent
 les crédits. Les PNG se consultent dans les catalogues locaux. Le ZIP mixte
