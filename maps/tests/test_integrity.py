@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from maps import actors, live
+from maps import actors, audit_people, live
 
 ROOT = actors.ROOT
 MAPS = ROOT / "maps"
@@ -99,6 +99,11 @@ class Atlas(unittest.TestCase):
                 self.assertNotIn(f"{x},{z}", slots["cells"], name)
                 self.assertLessEqual(count[zone] + slots["slots"], 16, zone)
 
+    def test_people_match_their_ground(self):
+        zones = range(audit_people.FIRST, audit_people.ZONES)
+        problems = [row for row in audit_people.audit(zones) if row[-1]]
+        self.assertEqual(problems, [])
+
     def test_actor_positions_and_sight(self):
         zones = {z["zone"]: z for z in json.loads((MAPS / "zones.json").read_text())}
         plans = {p["zone"]: p for p in (json.loads(f.read_text()) for f in (MAPS / "plans").glob("*.json"))}
@@ -111,7 +116,7 @@ class Atlas(unittest.TestCase):
             if kind == "sight":
                 dx, dz = [(0, -1), (0, 1), (-1, 0), (1, 0)][args[0]]
                 x, z = x + dx, z + dz
-            if kind == "position" and args == [0]:
+            if kind == "position" and args[0] == 0:
                 kind = "scenery"
             targets[zones[zone]["matrix"]].append((zone, x, z, kind, name))
         for matrix, points in targets.items():

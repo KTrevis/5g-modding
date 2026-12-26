@@ -72,10 +72,11 @@ local function team(...)
 end
 local lass, boy, bird, hiker, swimmer, diver = {15,3},{11,2},{30,50},{64,74},{40,84},{41,85}
 local painter,lady,breeder,psychic = {28,33},{17,42},{35,18},{184,36}
+-- Swimmers come up to the player. Their line of sight stays over water.
 local function fight(group,n,name,x,z,kind,party,before,after,when,dir)
     local register = group:sub(1,1)=="5" and five or six
     local spec = {name=name,x=x,z=z,dir=dir or 1,sprite=kind[1],class=kind[2],party=party,
-        sight=2,seviiRematch=not when,stationary=true,before=before,after=after,when=when}
+        sight=2,seviiRematch=not when,stationary=kind~=swimmer and kind~=diver,before=before,after=after,when=when}
     register(group,n,spec,Trainer.place)
 end
 fight("5N",1,"Damian",95,15,painter,team(235,50),"Hold still! I'm painting your battle stance.","I never knew a pose could change so fast.")
@@ -96,8 +97,8 @@ fight("6R",4,"Daryl",55,180,hiker,team(185,50),"That tree just winked at me.","S
 fight("6R",5,"Hector",62,200,{54,32},team(111,49,115,49),"I followed some enormous footprints.","They led right back to my team.",nil,0)
 fight("6C",1,"Rose",101,103,lass,team(191,49,192,49),"I grow flowers for their scent.","The breeze brings it all the way to town.")
 fight("6C",2,"Edward",101,142,{54,32},team(100,46,100,46,101,47,122,48),"I can keep four balls in the air!","One of them floated away on its own.")
-fight("6C",3,"Samir",100,117,swimmer,team(130,50),"See that wake behind me?","Gyarados hates swimming slowly.")
-fight("6C",4,"Denise",101,140,diver,team(170,49,171,49),"My partners light the way after dark.","Look for little lights below the waves.")
+fight("6C",3,"Samir",100,118,swimmer,team(130,50),"See that wake behind me?","Gyarados hates swimming slowly.")
+fight("6C",4,"Denise",103,140,diver,team(170,49,171,49),"My partners light the way after dark.","Look for little lights below the waves.",nil,3)
 fight("6C",7,"Earl",100,166,hiker,team(95,49,67,49),"My boots are full of sand.","The ruins lie beyond this bend.",nil,0)
 fight("6W",1,"Tylor",29,25,{63,29},team(211,49,211,49),"Careful with my catch!","Those spines go straight through a glove.")
 fight("6W",2,"Mymo",27,43,swimmer,team(99,49,8,49),"You made it through the reefs!","Follow the rocks north to the cave.")

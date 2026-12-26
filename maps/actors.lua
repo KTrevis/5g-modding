@@ -17,7 +17,7 @@ package.loaded["mods.actors.patrol"] = Mod.Game
 local function collect(s)
     if s.id == "verm-marshal" then return noop end -- assigned on entry
     assert(s.zone and s.x and s.z, "Missing scripted position for " .. s.id)
-    print("position", s.zone, s.x, s.z, s.id, s.talk and 1 or 0)
+    print("position", s.zone, s.x, s.z, s.id, s.talk and 1 or 0, s.sprite, s.dir or 1)
     return noop
 end
 package.loaded.save, package.loaded.field_services = {}, {}

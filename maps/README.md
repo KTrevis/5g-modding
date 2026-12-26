@@ -371,6 +371,7 @@ The centre of the passage tile [x, z] is [x + 0.5; z + 0.5]. The pivot of the bu
 
 ## Kanto Publishing Controls
 
+- `python3 maps/audit_people.py` compares every person's sprite with the ground of their tile: swimmers on land or right below a bank, walkers in water, people in a blocked tile or outside the map. It also runs in the integrity tests. Actors that a scene spawns directly are not covered.
 - Runs `python3 -m unittest discover -s maps` to recompile out of mod and compare the output, manifest and published files. Inspects each discrepancy before changing the manifest.
 - The [reference of the islands](isolated.txt) lists off-track local groups. Orders `sync`, `watch` and `dev` refuse a new or modified group before publishing. Checks accesses from neighbouring maps, teleports and conditional passages and then updates only lines validated since the exit of `./kenon-map check maps/plans`. A group disappearance is allowed.
 - The [matrix control](tests/test_integrity.py) follows the connections, the edges oriented, the Surf tiles and the entrances to the passages. It checks the actors, the arrivals of Fly and the first tile of each line of view declared via `Trainer.watch`. It does not simulate the conditions of search or other characters in motion. The showcases and the counter of the League remain places of decoration or service.

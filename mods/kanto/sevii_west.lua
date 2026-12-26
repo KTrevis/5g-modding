@@ -16,12 +16,14 @@ local function safe() return (s.lostelleStage or 0)>=4 or (s.seviiTrip or 0)>=2 
 local function quiet() return s.seviiTrip~=1 or (s.lostelleStage or 0)>=3 end
 
 -- Treasure Beach, Kindle Road and Bond Bridge share their island matrices.
--- Swimmers stay in the water next to the bank, close to their FireRed spots.
--- They never leave it: a duel starts from the shore or while surfing.
+-- Swimmers keep their FireRed tiles and never leave the water. With water all
+-- along the line of sight they swim up to the surfer. Garrett watches the
+-- beach instead, so he waits for the player. Never place them right below a
+-- bank: the sprite covers the sand behind it (see maps/audit_people.py).
 local woman, man, belt, girl, crush = {41,85},{40,84},{46,51},{31,49},{47,64}
-local function rival(zone,name,x,z,kind,team,before,after,when,partner,dir)
+local function rival(zone,name,x,z,kind,team,before,after,when,partner,dir,swims)
     local id="west-"..name:lower()
-    local _,battle=Trainer.place {zone=zone,id=id,x=x,z=z,dir=dir or 1,sight=2,stationary=true,seviiRematch=true,
+    local _,battle=Trainer.place {zone=zone,id=id,x=x,z=z,dir=dir or 1,sight=2,stationary=not swims,seviiRematch=true,
         name=partner and name.." & "..partner.name or name,class=kind[2],sprite=kind[1],
         party=team,double=partner~=nil,before=before,after=after,when=when}
     if partner then
@@ -32,11 +34,11 @@ local function rival(zone,name,x,z,kind,team,before,after,when,partner,dir)
     end
 end
 
-rival(810,"Amara",15,167,woman,{{86,36,47,45,196,62,156},{86,36,47,45,196,62,156},{87,36,47,196,62,156,329}},"Race me to the sandbar!","The spring must run under this beach. Even the shallows are warm.",function() return not s.seviiArrival end,nil,3)
-rival(810,"Maria",46,34,woman,{{117,37,38,108,43,55,239},{117,37,38,108,43,55,239}},"Watch that wave!","There goes my waterproof makeup.",nil,nil,2)
-rival(810,"Abigail",42,133,woman,{{54,35,6,50,93,103,244},{54,36,6,50,93,103,244},{55,37,6,50,93,103,244}},"I could use a break from the sun.","I need a cap like yours.",nil,nil,2)
-rival(810,"Finn",41,61,man,{{121,38,35,229,105,129,109}},"The clouds are racing us!","You can see the whole sky out here.",nil,nil,3)
-rival(810,"Garrett",53,86,man,{{90,35,75,333,48,62,182},{91,35,75,110,48,62,182},{8,38,67,44,229,182,240}},"Ever tried racing a Pokémon on foot?","Try swimming beside your partner next time.",nil,nil,2)
+rival(810,"Amara",8,167,woman,{{86,36,47,45,196,62,156},{86,36,47,45,196,62,156},{87,36,47,196,62,156,329}},"Race me to the sandbar!","The spring must run under this beach. Even the shallows are warm.",function() return not s.seviiArrival end,nil,3,true)
+rival(810,"Maria",46,34,woman,{{117,37,38,108,43,55,239},{117,37,38,108,43,55,239}},"Watch that wave!","There goes my waterproof makeup.",nil,nil,2,true)
+rival(810,"Abigail",52,134,woman,{{54,35,6,50,93,103,244},{54,36,6,50,93,103,244},{55,37,6,50,93,103,244}},"I could use a break from the sun.","I need a cap like yours.",nil,nil,1,true)
+rival(810,"Finn",42,41,man,{{121,38,35,229,105,129,109}},"The clouds are racing us!","You can see the whole sky out here.",nil,nil,3,true)
+rival(810,"Garrett",52,88,man,{{90,35,75,333,48,62,182},{91,35,75,110,48,62,182},{8,38,67,44,229,182,240}},"Ever tried racing a Pokémon on foot?","Try swimming beside your partner next time.",nil,nil,2)
 rival(810,"Tommy",45,27,{63,29},{{118,33,33,48,30,175,31},{118,33,33,48,30,175,31},{119,35,33,48,30,175,31},{119,35,33,48,30,175,31},{119,35,33,48,30,175,31}},"Something's tugging my line!","I lost the match and the catch.")
 rival(810,"Sharon",44,72,crush,{{56,37,72,116,69,238,207,item=241},{57,37,72,116,69,99,238,item=241}},"Spar with me before I head to the spa.","I like the way you time your attacks.")
 rival(810,"Tanya",43,104,crush,{{106,38,7,116,136,170,193,item=241},{107,38,51,8,7,327,5,item=241}},"Show me your strongest move!","Another hundred kicks before dinner!")
@@ -51,7 +53,7 @@ rival(812,"Nikki",29,28,{84,65},{{69,37,34,78,51,230,75},{70,37,34,77,78,51,230}
 rival(812,"Violet",91,29,{84,65},{{1,36,65,79,75,230,74},{2,36,65,77,79,75,230},{2,36,65,77,79,75,230}},"Can you hear the leaves rustle?","Careful on the bridge. Sound carries.")
 rival(812,"Amira",37,31,girl,{{60,34,11,55,3,240,34},{61,35,11,55,3,240,34},{60,34,11,55,3,240,34}},"My float doubles as a battle ring!","Poliwag loves those little pools.")
 rival(812,"Alexis",68,29,girl,{{120,34,35,293,129,61,107},{120,34,35,293,129,61,107},{98,34,52,106,341,23,12},{98,34,52,106,341,23,12}},"Guess who hides in the spray!","I always get soaked first.")
-rival(812,"Tisha",48,27,woman,{{99,38,52,106,341,23,12}},"Last one into the water loses!","Something nibbled my swimsuit. I'd better stay in the water!")
+rival(812,"Tisha",49,22,woman,{{99,38,52,106,341,23,12}},"Last one into the water loses!","Something nibbled my swimsuit. I'd better stay in the water!",nil,nil,1,true)
 rival(812,"Joy",100,29,{9,16},{{35,37,56,111,118,322,236},{35,37,56,111,118,322,236}},"My twin knows what I'm thinking.","We both picked the same plan.",nil,
     {name="Meg",sprite=9,before="Joy and I can battle together!"})
 
