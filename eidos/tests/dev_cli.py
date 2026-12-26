@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def stage(root):
+    # Prepare the real assets before copying Kanto. The isolated launcher has
+    # no extraction tools and must only request the already staged resources.
+    subprocess.run([ROOT / "game-assets", "prepare"], cwd=ROOT, check=True)
+    assets = root / "game-assets"
+    assets.write_text('#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = prepare ] && touch assets-requested\n')
+    assets.chmod(0o755)
     tools = root / "eidos/tools"
     tools.mkdir(parents=True)
     for name in ("play-mods.sh", "resolve_mods.py", "eidosctl", "scenario.lua"):
@@ -58,6 +64,7 @@ def test(root):
     pid = started["pid"]
     sock = session / (started["id"] + ".sock")
     try:
+        assert (root / "assets-requested").is_file()
         assert sock.stat().st_mode & 0o777 == 0o600
         # Automation must use its own save even when ./play supports persistent profiles.
         assert not (root / "profiles/play").exists()
