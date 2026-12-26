@@ -613,7 +613,11 @@ static int draw_pixel_screen(EidosUiCanvas *canvas)
             } else {
                 const u8 *rgb = palette + 3*record[3];
                 u32 color = (rgb[0]<<16) | (rgb[1]<<8) | rgb[2];
-                ui_text(&ctx, 0, ui_text_y(16,font), text, color, (color & 0xfefefe) >> 1, font, 1);
+                /* Dark ink takes a light shadow, as in the game's own windows. */
+                u32 shadow = (color & 0xfefefe) >> 1;
+                if (rgb[0] + rgb[1] + rgb[2] < 288)
+                    shadow = ((rgb[0]*3 + 4*255)/7 << 16) | ((rgb[1]*3 + 4*255)/7 << 8) | (rgb[2]*3 + 4*255)/7;
+                ui_text(&ctx, 0, ui_text_y(16,font), text, color, shadow, font, 1);
             }
             label = (UiImage){tw,16,ink};
             icon = &label;

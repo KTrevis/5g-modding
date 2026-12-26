@@ -885,7 +885,8 @@ Native labels take four units. Pack each with
 `string.pack("<BBBBi2i2I2I2I2c34", 3, scale, font, color, x, y, top, bottom, width, text)`.
 The center is (x, y). Scale is 1–4. Select large (0), small (1) or medium (2)
 NFTR text and a palette index for the foreground. Eidos uses the font's
-shadow pixels. A positive width limits the rendered width in pixels.
+shadow pixels, darker than light ink and lighter than dark ink.
+A positive width limits the rendered width in pixels.
 Use zero for natural width. Text takes up to 34 UTF-8 bytes.
 Labels and icons use the same vertical clipping interval.
 
