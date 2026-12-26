@@ -30,7 +30,9 @@ def eidosVersionCode() {
 android {
     namespace = "org.projectholon.eidos"
     compileSdkVersion 35
+    buildFeatures { buildConfig = true }
     defaultConfig {
+        buildConfigField "boolean", "KANTO", (project.findProperty("eidos.kanto") == "true").toString()
         applicationId "org.projectholon.eidos"
         minSdkVersion 26
         targetSdkVersion 35

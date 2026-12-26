@@ -84,6 +84,12 @@ class HeartGold(unittest.TestCase):
             self.assertEqual(len(row["palette_delta"].split(",")), 16)
             self.assertNotIn(row["name"], {"agatha", "lorelei"})
 
+    def test_pack_hashes_match_published_maps(self):
+        files = json.loads((ROOT / "mods/kanto/kenon-map.json").read_text())["files"]
+        for line in (HG / "packs.sha256").read_text().splitlines():
+            expected, name = line.split("  ")
+            self.assertEqual(expected, files["mod/" + name], name)
+
     def test_local_player_outputs(self):
         cache = ROOT / "extract/heartgold/kanto/mods/kanto"
         if not (cache / "a/2/2/9").is_dir():

@@ -1,0 +1,632 @@
+#!/usr/bin/env python3
+"""Kanto - Game and relay deployment"""
+
+import argparse
+import fcntl
+import io
+import json
+import os
+import re
+import shlex
+import socket
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+
+HERE = Path(__file__).resolve().parent
+UPDATES = HERE / "updates"
+HOME = Path(os.environ.get("KANTO_DEPLOY_HOME", "~/.config/kanto-deploy")).expanduser().resolve()
+CACHE = HOME / "cache"
+PYTHON_LIB = CACHE / f"python-{sys.version_info.major}.{sys.version_info.minor}-2"
+sys.path.insert(0, str(UPDATES))
+ROOT = Path(__file__).resolve().parent / "metaxy"
+FILES = (
+    "Cargo.toml",
+    "Cargo.lock",
+    "Dockerfile",
+    ".dockerignore",
+    "compose.yaml",
+    "compose.plain.yaml",
+    "LICENSE",
+    "data/mystery_events.json",
+)
+CHECK = """
+set -eu
+command -v tar >/dev/null
+docker info --format 'Docker {{.ServerVersion}}'
+docker compose version
+"""
+DEPLOY = """
+set -eu
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+cd "$dir"
+tar -xzf -
+compose() {
+    docker compose -p metaxy -f compose.plain.yaml "$@"
+}
+compose config -q
+compose up --build -d --wait --wait-timeout 90 || {
+    compose logs --tail=30 metaxy >&2
+    exit 1
+}
+compose ps
+"""
+
+
+def archive():
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        paths = [ROOT / f for f in FILES]
+        paths.extend(sorted((ROOT / "src").rglob("*.rs")))
+        paths.extend(sorted((ROOT / "data/cards").glob("*.pgf")))
+        for path in paths:
+            if path.is_symlink() or not path.is_file() or ROOT not in path.resolve().parents:
+                raise ValueError(f"Missing or invalid file - {path}")
+            tar.add(path, arcname=str(path.relative_to(ROOT)), recursive=False)
+    return buf.getvalue()
+
+
+def probe(host, port):
+    # A deliberately invalid code returns "none" without looking up any player.
+    with socket.create_connection((host, port), timeout=8) as conn:
+        conn.sendall(b"C 10\nk5-net/1 ?")
+        with conn.makefile("rb") as stream:
+            if stream.readline(32) != b"C 4\n" or stream.read(4) != b"none":
+                raise ValueError("Unexpected K5 relay response.")
+
+
+@contextmanager
+def connection(target, port):
+    ssh = ["ssh", "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no"]
+    if sys.platform == "darwin":
+        ssh += ["-o", "IgnoreUnknown=UseKeychain", "-o", "UseKeychain=yes"]
+    if port:
+        ssh += ["-p", str(port)]
+    with tempfile.TemporaryDirectory(prefix="k5-", dir="/tmp") as tmp:
+        ssh += ["-S", os.path.join(tmp, "ctl")]
+        env = os.environ.copy()
+        if (
+            sys.platform == "darwin"
+            and sys.stdin.isatty()
+            and "SSH_ASKPASS" not in env
+            and "SSH_ASKPASS_REQUIRE" not in env
+        ):
+            # Only OpenSSH's initial login may prompt. Keep secrets out of argv and settings.
+            env.update(
+                SSH_ASKPASS=str(UPDATES / "ssh_prompt.py"),
+                SSH_ASKPASS_REQUIRE="force",
+                KANTO_SSH_ATTEMPT=str(Path(tmp) / "attempt"),
+                KANTO_SSH_TARGET=f"{target}:{port or 'config'}",
+                KANTO_PYTHON_LIB=str(PYTHON_LIB),
+            )
+        subprocess.run(ssh + ["-M", "-N", "-f", "-o", "ControlPersist=no", target], check=True, env=env)
+        try:
+            remote = ssh + ["-T", "-o", "BatchMode=yes", "-o", "ProxyCommand=false", target]
+            subprocess.run(remote + [CHECK], check=True, stdin=subprocess.DEVNULL)
+            yield remote
+        finally:
+            subprocess.run(ssh + ["-O", "exit", target], check=False)
+
+
+PUBLISH = """
+set -eu
+umask 022
+mkdir -p "$HOME/.kanto-updates/public"
+cd "$HOME/.kanto-updates"
+exec 9>.lock
+flock -n 9 || { echo "Another deployment is running" >&2; exit 1; }
+previous=none
+if test -f public/manifest.json; then previous=$(sha256sum public/manifest.json | cut -d' ' -f1); fi
+test "$previous" = "$EXPECTED" || { echo "The remote release changed" >&2; exit 1; }
+stage=$(mktemp -d .stage-XXXXXXXX)
+trap 'rm -rf "$stage"' EXIT
+tar -xzf - -C "$stage"
+chmod 755 public
+chmod 644 "$stage"/*
+export KANTO_CONFIG=$(sha256sum "$stage/nginx.conf" | cut -d' ' -f1)
+printf 'KANTO_LISTEN=%s\nKANTO_CONFIG=%s\n' "$KANTO_LISTEN" "$KANTO_CONFIG" > .env
+mv "$stage/compose.yaml" "$stage/nginx.conf" .
+for file in "$stage"/*.zip; do
+    test -f "$file" || continue
+    mv "$file" public/
+done
+(cd public && sha256sum -c "../$stage/checksums" >/dev/null)
+docker compose -p kanto-updates config -q
+docker compose -p kanto-updates up -d --wait --wait-timeout 60
+mv "$stage/manifest.json" public/manifest.json
+docker compose -p kanto-updates ps
+"""
+
+
+def publish(remote, public, release, key, listen, console):
+    import hashlib
+
+    from client import verify
+    from release import write_manifest
+
+    previous = subprocess.check_output(
+        remote
+        + [
+            'if test -f "$HOME/.kanto-updates/public/manifest.json"; then cat "$HOME/.kanto-updates/public/manifest.json"; fi'
+        ]
+    )
+    expected = "none"
+    if previous:
+        old = verify(previous, key.public_key())
+        if old["revision"] >= release["revision"]:
+            raise ValueError("Stale revision. Check the local clock.")
+        expected = hashlib.sha256(previous).hexdigest()
+        # A Lua-only publication must keep the last signed Windows runtime
+        # available to clients that missed an earlier engine update.
+        if "engine" in old["packages"] and "engine" not in release["packages"]:
+            for name in ("engine", "launcher"):
+                release["packages"][name] = old["packages"][name]
+            write_manifest(public, key, release)
+    # zsh rejects unmatched globs before the loop can skip a missing ZIP.
+    inventory = """
+cd "$HOME/.kanto-updates/public" 2>/dev/null || exit 0
+for p in *.zip; do test ! -f "$p" || sha256sum "$p"; done
+"""
+    existing = subprocess.check_output(
+        remote + [shlex.join(["sh", "-c", inventory])], text=True
+    ).splitlines()
+    buf = io.BytesIO()
+    checks = []
+    changed = []
+    count = 0
+    with tarfile.open(fileobj=buf, mode="w:gz", compresslevel=1) as tar:
+        for name in ("nginx.conf", "compose.yaml"):
+            tar.add(UPDATES / name, arcname=name)
+        tar.add(public / "manifest.json", arcname="manifest.json")
+        for component, pkg in release["packages"].items():
+            digest = pkg["sha256"]
+            name = digest + ".zip"
+            line = f"{digest}  {name}"
+            checks.append(line)
+            if line not in existing:
+                if not (public / name).is_file():
+                    raise ValueError(
+                        "Missing server package - republish with --windows-engine to restore it."
+                    )
+                tar.add(public / name, arcname=name)
+                count += 1
+                changed.append(component)
+        data = ("\n".join(checks) + "\n").encode()
+        info = tarfile.TarInfo("checksums")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+    console.print(f"[cyan]↑[/]  {count} packages to upload -  {buf.tell() / 1048576:.2f} MiB")
+    if changed:
+        console.print("   " + " - ".join(changed), style="dim")
+    command = f"export KANTO_LISTEN={listen} EXPECTED={expected}\n" + PUBLISH
+    subprocess.run(remote + [shlex.join(["sh", "-c", command])], input=buf.getvalue(), check=True)
+
+
+def dependencies():
+    folder = PYTHON_LIB
+    if not (folder / ".ready").exists():
+        print("Installing deployment tools in the local cache...", flush=True)
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--quiet",
+                "--upgrade",
+                "--target",
+                str(folder),
+                "--only-binary=:all:",
+                "questionary==2.1.1",
+                "rich==15.0.0",
+                "cryptography==51.0.1",
+                "keyring==25.7.0; sys_platform == 'darwin'",
+            ],
+            check=True,
+        )
+        (folder / ".ready").touch()
+    sys.path.insert(0, str(folder))
+
+
+def saved_settings(home):
+    path = home / "vps.json"
+    if path.exists():
+        return json.loads(path.read_bytes())
+    # Read pre-unification preferences once. Never mix two former servers.
+    game = home / "game.json"
+    relay = home / "relay.json"
+    cfg = json.loads(game.read_bytes()) if game.exists() else {}
+    old = json.loads(relay.read_bytes()) if relay.exists() else {}
+    if not cfg:
+        old["relay_port"] = old.pop("port", 4141)
+        return old
+    cfg["game_port"] = cfg.pop("port", 8080)
+    if old.get("target") == cfg.get("target"):
+        cfg["relay_port"] = old.get("port", 4141)
+        cfg["ssh_port"] = cfg.get("ssh_port") or old.get("ssh_port")
+    return cfg
+
+
+def mod_preferences(home, cfg, defaults):
+    if "mods" in cfg:
+        return cfg["mods"]
+    if "extra" in cfg:
+        return defaults + cfg["extra"]
+    # Recover the last local selection for installations predating saved preferences.
+    manifest = home / "public/manifest.json"
+    if manifest.is_file() and (home / "signing.key").is_file():
+        from client import verify
+        from cryptography.exceptions import InvalidSignature
+        from release import signing_key
+
+        try:
+            return verify(manifest.read_bytes(), signing_key(home).public_key(), "all")["mods"]
+        except (InvalidSignature, ValueError, KeyError, TypeError):
+            pass
+    return defaults
+
+
+def save_settings(home, previous, cfg, local, mods):
+    # A test build may override the update URL. Never make that the deployment host.
+    saved = dict(previous if local else cfg)
+    if mods is not None:
+        saved["mods"] = mods
+        saved.pop("extra", None)
+        saved.pop("version", None)
+    saved.pop("base", None)
+    with tempfile.NamedTemporaryFile(mode="w", dir=home, delete=False) as draft:
+        json.dump(saved, draft, indent=2)
+    Path(draft.name).replace(home / "vps.json")
+
+
+def server_settings(args, cfg, ask, *, interactive=False):
+    local = args.action == "build"
+    target = args.target or cfg.get("target")
+    edit_ssh = interactive and not local
+    if edit_ssh:
+        target = ask("SSH target (user@host or alias)", target or "")
+    elif not local and not target:
+        target = ask("Shared VPS (user@host or SSH alias)")
+    if (not local and not target) or (
+        target and (target.startswith("-") or any(c.isspace() for c in target))
+    ):
+        raise ValueError("Invalid SSH target.")
+    previous_port = args.ssh_port if args.ssh_port is not None else cfg.get("ssh_port")
+    if target and target.rsplit("@", 1)[-1] != (cfg.get("target") or "").rsplit("@", 1)[-1]:
+        cfg = {key: cfg[key] for key in ("mods", "extra") if key in cfg}
+    relay = args.action == "relay"
+    relay_port = args.port if relay and args.port is not None else cfg.get("relay_port", 4141)
+    game_port = args.port if not relay and args.port is not None else cfg.get("game_port", 8080)
+    ssh_port = args.ssh_port if args.ssh_port is not None else cfg.get("ssh_port")
+    if edit_ssh:
+        while True:
+            value = ask(
+                "SSH port (blank for OpenSSH default)", "" if previous_port is None else str(previous_port)
+            )
+            if not value or (re.fullmatch(r"[0-9]{1,5}", value) and 1 <= int(value) <= 65535):
+                ssh_port = int(value) if value else None
+                break
+            print("Enter a port from 1 to 65535 or leave it blank.", file=sys.stderr)
+    for port in (game_port, relay_port, ssh_port):
+        if port is not None and not 1 <= port <= 65535:
+            raise ValueError("Invalid port.")
+    if game_port == relay_port:
+        raise ValueError("The relay and HTTP server must use different ports.")
+
+    url = args.url or (None if args.host else cfg.get("url"))
+    host = args.host or (urlsplit(url).hostname if url else cfg.get("host"))
+    if not host and target:
+        config = subprocess.check_output(["ssh", "-G", target], text=True)
+        host = next(line.split(None, 1)[1] for line in config.splitlines() if line.startswith("hostname "))
+    host = (host or "127.0.0.1").lower()
+    if not re.fullmatch(r"[a-z0-9._:-]{1,63}", host):
+        raise ValueError("Invalid public relay address.")
+    proxy = args.local_only or (not args.host and cfg.get("local_only", False))
+    if proxy and not url:
+        raise ValueError("Specify --url when using a reverse proxy.")
+    if url:
+        parts = urlsplit(url)
+        if (
+            parts.scheme not in ("http", "https")
+            or parts.hostname != host
+            or parts.username is not None
+            or parts.query
+            or parts.fragment
+            or parts.port == 0
+        ):
+            raise ValueError("The HTTP(S) URL must use the same public host as Metaxy.")
+    return {
+        **cfg,
+        "target": target,
+        "host": host,
+        "ssh_port": ssh_port,
+        "relay_port": relay_port,
+        "game_port": game_port,
+        "local_only": proxy,
+        "url": url,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    legacy = Path(sys.argv[0]).name == "deploy-metaxy"
+    if not legacy:
+        parser.add_argument("action", nargs="?", choices=["relay", "game", "build"])
+    parser.add_argument("target", nargs="?", help="user@host or SSH alias")
+    parser.add_argument("-p", "--ssh-port", type=int, help="VPS SSH port")
+    parser.add_argument("--port", type=int, help="relay port (4141) or HTTP port (8080)")
+    parser.add_argument("--host", help="shared public host for the game and relay")
+    parser.add_argument("--url", help="public update URL, e.g. https://updates.example.org")
+    parser.add_argument(
+        "--local-only", action="store_true", help="bind to 127.0.0.1 behind a reverse proxy"
+    )
+    parser.add_argument(
+        "--windows-engine", action="store_true", help="compile and publish the Windows engine"
+    )
+    parser.add_argument("--client", type=Path, help="also build a Windows client ZIP")
+    parser.add_argument("--mod", action="append", help="additional mod (repeatable)")
+    parser.add_argument(
+        "--platform",
+        action="append",
+        choices=["all", "windows", "macos", "android", "ios"],
+        help="local client to build (repeatable, build only)",
+    )
+    args = parser.parse_args()
+    if HOME.is_relative_to(HERE):
+        parser.error("Keep signing keys outside the repository.")
+    HOME.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with (HOME / "deploy.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit("Another deployment is running on this computer.")
+        run_deployment(parser, args, legacy)
+
+
+def run_deployment(parser, args, legacy):
+    dependencies()
+    import questionary as q
+    from cryptography.exceptions import InvalidSignature
+    from release import (
+        DEFAULT_MODS,
+        build,
+        client_zip,
+        mod_catalog,
+        signing_key,
+        validate_mods,
+    )
+    from rich.console import Console
+    from rich.panel import Panel
+    from rich.table import Table
+    from rich.text import Text
+
+    console = Console()
+    style = q.Style(
+        [
+            ("qmark", "fg:#57dbff bold"),
+            ("pointer", "fg:#ffce66 bold"),
+            ("highlighted", "fg:#ffce66 bold"),
+            ("selected", "noinherit fg:#57dbff bg:default noreverse nobold"),
+            ("answer", "fg:#57dbff bold"),
+        ]
+    )
+    console.print(
+        Panel(
+            "[bold cyan]KANTO[/]   [dim]-[/]   DEPLOYMENT",
+            subtitle="EIDOS - METAXY",
+            border_style="cyan",
+            width=64,
+            padding=(1, 3),
+        )
+    )
+    interactive = not legacy and not args.action
+    if legacy:
+        args.action = "relay"
+    if interactive:
+        args.action = q.select(
+            "What would you like to deploy?",
+            choices=[
+                q.Choice("Game", "game"),
+                q.Choice("Metaxy", "relay"),
+                q.Choice("Local build", "build"),
+                q.Choice("Exit", "exit"),
+            ],
+            instruction=" ",
+            pointer="-",
+            style=style,
+        ).unsafe_ask()
+        if args.action == "exit":
+            return
+
+    def ask(label, default=""):
+        return q.text(label, default=str(default), style=style).unsafe_ask().strip()
+
+    relay = args.action == "relay"
+    local = args.action == "build"
+    if args.windows_engine and args.action != "game":
+        parser.error("--windows-engine is for Game. Use build --platform windows for a local client.")
+    if args.platform and not local:
+        parser.error("--platform is for local builds. Game publishes one shared release.")
+    platforms = set(args.platform or [])
+    if "all" in platforms:
+        platforms = {"windows", "macos", "android", "ios"}
+    previous = saved_settings(HOME)
+    cfg = server_settings(args, previous, ask, interactive=interactive)
+    mods = None
+    args.target = cfg["target"]
+    args.ssh_port = cfg["ssh_port"]
+    args.port = cfg["relay_port" if relay else "game_port"]
+    host = cfg["host"]
+    address = f"[{host}]" if ":" in host else host
+    url = cfg["url"] or f"http://{address}:{cfg['game_port']}"
+    summary = Table(show_header=False, box=None, padding=(0, 2))
+    summary.add_column(style="dim")
+    if not local:
+        summary.add_row("SSH target", Text(args.target))
+        summary.add_row("SSH port", str(args.ssh_port or "OpenSSH default"))
+    summary.add_row("Metaxy", Text(f"{address}:{cfg['relay_port']}"))
+    summary.add_row("Updates", Text(url))
+    if relay:
+        summary.add_row("Service", "Metaxy   -   Plain TCP")
+        payload = archive()
+    else:
+        mods = DEFAULT_MODS + args.mod if args.mod else mod_preferences(HOME, previous, DEFAULT_MODS)
+        if interactive:
+            catalog = mod_catalog()
+            mods = q.checkbox(
+                "Mods",
+                choices=[
+                    q.Choice([("class:text", name)], value=name, checked=name in mods) for name in catalog
+                ],
+                validate=lambda selected: validate_mods(selected, catalog),
+                instruction="Space to select - Enter to confirm",
+                pointer="-",
+                style=style,
+            ).unsafe_ask()
+            if local:
+                platforms = set(
+                    q.checkbox(
+                        "Clients to build",
+                        choices=[
+                            q.Choice([("class:text", "Windows")], value="windows"),
+                            q.Choice([("class:text", "macOS")], value="macos"),
+                            q.Choice([("class:text", "Android")], value="android"),
+                            q.Choice([("class:text", "iOS")], value="ios"),
+                        ],
+                        instruction="Space to select - Enter to confirm",
+                        pointer="-",
+                        style=style,
+                    ).unsafe_ask()
+                )
+        if "windows" in platforms and not args.client:
+            dest = Path.home() / "Downloads/Kanto-Windows-x64.zip"
+            args.client = Path(ask("Output file", dest)) if interactive else dest
+        if args.client:
+            platforms.add("windows")
+        if platforms:
+            summary.add_row("Clients", " - ".join(sorted(platforms)))
+        if not local:
+            listen = ("127.0.0.1" if cfg["local_only"] else "0.0.0.0") + f":{args.port}"
+            summary.add_row("Listen address", listen)
+        else:
+            summary.add_row("Destination", "This computer")
+        summary.add_row("Mods", str(len(mods)))
+        summary.add_row("Game content", "All platforms")
+        if args.windows_engine or args.client:
+            summary.add_row("Windows engine", "Build from source")
+        if args.client and (
+            args.client.suffix.lower() != ".zip" or args.client.expanduser().resolve().is_relative_to(HOME)
+        ):
+            parser.error("Choose a ZIP outside the deployment directory.")
+        if args.client:
+            summary.add_row("Client", Text(str(args.client)))
+    console.print(Panel(summary, title="Review", border_style="blue", expand=False))
+    if (
+        interactive
+        and args.client
+        and args.client.expanduser().exists()
+        and not q.confirm("Replace the existing client ZIP?", default=False, style=style).unsafe_ask()
+    ):
+        return
+    if (
+        interactive
+        and not q.confirm("Build this release?" if local else "Deploy now?", style=style).unsafe_ask()
+    ):
+        return
+    if interactive:
+        save_settings(HOME, previous, cfg, local, mods)
+    if not relay:
+        first_key = not (HOME / "signing.key").exists()
+        key = signing_key(HOME)
+        if first_key:
+            console.print("[yellow]Back up your private key[/]", HOME / "signing.key")
+        public = HOME / "public"
+        # Only the public channel is embedded in platform builds.
+        (HOME / "channel.json").write_text(
+            json.dumps({"url": url.rstrip("/"), "key": key.public_key().public_bytes_raw().hex()})
+        )
+        windows_host = None
+        baseline = None
+        if args.windows_engine:
+            platforms.add("windows")
+        if platforms:
+            from native import build_directory, clients, bundle
+
+            out = build_directory(HOME)
+
+            subprocess.run([HERE / "game-assets", "prepare"], check=True)
+            if platforms - {"windows"}:
+                with console.status("Preparing offline ROM import and signed mods..."):
+                    baseline = build(None, public, key, mods, relay_port=cfg["relay_port"])
+                    bundle(HOME / "channel.json", out, public, baseline)
+            clients(platforms, HOME / "channel.json", out)
+            if "macos" in platforms:
+                from native import mac_app
+
+                console.print("[green]✓[/]  macOS app", mac_app(out / "eidos/host"))
+            if "windows" in platforms:
+                from windows import engine
+
+                windows_host = engine(CACHE, out)
+            if platforms - {"windows"}:
+                console.print("[green]✓[/]  Native builds ready", out)
+        if baseline and windows_host is None:
+            release = baseline
+        else:
+            with console.status("Packaging and signing components..."):
+                release = build(windows_host, public, key, mods, relay_port=cfg["relay_port"])
+        console.print(
+            f"[green]✓[/]  {release['version']} - {len(release['packages'])} signed components   [dim]{public}[/]"
+        )
+        if args.client:
+            with console.status("Building the Windows client..."):
+                client_zip(windows_host, args.client.expanduser(), public, key, url, CACHE)
+            console.print("[green]✓[/]  Client ready", args.client)
+        if local:
+            if not interactive:
+                save_settings(HOME, previous, cfg, local, mods)
+            return
+    console.print("[cyan]→[/]  Connecting over SSH", Text(args.target))
+    with connection(args.target, args.ssh_port) as remote:
+        if relay:
+            command = f"export METAXY_LISTEN=0.0.0.0:{args.port}\n" + DEPLOY
+            subprocess.run(remote + [command], input=payload, check=True)
+        else:
+            try:
+                publish(remote, public, release, key, listen, console)
+            except InvalidSignature:
+                sys.exit("Signing key mismatch. Restore the original publishing key.")
+    if not interactive:
+        save_settings(HOME, previous, cfg, local, mods)
+    try:
+        if relay:
+            probe(host, args.port)
+        else:
+            with urlopen(url.rstrip("/") + "/manifest.json", timeout=10) as response:
+                if response.read(2 << 20) != (public / "manifest.json").read_bytes():
+                    raise ValueError("The server returned a different manifest.")
+    except (OSError, ValueError) as exc:
+        sys.exit(f"Service started. Public check failed ({exc}). Check the address and firewall.")
+    console.print(
+        "[bold green]✓  K5 relay reachable[/]"
+        if relay
+        else "[bold green]✓  Release published and verified[/]"
+    )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as exc:
+        sys.exit(f"Command failed - {exc.cmd[0]} (exit code {exc.returncode}).")
+    except (OSError, ValueError, EOFError, KeyError, zipfile.BadZipFile) as exc:
+        sys.exit(str(exc))
+    except KeyboardInterrupt:
+        sys.exit("Deployment cancelled.")
