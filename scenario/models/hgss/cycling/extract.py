@@ -86,14 +86,20 @@ def subset(data, table, needed, start, length):
 
 
 def build():
-    textures, palettes = set(), set()
     with ZipFile(HERE.parent / "heartgold-jp.zip") as archive:
+        lands = []
         for i in range(176, 180):
             name, = [p for p in archive.namelist() if p.startswith(f"land/{i}_")]
-            tex, pal = bindings(archive.read(name))
-            textures.update(tex)
-            palettes.update(pal)
-        source = archive.read("a/0/4/4/16.nsbtx")
+            lands.append(archive.read(name))
+        return build_bank(lands, archive.read("a/0/4/4/16.nsbtx"))
+
+
+def build_bank(lands, source):
+    textures, palettes = set(), set()
+    for land in lands:
+        tex, pal = bindings(land)
+        textures.update(tex)
+        palettes.update(pal)
 
     block = source[20:]
     if block[:4] != b"TEX0" or u16(block, 28):

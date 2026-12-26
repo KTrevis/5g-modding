@@ -2711,11 +2711,15 @@ fn prop_scene(bridge: &Bridge, zone: usize, model: u16) -> Result<PropScene, Err
         .model(bridge, model)
         .ok_or_else(|| Error::Missing(format!("model {model} in zone {zone}")))?;
     let lights = load_lights(bridge, rec[7], 0, DAY_HOUR);
+    Ok(model_scene(&m, &mut buildings.textures, lights))
+}
+
+fn model_scene(model: &Model, textures: &mut Textures, lights: Lights) -> PropScene {
     let mut polys = Vec::new();
     add_model(
         &mut polys,
-        &m,
-        &mut buildings.textures,
+        model,
+        textures,
         &Affine::IDENTITY,
         Some(&lights),
         false,
@@ -2740,12 +2744,7 @@ fn prop_scene(bridge: &Bridge, zone: usize, model: u16) -> Result<PropScene, Err
         // Nothing to draw: an empty model.
         (lo, hi) = ([0.0; 3], [0.0; 3]);
     }
-    Ok(PropScene {
-        polys,
-        lights,
-        lo,
-        hi,
-    })
+    PropScene { polys, lights, lo, hi }
 }
 
 /// How big a prop model stands on the map.
@@ -2780,7 +2779,17 @@ pub fn prop_info(bridge: &Bridge, zone: usize, model: u16) -> Result<PropInfo, E
 /// A square thumbnail of a zone's prop model from the front and a bit
 /// above, lit like day, fitted with a margin, background transparent.
 pub fn render_prop(bridge: &Bridge, zone: usize, model: u16, px: usize) -> Result<Rgba, Error> {
-    let s = prop_scene(bridge, zone, model)?;
+    render_prop_scene(prop_scene(bridge, zone, model)?, px)
+}
+
+/// Preview a standalone Nitro model with embedded textures (HGSS room and field props).
+pub fn preview_model(model: &Model, file: &[u8], px: usize) -> Result<(Rgba, [f32; 3]), Error> {
+    let s = model_scene(model, &mut Textures::new(file.to_vec()), Lights::fixed());
+    let size = [0, 2, 1].map(|i| (s.hi[i] - s.lo[i]) / TILE);
+    Ok((render_prop_scene(s, px)?, size))
+}
+
+fn render_prop_scene(s: PropScene, px: usize) -> Result<Rgba, Error> {
     let px = px.clamp(8, 1024);
     if s.polys.is_empty() {
         return Ok(Rgba::new(px, px));

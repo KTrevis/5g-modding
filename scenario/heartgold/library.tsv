@@ -1,0 +1,4133 @@
+source	member	offset	name	file
+a/0/1/5	55	0	m_model	a/0/1/5/55_m_model.nsbmd
+a/0/1/5	56	0		a/0/1/5/56.nsbtp
+a/0/1/5	57	0		a/0/1/5/57.nsbtp
+a/0/1/5	58	0		a/0/1/5/58.nsbtp
+a/0/1/5	59	0		a/0/1/5/59.nsbtp
+a/0/1/5	60	0		a/0/1/5/60.nsbtp
+a/0/1/5	61	0		a/0/1/5/61.nsbtp
+a/0/1/5	62	0		a/0/1/5/62.nsbtp
+a/0/1/5	63	0		a/0/1/5/63.nsbtp
+a/0/1/5	64	0		a/0/1/5/64.nsbtp
+a/0/1/5	65	0		a/0/1/5/65.nsbca
+a/0/1/5	66	0		a/0/1/5/66.nsbca
+a/0/1/5	67	0		a/0/1/5/67.nsbca
+a/0/1/5	68	0		a/0/1/5/68.nsbca
+a/0/1/5	69	0		a/0/1/5/69.nsbca
+a/0/1/5	70	0		a/0/1/5/70.nsbca
+a/0/1/5	71	0		a/0/1/5/71.nsbca
+a/0/1/5	72	0		a/0/1/5/72.nsbca
+a/0/1/5	73	0		a/0/1/5/73.nsbta
+a/0/1/5	74	0	f_model	a/0/1/5/74_f_model.nsbmd
+a/0/1/5	75	0		a/0/1/5/75.nsbtp
+a/0/1/5	76	0		a/0/1/5/76.nsbtp
+a/0/1/5	77	0		a/0/1/5/77.nsbtp
+a/0/1/5	78	0		a/0/1/5/78.nsbtp
+a/0/1/5	79	0		a/0/1/5/79.nsbtp
+a/0/1/5	80	0		a/0/1/5/80.nsbtp
+a/0/1/5	81	0		a/0/1/5/81.nsbtp
+a/0/1/5	82	0		a/0/1/5/82.nsbtp
+a/0/1/5	83	0		a/0/1/5/83.nsbtp
+a/0/1/5	84	0		a/0/1/5/84.nsbca
+a/0/1/5	85	0		a/0/1/5/85.nsbca
+a/0/1/5	86	0		a/0/1/5/86.nsbca
+a/0/1/5	87	0		a/0/1/5/87.nsbca
+a/0/1/5	88	0		a/0/1/5/88.nsbca
+a/0/1/5	89	0		a/0/1/5/89.nsbca
+a/0/1/5	90	0		a/0/1/5/90.nsbca
+a/0/1/5	91	0		a/0/1/5/91.nsbca
+a/0/1/5	92	0		a/0/1/5/92.nsbta
+a/0/4/0	0	0	dmybox00	field/0_dmybox00.nsbmd
+a/0/4/0	1	0	en_fs	field/1_en_fs.nsbmd
+a/0/4/0	2	0	en_pc	field/2_en_pc.nsbmd
+a/0/4/0	3	0	en_gate01	field/3_en_gate01.nsbmd
+a/0/4/0	4	0	en_gate02	field/4_en_gate02.nsbmd
+a/0/4/0	5	0	en_gym	field/5_en_gym.nsbmd
+a/0/4/0	6	0	en_sekia	field/6_en_sekia.nsbmd
+a/0/4/0	7	0	en_sekib	field/7_en_sekib.nsbmd
+a/0/4/0	8	0	en_yake	field/8_en_yake.nsbmd
+a/0/4/0	9	0	en_suzu	field/9_en_suzu.nsbmd
+a/0/4/0	10	0	en_kabu	field/10_en_kabu.nsbmd
+a/0/4/0	11	0	en_h01a	field/11_en_h01a.nsbmd
+a/0/4/0	12	0	en_h01b	field/12_en_h01b.nsbmd
+a/0/4/0	13	0	en_door1	field/13_en_door1.nsbmd
+a/0/4/0	14	0	en_door2	field/14_en_door2.nsbmd
+a/0/4/0	15	0	p_door	field/15_p_door.nsbmd
+a/0/4/0	16	0	gym_door	field/16_gym_door.nsbmd
+a/0/4/0	17	0	en_door3	field/17_en_door3.nsbmd
+a/0/4/0	18	0	en_sp1	field/18_en_sp1.nsbmd
+a/0/4/0	19	0	en_sky	field/19_en_sky.nsbmd
+a/0/4/0	20	0	wk_hhouse	field/20_wk_hhouse.nsbmd
+a/0/4/0	21	0	wk_labo	field/21_wk_labo.nsbmd
+a/0/4/0	22	0	wk_h01	field/22_wk_h01.nsbmd
+a/0/4/0	23	0	wk_h02	field/23_wk_h02.nsbmd
+a/0/4/0	24	0	wk_door1	field/24_wk_door1.nsbmd
+a/0/4/0	25	0	wk_door2	field/25_wk_door2.nsbmd
+a/0/4/0	26	0	wk_door3	field/26_wk_door3.nsbmd
+a/0/4/0	27	0	wk_sp1	field/27_wk_sp1.nsbmd
+a/0/4/0	28	0	wind	field/28_wind.nsbmd
+a/0/4/0	29	0	board_a	field/29_board_a.nsbmd
+a/0/4/0	30	0	board_b	field/30_board_b.nsbmd
+a/0/4/0	31	0	board_c	field/31_board_c.nsbmd
+a/0/4/0	32	0	board_d	field/32_board_d.nsbmd
+a/0/4/0	33	0	board_e	field/33_board_e.nsbmd
+a/0/4/0	34	0	board_f	field/34_board_f.nsbmd
+a/0/4/0	35	0	gate_a	field/35_gate_a.nsbmd
+a/0/4/0	36	0	gate_b	field/36_gate_b.nsbmd
+a/0/4/0	37	0	yo_h01	field/37_yo_h01.nsbmd
+a/0/4/0	38	0	yo_h02	field/38_yo_h02.nsbmd
+a/0/4/0	39	0	fs	field/39_fs.nsbmd
+a/0/4/0	40	0	pc	field/40_pc.nsbmd
+a/0/4/0	41	0	kn_h01	field/41_kn_h01.nsbmd
+a/0/4/0	42	0	kn_gate	field/42_kn_gate.nsbmd
+a/0/4/0	43	0	uzushio	field/43_uzushio.nsbmd
+a/0/4/0	44	0	kk_gym	field/44_kk_gym.nsbmd
+a/0/4/0	45	0	hw_gym	field/45_hw_gym.nsbmd
+a/0/4/0	46	0	hw_h01	field/46_hw_h01.nsbmd
+a/0/4/0	47	0	hw_h02	field/47_hw_h02.nsbmd
+a/0/4/0	48	0	hw_ido	field/48_hw_ido.nsbmd
+a/0/4/0	49	0	time_anime	field/49_time_anime.nsbmd
+a/0/4/0	50	0	yo_door1	field/50_yo_door1.nsbmd
+a/0/4/0	51	0	yo_sp1	field/51_yo_sp1.nsbmd
+a/0/4/0	52	0	yo_sp2	field/52_yo_sp2.nsbmd
+a/0/4/0	53	0	r30_h01	field/53_r30_h01.nsbmd
+a/0/4/0	54	0	kk_mada	field/54_kk_mada.nsbmd
+a/0/4/0	55	0	kk_tourou	field/55_kk_tourou.nsbmd
+a/0/4/0	56	0	kk_h01	field/56_kk_h01.nsbmd
+a/0/4/0	57	0	kk_door1	field/57_kk_door1.nsbmd
+a/0/4/0	58	0	kk_school	field/58_kk_school.nsbmd
+a/0/4/0	59	0	kk_bridge	field/59_kk_bridge.nsbmd
+a/0/4/0	60	0	kk_door2	field/60_kk_door2.nsbmd
+a/0/4/0	61	0	kk_door3	field/61_kk_door3.nsbmd
+a/0/4/0	62	0	kk_pc	field/62_kk_pc.nsbmd
+a/0/4/0	63	0	kk_fs	field/63_kk_fs.nsbmd
+a/0/4/0	64	0	d15_obj	field/64_d15_obj.nsbmd
+a/0/4/0	65	0	d15_pillar	field/65_d15_pillar.nsbmd
+a/0/4/0	66	0	d15_stairup	field/66_d15_stairup.nsbmd
+a/0/4/0	67	0	d15_stairdw	field/67_d15_stairdw.nsbmd
+a/0/4/0	68	0	d15_light	field/68_d15_light.nsbmd
+a/0/4/0	69	0	dun_stairup	field/69_dun_stairup.nsbmd
+a/0/4/0	70	0	dun_stairdw	field/70_dun_stairdw.nsbmd
+a/0/4/0	71	0	uba_hokora	field/71_uba_hokora.nsbmd
+a/0/4/0	72	0	uba_eda	field/72_uba_eda.nsbmd
+a/0/4/0	73	0	yado_light	field/73_yado_light.nsbmd
+a/0/4/0	74	0	ko_chika	field/74_ko_chika.nsbmd
+a/0/4/0	75	0	ko_cycle	field/75_ko_cycle.nsbmd
+a/0/4/0	76	0	ko_depart	field/76_ko_depart.nsbmd
+a/0/4/0	77	0	ko_flower	field/77_ko_flower.nsbmd
+a/0/4/0	78	0	ko_funsui	field/78_ko_funsui.nsbmd
+a/0/4/0	79	0	ko_game	field/79_ko_game.nsbmd
+a/0/4/0	80	0	ko_gym	field/80_ko_gym.nsbmd
+a/0/4/0	81	0	ko_h01	field/81_ko_h01.nsbmd
+a/0/4/0	82	0	ko_h02	field/82_ko_h02.nsbmd
+a/0/4/0	83	0	ko_h03	field/83_ko_h03.nsbmd
+a/0/4/0	84	0	ko_foot	field/84_ko_foot.nsbmd
+a/0/4/0	85	0	ko_overpass	field/85_ko_overpass.nsbmd
+a/0/4/0	86	0	ko_radio	field/86_ko_radio.nsbmd
+a/0/4/0	87	0	ko_seimei	field/87_ko_seimei.nsbmd
+a/0/4/0	88	0	ko_station	field/88_ko_station.nsbmd
+a/0/4/0	89	0	ko_wifi	field/89_ko_wifi.nsbmd
+a/0/4/0	90	0	snap_camera	field/90_snap_camera.nsbmd
+a/0/4/0	91	0	hw_door1	field/91_hw_door1.nsbmd
+a/0/4/0	92	0	hw_door2	field/92_hw_door2.nsbmd
+a/0/4/0	93	0	hw_maki	field/93_hw_maki.nsbmd
+a/0/4/0	94	0	ko_door1	field/94_ko_door1.nsbmd
+a/0/4/0	95	0	ko_light	field/95_ko_light.nsbmd
+a/0/4/0	96	0	ko_flag	field/96_ko_flag.nsbmd
+a/0/4/0	97	0	ko_arch	field/97_ko_arch.nsbmd
+a/0/4/0	98	0	ko_tetra	field/98_ko_tetra.nsbmd
+a/0/4/0	99	0	ko_bell	field/99_ko_bell.nsbmd
+a/0/4/0	100	0	hw_kemuri	field/100_hw_kemuri.nsbmd
+a/0/4/0	101	0	ko_h03x	field/101_ko_h03x.nsbmd
+a/0/4/0	102	0	tn_h01	field/102_tn_h01.nsbmd
+a/0/4/0	103	0	tn_door1	field/103_tn_door1.nsbmd
+a/0/4/0	104	0	tn_pharmacy	field/104_tn_pharmacy.nsbmd
+a/0/4/0	105	0	tn_photo	field/105_tn_photo.nsbmd
+a/0/4/0	106	0	tn_dried	field/106_tn_dried.nsbmd
+a/0/4/0	107	0	tn_gymbase	field/107_tn_gymbase.nsbmd
+a/0/4/0	108	0	tn_gym	field/108_tn_gym.nsbmd
+a/0/4/0	109	0	as_h01	field/109_as_h01.nsbmd
+a/0/4/0	110	0	as_toudai	field/110_as_toudai.nsbmd
+a/0/4/0	111	0	as_gym	field/111_as_gym.nsbmd
+a/0/4/0	112	0	r39_moumou	field/112_r39_moumou.nsbmd
+a/0/4/0	113	0	r39_naya	field/113_r39_naya.nsbmd
+a/0/4/0	114	0	r39_door1	field/114_r39_door1.nsbmd
+a/0/4/0	115	0	as_bench	field/115_as_bench.nsbmd
+a/0/4/0	116	0	tn_door2	field/116_tn_door2.nsbmd
+a/0/4/0	117	0	obj_yaketa	field/117_obj_yaketa.nsbmd
+a/0/4/0	118	0	as_restaurant	field/118_as_restaurant.nsbmd
+a/0/4/0	119	0	as_yacht	field/119_as_yacht.nsbmd
+a/0/4/0	120	0	as_door1	field/120_as_door1.nsbmd
+a/0/4/0	121	0	as_hata	field/121_as_hata.nsbmd
+a/0/4/0	122	0	toudai_sky	field/122_toudai_sky.nsbmd
+a/0/4/0	123	0	tou3f_back	field/123_tou3f_back.nsbmd
+a/0/4/0	124	0	ele_door_dun	field/124_ele_door_dun.nsbmd
+a/0/4/0	125	0	map15_01kokage	field/125_map15_01kokage.nsbmd
+a/0/4/0	126	0	fall03_01	field/126_fall03_01.nsbmd
+a/0/4/0	127	0	map15_02kokage	field/127_map15_02kokage.nsbmd
+a/0/4/0	128	0	map16_01kokage	field/128_map16_01kokage.nsbmd
+a/0/4/0	129	0	map16_02kokage	field/129_map16_02kokage.nsbmd
+a/0/4/0	130	0	map17_01kokage	field/130_map17_01kokage.nsbmd
+a/0/4/0	131	0	d_uzushio	field/131_d_uzushio.nsbmd
+a/0/4/0	132	0	fu_h01	field/132_fu_h01.nsbmd
+a/0/4/0	133	0	fu_door1	field/133_fu_door1.nsbmd
+a/0/4/0	134	0	ch_h01	field/134_ch_h01.nsbmd
+a/0/4/0	135	0	ch_door1	field/135_ch_door1.nsbmd
+a/0/4/0	136	0	antena_tree	field/136_antena_tree.nsbmd
+a/0/4/0	137	0	antena_tree_	field/137_antena_tree_.nsbmd
+a/0/4/0	138	0	ch_gym	field/138_ch_gym.nsbmd
+a/0/4/0	139	0	fu_gym	field/139_fu_gym.nsbmd
+a/0/4/0	140	0	d17_tmpl	field/140_d17_tmpl.nsbmd
+a/0/4/0	141	0	d17_tpdr	field/141_d17_tpdr.nsbmd
+a/0/4/0	142	0	d22_mizu	field/142_d22_mizu.nsbmd
+a/0/4/0	143	0	d22_funsui	field/143_d22_funsui.nsbmd
+a/0/4/0	144	0	fall_toujou	field/144_fall_toujou.nsbmd
+a/0/4/0	145	0	pke_obj01	field/145_pke_obj01.nsbmd
+a/0/4/0	146	0	pke_league	field/146_pke_league.nsbmd
+a/0/4/0	147	0	pke_gate	field/147_pke_gate.nsbmd
+a/0/4/0	148	0	pke_flower	field/148_pke_flower.nsbmd
+a/0/4/0	149	0	pke_door1	field/149_pke_door1.nsbmd
+a/0/4/0	150	0	kn_door1	field/150_kn_door1.nsbmd
+a/0/4/0	151	0	kn_door2	field/151_kn_door2.nsbmd
+a/0/4/0	152	0	fall_suri	field/152_fall_suri.nsbmd
+a/0/4/0	153	0	ar_study	field/153_ar_study.nsbmd
+a/0/4/0	154	0	ar_center	field/154_ar_center.nsbmd
+a/0/4/0	155	0	ar_shrine1	field/155_ar_shrine1.nsbmd
+a/0/4/0	156	0	ar_shrine2	field/156_ar_shrine2.nsbmd
+a/0/4/0	157	0	ar_shrine3	field/157_ar_shrine3.nsbmd
+a/0/4/0	158	0	ar_shrine1_2	field/158_ar_shrine1_2.nsbmd
+a/0/4/0	159	0	ar_shrine1_3	field/159_ar_shrine1_3.nsbmd
+a/0/4/0	160	0	ar_shrine1_4	field/160_ar_shrine1_4.nsbmd
+a/0/4/0	161	0	ar_shrine1_5	field/161_ar_shrine1_5.nsbmd
+a/0/4/0	162	0	ar_shrine1_6	field/162_ar_shrine1_6.nsbmd
+a/0/4/0	163	0	ar_shrine1_7	field/163_ar_shrine1_7.nsbmd
+a/0/4/0	164	0	ar_study_door	field/164_ar_study_door.nsbmd
+a/0/4/0	165	0	r34_educate	field/165_r34_educate.nsbmd
+a/0/4/0	166	0	r34_door1	field/166_r34_door1.nsbmd
+a/0/4/0	167	0	as_aquagate	field/167_as_aquagate.nsbmd
+a/0/4/0	168	0	aqua_go	field/168_aqua_go.nsbmd
+a/0/4/0	169	0	object_suzu	field/169_object_suzu.nsbmd
+a/0/4/0	170	0	fall_r47	field/170_fall_r47.nsbmd
+a/0/4/0	171	0	msg_gtmn	field/171_msg_gtmn.nsbmd
+a/0/4/0	172	0	msg_gtob	field/172_msg_gtob.nsbmd
+a/0/4/0	173	0	msg_tn01	field/173_msg_tn01.nsbmd
+a/0/4/0	174	0	msg_tn02	field/174_msg_tn02.nsbmd
+a/0/4/0	175	0	msg_tn03	field/175_msg_tn03.nsbmd
+a/0/4/0	176	0	msg_tn04	field/176_msg_tn04.nsbmd
+a/0/4/0	177	0	warp_j01	field/177_warp_j01.nsbmd
+a/0/4/0	178	0	poke_c_bench	field/178_poke_c_bench.nsbmd
+a/0/4/0	179	0	poke_c_dome	field/179_poke_c_dome.nsbmd
+a/0/4/0	180	0	poke_c_flower	field/180_poke_c_flower.nsbmd
+a/0/4/0	181	0	poke_c_gate	field/181_poke_c_gate.nsbmd
+a/0/4/0	182	0	poke_c_light	field/182_poke_c_light.nsbmd
+a/0/4/0	183	0	poke_c_mon	field/183_poke_c_mon.nsbmd
+a/0/4/0	184	0	poke_c_obj	field/184_poke_c_obj.nsbmd
+a/0/4/0	185	0	sg_door_op	field/185_sg_door_op.nsbmd
+a/0/4/0	186	0	d17_light	field/186_d17_light.nsbmd
+a/0/4/0	187	0	sroof_back	field/187_sroof_back.nsbmd
+a/0/4/0	188	0	ku_gym	field/188_ku_gym.nsbmd
+a/0/4/0	189	0	saf_go01	field/189_saf_go01.nsbmd
+a/0/4/0	190	0	saf_go02	field/190_saf_go02.nsbmd
+a/0/4/0	191	0	saf_go03	field/191_saf_go03.nsbmd
+a/0/4/0	192	0	saf_to01	field/192_saf_to01.nsbmd
+a/0/4/0	193	0	saf_to02	field/193_saf_to02.nsbmd
+a/0/4/0	194	0	saf_to03	field/194_saf_to03.nsbmd
+a/0/4/0	195	0	saf_ro01	field/195_saf_ro01.nsbmd
+a/0/4/0	196	0	saf_ro02	field/196_saf_ro02.nsbmd
+a/0/4/0	197	0	saf_ro03	field/197_saf_ro03.nsbmd
+a/0/4/0	198	0	saf_wo01	field/198_saf_wo01.nsbmd
+a/0/4/0	199	0	saf_wo02	field/199_saf_wo02.nsbmd
+a/0/4/0	200	0	saf_wo03	field/200_saf_wo03.nsbmd
+a/0/4/0	201	0	saf_eo01	field/201_saf_eo01.nsbmd
+a/0/4/0	202	0	saf_eo02	field/202_saf_eo02.nsbmd
+a/0/4/0	203	0	saf_eo03	field/203_saf_eo03.nsbmd
+a/0/4/0	204	0	saf_eo04	field/204_saf_eo04.nsbmd
+a/0/4/0	205	0	saf_eo05	field/205_saf_eo05.nsbmd
+a/0/4/0	206	0	saf_eo06	field/206_saf_eo06.nsbmd
+a/0/4/0	207	0	saf_eo07m	field/207_saf_eo07m.nsbmd
+a/0/4/0	208	0	saf_eo07f	field/208_saf_eo07f.nsbmd
+a/0/4/0	209	0	saf_eo08m	field/209_saf_eo08m.nsbmd
+a/0/4/0	210	0	saf_eo08f	field/210_saf_eo08f.nsbmd
+a/0/4/0	211	0	saf_eo09	field/211_saf_eo09.nsbmd
+a/0/4/0	212	0	saf_eo10	field/212_saf_eo10.nsbmd
+a/0/4/0	213	0	saf_eo11	field/213_saf_eo11.nsbmd
+a/0/4/0	214	0	saf_eo12	field/214_saf_eo12.nsbmd
+a/0/4/0	215	0	kbc_h01	field/215_kbc_h01.nsbmd
+a/0/4/0	216	0	kbc_h02	field/216_kbc_h02.nsbmd
+a/0/4/0	217	0	kbc_love	field/217_kbc_love.nsbmd
+a/0/4/0	218	0	kbc_port	field/218_kbc_port.nsbmd
+a/0/4/0	219	0	kbc_gym	field/219_kbc_gym.nsbmd
+a/0/4/0	220	0	gym_door_kn	field/220_gym_door_kn.nsbmd
+a/0/4/0	221	0	kbc_dr01	field/221_kbc_dr01.nsbmd
+a/0/4/0	222	0	kbc_dr02	field/222_kbc_dr02.nsbmd
+a/0/4/0	223	0	kbc_sl	field/223_kbc_sl.nsbmd
+a/0/4/0	224	0	poke_c_door	field/224_poke_c_door.nsbmd
+a/0/4/0	225	0	kbc_dr03	field/225_kbc_dr03.nsbmd
+a/0/4/0	226	0	poke_c_dome2	field/226_poke_c_dome2.nsbmd
+a/0/4/0	227	0	en_light	field/227_en_light.nsbmd
+a/0/4/0	228	0	d36_00_00	field/228_d36_00_00.nsbmd
+a/0/4/0	229	0	d36_00_01	field/229_d36_00_01.nsbmd
+a/0/4/0	230	0	d36_00_02	field/230_d36_00_02.nsbmd
+a/0/4/0	231	0	d36_01_00	field/231_d36_01_00.nsbmd
+a/0/4/0	232	0	d36_01_01	field/232_d36_01_01.nsbmd
+a/0/4/0	233	0	d36_01_02	field/233_d36_01_02.nsbmd
+a/0/4/0	234	0	fu_mon	field/234_fu_mon.nsbmd
+a/0/4/0	235	0	fu_rock	field/235_fu_rock.nsbmd
+a/0/4/0	236	0	ta_h01	field/236_ta_h01.nsbmd
+a/0/4/0	237	0	ta_h02	field/237_ta_h02.nsbmd
+a/0/4/0	238	0	ta_h03	field/238_ta_h03.nsbmd
+a/0/4/0	239	0	ta_fountain	field/239_ta_fountain.nsbmd
+a/0/4/0	240	0	ta_gift	field/240_ta_gift.nsbmd
+a/0/4/0	241	0	ta_game	field/241_ta_game.nsbmd
+a/0/4/0	242	0	ta_depart	field/242_ta_depart.nsbmd
+a/0/4/0	243	0	ta_restaurant	field/243_ta_restaurant.nsbmd
+a/0/4/0	244	0	ta_mansion	field/244_ta_mansion.nsbmd
+a/0/4/0	245	0	ta_gym	field/245_ta_gym.nsbmd
+a/0/4/0	246	0	kn_gate_a	field/246_kn_gate_a.nsbmd
+a/0/4/0	247	0	kn_gate_b	field/247_kn_gate_b.nsbmd
+a/0/4/0	248	0	as_light	field/248_as_light.nsbmd
+a/0/4/0	249	0	ch_mihari	field/249_ch_mihari.nsbmd
+a/0/4/0	250	0	ya_gym	field/250_ya_gym.nsbmd
+a/0/4/0	251	0	ybc_h01	field/251_ybc_h01.nsbmd
+a/0/4/0	252	0	ybc_h02	field/252_ybc_h02.nsbmd
+a/0/4/0	253	0	ybc_h03	field/253_ybc_h03.nsbmd
+a/0/4/0	254	0	ybc_h04	field/254_ybc_h04.nsbmd
+a/0/4/0	255	0	ybc_fgm	field/255_ybc_fgm.nsbmd
+a/0/4/0	256	0	ybc_lnr	field/256_ybc_lnr.nsbmd
+a/0/4/0	257	0	ybc_slf	field/257_ybc_slf.nsbmd
+a/0/4/0	258	0	ybc_mmc	field/258_ybc_mmc.nsbmd
+a/0/4/0	259	0	ybc_dor1	field/259_ybc_dor1.nsbmd
+a/0/4/0	260	0	ybc_dor2	field/260_ybc_dor2.nsbmd
+a/0/4/0	261	0	ybc_dor3	field/261_ybc_dor3.nsbmd
+a/0/4/0	262	0	d31_s01	field/262_d31_s01.nsbmd
+a/0/4/0	263	0	d32_s01	field/263_d32_s01.nsbmd
+a/0/4/0	264	0	d32_s02	field/264_d32_s02.nsbmd
+a/0/4/0	265	0	d32_s03	field/265_d32_s03.nsbmd
+a/0/4/0	266	0	d32_s04	field/266_d32_s04.nsbmd
+a/0/4/0	267	0	d32_s05	field/267_d32_s05.nsbmd
+a/0/4/0	268	0	d32_s06	field/268_d32_s06.nsbmd
+a/0/4/0	269	0	gym_door00	field/269_gym_door00.nsbmd
+a/0/4/0	270	0	d32_hata	field/270_d32_hata.nsbmd
+a/0/4/0	271	0	gate_pokes	field/271_gate_pokes.nsbmd
+a/0/4/0	272	0	bf_h01	field/272_bf_h01.nsbmd
+a/0/4/0	273	0	bf_door1	field/273_bf_door1.nsbmd
+a/0/4/0	274	0	tafl04_door1	field/274_tafl04_door1.nsbmd
+a/0/4/0	275	0	tafl04_h01	field/275_tafl04_h01.nsbmd
+a/0/4/0	276	0	ha_h01a	field/276_ha_h01a.nsbmd
+a/0/4/0	277	0	ha_h01b	field/277_ha_h01b.nsbmd
+a/0/4/0	278	0	ha_cycle	field/278_ha_cycle.nsbmd
+a/0/4/0	279	0	misaki_h01	field/279_misaki_h01.nsbmd
+a/0/4/0	280	0	si_h01	field/280_si_h01.nsbmd
+a/0/4/0	281	0	si_radio	field/281_si_radio.nsbmd
+a/0/4/0	282	0	si_temp	field/282_si_temp.nsbmd
+a/0/4/0	283	0	kn_power	field/283_kn_power.nsbmd
+a/0/4/0	284	0	ha_gym	field/284_ha_gym.nsbmd
+a/0/4/0	285	0	si_gym	field/285_si_gym.nsbmd
+a/0/4/0	286	0	ha_dr01	field/286_ha_dr01.nsbmd
+a/0/4/0	287	0	msk_dr01	field/287_msk_dr01.nsbmd
+a/0/4/0	288	0	si_door1	field/288_si_door1.nsbmd
+a/0/4/0	289	0	si_door2	field/289_si_door2.nsbmd
+a/0/4/0	290	0	kn_chika	field/290_kn_chika.nsbmd
+a/0/4/0	291	0	a13_anemo	field/291_a13_anemo.nsbmd
+a/0/4/0	292	0	nbc_h01	field/292_nbc_h01.nsbmd
+a/0/4/0	293	0	nbc_msem	field/293_nbc_msem.nsbmd
+a/0/4/0	294	0	nbc_gym	field/294_nbc_gym.nsbmd
+a/0/4/0	295	0	se_palpark	field/295_se_palpark.nsbmd
+a/0/4/0	296	0	uzu_taki	field/296_uzu_taki.nsbmd
+a/0/4/0	297	0	sk_h01	field/297_sk_h01.nsbmd
+a/0/4/0	298	0	sk_h02	field/298_sk_h02.nsbmd
+a/0/4/0	299	0	sk_h03	field/299_sk_h03.nsbmd
+a/0/4/0	300	0	sk_gym	field/300_sk_gym.nsbmd
+a/0/4/0	301	0	nbc_dr1	field/301_nbc_dr1.nsbmd
+a/0/4/0	302	0	cl_slht	field/302_cl_slht.nsbmd
+a/0/4/0	303	0	cl_stbg	field/303_cl_stbg.nsbmd
+a/0/4/0	304	0	obj_hosz	field/304_obj_hosz.nsbmd
+a/0/4/0	305	0	obj_lgsz	field/305_obj_lgsz.nsbmd
+a/0/4/0	306	0	sk_door1	field/306_sk_door1.nsbmd
+a/0/4/0	307	0	sk_door2	field/307_sk_door2.nsbmd
+a/0/4/0	308	0	kn_gate_l	field/308_kn_gate_l.nsbmd
+a/0/4/0	309	0	kn_gate_r	field/309_kn_gate_r.nsbmd
+a/0/4/0	310	0	mst_dr1	field/310_mst_dr1.nsbmd
+a/0/4/0	311	0	mst_dr2	field/311_mst_dr2.nsbmd
+a/0/4/0	312	0	mst_grh	field/312_mst_grh.nsbmd
+a/0/4/0	313	0	mst_rdh	field/313_mst_rdh.nsbmd
+a/0/4/0	314	0	mst_okl	field/314_mst_okl.nsbmd
+a/0/4/0	315	0	to_h01	field/315_to_h01.nsbmd
+a/0/4/0	316	0	to_h02	field/316_to_h02.nsbmd
+a/0/4/0	317	0	to_trainer	field/317_to_trainer.nsbmd
+a/0/4/0	318	0	to_gym	field/318_to_gym.nsbmd
+a/0/4/0	319	0	dsm_fal1	field/319_dsm_fal1.nsbmd
+a/0/4/0	320	0	dsm_fal2	field/320_dsm_fal2.nsbmd
+a/0/4/0	321	0	dsm_bg1	field/321_dsm_bg1.nsbmd
+a/0/4/0	322	0	o_moon	field/322_o_moon.nsbmd
+a/0/4/0	323	0	fall_futago	field/323_fall_futago.nsbmd
+a/0/4/0	324	0	md52k_01	field/324_md52k_01.nsbmd
+a/0/4/0	325	0	md52g_01	field/325_md52g_01.nsbmd
+a/0/4/0	326	0	md52r_01	field/326_md52r_01.nsbmd
+a/0/4/0	327	0	tafl_light	field/327_tafl_light.nsbmd
+a/0/4/0	328	0	msp_f	field/328_msp_f.nsbmd
+a/0/4/0	329	0	tkwa_sl	field/329_tkwa_sl.nsbmd
+a/0/4/0	330	0	ymbk_sl	field/330_ymbk_sl.nsbmd
+a/0/4/0	331	0	hnda_sl	field/331_hnda_sl.nsbmd
+a/0/4/0	332	0	tmms_sl	field/332_tmms_sl.nsbmd
+a/0/4/0	333	0	sktk_sl	field/333_sktk_sl.nsbmd
+a/0/4/0	334	0	nibi_sl	field/334_nibi_sl.nsbmd
+a/0/4/0	335	0	sinto_h01	field/335_sinto_h01.nsbmd
+a/0/4/0	336	0	sinto_door1	field/336_sinto_door1.nsbmd
+a/0/4/0	337	0	ms01_p01	field/337_ms01_p01.nsbmd
+a/0/4/0	338	0	radio	field/338_radio.nsbmd
+a/0/4/0	339	0	kn_chika_x	field/339_kn_chika_x.nsbmd
+a/0/4/4	0	0		a/0/4/4/0.nsbtx
+a/0/4/4	1	0		a/0/4/4/0.nsbtx
+a/0/4/4	2	0		a/0/4/4/2.nsbtx
+a/0/4/4	3	0		a/0/4/4/3.nsbtx
+a/0/4/4	4	0		a/0/4/4/4.nsbtx
+a/0/4/4	5	0		a/0/4/4/5.nsbtx
+a/0/4/4	6	0		a/0/4/4/6.nsbtx
+a/0/4/4	7	0		a/0/4/4/7.nsbtx
+a/0/4/4	8	0		a/0/4/4/8.nsbtx
+a/0/4/4	9	0		a/0/4/4/9.nsbtx
+a/0/4/4	10	0		a/0/4/4/10.nsbtx
+a/0/4/4	11	0		a/0/4/4/11.nsbtx
+a/0/4/4	12	0		a/0/4/4/12.nsbtx
+a/0/4/4	13	0		a/0/4/4/13.nsbtx
+a/0/4/4	14	0		a/0/4/4/14.nsbtx
+a/0/4/4	15	0		a/0/4/4/15.nsbtx
+a/0/4/4	16	0		a/0/4/4/16.nsbtx
+a/0/4/4	17	0		a/0/4/4/17.nsbtx
+a/0/4/4	18	0		a/0/4/4/18.nsbtx
+a/0/4/4	19	0		a/0/4/4/19.nsbtx
+a/0/4/4	20	0		a/0/4/4/20.nsbtx
+a/0/4/4	21	0		a/0/4/4/21.nsbtx
+a/0/4/4	22	0		a/0/4/4/22.nsbtx
+a/0/4/4	23	0		a/0/4/4/21.nsbtx
+a/0/4/4	24	0		a/0/4/4/21.nsbtx
+a/0/4/4	25	0		a/0/4/4/25.nsbtx
+a/0/4/4	26	0		a/0/4/4/26.nsbtx
+a/0/4/4	27	0		a/0/4/4/27.nsbtx
+a/0/4/4	28	0		a/0/4/4/28.nsbtx
+a/0/4/4	29	0		a/0/4/4/29.nsbtx
+a/0/4/4	30	0		a/0/4/4/30.nsbtx
+a/0/4/4	31	0		a/0/4/4/31.nsbtx
+a/0/4/4	32	0		a/0/4/4/32.nsbtx
+a/0/4/4	33	0		a/0/4/4/33.nsbtx
+a/0/4/4	34	0		a/0/4/4/34.nsbtx
+a/0/4/4	35	0		a/0/4/4/35.nsbtx
+a/0/4/4	36	0		a/0/4/4/36.nsbtx
+a/0/4/4	37	0		a/0/4/4/37.nsbtx
+a/0/4/4	38	0		a/0/4/4/38.nsbtx
+a/0/4/4	39	0		a/0/4/4/39.nsbtx
+a/0/4/4	40	0		a/0/4/4/40.nsbtx
+a/0/4/4	41	0		a/0/4/4/41.nsbtx
+a/0/4/4	42	0		a/0/4/4/42.nsbtx
+a/0/4/4	43	0		a/0/4/4/43.nsbtx
+a/0/4/4	44	0		a/0/4/4/44.nsbtx
+a/0/4/4	45	0		a/0/4/4/45.nsbtx
+a/0/4/4	46	0		a/0/4/4/46.nsbtx
+a/0/4/4	47	0		a/0/4/4/47.nsbtx
+a/0/4/4	48	0		a/0/4/4/48.nsbtx
+a/0/4/4	49	0		a/0/4/4/49.nsbtx
+a/0/4/4	50	0		a/0/4/4/50.nsbtx
+a/0/4/4	51	0		a/0/4/4/51.nsbtx
+a/0/4/4	52	0		a/0/4/4/52.nsbtx
+a/0/4/4	53	0		a/0/4/4/53.nsbtx
+a/0/4/4	54	0		a/0/4/4/54.nsbtx
+a/0/4/4	55	0		a/0/4/4/55.nsbtx
+a/0/4/4	56	0		a/0/4/4/56.nsbtx
+a/0/4/4	57	0		a/0/4/4/57.nsbtx
+a/0/4/4	58	0		a/0/4/4/58.nsbtx
+a/0/4/4	59	0		a/0/4/4/59.nsbtx
+a/0/4/4	60	0		a/0/4/4/60.nsbtx
+a/0/4/4	61	0		a/0/4/4/61.nsbtx
+a/0/4/4	62	0		a/0/4/4/62.nsbtx
+a/0/4/4	63	0		a/0/4/4/63.nsbtx
+a/0/4/4	64	0		a/0/4/4/64.nsbtx
+a/0/4/4	65	0		a/0/4/4/65.nsbtx
+a/0/4/4	66	0		a/0/4/4/66.nsbtx
+a/0/4/4	67	0		a/0/4/4/67.nsbtx
+a/0/4/4	68	0		a/0/4/4/67.nsbtx
+a/0/4/4	69	0		a/0/4/4/67.nsbtx
+a/0/4/4	70	0		a/0/4/4/70.nsbtx
+a/0/4/4	71	0		a/0/4/4/71.nsbtx
+a/0/4/4	72	0		a/0/4/4/72.nsbtx
+a/0/4/4	73	0		a/0/4/4/73.nsbtx
+a/0/4/4	74	0		a/0/4/4/74.nsbtx
+a/0/4/4	75	0		a/0/4/4/75.nsbtx
+a/0/4/4	76	0		a/0/4/4/76.nsbtx
+a/0/4/4	77	0		a/0/4/4/77.nsbtx
+a/0/4/4	78	0		a/0/4/4/78.nsbtx
+a/0/4/4	79	0		a/0/4/4/79.nsbtx
+a/0/4/4	80	0		a/0/4/4/80.nsbtx
+a/0/4/4	81	0		a/0/4/4/81.nsbtx
+a/0/4/4	82	0		a/0/4/4/82.nsbtx
+a/0/4/4	83	0		a/0/4/4/83.nsbtx
+a/0/4/4	84	0		a/0/4/4/84.nsbtx
+a/0/4/4	85	0		a/0/4/4/85.nsbtx
+a/0/4/4	86	0		a/0/4/4/86.nsbtx
+a/0/4/4	87	0		a/0/4/4/87.nsbtx
+a/0/4/4	88	0		a/0/4/4/88.nsbtx
+a/0/4/4	89	0		a/0/4/4/89.nsbtx
+a/0/4/4	90	0		a/0/4/4/90.nsbtx
+a/0/4/4	91	0		a/0/4/4/91.nsbtx
+a/0/4/4	92	0		a/0/4/4/92.nsbtx
+a/0/4/4	93	0		a/0/4/4/93.nsbtx
+a/0/4/4	94	0		a/0/4/4/94.nsbtx
+a/0/4/4	95	0		a/0/4/4/95.nsbtx
+a/0/4/4	96	0		a/0/4/4/96.nsbtx
+a/0/4/4	97	0		a/0/4/4/97.nsbtx
+a/0/4/4	98	0		a/0/4/4/98.nsbtx
+a/0/4/4	99	0		a/0/4/4/99.nsbtx
+a/0/4/4	100	0		a/0/4/4/100.nsbtx
+a/0/4/4	101	0		a/0/4/4/101.nsbtx
+a/0/4/4	102	0		a/0/4/4/102.nsbtx
+a/0/4/4	103	0		a/0/4/4/103.nsbtx
+a/0/4/4	104	0		a/0/4/4/104.nsbtx
+a/0/4/4	105	0		a/0/4/4/105.nsbtx
+a/0/4/6	5	0	title_air	a/0/4/6/5_title_air.nsbmd
+a/0/4/6	6	0	title_iar	a/0/4/6/6_title_iar.nsbmd
+a/0/4/6	18	0		a/0/4/6/18.nsbta
+a/0/4/6	19	0		a/0/4/6/19.nsbta
+a/0/4/6	20	0	lugia01_10t	a/0/4/6/20_lugia01_10t.nsbmd
+a/0/4/6	21	0		a/0/4/6/21.nsbca
+a/0/4/6	22	0		a/0/4/6/22.nsbta
+a/0/4/6	23	0		a/0/4/6/23.nsbtp
+a/0/4/6	24	0		a/0/4/6/24.nsbma
+a/0/4/6	25	0	houou_test	a/0/4/6/25_houou_test.nsbmd
+a/0/4/6	26	0		a/0/4/6/26.nsbca
+a/0/4/6	27	0		a/0/4/6/27.nsbta
+a/0/4/6	28	0		a/0/4/6/28.nsbma
+a/0/4/6	29	0		a/0/4/6/29.nsbtp
+a/0/4/6	38	0	houou_efct	a/0/4/6/38_houou_efct.nsbmd
+a/0/4/6	39	0		a/0/4/6/39.nsbca
+a/0/4/6	40	0		a/0/4/6/40.nsbtp
+a/0/4/6	41	0	lugia_efct	a/0/4/6/41_lugia_efct.nsbmd
+a/0/4/6	42	0		a/0/4/6/42.nsbca
+a/0/4/6	43	0		a/0/4/6/43.nsbtp
+a/0/6/5	0	2972	map21_12c	land/0_map21_12c.nsbmd
+a/0/6/5	1	2116	map18_12c	land/1_map18_12c.nsbmd
+a/0/6/5	2	2116	map19_12c	land/2_map19_12c.nsbmd
+a/0/6/5	3	2116	map20_12c	land/3_map20_12c.nsbmd
+a/0/6/5	4	2132	map16_12c	land/4_map16_12c.nsbmd
+a/0/6/5	5	2804	map17_12c	land/5_map17_12c.nsbmd
+a/0/6/5	6	2260	map17_09c	land/6_map17_09c.nsbmd
+a/0/6/5	7	2132	map17_10c	land/7_map17_10c.nsbmd
+a/0/6/5	8	2228	map17_11c	land/8_map17_11c.nsbmd
+a/0/6/5	9	2180	map16_08c	land/9_map16_08c.nsbmd
+a/0/6/5	10	2124	map17_08c	land/10_map17_08c.nsbmd
+a/0/6/5	11	2092	map22_12c	land/11_map22_12c.nsbmd
+a/0/6/5	12	2284	map23_12c	land/12_map23_12c.nsbmd
+a/0/6/5	13	2132	map24_12c	land/13_map24_12c.nsbmd
+a/0/6/5	14	2300	map25_12c	land/14_map25_12c.nsbmd
+a/0/6/5	15	2228	map26_12c	land/15_map26_12c.nsbmd
+a/0/6/5	16	2180	map27_12c	land/16_map27_12c.nsbmd
+a/0/6/5	17	2212	map28_09c	land/17_map28_09c.nsbmd
+a/0/6/5	18	2212	map28_10c	land/18_map28_10c.nsbmd
+a/0/6/5	19	2164	map28_11c	land/19_map28_11c.nsbmd
+a/0/6/5	20	2084	map28_12c	land/20_map28_12c.nsbmd
+a/0/6/5	21	2380	map14_07c	land/21_map14_07c.nsbmd
+a/0/6/5	22	2668	map15_07c	land/22_map15_07c.nsbmd
+a/0/6/5	23	2500	map14_08c	land/23_map14_08c.nsbmd
+a/0/6/5	24	2740	map15_08c	land/24_map15_08c.nsbmd
+a/0/6/5	25	2212	map14_09c	land/25_map14_09c.nsbmd
+a/0/6/5	26	2068	map14_10c	land/26_map14_10c.nsbmd
+a/0/6/5	27	2196	map14_11c	land/27_map14_11c.nsbmd
+a/0/6/5	28	2116	map14_12c	land/28_map14_12c.nsbmd
+a/0/6/5	29	2212	map14_13c	land/29_map14_13c.nsbmd
+a/0/6/5	30	2788	map13_08c	land/30_map13_08c.nsbmd
+a/0/6/5	31	2484	map13_09c	land/31_map13_09c.nsbmd
+a/0/6/5	32	2116	map14_14c	land/32_map14_14c.nsbmd
+a/0/6/5	33	2692	map12_14c	land/33_map12_14c.nsbmd
+a/0/6/5	34	2548	map13_14c	land/34_map13_14c.nsbmd
+a/0/6/5	35	2324	map11_12c	land/35_map11_12c.nsbmd
+a/0/6/5	36	2172	map11_13c	land/36_map11_13c.nsbmd
+a/0/6/5	37	2132	map11_14c	land/37_map11_14c.nsbmd
+a/0/6/5	38	2684	map10_10c	land/38_map10_10c.nsbmd
+a/0/6/5	39	3028	map11_10c	land/39_map11_10c.nsbmd
+a/0/6/5	40	2852	map10_11c	land/40_map10_11c.nsbmd
+a/0/6/5	41	3028	map11_11c	land/41_map11_11c.nsbmd
+a/0/6/5	42	2228	map09_10c	land/42_map09_10c.nsbmd
+a/0/6/5	43	2364	map09_11c	land/43_map09_11c.nsbmd
+a/0/6/5	44	2164	map11_08c	land/44_map11_08c.nsbmd
+a/0/6/5	45	2132	map11_09c	land/45_map11_09c.nsbmd
+a/0/6/5	46	2164	map11_07c	land/46_map11_07c.nsbmd
+a/0/6/5	47	2068	map12_07c	land/47_map12_07c.nsbmd
+a/0/6/5	48	2164	map13_07c	land/48_map13_07c.nsbmd
+a/0/6/5	49	2164	map12_06c	land/49_map12_06c.nsbmd
+a/0/6/5	50	2164	map11_04c	land/50_map11_04c.nsbmd
+a/0/6/5	51	2372	map12_04c	land/51_map12_04c.nsbmd
+a/0/6/5	52	2788	map11_05c	land/52_map11_05c.nsbmd
+a/0/6/5	53	3044	map12_05c	land/53_map12_05c.nsbmd
+a/0/6/5	54	2116	map09_05c	land/54_map09_05c.nsbmd
+a/0/6/5	55	2116	map10_05c	land/55_map10_05c.nsbmd
+a/0/6/5	56	2308	map08_05c	land/56_map08_05c.nsbmd
+a/0/6/5	57	2116	map08_06c	land/57_map08_06c.nsbmd
+a/0/6/5	58	2884	map08_07c	land/58_map08_07c.nsbmd
+a/0/6/5	59	2172	map09_07c	land/59_map09_07c.nsbmd
+a/0/6/5	60	2428	map08_08c	land/60_map08_08c.nsbmd
+a/0/6/5	61	2212	map09_08c	land/61_map09_08c.nsbmd
+a/0/6/5	62	2380	map07_08c	land/62_map07_08c.nsbmd
+a/0/6/5	63	2140	map07_09c	land/63_map07_09c.nsbmd
+a/0/6/5	64	2244	map06_10c	land/64_map06_10c.nsbmd
+a/0/6/5	65	2252	map07_10c	land/65_map07_10c.nsbmd
+a/0/6/5	66	2244	map06_11c	land/66_map06_11c.nsbmd
+a/0/6/5	67	2228	map07_11c	land/67_map07_11c.nsbmd
+a/0/6/5	68	2364	map05_10c	land/68_map05_10c.nsbmd
+a/0/6/5	69	3092	map05_11c	land/69_map05_11c.nsbmd
+a/0/6/5	70	2068	map02_08c	land/70_map02_08c.nsbmd
+a/0/6/5	71	2068	map03_08c	land/71_map03_08c.nsbmd
+a/0/6/5	72	2740	map02_09c	land/72_map02_09c.nsbmd
+a/0/6/5	73	2068	map03_09c	land/73_map03_09c.nsbmd
+a/0/6/5	74	2124	map02_10c	land/74_map02_10c.nsbmd
+a/0/6/5	75	2140	map03_10c	land/75_map03_10c.nsbmd
+a/0/6/5	76	2116	map02_11c	land/76_map02_11c.nsbmd
+a/0/6/5	77	2300	map03_11c	land/77_map03_11c.nsbmd
+a/0/6/5	78	2100	map04_11c	land/78_map04_11c.nsbmd
+a/0/6/5	79	2100	map02_12c	land/79_map02_12c.nsbmd
+a/0/6/5	80	2164	map03_12c	land/80_map03_12c.nsbmd
+a/0/6/5	81	2116	map04_12c	land/81_map04_12c.nsbmd
+a/0/6/5	82	2220	map13_05c	land/82_map13_05c.nsbmd
+a/0/6/5	83	2092	map14_05c	land/83_map14_05c.nsbmd
+a/0/6/5	84	2188	map15_05c	land/84_map15_05c.nsbmd
+a/0/6/5	85	2788	map16_05c	land/85_map16_05c.nsbmd
+a/0/6/5	86	2788	sp16_05c	land/86_sp16_05c.nsbmd
+a/0/6/5	87	2156	map16_03c	land/87_map16_03c.nsbmd
+a/0/6/5	88	2228	map16_04c	land/88_map16_04c.nsbmd
+a/0/6/5	89	2212	map15_01c	land/89_map15_01c.nsbmd
+a/0/6/5	90	2116	map16_01c	land/90_map16_01c.nsbmd
+a/0/6/5	91	2116	map17_01c	land/91_map17_01c.nsbmd
+a/0/6/5	92	2116	map15_02c	land/92_map15_02c.nsbmd
+a/0/6/5	93	2308	map16_02c	land/93_map16_02c.nsbmd
+a/0/6/5	94	2068	map17_02c	land/94_map17_02c.nsbmd
+a/0/6/5	95	2164	sp15_01c	land/95_sp15_01c.nsbmd
+a/0/6/5	96	2084	sp16_01c	land/96_sp16_01c.nsbmd
+a/0/6/5	97	2084	sp17_01c	land/97_sp17_01c.nsbmd
+a/0/6/5	98	2068	sp15_02c	land/98_sp15_02c.nsbmd
+a/0/6/5	99	2284	sp16_02c	land/99_sp16_02c.nsbmd
+a/0/6/5	100	2068	sp17_02c	land/100_sp17_02c.nsbmd
+a/0/6/5	101	2180	map17_05c	land/101_map17_05c.nsbmd
+a/0/6/5	102	2156	map18_05c	land/102_map18_05c.nsbmd
+a/0/6/5	103	2116	map19_05c	land/103_map19_05c.nsbmd
+a/0/6/5	104	2276	map20_04c	land/104_map20_04c.nsbmd
+a/0/6/5	105	2084	map21_04c	land/105_map21_04c.nsbmd
+a/0/6/5	106	2604	map20_05c	land/106_map20_05c.nsbmd
+a/0/6/5	107	2332	map21_05c	land/107_map21_05c.nsbmd
+a/0/6/5	108	2172	map20_06c	land/108_map20_06c.nsbmd
+a/0/6/5	109	2220	map20_07c	land/109_map20_07c.nsbmd
+a/0/6/5	110	2204	map20_08c	land/110_map20_08c.nsbmd
+a/0/6/5	111	2268	map20_09c	land/111_map20_09c.nsbmd
+a/0/6/5	112	2164	map20_10c	land/112_map20_10c.nsbmd
+a/0/6/5	113	2116	map19_10c	land/113_map19_10c.nsbmd
+a/0/6/5	114	2116	map19_11c	land/114_map19_11c.nsbmd
+a/0/6/5	115	2548	map28_06c	land/115_map28_06c.nsbmd
+a/0/6/5	116	2212	map32_06c	land/116_map32_06c.nsbmd
+a/0/6/5	117	2164	map31_07c	land/117_map31_07c.nsbmd
+a/0/6/5	118	2932	map32_07c	land/118_map32_07c.nsbmd
+a/0/6/5	119	2196	map31_08c	land/119_map31_08c.nsbmd
+a/0/6/5	120	2404	map32_08c	land/120_map32_08c.nsbmd
+a/0/6/5	121	2164	map29_08c	land/121_map29_08c.nsbmd
+a/0/6/5	122	2092	map30_08c	land/122_map30_08c.nsbmd
+a/0/6/5	123	2164	map26_08c	land/123_map26_08c.nsbmd
+a/0/6/5	124	2212	map27_08c	land/124_map27_08c.nsbmd
+a/0/6/5	125	2260	map25_08c	land/125_map25_08c.nsbmd
+a/0/6/5	126	3292	map40_09c	land/126_map40_09c.nsbmd
+a/0/6/5	127	2236	map41_09c	land/127_map41_09c.nsbmd
+a/0/6/5	128	2572	map40_10c	land/128_map40_10c.nsbmd
+a/0/6/5	129	2428	map41_10c	land/129_map41_10c.nsbmd
+a/0/6/5	130	2244	map40_08c	land/130_map40_08c.nsbmd
+a/0/6/5	131	2116	map42_09c	land/131_map42_09c.nsbmd
+a/0/6/5	132	2164	map43_09c	land/132_map43_09c.nsbmd
+a/0/6/5	133	2788	map40_06c	land/133_map40_06c.nsbmd
+a/0/6/5	134	2740	map41_06c	land/134_map41_06c.nsbmd
+a/0/6/5	135	3172	map40_07c	land/135_map40_07c.nsbmd
+a/0/6/5	136	3028	map41_07c	land/136_map41_07c.nsbmd
+a/0/6/5	137	2116	map42_04c	land/137_map42_04c.nsbmd
+a/0/6/5	138	2068	map43_04c	land/138_map43_04c.nsbmd
+a/0/6/5	139	2084	map44_04c	land/139_map44_04c.nsbmd
+a/0/6/5	140	2324	map44_05c	land/140_map44_05c.nsbmd
+a/0/6/5	141	2452	map40_03c	land/141_map40_03c.nsbmd
+a/0/6/5	142	2508	map41_03c	land/142_map41_03c.nsbmd
+a/0/6/5	143	2796	map40_04c	land/143_map40_04c.nsbmd
+a/0/6/5	144	2500	map41_04c	land/144_map41_04c.nsbmd
+a/0/6/5	145	2100	map41_02c	land/145_map41_02c.nsbmd
+a/0/6/5	146	2068	map41_01c	land/146_map41_01c.nsbmd
+a/0/6/5	147	2068	map42_01c	land/147_map42_01c.nsbmd
+a/0/6/5	148	2220	map43_01c	land/148_map43_01c.nsbmd
+a/0/6/5	149	2100	map44_01c	land/149_map44_01c.nsbmd
+a/0/6/5	150	2116	map37_03c	land/150_map37_03c.nsbmd
+a/0/6/5	151	2068	map38_03c	land/151_map38_03c.nsbmd
+a/0/6/5	152	2068	map39_03c	land/152_map39_03c.nsbmd
+a/0/6/5	153	2260	map40_05c	land/153_map40_05c.nsbmd
+a/0/6/5	154	2164	map42_07c	land/154_map42_07c.nsbmd
+a/0/6/5	155	2068	map43_07c	land/155_map43_07c.nsbmd
+a/0/6/5	156	2884	map44_07c	land/156_map44_07c.nsbmd
+a/0/6/5	157	2116	map44_06c	land/157_map44_06c.nsbmd
+a/0/6/5	158	2252	map44_08c	land/158_map44_08c.nsbmd
+a/0/6/5	159	2300	map44_09c	land/159_map44_09c.nsbmd
+a/0/6/5	160	2244	map44_10c	land/160_map44_10c.nsbmd
+a/0/6/5	161	2116	map42_11c	land/161_map42_11c.nsbmd
+a/0/6/5	162	2124	map43_11c	land/162_map43_11c.nsbmd
+a/0/6/5	163	2164	map44_11c	land/163_map44_11c.nsbmd
+a/0/6/5	164	2468	map42_12c	land/164_map42_12c.nsbmd
+a/0/6/5	165	2116	map39_13c	land/165_map39_13c.nsbmd
+a/0/6/5	166	2068	map40_13c	land/166_map40_13c.nsbmd
+a/0/6/5	167	2068	map41_13c	land/167_map41_13c.nsbmd
+a/0/6/5	168	2180	map42_13c	land/168_map42_13c.nsbmd
+a/0/6/5	169	2212	map39_07c	land/169_map39_07c.nsbmd
+a/0/6/5	170	2812	map37_07c	land/170_map37_07c.nsbmd
+a/0/6/5	171	2692	map38_07c	land/171_map38_07c.nsbmd
+a/0/6/5	172	2324	map37_08c	land/172_map37_08c.nsbmd
+a/0/6/5	173	2404	map38_08c	land/173_map38_08c.nsbmd
+a/0/6/5	174	2212	map36_08c	land/174_map36_08c.nsbmd
+a/0/6/5	175	2116	map35_08c	land/175_map35_08c.nsbmd
+a/0/6/5	176	2180	map35_09c	land/176_map35_09c.nsbmd
+a/0/6/5	177	2684	map35_10c	land/177_map35_10c.nsbmd
+a/0/6/5	178	2820	map35_11c	land/178_map35_11c.nsbmd
+a/0/6/5	179	2668	map35_12c	land/179_map35_12c.nsbmd
+a/0/6/5	180	2116	map35_13c	land/180_map35_13c.nsbmd
+a/0/6/5	181	2196	map36_13c	land/181_map36_13c.nsbmd
+a/0/6/5	182	2356	map37_12c	land/182_map37_12c.nsbmd
+a/0/6/5	183	2164	map38_12c	land/183_map38_12c.nsbmd
+a/0/6/5	184	2692	map37_13c	land/184_map37_13c.nsbmd
+a/0/6/5	185	2516	map38_13c	land/185_map38_13c.nsbmd
+a/0/6/5	186	2228	map37_14c	land/186_map37_14c.nsbmd
+a/0/6/5	187	2076	map37_15c	land/187_map37_15c.nsbmd
+a/0/6/5	188	2228	map35_15c	land/188_map35_15c.nsbmd
+a/0/6/5	189	2068	map36_15c	land/189_map36_15c.nsbmd
+a/0/6/5	190	2260	map32_04c	land/190_map32_04c.nsbmd
+a/0/6/5	191	2164	map32_05c	land/191_map32_05c.nsbmd
+a/0/6/5	192	2548	map32_02c	land/192_map32_02c.nsbmd
+a/0/6/5	193	2212	map33_02c	land/193_map33_02c.nsbmd
+a/0/6/5	194	2500	map32_03c	land/194_map32_03c.nsbmd
+a/0/6/5	195	2356	map33_03c	land/195_map33_03c.nsbmd
+a/0/6/5	196	2068	map34_03c	land/196_map34_03c.nsbmd
+a/0/6/5	197	2068	map35_03c	land/197_map35_03c.nsbmd
+a/0/6/5	198	2212	map36_03c	land/198_map36_03c.nsbmd
+a/0/6/5	199	2068	map32_09c	land/199_map32_09c.nsbmd
+a/0/6/5	200	2116	map32_10c	land/200_map32_10c.nsbmd
+a/0/6/5	201	2596	map32_11c	land/201_map32_11c.nsbmd
+a/0/6/5	202	2156	map32_12c	land/202_map32_12c.nsbmd
+a/0/6/5	203	2292	map32_13c	land/203_map32_13c.nsbmd
+a/0/6/5	204	2108	map32_14c	land/204_map32_14c.nsbmd
+a/0/6/5	205	2356	map32_15c	land/205_map32_15c.nsbmd
+a/0/6/5	206	2156	map33_15c	land/206_map33_15c.nsbmd
+a/0/6/5	207	2252	map34_15c	land/207_map34_15c.nsbmd
+a/0/6/5	208	2068	ro_treec	land/208_ro_treec.nsbmd
+a/0/6/5	209	2068	ro_seac	land/209_ro_seac.nsbmd
+a/0/6/5	210	2068	ro_mountc	land/210_ro_mountc.nsbmd
+a/0/6/5	211	2068	ro_safaric	land/211_ro_safaric.nsbmd
+a/0/6/5	212	2500	m_h01_00_00c	land/212_m_h01_00_00c.nsbmd
+a/0/6/5	213	2500	m_h02_00_00c	land/213_m_h02_00_00c.nsbmd
+a/0/6/5	214	2548	m_h03_00_00c	land/214_m_h03_00_00c.nsbmd
+a/0/6/5	215	2548	m_h04_00_00c	land/215_m_h04_00_00c.nsbmd
+a/0/6/5	216	2596	m_hh0101_00_00c	land/216_m_hh0101_00_00c.nsbmd
+a/0/6/5	217	2452	m_hh0102_00_00c	land/217_m_hh0102_00_00c.nsbmd
+a/0/6/5	218	2068	m_hh0201_00_00c	land/218_m_hh0201_00_00c.nsbmd
+a/0/6/5	219	2068	m_hh0202_00_00c	land/219_m_hh0202_00_00c.nsbmd
+a/0/6/5	220	2980	m_fs01_00_00c	land/220_m_fs01_00_00c.nsbmd
+a/0/6/5	221	3028	m_pc01_00_00c	land/221_m_pc01_00_00c.nsbmd
+a/0/6/5	222	2068	m_pc02_00_00c	land/222_m_pc02_00_00c.nsbmd
+a/0/6/5	223	2068	m_pc03_00_00c	land/223_m_pc03_00_00c.nsbmd
+a/0/6/5	224	2068	m_pc04_00_00c	land/224_m_pc04_00_00c.nsbmd
+a/0/6/5	225	2164	m_grow01_00_00c	land/225_m_grow01_00_00c.nsbmd
+a/0/6/5	226	2212	m_bike01_00_00c	land/226_m_bike01_00_00c.nsbmd
+a/0/6/5	227	2884	m_game01_00_00c	land/227_m_game01_00_00c.nsbmd
+a/0/6/5	228	2740	m_kabu01_00_00c	land/228_m_kabu01_00_00c.nsbmd
+a/0/6/5	229	2260	m_suzu01_00_00c	land/229_m_suzu01_00_00c.nsbmd
+a/0/6/5	230	2164	m_suzu02_00_00c	land/230_m_suzu02_00_00c.nsbmd
+a/0/6/5	231	2068	m_suzu03_00_00c	land/231_m_suzu03_00_00c.nsbmd
+a/0/6/5	232	2260	m_rest01_00_00c	land/232_m_rest01_00_00c.nsbmd
+a/0/6/5	233	2564	m_port01_00_00c	land/233_m_port01_00_00c.nsbmd
+a/0/6/5	234	2260	m_drug01_00_00c	land/234_m_drug01_00_00c.nsbmd
+a/0/6/5	235	2260	m_present01_00_0	land/235_m_present01_00_0.nsbmd
+a/0/6/5	236	2260	m_shrine01_00_00	land/236_m_shrine01_00_00.nsbmd
+a/0/6/5	237	2212	m_counter01_00_0	land/237_m_counter01_00_0.nsbmd
+a/0/6/5	238	2356	m_alf01_00_00c	land/238_m_alf01_00_00c.nsbmd
+a/0/6/5	239	2596	m_ghouse01_00_00	land/239_m_ghouse01_00_00.nsbmd
+a/0/6/5	240	2068	m_farm01_00_00c	land/240_m_farm01_00_00c.nsbmd
+a/0/6/5	241	2692	m_leag01_00_00c	land/241_m_leag01_00_00c.nsbmd
+a/0/6/5	242	2260	m_gate01_00_00c	land/242_m_gate01_00_00c.nsbmd
+a/0/6/5	243	2260	m_gate02_00_00c	land/243_m_gate02_00_00c.nsbmd
+a/0/6/5	244	2788	m_labo01_00_00c	land/244_m_labo01_00_00c.nsbmd
+a/0/6/5	245	3172	m_pc05_00_00c	land/245_m_pc05_00_00c.nsbmd
+a/0/6/5	246	2260	m_gym0101_00_00c	land/246_m_gym0101_00_00c.nsbmd
+a/0/6/5	247	2404	m_gym0201_00_00c	land/247_m_gym0201_00_00c.nsbmd
+a/0/6/5	248	2356	m_gym0202_00_00c	land/248_m_gym0202_00_00c.nsbmd
+a/0/6/5	249	2116	m_gym0202_00_01c	land/249_m_gym0202_00_01c.nsbmd
+a/0/6/5	250	3364	m_gym0301_00_00c	land/250_m_gym0301_00_00c.nsbmd
+a/0/6/5	251	2260	m_gym0401_00_00c	land/251_m_gym0401_00_00c.nsbmd
+a/0/6/5	252	2356	m_gym0401_00_01c	land/252_m_gym0401_00_01c.nsbmd
+a/0/6/5	253	2164	m_gym0501_00_00c	land/253_m_gym0501_00_00c.nsbmd
+a/0/6/5	254	2420	m_gym0601_00_00c	land/254_m_gym0601_00_00c.nsbmd
+a/0/6/5	255	2260	m_gym0701_00_00c	land/255_m_gym0701_00_00c.nsbmd
+a/0/6/5	256	2148	m_gym0801_00_00c	land/256_m_gym0801_00_00c.nsbmd
+a/0/6/5	257	2596	m_labo02_00_00c	land/257_m_labo02_00_00c.nsbmd
+a/0/6/5	258	3268	m_school01_00_00	land/258_m_school01_00_00.nsbmd
+a/0/6/5	259	2644	m_poke01_00_00c	land/259_m_poke01_00_00c.nsbmd
+a/0/6/5	260	2252	m_gym0801_00_01c	land/260_m_gym0801_00_01c.nsbmd
+a/0/6/5	261	2316	m_gym0801_00_02c	land/261_m_gym0801_00_02c.nsbmd
+a/0/6/5	262	2116	m_fhouse01_00_00	land/262_m_fhouse01_00_00.nsbmd
+a/0/6/5	263	3124	m_station01_00_0	land/263_m_station01_00_0.nsbmd
+a/0/6/5	264	2068	m_station02_00_0	land/264_m_station02_00_0.nsbmd
+a/0/6/5	265	3268	m_depart01_00_00	land/265_m_depart01_00_00.nsbmd
+a/0/6/5	266	3028	m_depart02_00_00	land/266_m_depart02_00_00.nsbmd
+a/0/6/5	267	3460	m_depart03_00_00	land/267_m_depart03_00_00.nsbmd
+a/0/6/5	268	3268	m_depart04_00_00	land/268_m_depart04_00_00.nsbmd
+a/0/6/5	269	3268	m_depart05_00_00	land/269_m_depart05_00_00.nsbmd
+a/0/6/5	270	3508	m_depart06_00_00	land/270_m_depart06_00_00.nsbmd
+a/0/6/5	271	2740	m_buil01_00_00c	land/271_m_buil01_00_00c.nsbmd
+a/0/6/5	272	2836	m_buil02_00_00c	land/272_m_buil02_00_00c.nsbmd
+a/0/6/5	273	2788	m_buil03_00_00c	land/273_m_buil03_00_00c.nsbmd
+a/0/6/5	274	2644	m_buil04_00_00c	land/274_m_buil04_00_00c.nsbmd
+a/0/6/5	275	2644	m_buil05_00_00c	land/275_m_buil05_00_00c.nsbmd
+a/0/6/5	276	3220	m_buil06_00_00c	land/276_m_buil06_00_00c.nsbmd
+a/0/6/5	277	2308	m_sumi01_00_00c	land/277_m_sumi01_00_00c.nsbmd
+a/0/6/5	278	2644	m_bokujo01_00_00	land/278_m_bokujo01_00_00.nsbmd
+a/0/6/5	279	2212	m_naya01_00_00c	land/279_m_naya01_00_00c.nsbmd
+a/0/6/5	280	2212	m_name01_00_00c	land/280_m_name01_00_00c.nsbmd
+a/0/6/5	281	2116	m_week01_00_00c	land/281_m_week01_00_00c.nsbmd
+a/0/6/5	282	2548	m_psentry01_00_0	land/282_m_psentry01_00_0.nsbmd
+a/0/6/5	283	2068	m_psentry01_01_0	land/283_m_psentry01_01_0.nsbmd
+a/0/6/5	284	2076	m_psstand01_00_0	land/284_m_psstand01_00_0.nsbmd
+a/0/6/5	285	2076	m_psstand01_01_0	land/285_m_psstand01_01_0.nsbmd
+a/0/6/5	286	2124	m_psway01_00_00c	land/286_m_psway01_00_00c.nsbmd
+a/0/6/5	287	2116	m_psmuse01_00_00	land/287_m_psmuse01_00_00.nsbmd
+a/0/6/5	288	2068	m_psmuse02_00_00	land/288_m_psmuse02_00_00.nsbmd
+a/0/6/5	289	2068	m_psmuse03_00_00	land/289_m_psmuse03_00_00.nsbmd
+a/0/6/5	290	2068	m_psmuse04_00_00	land/290_m_psmuse04_00_00.nsbmd
+a/0/6/5	291	2164	m_gof01_00_00c	land/291_m_gof01_00_00c.nsbmd
+a/0/6/5	292	2068	m_gof02_00_00c	land/292_m_gof02_00_00c.nsbmd
+a/0/6/5	293	2116	m_gof03_00_00c	land/293_m_gof03_00_00c.nsbmd
+a/0/6/5	294	2116	m_gof04_00_00c	land/294_m_gof04_00_00c.nsbmd
+a/0/6/5	295	2116	m_champ01_00_00c	land/295_m_champ01_00_00c.nsbmd
+a/0/6/5	296	2116	m_hof01_00_00c	land/296_m_hof01_00_00c.nsbmd
+a/0/6/5	297	2308	m_port02_00_00c	land/297_m_port02_00_00c.nsbmd
+a/0/6/5	298	2068	m_port02_01_00c	land/298_m_port02_01_00c.nsbmd
+a/0/6/5	299	2500	m_love01_00_00c	land/299_m_love01_00_00c.nsbmd
+a/0/6/5	300	2180	m_port03_00_00c	land/300_m_port03_00_00c.nsbmd
+a/0/6/5	301	2740	m_station03_00_0	land/301_m_station03_00_0.nsbmd
+a/0/6/5	302	2068	m_station04_00_0	land/302_m_station04_00_0.nsbmd
+a/0/6/5	303	2932	m_sylph01_00_00c	land/303_m_sylph01_00_00c.nsbmd
+a/0/6/5	304	2596	m_buil07_00_00c	land/304_m_buil07_00_00c.nsbmd
+a/0/6/5	305	2548	m_buil08_00_00c	land/305_m_buil08_00_00c.nsbmd
+a/0/6/5	306	2116	m_fight01_00_00c	land/306_m_fight01_00_00c.nsbmd
+a/0/6/5	307	2548	m_phouse01_00_00	land/307_m_phouse01_00_00.nsbmd
+a/0/6/5	308	2308	m_soul01_00_00c	land/308_m_soul01_00_00c.nsbmd
+a/0/6/5	309	2500	m_radio01_00_00c	land/309_m_radio01_00_00c.nsbmd
+a/0/6/5	310	2308	m_psgate01_00_00	land/310_m_psgate01_00_00.nsbmd
+a/0/6/5	311	2292	m_port04_00_00c	land/311_m_port04_00_00c.nsbmd
+a/0/6/5	312	2068	m_port04_01_00c	land/312_m_port04_01_00c.nsbmd
+a/0/6/5	313	2324	m_gym0901_00_00c	land/313_m_gym0901_00_00c.nsbmd
+a/0/6/5	314	2260	m_gym1001_00_00c	land/314_m_gym1001_00_00c.nsbmd
+a/0/6/5	315	2292	m_gym1101_00_00c	land/315_m_gym1101_00_00c.nsbmd
+a/0/6/5	316	2260	m_gym1201_00_00c	land/316_m_gym1201_00_00c.nsbmd
+a/0/6/5	317	2212	m_gym1301_00_00c	land/317_m_gym1301_00_00c.nsbmd
+a/0/6/5	318	2212	m_gym1401_00_00c	land/318_m_gym1401_00_00c.nsbmd
+a/0/6/5	319	2068	m_gym1501_00_00c	land/319_m_gym1501_00_00c.nsbmd
+a/0/6/5	320	3508	m_game02_00_00c	land/320_m_game02_00_00c.nsbmd
+a/0/6/5	321	2164	m_game03_00_00c	land/321_m_game03_00_00c.nsbmd
+a/0/6/5	322	2548	m_depart11_00_00	land/322_m_depart11_00_00.nsbmd
+a/0/6/5	323	2692	m_depart12_00_00	land/323_m_depart12_00_00.nsbmd
+a/0/6/5	324	2596	m_depart13_00_00	land/324_m_depart13_00_00.nsbmd
+a/0/6/5	325	2740	m_depart14_00_00	land/325_m_depart14_00_00.nsbmd
+a/0/6/5	326	2596	m_depart15_00_00	land/326_m_depart15_00_00.nsbmd
+a/0/6/5	327	2884	m_depart16_00_00	land/327_m_depart16_00_00.nsbmd
+a/0/6/5	328	2356	m_flat01_00_00c	land/328_m_flat01_00_00c.nsbmd
+a/0/6/5	329	2692	m_flat02_00_00c	land/329_m_flat02_00_00c.nsbmd
+a/0/6/5	330	2356	m_flat03_00_00c	land/330_m_flat03_00_00c.nsbmd
+a/0/6/5	331	2364	m_flat04_00_00c	land/331_m_flat04_00_00c.nsbmd
+a/0/6/5	332	2692	m_flat05_00_00c	land/332_m_flat05_00_00c.nsbmd
+a/0/6/5	333	2356	m_rest02_00_00c	land/333_m_rest02_00_00c.nsbmd
+a/0/6/5	334	2788	m_safgate01_00_0	land/334_m_safgate01_00_0.nsbmd
+a/0/6/5	335	2164	m_gym0702_00_00c	land/335_m_gym0702_00_00c.nsbmd
+a/0/6/5	336	2116	m_gym0703_00_00c	land/336_m_gym0703_00_00c.nsbmd
+a/0/6/5	337	2188	m_dun3201_00_00c	land/337_m_dun3201_00_00c.nsbmd
+a/0/6/5	338	2740	m_bflobby_00_00c	land/338_m_bflobby_00_00c.nsbmd
+a/0/6/5	339	3076	m_tower01_00_00c	land/339_m_tower01_00_00c.nsbmd
+a/0/6/5	340	2260	m_bf02_00_00c	land/340_m_bf02_00_00c.nsbmd
+a/0/6/5	341	2644	m_bf03_00_00c	land/341_m_bf03_00_00c.nsbmd
+a/0/6/5	342	2740	m_bf04_00_00c	land/342_m_bf04_00_00c.nsbmd
+a/0/6/5	343	2308	m_bf05_00_00c	land/343_m_bf05_00_00c.nsbmd
+a/0/6/5	344	3412	m_wifi01_00_00c	land/344_m_wifi01_00_00c.nsbmd
+a/0/6/5	345	2932	m_wifi02_00_00c	land/345_m_wifi02_00_00c.nsbmd
+a/0/6/5	346	3172	m_wifi03_00_00c	land/346_m_wifi03_00_00c.nsbmd
+a/0/6/5	347	2332	m_dun3201_01_00c	land/347_m_dun3201_01_00c.nsbmd
+a/0/6/5	348	2188	m_dun3201_02_00c	land/348_m_dun3201_02_00c.nsbmd
+a/0/6/5	349	2340	m_dun3201_00_01c	land/349_m_dun3201_00_01c.nsbmd
+a/0/6/5	350	2388	m_dun3201_01_01c	land/350_m_dun3201_01_01c.nsbmd
+a/0/6/5	351	2340	m_dun3201_02_01c	land/351_m_dun3201_02_01c.nsbmd
+a/0/6/5	352	2068	m_dun3201_00_02c	land/352_m_dun3201_00_02c.nsbmd
+a/0/6/5	353	2164	m_dun3201_01_02c	land/353_m_dun3201_01_02c.nsbmd
+a/0/6/5	354	2068	m_dun3201_02_02c	land/354_m_dun3201_02_02c.nsbmd
+a/0/6/5	355	2644	m_sylph02_00_00c	land/355_m_sylph02_00_00c.nsbmd
+a/0/6/5	356	2500	m_dun3202_00_00c	land/356_m_dun3202_00_00c.nsbmd
+a/0/6/5	357	2116	m_dun3202_00_01c	land/357_m_dun3202_00_01c.nsbmd
+a/0/6/5	358	2596	m_museum01_00_00	land/358_m_museum01_00_00.nsbmd
+a/0/6/5	359	2500	m_pal01_00_00c	land/359_m_pal01_00_00c.nsbmd
+a/0/6/5	360	2692	m_thouse01_00_00	land/360_m_thouse01_00_00.nsbmd
+a/0/6/5	361	2308	m_thouse02_00_00	land/361_m_thouse02_00_00.nsbmd
+a/0/6/5	362	2596	m_hh0301_00_00c	land/362_m_hh0301_00_00c.nsbmd
+a/0/6/5	363	2452	m_hh0302_00_00c	land/363_m_hh0302_00_00c.nsbmd
+a/0/6/5	364	2596	m_hh0401_00_00c	land/364_m_hh0401_00_00c.nsbmd
+a/0/6/5	365	2452	m_hh0402_00_00c	land/365_m_hh0402_00_00c.nsbmd
+a/0/6/5	366	2836	m_h10_00_00c	land/366_m_h10_00_00c.nsbmd
+a/0/6/5	367	3428	m_power_00_00c	land/367_m_power_00_00c.nsbmd
+a/0/6/5	368	2068	m_tunnel01_00_00	land/368_m_tunnel01_00_00.nsbmd
+a/0/6/5	369	2356	m_tunnel02_00_00	land/369_m_tunnel02_00_00.nsbmd
+a/0/6/5	370	2260	m_misaki_00_00c	land/370_m_misaki_00_00c.nsbmd
+a/0/6/5	371	2068	m_tunnel01_00_01	land/371_m_tunnel01_00_01.nsbmd
+a/0/6/5	372	2164	m_elevator01_00_	land/372_m_elevator01_00_.nsbmd
+a/0/6/5	373	2596	m_tower04_00_00c	land/373_m_tower04_00_00c.nsbmd
+a/0/6/5	374	2068	m_gym1201_00_01c	land/374_m_gym1201_00_01c.nsbmd
+a/0/6/5	375	2212	m_bike02_00_00c	land/375_m_bike02_00_00c.nsbmd
+a/0/6/5	376	3172	sp_power_00_00c	land/376_sp_power_00_00c.nsbmd
+a/0/6/5	377	2212	m_gym1501_00_01c	land/377_m_gym1501_00_01c.nsbmd
+a/0/6/5	378	2500	m_hiroba01_00_00	land/378_m_hiroba01_00_00.nsbmd
+a/0/6/5	379	2068	sp_station02_00_	land/379_sp_station02_00_.nsbmd
+a/0/6/5	380	2068	sp_station04_00_	land/380_sp_station04_00_.nsbmd
+a/0/6/5	381	2260	sp_game01_00_00c	land/381_sp_game01_00_00c.nsbmd
+a/0/6/5	382	2452	m_h05_00_00c	land/382_m_h05_00_00c.nsbmd
+a/0/6/5	383	2116	m_dun0101_00_00c	land/383_m_dun0101_00_00c.nsbmd
+a/0/6/5	384	2116	m_dun0101_01_00c	land/384_m_dun0101_01_00c.nsbmd
+a/0/6/5	385	2116	m_dun0101_00_01c	land/385_m_dun0101_00_01c.nsbmd
+a/0/6/5	386	2068	m_dun0101_01_01c	land/386_m_dun0101_01_01c.nsbmd
+a/0/6/5	387	2068	m_dun0101_00_02c	land/387_m_dun0101_00_02c.nsbmd
+a/0/6/5	388	2116	m_dun0101_01_02c	land/388_m_dun0101_01_02c.nsbmd
+a/0/6/5	389	2164	m_dun0201_00_00c	land/389_m_dun0201_00_00c.nsbmd
+a/0/6/5	390	2164	m_dun0202_00_00c	land/390_m_dun0202_00_00c.nsbmd
+a/0/6/5	391	2244	m_dun0203_00_00c	land/391_m_dun0203_00_00c.nsbmd
+a/0/6/5	392	2068	m_dun0203_01_00c	land/392_m_dun0203_01_00c.nsbmd
+a/0/6/5	393	2292	sp_dun0203_00_00	land/393_sp_dun0203_00_00.nsbmd
+a/0/6/5	394	2068	sp_dun0203_01_00	land/394_sp_dun0203_01_00.nsbmd
+a/0/6/5	395	2332	m_dun0301_00_00c	land/395_m_dun0301_00_00c.nsbmd
+a/0/6/5	396	2372	m_dun0301_01_00c	land/396_m_dun0301_01_00c.nsbmd
+a/0/6/5	397	2084	m_dun0301_00_01c	land/397_m_dun0301_00_01c.nsbmd
+a/0/6/5	398	2076	m_dun0301_01_01c	land/398_m_dun0301_01_01c.nsbmd
+a/0/6/5	399	2212	m_dun0302_00_00c	land/399_m_dun0302_00_00c.nsbmd
+a/0/6/5	400	2164	m_dun0302_01_00c	land/400_m_dun0302_01_00c.nsbmd
+a/0/6/5	401	2068	m_dun0302_00_01c	land/401_m_dun0302_00_01c.nsbmd
+a/0/6/5	402	2116	m_dun0302_01_01c	land/402_m_dun0302_01_01c.nsbmd
+a/0/6/5	403	2164	m_dun0303_00_00c	land/403_m_dun0303_00_00c.nsbmd
+a/0/6/5	404	2164	m_dun0303_01_00c	land/404_m_dun0303_01_00c.nsbmd
+a/0/6/5	405	2100	m_dun0303_00_01c	land/405_m_dun0303_00_01c.nsbmd
+a/0/6/5	406	2100	m_dun0303_01_01c	land/406_m_dun0303_01_01c.nsbmd
+a/0/6/5	407	2164	m_dun0501_00_00c	land/407_m_dun0501_00_00c.nsbmd
+a/0/6/5	408	2116	m_dun0501_01_00c	land/408_m_dun0501_01_00c.nsbmd
+a/0/6/5	409	2116	m_dun0501_00_01c	land/409_m_dun0501_00_01c.nsbmd
+a/0/6/5	410	2068	m_dun0501_01_01c	land/410_m_dun0501_01_01c.nsbmd
+a/0/6/5	411	2164	m_dun0502_00_00c	land/411_m_dun0502_00_00c.nsbmd
+a/0/6/5	412	2116	m_dun0502_01_00c	land/412_m_dun0502_01_00c.nsbmd
+a/0/6/5	413	2116	m_dun0502_00_01c	land/413_m_dun0502_00_01c.nsbmd
+a/0/6/5	414	2068	m_dun0502_01_01c	land/414_m_dun0502_01_01c.nsbmd
+a/0/6/5	415	2068	m_dun1001_00_00c	land/415_m_dun1001_00_00c.nsbmd
+a/0/6/5	416	2068	m_dun1002_00_00c	land/416_m_dun1002_00_00c.nsbmd
+a/0/6/5	417	2068	m_dun1003_00_00c	land/417_m_dun1003_00_00c.nsbmd
+a/0/6/5	418	2068	m_dun1003_01_00c	land/418_m_dun1003_01_00c.nsbmd
+a/0/6/5	419	2068	m_dun1003_00_01c	land/419_m_dun1003_00_01c.nsbmd
+a/0/6/5	420	2068	m_dun1003_01_01c	land/420_m_dun1003_01_01c.nsbmd
+a/0/6/5	421	2068	m_dun1004_00_00c	land/421_m_dun1004_00_00c.nsbmd
+a/0/6/5	422	2068	m_dun1101_00_00c	land/422_m_dun1101_00_00c.nsbmd
+a/0/6/5	423	2116	m_dun1101_01_00c	land/423_m_dun1101_01_00c.nsbmd
+a/0/6/5	424	2212	m_dun1102_00_00c	land/424_m_dun1102_00_00c.nsbmd
+a/0/6/5	425	2116	m_dun1102_01_00c	land/425_m_dun1102_01_00c.nsbmd
+a/0/6/5	426	2308	m_dun1103_00_00c	land/426_m_dun1103_00_00c.nsbmd
+a/0/6/5	427	2212	m_dun1103_01_00c	land/427_m_dun1103_01_00c.nsbmd
+a/0/6/5	428	2308	m_dun1104_00_00c	land/428_m_dun1104_00_00c.nsbmd
+a/0/6/5	429	2308	m_dun1104_01_00c	land/429_m_dun1104_01_00c.nsbmd
+a/0/6/5	430	2444	m_dun1105_00_00c	land/430_m_dun1105_00_00c.nsbmd
+a/0/6/5	431	2364	m_dun1105_01_00c	land/431_m_dun1105_01_00c.nsbmd
+a/0/6/5	432	2308	m_dun1106_00_00c	land/432_m_dun1106_00_00c.nsbmd
+a/0/6/5	433	2572	m_dun1501_00_00c	land/433_m_dun1501_00_00c.nsbmd
+a/0/6/5	434	2492	m_dun1502_00_00c	land/434_m_dun1502_00_00c.nsbmd
+a/0/6/5	435	2764	m_dun1503_00_00c	land/435_m_dun1503_00_00c.nsbmd
+a/0/6/5	436	2556	m_dun1701_00_00c	land/436_m_dun1701_00_00c.nsbmd
+a/0/6/5	437	2364	m_dun1702_00_00c	land/437_m_dun1702_00_00c.nsbmd
+a/0/6/5	438	2364	m_dun1703_00_00c	land/438_m_dun1703_00_00c.nsbmd
+a/0/6/5	439	2572	m_dun1704_00_00c	land/439_m_dun1704_00_00c.nsbmd
+a/0/6/5	440	2524	m_dun1705_00_00c	land/440_m_dun1705_00_00c.nsbmd
+a/0/6/5	441	2428	m_dun1706_00_00c	land/441_m_dun1706_00_00c.nsbmd
+a/0/6/5	442	2700	m_dun1707_00_00c	land/442_m_dun1707_00_00c.nsbmd
+a/0/6/5	443	2556	m_dun1708_00_00c	land/443_m_dun1708_00_00c.nsbmd
+a/0/6/5	444	2740	m_dun1709_00_00c	land/444_m_dun1709_00_00c.nsbmd
+a/0/6/5	445	2316	m_dun1710_00_00c	land/445_m_dun1710_00_00c.nsbmd
+a/0/6/5	446	2116	m_dun1711_00_00c	land/446_m_dun1711_00_00c.nsbmd
+a/0/6/5	447	2164	m_dun1711_01_00c	land/447_m_dun1711_01_00c.nsbmd
+a/0/6/5	448	2252	m_dun1712_00_00c	land/448_m_dun1712_00_00c.nsbmd
+a/0/6/5	449	2308	m_dun1801_00_00c	land/449_m_dun1801_00_00c.nsbmd
+a/0/6/5	450	2116	m_dun1802_00_00c	land/450_m_dun1802_00_00c.nsbmd
+a/0/6/5	451	2116	m_dun2201_00_00c	land/451_m_dun2201_00_00c.nsbmd
+a/0/6/5	452	2268	m_dun2201_01_00c	land/452_m_dun2201_01_00c.nsbmd
+a/0/6/5	453	2164	m_dun2201_02_00c	land/453_m_dun2201_02_00c.nsbmd
+a/0/6/5	454	2116	m_dun2201_00_01c	land/454_m_dun2201_00_01c.nsbmd
+a/0/6/5	455	2604	m_dun2201_01_01c	land/455_m_dun2201_01_01c.nsbmd
+a/0/6/5	456	2212	m_dun2201_02_01c	land/456_m_dun2201_02_01c.nsbmd
+a/0/6/5	457	2068	m_dun2201_00_02c	land/457_m_dun2201_00_02c.nsbmd
+a/0/6/5	458	2364	m_dun2201_01_02c	land/458_m_dun2201_01_02c.nsbmd
+a/0/6/5	459	2116	m_dun2201_02_02c	land/459_m_dun2201_02_02c.nsbmd
+a/0/6/5	460	2980	m_dun2301_00_00c	land/460_m_dun2301_00_00c.nsbmd
+a/0/6/5	461	2596	m_dun2302_00_00c	land/461_m_dun2302_00_00c.nsbmd
+a/0/6/5	462	2404	m_dun2303_00_00c	land/462_m_dun2303_00_00c.nsbmd
+a/0/6/5	463	2308	m_dun2304_00_00c	land/463_m_dun2304_00_00c.nsbmd
+a/0/6/5	464	2740	m_dun2305_00_00c	land/464_m_dun2305_00_00c.nsbmd
+a/0/6/5	465	2260	m_dun2306_00_00c	land/465_m_dun2306_00_00c.nsbmd
+a/0/6/5	466	2068	m_dun2401_00_00c	land/466_m_dun2401_00_00c.nsbmd
+a/0/6/5	467	2068	m_dun2402_00_00c	land/467_m_dun2402_00_00c.nsbmd
+a/0/6/5	468	2068	m_dun2403_00_00c	land/468_m_dun2403_00_00c.nsbmd
+a/0/6/5	469	2068	m_dun2404_00_00c	land/469_m_dun2404_00_00c.nsbmd
+a/0/6/5	470	2116	m_dun2405_00_00c	land/470_m_dun2405_00_00c.nsbmd
+a/0/6/5	471	2068	m_dun2405_00_01c	land/471_m_dun2405_00_01c.nsbmd
+a/0/6/5	472	2068	m_dun2406_00_00c	land/472_m_dun2406_00_00c.nsbmd
+a/0/6/5	473	2068	m_dun2407_00_00c	land/473_m_dun2407_00_00c.nsbmd
+a/0/6/5	474	2068	m_dun2408_00_00c	land/474_m_dun2408_00_00c.nsbmd
+a/0/6/5	475	2068	m_dun2409_00_00c	land/475_m_dun2409_00_00c.nsbmd
+a/0/6/5	476	2068	m_dun2410_00_00c	land/476_m_dun2410_00_00c.nsbmd
+a/0/6/5	477	2164	m_dun2411_00_00c	land/477_m_dun2411_00_00c.nsbmd
+a/0/6/5	478	2068	m_dun2412_00_00c	land/478_m_dun2412_00_00c.nsbmd
+a/0/6/5	479	2068	m_dun2501_00_00c	land/479_m_dun2501_00_00c.nsbmd
+a/0/6/5	480	2132	m_dun2501_00_01c	land/480_m_dun2501_00_01c.nsbmd
+a/0/6/5	481	2300	m_dun2501_00_02c	land/481_m_dun2501_00_02c.nsbmd
+a/0/6/5	482	2092	m_dun2502_00_00c	land/482_m_dun2502_00_00c.nsbmd
+a/0/6/5	483	2164	m_dun2502_00_01c	land/483_m_dun2502_00_01c.nsbmd
+a/0/6/5	484	2100	m_dun2503_00_00c	land/484_m_dun2503_00_00c.nsbmd
+a/0/6/5	485	2100	m_dun2503_00_01c	land/485_m_dun2503_00_01c.nsbmd
+a/0/6/5	486	2132	m_dun2503_00_02c	land/486_m_dun2503_00_02c.nsbmd
+a/0/6/5	487	2116	m_dun2601_00_00c	land/487_m_dun2601_00_00c.nsbmd
+a/0/6/5	488	2148	m_dun2602_00_00c	land/488_m_dun2602_00_00c.nsbmd
+a/0/6/5	489	2092	m_dun2602_01_00c	land/489_m_dun2602_01_00c.nsbmd
+a/0/6/5	490	2244	m_dun2603_00_00c	land/490_m_dun2603_00_00c.nsbmd
+a/0/6/5	491	2500	m_dun2701_00_00c	land/491_m_dun2701_00_00c.nsbmd
+a/0/6/5	492	2260	m_dun2702_00_00c	land/492_m_dun2702_00_00c.nsbmd
+a/0/6/5	493	2140	m_dun2703_00_00c	land/493_m_dun2703_00_00c.nsbmd
+a/0/6/5	494	2308	m_dun2704_00_00c	land/494_m_dun2704_00_00c.nsbmd
+a/0/6/5	495	2212	m_dun2705_00_00c	land/495_m_dun2705_00_00c.nsbmd
+a/0/6/5	496	2164	m_dun2706_00_00c	land/496_m_dun2706_00_00c.nsbmd
+a/0/6/5	497	2164	m_dun2707_00_00c	land/497_m_dun2707_00_00c.nsbmd
+a/0/6/5	498	2404	m_dun3501_00_00c	land/498_m_dun3501_00_00c.nsbmd
+a/0/6/5	499	2356	m_dun3501_01_00c	land/499_m_dun3501_01_00c.nsbmd
+a/0/6/5	500	2492	m_dun3502_00_00c	land/500_m_dun3502_00_00c.nsbmd
+a/0/6/5	501	2492	m_dun3502_01_00c	land/501_m_dun3502_01_00c.nsbmd
+a/0/6/5	502	3316	m_dun3503_00_00c	land/502_m_dun3503_00_00c.nsbmd
+a/0/6/5	503	2452	m_dun3503_01_00c	land/503_m_dun3503_01_00c.nsbmd
+a/0/6/5	504	2228	m_dun3601_00_00c	land/504_m_dun3601_00_00c.nsbmd
+a/0/6/5	505	2116	m_dun3601_01_00c	land/505_m_dun3601_01_00c.nsbmd
+a/0/6/5	506	2244	m_dun3601_00_01c	land/506_m_dun3601_00_01c.nsbmd
+a/0/6/5	507	2260	m_dun3601_01_01c	land/507_m_dun3601_01_01c.nsbmd
+a/0/6/5	508	2260	m_dun3601_00_02c	land/508_m_dun3601_00_02c.nsbmd
+a/0/6/5	509	2164	m_dun3601_01_02c	land/509_m_dun3601_01_02c.nsbmd
+a/0/6/5	510	2644	m_dun3701_00_00c	land/510_m_dun3701_00_00c.nsbmd
+a/0/6/5	511	3412	m_dun3702_00_00c	land/511_m_dun3702_00_00c.nsbmd
+a/0/6/5	512	2116	m_dun3702_00_01c	land/512_m_dun3702_00_01c.nsbmd
+a/0/6/5	513	2644	m_dun3703_00_00c	land/513_m_dun3703_00_00c.nsbmd
+a/0/6/5	514	2068	m_dun3704_00_00c	land/514_m_dun3704_00_00c.nsbmd
+a/0/6/5	515	3412	m_dun3705_00_00c	land/515_m_dun3705_00_00c.nsbmd
+a/0/6/5	516	2140	m_dun3801_00_00c	land/516_m_dun3801_00_00c.nsbmd
+a/0/6/5	517	2196	m_dun3801_01_00c	land/517_m_dun3801_01_00c.nsbmd
+a/0/6/5	518	2140	m_dun3801_02_00c	land/518_m_dun3801_02_00c.nsbmd
+a/0/6/5	519	2076	m_dun3801_00_01c	land/519_m_dun3801_00_01c.nsbmd
+a/0/6/5	520	2204	m_dun3801_01_01c	land/520_m_dun3801_01_01c.nsbmd
+a/0/6/5	521	2068	m_dun3801_02_01c	land/521_m_dun3801_02_01c.nsbmd
+a/0/6/5	522	2116	m_dun3802_00_00c	land/522_m_dun3802_00_00c.nsbmd
+a/0/6/5	523	2068	m_dun3802_01_00c	land/523_m_dun3802_01_00c.nsbmd
+a/0/6/5	524	2068	m_dun3802_02_00c	land/524_m_dun3802_02_00c.nsbmd
+a/0/6/5	525	2068	m_dun3802_00_01c	land/525_m_dun3802_00_01c.nsbmd
+a/0/6/5	526	2116	m_dun3802_01_01c	land/526_m_dun3802_01_01c.nsbmd
+a/0/6/5	527	2068	m_dun3802_02_01c	land/527_m_dun3802_02_01c.nsbmd
+a/0/6/5	528	2116	m_dun3802_00_02c	land/528_m_dun3802_00_02c.nsbmd
+a/0/6/5	529	2068	m_dun3802_01_02c	land/529_m_dun3802_01_02c.nsbmd
+a/0/6/5	530	2116	m_dun3802_02_02c	land/530_m_dun3802_02_02c.nsbmd
+a/0/6/5	531	2188	m_dun3803_00_00c	land/531_m_dun3803_00_00c.nsbmd
+a/0/6/5	532	2196	m_dun3803_01_00c	land/532_m_dun3803_01_00c.nsbmd
+a/0/6/5	533	2156	m_dun3803_00_01c	land/533_m_dun3803_00_01c.nsbmd
+a/0/6/5	534	2212	m_dun3803_01_01c	land/534_m_dun3803_01_01c.nsbmd
+a/0/6/5	535	2116	m_dun3804_00_00c	land/535_m_dun3804_00_00c.nsbmd
+a/0/6/5	536	2068	m_dun3804_01_00c	land/536_m_dun3804_01_00c.nsbmd
+a/0/6/5	537	2100	m_dun3804_00_01c	land/537_m_dun3804_00_01c.nsbmd
+a/0/6/5	538	2156	m_dun3804_01_01c	land/538_m_dun3804_01_01c.nsbmd
+a/0/6/5	539	2140	m_dun3804_00_02c	land/539_m_dun3804_00_02c.nsbmd
+a/0/6/5	540	2164	m_dun3804_01_02c	land/540_m_dun3804_01_02c.nsbmd
+a/0/6/5	541	2068	m_dun3901_00_00c	land/541_m_dun3901_00_00c.nsbmd
+a/0/6/5	542	2164	m_dun3901_01_00c	land/542_m_dun3901_01_00c.nsbmd
+a/0/6/5	543	2068	m_dun3901_00_01c	land/543_m_dun3901_00_01c.nsbmd
+a/0/6/5	544	2068	m_dun3901_01_01c	land/544_m_dun3901_01_01c.nsbmd
+a/0/6/5	545	2164	m_dun3902_00_00c	land/545_m_dun3902_00_00c.nsbmd
+a/0/6/5	546	2164	m_dun3902_00_01c	land/546_m_dun3902_00_01c.nsbmd
+a/0/6/5	547	2116	m_dun3903_00_00c	land/547_m_dun3903_00_00c.nsbmd
+a/0/6/5	548	2164	m_dun3903_01_00c	land/548_m_dun3903_01_00c.nsbmd
+a/0/6/5	549	2164	m_dun3904_00_00c	land/549_m_dun3904_00_00c.nsbmd
+a/0/6/5	550	2116	m_dun4001_00_00c	land/550_m_dun4001_00_00c.nsbmd
+a/0/6/5	551	2164	m_dun4001_01_00c	land/551_m_dun4001_01_00c.nsbmd
+a/0/6/5	552	2220	m_dun4001_00_01c	land/552_m_dun4001_00_01c.nsbmd
+a/0/6/5	553	2236	m_dun4001_01_01c	land/553_m_dun4001_01_01c.nsbmd
+a/0/6/5	554	2116	m_dun4002_00_00c	land/554_m_dun4002_00_00c.nsbmd
+a/0/6/5	555	2068	m_dun4002_01_00c	land/555_m_dun4002_01_00c.nsbmd
+a/0/6/5	556	2164	m_dun4002_02_00c	land/556_m_dun4002_02_00c.nsbmd
+a/0/6/5	557	2164	m_dun4002_00_01c	land/557_m_dun4002_00_01c.nsbmd
+a/0/6/5	558	2164	m_dun4002_01_01c	land/558_m_dun4002_01_01c.nsbmd
+a/0/6/5	559	2116	m_dun4002_02_01c	land/559_m_dun4002_02_01c.nsbmd
+a/0/6/5	560	2068	m_dun4003_00_00c	land/560_m_dun4003_00_00c.nsbmd
+a/0/6/5	561	2164	m_dun4004_00_00c	land/561_m_dun4004_00_00c.nsbmd
+a/0/6/5	562	2068	m_dun4004_01_00c	land/562_m_dun4004_01_00c.nsbmd
+a/0/6/5	563	2284	m_dun4004_00_01c	land/563_m_dun4004_00_01c.nsbmd
+a/0/6/5	564	2284	m_dun4004_01_01c	land/564_m_dun4004_01_01c.nsbmd
+a/0/6/5	565	2068	m_dun4005_00_00c	land/565_m_dun4005_00_00c.nsbmd
+a/0/6/5	566	2140	m_dun4006_00_00c	land/566_m_dun4006_00_00c.nsbmd
+a/0/6/5	567	2284	m_dun4007_00_00c	land/567_m_dun4007_00_00c.nsbmd
+a/0/6/5	568	2172	m_dun4101_00_00c	land/568_m_dun4101_00_00c.nsbmd
+a/0/6/5	569	2068	m_dun4101_01_00c	land/569_m_dun4101_01_00c.nsbmd
+a/0/6/5	570	2196	m_dun4101_00_01c	land/570_m_dun4101_00_01c.nsbmd
+a/0/6/5	571	2124	m_dun4101_01_01c	land/571_m_dun4101_01_01c.nsbmd
+a/0/6/5	572	2068	m_dun4101_00_02c	land/572_m_dun4101_00_02c.nsbmd
+a/0/6/5	573	2068	m_dun4101_01_02c	land/573_m_dun4101_01_02c.nsbmd
+a/0/6/5	574	2068	m_dun4102_00_00c	land/574_m_dun4102_00_00c.nsbmd
+a/0/6/5	575	2068	m_dun4102_01_00c	land/575_m_dun4102_01_00c.nsbmd
+a/0/6/5	576	2068	m_dun4102_00_01c	land/576_m_dun4102_00_01c.nsbmd
+a/0/6/5	577	2068	m_dun4102_01_01c	land/577_m_dun4102_01_01c.nsbmd
+a/0/6/5	578	2068	m_dun4103_00_00c	land/578_m_dun4103_00_00c.nsbmd
+a/0/6/5	579	2068	m_dun4103_01_00c	land/579_m_dun4103_01_00c.nsbmd
+a/0/6/5	580	2068	m_dun4103_00_01c	land/580_m_dun4103_00_01c.nsbmd
+a/0/6/5	581	2068	m_dun4103_01_01c	land/581_m_dun4103_01_01c.nsbmd
+a/0/6/5	582	2068	m_dun4104_00_00c	land/582_m_dun4104_00_00c.nsbmd
+a/0/6/5	583	2068	m_dun4105_00_00c	land/583_m_dun4105_00_00c.nsbmd
+a/0/6/5	584	2068	m_dun4106_00_00c	land/584_m_dun4106_00_00c.nsbmd
+a/0/6/5	585	2068	m_dun4106_01_00c	land/585_m_dun4106_01_00c.nsbmd
+a/0/6/5	586	2068	m_dun4106_00_01c	land/586_m_dun4106_00_01c.nsbmd
+a/0/6/5	587	2068	m_dun4106_01_01c	land/587_m_dun4106_01_01c.nsbmd
+a/0/6/5	588	2068	m_dun4107_00_00c	land/588_m_dun4107_00_00c.nsbmd
+a/0/6/5	589	2068	m_dun4107_01_00c	land/589_m_dun4107_01_00c.nsbmd
+a/0/6/5	590	2124	m_dun4108_00_00c	land/590_m_dun4108_00_00c.nsbmd
+a/0/6/5	591	2068	m_dun4108_01_00c	land/591_m_dun4108_01_00c.nsbmd
+a/0/6/5	592	2076	m_dun4108_00_01c	land/592_m_dun4108_00_01c.nsbmd
+a/0/6/5	593	2068	m_dun4108_01_01c	land/593_m_dun4108_01_01c.nsbmd
+a/0/6/5	594	2076	m_dun4201_00_00c	land/594_m_dun4201_00_00c.nsbmd
+a/0/6/5	595	2124	m_dun4201_01_00c	land/595_m_dun4201_01_00c.nsbmd
+a/0/6/5	596	2108	m_dun4201_00_01c	land/596_m_dun4201_00_01c.nsbmd
+a/0/6/5	597	2140	m_dun4201_01_01c	land/597_m_dun4201_01_01c.nsbmd
+a/0/6/5	598	2188	m_dun4202_00_00c	land/598_m_dun4202_00_00c.nsbmd
+a/0/6/5	599	2068	m_dun4202_01_00c	land/599_m_dun4202_01_00c.nsbmd
+a/0/6/5	600	2068	m_dun4202_00_01c	land/600_m_dun4202_00_01c.nsbmd
+a/0/6/5	601	2068	m_dun4202_01_01c	land/601_m_dun4202_01_01c.nsbmd
+a/0/6/5	602	2116	m_dun4301_00_00c	land/602_m_dun4301_00_00c.nsbmd
+a/0/6/5	603	2068	m_dun4301_01_00c	land/603_m_dun4301_01_00c.nsbmd
+a/0/6/5	604	2068	m_dun4301_00_01c	land/604_m_dun4301_00_01c.nsbmd
+a/0/6/5	605	2068	m_dun4301_01_01c	land/605_m_dun4301_01_01c.nsbmd
+a/0/6/5	606	2164	m_dun4302_00_00c	land/606_m_dun4302_00_00c.nsbmd
+a/0/6/5	607	2116	m_dun4302_01_00c	land/607_m_dun4302_01_00c.nsbmd
+a/0/6/5	608	2116	m_dun4302_00_01c	land/608_m_dun4302_00_01c.nsbmd
+a/0/6/5	609	2116	m_dun4302_01_01c	land/609_m_dun4302_01_01c.nsbmd
+a/0/6/5	610	2116	m_dun4303_00_00c	land/610_m_dun4303_00_00c.nsbmd
+a/0/6/5	611	2116	m_dun4303_01_00c	land/611_m_dun4303_01_00c.nsbmd
+a/0/6/5	612	2116	m_dun4303_00_01c	land/612_m_dun4303_00_01c.nsbmd
+a/0/6/5	613	2116	m_dun4303_01_01c	land/613_m_dun4303_01_01c.nsbmd
+a/0/6/5	614	2116	m_dun4401_00_00c	land/614_m_dun4401_00_00c.nsbmd
+a/0/6/5	615	2172	m_dun4402_00_00c	land/615_m_dun4402_00_00c.nsbmd
+a/0/6/5	616	2092	m_dun4402_01_00c	land/616_m_dun4402_01_00c.nsbmd
+a/0/6/5	617	2364	m_dun4402_00_01c	land/617_m_dun4402_00_01c.nsbmd
+a/0/6/5	618	2124	m_dun4402_01_01c	land/618_m_dun4402_01_01c.nsbmd
+a/0/6/5	619	2252	m_dun4501_00_00c	land/619_m_dun4501_00_00c.nsbmd
+a/0/6/5	620	2284	m_dun4501_01_00c	land/620_m_dun4501_01_00c.nsbmd
+a/0/6/5	621	2124	m_dun4502_00_00c	land/621_m_dun4502_00_00c.nsbmd
+a/0/6/5	622	2116	m_dun4601_00_00c	land/622_m_dun4601_00_00c.nsbmd
+a/0/6/5	623	2068	m_dun4601_01_00c	land/623_m_dun4601_01_00c.nsbmd
+a/0/6/5	624	2068	m_dun4601_00_01c	land/624_m_dun4601_00_01c.nsbmd
+a/0/6/5	625	2068	m_dun4601_01_01c	land/625_m_dun4601_01_01c.nsbmd
+a/0/6/5	626	2068	m_dun4601_00_02c	land/626_m_dun4601_00_02c.nsbmd
+a/0/6/5	627	2116	m_dun4601_01_02c	land/627_m_dun4601_01_02c.nsbmd
+a/0/6/5	628	2068	m_dun4701_00_00c	land/628_m_dun4701_00_00c.nsbmd
+a/0/6/5	629	2068	m_dun4701_01_00c	land/629_m_dun4701_01_00c.nsbmd
+a/0/6/5	630	2068	m_dun4701_02_00c	land/630_m_dun4701_02_00c.nsbmd
+a/0/6/5	631	2068	m_dun4701_00_01c	land/631_m_dun4701_00_01c.nsbmd
+a/0/6/5	632	2068	m_dun4701_01_01c	land/632_m_dun4701_01_01c.nsbmd
+a/0/6/5	633	2068	m_dun4701_02_01c	land/633_m_dun4701_02_01c.nsbmd
+a/0/6/5	634	2076	m_dun4801_00_00c	land/634_m_dun4801_00_00c.nsbmd
+a/0/6/5	635	2100	m_dun4801_01_00c	land/635_m_dun4801_01_00c.nsbmd
+a/0/6/5	636	2092	m_dun4801_00_01c	land/636_m_dun4801_00_01c.nsbmd
+a/0/6/5	637	2076	m_dun4801_01_01c	land/637_m_dun4801_01_01c.nsbmd
+a/0/6/5	638	2276	m_dun4901_00_00c	land/638_m_dun4901_00_00c.nsbmd
+a/0/6/5	639	2260	m_dun4901_01_00c	land/639_m_dun4901_01_00c.nsbmd
+a/0/6/5	640	2204	m_dun4901_00_01c	land/640_m_dun4901_00_01c.nsbmd
+a/0/6/5	641	2164	m_dun4901_01_01c	land/641_m_dun4901_01_01c.nsbmd
+a/0/6/5	642	2284	m_dun5001_00_00c	land/642_m_dun5001_00_00c.nsbmd
+a/0/6/5	643	2308	m_aqua01_00_00c	land/643_m_aqua01_00_00c.nsbmd
+a/0/6/5	644	2196	m_aqua01_01_00c	land/644_m_aqua01_01_00c.nsbmd
+a/0/6/5	645	2260	m_aqua02_00_00c	land/645_m_aqua02_00_00c.nsbmd
+a/0/6/5	646	2500	m_aqua03_00_00c	land/646_m_aqua03_00_00c.nsbmd
+a/0/6/5	647	2404	m_aqua04_00_00c	land/647_m_aqua04_00_00c.nsbmd
+a/0/6/5	648	2116	m_aqua05_00_00c	land/648_m_aqua05_00_00c.nsbmd
+a/0/6/5	649	2068	m_aqua06_00_00c	land/649_m_aqua06_00_00c.nsbmd
+a/0/6/5	650	2884	m_aqua07_00_00c	land/650_m_aqua07_00_00c.nsbmd
+a/0/6/5	651	2452	m_aqua07_01_00c	land/651_m_aqua07_01_00c.nsbmd
+a/0/6/5	652	2068	m_saf01_00_00c	land/652_m_saf01_00_00c.nsbmd
+a/0/6/5	653	2228	m_saf02_00_00c	land/653_m_saf02_00_00c.nsbmd
+a/0/6/5	654	2068	m_saf03_00_00c	land/654_m_saf03_00_00c.nsbmd
+a/0/6/5	655	2068	m_saf04_00_00c	land/655_m_saf04_00_00c.nsbmd
+a/0/6/5	656	2156	m_saf05_00_00c	land/656_m_saf05_00_00c.nsbmd
+a/0/6/5	657	2332	m_saf06_00_00c	land/657_m_saf06_00_00c.nsbmd
+a/0/6/5	658	2068	m_saf07_00_00c	land/658_m_saf07_00_00c.nsbmd
+a/0/6/5	659	2348	m_saf08_00_00c	land/659_m_saf08_00_00c.nsbmd
+a/0/6/5	660	2260	m_saf09_00_00c	land/660_m_saf09_00_00c.nsbmd
+a/0/6/5	661	2068	m_saf10_00_00c	land/661_m_saf10_00_00c.nsbmd
+a/0/6/5	662	2068	m_saf11_00_00c	land/662_m_saf11_00_00c.nsbmd
+a/0/6/5	663	2068	m_saf12_00_00c	land/663_m_saf12_00_00c.nsbmd
+a/0/6/5	664	2068	m_saf13_00_00c	land/664_m_saf13_00_00c.nsbmd
+a/0/6/5	665	2068	m_saf14_00_00c	land/665_m_saf14_00_00c.nsbmd
+a/0/6/5	666	2068	m_safari_02_03c	land/666_m_safari_02_03c.nsbmd
+a/0/6/5	667	2076	m_dun4007_00_01c	land/667_m_dun4007_00_01c.nsbmd
+a/0/6/5	668	2116	m_dun1001_01_00c	land/668_m_dun1001_01_00c.nsbmd
+a/0/6/5	669	2116	m_dun1001_00_01c	land/669_m_dun1001_00_01c.nsbmd
+a/0/6/5	670	2148	m_dun1001_01_01c	land/670_m_dun1001_01_01c.nsbmd
+a/0/6/5	671	2212	m_dun5101_00_00c	land/671_m_dun5101_00_00c.nsbmd
+a/0/6/5	672	2068	m_dun5102_00_00c	land/672_m_dun5102_00_00c.nsbmd
+a/0/6/5	673	2116	m_dun5201_00_00c	land/673_m_dun5201_00_00c.nsbmd
+a/0/6/5	674	2116	m_dun5202_00_00c	land/674_m_dun5202_00_00c.nsbmd
+a/0/6/5	675	2116	m_dun5203_00_00c	land/675_m_dun5203_00_00c.nsbmd
+a/0/7/0	0	0		a/0/7/0/0.nsbtx
+a/0/7/0	1	0		a/0/7/0/1.nsbtx
+a/0/7/0	2	0		a/0/7/0/2.nsbtx
+a/0/7/0	3	0		a/0/7/0/3.nsbtx
+a/0/7/0	4	0		a/0/7/0/4.nsbtx
+a/0/7/0	5	0		a/0/7/0/5.nsbtx
+a/0/7/0	6	0		a/0/7/0/6.nsbtx
+a/0/7/0	7	0		a/0/7/0/7.nsbtx
+a/0/7/0	8	0		a/0/7/0/8.nsbtx
+a/0/7/0	9	0		a/0/7/0/9.nsbtx
+a/0/7/0	10	0		a/0/7/0/10.nsbtx
+a/0/7/0	11	0		a/0/7/0/11.nsbtx
+a/0/7/0	12	0		a/0/7/0/12.nsbtx
+a/0/7/0	13	0		a/0/7/0/13.nsbtx
+a/0/7/0	14	0		a/0/7/0/14.nsbtx
+a/0/7/0	15	0		a/0/7/0/15.nsbtx
+a/0/7/0	16	0		a/0/7/0/16.nsbtx
+a/0/7/0	17	0		a/0/7/0/17.nsbtx
+a/0/7/0	18	0		a/0/7/0/18.nsbtx
+a/0/7/0	19	0		a/0/7/0/19.nsbtx
+a/0/7/0	24	0		a/0/7/0/24.nsbtx
+a/0/7/0	25	0		a/0/7/0/25.nsbtx
+a/0/7/0	26	0		a/0/7/0/26.nsbtx
+a/0/7/0	27	0		a/0/7/0/27.nsbtx
+a/0/7/0	28	0		a/0/7/0/28.nsbtx
+a/0/7/0	29	0		a/0/7/0/29.nsbtx
+a/0/7/0	30	0		a/0/7/0/30.nsbtx
+a/0/7/0	31	0		a/0/7/0/31.nsbtx
+a/0/7/0	32	0		a/0/7/0/32.nsbtx
+a/0/7/0	33	0		a/0/7/0/33.nsbtx
+a/0/7/0	34	0		a/0/7/0/34.nsbtx
+a/0/7/0	35	0		a/0/7/0/35.nsbtx
+a/0/7/0	36	0		a/0/7/0/36.nsbtx
+a/0/7/0	37	0		a/0/7/0/37.nsbtx
+a/0/7/0	38	0		a/0/7/0/38.nsbtx
+a/0/7/0	39	0		a/0/7/0/39.nsbtx
+a/0/7/0	40	0		a/0/7/0/40.nsbtx
+a/0/7/0	41	0		a/0/7/0/41.nsbtx
+a/0/7/0	42	0		a/0/7/0/42.nsbtx
+a/0/7/0	43	0		a/0/7/0/43.nsbtx
+a/0/7/0	44	0		a/0/7/0/44.nsbtx
+a/0/7/0	45	0		a/0/7/0/45.nsbtx
+a/0/7/0	46	0		a/0/7/0/46.nsbtx
+a/0/7/0	47	0		a/0/7/0/47.nsbtx
+a/0/7/0	48	0		a/0/7/0/48.nsbtx
+a/0/7/0	49	0		a/0/7/0/49.nsbtx
+a/0/7/0	50	0		a/0/7/0/50.nsbtx
+a/0/7/0	51	0		a/0/7/0/30.nsbtx
+a/0/7/0	52	0		a/0/7/0/30.nsbtx
+a/0/7/0	53	0		a/0/7/0/30.nsbtx
+a/0/7/0	54	0		a/0/7/0/54.nsbtx
+a/0/7/0	55	0		a/0/7/0/55.nsbtx
+a/0/7/0	56	0		a/0/7/0/56.nsbtx
+a/0/7/0	57	0		a/0/7/0/57.nsbtx
+a/0/7/0	58	0		a/0/7/0/58.nsbtx
+a/0/7/0	59	0		a/0/7/0/59.nsbtx
+a/0/7/0	60	0		a/0/7/0/60.nsbtx
+a/0/7/0	61	0		a/0/7/0/61.nsbtx
+a/0/7/0	62	0		a/0/7/0/62.nsbtx
+a/0/7/0	63	0		a/0/7/0/63.nsbtx
+a/0/7/0	64	0		a/0/7/0/64.nsbtx
+a/0/7/0	68	0		a/0/7/0/68.nsbtx
+a/0/7/0	69	0		a/0/7/0/69.nsbtx
+a/0/7/0	70	0		a/0/7/0/70.nsbtx
+a/0/7/0	71	0		a/0/7/0/70.nsbtx
+a/0/7/0	72	0		a/0/7/0/72.nsbtx
+a/0/7/0	73	0		a/0/7/0/73.nsbtx
+a/0/7/0	74	0		a/0/7/0/70.nsbtx
+a/0/7/0	75	0		a/0/7/0/75.nsbtx
+a/0/7/0	76	0		a/0/7/0/76.nsbtx
+a/0/7/0	77	0		a/0/7/0/77.nsbtx
+a/0/7/0	78	0		a/0/7/0/78.nsbtx
+a/0/7/0	79	0		a/0/7/0/79.nsbtx
+a/0/7/0	80	0		a/0/7/0/70.nsbtx
+a/0/7/0	81	0		a/0/7/0/70.nsbtx
+a/0/7/0	82	0		a/0/7/0/82.nsbtx
+a/0/7/0	83	0		a/0/7/0/83.nsbtx
+a/0/7/0	84	0		a/0/7/0/84.nsbtx
+a/0/7/0	86	0		a/0/7/0/86.nsbtx
+a/0/7/0	87	0		a/0/7/0/87.nsbtx
+a/0/7/0	88	0		a/0/7/0/88.nsbtx
+a/0/7/0	89	0		a/0/7/0/89.nsbtx
+a/0/7/0	90	0		a/0/7/0/90.nsbtx
+a/0/7/0	91	0		a/0/7/0/91.nsbtx
+a/0/7/0	92	0		a/0/7/0/92.nsbtx
+a/0/7/0	93	0		a/0/7/0/93.nsbtx
+a/0/7/0	94	0		a/0/7/0/94.nsbtx
+a/0/7/0	95	0		a/0/7/0/95.nsbtx
+a/0/7/0	96	0		a/0/7/0/96.nsbtx
+a/0/7/0	97	0		a/0/7/0/97.nsbtx
+a/0/7/0	98	0		a/0/7/0/98.nsbtx
+a/0/7/0	101	0		a/0/7/0/101.nsbtx
+a/0/7/0	102	0		a/0/7/0/102.nsbtx
+a/0/7/0	103	0		a/0/7/0/70.nsbtx
+a/0/8/1	0	0		a/0/8/1/0.nsbtx
+a/0/8/1	1	0		a/0/8/1/1.nsbtx
+a/0/8/1	2	0		a/0/8/1/2.nsbtx
+a/0/8/1	3	0		a/0/8/1/3.nsbtx
+a/0/8/1	4	0		a/0/8/1/4.nsbtx
+a/0/8/1	5	0		a/0/8/1/5.nsbtx
+a/0/8/1	6	0		a/0/8/1/6.nsbtx
+a/0/8/1	7	0		a/0/8/1/7.nsbtx
+a/0/8/1	8	0		a/0/8/1/8.nsbtx
+a/0/8/1	9	0		a/0/8/1/9.nsbtx
+a/0/8/1	10	0		a/0/8/1/10.nsbtx
+a/0/8/1	11	0		a/0/8/1/11.nsbtx
+a/0/8/1	12	0		a/0/8/1/12.nsbtx
+a/0/8/1	13	0		a/0/8/1/13.nsbtx
+a/0/8/1	14	0		a/0/8/1/14.nsbtx
+a/0/8/1	15	0		a/0/8/1/15.nsbtx
+a/0/8/1	16	0		a/0/8/1/16.nsbtx
+a/0/8/1	17	0		a/0/8/1/17.nsbtx
+a/0/8/1	18	0		a/0/8/1/18.nsbtx
+a/0/8/1	19	0		a/0/8/1/19.nsbtx
+a/0/8/1	20	0		a/0/8/1/20.nsbtx
+a/0/8/1	21	0		a/0/8/1/21.nsbtx
+a/0/8/1	22	0		a/0/8/1/22.nsbtx
+a/0/8/1	23	0		a/0/8/1/23.nsbtx
+a/0/8/1	24	0		a/0/8/1/24.nsbtx
+a/0/8/1	25	0		a/0/8/1/25.nsbtx
+a/0/8/1	26	0		a/0/8/1/26.nsbtx
+a/0/8/1	27	0		a/0/8/1/27.nsbtx
+a/0/8/1	28	0		a/0/8/1/28.nsbtx
+a/0/8/1	29	0		a/0/8/1/29.nsbtx
+a/0/8/1	30	0		a/0/8/1/30.nsbtx
+a/0/8/1	31	0		a/0/8/1/31.nsbtx
+a/0/8/1	32	0		a/0/8/1/32.nsbtx
+a/0/8/1	33	0		a/0/8/1/33.nsbtx
+a/0/8/1	34	0		a/0/8/1/34.nsbtx
+a/0/8/1	35	0		a/0/8/1/35.nsbtx
+a/0/8/1	36	0		a/0/8/1/36.nsbtx
+a/0/8/1	37	0		a/0/8/1/37.nsbtx
+a/0/8/1	38	0		a/0/8/1/38.nsbtx
+a/0/8/1	39	0		a/0/8/1/39.nsbtx
+a/0/8/1	40	0		a/0/8/1/40.nsbtx
+a/0/8/1	41	0		a/0/8/1/41.nsbtx
+a/0/8/1	42	0		a/0/8/1/42.nsbtx
+a/0/8/1	43	0		a/0/8/1/43.nsbtx
+a/0/8/1	44	0		a/0/8/1/44.nsbtx
+a/0/8/1	45	0		a/0/8/1/45.nsbtx
+a/0/8/1	46	0		a/0/8/1/46.nsbtx
+a/0/8/1	47	0		a/0/8/1/47.nsbtx
+a/0/8/1	48	0		a/0/8/1/48.nsbtx
+a/0/8/1	49	0		a/0/8/1/49.nsbtx
+a/0/8/1	50	0		a/0/8/1/50.nsbtx
+a/0/8/1	51	0		a/0/8/1/51.nsbtx
+a/0/8/1	52	0		a/0/8/1/52.nsbtx
+a/0/8/1	53	0		a/0/8/1/53.nsbtx
+a/0/8/1	54	0		a/0/8/1/54.nsbtx
+a/0/8/1	55	0		a/0/8/1/55.nsbtx
+a/0/8/1	56	0		a/0/8/1/56.nsbtx
+a/0/8/1	57	0		a/0/8/1/57.nsbtx
+a/0/8/1	58	0		a/0/8/1/58.nsbtx
+a/0/8/1	59	0		a/0/8/1/59.nsbtx
+a/0/8/1	60	0		a/0/8/1/60.nsbtx
+a/0/8/1	61	0		a/0/8/1/61.nsbtx
+a/0/8/1	62	0		a/0/8/1/62.nsbtx
+a/0/8/1	63	0		a/0/8/1/63.nsbtx
+a/0/8/1	64	0		a/0/8/1/64.nsbtx
+a/0/8/1	65	0		a/0/8/1/65.nsbtx
+a/0/8/1	66	0		a/0/8/1/66.nsbtx
+a/0/8/1	67	0		a/0/8/1/67.nsbtx
+a/0/8/1	68	0		a/0/8/1/68.nsbtx
+a/0/8/1	69	0		a/0/8/1/69.nsbtx
+a/0/8/1	70	0		a/0/8/1/70.nsbtx
+a/0/8/1	71	0		a/0/8/1/71.nsbtx
+a/0/8/1	72	0		a/0/8/1/72.nsbtx
+a/0/8/1	73	0		a/0/8/1/73.nsbtx
+a/0/8/1	74	0		a/0/8/1/74.nsbtx
+a/0/8/1	75	0		a/0/8/1/75.nsbtx
+a/0/8/1	76	0		a/0/8/1/76.nsbtx
+a/0/8/1	77	0		a/0/8/1/77.nsbtx
+a/0/8/1	78	0		a/0/8/1/78.nsbtx
+a/0/8/1	79	0		a/0/8/1/79.nsbtx
+a/0/8/1	80	0		a/0/8/1/80.nsbtx
+a/0/8/1	81	0		a/0/8/1/81.nsbtx
+a/0/8/1	82	0		a/0/8/1/82.nsbtx
+a/0/8/1	83	0		a/0/8/1/83.nsbtx
+a/0/8/1	84	0		a/0/8/1/84.nsbtx
+a/0/8/1	85	0		a/0/8/1/85.nsbtx
+a/0/8/1	86	0		a/0/8/1/86.nsbtx
+a/0/8/1	87	0		a/0/8/1/87.nsbtx
+a/0/8/1	88	0		a/0/8/1/88.nsbtx
+a/0/8/1	89	0		a/0/8/1/89.nsbtx
+a/0/8/1	90	0		a/0/8/1/90.nsbtx
+a/0/8/1	91	0		a/0/8/1/91.nsbtx
+a/0/8/1	92	0		a/0/8/1/92.nsbtx
+a/0/8/1	93	0		a/0/8/1/93.nsbtx
+a/0/8/1	94	0		a/0/8/1/94.nsbtx
+a/0/8/1	95	0		a/0/8/1/95.nsbtx
+a/0/8/1	96	0		a/0/8/1/96.nsbtx
+a/0/8/1	97	0		a/0/8/1/97.nsbtx
+a/0/8/1	98	0		a/0/8/1/98.nsbtx
+a/0/8/1	99	0		a/0/8/1/99.nsbtx
+a/0/8/1	100	0		a/0/8/1/100.nsbtx
+a/0/8/1	101	0		a/0/8/1/101.nsbtx
+a/0/8/1	102	0		a/0/8/1/102.nsbtx
+a/0/8/1	103	0		a/0/8/1/103.nsbtx
+a/0/8/1	104	0		a/0/8/1/104.nsbtx
+a/0/8/1	105	0		a/0/8/1/105.nsbtx
+a/0/8/1	106	0		a/0/8/1/106.nsbtx
+a/0/8/1	107	0		a/0/8/1/107.nsbtx
+a/0/8/1	108	0		a/0/8/1/108.nsbtx
+a/0/8/1	109	0		a/0/8/1/109.nsbtx
+a/0/8/1	110	0		a/0/8/1/110.nsbtx
+a/0/8/1	111	0		a/0/8/1/111.nsbtx
+a/0/8/1	112	0		a/0/8/1/112.nsbtx
+a/0/8/1	113	0		a/0/8/1/113.nsbtx
+a/0/8/1	114	0		a/0/8/1/114.nsbtx
+a/0/8/1	115	0		a/0/8/1/115.nsbtx
+a/0/8/1	116	0		a/0/8/1/116.nsbtx
+a/0/8/1	117	0		a/0/8/1/117.nsbtx
+a/0/8/1	118	0		a/0/8/1/118.nsbtx
+a/0/8/1	119	0		a/0/8/1/119.nsbtx
+a/0/8/1	120	0		a/0/8/1/120.nsbtx
+a/0/8/1	121	0		a/0/8/1/121.nsbtx
+a/0/8/1	122	0		a/0/8/1/122.nsbtx
+a/0/8/1	123	0		a/0/8/1/123.nsbtx
+a/0/8/1	124	0		a/0/8/1/124.nsbtx
+a/0/8/1	125	0		a/0/8/1/125.nsbtx
+a/0/8/1	126	0		a/0/8/1/126.nsbtx
+a/0/8/1	127	0		a/0/8/1/17.nsbtx
+a/0/8/1	128	0		a/0/8/1/128.nsbtx
+a/0/8/1	129	0		a/0/8/1/129.nsbtx
+a/0/8/1	130	0		a/0/8/1/130.nsbtx
+a/0/8/1	131	0		a/0/8/1/35.nsbtx
+a/0/8/1	132	0		a/0/8/1/23.nsbtx
+a/0/8/1	133	0		a/0/8/1/133.nsbtx
+a/0/8/1	134	0		a/0/8/1/134.nsbtx
+a/0/8/1	135	0		a/0/8/1/135.nsbtx
+a/0/8/1	136	0		a/0/8/1/136.nsbtx
+a/0/8/1	137	0		a/0/8/1/137.nsbtx
+a/0/8/1	138	0		a/0/8/1/138.nsbtx
+a/0/8/1	139	0		a/0/8/1/139.nsbtx
+a/0/8/1	140	0		a/0/8/1/140.nsbtx
+a/0/8/1	141	0		a/0/8/1/49.nsbtx
+a/0/8/1	142	0		a/0/8/1/50.nsbtx
+a/0/8/1	143	0		a/0/8/1/51.nsbtx
+a/0/8/1	144	0		a/0/8/1/53.nsbtx
+a/0/8/1	145	0		a/0/8/1/33.nsbtx
+a/0/8/1	146	0		a/0/8/1/146.nsbtx
+a/0/8/1	147	0		a/0/8/1/147.nsbtx
+a/0/8/1	148	0		a/0/8/1/148.nsbtx
+a/0/8/1	149	0		a/0/8/1/149.nsbtx
+a/0/8/1	150	0		a/0/8/1/150.nsbtx
+a/0/8/1	151	0		a/0/8/1/151.nsbtx
+a/0/8/1	152	0		a/0/8/1/152.nsbtx
+a/0/8/1	153	0		a/0/8/1/153.nsbtx
+a/0/8/1	154	0		a/0/8/1/154.nsbtx
+a/0/8/1	155	0		a/0/8/1/155.nsbtx
+a/0/8/1	156	0		a/0/8/1/156.nsbtx
+a/0/8/1	157	0		a/0/8/1/157.nsbtx
+a/0/8/1	158	0		a/0/8/1/158.nsbtx
+a/0/8/1	159	0		a/0/8/1/159.nsbtx
+a/0/8/1	160	0		a/0/8/1/160.nsbtx
+a/0/8/1	161	0		a/0/8/1/161.nsbtx
+a/0/8/1	162	0		a/0/8/1/162.nsbtx
+a/0/8/1	163	0		a/0/8/1/163.nsbtx
+a/0/8/1	164	0		a/0/8/1/164.nsbtx
+a/0/8/1	165	0		a/0/8/1/165.nsbtx
+a/0/8/1	166	0		a/0/8/1/166.nsbtx
+a/0/8/1	167	0		a/0/8/1/167.nsbtx
+a/0/8/1	168	0		a/0/8/1/168.nsbtx
+a/0/8/1	169	0		a/0/8/1/169.nsbtx
+a/0/8/1	170	0		a/0/8/1/170.nsbtx
+a/0/8/1	171	0		a/0/8/1/171.nsbtx
+a/0/8/1	172	0		a/0/8/1/172.nsbtx
+a/0/8/1	173	0		a/0/8/1/173.nsbtx
+a/0/8/1	174	0		a/0/8/1/174.nsbtx
+a/0/8/1	175	0		a/0/8/1/175.nsbtx
+a/0/8/1	176	0		a/0/8/1/176.nsbtx
+a/0/8/1	177	0		a/0/8/1/177.nsbtx
+a/0/8/1	178	0		a/0/8/1/178.nsbtx
+a/0/8/1	179	0		a/0/8/1/179.nsbtx
+a/0/8/1	180	0		a/0/8/1/180.nsbtx
+a/0/8/1	181	0		a/0/8/1/181.nsbtx
+a/0/8/1	182	0		a/0/8/1/182.nsbtx
+a/0/8/1	183	0		a/0/8/1/183.nsbtx
+a/0/8/1	184	0		a/0/8/1/184.nsbtx
+a/0/8/1	185	0		a/0/8/1/185.nsbtx
+a/0/8/1	186	0		a/0/8/1/186.nsbtx
+a/0/8/1	187	0		a/0/8/1/187.nsbtx
+a/0/8/1	188	0		a/0/8/1/188.nsbtx
+a/0/8/1	189	0		a/0/8/1/189.nsbtx
+a/0/8/1	190	0		a/0/8/1/190.nsbtx
+a/0/8/1	191	0		a/0/8/1/191.nsbtx
+a/0/8/1	192	0		a/0/8/1/192.nsbtx
+a/0/8/1	193	0		a/0/8/1/193.nsbtx
+a/0/8/1	194	0		a/0/8/1/194.nsbtx
+a/0/8/1	195	0		a/0/8/1/195.nsbtx
+a/0/8/1	196	0		a/0/8/1/196.nsbtx
+a/0/8/1	197	0		a/0/8/1/197.nsbtx
+a/0/8/1	198	0		a/0/8/1/198.nsbtx
+a/0/8/1	199	0		a/0/8/1/199.nsbtx
+a/0/8/1	200	0		a/0/8/1/200.nsbtx
+a/0/8/1	201	0		a/0/8/1/201.nsbtx
+a/0/8/1	202	0		a/0/8/1/201.nsbtx
+a/0/8/1	203	0		a/0/8/1/201.nsbtx
+a/0/8/1	204	0		a/0/8/1/204.nsbtx
+a/0/8/1	205	0		a/0/8/1/204.nsbtx
+a/0/8/1	206	0		a/0/8/1/204.nsbtx
+a/0/8/1	207	0		a/0/8/1/207.nsbtx
+a/0/8/1	208	0		a/0/8/1/208.nsbtx
+a/0/8/1	209	0		a/0/8/1/209.nsbtx
+a/0/8/1	210	0		a/0/8/1/210.nsbtx
+a/0/8/1	211	0		a/0/8/1/211.nsbtx
+a/0/8/1	212	0		a/0/8/1/212.nsbtx
+a/0/8/1	213	0		a/0/8/1/213.nsbtx
+a/0/8/1	214	0		a/0/8/1/214.nsbtx
+a/0/8/1	215	0		a/0/8/1/215.nsbtx
+a/0/8/1	216	0		a/0/8/1/216.nsbtx
+a/0/8/1	217	0		a/0/8/1/217.nsbtx
+a/0/8/1	218	0		a/0/8/1/218.nsbtx
+a/0/8/1	219	0		a/0/8/1/219.nsbtx
+a/0/8/1	220	0		a/0/8/1/220.nsbtx
+a/0/8/1	221	0		a/0/8/1/221.nsbtx
+a/0/8/1	222	0		a/0/8/1/222.nsbtx
+a/0/8/1	223	0		a/0/8/1/223.nsbtx
+a/0/8/1	224	0		a/0/8/1/224.nsbtx
+a/0/8/1	225	0		a/0/8/1/225.nsbtx
+a/0/8/1	226	0		a/0/8/1/226.nsbtx
+a/0/8/1	227	0		a/0/8/1/227.nsbtx
+a/0/8/1	228	0		a/0/8/1/228.nsbtx
+a/0/8/1	229	0		a/0/8/1/229.nsbtx
+a/0/8/1	230	0		a/0/8/1/230.nsbtx
+a/0/8/1	231	0		a/0/8/1/231.nsbtx
+a/0/8/1	232	0		a/0/8/1/232.nsbtx
+a/0/8/1	233	0		a/0/8/1/233.nsbtx
+a/0/8/1	234	0		a/0/8/1/234.nsbtx
+a/0/8/1	235	0		a/0/8/1/235.nsbtx
+a/0/8/1	236	0		a/0/8/1/236.nsbtx
+a/0/8/1	237	0		a/0/8/1/237.nsbtx
+a/0/8/1	238	0		a/0/8/1/238.nsbtx
+a/0/8/1	239	0		a/0/8/1/239.nsbtx
+a/0/8/1	240	0		a/0/8/1/240.nsbtx
+a/0/8/1	241	0		a/0/8/1/241.nsbtx
+a/0/8/1	242	0		a/0/8/1/242.nsbtx
+a/0/8/1	243	0		a/0/8/1/243.nsbtx
+a/0/8/1	244	0		a/0/8/1/244.nsbtx
+a/0/8/1	245	0		a/0/8/1/245.nsbtx
+a/0/8/1	246	0		a/0/8/1/246.nsbtx
+a/0/8/1	247	0		a/0/8/1/247.nsbtx
+a/0/8/1	248	0		a/0/8/1/248.nsbtx
+a/0/8/1	249	0		a/0/8/1/249.nsbtx
+a/0/8/1	250	0		a/0/8/1/250.nsbtx
+a/0/8/1	251	0		a/0/8/1/251.nsbtx
+a/0/8/1	252	0		a/0/8/1/252.nsbtx
+a/0/8/1	253	0		a/0/8/1/253.nsbtx
+a/0/8/1	254	0		a/0/8/1/254.nsbtx
+a/0/8/1	255	0		a/0/8/1/255.nsbtx
+a/0/8/1	256	0		a/0/8/1/256.nsbtx
+a/0/8/1	257	0		a/0/8/1/257.nsbtx
+a/0/8/1	258	0		a/0/8/1/258.nsbtx
+a/0/8/1	259	0		a/0/8/1/259.nsbtx
+a/0/8/1	260	0		a/0/8/1/260.nsbtx
+a/0/8/1	261	0		a/0/8/1/261.nsbtx
+a/0/8/1	262	0		a/0/8/1/262.nsbtx
+a/0/8/1	263	0		a/0/8/1/263.nsbtx
+a/0/8/1	264	0		a/0/8/1/264.nsbtx
+a/0/8/1	265	0		a/0/8/1/265.nsbtx
+a/0/8/1	266	0	mmdl_m32x32	a/0/8/1/266_mmdl_m32x32.nsbmd
+a/0/8/1	267	0	mmdl_m16x16_00	a/0/8/1/267_mmdl_m16x16_00.nsbmd
+a/0/8/1	268	0	mmdl_m16x16_01	a/0/8/1/268_mmdl_m16x16_01.nsbmd
+a/0/8/1	269	0	mmdl_m64x64	a/0/8/1/269_mmdl_m64x64.nsbmd
+a/0/8/1	270	0	mmdl_mfishingher	a/0/8/1/270_mmdl_mfishingher.nsbmd
+a/0/8/1	271	0	mmdl_mladderhero	a/0/8/1/271_mmdl_mladderhero.nsbmd
+a/0/8/1	272	0	mmdl_m16x32	a/0/8/1/272_mmdl_m16x32.nsbmd
+a/0/8/1	273	0	mmdl_m64x32	a/0/8/1/273_mmdl_m64x32.nsbmd
+a/0/8/1	274	0	mmdl_m48x48	a/0/8/1/274_mmdl_m48x48.nsbmd
+a/0/8/1	275	0	mmdl_mpoke_64x64	a/0/8/1/275_mmdl_mpoke_64x64.nsbmd
+a/0/8/1	276	0	mmdl_m32x32_ggym	a/0/8/1/276_mmdl_m32x32_ggym.nsbmd
+a/0/8/1	277	0	gym06_o1	a/0/8/1/277_gym06_o1.nsbmd
+a/0/8/1	278	0	bonguri	a/0/8/1/278_bonguri.nsbmd
+a/0/8/1	279	0	leag_door2	a/0/8/1/279_leag_door2.nsbmd
+a/0/8/1	297	0		a/0/8/1/297.nsbtx
+a/0/8/1	298	0		a/0/8/1/298.nsbtx
+a/0/8/1	299	0		a/0/8/1/299.nsbtx
+a/0/8/1	300	0		a/0/8/1/300.nsbtx
+a/0/8/1	301	0		a/0/8/1/301.nsbtx
+a/0/8/1	302	0		a/0/8/1/302.nsbtx
+a/0/8/1	303	0		a/0/8/1/303.nsbtx
+a/0/8/1	304	0		a/0/8/1/304.nsbtx
+a/0/8/1	305	0		a/0/8/1/305.nsbtx
+a/0/8/1	306	0		a/0/8/1/306.nsbtx
+a/0/8/1	307	0		a/0/8/1/307.nsbtx
+a/0/8/1	308	0		a/0/8/1/308.nsbtx
+a/0/8/1	309	0		a/0/8/1/309.nsbtx
+a/0/8/1	310	0		a/0/8/1/310.nsbtx
+a/0/8/1	311	0		a/0/8/1/311.nsbtx
+a/0/8/1	312	0		a/0/8/1/312.nsbtx
+a/0/8/1	313	0		a/0/8/1/313.nsbtx
+a/0/8/1	314	0		a/0/8/1/314.nsbtx
+a/0/8/1	315	0		a/0/8/1/315.nsbtx
+a/0/8/1	316	0		a/0/8/1/316.nsbtx
+a/0/8/1	317	0		a/0/8/1/317.nsbtx
+a/0/8/1	318	0		a/0/8/1/318.nsbtx
+a/0/8/1	319	0		a/0/8/1/319.nsbtx
+a/0/8/1	320	0		a/0/8/1/320.nsbtx
+a/0/8/1	321	0		a/0/8/1/321.nsbtx
+a/0/8/1	322	0		a/0/8/1/322.nsbtx
+a/0/8/1	323	0		a/0/8/1/323.nsbtx
+a/0/8/1	324	0		a/0/8/1/324.nsbtx
+a/0/8/1	325	0		a/0/8/1/325.nsbtx
+a/0/8/1	326	0		a/0/8/1/326.nsbtx
+a/0/8/1	327	0		a/0/8/1/327.nsbtx
+a/0/8/1	328	0		a/0/8/1/328.nsbtx
+a/0/8/1	329	0		a/0/8/1/329.nsbtx
+a/0/8/1	330	0		a/0/8/1/330.nsbtx
+a/0/8/1	331	0		a/0/8/1/331.nsbtx
+a/0/8/1	332	0		a/0/8/1/332.nsbtx
+a/0/8/1	333	0		a/0/8/1/333.nsbtx
+a/0/8/1	334	0		a/0/8/1/334.nsbtx
+a/0/8/1	335	0		a/0/8/1/335.nsbtx
+a/0/8/1	336	0		a/0/8/1/336.nsbtx
+a/0/8/1	337	0		a/0/8/1/337.nsbtx
+a/0/8/1	338	0		a/0/8/1/338.nsbtx
+a/0/8/1	339	0		a/0/8/1/339.nsbtx
+a/0/8/1	340	0		a/0/8/1/340.nsbtx
+a/0/8/1	341	0		a/0/8/1/341.nsbtx
+a/0/8/1	342	0		a/0/8/1/342.nsbtx
+a/0/8/1	343	0		a/0/8/1/343.nsbtx
+a/0/8/1	344	0		a/0/8/1/344.nsbtx
+a/0/8/1	345	0		a/0/8/1/345.nsbtx
+a/0/8/1	346	0		a/0/8/1/346.nsbtx
+a/0/8/1	347	0		a/0/8/1/347.nsbtx
+a/0/8/1	348	0		a/0/8/1/348.nsbtx
+a/0/8/1	349	0		a/0/8/1/349.nsbtx
+a/0/8/1	350	0		a/0/8/1/350.nsbtx
+a/0/8/1	351	0		a/0/8/1/351.nsbtx
+a/0/8/1	352	0		a/0/8/1/352.nsbtx
+a/0/8/1	353	0		a/0/8/1/353.nsbtx
+a/0/8/1	354	0		a/0/8/1/354.nsbtx
+a/0/8/1	355	0		a/0/8/1/355.nsbtx
+a/0/8/1	356	0		a/0/8/1/356.nsbtx
+a/0/8/1	357	0		a/0/8/1/357.nsbtx
+a/0/8/1	358	0		a/0/8/1/358.nsbtx
+a/0/8/1	359	0		a/0/8/1/359.nsbtx
+a/0/8/1	360	0		a/0/8/1/360.nsbtx
+a/0/8/1	361	0		a/0/8/1/361.nsbtx
+a/0/8/1	362	0		a/0/8/1/362.nsbtx
+a/0/8/1	363	0		a/0/8/1/363.nsbtx
+a/0/8/1	364	0		a/0/8/1/364.nsbtx
+a/0/8/1	365	0		a/0/8/1/365.nsbtx
+a/0/8/1	366	0		a/0/8/1/366.nsbtx
+a/0/8/1	367	0		a/0/8/1/367.nsbtx
+a/0/8/1	368	0		a/0/8/1/368.nsbtx
+a/0/8/1	369	0		a/0/8/1/369.nsbtx
+a/0/8/1	370	0		a/0/8/1/370.nsbtx
+a/0/8/1	371	0		a/0/8/1/371.nsbtx
+a/0/8/1	372	0		a/0/8/1/372.nsbtx
+a/0/8/1	373	0		a/0/8/1/373.nsbtx
+a/0/8/1	374	0		a/0/8/1/374.nsbtx
+a/0/8/1	375	0		a/0/8/1/375.nsbtx
+a/0/8/1	376	0		a/0/8/1/376.nsbtx
+a/0/8/1	377	0		a/0/8/1/377.nsbtx
+a/0/8/1	378	0		a/0/8/1/378.nsbtx
+a/0/8/1	379	0		a/0/8/1/379.nsbtx
+a/0/8/1	380	0		a/0/8/1/380.nsbtx
+a/0/8/1	381	0		a/0/8/1/381.nsbtx
+a/0/8/1	382	0		a/0/8/1/382.nsbtx
+a/0/8/1	383	0		a/0/8/1/383.nsbtx
+a/0/8/1	384	0		a/0/8/1/384.nsbtx
+a/0/8/1	385	0		a/0/8/1/385.nsbtx
+a/0/8/1	386	0		a/0/8/1/386.nsbtx
+a/0/8/1	387	0		a/0/8/1/387.nsbtx
+a/0/8/1	388	0		a/0/8/1/388.nsbtx
+a/0/8/1	389	0		a/0/8/1/389.nsbtx
+a/0/8/1	390	0		a/0/8/1/390.nsbtx
+a/0/8/1	391	0		a/0/8/1/391.nsbtx
+a/0/8/1	392	0		a/0/8/1/392.nsbtx
+a/0/8/1	393	0		a/0/8/1/393.nsbtx
+a/0/8/1	394	0		a/0/8/1/394.nsbtx
+a/0/8/1	395	0		a/0/8/1/395.nsbtx
+a/0/8/1	396	0		a/0/8/1/396.nsbtx
+a/0/8/1	397	0		a/0/8/1/397.nsbtx
+a/0/8/1	398	0		a/0/8/1/398.nsbtx
+a/0/8/1	399	0		a/0/8/1/399.nsbtx
+a/0/8/1	400	0		a/0/8/1/400.nsbtx
+a/0/8/1	401	0		a/0/8/1/401.nsbtx
+a/0/8/1	402	0		a/0/8/1/402.nsbtx
+a/0/8/1	403	0		a/0/8/1/403.nsbtx
+a/0/8/1	404	0		a/0/8/1/404.nsbtx
+a/0/8/1	405	0		a/0/8/1/405.nsbtx
+a/0/8/1	406	0		a/0/8/1/406.nsbtx
+a/0/8/1	407	0		a/0/8/1/407.nsbtx
+a/0/8/1	408	0		a/0/8/1/408.nsbtx
+a/0/8/1	409	0		a/0/8/1/409.nsbtx
+a/0/8/1	410	0		a/0/8/1/410.nsbtx
+a/0/8/1	411	0		a/0/8/1/411.nsbtx
+a/0/8/1	412	0		a/0/8/1/412.nsbtx
+a/0/8/1	413	0		a/0/8/1/413.nsbtx
+a/0/8/1	414	0		a/0/8/1/414.nsbtx
+a/0/8/1	415	0		a/0/8/1/415.nsbtx
+a/0/8/1	416	0		a/0/8/1/416.nsbtx
+a/0/8/1	417	0		a/0/8/1/417.nsbtx
+a/0/8/1	418	0		a/0/8/1/418.nsbtx
+a/0/8/1	419	0		a/0/8/1/419.nsbtx
+a/0/8/1	420	0		a/0/8/1/420.nsbtx
+a/0/8/1	421	0		a/0/8/1/421.nsbtx
+a/0/8/1	422	0		a/0/8/1/422.nsbtx
+a/0/8/1	423	0		a/0/8/1/423.nsbtx
+a/0/8/1	424	0		a/0/8/1/424.nsbtx
+a/0/8/1	425	0		a/0/8/1/425.nsbtx
+a/0/8/1	426	0		a/0/8/1/426.nsbtx
+a/0/8/1	427	0		a/0/8/1/427.nsbtx
+a/0/8/1	428	0		a/0/8/1/428.nsbtx
+a/0/8/1	429	0		a/0/8/1/429.nsbtx
+a/0/8/1	430	0		a/0/8/1/430.nsbtx
+a/0/8/1	431	0		a/0/8/1/431.nsbtx
+a/0/8/1	432	0		a/0/8/1/432.nsbtx
+a/0/8/1	433	0		a/0/8/1/433.nsbtx
+a/0/8/1	434	0		a/0/8/1/434.nsbtx
+a/0/8/1	435	0		a/0/8/1/435.nsbtx
+a/0/8/1	436	0		a/0/8/1/436.nsbtx
+a/0/8/1	437	0		a/0/8/1/437.nsbtx
+a/0/8/1	438	0		a/0/8/1/438.nsbtx
+a/0/8/1	439	0		a/0/8/1/439.nsbtx
+a/0/8/1	440	0		a/0/8/1/440.nsbtx
+a/0/8/1	441	0		a/0/8/1/441.nsbtx
+a/0/8/1	442	0		a/0/8/1/442.nsbtx
+a/0/8/1	443	0		a/0/8/1/443.nsbtx
+a/0/8/1	444	0		a/0/8/1/444.nsbtx
+a/0/8/1	445	0		a/0/8/1/445.nsbtx
+a/0/8/1	446	0		a/0/8/1/446.nsbtx
+a/0/8/1	447	0		a/0/8/1/447.nsbtx
+a/0/8/1	448	0		a/0/8/1/448.nsbtx
+a/0/8/1	449	0		a/0/8/1/449.nsbtx
+a/0/8/1	450	0		a/0/8/1/450.nsbtx
+a/0/8/1	451	0		a/0/8/1/451.nsbtx
+a/0/8/1	452	0		a/0/8/1/452.nsbtx
+a/0/8/1	453	0		a/0/8/1/453.nsbtx
+a/0/8/1	454	0		a/0/8/1/454.nsbtx
+a/0/8/1	455	0		a/0/8/1/455.nsbtx
+a/0/8/1	456	0		a/0/8/1/456.nsbtx
+a/0/8/1	457	0		a/0/8/1/457.nsbtx
+a/0/8/1	458	0		a/0/8/1/458.nsbtx
+a/0/8/1	459	0		a/0/8/1/459.nsbtx
+a/0/8/1	460	0		a/0/8/1/460.nsbtx
+a/0/8/1	461	0		a/0/8/1/461.nsbtx
+a/0/8/1	462	0		a/0/8/1/462.nsbtx
+a/0/8/1	463	0		a/0/8/1/463.nsbtx
+a/0/8/1	464	0		a/0/8/1/464.nsbtx
+a/0/8/1	465	0		a/0/8/1/465.nsbtx
+a/0/8/1	466	0		a/0/8/1/466.nsbtx
+a/0/8/1	467	0		a/0/8/1/467.nsbtx
+a/0/8/1	468	0		a/0/8/1/468.nsbtx
+a/0/8/1	469	0		a/0/8/1/469.nsbtx
+a/0/8/1	470	0		a/0/8/1/470.nsbtx
+a/0/8/1	471	0		a/0/8/1/471.nsbtx
+a/0/8/1	472	0		a/0/8/1/472.nsbtx
+a/0/8/1	473	0		a/0/8/1/473.nsbtx
+a/0/8/1	474	0		a/0/8/1/474.nsbtx
+a/0/8/1	475	0		a/0/8/1/475.nsbtx
+a/0/8/1	476	0		a/0/8/1/476.nsbtx
+a/0/8/1	477	0		a/0/8/1/477.nsbtx
+a/0/8/1	478	0		a/0/8/1/478.nsbtx
+a/0/8/1	479	0		a/0/8/1/479.nsbtx
+a/0/8/1	480	0		a/0/8/1/480.nsbtx
+a/0/8/1	481	0		a/0/8/1/481.nsbtx
+a/0/8/1	482	0		a/0/8/1/482.nsbtx
+a/0/8/1	483	0		a/0/8/1/483.nsbtx
+a/0/8/1	484	0		a/0/8/1/484.nsbtx
+a/0/8/1	485	0		a/0/8/1/485.nsbtx
+a/0/8/1	486	0		a/0/8/1/486.nsbtx
+a/0/8/1	487	0		a/0/8/1/487.nsbtx
+a/0/8/1	488	0		a/0/8/1/488.nsbtx
+a/0/8/1	489	0		a/0/8/1/489.nsbtx
+a/0/8/1	490	0		a/0/8/1/490.nsbtx
+a/0/8/1	491	0		a/0/8/1/491.nsbtx
+a/0/8/1	492	0		a/0/8/1/492.nsbtx
+a/0/8/1	493	0		a/0/8/1/493.nsbtx
+a/0/8/1	494	0		a/0/8/1/494.nsbtx
+a/0/8/1	495	0		a/0/8/1/495.nsbtx
+a/0/8/1	496	0		a/0/8/1/496.nsbtx
+a/0/8/1	497	0		a/0/8/1/497.nsbtx
+a/0/8/1	498	0		a/0/8/1/498.nsbtx
+a/0/8/1	499	0		a/0/8/1/499.nsbtx
+a/0/8/1	500	0		a/0/8/1/500.nsbtx
+a/0/8/1	501	0		a/0/8/1/501.nsbtx
+a/0/8/1	502	0		a/0/8/1/502.nsbtx
+a/0/8/1	503	0		a/0/8/1/503.nsbtx
+a/0/8/1	504	0		a/0/8/1/504.nsbtx
+a/0/8/1	505	0		a/0/8/1/505.nsbtx
+a/0/8/1	506	0		a/0/8/1/506.nsbtx
+a/0/8/1	507	0		a/0/8/1/507.nsbtx
+a/0/8/1	508	0		a/0/8/1/508.nsbtx
+a/0/8/1	509	0		a/0/8/1/509.nsbtx
+a/0/8/1	510	0		a/0/8/1/510.nsbtx
+a/0/8/1	511	0		a/0/8/1/511.nsbtx
+a/0/8/1	512	0		a/0/8/1/512.nsbtx
+a/0/8/1	513	0		a/0/8/1/513.nsbtx
+a/0/8/1	514	0		a/0/8/1/514.nsbtx
+a/0/8/1	515	0		a/0/8/1/515.nsbtx
+a/0/8/1	516	0		a/0/8/1/516.nsbtx
+a/0/8/1	517	0		a/0/8/1/517.nsbtx
+a/0/8/1	518	0		a/0/8/1/518.nsbtx
+a/0/8/1	519	0		a/0/8/1/519.nsbtx
+a/0/8/1	520	0		a/0/8/1/520.nsbtx
+a/0/8/1	521	0		a/0/8/1/521.nsbtx
+a/0/8/1	522	0		a/0/8/1/522.nsbtx
+a/0/8/1	523	0		a/0/8/1/523.nsbtx
+a/0/8/1	524	0		a/0/8/1/524.nsbtx
+a/0/8/1	525	0		a/0/8/1/525.nsbtx
+a/0/8/1	526	0		a/0/8/1/526.nsbtx
+a/0/8/1	527	0		a/0/8/1/527.nsbtx
+a/0/8/1	528	0		a/0/8/1/528.nsbtx
+a/0/8/1	529	0		a/0/8/1/529.nsbtx
+a/0/8/1	530	0		a/0/8/1/530.nsbtx
+a/0/8/1	531	0		a/0/8/1/531.nsbtx
+a/0/8/1	532	0		a/0/8/1/532.nsbtx
+a/0/8/1	533	0		a/0/8/1/533.nsbtx
+a/0/8/1	534	0		a/0/8/1/534.nsbtx
+a/0/8/1	535	0		a/0/8/1/535.nsbtx
+a/0/8/1	536	0		a/0/8/1/536.nsbtx
+a/0/8/1	537	0		a/0/8/1/537.nsbtx
+a/0/8/1	538	0		a/0/8/1/538.nsbtx
+a/0/8/1	539	0		a/0/8/1/539.nsbtx
+a/0/8/1	540	0		a/0/8/1/540.nsbtx
+a/0/8/1	541	0		a/0/8/1/541.nsbtx
+a/0/8/1	542	0		a/0/8/1/542.nsbtx
+a/0/8/1	543	0		a/0/8/1/543.nsbtx
+a/0/8/1	544	0		a/0/8/1/544.nsbtx
+a/0/8/1	545	0		a/0/8/1/545.nsbtx
+a/0/8/1	546	0		a/0/8/1/546.nsbtx
+a/0/8/1	547	0		a/0/8/1/547.nsbtx
+a/0/8/1	548	0		a/0/8/1/548.nsbtx
+a/0/8/1	549	0		a/0/8/1/549.nsbtx
+a/0/8/1	550	0		a/0/8/1/550.nsbtx
+a/0/8/1	551	0		a/0/8/1/551.nsbtx
+a/0/8/1	552	0		a/0/8/1/552.nsbtx
+a/0/8/1	553	0		a/0/8/1/553.nsbtx
+a/0/8/1	554	0		a/0/8/1/554.nsbtx
+a/0/8/1	555	0		a/0/8/1/555.nsbtx
+a/0/8/1	556	0		a/0/8/1/556.nsbtx
+a/0/8/1	557	0		a/0/8/1/557.nsbtx
+a/0/8/1	558	0		a/0/8/1/558.nsbtx
+a/0/8/1	559	0		a/0/8/1/559.nsbtx
+a/0/8/1	560	0		a/0/8/1/560.nsbtx
+a/0/8/1	561	0		a/0/8/1/561.nsbtx
+a/0/8/1	562	0		a/0/8/1/562.nsbtx
+a/0/8/1	563	0		a/0/8/1/563.nsbtx
+a/0/8/1	564	0		a/0/8/1/564.nsbtx
+a/0/8/1	565	0		a/0/8/1/565.nsbtx
+a/0/8/1	566	0		a/0/8/1/566.nsbtx
+a/0/8/1	567	0		a/0/8/1/567.nsbtx
+a/0/8/1	568	0		a/0/8/1/568.nsbtx
+a/0/8/1	569	0		a/0/8/1/569.nsbtx
+a/0/8/1	570	0		a/0/8/1/570.nsbtx
+a/0/8/1	571	0		a/0/8/1/571.nsbtx
+a/0/8/1	572	0		a/0/8/1/572.nsbtx
+a/0/8/1	573	0		a/0/8/1/573.nsbtx
+a/0/8/1	574	0		a/0/8/1/574.nsbtx
+a/0/8/1	575	0		a/0/8/1/575.nsbtx
+a/0/8/1	576	0		a/0/8/1/576.nsbtx
+a/0/8/1	577	0		a/0/8/1/577.nsbtx
+a/0/8/1	578	0		a/0/8/1/578.nsbtx
+a/0/8/1	579	0		a/0/8/1/579.nsbtx
+a/0/8/1	580	0		a/0/8/1/580.nsbtx
+a/0/8/1	581	0		a/0/8/1/581.nsbtx
+a/0/8/1	582	0		a/0/8/1/582.nsbtx
+a/0/8/1	583	0		a/0/8/1/583.nsbtx
+a/0/8/1	584	0		a/0/8/1/584.nsbtx
+a/0/8/1	585	0		a/0/8/1/585.nsbtx
+a/0/8/1	586	0		a/0/8/1/586.nsbtx
+a/0/8/1	587	0		a/0/8/1/587.nsbtx
+a/0/8/1	588	0		a/0/8/1/588.nsbtx
+a/0/8/1	589	0		a/0/8/1/589.nsbtx
+a/0/8/1	590	0		a/0/8/1/590.nsbtx
+a/0/8/1	591	0		a/0/8/1/591.nsbtx
+a/0/8/1	592	0		a/0/8/1/592.nsbtx
+a/0/8/1	593	0		a/0/8/1/593.nsbtx
+a/0/8/1	594	0		a/0/8/1/594.nsbtx
+a/0/8/1	595	0		a/0/8/1/595.nsbtx
+a/0/8/1	596	0		a/0/8/1/596.nsbtx
+a/0/8/1	597	0		a/0/8/1/597.nsbtx
+a/0/8/1	598	0		a/0/8/1/598.nsbtx
+a/0/8/1	599	0		a/0/8/1/599.nsbtx
+a/0/8/1	600	0		a/0/8/1/600.nsbtx
+a/0/8/1	601	0		a/0/8/1/601.nsbtx
+a/0/8/1	602	0		a/0/8/1/602.nsbtx
+a/0/8/1	603	0		a/0/8/1/603.nsbtx
+a/0/8/1	604	0		a/0/8/1/604.nsbtx
+a/0/8/1	605	0		a/0/8/1/605.nsbtx
+a/0/8/1	606	0		a/0/8/1/606.nsbtx
+a/0/8/1	607	0		a/0/8/1/607.nsbtx
+a/0/8/1	608	0		a/0/8/1/608.nsbtx
+a/0/8/1	609	0		a/0/8/1/609.nsbtx
+a/0/8/1	610	0		a/0/8/1/610.nsbtx
+a/0/8/1	611	0		a/0/8/1/611.nsbtx
+a/0/8/1	612	0		a/0/8/1/612.nsbtx
+a/0/8/1	613	0		a/0/8/1/613.nsbtx
+a/0/8/1	614	0		a/0/8/1/614.nsbtx
+a/0/8/1	615	0		a/0/8/1/615.nsbtx
+a/0/8/1	616	0		a/0/8/1/616.nsbtx
+a/0/8/1	617	0		a/0/8/1/617.nsbtx
+a/0/8/1	618	0		a/0/8/1/618.nsbtx
+a/0/8/1	619	0		a/0/8/1/619.nsbtx
+a/0/8/1	620	0		a/0/8/1/620.nsbtx
+a/0/8/1	621	0		a/0/8/1/621.nsbtx
+a/0/8/1	622	0		a/0/8/1/622.nsbtx
+a/0/8/1	623	0		a/0/8/1/623.nsbtx
+a/0/8/1	624	0		a/0/8/1/624.nsbtx
+a/0/8/1	625	0		a/0/8/1/625.nsbtx
+a/0/8/1	626	0		a/0/8/1/626.nsbtx
+a/0/8/1	627	0		a/0/8/1/627.nsbtx
+a/0/8/1	628	0		a/0/8/1/628.nsbtx
+a/0/8/1	629	0		a/0/8/1/629.nsbtx
+a/0/8/1	630	0		a/0/8/1/630.nsbtx
+a/0/8/1	631	0		a/0/8/1/631.nsbtx
+a/0/8/1	632	0		a/0/8/1/632.nsbtx
+a/0/8/1	633	0		a/0/8/1/633.nsbtx
+a/0/8/1	634	0		a/0/8/1/634.nsbtx
+a/0/8/1	635	0		a/0/8/1/635.nsbtx
+a/0/8/1	636	0		a/0/8/1/636.nsbtx
+a/0/8/1	637	0		a/0/8/1/637.nsbtx
+a/0/8/1	638	0		a/0/8/1/638.nsbtx
+a/0/8/1	639	0		a/0/8/1/639.nsbtx
+a/0/8/1	640	0		a/0/8/1/640.nsbtx
+a/0/8/1	641	0		a/0/8/1/641.nsbtx
+a/0/8/1	642	0		a/0/8/1/642.nsbtx
+a/0/8/1	643	0		a/0/8/1/643.nsbtx
+a/0/8/1	644	0		a/0/8/1/644.nsbtx
+a/0/8/1	645	0		a/0/8/1/645.nsbtx
+a/0/8/1	646	0		a/0/8/1/646.nsbtx
+a/0/8/1	647	0		a/0/8/1/647.nsbtx
+a/0/8/1	648	0		a/0/8/1/648.nsbtx
+a/0/8/1	649	0		a/0/8/1/649.nsbtx
+a/0/8/1	650	0		a/0/8/1/650.nsbtx
+a/0/8/1	651	0		a/0/8/1/651.nsbtx
+a/0/8/1	652	0		a/0/8/1/652.nsbtx
+a/0/8/1	653	0		a/0/8/1/653.nsbtx
+a/0/8/1	654	0		a/0/8/1/654.nsbtx
+a/0/8/1	655	0		a/0/8/1/655.nsbtx
+a/0/8/1	656	0		a/0/8/1/656.nsbtx
+a/0/8/1	657	0		a/0/8/1/657.nsbtx
+a/0/8/1	658	0		a/0/8/1/658.nsbtx
+a/0/8/1	659	0		a/0/8/1/659.nsbtx
+a/0/8/1	660	0		a/0/8/1/660.nsbtx
+a/0/8/1	661	0		a/0/8/1/661.nsbtx
+a/0/8/1	662	0		a/0/8/1/662.nsbtx
+a/0/8/1	663	0		a/0/8/1/663.nsbtx
+a/0/8/1	664	0		a/0/8/1/664.nsbtx
+a/0/8/1	665	0		a/0/8/1/665.nsbtx
+a/0/8/1	666	0		a/0/8/1/666.nsbtx
+a/0/8/1	667	0		a/0/8/1/667.nsbtx
+a/0/8/1	668	0		a/0/8/1/668.nsbtx
+a/0/8/1	669	0		a/0/8/1/669.nsbtx
+a/0/8/1	670	0		a/0/8/1/670.nsbtx
+a/0/8/1	671	0		a/0/8/1/671.nsbtx
+a/0/8/1	672	0		a/0/8/1/672.nsbtx
+a/0/8/1	673	0		a/0/8/1/673.nsbtx
+a/0/8/1	674	0		a/0/8/1/674.nsbtx
+a/0/8/1	675	0		a/0/8/1/675.nsbtx
+a/0/8/1	676	0		a/0/8/1/676.nsbtx
+a/0/8/1	677	0		a/0/8/1/677.nsbtx
+a/0/8/1	678	0		a/0/8/1/678.nsbtx
+a/0/8/1	679	0		a/0/8/1/679.nsbtx
+a/0/8/1	680	0		a/0/8/1/680.nsbtx
+a/0/8/1	681	0		a/0/8/1/681.nsbtx
+a/0/8/1	682	0		a/0/8/1/682.nsbtx
+a/0/8/1	683	0		a/0/8/1/683.nsbtx
+a/0/8/1	684	0		a/0/8/1/684.nsbtx
+a/0/8/1	685	0		a/0/8/1/685.nsbtx
+a/0/8/1	686	0		a/0/8/1/686.nsbtx
+a/0/8/1	687	0		a/0/8/1/687.nsbtx
+a/0/8/1	688	0		a/0/8/1/688.nsbtx
+a/0/8/1	689	0		a/0/8/1/689.nsbtx
+a/0/8/1	690	0		a/0/8/1/690.nsbtx
+a/0/8/1	691	0		a/0/8/1/691.nsbtx
+a/0/8/1	692	0		a/0/8/1/692.nsbtx
+a/0/8/1	693	0		a/0/8/1/693.nsbtx
+a/0/8/1	694	0		a/0/8/1/694.nsbtx
+a/0/8/1	695	0		a/0/8/1/695.nsbtx
+a/0/8/1	696	0		a/0/8/1/696.nsbtx
+a/0/8/1	697	0		a/0/8/1/697.nsbtx
+a/0/8/1	698	0		a/0/8/1/698.nsbtx
+a/0/8/1	699	0		a/0/8/1/699.nsbtx
+a/0/8/1	700	0		a/0/8/1/700.nsbtx
+a/0/8/1	701	0		a/0/8/1/701.nsbtx
+a/0/8/1	702	0		a/0/8/1/702.nsbtx
+a/0/8/1	703	0		a/0/8/1/703.nsbtx
+a/0/8/1	704	0		a/0/8/1/704.nsbtx
+a/0/8/1	705	0		a/0/8/1/705.nsbtx
+a/0/8/1	706	0		a/0/8/1/706.nsbtx
+a/0/8/1	707	0		a/0/8/1/707.nsbtx
+a/0/8/1	708	0		a/0/8/1/708.nsbtx
+a/0/8/1	709	0		a/0/8/1/709.nsbtx
+a/0/8/1	710	0		a/0/8/1/710.nsbtx
+a/0/8/1	711	0		a/0/8/1/711.nsbtx
+a/0/8/1	712	0		a/0/8/1/712.nsbtx
+a/0/8/1	713	0		a/0/8/1/713.nsbtx
+a/0/8/1	714	0		a/0/8/1/714.nsbtx
+a/0/8/1	715	0		a/0/8/1/715.nsbtx
+a/0/8/1	716	0		a/0/8/1/716.nsbtx
+a/0/8/1	717	0		a/0/8/1/717.nsbtx
+a/0/8/1	718	0		a/0/8/1/718.nsbtx
+a/0/8/1	719	0		a/0/8/1/719.nsbtx
+a/0/8/1	720	0		a/0/8/1/720.nsbtx
+a/0/8/1	721	0		a/0/8/1/721.nsbtx
+a/0/8/1	722	0		a/0/8/1/722.nsbtx
+a/0/8/1	723	0		a/0/8/1/723.nsbtx
+a/0/8/1	724	0		a/0/8/1/724.nsbtx
+a/0/8/1	725	0		a/0/8/1/725.nsbtx
+a/0/8/1	726	0		a/0/8/1/726.nsbtx
+a/0/8/1	727	0		a/0/8/1/727.nsbtx
+a/0/8/1	728	0		a/0/8/1/728.nsbtx
+a/0/8/1	729	0		a/0/8/1/729.nsbtx
+a/0/8/1	730	0		a/0/8/1/730.nsbtx
+a/0/8/1	731	0		a/0/8/1/731.nsbtx
+a/0/8/1	732	0		a/0/8/1/732.nsbtx
+a/0/8/1	733	0		a/0/8/1/733.nsbtx
+a/0/8/1	734	0		a/0/8/1/734.nsbtx
+a/0/8/1	735	0		a/0/8/1/735.nsbtx
+a/0/8/1	736	0		a/0/8/1/736.nsbtx
+a/0/8/1	737	0		a/0/8/1/737.nsbtx
+a/0/8/1	738	0		a/0/8/1/738.nsbtx
+a/0/8/1	739	0		a/0/8/1/739.nsbtx
+a/0/8/1	740	0		a/0/8/1/740.nsbtx
+a/0/8/1	741	0		a/0/8/1/741.nsbtx
+a/0/8/1	742	0		a/0/8/1/742.nsbtx
+a/0/8/1	743	0		a/0/8/1/743.nsbtx
+a/0/8/1	744	0		a/0/8/1/744.nsbtx
+a/0/8/1	745	0		a/0/8/1/745.nsbtx
+a/0/8/1	746	0		a/0/8/1/746.nsbtx
+a/0/8/1	747	0		a/0/8/1/747.nsbtx
+a/0/8/1	748	0		a/0/8/1/748.nsbtx
+a/0/8/1	749	0		a/0/8/1/749.nsbtx
+a/0/8/1	750	0		a/0/8/1/750.nsbtx
+a/0/8/1	751	0		a/0/8/1/751.nsbtx
+a/0/8/1	752	0		a/0/8/1/752.nsbtx
+a/0/8/1	753	0		a/0/8/1/753.nsbtx
+a/0/8/1	754	0		a/0/8/1/754.nsbtx
+a/0/8/1	755	0		a/0/8/1/755.nsbtx
+a/0/8/1	756	0		a/0/8/1/756.nsbtx
+a/0/8/1	757	0		a/0/8/1/757.nsbtx
+a/0/8/1	758	0		a/0/8/1/758.nsbtx
+a/0/8/1	759	0		a/0/8/1/759.nsbtx
+a/0/8/1	760	0		a/0/8/1/760.nsbtx
+a/0/8/1	761	0		a/0/8/1/761.nsbtx
+a/0/8/1	762	0		a/0/8/1/762.nsbtx
+a/0/8/1	763	0		a/0/8/1/763.nsbtx
+a/0/8/1	764	0		a/0/8/1/764.nsbtx
+a/0/8/1	765	0		a/0/8/1/765.nsbtx
+a/0/8/1	766	0		a/0/8/1/766.nsbtx
+a/0/8/1	767	0		a/0/8/1/767.nsbtx
+a/0/8/1	768	0		a/0/8/1/768.nsbtx
+a/0/8/1	769	0		a/0/8/1/769.nsbtx
+a/0/8/1	770	0		a/0/8/1/770.nsbtx
+a/0/8/1	771	0		a/0/8/1/771.nsbtx
+a/0/8/1	772	0		a/0/8/1/772.nsbtx
+a/0/8/1	773	0		a/0/8/1/773.nsbtx
+a/0/8/1	774	0		a/0/8/1/774.nsbtx
+a/0/8/1	775	0		a/0/8/1/775.nsbtx
+a/0/8/1	776	0		a/0/8/1/776.nsbtx
+a/0/8/1	777	0		a/0/8/1/777.nsbtx
+a/0/8/1	778	0		a/0/8/1/778.nsbtx
+a/0/8/1	779	0		a/0/8/1/779.nsbtx
+a/0/8/1	780	0		a/0/8/1/780.nsbtx
+a/0/8/1	781	0		a/0/8/1/781.nsbtx
+a/0/8/1	782	0		a/0/8/1/782.nsbtx
+a/0/8/1	783	0		a/0/8/1/783.nsbtx
+a/0/8/1	784	0		a/0/8/1/784.nsbtx
+a/0/8/1	785	0		a/0/8/1/785.nsbtx
+a/0/8/1	786	0		a/0/8/1/786.nsbtx
+a/0/8/1	787	0		a/0/8/1/787.nsbtx
+a/0/8/1	788	0		a/0/8/1/788.nsbtx
+a/0/8/1	789	0		a/0/8/1/789.nsbtx
+a/0/8/1	790	0		a/0/8/1/790.nsbtx
+a/0/8/1	791	0		a/0/8/1/791.nsbtx
+a/0/8/1	792	0		a/0/8/1/792.nsbtx
+a/0/8/1	793	0		a/0/8/1/793.nsbtx
+a/0/8/1	794	0		a/0/8/1/794.nsbtx
+a/0/8/1	795	0		a/0/8/1/795.nsbtx
+a/0/8/1	796	0		a/0/8/1/796.nsbtx
+a/0/8/1	797	0		a/0/8/1/797.nsbtx
+a/0/8/1	798	0		a/0/8/1/798.nsbtx
+a/0/8/1	799	0		a/0/8/1/799.nsbtx
+a/0/8/1	800	0		a/0/8/1/800.nsbtx
+a/0/8/1	801	0		a/0/8/1/801.nsbtx
+a/0/8/1	802	0		a/0/8/1/802.nsbtx
+a/0/8/1	803	0		a/0/8/1/803.nsbtx
+a/0/8/1	804	0		a/0/8/1/804.nsbtx
+a/0/8/1	805	0		a/0/8/1/805.nsbtx
+a/0/8/1	806	0		a/0/8/1/806.nsbtx
+a/0/8/1	807	0		a/0/8/1/807.nsbtx
+a/0/8/1	808	0		a/0/8/1/808.nsbtx
+a/0/8/1	809	0		a/0/8/1/809.nsbtx
+a/0/8/1	810	0		a/0/8/1/810.nsbtx
+a/0/8/1	811	0		a/0/8/1/811.nsbtx
+a/0/8/1	812	0		a/0/8/1/812.nsbtx
+a/0/8/1	813	0		a/0/8/1/813.nsbtx
+a/0/8/1	814	0		a/0/8/1/814.nsbtx
+a/0/8/1	815	0		a/0/8/1/815.nsbtx
+a/0/8/1	816	0		a/0/8/1/816.nsbtx
+a/0/8/1	817	0		a/0/8/1/817.nsbtx
+a/0/8/1	818	0		a/0/8/1/818.nsbtx
+a/0/8/1	819	0		a/0/8/1/819.nsbtx
+a/0/8/1	820	0		a/0/8/1/820.nsbtx
+a/0/8/1	821	0		a/0/8/1/821.nsbtx
+a/0/8/1	822	0		a/0/8/1/822.nsbtx
+a/0/8/1	823	0		a/0/8/1/823.nsbtx
+a/0/8/1	824	0		a/0/8/1/824.nsbtx
+a/0/8/1	825	0		a/0/8/1/825.nsbtx
+a/0/8/1	826	0		a/0/8/1/826.nsbtx
+a/0/8/1	827	0		a/0/8/1/827.nsbtx
+a/0/8/1	828	0		a/0/8/1/828.nsbtx
+a/0/8/1	829	0		a/0/8/1/829.nsbtx
+a/0/8/1	830	0		a/0/8/1/830.nsbtx
+a/0/8/1	831	0		a/0/8/1/831.nsbtx
+a/0/8/1	832	0		a/0/8/1/832.nsbtx
+a/0/8/1	833	0		a/0/8/1/833.nsbtx
+a/0/8/1	834	0		a/0/8/1/834.nsbtx
+a/0/8/1	835	0		a/0/8/1/835.nsbtx
+a/0/8/1	836	0		a/0/8/1/836.nsbtx
+a/0/8/1	837	0		a/0/8/1/837.nsbtx
+a/0/8/1	838	0		a/0/8/1/838.nsbtx
+a/0/8/1	839	0		a/0/8/1/839.nsbtx
+a/0/8/1	840	0		a/0/8/1/840.nsbtx
+a/0/8/1	841	0		a/0/8/1/841.nsbtx
+a/0/8/1	842	0		a/0/8/1/842.nsbtx
+a/0/8/1	843	0		a/0/8/1/843.nsbtx
+a/0/8/1	844	0		a/0/8/1/844.nsbtx
+a/0/8/1	845	0		a/0/8/1/845.nsbtx
+a/0/8/1	846	0		a/0/8/1/846.nsbtx
+a/0/8/1	847	0		a/0/8/1/847.nsbtx
+a/0/8/1	848	0		a/0/8/1/848.nsbtx
+a/0/8/1	849	0		a/0/8/1/849.nsbtx
+a/0/8/1	850	0		a/0/8/1/850.nsbtx
+a/0/8/1	851	0		a/0/8/1/851.nsbtx
+a/0/8/1	852	0		a/0/8/1/852.nsbtx
+a/0/8/1	853	0		a/0/8/1/853.nsbtx
+a/0/8/1	854	0		a/0/8/1/854.nsbtx
+a/0/8/1	855	0		a/0/8/1/855.nsbtx
+a/0/8/1	856	0		a/0/8/1/856.nsbtx
+a/0/8/1	857	0		a/0/8/1/857.nsbtx
+a/0/8/1	858	0		a/0/8/1/858.nsbtx
+a/0/8/1	859	0		a/0/8/1/859.nsbtx
+a/0/8/1	860	0		a/0/8/1/860.nsbtx
+a/0/8/1	861	0		a/0/8/1/861.nsbtx
+a/0/8/1	862	0		a/0/8/1/862.nsbtx
+a/0/8/2	0	0	tt_tabletop	a/0/8/2/0_tt_tabletop.nsbmd
+a/0/8/2	1	0	tt_turntable	a/0/8/2/1_tt_turntable.nsbmd
+a/0/8/2	2	0	tt_ball	a/0/8/2/2_tt_ball.nsbmd
+a/0/8/2	3	0	tt_ball_ef	a/0/8/2/3_tt_ball_ef.nsbmd
+a/0/8/2	4	0		a/0/8/2/4.nsbca
+a/0/8/2	5	0		a/0/8/2/5.nsbca
+a/0/8/2	6	0		a/0/8/2/6.nsbca
+a/0/8/2	7	0		a/0/8/2/7.nsbta
+a/0/8/9	27	0	trade_psel	a/0/8/9/27_trade_psel.nsbmd
+a/0/9/4	0	0	aritama	a/0/9/4/0_aritama.nsbmd
+a/0/9/4	1	0		a/0/9/4/1.nsbta
+a/0/9/4	2	0		a/0/9/4/2.nsbca
+a/0/9/4	3	0		a/0/9/4/3.nsbma
+a/0/9/4	4	0	ring_h	a/0/9/4/4_ring_h.nsbmd
+a/0/9/4	5	0	ring_m	a/0/9/4/5_ring_m.nsbmd
+a/0/9/4	6	0	ring_t	a/0/9/4/6_ring_t.nsbmd
+a/0/9/4	7	0	kurotama	a/0/9/4/7_kurotama.nsbmd
+a/0/9/4	8	0		a/0/9/4/8.nsbca
+a/0/9/4	9	0		a/0/9/4/9.nsbma
+a/0/9/4	10	0		a/0/9/4/10.nsbta
+a/0/9/4	11	0		a/0/9/4/11.nsbva
+a/0/9/4	12	0	ginga	a/0/9/4/12_ginga.nsbmd
+a/0/9/4	13	0		a/0/9/4/13.nsbca
+a/0/9/4	14	0		a/0/9/4/14.nsbma
+a/0/9/4	15	0	ari_start	a/0/9/4/15_ari_start.nsbmd
+a/0/9/4	16	0		a/0/9/4/16.nsbca
+a/0/9/4	17	0		a/0/9/4/17.nsbma
+a/0/9/4	18	0		a/0/9/4/18.nsbta
+a/0/9/4	19	0		a/0/9/4/19.nsbva
+a/1/0/3	0	0		a/1/0/3/0.nsbtx
+a/1/0/3	1	0		a/1/0/3/1.nsbtx
+a/1/0/3	2	0		a/1/0/3/2.nsbtx
+a/1/0/3	3	0		a/1/0/3/3.nsbtx
+a/1/0/3	4	0		a/1/0/3/4.nsbtx
+a/1/0/3	5	0		a/1/0/3/5.nsbtx
+a/1/0/3	6	0		a/1/0/3/6.nsbtx
+a/1/0/3	7	0		a/1/0/3/7.nsbtx
+a/1/0/3	8	0		a/1/0/3/8.nsbtx
+a/1/0/3	9	0		a/1/0/3/9.nsbtx
+a/1/0/3	10	0		a/1/0/3/10.nsbtx
+a/1/0/3	11	0		a/1/0/3/11.nsbtx
+a/1/0/3	12	0		a/1/0/3/12.nsbtx
+a/1/0/3	13	0		a/1/0/3/13.nsbtx
+a/1/0/3	14	0		a/1/0/3/14.nsbtx
+a/1/0/3	15	0		a/1/0/3/15.nsbtx
+a/1/0/3	16	0		a/1/0/3/16.nsbtx
+a/1/0/3	17	0		a/1/0/3/17.nsbtx
+a/1/0/3	18	0		a/1/0/3/18.nsbtx
+a/1/0/3	19	0		a/1/0/3/19.nsbtx
+a/1/0/3	20	0		a/1/0/3/20.nsbtx
+a/1/0/3	21	0		a/1/0/3/21.nsbtx
+a/1/0/3	22	0		a/1/0/3/22.nsbtx
+a/1/0/3	23	0		a/1/0/3/23.nsbtx
+a/1/0/3	24	0		a/1/0/3/24.nsbtx
+a/1/0/3	25	0		a/1/0/3/25.nsbtx
+a/1/0/3	26	0		a/1/0/3/26.nsbtx
+a/1/0/3	27	0		a/0/8/1/94.nsbtx
+a/1/0/3	28	0		a/1/0/3/28.nsbtx
+a/1/0/3	29	0	ripple	a/1/0/3/29_ripple.nsbmd
+a/1/0/3	30	0	numa_ripple	a/1/0/3/30_numa_ripple.nsbmd
+a/1/0/3	31	0	kage	a/1/0/3/31_kage.nsbmd
+a/1/0/3	32	0	kage64	a/1/0/3/32_kage64.nsbmd
+a/1/0/3	33	0	red_mark	a/1/0/3/33_red_mark.nsbmd
+a/1/0/3	34	0	blue_mark	a/1/0/3/34_blue_mark.nsbmd
+a/1/0/3	35	0	mirror	a/1/0/3/35_mirror.nsbmd
+a/1/0/3	36	0	t_yaji	a/1/0/3/36_t_yaji.nsbmd
+a/1/0/3	37	0	h_flag	a/1/0/3/37_h_flag.nsbmd
+a/1/0/3	38	0	ug_exclamation	a/1/0/3/38_ug_exclamation.nsbmd
+a/1/0/3	39	0	ug_ok	a/1/0/3/39_ug_ok.nsbmd
+a/1/0/3	40	0	hole	a/1/0/3/40_hole.nsbmd
+a/1/0/3	41	0	ug_strap_01	a/1/0/3/41_ug_strap_01.nsbmd
+a/1/0/3	42	0	ug_strap_02	a/1/0/3/42_ug_strap_02.nsbmd
+a/1/0/3	43	0	ug_strap_03	a/1/0/3/43_ug_strap_03.nsbmd
+a/1/0/3	44	0	ug_strap_04	a/1/0/3/44_ug_strap_04.nsbmd
+a/1/0/3	45	0	ug_strap_05	a/1/0/3/45_ug_strap_05.nsbmd
+a/1/0/3	46	0	ug_strap_06	a/1/0/3/46_ug_strap_06.nsbmd
+a/1/0/3	47	0	ug_strap_07	a/1/0/3/47_ug_strap_07.nsbmd
+a/1/0/3	48	0	ug_strap_08	a/1/0/3/48_ug_strap_08.nsbmd
+a/1/0/3	49	0	ug_strap_09	a/1/0/3/49_ug_strap_09.nsbmd
+a/1/0/3	50	0	ug_strap_10	a/1/0/3/50_ug_strap_10.nsbmd
+a/1/0/3	51	0	ug_strap_11	a/1/0/3/51_ug_strap_11.nsbmd
+a/1/0/3	52	0	ug_strap_12	a/1/0/3/52_ug_strap_12.nsbmd
+a/1/0/3	53	0	ug_strap_13	a/1/0/3/53_ug_strap_13.nsbmd
+a/1/0/3	54	0	ug_strap_14	a/1/0/3/54_ug_strap_14.nsbmd
+a/1/0/3	55	0	ug_strap_15	a/1/0/3/55_ug_strap_15.nsbmd
+a/1/0/3	56	0	ug_strap_16	a/1/0/3/56_ug_strap_16.nsbmd
+a/1/0/3	57	0	ug_strap_17	a/1/0/3/57_ug_strap_17.nsbmd
+a/1/0/3	58	0	ug_strap_18	a/1/0/3/58_ug_strap_18.nsbmd
+a/1/0/3	59	0	ug_strap_19	a/1/0/3/59_ug_strap_19.nsbmd
+a/1/0/3	60	0	ug_strap_20	a/1/0/3/60_ug_strap_20.nsbmd
+a/1/0/3	61	0	ug_strap_21	a/1/0/3/61_ug_strap_21.nsbmd
+a/1/0/3	62	0	ug_strap_22	a/1/0/3/62_ug_strap_22.nsbmd
+a/1/0/3	63	0	ug_strap_23	a/1/0/3/63_ug_strap_23.nsbmd
+a/1/0/3	64	0	ug_strap_24	a/1/0/3/64_ug_strap_24.nsbmd
+a/1/0/3	65	0	ug_strap_25	a/1/0/3/65_ug_strap_25.nsbmd
+a/1/0/3	66	0	ug_strap_26	a/1/0/3/66_ug_strap_26.nsbmd
+a/1/0/3	67	0	ug_strap_27	a/1/0/3/67_ug_strap_27.nsbmd
+a/1/0/3	68	0	ug_strap_28	a/1/0/3/68_ug_strap_28.nsbmd
+a/1/0/3	69	0	ug_strap_29	a/1/0/3/69_ug_strap_29.nsbmd
+a/1/0/3	70	0	ug_strap_30	a/1/0/3/70_ug_strap_30.nsbmd
+a/1/0/3	71	0	ug_strap_31	a/1/0/3/71_ug_strap_31.nsbmd
+a/1/0/3	72	0	ug_strap_32	a/1/0/3/72_ug_strap_32.nsbmd
+a/1/0/3	73	0	ug_ef_smoke	a/1/0/3/73_ug_ef_smoke.nsbmd
+a/1/0/3	74	0	f_mark_u	a/1/0/3/74_f_mark_u.nsbmd
+a/1/0/3	75	0	f_mark_d	a/1/0/3/75_f_mark_d.nsbmd
+a/1/0/3	76	0	f_mark_l	a/1/0/3/76_f_mark_l.nsbmd
+a/1/0/3	77	0	f_mark_r	a/1/0/3/77_f_mark_r.nsbmd
+a/1/0/3	78	0	c_mark_u	a/1/0/3/78_c_mark_u.nsbmd
+a/1/0/3	79	0	c_mark_l	a/1/0/3/79_c_mark_l.nsbmd
+a/1/0/3	80	0	c_mark_ul	a/1/0/3/80_c_mark_ul.nsbmd
+a/1/0/3	81	0	c_mark_ur	a/1/0/3/81_c_mark_ur.nsbmd
+a/1/0/3	82	0	c_mark_dl	a/1/0/3/82_c_mark_dl.nsbmd
+a/1/0/3	83	0	c_mark_dr	a/1/0/3/83_c_mark_dr.nsbmd
+a/1/0/3	84	0	book	a/1/0/3/84_book.nsbmd
+a/1/0/3	85	0	h_exit	a/1/0/3/85_h_exit.nsbmd
+a/1/0/3	86	0	sea_ride	a/1/0/3/86_sea_ride.nsbmd
+a/1/0/3	87	0	rock_ride	a/1/0/3/87_rock_ride.nsbmd
+a/1/0/3	88	0	ug_ef_drill	a/1/0/3/88_ug_ef_drill.nsbmd
+a/1/0/3	89	0	ug_ef_gflash	a/1/0/3/89_ug_ef_gflash.nsbmd
+a/1/0/3	90	0	nf_mark_u	a/1/0/3/90_nf_mark_u.nsbmd
+a/1/0/3	91	0	nf_mark_d	a/1/0/3/91_nf_mark_d.nsbmd
+a/1/0/3	92	0	nf_mark_l	a/1/0/3/92_nf_mark_l.nsbmd
+a/1/0/3	93	0	nf_mark_r	a/1/0/3/93_nf_mark_r.nsbmd
+a/1/0/3	94	0	nc_mark_u	a/1/0/3/94_nc_mark_u.nsbmd
+a/1/0/3	95	0	nc_mark_l	a/1/0/3/95_nc_mark_l.nsbmd
+a/1/0/3	96	0	nc_mark_ul	a/1/0/3/96_nc_mark_ul.nsbmd
+a/1/0/3	97	0	nc_mark_ur	a/1/0/3/97_nc_mark_ur.nsbmd
+a/1/0/3	98	0	nc_mark_dl	a/1/0/3/98_nc_mark_dl.nsbmd
+a/1/0/3	99	0	nc_mark_dr	a/1/0/3/99_nc_mark_dr.nsbmd
+a/1/0/3	100	0	nin_hide_s	a/1/0/3/100_nin_hide_s.nsbmd
+a/1/0/3	101	0	nin_hide_b	a/1/0/3/101_nin_hide_b.nsbmd
+a/1/0/3	102	0	nin_hide_g	a/1/0/3/102_nin_hide_g.nsbmd
+a/1/0/3	103	0	nin_hide_k	a/1/0/3/103_nin_hide_k.nsbmd
+a/1/0/3	104	0	mb_out	a/1/0/3/104_mb_out.nsbmd
+a/1/0/3	105	0	mirror_p	a/1/0/3/105_mirror_p.nsbmd
+a/1/0/3	106	0	dun_spot	a/1/0/3/106_dun_spot.nsbmd
+a/1/0/3	107	0	door3	a/1/0/3/107_door3.nsbmd
+a/1/0/3	108	0	door4	a/1/0/3/108_door4.nsbmd
+a/1/0/3	109	0	box	a/1/0/3/109_box.nsbmd
+a/1/0/3	110	0	rshutter	a/1/0/3/110_rshutter.nsbmd
+a/1/0/3	111	0	lshutter	a/1/0/3/111_lshutter.nsbmd
+a/1/0/3	112	0	ushutter	a/1/0/3/112_ushutter.nsbmd
+a/1/0/3	113	0	dshutter	a/1/0/3/113_dshutter.nsbmd
+a/1/0/3	114	0	m_present01_00_0	a/1/0/3/114_m_present01_00_0.nsbmd
+a/1/0/3	115	0	alfu_hole	a/1/0/3/115_alfu_hole.nsbmd
+a/1/0/3	116	0	alfu_door	a/1/0/3/116_alfu_door.nsbmd
+a/1/0/3	117	0	leag_door1	a/1/0/3/117_leag_door1.nsbmd
+a/1/0/3	118	0	sisen_ef	a/1/0/3/118_sisen_ef.nsbmd
+a/1/0/3	119	0	shibuki	a/1/0/3/119_shibuki.nsbmd
+a/1/0/3	120	0	red_waku	a/1/0/3/120_red_waku.nsbmd
+a/1/0/3	121	0	hero_kemu	a/1/0/3/121_hero_kemu.nsbmd
+a/1/0/3	122	0	lgrass_ani1	a/1/0/3/122_lgrass_ani1.nsbmd
+a/1/0/3	123	0	ngrass_ani1	a/1/0/3/123_ngrass_ani1.nsbmd
+a/1/0/3	124	0	nin_kemu	a/1/0/3/124_nin_kemu.nsbmd
+a/1/0/3	125	0	saisen_ef	a/1/0/3/125_saisen_ef.nsbmd
+a/1/0/3	126	0	kusaeff	a/1/0/3/126_kusaeff.nsbmd
+a/1/0/3	127	0	e_kusaeff1	a/1/0/3/127_e_kusaeff1.nsbmd
+a/1/0/3	128	0	seed_kira	a/1/0/3/128_seed_kira.nsbmd
+a/1/0/3	129	0	monsterball	a/1/0/3/129_monsterball.nsbmd
+a/1/0/3	130	0	p_ballon_org	a/1/0/3/130_p_ballon_org.nsbmd
+a/1/0/3	131	0	hiden_jump	a/1/0/3/131_hiden_jump.nsbmd
+a/1/0/3	132	0	e_sheimi	a/1/0/3/132_e_sheimi.nsbmd
+a/1/0/3	133	0	gym06_o1	a/0/8/1/277_gym06_o1.nsbmd
+a/1/0/3	134	0		a/1/0/3/134.nsbtp
+a/1/0/3	135	0		a/1/0/3/135.nsbtp
+a/1/0/3	136	0		a/1/0/3/136.nsbtp
+a/1/0/3	137	0		a/1/0/3/137.nsbtp
+a/1/0/3	138	0		a/1/0/3/138.nsbtp
+a/1/0/3	139	0		a/1/0/3/139.nsbtp
+a/1/0/3	164	0		a/1/0/3/164.nsbta
+a/1/0/3	165	0		a/1/0/3/165.nsbca
+a/1/0/3	166	0		a/1/0/3/166.nsbca
+a/1/0/3	167	0		a/1/0/3/167.nsbma
+a/1/0/3	168	0		a/1/0/3/168.nsbma
+a/1/0/6	0	0		a/1/0/6/0.nsbta
+a/1/0/6	1	0		a/1/0/6/1.nsbca
+a/1/0/6	2	0		a/1/0/6/2.nsbca
+a/1/0/6	3	0		a/1/0/6/3.nsbca
+a/1/0/6	4	0		a/1/0/6/4.nsbta
+a/1/0/6	5	0		a/1/0/6/5.nsbca
+a/1/0/6	6	0		a/1/0/6/6.nsbta
+a/1/0/6	7	0		a/1/0/6/7.nsbtp
+a/1/0/6	8	0		a/1/0/6/8.nsbtp
+a/1/0/6	9	0		a/1/0/6/9.nsbta
+a/1/0/6	10	0		a/1/0/6/10.nsbtp
+a/1/0/6	11	0		a/1/0/6/11.nsbtp
+a/1/0/6	12	0		a/1/0/6/12.nsbtp
+a/1/0/6	13	0		a/1/0/6/13.nsbtp
+a/1/0/6	14	0		a/1/0/6/14.nsbtp
+a/1/0/6	15	0		a/1/0/6/15.nsbtp
+a/1/0/6	16	0		a/1/0/6/16.nsbtp
+a/1/0/6	17	0		a/1/0/6/17.nsbtp
+a/1/0/6	18	0		a/1/0/6/18.nsbca
+a/1/0/6	19	0		a/1/0/6/19.nsbta
+a/1/0/6	20	0		a/1/0/6/20.nsbta
+a/1/0/6	21	0		a/1/0/6/21.nsbta
+a/1/0/6	22	0		a/1/0/6/22.nsbta
+a/1/0/6	23	0		a/1/0/6/23.nsbtp
+a/1/0/6	24	0		a/1/0/6/24.nsbtp
+a/1/0/6	25	0		a/1/0/6/25.nsbca
+a/1/0/6	26	0		a/1/0/6/26.nsbca
+a/1/0/6	27	0		a/1/0/6/27.nsbca
+a/1/0/6	28	0		a/1/0/6/28.nsbca
+a/1/0/6	29	0		a/1/0/6/29.nsbca
+a/1/0/6	30	0		a/1/0/6/30.nsbtp
+a/1/0/6	31	0		a/1/0/6/31.nsbta
+a/1/0/6	32	0		a/1/0/6/32.nsbta
+a/1/0/6	33	0		a/1/0/6/33.nsbca
+a/1/0/6	34	0		a/1/0/6/34.nsbca
+a/1/0/6	35	0		a/1/0/6/35.nsbca
+a/1/0/6	36	0		a/1/0/6/36.nsbca
+a/1/0/6	37	0		a/1/0/6/37.nsbca
+a/1/0/6	38	0		a/1/0/6/38.nsbca
+a/1/0/6	39	0		a/1/0/6/39.nsbca
+a/1/0/6	40	0		a/1/0/6/40.nsbca
+a/1/0/6	41	0		a/1/0/6/41.nsbtp
+a/1/0/6	42	0		a/1/0/6/42.nsbtp
+a/1/0/6	43	0		a/1/0/6/43.nsbca
+a/1/0/6	44	0		a/1/0/6/44.nsbtp
+a/1/0/6	45	0		a/1/0/6/45.nsbtp
+a/1/0/6	46	0		a/1/0/6/46.nsbta
+a/1/0/6	47	0		a/1/0/6/47.nsbta
+a/1/0/6	48	0		a/1/0/6/48.nsbca
+a/1/0/6	49	0		a/1/0/6/49.nsbca
+a/1/0/6	50	0		a/1/0/6/50.nsbca
+a/1/0/6	51	0		a/1/0/6/51.nsbca
+a/1/0/6	52	0		a/1/0/6/52.nsbta
+a/1/0/6	53	0		a/1/0/6/53.nsbta
+a/1/0/6	54	0		a/1/0/6/54.nsbta
+a/1/0/6	55	0		a/1/0/6/55.nsbta
+a/1/0/6	56	0		a/1/0/6/56.nsbta
+a/1/0/6	57	0		a/1/0/6/57.nsbca
+a/1/0/6	58	0		a/1/0/6/58.nsbca
+a/1/0/6	59	0		a/1/0/6/59.nsbca
+a/1/0/6	60	0		a/1/0/6/60.nsbca
+a/1/0/6	61	0		a/1/0/6/61.nsbta
+a/1/0/6	62	0		a/1/0/6/62.nsbtp
+a/1/0/6	63	0		a/1/0/6/63.nsbtp
+a/1/0/6	64	0		a/1/0/6/64.nsbta
+a/1/0/6	65	0		a/1/0/6/65.nsbta
+a/1/0/6	66	0		a/1/0/6/66.nsbta
+a/1/0/6	67	0		a/1/0/6/67.nsbca
+a/1/0/6	68	0		a/1/0/6/68.nsbta
+a/1/0/6	69	0		a/1/0/6/69.nsbta
+a/1/0/6	70	0		a/1/0/6/70.nsbca
+a/1/0/6	71	0		a/1/0/6/71.nsbca
+a/1/0/6	72	0		a/1/0/6/72.nsbca
+a/1/0/6	73	0		a/1/0/6/73.nsbca
+a/1/0/6	74	0		a/1/0/6/74.nsbca
+a/1/0/6	75	0		a/1/0/6/75.nsbca
+a/1/0/6	76	0		a/1/0/6/76.nsbca
+a/1/0/6	77	0		a/1/0/6/77.nsbca
+a/1/0/6	78	0		a/1/0/6/78.nsbca
+a/1/0/6	79	0		a/1/0/6/79.nsbca
+a/1/0/6	80	0		a/1/0/6/80.nsbca
+a/1/0/6	81	0		a/1/0/6/81.nsbca
+a/1/0/6	82	0		a/1/0/6/82.nsbtp
+a/1/0/6	83	0		a/1/0/6/83.nsbta
+a/1/0/6	84	0		a/1/0/6/84.nsbtp
+a/1/0/6	85	0		a/1/0/6/85.nsbta
+a/1/0/6	86	0		a/1/0/6/86.nsbta
+a/1/0/6	87	0		a/1/0/6/87.nsbta
+a/1/0/6	88	0		a/1/0/6/88.nsbta
+a/1/0/6	89	0		a/1/0/6/89.nsbca
+a/1/0/6	90	0		a/1/0/6/90.nsbta
+a/1/0/6	91	0		a/1/0/6/91.nsbma
+a/1/0/6	92	0		a/1/0/6/92.nsbca
+a/1/0/6	93	0		a/1/0/6/93.nsbta
+a/1/0/6	94	0		a/1/0/6/94.nsbma
+a/1/0/6	95	0		a/1/0/6/95.nsbtp
+a/1/0/6	96	0		a/1/0/6/96.nsbca
+a/1/0/6	97	0		a/1/0/6/97.nsbtp
+a/1/0/6	98	0		a/1/0/6/98.nsbta
+a/1/0/6	99	0		a/1/0/6/99.nsbtp
+a/1/0/6	100	0		a/1/0/6/100.nsbca
+a/1/0/6	101	0		a/1/0/6/101.nsbca
+a/1/0/6	102	0		a/1/0/6/102.nsbtp
+a/1/0/6	103	0		a/1/0/6/103.nsbtp
+a/1/0/6	104	0		a/1/0/6/104.nsbta
+a/1/0/6	105	0		a/1/0/6/105.nsbtp
+a/1/0/6	106	0		a/1/0/6/106.nsbtp
+a/1/0/6	107	0		a/1/0/6/107.nsbtp
+a/1/0/6	108	0		a/1/0/6/108.nsbta
+a/1/0/6	109	0		a/1/0/6/109.nsbta
+a/1/0/6	110	0		a/1/0/6/110.nsbca
+a/1/0/6	111	0		a/1/0/6/111.nsbca
+a/1/0/6	112	0		a/1/0/6/112.nsbtp
+a/1/0/6	113	0		a/1/0/6/113.nsbca
+a/1/0/6	114	0		a/1/0/6/114.nsbta
+a/1/0/6	115	0		a/1/0/6/115.nsbtp
+a/1/0/6	116	0		a/1/0/6/116.nsbtp
+a/1/0/6	117	0		a/1/0/6/117.nsbtp
+a/1/0/6	118	0		a/1/0/6/118.nsbtp
+a/1/0/6	119	0		a/1/0/6/119.nsbma
+a/1/0/6	120	0		a/1/0/6/120.nsbta
+a/1/0/6	121	0		a/1/0/6/121.nsbta
+a/1/0/6	122	0		a/1/0/6/122.nsbta
+a/1/0/6	123	0		a/1/0/6/123.nsbca
+a/1/0/6	124	0		a/1/0/6/124.nsbca
+a/1/0/6	125	0		a/1/0/6/125.nsbca
+a/1/0/6	126	0		a/1/0/6/126.nsbca
+a/1/0/6	127	0		a/1/0/6/127.nsbca
+a/1/0/6	128	0		a/1/0/6/128.nsbca
+a/1/0/6	129	0		a/1/0/6/129.nsbta
+a/1/0/6	130	0		a/1/0/6/130.nsbtp
+a/1/0/6	131	0		a/1/0/6/131.nsbtp
+a/1/0/6	132	0		a/1/0/6/132.nsbtp
+a/1/0/6	133	0		a/1/0/6/133.nsbtp
+a/1/0/6	134	0		a/1/0/6/134.nsbta
+a/1/0/6	135	0		a/1/0/6/135.nsbta
+a/1/0/6	136	0		a/1/0/6/136.nsbta
+a/1/0/6	137	0		a/1/0/6/137.nsbta
+a/1/0/6	138	0		a/1/0/6/138.nsbta
+a/1/0/6	139	0		a/1/0/6/139.nsbta
+a/1/0/6	140	0		a/1/0/6/140.nsbta
+a/1/0/6	141	0		a/1/0/6/141.nsbta
+a/1/0/6	142	0		a/1/0/6/142.nsbtp
+a/1/0/6	143	0		a/1/0/6/143.nsbta
+a/1/0/6	144	0		a/1/0/6/144.nsbta
+a/1/0/6	145	0		a/1/0/6/145.nsbtp
+a/1/0/6	146	0		a/1/0/6/146.nsbta
+a/1/0/6	147	0		a/1/0/6/147.nsbma
+a/1/0/6	148	0		a/1/0/6/148.nsbca
+a/1/0/6	149	0		a/1/0/6/149.nsbtp
+a/1/0/6	150	0		a/1/0/6/150.nsbca
+a/1/0/6	151	0		a/1/0/6/151.nsbta
+a/1/0/6	152	0		a/1/0/6/152.nsbta
+a/1/0/6	153	0		a/1/0/6/153.nsbta
+a/1/0/6	154	0		a/1/0/6/154.nsbta
+a/1/0/6	155	0		a/1/0/6/155.nsbta
+a/1/0/6	156	0		a/1/0/6/156.nsbtp
+a/1/0/6	157	0		a/1/0/6/157.nsbtp
+a/1/0/6	158	0		a/1/0/6/158.nsbtp
+a/1/0/6	159	0		a/1/0/6/159.nsbtp
+a/1/0/6	160	0		a/1/0/6/160.nsbtp
+a/1/0/6	161	0		a/1/0/6/161.nsbca
+a/1/0/6	162	0		a/1/0/6/162.nsbta
+a/1/0/6	163	0		a/1/0/6/163.nsbta
+a/1/0/6	164	0		a/1/0/6/164.nsbta
+a/1/0/6	165	0		a/1/0/6/165.nsbta
+a/1/0/6	166	0		a/1/0/6/166.nsbca
+a/1/0/6	167	0		a/1/0/6/167.nsbca
+a/1/0/6	168	0		a/1/0/6/168.nsbtp
+a/1/0/6	169	0		a/1/0/6/169.nsbtp
+a/1/0/6	170	0		a/1/0/6/170.nsbtp
+a/1/0/6	171	0		a/1/0/6/171.nsbtp
+a/1/0/6	172	0		a/1/0/6/172.nsbtp
+a/1/0/6	173	0		a/1/0/6/173.nsbtp
+a/1/0/6	174	0		a/1/0/6/174.nsbta
+a/1/0/6	175	0		a/1/0/6/175.nsbca
+a/1/0/6	176	0		a/1/0/6/176.nsbtp
+a/1/0/6	177	0		a/1/0/6/177.nsbtp
+a/1/0/6	178	0		a/1/0/6/178.nsbtp
+a/1/0/6	179	0		a/1/0/6/179.nsbta
+a/1/0/6	180	0		a/1/0/6/180.nsbca
+a/1/0/6	181	0		a/1/0/6/181.nsbca
+a/1/0/6	182	0		a/1/0/6/182.nsbta
+a/1/0/6	183	0		a/1/0/6/183.nsbta
+a/1/0/6	184	0		a/1/0/6/184.nsbta
+a/1/0/6	185	0		a/1/0/6/185.nsbta
+a/1/0/6	186	0		a/1/0/6/186.nsbta
+a/1/0/6	187	0		a/1/0/6/187.nsbtp
+a/1/0/6	188	0		a/1/0/6/188.nsbtp
+a/1/0/6	189	0		a/1/0/6/189.nsbtp
+a/1/0/6	190	0		a/1/0/6/190.nsbtp
+a/1/0/6	191	0		a/1/0/6/191.nsbca
+a/1/0/6	192	0		a/1/0/6/192.nsbta
+a/1/0/6	193	0		a/1/0/6/193.nsbtp
+a/1/0/6	194	0		a/1/0/6/194.nsbca
+a/1/0/6	195	0		a/1/0/6/195.nsbta
+a/1/0/6	196	0		a/1/0/6/196.nsbtp
+a/1/0/6	197	0		a/1/0/6/197.nsbca
+a/1/0/6	198	0		a/1/0/6/198.nsbta
+a/1/0/6	199	0		a/1/0/6/199.nsbta
+a/1/0/6	200	0		a/1/0/6/200.nsbtp
+a/1/0/6	201	0		a/1/0/6/201.nsbtp
+a/1/0/6	202	0		a/1/0/6/202.nsbta
+a/1/0/6	203	0		a/1/0/6/203.nsbca
+a/1/0/6	204	0		a/1/0/6/204.nsbta
+a/1/0/6	205	0		a/1/0/6/205.nsbtp
+a/1/0/6	206	0		a/1/0/6/206.nsbta
+a/1/0/6	207	0		a/1/0/6/207.nsbca
+a/1/0/6	208	0		a/1/0/6/208.nsbca
+a/1/0/6	209	0		a/1/0/6/209.nsbca
+a/1/0/6	210	0		a/1/0/6/210.nsbca
+a/1/0/6	211	0		a/1/0/6/211.nsbtp
+a/1/0/6	212	0		a/1/0/6/212.nsbma
+a/1/0/6	213	0		a/1/0/6/213.nsbtp
+a/1/0/6	214	0		a/1/0/6/214.nsbma
+a/1/0/6	215	0		a/1/0/6/215.nsbtp
+a/1/0/6	216	0		a/1/0/6/216.nsbma
+a/1/0/6	217	0		a/1/0/6/217.nsbtp
+a/1/0/6	218	0		a/1/0/6/218.nsbma
+a/1/0/6	219	0		a/1/0/6/219.nsbca
+a/1/0/6	220	0		a/1/0/6/220.nsbca
+a/1/0/6	221	0		a/1/0/6/221.nsbta
+a/1/0/6	222	0		a/1/0/6/222.nsbca
+a/1/0/6	223	0		a/1/0/6/223.nsbca
+a/1/0/6	224	0		a/1/0/6/224.nsbta
+a/1/0/6	225	0		a/1/0/6/225.nsbta
+a/1/0/6	226	0		a/1/0/6/226.nsbtp
+a/1/0/6	227	0		a/1/0/6/227.nsbta
+a/1/0/6	228	0		a/1/0/6/228.nsbca
+a/1/0/6	229	0		a/1/0/6/229.nsbca
+a/1/0/6	230	0		a/1/0/6/230.nsbca
+a/1/0/6	231	0		a/1/0/6/231.nsbca
+a/1/0/6	232	0		a/1/0/6/232.nsbta
+a/1/0/6	233	0		a/1/0/6/233.nsbta
+a/1/0/6	234	0		a/1/0/6/234.nsbta
+a/1/0/6	235	0		a/1/0/6/235.nsbta
+a/1/0/6	236	0		a/1/0/6/236.nsbta
+a/1/0/6	237	0		a/1/0/6/237.nsbtp
+a/1/0/6	238	0		a/1/0/6/238.nsbtp
+a/1/0/6	239	0		a/1/0/6/239.nsbta
+a/1/0/6	240	0		a/1/0/6/240.nsbtp
+a/1/0/6	241	0		a/1/0/6/241.nsbta
+a/1/0/6	242	0		a/1/0/6/242.nsbtp
+a/1/0/6	243	0		a/1/0/6/243.nsbta
+a/1/0/6	244	0		a/1/0/6/244.nsbta
+a/1/0/6	245	0		a/1/0/6/245.nsbtp
+a/1/0/6	246	0		a/1/0/6/246.nsbta
+a/1/0/6	247	0		a/1/0/6/247.nsbta
+a/1/0/6	248	0		a/1/0/6/248.nsbta
+a/1/0/6	249	0		a/1/0/6/249.nsbta
+a/1/0/6	250	0		a/1/0/6/250.nsbtp
+a/1/0/6	251	0		a/1/0/6/251.nsbtp
+a/1/0/6	252	0		a/1/0/6/252.nsbca
+a/1/0/6	253	0		a/1/0/6/253.nsbma
+a/1/0/6	254	0		a/1/0/6/254.nsbta
+a/1/0/6	255	0		a/1/0/6/255.nsbta
+a/1/0/6	256	0		a/1/0/6/256.nsbta
+a/1/0/6	257	0		a/1/0/6/257.nsbta
+a/1/0/6	258	0		a/1/0/6/258.nsbta
+a/1/0/6	259	0		a/1/0/6/259.nsbta
+a/1/0/6	260	0		a/1/0/6/260.nsbtp
+a/1/0/6	261	0		a/1/0/6/261.nsbca
+a/1/0/6	262	0		a/1/0/6/262.nsbca
+a/1/0/6	263	0		a/1/0/6/263.nsbca
+a/1/0/6	264	0		a/1/0/6/264.nsbca
+a/1/0/6	265	0		a/1/0/6/265.nsbca
+a/1/0/6	266	0		a/1/0/6/266.nsbta
+a/1/0/6	267	0		a/1/0/6/267.nsbtp
+a/1/0/6	268	0		a/1/0/6/268.nsbta
+a/1/0/6	269	0		a/1/0/6/269.nsbtp
+a/1/0/6	270	0		a/1/0/6/270.nsbta
+a/1/0/6	271	0		a/1/0/6/271.nsbma
+a/1/0/6	272	0		a/1/0/6/272.nsbca
+a/1/2/2	0	0	end_grand01	a/1/2/2/0_end_grand01.nsbmd
+a/1/2/2	1	0	end_grand02	a/1/2/2/1_end_grand02.nsbmd
+a/1/2/2	2	0	end_grand03	a/1/2/2/2_end_grand03.nsbmd
+a/1/2/2	3	0		a/1/2/2/3.nsbta
+a/1/2/3	0	0	wifi_earth	a/1/2/3/0_wifi_earth.nsbmd
+a/1/2/3	1	0	earth_mark_r	a/1/2/3/1_earth_mark_r.nsbmd
+a/1/2/3	2	0	earth_mark_g	a/1/2/3/2_earth_mark_g.nsbmd
+a/1/2/3	3	0	earth_mark_b	a/1/2/3/3_earth_mark_b.nsbmd
+a/1/2/3	4	0	earth_mark_y	a/1/2/3/4_earth_mark_y.nsbmd
+a/1/3/4	0	0		a/1/3/4/0.nsbca
+a/1/3/4	1	0		a/1/3/4/1.nsbma
+a/1/3/4	2	0		a/1/3/4/2.nsbta
+a/1/3/4	3	0	iaigiri	a/1/3/4/3_iaigiri.nsbmd
+a/1/3/4	4	0		a/1/3/4/4.nsbca
+a/1/3/4	5	0		a/1/3/4/5.nsbma
+a/1/3/4	6	0		a/1/3/4/6.nsbtp
+a/1/3/4	7	0		a/1/3/4/7.nsbta
+a/1/3/4	8	0	iwakudaki	a/1/3/4/8_iwakudaki.nsbmd
+a/1/3/4	9	0		a/1/3/4/9.nsbca
+a/1/3/4	10	0		a/1/3/4/10.nsbtp
+a/1/3/4	11	0	ride_loop	a/1/3/4/11_ride_loop.nsbmd
+a/1/3/4	12	0		a/1/3/4/12.nsbca
+a/1/3/4	13	0		a/1/3/4/13.nsbtp
+a/1/3/4	14	0	ride_start	a/1/3/4/14_ride_start.nsbmd
+a/1/3/4	15	0		a/1/3/4/15.nsbta
+a/1/3/4	16	0	uzu_ride	a/1/3/4/16_uzu_ride.nsbmd
+a/1/3/4	17	0		a/1/3/4/17.nsbca
+a/1/3/4	18	0		a/1/3/4/18.nsbma
+a/1/3/4	19	0	e_zutuki	a/1/3/4/19_e_zutuki.nsbmd
+a/1/3/4	20	0		a/1/3/4/20.nsbca
+a/1/3/4	21	0		a/1/3/4/21.nsbma
+a/1/3/4	22	0		a/1/3/4/22.nsbtp
+a/1/3/4	23	0	e_kaori	a/1/3/4/23_e_kaori.nsbmd
+a/1/3/9	1	0		a/1/3/9/1.nsbtx
+a/1/3/9	2	0		a/1/3/9/2.nsbtx
+a/1/3/9	3	0		a/1/3/9/3.nsbtx
+a/1/3/9	4	0		a/1/3/9/4.nsbtx
+a/1/3/9	5	0		a/1/3/9/5.nsbtx
+a/1/3/9	6	0		a/1/3/9/6.nsbtx
+a/1/3/9	7	0		a/1/3/9/7.nsbtx
+a/1/3/9	8	0		a/1/3/9/8.nsbtx
+a/1/3/9	9	0		a/1/3/9/9.nsbtx
+a/1/4/0	0	0		a/1/4/0/0.nsbta
+a/1/4/0	1	0		a/1/4/0/1.nsbta
+a/1/4/8	0	0	dmybox00	field/0_dmybox00.nsbmd
+a/1/4/8	1	0	d_mat01	room/1_d_mat01.nsbmd
+a/1/4/8	2	0	d_mat02	room/2_d_mat02.nsbmd
+a/1/4/8	3	0	d_mat03	room/3_d_mat03.nsbmd
+a/1/4/8	4	0	d_mat04	room/4_d_mat04.nsbmd
+a/1/4/8	5	0	window01	room/5_window01.nsbmd
+a/1/4/8	6	0	window02	room/6_window02.nsbmd
+a/1/4/8	7	0	stair_u01	room/7_stair_u01.nsbmd
+a/1/4/8	8	0	stair_u02	room/8_stair_u02.nsbmd
+a/1/4/8	9	0	stair_d01	room/9_stair_d01.nsbmd
+a/1/4/8	10	0	stair_d02	room/10_stair_d02.nsbmd
+a/1/4/8	11	0	stair_pc_u01	room/11_stair_pc_u01.nsbmd
+a/1/4/8	12	0	stair_pc_u02	room/12_stair_pc_u02.nsbmd
+a/1/4/8	13	0	stair_pc_d01	room/13_stair_pc_d01.nsbmd
+a/1/4/8	14	0	stair_pc_d02	room/14_stair_pc_d02.nsbmd
+a/1/4/8	15	0	t_map01	room/15_t_map01.nsbmd
+a/1/4/8	16	0	clock01	room/16_clock01.nsbmd
+a/1/4/8	17	0	bed_h01	room/17_bed_h01.nsbmd
+a/1/4/8	18	0	game_h01	room/18_game_h01.nsbmd
+a/1/4/8	19	0	tv01	room/19_tv01.nsbmd
+a/1/4/8	20	0	sink01	room/20_sink01.nsbmd
+a/1/4/8	21	0	ref01	room/21_ref01.nsbmd
+a/1/4/8	22	0	dustbox01	room/22_dustbox01.nsbmd
+a/1/4/8	23	0	plant01	room/23_plant01.nsbmd
+a/1/4/8	24	0	table_l01	room/24_table_l01.nsbmd
+a/1/4/8	25	0	table_l02	room/25_table_l02.nsbmd
+a/1/4/8	26	0	table_l03	room/26_table_l03.nsbmd
+a/1/4/8	27	0	machine_l01	room/27_machine_l01.nsbmd
+a/1/4/8	28	0	machine_l02	room/28_machine_l02.nsbmd
+a/1/4/8	29	0	machine_l03	room/29_machine_l03.nsbmd
+a/1/4/8	30	0	shelf09a	room/30_shelf09a.nsbmd
+a/1/4/8	31	0	shelf09b	room/31_shelf09b.nsbmd
+a/1/4/8	32	0	chair_l01	room/32_chair_l01.nsbmd
+a/1/4/8	33	0	pc01	room/33_pc01.nsbmd
+a/1/4/8	34	0	pc02	room/34_pc02.nsbmd
+a/1/4/8	35	0	machine_pc01	room/35_machine_pc01.nsbmd
+a/1/4/8	36	0	machine_pc02	room/36_machine_pc02.nsbmd
+a/1/4/8	37	0	machine_pc03	room/37_machine_pc03.nsbmd
+a/1/4/8	38	0	leage_o03	room/38_leage_o03.nsbmd
+a/1/4/8	39	0	shelf_pc01	room/39_shelf_pc01.nsbmd
+a/1/4/8	40	0	flower_pc01	room/40_flower_pc01.nsbmd
+a/1/4/8	41	0	counter_pc04	room/41_counter_pc04.nsbmd
+a/1/4/8	42	0	table_pc01	room/42_table_pc01.nsbmd
+a/1/4/8	43	0	counter_fs01	room/43_counter_fs01.nsbmd
+a/1/4/8	44	0	counter_fs04	room/44_counter_fs04.nsbmd
+a/1/4/8	45	0	shelf_fs01	room/45_shelf_fs01.nsbmd
+a/1/4/8	46	0	shelf_fs02	room/46_shelf_fs02.nsbmd
+a/1/4/8	47	0	shelf_fs03	room/47_shelf_fs03.nsbmd
+a/1/4/8	48	0	shelf_fs04	room/48_shelf_fs04.nsbmd
+a/1/4/8	49	0	shelf_fs05	room/49_shelf_fs05.nsbmd
+a/1/4/8	50	0	shelf_fs06	room/50_shelf_fs06.nsbmd
+a/1/4/8	51	0	sheet_fs01	room/51_sheet_fs01.nsbmd
+a/1/4/8	52	0	sheet_fs02	room/52_sheet_fs02.nsbmd
+a/1/4/8	53	0	chair01	room/53_chair01.nsbmd
+a/1/4/8	54	0	chair02	room/54_chair02.nsbmd
+a/1/4/8	55	0	chair03	room/55_chair03.nsbmd
+a/1/4/8	56	0	chair_jpn01	room/56_chair_jpn01.nsbmd
+a/1/4/8	57	0	chair_pc01	room/57_chair_pc01.nsbmd
+a/1/4/8	58	0	chair_pc02	room/58_chair_pc02.nsbmd
+a/1/4/8	59	0	poster_fs01	room/59_poster_fs01.nsbmd
+a/1/4/8	60	0	poster01	room/60_poster01.nsbmd
+a/1/4/8	61	0	book01	room/61_book01.nsbmd
+a/1/4/8	62	0	bboard	room/62_bboard.nsbmd
+a/1/4/8	63	0	ele_door1	room/63_ele_door1.nsbmd
+a/1/4/8	64	0	shelf01	room/64_shelf01.nsbmd
+a/1/4/8	65	0	shelf02	room/65_shelf02.nsbmd
+a/1/4/8	66	0	shelf03	room/66_shelf03.nsbmd
+a/1/4/8	67	0	shelf04	room/67_shelf04.nsbmd
+a/1/4/8	68	0	shelf05	room/68_shelf05.nsbmd
+a/1/4/8	69	0	shelf06	room/69_shelf06.nsbmd
+a/1/4/8	70	0	shelf07	room/70_shelf07.nsbmd
+a/1/4/8	71	0	shelf08	room/71_shelf08.nsbmd
+a/1/4/8	72	0	shelf10_01	room/72_shelf10_01.nsbmd
+a/1/4/8	73	0	shelf10_02	room/73_shelf10_02.nsbmd
+a/1/4/8	74	0	shelf_muse01	room/74_shelf_muse01.nsbmd
+a/1/4/8	75	0	box01	room/75_box01.nsbmd
+a/1/4/8	76	0	box02	room/76_box02.nsbmd
+a/1/4/8	77	0	box03	room/77_box03.nsbmd
+a/1/4/8	78	0	object01	room/78_object01.nsbmd
+a/1/4/8	79	0	object03	room/79_object03.nsbmd
+a/1/4/8	80	0	object04	room/80_object04.nsbmd
+a/1/4/8	81	0	can02	room/81_can02.nsbmd
+a/1/4/8	82	0	can01	room/82_can01.nsbmd
+a/1/4/8	83	0	cycle_bike01	room/83_cycle_bike01.nsbmd
+a/1/4/8	84	0	cycle_bike02	room/84_cycle_bike02.nsbmd
+a/1/4/8	85	0	cycle_shelf01	room/85_cycle_shelf01.nsbmd
+a/1/4/8	86	0	dispenser01	room/86_dispenser01.nsbmd
+a/1/4/8	87	0	globe01	room/87_globe01.nsbmd
+a/1/4/8	88	0	book02	room/88_book02.nsbmd
+a/1/4/8	89	0	table01_1	room/89_table01_1.nsbmd
+a/1/4/8	90	0	table01_2	room/90_table01_2.nsbmd
+a/1/4/8	91	0	table01_3	room/91_table01_3.nsbmd
+a/1/4/8	92	0	table01_4	room/92_table01_4.nsbmd
+a/1/4/8	93	0	table02_1	room/93_table02_1.nsbmd
+a/1/4/8	94	0	table02_2	room/94_table02_2.nsbmd
+a/1/4/8	95	0	table02_3	room/95_table02_3.nsbmd
+a/1/4/8	96	0	table02_4	room/96_table02_4.nsbmd
+a/1/4/8	97	0	table03_1	room/97_table03_1.nsbmd
+a/1/4/8	98	0	table03_2	room/98_table03_2.nsbmd
+a/1/4/8	99	0	table03_3	room/99_table03_3.nsbmd
+a/1/4/8	100	0	table03_4	room/100_table03_4.nsbmd
+a/1/4/8	101	0	sofa01_d	room/101_sofa01_d.nsbmd
+a/1/4/8	102	0	sofa01_r	room/102_sofa01_r.nsbmd
+a/1/4/8	103	0	sofa01_l	room/103_sofa01_l.nsbmd
+a/1/4/8	104	0	sofa02_d	room/104_sofa02_d.nsbmd
+a/1/4/8	105	0	sofa02_r	room/105_sofa02_r.nsbmd
+a/1/4/8	106	0	sofa02_l	room/106_sofa02_l.nsbmd
+a/1/4/8	107	0	pc_mb	room/107_pc_mb.nsbmd
+a/1/4/8	108	0	door_pc01	room/108_door_pc01.nsbmd
+a/1/4/8	109	0	door_wi01	room/109_door_wi01.nsbmd
+a/1/4/8	110	0	sheet_pc01	room/110_sheet_pc01.nsbmd
+a/1/4/8	111	0	gym01_lift	room/111_gym01_lift.nsbmd
+a/1/4/8	112	0	kaifuku_lab01	room/112_kaifuku_lab01.nsbmd
+a/1/4/8	113	0	kk_sky	room/113_kk_sky.nsbmd
+a/1/4/8	114	0	plant02_x	room/114_plant02_x.nsbmd
+a/1/4/8	115	0	gym02rope_1	room/115_gym02rope_1.nsbmd
+a/1/4/8	116	0	gym02rope_2	room/116_gym02rope_2.nsbmd
+a/1/4/8	117	0	gym02switch	room/117_gym02switch.nsbmd
+a/1/4/8	118	0	gym02lift	room/118_gym02lift.nsbmd
+a/1/4/8	119	0	labo_select	room/119_labo_select.nsbmd
+a/1/4/8	120	0	gym08lifta	room/120_gym08lifta.nsbmd
+a/1/4/8	121	0	gym08liftb	room/121_gym08liftb.nsbmd
+a/1/4/8	122	0	gym02switch_r	room/122_gym02switch_r.nsbmd
+a/1/4/8	123	0	gym03_flower	room/123_gym03_flower.nsbmd
+a/1/4/8	124	0	g04_light1	room/124_g04_light1.nsbmd
+a/1/4/8	125	0	g04_light2	room/125_g04_light2.nsbmd
+a/1/4/8	126	0	g04_light3	room/126_g04_light3.nsbmd
+a/1/4/8	127	0	g04_rou	room/127_g04_rou.nsbmd
+a/1/4/8	128	0	gym04spot	room/128_gym04spot.nsbmd
+a/1/4/8	129	0	game_machine	room/129_game_machine.nsbmd
+a/1/4/8	130	0	game_lamp	room/130_game_lamp.nsbmd
+a/1/4/8	131	0	snap_came_in	room/131_snap_came_in.nsbmd
+a/1/4/8	132	0	st_board	room/132_st_board.nsbmd
+a/1/4/8	133	0	scope01	room/133_scope01.nsbmd
+a/1/4/8	134	0	plant03	room/134_plant03.nsbmd
+a/1/4/8	135	0	card_key01	room/135_card_key01.nsbmd
+a/1/4/8	136	0	pc03	room/136_pc03.nsbmd
+a/1/4/8	137	0	pc04	room/137_pc04.nsbmd
+a/1/4/8	138	0	pc05	room/138_pc05.nsbmd
+a/1/4/8	139	0	poster02	room/139_poster02.nsbmd
+a/1/4/8	140	0	radio_sky	room/140_radio_sky.nsbmd
+a/1/4/8	141	0	labo_mb	room/141_labo_mb.nsbmd
+a/1/4/8	142	0	radio	field/338_radio.nsbmd
+a/1/4/8	143	0	kamidana	room/143_kamidana.nsbmd
+a/1/4/8	144	0	ladder_dw	room/144_ladder_dw.nsbmd
+a/1/4/8	145	0	ladder_up	room/145_ladder_up.nsbmd
+a/1/4/8	146	0	r07_00bot	room/146_r07_00bot.nsbmd
+a/1/4/8	147	0	r07_01bot	room/147_r07_01bot.nsbmd
+a/1/4/8	148	0	r07_cs01	room/148_r07_cs01.nsbmd
+a/1/4/8	149	0	aji_mech01	room/149_aji_mech01.nsbmd
+a/1/4/8	150	0	name_ani	room/150_name_ani.nsbmd
+a/1/4/8	151	0	ms01_p01	field/337_ms01_p01.nsbmd
+a/1/4/8	152	0	aji_mech02	room/152_aji_mech02.nsbmd
+a/1/4/8	153	0	aji_mech03	room/153_aji_mech03.nsbmd
+a/1/4/8	154	0	g08_00pt	room/154_g08_00pt.nsbmd
+a/1/4/8	155	0	g08_01pt	room/155_g08_01pt.nsbmd
+a/1/4/8	156	0	g08_02pt	room/156_g08_02pt.nsbmd
+a/1/4/8	157	0	warp01	room/157_warp01.nsbmd
+a/1/4/8	158	0	warp02	room/158_warp02.nsbmd
+a/1/4/8	159	0	machine_l04	room/159_machine_l04.nsbmd
+a/1/4/8	160	0	machine_l05	room/160_machine_l05.nsbmd
+a/1/4/8	161	0	machine_l06	room/161_machine_l06.nsbmd
+a/1/4/8	162	0	maq_dr01	room/162_maq_dr01.nsbmd
+a/1/4/8	163	0	warp_j01	field/177_warp_j01.nsbmd
+a/1/4/8	164	0	maq_eng	room/164_maq_eng.nsbmd
+a/1/4/8	165	0	psentry_rode	room/165_psentry_rode.nsbmd
+a/1/4/8	166	0	psentry_obj	room/166_psentry_obj.nsbmd
+a/1/4/8	167	0	mp3_sb	room/167_mp3_sb.nsbmd
+a/1/4/8	168	0	stair_gr_u02	room/168_stair_gr_u02.nsbmd
+a/1/4/8	169	0	stair_gr_u01	room/169_stair_gr_u01.nsbmd
+a/1/4/8	170	0	stair_gr_d02	room/170_stair_gr_d02.nsbmd
+a/1/4/8	171	0	stair_gr_d01	room/171_stair_gr_d01.nsbmd
+a/1/4/8	172	0	mg06_bot	room/172_mg06_bot.nsbmd
+a/1/4/8	173	0	mg06_fl1	room/173_mg06_fl1.nsbmd
+a/1/4/8	174	0	mg06_fl2	room/174_mg06_fl2.nsbmd
+a/1/4/8	175	0	mg06_swc	room/175_mg06_swc.nsbmd
+a/1/4/8	176	0	tmc_game	room/176_tmc_game.nsbmd
+a/1/4/8	177	0	obj_sylph	room/177_obj_sylph.nsbmd
+a/1/4/8	178	0	bf_pc01	room/178_bf_pc01.nsbmd
+a/1/4/8	179	0	bf_object01	room/179_bf_object01.nsbmd
+a/1/4/8	180	0	bf_mat01	room/180_bf_mat01.nsbmd
+a/1/4/8	181	0	bf_mat02_l	room/181_bf_mat02_l.nsbmd
+a/1/4/8	182	0	bf_mat02_r	room/182_bf_mat02_r.nsbmd
+a/1/4/8	183	0	bf_idoyuka	room/183_bf_idoyuka.nsbmd
+a/1/4/8	184	0	bt_ele01	room/184_bt_ele01.nsbmd
+a/1/4/8	185	0	lchair01	room/185_lchair01.nsbmd
+a/1/4/8	186	0	object_bt	room/186_object_bt.nsbmd
+a/1/4/8	187	0	bf_roulette	room/187_bf_roulette.nsbmd
+a/1/4/8	188	0	gts_machine1f	room/188_gts_machine1f.nsbmd
+a/1/4/8	189	0	gts_machine2f	room/189_gts_machine2f.nsbmd
+a/1/4/8	190	0	gts_machine3f	room/190_gts_machine3f.nsbmd
+a/1/4/8	191	0	gts_wall1f	room/191_gts_wall1f.nsbmd
+a/1/4/8	192	0	gts_wall2f	room/192_gts_wall2f.nsbmd
+a/1/4/8	193	0	gts_wall3f	room/193_gts_wall3f.nsbmd
+a/1/4/8	194	0	warp_gts01	room/194_warp_gts01.nsbmd
+a/1/4/8	195	0	warp_gts02	room/195_warp_gts02.nsbmd
+a/1/4/8	196	0	warp_gts03	room/196_warp_gts03.nsbmd
+a/1/4/8	197	0	ch_r_door	room/197_ch_r_door.nsbmd
+a/1/4/8	198	0	ch_r_cool	room/198_ch_r_cool.nsbmd
+a/1/4/8	199	0	mg09_es1	room/199_mg09_es1.nsbmd
+a/1/4/8	200	0	mg09_es2	room/200_mg09_es2.nsbmd
+a/1/4/8	201	0	soul_f	room/201_soul_f.nsbmd
+a/1/4/8	202	0	ta_j_obj1	room/202_ta_j_obj1.nsbmd
+a/1/4/8	203	0	mpwr_ge	room/203_mpwr_ge.nsbmd
+a/1/4/8	204	0	y_j_warp	room/204_y_j_warp.nsbmd
+a/1/4/8	205	0	ha_j_pool	room/205_ha_j_pool.nsbmd
+a/1/4/8	206	0	mpwr_ge_off	room/206_mpwr_ge_off.nsbmd
+a/1/4/8	207	0	psentry_d	room/207_psentry_d.nsbmd
+a/1/4/8	208	0	ev_o01	room/208_ev_o01.nsbmd
+a/1/4/8	209	0	warp_hiroba	room/209_warp_hiroba.nsbmd
+a/1/4/8	210	0	o_kido_obj	room/210_o_kido_obj.nsbmd
+a/1/4/8	211	0	mono_no	room/211_mono_no.nsbmd
+a/1/4/8	212	0	mono_che	room/212_mono_che.nsbmd
+a/1/4/8	213	0	leage_light	room/213_leage_light.nsbmd
+a/1/4/8	214	0	gof_01	room/214_gof_01.nsbmd
+a/1/4/8	215	0	gof_02	room/215_gof_02.nsbmd
+a/1/4/8	216	0	gof_03	room/216_gof_03.nsbmd
+a/1/4/8	217	0	chp_obj1	room/217_chp_obj1.nsbmd
+a/1/4/8	218	0	gof_04	room/218_gof_04.nsbmd
+a/1/4/8	219	0	gof_05	room/219_gof_05.nsbmd
+a/1/4/8	220	0	desk_cg	room/220_desk_cg.nsbmd
+a/1/4/8	221	0	msg_pc	room/221_msg_pc.nsbmd
+a/1/7/4	0	0	akari_ring	a/1/7/4/0_akari_ring.nsbmd
+a/1/7/4	1	0		a/1/7/4/1.nsbca
+a/1/7/4	2	0		a/1/7/4/2.nsbtp
+a/1/7/4	3	0	asito_poison	a/1/7/4/3_asito_poison.nsbmd
+a/1/7/4	4	0		a/1/7/4/4.nsbca
+a/1/7/4	5	0		a/1/7/4/5.nsbma
+a/1/7/4	6	0	asito_rock	a/1/7/4/6_asito_rock.nsbmd
+a/1/7/4	7	0		a/1/7/4/7.nsbca
+a/1/7/4	8	0		a/1/7/4/8.nsbma
+a/1/7/4	9	0		a/1/7/4/9.nsbta
+a/1/7/4	10	0	asito_thunder	a/1/7/4/10_asito_thunder.nsbmd
+a/1/7/4	11	0		a/1/7/4/11.nsbca
+a/1/7/4	18	0	demolight_1	a/1/7/4/18_demolight_1.nsbmd
+a/1/7/4	19	0		a/1/7/4/19.nsbca
+a/1/7/4	20	0		a/1/7/4/20.nsbtp
+a/1/7/4	21	0		a/1/7/4/21.nsbta
+a/1/7/4	22	0		a/1/7/4/22.nsbca
+a/1/7/4	23	0		a/1/7/4/23.nsbtp
+a/1/7/4	24	0		a/1/7/4/24.nsbta
+a/1/7/4	25	0	demolight_2	a/1/7/4/25_demolight_2.nsbmd
+a/1/7/4	26	0		a/1/7/4/26.nsbca
+a/1/7/4	27	0		a/1/7/4/27.nsbta
+a/1/7/4	28	0	demoeye	a/1/7/4/28_demoeye.nsbmd
+a/1/7/4	29	0		a/1/7/4/29.nsbma
+a/1/7/4	30	0		a/1/7/4/30.nsbtp
+a/1/7/4	31	0		a/1/7/4/31.nsbca
+a/1/7/4	32	0	demolight_2_2	a/1/7/4/32_demolight_2_2.nsbmd
+a/1/7/4	33	0		a/1/7/4/33.nsbta
+a/1/7/4	34	0	ef_lre1	a/1/7/4/34_ef_lre1.nsbmd
+a/1/7/4	35	0		a/1/7/4/35.nsbca
+a/1/7/4	36	0		a/1/7/4/36.nsbma
+a/1/7/4	37	0		a/1/7/4/37.nsbtp
+a/1/7/4	38	0	nami	a/1/7/4/38_nami.nsbmd
+a/1/7/4	39	0		a/1/7/4/39.nsbca
+a/1/7/4	40	0		a/1/7/4/40.nsbta
+a/1/7/4	55	0	ef_strb1	a/1/7/4/55_ef_strb1.nsbmd
+a/1/7/4	56	0		a/1/7/4/56.nsbma
+a/1/7/4	57	0		a/1/7/4/57.nsbca
+a/1/7/4	58	0		a/1/7/4/58.nsbtp
+a/1/7/4	59	0		a/1/7/4/59.nsbca
+a/1/7/4	60	0		a/1/7/4/60.nsbma
+a/1/7/4	61	0		a/1/7/4/61.nsbtp
+a/1/7/4	62	0		a/1/7/4/62.nsbca
+a/1/7/4	63	0		a/1/7/4/63.nsbma
+a/1/7/4	64	0		a/1/7/4/64.nsbtp
+a/1/7/4	65	0	ef_stsv1	a/1/7/4/65_ef_stsv1.nsbmd
+a/1/7/4	66	0		a/1/7/4/66.nsbma
+a/1/7/4	67	0		a/1/7/4/67.nsbca
+a/1/7/4	68	0		a/1/7/4/68.nsbtp
+a/1/7/4	69	0		a/1/7/4/69.nsbca
+a/1/7/4	70	0		a/1/7/4/70.nsbma
+a/1/7/4	71	0		a/1/7/4/71.nsbtp
+a/1/7/4	72	0		a/1/7/4/72.nsbca
+a/1/7/4	73	0		a/1/7/4/73.nsbma
+a/1/7/4	74	0		a/1/7/4/74.nsbtp
+a/1/7/4	75	0	sere_demo01	a/1/7/4/75_sere_demo01.nsbmd
+a/1/7/4	76	0		a/1/7/4/76.nsbca
+a/1/7/4	77	0		a/1/7/4/77.nsbta
+a/1/7/4	78	0		a/1/7/4/78.nsbtp
+a/1/7/4	79	0	sin_an1	a/1/7/4/79_sin_an1.nsbmd
+a/1/7/4	80	0		a/1/7/4/80.nsbca
+a/1/7/4	81	0		a/1/7/4/81.nsbta
+a/1/7/4	82	0	sin_an2	a/1/7/4/82_sin_an2.nsbmd
+a/1/7/4	83	0		a/1/7/4/83.nsbca
+a/1/7/4	84	0		a/1/7/4/84.nsbta
+a/1/7/4	85	0	sin_hikari	a/1/7/4/85_sin_hikari.nsbmd
+a/1/7/4	86	0		a/1/7/4/86.nsbca
+a/1/7/4	87	0		a/1/7/4/87.nsbma
+a/1/7/4	88	0	sin_tama_dl	a/1/7/4/88_sin_tama_dl.nsbmd
+a/1/7/4	89	0		a/1/7/4/89.nsbtp
+a/1/7/4	90	0		a/1/7/4/90.nsbta
+a/1/7/4	91	0		a/1/7/4/91.nsbma
+a/1/7/4	92	0	sin_tama_pl	a/1/7/4/92_sin_tama_pl.nsbmd
+a/1/7/4	93	0		a/1/7/4/93.nsbtp
+a/1/7/4	94	0		a/1/7/4/94.nsbta
+a/1/7/4	95	0		a/1/7/4/95.nsbma
+a/1/7/4	96	0	sin_tama_gr	a/1/7/4/96_sin_tama_gr.nsbmd
+a/1/7/4	97	0		a/1/7/4/97.nsbtp
+a/1/7/4	98	0		a/1/7/4/98.nsbta
+a/1/7/4	99	0		a/1/7/4/99.nsbma
+a/1/7/4	100	0		a/1/7/4/100.nsbca
+a/1/7/4	101	0	sin_en_dl	a/1/7/4/101_sin_en_dl.nsbmd
+a/1/7/4	102	0		a/1/7/4/102.nsbca
+a/1/7/4	103	0		a/1/7/4/103.nsbta
+a/1/7/4	104	0	sin_en_pl	a/1/7/4/104_sin_en_pl.nsbmd
+a/1/7/4	105	0		a/1/7/4/105.nsbca
+a/1/7/4	106	0		a/1/7/4/106.nsbta
+a/1/7/4	107	0	sin_en_gr	a/1/7/4/107_sin_en_gr.nsbmd
+a/1/7/4	108	0		a/1/7/4/108.nsbca
+a/1/7/4	109	0		a/1/7/4/109.nsbta
+a/1/8/7	0	0	g_egg	a/1/8/7/0_g_egg.nsbmd
+a/1/8/7	1	0	g_panel02_c	a/1/8/7/1_g_panel02_c.nsbmd
+a/1/8/7	2	0	g_panel03_c	a/1/8/7/2_g_panel03_c.nsbmd
+a/1/8/7	3	0	g_panel04_c	a/1/8/7/3_g_panel04_c.nsbmd
+a/1/8/7	4	0	g_panel05_c	a/1/8/7/4_g_panel05_c.nsbmd
+a/1/8/7	5	0	g_egg_kage	a/1/8/7/5_g_egg_kage.nsbmd
+a/1/8/7	6	0	g_egg_cursor1	a/1/8/7/6_g_egg_cursor1.nsbmd
+a/1/8/7	7	0	g_egg_cursor2	a/1/8/7/7_g_egg_cursor2.nsbmd
+a/1/8/7	8	0	g_egg_cursor3	a/1/8/7/8_g_egg_cursor3.nsbmd
+a/1/8/7	9	0	g_egg_cursor4	a/1/8/7/9_g_egg_cursor4.nsbmd
+a/1/8/7	10	0	g_egg_cursor5	a/1/8/7/10_g_egg_cursor5.nsbmd
+a/1/8/7	11	0		a/1/8/7/11.nsbca
+a/1/8/7	12	0		a/1/8/7/12.nsbca
+a/1/8/7	13	0		a/1/8/7/13.nsbca
+a/1/8/7	14	0		a/1/8/7/14.nsbca
+a/1/8/7	15	0		a/1/8/7/15.nsbca
+a/1/8/9	23	0	maru_robo_col	a/1/8/9/23_maru_robo_col.nsbmd
+a/1/8/9	24	0	maru_robo_ani05	a/1/8/9/24_maru_robo_ani05.nsbmd
+a/1/8/9	25	0	maru_robo_ani04	a/1/8/9/25_maru_robo_ani04.nsbmd
+a/1/8/9	26	0		a/1/8/9/26.nsbca
+a/1/8/9	27	0		a/1/8/9/27.nsbca
+a/1/8/9	28	0		a/1/8/9/28.nsbca
+a/1/8/9	29	0		a/1/8/9/29.nsbca
+a/1/8/9	30	0		a/1/8/9/30.nsbca
+a/1/8/9	31	0		a/1/8/9/31.nsbca
+a/1/8/9	32	0		a/1/8/9/32.nsbtp
+a/1/8/9	33	0	maru_stage_4p	a/1/8/9/33_maru_stage_4p.nsbmd
+a/1/8/9	34	0	maru_stage_3p	a/1/8/9/34_maru_stage_3p.nsbmd
+a/1/8/9	35	0	maru_stage_2p	a/1/8/9/35_maru_stage_2p.nsbmd
+a/1/8/9	36	0	maru_wall_n	a/1/8/9/36_maru_wall_n.nsbmd
+a/1/8/9	37	0	maru_wall_f	a/1/8/9/37_maru_wall_f.nsbmd
+a/1/8/9	38	0		a/1/8/9/38.nsbta
+a/1/8/9	39	0		a/1/8/9/39.nsbta
+a/1/8/9	40	0		a/1/8/9/40.nsbtp
+a/1/8/9	41	0	kinomi_1p	a/1/8/9/41_kinomi_1p.nsbmd
+a/1/8/9	42	0	kinomi_2p	a/1/8/9/42_kinomi_2p.nsbmd
+a/1/8/9	43	0	kinomi_3p	a/1/8/9/43_kinomi_3p.nsbmd
+a/1/8/9	44	0	kinomi_4p	a/1/8/9/44_kinomi_4p.nsbmd
+a/1/8/9	45	0	kinomi_ex	a/1/8/9/45_kinomi_ex.nsbmd
+a/1/8/9	46	0	maru_kage	a/1/8/9/46_maru_kage.nsbmd
+a/1/9/2	0	0	earth_mark_1	a/1/9/2/0_earth_mark_1.nsbmd
+a/1/9/2	1	0	earth_mark_2	a/1/9/2/1_earth_mark_2.nsbmd
+a/1/9/2	2	0	earth_mark_3	a/1/9/2/2_earth_mark_3.nsbmd
+a/1/9/2	3	0	wifi_earth	a/1/9/2/3_wifi_earth.nsbmd
+a/1/9/3	0	0	ball	a/1/9/3/0_ball.nsbmd
+a/1/9/3	1	0	ball_blue	a/1/9/3/1_ball_blue.nsbmd
+a/1/9/3	2	0	ball_green	a/1/9/3/2_ball_green.nsbmd
+a/1/9/3	3	0	ball_red	a/1/9/3/3_ball_red.nsbmd
+a/1/9/3	4	0	ball_yellow	a/1/9/3/4_ball_yellow.nsbmd
+a/1/9/3	31	0	hikari1_base	a/1/9/3/31_hikari1_base.nsbmd
+a/1/9/3	32	0	hikari1_josho	a/1/9/3/32_hikari1_josho.nsbmd
+a/1/9/3	33	0	hikari2_base	a/1/9/3/33_hikari2_base.nsbmd
+a/1/9/3	34	0	hikari2_josho	a/1/9/3/34_hikari2_josho.nsbmd
+a/1/9/3	35	0	hikari3_base	a/1/9/3/35_hikari3_base.nsbmd
+a/1/9/3	36	0	hikari3_josho	a/1/9/3/36_hikari3_josho.nsbmd
+a/1/9/3	37	0	hikari4_base	a/1/9/3/37_hikari4_base.nsbmd
+a/1/9/3	38	0	hikari4_josho	a/1/9/3/38_hikari4_josho.nsbmd
+a/1/9/3	39	0		a/1/9/3/39.nsbca
+a/1/9/3	40	0		a/1/9/3/40.nsbta
+a/1/9/3	41	0		a/1/9/3/41.nsbca
+a/1/9/3	42	0		a/1/9/3/42.nsbta
+a/1/9/3	43	0		a/1/9/3/43.nsbca
+a/1/9/3	44	0	kami_blue	a/1/9/3/44_kami_blue.nsbmd
+a/1/9/3	45	0		a/1/9/3/45.nsbca
+a/1/9/3	46	0	kami_eme	a/1/9/3/46_kami_eme.nsbmd
+a/1/9/3	47	0		a/1/9/3/47.nsbca
+a/1/9/3	48	0	kami_mizu	a/1/9/3/48_kami_mizu.nsbmd
+a/1/9/3	49	0		a/1/9/3/49.nsbca
+a/1/9/3	50	0	kami_pur	a/1/9/3/50_kami_pur.nsbmd
+a/1/9/3	51	0	manene	a/1/9/3/51_manene.nsbmd
+a/1/9/3	52	0		a/1/9/3/52.nsbca
+a/1/9/3	53	0		a/1/9/3/53.nsbca
+a/1/9/3	54	0		a/1/9/3/54.nsbca
+a/1/9/3	55	0	manene_fukki	a/1/9/3/55_manene_fukki.nsbmd
+a/1/9/3	56	0		a/1/9/3/56.nsbca
+a/1/9/3	57	0	manene_ochita	a/1/9/3/57_manene_ochita.nsbmd
+a/1/9/3	58	0		a/1/9/3/58.nsbca
+a/1/9/3	59	0	r_ball_blue	a/1/9/3/59_r_ball_blue.nsbmd
+a/1/9/3	60	0	r_ball_green	a/1/9/3/60_r_ball_green.nsbmd
+a/1/9/3	61	0	r_ball_red	a/1/9/3/61_r_ball_red.nsbmd
+a/1/9/3	62	0	r_ball_yellow	a/1/9/3/62_r_ball_yellow.nsbmd
+a/1/9/3	63	0	r_manene	a/1/9/3/63_r_manene.nsbmd
+a/1/9/3	64	0		a/1/9/3/64.nsbca
+a/1/9/3	65	0		a/1/9/3/65.nsbca
+a/1/9/3	66	0		a/1/9/3/66.nsbca
+a/1/9/3	67	0	r_manene_fukki	a/1/9/3/67_r_manene_fukki.nsbmd
+a/1/9/3	68	0		a/1/9/3/68.nsbca
+a/1/9/3	69	0	r_manene_ochita	a/1/9/3/69_r_manene_ochita.nsbmd
+a/1/9/3	70	0		a/1/9/3/70.nsbca
+a/1/9/3	71	0	spotlight	a/1/9/3/71_spotlight.nsbmd
+a/1/9/9	28	0	sonans-polygon	a/1/9/9/28_sonans-polygon.nsbmd
+a/1/9/9	29	0		a/1/9/9/29.nsbtx
+a/1/9/9	30	0	sonans_daiza	a/1/9/9/30_sonans_daiza.nsbmd
+a/1/9/9	31	0	sonans_pipe_g	a/1/9/9/31_sonans_pipe_g.nsbmd
+a/1/9/9	32	0	sonans_pipe_r	a/1/9/9/32_sonans_pipe_r.nsbmd
+a/1/9/9	33	0	sonans_pipe_b	a/1/9/9/33_sonans_pipe_b.nsbmd
+a/1/9/9	34	0	sonans_pipe_y	a/1/9/9/34_sonans_pipe_y.nsbmd
+a/1/9/9	35	0		a/1/9/9/35.nsbca
+a/1/9/9	36	0		a/1/9/9/36.nsbca
+a/1/9/9	37	0		a/1/9/9/37.nsbca
+a/1/9/9	38	0		a/1/9/9/38.nsbca
+a/1/9/9	39	0	sonans-ball1r	a/1/9/9/39_sonans-ball1r.nsbmd
+a/1/9/9	40	0	sonans-ball2r	a/1/9/9/40_sonans-ball2r.nsbmd
+a/1/9/9	41	0	sonans-ball3r	a/1/9/9/41_sonans-ball3r.nsbmd
+a/1/9/9	42	0	sonans-ball4r	a/1/9/9/42_sonans-ball4r.nsbmd
+a/1/9/9	43	0	sonans-ball1g	a/1/9/9/43_sonans-ball1g.nsbmd
+a/1/9/9	44	0	sonans-ball2g	a/1/9/9/44_sonans-ball2g.nsbmd
+a/1/9/9	45	0	sonans-ball3g	a/1/9/9/45_sonans-ball3g.nsbmd
+a/1/9/9	46	0	sonans-ball4g	a/1/9/9/46_sonans-ball4g.nsbmd
+a/1/9/9	47	0	sonans-ball1b	a/1/9/9/47_sonans-ball1b.nsbmd
+a/1/9/9	48	0	sonans-ball2b	a/1/9/9/48_sonans-ball2b.nsbmd
+a/1/9/9	49	0	sonans-ball3b	a/1/9/9/49_sonans-ball3b.nsbmd
+a/1/9/9	50	0	sonans-ball4b	a/1/9/9/50_sonans-ball4b.nsbmd
+a/1/9/9	51	0	sonans-ball1y	a/1/9/9/51_sonans-ball1y.nsbmd
+a/1/9/9	52	0	sonans-ball2y	a/1/9/9/52_sonans-ball2y.nsbmd
+a/1/9/9	53	0	sonans-ball3y	a/1/9/9/53_sonans-ball3y.nsbmd
+a/1/9/9	54	0	sonans-ball4y	a/1/9/9/54_sonans-ball4y.nsbmd
+a/2/0/1	0	0	wifi_object_l1	a/2/0/1/0_wifi_object_l1.nsbmd
+a/2/0/1	1	0		a/2/0/1/1.nsbta
+a/2/0/1	2	0		a/2/0/1/2.nsbca
+a/2/0/1	3	0	wifi_object_s1a	a/2/0/1/3_wifi_object_s1a.nsbmd
+a/2/0/1	4	0		a/2/0/1/4.nsbca
+a/2/0/1	5	0	wifi_object_s1b	a/2/0/1/5_wifi_object_s1b.nsbmd
+a/2/0/1	6	0		a/2/0/1/6.nsbca
+a/2/0/1	7	0	wifi_object_s1c	a/2/0/1/7_wifi_object_s1c.nsbmd
+a/2/0/1	8	0		a/2/0/1/8.nsbca
+a/2/0/1	9	0	wifi_object_s1d	a/2/0/1/9_wifi_object_s1d.nsbmd
+a/2/0/1	10	0		a/2/0/1/10.nsbca
+a/2/0/1	11	0	wifi_plant	a/2/0/1/11_wifi_plant.nsbmd
+a/2/0/1	12	0	wifi_table	a/2/0/1/12_wifi_table.nsbmd
+a/2/0/1	13	0	wifi_post	a/2/0/1/13_wifi_post.nsbmd
+a/2/0/1	14	0		a/2/0/1/14.nsbtp
+a/2/0/1	15	0	wifi_ramp1_a	a/2/0/1/15_wifi_ramp1_a.nsbmd
+a/2/0/1	16	0		a/2/0/1/16.nsbca
+a/2/0/1	17	0		a/2/0/1/17.nsbca
+a/2/0/1	18	0	wifi_ramp1_b	a/2/0/1/18_wifi_ramp1_b.nsbmd
+a/2/0/1	19	0		a/2/0/1/19.nsbca
+a/2/0/1	20	0	wifi_hanabi1	a/2/0/1/20_wifi_hanabi1.nsbmd
+a/2/0/1	21	0		a/2/0/1/21.nsbca
+a/2/0/1	22	0		a/2/0/1/22.nsbta
+a/2/0/1	23	0	wifi_hanabi_a	a/2/0/1/23_wifi_hanabi_a.nsbmd
+a/2/0/1	24	0		a/2/0/1/24.nsbca
+a/2/0/1	25	0		a/2/0/1/25.nsbta
+a/2/0/1	26	0	wifi_ohanabi1	a/2/0/1/26_wifi_ohanabi1.nsbmd
+a/2/0/1	27	0		a/2/0/1/27.nsbtp
+a/2/0/1	28	0	wifi_hanabi	a/2/0/1/28_wifi_hanabi.nsbmd
+a/2/0/1	29	0		a/2/0/1/29.nsbca
+a/2/0/1	30	0		a/2/0/1/30.nsbta
+a/2/0/1	31	0		a/2/0/1/31.nsbtp
+a/2/0/1	32	0	wifi_enquete	a/2/0/1/32_wifi_enquete.nsbmd
+a/2/0/1	33	0	wifi_game1	a/2/0/1/33_wifi_game1.nsbmd
+a/2/0/1	34	0		a/2/0/1/34.nsbtp
+a/2/0/1	35	0		a/2/0/1/35.nsbca
+a/2/0/1	36	0	wifi_game2	a/2/0/1/36_wifi_game2.nsbmd
+a/2/0/1	37	0		a/2/0/1/37.nsbtp
+a/2/0/1	38	0		a/2/0/1/38.nsbca
+a/2/0/1	39	0	wifi_game3	a/2/0/1/39_wifi_game3.nsbmd
+a/2/0/1	40	0		a/2/0/1/40.nsbtp
+a/2/0/1	41	0		a/2/0/1/41.nsbca
+a/2/0/1	42	0	kart_chamo_1	a/2/0/1/42_kart_chamo_1.nsbmd
+a/2/0/1	43	0	kart_riza_1	a/2/0/1/43_kart_riza_1.nsbmd
+a/2/0/1	44	0		a/2/0/1/44.nsbtx
+a/2/0/1	45	0		a/2/0/1/45.nsbtx
+a/2/0/1	46	0		a/2/0/1/46.nsbtx
+a/2/0/1	47	0		a/2/0/1/47.nsbtx
+a/2/0/1	48	0		a/2/0/1/48.nsbtx
+a/2/0/1	49	0		a/2/0/1/49.nsbtx
+a/2/0/1	50	0		a/2/0/1/50.nsbta
+a/2/0/1	51	0		a/2/0/1/51.nsbta
+a/2/0/1	52	0		a/2/0/1/52.nsbca
+a/2/0/1	53	0		a/2/0/1/53.nsbca
+a/2/0/1	54	0		a/2/0/1/54.nsbta
+a/2/0/1	55	0		a/2/0/1/55.nsbta
+a/2/0/1	56	0		a/2/0/1/56.nsbca
+a/2/0/1	57	0		a/2/0/1/57.nsbca
+a/2/0/1	58	0	wifi_hiroba1	a/2/0/1/58_wifi_hiroba1.nsbmd
+a/2/0/1	59	0	wifi_season_1	a/2/0/1/59_wifi_season_1.nsbmd
+a/2/0/1	60	0		a/2/0/1/60.nsbta
+a/2/0/1	61	0		a/2/0/1/61.nsbca
+a/2/0/1	62	0		a/2/0/1/62.nsbtp
+a/2/0/1	63	0		a/2/0/1/63.nsbtp
+a/2/0/1	64	0	wifi_object_l3	a/2/0/1/64_wifi_object_l3.nsbmd
+a/2/0/1	65	0	wifi_object_s3a	a/2/0/1/65_wifi_object_s3a.nsbmd
+a/2/0/1	66	0		a/2/0/1/66.nsbca
+a/2/0/1	67	0	wifi_object_s3b	a/2/0/1/67_wifi_object_s3b.nsbmd
+a/2/0/1	68	0		a/2/0/1/68.nsbca
+a/2/0/1	69	0	wifi_object_s3c	a/2/0/1/69_wifi_object_s3c.nsbmd
+a/2/0/1	70	0		a/2/0/1/70.nsbca
+a/2/0/1	71	0	wifi_object_s3d	a/2/0/1/71_wifi_object_s3d.nsbmd
+a/2/0/1	72	0		a/2/0/1/72.nsbca
+a/2/0/1	73	0	wifi_ramp3_a	a/2/0/1/73_wifi_ramp3_a.nsbmd
+a/2/0/1	74	0	wifi_ramp3_b	a/2/0/1/74_wifi_ramp3_b.nsbmd
+a/2/0/1	75	0	wifi_hanabi3	a/2/0/1/75_wifi_hanabi3.nsbmd
+a/2/0/1	76	0		a/2/0/1/76.nsbca
+a/2/0/1	77	0		a/2/0/1/77.nsbta
+a/2/0/1	78	0	wifi_ohanabi3	a/2/0/1/78_wifi_ohanabi3.nsbmd
+a/2/0/1	79	0		a/2/0/1/79.nsbtp
+a/2/0/1	80	0	kart_pocha_1	a/2/0/1/80_kart_pocha_1.nsbmd
+a/2/0/1	81	0	kart_gyara_1	a/2/0/1/81_kart_gyara_1.nsbmd
+a/2/0/1	82	0		a/2/0/1/82.nsbtx
+a/2/0/1	83	0		a/2/0/1/83.nsbtx
+a/2/0/1	84	0		a/2/0/1/84.nsbtx
+a/2/0/1	85	0		a/2/0/1/85.nsbtx
+a/2/0/1	86	0		a/2/0/1/86.nsbtx
+a/2/0/1	87	0		a/2/0/1/87.nsbtx
+a/2/0/1	88	0		a/2/0/1/88.nsbta
+a/2/0/1	89	0		a/2/0/1/89.nsbca
+a/2/0/1	90	0		a/2/0/1/90.nsbca
+a/2/0/1	91	0		a/2/0/1/91.nsbca
+a/2/0/1	92	0		a/2/0/1/92.nsbta
+a/2/0/1	93	0		a/2/0/1/93.nsbta
+a/2/0/1	94	0		a/2/0/1/94.nsbca
+a/2/0/1	95	0		a/2/0/1/95.nsbca
+a/2/0/1	96	0	wifi_hiroba3	a/2/0/1/96_wifi_hiroba3.nsbmd
+a/2/0/1	97	0	wifi_season_3	a/2/0/1/97_wifi_season_3.nsbmd
+a/2/0/1	98	0		a/2/0/1/98.nsbca
+a/2/0/1	99	0	wifi_object_l4	a/2/0/1/99_wifi_object_l4.nsbmd
+a/2/0/1	100	0	wifi_object_s4a	a/2/0/1/100_wifi_object_s4a.nsbmd
+a/2/0/1	101	0		a/2/0/1/101.nsbca
+a/2/0/1	102	0	wifi_object_s4b	a/2/0/1/102_wifi_object_s4b.nsbmd
+a/2/0/1	103	0		a/2/0/1/103.nsbca
+a/2/0/1	104	0	wifi_object_s4c	a/2/0/1/104_wifi_object_s4c.nsbmd
+a/2/0/1	105	0		a/2/0/1/105.nsbca
+a/2/0/1	106	0	wifi_object_s4d	a/2/0/1/106_wifi_object_s4d.nsbmd
+a/2/0/1	107	0		a/2/0/1/107.nsbca
+a/2/0/1	108	0	wifi_ramp4_a	a/2/0/1/108_wifi_ramp4_a.nsbmd
+a/2/0/1	109	0	wifi_ramp4_b	a/2/0/1/109_wifi_ramp4_b.nsbmd
+a/2/0/1	110	0	wifi_hanabi4	a/2/0/1/110_wifi_hanabi4.nsbmd
+a/2/0/1	111	0		a/2/0/1/111.nsbca
+a/2/0/1	112	0		a/2/0/1/112.nsbta
+a/2/0/1	113	0	wifi_ohanabi4	a/2/0/1/113_wifi_ohanabi4.nsbmd
+a/2/0/1	114	0		a/2/0/1/114.nsbtp
+a/2/0/1	115	0	kart_pika_1	a/2/0/1/115_kart_pika_1.nsbmd
+a/2/0/1	116	0	kart_jiba_1	a/2/0/1/116_kart_jiba_1.nsbmd
+a/2/0/1	117	0		a/2/0/1/117.nsbtx
+a/2/0/1	118	0		a/2/0/1/118.nsbtx
+a/2/0/1	119	0		a/2/0/1/119.nsbtx
+a/2/0/1	120	0		a/2/0/1/120.nsbtx
+a/2/0/1	121	0		a/2/0/1/121.nsbtx
+a/2/0/1	122	0		a/2/0/1/122.nsbtx
+a/2/0/1	123	0		a/2/0/1/123.nsbta
+a/2/0/1	124	0		a/2/0/1/124.nsbta
+a/2/0/1	125	0		a/2/0/1/125.nsbca
+a/2/0/1	126	0		a/2/0/1/126.nsbca
+a/2/0/1	127	0		a/2/0/1/127.nsbta
+a/2/0/1	128	0		a/2/0/1/128.nsbca
+a/2/0/1	129	0		a/2/0/1/129.nsbca
+a/2/0/1	130	0		a/2/0/1/130.nsbta
+a/2/0/1	131	0	wifi_hiroba4	a/2/0/1/131_wifi_hiroba4.nsbmd
+a/2/0/1	132	0	wifi_season_4	a/2/0/1/132_wifi_season_4.nsbmd
+a/2/0/1	133	0		a/2/0/1/133.nsbca
+a/2/0/1	134	0	wifi_object_l2	a/2/0/1/134_wifi_object_l2.nsbmd
+a/2/0/1	135	0	wifi_object_s2a	a/2/0/1/135_wifi_object_s2a.nsbmd
+a/2/0/1	136	0		a/2/0/1/136.nsbca
+a/2/0/1	137	0	wifi_object_s2b	a/2/0/1/137_wifi_object_s2b.nsbmd
+a/2/0/1	138	0		a/2/0/1/138.nsbca
+a/2/0/1	139	0	wifi_object_s2c	a/2/0/1/139_wifi_object_s2c.nsbmd
+a/2/0/1	140	0		a/2/0/1/140.nsbca
+a/2/0/1	141	0	wifi_object_s2d	a/2/0/1/141_wifi_object_s2d.nsbmd
+a/2/0/1	142	0		a/2/0/1/142.nsbca
+a/2/0/1	143	0	wifi_ramp2_a	a/2/0/1/143_wifi_ramp2_a.nsbmd
+a/2/0/1	144	0	wifi_ramp2_b	a/2/0/1/144_wifi_ramp2_b.nsbmd
+a/2/0/1	145	0	wifi_hanabi2	a/2/0/1/145_wifi_hanabi2.nsbmd
+a/2/0/1	146	0		a/2/0/1/146.nsbca
+a/2/0/1	147	0		a/2/0/1/147.nsbta
+a/2/0/1	148	0	wifi_ohanabi2	a/2/0/1/148_wifi_ohanabi2.nsbmd
+a/2/0/1	149	0		a/2/0/1/149.nsbtp
+a/2/0/1	150	0	kart_fushigi_1	a/2/0/1/150_kart_fushigi_1.nsbmd
+a/2/0/1	151	0	kart_masuki_1	a/2/0/1/151_kart_masuki_1.nsbmd
+a/2/0/1	152	0		a/2/0/1/152.nsbtx
+a/2/0/1	153	0		a/2/0/1/153.nsbtx
+a/2/0/1	154	0		a/2/0/1/154.nsbtx
+a/2/0/1	155	0		a/2/0/1/155.nsbtx
+a/2/0/1	156	0		a/2/0/1/156.nsbtx
+a/2/0/1	157	0		a/2/0/1/157.nsbtx
+a/2/0/1	158	0		a/2/0/1/158.nsbta
+a/2/0/1	159	0		a/2/0/1/159.nsbca
+a/2/0/1	160	0		a/2/0/1/160.nsbca
+a/2/0/1	161	0		a/2/0/1/161.nsbca
+a/2/0/1	162	0		a/2/0/1/162.nsbta
+a/2/0/1	163	0		a/2/0/1/163.nsbca
+a/2/0/1	164	0		a/2/0/1/164.nsbca
+a/2/0/1	165	0		a/2/0/1/165.nsbca
+a/2/0/1	166	0	wifi_hiroba2	a/2/0/1/166_wifi_hiroba2.nsbmd
+a/2/0/1	167	0	wifi_season_2	a/2/0/1/167_wifi_season_2.nsbmd
+a/2/0/1	168	0		a/2/0/1/168.nsbca
+a/2/0/1	169	0	wifi_object_l5	a/2/0/1/169_wifi_object_l5.nsbmd
+a/2/0/1	170	0		a/2/0/1/170.nsbca
+a/2/0/1	171	0	wifi_object_s5c	a/2/0/1/171_wifi_object_s5c.nsbmd
+a/2/0/1	172	0		a/2/0/1/172.nsbca
+a/2/0/1	173	0	wifi_plant5	a/2/0/1/173_wifi_plant5.nsbmd
+a/2/0/1	174	0	wifi_table5	a/2/0/1/174_wifi_table5.nsbmd
+a/2/0/1	175	0	wifi_ramp5_a	a/2/0/1/175_wifi_ramp5_a.nsbmd
+a/2/0/1	176	0	wifi_ramp5_b	a/2/0/1/176_wifi_ramp5_b.nsbmd
+a/2/0/1	177	0	wifi_hanabi5	a/2/0/1/177_wifi_hanabi5.nsbmd
+a/2/0/1	178	0		a/2/0/1/178.nsbca
+a/2/0/1	179	0		a/2/0/1/179.nsbta
+a/2/0/1	180	0	wifi_ohanabi5	a/2/0/1/180_wifi_ohanabi5.nsbmd
+a/2/0/1	181	0		a/2/0/1/181.nsbtp
+a/2/0/1	182	0	kart_myu_1	a/2/0/1/182_kart_myu_1.nsbmd
+a/2/0/1	183	0		a/2/0/1/183.nsbtx
+a/2/0/1	184	0		a/2/0/1/184.nsbtx
+a/2/0/1	185	0		a/2/0/1/185.nsbtx
+a/2/0/1	186	0		a/2/0/1/186.nsbta
+a/2/0/1	187	0		a/2/0/1/187.nsbca
+a/2/0/1	188	0		a/2/0/1/188.nsbca
+a/2/0/1	189	0		a/2/0/1/189.nsbca
+a/2/0/1	190	0		a/2/0/1/190.nsbta
+a/2/0/1	191	0	wifi_hiroba5	a/2/0/1/191_wifi_hiroba5.nsbmd
+a/2/0/1	192	0	wifi_season_5	a/2/0/1/192_wifi_season_5.nsbmd
+a/2/0/1	193	0		a/2/0/1/193.nsbca
+a/2/0/1	194	0		a/2/0/1/194.nsbtp
+a/2/0/1	195	0		a/2/0/1/195.nsbma
+a/2/0/1	196	0	wifi_plant_spr	a/2/0/1/196_wifi_plant_spr.nsbmd
+a/2/0/1	197	0	wifi_season_spr	a/2/0/1/197_wifi_season_spr.nsbmd
+a/2/0/1	198	0	wifi_plant_sum	a/2/0/1/198_wifi_plant_sum.nsbmd
+a/2/0/1	199	0	wifi_season_sum	a/2/0/1/199_wifi_season_sum.nsbmd
+a/2/0/1	200	0	wifi_plant_aut	a/2/0/1/200_wifi_plant_aut.nsbmd
+a/2/0/1	201	0	wifi_season_aut	a/2/0/1/201_wifi_season_aut.nsbmd
+a/2/0/1	202	0	wifi_plant_win	a/2/0/1/202_wifi_plant_win.nsbmd
+a/2/0/1	203	0	wifi_season_win	a/2/0/1/203_wifi_season_win.nsbmd
+a/2/0/7	127	0	wifi_hero	a/2/0/7/127_wifi_hero.nsbmd
+a/2/0/7	128	0	kage	a/2/0/7/128_kage.nsbmd
+a/2/0/7	129	0	ripple_r	a/2/0/7/129_ripple_r.nsbmd
+a/2/0/7	130	0	swing	a/2/0/7/130_swing.nsbmd
+a/2/0/7	131	0	onpu_a_r	a/2/0/7/131_onpu_a_r.nsbmd
+a/2/0/7	132	0	craclcer_x	a/2/0/7/132_craclcer_x.nsbmd
+a/2/0/7	133	0	craclcer_b	a/2/0/7/133_craclcer_b.nsbmd
+a/2/0/7	134	0	craclcer_r	a/2/0/7/134_craclcer_r.nsbmd
+a/2/0/7	135	0	flash	a/2/0/7/135_flash.nsbmd
+a/2/0/7	136	0	sparkle_r	a/2/0/7/136_sparkle_r.nsbmd
+a/2/0/7	137	0	sparkle_y	a/2/0/7/137_sparkle_y.nsbmd
+a/2/0/7	138	0	sparkle_b	a/2/0/7/138_sparkle_b.nsbmd
+a/2/0/7	139	0	balloon_r	a/2/0/7/139_balloon_r.nsbmd
+a/2/0/7	140	0	balloon_y	a/2/0/7/140_balloon_y.nsbmd
+a/2/0/7	141	0	balloon_b	a/2/0/7/141_balloon_b.nsbmd
+a/2/0/7	142	0	spark_a	a/2/0/7/142_spark_a.nsbmd
+a/2/0/7	143	0	spark_b	a/2/0/7/143_spark_b.nsbmd
+a/2/0/7	144	0		a/2/0/7/144.nsbtx
+a/2/0/7	145	0		a/2/0/7/145.nsbtx
+a/2/0/7	146	0		a/2/0/7/146.nsbtx
+a/2/0/7	147	0		a/2/0/7/147.nsbtx
+a/2/0/7	148	0		a/2/0/7/148.nsbtx
+a/2/0/7	149	0		a/2/0/7/149.nsbtx
+a/2/0/7	150	0		a/2/0/7/147.nsbtx
+a/2/0/7	151	0		a/2/0/7/148.nsbtx
+a/2/0/7	152	0		a/2/0/7/149.nsbtx
+a/2/0/7	153	0		a/2/0/7/153.nsbtx
+a/2/0/7	154	0		a/2/0/7/154.nsbtx
+a/2/0/7	155	0		a/2/0/7/155.nsbtx
+a/2/0/7	156	0		a/2/0/7/156.nsbtx
+a/2/0/7	157	0		a/2/0/7/157.nsbtx
+a/2/0/7	158	0		a/2/0/7/158.nsbtx
+a/2/0/7	159	0		a/2/0/7/159.nsbtx
+a/2/0/7	160	0		a/2/0/7/160.nsbtx
+a/2/0/7	161	0		a/2/0/7/161.nsbtx
+a/2/0/7	162	0		a/2/0/7/162.nsbtx
+a/2/0/7	163	0		a/2/0/7/163.nsbtx
+a/2/0/7	164	0		a/2/0/7/164.nsbtx
+a/2/0/7	165	0		a/2/0/7/165.nsbtx
+a/2/0/7	166	0		a/2/0/7/166.nsbtx
+a/2/0/7	167	0		a/2/0/7/167.nsbtx
+a/2/0/7	168	0		a/2/0/7/168.nsbtx
+a/2/0/7	169	0		a/2/0/7/169.nsbtx
+a/2/0/7	170	0		a/2/0/7/170.nsbtx
+a/2/0/7	171	0		a/2/0/7/171.nsbtx
+a/2/0/7	172	0		a/2/0/7/172.nsbtx
+a/2/0/7	173	0		a/2/0/7/173.nsbtx
+a/2/0/7	174	0		a/2/0/7/174.nsbtx
+a/2/0/7	175	0		a/2/0/7/175.nsbtx
+a/2/0/7	176	0		a/2/0/7/176.nsbtx
+a/2/0/7	177	0		a/2/0/7/177.nsbtx
+a/2/0/7	178	0		a/2/0/7/178.nsbtx
+a/2/0/7	179	0		a/2/0/7/179.nsbtx
+a/2/0/7	180	0		a/2/0/7/180.nsbtx
+a/2/0/7	181	0		a/2/0/7/181.nsbtx
+a/2/0/7	182	0		a/2/0/7/181.nsbtx
+a/2/0/7	183	0		a/2/0/7/183.nsbca
+a/2/0/7	184	0		a/2/0/7/184.nsbca
+a/2/0/7	185	0		a/2/0/7/185.nsbma
+a/2/0/7	186	0		a/2/0/7/186.nsbca
+a/2/0/7	187	0		a/2/0/7/187.nsbtp
+a/2/0/7	188	0		a/2/0/7/188.nsbtp
+a/2/0/7	189	0		a/2/0/7/189.nsbtp
+a/2/0/7	190	0		a/2/0/7/190.nsbtp
+a/2/0/7	191	0		a/2/0/7/191.nsbtp
+a/2/0/7	192	0		a/2/0/7/192.nsbtp
+a/2/0/7	193	0		a/2/0/7/193.nsbtp
+a/2/0/7	194	0		a/2/0/7/194.nsbtp
+a/2/0/7	195	0		a/2/0/7/195.nsbtp
+a/2/0/7	196	0		a/2/0/7/196.nsbtp
+a/2/0/7	197	0		a/2/0/7/197.nsbtp
+a/2/0/7	198	0		a/2/0/7/198.nsbtp
+a/2/0/8	27	0	a_board1	a/2/0/8/27_a_board1.nsbmd
+a/2/0/8	28	0	a_board2	a/2/0/8/28_a_board2.nsbmd
+a/2/0/8	29	0	ashiato	a/2/0/8/29_ashiato.nsbmd
+a/2/3/3	0	0	kld_s01_m_m	a/2/3/3/0_kld_s01_m_m.nsbmd
+a/2/3/3	1	0		a/2/3/3/1.nsbca
+a/2/3/3	2	0		a/2/3/3/2.nsbtp
+a/2/3/3	3	0	kld_s01_m_w	a/2/3/3/3_kld_s01_m_w.nsbmd
+a/2/3/3	4	0		a/2/3/3/4.nsbca
+a/2/3/3	5	0		a/2/3/3/5.nsbtp
+a/2/3/3	6	0	kld_s01_e_m	a/2/3/3/6_kld_s01_e_m.nsbmd
+a/2/3/3	7	0		a/2/3/3/7.nsbca
+a/2/3/3	8	0		a/2/3/3/8.nsbtp
+a/2/3/3	9	0	kld_s01_e_w	a/2/3/3/9_kld_s01_e_w.nsbmd
+a/2/3/3	10	0		a/2/3/3/10.nsbca
+a/2/3/3	11	0		a/2/3/3/11.nsbtp
+a/2/3/3	12	0	kld_s02_m_m	a/2/3/3/12_kld_s02_m_m.nsbmd
+a/2/3/3	13	0		a/2/3/3/13.nsbca
+a/2/3/3	14	0		a/2/3/3/14.nsbtp
+a/2/3/3	15	0	kld_s02_m_w	a/2/3/3/15_kld_s02_m_w.nsbmd
+a/2/3/3	16	0		a/2/3/3/16.nsbca
+a/2/3/3	17	0		a/2/3/3/17.nsbtp
+a/2/3/3	18	0	kld_s02_e_m	a/2/3/3/18_kld_s02_e_m.nsbmd
+a/2/3/3	19	0		a/2/3/3/19.nsbca
+a/2/3/3	20	0		a/2/3/3/20.nsbtp
+a/2/3/3	21	0	kld_s02_e_w	a/2/3/3/21_kld_s02_e_w.nsbmd
+a/2/3/3	22	0		a/2/3/3/22.nsbca
+a/2/3/3	23	0		a/2/3/3/23.nsbtp
+a/2/3/3	24	0	kld_s03_m	a/2/3/3/24_kld_s03_m.nsbmd
+a/2/3/3	25	0		a/2/3/3/25.nsbca
+a/2/3/3	26	0		a/2/3/3/26.nsbtp
+a/2/3/3	27	0	kld_s03_e	a/2/3/3/27_kld_s03_e.nsbmd
+a/2/3/3	28	0		a/2/3/3/28.nsbca
+a/2/3/3	29	0		a/2/3/3/29.nsbtp
+a/2/3/3	30	0	yld_s01_m_m	a/2/3/3/30_yld_s01_m_m.nsbmd
+a/2/3/3	31	0		a/2/3/3/31.nsbca
+a/2/3/3	32	0		a/2/3/3/32.nsbtp
+a/2/3/3	33	0	yld_s01_m_w	a/2/3/3/33_yld_s01_m_w.nsbmd
+a/2/3/3	34	0		a/2/3/3/34.nsbca
+a/2/3/3	35	0		a/2/3/3/35.nsbtp
+a/2/3/3	36	0	yld_s01_e_m	a/2/3/3/36_yld_s01_e_m.nsbmd
+a/2/3/3	37	0		a/2/3/3/37.nsbca
+a/2/3/3	38	0		a/2/3/3/38.nsbtp
+a/2/3/3	39	0	yld_s01_e_w	a/2/3/3/39_yld_s01_e_w.nsbmd
+a/2/3/3	40	0		a/2/3/3/40.nsbca
+a/2/3/3	41	0		a/2/3/3/41.nsbtp
+a/2/3/3	42	0	yld_s02_m_m	a/2/3/3/42_yld_s02_m_m.nsbmd
+a/2/3/3	43	0		a/2/3/3/43.nsbca
+a/2/3/3	44	0		a/2/3/3/44.nsbtp
+a/2/3/3	45	0	yld_s02_m_w	a/2/3/3/45_yld_s02_m_w.nsbmd
+a/2/3/3	46	0		a/2/3/3/46.nsbca
+a/2/3/3	47	0		a/2/3/3/47.nsbtp
+a/2/3/3	48	0	yld_s02_e_m	a/2/3/3/48_yld_s02_e_m.nsbmd
+a/2/3/3	49	0		a/2/3/3/49.nsbca
+a/2/3/3	50	0		a/2/3/3/50.nsbtp
+a/2/3/3	51	0	yld_s02_e_w	a/2/3/3/51_yld_s02_e_w.nsbmd
+a/2/3/3	52	0		a/2/3/3/52.nsbca
+a/2/3/3	53	0		a/2/3/3/53.nsbtp
+a/2/3/3	54	0	yld_s03_m	a/2/3/3/54_yld_s03_m.nsbmd
+a/2/3/3	55	0		a/2/3/3/55.nsbca
+a/2/3/3	56	0		a/2/3/3/56.nsbtp
+a/2/3/3	57	0	yld_s03_e	a/2/3/3/57_yld_s03_e.nsbmd
+a/2/3/3	58	0		a/2/3/3/58.nsbca
+a/2/3/3	59	0		a/2/3/3/59.nsbtp
+a/2/3/8	0	0	asd_s01_m	a/2/3/8/0_asd_s01_m.nsbmd
+a/2/3/8	1	0		a/2/3/8/1.nsbca
+a/2/3/8	2	0		a/2/3/8/2.nsbma
+a/2/3/8	3	0		a/2/3/8/3.nsbta
+a/2/3/8	4	0		a/2/3/8/4.nsbtp
+a/2/3/8	5	0	asd_s01_e	a/2/3/8/5_asd_s01_e.nsbmd
+a/2/3/8	6	0		a/2/3/8/6.nsbca
+a/2/3/8	7	0		a/2/3/8/7.nsbma
+a/2/3/8	8	0		a/2/3/8/8.nsbta
+a/2/3/8	9	0		a/2/3/8/9.nsbtp
+a/2/3/8	10	0	ksd_s01_m	a/2/3/8/10_ksd_s01_m.nsbmd
+a/2/3/8	11	0		a/2/3/8/11.nsbca
+a/2/3/8	12	0		a/2/3/8/12.nsbma
+a/2/3/8	13	0		a/2/3/8/13.nsbta
+a/2/3/8	14	0		a/2/3/8/14.nsbtp
+a/2/3/8	15	0	ksd_s01_e	a/2/3/8/15_ksd_s01_e.nsbmd
+a/2/3/8	16	0		a/2/3/8/16.nsbca
+a/2/3/8	17	0		a/2/3/8/17.nsbma
+a/2/3/8	18	0		a/2/3/8/18.nsbta
+a/2/3/8	19	0		a/2/3/8/19.nsbtp
+a/2/4/3	0	0	ho_s02_1_a	a/2/4/3/0_ho_s02_1_a.nsbmd
+a/2/4/3	1	0		a/2/4/3/1.nsbca
+a/2/4/3	2	0		a/2/4/3/2.nsbma
+a/2/4/3	3	0		a/2/4/3/3.nsbta
+a/2/4/3	4	0		a/2/4/3/4.nsbtp
+a/2/4/3	5	0	ho_s02_1_b	a/2/4/3/5_ho_s02_1_b.nsbmd
+a/2/4/3	6	0		a/2/4/3/6.nsbca
+a/2/4/3	7	0		a/2/4/3/7.nsbma
+a/2/4/3	8	0		a/2/4/3/8.nsbta
+a/2/4/3	9	0		a/2/4/3/9.nsbtp
+a/2/4/3	10	0	ho_s02_1_c	a/2/4/3/10_ho_s02_1_c.nsbmd
+a/2/4/3	11	0		a/2/4/3/11.nsbca
+a/2/4/3	12	0		a/2/4/3/12.nsbma
+a/2/4/3	13	0		a/2/4/3/13.nsbta
+a/2/4/3	14	0		a/2/4/3/14.nsbtp
+a/2/4/3	15	0	ho_s03_0_a	a/2/4/3/15_ho_s03_0_a.nsbmd
+a/2/4/3	16	0		a/2/4/3/16.nsbca
+a/2/4/3	17	0		a/2/4/3/17.nsbma
+a/2/4/3	18	0		a/2/4/3/18.nsbta
+a/2/4/3	19	0	ho_s03_0_b	a/2/4/3/19_ho_s03_0_b.nsbmd
+a/2/4/3	20	0		a/2/4/3/20.nsbca
+a/2/4/3	21	0		a/2/4/3/21.nsbma
+a/2/4/3	22	0		a/2/4/3/22.nsbta
+a/2/4/3	23	0	ho_s03_0_c	a/2/4/3/23_ho_s03_0_c.nsbmd
+a/2/4/3	24	0		a/2/4/3/24.nsbca
+a/2/4/3	25	0		a/2/4/3/25.nsbma
+a/2/4/3	26	0		a/2/4/3/26.nsbta
+a/2/4/4	0	0	demoapri_r	a/2/4/4/0_demoapri_r.nsbmd
+a/2/4/4	1	0		a/2/4/4/1.nsbca
+a/2/4/4	2	0		a/2/4/4/2.nsbma
+a/2/4/4	3	0		a/2/4/4/3.nsbta
+a/2/4/4	4	0		a/2/4/4/4.nsbtp
+a/2/4/4	5	0	lugia_b09	a/2/4/4/5_lugia_b09.nsbmd
+a/2/4/4	6	0		a/2/4/4/6.nsbca
+a/2/4/6	0	0	mg13_wl01	a/2/4/6/0_mg13_wl01.nsbmd
+a/2/4/6	1	0	mg13_wl02	a/2/4/6/1_mg13_wl02.nsbmd
+a/2/4/6	2	0	mg13_wl03	a/2/4/6/2_mg13_wl03.nsbmd
+a/2/4/6	3	0	mg13_wl04	a/2/4/6/3_mg13_wl04.nsbmd
+a/2/4/6	4	0	mg13_wl05	a/2/4/6/4_mg13_wl05.nsbmd
+a/2/4/6	5	0	mg13_wl06	a/2/4/6/5_mg13_wl06.nsbmd
+a/2/4/6	6	0	mg13_wl07	a/2/4/6/6_mg13_wl07.nsbmd
+a/2/4/6	7	0	mg13_wl08	a/2/4/6/7_mg13_wl08.nsbmd
+a/2/4/6	8	0	mg13_wl09	a/2/4/6/8_mg13_wl09.nsbmd
+a/2/4/6	9	0	mg13_wl10	a/2/4/6/9_mg13_wl10.nsbmd
+a/2/4/6	10	0	mg13_wl11	a/2/4/6/10_mg13_wl11.nsbmd
+a/2/4/6	11	0	mg13_wl12	a/2/4/6/11_mg13_wl12.nsbmd
+a/2/4/6	12	0		a/2/4/6/12.nsbca
+a/2/4/6	13	0		a/2/4/6/13.nsbca
+a/2/4/6	14	0		a/2/4/6/14.nsbca
+a/2/4/6	15	0		a/2/4/6/15.nsbca
+a/2/4/6	16	0		a/2/4/6/16.nsbca
+a/2/4/6	17	0		a/2/4/6/17.nsbca
+a/2/4/6	18	0		a/2/4/6/18.nsbca
+a/2/4/6	19	0		a/2/4/6/19.nsbca
+a/2/4/6	20	0		a/2/4/6/20.nsbca
+a/2/4/6	21	0		a/2/4/6/21.nsbca
+a/2/4/6	22	0		a/2/4/6/22.nsbca
+a/2/4/6	23	0		a/2/4/6/23.nsbca
+a/2/4/6	24	0		a/2/4/6/24.nsbma
+a/2/4/6	25	0		a/2/4/6/25.nsbma
+a/2/4/6	26	0		a/2/4/6/26.nsbma
+a/2/4/6	27	0		a/2/4/6/27.nsbma
+a/2/4/6	28	0		a/2/4/6/28.nsbma
+a/2/4/6	29	0		a/2/4/6/29.nsbma
+a/2/4/6	30	0		a/2/4/6/30.nsbma
+a/2/4/6	31	0		a/2/4/6/31.nsbma
+a/2/4/6	32	0		a/2/4/6/32.nsbma
+a/2/4/6	33	0		a/2/4/6/33.nsbma
+a/2/4/6	34	0		a/2/4/6/34.nsbma
+a/2/4/6	35	0		a/2/4/6/35.nsbma
+a/2/4/6	36	0		a/2/4/6/36.nsbta
+a/2/4/6	37	0		a/2/4/6/37.nsbta
+a/2/4/6	38	0		a/2/4/6/38.nsbta
+a/2/4/6	39	0		a/2/4/6/39.nsbta
+a/2/4/6	40	0		a/2/4/6/40.nsbta
+a/2/4/6	41	0		a/2/4/6/41.nsbta
+a/2/4/6	42	0		a/2/4/6/42.nsbta
+a/2/4/6	43	0		a/2/4/6/43.nsbta
+a/2/4/6	44	0		a/2/4/6/44.nsbta
+a/2/4/6	45	0		a/2/4/6/45.nsbta
+a/2/4/6	46	0		a/2/4/6/46.nsbta
+a/2/4/6	47	0		a/2/4/6/47.nsbta
+a/2/4/6	48	0		a/2/4/6/48.nsbtp
+a/2/4/6	49	0		a/2/4/6/49.nsbtp
+a/2/4/6	50	0		a/2/4/6/50.nsbtp
+a/2/4/6	51	0		a/2/4/6/51.nsbtp
+a/2/4/6	52	0		a/2/4/6/52.nsbtp
+a/2/4/6	53	0		a/2/4/6/53.nsbtp
+a/2/4/6	54	0		a/2/4/6/54.nsbtp
+a/2/4/6	55	0		a/2/4/6/55.nsbtp
+a/2/4/6	56	0		a/2/4/6/56.nsbtp
+a/2/4/6	57	0		a/2/4/6/57.nsbtp
+a/2/4/6	58	0		a/2/4/6/58.nsbtp
+a/2/4/6	59	0		a/2/4/6/59.nsbtp
+a/2/5/5	0	0		a/2/5/5/0.nsbta
+a/2/5/5	1	0		a/2/5/5/1.nsbta
+a/2/5/5	2	0		a/2/5/5/2.nsbta
+a/2/5/5	3	0		a/2/5/5/3.nsbta
+a/2/5/5	4	0	ef_panel1	a/2/5/5/4_ef_panel1.nsbmd
+a/2/5/5	5	0	ef_panel2	a/2/5/5/5_ef_panel2.nsbmd
+a/2/5/5	6	0	ef_panel3	a/2/5/5/6_ef_panel3.nsbmd
+a/2/5/5	7	0	ef_panel4	a/2/5/5/7_ef_panel4.nsbmd
+a/2/6/2	97	0	op_enju	a/2/6/2/97_op_enju.nsbmd
+a/2/6/2	98	0		a/2/6/2/98.nsbca
+a/2/6/2	99	0		a/2/6/2/99.nsbta
+a/2/6/2	100	0	op_kogane	a/2/6/2/100_op_kogane.nsbmd
+a/2/6/2	101	0		a/2/6/2/101.nsbca
+a/2/6/2	102	0		a/2/6/2/102.nsbta
+a/2/6/2	103	0	op_wakaba	a/2/6/2/103_op_wakaba.nsbmd
+a/2/6/2	104	0		a/2/6/2/104.nsbca
+a/2/6/2	105	0		a/2/6/2/105.nsbta
+data/demo_climax.narc	0	0	aritama	a/0/9/4/0_aritama.nsbmd
+data/demo_climax.narc	1	0		a/0/9/4/1.nsbta
+data/demo_climax.narc	2	0		a/0/9/4/2.nsbca
+data/demo_climax.narc	3	0		a/0/9/4/3.nsbma
+data/demo_climax.narc	4	0	ring_h	a/0/9/4/4_ring_h.nsbmd
+data/demo_climax.narc	5	0	ring_m	a/0/9/4/5_ring_m.nsbmd
+data/demo_climax.narc	6	0	ring_t	a/0/9/4/6_ring_t.nsbmd
+data/demo_climax.narc	7	0	kurotama	a/0/9/4/7_kurotama.nsbmd
+data/demo_climax.narc	8	0		a/0/9/4/8.nsbca
+data/demo_climax.narc	9	0		a/0/9/4/9.nsbma
+data/demo_climax.narc	10	0		a/0/9/4/10.nsbta
+data/demo_climax.narc	11	0		a/0/9/4/11.nsbva
+data/demo_climax.narc	12	0	ginga	a/0/9/4/12_ginga.nsbmd
+data/demo_climax.narc	13	0		a/0/9/4/13.nsbca
+data/demo_climax.narc	14	0		a/0/9/4/14.nsbma
+data/demo_climax.narc	15	0	ari_start	a/0/9/4/15_ari_start.nsbmd
+data/demo_climax.narc	16	0		a/0/9/4/16.nsbca
+data/demo_climax.narc	17	0		a/0/9/4/17.nsbma
+data/demo_climax.narc	18	0		a/0/9/4/18.nsbta
+data/demo_climax.narc	19	0		a/0/9/4/19.nsbva
+data/fldtanime.narc	1	0		a/1/3/9/1.nsbtx
+data/fldtanime.narc	2	0		a/1/3/9/2.nsbtx
+data/fldtanime.narc	3	0		a/1/3/9/3.nsbtx
+data/fldtanime.narc	4	0		a/1/3/9/4.nsbtx
+data/fldtanime.narc	5	0		a/1/3/9/5.nsbtx
+data/fldtanime.narc	6	0		a/1/3/9/6.nsbtx
+data/fldtanime.narc	7	0		a/1/3/9/7.nsbtx
+data/fldtanime.narc	8	0		a/1/3/9/8.nsbtx
+data/fldtanime.narc	9	0		a/1/3/9/9.nsbtx
+data/guru2.narc	0	0	g_egg	a/1/8/7/0_g_egg.nsbmd
+data/guru2.narc	1	0	g_panel02_c	a/1/8/7/1_g_panel02_c.nsbmd
+data/guru2.narc	2	0	g_panel03_c	a/1/8/7/2_g_panel03_c.nsbmd
+data/guru2.narc	3	0	g_panel04_c	a/1/8/7/3_g_panel04_c.nsbmd
+data/guru2.narc	4	0	g_panel05_c	a/1/8/7/4_g_panel05_c.nsbmd
+data/guru2.narc	5	0	g_egg_kage	a/1/8/7/5_g_egg_kage.nsbmd
+data/guru2.narc	6	0	g_egg_cursor1	a/1/8/7/6_g_egg_cursor1.nsbmd
+data/guru2.narc	7	0	g_egg_cursor2	a/1/8/7/7_g_egg_cursor2.nsbmd
+data/guru2.narc	8	0	g_egg_cursor3	a/1/8/7/8_g_egg_cursor3.nsbmd
+data/guru2.narc	9	0	g_egg_cursor4	a/1/8/7/9_g_egg_cursor4.nsbmd
+data/guru2.narc	10	0	g_egg_cursor5	a/1/8/7/10_g_egg_cursor5.nsbmd
+data/guru2.narc	11	0		a/1/8/7/11.nsbca
+data/guru2.narc	12	0		a/1/8/7/12.nsbca
+data/guru2.narc	13	0		a/1/8/7/13.nsbca
+data/guru2.narc	14	0		a/1/8/7/14.nsbca
+data/guru2.narc	15	0		a/1/8/7/15.nsbca
+fielddata/build_model/bm_field.narc	0	0	dmybox00	field/0_dmybox00.nsbmd
+fielddata/build_model/bm_field.narc	1	0	en_fs	field/1_en_fs.nsbmd
+fielddata/build_model/bm_field.narc	2	0	en_pc	field/2_en_pc.nsbmd
+fielddata/build_model/bm_field.narc	3	0	en_gate01	field/3_en_gate01.nsbmd
+fielddata/build_model/bm_field.narc	4	0	en_gate02	field/4_en_gate02.nsbmd
+fielddata/build_model/bm_field.narc	5	0	en_gym	field/5_en_gym.nsbmd
+fielddata/build_model/bm_field.narc	6	0	en_sekia	field/6_en_sekia.nsbmd
+fielddata/build_model/bm_field.narc	7	0	en_sekib	field/7_en_sekib.nsbmd
+fielddata/build_model/bm_field.narc	8	0	en_yake	field/8_en_yake.nsbmd
+fielddata/build_model/bm_field.narc	9	0	en_suzu	field/9_en_suzu.nsbmd
+fielddata/build_model/bm_field.narc	10	0	en_kabu	field/10_en_kabu.nsbmd
+fielddata/build_model/bm_field.narc	11	0	en_h01a	field/11_en_h01a.nsbmd
+fielddata/build_model/bm_field.narc	12	0	en_h01b	field/12_en_h01b.nsbmd
+fielddata/build_model/bm_field.narc	13	0	en_door1	field/13_en_door1.nsbmd
+fielddata/build_model/bm_field.narc	14	0	en_door2	field/14_en_door2.nsbmd
+fielddata/build_model/bm_field.narc	15	0	p_door	field/15_p_door.nsbmd
+fielddata/build_model/bm_field.narc	16	0	gym_door	field/16_gym_door.nsbmd
+fielddata/build_model/bm_field.narc	17	0	en_door3	field/17_en_door3.nsbmd
+fielddata/build_model/bm_field.narc	18	0	en_sp1	field/18_en_sp1.nsbmd
+fielddata/build_model/bm_field.narc	19	0	en_sky	field/19_en_sky.nsbmd
+fielddata/build_model/bm_field.narc	20	0	wk_hhouse	field/20_wk_hhouse.nsbmd
+fielddata/build_model/bm_field.narc	21	0	wk_labo	field/21_wk_labo.nsbmd
+fielddata/build_model/bm_field.narc	22	0	wk_h01	field/22_wk_h01.nsbmd
+fielddata/build_model/bm_field.narc	23	0	wk_h02	field/23_wk_h02.nsbmd
+fielddata/build_model/bm_field.narc	24	0	wk_door1	field/24_wk_door1.nsbmd
+fielddata/build_model/bm_field.narc	25	0	wk_door2	field/25_wk_door2.nsbmd
+fielddata/build_model/bm_field.narc	26	0	wk_door3	field/26_wk_door3.nsbmd
+fielddata/build_model/bm_field.narc	27	0	wk_sp1	field/27_wk_sp1.nsbmd
+fielddata/build_model/bm_field.narc	28	0	wind	field/28_wind.nsbmd
+fielddata/build_model/bm_field.narc	29	0	board_a	field/29_board_a.nsbmd
+fielddata/build_model/bm_field.narc	30	0	board_b	field/30_board_b.nsbmd
+fielddata/build_model/bm_field.narc	31	0	board_c	field/31_board_c.nsbmd
+fielddata/build_model/bm_field.narc	32	0	board_d	field/32_board_d.nsbmd
+fielddata/build_model/bm_field.narc	33	0	board_e	field/33_board_e.nsbmd
+fielddata/build_model/bm_field.narc	34	0	board_f	field/34_board_f.nsbmd
+fielddata/build_model/bm_field.narc	35	0	gate_a	field/35_gate_a.nsbmd
+fielddata/build_model/bm_field.narc	36	0	gate_b	field/36_gate_b.nsbmd
+fielddata/build_model/bm_field.narc	37	0	yo_h01	field/37_yo_h01.nsbmd
+fielddata/build_model/bm_field.narc	38	0	yo_h02	field/38_yo_h02.nsbmd
+fielddata/build_model/bm_field.narc	39	0	fs	field/39_fs.nsbmd
+fielddata/build_model/bm_field.narc	40	0	pc	field/40_pc.nsbmd
+fielddata/build_model/bm_field.narc	41	0	kn_h01	field/41_kn_h01.nsbmd
+fielddata/build_model/bm_field.narc	42	0	kn_gate	field/42_kn_gate.nsbmd
+fielddata/build_model/bm_field.narc	43	0	uzushio	field/43_uzushio.nsbmd
+fielddata/build_model/bm_field.narc	44	0	kk_gym	field/44_kk_gym.nsbmd
+fielddata/build_model/bm_field.narc	45	0	hw_gym	field/45_hw_gym.nsbmd
+fielddata/build_model/bm_field.narc	46	0	hw_h01	field/46_hw_h01.nsbmd
+fielddata/build_model/bm_field.narc	47	0	hw_h02	field/47_hw_h02.nsbmd
+fielddata/build_model/bm_field.narc	48	0	hw_ido	field/48_hw_ido.nsbmd
+fielddata/build_model/bm_field.narc	49	0	time_anime	field/49_time_anime.nsbmd
+fielddata/build_model/bm_field.narc	50	0	yo_door1	field/50_yo_door1.nsbmd
+fielddata/build_model/bm_field.narc	51	0	yo_sp1	field/51_yo_sp1.nsbmd
+fielddata/build_model/bm_field.narc	52	0	yo_sp2	field/52_yo_sp2.nsbmd
+fielddata/build_model/bm_field.narc	53	0	r30_h01	field/53_r30_h01.nsbmd
+fielddata/build_model/bm_field.narc	54	0	kk_mada	field/54_kk_mada.nsbmd
+fielddata/build_model/bm_field.narc	55	0	kk_tourou	field/55_kk_tourou.nsbmd
+fielddata/build_model/bm_field.narc	56	0	kk_h01	field/56_kk_h01.nsbmd
+fielddata/build_model/bm_field.narc	57	0	kk_door1	field/57_kk_door1.nsbmd
+fielddata/build_model/bm_field.narc	58	0	kk_school	field/58_kk_school.nsbmd
+fielddata/build_model/bm_field.narc	59	0	kk_bridge	field/59_kk_bridge.nsbmd
+fielddata/build_model/bm_field.narc	60	0	kk_door2	field/60_kk_door2.nsbmd
+fielddata/build_model/bm_field.narc	61	0	kk_door3	field/61_kk_door3.nsbmd
+fielddata/build_model/bm_field.narc	62	0	kk_pc	field/62_kk_pc.nsbmd
+fielddata/build_model/bm_field.narc	63	0	kk_fs	field/63_kk_fs.nsbmd
+fielddata/build_model/bm_field.narc	64	0	d15_obj	field/64_d15_obj.nsbmd
+fielddata/build_model/bm_field.narc	65	0	d15_pillar	field/65_d15_pillar.nsbmd
+fielddata/build_model/bm_field.narc	66	0	d15_stairup	field/66_d15_stairup.nsbmd
+fielddata/build_model/bm_field.narc	67	0	d15_stairdw	field/67_d15_stairdw.nsbmd
+fielddata/build_model/bm_field.narc	68	0	d15_light	field/68_d15_light.nsbmd
+fielddata/build_model/bm_field.narc	69	0	dun_stairup	field/69_dun_stairup.nsbmd
+fielddata/build_model/bm_field.narc	70	0	dun_stairdw	field/70_dun_stairdw.nsbmd
+fielddata/build_model/bm_field.narc	71	0	uba_hokora	field/71_uba_hokora.nsbmd
+fielddata/build_model/bm_field.narc	72	0	uba_eda	field/72_uba_eda.nsbmd
+fielddata/build_model/bm_field.narc	73	0	yado_light	field/73_yado_light.nsbmd
+fielddata/build_model/bm_field.narc	74	0	ko_chika	field/74_ko_chika.nsbmd
+fielddata/build_model/bm_field.narc	75	0	ko_cycle	field/75_ko_cycle.nsbmd
+fielddata/build_model/bm_field.narc	76	0	ko_depart	field/76_ko_depart.nsbmd
+fielddata/build_model/bm_field.narc	77	0	ko_flower	field/77_ko_flower.nsbmd
+fielddata/build_model/bm_field.narc	78	0	ko_funsui	field/78_ko_funsui.nsbmd
+fielddata/build_model/bm_field.narc	79	0	ko_game	field/79_ko_game.nsbmd
+fielddata/build_model/bm_field.narc	80	0	ko_gym	field/80_ko_gym.nsbmd
+fielddata/build_model/bm_field.narc	81	0	ko_h01	field/81_ko_h01.nsbmd
+fielddata/build_model/bm_field.narc	82	0	ko_h02	field/82_ko_h02.nsbmd
+fielddata/build_model/bm_field.narc	83	0	ko_h03	field/83_ko_h03.nsbmd
+fielddata/build_model/bm_field.narc	84	0	ko_foot	field/84_ko_foot.nsbmd
+fielddata/build_model/bm_field.narc	85	0	ko_overpass	field/85_ko_overpass.nsbmd
+fielddata/build_model/bm_field.narc	86	0	ko_radio	field/86_ko_radio.nsbmd
+fielddata/build_model/bm_field.narc	87	0	ko_seimei	field/87_ko_seimei.nsbmd
+fielddata/build_model/bm_field.narc	88	0	ko_station	field/88_ko_station.nsbmd
+fielddata/build_model/bm_field.narc	89	0	ko_wifi	field/89_ko_wifi.nsbmd
+fielddata/build_model/bm_field.narc	90	0	snap_camera	field/90_snap_camera.nsbmd
+fielddata/build_model/bm_field.narc	91	0	hw_door1	field/91_hw_door1.nsbmd
+fielddata/build_model/bm_field.narc	92	0	hw_door2	field/92_hw_door2.nsbmd
+fielddata/build_model/bm_field.narc	93	0	hw_maki	field/93_hw_maki.nsbmd
+fielddata/build_model/bm_field.narc	94	0	ko_door1	field/94_ko_door1.nsbmd
+fielddata/build_model/bm_field.narc	95	0	ko_light	field/95_ko_light.nsbmd
+fielddata/build_model/bm_field.narc	96	0	ko_flag	field/96_ko_flag.nsbmd
+fielddata/build_model/bm_field.narc	97	0	ko_arch	field/97_ko_arch.nsbmd
+fielddata/build_model/bm_field.narc	98	0	ko_tetra	field/98_ko_tetra.nsbmd
+fielddata/build_model/bm_field.narc	99	0	ko_bell	field/99_ko_bell.nsbmd
+fielddata/build_model/bm_field.narc	100	0	hw_kemuri	field/100_hw_kemuri.nsbmd
+fielddata/build_model/bm_field.narc	101	0	ko_h03x	field/101_ko_h03x.nsbmd
+fielddata/build_model/bm_field.narc	102	0	tn_h01	field/102_tn_h01.nsbmd
+fielddata/build_model/bm_field.narc	103	0	tn_door1	field/103_tn_door1.nsbmd
+fielddata/build_model/bm_field.narc	104	0	tn_pharmacy	field/104_tn_pharmacy.nsbmd
+fielddata/build_model/bm_field.narc	105	0	tn_photo	field/105_tn_photo.nsbmd
+fielddata/build_model/bm_field.narc	106	0	tn_dried	field/106_tn_dried.nsbmd
+fielddata/build_model/bm_field.narc	107	0	tn_gymbase	field/107_tn_gymbase.nsbmd
+fielddata/build_model/bm_field.narc	108	0	tn_gym	field/108_tn_gym.nsbmd
+fielddata/build_model/bm_field.narc	109	0	as_h01	field/109_as_h01.nsbmd
+fielddata/build_model/bm_field.narc	110	0	as_toudai	field/110_as_toudai.nsbmd
+fielddata/build_model/bm_field.narc	111	0	as_gym	field/111_as_gym.nsbmd
+fielddata/build_model/bm_field.narc	112	0	r39_moumou	field/112_r39_moumou.nsbmd
+fielddata/build_model/bm_field.narc	113	0	r39_naya	field/113_r39_naya.nsbmd
+fielddata/build_model/bm_field.narc	114	0	r39_door1	field/114_r39_door1.nsbmd
+fielddata/build_model/bm_field.narc	115	0	as_bench	field/115_as_bench.nsbmd
+fielddata/build_model/bm_field.narc	116	0	tn_door2	field/116_tn_door2.nsbmd
+fielddata/build_model/bm_field.narc	117	0	obj_yaketa	field/117_obj_yaketa.nsbmd
+fielddata/build_model/bm_field.narc	118	0	as_restaurant	field/118_as_restaurant.nsbmd
+fielddata/build_model/bm_field.narc	119	0	as_yacht	field/119_as_yacht.nsbmd
+fielddata/build_model/bm_field.narc	120	0	as_door1	field/120_as_door1.nsbmd
+fielddata/build_model/bm_field.narc	121	0	as_hata	field/121_as_hata.nsbmd
+fielddata/build_model/bm_field.narc	122	0	toudai_sky	field/122_toudai_sky.nsbmd
+fielddata/build_model/bm_field.narc	123	0	tou3f_back	field/123_tou3f_back.nsbmd
+fielddata/build_model/bm_field.narc	124	0	ele_door_dun	field/124_ele_door_dun.nsbmd
+fielddata/build_model/bm_field.narc	125	0	map15_01kokage	field/125_map15_01kokage.nsbmd
+fielddata/build_model/bm_field.narc	126	0	fall03_01	field/126_fall03_01.nsbmd
+fielddata/build_model/bm_field.narc	127	0	map15_02kokage	field/127_map15_02kokage.nsbmd
+fielddata/build_model/bm_field.narc	128	0	map16_01kokage	field/128_map16_01kokage.nsbmd
+fielddata/build_model/bm_field.narc	129	0	map16_02kokage	field/129_map16_02kokage.nsbmd
+fielddata/build_model/bm_field.narc	130	0	map17_01kokage	field/130_map17_01kokage.nsbmd
+fielddata/build_model/bm_field.narc	131	0	d_uzushio	field/131_d_uzushio.nsbmd
+fielddata/build_model/bm_field.narc	132	0	fu_h01	field/132_fu_h01.nsbmd
+fielddata/build_model/bm_field.narc	133	0	fu_door1	field/133_fu_door1.nsbmd
+fielddata/build_model/bm_field.narc	134	0	ch_h01	field/134_ch_h01.nsbmd
+fielddata/build_model/bm_field.narc	135	0	ch_door1	field/135_ch_door1.nsbmd
+fielddata/build_model/bm_field.narc	136	0	antena_tree	field/136_antena_tree.nsbmd
+fielddata/build_model/bm_field.narc	137	0	antena_tree_	field/137_antena_tree_.nsbmd
+fielddata/build_model/bm_field.narc	138	0	ch_gym	field/138_ch_gym.nsbmd
+fielddata/build_model/bm_field.narc	139	0	fu_gym	field/139_fu_gym.nsbmd
+fielddata/build_model/bm_field.narc	140	0	d17_tmpl	field/140_d17_tmpl.nsbmd
+fielddata/build_model/bm_field.narc	141	0	d17_tpdr	field/141_d17_tpdr.nsbmd
+fielddata/build_model/bm_field.narc	142	0	d22_mizu	field/142_d22_mizu.nsbmd
+fielddata/build_model/bm_field.narc	143	0	d22_funsui	field/143_d22_funsui.nsbmd
+fielddata/build_model/bm_field.narc	144	0	fall_toujou	field/144_fall_toujou.nsbmd
+fielddata/build_model/bm_field.narc	145	0	pke_obj01	field/145_pke_obj01.nsbmd
+fielddata/build_model/bm_field.narc	146	0	pke_league	field/146_pke_league.nsbmd
+fielddata/build_model/bm_field.narc	147	0	pke_gate	field/147_pke_gate.nsbmd
+fielddata/build_model/bm_field.narc	148	0	pke_flower	field/148_pke_flower.nsbmd
+fielddata/build_model/bm_field.narc	149	0	pke_door1	field/149_pke_door1.nsbmd
+fielddata/build_model/bm_field.narc	150	0	kn_door1	field/150_kn_door1.nsbmd
+fielddata/build_model/bm_field.narc	151	0	kn_door2	field/151_kn_door2.nsbmd
+fielddata/build_model/bm_field.narc	152	0	fall_suri	field/152_fall_suri.nsbmd
+fielddata/build_model/bm_field.narc	153	0	ar_study	field/153_ar_study.nsbmd
+fielddata/build_model/bm_field.narc	154	0	ar_center	field/154_ar_center.nsbmd
+fielddata/build_model/bm_field.narc	155	0	ar_shrine1	field/155_ar_shrine1.nsbmd
+fielddata/build_model/bm_field.narc	156	0	ar_shrine2	field/156_ar_shrine2.nsbmd
+fielddata/build_model/bm_field.narc	157	0	ar_shrine3	field/157_ar_shrine3.nsbmd
+fielddata/build_model/bm_field.narc	158	0	ar_shrine1_2	field/158_ar_shrine1_2.nsbmd
+fielddata/build_model/bm_field.narc	159	0	ar_shrine1_3	field/159_ar_shrine1_3.nsbmd
+fielddata/build_model/bm_field.narc	160	0	ar_shrine1_4	field/160_ar_shrine1_4.nsbmd
+fielddata/build_model/bm_field.narc	161	0	ar_shrine1_5	field/161_ar_shrine1_5.nsbmd
+fielddata/build_model/bm_field.narc	162	0	ar_shrine1_6	field/162_ar_shrine1_6.nsbmd
+fielddata/build_model/bm_field.narc	163	0	ar_shrine1_7	field/163_ar_shrine1_7.nsbmd
+fielddata/build_model/bm_field.narc	164	0	ar_study_door	field/164_ar_study_door.nsbmd
+fielddata/build_model/bm_field.narc	165	0	r34_educate	field/165_r34_educate.nsbmd
+fielddata/build_model/bm_field.narc	166	0	r34_door1	field/166_r34_door1.nsbmd
+fielddata/build_model/bm_field.narc	167	0	as_aquagate	field/167_as_aquagate.nsbmd
+fielddata/build_model/bm_field.narc	168	0	aqua_go	field/168_aqua_go.nsbmd
+fielddata/build_model/bm_field.narc	169	0	object_suzu	field/169_object_suzu.nsbmd
+fielddata/build_model/bm_field.narc	170	0	fall_r47	field/170_fall_r47.nsbmd
+fielddata/build_model/bm_field.narc	171	0	msg_gtmn	field/171_msg_gtmn.nsbmd
+fielddata/build_model/bm_field.narc	172	0	msg_gtob	field/172_msg_gtob.nsbmd
+fielddata/build_model/bm_field.narc	173	0	msg_tn01	field/173_msg_tn01.nsbmd
+fielddata/build_model/bm_field.narc	174	0	msg_tn02	field/174_msg_tn02.nsbmd
+fielddata/build_model/bm_field.narc	175	0	msg_tn03	field/175_msg_tn03.nsbmd
+fielddata/build_model/bm_field.narc	176	0	msg_tn04	field/176_msg_tn04.nsbmd
+fielddata/build_model/bm_field.narc	177	0	warp_j01	field/177_warp_j01.nsbmd
+fielddata/build_model/bm_field.narc	178	0	poke_c_bench	field/178_poke_c_bench.nsbmd
+fielddata/build_model/bm_field.narc	179	0	poke_c_dome	field/179_poke_c_dome.nsbmd
+fielddata/build_model/bm_field.narc	180	0	poke_c_flower	field/180_poke_c_flower.nsbmd
+fielddata/build_model/bm_field.narc	181	0	poke_c_gate	field/181_poke_c_gate.nsbmd
+fielddata/build_model/bm_field.narc	182	0	poke_c_light	field/182_poke_c_light.nsbmd
+fielddata/build_model/bm_field.narc	183	0	poke_c_mon	field/183_poke_c_mon.nsbmd
+fielddata/build_model/bm_field.narc	184	0	poke_c_obj	field/184_poke_c_obj.nsbmd
+fielddata/build_model/bm_field.narc	185	0	sg_door_op	field/185_sg_door_op.nsbmd
+fielddata/build_model/bm_field.narc	186	0	d17_light	field/186_d17_light.nsbmd
+fielddata/build_model/bm_field.narc	187	0	sroof_back	field/187_sroof_back.nsbmd
+fielddata/build_model/bm_field.narc	188	0	ku_gym	field/188_ku_gym.nsbmd
+fielddata/build_model/bm_field.narc	189	0	saf_go01	field/189_saf_go01.nsbmd
+fielddata/build_model/bm_field.narc	190	0	saf_go02	field/190_saf_go02.nsbmd
+fielddata/build_model/bm_field.narc	191	0	saf_go03	field/191_saf_go03.nsbmd
+fielddata/build_model/bm_field.narc	192	0	saf_to01	field/192_saf_to01.nsbmd
+fielddata/build_model/bm_field.narc	193	0	saf_to02	field/193_saf_to02.nsbmd
+fielddata/build_model/bm_field.narc	194	0	saf_to03	field/194_saf_to03.nsbmd
+fielddata/build_model/bm_field.narc	195	0	saf_ro01	field/195_saf_ro01.nsbmd
+fielddata/build_model/bm_field.narc	196	0	saf_ro02	field/196_saf_ro02.nsbmd
+fielddata/build_model/bm_field.narc	197	0	saf_ro03	field/197_saf_ro03.nsbmd
+fielddata/build_model/bm_field.narc	198	0	saf_wo01	field/198_saf_wo01.nsbmd
+fielddata/build_model/bm_field.narc	199	0	saf_wo02	field/199_saf_wo02.nsbmd
+fielddata/build_model/bm_field.narc	200	0	saf_wo03	field/200_saf_wo03.nsbmd
+fielddata/build_model/bm_field.narc	201	0	saf_eo01	field/201_saf_eo01.nsbmd
+fielddata/build_model/bm_field.narc	202	0	saf_eo02	field/202_saf_eo02.nsbmd
+fielddata/build_model/bm_field.narc	203	0	saf_eo03	field/203_saf_eo03.nsbmd
+fielddata/build_model/bm_field.narc	204	0	saf_eo04	field/204_saf_eo04.nsbmd
+fielddata/build_model/bm_field.narc	205	0	saf_eo05	field/205_saf_eo05.nsbmd
+fielddata/build_model/bm_field.narc	206	0	saf_eo06	field/206_saf_eo06.nsbmd
+fielddata/build_model/bm_field.narc	207	0	saf_eo07m	field/207_saf_eo07m.nsbmd
+fielddata/build_model/bm_field.narc	208	0	saf_eo07f	field/208_saf_eo07f.nsbmd
+fielddata/build_model/bm_field.narc	209	0	saf_eo08m	field/209_saf_eo08m.nsbmd
+fielddata/build_model/bm_field.narc	210	0	saf_eo08f	field/210_saf_eo08f.nsbmd
+fielddata/build_model/bm_field.narc	211	0	saf_eo09	field/211_saf_eo09.nsbmd
+fielddata/build_model/bm_field.narc	212	0	saf_eo10	field/212_saf_eo10.nsbmd
+fielddata/build_model/bm_field.narc	213	0	saf_eo11	field/213_saf_eo11.nsbmd
+fielddata/build_model/bm_field.narc	214	0	saf_eo12	field/214_saf_eo12.nsbmd
+fielddata/build_model/bm_field.narc	215	0	kbc_h01	field/215_kbc_h01.nsbmd
+fielddata/build_model/bm_field.narc	216	0	kbc_h02	field/216_kbc_h02.nsbmd
+fielddata/build_model/bm_field.narc	217	0	kbc_love	field/217_kbc_love.nsbmd
+fielddata/build_model/bm_field.narc	218	0	kbc_port	field/218_kbc_port.nsbmd
+fielddata/build_model/bm_field.narc	219	0	kbc_gym	field/219_kbc_gym.nsbmd
+fielddata/build_model/bm_field.narc	220	0	gym_door_kn	field/220_gym_door_kn.nsbmd
+fielddata/build_model/bm_field.narc	221	0	kbc_dr01	field/221_kbc_dr01.nsbmd
+fielddata/build_model/bm_field.narc	222	0	kbc_dr02	field/222_kbc_dr02.nsbmd
+fielddata/build_model/bm_field.narc	223	0	kbc_sl	field/223_kbc_sl.nsbmd
+fielddata/build_model/bm_field.narc	224	0	poke_c_door	field/224_poke_c_door.nsbmd
+fielddata/build_model/bm_field.narc	225	0	kbc_dr03	field/225_kbc_dr03.nsbmd
+fielddata/build_model/bm_field.narc	226	0	poke_c_dome2	field/226_poke_c_dome2.nsbmd
+fielddata/build_model/bm_field.narc	227	0	en_light	field/227_en_light.nsbmd
+fielddata/build_model/bm_field.narc	228	0	d36_00_00	field/228_d36_00_00.nsbmd
+fielddata/build_model/bm_field.narc	229	0	d36_00_01	field/229_d36_00_01.nsbmd
+fielddata/build_model/bm_field.narc	230	0	d36_00_02	field/230_d36_00_02.nsbmd
+fielddata/build_model/bm_field.narc	231	0	d36_01_00	field/231_d36_01_00.nsbmd
+fielddata/build_model/bm_field.narc	232	0	d36_01_01	field/232_d36_01_01.nsbmd
+fielddata/build_model/bm_field.narc	233	0	d36_01_02	field/233_d36_01_02.nsbmd
+fielddata/build_model/bm_field.narc	234	0	fu_mon	field/234_fu_mon.nsbmd
+fielddata/build_model/bm_field.narc	235	0	fu_rock	field/235_fu_rock.nsbmd
+fielddata/build_model/bm_field.narc	236	0	ta_h01	field/236_ta_h01.nsbmd
+fielddata/build_model/bm_field.narc	237	0	ta_h02	field/237_ta_h02.nsbmd
+fielddata/build_model/bm_field.narc	238	0	ta_h03	field/238_ta_h03.nsbmd
+fielddata/build_model/bm_field.narc	239	0	ta_fountain	field/239_ta_fountain.nsbmd
+fielddata/build_model/bm_field.narc	240	0	ta_gift	field/240_ta_gift.nsbmd
+fielddata/build_model/bm_field.narc	241	0	ta_game	field/241_ta_game.nsbmd
+fielddata/build_model/bm_field.narc	242	0	ta_depart	field/242_ta_depart.nsbmd
+fielddata/build_model/bm_field.narc	243	0	ta_restaurant	field/243_ta_restaurant.nsbmd
+fielddata/build_model/bm_field.narc	244	0	ta_mansion	field/244_ta_mansion.nsbmd
+fielddata/build_model/bm_field.narc	245	0	ta_gym	field/245_ta_gym.nsbmd
+fielddata/build_model/bm_field.narc	246	0	kn_gate_a	field/246_kn_gate_a.nsbmd
+fielddata/build_model/bm_field.narc	247	0	kn_gate_b	field/247_kn_gate_b.nsbmd
+fielddata/build_model/bm_field.narc	248	0	as_light	field/248_as_light.nsbmd
+fielddata/build_model/bm_field.narc	249	0	ch_mihari	field/249_ch_mihari.nsbmd
+fielddata/build_model/bm_field.narc	250	0	ya_gym	field/250_ya_gym.nsbmd
+fielddata/build_model/bm_field.narc	251	0	ybc_h01	field/251_ybc_h01.nsbmd
+fielddata/build_model/bm_field.narc	252	0	ybc_h02	field/252_ybc_h02.nsbmd
+fielddata/build_model/bm_field.narc	253	0	ybc_h03	field/253_ybc_h03.nsbmd
+fielddata/build_model/bm_field.narc	254	0	ybc_h04	field/254_ybc_h04.nsbmd
+fielddata/build_model/bm_field.narc	255	0	ybc_fgm	field/255_ybc_fgm.nsbmd
+fielddata/build_model/bm_field.narc	256	0	ybc_lnr	field/256_ybc_lnr.nsbmd
+fielddata/build_model/bm_field.narc	257	0	ybc_slf	field/257_ybc_slf.nsbmd
+fielddata/build_model/bm_field.narc	258	0	ybc_mmc	field/258_ybc_mmc.nsbmd
+fielddata/build_model/bm_field.narc	259	0	ybc_dor1	field/259_ybc_dor1.nsbmd
+fielddata/build_model/bm_field.narc	260	0	ybc_dor2	field/260_ybc_dor2.nsbmd
+fielddata/build_model/bm_field.narc	261	0	ybc_dor3	field/261_ybc_dor3.nsbmd
+fielddata/build_model/bm_field.narc	262	0	d31_s01	field/262_d31_s01.nsbmd
+fielddata/build_model/bm_field.narc	263	0	d32_s01	field/263_d32_s01.nsbmd
+fielddata/build_model/bm_field.narc	264	0	d32_s02	field/264_d32_s02.nsbmd
+fielddata/build_model/bm_field.narc	265	0	d32_s03	field/265_d32_s03.nsbmd
+fielddata/build_model/bm_field.narc	266	0	d32_s04	field/266_d32_s04.nsbmd
+fielddata/build_model/bm_field.narc	267	0	d32_s05	field/267_d32_s05.nsbmd
+fielddata/build_model/bm_field.narc	268	0	d32_s06	field/268_d32_s06.nsbmd
+fielddata/build_model/bm_field.narc	269	0	gym_door00	field/269_gym_door00.nsbmd
+fielddata/build_model/bm_field.narc	270	0	d32_hata	field/270_d32_hata.nsbmd
+fielddata/build_model/bm_field.narc	271	0	gate_pokes	field/271_gate_pokes.nsbmd
+fielddata/build_model/bm_field.narc	272	0	bf_h01	field/272_bf_h01.nsbmd
+fielddata/build_model/bm_field.narc	273	0	bf_door1	field/273_bf_door1.nsbmd
+fielddata/build_model/bm_field.narc	274	0	tafl04_door1	field/274_tafl04_door1.nsbmd
+fielddata/build_model/bm_field.narc	275	0	tafl04_h01	field/275_tafl04_h01.nsbmd
+fielddata/build_model/bm_field.narc	276	0	ha_h01a	field/276_ha_h01a.nsbmd
+fielddata/build_model/bm_field.narc	277	0	ha_h01b	field/277_ha_h01b.nsbmd
+fielddata/build_model/bm_field.narc	278	0	ha_cycle	field/278_ha_cycle.nsbmd
+fielddata/build_model/bm_field.narc	279	0	misaki_h01	field/279_misaki_h01.nsbmd
+fielddata/build_model/bm_field.narc	280	0	si_h01	field/280_si_h01.nsbmd
+fielddata/build_model/bm_field.narc	281	0	si_radio	field/281_si_radio.nsbmd
+fielddata/build_model/bm_field.narc	282	0	si_temp	field/282_si_temp.nsbmd
+fielddata/build_model/bm_field.narc	283	0	kn_power	field/283_kn_power.nsbmd
+fielddata/build_model/bm_field.narc	284	0	ha_gym	field/284_ha_gym.nsbmd
+fielddata/build_model/bm_field.narc	285	0	si_gym	field/285_si_gym.nsbmd
+fielddata/build_model/bm_field.narc	286	0	ha_dr01	field/286_ha_dr01.nsbmd
+fielddata/build_model/bm_field.narc	287	0	msk_dr01	field/287_msk_dr01.nsbmd
+fielddata/build_model/bm_field.narc	288	0	si_door1	field/288_si_door1.nsbmd
+fielddata/build_model/bm_field.narc	289	0	si_door2	field/289_si_door2.nsbmd
+fielddata/build_model/bm_field.narc	290	0	kn_chika	field/290_kn_chika.nsbmd
+fielddata/build_model/bm_field.narc	291	0	a13_anemo	field/291_a13_anemo.nsbmd
+fielddata/build_model/bm_field.narc	292	0	nbc_h01	field/292_nbc_h01.nsbmd
+fielddata/build_model/bm_field.narc	293	0	nbc_msem	field/293_nbc_msem.nsbmd
+fielddata/build_model/bm_field.narc	294	0	nbc_gym	field/294_nbc_gym.nsbmd
+fielddata/build_model/bm_field.narc	295	0	se_palpark	field/295_se_palpark.nsbmd
+fielddata/build_model/bm_field.narc	296	0	uzu_taki	field/296_uzu_taki.nsbmd
+fielddata/build_model/bm_field.narc	297	0	sk_h01	field/297_sk_h01.nsbmd
+fielddata/build_model/bm_field.narc	298	0	sk_h02	field/298_sk_h02.nsbmd
+fielddata/build_model/bm_field.narc	299	0	sk_h03	field/299_sk_h03.nsbmd
+fielddata/build_model/bm_field.narc	300	0	sk_gym	field/300_sk_gym.nsbmd
+fielddata/build_model/bm_field.narc	301	0	nbc_dr1	field/301_nbc_dr1.nsbmd
+fielddata/build_model/bm_field.narc	302	0	cl_slht	field/302_cl_slht.nsbmd
+fielddata/build_model/bm_field.narc	303	0	cl_stbg	field/303_cl_stbg.nsbmd
+fielddata/build_model/bm_field.narc	304	0	obj_hosz	field/304_obj_hosz.nsbmd
+fielddata/build_model/bm_field.narc	305	0	obj_lgsz	field/305_obj_lgsz.nsbmd
+fielddata/build_model/bm_field.narc	306	0	sk_door1	field/306_sk_door1.nsbmd
+fielddata/build_model/bm_field.narc	307	0	sk_door2	field/307_sk_door2.nsbmd
+fielddata/build_model/bm_field.narc	308	0	kn_gate_l	field/308_kn_gate_l.nsbmd
+fielddata/build_model/bm_field.narc	309	0	kn_gate_r	field/309_kn_gate_r.nsbmd
+fielddata/build_model/bm_field.narc	310	0	mst_dr1	field/310_mst_dr1.nsbmd
+fielddata/build_model/bm_field.narc	311	0	mst_dr2	field/311_mst_dr2.nsbmd
+fielddata/build_model/bm_field.narc	312	0	mst_grh	field/312_mst_grh.nsbmd
+fielddata/build_model/bm_field.narc	313	0	mst_rdh	field/313_mst_rdh.nsbmd
+fielddata/build_model/bm_field.narc	314	0	mst_okl	field/314_mst_okl.nsbmd
+fielddata/build_model/bm_field.narc	315	0	to_h01	field/315_to_h01.nsbmd
+fielddata/build_model/bm_field.narc	316	0	to_h02	field/316_to_h02.nsbmd
+fielddata/build_model/bm_field.narc	317	0	to_trainer	field/317_to_trainer.nsbmd
+fielddata/build_model/bm_field.narc	318	0	to_gym	field/318_to_gym.nsbmd
+fielddata/build_model/bm_field.narc	319	0	dsm_fal1	field/319_dsm_fal1.nsbmd
+fielddata/build_model/bm_field.narc	320	0	dsm_fal2	field/320_dsm_fal2.nsbmd
+fielddata/build_model/bm_field.narc	321	0	dsm_bg1	field/321_dsm_bg1.nsbmd
+fielddata/build_model/bm_field.narc	322	0	o_moon	field/322_o_moon.nsbmd
+fielddata/build_model/bm_field.narc	323	0	fall_futago	field/323_fall_futago.nsbmd
+fielddata/build_model/bm_field.narc	324	0	md52k_01	field/324_md52k_01.nsbmd
+fielddata/build_model/bm_field.narc	325	0	md52g_01	field/325_md52g_01.nsbmd
+fielddata/build_model/bm_field.narc	326	0	md52r_01	field/326_md52r_01.nsbmd
+fielddata/build_model/bm_field.narc	327	0	tafl_light	field/327_tafl_light.nsbmd
+fielddata/build_model/bm_field.narc	328	0	msp_f	field/328_msp_f.nsbmd
+fielddata/build_model/bm_field.narc	329	0	tkwa_sl	field/329_tkwa_sl.nsbmd
+fielddata/build_model/bm_field.narc	330	0	ymbk_sl	field/330_ymbk_sl.nsbmd
+fielddata/build_model/bm_field.narc	331	0	hnda_sl	field/331_hnda_sl.nsbmd
+fielddata/build_model/bm_field.narc	332	0	tmms_sl	field/332_tmms_sl.nsbmd
+fielddata/build_model/bm_field.narc	333	0	sktk_sl	field/333_sktk_sl.nsbmd
+fielddata/build_model/bm_field.narc	334	0	nibi_sl	field/334_nibi_sl.nsbmd
+fielddata/build_model/bm_field.narc	335	0	sinto_h01	field/335_sinto_h01.nsbmd
+fielddata/build_model/bm_field.narc	336	0	sinto_door1	field/336_sinto_door1.nsbmd
+fielddata/build_model/bm_field.narc	337	0	ms01_p01	field/337_ms01_p01.nsbmd
+fielddata/build_model/bm_field.narc	338	0	radio	field/338_radio.nsbmd
+fielddata/build_model/bm_field.narc	339	0	kn_chika_x	field/339_kn_chika_x.nsbmd
+fielddata/build_model/bm_room.narc	0	0	dmybox00	field/0_dmybox00.nsbmd
+fielddata/build_model/bm_room.narc	1	0	d_mat01	room/1_d_mat01.nsbmd
+fielddata/build_model/bm_room.narc	2	0	d_mat02	room/2_d_mat02.nsbmd
+fielddata/build_model/bm_room.narc	3	0	d_mat03	room/3_d_mat03.nsbmd
+fielddata/build_model/bm_room.narc	4	0	d_mat04	room/4_d_mat04.nsbmd
+fielddata/build_model/bm_room.narc	5	0	window01	room/5_window01.nsbmd
+fielddata/build_model/bm_room.narc	6	0	window02	room/6_window02.nsbmd
+fielddata/build_model/bm_room.narc	7	0	stair_u01	room/7_stair_u01.nsbmd
+fielddata/build_model/bm_room.narc	8	0	stair_u02	room/8_stair_u02.nsbmd
+fielddata/build_model/bm_room.narc	9	0	stair_d01	room/9_stair_d01.nsbmd
+fielddata/build_model/bm_room.narc	10	0	stair_d02	room/10_stair_d02.nsbmd
+fielddata/build_model/bm_room.narc	11	0	stair_pc_u01	room/11_stair_pc_u01.nsbmd
+fielddata/build_model/bm_room.narc	12	0	stair_pc_u02	room/12_stair_pc_u02.nsbmd
+fielddata/build_model/bm_room.narc	13	0	stair_pc_d01	room/13_stair_pc_d01.nsbmd
+fielddata/build_model/bm_room.narc	14	0	stair_pc_d02	room/14_stair_pc_d02.nsbmd
+fielddata/build_model/bm_room.narc	15	0	t_map01	room/15_t_map01.nsbmd
+fielddata/build_model/bm_room.narc	16	0	clock01	room/16_clock01.nsbmd
+fielddata/build_model/bm_room.narc	17	0	bed_h01	room/17_bed_h01.nsbmd
+fielddata/build_model/bm_room.narc	18	0	game_h01	room/18_game_h01.nsbmd
+fielddata/build_model/bm_room.narc	19	0	tv01	room/19_tv01.nsbmd
+fielddata/build_model/bm_room.narc	20	0	sink01	room/20_sink01.nsbmd
+fielddata/build_model/bm_room.narc	21	0	ref01	room/21_ref01.nsbmd
+fielddata/build_model/bm_room.narc	22	0	dustbox01	room/22_dustbox01.nsbmd
+fielddata/build_model/bm_room.narc	23	0	plant01	room/23_plant01.nsbmd
+fielddata/build_model/bm_room.narc	24	0	table_l01	room/24_table_l01.nsbmd
+fielddata/build_model/bm_room.narc	25	0	table_l02	room/25_table_l02.nsbmd
+fielddata/build_model/bm_room.narc	26	0	table_l03	room/26_table_l03.nsbmd
+fielddata/build_model/bm_room.narc	27	0	machine_l01	room/27_machine_l01.nsbmd
+fielddata/build_model/bm_room.narc	28	0	machine_l02	room/28_machine_l02.nsbmd
+fielddata/build_model/bm_room.narc	29	0	machine_l03	room/29_machine_l03.nsbmd
+fielddata/build_model/bm_room.narc	30	0	shelf09a	room/30_shelf09a.nsbmd
+fielddata/build_model/bm_room.narc	31	0	shelf09b	room/31_shelf09b.nsbmd
+fielddata/build_model/bm_room.narc	32	0	chair_l01	room/32_chair_l01.nsbmd
+fielddata/build_model/bm_room.narc	33	0	pc01	room/33_pc01.nsbmd
+fielddata/build_model/bm_room.narc	34	0	pc02	room/34_pc02.nsbmd
+fielddata/build_model/bm_room.narc	35	0	machine_pc01	room/35_machine_pc01.nsbmd
+fielddata/build_model/bm_room.narc	36	0	machine_pc02	room/36_machine_pc02.nsbmd
+fielddata/build_model/bm_room.narc	37	0	machine_pc03	room/37_machine_pc03.nsbmd
+fielddata/build_model/bm_room.narc	38	0	leage_o03	room/38_leage_o03.nsbmd
+fielddata/build_model/bm_room.narc	39	0	shelf_pc01	room/39_shelf_pc01.nsbmd
+fielddata/build_model/bm_room.narc	40	0	flower_pc01	room/40_flower_pc01.nsbmd
+fielddata/build_model/bm_room.narc	41	0	counter_pc04	room/41_counter_pc04.nsbmd
+fielddata/build_model/bm_room.narc	42	0	table_pc01	room/42_table_pc01.nsbmd
+fielddata/build_model/bm_room.narc	43	0	counter_fs01	room/43_counter_fs01.nsbmd
+fielddata/build_model/bm_room.narc	44	0	counter_fs04	room/44_counter_fs04.nsbmd
+fielddata/build_model/bm_room.narc	45	0	shelf_fs01	room/45_shelf_fs01.nsbmd
+fielddata/build_model/bm_room.narc	46	0	shelf_fs02	room/46_shelf_fs02.nsbmd
+fielddata/build_model/bm_room.narc	47	0	shelf_fs03	room/47_shelf_fs03.nsbmd
+fielddata/build_model/bm_room.narc	48	0	shelf_fs04	room/48_shelf_fs04.nsbmd
+fielddata/build_model/bm_room.narc	49	0	shelf_fs05	room/49_shelf_fs05.nsbmd
+fielddata/build_model/bm_room.narc	50	0	shelf_fs06	room/50_shelf_fs06.nsbmd
+fielddata/build_model/bm_room.narc	51	0	sheet_fs01	room/51_sheet_fs01.nsbmd
+fielddata/build_model/bm_room.narc	52	0	sheet_fs02	room/52_sheet_fs02.nsbmd
+fielddata/build_model/bm_room.narc	53	0	chair01	room/53_chair01.nsbmd
+fielddata/build_model/bm_room.narc	54	0	chair02	room/54_chair02.nsbmd
+fielddata/build_model/bm_room.narc	55	0	chair03	room/55_chair03.nsbmd
+fielddata/build_model/bm_room.narc	56	0	chair_jpn01	room/56_chair_jpn01.nsbmd
+fielddata/build_model/bm_room.narc	57	0	chair_pc01	room/57_chair_pc01.nsbmd
+fielddata/build_model/bm_room.narc	58	0	chair_pc02	room/58_chair_pc02.nsbmd
+fielddata/build_model/bm_room.narc	59	0	poster_fs01	room/59_poster_fs01.nsbmd
+fielddata/build_model/bm_room.narc	60	0	poster01	room/60_poster01.nsbmd
+fielddata/build_model/bm_room.narc	61	0	book01	room/61_book01.nsbmd
+fielddata/build_model/bm_room.narc	62	0	bboard	room/62_bboard.nsbmd
+fielddata/build_model/bm_room.narc	63	0	ele_door1	room/63_ele_door1.nsbmd
+fielddata/build_model/bm_room.narc	64	0	shelf01	room/64_shelf01.nsbmd
+fielddata/build_model/bm_room.narc	65	0	shelf02	room/65_shelf02.nsbmd
+fielddata/build_model/bm_room.narc	66	0	shelf03	room/66_shelf03.nsbmd
+fielddata/build_model/bm_room.narc	67	0	shelf04	room/67_shelf04.nsbmd
+fielddata/build_model/bm_room.narc	68	0	shelf05	room/68_shelf05.nsbmd
+fielddata/build_model/bm_room.narc	69	0	shelf06	room/69_shelf06.nsbmd
+fielddata/build_model/bm_room.narc	70	0	shelf07	room/70_shelf07.nsbmd
+fielddata/build_model/bm_room.narc	71	0	shelf08	room/71_shelf08.nsbmd
+fielddata/build_model/bm_room.narc	72	0	shelf10_01	room/72_shelf10_01.nsbmd
+fielddata/build_model/bm_room.narc	73	0	shelf10_02	room/73_shelf10_02.nsbmd
+fielddata/build_model/bm_room.narc	74	0	shelf_muse01	room/74_shelf_muse01.nsbmd
+fielddata/build_model/bm_room.narc	75	0	box01	room/75_box01.nsbmd
+fielddata/build_model/bm_room.narc	76	0	box02	room/76_box02.nsbmd
+fielddata/build_model/bm_room.narc	77	0	box03	room/77_box03.nsbmd
+fielddata/build_model/bm_room.narc	78	0	object01	room/78_object01.nsbmd
+fielddata/build_model/bm_room.narc	79	0	object03	room/79_object03.nsbmd
+fielddata/build_model/bm_room.narc	80	0	object04	room/80_object04.nsbmd
+fielddata/build_model/bm_room.narc	81	0	can02	room/81_can02.nsbmd
+fielddata/build_model/bm_room.narc	82	0	can01	room/82_can01.nsbmd
+fielddata/build_model/bm_room.narc	83	0	cycle_bike01	room/83_cycle_bike01.nsbmd
+fielddata/build_model/bm_room.narc	84	0	cycle_bike02	room/84_cycle_bike02.nsbmd
+fielddata/build_model/bm_room.narc	85	0	cycle_shelf01	room/85_cycle_shelf01.nsbmd
+fielddata/build_model/bm_room.narc	86	0	dispenser01	room/86_dispenser01.nsbmd
+fielddata/build_model/bm_room.narc	87	0	globe01	room/87_globe01.nsbmd
+fielddata/build_model/bm_room.narc	88	0	book02	room/88_book02.nsbmd
+fielddata/build_model/bm_room.narc	89	0	table01_1	room/89_table01_1.nsbmd
+fielddata/build_model/bm_room.narc	90	0	table01_2	room/90_table01_2.nsbmd
+fielddata/build_model/bm_room.narc	91	0	table01_3	room/91_table01_3.nsbmd
+fielddata/build_model/bm_room.narc	92	0	table01_4	room/92_table01_4.nsbmd
+fielddata/build_model/bm_room.narc	93	0	table02_1	room/93_table02_1.nsbmd
+fielddata/build_model/bm_room.narc	94	0	table02_2	room/94_table02_2.nsbmd
+fielddata/build_model/bm_room.narc	95	0	table02_3	room/95_table02_3.nsbmd
+fielddata/build_model/bm_room.narc	96	0	table02_4	room/96_table02_4.nsbmd
+fielddata/build_model/bm_room.narc	97	0	table03_1	room/97_table03_1.nsbmd
+fielddata/build_model/bm_room.narc	98	0	table03_2	room/98_table03_2.nsbmd
+fielddata/build_model/bm_room.narc	99	0	table03_3	room/99_table03_3.nsbmd
+fielddata/build_model/bm_room.narc	100	0	table03_4	room/100_table03_4.nsbmd
+fielddata/build_model/bm_room.narc	101	0	sofa01_d	room/101_sofa01_d.nsbmd
+fielddata/build_model/bm_room.narc	102	0	sofa01_r	room/102_sofa01_r.nsbmd
+fielddata/build_model/bm_room.narc	103	0	sofa01_l	room/103_sofa01_l.nsbmd
+fielddata/build_model/bm_room.narc	104	0	sofa02_d	room/104_sofa02_d.nsbmd
+fielddata/build_model/bm_room.narc	105	0	sofa02_r	room/105_sofa02_r.nsbmd
+fielddata/build_model/bm_room.narc	106	0	sofa02_l	room/106_sofa02_l.nsbmd
+fielddata/build_model/bm_room.narc	107	0	pc_mb	room/107_pc_mb.nsbmd
+fielddata/build_model/bm_room.narc	108	0	door_pc01	room/108_door_pc01.nsbmd
+fielddata/build_model/bm_room.narc	109	0	door_wi01	room/109_door_wi01.nsbmd
+fielddata/build_model/bm_room.narc	110	0	sheet_pc01	room/110_sheet_pc01.nsbmd
+fielddata/build_model/bm_room.narc	111	0	gym01_lift	room/111_gym01_lift.nsbmd
+fielddata/build_model/bm_room.narc	112	0	kaifuku_lab01	room/112_kaifuku_lab01.nsbmd
+fielddata/build_model/bm_room.narc	113	0	kk_sky	room/113_kk_sky.nsbmd
+fielddata/build_model/bm_room.narc	114	0	plant02_x	room/114_plant02_x.nsbmd
+fielddata/build_model/bm_room.narc	115	0	gym02rope_1	room/115_gym02rope_1.nsbmd
+fielddata/build_model/bm_room.narc	116	0	gym02rope_2	room/116_gym02rope_2.nsbmd
+fielddata/build_model/bm_room.narc	117	0	gym02switch	room/117_gym02switch.nsbmd
+fielddata/build_model/bm_room.narc	118	0	gym02lift	room/118_gym02lift.nsbmd
+fielddata/build_model/bm_room.narc	119	0	labo_select	room/119_labo_select.nsbmd
+fielddata/build_model/bm_room.narc	120	0	gym08lifta	room/120_gym08lifta.nsbmd
+fielddata/build_model/bm_room.narc	121	0	gym08liftb	room/121_gym08liftb.nsbmd
+fielddata/build_model/bm_room.narc	122	0	gym02switch_r	room/122_gym02switch_r.nsbmd
+fielddata/build_model/bm_room.narc	123	0	gym03_flower	room/123_gym03_flower.nsbmd
+fielddata/build_model/bm_room.narc	124	0	g04_light1	room/124_g04_light1.nsbmd
+fielddata/build_model/bm_room.narc	125	0	g04_light2	room/125_g04_light2.nsbmd
+fielddata/build_model/bm_room.narc	126	0	g04_light3	room/126_g04_light3.nsbmd
+fielddata/build_model/bm_room.narc	127	0	g04_rou	room/127_g04_rou.nsbmd
+fielddata/build_model/bm_room.narc	128	0	gym04spot	room/128_gym04spot.nsbmd
+fielddata/build_model/bm_room.narc	129	0	game_machine	room/129_game_machine.nsbmd
+fielddata/build_model/bm_room.narc	130	0	game_lamp	room/130_game_lamp.nsbmd
+fielddata/build_model/bm_room.narc	131	0	snap_came_in	room/131_snap_came_in.nsbmd
+fielddata/build_model/bm_room.narc	132	0	st_board	room/132_st_board.nsbmd
+fielddata/build_model/bm_room.narc	133	0	scope01	room/133_scope01.nsbmd
+fielddata/build_model/bm_room.narc	134	0	plant03	room/134_plant03.nsbmd
+fielddata/build_model/bm_room.narc	135	0	card_key01	room/135_card_key01.nsbmd
+fielddata/build_model/bm_room.narc	136	0	pc03	room/136_pc03.nsbmd
+fielddata/build_model/bm_room.narc	137	0	pc04	room/137_pc04.nsbmd
+fielddata/build_model/bm_room.narc	138	0	pc05	room/138_pc05.nsbmd
+fielddata/build_model/bm_room.narc	139	0	poster02	room/139_poster02.nsbmd
+fielddata/build_model/bm_room.narc	140	0	radio_sky	room/140_radio_sky.nsbmd
+fielddata/build_model/bm_room.narc	141	0	labo_mb	room/141_labo_mb.nsbmd
+fielddata/build_model/bm_room.narc	142	0	radio	field/338_radio.nsbmd
+fielddata/build_model/bm_room.narc	143	0	kamidana	room/143_kamidana.nsbmd
+fielddata/build_model/bm_room.narc	144	0	ladder_dw	room/144_ladder_dw.nsbmd
+fielddata/build_model/bm_room.narc	145	0	ladder_up	room/145_ladder_up.nsbmd
+fielddata/build_model/bm_room.narc	146	0	r07_00bot	room/146_r07_00bot.nsbmd
+fielddata/build_model/bm_room.narc	147	0	r07_01bot	room/147_r07_01bot.nsbmd
+fielddata/build_model/bm_room.narc	148	0	r07_cs01	room/148_r07_cs01.nsbmd
+fielddata/build_model/bm_room.narc	149	0	aji_mech01	room/149_aji_mech01.nsbmd
+fielddata/build_model/bm_room.narc	150	0	name_ani	room/150_name_ani.nsbmd
+fielddata/build_model/bm_room.narc	151	0	ms01_p01	field/337_ms01_p01.nsbmd
+fielddata/build_model/bm_room.narc	152	0	aji_mech02	room/152_aji_mech02.nsbmd
+fielddata/build_model/bm_room.narc	153	0	aji_mech03	room/153_aji_mech03.nsbmd
+fielddata/build_model/bm_room.narc	154	0	g08_00pt	room/154_g08_00pt.nsbmd
+fielddata/build_model/bm_room.narc	155	0	g08_01pt	room/155_g08_01pt.nsbmd
+fielddata/build_model/bm_room.narc	156	0	g08_02pt	room/156_g08_02pt.nsbmd
+fielddata/build_model/bm_room.narc	157	0	warp01	room/157_warp01.nsbmd
+fielddata/build_model/bm_room.narc	158	0	warp02	room/158_warp02.nsbmd
+fielddata/build_model/bm_room.narc	159	0	machine_l04	room/159_machine_l04.nsbmd
+fielddata/build_model/bm_room.narc	160	0	machine_l05	room/160_machine_l05.nsbmd
+fielddata/build_model/bm_room.narc	161	0	machine_l06	room/161_machine_l06.nsbmd
+fielddata/build_model/bm_room.narc	162	0	maq_dr01	room/162_maq_dr01.nsbmd
+fielddata/build_model/bm_room.narc	163	0	warp_j01	field/177_warp_j01.nsbmd
+fielddata/build_model/bm_room.narc	164	0	maq_eng	room/164_maq_eng.nsbmd
+fielddata/build_model/bm_room.narc	165	0	psentry_rode	room/165_psentry_rode.nsbmd
+fielddata/build_model/bm_room.narc	166	0	psentry_obj	room/166_psentry_obj.nsbmd
+fielddata/build_model/bm_room.narc	167	0	mp3_sb	room/167_mp3_sb.nsbmd
+fielddata/build_model/bm_room.narc	168	0	stair_gr_u02	room/168_stair_gr_u02.nsbmd
+fielddata/build_model/bm_room.narc	169	0	stair_gr_u01	room/169_stair_gr_u01.nsbmd
+fielddata/build_model/bm_room.narc	170	0	stair_gr_d02	room/170_stair_gr_d02.nsbmd
+fielddata/build_model/bm_room.narc	171	0	stair_gr_d01	room/171_stair_gr_d01.nsbmd
+fielddata/build_model/bm_room.narc	172	0	mg06_bot	room/172_mg06_bot.nsbmd
+fielddata/build_model/bm_room.narc	173	0	mg06_fl1	room/173_mg06_fl1.nsbmd
+fielddata/build_model/bm_room.narc	174	0	mg06_fl2	room/174_mg06_fl2.nsbmd
+fielddata/build_model/bm_room.narc	175	0	mg06_swc	room/175_mg06_swc.nsbmd
+fielddata/build_model/bm_room.narc	176	0	tmc_game	room/176_tmc_game.nsbmd
+fielddata/build_model/bm_room.narc	177	0	obj_sylph	room/177_obj_sylph.nsbmd
+fielddata/build_model/bm_room.narc	178	0	bf_pc01	room/178_bf_pc01.nsbmd
+fielddata/build_model/bm_room.narc	179	0	bf_object01	room/179_bf_object01.nsbmd
+fielddata/build_model/bm_room.narc	180	0	bf_mat01	room/180_bf_mat01.nsbmd
+fielddata/build_model/bm_room.narc	181	0	bf_mat02_l	room/181_bf_mat02_l.nsbmd
+fielddata/build_model/bm_room.narc	182	0	bf_mat02_r	room/182_bf_mat02_r.nsbmd
+fielddata/build_model/bm_room.narc	183	0	bf_idoyuka	room/183_bf_idoyuka.nsbmd
+fielddata/build_model/bm_room.narc	184	0	bt_ele01	room/184_bt_ele01.nsbmd
+fielddata/build_model/bm_room.narc	185	0	lchair01	room/185_lchair01.nsbmd
+fielddata/build_model/bm_room.narc	186	0	object_bt	room/186_object_bt.nsbmd
+fielddata/build_model/bm_room.narc	187	0	bf_roulette	room/187_bf_roulette.nsbmd
+fielddata/build_model/bm_room.narc	188	0	gts_machine1f	room/188_gts_machine1f.nsbmd
+fielddata/build_model/bm_room.narc	189	0	gts_machine2f	room/189_gts_machine2f.nsbmd
+fielddata/build_model/bm_room.narc	190	0	gts_machine3f	room/190_gts_machine3f.nsbmd
+fielddata/build_model/bm_room.narc	191	0	gts_wall1f	room/191_gts_wall1f.nsbmd
+fielddata/build_model/bm_room.narc	192	0	gts_wall2f	room/192_gts_wall2f.nsbmd
+fielddata/build_model/bm_room.narc	193	0	gts_wall3f	room/193_gts_wall3f.nsbmd
+fielddata/build_model/bm_room.narc	194	0	warp_gts01	room/194_warp_gts01.nsbmd
+fielddata/build_model/bm_room.narc	195	0	warp_gts02	room/195_warp_gts02.nsbmd
+fielddata/build_model/bm_room.narc	196	0	warp_gts03	room/196_warp_gts03.nsbmd
+fielddata/build_model/bm_room.narc	197	0	ch_r_door	room/197_ch_r_door.nsbmd
+fielddata/build_model/bm_room.narc	198	0	ch_r_cool	room/198_ch_r_cool.nsbmd
+fielddata/build_model/bm_room.narc	199	0	mg09_es1	room/199_mg09_es1.nsbmd
+fielddata/build_model/bm_room.narc	200	0	mg09_es2	room/200_mg09_es2.nsbmd
+fielddata/build_model/bm_room.narc	201	0	soul_f	room/201_soul_f.nsbmd
+fielddata/build_model/bm_room.narc	202	0	ta_j_obj1	room/202_ta_j_obj1.nsbmd
+fielddata/build_model/bm_room.narc	203	0	mpwr_ge	room/203_mpwr_ge.nsbmd
+fielddata/build_model/bm_room.narc	204	0	y_j_warp	room/204_y_j_warp.nsbmd
+fielddata/build_model/bm_room.narc	205	0	ha_j_pool	room/205_ha_j_pool.nsbmd
+fielddata/build_model/bm_room.narc	206	0	mpwr_ge_off	room/206_mpwr_ge_off.nsbmd
+fielddata/build_model/bm_room.narc	207	0	psentry_d	room/207_psentry_d.nsbmd
+fielddata/build_model/bm_room.narc	208	0	ev_o01	room/208_ev_o01.nsbmd
+fielddata/build_model/bm_room.narc	209	0	warp_hiroba	room/209_warp_hiroba.nsbmd
+fielddata/build_model/bm_room.narc	210	0	o_kido_obj	room/210_o_kido_obj.nsbmd
+fielddata/build_model/bm_room.narc	211	0	mono_no	room/211_mono_no.nsbmd
+fielddata/build_model/bm_room.narc	212	0	mono_che	room/212_mono_che.nsbmd
+fielddata/build_model/bm_room.narc	213	0	leage_light	room/213_leage_light.nsbmd
+fielddata/build_model/bm_room.narc	214	0	gof_01	room/214_gof_01.nsbmd
+fielddata/build_model/bm_room.narc	215	0	gof_02	room/215_gof_02.nsbmd
+fielddata/build_model/bm_room.narc	216	0	gof_03	room/216_gof_03.nsbmd
+fielddata/build_model/bm_room.narc	217	0	chp_obj1	room/217_chp_obj1.nsbmd
+fielddata/build_model/bm_room.narc	218	0	gof_04	room/218_gof_04.nsbmd
+fielddata/build_model/bm_room.narc	219	0	gof_05	room/219_gof_05.nsbmd
+fielddata/build_model/bm_room.narc	220	0	desk_cg	room/220_desk_cg.nsbmd
+fielddata/build_model/bm_room.narc	221	0	msg_pc	room/221_msg_pc.nsbmd
+data/crystal.nsbmd	0	0	crystal	data/crystal.nsbmd/0_crystal.nsbmd
+data/dun_sea.nsbtx	0	0		data/dun_sea.nsbtx/0.nsbtx
+data/fs_kanban.nsbca	0	0		data/fs_kanban.nsbca/0.nsbca
+data/lake_anim.nsbtx	0	0		data/lake_anim.nsbtx/0.nsbtx
+data/miniasahamabe.nsbtx	0	0		data/miniasahamabe.nsbtx/0.nsbtx
+data/miniasasea.nsbtx	0	0		data/miniasasea.nsbtx/0.nsbtx
+data/minihamabe.nsbtx	0	0		data/minihamabe.nsbtx/0.nsbtx
+data/minimum.nsbtx	0	0		data/minimum.nsbtx/0.nsbtx
+data/minirhana.nsbtx	0	0		data/minirhana.nsbtx/0.nsbtx
+data/pc.nsbca	0	0		data/pc.nsbca/0.nsbca
+data/t3_fl_b.nsbtx	0	0		data/t3_fl_b.nsbtx/0.nsbtx
+data/t3_fl_p.nsbtx	0	0		data/t3_fl_p.nsbtx/0.nsbtx
+data/t3_fl_r.nsbtx	0	0		data/t3_fl_r.nsbtx/0.nsbtx
+data/t3_fl_y.nsbtx	0	0		data/t3_fl_y.nsbtx/0.nsbtx
+data/ug_base_cur.nsbmd	0	0	ug_base_cur	data/ug_base_cur.nsbmd/0_ug_base_cur.nsbmd

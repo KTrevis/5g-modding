@@ -6,7 +6,7 @@
 
 ## Elite Four
 
-- [Ultimate Gen 4 Overworlds Pack](Ultimate%20Gen%204%20Overworlds%20Pack.zip) provided by the user. **Credit required for PurpleZaffre. Prohibited redistribution** according to the parcel leaflet included. Keep this archive and derived files in local.
+- `Ultimate Gen 4 Overworlds Pack.zip` (local only) provided by the user. **Credit required for PurpleZaffre. Prohibited redistribution** according to the parcel leaflet included. Keep this archive and derived files in local.
 - In `Zaffre's Overworlds/`, files `NPC_Z35_Elite_Four_Lorelei.png` and `NPC_Z36_Elite_Four_Agatha.png` feed into codes 113 and 114. Kenon reads these boards directly 256 × 256 pixels.
 - The [four VS references](elite-four-vs/) come from the Kanto folder of the Battle Transitions archive provided by the user. This archive does not specify any author or license. See [Allocations](../elite-four.md).
 - The **Skidmarc25** GIFs provided by the user for [Lorelei](elite-four-vs/lorelei_generation_4_style_sprite_by_skidmarc25_dmp00lh.gif) and [Agatha](elite-four-vs/agatha_generation_4_style_sprite_by_skidmarc25_dmozzmd.gif) provide VS busts and foot positions. Unspecified redistribution conditions. The last image of each GIF is used, at scale 1 for Agatha and after removal of the pixel doubling for Lorelei. Combat cells measure 80 × 80 and busts 96 × 64.
@@ -14,7 +14,7 @@
 
 ## HGSS resources available in the repository
 
-[library provided](hgss/README.md) contains [80 fieldboards](hgss/overworld/index.html) and [193 portraits and combat poses](hgss/battle/index.csv). The identifiers in its catalogue are independent of the `hgss.csv` placement correspondence.
+The [ROM gallery](hgss/README.md) replaces the 80 field sheets and 193 combat poses. The historical CSV indexes and credits remain available. The identifiers in its catalogue are independent of the `hgss.csv` placement correspondence.
 
 ## Artistic direction
 
