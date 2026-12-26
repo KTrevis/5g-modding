@@ -173,7 +173,7 @@ local function walkToLab(oak, x, z)
     oak:Play(M.sequence({M.down(269 - z), M.right(54 - x)}))
 end
 
-local oakTheme = 2093 -- PROFESSOR_OAK in wb_sound_data.sdat/sdat.txt
+local oakTheme = 2093 -- HG_1067 in wb_sound_data.sdat/sdat.txt
 
 local function meet()
     local x = player:position().x

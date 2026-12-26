@@ -1,0 +1,64 @@
+/* Native hosts import both cartridges locally before mod discovery.
+ * Windows uses the separate bootstrap so a locked game.exe can be replaced. */
+#include "kanto_update.h"
+#include "kanto_channel.h"
+#include <stdlib.h>
+
+static int error(const char *text)
+{
+    SDL_Log("Kanto: %s", text);
+    if (!getenv("EIDOS_WINDOW_HIDDEN"))
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Kanto", text, NULL);
+    return 1;
+}
+
+int kanto_channel_start(int *argc, char ***argv)
+{
+    static char mods[32768];
+    const char *root = getenv("EIDOS_KANTO_DIR");
+    if (!root || !*root) {
+        const char *base = getenv("EIDOS_USER_DIR");
+        if (!base) base = SDL_GetPrefPath("eidos", "eidos");
+        if (!base) return error(SDL_GetError());
+        char *folder = NULL;
+        SDL_asprintf(&folder, "%s/Kanto", base);
+        root = folder;
+    }
+    if (!root || !SDL_CreateDirectory(root)) return error(SDL_GetError());
+    if (kanto_import(root, 1, NULL, mods, sizeof mods)) return error(mods);
+    KantoUI ui = {0};
+    bool visible = !getenv("EIDOS_WINDOW_HIDDEN");
+    if (visible && !kanto_open_at(&ui, root)) {
+        kanto_close(&ui);
+        return error("Could not open the launcher.");
+    }
+    int status = kanto_onboard(visible ? &ui : NULL, root, mods, sizeof mods);
+    if (status) {
+        if (visible) kanto_close(&ui);
+        return status == 2 ? 2 : error(mods);
+    }
+    ui.ready = true;
+    status = kanto_refresh(visible ? &ui : NULL, kanto_sync, root, kanto_channel, mods, sizeof mods);
+    if (visible && !status && !ui.closing) {
+        ui.busy = 0;
+        while (!ui.closing && kanto_frame(&ui) != PLAY) SDL_Delay(24);
+    }
+    if (visible) kanto_close(&ui);
+    if (ui.closing) return 2;
+    if (status) return error(mods);
+
+    char *profile = NULL, *extract = NULL;
+    SDL_asprintf(&profile, "%s/profile", root);
+    SDL_asprintf(&extract, "%s/extract", root);
+    char **args = SDL_calloc(*argc + 7, sizeof(*args));
+    if (!args || !profile || !extract) return error("Out of memory");
+    SDL_memcpy(args, *argv, *argc * sizeof(*args));
+    args[(*argc)++] = "--profile-dir";
+    args[(*argc)++] = profile;
+    args[(*argc)++] = "--data-root";
+    args[(*argc)++] = extract;
+    args[(*argc)++] = "--mod";
+    args[(*argc)++] = mods;
+    *argv = args;
+    return 0;
+}

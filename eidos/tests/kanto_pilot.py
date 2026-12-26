@@ -101,7 +101,7 @@ Mod.OnFrame(function(t)
         if pos.zone == 429 and track == 2093 then heardOak = true end
         if pos.zone == 428 then
             crossed = true
-            if track == 2076 then heardTown = true end
+            if track == 2120 then heardTown = true end
         end
         if pos.x == 54 and pos.z == 269 and pos.dir == 0 then faced = true end
         if pos.x == 54 and pos.z == 268 then

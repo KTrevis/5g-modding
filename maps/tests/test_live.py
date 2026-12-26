@@ -2,8 +2,9 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from maps.live import publish
+from maps.live import digest, publish
 
 
 class PublishTests(unittest.TestCase):
@@ -44,6 +45,28 @@ class PublishTests(unittest.TestCase):
         (workspace / "mod-name").write_text("../outside")
         with self.assertRaisesRegex(ValueError, "mod name"):
             publish(self.stage("c", "bad"), workspace)
+
+    def test_kanto_packs_follow_publication(self):
+        workspace = self.root / "maps"
+        workspace.mkdir()
+        (workspace / "mod-name").write_text("kanto\n")
+        packs = self.root / "scenario/heartgold/packs.sha256"
+        packs.parent.mkdir(parents=True)
+        terrain = self.root / "mods/kanto/terrain"
+        with patch("maps.live.ROOT", self.root.resolve()):
+            packs.write_text("stale  terrain\n")
+            publish(self.stage("a", "initial"), workspace)
+            self.assertEqual(packs.read_text(), f"{digest(terrain)}  terrain\n")
+            packs.write_text("stale  terrain\n")
+            same = self.stage("b", "initial")
+            (same / "zones.json").write_text("a")
+            publish(same, workspace)
+            self.assertEqual(packs.read_text(), f"{digest(terrain)}  terrain\n")
+            packs.write_text("stale  missing\n")
+            with self.assertRaisesRegex(ValueError, "Missing HeartGold pack"):
+                publish(self.stage("c", "edited"), workspace)
+            self.assertEqual(terrain.read_text(), "initial")
+            self.assertEqual(packs.read_text(), "stale  missing\n")
 
     def test_keep_manual_changes(self):
         before = self.marker.read_bytes()

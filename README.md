@@ -15,11 +15,16 @@ No submodule initialization is needed.
 | Editors | [Kenon](kenon/) · [Pokemaps](pokemaps/) |
 | Engine | [Eidos](eidos/) · [Lua SDK](eidos/sdk/lua/) · [Aletheia](aletheia/) |
 
+## Deployment
+
+Run `./deploy` from macOS or Linux. Choose the [game update channel](updates/README.md),
+the [K5 relay](metaxy/DEPLOIEMENT.md) or an offline release build.
+The two services use separate Compose projects.
+
 ## K5 relay
 
-Run `./deploy-metaxy` from your Mac for an interactive SSH deployment to a VPS
-over plain TCP. See the [deployment guide](metaxy/DEPLOIEMENT.md) for requirements
-and TLS options.
+Run `./deploy relay` to deploy Metaxy over SSH. See the [deployment guide](metaxy/DEPLOIEMENT.md)
+for requirements and TLS options.
 
 ### Local K5 relay
 

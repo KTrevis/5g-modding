@@ -75,7 +75,7 @@ Mod = {
         PartyCount = function() return 1 end,
         Whiteout = function()
             whiteouts = whiteouts + 1
-            zone, music = 430, 2076
+            zone, music = 430, 2120
             return 0
         end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
@@ -125,7 +125,7 @@ local function step(z, talkX)
             battle = nil
         end
         if not Q.active() then
-            assert(music == (zone == 430 and 2076 or 1018))
+            assert(music == (zone == 430 and 2120 or 1018))
             return
         end
     end

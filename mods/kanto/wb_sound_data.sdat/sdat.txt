@@ -1,93 +1,28 @@
-# Pallet Town Theme from Pokémon Let's Go Pikachu & Let's Go Eevee.
-# First added sequence (2076), retained for compatibility.
-wavarc PALLET_WAV = pallet_town.swar
-bank PALLET_BANK = pallet_town.sbnk wavarc=PALLET_WAV
-seq PALLET_TOWN = pallet_town.sseq bank=PALLET_BANK volume=110 player=0
+# Keep the casino and field sequence IDs stable. Reserve 2076–2092 with HGSS field silence.
+wavarc OAKS_LAB_WAV = oaks-lab.swar
+bank OAKS_LAB_BANK = oaks-lab.sbnk wavarc=OAKS_LAB_WAV
+wavarc HG_W702 = hgss/702.swar
+bank HG_B702 = hgss/702.sbnk wavarc=OAKS_LAB_WAV,HG_W702
+seq RESERVED_2076 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2077 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2078 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2079 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2080 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2081 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2082 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2083 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2084 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2085 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2086 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2087 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2088 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2089 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2090 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2091 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2092 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
 
-# 2077
-wavarc ROUTE_1_WAV = route-1.swar
-bank ROUTE_1_BANK = pallet_town.sbnk wavarc=ROUTE_1_WAV
-seq ROUTE_1 = pallet_town.sseq bank=ROUTE_1_BANK volume=110 player=0
-
-# 2078
-wavarc ROUTE_4_WAV = route-4.swar
-bank ROUTE_4_BANK = pallet_town.sbnk wavarc=ROUTE_4_WAV
-seq ROUTE_4 = pallet_town.sseq bank=ROUTE_4_BANK volume=110 player=0
-
-# 2079
-wavarc ROUTE_11_WAV = route-11.swar
-bank ROUTE_11_BANK = pallet_town.sbnk wavarc=ROUTE_11_WAV
-seq ROUTE_11 = pallet_town.sseq bank=ROUTE_11_BANK volume=110 player=0
-
-# 2080
-wavarc ROUTE_17_WAV = route-17.swar
-bank ROUTE_17_BANK = pallet_town.sbnk wavarc=ROUTE_17_WAV
-seq ROUTE_17 = pallet_town.sseq bank=ROUTE_17_BANK volume=110 player=0
-
-# 2081
-wavarc ROUTE_19_WAV = route-19.swar
-bank ROUTE_19_BANK = pallet_town.sbnk wavarc=ROUTE_19_WAV
-seq ROUTE_19 = pallet_town.sseq bank=ROUTE_19_BANK volume=110 player=0
-
-# 2082
-wavarc ROUTE_23_WAV = route-23.swar
-bank ROUTE_23_BANK = pallet_town.sbnk wavarc=ROUTE_23_WAV
-seq ROUTE_23 = pallet_town.sseq bank=ROUTE_23_BANK volume=110 player=0
-
-# 2083
-wavarc ROUTE_24_WAV = route-24.swar
-bank ROUTE_24_BANK = pallet_town.sbnk wavarc=ROUTE_24_WAV
-seq ROUTE_24 = pallet_town.sseq bank=ROUTE_24_BANK volume=110 player=0
-
-# 2084
-wavarc PEWTER_CITY_WAV = pewter-city.swar
-bank PEWTER_CITY_BANK = pallet_town.sbnk wavarc=PEWTER_CITY_WAV
-seq PEWTER_CITY = pallet_town.sseq bank=PEWTER_CITY_BANK volume=110 player=0
-
-# 2085
-wavarc CERULEAN_CITY_WAV = cerulean-city.swar
-bank CERULEAN_CITY_BANK = pallet_town.sbnk wavarc=CERULEAN_CITY_WAV
-seq CERULEAN_CITY = pallet_town.sseq bank=CERULEAN_CITY_BANK volume=110 player=0
-
-# 2086
-wavarc VERMILION_CITY_WAV = vermilion-city.swar
-bank VERMILION_CITY_BANK = pallet_town.sbnk wavarc=VERMILION_CITY_WAV
-seq VERMILION_CITY = pallet_town.sseq bank=VERMILION_CITY_BANK volume=110 player=0
-
-# 2087
-wavarc CELADON_CITY_WAV = celadon-city.swar
-bank CELADON_CITY_BANK = pallet_town.sbnk wavarc=CELADON_CITY_WAV
-seq CELADON_CITY = pallet_town.sseq bank=CELADON_CITY_BANK volume=110 player=0
-
-# 2088
-wavarc LAVENDER_TOWN_WAV = lavender-town.swar
-bank LAVENDER_TOWN_BANK = pallet_town.sbnk wavarc=LAVENDER_TOWN_WAV
-seq LAVENDER_TOWN = pallet_town.sseq bank=LAVENDER_TOWN_BANK volume=110 player=0
-
-# 2089
-wavarc CINNABAR_ISLAND_WAV = cinnabar-island.swar
-bank CINNABAR_ISLAND_BANK = pallet_town.sbnk wavarc=CINNABAR_ISLAND_WAV
-seq CINNABAR_ISLAND = pallet_town.sseq bank=CINNABAR_ISLAND_BANK volume=110 player=0
-
-# 2090
-wavarc MT_MOON_WAV = mt-moon.swar
-bank MT_MOON_BANK = pallet_town.sbnk wavarc=MT_MOON_WAV
-seq MT_MOON = pallet_town.sseq bank=MT_MOON_BANK volume=110 player=0
-
-# 2091
-wavarc VIRIDIAN_FOREST_WAV = viridian-forest.swar
-bank VIRIDIAN_FOREST_BANK = pallet_town.sbnk wavarc=VIRIDIAN_FOREST_WAV
-seq VIRIDIAN_FOREST = pallet_town.sseq bank=VIRIDIAN_FOREST_BANK volume=110 player=0
-
-# 2092
-wavarc CERULEAN_CAVE_WAV = cerulean-cave.swar
-bank CERULEAN_CAVE_BANK = pallet_town.sbnk wavarc=CERULEAN_CAVE_WAV
-seq CERULEAN_CAVE = pallet_town.sseq bank=CERULEAN_CAVE_BANK volume=110 player=0
-
-# 2093 - Oak's warning on Route 1
-wavarc PROFESSOR_OAK_WAV = professor-oak.swar
-bank PROFESSOR_OAK_BANK = pallet_town.sbnk wavarc=PROFESSOR_OAK_WAV
-seq PROFESSOR_OAK = pallet_town.sseq bank=PROFESSOR_OAK_BANK volume=110 player=0
+# 2093 - Professor Oak on Route 1
+seq HG_1067 = hgss/1067.sseq bank=OAKS_LAB_BANK volume=100 cpr=30 ppr=64 player=0
 
 # Game Corner (scenario/casino/import_hg.py)
 wavarc JOHTO_SLOTS_WAV = johto-slots.swar
@@ -108,8 +43,6 @@ seq GS_GAME = johto-game.sseq bank=JOHTO_GAME_BANK volume=83 player=0
 seq GS_BONUS = johto-bonus.sseq bank=JOHTO_SLOTS_BANK volume=70 player=0
 
 # 2104 - HeartGold radio Poké Flute, shared bank 700
-wavarc OAKS_LAB_WAV = oaks-lab.swar
-bank OAKS_LAB_BANK = oaks-lab.sbnk wavarc=OAKS_LAB_WAV
 seq HG_1102 = hgss/1102.sseq bank=OAKS_LAB_BANK volume=89 cpr=30 ppr=64 player=0
 
 # 2105..2109
@@ -122,7 +55,7 @@ seq GS_SLOT5 = johto-slot5.sseq bank=JOHTO_SLOTS_BANK volume=79 player=3
 
 # 2110 - Party healing outside Pokémon Centers
 wavarc PARTY_RESTORED_WAV = party-restored.swar
-bank PARTY_RESTORED_BANK = pallet_town.sbnk wavarc=PARTY_RESTORED_WAV
+bank PARTY_RESTORED_BANK = party-restored.sbnk wavarc=PARTY_RESTORED_WAV
 seq PARTY_RESTORED = party-restored.sseq bank=PARTY_RESTORED_BANK volume=110 player=4
 
 # 2111 - HeartGold SEQ_GS_OHKIDO_RABO (1103), bank and wave archive 700
@@ -169,8 +102,6 @@ seq HG_1058 = hgss/1058.sseq bank=HG_B718 volume=87 cpr=30 ppr=64 player=0
 seq HG_1059 = hgss/1059.sseq bank=HG_B711 volume=77 cpr=30 ppr=64 player=0
 seq HG_1060 = hgss/1060.sseq bank=HG_B714 volume=77 cpr=30 ppr=64 player=0
 seq HG_1061 = hgss/1061.sseq bank=HG_B713 volume=80 cpr=30 ppr=64 player=0
-wavarc HG_W702 = hgss/702.swar
-bank HG_B702 = hgss/702.sbnk wavarc=OAKS_LAB_WAV,HG_W702
 seq HG_1062 = hgss/1062.sseq bank=HG_B702 volume=78 cpr=30 ppr=64 player=0
 seq HG_1063 = hgss/1063.sseq bank=HG_B702 volume=75 cpr=30 ppr=64 player=0
 seq HG_1064 = hgss/1064.sseq bank=HG_B702 volume=78 cpr=30 ppr=64 player=0

@@ -33,6 +33,34 @@ Après modification des recettes, vérifier les nouvelles sorties avant
 d’actualiser les empreintes. Exclure le manifeste sonore `sdat.txt` qui
 appartient au mod.
 
+### Version portable de Kanto pour Windows
+
+Ouvrir `eidos.exe` dans le dossier décompressé. Choisir les deux ROM .nds non compressées
+dans l’ordre souhaité. Noir anglais (IRBO) fournit les données de base.
+Si on sélectionne HeartGold japonais (IPKJ) en premier, le lanceur vérifie
+la ROM et garde son chemin en mémoire jusqu’à l’import de Noir. Annuler
+un sélecteur ramène au lanceur. Une fois les deux imports terminés,
+l’accueil affiche le bouton **Play** à chaque ouverture. Les sauvegardes restent dans
+`profile/saves`. Les erreurs du convertisseur sont consignées dans
+`profile/import.log`.
+
+Pour cette variante uniquement, configurer la cible CMake `eidos/host` avec
+`-DEIDOS_KANTO_PORTABLE=ON -DEIDOS_LUA_BRIDGE=ON -DEIDOS_HOST_WINDOWED=ON`.
+Placer [prepare.py](windows/prepare.py) dans `tools/` avec le Python embarqué,
+les deux extracteurs et les recettes. Le moteur ouvre les sélecteurs natifs,
+attend la fin de la conversion et charge les mods dans le même processus.
+
+Pour générer les écrans du lanceur, utiliser Node avec `@resvg/resvg-js`
+2.6.2 et les polices Barlow latines en TTF (`barlow500.ttf` à
+`barlow900.ttf` par pas de 100). Fournir trois captures PNG locales.
+Les deux premières sont les écrans titre DS en 256 × 192 et la dernière
+est une capture de Bourg Palette dans Eidos en 16:9 (palletRun.mp4 à 1,88 s). Conserver les captures et
+les fichiers générés hors du dépôt.
+
+```sh
+node scenario/heartgold/windows/launcher.cjs noir.png heartgold.png kanto.png polices/ Kanto/tools/ui/
+```
+
 ### Développement dans le dépôt
 
 Le script macOS `./play` prépare aussi les sources de Kenon et les cartes.
@@ -183,9 +211,12 @@ de Major Bob à la place de l’ancienne capture bruitée.
 
 Pour modifier ces ressources, mettre à jour les plans ou les recettes puis
 compiler dans un répertoire neuf avec `./kenon-map compile maps/plans SORTIE`.
-Comparer les fichiers dans `SORTIE/mod`. Mettre à jour les empreintes des
-fichiers validés, et ajouter toute nouvelle sortie HGSS au manifeste et à
-`.gitignore`. Les retouches du joueur sont conservées.
+Comparer les fichiers dans `SORTIE/mod`, puis publier avec `./kenon-map sync`.
+Les commandes `sync`, `watch` et `dev` actualisent les empreintes de
+`packs.sha256` à chaque publication de Kanto. Si un fichier déclaré manque,
+la publication s’arrête. Versionner `packs.sha256` avec `kenon-map.json`.
+Ajouter toute nouvelle sortie HGSS au manifeste et à `.gitignore`.
+Les retouches du joueur sont conservées.
 
 Les [index historiques de sprites](../sprites/hgss/README.md) conservent
 les crédits. Les PNG se consultent dans les catalogues locaux. Le ZIP mixte
