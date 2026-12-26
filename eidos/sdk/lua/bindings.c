@@ -138,7 +138,8 @@ static int access_call(lua_State *L)
     char text[LUA_TEXT_CAP];
     char *bytes = NULL;
     if (!b->live && id != LUA_MON_REF && id != LUA_MON_GET &&
-        id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX)
+        id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX &&
+        id != LUA_SEASONLESS) /* static data, registered as the mod loads */
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
     case LUA_PLAY_CRY:
@@ -163,6 +164,7 @@ static int access_call(lua_State *L)
     case LUA_MAP_MARKERS:
     case LUA_MAP_REGIONS:
     case LUA_DEX_REGIONS:
+    case LUA_SEASONLESS:
     case LUA_CUSTOM_FLY:
     case LUA_TAKE_FLY:
         return bw_bind_regions(L, b, id);
@@ -390,6 +392,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"MapMarkers", LUA_MAP_MARKERS, -1},
         {"SetMapRegions", LUA_MAP_REGIONS, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
+        {"DisableSeasons", LUA_SEASONLESS, -1},
         {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
         {"PixelScreen", LUA_PIXEL_SCREEN, -1},
         {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},

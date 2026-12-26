@@ -9,6 +9,7 @@ typedef struct {
     int region_count;
     BwMapRegion *regions;
     int fly_zone_plus_one, fly_slot_plus_one;
+    u8 seasonless[0x10000 / 8]; /* zones whose region has no season cycle */
 } BwRegionService;
 
 typedef struct {
@@ -26,6 +27,8 @@ typedef struct {
 } BwPresentationService;
 
 BwRegionService *bw_mod_regions_at(u32 slot);
+/* The zone belongs to a region with the season cycle off. */
+int bw_region_seasonless(int zone);
 BwFieldService *bw_mod_field_at(u32 slot);
 BwPresentationService *bw_mod_presentation_at(u32 slot);
 int bw_lua_field_zone(void);
