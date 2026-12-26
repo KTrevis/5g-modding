@@ -49,7 +49,12 @@ local function talk(id,...)
 end
 local battles,doubles=0,0
 for id,t in pairs(trainers) do
-    assert(require("sevii_west_fields")[id]=="boolean" and t.sight==2 and t.seviiRematch)
+    assert(require("sevii_west_fields")[id]=="boolean" and t.seviiRematch)
+    if id=="west-garrett" then
+        assert(t.x==53 and t.z==88 and t.dir==2 and t.stationary and t.x-t.sight==50)
+    else
+        assert(t.sight==2)
+    end
     battles=battles+1
     if t.double then doubles=doubles+1 assert(#t.party==2) end
     for _,mon in ipairs(t.party) do assert(#mon>=4 and #mon<=7) end

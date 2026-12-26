@@ -359,6 +359,8 @@ Field line extract and object example placed using two different batches.
 
 `spawn` contains the starting tile [x, z]. For each `props` object, indicate its model, its `at` tile centre and its `bounds` blocked rectangle in the form [x,z, width, depth]. The `rotation` optional field uses degrees. `elevation` adjusts the height of the model above the floor in tiles. The `static_pose` field disables the model animations for this instance, for example for the museum model. Adjusts the rectangle if you turn the model. Control is on the declared rectangles, without testing the roof volumes.
 
+Set `no_water_reflections: true` to hide mirrored sprites on all surfable water in a plan. This keeps Surf enabled. See [One Island](plans/sevii-island-1.json).
+
 The `water` tiles form a continuous surface below the ground level. The CLI adds a rocky bank to the contact of the earth. To extend a canal to another block, trace the water to the edge of the grid. The Cli leaves this end open.
 
 ## Limits

@@ -8,6 +8,7 @@
   "name": "One Island",
   "spawn": [20, 147],
   "surfable_water": true,
+  "no_water_reflections": true,
   "shore_landings": [[49, 128], [17, 167], [43, 28], [49, 37], [49, 143], [32, 132], [31, 178], [33, 25], [55, 24], [8, 182], [53, 83], [30, 135]],
   "warps": [
     {"at": [20, 154], "kind": "pad_down", "to": [828, 1]},

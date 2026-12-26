@@ -41,8 +41,13 @@ pub const STAIR_STONE: &str = "km000_018";
 const LEDGE_HEIGHT: f32 = 0.3125;
 const LEDGE_SLOPES: [(&str, f32, f32, f32); 2] =
     [("gake1_1", -0.375, 8., 0.), ("sea_gake01", 0.3125, 3., 16.)];
-pub const SURF_FLAGS: u16 = 0x56;
 const WATER_LEVEL: f32 = -0.375;
+// Material and endpoints (distance offshore, height, texture row).
+type BankStrip = (&'static str, (f32, f32, f32), (f32, f32, f32));
+const BEACH_PROFILE: [BankStrip; 2] = [
+    (btx::CAVE_SAND, (0., 0., 0.), (0.25, -0.3125, 9.75)),
+    ("sea_gake02", (0.25, -0.3125, 6.), (0.375, WATER_LEVEL, 9.)),
+];
 
 // Memory the field reserves for one land block file. A larger file overwrites
 // its neighbours and crashes the game when the zone loads.
@@ -1890,22 +1895,17 @@ impl Mesh {
                     z as f32 + 0.5 + nz as f32 * (0.5 - inset) + dz as f32 * length,
                 ]
             };
-            // Use the opaque rows of the rock and waterline textures.
-            for (material, (a, y, v), (b, h, w)) in [
+            // The straight edge and its rounded ends must use the same
+            // cross-section. An extra flat lip on the straight edge opens
+            // a triangular gap where it meets the sloping arc.
+            let rock = [
                 ("sea_gake01", (0., 0., 3.), (0.125, 0., 6.)),
                 ("sea_gake01", (0.125, 0., 6.), (0.25, -0.3125, 16.)),
-                (
-                    "sea_gake02",
-                    (0.25, -0.3125, 5.),
-                    (0.3125, WATER_LEVEL, 11.),
-                ),
-            ] {
-                // Stay half a texel inside the patch, clear of its neighbours.
-                let (material, [u, t], v, w) = if beach && material == "sea_gake01" {
-                    (btx::CAVE_SAND, [48.5, 63.5], (v - 3.) * 0.75, (w - 3.) * 0.75)
-                } else {
-                    (material, [0., 16.], v, w)
-                };
+                ("sea_gake02", (0.25, -0.3125, 5.), (0.3125, WATER_LEVEL, 11.)),
+            ];
+            let profile = if beach { &BEACH_PROFILE[..] } else { &rock[..] };
+            for &(material, (a, y, v), (b, h, w)) in profile {
+                let [u, t] = if material == btx::CAVE_SAND { [48.5, 63.5] } else { [0., 16.] };
                 self.0.entry(material.into()).or_default().push((
                     [end(-1, b, h), end(1, b, h), end(1, a, y), end(-1, a, y)],
                     [[u, w], [t, w], [t, v], [u, v]],
@@ -1958,10 +1958,7 @@ impl Mesh {
                 center[1] + radius * (from[1] * cos + to[1] * sin),
             ]
         };
-        for (material, [a, b], [y, h], [v, w]) in [
-            (btx::CAVE_SAND, [0., 0.25], [0., -0.3125], [0., 9.75]),
-            ("sea_gake02", [0.25, 0.3125], [-0.3125, WATER_LEVEL], [5., 11.]),
-        ] {
+        for (material, (a, y, v), (b, h, w)) in BEACH_PROFILE {
             let faces = self.0.entry(material.into()).or_default();
             let origin = if material == btx::CAVE_SAND { 49. } else { 0. };
             for step in 0..ARCS {
@@ -4190,11 +4187,10 @@ fn wrap_block(
             out.extend((distance << 16).to_le_bytes());
         }
         out.extend(kind.to_le_bytes());
-        // Native WB water (terrain 0x3d) uses movement flags 0x56.
         // Keep the walking flood fill blocked even when Surf is allowed.
         out.extend(
             if terrain == Water && plan.can_surf(base_x + i % 32, base_z + i / 32) {
-                SURF_FLAGS.to_le_bytes()
+                plan.surf_flags().to_le_bytes()
             } else if solid {
                 [1, 0]
             } else if kind == 4 {
@@ -5534,6 +5530,24 @@ fn beaches_round_headlands_and_coves_within_the_water() {
         for &[x, z] in cells {
             mesh.banks(&rows, x, z, true);
         }
+        // Both endpoints of each sloping sand edge must meet a matching
+        // edge on the next face. A flat lip used to leave a triangular gap.
+        let mut seams = Vec::new();
+        for (p, _) in &mesh.0[btx::CAVE_SAND] {
+            for j in 0..4 {
+                let (a, b) = (p[j], p[(j + 1) % 4]);
+                if a[1] < b[1] {
+                    seams.push([a, b]);
+                } else if b[1] < a[1] {
+                    seams.push([b, a]);
+                }
+            }
+        }
+        let open = seams.iter().filter(|edge| {
+            seams.iter().filter(|other| edge.iter().flatten().zip(other.iter().flatten())
+                .all(|(a, b)| (a - b).abs() < 1e-4)).count() == 1
+        }).count();
+        assert_eq!(open, 2, "only the ends of the strip can be open");
         // Every arc meets the straight foam at the same distance from the land.
         let foam = &mesh.0["sea_gake02"];
         assert_eq!(foam.len(), 6);
@@ -5550,7 +5564,7 @@ fn beaches_round_headlands_and_coves_within_the_water() {
             assert!(shared == 2 || p[0].fract() == 0. || p[2].fract() == 0., "{p:?}");
         }
         // The visible water edge never crosses the centre of a water tile.
-        let limit = if cove { 9.5 } else { 9.68 };
+        let limit = if cove { 9.5 } else { 9.62 };
         assert!(ends.iter().all(|p| p[0] > limit || p[2] > limit));
     }
 }

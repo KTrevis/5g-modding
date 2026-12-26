@@ -166,6 +166,11 @@ class Atlas(unittest.TestCase):
                     elif kind in ("door_east", "down", "pad_left", "exit_west"):
                         x += 1
                     entrances.append((ox+x, oz+z))
+            if matrix == zones[810]["matrix"]:
+                # Garrett and the water between him and the beach allow Surf
+                # without mirroring the swimmer below the waterline.
+                for x in (52, 53):
+                    self.assertEqual(cells[x, 88], (810, 0x3d, 0x16))
             seen = set()
             while entrances:
                 x, z = entrances.pop()
