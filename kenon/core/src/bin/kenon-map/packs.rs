@@ -1719,6 +1719,7 @@ mod tests {
             elevation: 0.,
             passable: false,
             static_pose: false,
+            mirrored_stair: false,
         });
         let plans = BTreeMap::from([(ZONE, plan)]);
         let resources = prepare(&b, &plans, &BTreeMap::new())?;
