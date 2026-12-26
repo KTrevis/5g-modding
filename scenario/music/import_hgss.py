@@ -1,4 +1,4 @@
-"""Rebuild native music from the French HeartGold ROM. Requires ndspy 4.2."""
+"""Rebuild native music from the Japanese HeartGold ROM. Requires ndspy 4.2."""
 import csv
 from pathlib import Path
 import struct
@@ -11,7 +11,6 @@ import ndspy.soundArchive
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ARCHIVE = ROOT / "mods/kanto/wb_sound_data.sdat"
-LIB = ARCHIVE / "hgss"
 
 
 def extract(path):
@@ -21,8 +20,13 @@ def extract(path):
             rom = ndspy.rom.NintendoDSRom(source.read(name))
     else:
         rom = ndspy.rom.NintendoDSRom.fromFile(path)
-    if rom.idCode != b"IPKF":
-        raise ValueError("Expected French HeartGold (IPKF)")
+    export_music(rom, ARCHIVE, HERE / "hgss.csv")
+
+
+def export_music(rom, archive, catalog):
+    library = archive / "hgss"
+    if rom.idCode != b"IPKJ":
+        raise ValueError("Expected Japanese HeartGold (IPKJ)")
     data = rom.getFileByName("data/sound/gs_sound_data.sdat")
     sound = ndspy.soundArchive.SDAT(data)
     info, _, fat = struct.unpack_from("<III", data, 24)
@@ -35,11 +39,12 @@ def extract(path):
         start, size = struct.unpack_from("<II", data, fat + 12 + file_id * 16)
         raw = data[start:start + size]
         assert raw[:4] == ext.upper().encode()
-        (LIB / f"{index}.{ext}").write_bytes(raw)
+        (library / f"{index}.{ext}").write_bytes(raw)
 
-    LIB.mkdir(exist_ok=True)
+    library.mkdir(parents=True, exist_ok=True)
+    catalog.parent.mkdir(parents=True, exist_ok=True)
     banks = set()
-    with (HERE / "hgss.csv").open("w", newline="") as stream:
+    with catalog.open("w", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow("hgss,name,bank,waves,volume,cpr,ppr,player".split(","))
         # Entire BGM block, including test, silence and end entries.
@@ -56,6 +61,9 @@ def extract(path):
         waves.update(sound.banks[bank][1].waveArchiveIDs)
     for wave in waves:
         export(3, wave, "swar")
+
+    for index, ext in [(1103, "sseq"), (700, "sbnk"), (700, "swar")]:
+        (archive / f"oaks-lab.{ext}").write_bytes((library / f"{index}.{ext}").read_bytes())
 
 
 if __name__ == "__main__":

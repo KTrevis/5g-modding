@@ -1016,7 +1016,7 @@ impl Mesh {
 
     // Join neighbouring sections of a recessed back wall, facing the room.
     fn lift_frame(&mut self, x: f32, z: f32) -> Result<()> {
-        let source = include_bytes!("../../../../../scenario/models/hgss/silph/303.nsbmd");
+        let source = rom_asset!("scenario/models/hgss/silph/303.nsbmd");
         let model = nsbmd::parse(source).ok_or("Invalid lobby model")?;
         let draw = model.draws.iter()
             .find(|d| model.materials[d.material].texture.as_deref() == Some("ele_ent"))
@@ -3257,28 +3257,28 @@ pub fn block(
         // the shell, so extend the opaque path with a black quad underneath.
         let source: &[u8] = if let Some(land) = plan.league_land() {
             match land {
-                291 => include_bytes!("../../../../../scenario/models/hgss/league/291.nsbmd"),
-                292 => include_bytes!("../../../../../scenario/models/hgss/league/292.nsbmd"),
-                293 => include_bytes!("../../../../../scenario/models/hgss/league/293.nsbmd"),
-                294 => include_bytes!("../../../../../scenario/models/hgss/league/294.nsbmd"),
+                291 => rom_asset!("scenario/models/hgss/league/291.nsbmd"),
+                292 => rom_asset!("scenario/models/hgss/league/292.nsbmd"),
+                293 => rom_asset!("scenario/models/hgss/league/293.nsbmd"),
+                294 => rom_asset!("scenario/models/hgss/league/294.nsbmd"),
                 _ => return Err("Unknown League land".into()),
             }
         } else if plan.celadon_gym() {
             if index == 0 {
-                include_bytes!("../../../../../scenario/models/hgss/celadon/316.nsbmd")
+                rom_asset!("scenario/models/hgss/celadon/316.nsbmd")
             } else {
-                include_bytes!("../../../../../scenario/models/hgss/celadon/374.nsbmd")
+                rom_asset!("scenario/models/hgss/celadon/374.nsbmd")
             }
         } else if plan.name_rater() {
-            include_bytes!("../../../../../scenario/models/hgss/name-rater/280.nsbmd")
+            rom_asset!("scenario/models/hgss/name-rater/280.nsbmd")
         } else if plan.hgss_elevator() {
-            include_bytes!("../../../../../scenario/models/hgss/elevator/372.nsbmd")
+            rom_asset!("scenario/models/hgss/elevator/372.nsbmd")
         } else if plan.silph_lobby() {
-            include_bytes!("../../../../../scenario/models/hgss/silph/303.nsbmd")
+            rom_asset!("scenario/models/hgss/silph/303.nsbmd")
         } else if plan.saffron_gym() {
-            include_bytes!("../../../../../scenario/models/hgss/saffron/314.nsbmd")
+            rom_asset!("scenario/models/hgss/saffron/314.nsbmd")
         } else {
-            include_bytes!("../../../../../scenario/models/hgss/pewter/318.nsbmd")
+            rom_asset!("scenario/models/hgss/pewter/318.nsbmd")
         };
         let room = plan.room.as_ref().unwrap();
         let model = nsbmd::parse(source).ok_or("Invalid HGSS interior model")?;
@@ -3443,7 +3443,7 @@ pub fn block(
     if plan.cycling_road {
         macro_rules! land {
             ($($file:literal),*) => {
-                [$(include_bytes!(concat!("../../../../../scenario/models/hgss/cycling/", $file, ".nsbmd")).as_slice()),*]
+                [$(rom_asset!(concat!("scenario/models/hgss/cycling/", $file, ".nsbmd")).as_slice()),*]
             };
         }
         let models = land!("176w", "176e", "177w", "177e", "178w", "178e", "179w", "179e");

@@ -45,6 +45,7 @@
   },
   "bundle": {
     "active": true,
+    "externalBin": ["binaries/heartgold", "binaries/kenon-map"],
     "targets": [
       "nsis",
       "appimage",

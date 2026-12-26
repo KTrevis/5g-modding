@@ -167,7 +167,7 @@ pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
         macro_rules! room {
             ($($name:literal),+ $(,)?) => {
                 match id {
-                    $($name => Some(include_bytes!(concat!("hgss/room/", $name, ".png")).as_slice())),+,
+                    $($name => Some(rom_asset!(concat!("kenon/core/src/bin/kenon-map/hgss/room/", $name, ".png")).as_slice())),+,
                     _ => None,
                 }
             };
@@ -188,24 +188,24 @@ pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
         );
     }
     match id {
-        "hg_ce_path" => Some(include_bytes!("hgss/hg_ce_path.png")),
-        "hg_ce_walk" => Some(include_bytes!("hgss/hg_ce_walk.png")),
-        "hg_fu_path" => Some(include_bytes!("hgss/hg_fu_path.png")),
-        "hg_grass" => Some(include_bytes!("hgss/hg_grass.png")),
-        "hg_lavbrick" => Some(include_bytes!("hgss/hg_lavbrick.png")),
-        "hg_lavender" => Some(include_bytes!("hgss/hg_lavender.png")),
-        "hg_pave" => Some(include_bytes!("hgss/hg_pave.png")),
-        "hg_pewter" => Some(include_bytes!("hgss/hg_pewter.png")),
-        "hg_cy_gate" => Some(include_bytes!("hgss/hg_cy_gate.png")),
-        SAFFRON_FENCE => Some(include_bytes!("hgss/hg_sa_fence.png")),
-        "hg_sa_cover" => Some(include_bytes!("hgss/hg_sa_cover.png")),
-        "hg_sa_path" => Some(include_bytes!("hgss/hg_sa_path.png")),
-        "hg_sa_tile" => Some(include_bytes!("hgss/hg_sa_tile.png")),
-        "hg_sa_walk" => Some(include_bytes!("hgss/hg_sa_walk.png")),
-        "hg_ve_dirt" => Some(include_bytes!("hgss/hg_ve_dirt.png")),
-        "hg_ve_ew" => Some(include_bytes!("hgss/hg_ve_ew.png")),
-        "hg_ve_ns" => Some(include_bytes!("hgss/hg_ve_ns.png")),
-        "hg_ve_sand" => Some(include_bytes!("hgss/hg_ve_sand.png")),
+        "hg_ce_path" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ce_path.png")),
+        "hg_ce_walk" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ce_walk.png")),
+        "hg_fu_path" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_fu_path.png")),
+        "hg_grass" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_grass.png")),
+        "hg_lavbrick" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_lavbrick.png")),
+        "hg_lavender" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_lavender.png")),
+        "hg_pave" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_pave.png")),
+        "hg_pewter" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_pewter.png")),
+        "hg_cy_gate" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_cy_gate.png")),
+        SAFFRON_FENCE => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_fence.png")),
+        "hg_sa_cover" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_cover.png")),
+        "hg_sa_path" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_path.png")),
+        "hg_sa_tile" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_tile.png")),
+        "hg_sa_walk" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_sa_walk.png")),
+        "hg_ve_dirt" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_dirt.png")),
+        "hg_ve_ew" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_ew.png")),
+        "hg_ve_ns" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_ns.png")),
+        "hg_ve_sand" => Some(rom_asset!("kenon/core/src/bin/kenon-map/hgss/hg_ve_sand.png")),
         _ => None,
     }
 }
@@ -366,7 +366,7 @@ impl Pack {
             MALL => self.mall(),
             LIFT => self.lift(),
             LIFT_FRAME => {
-                let bytes = include_bytes!("../../../../../scenario/models/hgss/silph/39.nsbtx");
+                let bytes = rom_asset!("scenario/models/hgss/silph/39.nsbtx");
                 let bank = Tex0::parse(&bytes[20..]).ok_or("Missing Silph textures")?;
                 let i = bank.textures.iter().position(|t| t.name == "ele_ent").ok_or("Missing lift frame")?;
                 let j = bank.palette_index(i).ok_or("Missing lift frame palette")?;
