@@ -5,6 +5,12 @@ local player, state, move = Q.player, Q.data, Patrol.Move
 local oak = require("npcs").oak
 local items, names = require("items"), require("intro")
 
+-- Black's upstairs receptionists check this flag separately from the Pokédex.
+local wirelessClub = 0x73
+local function unlockWirelessClub()
+    if G.Flag(wirelessClub) == 0 then G.FlagSet(wirelessClub, 1) end
+end
+
 -- The desk owns the collision. Move only the two devices out of view.
 local function clearDesk()
     for x = 7, 8 do G.MoveProp(x, 2.5, x, 64) end
@@ -17,6 +23,7 @@ end)
 -- The original lab actor has left after the duel. Use the same sprite for
 -- the visit, without changing its visibility rule or the battle state.
 local function handover()
+    unlockWirelessClub()
     Q.say("You delivered Oak's Parcel.")
     Q.say("Oak: Ah! This is the custom Poké Ball I ordered! Thank you!")
     local rival = names.rival()
@@ -90,6 +97,7 @@ end
 
 -- Old saves only recorded "carrying". Repair the bag once the field is ready.
 Q.onReady(function()
+    if state.chenParcel == "delivered" then unlockWirelessClub() end
     if state.chenParcel == "carrying" and not player:hasItem(items.parcel) and not player:receiveItem(items.parcel) then
         state.chenParcel = nil
         Q.run("full", function() Q.say("Your Bag is full! Return to the Viridian City Pokémon Center for Oak's Parcel.") end)

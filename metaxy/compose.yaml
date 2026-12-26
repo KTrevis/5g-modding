@@ -1,0 +1,29 @@
+services:
+  metaxy:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${METAXY_LISTEN:-127.0.0.1:4141}:4141/tcp"
+    environment:
+      METAXY_WORLD_STORE: /var/lib/metaxy/worlds
+    volumes:
+      - worlds:/var/lib/metaxy/worlds
+    healthcheck:
+      # Linux TCP port 4141 (0x102D), state LISTEN (0A). No rate-limited connections.
+      test: ["CMD-SHELL", "test -w /var/lib/metaxy/worlds && grep -q '00000000:102D 00000000:0000 0A' /proc/net/tcp"]
+      interval: 30s
+      start_period: 10s
+      timeout: 3s
+      retries: 3
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  worlds:

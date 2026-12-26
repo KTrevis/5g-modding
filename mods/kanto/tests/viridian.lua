@@ -4,7 +4,7 @@ local hooks, entries, actors, walls, messages = {}, {}, {}, {}, {}
 local zone, payload, talk, tick, waiting, position
 local choices, missingBadge, lessons = {}, 0, 0
 local bag = {count = 0}
-local rewards = 0
+local rewards, wirelessClub = 0, 0
 function bag:Add(id)
     assert(id == 17 or id == 412)
     if self.full then return false end
@@ -31,6 +31,11 @@ Mod = {
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = position} end,
         BadgeHas = function(index) return index ~= missingBadge and 1 or 0 end,
+        Flag = function(id) assert(id == 0x73) return wirelessClub end,
+        FlagSet = function(id, value)
+            assert(id == 0x73 and value == 1 and wirelessClub == 0)
+            wirelessClub = value
+        end,
         FieldReady = function() return true end,
         Zone = function() return zone end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -172,8 +177,10 @@ for id = 5, 6 do
 end
 enter(434)
 assert(walls[43] and approach(43) == 167)
+assert(wirelessClub == 0)
 Q.data.chenParcel = "delivered"
 reload()
+assert(wirelessClub == 1)
 for x = 42, 45 do assert(walls[x] == false) end
 assert(not actors.sleepy and actors.coffee)
 assert(approach(43) == 166 and approach(44) == 166)
