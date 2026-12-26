@@ -519,7 +519,7 @@ impl Buildings {
         if code == POKEDEX_MODEL {
             file = nsbmd::replace_map_lists(&file, &[mesh::pokedex_list()])
                 .ok_or("Cannot encode Pokédex")?;
-            nsbmd::retarget_map_material(&mut file, 0, "poster02", btx::POKEDEX, 64, 64, false)
+            nsbmd::retarget_map_material(&mut file, 0, "poster02", btx::POKEDEX, 64, 64, false, false)
                 .ok_or("Cannot bind Pokédex texture")?;
             self.textures.generated(btx::POKEDEX)?;
             self.entries.push((def, file));
@@ -1719,6 +1719,7 @@ mod tests {
             elevation: 0.,
             passable: false,
             static_pose: false,
+            mirrored_stair: false,
         });
         let plans = BTreeMap::from([(ZONE, plan)]);
         let resources = prepare(&b, &plans, &BTreeMap::new())?;

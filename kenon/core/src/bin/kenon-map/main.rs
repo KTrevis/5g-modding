@@ -45,7 +45,7 @@ use tile::{
         CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
         CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
         Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
-        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Tree, UpperCliff,
+        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
         Water, WestLedge,
     },
 };
@@ -66,6 +66,7 @@ kenon-map textures [NEW_DIRECTORY]
 kenon-map geography PROJECT [--check]
 kenon-map check PLAN.json|PLANS
 kenon-map build PLANS NEW_DIRECTORY
+kenon-map heights PLAN.json|PLANS NEW_FILE.json
 kenon-map stretch BLOCKS [--all]
 kenon-map render MOD [ZONE] OUTPUT.png
 DATA = An .nds ROM or extracted Eidos data. See maps/README.md.";
@@ -415,6 +416,9 @@ struct Building {
     passable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     static_pose: bool,
+    // Opt in because some rooms use the unrotated stair as scenery.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    mirrored_stair: bool,
 }
 
 impl Building {
@@ -429,7 +433,8 @@ impl Building {
     }
 
     fn side_stair(&self) -> bool {
-        matches!(self.model, 32771 | 32772) && self.rotation.rem_euclid(360.) == 180.
+        self.mirrored_stair
+            || matches!(self.model, 32771 | 32772) && self.rotation.rem_euclid(360.) == 180.
     }
 }
 
@@ -639,7 +644,9 @@ impl Plan {
     fn prop_position(&self, p: &Building) -> [f32; 3] {
         let [x, z, _, _] = p.bounds;
         let y = p.elevation + self.level(x, z);
-        let original = [p.at[0], y, p.draw_z()];
+        // The descending rail stops a quarter tile short of the east wall.
+        let draw_x = if p.mirrored_stair && p.model == 32772 { p.at[0] + 0.25 } else { p.at[0] };
+        let original = [draw_x, y, p.draw_z()];
         let Some(room) = &self.room else { return original };
         // The Rocket basements have a second rear edge after a void.
         if p.model == 53311 && p.rotation == 0. {
@@ -801,6 +808,7 @@ impl Plan {
                     .flatten(),
             )
             .chain(self.cave_palette.map(CavePalette::materials).into_iter().flatten())
+            .chain(self.warps.iter().any(|w| w.daylight(self)).then_some(mesh::DAYLIGHT))
             .chain(
                 self.ice_cave
                     .then_some([btx::ICE, btx::FROST, mesh::BACKDROP])
@@ -1548,7 +1556,7 @@ impl Plan {
                     Water if self.surfable => {}
                     LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
                     | Deckhouse | Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
-                    | UpperCliff | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
+                    | UpperCliff | Terrace | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
                     | LadderDown | CaveLadderDown | CaveLadderUp | Blocked | PlateauEdge
                     | Ledge | PathLedge => mark(x, z)?,
                     Tree | ForestTree | Cave => {
@@ -1608,17 +1616,22 @@ impl Plan {
             let [x, z, w, d] = p.bounds;
             // Side stairs occupy two tiles along the flight, one across.
             // Keep the passage and the mesh on that same row.
+            if p.mirrored_stair && (!matches!(p.model, 32771 | 32772) || p.rotation.rem_euclid(360.) != 0.) {
+                return Err(format!("Invalid mirrored staircase at ({x}, {z})").into());
+            }
             if p.side_stair() {
-                let up = p.model == 32771;
+                let east = (p.model == 32771) != p.mirrored_stair;
                 if [w, d] != [2, 1]
                     || p.at[1] != z as f32 + 0.5
                     || !self.warps.iter().any(|warp| {
                         use events::Kind::*;
-                        warp.at == [x + usize::from(!up), z]
-                            && matches!(
-                                (up, warp.kind),
-                                (true, Up | PadRight) | (false, Down | PadLeft)
-                            )
+                        warp.at == [x + usize::from(!east), z]
+                            && match (p.model, p.mirrored_stair) {
+                                (32771, true) => warp.kind == PadLeft,
+                                (32772, true) => warp.kind == DownEast,
+                                (32771, false) => matches!(warp.kind, Up | PadRight),
+                                _ => matches!(warp.kind, Down | PadLeft),
+                            }
                     })
                 {
                     return Err(format!("Misaligned side stairs at ({x}, {z})").into());
@@ -1762,6 +1775,7 @@ impl Plan {
                         w.kind,
                         events::Kind::Up
                             | events::Kind::Down
+                            | events::Kind::DownEast
                             | events::Kind::StairsNorth
                             | events::Kind::StairsSouth
                     ))
@@ -2681,9 +2695,9 @@ fn run() -> Result<()> {
             let p = Project::open(Path::new(project))?;
             render(&b.with_project(Some(Arc::new(p))), zone, Path::new(path))?;
         }
-        ["check", file] | ["build" | "compile" | "rom-compile", file, _] => {
+        ["check", file] | ["heights" | "build" | "compile" | "rom-compile", file, _] => {
             let path = Path::new(file);
-            if args.len() == 3 && !path.is_dir() {
+            if args.len() == 3 && args[0] != "heights" && !path.is_dir() {
                 return Err("Specify the directory containing all plans".into());
             }
             let mut plans = read_plans(path)?;
@@ -2724,7 +2738,6 @@ fn run() -> Result<()> {
             let mut collisions = BTreeMap::new();
             for (&zone, plan) in &mut plans {
                 let blocked = plan.validate()?;
-                plan.ground = relief::solve(plan, &blocked)?;
                 for p in &plan.props {
                     if !models.contains(&p.model)
                         && !packs::depot(p.model)
@@ -2740,22 +2753,61 @@ fn run() -> Result<()> {
                     plan.props.len(),
                     blocked.iter().filter(|v| !**v).count()
                 );
-                if let Some(ground) = &plan.ground {
-                    let [low, high] = ground.range();
-                    let banks = ground.high_banks();
-                    if let Some((at, _)) = banks.iter().find(|(at, _)| plan.shore_landings.contains(at)) {
-                        return Err(format!("Zone {zone}: landing {at:?} is above water level").into());
-                    }
-                    println!("  relief {low} to {high}, {} elevated bank edges", banks.len());
-                }
                 collisions.insert(zone, blocked);
             }
-            let layouts = if path.is_dir() {
+            let mut layouts = if path.is_dir() {
                 layouts(&plans, &collisions)?
             } else {
                 // Checking one plan does not require the neighbouring files.
                 BTreeMap::new()
             };
+            let mut grounds = BTreeMap::new();
+            let mut solved = std::collections::BTreeSet::new();
+            let mut shared: Vec<(usize, Arc<Vec<Row>>)> = Vec::new();
+            for (zone, plan) in &plans {
+                let Some(layout) = layouts.get(zone) else {
+                    if let Some(ground) = relief::solve(plan, &collisions[zone])? {
+                        grounds.insert(*zone, ground);
+                    }
+                    continue;
+                };
+                if !solved.insert(layout.matrix) {
+                    continue;
+                }
+                let parts: Vec<relief::Part> = layouts
+                    .iter()
+                    .filter(|(_, l)| l.matrix == layout.matrix)
+                    .map(|(id, l)| (&plans[id], &collisions[id][..], [l.origin_x, l.origin_z]))
+                    .collect();
+                if let Some(field) = relief::solve_map(&layout.rows, &parts)? {
+                    let mut rows = layout.rows.to_vec();
+                    field.mark(&mut rows, [0, 0]);
+                    shared.push((layout.matrix, Arc::new(rows)));
+                    for (plan, _, origin) in parts {
+                        if let Some(ground) = field.zone(plan, origin) {
+                            grounds.insert(plan.zone, ground);
+                        }
+                    }
+                }
+            }
+            for (matrix, rows) in shared {
+                for layout in layouts.values_mut().filter(|l| l.matrix == matrix) {
+                    layout.rows = rows.clone();
+                }
+            }
+            for (zone, ground) in grounds {
+                let plan = plans.get_mut(&zone).unwrap();
+                ground.mark(&mut plan.rows);
+                relief::validate(plan)?;
+                let [low, high] = ground.range();
+                let banks = ground.high_banks();
+                // The field refuses a step of 1.25 tiles, in or out of the water.
+                if let Some((at, _)) = banks.iter().find(|(at, gap)| *gap > 1. && plan.shore_landings.contains(at)) {
+                    return Err(format!("Zone {zone}: landing {at:?} is above water level").into());
+                }
+                println!("{} · relief {low} to {high}, {} elevated bank edges", plan.name, banks.len());
+                plan.ground = Some(ground);
+            }
             // Use this compilation's actual matrix origins, never an old zones.json.
             let workspace = path
                 .canonicalize()?
@@ -2850,6 +2902,9 @@ fn run() -> Result<()> {
                         }
                     }
                 }
+            }
+            if args[0] == "heights" {
+                return relief::export(&plans, Path::new(args[2]));
             }
             if let Some(output) = args.get(2) {
                 let dir = Path::new(output);
@@ -4118,6 +4173,7 @@ mod tests {
             elevation: 0.,
             passable: false,
             static_pose: false,
+            mirrored_stair: false,
         });
         assert!(plan.validate().unwrap()[8 * 32 + 7]);
         assert!(!plan.can_surf(7, 8) && plan.can_surf(8, 8));
