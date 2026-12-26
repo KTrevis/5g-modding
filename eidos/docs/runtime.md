@@ -359,7 +359,8 @@ QWERTZ or AZERTY keyboard. A caller may pass its own table. The defaults:
 
 Settings > Controls > Run mode selects how B works on foot. Hold runs
 while B is down. Toggle switches between walking and running with each
-press of B. The game still requires the Running Shoes. The mode is saved
+press of B. The game still requires the Running Shoes. The player always
+walks while a Lua scene holds or guides the directions. The mode is saved
 as `run_mode = hold` or `run_mode = toggle` in `[Controls]`. Eidos defaults
 to Hold. New profiles created by `./play` use Toggle.
 
