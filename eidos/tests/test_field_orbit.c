@@ -288,7 +288,26 @@ static int stairs(void)
     }
     CHECK(eidos_stair_walk(&player, 2));
     connection.dir = 4;
+    connection.tag = 0x54;
+    for (int i = 0; i <= 16; ++i) {
+        int x = 0, y = 0, z = 0;
+        position[0] = (16 - i) * 4096;
+        eidos_stair_draw(&player, &x, &y, &z);
+        CHECK(x == -i * 4096);
+        CHECK(z == -6 * 4096 * (i < 4 ? i : 4) / 4);
+        CHECK(y == (i <= 4 ? 0 : (i - 4) * 8192));
+    }
+    connection.dir = 3;
     connection.lateral = 0;
+    for (int i = 0; i <= 16; ++i) {
+        int x = 0, y = 0, z = 0;
+        position[0] = (i - 16) * 4096;
+        eidos_stair_draw(&player, &x, &y, &z);
+        CHECK(x == i * 2048 && z == 0);
+        CHECK(y == (i * 6144 <= 32768 ? 0 : (32768 - i * 6144) / 2));
+    }
+    connection.dir = 4;
+    connection.tag = 0x53;
     for (int i = 0; i <= 16; ++i) {
         int x = 0, y = 0, z = 0;
         position[0] = (16 - i) * 4096;

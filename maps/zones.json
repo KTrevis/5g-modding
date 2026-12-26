@@ -1935,13 +1935,13 @@
     "chunks": [
       986
     ],
-    "debug_warp": "587 488 0 88 1",
+    "debug_warp": "587 456 0 88 1",
     "matrix": 414,
     "name": "Rocket Hideout - B2F",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      30,
+      28,
       5
     ],
     "zone": 587

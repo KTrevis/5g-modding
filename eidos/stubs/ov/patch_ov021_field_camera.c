@@ -484,7 +484,9 @@ static int stair_step(void *model, int dir, int *x, int *y, int *z)
     }
     const StairConnect *w;
     for (unsigned i = 0; (w = EVENTDATA_SYSTEM_GetConnectData(events, i)); ++i) {
-        if (w->posType || w->tag != 0x53 || w->type != 2 || pos[1] != w->y * 4096)
+        /* Tag 0x54 reverses the slope of a horizontal flight. */
+        int mirrored = w->tag == 0x54 && (w->dir == 3 || w->dir == 4);
+        if (w->posType || (w->tag != 0x53 && !mirrored) || w->type != 2 || pos[1] != w->y * 4096)
             continue;
         int dx = w->dir == 3 ? 1 : w->dir == 4 ? -1 : 0;
         int dz = w->dir == 1 ? 1 : w->dir == 2 ? -1 : 0;
@@ -506,12 +508,12 @@ static int stair_step(void *model, int dir, int *x, int *y, int *z)
             return 1;
         }
         enum { tile = 65536, lip = tile / 4 };
-        if (dx < 0) {
+        if (mirrored ? dx > 0 : dx < 0) {
             /* The upper opening ends 3/8 tile before the far wall.
              * Stop at its last tread, keeping the sprite clear of the rim.
              * The first half tile is still level with the upper floor. */
             int travel = step + step / 2;
-            *x -= step / 2;
+            *x += dx * step / 2;
             *z += w->lateral * step / 16;
             if (travel > tile / 2)
                 *y -= (travel - tile / 2) / 2;
