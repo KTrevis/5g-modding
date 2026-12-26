@@ -15,6 +15,18 @@ MOD = ROOT / "mods/kanto"
 
 
 class Atlas(unittest.TestCase):
+    def test_land_blocks_fit_the_field_loader(self):
+        # The field reserves this much per block (BLOCK_BYTES in mesh.rs). A
+        # larger file corrupts memory and crashes the game on entry.
+        for path in (MOD / "a/0/0/8").iterdir():
+            self.assertLessEqual(path.stat().st_size, 110_600, path.name)
+
+    def test_kanto_ground_ignores_the_season(self):
+        # FireRed has no winter: the four seasonal slots hold the same pack.
+        for area in (94, 130, 138):
+            packs = {(MOD / "a/0/1/4" / str(area + season)).read_bytes() for season in range(4)}
+            self.assertEqual(len(packs), 1, area)
+
     def test_trainer_tower_common_rooms(self):
         for name in ("lobby", "roof", "elevator"):
             with self.subTest(name=name):

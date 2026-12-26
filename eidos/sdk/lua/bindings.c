@@ -138,7 +138,8 @@ static int access_call(lua_State *L)
     char text[LUA_TEXT_CAP];
     char *bytes = NULL;
     if (!b->live && id != LUA_MON_REF && id != LUA_MON_GET &&
-        id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX)
+        id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX &&
+        id != LUA_FIX_SEASON) /* before the save, hence its season, is read */
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
     case LUA_PLAY_CRY:
@@ -165,6 +166,7 @@ static int access_call(lua_State *L)
     case LUA_DEX_REGIONS:
     case LUA_CUSTOM_FLY:
     case LUA_TAKE_FLY:
+    case LUA_FIX_SEASON:
         return bw_bind_regions(L, b, id);
     case LUA_ATTACH_BATTLE:
     case LUA_BATTLE_TURN:
@@ -384,6 +386,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"SetWaterCurrent", LUA_WATER_CURRENT, -1},
         {"SetRadialLight", LUA_RADIAL_LIGHT, -1},
         {"CustomFly", LUA_CUSTOM_FLY, -1}, {"TakeFly", LUA_TAKE_FLY, -1},
+        {"FixSeason", LUA_FIX_SEASON, -1},
         {"StartFieldMoveCutIn", LUA_FIELD_MOVE_CUTIN, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"RegionState", LUA_REGION_STATE, -1},

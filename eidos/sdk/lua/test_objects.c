@@ -193,6 +193,10 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_TAKE_FLY:
         r->result = 2;
         return 1;
+    case LUA_FIX_SEASON:
+        CHECK(r->args[0] == 1 || r->args[0] == -1);
+        r->result = 1;
+        return 1;
     case LUA_PLAY_CRY:
         r->result = r->args[0] == 144;
         return 1;
@@ -502,6 +506,7 @@ int main(void)
           "  assert(Mod.Field.regionState(2)==65 and Mod.Field.regionState(2,3)==65)\n"
           "  assert(Mod.Field.setMapRegions({}))\n"
           "  assert(Game.SetCustomFly(true) and Game.TakeFlyRequest() == 2)\n"
+          "  assert(Game.FixSeason(1) and Game.FixSeason())\n"
           "  assert(Game.PlaySound(1351) and not Game.PlaySound(1010))\n"
           "  assert(Game.ChangeMusic(1010) and Game.FieldMusic()==1010 and Game.MusicBusy()==false)\n"
           "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"

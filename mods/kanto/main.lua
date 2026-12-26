@@ -1,6 +1,9 @@
 local Q = require("mods.scenario-kit.quest")
 Q.state(require("save"))
 
+-- FireRed has no seasons.
+if Mod.Game.FixSeason then Mod.Game.FixSeason(1) end
+
 local runningShoes = 0x963
 Q.onReady(function()
     if Mod.Game.Flag(runningShoes) == 0 then Mod.Game.FlagSet(runningShoes, 1) end

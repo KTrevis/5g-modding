@@ -408,6 +408,11 @@ pixels in favor of destinations, then the current zone, then file order.
 Other places use landmark icons. Fly destinations always use town icons.
 See [Kanto’s marker table](../../mods/kanto/map_markers.txt).
 
+Call `Mod.Game.FixSeason(1)` from `main.lua` to keep summer whatever the
+clock and the save say (0 spring, 1 summer, 2 autumn, 3 winter). Ground,
+weather, encounters, battles and the season sign all follow it. Unloading
+the mod returns to the clock.
+
 On the first idle tick after entering each allowed custom outdoor zone,
 call `Mod.Game.SetCustomFly(true)`. The registry supplies the landing cells and visits. The native Town Map handles confirmation and both
 flight animations. The current town and unvisited towns cannot be selected

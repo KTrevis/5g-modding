@@ -130,9 +130,13 @@ pub const MALL: &str = "km_mall";
 pub const GRAVES: &str = "km_graves";
 pub const ICE: &str = "km_ice";
 pub const FROST: &str = "km_frost";
+// The same sheet over the brown floor of the volcanic palette.
+pub const DIRT_SAND: &str = "km_dirt_sand";
 pub const SLATE_SAND: &str = "km_slate_sand";
 pub const ICE_SAND: &str = "km_ice_sand";
 pub const BLUE_SAND: &str = "km_blue_sand";
+// Town lawn over a pavement that has no curb in its own sheet.
+pub const LAWN_EDGE: &str = "hg_ve_dirt";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const SAFFRON_FENCE: &str = "hg_sa_fence";
 pub const POKEDEX: &str = "km_pokedex";
@@ -220,7 +224,7 @@ fn indexed_png(id: &str) -> Option<&'static [u8]> {
 
 pub fn is_generated(id: &str) -> bool {
     indexed_png(id).is_some()
-        || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
+        || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
 }
 
 pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
@@ -372,7 +376,7 @@ impl Pack {
             POOL => self.pool(),
             ICE => self.ice(),
             FROST => self.frost(),
-            CAVE_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND => self.cave_sand(id),
+            CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND => self.cave_sand(id),
             GRAVES => self.graves(),
             PIPE => self.pipe(),
             _ => unreachable!(),
@@ -483,6 +487,9 @@ impl Pack {
             0xcfa874, 0xd9b077, 0xe1b979, 0xeac37d, 0xf0cd80, 0xf6d583, 0xffde83, 0xf6dc84,
         ];
         let base = match id {
+            // Sampled from the floors these sheets fade into.
+            CAVE_SAND => Some([0x8b7352, 0x947b5a, 0x9c8362]),
+            DIRT_SAND => Some([0x7b5a39, 0x835a39, 0x8b6241]),
             SLATE_SAND => Some([0x505963, 0x59636b, 0x636b73]),
             ICE_SAND => Some([0x67a8ce, 0x71b2d5, 0x7dbfdf]),
             BLUE_SAND => Some([0x465a7b, 0x526a8b, 0x52739c]),

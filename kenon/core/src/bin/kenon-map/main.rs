@@ -670,6 +670,7 @@ impl Plan {
         match self.cave_palette {
             Some(CavePalette::Slate | CavePalette::DarkSlate) => btx::SLATE_SAND,
             Some(CavePalette::Crystal) => btx::BLUE_SAND,
+            Some(CavePalette::Volcanic) => btx::DIRT_SAND,
             _ if self.ice_cave => btx::ICE_SAND,
             _ => btx::CAVE_SAND,
         }
@@ -681,6 +682,9 @@ impl Plan {
             .chain(&self.north_approach)
             .flatten()
             .filter_map(Cell::texture)
+            .chain(self.rows.iter().flatten()
+                .any(|c| matches!(c.texture(), Some("hg_ve_sand" | "hg_sa_walk")))
+                .then_some(btx::LAWN_EDGE))
             .chain((!self.hgss_interior() && self.props.iter().any(|p| p.model == 53311))
                 .then_some(btx::LIFT_FRAME))
             .chain(self.rows.iter().flatten().any(|c| c.texture() == Some(btx::CAVE_SAND))

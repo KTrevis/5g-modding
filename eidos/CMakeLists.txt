@@ -604,6 +604,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_event.c     # the event dispatch: bindings, handlers, the scope stack
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_context.c   # the contexts the payloads read (docs/mod-payloads.md)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_regions.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/season.c        # a season a mod keeps (Mod.Game.FixSeason)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_battle_service.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_field_service.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_presentation_service.c
