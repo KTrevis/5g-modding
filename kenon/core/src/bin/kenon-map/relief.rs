@@ -515,9 +515,9 @@ impl Relief {
         } else if ns < 0. {
             slope(-ns, [4, 7], c[3] + ns * pz)
         } else if ew > 0. {
-            slope(ew, [6, 9], c[0] - ew * px)
+            slope(ew, [1, 8], c[0] - ew * px)
         } else {
-            slope(-ew, [1, 8], c[0] - ew * px)
+            slope(-ew, [6, 9], c[0] - ew * px)
         }
     }
 
@@ -817,4 +817,17 @@ fn kindle_road_grass_and_stairs_reach_the_same_landing() {
     for x in (39..=41).chain(43..=48) {
         assert_eq!(ground.level(x, 92), 1.);
     }
+    // Follow the ridge around the rocks until the path descends to the spa.
+    for (x, start, end) in [(44, 85, 92), (41, 77, 85), (43, 76, 77), (45, 72, 76)] {
+        for z in start..=end {
+            assert_eq!(ground.level(x, z), 1., "at ({x}, {z})");
+        }
+    }
+    assert_eq!(ground.level(45, 71), 0.75);
+    assert_eq!(ground.level(45, 70), 0.25);
+    assert_eq!(ground.level(45, 69), 0.);
+    // The eastern beach has a separate descent, falling as X increases.
+    assert_eq!(ground.level(48, 87), 1.);
+    assert_eq!(ground.plane(49, 87).0, 6);
+    assert_eq!(ground.level(50, 87), 0.);
 }
