@@ -98,6 +98,10 @@ extern void ov021_FIELD_CAMERA_StopTargetTrace(void *);
 extern void ov021_FIELD_CAMERA_SetTarget(void *, const Position *);
 extern unsigned ov021_FIELD_CAMERA_GetDistance(void *);
 extern void ov021_FIELD_CAMERA_SetDistance(void *, unsigned);
+extern u16 ov021_FIELD_CAMERA_GetYaw(void *);
+extern void ov021_FIELD_CAMERA_SetYaw(void *, unsigned);
+extern u16 ov021_FIELD_CAMERA_GetPitch(void *);
+extern void ov021_FIELD_CAMERA_SetPitch(void *, u16);
 
 /* Prefixes from ov020/event_mapchange.c. The normal start event keeps
  * the destination while its first three steps open a temporary field. */
@@ -108,10 +112,20 @@ typedef struct {
     Start exterior;
     int path[6];
     unsigned frame;
-    unsigned distance;
+    unsigned distance, yaw, pitch;
 } Flyover;
 
 static CameraTrack track;
+
+/* The game system while the flyover shows its temporary field, else NULL.
+ * The flyover is a field event, so the field never counts as quiet. Mod
+ * actors use this to appear in the shots (sdk/lua/actors.inc). */
+static void *filmed;
+
+void *eidos_flyover_field(void)
+{
+    return filmed;
+}
 
 /* A zone of a region with the season cycle off (sdk/mod_regions.c). */
 extern int bw_region_seasonless(int zone);
@@ -163,6 +177,8 @@ static void move_camera(Flyover *w, void *camera)
     pos.z = coordinate(pos.z, w->path + 1, sample);
     ov021_FIELD_CAMERA_SetTarget(camera, &pos);
     ov021_FIELD_CAMERA_SetDistance(camera, (unsigned)(w->distance * sample->zoom));
+    ov021_FIELD_CAMERA_SetYaw(camera, camera_yaw(w->yaw, sample));
+    ov021_FIELD_CAMERA_SetPitch(camera, camera_pitch(w->pitch, sample));
 }
 
 static int flyover(Event *event, int *seq, void *work)
@@ -194,7 +210,10 @@ static int flyover(Event *event, int *seq, void *work)
         }
         ov021_FIELD_CAMERA_StopTargetTrace(camera);
         w->distance = ov021_FIELD_CAMERA_GetDistance(camera);
+        w->yaw = ov021_FIELD_CAMERA_GetYaw(camera);
+        w->pitch = ov021_FIELD_CAMERA_GetPitch(camera);
         w->frame = 0;
+        filmed = system;
         move_camera(w, camera);
         GAME_EVENT_CallEvent(event, ov021_EVENT_FIELDMAP_CONTROL_StartFadeIn(system, map, track.fade_in, 0, 1, 0, 0));
         break;
@@ -207,6 +226,7 @@ static int flyover(Event *event, int *seq, void *work)
         GAME_EVENT_CallEvent(event, ov021_EVENT_FIELDMAP_CONTROL_StartFadeOut(system, map, track.fade_out, 0));
         break;
     case 7:
+        filmed = NULL;
         /* The player model survives field changes. Restore it after the fade-out. */
         if (track.hide_player)
             ov010_FLDMMDL_SetStatusBitVanish(
@@ -229,6 +249,7 @@ static int flyover(Event *event, int *seq, void *work)
 
 Event *__wrap_ov020_EVENT_MAPCHANGE_CreateByMode(void *system, void *init)
 {
+    filmed = NULL; /* A reset can interrupt the flyover. */
     /* GameInitWork.mode == FIRST. Never intercept Continue or debug warps. */
     FILE *f = *(int *)init == 0 ? open_mod_file("new-game-flyover.txt") : NULL;
     if (f) {

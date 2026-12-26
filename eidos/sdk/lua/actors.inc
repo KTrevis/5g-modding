@@ -338,6 +338,9 @@ static int actor_sight(struct GameSystem *gs, struct Mmdl *m, BwLuaRequest *r)
     return ACTOR_OK;
 }
 
+/* demo/new_game.c, only in builds with the new-game flyover. */
+extern void *eidos_flyover_field(void) __attribute__((weak));
+
 static int actor_request(u32 owner, BwLuaRequest *r)
 {
     int op = (int)r->args[0];
@@ -348,6 +351,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     struct Mmdl *m = NULL;
     struct MmdlSys *sys = pool();
     void *gs = sys ? bw_mod_state_quiet_field() : NULL;
+    if (sys && !gs && eidos_flyover_field) gs = eidos_flyover_field();
     int ready = gs != NULL;
     int quiet = ready && !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
     int scene = op == ACTOR_SCENE;
