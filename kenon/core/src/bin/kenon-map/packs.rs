@@ -14,6 +14,9 @@ fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
     )
 }
 const SUMMER: usize = 1;
+// Black paints its summer meadows turquoise. The spring sheets of the same
+// area hold the same patterns, under the same names, in plain green.
+const GREEN: usize = 0;
 
 fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> Result<Vec<u8>> {
     let base = maprender::ground_textures(b, 2, season)?;
@@ -927,13 +930,14 @@ pub fn prepare(
             res.areas.insert(plan.zone, area as u16);
         }
         // Kanto stays in summer, so every seasonal slot holds the same ground.
-        let summer = ground(b, SUMMER, &ids, group)?;
+        // Lights and weather keep the summer record.
+        let green = ground(b, GREEN, &ids, group)?;
         for season in 0..4 {
             let i = area + season;
             let src = (2 + SUMMER) * 10;
             res.records.copy_within(src..src + 10, i * 10);
             res.records[i * 10 + 2..i * 10 + 4].copy_from_slice(&(i as u16).to_le_bytes());
-            res.files.push((14, i, summer.clone()));
+            res.files.push((14, i, green.clone()));
         }
         let mut buildings = Buildings::for_area(area);
         // The field uses entry 21 as its default for this placement table.
