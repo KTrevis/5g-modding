@@ -45,7 +45,7 @@ use tile::{
         CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
         CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
         Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
-        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Tree, UpperCliff,
+        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
         Water, WestLedge,
     },
 };
@@ -1549,7 +1549,7 @@ impl Plan {
                     Water if self.surfable => {}
                     LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
                     | Deckhouse | Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
-                    | UpperCliff | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
+                    | UpperCliff | Terrace | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
                     | LadderDown | CaveLadderDown | CaveLadderUp | Blocked | PlateauEdge
                     | Ledge | PathLedge => mark(x, z)?,
                     Tree | ForestTree | Cave => {
@@ -2742,7 +2742,7 @@ fn run() -> Result<()> {
                 );
                 collisions.insert(zone, blocked);
             }
-            let layouts = if path.is_dir() {
+            let mut layouts = if path.is_dir() {
                 layouts(&plans, &collisions)?
             } else {
                 // Checking one plan does not require the neighbouring files.
@@ -2750,6 +2750,7 @@ fn run() -> Result<()> {
             };
             let mut grounds = BTreeMap::new();
             let mut solved = std::collections::BTreeSet::new();
+            let mut shared: Vec<(usize, Arc<Vec<Row>>)> = Vec::new();
             for (zone, plan) in &plans {
                 let Some(layout) = layouts.get(zone) else {
                     if let Some(ground) = relief::solve(plan, &collisions[zone])? {
@@ -2766,6 +2767,9 @@ fn run() -> Result<()> {
                     .map(|(id, l)| (&plans[id], &collisions[id][..], [l.origin_x, l.origin_z]))
                     .collect();
                 if let Some(field) = relief::solve_map(&layout.rows, &parts)? {
+                    let mut rows = layout.rows.to_vec();
+                    field.mark(&mut rows, [0, 0]);
+                    shared.push((layout.matrix, Arc::new(rows)));
                     for (plan, _, origin) in parts {
                         if let Some(ground) = field.zone(plan, origin) {
                             grounds.insert(plan.zone, ground);
@@ -2773,8 +2777,14 @@ fn run() -> Result<()> {
                     }
                 }
             }
+            for (matrix, rows) in shared {
+                for layout in layouts.values_mut().filter(|l| l.matrix == matrix) {
+                    layout.rows = rows.clone();
+                }
+            }
             for (zone, ground) in grounds {
                 let plan = plans.get_mut(&zone).unwrap();
+                ground.mark(&mut plan.rows);
                 relief::validate(plan)?;
                 let [low, high] = ground.range();
                 let banks = ground.high_banks();
