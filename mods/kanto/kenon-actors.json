@@ -127,7 +127,7 @@
   "629": {"slots": 1, "cells": {"10,6": "pondAngler"}},
   "640": {"slots": 1, "cells": {"14,16": "diglett-north"}},
   "642": {"slots": 1, "cells": {"14,16": "diglett-south"}},
-  "650": {"slots": 1, "cells": {"137,298": "boarding-officer"}},
+  "650": {"slots": 2, "cells": {"137,298": "boarding-officer", "165,323": "verm-pier"}},
   "651": {"slots": 2, "cells": {"25,10": "ship-sailor", "17,10": "ship-waiter"}},
   "652": {"slots": 1, "cells": {"3,5": "shipTrainer1"}},
   "653": {"slots": 1, "cells": {"6,5": "shipTrainer2"}},
