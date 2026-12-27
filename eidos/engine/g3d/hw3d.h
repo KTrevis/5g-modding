@@ -130,6 +130,9 @@ u32  g3d_hw_scale(void);
  * with, so a change shows from the next frame).
  */
 void g3d_hw_set_view_scale(s32 kx, s32 ky);
+/* Between (1) and (0): the polygons are a picture over the field, not things of its map (G3dPoly.sign), so a look
+ * leaves them alone.  The caller flushes the game's command buffer first (NNS_G3dGeFlushBuffer). */
+void g3d_hw_signs(int on);
 void g3d_hw_view_scale(s32 *kx, s32 *ky);
 u32  g3d_hw_frame_scale(void);
 u32       g3d_hw_frame_count(void);

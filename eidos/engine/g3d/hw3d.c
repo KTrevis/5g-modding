@@ -1340,6 +1340,8 @@ static int add_quad(const s32 clip[4][4], const s32 st[4][2], const u8 *rgba, u3
     p->attr = (31u << 16) | (1u << 7) | (1u << 6);
     p->teximage = teximage;             /* (only its repeat bits count: the picture is the snapshot's own) */
     p->pltt_base = 0;
+    p->lens[0] = p->lens[1] = 0;
+    p->sign = 0;
     s->poly_tex[s->n_polys] = (s32)s->n_tex;
     s->n_verts += 4u;
     s->n_idx += 4u;
@@ -2429,6 +2431,11 @@ void g3d_hw_refresh(void)
 void g3d_hw_set_scale(u32 scale)
 {
     g_scale = scale == 0 ? 1u : scale;
+}
+
+void g3d_hw_signs(int on)
+{
+    g_hw.gx.sign = on != 0;
 }
 
 void g3d_hw_set_view_scale(s32 kx, s32 ky)

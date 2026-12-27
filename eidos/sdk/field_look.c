@@ -53,6 +53,7 @@ typedef struct {
 #define CELL_WIDE 40.0f         /* and of one that reaches five tiles or more: a wide glass front */
 #define FOUND_KEEP 600u         /* 1/60 s a lamp stays known unseen */
 #define SPRITE_MAX 96.0f
+#define SIGN_PULL 2.0f          /* between the people's pull towards the camera and a mark's */
 
 typedef struct {
     LookLight at;
@@ -266,6 +267,37 @@ static void place(const G3dLook *k, const G3dVertex *v, float out[3])
     }
 }
 
+/* A picture shown to the player over the map: a cut-in (the VS band, a badge, a key item) and its sparks, the
+ * picture an encounter effect breaks up, all drawn with a camera of their own; and the "!", "?", "..." and note
+ * over a head, which the game pulls 4 units nearer (aletheia ov021 fldeff_gyoe.c; its people, less than 1).  The
+ * place in the map that comes back from their clip coordinates means nothing, or is not theirs to be lit by. */
+static int is_sign(const G3dSnapshot *s, u32 at, const EidosFieldCam *c)
+{
+    const G3dPoly *p = &s->polys[at];
+    const float y = c->fcos / c->fsin, x = y / c->aspect, depth = c->zfar - c->znear;
+    const float a = (c->zfar + c->znear) / depth, b = 2.0f * c->zfar * c->znear / depth;
+    u32 i;
+
+    if (p->sign || (s->poly_tex[at] >= 0 && s->tex[s->poly_tex[at]].cap)) {
+        return 1;                       /* (a cut-in's camera can have the field's own angle; a captured picture has its look) */
+    }
+    if (p->lens[0] == 0 && p->lens[1] == 0) {
+        return 0;                       /* (the port's own: the clouds) */
+    }
+    if (fabsf((float)p->lens[0] / 4096.0f - x) > 0.01f * x || fabsf((float)p->lens[1] / 4096.0f - y) > 0.01f * y) {
+        return 1;
+    }
+    for (i = 0; i < p->count; i++) {
+        const G3dVertex *v = &s->verts[s->idx[p->first + i]];
+
+        /* (how far its z is from the one the field's camera gives at its distance, map units) */
+        if (fabsf(((float)v->z / 4096.0f + b) / a - (float)v->w / 4096.0f) > SIGN_PULL) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* One more polygon of a lamp. */
 static void found_add(u32 key, const TexRule *r, const float mid[3], const float n[3], float area, u32 now)
 {
@@ -375,7 +407,7 @@ static void lights(G3dLook *k, u32 now, u32 passed)
     }
 }
 
-static void polygons(G3dSnapshot *s, u32 now)
+static void polygons(G3dSnapshot *s, const EidosFieldCam *cam, u32 now)
 {
     G3dLook *k = &s->look;
     s16 slot_of[MAX_RULES];
@@ -407,6 +439,10 @@ static void polygons(G3dSnapshot *s, u32 now)
         o->n[1] = 1.0f;
         L.spheres[i][3] = -1.0f;
         if (c < 3u || c > 4u) {
+            continue;
+        }
+        if (is_sign(s, i, cam)) {
+            o->code = LOOK_SIGN;
             continue;
         }
         wlo = whi = (float)s->verts[s->idx[p->first]].w;
@@ -468,7 +504,7 @@ static void polygons(G3dSnapshot *s, u32 now)
                     slot_of[rule] = (s16)k->n_glows++;
                 }
                 if (slot_of[rule] >= 0) {
-                    code |= (slot_of[rule] + 1) * 4;
+                    code |= (slot_of[rule] + 1) * LOOK_GLOW;
                 }
                 if (r->radius > 0.0f && l > 0.0f) {
                     found_add(r->key, r, mid, o->n, l, now);
@@ -597,7 +633,7 @@ static void look_hook(G3dSnapshot *s)
         ((float *)&k->p)[i] = a + (b - a) * t;
     }
     norm(k->p.sunDir);
-    polygons(s, now);
+    polygons(s, &c, now);
     if (!k->on) {
         return;
     }
