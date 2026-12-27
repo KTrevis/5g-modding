@@ -1,3 +1,4 @@
 #pragma once
 void dev_tick(void);
-void dev_event(unsigned kind);
+struct BwEvent;
+void dev_event(unsigned kind, const struct BwEvent *event);

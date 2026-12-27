@@ -3,9 +3,10 @@
 local function build(S)
     S.exploring = false
     -- Returning true refuses the event: no wild Pokemon, no trainer in sight.
-    for _, name in ipairs {"encounter.wild", "trainer.spotted"} do
-        Mod.On(name, function() if S.exploring then return true end end)
-    end
+    Mod.On("encounter.wild", function()
+        if S.exploring or S.skipWild then return true end
+    end)
+    Mod.On("trainer.spotted", function() if S.exploring then return true end end)
     return function(args)
         local value = args[1]
         assert(#args <= 1 and (value == nil or value == "on" or value == "off"), "explore [on | off]")

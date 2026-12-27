@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def stage(root):
+    root.mkdir(parents=True, exist_ok=True)
     # Prepare the real assets before copying Kanto. The isolated launcher has
     # no extraction tools and must only request the already staged resources.
     subprocess.run([ROOT / "game-assets", "prepare"], cwd=ROOT, check=True)
@@ -92,7 +93,7 @@ def test(root):
         assert {m["namespace"] for m in mods if m["live"]} == {"patrol", "session_clock", "kanto-lab"}
         # Actor IDs are local to the mod. Kanto may be the first loaded slot.
         target.extend(["--mod", "patrol"])
-        cli("wait", 'Mod.Loaded["mods.actors.patrol"].GetNPC("patrol-1") ~= nil')
+        cli("wait", 'Mod.Game.FieldReady() and Mod.Loaded["mods.actors.patrol"].GetNPC("patrol-1") ~= nil')
         frame = cli("pause")
         assert cli("step", "5")["frame"] == frame + 5
         assert cli("status")["paused"]
@@ -297,6 +298,19 @@ def test(root):
         assert any(c.get("sight") == trainer["id"] for c in cells)
         assert any(c.get("mask") for c in cells)
         assert not cli("errors")
+        # Walk on the real field, including a turn, an occupied edge and
+        # recovery after releasing the pad. Leave normal encounters active.
+        cli("walk", "-1", "59", fail=True)
+        cli("walk", "47", fail=True)
+        assert cli("walk", "47", "59") == "arrived"
+        assert cli("walk", "50", "59") == "blocked"
+        pos = cli("player", "get")["position"]
+        assert (pos["x"], pos["z"]) == (49, 59), pos
+        assert cli("walk", "47", "58") == "arrived"
+        assert cli("status")["paused"]
+        cli("step", "40")
+        pos = cli("player", "get")["position"]
+        assert (pos["x"], pos["z"]) == (47, 58), pos
         cli("resume")
         # tp uses the map's current spawn, including any moved city blocks.
         zones = {m["zone"]: m for m in json.loads((ROOT / "maps/zones.json").read_text())}
