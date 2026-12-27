@@ -71,9 +71,9 @@ appendCard({name: 'Preview', video: 'out/base.mp4', mix: 'out/mix.wav', start: 0
 JS
 ```
 
-### Ajouter la carte IA
+### Carte IA, sur demande seulement
 
-`node ai-card.mjs montage.mp4` écrit `montage-AI.mp4` avec 4 s de carte « AI-Assisted » à la toute fin, en 16:9 ou 9:16. L’envoi YouTube l’exige. [ai_card.py](ai_card.py) (Pillow et police locale de Black) régénère les deux images suivies dans `public/`.
+`node ai-card.mjs montage.mp4` écrit `montage-AI.mp4` avec 4 s de carte « AI-Assisted » à la toute fin, en 16:9 ou 9:16. Ne pas l’ajouter sans demande explicite. [ai_card.py](ai_card.py) (Pillow et police locale de Black) régénère les deux images suivies dans `public/`.
 
 ### Diffusion
 
