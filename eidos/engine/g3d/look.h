@@ -92,6 +92,7 @@ typedef struct LookPoly {
 
 typedef struct G3dLook {
     u32 on;
+    u32 finish;                 /* a battle on the real map: the camera's finish alone (bloom and colours) */
     /* the camera: clip x = px * (x to the right) + sx * depth, clip y = py * (y up), clip w = depth */
     float eye[3], target[3];
     float eye_mid[3], target_mid[3];    /* the same half a view earlier (g3d_hw_snapshot's midpoint) */

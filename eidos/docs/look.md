@@ -19,7 +19,9 @@ in [its README](../../mods/visual-effects/README.md).
 
 - The OpenGL presenter on computers. The `Native` renderer, phones (GL ES) and the Vita show the original
   picture. `Mod.Game.LookShown()` tells a mod.
-- The field only. Battles, menus and the 2D scenes keep theirs.
+- The field, whole. A battle on the real map takes the finish alone from the place it is fought in: bloom (held to
+  daytime strength, so a white Pokemon does not shine at night), colours and vignette. Its menus and text, the other
+  menus and the 2D scenes keep theirs.
 - Signs to the player keep the game's own pixels: no light, shadow, blur, bloom or colours. They are the marks over a
   head ("!", "?", "...", the note) and all that is drawn with a camera other than the field's, such as the VS band,
   the badge, item and field move cut-ins, their sparks and the encounter effects. `is_sign` in `sdk/field_look.c`
