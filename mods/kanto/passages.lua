@@ -91,51 +91,7 @@ local function label(mon)
     return (mon:Name() or "Pokémon") .. " Lv. " .. mon.level
 end
 
--- The native daycare owns the boarder, growth and fee across saves.
-local function daycare()
-    local quote, reason = G.GetDaycare()
-    if quote then
-        if Q.ask("Your Pokémon is at Lv. " .. quote.level .. ". Pick it up for " .. quote.price .. "?") ~= 1 then
-            Q.say("We'll keep training together.")
-            return
-        end
-        local slot, why = G.WithdrawDaycare(quote.personality, quote.price)
-        if slot then
-            Q.say(label(G.GetPartyMember(slot)) .. " is back on your team!")
-        elseif why == "full" then
-            Q.say("Make room in your party first.")
-        elseif why == "funds" then
-            Q.say("You need a little more money. Your Pokémon can stay here.")
-        else
-            Q.say("Let me check the fee again. Talk to me in a moment.")
-        end
-        return
-    end
-    if reason ~= "empty" then
-        Q.say("I'm unable to take another Pokémon right now.")
-        return
-    end
-    if G.PartyCount() < 2 then
-        Q.say("You need a partner for the road. Bring at least two Pokémon.")
-        return
-    end
-    local mon, slot = Q.choosePokemon("Who should train here?", label)
-    if not mon or type(slot) ~= "number" then return end
-    local name, pid = mon:Name() or "your Pokémon", mon.personality
-    if not pid then return end
-    if Q.ask("Leave " .. name .. " here? Pick-up costs 100 plus 100 per level gained.") ~= 1 then return end
-    local ok, why = G.DepositDaycare(slot, pid)
-    if ok then
-        Q.say("I'll look after " .. name .. ". Your walks help it grow!")
-    elseif why == "last" then
-        Q.say("You'll need another healthy Pokémon to travel.")
-    elseif why == "egg" then
-        Q.say("I can't take Eggs here.")
-    else
-        Q.say("I couldn't take that Pokémon. Please check your party.")
-    end
-end
-actors.place {id = "route5-daycare", zone = 472, sprite = 69, x = 6, z = 5, dir = 1, talk = daycare}
+actors.place {id = "route5-daycare", zone = 472, sprite = 69, x = 6, z = 5, dir = 1, talk = require("daycare").route5}
 
 local function trade()
     if state.tradedSpot then

@@ -72,7 +72,7 @@ The [mod](../mods/kanto/main.lua) covers the twelve waves up to the Cerulean Cav
 
 ### Third wave
 
-- [Passages](passages.md) — The [Routes 5 and 6](../mods/kanto/passages.lua)s provide access to Pension, SPOT exchange and underground. Saffron City's four stations share their authorization.
+- [Passages](passages.md) — The [Route 5 Day Care](../mods/kanto/passages.lua) offers breeding as soon as you arrive. Routes 5 and 6 also provide access to the SPOT trade and the Underground Path. Saffron City's four stations share their authorization.
 - [S.S. Anne](ss-anne.md) — The [banknote control](../mods/kanto/ship.lua) precedes the duel of the rival and the distribution of Cut. The landing closes the port if the master has given the HM01.
 - [Vermilion](vermilion.md) — The [fisherman, Fan Club and Cycle Store](../mods/kanto/harbor.lua) is optional. The Cascade Badge and a partner with knowledge of Cut allow to clear the door of the Gym. The [two locks](../mods/kanto/vermilion.lua) give access to Lt. Surge, Thunder Badge and TM24.
 - The 636 bicycle voucher duplicates the 629 ticket data and retains its icon. Native objects 420, 445, 450 and 351 are used for Cut, cane, bike and Thunder. The original objects remain intact.
