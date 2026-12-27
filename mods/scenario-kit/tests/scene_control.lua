@@ -98,11 +98,22 @@ Mod.Game.TakeChoice = function(ticket) assert(ticket == 7) return answer end
 assert(S.run("selector", function() selected = D.choose("Pick", {"A", "B"}) end))
 frame()
 local before = held
-frame()
+local originalPrint = print
+print = function(message) error("unexpected log: " .. message) end
+for _ = 1, 3600 do frame() end
+print = originalPrint
 assert(before == held and not selected)
 answer = 2
 frame()
 assert(selected == 2)
+released()
+
+assert(S.run("blocked", function()
+    while true do S.pause("movement") end
+end))
+for _ = 1, 1799 do frame() end
+local success, message = pcall(frame)
+assert(not success and message:find("blocked @8: movement (1800 ticks)", 1, true))
 released()
 
 local I = require("mods.scenario-kit.interactions")

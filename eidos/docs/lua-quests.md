@@ -501,8 +501,8 @@ hooks to customize the current starter or trainer.
 - On completion, errors, warps, route changes, new games, save loads or
   `Q.cancel()`, the manager releases NPC control, menu suppression and
   automatic reload deferral. Native UI already opened can finish normally.
-  Mechanical waits fail after 1800 ticks. Interactive waits log the scene,
-  zone and operation every 1800 ticks and keep waiting for the user.
+  Mechanical waits fail after 1800 ticks. Interactive waits remain silent
+  until the user responds.
   These are game ticks, independent of display refresh or fast-forward.
 
 ### Field menus and text entry
