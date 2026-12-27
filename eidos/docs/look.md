@@ -43,7 +43,7 @@ size.
 
 | Part | Records |
 | --- | --- |
-| 0 | One float for each number of `LOOK_PARAMS`, in its order. The change fades over `frames`. |
+| 0 | One float for each number of `LOOK_PARAMS`, in its order. The change fades over `frames`, except behind a door or a warp: a fade that began out of sight is over when the place opens. |
 | 1 | Up to 128 lights standing in the map: position, radius, colour, halo (8 floats). |
 | 2 | Up to 1024 texture rules of 48 bytes (`TexRule` in `sdk/field_look.c`). |
 
