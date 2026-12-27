@@ -6,10 +6,12 @@
 import assert from "node:assert/strict";
 import { accessSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { attachThumbnail, thumbnailPath } from "./youtube-thumbnail.mjs";
 import { lock, studio, url, verify } from "./studio.mjs";
 
 const zone = "Europe/Paris";
-const check = "node youtube.mjs upload|reschedule fichier.json [--dry-run]";
+const check =
+  "node youtube.mjs upload|reschedule|thumbnails fichier.json [--dry-run]";
 // Libellés de Studio : état dans la liste et bouton final.
 const modes = {
   private: { radio: "Privée", state: "Privée", button: "Enregistrer" },
@@ -48,13 +50,23 @@ function load(path) {
         : ["private", "unlisted", "public"].includes(visibility),
       'Indiquer "date" ou "visibility" (private, unlisted, public)',
     );
+    const record = file + ".youtube.json";
+    const status =
+      existsSync(record) && JSON.parse(readFileSync(record)).status;
     const base = {
       file,
+      thumbnail:
+        status === "confirmed"
+          ? undefined
+          : thumbnailPath(path, file, item.thumbnail),
       title,
       description,
       mode: date ? "scheduled" : visibility,
-      record: file + ".youtube.json",
+      record,
     };
+    // Une reprise peut avoir lieu après la date de publication.
+    if (status === "thumbnail_pending" || status === "confirmed")
+      return { ...base, date };
     return date ? { ...base, ...slot(date) } : base;
   });
 }
@@ -263,7 +275,7 @@ async function confirm(p, d, item) {
 const [command, manifest, flag] = process.argv.slice(2);
 assert(
   command === "list" ||
-    (["upload", "reschedule"].includes(command) && manifest),
+    (["upload", "reschedule", "thumbnails"].includes(command) && manifest),
   "node youtube.mjs list | " + check,
 );
 assert(!flag || flag === "--dry-run", check);
@@ -280,6 +292,35 @@ try {
   assert.equal(await d.count(), 0, "Fermer la fenêtre ouverte dans Studio");
   const rows = await list(p);
   if (command === "list") console.table(rows);
+  if (command === "thumbnails") {
+    const targets = JSON.parse(readFileSync(manifest)).map(
+      ({ id, title, thumbnail }) => {
+        const row = rows.find(
+          (r) =>
+            r.id === id && r.type === "short" && r.visibility === "Programmée",
+        );
+        assert(
+          row && row.title === title && id !== "YSlUhNcurwo",
+          "Short non programmé ou titre différent : " + id,
+        );
+        assert(thumbnail, "PNG obligatoire");
+        return {
+          id,
+          title,
+          link: "https://youtube.com/shorts/" + id,
+          thumbnail: thumbnailPath(manifest, "", thumbnail),
+          record: resolve(dirname(manifest), id + ".thumbnail.json"),
+        };
+      },
+    );
+    for (const target of targets) {
+      if (!flag && existsSync(target.record)) {
+        console.log("Déjà traité", target.id);
+        continue;
+      }
+      await attachThumbnail(p, target, target, rows, Boolean(flag));
+    }
+  }
   for (const change of changes) {
     const row = rows.find((r) => r.id === change.id);
     assert(
@@ -310,6 +351,18 @@ try {
     const label = item.date && french(item.date, "short");
     if (existsSync(item.record)) {
       const record = JSON.parse(readFileSync(item.record));
+      if (record.status === "thumbnail_pending") {
+        assert(
+          record.title === item.title &&
+            record.date === item.date &&
+            record.mode === item.mode,
+          "Manifeste différent du journal : " + item.record,
+        );
+        if (flag)
+          console.log("Miniature à reprendre", record.link, item.thumbnail);
+        else await attachThumbnail(p, item, record, rows);
+        continue;
+      }
       assert(
         record.status === "confirmed" && record.date === item.date,
         "Vérifier le brouillon dans Studio puis " + item.record,
@@ -327,7 +380,16 @@ try {
     assert(!taken, "Jour déjà pris par : " + taken?.title);
     const when = label ? label + " " + item.clock : item.mode;
     if (flag) {
-      console.log("Prêt :", item.title, "|", when, "|", item.file);
+      console.log(
+        "Prêt :",
+        item.title,
+        "|",
+        when,
+        "|",
+        item.file,
+        "|",
+        item.thumbnail,
+      );
       continue;
     }
     await upload(p, d, item);
@@ -338,16 +400,21 @@ try {
         .getByRole("radio", { name: modes[item.mode].radio, exact: true })
         .click();
     const { id, record } = await confirm(p, d, item);
-    const row = (await list(p)).find((r) => r.id === id);
+    const updated = await list(p);
+    const row = updated.find((r) => r.id === id);
     assert(
       row?.visibility === modes[item.mode].state &&
         (!label || row.date === label),
       "Vidéo absente de la liste : " + JSON.stringify(row),
     );
-    writeFileSync(
-      item.record,
-      JSON.stringify({ ...record, status: "confirmed" }),
-    );
+    const pending = {
+      ...record,
+      id,
+      thumbnail: item.thumbnail,
+      status: "thumbnail_pending",
+    };
+    writeFileSync(item.record, JSON.stringify(pending));
+    await attachThumbnail(p, item, pending, updated);
     console.log("Envoyé", record.link, "|", when);
   }
   done = true;
