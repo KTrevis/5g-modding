@@ -19,7 +19,7 @@ function tp(zone) end
 function Mod.Game.Warp(zone, x, z, dir, y) end
 
 ---Raw field target, before camera area constraints and display delay. Nil off the idle field.
----@return {x:integer,z:integer,owned:boolean,remaining:integer}? target Tile coordinates, this mod's ownership and updates left.
+---@return {x:integer,z:integer,fineX:number,fineZ:number,owned:boolean,remaining:integer}? target Tile coordinates (fineX and fineZ to 1/256 tile), this mod's ownership and updates left.
 function Mod.Game.GetCameraTarget() end
 
 ---Pan to a cell center, retaining native height, projection and collision. Call FollowPlayer to release.
@@ -194,6 +194,10 @@ function Mod.Game.PlayCry(species) end
 ---@return boolean? accepted
 ---@param passive? boolean Leave game controls active for ambient effects.
 function Mod.Game.FieldOverlay(data, passive) end
+
+---Hour of the clock that lights the field, in the player's local time.
+---@return integer? hour 0..23. Nil if unavailable.
+function Mod.Game.ClockHour() end
 
 ---Read the field track including queued changes. Save it before changing music.
 ---@return integer? seq Nil outside the idle field.

@@ -150,6 +150,8 @@ typedef struct BwArm7Time {
     int second;
 } BwArm7Time;
 void bw_arm7_rtc_fix_time(const BwArm7Time *t);
+/* The hour the game reads, 0..23. */
+int bw_arm7_rtc_hour(void);
 
 /*
  * The sound responder's completion counter, mirrored to an extra word.  The

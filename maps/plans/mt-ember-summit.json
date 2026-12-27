@@ -1,5 +1,8 @@
 {
   "zone": 874,
+  "details": [
+    {"texture": "km010_067", "density": 0.05, "on": "path"}
+  ],
   "chunks": [2010],
   "name": "Mt. Ember - Summit",
   "spawn": [15, 25],

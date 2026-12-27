@@ -1,6 +1,9 @@
 {
   "cave_palette": "volcanic",
   "zone": 882,
+  "details": [
+    {"texture": "km010_067", "density": 0.07, "on": "cave_floor"}
+  ],
   "chunks": [2018],
   "name": "Mt. Ember - Basement 5",
   "spawn": [18, 15],

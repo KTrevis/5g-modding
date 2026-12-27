@@ -594,6 +594,23 @@ pub fn retarget_map_material(
     Some(())
 }
 
+/// Copy the look of a material between two outdoor templates: its colours,
+/// polygon attributes and texture parameters. The names and textures stay.
+pub fn copy_map_material(data: &mut [u8], material: usize, from: &[u8], source: usize) -> Option<()> {
+    let record = |data: &[u8], material: usize| {
+        let mdl = rd32(data, 16)? as usize;
+        let model = mdl + dict(data, mdl + 8)?.offset(0)?;
+        let base = model + rd32(data, model + 8)? as usize;
+        let at = base + dict(data, base + 4)?.offset(material)?;
+        // Larger records carry a texture matrix.
+        (rd16(data, at + 2)? == 44).then_some(at)
+    };
+    let (to, at) = (record(data, material)?, record(from, source)?);
+    let look = from.get(at + 4..at + 44)?;
+    data.get_mut(to + 4..to + 44)?.copy_from_slice(look);
+    Some(())
+}
+
 /// Walks the render commands: which shape is drawn with which material
 /// under which node, and the world transform of every node.
 fn run_commands(

@@ -2,6 +2,13 @@
   "fishing_encounters": {"rate": 50, "slots": [[119, 23, 23], [98, 15, 15], [118, 15, 15], [129, 15, 15], [119, 23, 23]], "weights": [25, 25, 25, 25, 0]},
   "rod_encounters": {"665": {"rate": 100, "slots": [[129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5]]}, "666": {"rate": 33, "slots": [[118, 10, 10], [60, 10, 10], [118, 10, 10], [60, 10, 10], [118, 10, 10]], "weights": [50, 50, 0, 0, 0]}},
   "zone": 620,
+  "details": [
+    {"texture": "km154_091", "density": 0.015},
+    {"texture": "ue_grass00", "density": 0.1},
+    {"texture": "michi_isi", "density": 0.03},
+    {"texture": "km154_091", "density": 0.012, "on": "hg_grass"},
+    {"texture": "ue_grass00", "density": 0.06, "on": "hg_grass"}
+  ],
   "music": 2117,
   "chunks": [1058, 1059, 1060, 1061],
   "name": "Fuchsia City",

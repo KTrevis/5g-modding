@@ -3,6 +3,9 @@
   "floor_encounters": true,
   "cave_palette": "slate",
   "zone": 753,
+  "details": [
+    {"texture": "km102_071", "density": 0.03, "on": "cave_floor"}
+  ],
   "music": 2144,
   "chunks": [
     1502

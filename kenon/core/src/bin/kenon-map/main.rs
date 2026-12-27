@@ -15,6 +15,7 @@ macro_rules! rom_asset {
 mod arcade;
 mod assets;
 mod btx;
+mod details;
 mod events;
 mod mesh;
 mod packs;
@@ -23,6 +24,7 @@ mod scenery;
 mod textures;
 mod tile;
 mod uv;
+mod wind;
 use kenon_core::{
     bridge::{Bridge, Member},
     data_root, maprender,
@@ -343,6 +345,9 @@ struct Plan {
     pass_margin: Option<PassMargin>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     scenery: Vec<scenery::Patch>,
+    // Native decals scattered over the open grass.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    details: Vec<details::Detail>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     cycling_road: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -750,6 +755,7 @@ impl Plan {
             .chain(&self.north_approach)
             .flatten()
             .filter_map(Cell::texture)
+            .chain(self.details.iter().map(|d| d.texture.as_str()))
             .chain(self.rows.iter().flatten()
                 .any(|c| matches!(c.texture(), Some("hg_ve_sand" | "hg_sa_walk")))
                 .then_some(btx::LAWN_EDGE))
@@ -1311,6 +1317,7 @@ impl Plan {
             forest_edges: false,
             pass_margin: None,
             scenery: Vec::new(),
+            details: vec![],
             cycling_road: false,
             surfable: false,
             ice_cave: false,

@@ -4,6 +4,13 @@
   "grass_encounters": {"rate": 7, "slots": [[86, 43, 43], [42, 45, 45], [86, 45, 45], [86, 47, 47], [41, 40, 40], [87, 49, 49], [87, 51, 51], [54, 41, 41], [42, 48, 48], [87, 53, 53], [42, 48, 48], [87, 53, 53]]},
   "surf_encounters": {"rate": 2, "slots": [[194, 5, 15], [54, 5, 35], [194, 15, 25], [194, 15, 25], [194, 15, 25]]},
   "zone": 813,
+  "details": [
+    {"texture": "km154_091", "density": 0.015},
+    {"texture": "ue_grass00", "density": 0.1},
+    {"texture": "michi_isi", "density": 0.03},
+    {"texture": "km000_045", "density": 0.04, "on": "km_cavesand"},
+    {"texture": "km098_118", "density": 0.012, "on": "km_cavesand"}
+  ],
   "chunks": [1633, 1634, 1635, 1636],
   "name": "Four Island",
   "spawn": [18, 43],

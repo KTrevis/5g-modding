@@ -73,6 +73,7 @@ pub fn load(b: &Bridge) -> Result<Atlas> {
 }
 
 pub fn validate(plan: &Plan, atlas: &Atlas) -> Result<()> {
+    details::validate(plan, atlas)?;
     if let Some(road) = &plan.ring_road {
         for id in &road.materials {
             if !atlas.get(id).is_some_and(|s| !s.transparent) {

@@ -3,6 +3,9 @@
   "floor_encounters": true,
   "cave_palette": "slate",
   "zone": 513,
+  "details": [
+    {"texture": "km102_071", "density": 0.03, "on": "cave_floor"}
+  ],
   "music": 2142,
   "chunks": [782, 783, 784, 785],
   "name": "Rock Tunnel - B1F",

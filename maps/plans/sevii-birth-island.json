@@ -1,5 +1,10 @@
 {
   "zone": 818,
+  "details": [
+    {"texture": "km154_091", "density": 0.015},
+    {"texture": "ue_grass00", "density": 0.1},
+    {"texture": "michi_isi", "density": 0.03}
+  ],
   "chunks": [1712, 1715],
   "name": "Birth Island",
   "spawn": [16, 26],

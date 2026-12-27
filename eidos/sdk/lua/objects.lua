@@ -98,6 +98,7 @@ function game.StartGameClear() return sdk.GameClear() == 1 end
 game.PixelScreen = sdk.PixelScreen
 game.FieldTimer, game.RecordBoard = sdk.FieldTimer, sdk.RecordBoard
 game.FieldOverlay, game.PlayCry = sdk.FieldOverlay, sdk.PlayCry
+function game.ClockHour() return sdk.ClockHour() end
 function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end
 function game.FieldMusic() return sdk.FieldMusic() end
 function game.MusicBusy()
@@ -444,8 +445,11 @@ function game.MoveProp(x, z, toX, toZ)
                      tx // 256, tz // 256) == OK
 end
 function game.GetCameraTarget()
-    local status, owned, remaining, _, x, _, z = sdk.Actor(CAMERA, 0)
-    if status == OK then return {x=x, z=z, owned=owned == 1, remaining=remaining} end
+    local status, owned, remaining, _, x, part, z = sdk.Actor(CAMERA, 0)
+    if status == OK then
+        return {x=x, z=z, fineX=x + (part >> 8 & 255)/256, fineZ=z + (part & 255)/256,
+            owned=owned == 1, remaining=remaining}
+    end
     return nil
 end
 function game.FocusCamera(x, z, frames)

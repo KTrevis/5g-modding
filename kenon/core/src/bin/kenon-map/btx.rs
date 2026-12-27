@@ -18,7 +18,7 @@ fn put32(b: &mut [u8], i: usize, n: usize) {
 
 // Nitro switches from linear search to a Patricia tree at 16 entries.
 // Each node branches on the highest differing bit of a padded 128-bit name.
-fn dictionary(records: Vec<(&str, Vec<u8>)>, stride: usize) -> Result<Vec<u8>> {
+pub fn dictionary(records: Vec<(&str, Vec<u8>)>, stride: usize) -> Result<Vec<u8>> {
     let n = records.len();
     if n > 255 {
         return Err("Texture dictionary exceeds 255 entries".into());

@@ -89,6 +89,8 @@ static int camera_request(u32 owner, struct GameSystem *gs, BwLuaRequest *r)
     if (!r->args[1]) {
         r->position[0] = (s16)(pos[0] >> 16);
         r->position[2] = (s16)(pos[2] >> 16);
+        /* The unused height carries both fractions, in 1/256 tile. */
+        r->position[1] = (s16)((pos[0] >> 8 & 0xff) << 8 | (pos[2] >> 8 & 0xff));
         r->args[1] = focus.camera && focus.owner == owner;
         r->args[2] = focus.camera ? focus.frames - focus.elapsed : 0;
         return ACTOR_OK;

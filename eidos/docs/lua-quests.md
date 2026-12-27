@@ -656,6 +656,8 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   `string.pack("<i2i2I2I2>I3B", x, y, width, height, rgb, alpha)`. Use a centered
   384 × 216 coordinate system. The screen height sets the scale. An empty
   string clears the effect. While visible the overlay consumes game input.
+- `Mod.Game.ClockHour()` returns the hour (0..23) of the clock that lights the
+  field. `EIDOS_RTC` fixes it for tests.
 - `Mod.Game.PlayCry(species)` queues one native cry. The last call in a frame wins.
 - `Q.wildBattle(species, level, profile?, music?)` waits for a wild result and returns its
   outcome code or `nil` if no battle took place. Handle capture, escape and

@@ -4,6 +4,13 @@
   "grass_encounters": {"rate": 21, "slots": [[21, 31, 31], [43, 30, 30], [43, 32, 32], [44, 36, 36], [22, 36, 36], [52, 31, 31], [44, 38, 38], [54, 31, 31], [55, 37, 37], [53, 37, 37], [55, 40, 40], [53, 40, 40]]},
   "surf_encounters": {"rate": 2, "slots": [[54, 5, 20], [54, 20, 35], [54, 35, 40], [55, 35, 40], [55, 35, 40]]},
   "zone": 811,
+  "details": [
+    {"texture": "km154_091", "density": 0.015},
+    {"texture": "ue_grass00", "density": 0.1},
+    {"texture": "michi_isi", "density": 0.03},
+    {"texture": "km000_045", "density": 0.04, "on": "km_cavesand"},
+    {"texture": "km098_118", "density": 0.012, "on": "km_cavesand"}
+  ],
   "chunks": [1612, 1613, 1614, 1615, 1616, 1617],
   "name": "Two Island",
   "spawn": [18, 54],

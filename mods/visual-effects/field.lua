@@ -96,4 +96,147 @@ function fx.particles(spec)
     end
 end
 
+-- Ambient particles tied to the ground. Each shape draws one particle from its
+-- screen position, a slow phase, its opacity and its color.
+local shapes = {}
+
+-- A petal turning on itself, seen flat, tilted, then edge on.
+function shapes.petal(rect, x, y, phase, a, color)
+    local side = floor(phase * 2.2) % 4
+    if side == 0 then rect(x,y,4,2,color,a) rect(x+1,y,2,1,0xffffff,a*.45)
+    elseif side == 1 then rect(x,y,3,2,color,a) rect(x+2,y+2,1,1,color,a*.7)
+    elseif side == 2 then rect(x+1,y,2,3,color,a*.9)
+    else rect(x,y+1,3,2,color,a) rect(x+2,y,2,1,color,a*.8) end
+end
+
+function shapes.leaf(rect, x, y, phase, a, color)
+    local side = floor(phase * 1.7) % 4
+    if side == 0 then rect(x,y+1,5,1,color,a) rect(x+1,y,3,3,color,a*.8)
+    elseif side == 1 then rect(x,y,3,2,color,a) rect(x+1,y+1,3,2,color,a*.8)
+    elseif side == 2 then rect(x+1,y,2,4,color,a*.9)
+    else rect(x+1,y,3,2,color,a) rect(x,y+1,3,2,color,a*.8) end
+end
+
+-- Lit for half of its cycle. The halo keeps the light readable on dark grass.
+function shapes.firefly(rect, x, y, phase, a, color)
+    local glow = sin(phase * 1.6)
+    if glow <= 0 then return end
+    a = a * glow
+    rect(x-3,y-2,7,5,color,a*.1)
+    rect(x-2,y-3,5,7,color,a*.1)
+    rect(x-1,y-1,3,3,color,a*.45)
+    rect(x,y,1,1,0xffffe0,a)
+end
+
+function shapes.mote(rect, x, y, phase, a, color)
+    a = a * (.55 + .45 * sin(phase))
+    rect(x-1,y-1,3,3,color,a*.2)
+    rect(x,y,1,1,color,a)
+end
+
+-- A round flake. One in three is a smaller one further away.
+function shapes.snow(rect, x, y, phase, a, color, seed)
+    if seed % 3 == 0 then rect(x,y,2,1,color,a*.8) return end
+    rect(x-1,y,4,2,color,a*.6)
+    rect(x,y-1,2,4,color,a*.6)
+    rect(x,y,2,2,color,a)
+end
+
+-- Flickers between its color and white heat. One in three is a larger cinder.
+function shapes.ember(rect, x, y, phase, a, color, seed)
+    local heat = .5 + .5*sin(phase*3.1)
+    local w = seed % 3 == 0 and 3 or 2
+    a = a * (.65 + .35*sin(phase*.9))
+    rect(x-2,y-1,w+4,w+2,color,a*.16)
+    rect(x-1,y-2,w+2,w+4,color,a*.16)
+    rect(x,y,w,w,color,a)
+    rect(x+w-2,y,1,1,0xfff0b0,a*heat)
+end
+
+-- A grain stretched by its speed, with a fading tail.
+function shapes.sand(rect, x, y, phase, a, color, seed)
+    local w = 6 + seed % 5 * 2
+    a = a * (.65 + .35*sin(phase))
+    rect(x,y,w,1,color,a*.35)
+    rect(x+w//2,y,w - w//2,1,color,a*.5)
+    rect(x+w-1,y,2,seed % 4 == 0 and 2 or 1,color,a)
+end
+
+-- A slow bank with soft edges: thin layers add up toward its middle.
+function shapes.mist(rect, x, y, phase, a, color, seed)
+    a = a * (.55 + .45*sin(phase*.5)) * .07
+    local w = 44 + seed % 4 * 12
+    for i = 0, 4 do rect(x-24 + i*5,y-6 + i,w - i*10,13 - i*2,color,a) end
+end
+
+-- Spring hours of the native lighting table: the night light starts at 20.
+local function night()
+    local hour = G.ClockHour and G.ClockHour()
+    return hour ~= nil and (hour >= 20 or hour < 5)
+end
+
+-- Map idle callback for several layers. The area repeats around the camera, and
+-- tileX and tileZ are the screen size of one ground tile, so particles stay in
+-- place in the world while the player walks. A layer with a `where` shows only
+-- while it accepts the tile at the center of the view, and fades at its border.
+local areaX, areaY, tileX, tileZ = 420, 252, 20, 15
+function fx.ambient(layers)
+    assert(#layers >= 1, "expected a layer")
+    local total = 0
+    for _, layer in ipairs(layers) do
+        assert(shapes[layer.shape], "unknown shape " .. tostring(layer.shape))
+        assert(math.type(layer.count) == "integer" and layer.count >= 1, "expected a particle count")
+        assert(#layer.colors >= 1, "expected a color")
+        assert(not layer.time or layer.time == "day" or layer.time == "night", "expected day or night")
+        total = total + layer.count
+    end
+    assert(total <= 128, "expected at most 128 particles")
+    local shown = {}
+    local t, fade, dark, last, camera = 0, 0, false, nil, {fineX=0, fineZ=0}
+    return function()
+        if not G.FieldOverlay then return end
+        local fresh = false
+        if t % 60 == 0 then dark = night() end
+        t = t + 1
+        -- Dialogue and battles stop the callback. Ease back in afterwards.
+        local now = G.TicksMs and G.TicksMs()
+        if now and (not last or now - last > 500) then fade, fresh = 0, true end
+        last, fade = now, math.min(1, fade + 1/45)
+        camera = G.GetCameraTarget and G.GetCameraTarget() or camera
+        local commands = {}
+        local function rect(x,y,w,h,color,alpha)
+            if alpha >= 1 then
+                commands[#commands+1] = string.pack("<i2i2I2I2>I3B", floor(x), floor(y), w, h,
+                    color, math.min(255, floor(alpha)))
+            end
+        end
+        -- Two slow waves: a breeze that swells and drops but never turns back.
+        local wind = t + 38*sin(t*.012) + 14*sin(t*.027)
+        for n, layer in ipairs(layers) do
+            local there = (not layer.time or (layer.time == "night") == dark)
+                and (not layer.where or layer.where(camera.fineX, camera.fineZ))
+            local level = there and 1 or 0
+            if not fresh and shown[n] then
+                level = shown[n] + math.max(-1/90, math.min(1/90, level - shown[n]))
+            end
+            shown[n] = level
+            if level > 0 then
+                local sway = layer.sway or 6
+                for i = 1, layer.count do
+                    local seed = i*7 + n*31
+                    local depth = .85 + (seed % 5)*.1
+                    local phase = seed*2.4 + t*.035
+                    local x = seed*149 + wind*(layer.dx or 0)*depth + sway*sin(phase*.7)
+                        - camera.fineX*tileX*depth
+                    local y = seed*83 + t*(layer.dy or 0)*depth + sway*.5*cos(phase)
+                        - camera.fineZ*tileZ*depth
+                    shapes[layer.shape](rect, x % areaX - 18, y % areaY - 18, phase,
+                        (layer.alpha or 200)*fade*level, layer.colors[seed % #layer.colors + 1], seed)
+                end
+            end
+        end
+        G.FieldOverlay(table.concat(commands), true)
+    end
+end
+
 return fx --[[@as FieldEffects]]

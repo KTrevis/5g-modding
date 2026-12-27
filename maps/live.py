@@ -53,7 +53,7 @@ def mod_dir(project):
 
 # Only the compiler's optional resource packs can disappear on a live edit.
 # Never delete a missing zone, or a pack edited independently in Kenon.
-OPTIONAL_PACKS = {"mod/a/0/1/3", "mod/a/0/6/0/0"}
+OPTIONAL_PACKS = {"mod/a/0/1/3", "mod/a/0/6/0/0", "mod/a/0/6/9/29"}
 # Camera areas appended after the 282 native records, at most one per zone.
 OPTIONAL_PACKS.update(f"mod/a/1/0/8/{i}" for i in range(282, 282 + 1024))
 # Grass tables follow the 112 native records, at most one per zone.

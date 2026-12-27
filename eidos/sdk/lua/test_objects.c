@@ -212,6 +212,9 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = 2;
         return 1;
     }
+    case LUA_CLOCK_HOUR:
+        r->result = 21;
+        return 1;
     case LUA_FIELD_OVERLAY:
         CHECK(bytes && (r->args[0] == 0 || r->args[0] == 512 * 12));
         CHECK(r->args[1] == (r->args[0] != 0));
@@ -367,6 +370,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
             r->args[2] = 12;
             r->position[0] = 7;
             r->position[2] = 5;
+            r->position[1] = (s16)0xc040;
             return 1;
         }
         if (op == ACTOR_COLLISION) {
@@ -549,6 +553,8 @@ int main(void)
                          "bonusItem=50,bonus='Under 15:00'}},{'Course','Best','Clear','Bonus'})==2)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(string.rep(string.char(0), 512*12), true))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(''))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.ClockHour() == 21)"));
+    CHECK(bw_lua_eval(0, "local p=Mod.Game.GetCameraTarget() assert(p.fineX == 7.75 and p.fineZ == 5.25)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay(string.rep('x', 513*12))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(649, 1, 65536)"));
@@ -610,6 +616,7 @@ int main(void)
     bw_lua_tick();
     CHECK(done == 1 && released == 1 && hp == 17 && level == 50);
     bw_lua_stop(0);
+    stops = 0;
     f = fopen("main.lua", "wb");
     CHECK(f);
     fputs("local A = require('scenario_kit.patrol'); local M = A.Move\n"
