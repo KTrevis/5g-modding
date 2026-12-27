@@ -66,6 +66,25 @@ def test(root):
     try:
         assert (root / "assets-requested").is_file()
         assert sock.stat().st_mode & 0o777 == 0o600
+        # Another checkout must never reach this game without its explicit ID.
+        with tempfile.TemporaryDirectory() as other:
+            tools = Path(other) / "eidos/tools"
+            tools.mkdir(parents=True)
+            shutil.copy2(root / "eidos/tools/eidosctl", tools)
+            shutil.copytree(root / "eidos/tools/commands", tools / "commands")
+
+            def foreign(*args):
+                result = subprocess.run([tools / "eidosctl", *args], text=True, capture_output=True, timeout=40)
+                return json.loads(result.stdout)
+
+            try:
+                for command in ("status", "stop"):
+                    refused = foreign(command)
+                    assert not refused["ok"] and "no active session in this worktree" in refused["error"], refused
+                assert foreign("--session", started["id"], "status")["result"]["pid"] == pid
+            finally:
+                other_key = hashlib.sha256(os.fsencode(Path(other).resolve())).hexdigest()[:16]
+                shutil.rmtree(f"/tmp/eidos-{os.getuid()}-{other_key}", ignore_errors=True)
         # Automation must use its own save even when ./play supports persistent profiles.
         assert not (root / "profiles/play").exists()
         assert len(list(session.glob("active/eidos-mods.*/saves/pokeblack.sav"))) == 1
