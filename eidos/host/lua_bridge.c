@@ -1,6 +1,9 @@
 /* The host owns Lua's protected calls and Yoga's C++ heap. The module
  * owns the SDK registry, translated strings, canvas and decoded images. */
 #include "host.h"
+#ifdef KANTO_REPORTS
+#include "reports.h"
+#endif
 #ifdef EIDOS_DEV_CLI
 #include "dev_cli.h"
 #endif
@@ -70,6 +73,9 @@ void w2c_eidos_lua_stop(struct w2c_eidos *e, u32 slot)
 void w2c_eidos_lua_sync(struct w2c_eidos *e, u32 frame) { (void)e; bw_lua_sync(frame); }
 void w2c_env_bw_lua_tick(struct w2c_env *e) {
     (void)e;
+#ifdef KANTO_REPORTS
+    reports_tick();
+#endif
     bw_lua_tick();
 #ifdef EIDOS_DEV_CLI
     dev_tick();
@@ -82,6 +88,9 @@ void w2c_eidos_lua_draw(struct w2c_eidos *e, u32 w, u32 h, u32 l, u32 t, u32 r, 
     EidosUiCanvas cv = {.w = w, .h = h};
     EidosUiCtx ctx = {.canvas = &cv, .safe_l = l, .safe_t = t, .safe_r = r, .safe_b = b};
     lua_ui_draw_mods(&ctx);
+#ifdef KANTO_REPORTS
+    reports_draw(ctx);
+#endif
 }
 
 static u32 send_command(int kind, LuaPaint *cmd, const EidosUiCtx *ctx)
@@ -168,9 +177,42 @@ void ui_image(EidosUiCtx *c, int x, int y, const UiImage *image, int k)
 u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr, u32 ns)
 {
     (void)e;
+    BwEvent *event = addr ? host_ptr(addr, sizeof *event) : NULL;
+    if (addr && (!event || !host_ptr(addr, event->size))) return 0;
+#ifdef KANTO_REPORTS
+    /* The settings mod requests the dialog. Only the player can grant consent. */
+    if (kind == BW_EVENT_SETTING_BUTTON && event && event->size >= sizeof(BwSettingButton) &&
+        !memcmp(((BwSettingButton *)event)->key, "kanto.privacy", sizeof "kanto.privacy"))
+        reports_open();
+
+    /* Read fixed numeric fields only, before Lua can change the event. */
+#define RECORD_EVENT(type, field) \
+    do { if (event && event->size >= sizeof(type)) reports_game_event(kind, ((type *)event)->field); } while (0)
+    switch (kind) {
+    case BW_EVENT_MAP_WARP: RECORD_EVENT(BwMapWarp, dest_zone); break;
+    case BW_EVENT_NPC_TALK: RECORD_EVENT(BwNpcTalk, object_id); break;
+    case BW_EVENT_BADGE_GET: RECORD_EVENT(BwBadgeGet, badge); break;
+    case BW_EVENT_BATTLE_TURN: RECORD_EVENT(BwBattleTurn, turn); break;
+    case BW_EVENT_BATTLE_MOVE: RECORD_EVENT(BwBattleMove, move); break;
+    case BW_EVENT_BATTLE_END: RECORD_EVENT(BwBattleEnd, outcome); break;
+    case BW_EVENT_BATTLE_START: RECORD_EVENT(BwBattleStart, wild); break;
+    case BW_EVENT_FLAG_SET:
+        if (event && event->size >= sizeof(BwFlagSet)) {
+            const BwFlagSet *flag = (const BwFlagSet *)event;
+            reports_game_event(flag->value ? 205 : 206, flag->flag);
+        }
+        break;
+    case BW_EVENT_GAME_NEW: case BW_EVENT_SAVE_LOAD: case BW_EVENT_SAVE_DONE:
+    case BW_EVENT_ROUTE_CHANGE: case BW_EVENT_MENU_OPEN: case BW_EVENT_TRAINER_SPOTTED:
+    case BW_EVENT_ENCOUNTER_WILD: case BW_EVENT_ENCOUNTER_STATIC: case BW_EVENT_ENCOUNTER_TRAINER:
+    case BW_EVENT_BATTLE_SWITCH: case BW_EVENT_BATTLE_FAINT:
+    case BW_EVENT_BATTLE_ESCAPE: case BW_EVENT_WHITEOUT: case BW_EVENT_SCRIPT_DONE:
+        reports_game_event(kind, 0);
+        break;
+    }
+#undef RECORD_EVENT
+#endif
     if (!addr) return bw_lua_event(kind, NULL);
-    BwEvent *event = host_ptr(addr, sizeof *event);
-    if (!event || !host_ptr(addr, event->size)) return 0;
 #ifdef EIDOS_DEV_CLI
     if (kind < LUA_NPC_HIDE) dev_event(kind);
 #endif
@@ -184,6 +226,9 @@ u32 w2c_eidos_lua_script(struct w2c_eidos *e, u32 vm, u32 addr)
 {
     (void)e;
     BwScriptCommand *command = host_ptr(addr, sizeof *command);
+#ifdef KANTO_REPORTS
+    if (command) reports_command(command->opcode, command->pc);
+#endif
     return command ? bw_lua_script(vm, command) : 0;
 }
 

@@ -12,6 +12,9 @@
  * the app's own folder (mobile_args).
  */
 
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,8 +23,11 @@
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#elif defined(__linux__) && !defined(__ANDROID__)
+#elif defined(__linux__) || defined(__APPLE__)
+#include <dlfcn.h>
+#if !defined(__ANDROID__)
 #include <execinfo.h>
+#endif
 #endif
 
 #include <SDL3/SDL.h>
@@ -42,6 +48,9 @@
 #endif
 
 #include "host.h"
+#ifdef KANTO_REPORTS
+#include "reports.h"
+#endif
 
 #if defined(__SWITCH__)
 unsigned host_memory_budget_mb(void);       /* host/switch/vmem.c */
@@ -77,10 +86,16 @@ u32 w2c_eidos_pick_rom(struct w2c_eidos *e, u32 title, u32 out, u32 n)
 
     (void)e;
     buf[0] = 0;
+#ifdef KANTO_REPORTS
+    reports_pause(1);
+#endif
 #if defined(HOST_MOBILE)
     rc = host_pick_rom((const char *)host_ptr(title, 0), buf, sizeof buf);
 #else
     rc = bw_pick_rom(NULL, (const char *)host_ptr(title, 0), buf, sizeof buf);
+#endif
+#ifdef KANTO_REPORTS
+    reports_pause(0);
 #endif
     if (n > 0) {
         size_t len = strlen(buf);
@@ -106,6 +121,9 @@ u32 w2c_eidos_pick_save(struct w2c_eidos *e, u32 what, u32 title, u32 src, u32 n
 
     (void)e;
     buf[0] = 0;
+#ifdef KANTO_REPORTS
+    reports_pause(1);
+#endif
 #if defined(HOST_MOBILE)
     rc = host_pick_save((int)what, (const char *)host_ptr(title, 0), (const char *)host_ptr(src, 0),
                         (const char *)host_ptr(name, 0), buf, sizeof buf);
@@ -114,6 +132,9 @@ u32 w2c_eidos_pick_save(struct w2c_eidos *e, u32 what, u32 title, u32 src, u32 n
 #else
     rc = bw_pick_save(NULL, (int)what, (const char *)host_ptr(title, 0), (const char *)host_ptr(src, 0),
                       (const char *)host_ptr(name, 0), buf, sizeof buf);
+#endif
+#ifdef KANTO_REPORTS
+    reports_pause(0);
 #endif
     if (n > 0) {
         size_t len = strlen(buf);
@@ -320,35 +341,64 @@ void w2c_eidos_crash_folder(struct w2c_eidos *e, u32 dir, u32 about)
 /* A report's end: the native frames, as the executable's own addresses,
  * for addr2line (the translated functions carry the module's names), to
  * stderr and the report's file.  `what` is its first line. */
-static void host_stop(const char *what)
+#if defined(__ANDROID__)
+#include <unwind.h>
+struct AndroidStack {
+    void *pc[64];
+    int n;
+};
+static _Unwind_Reason_Code unwind_frame(struct _Unwind_Context *c, void *arg)
 {
+    struct AndroidStack *stack = arg;
+    if (stack->n == 64) return _URC_END_OF_STACK;
+    stack->pc[stack->n++] = (void *)_Unwind_GetIP(c);
+    return _URC_NO_REASON;
+}
+#endif
+
+static void host_stop(const char *what, const char *kind, void *fault)
+{
+    char trace[1536] = {0};
     fprintf(stderr, "%s\n", what);
     (void)bw_crash_log_begin(what);
+#if defined(_WIN32) || defined(__APPLE__) || defined(__linux__)
+    void *frames[65];
+    int n = 0;
+    if (fault) frames[n++] = fault;
 #if defined(_WIN32)
-    {
-        void *frames[48];
-        unsigned short n = CaptureStackBackTrace(0, 48, frames, NULL);
-        HMODULE self = GetModuleHandleW(NULL);
-        unsigned short i;
-
-        for (i = 0; i < n; i++) {
-            bw_crash_log_say("  frame %2u  exe+0x%llx\n", i,
-                             (unsigned long long)((char *)frames[i] - (char *)self));
-        }
+    HMODULE self = GetModuleHandleW(NULL);
+    n += CaptureStackBackTrace(0, 48, frames + n, NULL);
+#else
+    Dl_info self = {0};
+    dladdr((void *)host_stop, &self);
+#if defined(__ANDROID__)
+    struct AndroidStack stack = {0};
+    _Unwind_Backtrace(unwind_frame, &stack);
+    memcpy(frames + n, stack.pc, sizeof(void *) * stack.n);
+    n += stack.n;
+#else
+    n += backtrace(frames + n, 64);
+#endif
+#endif
+    for (int i = 0; i < n; i++) {
+#if defined(_WIN32)
+        MEMORY_BASIC_INFORMATION mem;
+        if (!VirtualQuery(frames[i], &mem, sizeof mem) || mem.AllocationBase != self) continue;
+        uintptr_t pc = (uintptr_t)frames[i] - (uintptr_t)self;
+#else
+        Dl_info info;
+        if (!dladdr(frames[i], &info) || info.dli_fbase != self.dli_fbase) continue;
+        uintptr_t pc = (uintptr_t)frames[i] - (uintptr_t)info.dli_fbase;
+#endif
+        /* A return PC can point to the next function after a noreturn call. */
+        if (pc && (i || !fault)) --pc;
+        bw_crash_log_say("  frame %2d  exe+0x%llx\n", i, (unsigned long long)pc);
+        size_t used = strlen(trace);
+        snprintf(trace + used, sizeof trace - used, "%s0x%llx", used ? " " : "", (unsigned long long)pc);
     }
-#elif defined(__linux__) && !defined(__ANDROID__)
-    {
-        /* (a trap can come from the runtime's signal handler: nothing that
-         * allocates; the names to stderr, the addresses to both) */
-        void *frames[64];
-        int n = backtrace(frames, 64);
-        int i;
-
-        backtrace_symbols_fd(frames, n, 2);
-        for (i = 0; i < n; i++) {
-            bw_crash_log_say("  frame %2d  %p\n", i, frames[i]);
-        }
-    }
+#endif
+#ifdef KANTO_REPORTS
+    reports_crash(kind, trace);
 #endif
     bw_crash_log_end();
     exit(3);
@@ -361,7 +411,9 @@ void host_trap(wasm_rt_trap_t code)
     char what[160];
 
     snprintf(what, sizeof what, "eidos: the game stopped (wasm trap: %s)", wasm_rt_strerror(code));
-    host_stop(what);
+    char kind[40];
+    snprintf(kind,sizeof kind,"trap-%d",(int)code);
+    host_stop(what,kind,NULL);
 }
 
 #if defined(_WIN32)
@@ -385,7 +437,9 @@ static LONG WINAPI host_fault(EXCEPTION_POINTERS *ep)
                  ep->ExceptionRecord->ExceptionInformation[0] ? "write to" : "read of",
                  (unsigned long long)a, (unsigned long long)(a - base));
     }
-    host_stop(what);
+    char kind[40];
+    snprintf(kind, sizeof kind, "fault-%08lx", (unsigned long)ep->ExceptionRecord->ExceptionCode);
+    host_stop(what, kind, ep->ExceptionRecord->ExceptionAddress);
     return EXCEPTION_EXECUTE_HANDLER;
 }
 #endif
@@ -859,6 +913,14 @@ static int host_run(int argc, char **argv)
 #endif
 #if defined(_WIN32)
     SetUnhandledExceptionFilter(host_fault);
+#endif
+#ifdef KANTO_REPORTS
+    for (int i = argc - 2; i > 0; --i) {
+        if (!strcmp(argv[i], "--profile-dir")) {
+            reports_init(argv[i + 1]);
+            break;
+        }
+    }
 #endif
     g_heap = SDL_CreateMutex();
     wasm_rt_init();

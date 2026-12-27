@@ -26,6 +26,18 @@ local function phase(d)
     if d.read then return d.read() end
     return Q.data[d.id]
 end
+-- Registry order encodes quest phases without serializing save data.
+function S.reportQuest()
+    if built and Q.data then
+        local active, flags = nil, {}
+        for i, d in ipairs(ordered) do
+            local state = phase(d)
+            if not active and state == "ACTIVE" then active = d.id end
+            if i <= 128 then flags[i] = state == "ACTIVE" and "1" or state == "REWARDED" and "2" or "0" end
+        end
+        return active, table.concat(flags)
+    end
+end
 local function setPhase(d, value, result)
     if d.write then d.write(value, result) else Q.data[d.id] = value end
 end

@@ -1241,7 +1241,9 @@ help ra.user "Your RetroAchievements user name."
 - `tab "<title>"`: the lines after it, up to the next `tab` line, are a
   tab of their own on the Settings screen, after the port's own tabs, in
   the mods' order. Lines before any `tab` stay under the mod's row in the
-  Mods section, as before. The whole grammar and the screen's rules are
+  Mods section, as before. During play, the field menu also shows tabs
+  containing only buttons. Other mod tabs stay on the title screen.
+  The whole grammar and the screen's rules are
   in "A mod's own Settings tabs" below.
 - `option <key> secret "<label>" <longest>`: a password. The row shows a
   dot for each letter. It is kept in memory only: never written to a
