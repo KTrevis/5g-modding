@@ -96,6 +96,7 @@ for zone = 504, 508 do
             if zone == 506 and purified(e.x, e.z) then return false end
             return not (zone == SIXTH and e.x == 11 and e.z == 18)
         end,
+        known = canSee,
         override = function()
             if canSee() then return false end
             ghost()

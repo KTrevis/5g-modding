@@ -18,7 +18,7 @@ end
 -- Keep the ball counter in the caller's save. Fishing attaches to an
 -- existing native battle. Grass encounters start their own battle.
 local function buildSafari(rules, ballsField, menu, warn)
-    return function(species, level, onReturn)
+    return function(species, level, onReturn, traits)
         if not hasRoom() then
             if onReturn then Q.run("safari-full", warn) else warn() end
             return false
@@ -40,7 +40,7 @@ local function buildSafari(rules, ballsField, menu, warn)
                     ball = ball, escape = escape}
         end)
         if onReturn then return Q.attachBattle(profile, onReturn) end
-        return Q.wildBattle(species, level, profile)
+        return Q.wildBattle(species, level, profile, nil, traits)
     end
 end
 

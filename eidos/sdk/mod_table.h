@@ -91,7 +91,9 @@ int bw_fishing_member(u16 rod, u16 zone);
 int bw_fishing_pick_slot(u16 rod, u16 zone, u32 roll);
 /* Stable save codes 26..254. Code 25 is the native empty slot. */
 u32 bw_fishing_shortcut_item(u32 code);
-u32 bw_fishing_shortcut_code(u32 item);
+u32 bw_field_shortcut_item(u32 code);
+u32 bw_mod_shortcut_item(u32 code);
+u32 bw_mod_shortcut_code(u32 item);
 void bw_fishing_select(u32 item);
 u16 bw_fishing_take_rod(void);
 
