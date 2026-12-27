@@ -20,6 +20,11 @@ in [its README](../../mods/visual-effects/README.md).
 - The OpenGL presenter on computers. The `Native` renderer, phones (GL ES) and the Vita show the original
   picture. `Mod.Game.LookShown()` tells a mod.
 - The field only. Battles, menus and the 2D scenes keep theirs.
+- Signs to the player keep the game's own pixels: no light, shadow, blur, bloom or colours. They are the marks over a
+  head ("!", "?", "...", the note) and all that is drawn with a camera other than the field's, such as the VS band,
+  the badge, item and field move cut-ins, their sparks and the encounter effects. `is_sign` in `sdk/field_look.c`
+  tells them apart: by projection, by a captured picture, or because the game draws them between `g3d_hw_signs(1)` and
+  `g3d_hw_signs(0)`, as `FLD3D_CI_DrawEffect` does (its camera can have the field's own angle).
 - The DS-size picture the game reads back takes the colours only, without shadows or blur.
 
 ## Size and speed

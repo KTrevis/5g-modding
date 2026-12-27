@@ -317,6 +317,8 @@ typedef struct G3dPoly {
     u32 attr;       /* POLYGON_ATTR in force at BEGIN_VTXS */
     u32 teximage;   /* TEXIMAGE_PARAM in force */
     u32 pltt_base;
+    fx32 lens[2];   /* the projection's x and y scales, without the view scale; 0, 0: not a game's polygon */
+    u32 sign;       /* G3dGx.sign at the time */
 } G3dPoly;
 
 typedef struct G3dGeom {
@@ -350,6 +352,8 @@ typedef struct G3dGx {
     u32  poly_attr;           /* the value in force */
     u32  poly_attr_pending;   /* POLYGON_ATTR takes effect at BEGIN_VTXS */
     u32  teximage, pltt_base;
+
+    u32  sign;                /* g3d_hw_signs: what is drawn now is shown to the player over the map */
 
     u32  begin_mode;
     int  batch_open;
