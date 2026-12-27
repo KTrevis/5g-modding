@@ -413,8 +413,8 @@ struct Building {
     at: [f32; 2],
     // Top-left corner, width and depth of the collision rectangle.
     bounds: [usize; 4],
-    #[serde(default)]
-    rotation: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rotation: Option<f32>,
     #[serde(default)]
     elevation: f32,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -426,7 +426,15 @@ struct Building {
     mirrored_stair: bool,
 }
 
+// Black's loose rocks are single sloping pictures: drock01 and 02, rock_01
+// and 02, searock_01 and 02. They face the camera, so they can only flip.
+const FLAT_ROCKS: [u16; 6] = [32790, 32791, 40962, 40984, 40967, 40968];
+
 impl Building {
+    fn rotation(&self) -> f32 {
+        self.rotation.unwrap_or(0.)
+    }
+
     // The high end otherwise covers the head of a player passing in front.
     // Keep the collision row fixed and align the animation with the treads.
     fn draw_z(&self) -> f32 {
@@ -439,7 +447,7 @@ impl Building {
 
     fn side_stair(&self) -> bool {
         self.mirrored_stair
-            || matches!(self.model, 32771 | 32772) && self.rotation.rem_euclid(360.) == 180.
+            || matches!(self.model, 32771 | 32772) && self.rotation().rem_euclid(360.) == 180.
     }
 }
 
@@ -654,11 +662,11 @@ impl Plan {
         let original = [draw_x, y, p.draw_z()];
         let Some(room) = &self.room else { return original };
         // The Rocket basements have a second rear edge after a void.
-        if p.model == 53311 && p.rotation == 0. {
+        if p.model == 53311 && p.rotation() == 0. {
             let wall = if self.silph_lobby() { 2.5 } else { z as f32 - mesh::WALL_INSET };
             return [p.at[0], y, wall + 0.125];
         }
-        if self.hgss_interior() || p.rotation != 0. || room.back_row(x) != Some(z) {
+        if self.hgss_interior() || p.rotation() != 0. || room.back_row(x) != Some(z) {
             return original;
         }
         let wall = z as f32 - mesh::WALL_INSET;
@@ -715,6 +723,23 @@ impl Plan {
 
     // Keep the side stair footprints for collision and warp validation.
     // The ascending flight is part of the block. Keep the upper opening.
+    // Half of the flat rocks show a mirrored picture, always the same ones. A
+    // rotation written in the plan keeps the native picture.
+    fn shape(&self, p: &Building) -> packs::Shape {
+        let [x, z, _, _] = p.bounds;
+        if p.side_stair() {
+            packs::Shape::Narrow
+        } else if FLAT_ROCKS.contains(&p.model)
+            && p.rotation.is_none()
+            && !p.static_pose
+            && details::heading(self.zone, x, z) < 180.
+        {
+            packs::Shape::Mirrored
+        } else {
+            packs::Shape::Native
+        }
+    }
+
     fn placed_props(&self) -> impl Iterator<Item = &Building> {
         self.props.iter().filter(|p| !self.spiral_stairs() || !p.side_stair() || p.model != 32771)
     }
@@ -1623,7 +1648,7 @@ impl Plan {
             let [x, z, w, d] = p.bounds;
             // Side stairs occupy two tiles along the flight, one across.
             // Keep the passage and the mesh on that same row.
-            if p.mirrored_stair && (!matches!(p.model, 32771 | 32772) || p.rotation.rem_euclid(360.) != 0.) {
+            if p.mirrored_stair && (!matches!(p.model, 32771 | 32772) || p.rotation().rem_euclid(360.) != 0.) {
                 return Err(format!("Invalid mirrored staircase at ({x}, {z})").into());
             }
             if p.side_stair() {
@@ -2558,12 +2583,12 @@ fn compile(
                 zone,
                 *resources
                     .ids
-                    .get(&(zone, p.model, p.static_pose, p.side_stair()))
+                    .get(&(zone, p.model, p.static_pose, plan.shape(p)))
                     .unwrap_or(&p.model),
                 x,
                 z,
                 y,
-                p.rotation,
+                p.rotation(),
             )?;
         }
     }
@@ -4176,7 +4201,7 @@ mod tests {
             model: 43680,
             at: [7.5, 8.5],
             bounds: [7, 8, 1, 1],
-            rotation: 0.,
+            rotation: None,
             elevation: 0.,
             passable: false,
             static_pose: false,
@@ -4186,6 +4211,40 @@ mod tests {
         assert!(!plan.can_surf(7, 8) && plan.can_surf(8, 8));
         plan.props[0].passable = true;
         assert!(plan.can_surf(7, 8));
+    }
+
+    #[test]
+    fn flat_rocks_flip_by_tile_unless_the_plan_turns_them() {
+        let mut plan = Plan::blank();
+        let rock = |x: usize| Building {
+            model: 32791,
+            at: [x as f32 + 0.5, 8.5],
+            bounds: [x, 8, 1, 1],
+            rotation: None,
+            elevation: 0.,
+            passable: false,
+            static_pose: false,
+            mirrored_stair: false,
+        };
+        plan.props = (4..24).map(rock).collect();
+        let shapes = |plan: &Plan| plan.props.iter().map(|p| plan.shape(p)).collect::<Vec<_>>();
+        let drawn = shapes(&plan);
+        assert_eq!(drawn, shapes(&plan));
+        for shape in [packs::Shape::Native, packs::Shape::Mirrored] {
+            assert!(drawn.iter().filter(|s| **s == shape).count() > 4);
+        }
+        let blocked = plan.validate().unwrap();
+        for p in &mut plan.props {
+            assert_eq!(p.rotation(), 0.);
+            p.rotation = Some(90.);
+        }
+        // A written rotation wins, and neither one moves the collisions.
+        assert!(shapes(&plan).iter().all(|s| *s == packs::Shape::Native));
+        assert!(plan.props.iter().all(|p| p.rotation() == 90.));
+        assert_eq!(blocked, plan.validate().unwrap());
+        let text = serde_json::to_string(&plan).unwrap();
+        let read: Plan = serde_json::from_str(&text).unwrap();
+        assert!(read.props.iter().all(|p| p.rotation == Some(90.)));
     }
 
     #[test]

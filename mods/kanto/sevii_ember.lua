@@ -23,7 +23,8 @@ local function fight(actor, zone, id, party, defeat)
     return Trainer.fight(Q.map(zone):npc(info.object), "Grunt", rocket[2], party, {id=id, defeat=defeat})
 end
 
--- The two guards sit across the entrance, leaving the summit path open.
+-- The two guards stand diagonally across the entrance, leaving the summit path open.
+-- Nobody stands right below the opening: a sprite leans back and its head would sink into it.
 local function guards() return stage() < 2 and not (s.emberBones and s.emberClaws) end
 local function password()
     if stage() ~= 1 or s.seviiPassword1 then return end
@@ -43,8 +44,8 @@ Q.map(870):onStep(function(e)
         Q.run("ember-password", password)
     end
 end)
-local function guard(id, x, dir, party, before, after)
-    actors.place {zone=870, id=id, sprite=rocket[1], x=x, z=25, dir=dir, when=guards,
+local function guard(id, x, z, dir, party, before, after)
+    actors.place {zone=870, id=id, sprite=rocket[1], x=x, z=z, dir=dir, when=guards,
         talk=function(actor)
             if stage() ~= 1 then return Q.say("We're digging a test shaft. Stay back from the loose stone!") end
             if s[id] then return Q.say(after) end
@@ -57,9 +58,9 @@ local function guard(id, x, dir, party, before, after)
             vanish({Patrol.GetNPC("emberBones"), Patrol.GetNPC("emberClaws")})
         end}
 end
-guard("emberBones", 41, 3, {{104,37,69,125,155,29},{105,37,69,125,155,116}},
+guard("emberBones", 41, 25, 3, {{104,37,69,125,155,29},{105,37,69,125,155,116}},
     "I'll keep you out of this tunnel!", "That stone is more trouble than it's worth.")
-guard("emberClaws", 42, 2, {{19,35,50,98,44},{20,35,50,158,98,44},{27,35,8,210,28},{28,35,8,163,28,40}},
+guard("emberClaws", 42, 26, 2, {{19,35,50,98,44},{20,35,50,158,98,44},{27,35,8,210,28},{28,35,8,163,28,40}},
     "You heard the password. Now we have to stop you!", "I knew we should have written it down.")
 
 actors.place {zone=880, id="ember-boulder", sprite=206, x=14, z=17, dir=1,

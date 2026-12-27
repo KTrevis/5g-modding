@@ -53,6 +53,12 @@ fn hash(zone: usize, layer: usize, x: usize, z: usize) -> f32 {
     ((h ^ (h >> 16)) & 0xffff) as f32 / 65536.
 }
 
+/// Heading of the rock on this tile of the zone, in degrees. Decals never
+/// reach this layer, so the two draws stay independent.
+pub fn heading(zone: usize, x: usize, z: usize) -> f32 {
+    hash(zone, 1000, x, z) * 360.
+}
+
 // Smooth noise over a six-tile lattice, so decals gather and leave clearings.
 fn patch(zone: usize, layer: usize, x: usize, z: usize) -> f32 {
     let at = |i, j| hash(zone, layer + 100, x / 6 + i, z / 6 + j);
