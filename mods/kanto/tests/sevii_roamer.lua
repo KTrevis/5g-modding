@@ -1,17 +1,27 @@
 package.path="mods/kanto/?.lua;"..package.path
+local pins,ready,reset
 local s,events,entries,roll,zone={},{},{},1,429
-package.loaded["mods.scenario-kit.quest"]={data=s,map=function(id)
+package.loaded["mods.scenario-kit.quest"]={data=s,onReady=function(f) ready=f end,onReset=function(f) reset=f end,map=function(id)
     return {onEnter=function(_,fn) entries[id]=fn end}
 end}
-Mod={On=function(k,fn) events[k]=fn end,OnRoamer=function(fn) events.roamer=fn end,
+Mod={Field={setMapRoamers=function(rows) pins=rows return true end},On=function(k,fn) events[k]=fn end,OnRoamer=function(fn) events.roamer=fn end,
 Game={ENCOUNTER_GRASS=0,ENCOUNTER_SURF=2,OUTCOME_WIN=0,OUTCOME_CAUGHT=3,Zone=function() return zone end}}
 math.random=function(n) return math.min(roll,n) end
 require("sevii_roamer")
+ready() assert(#pins==0)
 entries[429](428)
 assert(not s.roamerRoute)
 s.seviiNetwork=7
 entries[429](428)
-assert(s.roamerRoute==429)
+assert(s.roamerRoute==429 and #pins==3 and pins[1].zone==429)
+Mod.Published=function(topic)
+    assert(topic=="navdex.search")
+    return {{data="429"}}
+end
+local targeted={zone=429,method=0,double_=0,species=16,level=3}
+events["encounter.wild"](targeted)
+assert(targeted.species==16 and targeted.level==3)
+Mod.Published=nil
 roll=2
 entries[440](429)
 assert(s.roamerRoute==725)
@@ -57,3 +67,39 @@ for i,id in ipairs({244,245,243}) do
     assert(s.roamerDone and not s.roamerRoute and not s.roamerIdentity)
 end
 print("Sevii roaming: route graph, history, species, persisted HP, status, PID, IVs and nature OK")
+
+-- An old save has already caught Raikou (Squirtle). Loading must activate
+-- both remaining beasts without bringing Raikou back.
+s.roamer2Route,s.roamer3Route=nil,nil
+entries[429](429,"load")
+assert(s.roamerDone and not s.roamerRoute and s.roamer2Route==429 and s.roamer3Route==429)
+local function encounter()
+    local e={zone=429,method=0,double_=0,species=16,level=3}
+    events["encounter.wild"](e)
+    return e.species
+end
+assert(encounter()==244)
+events.roamer({species=244,finished=0,personality=31,ivs=8,nature=2,hp=90,status=0})
+events["battle.end"]({wild=1,outcome=2})
+assert(s.roamer2Route~=429 and s.roamer3Route==429)
+assert(encounter()==245)
+events.roamer({species=245,finished=0,personality=42,ivs=7,nature=3,hp=100,status=0})
+entries[429](429)
+events.roamer({species=245,finished=1,personality=42,ivs=7,nature=3,hp=12,status=4})
+events["battle.end"]({wild=1,outcome=2})
+local saved=codec.decode(codec.encode(s))
+assert(string.unpack("<I4",saved.roamer2Identity)==31)
+assert(string.unpack("<I4",saved.roamer3Identity)==42)
+s.roamer2Route,s.roamer3Route=429,429
+math.random=function(n) return n==2 and 2 or 1 end
+assert(encounter()==245)
+events["battle.end"]({wild=1,outcome=3})
+assert(s.roamer3Done and not s.roamer3Identity and not s.roamer3Route)
+assert(#pins==1 and pins[1].species==244)
+assert(encounter()==244)
+events["battle.end"]({wild=1,outcome=0})
+entries[429](428)
+assert(s.roamerDone and s.roamer2Done and s.roamer3Done and encounter()==16)
+print("Sevii trio: legacy completion, shared route, separate identities and captures OK")
+assert(#pins==0)
+reset() assert(#pins==0)

@@ -12,7 +12,7 @@ Références de Rouge Feu et Vert Feuille dans `src/field_specials.c`, fonction 
 
 Dans la zone 948, appuyer sur A devant un bloc. Activer Force une fois par visite avec le Badge Prisme et un Pokémon qui connaît la capacité. Chaque pression pousse le bloc d’une case dans la direction du joueur. Le joueur prend sa place. Une dalle occupée retient le bloc. La sortie reste libre.
 
-Pour repartir de zéro, sortir sur l’Île 7 et rentrer. La sauvegarde dans la grotte conserve la position des sept blocs. Le séisme et le déblocage des rencontres de Zarbi dans les sept chambres nécessitent les sept dalles simultanément. Après le séisme, le puzzle reste résolu.
+Pour repartir de zéro, sortir sur l’Île 7 et rentrer. La sauvegarde dans la grotte conserve la position des sept blocs. Le séisme et le déblocage des rencontres sauvages dans les sept chambres nécessitent les sept dalles simultanément. Après le séisme, le puzzle reste résolu.
 
 <details>
 <summary>Solution vérifiée en 34 poussées</summary>

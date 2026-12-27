@@ -1,6 +1,9 @@
 #pragma once
 /* Little-endian wire record shared by Lua, the loader and the Town Map. */
 #include "region_limits.h"
+#define BW_MAP_ROAMERS 16
+typedef struct { u16 zone, species; } BwMapRoamer;
+
 typedef struct {
     u16 zone, rank, focused_rank;
     u8 destination, style, size, radius;

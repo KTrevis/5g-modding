@@ -114,6 +114,23 @@
 
 ---@alias InstallStepEncounters fun(spec:AdventureStepEncounters)
 
+---@class AdventureRoamerConfig
+---@field prefix string Stable save key prefix.
+---@field zones integer[] Canonical zone IDs in route order.
+---@field links integer[][] Adjacent route indices, one list per route.
+---@field aliases? table<integer,integer> Extra zone ID to route index.
+---@field outdoor? integer[] Zones triggering movement. Defaults to zones.
+---@field pokemon {species:integer|fun(state:table):integer,level:integer}[] Stable save order, distinct species.
+---@field enabled? fun(state:table):boolean
+---@field visible? fun(state:table,species:integer):boolean
+---@field encounter? integer One encounter in this many eligible rolls. Default 4.
+---@field jump? integer One long jump in this many moves. Default 16.
+---@field accept? fun(event:table):boolean Replace the grass and Surf filter.
+
+---@class AdventureRoamers
+---@field fields fun(prefix:string,count:integer):table<string,string> Flat save declarations.
+---@field register fun(config:AdventureRoamerConfig):fun() Install once per campaign. Call the returned function after an unlock or visibility change.
+
 ---@class AdventureSearches
 ---@field list fun(zone:integer, method:EidosWildMethod, slots:integer[][], limits:integer[], known?:fun():boolean) Declare a zone's encounters.
 ---@field publish fun() Refresh the lists. Call it when a zone opens.

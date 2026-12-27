@@ -1230,6 +1230,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_CUSTOM_FLY:
     case LUA_TAKE_FLY:
     case LUA_REGION_STATE:
+    case LUA_MAP_ROAMERS:
     case LUA_MAP_MARKERS:
     case LUA_MAP_REGIONS:
     case LUA_DEX_REGIONS:

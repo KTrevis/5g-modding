@@ -26,6 +26,7 @@ visitor(447, "pewter-buyer", 11, 9, 17, "An old man sold me a fish for ¥500! Al
 visitor(447, "pewter-collector", 73, 5, 16, "Even a weak Pokémon can surprise you if you stick with it.", 3)
 
 visitor(453, "moon-belt", 11, 3, 12, "See the six Poké Balls on my belt? Six is all you can carry on your team.")
+visitor(453, "moon-phenomena", 26, 13, 13, "Rustling grass, dust clouds in caves, ripples on the water... Hurry over when you see one! Rare Pokémon hide there.")
 visitor(453, "moon-news", 44, 10, 13, "Team Rocket struck again in Cerulean City. They're always in the news!", 2)
 
 visitor(463, "cerulean-collector", 73, 3, 12, "They say Bill will do anything to get his hands on a rare Pokémon!", 2)

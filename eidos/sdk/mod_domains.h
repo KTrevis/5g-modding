@@ -6,6 +6,8 @@
 /* Runtime-owned storage. A service may retain data in its own slot only.
  * No host callbacks, VM, manifest or loader internals cross this boundary. */
 typedef struct {
+    int roamer_count;
+    BwMapRoamer roamers[BW_MAP_ROAMERS];
     int region_count;
     BwMapRegion *regions;
     int fly_zone_plus_one, fly_slot_plus_one;

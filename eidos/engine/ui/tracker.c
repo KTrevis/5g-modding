@@ -732,6 +732,8 @@ static void map_view(EidosUiCtx *c, int x, int y, int w, int h, u32 frame, int y
     ui_push(c, 0, 0, &saved);
     ui_clip(c, mx, vy, MAP_W * scale, vh);
     ui_image(c, mx, my, picture, scale);
+    if (custom)
+        ui_region_roamers(c, &maps[g_tab-1], (EidosUiRect){mx, my, MAP_W*scale, full}, 0, 0, 0);
 
     /* Keep the avatar on the personal tracker tab only. */
     int hx, hy;
