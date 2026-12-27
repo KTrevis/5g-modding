@@ -89,6 +89,7 @@ end, Game = {
         assert(specimen and species == received[#received])
         table.insert(cries, species)
     end,
+    GetParty = function() return {} end,
     BadgeHas = function(i) assert(i == 4) return badge end,
     GetNPC = function(key) return actors[key] end,
     GivePokemon = function(species, level)
@@ -113,7 +114,7 @@ end
 require("field_moves")
 require("island")
 local function surf(known)
-    local e = {move = 57, known = known}
+    local e = {slot = 0, site = 0, move = 57, known = known}
     permit(e)
     return e.known
 end

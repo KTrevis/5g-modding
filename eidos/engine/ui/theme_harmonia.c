@@ -186,7 +186,7 @@ static int harmonia_battle_button(EidosUiCtx *c, int x, int y, int w, int h, int
 }
 
 static void harmonia_battle_move(EidosUiCtx *c, int x, int y, int w, int h, int type, const char *name, int pp,
-                              int maxpp, int sel, int enabled)
+                              int maxpp, int sel, int enabled, int effect)
 {
     int a = rise_a(enabled ? 255 : 130), font;
 
@@ -202,6 +202,7 @@ static void harmonia_battle_move(EidosUiCtx *c, int x, int y, int w, int h, int 
     font = ui_text_w(name, UI_FONT_LARGE) <= w - 14 ? UI_FONT_LARGE : UI_FONT_MEDIUM;
     rx_label(c, x + (w - ui_text_w(name, font)) / 2, y + 4, name, sel, enabled && pp > 0 ? RX_TEXT : RX_MUTED, font);
     rx_type_word(c, x + (w - ui_text_w(ui_type_name(type), UI_FONT_SMALL)) / 2, y + h - 14, type, sel);
+    ui_effect_mark(c, x + w - 13, y + h - 11, effect, sel ? UI_MARK_LIGHT : 0, a);
 }
 
 static void harmonia_battle_move_info(EidosUiCtx *c, const UiBattleLayout *l, const UiMoveInfo *m)

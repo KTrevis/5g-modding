@@ -47,6 +47,7 @@ Mod = {
         MoveProp = yes,
         SetTileBlocked = function(x,z,value) blocked[x*100+z] = value return true end,
         Move = {sequence = yes, down = yes},
+        SpeciesLearns = function() return 0 end,
         BadgeHas = function(i) assert(i == 3) return badge end,
         StartFieldMoveCutIn = function(slot) assert(slot == 2) return true end,
         GetParty = function() return {{isEgg=1, move1=70}, {isEgg=0, move4=move, Name=function() return "Rocky" end}} end,

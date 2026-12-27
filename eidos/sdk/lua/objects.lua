@@ -177,6 +177,13 @@ function game.OpenShop(mode)
     return sdk.OpenShop(mode == "sell" and 1 or 0) == 1
 end
 
+function game.RepelSteps() return sdk.Repel() end
+function game.UseRepel(item)
+    assert(math.type(item) == "integer" and item > 0, "expected a Repel item")
+    return sdk.Repel(item) == 1
+end
+function game.SetMoveReminder(enabled) return sdk.MoveReminder(enabled) == 1 end
+
 function game.OpenPC() return sdk.OpenPC() == 1 end
 function game.OpenStarterCase() return sdk.StarterOpen() == 1 end
 function game.TakeStarterChoice()

@@ -29,7 +29,7 @@
 -- adventure
 ---@class AdventureFieldMoves
 ---@field canUseFieldMove fun(move: integer): boolean, string? Check regional permissions.
----@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a party member or explain why none qualifies.
+---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a member that learned the move, else a compatible one if the machine is in the Bag. Return the member and its one-based slot, or nil and a reason.
 ---@field use fun(mon: EidosPokemon, slot: integer, name: string, prompt: string, onStart?: fun(): boolean): boolean Confirm and play the field move.
 
 ---@class SafariState
@@ -47,7 +47,10 @@
 
 ---@class FieldMoveRegion
 ---@field contains fun(zone: integer): boolean
----@field permits table<integer, {badge: integer}>
+---@field permits table<integer, {badge: integer?, item: integer?}> Zero-based badge and the machine item that replaces learning the move.
+
+---Ask to use another Repel each time one wears off on the field. Call once.
+---@alias RegisterRepel fun()
 
 ---Bind move permissions and animation timing to this campaign.
 ---@alias BuildFieldMoves fun(region: FieldMoveRegion, awaitField: function): AdventureFieldMoves
@@ -476,7 +479,15 @@
 ---@field onReward? fun() Show the receipt after a successful grant.
 ---@field onVictory? fun(rematch:boolean) After every win.
 
+---@class TrainerLook
+---@field dirs? integer[] Directions the trainer can face. Defaults to all four.
+---@field walk? string Closed round from the post, for example "R3 D2 L3 U2".
+---@field area? string[] Tiles open to wandering, one string per row. H marks the post, o an open tile.
+---@field sight? integer Maximum range while looking around. The placement's own range still applies.
+---@field spin? boolean Follow the list in order at a fixed pace instead of picking at random.
+
 ---@class TrainerKitOptions
+---@field looks? table<string,TrainerLook> Trainers that look around or walk, by trainer ID.
 ---@field onSight? fun(sprite:integer?, class?:integer):function? Start an automatic encounter and optionally return its cleanup.
 ---@field onTalk? fun(npc:EidosQuestNPC, callback:function, when?:function) Bind native interactions.
 ---@field place? fun(spec:table):function? Campaign actor placement with facing and talk.

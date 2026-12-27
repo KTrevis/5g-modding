@@ -32,7 +32,7 @@ Mod = {
     end,
     Game = {
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
-        GetPlayer = function() return player end, GetInventory = function() return {} end,
+        GetPlayer = function() return player end, GetInventory = function() return {Count = function() return 0 end} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end, SpawnNPC = spawn,
         BadgeHas = function(i) assert(i == 0) return badge end,

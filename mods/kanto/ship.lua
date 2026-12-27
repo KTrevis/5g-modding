@@ -121,7 +121,7 @@ local function captain(actor)
         Q.reward(items.hm01, "HM01", "Cut", items.keyItemJingle)
         Q.say("You received HM01! Cut was added to the TMs & HMs Pocket.")
     end
-    Q.say("Captain: Teach Cut to a Pokémon. With the Cascade Badge, you can clear small trees on land.")
+    Q.say("Captain: Keep it in your Bag. With the Cascade Badge, a Pokémon that can learn Cut will clear small trees on land.")
     Q.say("Captain: We're sailing as soon as you step ashore. Take one last look around before you go.")
     actor:Face(0)
 end
