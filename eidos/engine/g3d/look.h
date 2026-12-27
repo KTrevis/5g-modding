@@ -82,11 +82,13 @@ typedef struct LookGlow {
 /* One polygon of the frame. */
 typedef struct LookPoly {
     float n[3];                 /* its normal in the map, facing the camera */
-    float code;                 /* LOOK_SPRITE | LOOK_WATER | (LookGlow + 1) * 4 */
+    float code;                 /* LOOK_SPRITE | LOOK_WATER | LOOK_SIGN | (LookGlow + 1) * LOOK_GLOW */
     float lights;               /* a bit for each of the frame's lights that reaches it (a float holds 24) */
 } LookPoly;
 #define LOOK_SPRITE 1
 #define LOOK_WATER 2
+#define LOOK_SIGN 4             /* a sign to the player, not a thing of the map: its own colours, sharp */
+#define LOOK_GLOW 8
 
 typedef struct G3dLook {
     u32 on;

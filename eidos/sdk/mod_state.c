@@ -2177,6 +2177,8 @@ static int state_whiteout(void)
     return 0;
 }
 
+static int g_settled_zone = -1; /* the last zone seen with no event running */
+
 void bw_mod_state_frame(void)
 {
     struct GameSystem *gs;
@@ -2207,6 +2209,11 @@ void bw_mod_state_frame(void)
         void *fm = *(void **)((u8 *)gs + 0x20);
 
         g_field_player = fm != NULL ? ov021_FIELDMAP_GetFieldPlayer(fm) : NULL;
+    }
+    if (gs == NULL) {
+        g_settled_zone = -1;
+    } else if (bw_mod_state_quiet_field() != NULL) {
+        g_settled_zone = state_zone();
     }
     if (!g_whiteout_pending) {
         return;
@@ -2246,6 +2253,33 @@ void *bw_mod_state_quiet_field(void)
         return NULL;
     }
     return gs;
+}
+
+extern int ov021_FIELDMAP_IsReady(struct FieldMap *) __attribute__((weak));
+
+/*
+ * The game system while the map change event reveals a new zone (the fade,
+ * then the door or the stairs), else NULL.  The map and its own people are
+ * in place, but the event runs until the player has control.  The zone
+ * changes while the field is closed, so a ready map in a zone never seen
+ * quiet is an arrival.  A battle or a script in a settled zone is not.
+ */
+void *bw_mod_state_arriving_field(void)
+{
+    struct GameSystem *gs;
+    struct FieldMap *map;
+
+    if (&bw_dsref__GameSystemGlobal == NULL || bw_dsref__GameSystemGlobal == NULL ||
+        GAMESYSTEM_GetEvent == NULL || ov021_FIELDMAP_IsReady == NULL) {
+        return NULL;
+    }
+    gs = *(struct GameSystem **)bw_dsref__GameSystemGlobal;
+    if (gs == NULL || g_battle_main != NULL || GAMESYSTEM_GetEvent(gs) == NULL ||
+        state_zone() == g_settled_zone) {
+        return NULL;
+    }
+    map = *(struct FieldMap **)((u8 *)gs + 0x20);
+    return map != NULL && ov021_FIELDMAP_IsReady(map) ? gs : NULL;
 }
 
 #ifdef EIDOS_LUA

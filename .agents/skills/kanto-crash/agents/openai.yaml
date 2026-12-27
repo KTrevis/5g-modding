@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kanto Crash"
+  short_description: "Triage and reproduce Kanto GlitchTip incidents"
+  default_prompt: "Use $kanto-crash to investigate the most frequent unresolved Kanto crashes from the past 24 hours."

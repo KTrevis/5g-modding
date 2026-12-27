@@ -811,7 +811,7 @@ static int dispatch(int vm, u32 key, const LuaEvent *e, void *payload, const cha
                 const BwEncounterWild *roll = payload;
                 b->fishing_roll = roll->method == BW_ENCOUNTER_FISHING && roll->species && !roll->double_;
             }
-            int error = lua_pcall(L, 1, 1, 0);
+            int error = bw_lua_call(L, 1, 1);
             b->fishing_roll = 0;
             b->busy = 0;
             if (error) {

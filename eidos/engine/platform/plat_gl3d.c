@@ -206,6 +206,7 @@ static const char *k_fs3 =
     "    /* (a battle sprite under the map's fog: the fog's colour, and how much of it) */\n"
     "#ifdef LOOK\n"
     "    o = vec4(look(vec3(col) / 255.0, vec3(tc.rgb) / 255.0, vec3(c) / 255.0, u_tex == 1 && u_mode != 1) * a, a);\n"
+    "    o_sign = vec4(is_sign() ? a : 0.0, 0.0, 0.0, a);\n"
     "#else\n"
     "    o = vec4(mix(vec3(col) / 255.0, u_sfog.rgb, u_sfog.a) * a, a);\n"
     "#endif\n"
@@ -2125,6 +2126,9 @@ void eidos_gl3d_destroy(EidosGl *g)
             glDeleteTextures(1, &f->pid);
             glDeleteTextures(1, &f->color2);
         }
+        if (f->sign != 0) {
+            glDeleteTextures(1, &f->sign);
+        }
         if (f->post_fbo != 0) {
             g->glDeleteFramebuffers(1, &f->post_fbo);
         }
@@ -2197,7 +2201,7 @@ static int fbo_attach(EidosGl *g, GlFb *f)
     }
     return 0;
 #else
-    static const GLenum bufs[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
+    static const GLenum bufs[3] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT0 + 2 };
 
     g->glBindFramebuffer(GL_FRAMEBUFFER, f->fbo);
     g->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
@@ -2206,7 +2210,8 @@ static int fbo_attach(EidosGl *g, GlFb *f)
                               GL_TEXTURE_2D, f->pid, 0);
     g->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
                               GL_TEXTURE_2D, f->depth, 0);
-    g->glDrawBuffers(2, bufs);
+    g->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + 2, GL_TEXTURE_2D, f->hdr ? f->sign : 0, 0);
+    g->glDrawBuffers(f->hdr ? 3 : 2, bufs);
     if (g->glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         g->glBindFramebuffer(GL_FRAMEBUFFER, 0);
         return -1;
@@ -2267,10 +2272,19 @@ static int fbo_resize(EidosGl *g, GlFb *f, int w, int h, int hdr)
     glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, w, h, 0,
                  GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, NULL);
     tex_params(GL_NEAREST);
-    if (fbo_attach(g, f) != 0) {
-        return -1;
+    if (hdr) {
+        if (f->sign == 0) {
+            glGenTextures(1, &f->sign);
+        }
+        glBindTexture(GL_TEXTURE_2D, f->sign);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, w, h, 0, GL_RED, GL_UNSIGNED_BYTE, NULL);
+        tex_params(GL_LINEAR);
     }
     f->hdr = hdr;
+    if (fbo_attach(g, f) != 0) {
+        f->w = 0;
+        return -1;
+    }
     f->w = w;
     f->h = h;
     return 0;
@@ -3125,6 +3139,11 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
         g->glColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         g->glClearBufferfv(GL_COLOR, 0, clear.rgba);
         g->glClearBufferuiv(GL_COLOR, 1, id4);
+        if (fb->hdr) {
+            static const GLfloat none[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+            g->glClearBufferfv(GL_COLOR, 2, none);
+        }
         glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     }
 #endif
