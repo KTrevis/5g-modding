@@ -180,6 +180,11 @@ u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr, u32 ns)
     BwEvent *event = addr ? host_ptr(addr, sizeof *event) : NULL;
     if (addr && (!event || !host_ptr(addr, event->size))) return 0;
 #ifdef KANTO_REPORTS
+    /* The settings mod requests the dialog. Only the player can grant consent. */
+    if (kind == BW_EVENT_SETTING_BUTTON && event && event->size >= sizeof(BwSettingButton) &&
+        !memcmp(((BwSettingButton *)event)->key, "kanto.privacy", sizeof "kanto.privacy"))
+        reports_open();
+
     /* Read fixed numeric fields only, before Lua can change the event. */
 #define RECORD_EVENT(type, field) \
     do { if (event && event->size >= sizeof(type)) reports_game_event(kind, ((type *)event)->field); } while (0)
