@@ -2,6 +2,7 @@
 #include <string.h>
 #include "ui.h"
 #include "kit.h"
+#include "theme.h"
 #include "port.h"
 #include "regions.h"
 #include "region_assets.h"
@@ -22,6 +23,88 @@ const BwMapRegion *ui_region_registry(int *count)
 /* Cache the mod's picture and index until the VFS changes. */
 static const BwMapLabel *markers;
 static int marker_count;
+
+extern const BwMapRoamer *bw_map_roamers(int *) TR_WEAK;
+static int region_place(int zone);
+
+/* Project only the anchors. The icons keep their native pixels even when
+ * the Town Map shrinks its 256x168 background to 192x126. */
+typedef struct { int x, y; } MapPos;
+
+static MapPos project(int i, EidosUiRect area, int zoom, int sx, int sy)
+{
+    /* Inverse of ui_dsmap_ground's affine sampling about (128,96). */
+    int pa = zoom > 0 ? (int)(((s64)4096 * 4096 / zoom) >> 4) : 256;
+    if (pa < 1) pa = 1;
+    int x = 128 - sx + (markers[i].pos.x-128)*256/pa;
+    int y = 96 - sy + (markers[i].pos.y-96)*256/pa;
+    return (MapPos){x*area.w/MAP_W, y*area.h/MAP_H};
+}
+
+static int distance2(MapPos a, MapPos b)
+{
+    int dx = a.x-b.x, dy = a.y-b.y;
+    return dx*dx + dy*dy;
+}
+
+/* Find the nearest free space outside the label and town symbols. */
+static MapPos icon_position(EidosUiRect area, MapPos anchor, MapPos *placed, int used,
+                            MapPos *towns, int town_count, int label)
+{
+    MapPos result = anchor;
+    int best = 0x7fffffff;
+    for (int y = 16; y <= area.h-16; y += 4) {
+        for (int x = 16; x <= area.w-16; x += 4) {
+            if (label && x < 142*area.w/MAP_W+16 && y < 23*area.h/MAP_H+16) continue;
+            MapPos pos = {x,y};
+            int score = distance2(pos, anchor);
+            if (score < 18*18 || score >= best) continue;
+            for (int k = 0; k < used; ++k)
+                if (distance2(pos, placed[k]) < 27*27) score += 100000;
+            if (score >= best) continue;
+            for (int k = 0; k < town_count; ++k)
+                if (distance2(pos, towns[k]) < 18*18) score += 600;
+            if (score < best) { best = score; result = pos; }
+        }
+    }
+    return result;
+}
+
+void ui_region_roamers(EidosUiCtx *c, const BwMapRegion *region, EidosUiRect area,
+                       int zoom, int sx, int sy)
+{
+    int count = 0, used = 0, town_count = 0;
+    const BwMapRoamer *pins = bw_map_roamers ? bw_map_roamers(&count) : NULL;
+    if (!count) return;
+    MapPos placed[BW_MAP_ROAMERS], towns[BW_REGION_TOWNS];
+    const UiImage *icons[BW_MAP_ROAMERS];
+    for (int i = 0; i < region->count; ++i) {
+        int at = region_place(region->towns[i][0]);
+        if (at >= 0) towns[town_count++] = project(at, area, zoom, sx, sy);
+    }
+    for (int i = 0; i < count; ++i) {
+        int at = region_place(pins[i].zone);
+        if (at < 0) continue;
+        MapPos p = project(at, area, zoom, sx, sy);
+        if (p.x < 0 || p.y < 0 || p.x >= area.w || p.y >= area.h) continue;
+        icons[used] = ui_mon_icon(pins[i].species, 0, 0);
+        if (!icons[used]) continue;
+        MapPos q = icon_position(area, p, placed, used, towns, town_count, zoom != 0);
+        placed[used++] = q;
+        ui_line(c, area.x+p.x, area.y+p.y, area.x+q.x, area.y+q.y, UI_RAW(0xffffff), 210);
+    }
+    for (int i = 0; i < used; ++i) {
+        const UiImage *icon = icons[i];
+        int x = area.x+placed[i].x-icon->w/2, y = area.y+placed[i].y-icon->h/2;
+        /* A translucent rim separates dark outlines from the terrain. */
+        for (int v = 1; v < icon->h-1; ++v) for (int u = 1; u < icon->w-1; ++u) {
+            const u8 *a = icon->rgba + 4*(v*icon->w+u) + 3;
+            if (!*a && (a[-4] || a[4] || a[-4*icon->w] || a[4*icon->w]))
+                ui_fill(c, x+u, y+v, 1, 1, UI_RAW(0xffffff), 135);
+        }
+        ui_image(c, x, y, icon, 1);
+    }
+}
 
 const UiImage *ui_region_load(const BwMapRegion *region)
 {
@@ -142,11 +225,16 @@ int ui_region_landing(int origin, int zone, int *x, int *z)
     return 0;
 }
 
-const UiImage *ui_region_map(void)
+const BwMapRegion *ui_region_page(void)
 {
     int count;
     const BwMapRegion *maps = ui_region_registry(&count);
-    return page >= 0 && page < count ? ui_region_load(&maps[page]) : NULL;
+    return page >= 0 && page < count ? &maps[page] : NULL;
+}
+
+const UiImage *ui_region_map(void)
+{
+    return ui_region_load(ui_region_page());
 }
 
 /* Overlay 72 consumes 27 halfwords per place. The regional table is separate
@@ -213,7 +301,14 @@ int ui_region_rows(int zone, u16 rows[][27])
 const u8 *ui_region_pixels(void)
 {
     const UiImage *image = ui_region_map();
-    return image ? image->rgba : NULL;
+    if (!image) return NULL;
+    /* The original DS overlay consumes tiles, without an HD canvas. */
+    static u8 pixels[MAP_W * MAP_H * 4];
+    memcpy(pixels, image->rgba, sizeof pixels);
+    EidosUiCanvas canvas = {MAP_W, MAP_H, 1, pixels, 0};
+    EidosUiCtx c = {.canvas=&canvas, .clip={0,0,MAP_W,MAP_H}, .bar_top=-1};
+    ui_region_roamers(&c, ui_region_page(), c.clip, 4096, 0, 0);
+    return pixels;
 }
 
 /* The same map index serves the tracker, Town Map item and Fly. */

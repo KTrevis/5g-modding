@@ -58,7 +58,7 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
-        ENCOUNTER_FISHING = 3,
+        ENCOUNTER_FISHING = 3, ENCOUNTER_SHAKING = 4,
         Move = {up = function(n) return n end, sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = function() return not battle end,
         GetInventory = function() return bag end,
@@ -259,6 +259,13 @@ for _, row in ipairs({{680,77,98,113,23},{681,116,66,123,28},{682,80,35,128,28},
     assert(refuse({zone=id, method=3}))
     s.safariSteps, s.safariBalls = 50, 1
     assert(refuse({zone=id, method=0}))
+    -- Rustling grass opens the same Safari battle and refuses the native one.
+    rolls, choices, caught = {128,128,1,1}, {1}, nil
+    assert(refuse({zone=id, method=4, species=113, level=26}))
+    finish()
+    assert(caught[1] == 113 and caught[2] == 26 and s.safariBalls == 0)
+    enter(id)
+    s.safariSteps, s.safariBalls, warp = 50, 1, nil
     local cast = {zone=id, method=3, species=147, level=15}
     -- A native fishing event already owns the field when the roll arrives.
     battle, rolls, choices = {147,15}, {128,128}, {}
@@ -287,6 +294,8 @@ enter(681)
 assert(topics.wild:find("681 grass 123 0 28 28 1", 1, true) and not found)
 s.safariSteps, s.safariBalls = 50, 1
 topics["navdex.search"], rolls = "681", {}
+assert(hooks["encounter.wild"][1]({zone=681, method=4, species=113, level=26}))
+assert(not battle and s.safariBalls==1)
 step(116,66)
 topics["navdex.search"], topics["navdex.battle"] = nil, "9 681 123 28 0 3 0 1 2 3 4 5 31"
 rolls, choices = {128,128,1,1}, {1}

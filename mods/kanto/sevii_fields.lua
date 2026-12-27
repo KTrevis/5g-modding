@@ -1,9 +1,7 @@
-return {
+local fields = {
     seviiBagReady = "boolean", seviiGideonWon = "boolean",
     shownMystic = "boolean", shownAurora = "boolean",
     mysticTicket = "boolean", auroraTicket = "boolean",
-    roamerRoute = "number", roamerDone = "boolean",
-    roamerIdentity = "string", roamerPrevious = "number", roamerOlder = "number",
     seviiEgg = "boolean", seviiEggReserved = "boolean", seviiSmash = "boolean",
     seviiSailing = "number", seviiTrip = "number", seviiNetwork = "number", seviiArrival = "boolean",
     seviiInvited = "boolean", seviiFarewell = "boolean", seviiMap = "boolean",
@@ -18,3 +16,5 @@ return {
     seviiPrintWest = "boolean",
     seviiPrintPrize = "boolean",
 }
+for key,kind in pairs(require("mods.adventure.roamers").fields("roamer",3)) do fields[key]=kind end
+return fields

@@ -70,3 +70,28 @@ only when the new campaign instance loads successfully.
 `resolve(action, remaining, caught, flee)` returns a ball item (0 to skip capture, 1..16 for standard Balls) and an escape side (0 continue, 1 player leaves, 2 opponent leaves). A successful capture ends the turn before escape. Adventure uses item 5 on a throw and ends a visit after the last failed throw.
 
 The campaign passes a [Battle Kit](../battle-kit/README.md) menu factory to the handler. Adventure supplies the save counter and catch result. The [campaign profile](../kanto/battles.lua) provides commands, labels and animation timing. Both grass and fishing use a new profile for every encounter.
+
+## Roaming Pokémon
+
+Declare dependencies on `adventure`, `scenario-kit` and `regions`. Publish a regional map with a marker for each zone in the graph. Use stable zone IDs and a unique species per save slot. Register one graph per campaign after installing the quest state.
+
+```lua
+local roamers = require("mods.adventure.roamers")
+-- Merge these into the campaign's flat save schema before Q.state.
+local fields = roamers.fields("lake", 1)
+-- After Q.state, install the graph and its battle handlers.
+local refresh = roamers.register {
+    prefix="lake", pokemon={{species=481, level=50}},
+    zones={901,902,903}, links={{2},{1,3},{2}},
+    enabled=function(s) return s.lakeOpen end,
+    encounter=2, jump=16,
+}
+```
+
+Call `refresh()` when the story changes eligibility. Loading a save, entering an outdoor zone and ending a roaming battle update the icons automatically. A fleeing Pokémon keeps its HP, status, IVs, nature and personality. A capture or knockout retires its slot. Keep slot order stable across releases.
+
+- `links` and `aliases` refer to one-based indices in `zones`. Use `aliases={[904]=2}` for another map of route 2. Include both halves and any cities that should trigger movement in `outdoor`.
+- `encounter` and `jump` are denominators. Defaults are 4 and 16. A shared route gets one roll, then a uniform choice among its occupants. The optional `accept(event)` replaces the grass and Surf filter.
+- `visible(state, species)` can hide individual icons. Use `Mod.Field.setMapRoamers({{zone=901,species=481}})` directly only for a campaign that manages its own roaming logic. This replaces the campaign's full list of up to 16 icons. An empty list clears them.
+
+See [Kanto](../kanto/sevii_roamer.lua) for a starter-dependent migration and a split route.

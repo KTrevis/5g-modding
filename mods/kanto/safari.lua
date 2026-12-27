@@ -107,6 +107,17 @@ end
 
 Mod.On("encounter.wild", function(e)
     if not slots[e.zone] then return end
+    if searches.active() then return true end
+    -- Rustling grass keeps its own table but plays by the Safari's rules.
+    -- Refusing the native battle also clears the spot.
+    if e.method == G.ENCOUNTER_SHAKING and playing() and not Q.active() and (e.species or 0) ~= 0 then
+        local species, level = e.species, e.level
+        Q.run("safari-wild", function()
+            battle(species, level)
+            afterBattle()
+        end)
+        return true
+    end
     -- Grass rolls are scripted. Only the Bag's fishing event may own a
     -- native encounter, and it must use the current visit's Safari Balls.
     if e.method ~= G.ENCOUNTER_FISHING or not playing() or Q.active()

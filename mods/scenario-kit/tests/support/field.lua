@@ -2,6 +2,7 @@
 return function(register, field, setBlocked)
     Mod.Field = field or {}
     Mod.Field.Register = register
+    Mod.Field.setMapRoamers = Mod.Field.setMapRoamers or function(rows) return #rows == 0 end
     Mod.Manifest = {dependencies = {"actors", "scenario-kit", "battle-kit", "shop-kit"}}
     Mod.Game.control = Mod.Field.control
     package.loaded["mods.actors.patrol"] = Mod.Game

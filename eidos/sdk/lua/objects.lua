@@ -253,6 +253,7 @@ function field.setMapRegions(regions)
 end
 field.regionState = sdk.RegionState
 field.mapMarkers = sdk.MapMarkers
+field.setMapRoamers = sdk.SetMapRoamers
 function game.DisableSeasons(zones)
     for i = 1, #zones, 64 do -- a region can hold more zones than one request
         if sdk.DisableSeasons({table.unpack(zones, i, math.min(i+63, #zones))}) ~= 1 then return false end
