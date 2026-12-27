@@ -1,0 +1,18 @@
+[package]
+name = "eidos-nintendo"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+btleplug = "0.12"
+futures = "0.3"
+tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+uuid = "1"
+
+[target.'cfg(windows)'.dependencies]
+nusb = "0.2"
