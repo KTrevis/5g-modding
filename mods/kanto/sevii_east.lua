@@ -218,7 +218,7 @@ resident(860,"agatha",45,10,5,2,"Agatha made it to the Elite Four and kept battl
 resident(860,"mail",15,10,8,0,"Maybe I should write to him. If I buy some Mail today I'll have no excuse tomorrow.")
 sign(814,72,53,"Five Island. The ferries keep time here.")
 sign(815,74,147,"Six Island. Follow the old paths to the ruins.")
-sign(815,97,104,"Wanted: the biggest Heracross on the islands. Measurements taken next door.")
+sign(815,97,104,"Water Path. Head west for Pattern Bush.")
 sign(815,101,144,"Water Path. South to Ruin Valley.")
 sign(815,57,100,"Green Path. Take your litter home.")
 sign(815,86,100,"Green Path. Pattern Bush ahead.")

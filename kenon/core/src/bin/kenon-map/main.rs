@@ -244,10 +244,16 @@ impl Plan {
         if self.floor_encounters && self.grass_encounters.is_none() {
             return Err("Floor encounters require a ground table".into());
         }
+        if self.bridge_shadows && self.spot_encounters.is_none() {
+            return Err("Bridge shadows require a spot table".into());
+        }
         if self.grass_encounters.is_none()
             && self.surf_encounters.is_none()
             && self.fishing_encounters.is_none()
             && self.rod_encounters.is_empty()
+            && self.spot_encounters.is_none()
+            && self.ripple_encounters.is_none()
+            && self.ripple_fishing.is_none()
         {
             return Ok(None);
         }
@@ -260,6 +266,21 @@ impl Plan {
         }
         if let Some(fishing) = &self.fishing_encounters {
             fishing.write(&mut row)?;
+        }
+        // Black's phenomena. A spot always gives its battle, so the rate only
+        // tells an empty table apart. Black uses 1 for the first two.
+        if let Some(slots) = self.spot_encounters {
+            Encounters { rate: 1, slots }.write(&mut row, 2, 104)?;
+            row[7] = u8::from(self.floor_encounters); // 1 is Black's own cave kind
+        }
+        if let Some(slots) = self.ripple_encounters {
+            Encounters { rate: 1, slots }.write(&mut row, 4, 172)?;
+        }
+        if let Some(slots) = self.ripple_fishing {
+            let Some(fishing) = &self.fishing_encounters else {
+                return Err("Ripple fishing requires a fishing table".into());
+            };
+            Encounters { rate: fishing.rate, slots }.write(&mut row, 6, 212)?;
         }
         for (&item, table) in &self.rod_encounters {
             if item == 0 || item == SUPER_ROD {
@@ -318,6 +339,15 @@ struct Plan {
     rod_encounters: BTreeMap<u16, Fishing>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     floor_encounters: bool,
+    // Rustling grass, dust clouds and bridge shadows share this native table.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    spot_encounters: Option<[(u16, u8, u8); 12]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ripple_encounters: Option<[(u16, u8, u8); 5]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ripple_fishing: Option<[(u16, u8, u8); 5]>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    bridge_shadows: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ring_road: Option<RingRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1321,6 +1351,10 @@ impl Plan {
         Self {
             grass_encounters: None,
             surf_encounters: None,
+            spot_encounters: None,
+            ripple_encounters: None,
+            ripple_fishing: None,
+            bridge_shadows: false,
             fishing_encounters: None,
             rod_encounters: BTreeMap::new(),
             floor_encounters: false,
@@ -3987,7 +4021,10 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let plans = read_plans(&root).unwrap();
         let grass = plans[&429].grass_encounters.as_ref().unwrap();
-        let row = plans[&429].encounters().unwrap().unwrap();
+        let mut row = plans[&429].encounters().unwrap().unwrap();
+        assert_eq!(row[2], 1);
+        row[2] = 0; // rustling grass has its own test
+        row[104..152].fill(0);
         assert_eq!(&row[..8], &[10, 0, 0, 0, 0, 0, 0, 0]);
         for pair in row[8..56].chunks_exact(8) {
             assert_eq!(pair[0..2], [16, 0]);
@@ -4008,10 +4045,9 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let mut plans = read_plans(&root).unwrap();
         let sea = plans[&740].encounters().unwrap().unwrap();
-        assert_eq!(&sea[..8], &[0, 0, 0, 2, 0, 50, 50, 0]);
+        assert_eq!(&sea[..8], &[0, 0, 0, 2, 1, 50, 50, 0]);
         assert!(sea[8..152].iter().all(|&b| b == 0));
         assert_eq!(&sea[152..156], &[72, 0, 5, 15]);
-        assert!(sea[172..192].iter().all(|&b| b == 0));
         let coast = plans[&725].encounters().unwrap().unwrap();
         assert_eq!(coast[0], 10);
         assert_eq!(&coast[152..], &sea[152..]);
@@ -4021,6 +4057,30 @@ mod tests {
         plan.floor_encounters = false;
         plan.surf_encounters.as_mut().unwrap().slots[4].0 = 0;
         assert!(plan.encounters().is_err());
+    }
+
+    #[test]
+    fn phenomena_use_their_own_tables() {
+        let mut plan = Plan::blank();
+        plan.bridge_shadows = true;
+        assert!(plan.encounters().is_err());
+        plan.spot_encounters = Some([(83, 14, 16); 12]);
+        plan.ripple_encounters = Some([(131, 25, 35); 5]);
+        let row = plan.encounters().unwrap().unwrap();
+        assert_eq!(&row[..8], &[0, 0, 1, 0, 1, 0, 0, 0]);
+        assert_eq!(&row[104..108], &[83, 0, 14, 16]);
+        assert_eq!(&row[172..176], &[131, 0, 25, 35]);
+        plan.ripple_fishing = Some([(147, 20, 30); 5]);
+        assert!(plan.encounters().is_err());
+        plan.fishing_encounters = Some(Fishing {
+            rate: 33,
+            slots: [(118, 10, 10); 5],
+            weights: None,
+        });
+        let row = plan.encounters().unwrap().unwrap();
+        assert_eq!(&row[4..7], &[1, 33, 33]);
+        assert_eq!(&row[192..196], &[118, 0, 10, 10]);
+        assert_eq!(&row[212..216], &[147, 0, 20, 30]);
     }
 
     #[test]

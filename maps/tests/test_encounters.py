@@ -9,10 +9,18 @@ MAPS = Path(__file__).resolve().parents[1]
 ARCHIVES = MAPS.parent / "mods/kanto/a"
 
 
-def encounter_row(grass=None, surf=None, fishing=None):
+def encounter_row(grass=None, surf=None, fishing=None, plan={}):
     row = bytearray(232)
+
+    def phenomenon(key, rate=1):
+        return {"rate": rate, "slots": plan[key]} if key in plan else None
+
+    ripple_fishing = phenomenon("ripple_fishing", (fishing or {}).get("rate"))
+    row[7] = "spot_encounters" in plan and plan.get("floor_encounters", False)
     for table, method, offset in [(grass, 0, 8), (surf, 3, 152),
-                                  (fishing, 5, 192), (fishing, 6, 212)]:
+                                  (phenomenon("spot_encounters"), 2, 104),
+                                  (phenomenon("ripple_encounters"), 4, 172),
+                                  (fishing, 5, 192), (ripple_fishing or fishing, 6, 212)]:
         if table:
             row[method] = table["rate"]
             for i, slot in enumerate(table["slots"]):
@@ -21,6 +29,21 @@ def encounter_row(grass=None, surf=None, fishing=None):
 
 
 class WildEncounters(unittest.TestCase):
+    def test_kanto_species(self):
+        for path in (MAPS / "plans").glob("*.json"):
+            plan = json.loads(path.read_text())
+            with self.subTest(zone=plan["zone"]):
+                tables = list(plan.get("rod_encounters", {}).values())
+                for key in ("grass_encounters", "surf_encounters", "fishing_encounters"):
+                    if key in plan:
+                        tables.append(plan[key])
+                for table in tables:
+                    for species, *_ in table["slots"]:
+                        self.assertIn(species, range(1, 152))
+                for key in ("spot_encounters", "ripple_encounters", "ripple_fishing"):
+                    for species, *_ in plan.get(key, []):
+                        self.assertIn(species, range(10, 152))
+
     def test_published_rods_and_weights(self):
         manifest = json.loads((ARCHIVES.parent / "kenon-map.json").read_text())["files"]
 
@@ -65,6 +88,8 @@ class WildEncounters(unittest.TestCase):
     def test_published_tables_and_terrain(self):
         headers = (ARCHIVES / "0/1/2/0").read_bytes()
         ground, water = set(), set()
+        spots, ripples, bridges = set(), set(), set()
+        with_spots, with_ripples = set(), set()
         for path in (MAPS / "plans").glob("*.json"):
             plan = json.loads(path.read_text())
             zone = plan["zone"]
@@ -80,8 +105,13 @@ class WildEncounters(unittest.TestCase):
                         self.assertNotIn('"tall_grass"', path.read_text())
                     continue
                 self.assertIn(index, range(112, 0xffff))
+                if "spot_encounters" in plan:
+                    with_spots.add(zone)
+                if "ripple_encounters" in plan:
+                    self.assertIn("ripple_fishing", plan)
+                    with_ripples.add(zone)
                 record = (ARCHIVES / "1/2/6" / str(index)).read_bytes()
-                self.assertEqual(record, encounter_row(grass, surf, fishing))
+                self.assertEqual(record, encounter_row(grass, surf, fishing, plan))
                 if zone in range(680, 684):
                     # The Safari ticket controls grass rolls even with a fishing row.
                     self.assertFalse(grass or surf)
@@ -92,16 +122,33 @@ class WildEncounters(unittest.TestCase):
                     grid, = struct.unpack_from("<I", block, 8)
                     for i in range(1024):
                         terrain, flags = struct.unpack_from("<HH", block, grid + 8 + 8*i)
+                        # What MAP_ATTR_GetEncounterEffectKind reads.
+                        if terrain == 0x20:
+                            self.assertTrue(plan.get("bridge_shadows"))
+                            self.assertFalse(flags & 5)
+                            bridges.add(zone)
+                        elif flags & 4 and terrain == 0x3d:
+                            ripples.add(zone)
+                        elif flags & 4 and terrain in (4, 10):
+                            spots.add(zone)
                         if flags & 4:
                             self.assertFalse(flags & 1)
                             if flags & 2:
                                 water.add(zone)
                             else:
                                 self.assertTrue(terrain == 4 or plan.get("floor_encounters"))
+                                self.assertNotIn(terrain, (5, 8, 9))
                                 ground.add(zone)
                 self.assertEqual(zone in ground, bool(grass))
                 if surf:
                     self.assertIn(zone, water)
+
+        # A phenomenon the field can raise always has Pokémon behind it, and
+        # every table has at least one tile to appear on.
+        safari = set(range(680, 684))
+        self.assertEqual(with_spots - safari, spots)
+        self.assertEqual(with_ripples - safari, ripples)
+        self.assertEqual(bridges, {468, 524, 527})
 
         # 23 land routes, Viridian Forest and 22 dungeon floors. The Tower
         # and Safari Zone use scripted rolls. Route 20 spans two maps.

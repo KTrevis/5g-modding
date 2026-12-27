@@ -155,6 +155,13 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(r->args[0] == 0 || r->args[0] == 5);
         r->result = r->args[0] == 0;
         return 1;
+    case LUA_MAP_ROAMERS: {
+        BwMapRoamer pin;
+        CHECK(r->args[0] == sizeof pin);
+        memcpy(&pin, bytes, sizeof pin);
+        CHECK(pin.zone == 900 && pin.species == 243);
+        return 1;
+    }
     case LUA_MAP_MARKERS: {
         CHECK(!strcmp((char *)r->args, "test"));
         const u8 index[] = {132,3,7,9,133,3,44,55};
@@ -512,6 +519,7 @@ int main(void)
           "  assert(Mod.Storage.InStep()==nil and Mod.Storage.InStep()==false and Mod.Storage.InStep()==true)\n"
           "  assert(Game.StartFieldMoveCutIn(1) and not Game.StartFieldMoveCutIn(6))\n"
           "  assert(not Game.SetRegions and not Game.GetRegion and not Game.SyncRegionBadges)\n"
+          "  assert(Mod.Field.setMapRoamers({{zone=900,species=243}}))\n"
           "  local index = Mod.Field.mapMarkers('test')\n"
           "  assert(#index==2 and index[1].zone==900 and index[2].x==44 and index[2].y==55)\n"
           "  assert(Mod.Field.setMapRegions({{id='kanto',name='Kanto',dex='kanto',flyMask=4}, {id='base',name='Unova',dex='unova',native=true,zones={389}},"

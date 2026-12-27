@@ -3,7 +3,7 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local entries={}
 local s, maps, specs, actors, tiles, steps = {}, {}, {}, {}, {}, {}
 local moving, full, win, answer, strong, bag, party, hooks = true, false, false, 1, true, {}, {}, {}
-local heading, count, cry, last, choice, trainers = {}, 0, nil, nil, nil, {}
+local heading, count, cry, trainers = {}, 0, nil, {}
 local G = {
     PlayCry=function(id) cry = id end, PlaySound=function() end, FocusCamera=function() end, FollowPlayer=function() end,
     GetParty=function() return party end, SetTileBlocked=function() return true end,
@@ -12,8 +12,8 @@ local G = {
 Mod = {Game=G, On=function(key, fn) hooks[key]=fn end}
 local function position(x,z) heading={x=x,z=z} end
 local Q = {
-    data=s, ask=function() return answer end, say=function(text) last=text end, reward=function() end,
-    choosePokemon=function() return choice end, run=function(_, fn) fn() end, waitForWalk=function() end,
+    data=s, ask=function() return answer end, say=function() end, reward=function() end,
+    run=function(_, fn) fn() end, waitForWalk=function() end,
     player={position=function() return heading end,
         walkTo=function(_,x,z) position(x,z) return moving end,
         hasItem=function(_,id) return bag[id] ~= nil end,
@@ -142,25 +142,10 @@ s.seviiNetwork=7
 assert(not specs["ice-home"].when())
 print("Sevii: both guard orders, loss, Strength, Ruby, rival priority, Waterfall, Lorelei and home OK")
 
-local function measure(n)
-    choice={isEgg=0,personality=n,species=214}
-    party[1]=choice
-    talk("heracross-judge")
+assert(not specs["heracross-judge"])
+for _, zone in ipairs({861,862}) do
+    assert(not (tiles[zone] and tiles[zone]["9,2"]))
 end
-talk("heracross-judge")
-assert(not s.heracrossRecord)
-full=true
-measure(15)
-assert(not s.heracrossRecord)
-full=false
-measure(15)
-measure(15)
-measure(14)
-assert(s.heracrossRecord==1215 and bag[8]==1)
-measure(200)
-assert(s.heracrossRecord==1400 and bag[8]==2)
-tiles[861]["9,2"]()
-assert(last:find("1400"))
 position(15,21)
 entries[948]()
 position(15,15)
@@ -203,4 +188,4 @@ entries[948]()
 assert(s.tanobyStones==127 and specs["tanoby-rock-1"].z==10)
 for zone=949,955 do assert(not hooks["encounter.wild"]({zone=zone})) end
 for i=1,12 do assert(trainers["patternTrainer"..i].zone==888) end
-print("Sevii: Heracross records, Nest Ball, seven switches, chamber unlock and 12 Pattern Bush trainers OK")
+print("Sevii: seven switches, chamber unlock and 12 Pattern Bush trainers OK")

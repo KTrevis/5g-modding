@@ -164,6 +164,7 @@ static int access_call(lua_State *L)
     case LUA_FIELD_READY:
         return bw_bind_field(L, b, id);
     case LUA_REGION_STATE:
+    case LUA_MAP_ROAMERS:
     case LUA_MAP_MARKERS:
     case LUA_MAP_REGIONS:
     case LUA_DEX_REGIONS:
@@ -400,6 +401,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"StartFieldMoveCutIn", LUA_FIELD_MOVE_CUTIN, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"RegionState", LUA_REGION_STATE, -1},
+        {"SetMapRoamers", LUA_MAP_ROAMERS, -1},
         {"MapMarkers", LUA_MAP_MARKERS, -1},
         {"SetMapRegions", LUA_MAP_REGIONS, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
