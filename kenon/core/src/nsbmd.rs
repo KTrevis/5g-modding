@@ -426,6 +426,16 @@ pub fn model_lists(data: &[u8]) -> Option<Vec<Vec<u8>>> {
 /// Halve the local depth of a rigid, single-model BMD without changing
 /// its placement, UVs, draw order or shared textures.
 pub fn halve_depth(data: &mut [u8]) -> Option<()> {
+    edit_lists(data, halve_list_depth)
+}
+
+/// Flip the picture of a flat model left to right, given its width in
+/// texels. Vertices, winding and shared textures stay as they are.
+pub fn flip_picture(data: &mut [u8], width: i16) -> Option<()> {
+    edit_lists(data, |list| flip_list(list, width * 16))
+}
+
+fn edit_lists(data: &mut [u8], edit: impl Fn(&mut [u8]) -> Option<()>) -> Option<()> {
     if data.get(..4)? != b"BMD0" || rd16(data, 14)? != 1 {
         return None;
     }
@@ -440,7 +450,7 @@ pub fn halve_depth(data: &mut [u8]) -> Option<()> {
         let shape = base + offset;
         let start = shape + rd32(data, shape + 8)? as usize;
         let size = rd32(data, shape + 12)? as usize;
-        halve_list_depth(data.get_mut(start..start + size)?)?;
+        edit(data.get_mut(start..start + size)?)?;
     }
     Some(())
 }
@@ -466,6 +476,22 @@ fn halve_list_depth(mut dl: &mut [u8]) -> Option<()> {
                 }
                 0x10..=0x1c => return None, // local matrix changes
                 _ => {}
+            }
+            dl = rest;
+        }
+    }
+    Some(())
+}
+
+fn flip_list(mut dl: &mut [u8], width: i16) -> Option<()> {
+    while !dl.is_empty() {
+        let ops: [u8; 4] = dl.get(..4)?.try_into().ok()?;
+        dl = &mut dl[4..];
+        for op in ops {
+            let (args, rest) = dl.split_at_mut_checked(gx_words(op)? * 4)?;
+            if op == 0x22 {
+                let u = rd16(args, 0)? as i16;
+                args[..2].copy_from_slice(&width.checked_sub(u)?.to_le_bytes());
             }
             dl = rest;
         }
@@ -1088,6 +1114,13 @@ mod tests {
             list(ops, &[17, 0xfffe, (1022 << 20) | 9, 0xc0000042, 0x20000084])
         );
         assert!(halve_list_depth(&mut bytes[..12]).is_none());
+    }
+
+    #[test]
+    fn flipped_picture_only_mirrors_u() {
+        let mut bytes = list([0x22, 0x23, 0x22, 0], &[0x0200_0000, 17, 9, 0x0010_0200]);
+        flip_list(&mut bytes, 512).unwrap();
+        assert_eq!(bytes, list([0x22, 0x23, 0x22, 0], &[0x0200_0200, 17, 9, 0x0010_0000]));
     }
 
     #[test]

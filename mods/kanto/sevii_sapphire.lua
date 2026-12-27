@@ -205,7 +205,7 @@ end,function()
     G.PlaySound(1367) -- SEQ_SE_BEEP, the latch clicks.
     wait(30)
 end)
-actors.place {zone=815,id="dottedGuard",sprite=73,x=65,z=195,dir=0,
+actors.place {zone=815,id="dottedGuard",sprite=73,x=65,z=196,dir=0,
     when=function() return stage() < 4 end,
     talk=function() Q.say("I'm tracing these dots. Stand back! Your shadow is falling across my notes.") end}
 lock(815,65,194,"dottedDoor",function()

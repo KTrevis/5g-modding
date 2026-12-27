@@ -609,12 +609,41 @@ impl Mesh {
         }
     }
 
-    // Bake rubble into the floor to keep dense rooms within the field object budget.
+    // Turn a rock around the middle of its tile, given its shape at the
+    // origin. Shrink it where a corner would reach a neighbour, so rocks side
+    // by side never overlap and nothing leaves the blocked tile.
+    fn set_rock(&mut self, rock: Mesh, [x, z]: [usize; 2], heading: f32) {
+        let (sin, cos) = heading.to_radians().sin_cos();
+        let turn = |[a, y, b]: Point| {
+            let (a, b) = (a - 0.5, b - 0.5);
+            [a * cos + b * sin, y, b * cos - a * sin]
+        };
+        let reach = rock.0.values().flatten().flat_map(|(points, _)| points)
+            .map(|&p| turn(p))
+            .fold(0.5f32, |far, [a, _, b]| far.max(a.abs()).max(b.abs()));
+        let scale = 0.5 / reach;
+        let side = |a: Point, b: Point| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt();
+        for (material, faces) in rock.0 {
+            // Reefs and crystals join their faces into strips by equal UVs.
+            let joined = !matches!(material.as_str(), ROCK | ROCK_FACE);
+            self.0.entry(material).or_default().extend(faces.into_iter().map(|(from, uv)| {
+                let points = from.map(|p| {
+                    let [a, y, b] = turn(p);
+                    [x as f32 + 0.5 + a * scale, y, z as f32 + 0.5 + b * scale]
+                });
+                // A smaller side shows less of its picture, not a squeezed one.
+                let height = if joined { 1. } else { side(points[3], points[0]) / side(from[3], from[0]) };
+                let left = uv.iter().map(|t| t[0]).fold(f32::MAX, f32::min);
+                (points, uv.map(|[u, v]| [left + (u - left) * scale, v * height]))
+            }));
+        }
+    }
+
     // Taper the outcrop into the water. Use the light part of the rock
     // texture at the summit and the dark edge at the waterline.
-    fn sea_rock(&mut self, x: usize, z: usize) {
+    fn sea_rock(&mut self, x: usize, z: usize, heading: f32) {
+        let mut rock = Mesh::default();
         let h = 0.375 + ((x + 3 * z) % 4) as f32 / 16.;
-        let (x, z) = (x as f32, z as f32);
         let rim = [
             [0.2, 0.95],
             [0.75, 1.],
@@ -625,46 +654,51 @@ impl Mesh {
             [0., 0.35],
             [0.05, 0.75],
         ];
-        let base = rim.map(|[u, v]| [x + u, WATER_LEVEL, z + v]);
-        let peak = rim.map(|[u, v]| [x + 0.28 + u * 0.4, h - v * 0.15, z + 0.25 + v * 0.4]);
+        let base = rim.map(|[u, v]| [u, WATER_LEVEL, v]);
+        let peak = rim.map(|[u, v]| [0.28 + u * 0.4, h - v * 0.15, 0.25 + v * 0.4]);
         for i in 0..8 {
             let j = (i + 1) % 8;
             // Mirror every other side. The ring then has no seam and packs as
             // one strip, which keeps reefs within the block budget.
             let [u, v] = if i % 2 == 0 { [0., 12.] } else { [12., 0.] };
-            self.0.entry(SEA_ROCK.into()).or_default().push((
+            rock.0.entry(SEA_ROCK.into()).or_default().push((
                 [base[i], base[j], peak[j], peak[i]],
                 [[u, 32.], [v, 32.], [v, 0.], [u, 0.]],
             ));
         }
         for i in [1, 3, 5] {
-            self.quad(
+            rock.quad(
                 SEA_ROCK,
                 [peak[0], peak[i], peak[i + 1], peak[i + 2]],
                 12.,
                 6.,
             );
         }
+        self.set_rock(rock, [x, z], heading);
     }
 
     // Three unequal prisms on one blocked tile. Each face has its own
     // highlight so the points stay distinct under the field camera.
-    fn crystals(&mut self, x: usize, z: usize) {
+    fn crystals(&mut self, x: usize, z: usize, heading: f32) {
+        let mut rock = Mesh::default();
         let flip = (x + z) % 2 == 0;
+        // The cluster takes the full turn. Each prism only turns a little, so
+        // its lit facets and its missing rear faces stay on the same side.
+        let twist = ((heading + 45.) % 90. - 45.) * 0.5;
+        let (sin, cos) = (twist - heading).to_radians().sin_cos();
         for (cx, cz, r, h) in [
             (0.46, 0.39, 0.34, 1.15 + (x % 3) as f32 * 0.12),
             (0.78, 0.64, 0.21, 0.77),
             (0.26, 0.75, 0.20, 0.52),
         ] {
-            let center = x as f32 + if flip { 1. - cx } else { cx };
-            let depth = z as f32 + cz;
-            let tilt = (center - x as f32 - 0.5) * 0.38;
+            let center = if flip { 1. - cx } else { cx };
+            let tilt = (center - 0.5) * 0.38;
             let ring = |scale: f32, rise: f32| {
-                [[-1., 0.], [0., 1.], [1., 0.], [0., -1.]].map(|[a, b]| {
+                [[-1., 0.], [0., 1.], [1., 0.], [0., -1.]].map(|[a, b]: [f32; 2]| {
                     [
-                        center + a * r * scale + tilt * rise,
+                        center + (a * cos + b * sin) * r * scale + tilt * rise,
                         h * rise,
-                        depth + b * r * scale,
+                        cz + (b * cos - a * sin) * r * scale,
                     ]
                 })
             };
@@ -680,13 +714,14 @@ impl Mesh {
                         continue;
                     }
                     let u = u + i as f32 * 4.;
-                    self.0.entry(btx::ICE.into()).or_default().push((
+                    rock.0.entry(btx::ICE.into()).or_default().push((
                         [a[i], a[j], b[j], b[i]],
                         [[u, 63.], [u + 1., 63.], [u + 1., 32.], [u, 32.]],
                     ));
                 }
             }
         }
+        self.set_rock(rock, [x, z], heading);
     }
 
     fn cave_palette(&mut self, palette: CavePalette) {
@@ -903,26 +938,23 @@ impl Mesh {
         self.floor(stone, x + 0.1, z + 0.1, 0.9, 0.8, 0.8);
     }
 
-    fn rubble(&mut self, [x, z]: [usize; 2]) {
+    // Bake rubble into the floor to keep dense rooms within the field object budget.
+    fn rubble(&mut self, [x, z]: [usize; 2], heading: f32) {
+        let mut rock = Mesh::default();
         let h = 0.5 + ((x + 3 * z) % 4) as f32 * 0.0625;
-        let (x, z) = (x as f32, z as f32);
-        let base = [
-            [x, 0., z + 0.9],
-            [x + 0.9, 0., z + 1.],
-            [x + 1., 0., z + 0.12],
-            [x + 0.1, 0., z],
-        ];
+        let base = [[0., 0., 0.9], [0.9, 0., 1.], [1., 0., 0.12], [0.1, 0., 0.]];
         let top = [
-            [x + 0.23, h, z + 0.72],
-            [x + 0.76, h - 0.1, z + 0.8],
-            [x + 0.82, h, z + 0.3],
-            [x + 0.34, h + 0.1, z + 0.16],
+            [0.23, h, 0.72],
+            [0.76, h - 0.1, 0.8],
+            [0.82, h, 0.3],
+            [0.34, h + 0.1, 0.16],
         ];
         for i in 0..4 {
             let j = (i + 1) % 4;
-            self.quad(ROCK_FACE, [base[i], base[j], top[j], top[i]], 16., 12.);
+            rock.quad(ROCK_FACE, [base[i], base[j], top[j], top[i]], 16., 11.);
         }
-        self.quad(ROCK, top, 16., 16.);
+        rock.quad(ROCK, top, 16., 16.);
+        self.set_rock(rock, [x, z], heading);
     }
 
     fn spiral(&mut self, landing: Option<&super::Building>) -> usize {
@@ -2315,11 +2347,10 @@ impl Mesh {
             let cell = &rows[row][col as usize];
             if cell.verge().is_some() || ground_id(rows, col, row as i32, open).is_some() || sand(col) {
                 None
-            } else if matches!(
+            } else if (!open && cell.terrain() == CaveRock) || matches!(
                 cell.terrain(),
                 CaveWall
                     | CaveRim
-                    | CaveRock
                     | CaveFloor
                     | CavePlateau
                     | CaveLadderDown
@@ -2692,7 +2723,7 @@ fn turf(rows: &[Row], x: i32, z: i32, open: bool) -> bool {
             cell.terrain(),
             Grass | TallGrass | Flowers | Tree | ForestTree | Shrub | Hedge | Fence | Blocked
                 | Ledge | WestLedge | EastLedge | StonePost
-        ),
+        ) || (open && cell.terrain() == CaveRock), // The meadow runs under a rock.
     }
 }
 
@@ -2705,7 +2736,7 @@ fn bridge_side(row: &Row, x: usize) -> bool {
 
 #[cfg(test)]
 fn geometry(rows: &[Row], origin: [usize; 2], atlas: &Atlas) -> Mesh {
-    outdoor_geometry(rows, origin, atlas, None, false, None)
+    outdoor_geometry(rows, origin, atlas, None, false, None, &|x, z| details::heading(super::ZONE, x, z))
 }
 
 fn outdoor_geometry(
@@ -2715,6 +2746,8 @@ fn outdoor_geometry(
     road: Option<&RingRoad>,
     ice_cave: bool,
     margin: Option<PassMargin>,
+    // Heading of the rock on a tile, counted from the corner of the block.
+    heading: &dyn Fn(usize, usize) -> f32,
 ) -> Mesh {
     let mut m = Mesh::default();
 
@@ -2737,6 +2770,8 @@ fn outdoor_geometry(
         rows
     };
     let open = open_air(rows);
+    let north_rows = if north { extra } else { 0 };
+    let heading = |x: usize, z: usize| heading(x - first, (z - start).saturating_sub(north_rows));
     for (z, row) in rows.iter().enumerate().skip(start).take(32 + extra) {
         m.ground_row(rows, z, first, atlas, road);
         let mut x = first;
@@ -2755,7 +2790,7 @@ fn outdoor_geometry(
                 Water | SeaRock => {
                     for col in x..end {
                         if tile == SeaRock {
-                            m.sea_rock(col, z);
+                            m.sea_rock(col, z, heading(col, z));
                         }
                         m.banks(rows, col as i32, z as i32, open);
                     }
@@ -3016,9 +3051,9 @@ fn outdoor_geometry(
                 CaveRock => {
                     for col in x..end {
                         if ice_cave {
-                            m.crystals(col, z);
+                            m.crystals(col, z, heading(col, z));
                         } else {
-                            m.rubble([col, z]);
+                            m.rubble([col, z], heading(col, z));
                         }
                     }
                 }
@@ -3056,7 +3091,7 @@ fn outdoor_geometry(
     for (points, _) in m.0.values_mut().flatten() {
         for p in points {
             p[0] -= first as f32;
-            p[2] -= (start + if north { extra } else { 0 }) as f32;
+            p[2] -= (start + north_rows) as f32;
         }
     }
     m
@@ -3887,8 +3922,8 @@ fn block_with(
         for &[x, z] in &r.shrubs {
             m.tree(x as f32, z as f32, 1.);
         }
-        for &at in &r.rubble {
-            m.rubble(at);
+        for &[x, z] in &r.rubble {
+            m.rubble([x, z], details::heading(plan.zone, x, z));
         }
         for grave in &r.graves {
             m.grave(grave.at, grave.gold);
@@ -3977,6 +4012,7 @@ fn block_with(
         }
         m
     } else {
+        let [left, top] = plan.block_origin(index, 0);
         outdoor_geometry(
             rows,
             [first, start],
@@ -3984,6 +4020,7 @@ fn block_with(
             plan.ring_road.as_ref(),
             plan.ice_cave,
             plan.pass_margin,
+            &|x, z| details::heading(plan.zone, left + x, top + z),
         )
     };
     // Displace shared vertices continuously over each flight. The treads
@@ -4471,8 +4508,8 @@ fn plateau_steps_meet_the_landing_across_a_block_boundary() {
     rows[31][31..33].fill(Cell::Auto(Plateau));
     rows[32][31..33].fill(Cell::Auto(StairsNorth));
     for first in [0, 32] {
-        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None, false, None);
-        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None, false, None);
+        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None, false, None, &|_, _| 0.);
+        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None, false, None, &|_, _| 0.);
         let x = if first == 0 { 31. } else { 0. };
         let steps = &lower.0[STAIR_STONE];
         assert_eq!(steps.len(), 16);
@@ -4573,7 +4610,7 @@ fn pass_margin_extends_only_the_outer_block() {
         (PassMargin::South, 0, (0, 32)),
         (PassMargin::South, 32, (0, 38)),
     ] {
-        let mesh = outdoor_geometry(&rows, [0, start], &Atlas::new(), None, false, Some(margin));
+        let mesh = outdoor_geometry(&rows, [0, start], &Atlas::new(), None, false, Some(margin), &|_, _| 0.);
         let z = mesh.0["grass01ax"]
             .iter()
             .flat_map(|(points, _)| points.map(|p| p[2] as i32));
@@ -5099,7 +5136,7 @@ fn pit_rims_follow_cave_materials_without_changing_the_opening() {
     rows[8][11] = Cell::Auto(CavePit);
     let mut stone = geometry(&rows, [0, 0], &Atlas::new());
     stone.cave_palette(CavePalette::Slate);
-    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None);
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, &|_, _| 0.);
     assert_eq!(stone.0[PIT_WALL], ice.0[PIT_WALL]);
     assert_eq!(stone.0[BACKDROP], ice.0[BACKDROP]);
     let rim = &stone.0[CavePalette::Slate.materials()[2]];
@@ -5130,7 +5167,7 @@ fn ice_cave_keeps_the_water_and_walk_plane() -> Result<()> {
     rows[6][8] = Cell::Auto(CaveRock);
     rows[7][9] = Cell::Auto(Water);
     let stone = geometry(&rows, [0, 0], &Atlas::new());
-    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None);
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, &|_, _| 0.);
     assert_eq!(stone.0[CAVE_FLOOR], ice.0[btx::FROST]);
     assert_eq!(stone.0["sea_mizu1"], ice.0["sea_mizu1"]);
     assert!(!ice.0.contains_key(ROCK_FACE));
@@ -5551,6 +5588,63 @@ fn carpet_repeats_at_sixteen_texels_per_tile() {
         assert_eq!(p[1][0] - p[0][0], 2.);
         assert_eq!(p[0][2] - p[3][2], 2.);
     }
+}
+
+#[test]
+fn rocks_turn_by_tile_and_stay_on_it() {
+    // Faces of one tile, from its corner and without the variation in height.
+    let shape = |mesh: &Mesh, material: &str, x: usize, z: usize| -> Vec<[i32; 2]> {
+        let on = |p: &Point| (0. ..=1.).contains(&(p[0] - x as f32)) && (0. ..=1.).contains(&(p[2] - z as f32));
+        mesh.0[material].iter().map(|(points, _)| points).filter(|p| p.iter().all(on))
+            .flatten()
+            .map(|p| [p[0] - x as f32, p[2] - z as f32].map(|v| (v * 512.).round() as i32))
+            .collect()
+    };
+    let heading = |x: usize, z: usize| details::heading(874, x, z);
+    for (terrain, ground, ice, material, faces) in [
+        (CaveRock, CaveFloor, false, ROCK_FACE, 4),
+        (CaveRock, CaveFloor, true, btx::ICE, 18),
+        (SeaRock, Water, false, SEA_ROCK, 11),
+    ] {
+        let mut rows = vec![vec![Cell::Auto(ground); 64]; 32];
+        for row in &mut rows[4..8] {
+            row[36..44].fill(Cell::Auto(terrain));
+        }
+        let build = |rows: &[Row], first| {
+            outdoor_geometry(rows, [first, 0], &Atlas::new(), None, ice, None, &heading)
+        };
+        let mesh = build(&rows, 32);
+        // Side by side rocks touch at most: each one keeps every face on its tile.
+        assert_eq!(mesh.0[material].len(), 32 * faces);
+        for z in 4..8 {
+            for x in 4..12 {
+                let rock = shape(&mesh, material, x, z);
+                assert_eq!(rock.len(), faces * 4, "{material} at {x}, {z}");
+                assert_ne!(rock, shape(&mesh, material, x + 1, z));
+                assert_ne!(rock, shape(&mesh, material, x, z + 1));
+            }
+        }
+        // The same tile of the same zone gives the same rock, wherever the
+        // zone lies in its matrix.
+        let moved: Vec<Row> = rows.iter().map(|row| row[32..].to_vec()).collect();
+        let again = build(&moved, 0);
+        for z in 4..8 {
+            for x in 4..12 {
+                let (a, b) = (shape(&mesh, material, x, z), shape(&again, material, x, z));
+                // Positions far into the matrix round differently.
+                assert!(a.iter().flatten().zip(b.iter().flatten()).all(|(a, b)| a.abs_diff(*b) <= 1));
+            }
+        }
+    }
+}
+
+#[test]
+fn a_rock_in_a_meadow_shows_grass_around_its_foot() {
+    let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+    rows[8][8] = Cell::Auto(CaveRock);
+    let mesh = geometry(&rows, [0, 0], &Atlas::new());
+    assert!(!mesh.0.contains_key(CAVE_FLOOR));
+    assert!(turf(&rows, 8, 8, true));
 }
 
 #[test]
