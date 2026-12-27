@@ -45,6 +45,8 @@ struct Release {
     relay_port: Option<u16>,
     mods: Vec<String>,
     packages: BTreeMap<String, Package>,
+    // Older clients ignore this field and keep the maps of their build.
+    maps: Option<Package>,
 }
 #[derive(Deserialize)]
 struct Package {
@@ -106,13 +108,23 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
         "incomplete release"
     );
     let mut paths = BTreeSet::new();
-    for (name, pkg) in &data.packages {
+    let maps = data.maps.iter().map(|pkg| ("maps", pkg, true));
+    let packages = data
+        .packages
+        .iter()
+        .map(|(n, pkg)| (n.as_str(), pkg, false));
+    for (name, pkg, maps) in packages.chain(maps) {
         ensure!(
             (1..=LIMIT).contains(&pkg.size) && hex::decode(&pkg.sha256)?.len() == 32,
             "invalid package"
         );
         let files = &pkg.files;
-        match name.as_str() {
+        match name {
+            _ if maps => ensure!(
+                data.mods.iter().any(|id| id == "kanto")
+                    && files.iter().all(|path| path.starts_with("mods/kanto/")),
+                "unexpected map files"
+            ),
             "engine" => ensure!(
                 files == &["SDL3.dll", "game.exe"],
                 "unexpected engine files"
@@ -188,6 +200,27 @@ fn stage_package(stage: &Path, pkg: &Package, bytes: Vec<u8>) -> Result<()> {
     }
     Ok(())
 }
+
+// Files this client converts from the player's ROM. The import check pins their
+// hashes, so a newer release must not replace them.
+#[cfg(not(feature = "onboarding"))]
+fn imported(root: &Path) -> Result<BTreeSet<String>> {
+    let mut names = BTreeSet::new();
+    for list in [
+        "tools/heartgold.sha256",
+        "tools/scenario/heartgold/packs.sha256",
+    ] {
+        let path = root.join(list);
+        if path.exists() {
+            let text = fs::read_to_string(path)?;
+            let rows = text.lines().filter_map(|line| line.split_once("  "));
+            names.extend(rows.map(|(_, name)| format!("mods/kanto/{name}")));
+        }
+    }
+    Ok(names)
+}
+#[cfg(feature = "onboarding")]
+use onboarding::imported;
 
 fn checked(root: &Path, path: &str) -> Result<()> {
     ensure!(
@@ -265,8 +298,14 @@ fn install(
         })
         .map(|(_, p)| p)
         .collect();
+    let maps = next.maps.as_ref().filter(|p| {
+        current
+            .and_then(|r| r.maps.as_ref())
+            .is_none_or(|old| old.sha256 != p.sha256)
+    });
     // A revision alone does not change installed content.
-    if !downloads.is_empty()
+    if maps.is_some()
+        || !downloads.is_empty()
         || changes.len() > 1
         || current.is_some_and(|old| old.mods != next.mods)
     {
@@ -275,6 +314,19 @@ fn install(
     for p in downloads {
         stage_package(&stage, p, fetch(p)?)?;
         changes.extend(p.files.iter().map(|path| installed_path(path)));
+    }
+    if let Some(p) = maps {
+        stage_package(&stage, p, fetch(p)?)?;
+        let imported = imported(root)?;
+        // Files dropped from the list stay on disk. One may have moved to the ROM
+        // recipes of a newer client, and this client still needs its copy.
+        for path in &p.files {
+            if !imported.contains(path)
+                && fs::read(root.join(path)).ok() != Some(fs::read(stage.join(path))?)
+            {
+                changes.insert(path);
+            }
+        }
     }
     fs::write(stage.join(STATE), raw)?;
     let mut entries = BTreeMap::new();
@@ -325,7 +377,12 @@ fn sync(root: &Path, channel: &Channel, native: bool, updating: &dyn Fn()) -> Re
             return Ok(None);
         }
         install(root, current.as_ref(), &next, &raw, updating, |p| {
-            get(&agent, &format!("{url}/{}.zip", p.sha256), p.size, 30)
+            get(
+                &agent,
+                &format!("{url}/{}.zip", p.sha256),
+                p.size,
+                30 + p.size / 50_000,
+            )
         })?;
         Ok(Some(next))
     };
@@ -482,6 +539,11 @@ mod tests {
     use tempfile::tempdir;
     use zip::write::SimpleFileOptions;
 
+    #[cfg(not(feature = "onboarding"))]
+    fn hash(data: &[u8]) -> String {
+        hex::encode(digest::digest(&digest::SHA256, data))
+    }
+
     fn signed(key: &Ed25519KeyPair, data: serde_json::Value) -> serde_json::Value {
         let bytes = serde_json::to_vec(&data).unwrap();
         json!({"release":data,"signature":hex::encode(key.sign(&bytes).as_ref())})
@@ -533,6 +595,92 @@ mod tests {
             || panic!("spurious update"),
             |_| panic!("unnecessary download"),
         )?;
+        Ok(())
+    }
+
+    #[cfg(not(feature = "onboarding"))]
+    #[test]
+    fn maps_update_keeps_rom_conversions() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let pack = |files: &[(&str, &str)]| -> Result<(serde_json::Value, Vec<u8>)> {
+            let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+            for (name, data) in files {
+                zip.start_file(*name, SimpleFileOptions::default())?;
+                zip.write_all(data.as_bytes())?;
+            }
+            let bytes = zip.finish()?.into_inner();
+            let names: Vec<_> = files.iter().map(|f| f.0).collect();
+            let sha256 = hash(&bytes);
+            Ok((
+                json!({"files":names,"size":bytes.len(),"sha256":sha256}),
+                bytes,
+            ))
+        };
+        let (lua, lua_zip) = pack(&[("mods/kanto/eidos_mod.json", "{}")])?;
+        let release = |revision: u32, mods: &str, maps: &serde_json::Value| {
+            let packages = json!({ mods: lua });
+            let data = json!({"platform":"all","format":2,"api":7,"revision":revision,
+                "mods":[mods],"packages":packages,"maps":maps});
+            let raw = serde_json::to_vec(&signed(&key, data)).unwrap();
+            verify(&raw, key.public_key().as_ref(), false)
+        };
+        let (map, rom, gone) = (
+            "mods/kanto/a/0/0/8/1",
+            "mods/kanto/a/0/0/8/2",
+            "mods/kanto/a/0/0/8/3",
+        );
+        let (v1, v1_zip) = pack(&[(map, "one"), (gone, "kept")])?;
+        let (v2, v2_zip) = pack(&[(map, "two"), (rom, "newer")])?;
+        let (bad, _) = pack(&[("mods/other/a/1", "x")])?;
+        assert!(release(1, "kanto", &bad).is_err());
+        assert!(release(1, "kanto", &json!(null))?.maps.is_none());
+
+        let first = release(1, "kanto", &v1)?;
+        let next = release(2, "kanto", &v2)?;
+        let fetch = |p: &Package| {
+            let all = [&lua_zip, &v1_zip, &v2_zip];
+            Ok(all
+                .into_iter()
+                .find(|z| hash(z) == p.sha256)
+                .unwrap()
+                .clone())
+        };
+        fs::create_dir_all(root.join("tools/scenario/heartgold"))?;
+        fs::create_dir_all(root.join("mods/kanto/a/0/0/8"))?;
+        fs::write(
+            root.join("tools/scenario/heartgold/packs.sha256"),
+            "00  a/0/0/8/2\n",
+        )?;
+        fs::write(root.join(rom), "converted")?;
+        install(root, None, &first, b"1", || {}, fetch)?;
+        recover(root)?;
+        assert_eq!(fs::read(root.join(map))?, b"one");
+
+        // A corrupt map package leaves the previous release in place.
+        let corrupt = |_: &Package| Ok(vec![0]);
+        assert!(install(root, Some(&first), &next, b"2", || {}, corrupt).is_err());
+        recover(root)?;
+        assert_eq!(fs::read(root.join(map))?, b"one");
+
+        let mut count = 0;
+        install(
+            root,
+            Some(&first),
+            &next,
+            b"2",
+            || {},
+            |p| {
+                count += 1;
+                fetch(p)
+            },
+        )?;
+        recover(root)?;
+        assert_eq!(count, 1);
+        assert_eq!(fs::read(root.join(map))?, b"two");
+        assert_eq!(fs::read(root.join(rom))?, b"converted");
+        assert_eq!(fs::read(root.join(gone))?, b"kept");
         Ok(())
     }
 
