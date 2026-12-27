@@ -1,11 +1,13 @@
 """Offline publication and install tests. Run with the deployment dependencies."""
 
 import argparse
+import io
 import json
 import os
 import runpy
 import shutil
 import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -330,6 +332,8 @@ class UpdateTests(unittest.TestCase):
             for pkg in data["packages"].values():
                 name = pkg["sha256"] + ".zip"
                 self.assertEqual(archive.read(name), (self.public / name).read_bytes())
+            maps = data["maps"]["sha256"] + ".zip"
+            self.assertEqual(archive.read(maps), (self.public / maps).read_bytes())
             for name in ("setup", "home", "buttons"):
                 self.assertIn(f"tools/ui/{name}.png", archive.namelist())
             self.assertFalse(any(name.endswith((".nds", ".key", ".exe")) for name in archive.namelist()))
@@ -437,6 +441,40 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("mods/kanto/wb_sound_data.sdat/party-restored.sbnk", files)
         self.assertIn("mods/kanto/kanto.dex", files)
         self.assertFalse(list(native.resources(["masuda-ditto"])))
+
+    def test_maps_are_signed_beside_the_mods(self):
+        data = release.build(None, self.public, self.key)
+        files = set(data["maps"]["files"])
+        self.assertIn("mods/kanto/kanto.dex", files)
+        self.assertTrue(any(name.startswith("mods/kanto/a/0/0/8/") for name in files))
+        self.assertFalse(files & native.imported_files())
+        self.assertFalse(any("wb_sound_data" in name or name.endswith(".ini") for name in files))
+        raw = (self.public / "manifest.json").read_bytes()
+        self.assertEqual(client.verify(raw, self.key.public_key(), "macos")["maps"], data["maps"])
+        # Clients without map support still install the mods.
+        self.assertEqual(client.update(self.root)["revision"], data["revision"])
+        self.assertTrue((self.root / "mods/kanto/main.lua").is_file())
+        self.assertNotIn("maps", release.build(None, self.public, self.key, ["masuda-ditto"]))
+        for name in ("mods/kanto/a/" + "x" * 80 + " copy", "mods/kanto/MAIN.lua"):
+            with (
+                patch("release.maps", return_value=[(self.root / "game.exe", name)]),
+                self.assertRaisesRegex(ValueError, "Invalid map file name"),
+            ):
+                release.build(None, self.public, self.key)
+
+    def test_publish_uploads_maps_once(self):
+        publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
+        data = release.build(None, self.public, self.key)
+        name = data["maps"]["sha256"] + ".zip"
+        for inventory, expected in (("", True), (f"{data['maps']['sha256']}  {name}\n", False)):
+            with (
+                patch("subprocess.check_output", side_effect=[b"", inventory]),
+                patch("subprocess.run") as run,
+            ):
+                publish(["ssh"], self.public, data, self.key, "0.0.0.0:8080", Mock())
+            with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
+                self.assertEqual(name in tar.getnames(), expected)
+                self.assertIn(name.encode(), tar.extractfile("checksums").read())
 
     def test_build_cache_separates_checkouts(self):
         self.assertEqual(native.build_directory(self.root), self.root / "build")

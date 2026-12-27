@@ -1,0 +1,3 @@
+tab "Privacy"
+button kanto.privacy "Automatic error reports"
+help kanto.privacy "Choose whether to send crashes, freezes and Lua errors."

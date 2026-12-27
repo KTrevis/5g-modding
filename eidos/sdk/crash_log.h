@@ -3,7 +3,7 @@
  *
  * A release game is a windowed program: its stderr goes nowhere, and a
  * player whose game stopped has nothing to send.  So a crash or a panic
- * (and a native run's watchdog, --watchdog: the 64-bit program has none)
+ * (and a native run's watchdog, --watchdog: Kanto has a separate monitor)
  * writes its report to <profile>/crashes/crash-<date>-<time>.txt as
  * well, beside settings.ini and never inside saves/: a header (the eidos
  * version and the mods in force, bw_crash_log_folder), the run's first
@@ -13,7 +13,7 @@
  * own, and every file is bounded (BW_CRASH_LOG_HEAD lines and
  * BW_CRASH_LOG_TAIL lines of at most BW_CRASH_LOG_WIDTH bytes).
  *
- * The file is meant to be posted in a public issue: the player's own
+ * Review this local file before sharing it. Only the player's own
  * folder (USERPROFILE, HOME) is written as "~" wherever a line names it.
  *
  * The 64-bit program's host (host/main.c, host/wasi.c) keeps the lines and

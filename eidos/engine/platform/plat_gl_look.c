@@ -115,6 +115,8 @@ static const char k_look_glsl[] =
     "in vec4 v_clip;\n"
     "flat in vec4 v_look;\n"
     "flat in float v_lights;\n"
+    "layout(location = 2) out vec4 o_sign;\n"
+    "bool is_sign() { return (int(v_look.w + 0.5) & 4) != 0; }\n"
     GLSL_COMMON GLSL_SUN
     "uniform vec4 u_li[48];\n"
     "uniform vec4 u_gl[128];\n"
@@ -137,9 +139,10 @@ static const char k_look_glsl[] =
     "    return texelFetch(u_texture, ivec2(x, y), 0).a > 0.5;\n"
     "}\n"
     "vec3 look(vec3 col, vec3 tex, vec3 shade, bool textured) {\n"
+    "    if (is_sign()) { return col; }\n"
     "    vec4 clip = v_clip / 4096.0;\n"
     "    vec3 toP = ray(clip.xy / clip.w) * clip.w, p = EYE + toP, view = normalize(toP);\n"
-    "    int code = int(v_look.w + 0.5), gi = (code >> 2) - 1;\n"
+    "    int code = int(v_look.w + 0.5), gi = (code >> 3) - 1;\n"
     "    bool sprite = (code & 1) != 0, water = (code & 2) != 0;\n"
     "    vec3 n = v_look.xyz;\n"
     "    vec3 own = textured ? tex * mix(vec3(luma(shade)), shade, u_k[6].w) : col;\n"
@@ -236,6 +239,7 @@ static const char k_vs_shadow[] =
     "#version 330 core\n"
     "layout(location = 0) in vec4 a_pos;\n"
     "layout(location = 1) in vec2 a_st;\n"
+    "layout(location = 4) in vec4 a_look;\n"
     "out vec2 v_st;\n"
     GLSL_COMMON
     "void main() {\n"
@@ -245,7 +249,8 @@ static const char k_vs_shadow[] =
     "    vec4 q = vec4(p, 1.0);\n"
     "    vec3 s = vec3(dot(u_k[14], q), dot(u_k[15], q), clamp(dot(u_k[16], q), 0.0, 1.0));\n"
     "    v_st = a_st;\n"
-    "    gl_Position = vec4(s * 2.0 - 1.0, 1.0);\n"
+    /* (a sign throws no shadow) */
+    "    gl_Position = (int(a_look.w + 0.5) & 4) != 0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(s * 2.0 - 1.0, 1.0);\n"
     "}\n";
 
 static const char k_fs_shadow[] =
@@ -379,9 +384,14 @@ static const char k_fs_half[] =
     GLSL_COMMON GLSL_DEPTH GLSL_FOCUS
     "uniform sampler2D u_src;\n"
     "uniform sampler2D u_air;\n"
+    "uniform sampler2D u_sign;\n"
     "void main() {\n"
     "    vec4 air = texture(u_air, uv);\n"
-    "    o = vec4(lin(texture(u_src, uv).rgb) * air.a + air.rgb, blurOf(depth(uv)));\n"
+    "    vec3 c = lin(texture(u_src, uv).rgb) * air.a + air.rgb;\n"
+    /* (a sign is in focus, so it does not spread over what is round it, and is too dark to bloom) */
+    "    float sign_ = texture(u_sign, uv).r;\n"
+    "    c = mix(c, min(c, vec3(max(u_k[18].y - 0.15, 0.0))), sign_);\n"
+    "    o = vec4(c, blurOf(depth(uv)) * (1.0 - sign_));\n"
     "}\n";
 
 static const char k_fs_blur[] =
@@ -456,6 +466,7 @@ static const char k_fs_final[] =
     "uniform sampler2D u_air;\n"
     "uniform sampler2D u_blur;\n"
     "uniform sampler2D u_bloom;\n"
+    "uniform sampler2D u_sign;\n"
     "uniform int u_plain;\n"
     "void main() {\n"
     "    vec4 src = texture(u_src, uv);\n"
@@ -482,7 +493,9 @@ static const char k_fs_final[] =
     "    c *= 1.0 - u_k[20].z * smoothstep(0.12, 0.62, dot(v, v) * 1.25);\n"
     "    c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;\n"
     /* (where the game drew nothing the screen's own backdrop shows) */
-    "    o = vec4(clamp(c, 0.0, 1.0) * clamp(src.a, 0.0, 1.0), src.a);\n"
+    "    c = clamp(c, 0.0, 1.0) * clamp(src.a, 0.0, 1.0);\n"
+    /* a sign stays as the game drew it */
+    "    o = vec4(mix(c, src.rgb, clamp(texture(u_sign, uv).r / max(src.a, 0.001), 0.0, 1.0)), src.a);\n"
     "}\n";
 
 typedef struct { GLuint tex, fbo; int w, h; } Rt;
@@ -676,8 +689,8 @@ int eidos_look_ready(EidosGl *g)
 {
     static const char *const fs[P_COUNT] = { k_fs_shadow, k_fs_air, k_fs_smooth, k_fs_half, k_fs_blur, k_fs_down,
                                              k_fs_up, k_fs_final };
-    static const char *const names[] = { "u_src", "u_dep", "u_air", "u_blur", "u_bloom", "u_shadow", "u_texture", "u_noise" };
-    static const int units[] = { 0, 1, 2, 3, 4, 5, 0, 6 };
+    static const char *const names[] = { "u_src", "u_dep", "u_air", "u_blur", "u_bloom", "u_shadow", "u_texture", "u_noise", "u_sign" };
+    static const int units[] = { 0, 1, 2, 3, 4, 5, 0, 6, 7 };
     unsigned i, j;
 
     if (S.state != 0) {
@@ -1021,6 +1034,7 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     g->glBindVertexArray(S.vao);
+    bind(g, 7, src->sign);
     if (!plain && rt(g, &S.air, hw, hh) && rt(g, &S.smooth, hw, hh) && rt(g, &S.half, hw, hh) && rt(g, &S.blur, hw, hh)) {
         int bw = hw, bh = hh;
 
@@ -1076,7 +1090,7 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     g->glBindFramebuffer(GL_FRAMEBUFFER, dst->post_fbo);
     g->glDrawBuffers(1, one);
     pass(g, P_FINAL, dst->post_fbo, w, h, 0.0f, 0.0f, s);
-    for (i = 6; i >= 0; i--) {
+    for (i = 7; i >= 0; i--) {
         bind(g, i, 0);
     }
     g->glBindFramebuffer(GL_FRAMEBUFFER, 0);

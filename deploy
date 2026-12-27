@@ -185,7 +185,10 @@ for p in *.zip; do test ! -f "$p" || sha256sum "$p"; done
         for name in ("nginx.conf", "compose.yaml"):
             tar.add(UPDATES / name, arcname=name)
         tar.add(public / "manifest.json", arcname="manifest.json")
-        for component, pkg in release["packages"].items():
+        packages = dict(release["packages"])
+        if "maps" in release:
+            packages["maps"] = release["maps"]
+        for component, pkg in packages.items():
             digest = pkg["sha256"]
             name = digest + ".zip"
             line = f"{digest}  {name}"
@@ -590,7 +593,7 @@ def run_deployment(parser, args, legacy):
             with console.status("Packaging and signing components..."):
                 release = build(windows_host, public, key, mods, relay_port=cfg["relay_port"])
         console.print(
-            f"[green]✓[/]  {release['version']} - {len(release['packages'])} signed components   [dim]{public}[/]"
+            f"[green]✓[/]  {release['version']} - {len(release['packages']) + ('maps' in release)} signed components   [dim]{public}[/]"
         )
         if args.client:
             with console.status("Building the Windows client..."):

@@ -158,6 +158,7 @@ void eidos_sui_enter(void)
         return;
     }
     /* the screen opens on the tab it was left on (the title menu's and the game's, each its own) */
+    if (g_last_tab_game >= TAB_MOD_BASE + g_sui_modtab_n) g_last_tab_game = TAB_GAME;
     sui_enter_section(in_game() ? g_last_tab_game : g_last_tab);
 }
 

@@ -114,6 +114,10 @@ def resources(mods):
             "git",
             "ls-files",
             "-z",
+            # New maps ship before they are committed, like new Lua files.
+            "--cached",
+            "--others",
+            "--exclude-standard",
             "--",
             "mods/kanto/a",
             "mods/kanto/*.rgba",
@@ -130,6 +134,13 @@ def resources(mods):
         if not name or path.resolve() != path or path.suffix.lower() in {".nds", ".sav", ".key", ".exe"}:
             raise ValueError(f"Unexpected game resource - {name}")
         if name.split("/")[1] in mods and name not in generated:
+            yield path, name
+
+
+def maps(mods):
+    """Our maps and images. ROM conversions, sounds and settings stay with the client build."""
+    for path, name in resources(mods):
+        if name.startswith("mods/kanto/") and not name.startswith("mods/kanto/wb_sound_data.sdat/"):
             yield path, name
 
 
@@ -160,8 +171,14 @@ def bundle(channel, out, public, release):
             for name in release["mods"]:
                 digest = release["packages"][name]["sha256"]
                 z.write(public / (digest + ".zip"), digest + ".zip", zipfile.ZIP_STORED)
+            packed = set()
+            if pkg := release.get("maps"):
+                name = pkg["sha256"] + ".zip"
+                z.write(public / name, name, zipfile.ZIP_STORED)
+                packed.update(pkg["files"])
             for path, name in resources(release["mods"]):
-                z.write(path, name)
+                if name not in packed:
+                    z.write(path, name)
             for path, name in theme(channel.parent):
                 z.write(path, name)
         target.replace(out / "onboarding.zip")
@@ -183,6 +200,7 @@ def mac_app(host):
         binary.parent.mkdir(parents=True)
         resources.mkdir()
         shutil.copy2(host / "eidos", binary)
+        subprocess.run(["strip", "-x", binary], check=True)
         shutil.copy2(EIDOS / "launcher/src-tauri/icons/icon.icns", resources)
         shutil.copy2(EIDOS / "LICENSE", resources / "Eidos.txt")
         shutil.copy2(host / "_deps/yoga-src/LICENSE", resources / "Yoga.txt")

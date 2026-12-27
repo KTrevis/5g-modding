@@ -113,7 +113,7 @@ function S.begin(name, script, attached, source)
         if inspector then inspector.event("refused", name, "another mod owns the field") end
         return false
     end
-    scene = {name = name, interactive = attached, thread = coroutine.create(function()
+    scene = {name = name, reportScript = script, interactive = attached, thread = coroutine.create(function()
         if not attached then S.ready("field") end
         script()
     end)}
@@ -159,7 +159,17 @@ local function resume()
     if not ok then error(current.name .. ": " .. tostring(err)) end
 end
 
+local trainerName
 local function update()
+    if Mod.ReportContext then
+        local p = G.FieldReady() and G.GetPlayer().position
+        -- The local editor rejects comments that include the trainer name.
+        if p and (pending or not trainerName) then trainerName = G.GetPlayer().name end
+        local quest, flags
+        if p and S.reportQuest then quest, flags = S.reportQuest() end
+        Mod.ReportContext(G.Zone(), p and p.x, p and p.y, p and p.z,
+            quest, not not p, trainerName, S.active(), scene and scene.reportScript, flags)
+    end
     if inspector then inspector.tick() end
     if S.blocked() then return S.recover() end
     local zone = G.Zone()
