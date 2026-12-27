@@ -85,7 +85,8 @@ resident(580, "trade-id", 11, 8, 15, 0, "Different Trainer ID? That Pokémon cam
 clerk(579, "gifts", 10, 8, {
     {item=items.pokeDoll, label="Poké Doll", price=1000}, {item=82, label="Fire Stone", price=2100},
     {item=83, label="Thunder Stone", price=2100}, {item=84, label="Water Stone", price=2100},
-    {item=85, label="Leaf Stone", price=2100}, {item=140, label="Thanks Mail", price=50},
+    {item=85, label="Leaf Stone", price=2100}, {item=items.linkCable, label="Link Cable", price=2100},
+    {item=140, label="Thanks Mail", price=50},
 })
 resident(579, "boyfriend-gift", 19, 5, 10, 3, "I came to buy my girlfriend a Poké Doll. Now I want one too!")
 resident(579, "doll", 11, 11, 12, 0, "If a wild Pokémon corners you, toss a Poké Doll to distract it and get away!")

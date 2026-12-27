@@ -44,3 +44,4 @@
 672 = MysticTicket
 673 = AuroraTicket
 674 = VS Seeker
+675 = Link Cable
