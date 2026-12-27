@@ -18,6 +18,20 @@
 /* Init, errors, time                                                  */
 /* ------------------------------------------------------------------ */
 
+/* devkitPro SDL2's Switch joystick instance ID is the NPad slot.
+ * It exposes all controller styles with the same Switch Pro button map. */
+int sw2_pad_gamecube(int32_t id)
+{
+    return id >= 0 && id < 8 &&
+           (hidGetNpadStyleSet((HidNpadIdType)(HidNpadIdType_No1 + id)) & HidNpadStyleTag_NpadGc);
+}
+
+static int face_position(int32_t id, int button)
+{
+    static const int cube[] = {2, 0, 3, 1}; /* B A Y X -> west south north east */
+    return button >= 0 && button < 4 && sw2_pad_gamecube(id) ? cube[button] : button;
+}
+
 int sw2_init(void)
 {
     static int sockets;
@@ -31,8 +45,12 @@ int sw2_init(void)
         sockets = 1;
         socketInitializeDefault();
     }
-    return SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER |
-                    SDL_INIT_JOYSTICK | SDL_INIT_EVENTS | SDL_INIT_TIMER) == 0;
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER |
+                 SDL_INIT_JOYSTICK | SDL_INIT_EVENTS | SDL_INIT_TIMER) != 0) return 0;
+    /* SDL2 configures only standard NPads. Include Nintendo's USB adapter
+     * after SDL initialization so libnx padUpdate reads Gc states too. */
+    hidSetSupportedNpadStyleSet(HidNpadStyleSet_NpadStandard | HidNpadStyleTag_NpadGc);
+    return 1;
 }
 
 void sw2_quit(void) { SDL_Quit(); }
@@ -225,7 +243,7 @@ int sw2_poll(Sw2Event *out)
         case SDL_CONTROLLERBUTTONUP:
             out->type = SW2_EV_PAD_BUTTON;
             out->a = e.cbutton.which;
-            out->b = e.cbutton.button;
+            out->b = face_position(e.cbutton.which, e.cbutton.button);
             out->c = e.cbutton.state == SDL_PRESSED;
             return 1;
         case SDL_CONTROLLERAXISMOTION:
@@ -334,6 +352,9 @@ int32_t sw2_pad_id(void *pad)
 
 int sw2_pad_button(void *pad, int button)
 {
+    static const int from_cube[] = {1, 3, 0, 2};
+    if (button >= 0 && button < 4 && sw2_pad_gamecube(sw2_pad_id(pad)))
+        button = from_cube[button];
     return SDL_GameControllerGetButton((SDL_GameController *)pad,
                                        (SDL_GameControllerButton)button);
 }

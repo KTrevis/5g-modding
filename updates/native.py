@@ -191,6 +191,8 @@ def mac_app(host):
                     CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="Eidos",
                     CFBundlePackageType="APPL", CFBundleShortVersionString=version,
                     CFBundleVersion=version, NSHighResolutionCapable=True)
+        info.update(plistlib.loads((EIDOS / "host/switch2.plist").read_bytes()))
+        shutil.copy2(EIDOS / "host/wavebird.LICENSE", resources / "WaveBird.txt")
         (contents / "Info.plist").write_bytes(plistlib.dumps(info))
         links = subprocess.check_output(["otool", "-L", binary], text=True)
         for line in links.splitlines()[1:]:
@@ -206,8 +208,23 @@ def mac_app(host):
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(library, dest)
             license_path = library.parent.parent / "LICENSE.txt"
+            if not license_path.is_file():
+                license_path = library.parent.parent / "share/licenses/SDL3/LICENSE.txt"
             if license_path.is_file():
                 shutil.copyfile(license_path, resources / "SDL3.txt")
+            # SDL's Switch 2 driver links Homebrew libusb on macOS.
+            deps = subprocess.check_output(["otool", "-L", library], text=True)
+            for dep in deps.splitlines()[2:]:
+                path = Path(dep.strip().split(" (compatibility", 1)[0])
+                if not path.name.startswith("libusb-1.0."):
+                    continue
+                usb = dest.parent / path.name
+                shutil.copyfile(path, usb)
+                shutil.copyfile(path.parent.parent / "COPYING", resources / "libusb.txt")
+                local = "@loader_path/" + usb.name
+                subprocess.run(["install_name_tool", "-id", local, usb], check=True)
+                subprocess.run(["install_name_tool", "-change", path, local, dest], check=True)
+                subprocess.run(["codesign", "--force", "--sign", "-", usb], check=True)
             new = "@executable_path/../Frameworks/" + dest.name
             subprocess.run(["install_name_tool", "-id", new, dest], check=True)
             subprocess.run(["install_name_tool", "-change", linked, new, binary], check=True)

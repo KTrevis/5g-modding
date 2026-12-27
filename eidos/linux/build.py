@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMAGE = "eidos-linux-build"
 PLATFORM = "linux/amd64"
 CACHE = "eidos-linux-cache"
-TAG = "linux-x64"
+TAG = "linux-x64-usb"
 
 
 def run(args, **kw):
@@ -81,7 +81,7 @@ def main():
     if subprocess.run(locate, capture_output=True).returncode:
         run(tool("fetch_sdl.py", "--flavor", "source", "--build", "--tag", TAG, "--generator", "Ninja",
                  "--cmake-arg=-DSDL_TESTS=OFF", "--cmake-arg=-DSDL_TEST_LIBRARY=OFF",
-                 "--cmake-arg=-DSDL_EXAMPLES=OFF"))
+                 "--cmake-arg=-DSDL_HIDAPI_LIBUSB=ON", "--cmake-arg=-DSDL_EXAMPLES=OFF"))
     sdl = subprocess.check_output(locate, text=True).strip()
     out = subprocess.check_output(tool("fetch_wasm.py"), text=True)
     t = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
