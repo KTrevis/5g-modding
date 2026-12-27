@@ -133,9 +133,9 @@ int main(void)
         if (stage->zone < 428) {
             continue;
         }
-        /* The back sprite starts at Y = -11 before the trainer offsets. */
-        BW_REQUIRE("Kanto trainer on the battle floor",
-                   fabsf(stage->trainer_own[1] - 11.0f - 0.4f) < 1.0f / 4096.0f);
+        /* The back sprite starts at (-15, -11, 0) before the trainer offsets; the player's Pokemon is at Z = 7. */
+        BW_REQUIRE("Kanto trainer behind the player's Pokemon", stage->trainer_own[0] == 15.0f && -stage->trainer_own[2] > 7.0f);
+        BW_REQUIRE("Kanto trainer's cut legs under the floor", stage->trainer_own[1] - 11.0f == -3.0f);
         BW_REQUIRE("fixed mod camera", stage->mode == BMAP_SPOT_FIXED && stage->view == 0 &&
                    stage->angle >= 0 && stage->angle < 360);
         if (stage->kind == 'T') {
