@@ -342,7 +342,8 @@ static void read_material(Draw *d, const char *setkey, Buf set, const BldAnim *a
     d->tag.translucent = (u8)(mt->alpha < 31u || (ent >= 0 && c->ents[ent].partial));
     d->tag.bb = d->dc->bb;
     d->tag.far = c->cur_far;
-    d->tag.uvanim = anim != NULL ? bmap_uv_anim(c, anim, mt->name) : 0;
+    /* (hand-made grass takes its leaves from this picture: a breeze that slides it on the field would cut them wrong) */
+    d->tag.uvanim = anim != NULL && !(mt->has_tex && bmap_grass_find(mt->tex) != NULL) ? bmap_uv_anim(c, anim, mt->name) : 0;
 }
 
 /* The draw command's triangles: the map's own, less those the completion leaves out, with the turned copies it asks for; then

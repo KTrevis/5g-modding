@@ -2951,6 +2951,10 @@ if(EIDOS_SDL_FOUND)
 
     add_executable(eidos_view ${CMAKE_CURRENT_SOURCE_DIR}/demo/eidos_view.c)
     target_link_libraries(eidos_view PRIVATE eidos_platform eidos_wizard)
+    if(EIDOS_LUA_UI)
+        # The Lua console would bring in the whole game interface.
+        target_sources(eidos_view PRIVATE tests/platform_console_stub.c)
+    endif()
 
     # SDL3.dll has to sit next to the executable on Windows: there is no
     # installer and nothing on PATH.

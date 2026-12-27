@@ -1,6 +1,10 @@
 {
   "rod_encounters": {"665": {"rate": 100, "slots": [[129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5]]}, "666": {"rate": 33, "slots": [[118, 10, 10], [60, 10, 10], [118, 10, 10], [60, 10, 10], [118, 10, 10]], "weights": [50, 50, 0, 0, 0]}},
   "zone": 496,
+  "details": [
+    {"texture": "km154_091", "density": 0.012, "on": "hg_grass"},
+    {"texture": "ue_grass00", "density": 0.06, "on": "hg_grass"}
+  ],
   "music": 2115,
   "chunks": [759],
   "name": "Lavender Town",

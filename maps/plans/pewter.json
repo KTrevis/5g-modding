@@ -1,5 +1,12 @@
 {
   "zone": 443,
+  "details": [
+    {"texture": "ue_grass00", "density": 0.08},
+    {"texture": "michi_isi", "density": 0.06},
+    {"texture": "km010_067", "density": 0.025},
+    {"texture": "km154_091", "density": 0.012, "on": "hg_grass"},
+    {"texture": "ue_grass00", "density": 0.06, "on": "hg_grass"}
+  ],
   "music": 2118,
   "chunks": [671, 672, 673, 674],
   "name": "Pewter City",

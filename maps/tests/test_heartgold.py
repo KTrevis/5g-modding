@@ -101,7 +101,7 @@ class HeartGold(unittest.TestCase):
                 self.assertNotIn(name, entries)
                 self.assertEqual(sha256((cache / name).read_bytes()).hexdigest(), expected, name)
                 entries[name] = expected
-        self.assertEqual(len(entries), 623)
+        self.assertEqual(len(entries), 624)
         for external in ("a/0/4/9/779", "a/0/4/9/780"):
             self.assertNotIn(external, entries)
         if (ROOT / ".git").exists():

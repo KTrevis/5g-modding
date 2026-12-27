@@ -76,6 +76,7 @@ static void test_camera(void)
     eidos_lua_camera_target(&camera, camera.point);
     CHECK(bw_lua_actor(0, &read) && read.result == ACTOR_OK && read.args[1] && read.args[2] == 1);
     CHECK(read.position[0] == 7 && read.position[2] == 5 && camera.point[1] == 42);
+    CHECK((u16)read.position[1] == ((camera.point[0] >> 8 & 0xff) << 8 | (camera.point[2] >> 8 & 0xff)));
     eidos_lua_camera_target(&camera, camera.point);
     CHECK(camera.point[0] == 9 * 65536 + 32768 && camera.point[2] == 6 * 65536 + 32768);
     CHECK(bw_lua_actor(0, &release) && release.result == ACTOR_OK);

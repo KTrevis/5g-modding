@@ -1,6 +1,9 @@
 {
   "cave_palette": "slate",
   "zone": 890,
+  "details": [
+    {"texture": "km102_071", "density": 0.03, "on": "cave_floor"}
+  ],
   "chunks": [2032],
   "name": "Three Isle Path",
   "spawn": [4, 16],

@@ -74,6 +74,12 @@ int bw_service_presentation(BwPresentationService *m, const char *ns, int id, Bw
         r->result = 1;
         return 1;
     }
+    case LUA_CLOCK_HOUR: {
+        extern int bw_arm7_rtc_hour(void) __attribute__((weak));
+        if (!bw_arm7_rtc_hour) return 0;
+        r->result = bw_arm7_rtc_hour();
+        return 1;
+    }
     case LUA_FIELD_TIMER: {
         extern void eidos_ui_field_timer(u32, int, int) __attribute__((weak));
         if (!eidos_ui_field_timer || (u64)r->args[0] > 0xffffffffu ||

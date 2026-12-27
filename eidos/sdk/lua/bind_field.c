@@ -152,6 +152,7 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         r.args[0] = checked(L, 1, 16, 0);
         break;
     case LUA_FIELD_READY:
+    case LUA_CLOCK_HOUR:
         break;
     default: return luaL_error(L, "unknown service");
     }

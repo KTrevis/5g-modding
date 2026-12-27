@@ -2838,7 +2838,19 @@ fn outdoor_geometry(
                     for (texture, y) in
                         [("kusa_ec3", 0.125), ("kusa_ec2", 0.375), ("kusa_ec1", 0.5)]
                     {
-                        m.floor(texture, left, top, y, w, 1.);
+                        if !wind::sways(texture) {
+                            m.floor(texture, left, top, y, w, 1.);
+                            continue;
+                        }
+                        // Whole repeats of the picture tell the wind when each
+                        // patch moves. They do not show when it is still.
+                        for (from, to, repeats) in wind::runs(x, end, z) {
+                            m.floor(texture, from as f32, top, y, (to - from) as f32, 1.);
+                            for uv in &mut m.0.get_mut(texture).unwrap().last_mut().unwrap().1 {
+                                uv[0] += repeats[0] as f32 * 16.;
+                                uv[1] += repeats[1] as f32 * 16.;
+                            }
+                        }
                     }
                 }
                 EastLedge | WestLedge => {
@@ -3294,7 +3306,38 @@ fn filter_room_shape(
     walls.extend([0x41, 0, 0, 0]);
 }
 
+// Native blocks that serve as templates, by number of materials: 21, 25 and 26.
+const TEMPLATES: [usize; 3] = [3, 43, 50];
+
+/// A block with too many materials for the usual template takes a larger one.
+/// Details are optional: if it still lacks room, in materials or in bytes, it
+/// gives up the last ones its plan lists.
 pub fn block(
+    b: &Bridge,
+    rows: &[Row],
+    blocked: &[bool],
+    origin: [usize; 2],
+    index: usize,
+    atlas: &Atlas,
+    plan: &Plan,
+) -> Result<Vec<u8>> {
+    let build =
+        |n, template| block_with(b, rows, blocked, origin, index, atlas, plan, n, template);
+    let all = plan.details.len();
+    let first = build(all, TEMPLATES[0]);
+    if first.is_ok() {
+        return first;
+    }
+    (0..=all)
+        .rev()
+        .flat_map(|n| TEMPLATES.map(|template| (n, template)))
+        .skip(1)
+        .find_map(|(n, template)| build(n, template).ok())
+        .map_or(first, Ok)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn block_with(
     b: &Bridge,
     rows: &[Row],
     blocked: &[bool],
@@ -3302,6 +3345,8 @@ pub fn block(
     index: usize,
     atlas: &Atlas,
     plan: &Plan,
+    details: usize,
+    template: usize,
 ) -> Result<Vec<u8>> {
     if plan.hgss_interior() {
         // HGSS clears to black. Black's wider camera exposes the sky outside
@@ -3500,8 +3545,8 @@ pub fn block(
         let models = land!("176w", "176e", "177w", "177e", "178w", "178e", "179w", "179e");
         return wrap_block(models[index], plan, rows, blocked, [first, start], index);
     }
-    let raw = b.member(Member { arc: 8, index: 3 })?;
-    let bmd = raw.get(20..).ok_or("Incomplete block 3")?;
+    let raw = b.member(Member { arc: 8, index: template })?;
+    let bmd = raw.get(20..).ok_or("Incomplete template block")?;
     let model = nsbmd::parse(bmd).ok_or("Cannot read the model in block 3")?;
     if model.pos_scale != 64. || model.nodes != [nsbmd::Affine::IDENTITY] {
         return Err("Unsupported model scale or transform".into());
@@ -3987,6 +4032,27 @@ pub fn block(
             );
         }
     }
+    // One quad per tile, so a decal follows the ground on a slope.
+    let origin = plan.block_origin(index, 0);
+    let open = |detail: &details::Detail, x: usize, z: usize| {
+        detail.lies_on(&rows[start + z][first + x]) && !blocked[z * 32 + x]
+    };
+    for (layer, x, z, side) in details::scatter(plan, atlas, origin, open) {
+        if layer >= details {
+            continue;
+        }
+        let faces = mesh.0.entry(plan.details[layer].texture.clone()).or_default();
+        for (i, j) in (0..side * side).map(|i| (i % side, i / side)) {
+            let [a, b] = [(x + i) as f32, (z + j) as f32];
+            let [u, v] = [i as f32 * 16., j as f32 * 16.];
+            // Above the meadow and below the flowers.
+            let y = 1. / 32.;
+            faces.push((
+                [[a, y, b + 1.], [a + 1., y, b + 1.], [a + 1., y, b], [a, y, b]],
+                [[u, v + 16.], [u + 16., v + 16.], [u + 16., v], [u, v]],
+            ));
+        }
+    }
     if let Some(relief) = &plan.ground {
         mesh.margins(plan, index);
         // The strip at the foot of a terrace belongs to the lower ground.
@@ -4099,7 +4165,7 @@ pub fn block(
         };
         if let Some(faces) = mesh.0.remove(id) {
             lists[draw.shape] = encode_terrain(&faces, compact, id, plan.cave_palette);
-        } else if id != "sea_mizu1" {
+        } else if model.materials.iter().filter(|m| m.texture == mat.texture).count() == 1 {
             // Water has two passes sharing the same texture binding.
             free.push((draw, id));
         }
@@ -4177,6 +4243,31 @@ pub fn block(
         bindings.push((draw.material, old, id, info));
     }
     let mut body = nsbmd::replace_map_lists(bmd, &lists).ok_or("Cannot re-encode block 3")?;
+    if template != TEMPLATES[0] {
+        // Give every material the look it has in the usual template, or its
+        // plain ground look, so the block matches its neighbours.
+        let raw = b.member(Member { arc: 8, index: TEMPLATES[0] })?;
+        let usual = raw.get(20..).ok_or("Incomplete template block")?;
+        let looks = nsbmd::parse(usual).ok_or("Cannot read the usual template")?;
+        let mut passes = BTreeMap::<&str, usize>::new();
+        for (at, mat) in model.materials.iter().enumerate() {
+            let Some(old) = mat.texture.as_deref() else {
+                continue;
+            };
+            let id = bindings.iter().find(|(m, ..)| *m == at).map_or(old, |(.., id, _)| id.as_str());
+            // Water draws the same picture twice.
+            let pass = passes.entry(id).or_default();
+            let look = |id: &str, pass| {
+                let mut same = (0..looks.materials.len())
+                    .filter(|&i| looks.materials[i].texture.as_deref() == Some(id));
+                same.nth(pass)
+            };
+            let source = look(id, *pass).or_else(|| look("michi01b", 0)).ok_or("Missing ground look")?;
+            *pass += 1;
+            nsbmd::copy_map_material(&mut body, at, usual, source)
+                .ok_or_else(|| format!("Cannot copy the look of {id}"))?;
+        }
+    }
     for (mat, old, id, info) in bindings {
         nsbmd::retarget_map_material(
             &mut body,

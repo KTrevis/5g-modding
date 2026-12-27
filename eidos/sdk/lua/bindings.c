@@ -144,6 +144,7 @@ static int access_call(lua_State *L)
     switch (id) {
     case LUA_PLAY_CRY:
     case LUA_FIELD_OVERLAY:
+    case LUA_CLOCK_HOUR:
     case LUA_FIELD_TIMER:
     case LUA_RECORD_BOARD:
     case LUA_PIXEL_SCREEN:
@@ -394,7 +395,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"DisableSeasons", LUA_SEASONLESS, -1},
         {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
-        {"PixelScreen", LUA_PIXEL_SCREEN, -1},
+        {"PixelScreen", LUA_PIXEL_SCREEN, -1}, {"ClockHour", LUA_CLOCK_HOUR, -1},
         {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1}, {"Warp", LUA_WARP, -1},

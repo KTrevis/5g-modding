@@ -954,6 +954,7 @@ pub fn prepare(
             let src = (2 + SPRING) * 10;
             res.records.copy_within(src..src + 10, i * 10);
             res.records[i * 10 + 2..i * 10 + 4].copy_from_slice(&(i as u16).to_le_bytes());
+            res.records[i * 10 + 4] = wind::MEMBER as u8;
             res.files.push((14, i, spring.clone()));
         }
         let mut buildings = Buildings::for_area(area);
@@ -983,6 +984,15 @@ pub fn prepare(
         }
         res.files.push((229, member, buildings.encode()?));
         res.files.push((176, member, buildings.textures.encode()?));
+    }
+    if !pools.is_empty() {
+        // Unova keeps its own animations. Only Kanto's sectors name this one.
+        if b.base_archive(wind::ARCHIVE)?.len() != wind::MEMBER {
+            return Err("Unexpected number of ground animations".into());
+        }
+        let index = b.source().read("a/0/1/3")?[(2 + SPRING) * 10 + 4] as usize;
+        let native = b.member(Member { arc: wind::ARCHIVE, index })?;
+        res.files.push((wind::ARCHIVE, wind::MEMBER, wind::animation(&native)?));
     }
     Ok(res)
 }

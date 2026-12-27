@@ -124,6 +124,14 @@ static void now(BwArm7Time *out)
     out->second = lt->tm_sec > 59 ? 59 : lt->tm_sec;
 }
 
+int bw_arm7_rtc_hour(void)
+{
+    BwArm7Time t;
+
+    now(&t);
+    return t.hour;
+}
+
 static void put32(u32 addr, u32 v)
 {
     *(volatile u32 *)bw_ds_ptr(addr) = v;

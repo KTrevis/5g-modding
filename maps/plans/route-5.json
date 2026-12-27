@@ -1,6 +1,11 @@
 {
   "grass_encounters": {"rate": 6, "slots": [[43, 13, 13], [16, 13, 13], [16, 15, 15], [56, 10, 10], [56, 12, 12], [43, 15, 15], [16, 15, 15], [43, 16, 16], [16, 16, 16], [56, 14, 14], [16, 16, 16], [56, 16, 16]]},
   "zone": 471,
+  "details": [
+    {"texture": "km154_091", "density": 0.015},
+    {"texture": "ue_grass00", "density": 0.1},
+    {"texture": "michi_isi", "density": 0.03}
+  ],
   "scenery": [
     {"bounds": [-14, 0, 6, 8], "terrain": "forest"},
     {"bounds": [-8, 0, 8, 44], "terrain": "forest"},

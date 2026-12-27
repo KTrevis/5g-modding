@@ -1,5 +1,9 @@
 {
   "zone": 817,
+  "details": [
+    {"texture": "km000_045", "density": 0.04, "on": "km_cavesand"},
+    {"texture": "km098_118", "density": 0.012, "on": "km_cavesand"}
+  ],
   "chunks": [1711, 1714],
   "name": "Navel Rock",
   "spawn": [15, 21],

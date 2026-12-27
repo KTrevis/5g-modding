@@ -1,6 +1,10 @@
 {
   "actor_sheets": {"109": "rocket-male.png", "112": "rocket-female.png"},
   "zone": 473,
+  "details": [
+    {"texture": "km154_091", "density": 0.012, "on": "hg_grass"},
+    {"texture": "ue_grass00", "density": 0.06, "on": "hg_grass"}
+  ],
   "camera": {"tilt": [23, 23, 34, 30]},
   "music": 2113,
   "chunks": [722, 723, 724, 725],

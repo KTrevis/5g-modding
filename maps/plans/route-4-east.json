@@ -1,6 +1,12 @@
 {
   "grass_encounters": {"rate": 8, "slots": [[21, 10, 10], [19, 10, 10], [23, 6, 6], [23, 10, 10], [21, 8, 8], [19, 8, 8], [21, 12, 12], [19, 12, 12], [56, 10, 10], [23, 8, 8], [56, 12, 12], [23, 12, 12]]},
   "zone": 454,
+  "details": [
+    {"texture": "ue_grass00", "density": 0.08},
+    {"texture": "michi_isi", "density": 0.06},
+    {"texture": "km010_067", "density": 0.025},
+    {"texture": "michi_isi", "density": 0.04, "on": "path"}
+  ],
   "music": 2125,
   "chunks": [
     685,

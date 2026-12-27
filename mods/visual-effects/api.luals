@@ -1,3 +1,13 @@
+---@class AmbientLayer
+---@field shape 'petal'|'leaf'|'firefly'|'mote'|'snow'|'ember'|'sand'|'mist'
+---@field count integer
+---@field colors integer[]
+---@field dx? number Wind, in 384 x 216 viewport units per tick.
+---@field dy? number Fall, in the same units.
+---@field sway? number Default 6.
+---@field alpha? number Peak opacity 1..255, default 200.
+---@field time? 'day'|'night' Omit for both. Night runs from 20:00 to 5:00.
+---@field where? fun(x:number,z:number):boolean Matrix tile at the center of the view. Keep it cheap.
 ---@alias FieldRect fun(x:number,y:number,width:number,height:number,color:integer,alpha?:number)
 ---@class FieldEffects
 ---@field run fun(frames:integer,draw:fun(t:integer,rect:FieldRect)):boolean
@@ -7,3 +17,4 @@
 ---@field doors fun(spec:{openAt:number,closedAt:number,travel:integer,smooth?:boolean})
 ---@field current fun(spec:{x:integer,z:integer,width:integer,height:integer,dir:integer,period?:integer,sheetWidth?:integer,sheetHeight?:integer}):boolean
 ---@field particles fun(spec:{count:integer,color:integer,dx:number,dy:number}):fun()
+---@field ambient fun(layers:AmbientLayer[]):fun()
