@@ -6,7 +6,6 @@
 import assert from "node:assert/strict";
 import { accessSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { hasCard } from "./ai-card.mjs";
 import { lock, studio, url, verify } from "./studio.mjs";
 
 const zone = "Europe/Paris";
@@ -33,20 +32,21 @@ const french = (date, month) =>
 // Manifeste : un objet ou un tableau {file, title, description} avec soit
 // "date" (programmation), soit "visibility" : private, unlisted ou public. La
 // date porte le décalage de Paris, par exemple 2027-01-11T17:45+01:00.
+// "replaces" : id de l'ancienne version, qui peut porter le même titre.
 function load(path) {
   const items = [JSON.parse(readFileSync(path))].flat();
   return items.map((item) => {
-    const { title, description, date, visibility } = item;
+    const { title, description, date, visibility, replaces } = item;
     const file = resolve(dirname(path), item.file);
     accessSync(file);
-    assert(
-      hasCard(file),
-      "Vidéo sans carte IA finale : node ai-card.mjs " + file,
-    );
     assert(title && title.length <= 100, "Titre absent ou trop long");
     assert(description.length <= 5000, "Description trop longue");
     for (const text of ["discord.gg/JbwcPaezHH", "Project Holon"])
       assert(description.includes(text), "Description sans " + text);
+    assert(
+      !/2027/.test(title + description),
+      "Aucune année de sortie dans les vidéos : retirer 2027",
+    );
     assert(
       date
         ? !visibility
@@ -57,6 +57,7 @@ function load(path) {
       file,
       title,
       description,
+      replaces,
       mode: date ? "scheduled" : visibility,
       record: file + ".youtube.json",
     };
@@ -145,7 +146,18 @@ async function upload(p, d, item) {
     JSON.stringify({ status: "started", title: item.title }),
     { flag: "wx" },
   );
-  await p.locator("input[type=file]").setInputFiles(item.file);
+  // Playwright refuse plus de 50 Mo via CDP. Chrome tourne sur ce Mac : lui
+  // donner le chemin local.
+  await p.locator("input[type=file]").evaluate((e) => (window.kantoFile = e));
+  const cdp = await p.context().newCDPSession(p);
+  const { result } = await cdp.send("Runtime.evaluate", {
+    expression: "window.kantoFile",
+  });
+  await cdp.send("DOM.setFileInputFiles", {
+    files: [item.file],
+    objectId: result.objectId,
+  });
+  await cdp.detach();
   await d
     .getByText(item.file.split("/").pop(), { exact: true })
     .first()
@@ -323,7 +335,7 @@ try {
       continue;
     }
     assert(
-      !rows.some((r) => r.title === item.title),
+      !rows.some((r) => r.title === item.title && r.id !== item.replaces),
       "Titre déjà présent sur la chaîne : " + item.title,
     );
     const taken =

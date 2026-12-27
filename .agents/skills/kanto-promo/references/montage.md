@@ -18,7 +18,7 @@ Sur V13, les combats et rencontres utilisent des sauvegardes préparées. Pour l
 - Pour les extraits Eidos à 60 Hz, garder le pas de 1. Le Conseil 4 de V13 utilise une ancienne prise à 2560 × 1440, recadrée à 2112 × 1188 en (224, 88), avec une image sur deux. C’est une adaptation de cette prise. Doubler les images d’un clip à 30 i/s ne restaure pas le mouvement.
 - Dans `src/Composition.tsx`, Shot exprime les durées et décalages en secondes. Dans `src/Shorts.tsx`, Video prend start et frames en images et offset en secondes. Une Sequence Remotion compte en images de la composition. Contrôler que la prise couvre au moins le décalage plus la durée multipliée par la vitesse.
 - Pour un titre isolé, utiliser `ds_font.py` et Label. Conserver les indices tN et sN existants. Vérifier apostrophes, tirets, accents et casse. La miniature de référence associe « KANTO REMADE IN GEN 5 » au face-à-face de Chen et de la dresseuse à Bourg Palette. Tester à 320 × 180.
-- Horizontal à 60 i/s, réserver 360 images à la fin muette suivie dans Git. Dans une Sequence, utiliser `<OffthreadVideo muted src={staticFile("Kanto5G-Outro.mp4")} />`. Le trailer V13 possède déjà sa propre fin animée. Éviter de la doubler.
+- Horizontal à 60 i/s, réserver 240 images à la fin muette suivie dans Git. Dans une Sequence, utiliser `<OffthreadVideo muted src={staticFile("Kanto5G-Outro.mp4")} />`. Le trailer V13 possède déjà sa propre fin animée. Éviter de la doubler.
 - En vertical, utiliser un montage de base **sans** carte. Pour une nouvelle composition enregistrée sous un ID comme ShortSafari, fournir au script le mix local et son point d’entrée en secondes. Exemple après création de la composition :
 
 ```sh
@@ -35,5 +35,5 @@ ffmpeg -v error -xerror -i "$video" -f null -
 ```
 
 - Vérifier les pistes, la durée et les coupes, puis visionner à vitesse normale. Sur une course ou un éclair, avancer aussi image par image pour détecter les répétitions ou sauts. Vérifier les raccords audio, les pics et la fin. Une vidéo muette est attendue pour l’outro seule.
-- Lire les textes en petit. Pour les Shorts, appendCard contrôle la cadence, le nombre d’images, la durée des pistes et la destination QR à trois instants, dont un à 360 px de large. Ce test ne confirme pas que l’invitation est active. Pour l’horizontal, examiner le QR sur la portion logo avant 2027.
+- Lire les textes en petit. Pour les Shorts, appendCard contrôle la cadence, le nombre d’images, la durée des pistes et la destination QR à trois instants, dont un à 360 px de large. Ce test ne confirme pas que l’invitation est active. Pour l’horizontal, examiner le QR et vérifier que « 2027 » n’apparaît nulle part.
 - Après modification de code, exécuter `npm run lint`. Distinguer rendu local, brouillon et publication.

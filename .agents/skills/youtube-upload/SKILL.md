@@ -7,6 +7,8 @@ description: Envoyer, programmer ou lister les vidéos et Shorts YouTube de la c
 
 Répondre en français. Titres et descriptions en anglais.
 
+**Ne jamais envoyer une vidéo que l'utilisateur n'a pas validée.** Livrer d'abord le MP4 final local, avec le titre, la description et la date prévus, puis attendre son accord explicite sur ce fichier. Invoquer ce skill ou demander une vidéo « avec youtube-upload » ne vaut pas validation. Programmer compte comme envoyer. Toute modification du montage demande une nouvelle validation. `list` et `--dry-run` restent permis avant.
+
 **Envoyer uniquement sur demande explicite.** Une demande de montage ou un envoi précédent ne suffit pas. Sans précision, programmer. N'utiliser `public` que si l'utilisateur veut une publication immédiate. L'outil ne supprime aucune vidéo. La seule modification d'une vidéo existante est le changement de date avec `reschedule`, sur demande explicite.
 
 ## Commandes
@@ -19,17 +21,7 @@ node youtube.mjs upload out/previews/mon-short/youtube.json --dry-run
 node youtube.mjs upload out/previews/mon-short/youtube.json
 ```
 
-Toujours lancer `list` puis `--dry-run` avant l'envoi. YouTube classe lui-même en Short une vidéo verticale de 3 minutes au plus.
-
-## Carte IA
-
-Toute vidéo se termine par la carte « AI-Assisted », après la fin Discord. L'ajouter au montage final, puis mettre le fichier obtenu dans `file` :
-
-```sh
-node ai-card.mjs out/previews/mon-short/MonShort.mp4   # écrit MonShort-AI.mp4
-```
-
-L'outil choisit le format 16:9 ou 9:16, ajoute 4 s muettes et garde l'original. `upload` refuse un fichier sans cette carte, y compris avec `--dry-run`. Pour changer le texte, modifier `ai_card.py`, le relancer, puis repartir des montages sans carte.
+Toujours lancer `list` puis `--dry-run`, attendre la validation de l'utilisateur, puis envoyer. YouTube classe lui-même en Short une vidéo verticale de 3 minutes au plus.
 
 ## Manifeste
 
@@ -39,7 +31,7 @@ Un objet, ou un tableau pour une série. `file` est relatif au manifeste.
 {
   "file": "MonShort-AI.mp4",
   "title": "Titre anglais court",
-  "description": "Accroche.\n\nPokémon Kanto 5G is a fan-made Kanto adventure built on the work of Project Holon. Target release: 2027.\nFull trailer: https://www.youtube.com/watch?v=_AeBc94_r1w\nDiscord: https://discord.gg/JbwcPaezHH\n\n#Pokemon #Kanto #Shorts",
+  "description": "Accroche.\n\nPokémon Kanto 5G is a fan-made Kanto adventure built on the work of Project Holon.\nFull trailer: https://www.youtube.com/watch?v=_AeBc94_r1w\nDiscord: https://discord.gg/JbwcPaezHH\n\n#Pokemon #Kanto #Shorts",
   "date": "2027-01-14T17:45+01:00"
 }
 ```

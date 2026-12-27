@@ -54,7 +54,7 @@ for key, line in enumerate(
         "Brock", "Misty", "Lt. Surge", "Erika", "Koga", "Sabrina", "Blaine", "Giovanni",
         "Boulder Badge", "Cascade Badge", "Thunder Badge", "Rainbow Badge",
         "Soul Badge", "Marsh Badge", "Volcano Badge", "Earth Badge",
-        "2027",
+        "",  # Unused slot retained for stable title IDs.
         "Built on the work of Project Holon",
         "Elite Four - Lorelei",
         "Elite Four - Bruno",
