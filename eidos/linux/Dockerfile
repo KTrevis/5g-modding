@@ -5,7 +5,7 @@ FROM ubuntu:22.04
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl file git ninja-build pkg-config python3 python3-pip \
         libasound2-dev libdbus-1-dev libdrm-dev libegl1-mesa-dev libgbm-dev libgl1-mesa-dev \
-        libibus-1.0-dev libpulse-dev libudev-dev libwayland-dev libx11-dev libxcursor-dev \
+        libibus-1.0-dev libpulse-dev libudev-dev libusb-1.0-0-dev libwayland-dev libx11-dev libxcursor-dev \
         libxext-dev libxfixes-dev libxi-dev libxkbcommon-dev libxrandr-dev libxss-dev \
         libxtst-dev wayland-protocols \
     && rm -rf /var/lib/apt/lists/*

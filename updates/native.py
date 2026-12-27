@@ -114,6 +114,10 @@ def resources(mods):
             "git",
             "ls-files",
             "-z",
+            # New maps ship before they are committed, like new Lua files.
+            "--cached",
+            "--others",
+            "--exclude-standard",
             "--",
             "mods/kanto/a",
             "mods/kanto/*.rgba",
@@ -130,6 +134,13 @@ def resources(mods):
         if not name or path.resolve() != path or path.suffix.lower() in {".nds", ".sav", ".key", ".exe"}:
             raise ValueError(f"Unexpected game resource - {name}")
         if name.split("/")[1] in mods and name not in generated:
+            yield path, name
+
+
+def maps(mods):
+    """Our maps and images. ROM conversions, sounds and settings stay with the client build."""
+    for path, name in resources(mods):
+        if name.startswith("mods/kanto/") and not name.startswith("mods/kanto/wb_sound_data.sdat/"):
             yield path, name
 
 
@@ -160,8 +171,14 @@ def bundle(channel, out, public, release):
             for name in release["mods"]:
                 digest = release["packages"][name]["sha256"]
                 z.write(public / (digest + ".zip"), digest + ".zip", zipfile.ZIP_STORED)
+            packed = set()
+            if pkg := release.get("maps"):
+                name = pkg["sha256"] + ".zip"
+                z.write(public / name, name, zipfile.ZIP_STORED)
+                packed.update(pkg["files"])
             for path, name in resources(release["mods"]):
-                z.write(path, name)
+                if name not in packed:
+                    z.write(path, name)
             for path, name in theme(channel.parent):
                 z.write(path, name)
         target.replace(out / "onboarding.zip")
@@ -191,6 +208,8 @@ def mac_app(host):
                     CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="Eidos",
                     CFBundlePackageType="APPL", CFBundleShortVersionString=version,
                     CFBundleVersion=version, NSHighResolutionCapable=True)
+        info.update(plistlib.loads((EIDOS / "host/switch2.plist").read_bytes()))
+        shutil.copy2(EIDOS / "host/wavebird.LICENSE", resources / "WaveBird.txt")
         (contents / "Info.plist").write_bytes(plistlib.dumps(info))
         links = subprocess.check_output(["otool", "-L", binary], text=True)
         for line in links.splitlines()[1:]:
@@ -206,8 +225,23 @@ def mac_app(host):
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(library, dest)
             license_path = library.parent.parent / "LICENSE.txt"
+            if not license_path.is_file():
+                license_path = library.parent.parent / "share/licenses/SDL3/LICENSE.txt"
             if license_path.is_file():
                 shutil.copyfile(license_path, resources / "SDL3.txt")
+            # SDL's Switch 2 driver links Homebrew libusb on macOS.
+            deps = subprocess.check_output(["otool", "-L", library], text=True)
+            for dep in deps.splitlines()[2:]:
+                path = Path(dep.strip().split(" (compatibility", 1)[0])
+                if not path.name.startswith("libusb-1.0."):
+                    continue
+                usb = dest.parent / path.name
+                shutil.copyfile(path, usb)
+                shutil.copyfile(path.parent.parent / "COPYING", resources / "libusb.txt")
+                local = "@loader_path/" + usb.name
+                subprocess.run(["install_name_tool", "-id", local, usb], check=True)
+                subprocess.run(["install_name_tool", "-change", path, local, dest], check=True)
+                subprocess.run(["codesign", "--force", "--sign", "-", usb], check=True)
             new = "@executable_path/../Frameworks/" + dest.name
             subprocess.run(["install_name_tool", "-id", new, dest], check=True)
             subprocess.run(["install_name_tool", "-change", linked, new, binary], check=True)

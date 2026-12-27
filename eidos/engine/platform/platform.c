@@ -435,17 +435,22 @@ static int pad_binding_held(SDL_Gamepad *gc, const EidosPadBinding *b)
  * PlayStation's cross) the shipped binding turns to that pad's habit: A
  * south, B east, X west, Y north.  A binding the player made stands as set.
  */
-static int pad_bottom_confirms(int type)
+static int face_index(int type, int index)
 {
+    /* SDL exposes GameCube A south, B west, X east and Y north. */
+    static const int cube[] = { SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_SOUTH,
+                                SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_EAST };
+    if (index < 0 || index > SDL_GAMEPAD_BUTTON_NORTH) return index;
     switch (type) {
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
     case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+        return index;
     case SDL_GAMEPAD_TYPE_GAMECUBE:
-        return 0;
+        return cube[index];
     default:
-        return 1;
+        return index ^ 1;
     }
 }
 
@@ -485,9 +490,8 @@ static EidosPadBinding pad_binding_for(const EidosPlatform *p, const EidosPadBin
 {
     EidosPadBinding r = *b;
 
-    if (p->face_default && pad_bottom_confirms(type) && r.kind == EIDOS_PADBIND_BUTTON &&
-        r.index >= SDL_GAMEPAD_BUTTON_SOUTH && r.index <= SDL_GAMEPAD_BUTTON_NORTH) {
-        r.index ^= 1;           /* south <-> east, west <-> north */
+    if (p->face_default && r.kind == EIDOS_PADBIND_BUTTON) {
+        r.index = face_index(type, r.index);
     }
     return r;
 }
@@ -498,14 +502,13 @@ extern int eidos_ui_debug_battle_started(void) __attribute__((weak));
 
 static int forced_pad_family(void);
 
-int eidos_platform_face_swap(const EidosPlatform *p)
+int eidos_platform_face_index(const EidosPlatform *p, int index)
 {
     int f = forced_pad_family();
-
-    if (f >= 0) {
-        return p != NULL && p->face_default && f != 5 && f != 6;   /* (Switch and GameCube confirm on the right) */
-    }
-    return p != NULL && p->face_default && pad_bottom_confirms(p->pad_type);
+    if (!p || !p->face_default) return index;
+    if (f < 0) return face_index(p->pad_type, index);
+    return face_index(f == 5 ? SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO :
+                      f == 6 ? SDL_GAMEPAD_TYPE_GAMECUBE : SDL_GAMEPAD_TYPE_UNKNOWN, index);
 }
 
 void eidos_platform_set_pad_custom(EidosPlatform *p, int on)

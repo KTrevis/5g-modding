@@ -2,8 +2,10 @@
 
 ---@alias EidosDirection 0|1|2|3 Up (-Z), down (+Z), left (-X), right (+X).
 
----Register once per zone at mod load. Runs on the first ready field tick
----of each visit, including save loads and hot reloads in the same zone.
+---Register once per zone at mod load. Runs once the map is loaded on each
+---visit, before the entrance fade and door animation, and after save loads
+---and hot reloads in the same zone. FieldReady may still be false: spawned
+---actors, barriers and props work, but routes start when the event ends.
 ---Return false to retry on the next ready tick. Undo partial setup first.
 ---@param zone integer Zone ID (0..65535).
 ---@param callback fun(zone:integer):boolean? Receives the current zone ID.

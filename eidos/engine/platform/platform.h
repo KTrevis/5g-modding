@@ -526,10 +526,9 @@ int  eidos_platform_pad_last(const EidosPlatform *p);
 /* The icon family for the pad in use (engine/ui/padglyph.h UI_PAD_*), from
  * the type SDL reports for the pad pressed last. */
 int  eidos_platform_pad_family(const EidosPlatform *p);
-/* Non-zero while A, B, X, Y are bound as shipped and the pad in use confirms
- * with its bottom button (Xbox, PlayStation): the shipped bindings then
- * read as A south, B east, X west, Y north. */
-int  eidos_platform_face_swap(const EidosPlatform *p);
+/* SDL position for a shipped face binding on the current controller.
+ * Explicit player bindings pass through unchanged. */
+int  eidos_platform_face_index(const EidosPlatform *p, int index);
 /* The player has bound the pad themselves (settings.ini [pad] custom): no
  * swap from then on, even when the bindings equal the shipped ones. */
 void eidos_platform_set_pad_custom(EidosPlatform *p, int on);
