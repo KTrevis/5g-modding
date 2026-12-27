@@ -3,8 +3,8 @@ local items = require("items")
 local state = Q.data
 
 
-local function person(zone, id, sprite, x, z, talk, when)
-    actors.place {zone=zone, id="sevii-" .. id, sprite=sprite, x=x, z=z, dir=1, when=when,
+local function person(zone, id, sprite, x, z, talk, when, dir)
+    actors.place {zone=zone, id="sevii-" .. id, sprite=sprite, x=x, z=z, dir=dir or 1, when=when,
         talk=type(talk) == "function" and talk or function() Q.say(talk) end}
 end
 
@@ -28,7 +28,7 @@ local function gift(id, name, key, value)
     Q.reward(id, name, "Sevii Islands", items.keyItemJingle)
 end
 
-person(811, "player", 11, 17, 51, "The Game Corner is east of the Pokémon Center. Look for the last door.")
+person(811, "player", 11, 17, 51, "The Game Corner is east of the Pokémon Center. Look for the last door.", nil, 3)
 person(814, "pilot", 63, 63, 56, "I used to have this pier to myself. Now I have to reel in my line every time a ferry docks!")
 require("sevii_daycare")(person, house)
 house(861, 44, "Nothing ever happens here, they say. Have they seen the valley or the pattern in the forest? Our island keeps its history outdoors.")
@@ -48,7 +48,7 @@ for _, zone in ipairs({840, 848, 860, 866}) do
 end
 
 for _, zone in ipairs({833, 838, 853}) do
-    person(zone, "dispatch-" .. zone, 52, 3, 12, guidance)
+    person(zone, "dispatch-" .. zone, 52, 3, 12, guidance, nil, 3)
 end
 
 require("sevii_expeditions")(person, gift)

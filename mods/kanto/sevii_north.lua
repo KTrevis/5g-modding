@@ -135,14 +135,14 @@ walker("s",9,46,72,135,bruno)
 resident(870,"blaster",64,36,48,moves.tutor("northExplosion",153,"Explosion",
     "Explosion knocks out the user. Always have a partner in reserve.",moves.machine(153)))
 resident(851,"slam",18,4,8,moves.tutor("northSlam",34,"Body Slam",
-    "Bend your knees when you land. The floorboards will thank you!",slam))
-resident(851,"cushion",18,10,8,"Oof! My brother calls that practice. I call it a very short nap.")
-resident(813,"dolls",9,39,39,dolls)
-resident(813,"snow",18,35,35,"A handful of clean ice from the cave, a splash of juice... instant slush!")
+    "Bend your knees when you land. The floorboards will thank you!",slam),nil,3)
+resident(851,"cushion",18,10,8,"Oof! My brother calls that practice. I call it a very short nap.",nil,2)
+resident(813,"dolls",9,39,39,dolls,nil,2)
+resident(813,"snow",18,35,35,"A handful of clean ice from the cave, a splash of juice... instant slush!",nil,3)
 resident(813,"neighbor",46,29,37,function()
     if s.seviiNetwork==7 then return lapras() end
     Q.say("Lorelei is back! When the city gets too noisy she comes home to the sound of the falls.")
-end)
+end,nil,2)
 sign(813,21,34,"Four Island. A warm welcome at the foot of the ice.")
 sign(813,42,38,"Lorelei's house. Please wipe your feet.")
 sign(816,57,59,"Seven Island. The canyon trail starts at the southern bridge.")
@@ -193,10 +193,10 @@ end
 resident(852,"stickers",44,4,8,stickers)
 
 for _,pet in ipairs({
-    {4181,84,17,31,"Doduo: Kwee! Kwee!"},{4126,29,19,32,"Nidoran: Nii!"},
-    {4129,32,20,32,"Nidoran: Raaan!"},{4151,54,22,30,"Psyduck: Kwa?"},
+    {4181,84,17,31,"Doduo: Kwee! Kwee!",3},{4126,29,19,32,"Nidoran: Nii!",3},
+    {4129,32,20,32,"Nidoran: Raaan!",2},{4151,54,22,30,"Psyduck: Kwa?",1},
 }) do
-    resident(813,"pet"..pet[2],pet[1],pet[3],pet[4],function() G.PlayCry(pet[2]) Q.say(pet[5]) end)
+    resident(813,"pet"..pet[2],pet[1],pet[3],pet[4],function() G.PlayCry(pet[2]) Q.say(pet[5]) end,nil,pet[6])
 end
 -- Lorelei starts with six toys. Every subsequent Hall of Fame entry
 -- brings another one home, including on saves made before this update.
@@ -212,17 +212,17 @@ for i,toy in ipairs(collection) do
         function() return i<=6+math.max(0,(s.northWins or 1)-1) end)
 end
 
-resident(848,"local",44,10,8,"Lorelei was a regular here long before she joined the Elite Four.")
+resident(848,"local",44,10,8,"Lorelei was a regular here long before she joined the Elite Four.",nil,2)
 resident(848,"camper",11,10,5,"I packed for a tropical island. Nobody warned me about Icefall Cave!")
-resident(866,"nature",15,10,8,"My two Pokémon are the same species. One loves a crowd and the other hides behind me.")
+resident(866,"nature",15,10,8,"My two Pokémon are the same species. One loves a crowd and the other hides behind me.",nil,2)
 resident(866,"angler",63,10,5,"The fish here don't bite like the ones back home. Try a different rod.")
 resident(866,"supplies",64,7,4,"Repels, Potions and a partner that knows Surf. I'm ready for the ruins!")
-resident(846,"rare",30,3,12,"A rare Ice Pokémon lives in the cave. Please leave enough for the next generation.")
-resident(846,"eggs",26,11,12,"The Day Care couple once found an Egg between two Pokémon. They still talk about it.")
-resident(846,"issue",44,9,15,"The ferry brought my fishing magazine. Where's the new Pokémon Journal?")
-resident(864,"link",44,3,12,"A link between islands can change a whole town. Ask Celio what he's working on.")
+resident(846,"rare",30,3,12,"A rare Ice Pokémon lives in the cave. Please leave enough for the next generation.",nil,3)
+resident(846,"eggs",26,11,12,"The Day Care couple once found an Egg between two Pokémon. They still talk about it.",nil,2)
+resident(846,"issue",44,3,15,"The ferry brought my fishing magazine. Where's the new Pokémon Journal?",nil,2)
+resident(864,"link",44,3,12,"A link between islands can change a whole town. Ask Celio what he's working on.",nil,3)
 resident(864,"wake",67,11,12,"Did you come on the ferry? On a clear day you can see all seven islands from the deck.")
-resident(864,"tower",14,9,15,"Trainer Tower is north of town. My best time is still on the board!")
+resident(864,"tower",14,9,15,"Trainer Tower is north of town. My best time is still on the board!",nil,2)
 for _,zone in ipairs({846,864}) do
     for x=3,4 do
         sign(zone,x,10,zone==846 and "Pokémon Journal, last month's issue. The first page is missing." or
@@ -265,8 +265,8 @@ local function dance(actor)
     s.northDanced=true
     Q.say("Your party looks refreshed. Come back for another dance any time!")
 end
-resident(869,"dancer",30,4,8,dance)
-resident(869,"chansey",4210,10,8,function() G.PlayCry(113) Q.say("Chansey: Chaan! Chaan!") end)
+resident(869,"dancer",30,4,8,dance,nil,3)
+resident(869,"chansey",4210,10,8,function() G.PlayCry(113) Q.say("Chansey: Chaan! Chaan!") end,nil,2)
 
 -- An original visiting Trainer stands in for an e-Reader card. Party
 -- management stays on the PC, so the player's team never needs restoring.

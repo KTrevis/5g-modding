@@ -71,7 +71,7 @@ local function certificate(name, count)
     end
 end
 
-require("actors").place {zone = 593, id = "celadon-designer", x = 4, z = 12, dir = 1, sprite = 52,
+require("actors").place {zone = 593, id = "celadon-designer", x = 4, z = 12, dir = 0, sprite = 52,
     talk = function()
         local count = caught()
         if not count then

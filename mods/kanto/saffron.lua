@@ -125,15 +125,15 @@ actors.place {zone = 492, id = "saffron-toys", sprite = 77, x = 5, z = 15, dir =
         failed = "No room? Here's your money back.",
     }}
 
-local function resident(zone, id, x, z, sprite, text)
-    actors.place {zone = zone, id = id, x = x, z = z, sprite = sprite, dir = 1,
+local function resident(zone, id, x, z, sprite, text, dir)
+    actors.place {zone = zone, id = id, x = x, z = z, sprite = sprite, dir = dir or 1,
         talk = function() Q.say(text) end}
 end
 actors.onTalk(Q.map(474):npc(0), function()
     Q.say("My daughter is upstairs. She's so good at copying voices that her father keeps answering himself.")
 end)
-resident(474, "copycat-father", 4, 5, 24, "I bought her a Poké Doll at the Pokémon Center. Now she wants a whole shelf of them.")
-resident(474, "copycat-chansey", 11, 6, 4210, "Chansey: Chaan!")
+resident(474, "copycat-father", 4, 5, 24, "I bought her a Poké Doll at the Pokémon Center. Now she wants a whole shelf of them.", 3)
+resident(474, "copycat-chansey", 11, 6, 4210, "Chansey: Chaan!", 2)
 resident(475, "copycat-doduo", 5, 6, 4181, "Doduo: Copy! Copy!")
 local room = Q.map(475)
 room:onInteract(4, 3, function() Q.say("Copycat has a list of the dolls she's still missing.") end)
@@ -175,8 +175,8 @@ end)
 
 local post = Q.map(479)
 actors.onTalk(post:npc(0), function() Q.say("A letter came from the Pokémon League. You can read it on the table.") end)
-resident(479, "saffron-pidgey", 5, 7, 4112, "Pidgey: Coo!")
-resident(479, "saffron-mail", 6, 5, 14, "My Pidgey delivers messages. Copycat sent a request for a Poké Doll!")
+resident(479, "saffron-pidgey", 5, 7, 4112, "Pidgey: Coo!", 3)
+resident(479, "saffron-mail", 6, 5, 14, "My Pidgey delivers messages. Copycat sent a request for a Poké Doll!", 2)
 post:onInteract(8, 6, function() Q.say("Trainers! Collect all eight Gym Badges to enter the Pokémon League at Indigo Plateau.") end)
 local club = Q.map(478)
 -- The Trainers Club follows Kanto's League result, including after a reload.
@@ -206,20 +206,20 @@ actors.onTalk(club:npc(0), fan("The Dojo trains Fighting types. Psychic Pokémon
     "Did you see the Champion's battles? I've started training at the Dojo again!"))
 actors.onTalk(club:npc(1), fan("At the Gym, the floor panels send you from room to room.",
     "I watched you battle all the way to the top. I'm your number one fan!"))
-local function member(id, sprite, x, z, before, after)
-    actors.place {zone=478, id="club-" .. id, sprite=sprite, x=x, z=z, dir=1, talk=fan(before, after)}
+local function member(id, sprite, x, z, dir, before, after)
+    actors.place {zone=478, id="club-" .. id, sprite=sprite, x=x, z=z, dir=dir, talk=fan(before, after)}
 end
-member("sabrina", 9, 5, 4, "I want to be just like Sabrina. Do you think I could be a Gym Leader?",
+member("sabrina", 9, 5, 4, 2, "I want to be just like Sabrina. Do you think I could be a Gym Leader?",
     "You're the Champion! Could you show me how to train like you?")
-member("brock", 11, 3, 5, "Brock's my hero. He never loses his cool!",
+member("brock", 11, 3, 5, 3, "Brock's my hero. He never loses his cool!",
     "Champion! Could you autograph my shorts?")
-member("gentleman", 44, 10, 4, "Keep winning and soon everyone here will know your name.",
+member("gentleman", 44, 10, 4, 0, "Keep winning and soon everyone here will know your name.",
     "I had the pleasure of watching your last match. A magnificent performance!")
-member("rocker", 18, 12, 6, "I love the way Lt. Surge talks. You can hear him across the Gym!",
+member("rocker", 30, 12, 6, 2, "I love the way Lt. Surge talks. You can hear him across the Gym!",
     "I knew you'd win! I kept telling everyone here.")
-member("beauty", 21, 11, 8, "Some Trainers look their best in the middle of a battle.",
+member("beauty", 21, 11, 8, 2, "Some Trainers look their best in the middle of a battle.",
     "I was cheering so loudly when you won that I lost my voice!")
-member("dojo", 46, 5, 8, "My master trains in the Dojo every day. No one works harder.",
+member("dojo", 46, 5, 8, 0, "My master trains in the Dojo every day. No one works harder.",
     "Congratulations, Champion! I'm still rooting for my master at the Dojo.")
 local house = Q.map(480)
 actors.onTalk(house:npc(0), function()

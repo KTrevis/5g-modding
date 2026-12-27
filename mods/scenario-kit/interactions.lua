@@ -114,101 +114,105 @@ end
 function player:walkTo(x, z) return travel(self, x, z, false) end
 function player:spinTo(x, z) return travel(self, x, z, true) end
 
-local function npcRef(zone, id, source)
-    local npc = {zone = zone, id = id}
-    function npc:visibleWhen(predicate) self.visible = predicate end
-    function npc:onTalk(callback, when)
-        self.talk, self.when = callback, when
-        if source then self.source = source() end
-    end
-    function npc:sightDistance(range, dir)
-        if G.Zone() ~= zone or not G.FieldReady() then return nil, "unavailable" end
-        return field.sight(id, range, dir)
-    end
-    function npc:say(text) D.say(text) end
-    function npc:position()
-        if G.Zone() ~= zone or not G.FieldReady() then return nil, "unavailable" end
-        return field.position(id)
-    end
-    function npc:face(dir)
-        local a, why = acquire(self)
-        if not a then return false, why end
-        local ok, err = a:Face(dir)
-        release()
-        return ok, err
-    end
-    function npc:approachPlayer(range, dir)
-        local a, err = acquire(self)
-        if not a then return false, err end
-        local ok, why = a:ApproachPlayer(range, dir)
-        release()
-        return ok, why
-    end
-    function npc:walkTo(x, z)
-        local a, err = acquire(self)
-        if not a then return false, err end
-        local pos, why = a:Inspect()
-        if not pos then release() return false, why end
-        x, z = destination(x, z, pos)
-        if not x then release() return false, z end
-        local steps, M = {}, actors().Move
-        if z ~= pos.z then steps[1] = (z < pos.z and M.up or M.down)(math.abs(z - pos.z)) end
-        if x ~= pos.x then steps[#steps+1] = (x < pos.x and M.left or M.right)(math.abs(x - pos.x)) end
-        local ok = true
-        if #steps > 0 then
-            ok, err = a:Play(M.sequence(steps))
-            if ok then
-                repeat
-                    pause("NPC walk " .. id)
-                    pos, err = a:Inspect()
-                until not pos or pos.state ~= "playing"
-                ok = pos ~= nil and pos.state ~= "blocked" and pos.x == x and pos.z == z
-                if not ok then err = err or "blocked" end
-            end
+-- Refs outlive every visited map. Share methods to keep long sessions under
+-- the Lua memory cap. The sandbox has no setmetatable.
+local NPC, Map = {}, {}
+local function bind(ref, methods)
+    for name, method in pairs(methods) do ref[name] = method end
+    return ref
+end
+function NPC:visibleWhen(predicate) self.visible = predicate end
+function NPC:onTalk(callback, when)
+    self.talk, self.when = callback, when
+    local source = maps[self.zone].trackSource
+    if source then self.source = source() end
+end
+function NPC:sightDistance(range, dir)
+    if G.Zone() ~= self.zone or not G.FieldReady() then return nil, "unavailable" end
+    return field.sight(self.id, range, dir)
+end
+function NPC:say(text) D.say(text) end
+function NPC:position()
+    if G.Zone() ~= self.zone or not G.FieldReady() then return nil, "unavailable" end
+    return field.position(self.id)
+end
+function NPC:face(dir)
+    local a, why = acquire(self)
+    if not a then return false, why end
+    local ok, err = a:Face(dir)
+    release()
+    return ok, err
+end
+function NPC:approachPlayer(range, dir)
+    local a, err = acquire(self)
+    if not a then return false, err end
+    local ok, why = a:ApproachPlayer(range, dir)
+    release()
+    return ok, why
+end
+function NPC:walkTo(x, z)
+    local a, err = acquire(self)
+    if not a then return false, err end
+    local pos, why = a:Inspect()
+    if not pos then release() return false, why end
+    x, z = destination(x, z, pos)
+    if not x then release() return false, z end
+    local steps, M = {}, actors().Move
+    if z ~= pos.z then steps[1] = (z < pos.z and M.up or M.down)(math.abs(z - pos.z)) end
+    if x ~= pos.x then steps[#steps+1] = (x < pos.x and M.left or M.right)(math.abs(x - pos.x)) end
+    local ok = true
+    if #steps > 0 then
+        ok, err = a:Play(M.sequence(steps))
+        if ok then
+            repeat
+                pause("NPC walk " .. self.id)
+                pos, err = a:Inspect()
+            until not pos or pos.state ~= "playing"
+            ok = pos ~= nil and pos.state ~= "blocked" and pos.x == x and pos.z == z
+            if not ok then err = err or "blocked" end
         end
-        release()
-        return ok, err
     end
-    function npc:battle(trainer, name, class)
-        assert(G.Zone() == zone, "unavailable")
-        return combat.trainer(trainer, name, class)
-    end
-    return npc
+    release()
+    return ok, err
+end
+function NPC:battle(trainer, name, class)
+    assert(G.Zone() == self.zone, "unavailable")
+    return combat.trainer(trainer, name, class)
+end
+function Map:npc(id)
+    assert(math.type(id) == "integer" and id >= 0 and id <= 65535, "invalid NPC")
+    self.actors[id] = self.actors[id] or bind({zone = self.zone, id = id}, NPC)
+    return self.actors[id]
+end
+function Map:onEnter(fn)
+    table.insert(self.entries, fn)
+    if self.trackHandler then self.trackHandler("enter", #self.entries) end
+end
+function Map:onIdle(fn)
+    self.idle = self.idle or {}
+    table.insert(self.idle, fn)
+    if self.trackHandler then self.trackHandler("idle", #self.idle) end
+end
+function Map:onStep(fn)
+    table.insert(self.steps, fn)
+    if self.trackHandler then self.trackHandler("step", #self.steps) end
+end
+function Map:onInteract(x, z, callback, when)
+    assert(math.type(x) == "integer" and x >= 0 and x <= 32767, "invalid x")
+    assert(math.type(z) == "integer" and z >= 0 and z <= 32767, "invalid z")
+    assert(type(callback) == "function" and (when == nil or type(when) == "function"),
+           "expected interaction callback and optional guard")
+    self.tiles = self.tiles or {}
+    local key = x * 32768 + z
+    assert(not self.tiles[key], "duplicate tile interaction")
+    self.tiles[key] = {callback = callback, when = when, source=self.trackSource and self.trackSource()}
 end
 
 function I.map(zone)
     assert(math.type(zone) == "integer" and zone >= 0 and zone < 65535, "invalid map")
     if maps[zone] then return maps[zone] end
-    local map = {actors = {}, entries = {}, steps = {}}
+    local map = bind({zone = zone, actors = {}, entries = {}, steps = {}}, Map)
     if S.inspector then S.inspector.register(zone, map) end
-    function map:npc(id)
-        assert(math.type(id) == "integer" and id >= 0 and id <= 65535, "invalid NPC")
-        self.actors[id] = self.actors[id] or npcRef(zone, id, self.trackSource)
-        return self.actors[id]
-    end
-    function map:onEnter(fn)
-        table.insert(self.entries, fn)
-        if self.trackHandler then self.trackHandler("enter", #self.entries) end
-    end
-    function map:onIdle(fn)
-        self.idle = self.idle or {}
-        table.insert(self.idle, fn)
-        if self.trackHandler then self.trackHandler("idle", #self.idle) end
-    end
-    function map:onStep(fn)
-        table.insert(self.steps, fn)
-        if self.trackHandler then self.trackHandler("step", #self.steps) end
-    end
-    function map:onInteract(x, z, callback, when)
-        assert(math.type(x) == "integer" and x >= 0 and x <= 32767, "invalid x")
-        assert(math.type(z) == "integer" and z >= 0 and z <= 32767, "invalid z")
-        assert(type(callback) == "function" and (when == nil or type(when) == "function"),
-               "expected interaction callback and optional guard")
-        self.tiles = self.tiles or {}
-        local key = x * 32768 + z
-        assert(not self.tiles[key], "duplicate tile interaction")
-        self.tiles[key] = {callback = callback, when = when, source=self.trackSource and self.trackSource()}
-    end
     maps[zone] = map
     return map
 end

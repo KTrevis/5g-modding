@@ -144,7 +144,7 @@ for index, hint in ipairs({
     "The Warden lost his teeth just east of the Secret House. Look for something shiny!",
 }) do
     actors.place {zone = 683 + index, id = "safari-guide-" .. index, sprite = 15,
-        x = 8, z = 7, dir = 1, talk = function()
+        x = 8, z = 7, dir = index % 2 == 0 and 2 or 1, talk = function()
             Q.say(hint)
             if playing() then Q.say(state.safariSteps .. " steps and " .. state.safariBalls .. " Safari Balls left.") end
         end}
@@ -202,15 +202,15 @@ actors.place {zone = 623, id = "safari-instructor", x = 7, z = 6, sprite = 24, d
         Q.say("Throw a Safari Ball to catch a Pokémon. Bait keeps it nearby. A rock makes it easier to catch, but it might run!")
     end}
 
-local function guest(zone, id, x, z, sprite, text)
-    actors.place {zone = zone, id = "safari-" .. id, x = x, z = z, sprite = sprite, dir = 1,
+local function guest(zone, id, x, z, sprite, text, dir)
+    actors.place {zone = zone, id = "safari-" .. id, x = x, z = z, sprite = sprite, dir = dir or 1,
         talk = function() Q.say(text) end}
 end
-guest(684, "sara", 5, 6, 26, "Sara: Have you seen Erik? We agreed to meet at the zoo. I thought he meant in here!")
+guest(684, "sara", 5, 6, 26, "Sara: Have you seen Erik? We agreed to meet at the zoo. I thought he meant in here!", 3)
 guest(684, "gifts", 12, 4, 11, "I'm catching Pokémon to take home as gifts!")
-guest(685, "count", 5, 6, 24, "How many did you catch? I'm worn out!")
-guest(685, "chansey", 12, 4, 19, "I caught a Chansey! That made the whole trip worthwhile.")
-guest(686, "collector", 5, 6, 11, "You can keep anything you find here. Watch your step count if you go after every item!")
-guest(686, "eevee", 12, 4, 44, "My Eevee evolved into Flareon. My friend's turned into Vaporeon. How did that happen?")
-guest(687, "bait", 5, 6, 63, "I throw bait if a Pokémon looks ready to bolt. A rock might scare it off.")
+guest(685, "count", 5, 6, 24, "How many did you catch? I'm worn out!", 2)
+guest(685, "chansey", 12, 4, 19, "I caught a Chansey! That made the whole trip worthwhile.", 2)
+guest(686, "collector", 5, 6, 11, "You can keep anything you find here. Watch your step count if you go after every item!", 3)
+guest(686, "eevee", 12, 4, 44, "My Eevee evolved into Flareon. My friend's turned into Vaporeon. How did that happen?", 2)
+guest(687, "bait", 5, 6, 63, "I throw bait if a Pokémon looks ready to bolt. A rock might scare it off.", 2)
 guest(687, "hiker", 12, 4, 28, "I walked all that way and didn't meet the Pokémon I wanted. Time for another try!")

@@ -1,5 +1,6 @@
 """Cross-check published Kanto terrain against script and map sources."""
 from collections import Counter, defaultdict
+from itertools import combinations
 import json
 from pathlib import Path
 import struct
@@ -7,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-from maps import actors, audit_people, live
+from maps import actors, audit_people, live, trainer_routes
 
 ROOT = actors.ROOT
 MAPS = ROOT / "maps"
@@ -115,6 +116,74 @@ class Atlas(unittest.TestCase):
         zones = range(audit_people.FIRST, audit_people.ZONES)
         problems = [row for row in audit_people.audit(zones) if row[-1]]
         self.assertEqual(problems, [])
+
+    def test_center_visitors_look_varied(self):
+        # Every Center shares one floor plan, so clones and a crowd facing the
+        # camera stand out. Clerks and the nurse are native and not covered.
+        centers = {p["zone"] for p in (json.loads(f.read_text()) for f in (MAPS / "plans").glob("*.json"))
+                   if p.get("pokemon_center")}
+        crowds = defaultdict(list)
+        for kind, zone, x, z, name, args in actors.declarations():
+            if kind == "position" and zone in centers:
+                crowds[zone].append(args)
+        for zone, people in crowds.items():
+            with self.subTest(zone=zone):
+                sprites = [sprite for _, sprite, _ in people]
+                self.assertEqual(len(sprites), len(set(sprites)), sprites)
+                if len(people) > 2:
+                    self.assertGreater(len({facing for _, _, facing in people}), 1)
+
+    def test_fences_turn_without_a_gap(self):
+        # Two fence tiles that only touch by a corner are drawn apart. Banks of
+        # a canal and quays may keep separate fences on each side of the water.
+        for path in sorted((MAPS / "plans").glob("*.json")):
+            rows = [[cell if isinstance(cell, str) else cell.get("terrain") for cell in row]
+                    for row in json.loads(path.read_text()).get("rows", [])]
+            for z, (row, below) in enumerate(zip(rows, rows[1:])):
+                for x in range(min(len(row), len(below)) - 1):
+                    a, b, c, d = row[x], row[x+1], below[x], below[x+1]
+                    for pair, sides in (((a, d), (b, c)), ((b, c), (a, d))):
+                        if pair == ("fence", "fence"):
+                            self.assertTrue({"fence", "water"} & set(sides), (path.name, x, z))
+
+    def test_trainers_look_somewhere_open(self):
+        script = ('package.path="mods/kanto/?.lua" for id,l in pairs(require("trainer_looks")) '
+                  'do print(id,l.sight,table.concat(l.dirs or {}," ")) end')
+        lines = subprocess.check_output(["lua", "-e", script], cwd=ROOT, text=True)
+        looks = {name: (int(sight), [int(d) for d in dirs.split()])
+                 for name, sight, dirs in (line.split("\t") for line in lines.splitlines())}
+        trainers = {name: (zone, x, z, args[1])
+                    for kind, zone, x, z, name, args in actors.declarations() if kind == "sight"}
+        self.assertEqual(looks.keys() - trainers.keys(), set())
+        for name, (sight, dirs) in looks.items():
+            with self.subTest(name=name):
+                zone, x, z, reach = trainers[name]
+                self.assertLessEqual(sight, reach)
+                if not dirs:
+                    continue  # Walkers are checked below.
+                self.assertEqual(len(dirs), len(set(dirs)))
+                self.assertLessEqual(set(dirs), {0, 1, 2, 3})
+                around = [audit_people.tile(zone, x + dx, z + dz)
+                          for dx, dz in ([(0, -1), (0, 1), (-1, 0), (1, 0)][d] for d in dirs)]
+                self.assertGreater(sum(bool(t) and not t[1] for t in around), 1)
+
+    def test_walking_trainers_leave_the_way_open(self):
+        moves = trainer_routes.published()
+        homes = trainer_routes.occupied()
+        zones = {name: zone for zone, cells in homes.items() for name in cells if name in moves}
+        cells = {name: trainer_routes.tiles(move, homes[zones[name]][name]) for name, move in moves.items()}
+        for name, move in moves.items():
+            with self.subTest(name=name):
+                self.assertGreater(len(set(cells[name])), 1)
+                if move["walk"]:
+                    self.assertEqual(cells[name][-1], homes[zones[name]][name], "open round")
+                for x, z in cells[name]:
+                    self.assertTrue(trainer_routes.safe(zones[name], name, x, z), (x, z))
+        for first, second in combinations(sorted(moves), 2):
+            if zones[first] == zones[second]:
+                with self.subTest(first=first, second=second):
+                    self.assertFalse(set(cells[first]) & set(cells[second]))
+                    self.assertEqual(list(trainer_routes.crowded(zones[first], first, second, moves)), [])
 
     def test_actor_positions_and_sight(self):
         zones = {z["zone"]: z for z in json.loads((MAPS / "zones.json").read_text())}

@@ -36,7 +36,15 @@
 ---@field onReward? fun() Show the receipt after a successful grant.
 ---@field onVictory? fun(rematch:boolean) After every win.
 
+---@class TrainerLook
+---@field dirs? integer[] Directions the trainer can face. Defaults to all four.
+---@field walk? string Closed round from the post, for example "R3 D2 L3 U2".
+---@field area? string[] Tiles open to wandering, one string per row. H marks the post, o an open tile.
+---@field sight? integer Maximum range while looking around. The placement's own range still applies.
+---@field spin? boolean Follow the list in order at a fixed pace instead of picking at random.
+
 ---@class TrainerKitOptions
+---@field looks? table<string,TrainerLook> Trainers that look around or walk, by trainer ID.
 ---@field onSight? fun(sprite:integer?, class?:integer):function? Start an automatic encounter and optionally return its cleanup.
 ---@field onTalk? fun(npc:EidosQuestNPC, callback:function, when?:function) Bind native interactions.
 ---@field place? fun(spec:table):function? Campaign actor placement with facing and talk.

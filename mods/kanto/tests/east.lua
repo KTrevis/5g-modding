@@ -1,5 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/east.lua
 package.path = "mods/kanto/?.lua;" .. package.path
+package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 514, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1

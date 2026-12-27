@@ -2,14 +2,14 @@ local Q, items = require("mods.scenario-kit.quest"), require("items")
 local s = Q.data
 local function champion() return s.leagueChampion end
 local notes = {
-    {454, "Brock", 73, 84, 79, "Brock labels every stone in his garden. Even the one he uses to prop the gate open!"},
+    {454, "Brock", 73, 84, 79, "Brock labels every stone in his garden. Even the one he uses to prop the gate open!", nil, 0},
     {455, "Fossils", 73, 18, 24, "Brock spent all afternoon digging out a tiny fossil. He carried it home in a matchbox."},
-    {741, "The tide", 63, 16, 431, "Misty races the tide out to that reef each morning. Her Starmie sets the pace."},
-    {469, "The cape", 14, 228, 28, "Misty showed me a map of the coast. She wants to swim from this cape to every port in Kanto."},
-    {686, "Koga", 24, 9, 4, "Koga checks the Safari fences at dawn. The only tracks he leaves belong to his Pokémon."},
-    {497, "Fuji", 44, 9, 12, "Nobody can tell me where Mr. Fuji was born. His oldest letters smell faintly of sea salt.", champion},
-    {473, "The club", 14, 36, 18, "The Trainers Club asked Lance for an autograph. He signed the back of their door!", champion},
-    {581, "The cape shop", 26, 11, 13, "Lance orders his capes here. The tailor keeps a fire extinguisher next to the fitting room.", champion},
+    {741, "The tide", 63, 16, 431, "Misty races the tide out to that reef each morning. Her Starmie sets the pace.", nil, 2},
+    {469, "The cape", 14, 228, 28, "Misty showed me a map of the coast. She wants to swim from this cape to every port in Kanto.", nil, 3},
+    {686, "Koga", 24, 9, 4, "Koga checks the Safari fences at dawn. The only tracks he leaves belong to his Pokémon.", nil, 3},
+    {497, "Fuji", 29, 9, 12, "Nobody can tell me where Mr. Fuji was born. His oldest letters smell faintly of sea salt.", champion, 2},
+    {473, "The club", 14, 36, 18, "The Trainers Club asked Lance for an autograph. He signed the back of their door!", champion, 2},
+    {581, "The cape shop", 26, 11, 13, "Lance orders his capes here. The tailor keeps a fire extinguisher next to the fitting room.", champion, 2},
     {755, "Agatha", 46, 20, 14, "Agatha lets her ghosts rearrange the furniture. Even the cleaners carry a map.", champion},
     {755, "Dragon family", 31, 9, 12, "Lance's cousin sent him a practice schedule. He hasn't taken a day off since.", champion},
     {485, "The lab", 73, 20, 7, "Giovanni offered me a private laboratory. The contract never mentioned a way out."},
