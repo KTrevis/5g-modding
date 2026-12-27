@@ -329,6 +329,9 @@ def package_linux(args, scratch):
     os.makedirs(share)
     for d in DOCS:
         shutil.copy2(os.path.join(ROOT, d), share)
+    for spec in args.license:
+        name, path = spec.split("=", 1)
+        shutil.copy2(path, os.path.join(share, name))
     for lib in args.lib:
         if os.path.isfile(lib):
             shutil.copy2(lib, os.path.join(appdir, "usr/lib"))
@@ -433,6 +436,8 @@ def main(argv):
     ap.add_argument("--lib", action="append", default=[],
                     help="a shared library to include (repeat); SDL3.dll "
                          "is found in the build directory when not given")
+    ap.add_argument("--license", action="append", default=[], metavar="NAME=FILE",
+                    help="a dependency's license to include (linux, repeat)")
     ap.add_argument("--linuxdeploy", help="path to linuxdeploy (linux)")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args(argv)

@@ -51,3 +51,5 @@
 673 = 459 460
 # VS Seeker uses the original icon for item 443 in Black.
 674 = 441 442
+# Link Cable, mod artwork (tools/link_cable.py).
+675 = 1009 1010
