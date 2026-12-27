@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { accessSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { hasCard } from "./ai-card.mjs";
 import { lock, studio, url, verify } from "./studio.mjs";
 
 const zone = "Europe/Paris";
@@ -38,6 +39,10 @@ function load(path) {
     const { title, description, date, visibility } = item;
     const file = resolve(dirname(path), item.file);
     accessSync(file);
+    assert(
+      hasCard(file),
+      "Vidéo sans carte IA finale : node ai-card.mjs " + file,
+    );
     assert(title && title.length <= 100, "Titre absent ou trop long");
     assert(description.length <= 5000, "Description trop longue");
     for (const text of ["discord.gg/JbwcPaezHH", "Project Holon"])

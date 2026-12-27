@@ -21,13 +21,23 @@ node youtube.mjs upload out/previews/mon-short/youtube.json
 
 Toujours lancer `list` puis `--dry-run` avant l'envoi. YouTube classe lui-même en Short une vidéo verticale de 3 minutes au plus.
 
+## Carte IA
+
+Toute vidéo se termine par la carte « AI-Assisted », après la fin Discord. L'ajouter au montage final, puis mettre le fichier obtenu dans `file` :
+
+```sh
+node ai-card.mjs out/previews/mon-short/MonShort.mp4   # écrit MonShort-AI.mp4
+```
+
+L'outil choisit le format 16:9 ou 9:16, ajoute 4 s muettes et garde l'original. `upload` refuse un fichier sans cette carte, y compris avec `--dry-run`. Pour changer le texte, modifier `ai_card.py`, le relancer, puis repartir des montages sans carte.
+
 ## Manifeste
 
 Un objet, ou un tableau pour une série. `file` est relatif au manifeste.
 
 ```json
 {
-  "file": "MonShort.mp4",
+  "file": "MonShort-AI.mp4",
   "title": "Titre anglais court",
   "description": "Accroche.\n\nPokémon Kanto 5G is a fan-made Kanto adventure built on the work of Project Holon. Target release: 2027.\nFull trailer: https://www.youtube.com/watch?v=_AeBc94_r1w\nDiscord: https://discord.gg/JbwcPaezHH\n\n#Pokemon #Kanto #Shorts",
   "date": "2027-01-14T17:45+01:00"
