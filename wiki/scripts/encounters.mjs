@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,6 +12,8 @@ const names = read(join(import.meta.dirname, 'species.txt'))
   .trim()
   .split(/\r?\n/);
 assert.equal(names.length, 151);
+const johto = JSON.parse(read(join(import.meta.dirname, 'johto.json')));
+for (const [id, name] of Object.entries(johto)) names[Number(id) - 1] = name;
 
 // Default slot shares from game.WildEncounters in eidos/sdk/lua/objects.lua.
 const ground = [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1];
@@ -103,14 +106,14 @@ zones.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 
 // Starlight owns the URLs and metadata. Astro renders the tables from the same
 // records in both directions, without sending the encounter database to clients.
-const pokedex = names.map((name, i) => ({ id: i + 1, name, encounters: [] }));
+const byId = names.map((name, i) => ({ id: i + 1, name, encounters: [] }));
 for (const { name, slug, tables } of zones) {
   for (const table of tables) {
     // Keep existing links to the shared grass and shadow table.
     table.anchor = table.label === 'Rustling grass' ? 'rustling-grass-and-shadows' : table.label.toLowerCase().replaceAll(' ', '-');
     for (const entry of table.entries) {
       entry.levels = levels(entry.levels);
-      pokedex[entry.id - 1].encounters.push({
+      byId[entry.id - 1].encounters.push({
         name,
         slug,
         label: table.label,
@@ -121,6 +124,10 @@ for (const { name, slug, tables } of zones) {
     }
   }
 }
+const pokedex = byId.filter(Boolean);
+execFileSync('python3', [join(import.meta.dirname, 'sprites.py'), ...pokedex.map(({ id }) => String(id))], {
+  stdio: 'inherit',
+});
 for (const mon of pokedex) mon.encounters.sort((a, b) => b.share - a.share);
 
 function writePages(dir, pages) {

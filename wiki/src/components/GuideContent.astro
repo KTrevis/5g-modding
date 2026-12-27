@@ -44,7 +44,7 @@ const count = zone && new Set(zone.tables.flatMap((t) => t.entries.map((e) => e.
           <a class="entry row" href={'/pokedex/' + id + '/'}>
             <div class="item">
               <Sprite id={id} />
-              {pokedex[id - 1].name}
+              {pokedex.find((p) => p.id === id)!.name}
             </div>
             <span>{levels}</span>
             <span class="rate">{share}%</span>
