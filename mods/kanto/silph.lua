@@ -214,7 +214,7 @@ actors.place {id = "silphTechnician", zone = 482, x = 23, z = 4, dir = 1, sprite
         Q.say("Self-Destruct knocks out the user. Save it for an emergency.")
     end}
 local specialists = require("move_specialists")
-actors.place {zone = 482, id = "silph-tutor", x = 21, z = 5, dir = 1, sprite = 74,
+actors.place {zone = 482, id = "silph-tutor", x = 21, z = 5, dir = 3, sprite = 74,
     talk = specialists.tutor("taughtThunderWave", 86, "Thunder Wave",
         "Thunder Wave paralyzes its target. It won't work on Ground types.", specialists.machine(86))}
 staff(3, 47, 13, 52, 2, "Our Card Key works on every floor.", "I'm changing every door code tomorrow.")

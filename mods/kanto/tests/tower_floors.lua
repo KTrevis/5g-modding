@@ -1,6 +1,7 @@
 local healSounds = 0
 -- From the repository root, run lua mods/kanto/tests/tower_floors.lua
 package.path = "mods/kanto/?.lua;" .. package.path
+package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 504, "", {name = "Ash"}
 local tick, interact, battle, expected

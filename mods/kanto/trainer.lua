@@ -37,6 +37,7 @@ end
 
 local trainer = require("mods.trainer-kit.trainer")({
     onSight = require("encounter_music"),
+    looks = require("trainer_looks"),
     classes = require("trainer_profile"),
     defeat = "You got the better of me!",
     resolve = resolve,

@@ -127,15 +127,15 @@ sign(19, 13, "Pokémon Tower. May our dear friends rest in peace.")
 sign(5, 17, "Lavender Volunteer Pokémon House")
 sign(13, 17, "Lavender Town. A town of violet blossoms.")
 
-resident(HOME, "fuji-volunteer", 10, 8, 11, 1, function()
+resident(HOME, "fuji-volunteer", 10, 8, 11, 2, function()
     Q.say(state.rescuedFuji and "Mr. Fuji's back! I'll finish feeding the Pokémon so he can rest."
         or "Mr. Fuji looks after Pokémon that lost their homes. Today it's my turn to feed them.")
 end)
-resident(500, "lavender-cubone", 9, 6, 4201, 1, function()
+resident(500, "lavender-cubone", 9, 6, 4201, 2, function()
     Mod.Game.PlayCry(104)
     Q.say("Cubone: Kyarugoo!")
 end)
-resident(500, "lavender-caretaker", 5, 5, 26, 1, function()
+resident(500, "lavender-caretaker", 5, 5, 26, 3, function()
     Q.say(state.rescuedFuji and "The ghost in Pokémon Tower is gone. Someone finally put Cubone's mother to rest."
         or "Poor Cubone. Its mother died trying to escape from Team Rocket.")
 end)

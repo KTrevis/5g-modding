@@ -7,8 +7,8 @@ local road, lookout = Q.map(521), Q.map(523)
 
 local caught = require("kanto_caught")
 
-local function aide(zone, x, flag, threshold, item, name, subtitle, tip)
-    actors.place {id = flag, sprite = 73, zone = zone, x = x, z = 6, dir = 1, talk = function()
+local function aide(zone, x, flag, threshold, item, name, subtitle, tip, dir)
+    actors.place {id = flag, sprite = 73, zone = zone, x = x, z = 6, dir = dir or 1, talk = function()
         if state[flag] then Q.say(tip) return end
         if zone == 441 and not state.clearedRoute2Door then
             Q.say("Could you clear the small tree in the fence south of here with Cut first?")
@@ -37,7 +37,7 @@ local function aide(zone, x, flag, threshold, item, name, subtitle, tip)
     end}
 end
 aide(441, 4, "gotFlash", 10, 397, "TM70", "Flash",
-    "Teach Flash to a Pokémon. With the Boulder Badge, you can light up Rock Tunnel.")
+    "Teach Flash to a Pokémon. With the Boulder Badge, you can light up Rock Tunnel.", 3)
 aide(523, 5, "gotItemfinder", 30, 471, "Dowsing MCHN", "Route 11",
     "The Dowsing MCHN helps you look for hidden items. Try the ground by the west entrance to this gate.")
 
@@ -57,8 +57,8 @@ cutTree("route2-tree", "clearedRoute2Door", 53, 106)
 cutTree("route2-grass", "clearedRoute2Grass", 48, 141)
 cutTree("route2-south", "clearedRoute2South", 48, 149)
 
-local function trader(zone, flag, wanted, offer, species, partner, nickname, owner)
-    actors.place {id = flag, zone = zone, sprite = 11, x = 10, z = 6, dir = 1, talk = function()
+local function trader(zone, flag, wanted, offer, species, partner, nickname, owner, dir)
+    actors.place {id = flag, zone = zone, sprite = 11, x = 10, z = 6, dir = dir, talk = function()
         if state[flag] then Q.say("How's " .. nickname .. "? My " .. offer .. " has settled in!") return end
         if Q.ask("Would you trade your " .. offer .. " for my " .. partner .. ", " .. nickname .. "?") ~= 1 then return end
         local mon = Q.choosePokemon("Choose " .. offer .. ".", function(p)
@@ -75,8 +75,8 @@ local function trader(zone, flag, wanted, offer, species, partner, nickname, own
         Q.say("You traded " .. offer .. " for " .. nickname .. ", a " .. partner .. "!")
     end}
 end
-trader(441, "tradedMarcel", 63, "Abra", 122, "Mr. Mime", "MARCEL", "Kai")
-trader(523, "tradedTerry", 33, "Nidorino", 30, "Nidorina", "TERRY", "Sam")
+trader(441, "tradedMarcel", 63, "Abra", 122, "Mr. Mime", "MARCEL", "Kai", 2)
+trader(523, "tradedTerry", 33, "Nidorino", 30, "Nidorina", "TERRY", "Sam", 0)
 
 local observe = require("lookout")
 lookout:onInteract(4, 2, function()
