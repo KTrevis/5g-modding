@@ -11,6 +11,7 @@ No submodule initialization is needed.
 | --- | --- |
 | Kanto | [Quests and entry points](mods/README.md) · [Lua tests](mods/kanto/tests/) |
 | Story | [Progression](scenario/walkthrough.md) · [Dialogues](scenario/maps/) · [Sprites](scenario/sprites/) · [SDK audits](scenario/lua-audit/) |
+| Wiki | [k5-wiki.pages.dev](https://k5-wiki.pages.dev/) · [Local setup and Cloudflare Pages deployment](wiki/README.md) |
 | Maps | [Guide](maps/README.md) · [Plans](maps/plans/) · [Design notes](maps/docs/) · [Tests](maps/tests/) |
 | Editors | [Kenon](kenon/) · [Pokemaps](pokemaps/) |
 | Engine | [Eidos](eidos/) · [Lua SDK](eidos/sdk/lua/) · [Aletheia](aletheia/) |
