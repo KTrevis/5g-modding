@@ -33,7 +33,11 @@
  * two edges come out of different matrices and some window sizes rounded a
  * pixel column between them to nothing.
  *
+ * Every cut-in is drawn between g3d_hw_signs(1) and (0): a picture over the
+ * field, which the field's lighting and blur leave alone (docs/look.md).
+ *
  * symbols:
+ *   NNS_G3dGeFlushBuffer  0x0206DB80  arm
  *   G3D_CAMERA_Reset  0x02048AD0  arm
  *   G3D_UTIL_GetUnitObjIdx  0x020489F4  arm
  *   G3D_UTIL_GetUnitObjCount  0x02048A00  arm
@@ -99,6 +103,8 @@ enum {
 };
 
 extern void g3d_hw_view_scale(int *kx, int *ky);
+extern void g3d_hw_signs(int on);
+void NNS_G3dGeFlushBuffer(void);
 
 void G3D_CAMERA_Reset(void *camera);
 u32 G3D_UTIL_GetUnitObjIdx(void *units, int unit);
@@ -930,6 +936,8 @@ void FLD3D_CI_DrawEffect(Fld3dCi *ci)
         G3D_CAMERA_Reset(ci->cameraOrtho);
     if (ci->effectUnit == -1)
         return;
+    NNS_G3dGeFlushBuffer();
+    g3d_hw_signs(1);
     switch (ci->sequenceId) {
     case 0x0D: wide_seq_0d(ci); break;
     case 0x0E: wide_seq_0e(ci); break;
@@ -939,4 +947,6 @@ void FLD3D_CI_DrawEffect(Fld3dCi *ci)
     case CI_SEQ_SAND: wide_seq_16(ci); break;
     default: draw_unit(ci); break;
     }
+    NNS_G3dGeFlushBuffer();
+    g3d_hw_signs(0);
 }
