@@ -2,6 +2,7 @@ local healSounds = 0
 local blocked, moves, signal = {}, 0, nil
 -- From the repository root, run lua mods/kanto/tests/silph.lua
 package.path = "mods/kanto/?.lua;" .. package.path
+package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 481, "", {name = "Ash"}
 local tick, interact, battle, expected
