@@ -11,12 +11,14 @@ Mod.On("confirm.done", function(e)
 end)
 
 function D.say(text)
+    if Mod.ReportAction then Mod.ReportAction(1) end
     assert(G.ShowMessage(text), "message rejected")
     pause("message")
     ready("message", true, true)
 end
 
 function D.ask(text)
+    if Mod.ReportAction then Mod.ReportAction(2) end
     local scene = S.running()
     scene.ticket = assert(G.Ask(text, 1), "choice rejected")
     while scene.answer == nil do pause("choice " .. scene.ticket, nil, true) end
@@ -27,6 +29,7 @@ function D.ask(text)
 end
 
 function D.choose(prompt, options, cursor)
+    if Mod.ReportAction then Mod.ReportAction(3) end
     S.running()
     local ticket = assert(G.Choose(prompt, options, cursor), "menu rejected")
     local index
@@ -55,6 +58,7 @@ Mod.On("text_input.done", function(e)
 end)
 
 function D.textInput(title, limit, kind)
+    if Mod.ReportAction then Mod.ReportAction(4) end
     local scene = S.running()
     scene.inputTicket = assert(G.TextInput(title, limit, kind), "text input rejected")
     while scene.inputTicket do
@@ -90,6 +94,7 @@ function D.dexPage(species)
 end
 
 function D.choosePokemon(prompt, label, box)
+    if Mod.ReportAction then Mod.ReportAction(5) end
     local members
     if box then members = G.GetBox(box) else members = G.GetParty() end
     if not members then return nil, "unavailable" end

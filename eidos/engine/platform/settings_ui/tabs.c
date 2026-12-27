@@ -66,6 +66,19 @@ void sui_off_note(const char *root, int on)
     }
 }
 
+/* The field menu cannot restart the game or push the settings keyboard.
+ * Only expose tabs that consist entirely of actions. */
+static int actions_only(u32 mod, u32 tab)
+{
+    int found = 0;
+    for (u32 o = 0; o < bw_mod_menu_option_count(mod); o++) {
+        if (bw_mod_menu_option_tab(mod, o) != (int)tab) continue;
+        if (bw_mod_menu_option_kind(mod, o) != BW_MOD_SETTING_BUTTON) return 0;
+        found = 1;
+    }
+    return found;
+}
+
 void sui_modtabs_build(void)
 {
     u32 i, k;
@@ -78,6 +91,7 @@ void sui_modtabs_build(void)
             continue;
         }
         for (k = 0; k < bw_mod_menu_tab_count(i); k++) {
+            if (in_game() && !actions_only(i, k)) continue;
             if (g_sui_modtab_n >= g_sui_modtab_cap) {
                 int cap = g_sui_modtab_cap != 0 ? g_sui_modtab_cap * 2 : 16;
                 ModTab *t = (ModTab *)realloc(g_sui_modtab, (size_t)cap * sizeof(ModTab));
@@ -97,7 +111,7 @@ void sui_modtabs_build(void)
 
 int sui_strip_count(void)
 {
-    return strip_fixed() + (in_game() ? 0 : g_sui_modtab_n);
+    return strip_fixed() + g_sui_modtab_n;
 }
 
 int sui_strip_pos(int t)
