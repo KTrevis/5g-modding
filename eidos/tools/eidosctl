@@ -71,19 +71,16 @@ def endpoint(info):
 
 
 def select_session(session_id):
-    if session_id is None and (local := active(LOCAL)):
-        return local
-    options = sessions()
-    if session_id is not None:
-        for info in options:
-            if info["id"] == session_id:
-                return info
-        raise ValueError("unknown session, see 'eidosctl sessions'")
-    if not options:
-        raise ValueError("no active session, use './play' or './eidosctl start'")
-    if len(options) > 1:
-        raise ValueError("multiple sessions, use 'eidosctl sessions' then --session ID")
-    return options[0]
+    if session_id is None:
+        if local := active(LOCAL):
+            return local
+        # Another worktree's game may be the player's: only an explicit ID reaches it.
+        raise ValueError("no active session in this worktree, use './play' or './eidosctl start', "
+                         "or 'eidosctl sessions' then --session ID for another worktree")
+    for info in sessions():
+        if info["id"] == session_id:
+            return info
+    raise ValueError("unknown session, see 'eidosctl sessions'")
 
 
 def describe(info):

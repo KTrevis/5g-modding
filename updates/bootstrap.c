@@ -41,6 +41,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int sho
     DWORD result = 1;
     GetExitCodeProcess(process.hProcess, &result);
     CloseHandle(process.hProcess);
+    kanto_reports_finish();
     CloseHandle(lock);
     if (result == 1) goto error;
     return result;

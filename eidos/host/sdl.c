@@ -32,6 +32,9 @@
 #include <SDL3/SDL_main.h>
 
 #include "host.h"
+#ifdef KANTO_REPORTS
+#include "reports.h"
+#endif
 
 #ifdef EIDOS_SWITCH2_BLE
 #ifdef EIDOS_MAC_SWITCH2_USB
@@ -775,6 +778,10 @@ u32 w2c_env_SDL_GetKeyboardState(struct w2c_env *e, u32 numkeys)
     if (numkeys != 0) {
         memcpy(host_ptr(numkeys, 4), &n, 4);
     }
+#ifdef KANTO_REPORTS
+    static const bool none[SDL_SCANCODE_COUNT];
+    if (reports_modal() && n<=SDL_SCANCODE_COUNT) k=none;
+#endif
     return to_module(S_KEYS, k, (size_t)n * sizeof(bool));
 }
 
@@ -942,9 +949,15 @@ u32 w2c_env_SDL_PollEvent(struct w2c_env *e, u32 out)
 #ifdef EIDOS_NINTENDO_BRIDGE
     switch2_pump();
 #endif
+#ifdef KANTO_REPORTS
+    do {
+        if (!SDL_PollEvent(&ev)) return 0;
+    } while (reports_event(&ev));
+#else
     if (!SDL_PollEvent(&ev)) {
         return 0;
     }
+#endif
     app_event(&ev);
     if (out != 0) {
         event_to_module(&ev, out);

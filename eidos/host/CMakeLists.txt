@@ -351,6 +351,7 @@ if(EIDOS_KANTO_CHANNEL)
     set(EIDOS_LUA_BRIDGE ON)
     include(kanto.cmake)
 endif()
+option(EIDOS_REPORT_SYMBOLS "Keep private link maps for local report tests" OFF)
 option(EIDOS_LUA_BRIDGE "Run Lua and Yoga on the host for wasm32 mods" OFF)
 if(EIDOS_LUA_BRIDGE)
     enable_language(CXX)
@@ -365,6 +366,43 @@ if(EIDOS_LUA_BRIDGE)
     if(UNIX AND NOT IOS AND NOT ANDROID AND NOT SWITCH)
         target_sources(eidos PRIVATE dev_cli.c)
         target_compile_definitions(eidos PRIVATE EIDOS_DEV_CLI)
+    endif()
+    if(NOT SWITCH AND NOT PS4)
+        target_sources(eidos PRIVATE reports.c)
+        target_compile_definitions(eidos PRIVATE KANTO_REPORTS)
+        string(RANDOM LENGTH 24 ALPHABET 0123456789abcdef _build_id)
+        set(_stamp "${_root}/tools/report_build.py")
+        add_custom_target(report_build
+            COMMAND ${Python3_EXECUTABLE} "${_stamp}" stamp "${CMAKE_BINARY_DIR}" "${_build_id}"
+            BYPRODUCTS "${CMAKE_BINARY_DIR}/report_build.h" VERBATIM)
+        add_dependencies(eidos report_build)
+        if(EIDOS_KANTO_CHANNEL OR EIDOS_KANTO_PORTABLE OR EIDOS_REPORT_SYMBOLS)
+            set(_symbols "${CMAKE_BINARY_DIR}/symbols/current.map")
+            file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/symbols")
+            if(WIN32)
+                # Zig emits CodeView and an adjacent PDB. Package only the EXE.
+                set(_archive "${CMAKE_BINARY_DIR}/symbols/windows")
+                set(_symbols "${_archive}")
+                add_custom_command(TARGET eidos POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E make_directory "${_archive}"
+                    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:eidos>" "${_archive}/eidos.exe"
+                    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/eidos.pdb" "${_archive}/eidos.pdb"
+                    VERBATIM)
+            elseif(APPLE)
+                # Keep native line tables private. wasm2c frames still use the link map.
+                set_property(SOURCE main.c reports.c lua_bridge.c fiber.c APPEND PROPERTY COMPILE_OPTIONS -gline-tables-only)
+                target_link_options(eidos PRIVATE "LINKER:-map,${_symbols}")
+                add_custom_command(TARGET eidos POST_BUILD
+                    COMMAND xcrun dsymutil "$<TARGET_FILE:eidos>" -o "${_symbols}.dSYM"
+                    VERBATIM)
+                set_target_properties(eidos PROPERTIES XCODE_ATTRIBUTE_STRIP_INSTALLED_PRODUCT YES)
+            else()
+                target_link_options(eidos PRIVATE "LINKER:-Map,${_symbols}")
+            endif()
+            add_custom_command(TARGET eidos POST_BUILD
+                COMMAND ${Python3_EXECUTABLE} "${_stamp}" archive "${CMAKE_BINARY_DIR}" "${_symbols}"
+                VERBATIM)
+        endif()
     endif()
     target_sources(eidos PRIVATE lua_bridge.c ${_root}/sdk/json_read.c)
     target_include_directories(eidos PRIVATE ${_root}/engine/ui ${_root}/engine/lua_ui)

@@ -44,7 +44,7 @@ const char *eidos_sui_tab_owner(int i)
 {
     int k = i - strip_fixed();
 
-    if (g_sui_mp_only || in_game() || i < strip_fixed() || k >= g_sui_modtab_n) {
+    if (g_sui_mp_only || i < strip_fixed() || k >= g_sui_modtab_n) {
         return NULL;
     }
     return bw_mod_menu_name_at((u32)g_sui_modtab[k].mod);
