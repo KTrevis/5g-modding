@@ -261,8 +261,8 @@ return function(person,gift)
         prompt="Stock up before the climb.",offers=stock,
         success="Good luck!",funds="You're short on money.",failed="Make room in your Bag.",
     })
-    person(956,"tower-runner",31,13,14,"Three battles without a break! I'll try the Knockout course next.")
-    person(956,"tower-fan",28,3,14,"I lost ten seconds on the stairs. Next time I'll wear my running shoes!")
+    person(956,"tower-runner",31,13,14,"Three battles without a break! I'll try the Knockout course next.",nil,0)
+    person(956,"tower-fan",28,3,14,"I lost ten seconds on the stairs. Next time I'll wear my running shoes!",nil,3)
     Q.map(816):onEnter(function() if s.towerMode then cancel() end end)
     for round=1,8 do floor(round) end
     scene.onDisplay(function(zone)

@@ -208,7 +208,7 @@ pickup(EAST, "moonWhirlwind", 30, 14, items.tm04, "TM04 Whirlwind")
 
 -- The two rivals west of Cerulean teach one move each, as on FireRed's Route 4.
 local specialists = require("move_specialists")
-actors.place {zone=454, id="route4-punch", sprite=46, x=76, z=79, dir=1,
+actors.place {zone=454, id="route4-punch", sprite=46, x=76, z=79, dir=3,
     talk=specialists.tutor("taughtMegaPunch", 5, "Mega Punch",
         "A punch packed with power! Don't let that kicker tell you otherwise.", specialists.machine(5))}
 -- FireRed tutor learnset for Kanto species. Black has no Mega Kick machine.
@@ -217,7 +217,7 @@ for _, species in ipairs({4,5,6,7,8,9,25,26,31,34,35,36,39,40,54,55,56,57,61,62,
     76,80,94,96,97,104,105,106,107,108,112,113,115,122,124,125,126,141,143,150,151}) do
     kick[species] = true
 end
-actors.place {zone=454, id="route4-kick", sprite=46, x=80, z=80, dir=1,
+actors.place {zone=454, id="route4-kick", sprite=46, x=80, z=80, dir=2,
     talk=specialists.tutor("taughtMegaKick", 25, "Mega Kick",
         "Now that's a kick! Who needs a punch when you've got legs like these?",
         function(mon) return kick[mon.species] end)}

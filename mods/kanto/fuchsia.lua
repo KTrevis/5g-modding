@@ -169,40 +169,41 @@ city:onInteract(83, 354, function()
     elseif state.moonFossil == "Helix" then Q.say("Kabuto. Its hard shell kept it safe on the ocean floor.")
     else Q.say("A fossil exhibit is coming soon.") end
 end)
-local function exhibit(id, sprite, x, z, when)
-    actors.place {zone = 620, id = id, sprite = sprite, x = 64 + x, z = 320 + z, dir = 1, when = when}
+local function exhibit(id, sprite, x, z, dir, when)
+    actors.place {zone = 620, id = id, sprite = sprite, x = 64 + x, z = 320 + z, dir = dir, when = when}
 end
-exhibit("parkOmanyte", 4235, 18, 33, function() return state.moonFossil == "Dome" end)
-exhibit("parkKabuto", 4237, 18, 33, function() return state.moonFossil == "Helix" end)
-exhibit("parkKangaskhan", 4212, 23, 33)
-exhibit("parkVoltorb", 4197, 41, 33)
-exhibit("parkChansey", 4210, 48, 33)
-exhibit("parkSlowpoke", 4176, 45, 39)
-exhibit("parkLapras", 4228, 23, 44)
+exhibit("parkOmanyte", 4235, 18, 33, 1, function() return state.moonFossil == "Dome" end)
+exhibit("parkKabuto", 4237, 18, 33, 1, function() return state.moonFossil == "Helix" end)
+exhibit("parkKangaskhan", 4212, 23, 33, 1)
+exhibit("parkVoltorb", 4197, 41, 33, 1)
+exhibit("parkChansey", 4210, 48, 33, 2)
+exhibit("parkSlowpoke", 4176, 45, 39, 3)
+exhibit("parkLapras", 4228, 23, 44, 2)
 
-local function resident(zone, id, sprite, x, z, line)
-    actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = 1, talk = function() Q.say(line) end}
+local function resident(zone, id, sprite, x, z, line, dir, behavior)
+    actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = dir or 1, behavior = behavior,
+        talk = function() Q.say(line) end}
 end
-resident(620, "parkKid", 18, 98, 365, "I thought there were two Kangaskhan. Then one of them hopped into the other's pouch!")
-resident(620, "parkVisitor", 14, 101, 371, "The Warden dropped something in the Safari Zone. Now I can't understand a word he says.")
-resident(620, "parkFriend", 18, 88, 377, "Erik: Where's Sara? I told her to meet me here at the zoo!")
+resident(620, "parkKid", 8, 98, 365, "I thought there were two Kangaskhan. Then one of them hopped into the other's pouch!", 2)
+resident(620, "parkVisitor", 14, 101, 371, "The Warden dropped something in the Safari Zone. Now I can't understand a word he says.", 3)
+resident(620, "parkFriend", 18, 88, 377, "Erik: Where's Sara? I told her to meet me here at the zoo!", 3, "turn")
 resident(624, "parkClerk", 24, 6, 6, "The far side of the park has a Secret House. Reach it before time runs out to claim a prize.")
-resident(624, "parkScout", 36, 12, 8, "Head east first, then loop around the north to reach the western area on foot.")
+resident(624, "parkScout", 36, 12, 8, "Head east first, then loop around the north to reach the western area on foot.", 0)
 resident(626, "parkNeighbour", 26, 10, 6, "The zoo lets you see rare Pokémon even if you don't enter the Safari Game.")
-resident(627, "billGrandpa", 28, 10, 6, "My grandson Bill lives up on the cape. He used to bring me every Pokémon he caught!")
-resident(628, "pondNeighbour", 21, 10, 6, "My neighbor keeps spare fishing rods. His house has a back door leading to the pond.")
-resident(620, "park-voltorb-fan", 18, 105, 355, "See that Poké Ball in the pen? Look closely. It's watching us!")
-resident(620, "park-regular", 8, 91, 360, "The zoo's free. If you want to catch rare Pokémon, try the Safari Game through the gate.")
-resident(624, "park-warden-fan", 28, 17, 8, "We call the Warden Slowpoke. They both have that same faraway look!")
-resident(624, "park-researcher", 73, 14, 6, "The Warden keeps fossils of extinct Pokémon. Ask him about his collection sometime.")
-resident(627, "bill-family", 26, 5, 5, "The Safari Zone Warden is still active at his age. Every one of his teeth is false, though!")
-resident(627, "bill-student", 8, 4, 8, "Bill keeps all his Pokémon data on his PC. Did he show you how it works?")
-actors.place {zone=620, id="park-janine", sprite=14, x=89, z=374, dir=1,
+resident(627, "billGrandpa", 28, 10, 6, "My grandson Bill lives up on the cape. He used to bring me every Pokémon he caught!", 2)
+resident(628, "pondNeighbour", 21, 10, 6, "My neighbor keeps spare fishing rods. His house has a back door leading to the pond.", 2)
+resident(620, "park-voltorb-fan", 14, 105, 355, "See that Poké Ball in the pen? Look closely. It's watching us!", 0)
+resident(620, "park-regular", 8, 91, 360, "The zoo's free. If you want to catch rare Pokémon, try the Safari Game through the gate.", 3)
+resident(624, "park-warden-fan", 28, 17, 8, "We call the Warden Slowpoke. They both have that same faraway look!", 2)
+resident(624, "park-researcher", 73, 14, 6, "The Warden keeps fossils of extinct Pokémon. Ask him about his collection sometime.", 2)
+resident(627, "bill-family", 26, 5, 5, "The Safari Zone Warden is still active at his age. Every one of his teeth is false, though!", 3)
+resident(627, "bill-student", 8, 4, 8, "Bill keeps all his Pokémon data on his PC. Did he show you how it works?", 3)
+actors.place {zone=620, id="park-janine", sprite=14, x=89, z=374, dir=2,
     when=function() return state.leagueChampion end,
     talk=function() Q.say("Dad keeps asking who will guard the Gym while he's away. I'm going to show him my training paid off!") end}
 
 local specialists = require("move_specialists")
-actors.place {zone = 620, id = "park-substitute", sprite = 18, x = 101, z = 355, dir = 1,
+actors.place {zone = 620, id = "park-substitute", sprite = 18, x = 101, z = 355, dir = 2,
     talk = specialists.tutor("taughtSubstitute", 164, "Substitute",
         "Substitute uses some of your Pokémon's HP to make a decoy.", specialists.machine(164))}
-actors.place {zone = 628, id = "move-deleter", sprite = 28, x = 5, z = 5, dir = 1, talk = specialists.forget}
+actors.place {zone = 628, id = "move-deleter", sprite = 28, x = 5, z = 5, dir = 3, talk = specialists.forget}

@@ -29,8 +29,8 @@ resident(575, "scientist", 73, 112, 201, 2, "Someone stole the Silph Scope from 
 
 -- The restaurant's first native customer gives the Coin Case in celadon.lua.
 actors.onTalk(Q.map(597):npc(1), function() Q.say("My Pokémon get tired so quickly. I'm always running up to the drugstore on 5F.") end)
-resident(597, "cook", 66, 6, 4, 1, "The kitchen's closed for a little while. Even cooks need a lunch break!")
-resident(597, "basement", 25, 4, 5, 1, "Psst! Did you know there's a basement under the Game Corner?")
+resident(597, "cook", 66, 6, 4, 3, "The kitchen's closed for a little while. Even cooks need a lunch break!")
+resident(597, "basement", 24, 4, 5, 3, "Psst! Did you know there's a basement under the Game Corner?")
 resident(597, "diner", 63, 10, 5, 1, "Munch... That fellow at the next table lost everything at the slots.")
 actors.onTalk(Q.map(598):npc(0), function() Q.say("Whatever you do, don't touch the Game Corner poster! There's definitely no secret switch behind it!") end)
 resident(598, "chief", 44, 5, 6, 3, "Hear that jingling? Those slot machines are making us a fortune!")
@@ -38,7 +38,7 @@ resident(598, "shipment", rocket.male[1], 6, 5, 2, "Chief! We just shipped two t
 resident(599, "hotel-desk", 29, 6, 6, 1, "Pokémon? This hotel is for people. And we're full tonight!")
 resident(599, "tourist", 17, 10, 7, 2, "I'm here with my brother and my boyfriend. Isn't Celadon pretty?")
 resident(599, "boyfriend", 19, 12, 7, 2, "I thought it was just the two of us. Why did she bring her brother?")
-resident(599, "brother", 8, 12, 4, 1, "My sister promised we'd go to the game shop. It's on 3F!")
+resident(599, "brother", 8, 12, 4, 2, "My sister promised we'd go to the game shop. It's on 3F!")
 
 resident(595, "manager", 29, 7, 12, 2, function()
     if Q.data.leagueChampion then return Q.say("Daisy taught me to brush Meowth gently behind the ears. Now he never wants me to stop!") end
@@ -47,8 +47,8 @@ resident(595, "manager", 29, 7, 12, 2, function()
     Q.data.teaFlask = true
     Q.say("You tucked a flask of tea into your pack. Take it to any Saffron gate.")
 end)
-resident(595, "meowth", 4149, 4, 11, 1, "Meowth: Meow!")
-resident(595, "clefairy", 4132, 4, 15, 1, "Clefairy: Pi pippippi!")
+resident(595, "meowth", 4149, 4, 11, 3, "Meowth: Meow!")
+resident(595, "clefairy", 4132, 4, 15, 3, "Clefairy: Pi pippippi!")
 resident(595, "nidoran", 4126, 8, 10, 2, "Nidoran: Kya kyaoo!")
 resident(593, "programmer", 73, 7, 10, 1, "I'm the programmer! See that little fellow walking across the screen? I taught him to do that.")
 resident(593, "artist", 28, 7, 13, 0, "I'm the graphic artist. Hold still... Yes, I drew you!")

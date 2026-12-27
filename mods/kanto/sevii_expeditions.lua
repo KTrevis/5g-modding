@@ -6,7 +6,7 @@ return function(person, gift)
         if state.seviiSmash then return Q.say("Rock Smash can break a stone as easily as a cracked shell.") end
         Q.say("I dug this spring out of solid rock. You can learn to break rocks too!")
         gift(619,"TM94 Rock Smash","seviiSmash",true)
-    end)
+    end, nil, 2)
     person(889, "spa", 26, 14, 36, function()
         if Q.ask("Warm water does wonders for sore muscles. Shall I draw a bath for your team?") ~= 1 then return end
         healParty()

@@ -10,16 +10,16 @@ local Shop = require("mods.shop-kit.shop")(Q)
 local state, player = Q.data, Q.player
 local actors, items = require("actors"), require("items")
 
-local function resident(zone, id, sprite, x, z, talk)
-    actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = 1, talk = talk}
+local function resident(zone, id, sprite, x, z, talk, dir)
+    actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = dir or 1, talk = talk}
 end
 
 resident(726, "island-local", 31, 45, 396, function()
     Q.say("The old mansion lost its roof in a fire. On a clear night you can see the stars through the attic.")
-end)
+end, 3)
 resident(726, "island-guide", 73, 42, 406, function()
     Q.say("See that orange roof? We brought a fossil back to life in there. It bit straight through my glove!")
-end)
+end, 0)
 resident(728, "island-clerk", 77, 7, 6, Shop.counter {
     prompt = "Stock up before you sail?",
     offers = {
@@ -117,7 +117,7 @@ resident(732, "lab-restore", 73, 5, 6, function(scientist)
     state.islandFossil, state.islandReady = i, nil
     G.PlaySound(1371) -- PC on
     Q.say("The cells are dividing! Step outside the lab and come back in a bit.")
-end)
+end, 2)
 
 resident(731, "lab-metronome", 73, 6, 6, function()
     if state.islandTM35 then return Q.say("One wag of a finger and even I can't predict the move!") end
@@ -125,9 +125,9 @@ resident(731, "lab-metronome", 73, 6, 6, function()
     state.islandTM35 = true
     Q.say("I tried to demonstrate a little splash and tore a hole in the ceiling! Try TM35 outdoors.")
     Q.reward(items.tm35, "TM35", "Metronome", items.keyItemJingle)
-end)
+end, 3)
 
-local function trade(zone, key, sprite, x, z, wanted, request, species, offer, trainer, id, nickname)
+local function trade(zone, key, sprite, x, z, wanted, request, species, offer, trainer, id, nickname, dir)
     resident(zone, key, sprite, x, z, function()
         if state[key] then return Q.say("How's " .. nickname .. "? My " .. request .. " feels right at home.") end
         if Q.ask("Trade your " .. request .. " for my " .. offer .. ", " .. nickname .. "?") ~= 1 then return end
@@ -144,11 +144,11 @@ local function trade(zone, key, sprite, x, z, wanted, request, species, offer, t
         state[key] = true
         tradeGift(why, species)
         Q.say("Trade complete! You received " .. nickname .. ", a " .. offer .. "!")
-    end)
+    end, dir)
 end
-trade(730, "islandDoris", 73, 4, 6, 26, "Raichu", 101, "Electrode", "Roy", 50730, "DORIS")
-trade(730, "islandCrinkles", 74, 10, 7, 48, "Venonat", 114, "Tangela", "Ada", 50731, "CRINKLES")
-trade(732, "islandSailor", 74, 11, 7, 77, "Ponyta", 86, "Seel", "May", 50732, "SAILOR")
+trade(730, "islandDoris", 73, 4, 6, 26, "Raichu", 101, "Electrode", "Roy", 50730, "DORIS", 3)
+trade(730, "islandCrinkles", 74, 10, 7, 48, "Venonat", 114, "Tangela", "Ada", 50731, "CRINKLES", 2)
+trade(732, "islandSailor", 74, 11, 7, 77, "Ponyta", 86, "Seel", "May", 50732, "SAILOR", 2)
 
 -- Route 21 starts at (32,288). Fishermen talk on shore. Swimmers also
 -- challenge passing surfers in the direction of their initial pose.
@@ -192,13 +192,13 @@ trainer(9,"Hal",24,57,3,0,33,{119,118},
 
 resident(728, "island-battler", 26, 4, 8, function()
     Q.say("I came here looking for X Attack. It's great for a long battle!")
-end)
+end, 3)
 resident(728, "island-supplies", 73, 11, 10, function()
     Q.say("Always pack a few extra supplies. It's a long swim back to shore.")
-end)
+end, 0)
 resident(730, "lab-collector", 73, 7, 9, function()
     Q.say("I found a strange fossil at Mt. Moon. Imagine holding a Pokémon that lived millions of years ago!")
-end)
+end, 0)
 resident(731, "lab-evolution", 74, 10, 7, function()
     Q.say("We gave three Eevee different stones. We ended up with Vaporeon, Jolteon and Flareon!")
-end)
+end, 2)
