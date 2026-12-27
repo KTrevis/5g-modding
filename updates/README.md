@@ -56,10 +56,10 @@ OpenSSH. Le CLI respecte tout réglage existant de `SSH_ASKPASS` ou
 Chaque publication contient un manifeste signé pour les mods communs à toutes
 les plateformes (format 2, API 7). Si le serveur propose aussi le moteur Windows,
 le manifeste commun est dans `shared`. L’enveloppe extérieure reste compatible
-avec les clients Windows au format 1. Les clients macOS, Android et iOS
-lisent uniquement le manifeste commun. Les quatre clients utilisent le même
+avec les clients Windows au format 1. Les clients macOS, Linux, Android et iOS
+lisent uniquement le manifeste commun. Les cinq clients utilisent le même
 code Rust dans `updates/core` pour vérifier, télécharger et installer les mods.
-Windows exécute ce code avant de lancer le jeu. Les trois autres plateformes
+Windows exécute ce code avant de lancer le jeu. Les quatre autres plateformes
 l’exécutent dans Eidos avant la découverte des mods.
 
 Sans `--windows-engine`, le serveur conserve le dernier moteur Windows publié. Pour
@@ -78,8 +78,9 @@ Vérifier que l’URL est accessible depuis les appareils avant de compiler.
 Une adresse de boucle locale pointe vers l’appareil lui-même.
 Le fichier `~/.config/kanto-deploy/channel.json` contient l’URL et la clé publique.
 
-Pour les quatre cibles sur un Mac Apple Silicon, installer Rust avec Cargo,
-Xcode, CMake, Ninja, SDL3, le JDK et les SDK et NDK Android. La compilation
+Pour les cinq cibles sur un Mac Apple Silicon, installer Rust avec Cargo,
+Xcode, CMake, Ninja, SDL3, le JDK et les SDK et NDK Android. Linux demande Docker
+et les outils du module (CMake et Ninja). La compilation
 appelle `./game-assets prepare` pour préparer les ressources locales.
 Le premier build télécharge les outils de compilation, Python embarqué et
 les dépendances Windows. Prévoir plusieurs Go libres.
@@ -89,7 +90,7 @@ rustup target add x86_64-pc-windows-gnu aarch64-linux-android aarch64-apple-ios
 ./deploy build --platform all
 ```
 
-Répéter `--platform` pour un sous-ensemble. Les quatre cibles
+Répéter `--platform` pour un sous-ensemble. Les cinq cibles
 partagent une compilation du module WebAssembly. Le dossier de build par
 défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de sous-dossiers distincts.
 
@@ -97,6 +98,11 @@ défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de so
 - macOS produit `eidos/Eidos.app` dans le dossier de build avec SDL3 intégrée.
   La signature locale permet les tests. Pour distribuer l’application hors de ce Mac,
   prévoir la signature Developer ID et la notarisation.
+- Linux x86_64 produit `linux/Kanto-Linux-x86_64.AppImage` dans le dossier de build
+  avec `./deploy build --platform linux`. Le moteur est compilé dans un conteneur
+  Ubuntu 22.04. Il faut glibc 2.35 ou plus récent pour jouer. Rendre le fichier
+  exécutable avec `chmod +x`, puis l’ouvrir. SDL3 et les outils téléchargés
+  restent dans le volume Docker `eidos-linux-cache`.
 - Android ARM64 produit un APK de débogage dans
   `eidos/android/app/build/outputs/apk/debug/` du dépôt.
 - iOS ARM64 produit `ios/eidos.app` dans le dossier de build. Signer pour installer.
@@ -108,7 +114,7 @@ Pour personnaliser les écrans, générer `setup.png` et `home.png`
 dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../scenario/heartgold/README.md).
 Les captures restent hors du dépôt.
 
-### Première installation sur macOS, Android et iOS
+### Première installation sur macOS, Linux, Android et iOS
 
 Ouvrir Eidos et sélectionner deux fichiers `.nds` décompressés, dans l’ordre
 souhaité. Utiliser Noir en anglais (USA/Europe - IRBO) et HeartGold en japonais
@@ -119,8 +125,9 @@ puis sélectionner **Play**. Le premier lancement fonctionne hors ligne avec
 les mods signés intégrés à l’application.
 
 Chaque appareil importe ses propres ressources. Sur Mac, le dossier Kanto
-se trouve dans le répertoire de préférences SDL d’Eidos. Pour le déplacer,
-définir `EIDOS_KANTO_DIR`. Sur iOS, le dossier Kanto se trouve dans les
+se trouve dans le répertoire de préférences SDL d’Eidos, sous Linux dans
+`~/.local/share/eidos/eidos/Kanto`. Pour le déplacer, définir `EIDOS_KANTO_DIR`.
+Sur iOS, le dossier Kanto se trouve dans les
 Documents de l’application. Sur Android, Eidos utilise `Documents/eidos/Kanto`
 si le stockage partagé est accessible, sinon son dossier privé.
 
@@ -141,7 +148,7 @@ Python sur l’appareil n’est nécessaire. Les ROM et le cache restent locaux.
 Pour modifier les recettes d’import ou les ressources fixes, reconstruire
 les applications. Pour modifier le Lua, choisir **Game**.
 
-### Vérifier le client Mac
+### Vérifier le client Mac ou Linux
 
 Depuis la racine du dépôt, exécuter le test avec les chemins des deux ROM locales.
 
@@ -150,7 +157,8 @@ python3 updates/test_onboarding.py /chemin/Eidos.app /chemin/Black.nds /chemin/H
 ```
 
 Le test utilise un profil temporaire et fournit les chemins au lieu d’ouvrir les
-sélecteurs système. Il vérifie la signature de l’application, les deux imports
+sélecteurs système. Pour Linux, le lancer sous Linux avec le chemin de l’AppImage.
+Il vérifie la signature de l’application Mac, les deux imports
 et les empreintes des fichiers. Il redémarre ensuite le jeu sans les ROM.
 
 ## Publications suivantes

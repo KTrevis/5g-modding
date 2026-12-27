@@ -284,14 +284,36 @@ class UpdateTests(unittest.TestCase):
     @patch("native.subprocess.run")
     def test_one_module_and_channel(self, run):
         channel = self.root / "channel.json"
-        native.clients({"macos", "ios", "android"}, channel, self.root)
-        self.assertEqual(run.call_count, 3)
+        native.clients({"macos", "linux", "ios", "android"}, channel, self.root)
+        self.assertEqual(run.call_count, 4)
         commands = [call.args[0] for call in run.call_args_list]
         for cmd in commands:
             self.assertEqual(cmd[cmd.index("--kanto-channel") + 1], str(channel))
         self.assertNotIn("--module-only", commands[0])
         for cmd in commands[1:]:
             self.assertEqual(cmd[cmd.index("--module") + 1], self.root / "eidos/module/eidos_boot.wasm")
+
+    @patch("native.subprocess.run")
+    def test_linux_uses_the_shared_module(self, run):
+        native.clients({"linux"}, self.root / "channel.json", self.root)
+        module, linux = (call.args[0] for call in run.call_args_list)
+        self.assertIn("--module-only", module)
+        self.assertEqual(linux[1], native.EIDOS / "linux/build.py")
+        self.assertEqual(linux[linux.index("--build-dir") + 1], self.root / "linux")
+
+    def test_rom_tables_from_extracted_black(self):
+        sys.path.insert(0, str(release.ROOT / "aletheia/tools"))
+        import gendata
+
+        extract = self.root / "black"
+        self.write("black/arm9_dec.bin", bytes(0x80000))
+        self.write("black/y9.bin", bytes(119 * 32 + 4) + (0x021E8000).to_bytes(4, "little"))
+        self.write("black/overlays_dec/y9_0119.bin", bytes(0x190) + bytes([0, 16]) * 24)
+        with patch.object(gendata, "OUT_DIR", str(self.root / "gen")):
+            native.rom_tables(extract)
+            native.rom_tables(self.root / "missing")  # Nothing left to write.
+        table = (self.root / "gen/h16_ov119_021E8190.inc").read_text()
+        self.assertEqual(table.split(), ["0x1000,"] * 24)
 
     def test_offline_bundle(self):
         data = release.build(None, self.public, self.key)
@@ -347,6 +369,7 @@ class UpdateTests(unittest.TestCase):
             patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
             patch.object(sys, "argv", ["deploy", "build", "--platform", "windows", "--client", str(dest)]),
             patch("subprocess.run"),
+            patch("native.rom_tables"),
             patch("native.clients") as clients,
             patch("windows.engine", return_value=self.root / "host"),
             patch("release.client_zip") as package,
@@ -365,6 +388,7 @@ class UpdateTests(unittest.TestCase):
             patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
             patch.object(sys, "argv", ["deploy", "build", "--platform", "macos", "--platform", "ios"]),
             patch("subprocess.run"),
+            patch("native.rom_tables"),
             patch("native.clients") as clients,
             patch("native.bundle") as bundle,
             patch("native.mac_app") as app,
