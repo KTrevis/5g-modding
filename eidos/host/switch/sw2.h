@@ -74,6 +74,7 @@ typedef struct Sw2Event {
 int sw2_poll(Sw2Event *out);
 
 /* Gamepads */
+int sw2_pad_gamecube(int32_t id);
 int sw2_pad_is_gamepad(int32_t id);
 void *sw2_pad_open(int32_t id);
 void sw2_pad_close(void *pad);

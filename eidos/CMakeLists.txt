@@ -2926,6 +2926,10 @@ add_test(NAME test_dsaddr
 add_test(NAME test_closure
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_closure.py)
 
+# tools/wasm_weakcheck.py leaves out the objects of removed sources.
+add_test(NAME test_wasm_weakcheck
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_wasm_weakcheck.py)
+
 # ---------------------------------------------------------------------------
 # eidos_view -- the demo, and the first visible output
 # ---------------------------------------------------------------------------

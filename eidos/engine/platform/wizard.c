@@ -738,10 +738,14 @@ static void handle(Wiz *z, const SDL_Event *e)
         }
         break;
     }
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-        /* the game's own layout (engine/platform/platform.c): the right
-         * face button is A, the bottom one B */
-        switch (e->gbutton.button) {
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
+        int button = e->gbutton.button;
+        if (SDL_GetGamepadTypeForID(e->gbutton.which) == SDL_GAMEPAD_TYPE_GAMECUBE) {
+            if (button == SDL_GAMEPAD_BUTTON_EAST) break;
+            if (button == SDL_GAMEPAD_BUTTON_SOUTH) button = SDL_GAMEPAD_BUTTON_EAST;
+            else if (button == SDL_GAMEPAD_BUTTON_WEST) button = SDL_GAMEPAD_BUTTON_SOUTH;
+        }
+        switch (button) {
         case SDL_GAMEPAD_BUTTON_EAST:
         case SDL_GAMEPAD_BUTTON_START:
             if (z->focus >= 0 && z->focus < z->nbuttons) {
@@ -767,6 +771,7 @@ static void handle(Wiz *z, const SDL_Event *e)
             break;
         }
         break;
+    }
     case SDL_EVENT_MOUSE_MOTION:
         z->hover = button_at(z, (int)e->motion.x, (int)e->motion.y);
         break;

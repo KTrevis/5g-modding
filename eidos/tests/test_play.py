@@ -112,12 +112,16 @@ class PlayTest(unittest.TestCase):
     def test_first_launch(self):
         # Replace the expensive toolchain with a stand-in that verifies its inputs.
         (self.root / "eidos/tools/build64.py").write_text("""
+def mac_usb_sdl():
+    return "sdl with usb"
+
 if __name__ == "__main__":
     import shutil
     import sys
     from pathlib import Path
     assert {"--fetch", "--fast", "--lua-ui"} <= set(sys.argv)
     assert Path(sys.argv[sys.argv.index("--data-root") + 1]) == Path.cwd() / "data path"
+    assert sys.argv[sys.argv.index("--sdl3-prefix") + 1] == mac_usb_sdl()
     game = Path(sys.argv[sys.argv.index("--build-dir") + 1]) / "host/eidos"
     game.parent.mkdir()
     shutil.copy2("game stub", game)
@@ -164,6 +168,13 @@ add_custom_target({target} DEPENDS built.stamp)
                        stdout=subprocess.DEVNULL)
 
     def test_incremental_and_failed_build(self):
+        # Keep the machine's libusb and SDL cache out of the test.
+        with (self.root / "eidos/tools/build64.py").open("r+") as f:
+            source = f.read()
+            main = 'if __name__ == "__main__":'
+            self.assertIn(main, source)
+            f.seek(0)
+            f.write(source.replace(main, "def mac_usb_sdl():\n    return None\n\n\n" + main))
         module = self.build / "module/game.wasm"
         game = self.build / "host/eidos"
         self.stage("module", "eidos_boot", module, self.game, self.game)

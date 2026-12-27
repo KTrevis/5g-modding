@@ -14,12 +14,16 @@ without the question is no fault: tools/wasm_sigfix.py adapts it.  An address
 that is only compared is bound, but one call added later would unbind it, so
 it is reported too.
 
+In a Ninja build folder only the objects the build still makes are read: the
+object of a source removed since stays on the disk, and is not in the module.
+
 Prints each weak, undefined function whose address an object takes with a
 type that no definition of that name has, and exits with 1 if there is one.
 The module needs its name section.  Standard library only.
 """
 
 import os
+import subprocess
 import sys
 
 import wasm_sigfix as W
@@ -116,6 +120,27 @@ def weak_addresses(b):
     return [symbols[i] for i in sorted(taken) if i < len(symbols) and symbols[i]]
 
 
+def object_files(top):
+    """The objects under top, without those its Ninja build no longer makes."""
+    paths = [os.path.join(d, fn) for d, _, files in os.walk(top)
+             for fn in sorted(files) if fn.endswith((".obj", ".o"))]
+    build = os.path.abspath(top)
+    while not os.path.isfile(os.path.join(build, "build.ninja")):
+        parent = os.path.dirname(build)
+        if parent == build:
+            return paths        # another generator: every object there is
+        build = parent
+
+    def key(p):
+        return os.path.normcase(os.path.abspath(os.path.join(build, p)))
+
+    # one "OUTPUT: RULE" a line
+    targets = subprocess.check_output(["ninja", "-C", build, "-t", "targets", "all"],
+                                      encoding="utf-8", errors="surrogateescape")
+    made = {key(line.rpartition(": ")[0]) for line in targets.splitlines() if ": " in line}
+    return [p for p in paths if key(os.path.abspath(p)) in made]
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -128,20 +153,18 @@ def main():
     read = checked = 0
     bad = []
     for top in sys.argv[2:]:
-        for d, _, files in os.walk(top):
-            for fn in sorted(files):
-                if not fn.endswith((".obj", ".o")):
-                    continue
-                path = os.path.join(d, fn)
-                with open(path, "rb") as f:
-                    b = f.read()
-                if b[:4] != b"\0asm":
-                    continue
-                read += 1
-                for nm, t in weak_addresses(b):
-                    checked += 1
-                    if nm in defined and t not in defined[nm]:
-                        bad.append((nm, t, defined[nm][0], os.path.relpath(path, top)))
+        for path in object_files(top):
+            with open(path, "rb") as f:
+                b = f.read()
+            if b[:4] != b"\0asm":
+                continue
+            read += 1
+            for nm, t in weak_addresses(b):
+                checked += 1
+                if nm in defined and t not in defined[nm]:
+                    bad.append((nm, t, defined[nm][0], os.path.relpath(path, top)))
+    if not read:
+        sys.exit("wasm_weakcheck: no wasm object in %s" % ", ".join(sys.argv[2:]))
     print("wasm_weakcheck: %d objects, %d weak functions asked for, %d with another type than the game's"
           % (read, checked, len(bad)))
     for nm, t, d, path in sorted(bad, key=lambda x: (x[0], x[3])):

@@ -212,6 +212,8 @@ jobs:
         if: steps.reuse.outputs.cache-hit != 'true'
         run: |
           gcc_bin="$(cygpath -m "$PWD/.cache/gcc/xpack-mingw-w64-gcc-14.2.0-1/bin")"
+          export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$(cygpath -u "$gcc_bin"):$PATH"
+          rustup target add x86_64-pc-windows-gnu
           python tools/build64.py --build-dir build64 --release \
             --aletheia-root "$(cygpath -m "$PWD/aletheia")" \
             --data-root "$(cygpath -m "$PWD/no-game-data/extract/data")" \
@@ -279,7 +281,7 @@ jobs:
           # SDL3 is built from its source release (tools/fetch_sdl.py): the
           # runner's distribution has no SDL3 package.  These are the
           # development files its video, audio and input back ends need.
-          packages: ninja-build gcc-multilib libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libpulse-dev libasound2-dev libudev-dev libdbus-1-dev libibus-1.0-dev libfuse2 file
+          packages: ninja-build gcc-multilib libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdrm-dev libgbm-dev libpulse-dev libasound2-dev libudev-dev libusb-1.0-0-dev libdbus-1-dev libibus-1.0-dev libfuse2 file
           version: "1"
       - uses: actions/cache@v4
         if: steps.reuse.outputs.cache-hit != 'true'
@@ -290,7 +292,7 @@ jobs:
         if: steps.reuse.outputs.cache-hit != 'true'
         run: |
           python3 tools/fetch_sdl.py --flavor mingw     # the module's SDL3 headers
-          python3 tools/fetch_sdl.py --flavor source --build --tag linux-x64
+          python3 tools/fetch_sdl.py --flavor source --build --tag linux-x64-usb
           python3 tools/fetch_wamr.py
           python3 tools/fetch_mbedtls.py
           python3 tools/fetch_wasm.py
@@ -321,7 +323,7 @@ jobs:
           python3 tools/build64.py --build-dir build64 --release \
             --aletheia-root "$PWD/aletheia" \
             --data-root "$PWD/no-game-data/extract/data" \
-            --sdl3-prefix "$(python3 tools/fetch_sdl.py --locate source --tag linux-x64)" \
+            --sdl3-prefix "$(python3 tools/fetch_sdl.py --locate source --tag linux-x64-usb)" \
             --relay "$EIDOS_DEFAULT_RELAY"
       - name: linuxdeploy (pinned, checked)
         if: steps.reuse.outputs.cache-hit != 'true'
