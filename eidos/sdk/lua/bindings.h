@@ -24,3 +24,4 @@ int bw_lua_lookup(const char *name, s32 key, s32 *out);
 void bw_lua_budget(lua_State *L);
 void bw_lua_bulk_budget(lua_State *L);
 void bw_lua_report(u32 slot, lua_State *L, const char *phase);
+int bw_lua_call(lua_State *L, int args, int results);

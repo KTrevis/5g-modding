@@ -45,9 +45,9 @@ ID. The list includes each worktree path, visibility, state, PID and tick
 when available. An unresponsive session is marked unavailable. An unknown
 or expired ID fails without switching to another game.
 
-Without an ID, commands on an existing game select this worktree first,
-then the only active session across all worktrees. With multiple remote
-choices, supply `--session ID`. This applies to writes and `stop` too.
+Without an ID, commands only target this worktree's game and fail if it has
+none. To reach a game in another worktree, supply `--session ID`. This
+applies to reads, writes and `stop`.
 Scenarios pin their target across calls. Commands and scenario files come
 from the invoking checkout. Checkpoints belong to the selected game.
 `start` always launches in the invoking worktree.

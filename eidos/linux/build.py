@@ -54,6 +54,12 @@ def container(a, argv):
     args = ["docker", "run", "--rm", "--init", "--platform", PLATFORM,
             "--user", "%d:%d" % (os.getuid(), os.getgid()),
             "--mount", "type=volume,source=%s,target=/cache" % CACHE]
+    if a.kanto_channel:
+        # Docker inherits only these public ingestion endpoints. Keep their
+        # values out of the command printed by run().
+        for name in ("KANTO_GLITCHTIP_DSN", "KANTO_SENTRY_DSN"):
+            if name in os.environ:
+                args += ["-e", name]
     for path, mode in mounts:
         args += ["--mount", "type=bind,source=%s,target=%s%s" % (path, path, ",readonly" if mode == "ro" else "")]
     for name, value in env.items():
