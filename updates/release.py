@@ -15,7 +15,7 @@ from pathlib import Path
 
 from client import STATE, encode, verify
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from native import imported_files
+from native import imported_files, maps
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -150,6 +150,17 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         "mods": mods,
         "packages": packages,
     }
+    files = {name: path.read_bytes() for path, name in maps(mods)}
+    if files:
+        # The client rejects the whole release for one bad path.
+        taken = {path.lower() for pkg in packages.values() for path in pkg["files"]}
+        part = r"[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*"
+        for name in files:
+            if name.lower() in taken or not re.fullmatch(f"{part}(/{part})*", name):
+                raise ValueError(f"Invalid map file name - {name}")
+            taken.add(name.lower())
+        # Outside "packages", so clients that predate map updates ignore it.
+        data["maps"] = package(public, files)
     write_manifest(public, key, data)
     return data
 

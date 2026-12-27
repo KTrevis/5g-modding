@@ -5,6 +5,8 @@
      until the app picks a ROM itself (ios/README.md). -->
 <plist version="1.0">
 <dict>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Eidos uses Bluetooth to connect to Nintendo Switch 2 controllers after a three-finger tap.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>

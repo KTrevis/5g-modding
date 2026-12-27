@@ -36,6 +36,19 @@
 #include "reports.h"
 #endif
 
+#ifdef EIDOS_SWITCH2_BLE
+#ifdef EIDOS_MAC_SWITCH2_USB
+void switch2_usb_start(void);
+void switch2_usb_stop(void);
+#endif
+void switch2_scan(void);
+void switch2_stop(void);
+#ifdef EIDOS_NINTENDO_BRIDGE
+void switch2_start(void);
+void switch2_pump(void);
+#endif
+#endif
+
 /* ------------------------------------------------------------------ */
 /* Handles                                                             */
 /* ------------------------------------------------------------------ */
@@ -157,10 +170,54 @@ enum { S_ERROR, S_DRIVER, S_RENDERER, S_KEYS, S_TEXT, S_DROP, S_DROP2, S_MODE };
 /* ------------------------------------------------------------------ */
 
 u32 w2c_env_SDL_Init(struct w2c_env *e, u32 flags) { (void)e; return SDL_Init(flags); }
-u32 w2c_env_SDL_InitSubSystem(struct w2c_env *e, u32 flags) { (void)e; return SDL_InitSubSystem(flags); }
-void w2c_env_SDL_QuitSubSystem(struct w2c_env *e, u32 flags) { (void)e; SDL_QuitSubSystem(flags); }
+u32 w2c_env_SDL_InitSubSystem(struct w2c_env *e, u32 flags)
+{
+    (void)e;
+#ifdef SDL_PLATFORM_ANDROID
+    /* SDL defaults HIDAPI off on Android. Opt in only for original
+     * Switch USB devices. Bluetooth remains Android's gamepad service. */
+    if (flags & SDL_INIT_GAMEPAD) {
+        SDL_SetHintWithPriority(SDL_HINT_JOYSTICK_HIDAPI_SWITCH, "1", SDL_HINT_DEFAULT);
+        SDL_SetHintWithPriority(SDL_HINT_JOYSTICK_HIDAPI_JOY_CONS, "1", SDL_HINT_DEFAULT);
+    }
+#endif
+#ifdef EIDOS_MAC_SWITCH2_USB
+    /* The HID data interface is owned by macOS, so SDL cannot claim it
+     * via libusb. Leave other HIDAPI devices on SDL's normal path. */
+    if (flags & SDL_INIT_GAMEPAD) SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH2, "0");
+#endif
+    if (!SDL_InitSubSystem(flags)) return 0;
+#ifdef EIDOS_MAC_SWITCH2_USB
+    if (flags & SDL_INIT_GAMEPAD) switch2_usb_start();
+#endif
+#ifdef EIDOS_NINTENDO_BRIDGE
+    if (flags & SDL_INIT_GAMEPAD) switch2_start();
+#endif
+    return 1;
+}
+void w2c_env_SDL_QuitSubSystem(struct w2c_env *e, u32 flags)
+{
+    (void)e;
+#ifdef EIDOS_SWITCH2_BLE
+    if (flags & SDL_INIT_GAMEPAD) switch2_stop();
+#ifdef EIDOS_MAC_SWITCH2_USB
+    if (flags & SDL_INIT_GAMEPAD) switch2_usb_stop();
+#endif
+#endif
+    SDL_QuitSubSystem(flags);
+}
 u32 w2c_env_SDL_WasInit(struct w2c_env *e, u32 flags) { (void)e; return SDL_WasInit(flags); }
-void w2c_env_SDL_Quit(struct w2c_env *e) { (void)e; SDL_Quit(); }
+void w2c_env_SDL_Quit(struct w2c_env *e)
+{
+    (void)e;
+#ifdef EIDOS_SWITCH2_BLE
+    switch2_stop();
+#ifdef EIDOS_MAC_SWITCH2_USB
+    switch2_usb_stop();
+#endif
+#endif
+    SDL_Quit();
+}
 void w2c_env_SDL_SetMainReady(struct w2c_env *e) { (void)e; SDL_SetMainReady(); }
 
 u32 w2c_env_SDL_SetHint(struct w2c_env *e, u32 name, u32 value)
@@ -856,6 +913,19 @@ static SDL_AudioStream *g_audio;
 static void app_event(const SDL_Event *ev)
 {
     switch (ev->type) {
+#ifdef EIDOS_SWITCH2_BLE
+#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
+    case SDL_EVENT_FINGER_DOWN: {
+        int count = 0;
+        SDL_free(SDL_GetTouchFingers(ev->tfinger.touchID, &count));
+        if (count == 3) switch2_scan();
+        break;
+    }
+#endif
+    case SDL_EVENT_KEY_DOWN:
+        if (!ev->key.repeat && ev->key.scancode == SDL_SCANCODE_F8) switch2_scan();
+        break;
+#endif
     case SDL_EVENT_WILL_ENTER_BACKGROUND:
         host_say("eidos: app to the background\n");
         break;
@@ -876,6 +946,9 @@ u32 w2c_env_SDL_PollEvent(struct w2c_env *e, u32 out)
     SDL_Event ev;
 
     (void)e;
+#ifdef EIDOS_NINTENDO_BRIDGE
+    switch2_pump();
+#endif
 #ifdef KANTO_REPORTS
     do {
         if (!SDL_PollEvent(&ev)) return 0;
@@ -897,6 +970,9 @@ u32 w2c_env_SDL_WaitEventTimeout(struct w2c_env *e, u32 out, u32 ms)
     SDL_Event ev;
 
     (void)e;
+#ifdef EIDOS_NINTENDO_BRIDGE
+    switch2_pump();
+#endif
     if (!SDL_WaitEventTimeout(&ev, (Sint32)ms)) {
         return 0;
     }

@@ -458,6 +458,12 @@ The callback receives the zone ID (integer, 0..65535). Return nothing or
 for example when a tile is occupied. Release any actors already created
 before requesting a retry. An error is reported once for that visit.
 
+The callback runs as soon as the new map is loaded, before the entrance fade
+and door animation, so its actors are visible from the first frame. During
+that animation, `FieldReady` is false. Spawning, facing, tile barriers and
+`MoveProp` work. Routes, native actors, sight and the camera wait until the
+player has control.
+
 ## Field actors
 
 Use a live callback or the F1 console in the mod's tab. After the

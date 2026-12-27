@@ -20,7 +20,7 @@ de confirmer. Les deux services utilisent le même VPS.
    jour sur 8080. Le script ne change pas le pare-feu. Vérifier les deux adresses
    dans le récapitulatif.
 4. Choisir **Game** puis les mods à publier. Le script publie
-   les fichiers Lua, bibliothèques et tables de données à partir des sources
+   les fichiers Lua, bibliothèques, tables de données et maps à partir des sources
    locales, y compris les changements non commités. Aucun ZIP Windows requis.
 5. Pour générer un premier client Windows, choisir **Local build** et activer
    Windows dans la liste des plateformes. Le CLI compile le moteur et les outils
@@ -56,10 +56,10 @@ OpenSSH. Le CLI respecte tout réglage existant de `SSH_ASKPASS` ou
 Chaque publication contient un manifeste signé pour les mods communs à toutes
 les plateformes (format 2, API 7). Si le serveur propose aussi le moteur Windows,
 le manifeste commun est dans `shared`. L’enveloppe extérieure reste compatible
-avec les clients Windows au format 1. Les clients macOS, Android et iOS
-lisent uniquement le manifeste commun. Les quatre clients utilisent le même
+avec les clients Windows au format 1. Les clients macOS, Linux, Android et iOS
+lisent uniquement le manifeste commun. Les cinq clients utilisent le même
 code Rust dans `updates/core` pour vérifier, télécharger et installer les mods.
-Windows exécute ce code avant de lancer le jeu. Les trois autres plateformes
+Windows exécute ce code avant de lancer le jeu. Les quatre autres plateformes
 l’exécutent dans Eidos avant la découverte des mods.
 
 Sans `--windows-engine`, le serveur conserve le dernier moteur Windows publié. Pour
@@ -71,6 +71,20 @@ signé restent compatibles avec les anciens lanceurs. Pour adopter la nouvelle
 organisation, extraire le nouveau ZIP dans un dossier vide puis y transférer
 `profile/` et `extract/` ainsi que les ressources HeartGold déjà importées.
 
+### Maps
+
+Avec le mod `kanto`, le manifeste contient un paquet `maps` d’environ 8 Mo. Il
+regroupe nos fichiers de `mods/kanto/a` et les images du mod, y compris les
+nouveaux fichiers non commités. Le client le télécharge en entier dès qu’un
+fichier change et l’installe avec les scripts. Les clients construits avant la
+prise en charge des maps ignorent ce paquet et reçoivent toujours les scripts.
+Reconstruire et redistribuer les cinq clients une fois pour l’activer.
+
+Les fichiers convertis depuis HeartGold (listes `heartgold.sha256` et
+`packs.sha256`) ne sont jamais publiés. Le client garde ceux de son propre
+import. Si une map ou un script dépend d’une conversion modifiée ou ajoutée,
+redistribuer les clients. Un fichier retiré du paquet reste chez le joueur.
+
 ## Construire les clients
 
 Choisir **Local build** puis sélectionner les plateformes avec Espace.
@@ -78,8 +92,9 @@ Vérifier que l’URL est accessible depuis les appareils avant de compiler.
 Une adresse de boucle locale pointe vers l’appareil lui-même.
 Le fichier `~/.config/kanto-deploy/channel.json` contient l’URL et la clé publique.
 
-Pour les quatre cibles sur un Mac Apple Silicon, installer Rust avec Cargo,
-Xcode, CMake, Ninja, SDL3, le JDK et les SDK et NDK Android. La compilation
+Pour les cinq cibles sur un Mac Apple Silicon, installer Rust avec Cargo,
+Xcode, CMake, Ninja, SDL3, le JDK et les SDK et NDK Android. Linux demande Docker
+et les outils du module (CMake et Ninja). La compilation
 appelle `./game-assets prepare` pour préparer les ressources locales.
 Le premier build télécharge les outils de compilation, Python embarqué et
 les dépendances Windows. Prévoir plusieurs Go libres.
@@ -89,7 +104,7 @@ rustup target add x86_64-pc-windows-gnu aarch64-linux-android aarch64-apple-ios
 ./deploy build --platform all
 ```
 
-Répéter `--platform` pour un sous-ensemble. Les quatre cibles
+Répéter `--platform` pour un sous-ensemble. Les cinq cibles
 partagent une compilation du module WebAssembly. Le dossier de build par
 défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de sous-dossiers distincts.
 
@@ -97,6 +112,11 @@ défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de so
 - macOS produit `eidos/Eidos.app` dans le dossier de build avec SDL3 intégrée.
   La signature locale permet les tests. Pour distribuer l’application hors de ce Mac,
   prévoir la signature Developer ID et la notarisation.
+- Linux x86_64 produit `linux/Kanto-Linux-x86_64.AppImage` dans le dossier de build
+  avec `./deploy build --platform linux`. Le moteur est compilé dans un conteneur
+  Ubuntu 22.04. Il faut glibc 2.35 ou plus récent pour jouer. Rendre le fichier
+  exécutable avec `chmod +x`, puis l’ouvrir. SDL3 et les outils téléchargés
+  restent dans le volume Docker `eidos-linux-cache`.
 - Android ARM64 produit un APK de débogage dans
   `eidos/android/app/build/outputs/apk/debug/` du dépôt.
 - iOS ARM64 produit `ios/eidos.app` dans le dossier de build. Signer pour installer.
@@ -108,7 +128,7 @@ Pour personnaliser les écrans, générer `setup.png` et `home.png`
 dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../scenario/heartgold/README.md).
 Les captures restent hors du dépôt.
 
-### Première installation sur macOS, Android et iOS
+### Première installation sur macOS, Linux, Android et iOS
 
 Ouvrir Eidos et sélectionner deux fichiers `.nds` décompressés, dans l’ordre
 souhaité. Utiliser Noir en anglais (USA/Europe - IRBO) et HeartGold en japonais
@@ -119,8 +139,9 @@ puis sélectionner **Play**. Le premier lancement fonctionne hors ligne avec
 les mods signés intégrés à l’application.
 
 Chaque appareil importe ses propres ressources. Sur Mac, le dossier Kanto
-se trouve dans le répertoire de préférences SDL d’Eidos. Pour le déplacer,
-définir `EIDOS_KANTO_DIR`. Sur iOS, le dossier Kanto se trouve dans les
+se trouve dans le répertoire de préférences SDL d’Eidos, sous Linux dans
+`~/.local/share/eidos/eidos/Kanto`. Pour le déplacer, définir `EIDOS_KANTO_DIR`.
+Sur iOS, le dossier Kanto se trouve dans les
 Documents de l’application. Sur Android, Eidos utilise `Documents/eidos/Kanto`
 si le stockage partagé est accessible, sinon son dossier privé.
 
@@ -138,10 +159,10 @@ Le fichier de build `onboarding.zip` contient ce correctif, les images du
 lanceur, les ressources du mod et une version signée des scripts. Il est lié
 au client natif. Aucun transfert de dossier depuis un PC ni installation de
 Python sur l’appareil n’est nécessaire. Les ROM et le cache restent locaux.
-Pour modifier les recettes d’import ou les ressources fixes, reconstruire
-les applications. Pour modifier le Lua, choisir **Game**.
+Pour modifier les recettes d’import ou les sons, reconstruire les applications.
+Pour modifier le Lua ou nos maps, choisir **Game**.
 
-### Vérifier le client Mac
+### Vérifier le client Mac ou Linux
 
 Depuis la racine du dépôt, exécuter le test avec les chemins des deux ROM locales.
 
@@ -150,7 +171,8 @@ python3 updates/test_onboarding.py /chemin/Eidos.app /chemin/Black.nds /chemin/H
 ```
 
 Le test utilise un profil temporaire et fournit les chemins au lieu d’ouvrir les
-sélecteurs système. Il vérifie la signature de l’application, les deux imports
+sélecteurs système. Pour Linux, le lancer sous Linux avec le chemin de l’AppImage.
+Il vérifie la signature de l’application Mac, les deux imports
 et les empreintes des fichiers. Il redémarre ensuite le jeu sans les ROM.
 
 ## Publications suivantes
@@ -160,7 +182,7 @@ avec celles du serveur. Il envoie les nouvelles archives par SSH, vérifie les
 fichiers sur place et remplace le manifeste en dernier. Les anciennes archives
 restent disponibles pour les téléchargements en cours. Leur nettoyage est manuel.
 
-- Pour une quête ou une bibliothèque Lua, modifier les sources locales.
+- Pour une quête, une bibliothèque Lua ou une map, modifier les sources locales.
 - Pour ajouter un mod, créer `mods/<id>/eidos_mod.json` avec un point d’entrée
   Lua, `library: "lua"` ou `code: "mod.wasm"`. Compiler le module WebAssembly
   avant de le sélectionner. Les clients antérieurs à la prise en charge de
@@ -172,13 +194,13 @@ restent disponibles pour les téléchargements en cours. Leur nettoyage est manu
 - Pour une nouvelle fonction native, reconstruire et redistribuer les
   applications concernées. Pour publier le moteur Windows et SDL avec les
   mods, utiliser `./deploy game --windows-engine`.
-- Le contenu commun comprend les scripts Lua hors tests et types, les manifestes
+- Le contenu commun comprend les maps, les scripts Lua hors tests et types, les manifestes
   des mods et les tables texte à la racine et sous `eidos/tables`. Vérifier les fichiers
   texte avant publication. Le script exclut les ROM, les archives extraites,
   les banques de sons, les sauvegardes et les illustrations du lanceur.
 - La mise à jour ne couvre pas le petit exécutable de démarrage, le Python
   embarqué, les extracteurs, les recettes de conversion ou les ressources
-  binaires des mods hors `mod.wasm`. Un changement de ces éléments demande un nouveau ZIP.
+  binaires des mods hors maps et `mod.wasm`. Un changement de ces éléments demande un nouveau ZIP.
 
 Le client vérifie la signature Ed25519 du manifeste puis la taille et le SHA-256
 des archives modifiées avant d’installer la version. La révision dépend de

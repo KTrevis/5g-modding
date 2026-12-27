@@ -23,7 +23,10 @@ extern void *bw_dsref__GameSystemGlobal;
 extern int eidos_tile_blocked(int, int);
 extern u32 eidos_tile_move_attr(int, int, u32);
 
-struct GameEvent *GAMESYSTEM_GetEvent(const struct GameSystem *s) { CHECK(s == gs); return NULL; }
+static void *event;
+static int map_ready;
+struct GameEvent *GAMESYSTEM_GetEvent(const struct GameSystem *s) { CHECK(s == gs); return event; }
+int ov021_FIELDMAP_IsReady(struct FieldMap *map) { CHECK(map); return map_ready; }
 struct FieldMap *GAMESYSTEM_GetFieldMap(struct GameSystem *s) { return s->field; }
 void *GAME_DATA_GetOccupyInfo(const struct GameData *data) { return (void *)data; }
 struct PlayerWork *GAME_DATA_GetMyPlayerWork(struct GameData *data) { return (void *)data; }
@@ -103,6 +106,33 @@ static int sight(int object, int range, int dir)
     return (int)r.result;
 }
 
+/* Zone callbacks populate the map while the door animation still runs. A
+ * script or a battle in the same zone keeps the field busy. */
+static void test_arrival(void)
+{
+    BwLuaRequest list = {.args={ACTOR_NEXT}};
+    bw_mod_state_frame();
+    event = gs;
+    map_ready = 1;
+    bw_mod_state_frame();
+    CHECK(bw_lua_actor(0, &list) && list.result == ACTOR_BUSY);
+    CHECK(barrier(0, 9, 1) == ACTOR_BUSY);
+    zone++;
+    map_ready = 0;
+    CHECK(barrier(0, 9, 1) == ACTOR_BUSY);
+    map_ready = 1;
+    bw_mod_state_frame();
+    CHECK(barrier(0, 9, 1) == ACTOR_OK && barrier(0, 9, 0) == ACTOR_OK);
+    CHECK(sight(12, 3, 1) == ACTOR_BUSY);
+    event = NULL;
+    bw_mod_state_frame();
+    event = gs;
+    CHECK(barrier(0, 9, 1) == ACTOR_BUSY);
+    event = NULL;
+    zone--;
+    bw_mod_state_frame();
+}
+
 int main(void)
 {
     bw_dsref__GameSystemGlobal = &gs;
@@ -110,6 +140,7 @@ int main(void)
     CHECK(barrier(0, 9, 1) == ACTOR_BUSY);
     gs->field = gs;
     test_camera();
+    test_arrival();
     BwLuaRequest facing = {.args={ACTOR_FACING}};
     CHECK(bw_lua_actor(0, &facing) && facing.result == ACTOR_OK && facing.args[1] == 1);
     CHECK(sight(12, 3, 4) == ACTOR_OK);

@@ -10,7 +10,7 @@
     {"model": 41129, "at": [42.5, 7.5], "bounds": [41, 7, 3, 1], "passable": true},
     {"model": 32794, "at": [44.5, 6.5], "bounds": [44, 6, 1, 1], "passable": true},
     {"model": 32794, "at": [40.5, 6.5], "bounds": [40, 6, 1, 1], "passable": true},
-    {"model": 41129, "at": [42.5, 16.5], "bounds": [41, 16, 3, 1], "passable": true},
+    {"model": 41129, "at": [42.5, 22.5], "bounds": [41, 22, 3, 1], "passable": true},
     {"model": 32798, "at": [69.5, 14.5], "bounds": [69, 14, 1, 1], "passable": true},
     {"model": 32798, "at": [70.5, 14.5], "bounds": [70, 14, 1, 1], "passable": true},
     {"model": 32798, "at": [71.5, 14.5], "bounds": [71, 14, 1, 1], "passable": true},
