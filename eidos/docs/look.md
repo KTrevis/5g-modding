@@ -1,0 +1,58 @@
+# The look of the field
+
+A mod can light the 3D field: a sun with cast shadows, lamps, glowing textures, mist, light shafts, depth of
+field, bloom and colours. The game's own polygons, textures and baked light stay what they are. The player
+chooses between them in the settings: **Display > Lighting**, *Original* or *HD-2D* (the default).
+
+Kanto's looks are in `mods/kanto/ambiances.lua`. The Lua library is `mods/visual-effects/look.lua`, described
+in [its README](../../mods/visual-effects/README.md).
+
+| Part | File |
+| --- | --- |
+| The numbers of a look, and what travels to the renderer | `engine/g3d/look.h` |
+| Fades, lamps found in the frame, normals, the camera | `sdk/field_look.c` |
+| Shaders and passes | `engine/platform/plat_gl_look.c` |
+| Where they join the 3D renderer | `engine/platform/plat_gl3d.c` (`look_on`, `render_with_aa`) |
+| The service | `Mod.Game.SetLook` (`sdk/lua/bind_field.c`) |
+
+## Where it works
+
+- The OpenGL presenter on computers. The `Native` renderer, phones (GL ES) and the Vita show the original
+  picture. `Mod.Game.LookShown()` tells a mod.
+- The field only. Battles, menus and the 2D scenes keep theirs.
+- The DS-size picture the game reads back takes the colours only, without shadows or blur.
+
+## Size and speed
+
+The field with a look is drawn at 1, 1.25, 1.5 times or twice the window's size, then reduced.
+It starts at 1.25. The aim is 90 frames a second with the pacing off (`EIDOS_NOWAIT=1 EIDOS_FPS=1`), so 60 keeps
+a margin. Measure that way: a paced GPU slows its clock and its times mean little.
+`eidos_look_time` measures the GPU's time and the time between frames. When frames come late with a busy GPU,
+or the GPU takes over 12.5 ms, twice in a row, the size goes one step down until the game restarts. Under
+4.5 ms it goes back up, never to a size found slow. `EIDOS_LOOK_LOG=1` prints them, `EIDOS_LOOK_SIZE` keeps a
+size.
+
+## Three parts
+
+`Mod.Game.SetLook(part, data, frames)` replaces one part. Everything is little endian.
+
+| Part | Records |
+| --- | --- |
+| 0 | One float for each number of `LOOK_PARAMS`, in its order. The change fades over `frames`. |
+| 1 | Up to 128 lights standing in the map: position, radius, colour, halo (8 floats). |
+| 2 | Up to 1024 texture rules of 48 bytes (`TexRule` in `sdk/field_look.c`). |
+
+`LOOK_PARAMS` and the `order` table of `look.lua` are the same list. `tests/test_look.py` compares them.
+
+A texture rule needs no position. It names a texture by its size and texels, so every map and prop that uses
+the texture glows, casts light or ripples. Polygons of one texture that face the same way are one lamp when closer than a tile
+and a half, or two and a half for a light that reaches five tiles.
+A lamp stays known for ten seconds after it leaves the frame. The 24 lights nearest the player are drawn.
+
+## Find a texture's name
+
+Run with `EIDOS_LOOK_DUMP=<folder>` and visit a place that has a look. Each texture is written once as
+`<KEY>.pam`, with the zone and place where it was first seen in the file's comment. Use `0x<KEY>` in
+`look.texture`.
+
+`EIDOS_LOOK=0` leaves the look out for the run, whatever the setting says.

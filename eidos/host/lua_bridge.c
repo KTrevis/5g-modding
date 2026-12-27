@@ -199,7 +199,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), sizeof(BwBattleProfile));
         if (!buf) return 0;
         memcpy(buf, bytes, sizeof(BwBattleProfile));
-    } else if (id == LUA_RECORD_BOARD || id == LUA_RADIAL_LIGHT || id == LUA_FIELD_OVERLAY || id == LUA_CATALOG || id == LUA_PIXEL_SCREEN || id == LUA_MON_RENAME || id == LUA_MON_TRADE ||
+    } else if (id == LUA_RECORD_BOARD || id == LUA_RADIAL_LIGHT || id == LUA_FIELD_OVERLAY || id == LUA_LOOK || id == LUA_CATALOG || id == LUA_PIXEL_SCREEN || id == LUA_MON_RENAME || id == LUA_MON_TRADE ||
         id == LUA_MAP_REGIONS || id == LUA_DEX_REGIONS || id == LUA_SEASONLESS || id == LUA_PAUSE_VIEW || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK ||
         id == LUA_TEXT_INPUT || id == LUA_CHOOSE || id == LUA_TRAINER_DUEL || id == LUA_DEFINE_TRAINER) {
         u32 limit = id == LUA_PAUSE_VIEW || id == LUA_PIXEL_SCREEN ? LUA_TRANSFER_LIMIT : LUA_STORAGE_LIMIT;

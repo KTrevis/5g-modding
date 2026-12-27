@@ -539,6 +539,10 @@ Toggle	Bascule	Umschalten	Alterna	Alternar
 Max	Max	Max	Max	Máx
 Normal	Normal	Normal	Normale	Normal
 Sped up	Accéléré	Beschleunigt	Accelerato	Acelerado
+Lighting	Éclairage	Beleuchtung	Illuminazione	Iluminación
+HD-2D	HD-2D	HD-2D	HD-2D	HD-2D
+Shadows, lamps, mist and depth of field.	Ombres, lampes, brume et profondeur de champ.	Schatten, Lampen, Nebel und Tiefenunschärfe.	Ombre, lampade, foschia e sfocatura.	Sombras, lámparas, niebla y desenfoque.
+Needs the OpenGL renderer.	Exige le moteur de rendu OpenGL.	Benötigt den OpenGL-Renderer.	Richiede il renderer OpenGL.	Requiere el renderizador OpenGL.
 3D outlines	Contours 3D	3D-Umrisse	Contorni 3D	Contornos 3D
 Map transitions	Transitions carte	Kartenübergänge	Transizioni mappa	Transiciones mapa
 GPU drawing	Rendu GPU	GPU-Zeichnen	Disegno GPU	Dibujo por GPU

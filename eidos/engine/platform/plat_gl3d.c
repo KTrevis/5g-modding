@@ -51,6 +51,7 @@
 #include <string.h>
 
 #include "plat_gl_int.h"
+#include "plat_gl_look.h"
 #ifdef far
 #undef far /* the windows headers define it; BmapDraw has a member of that name */
 #endif
@@ -70,7 +71,7 @@
 #include "plat_gl3d_es2.h"
 
 void glGenerateMipmap(GLenum target);   /* (vitaGL's, called directly: backdrop_mips) */
-static int fbo_resize(EidosGl *g, GlFb *f, int w, int h);
+static int fbo_resize(EidosGl *g, GlFb *f, int w, int h, int hdr);
 #endif
 #include "plat_gl3d_bd_es2.h"   /* (the battle backdrop's programs for that class: the Vita's, and a test switch's) */
 
@@ -175,10 +176,10 @@ static const char *k_fs3 =
     "    }\n"
     "    int a5 = u_alpha5;\n"
     "    ivec3 col = c;\n"
+    "    ivec4 tc = ivec4(255);\n"
     "    if (u_tex == 1) {\n"
     "        /* (the polygon's own range: its most s and t are its far edge, where the next texel starts) */\n"
     "        vec2 st = u_range == 1 ? clamp(v_st, v_rng.xy, max(v_rng.xy, v_rng.zw - 0.01)) : v_st;\n"
-    "        ivec4 tc;\n"
     "        if (u_cap == 1) {\n"
     "            vec2 p = v_st / 16.0 + u_capoff;\n"
     "            p.x = 128.0 + (p.x - 128.0) * u_capsx;\n"
@@ -203,7 +204,11 @@ static const char *k_fs3 =
     "    if (a5 == 0 || a5 <= u_alpharef) { discard; }\n"
     "    float a = float(a5) / 31.0;\n"
     "    /* (a battle sprite under the map's fog: the fog's colour, and how much of it) */\n"
+    "#ifdef LOOK\n"
+    "    o = vec4(look(vec3(col) / 255.0, vec3(tc.rgb) / 255.0, vec3(c) / 255.0, u_tex == 1 && u_mode != 1) * a, a);\n"
+    "#else\n"
     "    o = vec4(mix(vec3(col) / 255.0, u_sfog.rgb, u_sfog.a) * a, a);\n"
+    "#endif\n"
     "    o_id = uint(u_id);\n"
     "#ifndef OWN_DEPTH_ONLY\n"
     "    /* (a sprite at the depth of its place: its cells keep their own order, each\n"
@@ -1904,7 +1909,8 @@ typedef struct P3dProgram {
 #undef P3D_FIELD
 } P3dProgram;
 
-static P3dProgram g_p3[2];
+static P3dProgram g_p3[3];     /* ... [2]: the first frame with a look makes it (plat_gl_look.c) */
+static int g_look_asked;
 
 static void p3d_take(EidosGl *g, P3dProgram *p, GLuint prog)
 {
@@ -1917,18 +1923,39 @@ static void p3d_take(EidosGl *g, P3dProgram *p, GLuint prog)
     }
 }
 
-/* The program for a frame; own_depth: none of its polygons needs the write. */
-static void p3d_use(EidosGl *g, int own_depth)
+static void p3d_set(EidosGl *g, const P3dProgram *p)
 {
-    const P3dProgram *p = &g_p3[own_depth && g_p3[1].prog != 0 ? 1 : 0];
-
     g->p3d = p->prog;
 #define P3D_FIELD(field, name) g->field = p->field;
     P3D_UNIFORMS(P3D_FIELD)
 #undef P3D_FIELD
 }
 
+/* The program for a frame; own_depth: none of its polygons needs the write. */
+static void p3d_use(EidosGl *g, int own_depth)
+{
+    p3d_set(g, &g_p3[own_depth && g_p3[1].prog != 0 ? 1 : 0]);
+}
+
 #if !defined(__vita__)
+/* 1: this frame is drawn with its look. */
+static int look_on(EidosGl *g, const G3dSnapshot *s)
+{
+    if (!s->look.on || s->look.polys == NULL || s->wbuffer || s->backdrop.valid || !eidos_look_ready(g)) {
+        return 0;
+    }
+    if (!g_look_asked) {
+        const char *fs = eidos_look_fragment(k_fs3);
+
+        g_look_asked = 1;
+        p3d_take(g, &g_p3[2], fs != NULL ? eidos_gl_compile_program(g, eidos_look_vertex(), fs) : 0);
+    }
+    if (g_p3[2].prog != 0) {
+        g3d_hw_look_waiting = 0;
+    }
+    return g_p3[2].prog != 0;
+}
+
 /* k_fs3 with OWN_DEPTH_ONLY said after its version line. */
 static const char *p3d_own_depth_source(void)
 {
@@ -1992,7 +2019,7 @@ int eidos_gl3d_init(EidosGl *g)
      * the middle of a frame, after the window has been drawn to, every
      * target stays empty from then on and the window's own next pass is lost
      * with it; with one pass at start-up, targets made later work too. */
-    if (fbo_resize(g, &g->fb[2], 256, 192) == 0) {
+    if (fbo_resize(g, &g->fb[2], 256, 192, 0) == 0) {
         g->glBindFramebuffer(GL_FRAMEBUFFER, g->fb[2].fbo);
         glViewport(0, 0, 256, 192);
         glDisable(GL_SCISSOR_TEST);
@@ -2118,7 +2145,7 @@ void eidos_gl3d_destroy(EidosGl *g)
     {
         unsigned k;
 
-        for (k = 0; k < 2u; k++) {
+        for (k = 0; k < sizeof g_p3 / sizeof g_p3[0]; k++) {
             if (g_p3[k].prog != 0) {
                 g->glDeleteProgram(g_p3[k].prog);
             }
@@ -2126,6 +2153,10 @@ void eidos_gl3d_destroy(EidosGl *g)
         memset(g_p3, 0, sizeof g_p3);
         g->p3d = 0;
     }
+#if !defined(__vita__)
+    eidos_look_destroy(g);
+    g_look_asked = 0;
+#endif
     if (g->pedge != 0) {
         g->glDeleteProgram(g->pedge);
     }
@@ -2191,9 +2222,9 @@ static int fbo_attach(EidosGl *g, GlFb *f)
 #endif
 }
 
-static int fbo_resize(EidosGl *g, GlFb *f, int w, int h)
+static int fbo_resize(EidosGl *g, GlFb *f, int w, int h, int hdr)
 {
-    if (f->w == w && f->h == h && f->color != 0) {
+    if (f->w == w && f->h == h && f->hdr == hdr && f->color != 0) {
         return 0;
     }
 #if defined(__vita__)
@@ -2221,12 +2252,12 @@ static int fbo_resize(EidosGl *g, GlFb *f, int w, int h)
         g->glGenFramebuffers(1, &f->post_fbo);
     }
     glBindTexture(GL_TEXTURE_2D, f->color);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA,
-                 GL_UNSIGNED_BYTE, NULL);
+    glTexImage2D(GL_TEXTURE_2D, 0, hdr ? 0x881A /* GL_RGBA16F */ : GL_RGBA8, w, h, 0, GL_RGBA,
+                 hdr ? 0x140B /* GL_HALF_FLOAT */ : GL_UNSIGNED_BYTE, NULL);
     tex_params(GL_LINEAR);
     glBindTexture(GL_TEXTURE_2D, f->color2);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA,
-                 GL_UNSIGNED_BYTE, NULL);
+    glTexImage2D(GL_TEXTURE_2D, 0, hdr ? 0x881A : GL_RGBA8, w, h, 0, GL_RGBA,
+                 hdr ? 0x140B : GL_UNSIGNED_BYTE, NULL);
     tex_params(GL_LINEAR);
     glBindTexture(GL_TEXTURE_2D, f->pid);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, w, h, 0, GL_RED_INTEGER,
@@ -2239,6 +2270,7 @@ static int fbo_resize(EidosGl *g, GlFb *f, int w, int h)
     if (fbo_attach(g, f) != 0) {
         return -1;
     }
+    f->hdr = hdr;
     f->w = w;
     f->h = h;
     return 0;
@@ -2833,7 +2865,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
     int prev_depth_eq = -1, prev_mask = -1;
     GLfloat toon[96];
     unsigned long long t_up, t_dr;
-    int use_ms, edges, fog, backdrop, range;
+    int use_ms, edges, fog, backdrop, range, look = 0;
     double cdepth;
 
     if (g == NULL || !g->have3d || s == NULL || w < 1 || h < 1) {
@@ -2848,7 +2880,10 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
     while (glGetError() != GL_NO_ERROR) {
     }
 #endif
-    if (fbo_resize(g, fb, w, h) != 0) {
+#if !defined(__vita__)
+    look = look_on(g, s);
+#endif
+    if (fbo_resize(g, fb, w, h, look) != 0) {
         return -1;
     }
 
@@ -2933,7 +2968,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
     unsigned long long t_gs = bw_clock_ns();
     /* (the test of use_ms below without its target: where that one fails,
      * the range is sent and changes nothing) */
-    range = FLOATS_PER_VERTEX > FLOATS_NO_RANGE && g->integer_samples >= MSAA_SAMPLES &&
+    range = !look && FLOATS_PER_VERTEX > FLOATS_NO_RANGE && g->integer_samples >= MSAA_SAMPLES &&
             (s->disp3dcnt & 0x10u) != 0 && (long)w * (long)h <= MSAA_MAX_PIXELS;
     g_vf = range ? FLOATS_PER_VERTEX : FLOATS_NO_RANGE;
     /* vertices: each polygon as a fan of triangles */
@@ -3053,7 +3088,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
     edges = (s->disp3dcnt & 0x20u) != 0 && g->pedge != 0 && g->edge_mode != 0 &&
             !(gpu_env(GPU_ENV_EDGE) != NULL && gpu_env(GPU_ENV_EDGE)[0] == '0');
     fog = (s->disp3dcnt & 0x80u) != 0 && g->pfog != 0;
-    use_ms = g->integer_samples >= MSAA_SAMPLES &&
+    use_ms = !look && g->integer_samples >= MSAA_SAMPLES &&
              (s->disp3dcnt & 0x10u) != 0 && msaa_target(g, fb, w, h);
     if (!use_ms) {
         g->glBindFramebuffer(GL_FRAMEBUFFER, fb->fbo);
@@ -3152,6 +3187,20 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
         }
 #endif
 
+#if !defined(__vita__)
+        if (look) {
+            look = eidos_look_vertices(g, s);
+        }
+        if (look) {
+            eidos_look_shadows(g, s);
+            g->glBindFramebuffer(GL_FRAMEBUFFER, fb->fbo);
+            glViewport(0, 0, w, h);
+            p3d_set(g, &g_p3[2]);
+            g->glUseProgram(g->p3d);
+            eidos_look_uniforms(g, g->p3d, s);
+            prev_depth_eq = -1;
+        } else
+#endif
         p3d_use(g, gpu_own_depth(s, backdrop));
         g->glUseProgram(g->p3d);
 #if !defined(__vita__)
@@ -3280,6 +3329,36 @@ static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int
         g->wide_serial = s->cap_serial;
         eidos_gl_wide_take(g);
     }
+#if !defined(__vita__)
+    if (g != NULL && g->have3d && s != NULL && w > 0 && h > 0 && look_on(g, s)) {
+        /* larger where the GPU has the time: the finish averages it */
+        const int plain = fb == &g->fb[1];
+        G3dSnapshot sample = *s;
+        GlFb *from;
+        GLuint t;
+        int sw = w * 2, sh = h * 2;
+
+        if (!plain) {
+            eidos_look_size(w, h, &sw, &sh);
+            eidos_look_time(g, 1);
+        }
+        from = sw != w ? &g->fb[2] : fb;
+
+        sample.disp3dcnt &= ~0x10u;
+        if (render_into(g, from, &sample, sw, sh) != 0 || fbo_resize(g, fb, w, h, 1) != 0) {
+            eidos_look_time(g, 0);
+            return -1;
+        }
+        eidos_look_finish(g, from, fb, w, h, s, plain);
+        eidos_look_time(g, 0);
+        t = fb->color;
+        fb->color = fb->color2;
+        fb->color2 = t;
+        (void)fbo_attach(g, fb);
+        g->glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return glGetError() == GL_NO_ERROR ? 0 : -1;
+    }
+#endif
     if (g != NULL && s != NULL && w > 0 && h > 0 &&
         g->integer_samples < MSAA_SAMPLES && (s->disp3dcnt & 0x10u) != 0 &&
         (long)w * h <= MSAA_MAX_PIXELS && !g->es) {
@@ -3295,7 +3374,7 @@ static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int
 
         sample.disp3dcnt &= ~0x10u;
         if (render_into(g, &g->fb[2], &sample, w * 2, h * 2) != 0 ||
-            fbo_resize(g, fb, w, h) != 0) {
+            fbo_resize(g, fb, w, h, 0) != 0) {
             return -1;
         }
         g->glBindFramebuffer(GL_READ_FRAMEBUFFER, g->fb[2].fbo);

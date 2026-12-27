@@ -1275,6 +1275,7 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_g3d.c         # what the two GPU 3D renderers share
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl3d.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl_look.c     # the look of the field (docs/look.md)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl2d.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl_view.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/plat_gl_ops.c
@@ -2323,6 +2324,9 @@ add_test(NAME test_api_layout COMMAND test_api_layout)
 add_test(NAME apigen_check
          COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/apigen.py --check
                  --aletheia ${ALETHEIA_ROOT})
+# The numbers of a field look are listed in C and in the mod that packs them.
+add_test(NAME test_look
+         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_look.py)
 # Loading an overlay whose code is not in the build must stop at the load and
 # say which overlay and which function.  The process aborts, so the check
 # runs through tests/expect_panic.cmake (see its header for why).
@@ -3425,6 +3429,7 @@ if(NOT MSVC AND NOT APPLE AND EIDOS_BOOT AND TARGET eidos_platform)
         ${CMAKE_CURRENT_SOURCE_DIR}/sdk/battle_view.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_npc.c
         ${CMAKE_CURRENT_SOURCE_DIR}/sdk/field_clouds.c  # the sea of clouds under the Pokemon League, for wide screens (#70)
+        ${CMAKE_CURRENT_SOURCE_DIR}/sdk/field_look.c    # the look a mod gives the field (docs/look.md)
         ${EIDOS_PLACE_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bmap_spots.c)
     target_include_directories(eidos_boot PRIVATE

@@ -27,6 +27,7 @@
 
 #include "clouds.h"
 #include "dsmem.h"
+#include "field_camera.h"
 #include "g3d.h"
 #include "hw3d.h"
 
@@ -66,12 +67,7 @@ static const CloudSea k_seas[] = {
 #define EDGE 0.04f                      /* the noise over which a cell fades in, each side of the cover */
 #define ALPHA (26.0f / 31.0f)           /* the clouds' alpha at their thickest: the battle's */
 
-typedef struct {
-    float eye[3], up[3], target[3];
-    float fsin, fcos, aspect, znear, zfar;
-} Cam;
-
-extern void *eidos_map_edges_field(unsigned *steps);    /* sdk/map_edges.c */
+typedef EidosFieldCam Cam;
 
 static unsigned g_steps;                /* the field's step count at the last frame built */
 static u8 *g_pic[SEAS + 1];             /* each sea's picture (the last slot: EIDOS_FIELD_CLOUDS_AT's) */
@@ -94,6 +90,39 @@ static float rdfx(uintptr_t base, uint32_t off)
 
     memcpy(&v, (const void *)(base + off), sizeof v);
     return (float)v / 4096.0f;
+}
+
+int eidos_field_camera(void *field, EidosFieldCam *c)
+{
+    uint32_t v, type;
+    s32 kx = 4096, ky = 4096;
+    uintptr_t cam;
+    unsigned i;
+
+    memcpy(&v, (const char *)field + FM_G3D_CAMERA, sizeof v);
+    cam = (uintptr_t)v;
+    if (!gptr_ok(cam)) {
+        return 0;
+    }
+    memcpy(&type, (const void *)(cam + G3C_TYPE), sizeof type);
+    if (type != 0u) {
+        return 0;                       /* (not a perspective camera) */
+    }
+    for (i = 0; i < 3; i++) {
+        c->eye[i] = rdfx(cam, G3C_EYE + 4u * i);
+        c->up[i] = rdfx(cam, G3C_UP + 4u * i);
+        c->target[i] = rdfx(cam, G3C_TARGET + 4u * i);
+    }
+    c->fsin = rdfx(cam, G3C_SIN);
+    c->fcos = rdfx(cam, G3C_COS);
+    c->aspect = rdfx(cam, G3C_ASPECT);
+    c->znear = rdfx(cam, G3C_NEAR);
+    c->zfar = rdfx(cam, G3C_FAR);
+    g3d_hw_view_scale(&kx, &ky);
+    c->kx = (float)kx / 4096.0f;
+    c->ky = (float)ky / 4096.0f;
+    c->sx = (float)g3d_mtx_view_shift() / 4096.0f;
+    return c->fsin > 0.0f && c->aspect > 0.0f && c->zfar > c->znear;
 }
 
 /* The sea of zone `zone`: its slot in g_pic and its height, or -1. */
@@ -228,11 +257,10 @@ void eidos_field_clouds_frame(void)
 {
     static unsigned traced;
     const float rep = (float)CLOUD_TEX * CLOUD_CELL;     /* map units a picture */
-    uintptr_t cam;
     unsigned zone, i;
     int slot;
     float y, kx, ky, sx, tint[3], r, cx, cz, ox, oz, du;
-    s32 kxf = 4096, kyf = 4096, clip[4][4], st[4][2];
+    s32 clip[4][4], st[4][2];
     u8 rgb[3];
     u16 light;
     u32 clear;
@@ -260,40 +288,19 @@ void eidos_field_clouds_frame(void)
     if (slot < 0) {
         return;
     }
-    {
-        uint32_t v, type;
-
-        memcpy(&v, (const char *)g_fm + FM_G3D_CAMERA, sizeof v);
-        cam = (uintptr_t)v;
-        if (!gptr_ok(cam)) {
-            return;
-        }
-        memcpy(&type, (const void *)(cam + G3C_TYPE), sizeof type);
-        if (type != 0u) {
-            return;                     /* (not a perspective camera) */
-        }
+    if (!eidos_field_camera(g_fm, &c)) {
+        return;
     }
-    for (i = 0; i < 3; i++) {
-        c.eye[i] = rdfx(cam, G3C_EYE + 4u * i);
-        c.up[i] = rdfx(cam, G3C_UP + 4u * i);
-        c.target[i] = rdfx(cam, G3C_TARGET + 4u * i);
-    }
-    c.fsin = rdfx(cam, G3C_SIN);
-    c.fcos = rdfx(cam, G3C_COS);
-    c.aspect = rdfx(cam, G3C_ASPECT);
-    c.znear = rdfx(cam, G3C_NEAR);
-    c.zfar = rdfx(cam, G3C_FAR);
-    if (c.fsin <= 0.0f || c.aspect <= 0.0f || c.zfar <= c.znear || fabsf(c.eye[1] - y) < 1.0f) {
+    if (fabsf(c.eye[1] - y) < 1.0f) {
         return;
     }
     pic = picture(slot, zone);
     if (pic == NULL) {
         return;
     }
-    g3d_hw_view_scale(&kxf, &kyf);
-    kx = (float)kxf / 4096.0f;
-    ky = (float)kyf / 4096.0f;
-    sx = (float)g3d_mtx_view_shift() / 4096.0f;
+    kx = c.kx;
+    ky = c.ky;
+    sx = c.sx;
 
     /* the tint: the battle's (add_clouds), from the zone's light as the game set it and the sky colour */
     light = g3d_hw_light_color(0);
