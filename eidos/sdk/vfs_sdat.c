@@ -349,6 +349,41 @@ int bw_sdat_parse_decl(const char *text, BwSdatDecl *out, char *err, size_t err_
     return 0;
 }
 
+/* A later layer can adjust a sequence without copying its audio.  Resolve
+ * everything first so a malformed configuration leaves the import usable. */
+static BwSdatEntry *named(BwSdatDecl *decl, BwSdatMKind kind, const char *name)
+{
+    for (u32 i = 0; i < decl->count; i++) {
+        BwSdatEntry *e = &decl->entries[i];
+        if (e->kind == kind && strcmp(e->name, name) == 0) return e;
+    }
+    return NULL;
+}
+
+int bw_sdat_configure(BwSdatDecl *base, const char *text, char *err, size_t en)
+{
+    BwSdatDecl changes;
+    if (bw_sdat_parse_decl(text, &changes, err, en)) return -1;
+    for (u32 i = 0; i < changes.count; i++) {
+        BwSdatEntry *change = &changes.entries[i];
+        if (change->kind != BW_SDATM_SEQ || strcmp(change->file, "-") != 0 ||
+            change->player > 5 || !named(base, BW_SDATM_SEQ, change->name) ||
+            !named(base, BW_SDATM_BANK, change->refs[0])) {
+            if (err && en) snprintf(err, en, "invalid sequence settings for %s", change->name);
+            bw_sdat_decl_free(&changes);
+            return -1;
+        }
+    }
+    for (u32 i = 0; i < changes.count; i++) {
+        BwSdatEntry *change = &changes.entries[i];
+        BwSdatEntry *seq = named(base, BW_SDATM_SEQ, change->name);
+        strcpy(change->file, seq->file);
+        *seq = *change;
+    }
+    bw_sdat_decl_free(&changes);
+    return 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Reading an archive image                                            */
 /* ------------------------------------------------------------------ */
@@ -909,6 +944,25 @@ int bw_vfs_sdat_merge(const u8 *base, u32 base_size, const BwSdatAdd *adds,
         }
     }
 
+    /* Reserve the merged image once. The full HGSS import crosses the
+     * 64 MiB boundary. Doubling a partially filled buffer there can require
+     * both a 64 MiB and a 128 MiB allocation alongside the input images.
+     * Allow space for alignment, table headers and the optional player table.
+     * buf_need still checks every write and grows the buffer if needed. */
+    u64 reserve = base_size;
+    if (nitems) {
+        reserve += (u64)im.info_size + im.symb_size + 4096
+                 + 16ull * (im.fat_count + (u64)nitems) + 4ull * im.count[PLAYER_KIND];
+        for (o = 0; o < 3; o++) reserve += 8ull * next_id[order[o]];
+        for (i = 0; i < nitems; i++) {
+            reserve += items[i].size + ALIGN_FILE + 12 + strlen(items[i].qname);
+        }
+    }
+    if (reserve <= IMAGE_MAX) {
+        b.p = (u8 *)malloc((u32)reserve);
+        if (b.p) b.cap = (u32)reserve;
+    }
+
     /* Emit.  Start with every original byte. */
     buf_put(&b, base, base_size);
     if (nitems == 0) {
@@ -1054,6 +1108,8 @@ int bw_vfs_sdat_merge(const u8 *base, u32 base_size, const BwSdatAdd *adds,
     }
     buf_align(&b, 4);
     buf_set32(&b, symb_new + 4, b.len - symb_new);
+
+    if (b.failed) goto done;  /* Do not read block sizes after a failed append. */
 
     /* 5. The header. */
     buf_set32(&b, 0x08, b.len);

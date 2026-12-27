@@ -9,8 +9,7 @@ de confirmer. Les deux services utilisent le même VPS.
 
 1. Sur le poste macOS ou Linux, installer Python 3.11 ou plus récent, pip et
    OpenSSH. Le premier lancement installe Rich, Questionary et cryptography dans
-   le cache utilisateur. La fabrication du client ajoute Zig et les modules
-   Windows pour le Python 3.12 embarqué.
+   le cache utilisateur. La compilation Windows utilise aussi Zig et Rust.
 2. Sur le VPS Linux, prévoir Docker, Compose v2 avec `--wait`, tar, flock et
    sha256sum. Le compte SSH doit pouvoir utiliser Docker sans sudo.
 3. Choisir **Game** ou **Metaxy**. Vérifier ou modifier la cible et le port SSH
@@ -26,7 +25,7 @@ de confirmer. Les deux services utilisent le même VPS.
    Windows dans la liste des plateformes. Le CLI compile le moteur et les outils
    depuis le dépôt. Distribuer le ZIP produit par un canal de confiance.
    Fermer le jeu et extraire le nouveau ZIP dans le même dossier parent.
-   Conserver `profile/` et `extract/`. Le lancement reste `eidos.exe`.
+   Conserver `profile/`, `extract/` et `heartgold/`. Le lancement reste `eidos.exe`.
 6. Sauvegarder la clé privée `~/.config/kanto-deploy/signing.key` hors ligne.
    Elle reste sur le poste de publication. Les clients et le serveur doivent
    garder la même clé de publication. Pour changer de poste, transférer la clé
@@ -53,23 +52,89 @@ OpenSSH. Le CLI respecte tout réglage existant de `SSH_ASKPASS` ou
 
 ## Portée de Game
 
-Chaque publication contient un manifeste signé pour les mods communs à toutes
-les plateformes (format 2, API 7). Si le serveur propose aussi le moteur Windows,
-le manifeste commun est dans `shared`. L’enveloppe extérieure reste compatible
-avec les clients Windows au format 1. Les clients macOS, Linux, Android et iOS
-lisent uniquement le manifeste commun. Les cinq clients utilisent le même
-code Rust dans `updates/core` pour vérifier, télécharger et installer les mods.
-Windows exécute ce code avant de lancer le jeu. Les quatre autres plateformes
-l’exécutent dans Eidos avant la découverte des mods.
+Les cinq plateformes lisent le même manifeste signé (format 3, API 7).
+Le client Rust vérifie la signature avant de sélectionner ses paquets.
+Seul Windows installe `engine` et `windows_ui`. macOS et Linux choisissent
+leur application dans `desktop`. Les mods et les maps sont communs.
 
-Sans `--windows-engine`, le serveur conserve le dernier moteur Windows publié. Pour
-actualiser le moteur et les scripts de lancement Windows en même temps que
-le contenu commun, ajouter `--windows-engine`. Ouvrir `eidos.exe`, seul fichier à la racine
+### Compatibilité du moteur
+
+Dans [engine.json](engine.json), `current` indique la génération du moteur
+compilé. Incrémenter ce nombre pour une nouvelle capacité native. Augmenter
+`minimum` seulement quand le contenu exige cette capacité. Les deux valeurs
+commencent à 1. Le numéro de build mobile reste indépendant.
+
+Le manifeste signé contient `min_engine`. Un client trop ancien garde son
+contenu installé et inscrit le motif dans `tools/update.log`. Sur Mac et Linux,
+le client cherche d’abord une application à jour. Windows installe le moteur
+et le contenu dans la même transaction. Si le moteur Windows conservé sur
+le serveur est trop ancien, la publication exige de le reconstruire.
+Distribuer les applications mobiles compatibles avant de relever le minimum.
+
+### Publier une application de bureau
+
+Pour publier les trois cibles
+de bureau et le contenu commun en une opération, utiliser cette commande.
+
+```sh
+./deploy game --platform all
+```
+
+Avec **Game**, `all` désigne Windows, macOS et Linux. Répéter `--platform`
+pour une sélection, par exemple `--platform macos --platform linux`.
+Omettre une plateforme conserve sa dernière version sur le serveur.
+`./deploy game` seul actualise le contenu. Les maps restent dans une seule archive.
+`--windows-engine` reste un alias pour `--platform windows`.
+
+Sur Mac, la publication cible l’architecture du binaire compilé (arm64 ou x86_64).
+Linux cible l’AppImage x86_64. Le client vérifie le manifeste signé, la taille,
+le SHA-256 et les chemins, puis la signature locale du bundle Mac ou l’en-tête de
+l’AppImage. Installer l’application dans un dossier accessible en écriture.
+Le système de fichiers doit accepter l’échange atomique de deux chemins.
+Sur Linux, lancer l’AppImage directement. Un exécutable extrait ne se remplace pas.
+
+Le jeu en cours garde son contenu. Relancer l’application pour utiliser la nouvelle
+version. En cas d’échec, consulter `tools/desktop-update.log` et `tools/update.log`.
+Le client conserve une seule version précédente par application dans
+`.kanto-previous-<nom de l’application>`. Pour la restaurer, fermer le jeu
+et remettre cette copie à son emplacement hors ligne. Corriger la publication
+avant de se reconnecter. Ne pas stocker de fichiers dans ce dossier.
+
+### Installation Windows
+
+Ouvrir `eidos.exe`, seul fichier à la racine
 du ZIP décompressé. Le lanceur met à jour puis démarre `tools/game.exe`.
-SDL reste à côté du moteur dans `tools/`. Les chemins internes du paquet
-signé restent compatibles avec les anciens lanceurs. Pour adopter la nouvelle
-organisation, extraire le nouveau ZIP dans un dossier vide puis y transférer
-`profile/` et `extract/` ainsi que les ressources HeartGold déjà importées.
+SDL reste à côté du moteur dans `tools/`.
+
+### Mise à jour du lanceur natif Windows
+
+Les ZIP Windows ne contiennent ni Python ni Kenon. La DLL embarque les deux recettes de conversion
+et les manifestes d’import. Elle restaure les fichiers nécessaires au programme
+de démarrage dans `tools/` avant la synchronisation.
+
+Lancer `./deploy game --windows-engine` pour publier les changements.
+Le paquet `windows_ui` contient uniquement `launcher.dll`, sa copie de
+`SDL3.dll`, `home.png`, `setup.png` et `buttons.png` dans `tools/ui/`.
+Le ZIP initial reprend ces cinq fichiers du même paquet signé.
+Vérifier les images avant publication, y compris les [écrans locaux](#écrans-du-lanceur).
+
+Une fois les imports vérifiés, le client télécharge le paquet modifié dans
+`tools/launcher-next.zip` pendant la mise à jour normale. Le changement
+prend effet au lancement suivant, même hors ligne. Avant de charger la DLL,
+`eidos.exe` vérifie la signature du manifeste installé, la liste des fichiers,
+la taille et le SHA-256 du paquet. Il conserve les fichiers précédents dans
+`tools/.trial` jusqu’au retour normal du lanceur. La synchronisation des mods
+utilise un journal distinct dans `tools/.pending`.
+
+Si le chargement échoue, le client restaure les cinq fichiers et réessaie
+avec le lanceur précédent. Un échec d’initialisation ou un arrêt pendant le lancement
+déclenche la restauration au démarrage suivant. Consulter `tools/launcher.log`
+en cas d’échec. Une archive en attente corrompue est téléchargée à nouveau
+à la prochaine révision publiée. Après un échec de chargement, publier un
+paquet corrigé avec une empreinte différente pour éviter une boucle d’essais.
+Le retour automatique du lanceur s’arrête quand `kanto_launch` rend la main
+après sélection de **Play** ou fermeture normale. Il ne couvre pas le jeu
+lancé ensuite. Conserver cette interface et sa signature C. Le programme de démarrage `eidos.exe` reste fixe.
 
 ### Maps
 
@@ -81,9 +146,82 @@ prise en charge des maps ignorent ce paquet et reçoivent toujours les scripts.
 Reconstruire et redistribuer les cinq clients une fois pour l’activer.
 
 Les fichiers convertis depuis HeartGold (listes `heartgold.sha256` et
-`packs.sha256`) ne sont jamais publiés. Le client garde ceux de son propre
-import. Si une map ou un script dépend d’une conversion modifiée ou ajoutée,
-redistribuer les clients. Un fichier retiré du paquet reste chez le joueur.
+`packs.sha256`) restent chez le joueur. Les correctifs ci-dessous permettent
+de modifier les ressources déjà importées. Les mods peuvent référencer les
+ressources de la bibliothèque sans changer le client. Ajouter un format de
+conversion ou changer le moteur demande encore une nouvelle version.
+Une map retirée du paquet reste sur disque. Un correctif retiré cesse de
+s’appliquer.
+
+### Modifier un modèle HeartGold déjà importé
+
+1. Lancer `./game-assets prepare`. Garder les recettes, les plans de référence
+   et `scenario/heartgold/packs.sha256` de la version distribuée. Travailler
+   sur une copie locale du modèle, hors du cache partagé.
+2. Compiler une variante dans un dossier neuf avec Kenon. Pour modifier un
+   modèle seul, copier la ressource retouchée au même chemin dans une copie
+   privée de l’arborescence des ressources. Par exemple, depuis la racine :
+
+```sh
+essai=$(mktemp -d)
+mkdir -p "$essai/assets/scenario/models" "$essai/assets/kenon/core/src/bin/kenon-map"
+cp -R scenario/models/hgss "$essai/assets/scenario/models/"
+cp -R kenon/core/src/bin/kenon-map/hgss "$essai/assets/kenon/core/src/bin/kenon-map/"
+# Retoucher la copie dans "$essai/assets/scenario/models/hgss/".
+DATA="$PWD/extract/black/raw" KENON_ROM_ASSETS="$essai/assets" ./kenon-map compile maps/plans "$essai/sortie"
+python3 updates/model_patches.py "$essai/sortie/mod"
+```
+
+3. Vérifier les fichiers `.delta` produits dans `scenario/heartgold/map-patches/`.
+   La commande remplace le jeu complet de correctifs. Elle compare chaque
+   membre compilé avec l’import de référence et vérifie le résultat BSDiff.
+   Elle couvre les blocs de terrain, les bâtiments, leurs textures et les sprites compilés. Pour
+   annuler une modification, rétablir la source et régénérer les différences.
+   Si plusieurs modèles partagent un membre, leur correctif est commun.
+   Ne pas lancer `./kenon-map sync` sur la variante, car il changerait la base.
+4. Versionner uniquement les correctifs et les sources propres au projet.
+   Publier avec **Game**. Un seul ZIP `maps` contient les différences et les
+   maps. Toute modification d’un correctif entraîne le téléchargement du ZIP
+   complet. Un client Windows neuf reçoit aussi les différences dans son ZIP.
+
+Le client vérifie les empreintes des membres importés, des correctifs et des
+résultats avant de valider la mise à jour. Une base incompatible empêche
+l’installation de la nouvelle version. Le client conserve la précédente et
+écrit l’erreur dans `tools/update.log`. Au lancement, il reconstruit les
+membres actifs dans `tools/hgss-models/` et monte ce répertoire après
+Kanto et sa bibliothèque HGSS. Eidos sélectionne ainsi le membre modifié. Le modèle d’origine et la
+bibliothèque brute restent intacts. Une installation complète fonctionne
+aussi sans cache brut. Une variante propre à une ville demande un membre ou
+un emplacement distinct dans les plans Kenon.
+
+### Modifier les ressources de la bibliothèque
+
+Pour exporter une référence locale dans un répertoire temporaire, exécuter
+les commandes suivantes à la racine du dépôt.
+
+```sh
+./game-assets prepare
+python_hg=$(python3 -c 'from scenario.heartgold.cache import python; print(python())')
+work=$(mktemp -d)
+"$python_hg" updates/hgss_library.py "$work/hgss.zip" "$work/HGSS"
+mkdir -p "$work/edits/hgss/overworld"
+cp "$work/HGSS/hgss/overworld/165.png" "$work/edits/hgss/overworld/"
+# Retoucher la copie. Conserver son format et ses dimensions.
+python3 updates/model_patches.py --assets "$work/edits"
+```
+
+Le dossier des retouches contient seulement les fichiers à modifier, avec
+leurs chemins relatifs. La commande remplace tous les correctifs de
+`scenario/heartgold/asset-patches/`. Retirer un fichier des retouches et
+relancer la commande pour annuler son correctif. Les correctifs des packs
+Kenon restent indépendants. Vérifier les changements avant de publier **Game**.
+
+Les chemins acceptés couvrent les images `hgss/overworld/`, les membres
+`hgss/battle/` et `hgss/vs/`, les conteneurs `hgss/3d/` et les portraits
+Kanto importés dans `a/0/7/2/` et `a/1/8/0/`. Un modèle incorporé à une map
+exige aussi la recompilation de son pack. Publier les réglages audio avec
+`mods/kanto/wb_sound_data.sdat/hgss.txt`. Seuls les réglages et les différences
+rejoignent le ZIP unique des maps. Ne jamais ajouter la bibliothèque au dépôt.
 
 ## Construire les clients
 
@@ -96,8 +234,7 @@ Pour les cinq cibles sur un Mac Apple Silicon, installer Rust avec Cargo,
 Xcode, CMake, Ninja, SDL3, le JDK et les SDK et NDK Android. Linux demande Docker
 et les outils du module (CMake et Ninja). La compilation
 appelle `./game-assets prepare` pour préparer les ressources locales.
-Le premier build télécharge les outils de compilation, Python embarqué et
-les dépendances Windows. Prévoir plusieurs Go libres.
+Le premier build télécharge les outils et dépendances de compilation. Prévoir plusieurs Go libres.
 
 ```sh
 rustup target add x86_64-pc-windows-gnu aarch64-linux-android aarch64-apple-ios
@@ -121,12 +258,32 @@ défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de so
   `eidos/android/app/build/outputs/apk/debug/` du dépôt.
 - iOS ARM64 produit `ios/eidos.app` dans le dossier de build. Signer pour installer.
 
+### Mises à jour Android et iOS
+
+Le serveur distribue le contenu commun. Pour une évolution native, choisir un
+numéro de build supérieur au dernier distribué (1 à 9999). Exemple pour une
+installation initiale Android de code 300.
+
+```sh
+./deploy build --platform android --platform ios --mobile-build 301
+```
+
+Le numéro devient le `versionCode` Android et le `CFBundleVersion` iOS.
+Android produit alors un APK release sous `eidos/android/app/build/outputs/apk/release/`.
+Configurer `EIDOS_KEYSTORE`, `EIDOS_KEYSTORE_PASSWORD`, `EIDOS_KEY_ALIAS` et,
+si nécessaire, `EIDOS_KEY_PASSWORD`. Sans clé, l’APK reste non signé.
+Conserver la même identité de signature pour mettre à jour une installation.
+Signer l’application iOS avec le profil de distribution approprié.
+Distribuer par le canal habituel de la plateforme. Le CLI ne publie rien sur les stores.
+
 ### Écrans du lanceur
 
 Le build utilise le thème de [ui](ui/) si aucune capture privée n’est installée.
 Pour personnaliser les écrans, générer `setup.png` et `home.png`
 dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../scenario/heartgold/README.md).
-Les captures restent hors du dépôt.
+Les captures restent hors du dépôt. Le déploiement avec `--windows-engine`
+les envoie aux joueurs Windows. Les autres plateformes conservent le thème
+du build.
 
 ### Première installation sur macOS, Linux, Android et iOS
 
@@ -145,13 +302,54 @@ Sur iOS, le dossier Kanto se trouve dans les
 Documents de l’application. Sur Android, Eidos utilise `Documents/eidos/Kanto`
 si le stockage partagé est accessible, sinon son dossier privé.
 
+### Bibliothèque HeartGold des cinq clients Kanto
+
+Au premier import de HeartGold japonais IPKJ, le client vérifie la ROM et
+extrait les 511 fichiers NitroFS dans `heartgold/ipkj-v1/` à la racine de Kanto.
+Prévoir environ 122 Mio en plus des sorties converties. Ce dossier indépendant
+des mods et de l’import de Noir reste sur l’appareil. Il ne contient pas le
+fichier `.nds`. Conserver ce dossier lors du remplacement du client Windows.
+
+L’index `files.json` énumère les fichiers par identifiant NitroFS avec leur
+chemin, taille et SHA-256. Dans les 308 NARC et les deux SDAT, l’identifiant
+d’un membre est sa position dans `members`. Chaque paire donne le début en
+octets depuis le début du fichier et la longueur. Les 56 700 membres NARC
+et 4 199 entrées SDAT restent dans leurs archives. L’index livré avec le
+client sert de référence pour vérifier les fichiers locaux.
+
+Le premier lancement après extraction construit `heartgold/ipkj-v1/HGSS/`.
+La recette `hgss.zip` est intégrée aux clients. Elle contient les plages des
+archives à copier, les index et les différences à appliquer localement.
+Les 9 611 fichiers représentent environ 57 Mio avant arrondi par le système
+de fichiers. Prévoir aussi la place pour une copie temporaire lors d’une
+reconstruction. Le client vérifie les empreintes à la génération. Une recette
+modifiée ou un fichier manquant ou de taille incorrecte déclenche la
+reconstruction depuis le cache. Supprimer le marqueur `HGSS/.complete`
+pour forcer la reconstruction.
+
+Eidos charge Kanto, puis HGSS, puis les correctifs actifs. Consulter les guides
+des [sprites et portraits](../scenario/heartgold/sprite_library.md),
+[modèles, textures et animations](../scenario/heartgold/nitro3d.md) et
+[sons](../scenario/heartgold/audio_library.md). Les identifiants sont propres
+à chaque archive. L’index graphique est dans `HGSS/hgss/sprites.json`.
+
+Les deux manifestes de Kanto restent vérifiés séparément. Si une sortie
+manque ou change, le client la reconstruit avec les recettes installées
+et les sources locales vérifiées. Les cinq plateformes appliquent le même
+correctif embarqué. Les nouvelles conversions demandent toujours un client à jour.
+L’indexation d’une ressource ne lui attribue pas automatiquement un ID de jeu.
+
+Le lanceur vérifie l’index et les empreintes des fichiers sources HGSS.
+Si la bibliothèque est absente, incomplète ou corrompue, il redemande la ROM
+HeartGold, même si les sorties de conversion existent encore.
+
 ### Fabrication de l’importateur natif
 
 Sur le poste de compilation, `./game-assets prepare` doit avoir accès aux
 données de Noir et au cache japonais IPKJ. Le build vérifie les empreintes des
 fichiers du cache avant de produire un correctif BSDiff local. L’application
-lit la table des fichiers de la ROM HeartGold vérifiée et applique le correctif
-aux archives NitroFS concernées. Les fichiers SDAT inchangés sont référencés
+lit la table des fichiers de la ROM HeartGold vérifiée, extrait la bibliothèque
+puis applique le correctif aux archives NitroFS locales concernées. Les fichiers SDAT inchangés sont référencés
 par position et longueur. Les deux manifestes servent à vérifier les sorties.
 Le jeu utilise l’extracteur C d’Eidos pour Noir.
 
@@ -159,8 +357,26 @@ Le fichier de build `onboarding.zip` contient ce correctif, les images du
 lanceur, les ressources du mod et une version signée des scripts. Il est lié
 au client natif. Aucun transfert de dossier depuis un PC ni installation de
 Python sur l’appareil n’est nécessaire. Les ROM et le cache restent locaux.
-Pour modifier les recettes d’import ou les sons, reconstruire les applications.
+Pour modifier les recettes d’import, reconstruire les applications.
 Pour modifier le Lua ou nos maps, choisir **Game**.
+
+### Vérifier la bibliothèque hors ligne
+
+Depuis la racine, avec le cache local et les dépendances HeartGold,
+tester le convertisseur portable et le module natif. Le test portable utilise
+le binaire local de Kenon. Le test Rust utilise un paquet local temporaire.
+
+```sh
+./game-assets prepare
+cargo build --locked --release --manifest-path kenon/Cargo.toml --target-dir kenon/target -p kenon-core --bin kenon-map
+python_hg=$(python3 -c 'from scenario.heartgold.cache import python; print(python())')
+"$python_hg" updates/test_heartgold_library.py
+work=$(mktemp -d)
+"$python_hg" updates/rom_patch.py "$work/recipe.zip"
+"$python_hg" updates/hgss_library.py "$work/hgss.zip"
+python3 -m zipfile -c "$work/onboarding.zip" "$work/recipe.zip" "$work/hgss.zip"
+KANTO_BUNDLE="$work/onboarding.zip" cargo test --locked --manifest-path updates/core/Cargo.toml --features onboarding
+```
 
 ### Vérifier le client Mac ou Linux
 
@@ -185,22 +401,21 @@ restent disponibles pour les téléchargements en cours. Leur nettoyage est manu
 - Pour une quête, une bibliothèque Lua ou une map, modifier les sources locales.
 - Pour ajouter un mod, créer `mods/<id>/eidos_mod.json` avec un point d’entrée
   Lua, `library: "lua"` ou `code: "mod.wasm"`. Compiler le module WebAssembly
-  avant de le sélectionner. Les clients antérieurs à la prise en charge de
-  `mod.wasm` doivent être reconstruits avant de publier ce type de mod.
+  avant de le sélectionner.
 - **Mods** liste tous les manifestes. Les mods de [mods.txt](mods.txt) sont
   cochés au premier lancement. Le CLI mémorise ensuite la sélection exacte
   pour **Game** et **Local build**, même si la connexion échoue. Valider avec Entrée après avoir sélectionné au
   moins un mod et toutes ses dépendances. La sélection remplace la précédente.
-- Pour une nouvelle fonction native, reconstruire et redistribuer les
-  applications concernées. Pour publier le moteur Windows et SDL avec les
-  mods, utiliser `./deploy game --windows-engine`.
+- Pour une nouvelle fonction native, publier les cibles de bureau concernées
+  avec `./deploy game --platform …`. Redistribuer les applications mobiles.
 - Le contenu commun comprend les maps, les scripts Lua hors tests et types, les manifestes
   des mods et les tables texte à la racine et sous `eidos/tables`. Vérifier les fichiers
   texte avant publication. Le script exclut les ROM, les archives extraites,
-  les banques de sons, les sauvegardes et les illustrations du lanceur.
-- La mise à jour ne couvre pas le petit exécutable de démarrage, le Python
-  embarqué, les extracteurs, les recettes de conversion ou les ressources
-  binaires des mods hors maps et `mod.wasm`. Un changement de ces éléments demande un nouveau ZIP.
+  les banques de sons et les sauvegardes. Le thème du lanceur Windows voyage
+  dans son propre paquet signé.
+- Sous Windows, remplacer le ZIP pour modifier le petit exécutable de démarrage
+  ou les ressources binaires qui ne figurent dans aucun paquet signé.
+  Le lanceur, les extracteurs et les recettes suivent la DLL.
 
 Le client vérifie la signature Ed25519 du manifeste puis la taille et le SHA-256
 des archives modifiées avant d’installer la version. La révision dépend de
@@ -318,8 +533,7 @@ these native changes. Reconfigure and rebuild to change the DSN.
 - The collector keeps at most 16 completed events including one reserved
   fault slot. Each has up to 4 KiB of structured data.
   It drops the oldest entries first. The uploader runs in a worker on launch.
-  The current Windows bootstrap also drains after game exit. Legacy Python
-  launchers and standalone game launches lack that worker.
+  The Windows bootstrap also drains after game exit.
 - The sender checks consent again before each request, rejects redirects,
   persists Sentry rate limits and retries temporary failures on a later
   launch using the same event ID. A lost acknowledgement can cause an HTTP
