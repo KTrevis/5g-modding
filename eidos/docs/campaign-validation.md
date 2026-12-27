@@ -42,6 +42,6 @@ lua eidos/tests/campaign_performance.lua
   that point. A missing destination or unfinished itinerary fails the test.
 - The Lua benchmark reports median and 95th percentile CPU time per call
   across 21 batches. It uses synthetic listeners, a stub for native actor
-  access and the actual Journal data builder. Rendering, input latency and
+  access and quest snapshot encoding and decoding. Rendering, input latency and
   disk access are outside the measurement. Compare runs on the same machine
   with the same Lua interpreter.
