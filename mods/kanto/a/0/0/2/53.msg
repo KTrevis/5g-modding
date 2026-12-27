@@ -44,3 +44,4 @@
 672 = An event ticket for the Seagallop ferry to Navel Rock. Show it at Vermilion Harbor.
 673 = An event ticket for the Seagallop ferry to Birth Island. Show it at Vermilion Harbor.
 674 = A device that finds nearby Trainers who want a rematch. Walk 100 steps to recharge it.
+675 = A cable that lets a Pokémon evolve as if it had been traded. Some must also hold a certain item.
