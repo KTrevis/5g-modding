@@ -21,8 +21,6 @@ Répondre en français. Écrire les textes à l’écran en anglais par défaut.
 | Horizontal 1920 × 1080, 60 i/s | Plusieurs temps forts, plans larges si l’interface compte | [Fin 16:9](../../../kanto-promo/public/Kanto5G-Outro.mp4) muette en plein cadre, 6 s avec logo, QR, Discord, crédit Project Holon puis 2027 |
 | Short 1080 × 1920 | Un enjeu et sa réponse, souvent 9 à 15 s avant la fin. Viser 60 i/s sur les prises neuves. Série V13 à 30 i/s | DiscordCard fixe pendant 4 s avec logo, QR et lien. Crédit Project Holon en description |
 
-Pour une vidéo destinée à YouTube, ajouter ensuite la carte « AI-Assisted » de 4 s avec `node ai-card.mjs montage.mp4` depuis `kanto-promo/`. Elle vient toujours en dernier.
-
 ## Produire
 
 1. Lire [les exemples et les recettes](references/montage.md) pour le format choisi. Le [README](../../../kanto-promo/README.md) indique les prérequis, les commandes et la recherche des médias locaux, y compris dans les autres worktrees.
