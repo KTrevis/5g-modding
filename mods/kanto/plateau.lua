@@ -13,10 +13,11 @@ Q.map(754):onInteract(18, 12, function()
 end)
 
 local interview = require("field_journal").interview
+local facing = {clerk = 3, challenger = 3, ["black-belt"] = 2}
 local function staff(id, sprite, x, z, talk)
     if id == "black-belt" then talk = interview(9, talk) end
     if id == "challenger" then talk = interview(10, talk) end
-    actors.place {zone = 755, id = "indigo-" .. id, sprite = sprite, x = x, z = z, dir = id == "clerk" and 3 or 1, talk = talk}
+    actors.place {zone = 755, id = "indigo-" .. id, sprite = sprite, x = x, z = z, dir = facing[id] or 1, talk = talk}
 end
 
 local function heal()

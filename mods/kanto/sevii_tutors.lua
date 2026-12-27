@@ -77,7 +77,7 @@ local function reminder()
         Q.say(mon:Name() .. " remembered " .. name .. "! Thanks for the mushrooms.")
     end
 end
-actors.place {zone=837,id="island-reminder",sprite=24,x=4,z=5,dir=1,talk=reminder}
+actors.place {zone=837,id="island-reminder",sprite=24,x=4,z=5,dir=3,talk=reminder}
 
 -- The map already contains the full gallery. The digger blocks its one-tile neck.
 actors.place {zone=890,id="path-digger",sprite=64,x=8,z=15,dir=0,

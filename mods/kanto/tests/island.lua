@@ -1,6 +1,7 @@
 package.preload["mods.actors.patrol"] = function() return Mod.Game end
 -- From the repository root, run lua mods/kanto/tests/island.lua
 package.path = "mods/kanto/?.lua;" .. package.path
+package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local items, fields = require("items"), require("island_fields")
 local state, actors, steps, entries, bag = {}, {}, {}, {}, {}
 local answer, choice, selected, capacity, received, victory = 1, 1, nil, false, {}, false
