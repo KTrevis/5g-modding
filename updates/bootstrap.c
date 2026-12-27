@@ -4,6 +4,17 @@
 #include <wchar.h>
 #include "core/kanto.h"
 
+typedef int (*Launch)(KantoSync *, char *, size_t);
+
+static Launch load_launcher(const wchar_t *path)
+{
+    HMODULE dll = LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!dll) return NULL;
+    Launch launch = (Launch)GetProcAddress(dll, "kanto_launch");
+    if (!launch) FreeLibrary(dll);
+    return launch;
+}
+
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int show)
 {
     static wchar_t path[32768], cmd[32768];
@@ -22,14 +33,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int sho
     startup.cb = sizeof(startup);
     static char mods[16384];
     static wchar_t wide[16384];
-    typedef int (*Launch)(KantoSync *, char *, size_t);
     size = GetFullPathNameW(L"tools\\ui\\launcher.dll", 32768, path, NULL);
     if (!size || size >= 32768) goto error;
-    HMODULE dll = LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!dll) goto error;
-    Launch launch = (Launch)GetProcAddress(dll, "kanto_launch");
+    int trial = kanto_launcher_activate();
+    if (trial < 0) goto error;
+    Launch launch = load_launcher(path);
+    if (trial && !launch) {
+        if (kanto_launcher_finish(0)) goto error;
+        trial = 0;
+        launch = load_launcher(path);
+    }
     if (!launch) goto error;
     int status = launch(kanto_sync, mods, sizeof mods);
+    /* A failed or crashed initializer leaves the trial journal for the next
+       process. Windows keeps both UI DLLs locked until this process exits. */
+    if (trial && (status == 0 || status == 2) && kanto_launcher_finish(1)) goto error;
     if (status) return status == 2 ? 0 : 1;
     if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, mods, -1, wide, 16384) ||
         !SetEnvironmentVariableW(L"EIDOS_KANTO_READY", L"1")) goto error;
@@ -46,6 +64,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int sho
     if (result == 1) goto error;
     return result;
 error:
-    MessageBoxW(NULL, L"Could not start Kanto. Check tools\\update.log and profile\\import.log.", L"Kanto", MB_ICONERROR);
+    MessageBoxW(NULL, L"Could not start Kanto. Check tools\\launcher.log, tools\\update.log.", L"Kanto", MB_ICONERROR);
     return 1;
 }
