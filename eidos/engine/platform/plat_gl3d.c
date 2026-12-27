@@ -654,6 +654,7 @@ static void draw_tris(GLint first, GLsizei count);
 
 typedef struct Gl3dBackdrop {
     GLuint prog, vao, vbo, ibo;
+    GLuint prog_sun;            /* the sun's shadow map (backdrop_shadow) */
     GLint u_lift;
     GLint u_fog2;
     GLint u_r[4], u_pivot, u_bb, u_eye, u_foc, u_fog, u_fogc, u_tex, u_texture, u_alpha, u_cut, u_cut_hi;
@@ -923,6 +924,11 @@ static void backdrop_destroy(EidosGl *g)
             g->glDeleteProgram(g_bd.sky.prog);
         }
     }
+#if !defined(__vita__)
+    if (g_bd.prog_sun != 0) {
+        g->glDeleteProgram(g_bd.prog_sun);
+    }
+#endif
     if (g_bd.prog != 0) {
         g->glDeleteProgram(g_bd.prog);
     }
@@ -1865,6 +1871,84 @@ static void backdrop_draw(EidosGl *g, const G3dBackdrop *b, int what)
     g->glColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 #endif
 }
+
+#if !defined(__vita__)
+/* The battle's map seen from the sun (plat_gl_look.c eidos_look_battle_shadow). */
+static void backdrop_shadow(EidosGl *g, const G3dSnapshot *s)
+{
+    static const char vs[] =
+        "#version 330 core\n"
+        "layout(location = 0) in vec3 a_pos;\n"
+        "layout(location = 1) in vec2 a_st;\n"
+        "layout(location = 2) in vec4 a_rgb;\n"
+        "uniform vec4 u_r[3];\n"
+        "uniform vec3 u_pivot;\n"
+        "uniform int u_bb;\n"
+        "out vec2 v_st;\n"
+        "void main() {\n"
+        "    vec3 q = a_pos;\n"
+        "    if (u_bb > 0) {\n"            /* a card that turns to the camera turns to the sun */
+        "        vec3 z = normalize(vec3(-u_r[2].x, 0.0, -u_r[2].z) + vec3(0.0, 0.0, 1e-6)), o = a_pos - u_pivot;\n"
+        "        q = u_pivot + vec3(z.z, 0.0, -z.x) * o.x + vec3(0.0, o.y, 0.0) + z * o.z;\n"
+        "    }\n"
+        "    vec4 p = vec4(q, 1.0);\n"
+        "    v_st = a_st;\n"
+        "    gl_Position = vec4(dot(u_r[0], p), dot(u_r[1], p), max(dot(u_r[2], p), -1.0), 1.0);\n"
+        /* (the sheet of leaves over a forest would leave no light under it: the look has its own leaves) */
+        "    if (a_rgb.a * 255.0 > 254.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }\n"
+        "}\n";
+    static const char fs[] =
+        "#version 330 core\n"
+        "in vec2 v_st;\n"
+        "uniform sampler2D u_texture;\n"
+        "uniform int u_tex;\n"
+        "void main() { if (u_tex == 1 && texture(u_texture, v_st).a < 0.6) { discard; } }\n";
+    static int asked;
+    static GLint u_r, u_pivot, u_bb, u_tex;
+    const BmapScene *sc = (const BmapScene *)s->backdrop.scene;
+    float rows[3][4];
+    unsigned i;
+
+    if (sc == NULL || g_bd.es2 || g_bd.scene != sc || g_bd.gen != s->backdrop.scene_gen) {
+        return;
+    }
+    if (!asked) {
+        asked = 1;
+        g_bd.prog_sun = eidos_gl_compile_program(g, vs, fs);
+        if (g_bd.prog_sun != 0) {
+            u_r = g->glGetUniformLocation(g_bd.prog_sun, "u_r");
+            u_pivot = g->glGetUniformLocation(g_bd.prog_sun, "u_pivot");
+            u_bb = g->glGetUniformLocation(g_bd.prog_sun, "u_bb");
+            u_tex = g->glGetUniformLocation(g_bd.prog_sun, "u_tex");
+        }
+    }
+    if (!eidos_look_battle_shadow(g, s, rows)) {
+        return;
+    }
+    if (g_bd.prog_sun != 0) {
+        g->glUseProgram(g_bd.prog_sun);
+        g->glBindVertexArray(g_bd.vao);
+        g->glActiveTexture(GL_TEXTURE0);
+        g->glUniform1i(g->glGetUniformLocation(g_bd.prog_sun, "u_texture"), 0);
+        g->glUniform4fv(u_r, 3, &rows[0][0]);
+        for (i = 0; i < sc->nd; i++) {
+            const BmapDraw *d = &sc->d[i];
+
+            if (d->count == 0 || d->alpha < 31 || d->translucent || d->mount || d->bob) {
+                continue;               /* (what is see-through throws none: the painted shadows are) */
+            }
+            if (d->tex >= 0) {
+                glBindTexture(GL_TEXTURE_2D, g_bd.tex[d->tex]);
+            }
+            g->glUniform1i(u_tex, d->tex >= 0);
+            g->glUniform1i(u_bb, d->billboard);
+            g->glUniform3fv(u_pivot, 1, d->pivot);
+            draw_tris((GLint)d->first, (GLsizei)d->count);
+        }
+    }
+    g->glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+#endif
 
 /*
  * The program of the game's polygons, twice.  A shader that writes the depth
@@ -3314,7 +3398,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
         glReadBuffer(GL_COLOR_ATTACHMENT0);
         g->glDrawBuffers(1, c0);
         g->glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-        if (edges || fog) {
+        if (edges || fog || s->look.battle) {
             glReadBuffer(GL_COLOR_ATTACHMENT1);
             g->glDrawBuffers(1, c1);
             g->glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -3415,10 +3499,20 @@ static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int
 
 #if !defined(__vita__)
     /* (not the DS-size picture: the game can show it again in a battle, which would colour it twice) */
-    if (r == 0 && s->look.finish && fb != &g->fb[1] && eidos_look_ready(g)) {
+    if (r == 0 && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g)) {
+        /* (drawn at twice the size, the depth is there: render_smooth) */
+        const int twice = g->fb[2].fbo != 0 && g->fb[2].w == w * 2 && g->integer_samples < MSAA_SAMPLES &&
+                          (s->disp3dcnt & 0x10u) != 0 && (long)w * h <= MSAA_MAX_PIXELS && !g->es;
+        const GlFb *deep = twice ? &g->fb[2] : fb;
+        GlFb from = *fb;
         GLuint t;
 
-        eidos_look_finish(g, fb, fb, w, h, s, 0);
+        from.depth = deep->depth;
+        from.pid = deep->pid;
+        from.w = deep->w;
+        from.h = deep->h;
+        backdrop_shadow(g, s);
+        eidos_look_finish(g, &from, fb, w, h, s, 0);
         t = fb->color;
         fb->color = fb->color2;
         fb->color2 = t;

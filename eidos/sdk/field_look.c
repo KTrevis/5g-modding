@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bmap.h"
 #include "field_camera.h"
 #include "field_look.h"
 #include "hw3d.h"
@@ -81,6 +82,7 @@ static struct {
     u32 cap_polys;
     unsigned steps;
     float eye[3], target[3];
+    float light[3];             /* the zone's light colour, for its battles */
     u32 cam_at;
 } L;
 
@@ -568,20 +570,83 @@ static void params(LookParams *p, u32 now)
     }
 }
 
-/* A battle on the real map keeps the colours of the place it is fought in.  The map is another mesh under another
- * camera, lit by its own rules: only what works on a finished picture applies. */
-static void battle(G3dLook *k, u32 now)
+/* A battle on the real map has the light of the place it is fought in.  Its map is another mesh, scaled and turned
+ * under the battle's camera: that camera is given in the field's own coordinates, so the sun's patches, the lamps the
+ * field found and the mist lie where they do there.  The renderer lights the finished picture from its depth. */
+static void battle(G3dSnapshot *s, u32 now)
 {
-    k->finish = 1;
+    G3dLook *k = &s->look;
+    const G3dBackdrop *b = &s->backdrop;
+    const BmapScene *sc = (const BmapScene *)b->scene;
+    float up[3], at[3];
+    s32 kx, ky;
+    u32 i, j;
+
+    if (sc == NULL || sc->place_k <= 0.0f || b->fovy_sin <= 0.0f || b->aspect <= 0.0f) {
+        return;
+    }
+    {
+        /* place.c place_vertices, the other way */
+        const float ca = cosf(sc->place_a), sa = sinf(sc->place_a), q = 1.0f / sc->place_k;
+        const float m[3][3] = { { ca * q, 0.0f, sa * q }, { 0.0f, q, 0.0f }, { -sa * q, 0.0f, ca * q } };
+        const float own[3] = { 0.0f, 0.38f, 7.0f }, spot[3] = { sc->place_x, sc->place_g[0], sc->place_z };
+
+        for (i = 0; i < 3; i++) {
+            k->to_map[i][3] = spot[i];
+            up[i] = 0.0f;
+            for (j = 0; j < 3; j++) {
+                k->to_map[i][j] = m[i][j];
+                k->to_map[i][3] -= m[i][j] * own[j];
+                up[i] += m[i][j] * b->up[j];
+            }
+        }
+        /* the middle between the two sides, on the ground */
+        for (i = 0; i < 3; i++) {
+            k->target[i] = k->to_map[i][3] + k->to_map[i][1] * own[1];
+            k->eye[i] = at[i] = k->to_map[i][3];
+            for (j = 0; j < 3; j++) {
+                k->eye[i] += k->to_map[i][j] * b->eye[j];
+                at[i] += k->to_map[i][j] * b->target[j];
+            }
+            k->fwd[i] = at[i] - k->eye[i];
+        }
+        k->znear = b->znear * q;
+        k->zfar = b->zfar * q;
+    }
+    norm(k->fwd);
+    cross(k->fwd, up, k->right);
+    norm(k->right);
+    cross(k->right, k->fwd, k->up);
+    g3d_hw_view_scale(&kx, &ky);
+    k->py = b->fovy_cos / b->fovy_sin * (float)ky / 4096.0f;
+    k->px = b->fovy_cos / b->fovy_sin / b->aspect * (float)kx / 4096.0f;
+    k->time = (float)(now % 360000u) / 60.0f;
+    memcpy(k->light, L.light, sizeof k->light);
     params(&k->p, now);
-    k->p.focusBlur[0] = 0.0f;
-    /* The Pokemon keep their full colours in the dark: with more bloom than by day a white one shines like a lamp. */
+    norm(k->p.sunDir);
+    /* The Pokemon are brighter than the place in the dark: with more bloom than by day a white one shines like a lamp. */
     if (k->p.bloom[0] > 0.5f) {
         k->p.bloom[0] = 0.5f;
     }
     if (k->p.bloomThreshold[0] < 0.8f) {
         k->p.bloomThreshold[0] = 0.8f;
     }
+    for (i = 0; i < L.n_found; i++) {
+        L.found[i].seen = now - 1u;     /* (known for as long as the battle lasts) */
+    }
+    lights(k, now, 0);
+    if (k->p.playerRadius[0] > 0.0f) {
+        /* the light the player carries */
+        LookLight *l = &k->lights[k->n_lights < LOOK_LIGHTS ? k->n_lights++ : LOOK_LIGHTS - 1u];
+
+        l->pos[0] = k->target[0];
+        l->pos[1] = k->target[1] + 22.0f;
+        l->pos[2] = k->target[2];
+        l->radius = k->p.playerRadius[0];
+        memcpy(l->color, k->p.playerColor, sizeof l->color);
+        l->halo = 0.0f;
+    }
+    k->battle = 1;
 }
 
 /* hw3d.h g3d_hw_set_look_hook */
@@ -600,7 +665,7 @@ static void look_hook(G3dSnapshot *s)
         return;
     }
     if (s->backdrop.valid) {
-        battle(k, now);
+        battle(s, now);
         return;
     }
     field = eidos_map_edges_field(&steps);
@@ -657,6 +722,7 @@ static void look_hook(G3dSnapshot *s)
         for (i = 0; i < 3; i++) {
             k->light[i] = (float)((light >> (5u * i)) & 31u) / 31.0f;
         }
+        memcpy(L.light, k->light, sizeof L.light);
     }
     params(&k->p, now);
     norm(k->p.sunDir);
