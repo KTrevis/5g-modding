@@ -2260,6 +2260,50 @@ static void record_camera(uintptr_t eff, uintptr_t gc)
     fflush(f);
 }
 
+/* The player's own trainer throws: from its sprite's first frame until the camera is back at the command camera. */
+static int g_throw;
+
+static void throw_watch(const float eye[3])
+{
+    uint32_t *slot = (uint32_t *)bw_ds_try_ptr(DS_GBTLVEFF);
+    uintptr_t eff = slot != NULL ? *slot : 0, bm = gptr_ok(eff) ? rd32(eff, EFF_MCSS) : 0;
+    uint32_t i;
+
+    for (i = 0; gptr_ok(bm) && i < MCSS_COUNT; i++) {
+        uintptr_t sp = bm + MCSS_SPRITES + MCSS_STRIDE * i;
+        uint32_t pos = rd32(sp, MSPR_POS);
+
+        if (gptr_ok(rd32(sp, 0)) && (pos == 8u || pos == 10u || pos == 12u)) {
+            g_throw = 1;
+            return;
+        }
+    }
+    if (bmap_intro_progress(eye) <= 0.0f) {
+        g_throw = 0;
+    }
+}
+
+/* bmap_battle_camera while the player's trainer throws.  The game pulls the camera back for it, far enough for the
+ * trainer to stand behind the Pokemon; the place's zoom, made for the foe's intro, takes that pull away, so only a
+ * part of it is used.  From a camera raised to look down on the place the trainer seems to stand on a ledge: a part of
+ * the height and the tilt.  They all grow with the pull, so the camera does not jump. */
+#define THROW_ZOOM 1.5f
+#define THROW_LIFT 0.15f
+#define THROW_TILT 0.2f
+
+static void place_camera(float eye[3], float target[3])
+{
+    const BmapIntro keep = g_cur->s.intro;
+
+    if (g_throw && keep.lift > 0.0f && keep.tilt < 0.0f) {
+        g_cur->s.intro.lift *= THROW_LIFT;
+        g_cur->s.intro.tilt *= THROW_TILT;
+        g_cur->s.intro.zoom = fminf(keep.zoom, THROW_ZOOM);
+    }
+    bmap_battle_camera(eye, target, &g_cur->s);
+    g_cur->s.intro = keep;
+}
+
 static void capture(uintptr_t eff, int warp)
 {
     uintptr_t cam = rd32(eff, EFF_CAMERA), gc;
@@ -2279,7 +2323,7 @@ static void capture(uintptr_t eff, int warp)
     }
     record_camera(eff, gc);
     if (warp && g_cur != NULL) {
-        bmap_battle_camera(g_frame.eye, g_frame.target, &g_cur->s);     /* as the game drew */
+        place_camera(g_frame.eye, g_frame.target);     /* as the game drew */
     }
     g_frame.fsin = rdfx(gc, G3C_SIN);
     g_frame.fcos = rdfx(gc, G3C_COS);
@@ -2472,7 +2516,8 @@ void __wrap_G3D_CAMERA_Reset(void *camera)
         }
         memcpy(g_cam_game[0], eye, sizeof eye);
         memcpy(g_cam_game[1], target, sizeof target);
-        bmap_battle_camera(eye, target, &g_cur->s);
+        throw_watch(eye);
+        place_camera(eye, target);
         memcpy(g_cam_drawn[0], eye, sizeof eye);
         memcpy(g_cam_drawn[1], target, sizeof target);
         g_cam_on = 1;

@@ -199,10 +199,14 @@ The scripts that walk a trainer in or out of the picture move it from the
 changed slot.
 
 For the opening throw, the game places the player's back sprite at
-`(-15, -11, 0)` before those offsets. Kanto uses `tuy = 11.4` to put its
-base on the battle floor at Y = 0.4. Adjust `tux`, `tuz` and the size
-`tos` for the framing. Keep the cropped bottom of the back sprite below
-the screen edge. The throw still draws over foreground objects so that
+`(-15, -11, 0)` before those offsets. Kanto uses `15, 8, -13` to put it
+behind the player's Pokemon, in line with the foe, with its base below the
+floor: the sprite is cropped at the legs. Adjust the size `tos` for the
+framing. Keep the cropped bottom of the back sprite below the screen edge.
+While it stands there the intro camera changes too (`place_camera` in
+`sdk/battle_view.c`): the row's zoom is held to 1.5, so the game's own pull
+back shows, and a raised camera that looks down keeps 15% of its height and
+20% of its tilt. The throw still draws over foreground objects so that
 the rocks in Pewter Gym, for example, cannot hide the trainer.
 
 ## Views
