@@ -49,7 +49,7 @@ end)
 - [Codec](../../mods/scenario-kit/codec.lua) encodes and decodes Q1 data.
   [Persistence](../../mods/scenario-kit/persistence.lua) handles save events
   and failed reads. The [entries codec](../../mods/scenario-kit/entries.lua)
-  serves the independent journal UI.
+  shares public quest progress with other mods.
 
 A self-contained mod can copy the root Lua files from
 [Scenario Kit](../../mods/scenario-kit/) into `scenario_kit/` along with
@@ -124,34 +124,16 @@ Q.register()
   See [the parcel definition](../../mods/kanto/parcel.lua) and the
   [LuaLS types](../../mods/scenario-kit/types/quest.lua) for all parameters.
 
-### In-game journal
+### Public quest snapshots
 
-In the one-screen field view, open the X menu and select **JOURNAL** before
-**SAVE**. Press A or click the row. Y opens the journal directly from the menu.
-The keycaps follow the current input bindings. Use Up and Down or click a row
-to select a quest. Switch between **Current** and **Completed** with Left
-and Right or click the tabs. Scroll longer descriptions with L and R or
-the wheel. B or a right click returns to the X menu.
-
-The optional [Quest Journal mod](../../mods/quest-journal/main.lua) owns the
-notebook icon, menu label, status colors, tabs and detail blocks. It uses
-the [generic pause menu](lua-pause.md). Removing this mod leaves quest progression, scenes,
-rewards and saves in the gameplay mod. Changes to the library or the
-journal need no engine rebuild.
-
-Mods using `Q.register()` populate the journal automatically. It appears when
-at least one unlocked quest exists. The journal opens on **Current**. Quests
-ready for handover stay there until the reward is committed. Only REWARDED
-quests appear in **Completed**. Both tabs show their quest count.
-The detail pane shows the description, objective counters and reward, including
-the item or Pokédex icon when available.
+Kanto tracks its opening quests without a pause menu entry. Inspect progress
+with the [developer CLI](dev-cli.md) or use the Lua API below.
 
 At `menu.open`, each registered scenario publishes its unlocked entries on
 the `quests` topic with `Mod.Publish`. The [snapshot codec](../../mods/scenario-kit/entries.lua)
 uses the QJ1 format, distinct from the private Q1 save. Each publication
 has a 256 KiB limit. Reloading or disabling a mod drops its publication.
-The journal reads all sources when building the menu. A new menu opening
-refreshes progress. A custom viewer can read the same data.
+A custom [pause page](lua-pause.md) can read these snapshots on each menu opening.
 
 ```lua
 local codec = require("mods.scenario-kit.entries")
@@ -167,16 +149,16 @@ end
 Use the publishing namespace (`packet.source`) and quest ID together.
 An empty, malformed or unsupported packet decodes to an empty list.
 
-### Journal data
+### Quest data
 
 Use `Q.journal(id)` for a single registered quest. It returns a detached
 one-entry array, an empty array for a locked quest, or an error for an unknown ID.
-Read `Q.journal()` on the ready field when opening or refreshing a journal.
+Read `Q.journal()` when the field is ready.
 Each call returns fresh tables in declaration order. It starts no dialogue,
 consumes no input and exposes no actor handles or callbacks. Use objective
 IDs to reconcile rows when their order changes.
 
-| Q.status(id) | Journal behavior |
+| Q.status(id) | Snapshot behavior |
 | --- | --- |
 | LOCKED | Hidden until all prerequisites are rewarded |
 | AVAILABLE | Show description and start map or NPC |
@@ -584,7 +566,7 @@ Zero also covers intermediate steps. See [save recovery](mod-state.md#2-the-life
 
 Initialization and game.new, save.load, save.begin and menu.open handlers
 get one million instructions each. Ordinary callbacks still get 200,000.
-Test the full journal and per-step callbacks separately.
+Test the full quest snapshot and per-step callbacks separately.
 For an existing namespace supply both `decode(bytes)` and `encode(data)`.
 Empty bytes mean a new game. Hot reload keeps the current session.
 Kanto retains `kanto-lab`, including unprefixed saves and the old
@@ -618,16 +600,12 @@ python3 tests/kanto_card.py --game "$GAME" --save "$SAVE" --data "$DATA"
 python3 tests/kanto_card.py --game "$GAME" --save "$SAVE" --data "$DATA" --second-region
 ```
 
-To check the journal separately, the following runner uses a temporary copy
-of the save, sets up three archived quests and the available parcel quest,
-then captures the field, menu, selected journal button, journal, selection
-change, tab navigation, return to menu and Y shortcut. Use `--state new` or
-`--state finished` to test an empty tab. Use `--state pokedex` to verify that
-the old National flag does not enable switching, or `--state regions` to
-simulate a second unlock and check Select in both directions.
+The Pokédex test uses a disposable save. Run it with `--state pokedex` to
+check that the National flag alone does not enable switching. Use
+`--state regions` to test switching between two unlocked regions with Select.
 
 ```sh
-python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --output "$SHOTS"
+python3 tests/lua_pokedex.py --game "$GAME" --save "$SAVE" --data "$DATA" --output "$SHOTS"
 ```
 
 ### Gifts, purchases and battles

@@ -141,14 +141,24 @@ int main(void)
         "Q.register()");
     CHECK(!bw_add_mod_root(TEST_MODS "/scenario-kit"));
     CHECK(!bw_add_mod_root(TEST_MODS "/ui-kit"));
-    CHECK(!bw_add_mod_root(TEST_MODS "/quest-journal"));
+    write_file("surveys/eidos_mod.json", "{\"id\":\"surveys\",\"name\":\"Surveys\",\"lua\":\"main.lua\","
+               "\"dependencies\":[\"scenario-kit\",\"ui-kit\"]}");
+    write_file("surveys/main.lua",
+        "local codec = require('mods.scenario-kit.entries')\n"
+        "require('mods.ui-kit.pause').register{label='SURVEYS',build=function()\n"
+        " local packet = Mod.Published('quests')[1]\n"
+        " if not packet then return end\n"
+        " local rows = {}\n"
+        " for i,q in ipairs(codec.decode(packet.data)) do rows[i]={title=q.title} end\n"
+        " return {{label='Results',rows=rows}} end}");
+    CHECK(!bw_add_mod_root("surveys"));
     CHECK(!bw_add_mod_root("."));
     CHECK(bw_mod_loader_load_all() == 4);
     CHECK(!bw_lua_error(2) && !bw_lua_error(3));
     CHECK(!bw_mod_event_fire(BW_EVENT_MENU_OPEN, &p));
     CHECK(!bw_lua_error(2) && !bw_lua_error(3));
     cursor = bw_lua_pause_view(2);
-    CHECK(cursor && !strcmp(cursor, "JOURNAL") && !bw_lua_pause_view(3));
+    CHECK(cursor && !strcmp(cursor, "SURVEYS") && !bw_lua_pause_view(3));
     for (int field = 0; field < 8 + 512 * 5; ++field) {
         if (field == 8 + 511 * 5 + 3) CHECK(!strcmp(cursor, "Survey 512"));
         cursor += strlen(cursor) + 1;

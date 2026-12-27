@@ -1,9 +1,0 @@
-{
-  "$schema": "../../eidos/docs/eidos_mod.schema.json",
-  "id": "quest-journal",
-  "name": "Quest Journal",
-  "version": "1.0.0",
-  "api": 7,
-  "dependencies": ["scenario-kit", "ui-kit"],
-  "lua": "main.lua"
-}
