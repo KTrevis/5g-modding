@@ -1,39 +1,12 @@
 import species from '../scripts/species.txt?raw';
 
 const side = document.querySelector<HTMLElement>('#side')!;
-const all = document.querySelector<HTMLDetailsElement>('#all')!;
 const toggle = document.querySelector<HTMLButtonElement>('.mobile')!;
 const close = side.querySelector<HTMLButtonElement>('button')!;
 const dialog = document.querySelector('dialog')!;
 const input = dialog.querySelector('input')!;
 const hits = document.querySelector<HTMLElement>('#hits')!;
 const mobile = matchMedia('(max-width:760px)');
-const active = side.querySelector<HTMLAnchorElement>('a.active:not(.sideLink)');
-const groups = side.querySelectorAll('details');
-
-try {
-  const saved = JSON.parse(sessionStorage.getItem('guide-groups') || '[]');
-  for (const group of groups) {
-    const key = group.querySelector('summary')!.textContent;
-    if (saved.includes(key)) group.open = true;
-    group.addEventListener('toggle', () => {
-      sessionStorage.setItem(
-        'guide-groups',
-        JSON.stringify(
-          Array.from(groups)
-            .filter((d) => d.open)
-            .map((d) => d.querySelector('summary')!.textContent),
-        ),
-      );
-    });
-  }
-} catch {
-  /* Navigation still works without storage. */
-}
-if (active) {
-  for (const group of groups) if (group.contains(active)) group.open = true;
-  if (active.offsetTop > side.clientHeight - 70) side.scrollTop = active.offsetTop - 180;
-}
 
 function menu(open: boolean) {
   document.body.classList.toggle('open', open);
@@ -48,8 +21,8 @@ document.querySelector<HTMLElement>('.drawer')!.onclick = () => menu(false);
 mobile.onchange = () => menu(false);
 
 const names = species.trim().split(/\r?\n/);
-const locations = Array.from(all.querySelectorAll<HTMLAnchorElement>('a[data-location]'));
-const pin = all.querySelector('summary svg')!;
+const locations: [string, string][] = JSON.parse(dialog.dataset.locations!);
+const pin = side.querySelector('a[href="/"] svg')!;
 const normalize = (s: string) =>
   s
     .toLowerCase()
@@ -67,13 +40,13 @@ function selectResult(link: HTMLAnchorElement | null) {
   }
 }
 
-function search(places = false) {
+function search() {
   input.value = '';
-  input.placeholder = places ? 'Find a location' : 'Find a Pokémon or location';
+  input.placeholder = 'Find a Pokémon or location';
   const results = () => {
     const query = normalize(input.value);
     const list = document.createDocumentFragment();
-    if (!places && query)
+    if (query)
       names.forEach((name, i) => {
         const id = i + 1,
           num = String(id).padStart(3, '0');
@@ -88,11 +61,10 @@ function search(places = false) {
         link.append(img, name, number);
         list.append(link);
       });
-    for (const location of locations) {
-      const name = location.dataset.location!;
+    for (const [name, slug] of locations) {
       if (!normalize(name).includes(query)) continue;
       const link = document.createElement('a');
-      link.href = location.href;
+      link.href = '/locations/' + slug + '/';
       link.append(pin.cloneNode(true), name);
       list.append(link);
     }
@@ -158,15 +130,3 @@ document.addEventListener('keydown', (e) => {
     search();
   }
 });
-for (const link of document.querySelectorAll<HTMLAnchorElement>(
-  '.sideLink[href="/"], .crumb a[href="/"]',
-)) {
-  link.onclick = (e) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    if (!mobile.matches) return search(true);
-    menu(true);
-    all.open = true;
-    side.scrollTop = all.offsetTop - 48;
-  };
-}

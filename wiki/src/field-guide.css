@@ -41,13 +41,11 @@ strong {
   font-weight: 400;
 }
 button,
-a,
-summary {
+a {
   touch-action: manipulation;
 }
 button:focus-visible,
-a:focus-visible,
-summary:focus-visible {
+a:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
@@ -58,13 +56,6 @@ svg {
 }
 img {
   image-rendering: pixelated;
-}
-summary {
-  cursor: pointer;
-  list-style: none;
-}
-summary::-webkit-details-marker {
-  display: none;
 }
 header {
   height: 66px;
@@ -138,9 +129,7 @@ aside {
   scrollbar-color: #454950 transparent;
   padding: 19px 15px 40px;
 }
-.sideLink,
-summary,
-aside a {
+.sideLink {
   min-height: 42px;
   padding: 7px 12px;
   display: flex;
@@ -154,32 +143,9 @@ aside a {
 }
 .sideLink.active,
 .sideLink.active svg,
-summary:hover,
 aside a:hover,
 .selected {
   color: var(--blue);
-}
-summary:after {
-  content: '';
-  margin-left: auto;
-  width: 7px;
-  height: 7px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-}
-details[open] > summary:after {
-  transform: rotate(45deg);
-}
-details details {
-  margin-left: 10px;
-  border-left: 1px solid #41454c;
-  padding-left: 8px;
-}
-aside a.active:not(.sideLink) {
-  background: linear-gradient(white, #d4d8de);
-  color: #171a1e;
-  clip-path: var(--cut);
 }
 #shell main {
   padding: 28px clamp(20px, 3.8vw, 60px) 70px;
@@ -508,8 +474,7 @@ h2 {
     background: #000a;
     z-index: 8;
   }
-  aside a,
-  summary {
+  aside a {
     min-height: 46px;
   }
   .quick {
