@@ -348,6 +348,74 @@ fn depot_door_list(leaf: bool) -> Vec<u8> {
     word(0x41); // END
     bytes
 }
+// Viridian's north house (HeartGold field 316). Its door stands in the middle,
+// where the wall is solid. Cut the doorway and close it with a dark recess.
+const NORTH_HOUSE: u16 = 0xc000 + 316;
+
+fn north_house_doorway(list: &mut Vec<u8>) -> Option<()> {
+    // Model units, 16 per tile. Door 94 covers the opening when it is shut.
+    const WALL: f32 = 16.;
+    const TRIM: f32 = 16.5;
+    const BACK: f32 = -9.;
+    let [left, right, floor, top] = [-10., 10., 2., 32.];
+    let fixed = |v: f32| (v * 256.) as i16 as u16 as u32;
+    let vertex = |[x, y, z]: [f32; 3]| {
+        let mut bytes = (fixed(x) | fixed(y) << 16).to_le_bytes().to_vec();
+        bytes.extend(fixed(z).to_le_bytes());
+        bytes
+    };
+    // Fold the wall panel and the trim across it. Their VTX_16 parameters
+    // keep their place, so the rest of the strip data is untouched.
+    let wall = [(5148, [-24., 2.]), (5164, [24., 2.]), (5176, [24., 54.]), (5192, [-24., 54.])];
+    let trim = [
+        (3124, [-28.125, 14.875]), (3140, [-28.125, 8.875]), (3152, [0., 14.875]),
+        (3168, [0., 8.875]), (3180, [28.125, 14.875]), (3196, [28.125, 8.875]),
+    ];
+    for (piece, z) in [(&wall[..], WALL), (&trim[..], TRIM)] {
+        let folded = vertex([piece[0].1[0], piece[0].1[1], z]);
+        for &(at, [x, y]) in piece {
+            let old = list.get_mut(at..at + 8)?;
+            if old != vertex([x, y, z]) {
+                return None;
+            }
+            old.copy_from_slice(&folded);
+        }
+    }
+    let mut word = |value: u32| list.extend(value.to_le_bytes());
+    word(0x40); // BEGIN quads
+    word(1);
+    let mut quad = |normal: u32, corners: [([f32; 3], [f32; 2]); 4]| {
+        for (at, [u, v]) in corners {
+            word(0x00232221); // NORMAL, TEXCOORD, VTX_16, NOP
+            word(normal);
+            word((u * 16.) as u32 | ((v * 16.) as u32) << 16);
+            for part in vertex(at).chunks_exact(4) {
+                word(u32::from_le_bytes(part.try_into().unwrap()));
+            }
+        }
+    };
+    const SOUTH: u32 = 511 << 20;
+    // The original texture coordinates, so the wall looks the same.
+    let wall_uv = |x: f32, y: f32| [62.53 + x / 109., 53.3125 - (y - 2.) * 35.25 / 52.];
+    let trim_uv = |x: f32, y: f32| [39.8125 + (14.875 - y) * 5.9375 / 6., 39.625 - x.abs() * 23.875 / 28.125];
+    let mut front = |[x0, x1]: [f32; 2], [y0, y1]: [f32; 2], z: f32, uv: &dyn Fn(f32, f32) -> [f32; 2]| {
+        quad(SOUTH, [(x0, y1), (x0, y0), (x1, y0), (x1, y1)].map(|(x, y)| ([x, y, z], uv(x, y))));
+    };
+    front([-24., left], [2., 54.], WALL, &wall_uv);
+    front([right, 24.], [2., 54.], WALL, &wall_uv);
+    front([left, right], [top, 54.], WALL, &wall_uv);
+    front([-28.125, left], [8.875, 14.875], TRIM, &trim_uv);
+    front([right, 28.125], [8.875, 14.875], TRIM, &trim_uv);
+    // The dark texel that the east house uses for its own recess.
+    let dark = |corners: [[f32; 3]; 4]| corners.map(|at| (at, [1.75, 20.125]));
+    front([left, right], [floor, top], BACK, &|_, _| [1.75, 20.125]);
+    quad(511 << 10, dark([[left, floor, BACK], [left, floor, WALL], [right, floor, WALL], [right, floor, BACK]]));
+    quad(511, dark([[left, top, WALL], [left, floor, WALL], [left, floor, BACK], [left, top, BACK]]));
+    quad(0x201, dark([[right, top, BACK], [right, floor, BACK], [right, floor, WALL], [right, top, WALL]]));
+    word(0x41); // END
+    Some(())
+}
+
 // Room 208 with the reverse motion. Leave the unrelated room 209 available.
 const LIFT_DOWN: u16 = 0xe001;
 
@@ -430,6 +498,11 @@ impl Buildings {
         file[14..16].copy_from_slice(&1u16.to_le_bytes());
         file[16..20].copy_from_slice(&20u32.to_le_bytes());
         file.extend(mdl);
+        if code == NORTH_HOUSE {
+            let mut lists = nsbmd::model_lists(&file).ok_or("Missing north house geometry")?;
+            north_house_doorway(&mut lists[0]).ok_or("Unexpected north house wall")?;
+            file = nsbmd::replace_map_lists(&file, &lists).ok_or("Cannot open the north house")?;
+        }
         let mut def = vec![0; 20];
         def[..2].copy_from_slice(&id.to_le_bytes());
         // HGSS stores doors as separate placements. Attach them to the facade
@@ -1481,6 +1554,51 @@ mod tests {
         assert_eq!(doors["to_h01"], "ko_door1");
         assert_eq!(doors["to_h02"], "ko_door1");
         assert_eq!(doors["to_gym"], "gym_door");
+        Ok(())
+    }
+
+    #[test]
+    fn attached_doors_open_on_a_recess() -> Result<()> {
+        // Look north through the middle of each closed door, at three heights.
+        let mut checked = 0;
+        for member in [42, 215, 217, 219, 243, 245, 250, 251, 255, 256, 257, 258, 276, 280, 284, 292, 294, 297, 299, 300, 313, 314, 315, 316, 317, 318, 1280] {
+            let mut buildings = Buildings::default();
+            let code = 0xc000 + member;
+            let id = buildings.add_hgss(code, hgss(code).unwrap())?;
+            let models = buildings.encode()?;
+            let (slot, _, file) = props::model_files(&models).find(|r| r.1 == id).unwrap();
+            let def = &models[offset(&models, slot)?..];
+            let word = |at: usize| i16::from_le_bytes([def[at], def[at + 1]]);
+            let shift = [word(6), word(8), word(10)].map(f32::from);
+            let (_, _, door) = props::model_files(&models).find(|r| r.1 == word(4) as u16).unwrap();
+            let triangles = |file: &[u8], shift: [f32; 3]| {
+                let m = nsbmd::parse(file).unwrap();
+                m.draws.iter().filter(|d| m.materials[d.material].alpha == 31).flat_map(|d| {
+                    m.shapes[d.shape].iter().map(|t| t.map(|v| {
+                        let p = m.nodes[d.node].apply(v.pos.map(|c| c * m.pos_scale));
+                        [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]]
+                    }))
+                }).collect::<Vec<_>>()
+            };
+            let leaf = triangles(door, shift);
+            let span = |k: usize| leaf.iter().flatten().map(|p| p[k])
+                .fold([f32::MAX, f32::MIN], |[a, b], v| [a.min(v), b.max(v)]);
+            let ([x0, x1], [y0, y1], [z0, _]) = (span(0), span(1), span(2));
+            let x = (x0 + x1) / 2. + 0.37;
+            for part in [0.15, 0.3, 0.5] {
+                let y = y0 + (y1 - y0) * part;
+                let depth = triangles(file, [0.; 3]).iter().filter_map(|[a, b, c]| {
+                    let area = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+                    let l = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / area;
+                    let n = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / area;
+                    (area.abs() > 1e-5 && l >= 0. && n >= 0. && l + n <= 1.)
+                        .then(|| l * a[2] + n * b[2] + (1. - l - n) * c[2])
+                }).fold(f32::MIN, f32::max);
+                assert!(z0 - depth > 5., "{member}: wall {depth} behind door {z0}");
+            }
+            checked += 1;
+        }
+        assert_eq!(checked, 27);
         Ok(())
     }
 

@@ -1,5 +1,5 @@
 {
-  "revision": "7bcc2eb399165cac034a01b35ae1b03891ff7113009b9831c092357bfdfd5d4c",
+  "revision": "ce12da7670aaa63dcb4138ca07f3b0270f12ca6a2bf098df907e546cdcf5bd7f",
   "files": {
     "zones.json": "b51a047234ac1306fd2cee67e4ecdda2afc397b7da175dade54b9ae78c7d61a3",
     "mod/a/0/0/2/89.msg": "0ea401967c461a194944a48092a1f167c5890f5c8ad05777c35596197567e5d8",
@@ -2393,7 +2393,7 @@
     "mod/a/1/7/6/34": "86469c70ec83c911039a69eab43f1bafb2a39648ab762616007ac37157c68ed8",
     "mod/a/2/2/9/23": "3f3eedc880ef1a4a3f34c256341faf8c77c84916c77fb799dc14d1cacbd96119",
     "mod/a/2/2/9/32": "df0e847071359c9dbc2e5e80637e5e74b292b23808b2478197d3bc711a50e85c",
-    "mod/a/2/2/9/34": "d8463c35a7e065d169c0356ac36855422e792d6f0020ef52944ed140b5133652",
+    "mod/a/2/2/9/34": "e2f02feadc2b19c1ed67a25f021b7cf9f9a22924d583cfcafb675befcbe9f71c",
     "mod/eidos_mod.txt": "54c7d21a10de0cb9f748b723ecef28b99f7070be41ad4a921302e46a78758eb7",
     "mod/fishing_rods.txt": "dfadab7382f0d6c3760e62311dedb72ec0cd1b4c9727cfa071bd1ced8d61ceda",
     "mod/fishing_weights.txt": "44837310335e78df5a1add33dc302ebf54ce98ec0bbbb3f67b344b72759ba876",
