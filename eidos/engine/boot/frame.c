@@ -132,6 +132,25 @@ int dev_shot(void)
         && eidos_platform_screenshot(g_dev_run->plat, g_dev_shot) == 0;
 }
 
+/* Diagnostic attachments deliberately exclude the UI and both 2D layers.
+ * They can contain trainer names, chat or dialogue. */
+__attribute__((export_name("report_world")))
+const u8 *report_world(void)
+{
+    static u8 world[256 * 192 * 4];
+    if (!g_dev_run || !g_dev_run->plat) return NULL;
+    if (eidos_platform_gpu3d(g_dev_run->plat)) {
+        const G3dSnapshot *snap = g3d_hw_snapshot();
+        return snap && eidos_platform_read3d_1x(g_dev_run->plat, snap, world, 0) >= 0
+            ? world : NULL;
+    }
+    const u8 *pixels = g3d_hw_frame();
+    u32 scale = g3d_hw_frame_scale();
+    if (!pixels || scale <= 1) return pixels;
+    g2d_hw_box_downsample(pixels, scale, world);
+    return world;
+}
+
 __attribute__((export_name("dev_key")))
 int dev_key(u32 buttons, u32 hold)
 {

@@ -11,3 +11,4 @@ KantoSync kanto_sync;
 /* Embedded native installer. Pass setup=1 for the launcher theme,
  * a ROM to convert IPKJ, or neither to check the imported files. */
 int kanto_import(const char *root, int setup, const char *rom, char *error, size_t capacity);
+void kanto_reports_finish(void);
