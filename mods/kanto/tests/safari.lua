@@ -4,7 +4,7 @@ local items = require("items")
 local hooks, entries, actors, bag, rewards = {}, {}, {}, {}, {}
 local zone, pos, money, saved, answer = 620, {}, 499, "", 1
 local tick, interact, asking, warp, badge, move, storageFull, caught, blocked
-local failures = 0
+local failures, found = 0, nil
 local battle, captures = nil, 0
 local choices, rolls, faces = {}, {}, {}
 local function emit(event, data)
@@ -47,7 +47,10 @@ local function spawn(spec)
     function actor:Despawn() actors[spec.id] = nil return true end
     return actor
 end
+local topics = {}
 Mod = {
+    Publish = function(topic, data) topics[topic] = data end,
+    Published = function(topic) return topics[topic] and {{source="other", data=topics[topic]}} or {} end,
     Session = {}, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
     On = function(name, fn)
@@ -99,7 +102,8 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
     playerIdle = yes,
-    startBattle = function(id, level, profile)
+    startBattle = function(id, level, profile, _, traits)
+        found = traits
         assert(profile.markSeen and profile.commands[1].ball == 5)
         assert(not battle and profile.stockCount == 1)
         battle = {id, level}
@@ -278,6 +282,20 @@ for _, row in ipairs({{680,77,98,113,23},{681,116,66,123,28},{682,80,35,128,28},
     assert(caught[1] == species and caught[2] == level and warp == 623)
     assert(not actors["safari-wild"] and s.safariBalls == 0 and s.safariSteps == 0)
 end
+-- A NavDex search holds the random rolls, then starts a Safari battle.
+enter(681)
+assert(topics.wild:find("681 grass 123 0 28 28 1", 1, true) and not found)
+s.safariSteps, s.safariBalls = 50, 1
+topics["navdex.search"], rolls = "681", {}
+step(116,66)
+topics["navdex.search"], topics["navdex.battle"] = nil, "9 681 123 28 0 3 0 1 2 3 4 5 31"
+rolls, choices = {128,128,1,1}, {1}
+finish()
+tick()
+finish()
+assert(caught[1] == 123 and caught[2] == 28 and found.ability == 3 and warp == 623)
+assert(s.safariBalls == 0)
+topics["navdex.battle"] = nil
 enter(680)
 s.safariSteps, s.safariBalls = 3, 1
 rolls, choices, caught = {1,100,128,128,151}, {1}, nil

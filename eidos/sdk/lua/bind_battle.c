@@ -115,6 +115,26 @@ static char *battle_profile(lua_State *L, int index, int attaching)
     return (char *)p;
 }
 
+static s64 wild_traits(lua_State *L, int index)
+{
+    luaL_checktype(L, index, LUA_TTABLE);
+    s64 traits = (s64)profile_number(L, index, "form", 0, 255) << WILD_FORM |
+                 (s64)profile_bool(L, index, "shiny") << WILD_SHINY |
+                 (s64)profile_number(L, index, "ability", 0, 3) << WILD_ABILITY;
+    if (lua_getfield(L, index, "ivs") != LUA_TNIL) {
+        luaL_checktype(L, -1, LUA_TTABLE);
+        luaL_argcheck(L, lua_rawlen(L, -1) == 6, index, "expected six IVs");
+        traits |= (s64)1 << WILD_HAS_IVS;
+        for (int i = 0; i < 6; i++) {
+            lua_rawgeti(L, -1, i + 1);
+            traits |= (s64)checked(L, -1, 5, 0) << (WILD_IVS + 5*i);
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    return traits;
+}
+
 int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
 {
     BwLuaRequest r = {0};
@@ -149,6 +169,7 @@ int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
         }
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 8, 0);
+        if (!lua_isnoneornil(L, 5)) r.args[1] |= wild_traits(L, 5);
         break;
     case LUA_DEFINE_TRAINER: {
         _Static_assert(sizeof(BwLuaTrainer) <= LUA_TEXT_CAP, "trainer exceeds service buffer");

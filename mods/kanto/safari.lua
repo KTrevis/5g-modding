@@ -85,10 +85,24 @@ local function afterBattle()
 end
 
 local rollEncounter = require("mods.adventure.encounters")
+local searches = require("mods.adventure.searches")
 local limits = {20,40,55,65,75,85,90,95,99,100}
 local function encounter(zone)
     battle(rollEncounter(slots[zone], limits))
     afterBattle()
+end
+for zone = 680, 683 do
+    searches.list(zone, "grass", slots[zone], limits)
+    Q.map(zone):onEnter(searches.publish)
+    Q.map(zone):onIdle(function()
+        if not playing() or Q.active() then return end
+        local species, level, traits = searches.take(zone)
+        if not species then return end
+        Q.run("safari-wild", function()
+            battle(species, level, nil, traits)
+            afterBattle()
+        end)
+    end)
 end
 
 Mod.On("encounter.wild", function(e)
@@ -110,7 +124,7 @@ for zone = 680, 688 do
         if zone > 683 or Q.active() then return end
         if not ticket.step() then
             Q.run("safari-time", function() finish("Time's up!") end)
-        elseif tallGrass(zone, e) and math.random(256) <= 30 then
+        elseif tallGrass(zone, e) and not searches.active() and math.random(256) <= 30 then
             Q.run("safari-wild", function() encounter(zone) end)
         end
     end)

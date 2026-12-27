@@ -44,6 +44,8 @@ enum {
     LUA_FIELD_TIMER = -97, LUA_RECORD_BOARD = -98,
     LUA_SEASONLESS = -99, LUA_CLOCK_HOUR = -100, LUA_LOOK = -101, LUA_LOOK_SHOWN = -102,
     LUA_REPEL = -103, LUA_MOVE_REMINDER = -104,
+    LUA_WILD_TABLE = -108, LUA_WILD_SPOT = -109, LUA_ABILITY_LABEL = -105, LUA_PLACE_NAME = -106,
+    LUA_FIELD_PANEL = -107,
     LUA_TEXT_CAP = 513
 };
 enum {
@@ -72,6 +74,16 @@ typedef struct {
     char headings[4][24];
     u16 count;
 } BwLuaRecordBoard;
+/* One element of a field panel (Mod.Game.FieldPanel), 22 bytes then `len`
+ * bytes of text. Positions are pixels of the interface canvas. */
+enum { PANEL_FILL, PANEL_BOX, PANEL_TEXT, PANEL_MON, PANEL_TYPES, PANEL_KEY, PANEL_HIT, PANEL_BALL,
+       PANEL_LINE, PANEL_OPS };
+enum { WILD_TABLE_SIZE = 232 }; /* EncountData, field_encount_types.h */
+enum { PANEL_HEADER = 22, PANEL_LIMIT = 32768 };
+/* What a wild battle asks beyond its species, packed in args[1] after the
+ * level: form 8..15, shiny 16, ability 17..18 (0 rolled, 1, 2, 3 hidden),
+ * IVs given 19, six 5-bit IVs from bit 32, HP first. */
+enum { WILD_FORM = 8, WILD_SHINY = 16, WILD_ABILITY = 17, WILD_HAS_IVS = 19, WILD_IVS = 32 };
 typedef struct {
     u16 nickname[11], trainer[8], female;
 } BwLuaNames;
@@ -138,7 +150,7 @@ int bw_lua_catalog(const char *, unsigned);
 int bw_lua_open_pc(void);
 int bw_lua_starter(u32 owner, int open);
 int bw_lua_attach_battle(const struct BwBattleProfile *profile);
-int bw_lua_wild_battle(u16 species, u8 level, u16 music, const struct BwBattleProfile *profile);
+int bw_lua_wild_battle(u16 species, u8 level, u16 music, const struct BwBattleProfile *profile, u64 traits);
 int bw_lua_trainer_duel(u16 id, const char *name, u8 type);
 int bw_lua_game_clear(void);
 int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in);
