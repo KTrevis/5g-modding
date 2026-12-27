@@ -74,6 +74,17 @@ int bw_service_presentation(BwPresentationService *m, const char *ns, int id, Bw
         r->result = 1;
         return 1;
     }
+    case LUA_FIELD_PANEL: {
+        extern int eidos_ui_field_panel(const char *, unsigned, u32, int[6]) __attribute__((weak));
+        int out[6];
+        if (!eidos_ui_field_panel || !bytes || (u64)r->args[0] > PANEL_LIMIT ||
+            !eidos_ui_field_panel(bytes, (unsigned)r->args[0], (u32)r->args[1] & BW_KEY_GAME, out)) return 0;
+        r->result = out[0];
+        for (int i = 1; i < 4; i++) r->args[i] = out[i];
+        r->position[0] = (s16)out[4];
+        r->position[1] = (s16)out[5];
+        return 1;
+    }
     case LUA_CLOCK_HOUR: {
         extern int bw_arm7_rtc_hour(void) __attribute__((weak));
         if (!bw_arm7_rtc_hour) return 0;

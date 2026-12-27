@@ -144,6 +144,9 @@ static int access_call(lua_State *L)
     switch (id) {
     case LUA_PLAY_CRY:
     case LUA_FIELD_OVERLAY:
+    case LUA_FIELD_PANEL:
+    case LUA_WILD_TABLE:
+    case LUA_WILD_SPOT:
     case LUA_CLOCK_HOUR:
     case LUA_LOOK:
     case LUA_LOOK_SHOWN:
@@ -211,6 +214,11 @@ static int access_call(lua_State *L)
         bytes = text;
         break;
     }
+    case LUA_ABILITY_LABEL:
+        r.args[2] = checked(L, 2, 8, 0);
+        r.args[3] = checked(L, 3, 2, 0);
+        /* fall through */
+    case LUA_PLACE_NAME:
     case LUA_SEEN_SPECIES_NAME:
     case LUA_MOVE_LABEL:
     case LUA_ITEM_LABEL:
@@ -370,7 +378,8 @@ static int access_call(lua_State *L)
             lua_pushinteger(L, units[j]);
             lua_seti(L, -2, j + 1);
         }
-    } else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL || id == LUA_SEEN_SPECIES_NAME) lua_pushlstring(L, text, (size_t)r.result);
+    } else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL || id == LUA_SEEN_SPECIES_NAME ||
+               id == LUA_ABILITY_LABEL || id == LUA_PLACE_NAME) lua_pushlstring(L, text, (size_t)r.result);
     else lua_pushinteger(L, r.result);
     return 1;
 }
@@ -406,7 +415,9 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"SetMapRegions", LUA_MAP_REGIONS, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"DisableSeasons", LUA_SEASONLESS, -1},
-        {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
+        {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"FieldPanel", LUA_FIELD_PANEL, -1},
+        {"WildTable", LUA_WILD_TABLE, -1}, {"WildSpot", LUA_WILD_SPOT, -1},
+        {"AbilityLabel", LUA_ABILITY_LABEL, -1}, {"PlaceName", LUA_PLACE_NAME, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
         {"PixelScreen", LUA_PIXEL_SCREEN, -1}, {"ClockHour", LUA_CLOCK_HOUR, -1}, {"SetLook", LUA_LOOK, -1}, {"LookShown", LUA_LOOK_SHOWN, -1},
         {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},

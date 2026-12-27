@@ -27,6 +27,12 @@ local function registerRods(spec)
     Mod.ExportTable("rod_codes", codes)
     Mod.ExportTable("rod_weights", spec.weights)
     Mod.OnFishingSlot(spec.pick)
+    if Mod.Publish then
+        local ids = {}
+        for item in pairs(items) do ids[#ids+1] = item end
+        table.sort(ids)
+        Mod.Publish("rods", table.concat(ids, " "))
+    end
 end
 
 return registerRods --[[@as RegisterRods]]

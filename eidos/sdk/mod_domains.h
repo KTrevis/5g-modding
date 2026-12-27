@@ -38,4 +38,6 @@ int bw_lua_field_zone(void);
 int bw_service_regions(BwRegionService *m, int id, BwLuaRequest *r, char *bytes);
 int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char *bytes);
 int bw_service_presentation(BwPresentationService *m, const char *ns, int id, BwLuaRequest *r, char *bytes);
+int bw_service_wild(u32 slot, int id, BwLuaRequest *r, char *bytes);
+void bw_wild_service_unload(u32 owner);
 int bw_service_field(BwFieldService *m, const char *root, int id, BwLuaRequest *r, char *bytes);

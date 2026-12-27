@@ -17,10 +17,15 @@ assert(not ticket.admit(12, 2, 4, function() error("duplicate entry") end))
 ticket.clear()
 assert(balance == 18 and not ticket.active() and not ticket.expired())
 
-local enter, step, busy, blocked, story, battles = nil, nil, false, false, false, 0
+local enter, step, idle, busy, blocked, story, battles = nil, nil, nil, false, false, false, 0
+local topics, found = {}, nil
+Mod.Publish = function(topic, data) topics[topic] = data end
+Mod.Published = function(topic) return topics[topic] and {{source="navdex", data=topics[topic]}} or {} end
+Mod.Game.Zone = function() return 103 end
 local map = {
     onEnter = function(_, fn) enter = fn end,
     onStep = function(_, fn) step = fn end,
+    onIdle = function(_, fn) idle = fn end,
 }
 package.loaded["mods.scenario-kit.quest"] = {
     active = function() return busy end,
@@ -32,7 +37,8 @@ require("mods.adventure.step_encounters"){
     scale = 1, rate = 1, minimum = 2,
     eligible = function() return not blocked end,
     override = function() return story end,
-    battle = function(species, level)
+    battle = function(species, level, _, _, traits)
+        found = traits
         assert(species == 25 and level == 11)
         battles = battles + 1
     end,
@@ -52,5 +58,25 @@ story = false
 step()
 assert(battles == 0)
 step()
+assert(battles == 1 and not found)
+
+-- A search device lists the zone, holds the random rolls and picks the battle.
+assert(topics.wild == "103 floor 25 0 11 11 100")
+topics["navdex.search"] = "103"
+step() step() step()
 assert(battles == 1)
+topics["navdex.search"] = nil
+topics["navdex.battle"] = "7 104 25 11 0 1 0 1 2 3 4 5 6"
+idle()
+assert(battles == 1, "another zone's battle")
+topics["navdex.battle"] = "8 103 25 11 0 3 1 1 2 3 4 5 31"
+idle() idle()
+assert(battles == 2 and found.ability == 3 and found.shiny and found.ivs[6] == 31)
+local searches, known = require("mods.adventure.searches"), false
+searches.list(200, "grass", {{1,5},{2,6}}, {51,256}, function() return known end)
+searches.publish()
+assert(not topics.wild:find("200 "))
+known = true
+searches.publish()
+assert(topics.wild:find("\n200 grass 1 0 5 5 20\n200 grass 2 0 6 6 80", 1, true))
 print("Adventure: independent ticket counters, refunds, encounter grace and overrides OK")

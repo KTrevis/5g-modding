@@ -14,6 +14,14 @@ assert(not s.roamerRoute)
 s.seviiNetwork=7
 entries[429](428)
 assert(s.roamerRoute==429 and #pins==3 and pins[1].zone==429)
+Mod.Published=function(topic)
+    assert(topic=="navdex.search")
+    return {{data="429"}}
+end
+local targeted={zone=429,method=0,double_=0,species=16,level=3}
+events["encounter.wild"](targeted)
+assert(targeted.species==16 and targeted.level==3)
+Mod.Published=nil
 roll=2
 entries[440](429)
 assert(s.roamerRoute==725)
