@@ -563,17 +563,6 @@ function Leaders() {
   );
 }
 
-function Year() {
-  const t = useTime();
-  return (
-    <AbsoluteFill style={{ ...center, background: "black" }}>
-      <div style={{ opacity: ramp(t, 0, 0.25) * (1 - ramp(t, 1.7, 2)) }}>
-        <Text id={52} h={240} />
-      </div>
-    </AbsoluteFill>
-  );
-}
-
 function Logo() {
   const t = useTime();
   return (
@@ -747,9 +736,6 @@ export function Trailer() {
       </AbsoluteFill>
       <Sequence from={107 * fps} durationInFrames={4 * fps}>
         <Logo />
-      </Sequence>
-      <Sequence from={111 * fps} durationInFrames={2 * fps}>
-        <Year />
       </Sequence>
       <Caption id={27} at={4.25} end={7.5} />
       <Caption id={28} at={14.2} end={18.2} top={36} />

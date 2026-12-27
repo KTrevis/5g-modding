@@ -31,6 +31,32 @@ def build_directory(home):
     return out
 
 
+def rom_tables(extract):
+    """Write the few Black tables the game's C includes, ignored by Git (aletheia/tools/gendata.py)."""
+    sys.path.insert(0, str(ROOT / "aletheia/tools"))
+    import gendata
+
+    folder = Path(gendata.OUT_DIR)
+    y9 = extract / "y9.bin"
+    for name, (addr, size, region) in gendata.SPECS.items():
+        dest = folder / (name + ".inc")
+        if region == "twl" or dest.is_file():  # The DSi-only code is not in the port.
+            continue
+        if not y9.is_file():
+            raise ValueError("Missing extracted Black data. Run ./play once, then build again.")
+        if region == "arm9":
+            source, base = extract / "arm9_dec.bin", 0x02004000
+        else:
+            number = int(region.removeprefix("ov"))
+            source = extract / f"overlays_dec/y9_{number:04}.bin"
+            base = int.from_bytes(y9.read_bytes()[number * 32 + 4 :][:4], "little")
+        data = source.read_bytes()[addr - base :][:size]
+        if len(data) != size:
+            raise ValueError(f"Unexpected Black data - {source}")
+        folder.mkdir(parents=True, exist_ok=True)
+        dest.write_text(gendata.render(data, words=not name.startswith("h16_"), halves=name.startswith("h16_")))
+
+
 def clients(platforms, channel, out):
     if not platforms:
         return
@@ -53,7 +79,7 @@ def clients(platforms, channel, out):
         args.append("--module-only")
     env = dict(os.environ, CARGO_TARGET_DIR=str(out / "cargo"), KANTO_BUNDLE=str(out / "onboarding.zip"))
     subprocess.run(args, cwd=ROOT, env=env, check=True)
-    for platform in ("android", "ios"):
+    for platform in ("linux", "android", "ios"):
         if platform not in platforms:
             continue
         args = [
@@ -88,6 +114,10 @@ def resources(mods):
             "git",
             "ls-files",
             "-z",
+            # New maps ship before they are committed, like new Lua files.
+            "--cached",
+            "--others",
+            "--exclude-standard",
             "--",
             "mods/kanto/a",
             "mods/kanto/*.rgba",
@@ -104,6 +134,13 @@ def resources(mods):
         if not name or path.resolve() != path or path.suffix.lower() in {".nds", ".sav", ".key", ".exe"}:
             raise ValueError(f"Unexpected game resource - {name}")
         if name.split("/")[1] in mods and name not in generated:
+            yield path, name
+
+
+def maps(mods):
+    """Our maps and images. ROM conversions, sounds and settings stay with the client build."""
+    for path, name in resources(mods):
+        if name.startswith("mods/kanto/") and not name.startswith("mods/kanto/wb_sound_data.sdat/"):
             yield path, name
 
 
@@ -134,8 +171,14 @@ def bundle(channel, out, public, release):
             for name in release["mods"]:
                 digest = release["packages"][name]["sha256"]
                 z.write(public / (digest + ".zip"), digest + ".zip", zipfile.ZIP_STORED)
+            packed = set()
+            if pkg := release.get("maps"):
+                name = pkg["sha256"] + ".zip"
+                z.write(public / name, name, zipfile.ZIP_STORED)
+                packed.update(pkg["files"])
             for path, name in resources(release["mods"]):
-                z.write(path, name)
+                if name not in packed:
+                    z.write(path, name)
             for path, name in theme(channel.parent):
                 z.write(path, name)
         target.replace(out / "onboarding.zip")
@@ -166,6 +209,8 @@ def mac_app(host):
                     CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="Eidos",
                     CFBundlePackageType="APPL", CFBundleShortVersionString=version,
                     CFBundleVersion=version, NSHighResolutionCapable=True)
+        info.update(plistlib.loads((EIDOS / "host/switch2.plist").read_bytes()))
+        shutil.copy2(EIDOS / "host/wavebird.LICENSE", resources / "WaveBird.txt")
         (contents / "Info.plist").write_bytes(plistlib.dumps(info))
         links = subprocess.check_output(["otool", "-L", binary], text=True)
         for line in links.splitlines()[1:]:
@@ -181,8 +226,23 @@ def mac_app(host):
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(library, dest)
             license_path = library.parent.parent / "LICENSE.txt"
+            if not license_path.is_file():
+                license_path = library.parent.parent / "share/licenses/SDL3/LICENSE.txt"
             if license_path.is_file():
                 shutil.copyfile(license_path, resources / "SDL3.txt")
+            # SDL's Switch 2 driver links Homebrew libusb on macOS.
+            deps = subprocess.check_output(["otool", "-L", library], text=True)
+            for dep in deps.splitlines()[2:]:
+                path = Path(dep.strip().split(" (compatibility", 1)[0])
+                if not path.name.startswith("libusb-1.0."):
+                    continue
+                usb = dest.parent / path.name
+                shutil.copyfile(path, usb)
+                shutil.copyfile(path.parent.parent / "COPYING", resources / "libusb.txt")
+                local = "@loader_path/" + usb.name
+                subprocess.run(["install_name_tool", "-id", local, usb], check=True)
+                subprocess.run(["install_name_tool", "-change", path, local, dest], check=True)
+                subprocess.run(["codesign", "--force", "--sign", "-", usb], check=True)
             new = "@executable_path/../Frameworks/" + dest.name
             subprocess.run(["install_name_tool", "-id", new, dest], check=True)
             subprocess.run(["install_name_tool", "-change", linked, new, binary], check=True)

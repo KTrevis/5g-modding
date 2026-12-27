@@ -26,15 +26,15 @@
   "spawn": [9, 1],
   "warps": [
     {"at": [10, 80], "kind": "door", "to": [525, 0]},
-    {"at": [11, 9], "kind": "pad_down", "to": [714, 0]},
-    {"at": [11, 17], "kind": "pad_up", "to": [714, 1]},
-    {"at": [12, 9], "kind": "pad_down", "to": [714, 2]},
-    {"at": [12, 17], "kind": "pad_up", "to": [714, 3]},
-    {"at": [13, 9], "kind": "pad_down", "to": [714, 4]},
-    {"at": [13, 17], "kind": "pad_up", "to": [714, 5]}
+    {"at": [11, 10], "kind": "pad_down", "to": [714, 0]},
+    {"at": [11, 18], "kind": "pad_up", "to": [714, 1]},
+    {"at": [12, 10], "kind": "pad_down", "to": [714, 2]},
+    {"at": [12, 18], "kind": "pad_up", "to": [714, 3]},
+    {"at": [13, 10], "kind": "pad_down", "to": [714, 4]},
+    {"at": [13, 18], "kind": "pad_up", "to": [714, 5]}
   ],
   "props": [
-    {"model": 41640, "at": [12.5, 13.85], "bounds": [10, 9, 5, 9]},
+    {"model": 41640, "at": [12.5, 14.65], "bounds": [10, 10, 5, 9], "rotation": 180},
     {"model": 5, "at": [11, 79.25], "bounds": [9, 77, 5, 4]},
     {"model": 153, "at": [15.5, 7.5], "bounds": [15, 7, 1, 1]},
     {"model": 153, "at": [13.5, 63.5], "bounds": [13, 63, 1, 1]},
@@ -128,7 +128,7 @@
     ["cliff", "cliff", "cliff", "cliff", "cliff", "water", "water", "water", "water", "water", "bridge", "bridge", "bridge", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],
     ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "water", "water", "water", "bridge", "bridge", "bridge", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],
     ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "water", "water", "water", "bridge", "bridge", "bridge", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],
-    ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "water", "water", "water", "water", "bridge", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],
+    ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "water", "water", "water", "bridge", "bridge", "bridge", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],
     ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "water", "water", "water", "water", "bridge", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],
     ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "bridge_ew", "bridge_ew", "bridge_ew", "bridge_ew", "bridge", "bridge", "bridge", "bridge_ew", "bridge_ew", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],
     ["cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "cliff", "bridge_ew", "bridge_ew", "bridge_ew", "bridge_ew", "bridge", "bridge", "bridge", "bridge_ew", "bridge_ew", "bridge", "bridge", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water", "water"],

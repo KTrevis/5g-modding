@@ -389,7 +389,7 @@ pub fn hgss(code: u16) -> Option<&'static [u8]> {
 #[derive(Default)]
 struct Buildings {
     entries: Vec<(Vec<u8>, Vec<u8>)>,
-    ids: BTreeMap<(u16, usize, u16, bool, bool), u16>,
+    ids: BTreeMap<(u16, usize, u16, bool, Shape), u16>,
     textures: Pack,
     // Preserve the published Black model slots of the communication
     // rooms even when furniture in unrelated interiors changes.
@@ -415,13 +415,13 @@ impl Buildings {
     }
 
     fn add_hgss(&mut self, code: u16, data: &[u8]) -> Result<u16> {
-        if let Some(&id) = self.ids.get(&(0, 0, code, false, false)) {
+        if let Some(&id) = self.ids.get(&(0, 0, code, false, Shape::Native)) {
             return Ok(id);
         }
         // All Black entries and their children have already been assigned.
         // In a full import range we can reuse vacant slots below 304.
         let id = self.spare_id()?;
-        self.ids.insert((0, 0, code, false, false), id);
+        self.ids.insert((0, 0, code, false, Shape::Native), id);
         let src = set(data)?;
         // Black stores textures separately. Rebuild a single-block container.
         let mdl = g3d::container_block(data, b"MDL0").ok_or("Missing HGSS model")?;
@@ -530,7 +530,7 @@ impl Buildings {
     }
 
     fn add_depot(&mut self, b: &Bridge, code: u16) -> Result<u16> {
-        if let Some(&id) = self.ids.get(&(0, 0, code, false, false)) {
+        if let Some(&id) = self.ids.get(&(0, 0, code, false, Shape::Native)) {
             return Ok(id);
         }
         let (_, index, slot) = props::unpack_model(PLANT).ok_or("Invalid plant model")?;
@@ -544,7 +544,7 @@ impl Buildings {
             .ok_or("Truncated model definition")?
             .to_vec();
         let id = self.spare_id()?;
-        self.ids.insert((0, 0, code, false, false), id);
+        self.ids.insert((0, 0, code, false, Shape::Native), id);
         def[..2].copy_from_slice(&id.to_le_bytes());
         let mut lists = nsbmd::model_lists(file).ok_or("Missing plant geometry")?;
         if lists.len() != 8 || nsbmd::decode_list(&lists[4]).len() != 2 {
@@ -585,9 +585,9 @@ impl Buildings {
         index: usize,
         local: u16,
         static_pose: bool,
-        narrow: bool,
+        shape: Shape,
     ) -> Result<u16> {
-        if let Some(id) = self.ids.get(&(arc, index, local, static_pose, narrow)) {
+        if let Some(id) = self.ids.get(&(arc, index, local, static_pose, shape)) {
             return Ok(*id);
         }
         let data = b.member(Member { arc, index })?;
@@ -601,24 +601,24 @@ impl Buildings {
             .to_vec();
         // Keep base IDs intact. Imported models and their doors get unused local IDs.
         let barrier = static_pose && props::pack_model(arc == 229, index, slot) == Some(32790);
-        let id = if barrier {
+        let id = if barrier || shape == Shape::Mirrored {
             // These are appended after all regular imports, including HGSS.
             self.spare_id()?
         } else if arc == 229 && index == 0 && !static_pose {
             local
         } else if let Some(&(_, _, id)) = self.link_room_slots.iter().find(|&&(code, side, _)| {
-            !static_pose && side == narrow && props::pack_model(arc == 229, index, slot) == Some(code)
+            !static_pose && side == (shape == Shape::Narrow) && props::pack_model(arc == 229, index, slot) == Some(code)
         }) {
             id
         } else {
             self.free_id()?
         };
         self.ids
-            .insert((arc, index, local, static_pose, narrow), id);
+            .insert((arc, index, local, static_pose, shape), id);
         def[..2].copy_from_slice(&id.to_le_bytes());
         let child = u16::from_le_bytes([def[4], def[5]]);
         if child != 0xffff {
-            let other = self.add(b, arc, index, child, false, false)?;
+            let other = self.add(b, arc, index, child, false, Shape::Native)?;
             def[4..6].copy_from_slice(&other.to_le_bytes());
         }
         if (arc, index, local) == (230, 33, 114) && !static_pose {
@@ -663,8 +663,11 @@ impl Buildings {
             file = nsbmd::replace_map_lists(&file, &lists).ok_or("Cannot recess elevator")?;
         }
         // The frontal flight shares the source model but spans two lanes.
-        if narrow {
+        if shape == Shape::Narrow {
             nsbmd::halve_depth(&mut file).ok_or("Invalid stair depth")?;
+        }
+        if shape == Shape::Mirrored {
+            nsbmd::flip_picture(&mut file, 32).ok_or("Invalid rock picture")?;
         }
         if barrier {
             // Give the barrier its own palette, leaving ordinary cave rocks intact.
@@ -764,10 +767,20 @@ impl Buildings {
         Ok(out)
     }
 }
+/// How a placed copy differs from the source model.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Shape {
+    Native,
+    // A side stair kept within its own lane.
+    Narrow,
+    // A flat rock with its picture flipped left to right.
+    Mirrored,
+}
+
 #[derive(Default)]
 pub struct Resources {
     pub areas: BTreeMap<usize, u16>,
-    pub ids: BTreeMap<(usize, u16, bool, bool), u16>,
+    pub ids: BTreeMap<(usize, u16, bool, Shape), u16>,
     files: Vec<(u16, usize, Vec<u8>)>,
     records: Vec<u8>,
 }
@@ -893,7 +906,7 @@ pub fn prepare(
             .flat_map(|p| {
                 p.props
                     .iter()
-                    .map(|p| (p.model, p.static_pose, p.side_stair()))
+                    .map(|m| (m.model, m.static_pose, p.shape(m)))
             })
             .collect();
         // Keep the original Black slots (including attached doors) in each
@@ -922,12 +935,13 @@ pub fn prepare(
                 748 => &[4],
                 _ => &[],
             };
-            models.extend(previous.iter().map(|&code| (code, false, false)));
+            models.extend(previous.iter().map(|&code| (code, false, Shape::Native)));
         }
         // Viridian was published first. Append new imports after its lights.
         let mut models: Vec<_> = models.into_iter().collect();
         // The cut plant takes the original's place so later local IDs stay put.
-        models.sort_by_key(|&(code, fixed, _)| (match code {
+        models.sort_by_key(|&(code, fixed, shape)| (match code {
+            _ if shape == Shape::Mirrored => 10,
             // Append Victory Road's rock without renumbering the shared furniture.
             32790 if fixed => 9,
             DEPOT_DOOR_MODEL => 8,
@@ -959,7 +973,7 @@ pub fn prepare(
         }
         let mut buildings = Buildings::for_area(area);
         // The field uses entry 21 as its default for this placement table.
-        for (code, static_pose, narrow) in std::iter::once((21, false, false)).chain(models) {
+        for (code, static_pose, shape) in std::iter::once((21, false, Shape::Native)).chain(models) {
             let id = if depot(code) {
                 buildings.add_depot(b, code)?
             } else if let Some(data) = hgss(code) {
@@ -976,10 +990,10 @@ pub fn prepare(
                     } else {
                         (229, 0, code)
                     };
-                buildings.add(b, arc, index, local, static_pose, narrow)?
+                buildings.add(b, arc, index, local, static_pose, shape)?
             };
             for p in group {
-                res.ids.insert((p.zone, code, static_pose, narrow), id);
+                res.ids.insert((p.zone, code, static_pose, shape), id);
             }
         }
         res.files.push((229, member, buildings.encode()?));
@@ -1406,7 +1420,7 @@ mod tests {
     fn kanto_imports_keep_native_slots_and_resolve_attached_doors() -> Result<()> {
         let mut buildings = Buildings::default();
         for id in 303..400 {
-            buildings.ids.insert((229, 0, id, false, false), id);
+            buildings.ids.insert((229, 0, id, false, Shape::Native), id);
         }
         let mut imported = BTreeSet::new();
         for member in [
@@ -1710,7 +1724,7 @@ mod tests {
             .unwrap();
         let b = Bridge::new(source::open(&path).1.unwrap());
         let mut buildings = Buildings::default();
-        buildings.add(&b, 229, 0, 55, false, false)?;
+        buildings.add(&b, 229, 0, 55, false, Shape::Native)?;
         let encoded = buildings.textures.encode()?;
         let pack = set(&encoded)?;
         for i in 1..=4 {
@@ -1725,7 +1739,7 @@ mod tests {
             model: 33963,
             at: [6., 6.],
             bounds: [5, 5, 2, 2],
-            rotation: 0.,
+            rotation: None,
             elevation: 0.,
             passable: false,
             static_pose: false,
@@ -1742,7 +1756,7 @@ mod tests {
                 assert_eq!(t.decode(slot).unwrap().pixels, expected.pixels);
                 seasons += 1;
             } else if *arc == 229 {
-                let local = resources.ids[&(ZONE, 33963, false, false)];
+                let local = resources.ids[&(ZONE, 33963, false, Shape::Native)];
                 assert!(local < 400);
                 let (_, _, file) = props::model_files(bytes).find(|r| r.1 == local).unwrap();
                 assert_eq!(nsbmd::parse(file).unwrap().name, "d4pillar01");

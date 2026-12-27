@@ -185,7 +185,10 @@ for p in *.zip; do test ! -f "$p" || sha256sum "$p"; done
         for name in ("nginx.conf", "compose.yaml"):
             tar.add(UPDATES / name, arcname=name)
         tar.add(public / "manifest.json", arcname="manifest.json")
-        for component, pkg in release["packages"].items():
+        packages = dict(release["packages"])
+        if "maps" in release:
+            packages["maps"] = release["maps"]
+        for component, pkg in packages.items():
             digest = pkg["sha256"]
             name = digest + ".zip"
             line = f"{digest}  {name}"
@@ -375,7 +378,7 @@ def main():
     parser.add_argument(
         "--platform",
         action="append",
-        choices=["all", "windows", "macos", "android", "ios"],
+        choices=["all", "windows", "macos", "linux", "android", "ios"],
         help="local client to build (repeatable, build only)",
     )
     args = parser.parse_args()
@@ -456,7 +459,7 @@ def run_deployment(parser, args, legacy):
         parser.error("--platform is for local builds. Game publishes one shared release.")
     platforms = set(args.platform or [])
     if "all" in platforms:
-        platforms = {"windows", "macos", "android", "ios"}
+        platforms = {"windows", "macos", "linux", "android", "ios"}
     previous = saved_settings(HOME)
     cfg = server_settings(args, previous, ask, interactive=interactive)
     mods = None
@@ -497,6 +500,7 @@ def run_deployment(parser, args, legacy):
                         choices=[
                             q.Choice([("class:text", "Windows")], value="windows"),
                             q.Choice([("class:text", "macOS")], value="macos"),
+                            q.Choice([("class:text", "Linux")], value="linux"),
                             q.Choice([("class:text", "Android")], value="android"),
                             q.Choice([("class:text", "iOS")], value="ios"),
                         ],
@@ -557,11 +561,15 @@ def run_deployment(parser, args, legacy):
         if args.windows_engine:
             platforms.add("windows")
         if platforms:
-            from native import build_directory, clients, bundle
+            from native import build_directory, clients, bundle, rom_tables
 
             out = build_directory(HOME)
 
             subprocess.run([HERE / "game-assets", "prepare"], check=True)
+            sys.path.insert(0, str(HERE / "scenario/heartgold"))
+            from cache import DATA
+
+            rom_tables(DATA.parent)
             if platforms - {"windows"}:
                 with console.status("Preparing offline ROM import and signed mods..."):
                     baseline = build(None, public, key, mods, relay_port=cfg["relay_port"])
@@ -571,6 +579,8 @@ def run_deployment(parser, args, legacy):
                 from native import mac_app
 
                 console.print("[green]✓[/]  macOS app", mac_app(out / "eidos/host"))
+            if "linux" in platforms:
+                console.print("[green]✓[/]  Linux AppImage", out / "linux/Kanto-Linux-x86_64.AppImage")
             if "windows" in platforms:
                 from windows import engine
 
@@ -583,7 +593,7 @@ def run_deployment(parser, args, legacy):
             with console.status("Packaging and signing components..."):
                 release = build(windows_host, public, key, mods, relay_port=cfg["relay_port"])
         console.print(
-            f"[green]✓[/]  {release['version']} - {len(release['packages'])} signed components   [dim]{public}[/]"
+            f"[green]✓[/]  {release['version']} - {len(release['packages']) + ('maps' in release)} signed components   [dim]{public}[/]"
         )
         if args.client:
             with console.status("Building the Windows client..."):

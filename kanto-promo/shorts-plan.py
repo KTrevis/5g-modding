@@ -24,7 +24,7 @@ with (dest / "planning.csv").open("w", newline="", encoding="utf-8-sig") as file
     writer.writerow(["File", "Proposed publication (Europe/Paris)", "Title", "Description"])
     for i, (name, title, lead) in enumerate(episodes):
         date = first + timedelta(days=3*i)
-        description = (f"{lead}\n\nPokémon Kanto 5G is a fan-made Kanto adventure built on the work of Project Holon. Target release: 2027."
+        description = (f"{lead}\n\nPokémon Kanto 5G is a fan-made Kanto adventure built on the work of Project Holon."
                        "\nFull trailer: https://www.youtube.com/watch?v=_AeBc94_r1w"
                        "\nDiscord: https://discord.gg/JbwcPaezHH\n\n#Pokemon #Kanto #Shorts")
         writer.writerow([name + ".mp4", date.isoformat(timespec="minutes"), title, description])

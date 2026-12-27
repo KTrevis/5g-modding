@@ -35,7 +35,7 @@ return {zone = player.zone, matches = player.zone == expected}
 
 ## Verify in the game
 
-- Check `./eidosctl sessions`. Start your own copy with `./eidosctl start` in a free worktree. Pass its ID with `--session` for every action. Without an ID the CLI can select a lone active session in another worktree.
+- Check `./eidosctl sessions`. Start your own copy with `./eidosctl start` in a free worktree. Pass its ID with `--session` for every action. Without an ID the CLI only targets the game of its own worktree.
 - On the demo save, wait for the field with `./eidosctl --session "$id" wait 'Mod.Game.GetPlayer().position ~= nil'`. Verify that `zone 391` returns `matches=true`, `zone 390` returns false and `zone invalid` fails.
 - Read back the state after writing. For deferred actions, use `step` while paused or `wait` while running. Stop only your test session with `./eidosctl --session "$id" stop`.
 - Document the command in the guide. Add a regression to the [integration test](../../../eidos/tests/dev_cli.py) and run `python3 eidos/tests/dev_cli.py`. The test copies the commands and Kanto and creates temporary Lua probes. Report verified results and any checks you could not run.

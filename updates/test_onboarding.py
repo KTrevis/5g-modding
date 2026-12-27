@@ -1,4 +1,4 @@
-"""Smoke-test an actual Kanto macOS app with two local cartridge images."""
+"""Smoke-test an actual Kanto macOS app or Linux AppImage with two local cartridge images."""
 
 import argparse
 import hashlib
@@ -12,8 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def smoke(app, black, gold):
-    binary = app.resolve() / "Contents/MacOS/eidos"
-    subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+    binary = app.resolve()
+    if app.suffix != ".AppImage":
+        binary /= "Contents/MacOS/eidos"
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
     with tempfile.TemporaryDirectory(prefix="Eidos test ") as temp:
         root = Path(temp) / "Kanto"
         env = dict(os.environ, EIDOS_KANTO_DIR=str(root), EIDOS_HOME=temp, EIDOS_NO_BUILT_DATA="1",

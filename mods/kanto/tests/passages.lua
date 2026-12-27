@@ -4,7 +4,7 @@ local hooks, entries, actors, state, barriers, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, pos = 471, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, choice, answer = nil, nil, nil, nil, 0, 1, 1
 local starts, whiteouts, trades = 0, 0, 0
-local party, quote, failure = {}, nil, nil
+local party, boarders, failure, eggReady = {}, {}, nil, false
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -77,17 +77,35 @@ Mod = {
         TakeChoice = function(ticket) assert(ticket == 7) return choice end,
         PartyCount = function() return #party end,
         GetParty = function() return party end, GetPartyMember = function(i) return party[i] end,
-        GetDaycare = function() return quote, "empty" end,
-        DepositDaycare = function(slot, pid)
-            assert(party[slot].personality == pid and not quote)
-            if failure then return false, failure end
-            quote = {level = 15, personality = pid, price = 200, mon = table.remove(party, slot)}
+        DaycareEggReady = function() return eggReady end,
+        ReceiveDaycareEgg = function()
+            assert(eggReady)
+            if #party == 6 then return false end
+            eggReady = false
+            party[#party+1] = {isEgg = 1}
             return true
         end,
-        WithdrawDaycare = function(pid, price)
-            assert(quote.personality == pid and quote.price == price)
+        DeclineDaycareEgg = function()
+            assert(eggReady)
+            eggReady = false
+            return true
+        end,
+        GetDaycare = function(pair, index)
+            assert(pair)
+            return boarders[index or 1], "empty"
+        end,
+        DepositDaycare = function(slot, pid, pair)
+            assert(pair and party[slot].personality == pid and #boarders < 2)
+            if failure then return false, failure end
+            boarders[#boarders+1] = {level = 15, personality = pid, price = 200, gained = 1,
+                compatibility = 20, name = "Test", mon = table.remove(party, slot)}
+            return true
+        end,
+        WithdrawDaycare = function(pid, price, pair, index)
+            local quote = boarders[index]
+            assert(pair and not eggReady and quote.personality == pid and quote.price == price)
             if failure then return nil, failure end
-            party[#party+1], quote = quote.mon, nil
+            party[#party+1] = table.remove(boarders, index).mon
             return #party
         end,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
@@ -201,29 +219,65 @@ emit("game.new")
 party = {member(25)}
 enter(472)
 talk("route5-daycare")
-assert(not quote)
+assert(#boarders == 0)
 party[2] = member(32)
 choice = 0
 talk("route5-daycare")
-assert(not quote)
+assert(#boarders == 0)
 choice = 1
 for _, why in ipairs({"last","egg","stale"}) do
     failure = why
     talk("route5-daycare")
-    assert(not quote and #party == 2)
+    assert(#boarders == 0 and #party == 2)
 end
 failure = nil
 talk("route5-daycare")
-assert(quote and #party == 1)
+assert(#boarders == 1 and #party == 1)
 reload()
 for _, why in ipairs({"funds","full","stale"}) do
     failure = why
     talk("route5-daycare")
-    assert(quote and #party == 1)
+    assert(#boarders == 1 and #party == 1)
 end
 failure = nil
 talk("route5-daycare")
-assert(not quote and #party == 2)
+assert(#boarders == 0 and #party == 2)
+party = {member(1), member(132), member(25)}
+talk("route5-daycare")
+assert(#boarders == 2 and #party == 1)
+reload()
+eggReady, answer = true, 2
+for _, option in ipairs({0, 3}) do
+    choice = option
+    talk("route5-daycare")
+    assert(eggReady and #boarders == 2)
+end
+answer = 1
+for i = 2, 6 do party[i] = member(25) end
+talk("route5-daycare")
+assert(eggReady and #party == 6)
+party[6] = nil
+talk("route5-daycare")
+assert(not eggReady and party[6].isEgg == 1 and #boarders == 2)
+eggReady, answer, choice = true, 2, 2
+talk("route5-daycare")
+assert(not eggReady and #boarders == 2)
+party, answer = {party[1]}, 1
+talk("route5-daycare")
+assert(#boarders == 1 and party[2].species == 132)
+-- A second parent can also be left on a later visit.
+reload()
+talk("route5-daycare")
+assert(#boarders == 2 and boarders[2].mon.species == 132)
+choice = 0
+talk("route5-daycare")
+assert(#boarders == 2)
+choice = 1
+talk("route5-daycare")
+assert(#boarders == 1 and party[2].species == 1)
+talk("route5-daycare")
+assert(#boarders == 0 and party[3].species == 132)
+party = {member(32), member(25)}
 enter(700)
 for _, index in ipairs({0,2}) do
     choice = index

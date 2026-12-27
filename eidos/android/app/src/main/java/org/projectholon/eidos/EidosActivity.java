@@ -47,6 +47,27 @@ import org.libsdl.app.SDLSurface;
  */
 public class EidosActivity extends SDLActivity {
 
+    private NintendoInput controllers;
+
+    // Called by the SDL game thread.
+    public void nintendoInput(int action) {
+        runOnUiThread(() -> {
+            if (action == 0) {
+                if (controllers != null) controllers.close();
+                controllers = null;
+            } else if (!isDestroyed()) {
+                if (controllers == null) controllers = new NintendoInput(this);
+                if (action == 2) controllers.scan();
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        nintendoInput(0);
+        super.onDestroy();
+    }
+
     static class EidosSurface extends SDLSurface {
         EidosSurface(Context context) {
             super(context);
@@ -151,6 +172,10 @@ public class EidosActivity extends SDLActivity {
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == NintendoInput.PERMISSION) {
+            if (controllers != null && controllers.allowed()) controllers.scan();
+            return;
+        }
         if (requestCode == REQUEST_STORAGE) {
             askDone();
             return;

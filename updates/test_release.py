@@ -1,11 +1,13 @@
 """Offline publication and install tests. Run with the deployment dependencies."""
 
 import argparse
+import io
 import json
 import os
 import runpy
 import shutil
 import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -284,14 +286,36 @@ class UpdateTests(unittest.TestCase):
     @patch("native.subprocess.run")
     def test_one_module_and_channel(self, run):
         channel = self.root / "channel.json"
-        native.clients({"macos", "ios", "android"}, channel, self.root)
-        self.assertEqual(run.call_count, 3)
+        native.clients({"macos", "linux", "ios", "android"}, channel, self.root)
+        self.assertEqual(run.call_count, 4)
         commands = [call.args[0] for call in run.call_args_list]
         for cmd in commands:
             self.assertEqual(cmd[cmd.index("--kanto-channel") + 1], str(channel))
         self.assertNotIn("--module-only", commands[0])
         for cmd in commands[1:]:
             self.assertEqual(cmd[cmd.index("--module") + 1], self.root / "eidos/module/eidos_boot.wasm")
+
+    @patch("native.subprocess.run")
+    def test_linux_uses_the_shared_module(self, run):
+        native.clients({"linux"}, self.root / "channel.json", self.root)
+        module, linux = (call.args[0] for call in run.call_args_list)
+        self.assertIn("--module-only", module)
+        self.assertEqual(linux[1], native.EIDOS / "linux/build.py")
+        self.assertEqual(linux[linux.index("--build-dir") + 1], self.root / "linux")
+
+    def test_rom_tables_from_extracted_black(self):
+        sys.path.insert(0, str(release.ROOT / "aletheia/tools"))
+        import gendata
+
+        extract = self.root / "black"
+        self.write("black/arm9_dec.bin", bytes(0x80000))
+        self.write("black/y9.bin", bytes(119 * 32 + 4) + (0x021E8000).to_bytes(4, "little"))
+        self.write("black/overlays_dec/y9_0119.bin", bytes(0x190) + bytes([0, 16]) * 24)
+        with patch.object(gendata, "OUT_DIR", str(self.root / "gen")):
+            native.rom_tables(extract)
+            native.rom_tables(self.root / "missing")  # Nothing left to write.
+        table = (self.root / "gen/h16_ov119_021E8190.inc").read_text()
+        self.assertEqual(table.split(), ["0x1000,"] * 24)
 
     def test_offline_bundle(self):
         data = release.build(None, self.public, self.key)
@@ -308,6 +332,8 @@ class UpdateTests(unittest.TestCase):
             for pkg in data["packages"].values():
                 name = pkg["sha256"] + ".zip"
                 self.assertEqual(archive.read(name), (self.public / name).read_bytes())
+            maps = data["maps"]["sha256"] + ".zip"
+            self.assertEqual(archive.read(maps), (self.public / maps).read_bytes())
             for name in ("setup", "home", "buttons"):
                 self.assertIn(f"tools/ui/{name}.png", archive.namelist())
             self.assertFalse(any(name.endswith((".nds", ".key", ".exe")) for name in archive.namelist()))
@@ -347,6 +373,7 @@ class UpdateTests(unittest.TestCase):
             patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
             patch.object(sys, "argv", ["deploy", "build", "--platform", "windows", "--client", str(dest)]),
             patch("subprocess.run"),
+            patch("native.rom_tables"),
             patch("native.clients") as clients,
             patch("windows.engine", return_value=self.root / "host"),
             patch("release.client_zip") as package,
@@ -365,6 +392,7 @@ class UpdateTests(unittest.TestCase):
             patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
             patch.object(sys, "argv", ["deploy", "build", "--platform", "macos", "--platform", "ios"]),
             patch("subprocess.run"),
+            patch("native.rom_tables"),
             patch("native.clients") as clients,
             patch("native.bundle") as bundle,
             patch("native.mac_app") as app,
@@ -413,6 +441,40 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("mods/kanto/wb_sound_data.sdat/party-restored.sbnk", files)
         self.assertIn("mods/kanto/kanto.dex", files)
         self.assertFalse(list(native.resources(["masuda-ditto"])))
+
+    def test_maps_are_signed_beside_the_mods(self):
+        data = release.build(None, self.public, self.key)
+        files = set(data["maps"]["files"])
+        self.assertIn("mods/kanto/kanto.dex", files)
+        self.assertTrue(any(name.startswith("mods/kanto/a/0/0/8/") for name in files))
+        self.assertFalse(files & native.imported_files())
+        self.assertFalse(any("wb_sound_data" in name or name.endswith(".ini") for name in files))
+        raw = (self.public / "manifest.json").read_bytes()
+        self.assertEqual(client.verify(raw, self.key.public_key(), "macos")["maps"], data["maps"])
+        # Clients without map support still install the mods.
+        self.assertEqual(client.update(self.root)["revision"], data["revision"])
+        self.assertTrue((self.root / "mods/kanto/main.lua").is_file())
+        self.assertNotIn("maps", release.build(None, self.public, self.key, ["masuda-ditto"]))
+        for name in ("mods/kanto/a/" + "x" * 80 + " copy", "mods/kanto/MAIN.lua"):
+            with (
+                patch("release.maps", return_value=[(self.root / "game.exe", name)]),
+                self.assertRaisesRegex(ValueError, "Invalid map file name"),
+            ):
+                release.build(None, self.public, self.key)
+
+    def test_publish_uploads_maps_once(self):
+        publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
+        data = release.build(None, self.public, self.key)
+        name = data["maps"]["sha256"] + ".zip"
+        for inventory, expected in (("", True), (f"{data['maps']['sha256']}  {name}\n", False)):
+            with (
+                patch("subprocess.check_output", side_effect=[b"", inventory]),
+                patch("subprocess.run") as run,
+            ):
+                publish(["ssh"], self.public, data, self.key, "0.0.0.0:8080", Mock())
+            with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
+                self.assertEqual(name in tar.getnames(), expected)
+                self.assertIn(name.encode(), tar.extractfile("checksums").read())
 
     def test_build_cache_separates_checkouts(self):
         self.assertEqual(native.build_directory(self.root), self.root / "build")

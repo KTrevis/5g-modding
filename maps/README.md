@@ -370,7 +370,7 @@ Field line extract and object example placed using two different batches.
 | `tree` | Upper left corner of a tree of 2 × 2 tiles | Whole block |
 | `blocked` | Herb with invisible obstacle | Blocked |
 
-`spawn` contains the starting tile [x, z]. For each `props` object, indicate its model, its `at` tile centre and its `bounds` blocked rectangle in the form [x,z, width, depth]. The `rotation` optional field uses degrees. `elevation` adjusts the height of the model above the floor in tiles. The `static_pose` field disables the model animations for this instance, for example for the museum model. Adjusts the rectangle if you turn the model. Control is on the declared rectangles, without testing the roof volumes.
+`spawn` contains the starting tile [x, z]. For each `props` object, indicate its model, its `at` tile centre and its `bounds` blocked rectangle in the form [x,z, width, depth]. The `rotation` optional field uses degrees. Loose rocks need none: the compiler turns every `cave_rock`, `sea_rock` and `room.rubble` by an angle drawn from its zone and tile, and shrinks it to stay on that tile. Black's flat rock models (32790, 32791, 40962, 40967, 40968, 40984) face the camera, so about half are mirrored instead, unless the plan writes their `rotation`. `elevation` adjusts the height of the model above the floor in tiles. The `static_pose` field disables the model animations for this instance, for example for the museum model. Adjusts the rectangle if you turn the model. Control is on the declared rectangles, without testing the roof volumes.
 
 Surfable water uses movement flags `0x16` to prevent mirrored sprites below swimmers.
 

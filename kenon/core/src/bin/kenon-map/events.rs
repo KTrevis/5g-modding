@@ -608,7 +608,7 @@ fn a_cave_exit_shows_daylight() {
                     id => panic!("Check the door position for model {id}"),
                 };
                 assert_eq!(
-                    facade.rotation,
+                    facade.rotation(),
                     if facade.model == 32769 { 180. } else { 0. }
                 );
                 assert_eq!(

@@ -38,6 +38,11 @@ def engine(cache, build):
     host = build / "windows"
     host.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, ZIG_LOCAL_CACHE_DIR=str(host / "zig-cache"))
+    # Rust's WinRT imports use dlltool to build the import libraries.
+    dlltools = host / "dlltools"
+    dlltools.mkdir(exist_ok=True)
+    wrapper(dlltools / "x86_64-w64-mingw32-dlltool", compiler, "dlltool")
+    env["PATH"] = str(dlltools.resolve()) + os.pathsep + env["PATH"]
     target = ["-target", "x86_64-windows-gnu"]
     cc = wrapper(host / "cc", compiler, "cc", *target)
     cxx = wrapper(host / "c++", compiler, "c++", *target)

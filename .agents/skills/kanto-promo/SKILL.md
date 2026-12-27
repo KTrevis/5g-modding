@@ -18,8 +18,10 @@ Répondre en français. Écrire les textes à l’écran en anglais par défaut.
 
 | Format | Montage | Fin |
 | --- | --- | --- |
-| Horizontal 1920 × 1080, 60 i/s | Plusieurs temps forts, plans larges si l’interface compte | [Fin 16:9](../../../kanto-promo/public/Kanto5G-Outro.mp4) muette en plein cadre, 6 s avec logo, QR, Discord, crédit Project Holon puis 2027 |
+| Horizontal 1920 × 1080, 60 i/s | Plusieurs temps forts, plans larges si l’interface compte | [Fin 16:9](../../../kanto-promo/public/Kanto5G-Outro.mp4) muette en plein cadre, 4 s avec logo, QR, Discord et crédit Project Holon |
 | Short 1080 × 1920 | Un enjeu et sa réponse, souvent 9 à 15 s avant la fin. Viser 60 i/s sur les prises neuves. Série V13 à 30 i/s | DiscordCard fixe pendant 4 s avec logo, QR et lien. Crédit Project Holon en description |
+
+**Ne jamais afficher « 2027 » ni une autre date de sortie**, dans aucune vidéo, miniature, titre ou description, trailer compris. Un ancien montage peut encore la contenir : la couper avant de le réutiliser.
 
 ## Produire
 
