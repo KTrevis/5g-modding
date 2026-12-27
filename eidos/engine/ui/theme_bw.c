@@ -676,7 +676,7 @@ void rx_move_info(EidosUiCtx *c, int x, int y, int w, const UiMoveInfo *m, int a
     static const int badge[3] = { UI_APP_ICON_PHYSICAL, UI_APP_ICON_SPECIAL, UI_APP_ICON_STATUS };
     static char shown[40];
     static int since;
-    int font = UI_FONT_SMALL, nx, dw, off = 0;
+    int font = UI_FONT_SMALL, nx, pp_end, dw, off = 0;
     char s[32];
     const UiImage *im = ui_app_icon(badge[m->category % 3]);
     EidosUiRect saved;
@@ -684,14 +684,24 @@ void rx_move_info(EidosUiCtx *c, int x, int y, int w, const UiMoveInfo *m, int a
     /* the PP */
     nx = rx_label(c, x, y, ui_tr("PP"), 0, RX_MUTED, font);
     snprintf(s, sizeof(s), "%d/%d", m->pp, m->maxpp);
-    rx_label(c, nx + 6, y, s, 0, m->pp == 0 ? 0xFF6040u : RX_TEXT, font);
+    pp_end = rx_label(c, nx + 6, y, s, 0, m->pp == 0 ? 0xFF6040u : RX_TEXT, font);
     /* the power, and the accuracy after it */
     nx = rx_label(c, x, y + 12, ui_tr("Power"), 0, RX_MUTED, font);
     snprintf(s, sizeof(s), m->power > 0 ? "%d" : "-", m->power);
     nx = rx_label(c, nx + 6, y + 12, s, 0, RX_TEXT, font);
     nx = rx_label(c, nx + 12, y + 12, ui_tr("Acc."), 0, RX_MUTED, font);
     snprintf(s, sizeof(s), m->accuracy > 0 ? "%d" : "-", m->accuracy);
-    rx_label(c, nx + 6, y + 12, s, 0, RX_TEXT, font);
+    nx = rx_label(c, nx + 6, y + 12, s, 0, RX_TEXT, font);
+    if (m->effect != NULL) {
+        /* the matchup after the PP, its multiplier with it or, when that would reach the icon, under its end */
+        int end = rx_label(c, pp_end + 12, y, m->effect, 0, m->effect_col, font), tw = ui_text_w(m->times, font);
+
+        if (end + 5 + tw <= x + w - (im != NULL ? im->w + 4 : 0)) {
+            rx_label(c, end + 5, y, m->times, 0, m->effect_col, font);
+        } else {
+            rx_label(c, end - tw > nx + 10 ? end - tw : nx + 10, y + 12, m->times, 0, m->effect_col, font);
+        }
+    }
     if (im != NULL) {
         ui_image(c, x + w - im->w, y - 3, im, 1);        /* on the PP's line: clear of the accuracy */
     }

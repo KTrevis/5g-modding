@@ -105,6 +105,24 @@ function Mod.Game.StartFieldMoveCutIn(slot) end
 ---@return boolean success
 function Mod.Game.DisableSeasons(zones) end
 
+---Read the current Repel's remaining steps. The save stores them.
+---@return integer? steps 0 without an active Repel, or nil without a loaded game.
+function Mod.Game.RepelSteps() end
+
+---Take one Repel from the Bag and start it without opening the Bag.
+---Return false for another item, an empty stock or while a Repel is active.
+---@param item 76|77|79 Super Repel, Max Repel or Repel.
+---@return boolean success
+function Mod.Game.UseRepel(item) end
+
+---Add REMEMBER to the field menu's party list. It opens the native move
+---relearner for free and returns to the list. The entry is hidden for Eggs,
+---members with nothing to relearn and menus that already hold eight entries.
+---Call it while the mod loads or from a callback. Any mod can enable it.
+---@param enabled boolean
+---@return boolean success
+function Mod.Game.SetMoveReminder(enabled) end
+
 ---Register regional Fly destinations for the current outdoor zone.
 ---Consume TakeFlyRequest only for the script picker or missing map data.
 ---@param enabled boolean

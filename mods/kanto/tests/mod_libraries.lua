@@ -40,7 +40,7 @@ local region = prepare {
 }
 assert(region.contains(105) and not region.contains(428) and region.initialVisits == 4)
 local moves = require("mods.adventure.field_moves")(region)
-local known = {move=19, known=1}
+local known = {slot=0, site=2, move=19, known=1}
 hooks["move.known"](known)
 assert(known.known == 1)
 flags[1] = nil

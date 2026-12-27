@@ -19,6 +19,10 @@
  * room for.  With the hook off the game's Options screen opens, with the
  * port's pages on it (stubs/ov/patch_ov068_option_menu.c).
  *
+ * The party list goes on to one screen more: the move relearner, for
+ * REMEMBER in its menu (sdk/party_commands.h).  Its record is the port's,
+ * past the game's table (PROC_RELEARN), and it returns to the party list.
+ *
  * The function is the game's own code otherwise.  EVENT_SHORTCUT_MENU_CreateProcEvent is here with it, unchanged:
  * it names the function as the event's, and the unit's copy has no declaration of a function cut out of it.
  *
@@ -40,6 +44,14 @@
  *   FIELDMAP_SetBgMode  0x02188DA0  thumb  ov021
  *   FIELDMAP_ResetBgAffineShowMsg  0x02188DB0  thumb  ov021
  *   d_021712CC     0x021712CC  data
+ *   GAMESYSTEM_GetGameData  0x020120F4  thumb
+ *   GAME_DATA_GetMyParty  0x02012934  thumb
+ *   GAME_DATA_GetMyStatus  0x02012944  thumb
+ *   POKEPARTY_GetMember  0x0201AB28  thumb
+ *   WAZA_OSHIE_Create  0x0216F918  thumb  ov010
+ *   WAZA_OSHIE_Delete  0x0216F940  thumb  ov010
+ *   WAZA_OSHIE_CreateMoveList  0x0216F948  thumb  ov010
+ *   gMoveRelearnProcData  0x021B81D0  data  ov173
  */
 
 #include "ov010/field_event_types.h"
@@ -165,6 +177,83 @@ extern void bw_ingame_settings_begin(void);
 /* engine/platform/mod_options_proc.c: the settings screen's process table */
 extern const void *eidos_opt_proc_table(void);
 
+/* sdk/party_commands.c: the field menu's party list is up */
+extern void bw_party_commands_field(int open);
+
+#define PARTY_OVERLAY   91u
+#define PROC_PARTY      0u      /* the party list's record */
+#define PROC_RELEARN    0x40u   /* the port's record (patch_ov010_fly_menu.c asks for it) */
+#define RELEARN_OVERLAY 173u
+#define HEAP_FIELD      4u
+
+struct GameData;
+struct Party;
+extern struct GameData *GAMESYSTEM_GetGameData(struct GameSystem *gameSystem);
+extern struct Party *GAME_DATA_GetMyParty(struct GameData *gameData);
+extern void *GAME_DATA_GetMyStatus(struct GameData *gameData);
+extern void *POKEPARTY_GetMember(struct Party *party, u32 slot);
+void *WAZA_OSHIE_Create(u32 heapId);
+u32 WAZA_OSHIE_Delete(void *work);
+u16 *WAZA_OSHIE_CreateMoveList(void *mon, u32 heap);
+extern const u8 gMoveRelearnProcData[];
+
+/* MoveRelearnParam (src/game/ov010/scrcmd_proc.c) */
+typedef struct RelearnParam {
+    void *mon;                      /* 0x00 */
+    void *myStatus;                 /* 0x04 */
+    u32 flags;                      /* 0x08 */
+    struct GameSystem *gameSystem;  /* 0x0C */
+    u16 *moves;                     /* 0x10 */
+    u8 reserved14[5];
+    u8 enabled;                     /* 0x19 */
+} RelearnParam;
+
+typedef char relearn_enabled_at_0x19[sizeof(void *) != 4 || __builtin_offsetof(RelearnParam, enabled) == 0x19 ? 1 : -1];
+
+/* The same parameter SCRCMD_PROC_CallMoveRelearn makes, for the member the party list closed on. */
+static void *relearn_init(ShortcutProcTask *task, u32 procArg, u32 prevProc, void *prevWork)
+{
+    struct GameData *data = GAMESYSTEM_GetGameData(task->link->gameSystem);
+    RelearnParam *param = WAZA_OSHIE_Create(HEAP_FIELD);
+
+    (void)procArg;
+    (void)prevProc;
+    param->mon = POKEPARTY_GetMember(GAME_DATA_GetMyParty(data), ((PokeListParam *)prevWork)->selectedSlot);
+    param->myStatus = GAME_DATA_GetMyStatus(data);
+    param->flags = 0;
+    param->gameSystem = task->link->gameSystem;
+    param->moves = WAZA_OSHIE_CreateMoveList(param->mon, HEAP_FIELD);
+    param->enabled = 1;
+    return param;
+}
+
+static u32 relearn_finish(ShortcutProcTask *task, void *work)
+{
+    (void)work;
+    task->nextProc = PROC_PARTY;
+    return 4;
+}
+
+static void relearn_exit(void *work)
+{
+    GFL_HEAP_Free(((RelearnParam *)work)->moves);
+    WAZA_OSHIE_Delete(work);
+}
+
+static const ShortcutProc *proc_record(u32 proc)
+{
+    static ShortcutProc relearn;
+
+    if (proc != PROC_RELEARN)
+        return &d_021712CC[proc];
+    relearn.overlayId = RELEARN_OVERLAY;
+    relearn.procTemplate = (void *)gMoveRelearnProcData;
+    relearn.init = relearn_init;
+    relearn.finish = relearn_finish;
+    relearn.exit = relearn_exit;
+    return &relearn;
+}
+
 struct GameEvent *EVENT_SHORTCUT_MENU_CreateProcEvent(ShortcutLink *link, u16 id)
 {
     struct GameEvent *event;
@@ -204,7 +293,7 @@ int EVENT_SHORTCUT_MENU_ProcEventMain(struct GameEvent *event, int *seq, void *w
         if (result <= 1) {
             *seq = 2;
         } else if (result == 4) {
-            if (d_021712CC[task->proc].start == 0)
+            if (proc_record(task->proc)->start == 0)
                 *seq = 6;
             else
                 *seq = 3;
@@ -226,7 +315,7 @@ int EVENT_SHORTCUT_MENU_ProcEventMain(struct GameEvent *event, int *seq, void *w
     case 3:
         if (EVENT_SHORTCUT_MENU_CallSuspendHook(&task->hooks) == 0)
             break;
-        d_021712CC[task->proc].start(task, task->link->procArg);
+        proc_record(task->proc)->start(task, task->link->procArg);
         *seq = 4;
         break;
     case 4:
@@ -269,21 +358,22 @@ int EVENT_SHORTCUT_MENU_ProcEventMain(struct GameEvent *event, int *seq, void *w
         *seq = 1;
         break;
     case 11:
-        procWork = d_021712CC[task->proc].init(task, task->link->procArg, task->prevProc, task->procWork);
+        procWork = proc_record(task->proc)->init(task, task->link->procArg, task->prevProc, task->procWork);
         if (task->procWork != 0) {
-            d_021712CC[task->prevProc].exit(task->procWork);
+            proc_record(task->prevProc)->exit(task->procWork);
             task->procWork = 0;
         }
         task->procWork = procWork;
-        if (d_021712CC[task->proc].procTemplate == 0)
+        if (proc_record(task->proc)->procTemplate == 0)
             break;
-        if (d_021712CC[task->proc].overlayId == OPTIONS_OVERLAY && bw_ingame_settings_on()) {
+        bw_party_commands_field(proc_record(task->proc)->overlayId == PARTY_OVERLAY);
+        if (proc_record(task->proc)->overlayId == OPTIONS_OVERLAY && bw_ingame_settings_on()) {
             /* the port's settings screen in place of the game's Options screen: no overlay, the same argument
              * (its answer is read from it at state 13) */
             bw_ingame_settings_begin();
             GAMESYSTEM_CallProc(task->link->gameSystem, (u32)-1, (void *)eidos_opt_proc_table(), procWork);
         } else {
-            GAMESYSTEM_CallProc(task->link->gameSystem, d_021712CC[task->proc].overlayId, d_021712CC[task->proc].procTemplate, procWork);
+            GAMESYSTEM_CallProc(task->link->gameSystem, proc_record(task->proc)->overlayId, proc_record(task->proc)->procTemplate, procWork);
         }
         *seq = 12;
         break;
@@ -293,11 +383,12 @@ int EVENT_SHORTCUT_MENU_ProcEventMain(struct GameEvent *event, int *seq, void *w
         *seq = 13;
         break;
     case 13:
-        task->procResult = d_021712CC[task->proc].finish(task, task->procWork);
+        bw_party_commands_field(0);
+        task->procResult = proc_record(task->proc)->finish(task, task->procWork);
         result = task->procResult;
         /* ReturnBag hands a field command (3) to the field menu. Preserve
          * its item only after the native use and terrain checks succeeded. */
-        if (result == 3 && d_021712CC[task->proc].overlayId == 70)
+        if (result == 3 && proc_record(task->proc)->overlayId == 70)
             bw_fishing_select(((PokeListParam *)task->procWork)->listArg);
         if (result == 0)
             task->link->result = 0;

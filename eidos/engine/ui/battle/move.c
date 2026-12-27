@@ -20,6 +20,7 @@ extern u32 bw_gimmick_ui(int pokeId) __attribute__((weak));
 
 typedef struct MoveV {
     int id, pp, maxpp, type, category, power, accuracy;
+    int effect;                     /* on the foe (effect.c), -1 nothing to show */
 } MoveV;
 
 /* A move's name as the one-screen layout shows it: the spelling later
@@ -377,6 +378,9 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     struggle = rd32(b.in, 0x220) == 1;
     for (i = 0; i < 4; i++) {
         move_read(poke, i, &mv[i]);
+        mv[i].effect = mv[i].id == 0 || WAZA_TOOL_GetParam == NULL
+                           ? -1 : bt_move_effect_all(&b, poke, mv[i].id, (int)WAZA_TOOL_GetParam((u32)mv[i].id, 0),
+                                                     mv[i].category == 0);
     }
     /* the gimmick control: there while the Pokemon can use one with a move */
     g_gim_at.h = 0;
@@ -418,9 +422,9 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             bt_tap_request(128, 80, bt_sig(&b, 2), in->frame);
         }
         if (theme->battle_move != NULL) {
-            theme->battle_move(c, l.move[2].x, l.move[2].y, sw, th, 0, ui_tr("Struggle"), 1, 1, 1, 1);
+            theme->battle_move(c, l.move[2].x, l.move[2].y, sw, th, 0, ui_tr("Struggle"), 1, 1, 1, 1, -1);
         } else {
-            bt_move_tile(c, l.move[2].x, l.move[2].y - 1, sw, th, 0, ui_tr("Struggle"), 1, 1, 1, 1);
+            bt_move_tile(c, l.move[2].x, l.move[2].y - 1, sw, th, 0, ui_tr("Struggle"), 1, 1, 1, 1, -1);
         }
     } else {
         int en[4], mv_clipped = 0;
@@ -545,7 +549,7 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
             if (mv[i].id == 0) {
                 if (theme->battle_move != NULL) {
-                    theme->battle_move(c, x, y, tw, mh, -1, NULL, 0, 0, 0, 0);
+                    theme->battle_move(c, x, y, tw, mh, -1, NULL, 0, 0, 0, 0, -1);
                 } else {
                     ui_panel(c, x, y, tw, mh, UI_CUT_TL | UI_CUT_BR, 5, UI_BODY2, UI_EDGE, 160);
                 }
@@ -554,10 +558,10 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             bt_move_name(mv[i].id, name, sizeof(name));
             if (theme->battle_move != NULL) {
                 theme->battle_move(c, x, y, tw, mh, mv[i].type, name, mv[i].pp, mv[i].maxpp, sel,
-                                   mv[i].pp != 0 && en[i]);
+                                   mv[i].pp != 0 && en[i], mv[i].effect);
             } else {
                 bt_move_tile(c, x, y - (sel ? 1 : 0), tw, mh, mv[i].type, name, mv[i].pp,
-                          mv[i].maxpp, sel, mv[i].pp != 0 && en[i]);
+                          mv[i].maxpp, sel, mv[i].pp != 0 && en[i], mv[i].effect);
             }
         }
         if (mv_clipped) {
@@ -587,9 +591,14 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 mi.accuracy = mv[shown].accuracy;
                 mi.pp = mv[shown].pp;
                 mi.maxpp = mv[shown].maxpp;
+                mi.effect = bt_effect_words(mv[shown].effect, &mi.effect_col);
+                mi.times = bt_effect_times(mv[shown].effect);
                 theme->battle_move_info(c, &l, &mi);
             } else if (mv[shown].id != 0) {
                 char info[48];
+                u32 effect_col = 0;
+                const char *effect = bt_effect_words(mv[shown].effect, &effect_col);
+                int ix;
 
                 ui_category_icon(c, x0 + 2, info_y,
                                  mv[shown].category == 2 ? 1 : mv[shown].category == 1 ? 0 : 2);
@@ -597,8 +606,17 @@ static void move_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 if (mv[shown].power == 0) {
                     snprintf(info, sizeof(info), ui_trf("ACC %d"), mv[shown].accuracy);
                 }
-                ui_text(c, x0 + 22, info_y + ui_text_y(11, UI_FONT_SMALL), info, UI_LIGHT, UI_EDGE,
-                        UI_FONT_SMALL, 1);
+                ix = ui_text(c, x0 + 22, info_y + ui_text_y(11, UI_FONT_SMALL), info, UI_LIGHT, UI_EDGE,
+                             UI_FONT_SMALL, 1);
+                if (effect != NULL) {
+                    /* the words and the multiplier, or the multiplier alone when the line is too short */
+                    snprintf(info, sizeof(info), "%s %s", effect, bt_effect_times(mv[shown].effect));
+                    if (ix + 10 + ui_text_w(info, UI_FONT_SMALL) > c->canvas->w - 4) {
+                        snprintf(info, sizeof(info), "%s", bt_effect_times(mv[shown].effect));
+                    }
+                    ui_text(c, ix + 10, info_y + ui_text_y(11, UI_FONT_SMALL), info, effect_col, UI_EDGE,
+                            UI_FONT_SMALL, 1);
+                }
             }
         }
     }
