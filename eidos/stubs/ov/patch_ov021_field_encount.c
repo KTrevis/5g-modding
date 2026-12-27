@@ -221,7 +221,9 @@ struct BattleSetupParam *FIELD_ENCOUNT_CheckFishingEncount(FieldEncount *encount
     }
     u32 mons[10] = {0}; /* two EncountMon records, 0x14 bytes each */
     u16 previousRod = fishingRod, previousZone = fishingZone;
-    fishingRod = rod;
+    /* A zone's weights belong to its ordinary fishing table. The Super Rod
+     * reads a separate table in rippling water, with Black's own odds. */
+    fishingRod = type == 6 && rod == 447 ? 0 : rod;
     fishingZone = zone;
     int count = FIELD_ENCOUNT_CreateZoneWildMons(data, &param, zone, mons);
     fishingRod = previousRod;

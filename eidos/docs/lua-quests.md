@@ -679,7 +679,8 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   slot for the [Adventure rod registry](../../mods/adventure/README.md#rods-and-shortcuts). The callback receives
   `rod`, `zone`, the raw table value in `weights`, and the native `roll` (0..99).
   Set `cast.slot` to 0..4. Leaving it unset uses the native distribution.
-  A rod and zone without a row use the native game distribution.
+  A rod and zone without a row use the native game distribution, and so does
+  the Super Rod in rippling water, where it reads the zone's separate table.
 - Use [Battle Kit](../../mods/battle-kit/README.md) to compose a per-encounter
   profile. A profile can hide or reveal the opponent, provide four commands,
   track stock and resolve turns in Lua. [Kanto’s profiles](../../mods/kanto/battles.lua)
