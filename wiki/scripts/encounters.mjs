@@ -104,12 +104,7 @@ zones.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 // Starlight owns the URLs and metadata. Astro renders the tables from the same
 // records in both directions, without sending the encounter database to clients.
 const pokedex = names.map((name, i) => ({ id: i + 1, name, encounters: [] }));
-const groups = new Map();
 for (const { name, slug, tables } of zones) {
-  const [place, section] = name.split(/ [-–] /, 2);
-  if (!groups.has(place)) groups.set(place, []);
-  groups.get(place).push({ name, section, slug: 'locations/' + slug });
-
   for (const table of tables) {
     // Keep existing links to the shared grass and shadow table.
     table.anchor = table.label === 'Rustling grass' ? 'rustling-grass-and-shadows' : table.label.toLowerCase().replaceAll(' ', '-');
@@ -127,23 +122,6 @@ for (const { name, slug, tables } of zones) {
   }
 }
 for (const mon of pokedex) mon.encounters.sort((a, b) => b.share - a.share);
-const sidebar = [];
-const routes = { label: 'Routes', collapsed: true, items: [] };
-for (const [place, pages] of groups) {
-  const isRoute = /^Route \d+$/.test(place);
-  if (isRoute && !routes.items.length) {
-    sidebar.push(routes);
-  }
-  const parent = isRoute ? routes.items : sidebar;
-  if (pages.length === 1) {
-    const [{ slug }] = pages;
-    parent.push({ slug });
-    continue;
-  }
-  const label = place === 'Harbor' ? 'Harbors' : place;
-  const items = pages.map(({ section, slug }) => ({ label: section ?? 'Main area', slug }));
-  parent.push({ label, collapsed: true, items });
-}
 
 function writePages(dir, pages) {
   mkdirSync(dir, { recursive: true });
@@ -164,5 +142,5 @@ writePages(
   pokedex.map(({ id, name }) => [id, '#' + String(id).padStart(3, '0') + ' ' + name]),
 );
 writeFileSync(join(docs, 'index.md'), '---\ntitle: Locations\n---\n');
-writeFileSync(join(docs, '../locations.json'), JSON.stringify({ sidebar, zones, pokedex }));
+writeFileSync(join(docs, '../locations.json'), JSON.stringify({ zones, pokedex }));
 console.log('Generated', zones.length, 'locations and', pokedex.length, 'Pokédex entries');
