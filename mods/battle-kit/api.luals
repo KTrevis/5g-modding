@@ -2,6 +2,6 @@
 
 ---@class BattleOrchestration
 ---@field trainer fun(trainer:integer, name:string, class?:integer):integer
----@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer):integer|true|nil
+---@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits):integer|true|nil
 ---@field attachBattle fun(profile:EidosBattleProfile, onReturn?:fun(outcome:integer?)):boolean
 ---@alias BattleOrchestrate fun(scheduler:table):BattleOrchestration

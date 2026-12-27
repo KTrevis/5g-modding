@@ -606,6 +606,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_regions.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_battle_service.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_field_service.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_wild_service.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_presentation_service.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_state.c     # the state calls over the game's accessors
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_event_session.c  # the session and save events

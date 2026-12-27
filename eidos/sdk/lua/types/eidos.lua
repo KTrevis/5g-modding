@@ -93,7 +93,7 @@
 ---@field selectParty fun(start: integer): integer Pass 1 to open the picker or 0 to poll.
 ---@field catalog fun(stock: string): integer Open a packed list of up to 40 entries.
 ---@field dexPage fun(species: integer, tick: integer): integer
----@field startBattle fun(species: integer, level: integer, profile?: EidosBattleProfile, music?: integer): integer
+---@field startBattle fun(species: integer, level: integer, profile?: EidosBattleProfile, music?: integer, traits?: EidosWildTraits): integer
 ---@field attachBattle fun(profile: EidosBattleProfile): integer Attach to the current native cast.
 ---@field battleTurn fun(choice?: integer, result?: EidosBattleResult): integer? Poll without arguments or reply to a pending command.
 
