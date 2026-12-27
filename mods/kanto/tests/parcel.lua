@@ -9,7 +9,7 @@ local caught = 1
 local partyCount, partyMenu, shoes, wirelessClub = 0, 0, 0, 0
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
-local rival, oak, guide
+local rival, oak, guide, aide, reserved, exitPos
 local labMusic, fadeTicks = 2111, 0
 local warnings, alerts = 0, 0
 local function labActor(x, z)
@@ -19,7 +19,7 @@ local function labActor(x, z)
             for _ = 1, step.count do
                 self.x, self.z = self.x + step.dx, self.z + step.dz
                 assert(self.z ~= 11 or self.x ~= lane)
-                local other = self == rival and oak or rival
+                local other = self == oak and rival or oak
                 assert(self.x ~= other.x or self.z ~= other.z)
             end
         end
@@ -51,6 +51,12 @@ function bag:Add(id, n)
         assert(n == 5)
         if self.full then return false end
         self[id] = (self[id] or 0) + n
+        return true
+    end
+    if id == 676 then
+        assert(aide.x == lane - 1 and not self[id])
+        if self.full then return false end
+        self[id] = 1
         return true
     end
     assert(id == 627)
@@ -95,6 +101,8 @@ local function yes() return true end
 Mod = {
     OnFishingSlot = function(fn) assert(type(fn) == "function") end,
     Session = state,
+    Published = function(topic) return topic == "navdex.item" and {{data="676"}} or {} end,
+    Publish = function(topic, data) if topic == "navdex.handover" then reserved = data end end,
     DeferReload = function(value) deferred = value end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
     On = function(name, handler)
@@ -243,6 +251,11 @@ Mod = {
         end,
         HoldDirections = function(dir)
             if not dir then return end
+            if exitPos then
+                assert(dir == 0)
+                exitPos = {zone = 433, x = lane, z = 10}
+                return
+            end
             if zone == 439 then
                 if dir == 0 then centerPos.z = centerPos.z - 1
                 else assert(dir == 3) centerPos.x = centerPos.x + 1 end
@@ -268,6 +281,7 @@ Mod = {
             return true
         end,
         GetPlayer = function()
+            if exitPos then return {position = exitPos} end
             if zone == 428 or zone == 429 then return {position = outside} end
             if zone == 439 then return {position = centerPos} end
             return {position = require("mods.scenario-kit.quest").active() == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
@@ -285,7 +299,9 @@ Mod = {
             messages[#messages + 1] = text
             return true
         end,
+        GetPlayerFacing = function() return 2 end,
         ControlNPC = function(name, object)
+            if zone == 433 and object == 3 then return aide end
             if zone == 433 and object == 0 then return oak end
 
             if object == 1 then
@@ -396,6 +412,7 @@ emit("save.load")
 assert(not state.metChen)
 
 for run, outcome in ipairs({0, 1, 0}) do
+    bag[676] = nil
     speed = run == 2 and 2 or 1
     shoes, wirelessClub = 0, 0
     emit("game.new")
@@ -560,11 +577,31 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(hiddenDevices[7] and hiddenDevices[8])
     assert(not rival and oak)
     assert(table.concat(messages, " ", first):find((run == 2 and "Kai" or "Blue") .. ": Gramps!"))
-    assert(#rewards == 3 * run)
+    assert(#rewards == 4 * run - 1)
     wirelessClub = 0 -- Existing save from before the unlock.
     reload()
     emit("frame")
     assert(state.chenParcel == "delivered" and wirelessClub == 1)
+    assert(state.navdexPending and reserved == "433" and not bag[676])
+    aide = labActor(4, 11)
+    aide.dir = 1
+    emit("player.step", {zone = 433, x = lane, z = 10})
+    local exit = {zone = 433, x = lane, z = 11, dir = run == 1 and 3 or 1}
+    if run == 2 then
+        exitPos, bag.full = exit, true
+        emit("player.step", exit)
+        finish()
+        assert(exitPos.z == 10 and state.navdexPending and not bag[676] and aide.x == 4)
+        emit("player.step", exitPos)
+        exitPos, bag.full = nil, false
+    end
+    emit("player.step", exit)
+    finishReward(676)
+    assert(not reserved and not state.navdexPending and bag[676] == 1)
+    assert(aide.x == 4 and aide.dir == 1)
+    emit("player.step", {zone = 433, x = lane, z = 10})
+    emit("player.step", exit)
+    assert(not emit("menu.open"))
     hiddenDevices = {}
     entries[433]()
     assert(hiddenDevices[7] and hiddenDevices[8])

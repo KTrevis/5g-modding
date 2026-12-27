@@ -1,7 +1,8 @@
 # NavDex
 
-The NavDex is a Key Item. It arrives automatically when the Pokédex is available,
-including on an existing save. Use it from the Bag or register it to Y.
+In Kanto, Oak's aide gives you the NavDex as you leave the lab after receiving
+the Pokédex. On older saves and in other campaigns, the NavDex appears
+automatically once you have the Pokédex. Use it from the Bag or register it to Y.
 The local launcher includes it automatically. To test it with Kanto alone, run
 `./play-test --mods "$PWD/mods/kanto;$PWD/mods/navdex" --window --layout one`.
 

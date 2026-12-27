@@ -30,6 +30,20 @@ To be controlled for each starter, with victory and then defeat on separate save
 - **Gen V** — [parcel.lua](../mods/kanto/parcel.lua) reads `chenParcel` with states `carrying` and `delivered`. [main.lua](../mods/kanto/main.lua) keeps them in the save. Blue returns for the handover. Both devices leave the desk after “Take these with you!” and stay hidden on lab entry when the state is `delivered`.
 - **To be checked** — Talk to the teacher without parcels, then with the parcel. Check the recovery after failure of the reward and the absence of second distribution after reloading.
 
+## NavDex
+
+Cette scène est propre au mod. Si le [NavDex](../mods/navdex/README.md) est actif,
+la remise du Pokédex enregistre `navdexPending`. Dans le [laboratoire](../maps/plans/oaks-lab.json),
+l’assistant 3 rejoint le joueur sur la rangée 11, devant les sorties 6 à 8.
+Il remet l’objet 676, explique la recherche et retourne à sa place.
+Si le sac est plein, le joueur recule et peut réessayer.
+
+Le mod publie son identifiant d’objet sur `navdex.item`. Kanto réserve la remise
+dans la zone 433 via `navdex.handover`. Les anciennes sauvegardes sans remise
+en attente conservent le don automatique.
+Les tests [du colis](../mods/kanto/tests/parcel.lua) et [du NavDex](../mods/navdex/tests/search.lua)
+couvrent les trois sorties, la reprise après sauvegarde et le don unique.
+
 ## Map
 
 - In `scripts/BluesHouse.asm`, `BluesHouseDaisySittingText` first checks `EVENT_GOT_TOWN_MAP`, then `EVENT_GOT_POKEDEX`. The rival's sister proposes the Card after the Pokédex.
