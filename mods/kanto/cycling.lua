@@ -134,7 +134,7 @@ local function gate(zone, first, last)
 end
 gate(538, 9, 13)
 gate(543, 4, 11) -- Bookshelves close the passage at (5,3).
-resident(538, "cycling-walker", 44, 8, 4, 1, "The north path is open to walkers. There's a cottage just beyond the gate.")
+resident(538, "cycling-walker", 44, 8, 4, 2, "The north path is open to walkers. There's a cottage just beyond the gate.")
 resident(718, "cycling-boy", 8, 7, 5, 2, "My girlfriend and I have matching bikes. We're watching the riders line up before our first trip down the hill!")
 resident(718, "cycling-girl", 9, 5, 6, 3, "We're taking our new bikes down to the sea. Maybe that huge bird by the cottage will race us!")
 actors.place {zone = 720, id = "cycling-trader", sprite = 12, x = 9, z = 6, dir = 2,

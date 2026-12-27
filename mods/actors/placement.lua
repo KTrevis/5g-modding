@@ -4,11 +4,23 @@ local Patrol = require("mods.actors.patrol")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, zones = {}, {}
 
+-- Talk bindings hold the actor handles of the current zone. Drop them on the
+-- way out, or every NPC ever met stays in memory. Entering binds them again.
+local bound, home = {}, nil
+local function release(zone)
+    if zone == home then return end
+    for npc, talk in pairs(bound) do
+        if npc.talk == talk then npc.talk, npc.when = nil, nil end
+    end
+    bound, home = {}, zone
+end
+
 function actors.onEnter(zone, callback)
     if not zones[zone] then
         local callbacks = {}
         zones[zone] = callbacks
         G.OnZoneEnter(zone, function()
+            release(zone)
             local ready = true
             for _, fn in ipairs(callbacks) do
                 if fn(zone) == false then ready = false end
@@ -80,6 +92,7 @@ function actors.place(spec, fixed)
             actors.onTalk(npc, spec.talk, available, actor)
         end
         if source then npc.source=source end
+        if npc.talk then bound[npc] = npc.talk end
     end
     actors.onEnter(spec.zone, refresh)
     return refresh

@@ -115,7 +115,7 @@
   ],
   "rows": [
     ["tree", "grass", "blocked", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "fence", "tree", "grass", "tree", "grass", "tree", "grass"],
-    ["grass", "grass", "blocked", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "blocked", "fence", "fence", "fence", "fence", "grass", "grass", "grass", "fence", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "fence", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["tree", "grass", "tree", "grass", "tree", "grass", "fence", "path", "path", "path", "path", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "path", "path", "path", "path", "fence", "tree", "grass", "tree", "grass", "tree", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "fence", "path", "path", "path", "path", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "path", "path", "path", "path", "fence", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["tree", "grass", "tree", "grass", "tree", "grass", "fence", "path", "path", "path", "path", "fence", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "fence", "path", "path", "path", "path", "fence", "tree", "grass", "tree", "grass", "tree", "grass"],

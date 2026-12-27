@@ -9,7 +9,7 @@ end
 
 resident(440, "forest-evolution", 14, 37, 89, 3,
     "My Caterpie started to glow! I pressed B to stop it evolving. I want to keep it a little longer.")
-resident(453, "moon-boxes", 11, 9, 15, 2,
+resident(453, "moon-boxes", 8, 9, 15, 2,
     "My team was full when I caught a Zubat. I checked the PC and there it was, right in the first Box!")
 resident(510, "tunnel-rumor", 11, 9, 15, 2,
     "A friend in Lavender says the tower bells ring on their own at night. Do you believe in ghosts?")

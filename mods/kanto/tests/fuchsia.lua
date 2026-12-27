@@ -1,5 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/fuchsia.lua
 package.path = "mods/kanto/?.lua;" .. package.path
+package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 524, "", 0, 0, 0, 0
 local track, focused, cries, alerts, facing = 1161, false, 0, 0, 3
