@@ -5,6 +5,7 @@
 #include "mod_domains.h"
 #include "mod_message.h"
 #include "mod_scene.h"
+#include "move_anims.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -121,6 +122,11 @@ int bw_service_presentation(BwPresentationService *m, const char *ns, int id, Bw
     case LUA_CHANGE_MUSIC:
     case LUA_FIELD_MUSIC:
     case LUA_MUSIC_BUSY:
+        if ((id == LUA_PLAY_SE || id == LUA_CHANGE_MUSIC) && r->args[3]) {
+            if (!bytes || r->args[0] < 2 || r->args[0] > 128 ||
+                bytes[r->args[0] - 1] || memchr(bytes, 0, r->args[0] - 1)) return 0;
+            r->args[0] = bw_anim_sound_id(bytes);
+        }
         for (int i = 0; i < 3; ++i)
             if ((u64)r->args[i] > 65535) return 0;
         r->result = bw_lua_field_audio(id, (u16)r->args[0], (u16)r->args[1], (u16)r->args[2]);

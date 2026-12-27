@@ -1,67 +1,16 @@
-"""Shared signed mod installer and Windows bootstrap entry point."""
-
+"""Local filesystem fixture for exercising publisher output in test_release."""
 import hashlib
 import io
 import json
 import re
 import shutil
-import subprocess
-import sys
 import traceback
 import zipfile
-from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-
-ENGINE = ("game.exe", "SDL3.dll")
-TOOLS_ENGINE = tuple("tools/" + name for name in ENGINE)
-LAUNCHER = ("tools/update.py", "tools/prepare.py")
-STATE = "tools/installed.json"
-MAX_PACKAGE = 128 << 20
-
-
-def encode(obj):
-    return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
-
-
-def verify(raw, key, platform="windows-x64"):
-    envelope = json.loads(raw)
-    if platform != "windows-x64":
-        envelope = envelope.get("shared", envelope)
-    data = envelope["release"]
-    key.verify(bytes.fromhex(envelope["signature"]), encode(data))
-    if data["format"] == 2 and data["platform"] == "all" and data["api"] == 7:
-        native = set()
-    elif data["format"] == 1 and data["platform"] == platform == "windows-x64":
-        native = {"engine", "launcher"}
-    else:
-        raise ValueError("Unsupported release")
-    if not 1 <= data.get("relay_port", 4141) <= 65535:
-        raise ValueError("Invalid relay port")
-    for name in data["mods"]:
-        if name in ("engine", "launcher") or not re.fullmatch("[a-z0-9][a-z0-9_-]*", name):
-            raise ValueError("Invalid mod id")
-    if set(data["packages"]) != native.union(data["mods"]):
-        raise ValueError("Incomplete release")
-    seen = set()
-    for name, pkg in data["packages"].items():
-        if not re.fullmatch("[a-f0-9]{64}", pkg["sha256"]) or not 0 < pkg["size"] <= MAX_PACKAGE:
-            raise ValueError("Invalid package")
-        paths = pkg["files"]
-        if name in ("engine", "launcher"):
-            if set(paths) != set(ENGINE if name == "engine" else LAUNCHER):
-                raise ValueError("Invalid runtime package")
-        elif f"mods/{name}/eidos_mod.json" not in paths:
-            raise ValueError("Missing mod metadata")
-        for path in paths:
-            if name not in ("engine", "launcher") and not path.startswith(f"mods/{name}/"):
-                raise ValueError("Wrong mod directory")
-            if path.lower() in seen or not re.fullmatch(r"[a-zA-Z0-9_/-]+\.[a-zA-Z0-9_]+", path):
-                raise ValueError("Unsafe file name " + path)
-            seen.add(path.lower())
-    return data
+from manifest import ENGINE, TOOLS_ENGINE, WINDOWS_UI, MAX_PACKAGE, STATE, encode, verify
 
 
 def download(url, limit, timeout):
@@ -84,7 +33,7 @@ def recover(root):
             if (
                 not dest.resolve().is_relative_to(root)
                 or dest.resolve() != dest
-                or not (path.startswith("mods/") or path in (*ENGINE, *TOOLS_ENGINE, *LAUNCHER, STATE))
+                or not (path.startswith("mods/") or path in (*TOOLS_ENGINE, STATE))
             ):
                 raise ValueError("Invalid recovery path")
             if existed:
@@ -100,14 +49,14 @@ def install(root, current, release, raw, url):
     work = root / "tools/.pending"
     stage = work / "new"
     stage.mkdir(parents=True)
-    nested = (root / "tools/game.exe").is_file()
+
 
     def destination(path):
-        return "tools/" + path if nested and path in ENGINE else path
+        return "tools/" + path if path in ENGINE else path
 
     changes = {STATE}
     for name, pkg in current["packages"].items():
-        if release["platform"] == "all" and name in ("engine", "launcher"):
+        if name == "engine" and name not in release["packages"]:
             continue  # A content update leaves the installed runtime alone.
         if release["packages"].get(name) != pkg:
             changes.update(map(destination, pkg["files"]))
@@ -158,11 +107,13 @@ def update(root, platform="windows-x64"):
     config = json.loads((root / "tools/channel.json").read_bytes())
     key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(config["key"]))
     state = root / STATE
-    current = verify(state.read_bytes(), key, platform) if state.exists() else None
+    current = verify(state.read_bytes(), key) if state.exists() else None
     url = config["url"]
     try:
         raw = download(url + "/manifest.json", 2 << 20, 4)
-        release = verify(raw, key, platform)
+        release = verify(raw, key)
+        if platform != "windows-x64":
+            release["packages"].pop("engine", None)
         if current is None or release["revision"] > current["revision"]:
             install(root, current or {"packages": {}}, release, raw, url)
             current = release
@@ -212,18 +163,3 @@ def configure_relay(root, active):
         tmp = path.with_suffix(".relay.tmp")
         tmp.write_bytes(content)
         tmp.replace(path)
-
-
-if __name__ == "__main__":
-    base = Path(__file__).resolve().parents[1]
-    try:
-        active = update(base)
-        configure_relay(base, active)
-        paths = ";".join("mods/" + name for name in active["mods"])
-        engine = base / "tools/game.exe"
-        if not engine.is_file():
-            engine = base / "game.exe"
-        sys.exit(subprocess.call([str(engine), "--mod", paths, *sys.argv[1:]], cwd=base))
-    except Exception:  # noqa: BLE001 - capture startup errors for the windowed bootstrap
-        (base / "tools/update.log").write_text(traceback.format_exc(), encoding="utf-8")
-        sys.exit(1)

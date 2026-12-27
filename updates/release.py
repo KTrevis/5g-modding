@@ -13,9 +13,10 @@ import time
 import zipfile
 from pathlib import Path
 
-from client import STATE, encode, verify
+from manifest import STATE, encode, verify
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from native import imported_files, maps
+from native import imported_files, maps, theme
+import model_patches
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -107,21 +108,18 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     validation = validate_mods(mods, mod_catalog(root))
     if validation is not True:
         raise ValueError(validation)
+    engine = json.loads((HERE / "engine.json").read_bytes())
+    if not 1 <= engine["minimum"] <= engine["current"] <= 0xffffffff:
+        raise ValueError("Invalid engine compatibility range")
     packages = {}
     if host:
         packages["engine"] = package(
             public,
             {"game.exe": (host / "eidos.exe").read_bytes(), "SDL3.dll": (host / "SDL3.dll").read_bytes()},
         )
-        packages["launcher"] = package(
-            public,
-            {
-                "tools/update.py": (HERE / "client.py").read_bytes(),
-                "tools/prepare.py": (root / "scenario/heartgold/windows/prepare.py").read_bytes(),
-            },
-        )
+        packages["engine"]["engine_version"] = engine["current"]
     for name in mods:
-        if not re.fullmatch("[a-z0-9][a-z0-9_-]*", name) or name in ("engine", "launcher"):
+        if not re.fullmatch("[a-z0-9][a-z0-9_-]*", name) or name == "engine":
             raise ValueError(f"Invalid mod ID - {name}")
         files = sources(root / "mods" / name)
         meta = json.loads(files[f"mods/{name}/eidos_mod.json"])
@@ -140,7 +138,8 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     seconds, nanos = divmod(revision, 1_000_000_000)
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
     data = {
-        "format": 2,
+        "format": 3,
+        "min_engine": engine["minimum"],
         "platform": "all",
         "api": 7,
         "version": version,
@@ -150,7 +149,14 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         "mods": mods,
         "packages": packages,
     }
+    if host:
+        ui = {name: path.read_bytes() for path, name in theme(public.parent)}
+        for name in ("launcher.dll", "SDL3.dll"):
+            ui["tools/ui/" + name] = (host / name).read_bytes()
+        data["windows_ui"] = package(public, ui)
     files = {name: path.read_bytes() for path, name in maps(mods)}
+    if "kanto" in mods:
+        files.update(model_patches.package_files(root))
     if files:
         # The client rejects the whole release for one bad path.
         taken = {path.lower() for pkg in packages.values() for path in pkg["files"]}
@@ -159,26 +165,43 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
             if name.lower() in taken or not re.fullmatch(f"{part}(/{part})*", name):
                 raise ValueError(f"Invalid map file name - {name}")
             taken.add(name.lower())
-        # Outside "packages", so clients that predate map updates ignore it.
+        # One archive for all maps and their asset patches.
         data["maps"] = package(public, files)
     write_manifest(public, key, data)
     return data
 
 
-def write_manifest(public, key, data):
-    # Existing Windows clients read the outer v1 envelope. Other targets use
-    # only the signed common view, which never contains native packages.
-    def signed(payload):
-        return {"release": payload, "signature": key.sign(encode(payload)).hex()}
+def desktop_package(public, platform, path, revision):
+    """Sign the exact application built with this offline baseline."""
+    if platform == "macos":
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", path], check=True)
+        executable = path / "Contents/MacOS/eidos"
+        arch = subprocess.check_output(["lipo", "-archs", executable], text=True).strip()
+        if arch not in ("arm64", "x86_64"):
+            raise ValueError(f"Unknown Mac architecture: {arch}")
+        target = "macos-" + arch
+        files = {}
+        for file in sorted((path / "Contents").rglob("*")):
+            if file.is_symlink():
+                raise ValueError(f"Unexpected symlink in Mac app: {file}")
+            if file.is_file():
+                files["Eidos.app/" + file.relative_to(path).as_posix()] = file.read_bytes()
+    elif platform == "linux":
+        image = path.read_bytes()
+        if image[:5] != b"\x7fELF\x02" or image[8:11] != b"AI\x02" or image[18:20] != b">\0":
+            raise ValueError("Expected a Linux x86_64 AppImage")
+        target = "linux-x86_64"
+        files = {"Kanto.AppImage": image}
+    else:
+        raise ValueError(f"Unsupported desktop target: {platform}")
+    if sum(map(len, files.values())) > 128 << 20:
+        raise ValueError(f"Oversize application: {path}")
+    return target, dict(package(public, files), revision=revision)
 
-    shared = {**data, "packages": {name: data["packages"][name] for name in data["mods"]}}
-    envelope = signed(shared)
-    if "engine" in data["packages"]:
-        windows = {**data, "format": 1, "platform": "windows-x64"}
-        envelope = {**signed(windows), "shared": envelope}
-    raw = encode(envelope)
-    verify(raw, key.public_key(), "all")
-    verify(raw, key.public_key(), "windows-x64")
+
+def write_manifest(public, key, data):
+    raw = encode({"release": data, "signature": key.sign(encode(data)).hex()})
+    verify(raw, key.public_key())
     draft = public / ".manifest"
     draft.write_bytes(raw)
     draft.replace(public / "manifest.json")
@@ -231,12 +254,22 @@ def client_zip(host, dest, public, key, url, cache):
         tmp = Path(stage) / "client.zip"
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
             write_runtime(out, host, cache, release["mods"])
-            # Keep the signed package paths compatible with legacy bootstraps.
             for component, pkg in release["packages"].items():
                 prefix = "Kanto/tools/" if component == "engine" else "Kanto/"
                 with zipfile.ZipFile(public / (pkg["sha256"] + ".zip")) as archive:
                     for path in pkg["files"]:
                         out.writestr(prefix + path, archive.read(path))
+            ui = release["windows_ui"]
+            with zipfile.ZipFile(public / (ui["sha256"] + ".zip")) as archive:
+                for path in ui["files"]:
+                    out.writestr("Kanto/" + path, archive.read(path))
+            # A fresh Windows ZIP already records this version as installed.
+            if maps_pkg := release.get("maps"):
+                patches = [n for n in maps_pkg["files"] if n.startswith(model_patches.PREFIX)]
+                if patches:
+                    with zipfile.ZipFile(public / (maps_pkg["sha256"] + ".zip")) as archive:
+                        for path in patches:
+                            out.writestr("Kanto/" + path, archive.read(path))
             out.write(bootstrap, "Kanto/eidos.exe")
             out.writestr("Kanto/tools/channel.json", encode(config))
             out.writestr("Kanto/" + STATE, raw)

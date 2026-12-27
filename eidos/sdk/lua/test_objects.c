@@ -271,9 +271,20 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = 7;
         return 1;
     case LUA_PLAY_SE:
+        if (r->args[3]) {
+            CHECK(bytes && r->args[0] == sizeof "HGSS:SEQ_1500");
+            r->result = !strcmp(bytes, "HGSS:SEQ_1500");
+            return 1;
+        }
         r->result = r->args[0] == 1351;
         return 1;
     case LUA_CHANGE_MUSIC:
+        if (r->args[3]) {
+            CHECK(bytes && r->args[0] == sizeof "HGSS:SEQ_1001");
+            CHECK(r->args[1] == 4 && r->args[2] == 7);
+            r->result = !strcmp(bytes, "HGSS:SEQ_1001");
+            return 1;
+        }
         CHECK(r->args[0] == 1010 && r->args[1] == 6 && r->args[2] == 6);
         r->result = 1;
         return 1;
@@ -564,6 +575,7 @@ int main(void)
           "  assert(Game.SetCustomFly(true) and Game.TakeFlyRequest() == 2)\n"
           "  assert(Game.RepelSteps() == 0 and Game.UseRepel(79) and not Game.UseRepel(4))\n"
           "  assert(Game.SetMoveReminder(true) and Game.SetMoveReminder(false))\n"
+          "  assert(Game.PlaySound('HGSS:SEQ_1500') and Game.ChangeMusic('HGSS:SEQ_1001',4,7))\n"
           "  assert(Game.PlaySound(1351) and not Game.PlaySound(1010))\n"
           "  assert(Game.ChangeMusic(1010) and Game.FieldMusic()==1010 and Game.MusicBusy()==false)\n"
           "  assert(Game.SetPokedexRegions({'kanto', 'unova'}))\n"

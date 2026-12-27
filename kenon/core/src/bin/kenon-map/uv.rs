@@ -102,7 +102,7 @@ fn surface(b: &Bridge, id: &str) -> Option<textures::Surface> {
     if btx::is_generated(id) {
         return btx::preview(id).ok().map(textures::Surface::new);
     }
-    maprender::imported_ground(b, id).map(textures::Surface::new)
+    nitro3d::preview(id).or_else(|| maprender::imported_ground(b, id)).map(textures::Surface::new)
 }
 
 /// Every compiled block of a project. Fails on a distorted face.

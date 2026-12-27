@@ -211,7 +211,7 @@ function Mod.Game.RecordBoard(title, subtitle, rows, headings) end
 function Mod.Game.PixelScreen(width, height, data) end
 
 ---Play a sound effect on the idle field.
----@param seq integer Native effect ID 1350..2074 or an appended sequence on players 1..5.
+---@param seq integer|string Qualified SDAT name or native effect ID 1350..2074 or an appended sequence on players 1..5.
 ---@return boolean requested False when unavailable or invalid.
 function Mod.Game.PlaySound(seq) end
 
@@ -277,7 +277,7 @@ function Mod.Game.FieldMusic() end
 function Mod.Game.MusicBusy() end
 
 ---Change field music. Does not override a pending transition or a suspended track.
----@param seq integer Existing music sequence ID (1000..1299 or an appended sequence on player 0).
+---@param seq integer|string Qualified SDAT name or existing music sequence ID (1000..1299 or an appended sequence on player 0).
 ---@param fadeOut? integer Frames 0..65535, default 6.
 ---@param fadeIn? integer Frames 0..65535, default 6.
 ---@return boolean queued False if busy, invalid or unavailable.
