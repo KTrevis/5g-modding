@@ -2,6 +2,7 @@
  * wasm bridge. A lease belongs to one loader slot and one field lifetime. */
 #include "actors.h"
 extern void *bw_mod_state_quiet_field(void);
+extern void *bw_mod_state_arriving_field(void);
 extern void *bw_mod_state_game_data(void);
 extern u32 ov010_FLDMMDL_SysCheckStatusBit(struct MmdlSys *, u32) BW_PORT_WEAK;
 extern s16 ov010_FLDMMDL_GetGridNowX(struct Mmdl *) BW_PORT_WEAK;
@@ -343,6 +344,15 @@ static int actor_sight(struct GameSystem *gs, struct Mmdl *m, BwLuaRequest *r)
 /* demo/new_game.c, only in builds with the new-game flyover. */
 extern void *eidos_flyover_field(void) __attribute__((weak));
 
+/* What a zone callback may do before the entrance fade and door animation
+ * end: populate and dress the map. Movement, native actors, sight and the
+ * camera wait until the player has control. */
+static int arrival_op(int op)
+{
+    return op == ACTOR_SPAWN || op == ACTOR_NEXT || op == ACTOR_READ || op == ACTOR_FACE ||
+           op == ACTOR_DESPAWN || op == ACTOR_BARRIER || op == ACTOR_MOVE_PROP;
+}
+
 static int actor_request(u32 owner, BwLuaRequest *r)
 {
     int op = (int)r->args[0];
@@ -354,6 +364,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     struct MmdlSys *sys = pool();
     void *gs = sys ? bw_mod_state_quiet_field() : NULL;
     if (sys && !gs && eidos_flyover_field) gs = eidos_flyover_field();
+    if (sys && !gs && arrival_op(op)) gs = bw_mod_state_arriving_field();
     int ready = gs != NULL;
     int quiet = ready && !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
     int scene = op == ACTOR_SCENE;

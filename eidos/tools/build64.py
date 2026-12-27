@@ -114,6 +114,32 @@ def tool_paths(fetch):
     return paths
 
 
+def mac_usb_sdl():
+    # Homebrew SDL can omit USB adapter support. Link libusb directly so
+    # dyld need not find a bare dylib name outside its search path.
+    if sys.platform != "darwin" or not shutil.which("pkg-config"):
+        return None
+    if subprocess.call(["pkg-config", "--exists", "libusb-1.0 >= 1.0.16"]):
+        print("GameCube USB adapter support requires libusb (brew install libusb)", file=sys.stderr)
+        return None
+    import fcntl
+    import fetch_sdl
+    tag = "mac-libusb-" + os.uname().machine
+    cache = fetch_sdl.default_cache()
+    os.makedirs(cache, exist_ok=True)
+    with open(os.path.join(cache, tag + ".lock"), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        prefix = fetch_sdl.source_prefix(cache, tag)
+        if not prefix:
+            print("Building SDL with libusb…", file=sys.stderr)
+            prefix = fetch_sdl.build_source(cache, tag, [
+                "-DSDL_HIDAPI_LIBUSB=ON", "-DSDL_HIDAPI_LIBUSB_SHARED=OFF",
+                "-DSDL_TESTS=OFF"], "Ninja" if shutil.which("ninja") else None)
+    if not prefix:
+        raise SystemExit("Failed to build SDL with libusb")
+    return prefix
+
+
 def sdl3_prefix(arg):
     if arg:
         return arg
@@ -168,7 +194,10 @@ def main():
     jobs = a.host_jobs if a.host_jobs is not None else (8 if a.fast else 4)
 
     t = tool_paths(a.fetch)
-    sdl = None if a.module_only else sdl3_prefix(a.sdl3_prefix)
+    sdl = None
+    if not a.module_only:
+        prefix = a.sdl3_prefix or (mac_usb_sdl() if a.fetch else None)
+        sdl = sdl3_prefix(prefix)
     build = os.path.abspath(a.build_dir)
     mod, host = os.path.join(build, "module"), os.path.join(build, "host")
     gen = ["-G", "Ninja"] if shutil.which("ninja") else []
