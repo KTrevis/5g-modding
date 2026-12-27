@@ -157,6 +157,7 @@ def mac_app(host):
         binary.parent.mkdir(parents=True)
         resources.mkdir()
         shutil.copy2(host / "eidos", binary)
+        subprocess.run(["strip", "-x", binary], check=True)
         shutil.copy2(EIDOS / "launcher/src-tauri/icons/icon.icns", resources)
         shutil.copy2(EIDOS / "LICENSE", resources / "Eidos.txt")
         shutil.copy2(host / "_deps/yoga-src/LICENSE", resources / "Yoga.txt")

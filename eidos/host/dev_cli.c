@@ -12,6 +12,9 @@
 #include <unistd.h>
 #include <lauxlib.h>
 #include "host.h"
+#ifdef KANTO_REPORTS
+#include "reports.h"
+#endif
 #include "mod_loader.h"
 #include "mod_api.h"
 #include "lua/runtime.h"
@@ -336,8 +339,14 @@ void dev_tick(void)
     do {
         poll_client();
         if (!paused || steps) break;
+#ifdef KANTO_REPORTS
+        reports_pause(1);
+#endif
         SDL_PumpEvents();
         if (SDL_HasEvent(SDL_EVENT_QUIT)) { paused = 0; break; }
         SDL_Delay(2);
     } while (1);
+#ifdef KANTO_REPORTS
+    reports_pause(0);
+#endif
 }

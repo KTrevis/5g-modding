@@ -1,6 +1,7 @@
 //! Shared installer. Only the out-of-process Windows bootstrap can request native updates.
 #[cfg(feature = "onboarding")]
 mod onboarding;
+mod reports;
 
 use anyhow::{ensure, Context, Result};
 use ring::{digest, signature};
@@ -41,6 +42,10 @@ struct Release {
     format: u8,
     api: Option<u32>,
     platform: String,
+    #[serde(default)]
+    version: String,
+    #[serde(default)]
+    mods_git: String,
     revision: u64,
     relay_port: Option<u16>,
     mods: Vec<String>,
@@ -415,6 +420,12 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
     #[cfg(feature = "onboarding")]
     onboarding::seed(root, &channel)?;
     let data = sync(root, &channel, native, updating)?;
+    reports::start(
+        &root.join("profile"),
+        &data.version,
+        data.revision,
+        &data.mods_git,
+    );
     relay(root, &channel, &data)?;
     let mut paths = Vec::new();
     for name in data.mods {

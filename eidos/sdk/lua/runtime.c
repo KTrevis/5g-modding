@@ -20,6 +20,83 @@
 #include <sys/stat.h>
 #endif
 
+#ifdef KANTO_REPORTS
+extern void reports_lua(const char *);
+extern void reports_context(int, int, int, int, const char *, int, const char *,
+                            const char *, const char *, const char *);
+extern void reports_game_event(unsigned, unsigned);
+static int reported;
+
+static int report_action(lua_State *L)
+{
+    int action = (int)lua_tointeger(L, 1);
+    if (action >= 1 && action <= 5) reports_game_event(203, action);
+    return 0;
+}
+
+static int report_context(lua_State *L)
+{
+    if (lua_isfunction(L, 9)) {
+        lua_Debug info;
+        lua_pushvalue(L, 9);
+        if (lua_getinfo(L, ">S", &info) && info.source && info.source[0] == '@' && info.linedefined > 0) {
+            lua_pushfstring(L, "%s:%d", info.source + 1, info.linedefined);
+            lua_replace(L, 9);
+        }
+    }
+    reports_context((int)lua_tointeger(L, 1), (int)lua_tointeger(L, 2), (int)lua_tointeger(L, 3),
+                    (int)lua_tointeger(L, 4), lua_tostring(L, 5), lua_toboolean(L, 6), lua_tostring(L, 7),
+                    lua_tostring(L, 8), lua_tostring(L, 9), lua_tostring(L, 10));
+    return 0;
+}
+
+/* Read debug metadata before unwinding. Never inspect locals, arguments,
+ * function values, console input or the error object's string. */
+static void report_stack(lua_State *L)
+{
+    char trace[1536] = {0};
+    lua_Debug frame;
+    size_t used = 0;
+    for (int i = 0; i < 48 && lua_getstack(L, i, &frame); i++) {
+        if (!lua_getinfo(L, "Sl", &frame) || frame.currentline < 1 || !frame.source || frame.source[0] != '@')
+            continue;
+        const char *file = frame.source + 1;
+        size_t n = strlen(file);
+        if (n < 5 || n > 100 || strcmp(file + n - 4, ".lua") ||
+            strspn(file, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != n)
+            continue;
+        if (used + n + 16 >= sizeof trace) break;
+        used +=
+            snprintf(trace + used, sizeof trace - used, "%s%s:%d", used ? " " : "", file, frame.currentline);
+    }
+    if (used) {
+        reports_lua(trace);
+        reported = 1;
+    }
+}
+
+static int error_handler(lua_State *L)
+{
+    if (!reported) report_stack(L);
+    return 1;
+}
+#endif
+
+int bw_lua_call(lua_State *L, int args, int results)
+{
+#ifdef KANTO_REPORTS
+    int base = lua_gettop(L) - args;
+    lua_pushcfunction(L, error_handler);
+    lua_insert(L, base);
+    reported = 0;
+    int status = lua_pcall(L, args, results, base);
+    lua_remove(L, base);
+    return status;
+#else
+    return lua_pcall(L, args, results, 0);
+#endif
+}
+
 enum { MAX_FILES = 512, POLL_FILES = 32, MAX_BYTES = 65536 };
 typedef struct {
     char path[1200];
@@ -342,7 +419,7 @@ static void destroy(Instance *instance, const char *reason)
         lua_pushcfunction(L, unloading);
         lua_pushlightuserdata(L, instance);
         lua_pushlightuserdata(L, (void *)reason);
-        if (lua_pcall(L, 2, 0, 0))
+        if (bw_lua_call(L, 2, 0))
             bw_lua_report(instance->bindings.slot, L, "OnUnload");
     }
     if (instance->bindings.pause_view && reason) {
@@ -504,12 +581,26 @@ static int load_source(lua_State *L, Instance *instance, const BwModLua *source,
     int error = file->digest ? luaL_loadbufferx(L, bytes, size, chunk, "t") : 0;
     free(bytes);
     if (!file->digest) return luaL_error(L, "missing, empty or oversized Lua file: %s", path);
-    if (error) return lua_error(L);
-    if (module) lua_pushvalue(L, 1);  /* Standard require passes the full module name. */
+    if (error) {
+#ifdef KANTO_REPORTS
+        /* The compiler prefixes syntax errors with our basename and line. */
+        const char *message = lua_tostring(L, -1);
+        int line = 0;
+        if (message && !strncmp(message, name, strlen(name)) &&
+            sscanf(message + strlen(name), ":%d:", &line) == 1 && line > 0) {
+            char trace[128];
+            snprintf(trace, sizeof trace, "%.100s:%d", name, line);
+            reports_lua(trace);
+            reported = 1;
+        }
+#endif
+        return lua_error(L);
+    }
+    if (module) lua_pushvalue(L, 1); /* Standard require passes the full module name. */
     /* Restore the caller even when a nested load fails in a coroutine. */
     const BwModLua *previous = instance->importer;
     instance->importer = source;
-    int status = lua_pcall(L, module, 1, 0);
+    int status = bw_lua_call(L, module, 1);
     instance->importer = previous;
     if (status != LUA_OK) return lua_error(L);
     if (lua_isnil(L, -1)) {
@@ -948,6 +1039,9 @@ static int resume_coroutine(lua_State *L)
     lua_pushvalue(L, lua_upvalueindex(1));
     lua_insert(L, 1);
     lua_call(L, argc, LUA_MULTRET);
+#ifdef KANTO_REPORTS
+    if (co && !lua_toboolean(L, 1) && lua_status(co) > LUA_YIELD) report_stack(co);
+#endif
     return lua_gettop(L);
 }
 
@@ -989,6 +1083,14 @@ static int initialize(lua_State *L)
     lua_pushlightuserdata(L, i);
     lua_pushcclosure(L, has_library, 1);
     lua_setfield(L, -2, "HasLibrary");
+#ifdef KANTO_REPORTS
+    if (!strcmp(i->mod->ns, "kanto-lab")) {
+        lua_pushcfunction(L, report_context);
+        lua_setfield(L, -2, "ReportContext");
+        lua_pushcfunction(L, report_action);
+        lua_setfield(L, -2, "ReportAction");
+    }
+#endif
     lua_pushcfunction(L, source_location);
     lua_setfield(L, -2, "SourceLocation");
     lua_pushstring(L, i->mod->name);
@@ -1060,7 +1162,7 @@ static int reload(Slot *slot, const BwModLua *mod)
     lua_pushlightuserdata(L, i);
     lua_pushlightuserdata(L, slot->live);
     bw_lua_bulk_budget(L);
-    int error = lua_pcall(L, 2, 0, 0);
+    int error = bw_lua_call(L, 2, 0);
     if (slot->live) lua_settop(slot->live->L, 0);
     if (error) {
         bw_lua_report(i->bindings.slot, L, slot->live ? "Reload failed" : "Load failed");
@@ -1127,7 +1229,7 @@ void bw_lua_tick(void)
             i->bindings.busy = 1;
             lua_pushboolean(L, i->bindings.reset_zone);
             i->bindings.reset_zone = 0;
-            if (lua_pcall(L, 1, 0, 0)) {
+            if (bw_lua_call(L, 1, 0)) {
                 bw_lua_report(j, L, "NPC");
                 lua_pop(L, 1);
             }
@@ -1137,7 +1239,7 @@ void bw_lua_tick(void)
             bw_lua_budget(L);
             lua_rawgeti(L, LUA_REGISTRYINDEX, i->bindings.field_update);
             i->bindings.busy = 1;
-            if (lua_pcall(L, 0, 0, 0)) {
+            if (bw_lua_call(L, 0, 0)) {
                 i->defer_reload = 0;
                 release_scene(i);
                 bw_lua_report(j, L, "Field");
@@ -1150,7 +1252,7 @@ void bw_lua_tick(void)
         lua_rawgeti(L, LUA_REGISTRYINDEX, i->callback);
         lua_pushinteger(L, tick);
         i->bindings.busy = 1;
-        int error = lua_pcall(L, 1, 0, 0);
+        int error = bw_lua_call(L, 1, 0);
         i->bindings.busy = 0;
         if (error) {
             i->defer_reload = 0;

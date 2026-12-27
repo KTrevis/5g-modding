@@ -2,7 +2,10 @@ if(WIN32 OR EIDOS_KANTO_PORTABLE)
     message(FATAL_ERROR "Build the Windows bootstrap with ./deploy build --client instead")
 endif()
 set(_core "${_root}/../updates/core")
+# Changing or removing the public DSN must invalidate an incremental build.
+string(SHA256 _dsn_hash "$ENV{KANTO_SENTRY_DSN}|$ENV{KANTO_GLITCHTIP_DSN}")
 set(_lib "${CMAKE_BINARY_DIR}/libkanto_updater.a")
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/report-config" CONTENT "@_dsn_hash@")
 if(ANDROID)
     if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
         message(FATAL_ERROR "Kanto requires arm64-v8a")
@@ -35,8 +38,10 @@ if(NOT EXISTS "${_bundle}")
     message(FATAL_ERROR "Missing Kanto onboarding bundle. Run ./deploy build for this platform.")
 endif()
 add_custom_command(OUTPUT "${_lib}"
-    COMMAND "${Python3_EXECUTABLE}" "${_core}/build.py" ${_rust_target} "${_lib}" ${_cc} --bundle "${_bundle}"
-    DEPENDS "${_bundle}" "${_core}/src/onboarding.rs" "${_core}/build.py" "${_core}/Cargo.toml" "${_core}/Cargo.lock" "${_core}/src/lib.rs"
+    COMMAND "${CMAKE_COMMAND}" -E env "KANTO_SENTRY_DSN=$ENV{KANTO_SENTRY_DSN}"
+            "KANTO_GLITCHTIP_DSN=$ENV{KANTO_GLITCHTIP_DSN}"
+            "${Python3_EXECUTABLE}" "${_core}/build.py" ${_rust_target} "${_lib}" ${_cc} --bundle "${_bundle}"
+    DEPENDS "${CMAKE_BINARY_DIR}/report-config" "${_core}/src/reports.rs" "${_bundle}" "${_core}/src/onboarding.rs" "${_core}/build.py" "${_core}/Cargo.toml" "${_core}/Cargo.lock" "${_core}/src/lib.rs"
     VERBATIM)
 add_custom_target(kanto_core DEPENDS "${_lib}")
 add_dependencies(eidos kanto_core)

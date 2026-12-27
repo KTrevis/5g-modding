@@ -1,0 +1,626 @@
+//! The native collector writes a small, versioned record, never stderr or a dump.
+//! Only the launcher owns the DSN and network. Keep the event ID across retries.
+use anyhow::{ensure, Context, Result};
+use ring::digest::{digest, SHA256};
+use serde_json::json;
+use std::{
+    fs,
+    path::Path,
+    sync::Mutex,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+use url::Url;
+
+// Only a deliberately configured build may post to a self-hosted origin.
+// Never accept an override from a mod, player profile or runtime environment.
+const GLITCHTIP: Option<&str> = option_env!("KANTO_GLITCHTIP_DSN");
+const DSN: &str = match GLITCHTIP {
+    Some(dsn) if !dsn.is_empty() => dsn,
+    _ => match option_env!("KANTO_SENTRY_DSN") {
+        Some(s) => s,
+        None => "",
+    },
+};
+static WORKER: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
+
+fn endpoint(dsn: &str) -> Result<Url> {
+    checked_endpoint(dsn, GLITCHTIP)
+}
+
+fn checked_endpoint(dsn: &str, configured: Option<&str>) -> Result<Url> {
+    let mut url = Url::parse(dsn)?;
+    let host = url.host_str().unwrap_or("");
+    ensure!(url.query().is_none() && url.fragment().is_none());
+    ensure!(
+        (url.scheme() == "https"
+            && (host.ends_with(".ingest.de.sentry.io")
+                || (configured == Some(dsn) && !host.is_empty())))
+            || (cfg!(test) && host == "127.0.0.1" && url.scheme() == "http")
+    );
+    // A self-hosted DSN can include the dashboard mount before the project ID.
+    let (prefix, project) = url
+        .path()
+        .trim_end_matches('/')
+        .rsplit_once('/')
+        .context("missing project")?;
+    ensure!(
+        prefix.is_empty()
+            || (configured == Some(dsn)
+                && prefix[1..].split('/').all(|part| !part.is_empty()
+                    && part
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))))
+    );
+    let path = format!("{prefix}/api/{project}/envelope/");
+    let key = url.username().to_owned();
+    ensure!(
+        !project.is_empty()
+            && project.bytes().all(|c| c.is_ascii_digit())
+            && !key.is_empty()
+            && key.bytes().all(|c| c.is_ascii_hexdigit())
+            && url.password().is_none()
+    );
+    url.set_username("")
+        .map_err(|_| anyhow::anyhow!("invalid key"))?;
+    url.set_path(&path);
+    url.set_query(Some(&format!("sentry_key={key}&sentry_version=7")));
+    Ok(url)
+}
+
+pub fn start(profile: &Path, version: &str, revision: u64, mods_git: &str) {
+    let config = profile.join("report-build");
+    if endpoint(DSN).is_err() {
+        let _ = fs::remove_file(config);
+        return;
+    }
+    let mods = if valid_revision(mods_git) {
+        mods_git
+    } else {
+        "unknown"
+    };
+    let _ = fs::write(config, format!("{version}+{revision}|{mods}"));
+    let dir = profile.join("reports");
+    if let Ok(mut worker) = WORKER.lock() {
+        if worker.as_ref().is_some_and(|w| !w.is_finished()) {
+            return;
+        }
+        *worker = std::thread::Builder::new()
+            .name("reports".into())
+            .spawn(move || {
+                let _ = drain(&dir, DSN);
+            })
+            .ok();
+    }
+}
+
+// Windows owns the game process and can drain again after the child exits.
+#[no_mangle]
+pub extern "C" fn kanto_reports_finish() {
+    let _ = std::panic::catch_unwind(|| {
+        if let Ok(mut worker) = WORKER.lock() {
+            if let Some(w) = worker.take() {
+                let _ = w.join();
+            }
+            let _ = drain(Path::new("profile/reports"), DSN);
+        }
+    });
+}
+
+fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+fn delay(r: &ureq::Response) -> u64 {
+    let seconds = |v: &str| {
+        v.trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|n| n.is_finite() && *n >= 0.)
+            .map(|n| n.ceil() as u64)
+    };
+    let limits = r
+        .header("X-Sentry-Rate-Limits")
+        .unwrap_or("")
+        .split(',')
+        .filter_map(|s| seconds(s.split(':').next()?))
+        .max();
+    limits
+        .into_iter()
+        .chain(r.header("Retry-After").and_then(seconds))
+        .max()
+        .unwrap_or(if r.status() == 429 { 60 } else { 0 })
+}
+
+fn valid_revision(value: &str) -> bool {
+    let sha = value.strip_suffix("-dirty").unwrap_or(value);
+    value == "unknown" || (sha.len() == 40 && sha.bytes().all(|c| c.is_ascii_hexdigit()))
+}
+
+fn event_name(code: u32, value: u32) -> Result<&'static str> {
+    Ok(match code {
+        1 => "game.new",
+        3 => "save.done",
+        4 => "save.load",
+        10 => "route.change",
+        11 => "map.warp",
+        13 => "trainer.spotted",
+        14 => "npc.talk",
+        15 => "menu.open",
+        30 => "encounter.wild",
+        31 => "encounter.static",
+        32 => "encounter.trainer",
+        70 => "battle.start",
+        73 => "battle.switch",
+        74 => "battle.escape",
+        75 => "battle.move",
+        77 => "battle.faint",
+        80 => "battle.end",
+        81 => "whiteout",
+        110 => "badge.get",
+        113 => "battle.turn",
+        114 => "script.done",
+        200 => "map.enter",
+        201 => {
+            if value == 1 {
+                "field.ready"
+            } else {
+                "field.leave"
+            }
+        }
+        202 => {
+            if value == 1 {
+                "scene.start"
+            } else {
+                "scene.end"
+            }
+        }
+        203 => match value {
+            1 => "dialogue.message",
+            2 => "dialogue.ask",
+            3 => "dialogue.choose",
+            4 => "dialogue.input",
+            5 => "party.choose",
+            _ => anyhow::bail!("unknown action"),
+        },
+        204 => "session.start",
+        205 => "flag.set",
+        206 => "flag.clear",
+        _ => anyhow::bail!("unknown event"),
+    })
+}
+
+// Older clients wrote only the position. Never forward a raw context string.
+fn add_context(event: &mut serde_json::Value, context: &str) -> Result<()> {
+    let fields = context.split('|').collect::<Vec<_>>();
+    let [git, mods, scene, script, flags, state, history] = fields.as_slice() else {
+        anyhow::bail!("invalid context")
+    };
+    ensure!(valid_revision(git) && valid_revision(mods));
+    ensure!(
+        scene.len() <= 80
+            && scene
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"_-".contains(&c))
+    );
+    if *script != "-" {
+        let (file, line) = script.split_once(':').context("script")?;
+        ensure!(
+            file.len() <= 110
+                && file.ends_with(".lua")
+                && file
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(&c))
+        );
+        ensure!(line.parse::<u32>()? > 0);
+    }
+    ensure!(*flags == "-" || (flags.len() <= 128 && flags.bytes().all(|c| b"012".contains(&c))));
+    let numbers = state
+        .split(',')
+        .map(str::parse::<u32>)
+        .collect::<Result<Vec<_>, _>>()?;
+    let [ready, battle, turn, opcode, pc, frame] = numbers.as_slice() else {
+        anyhow::bail!("invalid state")
+    };
+    ensure!(*ready <= 1 && *battle <= 1);
+    let mut trail = Vec::new();
+    for item in history.split_terminator(',') {
+        let parts = item
+            .split(':')
+            .map(str::parse::<u32>)
+            .collect::<Result<Vec<_>, _>>()?;
+        let [tick, code, value] = parts.as_slice() else {
+            anyhow::bail!("invalid history")
+        };
+        ensure!(trail.len() < 50 && tick <= frame);
+        let name = event_name(*code, *value)?;
+        trail.push(json!({"category":"game","message":name,"data":{"frame":tick,"value":value}}));
+    }
+    event["tags"]["engine_git"] = json!(git);
+    event["tags"]["mods_git"] = json!(mods);
+    event["extra"]["game"] = json!({"scene":scene, "script":script, "quest_phases":flags,
+        "field_ready":*ready==1,"battle":*battle==1,"turn":turn,"last_opcode":opcode,
+        "last_script_pc":pc,"frame":frame});
+    // Retain a copy for servers that discard the breadcrumbs interface.
+    event["extra"]["history"] = json!(trail);
+    event["breadcrumbs"] = json!({"values":trail});
+    Ok(())
+}
+
+fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
+    let mut fields = raw.splitn(10, |b| *b == b'\n');
+    let mut next = || -> Result<&str> {
+        Ok(std::str::from_utf8(
+            fields.next().context("missing field")?,
+        )?)
+    };
+    ensure!(next()? == "K1" && next()? == consent);
+    let release = next()?;
+    let build = next()?;
+    let platform = next()?;
+    let kind = next()?;
+    let location = next()?;
+    let trace = next()?;
+    let note = next()?;
+    let image = fields.next().context("truncated")?;
+    let safe = |s: &str| {
+        s.len() <= 128
+            && s.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"._+-".contains(&c))
+    };
+    ensure!(safe(release) && safe(build) && safe(platform) && safe(kind) && note.len() <= 256);
+    ensure!(
+        matches!(kind, "lua" | "freeze" | "feedback")
+            || kind.starts_with("trap-")
+            || kind.starts_with("fault-")
+    );
+    let (location, context) = location
+        .split_once('|')
+        .map_or((location, None), |(p, c)| (p, Some(c)));
+    let mut pos = location.split_whitespace();
+    let mut coord = || {
+        pos.next()
+            .context("position")?
+            .parse::<i32>()
+            .context("number")
+    };
+    let (zone, x, y, z) = (coord()?, coord()?, coord()?, coord()?);
+    let quest = pos.next().unwrap_or("-");
+    ensure!(safe(quest) && pos.next().is_none() && trace.len() < 2048);
+    let frames = trace
+        .split_whitespace()
+        .map(|f| {
+            if kind == "lua" {
+                let (file, line) = f.split_once(':').context("lua frame")?;
+                ensure!(safe(file) && file.ends_with(".lua"));
+                Ok(json!({"filename":file,"lineno":line.parse::<u32>()?,"in_app":true}))
+            } else {
+                ensure!(f.starts_with("0x") && u64::from_str_radix(&f[2..], 16).is_ok());
+                Ok(json!({"instruction_addr":f,"addr_mode":"rel:0"}))
+            }
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let manual = kind == "feedback";
+    ensure!(manual || (note.is_empty() && image.is_empty()));
+    ensure!(
+        !manual
+            || (!note.contains(['/', '\\', '@', '\r'])
+                && !note.to_ascii_lowercase().contains(".sav")
+                && !note.to_ascii_lowercase().contains(".nds"))
+    );
+    let group = match kind {
+        "lua" => trace
+            .split_whitespace()
+            .take(3)
+            .collect::<Vec<_>>()
+            .join(" "),
+        "freeze" => zone.to_string(),
+        "feedback" => id.to_string(),
+        _ if kind.starts_with("fault-") => {
+            trace.split_whitespace().next().unwrap_or("-").to_owned()
+        }
+        _ => trace
+            .split_whitespace()
+            .skip(2)
+            .take(4)
+            .collect::<Vec<_>>()
+            .join(" "),
+    };
+    let mut event = json!({"event_id":id,"platform":"native","environment":"playtest",
+        "release":format!("kanto@{release}"),"tags":{"kind":kind,"build":build,"platform":platform,"zone":zone.to_string()},
+        "level":if manual{"info"}else{"error"},"message":if manual{note}else{kind},
+        "fingerprint":["kanto",kind,group],"extra":{"map":zone,"x":x,"y":y,"z":z,"quest":quest,"trace":trace}});
+    if let Some(context) = context {
+        add_context(&mut event, context)?;
+    }
+    if !frames.is_empty() {
+        event["exception"] = json!({"values":[{"type":kind,"value":kind,"stacktrace":{"frames":frames.iter().rev().collect::<Vec<_>>()}}]});
+    }
+    let mut body = format!(
+        "{}\n{}\n{event}\n",
+        json!({"event_id":id}),
+        json!({"type":"event"})
+    )
+    .into_bytes();
+    if !image.is_empty() {
+        ensure!(image.starts_with(b"\x89PNG\r\n\x1a\n"));
+        body.extend(format!("{}\n",json!({"type":"attachment","filename":"game.png","content_type":"image/png","length":image.len()})).as_bytes());
+        body.extend(image);
+        body.push(b'\n');
+    }
+    Ok(body)
+}
+
+fn drain(dir: &Path, dsn: &str) -> Result<()> {
+    let url = endpoint(dsn)?;
+    let policy = dir.join("consent");
+    let consent = fs::read_to_string(&policy)?;
+    ensure!(consent.len() == 16 && consent.bytes().all(|c| c.is_ascii_hexdigit()));
+    // Launchers sharing a profile must never send the same pending batch.
+    // The OS releases this lock even when the game is terminated.
+    let lease = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join("sending.lock"))?;
+    lease.try_lock()?;
+    let retry = dir.join("retry");
+    if fs::read_to_string(&retry)
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(0)
+        > now()
+    {
+        return Ok(());
+    }
+    let agent = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout(Duration::from_secs(4))
+        .build();
+    let mut paths = fs::read_dir(dir)?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "evt"))
+        .collect::<Vec<_>>();
+    paths.sort();
+    for path in paths {
+        let meta = path.symlink_metadata()?;
+        if !meta.is_file() || meta.len() > (2 << 20) + 4096 {
+            continue;
+        }
+        let raw = fs::read(&path)?;
+        let id = hex::encode(
+            &digest(&SHA256, path.file_name().unwrap().as_encoded_bytes()).as_ref()[..16],
+        );
+        let Ok(body) = envelope(&raw, &id, &consent) else {
+            fs::remove_file(path)?;
+            continue;
+        };
+        if fs::read_to_string(&policy)? != consent {
+            break;
+        }
+        let response = match agent
+            .post(url.as_str())
+            .set("Content-Type", "application/x-sentry-envelope")
+            .send_bytes(&body)
+        {
+            Ok(r) | Err(ureq::Error::Status(_, r)) => r,
+            Err(e) => return Err(e.into()),
+        };
+        let pause = delay(&response);
+        if pause > 0 {
+            fs::write(&retry, now().saturating_add(pause).to_string())?;
+        }
+        if (200..300).contains(&response.status()) || matches!(response.status(), 400 | 413 | 422) {
+            fs::remove_file(path)?;
+        } else {
+            break;
+        }
+        if pause > 0 {
+            break;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::{BufRead, BufReader, Read, Write},
+        net::TcpListener,
+        thread,
+    };
+    const YES: &str = "0123456789abcdef";
+    const SAMPLE:&str="K1\n0123456789abcdef\n20261001+7\nab01\nmacOS\nlua\n42 1 2 3 parcel\nparcel.lua:23 main.lua:4\n\n";
+
+    fn server(reply: &'static str) -> (String, thread::JoinHandle<Vec<u8>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let dsn = format!("http://abc@{}/42", listener.local_addr().unwrap());
+        (
+            dsn,
+            thread::spawn(move || {
+                let (mut socket, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(&socket);
+                let mut headers = String::new();
+                while !headers.ends_with("\r\n\r\n") {
+                    assert!(reader.read_line(&mut headers).unwrap() > 0);
+                }
+                let h = headers.to_lowercase();
+                assert!(h.starts_with("post /api/42/envelope/?sentry_key=abc&sentry_version=7 "));
+                assert!(h.contains("application/x-sentry-envelope"));
+                let n = h
+                    .lines()
+                    .find_map(|s| s.strip_prefix("content-length: "))
+                    .unwrap()
+                    .parse()
+                    .unwrap();
+                let mut body = vec![0; n];
+                reader.read_exact(&mut body).unwrap();
+                write!(
+                    socket,
+                    "HTTP/1.1 {reply}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+                .unwrap();
+                body
+            }),
+        )
+    }
+
+    #[test]
+    fn offline_errors_retry_and_consent() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let dir = tmp.path();
+        let file = dir.join("1.evt");
+        fs::write(&file, SAMPLE)?;
+        let (dsn, received) = server("503 Unavailable");
+        assert!(drain(dir, &dsn).is_err());
+        fs::write(dir.join("consent"), "no")?;
+        assert!(drain(dir, &dsn).is_err());
+        fs::write(dir.join("consent"), YES)?;
+        assert!(drain(dir, "http://abc@127.0.0.1:0/42").is_err());
+        drain(dir, &dsn)?;
+        let original = received.join().unwrap();
+        assert!(file.exists());
+        let (dsn, received) = server("429 Too Many Requests\r\nRetry-After: 65");
+        drain(dir, &dsn)?;
+        assert_eq!(received.join().unwrap(), original);
+        drain(dir, &dsn)?; // No listener. The persisted cooldown must prevent a request.
+        assert!(file.exists());
+        fs::remove_file(dir.join("retry"))?;
+        let (dsn, received) = server("200 OK\r\nX-Sentry-Rate-Limits: 90:error:organization, 10::");
+        drain(dir, &dsn)?;
+        assert_eq!(received.join().unwrap(), original);
+        assert!(!file.exists());
+        assert!(fs::read_to_string(dir.join("retry"))?.parse::<u64>()? >= now() + 88);
+        fs::remove_file(dir.join("retry"))?;
+        drain(dir, &dsn)?;
+        Ok(())
+    }
+
+    #[test]
+    fn self_hosted_origin_is_pinned() -> Result<()> {
+        let dsn = "https://abc@crashes.example.org:8443/1";
+        let url = checked_endpoint(dsn, Some(dsn))?;
+        assert_eq!(
+            url.as_str(),
+            "https://crashes.example.org:8443/api/1/envelope/?sentry_key=abc&sentry_version=7"
+        );
+        assert!(checked_endpoint(dsn, None).is_err());
+        assert!(checked_endpoint("https://abc@untrusted.example.org/1", Some(dsn)).is_err());
+        let insecure = "http://abc@crashes.example.org/1";
+        assert!(checked_endpoint(insecure, Some(insecure)).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn self_hosted_subpath() -> Result<()> {
+        let dsn = "https://abc@mc.nikev.fr/glitch-tip/1";
+        let url = checked_endpoint(dsn, Some(dsn))?;
+        assert_eq!(
+            url.as_str(),
+            "https://mc.nikev.fr/glitch-tip/api/1/envelope/?sentry_key=abc&sentry_version=7"
+        );
+        assert!(checked_endpoint(dsn, None).is_err());
+        for invalid in [
+            "https://abc@mc.nikev.fr/glitch-tip/",
+            "https://abc@mc.nikev.fr/glitch-tip//1",
+            "https://abc@mc.nikev.fr/glitch%2ftip/1",
+        ] {
+            assert!(checked_endpoint(invalid, Some(invalid)).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn diagnostic_context_is_bounded_and_typed() -> Result<()> {
+        let context = "unknown|unknown|lab|test.lua:7|012|1,1,2,3,4,50|0:204:0,49:113:2";
+        let record = SAMPLE.replace("parcel\n", &format!("parcel|{context}\n"));
+        let bytes = envelope(record.as_bytes(), "a", YES)?;
+        let event: serde_json::Value =
+            serde_json::from_slice(bytes.split(|c| *c == 10).nth(2).unwrap())?;
+        assert_eq!(event["extra"]["game"]["script"], "test.lua:7");
+        assert_eq!(event["extra"]["game"]["battle"], true);
+        assert_eq!(event["breadcrumbs"]["values"][1]["message"], "battle.turn");
+        for bad in [
+            record.replace("test.lua", "/Users/Alice/test.lua"),
+            record.replace("|012|", "|Alice|"),
+            record.replace("49:113", "49:999"),
+            record.replace("49:113", "51:113"),
+            record.replace("0:204:0,", &"0:204:0,".repeat(50)),
+            record.replace("unknown", "bad-revision"),
+        ] {
+            assert!(envelope(bad.as_bytes(), "a", YES).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn allowlist_and_grouping() -> Result<()> {
+        for dsn in [
+            "",
+            "http://abc@o1.ingest.de.sentry.io/1",
+            "https://abc@example.org/1",
+            "https://abc@o1.ingest.us.sentry.io/1",
+        ] {
+            assert!(endpoint(dsn).is_err());
+        }
+        assert!(endpoint("https://abc@o1.ingest.de.sentry.io/1").is_ok());
+        for v in [
+            SAMPLE.replace("parcel.lua", "/Users/Alice/parcel.lua"),
+            SAMPLE.replace("main.lua:4", "save.sav"),
+            format!("{SAMPLE}ROM"),
+            SAMPLE.replace("\n\n", "\nAlice\n"),
+        ] {
+            assert!(envelope(v.as_bytes(), "a", YES).is_err());
+        }
+        assert!(envelope(SAMPLE.as_bytes(), "a", "other").is_err());
+        let parse = |s: &str| -> Result<serde_json::Value> {
+            let b = envelope(s.as_bytes(), "a", YES)?;
+            Ok(serde_json::from_slice(
+                b.split(|c| *c == 10).nth(2).unwrap(),
+            )?)
+        };
+        let a = parse(SAMPLE)?;
+        assert_eq!(
+            a["fingerprint"],
+            parse(&SAMPLE.replace("42 1", "83 2"))?["fingerprint"]
+        );
+        assert_eq!(a["release"], "kanto@20261001+7");
+        assert_eq!(
+            a["exception"]["values"][0]["stacktrace"]["frames"][1]["lineno"],
+            23
+        );
+        assert!(a.get("user").is_none());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "explicit disposable game profile only"]
+    fn local_game_queue() -> Result<()> {
+        let dir = std::env::var("EIDOS_REPORT_FIXTURE")?;
+        let dir = Path::new(&dir);
+        let n = fs::read_dir(dir)?
+            .flatten()
+            .filter(|e| e.path().extension().is_some_and(|x| x == "evt"))
+            .count();
+        ensure!(n > 0);
+        for _ in 0..n {
+            let (dsn, received) = server("200 OK\r\nX-Sentry-Rate-Limits: 1::");
+            drain(dir, &dsn)?;
+            ensure!(dir.join("retry").exists());
+            fs::remove_file(dir.join("retry"))?;
+            let body = received.join().unwrap();
+            let event: serde_json::Value =
+                serde_json::from_slice(body.split(|c| *c == 10).nth(2).unwrap())?;
+            println!(
+                "{} {} {} bytes",
+                event["fingerprint"],
+                event["extra"],
+                body.len()
+            );
+        }
+        Ok(())
+    }
+}

@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -134,6 +135,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         ):
             raise ValueError(f"Incompatible mod or missing dependency - {name}")
         packages[name] = dict(package(public, files), version=meta["version"], dependencies=deps)
+    revision_for = runpy.run_path(str(ROOT / "eidos/tools/report_build.py"))["revision"]
     revision = time.time_ns()
     seconds, nanos = divmod(revision, 1_000_000_000)
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
@@ -143,6 +145,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         "api": 7,
         "version": version,
         "revision": revision,
+        "mods_git": revision_for("mods") if root == ROOT else "unknown",
         "relay_port": relay_port,
         "mods": mods,
         "packages": packages,
