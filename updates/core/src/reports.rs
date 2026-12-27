@@ -262,18 +262,17 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
     let kind = next()?;
     let location = next()?;
     let trace = next()?;
-    let note = next()?;
-    let image = fields.next().context("truncated")?;
+    // K1 automatic events end with two newlines. Reject old manual
+    // reports and any free text or binary payload before opening a connection.
+    ensure!(next()?.is_empty() && fields.next() == Some(&b""[..]));
     let safe = |s: &str| {
         s.len() <= 128
             && s.bytes()
                 .all(|c| c.is_ascii_alphanumeric() || b"._+-".contains(&c))
     };
-    ensure!(safe(release) && safe(build) && safe(platform) && safe(kind) && note.len() <= 256);
+    ensure!(safe(release) && safe(build) && safe(platform) && safe(kind));
     ensure!(
-        matches!(kind, "lua" | "freeze" | "feedback")
-            || kind.starts_with("trap-")
-            || kind.starts_with("fault-")
+        matches!(kind, "lua" | "freeze") || kind.starts_with("trap-") || kind.starts_with("fault-")
     );
     let (location, context) = location
         .split_once('|')
@@ -301,14 +300,6 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
             }
         })
         .collect::<Result<Vec<_>>>()?;
-    let manual = kind == "feedback";
-    ensure!(manual || (note.is_empty() && image.is_empty()));
-    ensure!(
-        !manual
-            || (!note.contains(['/', '\\', '@', '\r'])
-                && !note.to_ascii_lowercase().contains(".sav")
-                && !note.to_ascii_lowercase().contains(".nds"))
-    );
     let group = match kind {
         "lua" => trace
             .split_whitespace()
@@ -316,7 +307,6 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
             .collect::<Vec<_>>()
             .join(" "),
         "freeze" => zone.to_string(),
-        "feedback" => id.to_string(),
         _ if kind.starts_with("fault-") => {
             trace.split_whitespace().next().unwrap_or("-").to_owned()
         }
@@ -329,7 +319,7 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
     };
     let mut event = json!({"event_id":id,"platform":"native","environment":"playtest",
         "release":format!("kanto@{release}"),"tags":{"kind":kind,"build":build,"platform":platform,"zone":zone.to_string()},
-        "level":if manual{"info"}else{"error"},"message":if manual{note}else{kind},
+        "level":"error","message":kind,
         "fingerprint":["kanto",kind,group],"extra":{"map":zone,"x":x,"y":y,"z":z,"quest":quest,"trace":trace}});
     if let Some(context) = context {
         add_context(&mut event, context)?;
@@ -337,18 +327,12 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
     if !frames.is_empty() {
         event["exception"] = json!({"values":[{"type":kind,"value":kind,"stacktrace":{"frames":frames.iter().rev().collect::<Vec<_>>()}}]});
     }
-    let mut body = format!(
+    let body = format!(
         "{}\n{}\n{event}\n",
         json!({"event_id":id}),
         json!({"type":"event"})
     )
     .into_bytes();
-    if !image.is_empty() {
-        ensure!(image.starts_with(b"\x89PNG\r\n\x1a\n"));
-        body.extend(format!("{}\n",json!({"type":"attachment","filename":"game.png","content_type":"image/png","length":image.len()})).as_bytes());
-        body.extend(image);
-        body.push(b'\n');
-    }
     Ok(body)
 }
 
@@ -386,7 +370,11 @@ fn drain(dir: &Path, dsn: &str) -> Result<()> {
     paths.sort();
     for path in paths {
         let meta = path.symlink_metadata()?;
-        if !meta.is_file() || meta.len() > (2 << 20) + 4096 {
+        if !meta.is_file() {
+            continue;
+        }
+        if meta.len() > 4096 {
+            fs::remove_file(path)?;
             continue;
         }
         let raw = fs::read(&path)?;
@@ -466,6 +454,27 @@ mod tests {
                 body
             }),
         )
+    }
+
+    #[test]
+    fn discard_legacy_feedback_without_network() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let dir = tmp.path();
+        fs::write(dir.join("consent"), YES)?;
+        let manual = SAMPLE
+            .replace("\nlua\n", "\nfeedback\n")
+            .replace("parcel.lua:23 main.lua:4", "");
+        fs::write(dir.join("1.evt"), &manual)?;
+        fs::write(dir.join("2.evt"), format!("{manual}{}", "x".repeat(4096)))?;
+        fs::write(
+            dir.join("3.evt"),
+            manual.replace("\n\n\n", "\n\nPrivate note\n"),
+        )?;
+        drain(dir, "http://abc@127.0.0.1:0/42")?;
+        assert!(!fs::read_dir(dir)?
+            .flatten()
+            .any(|entry| entry.path().extension().is_some_and(|ext| ext == "evt")));
+        Ok(())
     }
 
     #[test]

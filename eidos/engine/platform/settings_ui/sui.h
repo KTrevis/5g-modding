@@ -64,7 +64,7 @@ static inline int strip_fixed(void)
 static const int k_tab_order[] = { 0, 1, 2, 3, 4, 5, 6 };
 /* From inside the game (the field menu's OPTIONS, sdk/mod_title.h bw_settings_in_game): no Mods (a mod's switch
  * restarts the run), no Network (its rows ask for the game's keyboard, which this screen cannot push from there),
- * no tabs of the mods' own. */
+ * only mod tabs containing buttons exclusively. */
 static const int k_tab_order_game[] = { 8, 0, 1, 2, 3, 6 };     /* (8: TAB_GAME, the game's own options first) */
 
 static inline const int *strip_order(void)

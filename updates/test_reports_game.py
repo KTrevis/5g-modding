@@ -36,7 +36,7 @@ class GameReports(unittest.TestCase):
             'end)\n'
         )
 
-    def launch(self, mode, crash="", campaign=False):
+    def launch(self, mode, crash=""):
         profile = self.root / mode
         queue = profile / "reports"
         (profile / "saves").mkdir(parents=True)
@@ -46,9 +46,8 @@ class GameReports(unittest.TestCase):
         ).strip()
         save = os.environ.get("SAVE") or Path(common).parent / "eidos/build-play/profile/saves/pokeblack.sav"
         shutil.copyfile(save, profile / "saves/pokeblack.sav")
-        mods = ROOT / "mods/kanto" if campaign else self.fixture
-        args = ["./play-test", "--mods", mods, "--window", "--layout", "one",
-                "--profile-dir", profile, "--frames", "400" if campaign else "140"]
+        args = ["./play-test", "--mods", self.fixture, "--window", "--layout", "one",
+                "--profile-dir", profile, "--frames", "140"]
         env = dict(os.environ, TMPDIR=str(self.root), GAME=self.game, EIDOS_REPORT_TEST=mode, EIDOS_DEBUG_CRASH=crash)
         with (profile / "log").open("w") as log:
             process = subprocess.Popen(args, cwd=ROOT, env=env, stdout=log,
@@ -118,11 +117,6 @@ class GameReports(unittest.TestCase):
     def test_freeze(self):
         queue = self.launch("yes", "110:hang")
         self.assertEqual(sum(b"\nfreeze\n" in f.read_bytes() for f in queue.glob("*.evt")), 1)
-        self.send(queue)
-
-    def test_feedback(self):
-        queue = self.launch("form", campaign=True)
-        self.assertTrue(any(b"\nLocal test\n\x89PNG" in f.read_bytes() for f in queue.glob("*.evt")))
         self.send(queue)
 
 

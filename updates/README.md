@@ -248,7 +248,7 @@ Caddy redirects old dashboard links and proxies legacy envelope POSTs at
 `https://mc.nikev.fr/glitch-tip/api/1/envelope/` directly to the same project.
 Expose the project envelope endpoint to testers over HTTPS, suppress proxy
 access logs and forwarded client IPs, and enable IP scrubbing at both
-organization and project level. Verify attachment support separately.
+organization and project level.
 Do not use the SSH tunnel's loopback URL in a distributed client.
 
 For Sentry Cloud, create an organization in the EU region, or use an existing EU
@@ -265,14 +265,13 @@ these native changes. Reconfigure and rebuild to change the DSN.
 
 ### Player controls and data
 
-- Choose **Allow** or **Decline** on first launch. Open **?** or press **F8**
-  in the single-screen game to change the choice or use **Report a problem**.
+- Choose **Allow** or **Decline** on first launch. In single-screen mode,
+  open **Settings → Privacy → Automatic error reports** to change your
+  choice. The `report-privacy` mod adds this control.
   Turning reports off deletes pending events. An HTTP request already in
   flight cannot be recalled.
-- A manual report can include a comment and an optional 256 × 192 PNG of
-  the 3D layer. It excludes the interface, dialogue and desktop. The editor
-  rejects common path markers and the known trainer name. Keep personal
-  information out of free text. Filters cannot identify every name.
+- Report other bugs on Discord. The game has no feedback form and sends
+  no screenshots or comments. The uploader discards old manual reports.
 - Local crash files in `profile/crashes` can contain sensitive text. Keep
   them private. Only structured records in `profile/reports` enter the
   queue. Automatic records exclude stderr, raw Lua errors, variable values,
@@ -293,9 +292,9 @@ these native changes. Reconfigure and rebuild to change the DSN.
   under `extra.history` even if it drops the breadcrumbs interface.
 - Sentry events use the playtest environment. Lua grouping uses source
   locations. Native grouping uses relative PCs and can change between
-  builds. Freezes group by map. Manual reports are separate.
+  builds. Freezes group by map.
 - The collector keeps at most 16 completed events including one reserved
-  fault slot. Each has up to 4 KiB of metadata and 2 MiB of image data.
+  fault slot. Each has up to 4 KiB of structured data.
   It drops the oldest entries first. The uploader runs in a worker on launch.
   The current Windows bootstrap also drains after game exit. Legacy Python
   launchers and standalone game launches lack that worker.
@@ -382,6 +381,6 @@ KANTO_REPORT_GAME_TEST=1 python3 updates/test_reports_game.py
 
 The optional game suite runs hidden, single-screen sessions. It checks Lua
 and coroutine errors, consent refusal, 50-event rollover, script locations,
-a trap, a freeze and a manual PNG.
+a trap and a freeze.
 It passes disposable queues to a loopback-only fake server. Do not point
 the queue test at a player profile. The test removes acknowledged records.

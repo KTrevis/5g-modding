@@ -16,11 +16,8 @@ static char folder[1200], release[96], consent[17], mods_git[48] = "unknown", lo
 static SDL_SpinLock lock;
 static SDL_AtomicInt heartbeat, background, paused, playing, battle;
 static int enabled, allowed;
-static enum { CLOSED, ASK, REPORT, SAVED, FAILED } page;
-static char note[257], trainer[128];
-static bool private_note;
-static SDL_IOStream *picture;
-static int attach;
+static enum { CLOSED, ASK, PRIVACY, FAILED } page;
+static char trainer[128];
 static char seen[64][1536];
 static int count;
 
@@ -143,7 +140,7 @@ static void prune(int keep)
     SDL_free(files);
 }
 
-static bool save(const char *kind, const char *trace, const char *comment, SDL_IOStream *image)
+static bool save(const char *kind, const char *trace)
 {
     if (!enabled || !SDL_TryLockSpinlock(&lock)) return false;
     bool ok = false;
@@ -155,24 +152,11 @@ static bool save(const char *kind, const char *trace, const char *comment, SDL_I
                  (unsigned long long)SDL_GetPerformanceCounter());
         path(file, name);
         path(tmp, "writing.tmp");
-        int n = snprintf(header, sizeof header, "K1\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n", consent, release,
-                         KANTO_BUILD_ID, SDL_GetPlatform(), kind, location, trace, comment);
-        Sint64 size = image ? SDL_GetIOSize(image) : 0;
-        if (n > 0 && n < (int)sizeof header && size >= 0 && size <= 2 * 1024 * 1024) {
-            SDL_IOStream *out = SDL_IOFromFile(tmp, "wb");
-            if (out) {
-                ok = SDL_WriteIO(out, header, n) == (size_t)n;
-                if (image) {
-                    void *data = SDL_GetPointerProperty(SDL_GetIOProperties(image),
-                                                        SDL_PROP_IOSTREAM_DYNAMIC_MEMORY_POINTER, NULL);
-                    ok = ok && data && SDL_WriteIO(out, data, size) == (size_t)size;
-                }
-                ok = SDL_CloseIO(out) && ok;
-                if (ok) {
-                    prune(14);
-                    ok = SDL_RenamePath(tmp, file);
-                }
-            }
+        int n = snprintf(header, sizeof header, "K1\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n\n", consent, release,
+                         KANTO_BUILD_ID, SDL_GetPlatform(), kind, location, trace);
+        if (n > 0 && n < (int)sizeof header && SDL_SaveFile(tmp, header, (size_t)n)) {
+            prune(14);
+            ok = SDL_RenamePath(tmp, file);
         }
     }
     SDL_UnlockSpinlock(&lock);
@@ -281,7 +265,7 @@ static void choose(int yes)
     allowed = 0;
     if (SDL_SaveFile(tmp, yes ? consent : "no", yes ? 16 : 2) && SDL_RenamePath(tmp, file)) {
         allowed = yes;
-        page = yes ? CLOSED : REPORT;
+        page = CLOSED;
     } else {
         SDL_RemovePath(file);
         page = FAILED;
@@ -301,7 +285,7 @@ static void choose(int yes)
 void reports_crash(const char *kind, const char *trace)
 {
     if (enabled) bw_crash_log_say("Kanto %s build %s at %s\n", release, KANTO_BUILD_ID, location);
-    save(kind, trace, "", NULL);
+    save(kind, trace);
 }
 
 void reports_lua(const char *trace)
@@ -309,7 +293,7 @@ void reports_lua(const char *trace)
     if (!allowed || count >= 64 || !*trace) return;
     for (int i = 0; i < count; i++)
         if (!strcmp(trace, seen[i])) return;
-    if (save("lua", trace, "", NULL)) SDL_strlcpy(seen[count++], trace, sizeof seen[0]);
+    if (save("lua", trace)) SDL_strlcpy(seen[count++], trace, sizeof seen[0]);
 }
 
 void reports_pause(int value)
@@ -331,7 +315,7 @@ static int SDLCALL watch(void *unused)
             SDL_GetAtomicInt(&background) || (!SDL_GetAtomicInt(&playing) && !SDL_GetAtomicInt(&battle)))
             since = now;
         if (since && now - since >= 15000) {
-            save("freeze", "", "", NULL);
+            save("freeze", "");
             since = 0;
         }
         last = tick;
@@ -398,7 +382,6 @@ void reports_init(const char *profile)
         choose(0);
         page = CLOSED;
     }
-    if (!strcmp(test, "form")) choose(1);
     SDL_SetAtomicInt(&playing, 1);
 #endif
     if (allowed && !used) remember(204, 0);
@@ -410,131 +393,49 @@ void reports_init(const char *profile)
     if (thread) SDL_DetachThread(thread);
 }
 
-/* Capture only the world. The UI can contain chat and trainer names. */
-static void capture_world(void)
-{
-    u32 addr = w2c_game_report_world(&g_game);
-    if (!addr) return;
-    SDL_Surface *surface =
-        SDL_CreateSurfaceFrom(256, 192, SDL_PIXELFORMAT_RGBA32, host_ptr(addr, 256 * 192 * 4), 256 * 4);
-    if (!surface) return;
-    picture = SDL_IOFromDynamicMem();
-    if (picture && !SDL_SavePNG_IO(surface, picture, false)) {
-        SDL_CloseIO(picture);
-        picture = NULL;
-    }
-    SDL_DestroySurface(surface);
-}
-
-static int width, height, left, top, box, badge_x, badge_y;
-static SDL_Window *editor;
-static bool pending;
+static int width, height, left, top, box;
 
 bool reports_modal(void) { return enabled && page != CLOSED && width > 0; }
-
-static void click(int x, int y, SDL_Window *window);
 
 void reports_tick(void)
 {
     if (!enabled) return;
     ++frame_number;
     SDL_AddAtomicInt(&heartbeat, 1);
-#if !defined(EIDOS_KANTO_CHANNEL) && !defined(EIDOS_KANTO_PORTABLE)
-    static int tick;
-    const char *test = getenv("EIDOS_REPORT_TEST");
-    ++tick;
-    if (tick == 310 && !strcmp(test, "form")) pending = true;
-    if (tick == 350 && !strcmp(test, "form") && page == REPORT) {
-        strcpy(note, "Local test");
-        click(left + 20, top + 90, NULL);
-        click(left + box - 25, top + 150, NULL);
-    }
-#endif
-    if (pending) {
-        pending = false;
-        capture_world();
-        page = REPORT;
-    }
 }
 
-static void close_page(void)
+void reports_open(void)
 {
-    if (editor) SDL_StopTextInput(editor);
-    editor = NULL;
-    if (picture) SDL_CloseIO(picture);
-    picture = NULL;
-    attach = 0;
-    note[0] = 0;
-    private_note = false;
-    page = CLOSED;
+    if (enabled && page == CLOSED) page = PRIVACY;
 }
 
-static void click(int x, int y, SDL_Window *window)
+static void click(int x, int y)
 {
-    if (page == CLOSED) {
-        if (allowed)
-            pending = true;
-        else
-            page = REPORT;
-        return;
-    }
     x -= left;
     y -= top;
-    if (x < 0 || x >= box || y < 0 || y >= 176) return;
-    if (page == REPORT && allowed) {
-        if (y >= 34 && y < 78 && window) {
-            editor = window;
-            SDL_StartTextInput(window);
-        }
-        if (y >= 78 && y < 106 && picture) attach = !attach;
-        if (y >= 106 && y < 135) {
-            close_page();
-            choose(0);
-        }
-    }
-    if (y < 136) return;
+    if (x < 8 || x >= box - 8 || y < 137 || y >= 167 || abs(x - box / 2) < 8) return;
     int right = x >= box / 2;
-    if (page == ASK) {
+    if (page == ASK)
         choose(right);
-        if (page != FAILED) close_page();
-    } else if (page == REPORT && right) {
-        if (!allowed)
+    else if (page == PRIVACY && right) {
+        if (allowed)
+            choose(0);
+        else
             page = ASK;
-        else {
-            private_note = (*trainer && SDL_strcasestr(note, trainer)) || strpbrk(note, "/\\@") ||
-                           SDL_strcasestr(note, ".sav") || SDL_strcasestr(note, ".nds");
-            if (private_note) return;
-            bool ok = save("feedback", "", note, attach ? picture : NULL);
-            close_page();
-            page = ok ? SAVED : FAILED;
-        }
     } else
-        close_page();
+        page = CLOSED;
 }
 
 bool reports_event(SDL_Event *ev)
 {
-    if (!enabled || !width) return false;
-    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat) {
-        if (ev->key.key == SDLK_F8 && page == CLOSED) {
-            click(0, 0, NULL);
-            return true;
+    if (!reports_modal()) return false;
+    if (ev->type == SDL_EVENT_KEY_DOWN) {
+        if (!ev->key.repeat && ev->key.key == SDLK_ESCAPE) {
+            if (page == ASK)
+                choose(0);
+            else
+                page = CLOSED;
         }
-        if (page == CLOSED) return false;
-        if (ev->key.key == SDLK_ESCAPE) {
-            if (page == ASK) choose(0);
-            close_page();
-        } else if (ev->key.key == SDLK_BACKSPACE && *note) {
-            size_t n = strlen(note);
-            while (--n && ((unsigned char)note[n] & 192) == 128) {
-            }
-            note[n] = 0;
-        }
-        return true;
-    }
-    if (ev->type == SDL_EVENT_TEXT_INPUT && editor) {
-        const char *s = ev->text.text;
-        if (!strpbrk(s, "\r\n") && strlen(note) + strlen(s) < sizeof note) strcat(note, s);
         return true;
     }
     if (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev->type == SDL_EVENT_FINGER_DOWN) {
@@ -549,12 +450,10 @@ bool reports_event(SDL_Event *ev)
             x = ev->button.x * width / w;
             y = ev->button.y * height / h;
         }
-        if (page == CLOSED && (x < badge_x || x >= badge_x + 28 || y < badge_y || y >= badge_y + 24))
-            return false;
-        click(x, y, window);
+        click(x, y);
         return true;
     }
-    return page != CLOSED && (ev->type == SDL_EVENT_KEY_DOWN || ev->type == SDL_EVENT_MOUSE_WHEEL);
+    return ev->type == SDL_EVENT_MOUSE_WHEEL;
 }
 
 static void line(EidosUiCtx c, int y, const char *s, u32 color)
@@ -569,13 +468,7 @@ void reports_draw(EidosUiCtx c)
     width = c.canvas->w;
     height = c.canvas->h;
     c.clip = (EidosUiRect){0, 0, width, height};
-    badge_x = c.safe_l + 4;
-    badge_y = c.safe_t + 4;
-    if (page == CLOSED) {
-        ui_panel(&c, badge_x, badge_y, 28, 24, 0, 4, 0x172b38, 0x578395, 195);
-        ui_text(&c, badge_x + 10, badge_y + 5, "?", UI_WHITE, UI_INK, UI_FONT_MEDIUM, 1);
-        return;
-    }
+    if (page == CLOSED) return;
     box = SDL_min(354, width - c.safe_l - c.safe_r - 6);
     left = c.safe_l + (width - c.safe_l - c.safe_r - box) / 2;
     top = c.safe_t + (height - c.safe_t - c.safe_b - 176) / 2;
@@ -588,41 +481,19 @@ void reports_draw(EidosUiCtx c)
         line(c, 66, "Build, platform, stack, map, position,", UI_WHITE);
         line(c, 80, "quest progress and recent game events.", UI_WHITE);
         line(c, 94, "No save files or dialogue text.", UI_WHITE);
-        line(c, 111, "Change this anytime with ? or F8.", 0xa7cddd);
+        line(c, 111, "Change this in Settings > Privacy.", 0xa7cddd);
         cancel = "Decline";
         action = "Allow";
-    } else if (page == REPORT) {
-        line(c, 10, "Report a problem", 0x91ead6);
-        if (allowed) {
-            line(c, 30,
-                 private_note ? "Remove names, paths or email addresses."
-                              : "Leave out names and private details.",
-                 private_note ? 0xffbc9b : 0xa7cddd);
-            ui_panel(&c, left + 8, top + 48, box - 16, 27, 0, 3, 0x081722, editor ? 0x91ead6 : 0x426781, 255);
-            const char *tail = note;
-            while (*tail && ui_text_w(tail, UI_FONT_MEDIUM) > box - 30) {
-                do {
-                    tail++;
-                } while (((unsigned char)*tail & 192) == 128);
-            }
-            line(c, 54, *note ? tail : "Add a comment...", UI_WHITE);
-            line(c, 84,
-                 !picture ? "No 3D view available"
-                 : attach ? "[x] Attach 3D view without UI"
-                          : "[ ] Attach 3D view without UI",
-                 UI_WHITE);
-            line(c, 111, "Turn off reports and clear queue", 0xffbc9b);
-            action = "Send";
-        } else {
-            line(c, 50, "Reports are off.", UI_WHITE);
-            line(c, 72, "Enable reports to send a comment.", UI_WHITE);
-            action = "Enable";
-        }
+    } else if (page == PRIVACY) {
+        line(c, 10, "Automatic error reports", 0x91ead6);
+        line(c, 40, allowed ? "Reports are on." : "Reports are off.", UI_WHITE);
+        line(c, 65, "Crashes, freezes and Lua errors only.", UI_WHITE);
+        line(c, 82, "No screenshots or save files.", UI_WHITE);
+        if (allowed) line(c, 108, "Turning off clears pending reports.", 0xffbc9b);
+        action = allowed ? "Turn off" : "Enable...";
     } else {
-        line(c, 20, page == SAVED ? "Report queued" : "Could not save your choice or report", 0x91ead6);
-        line(c, 55, page == SAVED ? "We'll send it on exit or next launch" : "Check available disk space.",
-             UI_WHITE);
-        if (page == SAVED) line(c, 72, "when you're online.", UI_WHITE);
+        line(c, 20, "Could not save your choice", 0x91ead6);
+        line(c, 55, "Check available disk space.", UI_WHITE);
     }
     for (int i = 0; i < 2; i++) {
         int x = left + 8 + i * box / 2;
