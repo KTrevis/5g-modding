@@ -549,12 +549,18 @@ void bt_battle_begin(EidosUiCtx *c, Shell *s, UiBattleLayout *l, int what);
 void bt_shell_draw(EidosUiCtx *c, const Bt *b, const Shell *s, const char *prompt,
                        int own);
 
+/* effect.c */
+int bt_move_effect(const u8 *user, int move, int type, int status, u8 *foe);
+int bt_move_effect_all(const Bt *b, const u8 *user, int move, int type, int status);
+const char *bt_effect_words(int eff, u32 *col);
+const char *bt_effect_times(int eff);
+
 /* tiles.c */
 void bt_sheet_tile(EidosUiCtx *c, int x, int y, int w, int h, u32 col, int sel, int enabled);
 void bt_action_tile(EidosUiCtx *c, int x, int y, int w, int h, const char *label, u32 col,
                         int sel, int enabled);
 void bt_move_tile(EidosUiCtx *c, int x, int y, int w, int h, int type, const char *name,
-                      int pp, int maxpp, int sel, int enabled);
+                      int pp, int maxpp, int sel, int enabled, int effect);
 extern int g_bt_mv_rise_t;
 int bt_mv_rise(int i, int h);
 int bt_grid_step(const int *enabled, int cur, const EidosUiRect *at);

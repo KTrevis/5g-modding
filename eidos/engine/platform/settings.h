@@ -139,6 +139,9 @@ enum {
                                        effective" and "not very effective"
                                        messages take a colour for the hit's
                                        multiplier (engine/ui/battle/) */
+    EIDOS_OPT_MOVE_MATCHUPS,        /* 0 off, 1 on: the move menu shows each
+                                       move's multiplier on a foe seen before
+                                       (engine/ui/battle/effect.c)        */
 #ifdef EIDOS_PS4
     EIDOS_OPT_AA,                   /* the 3D's edge anti-aliasing: 0 auto (the
                                        default: not in a battle on the real map,

@@ -311,7 +311,9 @@ game: each is a lookup or the answer to this game's own call.
   fires for an egg, and nothing is cached: the game asks again each time.
   `BW_MOVE_SITE_PARTY_MENU` (2) checks each learned field command while
   building the party menu and again on selection. A mod can hide a learned
-  command by setting `known` to 0. No command is added to an empty slot.
+  command by setting `known` to 0. The menu also asks about Fly for a member
+  that has not learned it, and adds the command when `known` is set. Other
+  moves are never added.
   The test switch `EIDOS_DEBUG_MOVE_KNOWN=<slot>`
   answers known for that slot without a mod.
 - `egg.shiny.roll` (Lua only) fires once when the Day Care builds an egg,

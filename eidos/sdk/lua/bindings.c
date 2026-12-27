@@ -139,7 +139,7 @@ static int access_call(lua_State *L)
     char *bytes = NULL;
     if (!b->live && id != LUA_MON_REF && id != LUA_MON_GET &&
         id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX &&
-        id != LUA_SEASONLESS) /* static data, registered as the mod loads */
+        id != LUA_SEASONLESS && id != LUA_MOVE_REMINDER) /* static data, registered as the mod loads */
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
     case LUA_PLAY_CRY:
@@ -193,6 +193,13 @@ static int access_call(lua_State *L)
         break;
     case LUA_SELECT_PARTY:
         r.args[0] = checked(L, 1, 1, 0);
+        break;
+    case LUA_REPEL: /* no item reads the steps left */
+        r.args[0] = lua_isnoneornil(L, 1) ? 0 : checked(L, 1, 16, 0);
+        break;
+    case LUA_MOVE_REMINDER:
+        luaL_checktype(L, 1, LUA_TBOOLEAN);
+        r.args[0] = lua_toboolean(L, 1);
         break;
     case LUA_CATALOG: {
         size_t n;
@@ -375,6 +382,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"DaycareDeposit", LUA_DAYCARE_DEPOSIT, -1},
         {"DaycareWithdraw", LUA_DAYCARE_WITHDRAW, -1},
         {"SelectParty", LUA_SELECT_PARTY, -1},
+        {"Repel", LUA_REPEL, -1}, {"MoveReminder", LUA_MOVE_REMINDER, -1},
         {"PlayerSex", LUA_PLAYER_SEX, -1}, {"DexSighting", LUA_DEX_SIGHTING, -1},
         {"Catalog", LUA_CATALOG, -1}, {"DexPage", LUA_DEX_PAGE, -1},
         {"SeenSpeciesName", LUA_SEEN_SPECIES_NAME, -1},

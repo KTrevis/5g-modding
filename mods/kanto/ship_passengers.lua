@@ -60,7 +60,7 @@ passenger(667, "snorlax", 44, 3, 6, 3, function()
     if Mod.Game.DexSighting then Mod.Game.DexSighting(143) end
 end)
 passenger(669, "surf", 44, 3, 6, 3, "I've seen Pokémon ferry people across the water on their backs.")
-passenger(669, "cut", 69, 6, 6, 2, "A Pokémon that knows Cut can clear small trees from your path.")
+passenger(669, "cut", 69, 6, 6, 2, "With HM01, a Pokémon that can learn Cut can clear small trees from your path.")
 passenger(671, "father", 24, 3, 6, 3, "Have you visited the Safari Zone in Fuchsia City? I saw so many rare Pokémon!")
 passenger(671, "son", 8, 6, 6, 2, "Dad and I love the Safari Zone!")
 passenger(672, "captain-hint", 15, 3, 6, 3, "The captain looked so pale when he went upstairs. I hope he's all right.")

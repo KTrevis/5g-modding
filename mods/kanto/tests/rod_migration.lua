@@ -45,7 +45,8 @@ function bag:Remove(id, n)
     return true
 end
 package.loaded["mods.scenario-kit.quest"] = Q
-Mod = {Game = {GetInventory = function() return bag end}}
+package.loaded["mods.scenario-kit.scene"] = {onDisplay = function() end}
+Mod = {Game = {GetInventory = function() return bag end, SetMoveReminder = function() end}}
 local pick
 Mod.OnFishingSlot = function(fn) pick = fn end
 local snapshot = dofile("mods/kanto/tests/support/tables.lua")

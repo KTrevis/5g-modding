@@ -18,6 +18,7 @@ typedef struct {
     int flow_zone_plus_one, flow[8];
     size_t flow_bytes;
     u8 *flow_rgba;
+    int move_reminder; /* REMEMBER in the field menu's party list */
 } BwFieldService;
 
 typedef struct {

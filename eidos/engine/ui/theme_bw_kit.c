@@ -1701,3 +1701,51 @@ void rx_choice_row(EidosUiCtx *c, int cstyle, int x, int y, int w, int h, const 
         ui_text(c, x + 14, y + ty, label, R(0xD8D8D8u), (s32)R(0x0C0C0Cu), UI_FONT_LARGE, 1);
     }
 }
+
+/* A matchup (the game's class: 0 none, 1 a quarter, 2 a half, 3 plain, 4 twice, 5 four times) as chevrons,
+ * centred on (cx, cy): one up for twice, two for four times, down for a half and a quarter,
+ * a cross for no effect; nothing for a plain hit.  UI_MARK_LIGHT is for a white ground, UI_MARK_OUTLINE for the
+ * battle scene behind it. */
+void ui_effect_mark(EidosUiCtx *c, int cx, int cy, int eff, int flags, int a)
+{
+    static const char *const up[5] = { "....#....", "...###...", "..##.##..", ".##...##.", "##.....##" };
+    static const char *const cross[5] = { "##...##", ".##.##.", "..###..", ".##.##.", "##...##" };
+    static const u32 dark_ground[6] = { 0xA8ADB2u, 0xFF9A6Bu, 0xFF9A6Bu, 0u, 0x5FE08Au, 0x5FE08Au };
+    static const u32 light_ground[6] = { 0x666666u, 0xC04A18u, 0xC04A18u, 0u, 0x12873Fu, 0x12873Fu };
+    const int light = (flags & UI_MARK_LIGHT) != 0;
+    const char *const *shape = eff == 0 ? cross : up;
+    const int rows = 5, step = 4;
+    const int times = eff == 5 || eff == 1 ? 2 : 1, down = eff == 2 || eff == 1;
+    const int h = rows + step * (times - 1);
+    int pass, i, x, y, dx, dy;
+
+    if (eff < 0 || eff > 5 || eff == 3) {
+        return;
+    }
+    for (pass = light ? 1 : 0; pass < 2; pass++) {
+        for (i = 0; i < times; i++) {
+            for (y = 0; y < rows; y++) {
+                const char *row = shape[y];
+                const int w = (int)strlen(row), py = i * step + y, sy = cy - h / 2 + (down ? h - 1 - py : py);
+
+                for (x = 0; x < w; x++) {
+                    const int sx = cx - w / 2 + x;
+
+                    if (row[x] != '#') {
+                        continue;
+                    }
+                    if (pass == 1) {
+                        ui_pixel(c, sx, sy, light ? light_ground[eff] : dark_ground[eff], a);
+                        continue;
+                    }
+                    /* the shade under it, or all round */
+                    for (dy = (flags & UI_MARK_OUTLINE) != 0 ? -1 : 0; dy <= 1; dy++) {
+                        for (dx = (flags & UI_MARK_OUTLINE) != 0 ? -1 : 0; dx <= 1; dx++) {
+                            ui_pixel(c, sx + dx, sy + dy, 0x101010u, a);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

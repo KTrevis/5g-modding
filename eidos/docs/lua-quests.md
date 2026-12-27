@@ -660,6 +660,14 @@ python3 tests/lua_journal.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   ([look.md](look.md)).
 - `Mod.Game.ClockHour()` returns the hour (0..23) of the clock that lights the
   field. `EIDOS_RTC` fixes it for tests.
+- `Mod.Game.RepelSteps()` returns the steps left on the current Repel, 0
+  without one or `nil` before a save loads. `Mod.Game.UseRepel(item)` takes a
+  Repel, Super Repel or Max Repel from the Bag and starts it. It returns
+  `false` while another one works. The
+  [Repel prompt](../../mods/adventure/README.md) uses both.
+- `Mod.Game.SetMoveReminder(true)` adds Remember to the party menu of each
+  Pokémon with a move to relearn. It is off by default. A menu already full of
+  field moves leaves it out.
 - `Mod.Game.PlayCry(species)` queues one native cry. The last call in a frame wins.
 - `Q.wildBattle(species, level, profile?, music?)` waits for a wild result and returns its
   outcome code or `nil` if no battle took place. Handle capture, escape and

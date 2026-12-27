@@ -80,6 +80,7 @@ Mod = {
         Money = function() return money end,
         MoneySet = function(n) money = n return 0 end,
         SetTileBlocked = function(x, z, value) assert(x == 6 and z == 4 and value) return true end,
+        SpeciesLearns = function() return 0 end,
         BadgeHas = function(i) assert(i == 3) return badge end,
         StartFieldMoveCutIn = function(slot) assert(slot == 2) return true end,
         GetBox = function(index)

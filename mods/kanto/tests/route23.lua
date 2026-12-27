@@ -23,6 +23,7 @@ Mod = {
         HoldDirections = function(dir)
             if dir then assert(dir == 1) pos.z = pos.z + 1 end
         end,
+        GetParty = function() return {} end,
         BadgeHas = function(i) return badges[i] and 1 or 0 end,
         SetTileBlocked = function(x, z, closed)
             barriers[z] = barriers[z] or {}
@@ -63,7 +64,7 @@ local function arrive()
     step(12, 186)
 end
 local function surf(known)
-    local e = {move = 57, known = known}
+    local e = {slot = 0, site = 0, move = 57, known = known}
     emit("move.known", e)
     return e.known
 end

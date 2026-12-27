@@ -1,6 +1,6 @@
 ---@class AdventureFieldMoves
 ---@field canUseFieldMove fun(move: integer): boolean, string? Check regional permissions.
----@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a party member or explain why none qualifies.
+---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a member that learned the move, else a compatible one if the machine is in the Bag. Return the member and its one-based slot, or nil and a reason.
 ---@field use fun(mon: EidosPokemon, slot: integer, name: string, prompt: string, onStart?: fun(): boolean): boolean Confirm and play the field move.
 
 ---@class SafariState
@@ -18,7 +18,10 @@
 
 ---@class FieldMoveRegion
 ---@field contains fun(zone: integer): boolean
----@field permits table<integer, {badge: integer}>
+---@field permits table<integer, {badge: integer?, item: integer?}> Zero-based badge and the machine item that replaces learning the move.
+
+---Ask to use another Repel each time one wears off on the field. Call once.
+---@alias RegisterRepel fun()
 
 ---Bind move permissions and animation timing to this campaign.
 ---@alias BuildFieldMoves fun(region: FieldMoveRegion, awaitField: function): AdventureFieldMoves

@@ -1309,6 +1309,14 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         if ((u64)r->args[0] > 1) return 0;
         r->result = bw_lua_open_shop((int)r->args[0]);
         return 1;
+    case LUA_REPEL:
+        if (r->args[0] < 0 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
+        r->result = r->args[0] ? bw_lua_use_repel((u16)r->args[0]) : bw_lua_repel_steps();
+        return r->result >= 0;
+    case LUA_MOVE_REMINDER:
+        m->field.move_reminder = r->args[0] == 1;
+        r->result = 1;
+        return 1;
     case LUA_ITEM_REMOVE:
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) ||
             r->args[1] < 1 || r->args[1] > 65535) return 0;

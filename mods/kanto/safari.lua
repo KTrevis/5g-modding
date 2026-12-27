@@ -159,8 +159,8 @@ end
 
 actors.place {zone = 688, id = "safari-host", when = playing, sprite = 69, x = 8, z = 7, dir = 1,
     talk = function()
-        if state.gotHM03 then return Q.say("With the Soul Badge, a Pokémon that knows Surf can carry you across water.") end
-        Q.say("You found the Secret House! You've earned a prize. Teach Surf to a Pokémon and win the Soul Badge to cross water.")
+        if state.gotHM03 then return Q.say("With HM03 and the Soul Badge, a Pokémon that can learn Surf can carry you across water.") end
+        Q.say("You found the Secret House! You've earned a prize. Keep it in your Bag and win the Soul Badge to cross water with a Pokémon that can learn Surf.")
         machine(items.hm03, "gotHM03", "HM03", "Surf")
     end}
 
@@ -188,7 +188,7 @@ actors.place {zone = 622, id = "warden-rock", sprite = 206, x = 3, z = 8, dir = 
         local p, rock = player:position(), actor:Inspect()
         if not p or not rock or rock.z ~= 8 or p.x ~= 3 or p.z ~= 9 then return Q.say("There's no room to push it that way.") end
         if fieldMoves.strength("Use Strength to push the boulder?", "A Pokémon could push this boulder with Strength.",
-            "You need the Rainbow Badge to use Strength here.", "Teach Strength to a Pokémon and bring it here.") then
+            "You need the Rainbow Badge to use Strength here.", "You'll need HM04 and a Pokémon that can learn Strength.") then
             Q.walk(actor, {Patrol.Move.up(1)}, 120)
         end
     end}
