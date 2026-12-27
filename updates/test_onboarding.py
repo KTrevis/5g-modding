@@ -43,11 +43,30 @@ def smoke(app, black, gold):
                 path = root / "mods/kanto" / name
                 assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
                 files[path] = path.stat().st_mtime_ns
+        library = root / "heartgold/ipkj-v1"
+        index = json.loads((library / "files.json").read_bytes())
+        assert len(index) == 511
+        for item in index:
+            path = library / item["path"]
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"]
+        converted = library / "HGSS"
+        assert (converted / "wb_sound_data.sdat/sdat.txt").is_file()
+        assert len(json.loads((converted / "hgss/3d/index.json").read_bytes())) == 4132
+        sprite = converted / "hgss/overworld/165.png"
+        original = sprite.read_bytes()
         assert not list(root.rglob("*.nds"))
         print(f"Black imported, {len(files)} HeartGold files verified")
         start()
         assert all(path.stat().st_mtime_ns == stamp for path, stamp in files.items())
         print("Restart without ROMs OK")
+        target = root / "mods/kanto/kanto.leaders"
+        expected = target.read_bytes()
+        target.unlink()
+        sprite.unlink()
+        start()
+        assert target.read_bytes() == expected
+        assert sprite.read_bytes() == original
+        print("Repair from the HeartGold library without ROMs OK")
 
 
 if __name__ == "__main__":

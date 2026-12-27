@@ -143,7 +143,15 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         r.args[2] = checked(L, 3, 16, 0);
         /* fall through */
     case LUA_PLAY_SE:
-        r.args[0] = checked(L, 1, 16, 0);
+        if (lua_type(L, 1) == LUA_TSTRING && !lua_isnumber(L, 1)) {
+            size_t n;
+            bytes = (char *)lua_tolstring(L, 1, &n);
+            luaL_argcheck(L, n > 0 && n < 128 && !memchr(bytes, 0, n), 1, "invalid sound name");
+            r.args[0] = n + 1;
+            r.args[3] = 1;
+        } else {
+            r.args[0] = checked(L, 1, 16, 0);
+        }
         break;
     case LUA_GAME_CLEAR:
     case LUA_MUSIC_BUSY:

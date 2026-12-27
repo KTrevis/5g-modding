@@ -12,6 +12,7 @@ import sys
 import zipfile
 
 import bsdiff4.core
+import heartgold_index
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scenario/heartgold"))
@@ -62,6 +63,7 @@ def compile_patch(dest):
             files[name] = (*offsets[digest], len(data), digest)
 
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as out:
+        out.writestr("files.json", heartgold_index.build(raw))
         sources = {}
         for group, names in groups.items():
             base = b"".join((raw / name).read_bytes() for name in names)
