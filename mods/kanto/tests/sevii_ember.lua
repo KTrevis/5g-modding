@@ -58,7 +58,11 @@ package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.actors.patrol"] = Patrol
 package.loaded.actors = {place=function(spec) assert(not specs[spec.id]) specs[spec.id]=spec end,
     onEnter=function(zone,fn) entries[zone]=fn end, leave=function(actor) actor:Despawn() end}
-package.loaded.field_moves = {strength=function() return strong end,use=function() return answer==1 end}
+package.loaded.field_moves = {user=function(move)
+    assert(move==127)
+    if party[1] and party[1].move1==127 then return party[1],1 end
+    return nil,"party"
+end,strength=function() return strong end,use=function() return answer==1 end}
 package.loaded["mods.visual-effects.field"] = {run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
 package.loaded.rival_music = function() return function() end end
 package.loaded.trainer = {fight=function(id,_,class,partySpec,profile)

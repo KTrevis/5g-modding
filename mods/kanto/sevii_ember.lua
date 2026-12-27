@@ -137,25 +137,21 @@ actors.onEnter(883, barrier)
 local function climb()
     local p = Q.player:position()
     if not p or p.z ~= 29 then return end
-    for slot, mon in ipairs(G.GetParty()) do
-        if mon.isEgg == 0 then
-            for i=1,4 do
-                if mon["move"..i] == 127 then
-                    if moves.use(mon, slot, "Waterfall", "Ride up the falls with Waterfall?") then
-                        s.icefallClimbed = true
-                        barrier()
-                        -- A forced dismount at the lip can interrupt the last Surf step.
-                        if not Q.player:walkTo(p.x, 27) and not G.Warp(883, p.x, 27, 0) then
-                            s.icefallClimbed = nil
-                            barrier()
-                        end
-                    end
-                    return
-                end
+    local mon, slot = moves.user(127)
+    if mon then
+        ---@cast slot integer
+        if moves.use(mon, slot, "Waterfall", "Ride up the falls with Waterfall?") then
+            s.icefallClimbed = true
+            barrier()
+            -- A forced dismount at the lip can interrupt the last Surf step.
+            if not Q.player:walkTo(p.x, 27) and not G.Warp(883, p.x, 27, 0) then
+                s.icefallClimbed = nil
+                barrier()
             end
         end
+        return
     end
-    Q.say(s.icefallMachine and "Teach Waterfall to a Pokémon and bring it here." or
+    Q.say(s.icefallMachine and "You'll need a Pokémon that can learn Waterfall." or
         "A powerful current blocks the way. Search beyond the fragile ice in the western cave for Waterfall.")
 end
 for x=16,20 do Q.map(883):onInteract(x, 28, climb, function() return not s.icefallClimbed end) end

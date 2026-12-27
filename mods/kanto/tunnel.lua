@@ -33,7 +33,7 @@ actors.place {zone = FLOOR, id = "tunnelGuide", sprite = 67, x = 27, z = 16, dir
     talk = function()
         Q.say("The first ladder is east. Keep a hand on the wall if you're walking in the dark.")
         if not state.tunnelLit and not moves.flashUser() then
-            Q.say("With a Boulder Badge, a Pokémon that knows Flash can light the way.")
+            Q.say("With TM70 and the Boulder Badge, a Pokémon that can learn Flash can light the way.")
         else
             offerLight()
         end

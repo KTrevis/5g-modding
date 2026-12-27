@@ -1352,6 +1352,7 @@ static void apply_battle_create(const BwEventPayload *in, BwEventCall *call)
     g_battle_request.level_adjust = 0;
     g_start_setup = (BwPortSetup *)(uintptr_t)(u64)call->ret;
     g_start_due = 1u;
+    bw_mod_state_keep_seen();
 }
 
 /*

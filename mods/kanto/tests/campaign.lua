@@ -13,7 +13,7 @@ Mod = {
     On=noop, OnFishingSlot=noop, DeferReload=noop,
     Field={Register=noop, OnActorUpdate=noop},
     Manifest={dependencies=dependencies},
-    Game={GetInventory=function() return {Count=function() return 0 end} end, OnZoneEnter=noop},
+    Game={GetInventory=function() return {Count=function() return 0 end} end, OnZoneEnter=noop, SetMoveReminder=noop},
 }
 dofile("mods/kanto/tests/support/tables.lua")
 local Q = require("mods.scenario-kit.quest")

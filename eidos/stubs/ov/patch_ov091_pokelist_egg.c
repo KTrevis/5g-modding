@@ -7,8 +7,12 @@
  * (POKELIST_DispatchMenuChoice, cases 4 and 5), with the game's own
  * messages.  A species confirmed is written into the party
  * (sdk/egg_repair.h), its plate is made again, icon and all, as after a
- * swap, and the game's "... became healthy." says so.  The rest is the
- * game's function.
+ * swap, and the game's "... became healthy." says so.
+ *
+ * The port's own commands (sdk/party_commands.h) close the list as the
+ * game's do: REMEMBER with its own command, which the field menu answers
+ * with the move relearner (patch_ov010_fly_menu.c), an untaught Fly with
+ * the game's, after the game's check.  The rest is the game's function.
  *
  * symbols:
  *   BG_SYS_PushTile                 0x020409B4  arm
@@ -29,6 +33,7 @@
  *   PLIST_MESSAGE_DestroyWordSet    0x021BB98C  thumb
  *   PLIST_MESSAGE_SetWordSetPokemon 0x021BB99C  thumb
  *   PLIST_PLATE_SetMon              0x021BB200  thumb
+ *   MOVE_POKEMON_IsSkillBlocked     0x0215EA14  thumb  ov010
  */
 
 typedef unsigned char u8;
@@ -42,6 +47,7 @@ struct PlistMenu;
 struct PlistMessage;
 struct PlistPlate;
 struct PokelistWork;
+struct FieldSkillInfo;
 typedef void (*PokelistFn)(struct PokelistWork *work);
 
 /* PokelistWork and PokelistArg (pokelist_types.h; pointers are four bytes in
@@ -54,6 +60,11 @@ typedef void (*PokelistFn)(struct PokelistWork *work);
 #define WORK_MENU(w)     (*(struct PlistMenu **)((char *)(w) + 0x154))
 #define WORK_PLATE(w, i) (*(struct PlistPlate **)((char *)(w) + 0x160 + 4 * (i)))
 #define WORK_CLOSING(w)  (*(u8 *)(*(char **)((char *)(w) + 0x280) + 0x63))
+#define WORK_PHASE(w)    (*(u8 *)((char *)(w) + 0x0C))
+#define WORK_ARG(w)      (*(char **)((char *)(w) + 0x280))
+#define ARG_CHECK(a)     ((struct FieldSkillInfo *)((a) + 0x1C))
+#define ARG_SLOT(a)      (*(int *)((a) + 0x3C))
+#define ARG_COMMAND(a)   (*(int *)((a) + 0x40))
 #define MESSAGE_WORDS(m) (*(struct WordSet **)((char *)(m) + 0x2C))
 
 extern void BG_SYS_PushTile(u32 frame);
@@ -77,6 +88,8 @@ void PLIST_MESSAGE_DestroyWordSet(struct PokelistWork *work, struct PlistMessage
 void PLIST_MESSAGE_SetWordSetPokemon(struct PokelistWork *work, struct PlistMessage *msg, u32 index, void *mon);
 void PLIST_PLATE_SetMon(struct PokelistWork *work, struct PlistPlate *plate, void *mon, int slideX);
 
+int MOVE_POKEMON_IsSkillBlocked(int skill, struct FieldSkillInfo *info);
+
 /* sdk/egg_menu.c, sdk/egg_repair.c */
 extern int bw_egg_menu_choose(int id, const void *mon, u16 *species);
 extern void bw_egg_menu_close(void);
@@ -89,6 +102,15 @@ enum { PAGE_NONE, PAGE_LIST, PAGE_CONFIRM };
 #define MSG_DO_WHAT  0x12       /* Do what with <name>? */
 #define MSG_CHOOSE   0x57       /* Choose a Pokemon. */
 #define MSG_HEALTHY  0x33       /* <name> became healthy. */
+#define MSG_NOT_HERE 0x50       /* Can't use that here. */
+#define MSG_NO_BADGE 0x38
+#define MSG_NOT_NOW  0x4F
+#define MSG_SCENE    0x9F
+#define PARTY_REMEMBER 0x70     /* sdk/party_commands.h */
+#define PARTY_FLY      0x71
+#define FLY_SKILL    4
+#define FLY_COMMAND  15
+#define PHASE_CLOSE  19
 #define NONE_YET     0x17
 #define CMD_ITEM     4          /* its menu opens another: the screen stays dimmed */
 
@@ -126,6 +148,27 @@ static void restore(struct PokelistWork *work, u16 species)
     PLIST_MESSAGE_SetWordSetPokemon(work, msg, 0, mon);
     POKELIST_ShowMessage(work, MSG_HEALTHY, 1, POKELIST_CloseMessageToList);
     PLIST_MESSAGE_DestroyWordSet(work, msg);
+}
+
+/* The list closes with a command for the field menu, as POKELIST_DispatchMenuChoice does. */
+static void close_with(struct PokelistWork *work, int command)
+{
+    WORK_PHASE(work) = PHASE_CLOSE;
+    ARG_SLOT(WORK_ARG(work)) = WORK_SLOT(work);
+    ARG_COMMAND(WORK_ARG(work)) = command;
+}
+
+static void fly(struct PokelistWork *work)
+{
+    static const u8 messages[] = { 0, MSG_NOT_HERE, MSG_NO_BADGE, MSG_SCENE, MSG_NOT_NOW };
+    int blocked = MOVE_POKEMON_IsSkillBlocked(FLY_SKILL, ARG_CHECK(WORK_ARG(work)));
+
+    if (blocked == 0) {
+        close_with(work, FLY_COMMAND);
+    } else {
+        POKELIST_ShowMessage(work, messages[blocked >= 1 && blocked <= 4 ? blocked : 1], 1,
+                             POKELIST_CloseMessageToList);
+    }
 }
 
 void POKELIST_RunContextMenu(struct PokelistWork *work)
@@ -170,7 +213,13 @@ void POKELIST_RunContextMenu(struct PokelistWork *work)
             break;
         }
         POKELIST_CloseContextMenu(work);
-        POKELIST_DispatchMenuChoice(work);
+        if (WORK_CLOSING(work) != 1 && WORK_CHOICE(work) == PARTY_REMEMBER) {
+            close_with(work, PARTY_REMEMBER);
+        } else if (WORK_CLOSING(work) != 1 && WORK_CHOICE(work) == PARTY_FLY) {
+            fly(work);
+        } else {
+            POKELIST_DispatchMenuChoice(work);
+        }
         break;
     }
 }

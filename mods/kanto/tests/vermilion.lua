@@ -44,6 +44,7 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        SetMoveReminder = function() end, RepelSteps = function() end,
         SetCustomFly = yes, TakeFlyRequest = function() end,
         Move = {up = function(n) return {0,-n} end, right = function(n) return {n,0} end,
             sequence = function(steps) return steps end},

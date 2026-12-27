@@ -43,6 +43,7 @@ enum {
     LUA_MAP_MARKERS = -85, LUA_SEEN_SPECIES_NAME = -96,
     LUA_FIELD_TIMER = -97, LUA_RECORD_BOARD = -98,
     LUA_SEASONLESS = -99, LUA_CLOCK_HOUR = -100, LUA_LOOK = -101, LUA_LOOK_SHOWN = -102,
+    LUA_REPEL = -103, LUA_MOVE_REMINDER = -104,
     LUA_TEXT_CAP = 513
 };
 enum {
@@ -147,6 +148,8 @@ int bw_lua_give_pokedex(void);
 int bw_lua_heal_party(void);
 int bw_lua_open_shop(int sell);
 int bw_lua_item_remove(u16 item, u16 count);
+int bw_lua_repel_steps(void);
+int bw_lua_use_repel(u16 item);
 int bw_lua_player_name(char *bytes);
 int bw_lua_player_sex(void);
 int bw_lua_dex_sighting(u16 species);

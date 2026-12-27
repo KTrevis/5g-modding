@@ -81,7 +81,8 @@ set(EIDOS_BATTLE_UI_SOURCES
     ${_ui}/battle/scene.c
     ${_ui}/battle/shell.c
     ${_ui}/battle/target.c
-    ${_ui}/battle/tiles.c)
+    ${_ui}/battle/tiles.c
+    ${_ui}/battle/effect.c)
 
 # the party list, the summary pages and the evolution (engine/ui/party/party.h)
 set(EIDOS_PARTY_UI_SOURCES

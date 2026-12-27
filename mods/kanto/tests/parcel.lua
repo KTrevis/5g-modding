@@ -102,6 +102,7 @@ Mod = {
         table.insert(hooks[name], handler)
     end,
     Game = {
+        SetMoveReminder = function() end, RepelSteps = function() end,
         MoveProp = function(x, z, toX, toZ)
             assert(zone == 433 and state.chenParcel == "delivered")
             assert((x == 7 or x == 8) and z == 2.5 and toX == x and toZ == 64)

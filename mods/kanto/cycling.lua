@@ -88,7 +88,7 @@ actors.place {zone = 537, id = "fly-pilot", sprite = 14, x = 5, z = 5, dir = 3,
         if not moves.canUseFieldMove(19) then
             Q.say("You'll need the Thunder Badge from Vermilion to use Fly outside of battle.")
         else
-            Q.say("With the Thunder Badge, a Pokémon that knows Fly can carry you back to familiar towns.")
+            Q.say("Pick Fly in the Pokémon menu. With HM02 in your Bag, a Pokémon that can learn Fly can carry you back to familiar towns.")
         end
     end}
 
