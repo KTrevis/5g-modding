@@ -1,7 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import LocationTree from './LocationTree.astro';
-import { sidebar, zones } from '../content/locations.json';
+import { zones } from '../content/locations.json';
 
 const current = Astro.locals.starlightRoute.entry.id;
 const category = current.split('/')[0] || 'locations';
@@ -12,7 +11,7 @@ const links = [
   ['phenomena', 'Phenomena', 'spark', '/phenomena/'],
   ['quality-of-life', 'Quality of Life', 'guide', '/quality-of-life/'],
 ] as const;
-const names = new Map(zones.map((z) => ['locations/' + z.slug, z.name]));
+const locations = zones.map(({ name, slug }) => [name, slug]);
 ---
 
 <header>
@@ -36,22 +35,12 @@ const names = new Map(zones.map((z) => ['locations/' + z.slug, z.name]));
         <Icon name="close" />
       </button>
     </div>
-    {links.map(([id, label, icon, href]) =>
-      id === 'locations' ? (
-        <details id="all">
-          <summary class:list={['sideLink', { active: category === id }]}>
-            <Icon name={icon} />
-            {label}
-          </summary>
-          <LocationTree items={sidebar} names={names} current={current} />
-        </details>
-      ) : (
-        <a href={href} class:list={['sideLink', { active: category === id }]}>
-          <Icon name={icon} />
-          {label}
-        </a>
-      )
-    )}
+    {links.map(([id, label, icon, href]) => (
+      <a href={href} class:list={['sideLink', { active: category === id }]}>
+        <Icon name={icon} />
+        {label}
+      </a>
+    ))}
   </aside>
   <slot />
 </div>
@@ -64,7 +53,7 @@ const names = new Map(zones.map((z) => ['locations/' + z.slug, z.name]));
     </a>
   ))}
 </nav>
-<dialog aria-label="Search">
+<dialog aria-label="Search" data-locations={JSON.stringify(locations)}>
   <div class="h">
     <input
       aria-label="Search"
