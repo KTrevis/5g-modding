@@ -7,8 +7,9 @@ Use `npm run preview` after a build to test search.
 
 The generator reads `../maps/plans/*.json` and the Safari grass tables in
 `../mods/kanto/safari.lua`. Run it from a checkout containing those files.
-No ROM is required. Species names in `scripts/species.txt` follow National
-Pokédex order starting at 1. Slot weights follow the Eidos Lua SDK.
+Species names in `scripts/species.txt` follow National
+Pokédex order starting at 1. Additional wild species use National IDs in
+`scripts/johto.json`. Slot weights follow the Eidos Lua SDK.
 
 Only locations with random encounters are listed. Percentages describe the
 species distribution within each method. Scripted battles and gifts are
@@ -17,14 +18,15 @@ excluded. The generated index and Markdown files under
 
 ## Pokémon sprites
 
-The [Black and White front sprites](https://github.com/PokeAPI/sprites/tree/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/versions/generation-v/black-white)
-come from PokeAPI/sprites. The wiki serves the 151 Kanto PNGs locally from
-`public/sprites/`, keyed by National Pokédex number. Pokémon artwork belongs
-to its respective rights holders.
+Run `./game-assets prepare` from the repository root before the first build.
+Alternatively, set `DATA` to an extracted Black data directory containing
+`a/0/0/4`. Generation uses Python 3 and Pillow. If Pillow is missing, the
+script uses the shared Python environment managed by the asset tools.
 
-Optional GIFs use the same number as the PNG in `public/sprites/`.
-Regenerate after adding files. The PNG remains the fallback for visitors
-who prefer reduced motion.
+`npm run generate` renders the normal front idle animation and a transparent
+PNG of its first frame for each Pokédex ID. The wiki uses the PNG for search
+and reduced motion. The generated images in `public/sprites/` are local build
+outputs. Do not commit them. Delete `.sprites.sha256` to force a full render.
 
 ## Field Guide layout
 

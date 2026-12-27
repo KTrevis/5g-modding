@@ -1,3 +1,4 @@
+import johto from '../scripts/johto.json';
 import species from '../scripts/species.txt?raw';
 
 const side = document.querySelector<HTMLElement>('#side')!;
@@ -21,6 +22,7 @@ document.querySelector<HTMLElement>('.drawer')!.onclick = () => menu(false);
 mobile.onchange = () => menu(false);
 
 const names = species.trim().split(/\r?\n/);
+for (const [id, name] of Object.entries(johto)) names[Number(id) - 1] = name;
 const locations: [string, string][] = JSON.parse(dialog.dataset.locations!);
 const pin = side.querySelector('a[href="/"] svg')!;
 const normalize = (s: string) =>
