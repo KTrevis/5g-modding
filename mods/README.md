@@ -24,7 +24,6 @@ The following directories are selected independently at launch.
 | [campaign-debugger](campaign-debugger/README.md) | Optional developer diagnostics, event breakpoints and JSON field map. |
 | [cinematics](cinematics/README.md) | Optional opening track, orbit release and roof camera settings. |
 | [ui-kit](../eidos/docs/lua-pause.md) | Pause pages, lists, detail styles and icon palettes. |
-| [quest-journal](quest-journal/main.lua) | Optional [pause page](../eidos/docs/lua-pause.md). Requires Scenario Kit and UI Kit. |
 | [navdex](navdex/README.md) | Key Item for searching local wild Pokémon and tracking species rewards. |
 | [masuda-ditto](masuda-ditto/README.md) | A Ditto from another trainer grants the Masuda bonus even for parents of the same language. |
 | [report-privacy](report-privacy/README.md) | Privacy settings for automatic error reports in Kanto clients. |
@@ -32,15 +31,14 @@ The following directories are selected independently at launch.
 
 Each library uses `"library": "lua"` and loads before its consumers. It runs
 inside the importing mod. Kanto keeps its own `kanto-lab` save namespace.
-The journal has no access to the private save through its publication API.
 
 The [desktop resolver](../eidos/tools/resolve_mods.py) follows mandatory
 dependencies recursively and adds installed Lua libraries. Pass an explicit
 path to use a local copy. Optional imports and gameplay mods must be selected
-separately. For example, run a disposable copy of Kanto with the Journal.
+separately. For example, run a disposable copy of Kanto with quality-of-life settings.
 
 ```sh
-./play-test --mods "$PWD/mods/kanto;$PWD/mods/quest-journal" --frames 1000
+./play-test --mods "$PWD/mods/kanto;$PWD/mods/quality-of-life" --frames 1000
 ```
 
 See [Field Academy](../eidos/tests/fixtures/academy/README.md) for a standalone campaign using the fifteen gameplay and UI libraries.
@@ -87,7 +85,7 @@ python3 eidos/tests/test_lua_import_types.py
 | Kanto · Intro | [intro.lua](kanto/intro.lua) | Mom is optional. Before the first visit to the grass on Route 1 (429), only Blue is waiting in the lab. Oak stops the player at the grass and leads them through Pallet Town (428) to the lab. |
 | Kanto · Parcel | [parcel.lua](kanto/parcel.lua) | After either duel outcome, Blue leaves the lab permanently. At the Viridian City Pokémon Center (439), the seller introduces the parcel at the shop counter (x=9, z=16 or 17). Face Oak at the lab (433) and press A for directions or to trade the parcel for the Kanto Pokédex. Unova stays locked until a future quest. Key item 627 (Oak's Parcel) copies item 459 and its icon. Oak takes one on delivery. |
 
-Kanto declares each quest in a separate module. [main.lua](kanto/main.lua) restores the saved progress, loads the modules and registers the quests. The [Lua quest SDK](../eidos/docs/lua-quests.md) runs scenes, handles interruptions and publishes public quest entries for the optional journal. Open Journal in the field menu or press Y there. Use Left and Right to switch between current and finished quests.
+Kanto registers four opening quests in order. The player meets Oak, chooses a starter, battles the rival and delivers Oak's parcel. [main.lua](kanto/main.lua) restores progress and registers the quests. The [Lua quest SDK](../eidos/docs/lua-quests.md) handles scenes, interruptions and rewards.
 
 Keep the JSON manifest alongside the map compiler’s generated text manifest. Eidos reads JSON first.
 
