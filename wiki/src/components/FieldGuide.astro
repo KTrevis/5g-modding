@@ -1,0 +1,84 @@
+---
+import Icon from './Icon.astro';
+import LocationTree from './LocationTree.astro';
+import { sidebar, zones } from '../content/locations.json';
+
+const current = Astro.locals.starlightRoute.entry.id;
+const category = current.split('/')[0] || 'locations';
+const links = [
+  ['locations', 'Locations', 'pin', '/'],
+  ['pokedex', 'Pokédex', 'dex', '/pokedex/'],
+  ['navdex', 'NavDex', 'nav', '/navdex/'],
+  ['phenomena', 'Phenomena', 'spark', '/phenomena/'],
+  ['quality-of-life', 'Quality of Life', 'guide', '/quality-of-life/'],
+] as const;
+const names = new Map(zones.map((z) => ['locations/' + z.slug, z.name]));
+---
+
+<header>
+  <button class="mobile" aria-label="Menu" aria-expanded="false" aria-controls="side">
+    <Icon name="menu" />
+  </button>
+  <a class="brand" href="/" aria-label="Home">
+    <Icon name="dex" />
+  </a>
+  <button class="find" aria-label="Search Pokémon and locations">
+    <Icon name="search" />
+    <span>Search Pokémon and locations</span>
+    <em>/</em>
+  </button>
+</header>
+<div id="shell">
+  <aside id="side" aria-label="Navigation">
+    <div class="close">
+      Menu
+      <button aria-label="Close menu">
+        <Icon name="close" />
+      </button>
+    </div>
+    {links.map(([id, label, icon, href]) =>
+      id === 'locations' ? (
+        <details id="all">
+          <summary class:list={['sideLink', { active: category === id }]}>
+            <Icon name={icon} />
+            {label}
+          </summary>
+          <LocationTree items={sidebar} names={names} current={current} />
+        </details>
+      ) : (
+        <a href={href} class:list={['sideLink', { active: category === id }]}>
+          <Icon name={icon} />
+          {label}
+        </a>
+      )
+    )}
+  </aside>
+  <slot />
+</div>
+<div class="drawer"></div>
+<nav class="quick" aria-label="Shortcuts">
+  {links.map(([id, label, icon, href]) => (
+    <a href={href} class:list={['sideLink', { active: category === id }]}>
+      <Icon name={icon} />
+      {id === 'quality-of-life' ? 'QoL' : label}
+    </a>
+  ))}
+</nav>
+<dialog aria-label="Search">
+  <div class="h">
+    <input
+      aria-label="Search"
+      type="search"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-controls="hits"
+      aria-expanded="true"
+      autocomplete="off"
+    />
+    <button aria-label="Close search">
+      <Icon name="close" />
+    </button>
+  </div>
+  <div id="hits" role="listbox" aria-label="Search results"></div>
+</dialog>
+<script src="../navigation.ts"></script>
