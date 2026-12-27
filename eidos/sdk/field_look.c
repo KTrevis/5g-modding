@@ -564,7 +564,7 @@ static void look_hook(G3dSnapshot *s)
     unsigned steps;
     const u32 now = bw_input_frame_number();
     u32 i, passed;
-    int cut;
+    int cut, jumped;
     float t;
 
     memset(k, 0, sizeof *k);
@@ -586,7 +586,8 @@ static void look_hook(G3dSnapshot *s)
         /* another place (a door, a warp): the lamps of the last one go */
         const float dx = c.target[0] - L.target[0], dz = c.target[2] - L.target[2];
 
-        if (dx * dx + dz * dz > 256.0f * 256.0f) {
+        jumped = dx * dx + dz * dz > 256.0f * 256.0f;
+        if (jumped) {
             L.n_found = 0;
         }
     }
@@ -606,6 +607,9 @@ static void look_hook(G3dSnapshot *s)
     }
     passed = now - L.cam_at > 60u ? 60u : now - L.cam_at;
     cut = passed > 12u;                 /* (the field was gone: a door, a menu, a battle) */
+    if (L.frames != 0 && (cut || jumped) && L.start - L.cam_at <= now - L.cam_at) {
+        L.frames = 0;                   /* a fade that began out of sight: this place opens in its own light */
+    }
     memcpy(L.eye, c.eye, sizeof L.eye);
     memcpy(L.target, c.target, sizeof L.target);
     L.cam_at = now;
