@@ -1,0 +1,22 @@
+{
+  "name": "kanto-wiki",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "generate": "node scripts/encounters.mjs",
+    "predev": "npm run generate",
+    "prebuild": "npm run generate",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name k5-wiki --branch main --commit-dirty=true --commit-message \"Publish Kanto wiki\""
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
