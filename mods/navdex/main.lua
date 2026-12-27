@@ -5,6 +5,7 @@ local rolls = require("rolls")
 local view = require("view")
 
 local ITEM = 676
+Mod.Publish("navdex.item", tostring(ITEM))
 -- Saves keep this code for the Y button, so it must never change.
 local SHORTCUT = 200
 Mod.ExportTable("item_shortcuts", {[SHORTCUT]=ITEM})
@@ -217,10 +218,19 @@ end
 
 -- Hand the item over once the Pokédex works, between two scenes.
 local function receive()
-    if levels.given() and (G.ItemCount(ITEM) or 0) > 0 then ready = -1 return end
+    if (G.ItemCount(ITEM) or 0) > 0 then
+        levels.give()
+        ready = -1
+        return
+    end
     if G.Flag(POKEDEX) ~= 1 or not G.FieldReady() or not Field.playerIdle() then ready = 0 return end
     ready = ready + 1
-    if ready < 30 or not Mod.SceneLock(true) then return end
+    if ready < 30 then return end
+    -- A campaign can reserve the handover while the player is in its scene area.
+    for _, packet in ipairs(Mod.Published("navdex.handover")) do
+        if tonumber(packet.data) == G.Zone() then ready = 0 return end
+    end
+    if not Mod.SceneLock(true) then return end
     Mod.SceneLock(false)
     if G.ItemAdd(ITEM, 1) ~= 0 then ready = 0 return end
     if not levels.given() then G.ShowReward(ITEM, "NavDex", "Key Items") end
