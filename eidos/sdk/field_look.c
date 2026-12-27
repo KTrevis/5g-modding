@@ -555,6 +555,35 @@ int eidos_look_shown(void)
     return L.on && wanted() && g3d_hw_look_waiting < 30u;
 }
 
+/* The look's numbers now, on the way from the last one. */
+static void params(LookParams *p, u32 now)
+{
+    const float t = L.frames == 0 || now - L.start >= L.frames ? 1.0f : (float)(now - L.start) / (float)L.frames;
+    u32 i;
+
+    for (i = 0; i < LOOK_FLOATS; i++) {
+        const float a = ((const float *)&L.from)[i], b = ((const float *)&L.to)[i];
+
+        ((float *)p)[i] = a + (b - a) * t;
+    }
+}
+
+/* A battle on the real map keeps the colours of the place it is fought in.  The map is another mesh under another
+ * camera, lit by its own rules: only what works on a finished picture applies. */
+static void battle(G3dLook *k, u32 now)
+{
+    k->finish = 1;
+    params(&k->p, now);
+    k->p.focusBlur[0] = 0.0f;
+    /* The Pokemon keep their full colours in the dark: with more bloom than by day a white one shines like a lamp. */
+    if (k->p.bloom[0] > 0.5f) {
+        k->p.bloom[0] = 0.5f;
+    }
+    if (k->p.bloomThreshold[0] < 0.8f) {
+        k->p.bloomThreshold[0] = 0.8f;
+    }
+}
+
 /* hw3d.h g3d_hw_set_look_hook */
 static void look_hook(G3dSnapshot *s)
 {
@@ -565,15 +594,18 @@ static void look_hook(G3dSnapshot *s)
     const u32 now = bw_input_frame_number();
     u32 i, passed;
     int cut;
-    float t;
 
     memset(k, 0, sizeof *k);
     if (!L.on || !wanted()) {
         return;
     }
+    if (s->backdrop.valid) {
+        battle(k, now);
+        return;
+    }
     field = eidos_map_edges_field(&steps);
-    if (field == NULL || steps == L.steps || s->backdrop.valid || eidos_ui_enabled == NULL || !eidos_ui_enabled()) {
-        return;                         /* (not a frame of the field: a menu's, a battle's) */
+    if (field == NULL || steps == L.steps || eidos_ui_enabled == NULL || !eidos_ui_enabled()) {
+        return;                         /* (not a frame of the field: a menu's) */
     }
     L.steps = steps;
     if (!eidos_field_camera(field, &c)) {
@@ -626,12 +658,7 @@ static void look_hook(G3dSnapshot *s)
             k->light[i] = (float)((light >> (5u * i)) & 31u) / 31.0f;
         }
     }
-    t = L.frames == 0 || now - L.start >= L.frames ? 1.0f : (float)(now - L.start) / (float)L.frames;
-    for (i = 0; i < LOOK_FLOATS; i++) {
-        const float a = ((const float *)&L.from)[i], b = ((const float *)&L.to)[i];
-
-        ((float *)&k->p)[i] = a + (b - a) * t;
-    }
+    params(&k->p, now);
     norm(k->p.sunDir);
     polygons(s, &c, now);
     if (!k->on) {

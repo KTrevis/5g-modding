@@ -1034,17 +1034,28 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     g->glBindVertexArray(S.vao);
-    bind(g, 7, src->sign);
+    if (!s->look.finish) {
+        bind(g, 7, src->sign);
+    }
     if (!plain && rt(g, &S.air, hw, hh) && rt(g, &S.smooth, hw, hh) && rt(g, &S.half, hw, hh) && rt(g, &S.blur, hw, hh)) {
         int bw = hw, bh = hh;
 
-        bind(g, 6, S.noise);
-        bind(g, 5, S.shadow_tex);
-        bind(g, 1, src->depth);
-        bind(g, 0, src->color);
-        pass(g, P_AIR, S.air.fbo, hw, hh, 1.0f / (float)hw, 1.0f / (float)hh, s);
-        bind(g, 0, S.air.tex);
-        pass(g, P_SMOOTH, S.smooth.fbo, hw, hh, 1.0f / (float)hw, 1.0f / (float)hh, s);
+        if (s->look.finish) {
+            /* clear air, no sign and no depth */
+            g->glBindFramebuffer(GL_FRAMEBUFFER, S.smooth.fbo);
+            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            bind(g, 7, S.smooth.tex);
+            bind(g, 1, S.smooth.tex);
+        } else {
+            bind(g, 6, S.noise);
+            bind(g, 5, S.shadow_tex);
+            bind(g, 1, src->depth);
+            bind(g, 0, src->color);
+            pass(g, P_AIR, S.air.fbo, hw, hh, 1.0f / (float)hw, 1.0f / (float)hh, s);
+            bind(g, 0, S.air.tex);
+            pass(g, P_SMOOTH, S.smooth.fbo, hw, hh, 1.0f / (float)hw, 1.0f / (float)hh, s);
+        }
         bind(g, 2, S.smooth.tex);
         bind(g, 0, src->color);
         pass(g, P_HALF, S.half.fbo, hw, hh, 0.0f, 0.0f, s);
@@ -1082,7 +1093,9 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     } else {
         plain = 1;
     }
-    bind(g, 1, src->depth);
+    if (!s->look.finish) {
+        bind(g, 1, src->depth);
+    }
     bind(g, 0, src->color);
     g->glUseProgram(S.prog[P_FINAL]);
     g->glUniform1i(S.final_plain, plain);

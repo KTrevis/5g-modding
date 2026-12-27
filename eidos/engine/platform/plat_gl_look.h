@@ -20,7 +20,8 @@ int eidos_look_vertices(EidosGl *g, const G3dSnapshot *s);
  * program and the depth state. */
 void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s);
 /* The camera's finish: `src` (sw x sh, light in half floats, its depth) to `dst`'s colour at w x h.  plain: the
- * colours alone, for the DS-size picture. */
+ * colours alone, for the DS-size picture.  With G3dLook.finish `src` is a picture drawn without a look, of which only
+ * the colour is read. */
 void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, const G3dSnapshot *s, int plain);
 /* The size to draw the polygons at for a picture of w x h: up to twice as large, less where the GPU has not the time.
  * The time is measured between eidos_look_time(g, 1) and eidos_look_time(g, 0). */

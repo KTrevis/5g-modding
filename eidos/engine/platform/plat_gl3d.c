@@ -3340,7 +3340,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
     return glGetError() == GL_NO_ERROR ? 0 : -1;
 }
 
-static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
+static int render_smooth(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 {
     g3d_hw_set_wide_capture(g != NULL && g->u_cap >= 0);
     if (g != NULL && g->u_cap >= 0 && s != NULL && s->cap_serial != 0u && s->cap_serial != g->wide_serial) {
@@ -3407,6 +3407,27 @@ static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int
         return glGetError() == GL_NO_ERROR ? 0 : -1;
     }
     return render_into(g, fb, s, w, h);
+}
+
+static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
+{
+    const int r = render_smooth(g, fb, s, w, h);
+
+#if !defined(__vita__)
+    /* (not the DS-size picture: the game can show it again in a battle, which would colour it twice) */
+    if (r == 0 && s->look.finish && fb != &g->fb[1] && eidos_look_ready(g)) {
+        GLuint t;
+
+        eidos_look_finish(g, fb, fb, w, h, s, 0);
+        t = fb->color;
+        fb->color = fb->color2;
+        fb->color2 = t;
+        (void)fbo_attach(g, fb);
+        g->glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return glGetError() == GL_NO_ERROR ? 0 : -1;
+    }
+#endif
+    return r;
 }
 
 void eidos_gl_set_edges(EidosGl *g, int mode)
