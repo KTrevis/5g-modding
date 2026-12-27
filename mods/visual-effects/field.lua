@@ -192,11 +192,11 @@ function fx.ambient(layers)
     end
     assert(total <= 128, "expected at most 128 particles")
     local shown = {}
-    local t, fade, dark, last, camera = 0, 0, false, nil, {fineX=0, fineZ=0}
+    local t, fade, dark, look, last, camera = 0, 0, false, false, nil, {fineX=0, fineZ=0}
     return function()
         if not G.FieldOverlay then return end
         local fresh = false
-        if t % 60 == 0 then dark = night() end
+        if t % 60 == 0 then dark, look = night(), G.LookShown ~= nil and G.LookShown() end
         t = t + 1
         -- Dialogue and battles stop the callback. Ease back in afterwards.
         local now = G.TicksMs and G.TicksMs()
@@ -214,6 +214,7 @@ function fx.ambient(layers)
         local wind = t + 38*sin(t*.012) + 14*sin(t*.027)
         for n, layer in ipairs(layers) do
             local there = (not layer.time or (layer.time == "night") == dark)
+                and not (look and layer.shape == "mist")    -- the look has a mist of its own
                 and (not layer.where or layer.where(camera.fineX, camera.fineZ))
             local level = there and 1 or 0
             if not fresh and shown[n] then

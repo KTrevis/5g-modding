@@ -212,6 +212,9 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         r->result = 2;
         return 1;
     }
+    case LUA_LOOK_SHOWN:
+        r->result = 1;
+        return 1;
     case LUA_CLOCK_HOUR:
         r->result = 21;
         return 1;
@@ -337,6 +340,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     }
     case LUA_WATER_CURRENT:
         r->result = r->args[0] == 3 && r->args[1] == 16 && r->args[2] == 26 && r->args[3] == (129 | (4 << 8) | (2 << 16) | (1 << 18));
+        return 1;
+    case LUA_LOOK:
+        CHECK(r->args[0] % 4 == 0 && r->args[1] >= 0 && r->args[1] <= 2);
+        CHECK(r->args[0] == 0 || (bytes && bytes[r->args[0] - 1] == 'z'));
+        r->result = r->args[2] == 45;
         return 1;
     case LUA_RADIAL_LIGHT:
         CHECK(!r->args[0] || (r->args[0] == 257 && bytes && bytes[256] == 123));
@@ -859,6 +867,12 @@ int main(void)
     bw_lua_tick();
     CHECK(!bw_lua_error(0));
     CHECK(!bw_lua_eval(0, "Mod.Game.DefineTrainer('Calvin',2,{{21,14,51,64}},'Enough!',1,4,true)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.SetLook(0,'abcdefgz',45) and Mod.Game.SetLook(2,'',0)==false)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.LookShown()==true)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.SetLook(1,'')==false)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetLook(3,'')"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetLook(0,'abcde')"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.SetLook(0,'',65536)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(80,40,0,string.rep('a',257))"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(1,2,0)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetRadialLight(0,0,0,string.rep('a',257))"));

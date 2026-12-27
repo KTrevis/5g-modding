@@ -99,6 +99,8 @@ game.PixelScreen = sdk.PixelScreen
 game.FieldTimer, game.RecordBoard = sdk.FieldTimer, sdk.RecordBoard
 game.FieldOverlay, game.PlayCry = sdk.FieldOverlay, sdk.PlayCry
 function game.ClockHour() return sdk.ClockHour() end
+game.SetLook = sdk.SetLook
+game.LookShown = sdk.LookShown
 function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end
 function game.FieldMusic() return sdk.FieldMusic() end
 function game.MusicBusy()

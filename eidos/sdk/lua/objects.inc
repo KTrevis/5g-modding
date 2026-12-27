@@ -99,6 +99,8 @@
 "game.FieldTimer, game.RecordBoard = sdk.FieldTimer, sdk.RecordBoard\n"
 "game.FieldOverlay, game.PlayCry = sdk.FieldOverlay, sdk.PlayCry\n"
 "function game.ClockHour() return sdk.ClockHour() end\n"
+"game.SetLook = sdk.SetLook\n"
+"game.LookShown = sdk.LookShown\n"
 "function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end\n"
 "function game.FieldMusic() return sdk.FieldMusic() end\n"
 "function game.MusicBusy()\n"

@@ -547,6 +547,62 @@
 ---@field particles fun(spec:{count:integer,color:integer,dx:number,dy:number}):fun()
 ---@field ambient fun(layers:AmbientLayer[]):fun()
 
+---A color: 0xRRGGBB, {0xRRGGBB, strength}, or three numbers of linear light.
+---@alias LookColor integer|number[]
+---@alias LookPhases string|{dawn?:string,day:string,dusk?:string,night?:string}
+---Every setting is optional. Without `extends`, a missing one leaves the picture as the game draws it.
+---@class LookSpec
+---@field extends? string An ambience defined earlier.
+---@field sun? {from:number,height:number} Compass bearing the light comes from (0 north, 90 east) and height, in degrees.
+---@field sunDir? number[] The same as a direction towards the sun: x east, y up, z south.
+---@field sunColor? LookColor
+---@field shadow? number 0 none, 1 no sun at all in the shadow.
+---@field shadowSoft? number Width of the shadow's edge, in 1/16 tile.
+---@field skyColor? LookColor Ambient light on what faces up.
+---@field groundColor? LookColor Ambient light on what faces down.
+---@field tint? number How much of the game's own light color stays, 0..1.
+---@field relief? number How much the sun's angle shades a wall, 0..1.
+---@field cookie? number Patches in the light, 0..1.
+---@field cookieSize? number Their size, in 1/16 tile.
+---@field cookieSpeed? number
+---@field cookieLeaves? number 0 wide clouds, 1 broken foliage, 2 a window's panes.
+---@field lamps? number Gain of the lights in the map.
+---@field glow? number Gain of the glowing textures.
+---@field halo? number Light in the air round the lamps.
+---@field playerColor? LookColor A light carried by the player.
+---@field playerRadius? number In 1/16 tile.
+---@field fogColor? LookColor
+---@field fogDensity? number Per tile past the player.
+---@field mist? number A drifting bank on the ground, 0..1.
+---@field mistHeight? number In 1/16 tile.
+---@field shafts? number The sun seen in the air.
+---@field rim? number Lit outline of the people.
+---@field bloom? number
+---@field bloomThreshold? number
+---@field focusBlur? number Widest blur, in 1/1000 of the picture's height.
+---@field focusNear? number Sharp this far before the player, in tiles.
+---@field focusFar? number Sharp this far behind the player, in tiles.
+---@field occlusion? number Dark of the corners.
+---@field exposure? number
+---@field contrast? number
+---@field saturation? number
+---@field gain? number[] Red, green and blue multipliers of the light tones.
+---@field lift? number[] Red, green and blue added to the dark tones.
+---@field vignette? number
+---@field water? number Glints on the textures marked as water.
+---@class LookEffects
+---@field define fun(name:string,spec:LookSpec):string
+---@field zones fun(zones:integer[],ambience:LookPhases)
+---@field area fun(zone:integer,where:fun(x:number,z:number):boolean,ambience:LookPhases) Matrix tile at the center of the view.
+---@field lamp fun(zone:integer,lamp:{x:number,y:number,z:number,radius:number,color:LookColor,halo?:number}) Lengths in tiles.
+---@field texture fun(keys:integer[],rule:{emit?:LookColor,from?:integer,range?:number,keep?:number,radius?:number,halo?:number,water?:boolean})
+---@field hold fun(name:string,frames?:integer) Hold an ambience for a scene. Default fade 60.
+---@field release fun(frames?:integer) Give the place its own ambience back.
+---@field at fun(zone:integer,hour:integer,at?:{fineX:number,fineZ:number}):string?
+---@field current fun():string?
+---@field tick fun()
+---@field start fun() Uses the campaign's `Mod.OnFrame`. Call `tick` yourself if you have your own.
+
 -- world-kit
 ---@class WorldDestination
 ---@field zone integer

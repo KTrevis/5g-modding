@@ -48,6 +48,7 @@ static const char *const k_arrangements[] = { "vertical", "horizontal", "one" };
 static const char *const k_offon[] = { "off", "on" };
 static const char *const k_backdrops[] = { "real map", "original" };
 static const char *const k_outlines[] = { "off", "thin" };
+static const char *const k_looks[] = { "original", "hd-2d" };
 static const char *const k_ui_themes[] = { "kosmos", "plasma", "harmonia" };
 static const char *const k_renderers[] = { "opengl", "native" };
 static const char *const k_transitions[] = { "original", "fast", "seamless" };
@@ -140,6 +141,8 @@ static const EidosOption k_options[EIDOS_OPT_COUNT] = {
     /* (shown on the Network tab; [network] in the file is the relay's own) */
     { "Extras", "update_check", "Check for updates", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
       1, k_offon, "", 0, NULL },
+    { "Display", "look", "Lighting", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
+      1, k_looks, "", 0, NULL },
     /* the game's own (the save's): the defaults are CONFIG_Init's */
     { "Game", "text_speed", "Text speed", EIDOS_OPTKIND_CHOICE, 0, EIDOS_TEXT_SPEED_INSTANT, 1,
       1, k_game_speeds, "", 0, NULL },

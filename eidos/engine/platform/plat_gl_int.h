@@ -91,6 +91,7 @@ typedef struct GlFb {
                                      else the clear plane's ID (edge marking) */
     GLuint post_fbo, color2;      /* the edge-marking pass writes here      */
     int w, h;
+    int hdr;                      /* the colours are half floats (a look, plat_gl_look.c) */
     GLuint ms_fbo, ms_color, ms_depth, ms_id;   /* the multisampled target (anti-aliasing) */
     int ms_w, ms_h;
 } GlFb;

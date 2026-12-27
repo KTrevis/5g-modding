@@ -32,6 +32,7 @@ is changed with it. A finished plan moves to `archive/`.
 | [battle-backdrop.md](battle-backdrop.md) | the same, in detail: placement, cameras, shadows, the spot editor |
 | [remade-models.md](remade-models.md) | the flat objects rebuilt as bodies |
 | [map-edges.md](map-edges.md), [zone-people.md](zone-people.md), [scene-walks.md](scene-walks.md) | what a wide view shows past the DS's screen: ground, people, scenes |
+| [look.md](look.md) | the light of the field: sun, shadows, lamps, mist and camera, set by a mod |
 | [field-vram.md](field-vram.md) | texture memory for the people mods add to a field |
 
 ## Playing it

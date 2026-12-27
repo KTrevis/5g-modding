@@ -25,6 +25,16 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         r.args[1] = lua_toboolean(L, 2);
         break;
     }
+    case LUA_LOOK: {
+        size_t n;
+        r.args[1] = checked(L, 1, 2, 0);
+        luaL_argcheck(L, r.args[1] <= 2, 1, "expected a part 0..2");
+        bytes = (char *)luaL_checklstring(L, 2, &n);
+        luaL_argcheck(L, n <= LUA_STORAGE_LIMIT && n % 4 == 0, 2, "invalid look");
+        r.args[0] = n;
+        r.args[2] = lua_isnoneornil(L, 3) ? 0 : checked(L, 3, 16, 0);
+        break;
+    }
     case LUA_FIELD_TIMER:
         r.args[0] = checked(L, 1, 32, 0);
         r.args[1] = checked(L, 2, 8, 0);
@@ -153,11 +163,12 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         break;
     case LUA_FIELD_READY:
     case LUA_CLOCK_HOUR:
+    case LUA_LOOK_SHOWN:
         break;
     default: return luaL_error(L, "unknown service");
     }
     if (!bw_lua_service(b->slot, id, &r, bytes)) lua_pushnil(L);
-    else if (id == LUA_FIELD_OVERLAY || id == LUA_PLAY_CRY || id == LUA_RADIAL_LIGHT || id == LUA_WATER_CURRENT || id == LUA_FIELD_MOVE_CUTIN) {
+    else if (id == LUA_FIELD_OVERLAY || id == LUA_LOOK || id == LUA_LOOK_SHOWN || id == LUA_PLAY_CRY || id == LUA_RADIAL_LIGHT || id == LUA_WATER_CURRENT || id == LUA_FIELD_MOVE_CUTIN) {
         lua_pushboolean(L, r.result);
         return 1;
     }

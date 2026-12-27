@@ -20,6 +20,7 @@
 #define EIDOS_ENGINE_G3D_HW3D_H
 
 #include "g3d.h"
+#include "look.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -236,6 +237,14 @@ int g3d_hw_snapshot_add_quad_tiled(const s32 clip[4][4], const s32 st[4][2], con
 u16 g3d_hw_light_color(u32 i);
 u32 g3d_hw_snapshot_clear_color(void);
 
+/* Called last while a snapshot is built, on the game's thread: fills s->look
+ * (already zeroed). */
+struct G3dSnapshot;
+typedef void (*G3dLookHook)(struct G3dSnapshot *s);
+void g3d_hw_set_look_hook(G3dLookHook hook);
+/* Frames given a look since the renderer last drew one: it sets this to 0. */
+extern unsigned g3d_hw_look_waiting;
+
 typedef struct G3dSnapshot {
     u32 serial;             /* g3d_hw_frame_count() when it was taken     */
     G3dVertex *verts;  u32 n_verts;
@@ -259,6 +268,7 @@ typedef struct G3dSnapshot {
     G3dBackdrop backdrop;   /* what to draw behind the polygons           */
     u32 cap_serial;         /* g2d_hw_last_capture's number at the frame  */
     s32 cap_sx;             /* g3d_hw_set_cap_scale's factor at the frame */
+    G3dLook look;           /* what is added to the picture (look.h) */
 } G3dSnapshot;
 
 /*

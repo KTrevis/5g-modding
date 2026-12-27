@@ -1053,6 +1053,14 @@ void g3d_hw_set_snapshot_hook(G3dSnapshotHook hook)
     g_snapshot_hook = hook;
 }
 
+static G3dLookHook g_look_hook;
+unsigned g3d_hw_look_waiting = 30;
+
+void g3d_hw_set_look_hook(G3dLookHook hook)
+{
+    g_look_hook = hook;
+}
+
 void g3d_hw_gpu_features(u32 snap_mask)
 {
     g_gpu_features = snap_mask;
@@ -1083,6 +1091,8 @@ const G3dSnapshot *g3d_hw_snapshot(void)
     if (!motion.show || g_snap.n_verts != motion.count) return &g_snap;
     between = g_snap;
     between.verts = motion.mid;
+    memcpy(between.look.eye, g_snap.look.eye_mid, sizeof between.look.eye);
+    memcpy(between.look.target, g_snap.look.target_mid, sizeof between.look.target);
     between.serial ^= 0x80000000u;  /* separate the two renderer cache entries */
     return &between;
 }
@@ -1544,6 +1554,10 @@ static void build_snapshot(u32 d3, u32 cc, u32 cd, const G3dTarget *t,
     }
     if (g_snapshot_hook != NULL) {
         g_snapshot_hook(s);
+    }
+    s->look.on = 0;
+    if (g_look_hook != NULL) {
+        g_look_hook(s);
     }
     g_snap_valid = 1;
 }

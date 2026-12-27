@@ -1179,6 +1179,9 @@ BwPresentationService *bw_mod_presentation_at(u32 slot)
 #include "lua/access.h"
 #include "lua/actors.h"
 
+/* sdk/field_look.c, where the program draws a field */
+extern int eidos_look_set(u32 slot, int part, const void *bytes, u32 n, u32 frames) __attribute__((weak));
+extern int eidos_look_shown(void) __attribute__((weak));
 static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
@@ -1211,6 +1214,13 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_DEFINE_TRAINER:
     case LUA_TRAINER_DUEL:
         return bw_service_battle(m->slot, m->root, id, r, bytes);
+    case LUA_LOOK:
+        if (!eidos_look_set || !bytes || (u64)r->args[0] > LUA_STORAGE_LIMIT) return 0;
+        r->result = eidos_look_set(m->slot, (int)r->args[1], bytes, (u32)r->args[0], (u32)r->args[2]);
+        return 1;
+    case LUA_LOOK_SHOWN:
+        r->result = eidos_look_shown && eidos_look_shown();
+        return 1;
     case LUA_CUSTOM_FLY:
     case LUA_TAKE_FLY:
     case LUA_REGION_STATE:
@@ -1678,6 +1688,7 @@ static int loader_load(u32 index)
  * installed are reverted to their originals, the mod's stop entry point
  * runs, and the library goes last.
  */
+extern void eidos_look_release(u32 slot) __attribute__((weak));
 static void loader_stop(BwModLoaderMod *m)
 {
     const char *saved_ns;
@@ -1686,6 +1697,7 @@ static void loader_stop(BwModLoaderMod *m)
 
 #ifdef EIDOS_LUA
     bw_lua_stop(m->slot);
+    if (eidos_look_release) eidos_look_release(m->slot);
     free(m->field.flow_rgba);
     free(m->regions.regions);
     free(m->presentation.pause_view);

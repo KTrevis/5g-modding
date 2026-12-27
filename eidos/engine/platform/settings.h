@@ -155,6 +155,9 @@ enum {
                                        launcher manages asks once a run
                                        whether a newer eidos is out
                                        (sdk/update_check.h)                */
+    EIDOS_OPT_LOOK,                 /* the field's light where a mod gives it a
+                                       look: 0 the game's own, 1 (the default)
+                                       the mod's (docs/look.md)            */
     /* The game's own five options (the Game tab of the settings opened from
      * inside the game).  They are the save's, not settings.ini's: the model
      * holds no value for them, eidos_settings_get and _set go to the save's
