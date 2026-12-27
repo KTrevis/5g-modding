@@ -86,10 +86,8 @@ function S.pause(label, dir, interactive, spin, keepControl)
     if inspector and scene.elapsed==600 and not interactive then
         inspector.event("stall", scene.name, label)
     end
-    if scene.elapsed % 1800 == 0 then
-        local reason = ("%s @%s: %s (%d ticks)"):format(scene.name, G.Zone(), label, scene.elapsed)
-        if not interactive then error(reason) end
-        print(reason)
+    if not interactive and scene.elapsed % 1800 == 0 then
+        error(("%s @%s: %s (%d ticks)"):format(scene.name, G.Zone(), label, scene.elapsed))
     end
     scene.interactive = interactive and not keepControl
     if not scene.interactive then S.hold(dir, spin) end
