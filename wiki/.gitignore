@@ -10,3 +10,7 @@ dist/
 /src/content/docs/pokedex/
 
 .wrangler/
+
+# Rendered from the local Black archive
+/public/sprites/
+/.sprites.sha256

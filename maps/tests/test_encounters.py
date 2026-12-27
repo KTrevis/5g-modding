@@ -30,6 +30,7 @@ def encounter_row(grass=None, surf=None, fishing=None, plan={}):
 
 class WildEncounters(unittest.TestCase):
     def test_kanto_species(self):
+        johto = set()
         for path in (MAPS / "plans").glob("*.json"):
             plan = json.loads(path.read_text())
             with self.subTest(zone=plan["zone"]):
@@ -39,10 +40,17 @@ class WildEncounters(unittest.TestCase):
                         tables.append(plan[key])
                 for table in tables:
                     for species, *_ in table["slots"]:
-                        self.assertIn(species, range(1, 152))
+                        self.assertIn(species, range(1, 252))
+                        if species > 151:
+                            johto.add(species)
                 for key in ("spot_encounters", "ripple_encounters", "ripple_fishing"):
                     for species, *_ in plan.get(key, []):
                         self.assertIn(species, range(10, 152))
+
+        self.assertEqual(johto, {
+            161, 165, 167, 177, 187, 193, 194, 198, 201, 202,
+            206, 211, 214, 218, 220, 225, 227, 231, 246,
+        })
 
     def test_published_rods_and_weights(self):
         manifest = json.loads((ARCHIVES.parent / "kenon-map.json").read_text())["files"]

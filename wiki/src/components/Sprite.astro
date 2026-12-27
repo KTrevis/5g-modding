@@ -1,17 +1,13 @@
 ---
-import { existsSync } from 'node:fs';
 interface Props {
   id: number;
   art?: boolean;
   lazy?: boolean;
 }
 const { id, art, lazy } = Astro.props;
-const gif = '/sprites/' + id + '.gif';
-const animated = existsSync('public' + gif);
-const Tag = animated ? 'picture' : Fragment;
 ---
 
-<Tag>
-  {animated && <source media="(prefers-reduced-motion: no-preference)" srcset={gif} />}
-  <img class:list={{ art }} alt="" src={'/sprites/' + id + '.png'} loading={lazy ? 'lazy' : 'eager'} />
-</Tag>
+<picture>
+  <source media="(prefers-reduced-motion: no-preference)" srcset={`/sprites/${id}.gif`} />
+  <img class:list={{ art }} alt="" src={`/sprites/${id}.png`} loading={lazy ? 'lazy' : 'eager'} />
+</picture>
