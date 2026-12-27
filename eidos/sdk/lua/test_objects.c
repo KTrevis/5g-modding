@@ -236,6 +236,40 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(r->args[1] == (r->args[0] != 0));
         r->result = 1;
         return 1;
+    case LUA_WILD_TABLE: {
+        CHECK(bytes && (r->args[0] == 0 || r->args[0] == 665));
+        memset(bytes, 0, WILD_TABLE_SIZE);
+        bytes[0] = 21; /* grass, then fishing */
+        bytes[5] = 25;
+        for (int i = 0; i < 12; i++) memcpy(bytes + 8 + i*4, i ? "\x10\x00\x02\x04" : "\x19\x10\x05\x05", 4);
+        r->args[1] = r->args[0] ? 50 | 25 << 7 | 15 << 14 | 5 << 21 : 0;
+        r->result = WILD_TABLE_SIZE;
+        return 1;
+    }
+    case LUA_WILD_SPOT:
+        if (r->args[0] == -3) r->position[0] = 2;
+        else if (r->args[0] < 0) {
+            r->position[0] = 250;
+            r->position[2] = -40;
+        } else {
+            CHECK(r->args[0] == 3 && r->args[1] == 3 && r->args[2] == 8 && r->args[3] == 6);
+            r->position[0] = 12;
+            r->position[2] = 34;
+            r->args[1] = 1749;
+        }
+        r->result = 1;
+        return 1;
+    case LUA_ABILITY_LABEL:
+        CHECK(bytes && r->args[1] == 25 && r->args[2] == 0);
+        if (r->args[3] == 2) return 0;
+        memcpy(bytes, "Static", 6);
+        r->result = 6;
+        return 1;
+    case LUA_PLACE_NAME:
+        CHECK(bytes && r->args[1] == 391);
+        memcpy(bytes, "Route 1", 7);
+        r->result = 7;
+        return 1;
     case LUA_PLAY_SE:
         r->result = r->args[0] == 1351;
         return 1;
@@ -577,6 +611,18 @@ int main(void)
                          "bonusItem=50,bonus='Under 15:00'}},{'Course','Best','Clear','Bonus'})==2)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(string.rep(string.char(0), 512*12), true))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.FieldOverlay(''))"));
+    CHECK(bw_lua_eval(0, "local w=Mod.Game.WildEncounters(); assert(w.grass.rate==21 and #w.grass.slots==12 and not w.surf);"
+        "local a,b=w.grass.slots[1],w.grass.slots[12]; assert(a.species==25 and a.form==2 and a.minLevel==5 and a.share==20);"
+        "assert(b.species==16 and b.form==0 and b.minLevel==2 and b.maxLevel==4 and b.share==1);"
+        "assert(w.fishing.slots[1].share==40)"));
+    CHECK(bw_lua_eval(0, "local s=Mod.Game.WildEncounters(665).fishing.slots;"
+        "assert(s[1].share==50 and s[2].share==25 and s[4].share==5 and s[5].share==5)"));
+    CHECK(bw_lua_eval(0, "local x,z,se=Mod.Game.StartWildSpot('fishing',3,8,6); assert(x==12 and z==34 and se==1749)"));
+    CHECK(bw_lua_eval(0, "local on,x,y=Mod.Game.WildSpotActive(); assert(on and x==.25 and y==-.04); Mod.Game.StopWildSpot()"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.WildGround()=='floor')"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildSpot('sky')"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.SpeciesAbility(25,0,1)=='Static' and not Mod.Game.SpeciesAbility(25,0,2))"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.PlaceName(391)=='Route 1')"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.ClockHour() == 21)"));
     CHECK(bw_lua_eval(0, "local p=Mod.Game.GetCameraTarget() assert(p.fineX == 7.75 and p.fineZ == 5.25)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));

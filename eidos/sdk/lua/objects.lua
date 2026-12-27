@@ -98,6 +98,101 @@ function game.StartGameClear() return sdk.GameClear() == 1 end
 game.PixelScreen = sdk.PixelScreen
 game.FieldTimer, game.RecordBoard = sdk.FieldTimer, sdk.RecordBoard
 game.FieldOverlay, game.PlayCry = sdk.FieldOverlay, sdk.PlayCry
+game.PlaceName = sdk.PlaceName
+
+-- Pack one frame of a mod's window. Each call appends an element and the
+-- engine draws them in order with the game's font, icons and theme.
+local PANEL = "<BBi2i2i2i2I4I4I2xs1"
+local KEYS = {A=0, B=1, Select=2, Start=3, Right=4, Left=5, Up=6, Down=7, R=8, L=9, X=10, Y=11, LR=12}
+local ALIGN = {left=0, center=1, right=2}
+local panel = {}
+panel.__index = panel
+local function put(self, op, flags, x, y, w, h, color, color2, id, text)
+    self[#self+1] = PANEL:pack(op, flags, x//1, y//1, w//1, h//1, color, color2, id, text or "")
+end
+function panel:fill(x, y, w, h, color, alpha) put(self, 0, alpha or 255, x, y, w, h, color, 0, 0) end
+function panel:box(x, y, w, h, color, edge, corner, alpha)
+    put(self, 1, alpha or 255, x, y, w, h, color, edge, corner or 5)
+end
+function panel:text(x, y, text, color, spec)
+    spec = spec or {}
+    assert(#text < 256, "panel text exceeds 255 bytes")
+    put(self, 2, assert(ALIGN[spec.align or "left"], "invalid alignment"), x, y, spec.width or 0, 0,
+        color, spec.shadow or 0x424242, 0, text)
+end
+function panel:pokemon(x, y, species, form, silhouette)
+    put(self, 3, (form or 0) & 63 | (silhouette and 128 or 0), x, y, 0, 0, silhouette or 0, 0, species)
+end
+function panel:types(x, y, species, form) put(self, 4, (form or 0) & 63, x, y, 0, 0, 0, 0, species) end
+function panel:key(x, y, key, label, spec)
+    spec = spec or {}
+    put(self, 5, 0, x, y, spec.width or 0, spec.height or 0, spec.color or 0x181818, spec.edge or 0x525252,
+        assert(KEYS[key], "unknown key"), label)
+end
+function panel:hit(id, x, y, w, h)
+    assert(id >= 1 and id <= 65535, "expected a region ID 1..65535")
+    put(self, 6, 0, x, y, w, h, 0, 0, id)
+end
+function panel:ball(x, y) put(self, 7, 0, x, y, 0, 0, 0, 0, 0) end
+function panel:line(x, y, x2, y2, color, alpha) put(self, 8, alpha or 255, x, y, x2, y2, color, 0, 0) end
+function panel:show(take)
+    -- The keys kept from the game: all of them, none, or the ones named.
+    local mask = take == true and 0 or 0xfff
+    if type(take) == "table" then
+        mask = 0
+        for _, key in ipairs(take) do mask = mask | 1 << assert(KEYS[key], "unknown key") end
+    end
+    local buttons, hit, width, height, top, wheel = sdk.FieldPanel(table.concat(self), mask)
+    if not buttons then return nil end
+    return {buttons=buttons, hit=hit > 0 and hit or nil, width=width, height=height, top=top, wheel=wheel}
+end
+function game.FieldPanel() return proxy({}, panel) end
+
+-- The live table, already changed by seasons and mods. The order of the
+-- kinds and the shares of each slot are the game's own.
+local GROUND = {20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1}
+local WATER, FISHING = {60, 30, 5, 4, 1}, {40, 40, 15, 4, 1}
+local KINDS = {{"grass", GROUND}, {"darkGrass", GROUND}, {"shakingGrass", GROUND},
+    {"surf", WATER}, {"ripple", WATER}, {"fishing", FISHING}, {"fishingRipple", FISHING}}
+function game.WildEncounters(rod)
+    local data, weights = sdk.WildTable(rod)
+    if not data then return nil end
+    local result, pos, casts = {}, 9, FISHING
+    if weights > 0 then
+        -- Four seven-bit shares, the last slot takes the rest.
+        casts = {}
+        for i = 1, 4 do casts[i] = weights >> 7*(i-1) & 127 end
+        casts[5] = math.max(0, 100 - casts[1] - casts[2] - casts[3] - casts[4])
+    end
+    for i, kind in ipairs(KINDS) do
+        local slots, rate = {}, data:byte(i)
+        for j, share in ipairs(kind[2] == FISHING and casts or kind[2]) do
+            local mon, low, high
+            mon, low, high, pos = ("<I2BB"):unpack(data, pos)
+            slots[j] = {species=mon & 2047, form=mon >> 11, minLevel=low, maxLevel=high, share=share}
+        end
+        if rate > 0 then result[kind[1]] = {rate=rate, slots=slots} end
+    end
+    return result
+end
+local METHODS = {grass=0, darkGrass=1, surf=2, fishing=3, floor=4}
+function game.StartWildSpot(method, nearest, farthest, roll)
+    local started, x, z, sound = sdk.WildSpot(assert(METHODS[method], "unknown encounter method"),
+        nearest or 3, farthest or 8, roll or math.random(0, 0x7ffffffe))
+    if started then return x, z, sound end
+    return nil
+end
+function game.WildSpotActive()
+    local active, x, y = sdk.WildSpot(-1)
+    if active and x ~= -1 then return true, x/1000, y/1000 end
+    return active == true
+end
+function game.StopWildSpot() sdk.WildSpot(-2) end
+function game.WildGround()
+    local _, ground = sdk.WildSpot(-3)
+    return ({"grass", "floor"})[ground]
+end
+function game.SpeciesAbility(species, form, slot) return sdk.AbilityLabel(species, form, slot) end
 function game.ClockHour() return sdk.ClockHour() end
 game.SetLook = sdk.SetLook
 game.LookShown = sdk.LookShown
@@ -191,10 +286,10 @@ function game.TakeStarterChoice()
     local choice = sdk.StarterResult()
     if choice and choice > 0 then return choice end
 end
-function game.StartWildBattle(species, level, music)
+function game.StartWildBattle(species, level, music, traits)
     assert(math.type(species) == "integer" and species >= 1, "expected a positive species ID")
     assert(math.type(level) == "integer" and level >= 1 and level <= 100, "expected level 1..100")
-    return sdk.WildBattle(species, level, nil, music) == 1
+    return sdk.WildBattle(species, level, nil, music, traits) == 1
 end
 function game.DefineTrainer(name, class, party, defeat, ai, rate, double)
     local row = sdk.DefineTrainer(name, class, party, defeat, ai, rate, double)

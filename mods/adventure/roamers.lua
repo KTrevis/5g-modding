@@ -13,6 +13,7 @@ end
 
 function roamers.register(config)
     local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+    local searches = require("mods.adventure.searches")
     local s, zones, links = Q.data, config.zones, config.links
     local prefix = config.prefix
     local older, previous = prefix.."Older", prefix.."Previous"
@@ -93,7 +94,7 @@ function roamers.register(config)
     end
     Mod.On("encounter.wild",function(e)
         rolled=nil
-        if not active() or not routes[e.zone] or e.double_~=0 or e.species==0 then return end
+        if not active() or not routes[e.zone] or e.double_~=0 or e.species==0 or searches.active() then return end
         if config.accept then
             if not config.accept(e) then return end
         elseif e.method~=G.ENCOUNTER_GRASS and e.method~=G.ENCOUNTER_SURF then return end

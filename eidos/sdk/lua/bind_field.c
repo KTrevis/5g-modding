@@ -25,6 +25,36 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         r.args[1] = lua_toboolean(L, 2);
         break;
     }
+    case LUA_FIELD_PANEL: {
+        size_t n;
+        bytes = (char *)luaL_checklstring(L, 1, &n);
+        luaL_argcheck(L, n <= PANEL_LIMIT, 1, "field panel is too large");
+        r.args[0] = n;
+        r.args[1] = checked(L, 2, 12, 0);
+        if (!bw_lua_service(b->slot, id, &r, bytes)) return 0;
+        lua_pushinteger(L, r.result);
+        for (int j = 1; j < 4; j++) lua_pushinteger(L, r.args[j]);
+        lua_pushinteger(L, r.position[0]);
+        lua_pushinteger(L, r.position[1]);
+        return 6;
+    }
+    case LUA_WILD_TABLE: {
+        char data[WILD_TABLE_SIZE];
+        r.args[0] = lua_isnoneornil(L, 1) ? 0 : checked(L, 1, 16, 0);
+        if (!bw_lua_service(b->slot, id, &r, data) || r.result != sizeof data) return 0;
+        lua_pushlstring(L, data, sizeof data);
+        lua_pushinteger(L, r.args[1]);
+        return 2;
+    }
+    case LUA_WILD_SPOT:
+        r.args[0] = checked(L, 1, 8, 1);
+        for (int j = 1; j < 4; j++) r.args[j] = lua_isnoneornil(L, j+1) ? 0 : checked(L, j+1, 31, 0);
+        if (!bw_lua_service(b->slot, id, &r, NULL)) return 0;
+        lua_pushboolean(L, r.result != 0);
+        lua_pushinteger(L, r.position[0]);
+        lua_pushinteger(L, r.position[2]);
+        lua_pushinteger(L, r.args[1]);
+        return 4;
     case LUA_LOOK: {
         size_t n;
         r.args[1] = checked(L, 1, 2, 0);

@@ -170,7 +170,8 @@ int main(void)
         "[32768]={zone=430,town=428,x=0,z=6,onVisit=false,nurse=false},"
         "[33207]={zone=439,town=434,x=9,z=13,onVisit=true,nurse=true}},32768)\n"
         "require('mods.adventure.rods')({native=447,members=members,shortcuts={[26]=665},"
-        "weights={[0x029901ac]=50 | (50 << 7)},pick=require('mods.adventure.fishing')})");
+        "weights={[0x029901ac]=50 | (50 << 7)},pick=require('mods.adventure.fishing')})\n"
+        "Mod.ExportTable('item_shortcuts',{[200]=676,[26]=676}); Mod.ExportTable('item_codes',{[676]=200})");
     CHECK(!bw_add_mod_root(TEST_ADVENTURE) && !bw_add_mod_root("."));
     CHECK(bw_mod_loader_load_all() == 2 && !bw_lua_error(1));
     int zone, town, x, z;
@@ -180,9 +181,13 @@ int main(void)
     CHECK(bw_checkpoint_id(439) == (0x8000 | 439));
     CHECK(bw_checkpoint_read(0x8000 | 439, &zone, &town, &x, &z) == 1);
     CHECK(zone == 439 && town == 434 && x == 9 && z == 13);
-    CHECK(bw_fishing_shortcut_item(26) == 665 && bw_fishing_shortcut_code(665) == 26);
+    CHECK(bw_fishing_shortcut_item(26) == 665 && bw_mod_shortcut_code(665) == 26);
     CHECK(!bw_fishing_shortcut_item(25) && !bw_fishing_shortcut_item(255));
-    CHECK(bw_fishing_shortcut_code(447) == 25 && bw_fishing_shortcut_code(666) == 25);
+    /* A key item of a mod shares the save's codes, never a rod's. */
+    CHECK(bw_mod_shortcut_code(676) == 200 && bw_mod_shortcut_item(200) == 676);
+    CHECK(bw_field_shortcut_item(200) == 676 && !bw_fishing_shortcut_item(200));
+    CHECK(!bw_field_shortcut_item(26) && bw_mod_shortcut_item(26) == 665 && !bw_mod_shortcut_item(201));
+    CHECK(bw_mod_shortcut_code(447) == 25 && bw_mod_shortcut_code(666) == 25);
     CHECK(bw_fishing_is_rod(665) && !bw_fishing_is_rod(447) && !bw_fishing_is_rod(666));
     bw_fishing_select(665 + 65536);
     CHECK(bw_fishing_take_rod() == 447);

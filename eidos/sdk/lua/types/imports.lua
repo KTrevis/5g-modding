@@ -40,7 +40,7 @@
 ---@field turns integer
 ---@field mood 'watching'|'eating'|'angry'
 
----@alias SafariBattle fun(species: integer, level: integer, onReturn?: fun(outcome: integer?)): integer|boolean|nil
+---@alias SafariBattle fun(species: integer, level: integer, onReturn?: fun(outcome: integer?), traits?: EidosWildTraits): integer|boolean|nil
 
 ---Roll once against cumulative encounter thresholds. Return species and level.
 ---@alias RollEncounter fun(slots: integer[][], limits: integer[]): integer, integer
@@ -109,7 +109,8 @@
 ---@field limits integer[] Cumulative slot thresholds.
 ---@field eligible fun(event:table):boolean
 ---@field override? fun():boolean Handle a scripted encounter in place of a random one.
----@field battle fun(species:integer, level:integer)
+---@field known? fun():boolean Hide the list from search devices until this returns true.
+---@field battle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits)
 
 ---@alias InstallStepEncounters fun(spec:AdventureStepEncounters)
 
@@ -130,12 +131,18 @@
 ---@field fields fun(prefix:string,count:integer):table<string,string> Flat save declarations.
 ---@field register fun(config:AdventureRoamerConfig):fun() Install once per campaign. Call the returned function after an unlock or visibility change.
 
+---@class AdventureSearches
+---@field list fun(zone:integer, method:EidosWildMethod, slots:integer[][], limits:integer[], known?:fun():boolean) Declare a zone's encounters.
+---@field publish fun() Refresh the lists. Call it when a zone opens.
+---@field active fun():boolean A search is running here: hold the random rolls.
+---@field take fun(zone:integer):integer?, integer?, EidosWildTraits? Species, level and traits of a Pokémon that was reached. Each one is returned once.
+
 -- battle-kit
 ---@alias BattleKit BattleKitAPI
 
 ---@class BattleOrchestration
 ---@field trainer fun(trainer:integer, name:string, class?:integer):integer
----@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer):integer|true|nil
+---@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits):integer|true|nil
 ---@field attachBattle fun(profile:EidosBattleProfile, onReturn?:fun(outcome:integer?)):boolean
 ---@alias BattleOrchestrate fun(scheduler:table):BattleOrchestration
 
