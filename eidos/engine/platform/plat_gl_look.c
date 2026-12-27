@@ -500,7 +500,82 @@ static const char k_fs_final[] =
 
 typedef struct { GLuint tex, fbo; int w, h; } Rt;
 
-enum { P_SHADOW, P_AIR, P_SMOOTH, P_HALF, P_BLUR, P_DOWN, P_UP, P_FINAL, P_COUNT };
+/* A battle's picture lit from its depth, as k_look_glsl lights a polygon. */
+static const char k_fs_light[] =
+    "#version 330 core\n"
+    "in vec2 uv;\n"
+    "out vec4 o;\n"
+    GLSL_COMMON GLSL_SUN GLSL_DEPTH
+    "uniform vec4 u_li[48];\n"
+    "uniform sampler2D u_src;\n"
+    "uniform usampler2D u_pid;\n"
+    "uniform vec2 u_px;\n"             /* a pixel of the depth */
+    "vec3 at(vec2 v) { return EYE + ray(v * 2.0 - 1.0) * depth(v); }\n"
+    "float sunlight(vec3 p) {\n"
+    "    if (u_k[13].y < 0.5) { return 1.0; }\n"
+    "    vec3 s = sunspace(p);\n"
+    "    float r = u_k[12].w * 0.5 * u_k[13].z, a = 0.0;\n"
+    "    for (int y = -1; y <= 1; y++) {\n"
+    "        for (int x = -1; x <= 1; x++) { a += texture(u_shadow, vec3(s.xy + vec2(x, y) * r, s.z)); }\n"
+    "    }\n"
+    "    return mix(1.0, a / 9.0, inside(s.xy));\n"
+    "}\n"
+    "void main() {\n"
+    "    vec4 src = texture(u_src, uv);\n"
+    /* (the depth is twice as large: this pixel's middle is the corner of four of its own) */
+    "    vec2 v = (floor(uv / u_px - 0.25) + 0.5) * u_px;\n"
+    "    float w = depth(v);\n"
+    "    if (w <= 0.0) { o = src; return; }\n"
+    "    vec3 p = at(v), view = normalize(p - EYE);\n"
+    "    bool sprite = texelFetch(u_pid, ivec2(v / u_px), 0).r >= 128u;\n"
+    "    vec3 a = at(v + vec2(u_px.x, 0.0)) - p, b = p - at(v - vec2(u_px.x, 0.0));\n"
+    "    vec3 c = at(v + vec2(0.0, u_px.y)) - p, d = p - at(v - vec2(0.0, u_px.y));\n"
+    "    vec3 n = cross(dot(a, a) < dot(b, b) ? a : b, dot(c, c) < dot(d, d) ? c : d);\n"
+    "    n = dot(n, n) > 0.0 ? normalize(n) : vec3(0.0, 1.0, 0.0);\n"
+    "    if (dot(n, view) > 0.0) { n = -n; }\n"
+    /* the hour's colour, which the map's vertices carry, goes as far as the look says; the sprites have none */
+    "    vec3 hour = max(u_k[12].xyz, vec3(0.2));\n"
+    "    vec3 own = sprite ? src.rgb : src.rgb * mix(vec3(luma(hour)), hour, u_k[6].w) / hour;\n"
+    "    vec3 base = lin(own), alb = sprite ? base : lin(src.rgb / mix(vec3(1.0), hour, 0.4));\n"
+    "    vec3 amb = mix(u_k[7].xyz, u_k[6].xyz, sprite ? 0.8 : n.y * 0.5 + 0.5);\n"
+    "    float facing = sprite ? 1.0 : mix(1.0, clamp(dot(n, SUN) / max(SUN.y, 0.25), 0.0, 1.3), u_k[5].w);\n"
+    "    vec3 off = sprite ? vec3(0.0, 1.2, 0.0) - view * 6.0 : n * 1.2;\n"
+    "    float seen = mix(1.0, sunlight(p + off + SUN * 1.5), u_k[4].w) * cookie(p);\n"
+    /* (the Pokemon stay easy to see in the shade) */
+    "    vec3 sun = SUNCOL * (sprite ? mix(seen, 1.0, 0.5) : seen), lamps = vec3(0.0);\n"
+    "    for (int i = 0; i < int(u_k[11].w); i++) {\n"
+    "        vec3 l = u_li[i * 2].xyz - p;\n"
+    "        float r = u_li[i * 2].w, d2 = dot(l, l);\n"
+    "        if (d2 >= r * r) { continue; }\n"
+    "        float q = 1.0 - d2 / (r * r);\n"
+    "        q = q * q / (1.0 + 3.0 * d2 / (r * r));\n"
+    "        lamps += u_li[i * 2 + 1].xyz * q\n"
+    "               * (sprite ? 0.55 : clamp(dot(n, l / max(sqrt(d2), 1.0)) * 0.75 + 0.35, 0.0, 1.0));\n"
+    "    }\n"
+    "    lamps *= u_k[8].w;\n"
+    "    vec3 light = base * (amb + sun * facing) + alb * lamps;\n"
+    "    float fog = 1.0 - exp(-u_k[10].w * max(w - FOCUS, 0.0) / 16.0);\n"
+    "    if (u_k[11].x > 0.0) {\n"
+    "        vec2 q = p.xz / 88.0;\n"
+    "        float bank = smoothstep(0.30, 0.75, fbm(q + vec2(TIME * 0.035, TIME * 0.012)))\n"
+    "                   * (0.55 + 0.45 * noise(q * 3.0 - vec2(TIME * 0.06, 0.0)));\n"
+    "        float h = max(p.y - GROUND, 0.0) / u_k[11].y;\n"
+    "        fog = 1.0 - (1.0 - fog) * (1.0 - u_k[11].x * bank * exp(-h * h * 2.0) * (sprite ? 0.4 : 1.0));\n"
+    "    }\n"
+    "    fog *= smoothstep(0.0, 0.03, max(own.r, max(own.g, own.b)));\n"
+    "    light = mix(light, u_k[10].xyz + lamps * 0.25, clamp(fog, 0.0, 1.0));\n"
+    "    o = vec4(enc(light), src.a);\n"
+    "}\n";
+
+/* A battle's depth at the size of the air: the occlusion's samples lie far apart, slow to read from the full one. */
+static const char k_fs_deep[] =
+    "#version 330 core\n"
+    "in vec2 uv;\n"
+    "out vec4 o;\n"
+    "uniform sampler2D u_dep;\n"
+    "void main() { o = vec4(texture(u_dep, uv).r, 0.0, 0.0, 1.0); }\n";
+
+enum { P_SHADOW, P_AIR, P_SMOOTH, P_HALF, P_BLUR, P_DOWN, P_UP, P_FINAL, P_LIGHT, P_DEEP, P_COUNT };
 
 /* ------------------------------------------------------------------
  * The time a frame takes on the GPU, and the size drawn for it. */
@@ -636,6 +711,10 @@ static struct {
     GLuint vbo, vao;
     float *vtx;
     size_t cap_vtx;
+    Rt deep;                    /* a battle: its depth at the size of the air (32 bits) */
+    Rt lit, none;               /* a battle: its picture with the light; no sign anywhere */
+    float battle_sun[3][4];     /* ... the sun its shadow map was made for, and the scene */
+    unsigned battle_gen;
     Rt air, smooth, half, blur, bloom[BLOOM_STEPS], up[BLOOM_STEPS];
     float k[K_VECS][4];
     unsigned k_serial;
@@ -660,7 +739,7 @@ static void look_params(GLint filter)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
-static int rt(EidosGl *g, Rt *r, int w, int h)
+static int rt_of(EidosGl *g, Rt *r, int w, int h, int deep)
 {
     w = w < 1 ? 1 : w;
     h = h < 1 ? 1 : h;
@@ -672,8 +751,12 @@ static int rt(EidosGl *g, Rt *r, int w, int h)
         g->glGenFramebuffers(1, &r->fbo);
     }
     glBindTexture(GL_TEXTURE_2D, r->tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, NULL);
-    look_params(GL_LINEAR);
+    if (deep) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, w, h, 0, GL_RED, GL_FLOAT, NULL);
+    } else {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, NULL);
+    }
+    look_params(deep ? GL_NEAREST : GL_LINEAR);
     g->glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
     g->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, r->tex, 0);
     if (g->glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -685,12 +768,17 @@ static int rt(EidosGl *g, Rt *r, int w, int h)
     return 1;
 }
 
+static int rt(EidosGl *g, Rt *r, int w, int h)
+{
+    return rt_of(g, r, w, h, 0);
+}
+
 int eidos_look_ready(EidosGl *g)
 {
     static const char *const fs[P_COUNT] = { k_fs_shadow, k_fs_air, k_fs_smooth, k_fs_half, k_fs_blur, k_fs_down,
-                                             k_fs_up, k_fs_final };
-    static const char *const names[] = { "u_src", "u_dep", "u_air", "u_blur", "u_bloom", "u_shadow", "u_texture", "u_noise", "u_sign" };
-    static const int units[] = { 0, 1, 2, 3, 4, 5, 0, 6, 7 };
+                                             k_fs_up, k_fs_final, k_fs_light, k_fs_deep };
+    static const char *const names[] = { "u_src", "u_dep", "u_air", "u_blur", "u_bloom", "u_shadow", "u_texture", "u_noise", "u_sign", "u_pid" };
+    static const int units[] = { 0, 1, 2, 3, 4, 5, 0, 6, 7, 2 };
     unsigned i, j;
 
     if (S.state != 0) {
@@ -771,13 +859,13 @@ int eidos_look_ready(EidosGl *g)
 void eidos_look_destroy(EidosGl *g)
 {
     unsigned i;
-    Rt *all[4 + 2 * BLOOM_STEPS] = { &S.air, &S.smooth, &S.half, &S.blur };
+    Rt *all[7 + 2 * BLOOM_STEPS] = { &S.air, &S.smooth, &S.half, &S.blur, &S.lit, &S.none, &S.deep };
 
     for (i = 0; i < BLOOM_STEPS; i++) {
-        all[4 + 2 * i] = &S.bloom[i];
-        all[5 + 2 * i] = &S.up[i];
+        all[7 + 2 * i] = &S.bloom[i];
+        all[8 + 2 * i] = &S.up[i];
     }
-    for (i = 0; i < 4 + 2 * BLOOM_STEPS; i++) {
+    for (i = 0; i < 7 + 2 * BLOOM_STEPS; i++) {
         if (all[i]->tex != 0) {
             glDeleteTextures(1, &all[i]->tex);
             g->glDeleteFramebuffers(1, &all[i]->fbo);
@@ -878,8 +966,9 @@ static void pack(const G3dSnapshot *s)
     v[0] = p->sunDir[1] * u[2] - p->sunDir[2] * u[1];
     v[1] = p->sunDir[2] * u[0] - p->sunDir[0] * u[2];
     v[2] = p->sunDir[0] * u[1] - p->sunDir[1] * u[0];
-    cu = floorf((dot3(l->target, u) + 40.0f * dot3(l->fwd, u)) / texel) * texel;
-    cv = floorf((dot3(l->target, v) + 40.0f * dot3(l->fwd, v)) / texel) * texel;
+    /* (a battle's stays where it is while the camera moves) */
+    cu = floorf((dot3(l->target, u) + (l->battle ? 0.0f : 40.0f * dot3(l->fwd, u))) / texel) * texel;
+    cv = floorf((dot3(l->target, v) + (l->battle ? 0.0f : 40.0f * dot3(l->fwd, v))) / texel) * texel;
     for (i = 0; i < 3; i++) {
         k[14][i] = u[i] * 0.5f / SHADOW_REACH;
         k[15][i] = v[i] * 0.5f / SHADOW_REACH;
@@ -963,6 +1052,7 @@ void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s)
         return;
     }
     S.shadow_serial = s->serial;
+    S.battle_gen = 0;
     g->glBindFramebuffer(GL_FRAMEBUFFER, S.shadow_fbo);
     glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
     glDisable(GL_BLEND);
@@ -1001,6 +1091,39 @@ void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s)
 
 /* ------------------------------------------------------------------ */
 
+int eidos_look_battle_shadow(EidosGl *g, const G3dSnapshot *s, float rows[3][4])
+{
+    unsigned i, j, c;
+
+    pack(s);
+    if (S.k[13][1] < 0.5f || (S.battle_gen == s->backdrop.scene_gen && memcmp(S.battle_sun, S.k[14], sizeof S.battle_sun) == 0)) {
+        return 0;
+    }
+    S.battle_gen = s->backdrop.scene_gen;
+    memcpy(S.battle_sun, S.k[14], sizeof S.battle_sun);
+    S.shadow_serial = 0;
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 4; j++) {
+            rows[i][j] = j == 3 ? S.k[14 + i][3] : 0.0f;
+            for (c = 0; c < 3; c++) {
+                rows[i][j] += S.k[14 + i][c] * s->look.to_map[c][j];
+            }
+            rows[i][j] = rows[i][j] * 2.0f - (j == 3 ? 1.0f : 0.0f);
+        }
+    }
+    g->glBindFramebuffer(GL_FRAMEBUFFER, S.shadow_fbo);
+    glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    glDisable(GL_BLEND);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glDepthFunc(GL_LESS);
+    glClearDepth(1.0);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    return 1;
+}
+
 static void bind(EidosGl *g, int unit, GLuint tex)
 {
     g->glActiveTexture((GLenum)(GL_TEXTURE0 + unit));
@@ -1024,6 +1147,10 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
 {
     const int hw = (w + 1) / 2, hh = (h + 1) / 2;
     static const GLenum one[1] = { GL_COLOR_ATTACHMENT0 };
+    const int battle = s->look.battle != 0;
+    /* the air's size: half the picture, a quarter in a battle, which takes long enough to draw as it is */
+    const int part = battle ? 4 : 2, aw = (w + part - 1) / part, ah = (h + part - 1) / part;
+    GLuint color = src->color, sign = src->sign;
     int i, steps = 0;
 
     pack(s);
@@ -1034,30 +1161,43 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     g->glBindVertexArray(S.vao);
-    if (!s->look.finish) {
-        bind(g, 7, src->sign);
-    }
-    if (!plain && rt(g, &S.air, hw, hh) && rt(g, &S.smooth, hw, hh) && rt(g, &S.half, hw, hh) && rt(g, &S.blur, hw, hh)) {
-        int bw = hw, bh = hh;
-
-        if (s->look.finish) {
-            /* clear air, no sign and no depth */
-            g->glBindFramebuffer(GL_FRAMEBUFFER, S.smooth.fbo);
-            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT);
-            bind(g, 7, S.smooth.tex);
-            bind(g, 1, S.smooth.tex);
+    if (battle) {
+        if (!rt(g, &S.lit, w, h) || !rt(g, &S.none, 1, 1)) {
+            plain = 1;
         } else {
+            static const GLfloat zero[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+            g->glBindFramebuffer(GL_FRAMEBUFFER, S.none.fbo);
+            g->glClearBufferfv(GL_COLOR, 0, zero);
             bind(g, 6, S.noise);
             bind(g, 5, S.shadow_tex);
+            bind(g, 2, src->pid);
             bind(g, 1, src->depth);
             bind(g, 0, src->color);
-            pass(g, P_AIR, S.air.fbo, hw, hh, 1.0f / (float)hw, 1.0f / (float)hh, s);
-            bind(g, 0, S.air.tex);
-            pass(g, P_SMOOTH, S.smooth.fbo, hw, hh, 1.0f / (float)hw, 1.0f / (float)hh, s);
+            pass(g, P_LIGHT, S.lit.fbo, w, h, 1.0f / (float)src->w, 1.0f / (float)src->h, s);
+            color = S.lit.tex;
         }
+        sign = S.none.tex;
+    }
+    bind(g, 7, sign);
+    if (!plain && rt(g, &S.air, aw, ah) && rt(g, &S.smooth, aw, ah) && rt(g, &S.half, hw, hh) && rt(g, &S.blur, hw, hh)) {
+        int bw = hw, bh = hh;
+
+        bind(g, 6, S.noise);
+        bind(g, 5, S.shadow_tex);
+        bind(g, 1, src->depth);
+        if (battle && rt_of(g, &S.deep, aw, ah, 1)) {
+            bind(g, 1, src->depth);
+            pass(g, P_DEEP, S.deep.fbo, aw, ah, 0.0f, 0.0f, s);
+            bind(g, 1, S.deep.tex);
+        }
+        bind(g, 0, color);
+        pass(g, P_AIR, S.air.fbo, aw, ah, 1.0f / (float)aw, 1.0f / (float)ah, s);
+        bind(g, 0, S.air.tex);
+        pass(g, P_SMOOTH, S.smooth.fbo, aw, ah, 1.0f / (float)aw, 1.0f / (float)ah, s);
+        bind(g, 1, src->depth);
         bind(g, 2, S.smooth.tex);
-        bind(g, 0, src->color);
+        bind(g, 0, color);
         pass(g, P_HALF, S.half.fbo, hw, hh, 0.0f, 0.0f, s);
         if (s->look.p.focusBlur[0] > 0.0f) {
             bind(g, 0, S.half.tex);
@@ -1093,10 +1233,8 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     } else {
         plain = 1;
     }
-    if (!s->look.finish) {
-        bind(g, 1, src->depth);
-    }
-    bind(g, 0, src->color);
+    bind(g, 1, src->depth);
+    bind(g, 0, color);
     g->glUseProgram(S.prog[P_FINAL]);
     g->glUniform1i(S.final_plain, plain);
     /* (dst can be src: the pass writes the second colour, which then becomes the first) */
