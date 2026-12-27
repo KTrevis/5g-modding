@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -20,6 +21,7 @@
 #include "lua/runtime.h"
 #include "lua/bindings.h"
 #include "dev_cli.h"
+#include "input.h"
 
 static int listener = -1, client = -1, paused;
 static unsigned frame, steps;
@@ -148,10 +150,74 @@ static int evaluate(lua_State *L)
     return 0;
 }
 
-void dev_event(unsigned kind)
+/* A walk owns the paused session one tick at a time. Never queue a long
+ * press: a cutscene, breakpoint or lost client must not leave the pad held. */
+static struct {
+    unsigned zone, started, progress;
+    int x, z, tx, tz, horizontal, stepped;
+    const char *reason; /* NULL while moving */
+} walk = {.reason = "idle"};
+
+static void walk_tick(int start)
+{
+    u64 pos = w2c_game_dev_walk_position(&g_game);
+    int x = (int16_t)(pos >> 16), z = (int16_t)pos;
+    unsigned zone = (uint16_t)(pos >> 32);
+    if (!pos || (!start && zone != walk.zone)) {
+        walk.reason = "interrupted";
+        return;
+    }
+    if (start) {
+        walk.started = walk.progress = frame;
+        walk.zone = zone;
+        walk.horizontal = x != walk.tx;
+        walk.stepped = 0;
+    } else if (walk.x != x || walk.z != z) {
+        walk.progress = frame;
+    }
+    walk.x = x;
+    walk.z = z;
+    /* The displayed cell may change halfway through the stride. Release
+     * the pad on entry and wait for player.step before turning or stopping. */
+    int reached = walk.horizontal ? x == walk.tx : z == walk.tz;
+    if (reached && (start || walk.stepped)) {
+        if (x == walk.tx && z == walk.tz) {
+            walk.reason = "arrived";
+            return;
+        }
+        walk.horizontal = x != walk.tx;
+        reached = 0;
+    }
+    walk.stepped = 0;
+    if (frame - walk.progress >= 90 || frame - walk.started >= 10000) {
+        walk.reason = reached ? "unfinished" : "blocked";
+        return;
+    }
+    if (!reached) {
+        unsigned key = walk.horizontal ? (x < walk.tx ? BW_KEY_RIGHT : BW_KEY_LEFT)
+                                       : (z < walk.tz ? BW_KEY_DOWN : BW_KEY_UP);
+        if (!w2c_game_dev_key(&g_game, key, 1)) {
+            walk.reason = "input-error";
+            return;
+        }
+    }
+    steps = 1;
+}
+
+void dev_event(unsigned kind, const BwEvent *event)
 {
     if (listener < 0) return;
     if (kind == BW_EVENT_SAVE_LOAD) loads++;
+    if (!walk.reason) {
+        if (kind == BW_EVENT_PLAYER_STEP && event && event->size >= sizeof(BwPlayerStep)) {
+            const BwPlayerStep *step = (const BwPlayerStep *)event;
+            /* The field can repeat the previous tile during a stride. */
+            walk.stepped = step->zone == walk.zone &&
+                (walk.horizontal ? step->x == walk.tx : step->z == walk.tz);
+        }
+        if (kind == BW_EVENT_TRAINER_SPOTTED || kind == BW_EVENT_BATTLE_START ||
+            kind == BW_EVENT_SAVE_LOAD) walk.reason = "interrupted";
+    }
     unsigned i = sequence++ % 128;
     history[i].kind = kind;
     history[i].frame = frame;
@@ -173,6 +239,7 @@ static void dispatch(char *cmd)
         append("{\"frame\":%u,\"paused\":%s,\"pid\":%d,\"visible\":%s}", frame,
                paused && !steps ? "true" : "false", getpid(), visible ? "true" : "false");
     } else if (!strcmp(cmd, "pause") || !strcmp(cmd, "resume") || !strcmp(cmd, "step")) {
+        if (!walk.reason) walk.reason = "interrupted";
         paused = strcmp(cmd, "resume") != 0;
         steps = 0;
         if (!strcmp(cmd, "step")) {
@@ -181,6 +248,29 @@ static void dispatch(char *cmd)
             if (*end || !n || n > 1000000) { fail("invalid step count"); return; }
             steps = (unsigned)n;
         }
+        append("%u", frame + steps);
+    } else if (!strcmp(cmd, "question")) {
+        append("%u", w2c_game_dev_question(&g_game));
+    } else if (!strcmp(cmd, "walk")) {
+        int x, z;
+        char extra;
+        if (!paused || steps) { fail("walk requires pause"); return; }
+        if (sscanf(arg, "%5d %5d%c", &x, &z, &extra) != 2 ||
+            x < 0 || x > 32767 || z < 0 || z > 32767) {
+            fail("walk X Z (0..32767)"); return;
+        }
+        walk.tx = x;
+        walk.tz = z;
+        walk.reason = NULL;
+        walk_tick(1);
+        append("true");
+    } else if (!strcmp(cmd, "walk-result")) {
+        if (!walk.reason) append("null");
+        else string(walk.reason);
+    } else if (!strcmp(cmd, "draw")) {
+        if (!paused || steps) { fail("draw requires pause"); return; }
+        w2c_game_dev_draw(&g_game);
+        steps = 1;
         append("%u", frame + steps);
     } else if (!strcmp(cmd, "show") || !strcmp(cmd, "hide")) {
         int count = 0;
@@ -335,7 +425,9 @@ void dev_tick(void)
     }
     if (listener < 0) return;
     frame++;
+    if (!walk.reason && !steps) walk.reason = "interrupted"; /* debugger pause */
     if (steps) --steps;
+    if (!walk.reason) walk_tick(0);
     do {
         poll_client();
         if (!paused || steps) break;
@@ -344,7 +436,10 @@ void dev_tick(void)
 #endif
         SDL_PumpEvents();
         if (SDL_HasEvent(SDL_EVENT_QUIT)) { paused = 0; break; }
-        SDL_Delay(2);
+        /* Wake as soon as the next request or its EOF arrives. Still pump
+         * window events on idle sessions, and never block a running tick. */
+        struct pollfd fd = {client < 0 ? listener : client, used && client >= 0 ? POLLOUT : POLLIN, 0};
+        poll(&fd, 1, 2);
     } while (1);
 #ifdef KANTO_REPORTS
     reports_pause(0);

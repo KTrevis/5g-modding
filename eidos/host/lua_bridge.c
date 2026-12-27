@@ -214,7 +214,7 @@ u32 w2c_eidos_lua_event(struct w2c_eidos *e, u32 kind, u32 addr, u32 ns)
 #endif
     if (!addr) return bw_lua_event(kind, NULL);
 #ifdef EIDOS_DEV_CLI
-    if (kind < LUA_NPC_HIDE) dev_event(kind);
+    if (kind < LUA_NPC_HIDE) dev_event(kind, event);
 #endif
     /* Lua callbacks may grow the module memory. Copy its string first. */
     char target[sizeof mods[0].ns];
