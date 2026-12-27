@@ -31,6 +31,32 @@ def build_directory(home):
     return out
 
 
+def rom_tables(extract):
+    """Write the few Black tables the game's C includes, ignored by Git (aletheia/tools/gendata.py)."""
+    sys.path.insert(0, str(ROOT / "aletheia/tools"))
+    import gendata
+
+    folder = Path(gendata.OUT_DIR)
+    y9 = extract / "y9.bin"
+    for name, (addr, size, region) in gendata.SPECS.items():
+        dest = folder / (name + ".inc")
+        if region == "twl" or dest.is_file():  # The DSi-only code is not in the port.
+            continue
+        if not y9.is_file():
+            raise ValueError("Missing extracted Black data. Run ./play once, then build again.")
+        if region == "arm9":
+            source, base = extract / "arm9_dec.bin", 0x02004000
+        else:
+            number = int(region.removeprefix("ov"))
+            source = extract / f"overlays_dec/y9_{number:04}.bin"
+            base = int.from_bytes(y9.read_bytes()[number * 32 + 4 :][:4], "little")
+        data = source.read_bytes()[addr - base :][:size]
+        if len(data) != size:
+            raise ValueError(f"Unexpected Black data - {source}")
+        folder.mkdir(parents=True, exist_ok=True)
+        dest.write_text(gendata.render(data, words=not name.startswith("h16_"), halves=name.startswith("h16_")))
+
+
 def clients(platforms, channel, out):
     if not platforms:
         return
@@ -53,7 +79,7 @@ def clients(platforms, channel, out):
         args.append("--module-only")
     env = dict(os.environ, CARGO_TARGET_DIR=str(out / "cargo"), KANTO_BUNDLE=str(out / "onboarding.zip"))
     subprocess.run(args, cwd=ROOT, env=env, check=True)
-    for platform in ("android", "ios"):
+    for platform in ("linux", "android", "ios"):
         if platform not in platforms:
             continue
         args = [

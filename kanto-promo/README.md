@@ -71,10 +71,6 @@ appendCard({name: 'Preview', video: 'out/base.mp4', mix: 'out/mix.wav', start: 0
 JS
 ```
 
-### Carte IA, sur demande seulement
-
-`node ai-card.mjs montage.mp4` écrit `montage-AI.mp4` avec 4 s de carte « AI-Assisted » à la toute fin, en 16:9 ou 9:16. Ne pas l’ajouter sans demande explicite. [ai_card.py](ai_card.py) (Pillow et police locale de Black) régénère les deux images suivies dans `public/`.
-
 ### Diffusion
 
 Voir le skill [youtube-upload](../.agents/skills/youtube-upload/SKILL.md). `node youtube.mjs list` affiche la chaîne et `node youtube.mjs upload manifeste.json` envoie ou programme une vidéo ou un Short. Les autres outils Playwright et le planning gardent les paramètres de la campagne initiale. La commande directe `node discord-shorts.mjs` réécrit ses cinq exports locaux. Pour une nouvelle campagne, définir un nouveau manifeste et contrôler les dates avant tout envoi.
