@@ -13,8 +13,6 @@ world-kit
 puzzle-kit
 cutscene-kit
 kanto
-ui-kit
-quest-journal
 quality-of-life
 report-privacy
 cinematics

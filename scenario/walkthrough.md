@@ -55,7 +55,7 @@ See [Lua API coverage](lua-audit/README.md) and [map requirements](lua-audit/map
 
 See [Eidos audit](lua-audit/eidos.md) for the SDK capabilities, the risks reproduced and tests that need improvement.
 
-The [mod](../mods/kanto/main.lua) covers the twelve waves up to the Cerulean Cave. The journal follows the starter, the duel and the parcel. The [events in Viridian City](../mods/kanto/viridian.lua), the [Viridian Forest](../mods/kanto/forest.lua) and [Pewter City](../mods/kanto/pewter.lua) also record their own indicators. The dialogues are in English. The name of the player comes from Gen V.
+The [mod](../mods/kanto/main.lua) covers the twelve waves up to the Cerulean Cave. The opening quests track the meeting with Oak, the starter, the duel and the parcel. The [events in Viridian City](../mods/kanto/viridian.lua), the [Viridian Forest](../mods/kanto/forest.lua) and [Pewter City](../mods/kanto/pewter.lua) also record their own indicators. The dialogues are in English. The name of the player comes from Gen V.
 
 - The PC allows to deposit and remove Potions. The old man shows the capture of Weedle on the map. The shop keeps the Gen V catalog.
 - The [choice of starter](rival.md#gen-v-backup-risk) persists with the new saves. If an old save no longer contains this choice, the game asks it before the bridge duel.
