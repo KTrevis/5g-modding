@@ -44,16 +44,23 @@ pub(super) fn seed(root: &Path, channel: &Channel) -> Result<()> {
     let mut bundle = Archive::new(Cursor::new(BUNDLE))?;
     let raw = read(&mut bundle, "manifest.json")?;
     let baseline = verify(&raw, &key, false)?;
+    let marker = root.join("tools/baseline");
+    let id = hash(BUNDLE);
+    let seeded = fs::read_to_string(&marker).ok().as_ref() == Some(&id);
     let state = root.join(STATE);
-    let current = if state.exists() {
+    let mut current = if state.exists() {
         Some(verify(&fs::read(state)?, &key, false)?)
     } else {
         None
     };
-    if current
-        .as_ref()
-        .is_none_or(|old| old.revision < baseline.revision)
-    {
+    // A new application always starts from its own content, then updates. The state
+    // left by a client without map support can list maps it never installed.
+    if !seeded {
+        if let Some(old) = &mut current {
+            old.maps = None;
+        }
+    }
+    if !seeded || current.is_none() {
         install(
             root,
             current.as_ref(),
@@ -64,9 +71,7 @@ pub(super) fn seed(root: &Path, channel: &Channel) -> Result<()> {
         )?;
         recover(root)?;
     }
-    let marker = root.join("tools/baseline");
-    let id = hash(BUNDLE);
-    if fs::read_to_string(&marker).ok().as_ref() != Some(&id) {
+    if !seeded {
         for i in 0..bundle.len() {
             let mut file = bundle.by_index(i)?;
             if !file.name().starts_with("mods/") {
@@ -174,11 +179,22 @@ fn convert(root: &Path, recipe: &Recipe, zip: &mut Archive, file: &mut fs::File)
     Ok(())
 }
 
+fn recipe(bytes: &[u8]) -> Result<(Archive<'_>, Recipe)> {
+    let mut zip = Archive::new(Cursor::new(bytes))?;
+    let recipe = serde_json::from_slice(&read(&mut zip, "index.json")?)?;
+    Ok((zip, recipe))
+}
+
+pub(super) fn imported(_: &Path) -> Result<BTreeSet<String>> {
+    let bytes = read(&mut Archive::new(Cursor::new(BUNDLE))?, "recipe.zip")?;
+    let (_, recipe) = recipe(&bytes)?;
+    let names = recipe.files.into_keys();
+    Ok(names.map(|name| format!("mods/kanto/{name}")).collect())
+}
+
 fn gold(root: &Path, path: Option<&Path>) -> Result<i32> {
-    let mut bundle = Archive::new(Cursor::new(BUNDLE))?;
-    let bytes = read(&mut bundle, "recipe.zip")?;
-    let mut zip = Archive::new(Cursor::new(&bytes))?;
-    let recipe: Recipe = serde_json::from_slice(&read(&mut zip, "index.json")?)?;
+    let bytes = read(&mut Archive::new(Cursor::new(BUNDLE))?, "recipe.zip")?;
+    let (mut zip, recipe) = recipe(&bytes)?;
     if let Some(path) = path {
         let mut file = fs::File::open(path)?;
         let mut sha = digest::Context::new(&digest::SHA256);
