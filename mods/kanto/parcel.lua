@@ -20,9 +20,61 @@ actors.onEnter(433, function()
     if state.chenParcel == "delivered" then clearDesk() end
 end)
 
+local function navdexItem()
+    local packet = Mod.Published and Mod.Published("navdex.item")[1]
+    return packet and tonumber(packet.data)
+end
+
+local function publishHandover()
+    if Mod.Publish then Mod.Publish("navdex.handover", state.navdexPending and "433" or nil) end
+end
+
+local lab = Q.map(433)
+local aide = lab:npc(3)
+lab:onStep(function(e)
+    -- Cover sideways approaches as well as all three lanes of the exit.
+    if not state.navdexPending or e.z ~= 11 or e.x < 6 or e.x > 8 then return end
+    local item = navdexItem()
+    if not item or player:hasItem(item) then
+        state.navdexPending = nil
+        publishHandover()
+        return
+    end
+    Q.run("navdex", function()
+        local home = aide:position()
+        aide:face(3)
+        Q.say("Oak's aide: Wait up, " .. names.player() .. "!")
+        aide:walkTo(e.x - 1, 11)
+        for _ = 1, 24 do
+            if G.GetPlayerFacing() == 2 then break end
+            G.HoldDirections(2)
+            coroutine.yield()
+        end
+        G.HoldDirections()
+        Q.say("Prof. Oak forgot to give you this!")
+        if player:receiveItem(item, "NavDex", "Key Items", items.keyItemJingle) then
+            state.navdexPending = nil
+            publishHandover()
+            Q.say("The NavDex helps you find Pokémon you've caught before. Try it in the tall grass on Route 1!")
+        else
+            Q.say("Your Bag is full! Make room for the NavDex and come back.")
+            player:walkTo(e.x, 10)
+        end
+        if home then
+            aide:walkTo(home.x, home.z)
+            if home.dir then aide:face(home.dir) end
+        end
+    end)
+end)
+
 -- The original lab actor has left after the duel. Use the same sprite for
 -- the visit, without changing its visibility rule or the battle state.
 local function handover()
+    local item = navdexItem()
+    if item and not player:hasItem(item) then
+        state.navdexPending = true
+        publishHandover()
+    end
     unlockWirelessClub()
     Q.say("You delivered Oak's Parcel.")
     Q.say("Oak: Ah! This is the custom Poké Ball I ordered! Thank you!")
@@ -97,6 +149,7 @@ end
 
 -- Old saves only recorded "carrying". Repair the bag once the field is ready.
 Q.onReady(function()
+    publishHandover()
     if state.chenParcel == "delivered" then unlockWirelessClub() end
     if state.chenParcel == "carrying" and not player:hasItem(items.parcel) and not player:receiveItem(items.parcel) then
         state.chenParcel = nil
