@@ -769,8 +769,8 @@ Sint16 SDL_GetGamepadAxis(SDL_Gamepad *pad, SDL_GamepadAxis a) { return (Sint16)
 
 SDL_GamepadType SDL_GetGamepadTypeForID(SDL_JoystickID id)
 {
-    (void)id;
-    return SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO;
+    return sw2_pad_gamecube((int32_t)id) ? SDL_GAMEPAD_TYPE_GAMECUBE :
+                                          SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO;
 }
 
 /* SDL's own names for the buttons and axes (its mapping strings) */

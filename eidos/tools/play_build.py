@@ -120,10 +120,14 @@ def build():
             # CMake tracks the C includes. Only rewrite them when the Lua changed.
             print("Preparing Lua scripts…", file=sys.stderr)
             apigen.write_files(apigen.embedded_lua())
+            prefix = build64.mac_usb_sdl()
+            if prefix and not bootstrap:
+                bootstrap = f"SDL3_PREFIX:PATH={prefix}\n" not in (host / "CMakeCache.txt").read_text()
             if bootstrap:
                 print("Preparing build tools and dependencies…", file=sys.stderr)
                 data = os.environ.get("DATA") or Path.home() / "Library/Application Support/eidos/extract/data"
                 stream([sys.executable, "-u", ROOT / "tools/build64.py", "--build-dir", BUILD,
+                        *(["--sdl3-prefix", prefix] if prefix else []),
                         "--fast", "--lua-ui", "--fetch", "--data-root", Path(data).resolve()],
                        log, progress)
             else:
