@@ -184,9 +184,10 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
             r->result = r->args[2] && bw_lua_attach_battle(&profile);
         } else {
             if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
-                r->args[1] < 1 || r->args[1] > 100)
+                (r->args[1] & 255) < 1 || (r->args[1] & 255) > 100)
                 return 0;
-            r->result = bw_lua_wild_battle((u16)r->args[0], (u8)r->args[1], r->args[3], r->args[2] ? &profile : NULL);
+            r->result = bw_lua_wild_battle((u16)r->args[0], (u8)r->args[1], r->args[3], r->args[2] ? &profile : NULL,
+                                           (u64)r->args[1] >> WILD_FORM << WILD_FORM);
         }
         if (r->result && bw_battle.active) bw_battle.owner = slot + 1u;
         return 1;
@@ -262,6 +263,80 @@ int bw_lua_attach_battle(const BwBattleProfile *profile)
     return 1;
 }
 
+struct BattleSetupParam;
+extern void *BTL_SETUP_GetParty(struct BattleSetupParam *, int) __attribute__((weak));
+extern struct PokemonParam *POKEPARTY_GetMember(struct Party *, u32) __attribute__((weak));
+extern u32 POKE_TOOL_GetPartyValue(struct PokemonParam *, u32, uintptr_t) __attribute__((weak));
+extern void POKE_TOOL_SetPartyValue(struct PokemonParam *, u32, uintptr_t) __attribute__((weak));
+extern void POKE_TOOL_RecalcParam(struct PokemonParam *) __attribute__((weak));
+extern void POKE_TOOL_SetupPartyParamEx(struct PokemonParam *, u16, u16, u64, u32, u64) __attribute__((weak));
+extern u32 POKE_TOOL_GetPersonalParam(u16, u16, u32) __attribute__((weak));
+int bw_wild_ability(u16 species, u16 form, int slot);
+
+static u64 wild_wish;
+
+static u32 wild_flags(void)
+{
+    enum { SHINY = 2 };
+    return wild_wish >> WILD_SHINY & 1 ? SHINY : 0;
+}
+
+/* The personality also orders and scrambles the Pokemon's data, so a new one
+ * means building it again. Everything the encounter had rolled is kept. */
+static void set_personality(struct PokemonParam *mon, u32 personality)
+{
+    enum { OT_ID = 0x07, OT_NAME = 0x8e };
+    /* Held item, the six IVs, nature, trainer's sex. */
+    static const u8 fields[] = {0x06, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x70, 0x9a};
+    u32 kept[sizeof fields];
+    u16 name[12] = {0};
+    for (unsigned i = 0; i < sizeof fields; i++) kept[i] = POKE_TOOL_GetPartyValue(mon, fields[i], 0);
+    u32 trainer = POKE_TOOL_GetPartyValue(mon, OT_ID, 0);
+    POKE_TOOL_GetPartyValue(mon, OT_NAME, (uintptr_t)name);
+    POKE_TOOL_SetupPartyParamEx(mon, (u16)bw_battle.species, bw_battle.level, trainer, 0, personality);
+    for (unsigned i = 0; i < sizeof fields; i++) POKE_TOOL_SetPartyValue(mon, fields[i], kept[i]);
+    POKE_TOOL_SetPartyValue(mon, OT_NAME, (uintptr_t)name);
+}
+
+/* Finish the Pokemon the game built. The regular ability follows bit 16 of
+ * the personality, so an evolution keeps the slot shown to the player. That
+ * bit moves the shiny value within its group of eight only. */
+static void apply_wild_wish(void *setup)
+{
+    enum { PERSONALITY = 0x00, ABILITY = 0x0a, FORM = 0x6f, HIDDEN = 0x71, HP = 0xa0, MAX_HP = 0xa1,
+           FORM_COUNT = 32, RANDOM_FORM = 31 };
+    /* HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, as in trainer parties. */
+    static const u8 ivs[6] = {0x46, 0x47, 0x48, 0x4a, 0x4b, 0x49};
+    if (!wild_wish || !setup || !BTL_SETUP_GetParty || !POKEPARTY_GetMember || !POKE_TOOL_GetPartyValue ||
+        !POKE_TOOL_SetPartyValue || !POKE_TOOL_RecalcParam || !POKE_TOOL_SetupPartyParamEx) return;
+    struct Party *party = BTL_SETUP_GetParty(setup, 1);
+    struct PokemonParam *mon = party ? POKEPARTY_GetMember(party, 0) : NULL;
+    if (!mon) return;
+    u16 form = (u16)(wild_wish >> WILD_FORM & 255);
+    int slot = (int)(wild_wish >> WILD_ABILITY & 3);
+    if (form == RANDOM_FORM) {
+        /* As in an encounter table: any of the species' forms. */
+        u32 count = POKE_TOOL_GetPersonalParam ? POKE_TOOL_GetPersonalParam((u16)bw_battle.species, 0, FORM_COUNT) : 0;
+        form = count ? (u16)(POKE_TOOL_GetPartyValue(mon, PERSONALITY, 0) % count) : 0;
+    }
+    if (slot || form) {
+        u32 personality = POKE_TOOL_GetPartyValue(mon, PERSONALITY, 0);
+        if (!slot) slot = 1 + (int)(personality >> 16 & 1);
+        int ability = bw_wild_ability(bw_battle.species, form, slot);
+        if (!ability) ability = bw_wild_ability(bw_battle.species, form, slot = 1);
+        if (slot < 3 && (personality >> 16 & 1) != (u32)(slot - 1))
+            set_personality(mon, personality ^ 0x10000u);
+        if (ability) POKE_TOOL_SetPartyValue(mon, ABILITY, (u32)ability);
+        POKE_TOOL_SetPartyValue(mon, HIDDEN, slot == 3);
+        if (form) POKE_TOOL_SetPartyValue(mon, FORM, form);
+    }
+    if (wild_wish >> WILD_HAS_IVS & 1)
+        for (int i = 0; i < 6; i++)
+            POKE_TOOL_SetPartyValue(mon, ivs[i], (u32)(wild_wish >> (WILD_IVS + 5*i) & 31));
+    POKE_TOOL_RecalcParam(mon);
+    POKE_TOOL_SetPartyValue(mon, HP, POKE_TOOL_GetPartyValue(mon, MAX_HP, 0));
+}
+
 /* Defer setup so encounter.static and battle.start reach the requesting mod. */
 static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
 {
@@ -275,12 +350,13 @@ static int run_wild_battle(struct GameEvent *parent, int *step, void *work)
     if (bw_battle_profile.demo) {
         ev = ov010_EVENT_BATTLE_CreateCatchTutorial(gs, map, 4);
     } else {
-        ev = ov021_FIELD_ENCOUNT_StartScriptedWild(encount, bw_battle.species, bw_battle.level, 0);
+        ev = ov021_FIELD_ENCOUNT_StartScriptedWild(encount, bw_battle.species, bw_battle.level, wild_flags());
         if (ev) {
             /* The native event handles fade-in and whiteout without a field script. */
             struct ScriptedBattleArgs { void *gameSystem, *setup; u32 returnImmediately, effectId; };
             struct ScriptedBattleArgs *args = GAME_EVENT_GetWork(ev);
             args->returnImmediately = 0;
+            apply_wild_wish(args->setup);
         }
     }
     if (!ev) goto finished;
@@ -292,7 +368,7 @@ finished:
     return 1;
 }
 
-int bw_lua_wild_battle(u16 species, u8 level, u16 music, const BwBattleProfile *profile)
+int bw_lua_wild_battle(u16 species, u8 level, u16 music, const BwBattleProfile *profile, u64 traits)
 {
     if (music && (music < 1000 || music >= 1300 || !NNS_SndArcGetCurrent ||
                   !NNS_SndArcGetCurrent() || !NNS_SndArcGetSeqInfo || !NNS_SndArcGetSeqInfo(music))) return 0;
@@ -312,6 +388,7 @@ int bw_lua_wild_battle(u16 species, u8 level, u16 music, const BwBattleProfile *
     bw_battle.species = species;
     bw_battle.level = level;
     bw_battle.music = music;
+    wild_wish = traits;
     GAMESYSTEM_SetEvent(gs, ev);
     return 1;
 }

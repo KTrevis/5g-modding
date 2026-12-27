@@ -27,6 +27,7 @@ static struct GameEvent request, battle, *current, *child;
 static Proc run;
 static u32 ready;
 static struct { void *system, *setup; u32 immediate, effect; } args;
+static u32 expected_flags;
 
 struct GameEvent *GAMESYSTEM_GetEvent(const struct GameSystem *s) { CHECK(s == gs); return current; }
 struct FieldMap *GAMESYSTEM_GetFieldMap(struct GameSystem *s) { return s->field; }
@@ -49,7 +50,7 @@ void GAME_EVENT_CallEvent(struct GameEvent *parent, struct GameEvent *ev)
 }
 struct GameEvent *ov021_FIELD_ENCOUNT_StartScriptedWild(struct FieldEncount *enc, u16 species, u8 level, u32 flags)
 {
-    CHECK(enc == gs->field && species == 25 && level == 12 && !flags);
+    CHECK(enc == gs->field && species == 25 && level == 12 && flags == expected_flags);
     args.immediate = 1;
     BwEventPayload p = {0};
     p.battle_start.wild = 1;
@@ -76,12 +77,13 @@ struct PokemonParam {
     u16 name[11], trainer[8];
     u8 padding[0xdc - 66];
 };
-static struct PokemonParam mon, slot;
+static struct PokemonParam mon, slot, foe;
 static int collision, allocation_failed;
 static u32 replacements;
 
 struct PokemonParam *POKEPARTY_GetMember(struct Party *p, u32 pos)
 {
+    if (p == (void *)&foe) return &foe;
     CHECK(p && (pos == 0 || pos == 5));
     return &slot;
 }
@@ -95,8 +97,38 @@ int POKE_TOOL_IsOwnedByPlayer(struct PokemonParam *p, struct MyStatus *status)
 {
     return p->ot == 42 && status != NULL;
 }
+/* The opponent of a wild battle, by party field ID. */
+static u32 foe_fields[0xc0], recalculated;
+struct Party *BTL_SETUP_GetParty(void *setup, int side)
+{
+    CHECK(setup == &foe && side == 1);
+    return setup;
+}
+void POKE_TOOL_RecalcParam(struct PokemonParam *p)
+{
+    CHECK(p == &foe);
+    foe_fields[0xa1] = 44;
+    recalculated++;
+}
+void POKE_TOOL_SetupPartyParamEx(struct PokemonParam *p, u16 species, u16 level, u64 ot, u32 ivs, u64 personality)
+{
+    CHECK(p == &foe && species == 25 && level == 12 && ot == 4242 && !ivs);
+    memset(foe_fields, 0, sizeof foe_fields);
+    foe_fields[0] = (u32)personality;
+    foe_fields[7] = (u32)ot;
+}
+u32 POKE_TOOL_GetPersonalParam(u16 species, u16 form, u32 field)
+{
+    CHECK(species == 25 && form <= 2 && (field >= 0x1a && field <= 0x20));
+    static const u16 abilities[3][3] = {{9, 0, 31}, {10, 11, 32}, {12, 0, 0}};
+    return field == 0x20 ? 3 : abilities[form][field - 0x1a];
+}
 u32 POKE_TOOL_GetPartyValue(struct PokemonParam *p, u32 id, uintptr_t arg)
 {
+    if (p == &foe) {
+        if (id == 0x8e) memcpy((void *)arg, foe.trainer, sizeof foe.trainer);
+        return foe_fields[id];
+    }
     switch (id) {
     case BW_MON_FIELD_HP: return 10;
     case BW_MON_FIELD_SPECIES: return p->species;
@@ -123,6 +155,12 @@ struct PokemonParam *POKE_TOOL_Create(u16 species, u16 level, u64 ot, u16 heap)
 }
 void POKE_TOOL_SetPartyValue(struct PokemonParam *p, u32 id, uintptr_t value)
 {
+    if (p == &foe) {
+        CHECK(id || (u32)value == foe_fields[0]); /* it scrambles the data: never written alone */
+        if (id == 0x8e) memcpy(foe.trainer, (const void *)value, sizeof foe.trainer);
+        else foe_fields[id] = (u32)value;
+        return;
+    }
     CHECK(p == &mon || p == &slot);
     if (id == 0x8e) {
         if (p->ot == 42) CHECK(value == (uintptr_t)name);
@@ -384,6 +422,59 @@ static void scripted_battles(void)
     CHECK(!bw_battle_profile.demo && !bw_battle.species);
 }
 
+/* Everything a search announced must be what comes out of the grass. */
+static void drawn_battles(void)
+{
+    enum { PERSONALITY = 0, ABILITY = 0x0a, IV = 0x46, FORM = 0x6f, HIDDEN = 0x71, HP = 0xa0,
+           ITEM = 6, OT_ID = 7, NATURE = 0x70 };
+    static const struct {
+        const char *traits;
+        u32 personality, flags, form, ability, slot, hidden;
+    } cases[] = {
+        {"ability=1,ivs={1,2,3,4,5,31}", 0x10007, 0, 0, 9, 0, 0},
+        {"ability=2,form=1,ivs={1,2,3,4,5,31}", 7, 0, 1, 11, 1, 0},
+        {"ability=3,shiny=true,ivs={1,2,3,4,5,31}", 0x10007, 2, 0, 31, 1, 1},
+        {"ability=2,ivs={1,2,3,4,5,31}", 0x10007, 0, 0, 9, 0, 0},   /* no second ability */
+        {"form=31,ivs={1,2,3,4,5,31}", 4, 0, 1, 10, 0, 0},          /* 31: any form, 4 mod 3 = 1 */
+    };
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(25,12,nil,{ivs={1,2,3}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(25,12,nil,{ivs={1,2,3,4,5,32}})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.StartWildBattle(25,12,nil,{ability=4})"));
+    args.setup = &foe;
+    for (unsigned i = 0; i < sizeof cases / sizeof *cases; i++) {
+        char code[160];
+        int step = 0;
+        current = child = NULL;
+        memset(foe_fields, 0, sizeof foe_fields);
+        foe_fields[PERSONALITY] = cases[i].personality;
+        foe_fields[ITEM] = 155;
+        foe_fields[OT_ID] = 4242;
+        foe_fields[NATURE] = 17;
+        foe.trainer[0] = 'T';
+        expected_flags = cases[i].flags;
+        recalculated = 0;
+        snprintf(code, sizeof code, "assert(Mod.Game.StartWildBattle(25,12,nil,{%s}))", cases[i].traits);
+        CHECK(bw_lua_eval(0, code));
+        CHECK(!run(current, &step, request.work) && child == &battle);
+        CHECK(foe_fields[FORM] == cases[i].form && foe_fields[ABILITY] == cases[i].ability);
+        CHECK((foe_fields[PERSONALITY] >> 16 & 1) == cases[i].slot && foe_fields[HIDDEN] == cases[i].hidden);
+        /* HP, Attack, Defense, Sp. Atk, Sp. Def, Speed: Speed is stored fourth. */
+        CHECK(foe_fields[IV] == 1 && foe_fields[IV+1] == 2 && foe_fields[IV+2] == 3);
+        CHECK(foe_fields[IV+3] == 31 && foe_fields[IV+4] == 4 && foe_fields[IV+5] == 5);
+        CHECK(recalculated == 1 && foe_fields[HP] == 44);
+        CHECK(foe_fields[ITEM] == 155 && foe_fields[NATURE] == 17 && foe.trainer[0] == 'T');
+        CHECK(run(current, &step, request.work));
+    }
+    /* The next ordinary battle keeps the game's own roll. */
+    int step = 0;
+    current = child = NULL;
+    expected_flags = recalculated = 0;
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.StartWildBattle(25,12))"));
+    CHECK(!run(current, &step, request.work) && !recalculated);
+    CHECK(run(current, &step, request.work));
+    args.setup = NULL;
+}
+
 static void attached_battle(void)
 {
     BwEventPayload p = {0};
@@ -546,6 +637,7 @@ int main(void)
     CHECK(run(current, &step, request.work));
     CHECK(bw_lua_eval(0, "assert(Mod.Session.result == Mod.Game.OUTCOME_CAUGHT)"));
     scripted_battles();
+    drawn_battles();
     attached_battle();
     bw_mod_loader_stop_all();
     bw_clear_mods();

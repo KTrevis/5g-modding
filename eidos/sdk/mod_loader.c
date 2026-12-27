@@ -1201,6 +1201,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_FIELD_TIMER:
     case LUA_RECORD_BOARD:
     case LUA_FIELD_OVERLAY:
+    case LUA_FIELD_PANEL:
     case LUA_CLOCK_HOUR:
     case LUA_PIXEL_SCREEN:
     case LUA_PLAY_SE:
@@ -1214,6 +1215,11 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_DEFINE_TRAINER:
     case LUA_TRAINER_DUEL:
         return bw_service_battle(m->slot, m->root, id, r, bytes);
+    case LUA_WILD_TABLE:
+    case LUA_WILD_SPOT:
+    case LUA_ABILITY_LABEL:
+    case LUA_PLACE_NAME:
+        return bw_service_wild(m->slot, id, r, bytes);
     case LUA_LOOK:
         if (!eidos_look_set || !bytes || (u64)r->args[0] > LUA_STORAGE_LIMIT) return 0;
         r->result = eidos_look_set(m->slot, (int)r->args[1], bytes, (u32)r->args[0], (u32)r->args[2]);
@@ -1337,6 +1343,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         return 1;
     case LUA_ACTORS_CLEAR:
         bw_lua_actors_clear(m->slot);
+        bw_wild_service_unload(m->slot);
         return 1;
     case LUA_ACTOR:
         return bw_lua_actor(m->slot, r);
@@ -1713,6 +1720,7 @@ static void loader_stop(BwModLoaderMod *m)
     m->regions = (BwRegionService){0};
     m->presentation = (BwPresentationService){0};
     bw_lua_actors_clear(m->slot);
+    bw_wild_service_unload(m->slot);
 #endif
     /* 1. the slots the mod installed go back to their originals.  The
      *    registry holds a chain of hooks for one pair, so the mod takes
