@@ -20,7 +20,7 @@ de confirmer. Les deux services utilisent le même VPS.
    jour sur 8080. Le script ne change pas le pare-feu. Vérifier les deux adresses
    dans le récapitulatif.
 4. Choisir **Game** puis les mods à publier. Le script publie
-   les fichiers Lua, bibliothèques et tables de données à partir des sources
+   les fichiers Lua, bibliothèques, tables de données et maps à partir des sources
    locales, y compris les changements non commités. Aucun ZIP Windows requis.
 5. Pour générer un premier client Windows, choisir **Local build** et activer
    Windows dans la liste des plateformes. Le CLI compile le moteur et les outils
@@ -70,6 +70,20 @@ SDL reste à côté du moteur dans `tools/`. Les chemins internes du paquet
 signé restent compatibles avec les anciens lanceurs. Pour adopter la nouvelle
 organisation, extraire le nouveau ZIP dans un dossier vide puis y transférer
 `profile/` et `extract/` ainsi que les ressources HeartGold déjà importées.
+
+### Maps
+
+Avec le mod `kanto`, le manifeste contient un paquet `maps` d’environ 8 Mo. Il
+regroupe nos fichiers de `mods/kanto/a` et les images du mod, y compris les
+nouveaux fichiers non commités. Le client le télécharge en entier dès qu’un
+fichier change et l’installe avec les scripts. Les clients construits avant la
+prise en charge des maps ignorent ce paquet et reçoivent toujours les scripts.
+Reconstruire et redistribuer les cinq clients une fois pour l’activer.
+
+Les fichiers convertis depuis HeartGold (listes `heartgold.sha256` et
+`packs.sha256`) ne sont jamais publiés. Le client garde ceux de son propre
+import. Si une map ou un script dépend d’une conversion modifiée ou ajoutée,
+redistribuer les clients. Un fichier retiré du paquet reste chez le joueur.
 
 ## Construire les clients
 
@@ -145,8 +159,8 @@ Le fichier de build `onboarding.zip` contient ce correctif, les images du
 lanceur, les ressources du mod et une version signée des scripts. Il est lié
 au client natif. Aucun transfert de dossier depuis un PC ni installation de
 Python sur l’appareil n’est nécessaire. Les ROM et le cache restent locaux.
-Pour modifier les recettes d’import ou les ressources fixes, reconstruire
-les applications. Pour modifier le Lua, choisir **Game**.
+Pour modifier les recettes d’import ou les sons, reconstruire les applications.
+Pour modifier le Lua ou nos maps, choisir **Game**.
 
 ### Vérifier le client Mac ou Linux
 
@@ -168,7 +182,7 @@ avec celles du serveur. Il envoie les nouvelles archives par SSH, vérifie les
 fichiers sur place et remplace le manifeste en dernier. Les anciennes archives
 restent disponibles pour les téléchargements en cours. Leur nettoyage est manuel.
 
-- Pour une quête ou une bibliothèque Lua, modifier les sources locales.
+- Pour une quête, une bibliothèque Lua ou une map, modifier les sources locales.
 - Pour ajouter un mod, créer `mods/<id>/eidos_mod.json` avec un point d’entrée
   Lua, `library: "lua"` ou `code: "mod.wasm"`. Compiler le module WebAssembly
   avant de le sélectionner. Les clients antérieurs à la prise en charge de
@@ -180,13 +194,13 @@ restent disponibles pour les téléchargements en cours. Leur nettoyage est manu
 - Pour une nouvelle fonction native, reconstruire et redistribuer les
   applications concernées. Pour publier le moteur Windows et SDL avec les
   mods, utiliser `./deploy game --windows-engine`.
-- Le contenu commun comprend les scripts Lua hors tests et types, les manifestes
+- Le contenu commun comprend les maps, les scripts Lua hors tests et types, les manifestes
   des mods et les tables texte à la racine et sous `eidos/tables`. Vérifier les fichiers
   texte avant publication. Le script exclut les ROM, les archives extraites,
   les banques de sons, les sauvegardes et les illustrations du lanceur.
 - La mise à jour ne couvre pas le petit exécutable de démarrage, le Python
   embarqué, les extracteurs, les recettes de conversion ou les ressources
-  binaires des mods hors `mod.wasm`. Un changement de ces éléments demande un nouveau ZIP.
+  binaires des mods hors maps et `mod.wasm`. Un changement de ces éléments demande un nouveau ZIP.
 
 Le client vérifie la signature Ed25519 du manifeste puis la taille et le SHA-256
 des archives modifiées avant d’installer la version. La révision dépend de
