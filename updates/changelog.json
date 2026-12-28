@@ -2,6 +2,12 @@
   {
     "date": "2026-12-28",
     "changes": [
+      "Android now resets the display after you tap Play."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
       "Android uses original lighting with no HD-2D option.",
       "Android now accepts Black or White in five languages.",
       "Explore the redesigned Champion's room."
