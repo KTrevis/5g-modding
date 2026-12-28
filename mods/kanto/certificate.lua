@@ -56,6 +56,7 @@ end
 -- Shows a diploma until a button is pressed. `starred` adds the gold star,
 -- and `stamp` presses it on after a moment. Returns false without a window.
 function Certificate.show(content, starred, stamp)
+    if not art.colors then return false end -- First launch with a legacy Windows bootstrap.
     local labels = {}
     local function text(x,y,value,color,scale,width)
         labels[#labels+1] = string.pack("<BBBBi2i2I2I2I2c34",3,scale,0,color,x,y,0,216,width,value)
