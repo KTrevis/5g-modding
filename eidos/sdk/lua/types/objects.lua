@@ -145,7 +145,7 @@ function Mod.Game.SetRadialLight(inner, outer, edge, ramp, offsetX, offsetY) end
 
 ---Set one part of the field's look: sun, lamps, mist and camera (docs/look.md).
 ---The mod `visual-effects` packs these bytes: load `mods.visual-effects.look` rather than calling this.
----OpenGL only. Battles are unaffected. The player can turn looks off in the settings.
+---OpenGL only. Battles on the real map take its light too. The player can turn looks off in the settings.
 ---@param part 0|1|2 0 the numbers of the look, 1 the lights standing in the map, 2 the rules for textures.
 ---@param data string Little-endian records of that part. Empty to clear it.
 ---@param frames? integer For part 0, fade over this many 1/60 s, 0..65535. Defaults to zero.

@@ -92,6 +92,9 @@ typedef struct LookPoly {
 
 typedef struct G3dLook {
     u32 on;
+    u32 battle;                 /* a battle on the real map: the light is put on the finished picture, from its depth
+                                   (the camera below is the battle's, in the field's own coordinates) */
+    float to_map[3][4];         /* ... a point of the battle's space in them: x, y, z = row . (p, 1) */
     /* the camera: clip x = px * (x to the right) + sx * depth, clip y = py * (y up), clip w = depth */
     float eye[3], target[3];
     float eye_mid[3], target_mid[3];    /* the same half a view earlier (g3d_hw_snapshot's midpoint) */
