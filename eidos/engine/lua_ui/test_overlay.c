@@ -1,10 +1,14 @@
 #include "overlay.h"
+#include "png.h"
 #include "console.h"
 #include "mod_loader.h"
 #include "lua/runtime.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #define CHECK(test) do { if (!(test)) { fprintf(stderr, "line %d: %s\n", __LINE__, #test); exit(1); } } while (0)
 
@@ -33,6 +37,7 @@ static int console_width, console_height, red_tabs;
 static int errors, panels, images, icon, left, top, label_width;
 static char label[256], visible[4096];
 static UiImage placeholder;
+static int custom_images;
 
 void ui_clip(EidosUiCtx *c, int x, int y, int w, int h)
 {
@@ -72,6 +77,13 @@ const UiImage *ui_app_icon(int id)
 void ui_image(EidosUiCtx *c, int x, int y, const UiImage *image, int k)
 {
     (void)c;
+    if (image != &placeholder) {
+        const u8 expected[] = {255, 0, 0, 128, 0, 255, 0, 0};
+        CHECK(image->w == 2 && image->h == 1 && k == 1);
+        CHECK(x == 15 && y == 22 && !memcmp(image->rgba, expected, sizeof expected));
+        ++custom_images;
+        return;
+    }
     CHECK(x == 11 && y == 13 && image == &placeholder && k == 1);
     ++images;
 }
@@ -247,6 +259,41 @@ int main(int argc, char **argv)
     CHECK(!bw_lua_error(0));
     CHECK(lua_console_input(CONSOLE_TOGGLE, 0, 0, NULL));
     CHECK(!lua_console_input(CONSOLE_TOGGLE, 0, 0, NULL));
+    bw_lua_stop(0);
+    const u8 palette[][4] = {{255, 0, 0, 128}, {0, 255, 0, 0}};
+    const u8 pixels[] = {0, 1};
+    CHECK(!bw_png_write_indexed("sample.png", 2, 1, pixels, palette, 2));
+    write_script(path, "local assets, ui = Mod.Assets, Mod.UI\n"
+                       "local image = assets.loadImage('sample.png')\n"
+                       "picture = ui.drawImage(image, 0, 0)\n"
+                       "picture:SetPosition(12, 17)\n");
+    entry = path;
+    bw_lua_sync(64);
+    CHECK(!bw_lua_error(0));
+    lua_ui_draw_mods(&ctx);
+    CHECK(custom_images == 1);
+    CHECK(bw_lua_eval(0, "picture:SetVisible(false)"));
+    lua_ui_draw_mods(&ctx);
+    CHECK(custom_images == 1);
+    CHECK(bw_lua_eval(0, "picture:SetVisible(true)"));
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('../sample.png')"));
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('/sample.png')"));
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('sample.png\\0.png')"));
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('missing.png')"));
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('a/../sample.png')"));
+#ifndef _WIN32
+    CHECK(!symlink("sample.png", "linked.png"));
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('linked.png')"));
+    CHECK(!remove("linked.png"));
+#endif
+    const u8 wide[257] = {0};
+    CHECK(!bw_png_write_indexed("sample.png", 257, 1, wide, palette, 2));
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('sample.png')"));
+    write_script("sample.png", "corrupt");
+    CHECK(!bw_lua_eval(0, "Mod.Assets.loadImage('sample.png')"));
+    CHECK(remove("sample.png") == 0);
+    lua_ui_draw_mods(&ctx);
+    CHECK(custom_images == 2);
     bw_lua_stop(0);
     CHECK(remove(path) == 0);
     return 0;

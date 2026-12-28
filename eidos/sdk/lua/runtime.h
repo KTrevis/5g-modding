@@ -1,9 +1,11 @@
 #pragma once
 #include "types.h"
+#include <stddef.h>
 
 struct lua_State;
 /* Attach receives Mod at the top of the stack and must leave it there. */
-typedef void *(*BwLuaAttach)(struct lua_State *);
+typedef void *(*BwLuaAttach)(struct lua_State *, const char *root);
+int bw_lua_read_asset(const char *root, const char *path, char *bytes, size_t capacity, size_t *size);
 void bw_lua_extension(BwLuaAttach attach, void (*detach)(void *));
 void *bw_lua_context(u32 slot);
 void bw_lua_sync(u32 frame);
