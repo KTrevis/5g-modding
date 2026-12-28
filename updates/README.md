@@ -5,6 +5,27 @@ choisir le jeu, le [relais Metaxy](../metaxy/DEPLOIEMENT.md) ou une préparation
 locale. Espace coche ou décoche un mod. Vérifier le récapitulatif avant
 de confirmer. Les deux services utilisent le même VPS.
 
+## Nouveautés du lanceur
+
+Avant une publication du jeu, le [skill kanto-changelog](../.agents/skills/kanto-changelog/SKILL.md)
+aide l'agent à comparer les sources avec la version publique et à rédiger
+les notes en français. `./deploy changelog` vérifie la signature avec la clé
+publique du canal configuré et affiche la version, le commit des mods, la
+sélection de mods et les notes. Cette commande ne publie rien.
+
+Pour préparer les notes manuellement, lancer `python3 updates/changelog.py`
+avec une à trois phrases entre guillemets, de 56 caractères maximum chacune.
+Sans argument, la commande valide et affiche [l'historique](changelog.json).
+Conserver ce fichier dans Git. Une publication manuelle reprend son contenu
+sans appeler de modèle. Une mise à jour des rapports seuls laisse les notes intactes.
+
+Le lanceur affiche la dernière page après synchronisation et avant de jouer.
+Les flèches permettent de parcourir les cinq dernières pages à la souris,
+au toucher ou au clavier. Les notes viennent du manifeste signé installé,
+y compris hors connexion. Un ancien manifeste sans notes conserve l'accueil
+classique. Distribuer une première fois le nouveau lanceur sur Windows,
+macOS, Linux et Android. Les notes suivantes passent par `./deploy game`.
+
 ## Première publication
 
 1. Sur le poste macOS ou Linux, installer Python 3.11 ou plus récent, pip et
