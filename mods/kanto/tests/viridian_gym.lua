@@ -2,6 +2,7 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 438, "", 0, 0, 0, 0
+local expectedTM = 353
 local tick, interact, battle, rejectBadge, rewards, pos
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -9,7 +10,7 @@ end
 local function yes() return true end
 function bag:Count(id) return self[id] or 0 end
 function bag:Add(id)
-    assert(id == 658)
+    assert(id == expectedTM)
     if self.full then return false end
     self[id] = self:Count(id) + 1
     return true
@@ -73,7 +74,7 @@ Mod = {
         ShowReward = function(id)
             if type(id) == "table" then assert(id.badge == 7) return true end
 
-            assert(id == 658 and state.gotTM27 and badge == 1)
+            assert(id == expectedTM and state.gotTM27 and badge == 1)
             rewards = rewards + 1
             return true
         end,
@@ -92,7 +93,7 @@ Mod = {
             for index, mon in ipairs(teams[name]) do
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
-                assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
+                assert(e.species == mon[1] and e.level == mon[2] and e.item == (class == 57 and 241 or 0) and e.form == 0)
                 assert(e.move1 and e.ability and (name ~= "Giovanni" or class == 22))
             end
             battle = row
@@ -196,14 +197,16 @@ talk("gymGiovanni")
 reload()
 talk("gymGiovanni")
 reload()
-assert(starts.Giovanni == 2 and awards == 1 and rewards == 1 and bag[658] == 1)
+assert(starts.Giovanni == 2 and awards == 1 and rewards == 1 and bag[353] == 1)
 local text = table.concat(lines, " ")
 assert(text:find("rebuild Team Rocket") and text:find("disbanded") and text:find("studying Pokémon"))
 assert(state.gotTM27 and state.giovanniLeft and not actors.gymGiovanni)
 emit("game.new")
+-- Simulate an older save where Silph already gave Earthquake.
+expectedTM = 658
 pos = {}
 enter()
 talk("gymGiovanni")
 talk("viridianTrainer7")
-assert(bag[658] == 1 and state.gotTM27 and starts.Cole == 1)
+assert(bag[353] == 1 and bag[658] == 1 and state.gotTM27 and starts.Cole == 1)
 print("Viridian Gym OK")

@@ -73,7 +73,7 @@ Mod = {
                 if i == count then assert(not e.species)
                 else
                     assert(e.species == (expected == 7 and 93 or 92))
-                    assert(e.level == levels[expected] and e.ability == 26 and e.move1 == 101)
+                    assert(e.level == levels[expected] and e.ability == 26 and e.move1 == 180 and e.move3 == 101)
                 end
             end
             battle = row

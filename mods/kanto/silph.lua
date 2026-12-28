@@ -83,7 +83,11 @@ pickup(8, 6, 19, 14, 45, "an HP Up")
 pickup(9, 6, 18, 17, 60, "an X Accuracy")
 pickup(10, 7, 17, 12, 49, "a Calcium")
 pickup(11, 7, 47, 11, items.tm03, "TM03 Swords Dance")
-pickup(12, 10, 9, 15, items.tm26, "TM26 Earthquake")
+pickup(12, 10, 9, 15, function()
+    -- Before the swap Giovanni gave Fissure, even if this ball was still here.
+    if Q.player:hasItem(items.tm27) then return items.tm26, "TM26 Earthquake" end
+    return items.tm27, "TM27 Fissure"
+end)
 pickup(13, 10, 10, 17, 50, "a Rare Candy")
 pickup(14, 10, 12, 15, 48, "a Carbos")
 
@@ -93,95 +97,79 @@ end
 hidden(485, 30, 4, "silphElixir", 40, "Elixir", "an Elixir under the desk")
 hidden(489, 14, 15, "silphMaxPotion", 24, "Max Potion", "a Max Potion behind the bed")
 
--- Each party row gives the species, level, ability and up to three moves.
-local moves = {
-    [19]={50, 33, 98, 44}, [20]={50, 158, 98, 44}, [23]={22, 40, 44, 35},
-    [24]={22, 44, 137, 40}, [27]={8, 10, 111, 28}, [28]={8, 163, 111, 28},
-    [41]={39, 44, 48, 17}, [42]={39, 44, 48, 17}, [64]={28, 60, 50, 105},
-    [66]={62, 67, 43, 2}, [67]={62, 67, 43, 2}, [81]={42, 84, 48, 49},
-    [82]={42, 84, 48, 49}, [88]={1, 124, 50, 106}, [89]={1, 124, 50, 106},
-    [96]={15, 93, 1, 50}, [97]={15, 60, 1, 50}, [100]={43, 49, 33, 103},
-    [101]={43, 49, 33, 103}, [104]={69, 125, 45, 29}, [105]={69, 125, 43, 29},
-    [109]={26, 124, 33, 108}, [110]={26, 124, 33, 108}, [122]={43, 93, 3, 113},
-}
 local scientist, juggler = {73, 52}, {54, 32}
 local m, f = rocket.male, rocket.female
-local function trainer(index, floor, x, z, dir, range, role, name, level, species, before, after)
+local function trainer(index, floor, x, z, dir, range, role, name, party, before, after)
     local flag, zone = "silphTrainer" .. index, 480 + floor
-    local team = {}
-    for i, id in ipairs(species) do
-        local attacks = moves[id]
-        team[i] = {id, level, attacks[1], attacks[2], attacks[3], attacks[4]}
-    end
     Trainer.place {zone = zone, id = flag, x = x, z = z, dir = dir, sprite = role[1],
         when = function() return not state.beatSilphBoss end, sight = range,
-        name = name, class = role[2], party = team, fieldText = true, before = before, after = after}
+        name = name, class = role[2], party = party, fieldText = true, before = before, after = after}
 end
 
-trainer(1, 2, 18, 18, 3, 3, scientist, "Connor", 26, {88,110,109,110},
+trainer(1, 2, 18, 18, 3, 3, scientist, "Connor", {{88,26,1,103,107,124,50}, {110,26,26,108,124,123,33}, {109,26,26,108,124,123,120}, {110,26,26,108,124,123,33}},
     "The lab's closed for a little experiment.", "I should have checked the ventilation.")
-trainer(2, 2, 41, 18, 1, 3, scientist, "Jerry", 28, {81,100,82},
+trainer(2, 2, 41, 18, 1, 3, scientist, "Jerry", {{81,28,42,48,49,86,209}, {100,28,43,103,49,209,120}, {82,28,42,48,49,86,209}},
     "How did you get past security?", "Those warp panels put us all at risk.")
-trainer(3, 2, 33, 13, 0, 2, m, "Grunt", 29, {104,41},
+trainer(3, 2, 33, 13, 0, 2, m, "Grunt", {{104,29,69,43,116,155,99}, {41,29,39,48,44,17,109}},
     "Team Rocket runs this place now!", "I was supposed to watch the hall.")
-trainer(4, 2, 42, 11, 0, 2, f, "Grunt", 25, {42,41,41,20,41},
+trainer(4, 2, 42, 11, 0, 2, f, "Grunt", {{42,25,39,310,48,44,17}, {41,25,39,310,48,44,17}, {41,25,39,310,48,44,17}, {20,25,50,39,98,158,184}, {41,25,39,310,48,44,17}},
     "Think you can handle a whole swarm?", "Even the bats are hiding from you.")
 
-trainer(5, 3, 42, 9, 2, 3, m, "Grunt", 28, {20,97,20},
+trainer(5, 3, 42, 9, 2, 3, m, "Grunt", {{20,28,50,39,98,158,184}, {97,28,15,50,93,29,139}, {20,28,50,39,98,158,184}},
     "The next room is off limits!", "There's a panel to the seventh floor in there.")
-trainer(6, 3, 20, 12, 1, 2, scientist, "Jose", 29, {101,110},
+trainer(6, 3, 20, 12, 1, 2, scientist, "Jose", {{101,29,43,209,49,103,33}, {110,29,26,108,124,123,33}},
     "A visitor? Just in time for my trial!", "I need a new test plan.")
-trainer(7, 4, 33, 19, 3, 4, f, "Grunt", 29, {66,96},
+trainer(7, 4, 33, 19, 3, 4, f, "Grunt", {{66,29,62,2,69,193,279}, {96,29,15,93,29,139,96}},
     "We're taking every last prototype!", "The storeroom still needs a Card Key.")
-trainer(8, 4, 37, 8, 2, 3, scientist, "Rodney", 33, {101},
+trainer(8, 4, 37, 8, 2, 3, scientist, "Rodney", {{101,33,43,103,49,209,120}},
     "This power cell has a nasty temper.", "I can hear it humming through its Ball.")
-trainer(9, 4, 56, 16, 0, 4, m, "Grunt", 28, {23,41,104},
+trainer(9, 4, 56, 16, 0, 4, m, "Grunt", {{23,28,22,40,44,137,103}, {41,28,39,48,44,17,109}, {104,28,69,29,43,116,155}},
     "You picked the wrong panel!", "How did you find this little room?")
 
-trainer(10, 5, 32, 20, 1, 1, m, "Grunt", 33, {24},
+trainer(10, 5, 32, 20, 1, 1, m, "Grunt", {{24,33,22,40,44,137,103}},
     "What's that shining behind you?", "Someone dropped a key down this hall.")
-trainer(11, 5, 29, 6, 3, 3, scientist, "Beau", 26, {82,109,110,81},
+trainer(11, 5, 29, 6, 3, 3, scientist, "Beau", {{82,26,42,209,86,49,48}, {109,26,26,108,124,123,33}, {110,26,26,108,124,123,33}, {81,26,42,209,86,49,48}},
     "I sold our research to the highest bidder!", "Don't tell the president.")
-trainer(12, 5, 41, 13, 0, 2, juggler, "Dalton", 29, {64,122},
+trainer(12, 5, 41, 13, 0, 2, juggler, "Dalton", {{64,29,28,50,60,115,105}, {122,29,43,115,345,227,60}},
     "Watch my hands. Which Ball comes next?", "You saw right through my trick.")
-trainer(13, 5, 53, 7, 0, 3, f, "Grunt", 33, {97},
+trainer(13, 5, 53, 7, 0, 3, f, "Grunt", {{97,33,15,93,29,139,96}},
     "You're getting sleepy...", "No luck. You're still wide awake.")
-trainer(14, 6, 39, 5, 1, 3, f, "Grunt", 29, {66,67},
+trainer(14, 6, 39, 5, 1, 3, f, "Grunt", {{66,29,62,2,69,193,279}, {67,29,62,2,69,193,279}},
     "Clear the way! We've got heavy lifting to do.", "I could use a hand with these desks.")
-trainer(15, 6, 26, 11, 1, 3, scientist, "Taylor", 25, {100,109,82,81,109},
+trainer(15, 6, 26, 11, 1, 3, scientist, "Taylor", {{100,25,43,209,49,103,33}, {109,25,26,108,124,123,33}, {82,25,42,86,49,48,84}, {81,25,42,86,49,48,84}, {109,25,26,108,124,123,120}},
     "I know every trick these machines can do!", "That wasn't in the manual.")
-trainer(16, 6, 34, 17, 2, 4, m, "Grunt", 28, {41,41,42},
+trainer(16, 6, 34, 17, 2, 4, m, "Grunt", {{41,28,39,48,44,17,109}, {41,28,39,48,44,17,109}, {42,28,39,48,44,17,109}},
     "The whole floor belongs to us!", "Those workers won't tell us a thing.")
 
-trainer(17, 7, 30, 4, 1, 2, m, "Grunt", 26, {20,24,109,42},
+trainer(17, 7, 30, 4, 1, 2, m, "Grunt", {{20,26,50,184,158,98,39}, {24,26,22,137,44,40,43}, {109,26,26,108,124,123,33}, {42,26,39,17,44,310,48}},
     "I'm guarding the offices!", "The employees are still inside.")
-trainer(18, 7, 20, 13, 1, 3, scientist, "Joshua", 29, {101,89},
+trainer(18, 7, 20, 13, 1, 3, scientist, "Joshua", {{101,29,43,103,49,209,120}, {89,29,1,50,124,107,103}},
     "Did the board send you to spy on me?", "My lab notes are a mess.")
-trainer(19, 7, 41, 5, 2, 4, f, "Grunt", 29, {104,104},
+trainer(19, 7, 41, 5, 2, 4, f, "Grunt", {{104,29,69,43,116,155,99}, {104,29,69,43,116,155,99}},
     "Did you come up in the lift?", "The boss is across the building.")
-trainer(20, 7, 41, 15, 3, 4, m, "Grunt", 29, {27,28},
+trainer(20, 7, 41, 15, 3, 4, m, "Grunt", {{27,29,8,111,28,40,163}, {28,29,8,111,28,40,163}},
     "You stepped right into my patrol!", "This panel goes back to the fifth floor.")
 
-trainer(21, 8, 47, 4, 2, 5, m, "Grunt", 26, {20,41,42,19},
+trainer(21, 8, 47, 4, 2, 5, m, "Grunt", {{20,26,50,39,98,158,184}, {41,26,39,48,44,17,109}, {42,26,39,310,48,44,17}, {19,26,50,39,98,158,116}},
     "You can't sneak past me!", "So much for my lookout post.")
-trainer(22, 8, 28, 5, 1, 2, scientist, "Parker", 29, {88,101},
+trainer(22, 8, 28, 5, 1, 2, scientist, "Parker", {{88,29,1,50,124,107,103}, {101,29,43,103,49,209,120}},
     "The boss promised me my own lab.", "Maybe I should have asked for it in writing.")
-trainer(23, 8, 29, 17, 3, 5, f, "Grunt", 28, {110,42,109},
+trainer(23, 8, 29, 17, 3, 5, f, "Grunt", {{110,28,26,123,120,124,108}, {42,28,39,48,44,17,109}, {109,28,26,123,120,124,108}},
     "A little smoke should slow you down!", "I lost sight of the panel.")
-trainer(24, 9, 13, 6, 0, 2, f, "Grunt", 28, {96,88,66},
+trainer(24, 9, 13, 6, 0, 2, f, "Grunt", {{96,28,15,93,29,139,96}, {88,28,1,50,124,107,103}, {66,28,62,2,69,193,279}},
     "No breaks until we have the Master Ball!", "The rest area is just downstairs from here.")
-trainer(25, 9, 38, 16, 1, 2, scientist, "Ed", 28, {100,109,82},
+trainer(25, 9, 38, 16, 1, 2, scientist, "Ed", {{100,28,43,209,49,103,33}, {109,28,26,108,124,33,123}, {82,28,42,209,86,49,48}},
     "I won't let you interrupt our research!", "The president refused to sign over the patent.")
-trainer(26, 9, 27, 18, 0, 5, m, "Grunt", 28, {42,96,97},
+trainer(26, 9, 27, 18, 0, 5, m, "Grunt", {{42,28,39,48,44,17,109}, {96,28,15,93,29,139,96}, {97,28,15,50,93,29,139}},
     "You look tired. Let me help with that!", "The room with the beds is to the west.")
 
-trainer(27, 10, 7, 13, 3, 4, m, "Grunt", 33, {67},
+trainer(27, 10, 7, 13, 3, 4, m, "Grunt", {{67,33,62,69,193,279,233}},
     "Hands off our supplies!", "Fine, leave me here to count the boxes.")
-trainer(28, 10, 9, 7, 2, 2, scientist, "Travis", 29, {81,109},
+trainer(28, 10, 9, 7, 2, 2, scientist, "Travis", {{81,29,42,48,49,86,209}, {109,29,26,123,120,124,108}},
     "You're too young to be on staff!", "I wish I had your nerve.")
-trainer(29, 11, 23, 12, 0, 5, f, "Grunt", 25, {19,19,41,19,23},
+trainer(29, 11, 23, 12, 0, 5, f, "Grunt", {{19,25,50,39,98,158,116}, {19,25,50,39,98,158,116}, {41,25,39,310,48,44,17}, {19,25,50,39,98,158,116}, {23,25,22,40,44,137,103}},
     "End of the line! There's no door here.", "You need a warp panel to reach the boss.")
-trainer(30, 11, 9, 17, 0, 5, m, "Grunt", 32, {104,96,105},
+trainer(30, 11, 9, 17, 0, 5, m, "Grunt", {{104,32,69,43,116,155,99}, {96,32,15,29,139,96,94}, {105,32,69,43,116,155,99}},
     "Nobody gets past me to the president!", "The office is still locked.")
 
 local interview = require("field_journal").interview
