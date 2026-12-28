@@ -26,6 +26,10 @@ extern "C" {
  * manifest that cannot be read) is reported and not loaded.
  */
 int bw_mod_loader_load_all(void);
+#ifdef EIDOS_LUA
+/* Reconcile local Lua mods between frames, keeping unrelated VMs alive. */
+void bw_mod_loader_poll(const char *folder);
+#endif
 int bw_mod_normal_speed(const char *screen);
 
 /*

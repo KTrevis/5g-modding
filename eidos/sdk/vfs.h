@@ -56,6 +56,7 @@ extern "C" {
  * the order their overrides and their rules take effect.  bw_mod_set_order
  * is the seam for that: "this list, in this order".
  */
+void        bw_remove_mod_root(u32 index);
 void        bw_clear_mods(void);
 int         bw_add_mod_root(const char *path);   /* 0, or -1 (empty, no memory, made for the other game) */
 
