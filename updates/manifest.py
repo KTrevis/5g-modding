@@ -1,6 +1,7 @@
 """Validation of the single signed release used by every client."""
 import json
 import re
+import roms
 
 ENGINE = ("game.exe", "SDL3.dll")
 TOOLS_ENGINE = tuple("tools/" + name for name in ENGINE)
@@ -33,6 +34,8 @@ def verify(raw, key):
     minimum = data["min_engine"]
     if type(minimum) is not int or not 1 <= minimum <= 0xffffffff:
         raise ValueError("Invalid minimum engine version")
+    if roms.validate(data.get("roms", [])) and minimum < 4:
+        raise ValueError("Additional ROMs require engine 4")
     native = {"engine"} if "engine" in data["packages"] else set()
     if native and data["packages"]["engine"]["engine_version"] < minimum:
         raise ValueError("Rebuild Windows with the required engine version")

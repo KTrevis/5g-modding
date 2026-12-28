@@ -20,6 +20,10 @@ fn read(zip: &mut Archive, name: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+pub(super) fn conversion_recipe() -> Result<Vec<u8>> {
+    read(&mut Archive::new(Cursor::new(BUNDLE))?, "recipe.zip")
+}
+
 pub(super) fn library_recipe() -> Result<Vec<u8>> {
     read(&mut Archive::new(Cursor::new(BUNDLE))?, "hgss.zip")
 }
@@ -280,14 +284,15 @@ unsafe extern "C" fn kanto_import(
             let mut bundle = Archive::new(Cursor::new(BUNDLE))?;
             for name in [
                 "tools/hgss.zip",
+                "tools/recipe.zip",
                 "tools/heartgold.sha256",
                 "tools/scenario/heartgold/packs.sha256",
             ] {
                 check_path(root, name)?;
                 let bytes = read(
                     &mut bundle,
-                    if name == "tools/hgss.zip" {
-                        "hgss.zip"
+                    if name.ends_with(".zip") {
+                        &name[6..]
                     } else {
                         name
                     },

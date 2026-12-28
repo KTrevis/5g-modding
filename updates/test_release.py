@@ -790,6 +790,74 @@ class UpdateTests(unittest.TestCase):
         cfg.unlink()
         self.assertFalse(list(model_patches.package_files(self.root)))
 
+    def test_required_rom_descriptor_and_release(self):
+        import hashlib
+        import roms
+        import struct
+        import subprocess
+
+        data = bytearray(1024)
+        data[12:16] = b"TEST"
+        struct.pack_into("<II", data, 72, 512, 8)
+        struct.pack_into("<II", data, 512, 700, 705)
+        data[700:705] = b"local"
+        path = self.root / "demo.nds"
+        path.write_bytes(data)
+        script = self.root / "roms.py"
+        shutil.copyfile(roms.__file__, script)
+        config = self.root / "roms.json"
+        config.write_text("[]")
+        subprocess.run([sys.executable, script, path, "demo", "Demo", "--add"], check=True, capture_output=True)
+        record, = json.loads(config.read_bytes())
+        self.assertEqual(record["sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(record["cache_sha256"], hashlib.sha256(struct.pack("<II",1,5)+b"local").hexdigest())
+        with patch.object(roms, "CONFIG", config):
+            signed = release.build(None, self.public, self.key, ["actors"])
+            self.assertEqual(signed["min_engine"], 4)
+            self.assertEqual(signed["roms"], [record])
+            self.assertNotIn(str(path), str(signed))
+            self.assertFalse(any(name.endswith(".nds") for name in signed["packages"]["actors"]["files"]))
+        for invalid in ([record, record], [dict(record, optional=True)], [dict(record, id="../profile")]):
+            with self.assertRaises(ValueError):
+                roms.validate(invalid)
+        struct.pack_into("<I", data, 516, 2000)
+        path.write_bytes(data)
+        with self.assertRaises(ValueError):
+            roms.describe(path, "demo", "Demo")
+
+    def test_signed_generators_ship_code_and_art_only(self):
+        import hashlib
+        import generators
+
+        data = release.build(None, self.public, self.key)
+        self.assertGreaterEqual(data["min_engine"], 4)
+        pkg = data["maps"]
+        with zipfile.ZipFile(self.public / (pkg["sha256"] + ".zip")) as maps:
+            name, = [n for n in maps.namelist() if n.startswith(generators.PREFIX)]
+            raw = maps.read(name)
+            self.assertEqual(name, generators.PREFIX + hashlib.sha256(raw).hexdigest())
+            self.assertNotIn("mods/kanto/kanto.badges", maps.namelist())
+            self.assertNotIn("mods/kanto/kanto.badgecase", maps.namelist())
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            jobs = json.loads(archive.read("recipes.json"))
+            groups = json.loads(archive.read("groups.json"))
+            self.assertEqual(len(groups), 9)
+            modules = set(groups.values()) | {job["module"] for job in jobs}
+            for module in modules:
+                self.assertEqual(archive.read(module + ".wasm")[:4], b"\0asm")
+            self.assertEqual(set(archive.namelist()),
+                             {"groups.json", "outputs.json", "recipes.json"}
+                             | {module + ".wasm" for module in modules}
+                             | {name + ext for name in generators.BADGES for ext in (".png", ".glb")})
+        mod = data["packages"]["kanto"]
+        with zipfile.ZipFile(self.public / (mod["sha256"] + ".zip")) as archive:
+            self.assertEqual(archive.read("mods/kanto/diploma_art.lua"), b"return {}\n")
+            for name in ("slot_panel", "slot_tiles", "slot_painter"):
+                self.assertNotIn(f"mods/kanto/{name}.lua", archive.namelist())
+                fallback = archive.read(f"mods/kanto/generated/{name}.lua")
+                self.assertLess(len(fallback), 200)
+                self.assertIn(f'return require("{name}")'.encode(), fallback)
+
     def test_maps_are_signed_beside_the_mods(self):
         data = release.build(None, self.public, self.key)
         files = set(data["maps"]["files"])
