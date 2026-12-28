@@ -79,6 +79,9 @@ def main():
     if not a.inside:
         argv = ["--module", os.path.abspath(a.module), "--build-dir", build, "--jobs", str(a.jobs)]
         if a.kanto_channel:
+            sys.path.insert(0, os.path.join(ROOT, "..", "updates"))
+            from client_config import deploy_home, glitchtip_dsn
+            os.environ["KANTO_GLITCHTIP_DSN"] = glitchtip_dsn(deploy_home())
             argv += ["--kanto-channel", os.path.abspath(a.kanto_channel)]
         container(a, argv)
         return 0
@@ -101,6 +104,12 @@ def main():
          "-DEIDOS_KANTO_CHANNEL=" + (a.kanto_channel or ""),
          "-DSDL3_PREFIX=" + sdl])
     run(["cmake", "--build", host, "--parallel", str(a.jobs), "--target", "eidos"])
+
+    if a.kanto_channel:
+        sys.path.insert(0, os.path.join(ROOT, "..", "updates"))
+        from client_config import verify_client
+        with open(os.path.join(host, "eidos"), "rb") as binary:
+            verify_client(binary.read(), "linux", os.environ["KANTO_GLITCHTIP_DSN"])
 
     with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as fh:
         version = re.search(r"project\(eidos VERSION ([0-9.]+)", fh.read())[1]

@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from client_config import deploy_home, glitchtip_dsn, verify_client
+
 ROOT = Path(__file__).resolve().parents[1]
 EIDOS = ROOT / "eidos"
 
@@ -16,7 +18,7 @@ def imported_files():
         "mods/kanto/" + line.split("  ", 1)[1]
         for manifest in (
             EIDOS / "launcher/src-tauri/src/heartgold.sha256",
-            ROOT / "scenario/heartgold/packs.sha256",
+            ROOT / "assets/heartgold/packs.sha256",
         )
         for line in manifest.read_text().splitlines()
     }
@@ -57,7 +59,7 @@ def rom_tables(extract):
         dest.write_text(gendata.render(data, words=not name.startswith("h16_"), halves=name.startswith("h16_")))
 
 
-def clients(platforms, channel, out, *, mobile_build=None):
+def clients(platforms, channel, out, *, mobile_build=None, android_version=None, android_debug=False):
     if not platforms:
         return
     if sys.platform != "darwin" and set(platforms) & {"macos", "ios"}:
@@ -94,9 +96,10 @@ def clients(platforms, channel, out, *, mobile_build=None):
         if platform == "ios":
             args.append("--device")
         target_env = env
-        if mobile_build and platform in ("android", "ios"):
-            target_env = dict(env, KANTO_MOBILE_BUILD=str(mobile_build))
-            if platform == "android":
+        version = (android_version or mobile_build) if platform == "android" else mobile_build
+        if version and platform in ("android", "ios"):
+            target_env = dict(env, KANTO_MOBILE_BUILD=str(version))
+            if platform == "android" and not android_debug:
                 args.append("--release")
         subprocess.run(args, cwd=ROOT, env=target_env, check=True)
 
@@ -130,6 +133,8 @@ def resources(mods):
             "mods/kanto/kanto.badges",
             "mods/kanto/kanto.dex",
             "mods/*/profile-defaults.ini",
+            "mods/quality-of-life/a/0/0/2/*.msg",
+            "mods/quality-of-life/a/0/2/4/677",
         ],
         cwd=ROOT,
         text=True,
@@ -161,7 +166,7 @@ def import_recipes(archive, tmp):
     """Build identical offline converters for the launcher DLL and native apps."""
     import zipfile
 
-    sys.path.insert(0, str(ROOT / "scenario/heartgold"))
+    sys.path.insert(0, str(ROOT / "assets/heartgold"))
     import cache as assets
     for script, name in (("rom_patch.py", "recipe.zip"), ("hgss_library.py", "hgss.zip")):
         path = Path(tmp) / name
@@ -259,6 +264,7 @@ def mac_app(host):
             subprocess.run(["install_name_tool", "-id", new, dest], check=True)
             subprocess.run(["install_name_tool", "-change", linked, new, binary], check=True)
             subprocess.run(["codesign", "--force", "--sign", "-", dest], check=True)
+        verify_client(binary.read_bytes(), "macos", glitchtip_dsn(deploy_home()))
         subprocess.run(["codesign", "--force", "--sign", "-", stage], check=True)
         subprocess.run(["codesign", "--verify", "--deep", "--strict", stage], check=True)
         if app.exists():

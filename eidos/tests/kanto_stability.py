@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def stage(root):
     # eidosctl grants one session per launcher directory. Keep the controller,
     # session lock and disposable save private, sharing the prepared assets.
-    for name in ("maps", "mods", "scenario", "game-assets"):
+    for name in ("maps", "mods", "assets", "game-assets"):
         (root / name).symlink_to(ROOT / name)
     for name in ("play", "play-test"):
         shutil.copy2(ROOT / name, root)

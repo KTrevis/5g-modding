@@ -17,6 +17,7 @@ from unittest.mock import Mock, patch
 
 import test_install_fixture as client
 import native
+import client_config
 import release
 import windows
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -50,6 +51,77 @@ class UpdateTests(unittest.TestCase):
         self.write(client.STATE, self.manifest(1))
         self.raw = self.manifest(2)
         (self.public / "manifest.json").write_bytes(self.raw)
+
+    def test_glitchtip_build_config(self):
+        name = "KANTO_GLITCHTIP_DSN"
+        dsn = "https://abc123@glitchtip.nikev.fr/1"
+        path = self.root / "glitchtip.env"
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(ValueError):
+                native.glitchtip_dsn(self.root)
+            path.write_text(f"{name}={dsn}\n")
+            self.assertEqual(native.glitchtip_dsn(self.root), dsn)
+            for invalid in ("", dsn + "2", dsn.replace("nikev.fr", "example.org")):
+                os.environ[name] = invalid
+                with self.assertRaises(ValueError):
+                    native.glitchtip_dsn(self.root)
+
+    def test_android_defaults_remember_versions_and_signing_identity(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(client_config.android_build(self.root, None, False, True), (302, True))
+            with self.assertRaises(ValueError):
+                client_config.android_build(self.root, None, False, False)
+            debug = {"version": 310, "certificate": "ab" * 32}
+            client_config.record_android_build(self.root, debug, True)
+            self.assertEqual(client_config.android_build(self.root, None, True, False), (311, True))
+            client_config.record_android_build(self.root, dict(debug, version=309), True)
+            self.assertEqual(client_config.android_build(self.root, None, False, True), (311, True))
+            os.environ["EIDOS_KEYSTORE"] = "/test"
+            self.assertEqual(client_config.android_build(self.root, None, False, False), (311, False))
+            release_apk = {"version": 311, "certificate": "cd" * 32}
+            client_config.record_android_build(self.root, release_apk, False)
+            with self.assertRaises(ValueError):
+                client_config.record_android_build(self.root, release_apk, True)
+            del os.environ["EIDOS_KEYSTORE"]
+            with self.assertRaises(ValueError):
+                client_config.android_build(self.root, None, False, True)
+
+    def test_required_native_features(self):
+        dsn = "https://abc@glitchtip.nikev.fr/1"
+        sender = dsn.encode() + b"/envelope/ manifest.json"
+        game = b"report-build writing.tmp"
+        for target, marker in (("android", b"android-update.log"), ("linux", b"desktop-update.log"),
+                               ("macos", b"desktop-update.log"), ("windows", b"tools/bootstrap-next.zip")):
+            client_config.verify_client(game + sender + marker, target, dsn)
+            with self.assertRaises(ValueError):
+                client_config.verify_client(game + sender, target, dsn)
+            with self.assertRaises(ValueError):
+                client_config.verify_client(game + marker, target, dsn)
+        client_config.verify_client(game, "windows-game")
+        with self.assertRaises(ValueError):
+            client_config.verify_client(sender, "windows-game")
+
+    def test_client_channel(self):
+        path = self.root / "channel.json"
+        channel = {"key": "ab" * 32, "url": "https://example.test"}
+        path.write_bytes(client.encode(channel))
+        client_config.check_channel(path)
+        for change in ({"key": "abcd"}, {"url": "file:///tmp"}, {"url": "http://"}):
+            path.write_bytes(client.encode(dict(channel, **change)))
+            with self.assertRaises(ValueError):
+                client_config.check_channel(path)
+
+    def test_signed_report_settings(self):
+        data = json.loads(self.raw)["release"]
+        policy = json.loads((release.HERE / "reports.json").read_bytes())
+        for change in ({"history": 51}, {"enabled": 1}, {"dsn": "other"}):
+            data["reports"] = dict(policy, **change)
+            with self.assertRaises(ValueError):
+                release.write_manifest(self.public, self.key, data)
+        data["reports"] = dict(policy, enabled=False)
+        release.write_manifest(self.public, self.key, data)
+        raw = (self.public / "manifest.json").read_bytes()
+        self.assertFalse(release.verify(raw, self.key.public_key())["reports"]["enabled"])
 
     def write(self, name, data):
         file = self.root / name
@@ -205,7 +277,7 @@ class UpdateTests(unittest.TestCase):
             (self.root / cmd).chmod(0o700)
         shell = ["env", f"HOME={self.root}", f"PATH={self.root}:{os.environ['PATH']}", "zsh", "-fc"]
         for count in (1, 0):
-            data = release.build(None, self.public, self.key, ["masuda-ditto"])
+            data = release.build(None, self.public, self.key, ["navdex"])
             console = Mock()
             publish(shell, self.public, data, self.key, "0.0.0.0:8080", console)
             self.assertIn(f"{count} packages to upload", console.print.call_args_list[0].args[0])
@@ -215,11 +287,28 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(len(list(remote.glob("*.zip"))), 1)
             self.assertFalse(list(remote.parent.glob(".stage-*")))
 
+    @unittest.skipUnless(shutil.which("zsh") and shutil.which("sha256sum"), "requires zsh and sha256sum")
+    def test_reports_only_preserves_live_packages(self):
+        publish = runpy.run_path(str(release.ROOT / "deploy"))["publish_reports"]
+        remote = self.root / ".kanto-updates/public/manifest.json"
+        self.write(".kanto-updates/public/manifest.json", self.raw)
+        self.write("flock", b"#!/bin/sh\nexit 0\n")
+        (self.root / "flock").chmod(0o700)
+        shell = ["env", f"HOME={self.root}", f"PATH={self.root}:{os.environ['PATH']}", "zsh", "-fc"]
+        raw = publish(shell, self.key)
+        self.assertEqual(raw, remote.read_bytes())
+        updated = release.verify(raw, self.key.public_key())
+        self.assertEqual(updated.pop("reports"), json.loads((release.HERE / "reports.json").read_bytes()))
+        self.assertGreater(updated["revision"], 2)
+        updated["revision"] = 2
+        self.assertEqual(updated, json.loads(self.raw)["release"])
+        self.assertEqual(publish(shell, self.key), raw)
+
     def test_preferences(self):
         deploy = runpy.run_path(str(release.ROOT / "deploy"))
         save = deploy["save_settings"]
         read = deploy["saved_settings"]
-        mods = ["masuda-ditto"]
+        mods = ["navdex"]
         server = {"target": "player@vps", "ssh_port": 2222, "host": "vps"}
         save(self.root, {}, server, False, mods)
         self.assertEqual(read(self.root), {**server, "mods": mods})
@@ -232,8 +321,8 @@ class UpdateTests(unittest.TestCase):
 
     def test_restore_signed_selection(self):
         deploy = runpy.run_path(str(release.ROOT / "deploy"))
-        release.build(None, self.public, self.key, ["masuda-ditto"])
-        self.assertEqual(deploy["mod_preferences"](self.public.parent, {}, []), ["masuda-ditto"])
+        release.build(None, self.public, self.key, ["navdex"])
+        self.assertEqual(deploy["mod_preferences"](self.public.parent, {}, []), ["navdex"])
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS Keychain")
     def test_ssh_prompt(self):
@@ -306,6 +395,16 @@ class UpdateTests(unittest.TestCase):
         for call in (android, ios):
             self.assertEqual(call.kwargs["env"]["KANTO_MOBILE_BUILD"], "301")
 
+    @patch("native.sys.platform", "darwin")
+    @patch("native.subprocess.run")
+    def test_automatic_android_version_is_platform_specific(self, run):
+        native.clients({"ios", "android"}, self.root / "channel.json", self.root,
+                       android_version=303, android_debug=True)
+        module, android, ios = run.call_args_list
+        self.assertNotIn("--release", android.args[0])
+        self.assertEqual(android.kwargs["env"]["KANTO_MOBILE_BUILD"], "303")
+        self.assertEqual(ios.kwargs["env"], module.kwargs["env"])
+
     @patch("native.subprocess.run")
     def test_linux_uses_the_shared_module(self, run):
         native.clients({"linux"}, self.root / "channel.json", self.root)
@@ -365,6 +464,38 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(data["mods"], mods)
         self.assertNotIn("cinematics", data["packages"])
 
+    def test_follower_install_and_removal(self):
+        self.assertIn("followers", release.DEFAULT_MODS)
+        signed = release.build(None, self.public, self.key, ["followers", "better-shinies"])
+        self.assertGreaterEqual(signed["min_engine"], 2)
+        installed = client.update(self.root)
+        self.assertEqual(installed["revision"], signed["revision"])
+        folder = self.root / "mods/followers"
+        table = (folder / "eidos/tables/overworld.txt").read_text().splitlines()
+        expected = {line.split()[2] for line in table}
+        self.assertEqual(len(expected), 1271)
+        self.assertEqual(expected, {p.relative_to(folder).as_posix() for p in (folder / "sprites").iterdir()})
+        for name in expected | {"credits.tsv", "license_history/LICENSE.PMDCollab_1.md"}:
+            self.assertEqual((folder / name).read_bytes(), (release.ROOT / "mods/followers" / name).read_bytes())
+        colours = self.root / "mods/better-shinies/eidos/tables/overworld-colours.txt"
+        self.assertEqual(len(colours.read_text().splitlines()), 350)
+        self.assertFalse((folder / "import_sprites.py").exists())
+        release.build(None, self.public, self.key, ["better-shinies"])
+        self.assertEqual(client.update(self.root)["mods"], ["better-shinies"])
+        self.assertFalse(any((folder / "sprites").iterdir()))
+        self.assertTrue(colours.exists())
+
+    def test_follower_assets_reject_invalid_sources(self):
+        folder = self.root / "mods/followers"
+        table = b"0x3801 = sprites/0001-normal.png like 180 follower 1 normal"
+        with self.assertRaisesRegex(ValueError, "Invalid follower sprite"):
+            dict(release.follower_assets(folder, table.replace(b"sprites/", b"../")))
+        with self.assertRaisesRegex(ValueError, "Missing follower"):
+            dict(release.follower_assets(folder, table))
+        self.write("mods/followers/sprites/0001-normal.png", b"not an image")
+        with self.assertRaisesRegex(ValueError, "Invalid follower PNG"):
+            dict(release.follower_assets(folder, table))
+
     def test_all_mods(self):
         mods = list(release.mod_catalog())
         data = release.build(None, self.public, self.key, mods)
@@ -374,11 +505,12 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual((self.root / module).read_bytes(), (release.ROOT / module).read_bytes())
         self.assertFalse((self.root / "mods/better-shinies/palettes.json").exists())
 
+    @patch.dict(os.environ, KANTO_GLITCHTIP_DSN="https://abc123@glitchtip.nikev.fr/1")
     def test_windows_local_build_skips_previous_zip_and_ssh(self):
         main = runpy.run_path(str(release.ROOT / "deploy"))["main"]
         home = self.root / "settings"
         dest = self.root / "new.zip"
-        self.write("settings/vps.json", client.encode({"base": "/missing/old.zip", "mods": ["masuda-ditto"]}))
+        self.write("settings/vps.json", client.encode({"base": "/missing/old.zip", "mods": ["navdex"]}))
         self.write("host/eidos.exe", b"built engine")
         self.write("host/SDL3.dll", b"sdl")
         self.write("host/launcher.dll", b"new launcher")
@@ -397,12 +529,13 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(package.call_args.args[:2], (self.root / "host", dest))
         self.assertNotIn("base", json.loads((home / "vps.json").read_bytes()))
 
-    def test_game_all_builds_only_desktop_and_keeps_shared_baseline(self):
+    @patch.dict(os.environ, KANTO_GLITCHTIP_DSN="https://abc123@glitchtip.nikev.fr/1")
+    def test_game_all_builds_android_and_desktop_and_keeps_shared_baseline(self):
         main = runpy.run_path(str(release.ROOT / "deploy"))["main"]
         home = self.root / "settings"
-        self.write("settings/vps.json", client.encode({"mods": ["masuda-ditto"]}))
+        self.write("settings/vps.json", client.encode({"mods": ["navdex"]}))
         for name in ("eidos.exe", "SDL3.dll", "launcher.dll"):
-            self.write("host/" + name, name.encode())
+            self.write("host/" + name, b"MZ" + name.encode())
         def package(public, platform, path, revision):
             if platform == "linux":
                 return "linux-x86_64", dict(release.package(public, {"Kanto.AppImage": b"linux"}), revision=revision)
@@ -414,26 +547,34 @@ class UpdateTests(unittest.TestCase):
         with (
             patch.dict(main.__globals__, HOME=home, dependencies=lambda: None,
                        connection=lambda *_: nullcontext([]), publish=publish, urlopen=check),
-            patch.object(sys, "argv", ["deploy", "game", "user@test", "--host", "test", "--platform", "all"]),
+            patch.object(sys, "argv", ["deploy", "game", "user@test", "--host", "test", "--platform", "all",
+                                        "--mobile-build", "302", "--android-debug"]),
+            patch("release.android_package", return_value=dict(release.package(self.public, {"Kanto.apk": b"apk"}),
+                                                                version=302, certificate="ab"*32)),
+            patch("release.windows_tools", return_value=self.root / "host/eidos.exe"),
             patch("subprocess.run"), patch("native.rom_tables"), patch("native.clients") as clients,
             patch("native.bundle") as bundle, patch("native.mac_app"),
             patch("windows.engine", return_value=self.root / "host"),
             patch("release.desktop_package", side_effect=package), patch("rich.console.Console.print"),
         ):
             main()
-        self.assertEqual(clients.call_args.args[0], {"windows", "linux", "macos"})
+        self.assertEqual(clients.call_args.args[0], {"windows", "linux", "macos", "android"})
+        self.assertEqual(clients.call_args.kwargs, {"mobile_build": 302, "android_debug": True})
         baseline = bundle.call_args.args[-1]
         data = publish.call_args.args[2]
         self.assertIn("windows_ui", data)
+        self.assertEqual(data["android"]["version"], 302)
+        self.assertEqual(data["windows_bootstrap"]["files"], ["eidos.exe"])
         self.assertEqual(set(data["desktop"]), {"macos-arm64", "linux-x86_64"})
         for app in data["desktop"].values():
             self.assertEqual(app["revision"], baseline["revision"])
             self.assertLess(app["revision"], data["revision"])
 
+    @patch.dict(os.environ, KANTO_GLITCHTIP_DSN="https://abc123@glitchtip.nikev.fr/1")
     def test_native_build_is_self_contained(self):
         main = runpy.run_path(str(release.ROOT / "deploy"))["main"]
         home = self.root / "settings"
-        self.write("settings/vps.json", client.encode({"mods": ["masuda-ditto"]}))
+        self.write("settings/vps.json", client.encode({"mods": ["navdex"]}))
         with (
             patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
             patch.object(sys, "argv", ["deploy", "build", "--platform", "macos", "--platform", "ios"]),
@@ -449,9 +590,29 @@ class UpdateTests(unittest.TestCase):
         clients.assert_called_once_with({"macos", "ios"}, home / "channel.json", home / "build")
         app.assert_called_once_with(home / "build/eidos/host")
         baseline = bundle.call_args.args[-1]
-        self.assertEqual(baseline["mods"], ["masuda-ditto"])
+        self.assertEqual(baseline["mods"], ["navdex"])
         self.assertEqual(baseline["platform"], "all")
         self.assertEqual(baseline, json.loads((home / "public/manifest.json").read_bytes())["release"])
+
+    def test_local_android_needs_no_feature_flags(self):
+        main = runpy.run_path(str(release.ROOT / "deploy"))["main"]
+        home = self.root / "settings"
+        self.write("settings/vps.json", client.encode({"mods": ["navdex"]}))
+        self.write("settings/glitchtip.env", b"KANTO_GLITCHTIP_DSN=https://abc@glitchtip.nikev.fr/1")
+        with (
+            patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(sys, "argv", ["deploy", "build", "--platform", "android"]),
+            patch("subprocess.run"), patch("native.rom_tables"), patch("native.clients") as clients,
+            patch("native.bundle") as bundle, patch("rich.console.Console.print"),
+            patch("release.android_package", return_value={"version": 302, "certificate": "ab"*32}) as verify,
+        ):
+            main()
+            self.assertEqual(os.environ["KANTO_GLITCHTIP_DSN"], "https://abc@glitchtip.nikev.fr/1")
+        self.assertEqual(clients.call_args.kwargs, {"android_version": 302, "android_debug": True})
+        verify.assert_called_once_with(None, 302, True)
+        self.assertTrue(bundle.call_args.args[-1]["reports"]["enabled"])
+        client_config.check_channel(home / "channel.json")
 
     def test_windows_sources_without_previous_zip(self):
         self.write("eidos.exe", b"built engine")
@@ -460,7 +621,7 @@ class UpdateTests(unittest.TestCase):
         private.mkdir()
         (private / "home.png").write_bytes(b"custom home")
         (private / "setup.png").write_bytes(b"custom setup")
-        data = release.build(self.root, self.public, self.key, ["masuda-ditto"])
+        data = release.build(self.root, self.public, self.key, ["navdex"])
         (private / "home.png").write_bytes(b"changed after signing")
         dest = self.root / "client.zip"
         with (
@@ -480,12 +641,40 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(archive.read("Kanto/tools/ui/buttons.png"), (release.HERE / "ui/buttons.png").read_bytes())
             self.assertEqual([p for p in archive.namelist() if p.count("/") == 1], ["Kanto/eidos.exe"])
             self.assertEqual(archive.read("Kanto/eidos.exe"), b"built bootstrap")
-            self.assertIn("Kanto/mods/masuda-ditto/main.lua", archive.namelist())
+            self.assertIn("Kanto/mods/navdex/main.lua", archive.namelist())
             self.assertNotIn("Kanto/mods/kanto/main.lua", archive.namelist())
+
+    def test_preserve_native_updates_and_reject_android_downgrades(self):
+        publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
+        self.write("eidos.exe", b"MZengine")
+        original = release.build(self.root, self.public, self.key, ["navdex"])
+        original["android"] = dict(release.package(self.public, {"Kanto.apk": b"apk"}),
+                                   version=301, certificate="ab" * 32)
+        original["windows_bootstrap"] = release.package(self.public, {"eidos.exe": b"MZbootstrap"})
+        original["windows_assets"] = release.package(self.public, {"mods/navdex/profile-defaults.ini": b"settings"})
+        release.write_manifest(self.public, self.key, original)
+        raw = (self.public / "manifest.json").read_bytes()
+        new = release.build(None, self.public, self.key, ["navdex"])
+        with patch("subprocess.check_output", side_effect=[raw, ""]), patch("subprocess.run") as run:
+            publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
+        with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
+            shared = client.verify(tar.extractfile("manifest.json").read(), self.key.public_key())
+            for name in ("android", "windows_bootstrap", "windows_assets"):
+                self.assertEqual(shared[name], original[name])
+                self.assertIn(original[name]["sha256"] + ".zip", tar.getnames())
+        for change in ({"version": 301}, {"version": 300}, {"version": 302, "certificate": "cd" * 32}):
+            new["android"] = dict(original["android"], **change)
+            with patch("subprocess.check_output", return_value=raw), self.assertRaises(ValueError):
+                publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
+        for name in ("android", "windows_bootstrap", "windows_assets"):
+            invalid = dict(original)
+            invalid[name] = dict(original[name], files=["../other"])
+            with self.assertRaises(ValueError):
+                release.write_manifest(self.public, self.key, invalid)
 
     def test_desktop_update_survives_content_release(self):
         publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
-        data = release.build(None, self.public, self.key, ["masuda-ditto"])
+        data = release.build(None, self.public, self.key, ["navdex"])
         image = self.root / "example.AppImage"
         image.write_bytes(b"bad")
         with self.assertRaises(ValueError):
@@ -495,7 +684,7 @@ class UpdateTests(unittest.TestCase):
         data["desktop"] = {target: app}
         release.write_manifest(self.public, self.key, data)
         previous = (self.public / "manifest.json").read_bytes()
-        new = release.build(None, self.public, self.key, ["masuda-ditto"])
+        new = release.build(None, self.public, self.key, ["navdex"])
         with patch("subprocess.check_output", side_effect=[previous, ""]), patch("subprocess.run") as run:
             publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
         with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
@@ -508,7 +697,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_one_manifest_and_minimum_engine(self):
         self.write("eidos.exe", b"engine")
-        data = release.build(self.root, self.public, self.key, ["masuda-ditto"])
+        data = release.build(self.root, self.public, self.key, ["navdex"])
         raw = (self.public / "manifest.json").read_bytes()
         self.assertEqual(set(json.loads(raw)), {"release", "signature"})
         self.assertEqual(client.verify(raw, self.key.public_key()), data)
@@ -521,7 +710,7 @@ class UpdateTests(unittest.TestCase):
     def test_signed_launcher_survives_content_releases(self):
         publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
         self.write("eidos.exe", b"engine")
-        windows = release.build(self.root, self.public, self.key, ["masuda-ditto"])
+        windows = release.build(self.root, self.public, self.key, ["navdex"])
         raw = (self.public / "manifest.json").read_bytes()
         ui = windows["windows_ui"]
         self.assertEqual(ui["files"], client.WINDOWS_UI)
@@ -530,7 +719,7 @@ class UpdateTests(unittest.TestCase):
         name = ui["sha256"] + ".zip"
         for previous, data in [(b"", windows), (raw, None)]:
             if data is None:
-                data = release.build(None, self.public, self.key, ["masuda-ditto"])
+                data = release.build(None, self.public, self.key, ["navdex"])
             with (
                 patch("subprocess.check_output", side_effect=[previous, ""]),
                 patch("subprocess.run") as run,
@@ -550,7 +739,7 @@ class UpdateTests(unittest.TestCase):
         files.update(release.sources(release.ROOT / "mods/kanto"))
         for manifest in (
             "eidos/launcher/src-tauri/src/heartgold.sha256",
-            "scenario/heartgold/packs.sha256",
+            "assets/heartgold/packs.sha256",
         ):
             outputs = {
                 "mods/kanto/" + line.split("  ", 1)[1]
@@ -559,7 +748,7 @@ class UpdateTests(unittest.TestCase):
             self.assertFalse(files & outputs)
         self.assertIn("mods/kanto/wb_sound_data.sdat/party-restored.sbnk", files)
         self.assertIn("mods/kanto/kanto.dex", files)
-        self.assertFalse(list(native.resources(["masuda-ditto"])))
+        self.assertFalse(list(native.resources(["navdex"])))
 
     def test_model_patch_shares_signed_maps_archive(self):
         import hashlib
@@ -613,7 +802,7 @@ class UpdateTests(unittest.TestCase):
         # Clients without map support still install the mods.
         self.assertEqual(client.update(self.root)["revision"], data["revision"])
         self.assertTrue((self.root / "mods/kanto/main.lua").is_file())
-        self.assertNotIn("maps", release.build(None, self.public, self.key, ["masuda-ditto"]))
+        self.assertNotIn("maps", release.build(None, self.public, self.key, ["navdex"]))
         for name in ("mods/kanto/a/" + "x" * 80 + " copy", "mods/kanto/MAIN.lua"):
             with (
                 patch("release.maps", return_value=[(self.root / "tools/game.exe", name)]),
@@ -640,10 +829,19 @@ class UpdateTests(unittest.TestCase):
         self.write("build/eidos/module/CMakeCache.txt", b"CMAKE_HOME_DIRECTORY:INTERNAL=/another/eidos")
         self.assertNotEqual(native.build_directory(self.root), self.root / "build")
 
+    def test_qol_candy(self):
+        files = {name for _, name in native.resources(["quality-of-life"])}
+        self.assertIn("mods/quality-of-life/a/0/2/4/677", files)
+        self.assertNotIn("mods/quality-of-life/a/0/2/4/50", files)
+        for bank in (53, 54, 279, 280):
+            self.assertIn(f"mods/quality-of-life/a/0/0/2/{bank}.msg", files)
+        source = release.sources(release.ROOT / "mods/quality-of-life")
+        self.assertIn("mods/quality-of-life/eidos/tables/reusable_items.txt", source)
+
     def test_real_mod_set(self):
         self.write("eidos.exe", b"fixture")
-        data = release.build(self.root, self.public, self.key, release.DEFAULT_MODS + ["masuda-ditto"])
-        self.assertIn("mods/masuda-ditto/main.lua", data["packages"]["masuda-ditto"]["files"])
+        data = release.build(self.root, self.public, self.key, release.DEFAULT_MODS + ["navdex"])
+        self.assertIn("mods/navdex/main.lua", data["packages"]["navdex"]["files"])
         self.assertIn("mods/scenario-kit/quest.lua", data["packages"]["scenario-kit"]["files"])
 
 

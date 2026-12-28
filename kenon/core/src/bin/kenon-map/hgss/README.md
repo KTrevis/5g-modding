@@ -1,7 +1,7 @@
 # HGSS street textures
 
 Run `./game-assets prepare` to rebuild the 18 indexed PNGs from IPKJ.
-The [recipes](../../../../../scenario/heartgold/streets/recipes.json) name a bank
+The [recipes](../../../../../../assets/heartgold/streets/recipes.json) name a bank
 in `a/0/4/4` and three strips of 32, 16 and 16 rows. Each strip specifies the
 source texture, quarter turns, then vertical and horizontal offsets. Palette
 entries select the nearest sorted source color and add an RGB correction.

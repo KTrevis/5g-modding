@@ -24,6 +24,7 @@
 
 #include "input.h"
 #include "mod_net.h"
+#include "mod_menu.h"
 #include "mp.h"
 #include "mod_panel_draw.h"
 #include "plat_save.h"
@@ -2268,7 +2269,7 @@ static void model_dedupe(Model *m)
 }
 
 /* A NULL model reads only public presentation defaults from a mod. */
-static void parse_file(FILE *fp, Model *m)
+static void parse_file(FILE *fp, Model *m, const char *root)
 {
     char line[2048];
     char section[32] = "";
@@ -2318,7 +2319,10 @@ static void parse_file(FILE *fp, Model *m)
                 int v;
                 if (!preset_allowed(id) || strcmp(k_options[id].key, key)) continue;
                 lower_into(group, sizeof group, k_options[id].group);
-                if (!strcmp(group, section) && !parse_value(id, val, &v))
+                char feature[64];
+                snprintf(feature, sizeof feature, "preset.%s", key);
+                if (!strcmp(group, section) && bw_mod_menu_feature_enabled(root, feature) &&
+                    !parse_value(id, val, &v))
                     g_preset[id] = v + 1;
             }
             continue;
@@ -2481,7 +2485,7 @@ void eidos_settings_apply_mod_defaults(void)
         if (n < 0 || (size_t)n >= sizeof path || bw_path_kind_utf8(path) != BW_PATH_FILE) continue;
         FILE *fp = bw_fopen_utf8(path, "rb");
         if (!fp) continue;
-        parse_file(fp, NULL);
+        parse_file(fp, NULL, root);
         fclose(fp);
     }
 }
@@ -2594,7 +2598,7 @@ int eidos_settings_load(void)
     if (fp == NULL) {
         return bw_path_kind_utf8(path) == BW_PATH_NONE ? 1 : -1;
     }
-    parse_file(fp, &m);
+    parse_file(fp, &m, NULL);
     fclose(fp);
     g_cur = g_saved = m;
     apply_input();

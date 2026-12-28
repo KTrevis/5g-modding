@@ -8,7 +8,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scenario/heartgold"))
+sys.path.insert(0, str(ROOT / "assets/heartgold"))
 
 
 def groups(raw):

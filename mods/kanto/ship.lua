@@ -81,9 +81,9 @@ local function blueWaiting()
 end
 
 local starters = {
-    {5, 20, 66, 10, 52, 43},    -- Charmeleon
-    {8, 20, 67, 33, 55, 44},    -- Wartortle
-    {2, 20, 65, 33, 73, 22},    -- Ivysaur
+    {5,20,66,45,52,232,108},
+    {8,20,67,145,110,55,44},
+    {2,20,65,73,22,77,79},
 }
 
 local function challenge(actor)
@@ -118,7 +118,7 @@ local function challenge(actor)
     end
     state.challengedShipBlue = true
     local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, 103, {
-        {17, 19, 51, 16, 28, 98}, {20, 16, 50, 33, 98, 44}, {64, 18, 28, 93, 50, 100},
+        {17,19,51,33,28,16,98}, {20,16,50,33,39,98,158}, {64,18,28,100,134,93,50},
         starters[state.starterChoice1g],
     })
     restoreMusic()

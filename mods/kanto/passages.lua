@@ -127,15 +127,15 @@ local function trainer(index, x, z, dir, range, sprite, class, name, party, befo
         name = name, class = class, party = party,
         before = before, after = after}
 end
-trainer(1, 133, 233, 3, 0, 30, 50, "Finn", {{7, 20, 67, 55, 33, 44}},
+trainer(1, 133, 233, 3, 0, 30, 50, "Finn", {{7,20,67,145,110,55,44}},
     "We're comparing moves. Want to see my Squirtle in action?", "A strong shell can only take so much!")
-trainer(2, 134, 233, 2, 0, 31, 49, "Mia", {{19, 16, 50, 33, 98, 44}, {25, 16, 9, 84, 98, 86}},
+trainer(2, 134, 233, 2, 0, 31, 49, "Mia", {{19,16,50,33,39,98,158}, {25,16,9,39,86,98,104}},
     "Finn counts on defense. I like to strike first!", "You read my opening move perfectly.")
 trainer(3, 129, 227, 3, 4, 11, 2, "Roy", {{13, 16, 19, 40, 81}, {10, 16, 19, 33, 81}, {13, 16, 19, 40, 81}},
     "I found a whole team in this patch of grass!", "My team could use some time at the Day Care.")
-trainer(4, 140, 246, 2, 3, 30, 50, "Max", {{21, 16, 51, 64, 45, 43}, {20, 16, 50, 44, 98, 39}},
+trainer(4, 140, 246, 2, 3, 30, 50, "Max", {{21,16,51,64,45,43,31}, {20,16,50,33,39,98,158}},
     "Race you to the harbor! First, a battle!", "I can hear the ship from here.")
-trainer(5, 140, 245, 2, 3, 31, 49, "Tess", {{16, 16, 51, 16, 28, 98}, {16, 16, 51, 16, 28, 98}, {16, 16, 51, 16, 28, 98}},
+trainer(5, 140, 245, 2, 3, 31, 49, "Tess", {{16,16,51,33,28,16,98}, {16,16,51,33,28,16,98}, {16,16,51,33,28,16,98}},
     "My three Pidgey fly in formation. Watch!", "We'll practice our landings next.")
-trainer(6, 147, 239, 2, 3, 11, 2, "Nico", {{12, 20, 14, 93, 77, 16}},
+trainer(6, 147, 239, 2, 3, 11, 2, "Nico", {{12,20,14,77,78,79,48}},
     "Butterfree spotted you from across the pond!", "The flowers by the shore are its favorite.")

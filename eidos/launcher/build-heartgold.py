@@ -7,7 +7,7 @@ import venv
 
 launcher = Path(__file__).resolve().parent
 root = launcher.parents[1]
-src = root / "scenario/heartgold"
+src = root / "assets/heartgold"
 target = launcher / "src-tauri/target/heartgold"
 python = target / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 if not python.exists():
@@ -30,8 +30,8 @@ for path in ["portraits.tsv", "sprites.tsv", "models.tsv", "patches", "streets",
 subprocess.run([
     python, "-m", "PyInstaller", "--onefile", "--noconfirm", "--name", "heartgold-" + host,
     "--distpath", launcher / "src-tauri/binaries", "--paths", root / "aletheia/tools/assets",
-    "--paths", root / "maps", "--paths", root / "scenario/casino", "--paths", root / "scenario/music",
-    "--paths", root / "scenario/models/hgss/cycling", *data,
+    "--paths", root / "maps", "--paths", root / "assets/casino", "--paths", root / "assets/music",
+    "--paths", root / "assets/models/hgss/cycling", *data,
     "--add-data", f"{root / room / 'extract.py'}:{room}",
     "--add-data", f"{root / 'maps/plans/*.json'}:maps/plans", src / "player.py",
 ], cwd=target, check=True)

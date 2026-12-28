@@ -81,8 +81,10 @@ is changed with it. A finished plan moves to `archive/`.
 
 ## The archive
 
-`archive/` has finished plans, old surveys and old states. They say why
-something is as it is; their file names and states are old. Two are made by
-tools, from aletheia: `dsaddr-residue.md` (`tools/dsaddr.py`) and
-`title-closure.md` (`tools/title_closure.py`). `research/` has the research
+`archive/` keeps design decisions and surveys cited by the code and guides.
+The original boot logs and milestones are available in Git. From the repository
+root, run `git ls-tree -r --name-only dd281bfed5 -- eidos/docs/archive`.
+
+`tools/dsaddr.py` generates `dsaddr-residue.md` from Aletheia.
+`tools/title_closure.py` generates `title-closure.md`. `research/` has the research
 before larger features.

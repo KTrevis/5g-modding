@@ -1812,6 +1812,14 @@ def main(argv=None) -> int:
             source = gamecut.add_returns(source, gamecut.returns_table())
             # mwcc's hand-written va_start/va_arg (gamecut.fix_va_macros)
             source = gamecut.fix_va_macros(source)
+            if spath.endswith("/ov091/pokelist.c"):
+                # Guard party use (including move selection and evolution).
+                # Leave SetHeldItem's transfer and other bag operations alone.
+                source = "extern int bw_item_reusable(unsigned);\n" + source
+                for space in ("", " "):
+                    use = f"POKELIST_RemoveBagItem(work,{space}work->arg->itemId);"
+                    source = _need(source, use,
+                        "if (!bw_item_reusable(work->arg->itemId)) { " + use + " }")
             if spath.endswith("/ov070/itemmenu.c"):
                 source = "extern int bw_field_item_use(unsigned);\n" + source
                 source = _need(source, "if (work->currentPocket != 4)\n                GAME_BEACON_SetItemUse(work->selectedItemId);",
@@ -1831,6 +1839,22 @@ def main(argv=None) -> int:
                 source = _need(source, start, "int roaming = 0;\n    " + start)
                 line = "BTL_SETUP_SetupWild(btlSetup, encount->gameData, party, &situation, param->isDoubleBattle, heapId);"
                 source = _need(source, line, line + "\n    if (roaming) BTL_SETUP_SetStatusFlag(btlSetup, 8);")
+            if spath.endswith("/arm9/billboard.c"):
+                # The largest follower frames use one streaming texture.
+                # Retain the field's 256 scale units per source pixel.
+                source = "extern int eidos_field_follower_pose(unsigned, unsigned);\n" + source
+                line = "((struct BbElem *)(elemIndex * sizeof(struct BbElem) + (sptr)board->elems))->cell = *cell;"
+                source = _need(source, line, """struct BbElem *elem = &board->elems[elemIndex];
+    elem->cell = *cell;
+    if (elem->imageIndex < board->imageCount) {
+        struct BbImage *image = &board->images[elem->imageIndex];
+        if (image->cellWidth == 96 && image->cellHeight == 80 &&
+            eidos_field_follower_pose(image->texKey, *cell)) {
+            elem->cell = 0;
+            elem->scaleX = 96 * 256;
+            elem->scaleY = 80 * 256;
+        }
+    }""")
             if spath.endswith("/arm9/pms_draw.c"):
                 # Keep the seven built-in items first. Both Bag UIs query
                 # this function for register, deselect and the row marker.

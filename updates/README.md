@@ -54,8 +54,9 @@ OpenSSH. Le CLI respecte tout réglage existant de `SSH_ASKPASS` ou
 
 Les cinq plateformes lisent le même manifeste signé (format 3, API 7).
 Le client Rust vérifie la signature avant de sélectionner ses paquets.
-Seul Windows installe `engine` et `windows_ui`. macOS et Linux choisissent
-leur application dans `desktop`. Les mods et les maps sont communs.
+Windows utilise `engine`, `windows_ui`, `windows_bootstrap` et `windows_assets`.
+macOS et Linux choisissent leur application dans `desktop`. Android utilise
+`android`. Les mods et les maps sont communs.
 
 ### Compatibilité du moteur
 
@@ -65,23 +66,45 @@ compilé. Incrémenter ce nombre pour une nouvelle capacité native. Augmenter
 commencent à 1. Le numéro de build mobile reste indépendant.
 
 Le manifeste signé contient `min_engine`. Un client trop ancien garde son
-contenu installé et inscrit le motif dans `tools/update.log`. Sur Mac et Linux,
+contenu installé et inscrit le motif dans `tools/update.log`. Sur Mac, Linux et Android,
 le client cherche d’abord une application à jour. Windows installe le moteur
 et le contenu dans la même transaction. Si le moteur Windows conservé sur
 le serveur est trop ancien, la publication exige de le reconstruire.
 Distribuer les applications mobiles compatibles avant de relever le minimum.
 
-### Publier une application de bureau
+### Pokémon accompagnateurs
 
-Pour publier les trois cibles
-de bureau et le contenu commun en une opération, utiliser cette commande.
+Le mod `followers` est coché par défaut pour une nouvelle sélection. Si le
+lanceur a mémorisé une sélection, cocher `followers` dans **Mods**.
+`better-shinies` reste facultatif. Le paquet signé inclut les PNG déclarés
+dans la table overworld, les crédits et les licences. Les sources de travail
+et les aperçus locaux restent exclus.
+
+Les versions avec `followers` exigent le moteur 2. Le client de génération 1
+refuse les PNG dans un mod avant de vérifier la mise à jour de l’application.
+Pour une migration, distribuer d’abord les clients de génération 2 avec
+`followers` décoché, puis activer le mod. Les joueurs encore sur la génération
+1 après cette activation devront installer le nouveau client manuellement.
+
+### Publier les applications à distance
+
+Les builds Kanto Windows, macOS, Linux et Android intègrent systématiquement
+la mise à jour signée, GlitchTip et le choix de confidentialité du joueur.
+Le build vérifie le canal de mise à jour, la configuration GlitchTip et la
+présence du code correspondant dans les binaires. Les réglages du manifeste
+signé et le consentement du joueur restent prioritaires pour les envois.
+
+Pour les clients Android de test, choisir une des commandes suivantes.
 
 ```sh
-./deploy game --platform all
+./deploy game --platform all --android-debug
+./deploy game --platform android --android-debug
+./deploy game --platform windows --platform macos --platform linux
 ```
 
-Avec **Game**, `all` désigne Windows, macOS et Linux. Répéter `--platform`
-pour une sélection, par exemple `--platform macos --platform linux`.
+Avec **Game**, `all` désigne Windows, macOS, Linux et Android. Un certificat
+de distribution Android exige de retirer `--android-debug` et de configurer
+le keystore. La commande locale `build` reste distincte de la publication.
 Omettre une plateforme conserve sa dernière version sur le serveur.
 `./deploy game` seul actualise le contenu. Les maps restent dans une seule archive.
 `--windows-engine` reste un alias pour `--platform windows`.
@@ -134,7 +157,23 @@ en cas d’échec. Une archive en attente corrompue est téléchargée à nouvea
 paquet corrigé avec une empreinte différente pour éviter une boucle d’essais.
 Le retour automatique du lanceur s’arrête quand `kanto_launch` rend la main
 après sélection de **Play** ou fermeture normale. Il ne couvre pas le jeu
-lancé ensuite. Conserver cette interface et sa signature C. Le programme de démarrage `eidos.exe` reste fixe.
+lancé ensuite. Conserver cette interface et sa signature C.
+
+### Programme de démarrage Windows
+
+Pour migrer un ancien client, fermer le jeu et remplacer une fois `eidos.exe`
+à la racine par celui du nouveau ZIP. Conserver le répertoire `tools`, le
+profil et les imports. Les nouveaux ZIP intègrent déjà cette capacité.
+
+`./deploy game --platform windows` publie également le programme de démarrage,
+les banques audio ajoutées par les mods et les réglages par défaut. Les
+fichiers issus des ROM et les réglages personnels restent locaux.
+Le programme garde le verrou de lancement pendant le remplacement. Une copie
+du programme actuel attend sa fermeture, vérifie le manifeste signé et
+`tools/bootstrap-next.zip`, puis remplace `eidos.exe`. En cas de problème,
+consulter `tools/bootstrap.log`. Pour restaurer le programme précédent,
+fermer le jeu et recopier `tools/bootstrap-previous.exe` à la racine sous
+le nom `eidos.exe`.
 
 ### Maps
 
@@ -156,7 +195,7 @@ s’appliquer.
 ### Modifier un modèle HeartGold déjà importé
 
 1. Lancer `./game-assets prepare`. Garder les recettes, les plans de référence
-   et `scenario/heartgold/packs.sha256` de la version distribuée. Travailler
+   et `assets/heartgold/packs.sha256` de la version distribuée. Travailler
    sur une copie locale du modèle, hors du cache partagé.
 2. Compiler une variante dans un dossier neuf avec Kenon. Pour modifier un
    modèle seul, copier la ressource retouchée au même chemin dans une copie
@@ -164,15 +203,15 @@ s’appliquer.
 
 ```sh
 essai=$(mktemp -d)
-mkdir -p "$essai/assets/scenario/models" "$essai/assets/kenon/core/src/bin/kenon-map"
-cp -R scenario/models/hgss "$essai/assets/scenario/models/"
-cp -R kenon/core/src/bin/kenon-map/hgss "$essai/assets/kenon/core/src/bin/kenon-map/"
-# Retoucher la copie dans "$essai/assets/scenario/models/hgss/".
-DATA="$PWD/extract/black/raw" KENON_ROM_ASSETS="$essai/assets" ./kenon-map compile maps/plans "$essai/sortie"
+mkdir -p "$essai/worktree/assets/models" "$essai/worktree/kenon/core/src/bin/kenon-map"
+cp -R assets/models/hgss "$essai/worktree/assets/models/"
+cp -R kenon/core/src/bin/kenon-map/hgss "$essai/worktree/kenon/core/src/bin/kenon-map/"
+# Retoucher la copie dans "$essai/worktree/assets/models/hgss/".
+DATA="$PWD/extract/black/raw" KENON_ROM_ASSETS="$essai/worktree" ./kenon-map compile maps/plans "$essai/sortie"
 python3 updates/model_patches.py "$essai/sortie/mod"
 ```
 
-3. Vérifier les fichiers `.delta` produits dans `scenario/heartgold/map-patches/`.
+3. Vérifier les fichiers `.delta` produits dans `assets/heartgold/map-patches/`.
    La commande remplace le jeu complet de correctifs. Elle compare chaque
    membre compilé avec l’import de référence et vérifie le résultat BSDiff.
    Elle couvre les blocs de terrain, les bâtiments, leurs textures et les sprites compilés. Pour
@@ -201,7 +240,7 @@ les commandes suivantes à la racine du dépôt.
 
 ```sh
 ./game-assets prepare
-python_hg=$(python3 -c 'from scenario.heartgold.cache import python; print(python())')
+python_hg=$(python3 -c 'from assets.heartgold.cache import python; print(python())')
 work=$(mktemp -d)
 "$python_hg" updates/hgss_library.py "$work/hgss.zip" "$work/HGSS"
 mkdir -p "$work/edits/hgss/overworld"
@@ -212,7 +251,7 @@ python3 updates/model_patches.py --assets "$work/edits"
 
 Le dossier des retouches contient seulement les fichiers à modifier, avec
 leurs chemins relatifs. La commande remplace tous les correctifs de
-`scenario/heartgold/asset-patches/`. Retirer un fichier des retouches et
+`assets/heartgold/asset-patches/`. Retirer un fichier des retouches et
 relancer la commande pour annuler son correctif. Les correctifs des packs
 Kenon restent indépendants. Vérifier les changements avant de publier **Game**.
 
@@ -254,33 +293,51 @@ défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de so
   Ubuntu 22.04. Il faut glibc 2.35 ou plus récent pour jouer. Rendre le fichier
   exécutable avec `chmod +x`, puis l’ouvrir. SDL3 et les outils téléchargés
   restent dans le volume Docker `eidos-linux-cache`.
-- Android ARM64 produit un APK de débogage dans
-  `eidos/android/app/build/outputs/apk/debug/` du dépôt.
+- Android ARM64 produit un APK signé dans
+  `eidos/android/app/build/outputs/apk/debug/` ou `release/` selon la clé.
 - iOS ARM64 produit `ios/eidos.app` dans le dossier de build. Signer pour installer.
 
-### Mises à jour Android et iOS
+### Android ARM64
 
-Le serveur distribue le contenu commun. Pour une évolution native, choisir un
-numéro de build supérieur au dernier distribué (1 à 9999). Exemple pour une
-installation initiale Android de code 300.
+Installer une fois le client qui sait traiter les mises à jour signées
+(build 301 ou ultérieur). `./deploy build --platform android` utilise le
+keystore configuré ou la clé locale de débogage pour les tests. Une publication
+avec cette dernière demande explicitement `--android-debug`. Les APK de test
+ne conviennent pas à la distribution publique.
 
-```sh
-./deploy build --platform android --platform ios --mobile-build 301
-```
+Le numéro progresse automatiquement à partir de 302. Le dernier numéro et
+les empreintes des certificats de test et de distribution sont conservés dans
+`android-build.json` sous `KANTO_DEPLOY_HOME` pour tous les worktrees de cette
+machine. Sur un autre poste, utiliser `--mobile-build N` avec un numéro supérieur
+à ceux déjà distribués. Conserver la même clé de signature. Un build local
+n’envoie rien au VPS.
 
-Le numéro devient le `versionCode` Android et le `CFBundleVersion` iOS.
-Android produit alors un APK release sous `eidos/android/app/build/outputs/apk/release/`.
-Configurer `EIDOS_KEYSTORE`, `EIDOS_KEYSTORE_PASSWORD`, `EIDOS_KEY_ALIAS` et,
-si nécessaire, `EIDOS_KEY_PASSWORD`. Sans clé, l’APK reste non signé.
-Conserver la même identité de signature pour mettre à jour une installation.
-Signer l’application iOS avec le profil de distribution approprié.
-Distribuer par le canal habituel de la plateforme. Le CLI ne publie rien sur les stores.
+Au lancement, le client vérifie le manifeste, le certificat annoncé et le
+numéro de version avant le téléchargement. Il vérifie ensuite la taille et
+le SHA-256 de l’archive, le nom du paquet, le numéro et le certificat de
+l’APK. Seul cet APK privé est accessible en lecture par l’installateur.
+Android demande la confirmation du joueur et peut lui proposer d’autoriser
+cette source. Si le joueur annule, le client garde le jeu installé et
+réutilise l’archive vérifiée à la prochaine synchronisation. Consulter
+`tools/android-update.log` en cas d’échec. La publication refuse un changement
+de certificat ou un numéro inférieur ou égal au numéro publié.
+
+Pour une distribution signée, configurer `EIDOS_KEYSTORE`,
+`EIDOS_KEYSTORE_PASSWORD`, `EIDOS_KEY_ALIAS` et, si nécessaire,
+`EIDOS_KEY_PASSWORD`. Le CLI vérifie l’APK avec les outils du SDK Android.
+Il ne publie rien sur les stores.
+
+### iOS
+
+Le build local `./deploy build --platform ios --mobile-build 301` renseigne
+`CFBundleVersion`. Signer l’application avec le profil de distribution
+approprié et utiliser le canal habituel de la plateforme.
 
 ### Écrans du lanceur
 
 Le build utilise le thème de [ui](ui/) si aucune capture privée n’est installée.
 Pour personnaliser les écrans, générer `setup.png` et `home.png`
-dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../scenario/heartgold/README.md).
+dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../assets/heartgold/README.md).
 Les captures restent hors du dépôt. Le déploiement avec `--windows-engine`
 les envoie aux joueurs Windows. Les autres plateformes conservent le thème
 du build.
@@ -328,9 +385,9 @@ reconstruction depuis le cache. Supprimer le marqueur `HGSS/.complete`
 pour forcer la reconstruction.
 
 Eidos charge Kanto, puis HGSS, puis les correctifs actifs. Consulter les guides
-des [sprites et portraits](../scenario/heartgold/sprite_library.md),
-[modèles, textures et animations](../scenario/heartgold/nitro3d.md) et
-[sons](../scenario/heartgold/audio_library.md). Les identifiants sont propres
+des [sprites et portraits](../assets/heartgold/sprite_library.md),
+[modèles, textures et animations](../assets/heartgold/nitro3d.md) et
+[sons](../assets/heartgold/audio_library.md). Les identifiants sont propres
 à chaque archive. L’index graphique est dans `HGSS/hgss/sprites.json`.
 
 Les deux manifestes de Kanto restent vérifiés séparément. Si une sortie
@@ -369,7 +426,7 @@ le binaire local de Kenon. Le test Rust utilise un paquet local temporaire.
 ```sh
 ./game-assets prepare
 cargo build --locked --release --manifest-path kenon/Cargo.toml --target-dir kenon/target -p kenon-core --bin kenon-map
-python_hg=$(python3 -c 'from scenario.heartgold.cache import python; print(python())')
+python_hg=$(python3 -c 'from assets.heartgold.cache import python; print(python())')
 "$python_hg" updates/test_heartgold_library.py
 work=$(mktemp -d)
 "$python_hg" updates/rom_patch.py "$work/recipe.zip"
@@ -407,14 +464,14 @@ restent disponibles pour les téléchargements en cours. Leur nettoyage est manu
   pour **Game** et **Local build**, même si la connexion échoue. Valider avec Entrée après avoir sélectionné au
   moins un mod et toutes ses dépendances. La sélection remplace la précédente.
 - Pour une nouvelle fonction native, publier les cibles de bureau concernées
-  avec `./deploy game --platform …`. Redistribuer les applications mobiles.
+  avec `./deploy game --platform …`. Redistribuer séparément l’application iOS.
 - Le contenu commun comprend les maps, les scripts Lua hors tests et types, les manifestes
   des mods et les tables texte à la racine et sous `eidos/tables`. Vérifier les fichiers
   texte avant publication. Le script exclut les ROM, les archives extraites,
   les banques de sons et les sauvegardes. Le thème du lanceur Windows voyage
   dans son propre paquet signé.
-- Sous Windows, remplacer le ZIP pour modifier le petit exécutable de démarrage
-  ou les ressources binaires qui ne figurent dans aucun paquet signé.
+- Sous Windows, publier aussi `--platform windows` pour actualiser le programme
+  de démarrage, les banques audio et les réglages par défaut.
   Le lanceur, les extracteurs et les recettes suivent la DLL.
 
 Le client vérifie la signature Ed25519 du manifeste puis la taille et le SHA-256
@@ -444,7 +501,7 @@ lancement, il synchronise uniquement `relay` et `relay_port` dans la section
 ./deploy relay joueur@vps
 ./deploy game \
   --client ~/Downloads/Kanto-Windows-x64.zip
-./deploy game --mod masuda-ditto
+./deploy game --mod navdex
 ```
 
 Utiliser `-p` pour changer le port SSH et `--port` pour changer celui du
@@ -464,7 +521,7 @@ export KANTO_DEPLOY_HOME="$(mktemp -d)"
 export KANTO_PUBLIC="$KANTO_DEPLOY_HOME/public"
 docker compose -p kanto-local -f updates/compose.yaml up -d --wait
 curl -fsS http://127.0.0.1:8080/health
-./deploy build --mod masuda-ditto
+./deploy build --mod navdex
 PYTHONPATH="$(echo "$KANTO_DEPLOY_HOME"/cache/python-*-2)" python3 updates/test_release.py
 docker compose -p kanto-local -f updates/compose.yaml down
 ```
@@ -475,9 +532,13 @@ ce PC et régler `KANTO_LISTEN` sur l’interface voulue avant de démarrer Comp
 
 ## Kanto playtest reports
 
-For self-hosted GlitchTip, set `KANTO_GLITCHTIP_DSN` to the project's
-public HTTPS DSN at build time. It takes precedence over the cloud DSN.
-Only that exact self-hosted DSN is allowed. The dashboard can stay private.
+Every Kanto client built with `./deploy` requires the public project DSN.
+Put one unquoted `KANTO_GLITCHTIP_DSN=https://PUBLIC_KEY@glitchtip.nikev.fr/1`
+line in `~/.config/kanto-deploy/glitchtip.env` (or under `KANTO_DEPLOY_HOME`).
+An explicit environment variable takes priority. A missing or invalid value
+stops native builds, including the Windows bootstrap. Content-only publication
+does not need a DSN. The build never reads dashboard credentials.
+
 For Kanto, use the dashboard at `https://glitchtip.nikev.fr/` and the build
 DSN `https://PUBLIC_KEY@glitchtip.nikev.fr/1`. Set
 `GLITCHTIP_DOMAIN=https://glitchtip.nikev.fr` and leave `BASE_PATH` unset.
@@ -488,17 +549,28 @@ access logs and forwarded client IPs, and enable IP scrubbing at both
 organization and project level.
 Do not use the SSH tunnel's loopback URL in a distributed client.
 
-For Sentry Cloud, create an organization in the EU region, or use an existing EU
-organization. Create a Native project for Kanto. In **Project Settings →
-Security & Privacy**, enable **Prevent Storing of IP Addresses** before
-distributing a client. Keep data scrubbing enabled. Copy the public HTTPS DSN
-from **Project Settings → Client Keys (DSN)**. No API token is required.
+### Change automatic reports remotely
 
-Set `KANTO_SENTRY_DSN` in the environment of the local client build. The
-cloud option accepts only HTTPS project DSNs under `*.ingest.de.sentry.io`.
-An absent or invalid DSN disables reporting. Rebuild and redistribute the
-clients once, including the Windows bootstrap. Mod updates cannot deliver
-these native changes. Reconfigure and rebuild to change the DSN.
+Rebuild and redistribute clients once, including mobile apps and the Windows
+bootstrap. Edit [reports.json](reports.json) and run `./deploy reports`.
+This signs a new revision of the live manifest without publishing local game
+content or restarting the server. Each `./deploy game` publication also
+includes these settings. Clients use the latest installed settings offline.
+Older manifests use the original full report. A change takes effect after
+the next successful sync, including for previously queued records.
+
+- `enabled` controls collection and upload. When disabled, pending records
+  remain local until reporting resumes.
+- `lua` and `freeze` include Lua errors and freezes. Set both to false for
+  native faults and traps only. The sender discards excluded events.
+- `location` includes the map, coordinates and current quest. History can
+  also identify maps, so set `history` to 0 to omit that information.
+- `context` includes game state, source revisions and history.
+- `history` keeps the last 0 to 50 events in both copies of the history.
+
+The settings filter outgoing data. They cannot change consent, redirect
+uploads, execute code or collect new fields. New native capture logic and
+DSN changes require a new client build.
 
 ### Player controls and data
 

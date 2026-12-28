@@ -57,6 +57,11 @@ u32 bw_ow_sprites_builds(void);
 /* The table row of a code a mod adds (0x3000..0x3EFF), or 0xFFFFFFFF. */
 u32 bw_ow_mod_row(u32 code);
 
+/* Object code for the party leader. Species zero queries whether any are registered. */
+u32 bw_ow_follower(u32 species, int shiny);
+u32 bw_ow_follower_gap(u32 code);
+const u8 *bw_ow_wide_sheet(u32 code);
+
 #ifdef __cplusplus
 }
 #endif

@@ -10,7 +10,7 @@ import heartgold_index
 import model_patches
 
 ROOT = Path(__file__).resolve().parents[1]
-HG = ROOT / "scenario/heartgold"
+HG = ROOT / "assets/heartgold"
 RAW = ROOT / "extract/heartgold/raw"
 sys.path.insert(0, str(HG))
 import ndspy.narc
@@ -24,7 +24,7 @@ class LibraryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             (root / "extract").symlink_to(ROOT / "extract", target_is_directory=True)
-            folder = root / "scenario/heartgold"
+            folder = root / "assets/heartgold"
             folder.mkdir(parents=True)
             member = "a/2/2/9/34"
             original = (root / "extract/heartgold/kanto/mods/kanto" / member).read_bytes()

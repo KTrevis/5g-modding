@@ -454,8 +454,120 @@ export function DiscordCard() {
   );
 }
 
+function ShinyFollowers() {
+  const frame = useCurrentFrame();
+  const shiny = frame >= 386;
+  const shot = [154, 328, 450, 592].filter((cut) => frame >= cut).length;
+  const accent = shiny ? gold : cyan;
+  const reveal = frame - 386;
+  return (
+    <AbsoluteFill
+      style={{
+        background:
+          "radial-gradient(ellipse at 50% 30%, #19385a, #071424 68%, #030c18)",
+      }}
+    >
+      <AbsoluteFill
+        style={{
+          background:
+            "repeating-linear-gradient(transparent 0 4px,#0002 4px 7px)",
+        }}
+      />
+      <div style={{ ...row(42), gap: 26 }}>
+        <div style={{ width: 140, height: 4, background: accent }} />
+        <Label id="s0" h={56} />
+        <div style={{ width: 140, height: 4, background: accent }} />
+      </div>
+      <div style={row(104)}>
+        <Label id={shiny ? "walk2" : "walk0"} h={112} />
+      </div>
+      <div style={row(208)}>
+        <Label id={shiny ? "walk3" : "walk1"} h={112} />
+      </div>
+      <div
+        style={{ position: "absolute", top: 338, width: 1080, height: 1350 }}
+      >
+        <OffthreadVideo
+          muted
+          src={src("pallet-walk.mp4")}
+          style={{ width: 1080, height: 1350 }}
+        />
+        <AbsoluteFill
+          style={{
+            borderTop: "6px solid " + accent,
+            background:
+              "linear-gradient(180deg,#07122244,transparent 16%,transparent 73%,#061122)",
+          }}
+        />
+        {reveal >= 0 &&
+          reveal < 36 &&
+          [
+            [146, 530],
+            [302, 318],
+            [582, 440],
+            [240, 776],
+            [490, 715],
+          ].map(([x, y], i) => {
+            const p = Math.max(0, Math.min(1, (reveal - i * 2) / 25));
+            return (
+              <div
+                key={i}
+                style={{
+                  position: "absolute",
+                  left: x,
+                  top: y - 60 * p,
+                  width: 64,
+                  height: 80,
+                  transform: "scale(" + Math.sin(p * Math.PI) + ")",
+                  background: "#fff8b6",
+                  filter: "drop-shadow(0 0 10px #f7ae28)",
+                  clipPath:
+                    "polygon(43% 0,57% 0,57% 24%,69% 24%,69% 40%,100% 40%,100% 60%,69% 60%,69% 76%,57% 76%,57% 100%,43% 100%,43% 76%,31% 76%,31% 60%,0 60%,0 40%,31% 40%,31% 24%,43% 24%)",
+                }}
+              />
+            );
+          })}
+      </div>
+      <div style={row(1494)}>
+        <div
+          style={{
+            ...center,
+            padding: "12px 78px 16px",
+            background: "#091729ef",
+            borderBlock: "5px solid " + accent,
+            clipPath: "polygon(28px 0,100% 0,calc(100% - 28px) 100%,0 100%)",
+          }}
+        >
+          <Label id={"walk" + (shot + 4)} h={96} />
+        </div>
+      </div>
+      <div style={{ ...row(1682), gap: 14 }}>
+        {[0, 1, 2, 3, 4].map((n) => (
+          <div
+            key={n}
+            style={{
+              background: n <= shot ? accent : "#34485e",
+              width: 64,
+              height: 10,
+              transform: "skewX(-23deg)",
+            }}
+          />
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+}
+
 export const Shorts = () => (
   <>
+    <Composition
+      id="ShortFollowers"
+      component={ShinyFollowers}
+      width={1080}
+      height={1920}
+      fps={60}
+      durationInFrames={720}
+    />
     <Composition
       id="DiscordCard"
       component={DiscordCard}

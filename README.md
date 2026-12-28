@@ -10,7 +10,7 @@ No submodule initialization is needed.
 | Area | Start here |
 | --- | --- |
 | Kanto | [Quests and entry points](mods/README.md) · [Lua tests](mods/kanto/tests/) |
-| Story | [Progression](scenario/walkthrough.md) · [Dialogues](scenario/maps/) · [Sprites](scenario/sprites/) · [SDK audits](scenario/lua-audit/) |
+| Kanto resources | [HeartGold](assets/heartgold/) · [Sprites](assets/sprites/) · [SDK audits](eidos/lua-audit/) |
 | Wiki | [k5-wiki.pages.dev](https://k5-wiki.pages.dev/) · [Local setup and Cloudflare Pages deployment](wiki/README.md) |
 | Maps | [Guide](maps/README.md) · [Plans](maps/plans/) · [Design notes](maps/docs/) · [Tests](maps/tests/) |
 | Editors | [Kenon](kenon/) · [Pokemaps](pokemaps/) |
@@ -51,7 +51,7 @@ to override the local executable and extracted data paths.
 Kanto also needs a Japanese HeartGold dump (IPKJ). The macOS launcher
 asks for it on first use. Run `./game-assets prepare --rom /path/to/HeartGold.nds`
 to prepare a headless checkout. Run `./game-assets catalog` for the
-[offline catalogs and search](scenario/heartgold/README.md). Run prepare
+[offline catalogs and search](assets/heartgold/README.md). Run prepare
 before direct Cargo builds or tests in a fresh checkout.
 
 The first launch builds Eidos with Lua support in `eidos/build-play/run`.

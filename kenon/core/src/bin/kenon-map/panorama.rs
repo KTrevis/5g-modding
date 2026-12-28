@@ -383,10 +383,10 @@ fn flat(p: &[[i16; 3]; 4]) -> bool {
 
 fn build() -> Result<Vec<u8>> {
     let blocks = [
-        (0., rom_asset!("scenario/models/hgss/cycling/176w.nsbmd"), rom_asset!("scenario/models/hgss/cycling/176e.nsbmd")),
-        (1., rom_asset!("scenario/models/hgss/cycling/177w.nsbmd"), rom_asset!("scenario/models/hgss/cycling/177e.nsbmd")),
-        (2., rom_asset!("scenario/models/hgss/cycling/178w.nsbmd"), rom_asset!("scenario/models/hgss/cycling/178e.nsbmd")),
-        (3., rom_asset!("scenario/models/hgss/cycling/179w.nsbmd"), rom_asset!("scenario/models/hgss/cycling/179e.nsbmd")),
+        (0., rom_asset!("assets/models/hgss/cycling/176w.nsbmd"), rom_asset!("assets/models/hgss/cycling/176e.nsbmd")),
+        (1., rom_asset!("assets/models/hgss/cycling/177w.nsbmd"), rom_asset!("assets/models/hgss/cycling/177e.nsbmd")),
+        (2., rom_asset!("assets/models/hgss/cycling/178w.nsbmd"), rom_asset!("assets/models/hgss/cycling/178e.nsbmd")),
+        (3., rom_asset!("assets/models/hgss/cycling/179w.nsbmd"), rom_asset!("assets/models/hgss/cycling/179e.nsbmd")),
     ];
     let base = blocks[1].2;
     let slots = nsbmd::parse(base).ok_or("Missing route block")?;
@@ -435,7 +435,7 @@ fn build() -> Result<Vec<u8>> {
         }
     }
     // The 26 arches stand every three rows from Z = 40.5 over the east lane.
-    let field = rom_asset!("scenario/models/hgss/field/303.nsbmd");
+    let field = rom_asset!("assets/models/hgss/field/303.nsbmd");
     let arch = nsbmd::parse(field).ok_or("Missing arch")?;
     for z in (0..26).map(|i| 40.5 + 3. * i as f32).filter(|z| ROWS.contains(z)) {
         for draw in &arch.draws {
@@ -503,9 +503,9 @@ fn build() -> Result<Vec<u8>> {
         }
         Ok(())
     };
-    import(rom_asset!("scenario/models/hgss/cycling/route-17.nsbtx"),
+    import(rom_asset!("assets/models/hgss/cycling/route-17.nsbtx"),
         &|name| slot_of(name).is_some())?;
-    import(rom_asset!("scenario/models/hgss/cycling/route-17.nsbtx"), &|name| matches!(name, "wall01_d" | "tree01_re"))?;
+    import(rom_asset!("assets/models/hgss/cycling/route-17.nsbtx"), &|name| matches!(name, "wall01_d" | "tree01_re"))?;
     import(field, &|name| matches!(name, "cl_stbg2" | "cl_stbg3"))?;
     import(nitro3d::prop(0xc000 + 19).ok_or("Missing HGSS sky")?, &|name| name == "sky_down")?;
     let sky = nitro3d::prop(0xc000 + 19).and_then(|data| g3d::container_block(data, b"TEX0")).and_then(g3d::Tex0::parse)

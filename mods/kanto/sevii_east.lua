@@ -49,27 +49,6 @@ local six = island(815,function(x,z)
     if x<45 and z<135 then return "6W" end
     return z>=173 and "6R" or bank(z)
 end)
-local sets = {
-    [16]={51,33,28,16}, [8]={67,55,44,110}, [17]={51,17,28,98}, [19]={50,98,162,242}, [20]={50,98,242,162},
-    [21]={51,64,31,43}, [22]={51,65,31,43}, [25]={9,85,98,86}, [35]={56,3,47,107},
-    [42]={39,44,109,17}, [61]={11,55,95,34}, [64]={39,60,105,50}, [67]={62,280,69,89},
-    [72]={29,51,48,35}, [73]={29,61,51,35}, [75]={69,88,222,111}, [76]={69,89,157,111},
-    [80]={12,94,55,50}, [89]={60,188,34,151}, [95]={69,88,20,103}, [99]={52,11,152,43},
-    [100]={9,209,129,103}, [101]={43,85,113,129}, [105]={69,125,155,29}, [111]={31,30,23,39},
-    [115]={48,44,146,252}, [121]={35,61,105,129}, [122]={43,94,113,115}, [130]={22,44,82,56},
-    [163]={15,33,95,64}, [164]={15,93,95,143}, [170]={10,55,86,209}, [171]={10,61,86,85},
-    [177]={28,64,101,109}, [178]={28,94,101,109}, [179]={9,84,86,45}, [180]={9,85,86,45},
-    [183]={37,55,111,205}, [185]={69,88,67,102}, [187]={34,33,78,73}, [188]={34,72,78,73},
-    [191]={34,71,74,73}, [192]={34,75,74,73}, [211]={38,40,55,42}, [235]={20,55,52,84},
-}
-local function team(...)
-    local members = {}
-    for i=1,select("#",...),2 do
-        local species,level = select(i,...)
-        members[#members+1] = {species,level,table.unpack(sets[species])}
-    end
-    return members
-end
 local lass, boy, bird, hiker, swimmer, diver = {15,3},{11,2},{30,50},{64,74},{40,84},{41,85}
 local painter,lady,breeder,psychic = {28,33},{17,42},{35,18},{184,36}
 -- Swimmers come up to the player. Their line of sight stays over water.
@@ -79,34 +58,34 @@ local function fight(group,n,name,x,z,kind,party,before,after,when,dir)
         sight=2,seviiRematch=not when,stationary=kind~=swimmer and kind~=diver,before=before,after=after,when=when}
     register(group,n,spec,Trainer.place)
 end
-fight("5N",1,"Damian",95,15,painter,team(235,50),"Hold still! I'm painting your battle stance.","I never knew a pose could change so fast.")
-fight("5N",2,"Cedric",84,16,painter,team(235,50),"My model keeps dipping its tail in the paint.","Maybe I'll let Smeargle sign this one.")
-fight("5N",3,"Raymond",64,15,painter,team(235,50),"I came here to paint a storm.","That battle gave me enough inspiration.")
-fight("5N",4,"Jacki",75,14,lady,team(187,48,188,50),"My little friends arrived on the breeze.","They'll be gone when the wind changes.")
-fight("5N",5,"Gillian",85,12,lady,team(179,47,179,48,180,49),"My wool sweater crackles when I move.","I knitted it myself. It still holds a charge.")
-fight("5N",6,"Destin",86,9,boy,team(20,48,17,48),"I've got the whole beach to myself!","I could use a little company.",nil,0)
-fight("5N",7,"Toby",100,15,swimmer,team(61,48,72,48,73,48),"Race me to Lost Cave!","Don't let the current carry you past the entrance.")
-fight("5N",8,"Alize",12,32,breeder,team(25,48,35,48,183,48),"Everyone wants a turn on my lap.","I raised all three from Eggs.")
-fight("5M",1,"Milo",112,69,bird,team(16,47,17,49),"My flock can see the next island.","They follow the shoreline home.")
-fight("5M",2,"Chaz",114,82,bird,team(21,47,22,49),"Hear that sharp whistle?","That's our signal to land.")
-fight("5M",3,"Harold",117,95,bird,team(163,47,164,49),"I keep watch at night.","The owls take over when I fall asleep.")
-fight("6R",1,"Stanly",73,181,hiker,team(75,48,95,48,75,48),"Every layer of rock tells a story.","Keep an eye out for carved dots.")
-fight("6R",2,"Foster",74,186,hiker,team(76,50),"I need a partner for the next dig.","Golem can shift a whole hillside.")
-fight("6R",3,"Larry",73,194,hiker,team(67,49,67,49),"My crew carries stones in pairs.","We never touch the carvings.")
-fight("6R",4,"Daryl",55,180,hiker,team(185,50),"That tree just winked at me.","Sudowoodo fooled me again.")
-fight("6R",5,"Hector",62,200,{54,32},team(111,49,115,49),"I followed some enormous footprints.","They led right back to my team.",nil,0)
-fight("6C",1,"Rose",101,103,lass,team(191,49,192,49),"I grow flowers for their scent.","The breeze brings it all the way to town.")
-fight("6C",2,"Edward",101,142,{54,32},team(100,46,100,46,101,47,122,48),"I can keep four balls in the air!","One of them floated away on its own.")
-fight("6C",3,"Samir",100,118,swimmer,team(130,50),"See that wake behind me?","Gyarados hates swimming slowly.")
-fight("6C",4,"Denise",103,140,diver,team(170,49,171,49),"My partners light the way after dark.","Look for little lights below the waves.",nil,3)
-fight("6C",7,"Earl",100,166,hiker,team(95,49,67,49),"My boots are full of sand.","The ruins lie beyond this bend.",nil,0)
-fight("6W",1,"Tylor",29,25,{63,29},team(211,49,211,49),"Careful with my catch!","Those spines go straight through a glove.")
-fight("6W",2,"Mymo",27,43,swimmer,team(99,49,8,49),"You made it through the reefs!","Follow the rocks north to the cave.")
-fight("6W",3,"Nicole",28,70,diver,team(183,50),"I learned to float by watching Marill.","Its tail always bobs up first.")
-fight("6W",6,"Grunt",23,33,require("rocket").male,team(89,48,42,48,20,48),
+fight("5N",1,"Damian",95,15,painter,{{235,50,20,223,146,264,5}},"Hold still! I'm painting your battle stance.","I never knew a pose could change so fast.")
+fight("5N",2,"Cedric",84,16,painter,{{235,50,20,19,91,291,340}},"My model keeps dipping its tail in the paint.","Maybe I'll let Smeargle sign this one.")
+fight("5N",3,"Raymond",64,15,painter,{{235,50,20,238,224,38,120}},"I came here to paint a storm.","That battle gave me enough inspiration.")
+fight("5N",4,"Jacki",75,14,lady,{{187,48,34,79,73,178,72,item=90}, {188,50,34,79,73,178,72,item=90}},"My little friends arrived on the breeze.","They'll be gone when the wind changes.")
+fight("5N",5,"Gillian",85,12,lady,{{179,47,9,86,178,113,87,item=90}, {179,48,9,86,178,113,87,item=90}, {180,49,9,86,178,113,87,item=92}},"My wool sweater crackles when I move.","I knitted it myself. It still holds a charge.")
+fight("5N",6,"Destin",86,9,boy,{{20,48,50,158,184,228,162}, {17,48,51,18,17,297,97}},"I've got the whole beach to myself!","I could use a little company.",nil,0)
+fight("5N",7,"Toby",100,15,swimmer,{{61,48,11,3,240,34,187}, {72,48,29,61,35,112,103}, {73,48,29,61,35,112,103}},"Race me to Lost Cave!","Don't let the current carry you past the entrance.")
+fight("5N",8,"Alize",12,32,breeder,{{25,48,9,21,85,97,87}, {35,48,56,322,236,113,309}, {183,48,37,61,38,240,56}},"Everyone wants a turn on my lap.","I raised all three from Eggs.")
+fight("5M",1,"Milo",112,69,bird,{{16,47,51,17,297,97,119}, {17,49,51,18,17,297,97}},"My flock can see the next island.","They follow the shoreline home.")
+fight("5M",2,"Chaz",114,82,bird,{{21,47,51,332,119,65,97}, {22,49,51,228,119,65,97}},"Hear that sharp whistle?","That's our signal to land.")
+fight("5M",3,"Harold",117,95,bird,{{163,47,15,95,115,36,93}, {164,49,15,95,115,36,93}},"I keep watch at night.","The owls take over when I fall asleep.")
+fight("6R",1,"Stanly",73,181,hiker,{{75,48,69,120,205,350,89}, {95,48,69,225,201,21,231}, {75,48,69,120,205,350,89}},"Every layer of rock tells a story.","Keep an eye out for carved dots.")
+fight("6R",2,"Foster",74,186,hiker,{{76,50,69,120,205,350,89}},"I need a partner for the next dig.","Golem can shift a whole hillside.")
+fight("6R",3,"Larry",73,194,hiker,{{67,49,62,279,233,66,238}, {67,49,62,279,233,66,238}},"My crew carries stones in pairs.","We never touch the carvings.")
+fight("6R",4,"Daryl",55,180,hiker,{{185,50,69,157,335,185,21}},"That tree just winked at me.","Sudowoodo fooled me again.")
+fight("6R",5,"Hector",62,200,{54,32},{{111,49,31,184,350,32,36}, {115,49,48,99,203,146,179}},"I followed some enormous footprints.","They led right back to my team.",nil,0)
+fight("6C",1,"Rose",101,103,lass,{{191,49,34,283,241,235,202}, {192,49,34,331,241,80,76}},"I grow flowers for their scent.","The breeze brings it all the way to town.")
+fight("6C",2,"Edward",101,142,{54,32},{{100,46,9,129,113,209,49}, {100,46,9,129,113,209,49}, {101,47,43,129,209,120,49}, {122,48,43,94,272,115,227}},"I can keep four balls in the air!","One of them floated away on its own.")
+fight("6C",3,"Samir",100,118,swimmer,{{130,50,22,239,56,240,349}},"See that wake behind me?","Gyarados hates swimming slowly.")
+fight("6C",4,"Denise",103,140,diver,{{170,49,10,109,36,56,268}, {171,49,10,55,209,109,36}},"My partners light the way after dark.","Look for little lights below the waves.",nil,3)
+fight("6C",7,"Earl",100,166,hiker,{{95,49,69,225,201,21,231}, {67,49,62,279,233,66,238}},"My boots are full of sand.","The ruins lie beyond this bend.",nil,0)
+fight("6W",1,"Tylor",29,25,{63,29},{{211,49,38,279,36,56,194}, {211,49,38,279,36,56,194}},"Careful with my catch!","Those spines go straight through a glove.")
+fight("6W",2,"Mymo",27,43,swimmer,{{99,49,52,341,23,12,182}, {8,49,67,229,182,240,130}},"You made it through the reefs!","Follow the rocks north to the cave.")
+fight("6W",3,"Nicole",28,70,diver,{{183,50,37,61,38,240,56}},"I learned to float by watching Marill.","Its tail always bobs up first.")
+fight("6W",6,"Grunt",23,33,require("rocket").male,{{89,48,60,107,103,151,188}, {42,48,39,17,109,314,212}, {20,48,50,158,184,228,162}},
     "Empty nets again! You'd better have something rare.","Did you see anything unusual in that cave?",
     function() return not s.depotClear and (s.seviiNetwork or 0)<6 end)
-fight("6W",7,"Jaclyn",31,97,psychic,team(177,48,80,48,64,49),"I saw you coming in a dream.","The ending came as a surprise.",nil,0)
+fight("6W",7,"Jaclyn",31,97,psychic,{{177,48,28,101,109,248,273}, {80,48,12,94,29,133,281}, {64,49,39,94,248,105,115}},"I saw you coming in a dream.","The ending came as a surprise.",nil,0)
 local function pair(group,n,x,z,name,kind,other,party)
     local id = "east"..group..n
     local challenge = six(group,n,{name=name,x=x,z=z,dir=1,sprite=kind[1],class=kind[2],party=party,
@@ -115,12 +94,12 @@ local function pair(group,n,x,z,name,kind,other,party)
     six(group,n+1,{sprite=other,x=x+1,z=z,dir=1,talk=talk})
     Trainer.watch(Q.map(815), "east"..group..(n+1),x+1,z,1,2,talk,function() return s[id] end,true,other)
 end
-pair("6C",5,95,111,"Miu & Mia",{9,16},9,team(25,50,25,50))
-pair("6W",4,25,53,"Ava & Geb",{41,85},40,team(61,50,121,50))
+pair("6C",5,95,111,"Miu & Mia",{9,16},9,{{25,50,9,85,97,87,113}, {25,50,9,85,97,87,113}})
+pair("6W",4,25,53,"Ava & Geb",{41,85},40,{{61,50,11,3,240,34,187}, {121,50,35,229,105,129,109}})
 Trainer.place {zone=906,id="eastLawson",name="Lawson",x=15,z=15,dir=1,sprite=64,class=74,sight=2,
-    party=team(95,47,75,48,105,49),before="Did we pass each other before?",after="Count the rocks and think of a clock."}
+    party={{95,47,69,225,201,21,231}, {75,48,69,120,205,350,89}, {105,49,69,155,99,206,37}},before="Did we pass each other before?",after="Count the rocks and think of a clock."}
 Trainer.place {zone=909,id="eastLaura",name="Laura",x=16,z=15,dir=1,sprite=184,class=36,sight=2,
-    party=team(177,48,177,48,178,49),before="I can sense a fork in your path.",after="Sometimes a wrong turn leads to treasure."}
+    party={{177,48,28,100,273,248,109}, {177,48,28,100,273,248,109}, {178,49,28,101,100,273,248}},before="I can sense a fork in your path.",after="Sometimes a wrong turn leads to treasure."}
 
 -- The eight pushable stones reset on leaving the valley. The pickups persist.
 local directions = {[0]=Patrol.Move.up,Patrol.Move.down,Patrol.Move.left,Patrol.Move.right}

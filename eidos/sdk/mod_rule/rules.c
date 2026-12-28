@@ -221,6 +221,16 @@ int bw_mod_rule_bind_manifest(const char *root, const char *dir_name,
                         ns, label);
 }
 
+void bw_mod_rule_remove_for(const char *ns)
+{
+    u32 keep = 0;
+    for (u32 i = 0; i < g_rule_count; ++i) {
+        if (!strcmp(g_rule_lists[i]->ns, ns)) rule_release(g_rule_lists[i]);
+        else g_rule_lists[keep++] = g_rule_lists[i];
+    }
+    g_rule_count = keep;
+}
+
 void bw_mod_rule_reset(void)
 {
     u32 i;

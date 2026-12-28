@@ -63,6 +63,8 @@
 #include "mod_frame.h"
 #ifdef EIDOS_LUA
 #include "lua/runtime.h"
+#include "mod_loader.h"
+#include <stdlib.h>
 #endif
 #include "mod_net.h"
 
@@ -244,6 +246,11 @@ void bw_mod_frame_tick(void)
     }
 
 #ifdef EIDOS_LUA
+    static u32 discovery_frames;
+    if (++discovery_frames == 30) {
+        discovery_frames = 0;
+        bw_mod_loader_poll(getenv("EIDOS_WATCH_MODS"));
+    }
     bw_lua_tick();
 #endif
     /* The network's own frame: the session events and the commands the

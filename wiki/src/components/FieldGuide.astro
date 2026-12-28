@@ -9,6 +9,7 @@ const links = [
   ['pokedex', 'Pokédex', 'dex', '/pokedex/'],
   ['navdex', 'NavDex', 'nav', '/navdex/'],
   ['phenomena', 'Phenomena', 'spark', '/phenomena/'],
+  ['trading', 'Online Trading', 'trade', '/trading/'],
   ['quality-of-life', 'Quality of Life', 'guide', '/quality-of-life/'],
 ] as const;
 const locations = zones.map(({ name, slug }) => [name, slug]);
@@ -49,7 +50,7 @@ const locations = zones.map(({ name, slug }) => [name, slug]);
   {links.map(([id, label, icon, href]) => (
     <a href={href} class:list={['sideLink', { active: category === id }]}>
       <Icon name={icon} />
-      {id === 'quality-of-life' ? 'QoL' : label}
+      {id === 'quality-of-life' ? 'QoL' : id === 'trading' ? 'Trade' : label}
     </a>
   ))}
 </nav>

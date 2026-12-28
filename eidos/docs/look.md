@@ -20,11 +20,16 @@ in [its README](../../mods/visual-effects/README.md).
 - The OpenGL presenter on computers. The `Native` renderer, phones (GL ES) and the Vita show the original
   picture. `Mod.Game.LookShown()` tells a mod.
 - The field, whole. A battle on the real map takes the light of the place it is fought in: sun, shadows, leaves or
-  window panes, lamps, shafts, mist and the finish, at the same spots of the map as in the field. It is put on the
-  finished picture from its depth (`k_fs_light`), with a shadow map drawn once per battle map. Bloom is held to daytime
-  strength, so a white Pokemon does not shine at night, and the Pokemon take half of the shade. It has no depth of
-  field, water glints, sprite rims or glowing textures. Its menus and text, the other menus and the 2D scenes keep
-  theirs.
+  window panes, lamps, shafts, mist, water glints, glowing textures, sprite rims and the finish with its depth of
+  field, at the same spots of the map as in the field. The formulas are the same source (`GLSL_SHADE`). The light is put
+  on the finished picture from its depth (`k_fs_light`), with a shadow map drawn once per battle map. Water writes no
+  depth, so the map's own program works out the light of the water and of the glowing textures (`k_map_glsl`) into
+  `GlFb.sign`, which that pass adds. The texture rules find a battle map's pictures by the same keys, and its lamps are
+  added to those the field found (`battle_rules`, `battle_lamps`). A picture the engine makes for a remade model, such
+  as a Pokemon Center's sides, has a key of its own and needs its own rule. Three things differ: a Pokemon's
+  light is held just over the bloom's threshold, as a large white one would shine like a lamp; the water takes
+  the sky's colour as seen from the field's height, as the battle's low camera would wash it out; and the mist and
+  halos are worked out at a quarter of the size. Its menus and text, the other menus and the 2D scenes keep theirs.
 - Signs to the player keep the game's own pixels: no light, shadow, blur, bloom or colours. They are the marks over a
   head ("!", "?", "...", the note) and all that is drawn with a camera other than the field's, such as the VS band,
   the badge, item and field move cut-ins, their sparks and the encounter effects. `is_sign` in `sdk/field_look.c`
@@ -61,7 +66,7 @@ A lamp stays known for ten seconds after it leaves the frame. The 24 lights near
 
 ## Find a texture's name
 
-Run with `EIDOS_LOOK_DUMP=<folder>` and visit a place that has a look. Each texture is written once as
+Run with `EIDOS_LOOK_DUMP=<folder>` and visit a place that has a look, or start a battle there. Each texture is written once as
 `<KEY>.pam`, with the zone and place where it was first seen in the file's comment. Use `0x<KEY>` in
 `look.texture`.
 

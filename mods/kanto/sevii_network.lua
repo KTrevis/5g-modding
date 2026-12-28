@@ -1,5 +1,5 @@
 local keys = require("sevii_items")
--- See scenario/sevii-islands.md, CinnabarIsland and OneIsland_PokemonCenter_1F.
+-- See CinnabarIsland and OneIsland_PokemonCenter_1F.
 -- Trip 1 carries Bill's Meteorite and the Tri-Pass. Trip 2 is the return
 -- journey, 3 frees the Kanto routes. Network 2 and 6 carry the two gems.
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game

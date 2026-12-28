@@ -138,7 +138,6 @@ Subagents in opencode use `.opencode/agents/lane.md` (model
 
 ## Levers that worked (keep using)
 
-Full list in `LANE_BRIEF.md` (the lane instructions, copied from the scratchpad).
 - **Compiler boundaries are often not real.** A part headed 1.1p1 often builds EXACT
   under its neighbour's compiler (`../2.0/sp2`, `sp1p2`, `1.2`). Test each part once
   under the neighbour's settings, retag, merge. Closed about 30 TUs in rounds 4/5.

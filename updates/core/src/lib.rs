@@ -1,4 +1,6 @@
 //! Shared installer. Windows uses a separate bootstrap. Desktop bundles update in place.
+mod android;
+mod bootstrap;
 #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
 mod desktop;
 mod launcher;
@@ -73,11 +75,16 @@ struct Release {
     #[serde(default)]
     mods_git: String,
     revision: u64,
+    #[serde(default)]
+    reports: reports::Policy,
     relay_port: Option<u16>,
     mods: Vec<String>,
     packages: BTreeMap<String, Package>,
     maps: Option<Package>,
     windows_ui: Option<Package>,
+    windows_bootstrap: Option<Package>,
+    windows_assets: Option<Package>,
+    android: Option<android::Android>,
     #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
     #[serde(default)]
     desktop: BTreeMap<String, desktop::App>,
@@ -101,6 +108,29 @@ fn safe(path: &str) -> bool {
     })
 }
 
+fn follower_asset(path: &str) -> bool {
+    let Some(relative) = path.strip_prefix("mods/followers/") else {
+        return false;
+    };
+    if matches!(
+        relative,
+        "credits.tsv"
+            | "license_history/LICENSE.CC_BY-NC_4.md"
+            | "license_history/LICENSE.PMDCollab_1.md"
+            | "license_history/LICENSE.PMDCollab_2.md"
+    ) {
+        return true;
+    }
+    relative
+        .strip_prefix("sprites/")
+        .and_then(|file| file.split_once('-'))
+        .is_some_and(|(id, variant)| {
+            id.len() == 4
+                && id.bytes().all(|c| c.is_ascii_digit())
+                && matches!(variant, "normal.png" | "shiny.png")
+        })
+}
+
 fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
     let envelope: Envelope = serde_json::from_slice(raw)?;
     // The publisher embeds its exact canonical JSON bytes. Do not re-serialize Unicode.
@@ -115,6 +145,7 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
         data.format == 3 && data.platform == "all" && data.api == 7 && data.min_engine > 0,
         "unsupported release"
     );
+    ensure!(data.reports.history <= 50, "invalid report history");
     let windows = data.packages.contains_key("engine");
     ensure!(
         !data.mods.is_empty() && data.relay_port != Some(0),
@@ -134,6 +165,43 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
         ids.into_iter().eq(data.packages.keys().map(String::as_str)),
         "incomplete release"
     );
+    if let Some(app) = &data.android {
+        app.validate()?;
+    }
+    if let Some(pkg) = &data.windows_bootstrap {
+        ensure!(
+            windows
+                && pkg.files == ["eidos.exe"]
+                && (1..=LIMIT).contains(&pkg.size)
+                && hex::decode(&pkg.sha256)?.len() == 32,
+            "invalid Windows bootstrap"
+        );
+    }
+    if let Some(pkg) = &data.windows_assets {
+        let mut seen = BTreeSet::new();
+        ensure!(
+            windows
+                && (1..=LIMIT).contains(&pkg.size)
+                && hex::decode(&pkg.sha256)?.len() == 32
+                && pkg.files.iter().all(|p| {
+                    safe(p)
+                        && seen.insert(p.to_ascii_lowercase())
+                        && (p
+                            .strip_prefix("mods/kanto/wb_sound_data.sdat/")
+                            .is_some_and(|s| {
+                                !s.contains('/')
+                                    && (s == "sdat.txt"
+                                        || [".swar", ".sseq", ".sbnk"]
+                                            .iter()
+                                            .any(|e| s.ends_with(e)))
+                            })
+                            || p.strip_prefix("mods/")
+                                .and_then(|s| s.strip_suffix("/profile-defaults.ini"))
+                                .is_some_and(|id| !id.contains('/')))
+                }),
+            "invalid Windows resources"
+        );
+    }
     if let Some(pkg) = &data.windows_ui {
         ensure!(
             windows
@@ -172,6 +240,7 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
                     files.contains(&format!("{prefix}eidos_mod.json"))
                         && files.iter().all(|path| path.starts_with(&prefix)
                             && (path == &format!("{prefix}mod.wasm")
+                                || follower_asset(path)
                                 || [".lua", ".json", ".txt"].iter().any(|e| path.ends_with(e)))),
                     "unexpected mod files"
                 );
@@ -187,6 +256,8 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
     if !native {
         data.packages.remove("engine");
         data.windows_ui = None;
+        data.windows_bootstrap = None;
+        data.windows_assets = None;
     }
     Ok(data)
 }
@@ -267,6 +338,7 @@ fn checked(root: &Path, path: &str) -> Result<()> {
         path == STATE
             || path.starts_with("mods/")
             || WINDOWS.contains(&path)
+            || path == bootstrap::PENDING
             || path == launcher::PENDING
             || launcher::FILES.contains(&path),
         "unexpected update path"
@@ -350,28 +422,50 @@ fn install(
             .and_then(|r| r.maps.as_ref())
             .is_none_or(|old| old.sha256 != p.sha256)
     });
+    let bootstrap = next.windows_bootstrap.as_ref().filter(|p| {
+        current
+            .and_then(|r| r.windows_bootstrap.as_ref())
+            .is_none_or(|old| old.sha256 != p.sha256)
+            || launcher::pending_corrupt(root, bootstrap::PENDING, p)
+    });
+    let assets = next.windows_assets.as_ref().filter(|p| {
+        current
+            .and_then(|r| r.windows_assets.as_ref())
+            .is_none_or(|old| old.sha256 != p.sha256)
+    });
     let ui = next.windows_ui.as_ref().filter(|p| {
         current
             .and_then(|r| r.windows_ui.as_ref())
             .is_none_or(|old| old.sha256 != p.sha256)
-            || launcher::pending_corrupt(root, p)
+            || launcher::pending_corrupt(root, launcher::PENDING, p)
     });
     // A revision alone does not change installed content.
     if maps.is_some()
         || ui.is_some()
+        || bootstrap.is_some()
+        || assets.is_some()
         || !downloads.is_empty()
         || changes.len() > 1
         || current.is_some_and(|old| old.mods != next.mods)
     {
         updating();
     }
-    if let Some(pkg) = ui {
-        // The current launcher holds both DLLs open. Commit only the signed
-        // archive now. The bootstrap re-verifies it before loading either DLL.
-        let bytes = fetch(pkg)?;
-        validate_package(pkg, &bytes)?;
-        fs::write(stage.join(launcher::PENDING), bytes)?;
-        changes.insert(launcher::PENDING);
+    for (pkg, path) in [(ui, launcher::PENDING), (bootstrap, bootstrap::PENDING)] {
+        if let Some(pkg) = pkg {
+            let bytes = fetch(pkg)?;
+            validate_package(pkg, &bytes)?;
+            fs::write(stage.join(path), bytes)?;
+            changes.insert(path);
+        }
+    }
+    if let Some(pkg) = assets {
+        stage_package(&stage, pkg, fetch(pkg)?)?;
+        let imported = imported(root)?;
+        for name in &pkg.files {
+            if !imported.contains(name) {
+                changes.insert(name);
+            }
+        }
     }
     for p in downloads {
         stage_package(&stage, p, fetch(p)?)?;
@@ -465,6 +559,19 @@ fn sync(
         #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
         if desktop::refresh(root, channel, &next, _baseline, updating)? {
             return Ok(None);
+        }
+        #[cfg(target_os = "android")]
+        {
+            // A declined or unavailable installer must not block compatible mods.
+            let log = root.join("tools/android-update.log");
+            match android::refresh(channel, &next, updating) {
+                Ok(()) => {
+                    let _ = fs::remove_file(log);
+                }
+                Err(err) => {
+                    let _ = fs::write(log, format!("{err:#}"));
+                }
+            }
         }
         compatible(&next, native)?;
         if current
@@ -578,6 +685,7 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
         &data.version,
         data.revision,
         &data.mods_git,
+        data.reports,
     );
     relay(root, &channel, &data)?;
     mod_paths(root, &data)
@@ -674,6 +782,22 @@ mod tests {
     }
 
     #[test]
+    fn only_follower_sheets_and_attribution_are_allowed() {
+        assert!(follower_asset("mods/followers/sprites/0025-normal.png"));
+        assert!(follower_asset("mods/followers/sprites/0649-shiny.png"));
+        assert!(follower_asset("mods/followers/credits.tsv"));
+        for bad in [
+            "mods/demo/sprites/0025-normal.png",
+            "mods/followers/sprites/../0025-normal.png",
+            "mods/followers/sprites/0025-other.png",
+            "mods/followers/sprites/0025-shiny.png.exe",
+            "mods/followers/other.png",
+        ] {
+            assert!(!follower_asset(bad));
+        }
+    }
+
+    #[test]
     fn signed_content_only_and_corruption() -> Result<()> {
         let temp = tempdir()?;
         let root = temp.path();
@@ -689,6 +813,23 @@ mod tests {
         let content = json!({"platform":"all","format":3,"api":7,"min_engine":1,"revision":42,
             "mods":["demo"],"packages":{"demo":{"files":[path,module],"size":bytes.len(),
             "sha256":hex::encode(digest::digest(&digest::SHA256,&bytes))}}});
+        let mut configured = content.clone();
+        configured["reports"] = serde_json::from_str(include_str!("../../reports.json"))?;
+        configured["reports"]["history"] = json!(3);
+        let mut update = signed(&key, configured.clone());
+        let read = |value: &serde_json::Value| {
+            verify(
+                &serde_json::to_vec(value).unwrap(),
+                key.public_key().as_ref(),
+                false,
+            )
+        };
+        assert_eq!(read(&update)?.reports.history, 3);
+        update["release"]["reports"]["history"] = json!(4);
+        assert!(read(&update).is_err());
+        configured["reports"]["history"] = json!(51);
+        assert!(read(&signed(&key, configured)).is_err());
+
         let outer = signed(&key, content);
         let raw = serde_json::to_vec(&outer)?;
         let data = verify(&raw, key.public_key().as_ref(), false)?;

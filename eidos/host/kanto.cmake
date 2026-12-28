@@ -2,6 +2,17 @@ if(WIN32 OR EIDOS_KANTO_PORTABLE)
     message(FATAL_ERROR "Build the Windows bootstrap with ./deploy build --client instead")
 endif()
 set(_core "${_root}/../updates/core")
+# Direct Kanto builds use the same validated channel and DSN as ./deploy.
+if(NOT IOS)
+    execute_process(COMMAND "${Python3_EXECUTABLE}" "${_core}/../client_config.py" "${EIDOS_KANTO_CHANNEL}"
+        OUTPUT_VARIABLE _glitchtip OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_VARIABLE _config_error RESULT_VARIABLE _config_result)
+    if(NOT _config_result EQUAL 0)
+        message(FATAL_ERROR "Kanto build configuration: ${_config_error}")
+    endif()
+    set(ENV{KANTO_GLITCHTIP_DSN} "${_glitchtip}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_core}/../client_config.py")
+endif()
 # Changing or removing the public DSN must invalidate an incremental build.
 string(SHA256 _dsn_hash "$ENV{KANTO_SENTRY_DSN}|$ENV{KANTO_GLITCHTIP_DSN}")
 set(_lib "${CMAKE_BINARY_DIR}/libkanto_updater.a")
@@ -45,7 +56,7 @@ add_custom_command(OUTPUT "${_lib}"
             "KANTO_GLITCHTIP_DSN=$ENV{KANTO_GLITCHTIP_DSN}"
             "${Python3_EXECUTABLE}" "${_core}/build.py" ${_rust_target} "${_lib}" ${_cc} --bundle "${_bundle}"
     DEPENDS "${_core}/../engine.json" "${CMAKE_BINARY_DIR}/report-config" "${_core}/src/reports.rs" "${_bundle}"
-        "${_core}/src/desktop.rs" "${_core}/src/library.rs" "${_core}/src/models.rs" "${_core}/src/launcher.rs" "${_core}/src/onboarding.rs" "${_core}/build.py" "${_core}/Cargo.toml" "${_core}/Cargo.lock" "${_core}/src/lib.rs"
+        "${_core}/src/bootstrap.rs" "${_core}/src/android.rs" "${_core}/src/desktop.rs" "${_core}/src/library.rs" "${_core}/src/models.rs" "${_core}/src/launcher.rs" "${_core}/src/onboarding.rs" "${_core}/build.py" "${_core}/Cargo.toml" "${_core}/Cargo.lock" "${_core}/src/lib.rs"
     VERBATIM)
 add_custom_target(kanto_core DEPENDS "${_lib}")
 add_dependencies(eidos kanto_core)

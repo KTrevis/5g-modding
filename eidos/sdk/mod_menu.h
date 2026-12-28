@@ -108,6 +108,9 @@ extern "C" {
  */
 void bw_mod_menu_start(void);
 
+/* --mod uses only the supplied roots and their saved settings. */
+void bw_mod_menu_start_explicit(void);
+
 /*
  * The menu opens: rebuild the model from the port's list and the player's
  * record.  The list is not changed: the changes apply when the player
@@ -118,6 +121,11 @@ void bw_mod_menu_start(void);
  * for every frame.
  */
 void bw_mod_menu_open(void);
+void bw_mod_menu_editing(int active);
+int bw_mod_menu_is_editing(void);
+void bw_mod_menu_removed(const char *root);
+int bw_mod_menu_can_discover(const char *root);
+void bw_mod_menu_discovered(const char *root);
 
 /*
  * The installed mods folder: EIDOS_MODS_DIR, or "mods" beside the save
@@ -525,6 +533,11 @@ const char *bw_mod_menu_namespace(void);
  * saved-data layer's (bw_mod_menu_set_namespace).
  */
 int bw_mod_menu_setting_get(const char *key);
+
+/* Load-time feature switches. Undeclared options preserve existing behavior. */
+int bw_mod_menu_feature_enabled(const char *root, const char *key);
+/* Owned JSON snapshot of lua.* boolean options for the host VM. */
+char *bw_mod_menu_lua_settings(const char *root);
 
 #ifdef __cplusplus
 }

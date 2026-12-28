@@ -5,7 +5,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-MODELS = ROOT / "scenario/models/hgss"
+MODELS = ROOT / "assets/models/hgss"
 
 
 class InteriorCatalog(unittest.TestCase):

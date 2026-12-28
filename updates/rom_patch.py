@@ -15,7 +15,7 @@ import bsdiff4.core
 import heartgold_index
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scenario/heartgold"))
+sys.path.insert(0, str(ROOT / "assets/heartgold"))
 import source
 
 
@@ -36,7 +36,7 @@ def compile_patch(dest):
     buffers = {name: bytearray() for name in groups}
     files, offsets = {}, {}
     manifests = [ROOT / "eidos/launcher/src-tauri/src/heartgold.sha256",
-                 ROOT / "scenario/heartgold/packs.sha256"]
+                 ROOT / "assets/heartgold/packs.sha256"]
     for manifest in manifests:
         for line in manifest.read_text().splitlines():
             digest, name = line.split("  ")

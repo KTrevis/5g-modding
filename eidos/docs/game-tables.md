@@ -53,6 +53,20 @@ Inches and tenths of a pound are rounded to the nearest.
     move.572 = 469        # Crafty Shield's lines from Quick Guard's
     item.630 = 17         # item 630's lines from the Potion's
 
+## reusable_items.txt
+
+Keep an item after using it on a Pokémon from the Bag. Each row gives
+the item ID and a flag (zero consumes it, nonzero keeps it). Missing
+IDs use normal consumption. For example, Quality of Life copies Rare Candy's
+record from `a/0/2/4/50` to member 677, sets `limit.items` to 677 and adds
+this line to `eidos/tables/reusable_items.txt`:
+
+    677 = 1
+
+The party screen applies the usual eligibility checks and effects.
+Giving the item to a Pokémon still moves it out of the Bag. The flag
+does not affect battle use, selling, discarding or script removals.
+
 ## item_icons.txt
 
 Maps each item's bag icon to its tile member and palette member in a/0/2/5.
@@ -78,6 +92,19 @@ alternate forms starting at 652 in the game's internal order. When
 omitted, the female palette defaults to the primary palette. The base game
 uses palettes 0 to 2 (values 0 to 15 are accepted). Rows beyond the base
 game's 712 are preserved for icons added by a later species limit.
+
+## overworld-colours.txt
+
+A palette-only mod can recolour PNG sprites declared by any enabled mod.
+Each line gives a four-digit hexadecimal object code and up to 15 pairs of
+source and replacement BGR555 colours. For example, the following line
+changes red to blue and green to white on the shiny Pikachu follower.
+
+    3C19 001F=7C00 03E0=7FFF
+
+Eidos reads these maps after all sprite declarations. The last line for
+a code wins. Colours match the original palette in one pass. Transparent
+index 0 and unmatched colours stay unchanged. Absent codes are ignored.
 
 ## overworld.txt
 
@@ -124,6 +151,21 @@ Only codes the field draws as flat sprites can be changed. Codes drawn as
 with a message naming the file and line. `EIDOS_OW_EXPORT=<folder>`
 (docs/test-switches.md) writes every code's sprite as `<code>.png` in this
 layout, so a sheet can start from the game's.
+
+In Lua-enabled builds, append `follower <species> normal` or
+`follower <species> shiny` after the template to register the sprite for
+the first party slot (species 1–649). A missing shiny uses the normal sprite.
+The last successfully loaded mapping for each variant wins.
+
+    0x3819 = sprites/0025-normal.png like 180 follower 25 normal
+
+For new follower codes using template 180, the importer also accepts
+192 × 256 and 288 × 320 PNGs. Both hold three poses per direction in
+north, south, west, east order. The field draws each pixel at the standard
+scale. The 64 × 64 frames use the texture layout of code 160. The 96 × 80
+frames share one 128 × 128 texture per follower. The field uploads the
+selected frame when the animation changes pose.
+The follower trails by one, two or three cells for these three sizes.
 
 ## machine_moves.txt
 

@@ -129,10 +129,7 @@ local function boss(actor)
     if not info or not occupied() then return end
     Q.say("Giovanni: You again! I was just explaining to the president how useful his new Poké Ball could be.")
     Q.say("Giovanni: I won't let you ruin another deal!")
-    if not Trainer.fight(office:npc(info.object), "Giovanni", 22, {
-        {33, 37, 38, 31, 30, 40}, {115, 35, 48, 4, 44, 99},
-        {111, 37, 69, 30, 23, 31}, {31, 41, 38, 34, 40, 24},
-    }) then return end
+    if not Trainer.fight(office:npc(info.object), "Giovanni", 22, {{33,37,38,40,30,270,31}, {115,35,48,39,252,5,99}, {111,37,69,23,31,184,350}, {31,41,38,39,24,40,34}}) then return end
     state.beatSilphBoss = true
     Q.say("Giovanni: The deal is off. All units, leave Silph Co.! We still have business elsewhere.")
     local M, p = Patrol.Move, Q.player:position()
