@@ -22,9 +22,10 @@ local messages,position,bag={},nil,{}
 local I=require("items")
 Mod={Game={}}
 local codec = require("mods.scenario-kit.storage")({sevii={flat=true,fields=require("sevii_fields")}})
+local seviiFields = require("sevii_fields")
 local function reload()
     local saved = codec.decode(codec.encode(s))
-    for k in pairs(require("sevii_fields")) do assert(saved[k]==s[k],k) end
+    for k in pairs(seviiFields) do assert(saved[k]==s[k],k) end
 end
 local G = {
     GetPlayer=function() return {name="Test"} end, NationalDex=function() return dex end,
@@ -121,6 +122,7 @@ package.loaded["mods.shop-kit.shop"] = function() return {counter=function() ret
 package.loaded.sevii_roamer=function() assert(s.seviiNetwork==7) end
 local network=require("sevii_network")
 require("sevii")
+require = nil -- The engine only allows it at load time.
 local function talk(id, ...)
     choices={...}
     scene(people["sevii-"..id].talk,actor)
