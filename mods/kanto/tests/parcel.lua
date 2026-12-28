@@ -27,7 +27,7 @@ local function labActor(x, z)
         return true
     end
     function actor:Inspect() return self end
-    function actor:Face(dir) self.dir = dir end
+    function actor:Face(dir) self.dir = dir return true end
     function actor:Stop() end
     function actor:Despawn()
         if self == red then
@@ -548,6 +548,13 @@ for run, outcome in ipairs({0, 1, 0}) do
     emit("frame")
     assert(not rival and oak)
     emit("player.step", {zone = zone, x = 7, z = 4})
+    exitPos, oak.dir = {x = 8, z = 3}, 1
+    assert(emit("npc.talk", {zone = zone, object_id = 0}))
+    emit("frame")
+    assert(oak.dir == 3)
+    finish()
+    assert(oak.dir == 1)
+    exitPos = nil
     assert(not emit("npc.talk", {zone = 439, object_id = 0}))
     assert(not emit("npc.talk", {zone = zone, object_id = 1}))
     assert(not emit("menu.open"))

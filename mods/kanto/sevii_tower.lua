@@ -1,3 +1,4 @@
+local speak = require("mods.actors.speaker")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local Trainer, World = require("trainer"), require("mods.world-kit.world")
 local heal, retry = require("heal_party"), require("scene_retry")(16)
@@ -246,13 +247,14 @@ return function(person,gift)
         end
     end
     local function register() desk(claim) end
+    local function entry() speak("sevii-tower", register) end
     local lobby=Q.map(956)
     actors.onEnter(956,lobbyGate)
     lobby:onInteract(7,10,records)
-    lobby:onInteract(10,8,register,locked)
+    lobby:onInteract(10,8,entry,locked)
     person(956,"tower",52,8,12,register)
     lobby:onStep(function(e)
-        if e.x==10 and e.z==9 and e.dir==0 and locked() then Q.run("tower-entry",register) end
+        if e.x==10 and e.z==9 and e.dir==0 and locked() then Q.run("tower-entry",entry) end
     end)
     person(956,"tower-nurse",17,4,11,function()
         if Q.ask("Shall I restore your team?")==1 then heal() Q.say("Ready for another round!") end
