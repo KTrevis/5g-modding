@@ -385,6 +385,16 @@ int bw_mod_table_export(const char *name, int key, int *out)
     return export_owner(name, key, out) != 0;
 }
 
+void bw_mod_table_remove_for(const char *ns)
+{
+    u32 keep = 0;
+    for (u32 i = 0; i < g_table_count; ++i) {
+        if (!strcmp(g_tables[i].ns, ns)) free(g_tables[i].entries);
+        else g_tables[keep++] = g_tables[i];
+    }
+    g_table_count = keep;
+}
+
 void bw_mod_table_reset(void)
 {
     u32 i;

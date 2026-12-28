@@ -129,6 +129,8 @@
 #include "mod_loader.h"
 #ifdef EIDOS_LUA
 #include "lua/runtime.h"
+#include "mod_manifest_file.h"
+#include "plat_dir.h"
 #endif
 #include "mod_menu.h"
 #include "mod_tracker.h"
@@ -329,6 +331,7 @@ typedef struct BwModLoaderMod {
     char          ns[BW_MOD_LOADER_NS_MAX];
     char          path[BW_MOD_LOADER_PATH_MAX];
     char          lua_path[BW_MOD_LOADER_PATH_MAX];
+    int           missing_manifest;
     u64           lua_generation;
     char          root[BW_MOD_LOADER_PATH_MAX];   /* the mod's folder (v6: its memory layer) */
     void         *manifest;   /* the manifest record (the loader keeps it) */
@@ -909,11 +912,9 @@ static void loader_install_overrides(BwModLoaderMod *m)
 /* ------------------------------------------------------------------ */
 
 /* The free slot for a new mod, or -1. */
-static int loader_free_slot(void)
+static int loader_free_slot(u32 first)
 {
-    u32 i;
-
-    for (i = 0; i < BW_MOD_LOADER_MAX; i++) {
+    for (u32 i = first; i < BW_MOD_LOADER_MAX; i++) {
         if (g_mods[i].loaded == 0) {
             return (int)i;
         }
@@ -1008,34 +1009,41 @@ static void loader_ui_text(u32 slot, const char *label, const char *base, const 
     }
 }
 
-/*
- * Load one mod: the mod at `index` of the mod list (sdk/vfs.h), which is
- * the load order.  Returns 1 when the mod is loaded, 0 when it is not: a
- * mod without a `code` key runs no native code, and a mod the manifest
- * layer refused is not loaded.
- */
-static int dependencies_ready(const BwModManifest *m)
+static const BwModManifest *applied_id(const char *id, const BwModManifest *except)
+{
+    for (u32 j = 0; j < g_applied_count; j++) {
+        if (g_applied[j] == except) continue;
+        const BwModManifest *prev = g_applied[j];
+        BwJson obj, field;
+        char buf[96];
+        const char *candidate = prev->state;
+        if (prev->json && !bw_json_parse(prev->json, strlen(prev->json), &obj) &&
+            bw_json_member(obj, "id", &field) && !bw_json_string(field, buf, sizeof buf))
+            candidate = buf;
+        if (candidate && !strcmp(candidate, id)) return prev;
+    }
+    return NULL;
+}
+
+static int dependencies_ready(const BwModManifest *m, int quiet, u32 *first_slot)
 {
     BwJson root, list, key, value;
     const char *cursor = NULL;
     if (!m->json || bw_json_parse(m->json, strlen(m->json), &root) ||
         !bw_json_member(root, "dependencies", &list)) return 1;
     while (bw_json_next(list, &cursor, &key, &value)) {
-        char required[96], id[96];
-        int found = 0;
+        char required[96];
         if (bw_json_string(value, required, sizeof required)) return 0;
-        for (u32 j = 0; j < g_applied_count; j++) {
-            const BwModManifest *prev = g_applied[j];
-            BwJson obj, field;
-            const char *candidate = prev->state;
-            if (prev->json && !bw_json_parse(prev->json, strlen(prev->json), &obj) &&
-                bw_json_member(obj, "id", &field) && !bw_json_string(field, id, sizeof id))
-                candidate = id;
-            if (candidate && !strcmp(candidate, required)) { found = 1; break; }
-        }
-        if (!found) {
-            fprintf(stderr, "eidos: mod %s requires %s earlier in load order\n", m->name, required);
+        const BwModManifest *provider = applied_id(required, NULL);
+        if (!provider) {
+            if (!quiet) fprintf(stderr, "eidos: mod %s requires %s earlier in load order\n", m->name, required);
             return 0;
+        }
+        /* Imports search earlier slots only. A removal may have left a
+         * free slot before the library that this mod needs. */
+        if (first_slot) {
+            for (u32 j = *first_slot; j < BW_MOD_LOADER_MAX; ++j)
+                if (g_mods[j].loaded && g_mods[j].manifest == provider) *first_slot = j + 1;
         }
     }
     return 1;
@@ -1380,10 +1388,51 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
 }
 #endif
 
-static int loader_load(u32 index)
+#ifdef EIDOS_LUA
+static int lua_library(const BwModManifest *mf)
 {
-    const char *root = bw_mod_root_at(index);
-    const char *dir_name = bw_mod_name_at(index);
+    BwJson object, field;
+    char kind[8];
+    return mf->json && !bw_json_parse(mf->json, strlen(mf->json), &object) &&
+           bw_json_member(object, "library", &field) &&
+           !bw_json_string(field, kind, sizeof kind) && !strcmp(kind, "lua");
+}
+
+/* Wait for a complete source mod before publishing its root to the VFS. */
+static int lua_ready(const BwModManifest *mf, const char *root, const BwModManifest *previous)
+{
+    BwJson obj, field;
+    char id[96], path[BW_MOD_LOADER_PATH_MAX];
+    if (mf->code || mf->override_count ||
+        (mf->has_api && (mf->api < BW_MOD_API_MIN || mf->api > BW_MOD_API_VERSION))) return 0;
+    if (mf->lua_entry) {
+        int n = snprintf(path, sizeof path, "%s/%s", root, mf->lua_entry);
+        if (n < 0 || (size_t)n >= sizeof path || bw_plat_path_kind(path) != BW_PATH_FILE) return 0;
+    } else if (!lua_library(mf)) return 0;
+    if (mf->json && !bw_json_parse(mf->json, strlen(mf->json), &obj) &&
+        bw_json_member(obj, "id", &field) &&
+        (bw_json_string(field, id, sizeof id) || !*id || applied_id(id, previous))) return 0;
+    return 1;
+}
+
+static int insert_lua_root(const BwModManifest *mf, const char *root, u32 *index)
+{
+    if (!lua_ready(mf, root, NULL)) return 0;
+    if (bw_add_mod_root(root) != 0) return 0;
+
+    /* Mirror the VFS's stable insertion in the battle owner table.
+     * Loaded mods keep their slots, callbacks and Lua sessions. */
+    u32 pos = *index;
+    while (pos && strcmp(bw_mod_root_at(pos), root)) pos--;
+    memmove(&g_roots[pos + 1], &g_roots[pos], (*index - pos) * sizeof g_roots[0]);
+    memset(&g_roots[pos], 0, sizeof g_roots[0]);
+    *index = pos;
+    return 1;
+}
+#endif
+
+static int loader_load(u32 index, const char *root, const char *dir_name)
+{
     const char *label;
     const char *name;
     const char *ns;
@@ -1398,15 +1447,6 @@ static int loader_load(u32 index)
         return 0;
     }
     label = mod_label(dir_name, root);
-    slot = loader_free_slot();
-    if (slot < 0) {
-        fprintf(stderr, "eidos: mod %s: too many mods with code or UI\n", label);
-        return 0;
-    }
-    m = &g_mods[slot];
-    memset(m, 0, sizeof(*m));
-    m->slot = (u32)slot;
-
     /* 1. the manifest: read it, and apply it.  The apply checks the
      *    versions and refuses a mod that does not match the port's. */
     manifest = bw_mod_manifest_new(dir_name);
@@ -1414,25 +1454,38 @@ static int loader_load(u32 index)
         fprintf(stderr, "eidos: mod %s: no room for the manifest\n", label);
         return 0;
     }
-    m->manifest = manifest;
     if (bw_mod_manifest_parse_dir(manifest, root, dir_name) != 0) {
-        fprintf(stderr, "eidos: mod %s: the manifest could not be read\n",
-                label);
+        fprintf(stderr, "eidos: mod %s: the manifest could not be read\n", label);
         bw_mod_manifest_delete(manifest);
-        m->manifest = NULL;
         return 0;
     }
-    if (!dependencies_ready(manifest) || bw_mod_manifest_apply(manifest) != 0) {
-        /* The mod is refused: the manifest layer has reported it, with
-         * both numbers, and the mod is not loaded. */
+    int discovered = index == bw_mod_count();
+    u32 first = 0;
+    if (!dependencies_ready(manifest, discovered, discovered ? &first : NULL)) {
         bw_mod_manifest_delete(manifest);
-        m->manifest = NULL;
         return 0;
     }
-    if (loader_keep_manifest(manifest) != 0) {
-        m->manifest = NULL;
+    slot = loader_free_slot(first);
+    if (slot < 0) {
+        fprintf(stderr, "eidos: mod %s: no free slot after its dependencies\n", label);
+        bw_mod_manifest_delete(manifest);
         return 0;
     }
+#ifdef EIDOS_LUA
+    if (discovered && !insert_lua_root(manifest, root, &index)) {
+        bw_mod_manifest_delete(manifest);
+        return 0;
+    }
+#endif
+    if (bw_mod_manifest_apply(manifest) != 0) {
+        bw_mod_manifest_delete(manifest);
+        return 0;
+    }
+    if (loader_keep_manifest(manifest) != 0) return 0;
+    m = &g_mods[slot];
+    memset(m, 0, sizeof(*m));
+    m->slot = (u32)slot;
+    m->manifest = manifest;
     name = bw_mod_manifest_name(manifest);
     ns = bw_mod_manifest_state(manifest);
     code = bw_mod_manifest_code(manifest);
@@ -1529,12 +1582,7 @@ static int loader_load(u32 index)
     const char *entry = ((const BwModManifest *)manifest)->lua_entry;
     /* A source library participates in dependency resolution and unloading.
      * Leave the entry path empty: consumers evaluate imports in their own VM. */
-    const char *json = ((const BwModManifest *)manifest)->json;
-    BwJson object, library_type;
-    char kind[8];
-    if (!entry && json && !bw_json_parse(json, strlen(json), &object) &&
-        bw_json_member(object, "library", &library_type) &&
-        !bw_json_string(library_type, kind, sizeof kind) && !strcmp(kind, "lua"))
+    if (!entry && lua_library(manifest))
         m->lua_generation = ++g_lua_generation;
     if (entry) {
         int n = snprintf(m->lua_path, sizeof m->lua_path, "%s/%s", *root ? root : dir_name, entry);
@@ -1828,13 +1876,120 @@ int bw_mod_loader_load_all(void)
     bw_mod_manifest_set_port_version(BW_MOD_PORT_VERSION);
 
     for (i = 0; i < count; i++) {
-        loaded += loader_load(i);
+        loaded += loader_load(i, bw_mod_root_at(i), bw_mod_name_at(i));
     }
 #ifdef EIDOS_LUA
     bw_lua_sync(0);
 #endif
     return loaded;
 }
+
+#ifdef EIDOS_LUA
+/* Only manage direct children of the launcher's watched directory. */
+static int watched(const BwModLoaderMod *m, const char *folder)
+{
+    size_t n = strlen(folder);
+    const BwModManifest *mf = m->manifest;
+    return m->loaded && m->lua_generation && !mf->code && bw_mod_count() <= BW_MOD_LOADER_ROOTS &&
+           !strncmp(m->root, folder, n) && m->root[n] == '/' &&
+           !strchr(m->root + n + 1, '/');
+}
+
+static int needs_removal(BwModLoaderMod *m)
+{
+    const BwModManifest *old = m->manifest;
+    int change = bw_mod_file_changed(m->root, old->json, old->legacy_text);
+    if (change == -2) {
+        /* Editors may remove a file briefly while replacing it. */
+        if (m->missing_manifest) return 1;
+        m->missing_manifest = 1;
+        return 0;
+    }
+    m->missing_manifest = 0;
+    if (change != 1) return 0;
+    BwModManifest *next = bw_mod_manifest_new(NULL);
+    if (!next) return 0;
+    int ready = !bw_mod_manifest_parse_dir(next, m->root, NULL) &&
+                lua_ready(next, m->root, old) && dependencies_ready(next, 1, NULL);
+    bw_mod_manifest_delete(next);
+    return ready;
+}
+
+/* Release one source mod without renumbering the other Lua slots. */
+static void remove_lua(BwModLoaderMod *m)
+{
+    BwModManifest *mf = m->manifest;
+    loader_stop(m);
+    --g_count;
+    if (mf->rule_count) bw_mod_rule_remove_for(m->ns);
+    if (mf->table_count) bw_mod_table_remove_for(m->ns);
+    bw_mod_strings_unbind(m->root);
+    bw_mod_menu_removed(m->root);
+    for (u32 i = 0; i < bw_mod_count(); ++i) {
+        if (strcmp(m->root, bw_mod_root_at(i))) continue;
+        bw_remove_mod_root(i);
+        memmove(g_roots + i, g_roots + i + 1, (bw_mod_count() - i) * sizeof *g_roots);
+        memset(&g_roots[bw_mod_count()], 0, sizeof *g_roots);
+        break;
+    }
+    bw_mod_manifest_unapply(mf);
+    u32 keep = 0;
+    normal_count = 0;
+    for (u32 i = 0; i < g_applied_count; ++i) {
+        if (g_applied[i] == mf) continue;
+        loader_speed_screens(g_applied[i]);
+        g_applied[keep++] = g_applied[i];
+    }
+    g_applied_count = keep;
+    bw_mod_manifest_delete(mf);
+    m->manifest = NULL;
+    fprintf(stderr, "eidos: removed Lua mod %s\n", m->root);
+}
+
+static int discover_lua(void *ctx, const char *name)
+{
+    char root[1024], marker[BW_MOD_LOADER_PATH_MAX];
+    if (*name == '.' || strchr(name, ';')) return 0;
+    int n = snprintf(root, sizeof root, "%s/%s", (const char *)ctx, name);
+    if (n < 0 || (size_t)n >= sizeof root) return 0;
+    u32 count = bw_mod_count();
+    if (count >= BW_MOD_LOADER_ROOTS || g_applied_count >= BW_MOD_LOADER_APPLIED_MAX ||
+        loader_free_slot(0) < 0) return 1;
+    for (u32 i = 0; i < count; ++i)
+        if (!strcmp(root, bw_mod_root_at(i))) return 0;
+    if (bw_plat_path_kind(root) != BW_PATH_DIR) return 0;
+    if (!getenv("EIDOS_DEV_FD")) {
+        snprintf(marker, sizeof marker, "%s/.dev-only", root);
+        if (bw_plat_path_kind(marker) == BW_PATH_FILE) return 0;
+    }
+    if (bw_mod_menu_can_discover(root) && loader_load(count, root, name)) {
+        bw_mod_menu_discovered(root);
+        fprintf(stderr, "eidos: added Lua mod %s\n", name);
+    }
+    return 0;
+}
+
+void bw_mod_loader_poll(const char *folder)
+{
+    if (!folder || !*folder || bw_mod_menu_is_editing()) return;
+    u32 before = bw_mod_count();
+    for (u32 i = BW_MOD_LOADER_MAX; i > 0; --i) {
+        BwModLoaderMod *m = &g_mods[i - 1];
+        if (watched(m, folder) && needs_removal(m)) remove_lua(m);
+    }
+    /* Stop consumers of missing libraries, including transitive dependents.
+     * Discovery retries them once their providers are present again. */
+    while (bw_mod_count() < before) {
+        before = bw_mod_count();
+        for (u32 i = BW_MOD_LOADER_MAX; i > 0; --i) {
+            BwModLoaderMod *m = &g_mods[i - 1];
+            if (watched(m, folder) && !dependencies_ready(m->manifest, 1, NULL)) remove_lua(m);
+        }
+    }
+    bw_plat_list_dir(folder, discover_lua, (void *)folder);
+    if (bw_mod_count() != before) bw_lua_sync(0);
+}
+#endif
 
 /*
  * Stop and unload every loaded mod, the last loaded first.  The port
