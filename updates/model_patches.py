@@ -68,9 +68,12 @@ def generate_assets(root, modified):
 
 
 def packs(root):
+    # WebAssembly generators extend these packs. A delta would replace their output.
+    jobs = json.loads((root / "updates/generators/recipes.json").read_text()).values()
+    generated = {job["output"] for job in jobs}
     for line in (root / "assets/heartgold/packs.sha256").read_text().splitlines():
         digest, member = line.split("  ")
-        if re.fullmatch(r"a/(0/0/8|0/1/4|0/4/9|0/6/9|1/7/6|2/2/9)/[0-9]+", member):
+        if re.fullmatch(r"a/(0/0/8|0/1/4|0/4/9|0/6/9|1/7/6|2/2/9)/[0-9]+", member) and member not in generated:
             yield member, bytes.fromhex(digest)
 
 

@@ -62,6 +62,13 @@ class PublishTests(unittest.TestCase):
             (same / "zones.json").write_text("a")
             publish(same, workspace)
             self.assertEqual(packs.read_text(), f"{digest(terrain)}  terrain\n")
+            # Players keep the imported pack. A generator produces the new one.
+            recipes = self.root / "updates/generators/recipes.json"
+            recipes.parent.mkdir(parents=True)
+            recipes.write_text('{"room": {"output": "terrain"}}')
+            packs.write_text("distributed  terrain\n")
+            publish(self.stage("d", "initial"), workspace)
+            self.assertEqual(packs.read_text(), "distributed  terrain\n")
             packs.write_text("stale  missing\n")
             with self.assertRaisesRegex(ValueError, "Missing HeartGold pack"):
                 publish(self.stage("c", "edited"), workspace)

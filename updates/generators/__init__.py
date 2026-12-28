@@ -12,6 +12,8 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PREFIX = "mods/kanto/generators/"
+CRATES = HERE
+RUST_TARGET = "wasm32-unknown-unknown"
 BADGES = "Boulder Cascade Thunder Rainbow Soul Marsh Volcano Earth".split()
 
 
@@ -26,6 +28,20 @@ def compile_module(source, target):
                     "-mexec-model=reactor", "-Wl,--export=generate,--export=__heap_base,--strip-all",
                     source, "-o", target], check=True)
     return target.read_bytes()
+
+
+def compile_crate(name):
+    """Build a Rust generator. It shares its code with Kenon."""
+    host = subprocess.check_output(["rustc", "--print", "target-libdir", "--target", RUST_TARGET], text=True)
+    if not Path(host.strip()).is_dir():
+        raise ValueError(f"Install the Rust target with rustup target add {RUST_TARGET}")
+    target = ROOT / "kenon/target"
+    cargo = Path(os.getenv("CARGO_HOME", Path.home() / ".cargo"))
+    flags = ["-Clink-arg=--export=__heap_base", f"--remap-path-prefix={cargo}=cargo", f"--remap-path-prefix={ROOT}=."]
+    env = dict(os.environ, CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags))
+    subprocess.run(["cargo", "build", "--quiet", "--locked", "--release", "--target", RUST_TARGET,
+                    "--target-dir", target], cwd=CRATES / name, env=env, check=True)
+    return (target / RUST_TARGET / "release" / (name + ".wasm")).read_bytes()
 
 
 def package_files(required=()):
@@ -49,6 +65,9 @@ def package_files(required=()):
         jobs["badgecase" if ext == "png" else "badges"]["inputs"] = ["art/" + n for n in names]
     with tempfile.TemporaryDirectory() as tmp:
         for name in sorted(set(groups.values()) | {job["module"] for job in jobs.values()}):
+            if (CRATES / name / "Cargo.toml").is_file():
+                files[name + ".wasm"] = compile_crate(name)
+                continue
             files[name + ".wasm"] = compile_module(HERE / (name + ".c"), Path(tmp) / (name + ".wasm"))
     files["recipes.json"] = json.dumps(list(jobs.values()), separators=(",", ":")).encode()
     buf = io.BytesIO()

@@ -95,7 +95,7 @@ local function duel(rival)
 end
 
 local function escort(rival)
-    local oak = retry(Patrol.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 12549, x = 7, z = 16, dir = 0})
+    local oak = retry(Patrol.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 12549, x = 5, z = 17, dir = 0})
     if not oak then return false end
     if not Q.walk(oak, {M.up(6)}) then return end
     oak:Face(3)
@@ -114,22 +114,20 @@ local function escort(rival)
     rival:Face(1)
     face(2)
     Q.say("Oak: " .. names.player() .. ", you know you didn't win alone. That bond you share with your Pokémon is what won you the title! Come with me.")
-    if not Movement.escort {
-        actor = oak, steps = {M.up(6), M.right(1)}, headStart = 24,
-        waypoints = {{7, 10}, {7, 5}},
-    } then return end
-    oak:Face(0)
-    pause(10)
-    if oak:OpenDoor() then
-        pause(20)
-        if not Q.walk(oak, {M.up(1)}) then return false end
-        pause(16)
-    end
+    -- The arch has no door model. Open its tile until Oak has walked through.
+    if not retry(G.SetTileCollision, 6, 3, "open") then return false end
+    local left = Movement.escort {
+        actor = oak, steps = {M.up(6), M.right(1), M.up(2)}, headStart = 24,
+        waypoints = {{5, 11}, {5, 6}},
+    }
+    retry(G.SetTileCollision, 6, 3, "default")
+    if not left then return end
     oak:Despawn()
-    return player:walkTo(8, 5) and player:walkTo(8, 3)
+    pause(16)
+    return player:walkTo(6, 5) and player:walkTo(6, 3)
 end
 
-actors.place {id = "maitre-rival", zone = 760, sprite = 12548, x = 8, z = 9, dir = 1}
+actors.place {id = "maitre-rival", zone = 760, sprite = 12548, x = 6, z = 10, dir = 1}
 local pending
 local function start()
     Q.run("maitre", function()
@@ -138,7 +136,7 @@ local function start()
             return plateau.defeat()
         end
         local rival = retry(Patrol.GetNPC, "maitre-rival")
-        if rival and player:walkTo(8, 10) then
+        if rival and player:walkTo(6, 11) then
             if league.finished() or duel(rival) then
                 if escort(rival) then return end
                 local oak = Patrol.GetNPC("maitre-oak")

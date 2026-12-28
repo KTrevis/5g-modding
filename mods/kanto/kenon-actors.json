@@ -205,7 +205,7 @@
   "757": {"slots": 1, "cells": {"6,11": "league-Bruno"}},
   "758": {"slots": 1, "cells": {"6,10": "league-Agatha"}},
   "759": {"slots": 1, "cells": {"6,10": "league-Lance"}},
-  "760": {"slots": 2, "cells": {"7,16": "maitre-oak", "8,9": "maitre-rival"}},
+  "760": {"slots": 2, "cells": {"5,17": "maitre-oak", "6,10": "maitre-rival"}},
   "763": {"slots": 3, "cells": {"18,25": "caveItem1", "50,6": "caveItem2", "24,5": "caveItem3"}},
   "764": {"slots": 3, "cells": {"45,16": "caveItem4", "21,22": "caveItem5", "30,9": "caveItem6"}},
   "765": {"slots": 4, "cells": {"37,16": "caveItem7", "44,6": "caveItem8", "19,17": "mewtwo", "20,6": "vs-giovanni"}},
