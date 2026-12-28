@@ -1556,6 +1556,51 @@ mod tests {
     }
 
     #[test]
+    fn attached_doors_open_on_a_recess() -> Result<()> {
+        // Look north through the middle of each closed door, at three heights.
+        let mut checked = 0;
+        for member in [42, 215, 217, 219, 243, 245, 250, 251, 255, 256, 257, 258, 276, 280, 284, 292, 294, 297, 299, 300, 313, 314, 315, 317, 318, 1280] {
+            let mut buildings = Buildings::default();
+            let code = 0xc000 + member;
+            let id = buildings.add_hgss(code, hgss(code).unwrap())?;
+            let models = buildings.encode()?;
+            let (slot, _, file) = props::model_files(&models).find(|r| r.1 == id).unwrap();
+            let def = &models[offset(&models, slot)?..];
+            let word = |at: usize| i16::from_le_bytes([def[at], def[at + 1]]);
+            let shift = [word(6), word(8), word(10)].map(f32::from);
+            let (_, _, door) = props::model_files(&models).find(|r| r.1 == word(4) as u16).unwrap();
+            let triangles = |file: &[u8], shift: [f32; 3]| {
+                let m = nsbmd::parse(file).unwrap();
+                m.draws.iter().filter(|d| m.materials[d.material].alpha == 31).flat_map(|d| {
+                    m.shapes[d.shape].iter().map(|t| t.map(|v| {
+                        let p = m.nodes[d.node].apply(v.pos.map(|c| c * m.pos_scale));
+                        [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]]
+                    }))
+                }).collect::<Vec<_>>()
+            };
+            let leaf = triangles(door, shift);
+            let span = |k: usize| leaf.iter().flatten().map(|p| p[k])
+                .fold([f32::MAX, f32::MIN], |[a, b], v| [a.min(v), b.max(v)]);
+            let ([x0, x1], [y0, y1], [z0, _]) = (span(0), span(1), span(2));
+            let x = (x0 + x1) / 2. + 0.37;
+            for part in [0.15, 0.3, 0.5] {
+                let y = y0 + (y1 - y0) * part;
+                let depth = triangles(file, [0.; 3]).iter().filter_map(|[a, b, c]| {
+                    let area = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+                    let l = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / area;
+                    let n = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / area;
+                    (area.abs() > 1e-5 && l >= 0. && n >= 0. && l + n <= 1.)
+                        .then(|| l * a[2] + n * b[2] + (1. - l - n) * c[2])
+                }).fold(f32::MIN, f32::max);
+                assert!(z0 - depth > 5., "{member}: wall {depth} behind door {z0}");
+            }
+            checked += 1;
+        }
+        assert_eq!(checked, 26);
+        Ok(())
+    }
+
+    #[test]
     fn doormat_keeps_its_edges_and_square_checks() {
         let triangles = nsbmd::decode_list(&doormat_list());
         let mut left = -19.;
