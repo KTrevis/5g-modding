@@ -31,7 +31,7 @@ outputs. Do not commit them. Delete `.sprites.sha256` to force a full render.
 ## Field Guide layout
 
 Starlight owns routing and renders the English Markdown guides. Edit
-`src/content/docs/navdex.md` and `src/content/docs/quality-of-life/index.md` directly.
+`src/content/docs/navdex.md`, `src/content/docs/legendary-pokemon.md` and `src/content/docs/quality-of-life/index.md` directly.
 The generator writes page metadata and a build-only `src/content/locations.json`.
 Astro renders both directions of the encounter links from that file. Search uses
 the generated location links and the same species list as the Pokédex.

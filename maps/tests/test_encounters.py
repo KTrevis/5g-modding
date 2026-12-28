@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
 import unittest
 
@@ -51,6 +52,34 @@ class WildEncounters(unittest.TestCase):
             161, 165, 167, 177, 187, 193, 194, 198, 201, 202,
             206, 211, 214, 218, 220, 225, 227, 231, 246,
         })
+
+    def test_every_kanto_species_can_be_caught(self):
+        """Without trades, gifts or evolution. New arrivals keep to one 1% slot."""
+        rare = {1, 2, 3, 4, 5, 6, 7, 8, 9, 18, 26, 31, 34, 36, 38, 40, 45, 59, 68, 71,
+                103, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 149, 151}
+        scripted = {144, 145, 146, 150}  # The birds and Mewtwo
+        safari = (MAPS.parent / "mods/kanto/safari.lua").read_text()
+        rows = safari.split("local slots = {", 1)[1].split("\n}", 1)[0]
+        wild = {int(n) for n in re.findall(r"\{(\d+),\d+\}", rows)}
+        places = []
+        for path in (MAPS / "plans").glob("*.json"):
+            plan = json.loads(path.read_text())
+            tables = list(plan.get("rod_encounters", {}).values())
+            tables += [plan[key] for key in ("surf_encounters", "fishing_encounters") if key in plan]
+            tables += [{"slots": plan[key]} for key in
+                       ("spot_encounters", "ripple_encounters", "ripple_fishing") if key in plan]
+            for table in tables:
+                weights = table.get("weights") or [1] * len(table["slots"])
+                found = {slot[0] for slot, weight in zip(table["slots"], weights) if weight}
+                self.assertFalse(found & rare, path.name)
+                wild |= found
+            for i, (species, *_) in enumerate(plan.get("grass_encounters", {}).get("slots", [])):
+                wild.add(species)
+                if species in rare:
+                    self.assertIn(i, (10, 11), path.name)  # Black's two 1% ground slots
+                    places.append(species)
+        self.assertEqual(sorted(places), sorted(rare))
+        self.assertEqual(set(range(1, 152)) - wild, scripted)
 
     def test_published_rods_and_weights(self):
         manifest = json.loads((ARCHIVES.parent / "kenon-map.json").read_text())["files"]

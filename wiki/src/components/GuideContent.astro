@@ -92,6 +92,8 @@ const count = zone && new Set(zone.tables.flatMap((t) => t.entries.map((e) => e.
             </a>
           ))}
         </>
+      ) : [144, 145, 146, 150].includes(mon.id) ? (
+        <a href="/legendary-pokemon/">See where to find this Legendary Pokémon</a>
       ) : (
         'No random wild encounters recorded.'
       )}
