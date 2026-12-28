@@ -1326,7 +1326,7 @@ mod tests {
                 &key,
                 json!({
                     "format":3, "api":7, "min_engine":min_engine, "platform":"all",
-                    "changelog":[{"date":"2026-12-28","changes":[format!("Édition {revision}")]}],
+                    "changelog":[{"date":"2026-12-28","changes":[format!("Release {revision}")]}],
                     "revision":revision, "mods":["demo"], "packages":{"demo":{
                         "files":["mods/demo/eidos_mod.json"], "size":1, "sha256":"00".repeat(32)
                     }}
@@ -1358,7 +1358,7 @@ mod tests {
         assert_eq!(active.revision, 1);
         let cache = root.join("tools/changelog.txt");
         launcher_notes(root, &active.changelog);
-        assert_eq!(fs::read_to_string(&cache)?, "28/12/2026\nÉdition 1\n\n");
+        assert_eq!(fs::read_to_string(&cache)?, "28/12/2026\nRelease 1\n\n");
         launcher_notes(root, &[]);
         assert!(!cache.exists());
         assert_eq!(fs::read(root.join(STATE))?, old);

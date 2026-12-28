@@ -207,7 +207,7 @@ pub(super) fn imported(_: &Path) -> Result<BTreeSet<String>> {
     Ok(names.map(|name| format!("mods/kanto/{name}")).collect())
 }
 
-fn gold(root: &Path, path: Option<&Path>) -> Result<i32> {
+fn gold(root: &Path, path: Option<&str>) -> Result<i32> {
     let bytes = read(&mut Archive::new(Cursor::new(BUNDLE))?, "recipe.zip")?;
     let (mut zip, recipe) = recipe(&bytes)?;
     let complete = || {
@@ -219,7 +219,7 @@ fn gold(root: &Path, path: Option<&Path>) -> Result<i32> {
     let index = read(&mut zip, "files.json")?;
     let files: Vec<Entry> = serde_json::from_slice(&index)?;
     if let Some(path) = path {
-        let mut file = fs::File::open(path)?;
+        let mut file = roms::open_rom(path)?;
         let mut sha = digest::Context::new(&digest::SHA256);
         let mut buf = vec![0; 256 * 1024];
         let mut size = 0;
@@ -311,7 +311,7 @@ unsafe extern "C" fn kanto_import(
             if rom.is_null() {
                 None
             } else {
-                Some(Path::new(CStr::from_ptr(rom).to_str()?))
+                Some(CStr::from_ptr(rom).to_str()?)
             },
         )
     });
