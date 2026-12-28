@@ -51,6 +51,21 @@ class TestSpriteLibrary(unittest.TestCase):
             self.assertEqual((pixels[::2] | pixels[1::2] << 4).tobytes(),
                              source[start+512*idle:start+512*(idle+1)])
 
+    def test_red_kanto(self):
+        portraits = sprites.portraits
+        assets = dict(portraits.generate(files))
+        self.assertEqual(assets[Path("mods/kanto/sprites/rival-red.png")],
+                         self.outputs["hgss/overworld/170.png"])
+        texture = portraits.decompress_lz11(assets[portraits.BATTLE / "729"])
+        packed = np.frombuffer(texture, np.uint8, 16384, 48)
+        atlas = np.stack((packed & 15, packed >> 4), axis=1).reshape(128, 256)
+        source = files("a/0/5/8")[545]
+        for i in range(3):
+            expected = portraits.cells(source[3200*i:], False, False)
+            np.testing.assert_array_equal(atlas[:80, i*80:(i+1)*80], expected)
+        self.assertFalse(atlas[80:].any())
+        self.assertFalse(atlas[:, 240:].any())
+
     def test_portraits(self):
         self.assertEqual(self.index["battle"], list(range(0, 645, 5)))
         self.assertEqual(len(self.index["vs"]), 29)

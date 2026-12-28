@@ -12,7 +12,7 @@ déclarée dans [source.py](source.py) est acceptée. Noir et Blanc conservent
 leur import habituel. Le lancement direct du moteur contourne cette étape.
 
 Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
-Il ne conserve pas la ROM. Le lanceur vérifie les [532 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
+Il ne conserve pas la ROM. Le lanceur vérifie les [536 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
 et les [91 sorties Kenon](packs.sha256)
 avant de publier le cache dans `launcher/heartgold-ipkj-v1` sous le répertoire
 des données Eidos. Il installe les fichiers manquants dans le mod.

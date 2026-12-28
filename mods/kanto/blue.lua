@@ -4,7 +4,8 @@ local startRivalMusic = require("rival_music")
 local state, player = Q.data, Q.player
 local npcs, names = require("npcs"), require("intro")
 local oak, blue = npcs.oak, npcs.blue
-local TRAINER, CLASS = 53, 103
+local look = require("rival_sprites").blue
+local TRAINER, CLASS = look.vs[1], look.class
 -- The VS title is fixed in bank 176. Keep a custom name on legacy saves.
 local function trainerRow()
     return names.rival() == "Blue" and TRAINER or 1

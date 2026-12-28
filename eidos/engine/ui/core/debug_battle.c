@@ -4,6 +4,7 @@
  */
 
 #include "core.h"
+#include "battle_profile.h"
 
 extern void *GAME_DATA_GetMyParty(const void *gd) __attribute__((weak));
 extern u32 POKEPARTY_GetCount(const void *party) __attribute__((weak));
@@ -341,6 +342,37 @@ extern void PROCSYS_PushGlobal(u32 overlayId, const void *procData, void *param)
 extern void *bw_dsref_ov010_d_021EFDAC __attribute__((weak));   /* the battle's ProcData (ov093) */
 extern void *bw_dsref_ov010_ov093_id __attribute__((weak));     /* its overlay */
 
+extern void BTL_SETUP_SetupTrainerTriple(void *, void *, const struct BoSituation *, u32, u16) __attribute__((weak));
+extern void *BTL_SETUP_GetParty(void *, int) __attribute__((weak));
+extern void bw_lua_trainer_name(void *, const char *, u8) __attribute__((weak));
+
+void bw_trio_choice(int id, int slot, int species, int move, int target)
+{
+    fprintf(stderr, "trio: %s slot=%d species=%d move=%d target=%d\n",
+            id == 1 ? "player" : id == 0 ? "Red" : "Blue", slot, species, move, target);
+}
+
+/* No save or field party is loaded in battle-only mode. Give each trainer
+ * one Pokemon, no bench, and only single-target moves for this demo. */
+static void rival_triple(void *bs, void *gd, const struct BoSituation *sit)
+{
+    static const u16 moves[6][4] = {
+        {345, 188, 202, 36}, {53, 403, 337, 163}, {352, 58, 44, 401},
+        {40, 24, 34, 44}, {88, 23, 31, 30}, {40, 24, 34, 30}
+    };
+    static const u16 foes[] = {31, 112, 34};
+    BTL_SETUP_SetupTrainerTriple(bs, gd, sit, 24, 4);
+    bw_lua_trainer_name(bs, "Giovanni", 22);
+    void *party = BTL_SETUP_GetParty(bs, 0);
+    void *enemy = BTL_SETUP_GetParty(bs, 1);
+    for (unsigned i = 0; i < 6; ++i) {
+        void *mon = POKEPARTY_GetMember(i < 3 ? party : enemy, i % 3);
+        if (i >= 3) debug_setup_mon(mon, foes[i-3], 40, 0, 0);
+        for (unsigned j = 0; j < 4; ++j) POKE_TOOL_SetMoveSlot(mon, moves[i][j], j);
+    }
+    bw_battle.rivalTriple = 1;
+}
+
 static int g_battle_only_done;
 
 /* The proc on show (the global ProcSys's current one, +0x08): its overlay. */
@@ -416,6 +448,10 @@ void ui_battle_only(void)
     if (POKEPARTY_Init != NULL) {
         POKEPARTY_Init(party);
     }
+    if (!strcmp(what, "rival-triple")) {
+        list = "3,6,9";
+        lv = 42;
+    }
     while (list != NULL && *list != '\0' && (POKEPARTY_GetCount == NULL || POKEPARTY_GetCount(party) < 6)) {
         u16 sp = (u16)strtoul(list, (char **)&list, 10);
 
@@ -456,7 +492,11 @@ void ui_battle_only(void)
     if (bs == NULL) {
         return;
     }
-    if (sscanf(what, "trainer %u", &a1) == 1) {
+    if (!strcmp(what, "rival-triple")) {
+        if (!BTL_SETUP_SetupTrainerTriple || !BTL_SETUP_GetParty || !bw_lua_trainer_name ||
+            !POKE_TOOL_SetMoveSlot || !POKE_TOOL_SetupPartyParam || !POKEPARTY_GetMember) return;
+        rival_triple(bs, gd, &sit);
+    } else if (sscanf(what, "trainer %u", &a1) == 1) {
         int dbl = ov010_EVENT_TRAINER_IsDoubleBattle != NULL && ov010_EVENT_TRAINER_IsDoubleBattle((int)a1);
 
         if (dbl && BTL_SETUP_SetupTrainerDouble != NULL) {

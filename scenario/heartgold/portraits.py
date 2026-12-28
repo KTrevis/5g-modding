@@ -86,9 +86,22 @@ def generate(files):
             if row["name"] == "blue":
                 small = np.concatenate([tiled(image[y:y+h, x:x+w]) for x, y, w, h in BODY])
                 texture[:80, :80] = texture[:80, 128:208] = image[:, ::-1]
+            elif row["name"] == "red":
+                small = tiled(image)
+                # The three 80x80 poses share a single 256-wide combat texture.
+                for i in range(3):
+                    frame = cells(bank[source][3200*i:], False, False)
+                    texture[:80, 80*i:80*(i+1)] = lookup[frame]
             else:
                 small = tiled(image)
                 texture[:80, :80] = image
             yield BATTLE / str(target), graphics(small, 80, 80)
             yield BATTLE / str(target + 1), graphics(texture.flatten(), 256, 128, True)
             yield BATTLE / str(target + 7), colors
+
+    # Keep the field sprite in the same install manifest as the trainer portraits.
+    from sprite_library import overworld
+    sheet, info = overworld(files("a/0/8/1")[170])
+    if info != {"like": 13, "mode": "walk"}:
+        raise ValueError("Unexpected Red overworld layout")
+    yield Path("mods/kanto/sprites/rival-red.png"), sheet

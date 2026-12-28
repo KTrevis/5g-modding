@@ -24,7 +24,8 @@ end
 local function validSprite(sprite)
     return sprite > 0 and (sprite < 162 or (sprite > 177 and sprite < 0xdf)
             or (sprite >= 0x1000 and sprite < 0x1236)
-            or (sprite >= 0x2000 and sprite < 0x200a))
+            or (sprite >= 0x2000 and sprite < 0x200a)
+            or (sprite >= 0x3000 and sprite <= 0x3eff))
 end
 
 local function validate(spec)

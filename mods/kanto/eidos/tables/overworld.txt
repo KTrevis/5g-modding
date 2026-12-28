@@ -1,0 +1,1 @@
+0x3100 = sprites/rival-red.png like 0x0D

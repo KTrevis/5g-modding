@@ -8,7 +8,7 @@ static int named_duel;
 
 int bw_duel_named_opponent(int client)
 {
-    return named_duel && client == 1;
+    return (named_duel || bw_battle.rivalTriple) && client == 1;
 }
 void bw_battle_profile_clear(void)
 {
@@ -222,7 +222,7 @@ extern struct GameEvent *ov010_EVENT_BATTLE_CreateCatchTutorial(
 
 /* The trainer rig expects a compressed 256x128 bitmap and one 16-color palette.
  * Reject missing or incompatible overrides before the battle owns the field. */
-static int valid_trainer_skin(u8 slot)
+static int valid_trainer_skin(u8 slot, int *fullRig)
 {
     u32 total, len;
     const u8 *data;
@@ -231,6 +231,13 @@ static int valid_trainer_skin(u8 slot)
              len > 4 && !memcmp(data, "\x11\x40\x40\x00", 4) &&
              !bw_narc_member(img, total, slot*8+7, &data, &len) &&
              len == 72 && !memcmp(data, "RLCN", 4);
+    /* An appended outfit can provide its own complete animation. Older
+     * texture-only outfits keep the tutorial's original throwing motion. */
+    *fullRig = ok;
+    for (unsigned i = 2; i <= 6 && *fullRig; ++i) {
+        if (bw_narc_member(img, total, slot*8+i, &data, &len) || len < 12)
+            *fullRig = 0;
+    }
     free(img);
     return ok;
 }
@@ -372,8 +379,9 @@ int bw_lua_wild_battle(u16 species, u8 level, u16 music, const BwBattleProfile *
 {
     if (music && (music < 1000 || music >= 1300 || !NNS_SndArcGetCurrent ||
                   !NNS_SndArcGetCurrent() || !NNS_SndArcGetSeqInfo || !NNS_SndArcGetSeqInfo(music))) return 0;
+    int fullRig = 0;
     if (profile && profile->demo && (!ov010_EVENT_BATTLE_CreateCatchTutorial ||
-        (profile->instructor && !valid_trainer_skin(profile->instructor)))) return 0;
+        (profile->instructor && !valid_trainer_skin(profile->instructor, &fullRig)))) return 0;
     struct GameSystem *gs = bw_scene_field();
     if (!gs || !ov021_FIELDMAP_GetEncount || !ov021_FIELD_ENCOUNT_StartScriptedWild ||
         !POKEPARTY_GetBattleReadyCount || !GAME_EVENT_GetGameSystem || !GAME_EVENT_GetWork ||
@@ -385,6 +393,7 @@ int bw_lua_wild_battle(u16 species, u8 level, u16 music, const BwBattleProfile *
     struct GameEvent *ev = GAME_EVENT_Create(gs, NULL, run_wild_battle, 4);
     if (!ev) return 0;
     set_battle_profile(profile);
+    bw_battle_profile.instructorRig = fullRig;
     bw_battle.species = species;
     bw_battle.level = level;
     bw_battle.music = music;

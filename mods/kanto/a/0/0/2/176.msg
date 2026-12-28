@@ -1,4 +1,5 @@
 1 = Blue
+2 = Red
 3 = Brock
 5 = Misty
 7 = Lt. Surge

@@ -398,6 +398,14 @@ BtlvMcssWork *BTLV_MCSS_Create(int rule, void *taskOwner, u16 heapId)
     int i;
     w = GFL_HEAP_Alloc(heapId, sizeof(*w), 1, gBtlvMcssSourceFileName, 0x184);
     w->mcss = (struct McssSys *)MCSS_Init(sysParam, heapId);
+#ifdef EIDOS_FIELD_SCENES
+    /* The throw overlaps six Pokemon and three trainers. Nine 16 KiB
+     * textures must fit below 0x40000 (the normal base leaves seven). */
+    if (bw_battle.rivalTriple) {
+        extern void MCSS_SetTextureTransAdrs(struct McssSys *, u32);
+        MCSS_SetTextureTransAdrs((struct McssSys *)w->mcss, 7 << 14);
+    }
+#endif
     w->taskOwner = taskOwner;
     w->heapId = heapId;
     sysParam += 0xf2;
@@ -452,6 +460,39 @@ void BTLV_MCSS_Update(BtlvMcssWork *work)
             }
         }
     }
+#ifdef EIDOS_FIELD_SCENES
+    /* The triple intro drives only the lead trainer. Follow its entry and
+     * exit tween with the two partners. */
+    if (bw_battle.rivalTriple && BTLV_MCSS_IsSpriteLoaded(work, BW_NEAR_TRAINER)) {
+        int lead = BTLV_MCSS_FindSpriteIndex(work, BW_NEAR_TRAINER);
+        struct McssWork *player = (struct McssWork *)work->sprites[lead].mcss;
+        BtlvMcssVec center;
+        /* Move the whole group left for Blue's arm and keep the bottom
+         * of Red's shorter drawing below the edge of the viewport. */
+        int gap = (gBtlvMcssSlotPosTriple[4].x - gBtlvMcssSlotPosTriple[0].x) / 3;
+        BtlvMcssVec shift = {-gap * 3 / 8, gap * 3 / 8, 0};
+        MCSS_SetOfsPosition(player, (u32 *)&shift);
+        MCSS_GetPosition(player, (u32 *)&center);
+        center.x += shift.x;
+        center.y += shift.y;
+        for (int side = 10; side <= 12; side += 2) {
+            int idx = BTLV_MCSS_FindSpriteIndex(work, side);
+            if (idx < 0) continue;
+            BtlvMcssVec v = center;
+            /* Player on the left, Red in the middle and Blue on the right. */
+            if (side == 10) {
+                v.x += gap * 2;
+                v.y += gap * 5 / 8;
+            } else {
+                v.x += gap * 53 / 16;
+                v.y += gap / 2;
+            }
+            MCSS_SetPosition((struct McssWork *)work->sprites[idx].mcss, (u32 *)&v);
+            MCSS_SetAlpha((struct McssWork *)work->sprites[idx].mcss, MCSS_GetAlpha(player));
+            BTLV_MCSS_SetVanishMode(work, side, MCSS_GetVanishFlag(player) != 0);
+        }
+    }
+#endif
     MCSS_Main((struct McssSys *)work->mcss);
     if (work->flags.rotating == 0) {
         for (pos = 0; pos < BTLV_MCSS_POKE_POS_COUNT; pos++) {
@@ -627,15 +668,25 @@ void BTLV_MCSS_AddTrainer(BtlvMcssWork *work, u32 trainer, int pos)
         work->sprites[i].pos = pos;
         BTLV_MCSS_MakeAddWorkFromTrainer(trainer, &addWork, pos);
 #ifdef EIDOS_FIELD_SCENES
-        /* Keep the native throw rig. Apply the supplied skin to the near trainer only. */
+        /* Apply demonstration outfits only to the near trainer. */
         if (pos == BW_NEAR_TRAINER && bw_battle_profile.instructor) {
-            addWork.textureMember = 8 * bw_battle_profile.instructor + 1;
-            addWork.paletteMember = 8 * bw_battle_profile.instructor + 7;
+            if (bw_battle_profile.instructorRig) {
+                MCSS_TOOL_MakeAddWorkFromTrainer(bw_battle_profile.instructor, &addWork, 1);
+            } else {
+                addWork.textureMember = 8 * bw_battle_profile.instructor + 1;
+                addWork.paletteMember = 8 * bw_battle_profile.instructor + 7;
+            }
         }
 #endif
         BTLV_MCSS_CalcSlotPosition(work, &position, pos);
         work->sprites[i].mcss = MCSS_Add(work->mcss, position.x, position.y, position.z, &addWork);
         BTLV_MCSS_ApplySlotScale(work, pos);
+#ifdef EIDOS_FIELD_SCENES
+        if (bw_battle.rivalTriple && pos == BW_NEAR_TRAINER) {
+            BTLV_MCSS_AddTrainer(work, 7, 10);
+            BTLV_MCSS_AddTrainer(work, 8, 12);
+        }
+#endif
     }
 }
 
@@ -643,6 +694,12 @@ void BTLV_MCSS_RemoveSprite(BtlvMcssWork *work, int pos)
 {
     int idx = BTLV_MCSS_FindSpriteIndex(work, pos);
 
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_battle.rivalTriple && pos == BW_NEAR_TRAINER) {
+        for (int side = 10; side <= 12; side += 2)
+            if (BTLV_MCSS_IsSpriteLoaded(work, side)) BTLV_MCSS_RemoveSprite(work, side);
+    }
+#endif
     MCSS_Del((struct McssSys *)work->mcss, (struct McssWork *)work->sprites[idx].mcss);
     work->sprites[idx].mcss = 0;
     if (work->sprites[idx].animWatchTask != 0) {
@@ -679,6 +736,14 @@ void BTLV_MCSS_EnableOrthoMode(BtlvMcssWork *work)
     for (i = 0; i < BTLV_MCSS_SPRITE_MAX; i++) {
         idx = BTLV_MCSS_FindSpriteIndex(work, i);
         if (idx != -1) {
+#ifdef EIDOS_FIELD_SCENES
+            /* The capture effect switches to an orthographic layout for the
+             * ball. A demonstration keeps its instructor in world space. */
+            if (i == BW_NEAR_TRAINER && bw_battle_profile.demo && bw_battle_profile.trainer) {
+                BTLV_MCSS_DisableBillboard(work, i);
+                continue;
+            }
+#endif
             work->sprites[idx].flags.orthoBillboard = 1;
             BTLV_MCSS_ApplySlotScale(work, i);
         }
@@ -1465,6 +1530,18 @@ int BTLV_MCSS_SetAnimIndexIfValid(BtlvMcssWork *work, int pos, int animIndex)
     if (work->sprites[i].mcss == 0)
         return 0;
     if (animIndex < MCSS_GetAnimSeqNumEx((struct McssWork *)work->sprites[i].mcss)) {
+#ifdef EIDOS_FIELD_SCENES
+        if (bw_battle.rivalTriple && pos == BW_NEAR_TRAINER) {
+            BTLV_MCSS_SetAnimIndexIfValid(work, 10, animIndex);
+            BTLV_MCSS_SetAnimIndexIfValid(work, 12, animIndex);
+            /* The rivals extend their throwing arm at tick 52. Match the
+             * triple send-out's release at tick 36. */
+            int speed = animIndex == 1 ? 0x1800 : 0x1000;
+            BTLV_MCSS_SetAnimSpeed(work, 10, speed);
+            /* Blue releases two ticks after Red. */
+            BTLV_MCSS_SetAnimSpeed(work, 12, animIndex == 1 ? 0x1700 : 0x1000);
+        }
+#endif
         MCSS_SetAnimeIndex(work->sprites[i].mcss, animIndex);
         ok = 1;
         work->sprites[i].animPending = ok;
