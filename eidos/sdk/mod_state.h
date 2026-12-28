@@ -715,6 +715,10 @@ typedef struct BwModServices {
  */
 void bw_mod_state_set_game_data(void *game_data);
 void bw_mod_state_set_battle(void *battle_main);
+
+/* Keep the species seen so far. Called as the battle's setup is created: the
+ * battle registers its own foes as seen while it starts. */
+void bw_mod_state_keep_seen(void);
 void bw_mod_state_set_field_player(void *field_player);
 
 /* Whether the battle that is starting is a wild one (1) or a trainer's

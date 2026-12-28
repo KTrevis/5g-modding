@@ -59,19 +59,27 @@ void bt_action_tile(EidosUiCtx *c, int x, int y, int w, int h, const char *label
 /* A move: the name (the medium font when the large one does not fit),
  * then its type in the type's colour and the PP. */
 void bt_move_tile(EidosUiCtx *c, int x, int y, int w, int h, int type, const char *name,
-                      int pp, int maxpp, int sel, int enabled)
+                      int pp, int maxpp, int sel, int enabled, int effect)
 {
     u32 col = ui_type_color(type);
     char s2[24];
-    int font = ui_text_w(name, UI_FONT_LARGE) <= w - 9 - 5 ? UI_FONT_LARGE : UI_FONT_MEDIUM;
+    int type_end, pp_end = x + w - 8, font = ui_text_w(name, UI_FONT_LARGE) <= w - 9 - 5 ? UI_FONT_LARGE : UI_FONT_MEDIUM;
 
     bt_sheet_tile(c, x, y, w, h, col, sel, enabled);
     ui_text(c, x + 9, y + (font == UI_FONT_LARGE ? 1 : 2), name, enabled ? UI_WHITE : UI_EDGE2,
             UI_EDGE, font, 1);
-    ui_text(c, x + 9, y + h - 11, ui_type_name(type), enabled ? col : UI_EDGE2,
-            (s32)dark3(col), UI_FONT_SMALL, 1);
+    type_end = ui_text(c, x + 9, y + h - 11, ui_type_name(type), enabled ? col : UI_EDGE2,
+                       (s32)dark3(col), UI_FONT_SMALL, 1);
     snprintf(s2, sizeof(s2), "%d/%d", pp, maxpp);
-    ui_text(c, x + w - 8 - ui_text_w(s2, UI_FONT_SMALL), y + h - 11, s2,
+    if (bt_effect_times(effect) != NULL) {
+        /* the matchup in the corner, the PP before it: a long type leaves room for the PP left only */
+        pp_end -= 12;
+        if (type_end + 3 + ui_text_w(s2, UI_FONT_SMALL) > pp_end) {
+            snprintf(s2, sizeof(s2), "%d", pp);
+        }
+        ui_effect_mark(c, x + w - 11, y + h - 8, effect, 0, 255);
+    }
+    ui_text(c, pp_end - ui_text_w(s2, UI_FONT_SMALL), y + h - 11, s2,
             !enabled ? UI_EDGE2 : sel ? UI_WHITE : UI_LIGHT, UI_EDGE, UI_FONT_SMALL, 1);
 }
 int g_bt_mv_rise_t = 1000;

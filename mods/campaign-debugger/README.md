@@ -12,6 +12,78 @@ For a custom mod list, include the library explicitly.
 trainers and scripted fights until `explore off`. See the
 [CLI guide](../../eidos/docs/dev-cli.md#explore-without-battles).
 
+## Play through the Kanto League
+
+Run `python3 eidos/tests/kanto_badge.py` from the repository root with the
+[development prerequisites](../../eidos/docs/dev-cli.md). The test starts its
+own hidden single-screen session with an empty disposable save. It needs the
+worktree's session slot to be free. It stops that session on exit.
+The default route ends when the Hall of Fame save confirms the title.
+Pass `--badges N` (1 through 8) to stop before the League. For example,
+`python3 eidos/tests/kanto_badge.py --badges 4` stops after Erika.
+
+Run `python3 eidos/tests/kanto_stability.py --output eidos/build-play/kanto-runs`
+for ten fresh campaigns. Use a new directory each time. Each seed has its
+own log and disposable profile. A failed run fails the batch. Use `--jobs 2`
+to run two sessions at a time, or set `--runs` and `--first-seed` to select
+a range. The default uses one session at a time and seeds 1 through 10.
+Replay one with `python3 eidos/tests/kanto_badge.py --seed 3`. This seeds
+the campaign's Lua random generator, including the Vermilion puzzle.
+Native game randomness and timing can still vary.
+
+For a focused rerun, save the checkpoints during a first run and then
+point the test at the previous gym. Use a fresh output directory for each
+set. Existing badge directories are never overwritten.
+
+```sh
+runs=$(mktemp -d)
+python3 eidos/tests/kanto_badge.py --checkpoints "$runs"
+python3 eidos/tests/kanto_badge.py --resume "$runs/badge-4" --badges 5
+python3 eidos/tests/kanto_badge.py --resume "$runs/badge-8"
+```
+
+Each checkpoint includes the game's native save, mod files and the expected
+position and badge mask. The test restores a private copy and checks both
+the native and campaign badges before moving. Regenerate saves
+after changing maps or save schemas. A resumed run tests only the remaining
+route. Use a clean run without checkpoints to check uninterrupted progression.
+
+By default the bot skips routine frame presentation. Input, UI callbacks,
+game logic and the DS display capture still run. Use `--reference` to keep
+normal fast-forward rendering when comparing a failure.
+
+The bot uses the controller for the introduction, walking, doors and dialogue.
+It reads terrain from the Kanto maps and recalculates the path around obstacles.
+Each walk waits for the destination tile. The bot tries a detour first and
+retries a blocked corridor up to three times. It checks the destination map
+after a door and waits for the matching native menu ticket before choosing.
+The [test fixture](../../eidos/tests/kanto_badge.lua) skips random encounters
+and simulates wins against Marowak and Snorlax. It returns a win for
+trainer challenges unless the test sets
+`Mod.Session.nextLoss` for one challenge. Trainer sight and campaign scripts
+stay active. The test skips the battle engine, including battle events, damage,
+experience and money.
+
+| Stop | Checks |
+| --- | --- |
+| Brock | Starter, rival, parcel, recovery at the Pewter Center after a loss, no duplicate TM on repeat conversation |
+| Misty | Mt. Moon, Helix Fossil, Route 4 ledge and Cerulean Gym |
+| Lt. Surge | Nugget Bridge, Bill, ticket, burglary, S.S. Anne, Cut and both switches |
+| Erika | Route 9 ledges, Rock Tunnel without Flash, Route 8, Underground Path and Celadon Gym |
+| Koga | Lift Key, Silph Scope, Pokémon Tower, Poké Flute, Route 12 Snorlax and Fuchsia Gym |
+| Sabrina | Safari ticket, Surf, Gold Teeth, Strength, Saffron guard, Silph Co., Lapras, Master Ball and gym teleporters |
+| Blaine | Diglett’s Cave, Route 21, mansion shutters, Secret Key and six quiz gates |
+| Giovanni | Decline the Sevii trip, return to Viridian, earn the Earth Badge and witness Team Rocket disband |
+| League | Rival, Route 23 checks, Victory Road boulders, loss to Bruno after one win, return to the lobby with the streak reset, all four wins, Champion and Hall of Fame save |
+
+The test checks the native badge mask, the region's badge record, the leader
+and prize flags, and the TM in the Bag. For the Vermilion puzzle it reads
+the two randomly chosen bin numbers from campaign state, then operates
+both switches with the controller. On failure, the printed capture directory
+contains `actions.json` with the seed and last 80 actions, `events.json`
+with recent engine events, `state.json` from the failed check and `screen.png` from the next
+draw. The game advances to draw the image, so use the JSON for exact values.
+
 ## Diagnose an interaction
 
 Use the session ID from your own `./eidosctl start`. Read the JSON `result` field.

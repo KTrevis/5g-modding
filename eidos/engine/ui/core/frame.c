@@ -368,6 +368,145 @@ static void draw_field_overlay(EidosUiCtx *c)
     if (!field_overlay.passive) g_ui_take |= BW_KEY_GAME;
 }
 
+/* A mod's own window over the live world, renewed every frame. The mod sends
+ * the elements (sdk/lua/game.h, PANEL_*) in canvas pixels; the active theme
+ * and the game's data draw them. Every word uses the game's standard font. */
+static struct {
+    u8 bytes[PANEL_LIMIT];
+    unsigned len;
+    u32 frame, take; /* take: the keys kept from the game */
+    int hit, keys, wheel, ready;
+} field_panel;
+
+typedef struct {
+    int op, a, x, y, w, h, id;
+    u32 color, color2;
+    char text[256];
+} PanelItem;
+
+static const u8 *panel_item(const u8 *p, const u8 *end, PanelItem *o)
+{
+    if (end - p < PANEL_HEADER || p[0] >= PANEL_OPS || end - p - PANEL_HEADER < p[21]) return NULL;
+    o->op = p[0];
+    o->a = p[1];
+    o->x = (s16)(p[2] | p[3]<<8);
+    o->y = (s16)(p[4] | p[5]<<8);
+    o->w = (s16)(p[6] | p[7]<<8);
+    o->h = (s16)(p[8] | p[9]<<8);
+    o->color = (u32)(p[10] | p[11]<<8 | p[12]<<16);
+    o->color2 = (u32)(p[14] | p[15]<<8 | p[16]<<16);
+    o->id = p[18] | p[19]<<8;
+    memcpy(o->text, p + PANEL_HEADER, p[21]);
+    o->text[p[21]] = 0;
+    return p + PANEL_HEADER + p[21];
+}
+
+int eidos_ui_field_panel(const char *data, unsigned len, u32 take, int out[6])
+{
+    const u8 *p = (const u8 *)data, *end = p + len;
+    PanelItem item;
+    while (p < end) if (!(p = panel_item(p, end, &item))) return 0;
+    if (len > sizeof field_panel.bytes) return 0;
+    u32 now = bw_input_frame_number();
+    int live = now - field_panel.frame <= 1 && field_panel.ready;
+    out[0] = bw_input_player_buttons() | (live ? field_panel.keys : 0);
+    out[1] = live ? field_panel.hit : 0;
+    out[2] = g_ui_canvas.w - g_ui_ctx.safe_r;
+    out[3] = g_ui_canvas.h - g_ui_ctx.safe_b;
+    out[4] = g_ui_ctx.safe_t;
+    out[5] = live ? field_panel.wheel : 0;
+    memcpy(field_panel.bytes, data, len);
+    field_panel.len = len;
+    field_panel.take = take;
+    field_panel.frame = now;
+    field_panel.hit = field_panel.keys = field_panel.wheel = 0;
+    field_panel.ready = 1;
+    return 1;
+}
+
+static int field_panel_live(void)
+{
+    return field_panel.len && bw_input_frame_number() - field_panel.frame <= 1;
+}
+
+static void panel_mon(EidosUiCtx *c, const PanelItem *o)
+{
+    const UiImage *icon = ui_mon_icon((u16)o->id, (u8)(o->a & 63), 0);
+    if (!icon) return;
+    if (!(o->a & 128)) {
+        ui_image(c, o->x, o->y, icon, 1);
+        return;
+    }
+    /* An unknown species keeps its outline only. */
+    for (int y = 0; y < icon->h; y++)
+        for (int x = 0; x < icon->w; x++)
+            if (icon->rgba[(y*icon->w + x)*4 + 3] > 127) ui_pixel(c, o->x+x, o->y+y, o->color, 255);
+}
+
+static void panel_types(EidosUiCtx *c, const PanelItem *o)
+{
+    int types[2] = {-1, -1}, x = o->x;
+    ui_species_form_types(o->id, o->a & 63, types, types + 1);
+    for (int i = 0; i < 2; i++) {
+        if (types[i] < 0 || (i && types[1] == types[0])) continue;
+        const char *name = ui_type_name(types[i]);
+        int w = ui_text_w(name, UI_FONT_LARGE) + 8;
+        ui_fill(c, x, o->y, w, 17, UI_INK, 255);
+        ui_fill(c, x+1, o->y+1, w-2, 15, UI_RAW(ui_type_color(types[i])), 255);
+        ui_text(c, x+4, o->y + 1 + ui_text_y(15, UI_FONT_LARGE), name, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+        x += w + 4;
+    }
+}
+
+/* A key cap, its label and one shared click target that presses the key. */
+static void panel_key(EidosUiCtx *c, const PanelItem *o)
+{
+    static const char names[][7] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L", "X", "Y", "L R"};
+    if (o->id >= (int)(sizeof names / sizeof names[0])) return;
+    const char *cap = ui_key_label(names[o->id]);
+    int cw = ui_text_w(cap, UI_FONT_LARGE) + 9, end = o->x + cw;
+    ui_panel(c, o->x, o->y, cw, 17, UI_CUT_DEF, 3, o->color, o->color2, 255);
+    ui_text(c, o->x+5, o->y + ui_text_y(17, UI_FONT_LARGE), cap, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+    if (o->text[0])
+        end = ui_text(c, end+5, o->y + ui_text_y(17, UI_FONT_LARGE), o->text, UI_LIGHT, UI_EDGE, UI_FONT_LARGE, 1);
+    EidosUiRect r = ui_rect(o->x, o->y, o->w ? o->w : end - o->x, o->h ? o->h : 17);
+    if (o->id < 12 && (eidos_ui_hit(r) & EIDOS_UI_CLICK)) field_panel.keys |= 1 << o->id;
+}
+
+static void draw_field_panel(EidosUiCtx *c)
+{
+    if (!field_panel_live()) return;
+    const u8 *p = field_panel.bytes, *end = p + field_panel.len;
+    PanelItem o;
+    while (p < end && (p = panel_item(p, end, &o)) != NULL) {
+        switch (o.op) {
+        case PANEL_FILL: ui_fill(c, o.x, o.y, o.w, o.h, o.color, o.a); break;
+        case PANEL_BOX: ui_panel(c, o.x, o.y, o.w, o.h, UI_CUT_DEF, o.id, o.color, o.color2, o.a); break;
+        case PANEL_TEXT: {
+            char fit[280];
+            const char *text = o.w ? ui_text_fit(fit, sizeof fit, o.text, o.w, UI_FONT_LARGE) : o.text;
+            int w = ui_text_w(text, UI_FONT_LARGE);
+            ui_text(c, o.x - (o.a == 1 ? w/2 : o.a == 2 ? w : 0), o.y, text, o.color, o.color2, UI_FONT_LARGE, 1);
+            break;
+        }
+        case PANEL_MON: panel_mon(c, &o); break;
+        case PANEL_TYPES: panel_types(c, &o); break;
+        case PANEL_KEY: panel_key(c, &o); break;
+        case PANEL_HIT:
+            if (eidos_ui_hit(ui_rect(o.x, o.y, o.w, o.h)) & EIDOS_UI_CLICK) field_panel.hit = o.id;
+            break;
+        case PANEL_BALL: {
+            u8 caught = 0;
+            ui_party_balls(c, o.x, o.y, &caught, 1);
+            break;
+        }
+        case PANEL_LINE: ui_line(c, o.x, o.y, o.w, o.h, o.color, o.a); break;
+        }
+    }
+    if (field_panel.take == BW_KEY_GAME) field_panel.wheel += g_ui_wheel;
+    g_ui_take |= field_panel.take;
+}
+
 /* A transient native menu. The mod provides the records and item IDs,
  * the active theme supplies the window, font, rows and bound back key. */
 static struct { BwLuaRecordBoard data; u32 frame; int tap; } records;
@@ -909,11 +1048,26 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
 #ifdef EIDOS_LUA_UI
         if (!strcmp(r->name, "field")) draw_field_light(&g_ui_ctx);
 #endif
+#ifdef EIDOS_LUA_UI
+        /* A mod's window owns the pointer: the scene under it sees none. */
+        int *const pointer[] = {&g_ui_mx, &g_ui_my, &g_ui_down, &g_ui_pressed, &g_ui_released, &g_ui_wheel, &g_ui_right};
+        int held[7], covered = field_panel_live() && field_panel.take == BW_KEY_GAME;
+        for (int n = 0; covered && n < 7; n++) {
+            held[n] = *pointer[n];
+            *pointer[n] = n < 2 ? -1 : 0;
+        }
+#endif
         r->run(&g_ui_ctx, view, &f);
+#ifdef EIDOS_LUA_UI
+        for (int n = 0; covered && n < 7; n++) *pointer[n] = held[n];
+#endif
         view->menu_active = bw_mod_normal_speed &&
             (bw_mod_normal_speed(r->name) || (view->menu_active && bw_mod_normal_speed("@choice")));
 #ifdef EIDOS_LUA_UI
-        if (view->mode == EIDOS_VIEW_WORLD) draw_field_overlay(&g_ui_ctx);
+        if (view->mode == EIDOS_VIEW_WORLD) {
+            draw_field_overlay(&g_ui_ctx);
+            draw_field_panel(&g_ui_ctx);
+        }
         lua_ui_draw_mods(&g_ui_ctx);
 #endif
         ui_try_overlay(&g_ui_ctx);

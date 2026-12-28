@@ -182,6 +182,22 @@ for state that must survive a restart. Unsaved Lua variables, private files,
 other slots, code, active battles, animations and the exact tick are outside
 the snapshot. Checkpoints exist only for the lifetime of the test session.
 
+## Walk to a tile
+
+Pause on the field, then run `./eidosctl --session "$id" walk X Z`.
+The engine drives the pad along X, then Z. It releases the direction on
+entry and waits for the matching player step before turning or stopping.
+The session stays paused. Coordinates must be in 0..32767.
+
+- `arrived` means the target was reached on the same map.
+- `blocked` means there was no progress for 90 ticks or the 10,000-tick
+  limit expired. Inspect the current position before choosing a detour.
+- `interrupted` means the field lost control, the zone changed, a trainer
+  intervened or a debugger breakpoint fired.
+
+The command follows straight segments. The Kanto test plans around terrain,
+handles scripted interruptions and checks door destinations separately.
+
 ## Capture an interface
 
 Drive one session and look at it. No restart is needed between two looks.

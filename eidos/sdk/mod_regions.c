@@ -17,6 +17,13 @@ static BwRegionService *region_owner(void)
     return NULL;
 }
 
+const BwMapRoamer *bw_map_roamers(int *count)
+{
+    BwRegionService *m = region_owner();
+    *count = m ? m->roamer_count : 0;
+    return m ? m->roamers : NULL;
+}
+
 const BwMapRegion *bw_map_regions(int *count)
 {
     BwRegionService *m = region_owner();
@@ -175,6 +182,18 @@ int bw_service_regions(BwRegionService *m, int id, BwLuaRequest *r, char *bytes)
         r->result = region->badges;
         return 1;
     }
+    case LUA_MAP_ROAMERS: {
+        u64 size = r->args[0];
+        if (!bytes || size > sizeof m->roamers || size % sizeof(BwMapRoamer)) return 0;
+        BwMapRoamer next[BW_MAP_ROAMERS];
+        memcpy(next, bytes, size);
+        int count = size / sizeof *next;
+        for (int i = 0; i < count; ++i)
+            if (!next[i].species || next[i].zone == 0xffff) return 0;
+        memcpy(m->roamers, next, size);
+        m->roamer_count = count;
+        return 1;
+    }
     case LUA_MAP_MARKERS: {
         const char *key = (const char *)r->args;
         if (!bytes || !valid_region_key(key)) return 0;
@@ -207,6 +226,7 @@ int bw_service_regions(BwRegionService *m, int id, BwLuaRequest *r, char *bytes)
         free(m->regions);
         m->regions = next;
         m->region_count = count;
+        if (!count) m->roamer_count = 0;
         r->result = 1;
         return 1;
     }

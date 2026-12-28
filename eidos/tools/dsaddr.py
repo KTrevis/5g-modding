@@ -1817,7 +1817,7 @@ def main(argv=None) -> int:
                 source = _need(source, "if (work->currentPocket != 4)\n                GAME_BEACON_SetItemUse(work->selectedItemId);",
                     """if (work->currentPocket == 4 && ITEMMENU_IsBrowseMode(work) &&
                     bw_field_item_use(work->selectedItemId)) {
-                    work->nextState = 1;
+                    work->nextState = 0;
                     ITEMMENU_SetTask(work, 0);
                     break;
                 }
@@ -1834,27 +1834,36 @@ def main(argv=None) -> int:
             if spath.endswith("/arm9/pms_draw.c"):
                 # Keep the seven built-in items first. Both Bag UIs query
                 # this function for register, deselect and the row marker.
-                source = "extern unsigned bw_fishing_shortcut_code(unsigned);\n" + source
+                source = "extern unsigned bw_mod_shortcut_code(unsigned);\n" + source
                 source = _need(source, """return ItemValueTable[i].registerFlag;
         }
     }
     return 0x19;""", """return ItemValueTable[i].registerFlag;
         }
     }
-    return bw_fishing_shortcut_code(id);""")
+    return bw_mod_shortcut_code(id);""")
             if spath.endswith("/ov010/event_shortcut_menu.c"):
                 # Both the direct and the list paths must run Black's field
                 # checks for shortcut 4. Only commit the rod on success.
+                # A mod's own key item goes to its Mod.OnFieldItem handler and
+                # ends the event (state 7 of the list path, 1 of the direct).
                 source = ("extern unsigned bw_fishing_shortcut_item(unsigned);\n"
+                          "extern unsigned bw_field_shortcut_item(unsigned);\n"
+                          "extern int bw_field_item_use(unsigned);\n"
                           "extern int bw_fishing_has_rod(unsigned);\n"
                           "extern void bw_fishing_select(unsigned);\n" + source)
-                for key, dispatch, first in (
-                    ("code", "launchEvent", "hasAvailBit = EVENT_SHORTCUT_MENU_GetAvailBit(code,"),
-                    ("shortcutId", "result", "result = EVENT_SHORTCUT_MENU_ResolveShortcut(work->link, shortcutId);"),
+                for key, dispatch, done, first in (
+                    ("code", "launchEvent", 7, "hasAvailBit = EVENT_SHORTCUT_MENU_GetAvailBit(code,"),
+                    ("shortcutId", "result", 1, "result = EVENT_SHORTCUT_MENU_ResolveShortcut(work->link, shortcutId);"),
                 ):
                     source = _need(source, first, f"""u32 rod = bw_fishing_shortcut_item({key});
             if ({key} > 25 && (!rod || !bw_fishing_has_rod(rod))) blocked = 1;
             if (rod) {key} = 4;
+            u32 used = bw_field_shortcut_item({key});
+            if (used && bw_fishing_has_rod(used) && bw_field_item_use(used)) {{
+                *seq = {done};
+                break;
+            }}
             {first}""")
                     line = f"switch ({dispatch}) {{"
                     source = _need(source, line, f"if ({key} == 4) bw_fishing_select(rod);\n                " + line)
@@ -1891,13 +1900,13 @@ def main(argv=None) -> int:
         void *buffer = ARC_UTIL_LoadPaletteBlockFromHandle(arc, index, &out, heap);
         if (arc != object) ARC_TOOL_DeleteHandle(arc);""")
             if spath.endswith("/ov021/shortcut_menu.c"):
-                # The shortcut bank has no rows for mod rods. Copy the name
+                # The shortcut bank has no rows for mod items. Copy the name
                 # from the item bank but keep the saved code for selection
                 # and reordering. Item zero labels an orphaned shortcut.
-                source = "extern unsigned int bw_fishing_shortcut_item(unsigned int);\n" + source
+                source = "extern unsigned int bw_mod_shortcut_item(unsigned int);\n" + source
                 line = "BMP_MENUWORK_AddMsgItem(menu->listItems, menu->msgBank, (int)entryId, (int)entryId, heapId);"
                 source = _need(source, line, """if (entryId > 25) {
-            u32 item = bw_fishing_shortcut_item(entryId);
+            u32 item = bw_mod_shortcut_item(entryId);
             struct MsgBank *names = MSGDATA_CreateFromArchive(0, 2, 54, heapId);
             BMP_MENUWORK_AddMsgItem(menu->listItems, names, item, entryId, heapId);
             MSGDATA_Delete(names);

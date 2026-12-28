@@ -38,7 +38,8 @@ android {
         targetSdkVersion 35
         // the game's version (project(eidos VERSION x.y.z) of the top-level
         // CMakeLists.txt); the code orders them: x * 10000 + y * 100 + z
-        versionCode eidosVersionCode()
+        def buildNumber = project.findProperty("eidos.kanto") == "true" ? System.getenv("KANTO_MOBILE_BUILD") : null
+        versionCode (buildNumber ? buildNumber.toInteger() : eidosVersionCode())
         versionName eidosVersion()
         ndk {
             abiFilters 'arm64-v8a'

@@ -11,6 +11,10 @@
 - For direct conversations in Kanto, use `actors.place` for added NPCs and `actors.onTalk` for native NPCs. Both turn the NPC toward the player and restore the original pose afterward. Keep movement and facing for automatic scenes in the scene script.
 - Test conversations from the side or behind the NPC. Reserve interactions without rotation for scenery and fixed objects.
 
+# Interface fonts
+
+- Use only the game's standard font for all new interface text, including labels, numbers, key hints and mockups. This is font 0 (12x15) of the archive `a/0/2/3`. Never use the small fonts 1 (10x10) and 2 (11x13), even where the [UI kit](eidos/docs/ui-kit.md) suggests them. If the text does not fit, change the layout.
+
 # Local ROM resources
 
 - Run `./game-assets prepare` in a new worktree before direct Cargo builds or asset tests. The Kanto launcher and `./kenon-map` already do this.

@@ -4,6 +4,8 @@
  *
  * Keep the original menu return states. When a mod has registered its
  * own Fly picker, close the party screen instead of opening the Unova map.
+ * REMEMBER (sdk/party_commands.h) goes on to the move relearner, a screen of
+ * the port's in the field menu (patch_ov010_event_shortcut_menu.c).
  */
 #include "ov010/field_event_types.h"
 
@@ -63,6 +65,9 @@ int EVENT_FIELD_PROCLINK_ReturnPokeList(ProcLinkWork *work, PokeListParam *listR
     case 21:
         work->context->command = listResult->command - 11;
         return 2;
+    case 0x70:                          /* BW_PARTY_CMD_REMEMBER */
+        work->nextState = 0x40;         /* PROC_RELEARN */
+        return 4;
     case 15:
         if (bw_lua_custom_fly && bw_lua_custom_fly(listResult->selectedSlot)) return 1;
         work->nextState = 7;

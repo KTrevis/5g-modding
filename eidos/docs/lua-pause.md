@@ -49,9 +49,7 @@ that copy. The next opening rebuilds the page.
 - The serialized page is limited to 256 KiB per mod. Keep labels short.
   The UI wraps detail text and clips list labels.
 
-See the [Lua types](../../mods/ui-kit/api.luals) and the optional
-[Quest Journal](../../mods/quest-journal/main.lua) for a two-tab example.
-It reads public data from other mods through [Scenario Kit](lua-quests.md).
+See the [Lua types](../../mods/ui-kit/api.luals) for the page and tab fields.
 
 ## Native interface
 

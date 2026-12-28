@@ -28,18 +28,18 @@ local function orchestrate(S)
         return outcome
     end
 
-    function combat.wildBattle(species, level, profile, music)
+    function combat.wildBattle(species, level, profile, music, traits)
         S.running()
         if S.exploring then return nil end
         if profile then
-            if field.startBattle(species, level, profile, music) ~= 1 then return nil end
+            if field.startBattle(species, level, profile, music, traits) ~= 1 then return nil end
             if profile.demo then
                 -- Native demonstrations have no player battle result.
                 pause("battle demonstration", nil, true)
                 ready("battle demonstration", true)
                 return true
             end
-        elseif not G.StartWildBattle(species, level, music) then return nil end
+        elseif not G.StartWildBattle(species, level, music, traits) then return nil end
         return waitWild(profile)
     end
 

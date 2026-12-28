@@ -195,6 +195,8 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
         }
     }
     r.x = mx + 12; r.y = my + IN_HEAD + 2; r.w = mapw; r.h = maph;
+    if (map && w->map.pad04)
+        ui_region_roamers(c, ui_region_page(), r, w->scroll.scale, w->scroll.pos.x, w->scroll.pos.y);
     {
         const int hit = eidos_ui_hit(r), click = (hit & EIDOS_UI_CLICK) != 0;
         int px, py;

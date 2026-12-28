@@ -28,6 +28,9 @@ int bw_egg_menu_page(u16 *ids, u16 *species, int cap);
  * (0xFFFF): how many units before the end, 0 when the game has the words. */
 int bw_egg_menu_label(int id, u16 *units, int cap);
 
+/* UTF-8 words as such units; the same answer. */
+int bw_egg_menu_units(const char *words, u16 *units, int cap);
+
 /* An entry was chosen for the Pokemon `mon`: the page that opens next
  * (BW_EGG_PAGE_*), or -1 when `*species` was confirmed.  Any id that is not
  * a page's closes the pages. */

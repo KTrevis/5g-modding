@@ -20,6 +20,10 @@ fn read(zip: &mut Archive, name: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+pub(super) fn library_recipe() -> Result<Vec<u8>> {
+    read(&mut Archive::new(Cursor::new(BUNDLE))?, "hgss.zip")
+}
+
 fn hash(data: &[u8]) -> String {
     hex::encode(digest::digest(&digest::SHA256, data))
 }
@@ -37,7 +41,7 @@ fn put(root: &Path, path: &str, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn seed(root: &Path, channel: &Channel) -> Result<()> {
+pub(super) fn seed(root: &Path, channel: &Channel) -> Result<u64> {
     let key = hex::decode(&channel.key)?;
     recover(root)?;
     fs::create_dir_all(root.join("profile/saves"))?;
@@ -53,14 +57,17 @@ pub(super) fn seed(root: &Path, channel: &Channel) -> Result<()> {
     } else {
         None
     };
-    // A new application always starts from its own content, then updates. The state
-    // left by a client without map support can list maps it never installed.
+    // A remote application includes the baseline built before its publication.
+    // Preserve more recent signed content, even on the first offline restart.
     if !seeded {
         if let Some(old) = &mut current {
             old.maps = None;
         }
     }
-    if !seeded || current.is_none() {
+    if current
+        .as_ref()
+        .is_none_or(|old| !seeded && old.revision <= baseline.revision)
+    {
         install(
             root,
             current.as_ref(),
@@ -83,7 +90,7 @@ pub(super) fn seed(root: &Path, channel: &Channel) -> Result<()> {
         }
         put(root, "tools/baseline", id.as_bytes())?;
     }
-    Ok(())
+    Ok(baseline.revision)
 }
 
 fn theme(root: &Path) -> Result<()> {
@@ -103,44 +110,6 @@ fn theme(root: &Path) -> Result<()> {
     Ok(())
 }
 
-fn number(bytes: &[u8]) -> usize {
-    u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize
-}
-
-// The signed app contains the control, difference and literal blocks in a ZIP.
-fn patch(source: &[u8], data: &[u8]) -> Result<Vec<u8>> {
-    ensure!(data.len() >= 8, "truncated patch");
-    let (a, b) = (number(data), number(&data[4..]));
-    ensure!(a % 24 == 0 && a + b <= data.len() - 8, "invalid patch");
-    let (control, payload) = data[8..].split_at(a);
-    let (mut diff, mut extra) = payload.split_at(b);
-    let mut pos = 0i64;
-    let mut result = Vec::with_capacity(payload.len());
-    for row in control.chunks_exact(24) {
-        let n = number(row);
-        let m = number(&row[8..]);
-        let seek = u64::from_le_bytes(row[16..].try_into()?);
-        ensure!(n <= diff.len() && m <= extra.len(), "invalid block");
-        for &d in &diff[..n] {
-            result.push(
-                source
-                    .get(pos as usize)
-                    .copied()
-                    .unwrap_or(0)
-                    .wrapping_add(d),
-            );
-            pos += 1;
-        }
-        result.extend_from_slice(&extra[..m]);
-        diff = &diff[n..];
-        extra = &extra[m..];
-        let offset = (seek & i64::MAX as u64) as i64;
-        pos += if seek >> 63 == 0 { offset } else { -offset };
-    }
-    ensure!(diff.is_empty() && extra.is_empty(), "incomplete patch");
-    Ok(result)
-}
-
 fn read_at(file: &mut fs::File, pos: u64, size: usize) -> Result<Vec<u8>> {
     ensure!(pos + size as u64 <= ROM_SIZE, "invalid NitroFS range");
     file.seek(SeekFrom::Start(pos))?;
@@ -149,16 +118,58 @@ fn read_at(file: &mut fs::File, pos: u64, size: usize) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn convert(root: &Path, recipe: &Recipe, zip: &mut Archive, file: &mut fs::File) -> Result<()> {
+// Keep this outside extract/ (Black can replace it), mods/ and the updater journal.
+const LIBRARY: &str = "heartgold/ipkj-v1";
+
+#[derive(Deserialize)]
+struct Entry {
+    id: u32,
+    path: String,
+    size: usize,
+    sha256: String,
+}
+
+fn extract_library(
+    root: &Path,
+    file: &mut fs::File,
+    files: &[Entry],
+    index: &[u8],
+    digest: &str,
+) -> Result<()> {
     let fat = number(&read_at(file, 0x48, 4)?) as u64;
+    let table = read_at(file, fat, 8 * files.len())?;
+    for (id, (entry, range)) in files.iter().zip(table.chunks_exact(8)).enumerate() {
+        let start = number(range);
+        let end = number(&range[4..]);
+        ensure!(
+            entry.id as usize == id && start.checked_add(entry.size) == Some(end),
+            "invalid NitroFS file {id}"
+        );
+        let bytes = read_at(file, start as u64, entry.size)?;
+        ensure!(hash(&bytes) == entry.sha256, "invalid NitroFS data {id}");
+        put(root, &format!("{LIBRARY}/{}", entry.path), &bytes)?;
+    }
+    put(root, &format!("{LIBRARY}/source.sha256"), digest.as_bytes())?;
+    put(root, &format!("{LIBRARY}/files.json"), index)
+}
+
+fn convert(root: &Path, recipe: &Recipe, zip: &mut Archive, files: &[Entry]) -> Result<bool> {
+    // Use the embedded index, never untrusted offsets or paths from the writable cache.
     for (group, ids) in &recipe.sources {
         let mut source = Vec::new();
         for id in ids {
-            let entry = read_at(file, fat + 8 * u64::from(*id), 8)?;
-            let start = number(&entry);
-            let end = number(&entry[4..]);
-            ensure!(end >= start, "invalid NitroFS file");
-            source.extend(read_at(file, start as u64, end - start)?);
+            let item = files.get(*id as usize).context("unknown NitroFS ID")?;
+            let path = format!("{LIBRARY}/{}", item.path);
+            check_path(root, &path)?;
+            let path = root.join(path);
+            if !path.is_file() || path.metadata()?.len() != item.size as u64 {
+                return Ok(false);
+            }
+            let bytes = fs::read(path)?;
+            if hash(&bytes) != item.sha256 {
+                return Ok(false);
+            }
+            source.extend(bytes);
         }
         let output = patch(&source, &read(zip, group)?)?;
         for (name, (kind, start, len, expected)) in &recipe.files {
@@ -176,7 +187,7 @@ fn convert(root: &Path, recipe: &Recipe, zip: &mut Archive, file: &mut fs::File)
             put(root, &format!("mods/kanto/{name}"), bytes)?;
         }
     }
-    Ok(())
+    Ok(true)
 }
 
 fn recipe(bytes: &[u8]) -> Result<(Archive<'_>, Recipe)> {
@@ -195,6 +206,14 @@ pub(super) fn imported(_: &Path) -> Result<BTreeSet<String>> {
 fn gold(root: &Path, path: Option<&Path>) -> Result<i32> {
     let bytes = read(&mut Archive::new(Cursor::new(BUNDLE))?, "recipe.zip")?;
     let (mut zip, recipe) = recipe(&bytes)?;
+    let complete = || {
+        recipe.files.iter().all(|(name, (_, _, _, expected))| {
+            fs::read(root.join("mods/kanto").join(name))
+                .is_ok_and(|bytes| hash(&bytes) == *expected)
+        })
+    };
+    let index = read(&mut zip, "files.json")?;
+    let files: Vec<Entry> = serde_json::from_slice(&index)?;
     if let Some(path) = path {
         let mut file = fs::File::open(path)?;
         let mut sha = digest::Context::new(&digest::SHA256);
@@ -214,15 +233,32 @@ fn gold(root: &Path, path: Option<&Path>) -> Result<i32> {
         if size != ROM_SIZE || hex::encode(sha.finish()) != recipe.sha256 {
             return Ok(2);
         }
-        convert(root, &recipe, &mut zip, &mut file)?;
-    }
-    for (name, (_, _, _, digest)) in &recipe.files {
-        let dest = root.join("mods/kanto").join(name);
-        if !dest.is_file() || hash(&fs::read(dest)?) != *digest {
-            ensure!(path.is_none(), "missing conversion output: {name}");
+        extract_library(root, &mut file, &files, &index, &recipe.sha256)?;
+    } else {
+        // The small set of converted Kanto files alone cannot satisfy a full import.
+        check_path(root, &format!("{LIBRARY}/files.json"))?;
+        if fs::read(root.join(LIBRARY).join("files.json"))
+            .ok()
+            .as_ref()
+            != Some(&index)
+        {
             return Ok(2);
         }
+        for file in &files {
+            let name = format!("{LIBRARY}/{}", file.path);
+            check_path(root, &name)?;
+            if !fs::read(root.join(name)).is_ok_and(|bytes| hash(&bytes) == file.sha256) {
+                return Ok(2);
+            }
+        }
+        if complete() {
+            return Ok(0);
+        }
     }
+    if !convert(root, &recipe, &mut zip, &files)? {
+        return Ok(2);
+    }
+    ensure!(complete(), "incomplete HeartGold conversion");
     Ok(0)
 }
 
@@ -237,6 +273,30 @@ unsafe extern "C" fn kanto_import(
 ) -> i32 {
     let result = std::panic::catch_unwind(|| -> Result<i32> {
         let root = Path::new(CStr::from_ptr(root).to_str()?);
+        // The Windows bootstrap consumes the active DLL's conversion recipe
+        // and exclusions. Recover these files on upgrades and rollbacks.
+        #[cfg(windows)]
+        if rom.is_null() && setup == 0 {
+            let mut bundle = Archive::new(Cursor::new(BUNDLE))?;
+            for name in [
+                "tools/hgss.zip",
+                "tools/heartgold.sha256",
+                "tools/scenario/heartgold/packs.sha256",
+            ] {
+                check_path(root, name)?;
+                let bytes = read(
+                    &mut bundle,
+                    if name == "tools/hgss.zip" {
+                        "hgss.zip"
+                    } else {
+                        name
+                    },
+                )?;
+                if fs::read(root.join(name)).ok().as_ref() != Some(&bytes) {
+                    put(root, name, &bytes)?;
+                }
+            }
+        }
         if setup != 0 {
             theme(root)?;
             return Ok(0);
@@ -277,8 +337,7 @@ mod tests {
 
     #[test]
     fn local_conversion_matches_desktop() -> Result<()> {
-        // Test the converter independently of header verification. Recreate
-        // only the file table and source blocks from the read-only local cache.
+        // Recreate just the FAT and file data, without cartridge headers or code.
         let raw = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extract/heartgold/raw");
         let files: Vec<serde_json::Value> =
             serde_json::from_slice(&fs::read(raw.join("files.json"))?)?;
@@ -294,8 +353,8 @@ mod tests {
         file.seek(SeekFrom::Start(0x48))?;
         file.write_all(&fat.to_le_bytes())?;
         let mut offset = fat + 8 * files.len() as u32;
-        for &id in recipe.sources.values().flatten() {
-            let item = &files[id as usize];
+        for (i, item) in files.iter().enumerate() {
+            let id = i as u32;
             assert_eq!(item["id"], id);
             let block = fs::read(raw.join(item["path"].as_str().unwrap()))?;
             file.seek(SeekFrom::Start(u64::from(fat + 8 * id)))?;
@@ -306,7 +365,27 @@ mod tests {
             offset += block.len() as u32;
         }
         assert_eq!(gold(root, None)?, 2);
-        convert(root, &recipe, &mut zip, &mut file)?;
+        let index = read(&mut zip, "files.json")?;
+        let entries: Vec<Entry> = serde_json::from_slice(&index)?;
+        assert_eq!(entries.len(), files.len());
+        extract_library(root, &mut file, &entries, &index, &recipe.sha256)?;
+        drop(file);
+        library::prepare(root)?;
+        let converted = root.join(library::LAYER);
+        for name in [
+            "hgss/sprites.json",
+            "hgss/3d/index.json",
+            "wb_sound_data.sdat/sdat.txt",
+        ] {
+            assert!(converted.join(name).is_file(), "{name}");
+        }
+        fs::remove_file(converted.join("hgss/sprites.json"))?;
+        library::prepare(root)?;
+        assert!(converted.join("hgss/sprites.json").is_file());
+        for entry in &entries {
+            let data = fs::read(root.join(LIBRARY).join(&entry.path))?;
+            assert_eq!(hash(&data), entry.sha256);
+        }
         assert_eq!(gold(root, None)?, 0);
         let mut count = 0;
         for list in [
@@ -324,7 +403,18 @@ mod tests {
             }
         }
         assert_eq!(recipe.files.len(), count);
-        fs::write(root.join("mods/kanto/kanto.leaders"), b"broken")?;
+        let target = root.join("mods/kanto/kanto.leaders");
+        let expected = fs::read(&target)?;
+        fs::write(&target, b"broken")?;
+        assert_eq!(gold(root, None)?, 0);
+        assert_eq!(fs::read(&target)?, expected);
+        let input = root.join(LIBRARY).join("a/0/4/0");
+        fs::write(&input, vec![0; input.metadata()?.len() as usize])?;
+        assert_eq!(gold(root, None)?, 2);
+        fs::remove_file(&target)?;
+        assert_eq!(gold(root, None)?, 2);
+        fs::write(&target, expected)?;
+        fs::remove_dir_all(root.join(LIBRARY))?;
         assert_eq!(gold(root, None)?, 2);
         Ok(())
     }

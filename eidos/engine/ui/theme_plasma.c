@@ -300,7 +300,7 @@ static void plasma_battle_command(EidosUiCtx *c, int x, int y, int w, int h, int
 }
 
 static void plasma_battle_move(EidosUiCtx *c, int x, int y, int w, int h, int type, const char *name, int pp,
-                              int maxpp, int sel, int enabled)
+                              int maxpp, int sel, int enabled, int effect)
 {
     int a = rise_a(enabled ? 255 : 130), cx, font;
 
@@ -318,6 +318,7 @@ static void plasma_battle_move(EidosUiCtx *c, int x, int y, int w, int h, int ty
     font = ui_text_w(name, UI_FONT_LARGE) <= w - 20 ? UI_FONT_LARGE : UI_FONT_MEDIUM;
     rx_label(c, cx + 3 - ui_text_w(name, font) / 2, y + 8, name, sel, enabled && pp > 0 ? RX_TEXT : RX_MUTED, font);
     rx_type_word(c, cx - 3 - ui_text_w(ui_type_name(type), UI_FONT_SMALL) / 2, y + h - 18, type, sel);
+    ui_effect_mark(c, x + LEAN(h) / 2 + w - 16, y + h - 14, effect, sel ? UI_MARK_LIGHT : 0, a);
 }
 
 /* A wordless button: a chip of the band, its cap in the accent. */

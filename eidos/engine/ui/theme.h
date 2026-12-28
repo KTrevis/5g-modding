@@ -193,6 +193,11 @@ typedef struct UiDressupLayout {
     EidosUiRect done;
 } UiDressupLayout;
 
+/* A move's matchup as chevrons (engine/ui/theme_bw_kit.c). */
+#define UI_MARK_LIGHT   1
+#define UI_MARK_OUTLINE 2
+void ui_effect_mark(EidosUiCtx *c, int cx, int cy, int eff, int flags, int a);
+
 /* The chosen move, for battle_move_info. */
 typedef struct UiMoveInfo {
     const char *name;
@@ -201,6 +206,9 @@ typedef struct UiMoveInfo {
     int category;               /* 0 physical, 1 special, 2 status         */
     int power, accuracy;        /* 0: none                                 */
     int pp, maxpp;
+    const char *effect;         /* "Super effective"..., NULL: nothing to say */
+    const char *times;          /* "x4"..., with it */
+    u32 effect_col;
 } UiMoveInfo;
 
 /*
@@ -515,9 +523,9 @@ typedef struct UiThemeOps {
     /* One command (0 FIGHT, 1 BAG, 2 POKEMON, 3 RUN) in its colour. */
     void (*battle_command)(EidosUiCtx *c, int x, int y, int w, int h, int which,
                            const char *label, u32 color, int sel, int enabled);
-    /* One move: its type, name and PP. */
+    /* One move: its type, name and PP, and its matchup on the foe (ui_effect_mark's, -1 none). */
     void (*battle_move)(EidosUiCtx *c, int x, int y, int w, int h, int type, const char *name,
-                        int pp, int maxpp, int sel, int enabled);
+                        int pp, int maxpp, int sel, int enabled, int effect);
     /* The chosen move's facts where the theme puts them. */
     void (*battle_move_info)(EidosUiCtx *c, const UiBattleLayout *l, const UiMoveInfo *m);
     /* A side's six party balls (side 0 yours, 1 the foe's; kinds as the

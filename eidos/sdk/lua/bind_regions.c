@@ -33,6 +33,25 @@ int bw_bind_regions(lua_State *L, BwLuaBindings *b, int id)
         }
         return 1;
     }
+    case LUA_MAP_ROAMERS: {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        lua_Integer count = luaL_len(L, 1);
+        luaL_argcheck(L, count >= 0 && count <= BW_MAP_ROAMERS, 1, "too many roamers");
+        BwMapRoamer markers[BW_MAP_ROAMERS];
+        for (int i = 0; i < count; ++i) {
+            lua_geti(L, 1, i+1);
+            luaL_checktype(L, -1, LUA_TTABLE);
+            lua_getfield(L, -1, "zone");
+            markers[i].zone = checked(L, -1, 16, 0);
+            lua_pop(L, 1);
+            lua_getfield(L, -1, "species");
+            markers[i].species = checked(L, -1, 16, 0);
+            lua_pop(L, 2);
+        }
+        r.args[0] = count * sizeof *markers;
+        lua_pushboolean(L, bw_lua_service(b->slot, id, &r, (char *)markers));
+        return 1;
+    }
     case LUA_MAP_REGIONS: {
         size_t size;
         bytes = (char *)luaL_checklstring(L, 1, &size);

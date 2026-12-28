@@ -21,7 +21,7 @@ Léo fait le trajet à pied avec le joueur. À l’aller, il part de l’arène 
 1. Terminer le voyage, entrer au Panthéon et présenter 60 espèces de Kanto capturées au Professeur Chen. Revenir avec le Pokédex National chez Ciléo.
 2. Au Mont Braise, écouter le premier mot de passe, battre les deux sbires et utiliser Force. Remettre le Rubis à Ciléo pour échanger le Tri-Passe contre le Passe Prisme.
 3. Sur l’Île 4, trouver Cascade et aider Olga dans la Grotte de Glace. Sur l’Île 6, utiliser Coupe au Trou Percé. Suivre les indications en braille. Le scientifique vole le Saphir et révèle le second mot de passe.
-4. Sur l’Île 5, entrer dans l’Entrepôt Rocket, battre les administrateurs puis Gédéon. Rapporter le Saphir à Ciléo. Le garde libère la [Caverne Azurée](cerulean-cave.md). Olga quitte sa maison. Un légendaire itinérant peut apparaître dans les herbes de Kanto selon le premier partenaire. L’Île 7 reste facultative.
+4. Sur l’Île 5, entrer dans l’Entrepôt Rocket, battre les administrateurs puis Gédéon. Rapporter le Saphir à Ciléo. Le garde libère la [Caverne Azurée](cerulean-cave.md). Olga quitte sa maison. Raikou, Entei et Suicune parcourent alors Kanto. L’Île 7 reste facultative.
 
 ## Annexes
 
@@ -29,8 +29,8 @@ Léo fait le trajet à pied avec le joueur. À l’aller, il part de l’arène 
 - **Îles 2 et 3** — capacités ultimes, rappel de capacités contre des champignons et Pépite du prospecteur après le Pokédex National.
 - **Île 4** — deux pensionnaires et retrait d’Œuf. La pension utilise le registre natif partagé avec la Route 5. Choisir le pensionnaire à reprendre. Le couple indique la compatibilité des deux Pokémon. Récupérer l’Œuf ou confirmer son abandon avant un retrait.
 - **Île 5** — Œuf de Togepi avec amitié maximale, Limonade au Mémorial, [Selphy](jeux-et-enigmes.md#selphy) dans la Grotte Perdue puis à sa résidence.
-- **Île 6** — dresseurs et revanches à Forbuissons, record de taille de Scarhino.
-- **Île 7** — [Tour Dresseurs](trainer-tower.md) et sept rochers de la [Clé Tanoby](jeux-et-enigmes.md#clé-tanoby). Les Zarbi apparaissent dans les chambres après la résolution du puzzle.
+- **Île 6** — dresseurs et revanches à Forbuissons.
+- **Île 7** — [Tour Dresseurs](trainer-tower.md) et sept rochers de la [Clé Tanoby](jeux-et-enigmes.md#clé-tanoby). Les Pokémon sauvages (Abra, Kadabra, Soporifik et M. Mime) apparaissent dans les chambres après la résolution du puzzle.
 
 ## Adaptations et sauvegardes
 
@@ -48,4 +48,4 @@ Avec le Badge Marais et Éclate-Roc, briser les rochers fissurés. Avec le Badge
 
 Les étapes du [Centre Réseau](../mods/kanto/sevii_network.lua) sont séparées entre le voyage initial (seviiTrip) et la recherche des gemmes (seviiNetwork). Les anciens résultats de la patrouille conservent les bonus de revanche déjà gagnés. Ils ne valident pas le scénario des gemmes. Les anciennes quêtes de la patrouille, des paniers, des estampes et des relevés ne sont plus proposées.
 
-Après la connexion, la Ligue propose des équipes renforcées. Les dresseurs de route atteignent le dernier palier de revanche. Voir le [Cherche VS et le légendaire itinérant](rematches.md).
+Après la connexion, la Ligue propose des équipes renforcées. Les dresseurs de route atteignent le dernier palier de revanche. Voir le [Cherche VS et les légendaires itinérants](rematches.md).

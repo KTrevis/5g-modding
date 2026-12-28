@@ -9,6 +9,8 @@ Répondre en français. Titres et descriptions en anglais.
 
 **Ne jamais envoyer une vidéo que l'utilisateur n'a pas validée.** Livrer d'abord le MP4 final local et sa miniature, avec le titre, la description et la date prévus, puis attendre son accord explicite sur ce fichier. Invoquer ce skill ou demander une vidéo « avec youtube-upload » ne vaut pas validation. Programmer compte comme envoyer. Toute modification du montage ou de la miniature demande une nouvelle validation. `list` et `--dry-run` restent permis avant.
 
+**Programmer toutes les vidéos et tous les Shorts à minuit (00 h 00, Europe/Paris), sauf indication contraire de l’utilisateur.** Cette règle vaut aussi pour les changements de date. « Ce soir à minuit » désigne 00 h 00 le lendemain.
+
 **Envoyer uniquement sur demande explicite.** Une demande de montage ou un envoi précédent ne suffit pas. Sans précision, programmer. N'utiliser `public` que si l'utilisateur veut une publication immédiate. L'outil ne supprime aucune vidéo. L’envoi inclut la miniature de chaque nouvelle vidéo. Pour les vidéos déjà en ligne, limiter les modifications à la reprise d’une miniature en attente ou, sur demande explicite, à `thumbnails` pour les Shorts programmés et à `reschedule`.
 
 ## Miniatures
@@ -44,12 +46,12 @@ Un objet, ou un tableau pour une série. Les chemins sont relatifs au manifeste.
   "thumbnail": "MonShort-thumbnail.png",
   "title": "Titre anglais court",
   "description": "Accroche.\n\nPokémon Kanto 5G is a fan-made Kanto adventure built on the work of Project Holon.\nFull trailer: https://www.youtube.com/watch?v=_AeBc94_r1w\nDiscord: https://discord.gg/JbwcPaezHH\n\n#Pokemon #Kanto #Shorts",
-  "date": "2027-01-14T17:45+01:00"
+  "date": "2027-01-14T00:00+01:00"
 }
 ```
 
 - `date` programme la publication. La remplacer par `"visibility": "private"`, `"unlisted"` ou `"public"` pour un envoi sans date.
-- Sans date demandée, prendre une semaine après la dernière programmation de la même série dans `list`, à 17 h 45. Le décalage de Paris vaut +01:00 en hiver et +02:00 en été.
+- Sans date demandée, prendre une semaine après la dernière programmation de la même série dans `list`. Le décalage de Paris vaut +01:00 en hiver et +02:00 en été.
 - La description doit contenir Project Holon et l'invitation Discord. L'audience déclarée est « non destinée aux enfants ».
 
 ## Ajouter les miniatures aux Shorts déjà programmés
@@ -70,7 +72,7 @@ node youtube.mjs reschedule out/previews/dates.json --dry-run
 node youtube.mjs reschedule out/previews/dates.json
 ```
 
-Le fichier est un tableau de `{"id": "…", "date": "2027-01-14T17:45+01:00"}`, avec l'`id` affiché par `list`. Seules les vidéos « Programmée » sont acceptées. L'outil relit la date et l'heure après chaque changement. Mettre aussi à jour la date du manifeste et du journal d'envoi s'ils sont encore présents.
+Le fichier est un tableau de `{"id": "…", "date": "2027-01-14T00:00+01:00"}`, avec l'`id` affiché par `list`. Seules les vidéos « Programmée » sont acceptées. L'outil relit la date et l'heure après chaque changement. Mettre aussi à jour la date du manifeste et du journal d'envoi s'ils sont encore présents.
 
 ## Échecs et reprise
 

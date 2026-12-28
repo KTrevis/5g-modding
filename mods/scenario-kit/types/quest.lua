@@ -201,8 +201,9 @@ function Quest.attachBattle(profile, onReturn) end
 ---@param level integer
 ---@param profile? EidosBattleProfile Omit for a native wild encounter.
 ---@param music? integer Sequence ID, 1000..1299.
+---@param traits? EidosWildTraits Drawn in advance, as by a search device.
 ---@return integer|true|nil outcome Native outcome, true for a completed demonstration, nil when rejected or cancelled.
-function Quest.wildBattle(species, level, profile, music) end
+function Quest.wildBattle(species, level, profile, music, traits) end
 
 ---Scene only. Choose a party member or a member of one PC box. Same byte limit as choose.
 ---@param prompt string

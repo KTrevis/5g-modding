@@ -1150,6 +1150,33 @@ static int apply_msg(const char *rel, const Collect *c, const u8 **data,
 
 #define SDAT_MODS_MAX 32
 
+/* Only the top configuration above the imported library takes effect.
+ * A malformed override must not disable the entire sound archive. */
+static void configure_hgss(const char *rel, u32 index, BwSdatDecl *decl)
+{
+    for (u32 i = bw_mod_count(); i > index + 1; --i) {
+        char path[1400], err[256];
+        if (snprintf(path, sizeof(path), "%s/%s/hgss.txt", bw_mod_root_at(i - 1), rel)
+            >= (int)sizeof(path) || bw_plat_path_kind(path) != BW_PATH_FILE) continue;
+        u32 size = 0;
+        u8 *bytes = read_whole(path, &size);
+        char *text = bytes ? realloc(bytes, (size_t)size + 1) : NULL;
+        if (!text) {
+            free(bytes);
+            fprintf(stderr, "vfs: %s: cannot read audio settings\n", path);
+            return;
+        }
+        text[size] = 0;
+        if (memchr(text, 0, size)) {
+            fprintf(stderr, "vfs: %s: invalid audio settings\n", path);
+        } else if (bw_sdat_configure(decl, text, err, sizeof(err))) {
+            fprintf(stderr, "vfs: %s: %s\n", path, err);
+        }
+        free(text);
+        return;
+    }
+}
+
 /*
  * An SDAT is not a NARC.  A mod holding a directory at its path adds
  * sequences, banks and wave archives through `sdat.txt` there
@@ -1206,6 +1233,9 @@ static int build_sdat(const char *rel, int layer, u8 **out, u32 *out_size)
             goto done;
         }
         free(text);
+        if (strcmp(bw_mod_name_at(i), "HGSS") == 0) {
+            configure_hgss(rel, i, &decls[nadd]);
+        }
         files[nadd] = (BwSdatFile *)calloc(decls[nadd].count + 1, sizeof(BwSdatFile));
         if (files[nadd] == NULL) {
             nadd++;

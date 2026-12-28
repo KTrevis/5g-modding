@@ -85,14 +85,39 @@ local function afterBattle()
 end
 
 local rollEncounter = require("mods.adventure.encounters")
+local searches = require("mods.adventure.searches")
 local limits = {20,40,55,65,75,85,90,95,99,100}
 local function encounter(zone)
     battle(rollEncounter(slots[zone], limits))
     afterBattle()
 end
+for zone = 680, 683 do
+    searches.list(zone, "grass", slots[zone], limits)
+    Q.map(zone):onEnter(searches.publish)
+    Q.map(zone):onIdle(function()
+        if not playing() or Q.active() then return end
+        local species, level, traits = searches.take(zone)
+        if not species then return end
+        Q.run("safari-wild", function()
+            battle(species, level, nil, traits)
+            afterBattle()
+        end)
+    end)
+end
 
 Mod.On("encounter.wild", function(e)
     if not slots[e.zone] then return end
+    if searches.active() then return true end
+    -- Rustling grass keeps its own table but plays by the Safari's rules.
+    -- Refusing the native battle also clears the spot.
+    if e.method == G.ENCOUNTER_SHAKING and playing() and not Q.active() and (e.species or 0) ~= 0 then
+        local species, level = e.species, e.level
+        Q.run("safari-wild", function()
+            battle(species, level)
+            afterBattle()
+        end)
+        return true
+    end
     -- Grass rolls are scripted. Only the Bag's fishing event may own a
     -- native encounter, and it must use the current visit's Safari Balls.
     if e.method ~= G.ENCOUNTER_FISHING or not playing() or Q.active()
@@ -110,7 +135,7 @@ for zone = 680, 688 do
         if zone > 683 or Q.active() then return end
         if not ticket.step() then
             Q.run("safari-time", function() finish("Time's up!") end)
-        elseif tallGrass(zone, e) and math.random(256) <= 30 then
+        elseif tallGrass(zone, e) and not searches.active() and math.random(256) <= 30 then
             Q.run("safari-wild", function() encounter(zone) end)
         end
     end)
@@ -159,8 +184,8 @@ end
 
 actors.place {zone = 688, id = "safari-host", when = playing, sprite = 69, x = 8, z = 7, dir = 1,
     talk = function()
-        if state.gotHM03 then return Q.say("With the Soul Badge, a Pokémon that knows Surf can carry you across water.") end
-        Q.say("You found the Secret House! You've earned a prize. Teach Surf to a Pokémon and win the Soul Badge to cross water.")
+        if state.gotHM03 then return Q.say("With HM03 and the Soul Badge, a Pokémon that can learn Surf can carry you across water.") end
+        Q.say("You found the Secret House! You've earned a prize. Keep it in your Bag and win the Soul Badge to cross water with a Pokémon that can learn Surf.")
         machine(items.hm03, "gotHM03", "HM03", "Surf")
     end}
 
@@ -188,7 +213,7 @@ actors.place {zone = 622, id = "warden-rock", sprite = 206, x = 3, z = 8, dir = 
         local p, rock = player:position(), actor:Inspect()
         if not p or not rock or rock.z ~= 8 or p.x ~= 3 or p.z ~= 9 then return Q.say("There's no room to push it that way.") end
         if fieldMoves.strength("Use Strength to push the boulder?", "A Pokémon could push this boulder with Strength.",
-            "You need the Rainbow Badge to use Strength here.", "Teach Strength to a Pokémon and bring it here.") then
+            "You need the Rainbow Badge to use Strength here.", "You'll need HM04 and a Pokémon that can learn Strength.") then
             Q.walk(actor, {Patrol.Move.up(1)}, 120)
         end
     end}

@@ -16,6 +16,29 @@ static int target_match(void)
     return bt_read(&b) && b.in != NULL && b.screen == 3;
 }
 
+extern u32 WAZA_TOOL_GetParam(u32 move, u32 param) __attribute__((weak));
+
+/* The chosen move, from the choice the battle holds (the aux view's action: the move's id at bit 7). */
+static int target_move(const Bt *b)
+{
+    u32 raw = rd32(b->aux, 0x70) != 0 ? rd32(rdp(b->aux, 0x70), 0) : 0;
+
+    return (int)((raw >> 7) & 0xFFFFu);
+}
+
+/* The chosen move's matchup on the foe at a view position; -1 for an ally. */
+static int target_effect(const Bt *b, int vp)
+{
+    u8 *user = rdp(b->core, 0xBC);
+    int move = target_move(b);
+
+    if ((vp & 1) == 0 || !gptr_ok(user) || move == 0 || WAZA_TOOL_GetParam == NULL) {
+        return -1;
+    }
+    return bt_move_effect(user, move, (int)WAZA_TOOL_GetParam((u32)move, 0), WAZA_TOOL_GetParam((u32)move, 2) == 0,
+                          bt_poke_at_view(b, vp));
+}
+
 static void target_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     static const char *const hints[] = { "A", "Choose", "B", "Back" };
@@ -233,6 +256,12 @@ static void target_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
                 }
             } else
             ui_cursor_corners(c, mr[ci].x, mr[ci].y, mr[ci].w, mr[ci].h, UI_CYAN);
+            for (i = 0; i < rows; i++) {
+                if (legal[i]) {
+                    ui_effect_mark(c, mr[i].x + mr[i].w / 2, mr[i].y - 7, target_effect(&b, vp_list[i]),
+                                   UI_MARK_OUTLINE, 255);
+                }
+            }
         }
     }
     /* The game lays the targets out as two rows (foes over the own side);
@@ -310,6 +339,9 @@ static void target_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
             ui_gender(c, tx2 + 2, ry + 2, mvw.gender, UI_FONT_LARGE);
         }
+        if (legal[i]) {
+            ui_effect_mark(c, x + cw - 12, ry + 9, target_effect(&b, vp), 0, 255);
+        }
         ui_bar(c, x + 30, ry + 17, cw - 40, 3, mvw.hp, mvw.maxhp);
         if (!legal[i]) {
             ui_fill(c, x + 3, ry + 3, cw - 6, 16, UI_INK, 120);
@@ -342,10 +374,9 @@ static void target_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         eidos_ui_press(BW_KEY_B, 2);
     }
     {
-        u32 raw = rd32(b.aux, 0x70) != 0 ? rd32(rdp(b.aux, 0x70), 0) : 0;
         char mname[40];
 
-        if (!bt_move_name((int)((raw >> 7) & 0xFFFFu), mname, sizeof(mname))) {
+        if (!bt_move_name(target_move(&b), mname, sizeof(mname))) {
             snprintf(mname, sizeof(mname), "%s", ui_tr("the move"));
         }
         snprintf(prompt_buf, sizeof(prompt_buf), ui_trf("Use %s on which?"), mname);
