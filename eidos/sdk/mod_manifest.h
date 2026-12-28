@@ -87,6 +87,7 @@ typedef struct BwModManifest {
     char          *settings;       /* the settings declaration, or NULL */
     char          *json;           /* checked JSON, NULL for legacy mods */
     char          *preferences;    /* optional per-profile settings */
+    int            skip_normal_speed; /* menu choice at load time */
     char          *legacy_text;       /* original TXT for live change detection */
     char          *lua_entry;         /* optional Lua entry file */
     char          *ui_text;        /* `ui_text = <file>`: the interface's words

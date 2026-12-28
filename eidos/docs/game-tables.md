@@ -53,6 +53,20 @@ Inches and tenths of a pound are rounded to the nearest.
     move.572 = 469        # Crafty Shield's lines from Quick Guard's
     item.630 = 17         # item 630's lines from the Potion's
 
+## reusable_items.txt
+
+Keep an item after using it on a Pokémon from the Bag. Each row gives
+the item ID and a flag (zero consumes it, nonzero keeps it). Missing
+IDs use normal consumption. For example, Quality of Life copies Rare Candy's
+record from `a/0/2/4/50` to member 677, sets `limit.items` to 677 and adds
+this line to `eidos/tables/reusable_items.txt`:
+
+    677 = 1
+
+The party screen applies the usual eligibility checks and effects.
+Giving the item to a Pokémon still moves it out of the Bag. The flag
+does not affect battle use, selling, discarding or script removals.
+
 ## item_icons.txt
 
 Maps each item's bag icon to its tile member and palette member in a/0/2/5.
