@@ -68,6 +68,25 @@ def validate_mods(mods, catalog):
     return True
 
 
+def follower_assets(folder, table):
+    """Ship only the sprite sheets declared by Followers, never the source archive."""
+    for line in table.decode().splitlines():
+        line = line.partition("#")[0].strip()
+        if not line:
+            continue
+        match = re.fullmatch(r"0x[0-9A-Fa-f]+\s*=\s*(sprites/[0-9]{4}-(?:normal|shiny)\.png)\s+like\s+.*", line)
+        if not match:
+            raise ValueError(f"Invalid follower sprite declaration - {line}")
+        name = match[1]
+        path = folder / name
+        if path.resolve() != path or not path.is_file():
+            raise ValueError(f"Missing follower sprite or unsupported symlink - {path}")
+        content = path.read_bytes()
+        if not content.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError(f"Invalid follower PNG - {path}")
+        yield f"mods/followers/{name}", content
+
+
 def sources(folder):
     # Positive list. Never walk extracted archives, sound banks or local profiles.
     files = [folder / "eidos_mod.json"]
@@ -78,6 +97,10 @@ def sources(folder):
     )
     files.extend(folder.glob("*.txt"))
     files.extend((folder / "eidos/tables").glob("*.txt"))
+    if folder.name == "followers":
+        files.append(folder / "credits.tsv")
+        for license_id in ("CC_BY-NC_4", "PMDCollab_1", "PMDCollab_2"):
+            files.append(folder / f"license_history/LICENSE.{license_id}.md")
     result = {}
     imported = imported_files() if folder.name == "kanto" else set()
     for p in files:
@@ -91,6 +114,8 @@ def sources(folder):
         if b"\0" in content:
             raise ValueError(f"Unexpected binary file - {p}")
         result[name] = content
+    if folder.name == "followers":
+        result.update(follower_assets(folder, result["mods/followers/eidos/tables/overworld.txt"]))
     code = json.loads(result[f"mods/{folder.name}/eidos_mod.json"]).get("code")
     if code is not None:
         module = folder / "mod.wasm"
@@ -139,7 +164,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
     data = {
         "format": 3,
-        "min_engine": engine["minimum"],
+        "min_engine": max(engine["minimum"], 2 if "followers" in mods else 1),
         "platform": "all",
         "api": 7,
         "version": version,

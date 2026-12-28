@@ -71,6 +71,20 @@ et le contenu dans la même transaction. Si le moteur Windows conservé sur
 le serveur est trop ancien, la publication exige de le reconstruire.
 Distribuer les applications mobiles compatibles avant de relever le minimum.
 
+### Pokémon accompagnateurs
+
+Le mod `followers` est coché par défaut pour une nouvelle sélection. Si le
+lanceur a mémorisé une sélection, cocher `followers` dans **Mods**.
+`better-shinies` reste facultatif. Le paquet signé inclut les PNG déclarés
+dans la table overworld, les crédits et les licences. Les sources de travail
+et les aperçus locaux restent exclus.
+
+Les versions avec `followers` exigent le moteur 2. Le client de génération 1
+refuse les PNG dans un mod avant de vérifier la mise à jour de l’application.
+Pour une migration, distribuer d’abord les clients de génération 2 avec
+`followers` décoché, puis activer le mod. Les joueurs encore sur la génération
+1 après cette activation devront installer le nouveau client manuellement.
+
 ### Publier une application de bureau
 
 Pour publier les trois cibles
