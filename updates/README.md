@@ -194,7 +194,7 @@ transformation dans un programme de génération.
 
 Le mod `followers` est coché par défaut pour une nouvelle sélection. Si le
 lanceur a mémorisé une sélection, cocher `followers` dans **Mods**.
-`better-shinies` reste facultatif. Le paquet signé inclut les PNG déclarés
+L'option Better Shinies de QoL personnalise les couleurs après redémarrage. Le paquet signé inclut les PNG déclarés
 dans la table overworld, les crédits et les licences. Les sources de travail
 et les aperçus locaux restent exclus.
 

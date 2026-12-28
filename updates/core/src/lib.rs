@@ -969,6 +969,43 @@ mod tests {
             || panic!("spurious update"),
             |_| panic!("unnecessary download"),
         )?;
+        recover(root)?;
+        // An unpublished mod disappears from the launch list. Only paths
+        // owned by its previous package are removed, including local edits.
+        let mut old = verify(&raw, key.public_key().as_ref(), false)?;
+        let retired = "mods/retired/eidos_mod.json";
+        let extra = "mods/retired/local.lua";
+        let personal = "mods/personal/eidos_mod.json";
+        for name in [retired, extra, personal] {
+            let file = root.join(name);
+            fs::create_dir_all(file.parent().unwrap())?;
+            fs::write(file, b"local")?;
+        }
+        old.mods.push("retired".into());
+        old.packages.insert(
+            "retired".into(),
+            Package {
+                engine_version: None,
+                size: 1,
+                sha256: "00".repeat(32),
+                files: vec![retired.into()],
+            },
+        );
+        install(
+            root,
+            Some(&old),
+            &data,
+            &raw,
+            || {},
+            |_| panic!("unexpected fetch"),
+        )?;
+        assert!(!root.join(retired).exists());
+        assert_eq!(fs::read(root.join(extra))?, b"local");
+        assert_eq!(fs::read(root.join(personal))?, b"local");
+        assert_eq!(
+            mod_paths(root, &data)?,
+            root.join("mods/demo").to_string_lossy()
+        );
         Ok(())
     }
 
