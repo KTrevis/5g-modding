@@ -1,6 +1,6 @@
 # Quality of Life
 
-Eidos reads [profile-defaults.ini](profile-defaults.ini) from active mods when it selects the mod list at startup or restart. The preset selects Kosmos, toggles running with B, skips battle model preparation and uses hold for 2× fast-forward.
+Eidos reads [profile-defaults.ini](profile-defaults.ini) from active mods when it selects the mod list at startup or restart. The preset selects Plasma, toggles running with B, skips battle model preparation and uses hold for 2× fast-forward.
 
 Player choices in the profile or settings screen take priority. For a setting with no saved choice, the last mod with a valid value wins. Saving unrelated settings leaves these defaults out of the profile. Removing a preset restores the Eidos defaults for those settings on the next launch.
 
