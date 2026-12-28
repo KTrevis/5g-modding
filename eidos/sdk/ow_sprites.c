@@ -27,12 +27,45 @@
 #define MOD_CODES   (BW_OW_MOD_CODE_LAST - BW_OW_MOD_CODE_FIRST + 1u)
 #define MAX_FRAMES  64u
 
+typedef struct {
+    u16 from[15], to[15];
+    unsigned count;
+} ColourMap;
+
 typedef struct Line {
+    ColourMap colours;
     u32 code, like;                 /* like 0: the code's own row */
     u32 mod;                        /* bw_mod_root_at index */
-    u32 line;
+    u32 line, species, shiny;
     char png[256];
 } Line;
+
+static u16 followers[2][650];
+static int have_followers;
+static u8 follower_gap[MOD_CODES];
+
+/* The native 64px sheet cannot contain the largest followers. Keep their
+ * 12 poses in RAM with a 128px stride. Only one pose needs VRAM. */
+static u8 *wide[MOD_CODES];
+
+const u8 *bw_ow_wide_sheet(u32 code)
+{
+    u32 index = code - BW_OW_MOD_CODE_FIRST;
+    return index < MOD_CODES ? wide[index] : NULL;
+}
+
+u32 bw_ow_follower_gap(u32 code)
+{
+    u32 index = code - BW_OW_MOD_CODE_FIRST;
+    return index < MOD_CODES && follower_gap[index] ? follower_gap[index] : 1;
+}
+
+u32 bw_ow_follower(u32 species, int shiny)
+{
+    if (!species) return have_followers;
+    if (species >= 650) return 0;
+    return shiny && followers[1][species] ? followers[1][species] : followers[0][species];
+}
 
 static Line *g_lines;
 static u32 g_nlines, g_cap;
@@ -279,8 +312,45 @@ static int png_frames(const BwPng *png, const Btx *b, u8 *cells, u16 colours[16]
     return 0;
 }
 
+/* Match the source colour, independent of PNG palette order. */
+static void remap(u16 palette[16], const ColourMap *map)
+{
+    for (unsigned i = 1; i < 16; ++i) {
+        for (unsigned j = 0; j < map->count; ++j) {
+            if (palette[i] == map->from[j]) {
+                palette[i] = map->to[j];
+                break;
+            }
+        }
+    }
+}
+
+static u8 *wide_sheet(const BwPng *png, const ColourMap *map, char *why, size_t len)
+{
+    Btx layout = { .frames = 12, .cw = 96, .ch = 80 };
+    u16 colours[16];
+    u8 *cells = malloc(12 * 96 * 80), *atlas = calloc(1, 65536 + 32);
+    if (!cells || !atlas || png_frames(png, &layout, cells, colours, why, len)) {
+        free(cells);
+        free(atlas);
+        return NULL;
+    }
+    for (u32 f = 0; f < 12; f++) {
+        for (u32 y = 0; y < 80; y++) {
+            u8 *row = atlas + (f * 80 + y) * 64;
+            const u8 *src = cells + (f * 80 + y) * 96;
+            for (u32 x = 0; x < 96; x += 2)
+                row[x / 2] = src[x] | (src[x + 1] << 4);
+        }
+    }
+    remap(colours, map);
+    for (u32 i = 0; i < 16; i++) wr16(atlas + 65536 + i * 2, colours[i]);
+    free(cells);
+    return atlas;
+}
+
 /* A copy of the template file with the PNG's frames and colours, or NULL. */
-static u8 *make_sprite(const u8 *tmpl, u32 n, const BwPng *png, char *why, size_t why_len)
+static u8 *make_sprite(const u8 *tmpl, u32 n, const BwPng *png, const ColourMap *map, char *why, size_t why_len)
 {
     Btx b;
     u8 *cells, *out;
@@ -297,6 +367,7 @@ static u8 *make_sprite(const u8 *tmpl, u32 n, const BwPng *png, char *why, size_
         free(cells);
         return NULL;
     }
+    remap(colours, map);
     memcpy(out, tmpl, n);
     for (f = 0; f < b.frames; f++) {
         const u8 *c = cells + (size_t)f * b.cw * b.ch;
@@ -329,9 +400,19 @@ static void export_all(const char *dir, const u8 *table, u32 rows)
         if (row[2] != 1) {
             continue;
         }
-        file = read_member("a/0/4/9", rd16(row + 0x10), &size, &sprites);
-        if (file == NULL || btx_parse(file, size, &b) != 0
-            || (idx = (u8 *)malloc((size_t)b.frames * b.cw * b.ch)) == NULL) {
+        const u8 *atlas = bw_ow_wide_sheet(rd16(row));
+        file = NULL;
+        if (atlas) {
+            b = (Btx){ .frames = 12, .cw = 96, .ch = 80, .palette = 65536 };
+        } else {
+            file = read_member("a/0/4/9", rd16(row + 0x10), &size, &sprites);
+            if (!file || btx_parse(file, size, &b) != 0) {
+                free(file);
+                continue;
+            }
+        }
+        idx = malloc((size_t)b.frames * b.cw * b.ch);
+        if (!idx) {
             free(file);
             continue;
         }
@@ -339,14 +420,14 @@ static void export_all(const char *dir, const u8 *table, u32 rows)
             for (y = 0; y < b.ch; y++) {
                 for (x = 0; x < b.cw; x++) {
                     u32 in = y * b.cw + x;
-                    u8 t = file[b.texel[f] + in / 2u];
+                    u8 t = atlas ? atlas[(f * b.ch + y) * 64 + x / 2u] : file[b.texel[f] + in / 2u];
 
                     idx[(size_t)y * b.frames * b.cw + f * b.cw + x] = (u8)(in % 2u == 0 ? t & 15u : t >> 4);
                 }
             }
         }
         for (f = 0; f < 16u; f++) {
-            u32 c = rd16(file + b.palette + f * 2u);
+            u32 c = rd16((atlas ? atlas : file) + b.palette + f * 2u);
 
             pal[f][0] = (u8)((c & 31u) << 3 | (c & 31u) >> 2);
             pal[f][1] = (u8)((c >> 5 & 31u) << 3 | (c >> 5 & 31u) >> 2);
@@ -412,7 +493,7 @@ static void read_lines(void)
         }
         while (fgets(text, sizeof text, f) != NULL) {
             Line l;
-            char code[24], png[256], word[8], like[24], *end;
+            char code[24], png[256], word[8], like[24], variant[12], *end;
             int k;
 
             n++;
@@ -420,7 +501,13 @@ static void read_lines(void)
                 *end = '\0';
             }
             memset(&l, 0, sizeof l);
-            k = sscanf(text, " %23[^= \t\r\n] = %255s %7s %23s", code, png, word, like);
+            k = sscanf(text, " %23[^= \t\r\n] = %255s %7s %23s follower %u %11s",
+                       code, png, word, like, &l.species, variant);
+            if (k == 6 && l.species > 0 && l.species < 650 &&
+                (!strcmp(variant, "normal") || !strcmp(variant, "shiny"))) {
+                l.shiny = !strcmp(variant, "shiny");
+                k = 4;
+            }
             if (k <= 0) {
                 continue;               /* (an empty line) */
             }
@@ -499,15 +586,59 @@ static void sync_caches(const u8 *table, u32 rows)
     }
 }
 
+/* Read after all sprite declarations so a palette-only mod can load first.
+ * Each line replaces the complete map for one code. */
+static void read_colours(void)
+{
+    for (u32 m = 0; m < bw_mod_count(); ++m) {
+        const char *root = bw_mod_root_at(m);
+        char path[1200], text[512];
+        if (!root || strlen(root) + 48 >= sizeof path) continue;
+        snprintf(path, sizeof path, "%s/eidos/tables/overworld-colours.txt", root);
+        FILE *file = fopen(path, "r");
+        if (!file) continue;
+        while (fgets(text, sizeof text, file)) {
+            ColourMap map = {0};
+            unsigned code, from, to;
+            int pos, len;
+            if (sscanf(text, "%4x %n", &code, &pos) != 1) continue;
+            while (map.count < 15 && sscanf(text + pos, "%4x=%4x %n", &from, &to, &len) == 2
+                   && from <= 0x7fff && to <= 0x7fff) {
+                map.from[map.count] = (u16)from;
+                map.to[map.count++] = (u16)to;
+                pos += len;
+            }
+            if (!map.count || text[pos]) {
+                fprintf(stderr, "eidos: %s: invalid colour map for %04X\n", path, code);
+                continue;
+            }
+            for (u32 i = 0; i < g_nlines; ++i) {
+                if (g_lines[i].code == code) {
+                    g_lines[i].colours = map;
+                    break;
+                }
+            }
+        }
+        fclose(file);
+    }
+}
+
 void bw_ow_sprites_apply(void)
 {
-    u32 tsize = 0, rows, sprites = 0, added = 0, made = 0, i;
+    u32 tsize = 0, rows, sprites = 0, added = 0, made = 0, files = 0, i;
     u8 *table, *grown;
     const char *dump = getenv("EIDOS_OW_EXPORT");
 
     g_builds++;
     g_built = 1;
     g_built_gen = bw_data_generation();
+    memset(followers, 0, sizeof followers);
+    have_followers = 0;
+    for (i = 0; i < MOD_CODES; i++) {
+        free(wide[i]);
+        wide[i] = NULL;
+        follower_gap[i] = 0;
+    }
     memset(g_mod_row, 0, sizeof g_mod_row);   /* (no mod codes until the table is read) */
     (void)bw_vfs_mem_clear("", "a/0/4/8", BW_VFS_MEM_ALL);
     (void)bw_vfs_mem_clear("", "a/0/4/9", BW_VFS_MEM_ALL);
@@ -516,6 +647,7 @@ void bw_ow_sprites_apply(void)
     bw_vfs_flush_path("a/0/4/9");
     bw_vfs_flush_path("a/0/5/8");
     read_lines();
+    read_colours();
     table = read_member("a/0/4/8", 0, &tsize, NULL);
     if (table == NULL || tsize < 4 + ROW) {
         free(table);
@@ -567,26 +699,51 @@ void bw_ow_sprites_apply(void)
             fprintf(stderr, "eidos: %s: %s: %s; left out\n", where, l->png, why);
             continue;
         }
-        tmpl = read_member("a/0/4/9", rd16(table + 4 + (u32)src * ROW + 0x10), &size, NULL);
-        sprite = tmpl != NULL ? make_sprite(tmpl, size, &png, why, sizeof why) : NULL;
-        bw_png_free(&png);
-        if (sprite == NULL) {
-            fprintf(stderr, "eidos: %s: %s: %s; left out\n", where, l->png, tmpl != NULL ? why : "no template");
+        int follower = l->species && l->code >= BW_OW_MOD_CODE_FIRST && l->code <= BW_OW_MOD_CODE_LAST;
+        int large = rows > 160 && follower && png.width == 192 && png.height == 256;
+        int extra = follower && png.width == 288 && png.height == 320;
+        /* Use code 160's 64px textures with the walking commands of the
+         * requested template. Extra-wide sheets go directly to field VRAM. */
+        const u8 *texture = table + 4 + (large ? 160u : (u32)src) * ROW;
+        u32 member = rd16(texture + 0x10);
+        if (extra) {
+            u8 *atlas = wide_sheet(&png, &l->colours, why, sizeof why);
+            bw_png_free(&png);
+            if (!atlas) {
+                fprintf(stderr, "eidos: %s: invalid wide sheet %s; left out\n", where, l->png);
+                continue;
+            }
+            wide[l->code - BW_OW_MOD_CODE_FIRST] = atlas;
+        } else {
+            tmpl = read_member("a/0/4/9", member, &size, NULL);
+            sprite = tmpl != NULL ? make_sprite(tmpl, size, &png, &l->colours, why, sizeof why) : NULL;
+            bw_png_free(&png);
+            if (sprite == NULL) {
+                fprintf(stderr, "eidos: %s: %s: %s; left out\n", where, l->png, tmpl != NULL ? why : "no template");
+                free(tmpl);
+                continue;
+            }
             free(tmpl);
-            continue;
-        }
-        if (bw_vfs_mem_set("", "a/0/4/9", sprites + made, sprite, size) != 0) {
-            free(tmpl);
+            member = sprites + files;
+            int failed = bw_vfs_mem_set("", "a/0/4/9", member, sprite, size);
             free(sprite);
-            continue;
+            if (failed) continue;
+            files++;
         }
-        free(tmpl);
-        free(sprite);
         dest = own >= 0 ? (u32)own : rows + added;
         row = grown + 4 + dest * ROW;
         memcpy(row, table + 4 + (u32)src * ROW, ROW);
         wr16(row, l->code);
-        wr32(row + 0x10, sprites + made);
+        wr32(row + 0x10, member);
+        if (large) {
+            row[7] = texture[7];
+            row[8] = texture[8];
+        }
+        if (follower) follower_gap[l->code - BW_OW_MOD_CODE_FIRST] = extra ? 3 : large ? 2 : 1;
+        if (l->species) {
+            followers[l->shiny][l->species] = (u16)l->code;
+            have_followers = 1;
+        }
         made++;
         if (own < 0) {
             added++;

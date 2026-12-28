@@ -1831,6 +1831,22 @@ def main(argv=None) -> int:
                 source = _need(source, start, "int roaming = 0;\n    " + start)
                 line = "BTL_SETUP_SetupWild(btlSetup, encount->gameData, party, &situation, param->isDoubleBattle, heapId);"
                 source = _need(source, line, line + "\n    if (roaming) BTL_SETUP_SetStatusFlag(btlSetup, 8);")
+            if spath.endswith("/arm9/billboard.c"):
+                # The largest follower frames use one streaming texture.
+                # Retain the field's 256 scale units per source pixel.
+                source = "extern int eidos_field_follower_pose(unsigned, unsigned);\n" + source
+                line = "((struct BbElem *)(elemIndex * sizeof(struct BbElem) + (sptr)board->elems))->cell = *cell;"
+                source = _need(source, line, """struct BbElem *elem = &board->elems[elemIndex];
+    elem->cell = *cell;
+    if (elem->imageIndex < board->imageCount) {
+        struct BbImage *image = &board->images[elem->imageIndex];
+        if (image->cellWidth == 96 && image->cellHeight == 80 &&
+            eidos_field_follower_pose(image->texKey, *cell)) {
+            elem->cell = 0;
+            elem->scaleX = 96 * 256;
+            elem->scaleY = 80 * 256;
+        }
+    }""")
             if spath.endswith("/arm9/pms_draw.c"):
                 # Keep the seven built-in items first. Both Bag UIs query
                 # this function for register, deselect and the row marker.
