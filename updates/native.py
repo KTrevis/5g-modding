@@ -1,6 +1,7 @@
 """One Eidos module per local build, shared by every requested host."""
 
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -14,7 +15,9 @@ EIDOS = ROOT / "eidos"
 
 
 def imported_files():
-    return {
+    """ROM outputs rebuilt by the player's import or by its generators."""
+    jobs = json.loads((ROOT / "updates/generators/recipes.json").read_text()).values()
+    return {"mods/kanto/" + job["output"] for job in jobs if job["output"].startswith("a/")} | {
         "mods/kanto/" + line.split("  ", 1)[1]
         for manifest in (
             EIDOS / "launcher/src-tauri/src/heartgold.sha256",

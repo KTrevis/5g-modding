@@ -178,6 +178,14 @@ restent utilisables avec le lanceur local.
   Le moteur interdit les imports WASI, limite la mémoire linéaire à 64 Mio
   et impose un budget d’exécution. Une erreur annule la mise à jour avant
   le remplacement des fichiers.
+- A program is a C file or a Rust library. The [champion](generators/champion/)
+  folder builds the Champion's room with Kenon's own code
+  ([champion.rs](../kenon/core/src/champion.rs)). Install its target with
+  `rustup target add wasm32-unknown-unknown`. Its allocator starts after the
+  output buffer because the client writes the inputs from `__heap_base`. After
+  a change, run `./kenon-map sync`, then copy the hashes from `kenon-map.json`
+  to `recipes.json`. The tests reject any difference between Kenon, the plan
+  and the program.
 - Le cache se trouve dans `tools/generated` et son index dans
   `tools/generation.json`. Le jeu charge les correctifs explicites de modèles
   en dernier. Les sources ROM et les sauvegardes ne sont jamais des destinations.
@@ -579,6 +587,14 @@ work=$(mktemp -d)
 "$python_hg" updates/hgss_library.py "$work/hgss.zip"
 python3 -m zipfile -c "$work/onboarding.zip" "$work/recipe.zip" "$work/hgss.zip"
 KANTO_BUNDLE="$work/onboarding.zip" cargo test --locked --manifest-path updates/core/Cargo.toml --features onboarding
+```
+
+To simulate a client update, copy the public manifest, its archives and
+`channel.json` into one folder. Run this test with a Python that has
+`cryptography`.
+
+```sh
+KANTO_PUBLISHED="$published" KANTO_BUNDLE="$work/onboarding.zip" cargo test --locked --manifest-path updates/core/Cargo.toml --features onboarding published_client -- --ignored
 ```
 
 ### Vérifier le client Mac ou Linux

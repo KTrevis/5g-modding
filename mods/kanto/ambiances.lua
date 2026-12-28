@@ -42,12 +42,14 @@ look.texture({0x572ADFCA}, {emit={0xb080ff, .9}, keep=.7})
 look.texture({0x5BA683D7, 0x875C7488}, {emit={0xff9050, .8}, keep=.7})
 look.texture({0xD2F588AC}, {emit={0x40e0ff, .9}, from=0x28f0ff, range=.3, radius=3, halo=.2})
 look.texture({0x66C850E4}, {emit={0x9060ff, .9}, from=0x8040f8, range=.3, radius=3, halo=.2})
+-- The Champion's silver seal.
+look.texture({0x71371CEE}, {emit={0xb8d0ff, .12}, keep=.9, radius=3, halo=.05})
 -- The gates of the Cinnabar gym.
 look.texture({0xD443F762}, {emit={0xff9a30, .7}, keep=.6, radius=4, halo=.3})
 -- The crystal balls of the Name Rater.
 look.texture({0xFE43B82A}, {emit={0xffdc90, .8}, keep=.6, radius=5, halo=.7})
 -- Water.
-look.texture({0x306D5EF2, 0x05DFCFF4}, {water=true})
+look.texture({0x306D5EF2, 0x05DFCFF4, 0x4D953C48}, {water=true})
 
 -- Outdoors ---------------------------------------------------------------
 -- The shadows painted on the maps fall to the right and towards the camera, so
@@ -243,6 +245,11 @@ define("arena shadow", {
     playerColor={0xd0b8ff, .25}, mist=.4, mistHeight=10, fogColor={0x3c2c70, .5}, vignette=.65,
     gain={.99, .96, 1.07}, lift={.008, 0, .025},
 })
+-- The Champion's marble: a cold, clear light over the dark pool.
+define("arena silver", {
+    extends="arena", sunColor={0xf4f7ff, .62}, skyColor={0xc4d4f8, .44}, groundColor={0x8098c8, .38}, water=.7,
+    playerColor={0xf0f4ff, .2}, bloom=.5, bloomThreshold=1, saturation=1, gain={.98, 1, 1.04}, lift={0, .003, .015},
+})
 define("arena ice", {
     extends="arena water", sunColor={0xf4f8ff, .55}, fogColor={0xc0dcf0, .5}, mist=.3, mistHeight=9, bloom=.7,
 })
@@ -325,7 +332,8 @@ zones({739}, "arena fire")
 zones({756}, "arena ice")
 zones({757}, "arena stone")
 zones({758}, "arena shadow")
-zones({759, 760}, "arena")
+zones({759}, "arena")
+zones({760}, "arena silver")
 zones({761}, "glory")
 zones(range(957, 965), "arena")
 zones({502, 503, 504}, "tower")

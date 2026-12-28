@@ -14,7 +14,7 @@ TRANSIENT = {
     429: ("guide", [(48, 249), (49, 249)]),
     433: ("dexRival", [(6, 11)]),
     470: ("bill", [(9, 8), (12, 8), (5, 6)]),
-    760: ("maitre-oak", [(7, 16)]),
+    760: ("maitre-oak", [(5, 17)]),
 }
 
 # These pairs cannot be visible at the same time. Other conditional actors
