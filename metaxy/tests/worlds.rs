@@ -357,8 +357,9 @@ async fn items_for_an_absent_player_wait_with_their_index() {
     let mut misty = conn(&a).await;
     let p2 = misty.join(&code, "Misty", GEN).await.unwrap();
     misty.confirm().await.unwrap();
-    sleep(Duration::from_millis(100)).await;
+    wait_log(dir.path(), &code, "confirm", 1).await;
     drop(misty);
+    assert_eq!(next(&mut ash, 'X').await, "2");
     let (locs1, to1) = locations(&p1.data);
     let for_misty = to1[&2];
     assert!(for_misty > 100);
@@ -418,7 +419,10 @@ async fn items_for_an_absent_player_wait_with_their_index() {
     ash.send('V', b"goal").await.unwrap();
     misty.send('V', b"goal").await.unwrap();
     misty.send('V', b"goal").await.unwrap();
-    sleep(Duration::from_millis(300)).await;
+    // A departure is processed after both goals on Misty's connection.
+    misty.send('B', b"").await.unwrap();
+    assert_eq!(next(&mut ash, 'X').await, "2");
+    wait_log(dir.path(), &code, "goal", 2).await;
     let log = std::fs::read_to_string(dir.path().join(&code).join("log")).unwrap();
     assert_eq!(log.lines().filter(|l| l.contains("\"goal\"")).count(), 2);
     let checks = log.lines().filter(|l| l.contains("\"check\"")).count();
@@ -435,7 +439,7 @@ async fn restart_rebuilds_from_the_store() {
     let (locs1, to1) = locations(&p1.data);
     ash.checks(&locs1[..300]).await.unwrap();
     ash.send('V', b"goal").await.unwrap();
-    sleep(Duration::from_millis(300)).await;
+    wait_log(dir.path(), &code, "goal", 1).await;
     let half: usize = p1.data["data"]["locations"].as_array().unwrap()[..300]
         .iter()
         .filter(|l| l[2] == 2)
@@ -521,7 +525,8 @@ async fn positions_go_by_zone() {
         keys.push(c.join(&code, &format!("P{i}"), GEN).await.unwrap().key);
         p.push(c);
     }
-    sleep(Duration::from_millis(200)).await;
+    assert_eq!(next(&mut p[0], 'P').await, "2 P2");
+    assert_eq!(next(&mut p[0], 'P').await, "3 P3");
     // P1 enters zone 5: a zone change goes to everyone
     p[0].send('U', b"5 10 12 0 1").await.unwrap();
     assert_eq!(next(&mut p[1], 'U').await, "1 5 10 12 0 1");
@@ -618,14 +623,11 @@ async fn limits() {
     )
     .await
     .unwrap();
-    sleep(Duration::from_millis(100)).await;
+    wait_state("generation workers busy", true, || _s.generators_busy()).await;
     let mut c2 = conn(&a).await;
-    let a2 = a.clone();
-    let t2 = tokio::spawn(async move {
-        let _ = a2;
-        c2.create(&players(1, 2), GEN).await
-    });
-    sleep(Duration::from_millis(100)).await;
+    c2.send('N', format!("k5-net/1 {}\n{}", c2.token, players(1, 2)).as_bytes())
+        .await.unwrap();
+    assert_eq!(next(&mut c2, 'R').await, "wait 1");
     let mut c3 = conn(&a).await;
     c3.send(
         'N',
@@ -636,8 +638,10 @@ async fn limits() {
     expect_error(&mut c3, "gen-busy").await;
     let r1 = next(&mut c1, 'R').await;
     assert_eq!(r1.len(), 6 + 1 + 32);
-    let (_, _, places) = t2.await.unwrap().unwrap();
-    assert_eq!(places, vec![1]);
+    let r2 = c2.until('R', GEN, |_, _| {}).await.unwrap();
+    let result = std::str::from_utf8(&r2).unwrap();
+    let (code, key) = result.split_once(' ').unwrap();
+    assert_eq!((code.len(), key.len()), (6, 32), "{result}");
     // sizes and checks of the configuration
     let dir = tempfile::tempdir().unwrap();
     let mut cfg = wcfg(dir.path());
@@ -704,12 +708,12 @@ async fn delete_and_expiry() {
     let mut p = conn(&a).await;
     p.join(&done, "P1", GEN).await.unwrap();
     p.send('V', b"goal").await.unwrap();
-    sleep(Duration::from_millis(200)).await;
+    wait_log(dir.path(), &done, "goal", 1).await;
     // nothing expires while a player is connected
     sleep(SEC * 2).await;
     assert!(dir.path().join(&done).exists());
     drop(p);
-    sleep(Duration::from_millis(1600)).await;
+    wait_state("expired worlds", (0, false, false), || (s.world_count(), dir.path().join(&idle).exists(), dir.path().join(&done).exists())).await;
     assert!(!dir.path().join(&idle).exists());
     assert!(!dir.path().join(&done).exists());
     assert_eq!(s.world_count(), 0);
@@ -726,9 +730,9 @@ async fn unloaded_world_is_made_again_on_join() {
     let mut c = conn(&a).await;
     let p1 = c.join(&code, "Ash", GEN).await.unwrap();
     c.confirm().await.unwrap();
-    sleep(Duration::from_millis(100)).await;
+    wait_log(dir.path(), &code, "confirm", 1).await;
     drop(c);
-    sleep(Duration::from_millis(500)).await;
+    wait_state("world unloaded", Some(false), || _s.world_loaded(&code)).await;
     let mut c = conn(&a).await;
     let again = c.join(&code, &p1.key, GEN).await.unwrap();
     assert_eq!(again.data, p1.data);
@@ -783,7 +787,7 @@ async fn open_names_take_free_places() {
     assert_eq!(next(&mut ash, 'P').await, "2 Misty", "the others see the name");
     // the name holds on a rejoin with the key, and stays taken
     drop(m);
-    sleep(Duration::from_millis(300)).await;
+    assert_eq!(next(&mut ash, 'X').await, "2");
     let mut m2 = conn(&a).await;
     assert_eq!(m2.join(&code, &j.key, GEN).await.unwrap().player, 2);
     let mut b = conn(&a).await;
@@ -793,7 +797,7 @@ async fn open_names_take_free_places() {
     let mut brock = conn(&a).await;
     assert_eq!(brock.join(&code, "Brock", GEN).await.unwrap().player, 3);
     brock.send('V', b"").await.unwrap();
-    sleep(Duration::from_millis(300)).await;
+    wait_log(dir.path(), &code, "confirm", 3).await;
     let mut late = conn(&a).await;
     late.send('I', format!("k5-net/1 {} {code} Gary", late.token).as_bytes()).await.unwrap();
     expect_error(&mut late, "full").await;
@@ -829,7 +833,7 @@ async fn lookup_names_session_world_or_nothing() {
     let mut w = conn(&a).await;
     w.join(&code, "Ash", GEN).await.unwrap();
     w.send('V', b"").await.unwrap();
-    sleep(Duration::from_millis(300)).await;
+    wait_log(dir.path(), &code, "confirm", 1).await;
     let v: serde_json::Value =
         serde_json::from_str(ask(code.clone()).await.split_once('\n').unwrap().1).unwrap();
     assert_eq!(v["free"], 1);
@@ -900,7 +904,7 @@ async fn soak_sixteen_players() {
         assert_eq!(idx, (1..=n as u32).collect::<Vec<_>>(), "player {p}");
         assert!(got.iter().all(|x| x.2 != p));
     }
-    sleep(Duration::from_millis(300)).await;
+    wait_log(dir.path(), &code, "goal", 16).await;
     let log = std::fs::read_to_string(dir.path().join(&code).join("log")).unwrap();
     assert_eq!(log.lines().filter(|l| l.contains("\"goal\"")).count(), 16);
 }
@@ -946,6 +950,24 @@ async fn generation_time_limit() {
     assert_eq!(c.join(&code, "Ash", GEN).await.unwrap().player, 1);
 }
 
+async fn wait_state<T: PartialEq + std::fmt::Debug>(
+    label: &str, expected: T, read: impl Fn() -> T,
+) {
+    let end = tokio::time::Instant::now() + SEC * 10;
+    loop {
+        let actual = read();
+        if actual == expected {
+            return;
+        }
+        assert!(tokio::time::Instant::now() < end, "{label}: expected {expected:?}, got {actual:?}");
+        sleep(Duration::from_millis(10)).await;
+    }
+}
+
+async fn wait_log(dir: &Path, code: &str, event: &str, count: usize) {
+    wait_state(event, count, || log_lines(dir, code, event)).await;
+}
+
 fn log_lines(dir: &Path, code: &str, e: &str) -> usize {
     std::fs::read_to_string(dir.join(code).join("log"))
         .unwrap()
@@ -966,7 +988,7 @@ async fn claims_are_provisional_until_confirmed() {
     let mut c = conn(&a).await;
     let first = c.join(&code, "Ash", GEN).await.unwrap();
     drop(c);
-    sleep(Duration::from_millis(300)).await;
+    wait_log(dir.path(), &code, "release", 1).await;
     assert_eq!(log_lines(dir.path(), &code, "release"), 1);
     let mut c = conn(&a).await;
     c.send(
@@ -981,15 +1003,15 @@ async fn claims_are_provisional_until_confirmed() {
     assert_ne!(second.key, first.key);
     // B before the confirmation also frees it
     c.send('B', b"").await.unwrap();
-    sleep(Duration::from_millis(300)).await;
+    wait_log(dir.path(), &code, "release", 2).await;
     assert_eq!(log_lines(dir.path(), &code, "release"), 2);
     // a U confirms
     let mut c = conn(&a).await;
     let third = c.join(&code, "Ash", GEN).await.unwrap();
     c.send('U', b"1 0 0 0 0").await.unwrap();
-    sleep(Duration::from_millis(200)).await;
+    wait_log(dir.path(), &code, "confirm", 1).await;
     drop(c);
-    sleep(Duration::from_millis(300)).await;
+
     assert_eq!(log_lines(dir.path(), &code, "confirm"), 1);
     let mut c = conn(&a).await;
     c.send(
@@ -1008,7 +1030,7 @@ async fn claims_are_provisional_until_confirmed() {
     m2.join(&code, &pm.key, GEN).await.unwrap();
     drop(m);
     drop(m2);
-    sleep(Duration::from_millis(300)).await;
+    wait_log(dir.path(), &code, "confirm", 2).await;
     assert_eq!(log_lines(dir.path(), &code, "confirm"), 2);
     let mut c = conn(&a).await;
     c.send(
@@ -1033,7 +1055,7 @@ async fn unconfirmed_claims_are_released_over_a_restart() {
     p1.confirm().await.unwrap();
     let mut p2 = conn(&a).await;
     let k2 = p2.join(&code, "P2", GEN).await.unwrap().key;
-    sleep(Duration::from_millis(200)).await;
+    wait_log(dir.path(), &code, "confirm", 1).await;
     s.shutdown().await;
     drop((p1, p2));
     // a crash right after P3's claim line was written
