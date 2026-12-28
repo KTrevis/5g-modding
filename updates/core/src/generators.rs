@@ -76,7 +76,7 @@ pub(super) fn pack(pkg: &Package) -> Result<Option<&String>> {
 
 pub(super) fn read(root: &Path, path: &str) -> Result<Vec<u8>> {
     check_path(root, path)?;
-    let file = fs::File::open(root.join(path)).with_context(|| format!("missing input {path}"))?;
+    let file = fs::File::open(disk(root, path)).with_context(|| format!("missing input {path}"))?;
     ensure!(
         file.metadata()?.len() <= MAX as u64,
         "oversize generator input"
@@ -195,7 +195,7 @@ pub(super) fn prepare(
         } else {
             let data =
                 execute(&code, &input, job.limit).with_context(|| format!("generator {name}"))?;
-            let file = stage.join(&dest);
+            let file = disk(stage, &dest);
             fs::create_dir_all(file.parent().unwrap())?;
             fs::write(file, &data)?;
             changes.push(dest);
@@ -232,11 +232,11 @@ fn retired(root: &Path, pkg: &Package, lists: &[&str]) -> Result<Vec<String>> {
             "invalid retired member"
         );
         let path = format!("mods/kanto/{member}");
-        if active.contains(path.as_str()) || !root.join(&path).is_file() {
+        if active.contains(path.as_str()) || !disk(root, &path).is_file() {
             continue;
         }
         check_path(root, &path)?;
-        if hash(&fs::read(root.join(&path))?) == expected {
+        if hash(&fs::read(disk(root, &path))?) == expected {
             changes.insert(path);
         }
     }
@@ -315,7 +315,7 @@ mod tests {
                 assert!(roms::require(root, &release.roms)
                     .unwrap_err()
                     .is::<roms::Missing>());
-                assert_eq!(release.min_engine, 4);
+                assert_eq!(release.min_engine, 5);
                 let path = root.join("demo.nds");
                 roms::import(root, path.to_str().unwrap(), &release.roms[0])?;
                 fs::remove_file(path)?;
@@ -357,7 +357,7 @@ mod tests {
         ] {
             for line in fs::read_to_string(repo.join(list))?.lines() {
                 let (_, rel) = line.split_once("  ").unwrap();
-                let dest = root.join("mods/kanto").join(rel);
+                let dest = root.join(".mods/kanto").join(rel);
                 fs::create_dir_all(dest.parent().unwrap())?;
                 fs::copy(repo.join("mods/kanto").join(rel), dest)?;
             }
@@ -369,14 +369,40 @@ mod tests {
         )?;
         library::prepare(root)?;
         publish("initial")?;
+        // Simulate an interrupted move from the shared folder while the new
+        // client has already reconstructed the ROM assets in .mods.
+        let key = fs::read(root.join("pub"))?;
+        let initial = verify(&fs::read(root.join(STATE))?, &key, false)?;
+        for pkg in initial.packages.values().chain(&initial.maps) {
+            for name in &pkg.files {
+                let previous = root.join(name);
+                fs::create_dir_all(previous.parent().unwrap())?;
+                fs::rename(disk(root, name), previous)?;
+            }
+        }
+        let converted = "mods/kanto/kanto.leaders";
+        fs::copy(disk(root, converted), root.join(converted))?;
+        fs::create_dir_all(root.join("mods/personal"))?;
+        fs::write(
+            root.join("mods/personal/eidos_mod.json"),
+            br#"{"id":"personal","dependencies":["kanto"]}"#,
+        )?;
+        let channel = Channel {
+            key: hex::encode(key),
+            url: String::new(),
+        };
+        mod_folders::prepare(root, &channel, false)?;
+        assert!(!root.join(converted).exists());
+        assert!(mod_paths(root, &initial)?.ends_with("mods/personal"));
+        assert!(!root.join("mods/kanto/eidos_mod.json").exists());
         ensure!(
-            fs::read(root.join("mods/kanto/diploma_art.lua"))?
+            fs::read(root.join(".mods/kanto/diploma_art.lua"))?
                 == fs::read(repo.join("mods/kanto/diploma_art.lua"))?,
             "Black diploma mismatch"
         );
         for name in ["slot_panel.lua", "slot_tiles.lua", "slot_painter.lua"] {
             ensure!(
-                fs::read(root.join("mods/kanto/generated").join(name))?
+                fs::read(root.join(".mods/kanto/generated").join(name))?
                     == fs::read(repo.join("mods/kanto").join(name))?,
                 "casino {name}"
             );
@@ -445,7 +471,7 @@ mod tests {
 fn retire_only_exact_obsolete_copies() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let root = dir.path();
-    fs::create_dir_all(root.join("mods/kanto/a"))?;
+    fs::create_dir_all(root.join(".mods/kanto/a"))?;
     let pkg = Package {
         files: vec!["mods/kanto/a/3".into()],
         engine_version: None,
@@ -455,7 +481,7 @@ fn retire_only_exact_obsolete_copies() -> Result<()> {
     let mut rows = String::new();
     for i in 1..=3 {
         fs::write(
-            root.join(format!("mods/kanto/a/{i}")),
+            root.join(format!(".mods/kanto/a/{i}")),
             if i == 2 { "edited" } else { "old" },
         )?;
         rows.push_str(&format!("{}  a/{i}\n", hash(b"old")));

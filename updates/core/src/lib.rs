@@ -8,7 +8,9 @@ mod generators;
 mod groups;
 mod launcher;
 mod library;
+mod mod_folders;
 mod models;
+use mod_folders::disk;
 #[cfg(feature = "onboarding")]
 mod onboarding;
 mod reports;
@@ -358,7 +360,7 @@ fn stage_package(stage: &Path, pkg: &Package, bytes: Vec<u8>) -> Result<()> {
             file.name() == path && file.size() <= remaining,
             "unexpected ZIP entry"
         );
-        let dest = stage.join(installed_path(path));
+        let dest = disk(stage, installed_path(path));
         fs::create_dir_all(dest.parent().unwrap())?;
         let n = std::io::copy(&mut file.take(remaining + 1), &mut fs::File::create(dest)?)?;
         remaining = remaining.checked_sub(n).context("oversize archive")?;
@@ -404,6 +406,17 @@ fn checked(root: &Path, path: &str) -> Result<()> {
 
 fn check_path(root: &Path, path: &str) -> Result<()> {
     ensure!(safe(path), "unsafe path");
+    if let Some(rel) = path.strip_prefix("mods/") {
+        ensure!(
+            !root.join(".mods").is_symlink(),
+            "linked official mod folder"
+        );
+        return check_components(&root.join(".mods"), rel);
+    }
+    check_components(root, path)
+}
+
+fn check_components(root: &Path, path: &str) -> Result<()> {
     let mut p = root.to_path_buf();
     for part in path.split('/') {
         p.push(part);
@@ -426,7 +439,14 @@ fn recover_at(root: &Path, work: &Path) -> Result<()> {
         let entries: BTreeMap<String, bool> = serde_json::from_slice(&fs::read(&journal)?)?;
         for (path, existed) in entries {
             checked(root, &path)?;
-            let dest = root.join(&path);
+            let dest = if !work.join("private").exists() && !root.join(mod_folders::MARKER).exists()
+            {
+                // Finish a transaction interrupted in the old layout before migrating.
+                check_components(root, &path)?;
+                root.join(&path)
+            } else {
+                disk(root, &path)
+            };
             if existed {
                 fs::copy(work.join("old").join(path), dest)?;
             } else if dest.exists() {
@@ -543,7 +563,7 @@ fn install(
         // recipes of a newer client, and this client still needs its copy.
         for path in &p.files {
             if !imported.contains(path)
-                && fs::read(root.join(path)).ok() != Some(fs::read(stage.join(path))?)
+                && fs::read(disk(root, path)).ok() != Some(fs::read(disk(&stage, path))?)
             {
                 changes.insert(path);
             }
@@ -587,7 +607,7 @@ fn replace_files<'a>(
     let mut entries = BTreeMap::new();
     for path in changes {
         checked(root, path)?;
-        let dest = root.join(path);
+        let dest = disk(root, path);
         if dest.exists() {
             let backup = work.join("old").join(path);
             fs::create_dir_all(backup.parent().unwrap())?;
@@ -595,11 +615,12 @@ fn replace_files<'a>(
         }
         entries.insert(path, dest.exists());
     }
+    fs::write(work.join("private"), b"1")?;
     fs::write(work.join("draft"), serde_json::to_vec(&entries)?)?;
     fs::rename(work.join("draft"), work.join("journal"))?;
     for (path, existed) in entries {
-        let dest = root.join(path);
-        let source = stage.join(path);
+        let dest = disk(root, path);
+        let source = disk(&stage, path);
         if source.exists() {
             fs::create_dir_all(dest.parent().unwrap())?;
             fs::rename(source, dest)?;
@@ -777,6 +798,8 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
     fs::create_dir_all(root.join("tools"))?;
     fs::create_dir_all(root.join("profile"))?;
     recover_at(root, &root.join("tools/.generation"))?;
+    recover(root)?;
+    mod_folders::prepare(root, &channel, native)?;
     library::prepare(root)?;
     #[cfg(feature = "onboarding")]
     let _baseline = onboarding::seed(root, &channel)?;
@@ -799,7 +822,7 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
 fn mod_paths(root: &Path, data: &Release) -> Result<String> {
     let mut paths = Vec::new();
     for name in &data.mods {
-        let path = root.join("mods").join(name);
+        let path = root.join(".mods").join(name);
         let path = path.to_str().context("invalid mod folder")?;
         ensure!(!path.contains(';'), "invalid folder separator");
         paths.push(path.to_owned());
@@ -818,6 +841,7 @@ fn mod_paths(root: &Path, data: &Release) -> Result<String> {
             }
         }
     }
+    mod_folders::append(root, data, &mut paths);
     Ok(paths.join(";"))
 }
 
@@ -908,6 +932,89 @@ mod tests {
     }
 
     #[test]
+    fn migrate_official_mods_once_and_load_personal_dependencies() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let channel = Channel {
+            key: hex::encode(key.public_key().as_ref()),
+            url: "http://localhost".into(),
+        };
+        let raw = serde_json::to_vec(&signed(
+            &key,
+            json!({
+                "format":3,"api":7,"min_engine":1,"platform":"all","revision":1,
+                "mods":["demo"],"packages":{"demo":{"size":1,"sha256":"ad".repeat(32),
+                "files":["mods/demo/eidos_mod.json","mods/demo/main.lua"]}}
+            }),
+        ))?;
+        let release = verify(&raw, key.public_key().as_ref(), false)?;
+        let write = |name: &str, data: &str| -> Result<()> {
+            let path = root.join(name);
+            fs::create_dir_all(path.parent().unwrap())?;
+            fs::write(path, data)?;
+            Ok(())
+        };
+        write("mods/demo/eidos_mod.json", r#"{"id":"demo"}"#)?;
+        write("mods/demo/custom.lua", "personal")?;
+        write(".mods/demo/main.lua", "already migrated")?;
+        write("mods/demo/main.lua", "local edit")?;
+        write("mods/other/eidos_mod.json", r#"{"id":"DEMO"}"#)?;
+        write(
+            "mods/a/eidos_mod.json",
+            r#"{"id":"a","dependencies":["b","demo"]}"#,
+        )?;
+        write("mods/b/eidos_mod.json", r#"{"id":"b","api":7}"#)?;
+        write(
+            "mods/c/eidos_mod.json",
+            r#"{"id":"c","dependencies":["missing"]}"#,
+        )?;
+        write("mods/broken/eidos_mod.json", "{")?;
+        write("mods/.disabled/eidos_mod.json", r#"{"id":"hidden"}"#)?;
+        write(STATE, "invalid")?;
+        assert!(mod_folders::prepare(root, &channel, false).is_err());
+        assert!(root.join("mods/demo/eidos_mod.json").exists());
+        fs::write(root.join(STATE), raw)?;
+        mod_folders::prepare(root, &channel, false)?;
+        assert!(!root.join("mods/demo/eidos_mod.json").exists());
+        assert!(root.join(".mods/demo/eidos_mod.json").exists());
+        assert_eq!(
+            fs::read(root.join(".mods/demo/main.lua"))?,
+            b"already migrated"
+        );
+        assert_eq!(fs::read(root.join("mods/demo/custom.lua"))?, b"personal");
+        write("mods/demo/eidos_mod.json", r#"{"id":"mine"}"#)?;
+        mod_folders::prepare(root, &channel, false)?;
+        assert!(root.join("mods/demo/eidos_mod.json").exists());
+        let paths = mod_paths(root, &release)?;
+        assert_eq!(
+            paths.split(';').map(Path::new).collect::<Vec<_>>(),
+            [
+                root.join(".mods/demo"),
+                root.join("mods/b"),
+                root.join("mods/a")
+            ]
+        );
+        let log = fs::read_to_string(root.join("tools/personal-mods.log"))?;
+        for name in ["other:", "c:", "broken:", "demo:"] {
+            assert!(log.contains(name), "{log}");
+        }
+        let work = root.join("tools/.pending");
+        fs::create_dir_all(work.join("new/.mods/demo"))?;
+        fs::write(work.join("new/.mods/demo/main.lua"), "updated")?;
+        replace_files(root, &work, ["mods/demo/main.lua"])?;
+        assert_eq!(fs::read(root.join(".mods/demo/main.lua"))?, b"updated");
+        recover(root)?;
+        assert_eq!(
+            fs::read(root.join(".mods/demo/main.lua"))?,
+            b"already migrated"
+        );
+        assert_eq!(fs::read(root.join("mods/demo/main.lua"))?, b"local edit");
+        assert_eq!(mod_paths(root, &release)?, paths);
+        Ok(())
+    }
+
+    #[test]
     fn signed_content_only_and_corruption() -> Result<()> {
         let temp = tempdir()?;
         let root = temp.path();
@@ -945,7 +1052,7 @@ mod tests {
         let data = verify(&raw, key.public_key().as_ref(), false)?;
         assert!(verify(&raw, &[0; 32], false).is_err());
         assert!(install(root, None, &data, &raw, || {}, |_| Ok(vec![0; bytes.len()])).is_err());
-        assert!(!root.join(path).exists());
+        assert!(!disk(root, path).exists());
         recover(root)?;
         let mut notified = false;
         install(
@@ -957,8 +1064,8 @@ mod tests {
             |_| Ok(bytes.clone()),
         )?;
         assert!(notified);
-        assert_eq!(fs::read(root.join(path))?, b"{}");
-        assert_eq!(fs::read(root.join(module))?, b"\0asm\x01\0\0\0");
+        assert_eq!(fs::read(disk(root, path))?, b"{}");
+        assert_eq!(fs::read(disk(root, module))?, b"\0asm\x01\0\0\0");
         assert!(!root.join("game.exe").exists());
         recover(root)?;
         install(
@@ -973,8 +1080,8 @@ mod tests {
         // An unpublished mod disappears from the launch list. Only paths
         // owned by its previous package are removed, including local edits.
         let mut old = verify(&raw, key.public_key().as_ref(), false)?;
-        let retired = "mods/retired/eidos_mod.json";
-        let extra = "mods/retired/local.lua";
+        let retired = ".mods/retired/eidos_mod.json";
+        let extra = ".mods/retired/local.lua";
         let personal = "mods/personal/eidos_mod.json";
         for name in [retired, extra, personal] {
             let file = root.join(name);
@@ -988,7 +1095,7 @@ mod tests {
                 engine_version: None,
                 size: 1,
                 sha256: "00".repeat(32),
-                files: vec![retired.into()],
+                files: vec![retired[1..].into()],
             },
         );
         install(
@@ -1004,7 +1111,7 @@ mod tests {
         assert_eq!(fs::read(root.join(personal))?, b"local");
         assert_eq!(
             mod_paths(root, &data)?,
-            root.join("mods/demo").to_string_lossy()
+            root.join(".mods/demo").to_string_lossy()
         );
         Ok(())
     }
@@ -1059,21 +1166,21 @@ mod tests {
                 .clone())
         };
         fs::create_dir_all(root.join("tools/scenario/heartgold"))?;
-        fs::create_dir_all(root.join("mods/kanto/a/0/0/8"))?;
+        fs::create_dir_all(root.join(".mods/kanto/a/0/0/8"))?;
         fs::write(
             root.join("tools/scenario/heartgold/packs.sha256"),
             "00  a/0/0/8/2\n",
         )?;
-        fs::write(root.join(rom), "converted")?;
+        fs::write(disk(root, rom), "converted")?;
         install(root, None, &first, b"1", || {}, fetch)?;
         recover(root)?;
-        assert_eq!(fs::read(root.join(map))?, b"one");
+        assert_eq!(fs::read(disk(root, map))?, b"one");
 
         // A corrupt map package leaves the previous release in place.
         let corrupt = |_: &Package| Ok(vec![0]);
         assert!(install(root, Some(&first), &next, b"2", || {}, corrupt).is_err());
         recover(root)?;
-        assert_eq!(fs::read(root.join(map))?, b"one");
+        assert_eq!(fs::read(disk(root, map))?, b"one");
 
         let mut count = 0;
         install(
@@ -1089,9 +1196,9 @@ mod tests {
         )?;
         recover(root)?;
         assert_eq!(count, 1);
-        assert_eq!(fs::read(root.join(map))?, b"two");
-        assert_eq!(fs::read(root.join(rom))?, b"converted");
-        assert_eq!(fs::read(root.join(gone))?, b"kept");
+        assert_eq!(fs::read(disk(root, map))?, b"two");
+        assert_eq!(fs::read(disk(root, rom))?, b"converted");
+        assert_eq!(fs::read(disk(root, gone))?, b"kept");
         Ok(())
     }
 
@@ -1102,7 +1209,7 @@ mod tests {
         let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
         let hash = |bytes: &[u8]| hex::encode(digest::digest(&digest::SHA256, bytes));
         let member = "a/2/2/9/34";
-        let base = root.join("mods/kanto").join(member);
+        let base = root.join(".mods/kanto").join(member);
         let output = root.join("tools/hgss-models").join(member);
         fs::create_dir_all(base.parent().unwrap())?;
         fs::create_dir_all(root.join("tools"))?;
@@ -1182,11 +1289,11 @@ mod tests {
             |_| Ok(bytes2.clone()),
         )?;
         recover(root)?;
-        assert!(!root.join(&first.maps.as_ref().unwrap().files[1]).exists());
+        assert!(!disk(root, &first.maps.as_ref().unwrap().files[1]).exists());
         mod_paths(root, &second)?;
         assert_eq!(fs::read(&output)?, b"wood");
 
-        let path = root.join(&second.maps.as_ref().unwrap().files[1]);
+        let path = disk(root, &second.maps.as_ref().unwrap().files[1]);
         let valid = fs::read(&path)?;
         fs::write(&path, b"tampered")?;
         assert!(mod_paths(root, &second).is_err());

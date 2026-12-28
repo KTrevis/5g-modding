@@ -172,7 +172,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
     data = {
         "format": 3,
-        "min_engine": max(engine["minimum"], 4 if "kanto" in mods else 2 if "followers" in mods else 1),
+        "min_engine": max(engine["minimum"], 5 if "kanto" in mods else 2 if "followers" in mods else 1),
         "platform": "all",
         "api": 7,
         "version": version,
@@ -348,7 +348,7 @@ def client_zip(host, dest, public, key, url, cache):
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
             write_runtime(out, host, cache, release["mods"])
             for component, pkg in release["packages"].items():
-                prefix = "Kanto/tools/" if component == "engine" else "Kanto/"
+                prefix = "Kanto/tools/" if component == "engine" else "Kanto/."
                 with zipfile.ZipFile(public / (pkg["sha256"] + ".zip")) as archive:
                     for path in pkg["files"]:
                         out.writestr(prefix + path, archive.read(path))
@@ -362,7 +362,8 @@ def client_zip(host, dest, public, key, url, cache):
                 if patches:
                     with zipfile.ZipFile(public / (maps_pkg["sha256"] + ".zip")) as archive:
                         for path in patches:
-                            out.writestr("Kanto/" + path, archive.read(path))
+                            out.writestr("Kanto/." + path, archive.read(path))
+            out.writestr("Kanto/tools/private-mods-v1", b"1")
             out.write(bootstrap, "Kanto/eidos.exe")
             out.writestr("Kanto/tools/channel.json", encode(config))
             out.writestr("Kanto/" + STATE, raw)
