@@ -12,10 +12,10 @@ pub(super) const FILES: [&str; 5] = [
 
 // Only a damaged download survives activation. A failed trial DLL is never
 // retried until the publisher ships a different package.
-pub(super) fn pending_corrupt(root: &Path, pkg: &Package) -> bool {
-    let path = root.join(PENDING);
+pub(super) fn pending_corrupt(root: &Path, name: &str, pkg: &Package) -> bool {
+    let path = root.join(name);
     path.exists()
-        && check_path(root, PENDING).is_ok()
+        && check_path(root, name).is_ok()
         && (!path.metadata().is_ok_and(|m| m.len() == pkg.size)
             || !fs::read(path).is_ok_and(|bytes| validate_package(pkg, &bytes).is_ok()))
 }
