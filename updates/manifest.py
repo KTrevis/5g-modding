@@ -1,6 +1,7 @@
 """Validation of the single signed release used by every client."""
 import json
 import re
+import changelog
 import roms
 
 ENGINE = ("game.exe", "SDL3.dll")
@@ -23,12 +24,19 @@ def validate_reports(config):
     return config
 
 
-def verify(raw, key):
+def verify(raw, key, *, previous=False):
     envelope = json.loads(raw)
     data = envelope["release"]
     key.verify(bytes.fromhex(envelope["signature"]), encode(data))
+    # Only the publisher can read the original mods-only channel. Never
+    # inherit native packages from an older format or relax client checks.
+    if previous and data["format"] == 2 and set(data) == {
+        "api", "format", "mods", "packages", "platform", "relay_port", "revision", "version"
+    } and "engine" not in data["packages"]:
+        data = dict(data, format=3, min_engine=1)
     if data["format"] != 3 or data["platform"] != "all" or data["api"] != 7:
         raise ValueError("Unsupported release")
+    changelog.validate(data.get("changelog", []))
     if "reports" in data:
         validate_reports(data["reports"])
     minimum = data["min_engine"]
