@@ -5,6 +5,9 @@
 #include "mod_event.h"
 #include "mod_loader.h"
 #include "mod_state.h"
+#include "mod_menu.h"
+#include "save.h"
+#include "bw_limits.h"
 #include "mod_table.h"
 #include "vfs.h"
 #include <stdio.h>
@@ -554,11 +557,40 @@ static void egg_rolls(void)
     struct PokemonParam *parents[] = {&a, &b};
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
-#ifdef TEST_MASUDA
-    CHECK(!bw_add_mod_root(TEST_MASUDA) && bw_mod_loader_load_all() == 1);
+#ifdef TEST_QOL
+    bw_set_save_dir(".");
+    remove("mods/quality-of-life/settings.ini");
+    CHECK(!bw_add_mod_root(TEST_QOL));
+    bw_mod_menu_start();
+    CHECK(bw_mod_menu_option_count(0) == 4);
+    for (u32 i = 0; i < bw_mod_menu_option_count(0); i++) {
+        const char *key = bw_mod_menu_option_key(0, i);
+        CHECK(strcmp(key, "preset.ui_theme") && strcmp(key, "preset.battle_models"));
+    }
+    CHECK(!bw_limits_apply() && bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) == 677);
+    CHECK(bw_item_reusable(677) && !bw_item_reusable(50) && !bw_item_reusable(678));
+    CHECK(bw_mod_loader_load_all() == 1);
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 5);
-    CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
     CHECK(bw_egg_shiny_roll(parents, b.ot, 3, 3) == 0);
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
+    CHECK(bw_mod_normal_speed("bag"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Settings.masuda and Mod.Settings.infiniteCandy == false)"));
+    CHECK(!bw_mod_menu_option_set(0, 0, 0));
+    CHECK(!bw_mod_menu_option_set(0, 1, 1));
+    bw_mod_loader_stop_all();
+    bw_mod_menu_start_explicit();
+    CHECK(bw_mod_loader_load_all() == 1);
+    CHECK(bw_lua_eval(0, "assert(Mod.Settings.masuda == false and Mod.Settings.infiniteCandy)"));
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
+    CHECK(bw_mod_normal_speed("bag"));
+    CHECK(!bw_mod_menu_option_set(0, 0, 1));
+    CHECK(!bw_mod_menu_option_set(0, 2, 0));
+    bw_mod_loader_stop_all();
+    bw_mod_menu_start();
+    CHECK(bw_mod_loader_load_all() == 1);
+    CHECK(!bw_mod_normal_speed("bag") && !bw_mod_normal_speed("@choice"));
+    CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 5);
     parents[0] = &b;
     parents[1] = &a;
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 5);
@@ -566,7 +598,10 @@ static void egg_rolls(void)
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
     CHECK(!bw_lua_error(0));
     bw_mod_loader_stop_all();
+    bw_mod_menu_reset();
     bw_clear_mods();
+    remove("mods/quality-of-life/settings.ini");
+    CHECK(!bw_limits_apply() && !bw_item_reusable(677));
     b.species = 132;
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
 #endif
