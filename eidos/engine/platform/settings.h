@@ -147,8 +147,9 @@ enum {
                                        default: not in a battle on the real map,
                                        which the GPU has not the time for),
                                        1 always, 2 never                   */
-    EIDOS_OPT_FPS,                  /* the frames shown a second, in the corner: 0 off (the default), 1 on */
 #endif
+    EIDOS_OPT_FPS,                  /* the frames shown a second, in the corner: 0 off (the default), 1 on
+                                       (one-screen layout) */
     EIDOS_OPT_EXTRAS_EV_IV,         /* 0 off, 1 on: EV/IV pages and nature
                                        stat/delta indicators in Summary */
     EIDOS_OPT_TOUCH_BARS,           /* 0 normal (the default), 1 large: the top
