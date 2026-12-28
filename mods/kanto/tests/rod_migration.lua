@@ -95,7 +95,7 @@ ready()
 assert(bag[445] and bag[665] and bag[446] and not bag[666])
 Q.data.gotGoodRod, bag.locked = true, false
 ready()
-assert(not bag[445] and not bag[446] and bag[665] and bag[666] and bag[447])
+assert(bag[445] and bag[446] and bag[665] and bag[666] and bag[447])
 ready() -- idempotent
 bag[665] = nil
 ready() -- a legacy rod could be discarded

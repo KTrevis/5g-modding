@@ -1,6 +1,5 @@
 {
-  "actor_sheets": {"109": "rocket-male.png", "129": "casino-regular.png"},
-  "replace_sprites": [129],
+  "actor_sheets": {"12550": "rocket-male.png", "12561": "casino-regular.png"},
   "zone": 584,
   "music": 2102,
   "chunks": [980],

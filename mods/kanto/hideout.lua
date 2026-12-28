@@ -160,7 +160,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
             Q.say("Both lights go out. The office is open!")
         end
     end
-    actors.place {zone = zone, id = flag, sprite = n == 13 and 185 or grunt[1],
+    actors.place {zone = zone, id = flag, sprite = n == 13 and 12556 or grunt[1],
         x = x, z = z, dir = dir, talk = challenge, when = present}
     Trainer.watch(map, flag, x, z, dir, distance, challenge, function() return not present() end, false, grunt[1])
 end

@@ -1,10 +1,10 @@
 zone_bw,name,count,sprites_in_placement_order
 428,Pallet Town,0,
 429,Route 1,0,
-430,Player's House,1,209
+430,Player's House,1,12565
 431,Player's Bedroom,0,
 432,Rival's House,1,35
-433,Prof. Oak's Lab,5,203|202|154|73|73
+433,Prof. Oak's Lab,5,12549|12548|154|73|73
 434,Viridian City,0,
 435,Viridian North House,2,25|9
 436,Viridian Trainers’ School,3,73|16|12
@@ -17,7 +17,7 @@ zone_bw,name,count,sprites_in_placement_order
 443,Pewter City,0,
 444,Pewter Museum,0,
 445,Pewter Museum - 2F,0,
-446,Pewter Gym,2,146|11
+446,Pewter Gym,2,12545|11
 447,Pewter Pokémon Center,7,70|79|82|81|78|77|77
 448,Pewter North House,2,25|8
 449,Pewter East House,1,69
@@ -29,14 +29,14 @@ zone_bw,name,count,sprites_in_placement_order
 455,Mt. Moon - 1F,0,
 456,Mt. Moon - B1F,0,
 457,Mt. Moon - B2F,0,
-458,Cerulean City,3,196|196|196
+458,Cerulean City,3,12547|12547|12547
 459,Cerulean Garden House,2,44|21
 460,Cerulean North House,1,24
 461,Cerulean Burgled House,0,
 462,Cerulean West House,1,18
 463,Cerulean Pokémon Center,7,70|79|82|81|78|77|77
-464,Cerulean Gym,3,194|15|40
-465,Cerulean Bike Shop,8,77|196|196|196|196|196|196|196
+464,Cerulean Gym,3,12546|15|40
+465,Cerulean Bike Shop,8,77|12547|12547|12547|12547|12547|12547|12547
 466,Cerulean South House,2,29|69
 467,Cerulean East House,1,69
 468,Route 24,0,
@@ -48,7 +48,7 @@ zone_bw,name,count,sprites_in_placement_order
 474,Copycat's House,1,26
 475,Copycat's Bedroom,1,14
 476,Saffron Dojo,0,
-477,Saffron Gym,9,183|184|183|184|107|183|184|183|82
+477,Saffron Gym,9,183|184|183|184|12558|183|184|183|82
 478,Trainers Club,2,18|22
 479,Saffron East House,1,11
 480,Saffron Northeast House,2,53|24
@@ -108,7 +108,7 @@ zone_bw,name,count,sprites_in_placement_order
 548,Vermilion Pokémon Fan Club,0,
 549,Vermilion West House,0,
 550,Vermilion East House,0,
-551,Vermilion Gym,1,145
+551,Vermilion Gym,1,12544
 552,Vermilion Harbor House,0,
 575,Celadon City,0,
 576,Celadon Gym,0,
@@ -133,7 +133,7 @@ zone_bw,name,count,sprites_in_placement_order
 595,Mansion – 1F,0,
 596,Celadon Pokémon Center,7,70|79|82|81|78|77|77
 597,Celadon Restaurant,2,25|53
-598,Celadon House,1,109
+598,Celadon House,1,12550
 599,Celadon Hotel,0,
 620,Fuchsia City,0,
 621,Fuchsia Gym,0,
@@ -234,7 +234,7 @@ zone_bw,name,count,sprites_in_placement_order
 758,Elite Four - Agatha,0,
 759,Elite Four - Lance,0,
 760,Pokémon League - Champion,0,
-761,Hall of Fame,1,203
+761,Hall of Fame,1,12549
 762,Pokémon League - Link Room,0,
 763,Cerulean Cave - 1F,0,
 764,Cerulean Cave - 2F,0,

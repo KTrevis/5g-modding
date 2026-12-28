@@ -70,7 +70,7 @@ Mod = {
         StartTrainerDuel = function(row, name, class)
             assert(not battle and name ~= "")
             local sprite = actors["silphTrainer" .. expected].sprite
-            assert(class == ({[109]=120, [112]=121, [73]=52, [54]=32})[sprite])
+            assert(class == ({[12550]=120, [12551]=121, [73]=52, [54]=32})[sprite])
             local count = sizes[expected]
             assert(row == ({26,33,34,42,575})[count])
             for i = 0, count do

@@ -18,7 +18,7 @@ actors.place {id = "celadon-gym-tree", zone = 575, x = 81, z = 211, sprite = mov
         end
     end}
 
-actors.place {id = "celadon-guide", zone = GYM, x = 8, z = 44, sprite = 135, dir = 2,
+actors.place {id = "celadon-guide", zone = GYM, x = 8, z = 44, sprite = 12554, dir = 2,
     talk = function()
         Q.say(state.beatErika and "That Rainbow Badge looks great on you, champ!"
             or "Erika's Pokémon can put your team to sleep. Got any Awakenings in your Bag?")
@@ -56,7 +56,7 @@ local function explainMegaDrain()
     Q.say("Erika: Mega Drain restores half the damage you deal as HP. Try it when your partner needs a little care.")
 end
 
-actors.place {id = "erika", zone = GYM, x = 7, z = 4, dir = 1, sprite = 142,
+actors.place {id = "erika", zone = GYM, x = 7, z = 4, dir = 1, sprite = 12555,
     when = require("vs_seeker").home(4),
     talk = Gym.leader {
         id = "beatErika", badge = RAINBOW, region = region, receiveBadge = registry.receiveBadge,

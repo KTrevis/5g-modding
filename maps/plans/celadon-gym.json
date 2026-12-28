@@ -3,7 +3,7 @@
   "music": 2137,
   "chunks": [972, 2255],
   "name": "Celadon Gym",
-  "actor_sheets": {"142": "erika.png"},
+  "actor_sheets": {"12555": "erika.png"},
   "spawn": [7, 45],
   "warps": [
     {"at": [6, 46], "kind": "exit", "to": [575, 0], "width": 3}

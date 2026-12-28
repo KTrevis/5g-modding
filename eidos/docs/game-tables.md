@@ -186,6 +186,19 @@ in a file of the mod that adds it, beside the save
 (`saves/mods/<mod folder>.bag/`), written with each game save. With the
 mod off, the save's bag shows only the base machines.
 
+## Additional machine and trade rules
+
+Declare these files in the manifest's `tables` list. They add rules without
+replacing any member of `a/0/1/6` or `a/0/1/9`.
+
+- `extra_tm extra_tm.txt` maps species to a 27-bit mask. Bit 0 grants
+  TM96 and bit 26 grants TM122. A zero bit leaves the original rule in force.
+- `trade_items trade_items.txt` enables an added item with a line such as
+  `675 = 1`. The item follows the species' trade rows (methods 5, 6 and 7).
+  Method 6 checks the held item. A paired trade needs no partner when using
+  the item. The result is an item evolution. The mod handles consumption
+  of any required held item after the evolution succeeds.
+
 ## shops.txt
 
 Sets shop inventories and Battle Subway BP prize lists.
@@ -426,6 +439,16 @@ Without `vs`, the class shows the versus screen of the class it behaves as.
 Pass the number to `Game.StartTrainerDuel` or `Game.DefineTrainer`. A trainer
 record (a/0/9/2) keeps a class of the game. `sdk/trainer_class.c` reads the
 table.
+
+For a scripted fight that needs an existing introduction, use
+`Game.CopyTrainer("Blue", 91, {1,2,3,4,4}, {[17]="Hit!", [1]="I lost!"})`.
+It copies the trainer and selected party slots after the last record in
+`a/0/9/2` and `a/0/9/3`. It appends the name to bank 190, the speech to
+bank 189 and the corresponding pairs and offset to `a/0/9/0` and `a/0/9/1`.
+The optional fifth argument overrides the source class for music and intro.
+The optional sixth argument selects the trainer ID for Pokémon personality
+generation. It defaults to the source ID. Pass the new class to
+`Game.StartTrainerDuel` for the displayed trainer and versus pictures.
 
 ## wild_forms.txt
 

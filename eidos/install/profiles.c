@@ -103,6 +103,34 @@ static int copy_one(const char *from, const char *to)
     return 0;
 }
 
+int bw_profile_campaign(const char *saves, const char *id, char *out, size_t n)
+{
+    static const char *const entries[] = {
+        "pokeblack.sav", "slot.txt", "slots", "mods", "games", "games.ini", "multiplayer"
+    };
+    char stage[BW_PROFILE_PATH_MAX], src[BW_PROFILE_PATH_MAX], dst[BW_PROFILE_PATH_MAX];
+    size_t i;
+    int w;
+
+    if (!*saves || !*id || strlen(id) > 32 || id[strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789_-")]) {
+        return -1;
+    }
+    w = snprintf(out, n, "%s/campaign-%s", saves, id);
+    if (w < 0 || (size_t)w >= n) return -1;
+    if (bw_path_kind_utf8(out) == BW_PATH_DIR) return 0;
+    w = snprintf(stage, sizeof stage, "%s.tmp", out);
+    if (w < 0 || (size_t)w >= sizeof stage || bw_path_kind_utf8(out) != BW_PATH_NONE
+        || bw_path_kind_utf8(stage) != BW_PATH_NONE || bw_mkdirs_utf8(stage) != 0) return -1;
+    for (i = 0; i < sizeof entries / sizeof entries[0]; i++) {
+        if (join(src, sizeof src, saves, entries[i]) || join(dst, sizeof dst, stage, entries[i])) break;
+        if (bw_path_kind_utf8(src) == BW_PATH_DIR ? bw_copy_tree_utf8(src, dst) : copy_one(src, dst)) break;
+    }
+    if (i == sizeof entries / sizeof entries[0] && bw_rename_utf8(stage, out) == 0) return 0;
+    bw_remove_tree_utf8(stage);
+    return -1;
+}
+
+
 /* ------------------------------------------------------------------ */
 /* The mod list of a copied folder                                     */
 /* ------------------------------------------------------------------ */

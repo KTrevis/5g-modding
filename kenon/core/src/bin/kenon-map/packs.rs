@@ -410,12 +410,12 @@ impl Buildings {
     fn for_area(area: usize) -> Self {
         // (catalog model, side stair, local model ID)
         let link_room_slots: &[_] = match area {
-            94 => &[
+            282 => &[
                 (32768, false, 304), (32772, true, 308), (32773, false, 309),
                 (32774, false, 310), (32775, false, 311), (32782, false, 314),
                 (32939, false, 329), (32941, false, 331),
             ],
-            138 => &[
+            284 => &[
                 (32768, false, 304), (32772, false, 308), (32772, true, 309),
                 (32782, false, 318), (32939, false, 334), (32940, false, 335),
                 (32941, false, 336), (32946, false, 338),
@@ -833,41 +833,16 @@ pub fn prepare(
         };
         groups.entry(key).or_default().push(plan);
     }
-    let headers = b.member(Member { arc: 12, index: 0 })?;
     res.records = b.source().read("a/0/1/3")?;
-    if res.records.len() != 2820 {
+    // Non-seasonal sector N reads terrain N and buildings N - 210.
+    // Keep the three furniture pools in their published rotation.
+    const FIRST: usize = 282;
+    const POOLS: [usize; 3] = [FIRST + 2, FIRST, FIRST + 1];
+    if res.records.len() != FIRST * 10 || b.base_archive(14)?.len() > FIRST
+        || b.base_archive(229)?.len() > FIRST - 210 || b.base_archive(176)?.len() > FIRST - 210
+    {
         return Err("Incompatible Black/White sector table".into());
     }
-    // Check both the seasonal terrain indices and the independently addressed
-    // building archive. Non-seasonal zones can point to the same building slot.
-    let mut terrain = BTreeSet::new();
-    let mut buildings = BTreeSet::new();
-    for h in headers.chunks_exact(48) {
-        let area = u16::from_le_bytes([h[2], h[3]]) as usize;
-        let n = if (2..210).contains(&area) { 4 } else { 1 };
-        for a in area..area + n {
-            let r = res
-                .records
-                .get(a * 10..a * 10 + 10)
-                .ok_or("Zone sector out of bounds")?;
-            terrain.insert(u16::from_le_bytes([r[2], r[3]]) as usize);
-            if r[6] != 0 {
-                buildings.insert(if area >= 210 {
-                    area - 210
-                } else {
-                    area.saturating_sub(2) / 4
-                });
-            }
-        }
-    }
-    let free: Vec<_> = [138usize, 94, 130]
-        .into_iter()
-        .filter(|&x| {
-            !buildings.contains(&((x - 2) / 4)) && (x..x + 4).all(|i| !terrain.contains(&i))
-        })
-        .collect();
-    // Never split a seamless matrix. Additional independent matrices can
-    // share a seasonal pack without consuming another native area record.
     let mut pools: BTreeMap<usize, Vec<&Plan>> = BTreeMap::new();
     let mut next = 0;
     for ((indoor, _), group) in groups {
@@ -884,33 +859,30 @@ pub fn prepare(
         if !custom {
             continue;
         }
-        // Field packs rotate from 138 in published matrix order.
+        // Field packs rotate from 284 in published matrix order.
         // Keep small rooms independent of their floor texture. Balance
         // the three DS banks by sharing the largest furniture sets.
         let area = if indoor {
             match group[0].zone {
                 // Museum exhibits, gyms and mansion statues.
-                444..=446 | 476..=477 | 735..=738 => 130,
+                444..=446 | 476..=477 | 735..=738 => 283,
                 // Silph, Cerulean and the original Link Room bank.
                 756..=759 | 464..=465 | 481..=491 | 723..=724 | 797..=803
-                | 830 | 834 | 839 | 847 | 854 | 859 | 865 => 138,
-                _ => 94,
+                | 830 | 834 | 839 | 847 | 854 | 859 | 865 => 284,
+                _ => 282,
             }
         } else {
-            let area = *free.get(next).ok_or("No free seasonal sector")?;
-            next = (next + 1) % free.len();
-            // Bank 138 corrupts Articuno and the port sprites. Reuse
+            let area = POOLS[next];
+            next = (next + 1) % POOLS.len();
+            // Bank 284 corrupts Articuno and the port sprites. Reuse
             // Seafoam B3F and Two Island respectively. Advance the rotation
             // above to preserve unrelated matrix IDs.
             match (area, group[0].zone) {
-                (138, 746) => 130,
-                (138, 819..=827) => 94,
+                (284, 746) => 283,
+                (284, 819..=827) => 282,
                 _ => area,
             }
         };
-        if !free.contains(&area) {
-            return Err(format!("Seasonal sector {area} is occupied").into());
-        }
         pools.entry(area).or_default().extend(group);
     }
     for (&area, group) in &pools {
@@ -946,7 +918,7 @@ pub fn prepare(
                 473 => &[40989, 42528, 42530, 42532, 43932, 46877],
                 496 => &[4, 5, 43038],
                 545 => &[4, 42017, 42028],
-                // Keep both old Black lift models in bank 94. Removing their
+                // Keep both old Black lift models in bank 282. Removing their
                 // slots would renumber furniture throughout the islands.
                 583 => &[32804, 33709],
                 575 => &[41119, 41636, 42028, 43038, 43039, 43421],
@@ -971,25 +943,21 @@ pub fn prepare(
             49454 | 49455 => 3,
             49194 => 4,
             POKEDEX_MODEL => 5,
-            53311 if area == 94 => 6,
+            53311 if area == 282 => 6,
             53456 | LIFT_DOWN => 6,
             53447 | 53448 => 7,
             _ => 1,
         }, if code == DEPOT_MODEL { PLANT } else { code }));
-        let member = (area - 2) / 4;
+        let member = area - 210;
         for plan in group {
             res.areas.insert(plan.zone, area as u16);
         }
-        // Kanto stays in spring, so every seasonal slot holds the same ground.
-        let spring = ground(b, SPRING, &ids, group)?;
-        for season in 0..4 {
-            let i = area + season;
-            let src = (2 + SPRING) * 10;
-            res.records.copy_within(src..src + 10, i * 10);
-            res.records[i * 10 + 2..i * 10 + 4].copy_from_slice(&(i as u16).to_le_bytes());
-            res.records[i * 10 + 4] = wind::MEMBER as u8;
-            res.files.push((14, i, spring.clone()));
-        }
+        let src = (2 + SPRING) * 10;
+        res.records.resize((area + 1) * 10, 0);
+        res.records.copy_within(src..src + 10, area * 10);
+        res.records[area * 10 + 2..area * 10 + 4].copy_from_slice(&(area as u16).to_le_bytes());
+        res.records[area * 10 + 4] = wind::MEMBER as u8;
+        res.files.push((14, area, ground(b, SPRING, &ids, group)?));
         let mut buildings = Buildings::for_area(area);
         for plan in group {
             for (&code, clips) in &plan.hgss_animations {
@@ -1168,17 +1136,8 @@ fn sprite_record(table: &[u8], code: u16) -> Result<&[u8]> {
         .ok_or_else(|| format!("2D sprite not found: {code}").into())
 }
 
-fn can_replace_sprite(plans: &BTreeMap<usize, Plan>, code: u16) -> bool {
-    let mut declared = false;
-    for plan in plans.values() {
-        if plan.actor_sheets.contains_key(&code) || plan.npcs.iter().any(|npc| npc.sprite == code) {
-            if !plan.replace_sprites.contains(&code) {
-                return false;
-            }
-            declared = true;
-        }
-    }
-    declared
+pub(super) fn added_sprite(code: u16) -> bool {
+    (0x3000..=0x3eff).contains(&code)
 }
 
 impl Resources {
@@ -1212,15 +1171,9 @@ impl Resources {
         if sheets.is_empty() {
             return Ok(());
         }
-        // Eidos resolves 162..=177 through the current zone, not the sprite table.
-        if let Some(code) = sheets
-            .keys()
-            .find(|&&id| id == 0 || (162..=177).contains(&id))
-        {
-            return Err(format!("Reserved character code: {code}").into());
+        if let Some(code) = sheets.keys().find(|&&id| !added_sprite(id)) {
+            return Err(format!("Custom sprites require a new code in 0x3000..0x3eff: {code}").into());
         }
-        // A texture is appended, never overwritten. Reusing an occupied
-        // table record requires consent from every plan referencing it.
         let mut table = b.member(Member { arc: 48, index: 0 })?;
         let first = b.base_archive(49)?.len();
         const STRIDE: usize = 28;
@@ -1231,29 +1184,18 @@ impl Resources {
         });
         let trainer = sprite_record(&native, 180)?;
         let trainer_texture = texture(trainer)?;
-        // Append scripted actors after static sheets to preserve map texture indices.
-        let mut sheets: Vec<_> = sheets.into_iter().collect();
-        sheets.sort_by_key(|(code, sheet)| {
-            (
-                matches!(sheet, ActorSheet::Wide { .. }),
-                plans.values().any(|p| p.replace_sprites.contains(code)),
-                plans.values().any(|p| p.actor_sheets.contains_key(code)),
-            )
-        });
+        // Codes in ascending order keep the texture member order stable.
+        let rows = u32::from_le_bytes(native[..4].try_into()?) as usize;
+        if native.len() != 4 + rows * STRIDE {
+            return Err("Invalid character table".into());
+        }
         for (i, (code, sheet)) in sheets.into_iter().enumerate() {
-            // Reserve both external sheets' slots without bundling the artwork.
-            if rom_only && matches!(code, 113 | 114) {
+            if rom_only && matches!(&sheet, ActorSheet::File(name)
+                if name == "elite-four-lorelei.png" || name == "elite-four-agatha.png") {
                 continue;
             }
-            let at = 4 + code as usize * STRIDE;
-            let record = table
-                .get_mut(at..at + STRIDE)
-                .ok_or("Missing character code")?;
-            if code >= 0xdf
-                || record[..2] != code.to_le_bytes()
-                || (record[2] != 0 && !can_replace_sprite(plans, code))
-            {
-                return Err(format!("Unavailable character code: {code}").into());
+            if native[4..].chunks_exact(STRIDE).any(|row| row[..2] == code.to_le_bytes()) {
+                return Err(format!("Occupied character code: {code}").into());
             }
             let (template, bytes) = match sheet {
                 ActorSheet::File(name) => {
@@ -1272,10 +1214,15 @@ impl Resources {
                 }
             };
             let index = first + i;
-            record[2..].copy_from_slice(&template[2..]);
+            let at = table.len();
+            table.extend_from_slice(template);
+            let record = &mut table[at..];
+            record[..2].copy_from_slice(&code.to_le_bytes());
             record[16..18].copy_from_slice(&u16::try_from(index)?.to_le_bytes());
             self.files.push((49, index, bytes));
         }
+        let count = u32::try_from((table.len() - 4) / STRIDE)?;
+        table[..4].copy_from_slice(&count.to_le_bytes());
         self.files.push((48, 0, table));
         Ok(())
     }
@@ -1385,7 +1332,7 @@ mod tests {
 
     #[test]
     fn room_models_bind_palettes_and_leave_link_room_slots_free() -> Result<()> {
-        for area in [94, 138] {
+        for area in [282, 284] {
             let mut buildings = Buildings::for_area(area);
             for code in (0xd000..0xd100).chain([POKEDEX_MODEL, LIFT_DOWN]) {
                 if let Some(data) = curated(code) {
@@ -1670,24 +1617,11 @@ mod tests {
     }
 
     #[test]
-    fn native_sprite_replacement_requires_all_users_to_opt_in() {
-        let mut gym = Plan::blank();
-        gym.actor_sheets.insert(107, ActorSheet::File("sabrina.png".into()));
-        let mut plans = BTreeMap::from([(477, gym)]);
-        assert!(!can_replace_sprite(&plans, 107));
-        plans.get_mut(&477).unwrap().replace_sprites.push(107);
-        assert!(can_replace_sprite(&plans, 107));
-        let mut town = Plan::blank();
-        town.npcs.push(super::super::events::Npc {
-            at: [3, 5],
-            sprite: 107,
-            dir: None,
-            sheet: None,
-            elevation: 0.0,
-        });
-        plans.insert(473, town);
-        assert!(!can_replace_sprite(&plans, 107));
-        assert!(!can_replace_sprite(&plans, 108));
+    fn custom_sprites_stay_out_of_native_and_engine_ranges() {
+        for code in [0, 107, 185, 0x2009, 0x2fff, 0x3f00, 0x4000] {
+            assert!(!added_sprite(code));
+        }
+        assert!(added_sprite(0x3100) && added_sprite(0x3eff));
     }
 
     #[test]
@@ -1786,10 +1720,10 @@ mod tests {
         resources.sprites(&b, &BTreeMap::from([(524, plan)]), Path::new("."), false)?;
         let table = &resources.files.iter().find(|f| f.0 == 48).unwrap().2;
         let native = b.member(Member { arc: 48, index: 0 })?;
-        for code in [4240, 4450] {
+        for code in [123, 4240, 4450] {
             assert_eq!(sprite_record(table, code)?, sprite_record(&native, code)?);
         }
-        let row = sprite_record(table, 123)?;
+        let row = sprite_record(table, 0x3116)?;
         let member = u16::from_le_bytes([row[16], row[17]]) as usize;
         assert!(member >= b.base_archive(49)?.len());
         let bytes = &resources.files.iter().find(|f| (f.0, f.1) == (49, member)).unwrap().2;
@@ -1864,13 +1798,13 @@ mod tests {
         let plans = BTreeMap::from([(ZONE, plan)]);
         let resources = prepare(&b, &plans, &BTreeMap::new())?;
         let expected = maprender::imported_ground(&b, id).unwrap();
-        let mut seasons = 0;
+        let mut packs = 0;
         for (arc, _, bytes) in &resources.files {
             if *arc == 14 {
                 let t = set(bytes)?;
                 let slot = t.textures.iter().position(|t| t.name == id).unwrap();
                 assert_eq!(t.decode(slot).unwrap().pixels, expected.pixels);
-                seasons += 1;
+                packs += 1;
             } else if *arc == 229 {
                 let local = resources.ids[&(ZONE, 33963, false, Shape::Native)];
                 assert!(local < 400);
@@ -1878,7 +1812,7 @@ mod tests {
                 assert_eq!(nsbmd::parse(file).unwrap().name, "d4pillar01");
             }
         }
-        assert_eq!(seasons, 4);
+        assert_eq!(packs, 1);
         Ok(())
     }
 }

@@ -4,7 +4,7 @@
   "chunks": [917],
   "name": "Vermilion Gym",
   "spawn": [6, 21],
-  "npcs": [{"at": [6, 4], "sprite": 145, "sheet": "lt-surge.png"}],
+  "npcs": [{"at": [6, 4], "sprite": 12544, "sheet": "lt-surge.png"}],
   "warps": [
     {"at": [5, 22], "kind": "exit", "to": [545, 5], "width": 3}
   ],

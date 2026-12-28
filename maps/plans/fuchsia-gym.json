@@ -1,8 +1,7 @@
 {
   "zone": 621,
   "music": 2137,
-  "replace_sprites": [151],
-  "actor_sheets": {"151": "koga.png"},
+  "actor_sheets": {"12562": "koga.png"},
   "chunks": [1062],
   "name": "Fuchsia Gym",
   "spawn": [9, 21],

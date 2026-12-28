@@ -167,7 +167,9 @@ transfers. Advance the game before checking their effects.
 Create checkpoints on a quiet field. The game advances to finish a native save,
 including the mods' save callbacks. Each named snapshot contains the disposable
 `pokeblack.sav` and every [SDK state file](mod-state.md) for that save under
-`saves/mods/<namespace>/pokeblack.bin`. The selection includes disabled mods.
+`saves/mods/<namespace>/pokeblack.bin`. For a campaign this is relative to its separate save folder, for example
+`saves/campaign-kanto/mods/<namespace>/pokeblack.bin`. Saving and restoring
+leave the source slot intact. The selection includes disabled mods.
 `--mod` selects the Lua context for the readiness check only.
 
 Restore stages the whole snapshot before replacing the files while paused.

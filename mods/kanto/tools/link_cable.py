@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the Link Cable's icon, item record and evolution rows.
+"""Regenerate the Link Cable's icon, item record and trade-item registration.
 
 Run from the repository root after ./game-assets prepare. Stdlib only.
 """
@@ -15,7 +15,6 @@ RAW = ROOT / "extract/black/raw/a/0"
 OUT = ROOT / "mods/kanto/a/0"
 ITEM, TILE, PALETTE = 675, 1009, 1010
 THUNDER_STONE = 83
-TRADE, TRADE_ITEM, TRADE_PAIR, USE_ITEM = 5, 6, 7, 8
 
 COLORS = {".": "000000", "o": "313131", "d": "4a424a", "m": "635a63",
           "h": "847b84", "W": "ffffff", "g": "ded6ce", "G": "9c9494"}
@@ -79,21 +78,6 @@ def item():
     write(OUT / "2/4" / str(ITEM), record)
 
 
-def evolutions():
-    archive = narc.parse_file(str(RAW / "1/9"))
-    for species in range(len(archive.subfiles)):
-        values = struct.unpack("<21H", archive.read(species))
-        rows = [values[i:i + 3] for i in range(0, 21, 3) if values[i]]
-        cable = [(USE_ITEM, ITEM, target) for method, _, target in rows
-                 if method in (TRADE, TRADE_ITEM, TRADE_PAIR)]
-        if not cable:
-            continue
-        rows += cable
-        assert len(rows) <= 7, species
-        flat = [v for row in rows for v in row]
-        write(OUT / "1/9" / str(species), struct.pack("<21H", *flat, *[0] * (21 - len(flat))))
-
-
 icon()
 item()
-evolutions()
+(OUT.parents[1] / "trade_items.txt").write_text(f"# Use the species' original trade evolutions.\n{ITEM} = 1\n")

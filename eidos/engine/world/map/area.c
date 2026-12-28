@@ -60,7 +60,7 @@ Area *bmap_area_get(Ctx *c, unsigned area)
         unsigned index = (area >= 2u && area < 0xD2u) ? area + (unsigned)(c->season & 3) : area;
         Buf f = bb_of(&c->area_file);
 
-        if (index < AREA_RECORDS && (size_t)(index + 1u) * 10u <= f.n && f.p[index * 10u + 4u] != 0xFFu &&
+        if (index < f.n / 10u && f.p[index * 10u + 4u] != 0xFFu &&
             bmap_arc_load(c, "a/0/6/9", f.p[index * 10u + 4u], &a->ita_file) == 0 && a->ita_file.n >= 4u &&
             memcmp(a->ita_file.p, "BTA0", 4) == 0) {
             a->ita.bta[0] = bb_of(&a->ita_file);

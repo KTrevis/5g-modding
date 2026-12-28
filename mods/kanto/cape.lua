@@ -155,7 +155,7 @@ end
 local function placeBill(x, z, transformed)
     local bill = Patrol.GetNPC("bill")
     if not bill then
-        bill = Patrol.SpawnNPC {id = "bill", zone = 470, sprite = transformed and 4132 or 118,
+        bill = Patrol.SpawnNPC {id = "bill", zone = 470, sprite = transformed and 4132 or 12552,
             x = x, z = z, dir = 1}
     end
     if not bill then return nil end

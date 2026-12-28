@@ -56,7 +56,7 @@ local function rival(actor)
     panel()
     actors.leave(actor, path, "warp")
 end
-actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite = 202,
+actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite = 12548,
     when = waiting, talk = rival}
 seventh:onStep(function(e)
     if not waiting() or e.z ~= 5 or e.x < 17 or e.x > 19 then return end
@@ -112,7 +112,7 @@ local function boss(actor)
     end)
     Q.say("The building is quiet again. The president is waiting by his desk.")
 end
-actors.place {zone = OFFICE, id = "silph-boss", x = 13, z = 11, dir = 1, sprite = 185,
+actors.place {zone = OFFICE, id = "silph-boss", x = 13, z = 11, dir = 1, sprite = 12556,
     when = occupied, talk = boss}
 office:onStep(function(e)
     if not occupied() or e.z ~= 14 or (e.x ~= 12 and e.x ~= 13) then return end

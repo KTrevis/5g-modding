@@ -171,6 +171,42 @@ int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
         r.args[1] = checked(L, 2, 8, 0);
         if (!lua_isnoneornil(L, 5)) r.args[1] |= wild_traits(L, 5);
         break;
+    case LUA_COPY_TRAINER: {
+        /* Keep the buffer alive on the Lua stack across the service call. */
+        int type = lua_isnoneornil(L, 5) ? 0 : checked(L, 5, 8, 0);
+        int seed = lua_isnoneornil(L, 6) ? 0 : checked(L, 6, 16, 0);
+        luaL_checktype(L, 3, LUA_TTABLE);
+        luaL_checktype(L, 4, LUA_TTABLE);
+        BwLuaTrainerCopy *copy = lua_newuserdatauv(L, sizeof *copy, 0);
+        memset(copy, 0, sizeof *copy);
+        size_t n;
+        const char *name = luaL_checklstring(L, 1, &n);
+        luaL_argcheck(L, n && n < sizeof copy->name && !memchr(name, 0, n), 1, "invalid trainer name");
+        memcpy(copy->name, name, n);
+        copy->source = checked(L, 2, 16, 0);
+        copy->type = type;
+        copy->seed = seed;
+        n = lua_rawlen(L, 3);
+        luaL_argcheck(L, n && n <= 6, 3, "expected 1..6 slots");
+        copy->count = n;
+        for (int i = 0; i < copy->count; i++) {
+            lua_rawgeti(L, 3, i+1);
+            copy->slots[i] = checked(L, -1, 8, 0);
+            lua_pop(L, 1);
+        }
+        for (int i = 0; i < 4; i++) {
+            lua_rawgeti(L, 4, bw_trainer_speech_kinds[i]);
+            if (i == 3 || !lua_isnil(L, -1)) {
+                const char *line = luaL_checklstring(L, -1, &n);
+                luaL_argcheck(L, n && n < sizeof copy->lines[i] && !memchr(line, 0, n), 4, "invalid speech");
+                memcpy(copy->lines[i], line, n);
+            }
+            lua_pop(L, 1);
+        }
+        bytes = (char *)copy;
+        r.args[0] = sizeof *copy;
+        break;
+    }
     case LUA_DEFINE_TRAINER: {
         _Static_assert(sizeof(BwLuaTrainer) <= LUA_TEXT_CAP, "trainer exceeds service buffer");
         BwLuaTrainer t = {0};

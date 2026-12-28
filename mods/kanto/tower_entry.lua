@@ -84,7 +84,7 @@ local function challenge(actor)
     leave(actor, east)
 end
 
-actors.place {id = "tower-rival", zone = UPPER, x = 19, z = 9, dir = 0, sprite = 202,
+actors.place {id = "tower-rival", zone = UPPER, x = 19, z = 9, dir = 0, sprite = 12548,
     when = function() return not state.beatTowerRival end, talk = challenge}
 Q.map(UPPER):onStep(function(e)
     if state.beatTowerRival or not (e.x == 20 and e.z == 9 or e.x == 19 and e.z == 10) then return end

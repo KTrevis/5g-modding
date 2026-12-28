@@ -29,8 +29,8 @@ end
 check(15, nil, "HG_1113")
 check(11, nil, "HG_1114")
 check(62, nil, "HG_1115")
-check(109, nil, "HG_1112")
-check(112, nil, "HG_1112")
+check(12550, nil, "HG_1112")
+check(12551, nil, "HG_1112")
 check(nil, 36, "HG_1115")
 
 -- A whiteout to another region must not restore the previous route there.

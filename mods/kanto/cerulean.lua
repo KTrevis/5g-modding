@@ -52,7 +52,7 @@ gymTrainer(swimmer, "beatCeruleanSwimmer", 13, 2, 1, "Luis", 84,
     {{116, 16, 33, 145, 108}, {90, 16, 75, 33, 110}},
     "Luis: One more lap? No, let's have a battle instead!",
     "Luis: You made it past me. Watch out for Starmie!")
-actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 135, dir = 2,
+actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 12554, dir = 2,
     talk = function()
         Q.say(state.beatMisty and "That Cascade Badge looks good on you!"
             or "Misty trains Water types. Grass and Electric moves will give you an edge.")
@@ -97,7 +97,7 @@ local function challengeRival(actor)
     Q.say("Field Journal unlocked! Ask witnesses to see your notes.")
     actors.leave(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(10)})
 end
-actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 202, dir = 1,
+actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 12548, dir = 1,
     when = function() return not state.beatCeruleanRival end, talk = challengeRival}
 
 -- The officer only leaves the doorway after Bill successfully gives the ticket.
