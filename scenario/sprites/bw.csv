@@ -146,7 +146,7 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 144,144,2D,143,32,1,8,Small light stone,visual,,,,0,,0,,
 145,145,none,,,,,No direct graphic,table,,,,0,764,1,551,SPRITE_ROCKER
 146,146,none,,,,,No direct graphic,table,,,,0,765,1,446,SPRITE_SUPER_NERD
-147,147,2D,144,32,7,5,Player's mother,visual,,,,3,,11,430|435|448|459|466|474|478|480|481|597|716,SPRITE_MOM
+147,147,2D,144,32,7,5,Player's mother,visual,,,,3,,10,435|448|459|466|474|478|480|481|597|716,SPRITE_MOM
 148,148,2D,145,32,4,19,Canvas with rocks,visual,,,,1,,0,,
 149,149,2D,146,32,12,6,Female musician,visual,,,,1,,0,,
 150,150,2D,147,32,12,6,Male musician,visual,,,,1,,0,,
@@ -208,7 +208,7 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 206,206,2D,181,32,1,8,Round boulder,visual,,,,5,,0,,SPRITE_BOULDER
 207,207,2D,182,32,12,6,Man in a uniform and cap,visual,,,,0,,0,,
 208,208,2D,183,32,1,8,Gift,visual,,,,1,,0,,
-209,209,2D,184,32,12,6,Shaymin,visual,,492,,0,,0,,
+209,209,2D,184,32,12,6,Shaymin,visual,,492,,0,785,1,430,SPRITE_MOM
 210,210,2D,185,32,1,8,Second Poké Ball,visual,,,,11,,0,,SPRITE_POKE_BALL
 211,211,2D,186,64,15,18,Reshiram A,visual,,643,,0,,0,,
 212,212,2D,187,64,15,22,Reshiram B,visual,,643,,0,,0,,

@@ -35,9 +35,13 @@
 
 - [Koga](../fuchsia.md) uses plate 38 of the supplied HGSS lot, extracted by Dragoon. Code 151 was free to place in Black.
 
+## Red's mother in Pallet Town
+
+The [player's house](../../maps/plans/player-house.json) uses code 209 and texture 785 for Red's mother. The [recipe](../heartgold/sprites.tsv) reads `redmama.1` from HeartGold archive `a/0/8/1`, member 192. Other houses retain Black code 147.
+
 ## Snorlax on the pontoon
 
-- The [Route 12](../../maps/plans/route-12.json) reserves code 123, without any recorded native placement. Texture 779 reproduces the six poses of Black Snorlax (4240, member 342) with the format of Wailord (4450). The two sprite sources remain intact.
+- The [Route 12](../../maps/plans/route-12.json) reserves code 123, without any recorded native placement. Texture 786 reproduces the six poses of Black Snorlax (4240, member 342) with the format of Wailord (4450). The two sprite sources remain intact.
 - The [Route 16](../routes-12-18.md) still uses code 4240, centered between bushes.
 
 ## What the importer accepts

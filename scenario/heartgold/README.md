@@ -13,7 +13,7 @@ leur import habituel. Le lancement direct du moteur contourne cette étape.
 
 Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
 Il ne conserve pas la ROM. Le lanceur vérifie les [532 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
-et les [91 sorties Kenon](packs.sha256)
+et les [93 sorties Kenon](packs.sha256)
 avant de publier le cache dans `launcher/heartgold-ipkj-v1` sous le répertoire
 des données Eidos. Il installe les fichiers manquants dans le mod.
 Même si le profil est complet, il remplace les anciennes copies du dépôt
@@ -128,7 +128,7 @@ pour produire les sorties.
 | 18 | Rues | [Découpes et corrections de palette](streets/recipes.json) des textures de `a/0/4/4`. |
 | 1 | Carte Dresseur | Les huit portraits du fichier `kanto.leaders` proviennent des bandeaux VS. |
 | 57 | Sols, murs et tapis | Extraction de `a/0/4/4`, cadrage, redimensionnement et répétition selon le [générateur Kenon](../../kenon/core/src/bin/kenon-map/hgss/room/extract.py). |
-| 13 | Planches de PNJ | [Membres et décalages](sprites.tsv) de `a/0/8/1`. Conversion de la palette et réorganisation des 12 poses. Le capitaine remonte de 1 px, le client du casino se décale de 2 px à droite et de 1 px vers le haut, Peter de 1 px à gauche. Comparaison RGBA hors couleur des pixels transparents. |
+| 14 | Planches de PNJ | [Membres et décalages](sprites.tsv) de `a/0/8/1`. Conversion de la palette et réorganisation des 12 poses. Le capitaine remonte de 1 px, le client du casino se décale de 2 px à droite et de 1 px vers le haut, Peter de 1 px à gauche. Comparaison RGBA hors couleur des pixels transparents. |
 | 5 | Planches particulières de PNJ | Pierre, Ondine, Blue, Chen et Major Bob. [Formats et ordre des poses](walking.py) |
 | 1 | Vélo de décor | Texture rouge `c_bike01` du modèle `cycle_bike01`, membre 83 de `a/1/4/8`. |
 | 42 | 14 portraits de combat | Petite image, texture et palette par personnage. |
@@ -200,9 +200,9 @@ Le [compilateur](packs.py) lit les plans du dépôt et utilise la ROM Noir ou
 Blanc choisie dans Eidos. Pour le développement, `DATA` indique cette ROM ou
 son extraction. Le binaire Kenon lit les modèles et les textures produits
 par la conversion dans `KENON_ROM_ASSETS`. Sans cette variable il consulte
-le worktree. Les 91 sorties du [manifeste](packs.sha256) comprennent 54 blocs
+le worktree. Les 93 sorties du [manifeste](packs.sha256) comprennent 54 blocs
 de carte, 12 banques saisonnières, 3 packs de bâtiments, leurs 3 banques de
-textures et 19 sprites. Les emplacements 779 et 780 restent réservés aux
+textures, le membre 29 de `a/0/6/9` et 20 sprites. Les emplacements 779 et 780 restent réservés aux
 créations externes de PurpleZaffre. Le sprite 764 utilise la planche IPKJ
 de Major Bob à la place de l’ancienne capture bruitée.
 
