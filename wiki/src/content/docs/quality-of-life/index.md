@@ -27,7 +27,7 @@ Against Pokémon you’ve seen before, select a move to check its type matchup. 
 
 ## Link Cable
 
-Buy a Link Cable for ₽2,100 on **4F of the Celadon Department Store** to evolve Pokémon without trading. Give the Pokémon any required held item first, as evolution consumes it.
+Buy a Link Cable for ₽2,100 on **4F of the Celadon Department Store** to evolve Pokémon without [trading with a friend](/trading/). Give the Pokémon any required held item first, as evolution consumes it.
 
 [![Link Cable selected in the Celadon Department Store for ₽2,100.](/qol/link-cable.webp)](/qol/link-cable.webp)
 
