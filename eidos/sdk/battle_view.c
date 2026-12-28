@@ -826,6 +826,10 @@ static void job_main(void *arg)
     BvBase *b;
     BvPlaced *p;
     clock_t t_job = clock();       /* research: how long the battle waits for its map */
+    /* The map is whole only near the point it is built round (NEAR_REACH: no ground, so no tall grass, further off).
+     * A battle staged at a fixed place of its zone can be far from the player: round that place, then. */
+    const int fixed = j->spec.reach < 0;
+    const float cx = fixed ? j->spec.px : j->px, cz = fixed ? j->spec.pz : j->pz;
 
     j->rc = 0;
     heap_note("before the map");
@@ -844,7 +848,7 @@ static void job_main(void *arg)
     /* (test switch EIDOS_BMAP_FAIL=1: no map is built, as when a console has no memory for it; =grass: the
      * map is built and its tall grass is not, engine/world/place/grass.c) */
     j->rc = getenv("EIDOS_BMAP_FAIL") != NULL && strcmp(getenv("EIDOS_BMAP_FAIL"), "grass") != 0
-                ? -1 : bmap_build(&b->s, j->zone, j->px, j->pz, j->season, j->hour, j->minute);
+                ? -1 : bmap_build(&b->s, j->zone, cx, cz, j->season, j->hour, j->minute);
     if (j->rc == 0 && b->s.weather >= 0 && eidos_settings_get(EIDOS_OPT_WEATHER_HAZE) != 0) {
         b->s.fog_sprites = 1;
     }
@@ -878,8 +882,8 @@ static void job_main(void *arg)
     /* the pictures' mip levels here, not in the frames that send them */
     bmap_scene_mips(&b->s);
     b->zone = j->zone;
-    b->cx = j->px;
-    b->cz = j->pz;
+    b->cx = cx;
+    b->cz = cz;
     j->built = b;
     heap_note("with the map built");
     if (getenv("BMAP_PLACE_LOG") != NULL) {
