@@ -46,6 +46,7 @@ typedef struct Seen {
 
 static Seen g_seen[64];
 static u32  g_seen_count;
+static int leave_before_confirmation;
 
 static int world_handler(void *state, BwEvent *event)
 {
@@ -68,6 +69,7 @@ static int world_handler(void *state, BwEvent *event)
         s->text[n] = '\0';
     }
     if (w->kind == BW_WORLD_JOINED && w->size > 0) {
+        if (leave_before_confirmation) bw_mod_world_leave();
         s->all = (char *)malloc(w->size + 1);
         if (s->all != NULL) {
             (void)bw_mod_world_read(s->all, w->size);
@@ -179,6 +181,8 @@ static int wait_for(u32 kind, unsigned ms)
         }
         t_sleep_ms(20);
     }
+    fprintf(stderr, "expected world event %u, received %u events, last %u\n",
+            kind, g_seen_count, g_seen_count ? g_seen[g_seen_count - 1].kind : 0);
     return -1;
 }
 
@@ -243,16 +247,14 @@ static int live(const char *relay)
     loc = s->all != NULL ? location_for(s->all, 2, &item) : 0;
     BW_REQUIRE("a location of Ash's with Misty's item", loc != 0);
     printf("  location %u holds item %u for Misty\n", loc, item);
-    (void)wait_for(BW_WORLD_PLAYER_IN, 3000);
     BW_CHECK_EQ("check it", bw_mod_world_checks(&loc, 1), 0);
-    t_sleep_ms(500);
-    bw_mod_world_frame();
+    /* Checks and the following leave are sent in order on the same socket. */
     bw_mod_world_leave();
     clear_seen();
 
     BW_CHECK_EQ("join as Misty", bw_mod_world_join(code, "Misty", &ticket), 0);
     BW_REQUIRE("Misty's push", wait_for(BW_WORLD_JOINED, 20000) == 0);
-    (void)wait_for(BW_WORLD_ITEMS, 5000);
+    BW_REQUIRE("delivery to Misty", wait_for(BW_WORLD_ITEMS, 5000) == 0);
     s = find(BW_WORLD_ITEMS);
     snprintf(msg, sizeof(msg), "1 %u 1", item);
     BW_CHECK_EQ("Misty's first item is Ash's find", s != NULL && strcmp(s->text, msg) == 0, 1);
@@ -271,16 +273,16 @@ static int live(const char *relay)
     clear_seen();
 
     /* A claim released before the game confirmed it: join Brock by name and
-     * leave before the frame (no V goes out), then join with that key: metaxy
+     * leave in the handler (no V goes out), then join with that key: metaxy
      * answers bad-key and the port joins again by name, with a new key. */
     {
         char key2[64], key3[64];
 
         BW_CHECK_EQ("join Brock", bw_mod_world_join(code, "Brock", &ticket), 0);
-        t_sleep_ms(3000);
-        bw_mod_world_leave();              /* the push is still queued: no V */
-        t_sleep_ms(1000);
-        bw_mod_world_frame();
+        /* The frame sends V only after the JOINED handler returns. */
+        leave_before_confirmation = 1;
+        BW_REQUIRE("Brock joined before confirmation", wait_for(BW_WORLD_JOINED, 20000) == 0);
+        leave_before_confirmation = 0;
         s = find(BW_WORLD_JOINED);
         BW_REQUIRE("Brock's first push", s != NULL && sscanf(s->text, "%u %63s", &player, key2) == 2);
         clear_seen();

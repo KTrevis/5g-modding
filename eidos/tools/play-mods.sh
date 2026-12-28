@@ -29,7 +29,10 @@ if [ -n "${SAVE:-}" ]; then
     if [ -n "${EIDOS_TEST_MOD_SAVES:-}" ]; then
         cp -R "$EIDOS_TEST_MOD_SAVES" "$profile/saves/mods"
     fi
-    for frame in $(seq 40 35 530); do set -- "$@" --press "A@$frame:4"; done
+    if [ -z "${EIDOS_UI_SCRIPT:-}" ]; then
+        export EIDOS_UI_SCRIPT="$profile/boot.txt"
+        printf 'mash field A 35\nplay\n' > "$EIDOS_UI_SCRIPT"
+    fi
 else
     profile="$PWD/profiles/play"
     mkdir -p "$profile/saves"

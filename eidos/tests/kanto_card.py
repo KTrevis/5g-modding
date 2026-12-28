@@ -15,25 +15,27 @@ local registry = require("mods.regions.registry")
 local G, state = Mod.Game, Q.data
 local region = require("region")
 local stage = 0
+Mod.On("menu.open", function() if stage == 2 then stage = 3 end end)
 Mod.OnFrame(function(t)
     if not G.FieldReady() or Q.active() then return end
-    if stage == 0 and t >= 780 then
+    if stage == 0 then
         state.metChen, state.starterChoice1g, state.blueBattleCompleted = true, 1, true
         state.chenParcel = "delivered"
         NATIVE_BADGES
         assert(G.GivePokemon(18,43))
         assert(G.Warp(428,46,270,1))
         stage = 1
-    elseif stage == 1 and G.Zone() == 428 and t >= 2100 then
+    elseif stage == 1 and G.Zone() == 428 then
         for i = 0, LAST do assert(G.BadgeSet(i) == 0 and G.BadgeHas(i) == 1) end
         SECOND
         assert(state.kantoBadges == (1 << (LAST+1))-1)
         stage = 2
-    elseif stage == 2 and t > CHECK then
+        print("test:card-ready")
+    elseif stage == 3 then
         assert(registry.GetRegion() == "kanto")
         for i = 0, 7 do assert(G.BadgeHas(i) == (i <= LAST and 1 or 0)) end
-        stage = 3
-        print("card-closed-ok")
+        stage = 4
+        print("test:card-closed-ok")
     end
 end)
 """
@@ -84,18 +86,27 @@ def run(args, work):
         native = 'for _, i in ipairs({0,3,7}) do assert(G.BadgeSet(i)==0) end'
         lua.write(SETUP.replace('LAST', '7' if multi else '4')
                   .replace('NATIVE_BADGES', native if multi else '')
-                  .replace('CHECK', '3550' if multi else '3070')
                   .replace('SECOND', second if multi else 'assert(registry.SetRegions({region},state))'))
 
-    end = 3820 if multi else 3350
-    checks = [2730, 2940, 3310] if multi else [2730, 2940]
-    shots = range(2170, end, 2) if args.video else checks
-    cmd, env = window(args, work, end, record=bool(args.video))
-    cmd.extend(['--screenshot-dir', work, '--screenshot', ','.join(map(str, shots))])
-    keys = ['X@2210:6', 'DOWN@2370:6', 'A@2480:6', 'R@2840:6']
-    keys += ['L@3190:6', 'B@3490:6', 'B@3640:6'] if multi else ['B@3020:6', 'B@3180:6']
-    for key in keys + [f'A@{t}:4' for t in range(40, 1650, 35)]:
-        cmd.extend(['--press', key])
+    checks = ["before", "after"] + (["back"] if multi else [])
+    steps = "await card-ready\n"
+    if args.video:
+        steps += "rec video 6000\n"
+    steps += """key X
+wait ready_field-menu 1
+key DOWN
+key A
+wait ready_card 1
+shot before
+key R
+wait ready_card 1
+shot after
+"""
+    if multi:
+        steps += "key L\nwait ready_card 1\nshot back\n"
+    steps += "key B\nwait ready_field-menu 1\nkey B\nwait field 1\nawait card-closed-ok\nquit"
+    cmd, env = window(args, work, record=bool(args.video), steps=steps)
+    cmd.extend(['--screenshot-dir', work])
     result = subprocess.run(cmd, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             env=env,
                             text=True, errors='replace', timeout=420)
@@ -103,7 +114,7 @@ def run(args, work):
         raise RuntimeError(result.stdout[-3000:])
 
     def frame(t):
-        return work/f'eidos_boot_frame{t}_window.bmp'
+        return work / f'{t}.bmp'
 
     before, after, *back = [case_pixels(frame(t)) for t in checks]
     check_portraits(before, 0xff if multi else 0x1f)
@@ -113,7 +124,7 @@ def run(args, work):
         assert before == back[0], 'L did not restore Kanto'
     if args.video:
         args.video.parent.mkdir(parents=True, exist_ok=True)
-        record(args.video, map(frame, shots))
+        record(args.video, sorted(work.glob("video_*.bmp"))[::2])
     print('kanto-card-round-trip-ok' if multi else 'kanto-card-locked-ok')
 
 

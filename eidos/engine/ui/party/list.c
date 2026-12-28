@@ -996,6 +996,16 @@ static void party_reset(void)
     g_party_hover = -1;
 }
 
+const char *ui_party_page(void)
+{
+    PartyView v;
+    if (party_read(&v)) {
+        if (v.phase == 2 || v.phase == 3) return "pick";
+        if ((v.phase == 6 || v.phase == 9) && rdp(v.work, PL_MENU)) return "menu";
+    }
+    return "loading";
+}
+
 const EidosUiRecipe party_recipe_list = {
     "party list", party_match, party_run, party_reset, 0
 };

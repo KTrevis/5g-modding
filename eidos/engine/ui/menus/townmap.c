@@ -149,6 +149,12 @@ void ui_region_hint_tiles(u8 *tiles, const char *label)
     }
 }
 
+int ui_town_selected(void)
+{
+    const TownMapWork *w = app_work(TM_OVERLAY);
+    return w && w->hoverTown;
+}
+
 static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     static const char *const hints[] = { "A", "Fly", "B", "Back", "L", "Prev. region", "R", "Next region" };

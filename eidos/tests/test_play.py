@@ -180,11 +180,15 @@ add_custom_target({target} DEPENDS built.stamp)
         self.stage("module", "eidos_boot", module, self.game, self.game)
         self.stage("host", "eidos", game, module, f"{module};{self.lua}/objects.inc")
         self.launch()
+        # Give Make a whole-second gap without waiting for the wall clock.
+        past = int(time.time()) - 10
+        for offset, path in enumerate((self.game, self.lua / "objects.inc", module,
+                                       self.build / "module/built.stamp", game,
+                                       self.build / "host/built.stamp")):
+            os.utime(path, (past + offset, past + offset))
         mtimes = module.stat().st_mtime_ns, game.stat().st_mtime_ns
         self.launch()
         self.assertEqual(mtimes, (module.stat().st_mtime_ns, game.stat().st_mtime_ns))
-        # macOS Make compares file timestamps with one-second precision.
-        time.sleep(1.05)
         (self.lua / "objects.lua").write_text("return 2\n")
         status = self.launch()
         self.assertIn("1/2 module 100%", status)
