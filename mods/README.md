@@ -116,4 +116,4 @@ python3 -m unittest discover -s maps
 
 [Better Shinies](better-shinies/README.md) customizes 350 shiny palettes across Kanto, Johto and Hoenn.
 The [offline editor](better-shinies/README.md#complete-offline-comparison) can preview additional species. The included WebAssembly
-module loads automatically with `./play`.
+module loads with Quality of Life. Toggle Better Shinies under QoL and restart to apply.

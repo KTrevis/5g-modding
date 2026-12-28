@@ -220,7 +220,7 @@ class BlackContent(unittest.TestCase):
                     self.assertIn(fields[0], ("seq", "wavarc", "bank"))
                     self.assertTrue((path / fields[3]).is_file(), line)
         # Intentional VFS writes to battle palettes by Better Shinies only.
-        reviewed = {"better-shinies/mod.wasm": "e6c01eeab38beb150c3e0f6f6fe5b02b67be4e3e4d2f58c32ed614b847bf34c8"}
+        reviewed = {"quality-of-life/mod.wasm": "e6c01eeab38beb150c3e0f6f6fe5b02b67be4e3e4d2f58c32ed614b847bf34c8"}
         for path in MODS.rglob("*.wasm"):
             data = path.read_bytes()
             if b"vfs_member_set" in data:
