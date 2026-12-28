@@ -82,18 +82,15 @@ local function karate(index, x, z, dir, range, name, party, before, after)
     end)
 end
 
-local function mankey() return {56, 31, 72, 2, 154, 67} end
-local function primeape(level) return {57, level, 72, 2, 37, 67} end
-local function machop(level) return {66, level, 62, 2, 69, 43} end
-karate(1, 3, 8, 3, 4, "Aaron", {mankey(), mankey(), primeape(31)},
+karate(1, 3, 8, 3, 4, "Aaron", {{57,36,72,116,69,99,238,item=241}},
     "Try to keep up with my punches!", "I left myself wide open.")
-karate(2, 3, 11, 3, 4, "Mike", {machop(32), {67, 32, 62, 2, 69, 43}},
+karate(2, 3, 11, 3, 4, "Mike", {{56,31,72,154,116,69,238,item=241}, {56,31,72,154,116,69,238,item=241}, {57,31,72,154,116,69,99,item=241}},
     "Step onto the mat and show me your stance!", "Good footwork beats brute force.")
-karate(3, 9, 9, 2, 3, "Hideki", {primeape(36)},
+karate(3, 9, 9, 2, 3, "Hideki", {{66,32,62,69,193,279,233,item=241}, {67,32,62,2,69,193,279,item=241}},
     "Keep your eyes on my partner!", "Not even a flinch!")
-karate(4, 9, 12, 2, 3, "Hitoshi", {machop(31), mankey(), primeape(31)},
+karate(4, 9, 12, 2, 3, "Hitoshi", {{66,31,62,69,193,279,233,item=241}, {56,31,72,154,116,69,238,item=241}, {57,31,72,154,116,69,99,item=241}},
     "Welcome to the Fighting Dojo!", "Our master trains at the far end of the mat.")
-karate(0, 6, 5, 1, 1, "Koichi", {{106, 37, 7, 24, 136, 27}, {107, 37, 51, 7, 8, 9}},
+karate(0, 6, 5, 1, 1, "Koichi", {{106,37,7,116,136,170,193,item=241}, {107,37,51,9,8,7,327,item=241}},
     "My two partners have trained together for years. Can you beat them both?",
     "You earned a partner. Choose one Poké Ball behind me, left for Hitmonlee or right for Hitmonchan.")
 

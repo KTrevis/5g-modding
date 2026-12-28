@@ -92,7 +92,7 @@ Mod = {
             for index, mon in ipairs(teams[name]) do
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
-                assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
+                assert(e.species == mon[1] and e.level == mon[2] and e.item == (class == 57 and 241 or 0) and e.form == 0)
                 assert(e.move1 and e.ability and (name ~= "Giovanni" or class == 22))
             end
             battle = row

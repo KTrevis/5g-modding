@@ -39,14 +39,13 @@ local function guard(n, x, z, kind, team, before, after)
     Trainer.watch(tower, id, x, z, x == 12 and 3 or 2, 4, challenge, function() return not present() end, false, kind[1])
 end
 
-local function bat(level) return {41, level, 39, 44, 48, 17} end
-guard(1, 12, 13, rocket.male, {bat(25), bat(25), {42, 25, 39, 17, 44, 109}},
+guard(1, 12, 13, rocket.male, {{41,25,39,310,48,44,17}, {41,25,39,310,48,44,17}, {42,25,39,310,48,44,17}},
     "This floor is off limits. Who let you up here?",
     "Fine, I'm going! The old man is still up there with the others.")
-guard(2, 16, 11, rocket.female, {{109, 26, 26, 124, 108, 33}, {96, 26, 15, 93, 95, 29}},
+guard(2, 16, 11, rocket.female, {{109,26,26,123,120,124,108}, {96,26,15,50,93,29,139}},
     "Fuji won't stop asking us to leave the Cubone alone. Make him stop!",
     "There's money in those skulls. Try telling that to Fuji!")
-guard(3, 12, 9, rocket.male, {bat(23), {19, 23, 50, 98, 44, 39}, {20, 23, 50, 98, 158, 44}, bat(23)},
+guard(3, 12, 9, rocket.male, {{41,23,39,310,48,44,17}, {19,23,50,39,98,158,116}, {20,23,50,39,98,158,184}, {41,23,39,310,48,44,17}},
     "You'll have to get past me to reach that old man!",
     "The boss will hear about this! I'm out of here!")
 
