@@ -1263,6 +1263,18 @@ static void reset_bag(void)
     caches_clear();
 }
 
+const char *ui_bag_page(void)
+{
+    void *w = bag_work();
+    if (w) {
+        if (task_is(w, ov070_ITEMMENU_TaskListInput) || task_is(w, ov070_ITEMMENU_TaskBagMain)) return "list";
+        if (task_is(w, ov070_ITEMMENU_TaskSellQuantityInput)) return "qty";
+        if (task_is(w, ov070_ITEMMENU_TaskSellConfirmInput)) return "confirm";
+        if (task_is(w, ov070_ITEMMENU_TaskWaitMessageDismiss)) return "message";
+    }
+    return "loading";
+}
+
 static const EidosUiRecipe recipe_bag = { "bag", match_bag, run_bag, reset_bag, 0 };
 
 const EidosUiRecipe *const ui_recipes_bag[] = { &recipe_bag };
