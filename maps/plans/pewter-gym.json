@@ -27,7 +27,7 @@
     {"model": 53326, "at": [10.5, 25.5], "bounds": [10, 25, 1, 1]}
   ],
   "npcs": [
-    {"at": [7, 4], "sprite": 146, "sheet": "brock-hgss.png"},
+    {"at": [7, 4], "sprite": 12545, "sheet": "brock-hgss.png"},
     {"at": [5, 22], "sprite": 11}
   ]
 }

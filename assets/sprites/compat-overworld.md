@@ -2,27 +2,27 @@
 
 [Inventory](README.md) · [Black Codes](bw.md) · [NPC fans](fans-overworld.md) · [Lorelei and Agatha](fans-elite-four.md)
 
-**The mod uses fifteen fieldboards.** This verification covers the import of field PNGs by `kenon-map`. The player retains his native Gen V sprites.
+**This sample covers fifteen of the [23 added codes](kanto.csv).** This verification covers the import of field PNGs by `kenon-map`. The player retains his native Gen V sprites.
 
 ## Results on project files
 
 | Floor | Dimensions in pixels | Code / mod member | Separate positions on 12 | Height visible by pose | Colours BGR555 opaque |
 | --- | --- | --- | ---: | --- | ---: |
-| [Koga](../../maps/plans/koga.png) | 96 × 128 | 151 / 778 | 12 | 25 to 28 px | 15 |
-| [Sabrina](../../maps/plans/sabrina.png) | 96 × 128 | 107 / 777 | 12 | 24 to 26 px | 14 |
-| [Lt. Surge](../../maps/plans/lt-surge.png) | 96 × 128 | 145 / 764 | 12 | 25 to 27 px | 15 after reduction |
-| [Rocket Grunt](../../maps/plans/rocket-male.png) | 96 × 128 | 109 / 770 | 12 | 25 to 27 px | 12 |
-| [Rocket Grunt (woman)](../../maps/plans/rocket-female.png) | 96 × 128 | 112 / 771 | 12 | 25 to 27 px | 14 |
-| [Bill](../../maps/plans/bill.png) | 96 × 128 | 118 / 772 | 12 | 25 to 27 px | 14 |
-| [Captain](../../maps/plans/captain.png) | 96 × 128 | 119 / 773 | 12 | 25 to 27 px | 14 |
-| [Gym Guide](../../maps/plans/gym-guide.png) | 96 × 128 | 135 / 774 | 12 | 24 to 27 px | 13 |
-| [Erika](../../maps/plans/erika.png) | 96 × 128 | 142 / 775 | 12 | 24 to 27 px | 14 |
-| [Giovanni](../../maps/plans/giovanni.png) | 96 × 128 | 185 / 776 | 12 | 25 to 27 px | 12 |
-| [Brock](../../maps/plans/brock-hgss.png) | 238 × 228 | 146 / 765 | 12 | 26 to 28 px | 14 |
-| [Misty](../../maps/plans/misty.png) | 263 × 193 | 194 / 766 | 12 | 26 to 28 px | 15 |
-| [Oak](../../maps/plans/prof-oak.png) | 256 × 256 | 203 / 769 | 12 | 25 px | 15 |
-| [Blue](../../maps/plans/rival-blue.png) | 191 × 254 | 202 / 768 | 12 | 27 to 29 px | 13 |
-| [Decoration bike](../../maps/plans/bike.png) | 256 × 256 | 196 / 767 | 1 | 19 px | 11 |
+| [Koga](../../maps/plans/koga.png) | 96 × 128 | 12562 / 778 | 12 | 25 to 28 px | 15 |
+| [Sabrina](../../maps/plans/sabrina.png) | 96 × 128 | 12558 / 777 | 12 | 24 to 26 px | 14 |
+| [Lt. Surge](../../maps/plans/lt-surge.png) | 96 × 128 | 12544 / 764 | 12 | 25 to 27 px | 15 after reduction |
+| [Rocket Grunt](../../maps/plans/rocket-male.png) | 96 × 128 | 12550 / 770 | 12 | 25 to 27 px | 12 |
+| [Rocket Grunt (woman)](../../maps/plans/rocket-female.png) | 96 × 128 | 12551 / 771 | 12 | 25 to 27 px | 14 |
+| [Bill](../../maps/plans/bill.png) | 96 × 128 | 12552 / 772 | 12 | 25 to 27 px | 14 |
+| [Captain](../../maps/plans/captain.png) | 96 × 128 | 12553 / 773 | 12 | 25 to 27 px | 14 |
+| [Gym Guide](../../maps/plans/gym-guide.png) | 96 × 128 | 12554 / 774 | 12 | 24 to 27 px | 13 |
+| [Erika](../../maps/plans/erika.png) | 96 × 128 | 12555 / 775 | 12 | 24 to 27 px | 14 |
+| [Giovanni](../../maps/plans/giovanni.png) | 96 × 128 | 12556 / 776 | 12 | 25 to 27 px | 12 |
+| [Brock](../../maps/plans/brock-hgss.png) | 238 × 228 | 12545 / 765 | 12 | 26 to 28 px | 14 |
+| [Misty](../../maps/plans/misty.png) | 263 × 193 | 12546 / 766 | 12 | 26 to 28 px | 15 |
+| [Oak](../../maps/plans/prof-oak.png) | 256 × 256 | 12549 / 769 | 12 | 25 px | 15 |
+| [Blue](../../maps/plans/rival-blue.png) | 191 × 254 | 12548 / 768 | 12 | 27 to 29 px | 13 |
+| [Decoration bike](../../maps/plans/bike.png) | 256 × 256 | 12547 / 767 | 1 | 19 px | 11 |
 
 - The 180 poses have visible contents. No extracted pixel has partial transparency. Heights measure the interval between the first and last opaque lines after cutting. They do not set a mandatory size for future NPCs.
 - The bike repeats the red c_bike01 texture from Japanese HeartGold room model 83. See the [rebuild instructions](../heartgold/README.md). It is the setting of the Cerulean City, independent of the player's movements.
@@ -31,17 +31,17 @@
 - The [Misty board](../../maps/plans/misty.png) was provided by the user. It credits ChrisX698 for extraction (2010), without specifying a redistribution license. The front rendering was checked in Eidos next to the player and the NPCs of the Gym. The views on the right are used for [combat and VS headband](compat-battle.md).
 - The [Brock board](../../maps/plans/brock-hgss.png) comes from Pokémon Gold HeartGold and Silver SoulSilver. The file provided `pokemon_hg_ss_sprite_brock_by_chrisx698_d2qdu1z.png` retains the ChrisX698 (2010) extraction credit. The board does not specify any redistribution license.
 
-- Sabrina uses plate 44 of the supplied HGSS lot, extracted by Dragoon. The credit is optional. Black code 107 was not used for any placement of Kanto. The Gym plan allows its reassignment with `replace_sprites`. The native texture remains intact.
+- Sabrina uses plate 44 of the supplied HGSS lot, extracted by Dragoon. The credit is optional. The added code 12558 keeps Black’s code 107 intact.
 
-- Koga uses plate 38 of the supplied HGSS lot, extracted by Dragoon. Code 151 was free to place in Black.
+- Koga uses plate 38 of the supplied HGSS lot, extracted by Dragoon. Koga uses the added code 12562.
 
 ## Red's mother in Pallet Town
 
-The [player's house](../../maps/plans/player-house.json) uses code 209 and texture 785 for Red's mother. The [recipe](../heartgold/sprites.tsv) reads `redmama.1` from HeartGold archive `a/0/8/1`, member 192. Other houses retain Black code 147.
+The [player's house](../../maps/plans/player-house.json) uses code 12565 and texture 785 for Red's mother. The [recipe](../heartgold/sprites.tsv) reads `redmama.1` from HeartGold archive `a/0/8/1`, member 192. Other houses retain Black code 147.
 
 ## Snorlax on the pontoon
 
-- The [Route 12](../../maps/plans/route-12.json) reserves code 123, without any recorded native placement. Texture 786 reproduces the six poses of Black Snorlax (4240, member 342) with the format of Wailord (4450). The two sprite sources remain intact.
+- The [Route 12](../../maps/plans/route-12.json) uses the added code 12566. Texture 786 reproduces the six poses of Black Snorlax (4240, member 342) with the format of Wailord (4450). The two sprite sources remain intact.
 - The Route 16 still uses code 4240, centered between bushes.
 
 ## What the importer accepts

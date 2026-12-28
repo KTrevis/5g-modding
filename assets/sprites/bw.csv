@@ -106,9 +106,9 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 104,104,2D,109,32,12,6,Man in beige,visual,,,,6,,0,,
 105,105,2D,110,32,12,6,Professor Juniper,visual,,,,8,,0,,
 106,106,2D,111,32,12,6,Man in a brown coat,visual,,,,0,,0,,
-107,107,2D,112,32,12,6,Man in a coat and cap,visual,,,,0,,1,477,
+107,107,2D,112,32,12,6,Man in a coat and cap,visual,,,,0,,0,,
 108,108,2D,113,32,1,8,Shrub,visual,,,,6,,0,,
-109,109,none,,,,,No direct graphic,table,,,,0,,1,598,
+109,109,none,,,,,No direct graphic,table,,,,0,,0,,
 110,110,2D,114,32,1,8,Poké Ball,visual,,,,274,,0,,SPRITE_POKE_BALL
 111,111,2D,115,32,12,6,Pikachu,visual,,25,,2,,0,,
 112,112,none,,,,,No direct graphic,table,,,,0,,0,,
@@ -144,8 +144,8 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 142,142,none,,,,,No direct graphic,table,,,,0,,0,,
 143,143,2D,142,32,1,8,Small dark stone,visual,,,,0,,0,,
 144,144,2D,143,32,1,8,Small light stone,visual,,,,0,,0,,
-145,145,none,,,,,No direct graphic,table,,,,0,764,1,551,SPRITE_ROCKER
-146,146,none,,,,,No direct graphic,table,,,,0,765,1,446,SPRITE_SUPER_NERD
+145,145,none,,,,,No direct graphic,table,,,,0,,0,,SPRITE_ROCKER
+146,146,none,,,,,No direct graphic,table,,,,0,,0,,SPRITE_SUPER_NERD
 147,147,2D,144,32,7,5,Player's mother,visual,,,,3,,0,,SPRITE_MOM
 148,148,2D,145,32,4,19,Canvas with rocks,visual,,,,1,,0,,
 149,149,2D,146,32,12,6,Female musician,visual,,,,1,,0,,
@@ -193,22 +193,22 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 191,191,2D,170,32,7,5,Sage in brown headwear,visual,,,,3,,0,,
 192,192,2D,171,32,7,5,Sage in purple headwear,visual,,,,3,,0,,
 193,193,2D,172,32,7,5,Blonde girl in white,visual,,,,1,,0,,
-194,194,none,,,,,No direct graphic,table,,,,0,766,1,464,SPRITE_MISTY
+194,194,none,,,,,No direct graphic,table,,,,0,,0,,SPRITE_MISTY
 195,195,2D,173,32,12,6,Zorua,visual,,570,,1,,0,,
-196,196,none,,,,,No direct graphic,table,,,,0,767,10,458|465,
+196,196,none,,,,,No direct graphic,table,,,,0,,0,,
 197,197,2D,174,32,1,8,Red trophy,visual,,,,1,,0,,
 198,198,2D,175,32,1,8,Blue trophy,visual,,,,1,,0,,
 199,199,2D,176,32,1,8,Green trophy,visual,,,,1,,0,,
 200,200,2D,177,32,1,8,Red frame,visual,,,,1,,0,,SPRITE_PAPER|SPRITE_CLIPBOARD
 201,201,2D,178,32,1,8,Blue frame,visual,,,,1,,0,,SPRITE_PAPER|SPRITE_CLIPBOARD
-202,202,none,,,,,No direct graphic,table,,,,0,768,1,433,SPRITE_BLUE
-203,203,none,,,,,No direct graphic,table,,,,0,769,2,433|761,SPRITE_OAK
+202,202,none,,,,,No direct graphic,table,,,,0,,0,,SPRITE_BLUE
+203,203,none,,,,,No direct graphic,table,,,,0,,0,,SPRITE_OAK
 204,204,2D,179,32,12,6,Blue sign,visual,,,,4,,0,,
 205,205,2D,180,32,12,6,Electric guitarist,visual,,,,0,,0,,SPRITE_ROCKER
 206,206,2D,181,32,1,8,Round boulder,visual,,,,5,,0,,SPRITE_BOULDER
 207,207,2D,182,32,12,6,Man in a uniform and cap,visual,,,,0,,0,,
 208,208,2D,183,32,1,8,Gift,visual,,,,1,,0,,
-209,209,2D,184,32,12,6,Shaymin,visual,,492,,0,785,1,430,SPRITE_MOM
+209,209,2D,184,32,12,6,Shaymin,visual,,492,,0,,0,,SPRITE_MOM
 210,210,2D,185,32,1,8,Second Poké Ball,visual,,,,11,,0,,SPRITE_POKE_BALL
 211,211,2D,186,64,15,18,Reshiram A,visual,,643,,0,,0,,
 212,212,2D,187,64,15,22,Reshiram B,visual,,643,,0,,0,,

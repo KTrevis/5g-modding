@@ -5,6 +5,17 @@ and writes it, how it stays in step with the game's save, and how the manifest
 becomes registrations at load. `docs/mod-interface.md`, section 3, gives the
 manifest keys and `docs/mod-abi.md` the calls a mod makes.
 
+## Separate campaign saves
+
+A campaign can set `"campaign": "kanto"` in its JSON manifest. Choose a stable
+ID of 1–32 lowercase ASCII letters, digits, hyphens or underscores. Only one
+campaign can run at a time. On first use the engine copies the profile's slots,
+slot selection, multiplayer saves and per-mod state into
+`saves/campaign-kanto/`. A failed copy stops startup to protect the original.
+Further saves and checkpoints use the campaign folder. Disabling the mod
+selects the base profile again. Changes already saved before isolation remain
+in both copies. The mod selection stays with the profile.
+
 ## 1. The state namespace
 
 A mod's own state is one folder per mod, named by the manifest's `state`

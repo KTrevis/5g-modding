@@ -69,7 +69,7 @@
 ---@field flees fun(s: SafariState): boolean Update mood and roll for escape.
 
 ---Upgrade an owned gift, retrying on the next load if the Bag is full.
----@alias UpgradeGift fun(received: boolean?, old: integer, new: integer)
+---@alias UpgradeGift fun(received: boolean?, old: integer?, new: integer)
 
 ---@class AdventureCheckpoint
 ---@field zone integer Interior map, 1..32767.
@@ -519,7 +519,7 @@
 ---@field place? fun(spec:table):function? Campaign actor placement with facing and talk.
 ---@field classes? table<integer,integer[]> Native AI and prize coefficient by trainer class.
 ---@field defaults? integer[] Default AI and prize coefficient.
----@field resolve? fun(name:string, class:integer, party:integer[][]):integer Fixed native row for a story duel.
+---@field resolve? fun(name:string, class:integer, party:integer[][]):integer Campaign row for a story duel.
 ---@field defeat? string Default defeat line.
 ---@field empty? string No Pokémon in the party.
 ---@field needTwo? string Fewer than two party members able to battle.

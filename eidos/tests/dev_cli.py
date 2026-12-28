@@ -88,7 +88,8 @@ def test(root):
                 shutil.rmtree(f"/tmp/eidos-{os.getuid()}-{other_key}", ignore_errors=True)
         # Automation must use its own save even when ./play supports persistent profiles.
         assert not (root / "profiles/play").exists()
-        assert len(list(session.glob("active/eidos-mods.*/saves/pokeblack.sav"))) == 1
+        [original_save] = session.glob("active/eidos-mods.*/saves/pokeblack.sav")
+        original_bytes = original_save.read_bytes()
         mods = cli("mods", "list")
         assert {m["namespace"] for m in mods if m["live"]} == {"patrol", "session_clock", "kanto-lab"}
         # Actor IDs are local to the mod. Kanto may be the first loaded slot.
@@ -204,7 +205,9 @@ def test(root):
         clock("Mod.Session.progress = 3")
         cli("checkpoint", "create", "base")
         assert cli("checkpoint", "list") == ["base"]
-        saves = next(session.glob("active/eidos-mods.*/saves"))
+        saves = original_save.parent / "campaign-kanto"
+        assert (saves / "pokeblack.sav").read_bytes() != original_bytes
+        assert original_save.read_bytes() == original_bytes
         sidecar = saves / "mods/patrol/pokeblack.bin"
         assert not sidecar.exists()
         cli("player", "money", "5678")
@@ -232,6 +235,7 @@ def test(root):
         assert quest("get", "parcel")["status"] == "AVAILABLE"
         assert not sidecar.exists() and not cli("eval", "return Mod.Storage.Load()")
         assert unrelated.read_bytes() == b"untouched"
+        assert original_save.read_bytes() == original_bytes
         assert cli("player", "money") == 1234
         cli("checkpoint", "restore", "later")
         assert kanto("return Mod.Session.starterChoice1g") == 3
@@ -241,6 +245,7 @@ def test(root):
         assert cli("eval", "return Mod.Game.BadgeHas(0)") == 1
         assert cli("eval", "return Mod.Storage.Load()") == "second"
         assert unrelated.read_bytes() == b"untouched"
+        assert original_save.read_bytes() == original_bytes
         cli("checkpoint", "restore", "base")
         assert cli("player", "money") == 1234
         assert cli("party", "list")[-1]["hp"] == 5

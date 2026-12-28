@@ -307,7 +307,7 @@ local function rival(actor)
     actor:Despawn()
     restore()
 end
-actors.place {zone=858,id="blueSix",sprite=202,x=7,z=14,dir=0,when=rivalHere,talk=rival}
+actors.place {zone=858,id="blueSix",sprite=12548,x=7,z=14,dir=0,when=rivalHere,talk=rival}
 Q.map(858):onIdle(function()
     if not rivalHere() then return end
     local actor,p = Patrol.GetNPC("blueSix"),Q.player:position()

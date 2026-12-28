@@ -71,7 +71,6 @@ const TEXTURE_SRT: u16 = 69;
 const TEXTURE_SWAPS: u16 = 70;
 const ZONE_FOG: u16 = 81;
 const ZONE_FOG_TABLE: usize = 13;
-const AREA_RECORDS: usize = 282;
 const CHUNK_TILES: usize = 32;
 /// World units per tile.
 const TILE: f32 = 16.0;
@@ -1003,7 +1002,7 @@ fn area_record(bridge: &Bridge, area: u16, season: usize) -> Result<[u8; 10], Er
     } else {
         area as usize
     };
-    let index = if index >= AREA_RECORDS { 0 } else { index };
+    let index = if index >= area_file.len() / 10 { 0 } else { index };
     let rec = area_file
         .get(index * 10..index * 10 + 10)
         .ok_or_else(|| Error::Missing(format!("area {index}")))?;

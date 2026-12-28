@@ -46,7 +46,7 @@
         5
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -54,7 +54,7 @@
         5
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -62,7 +62,7 @@
         6
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -70,7 +70,7 @@
         6
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -78,7 +78,7 @@
         7
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -86,7 +86,7 @@
         7
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -94,7 +94,7 @@
         9
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     }
   ]
 }

@@ -56,6 +56,10 @@ int bw_profile_dir(const char *user_dir, BwGame game, char *out, size_t n);
  * another slot's (slots/), or a multiplayer game (multiplayer/). */
 int bw_profile_has_saves(const char *saves_dir);
 
+/* Under the profile lock, seed an independent campaign once, with its slots
+ * and matching mod state. Never return the base folder on a copy error. */
+int bw_profile_campaign(const char *saves, const char *id, char *out, size_t n);
+
 /* What a plain start kept before the profiles; any of them may be NULL. */
 typedef struct BwProfileOld {
     const char *saves;      /* <user folder>/saves */

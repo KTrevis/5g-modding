@@ -462,6 +462,18 @@ function Mod.Game.PlaceName(zone) end
 ---@return string? reason
 function Mod.Game.DefineTrainer(name, class, party, defeat, ai, rate, double) end
 
+---Append a session-only copy of a single or double trainer. Cache the returned ID.
+---Keeps the source's AI, items, prize, party format and intro. Supply new speech.
+---@param name string 1..48 bytes, rendered up to 15 characters.
+---@param source integer Existing trainer ID.
+---@param slots integer[] 1..6 one-based source party slots. Repeats are allowed.
+---@param lines table<integer,string> Required defeat (1), optional battle lines (17, 19, 20). Each 1..256 bytes, rendered up to 127 characters.
+---@param class? integer Override the intro class. Zero or nil keeps the source class.
+---@param seed? integer Trainer ID for personality generation. Defaults to source.
+---@return integer? id Temporary trainer ID, or nil if unavailable.
+---@return string? reason
+function Mod.Game.CopyTrainer(name, source, slots, lines, class, seed) end
+
 ---Queue a single or double trainer battle on the idle field. Listen for battle.end.
 ---Losing returns to the field without a blackout. Heal fainted parties there.
 ---@param id integer Existing single or double battle trainer row, starting at 1.

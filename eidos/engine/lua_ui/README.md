@@ -321,6 +321,12 @@ end)
   `event.wild == 1` (`Game.OUTCOME_WIN`, `OUTCOME_LOSS`, `OUTCOME_FLED`,
   `OUTCOME_CAUGHT` or `OUTCOME_DRAW`). Wait for `Game.FieldReady()` before
   starting another scene. Defeat uses the ordinary whiteout sequence.
+- `Game.CopyTrainer(name, source, slots, lines, class?, seed?)` appends a trainer
+  with the source record's AI, items, prize and intro class (overridable).
+  The personality seed defaults to the source trainer ID.
+  Select 1–6 one-based party slots, repeating slots if needed. Supply speech
+  keyed by kind (1 required for defeat, 17/19/20 optional in battle). Cache
+  the returned ID for this session. Returns nil and "unavailable" on failure.
 - `Game.DefineTrainer(name, class, party, defeat, ai, rate)` returns a new
   single-battle trainer ID or `nil, "unavailable"`. Call it once per opponent
   from a live field callback. Cache this ID only for the current mod session.

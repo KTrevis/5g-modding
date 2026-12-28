@@ -7,9 +7,7 @@
 #
 # The runtime is the interpreter only (the fast one): no AOT, no JIT, no WASI
 # and no libc for the module, which reaches the game through the port's
-# imports alone (docs/mod-code-wasm.md).  The native calls go through WAMR's
-# portable C path (invokeNative_general.c), so no assembler is needed on any
-# host.
+# imports alone (docs/mod-code-wasm.md).  Native calls use the portable C path except on Apple Silicon.
 
 # The port's directory-wide options (-include gamespell.h, the DS struct
 # layout flags of the top-level file) are for the game's code; WAMR is built
@@ -53,7 +51,14 @@ set(WAMR_BUILD_MULTI_MODULE 0)
 # expected").  Bulk memory is WAMR's default (on).
 set(WAMR_BUILD_REF_TYPES 1)
 set(WAMR_BUILD_SIMD 0)
-set(WAMR_BUILD_INVOKE_NATIVE_GENERAL 1)
+if(APPLE AND WAMR_BUILD_TARGET STREQUAL "AARCH64")
+    # The general trampoline passes a 32-bit word for the execution
+    # environment pointer. Use WAMR's native calling convention on arm64.
+    enable_language(ASM)
+    set(WAMR_BUILD_INVOKE_NATIVE_GENERAL 0)
+else()
+    set(WAMR_BUILD_INVOKE_NATIVE_GENERAL 1)
+endif()
 # Bounds are checked in software on every target.  The hardware check (64-bit
 # targets only) traps through signals or, on Windows, MSVC's __try, which
 # MinGW does not have, and the port's crash handler owns those signals.

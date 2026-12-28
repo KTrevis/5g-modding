@@ -346,6 +346,27 @@ static void user_of(const char *name, char *user, size_t nu, char *old_saves, si
     path_of(old_saves, no, user, "saves");
 }
 
+static int test_campaign(void)
+{
+    char user[600], saves[700], out[900];
+
+    user_of("campaign", user, sizeof user, saves, sizeof saves);
+    BW_REQUIRE("base slot", !put(saves, "pokeblack.sav", "Black"));
+    BW_REQUIRE("second slot", !put(saves, "slots/save2.sav", "second"));
+    BW_REQUIRE("legacy state", !put(saves, "mods/kanto-lab/save2.bin", "gift"));
+    BW_REQUIRE("selected slot", !put(saves, "slot.txt", "2"));
+    BW_REQUIRE("campaign copy", !bw_profile_campaign(saves, "kanto", out, sizeof out));
+    BW_CHECK_EQ("copied slot", holds(out, "slots/save2.sav", "second"), 1);
+    BW_CHECK_EQ("copied state", holds(out, "mods/kanto-lab/save2.bin", "gift"), 1);
+    BW_CHECK_EQ("selected", holds(out, "slot.txt", "2"), 1);
+    BW_REQUIRE("campaign progress", !put(out, "pokeblack.sav", "Kanto"));
+    BW_REQUIRE("resume", !bw_profile_campaign(saves, "kanto", out, sizeof out));
+    BW_CHECK_EQ("campaign intact", holds(out, "pokeblack.sav", "Kanto"), 1);
+    BW_CHECK_EQ("original intact", holds(saves, "pokeblack.sav", "Black"), 1);
+    BW_CHECK_EQ("path refused", bw_profile_campaign(saves, "../", out, sizeof out), -1);
+    return 0;
+}
+
 static int test_profile_copy(void)
 {
     char user[600], saves[700], mods[700], settings[700], dir[700], other[700], note[2400], p[900];
@@ -720,7 +741,7 @@ int main(int argc, char **argv)
         return 1;
     }
     bw_setup_set_home(g_work);
-    if (test_games() || test_profile_copy() || test_profile_slots() || test_profile_full()
+    if (test_games() || test_campaign() || test_profile_copy() || test_profile_slots() || test_profile_full()
         || test_profile_failed()) {
         BW_REPORT("test_profiles");
     }

@@ -11,8 +11,7 @@
   "props": [
     {"model": 40985, "at": [8.5, 2.7], "bounds": [8, 3, 1, 1], "static_pose": true}
   ],
-  "actor_sheets": {"113": "elite-four-lorelei.png"},
-  "replace_sprites": [113],
+  "actor_sheets": {"12559": "elite-four-lorelei.png"},
   "room": {
     "bounds": [2, 3, 13, 11],
     "wall": "km244_030",

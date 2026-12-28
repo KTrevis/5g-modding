@@ -45,7 +45,7 @@ enum {
     LUA_SEASONLESS = -99, LUA_CLOCK_HOUR = -100, LUA_LOOK = -101, LUA_LOOK_SHOWN = -102,
     LUA_REPEL = -103, LUA_MOVE_REMINDER = -104,
     LUA_WILD_TABLE = -108, LUA_WILD_SPOT = -109, LUA_ABILITY_LABEL = -105, LUA_PLACE_NAME = -106,
-    LUA_FIELD_PANEL = -107, LUA_MAP_ROAMERS = -110,
+    LUA_FIELD_PANEL = -107, LUA_MAP_ROAMERS = -110, LUA_COPY_TRAINER = -111,
     LUA_TEXT_CAP = 513
 };
 enum {
@@ -63,6 +63,12 @@ typedef struct {
     u8 type, count, ai, rate;
     char name[49], defeat[257];
 } BwLuaTrainer;
+typedef struct {
+    u16 source, seed;
+    u8 type, count, slots[6];
+    char name[49], lines[4][257]; /* speech kinds 17, 19, 20, 1 */
+} BwLuaTrainerCopy;
+static const u8 bw_trainer_speech_kinds[] = {17, 19, 20, 1};
 typedef struct {
     char title[48], subtitle[48];
     struct {

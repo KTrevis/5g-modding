@@ -8,7 +8,7 @@ local league = require("league")
 
 local members = {
     {
-        name = "Lorelei", sprite = 113, class = classes.lorelei,
+        name = "Lorelei", sprite = 12559, class = classes.lorelei,
         intro = "Ice sings just before it breaks. Listen closely. Can you hear it under your feet?",
         won = "You found the thin spot! Bruno's training hall is through that door.",
         after = "A frozen lake can look perfectly still. Always watch the current underneath.",
@@ -17,7 +17,7 @@ local members = {
             {131,54,11,109,58,57,34}},
     },
     {
-        name = "Bruno", sprite = 205, class = classes.bruno,
+        name = "Bruno", sprite = 12563, class = classes.bruno,
         intro = "Feel that tremor? My Onix is warming up. Plant your feet and show me your stance!",
         won = "I gave it everything. You held your ground! Agatha is waiting.",
         after = "Rest your hands. A steady grip helps when the lights go out.",
@@ -26,7 +26,7 @@ local members = {
             {68,56,62,238,339,184,317}},
     },
     {
-        name = "Agatha", sprite = 114, class = classes.agatha,
+        name = "Agatha", sprite = 12560, class = classes.agatha,
         intro = "Oak used to count every shadow in this room. He never caught the one behind him. Will you?",
         won = "Ha! You kept an eye on me all along. Go on, give Lance a fright!",
         after = "If you see Oak, tell him I still have the quicker Gengar.",
@@ -35,7 +35,7 @@ local members = {
             {94,58,26,247,188,95,171}},
     },
     {
-        name = "Lance", sprite = 207, class = classes.lance,
+        name = "Lance", sprite = 12564, class = classes.lance,
         intro = "The gate has shut. My dragons can hear your heartbeat from here. Give them a reason to remember it!",
         won = "My dragons bow to you. You've beaten the Elite Four! One Trainer got here first. The Champion is just ahead.",
         after = "Take a breath before you go in. The Champion knows your team well.",

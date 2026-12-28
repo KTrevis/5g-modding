@@ -1625,3 +1625,18 @@ void func_0207AD04(u32 default_dma)
 {
     FS_Init(default_dma);
 }
+
+/* ZONEDATA_CreateAreaData reads a flat array, not a NARC. Honour added
+ * records only when the file mounted for this mod list contains them. */
+u32 bw_area_record_count(void)
+{
+    static u32 generation, count;
+    if (!count || generation != bw_data_generation()) {
+        BwArcFile arc;
+        if (bw_fs_open_rel(arc.file, "a/0/1/3") != 0) return 0;
+        count = bw_fs_size(arc.file) / 10u;
+        FS_CloseFile(arc.file);
+        generation = bw_data_generation();
+    }
+    return count;
+}

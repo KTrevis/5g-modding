@@ -1,6 +1,5 @@
--- The Link Cable evolves a Pokémon as a trade would. Its species' rows in
--- a/0/1/9 (tools/link_cable.py) make it work like an evolution stone. These
--- handlers add what a stone lacks: the held item some trades require.
+-- The engine reads native trade evolutions for items in trade_items.txt.
+-- Consume a required held item only after a completed evolution.
 local G = Mod.Game
 
 -- species = {{held item, evolved species}, ...}

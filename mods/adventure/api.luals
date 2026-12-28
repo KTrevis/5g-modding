@@ -40,7 +40,7 @@
 ---@field flees fun(s: SafariState): boolean Update mood and roll for escape.
 
 ---Upgrade an owned gift, retrying on the next load if the Bag is full.
----@alias UpgradeGift fun(received: boolean?, old: integer, new: integer)
+---@alias UpgradeGift fun(received: boolean?, old: integer?, new: integer)
 
 ---@class AdventureCheckpoint
 ---@field zone integer Interior map, 1..32767.

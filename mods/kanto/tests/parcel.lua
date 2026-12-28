@@ -110,6 +110,11 @@ Mod = {
         table.insert(hooks[name], handler)
     end,
     Game = {
+        CopyTrainer = function(name, source, slots, lines, intro, seed)
+            assert(source == (name == "Blue" and 53 or 1) and seed == source)
+            assert(lines[1] and not intro and #slots == 1)
+            return 616 + source
+        end,
         SetMoveReminder = function() end, RepelSteps = function() end,
         MoveProp = function(x, z, toX, toZ)
             assert(zone == 433 and state.chenParcel == "delivered")
@@ -181,7 +186,7 @@ Mod = {
         StartTrainerDuel = function(row, name, class)
             assert(labMusic == 1087)
             assert(name == (state.rivalName or "Blue") and class == 117)
-            assert(row == (name == "Blue" and 53 or 1))
+            assert(row == 616 + (name == "Blue" and 53 or 1))
             local e = {trainer_id = row}
             emit("battle.trainer_mon", e)
             assert(e.species == 7 and e.level == 5)
@@ -211,8 +216,8 @@ Mod = {
         SpawnNPC = function(spec)
             assert(spec.zone == zone)
             if zone == 433 then
-                assert(spec.sprite == 202 and state.chenParcel == "delivered" and not rival)
-            else assert(spec.sprite == 203) end
+                assert(spec.sprite == 12548 and state.chenParcel == "delivered" and not rival)
+            else assert(spec.sprite == 12549) end
             local actor = {x = spec.x, z = spec.z}
             if zone == 429 then
                 assert(not guide and spec.nextZone == 428)
@@ -472,7 +477,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     emit("battle.end", {trainer_id = {2}, outcome = 1})
     emit("frame")
     assert(emit("menu.open") and heals == run - 1)
-    emit("battle.end", {trainer_id = {run == 2 and 1 or 53}, outcome = outcome})
+    emit("battle.end", {trainer_id = {616 + (run == 2 and 1 or 53)}, outcome = outcome})
     fighting = false
     fadeTicks = 60 -- The field music is still fading in after battle.
     finish()

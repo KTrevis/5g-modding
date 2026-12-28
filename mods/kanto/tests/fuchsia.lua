@@ -18,7 +18,7 @@ function bag:Add(id)
 end
 local function spawn(spec)
     assert(spec.zone == zone and not actors[spec.id])
-    if spec.id == "koga" then assert(spec.sprite == 151) end
+    if spec.id == "koga" then assert(spec.sprite == 12562) end
     local actor = {sprite = spec.sprite, object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do
         assert(other.x ~= spec.x or other.z ~= spec.z)
@@ -184,7 +184,7 @@ local function step(x, z)
 end
 
 local function assertFootprint()
-    assert(actors.snorlax524.sprite == 123)
+    assert(actors.snorlax524.sprite == 12566)
     assert(blocked["269,258"] and blocked["268,257"] and blocked["269,257"])
     assert(not blocked["268,258"])
 end

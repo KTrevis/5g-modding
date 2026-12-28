@@ -61,8 +61,17 @@ def check_zones():
     sprites = rows("bw.csv")
     assert len(sprites) == len({r["code_bw"] for r in sprites}) == 799
     assert {int(r["index_table"]) for r in sprites} == set(range(799))
-    assert counts == Counter({r["code_bw"]: int(r["objects_kanto"]) for r in sprites})
-    for row in sprites:
+    extras = rows("kanto.csv")
+    assert [int(r["code_kanto"]) for r in extras] == list(range(0x3100, 0x3117))
+    expected = Counter({r["code_bw"]: int(r["objects_kanto"]) for r in sprites})
+    table = (ROOT / "mods/kanto/a/0/4/8/0").read_bytes()
+    for i, row in enumerate(extras, 799):
+        start = 4 + 28 * i
+        assert int.from_bytes(table[start:start+2], "little") == int(row["code_kanto"])
+        assert int.from_bytes(table[start+16:start+18], "little") == int(row["mod_member"])
+        expected[row["code_kanto"]] = int(row["objects_kanto"])
+    assert counts == expected
+    for row in sprites + extras:
         if row["mod_member"]:
             assert (ROOT / "mods/kanto/a/0/4/9" / row["mod_member"]).is_file(), row
     print(len(catalog), "compiled zones verified")
