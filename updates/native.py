@@ -133,6 +133,8 @@ def resources(mods):
             "mods/kanto/kanto.badges",
             "mods/kanto/kanto.dex",
             "mods/*/profile-defaults.ini",
+            "mods/quality-of-life/a/0/0/2/*.msg",
+            "mods/quality-of-life/a/0/2/4/677",
         ],
         cwd=ROOT,
         text=True,

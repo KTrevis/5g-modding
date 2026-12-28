@@ -1812,6 +1812,14 @@ def main(argv=None) -> int:
             source = gamecut.add_returns(source, gamecut.returns_table())
             # mwcc's hand-written va_start/va_arg (gamecut.fix_va_macros)
             source = gamecut.fix_va_macros(source)
+            if spath.endswith("/ov091/pokelist.c"):
+                # Guard party use (including move selection and evolution).
+                # Leave SetHeldItem's transfer and other bag operations alone.
+                source = "extern int bw_item_reusable(unsigned);\n" + source
+                for space in ("", " "):
+                    use = f"POKELIST_RemoveBagItem(work,{space}work->arg->itemId);"
+                    source = _need(source, use,
+                        "if (!bw_item_reusable(work->arg->itemId)) { " + use + " }")
             if spath.endswith("/ov070/itemmenu.c"):
                 source = "extern int bw_field_item_use(unsigned);\n" + source
                 source = _need(source, "if (work->currentPocket != 4)\n                GAME_BEACON_SetItemUse(work->selectedItemId);",

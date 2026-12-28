@@ -333,6 +333,15 @@ static void read_table_rows(const char *root, const TableSpec *t, u16 *rows,
     free(text);
 }
 
+/* Party-screen use only. Giving an item to a Pokémon still transfers it. */
+static u16 *g_reusable_items;
+
+int bw_item_reusable(unsigned item)
+{
+    return g_reusable_items && item <= bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) &&
+           g_reusable_items[item] != 0;
+}
+
 static int build_table(u32 ti)
 {
     const TableSpec *t = &k_tables[ti];
@@ -839,6 +848,18 @@ int bw_limits_apply(void)
             fprintf(stderr, "eidos: %s raised to %u\n", k_limits[i].key,
                     (unsigned)g_value[i]);
         }
+    }
+    static const TableSpec reusable = {
+        NULL, "reusable_items", BW_PORT_LIMIT_ITEM_LAST, 0u, 1u
+    };
+    free(g_reusable_items);
+    g_reusable_items = calloc(g_value[BW_PORT_LIMIT_ITEM_LAST] + 1u, sizeof(u16));
+    if (!g_reusable_items) {
+        return -1;
+    }
+    for (i = 0; i < bw_mod_count(); i++) {
+        read_table_rows(bw_mod_root_at(i), &reusable, g_reusable_items,
+                        g_value[BW_PORT_LIMIT_ITEM_LAST] + 1u);
     }
     for (i = 0; i < TABLE_COUNT; i++) {
         if (build_table(i) != 0) {
