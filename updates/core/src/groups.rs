@@ -211,7 +211,7 @@ pub(super) fn prepare(
                 budget = budget.checked_sub(size).context("oversize output")?;
                 let dest = destination(&name);
                 check_path(root, &dest)?;
-                let file = stage.join(&dest);
+                let file = disk(stage, &dest);
                 fs::create_dir_all(file.parent().unwrap())?;
                 fs::write(file, bytes)?;
                 next.insert(name, (key.clone(), h));

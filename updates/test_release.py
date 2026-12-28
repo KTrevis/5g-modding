@@ -40,9 +40,9 @@ class UpdateTests(unittest.TestCase):
         )
         self.write("profile/saves/save.sav", b"save")
         self.write("extract/data/a/map", b"map")
-        self.write("mods/kanto/a/1", b"ROM data")
-        self.write("mods/kanto/deleted.lua", b"old")
-        self.write("mods/kanto/eidos_mod.json", b"{}")
+        self.write(".mods/kanto/a/1", b"ROM data")
+        self.write(".mods/kanto/deleted.lua", b"old")
+        self.write(".mods/kanto/eidos_mod.json", b"{}")
         self.write("game.exe", b"old")
         self.write("SDL3.dll", b"dll")
         self.write("launcher.dll", b"native launcher")
@@ -190,14 +190,14 @@ class UpdateTests(unittest.TestCase):
     def tearDown(self):
         self.assertEqual((self.root / "profile/saves/save.sav").read_bytes(), b"save")
         self.assertEqual((self.root / "extract/data/a/map").read_bytes(), b"map")
-        self.assertEqual((self.root / "mods/kanto/a/1").read_bytes(), b"ROM data")
+        self.assertEqual((self.root / ".mods/kanto/a/1").read_bytes(), b"ROM data")
 
     def test_selective_install_and_no_downgrade(self):
         with patch.object(client, "download", wraps=client.download) as get:
             self.assertEqual(client.update(self.root)["revision"], 2)
             self.assertEqual(get.call_count, 3)  # index, engine, kanto
             self.assertEqual((self.root / "tools/game.exe").read_bytes(), b"new")
-            self.assertFalse((self.root / "mods/kanto/deleted.lua").exists())
+            self.assertFalse((self.root / ".mods/kanto/deleted.lua").exists())
             (self.public / "manifest.json").write_bytes(self.manifest(1))
             self.assertEqual(client.update(self.root)["revision"], 2)
             self.assertEqual(get.call_count, 4)
@@ -239,10 +239,12 @@ class UpdateTests(unittest.TestCase):
         (self.public / "manifest.json").unlink()
         self.assertEqual(client.update(self.root)["revision"], 1)
         self.assertEqual((self.root / "tools/game.exe").read_bytes(), b"old")
-        self.assertTrue((self.root / "mods/kanto/deleted.lua").is_file())
-        self.assertFalse((self.root / "mods/kanto/new.lua").exists())
+        self.assertTrue((self.root / ".mods/kanto/deleted.lua").is_file())
+        self.assertFalse((self.root / ".mods/kanto/new.lua").exists())
 
     def test_source_filter_and_determinism(self):
+        self.write("mods/kanto/eidos_mod.json", b"{}")
+        self.write("mods/kanto/deleted.lua", b"old")
         self.write("mods/kanto/debug.nds", b"ROM")
         self.write("mods/kanto/wb_sound_data.sdat/sdat.txt", b"private")
         self.write("mods/kanto/tests/run.lua", b"test")
@@ -394,7 +396,7 @@ class UpdateTests(unittest.TestCase):
         installed = client.update(self.root)
         self.assertEqual(installed["version"], "20240101-000000.123456789Z")
         self.assertEqual((self.root / "tools/game.exe").read_bytes(), b"old")
-        self.assertTrue((self.root / "mods/kanto/main.lua").exists())
+        self.assertTrue((self.root / ".mods/kanto/main.lua").exists())
 
     def test_shared_install_never_downloads_windows_packages(self):
         self.write("eidos.exe", b"fixture")
@@ -405,7 +407,7 @@ class UpdateTests(unittest.TestCase):
             self.write(platform + "/tools/channel.json", (self.root / "tools/channel.json").read_bytes())
             installed = client.update(root, platform)
             self.assertEqual(set(installed["packages"]), set(release.DEFAULT_MODS))
-            self.assertTrue((root / "mods/kanto/main.lua").exists())
+            self.assertTrue((root / ".mods/kanto/main.lua").exists())
             self.assertFalse((root / "game.exe").exists())
             self.assertFalse((root / "tools/update.py").exists())
 
@@ -507,14 +509,14 @@ class UpdateTests(unittest.TestCase):
         self.assertGreaterEqual(signed["min_engine"], 2)
         installed = client.update(self.root)
         self.assertEqual(installed["revision"], signed["revision"])
-        folder = self.root / "mods/followers"
+        folder = self.root / ".mods/followers"
         table = (folder / "eidos/tables/overworld.txt").read_text().splitlines()
         expected = {line.split()[2] for line in table}
         self.assertEqual(len(expected), 1271)
         self.assertEqual(expected, {p.relative_to(folder).as_posix() for p in (folder / "sprites").iterdir()})
         for name in expected | {"credits.tsv", "license_history/LICENSE.PMDCollab_1.md"}:
             self.assertEqual((folder / name).read_bytes(), (release.ROOT / "mods/followers" / name).read_bytes())
-        colours = self.root / "mods/quality-of-life/eidos/tables/overworld-colours.txt"
+        colours = self.root / ".mods/quality-of-life/eidos/tables/overworld-colours.txt"
         self.assertEqual(len(colours.read_text().splitlines()), 350)
         self.assertFalse((folder / "import_sprites.py").exists())
         release.build(None, self.public, self.key, ["quality-of-life"])
@@ -539,8 +541,8 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(set(data["packages"]), set(mods))
         self.assertEqual(client.update(self.root)["mods"], mods)
         module = "mods/quality-of-life/mod.wasm"
-        self.assertEqual((self.root / module).read_bytes(), (release.ROOT / module).read_bytes())
-        self.assertFalse((self.root / "mods/quality-of-life/palettes.json").exists())
+        self.assertEqual((self.root / ("." + module)).read_bytes(), (release.ROOT / module).read_bytes())
+        self.assertFalse((self.root / ".mods/quality-of-life/palettes.json").exists())
 
     @patch.dict(os.environ, KANTO_GLITCHTIP_DSN="https://abc123@glitchtip.nikev.fr/1")
     def test_windows_local_build_skips_previous_zip_and_ssh(self):
@@ -678,8 +680,10 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(archive.read("Kanto/tools/ui/buttons.png"), (release.HERE / "ui/buttons.png").read_bytes())
             self.assertEqual([p for p in archive.namelist() if p.count("/") == 1], ["Kanto/eidos.exe"])
             self.assertEqual(archive.read("Kanto/eidos.exe"), b"built bootstrap")
-            self.assertIn("Kanto/mods/navdex/main.lua", archive.namelist())
-            self.assertNotIn("Kanto/mods/kanto/main.lua", archive.namelist())
+            self.assertIn("Kanto/.mods/navdex/main.lua", archive.namelist())
+            self.assertFalse(any(n.startswith("Kanto/mods/") for n in archive.namelist()))
+            self.assertEqual(archive.read("Kanto/tools/private-mods-v1"), b"1")
+            self.assertNotIn("Kanto/.mods/kanto/main.lua", archive.namelist())
 
     def test_preserve_native_updates_and_reject_android_downgrades(self):
         publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
@@ -811,7 +815,7 @@ class UpdateTests(unittest.TestCase):
         ):
             release.client_zip(self.root, dest, self.public, self.key, "https://example.test", self.root)
         with zipfile.ZipFile(dest) as archive:
-            self.assertEqual(archive.read("Kanto/" + name), payload)
+            self.assertEqual(archive.read("Kanto/." + name), payload)
 
     def test_audio_settings_only_in_signed_maps(self):
         import hashlib
@@ -867,7 +871,7 @@ class UpdateTests(unittest.TestCase):
         import generators
 
         data = release.build(None, self.public, self.key)
-        self.assertGreaterEqual(data["min_engine"], 4)
+        self.assertGreaterEqual(data["min_engine"], 5)
         pkg = data["maps"]
         with zipfile.ZipFile(self.public / (pkg["sha256"] + ".zip")) as maps:
             name, = [n for n in maps.namelist() if n.startswith(generators.PREFIX)]
@@ -906,7 +910,7 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(client.verify(raw, self.key.public_key())["maps"], data["maps"])
         # Clients without map support still install the mods.
         self.assertEqual(client.update(self.root)["revision"], data["revision"])
-        self.assertTrue((self.root / "mods/kanto/main.lua").is_file())
+        self.assertTrue((self.root / ".mods/kanto/main.lua").is_file())
         self.assertNotIn("maps", release.build(None, self.public, self.key, ["navdex"]))
         for name in ("mods/kanto/a/" + "x" * 80 + " copy", "mods/kanto/MAIN.lua"):
             with (
