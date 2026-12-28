@@ -88,7 +88,7 @@ local refresh = roamers.register {
 }
 ```
 
-Call `refresh()` when the story changes eligibility. Loading a save, entering an outdoor zone and ending a roaming battle update the icons automatically. A fleeing Pokémon keeps its HP, status, IVs, nature and personality. A capture or knockout retires its slot. Keep slot order stable across releases.
+Call `refresh()` when the story changes eligibility. Loading a save, entering an outdoor zone and ending a roaming battle update the icons automatically. A fleeing Pokémon keeps its HP, status, IVs, nature and personality. A knocked out Pokémon returns on another route as a new individual with full HP. Only a capture retires its slot. Loading an older save restores a slot retired by a knockout if the Pokédex has no capture of that species. Keep slot order stable across releases.
 
 - `links` and `aliases` refer to one-based indices in `zones`. Use `aliases={[904]=2}` for another map of route 2. Include both halves and any cities that should trigger movement in `outdoor`.
 - `encounter` and `jump` are denominators. Defaults are 4 and 16. A shared route gets one roll, then a uniform choice among its occupants. The optional `accept(event)` replaces the grass and Surf filter.

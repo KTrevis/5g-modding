@@ -1,11 +1,13 @@
 package.path="mods/kanto/?.lua;"..package.path
 local pins,ready,reset
+local dex={}
 local s,events,entries,roll,zone={},{},{},1,429
 package.loaded["mods.scenario-kit.quest"]={data=s,onReady=function(f) ready=f end,onReset=function(f) reset=f end,map=function(id)
     return {onEnter=function(_,fn) entries[id]=fn end}
 end}
 Mod={Field={setMapRoamers=function(rows) pins=rows return true end},On=function(k,fn) events[k]=fn end,OnRoamer=function(fn) events.roamer=fn end,
-Game={ENCOUNTER_GRASS=0,ENCOUNTER_SURF=2,OUTCOME_WIN=0,OUTCOME_CAUGHT=3,Zone=function() return zone end}}
+Game={ENCOUNTER_GRASS=0,ENCOUNTER_SURF=2,OUTCOME_WIN=0,OUTCOME_CAUGHT=3,Zone=function() return zone end,
+DexCaught=function(id) return dex[id] or 0 end}}
 math.random=function(n) return math.min(roll,n) end
 require("sevii_roamer")
 ready() assert(#pins==0)
@@ -63,14 +65,21 @@ for i,id in ipairs({244,245,243}) do
         nextMon.finished,nextMon.hp=1,0
         events.roamer(nextMon)
     end
+    -- Only a capture retires it. After a knockout it returns healed elsewhere.
+    if i==2 then dex[id]=1 end
     events["battle.end"]({wild=1,outcome=i==2 and 3 or i==3 and 2 or 0})
-    assert(s.roamerDone and not s.roamerRoute and not s.roamerIdentity)
+    assert(not s.roamerIdentity)
+    if i==2 then assert(s.roamerDone and not s.roamerRoute)
+    else assert(not s.roamerDone and s.roamerRoute and s.roamerRoute~=429) end
 end
+dex={}
 print("Sevii roaming: route graph, history, species, persisted HP, status, PID, IVs and nature OK")
 
 -- An old save has already caught Raikou (Squirtle). Loading must activate
 -- both remaining beasts without bringing Raikou back.
 s.roamer2Route,s.roamer3Route=nil,nil
+s.roamerDone,s.roamerRoute,dex[243]=true,nil,1
+ready()
 entries[429](429,"load")
 assert(s.roamerDone and not s.roamerRoute and s.roamer2Route==429 and s.roamer3Route==429)
 local function encounter()
@@ -93,11 +102,21 @@ assert(string.unpack("<I4",saved.roamer3Identity)==42)
 s.roamer2Route,s.roamer3Route=429,429
 math.random=function(n) return n==2 and 2 or 1 end
 assert(encounter()==245)
+dex[245]=1
 events["battle.end"]({wild=1,outcome=3})
 assert(s.roamer3Done and not s.roamer3Identity and not s.roamer3Route)
 assert(#pins==1 and pins[1].species==244)
 assert(encounter()==244)
 events["battle.end"]({wild=1,outcome=0})
+assert(not s.roamer2Done and s.roamer2Route~=429 and #pins==1)
+-- An old save retired it after a knockout. Loading brings it back.
+s.roamer2Done,s.roamer2Route=true,nil
+ready()
+assert(not s.roamer2Done and s.roamer2Route and #pins==1 and pins[1].species==244)
+s.roamer2Route=429
+assert(encounter()==244)
+dex[244]=1
+events["battle.end"]({wild=1,outcome=3})
 entries[429](428)
 assert(s.roamerDone and s.roamer2Done and s.roamer3Done and encounter()==16)
 print("Sevii trio: legacy completion, shared route, separate identities and captures OK")
