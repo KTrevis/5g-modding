@@ -597,7 +597,7 @@ class UpdateTests(unittest.TestCase):
     def test_local_android_needs_no_feature_flags(self):
         main = runpy.run_path(str(release.ROOT / "deploy"))["main"]
         home = self.root / "settings"
-        self.write("settings/vps.json", client.encode({"mods": ["masuda-ditto"]}))
+        self.write("settings/vps.json", client.encode({"mods": ["navdex"]}))
         self.write("settings/glitchtip.env", b"KANTO_GLITCHTIP_DSN=https://abc@glitchtip.nikev.fr/1")
         with (
             patch.dict(main.__globals__, HOME=home, dependencies=lambda: None, connection=self.fail),
@@ -647,14 +647,14 @@ class UpdateTests(unittest.TestCase):
     def test_preserve_native_updates_and_reject_android_downgrades(self):
         publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
         self.write("eidos.exe", b"MZengine")
-        original = release.build(self.root, self.public, self.key, ["masuda-ditto"])
+        original = release.build(self.root, self.public, self.key, ["navdex"])
         original["android"] = dict(release.package(self.public, {"Kanto.apk": b"apk"}),
                                    version=301, certificate="ab" * 32)
         original["windows_bootstrap"] = release.package(self.public, {"eidos.exe": b"MZbootstrap"})
-        original["windows_assets"] = release.package(self.public, {"mods/masuda-ditto/profile-defaults.ini": b"settings"})
+        original["windows_assets"] = release.package(self.public, {"mods/navdex/profile-defaults.ini": b"settings"})
         release.write_manifest(self.public, self.key, original)
         raw = (self.public / "manifest.json").read_bytes()
-        new = release.build(None, self.public, self.key, ["masuda-ditto"])
+        new = release.build(None, self.public, self.key, ["navdex"])
         with patch("subprocess.check_output", side_effect=[raw, ""]), patch("subprocess.run") as run:
             publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
         with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
