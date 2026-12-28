@@ -2002,7 +2002,7 @@ static void scan_installed(void)
     g_installed_found = scan.found;
 }
 
-static void model_build(void)
+static void model_build(int explicit_roots)
 {
     BwModMenuRow rows[BW_MOD_MENU_MAX];
     u32 row_count;
@@ -2034,7 +2034,7 @@ static void model_build(void)
      * and the place the player gave them in the list.  A mod the port's
      * list holds and the record does not name keeps the switch the port
      * gave it. */
-    row_count = read_record(rows, BW_MOD_MENU_MAX);
+    row_count = explicit_roots ? 0 : read_record(rows, BW_MOD_MENU_MAX);
     g_have_record = (row_count > 0);
     for (i = 0; i < row_count; i++) {
         BwModMenuMod *m;
@@ -2060,7 +2060,7 @@ static void model_build(void)
         }
     }
     /* The installed mods folder: the mods the player put there. */
-    scan_installed();
+    if (!explicit_roots) scan_installed();
     /* Every mod's own manifest: the name, the namespace, the settings and
      * the order key come from it. */
     for (i = 0; i < g_count; i++) {
@@ -2094,11 +2094,49 @@ static void model_build(void)
     g_built = 1;
 }
 
+int bw_mod_menu_feature_enabled(const char *root, const char *key)
+{
+    /* Only use the startup snapshot. Building the menu here would rescan
+     * unrelated mods during standalone loads. */
+    BwModMenuMod *m = root && g_built ? model_find_root(root) : NULL;
+    if (m) {
+        for (u32 i = 0; i < m->option_count; ++i)
+            if (m->options[i].kind == BW_MOD_SETTING_BOOL && !strcmp(m->options[i].key, key))
+                return m->options[i].value;
+    }
+    return 1;
+}
+
+char *bw_mod_menu_lua_settings(const char *root)
+{
+    BwModMenuMod *m = root && g_built ? model_find_root(root) : NULL;
+    if (!m || !m->option_count) return NULL;
+    size_t cap = 3 + m->option_count * (BW_MOD_MENU_KEY_MAX + 10);
+    char *json = malloc(cap);
+    if (!json) return NULL;
+    size_t used = 0;
+    for (u32 i = 0; i < m->option_count; ++i) {
+        const char *key = m->options[i].key;
+        if (m->options[i].kind != BW_MOD_SETTING_BOOL || strncmp(key, "lua.", 4)) continue;
+        key += 4;
+        if (!*key || key[strspn(key, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")])
+            continue;
+        used += snprintf(json + used, cap - used, "%c\"%s\":%s",
+                         used ? ',' : '{', key, m->options[i].value ? "true" : "false");
+    }
+    if (!used) {
+        free(json);
+        return NULL;
+    }
+    strcpy(json + used, "}");
+    return json;
+}
+
 /* The model, built when it is not. */
 static void model_ready(void)
 {
     if (!g_built) {
-        model_build();
+        model_build(0);
     }
 }
 
@@ -2246,7 +2284,7 @@ void bw_mod_menu_discovered(const char *root)
 
 void bw_mod_menu_open(void)
 {
-    model_build();
+    model_build(0);
 }
 
 /*
@@ -2259,7 +2297,7 @@ void bw_mod_menu_open(void)
 int bw_mod_menu_reload(void)
 {
     bw_mod_strings_reload();        /* a mod's words may have changed too */
-    model_build();
+    model_build(0);
     g_force_apply = 1;
     return bw_mod_menu_apply();
 }
@@ -2286,11 +2324,16 @@ void bw_mod_menu_mode_from_env(void)
     }
 }
 
+void bw_mod_menu_start_explicit(void)
+{
+    model_build(1);
+}
+
 void bw_mod_menu_start(void)
 {
     u32 i;
 
-    model_build();
+    model_build(0);
     if (!g_have_record && g_installed_found == 0) {
         /* No record of the player's own: the port's list stands as it is
          * (the environment's BW_MOD_ROOT, or what an explicit call set),

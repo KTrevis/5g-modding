@@ -1021,7 +1021,13 @@ static void bind_manifest(lua_State *L, const BwModLua *mod)
         lua_setfield(L, -2, "Manifest");
         if (bw_json_member(manifest, "settings", &defaults) && bw_json_kind(defaults) == BW_JSON_OBJECT)
             push_json(L, defaults);
-        else lua_newtable(L);
+        else if (mod->preferences && bw_json_member(manifest, "settings", &defaults) &&
+                 bw_json_kind(defaults) == BW_JSON_STRING &&
+                 !bw_json_parse(mod->preferences, strlen(mod->preferences), &overrides)) {
+            push_json(L, overrides);
+            lua_setfield(L, -2, "Settings");
+            return;
+        } else lua_newtable(L);
     } else {
         lua_newtable(L);
         lua_pushstring(L, mod->name);
