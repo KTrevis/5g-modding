@@ -685,7 +685,10 @@ void eidos_look_size(int w, int h, int *sw, int *sh)
 
 void eidos_look_time(EidosGl *g, int begin)
 {
-    (void)g;
+    /* GL_TIME_ELAPSED is not a core ES 3.0 query. */
+    if (g->es) {
+        return;
+    }
     if (!T.asked) {
         T.asked = 1;
         T.gen = (PFNGLGENQUERIESPROC)LOOK_ENTRY(glGenQueries);
@@ -839,7 +842,11 @@ int eidos_look_ready(EidosGl *g)
     }
     S.state = -1;
     if (g->es) {
-        return 0;                       /* (a phone's GPU has not the time for it) */
+        const char *enabled = getenv("EIDOS_LOOK_ES");
+
+        if (enabled == NULL || enabled[0] != '1') {
+            return 0;
+        }
     }
     for (i = 0; i < P_COUNT; i++) {
         S.prog[i] = eidos_gl_compile_program(g, i == P_SHADOW ? k_vs_shadow : k_vs_quad, fs[i]);
@@ -1253,7 +1260,8 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
         bind(g, 6, S.noise);
         bind(g, 5, S.shadow_tex);
         bind(g, 1, src->depth);
-        if (battle && rt_of(g, &S.deep, aw, ah, 1)) {
+        /* R32F need not be renderable on ES. Sample the scene depth directly there. */
+        if (battle && !g->es && rt_of(g, &S.deep, aw, ah, 1)) {
             bind(g, 1, src->depth);
             pass(g, P_DEEP, S.deep.fbo, aw, ah, 0.0f, 0.0f, s);
             bind(g, 1, S.deep.tex);
