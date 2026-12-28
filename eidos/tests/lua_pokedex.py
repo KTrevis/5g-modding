@@ -13,37 +13,35 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Check the former National unlock and a simulated second regional unlock.
 DEX_STEPS = """mash field A 35
-wait field 10
-frames 225
+await dex-ready
+wait field 1
 key X
-wait field-menu 40
+wait ready_field-menu 1
 key DOWN
-frames 12
 key A
-wait pokedex 60
-frames 160
+wait ready_dex_title 1
 shot title
 key A
-frames 260
+wait ready_dex_list 1
 shot list
 key SELECT
-frames 150
+wait ready_dex_list 1
 shot next
 key SELECT
-frames 150
+wait ready_dex_list 1
 shot again
 key A
-frames 160
+wait ready_dex_entry 1
 shot detail
 key B
-frames 150
+wait ready_dex_list 1
 key START
-frames 170
+wait ready_dex_search 1
 shot search
 key B
-frames 180
+wait ready_dex_list 1
 key B
-wait field-menu 15
+wait ready_field-menu 1
 shot back
 quit
 """
@@ -62,7 +60,7 @@ def main():
         profile = root / "profile"
         (profile / "saves").mkdir(parents=True)
         shutil.copyfile(args.save, profile / "saves/pokeblack.sav")
-        (profile / "settings.ini").write_text("[layout]\nui_theme = kosmos\n")
+        (profile / "settings.ini").write_text("[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n")
         mod = root / "kanto"
         shutil.copytree(ROOT / "mods/kanto", mod)
         with (mod / "main.lua").open("a") as entry:
@@ -72,7 +70,7 @@ def main():
     assert(Mod.Game.AddPartyMember(4, 5))
     assert(Q.player:receivePokedex(true))
     Q.data.chenParcel = "delivered"
-    print("dex-ready")""",
+    print("test:dex-ready")""",
                 "regions": """
     Q.data.metChen, Q.data.blueBattleCompleted = true, true
     assert(Mod.Game.AddPartyMember(4, 5))
@@ -83,7 +81,7 @@ def main():
     assert(not Mod.Game.SetPokedexRegions({"kanto", "kanto"}))
     assert(not Mod.Game.SetPokedexRegions({"bad"}))
     Q.data.chenParcel = "delivered"
-    print("dex-ready")""",
+    print("test:dex-ready")""",
             }[args.state]
             entry.write(f"""
 Q.onReady(function()
@@ -98,8 +96,8 @@ end)
         script.write_text(DEX_STEPS)
         cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
                "--mod", kanto_mods(mod), "--volume", "0", "--window", "--windowed", "--layout", "one",
-               "--frames", "3200", "--screenshot-dir", root]
-        env = dict(os.environ, EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1", EIDOS_UI_SCREEN_LOG="1", EIDOS_UI_SCRIPT=str(script), EIDOS_FAST_FORWARD="1")
+               "--screenshot-dir", root]
+        env = dict(os.environ, EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1", EIDOS_UI_SCREEN_LOG="1", EIDOS_UI_SCRIPT=str(script), EIDOS_FAST_FORWARD="max")
         env.pop("EIDOS_DEBUG_WARP", None)
         with (output / "game.log").open("wb") as stream:
             result = subprocess.run(cmd, env=env, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=100)

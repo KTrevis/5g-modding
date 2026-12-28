@@ -69,7 +69,11 @@ def champion(g):
     g.trigger("UP")
     entered_hall = False
     for _ in range(600):
-        g.key("A", 3, 17)
+        prompt = g.prompt()
+        if prompt["message"] or prompt["ending"] or prompt["question"]:
+            g.key("A", 3, 17)
+        else:
+            g.advance(20)
         state = g.state("leagueStage", "leagueChampion")
         if not entered_hall and state.get("leagueStage") == 6:
             s = g.read()

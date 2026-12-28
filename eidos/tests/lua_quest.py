@@ -2,10 +2,8 @@
 import argparse
 from pathlib import Path
 import shutil
-import signal
 import subprocess
 import tempfile
-import time
 
 from lua_fixtures import game_env, kanto_mods
 
@@ -57,10 +55,13 @@ Mod.OnFrame(function()
         assert(why == "absent")
         phase = "talk"
         Q.run("approach Oak", function() assert(player:walkTo(oak)) end)
-    elseif phase == "talk" and Q.data.chenParcel == "delivered" then
+    elseif phase == "talk" and Q.data.chenParcel ~= "delivered" then
+        phase = "delivery"
+        print("test:oak-ready")
+    elseif (phase == "talk" or phase == "delivery") and Q.data.chenParcel == "delivered" then
         assert(not player:hasItem(627) and G.NationalDex() == 0 and not blue:position())
         assert(Q.journal()[4].status == "REWARDED")
-        print("quest-delivered-ok")
+        print("test:quest-delivered-ok")
         phase = "done"
     end
 end)
@@ -83,39 +84,19 @@ def main():
         with (mod / "main.lua").open("a") as entry:
             entry.write(SCENARIO)
         cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
-               "--mod", kanto_mods(mod), "--volume", "0", "--window", "--windowed", "--layout", "one",
-               "--frames", "13800"]
-        for frame in [*range(40, 531, 35), *range(1120, 13800, 30)]:
-            cmd.extend(["--press", f"A@{frame}:3"])
-        env = game_env(EIDOS_FAST_FORWARD="1", EIDOS_MOD_MESSAGE_LOG="1")
+               "--mod", kanto_mods(mod), "--volume", "0", "--window", "--windowed", "--layout", "one"]
+        script = root / "steps"
+        script.write_text("mash field A 35\nawait oak-ready A\nkey A\nawait quest-delivered-ok A\nquit\n")
+        env = game_env(EIDOS_FAST_FORWARD="1", EIDOS_MOD_MESSAGE_LOG="1", EIDOS_UI_SCRIPT=str(script))
         env.pop("EIDOS_DEBUG_WARP", None)
-        markers = ("quest-duel-ok", "quest-pickup-ok", "quest-delivered-ok")
-        # --press is an absolute timeline. Once the final dialogue closes,
-        # another A would start Oak's native event and slide the HUD away.
-        log = root / "game.log"
-        deadline = time.monotonic() + 240
-        with log.open("wb") as output, subprocess.Popen(
-            cmd, env=env, cwd=root, stdout=output, stderr=subprocess.STDOUT
-        ) as game:
-            try:
-                with log.open(errors="replace") as stream:
-                    while game.poll() is None and time.monotonic() < deadline:
-                        chunk = stream.read()
-                        if markers[-1] in chunk.splitlines() or "Lua error |" in chunk:
-                            break
-                        time.sleep(0.03)
-            finally:
-                if game.poll() is None:
-                    game.terminate()
-                    try:
-                        game.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        game.kill()
-        trace = log.read_text(errors="replace")
-        if (game.returncode not in (0, -signal.SIGTERM) or "Lua error |" in trace
+        markers = ("quest-duel-ok", "quest-pickup-ok", "test:quest-delivered-ok")
+        run = subprocess.run(cmd, env=env, cwd=root, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, errors="replace", timeout=240)
+        trace = run.stdout
+        if (run.returncode or "Lua error |" in trace
                 or any(trace.splitlines().count(m) != 1 for m in markers)):
             raise RuntimeError(trace[-3500:])
-        print(*(line for line in trace.splitlines() if line.startswith("quest-")))
+        print(*(line for line in trace.splitlines() if line in markers or line.startswith("quest-")))
 
 
 if __name__ == "__main__":

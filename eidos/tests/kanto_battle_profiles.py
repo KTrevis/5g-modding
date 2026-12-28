@@ -12,7 +12,7 @@ PROBE = """
 local G, profiles = Mod.Game, require("battles")
 local case, started, resolved = "@case", false, false
 Mod.OnFrame(function(t)
-    if started or t < 780 or Q.active() or not G.FieldReady() then return end
+    if started or Q.active() or not G.FieldReady() then return end
     started = true
     assert(G.Zone() == 391 and G.PartyCount() == 0 and G.GivePokemon(150, 90))
     assert(Q.run("battle probe", function()
@@ -32,7 +32,7 @@ Mod.OnFrame(function(t)
         end
         assert(Q.wildBattle(species, level, profile) == expected)
         assert(G.FieldReady() and (case ~= "safari" or resolved))
-        print("battle-profile-ok-" .. case)
+        print("test:battle-profile-ok-" .. case)
     end))
 end)
 """
@@ -46,23 +46,18 @@ def main():
         entry = mod / "main.lua"
         source = entry.read_text()
         script = work / "steps"
-        script.write_text("mash field A 35\nwait field 10\nframes 2300\nquit\n")
         env = dict(os.environ, EIDOS_FAST_FORWARD="max", EIDOS_NO_AUDIO="1",
                    EIDOS_UI_SCRIPT=str(script), EIDOS_UI_THEME="bw")
         env.pop("EIDOS_DEBUG_WARP", None)
         for case in ("lesson", "masked", "revealed", "safari"):
             entry.write_text(source + PROBE.replace("@case", case))
-            cmd = ["./play-test", "--mods", kanto_mods(mod), "--resolution", "1", "--frames", "3100"]
+            steps = "mash field A 35\n"
             if case == "masked":
-                # Tap Run on the native touch panel once the menu is available.
-                touch = work / "touch"
-                touch.write_text("".join(f"{t} touch 128 171 4\n" for t in range(1410, 2240, 65)))
-                cmd += ["--input", str(touch)]
-            for t in range(940, 2530, 41):
-                if case != "masked" or not 1380 < t < 2210:
-                    cmd += ["--press", f"A@{t}:4"]
+                steps += "wait battle_action 1\ntap 128 171 4\n"
+            script.write_text(steps + f"await battle-profile-ok-{case} A\nquit\n")
+            cmd = ["./play-test", "--mods", kanto_mods(mod), "--resolution", "1"]
             run = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT, text=True)
+                                 stderr=subprocess.STDOUT, text=True, timeout=240)
             if run.returncode or "Lua error" in run.stdout or f"battle-profile-ok-{case}" not in run.stdout:
                 raise RuntimeError(f"{case} failed\n{run.stdout}")
             print(f"{case} passed", flush=True)
