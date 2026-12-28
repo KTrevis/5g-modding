@@ -15,6 +15,7 @@
 #include "platform.h"
 #include "port_test.h"
 #include "settings.h"
+#include "mod_menu.h"
 #include "vfs.h"
 
 #define INI "test_settings_work.ini"
@@ -655,6 +656,24 @@ static int test_mod_defaults(void)
     BW_CHECK_EQ("restore text default", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 1);
     bw_clear_mods();
     eidos_settings_apply_mod_defaults();
+    fp = fopen("settings_preset_a/eidos_mod.json", "wb");
+    BW_REQUIRE("preset manifest", fp != NULL);
+    fputs("{\"name\":\"Preset\",\"settings\":\"options.txt\"}", fp);
+    fclose(fp);
+    fp = fopen("settings_preset_a/options.txt", "wb");
+    BW_REQUIRE("preset switches", fp != NULL);
+    fputs("option preset.battle_models bool \"Skip models\" off\n", fp);
+    fclose(fp);
+    BW_CHECK_EQ("reload preset", bw_add_mod_root("settings_preset_a"), 0);
+    bw_mod_menu_open();
+    eidos_settings_apply_mod_defaults();
+    BW_CHECK_EQ("skip disabled", eidos_settings_get(EIDOS_OPT_BATTLE_PREPARE), 0);
+    BW_CHECK_EQ("other preset unchanged", eidos_settings_get(EIDOS_OPT_EXTRAS_INSTANT_TEXT), 1);
+    bw_mod_menu_reset();
+    bw_clear_mods();
+    eidos_settings_apply_mod_defaults();
+    remove("settings_preset_a/eidos_mod.json");
+    remove("settings_preset_a/options.txt");
     remove("settings_preset_a/profile-defaults.ini");
     remove("settings_preset_b/profile-defaults.ini");
     remove(INI);
