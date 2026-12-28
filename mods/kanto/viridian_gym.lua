@@ -5,7 +5,7 @@ local Trainer = require("trainer")
 local Q = require("mods.scenario-kit.quest")
 local state, gym, actors = Q.data, Q.map(438), require("actors")
 local items = require("items")
-local EARTH, TM27 = 7, 658 -- TM119 internally, Fissure
+local EARTH = 7
 
 -- Retire the plan's five placeholders, including the one on the leader's rug.
 for i = 0, 4 do gym:npc(i):visibleWhen(function() return false end) end
@@ -89,11 +89,19 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
             if actors.leave(actor, path) then state.giovanniLeft = true end
             return
         end
-        if not Q.player:hasItem(TM27) and not Q.player:receiveItem(TM27) then
+        -- Older saves could already have picked up Earthquake at Silph Co.
+        local legacy = Q.player:hasItem(items.tm26)
+        local tm = legacy and items.tm27 or items.tm26
+        if not Q.player:hasItem(tm) and not Q.player:receiveItem(tm) then
             return Q.say("Giovanni: Make room in your Bag. I'll hold on to your TM.")
         end
         state.gotTM27 = true
-        Q.reward(TM27, "TM27", "Fissure", items.keyItemJingle)
-        Q.say("You received TM27, Fissure!")
-        Q.say("Giovanni: Fissure can end a battle in one hit. Against a higher level, it always fails.")
+        if legacy then
+            Q.reward(tm, "TM27", "Fissure", items.keyItemJingle)
+            Q.say("You received TM27, Fissure!")
+        else
+            Q.reward(tm, "TM26", "Earthquake", items.keyItemJingle)
+            Q.say("You received TM26, Earthquake!")
+            Q.say("Giovanni: Earthquake hits everyone around you. Choose your partner carefully in a Double Battle.")
+        end
     end}

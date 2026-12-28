@@ -25,11 +25,11 @@ actors.onTalk(misty, Gym.leader {
         Q.say("Misty: Once you have HM01, a Pokémon that can learn Cut can use it outside battle, too.")
     end,
     prize = {
-        flag = "gotTM11", item = items.tm11, title = "TM11", caption = "BubbleBeam", jingle = items.keyItemJingle,
+        flag = "gotTM11", item = items.tm11, title = "TM11", caption = "Water Pulse", jingle = items.keyItemJingle,
         full = "Misty: Make room in your Bag. I'll keep your TM safe.",
     },
     after = function()
-        Q.say("Misty: BubbleBeam can slow your opponent down. That can give your Pokémon the next hit!")
+        Q.say("Misty: Water Pulse can confuse your opponent. Even a strong swimmer can lose its bearings!")
     end,
 })
 
