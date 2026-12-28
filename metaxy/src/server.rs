@@ -153,6 +153,11 @@ impl Server {
         })
     }
 
+    /// Connections still registered, including links being closed.
+    pub fn connection_count(&self) -> usize {
+        self.shared.reg.lock().unwrap().conn_count()
+    }
+
     /// Sessions kept right now.
     pub fn session_count(&self) -> usize {
         self.shared.reg.lock().unwrap().session_count()

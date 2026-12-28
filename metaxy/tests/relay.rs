@@ -1,5 +1,8 @@
 //! Integration tests over real TCP on ephemeral ports.
 
+mod support;
+use support::wait_state;
+
 use metaxy::{Config, Server};
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -454,7 +457,7 @@ async fn rejoin_over_a_live_connection_closes_the_old_one_without_x() {
 
 #[tokio::test]
 async fn sessions_are_forgotten_after_the_expiry() {
-    let (_s, a) = start(Config {
+    let (server, a) = start(Config {
         session_expiry_ms: 600,
         ..cfg()
     })
@@ -463,14 +466,14 @@ async fn sessions_are_forgotten_after_the_expiry() {
     drop(j);
     h.expect('X', "2").await;
     drop(h);
-    sleep(Duration::from_millis(200)).await;
+    wait_state("host disconnected", 0, || server.connection_count()).await;
     // still in memory: the host can return
     let mut h = Client::join_raw(a, TOK1, &code, "Host").await;
     h.expect('W', "1 Host").await;
     h.expect_none().await;
     drop(h);
     // forgotten after the expiry
-    sleep(Duration::from_millis(2200)).await;
+    wait_state("session expired", 0, || server.session_count()).await;
     let mut c = Client::join_raw(a, TOK1, &code, "Host").await;
     c.expect_error(&format!("unknown-code no session has code {code}"))
         .await;

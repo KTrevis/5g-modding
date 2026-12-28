@@ -1,6 +1,9 @@
 //! World sessions over real TCP: each test runs a server on an ephemeral
 //! port with its own world store, and real generations.
 
+mod support;
+use support::wait_state;
+
 use metaxy::world::client::{locations, parse_items, Client, Got};
 use metaxy::{Config, Server};
 use std::collections::HashMap;
@@ -948,20 +951,6 @@ async fn generation_time_limit() {
     let (code, _) = world(&a, TWO).await;
     let mut c = conn(&a).await;
     assert_eq!(c.join(&code, "Ash", GEN).await.unwrap().player, 1);
-}
-
-async fn wait_state<T: PartialEq + std::fmt::Debug>(
-    label: &str, expected: T, read: impl Fn() -> T,
-) {
-    let end = tokio::time::Instant::now() + SEC * 10;
-    loop {
-        let actual = read();
-        if actual == expected {
-            return;
-        }
-        assert!(tokio::time::Instant::now() < end, "{label}: expected {expected:?}, got {actual:?}");
-        sleep(Duration::from_millis(10)).await;
-    }
 }
 
 async fn wait_log(dir: &Path, code: &str, event: &str, count: usize) {
