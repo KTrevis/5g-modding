@@ -581,7 +581,7 @@ def run_deployment(parser, args, legacy):
             out = build_directory(HOME)
 
             subprocess.run([HERE / "game-assets", "prepare"], check=True)
-            sys.path.insert(0, str(HERE / "scenario/heartgold"))
+            sys.path.insert(0, str(HERE / "assets/heartgold"))
             from cache import DATA
 
             rom_tables(DATA.parent)

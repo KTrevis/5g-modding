@@ -38,23 +38,23 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
         Ok(())
     };
     if group.iter().any(|p| p.cycling_road) {
-        add_sheet(rom_asset!("scenario/models/hgss/cycling/route-17.nsbtx"))?;
+        add_sheet(rom_asset!("assets/models/hgss/cycling/route-17.nsbtx"))?;
     }
     if group.iter().any(|p| p.pewter_gym()) {
-        add_sheet(rom_asset!("scenario/models/hgss/pewter/54.nsbtx"))?;
+        add_sheet(rom_asset!("assets/models/hgss/pewter/54.nsbtx"))?;
     }
     if group.iter().any(|p| p.saffron_gym()) {
-        add_sheet(rom_asset!("scenario/models/hgss/saffron/50.nsbtx"))?;
+        add_sheet(rom_asset!("assets/models/hgss/saffron/50.nsbtx"))?;
     }
     if group.iter().any(|p| p.celadon_gym()) {
-        add_sheet(rom_asset!("scenario/models/hgss/celadon/52.nsbtx"))?;
+        add_sheet(rom_asset!("assets/models/hgss/celadon/52.nsbtx"))?;
     }
     if group.iter().any(|p| p.league_land().is_some()) {
-        pack.league_bank(&set(rom_asset!("scenario/models/hgss/league/41.nsbtx"))?)?;
+        pack.league_bank(&set(rom_asset!("assets/models/hgss/league/41.nsbtx"))?)?;
     }
     if group.iter().any(|p| p.silph_lobby()) {
         // Bank 39 also contains unrelated rooms. Bind only the lobby materials.
-        let bank = set(rom_asset!("scenario/models/hgss/silph/39.nsbtx"))?;
+        let bank = set(rom_asset!("assets/models/hgss/silph/39.nsbtx"))?;
         for (i, t) in bank.textures.iter().enumerate() {
             if t.name.starts_with("slf01_") || matches!(t.name.as_str(), "ele_ent" | "chikayuka_f") {
                 pack.texture(&bank, i, &t.name)?;
@@ -64,13 +64,13 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
         }
     }
     if group.iter().any(|p| p.hgss_elevator()) {
-        let bank = set(rom_asset!("scenario/models/hgss/elevator/44.nsbtx"))?;
+        let bank = set(rom_asset!("assets/models/hgss/elevator/44.nsbtx"))?;
         for (i,t) in bank.textures.iter().enumerate().filter(|(_,t)| t.name.starts_with("elev_")) {
             pack.texture(&bank, i, &t.name)?;
             let j = bank.palette_index(i).ok_or("Missing elevator palette")?;
             pack.palette(&bank, j, &bank.palettes[j].name)?;
         }
-        let surround = set(rom_asset!("scenario/models/hgss/name-rater/27.nsbtx"))?;
+        let surround = set(rom_asset!("assets/models/hgss/name-rater/27.nsbtx"))?;
         let i = surround.textures.iter().position(|t| t.name == "bike_02_2").ok_or("Missing surround")?;
         let j = surround.palettes.iter().position(|t| t.name == "bike_02_2").ok_or("Missing surround palette")?;
         pack.texture(&surround, i, "bike_02_2")?;
@@ -79,8 +79,8 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
     if group.iter().any(|p| p.name_rater()) {
         // Only the black surround uses bank 27. The floor shares bike_02's
         // palette in bank 42. The rest of both banks belongs to other rooms.
-        let house = set(rom_asset!("scenario/models/hgss/name-rater/42.nsbtx"))?;
-        let surround = set(rom_asset!("scenario/models/hgss/name-rater/27.nsbtx"))?;
+        let house = set(rom_asset!("assets/models/hgss/name-rater/42.nsbtx"))?;
+        let surround = set(rom_asset!("assets/models/hgss/name-rater/27.nsbtx"))?;
         for name in [
             "bike_02_2", "book02", "h_kage", "nake_nuno", "nake_nuno2", "name_dai",
             "name_en", "name_gaku", "name_isu", "name_kage2", "name_mark", "name_yuka",
@@ -277,14 +277,14 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
     macro_rules! clip {
         ($member:tt) => {
             rom_asset!(concat!(
-                "scenario/models/hgss/field/", stringify!($member), ".nsbca"
+                "assets/models/hgss/field/", stringify!($member), ".nsbca"
             )).as_slice()
         };
     }
     if code == 53311 {
         return Some((2, [
-            rom_asset!("scenario/models/hgss/elevator/200.nsbtp"),
-            rom_asset!("scenario/models/hgss/elevator/201.nsbtp"),
+            rom_asset!("assets/models/hgss/elevator/200.nsbtp"),
+            rom_asset!("assets/models/hgss/elevator/201.nsbtp"),
         ]));
     }
     match code.checked_sub(0xc000)? {
@@ -295,8 +295,8 @@ fn hgss_door_motion(code: u16) -> Option<(u8, [&'static [u8]; 2])> {
         15 | 1015 => Some((2, [clip!(35), clip!(36)])),
         // Use Black's Center rotations around the recessed gym door pivot.
         16 | 220 => Some((2, [
-            include_bytes!("../../../../../scenario/models/hgss/field/door_pc_op.nsbca"),
-            include_bytes!("../../../../../scenario/models/hgss/field/door_pc_cl.nsbca"),
+            include_bytes!("../../../../../assets/models/hgss/field/door_pc_op.nsbca"),
+            include_bytes!("../../../../../assets/models/hgss/field/door_pc_cl.nsbca"),
         ])),
         // The League checkpoint has two hinged panels.
         151 => Some((2, [clip!(100), clip!(101)])),
@@ -367,7 +367,7 @@ fn curated(code: u16) -> Option<&'static [u8]> {
         ($folder:literal, $base:literal, $($member:literal),+ $(,)?) => {
             match code.checked_sub($base)? {
                 $($member => Some(rom_asset!(concat!(
-                    "scenario/models/hgss/", $folder, "/", stringify!($member), ".nsbmd"
+                    "assets/models/hgss/", $folder, "/", stringify!($member), ".nsbmd"
                 )).as_slice())),+,
                 _ => None,
             }
@@ -509,21 +509,21 @@ impl Buildings {
                 &override_clips
             }
             53447 => &[
-                rom_asset!("scenario/models/hgss/vermilion/192.nsbta"),
-                rom_asset!("scenario/models/hgss/vermilion/193.nsbtp"),
-                rom_asset!("scenario/models/hgss/vermilion/194.nsbca"),
+                rom_asset!("assets/models/hgss/vermilion/192.nsbta"),
+                rom_asset!("assets/models/hgss/vermilion/193.nsbtp"),
+                rom_asset!("assets/models/hgss/vermilion/194.nsbca"),
             ],
             53448 => &[
-                rom_asset!("scenario/models/hgss/vermilion/195.nsbta"),
-                rom_asset!("scenario/models/hgss/vermilion/196.nsbtp"),
-                rom_asset!("scenario/models/hgss/vermilion/197.nsbca"),
+                rom_asset!("assets/models/hgss/vermilion/195.nsbta"),
+                rom_asset!("assets/models/hgss/vermilion/196.nsbtp"),
+                rom_asset!("assets/models/hgss/vermilion/197.nsbca"),
             ],
-            53456 => &[rom_asset!("scenario/models/hgss/elevator/224.nsbta")],
-            LIFT_DOWN => &[rom_asset!("scenario/models/hgss/elevator/225.nsbta")],
-            53398 => &[rom_asset!("scenario/models/hgss/name-rater/88.nsbta")],
-            53425 => &[rom_asset!("scenario/models/hgss/silph/181.nsbca")],
-            53450 => &[rom_asset!("scenario/models/hgss/celadon/199.nsbta")],
-            53452 => &[rom_asset!("scenario/models/hgss/saffron/206.nsbta")],
+            53456 => &[rom_asset!("assets/models/hgss/elevator/224.nsbta")],
+            LIFT_DOWN => &[rom_asset!("assets/models/hgss/elevator/225.nsbta")],
+            53398 => &[rom_asset!("assets/models/hgss/name-rater/88.nsbta")],
+            53425 => &[rom_asset!("assets/models/hgss/silph/181.nsbca")],
+            53450 => &[rom_asset!("assets/models/hgss/celadon/199.nsbta")],
+            53452 => &[rom_asset!("assets/models/hgss/saffron/206.nsbta")],
             _ => &[],
         };
         if !clips.is_empty() {
@@ -1408,7 +1408,7 @@ mod tests {
     #[test]
     fn cycling_road_preview_resolves_each_material_palette() -> Result<()> {
         let bike = set(rom_asset!(
-            "scenario/models/hgss/cycling/route-17.nsbtx"
+            "assets/models/hgss/cycling/route-17.nsbtx"
         ))?;
         assert_eq!(bike.textures.len(), 30);
         for (i, t) in bike.textures.iter().enumerate() {

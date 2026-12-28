@@ -3,11 +3,11 @@ fn main() {
     let python = if cfg!(windows) { "python" } else { "python3" };
     for path in [
         "../build-heartgold.py",
-        "../../../scenario/heartgold",
-        "../../../scenario/models/hgss/cycling/bridge.py",
-        "../../../scenario/models/hgss/cycling/extract.py",
-        "../../../scenario/music/import_hgss.py",
-        "../../../scenario/casino/import_hg.py",
+        "../../../assets/heartgold",
+        "../../../assets/models/hgss/cycling/bridge.py",
+        "../../../assets/models/hgss/cycling/extract.py",
+        "../../../assets/music/import_hgss.py",
+        "../../../assets/casino/import_hg.py",
         "../../../aletheia/tools/assets/lz11.py",
         "../../../aletheia/tools/assets/narc.py",
         "../../../kenon/core/src",

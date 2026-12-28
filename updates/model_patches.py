@@ -10,8 +10,8 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "mods/kanto/hgss-patches/"
-DIRECTORY = "scenario/heartgold/map-patches"
-ASSETS = "scenario/heartgold/asset-patches"
+DIRECTORY = "assets/heartgold/map-patches"
+ASSETS = "assets/heartgold/asset-patches"
 AUDIO = "wb_sound_data.sdat/hgss.txt"
 
 
@@ -68,7 +68,7 @@ def generate_assets(root, modified):
 
 
 def packs(root):
-    for line in (root / "scenario/heartgold/packs.sha256").read_text().splitlines():
+    for line in (root / "assets/heartgold/packs.sha256").read_text().splitlines():
         digest, member = line.split("  ")
         if re.fullmatch(r"a/(0/0/8|0/1/4|0/4/9|0/6/9|1/7/6|2/2/9)/[0-9]+", member):
             yield member, bytes.fromhex(digest)
@@ -136,7 +136,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not args.compiled.is_dir():
         parser.error("Expected an existing directory")
-    sys.path.insert(0, str(ROOT / "scenario/heartgold"))
+    sys.path.insert(0, str(ROOT / "assets/heartgold"))
     import cache
     import os
     python = cache.python()

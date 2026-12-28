@@ -15,7 +15,7 @@ try:
     from PIL import Image
 except ModuleNotFoundError:
     # Reuse the game's asset environment when system Python lacks Pillow.
-    sys.path.insert(0, str(ROOT / "scenario/heartgold"))
+    sys.path.insert(0, str(ROOT / "assets/heartgold"))
     import cache
     python = cache.python()
     if python == Path(sys.executable):

@@ -36,7 +36,7 @@ def smoke(app, black, gold):
         assert json.loads((root / "extract/eidos_manifest.json").read_bytes())["gamecode"] == "IRBO"
         assert (root / "extract/data/a").is_dir()
         files = {}
-        for manifest in (ROOT / "scenario/heartgold/packs.sha256",
+        for manifest in (ROOT / "assets/heartgold/packs.sha256",
                          ROOT / "eidos/launcher/src-tauri/src/heartgold.sha256"):
             for line in manifest.read_text().splitlines():
                 digest, name = line.split("  ")

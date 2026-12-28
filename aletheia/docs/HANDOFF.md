@@ -1,6 +1,11 @@
 # Handoff state (matching phase 2026-09-24; cleanup phase 2026-10-15)
 
-> Current figures, end of wave 21, 2026-09-24: **100 percent** of ARM9 game code matched byte for byte
+This is a historical record. See the [Aletheia README](../README.md) for current status.
+The full September session logs are in Git. From the repository root, run
+`git ls-tree -r --name-only c5a02c4e03 -- aletheia/docs/sessions` to list them.
+Read a report with `git show c5a02c4e03:aletheia/docs/sessions/2026-09-23/reports/overnight_2026-09-23.md`.
+
+> Figures at the end of wave 21, 2026-09-24: **100 percent** of ARM9 game code matched byte for byte
 > (400306 of 400306 bytes, 4422 functions), confirmed by a full ROM rebuild (sha1 26ad0b99). Scope: the
 > denominator is game-written functions in the ARM9 main binary only. SDK/NitroSystem library code, the
 > compiler runtime, ITCM, the DSi `twl` region and all 237 overlays are outside it and still assembly.
@@ -107,8 +112,7 @@ documented allocation tie, or not C.
 152 functions closed in about 8 hours of wall clock across 26 lanes; 31 commits, ROM byte-identical at
 every source-changing one. The reproduced slot of the first two wave-14 commits (`04a0c2c`, `7ca74ab`)
 repeats the exact figure because the pending figure was not computed in those fold-ins (see section 5,
-the `git add -u` incident); `655f931` restores it. Lane reports:
-`docs/sessions/2026-09-23/reports/wave1{4,5,6}_*.md`.
+the `git add -u` incident); `655f931` restores it.
 
 #### Session of 2026-09-24: wave 18, seed rounds 10b and 11
 
@@ -437,7 +441,7 @@ percent is. The older sections below are kept for the record.
 | seed round 5, wave 13: 8 lanes, 60 exact; seed round 6 | 87.65 | 88.49 | `7c2177b` |
 
 234 functions closed in 14 hours of wall clock across 40 lanes; 31 commits, ROM byte-identical at every
-one. Lane reports: `docs/sessions/2026-09-23/reports/wave1{0,1,2,3}_*.md`; the running log: `docs/sessions/2026-09-23/waves.md`.
+one. See the [session log](sessions/2026-09-23/waves.md).
 
 ### 2. The workflow that produced it (the wave loop)
 
@@ -555,7 +559,7 @@ Does not work, or is exhausted:
 - Session helpers are preserved in the repo: `tools/session/` (`foldin.sh`, `commitset.sh`,
   `remaining.py`, `families.py`, `pseudo_families.py`, `promote_fast.py`, `pending_pct.py`,
   `pseudo_families.json`, README with usage) and `docs/sessions/2026-09-23/` (`waves.md`, the log with
-  every owner decision; `assigned.txt`; `reports/`, one file per lane plus the overnight summary). The
+  every owner decision, and `assigned.txt`). The
   two shell scripts take the scratchpad path from `$ALETHEIA_SCRATCH`.
 
 ### 6. Where the remaining 12.35 percent is (48524 open bytes, 240 functions)
@@ -747,9 +751,7 @@ above), launch 3 to 5 Opus lanes in the background with the standard brief (head
 any hand spelling sweep, one-line hand-back, no subagents), fold in each set, commit with both figures,
 push. Remaining pools: pseudo-families ranks 53 to 99 (one or two open functions each), second passes on
 the residue-heavy anchored families (clact, mcss, bmp, ica_anime), the oversized functions skipped by the
-rule in AGENT-BRIEF section 7, and the owner items in 2.8. Scratchpad logs of the session:
-`waves.md` (procedure, log, owner decisions), `assigned.txt`, `reports/*.md` (one per lane),
-`reports/overnight_2026-09-22.md`.
+rule in AGENT-BRIEF section 7, and the owner items in 2.8.
 
 
 > Current figures, 2026-09-19, after the r8 fold-in: **41.3860 percent** of ARM9 game code matched

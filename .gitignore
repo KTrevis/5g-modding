@@ -22,8 +22,8 @@ __pycache__/
 /.agents/settings.local.json
 
 # Generated locally by ./game-assets prepare (Japanese HeartGold)
-/scenario/models/hgss/*/*.nsb*
-!/scenario/models/hgss/field/door_pc_*.nsbca
+/assets/models/hgss/*/*.nsb*
+!/assets/models/hgss/field/door_pc_*.nsbca
 /kenon/core/src/bin/kenon-map/hgss/room/hg_i_*.png
 /mods/kanto/wb_sound_data.sdat/hgss/
 /mods/kanto/wb_sound_data.sdat/johto-*
@@ -112,10 +112,10 @@ __pycache__/
 /mods/kanto/slot_painter.lua
 /mods/kanto/slot_panel.lua
 /mods/kanto/slot_tiles.lua
-/scenario/models/hgss/heartgold-jp.zip
+/assets/models/hgss/heartgold-jp.zip
 
 # Compiled Kanto resources and historical reference sheets
-/scenario/sprites/hgss/**/*.png
+/assets/sprites/hgss/**/*.png
 /kenon/core/src/bin/kenon-map/hgss/hg_ce_path.png
 /kenon/core/src/bin/kenon-map/hgss/hg_ce_walk.png
 /kenon/core/src/bin/kenon-map/hgss/hg_cy_gate.png
@@ -227,9 +227,16 @@ __pycache__/
 /mods/kanto/a/2/2/9/23
 /mods/kanto/a/2/2/9/32
 /mods/kanto/a/2/2/9/34
-/scenario/sprites/Ultimate Gen 4 Overworlds Pack.zip
-/scenario/sprites/vermilion/Spr_HGSS_Lt_Surge.png
+/assets/sprites/Ultimate Gen 4 Overworlds Pack.zip
+/assets/sprites/vermilion/Spr_HGSS_Lt_Surge.png
 /mods/kanto/kanto.leaders
 /mods/kanto/a/0/7/2/56
 /mods/kanto/a/0/7/2/57
 /mods/kanto/a/0/7/2/63
+
+# Local ROM files left by checkouts before the move to assets/
+/scenario/models/hgss/*/*.nsb*
+/scenario/models/hgss/heartgold-jp.zip
+/scenario/sprites/hgss/**/*.png
+/scenario/sprites/Ultimate Gen 4 Overworlds Pack.zip
+/scenario/sprites/vermilion/Spr_HGSS_Lt_Surge.png

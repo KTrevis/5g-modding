@@ -18,18 +18,18 @@
 # Local ROM resources
 
 - Run `./game-assets prepare` in a new worktree before direct Cargo builds or asset tests. The Kanto launcher and `./kenon-map` already do this.
-- Run `./game-assets catalog` to attach or build the shared offline catalogs. Search both with `./game-assets catalog --find cycle_bike`. Inspect the returned `preview` paths and [catalog guide](scenario/heartgold/README.md).
+- Run `./game-assets catalog` to attach or build the shared offline catalogs. Search both with `./game-assets catalog --find cycle_bike`. Inspect the returned `preview` paths and [catalog guide](assets/heartgold/README.md).
 - Each game has `extract/{black,heartgold}/catalog/index.html`, `index.json`, numbered sheets and individual PNGs. Use the archive and member in `sources`. A contact sheet number is not a game ID. Confirm that a proposed HGSS ID is registered in Kenon before using it.
 - Treat the shared cache as read-only. Track recipes and patches. Never force-add ignored ROM outputs.
 
 # Kanto sprites
 
-- Look for NPCs and portraits in the [local HGSS catalog](scenario/sprites/hgss/README.md) first. Overworld catalog numbers are specific to the sheet. Check the sprite code available in Black before integration.
+- Look for NPCs and portraits in the [local HGSS catalog](assets/sprites/hgss/README.md) first. Overworld catalog numbers are specific to the sheet. Check the sprite code available in Black before integration.
 - Keep the playable character's native Gen V sprites, including movement animations and battle views. Never replace them with Red or fan art.
 - Prefer Gen IV and V assets for overworld NPCs and battle portraits. If none are available, look for fan art consistent with the DS art direction.
 - Compare each overworld candidate with native Black NPCs. Check perspective, head-to-body proportions, outlines, shadows and on-screen size. Exclude generic pixel art that departs from the DS style.
 - Use FireRed and LeafGreen only as placement references. Exclude Gen III sprites, even when enlarged.
-- Consult the [inventory](scenario/sprites/README.md) and check the result at game scale. Record the artist, source and reuse terms for fan art.
+- Consult the [inventory](assets/sprites/README.md) and check the result at game scale. Record the artist, source and reuse terms for fan art.
 
 # 3D battle cameras
 

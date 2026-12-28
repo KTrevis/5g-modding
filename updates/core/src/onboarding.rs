@@ -389,7 +389,7 @@ mod tests {
         assert_eq!(gold(root, None)?, 0);
         let mut count = 0;
         for list in [
-            include_str!("../../../scenario/heartgold/packs.sha256"),
+            include_str!("../../../assets/heartgold/packs.sha256"),
             include_str!("../../../eidos/launcher/src-tauri/src/heartgold.sha256"),
         ] {
             for line in list.lines() {

@@ -39,7 +39,7 @@ def build_import(host, compiler, env):
         with zipfile.ZipFile(bundle, "w") as archive:
             import_recipes(archive, tmp)
             archive.write(EIDOS / "launcher/src-tauri/src/heartgold.sha256", "tools/heartgold.sha256")
-            archive.write(ROOT / "scenario/heartgold/packs.sha256", "tools/scenario/heartgold/packs.sha256")
+            archive.write(ROOT / "assets/heartgold/packs.sha256", "tools/scenario/heartgold/packs.sha256")
         subprocess.run([sys.executable, ROOT / "updates/core/build.py", TARGET, host / "libkanto_import.a",
                         "--zig", compiler, "--bundle", bundle], env=env, check=True)
 

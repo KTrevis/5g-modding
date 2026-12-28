@@ -156,7 +156,7 @@ s’appliquer.
 ### Modifier un modèle HeartGold déjà importé
 
 1. Lancer `./game-assets prepare`. Garder les recettes, les plans de référence
-   et `scenario/heartgold/packs.sha256` de la version distribuée. Travailler
+   et `assets/heartgold/packs.sha256` de la version distribuée. Travailler
    sur une copie locale du modèle, hors du cache partagé.
 2. Compiler une variante dans un dossier neuf avec Kenon. Pour modifier un
    modèle seul, copier la ressource retouchée au même chemin dans une copie
@@ -164,15 +164,15 @@ s’appliquer.
 
 ```sh
 essai=$(mktemp -d)
-mkdir -p "$essai/assets/scenario/models" "$essai/assets/kenon/core/src/bin/kenon-map"
-cp -R scenario/models/hgss "$essai/assets/scenario/models/"
-cp -R kenon/core/src/bin/kenon-map/hgss "$essai/assets/kenon/core/src/bin/kenon-map/"
-# Retoucher la copie dans "$essai/assets/scenario/models/hgss/".
-DATA="$PWD/extract/black/raw" KENON_ROM_ASSETS="$essai/assets" ./kenon-map compile maps/plans "$essai/sortie"
+mkdir -p "$essai/worktree/assets/models" "$essai/worktree/kenon/core/src/bin/kenon-map"
+cp -R assets/models/hgss "$essai/worktree/assets/models/"
+cp -R kenon/core/src/bin/kenon-map/hgss "$essai/worktree/kenon/core/src/bin/kenon-map/"
+# Retoucher la copie dans "$essai/worktree/assets/models/hgss/".
+DATA="$PWD/extract/black/raw" KENON_ROM_ASSETS="$essai/worktree" ./kenon-map compile maps/plans "$essai/sortie"
 python3 updates/model_patches.py "$essai/sortie/mod"
 ```
 
-3. Vérifier les fichiers `.delta` produits dans `scenario/heartgold/map-patches/`.
+3. Vérifier les fichiers `.delta` produits dans `assets/heartgold/map-patches/`.
    La commande remplace le jeu complet de correctifs. Elle compare chaque
    membre compilé avec l’import de référence et vérifie le résultat BSDiff.
    Elle couvre les blocs de terrain, les bâtiments, leurs textures et les sprites compilés. Pour
@@ -201,7 +201,7 @@ les commandes suivantes à la racine du dépôt.
 
 ```sh
 ./game-assets prepare
-python_hg=$(python3 -c 'from scenario.heartgold.cache import python; print(python())')
+python_hg=$(python3 -c 'from assets.heartgold.cache import python; print(python())')
 work=$(mktemp -d)
 "$python_hg" updates/hgss_library.py "$work/hgss.zip" "$work/HGSS"
 mkdir -p "$work/edits/hgss/overworld"
@@ -212,7 +212,7 @@ python3 updates/model_patches.py --assets "$work/edits"
 
 Le dossier des retouches contient seulement les fichiers à modifier, avec
 leurs chemins relatifs. La commande remplace tous les correctifs de
-`scenario/heartgold/asset-patches/`. Retirer un fichier des retouches et
+`assets/heartgold/asset-patches/`. Retirer un fichier des retouches et
 relancer la commande pour annuler son correctif. Les correctifs des packs
 Kenon restent indépendants. Vérifier les changements avant de publier **Game**.
 
@@ -280,7 +280,7 @@ Distribuer par le canal habituel de la plateforme. Le CLI ne publie rien sur les
 
 Le build utilise le thème de [ui](ui/) si aucune capture privée n’est installée.
 Pour personnaliser les écrans, générer `setup.png` et `home.png`
-dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../scenario/heartgold/README.md).
+dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../assets/heartgold/README.md).
 Les captures restent hors du dépôt. Le déploiement avec `--windows-engine`
 les envoie aux joueurs Windows. Les autres plateformes conservent le thème
 du build.
@@ -328,9 +328,9 @@ reconstruction depuis le cache. Supprimer le marqueur `HGSS/.complete`
 pour forcer la reconstruction.
 
 Eidos charge Kanto, puis HGSS, puis les correctifs actifs. Consulter les guides
-des [sprites et portraits](../scenario/heartgold/sprite_library.md),
-[modèles, textures et animations](../scenario/heartgold/nitro3d.md) et
-[sons](../scenario/heartgold/audio_library.md). Les identifiants sont propres
+des [sprites et portraits](../assets/heartgold/sprite_library.md),
+[modèles, textures et animations](../assets/heartgold/nitro3d.md) et
+[sons](../assets/heartgold/audio_library.md). Les identifiants sont propres
 à chaque archive. L’index graphique est dans `HGSS/hgss/sprites.json`.
 
 Les deux manifestes de Kanto restent vérifiés séparément. Si une sortie
@@ -369,7 +369,7 @@ le binaire local de Kenon. Le test Rust utilise un paquet local temporaire.
 ```sh
 ./game-assets prepare
 cargo build --locked --release --manifest-path kenon/Cargo.toml --target-dir kenon/target -p kenon-core --bin kenon-map
-python_hg=$(python3 -c 'from scenario.heartgold.cache import python; print(python())')
+python_hg=$(python3 -c 'from assets.heartgold.cache import python; print(python())')
 "$python_hg" updates/test_heartgold_library.py
 work=$(mktemp -d)
 "$python_hg" updates/rom_patch.py "$work/recipe.zip"

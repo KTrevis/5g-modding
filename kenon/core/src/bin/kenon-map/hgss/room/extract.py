@@ -6,7 +6,7 @@ from zipfile import ZipFile
 from zlib import compress, crc32
 
 HERE = Path(__file__).resolve().parent
-ARCHIVE = HERE.parents[6] / "scenario/models/hgss/heartgold-jp.zip"
+ARCHIVE = HERE.parents[6] / "assets/models/hgss/heartgold-jp.zip"
 
 # Kenon suffix, map texture bank member, Nitro texture name.
 FLOORS = [

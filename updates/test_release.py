@@ -550,7 +550,7 @@ class UpdateTests(unittest.TestCase):
         files.update(release.sources(release.ROOT / "mods/kanto"))
         for manifest in (
             "eidos/launcher/src-tauri/src/heartgold.sha256",
-            "scenario/heartgold/packs.sha256",
+            "assets/heartgold/packs.sha256",
         ):
             outputs = {
                 "mods/kanto/" + line.split("  ", 1)[1]

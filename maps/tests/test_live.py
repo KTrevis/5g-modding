@@ -50,7 +50,7 @@ class PublishTests(unittest.TestCase):
         workspace = self.root / "maps"
         workspace.mkdir()
         (workspace / "mod-name").write_text("kanto\n")
-        packs = self.root / "scenario/heartgold/packs.sha256"
+        packs = self.root / "assets/heartgold/packs.sha256"
         packs.parent.mkdir(parents=True)
         terrain = self.root / "mods/kanto/terrain"
         with patch("maps.live.ROOT", self.root.resolve()):

@@ -16,7 +16,7 @@ def imported_files():
         "mods/kanto/" + line.split("  ", 1)[1]
         for manifest in (
             EIDOS / "launcher/src-tauri/src/heartgold.sha256",
-            ROOT / "scenario/heartgold/packs.sha256",
+            ROOT / "assets/heartgold/packs.sha256",
         )
         for line in manifest.read_text().splitlines()
     }
@@ -161,7 +161,7 @@ def import_recipes(archive, tmp):
     """Build identical offline converters for the launcher DLL and native apps."""
     import zipfile
 
-    sys.path.insert(0, str(ROOT / "scenario/heartgold"))
+    sys.path.insert(0, str(ROOT / "assets/heartgold"))
     import cache as assets
     for script, name in (("rom_patch.py", "recipe.zip"), ("hgss_library.py", "hgss.zip")):
         path = Path(tmp) / name
