@@ -2034,6 +2034,18 @@ static int g_doors;             /* frames of the opening left              */
 static int g_door_n = DOOR_FRAMES;
 static int g_from_splash;       /* the splash was the last screen shown    */
 
+/* Subscreens share one recipe. Only the list exposes an idle flag. */
+const char *ui_dex_page(void)
+{
+    DexNow v;
+    if (!dex_probe(&v) || eidos_ui_holding() || g_doors) return "loading";
+    if (v.kind == DEX_SPLASH && v.splash && rd32(v.splash, 0x0C) == 4) return "title";
+    if (v.kind == DEX_LIST && v.idle) return "list";
+    if (v.kind == DEX_ENTRY && v.page == 1) return "entry";
+    if (v.kind == DEX_SEARCH && rd32(v.sw, 0x10) != 0) return "search";
+    return "loading";
+}
+
 static void draw_doors(EidosUiCtx *c, int left)
 {
     DexLayout L;

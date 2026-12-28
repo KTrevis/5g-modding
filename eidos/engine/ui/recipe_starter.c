@@ -452,6 +452,15 @@ static void message_box(EidosUiCtx *c, int x, int bottom, int w, const char *tex
     ui_wrap(text, w - 20, UI_FONT_LARGE, msg_line, &m);
 }
 
+int ui_starter_prompt(void)
+{
+    int outer = -1;
+    void *w = psel_work(&outer);
+    if (!w) return 0;
+    int sub = (int)rd32(w, PW_SUBSTATE);
+    return (outer == 4 && sub == 4) || (outer == 9 && (sub == 4 || sub == 6 || sub == 11));
+}
+
 static void starter_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     int outer = -1;

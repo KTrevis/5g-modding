@@ -5,6 +5,18 @@
 
 #include "core.h"
 
+extern const char *ui_dex_page(void);
+extern const char *ui_shop_page(void);
+extern const char *ui_bag_page(void);
+extern const char *ui_party_page(void);
+extern int ui_town_selected(void);
+extern int ui_ending_prompt(void);
+extern int FADE_IsActive(void) __attribute__((weak));
+extern int ui_field_menu_ready(void);
+extern int bw_lua_field_ready(void) __attribute__((weak));
+extern int ui_name_ready(int length);
+extern int ov021_dev_message(void) __attribute__((weak));
+extern u32 ov021_dev_question(void) __attribute__((weak));
 extern void eidos_platform_test_finger(int id, int kind, int x, int y) __attribute__((weak));
 
 extern void GFL_USE_PlaySeDefaultVolume(u32 seqNo) __attribute__((weak));
@@ -34,11 +46,13 @@ static struct {
     char *text;
     const char *pc;             /* the next step */
     int line;
-    int waiting;                /* 1 a scene, 2 frames, 3 a picture, 4 a scene with presses */
+    int waiting;                /* 1 scene, 2 frames, 3 picture, 4 scene with presses, 5 Lua marker */
     char scene[40];
+    char marker[80], expected[80];
     u32 mash_keys, mash_every;
+    int answered;
     u32 need, have, spent;
-    char shot[80];
+    char shot[80], still[80];
     int shot_due, draw;
     char rec_name[60];          /* "rec": a picture of every frame */
     u32 rec_left, rec_n;
@@ -77,6 +91,30 @@ static int us_scene_is(const char *want)
 {
     const char *a = want, *b = g_ui_scene;
 
+    if (!strncmp(want, "ready_", 6)) {
+        want += 6;
+        a = want;
+        if (!strcmp(want, "field-menu")) return !strcmp(b, want) && ui_field_menu_ready();
+        if (g_ui_fade_left || (FADE_IsActive && FADE_IsActive())) return 0;
+        if (!strcmp(want, "field")) return !strcmp(b, want) && bw_lua_field_ready && bw_lua_field_ready();
+        /* Only blurred apps maintain the held canvas flag. */
+        if (eidos_ui_holding() && strcmp(want, "*")) return 0;
+    }
+    if (!strncmp(want, "shop_", 5))
+        return !strcmp(b, "shop") && !strcmp(ui_shop_page(), want + 5);
+    if (!strncmp(want, "bag_", 4))
+        return !strcmp(b, "bag") && !strcmp(ui_bag_page(), want + 4);
+    if (!strcmp(want, "party_pick") || !strcmp(want, "party_menu"))
+        return !strcmp(b, "party list") && !strcmp(ui_party_page(), want + 6);
+    if (!strcmp(want, "town_selected"))
+        return !strcmp(b, "townmap") && ui_town_selected();
+    if (!strncmp(want, "dex_", 4))
+        return !strcmp(b, "pokedex") && !strcmp(ui_dex_page(), want + 4);
+    if (!strncmp(want, "name_length_", 12))
+        return !strcmp(b, "name entry") && ui_name_ready(atoi(want + 12));
+    if (!strcmp(want, "hall_prompt")) return !strcmp(b, "ending") && ui_ending_prompt();
+    if (!strcmp(want, "message")) return ov021_dev_message && ov021_dev_message();
+    if (!strcmp(want, "question")) return ov021_dev_question && ov021_dev_question();
     if (strcmp(want, "*") == 0) {
         return 1;
     }
@@ -123,6 +161,15 @@ static void us_fail(const char *why)
     g_us.quit = 2;
 }
 
+/* Lua probes can publish readiness before the script reaches its wait. */
+#ifdef __wasm__
+__attribute__((export_name("dev_marker")))
+#endif
+char *eidos_ui_script_marker(void)
+{
+    return g_us.marker;
+}
+
 static void ui_script_step(void)
 {
     if (!g_us.loaded) {
@@ -149,7 +196,7 @@ static void ui_script_step(void)
     if (g_us.draw > 0) {
         g_us.draw--;
     }
-    if (g_us.rec_left > 0u) {
+    if (g_us.rec_left > 0u && g_us.waiting != 3) {
         /* a recording: this frame's picture, whatever step is running */
         snprintf(g_us.shot, sizeof g_us.shot, "%s_%04u", g_us.rec_name, (unsigned)g_us.rec_n++);
         g_us.shot_due = 1;
@@ -163,7 +210,29 @@ static void ui_script_step(void)
         const char *e;
         int n;
 
-        if (g_us.waiting == 1 || g_us.waiting == 4) {
+        if (g_us.waiting == 5) {
+            if (strcmp(g_us.marker, g_us.expected) != 0) {
+                /* A probe may ask us to acknowledge each interactive prompt once. */
+                if (g_us.mash_keys) {
+                    int prompt = us_scene_is("message") ? 1 : us_scene_is("question") ? 2 :
+                                 us_scene_is("hall_prompt") ? 3 :
+                                 us_scene_is("battle_action") ? 4 : us_scene_is("battle_move") ? 5 :
+                                 us_scene_is("battle_choice") ? 6 : us_scene_is("battle_target") ? 7 : 0;
+                    if (prompt && prompt != g_us.answered)
+                        (void)bw_input_script_press(bw_input_frame_number() + 1u, g_us.mash_keys, 2);
+                    g_us.answered = prompt;
+                }
+                if (++g_us.spent > 6000u) {
+                    char why[220];
+                    snprintf(why, sizeof why, "expected marker %s, last marker %s",
+                             g_us.expected, g_us.marker[0] ? g_us.marker : "(none)");
+                    us_fail(why);
+                }
+                return;
+            }
+            g_us.marker[0] = '\0';
+            g_us.waiting = 0;
+        } else if (g_us.waiting == 1 || g_us.waiting == 4) {
             g_us.have = us_scene_is(g_us.scene) ? g_us.have + 1u : 0u;
             if (g_us.have < g_us.need) {
                 if (g_us.waiting == 4 && g_us.have == 0u && g_us.spent % g_us.mash_every == 0u) {
@@ -175,7 +244,10 @@ static void ui_script_step(void)
                     }
                 }
                 if (++g_us.spent > 6000u) {
-                    us_fail("the wait timed out");
+                    char why[120];
+                    snprintf(why, sizeof why, "expected %s for %u frames, observed %u",
+                             g_us.scene, (unsigned)g_us.need, (unsigned)g_us.have);
+                    us_fail(why);
                 }
                 return;
             }
@@ -189,6 +261,7 @@ static void ui_script_step(void)
             /* two frames shown, then the picture, then one more frame */
             g_us.have++;
             if (g_us.have == 3u) {
+                snprintf(g_us.shot, sizeof g_us.shot, "%s", g_us.still);
                 g_us.shot_due = 1;
             }
             if (g_us.have < 5u) {
@@ -216,7 +289,17 @@ static void ui_script_step(void)
         if (sscanf(line, "%15s %79s %39s %39s", cmd, a1, a2, a3) < 1 || cmd[0] == '#') {
             continue;
         }
-        if (strcmp(cmd, "wait") == 0) {
+        if (strcmp(cmd, "await") == 0) {
+            g_us.mash_keys = *a2 ? us_mask(a2) : 0;
+            g_us.answered = 0;
+            if (!*a1 || (*a2 && !g_us.mash_keys) || *a3 || strlen(a1) >= sizeof g_us.expected - 1) {
+                us_fail("await expects one short marker and an optional button");
+                return;
+            }
+            snprintf(g_us.expected, sizeof g_us.expected, "%s", a1);
+            g_us.spent = 0;
+            g_us.waiting = 5;
+        } else if (strcmp(cmd, "wait") == 0) {
             snprintf(g_us.scene, sizeof g_us.scene, "%.39s", a1);
             g_us.need = a2[0] != '\0' ? (u32)atoi(a2) : 20u;
             g_us.have = 0;
@@ -280,7 +363,7 @@ static void ui_script_step(void)
             g_us.waiting = 2;
         } else if (strcmp(cmd, "tap") == 0) {
             (void)bw_input_script_touch(bw_input_frame_number() + 1u, atoi(a1), atoi(a2), a3[0] != '\0' ? (u32)atoi(a3) : 3u);
-            g_us.need = 2;
+            g_us.need = (a3[0] ? (u32)atoi(a3) : 3u) + 2u;
             g_us.have = 0;
             g_us.waiting = 2;
         } else if (strcmp(cmd, "drag") == 0) {
@@ -331,7 +414,7 @@ static void ui_script_step(void)
             g_us.have = 0;
             g_us.waiting = 2;
         } else if (strcmp(cmd, "shot") == 0) {
-            snprintf(g_us.shot, sizeof g_us.shot, "%s", a1);
+            snprintf(g_us.still, sizeof g_us.still, "%s", a1);
             g_us.have = 0;
             g_us.draw = 2;
             g_us.waiting = 3;
