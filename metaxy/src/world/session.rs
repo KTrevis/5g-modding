@@ -282,6 +282,12 @@ impl Worlds {
         }))
     }
 
+    pub(crate) fn loaded(&self, code: &str) -> Option<bool> {
+        let entry = self.map.lock().unwrap().get(code).cloned()?;
+        let loaded = entry.inner.lock().unwrap().built.is_some();
+        Some(loaded)
+    }
+
     /// Worlds kept now.
     pub fn count(&self) -> usize {
         self.map.lock().unwrap().len()

@@ -131,6 +131,10 @@ impl Pool {
         pool
     }
 
+    pub(crate) fn busy(&self) -> bool {
+        self.inner.lock().unwrap().idle == 0
+    }
+
     /// Jobs waiting now.
     pub fn queued(&self) -> usize {
         self.inner.lock().unwrap().queue.len()
@@ -275,11 +279,11 @@ mod tests {
                 options: Default::default(),
             })
             .collect();
-        let r1 = pool.submit(sixteen, false, None).unwrap();
-        // wait until the thread took it
-        while pool.queued() > 0 {
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        let mut r1 = pool.submit(sixteen, false, None).unwrap();
+        tokio::time::timeout(Duration::from_secs(30), &mut r1.started)
+            .await
+            .expect("worker did not take the first job")
+            .expect("worker stopped");
         let r2 = pool
             .submit(
                 cfg.clone(),
@@ -292,7 +296,7 @@ mod tests {
             Full { queued: 1 }
         );
         let r3 = pool.submit(cfg.clone(), true, None).unwrap();
-        assert!(r1.wait(Duration::from_secs(30)).await.is_ok());
+        assert!(tokio::time::timeout(Duration::from_secs(30), r1.done).await.unwrap().unwrap().is_ok());
         assert!(r3.wait(Duration::from_secs(30)).await.is_ok());
         assert!(r2.wait(Duration::from_secs(30)).await.is_ok());
         assert_eq!(*places.lock().unwrap(), vec![1, 2, 1]);

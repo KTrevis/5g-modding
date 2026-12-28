@@ -163,6 +163,16 @@ impl Server {
         self.shared.worlds.as_ref().map_or(0, |w| w.count())
     }
 
+    /// Whether a stored world is resident. None for an unknown code.
+    pub fn world_loaded(&self, code: &str) -> Option<bool> {
+        self.shared.worlds.as_ref()?.loaded(code)
+    }
+
+    /// True when all generation workers are occupied.
+    pub fn generators_busy(&self) -> bool {
+        self.shared.worlds.as_ref().is_some_and(|w| w.pool.busy())
+    }
+
     /// True when world sessions are on.
     pub fn worlds_on(&self) -> bool {
         self.shared.worlds.is_some()
