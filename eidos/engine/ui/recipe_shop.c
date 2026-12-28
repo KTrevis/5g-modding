@@ -42,6 +42,7 @@
 #define SH_WEAK
 #endif
 
+extern int PRINTSYS_PrintStreamGetState(void *stream) SH_WEAK;
 extern void *GAMESYSTEM_GetGameData(const void *gs) SH_WEAK;
 extern void *GAME_DATA_GetMiscSave(void *gd) SH_WEAK;
 extern void *GAME_DATA_GetMyItem(void *gd) SH_WEAK;
@@ -71,6 +72,7 @@ extern void  UI_SetInputMode(u32 value) SH_WEAK;
 #define T_MSGBANK     0x190u    /* the shop's message bank                 */
 #define T_TEXT        0x1A0u    /* Strbuf*: the message the game prints    */
 #define T_LIST        0x1ACu    /* BmpMenuList*                            */
+#define T_PRINTER     0x1C0u    /* ShopWork.messagePrinter                 */
 #define ML_COUNT      0x10u     /* its entries, rows shown, first and row  */
 #define ML_ROWS       0x12u
 #define ML_SCROLL     0x40u
@@ -190,6 +192,22 @@ static int shop_read(Shop *s, const u8 *t)
 /* The recipe holds the scene while the camera moves in and out too (task
  * states 0 to 3 and 5 to 6), so the world does not change look between the
  * speech and the shop. */
+const char *ui_shop_page(void)
+{
+    Shop s;
+    const u8 *task = shop_task();
+    if (task && rd8(task, T_STATE) == 4 && shop_read(&s, task)) {
+        if (s.state == S_LIST) return "list";
+        if (s.state == S_QTY) return "qty";
+        if (s.state == S_YESNO) return "confirm";
+        if (s.state == S_MESSAGE && PRINTSYS_PrintStreamGetState) {
+            void *stream = rdp(task, T_PRINTER);
+            if (stream && PRINTSYS_PrintStreamGetState(stream) == 1) return "message";
+        }
+    }
+    return "loading";
+}
+
 static int match_shop(void)
 {
     const u8 *t = shop_task();

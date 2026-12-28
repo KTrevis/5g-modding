@@ -74,6 +74,18 @@ static void button(KantoUI *ui, int id, int row)
     }
 }
 
+static const SDL_FRect older = {920, 52, 80, 68}, newer = {832, 52, 80, 68};
+
+static void notes_arrow(SDL_Renderer *renderer, SDL_FRect box, int direction)
+{
+    float x = box.x + box.w/2, y = box.y + box.h/2;
+    SDL_SetRenderDrawColor(renderer, 36, 57, 74, 255);
+    SDL_RenderFillRect(renderer, &(SDL_FRect){x-32, y-24, 64, 48});
+    SDL_SetRenderDrawColor(renderer, 128, 225, 255, 255);
+    for (int i = -10; i <= 10; ++i)
+        SDL_RenderFillRect(renderer, &(SDL_FRect){x+direction*(5-SDL_abs(i))-2, y+i, 5, 2});
+}
+
 int kanto_frame(KantoUI *ui)
 {
     SDL_Event e;
@@ -83,6 +95,19 @@ int kanto_frame(KantoUI *ui)
         if (ui->closing) return CLOSE;
         if (ui->busy) continue;
         SDL_ConvertEventToRenderCoordinates(ui->renderer, &e);
+        if (ui->pages > 1) {
+            bool back = e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_LEFT;
+            bool forward = e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_RIGHT;
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT) {
+                SDL_FPoint point = {e.button.x, e.button.y};
+                back = SDL_PointInRectFloat(&point, &newer);
+                forward = SDL_PointInRectFloat(&point, &older);
+            }
+            if (back || forward) {
+                ui->page = SDL_clamp(ui->page + (forward ? 1 : -1), 0, ui->pages - 1);
+                continue;
+            }
+        }
         if (e.type == SDL_EVENT_MOUSE_MOTION) ui->focus = hit(ui, e.motion.x, e.motion.y);
         if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT)
             return hit(ui, e.button.x, e.button.y);
@@ -97,6 +122,12 @@ int kanto_frame(KantoUI *ui)
         }
     }
     SDL_RenderTexture(ui->renderer, ui->ready ? ui->home : ui->setup, NULL, NULL);
+    if (ui->pages) {
+        SDL_FRect src = {0, 0, 968, ui->heights[ui->page]}, dst = {56, 46, 968, src.h};
+        SDL_RenderTexture(ui->renderer, ui->notes[ui->page], &src, &dst);
+        if (ui->page > 0) notes_arrow(ui->renderer, newer, -1);
+        if (ui->page + 1 < ui->pages) notes_arrow(ui->renderer, older, 1);
+    }
     if (ui->ready) button(ui, PLAY, ui->updating ? 7 : ui->busy ? 6 : 4);
     else if (ui->busy == -1) button(ui, PICK_BLACK, 6);
     else {

@@ -148,6 +148,7 @@ typedef struct FakeRelay {
     u32  to_relay_len;
     u8   to_client[T_BUF];       /* the bytes the relay says      */
     u32  to_client_len;
+    int  drained;                /* an empty read after the last write */
     u32  to_client_pos;          /* the bytes the client has read */
     char host[BW_MOD_NET_HOST_MAX];
     u16  port;
@@ -220,6 +221,7 @@ static int fake_recv(void *user, void *buf, u32 size, u32 *out_size)
         memcpy(buf, r->to_client + r->to_client_pos, n);
         r->to_client_pos += n;
     }
+    r->drained = n == 0;
     *out_size = n;
     bw_mutex_unlock(r->lock);
     if (n == 0) {
@@ -277,6 +279,7 @@ static void relay_say_n(char type, const void *payload, u32 size)
     bw_mutex_lock(g_relay.lock);
     if (n > 0 && (u32)n + size <= T_BUF - g_relay.to_client_len) {
         memcpy(g_relay.to_client + g_relay.to_client_len, head, (size_t)n);
+        g_relay.drained = 0;
         g_relay.to_client_len += (u32)n;
         if (size > 0 && payload != NULL) {
             memcpy(g_relay.to_client + g_relay.to_client_len, payload, size);
@@ -305,6 +308,7 @@ static void relay_write_raw(const char *text)
     bw_mutex_lock(g_relay.lock);
     if (n <= T_BUF - g_relay.to_client_len) {
         memcpy(g_relay.to_client + g_relay.to_client_len, text, n);
+        g_relay.drained = 0;
         g_relay.to_client_len += (u32)n;
     }
     bw_mutex_unlock(g_relay.lock);
@@ -1016,7 +1020,8 @@ static void test_frame(void)
     BW_CHECK_EQ("the port waits for the peer", wait_peers(1), 1);
     BW_CHECK_EQ("the message is waiting, not running",
                 g_alpha_session.messages, 0);
-    t_sleep_ms(50);
+    relay_say('P', "3 other");
+    BW_CHECK_EQ("second peer processed before frame", wait_peers(2), 1);
     BW_CHECK_EQ("without the frame hook nothing runs",
                 g_alpha_session.messages, 0);
     bw_mod_net_frame();
@@ -1055,7 +1060,16 @@ static void test_split_frame(void)
 
     /* the type byte alone, then a read that finds nothing, then the rest */
     relay_write_raw("D");
-    t_sleep_ms(50);
+    unsigned long long deadline = bw_clock_ns() + T_WAIT_NS;
+    int drained = 0;
+    while (bw_clock_ns() < deadline) {
+        bw_mutex_lock(g_relay.lock);
+        drained = g_relay.drained;
+        bw_mutex_unlock(g_relay.lock);
+        if (drained) break;
+        t_sleep_ms(1);
+    }
+    BW_STEP("empty read after the type byte", drained);
     snprintf(rest, sizeof rest, " %u\n%s", (unsigned)strlen(body), body);
     relay_write_raw(rest);
     relay_say('P', "2 guest");          /* the marker: the reader is past it */
@@ -1182,7 +1196,7 @@ static void test_control(void)
     }
     /* the probe leaves: the steps below start with no tool, as before */
     tcp->close(tcp->user);
-    (void)wait_clients_for(0, 2000000000ull);
+    BW_STEP("probe disconnected", wait_clients(0));
     BW_STEP("the port is set", i < T_CONTROL_PORTS);
     BW_CHECK_EQ("the port is the one that was set",
                 bw_mod_net_control_port(), port);
@@ -1210,7 +1224,9 @@ static void test_control(void)
     printf("the command reaches the handler\n");
     BW_STEP("the tool sends its command",
                tcp->send(tcp->user, "hello there\n", 12) == 0);
-    t_sleep_ms(250);
+    unsigned long long deadline = bw_clock_ns() + T_WAIT_NS;
+    while (!bw_mod_net_pending() && bw_clock_ns() < deadline) t_sleep_ms(1);
+    BW_STEP("command queued before the frame hook", bw_mod_net_pending());
     BW_CHECK_EQ("without the frame hook the command does not run",
                 g_alpha_command.calls, 0);
     for (i = 0; i < 2000 && g_alpha_command.calls == 0; i++) {

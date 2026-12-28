@@ -49,10 +49,9 @@ Faire deux passes visuelles et corriger les résultats faibles avant présentati
 2. Revoir les versions corrigées de face et de dos. Vérifier les aplats de dos, les couleurs partagées et les ombres inversées. Tester les cas sensibles en combat dans Eidos. Utiliser le mod isolé et une capture dans le dossier du lot.
 
 ```sh
-EIDOS_DEBUG_PARTY=387s:35 EIDOS_DEBUG_BATTLE="wild 389s 35" \
-  ./play-test --mods "$PWD/$lot/mod" --window --layout one \
-  --press A@1295:4 --press A@1350:4 --press A@1420:4 \
-  --frames 1810 --screenshot 1800 --screenshot-dir "$PWD/$lot"
+printf 'mash field A 35\nwait battle_map 1\nshot preview\nquit\n' > "$lot/steps"
+EIDOS_UI_SCRIPT="$PWD/$lot/steps" EIDOS_DEBUG_PARTY=387s:35 EIDOS_DEBUG_BATTLE="wild 389s 35" \
+  ./play-test --mods "$PWD/$lot/mod" --window --layout one --screenshot-dir "$PWD/$lot"
 ```
 
 Inspecter la capture. Inverser les espèces si nécessaire. Distinguer les contrôles de l’atelier des combats réellement observés.
@@ -61,5 +60,5 @@ Inspecter la capture. Inverser les espèces si nécessaire. Distinguer les contr
 
 - Montrer directement dans le chat uniquement les nouveautés, retouches et restaurations du tour, en ordre Pokédex, **Normal | Shiny officiel | Nouveau shiny**, avec Face et Dos. Dans T3 Code, vérifier la page ciblée avec `html_preview`, puis l’afficher avec `html_render`. Fractionner les grandes listes si nécessaire. Signaler les officiels conservés et les limites de vérification.
 - Après les retours, repartir du dernier lot cumulatif. Préserver les choix validés. Si une demande dit « même thème », rechercher la référence exacte avant de choisir les couleurs.
-- Après validation, intégrer uniquement la sélection approuvée dans `mods/better-shinies/palettes.json` en conservant les autres règles et l’ordre national. Mettre à jour si nécessaire les noms officiels dans `preview.py`, les régions et thèmes dans `preview.html`, la couverture dans `test.mjs`, les chiffres du README et la version du manifeste.
+- Après validation, intégrer uniquement la sélection approuvée dans `mods/better-shinies/palettes.json` en conservant les autres règles et l’ordre national. Mettre à jour si nécessaire les noms officiels dans `preview.py`, les régions et thèmes dans `preview.html`, la couverture dans `test.mjs`, les chiffres du README et la version du manifeste de `mods/quality-of-life`. Le module et la table des suiveurs sont livrés par QoL.
 - Exécuter `./mods/better-shinies/build.sh`, `python3 mods/better-shinies/test.py` et `python3 mods/better-shinies/preview.py --all`. Vérifier les IDs, les restaurations et le diff. À catalogue et ordre identiques, comparer le WASM au module testé avec `cmp`. Conserver le module recompilé avec ses sources.

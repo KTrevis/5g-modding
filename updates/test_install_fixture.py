@@ -33,7 +33,7 @@ def recover(root):
             if (
                 not dest.resolve().is_relative_to(root)
                 or dest.resolve() != dest
-                or not (path.startswith("mods/") or path in (*TOOLS_ENGINE, STATE))
+                or not (path.startswith(".mods/") or path in (*TOOLS_ENGINE, STATE))
             ):
                 raise ValueError("Invalid recovery path")
             if existed:
@@ -52,7 +52,7 @@ def install(root, current, release, raw, url):
 
 
     def destination(path):
-        return "tools/" + path if path in ENGINE else path
+        return "tools/" + path if path in ENGINE else "." + path
 
     changes = {STATE}
     for name, pkg in current["packages"].items():

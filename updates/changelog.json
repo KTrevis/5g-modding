@@ -1,0 +1,18 @@
+[
+  {
+    "date": "2026-12-28",
+    "changes": [
+      "Placez vos mods personnels dans le dossier mods.",
+      "Les mods officiels passent dans .mods.",
+      "La Team Rocket ouvre les combats avec son emblème."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
+      "Les 151 Pokémon de Kanto sont capturables.",
+      "Les légendaires reviennent après un K.O.",
+      "Activez ou désactivez Better Shinies dans QoL."
+    ]
+  }
+]

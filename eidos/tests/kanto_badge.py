@@ -128,13 +128,19 @@ class Game:
 
     def advance(self, frames):
         ctl.request("step", str(frames))
+        end = time.monotonic() + 30
         while not ctl.stopped():
+            if time.monotonic() >= end:
+                raise TimeoutError(f"Expected pause after {frames} ticks, got {ctl.request('status')}")
             time.sleep(0.001)
 
     def key(self, key, hold=3, release=2):
         self.record("key", key=key, hold=hold)
         ctl.request("key", f"{ctl.BUTTONS[key]} {hold}")
         self.advance(hold + release)
+
+    def prompt(self):
+        return ctl.request("prompt")
 
     def shot(self):
         dest = Path(tempfile.mkdtemp(prefix="kanto-badge-"))
@@ -159,30 +165,35 @@ class Game:
         self.menu_keys = keys
 
     def idle(self, *, interrupted_walk=False):
-        busy = 0
-        for _ in range(260):
+        # Polling the prompt takes fewer ticks than a press. Bound the total
+        # game time independently of how often the state is inspected.
+        limit = ctl.request("status")["frame"] + 5200
+        while ctl.request("status")["frame"] < limit:
             s = self.read()
             if not s.get("scene") and s.get("x") is not None:
                 return s
-            # Native pickups (e.g. bridge feathers) have no Lua scene. Allow
-            # brief transitions to finish. B dismisses text without talking
-            # to the next NPC if the field reopens on the same tick.
-            busy = 0 if s.get("scene") else busy + 1
-            if interrupted_walk and busy >= 60:
+            # A native pickup can interrupt a walk without a Lua scene.
+            if interrupted_walk and not s.get("scene") and ctl.request("native_prompt"):
                 self.record("native", zone=s["zone"])
-                self.key("B", 3, 10)
+                self.key("B")
                 continue
             waiting = s.get("waiting", "")
             kind, _, ticket = waiting.partition(" ")
             if kind == "choice" and ticket.isdecimal():
-                # The question itself may span pages before Yes/No opens.
-                # Advance with the same button that will answer the question.
+                prompt = ctl.request("prompt")
+                if not prompt["message"] and prompt["question"] != int(ticket):
+                    self.advance(4)
+                    continue
                 decline = s.get("scene") == "sevii-invitation"
                 self.key("B" if decline else "A", 3, 10)
             elif kind == "menu" and ticket.isdecimal():
                 # Lua queues a question before its text and cursor have opened.
                 # A previous choice can still be closing during this interval.
-                if ctl.request("question") != int(ticket):
+                prompt = self.prompt()
+                if prompt["message"]:
+                    self.key("A")
+                    continue
+                if prompt["question"] != int(ticket):
                     self.advance(4)
                     continue
                 self.record("question", scene=s["scene"], ticket=ticket)
@@ -191,7 +202,11 @@ class Game:
                         self.key(key, 3, 3)
                     self.menu_keys = None
                 self.key("A")
-            elif waiting.startswith(("message", "reward", "starter choice")):
+            elif waiting.startswith("message") and not self.prompt()["message"]:
+                self.advance(4)
+            elif waiting.startswith("starter choice") and not ctl.request("native_prompt"):
+                self.advance(4)
+            elif waiting.startswith(("message", "starter choice")):
                 self.key("A", 3, 17)
             else:
                 self.advance(10)
@@ -279,11 +294,15 @@ class Game:
         self.walk(x, z)
         self.face(key)
         # Native field prompts do not belong to a Lua quest.
-        for _ in range(90):
-            self.key("A", 3, 17)
+        self.key("A")
+        for _ in range(450):
             s = self.read()
             if s.get("x") and ground(s["zone"], s["x"], s["z"]) == "water":
                 break
+            if ctl.request("native_prompt"):
+                self.key("A")
+            else:
+                self.advance(4)
         else:
             raise RuntimeError(f"Surf failed at {(x, z)}: {s}")
         self.walk(landing_x, landing_z, terrain="water")
@@ -390,7 +409,10 @@ def brock(g):
         s = g.read()
         if s["zone"] == 447 and s.get("x") and not s.get("scene"):
             break
-        g.key("A", 3, 17)
+        if ctl.request("native_prompt") or g.prompt()["message"]:
+            g.key("A")
+        else:
+            g.advance(20)
     else:
         raise RuntimeError(f"No recovery after loss: {s}")
     assert s["lastFight"]["row"] == 11 and s["lastFight"]["loss"], s
@@ -512,11 +534,11 @@ def main():
         zone = info["zone"] if args.resume else 431
         for _ in range(90):
             g.advance(100)
-            if g.read(f"return Mod.Game.Zone()=={zone} and Mod.Game.FieldReady()"):
+            state = g.read("return {zone=Mod.Game.Zone(), ready=Mod.Game.FieldReady(), loaded=Mod.Session._questLoaded}")
+            if state["zone"] == zone and state["ready"] and state.get("loaded"):
                 break
         else:
-            raise RuntimeError(f"Did not reach start zone {zone}")
-        g.advance(80)
+            raise RuntimeError(f"Expected loaded field in {zone}, got {state}")
         s = g.read(Path(__file__).with_suffix(".lua").read_text())
         if args.resume:
             assert all(s.get(k) == info[k] for k in ("zone", "x", "z", "badges")), (

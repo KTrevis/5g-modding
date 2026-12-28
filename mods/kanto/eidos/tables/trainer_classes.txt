@@ -1,6 +1,7 @@
 # Class = class of Black it behaves as (battle music, kind of versus screen).
 # `vs` marks a class with its own versus picture. Names: a/0/0/2/191.msg, and
 # 176.msg for the versus screen. Pictures: a/0/7/2 and a/1/8/0.
+# `logo` marks a class whose emblem replaces the Team Plasma shield.
 105 = 10 vs     # Brock
 106 = 11 vs     # Misty
 107 = 20 vs     # Lt. Surge
@@ -16,8 +17,8 @@
 117 = 103 vs    # Blue
 118 = 89 vs     # Professor Oak
 119 = 7         # Sailor
-120 = 39        # Team Rocket
-121 = 77        # Team Rocket
+120 = 39 logo   # Team Rocket
+121 = 77 logo   # Team Rocket
 122 = 100 vs    # Red
 123 = 12 vs     # Rocket executives (Ariana)
 124 = 12        # Archer

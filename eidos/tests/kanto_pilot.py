@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from kanto_window import ROOT, prepare, window
+from kanto_window import ROOT, fly_steps, prepare, window
 
 sys.path.insert(0, str(ROOT / 'eidos/tools'))
 from battle_spots import narc
@@ -66,9 +66,9 @@ local stops = {
     {443, 44, 57, 0, "pewter-guide"},
     {446, 8, 14, 0, "gym-guide"},
 }
-local at, nextTick, potions = 0, 555
+local at, sample, potions = 0
 Mod.OnFrame(function(t)
-    if t < nextTick or at > #stops or not G.FieldReady() then return end
+    if Q.active() or at > #stops or not G.FieldReady() then return end
     local bag = G.GetInventory()
     if at == 0 then
         assert(G.Zone() == 391)
@@ -87,6 +87,11 @@ Mod.OnFrame(function(t)
         assert(G.SpeciesLearns(129, 0, 117, 5) & 2 == 0)
     else
         local stop = stops[at]
+        if G.Zone() ~= stop[1] then return end
+        if at == 1 and not Q.data.route1Potion then
+            if not sample then print("test:sample") sample = true end
+            return
+        end
         assert(G.Zone() == stop[1] and not Q.active())
         assert(Q.data.route1Potion and bag:Count(17) == potions + 1)
         for i = 5, #stop do
@@ -98,7 +103,6 @@ Mod.OnFrame(function(t)
     local dst = stops[at]
     if not dst then print("kanto-pilot-ok") return end
     assert(G.Warp(dst[1], dst[2], dst[3], dst[4]))
-    nextTick = t + (at == 1 and 1100 or 320)
 end)
 """
 
@@ -108,9 +112,19 @@ end)
 ESCORT = """
 local G = Mod.Game
 local guide, previous, crossed, faced, entered, finished, heardOak, heardTown
+local escortStarted, escortReady
 Mod.OnFrame(function(t)
-    if t == 780 then assert(G.Warp(429, LANE, 246, 0)) end
-    if t < 1100 or finished then return end
+    if finished then return end
+    if not escortStarted then
+        if not G.FieldReady() then return end
+        escortStarted = true
+        assert(G.Warp(429, LANE, 246, 0))
+        return
+    elseif not escortReady then
+        if G.Zone() ~= 429 or not G.FieldReady() then return end
+        escortReady = true
+        print("test:escort-ready")
+    end
     local actor = Mod.Loaded["mods.actors.patrol"].GetNPC("guide")
     if actor then
         guide = guide or actor
@@ -159,7 +173,7 @@ Mod.On("battle.trainer_mon", function(e)
     end
 end)
 Mod.OnFrame(function(t)
-    if t < 780 or phase == 3 or Q.active() or not G.FieldReady() then return end
+    if phase == 3 or Q.active() or not G.FieldReady() then return end
     if phase == 0 then
         local state = Q.data
         state.metChen, state.starterChoice1g, state.blueBattleCompleted = true, 1, true
@@ -169,6 +183,10 @@ Mod.OnFrame(function(t)
         funds = G.GetPlayer().money
         assert(G.Warp(451,98,47,0))
         phase = 1
+    elseif phase == 1 and G.Zone() == 451 and not Q.data.moonRoute3_6 then
+        G.HoldDirections(0)
+    elseif phase == 2 and G.GetPlayer().position.x == 114 and not Q.data.moonRoute3_8 then
+        G.HoldDirections(1)
     elseif phase == 1 and Q.data.moonRoute3_6 then
         assert(first and G.GetPlayer().money == funds + 224)
         assert(G.Warp(451,114,44,1))
@@ -191,7 +209,7 @@ Mod.On("move.known", function(e)
     if e.move == 57 then denied = e.known == 0 end
 end)
 Mod.OnFrame(function(t)
-    if t < 780 or arrived or Q.active() or not G.FieldReady() then return end
+    if arrived or Q.active() or not G.FieldReady() then return end
     if not started then
         started = true
         state.metChen, state.starterChoice1g, state.blueBattleCompleted = true, 1, true
@@ -204,6 +222,7 @@ Mod.OnFrame(function(t)
         assert(G.Warp(428,46,270,1))
     elseif G.Zone() == 428 and G.BadgeHas(2) == 0 then
         assert(G.BadgeSet(2) == 0 and G.BadgeHas(2) == 1)
+        print("test:fly-ready")
     elseif G.Zone() == 754 then
         local pos = G.GetPlayer().position
         assert(allowed and denied and pos.x == 16 and pos.z == 12)
@@ -212,11 +231,6 @@ Mod.OnFrame(function(t)
     end
 end)
 """
-
-# Choose Indigo Plateau in overlay 72. Its first tap selects, the second flies.
-FLY_INPUTS = ['X@2400:5', 'A@2480:5', 'A@2670:6', 'DOWN@2800:5', 'A@2910:5']
-FLY_TOUCHES = "3390 touch 62 83 4\n3580 touch 62 83 4\n"
-
 
 # Exercise the engine independently of the campaign. Only this temporary
 # test mod registers a second region. The shipped campaign remains Kanto-only.
@@ -231,7 +245,7 @@ local function testMaps()
     }, state))
 end
 Mod.OnFrame(function(t)
-    if t < 780 or stage == 4 or Q.active() or not G.FieldReady() then return end
+    if stage == 4 or Q.active() or not G.FieldReady() then return end
     if stage == 0 then
         state.metChen, state.starterChoice1g, state.blueBattleCompleted = true, 1, true
         state.chenParcel = "delivered"
@@ -241,7 +255,7 @@ Mod.OnFrame(function(t)
         assert(G.GivePokedex())
         assert(G.Warp(428,46,270,1))
         stage = 1
-    elseif stage == 1 and t >= 1090 then
+    elseif stage == 1 and G.Zone() == 428 then
         assert(G.Zone() == 428)
         testMaps()
         assert(registry.GetRegion()=="kanto" and G.BadgeHas(2)==0)
@@ -257,12 +271,14 @@ Mod.OnFrame(function(t)
         registry.SyncRegionBadges(state)
         assert(state.kantoBadges==68 and state.testBadges==4)
         tested=true
-    elseif stage == 2 and G.Zone() == 428 and t > 2600 then
+        print("test:fly-ready")
+    elseif stage == 2 and G.Zone() == 428 and tested then
         local pos = G.GetPlayer().position
         assert(pos.x == 44 and pos.z == 261)
         testMaps()
         assert(G.BadgeHas(6)==1 and G.BadgeHas(2)==1)
         stage = 3
+        print("test:return-ready")
     elseif stage == 3 and G.Zone() == 389 then
         local pos = G.GetPlayer().position
         assert(pos.x == 782 and pos.z == 750)
@@ -272,11 +288,6 @@ Mod.OnFrame(function(t)
     end
 end)
 """
-ROUND_TRIP_INPUTS = FLY_INPUTS + [
-    'R@3160:5', 'X@5050:5', 'A@5230:5', 'A@5420:6', 'A@5660:5', 'DOWN@5790:5', 'A@5900:5', 'L@6150:5',
-]
-ROUND_TRIP_TOUCHES = ("3390 touch 105 113 4\n3580 touch 105 113 4\n"
-                      "6380 touch 232 158 4\n6570 touch 232 158 4\n")
 
 
 def main():
@@ -292,20 +303,13 @@ def main():
         entry = mod / 'main.lua'
         original = entry.read_text(encoding='utf-8')
 
-        def run_scene(scene, frames, inputs, marker, touches=None):
+        def run_scene(scene, marker, steps="", button="A"):
             case = marker.removeprefix('kanto-').replace('-ok', '')
             if args.case and case not in args.case:
                 return
-            entry.write_text(original + scene, encoding='utf-8')
-            cmd, env = window(args, root, frames)
-            # Fixed-frame input needs the sound sequencer on the game clock.
+            entry.write_text(original + scene.replace(marker, "test:" + marker), encoding='utf-8')
+            cmd, env = window(args, root, steps=steps + f"await {marker} {button}\nquit")
             env["EIDOS_NO_AUDIO"] = "1"
-            if touches:
-                path = root / 'touch.txt'
-                path.write_text(touches, encoding='ascii')
-                cmd.extend(['--input', path])
-            for key in [*(f'A@{t}:4' for t in range(40, 531, 35)), *inputs]:
-                cmd.extend(['--press', key])
             run = subprocess.run(cmd, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, errors='replace', timeout=420)
             if run.returncode or 'Lua error' in run.stdout or run.stdout.count(marker) != 1:
@@ -315,35 +319,47 @@ def main():
         # A soft reset must replace the Lua instance. Two live instances
         # would both start Blue's duel on the same step out of the lab.
         run_scene("""
-local beforeReset = false
-Mod.OnFrame(function(t)
-    if t == 700 then beforeReset = true end
-    -- Open the icon archive before reset. A different species afterwards
-    -- must read its own frames from a newly opened archive.
-    if t == 850 then assert(Mod.Game.ShowReward({species=4}, "Charmander", nil, 0)) end
-    if t == 1500 then
-        assert(not beforeReset, "Kanto survived the soft reset")
-        assert(Mod.Game.FieldReady() and Mod.Game.Zone() == 391, "Save did not resume")
+local beforeReset, resumed, opened
+print("test:vm-loaded")
+Q.map(391):onInteract(5,4,function()
+    beforeReset = true
+    assert(Mod.Game.ShowReward({species=4}, "Charmander", nil, 0))
+    print("test:reward-open")
+end)
+Mod.On("menu.open",function()
+    assert(not beforeReset, "Kanto survived the soft reset")
+    resumed = true
+end)
+Mod.OnFrame(function()
+    if resumed and not opened and Mod.Game.FieldReady() then
+        assert(Mod.Game.Zone() == 391, "Save did not resume")
         assert(Mod.Game.AddPartyMember(21, 5))
         assert(Mod.Game.OpenPC())
-    elseif t == 1600 then
+        opened = true
         print("kanto-restart-ok")
     end
 end)
-""", 1210, [f'{key}@1110:8' for key in ('L', 'R', 'START', 'SELECT')], 'kanto-restart-ok')
-        # Advance with B so a late press cannot start a second conversation.
-        sample = ['A@985:4', *(f'B@{t}:4' for t in range(1010, 1790, 25))]
-        run_scene(SCENARIO, 3500, sample, 'kanto-pilot-ok')
-        inputs = ['UP@1050:18', 'DOWN@3850:15',
-                  *(f'A@{t}:4' for t in range(1120, 3500, 35)),
-                  *(f'A@{t}:4' for t in range(3900, 7800, 35))]
-        run_scene(TRAINERS, 7900, inputs, 'kanto-trainers-ok')
+""", 'kanto-restart-ok', """await vm-loaded
+wait ready_field 1
+key A
+await reward-open
+key L+R+START+SELECT 8
+await vm-loaded
+wait ready_field 1
+key X
+wait ready_field-menu 1
+key B
+wait pc 1
+""")
+        run_scene(SCENARIO, 'kanto-pilot-ok', 'await sample\nkey A\n', 'B')
+        run_scene(TRAINERS, 'kanto-trainers-ok')
         for lane in (48, 49):
-            inputs = ['UP@1040:25', *(f'A@{t}:4' for t in range(1120, 2300, 35))]
-            run_scene(ESCORT.replace('LANE', str(lane)), 2600, inputs, f'kanto-escort-ok-{lane}')
-        # R must leave Kanto selected in the unmodified campaign.
-        run_scene(FLY, 4300, FLY_INPUTS + ['R@3160:5'], 'kanto-fly-ok', FLY_TOUCHES)
-        run_scene(ROUND_TRIP, 7800, ROUND_TRIP_INPUTS, 'kanto-round-trip-ok', ROUND_TRIP_TOUCHES)
+            run_scene(ESCORT.replace('LANE', str(lane)), f'kanto-escort-ok-{lane}',
+                      'await escort-ready\nkey UP 25\n')
+        run_scene(FLY, 'kanto-fly-ok', 'await fly-ready\n' + fly_steps("R", 62, 83))
+        run_scene(ROUND_TRIP, 'kanto-round-trip-ok',
+                  'await fly-ready\n' + fly_steps("R", 105, 113)
+                  + 'await return-ready\n' + fly_steps("L", 232, 158, confirm=True))
 
 
 if __name__ == '__main__':

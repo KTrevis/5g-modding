@@ -13,7 +13,7 @@
 #endif
 
 typedef struct {
-    const char *root, *rom;
+    const char *root, *rom, *request;
     int kind;
     char error[1024];
     SDL_AtomicInt done;
@@ -46,7 +46,9 @@ finish:
 static int SDLCALL convert(void *context)
 {
     Import *job = context;
-    int status = job->kind == PICK_BLACK ? black(job) :
+    int status = job->request ?
+        kanto_extra_import(job->root, job->rom, job->request, job->error, sizeof job->error) :
+        job->kind == PICK_BLACK ? black(job) :
         kanto_import(job->root, 0, job->rom, job->error, sizeof job->error);
     SDL_SetAtomicInt(&job->done, 1);
     return status;
@@ -142,4 +144,55 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
         else gold = true;
     }
     return 0;
+}
+
+int kanto_require_rom(KantoUI *ui, const char *root, char *request, size_t capacity)
+{
+    char *id = strchr(request, '\n');
+    char *descriptor = id ? strchr(id + 1, '\n') : NULL;
+    if (!descriptor) {
+        SDL_strlcpy(request, "Invalid ROM request.", capacity);
+        return 1;
+    }
+    *id++ = 0;
+    *descriptor++ = 0;
+    char title[256], variable[64], path[8192];
+    SDL_snprintf(title, sizeof title, "Required ROM: %s (.nds)", request);
+    SDL_snprintf(variable, sizeof variable, "KANTO_ROM_%s", id);
+    SDL_strupr(variable);
+    if (ui) {
+        // Android's document picker ignores its title.
+        char message[512];
+        SDL_snprintf(message, sizeof message,
+            "Select %s (.nds) to play Kanto. The game files stay on this device. "
+            "Cancelling closes the launcher.", request);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Kanto", message, ui->window);
+    }
+    for (;;) {
+        const char *input = path;
+        if (!ui) {
+            input = getenv(variable);
+            if (!input || !*input) {
+                SDL_snprintf(request, capacity, "%s. Set %s.", title, variable);
+                return 1;
+            }
+        } else {
+            path[0] = 0;
+            int pick = choose(title, path, sizeof path);
+            if (pick == BW_PICK_CANCELLED) return 2;
+            if (pick != BW_PICK_OK) {
+                SDL_strlcpy(request, *path ? path : "Could not open the file picker.", capacity);
+                return 1;
+            }
+        }
+        Import job = {.root = root, .rom = input, .kind = PLAY, .request = descriptor};
+        int status = run_import(ui, &job);
+        if (ui && ui->closing) return 2;
+        if (!status) return 0;
+        if (!ui) {
+            SDL_strlcpy(request, job.error, capacity);
+            return 1;
+        }
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, job.error, ui->window);
+    }
 }

@@ -5,6 +5,27 @@ choisir le jeu, le [relais Metaxy](../metaxy/DEPLOIEMENT.md) ou une préparation
 locale. Espace coche ou décoche un mod. Vérifier le récapitulatif avant
 de confirmer. Les deux services utilisent le même VPS.
 
+## Nouveautés du lanceur
+
+Avant une publication du jeu, le [skill kanto-changelog](../.agents/skills/kanto-changelog/SKILL.md)
+aide l'agent à comparer les sources avec la version publique et à rédiger
+les notes en français. `./deploy changelog` vérifie la signature avec la clé
+publique du canal configuré et affiche la version, le commit des mods, la
+sélection de mods et les notes. Cette commande ne publie rien.
+
+Pour préparer les notes manuellement, lancer `python3 updates/changelog.py`
+avec une à trois phrases entre guillemets, de 56 caractères maximum chacune.
+Sans argument, la commande valide et affiche [l'historique](changelog.json).
+Conserver ce fichier dans Git. Une publication manuelle reprend son contenu
+sans appeler de modèle. Une mise à jour des rapports seuls laisse les notes intactes.
+
+Le lanceur affiche la dernière page après synchronisation et avant de jouer.
+Les flèches permettent de parcourir les cinq dernières pages à la souris,
+au toucher ou au clavier. Les notes viennent du manifeste signé installé,
+y compris hors connexion. Un ancien manifeste sans notes conserve l'accueil
+classique. Distribuer une première fois le nouveau lanceur sur Windows,
+macOS, Linux et Android. Les notes suivantes passent par `./deploy game`.
+
 ## Première publication
 
 1. Sur le poste macOS ou Linux, installer Python 3.11 ou plus récent, pip et
@@ -72,11 +93,108 @@ et le contenu dans la même transaction. Si le moteur Windows conservé sur
 le serveur est trop ancien, la publication exige de le reconstruire.
 Distribuer les applications mobiles compatibles avant de relever le minimum.
 
+### Ajouter un jeu Nintendo DS obligatoire
+
+Les deux imports initiaux restent obligatoires, Noir IRBO et HeartGold IPKJ.
+[roms.json](roms.json) liste les jeux **supplémentaires**. La liste est vide
+par défaut. Elle ne contient aucune option pour ignorer un jeu.
+
+Distribuer le moteur 4 et son lanceur sur Windows, Android, macOS et Linux
+avant de publier la première exigence. Sur Windows, laisser le lanceur se
+remplacer à la fermeture puis relancer le jeu. Les anciens programmes de
+démarrage ne savent pas demander une troisième ROM.
+
+1. Lire une copie locale de référence avec le script ci-dessous. Le nom
+   `demo` est un identifiant stable, en minuscules sans espaces. Le dernier
+   argument indique au joueur le titre, la région et la version à choisir.
+
+   ```sh
+   python3 updates/roms.py --add /chemin/jeu.nds demo "Jeu de démonstration - Europe"
+   ```
+
+2. Vérifier la nouvelle entrée dans [roms.json](roms.json). Seuls le titre,
+   l’identifiant, le code de jeu, la taille et les empreintes SHA-256 sont
+   enregistrés. Pour changer la version acceptée, remplacer l’entrée avec
+   le résultat de la commande sans `--add`.
+3. Dans [recipes.json](generators/recipes.json), utiliser une entrée comme
+   `rom/demo/42` pour lire le fichier NitroFS numéro 42. Le numéro désigne
+   le fichier dans la FAT du jeu, pas un membre interne de NARC. La ROM
+   est obligatoire même si aucun générateur ne la lit encore.
+4. Publier avec `./deploy game`. Le serveur reçoit le manifeste signé et
+   les programmes. Garder les ROM et les extractions hors du dépôt.
+
+Le client vérifie une ROM complète de 512 Mio au maximum. Il conserve les
+fichiers NitroFS par numéro dans `roms/<sha256>.nitro`. Il vérifie ce cache
+au démarrage. Changer les fichiers utilisés par les programmes ne nécessite
+pas un nouvel import. Une modification de la ROM exigée ou un cache corrompu
+déclenche une nouvelle demande. En mode sans fenêtre, fournir un chemin
+local avec `KANTO_ROM_DEMO` pour l’identifiant `demo`.
+
+Le joueur doit fournir chaque ROM avant de pouvoir lancer le jeu. Annuler
+ferme le lanceur. La dernière exigence signée reçue est conservée dans
+`tools/required-release.json` pendant l’attente, y compris hors connexion.
+Un client qui n’a jamais reçu la publication ne peut pas la connaître.
+Pour retirer une exigence, supprimer aussi les recettes qui utilisent cet
+identifiant et publier une nouvelle révision. Le cache local reste intact.
+
+### Génération des ressources sur le client
+
+Kanto exige désormais le moteur 5. Distribuer une première fois les applications
+compatibles pour Windows, macOS, Linux et Android. Ensuite, `./deploy game`
+compile les programmes de [generators](generators/) avec le SDK WASI d’Eidos.
+L’archive `maps` signée contient les modules WebAssembly, les paramètres et les
+illustrations originales GLB et PNG. Cette commande ne lance aucun convertisseur
+HeartGold. Elle continue à publier les cartes Kenon et les autres fichiers
+créés par les auteurs du mod.
+
+Pour changer les emplacements vides de la pochette, modifier
+[holes.c](generators/holes.c) pour la carte à un écran ou
+[plate.c](generators/plate.c) pour la plaque DS. Publier avec `./deploy game`.
+Le client régénère les silhouettes à partir du maillage ou des tuiles.
+Il conserve les fichiers dont les entrées, le programme et la taille limite
+sont inchangés. Les anciens fichiers de développement dans `mods/kanto`
+restent utilisables avec le lanceur local.
+
+- [recipes.json](generators/recipes.json) liste les opérations dans l’ordre
+  de leurs dépendances. Les entrées `art/` viennent du paquet, `raw/` du
+  cache NitroFS IPKJ, `black/data/` de Noir, `library/` de la bibliothèque
+  HGSS, `base/` de Kanto et `generated/` des opérations précédentes.
+  Une opération peut produire une ressource de taille variable. Le champ
+  facultatif `sha256` impose une empreinte de sortie. Il est obligatoire
+  pour la table Lua du diplôme, générée par [diploma.c](generators/diploma.c)
+  à partir de l’archive locale de Noir `a/2/0/1`.
+- [groups.json](generators/groups.json) associe les neuf familles de
+  conversion à leurs programmes. Pour modifier un membre existant à taille
+  constante, sélectionner son programme et déclarer son chemin dans
+  [outputs.json](generators/outputs.json) avec la valeur `null` ou son SHA-256.
+  Le programme reçoit les archives locales concaténées puis le correctif
+  embarqué, vide pour une copie. Les autres membres gardent leurs empreintes
+  d’origine. Le client réutilise les groupes sans sortie demandée.
+  Les trois tables Lua du casino sont toujours générées et vérifiées par
+  empreinte dans `mods/kanto/generated/`. Les fichiers du même nom dans le
+  dépôt assurent la compatibilité avec le lancement local et la transition
+  entre deux versions du lanceur Windows.
+- Chaque programme exporte `generate(input, size, output, capacity)` et
+  renvoie le nombre d’octets produits. Chaque entrée commence par sa longueur
+  sur 32 bits en petit-boutiste et se termine sur un multiple de quatre octets.
+  Le moteur interdit les imports WASI, limite la mémoire linéaire à 64 Mio
+  et impose un budget d’exécution. Une erreur annule la mise à jour avant
+  le remplacement des fichiers.
+- Le cache se trouve dans `tools/generated` et son index dans
+  `tools/generation.json`. Le jeu charge les correctifs explicites de modèles
+  en dernier. Les sources ROM et les sauvegardes ne sont jamais des destinations.
+
+Le socle d’import natif conserve ses deux recettes de référence. Les scripts
+Python qui les fabriquent et le compilateur de cartes Kenon restent des outils
+de développement. Une modification de ces scripts ne devient pas automatiquement
+un programme WebAssembly. Pour changer le résultat à distance, implémenter la
+transformation dans un programme de génération.
+
 ### Pokémon accompagnateurs
 
 Le mod `followers` est coché par défaut pour une nouvelle sélection. Si le
 lanceur a mémorisé une sélection, cocher `followers` dans **Mods**.
-`better-shinies` reste facultatif. Le paquet signé inclut les PNG déclarés
+L'option Better Shinies de QoL personnalise les couleurs après redémarrage. Le paquet signé inclut les PNG déclarés
 dans la table overworld, les crédits et les licences. Les sources de travail
 et les aperçus locaux restent exclus.
 
@@ -89,7 +207,7 @@ Pour une migration, distribuer d’abord les clients de génération 2 avec
 ### Classes de dresseurs ajoutées
 
 Le mod `kanto` déclare ses dresseurs dans `trainer_classes.txt` et exige le
-moteur 3. Un client plus ancien garde son contenu installé.
+moteur 5 pour les emblèmes des classes Rocket. Un client plus ancien garde son contenu installé.
 
 ### Publier les applications à distance
 
@@ -194,7 +312,7 @@ Les fichiers convertis depuis HeartGold (listes `heartgold.sha256` et
 de modifier les ressources déjà importées. Les mods peuvent référencer les
 ressources de la bibliothèque sans changer le client. Ajouter un format de
 conversion ou changer le moteur demande encore une nouvelle version.
-Une map retirée du paquet reste sur disque. Un correctif retiré cesse de
+Une map retirée du paquet reste sur disque, sauf les anciennes copies connues qui masquaient le contenu de Noir. Un correctif retiré cesse de
 s’appliquer.
 
 ### Modifier un modèle HeartGold déjà importé
@@ -364,6 +482,31 @@ Sur iOS, le dossier Kanto se trouve dans les
 Documents de l’application. Sur Android, Eidos utilise `Documents/eidos/Kanto`
 si le stockage partagé est accessible, sinon son dossier privé.
 
+### Mods officiels et personnels
+
+Dans le dossier Kanto du joueur, le lanceur installe les mods officiels dans
+`.mods/`. Le dossier `mods/` accueille les ajouts personnels. Par exemple,
+décompresser un mod de confiance dans `mods/mon-mod/` avec son fichier
+`eidos_mod.json`, puis relancer le jeu. Sur Android avec accès partagé,
+le chemin est `Documents/eidos/Kanto/mods/mon-mod/`. Les mods locaux peuvent
+exécuter du code. Ils ne sont pas signés par le serveur.
+
+Au démarrage, le lanceur ajoute les dossiers personnels par ordre de nom
+en respectant les dépendances. Les dossiers cachés et les liens symboliques
+sont ignorés. Pour désactiver un mod, déplacer son dossier hors de `mods/`.
+En cas de conflit de dossier ou d'identifiant, la version officielle reste
+prioritaire. Consulter `tools/personal-mods.log` pour les doublons, les
+dépendances manquantes et les limites du lanceur.
+
+La première migration déplace les fichiers suivis par l'ancien manifeste
+signé, y compris les modifications faites directement dans un mod officiel.
+Elle conserve les fichiers personnels supplémentaires et ne remplace pas
+un fichier déjà installé dans `.mods/`. Les mises à jour suivantes ne
+suppriment que les fichiers gérés dans `.mods/` et les caches du lanceur.
+Le profil et ses sauvegardes restent séparés. Le dépôt et les archives
+signées gardent leurs chemins `mods/` pour les anciens clients. Cette
+séparation nécessite une mise à jour du lanceur.
+
 ### Bibliothèque HeartGold des cinq clients Kanto
 
 Au premier import de HeartGold japonais IPKJ, le client vérifie la ROM et
@@ -389,7 +532,7 @@ modifiée ou un fichier manquant ou de taille incorrecte déclenche la
 reconstruction depuis le cache. Supprimer le marqueur `HGSS/.complete`
 pour forcer la reconstruction.
 
-Eidos charge Kanto, puis HGSS, puis les correctifs actifs. Consulter les guides
+Eidos charge Kanto, puis HGSS, les ressources générées et les correctifs actifs. Consulter les guides
 des [sprites et portraits](../assets/heartgold/sprite_library.md),
 [modèles, textures et animations](../assets/heartgold/nitro3d.md) et
 [sons](../assets/heartgold/audio_library.md). Les identifiants sont propres
@@ -398,7 +541,7 @@ des [sprites et portraits](../assets/heartgold/sprite_library.md),
 Les deux manifestes de Kanto restent vérifiés séparément. Si une sortie
 manque ou change, le client la reconstruit avec les recettes installées
 et les sources locales vérifiées. Les cinq plateformes appliquent le même
-correctif embarqué. Les nouvelles conversions demandent toujours un client à jour.
+correctif embarqué. Le moteur 3 peut ensuite générer des variantes avec les programmes signés.
 L’indexation d’une ressource ne lui attribue pas automatiquement un ID de jeu.
 
 Le lanceur vérifie l’index et les empreintes des fichiers sources HGSS.
@@ -419,7 +562,7 @@ Le fichier de build `onboarding.zip` contient ce correctif, les images du
 lanceur, les ressources du mod et une version signée des scripts. Il est lié
 au client natif. Aucun transfert de dossier depuis un PC ni installation de
 Python sur l’appareil n’est nécessaire. Les ROM et le cache restent locaux.
-Pour modifier les recettes d’import, reconstruire les applications.
+Pour modifier le socle d’import initial, reconstruire les applications.
 Pour modifier le Lua ou nos maps, choisir **Game**.
 
 ### Vérifier la bibliothèque hors ligne

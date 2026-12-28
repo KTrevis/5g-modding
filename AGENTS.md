@@ -46,12 +46,18 @@
 - Set the view in `eidos/engine/world/battle_spots.tsv` and regenerate the built-in table with `python3 eidos/tools/battle_spots.py inc`.
 - Check the introduction and command view in Eidos. Keep both combatants visible and avoid foreground obstacles and exposed map edges.
 
+# Kanto releases
+
+- Before publishing a game release with `./deploy game` or the interactive Game action, use the [kanto-changelog skill](.agents/skills/kanto-changelog/SKILL.md) to review the published version and prepare player-facing notes. Skip local builds, reports-only updates and relay deployments.
+
 # YouTube
 
 - Pour envoyer, programmer ou lister une vidéo ou un Short, suivre le [skill youtube-upload](.agents/skills/youtube-upload/SKILL.md). Ne pas écrire un autre script Playwright.
 - Envoyer uniquement sur demande explicite de l'utilisateur. Inclure cette règle dans les tâches déléguées.
 
 # Eidos tests
+
+- Wait for an observable event or state, never a fixed delay. Fail on timeout with the expected and observed state. Apply this to disposable capture scripts and delegated tasks too.
 
 - Do not play through battles to test them. The battle engine is known to work. For a battle, the only thing to check is that the team holds the right Pokémon. Compare the species, levels, abilities, moves and items in the data with the intended team, then stop. Include this rule in delegated tasks.
 - Use `./play-test` for automated tests and captures. Use `./play-test --mods "$mods"` for custom mod paths or `./eidosctl start` for a controlled session. Reserve `./play` for interactive play. For direct binary launches, export `EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1` before launch. Only show a window when the user requests it. Include this rule in delegated tasks.

@@ -693,6 +693,18 @@ static int field_wins(void *fm, FieldWin *out, int max, u32 *hide, const void *s
     return n;
 }
 
+int ui_textbox_field_arrow(void *fm)
+{
+    FieldWin w[8];
+    u32 hide;
+    int count = field_wins(fm, w, 8, &hide, NULL);
+    for (int i = 0; i < count; ++i) {
+        WinBmp b;
+        if (win_bmp(w[i].bmpwin, &b) && more_arrow(&b)) return 1;
+    }
+    return 0;
+}
+
 int ui_textbox_field_active(void *fm)
 {
     FieldWin w[8];

@@ -245,6 +245,21 @@ static int text_holds(const FieldNow *f)
     return f->mode != 0 || (GAMESYSTEM_IsEventActive != NULL && GAMESYSTEM_IsEventActive(f->gs) != 0);
 }
 
+extern int ui_textbox_field_arrow(void *fm);
+extern int ui_starter_prompt(void);
+
+#ifdef __wasm__
+__attribute__((export_name("dev_native_prompt")))
+#endif
+int ui_native_prompt(void)
+{
+    FieldNow f;
+    u8 *list, *win;
+    if (ui_starter_prompt()) return 1;
+    return field_now(&f) && text_holds(&f) &&
+           (field_choices_now(&f, &list, &win) || ui_textbox_field_arrow(f.fm));
+}
+
 static int field_match(void)
 {
     FieldNow f;

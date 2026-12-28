@@ -206,6 +206,8 @@ static void append(char *buf, size_t cap, const char *s)
     if (n < cap-1) snprintf(buf+n, cap-n, "%.*s", (int)(cap-n-1), s);
 }
 
+void (*bw_lua_test_marker)(const char *text);
+
 static int console_print(lua_State *L)
 {
     u32 slot = (u32)lua_tointeger(L, lua_upvalueindex(1));
@@ -225,6 +227,7 @@ static int console_print(lua_State *L)
     puts("");
     fflush(stdout);
     luaL_where(L, 1);
+    if (bw_lua_test_marker && !strncmp(buf, "test:", 5)) bw_lua_test_marker(buf + 5);
     record(slot, BW_LUA_INFO, lua_tostring(L, -1), buf);
     return 0;
 }

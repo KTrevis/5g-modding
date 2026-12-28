@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "logo_cutin.h"
 #include "port.h"
 #include "region_assets.h"
 #include "vfs.h"
@@ -149,6 +150,7 @@ extern u8 *bw_badge_cutin_archive(const char *rel, u32 *size) __attribute__((wea
 int bw_region_archive_acquire(const char *rel, const u8 **data, u32 *size, u32 *handle)
 {
     u8 *cutin = bw_badge_cutin_archive ? bw_badge_cutin_archive(rel, size) : NULL;
+    if (!cutin) cutin = bw_logo_cutin_archive(rel, size);
     if (cutin) {
         *handle = bw_vfs_adopt(rel, cutin, *size, 1);
         *data = cutin;
@@ -172,7 +174,15 @@ int bw_region_archive_acquire(const char *rel, const u8 **data, u32 *size, u32 *
     memcpy((u8 *)member + 48, skin, BADGE_TILES);
     if (bw_narc_member(img, total, 25, &member, &len) ||
         len < 48 + 352*32 || memcmp(member, "RGCN", 4)) goto fallback;
-    badge_plate((u8 *)member + 48, skin);
+    /* Zero nibbles preserve the original frame and hinge. */
+    u8 plate[352*32];
+    if (bw_region_load_asset(key, "plate", plate, sizeof plate)) {
+        u8 *tiles = (u8 *)member + 48;
+        for (size_t i = 0; i < sizeof plate; ++i) {
+            int mask = (plate[i] & 15 ? 15 : 0) | (plate[i] & 240 ? 240 : 0);
+            tiles[i] = (tiles[i] & ~mask) | plate[i];
+        }
+    } else badge_plate((u8 *)member + 48, skin);
     /* The three polish levels share tile indices. Keep the UI palettes. */
     for (int level = 0; level < 3; ++level) {
         if (bw_narc_member(img, total, 2 + level, &member, &len) ||
