@@ -1493,7 +1493,9 @@ static int loader_load(u32 index, const char *root, const char *dir_name)
     loader_speed_screens(manifest);
     name = bw_mod_manifest_name(manifest);
     ns = bw_mod_manifest_state(manifest);
-    code = bw_mod_manifest_code(manifest);
+    /* Keep the Lua settings and rewards active when the player opts out
+     * of the palette module. Mods without this switch keep their code. */
+    code = bw_mod_menu_feature_enabled(root, "betterShinies") ? bw_mod_manifest_code(manifest) : NULL;
     copy_str(m->name, sizeof(m->name), mod_label(name, label));
     copy_str(m->ns, sizeof(m->ns), ns != NULL ? ns : label);
     copy_str(m->root, sizeof(m->root), root);

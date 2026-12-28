@@ -1,5 +1,7 @@
 # Better Shinies
 
+Better Shinies is an option in Quality of Life. This directory contains the editing tools. The module and follower table are built in `../quality-of-life/`.
+
 The release customizes 141 Kanto, 92 Johto and 117 Hoenn species. The other 36
 keep their official shiny palettes. The launcher loads the compiled
 WebAssembly module automatically. No sprite files are shipped.
@@ -74,7 +76,7 @@ Swap 4 and 5 for the reverse view. Remove both `s` suffixes for normal colors.
 
 ```sh
 EIDOS_DEBUG_PARTY=4s:25 EIDOS_DEBUG_BATTLE="wild 5s 18" \
-  ./play-test --mods "$PWD/mods/better-shinies" --window --layout one \
+  ./play-test --mods "$PWD/mods/quality-of-life" --window --layout one \
   --press A@1295:4 --press A@1350:4 --press A@1420:4 \
   --frames 1810 --screenshot 1800 --screenshot-dir /tmp
 ```

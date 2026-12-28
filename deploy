@@ -581,6 +581,13 @@ def run_deployment(parser, args, legacy):
         if not args.mod and "quest-journal" in mods and not (HERE / "mods/quest-journal/eidos_mod.json").exists():
             mods = [name for name in mods if name != "quest-journal"]
             console.print("Removed retired quest-journal from the saved selection.")
+        if not args.mod:
+            for retired in ("masuda-ditto", "better-shinies"):
+                if retired in mods and not (HERE / "mods" / retired / "eidos_mod.json").exists():
+                    mods = [name for name in mods if name != retired]
+                    if "quality-of-life" not in mods:
+                        mods.append("quality-of-life")
+                    console.print(f"{retired} is now part of Quality of Life.")
         if interactive:
             catalog = mod_catalog()
             mods = q.checkbox(
