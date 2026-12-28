@@ -7,15 +7,17 @@
  *
  *   1. eidos_look_shadows   the polygons seen from the sun, cut out by their
  *                           textures, into a depth map
+ *      eidos_look_depth     their depth alone, so that what is hidden is not
+ *                           lit
  *   2. the polygons         each pixel's place in the map comes back from its
  *                           clip coordinates; the game's lit colour takes the
  *                           sun, the sky, the lamps, the glow of its texture
  *                           and the mist.  Lit where they are drawn, so
  *                           see-through ones and the anti-aliased edges are
  *                           right without more passes
- *   3. the air              at half size: the dark of the corners, the halo of
+ *   3. the air              at a quarter of the size: the dark of the corners, the halo of
  *                           the lamps and the sun's shafts, from the depth
- *   4. the camera           depth of field at half size, bloom over six
+ *   4. the camera           depth of field at a quarter, bloom over six
  *                           halvings, then exposure, colours and vignette
  *
  * Light is computed linear.  Targets hold it as x^(1/2.2), so blending and
@@ -302,22 +304,48 @@ static const char k_vs_shadow[] =
     "    gl_Position = (int(a_look.w + 0.5) & 4) != 0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(s * 2.0 - 1.0, 1.0);\n"
     "}\n";
 
+#define GLSL_WRAPC \
+    "int wrapc(int v, int size, int rep, int flip) {\n" \
+    "    if (rep == 0) { return clamp(v, 0, size - 1); }\n" \
+    "    if (flip != 0) { int k = v & (size * 2 - 1); return k >= size ? size * 2 - 1 - k : k; }\n" \
+    "    return v & (size - 1);\n" \
+    "}\n"
+
 static const char k_fs_shadow[] =
     "#version 330 core\n"
     "in vec2 v_st;\n"
     "uniform sampler2D u_texture;\n"
     "uniform ivec4 u_wrap;\n"
     "uniform int u_tex;\n"
-    "int wrapc(int v, int size, int rep, int flip) {\n"
-    "    if (rep == 0) { return clamp(v, 0, size - 1); }\n"
-    "    if (flip != 0) { int k = v & (size * 2 - 1); return k >= size ? size * 2 - 1 - k : k; }\n"
-    "    return v & (size - 1);\n"
-    "}\n"
+    GLSL_WRAPC
     "void main() {\n"
     "    if (u_tex == 1) {\n"
     "        ivec2 z = textureSize(u_texture, 0);\n"
     "        ivec2 t = ivec2(floor(v_st / 16.0));\n"
     "        if (texelFetch(u_texture, ivec2(wrapc(t.x, z.x, u_wrap.x, u_wrap.z), wrapc(t.y, z.y, u_wrap.y, u_wrap.w)), 0).a < 0.6) { discard; }\n"
+    "    }\n"
+    "}\n";
+
+/* What the main program (plat_gl3d.c k_fs3) draws opaque; a texel in doubt is left to it. */
+static const char k_vs_depth[] =
+    "#version 330 core\n"
+    "layout(location = 0) in vec4 a_pos;\n"
+    "layout(location = 1) in vec2 a_st;\n"
+    "out vec2 v_st;\n"
+    "void main() { v_st = a_st; gl_Position = a_pos; }\n";
+
+static const char k_fs_depth[] =
+    "#version 330 core\n"
+    "in vec2 v_st;\n"
+    "uniform sampler2D u_texture;\n"
+    "uniform ivec4 u_wrap;\n"
+    "uniform int u_tex;\n"
+    GLSL_WRAPC
+    "void main() {\n"
+    "    if (u_tex == 1) {\n"
+    "        ivec2 z = textureSize(u_texture, 0);\n"
+    "        ivec2 t = ivec2(floor(v_st / 16.0));\n"
+    "        if (texelFetch(u_texture, ivec2(wrapc(t.x, z.x, u_wrap.x, u_wrap.z), wrapc(t.y, z.y, u_wrap.y, u_wrap.w)), 0).a < 0.99) { discard; }\n"
     "    }\n"
     "}\n";
 
@@ -628,7 +656,7 @@ static const char k_fs_deep[] =
     "uniform sampler2D u_dep;\n"
     "void main() { o = vec4(texture(u_dep, uv).r, 0.0, 0.0, 1.0); }\n";
 
-enum { P_SHADOW, P_AIR, P_SMOOTH, P_HALF, P_BLUR, P_DOWN, P_UP, P_FINAL, P_LIGHT, P_DEEP, P_COUNT };
+enum { P_SHADOW, P_AIR, P_SMOOTH, P_HALF, P_BLUR, P_DOWN, P_UP, P_FINAL, P_LIGHT, P_DEEP, P_DEPTH, P_COUNT };
 
 /* ------------------------------------------------------------------
  * The time a frame takes on the GPU, and the size drawn for it. */
@@ -639,6 +667,7 @@ enum { P_SHADOW, P_AIR, P_SMOOTH, P_HALF, P_BLUR, P_DOWN, P_UP, P_FINAL, P_LIGHT
 #define LATE_NS 17500000u       /* 57 frames a second; from LAPSE_NS on, a pause or a game drawn at 30 */
 #define LAPSE_NS 30000000u
 #define QUICK_NS 4500000u       /* under this the next size (less than twice the pixels) fits with ease */
+#define LEVELS 5
 #define JUDGED 45u              /* frames behind each decision */
 
 #if defined(__wasm__)
@@ -657,26 +686,26 @@ static struct {
     unsigned char sent[QUERIES];
     int at, open, asked;
     int slow;                   /* decisions in a row that found it slow */
-    int level, top;             /* sizes of 1, 1.25, 1.5 and 2; top: the largest not found slow */
+    int level, top;             /* sizes of 0.75, 1, 1.25, 1.5 and 2; top: the largest not found slow */
     unsigned n;
     unsigned long long sum, last, wall;     /* wall, laps: the time between frames */
     unsigned laps;
-} T = { .level = 1, .top = 3 };
+} T = { .level = 1, .top = LEVELS - 1 };
 
 void eidos_look_size(int w, int h, int *sw, int *sh)
 {
-    static const int quarters[4] = { 4, 5, 6, 8 };
+    static const int quarters[LEVELS] = { 3, 4, 5, 6, 8 };
     const char *asked = getenv("EIDOS_LOOK_SIZE");
     int level = T.level;
 
     /* (a small window costs little: twice the size, as every frame without a look) */
-    if (T.top == 3 && (long)w * h <= 1100000L) {
-        level = 3;
+    if (T.top == LEVELS - 1 && (long)w * h <= 1100000L) {
+        level = LEVELS - 1;
     }
-    if ((long)w * h > 5000000L) {
-        level = 0;
+    if ((long)w * h > 5000000L && level > 1) {
+        level = 1;
     }
-    if (asked != NULL && asked[0] >= '0' && asked[0] <= '3') {
+    if (asked != NULL && asked[0] >= '0' && asked[0] < '0' + LEVELS) {
         level = asked[0] - '0';
     }
     *sw = w * quarters[level] / 4;
@@ -740,7 +769,7 @@ void eidos_look_time(EidosGl *g, int begin)
                 T.level++;
             }
             if (getenv("EIDOS_LOOK_LOG") != NULL) {
-                fprintf(stderr, "eidos: look: %.2f ms on the GPU, a frame each %.2f ms, size %d of 0..3\n", (double)mean / 1e6, (double)lap / 1e6, T.level);
+                fprintf(stderr, "eidos: look: %.2f ms on the GPU, a frame each %.2f ms, size %d of 0..4\n", (double)mean / 1e6, (double)lap / 1e6, T.level);
             }
             T.n = 0;
             T.sum = 0;
@@ -757,7 +786,7 @@ static struct {
     int state;                  /* 0 not asked, 1 ready, -1 cannot */
     GLuint prog[P_COUNT];
     GLint u_k[P_COUNT], u_li[P_COUNT], u_px[P_COUNT];
-    GLint sh_wrap, sh_tex, blur_r, down_cut, final_plain;
+    GLint sh_wrap, sh_tex, dp_wrap, dp_tex, blur_r, down_cut, final_plain;
     GLuint shadow_tex, shadow_fbo, noise;
     unsigned shadow_serial;
     int shadow_ok;
@@ -829,7 +858,7 @@ static int rt(EidosGl *g, Rt *r, int w, int h)
 int eidos_look_ready(EidosGl *g)
 {
     static const char *const fs[P_COUNT] = { k_fs_shadow, k_fs_air, k_fs_smooth, k_fs_half, k_fs_blur, k_fs_down,
-                                             k_fs_up, k_fs_final, k_fs_light, k_fs_deep };
+                                             k_fs_up, k_fs_final, k_fs_light, k_fs_deep, k_fs_depth };
     static const char *const names[] = { "u_src", "u_dep", "u_air", "u_blur", "u_bloom", "u_shadow", "u_texture", "u_noise", "u_sign", "u_pid", "u_more" };
     static const int units[] = { 0, 1, 2, 3, 4, 5, 0, 6, 7, 2, 7 };
     unsigned i, j;
@@ -842,7 +871,7 @@ int eidos_look_ready(EidosGl *g)
         return 0;                       /* (a phone's GPU has not the time for it) */
     }
     for (i = 0; i < P_COUNT; i++) {
-        S.prog[i] = eidos_gl_compile_program(g, i == P_SHADOW ? k_vs_shadow : k_vs_quad, fs[i]);
+        S.prog[i] = eidos_gl_compile_program(g, i == P_SHADOW ? k_vs_shadow : i == P_DEPTH ? k_vs_depth : k_vs_quad, fs[i]);
         if (S.prog[i] == 0) {
             return 0;
         }
@@ -856,6 +885,8 @@ int eidos_look_ready(EidosGl *g)
     }
     S.sh_wrap = g->glGetUniformLocation(S.prog[P_SHADOW], "u_wrap");
     S.sh_tex = g->glGetUniformLocation(S.prog[P_SHADOW], "u_tex");
+    S.dp_wrap = g->glGetUniformLocation(S.prog[P_DEPTH], "u_wrap");
+    S.dp_tex = g->glGetUniformLocation(S.prog[P_DEPTH], "u_tex");
     S.blur_r = g->glGetUniformLocation(S.prog[P_BLUR], "u_r");
     S.down_cut = g->glGetUniformLocation(S.prog[P_DOWN], "u_cut");
     S.final_plain = g->glGetUniformLocation(S.prog[P_FINAL], "u_plain");
@@ -945,7 +976,7 @@ void eidos_look_destroy(EidosGl *g)
     }
     memset(&T, 0, sizeof T);
     T.level = 1;
-    T.top = 3;
+    T.top = LEVELS - 1;
 }
 
 const char *eidos_look_vertex(void)
@@ -1157,6 +1188,58 @@ void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s)
 
 /* ------------------------------------------------------------------ */
 
+void eidos_look_depth(EidosGl *g, const G3dSnapshot *s)
+{
+    GpuRuns runs;
+    int kind, slot = -1, wrap = -1, tex = -1;
+
+    glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+    glDisable(GL_BLEND);
+    glDisable(GL_STENCIL_TEST);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glDepthFunc(GL_LESS);
+    glCullFace(GL_BACK);
+    /* a little behind the polygon itself: it passes the game's own "nearer" test when it is lit, and of two at one
+     * depth the first drawn still stays */
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(1.0f, 4.0f);
+    g->glUseProgram(S.prog[P_DEPTH]);
+    g->glActiveTexture(GL_TEXTURE0);
+    gpu_runs_begin(&runs, s, 0, NULL, 0);
+    while ((kind = gpu_runs_next(&runs)) != GPU_RUNS_END) {
+        const GpuRun *d = &runs.run;
+
+        if (kind != GPU_RUNS_DRAW || d->a5 < 31 || d->deq || (!d->front && !d->back) ||
+            (d->textured && s->tex[d->slot].cap)) {
+            continue;                   /* (left out: lit as before, only without the gain) */
+        }
+        if (tex != d->textured) {
+            g->glUniform1i(S.dp_tex, d->textured);
+            tex = d->textured;
+        }
+        if (d->textured && slot != d->slot) {
+            glBindTexture(GL_TEXTURE_2D, g->gtex[d->slot]);
+            slot = d->slot;
+        }
+        if (d->textured && wrap != d->wrap) {
+            g->glUniform4i(S.dp_wrap, d->wrap & 1, (d->wrap >> 1) & 1, (d->wrap >> 2) & 1, (d->wrap >> 3) & 1);
+            wrap = d->wrap;
+        }
+        if (d->front && d->back) {
+            glDisable(GL_CULL_FACE);
+        } else {
+            glEnable(GL_CULL_FACE);
+            glCullFace(d->front ? GL_BACK : GL_FRONT);
+        }
+        glDrawArrays(GL_TRIANGLES, (GLint)runs.first, (GLsizei)runs.verts);
+    }
+    glDisable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+}
+
 int eidos_look_battle_shadow(EidosGl *g, const G3dSnapshot *s, float rows[3][4])
 {
     unsigned i, j, c;
@@ -1214,8 +1297,8 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     const int hw = (w + 1) / 2, hh = (h + 1) / 2;
     static const GLenum one[1] = { GL_COLOR_ATTACHMENT0 };
     const int battle = s->look.battle != 0;
-    /* the air's size: half the picture, a quarter in a battle: soft either way, and half took a third of the frames */
-    const int part = battle ? 4 : 2, aw = (w + part - 1) / part, ah = (h + part - 1) / part;
+    /* the size of the air and of what is out of focus: a quarter of the picture, soft either way */
+    const int part = 4, aw = (w + part - 1) / part, ah = (h + part - 1) / part;
     GLuint color = src->color, sign = src->sign;
     int i, steps = 0;
 
@@ -1247,13 +1330,13 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
         sign = S.none.tex;
     }
     bind(g, 7, sign);
-    if (!plain && rt(g, &S.air, aw, ah) && rt(g, &S.smooth, aw, ah) && rt(g, &S.half, hw, hh) && rt(g, &S.blur, hw, hh)) {
+    if (!plain && rt(g, &S.air, aw, ah) && rt(g, &S.smooth, aw, ah) && rt(g, &S.half, hw, hh) && rt(g, &S.blur, aw, ah)) {
         int bw = hw, bh = hh;
 
         bind(g, 6, S.noise);
         bind(g, 5, S.shadow_tex);
         bind(g, 1, src->depth);
-        if (battle && rt_of(g, &S.deep, aw, ah, 1)) {
+        if (rt_of(g, &S.deep, aw, ah, 1)) {
             bind(g, 1, src->depth);
             pass(g, P_DEEP, S.deep.fbo, aw, ah, 0.0f, 0.0f, s);
             bind(g, 1, S.deep.tex);
@@ -1270,7 +1353,7 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
             bind(g, 0, S.half.tex);
             g->glUseProgram(S.prog[P_BLUR]);
             g->glUniform1f(S.blur_r, s->look.p.focusBlur[0] * 0.001f * (float)hh);
-            pass(g, P_BLUR, S.blur.fbo, hw, hh, 1.0f / (float)hw, 1.0f / (float)hh, s);
+            pass(g, P_BLUR, S.blur.fbo, aw, ah, 1.0f / (float)hw, 1.0f / (float)hh, s);
         }
         for (i = 0; i < BLOOM_STEPS && bw > 8 && bh > 8; i++) {
             const Rt *from = i == 0 ? &S.half : &S.bloom[i - 1];
