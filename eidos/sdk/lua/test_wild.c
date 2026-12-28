@@ -7,6 +7,7 @@
 #include "mod_state.h"
 #include "mod_menu.h"
 #include "save.h"
+#include "plat_save.h"
 #include "bw_limits.h"
 #include "mod_table.h"
 #include "vfs.h"
@@ -589,6 +590,20 @@ static void egg_rolls(void)
     bw_mod_loader_stop_all();
     bw_mod_menu_start();
     CHECK(bw_mod_loader_load_all() == 1);
+    /* Unloading another mod rebuilds the menu list from active manifests. */
+    CHECK(!bw_plat_mkdirs("watched/extra"));
+    FILE *extra = fopen("watched/extra/eidos_mod.json", "w");
+    CHECK(extra && fputs("{\"id\":\"extra\",\"name\":\"Extra\",\"lua\":\"main.lua\","
+                         "\"normalSpeedScreens\":[\"extra\"]}", extra) >= 0 && !fclose(extra));
+    extra = fopen("watched/extra/main.lua", "w");
+    CHECK(extra && !fclose(extra));
+    bw_mod_loader_poll("watched");
+    CHECK(bw_mod_normal_speed("extra") && !bw_mod_normal_speed("bag"));
+    CHECK(!remove("watched/extra/eidos_mod.json"));
+    CHECK(!remove("watched/extra/main.lua"));
+    bw_mod_loader_poll("watched");
+    bw_mod_loader_poll("watched");
+    CHECK(!bw_mod_normal_speed("extra"));
     CHECK(!bw_mod_normal_speed("bag") && !bw_mod_normal_speed("@choice"));
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 5);
     parents[0] = &b;
