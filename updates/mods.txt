@@ -16,3 +16,4 @@ kanto
 quality-of-life
 report-privacy
 cinematics
+followers
