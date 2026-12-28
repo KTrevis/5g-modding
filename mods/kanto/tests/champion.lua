@@ -92,6 +92,7 @@ Q.state {fields = {leagueStage = "number", leagueChampion = "boolean",
     starterChoice1g = "number", rivalName = "string"}}
 package.loaded.intro = {rival = function() return state.rivalName or "Blue" end, player = function() return "Leaf" end}
 require("champion")
+require = nil -- The engine only allows it at load time.
 Q.register()
 
 local function finish()

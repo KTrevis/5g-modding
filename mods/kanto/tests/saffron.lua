@@ -96,6 +96,7 @@ fields.beatSilphBoss, fields.leagueChampion = "boolean", "boolean"
 for k,v in pairs(require("exploration_fields")) do fields[k] = v end
 Q.state {fields = fields}
 require("saffron")
+require = nil -- The engine only allows it at load time.
 Q.register()
 local function finish()
     for _ = 1, 120 do

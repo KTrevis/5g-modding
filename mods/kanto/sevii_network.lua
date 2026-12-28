@@ -1,3 +1,4 @@
+local releaseRoamer = require("sevii_roamer")
 local keys = require("sevii_items")
 -- See CinnabarIsland and OneIsland_PokemonCenter_1F.
 -- Trip 1 carries Bill's Meteorite and the Tri-Pass. Trip 2 is the return
@@ -417,7 +418,7 @@ local function celio(actor)
         if not keys.exchange({items.sapphire}) then return end
         -- Commit with the hand-over: an interrupted scene leaves the link made.
         s.seviiNetwork, s.seviiComplete, s.seviiLinkedNow = 7, true, true
-        require("sevii_roamer")()
+        releaseRoamer()
         Q.say("You handed the Sapphire to Celio.")
         Q.say("Celio: So this is the gem that forms a pair with the Ruby... " .. name() .. ", I know it wasn't easy to get. Thank you so much!")
         Q.say("Celio: Now it's my turn to work for you! Please give me a little time.")

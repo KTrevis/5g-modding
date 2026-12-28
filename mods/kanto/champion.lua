@@ -25,6 +25,7 @@ local lead = {{18,59,51,332,297,28,18},
     {112,59,31,36,89,317,184}}
 
 -- Blue's six-slot VS intro has a fixed name. Preserve custom names on old saves.
+local CLASS = require("classes").blue
 local function row() return names.rival() == "Blue" and 591 or 434 end
 Mod.On("battle.trainer_mon", function(e)
     if Q.active() ~= "maitre" or e.trainer_id ~= row() then return end
@@ -69,7 +70,7 @@ local function duel(rival)
     end
     local info = rival:Inspect()
     if not info then restoreMusic() return false end
-    local result = room:npc(info.object):battle(row(), name, require("classes").blue)
+    local result = room:npc(info.object):battle(row(), name, CLASS)
     restoreMusic()
     if result == G.OUTCOME_WIN then
         if not league.winFinal() then return false end

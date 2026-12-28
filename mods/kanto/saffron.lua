@@ -6,7 +6,7 @@ local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local Shop = require("mods.shop-kit.shop")(Q)
 local state, player = Q.data, Q.player
 local actors, items = require("actors"), require("items")
-local rocket = require("rocket")
+local rocket, encounterMusic = require("rocket"), require("encounter_music")
 local CITY, DOJO = 473, 476
 
 -- The Silph guard moves earlier, when Fuji returns. The other guards stay
@@ -74,7 +74,7 @@ local function karate(index, x, z, dir, range, name, party, before, after)
         local actor = Patrol.GetNPC(flag)
         if actor then Q.run(flag, function()
             local facing = e.x == x and dir or (e.x < x and 2 or 3)
-            local restore = require("encounter_music")(46)
+            local restore = encounterMusic(46)
             if actor:ApproachPlayer(1, facing) then challenge(actor) end
             if restore then restore() end
             if actor:IsValid() then actor:Face(dir) end
