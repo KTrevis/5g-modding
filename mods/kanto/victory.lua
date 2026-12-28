@@ -82,12 +82,9 @@ puzzle.teleporter({name="victory-shaft", zone=753, x=22, z=14}, {zone=752, x=22,
 
 require("legendary") {
     intro = require("field_lighting").bird{species=146, sound=1815, cry=72, pan=18, tint=0xbf3910, flare=0xffda73},
-    unlocked = function() return not s.moltresDefeated end,
+    -- It leaves the summit after a knockout or escape and is back on the next visit.
     onMiss = function(actor, outcome)
-        if outcome == G.OUTCOME_WIN then
-            s.moltresDefeated = true
-            actor:Despawn()
-        elseif outcome == G.OUTCOME_FLED then
+        if outcome == G.OUTCOME_WIN or outcome == G.OUTCOME_FLED then
             actor:Despawn()
             Q.say("Moltres flew away!")
         end
