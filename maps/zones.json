@@ -3577,14 +3577,14 @@
     "chunks": [
       1540
     ],
-    "debug_warp": "755 232 0 280 1",
+    "debug_warp": "755 184 0 392 1",
     "matrix": 582,
     "name": "Pokémon League - Hall",
     "origin_x": 0,
     "origin_z": 0,
     "spawn": [
-      14,
-      17
+      11,
+      24
     ],
     "zone": 755
   },

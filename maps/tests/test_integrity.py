@@ -27,8 +27,8 @@ class Atlas(unittest.TestCase):
         records = (MOD / "a/0/1/3").read_bytes()
         original = (ROOT / "extract/black/raw/a/0/1/3").read_bytes()
         self.assertEqual(records[:2820], original)
-        self.assertEqual(len(records), 2850)
-        for area in range(282, 285):
+        self.assertEqual(len(records), 2860)
+        for area in range(282, 286):
             self.assertEqual(struct.unpack_from("<H", records, area * 10 + 2)[0], area)
             self.assertTrue((MOD / f"a/0/1/4/{area}").is_file())
             for arc in ("1/7/6", "2/2/9"):
@@ -260,9 +260,11 @@ class Atlas(unittest.TestCase):
                 with self.subTest(zone=zone, actor=name, kind=kind):
                     self.assertEqual(cells.get((x,z), (None,))[0], zone, (name,x,z))
                     self.assertFalse(cells[x,z][2] & 1, (name,x,z,"solid"))
-                    if name == "indigo-clerk":
-                        # The shopkeeper serves players across the counter at (3,9).
-                        self.assertIn((4,9), seen)
+                    if name in ("indigo-clerk", "indigo-nurse"):
+                        column = 15 if name == "indigo-clerk" else 6
+                        self.assertEqual((zone,x,z), (755,column,19))
+                        self.assertTrue(cells[x,z+1][2] & 1)
+                        self.assertIn((x,z+2), seen)
                     elif name in ("prize-items", "prize-clerk", "prize-machines"):
                         # Only the player side of the prize desk is accessible.
                         column = {"prize-items": 5, "prize-clerk": 6, "prize-machines": 7}[name]

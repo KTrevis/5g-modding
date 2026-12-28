@@ -3397,7 +3397,9 @@ fn block_with(
     if plan.hgss_interior() {
         // HGSS clears to black. Black's wider camera exposes the sky outside
         // the shell, so extend the opaque path with a black quad underneath.
-        let source: &[u8] = if let Some(land) = plan.league_land() {
+        let source: &[u8] = if plan.league_entrance() {
+            rom_asset!("assets/models/hgss/league/241.nsbmd")
+        } else if let Some(land) = plan.league_land() {
             match land {
                 291 => rom_asset!("assets/models/hgss/league/291.nsbmd"),
                 292 => rom_asset!("assets/models/hgss/league/292.nsbmd"),
@@ -3569,7 +3571,7 @@ fn block_with(
                 })?;
             }
         }
-        if plan.name_rater() || plan.hgss_elevator() {
+        if plan.name_rater() || plan.hgss_elevator() || plan.league_entrance() {
             // Keep the material bindings in sync with Black's palette names.
             let [_, palettes] = nsbmd::binding_ranges(&body).ok_or("Missing house palettes")?;
             btx::rebind(&mut body[palettes], |name| {
@@ -3889,13 +3891,12 @@ fn block_with(
             }
         }
         for item in &r.decor {
-            if matches!(item.kind, DecorKind::Books) {
-                let y = r.book_height(item.at, &plan.props).ok_or("Missing book support")?;
-                let [x, z] = item.at.map(|n| n as f32 + 0.5);
-                m.books(x, y, z);
-            } else {
-                m.decor(item);
-            }
+            let y = match item.kind {
+                DecorKind::Books => r.book_height(item.at, &plan.props).ok_or("Missing book support")?,
+                DecorKind::FloorBooks => 0.,
+            };
+            let [x, z] = item.at.map(|n| n as f32 + 0.5);
+            m.books(x, y, z);
         }
         for &[x, z] in &r.binoculars {
             m.binoculars(x as f32 + 0.5, z as f32 + 0.45);
@@ -4466,8 +4467,8 @@ fn wrap_block(
         } else if level == 0 || terrain == StairsNorth {
             out.extend(walk_plane(terrain, row + level));
         } else {
-            // Horizontal planes at 16, 32, 48 and 64 units in overlay 21.
-            let distance = [0u32, 14, 35, 463, 102][level];
+            // Horizontal planes at 16-unit intervals up to 96 units in overlay 21.
+            let distance = [0u32, 14, 35, 463, 102, 406, 101][level];
             out.extend((distance << 16).to_le_bytes());
         }
         let encounter_floor = !solid

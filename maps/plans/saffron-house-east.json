@@ -4,7 +4,7 @@
   "chunks": [731],
   "name": "Saffron East House",
   "spawn": [7, 9],
-  "room": {"decor": [{"kind": "letter", "at": [8, 6]}], "bounds": [2, 3, 11, 8], "floor": "km210_075", "wall": "km212_034", "rug": [6, 5, 5, 4], "carpet": "km212_047", "tiled_carpet": true},
+  "room": {"bounds": [2, 3, 11, 8], "floor": "km210_075", "wall": "km212_034", "rug": [6, 5, 5, 4], "carpet": "km212_047", "tiled_carpet": true},
   "warps": [
     {"at": [6, 10], "width": 3, "kind": "exit", "to": [473, 5]}
   ],
@@ -14,6 +14,7 @@
   "props": [
     {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
     {"model": 32787, "at": [8.5, 6.5], "bounds": [7, 6, 3, 1], "rotation": 90},
+    {"model": 53336, "at": [8.5, 6.65], "bounds": [8, 6, 1, 1], "passable": true, "elevation": 0.6125},
     {"model": 32775, "at": [3.0, 3.5], "bounds": [2, 3, 2, 1]},
     {"model": 32777, "at": [4.5, 3.5], "bounds": [4, 3, 1, 1]},
     {"model": 32785, "at": [7.0, 2.58], "bounds": [6, 3, 2, 1], "passable": true, "elevation": 0.7},

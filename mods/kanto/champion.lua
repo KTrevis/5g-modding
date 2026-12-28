@@ -72,6 +72,9 @@ local function duel(rival)
         Q.say(name .. ": I spent weeks training in the islands. You won't take the title back so easily!")
     else
         Q.say("I beat the Elite Four! Know what that makes me? The Pokémon League Champion!")
+        if state.foughtRedLeague and not state.leagueChampion then
+            Q.say(name .. ": Red got here before you. He had me down to my last Pokémon, but I beat him!")
+        end
         Q.say("That means I'm the most powerful Trainer in the world!")
     end
     while not teams[state.starterChoice1g] do

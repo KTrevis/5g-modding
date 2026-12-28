@@ -29,6 +29,7 @@ typedef struct {
     s16 target_x, target_z;
     struct BuildModelNode *door;
     s16 door_x, door_z;
+    int leaving_door;
 } LuaActor;
 
 enum { ACTOR_CAP = 32, FIELD_PAUSED = 0x20, RAIL_MOVEMENT = 0x2000 };
@@ -517,7 +518,10 @@ static int actor_request(u32 owner, BwLuaRequest *r)
                 if (op != ACTOR_READ) return ACTOR_MOVING;
             } else {
                 a->moving = 0;
-                if (a->door && a->target_x == a->door_x && a->target_z == a->door_z) {
+                if (a->leaving_door) {
+                    a->leaving_door = 0;
+                    play_actor_door(a, 1);
+                } else if (a->door && a->target_x == a->door_x && a->target_z == a->door_z) {
                     ov010_FLDMMDL_SetStatusBitVanish(m, 1);
                     play_actor_door(a, 1);
                 }
@@ -537,6 +541,13 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         if (op == ACTOR_OPEN_DOOR) {
             int result = open_actor_door(a, gs);
             if (result != ACTOR_OK) return result;
+            /* Stage an exit behind the opening leaf. Only the first southward
+             * step reveals the actor. Its destination still uses collision. */
+            if (r->args[3]) {
+                a->leaving_door = 1;
+                ov010_FLDMMDL_SetStatusBitVanish(m, 1);
+                ov010_FLDMMDL_InitGridPosition(m, a->door_x, ov010_FLDMMDL_GetGridNowY(m), a->door_z, 1);
+            }
         }
         if (op == ACTOR_DESPAWN) {
             if (!FLDMMDL_DeleteMmdl) return ACTOR_BUSY;
@@ -548,12 +559,15 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         }
         if (op == ACTOR_FACE) FLDMMDL_SetDirAll(m, dir);
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
+            if (a->leaving_door && (op != ACTOR_STEP || dir != 1 ||
+                x != a->door_x || z != a->door_z + 1)) return ACTOR_BLOCKED;
             int entering = a->door && op == ACTOR_STEP && dir == 0 &&
                            x == a->door_x && z == a->door_z;
             if (!entering && blocked(m, x, z, dir)) return ACTOR_BLOCKED;
             if (op == ACTOR_TELEPORT)
                 ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
             else {
+                if (a->leaving_door) ov010_FLDMMDL_SetStatusBitVanish(m, 0);
                 a->target_x = x;
                 a->target_z = z;
                 a->command = FLDMMDL_ACMD_ConvertCodeByDir(dir,

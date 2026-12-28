@@ -108,8 +108,9 @@ class HeartGold(unittest.TestCase):
                 self.assertNotIn(name, entries)
                 self.assertEqual(sha256((cache / name).read_bytes()).hexdigest(), expected, name)
                 entries[name] = expected
-        self.assertEqual(len(entries), 737)
-        for asset in ("a/0/7/2/896", "a/0/7/2/903", "a/0/7/2/904", "a/0/7/2/912", "a/0/7/2/920",
+        self.assertEqual(len(entries), 741)
+        for asset in ("a/0/0/8/1540", "a/0/1/4/285", "a/1/7/6/75", "a/2/2/9/75",
+                      "a/0/7/2/896", "a/0/7/2/903", "a/0/7/2/904", "a/0/7/2/912", "a/0/7/2/920",
                       "a/1/8/0/80", "a/1/8/0/81", "sprites/rival-red.png",
                       "sprites/rocket-ariana.png", "sprites/rocket-archer.png", "sprites/rocket-petrel.png"):
             self.assertIn(asset, entries)

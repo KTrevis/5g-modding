@@ -2,6 +2,13 @@
 use super::*;
 use kenon_core::g3d::{RawPalette, RawTexture, Tex0};
 
+fn paint(palette: &mut RawPalette, colors: &[u32]) {
+    for (pair, &rgb) in palette.data.chunks_exact_mut(2).zip(colors) {
+        let bgr = ((rgb >> 19) & 31) | ((rgb >> 6) & 992) | ((rgb << 7) & 31744);
+        pair.copy_from_slice(&(bgr as u16).to_le_bytes());
+    }
+}
+
 #[derive(Default)]
 pub struct Pack {
     images: BTreeMap<String, RawTexture>,
@@ -140,7 +147,6 @@ pub const LAWN_EDGE: &str = "hg_ve_dirt";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const SAFFRON_FENCE: &str = "hg_sa_fence";
 pub const POKEDEX: &str = "km_pokedex";
-pub const DECOR: &str = "km_decor";
 pub const OPTICS: &str = "km254_056hof";
 pub const ARCADE: &str = "km_arcade";
 pub const TOWER: &str = "km_tower";
@@ -213,7 +219,6 @@ pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
 fn indexed_png(id: &str) -> Option<&'static [u8]> {
     match id {
         POKEDEX => Some(include_bytes!("league/pokedex.png")),
-        DECOR => Some(include_bytes!("league/decor.png")),
         "km_sky" => Some(include_bytes!("league/sky.png")),
         "km_basalt" => Some(include_bytes!("league/basalt.png")),
         "km_magma" => Some(include_bytes!("league/magma.png")),
@@ -274,6 +279,50 @@ impl Pack {
     }
 
     // Keep HeartGold's indexed patterns. Only change the colour tables.
+    // Restrict bank 26 to the hall. Preserve the screens, plants and shop products.
+    pub fn league_lobby(&mut self, bank: &Tex0, surround: &Tex0) -> Result<()> {
+        for name in [
+            "bike_02_2", "fs_room4", "fs_room5", "fs_room8", "fs_room9",
+            "p_lea_fs1", "p_lea_fs2", "p_lea_fs3", "p_lea_fs4", "p_lea_kabe1",
+            "p_lea_kabe2", "p_lea_mark3", "p_lea_mark4", "p_lea_obj2", "p_lea_plant",
+            "p_lea_slopea", "p_lea_tes1", "p_lea_tes2", "p_lea_tes3", "p_lea_yuka1",
+            "p_screen", "pc_ent", "pc_fuchi1", "pc_glassa", "pc_pcbase",
+            "pc_room3", "pc_room4", "pc_room5", "pc_room6",
+        ] {
+            let set = if name == "bike_02_2" { surround } else { bank };
+            let target = format!("{name}_pl");
+            let palette = if name == "bike_02_2" { name } else { &target };
+            let i = set.textures.iter().position(|t| t.name == name).ok_or("Missing lobby texture")?;
+            let j = set.palettes.iter().position(|p| p.name == palette).ok_or("Missing lobby palette")?;
+            self.texture(set, i, name)?;
+            // Mutate only this sector's copy. Match the original shading ramps
+            // across the landing and staircase so the runner stays continuous.
+            let mut colors = set.raw_palette(j).ok_or("Invalid lobby palette")?;
+            let ramp: &[u32] = match name {
+                "p_lea_yuka1" => &[0x536689, 0x455b7a, 0x304568],
+                "p_lea_slopea" => &[
+                    0x962445, 0x661936, 0xab3153, 0x72203d, 0x772142,
+                    0xba395c, 0x872444, 0xc3465f, 0xd2526a, 0xe8757b,
+                ],
+                "p_lea_kabe1" => &[
+                    0x101932, 0x192442, 0x1d3156, 0x29466c, 0x223960, 0x41658b,
+                    0xb99057, 0xf4d690, 0x9eb7ca, 0xacc5da, 0xb5cddd,
+                    0xc0d9e3, 0xcadfe8, 0xd5e9ec, 0xe2eff2, 0xfff5dd,
+                ],
+                "p_lea_kabe2" => &[0x859fbc],
+                "p_lea_tes1" => &[0x101b31, 0x172b44, 0x233d60, 0x35557e, 0x52769a],
+                "p_lea_tes2" => &[0x69402f, 0x975231, 0xba773c, 0xe0a14a, 0xffd77c],
+                "p_lea_tes3" => &[0xfffdf0, 0xffce68, 0xffeba2, 0xc28b46, 0x5c3a2a, 0x99512f],
+                "p_lea_mark3" | "p_lea_mark4" =>
+                    &[0x223c55, 0xffffe8, 0xffedb5, 0xffce65, 0xe9b560, 0xbe894c],
+                _ => &[],
+            };
+            paint(&mut colors, ramp);
+            self.colors.insert(target, colors);
+        }
+        Ok(())
+    }
+
     // Lorelei and Agatha use different palettes for the same inlay.
     pub fn league_bank(&mut self, bank: &Tex0) -> Result<()> {
         for id in ["km_lg_ice", "km_dojo", "hg_i_mft", "km_ghost", "km_fossil"] {
@@ -286,12 +335,6 @@ impl Pack {
             self.texture(bank, i, &t.name)?;
             let index = bank.palette_index(i).ok_or("Missing League palette")?;
             let mut palette = bank.raw_palette(index).ok_or("Invalid League palette")?;
-            let paint = |palette: &mut RawPalette, colors: &[u32]| {
-                for (pair, &rgb) in palette.data.chunks_exact_mut(2).zip(colors) {
-                    let bgr = ((rgb >> 19) & 31) | ((rgb >> 6) & 992) | ((rgb << 7) & 31744);
-                    pair.copy_from_slice(&(bgr as u16).to_le_bytes());
-                }
-            };
             match t.name.as_str() {
                 "gof_mark" => {
                     paint(
@@ -422,10 +465,6 @@ impl Pack {
             }
             let mut pixels = [0; 4096];
             reader.next_frame(&mut pixels)?;
-            if id == DECOR {
-                // Exclude the obsolete vending signs from the shared field atlas.
-                pixels[52 * 64..].fill(0);
-            }
             if pixels.iter().any(|&v| v >= 16) {
                 return Err("Palette index out of bounds".into());
             }

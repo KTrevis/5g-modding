@@ -114,7 +114,7 @@ local function collect(file, src, record)
     assert(calls==handled,file.." unaccounted fight")
     local result=assert(load(src.."\n"..table.concat(extra,"\n"),"@"..file,"t",env))()
     if file=="red_duel" then
-        for _,stage in ipairs({"forest","ship"}) do
+        for _,stage in ipairs({"forest","ship","mansion"}) do
             for choice=1,3 do
                 state.starterChoice1g=choice
                 trainer.fight=function(_,name,_,party) record("red-"..stage..choice,name,party) return true end

@@ -543,6 +543,10 @@ Mod.Loaded["mods.actors.patrol"].GetNPC("iris"):Teleport(3, 4)
   can enter the blocked threshold. The avatar disappears and the door
   closes. Call `:Despawn()` after the closing animation to release the model.
   The player enters separately through the normal warp.
+- To come out through a north door, spawn the avatar facing north on the
+  clear tile immediately south of it. Call `:ExitDoor()` in the same frame.
+  This hides the avatar at the threshold. Wait for the opening animation,
+  then walk down one tile. The avatar appears and the door closes behind it.
 - Loops and plain step lists retry a blocked tile every 15 active game ticks.
   The actor keeps its progress indefinitely. Pausing suspends the countdown.
   One-shot sequences and `:Run()` stop at the last reachable tile by default.

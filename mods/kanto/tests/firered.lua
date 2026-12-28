@@ -10,6 +10,7 @@ local exceptions = {
 }
 for choice=1,3 do
     exceptions["red-forest"..choice] = "Original Red encounter in Viridian Forest."
+    exceptions["red-mansion"..choice] = "Original Red encounter in Pokémon Mansion."
     exceptions["red-ship"..choice] = "Original Red encounter on the S.S. Anne."
 end
 local mapping, seen, used = {}, {}, {}

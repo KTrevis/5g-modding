@@ -207,6 +207,10 @@ local function attach(id, op, key, dir, x, z, nextZone)
         local err = request(a, OPEN_DOOR)
         return not err, err
     end
+    function ref:ExitDoor()
+        local err = request(a, OPEN_DOOR, 0, true)
+        return not err, err
+    end
     function ref:Teleport(tx, tz)
         local err = request(a, TELEPORT, a.dir, false, integer(tx, 0, 32767, "x"), integer(tz, 0, 32767, "z"))
         if not err then a.route, a.paused, a.result = nil, false, nil end

@@ -49,6 +49,11 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
     if group.iter().any(|p| p.celadon_gym()) {
         add_sheet(rom_asset!("assets/models/hgss/celadon/52.nsbtx"))?;
     }
+    if group.iter().any(|p| p.league_entrance()) {
+        let lobby = set(rom_asset!("assets/models/hgss/league/26.nsbtx"))?;
+        let surround = set(rom_asset!("assets/models/hgss/name-rater/27.nsbtx"))?;
+        pack.league_lobby(&lobby, &surround)?;
+    }
     if group.iter().any(|p| p.league_land().is_some()) {
         pack.league_bank(&set(rom_asset!("assets/models/hgss/league/41.nsbtx"))?)?;
     }
@@ -416,7 +421,7 @@ fn curated(code: u16) -> Option<&'static [u8]> {
     if code >= 0xd000 {
         return catalog!("room", 0xd000,
             1, 3, 5, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 30,
-            39, 40, 45, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67,
+            39, 40, 41, 45, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67,
             68, 69, 70, 71, 74, 75, 78, 79, 80, 85, 86, 88, 89, 90, 91, 92,
             93, 94, 95, 99, 101, 102, 103, 104, 107, 108, 109, 129, 130, 134, 135, 136, 137, 139, 143, 150, 159,
             160, 177, 199, 200, 202, 204, 208, 211, 212, 218,
@@ -908,6 +913,8 @@ pub fn prepare(
         // the three DS banks by sharing the largest furniture sets.
         let area = if indoor {
             match group[0].zone {
+                // The League lobby needs 29 textures, more than the shared banks can spare.
+                755 => 285,
                 // Museum exhibits, gyms and mansion statues.
                 444..=446 | 476..=477 | 735..=738 => 283,
                 // Silph, Cerulean and the original Link Room bank.

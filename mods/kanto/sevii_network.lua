@@ -1,3 +1,4 @@
+local speak = require("mods.actors.speaker")
 local releaseRoamer = require("sevii_roamer")
 local keys = require("sevii_items")
 -- See CinnabarIsland and OneIsland_PokemonCenter_1F.
@@ -155,7 +156,7 @@ local function toFerry(bill, steps, waypoints, headStart)
         Movement.escort {actor=bill, optional=true, steps=steps, waypoints=waypoints,
             headStart=headStart, timeout=900}
     end
-    Q.say("Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!")
+    speak(bill, Q.say, "Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!")
     aboard(bill, cinnabar, -1)
 end
 -- From the Gym, around the Pokémon Center and down to the harbor.
@@ -313,7 +314,7 @@ local function commission()
     Q.say("Celio: Bill! I can't believe you came out here.")
     Q.say("Bill: Celio, this is " .. name() .. (s.leagueChampion and ", the reigning Pokémon Champ!" or ", a rising contender for the Pokémon League!"))
     Q.say("Celio: Our PCs still can't link with yours in Kanto.")
-    Q.say("Bill: Let me take a look. " .. name() .. ", could you deliver this Meteorite to the owner of the Game Corner on Two Island?")
+    speak("sevii-bill", Q.say, "Bill: Let me take a look. " .. name() .. ", could you deliver this Meteorite to the owner of the Game Corner on Two Island?")
     if not Q.player:hasItem(items.meteorite) then
         if not keys.give(items.meteorite) then return end
         keys.show(items.meteorite)
@@ -321,13 +322,13 @@ local function commission()
     if not keys.give(items.triPass) then return end
     s.seviiTrip, s.seviiArrival = 1, nil
     keys.show(items.triPass)
-    Q.say("Celio: Take this Tri-Pass. It lets you travel by ferry between One, Two and Three Island.")
+    speak("sevii-celio", Q.say, "Celio: Take this Tri-Pass. It lets you travel by ferry between One, Two and Three Island.")
     mapPage()
-    Q.say("Bill: I'll catch you later! Say hi to the guy for me!")
+    speak("sevii-bill", Q.say, "Bill: I'll catch you later! Say hi to the guy for me!")
 end
 local function returnHome()
-    Q.say("Bill: We got the PCs working! Ready to head back to Cinnabar?")
-    Q.say("Celio: I'm sorry I kept Bill so long. Come visit again when you have time!")
+    speak("sevii-bill", Q.say, "Bill: We got the PCs working! Ready to head back to Cinnabar?")
+    speak("sevii-celio", Q.say, "Celio: I'm sorry I kept Bill so long. Come visit again when you have time!")
     s.seviiSailing = 2
     -- Bill rounds the player to the south, then both leave by the front door.
     local p = Q.player:position()

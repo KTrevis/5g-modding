@@ -222,10 +222,10 @@ end
 enter(441)
 talk(actors["route2-flash"].object)
 talk(actors["route2-scientist"].object)
--- Native record 89 has no item and basic AI, unlike 491. Class 100 selects the VS introduction.
+-- Native record 89 has no item and basic AI, unlike 491. Class 38 selects the VS introduction.
 do
     local env = setmetatable({Mod = {Game = {CopyTrainer = function(name, source, slots, _, intro, seed)
-        assert(name == "Red" and source == 89 and #slots == 4 and intro == 100 and seed == 491)
+        assert(name == "Red" and source == 89 and #slots == 4 and intro == 38 and seed == 491)
         return 616
     end}}}, {__index = _G})
     assert(assert(loadfile("mods/kanto/trainer_rows.lua", "t", env))()(491, "Red") == 616)

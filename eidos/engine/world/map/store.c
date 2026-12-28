@@ -139,6 +139,13 @@ const Done *bmap_done_get_posed(const void *owner, const char *key, u32 pose, Mo
     if (d == NULL) {
         const BmapRemade *e = bmap_remade_find(key);
 
+        /* Kenon assigns local building numbers per area. Identify the three
+         * indoor statue variants by their materials, keeping distinct cache keys. */
+        if (!e && !strncmp(key, "b1_", 3) && md->nmats == 3 &&
+            !strcmp(md->mats[0].name, "gym_obj1") && !strcmp(md->mats[1].name, "gym_obj2") &&
+            !strcmp(md->mats[2].name, "h_kage")) {
+            e = bmap_remade_find("gym_statue");
+        }
         if ((e == NULL && !remade_pictured(key, md)) || g_bmap_ndones >= 512u) {
             return NULL;                /* (not remade: nothing is kept for it) */
         }

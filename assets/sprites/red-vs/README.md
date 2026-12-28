@@ -16,7 +16,7 @@ Le joueur conserve les deux modèles de dos de Noir. Le vieil homme conserve le 
 | Blue | 12548 | 117 | 68 | 8 |
 
 - Red utilise le membre 170 de `a/0/8/1` et les trois poses du membre 545 de `a/0/5/8` de HeartGold. Le lanceur et `./game-assets prepare` reconstruisent ces fichiers. La classe 122 et ses graphismes 896 à 903 sont ajoutés après ceux de Noir.
-- Le bandeau de Red est ajouté après ceux de Noir, dont celui de Bianca reste intact. Les duels scénarisés de Red emploient une équipe de quatre Pokémon. Les autres tailles utilisent la transition ordinaire.
+- Le bandeau de Red est ajouté après ceux de Noir, dont celui de Bianca reste intact. Les profils 491 et 594 de la campagne créent des copies dédiées à Red pour ses équipes de quatre et six Pokémon. Les répliques de combat se limitent à « ... » et « ...! ».
 - La planche de dos `backs.png` a été fournie par l’utilisateur sous le nom `image.png`. Artiste et conditions de redistribution inconnus. Chaque rangée contient cinq poses agrandies au double.
 - Le convertisseur de la planche et du bandeau conserve une couleur transparente et au plus quinze couleurs visibles. Exécuter `build.py --check` avec le Python du cache HeartGold pour contrôler les ressources du mod. Sans option, il les régénère.
 - Les démonstrations de capture acceptent le champ `instructor` avec le numéro de dos. Les poses sont synchronisées pour `releaseFrame = 36`.
