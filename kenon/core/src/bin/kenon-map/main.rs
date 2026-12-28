@@ -701,6 +701,10 @@ impl Plan {
             let wall = if self.silph_lobby() { 2.5 } else { z as f32 - mesh::WALL_INSET };
             return [p.at[0], y, wall + 0.125];
         }
+        if self.side_door([x, z]) && p.model == 39847 {
+            // The same leaf turned a quarter, its hinge to the north.
+            return [x as f32 + 0.03125, y, z as f32 - 0.0625];
+        }
         if self.hgss_interior() || p.rotation() != 0. || room.back_row(x) != Some(z) {
             return original;
         }
@@ -714,6 +718,14 @@ impl Plan {
             53253 | 53254 => [p.at[0], y, wall + 0.1875],
             _ => original,
         }
+    }
+
+    /// Whether a cabin door hangs on the west wall of the room at this tile.
+    fn side_door(&self, at: [usize; 2]) -> bool {
+        self.room.as_ref().is_some_and(|room| room.bounds[0] == at[0])
+            && self.props.iter().any(|p| {
+                p.model == 39847 && p.rotation() == 90. && p.bounds == [at[0], at[1], 1, 1]
+            })
     }
 
     fn width(&self) -> usize {

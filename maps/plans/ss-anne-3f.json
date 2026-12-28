@@ -10,11 +10,11 @@
     {"model": 32785, "at": [8.5, 3.58], "bounds": [7, 4, 3, 1], "passable": true, "elevation": 0.7},
     {"model": 32785, "at": [11.5, 3.58], "bounds": [10, 4, 3, 1], "passable": true, "elevation": 0.7},
     {"model": 32785, "at": [18.5, 3.58], "bounds": [17, 4, 3, 1], "passable": true, "elevation": 0.7},
-    {"model": 39847, "at": [5.5, 4.04], "bounds": [5, 4, 1, 1]}
+    {"model": 39847, "at": [3.04, 5.5], "bounds": [3, 5, 1, 1], "rotation": 90}
   ],
   "warps": [
     {"at": [21, 4], "kind": "down", "to": [666, 8]},
-    {"at": [5, 4], "kind": "door", "to": [675, 0]}
+    {"at": [3, 5], "kind": "door_east", "to": [675, 0]}
   ],
   "room": {
     "bounds": [3, 4, 20, 4],

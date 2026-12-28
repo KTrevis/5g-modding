@@ -1083,6 +1083,17 @@ impl Mesh {
         Ok(())
     }
 
+    /// The dark opening behind a door leaf, one tile along `[dx, dz]`.
+    fn doorway(&mut self, [x, z]: [f32; 2], [dx, dz]: [f32; 2]) {
+        let point = |u: f32, h: f32| [x + dx * u, h, z + dz * u];
+        self.quad(
+            BACKDROP,
+            [point(0.06, 0.), point(0.94, 0.), point(0.94, 1.5625), point(0.06, 1.5625)],
+            12.,
+            12.,
+        );
+    }
+
     fn wall_step(&mut self, material: &str, x: f32, from: usize, to: usize) {
         for row in from.min(to)..from.max(to) {
             let z = row as f32 - WALL_INSET;
@@ -3853,6 +3864,28 @@ fn block_with(
             }
             if !cutout(r.bounds[0] + r.bounds[2] - 1, r.bounds[1] + row) {
                 m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
+            }
+        }
+        // An open leaf has to show the way out, not the panelling behind it.
+        for door in plan.props.iter().filter(|p| {
+            matches!(p.model, 39847 | 40985) && !p.passable && !p.static_pose
+        }) {
+            let [a, b, _, _] = door.bounds;
+            if plan.side_door([a, b]) {
+                let [x, z] = [a as f32, b as f32 + 1.];
+                m.doorway([x + 0.02, z], [0., -1.]);
+                // The leaf swings past the wall. Keep it out of the void beside the room.
+                m.quad(
+                    BACKDROP,
+                    [[x - 1.25, 0., z], [x - 0.02, 0., z], [x - 0.02, 3.25, z], [x - 1.25, 3.25, z]],
+                    12.,
+                    12.,
+                );
+            } else if door.rotation() == 0.
+                && r.back_row(a) == Some(b)
+                && btx::league_sheet(&r.floor).is_none()
+            {
+                m.doorway([a as f32, b as f32 - WALL_INSET + 0.02], [1., 0.]);
             }
         }
         for item in &r.decor {

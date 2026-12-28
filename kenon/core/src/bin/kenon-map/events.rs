@@ -324,6 +324,9 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
                 z.checked_add_signed(dz).ok_or("Doorstep outside the map")?,
                 Kind::Ladder.codes(),
             )
+        } else if w.kind == Kind::DoorEast && p.side_door([x, z]) {
+            // The leaf on the west wall swings open like a north door.
+            (x, z, [4, 3])
         } else {
             (x, z, w.kind.codes())
         };
@@ -456,6 +459,12 @@ fn a_cave_exit_shows_daylight() {
                 if p.passable || !matches!(p.model, 33709 | 53311 | 39847 | 40985) {
                     continue;
                 }
+                if plan.side_door([p.bounds[0], p.bounds[1]]) {
+                    let [x, _, z] = plan.prop_position(p);
+                    assert!((0.01..0.18).contains(&(x + 0.138 - p.bounds[0] as f32)));
+                    assert!((z + 0.554 - p.bounds[1] as f32 - 0.5).abs() < 0.02);
+                    continue;
+                }
                 let [left, row, width, _] = p.bounds;
                 let [x, _, z] = plan.prop_position(p);
                 let (center, front) = match p.model {
@@ -474,6 +483,19 @@ fn a_cave_exit_shows_daylight() {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_liner_deck_door_hangs_on_the_west_wall() {
+        let plans = pallet_plans();
+        let hall = &plans[&674];
+        let door = &hall.warps[1];
+        assert!(door.kind == Kind::DoorEast && hall.side_door(door.at));
+        assert_eq!(door.to, [675, 0]);
+        // Reached by walking west, with the native swing of a door.
+        let event = &encode(hall, [0, 0]).unwrap()[8 + 20..][..20];
+        assert_eq!(event[4..6], [4, 3]);
+        assert!(!hall.validate().unwrap()[5 * hall.width() + 4]);
     }
 
     #[test]
