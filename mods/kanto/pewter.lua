@@ -35,12 +35,12 @@ actors.onTalk(brock, Gym.leader {
         Q.say("That's an official Pokémon League Badge! Its bearer's Pokémon become more powerful!")
     end,
     prize = {
-        flag = "gotTM34", item = items.tm34, title = "TM34", caption = "Bide", jingle = items.keyItemJingle,
+        flag = "gotTM34", item = items.tm34, title = "TM34", caption = "Rock Tomb", jingle = items.keyItemJingle,
         full = "You don't have room for this!",
         before = function() Q.say("Wait! Take this with you!") end,
         received = function()
-            Q.say("A TM contains a technique that can be taught to Pokémon! TM34 contains Bide!")
-            Q.say("Your Pokémon will absorb damage in battle then pay it back double!")
+            Q.say("A TM contains a technique that can be taught to Pokémon! TM34 contains Rock Tomb!")
+            Q.say("It drops rocks on the target and lowers its Speed!")
         end,
     },
     after = function()

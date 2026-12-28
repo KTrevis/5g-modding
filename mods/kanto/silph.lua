@@ -83,7 +83,11 @@ pickup(8, 6, 19, 14, 45, "an HP Up")
 pickup(9, 6, 18, 17, 60, "an X Accuracy")
 pickup(10, 7, 17, 12, 49, "a Calcium")
 pickup(11, 7, 47, 11, items.tm03, "TM03 Swords Dance")
-pickup(12, 10, 9, 15, items.tm26, "TM26 Earthquake")
+pickup(12, 10, 9, 15, function()
+    -- Before the swap Giovanni gave Fissure, even if this ball was still here.
+    if Q.player:hasItem(items.tm27) then return items.tm26, "TM26 Earthquake" end
+    return items.tm27, "TM27 Fissure"
+end)
 pickup(13, 10, 10, 17, 50, "a Rare Candy")
 pickup(14, 10, 12, 15, 48, "a Carbos")
 

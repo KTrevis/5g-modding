@@ -58,11 +58,11 @@ actors.onTalk(leader, Gym.leader {
     retry = "Sabrina: Speak to me again to collect your Badge.",
     earned = function() Q.say("You received the Marsh Badge!") end,
     prize = {
-        flag = "gotTM46", item = items.tm46, title = "TM46", caption = "Psywave", jingle = items.keyItemJingle,
+        flag = "gotTM46", item = items.tm46, title = "TM46", caption = "Calm Mind", jingle = items.keyItemJingle,
         full = "Sabrina: Make some room in your Bag. I'll hold on to your TM.",
         received = function()
-            Q.say("You received TM46, Psywave!")
-            Q.say("Sabrina: The damage varies with each use. Even I can't predict it.")
+            Q.say("You received TM46, Calm Mind!")
+            Q.say("Sabrina: A quiet mind strengthens both Sp. Atk and Sp. Def.")
         end,
     },
     after = function() Q.say("Sabrina: When I close my eyes now, I see you heading for another Gym.") end,

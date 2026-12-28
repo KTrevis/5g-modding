@@ -45,8 +45,8 @@ trainer(6, 3, 10, 3, 2, 17, "Hazel", 42, {{102,24,34,95,115,73,93}},
 trainer(7, 9, 6, 2, 2, 31, "Laurel", 49, {{69,22,34,35,78,77,74}, {43,22,34,77,78,71,230}, {70,22,34,22,78,77,74}, {44,22,34,71,78,77,230}, {2,22,65,75,79,22,73}},
     "I tend the toughest patch in the garden. Let's see how you fare!", "Erika is right beside me. Watch out for Giga Drain.")
 
-local function explainMegaDrain()
-    Q.say("Erika: Mega Drain restores half the damage you deal as HP. Try it when your partner needs a little care.")
+local function explainGigaDrain()
+    Q.say("Erika: Giga Drain restores half the damage you deal as HP. Try it when your partner needs a little care.")
 end
 
 actors.place {id = "erika", zone = GYM, x = 7, z = 4, dir = 1, sprite = 142,
@@ -67,12 +67,12 @@ actors.place {id = "erika", zone = GYM, x = 7, z = 4, dir = 1, sprite = 142,
             Q.say("Erika: Once a partner learns Strength, you can move boulders outside battle.")
         end,
         prize = {
-            flag = "gotTM21", item = items.tm21, title = "TM21", caption = "Mega Drain", jingle = items.keyItemJingle,
+            flag = "gotTM21", item = items.tm21, title = "TM21", caption = "Giga Drain", jingle = items.keyItemJingle,
             full = "Erika: Your Bag is full. I'll keep the TM here for you.",
             received = function()
-                Q.say("You received TM21, Mega Drain!")
-                explainMegaDrain()
+                Q.say("You received TM21, Giga Drain!")
+                explainGigaDrain()
             end,
         },
-        after = explainMegaDrain,
+        after = explainGigaDrain,
     }}
