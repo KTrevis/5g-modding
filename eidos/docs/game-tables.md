@@ -436,6 +436,7 @@ theirs. Never draw over a trainer of the game.
 
     105 = 10 vs     # behaves as class 10, with a versus picture
     119 = 7         # behaves as class 7
+    120 = 39 logo   # behaves as class 39, with an emblem of its own
 
 The left side is a class from 105 to 255, the right side the game's class it
 behaves as: battle music, kind of versus screen, gender. The pictures and the
@@ -445,9 +446,15 @@ names are members and lines past the end of the game's files. For class
 | File | Content |
 |---|---|
 | `a/0/7/2/<760 + 8n>` to `<767 + 8n>` | battle picture, eight members in the order of the game's sets |
-| `a/1/8/0/<44 + 2n>`, `<45 + 2n>` | versus picture and its palette, with `vs` |
+| `a/1/8/0/<44 + 2n>`, `<45 + 2n>` | versus picture and its palette, with `vs`, or the emblem and its palette, with `logo` |
 | `a/0/0/2/191.msg`, line `105 + n` | class name |
 | `a/0/0/2/176.msg`, line `105 + n` | name on the versus screen, with `vs` |
+
+`logo` is for a class that behaves as one of Team Plasma's (39 and 77). Its
+battles open with the same cut-in, with its own emblem in place of the shield:
+a 128 x 128 picture of 16 colours, tiled and not compressed. Lightning takes
+the hue of its most vivid colour. The engine draws it on a copy in memory
+(`sdk/logo_cutin.c`), and the game's grunts keep their shield.
 
 Without `vs`, the class shows the versus screen of the class it behaves as.
 Pass the number to `Game.StartTrainerDuel` or `Game.DefineTrainer`. A trainer

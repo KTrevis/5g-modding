@@ -15,6 +15,10 @@
  *   bank 191 line 105 + n, the class name; bank 176 the same line, the name
  *            on the versus cut-in
  *
+ * With `logo` instead of `vs`, the two members of a/1/8/0 hold an emblem,
+ * which takes the place of the shield in the cut-in of Team Plasma's classes
+ * (sdk/logo_cutin.c).
+ *
  * The functions below replace the game's (arm9 pokegra.c and tpoke_data.c).
  * For classes 0 to 104 they do what the game's do.
  */
@@ -37,7 +41,7 @@ extern void *bw_dsref_gTpokeDataGenderValueTable GAME_DATA;
 
 enum { ADDED = BW_TRAINER_CLASS_LAST + 1 - BW_TRAINER_CLASSES, KINDS = 28 };
 
-static struct { u8 declared, base, versus; } g_class[ADDED];
+static struct { u8 declared, base, versus, logo; } g_class[ADDED];
 static u32 g_generation;
 static int g_read;
 static u32 g_versus;
@@ -61,14 +65,15 @@ static void read_classes(void)
             line[strcspn(line, "#\r\n")] = 0;
             if (!line[strspn(line, " \t")]) continue;
             int fields = sscanf(line, "%u = %u %7s %c", &id, &base, word, &rest);
-            if (fields < 2 || fields > 3 || (fields == 3 && strcmp(word, "vs")) ||
+            if (fields < 2 || fields > 3 || (fields == 3 && strcmp(word, "vs") && strcmp(word, "logo")) ||
                 id < BW_TRAINER_CLASSES || id > BW_TRAINER_CLASS_LAST || base >= BW_TRAINER_CLASSES) {
-                fprintf(stderr, "eidos: %s:%u: expected `<105 to 255> = <0 to 104> [vs]`\n", path, (unsigned)n);
+                fprintf(stderr, "eidos: %s:%u: expected `<105 to 255> = <0 to 104> [vs|logo]`\n", path, (unsigned)n);
                 continue;
             }
             g_class[id - BW_TRAINER_CLASSES].declared = 1;
             g_class[id - BW_TRAINER_CLASSES].base = (u8)base;
-            g_class[id - BW_TRAINER_CLASSES].versus = fields == 3;
+            g_class[id - BW_TRAINER_CLASSES].versus = !strcmp(word, "vs");
+            g_class[id - BW_TRAINER_CLASSES].logo = !strcmp(word, "logo");
         }
         fclose(f);
     }
@@ -92,6 +97,12 @@ static u32 behaves_as(u32 trainer_class)
 }
 
 void bw_trainer_class_versus(u32 trainer_class) { g_versus = trainer_class; }
+
+u32 bw_trainer_class_logo(void)
+{
+    u32 n = g_versus - BW_TRAINER_CLASSES;
+    return added(g_versus) && g_class[n].logo ? BW_VS_MEMBERS + 2 * n : 0;
+}
 
 const BwNameRow *bw_trainer_class_row(const BwNameRow *row)
 {

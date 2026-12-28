@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "logo_cutin.h"
 #include "port.h"
 #include "region_assets.h"
 #include "vfs.h"
@@ -149,6 +150,7 @@ extern u8 *bw_badge_cutin_archive(const char *rel, u32 *size) __attribute__((wea
 int bw_region_archive_acquire(const char *rel, const u8 **data, u32 *size, u32 *handle)
 {
     u8 *cutin = bw_badge_cutin_archive ? bw_badge_cutin_archive(rel, size) : NULL;
+    if (!cutin) cutin = bw_logo_cutin_archive(rel, size);
     if (cutin) {
         *handle = bw_vfs_adopt(rel, cutin, *size, 1);
         *data = cutin;
