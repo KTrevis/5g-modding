@@ -238,7 +238,7 @@ fn lawn(rgb: u32) -> u32 {
 }
 
 pub fn is_generated(id: &str) -> bool {
-    id == "km_horizon" || indexed_png(id).is_some()
+    matches!(id, "km_rail" | "km_farlight") || indexed_png(id).is_some()
         || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
 }
 
@@ -250,6 +250,9 @@ pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
         .and_then(|set| set.decode(0))
         .ok_or_else(|| "Cannot read tile texture".into())
 }
+
+/// Five-bit colour of the hidden stars.
+const STAR: [u16; 3] = [3, 19, 30];
 
 impl Pack {
     pub fn slate_rock(&mut self, name: &str) {
@@ -347,31 +350,53 @@ impl Pack {
         Ok(())
     }
 
+    /// A copy of a 16-colour sky with stars in its blue. By day their colour
+    /// melts into it. At night they shine (ambiances.lua).
+    pub fn starry(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {
+        let mut sky = set.raw_texture(i).ok_or("Missing sky")?;
+        let mut palette = set.raw_palette(set.palette_index(i).ok_or("Missing sky colours")?).ok_or("Missing sky colours")?;
+        let format = u16::from_le_bytes([sky.params[0], sky.params[1]]);
+        let wide = 8usize << (format >> 4 & 7);
+        if format >> 10 & 7 != 3 {
+            return Err("The sky needs 16 colours".into());
+        }
+        let texel = |data: &[u8], at: usize| data[at / 2] >> (at % 2 * 4) & 15;
+        let used: Vec<u8> = (0..sky.data.len() * 2).map(|at| texel(&sky.data, at)).collect();
+        let free = (1..16u8).rev().find(|c| !used.contains(c)).ok_or("No free sky colour")?;
+        palette.data.resize(palette.data.len().max(32), 0);
+        palette.data[free as usize * 2..][..2].copy_from_slice(&(STAR[0] | STAR[1] << 5 | STAR[2] << 10).to_le_bytes());
+        let mut seed = 77u32;
+        for _ in 0..48 {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let (x, y) = ((seed >> 8) as usize % wide, (seed >> 18) as usize % (used.len() / wide));
+            // The first column of the picture is all sky.
+            let clear = x > 1 && x + 2 < wide && y > 1 && (y + 2) * wide < used.len()
+                && (y - 2..y + 3).all(|v| (x - 2..x + 3).all(|u| used[v * wide + u] == used[y * wide]));
+            if clear {
+                let at = y * wide + x;
+                sky.data[at / 2] = sky.data[at / 2] & !(15 << (at % 2 * 4)) | free << (at % 2 * 4);
+            }
+        }
+        self.images.insert(name.into(), sky);
+        self.colors.insert(format!("{name}_pl"), palette);
+        Ok(())
+    }
+
     pub fn generated(&mut self, id: &str) -> Result<()> {
-        if id == "km_horizon" {
+        if id == "km_rail" {
+            // One flat band per shade. The rails only pick a colour.
             let mut px = [0; 4096];
-            for y in 0..56 {
-                for x in 0..64 {
-                    let dither = (x + y) % 2;
-                    px[y*64+x] = ((y + dither) / 9).min(6) as u8;
-                }
-            }
-            // Stagger the cloud banks above the distant arches.
-            for (x,y,w,h) in [(7,24,7,3),(12,23,4,5),(16,25,5,2),
-                (26,14,4,2),(31,15,4,1),(42,28,5,3),(47,26,4,5),
-                (51,25,3,6),(55,29,6,2),(59,12,4,2)] {
-                for j in 0..h {
-                    for i in 0..w {
-                        if i*i*h*h + j*j*w*w <= w*w*h*h {
-                            px[(y-j)*64+x-i] = 7;
-                            px[(y-j)*64+x+i] = 7;
-                        }
-                    }
-                }
-            }
-            for i in 0..8 { px[(i+56)*64..(i+57)*64].fill(8 + i as u8); }
-            self.pal16(id, px, [0x2775cc,0x3697e5,0x54aeed,0x68c3fa,0x8ddafd,0xb9ecff,0xa5e4ff,0xf5ffff,
+            for i in 0..8 { px[i*512..(i+1)*512].fill(8 + i as u8); }
+            self.pal16(id, px, [0,0,0,0,0,0,0,0,
                 0x203759,0x405e7a,0x6a929b,0xb6e5ca,0xffefb5,0xd36539,0x278781,0xf5faf0]);
+            return Ok(());
+        }
+        if id == "km_farlight" {
+            // Windows of the far coast, the wood and Celadon, then the road lights. They shine at night (ambiances.lua).
+            let px = std::array::from_fn(|i| (i % 64 / 8) as u8);
+            let mut colors = [0; 16];
+            colors[..4].copy_from_slice(&[0x346f72, 0x4a7321, 0xa8c8d8, 0xbdc5c5]);
+            self.pal16(id, px, colors);
             return Ok(());
         }
         if let Some(bytes) = indexed_png(id) {

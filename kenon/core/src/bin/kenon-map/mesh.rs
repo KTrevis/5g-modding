@@ -3589,10 +3589,28 @@ fn block_with(
     let mut mesh = if let Some(deck) = plan.props.iter().find(|p| plan.shape(p) == packs::Shape::Promenade) {
         // The liner supplies the deck. Plan rows describe foot collisions only.
         let mut sea = Mesh::default();
-        for z in -16..48 {
-            sea.ground_strip("sea_mizu1", -16., 48., z as f32, deck.elevation, 0.);
+        // One animated sea up to the horizon of the panorama. A second water
+        // beyond the block would show its edge in the battle light.
+        let (y, side) = (deck.elevation, panorama::SIDE);
+        for left in [16.5 - side, 16.5] {
+            for near in (0..10).map(|i| 48. - 16. * i as f32) {
+                let far = (near - 16.).max(16. + panorama::HORIZON);
+                let u = left.rem_euclid(2.) * 16.;
+                let v = far.rem_euclid(2.) * 16.;
+                sea.0.entry("sea_mizu1".into()).or_default().push((
+                    [[left, y, near], [left + side, y, near], [left + side, y, far], [left, y, far]],
+                    [[u, v + (near - far) * 16.], [u + side * 16., v + (near - far) * 16.], [u + side * 16., v], [u, v]],
+                ));
+            }
         }
         promenade(&mut sea);
+        // The encoder stops 32 tiles from the centre. Shrink the mesh here
+        // and give the scale back to the finished model.
+        for [x, h, z] in sea.0.values_mut().flatten().flat_map(|(points, _)| points) {
+            *x = 16. + (*x - 16.) / PROMENADE_SCALE;
+            *h /= PROMENADE_SCALE;
+            *z = 16. + (*z - 16.) / PROMENADE_SCALE;
+        }
         sea
     } else if let Some(r) = &plan.room {
         let mut m = Mesh::default();
@@ -4359,6 +4377,9 @@ fn block_with(
         }
         body.extend(u32::try_from(sliding.len())?.to_le_bytes());
         body.extend(b"SLID");
+    }
+    if plan.props.iter().any(|p| plan.shape(p) == packs::Shape::Promenade) {
+        nsbmd::set_rigid_scale(&mut body, (64. * PROMENADE_SCALE) as u16).ok_or("Invalid sea scale")?;
     }
     let block = wrap_block(&body, plan, rows, blocked, [first, start], index)?;
     if block.len() > BLOCK_BYTES {
@@ -5924,35 +5945,27 @@ fn a_road_stops_at_the_foot_of_a_fence() {
     assert!(!turf(&rows, 10, 10, true));
 }
 
+const PROMENADE_SCALE: f32 = 4.;
+
 fn promenade(m: &mut Mesh) {
-    let sky = "km_horizon";
-    for (a, b) in [(-16., 4.), (4., 29.), (29., 47.)] {
-        m.quad(
-            sky,
-            [
-                [a, -4., -15.],
-                [b, -4., -15.],
-                [b, 12., -15.],
-                [a, 12., -15.],
-            ],
-            64.,
-            56.,
-        );
-    }
+    // The distance itself is a model of its own, in panorama.rs.
+    let sky = "km_rail";
+    // The planks of the bow lie a little below the feet.
+    const DECK: f32 = -0.14;
     // Follow the turn of the bow around the walkable deck.
     for sign in [-1., 1.] {
         let points: [(f32, f32); 5] = [
-            (0., 12.8),
-            (1.15, 13.4),
-            (5.9, 19.2),
-            (9.05, 24.8),
-            (10., 30.),
+            (0., 13.2),
+            (0.95, 13.8),
+            (5.6, 19.55),
+            (8.75, 25.),
+            (9.65, 30.),
         ];
         for pair in points.windows(2) {
             let [(x, z), (u, w)] = [pair[0], pair[1]];
             let (x, u) = (16.5 + sign * x, 16.5 + sign * u);
             let mut rail = |a, b, c, d, y, h, shade: usize| {
-                let uv = [2., 56.5 + shade as f32];
+                let uv = [2., 4. + 8. * shade as f32];
                 m.0.entry(sky.into()).or_default().push((
                     [[a, y, b], [c, y, d], [c, y + h, d], [a, y + h, b]],
                     [uv; 4],
@@ -5961,54 +5974,17 @@ fn promenade(m: &mut Mesh) {
             for i in 0..(w - z).ceil() as usize {
                 let t = i as f32 / (w - z).ceil();
                 let (a, b) = (x + t * (u - x), z + t * (w - z));
-                rail(a - 0.045, b, a + 0.045, b, 0., 0.74, 3);
+                rail(a - 0.045, b, a + 0.045, b, DECK, 0.74 - DECK, 3);
             }
             let (x, z, u, w) = if sign < 0. {
                 (u, w, x, z)
             } else {
                 (x, z, u, w)
             };
+            // A sill ties the posts to the planks.
+            rail(x, z, u, w, DECK, 0.07, 7);
             rail(x, z, u, w, 0.28, 0.055, 3);
             rail(x, z, u, w, 0.68, 0.1, 7);
         }
     }
-    // A row of tied arches. Draw both ends beyond the walkable sight lines.
-    let mut beam = |x: f32, u: f32, a: f32, b: f32, height: f32, z: f32, shade: usize| {
-        let uv = [2., 56.5 + shade as f32];
-        m.0.entry(sky.into()).or_default().push((
-            [[x, a, z], [u, b, z], [u, b + height, z], [x, a + height, z]],
-            [uv; 4],
-        ));
-    };
-    for i in 0..42 {
-        let x = -16. + i as f32 * 1.5;
-        let coast = |x: f32| -2.35 + (x * 0.42).sin() * 0.43 + (x * 0.9).cos() * 0.2;
-        beam(x, x + 1.5, coast(x), coast(x + 1.5), 0.9, -12., 2);
-    }
-    beam(-16., 47., -3.6, -3.6, 1.8, -11.9, 2);
-    for i in -2..=1 {
-        let x = 7.5 + i as f32 * 18.;
-        let arch = |t: f32| 4.7 * (1. - (t / 9. - 1.).powi(2)).sqrt();
-        for j in 0..18 {
-            let t = j as f32;
-            let (a, b) = (arch(t), arch(t + 1.));
-            beam(x + t, x + t + 1., a, b, 0.44, 1., 0);
-            beam(x + t, x + t + 1., a + 0.12, b + 0.12, 0.27, 1.05, 6);
-            beam(x + t, x + t + 1., a + 0.36, b + 0.36, 0.09, 1.1, 3);
-            if j > 0 {
-                beam(x + t - 0.045, x + t + 0.045, 0., 0., a, 0.95, 2);
-            }
-            beam(x + t, x + t + 0.08, 0., 0., 0.36, 1.4, 1);
-        }
-        beam(x - 0.76, x + 0.76, -3.6, -3.6, 3.54, 1.2, 0);
-        beam(x - 0.62, x + 0.38, -3.6, -3.6, 3.54, 1.25, 2);
-        beam(x - 1., x + 1., -3.6, -3.6, 0.85, 1.3, 1);
-        beam(x - 1., x + 1., -0.93, -0.93, 0.35, 1.35, 3);
-        beam(x - 0.1, x + 0.1, 0., 0., 2.2, 1.55, 0);
-        beam(x - 0.22, x + 0.22, 2.2, 2.2, 0.42, 1.6, 4);
-    }
-    beam(-15., 47., -0.66, -0.66, 0.66, 1.7, 0);
-    beam(-15., 47., -0.46, -0.46, 0.32, 1.75, 6);
-    beam(-15., 47., -0.12, -0.12, 0.12, 1.8, 4);
-    beam(-15., 47., 0.36, 0.36, 0.08, 1.85, 1);
 }

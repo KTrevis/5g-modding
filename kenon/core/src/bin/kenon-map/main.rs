@@ -20,6 +20,7 @@ mod events;
 mod mesh;
 mod nitro3d;
 mod packs;
+mod panorama;
 mod relief;
 mod scenery;
 mod textures;
@@ -819,7 +820,7 @@ impl Plan {
             .flatten()
             .filter_map(Cell::texture)
             .chain(self.details.iter().map(|d| d.texture.as_str()))
-            .chain(self.props.iter().any(|m| self.shape(m) == packs::Shape::Promenade).then_some("km_horizon"))
+            .chain(self.props.iter().any(|m| self.shape(m) == packs::Shape::Promenade).then_some("km_rail"))
             .chain(self.rows.iter().flatten()
                 .any(|c| matches!(c.texture(), Some("hg_ve_sand" | "hg_sa_walk")))
                 .then_some(btx::LAWN_EDGE))
@@ -2483,7 +2484,7 @@ fn compile(
         view[..4].copy_from_slice(&158i32.to_le_bytes());
         view[4..8].copy_from_slice(&2430i32.to_le_bytes());
         view[18..20].copy_from_slice(&3500u16.to_le_bytes());
-        view[24..28].copy_from_slice(&(1600i32 * 4096).to_le_bytes());
+        view[24..28].copy_from_slice(&(3000i32 * 4096).to_le_bytes());
         view[36..40].copy_from_slice(&(22i32 * 4096).to_le_bytes());
         settings.extend(view);
     }

@@ -10,11 +10,16 @@
 
 ## Extérieur du Royal Unys
 
-Le [port](../maps/plans/ss-anne-harbor.json) et le [pont](../maps/plans/ss-anne-deck.json) utilisent deux copies du modèle de Noir `c03_ship_01` (Kenon 46879, archive `a/2/2/9`, membre 46, modèle local 205). Le ferry des îles Sevii garde le modèle 43680. Les deux copies conservent les textures et l’animation d’écume du bateau d’origine. Le matériau `h` anime la texture `C3Ship_wa`.
+Le [port](../maps/plans/ss-anne-harbor.json) et le [pont](../maps/plans/ss-anne-deck.json) utilisent deux copies du modèle de Noir `c03_ship_01` (Kenon 46879, archive `a/2/2/9`, membre 46, modèle local 205). Le ferry des îles Sevii garde le modèle 43680. Les deux copies conservent les textures du bateau d’origine. Seule celle du port garde son écume animée : depuis le pont, la coque la cache et la vue de combat la dessinait debout. Le matériau `h` anime la texture `C3Ship_wa`.
 
 - Au port, le facteur 40/64 laisse le joueur visible au bout du quai. Le pivot local (44, 31.7) correspond à (140, 319.7) pour le départ dans `ship.lua`.
 - Sur le pont, le facteur 108/64 place la proue à 3.375 cases au-dessus de la ligne de flottaison. La mer est à −3.4. Les cases du plan délimitent la marche. Le modèle fournit la surface visible. La caméra basse regarde vers le nord. La piste cyclable apparaît derrière la proue.
+- La vue est un modèle à part (Kenon 53015), construit par [panorama.rs](../kenon/core/src/bin/kenon-map/panorama.rs) avec les vraies pièces de la Route 17 d’HeartGold : tablier, barrières, lampadaires et 26 arches. Carmin est à peu près aussi loin de la piste que la piste est longue : on la voit donc entière, basse sur l’horizon. Le nord est à droite, avec la Route 16 et les toits de Céladopole. Le sud est à gauche, avec la Route 18. Les piles régulières sous le tablier sont un ajout.
+- La mer animée du bloc va jusqu’à l’horizon, à l’échelle 256 au lieu de 64. Une seconde mer dans le panorama se voyait en combat. La rambarde repose sur les planches, à −0,14.
+- Les ambiances `bow` d’[ambiances.lua](../mods/kanto/ambiances.lua) gardent le lointain net. Les étoiles, les fenêtres et les lampes de la piste brillent le soir et la nuit. Le modèle partage la mémoire du terrain avec 71 zones : le jeu plante quand l’archive `a/2/2/9/32` passe d’environ 440 à 456 Ko.
 - La sortie du pont en (16, 26) donne sur la porte du troisième étage en (5, 4). Red se tient à gauche de l’allée centrale en (15, 16). La caméra de combat est commune aux deux marins et à Red.
+
+La [vidéo de la vue](../build-atlas/rivaux/oceane-panorama/piste-cyclable.mp4) montre la sortie sur le pont, la marche jusqu’à Red et le retour, le jour, le soir et la nuit.
 
 ## Optional combat
 

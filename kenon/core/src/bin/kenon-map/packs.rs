@@ -182,11 +182,19 @@ fn liner_bow(file: &[u8]) -> Result<Vec<u8>> {
     if model.name != "c03_ship_01" || model.pos_scale != 64. {
         return Err("Unexpected liner geometry".into());
     }
-    let lists: Vec<_> = model.shapes.into_iter().map(|mut tris| {
+    // The hull hides its foam from the deck, but the battle view draws that
+    // flat sheet upright. The harbour keeps it.
+    let foam: BTreeSet<_> = model.draws.iter()
+        .filter(|d| model.materials[d.material].texture.as_deref() == Some("C3Ship_wa")).map(|d| d.shape).collect();
+    let lists: Vec<_> = model.shapes.into_iter().enumerate().map(|(shape, mut tris)| {
+        if foam.contains(&shape) {
+            return vec![0; 4];
+        }
         tris.retain(|t| t.iter().any(|v| v.pos[2] < -1.75));
         for v in tris.iter_mut().flatten() {
-            // Keep the pivot in view even from the tip of the bow.
-            v.pos[2] += 24. / 6.75;
+            // Keep the pivot in view even from the tip of the bow. Vertices
+            // stop at 8 units and would wrap round past that.
+            v.pos[2] = (v.pos[2] + 24. / 6.75).min(7.99);
             v.pos[1] = v.pos[1].min(0.59);
         }
         rigid_triangles(tris)
@@ -381,6 +389,9 @@ const LIFT_DOWN: u16 = 0xe001;
 
 // HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
+    if code == panorama::MODEL {
+        return Some(panorama::model());
+    }
     // Preserve Kanto's edited facades and hand-tuned variants.
     curated(code).or_else(|| nitro3d::prop(code))
 }
@@ -997,6 +1008,7 @@ pub fn prepare(
         let mut models: Vec<_> = models.into_iter().collect();
         // The cut plant takes the original's place so later local IDs stay put.
         models.sort_by_key(|&(code, fixed, shape)| (match code {
+            panorama::MODEL => 12,
             _ if matches!(shape, Shape::Moored | Shape::Promenade) => 11,
             _ if shape == Shape::Mirrored => 10,
             // Append Victory Road's rock without renumbering the shared furniture.

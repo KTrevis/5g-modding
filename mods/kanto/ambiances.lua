@@ -44,6 +44,10 @@ look.texture({0x66C850E4}, {emit={0x9060ff, .9}, from=0x8040f8, range=.3, radius
 look.texture({0xD443F762}, {emit={0xff9a30, .7}, keep=.6, radius=4, halo=.3})
 -- The crystal balls of the Name Rater.
 look.texture({0xFE43B82A}, {emit={0xffdc90, .8}, keep=.6, radius=5, halo=.7})
+-- Across the bay from the S.S. Anne: lit windows, the lights of Cycling Road
+-- and the stars hidden in the blue of the sky.
+look.texture({0xC111E4CD}, {emit={0xffc870, 1.6}, keep=.1})
+look.texture({0x0DAA18F2}, {emit={0xfff2d0, 1.3}, from=0x189cf6, range=.05})
 -- Water.
 look.texture({0x306D5EF2, 0x05DFCFF4}, {water=true})
 
@@ -90,6 +94,12 @@ define("sea dawn", {extends="dawn", water=1.7, fogDensity=.026})
 define("sea dusk", {extends="dusk", water=1.9, sunColor={0xffa85c, 1.9}, fogDensity=.022})
 define("sea night", {extends="night", water=1.9, sunColor={0xc6dcff, .95}})
 local coast = {dawn="sea dawn", day="sea", dusk="sea dusk", night="sea night"}
+-- The bow of the S.S. Anne: the far shore stays sharp behind a thin haze.
+define("bow", {extends="sea", focusBlur=1.2, focusFar=140, fogDensity=.0035, cookie=0, shafts=0, occlusion=.2})
+define("bow dawn", {extends="sea dawn", focusBlur=1.2, focusFar=140, fogDensity=.0035, cookie=0, shafts=0, occlusion=.2})
+define("bow dusk", {extends="sea dusk", focusBlur=1.2, focusFar=140, fogDensity=.0035, cookie=0, shafts=0, occlusion=.2})
+define("bow night", {extends="sea night", water=1.2, exposure=.92, focusBlur=1.2, focusFar=140, fogDensity=.0035, cookie=0, shafts=0, occlusion=.2})
+local bow = {dawn="bow dawn", day="bow", dusk="bow dusk", night="bow night"}
 
 -- Bare rock: a hard, high sun and dust.
 define("mountain", {
@@ -164,7 +174,8 @@ define("aurora", {
 
 zones({428, 434, 473, 545, 575, 458, 620, 443}, country)
 zones({429, 440, 468, 469, 471, 495, 515, 518, 521, 527, 530, 533, 536, 542, 748}, country)
-zones({524, 539, 650, 675, 725, 726, 740, 741, 747, 804, 811, 812, 813, 814, 815, 816, 817, 819, 820, 821,
+zones({675}, bow)
+zones({524, 539, 650, 725, 726, 740, 741, 747, 804, 811, 812, 813, 814, 815, 816, 817, 819, 820, 821,
     822, 823, 824, 825, 826, 827, 810}, coast)
 zones({451, 452, 454, 509, 514, 750}, rock)
 zones({442, 680, 681, 682, 683, 887, 888}, woods)
