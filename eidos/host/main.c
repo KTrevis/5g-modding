@@ -745,6 +745,9 @@ static char **mobile_args(int *argc)
 #endif
 #if defined(__ANDROID__)
     setenv("EIDOS_EDGE_MARGIN", "2", 1);
+    setenv("EIDOS_LOOK_ES", "1", 1);
+    /* Avoid supersampling on mobile GPUs. */
+    setenv("EIDOS_LOOK_SIZE", "0", 0);
 #endif
 #if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
     /* a phone: the on-screen controller's button on the hint bar (engine/ui/touchpad.c) */
