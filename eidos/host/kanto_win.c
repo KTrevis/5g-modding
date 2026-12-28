@@ -14,9 +14,28 @@ static int fail(const wchar_t *message)
 }
 
 #ifdef KANTO_LAUNCHER_DLL
-__declspec(dllexport) int kanto_launch(KantoSync *sync, char *mods, size_t capacity)
+static KantoUI ui;
+
+static BOOL CALLBACK find_game(HWND window, LPARAM pid)
 {
-    KantoUI ui = {0};
+    DWORD owner;
+    GetWindowThreadProcessId(window, &owner);
+    return owner != (DWORD)pid || !IsWindowVisible(window);
+}
+
+static void wait_for_game(HANDLE process)
+{
+    /* Stop on the first visible game window, early exit or launch failure. */
+    while (process && !ui.closing && WaitForSingleObject(process, 24) == WAIT_TIMEOUT &&
+           EnumWindows(find_game, GetProcessId(process))) {
+        kanto_frame(&ui);
+    }
+    kanto_close(&ui);
+}
+
+__declspec(dllexport) int kanto_launch_v2(KantoSync *sync, char *mods, size_t capacity,
+                                         void (**loading)(HANDLE))
+{
     if (!kanto_open(&ui)) {
         kanto_close(&ui);
         return fail(L"Could not open the launcher. Check the folder tools\\ui.");
@@ -28,8 +47,16 @@ __declspec(dllexport) int kanto_launch(KantoSync *sync, char *mods, size_t capac
     }
     if (status == 1) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Kanto", mods, ui.window);
     while (!status && !ui.closing && kanto_frame(&ui) != PLAY) SDL_Delay(24);
-    kanto_close(&ui);
+    if (!status && !ui.closing) kanto_loading(&ui);
+    if (!status && !ui.closing && loading) *loading = wait_for_game;
+    else kanto_close(&ui);
     return ui.closing ? 2 : status;
+}
+
+/* Older bootstraps do not call back after CreateProcess. */
+__declspec(dllexport) int kanto_launch(KantoSync *sync, char *mods, size_t capacity)
+{
+    return kanto_launch_v2(sync, mods, capacity, NULL);
 }
 #else
 int kanto_prepare(int *argc, char ***argv)
