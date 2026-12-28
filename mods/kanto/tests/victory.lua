@@ -224,14 +224,13 @@ for _, outcome in ipairs({1,2,4,0}) do
     if outcome == 2 or outcome == 0 then
         assert(not actors.emberMoltres)
         reload()
-        if outcome == 0 then
-            assert(s.moltresDefeated and not actors.emberMoltres)
-            s.moltresDefeated = nil
-            reload()
-        end
     end
     assert(actors.emberMoltres)
 end
+-- An older save marked by a knockout gets it back too.
+s.moltresDefeated = true
+reload()
+assert(actors.emberMoltres)
 result, caught = 3, 1
 talk("emberMoltres")
 assert(starts == 5 and s.beatMoltres and not actors.emberMoltres)
