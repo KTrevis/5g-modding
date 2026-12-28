@@ -110,25 +110,25 @@ local function trainer(index, x, z, dir, range, sprite, class, name, party, befo
         name = name, class = class, party = party,
         before = before, after = after}
 end
-trainer(1, 26, 11, 3, 3, 44, 76, "Hal", {{60,18,11,55,95}, {116,18,33,145,108}},
+trainer(1, 26, 11, 3, 3, 44, 76, "Hal", {{60,18,11,145,95,55}, {116,18,33,145,108,43}},
     "Heads, I lead with Poliwag. Tails, Horsea!", "That coin always lands on heads.")
-trainer(2, 39, 12, 2, 3, 44, 76, "Len", {{69,18,34,22,35}, {43,18,34,71,77}},
+trainer(2, 39, 12, 2, 3, 44, 76, "Len", {{69,18,34,74,35,79,77}, {43,18,34,230,77,78,79}},
     "I picked my team on a walk through the grass.", "Next time I'll try fishing.")
-trainer(3, 32, 16, 3, 3, 11, 2, "Bo", {{23,21,22,44,40,35}},
+trainer(3, 32, 16, 3, 3, 11, 2, "Bo", {{23,21,22,43,40,44,137}},
     "Watch where you step! That's my Ekans!", "It likes the warm stones.")
-trainer(4, 40, 18, 3, 3, 67, 44, "Gus", {{81,21,42,84,48,33}},
+trainer(4, 40, 18, 3, 3, 67, 44, "Gus", {{81,21,42,84,48,49,86}},
     "My compass spins whenever I send this one out!", "I should stick to the signs.")
-trainer(5, 26, 20, 3, 4, 11, 2, "Tim", {{27,19,8,10,28}, {41,19,39,44,48}},
+trainer(5, 26, 20, 3, 4, 11, 2, "Tim", {{27,19,8,10,111,28,40}, {41,19,39,141,310,48,44}},
     "I've been training underground!", "Zubat misses the dark.")
-trainer(6, 48, 10, 3, 3, 44, 76, "Oli", {{100,18,43,84,33}, {81,18,42,84,48}},
+trainer(6, 48, 10, 3, 3, 44, 76, "Oli", {{100,18,43,268,33,103,49}, {81,18,42,33,84,48,49}},
     "I bet you'll get a shock out of this!", "I think my hair is standing up.")
-trainer(7, 58, 11, 2, 3, 44, 76, "Vic", {{58,18,22,52,44}, {37,18,18,52,98}},
+trainer(7, 58, 11, 2, 3, 44, 76, "Vic", {{58,18,22,44,46,52,43}, {37,18,18,39,46,98,261}},
     "Two fire types on a sunny day. I like my odds!", "Time for a cool drink.")
-trainer(8, 55, 16, 2, 4, 11, 2, "Kit", {{19,17,50,98,33}, {19,17,50,98,44}, {20,17,50,44,98}},
+trainer(8, 55, 16, 2, 4, 11, 2, "Kit", {{19,17,50,33,39,98,158}, {19,17,50,33,39,98,158}, {20,17,50,33,39,98,158}},
     "Three sets of teeth! Count them!", "My shoelaces never last long.")
-trainer(9, 48, 23, 3, 3, 67, 44, "Dex", {{81,18,42,84,33}, {81,18,42,84,48}, {82,18,42,84,49}},
+trainer(9, 48, 23, 3, 3, 67, 44, "Dex", {{81,18,42,33,84,48,49}, {81,18,42,33,84,48,49}, {82,18,42,33,84,48,49}},
     "I built a whole circuit out here!", "One loose connection and it all falls apart.")
-trainer(10, 59, 25, 2, 4, 11, 2, "Jay", {{32,18,38,64,24}, {33,18,38,40,24}},
+trainer(10, 59, 25, 2, 4, 11, 2, "Jay", {{32,18,38,64,116,24,40}, {33,18,38,64,116,24,40}},
     "My two partners sharpen their horns on that fence!", "Look closely. You can see the scratches!")
 
 -- Both pickups sit along the eastern path, clear of the gaps in the ledges.

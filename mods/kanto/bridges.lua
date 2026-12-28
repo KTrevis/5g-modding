@@ -21,102 +21,82 @@ local function trainer(route, index, kind, name, x, z, dir, range, party, before
         before = before, after = after}
 end
 
--- Species, ability, three moves. Keep the original route parties and levels.
-local sets = {
-    [1]={65,22,73,77}, [2]={65,75,73,79}, [16]={51,16,98,28}, [17]={51,17,98,28},
-    [19]={50,98,44,39}, [21]={51,64,31,43}, [22]={51,31,119,43}, [25]={9,84,86,98},
-    [26]={9,85,98,86}, [32]={38,24,64,40}, [33]={38,24,31,40}, [35]={56,3,47,107},
-    [40]={56,3,47,111}, [43]={34,72,77,78}, [44]={34,72,78,79}, [52]={53,6,44,103},
-    [60]={11,55,95,3}, [69]={34,22,35,79}, [72]={29,51,48,35}, [83]={51,64,210,14}, [84]={50,64,31,45},
-    [85]={50,64,31,161}, [88]={1,124,1,50}, [89]={1,124,50,107}, [90]={75,55,48,110},
-    [100]={43,49,33,103}, [101]={43,84,49,103}, [109]={26,123,33,108}, [110]={26,124,108,33},
-    [114]={34,72,20,78}, [116]={33,55,108,43}, [118]={33,64,48,30}, [129]={33,150,33},
-}
-local function team(level, ...)
-    local party = {}
-    for _, species in ipairs({...}) do
-        local set = sets[species]
-        party[#party + 1] = {species,level,set[1],set[2],set[3],set[4]}
-    end
-    return party
-end
-
-trainer(12,1,fisher,"Ned", 15,25, 2,4, team(22,118,60,118),
+trainer(12,1,fisher,"Ned", 15,25, 2,4, {{118,22,33,39,346,48,30}, {60,22,11,145,95,55,3}, {118,22,33,39,346,48,30}},
     "Watch the float! A tiny tug can mean a big catch.", "Three bites in one morning. I got lucky.")
-trainer(12,2,fisher,"Hank", 6,39, 0,4, team(24,72,118),
-    "My line snagged on something soft. Want to see?", "Those tentacles nearly tied my rod in knots.")
-trainer(12,3,camper,"Glen", 15,97, 2,3, team(29,32,33),
-    "Mind the spikes when you walk past my tent!", "The little one chewed through my sleeping bag.")
-trainer(12,4,rocker,"Lars", 13,87, 2,5, team(29,100,101),
-    "Can you hear my amp from the other pier?", "One spark and the whole thing went quiet.")
-trainer(12,5,fisher,"Neil", 15,43, 1,3, team(27,118),
+trainer(12,2,fisher,"Hank", 6,39, 0,4, {{118,27,33,346,48,30,175}},
     "One cast. One catch. One battle?", "A single fish kept me busy all day!")
-trainer(12,6,fisher,"Finn", 7,48, 3,4, team(21,60,90,118,116),
-    "I try a different bait on each hook.", "Horsea went for the bit of red ribbon.")
-trainer(12,7,fisher,"Chip", 13,105, 3,4, team(24,129,129),
+trainer(12,3,camper,"Glen", 15,97, 2,3, {{32,29,38,24,40,30,270}, {33,29,38,24,40,30,270}},
+    "Mind the spikes when you walk past my tent!", "The little one chewed through my sleeping bag.")
+trainer(12,4,rocker,"Lars", 13,87, 2,5, {{100,29,43,103,49,209,120}, {101,29,43,103,49,209,120}},
+    "Can you hear my amp from the other pier?", "One spark and the whole thing went quiet.")
+trainer(12,5,fisher,"Neil", 15,43, 1,3, {{129,24,33,150,33}, {129,24,33,150,33}},
     "Two fish jumped right into my bucket!", "Think they'll ever learn to do that on cue?")
+trainer(12,6,fisher,"Finn", 7,48, 3,4, {{60,21,11,145,95,55,3}, {90,21,75,33,110,333,48}, {118,21,33,39,346,48,30}, {116,21,33,145,108,43}},
+    "I try a different bait on each hook.", "Horsea went for the bit of red ribbon.")
+trainer(12,7,fisher,"Chip", 13,105, 3,4, {{72,24,29,40,48,132,51}, {118,24,33,346,48,30,175}},
+    "My line snagged on something soft. Want to see?", "Those tentacles nearly tied my rod in knots.")
 
-trainer(13,1,keeper,"Perry", 76,14, 3,5, team(29,16,17),
+trainer(13,1,keeper,"Perry", 76,14, 3,5, {{16,29,51,16,98,18,17}, {17,29,51,16,98,18,17}},
     "Watch my birds skim the water!", "Their wings barely touched the waves.")
-trainer(13,2,girl,"Maya", 71,15, 3,3, team(24,16,52,19,25,52),
+trainer(13,2,girl,"Maya", 71,15, 3,3, {{16,24,51,28,16,98,18}, {52,24,53,10,45,44,6}, {19,24,50,39,98,158,116}, {25,24,9,86,98,104,21}, {52,24,53,10,45,44,6}},
     "Everyone picked a different way through the fences.", "Counting tails is easier than counting heads!")
-trainer(13,3,girl,"Gail", 40,10, 2,4, team(30,60,60),
+trainer(13,3,girl,"Gail", 40,10, 2,4, {{60,30,11,95,55,3,240}, {60,30,11,95,55,3,240}},
     "I can tell my twins apart. Can you?", "The sleepy one always yawns first.")
-trainer(13,4,girl,"Jo", 39,12, 2,3, team(27,16,52,16,17),
+trainer(13,4,girl,"Jo", 39,12, 2,3, {{16,27,51,16,98,18,17}, {52,27,53,45,44,6,185}, {16,27,51,16,98,18,17}, {17,27,51,16,98,18,17}},
     "My cat thinks it belongs in a flock!", "It waits for the others to land before it eats.")
-trainer(13,5,girl,"Lena", 88,9, 1,5, team(28,118,60,116),
+trainer(13,5,girl,"Lena", 88,9, 1,5, {{118,28,33,346,48,30,175}, {60,28,11,95,55,3,240}, {116,28,33,145,108,43,55}},
     "I brought a little bit of the sea with me.", "The tide is coming in. I should head home.")
-trainer(13,6,keeper,"Reed", 9,8, 3,5, team(25,21,16,16,21,21),
+trainer(13,6,keeper,"Reed", 9,8, 3,5, {{21,25,51,43,31,228,332}, {16,25,51,16,98,18,17}, {16,25,51,16,98,18,17}, {21,25,51,43,31,228,332}, {21,25,51,43,31,228,332}},
     "A whistle brings the whole flock back to me.", "It took weeks to teach them that tune.")
-trainer(13,7,beauty,"Vera", 46,12, 3,4, team(27,19,25,19),
+trainer(13,7,beauty,"Vera", 46,12, 3,4, {{19,27,50,98,158,116,228}, {25,27,9,98,104,21,85}, {19,27,50,98,158,116,228}},
     "Keep an eye on the tail in the middle!", "The zigzag gives it away.")
-trainer(13,8,beauty,"Faye", 54,12, 3,4, team(29,35,52),
+trainer(13,8,beauty,"Faye", 54,12, 3,4, {{35,29,56,266,107,111,118}, {52,29,53,45,44,6,185}},
     "One likes moonlight. The other likes shiny coins.", "We go looking for treasure after dark.")
-trainer(13,9,biker,"Bert", 9,10, 3,4, team(28,109,109,109),
+trainer(13,9,biker,"Bert", 9,10, 3,4, {{109,28,26,108,124,123,139}, {109,28,26,108,124,123,33}, {109,28,26,108,124,123,33}},
     "You followed that trail of smoke?", "I promise my bike runs clean!")
-trainer(13,10,keeper,"Ari", 9,16, 3,5, team(26,16,17,21,22),
+trainer(13,10,keeper,"Ari", 9,16, 3,5, {{16,26,51,16,98,18,17}, {17,26,51,28,16,98,18}, {21,26,51,43,31,228,332}, {22,26,51,45,43,31,228}},
     "Two pairs of wings against two more. Pick a side!", "They race each other all the way to Fuchsia.")
 
-trainer(14,1,keeper,"Sol", 11,3, 1,4, team(28,16,84,17),
+trainer(14,1,keeper,"Sol", 11,3, 1,4, {{16,28,51,16,98,18,17}, {84,28,50,228,31,161,99}, {17,28,51,16,98,18,17}},
     "The early bird gets the first battle!", "We've been up since dawn.")
-trainer(14,2,keeper,"Ed", 18,5, 1,4, team(26,16,21,16,22),
+trainer(14,2,keeper,"Ed", 18,5, 1,4, {{16,26,51,16,98,18,17}, {21,26,51,43,31,228,332}, {16,26,51,16,98,18,17}, {22,26,51,45,43,31,228}},
     "Do you hear four different calls?", "Two voices sound almost the same.")
-trainer(14,3,keeper,"Cal", 12,8, 1,4, team(29,17,22),
+trainer(14,3,keeper,"Cal", 12,8, 1,4, {{17,29,51,16,98,18,17}, {22,29,51,45,43,31,228}},
     "Which beak looks sharper?", "A strong wing matters just as much.")
-trainer(14,4,keeper,"Ray", 16,14, 0,4, team(28,21,84,22),
+trainer(14,4,keeper,"Ray", 16,14, 0,4, {{21,28,51,43,31,228,332}, {84,28,50,228,31,161,99}, {22,28,51,45,43,31,228}},
     "Try running into a headwind!", "Doduo runs faster than I can pedal.")
-trainer(14,5,keeper,"Lee", 21,16, 2,5, team(33,83),
+trainer(14,5,keeper,"Lee", 21,16, 2,5, {{83,33,51,31,282,210,14}},
     "That stalk is a sword in the right wings!", "We look for a fresh stalk every spring.")
-trainer(14,6,keeper,"Ben", 6,24, 0,4, team(29,21,22),
+trainer(14,6,keeper,"Ben", 6,24, 0,4, {{21,29,51,43,31,228,332}, {22,29,51,45,43,31,228}},
     "This bend is perfect for a diving turn.", "The wind changes just above the fence.")
-trainer(14,7,biker,"Mac", 9,18, 1,4, team(26,109,109,88,109),
+trainer(14,7,biker,"Mac", 9,18, 1,4, {{109,26,26,108,124,123,33}, {109,26,26,108,124,123,33}, {88,26,1,103,107,124,50}, {109,26,26,108,124,123,33}},
     "You're on our practice track!", "We ride single file around that bend.")
-trainer(14,8,biker,"Dale", 10,13, 3,3, team(28,88,88,109),
+trainer(14,8,biker,"Dale", 10,13, 3,3, {{88,28,1,103,107,124,50}, {88,28,1,103,107,124,50}, {109,28,26,108,124,123,33}},
     "My tires keep sticking together!", "I should keep Grimer out of the garage.")
-trainer(14,9,biker,"Rick", 19,19, 2,5, team(29,109,89),
+trainer(14,9,biker,"Rick", 19,19, 2,5, {{109,29,26,108,124,123,33}, {89,29,1,103,107,124,50}},
     "Bet you can't get past my road crew!", "All clear. Take the road west for Fuchsia.")
-trainer(14,10,biker,"Hugh", 11,15, 3,2, team(29,109,88),
+trainer(14,10,biker,"Hugh", 11,15, 3,2, {{109,29,26,108,124,123,33}, {88,29,1,103,107,124,50}},
     "A little dirt never hurt a bike.", "Maybe a little less next time.")
 
-trainer(15,1,girl,"Nora", 43,19, 1,3, team(28,44,43,43),
+trainer(15,1,girl,"Nora", 43,19, 1,3, {{44,28,34,77,78,79,51}, {43,28,34,77,78,79,51}, {43,28,34,77,78,79,51}},
     "I picked a shady spot for my garden.", "Their leaves perk up at sunset.")
-trainer(15,2,girl,"Amy", 58,20, 2,4, team(29,25,26),
+trainer(15,2,girl,"Amy", 58,20, 2,4, {{25,29,9,98,104,21,85}, {26,29,9,84,39,98,85}},
     "My partners can light the road at night.", "They like to flash their cheeks in time.")
-trainer(15,3,keeper,"Will", 31,22, 0,3, team(26,17,83,84,16),
+trainer(15,3,keeper,"Will", 31,22, 0,3, {{17,26,51,28,16,98,18}, {83,26,51,43,31,282,210}, {84,26,50,228,31,161,99}, {16,26,51,16,98,18,17}},
     "Four birds and five heads. Want to count?", "One always looks the other way.")
-trainer(15,4,keeper,"Jay", 35,22, 0,3, team(28,85,84,84),
+trainer(15,4,keeper,"Jay", 35,22, 0,3, {{85,28,50,228,31,161,99}, {84,28,50,228,31,161,99}, {84,28,50,228,31,161,99}},
     "My runners are ready. Are you?", "Three heads make for a noisy finish.")
-trainer(15,5,beauty,"Ivy", 53,22, 0,3, team(29,17,40),
+trainer(15,5,beauty,"Ivy", 53,22, 0,3, {{17,29,51,16,98,18,17}, {40,29,56,47,50,111,3}},
     "Feel how soft their feathers and fur are!", "We spend hours brushing out the dust.")
-trainer(15,6,beauty,"Rose", 41,18, 3,4, team(29,1,2),
+trainer(15,6,beauty,"Rose", 41,18, 3,4, {{1,29,65,77,79,75,230}, {2,29,65,77,79,75,230}},
     "See that big bud? It's nearly ready.", "I wonder what color the flower will be.")
-trainer(15,7,biker,"Dan", 50,19, 1,3, team(25,109,109,110,109,88),
+trainer(15,7,biker,"Dan", 50,19, 1,3, {{109,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {110,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {88,25,1,107,124,50,1}},
     "You made it through the haze!", "I should give the others a head start.")
-trainer(15,8,biker,"Phil", 46,22, 0,3, team(28,109,88,110),
+trainer(15,8,biker,"Phil", 46,22, 0,3, {{109,28,26,108,124,123,33}, {88,28,1,103,107,124,50}, {110,28,26,108,124,123,33}},
     "Think you can handle the last hill?", "The rest is downhill to the gate.")
-trainer(15,9,girl,"Beth", 37,13, 3,4, team(33,35),
+trainer(15,9,girl,"Beth", 37,13, 3,4, {{35,33,56,107,111,118,322}},
     "It's so quiet up here. We can practice our song.", "Clefairy needs a little more practice.")
-trainer(15,10,girl,"Tess", 20,22, 0,3, team(29,69,43,114),
+trainer(15,10,girl,"Tess", 20,22, 0,3, {{69,29,34,79,77,78,51}, {43,29,34,77,78,79,51}, {114,29,34,74,77,22,20}},
     "Watch your ankles in the tall grass!", "The vines curl around anything that moves.")
 
 actors.place {zone = 714, id = "bridge-watch", sprite = 72, x = 6, z = 8, dir = 3,

@@ -32,13 +32,10 @@ visitor(UPPER, "tower-scope-hint", 7, 10, 3, 184,
     "Even we Channelers can't tell who's haunting this tower. A Silph Scope could reveal their true forms.")
 
 -- Party order follows the player's choice in Pallet Town.
-local function growlithe(level) return {58, level, 18, 44, 52, 46} end
-local function gyarados(level) return {130, level, 22, 44, 82} end
-local function exeggcute(level) return {102, level, 34, 140, 95, 73} end
 local teams = {
-    {exeggcute(23), gyarados(22), {5, 25, 66, 10, 52, 82}},
-    {growlithe(23), exeggcute(22), {8, 25, 67, 55, 44, 110}},
-    {gyarados(23), growlithe(22), {2, 25, 65, 22, 73, 75}},
+    {{102,23,34,95,115,73,93}, {130,22,22,37,44}, {5,25,66,45,52,232,108}},
+    {{58,23,18,46,52,43,316}, {102,22,34,95,115,73,93}, {8,25,67,110,55,44,229}},
+    {{130,23,22,37,44}, {58,22,18,46,52,43,316}, {2,25,65,22,77,79,75}},
 }
 
 local function leave(actor, east)
@@ -72,7 +69,7 @@ local function challenge(actor)
     end
     local team = teams[state.starterChoice1g]
     local won = Trainer.fight(Q.map(UPPER):npc(info.object), name, 103, {
-        {17, 25, 51, 16, 28, 98}, team[1], team[2], {64, 20, 28, 93, 50, 100}, team[3],
+        {17,25,51,28,16,98,18}, team[1], team[2], {64,20,28,100,134,93,50}, team[3],
     })
     restoreMusic()
     if not won then return end

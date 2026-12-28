@@ -24,10 +24,7 @@ actors.onTalk(brock, Gym.leader {
     challenge = function()
         Q.say("I'm Brock! I'm Pewter's Gym Leader! I believe in rock hard defense and determination!")
         Q.say("That's why my Pokémon are all the rock-type! Do you still want to challenge me? Fine then! Show me your best!")
-        return Trainer.fight(brock, "Brock", 104, {
-            {74, 12, 69, 33, 111}, -- Geodude, Tackle / Defense Curl
-            {95, 14, 69, 33, 103, 117}, -- Onix, Tackle / Screech / Bide
-        })
+        return Trainer.fight(brock, "Brock", 104, {{74,12,69,33,111}, {95,14,69,33,20,317}})
     end,
     victory = function()
         Q.say("I took you for granted. As proof of your victory, here's the Boulder Badge!")
