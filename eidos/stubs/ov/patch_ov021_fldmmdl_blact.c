@@ -104,6 +104,9 @@ extern u16 sBlactTexFmt[];
 /* The image slots of the people's billboards (fieldmap.c, BILLBOARD_ACT_Create). */
 #define SHEETS_MAX 64u
 
+extern const u8 *bw_ow_wide_sheet(u32 code);
+extern int eidos_field_vram_follower(u32 code, const u8 *atlas, u32 *tex, u32 *pal);
+
 /* sdk/field_vram.c */
 extern void eidos_field_vram_reset(void);
 extern int eidos_field_vram_put(const void *tex, u32 texBytes, const void *pal, u32 palBytes, u32 *texKey, u32 *palKey);
@@ -164,7 +167,19 @@ void FLDMMDL_BLACT_AddRes(BlactSys *cont, void *resHandle, u16 code, u32 mdlSize
 
     for (i = 0; i < cont->resTable.count; i++) {
         if (cont->resTable.entries[i].code == 0xFFFF) {
-            slotIndex = FLDMMDL_BLACT_AddResSlot(cont, code, mdlSize, texSize, resHandle, kind);
+            const u8 *atlas = bw_ow_wide_sheet(code);
+            if (atlas && kind == SLOT_VRAM) {
+                u32 tex, pal;
+                if (eidos_field_vram_follower(code, atlas, &tex, &pal)) {
+                    struct BbActSys *sys = cont->bbdActSys;
+                    int image = BILLBOARD_AddImageFromVramKeys(BILLBOARD_ACT_GetBoard(sys),
+                                                               tex, pal, 0, 0x44, 96, 80);
+                    slotIndex = BILLBOARD_ACT_AddSlot(sys, image, 0);
+                    if (slotIndex != 0xFFFF) G3D_SYSTEM_DeleteResource(resHandle);
+                }
+            } else {
+                slotIndex = FLDMMDL_BLACT_AddResSlot(cont, code, mdlSize, texSize, resHandle, kind);
+            }
             break;
         }
     }

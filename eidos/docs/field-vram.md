@@ -24,12 +24,26 @@ fill the memory, and the game does not check.
 
 - A sheet first goes to memory the DS does not have: 128 KiB behind the
   texture banks and 16 KiB behind the palette bank (`sdk/field_vram.c`,
-  `bw_vram_spare` in `sdk/dsmem.h`). When that is full, it takes the game's
-  memory, as before.
+  `bw_vram_spare` in `sdk/dsmem.h`). With followers enabled, sheets with
+  a single 16-colour palette can overflow into host memory. Other sheets
+  retain the game's allocation fallback.
 - The table has 64 lines, as many as the field has people and image slots.
 - A sheet that finds no room anywhere is dropped. Its people are not drawn,
   the game goes on, and the log says
   `eidos: no texture memory left for the overworld sprite N: it is not shown`.
+
+The largest followers have twelve 96 × 80 poses in main memory. The field
+uses one 8 KiB texture outside the emulated banks for the active pose. The
+`BILLBOARD_SetElemCell` hook in `tools/dsaddr.py` uploads the selected pose
+with a 128-pixel stride and sets the quad size to 256 units per pixel.
+The allocation key identifies the follower until the image is freed.
+
+The renderer can read up to 64 additional images. Each image pairs a
+texture ID in 0xFFC0–0xFFFF with a palette ID in 0x1F00–0x1F3F. This
+palette range lies past the six physical banks. The decoder only reads an
+allocated pair for 4-bit textures. It includes the uploaded pixels and
+palette in the regular texture cache key. Releasing a slot or resetting the
+field frees the image.
 
 The renderer sees the spare memory only while a sheet is in it. A bank that
 the game maps at the same place comes first. The encounter effects do this
@@ -38,7 +52,7 @@ the battle transition.
 
 ## Limits
 
-- 512 KiB is all the DS's texture addresses reach, so there is no more to add.
+- The emulated texture address space remains 512 KiB. Extra field images use host memory.
 - A field still has 64 people, the player included.
 
 `tests/test_dsmem.c` checks the mapping and the allocator.

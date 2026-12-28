@@ -962,6 +962,7 @@ void bw_mod_avatar_set_game_data(void *game_data)
 
 #ifdef EIDOS_LUA
 #include "lua/actors.inc"
+#include "follower.inc"
 #else
 struct FieldCamera;
 void eidos_lua_camera_target(struct FieldCamera *cam, int *target) { (void)cam; (void)target; }
@@ -981,6 +982,7 @@ u32 eidos_tile_move_attr(int x, int z, u32 attr) { (void)x; (void)z; return attr
 void bw_mod_avatar_reset(void)
 {
 #ifdef EIDOS_LUA
+    follower_clear();
     bw_lua_actors_clear(~0u);
 #endif
     u32 i;
@@ -1057,6 +1059,9 @@ u32 bw_mod_avatar_sweep(void)
  */
 void bw_mod_avatar_frame(void)
 {
+#ifdef EIDOS_LUA
+    follower_frame();
+#endif
     u32 i;
 
     for (i = 0; i < (u32)BW_MOD_AVATAR_MAX; i++) {
