@@ -1,6 +1,9 @@
 package org.projectholon.eidos;
 
 import android.Manifest;
+import android.content.pm.PackageInfo;
+import java.security.MessageDigest;
+import java.util.Arrays;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -48,6 +51,50 @@ import org.libsdl.app.SDLSurface;
 public class EidosActivity extends SDLActivity {
 
     private NintendoInput controllers;
+    private volatile boolean updateReady;
+
+    // Called on the update worker. Require the exact installed signing identity
+    // on every supported Android release, including API 26 and 27.
+    @SuppressWarnings("deprecation")
+    public int kantoUpdate(String certificate, int version) {
+        if (!BuildConfig.KANTO) return 0;
+        try {
+            PackageManager pm = getPackageManager();
+            PackageInfo current = pm.getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES);
+            if (current.signatures == null || current.signatures.length != 1) return 0;
+            if (certificate != null) {
+                byte[] hash = MessageDigest.getInstance("SHA-256").digest(current.signatures[0].toByteArray());
+                StringBuilder hex = new StringBuilder();
+                for (byte b : hash) hex.append(String.format("%02x", b & 255));
+                return certificate.equals(hex.toString()) ? current.versionCode : 0;
+            }
+            PackageInfo apk = pm.getPackageArchiveInfo(KantoApk.file(this).getPath(), PackageManager.GET_SIGNATURES);
+            if (apk == null || !getPackageName().equals(apk.packageName) ||
+                apk.versionCode != version || version <= current.versionCode ||
+                !Arrays.equals(current.signatures, apk.signatures)) return 0;
+            updateReady = true;
+            return 1;
+        } catch (Exception e) {
+            android.util.Log.w("Kanto", "Cannot verify update", e);
+            return 0;
+        }
+    }
+
+    // Called after the worker finishes, so an accepted installation cannot
+    // interrupt a content transaction. Android owns the permission and install dialogs.
+    public void offerKantoUpdate() {
+        if (!updateReady) return;
+        updateReady = false;
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(KantoApk.URI, KantoApk.TYPE)
+                              .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            } catch (RuntimeException e) {
+                android.util.Log.w("Kanto", "Cannot start Android installer", e);
+            }
+        });
+    }
 
     // Called by the SDL game thread.
     public void nintendoInput(int action) {
