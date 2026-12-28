@@ -93,7 +93,7 @@ Distribuer les applications mobiles compatibles avant de relever le minimum.
 
 ### Ajouter un jeu Nintendo DS obligatoire
 
-Les deux imports initiaux restent obligatoires, Noir IRBO et HeartGold IPKJ.
+Both initial imports are required. Select Black or White (EN, FR, DE, IT, ES) and Japanese HeartGold (IPKJ).
 [roms.json](roms.json) liste les jeux **supplémentaires**. La liste est vide
 par défaut. Elle ne contient aucune option pour ignorer un jeu.
 
@@ -153,10 +153,10 @@ Il conserve les fichiers dont les entrées, le programme et la taille limite
 sont inchangés. Les anciens fichiers de développement dans `mods/kanto`
 restent utilisables avec le lanceur local.
 
-- [recipes.json](generators/recipes.json) liste les opérations dans l’ordre
-  de leurs dépendances. Les entrées `art/` viennent du paquet, `raw/` du
-  cache NitroFS IPKJ, `black/data/` de Noir, `library/` de la bibliothèque
-  HGSS, `base/` de Kanto et `generated/` des opérations précédentes.
+- [recipes.json](generators/recipes.json) lists operations in dependency order.
+  Inputs come from the package (`art/`), the IPKJ NitroFS
+  cache (`raw/`), Black or White (`black/data/`), the HGSS library (`library/`),
+  Kanto (`base/`) or previous operations (`generated/`).
   Une opération peut produire une ressource de taille variable. Le champ
   facultatif `sha256` impose une empreinte de sortie. Il est obligatoire
   pour la table Lua du diplôme, générée par [diploma.c](generators/diploma.c)
@@ -473,13 +473,13 @@ du build.
 
 ### Première installation sur macOS, Linux, Android et iOS
 
-Ouvrir Eidos et sélectionner deux fichiers `.nds` décompressés, dans l’ordre
-souhaité. Utiliser Noir en anglais (USA/Europe - IRBO) et HeartGold en japonais
-(Japan - IPKJ). Sur téléphone, choisir des fichiers locaux dans le sélecteur
-du système. Un import réussi persiste même si le second est annulé. Quand
-les deux imports sont terminés, attendre la vérification des mises à jour
-puis sélectionner **Play**. Le premier lancement fonctionne hors ligne avec
-les mods signés intégrés à l’application.
+Open Eidos and select two uncompressed `.nds` files in either order.
+Use Black or White in English, French, German, Italian or Spanish,
+plus Japanese HeartGold (IPKJ).
+On mobile, select local files in the system picker. Cancelling the second
+import preserves the first. After both imports and the update check, select
+**Play**. The launcher dims and displays **Loading...** during startup.
+The first launch works offline with the signed mods bundled in the app.
 
 Chaque appareil importe ses propres ressources. Sur Mac, le dossier Kanto
 se trouve dans le répertoire de préférences SDL d’Eidos, sous Linux dans
@@ -562,7 +562,7 @@ fichiers du cache avant de produire un correctif BSDiff local. L’application
 lit la table des fichiers de la ROM HeartGold vérifiée, extrait la bibliothèque
 puis applique le correctif aux archives NitroFS locales concernées. Les fichiers SDAT inchangés sont référencés
 par position et longueur. Les deux manifestes servent à vérifier les sorties.
-Le jeu utilise l’extracteur C d’Eidos pour Noir.
+Eidos extracts Black or White with its C installer.
 
 Le fichier de build `onboarding.zip` contient ce correctif, les images du
 lanceur, les ressources du mod et une version signée des scripts. Il est lié

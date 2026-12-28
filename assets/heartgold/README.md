@@ -35,12 +35,10 @@ appartient au mod.
 
 ### Version portable de Kanto pour Windows
 
-Ouvrir `eidos.exe` dans le dossier décompressé. Choisir les deux ROM .nds non compressées
-dans l’ordre souhaité. Noir anglais (IRBO) fournit les données de base.
-HeartGold japonais (IPKJ) peut être importé en premier. Chaque import
-réussi persiste. Annuler un sélecteur ramène au lanceur. Une fois les deux
-imports terminés, l’accueil affiche **Play**. Les sauvegardes restent dans
-`profile/saves`.
+Open `eidos.exe` in the extracted folder. Select two uncompressed `.nds`
+files in either order. Use Black or White (EN, FR, DE, IT, ES) and Japanese
+HeartGold (IPKJ). Cancelling the picker preserves completed imports.
+Select **Play** once both imports finish. Saves stay in `profile/saves`.
 
 Construire avec `./deploy build --platform windows`. La DLL utilise le même
 extracteur C et le même convertisseur Rust que les autres plateformes.

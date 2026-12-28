@@ -32,8 +32,12 @@ def smoke(app, black, gold):
             if result.returncode or b"ran after 650 frames" not in logs or b"/.mods/kanto" not in logs:
                 raise RuntimeError(logs.decode(errors="replace")[-2000:])
 
+        with black.open("rb") as rom:
+            rom.seek(12)
+            code = rom.read(4).decode("ascii")
+        assert code[:3] in ("IRB", "IRA") and code[3:] in ("O", "F", "D", "I", "S")
         start(KANTO_BLACK_ROM=str(black.resolve()), HEARTGOLD_JP=str(gold.resolve()))
-        assert json.loads((root / "extract/eidos_manifest.json").read_bytes())["gamecode"] == "IRBO"
+        assert json.loads((root / "extract/eidos_manifest.json").read_bytes())["gamecode"] == code
         assert (root / "extract/data/a").is_dir()
         files = {}
         for manifest in (ROOT / "assets/heartgold/packs.sha256",
@@ -55,7 +59,7 @@ def smoke(app, black, gold):
         sprite = converted / "hgss/overworld/165.png"
         original = sprite.read_bytes()
         assert not list(root.rglob("*.nds"))
-        print(f"Black imported, {len(files)} HeartGold files verified")
+        print(f"{code} imported, {len(files)} HeartGold files verified")
         start()
         assert all(path.stat().st_mtime_ns == stamp for path, stamp in files.items())
         print("Restart without ROMs OK")

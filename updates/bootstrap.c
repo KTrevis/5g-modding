@@ -6,12 +6,17 @@
 
 typedef int (*Launch)(KantoSync *, char *, size_t);
 
+typedef void (*WaitForGame)(HANDLE);
+typedef int (*LaunchV2)(KantoSync *, char *, size_t, WaitForGame *);
+static LaunchV2 launch_v2;
+
 static Launch load_launcher(const wchar_t *path)
 {
     HMODULE dll = LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!dll) return NULL;
     Launch launch = (Launch)GetProcAddress(dll, "kanto_launch");
     if (!launch) FreeLibrary(dll);
+    else launch_v2 = (LaunchV2)GetProcAddress(dll, "kanto_launch_v2");
     return launch;
 }
 
@@ -43,6 +48,7 @@ failed:
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int show)
 {
+    WaitForGame loading = NULL;
     static wchar_t path[32768], cmd[32768];
     DWORD size = GetModuleFileNameW(NULL, path, 32768);
     if (!size || size >= 32768 || !wcsrchr(path, L'\\')) goto error;
@@ -77,7 +83,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int sho
         launch = load_launcher(path);
     }
     if (!launch) goto error;
-    int status = launch(kanto_sync, mods, sizeof mods);
+    int status = launch_v2 ? launch_v2(kanto_sync, mods, sizeof mods, &loading)
+                           : launch(kanto_sync, mods, sizeof mods);
     /* A failed or crashed initializer leaves the trial journal for the next
        process. Windows keeps both UI DLLs locked until this process exits. */
     if (trial && (status == 0 || status == 2) && kanto_launcher_finish(1)) goto error;
@@ -91,6 +98,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int sho
         !CreateProcessW(L"tools\\game.exe", cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW,
                         NULL, NULL, &startup, &process)) goto error;
     CloseHandle(process.hThread);
+    if (loading) loading(process.hProcess);
+    loading = NULL;
     WaitForSingleObject(process.hProcess, INFINITE);
     DWORD result = 1;
     GetExitCodeProcess(process.hProcess, &result);
@@ -101,6 +110,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR args, int sho
     if (result == 1) goto error;
     return result;
 error:
+    if (loading) loading(NULL);
     MessageBoxW(NULL, L"Could not start Kanto. Check tools\\launcher.log, tools\\update.log.", L"Kanto", MB_ICONERROR);
     return 1;
 }

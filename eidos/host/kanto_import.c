@@ -28,12 +28,11 @@ static int black(Import *job)
     BwExtractOptions opts = {0};
     int status = 1;
     if (bw_rom_identify(job->rom, &info, NULL, NULL, job->error, sizeof job->error)) goto finish;
-    if (strcmp(info.gamecode, "IRBO") ||
-        !bw_rom_verdict_playable(bw_rom_verdict(&info, job->error, sizeof job->error))) {
+    if (!bw_rom_verdict_playable(bw_rom_verdict(&info, job->error, sizeof job->error))) {
         status = 2;
         goto finish;
     }
-    opts.require_gamecode = "IRBO";
+    opts.require_gamecode = info.gamecode;
     opts.rom_sha1_hex = info.trimmed && info.verified ? info.padded_sha1_hex : info.sha1_hex;
     opts.replace = 1;
     job->error[0] = 0;
@@ -104,7 +103,7 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
                 SDL_Delay(24);
                 continue;
             }
-            const char *title = kind == PICK_BLACK ? "Pokémon Black - USA/Europe - IRBO (.nds)"
+            const char *title = kind == PICK_BLACK ? "Pokémon Black or White - EN, FR, DE, IT, ES (.nds)"
                                                   : "Pokémon HeartGold - Japan - IPKJ (.nds)";
             path[0] = 0;
             int pick = choose(title, path, sizeof path);
@@ -131,7 +130,7 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
         if (ui && ui->closing) return 2;
         if (status) {
             const char *message = status == 1 && job.error[0] ? job.error :
-                kind == PICK_BLACK ? "Select an English Pokémon Black ROM (IRBO) in .nds format."
+                kind == PICK_BLACK ? "Select Pokémon Black or White (.nds) in English, French, German, Italian or Spanish."
                                    : "Select an unmodified Japanese Pokémon HeartGold ROM (IPKJ).";
             if (!ui) {
                 SDL_strlcpy(error, message, capacity);
