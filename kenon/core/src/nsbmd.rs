@@ -423,6 +423,25 @@ pub fn model_lists(data: &[u8]) -> Option<Vec<Vec<u8>>> {
     Some(shape_lists(model)?.into_iter().map(<[u8]>::to_vec).collect())
 }
 
+/// Set the world units per vertex unit for a rigid model with an identity root.
+/// Texture coordinates and the original model in the source pack stay intact.
+pub fn set_rigid_scale(data: &mut [u8], scale: u16) -> Option<()> {
+    if scale == 0 || parse(data)?.nodes != [Affine::IDENTITY] {
+        return None;
+    }
+    let mdl = rd32(data, 16)? as usize;
+    let models = dict(data.get(mdl..)?, 8)?;
+    if models.count != 1 {
+        return None;
+    }
+    let start = mdl + models.offset(0)? + 0x1c;
+    let scale = i32::from(scale);
+    let pair = data.get_mut(start..start + 8)?;
+    pair[..4].copy_from_slice(&(scale * 4096).to_le_bytes());
+    pair[4..].copy_from_slice(&((4096 + scale / 2) / scale).to_le_bytes());
+    Some(())
+}
+
 /// Halve the local depth of a rigid, single-model BMD without changing
 /// its placement, UVs, draw order or shared textures.
 pub fn halve_depth(data: &mut [u8]) -> Option<()> {

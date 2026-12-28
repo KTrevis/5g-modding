@@ -172,6 +172,37 @@ fn aircraft_wings(list: &[u8]) -> Result<Vec<u8>> {
     if original != 64 || triangles.len() != 44 {
         return Err("Unexpected aircraft suspension geometry".into());
     }
+    Ok(rigid_triangles(triangles))
+}
+
+// Keep the bow in the visible half of this 32-tile field. The stern and
+// wheelhouse are behind the player and would intersect the low camera.
+fn liner_bow(file: &[u8]) -> Result<Vec<u8>> {
+    let model = nsbmd::parse(file).ok_or("Missing liner")?;
+    if model.name != "c03_ship_01" || model.pos_scale != 64. {
+        return Err("Unexpected liner geometry".into());
+    }
+    // The hull hides its foam from the deck, but the battle view draws that
+    // flat sheet upright. The harbour keeps it.
+    let foam: BTreeSet<_> = model.draws.iter()
+        .filter(|d| model.materials[d.material].texture.as_deref() == Some("C3Ship_wa")).map(|d| d.shape).collect();
+    let lists: Vec<_> = model.shapes.into_iter().enumerate().map(|(shape, mut tris)| {
+        if foam.contains(&shape) {
+            return vec![0; 4];
+        }
+        tris.retain(|t| t.iter().any(|v| v.pos[2] < -1.75));
+        for v in tris.iter_mut().flatten() {
+            // Keep the pivot in view even from the tip of the bow. Vertices
+            // stop at 8 units and would wrap round past that.
+            v.pos[2] = (v.pos[2] + 24. / 6.75).min(7.99);
+            v.pos[1] = v.pos[1].min(0.59);
+        }
+        rigid_triangles(tris)
+    }).collect();
+    nsbmd::replace_map_lists(file, &lists).ok_or_else(|| "Cannot isolate bow".into())
+}
+
+fn rigid_triangles(triangles: Vec<nsbmd::Triangle>) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut word = |value: u32| bytes.extend(value.to_le_bytes());
     let fixed = |v: f32, scale: f32| (v * scale).round() as i16 as u16 as u32;
@@ -188,7 +219,7 @@ fn aircraft_wings(list: &[u8]) -> Result<Vec<u8>> {
         word(z);
     }
     word(0x41);
-    Ok(bytes)
+    bytes
 }
 
 // The original sink01 is open on its right. Close that side
@@ -358,6 +389,9 @@ const LIFT_DOWN: u16 = 0xe001;
 
 // HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
+    if code == panorama::MODEL {
+        return Some(panorama::model());
+    }
     // Preserve Kanto's edited facades and hand-tuned variants.
     curated(code).or_else(|| nitro3d::prop(code))
 }
@@ -681,6 +715,13 @@ impl Buildings {
             *lists.get_mut(1).ok_or("Missing elevator shaft")? = vec![0; 4];
             file = nsbmd::replace_map_lists(&file, &lists).ok_or("Cannot recess elevator")?;
         }
+        // Original scale 64. Keep the pier visible and place the walkable
+        // bow at height 2 * 108/64, just below the actors' feet.
+        if matches!(shape, Shape::Moored | Shape::Promenade) {
+            if shape == Shape::Promenade { file = liner_bow(&file)?; }
+            let scale = if shape == Shape::Moored { 40 } else { 108 };
+            nsbmd::set_rigid_scale(&mut file, scale).ok_or("Invalid Royal Unova model")?;
+        }
         // The frontal flight shares the source model but spans two lanes.
         if shape == Shape::Narrow {
             nsbmd::halve_depth(&mut file).ok_or("Invalid stair depth")?;
@@ -790,6 +831,9 @@ impl Buildings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Shape {
     Native,
+    // Royal Unova at the pier and at character scale.
+    Moored,
+    Promenade,
     // A side stair kept within its own lane.
     Narrow,
     // A flat rock with its picture flipped left to right.
@@ -931,6 +975,10 @@ pub fn prepare(
         // Keep the original Black slots (including attached doors) in each
         // shared pack. Other towns and rooms refer to them by local number.
         for plan in group {
+            // The former bow door shared its slot with other maps.
+            if plan.zone == 675 {
+                models.insert((39846, false, Shape::Native));
+            }
             if !plan.props.iter().any(|p| hgss(p.model).is_some()) {
                 continue;
             }
@@ -960,6 +1008,8 @@ pub fn prepare(
         let mut models: Vec<_> = models.into_iter().collect();
         // The cut plant takes the original's place so later local IDs stay put.
         models.sort_by_key(|&(code, fixed, shape)| (match code {
+            panorama::MODEL => 12,
+            _ if matches!(shape, Shape::Moored | Shape::Promenade) => 11,
             _ if shape == Shape::Mirrored => 10,
             // Append Victory Road's rock without renumbering the shared furniture.
             32790 if fixed => 9,

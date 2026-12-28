@@ -1,4 +1,5 @@
 1 = Blue
+2 = Red
 3 = Brock
 5 = Misty
 7 = Lt. Surge
@@ -11,3 +12,4 @@
 15 = Agatha
 16 = Bruno
 17 = Lance
+4 = Executives

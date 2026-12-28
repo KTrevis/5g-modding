@@ -1,4 +1,5 @@
 -- Only narrative duels select fixed native rows for their VS introductions.
+local rivals = require("rival_sprites")
 local rowsBySize = {26, 33, 34, 42, 575, 434}
 -- Each leader uses an exclusive intro and a fixed native party size.
 local leaderRows = {
@@ -18,10 +19,10 @@ local leaderRows = {
 local function resolve(name, class, party)
     local leader = leaderRows[class]
     local row
-    if class == 103 and name == "Blue" and #party == 4 then
-        row = 90 -- Same VS portrait as the lab duel, with four party slots.
-    elseif class == 103 and name == "Blue" and #party == 5 then
-        row = 91 -- Dedicated Tower duel with one extra party slot.
+    if class == rivals.red.class and name == "Red" then
+        row = rivals.red.vs[#party] or rowsBySize[#party]
+    elseif class == rivals.blue.class and name == "Blue" then
+        row = rivals.blue.vs[#party] or rowsBySize[#party]
     elseif class == 22 and #party == 5 then
         row = rowsBySize[5] -- Viridian Gym
     elseif class == 22 and #party == 4 then

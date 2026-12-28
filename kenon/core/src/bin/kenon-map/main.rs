@@ -20,6 +20,7 @@ mod events;
 mod mesh;
 mod nitro3d;
 mod packs;
+mod panorama;
 mod relief;
 mod scenery;
 mod textures;
@@ -700,6 +701,10 @@ impl Plan {
             let wall = if self.silph_lobby() { 2.5 } else { z as f32 - mesh::WALL_INSET };
             return [p.at[0], y, wall + 0.125];
         }
+        if self.side_door([x, z]) && p.model == 39847 {
+            // The same leaf turned a quarter, its hinge to the north.
+            return [x as f32 + 0.03125, y, z as f32 - 0.0625];
+        }
         if self.hgss_interior() || p.rotation() != 0. || room.back_row(x) != Some(z) {
             return original;
         }
@@ -713,6 +718,14 @@ impl Plan {
             53253 | 53254 => [p.at[0], y, wall + 0.1875],
             _ => original,
         }
+    }
+
+    /// Whether a cabin door hangs on the west wall of the room at this tile.
+    fn side_door(&self, at: [usize; 2]) -> bool {
+        self.room.as_ref().is_some_and(|room| room.bounds[0] == at[0])
+            && self.props.iter().any(|p| {
+                p.model == 39847 && p.rotation() == 90. && p.bounds == [at[0], at[1], 1, 1]
+            })
     }
 
     fn width(&self) -> usize {
@@ -761,7 +774,11 @@ impl Plan {
     // rotation written in the plan keeps the native picture.
     fn shape(&self, p: &Building) -> packs::Shape {
         let [x, z, _, _] = p.bounds;
-        if p.side_stair() {
+        if self.zone == 650 && p.model == 46879 {
+            packs::Shape::Moored
+        } else if self.zone == 675 && p.model == 46879 {
+            packs::Shape::Promenade
+        } else if p.side_stair() {
             packs::Shape::Narrow
         } else if FLAT_ROCKS.contains(&p.model)
             && p.rotation.is_none()
@@ -815,6 +832,7 @@ impl Plan {
             .flatten()
             .filter_map(Cell::texture)
             .chain(self.details.iter().map(|d| d.texture.as_str()))
+            .chain(self.props.iter().any(|m| self.shape(m) == packs::Shape::Promenade).then_some("km_rail"))
             .chain(self.rows.iter().flatten()
                 .any(|c| matches!(c.texture(), Some("hg_ve_sand" | "hg_sa_walk")))
                 .then_some(btx::LAWN_EDGE))
@@ -2468,12 +2486,25 @@ fn compile(
     let mut next_camera = b.base_archive(108)?.len();
     let mut next_spiral = next_camera + plans.values().filter(|p| p.camera.is_some()).count();
     let mut orbit_setting = 0;
+    let mut bow_setting = None;
+    let mut settings = b.member(Member { arc: 60, index: 0 })?;
+    if plans.values().any(|p| p.props.iter().any(|m| p.shape(m) == packs::Shape::Promenade)) {
+        let slot = settings.len() / 44;
+        if slot == 0 || slot >= 128 || settings.len() % 44 != 0 { return Err("Invalid camera bank".into()); }
+        let mut view = settings[..44].to_vec();
+        bow_setting = Some(slot as u16);
+        view[..4].copy_from_slice(&158i32.to_le_bytes());
+        view[4..8].copy_from_slice(&2430i32.to_le_bytes());
+        view[18..20].copy_from_slice(&3500u16.to_le_bytes());
+        view[24..28].copy_from_slice(&(3000i32 * 4096).to_le_bytes());
+        view[36..40].copy_from_slice(&(22i32 * 4096).to_le_bytes());
+        settings.extend(view);
+    }
     if plans
         .values()
         .any(|plan| matches!(plan.camera, Some(FieldCamera::Orbit(_))))
     {
         // Append one perspective preset. Keep all original camera IDs intact.
-        let mut settings = b.member(Member { arc: 60, index: 0 })?;
         let size = 44;
         if settings.len() % size != 0 || !(1..128).contains(&(settings.len() / size)) {
             return Err("Incompatible camera bank".into());
@@ -2485,6 +2516,8 @@ fn compile(
         record[18..20].copy_from_slice(&2900u16.to_le_bytes()); // 32 degree field of view
         record[36..40].copy_from_slice(&(52i32 * 4096).to_le_bytes());
         settings.extend(record);
+    }
+    if bow_setting.is_some() || orbit_setting != 0 {
         project.write_member(60, 0, &settings)?;
     }
     let template = headers[TEMPLATE * 48..(TEMPLATE + 1) * 48].to_vec();
@@ -2524,6 +2557,10 @@ fn compile(
             header[20..22].copy_from_slice(&u16::try_from(next_encounter)?.to_le_bytes());
             project.write_member(126, next_encounter, &row)?;
             next_encounter += 1;
+        }
+        if plan.props.iter().any(|m| plan.shape(m) == packs::Shape::Promenade) {
+            let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
+            header[28..30].copy_from_slice(&(flags | (bow_setting.unwrap() << 9)).to_le_bytes());
         }
         if let Some(camera) = &plan.camera {
             if matches!(camera, FieldCamera::Orbit(_)) {

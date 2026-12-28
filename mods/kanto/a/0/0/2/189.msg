@@ -55,6 +55,9 @@
 802 = I know that trick!
 803 = I can still turn this around!
 804 = How do you keep doing that?
+1250 = ...!
+1251 = ...!
+1252 = ...
 1461 = I gave it everything I had!
 1621 = That's quite a team!
 1676 = I knew you'd try that!
