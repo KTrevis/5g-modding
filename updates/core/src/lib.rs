@@ -101,6 +101,29 @@ fn safe(path: &str) -> bool {
     })
 }
 
+fn follower_asset(path: &str) -> bool {
+    let Some(relative) = path.strip_prefix("mods/followers/") else {
+        return false;
+    };
+    if matches!(
+        relative,
+        "credits.tsv"
+            | "license_history/LICENSE.CC_BY-NC_4.md"
+            | "license_history/LICENSE.PMDCollab_1.md"
+            | "license_history/LICENSE.PMDCollab_2.md"
+    ) {
+        return true;
+    }
+    relative
+        .strip_prefix("sprites/")
+        .and_then(|file| file.split_once('-'))
+        .is_some_and(|(id, variant)| {
+            id.len() == 4
+                && id.bytes().all(|c| c.is_ascii_digit())
+                && matches!(variant, "normal.png" | "shiny.png")
+        })
+}
+
 fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
     let envelope: Envelope = serde_json::from_slice(raw)?;
     // The publisher embeds its exact canonical JSON bytes. Do not re-serialize Unicode.
@@ -172,6 +195,7 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
                     files.contains(&format!("{prefix}eidos_mod.json"))
                         && files.iter().all(|path| path.starts_with(&prefix)
                             && (path == &format!("{prefix}mod.wasm")
+                                || follower_asset(path)
                                 || [".lua", ".json", ".txt"].iter().any(|e| path.ends_with(e)))),
                     "unexpected mod files"
                 );
@@ -671,6 +695,22 @@ mod tests {
     fn signed(key: &Ed25519KeyPair, data: serde_json::Value) -> serde_json::Value {
         let bytes = serde_json::to_vec(&data).unwrap();
         json!({"release":data,"signature":hex::encode(key.sign(&bytes).as_ref())})
+    }
+
+    #[test]
+    fn only_follower_sheets_and_attribution_are_allowed() {
+        assert!(follower_asset("mods/followers/sprites/0025-normal.png"));
+        assert!(follower_asset("mods/followers/sprites/0649-shiny.png"));
+        assert!(follower_asset("mods/followers/credits.tsv"));
+        for bad in [
+            "mods/demo/sprites/0025-normal.png",
+            "mods/followers/sprites/../0025-normal.png",
+            "mods/followers/sprites/0025-other.png",
+            "mods/followers/sprites/0025-shiny.png.exe",
+            "mods/followers/other.png",
+        ] {
+            assert!(!follower_asset(bad));
+        }
     }
 
     #[test]

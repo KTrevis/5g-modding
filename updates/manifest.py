@@ -65,7 +65,9 @@ def verify(raw, key):
         for path in paths:
             if name != "engine" and not path.startswith(f"mods/{name}/"):
                 raise ValueError("Wrong mod directory")
-            if path.lower() in seen or not re.fullmatch(r"[a-zA-Z0-9_/-]+\.[a-zA-Z0-9_]+", path):
+            license_file = name == "followers" and re.fullmatch(
+                r"mods/followers/license_history/LICENSE\.(CC_BY-NC_4|PMDCollab_[12])\.md", path)
+            if path.lower() in seen or not (license_file or re.fullmatch(r"[a-zA-Z0-9_/-]+\.[a-zA-Z0-9_]+", path)):
                 raise ValueError("Unsafe file name " + path)
             seen.add(path.lower())
     return data
