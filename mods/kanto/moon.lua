@@ -1,3 +1,4 @@
+local speak = require("mods.actors.speaker")
 local Economy = require("mods.shop-kit.economy")
 local Patrol = require("mods.actors.patrol")
 local partnerReward = require("partner_reward")
@@ -160,7 +161,7 @@ Q.map(DEEP):onStep(function(e)
     if state.beatMoonScientist or state.moonFossil or Q.active() then return end
     if (e.x == 22 and e.z == 21) or ((e.x == 21 or e.x == 22) and e.z == 20) then
         local actor = Patrol.GetNPC("moonScientist")
-        if actor then Q.run("moonScientist", function() scientistBattle(actor) end) end
+        if actor then Q.run("moonScientist", function() speak(actor, scientistBattle, actor) end) end
     end
 end)
 
@@ -179,7 +180,7 @@ local function fossil(id, sprite, x, item, name)
     place(DEEP, id, sprite, x, 19, 1, function(actor)
         if not state.beatMoonScientist then
             local owner = Patrol.GetNPC("moonScientist")
-            if owner then scientistBattle(owner) end
+            if owner then speak(owner, scientistBattle, owner) end
             return
         end
         if Q.ask("Take the " .. name .. " Fossil?") ~= 1 then return end

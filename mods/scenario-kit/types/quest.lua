@@ -336,7 +336,8 @@ function Quest.reward(sprite, title, caption, jingle) end
 function Quest.define(definition) end
 ---Validate dependencies, initialize persistence and bind triggers once at load time.
 ---Publishes unlocked quests on the quests topic at menu.open (256 KiB per mod).
-function Quest.register() end
+---@param withSpeaker? fun(npc:EidosQuestNPC, talk:function) Wrap direct quest dialogue, leaving existing talk callbacks intact.
+function Quest.register(withSpeaker) end
 ---@param id string
 ---@return EidosQuestStatus status
 function Quest.status(id) end
