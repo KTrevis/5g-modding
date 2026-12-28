@@ -1,4 +1,4 @@
-// Build-time only. Inputs are local gameplay screenshots and Barlow TTFs.
+// Build-time only. Run ./game-assets prepare first. Inputs are local captures, font 0 and Barlow TTFs.
 const fs = require('node:fs')
 const { Resvg } = require('@resvg/resvg-js')
 const [black, gold, landscape, fonts, out] = process.argv.slice(2)
@@ -28,6 +28,24 @@ function photo(path,x,y,w,h) {
 function shade(start,end) {
   return `<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#081226" stop-opacity=".58"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset="${start}" stop-color="#07111d" stop-opacity="0"/><stop offset="${end}" stop-color="#081222" stop-opacity="1"/><stop offset="1" stop-color="#060c18"/></linearGradient><rect width="1080" height="640" fill="url(#shade)"/>`
 }
+// Render only the required labels from the local standard font (NARC member 0).
+const archive = fs.readFileSync(__dirname + '/../../extract/black/raw/a/0/2/3')
+const names = 16 + archive.readUInt32LE(20)
+const nftr = archive.subarray(names + archive.readUInt32LE(names + 4) + 8)
+const glyphs = nftr.readUInt32LE(nftr.readUInt16LE(12) + 16) + 8
+function gameLabel(text, y, color) {
+  let x = 0, path = ''
+  for (const char of text) {
+    const cell = glyphs + (char.charCodeAt(0) - 32) * 48
+    for (let i = 0; i < 180; i++) {
+      const pixel = (nftr[cell + 3 + (i >> 2)] >> (6 - 2 * (i % 4))) & 3
+      if (pixel === 1) path += `M${x + nftr.readInt8(cell) + i%12} ${Math.floor(i/12)}h1v1h-1z`
+    }
+    x += nftr[cell + 2]
+  }
+  if (x > 135) throw Error('Launcher label too wide: ' + text)
+  return `<path transform="translate(${135-x} ${y}) scale(2)" fill="${color}" d="${path}"/>`
+}
 const blue='#80e1ff', yellow='#ffcf61'
 render('setup', `<rect width="1080" height="640" fill="#060c18"/>
   ${photo(black,0,0,610,458)}
@@ -35,25 +53,26 @@ render('setup', `<rect width="1080" height="640" fill="#060c18"/>
   <g clip-path="url(#right)">${photo(gold,484,-36,700,525)}</g>
   ${shade(.37,.55)}
   <path d="M602 0L478 640" stroke="white" stroke-width="3" opacity=".8"/>
-  <g transform="translate(540 320) rotate(11)"><circle r="26" fill="#091321" stroke="white" stroke-width="3"/><path d="M-19 -3A19 19 0 0 1 19 -3M-19 3A19 19 0 0 0 19 3" fill="white"/><circle r="10" fill="white" stroke="#091321" stroke-width="5"/></g>
-  ${label(254,404,40,800,'Pokémon Black')}${label(810,404,40,800,'Pokémon HeartGold')}
-  ${label(254,439,20,600,'USA/Europe - IRBO',blue)}
-  ${label(810,439,20,600,'Japan - IPKJ',yellow)}`)
+  <g transform="translate(540 320) rotate(11)"><circle r="26" fill="#091321" stroke="white" stroke-width="3"/><path d="M-19 -3A19 19 0 0 1 19 -3M-19 3A19 19 0 0 0 19 3" fill="white"/><circle r="10" fill="white" stroke="#091321" stroke-width="5"/></g>`)
 render('home', photo(landscape,0,0,1080,640)+shade(.49,1)+
   '<g transform="translate(45 579) skewX(-11)">'+label(0,0,105,900,'KANTO','white',-3,'start')+'</g>')
 const folder = '<path d="M45 25h10l4 4h12v17H45z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>'
 const check = '<path d="M47 35l8 8 15-17" stroke="currentColor" stroke-width="3.5" fill="none"/>'
 const play = '<path d="M88 23v24l20-12z" fill="currentColor"/>'
+const captions = [['Black or White', 'EN FR DE IT ES', blue], ['HeartGold', 'Japan - IPKJ', yellow]]
 const rows = [
   [blue,folder,'Select ROM'], [yellow,folder,'Select ROM'],
   ['#24394a',check,'Imported'], ['#24394a',check,'Selected'],
   [yellow,play,'Play'], ['#24394a','','Importing…'], ['#24394a','','Checking…'],
-  ['#505866','','Updating...']
+  ['#505866','','Updating...'],
+  ['#505866','','Loading...']
 ]
 render('buttons', rows.map(([bg,icon,title],i)=>{
   const fg = !icon || bg === '#24394a' ? '#e5f7ff' : '#081222'
   return `<g transform="translate(0 ${i*76})" color="${fg}">
     <rect y="4" width="270" height="70" rx="15" fill="${bg}" opacity=".45"/>
     <rect width="270" height="70" rx="15" fill="${bg}"/>${icon}
-    ${label(icon ? 155 : 135,44,i===4?30:24,800,title,fg)}</g>`
-}).join(''),270,76*rows.length)
+    ${i === 8 ? gameLabel(title,20,fg) : label(icon ? 155 : 135,44,i===4?30:24,800,title,fg)}</g>`
+}).join('') + captions.map(([title,region,color],i) => `<g transform="translate(0 ${76*(rows.length+i)})">
+  <rect width="270" height="76" fill="#081222"/>
+  ${gameLabel(title,5,'white')}${gameLabel(region,41,color)}</g>`).join(''),270,76*(rows.length+captions.length))
