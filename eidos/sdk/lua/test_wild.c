@@ -563,7 +563,13 @@ static void egg_rolls(void)
     remove("mods/quality-of-life/settings.ini");
     CHECK(!bw_add_mod_root(TEST_QOL));
     bw_mod_menu_start();
-    CHECK(bw_mod_menu_option_count(0) == 4);
+    CHECK(bw_mod_menu_option_count(0) == 5);
+    /* This fixture has no Black sprite archive. Disable the palette module
+     * and ensure the Lua rewards and menu controls remain available. */
+    CHECK(!strcmp(bw_mod_menu_option_key(0, 4), "betterShinies"));
+    CHECK(bw_mod_menu_feature_enabled(TEST_QOL, "betterShinies"));
+    CHECK(!bw_mod_menu_option_set(0, 4, 0));
+    CHECK(!bw_mod_menu_feature_enabled(TEST_QOL, "betterShinies"));
     for (u32 i = 0; i < bw_mod_menu_option_count(0); i++) {
         const char *key = bw_mod_menu_option_key(0, i);
         CHECK(strcmp(key, "preset.ui_theme") && strcmp(key, "preset.battle_models"));
@@ -580,6 +586,7 @@ static void egg_rolls(void)
     CHECK(!bw_mod_menu_option_set(0, 1, 1));
     bw_mod_loader_stop_all();
     bw_mod_menu_start_explicit();
+    CHECK(!bw_mod_menu_feature_enabled(TEST_QOL, "betterShinies"));
     CHECK(bw_mod_loader_load_all() == 1);
     CHECK(bw_lua_eval(0, "assert(Mod.Settings.masuda == false and Mod.Settings.infiniteCandy)"));
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
