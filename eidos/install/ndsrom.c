@@ -29,6 +29,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __ANDROID__
+#include <fcntl.h>
+#include <limits.h>
+#include <unistd.h>
+#endif
+
 #include "install.h"
 
 #define HEADER_SNAPSHOT     0x1000u
@@ -157,6 +163,40 @@ static const char *archive_kind(const u8 *p, u32 n)
     return NULL;
 }
 
+static FILE *open_rom_stream(const char *path)
+{
+#ifdef __ANDROID__
+    /* pick_mobile.c owns the document until the next selection. Android
+     * may deny reopening its proc link. Each pass closes only its copy.
+     * Duplicates share the offset, so rewind before reading the header. */
+    static const char prefix[] = "/proc/self/fd/";
+    if (strncmp(path, prefix, sizeof(prefix) - 1) == 0) {
+        const char *digits = path + sizeof(prefix) - 1;
+        char *end;
+        long fd = strtol(digits, &end, 10);
+        int copy;
+        FILE *fp;
+
+        if (end == digits || *end != 0 || fd < 0 || fd > INT_MAX) {
+            return NULL;
+        }
+        copy = fcntl((int)fd, F_DUPFD_CLOEXEC, 0);
+        if (copy < 0) {
+            return NULL;
+        }
+        fp = fdopen(copy, "rb");
+        if (fp == NULL) {
+            close(copy);
+        } else if (fseek(fp, 0, SEEK_SET) != 0) {
+            fclose(fp);
+            return NULL;
+        }
+        return fp;
+    }
+#endif
+    return bw_fopen_utf8(path, "rb");
+}
+
 static int rom_open(Rom *r, const char *path, char *err, size_t err_len)
 {
     u64 size;
@@ -165,7 +205,7 @@ static int rom_open(Rom *r, const char *path, char *err, size_t err_len)
     const char *kind;
 
     memset(r, 0, sizeof(*r));
-    r->fp = bw_fopen_utf8(path, "rb");
+    r->fp = open_rom_stream(path);
     if (r->fp == NULL) {
         say(err, err_len, "cannot open %s", path);
         return -1;
@@ -305,7 +345,7 @@ const char *bw_rom_known_code(int index)
 
 int bw_rom_peek_code(const char *rom_path, char code[5])
 {
-    FILE *fp = bw_fopen_utf8(rom_path, "rb");
+    FILE *fp = open_rom_stream(rom_path);
     size_t got;
     int i;
 
