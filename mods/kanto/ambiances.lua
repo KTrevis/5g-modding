@@ -17,6 +17,8 @@ look.texture({0xA82FBD25}, {emit=amber, from=0xffd500, range=.25, radius=3.5, ha
 look.texture({0xA8F48F2F, 0x9952127D}, {emit={0xffc470, .42}, radius=7, halo=.3})
 -- The glass front of Pokémon Centers.
 look.texture({0x3CD4BEED, 0x0FACA198, 0xA20F7165, 0xC079CAC9}, {emit=sky_glass, keep=.9, radius=5, halo=.12})
+-- Its sides in a battle: one picture, made by the engine, of which only the glass glows.
+look.texture({0xAEC3E559}, {emit=sky_glass, keep=.9, from=0x58a8dc, range=.45})
 -- Screens: televisions, computers, machines.
 look.texture({0x58E88DED}, {emit={0x6090ff, .7}, from=0x20306c, range=.22, radius=3, halo=.2})
 look.texture({0xCB94A564}, {emit={0xffa850, .5}, from=0xf0b060, range=.2, radius=2.5, halo=.2})
