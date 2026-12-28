@@ -12,9 +12,10 @@ import sys
 import zipfile
 
 import bsdiff4.core
+import heartgold_index
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scenario/heartgold"))
+sys.path.insert(0, str(ROOT / "assets/heartgold"))
 import source
 
 
@@ -35,7 +36,7 @@ def compile_patch(dest):
     buffers = {name: bytearray() for name in groups}
     files, offsets = {}, {}
     manifests = [ROOT / "eidos/launcher/src-tauri/src/heartgold.sha256",
-                 ROOT / "scenario/heartgold/packs.sha256"]
+                 ROOT / "assets/heartgold/packs.sha256"]
     for manifest in manifests:
         for line in manifest.read_text().splitlines():
             digest, name = line.split("  ")
@@ -62,6 +63,7 @@ def compile_patch(dest):
             files[name] = (*offsets[digest], len(data), digest)
 
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as out:
+        out.writestr("files.json", heartgold_index.build(raw))
         sources = {}
         for group, names in groups.items():
             base = b"".join((raw / name).read_bytes() for name in names)

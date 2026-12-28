@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from scenario.heartgold import cache
+from assets.heartgold import cache
 
 
 class AssetCache(unittest.TestCase):

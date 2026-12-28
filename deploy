@@ -148,7 +148,7 @@ docker compose -p kanto-updates ps
 def publish(remote, public, release, key, listen, console):
     import hashlib
 
-    from client import verify
+    from manifest import verify
     from release import write_manifest
 
     previous = subprocess.check_output(
@@ -166,9 +166,13 @@ def publish(remote, public, release, key, listen, console):
         # A Lua-only publication must keep the last signed Windows runtime
         # available to clients that missed an earlier engine update.
         if "engine" in old["packages"] and "engine" not in release["packages"]:
-            for name in ("engine", "launcher"):
-                release["packages"][name] = old["packages"][name]
-            write_manifest(public, key, release)
+            release["packages"]["engine"] = old["packages"]["engine"]
+            if "windows_ui" in old:
+                release["windows_ui"] = old["windows_ui"]
+        # A platform omitted from this build must remain available to late clients.
+        if old.get("desktop"):
+            release["desktop"] = {**old["desktop"], **release.get("desktop", {})}
+        write_manifest(public, key, release)
     # zsh rejects unmatched globs before the loop can skip a missing ZIP.
     inventory = """
 cd "$HOME/.kanto-updates/public" 2>/dev/null || exit 0
@@ -185,10 +189,12 @@ for p in *.zip; do test ! -f "$p" || sha256sum "$p"; done
         for name in ("nginx.conf", "compose.yaml"):
             tar.add(UPDATES / name, arcname=name)
         tar.add(public / "manifest.json", arcname="manifest.json")
-        packages = dict(release["packages"])
-        if "maps" in release:
-            packages["maps"] = release["maps"]
-        for component, pkg in packages.items():
+        packages = list(release["packages"].items())
+        for component in ("maps", "windows_ui"):
+            if component in release:
+                packages.append((component, release[component]))
+        packages.extend(release.get("desktop", {}).items())
+        for component, pkg in packages:
             digest = pkg["sha256"]
             name = digest + ".zip"
             line = f"{digest}  {name}"
@@ -196,7 +202,7 @@ for p in *.zip; do test ! -f "$p" || sha256sum "$p"; done
             if line not in existing:
                 if not (public / name).is_file():
                     raise ValueError(
-                        "Missing server package - republish with --windows-engine to restore it."
+                        f"Missing server package for {component}. Rebuild the affected platform."
                     )
                 tar.add(public / name, arcname=name)
                 count += 1
@@ -265,12 +271,12 @@ def mod_preferences(home, cfg, defaults):
     # Recover the last local selection for installations predating saved preferences.
     manifest = home / "public/manifest.json"
     if manifest.is_file() and (home / "signing.key").is_file():
-        from client import verify
+        from manifest import verify
         from cryptography.exceptions import InvalidSignature
         from release import signing_key
 
         try:
-            return verify(manifest.read_bytes(), signing_key(home).public_key(), "all")["mods"]
+            return verify(manifest.read_bytes(), signing_key(home).public_key())["mods"]
         except (InvalidSignature, ValueError, KeyError, TypeError):
             pass
     return defaults
@@ -371,7 +377,7 @@ def main():
         "--local-only", action="store_true", help="bind to 127.0.0.1 behind a reverse proxy"
     )
     parser.add_argument(
-        "--windows-engine", action="store_true", help="compile and publish the Windows engine"
+        "--windows-engine", action="store_true", help="compile and publish the Windows engine and native launcher"
     )
     parser.add_argument("--client", type=Path, help="also build a Windows client ZIP")
     parser.add_argument("--mod", action="append", help="additional mod (repeatable)")
@@ -379,8 +385,9 @@ def main():
         "--platform",
         action="append",
         choices=["all", "windows", "macos", "linux", "android", "ios"],
-        help="local client to build (repeatable, build only)",
+        help="build a local client or publish a desktop application with game (repeatable)",
     )
+    parser.add_argument("--mobile-build", type=int, help="mobile release build number (1-9999)")
     args = parser.parse_args()
     if HOME.is_relative_to(HERE):
         parser.error("Keep signing keys outside the repository.")
@@ -401,6 +408,8 @@ def run_deployment(parser, args, legacy):
         DEFAULT_MODS,
         build,
         client_zip,
+        desktop_package,
+        write_manifest,
         mod_catalog,
         signing_key,
         validate_mods,
@@ -455,11 +464,17 @@ def run_deployment(parser, args, legacy):
     local = args.action == "build"
     if args.windows_engine and args.action != "game":
         parser.error("--windows-engine is for Game. Use build --platform windows for a local client.")
-    if args.platform and not local:
-        parser.error("--platform is for local builds. Game publishes one shared release.")
+    if args.platform and not local and (relay or set(args.platform) - {"windows", "linux", "macos", "all"}):
+        parser.error("Game supports --platform windows, macos or linux. Use build for mobile apps.")
     platforms = set(args.platform or [])
     if "all" in platforms:
-        platforms = {"windows", "macos", "linux", "android", "ios"}
+        platforms = {"windows", "macos", "linux"}
+        if local:
+            platforms.update({"android", "ios"})
+    if args.mobile_build is not None and (
+        not local or not platforms.intersection({"android", "ios"}) or not 1 <= args.mobile_build <= 9999
+    ):
+        parser.error("--mobile-build requires build with a mobile platform and a number from 1 to 9999")
     previous = saved_settings(HOME)
     cfg = server_settings(args, previous, ask, interactive=interactive)
     mods = None
@@ -493,23 +508,20 @@ def run_deployment(parser, args, legacy):
                 pointer="-",
                 style=style,
             ).unsafe_ask()
+            choices = ["Windows", "macOS", "Linux"]
             if local:
-                platforms = set(
-                    q.checkbox(
-                        "Clients to build",
-                        choices=[
-                            q.Choice([("class:text", "Windows")], value="windows"),
-                            q.Choice([("class:text", "macOS")], value="macos"),
-                            q.Choice([("class:text", "Linux")], value="linux"),
-                            q.Choice([("class:text", "Android")], value="android"),
-                            q.Choice([("class:text", "iOS")], value="ios"),
-                        ],
-                        instruction="Space to select - Enter to confirm",
-                        pointer="-",
-                        style=style,
-                    ).unsafe_ask()
-                )
-        if "windows" in platforms and not args.client:
+                choices += ["Android", "iOS"]
+            platforms = set(
+                q.checkbox(
+                    "Clients to build" if local else "Native updates (leave empty for content only)",
+                    choices=[q.Choice([("class:text", name)], value=name.lower(), checked=name.lower() in platforms)
+                             for name in choices],
+                    instruction="Space to select - Enter to confirm",
+                    pointer="-",
+                    style=style,
+                ).unsafe_ask()
+            )
+        if local and "windows" in platforms and not args.client:
             dest = Path.home() / "Downloads/Kanto-Windows-x64.zip"
             args.client = Path(ask("Output file", dest)) if interactive else dest
         if args.client:
@@ -523,8 +535,10 @@ def run_deployment(parser, args, legacy):
             summary.add_row("Destination", "This computer")
         summary.add_row("Mods", str(len(mods)))
         summary.add_row("Game content", "All platforms")
-        if args.windows_engine or args.client:
-            summary.add_row("Windows engine", "Build from source")
+        if args.windows_engine or args.client or "windows" in platforms:
+            summary.add_row("Windows engine and launcher", "Build from source")
+            if not local:
+                summary.add_row("Published launcher images", "Includes local ui/ overrides")
         if args.client and (
             args.client.suffix.lower() != ".zip" or args.client.expanduser().resolve().is_relative_to(HOME)
         ):
@@ -556,6 +570,7 @@ def run_deployment(parser, args, legacy):
         (HOME / "channel.json").write_text(
             json.dumps({"url": url.rstrip("/"), "key": key.public_key().public_bytes_raw().hex()})
         )
+        desktop = {}
         windows_host = None
         baseline = None
         if args.windows_engine:
@@ -566,7 +581,7 @@ def run_deployment(parser, args, legacy):
             out = build_directory(HOME)
 
             subprocess.run([HERE / "game-assets", "prepare"], check=True)
-            sys.path.insert(0, str(HERE / "scenario/heartgold"))
+            sys.path.insert(0, str(HERE / "assets/heartgold"))
             from cache import DATA
 
             rom_tables(DATA.parent)
@@ -574,13 +589,16 @@ def run_deployment(parser, args, legacy):
                 with console.status("Preparing offline ROM import and signed mods..."):
                     baseline = build(None, public, key, mods, relay_port=cfg["relay_port"])
                     bundle(HOME / "channel.json", out, public, baseline)
-            clients(platforms, HOME / "channel.json", out)
+            options = {"mobile_build": args.mobile_build} if args.mobile_build else {}
+            clients(platforms, HOME / "channel.json", out, **options)
             if "macos" in platforms:
                 from native import mac_app
 
-                console.print("[green]✓[/]  macOS app", mac_app(out / "eidos/host"))
+                desktop["macos"] = mac_app(out / "eidos/host")
+                console.print("[green]✓[/]  macOS app", desktop["macos"])
             if "linux" in platforms:
-                console.print("[green]✓[/]  Linux AppImage", out / "linux/Kanto-Linux-x86_64.AppImage")
+                desktop["linux"] = out / "linux/Kanto-Linux-x86_64.AppImage"
+                console.print("[green]✓[/]  Linux AppImage", desktop["linux"])
             if "windows" in platforms:
                 from windows import engine
 
@@ -592,8 +610,12 @@ def run_deployment(parser, args, legacy):
         else:
             with console.status("Packaging and signing components..."):
                 release = build(windows_host, public, key, mods, relay_port=cfg["relay_port"])
+        if desktop and not local:
+            release["desktop"] = dict(desktop_package(public, name, path, baseline["revision"])
+                                      for name, path in desktop.items())
+            write_manifest(public, key, release)
         console.print(
-            f"[green]✓[/]  {release['version']} - {len(release['packages']) + ('maps' in release)} signed components   [dim]{public}[/]"
+            f"[green]✓[/]  {release['version']} - {len(release['packages']) + ('maps' in release) + ('windows_ui' in release) + len(release.get('desktop', {}))} signed components   [dim]{public}[/]"
         )
         if args.client:
             with console.status("Building the Windows client..."):

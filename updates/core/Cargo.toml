@@ -28,3 +28,6 @@ debug = false
 
 [features]
 onboarding = []
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+libc = "0.2"

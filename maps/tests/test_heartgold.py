@@ -12,13 +12,13 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-HG = ROOT / "scenario/heartgold"
-MODELS = ROOT / "scenario/models/hgss"
+HG = ROOT / "assets/heartgold"
+MODELS = ROOT / "assets/models/hgss"
 
 
 class HeartGold(unittest.TestCase):
     def test_migrate_known_copies_only(self):
-        from scenario.heartgold import cache
+        from assets.heartgold import cache
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -101,11 +101,11 @@ class HeartGold(unittest.TestCase):
                 self.assertNotIn(name, entries)
                 self.assertEqual(sha256((cache / name).read_bytes()).hexdigest(), expected, name)
                 entries[name] = expected
-        self.assertEqual(len(entries), 624)
+        self.assertEqual(len(entries), 625)
         for external in ("a/0/4/9/779", "a/0/4/9/780"):
             self.assertNotIn(external, entries)
         if (ROOT / ".git").exists():
-            tracked = subprocess.check_output(["git", "ls-files", "mods/kanto", "scenario/sprites/hgss",
+            tracked = subprocess.check_output(["git", "ls-files", "mods/kanto", "assets/sprites/hgss",
                 "kenon/core/src/bin/kenon-map/hgss"], cwd=ROOT, text=True).splitlines()
             self.assertFalse(set(tracked).intersection("mods/kanto/" + n for n in entries))
             self.assertFalse([n for n in tracked if "/hgss/" in n and n.endswith(".png")])

@@ -1,7 +1,14 @@
-//! Shared installer. Only the out-of-process Windows bootstrap can request native updates.
+//! Shared installer. Windows uses a separate bootstrap. Desktop bundles update in place.
+#[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
+mod desktop;
+mod launcher;
+mod library;
+mod models;
 #[cfg(feature = "onboarding")]
 mod onboarding;
 mod reports;
+#[cfg(feature = "onboarding")]
+use models::{number, patch};
 
 use anyhow::{ensure, Context, Result};
 use ring::{digest, signature};
@@ -19,12 +26,31 @@ use zip::ZipArchive;
 
 const STATE: &str = "tools/installed.json";
 const LIMIT: u64 = 128 << 20;
-const WINDOWS: [&str; 4] = [
-    "tools/game.exe",
-    "tools/SDL3.dll",
-    "tools/update.py",
-    "tools/prepare.py",
-];
+const WINDOWS: [&str; 2] = ["tools/game.exe", "tools/SDL3.dll"];
+
+#[derive(Deserialize)]
+struct Engine {
+    current: u32,
+}
+
+fn compatible(data: &Release, windows: bool) -> Result<()> {
+    let built: Engine = serde_json::from_str(include_str!("../../engine.json"))?;
+    let available = if windows {
+        data.packages
+            .get("engine")
+            .and_then(|pkg| pkg.engine_version)
+            .unwrap_or(built.current)
+    } else {
+        built.current
+    };
+    ensure!(
+        data.min_engine <= available,
+        "Update the application to engine {} or later (installed: {}).",
+        data.min_engine,
+        available
+    );
+    Ok(())
+}
 
 #[derive(Deserialize)]
 struct Channel {
@@ -35,12 +61,12 @@ struct Channel {
 struct Envelope {
     release: Box<RawValue>,
     signature: String,
-    shared: Option<Box<Envelope>>,
 }
 #[derive(Deserialize)]
 struct Release {
     format: u8,
-    api: Option<u32>,
+    api: u32,
+    min_engine: u32,
     platform: String,
     #[serde(default)]
     version: String,
@@ -50,11 +76,15 @@ struct Release {
     relay_port: Option<u16>,
     mods: Vec<String>,
     packages: BTreeMap<String, Package>,
-    // Older clients ignore this field and keep the maps of their build.
     maps: Option<Package>,
+    windows_ui: Option<Package>,
+    #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
+    #[serde(default)]
+    desktop: BTreeMap<String, desktop::App>,
 }
 #[derive(Deserialize)]
 struct Package {
+    engine_version: Option<u32>,
     files: Vec<String>,
     size: u64,
     sha256: String,
@@ -72,12 +102,7 @@ fn safe(path: &str) -> bool {
 }
 
 fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
-    let outer: Envelope = serde_json::from_slice(raw)?;
-    let envelope = if native {
-        &outer
-    } else {
-        outer.shared.as_deref().unwrap_or(&outer)
-    };
+    let envelope: Envelope = serde_json::from_slice(raw)?;
     // The publisher embeds its exact canonical JSON bytes. Do not re-serialize Unicode.
     signature::UnparsedPublicKey::new(&signature::ED25519, key)
         .verify(
@@ -85,12 +110,12 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
             &hex::decode(&envelope.signature)?,
         )
         .map_err(|_| anyhow::anyhow!("invalid release signature"))?;
-    let data: Release = serde_json::from_str(envelope.release.get())?;
-    let windows = native && data.format == 1 && data.platform == "windows-x64";
+    let mut data: Release = serde_json::from_str(envelope.release.get())?;
     ensure!(
-        windows || (data.format == 2 && data.platform == "all" && data.api == Some(7)),
+        data.format == 3 && data.platform == "all" && data.api == 7 && data.min_engine > 0,
         "unsupported release"
     );
+    let windows = data.packages.contains_key("engine");
     ensure!(
         !data.mods.is_empty() && data.relay_port != Some(0),
         "invalid release"
@@ -98,20 +123,26 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
     let mut ids = BTreeSet::new();
     for id in &data.mods {
         ensure!(
-            safe(id)
-                && !id.contains(['/', '.'])
-                && !matches!(id.as_str(), "engine" | "launcher")
-                && ids.insert(id.as_str()),
+            safe(id) && !id.contains(['/', '.']) && id != "engine" && ids.insert(id.as_str()),
             "invalid mod id"
         );
     }
     if windows {
-        ids.extend(["engine", "launcher"]);
+        ids.insert("engine");
     }
     ensure!(
         ids.into_iter().eq(data.packages.keys().map(String::as_str)),
         "incomplete release"
     );
+    if let Some(pkg) = &data.windows_ui {
+        ensure!(
+            windows
+                && pkg.files == launcher::FILES
+                && (1..=LIMIT).contains(&pkg.size)
+                && hex::decode(&pkg.sha256)?.len() == 32,
+            "invalid native Windows launcher"
+        );
+    }
     let mut paths = BTreeSet::new();
     let maps = data.maps.iter().map(|pkg| ("maps", pkg, true));
     let packages = data
@@ -131,12 +162,9 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
                 "unexpected map files"
             ),
             "engine" => ensure!(
-                files == &["SDL3.dll", "game.exe"],
+                files == &["SDL3.dll", "game.exe"]
+                    && pkg.engine_version.is_some_and(|v| v >= data.min_engine),
                 "unexpected engine files"
-            ),
-            "launcher" => ensure!(
-                files == &["tools/prepare.py", "tools/update.py"],
-                "unexpected launcher files"
             ),
             _ => {
                 let prefix = format!("mods/{name}/");
@@ -156,6 +184,10 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
             );
         }
     }
+    if !native {
+        data.packages.remove("engine");
+        data.windows_ui = None;
+    }
     Ok(data)
 }
 
@@ -173,8 +205,6 @@ fn get(agent: &ureq::Agent, url: &str, max: u64, seconds: u64) -> Result<Vec<u8>
     Ok(bytes)
 }
 
-// Package names stay compatible with launchers that install the engine at the root.
-// The new bootstrap owns the physical layout, including backup and rollback paths.
 fn installed_path(path: &str) -> &str {
     match path {
         "game.exe" => "tools/game.exe",
@@ -183,12 +213,17 @@ fn installed_path(path: &str) -> &str {
     }
 }
 
-fn stage_package(stage: &Path, pkg: &Package, bytes: Vec<u8>) -> Result<()> {
+fn validate_package(pkg: &Package, bytes: &[u8]) -> Result<()> {
     ensure!(
         bytes.len() as u64 == pkg.size
-            && hex::encode(digest::digest(&digest::SHA256, &bytes)) == pkg.sha256,
+            && hex::encode(digest::digest(&digest::SHA256, bytes)) == pkg.sha256,
         "package hash mismatch"
     );
+    Ok(())
+}
+
+fn stage_package(stage: &Path, pkg: &Package, bytes: Vec<u8>) -> Result<()> {
+    validate_package(pkg, &bytes)?;
     let mut zip = ZipArchive::new(Cursor::new(bytes))?;
     ensure!(zip.len() == pkg.files.len(), "wrong package length");
     let mut remaining = LIMIT;
@@ -229,7 +264,11 @@ use onboarding::imported;
 
 fn checked(root: &Path, path: &str) -> Result<()> {
     ensure!(
-        path == STATE || path.starts_with("mods/") || WINDOWS.contains(&path),
+        path == STATE
+            || path.starts_with("mods/")
+            || WINDOWS.contains(&path)
+            || path == launcher::PENDING
+            || launcher::FILES.contains(&path),
         "unexpected update path"
     );
     check_path(root, path)
@@ -246,7 +285,10 @@ fn check_path(root: &Path, path: &str) -> Result<()> {
 }
 
 fn recover(root: &Path) -> Result<()> {
-    let work = root.join("tools/.pending");
+    recover_at(root, &root.join("tools/.pending"))
+}
+
+fn recover_at(root: &Path, work: &Path) -> Result<()> {
     ensure!(
         !root.join("tools").is_symlink() && !work.is_symlink(),
         "linked work folder"
@@ -285,7 +327,7 @@ fn install(
     let mut changes = BTreeSet::from([STATE]);
     if let Some(old) = current {
         for (name, p) in &old.packages {
-            if next.platform == "all" && matches!(name.as_str(), "engine" | "launcher") {
+            if name == "engine" && !next.packages.contains_key(name) {
                 continue;
             }
             if next.packages.get(name).is_none_or(|n| n.sha256 != p.sha256) {
@@ -308,20 +350,43 @@ fn install(
             .and_then(|r| r.maps.as_ref())
             .is_none_or(|old| old.sha256 != p.sha256)
     });
+    let ui = next.windows_ui.as_ref().filter(|p| {
+        current
+            .and_then(|r| r.windows_ui.as_ref())
+            .is_none_or(|old| old.sha256 != p.sha256)
+            || launcher::pending_corrupt(root, p)
+    });
     // A revision alone does not change installed content.
     if maps.is_some()
+        || ui.is_some()
         || !downloads.is_empty()
         || changes.len() > 1
         || current.is_some_and(|old| old.mods != next.mods)
     {
         updating();
     }
+    if let Some(pkg) = ui {
+        // The current launcher holds both DLLs open. Commit only the signed
+        // archive now. The bootstrap re-verifies it before loading either DLL.
+        let bytes = fetch(pkg)?;
+        validate_package(pkg, &bytes)?;
+        fs::write(stage.join(launcher::PENDING), bytes)?;
+        changes.insert(launcher::PENDING);
+    }
     for p in downloads {
         stage_package(&stage, p, fetch(p)?)?;
         changes.extend(p.files.iter().map(|path| installed_path(path)));
     }
+    if let Some(old) = current.and_then(|r| r.maps.as_ref()) {
+        for name in models::patches(old) {
+            if next.maps.as_ref().is_none_or(|p| !p.files.contains(name)) {
+                changes.insert(name);
+            }
+        }
+    }
     if let Some(p) = maps {
         stage_package(&stage, p, fetch(p)?)?;
+        models::prepare(root, &stage, p, false)?;
         let imported = imported(root)?;
         // Files dropped from the list stay on disk. One may have moved to the ROM
         // recipes of a newer client, and this client still needs its copy.
@@ -334,6 +399,18 @@ fn install(
         }
     }
     fs::write(stage.join(STATE), raw)?;
+    replace_files(root, &work, changes)?;
+    fs::remove_file(work.join("journal"))?;
+    Ok(())
+}
+
+// The caller commits by deleting the journal, or rolls back via recover().
+fn replace_files<'a>(
+    root: &Path,
+    work: &Path,
+    changes: impl IntoIterator<Item = &'a str>,
+) -> Result<()> {
+    let stage = work.join("new");
     let mut entries = BTreeMap::new();
     for path in changes {
         checked(root, path)?;
@@ -357,11 +434,16 @@ fn install(
             fs::remove_file(dest)?;
         }
     }
-    fs::remove_file(work.join("journal"))?;
     Ok(())
 }
 
-fn sync(root: &Path, channel: &Channel, native: bool, updating: &dyn Fn()) -> Result<Release> {
+fn sync(
+    root: &Path,
+    channel: &Channel,
+    native: bool,
+    updating: &dyn Fn(),
+    _baseline: u64,
+) -> Result<Release> {
     recover(root)?;
     let key = hex::decode(&channel.key)?;
     let state = root.join(STATE);
@@ -375,9 +457,19 @@ fn sync(root: &Path, channel: &Channel, native: bool, updating: &dyn Fn()) -> Re
     let attempt = || -> Result<Option<Release>> {
         let raw = get(&agent, &format!("{url}/manifest.json"), 2 << 20, 4)?;
         let next = verify(&raw, &key, native)?;
+        if current.as_ref().is_some_and(|r| r.revision > next.revision) {
+            return Ok(None);
+        }
+        // A new engine can be required to interpret the accompanying maps.
+        // Leave this process on its own content until the new app starts.
+        #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
+        if desktop::refresh(root, channel, &next, _baseline, updating)? {
+            return Ok(None);
+        }
+        compatible(&next, native)?;
         if current
             .as_ref()
-            .is_some_and(|r| r.revision >= next.revision)
+            .is_some_and(|r| r.revision == next.revision)
         {
             return Ok(None);
         }
@@ -474,9 +566,13 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
     let channel: Channel = serde_json::from_slice(config)?;
     fs::create_dir_all(root.join("tools"))?;
     fs::create_dir_all(root.join("profile"))?;
+    library::prepare(root)?;
     #[cfg(feature = "onboarding")]
-    onboarding::seed(root, &channel)?;
-    let data = sync(root, &channel, native, updating)?;
+    let _baseline = onboarding::seed(root, &channel)?;
+    #[cfg(not(feature = "onboarding"))]
+    let _baseline = 0;
+    let data = sync(root, &channel, native, updating, _baseline)?;
+    compatible(&data, native)?;
     reports::start(
         &root.join("profile"),
         &data.version,
@@ -484,12 +580,29 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
         &data.mods_git,
     );
     relay(root, &channel, &data)?;
+    mod_paths(root, &data)
+}
+
+fn mod_paths(root: &Path, data: &Release) -> Result<String> {
     let mut paths = Vec::new();
-    for name in data.mods {
+    for name in &data.mods {
         let path = root.join("mods").join(name);
         let path = path.to_str().context("invalid mod folder")?;
         ensure!(!path.contains(';'), "invalid folder separator");
         paths.push(path.to_owned());
+        if name == "kanto" {
+            let library = root.join(library::LAYER);
+            if library.join(".complete").is_file()
+                && root.join("heartgold/ipkj-v1/files.json").is_file()
+            {
+                paths.push(library.to_str().context("invalid HGSS folder")?.to_owned());
+            }
+            if let Some(pkg) = &data.maps {
+                if let Some(layer) = models::prepare(root, root, pkg, true)? {
+                    paths.push(layer.to_str().context("invalid model folder")?.to_owned());
+                }
+            }
+        }
     }
     Ok(paths.join(";"))
 }
@@ -573,11 +686,10 @@ mod tests {
         zip.start_file(module, SimpleFileOptions::default())?;
         zip.write_all(b"\0asm\x01\0\0\0")?;
         let bytes = zip.finish()?.into_inner();
-        let content = json!({"platform":"all","format":2,"api":7,"revision":42,
+        let content = json!({"platform":"all","format":3,"api":7,"min_engine":1,"revision":42,
             "mods":["demo"],"packages":{"demo":{"files":[path,module],"size":bytes.len(),
             "sha256":hex::encode(digest::digest(&digest::SHA256,&bytes))}}});
-        let mut outer = signed(&key, json!({"format":1,"platform":"windows-x64"}));
-        outer["shared"] = signed(&key, content);
+        let outer = signed(&key, content);
         let raw = serde_json::to_vec(&outer)?;
         let data = verify(&raw, key.public_key().as_ref(), false)?;
         assert!(verify(&raw, &[0; 32], false).is_err());
@@ -632,7 +744,7 @@ mod tests {
         let (lua, lua_zip) = pack(&[("mods/kanto/eidos_mod.json", "{}")])?;
         let release = |revision: u32, mods: &str, maps: &serde_json::Value| {
             let packages = json!({ mods: lua });
-            let data = json!({"platform":"all","format":2,"api":7,"revision":revision,
+            let data = json!({"platform":"all","format":3,"api":7,"min_engine":1,"revision":revision,
                 "mods":[mods],"packages":packages,"maps":maps});
             let raw = serde_json::to_vec(&signed(&key, data)).unwrap();
             verify(&raw, key.public_key().as_ref(), false)
@@ -696,6 +808,180 @@ mod tests {
     }
 
     #[test]
+    fn model_patch_lifecycle() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let hash = |bytes: &[u8]| hex::encode(digest::digest(&digest::SHA256, bytes));
+        let member = "a/2/2/9/34";
+        let base = root.join("mods/kanto").join(member);
+        let output = root.join("tools/hgss-models").join(member);
+        fs::create_dir_all(base.parent().unwrap())?;
+        fs::create_dir_all(root.join("tools"))?;
+        fs::write(&base, b"roof")?;
+
+        let release = |revision, target: Option<&[u8]>| -> Result<_> {
+            let mut files = vec!["mods/kanto/kanto.dex".to_owned()];
+            let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+            zip.start_file(&files[0], SimpleFileOptions::default())?;
+            zip.write_all(b"map")?;
+            if let Some(target) = target {
+                // One BSDiff row: add four bytes to the original.
+                let mut blob = hex::decode(hash(b"roof") + &hash(target))?;
+                blob.extend_from_slice(&24u32.to_le_bytes());
+                blob.extend_from_slice(&4u32.to_le_bytes());
+                blob.extend_from_slice(&4u64.to_le_bytes());
+                blob.extend_from_slice(&[0; 16]);
+                blob.extend(target.iter().zip(b"roof").map(|(a, b)| a.wrapping_sub(*b)));
+                let name = format!("mods/kanto/hgss-patches/{member}.{}", hash(&blob));
+                zip.start_file(&name, SimpleFileOptions::default())?;
+                zip.write_all(&blob)?;
+                files.push(name);
+            }
+            let bytes = zip.finish()?.into_inner();
+            let data = json!({"platform":"all","format":3,"api":7,"min_engine":1,"revision":revision,
+                "mods":["kanto"],"packages":{"kanto":{"files":["mods/kanto/eidos_mod.json"],
+                    "size":2,"sha256":hash(b"{}")}},
+                "maps":{"files":files,"size":bytes.len(),"sha256":hash(&bytes)}});
+            let raw = serde_json::to_vec(&signed(&key, data))?;
+            Ok((verify(&raw, key.public_key().as_ref(), false)?, raw, bytes))
+        };
+        let (original, _, _) = release(1, None)?;
+        let (first, raw, bytes) = release(2, Some(b"tile"))?;
+        let (second, raw2, bytes2) = release(3, Some(b"wood"))?;
+        let (removed, raw3, bytes3) = release(4, None)?;
+        install(
+            root,
+            Some(&original),
+            &first,
+            &raw,
+            || {},
+            |_| Ok(bytes.clone()),
+        )?;
+        recover(root)?;
+        let paths = mod_paths(root, &first)?;
+        assert_eq!(paths.split(';').count(), 2);
+        assert!(paths.ends_with("tools/hgss-models"));
+        assert_eq!(fs::read(&output)?, b"tile");
+        assert_eq!(fs::read(&base)?, b"roof");
+
+        // A missing or incompatible conversion aborts the whole update before commit.
+        fs::remove_file(&base)?;
+        for incompatible in [None, Some(b"old")] {
+            if let Some(data) = incompatible {
+                fs::write(&base, data)?;
+            }
+            assert!(install(
+                root,
+                Some(&first),
+                &second,
+                &raw2,
+                || {},
+                |_| Ok(bytes2.clone())
+            )
+            .is_err());
+            recover(root)?;
+            assert_eq!(fs::read(root.join(STATE))?, raw);
+            assert_eq!(fs::read(&output)?, b"tile");
+        }
+        fs::write(&base, b"roof")?;
+        install(
+            root,
+            Some(&first),
+            &second,
+            &raw2,
+            || {},
+            |_| Ok(bytes2.clone()),
+        )?;
+        recover(root)?;
+        assert!(!root.join(&first.maps.as_ref().unwrap().files[1]).exists());
+        mod_paths(root, &second)?;
+        assert_eq!(fs::read(&output)?, b"wood");
+
+        let path = root.join(&second.maps.as_ref().unwrap().files[1]);
+        let valid = fs::read(&path)?;
+        fs::write(&path, b"tampered")?;
+        assert!(mod_paths(root, &second).is_err());
+        assert_eq!(fs::read(&output)?, b"wood");
+        fs::write(&path, valid)?;
+        install(
+            root,
+            Some(&second),
+            &removed,
+            &raw3,
+            || {},
+            |_| Ok(bytes3.clone()),
+        )?;
+        recover(root)?;
+        assert_eq!(mod_paths(root, &removed)?.split(';').count(), 1);
+        assert!(!path.exists() && !output.exists());
+        assert_eq!(fs::read(&base)?, b"roof");
+        Ok(())
+    }
+
+    #[test]
+    fn incompatible_signed_release_keeps_installed_content() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        fs::create_dir(root.join("tools"))?;
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let version = serde_json::from_str::<Engine>(include_str!("../../engine.json"))?.current;
+        let release = |revision, min_engine| {
+            serde_json::to_vec(&signed(
+                &key,
+                json!({
+                    "format":3, "api":7, "min_engine":min_engine, "platform":"all",
+                    "revision":revision, "mods":["demo"], "packages":{"demo":{
+                        "files":["mods/demo/eidos_mod.json"], "size":1, "sha256":"00".repeat(32)
+                    }}
+                }),
+            ))
+        };
+        let old = release(1, version)?;
+        fs::write(root.join(STATE), &old)?;
+        let next = release(2, version + 1)?;
+        let server = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let channel = Channel {
+            url: format!("http://{}", server.local_addr()?),
+            key: hex::encode(key.public_key().as_ref()),
+        };
+        let worker = std::thread::spawn(move || {
+            let (mut client, _) = server.accept().unwrap();
+            let mut buf = [0; 4096];
+            let _ = client.read(&mut buf).unwrap();
+            write!(
+                client,
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
+                next.len()
+            )
+            .unwrap();
+            client.write_all(&next).unwrap();
+        });
+        let active = sync(root, &channel, false, &|| panic!("unexpected install"), 1)?;
+        worker.join().unwrap();
+        assert_eq!(active.revision, 1);
+        assert_eq!(fs::read(root.join(STATE))?, old);
+        assert!(
+            fs::read_to_string(root.join("tools/update.log"))?.contains("Update the application")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn minimum_engine_blocks_content_until_native_upgrade() -> Result<()> {
+        let version = serde_json::from_str::<Engine>(include_str!("../../engine.json"))?.current;
+        let mut data: Release = serde_json::from_value(json!({
+            "format":3,"api":7,"min_engine":version+1,"platform":"all","revision":1,"mods":[],
+            "packages":{"engine":{"engine_version":version+1,"files":[],"sha256":"","size":1}}
+        }))?;
+        assert!(compatible(&data, false).is_err());
+        compatible(&data, true)?;
+        data.min_engine = version;
+        compatible(&data, false)?;
+        Ok(())
+    }
+
+    #[test]
     fn windows_engine_stays_under_tools() -> Result<()> {
         let temp = tempdir()?;
         let root = temp.path();
@@ -709,7 +995,7 @@ mod tests {
         }
         let bytes = zip.finish()?.into_inner();
         let data: Release = serde_json::from_value(json!({
-            "format":1, "platform":"windows-x64", "revision":7, "mods":[],
+            "format":3,"api":7,"min_engine":1,"platform":"all", "revision":7, "mods":[],
             "packages":{"engine":{"files":files,"size":bytes.len(),
                 "sha256":hex::encode(digest::digest(&digest::SHA256,&bytes))}}
         }))?;
@@ -751,7 +1037,7 @@ mod tests {
             url: "https://updates.example.org:8080".into(),
         };
         let data = serde_json::from_value(
-            json!({"format":2,"platform":"all","mods":[],"packages":{},"revision":1,"relay_port":5141}),
+            json!({"format":3,"api":7,"min_engine":1,"platform":"all","mods":[],"packages":{},"revision":1,"relay_port":5141}),
         )?;
         for _ in 0..2 {
             relay(root, &channel, &data)?;

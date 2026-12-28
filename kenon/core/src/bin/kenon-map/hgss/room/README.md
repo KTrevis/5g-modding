@@ -1,7 +1,7 @@
 # HeartGold indoor surfaces
 
 [extract.py](extract.py) reads the supplied Japanese HeartGold archive in
-[scenario/models/hgss](../../../../../../../scenario/models/hgss/README.md).
+[assets/models/hgss](../../../../../../../assets/models/hgss/README.md).
 Each entry lists the Kenon suffix, the member of `a/0/4/4`, and the original
 Nitro texture name. For example, `hg_i_panel` comes from `red_h_kabe1` in
 `43.nsbtx`. Run the following command at the project root with Python 3.

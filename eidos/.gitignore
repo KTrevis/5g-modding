@@ -1,4 +1,4 @@
-# configure directories: build, build32, build-msvc32, b32 (docs/archive/boot-handoff.md)
+# configure directories: build, build32, build-msvc32, b32
 build*/
 !engine/world/remade/building/
 b32/

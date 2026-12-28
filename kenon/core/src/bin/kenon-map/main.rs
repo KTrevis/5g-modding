@@ -18,6 +18,7 @@ mod btx;
 mod details;
 mod events;
 mod mesh;
+mod nitro3d;
 mod packs;
 mod relief;
 mod scenery;
@@ -428,6 +429,9 @@ struct Plan {
     // Lua places these actors at runtime, without a static map event.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     actor_sheets: BTreeMap<u16, ActorSheet>,
+    // Looping animation members from a/1/0/6, keyed by HGSS prop code.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    hgss_animations: BTreeMap<u16, Vec<u16>>,
     // Opt in per zone before reusing a native sprite code.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     replace_sprites: Vec<u16>,
@@ -1388,6 +1392,7 @@ impl Plan {
             warps: vec![],
             npcs: vec![],
             actor_sheets: BTreeMap::new(),
+            hgss_animations: BTreeMap::new(),
             replace_sprites: Vec::new(),
             name: "Village".into(),
             spawn: [16, 16],
@@ -1474,6 +1479,12 @@ impl Plan {
     }
 
     fn validate(&self) -> Result<Vec<bool>> {
+        for (&code, clips) in &self.hgss_animations {
+            if !self.props.iter().any(|p| p.model == code) || packs::hgss(code).is_none() {
+                return Err(format!("Missing HGSS prop {code} for animation").into());
+            }
+            nitro3d::clips(clips)?;
+        }
         if self.cave_palette.is_some() && (self.ice_cave || self.room.is_some()) {
             return Err("cave_palette requires a non-ice cave".into());
         }
@@ -2789,7 +2800,7 @@ fn run() -> Result<()> {
                     if !atlas.contains_key(id) {
                         if btx::is_generated(id) {
                             atlas.insert(id.to_string(), textures::Surface::new(btx::preview(id)?));
-                        } else if let Some(img) = maprender::imported_ground(&b, id) {
+                        } else if let Some(img) = nitro3d::preview(id).or_else(|| maprender::imported_ground(&b, id)) {
                             atlas.insert(id.to_string(), textures::Surface::new(img));
                         }
                     }

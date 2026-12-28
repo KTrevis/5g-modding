@@ -1,6 +1,6 @@
 # Route 17 · Cycling Road
 
-[Zone 539](../plans/route-17.json) uses chunks 884–891. Its 64 × 128 tiles start at (0, 224) in matrix 281. The [Cycling Road scenario](../../scenario/cycling-road.md) keeps the bicycle checks in the two gatehouses.
+[Zone 539](../plans/route-17.json) uses chunks 884–891. Its 64 × 128 tiles start at (0, 224) in matrix 281. The [Cycling Road scenario](../../mods/kanto/cycling.lua) keeps the bicycle checks in the two gatehouses.
 
 ## HeartGold reference
 
@@ -26,8 +26,8 @@ The lanes split around a narrow gap with two steel supports and a pink railing o
 Run the following scripts from the checkout to regenerate the eight half-blocks and 30 textures from the supplied HeartGold archive.
 
 ~~~sh
-python3 scenario/models/hgss/cycling/extract.py
-python3 scenario/models/hgss/cycling/bridge.py
+python3 assets/models/hgss/cycling/extract.py
+python3 assets/models/hgss/cycling/bridge.py
 ./kenon-map sync
 ~~~
 

@@ -39,7 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGISTRY = os.path.join(ROOT, "claims.json")
 
 # Never worth claiming: generated trees and caches.
-IGNORED = ("build", "build32", "third_party", ".git", "research_notes", "reports")
+IGNORED = ("build", "build32", "third_party", ".git", "reports")
 
 
 def norm(path):

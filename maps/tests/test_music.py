@@ -6,7 +6,7 @@ import struct
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-MUSIC = ROOT / "scenario/music"
+MUSIC = ROOT / "assets/music"
 MOD = ROOT / "mods/kanto"
 
 

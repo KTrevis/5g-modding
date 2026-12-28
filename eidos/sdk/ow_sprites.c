@@ -471,6 +471,95 @@ static void put_line(const Line *l)
     g_lines[g_nlines++] = *l;
 }
 
+/* Resolve by source member in the installed library, including the latest
+ * signed overrides. Ordinary PNG names remain relative to the declaring mod. */
+static int hgss_path(char *path, size_t capacity, const char *kind, u32 source, u32 offset)
+{
+    char rel[100];
+    if (!strcmp(kind, "overworld")) {
+        snprintf(rel, sizeof rel, "hgss/overworld/%u.png", (unsigned)source);
+    } else {
+        snprintf(rel, sizeof rel, "hgss/%s/%u/%u", kind, (unsigned)source, (unsigned)offset);
+    }
+    return bw_data_path(path, capacity, rel);
+}
+
+/* Numeric slots in the two fixed Black archives. Replace the picture and
+ * palette together. Slots 0 and 1 belong to the two playable characters. */
+static int portrait(const char *kind, unsigned slot, unsigned source, int clear)
+{
+    static const u32 battle[] = {0, 1, 7}, vs[] = {0, 22};
+    int wide = !strcmp(kind, "vs");
+    const u32 *offset = wide ? vs : battle;
+    const char *arc = wide ? "a/1/8/0" : "a/0/7/2";
+    u32 count = wide ? 2 : 3;
+    BwVfsMember entries[3];
+    u8 *bytes[3] = {NULL};
+    int result = -1;
+
+    if ((!wide && strcmp(kind, "battle")) || slot < 2 || slot >= (wide ? 22u : 95u)) return -1;
+    for (u32 i = 0; i < count; ++i) {
+        u32 member = (wide ? slot : slot * 8) + offset[i];
+        char path[1200];
+        FILE *f;
+        long length;
+        if (clear) {
+            bw_vfs_mem_clear("", arc, member);
+            continue;
+        }
+        if (hgss_path(path, sizeof path, kind, source, offset[i]) ||
+            !(f = fopen(path, "rb"))) goto done;
+        if (fseek(f, 0, SEEK_END) || (length = ftell(f)) < 4 || length > 65536 ||
+            fseek(f, 0, SEEK_SET) || !(bytes[i] = malloc((size_t)length)) ||
+            fread(bytes[i], 1, (size_t)length, f) != (size_t)length) {
+            fclose(f);
+            goto done;
+        }
+        fclose(f);
+        if (i == count - 1 ? memcmp(bytes[i], "RLCN", 4) != 0 : (bytes[i][0] != 0x10 && bytes[i][0] != 0x11)) goto done;
+        entries[i] = (BwVfsMember){arc, member, bytes[i], (u32)length};
+    }
+    result = clear ? 0 : bw_vfs_mem_set_many("", entries, count);
+    if (!result) bw_vfs_flush_path(arc);
+done:
+    for (u32 i = 0; i < count; ++i) free(bytes[i]);
+    return result;
+}
+
+static void read_portraits(void)
+{
+    static u8 active[2][95];
+    for (unsigned wide = 0; wide < 2; ++wide) {
+        for (unsigned slot = 2; slot < 95; ++slot) {
+            if (active[wide][slot]) portrait(wide ? "vs" : "battle", slot, 0, 1);
+        }
+    }
+    memset(active, 0, sizeof active);
+    for (u32 m = 0; m < bw_mod_count(); ++m) {
+        const char *root = bw_mod_root_at(m);
+        char path[1200], text[256];
+        FILE *f;
+        unsigned line = 0;
+        if (!root || strlen(root) + 40 > sizeof path) continue;
+        snprintf(path, sizeof path, "%s/eidos/tables/hgss_portraits.txt", root);
+        if (!(f = fopen(path, "rb"))) continue;
+        while (fgets(text, sizeof text, f)) {
+            char kind[16], extra, *comment = strchr(text, '#');
+            unsigned slot, source;
+            ++line;
+            if (comment) *comment = 0;
+            int n = sscanf(text, " %15s %4u = %5u %c", kind, &slot, &source, &extra);
+            if (n <= 0) continue;
+            if (n != 3 || portrait(kind, slot, source, 0)) {
+                fprintf(stderr, "eidos: %s:%u: invalid or unavailable HGSS portrait\n", path, line);
+                continue;
+            }
+            active[!strcmp(kind, "vs")][slot] = 1;
+        }
+        fclose(f);
+    }
+}
+
 /* eidos/tables/overworld.txt of every mod:
  * `<code> = <png> [like <code>]`. */
 static void read_lines(void)
@@ -524,7 +613,8 @@ static void read_lines(void)
                     continue;
                 }
             }
-            if (strstr(png, "..") != NULL || png[0] == '/' || png[0] == '\\' || strchr(png, ':') != NULL) {
+            if (strstr(png, "..") != NULL || png[0] == '/' || png[0] == '\\' ||
+                (strchr(png, ':') != NULL && strncmp(png, "hgss:", 5))) {
                 fprintf(stderr, "eidos: %s:%u: the picture must be inside the mod's folder; left out\n", path,
                         (unsigned)n);
                 continue;
@@ -646,6 +736,7 @@ void bw_ow_sprites_apply(void)
     bw_vfs_flush_path("a/0/4/8");
     bw_vfs_flush_path("a/0/4/9");
     bw_vfs_flush_path("a/0/5/8");
+    read_portraits();
     read_lines();
     read_colours();
     table = read_member("a/0/4/8", 0, &tsize, NULL);
@@ -694,7 +785,18 @@ void bw_ow_sprites_apply(void)
                     (unsigned)(ROW_LIMIT - AVATAR_ROWS));
             continue;
         }
-        snprintf(path, sizeof path, "%s/%s", root != NULL ? root : "", l->png);
+        if (!strncmp(l->png, "hgss:", 5)) {
+            unsigned source;
+            char extra;
+            if (l->code < BW_OW_MOD_CODE_FIRST || l->code > BW_OW_MOD_CODE_LAST ||
+                sscanf(l->png + 5, "%5u%c", &source, &extra) != 1 ||
+                hgss_path(path, sizeof path, "overworld", source, 0)) {
+                fprintf(stderr, "eidos: %s: invalid HGSS sprite reference\n", where);
+                continue;
+            }
+        } else {
+            snprintf(path, sizeof path, "%s/%s", root != NULL ? root : "", l->png);
+        }
         if (bw_png_load(path, &png, why, sizeof why) != 0) {
             fprintf(stderr, "eidos: %s: %s: %s; left out\n", where, l->png, why);
             continue;

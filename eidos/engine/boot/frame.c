@@ -74,9 +74,19 @@ static void restart_step(BootRun *run)
  * keeps its frame rate at any speed, unlimited (left Shift+Tab) included.  Not
  * while the display capture is on: it reads the drawn frame back into
  * VRAM for the game. */
+/* In hidden controller tests keep executing input, UI and simulation on
+ * every tick. Compose only requested pictures and DS display captures. */
+static int test_draw;
+
 static void ff_step(BootRun *run)
 {
+    static int sparse = -1;
     int ff;
+
+    if (sparse < 0) {
+        const char *opt = getenv("EIDOS_TEST_SPARSE_RENDER");
+        sparse = opt && *opt == '1' && getenv("EIDOS_WINDOW_HIDDEN") != NULL;
+    }
 
     /* No fast forward in a multiplayer session (host or joiner): the
      * other players run at the game's own speed. */
@@ -84,9 +94,11 @@ static void ff_step(BootRun *run)
                                      bw_mp_state() != BW_MP_ENDED);
     ff = run->plat != NULL ? eidos_platform_fast_forward(run->plat) : 1;
 
-    run->ff_skip = ff > 1 && run->ff_since + 1u < (u32)ff
-        && (ff == EIDOS_FAST_FORWARD ||
-            eidos_platform_now_ns(run->plat) - run->ff_shown_ns < 16666667ull)
+    run->ff_skip = ff > 1 && !test_draw
+        && ((sparse && ff == EIDOS_FAST_FORWARD_MAX) ||
+            (run->ff_since + 1u < (u32)ff &&
+             (ff == EIDOS_FAST_FORWARD ||
+              eidos_platform_now_ns(run->plat) - run->ff_shown_ns < 16666667ull)))
         && (bw_io_read32(0x04000064u) & 0x80000000u) == 0u
         && !eidos_ui_script_draw();     /* a test's picture is about to be taken */
     run->ff_since = run->ff_skip ? run->ff_since + 1u : 0u;
@@ -105,7 +117,8 @@ static void lag_step(BootRun *run)
     if (shots < 0) {
         shots = g_boot_shot_count != 0 || getenv("EIDOS_SHOT_EVERY") != NULL;
     }
-    run->must_show = shots || eidos_ui_script_draw();
+    run->must_show = shots || test_draw || eidos_ui_script_draw();
+    test_draw = 0;
     run->lag_skip = !run->ff_skip && !run->must_show && run->plat != NULL
         && eidos_platform_lag_frames(run->plat) >= 2u && run->skipped < 3u
         && (bw_io_read32(0x04000064u) & 0x80000000u) == 0u;
@@ -116,6 +129,12 @@ static void lag_step(BootRun *run)
 /* eidosctl's screenshot and key (host/dev_cli.c), called between frames. */
 static BootRun *g_dev_run;
 static char g_dev_shot[1024];
+
+__attribute__((export_name("dev_draw")))
+void dev_draw(void)
+{
+    test_draw = 1;
+}
 
 __attribute__((export_name("dev_shot_path")))
 char *dev_shot_path(void)

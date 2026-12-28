@@ -16,8 +16,10 @@
     {"at": [5, 9], "kind": "exit", "to": [428, 0]},
     {"at": [12, 3], "kind": "up", "to": [431, 0]}
   ],
+  "actor_sheets": {"209": "red-mom.png"},
+  "replace_sprites": [209],
   "npcs": [
-    {"sprite": 147, "at": [9, 6]}
+    {"sprite": 209, "at": [9, 6]}
   ],
   "props": [
     {"model": 32769, "passable": true, "at": [5.5, 9.5], "bounds": [4, 9, 3, 1]},
