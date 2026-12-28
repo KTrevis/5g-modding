@@ -344,7 +344,7 @@ extern void *bw_dsref_ov010_ov093_id __attribute__((weak));     /* its overlay *
 
 extern void BTL_SETUP_SetupTrainerTriple(void *, void *, const struct BoSituation *, u32, u16) __attribute__((weak));
 extern void *BTL_SETUP_GetParty(void *, int) __attribute__((weak));
-extern void bw_lua_trainer_name(void *, const char *, u8) __attribute__((weak));
+extern void bw_lua_trainer_setup(void *, const char *, u8, u16) __attribute__((weak));
 
 void bw_trio_choice(int id, int slot, int species, int move, int target)
 {
@@ -362,7 +362,7 @@ static void rival_triple(void *bs, void *gd, const struct BoSituation *sit)
     };
     static const u16 foes[] = {31, 112, 34};
     BTL_SETUP_SetupTrainerTriple(bs, gd, sit, 24, 4);
-    bw_lua_trainer_name(bs, "Giovanni", 22);
+    bw_lua_trainer_setup(bs, "Giovanni", 22, 0);
     void *party = BTL_SETUP_GetParty(bs, 0);
     void *enemy = BTL_SETUP_GetParty(bs, 1);
     for (unsigned i = 0; i < 6; ++i) {
@@ -493,7 +493,7 @@ void ui_battle_only(void)
         return;
     }
     if (!strcmp(what, "rival-triple")) {
-        if (!BTL_SETUP_SetupTrainerTriple || !BTL_SETUP_GetParty || !bw_lua_trainer_name ||
+        if (!BTL_SETUP_SetupTrainerTriple || !BTL_SETUP_GetParty || !bw_lua_trainer_setup ||
             !POKE_TOOL_SetMoveSlot || !POKE_TOOL_SetupPartyParam || !POKEPARTY_GetMember) return;
         rival_triple(bs, gd, &sit);
     } else if (sscanf(what, "trainer %u", &a1) == 1) {

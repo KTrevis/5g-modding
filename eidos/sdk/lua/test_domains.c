@@ -123,12 +123,12 @@ static void trainer_duel(void)
     bw_mod_state_set_field_player(gs);
     int step = 0;
     ready = 1;
-    CHECK(!bw_lua_trainer_duel(2, "Pair", 0) && !current);
-    CHECK(bw_lua_trainer_duel(1, "Solo", 0) && current == &request);
+    CHECK(!bw_lua_trainer_duel(2, "Pair", 0, 0) && !current);
+    CHECK(bw_lua_trainer_duel(1, "Solo", 0, 0) && current == &request);
     CHECK(run(current, &step, request.work) && calls == 1);
     current = NULL;
     ready = 2;
-    CHECK(bw_lua_trainer_duel(2, "Pair", 0) && current == &request);
+    CHECK(bw_lua_trainer_duel(2, "Pair", 0, 0) && current == &request);
     CHECK(run(current, &step, request.work) && calls == 2);
 }
 

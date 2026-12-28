@@ -3586,7 +3586,15 @@ fn block_with(
     if model.pos_scale != 64. || model.nodes != [nsbmd::Affine::IDENTITY] {
         return Err("Unsupported model scale or transform".into());
     }
-    let mut mesh = if let Some(r) = &plan.room {
+    let mut mesh = if let Some(deck) = plan.props.iter().find(|p| plan.shape(p) == packs::Shape::Promenade) {
+        // The liner supplies the deck. Plan rows describe foot collisions only.
+        let mut sea = Mesh::default();
+        for z in -16..48 {
+            sea.ground_strip("sea_mizu1", -16., 48., z as f32, deck.elevation, 0.);
+        }
+        promenade(&mut sea);
+        sea
+    } else if let Some(r) = &plan.room {
         let mut m = Mesh::default();
         let [x, z, width, _] = r.bounds.map(|v| v as f32);
         // A black surround hides the outdoor clear colour beyond the room.
@@ -5914,4 +5922,93 @@ fn a_road_stops_at_the_foot_of_a_fence() {
     assert_eq!(span("grass01ax"), (10., 10.5));
     assert_eq!(span("michi01b"), (10.5, 11.));
     assert!(!turf(&rows, 10, 10, true));
+}
+
+fn promenade(m: &mut Mesh) {
+    let sky = "km_horizon";
+    for (a, b) in [(-16., 4.), (4., 29.), (29., 47.)] {
+        m.quad(
+            sky,
+            [
+                [a, -4., -15.],
+                [b, -4., -15.],
+                [b, 12., -15.],
+                [a, 12., -15.],
+            ],
+            64.,
+            56.,
+        );
+    }
+    // Follow the turn of the bow around the walkable deck.
+    for sign in [-1., 1.] {
+        let points: [(f32, f32); 5] = [
+            (0., 12.8),
+            (1.15, 13.4),
+            (5.9, 19.2),
+            (9.05, 24.8),
+            (10., 30.),
+        ];
+        for pair in points.windows(2) {
+            let [(x, z), (u, w)] = [pair[0], pair[1]];
+            let (x, u) = (16.5 + sign * x, 16.5 + sign * u);
+            let mut rail = |a, b, c, d, y, h, shade: usize| {
+                let uv = [2., 56.5 + shade as f32];
+                m.0.entry(sky.into()).or_default().push((
+                    [[a, y, b], [c, y, d], [c, y + h, d], [a, y + h, b]],
+                    [uv; 4],
+                ));
+            };
+            for i in 0..(w - z).ceil() as usize {
+                let t = i as f32 / (w - z).ceil();
+                let (a, b) = (x + t * (u - x), z + t * (w - z));
+                rail(a - 0.045, b, a + 0.045, b, 0., 0.74, 3);
+            }
+            let (x, z, u, w) = if sign < 0. {
+                (u, w, x, z)
+            } else {
+                (x, z, u, w)
+            };
+            rail(x, z, u, w, 0.28, 0.055, 3);
+            rail(x, z, u, w, 0.68, 0.1, 7);
+        }
+    }
+    // A row of tied arches. Draw both ends beyond the walkable sight lines.
+    let mut beam = |x: f32, u: f32, a: f32, b: f32, height: f32, z: f32, shade: usize| {
+        let uv = [2., 56.5 + shade as f32];
+        m.0.entry(sky.into()).or_default().push((
+            [[x, a, z], [u, b, z], [u, b + height, z], [x, a + height, z]],
+            [uv; 4],
+        ));
+    };
+    for i in 0..42 {
+        let x = -16. + i as f32 * 1.5;
+        let coast = |x: f32| -2.35 + (x * 0.42).sin() * 0.43 + (x * 0.9).cos() * 0.2;
+        beam(x, x + 1.5, coast(x), coast(x + 1.5), 0.9, -12., 2);
+    }
+    beam(-16., 47., -3.6, -3.6, 1.8, -11.9, 2);
+    for i in -2..=1 {
+        let x = 7.5 + i as f32 * 18.;
+        let arch = |t: f32| 4.7 * (1. - (t / 9. - 1.).powi(2)).sqrt();
+        for j in 0..18 {
+            let t = j as f32;
+            let (a, b) = (arch(t), arch(t + 1.));
+            beam(x + t, x + t + 1., a, b, 0.44, 1., 0);
+            beam(x + t, x + t + 1., a + 0.12, b + 0.12, 0.27, 1.05, 6);
+            beam(x + t, x + t + 1., a + 0.36, b + 0.36, 0.09, 1.1, 3);
+            if j > 0 {
+                beam(x + t - 0.045, x + t + 0.045, 0., 0., a, 0.95, 2);
+            }
+            beam(x + t, x + t + 0.08, 0., 0., 0.36, 1.4, 1);
+        }
+        beam(x - 0.76, x + 0.76, -3.6, -3.6, 3.54, 1.2, 0);
+        beam(x - 0.62, x + 0.38, -3.6, -3.6, 3.54, 1.25, 2);
+        beam(x - 1., x + 1., -3.6, -3.6, 0.85, 1.3, 1);
+        beam(x - 1., x + 1., -0.93, -0.93, 0.35, 1.35, 3);
+        beam(x - 0.1, x + 0.1, 0., 0., 2.2, 1.55, 0);
+        beam(x - 0.22, x + 0.22, 2.2, 2.2, 0.42, 1.6, 4);
+    }
+    beam(-15., 47., -0.66, -0.66, 0.66, 1.7, 0);
+    beam(-15., 47., -0.46, -0.46, 0.32, 1.75, 6);
+    beam(-15., 47., -0.12, -0.12, 0.12, 1.8, 4);
+    beam(-15., 47., 0.36, 0.36, 0.08, 1.85, 1);
 }

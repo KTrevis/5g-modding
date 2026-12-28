@@ -8,8 +8,8 @@ local tick, interact, battle, restChoice, pending
 local sex, seen = 0, nil
 local healed, page, cries, lastLine = 0, nil, {}
 local outcome, whiteouts, rewards, duels, messages = 0, 0, 0, 0, 0
-local shipX, shipZ, moves, camera = 138, 318.65, 0, false
-local expected, encounterTheme
+local shipX, shipZ, moves, camera = 140, 319.7, 0, false
+local expected, encounterTheme, redDuels = nil, nil, 0
 local soundtrack, music, busy, returnTicks = {}, 1018, 0, 0
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
@@ -71,7 +71,11 @@ Mod = {
         GetPlayer = function() return {name = "Ash", position = pos, sex = sex} end,
         ShowMessage = function(text) lastLine = text messages = messages + 1 return true end,
         PlayCry = function(id) cries[id] = true end,
-        Ask = function() pending = assert(restChoice) return 7 end,
+        Ask = function(text)
+            if zone == 675 then assert(text == "Red holds up a Poké Ball. Battle him?") end
+            pending = assert(restChoice)
+            return 7
+        end,
         HealParty = function() healed = healed + 1 return true end,
         PlaySound = function(id) assert(id == 2110) return true end,
         ShowReward = function(id)
@@ -81,7 +85,7 @@ Mod = {
         end,
         FieldMusic = function() return music end,
         ChangeMusic = function(id, fadeOut, fadeIn)
-            if zone == 666 or expected then music = id return true end
+            if zone == 666 or zone == 675 or expected then music = id return true end
             assert(blocked[138] and not state.shipLeft and fadeIn > 0 and fadeOut > 0)
             assert(busy == 0)
             soundtrack[#soundtrack + 1] = id
@@ -117,7 +121,7 @@ Mod = {
             if tx ~= 0 then
                 assert(camera == (moves < 47 and 318 or 320) and pos.z == 313 and tx < x and tz > z and not state.shipLeft)
                 moves = moves + 1
-                if moves == 330 then assert(tx == 118 and math.abs(tz - 322.15) < 0.001) end
+                if moves == 330 then assert(tx == 110 and math.abs(tz - 323.2) < 0.001) end
             end
             shipX, shipZ = tx, tz
             return true
@@ -132,7 +136,18 @@ Mod = {
         PartyCount = function() return 1 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
-        StartTrainerDuel = function(row, name, class)
+        StartTrainerDuel = function(row, name, class, theme)
+            if name == "Red" then
+                assert(not battle and row == 491 and class == 100 and theme == 2158 and music == 2157)
+                local partner = ({8, 2, 5})[state.starterChoice1g]
+                for i, species in ipairs({17, 12, partner, 25}) do
+                    local e = {trainer_id = row, index = i - 1}
+                    emit("battle.trainer_mon", e)
+                    assert(e.species == species and e.level == 18 + i)
+                end
+                redDuels, battle = redDuels + 1, row
+                return true
+            end
             assert(music == (class == 103 and 1087 or encounterTheme or 1018))
             if expected then
                 assert(not battle and row == ({26,33,34})[#expected - 1])
@@ -191,7 +206,7 @@ local function finish()
 end
 local function enter(id, from)
     zone, actors = id, {}
-    if id == 650 then shipX, shipZ = 138, 318.65 end
+    if id == 650 then shipX, shipZ = 140, 319.7 end
     emit("route.change", {zone = id, prev_zone = from})
     if entries[id] then assert(entries[id]() ~= false) end
     finish()
@@ -240,7 +255,7 @@ step(138, 297)
 assert(before == messages)
 pos = {x = 138, z = 314}
 enter(650, 651)
-assert(not state.shipLeft and moves == 0 and shipZ == 318.65)
+assert(not state.shipLeft and moves == 0 and shipZ == 319.7)
 for i = 1, 3 do
     local x = 31 + i
     state.starterChoice1g, state.rivalName, state.beatShipRival = i, i == 1 and "Rudy" or nil, nil
@@ -249,6 +264,8 @@ for i = 1, 3 do
     step(x, 10)
     step(x, 9)
     assert(not state.beatShipRival and whiteouts == i)
+    enter(675)
+    assert(not actors["red-bow"])
     outcome = 0
     enter(666)
     step(x, 10)
@@ -273,9 +290,10 @@ for i, team in ipairs({
     local actor = actors[flag]
     local dir = actor.dir
     outcome = 1
-    step(actor.x + (dir == 3 and 1 or -1), actor.z - 1)
+    local dx, dz = ({0,0,-1,1})[dir+1], ({-1,1,0,0})[dir+1]
+    step(actor.x + dx - dz, actor.z + dz + dx)
     encounterTheme = assert(({[11]=2154, [15]=2153, [44]=2154, [63]=2154, [67]=2154, [75]=2154})[actor.sprite])
-    step(actor.x + (dir == 3 and 1 or -1), actor.z)
+    step(actor.x + dx, actor.z + dz)
     assert(music == 1018)
     encounterTheme = nil
     assert(not state[flag] and whiteouts == 3 + i)
@@ -366,4 +384,37 @@ assert(blocked[138] and shipZ == 64)
 enter(650, 828)
 assert(blocked[138] and shipZ == 64 and moves == 330)
 assert(#soundtrack == 2)
-print("Ship ticket, rival, captain and departure OK")
+-- A different voyage for each starter. Red is optional and excludes Blue's
+-- battle even when the player loses. The captain and Cut stay available.
+music = 1018
+local previousDuels, previousHeals, previousWhiteouts = duels, healed, whiteouts
+for i = 1, 3 do
+    state.starterChoice1g, state.rivalName = i, nil
+    state.shipLeft, state.beatShipRival, state.gotHM01 = false, false, false
+    state.challengedShipBlue, state.spokeShipBlue, state.foughtShipRed = false, false, false
+    enter(651)
+    talk("ship-sailor")
+    assert(lastLine:find("out on the bow", 1, true))
+    enter(675)
+    pos = i == 1 and {x=15, z=15} or {x=16, z=16}
+    restChoice = 2
+    talk("red-bow")
+    assert(not state.foughtShipRed and redDuels == i-1 and actors["red-bow"].dir == 0 and music == 1018)
+    restChoice, outcome = 1, i == 1 and 1 or 0
+    talk("red-bow")
+    assert(redDuels == i and state.foughtShipRed and music == 1018)
+    assert(healed == previousHeals and whiteouts == previousWhiteouts+1)
+    reload()
+    assert(not actors["red-bow"] and state.foughtShipRed)
+    enter(666)
+    step(31+i,10)
+    step(31+i,9)
+    assert(duels == previousDuels and state.spokeShipBlue and not state.beatShipRival)
+    reload()
+    assert(not actors["ship-rival"] and state.spokeShipBlue)
+    enter(673)
+    pos = {x=6,z=6}
+    talk("ship-captain")
+    assert(state.gotHM01)
+end
+print("Ship ticket, alternative rivals, captain and departure OK")

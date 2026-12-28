@@ -238,7 +238,7 @@ fn lawn(rgb: u32) -> u32 {
 }
 
 pub fn is_generated(id: &str) -> bool {
-    indexed_png(id).is_some()
+    id == "km_horizon" || indexed_png(id).is_some()
         || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
 }
 
@@ -348,6 +348,32 @@ impl Pack {
     }
 
     pub fn generated(&mut self, id: &str) -> Result<()> {
+        if id == "km_horizon" {
+            let mut px = [0; 4096];
+            for y in 0..56 {
+                for x in 0..64 {
+                    let dither = (x + y) % 2;
+                    px[y*64+x] = ((y + dither) / 9).min(6) as u8;
+                }
+            }
+            // Stagger the cloud banks above the distant arches.
+            for (x,y,w,h) in [(7,24,7,3),(12,23,4,5),(16,25,5,2),
+                (26,14,4,2),(31,15,4,1),(42,28,5,3),(47,26,4,5),
+                (51,25,3,6),(55,29,6,2),(59,12,4,2)] {
+                for j in 0..h {
+                    for i in 0..w {
+                        if i*i*h*h + j*j*w*w <= w*w*h*h {
+                            px[(y-j)*64+x-i] = 7;
+                            px[(y-j)*64+x+i] = 7;
+                        }
+                    }
+                }
+            }
+            for i in 0..8 { px[(i+56)*64..(i+57)*64].fill(8 + i as u8); }
+            self.pal16(id, px, [0x2775cc,0x3697e5,0x54aeed,0x68c3fa,0x8ddafd,0xb9ecff,0xa5e4ff,0xf5ffff,
+                0x203759,0x405e7a,0x6a929b,0xb6e5ca,0xffefb5,0xd36539,0x278781,0xf5faf0]);
+            return Ok(());
+        }
         if let Some(bytes) = indexed_png(id) {
             let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info()?;
             let info = reader.info();

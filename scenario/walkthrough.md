@@ -20,12 +20,12 @@ Follow Red and Blue from the opening scene to Cerulean Cave. The middle badges a
 
 | Step | Guides | What to track |
 | --- | --- | --- |
-| 1 · Start | [Prologue and rival](rival.md) → [Pallet Town](pallet-town.md) | Record the player and rival names, starter choice and first battle. Keep the starter choice for later encounters. |
+| 1 · Start | [Prologue and rival](rival.md) → [Pallet Town](pallet-town.md) | Record the player and rival names. Choose a starter, watch Blue and Red take the other two, then battle Blue. Keep the choice for later encounters. |
 | 2 · Parcel | [Route 1](route-1.md) → [Viridian City](viridian.md) → [Laboratory](pallet-town.md#delivery) | Receiving the Pokédex opens the northern exit. The Town Map is optional. |
-| 3 · First badge | [Route 22 optional](route-22-early.md) → [Route 2, Viridian Forest and Pewter City](pewter.md) | Beating Brock closes the early Route 22 encounter. |
+| 3 · First badge | [Route 22 optional](route-22-early.md) → [Route 2, Viridian Forest and Pewter City](pewter.md) | Before Brock, you can challenge Blue on Route 22 and Red at the north gate of Viridian Forest. |
 | 4 · Fossil | [Routes 3 and 4, Mt. Moon](mt-moon.md) | The chosen fossil determines which Pokémon the Cinnabar Lab can revive. |
 | 5 · Ticket | [Cerulean City](cerulean.md) ↔ [Routes 24 and 25, Bill](cerulean-cape.md) | Collect the ticket to move the guard. Misty's Gym is independent of this scene. |
-| 6 · Cut | [Routes 5 and 6](passages.md) → [Vermilion and S.S. Anne](vermilion.md) | Use the ticket to board. Get Cut before the ship leaves. |
+| 6 · Cut | [Routes 5 and 6](passages.md) → [Vermilion and S.S. Anne](vermilion.md) | Board with the ticket. [Battle Red on the bow or Blue upstairs](ss-anne.md#choix-du-rival), then get Cut. |
 | 7 · East | [Route 11, Diglett's Cave, Routes 9 and 10](rock-tunnel.md) | Take the optional detour for Flash. Cross Rock Tunnel to Lavender Town. Return with Surf to reach the Power Plant. |
 | 8 · Hideout | [Routes 8 and 7](passages.md) → [Celadon City](celadon.md) | Bypass Saffron City via the Underground Path. Defeat Team Rocket in the hideout to get the Silph Scope. |
 | 9 · Tower | [Lavender Town and Mr. Fuji](lavender.md) | Rescue Mr. Fuji to move the guard at Silph Co. Collect the Poké Flute separately. |

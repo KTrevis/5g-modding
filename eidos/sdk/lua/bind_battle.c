@@ -240,6 +240,7 @@ int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
             r.args[2] = checked(L, 3, 8, 0);
             luaL_argcheck(L, r.args[2] <= 104, 3, "invalid trainer class");
         }
+        if (!lua_isnoneornil(L, 4)) r.args[3] = checked(L, 4, 16, 0);
         break;
     }
     default: return luaL_error(L, "unknown service");

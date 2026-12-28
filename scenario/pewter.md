@@ -14,6 +14,14 @@
 - The two visitors change direction on site. Bug Catchers keep the positions, detection distances, teams and texts declared for the forest. The identifier of each Bug Catcher is used to record their victory. Keep this identifier in case of travel.
 - The [Pewter City test](../mods/kanto/tests/pewter.lua) controls the three battles, the return after a defeat, the persistence of victories and the distribution of objects.
 
+## Red devant la porte nord
+
+Cette scène du mod complète les trois Scouts de `scripts/ViridianForest.asm`. Avant la victoire contre Pierre, la porte nord reste vide jusqu’à ce que le joueur atteigne (9, 24) ou (10, 24). Red surgit alors du seuil en (10, 22) et rejoint le joueur. Il montre son Badge Roche avant de proposer un duel. Cette animation ne donne aucun badge au joueur. Le panneau occupe la troisième voie. En cas de refus, Red reprend sa place et laisse passer le joueur sans relancer la scène. On peut lui reparler ou revenir dans la forêt.
+
+Red ne soigne pas l’équipe. Il envoie Roucool 7, le troisième starter du [laboratoire](pallet-town.md) au niveau 8, Pikachu 9 et Papilusion 10. L’IA choisit l’ordre après Roucool. La fiche de dresseur `a/0/9/2/491` conserve le VS, utilise le masque IA 7 et retire les deux Hyper Potions. Les répliques 1250 à 1252 de la banque 189 remplacent celles de Bianca.
+
+Après une victoire du joueur, Red rejoint la porte. Une défaite ou une égalité entraîne le retour normal au dernier point de soin. Dans les trois cas, `foughtRedForest` empêche de rejouer le duel. Le [test de la forêt](../mods/kanto/tests/pewter.lua) contrôle le refus, les trois starters, l’absence de soins, les deux chemins, les changements de musique et le rechargement.
+
 ## Gym and oriental exit
 
 1. In `scripts/PewterCity.asm`, `PewterCityCheckPlayerLeavingEastScript` intercept the player on four tiles as long as `EVENT_BEAT_BROCK` A boy guides him to the gym. `text/PewterCity.asm` → [`_PewterCityYoungsterYoureATrainerFollowMeText`](maps/PewterCity.md#pewtercityyoungsteryoureatrainerfollowmetext).

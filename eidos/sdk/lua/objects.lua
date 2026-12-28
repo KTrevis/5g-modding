@@ -296,7 +296,7 @@ function game.DefineTrainer(name, class, party, defeat, ai, rate, double)
     if row and row > 0 then return row end
     return nil, "unavailable"
 end
-function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
+function game.StartTrainerDuel(id, name, class, music) return sdk.TrainerDuel(id, name, class, music) == 1 end
 function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end
 function game.GivePokedex() return sdk.GivePokedex() == 1 end
 function game.HealParty() return sdk.HealParty() == 1 end
@@ -544,10 +544,17 @@ local function propCoord(v)
     assert(type(v) == "number" and v >= 0 and v <= 32767, "expected a map coordinate")
     return math.floor(v * 256 + 0.5)
 end
-function game.MoveProp(x, z, toX, toZ)
+function game.MoveProp(x, z, toX, toZ, elevation)
     local tx, tz = propCoord(toX), propCoord(toZ)
-    return sdk.Actor(MOVE_PROP, propCoord(x), propCoord(z), tx % 256 + (tz % 256) * 256,
-                     tx // 256, tz // 256) == OK
+    -- Low bytes hold the fractional destination. A zero high word keeps
+    -- the original unfiltered lookup for existing mods.
+    local packed = tx % 256 + (tz % 256) * 256
+    if elevation ~= nil then
+        local y = math.floor(elevation * 256 + 0.5)
+        assert(y > -32768 and y < 32768, "prop elevation out of range")
+        packed = packed | ((y + 32768) << 16)
+    end
+    return sdk.Actor(MOVE_PROP, propCoord(x), propCoord(z), packed, tx // 256, tz // 256) == OK
 end
 function game.GetCameraTarget()
     local status, owned, remaining, _, x, part, z = sdk.Actor(CAMERA, 0)

@@ -141,7 +141,7 @@
 ---@alias BattleKit BattleKitAPI
 
 ---@class BattleOrchestration
----@field trainer fun(trainer:integer, name:string, class?:integer):integer
+---@field trainer fun(trainer:integer, name:string, class?:integer, music?:integer):integer
 ---@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits):integer|true|nil
 ---@field attachBattle fun(profile:EidosBattleProfile, onReturn?:fun(outcome:integer?)):boolean
 ---@alias BattleOrchestrate fun(scheduler:table):BattleOrchestration
@@ -468,6 +468,7 @@
 ---@class TrainerProfile
 ---@field id? string Stable identity of an in-memory trainer record.
 ---@field ai? integer Basic AI flags (0..7).
+---@field music? integer Override the battle music for this duel.
 ---@field moneyRate? integer Native prize coefficient (0..255).
 ---@field native? boolean Use the campaign's fixed row selector for special introductions.
 ---@field fieldText? boolean Speak the authored line on the field after the battle.

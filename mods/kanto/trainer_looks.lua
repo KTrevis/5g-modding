@@ -143,7 +143,7 @@ return {
     beatCyclist7 = walk("R4 D2 L4 U2", 2), -- Route17 Raul
     beatCyclist8 = walk("D5 U5", 2), -- Route17 Isaiah
     beatCyclist9 = walk("D6 U6", 2), -- Route17 Virgil
-    shipTrainer16 = wander({"ooo", "oHo", "ooo"}, 2), -- SSAnne_Deck Edmond
+    shipTrainer16 = wander({"o.o", "oHo", "oo."}, 2), -- SSAnne_Deck Edmond
     beatRoute21Trainer3 = walk("L4 U2 R4 D2", 2), -- Route21_North Spencer
     beatRoute21Trainer7 = wander({".oooo", "oo.oo", "ooHoo", "ooooo", "ooooo"}, 3), -- Route21_South Roland (adapted)
     mansionScout = wander({"ooHoo"}, 2), -- PokemonMansion_1F Johnson

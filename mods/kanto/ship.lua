@@ -44,6 +44,42 @@ Q.map(DOCK):onStep(function(e)
     end)
 end)
 
+-- The first rival challenged on board owns the duel, even after a loss.
+local duelRed = require("red_duel")
+local function atBow()
+    return not state.shipLeft and not state.beatShipRival and not state.challengedShipBlue
+        and not state.gotHM01 and not state.foughtShipRed
+end
+actors.place {id = "ship-sailor", zone = LOBBY, sprite = 67, x = 25, z = 10, dir = 2,
+    talk = function()
+        if atBow() then
+            Q.say("Your friend in the red cap is out on the bow. The other one's upstairs by the captain's cabin.")
+        else
+            Q.say("The passengers are restless. Some of them might challenge you to a battle!")
+        end
+    end}
+local function bowChallenge(actor)
+    local restore = startRivalMusic("red")
+    Q.say("Red: ...")
+    if G.PartyCount() == 0 or Q.ask("Red holds up a Poké Ball. Battle him?") ~= 1 then
+        return restore()
+    end
+    local won = duelRed("ship", Q.map(675):npc(actor:Inspect().object), "foughtShipRed", restore)
+    if won == false then return end
+    if won then
+        Q.say("Red tips his cap. Then he turns back to the sea.")
+        actor:Face(0)
+        state.foughtShipRed = true
+    end
+    restore()
+end
+actors.place {id = "red-bow", zone = 675, x = 15, z = 16, dir = 0,
+    sprite = require("rival_sprites").red.sprite, when = atBow, talk = bowChallenge}
+
+local function blueWaiting()
+    return not state.beatShipRival and not state.spokeShipBlue
+end
+
 local starters = {
     {5, 20, 66, 10, 52, 43},    -- Charmeleon
     {8, 20, 67, 33, 55, 44},    -- Wartortle
@@ -52,7 +88,7 @@ local starters = {
 
 local function challenge(actor)
     local pos, p = actor:Inspect(), player:position()
-    if not pos or not p or state.beatShipRival then return end
+    if not pos or not p or not blueWaiting() then return end
     local name = state.rivalName or "Blue"
     local steps = {}
     if pos.x ~= p.x and pos.z < p.z then
@@ -62,12 +98,25 @@ local function challenge(actor)
     if #steps > 0 then Q.walk(actor, steps) end
     if pos.z < p.z then actor:Face(1) end
     local restoreMusic = startRivalMusic()
+    local function leave()
+        actors.leave(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(12)})
+    end
+    if state.foughtShipRed then
+        Q.say(name .. ": So you battled Red on the bow? I asked him how it went.")
+        Q.say(name .. ": He gave me a thumbs-up. Still no idea who won!")
+        Q.say(name .. ": I'll catch you next time. The captain's up those stairs.")
+        restoreMusic()
+        leave()
+        state.spokeShipBlue = true
+        return
+    end
     Q.say(name .. ": Hey! Did you come to see the captain too?")
     Q.say(name .. ": The deck keeps rocking, but my team hasn't missed a step. How about yours?")
     while not starters[state.starterChoice1g] do
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
+    state.challengedShipBlue = true
     local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, 103, {
         {17, 19, 51, 16, 28, 98}, {20, 16, 50, 33, 98, 44}, {64, 18, 28, 93, 50, 100},
         starters[state.starterChoice1g],
@@ -77,12 +126,12 @@ local function challenge(actor)
     state.beatShipRival = true
     Q.say(name .. ": All right, you win. The captain's up those stairs. He knows Cut, but he's looking a little green.")
     Q.say(name .. ": I'm getting back on dry land before they cast off!")
-    actors.leave(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(12)})
+    leave()
 end
 actors.place {id = "ship-rival", zone = UPPER, x = 33, z = 5, sprite = 202, dir = 1,
-    when = function() return not state.beatShipRival end, talk = challenge}
+    when = blueWaiting, talk = challenge}
 Q.map(UPPER):onStep(function(e)
-    if e.z == 9 and e.x >= 32 and e.x <= 34 and not state.beatShipRival then
+    if e.z == 9 and e.x >= 32 and e.x <= 34 and blueWaiting() then
         local rival = Patrol.GetNPC("ship-rival")
         if rival then Q.run("ship-rival", function() challenge(rival) end) end
     end
@@ -129,8 +178,8 @@ actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite 
 
 -- The Sevii ferry shares this dock. Only the S.S. Anne gangway closes.
 local retry = require("scene_retry")(30)
--- Both ships share a model. Only move the pivot at the western pier.
-local berthX, berthZ = 138, 318.65
+-- Royal Unova pivot in ss-anne-harbor, relative to (96, 288).
+local berthX, berthZ = 140, 319.7
 -- Keep the model out of view until this chunk unloads.
 local function clearBerth(x, z)
     G.MoveProp(x, z, 0, 64)
@@ -148,7 +197,7 @@ local function setSail()
         -- Follow the stern briefly, then let the ship sail out of frame.
         if camera and frame == 48 then G.FocusCamera(137, 320, 96) end
         local t = frame / 330
-        local nextX = berthX - 20 * t * t
+        local nextX = berthX - 30 * t * t
         local nextZ = berthZ + 3.5 * t * t * (3 - 2 * t)
         if not G.MoveProp(x, z, nextX, nextZ) then break end
         x, z = nextX, nextZ

@@ -20,11 +20,13 @@ local teams = {
     ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{74,10}, {27,11}},
     ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
 }
-local starts, pickups = {}, {}
+local starts, pickups, heals = {}, {}, 0
+local shown, music = 0, 2143
 local function move(dx, dz)
     return function(n) return {dx * n, dz * n} end
 end
 local function spawn(spec)
+    if spec.id == "red-forest" then assert(spec.x == 10 and spec.z == 22 and pos.z == 24) end
     if spec.id == "gym-guide" then assert(spec.sprite == 135) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
@@ -32,7 +34,11 @@ local function spawn(spec)
     actors[spec.id] = actor
     function actor:Play(steps)
         for _, step in ipairs(steps) do self.x, self.z = self.x + step[1], self.z + step[2] end
-        assert(self.x == 38 and self.z == 44 or self.x == 28 and self.z == 34)
+        if spec.id == "red-forest" then
+            assert(self.z >= 21 and self.z <= 23 and (self.x == 9 or self.x == 10))
+        else
+            assert(self.x == 38 and self.z == 44 or self.x == 28 and self.z == 34)
+        end
         self.state = "done"
         return true
     end
@@ -40,7 +46,7 @@ local function spawn(spec)
         assert(self.x == 28 and self.z == 34)
         self.x, self.z = x, z
     end
-    function actor:Face(dir) self.dir = dir end
+    function actor:Face(dir) self.dir = dir return true end
     actor.SightDistance, actor.ApproachPlayer = yes, yes
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
@@ -72,7 +78,19 @@ Mod = {
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         Money = function() return money end,
         MoneySet = function(n) money = n return 0 end,
-        Ask = function() asking = true return 42 end,
+        Ask = function(text)
+            if text:find("Red holds up", 1, true) then
+                assert(music == 2157)
+                local red = actors["red-forest"]
+                if pos.z == 24 then
+                    assert(red.x == pos.x and red.z == 23 and red.dir == 1)
+                else
+                    assert(red.dir == 2 and pos.x == 9 and pos.z == 22)
+                end
+            end
+            asking = true
+            return 42
+        end,
         SetTileBlocked = function(x, z, value)
             assert(zone == 443 and x == 63 or zone == 444 and x == 13)
             if rejectDoors and z == 6 and not value then return false end
@@ -82,7 +100,15 @@ Mod = {
         PartyCount = function() return 1 end,
         Flag = function(id) assert(id == 0x961 or id == 0x963) return 1 end,
         ShowMessage = function(line) assert(#line > 0) return true end,
-        ShowReward = function(id, title, subtitle)
+        ShowReward = function(id, title, subtitle, jingle)
+            if zone == 442 and type(id) == "table" then
+                local red = actors["red-forest"]
+                -- Eidos can refresh placements while Red is still speaking.
+                assert(entries[442]() ~= false and actors["red-forest"] == red)
+                assert(red.x == pos.x and red.z == 23 and red.dir == 1)
+                assert(id.badge == 0 and title == "Red's Boulder Badge" and jingle == 0)
+                shown = shown + 1
+            end
             if type(id) == "table" then assert(id.badge == 0) return true end
 
             if id == 628 then assert(state.gotTM34) return true end
@@ -97,12 +123,23 @@ Mod = {
             badge, awards = 1, awards + 1
             return 0
         end,
+        FieldMusic = function() return music end,
+        ChangeMusic = function(id)
+            if zone == 442 and id == 2157 then assert(music == 2143) end
+            music = id
+            return true
+        end,
+        PlaySound = function() return false end,
+        HealParty = function() heals = heals + 1 return true end,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
-        StartTrainerDuel = function(row, name, class)
+        StartTrainerDuel = function(row, name, class, theme)
             local key = name
             if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
-            if name == "Brock" then
+            if name == "Red" then
+                assert(music == 2157 and theme == 2158)
+                assert(row == 491 and class == 100 and heals == 0)
+            elseif name == "Brock" then
                 assert(row == 11 and class == 104)
             elseif name == "Jr. Trainer" then
                 assert(row == 616 and class == 2) -- Youngster, field sprite 11.
@@ -185,6 +222,49 @@ end
 enter(441)
 talk(actors["route2-flash"].object)
 talk(actors["route2-scientist"].object)
+-- The VS record controls items and AI independently of the Lua party.
+local row = assert(io.open("mods/kanto/a/0/9/2/491", "rb"))
+local record = row:read("a")
+row:close()
+assert(#record == 20 and record:byte(4) == 4 and record:sub(5,12) == string.rep("\0", 8))
+assert(string.unpack("<I4", record, 13) == 7)
+for choice, species in ipairs({7, 1, 4}) do
+    state.starterChoice1g, state.foughtRedForest = choice, false
+    teams.Red = {{16,7}, {species,8}, {25,9}, {12,10}}
+    enter(442)
+    local previous = shown
+    answer = 0
+    local lane = choice == 1 and 9 or 10
+    step(lane, 25)
+    assert(not actors["red-forest"] and shown == previous)
+    assert(not starts.Red or starts.Red == choice-1)
+    step(lane, 24)
+    local red = actors["red-forest"]
+    assert(shown == previous + 1 and badge == 0 and awards == 0)
+    assert(music == 2143 and red.x == 10 and red.z == 22 and red.dir == 1)
+    assert(not state.foughtRedForest and heals == 0)
+    outcome, answer = ({Mod.Game.OUTCOME_LOSS, Mod.Game.OUTCOME_DRAW, Mod.Game.OUTCOME_WIN})[choice], 1
+    step(lane, 25)
+    step(lane, 24)
+    assert(not state.foughtRedForest)
+    if choice == 2 then
+        pos = {x=9, z=22}
+        talk(red.object)
+    else
+        enter(442)
+        step(lane, 25)
+        step(lane, 24)
+    end
+    assert(music == 2143)
+    assert(shown == previous + (choice == 2 and 1 or 2))
+    assert(badge == 0 and awards == 0)
+    assert(state.foughtRedForest and starts.Red == choice)
+    if outcome == 0 then assert(not actors["red-forest"]) end
+    assert(heals == 0 and whiteouts == math.min(choice, 2))
+    reload()
+    assert(state.foughtRedForest and not actors["red-forest"])
+end
+whiteouts = 0
 enter(442)
 bag.full = true
 talk(actors.forestBall.object)
@@ -356,4 +436,7 @@ assert(student.move2 == 0 and state.taughtSeismicToss)
 pos = {x = 11, z = 8}
 enter(444)
 assert(money == 0 and state.museumTicket and not collision[5] and not collision[6])
+state.foughtRedForest = false
+enter(442)
+assert(state.beatBrock and not actors["red-forest"])
 print("Viridian Forest, Pewter Gym and museum OK")

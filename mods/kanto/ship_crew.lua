@@ -48,7 +48,7 @@ trainer(13,665,3,6,3,sailor,"Phillip",20,{66},
     "Machop and I just finished loading the cargo!", "That was quite a workout.")
 trainer(14,665,7,7,2,fisher,"Barny",17,{72,120,90},
     "Quiet! You'll scare off the fish!", "The best catches come to those who wait.")
-trainer(15,675,6,8,3,sailor,"Trevor",18,{66,90},
+trainer(15,675,20,18,1,sailor,"Trevor",18,{66,90},
     "Got your sea legs yet?", "Keep your eyes on the horizon. That helps.")
-trainer(16,675,13,10,2,sailor,"Edmond",17,{66,72},
+trainer(16,675,12,20,0,sailor,"Edmond",17,{66,72},
     "Nothing beats a battle in the sea breeze!", "The captain's still in his cabin. Even he gets seasick.")

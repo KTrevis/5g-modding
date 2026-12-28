@@ -62,3 +62,9 @@ La séquence 2110 (`PARTY_RESTORED`) utilise le fichier fourni `pokemon-restored
 Le [script de rencontre](../../mods/kanto/encounter_music.lua) vérifie que la carte appartient à Kanto avant de changer la musique. Il utilise les variantes de Kanto pour les dresseuses (HGSS 1113), les dresseurs (1114) et les personnages suspects (1115). Les sbires utilisent le thème Rocket commun aux deux régions (1112). Les variantes de Johto (1107 à 1109) restent disponibles dans le catalogue.
 
 Les quatre séquences sont ajoutées aux positions 2153 à 2156 et utilisent la banque 700 du laboratoire. Les séquences natives de Noir conservent leurs identifiants et leurs données. Le [test Lua](../../mods/kanto/tests/encounter_music.lua) vérifie les associations et la limite régionale.
+
+## Red
+
+Les deux versions du thème du Maître proviennent de la bibliothèque locale de HeartGold. Au laboratoire, devant la porte nord de la Forêt de Jade et à la proue de l’Océane, [la rencontre](../../mods/kanto/rival_music.lua) lance la version GB Sounds (1336, banque 701, séquence 2157). Au départ de Red ou en cas de refus, le script rétablit la musique précédente sur la même carte.
+
+Les [duels de Red](../../mods/kanto/red_duel.lua) sélectionnent la version DS (1124, banque 722, séquence 2158) avec le paramètre facultatif `music` du profil de combat. Les autres dresseurs conservent leur thème natif. La séquence de victoire reste celle du jeu.

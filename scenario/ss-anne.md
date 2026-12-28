@@ -8,12 +8,32 @@
 - Control uses the ticket issued by [Bill](cerulean-cape.md). Presenting it does not consume it. Without a ticket, the player recedes. With the ticket, he can join [wharf](../maps/plans/ss-anne-harbor.json) and then [course 1F](../maps/plans/ss-anne-1f-corridor.json) by (138, 315). Returning to the dock before the Cut donation leaves the access free.
 - References of the [VermilionCity](maps/VermilionCity.md) sheet in `scripts/VermilionCity.asm` and `text/VermilionCity.asm`, labels `_VermilionCitySailor1FlashedTicketText` and `_VermilionCitySailor1ShipSetSailText`. The dialogues of the mod are adapted in English.
 
+## Extérieur du Royal Unys
+
+Le [port](../maps/plans/ss-anne-harbor.json) et le [pont](../maps/plans/ss-anne-deck.json) utilisent deux copies du modèle de Noir `c03_ship_01` (Kenon 46879, archive `a/2/2/9`, membre 46, modèle local 205). Le ferry des îles Sevii garde le modèle 43680. Les deux copies conservent les textures et l’animation d’écume du bateau d’origine. Le matériau `h` anime la texture `C3Ship_wa`.
+
+- Au port, le facteur 40/64 laisse le joueur visible au bout du quai. Le pivot local (44, 31.7) correspond à (140, 319.7) pour le départ dans `ship.lua`.
+- Sur le pont, le facteur 108/64 place la proue à 3.375 cases au-dessus de la ligne de flottaison. La mer est à −3.4. Les cases du plan délimitent la marche. Le modèle fournit la surface visible. La caméra basse regarde vers le nord. La piste cyclable apparaît derrière la proue.
+- La sortie du pont en (16, 26) donne sur la porte du troisième étage en (5, 4). Red se tient à gauche de l’allée centrale en (15, 16). La caméra de combat est commune aux deux marins et à Red.
+
 ## Optional combat
 
-- [Crew and passengers](../mods/kanto/ship_crew.lua) — 4 battles in 1F, 4 in 2F, 6 in the basement and 2 on deck. Blue is the seventeenth opponent.
+- [Crew and passengers](../mods/kanto/ship_crew.lua) — 4 battles in 1F, 4 in 2F, 6 in the basement and 2 on deck. The seventeenth opponent is either Red or Blue.
 - The species and levels follow the groups of `data/trainers/parties.asm` and the objects of `SSAnne1FRooms`, `SSAnne2FRooms`, `SSAnneB1FRooms` and `SSAnneBow`. Names, abilities and dialogues are adapted. Mariners use the outfit of the Vermilion worker.
 - Each victory activates an independent field from `shipTrainer1` to `shipTrainer16`. Defeat allows revenge. No cabin fight conditions Cut's gift.
 - The Lua test checks the 16 teams, the sightlines and the persistence. Eidos confirmed the 16 placements by teleportation in the ten zones and the fight of the first cabin.
+
+## Choix du rival
+
+Le marin du hall en (25, 10) indique où trouver les deux rivaux. Red regarde la mer à la proue (675, 15, 16), en dehors des lignes de vue des deux marins de [SSAnneBow](maps/SSAnneBow.md). Cet ajout au mod ne modifie pas les combats de `SSAnneBow_Script` dans `scripts/SSAnneBow.asm`. On peut parler à Red même si on a manqué son [premier duel](pewter.md#red-devant-la-porte-nord).
+
+- **Red en premier** — Red présente une Poké Ball en silence. Ni le marin ni la question du duel ne dévoilent la conséquence de ce choix. Un refus ne réserve aucun combat. Red utilise Roucoups 19, Papilusion 20, le starter restant évolué 21 et Pikachu 22. Après ce duel, `foughtShipRed` reste vrai même en cas de défaite. Blue raconte sa conversation avec Red, puis libère le passage. `spokeShipBlue` clôt cette scène sans attribuer de victoire contre Blue.
+- **Blue en premier** — `challengedShipBlue` réserve le duel à Blue dès la première tentative. Il reste possible de le réaffronter après une défaite. Le drapeau historique `beatShipRival` conserve sa signification. Les anciennes sauvegardes où Blue a déjà perdu ou Coupe a été obtenu ne proposent pas Red.
+- **Soins** — Red ne soigne jamais l’équipe. Le repos en cabine reste disponible. Après une défaite, le jeu applique le retour normal au dernier point de soin. Le billet et l’accès au capitaine restent inchangés.
+
+Le [test de l’Océane](../mods/kanto/tests/ship.lua) vérifie les trois partenaires, le refus, la persistance du choix, la défaite, la réaction de Blue et la remise de Coupe.
+
+La [capture Eidos de l’Océane](../build-atlas/rivaux/oceane/red-et-blue.mp4) montre le marin du hall, le duel contre Red et la réaction de Blue. La partie de test utilise un Rapasdepic niveau 33 avec Aéropique en première position. Les trajets entre scènes sont omis. Les scènes gardent leur vitesse et le son du jeu.
 
 ## Rival and Captain
 

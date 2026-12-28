@@ -1226,6 +1226,31 @@ fn a_cave_exit_shows_daylight() {
     }
 
     #[test]
+    fn ss_anne_walkable_bow_matches_the_liner() {
+        let plans = pallet_plans();
+        let pier = &plans[&650];
+        let deck = &plans[&675];
+        let ship = |plan: &Plan| plan.props.iter().position(|p| p.model == 46879).unwrap();
+        let berth = &pier.props[ship(pier)];
+        assert_eq!(pier.shape(berth), packs::Shape::Moored);
+        assert_eq!(berth.at, [44., 31.7]);
+        let bow = &deck.props[ship(deck)];
+        assert_eq!(deck.shape(bow), packs::Shape::Promenade);
+        assert!(!berth.static_pose && !bow.static_pose);
+        assert_eq!(deck.warps[0].at, [16, 26]);
+        assert!(deck.warps[0].kind == Kind::Exit);
+        assert!((bow.elevation + 2. * 108. / 64.).abs() < 0.03);
+        let blocked = deck.validate().unwrap();
+        let wall = |x: usize, z: usize| blocked[z * deck.width() + x];
+        assert!((14..=25).all(|z| !wall(16, z)));
+        assert!(wall(16, 13) && wall(13, 15) && wall(19, 15));
+        assert!(wall(18, 20) && wall(13, 22));
+        for (x, z) in [(15, 16), (20, 18), (12, 20), (13, 18), (10, 24)] {
+            assert!(!wall(x, z));
+        }
+    }
+
+    #[test]
     fn ss_anne_round_trips_from_all_three_pier_lanes() {
         let plans = pallet_plans();
         validate(&plans).unwrap();

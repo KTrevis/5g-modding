@@ -97,4 +97,5 @@ class Music(unittest.TestCase):
         # encounter_music.lua starts these on approach, outside map headers.
         self.assertEqual([tracks.pop(i) for i in range(2153, 2157)],
                          ["1113", "1114", "1115", "1112"])
+        self.assertEqual([tracks.pop(2157), tracks.pop(2158)], ["1336", "1124"])
         self.assertEqual(used, set(tracks))

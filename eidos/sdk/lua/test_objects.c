@@ -385,8 +385,13 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     }
     case LUA_TRAINER_DUEL:
-        CHECK(r->args[0] == 5 && !strcmp(bytes, "Blue"));
-        CHECK(r->args[1] == 1 && r->args[2] == 103);
+        if (r->args[1] == 491) {
+            CHECK(r->args[0] == 4 && !strcmp(bytes, "Red"));
+            CHECK(r->args[2] == 100 && r->args[3] == 2158);
+        } else {
+            CHECK(r->args[0] == 5 && !strcmp(bytes, "Blue"));
+            CHECK(r->args[1] == 1 && r->args[2] == 103 && !r->args[3]);
+        }
         r->result = 1;
         return 1;
     case LUA_STARTER_RESULT: r->result = 3; return 1;
@@ -423,8 +428,13 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
         if (op == ACTOR_MOVE_PROP) {
-            CHECK(k == 32*256 && r->args[2] == 18*256+166);
-            CHECK(r->position[0] == 31 && r->position[2] == 19 && r->args[3] == 0x4080);
+            if (k == 10*256+128) {
+                CHECK(r->args[2] == 5*256+128 && r->args[3] == 0x809a0080u);
+                CHECK(r->position[0] == 10 && r->position[2] == 64);
+            } else {
+                CHECK(k == 32*256 && r->args[2] == 18*256+166);
+                CHECK(r->position[0] == 31 && r->position[2] == 19 && r->args[3] == 0x4080);
+            }
             r->result = ACTOR_OK;
             return 1;
         }
@@ -588,6 +598,7 @@ int main(void)
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4) == 616)\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43,training={ivs={1,2,3,4,5,31},evs={255,0,0,0,0,0},nature=17,friendship=201,shiny=true}},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
+          "  assert(Game.StartTrainerDuel(491,'Red',100,2158))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"
           "  assert(Game.AddPartyMember(25, 20))\n"
@@ -667,6 +678,7 @@ int main(void)
     CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,-1,3)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,5,3,32768)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.MoveProp(32,18,-1,0)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.MoveProp(10,5,10,64,128)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(-1,4)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(9,4,65536)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetTileCollision(9,4,'missing')"));
@@ -884,6 +896,7 @@ int main(void)
           " assert(lab:npc(12):sightDistance(6)==6)\n"
           " local d,why=lab:npc(12):sightDistance(6,2); assert(not d and why=='unseen')\n"
           " assert(Mod.Game.MoveProp(32,18.65,31.5,19.25))\n"
+          " assert(Mod.Game.MoveProp(10.5,5.5,10.5,64,0.6))\n"
           " assert(Mod.Game.FocusCamera(9,4,15))\n"
           " local p=Mod.Game.GetCameraTarget()\n"
           " assert(p.owned and p.remaining==12 and p.x==7 and p.z==5 and Mod.Game.FollowPlayer())\n"

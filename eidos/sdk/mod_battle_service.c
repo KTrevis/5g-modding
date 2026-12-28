@@ -202,7 +202,7 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
     case LUA_TRAINER_DUEL:
         if (!bytes || r->args[0] < 2 || r->args[0] > 49 || bytes[r->args[0] - 1] ||
             r->args[1] < 1 || r->args[1] > 65535) return 0;
-        r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2]);
+        r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2], (u16)r->args[3]);
         return 1;
     default: return 0;
     }
@@ -211,7 +211,8 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
 extern struct GameEvent *ov010_EVENT_BATTLE_CreateEncounterTask(
     struct GameSystem *, struct FieldMap *, int, int, int, int, int) __attribute__((weak));
 extern void *GAME_EVENT_GetWork(struct GameEvent *) __attribute__((weak));
-extern void bw_lua_trainer_name(void *setup, const char *name, u8 type);
+extern u8 *NNS_SndArcGetSeqParam(int) __attribute__((weak));
+extern void bw_lua_trainer_setup(void *setup, const char *name, u8 type, u16 music);
 
 extern struct FieldEncount *ov021_FIELDMAP_GetEncount(struct FieldMap *) __attribute__((weak));
 extern struct GameEvent *ov021_FIELD_ENCOUNT_StartScriptedWild(
@@ -402,9 +403,21 @@ int bw_lua_wild_battle(u16 species, u8 level, u16 music, const BwBattleProfile *
     return 1;
 }
 
+/* Optional mod music may be absent. Keep the native battle track in that case. */
+static u16 duel_music(u16 seq)
+{
+    if (seq < 1000 || (seq >= 1300 && seq < 2076) || !NNS_SndArcGetCurrent ||
+        !NNS_SndArcGetCurrent() || !NNS_SndArcGetSeqInfo || !NNS_SndArcGetSeqInfo(seq)) return 0;
+    if (seq >= 2076) {
+        const u8 *param = NNS_SndArcGetSeqParam ? NNS_SndArcGetSeqParam(seq) : NULL;
+        if (!param || param[5] != 0) return 0;
+    }
+    return seq;
+}
+
 /* Start on the game's next turn so battle.start and battle.trainer_mon
  * can call the Lua mod that requested the battle without re-entering it. */
-struct DuelRequest { u16 id; u8 type, format; char name[49]; };
+struct DuelRequest { u16 id, music; u8 type, format; char name[49]; };
 
 static int run_duel(struct GameEvent *parent, int *step, void *work)
 {
@@ -422,14 +435,14 @@ static int run_duel(struct GameEvent *parent, int *step, void *work)
     struct DuelTask { void *system, *data, *setup, *procData, *procSetup; u32 scripted; };
     struct DuelTask *task = GAME_EVENT_GetWork(ev);
     task->scripted = 0;
-    bw_lua_trainer_name(task->setup, duel->name, duel->type);
+    bw_lua_trainer_setup(task->setup, duel->name, duel->type, duel->music);
     named_duel = 1;
     GAME_EVENT_CallEvent(parent, ev);
     *step = 1;
     return 0;
 }
 
-int bw_lua_trainer_duel(u16 id, const char *name, u8 type)
+int bw_lua_trainer_duel(u16 id, const char *name, u8 type, u16 music)
 {
     struct GameSystem *gs = bw_scene_field();
     if (!gs || !bw_mod_state_table()->party_count() || !ov010_EVENT_BATTLE_CreateEncounterTask ||
@@ -450,6 +463,7 @@ int bw_lua_trainer_duel(u16 id, const char *name, u8 type)
     if (!ev) return 0;
     struct DuelRequest *duel = GAME_EVENT_GetWork(ev);
     duel->id = id;
+    duel->music = duel_music(music);
     duel->format = row[2];
     duel->type = type;
     memcpy(duel->name, name, strlen(name) + 1);
