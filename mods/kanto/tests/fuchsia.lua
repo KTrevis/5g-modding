@@ -18,7 +18,7 @@ function bag:Add(id)
 end
 local function spawn(spec)
     assert(spec.zone == zone and not actors[spec.id])
-    if spec.id == "koga" then assert(spec.sprite == 151) end
+    if spec.id == "koga" then assert(spec.sprite == 12562) end
     local actor = {sprite = spec.sprite, object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do
         assert(other.x ~= spec.x or other.z ~= spec.z)
@@ -45,8 +45,8 @@ local function spawn(spec)
     return actor
 end
 local teams = {
-    Nate = {{97,38}}, Kirk = {{96,31},{96,31},{64,31},{96,31}}, Harry = {{96,34},{64,34}},
-    Phil = {{28,34},{24,34}}, Edgar = {{24,33},{28,33},{24,33}}, Kayden = {{96,34},{97,34}},
+    Nate = {{96,34},{64,34}}, Kirk = {{96,31},{96,31},{64,31},{96,31}}, Harry = {{96,34},{97,34}},
+    Phil = {{28,34},{24,34}}, Edgar = {{24,33},{28,33},{24,33}}, Kayden = {{97,38}},
     Koga = {{109,37},{89,39},{109,37},{110,43}},
 }
 local wild, blocked, wildStarts = false, {}, 0
@@ -119,7 +119,7 @@ Mod = {
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
-                assert(e.move1 and e.ability and (name ~= "Koga" or class == 19))
+                assert(e.move1 and e.ability and (name ~= "Koga" or class == 109))
             end
             battle = row
             return true
@@ -184,7 +184,7 @@ local function step(x, z)
 end
 
 local function assertFootprint()
-    assert(actors.snorlax524.sprite == 123)
+    assert(actors.snorlax524.sprite == 12566)
     assert(blocked["269,258"] and blocked["268,257"] and blocked["269,257"])
     assert(not blocked["268,258"])
 end

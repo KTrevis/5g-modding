@@ -18,9 +18,9 @@ function bag:Add(id)
 end
 local function spawn(spec)
     local grunt = tonumber(spec.id:match("^hideoutRocket(%d+)$"))
-    if grunt then assert(spec.sprite == (grunt % 2 == 0 and 112 or 109)) end
+    if grunt then assert(spec.sprite == (grunt % 2 == 0 and 12551 or 12550)) end
     assert(zone == spec.zone and not actors[spec.id])
-    if spec.id == "beatHideoutBoss" then assert(spec.sprite == 185) end
+    if spec.id == "beatHideoutBoss" then assert(spec.sprite == 12556) end
     slot = slot + 1
     for _, a in pairs(actors) do
         assert(a.x ~= spec.x or a.z ~= spec.z)
@@ -96,9 +96,9 @@ Mod = {
         StartTrainerDuel = function(row, name, class)
             local team = teams[expected]
             if expected == 13 then
-                assert(row == 24 and name == "Giovanni" and class == 22)
+                assert(row == 24 and name == "Giovanni" and class == 112)
             else
-                assert(row == ({26,33,34,42,575})[#team - 1] and name == "Grunt" and class == (expected % 2 == 0 and 77 or 39))
+                assert(row == ({26,33,34,42,575})[#team - 1] and name == "Grunt" and class == (expected % 2 == 0 and 121 or 120))
             end
             for i = 2, #team do
                 local e = {trainer_id = row, index = i - 2}

@@ -1,3 +1,4 @@
+local speak = require("mods.actors.speaker")
 local keys = require("sevii_items")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, Patrol = require("actors"), require("mods.actors.patrol")
@@ -119,10 +120,10 @@ place(812, "lostelle-port", 26, 123, 74, 2, nil, function()
 end)
 
 local teams = {
-    {{109,37,26,124,108,33,123}, {88,37,1,124,50,189,107}},
-    {{109,38,26,124,108,33,123}},
-    {{88,38,1,124,50,189,107}},
-    {{110,39,26,124,108,123,33}, {89,39,1,124,50,189,107}},
+    {{109,37,26,114,108,124,33}, {88,37,1,151,103,107,124}},
+    {{109,38,26,114,108,124,33}},
+    {{88,38,1,124,107,103,151}},
+    {{110,39,26,120,124,108,114}, {89,39,1,124,107,103,151}},
 }
 local names = {"Mack", "Len", "Joss", "Paxton"}
 local lines = {
@@ -151,7 +152,7 @@ local function challenge(x)
     local first = rider(1)
     if not first then return end
     local approached = x and moveAcross(first, 121, x, 1)
-    if Q.ask("Mack: You want us off this road? Think you can take us on?") ~= 1 then
+    if speak(first, Q.ask, "Mack: You want us off this road? Think you can take us on?") ~= 1 then
         if x then Q.player:walkTo(x, 69) end
         if approached then moveAcross(first, x, 121, 1, true) end
         first:Face(2)
@@ -170,11 +171,11 @@ local function challenge(x)
                 if watcher then watcher:Face(j == 5 and 3 or 2) end
             end
         end
-        Q.say(lines[i])
+        speak(actor, Q.say, lines[i])
         if not Trainer.fight(town:npc(actor:Inspect().object), names[i], 72, team, {id="lostelle-duel-" .. i}) then return end
         if i == 1 and approached then moveAcross(first, x, 121, 1, true) end
     end
-    Q.say("Paxton: You win. We're heading back to Kanto. Boys, take the ferry!")
+    speak(rider(4), Q.say, "Paxton: You win. We're heading back to Kanto. Boys, take the ferry!")
     state.lostelleStage = CLEAR
     local function clear()
         for i=1,7 do local actor = rider(i) if actor then actor:Despawn() end end

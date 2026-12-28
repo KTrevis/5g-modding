@@ -74,7 +74,14 @@ function roamers.register(config)
     end
 
     local rolled
-    Q.onReady(refresh)
+    Q.onReady(function()
+        -- Earlier saves also retired a slot after a knockout. Bring it back
+        -- when the caught bit confirms it was never obtained.
+        for _,slot in ipairs(slots) do
+            if s[slot.done] and G.DexCaught(species(slot))==0 then s[slot.done] = nil end
+        end
+        refresh()
+    end)
     Q.onReset(function()
         rolled = nil
         Mod.Field.setMapRoamers({})
@@ -134,10 +141,13 @@ function roamers.register(config)
         rolled=nil
         if not slot or e.wild~=1 then return end
         local identity=s[slot.identity]
-        if e.outcome==G.OUTCOME_WIN or e.outcome==G.OUTCOME_CAUGHT
-            or (identity and string.unpack("<I2",identity,10)==0) then
+        if e.outcome==G.OUTCOME_CAUGHT then
             s[slot.done],s[slot.route],s[slot.identity]=true,nil,nil
         else
+            -- A knocked out Pokemon returns elsewhere, healed, as a new individual.
+            if e.outcome==G.OUTCOME_WIN or (identity and string.unpack("<I2",identity,10)==0) then
+                s[slot.identity]=nil
+            end
             relocate(slot)
         end
         refresh()

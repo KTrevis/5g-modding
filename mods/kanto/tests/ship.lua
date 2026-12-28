@@ -26,7 +26,7 @@ local function move(dx, dz)
     return function(n) assert(n > 0) return {dx * n, dz * n} end
 end
 local function spawn(spec)
-    if spec.id == "ship-captain" then assert(spec.sprite == 119) end
+    if spec.id == "ship-captain" then assert(spec.sprite == 12553) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000 + spec.z * 64 + spec.x, x = spec.x, z = spec.z, dir = spec.dir, sprite = spec.sprite}
     actors[spec.id] = actor
@@ -133,7 +133,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or encounterTheme or 1018))
+            assert(music == (class == 117 and 1087 or encounterTheme or 1018))
             if expected then
                 assert(not battle and row == ({26,33,34})[#expected - 1])
                 for i = 2, #expected do
@@ -144,7 +144,7 @@ Mod = {
                 battle = row
                 return true
             end
-            assert(not battle and row == (name == "Blue" and 90 or 42) and name == (state.rivalName or "Blue") and class == 103)
+            assert(not battle and row == (name == "Blue" and 90 or 42) and name == (state.rivalName or "Blue") and class == 117)
             local rival = actors["ship-rival"]
             assert(rival.x == pos.x and rival.z == pos.z - 1 and rival.dir == 1)
             duels = duels + 1
@@ -265,7 +265,7 @@ assert(state.starterChoice1g == 2 and state.beatShipRival)
 local cabins = {652,653,656,656,668,668,670,670,662,662,664,663,665,665,675,675}
 for i, team in ipairs({
     {18,58,58},{19,32,29},{21,32},{18,16,29},{23,25},{17,118,72,118},{17,58,77},{18,19,25},
-    {21,90},{17,116,90,72},{18,72,120},{17,116,116,116},{20,66},{17,72,120,90},{18,66,90},{17,66,72},
+    {17,116,90,72},{21,90},{17,116,116,116},{18,72,120},{20,66},{17,72,120,90},{17,66,72},{18,66,90},
 }) do
     expected = team
     enter(cabins[i])

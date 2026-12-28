@@ -1,0 +1,80 @@
+{
+  "badges": {
+    "module": "mesh",
+    "output": "kanto.badges",
+    "limit": 360484
+  },
+  "badgecase": {
+    "module": "tiles",
+    "output": "kanto.badgecase",
+    "limit": 8448
+  },
+  "holes": {
+    "module": "holes",
+    "inputs": [
+      "generated/kanto.badges"
+    ],
+    "output": "kanto.holes",
+    "limit": 18432
+  },
+  "plate": {
+    "module": "plate",
+    "inputs": [
+      "generated/kanto.badgecase"
+    ],
+    "output": "kanto.plate",
+    "limit": 11264
+  },
+  "leaders": {
+    "module": "leaders",
+    "inputs": [
+      "base/a/1/8/0/44",
+      "base/a/1/8/0/45",
+      "base/a/1/8/0/46",
+      "base/a/1/8/0/47",
+      "base/a/1/8/0/48",
+      "base/a/1/8/0/49",
+      "base/a/1/8/0/50",
+      "base/a/1/8/0/51",
+      "base/a/1/8/0/52",
+      "base/a/1/8/0/53",
+      "base/a/1/8/0/54",
+      "base/a/1/8/0/55",
+      "base/a/1/8/0/56",
+      "base/a/1/8/0/57",
+      "base/a/1/8/0/58",
+      "base/a/1/8/0/59"
+    ],
+    "output": "kanto.leaders",
+    "limit": 16640
+  },
+  "diploma": {
+    "module": "diploma",
+    "inputs": [
+      "black/data/a/2/0/1"
+    ],
+    "output": "diploma_art.lua",
+    "limit": 131072,
+    "sha256": "d4b1c6d4501572486ff5a5c708cd84731cb1c312e73a85a6866f22ea39f9e07d"
+  },
+  "champion_room": {
+    "module": "champion",
+    "inputs": [
+      "raw/a/0/6/5"
+    ],
+    "output": "a/0/0/8/1560",
+    "limit": 110600,
+    "sha256": "b918d46989cdebe330b5d8b01bcf116e64a41259f2d9991c6f16e66671172b29"
+  },
+  "champion_bank": {
+    "module": "champion",
+    "inputs": [
+      "base/a/0/1/4/284",
+      "raw/a/0/4/4",
+      "black/data/a/0/1/4"
+    ],
+    "output": "a/0/1/4/284",
+    "limit": 262144,
+    "sha256": "0520bd573f3b54b7f6e6b9cb975af7cd59743fbf38ac2477a6bb405624411d7f"
+  }
+}

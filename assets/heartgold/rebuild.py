@@ -164,12 +164,11 @@ def verify(out):
     with (HERE / "sprites.tsv").open() as stream:
         expected.update(Path("maps/plans") / (row["name"] + ".png")
                         for row in csv.DictReader(stream, delimiter="\t"))
-    # Exclude external artwork and Black animation metadata.
-    for folder, excluded in [(portraits.VS, {15, 16, 37, 38}), (portraits.BATTLE, {616, 617, 623, 632, 633, 639})]:
+    # Exclude artwork that does not come from HeartGold.
+    for folder, excluded in [(portraits.VS, {60, 61, 64, 65, 70, 71}), (portraits.BATTLE, {824, 825, 831, 840, 841, 847})]:
         for path in (ROOT / folder).iterdir():
             if path.name.isdigit() and int(path.name) not in excluded:
-                if folder == portraits.VS or int(path.name) % 8 in (0, 1, 7):
-                    expected.add(path.relative_to(ROOT))
+                expected.add(path.relative_to(ROOT))
     if expected != paths:
         raise ValueError(f"Missing: {expected - paths}, unexpected: {paths - expected}")
     # The reference for Surge is a noisy rescan, so pin the clean IPKJ pixels.

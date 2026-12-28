@@ -17,8 +17,9 @@ in [its README](../../mods/visual-effects/README.md).
 
 ## Where it works
 
-- The OpenGL presenter on computers. The `Native` renderer, phones (GL ES) and the Vita show the original
-  picture. `Mod.Game.LookShown()` tells a mod.
+- The OpenGL presenter on computers and OpenGL ES 3 on Android. Android uses the window resolution (1×)
+  and falls back to the original lighting if the shaders, shadow map or RGBA16F render target fail to initialize.
+  The `Native` renderer, iOS and the Vita keep the original picture. `Mod.Game.LookShown()` tells a mod.
 - The field, whole. A battle on the real map takes the light of the place it is fought in: sun, shadows, leaves or
   window panes, lamps, shafts, mist, water glints, glowing textures, sprite rims and the finish with its depth of
   field, at the same spots of the map as in the field. The formulas are the same source (`GLSL_SHADE`). The light is put
@@ -43,7 +44,7 @@ The opaque polygons are drawn twice: first their depth alone (`eidos_look_depth`
 seen is lit. In a cave this is most of the work saved, and the picture is the same to the pixel. The air and the
 depth of field are worked out at a quarter of the window's size.
 
-The field with a look is drawn at 0.75, 1, 1.25, 1.5 times or twice the window's size, then brought to it.
+On desktop, the field renders at 0.75, 1, 1.25, 1.5 or 2 times the window dimensions.
 It starts at 1. The aim is 90 frames a second with the pacing off (`EIDOS_NOWAIT=1 EIDOS_FPS=1`), so 60 keeps
 a margin. Measure that way: a paced GPU slows its clock and its times mean little.
 `eidos_look_time` measures the GPU's time and the time between frames. When frames come late with a busy GPU,

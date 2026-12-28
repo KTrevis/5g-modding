@@ -9,8 +9,7 @@
     {"at": [6, 3], "kind": "door", "to": [757, 0], "width": 1}
   ],
   "props": [],
-  "actor_sheets": {"113": "elite-four-lorelei.png"},
-  "replace_sprites": [113],
+  "actor_sheets": {"12559": "elite-four-lorelei.png"},
   "room": {
     "league_land": 291,
     "invisible_walls": [[6, 3]],

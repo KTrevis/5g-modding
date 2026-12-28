@@ -14,6 +14,36 @@ use std::time::UNIX_EPOCH;
 use nds::save::{Game, Save};
 use serde::Serialize;
 
+/// Match the campaign selected by the engine. Before the first launch the
+/// profile slots are the source for the initial copy.
+pub fn folder(profile: &Path) -> PathBuf {
+    let base = profile.join("saves");
+    let Ok(mods) = fs::read_dir(profile.join("mods")) else {
+        return base;
+    };
+    for entry in mods.flatten() {
+        let Ok(data) = fs::read(entry.path().join("eidos_mod.json")) else {
+            continue;
+        };
+        let Ok(manifest) = serde_json::from_slice::<serde_json::Value>(&data) else {
+            continue;
+        };
+        if let Some(id) = manifest["campaign"].as_str() {
+            if (1..=32).contains(&id.len())
+                && id
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-' || c == b'_')
+            {
+                let folder = base.join(format!("campaign-{id}"));
+                if folder.is_dir() {
+                    return folder;
+                }
+            }
+        }
+    }
+    base
+}
+
 /// The slots of the player's own that have a file, in order: slot 1 and
 /// each `slots/save<n>.sav`.
 fn slot_numbers(saves: &Path) -> Vec<u32> {
@@ -24,7 +54,8 @@ fn slot_numbers(saves: &Path) -> Vec<u32> {
         .filter_map(|e| {
             let name = e.file_name().into_string().ok()?;
             let n = name.strip_prefix("save")?.strip_suffix(".sav")?;
-            (!n.starts_with('0') && n.bytes().all(|b| b.is_ascii_digit())).then(|| n.parse::<u32>().ok())?
+            (!n.starts_with('0') && n.bytes().all(|b| b.is_ascii_digit()))
+                .then(|| n.parse::<u32>().ok())?
         })
         .filter(|&n| n >= 2)
         .collect();
@@ -219,6 +250,20 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(d.join("slots")).unwrap();
         d
+    }
+
+    #[test]
+    fn campaign_saves_follow_enabled_mod() {
+        let d = dir("campaign");
+        let m = d.join("mods/kanto");
+        fs::create_dir_all(&m).unwrap();
+        fs::write(m.join("eidos_mod.json"), r#"{"campaign":"kanto"}"#).unwrap();
+        assert_eq!(folder(&d), d.join("saves"));
+        fs::create_dir_all(d.join("saves/campaign-kanto")).unwrap();
+        assert_eq!(folder(&d), d.join("saves/campaign-kanto"));
+        fs::rename(m, d.join("disabled")).unwrap();
+        assert_eq!(folder(&d), d.join("saves"));
+        fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

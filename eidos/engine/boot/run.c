@@ -5,6 +5,7 @@
 
 #include "boot.h"
 #include "game_addr.h"
+#include "mod_manifest_file.h"
 
 /*
  * The mod layer's run restart (sdk/mod_restart.c) and the save handoff's
@@ -453,6 +454,46 @@ static void boot_game_thread(void *arg)
     bw_panic("NitroMain returned", 0x02005124u, "its loop has no exit");
 }
 
+/* Resolve the campaign before opening a slot. The profile keeps the
+ * mod list so that disabling a campaign also restores the original saves. */
+static int select_campaign(void)
+{
+    const char *base = bw_save_profile_dir();
+    char dir[512] = "";
+    u32 i;
+
+    for (i = 0; i < bw_mod_count(); i++) {
+        BwModFile file;
+        const char *key, *id;
+        if (bw_mod_file_open(&file, bw_mod_root_at(i)) < 0) continue;
+        while (bw_mod_file_next(&file, &key, &id) > 0) {
+            if (!strcmp(key, "campaign")) {
+                void *lock;
+                int rc;
+                if (*dir || !*base || bw_plat_mkdirs(base) || !(lock = bw_plat_lock_folder(base))) {
+                    bw_mod_file_close(&file);
+                    return -1;
+                }
+                rc = bw_profile_campaign(base, id, dir, sizeof dir);
+                bw_plat_unlock_folder(lock);
+                if (rc) {
+                    bw_mod_file_close(&file);
+                    return -1;
+                }
+            }
+        }
+        bw_mod_file_close(&file);
+    }
+    if (strcmp(bw_save_dir(), *dir ? dir : base)) {
+        /* A failed flush must never be retried against the other save. */
+        if (bw_arm7_backup_flush() != 0) return -1;
+        bw_save_set_campaign(dir);
+        bw_slots_forget();
+        bw_games_forget();
+    }
+    return 0;
+}
+
 /*
  * The run's start-up: what the boot does after the reset.  The first run
  * does it once; a restart does it again, after the port's own reset.
@@ -497,6 +538,20 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
     /* The port's own confirmation for a save that arrives: the player is
      * asked before anything is installed. */
     eidos_mod_handoff_install_confirm();
+    /* The player's own mod list: the menu's record restores the roots the
+     * player chose, before the loader reads them (sdk/mod_menu.h). */
+    if (g_boot_only_mod != NULL) {
+        /* One mod, chosen on the command line: the player's own list
+         * (the menu's record) is neither read nor changed. */
+        bw_set_mod_root(g_boot_only_mod);
+        bw_mod_menu_start_explicit();
+    } else {
+        bw_mod_menu_start();
+    }
+    if (select_campaign() != 0) {
+        fprintf(stderr, "eidos: cannot open independent campaign saves, stopping to protect the profile\n");
+        return -1;
+    }
     /* The network service's own settings: the relay the sessions reach, the
      * port the external control listens on, and the name the player is
      * known by.  Without a transport the sessions answer "no relay", and a
@@ -517,13 +572,13 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
      * (sdk/save_tidy.h): the Multiplayer screen's games in games/, the
      * files that hold no save set aside, the saves with no gap. */
     {
-        static int tidied;
+        static char tidied[1024];
 
-        if (!tidied) {
+        if (strcmp(tidied, bw_save_dir())) {
             char note[1200];
             int r = bw_saves_tidy(bw_save_dir(), note, sizeof note);
 
-            tidied = 1;
+            snprintf(tidied, sizeof tidied, "%s", bw_save_dir());
             if (r != 0 && note[0] != '\0') {
                 fprintf(stderr, "eidos: %s\n", note);
             }
@@ -542,15 +597,6 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
         bw_slots_apply();
     }
     bw_mod_net_control_set_port(eidos_settings_net_control_port());
-    /* The player's own mod list: the menu's record restores the roots the
-     * player chose, before the loader reads them (sdk/mod_menu.h). */
-    if (g_boot_only_mod != NULL) {
-        /* One mod, chosen on the command line: the player's own list
-         * (the menu's record) is neither read nor changed. */
-        bw_set_mod_root(g_boot_only_mod);
-    } else {
-        bw_mod_menu_start();
-    }
     eidos_settings_apply_mod_defaults();
     bw_mod_menu_mode_from_env();        /* test switch EIDOS_MOD_MODE */
     /* the field's sprite archives, with the mods' overworld sprites, made

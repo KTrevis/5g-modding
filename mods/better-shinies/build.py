@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
+QOL = ROOT.parent / "quality-of-life"
 EIDOS = ROOT.parents[1] / "eidos"
 
 
@@ -86,6 +87,6 @@ def build(text, output):
 
 if __name__ == "__main__":
     try:
-        build((ROOT / "palettes.json").read_text(), ROOT / "mod.wasm")
+        build((ROOT / "palettes.json").read_text(), QOL / "mod.wasm")
     except ValueError as error:
         raise SystemExit(f"palettes.json: {error}")

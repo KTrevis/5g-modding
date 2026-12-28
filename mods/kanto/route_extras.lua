@@ -62,7 +62,7 @@ solo(735, "mansionScout", 11, 2, "Jack", 8,19, {{23,33,22,44,137,103,51}, {23,33
     "Did you hear that click? Someone's playing with the switches!", "Now which doors did I leave open?")
 
 -- Both partners stay together. The second uses the same victory flag and
--- challenge callback, so speaking to either one also honors rematches.
+-- challenge callback, so either one can start it.
 local function pair(zone, id, x, z, left, right, class, name, party, hello, reply, after)
     local _, challenge = Trainer.place {id=id, zone=zone, x=x, z=z, dir=1, sight=2, stationary=true,
         sprite=left, class=class, name=name, double=true, party=party, before=hello, after=after}
@@ -78,7 +78,7 @@ pair(524, "pair12", 271,242, 11,11,2, "Bo & Gil", {{32,24,38,24,40,30,270}, {29,
     "We came here on a date!", "Two hearts, two Pokémon, one battle!", "We still make a good pair!")
 pair(530, "pair14", 210,375, 30,30,50, "Cal & Kit", {{4,29,66,52,232,108,184}, {7,29,67,55,44,229,182}},
     "I picked fire, so my sister picked water.", "We always finish each other's battles!", "Fire and water still get along!")
-pair(533, "pair15", 150,370, 9,9,16, "Pia & Pip", {{107,29,51,183,9,8,7}, {106,29,7,26,280,116,136}},
+pair(533, "pair15", 150,370, 9,9,16, "Pia & Pip", {{107,29,51,183,9,8,7,item=241}, {106,29,7,26,280,116,136,item=241}},
     "My sister taught me how to punch.", "And my brother taught me how to kick!", "We need more sparring practice.")
 pair(536, "pair16", 39,197, 62,62,63, "Max & Mo", {{78,29,50,39,52,23,83}, {38,29,18,52,98,109,219}},
     "It's a relay. I'll take the first stretch!", "Pass me the baton! Here we come!", "You crossed the line first!")

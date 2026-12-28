@@ -59,7 +59,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
             assert(not battle and row == (name == "Sabrina" and 25 or ({26,33,34,42})[#teams[name]]))
-            assert(class == (name == "Sabrina" and 23 or teams[name][1][1] >= 92 and teams[name][1][1] <= 93 and 36 or 35))
+            assert(class == (name == "Sabrina" and 110 or teams[name][1][1] >= 92 and teams[name][1][1] <= 93 and 36 or 35))
             starts[name] = (starts[name] or 0) + 1
             for index, mon in ipairs(teams[name]) do
                 local e = {trainer_id = row, index = index - 1}

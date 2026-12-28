@@ -2,6 +2,9 @@
 #include "mod_domains.h"
 #include "mod_state.h"
 #include "port.h"
+#include "vfs.h"
+#include "vfs_msg.h"
+#include "trainer_mons.h"
 extern void bw_battle_service_reset(void);
 #include "battle_profile.h"
 #include <stdio.h>
@@ -132,11 +135,114 @@ static void trainer_duel(void)
     CHECK(run(current, &step, request.work) && calls == 2);
 }
 
+static u8 *read_member(const char *path, u32 index, u32 size)
+{
+    BwArcFile arc;
+    CHECK(!bw_arc_open(&arc, path));
+    long len = bw_arc_member_size(&arc, index);
+    CHECK(len > 0 && (!size || len == size));
+    size = (u32)len;
+    u8 *data = malloc(size);
+    CHECK(data && bw_arc_read_member(&arc, index, data, size) == size);
+    bw_arc_close(&arc);
+    return data;
+}
+
+static const u8 *line_at(const u8 *bank, u32 index, u32 *length)
+{
+    const u8 *section = bank + bw_rd32(bank + 12);
+    const u8 *entry = section + 4 + 8*index;
+    *length = bw_rd16(entry + 4);
+    return section + bw_rd32(entry);
+}
+
+/* Check ciphertext too. Packed text and control codes must stay identical. */
+static void check_prefix(const u8 *before, const u8 *after, u32 count)
+{
+    CHECK(bw_rd16(before+2) == count && bw_rd16(after+2) > count);
+    for (u32 i = 0; i < count; i++) {
+        u32 n, m;
+        const u8 *a = line_at(before, i, &n), *b = line_at(after, i, &m);
+        CHECK(n == m && !memcmp(a, b, 2*n));
+    }
+}
+
+static void check_speech(const u8 *before, const BwLuaTrainerCopy *copy)
+{
+    u8 *after = read_member("a/0/0/2", 189, 0);
+    CHECK(bw_rd16(after+2) == 1765);
+    check_prefix(before, after, 1762);
+    for (u32 i = 0, index = 1762; i < 4; i++) {
+        if (!copy->lines[i][0]) continue;
+        u32 n;
+        const u8 *line = line_at(after, index, &n);
+        u16 units[128];
+        CHECK(n <= 128 && n == strlen(copy->lines[i])+1);
+        memcpy(units, line, 2*n);
+        bw_msg_cipher(units, n, index++);
+        for (u32 j = 0; j < n-1; j++) CHECK(units[j] == copy->lines[i][j]);
+        CHECK(units[n-1] == 0xffff);
+    }
+    free(after);
+}
+
+/* Optional local ROM check. No fixture includes extracted game data. */
+static void copy_trainer(const char *root)
+{
+    bw_set_data_root(root);
+    bw_set_mod_root("trainer_fixture");
+    u8 *names = read_member("a/0/0/2", 190, 0);
+    u8 *speech = read_member("a/0/0/2", 189, 0);
+    u8 *source = read_member("a/0/9/2", 91, 20);
+    u8 *slots = read_member("a/0/9/3", 91, 40);
+    u8 *pairs = read_member("a/0/9/0", 0, 1762*4);
+    u8 *offsets = read_member("a/0/9/1", 0, 616*2);
+    BwLuaTrainerCopy t = {.source=91, .count=5, .slots={1,2,3,4,5}, .name="Blue",
+                          .lines={"Hit!", "", "Wait!", "Enough!"}};
+    BwLuaRequest r = {.args={sizeof t}};
+    CHECK(bw_service_battle(0, "trainer_fixture", LUA_COPY_TRAINER, &r, (char *)&t) && !r.result);
+    t.slots[4] = 4;
+    CHECK(bw_service_battle(0, "trainer_fixture", LUA_COPY_TRAINER, &r, (char *)&t) && r.result == 616);
+    CHECK(bw_trainer_seed_id(616) == 91 && bw_trainer_seed_id(91) == 91);
+    check_speech(speech, &t);
+    u8 *row = read_member("a/0/9/2", 616, 20);
+    u8 *party = read_member("a/0/9/3", 616, 50);
+    u8 *new_pairs = read_member("a/0/9/0", 0, 1765*4);
+    u8 *new_offsets = read_member("a/0/9/1", 0, 617*2);
+    u8 *original = read_member("a/0/9/2", 91, 20);
+    CHECK(!memcmp(original, source, 20) && source[3] == 4);
+    source[3] = 5;
+    CHECK(!memcmp(row, source, 20) && !memcmp(party, slots, 40) && !memcmp(party+40, slots+30, 10));
+    CHECK(!memcmp(offsets, new_offsets, 616*2) && !memcmp(pairs, new_pairs, 1762*4));
+    CHECK((new_offsets[1232] | new_offsets[1233]<<8) == 1762*4);
+    const u16 expected[] = {616, 17, 616, 20, 616, 1};
+    CHECK(!memcmp(new_pairs+1762*4, expected, sizeof expected));
+    t.seed = 13;
+    strcpy(t.lines[1], "Hold on!");
+    CHECK(bw_service_battle(0, "trainer_fixture", LUA_COPY_TRAINER, &r, (char *)&t) && r.result == 617);
+    CHECK(bw_trainer_seed_id(617) == 13 && bw_trainer_seed_id(616) == 91);
+    BwLuaTrainer fresh = {.type=2, .count=1, .name="Test", .defeat="Lost!", .party={{21,14,64}}};
+    r.args[0] = sizeof fresh;
+    CHECK(bw_service_battle(0, "trainer_fixture", LUA_DEFINE_TRAINER, &r, (char *)&fresh) && r.result == 618);
+    CHECK(bw_trainer_seed_id(618) == 618);
+    u8 *all_names = read_member("a/0/0/2", 190, 0);
+    u8 *all_speech = read_member("a/0/0/2", 189, 0);
+    CHECK(bw_rd16(all_names+2) == 619 && bw_rd16(all_speech+2) == 1770);
+    check_prefix(names, all_names, 616);
+    check_prefix(speech, all_speech, 1762);
+    free(names); free(speech); free(all_names); free(all_speech);
+    bw_trmons_clear();
+    CHECK(bw_trainer_seed_id(617) == 617);
+    free(source); free(slots); free(pairs); free(offsets); free(row);
+    free(party); free(new_pairs); free(new_offsets); free(original);
+}
+
 int main(void)
 {
     presentation();
     field_and_regions();
     battle();
     trainer_duel();
+    if (getenv("EIDOS_TEST_BLACK")) copy_trainer(getenv("EIDOS_TEST_BLACK"));
     return 0;
 }

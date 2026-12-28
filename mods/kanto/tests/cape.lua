@@ -100,7 +100,7 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            if name == "Grunt" then assert(class == 39) end
+            if name == "Grunt" then assert(class == 120) end
             local size = assert(({[26]=1,[33]=2,[34]=3,[42]=4})[row])
             assert(#currentParty == size + 1)
             for i = 1, size do
@@ -236,7 +236,7 @@ assert(not actors.bill and state.billStage == "machine")
 assert(transfers == 1 and not focused and light == "")
 failPod = false
 pc(0)
-assert(state.billStage == "human" and actors.bill.sprite == 118 and actors.bill.x == 9 and actors.bill.z == 8)
+assert(state.billStage == "human" and actors.bill.sprite == 12552 and actors.bill.x == 9 and actors.bill.z == 8)
 pc(0)
 assert(messages[#messages]:find("Bill is waiting"))
 assert(transfers == 2 and not focused and light == "")

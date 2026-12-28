@@ -51,7 +51,7 @@ if __name__ == "__main__":
             (ROOT / f"field/{member}.nsbmd").write_bytes(split_door(source, rig))
 
     # The shipped Kanto pack retains Black's native Center door (local ID 93).
-    pack = (ROOT.parents[2] / "mods/kanto/a/2/2/9/32").read_bytes()
+    pack = (ROOT.parents[2] / "mods/kanto/a/2/2/9/73").read_bytes()
     count, = unpack_from("<H", pack, 2)
     offsets = unpack_from(f"<{count + 1}I", pack, 4)
     door = next(pack[a:b] for a, b in zip(offsets, offsets[1:])

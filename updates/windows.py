@@ -8,6 +8,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from client_config import verify_client
 from native import EIDOS, ROOT, import_recipes, resources
 
 TARGET = "x86_64-pc-windows-gnu"
@@ -91,12 +92,13 @@ def engine(cache, build):
         env=env,
     )
     subprocess.run(["cmake", "--build", host, "--parallel", "3", "--target", "eidos"], check=True, env=env)
+    verify_client((host / "eidos.exe").read_bytes(), "windows-game")
     return host
 
 
 def write_runtime(out, host, cache, mods):
     for path, name in resources(mods):
-        out.write(path, "Kanto/" + name)
+        out.write(path, "Kanto/." + name)
     out.write(EIDOS / "LICENSE", "Kanto/licenses/Eidos")
     out.write(ROOT / "kenon/LICENSE", "Kanto/licenses/Kenon")
     out.write(host / "_deps/yoga-src/LICENSE", "Kanto/licenses/Yoga")

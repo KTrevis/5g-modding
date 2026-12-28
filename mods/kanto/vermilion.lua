@@ -1,4 +1,5 @@
 local cutscene = require("mods.cutscene-kit.cutscene")
+local classes = require("classes")
 local onEnd = require("mods.scenario-kit.scene").onEnd
 local region = require("region")
 local registry = require("mods.regions.registry")
@@ -107,7 +108,7 @@ for z = 12, 16, 2 do
     end
 end
 
-actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 135, dir = 2,
+actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 12554, dir = 2,
     talk = function()
         if state.beatSurge then Q.say("The whole port heard that last hit!") return end
         Q.say("The crew hid two switches under the bin lids. A wrong second pick resets both locks.")
@@ -121,28 +122,24 @@ local function trainer(flag, x, z, dir, range, sprite, name, class, party, befor
         before = before, after = after, leader = "beatSurge"}
 end
 
-local function pikachu(level) return {25, level, 9, 84, 98, 86} end
-local function voltorb(level) return {100, level, 43, 209, 49, 103} end
-
-trainer("beatVermilionWorker", 1, 17, 3, 3, 67, "Finn", 44, {pikachu(21), pikachu(21)},
+trainer("beatVermilionWorker", 1, 17, 3, 3, 67, "Finn", 44, {{25,21,9,86,98,104,21}, {25,21,9,86,98,104,21}},
     "Finn: My two partners light up the docks at night. Let's see what they can do indoors!",
     "Finn: Try the bins beside the first switch. Diagonals don't count.")
 trainer("beatVermilionMusician", 5, 15, 2, 2, 56, "Kit", 30,
     {{100,21,43,33,103,49,209}, {81,21,42,84,48,49,86}},
     "Kit: My amp just blew a fuse. Want to hear the acoustic version?",
     "Kit: Hear that hum? Each lock you open cuts out one note.")
-trainer("beatVermilionGentleman", 11, 11, 2, 3, 44, "Hugh", 76, {pikachu(23)},
+trainer("beatVermilionGentleman", 11, 11, 2, 3, 44, "Hugh", 76, {{25,23,9,86,98,104,21}},
     "Hugh: One small spark can start a mighty engine. Shall I demonstrate?",
     "Hugh: A wrong guess rewires the whole grid. Even the first switch moves!")
 
 local surge = gym:npc(0)
+surge:visibleWhen(require("vs_seeker").home(3))
 actors.onTalk(surge, function()
     if not open() then status() return end
     if not state.beatSurge then
         Q.say("Lt. Surge: You cut the power to my Gym. Now let's see you stop my Raichu!")
-        if not Trainer.fight(surge, "Lt. Surge", 20, {
-            voltorb(21), pikachu(18), {26, 24, 9, 85, 98, 45},
-        }) then return end
+        if not Trainer.fight(surge, "Lt. Surge", classes.surge, {{100,21,43,49,33,103,351}, {25,18,9,98,86,104,351}, {26,24,9,98,86,104,351}}) then return end
         state.beatSurge = true
         Q.say("Lt. Surge: Quick on your feet, cool under fire. You earned this!")
     end

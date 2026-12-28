@@ -50,6 +50,17 @@ fn pending<'a>(root: &Path, legacy: &'a str) -> Pending<'a> {
         .collect()
 }
 
+/// Remove the pictures that earlier versions drew over trainers of Black.
+fn clean(root: &Path, obsolete: &str) -> io::Result<()> {
+    for (hash, name) in obsolete.lines().filter_map(|line| line.split_once("  ")) {
+        let path = root.join(name);
+        if matches_legacy(&path, hash) {
+            fs::remove_file(path)?;
+        }
+    }
+    Ok(())
+}
+
 fn install(cache: &Path, root: &Path, files: Pending<'_>) -> io::Result<()> {
     for (name, legacy) in files {
         let path = root.join(name);
@@ -142,6 +153,13 @@ pub fn prepare(
             }
         };
         if kanto {
+            if !root.is_symlink() {
+                clean(
+                    &root,
+                    include_str!("../../../../assets/heartgold/obsolete.sha256"),
+                )
+                .map_err(|e| format!("Could not remove old Kanto resources: {e}"))?;
+            }
             let files = pending(
                 &root,
                 include_str!("../../../../assets/heartgold/legacy.sha256"),
@@ -203,6 +221,18 @@ mod tests {
         install(&cache, &root, pending(&root, &legacy)).unwrap();
         assert_eq!(fs::read(panel).unwrap(), b"new");
         assert!(pending(&root, &legacy).is_empty());
+    }
+
+    #[test]
+    fn clean_only_unchanged_old_pictures() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::write(root.join("old"), "shipped").unwrap();
+        fs::write(root.join("edited"), "custom").unwrap();
+        let hash = format!("{:x}", Sha256::digest(b"shipped"));
+        clean(root, &format!("{hash}  old\n{hash}  edited\n{hash}  absent")).unwrap();
+        assert!(!root.join("old").exists());
+        assert_eq!(fs::read(root.join("edited")).unwrap(), b"custom");
     }
 
     #[test]

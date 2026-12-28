@@ -60,6 +60,9 @@ class GameReports(unittest.TestCase):
                             self.assertGreaterEqual(time.monotonic() - start, 15)
                             break
                         time.sleep(0.25)
+                    else:
+                        self.fail(f"Expected freeze report, exit={process.poll()}, "
+                                  f"queue={list(queue.glob('*.evt'))}")
                 else:
                     status = process.wait(timeout=90)
                     self.assertEqual(bool(status), bool(crash))

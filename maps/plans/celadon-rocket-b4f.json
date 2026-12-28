@@ -3,7 +3,7 @@
   "music": 2140,
   "chunks": [988],
   "name": "Rocket Hideout - B4F",
-  "actor_sheets": {"112": "rocket-female.png", "109": "rocket-male.png", "185": "giovanni.png"},
+  "actor_sheets": {"12551": "rocket-female.png", "12550": "rocket-male.png", "12556": "giovanni.png"},
   "warps": [
     {"at": [14, 17], "kind": "up", "to": [588, 1]},
     {"at": [22, 26], "kind": "door", "to": [590, 0]}

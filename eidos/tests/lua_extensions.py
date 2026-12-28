@@ -13,7 +13,7 @@ local Patrol = require("mods.actors.patrol")
 local G, Q = Mod.Game, require('mods.scenario-kit.quest')
 local started
 Mod.OnFrame(function(t)
-    if started or t < 555 or G.Zone() ~= 391 or not G.FieldReady() then return end
+    if started or G.Zone() ~= 391 or not G.FieldReady() then return end
     started = true
     assert(G.PartyCount() == 0)
 """
@@ -36,12 +36,15 @@ AUDIO = FIELD + """
     assert(G.MusicBusy() == false and G.PlaySound(1351))
     assert(not G.PlaySound(0) and not G.ChangeMusic(1351))
     assert(G.ChangeMusic(1010) and G.MusicBusy())
-    local start = t
-    Mod.OnFrame(function(now)
-        if now == start + 110 then
+    local stage = 1
+    Mod.OnFrame(function()
+        if G.MusicBusy() then return end
+        if stage == 1 then
+            stage = 2
             assert(G.FieldMusic() == 1010 and not G.MusicBusy())
             assert(G.ChangeMusic(old))
-        elseif now == start + 240 then
+        elseif stage == 2 then
+            stage = 3
             assert(G.FieldMusic() == old and not G.MusicBusy())
             print("audio-ok")
         end
@@ -62,21 +65,24 @@ end)
 """
 CAMERA = """
 local G = Mod.Game
-local start, base
+local start, base, phase
 Mod.OnFrame(function(t)
     if not start then
-        if t < 555 or G.Zone() ~= 391 or not G.FieldReady() then return end
+        if G.Zone() ~= 391 or not G.FieldReady() then return end
         start = t
         base = assert(G.GetCameraTarget())
         assert(not base.owned and G.FocusCamera(7, 3, 24))
     elseif t == start + 8 then
         local p = assert(G.GetCameraTarget())
         assert(p.owned and p.remaining > 0 and p.remaining < 24)
-    elseif t == start + 60 then
+    elseif not phase and G.GetCameraTarget().remaining == 0 then
+        phase = "follow"
         local p = assert(G.GetCameraTarget())
         assert(p.owned and p.remaining == 0 and p.x == 7 and p.z == 3)
         assert(G.FollowPlayer())
-    elseif t == start + 74 then
+    elseif phase == "follow" and not G.GetCameraTarget().owned
+        and G.GetCameraTarget().x == base.x and G.GetCameraTarget().z == base.z then
+        phase = "done"
         local p = assert(G.GetCameraTarget())
         assert(not p.owned and p.x == base.x and p.z == base.z)
         print('camera-ok')
@@ -96,8 +102,16 @@ DAYCARE = FIELD + """
     assert(d.personality == pid and d.species == 35 and d.level == 1 and d.gained == 0 and d.price == 100)
     assert(G.MoneySet(99) == 0 and select(2, G.WithdrawDaycare(pid, d.price)) == "funds")
     assert(G.MoneySet(1000) == 0)
-    Mod.OnFrame(function(now)
-        if now ~= 1550 then return end
+    local direction = 1
+    Mod.OnFrame(function()
+        if not direction or not G.FieldReady() then return end
+        if G.GetDaycare().gained == 0 then
+            local z = G.GetPlayer().position.z
+            if z >= 6 then direction = 0 elseif z <= 5 then direction = 1 end
+            G.HoldDirections(direction)
+            return
+        end
+        direction = nil
         local grown = assert(G.GetDaycare())
         assert(grown.level == 2 and grown.gained == 1 and grown.price == 200)
         assert(select(2, G.WithdrawDaycare(pid, d.price)) == "stale")
@@ -197,13 +211,18 @@ end)
 TERRAIN = """
 local Patrol = require("mods.actors.patrol")
 local G, Q = Mod.Game, require('mods.scenario-kit.quest')
-local hit = false
+local hit, phase, held = false, "start", 0
 Q.define{id="gym", title="Badge", start={zone=391},
     objectives={{id="badge", kind="obtainBadge", badge=0, text="Earn a badge"}}}
 Q.register()
 Q.map(391):onInteract(5,4,function() hit = true end)
 Mod.OnFrame(function(t)
-    if t == 930 then
+    if not G.FieldReady() then return end
+    if phase == "start" then
+        phase = "talk"
+        print("test:interact")
+    elseif phase == "talk" and hit then
+        phase = "blocked"
         assert(hit and Q.status("gym") == "ACTIVE" and G.BadgeHas(0) == 0)
         assert(G.BadgeSet(0) == 0)
         local guide = assert(Patrol.ControlNPC("guide",0))
@@ -215,11 +234,19 @@ Mod.OnFrame(function(t)
         assert(G.SetTileBlocked(5,4,false))
         assert(npc:sightDistance(4,1) == 2)
         assert(G.SetTileBlocked(5,6,true))
-    elseif t == 1020 then
+    elseif phase == "blocked" then
+        if held < 18 then
+            G.HoldDirections(1)
+            held = held + 1
+            return
+        end
+        phase = "open"
         assert(Q.status("gym") == "REWARDED")
         assert(G.GetPlayer().position.z == 5)
         assert(G.SetTileBlocked(5,6,false))
-    elseif t == 1190 then
+    elseif phase == "open" then
+        if G.GetPlayer().position.z == 5 then G.HoldDirections(1); return end
+        phase = "done"
         assert(G.GetPlayer().position.z > 5)
         print('terrain-ok')
     end
@@ -231,40 +258,48 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('game', 'save', 'data'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument("--case", action="append", help="Run the named probe, e.g. audio-ok")
     args = parser.parse_args()
-    for source, marker, frames, keys in (
-        (GAME_CLEAR, 'clear-ok', 4700, [f'A@{n}:4' for n in range(1100, 4500, 45)]),
-        (AUDIO, 'audio-ok', 1180, []),
-        (JOURNAL, 'journal-ok', 1250, ['X@960:4', 'B@1095:4']),
-        (CAMERA, 'camera-ok', 1100, []),
-        (DAYCARE, 'daycare-ok', 1600,
-         [f'{direction}@{900+i*80}:20' for i, direction in enumerate(['DOWN', 'UP'] * 4)]),
-        (MENU, 'menu-ok', 1390, ['A@1010:5', 'B@1190:5']),
-        (STORAGE, 'pc-ok', 2050, [f'B@{n}:4' for n in range(1100, 1741, 80)]),
-        (TRADE, 'trade-ok', 1150, []),
-        (MART, 'mart-ok', 2350,
-         [f'A@{n}:4' for n in range(940, 1220, 55)] +
-         [f'B@{n}:4' for n in range(1290, 1420, 60)] +
-         [f'A@{n}:4' for n in range(1710, 2000, 55)] +
-         [f'B@{n}:4' for n in range(2070, 2270, 60)]),
-        (SHOP, 'shop-ok', 1450, ['A@1000:4', 'A@1210:4']),
-        (INPUT, 'input-ok', 1650, ['A@1000:4', 'START@1100:4', 'A@1150:4', 'A@1240:4', 'A@1360:4']),
-        (TERRAIN, 'terrain-ok', 1220, ['A@870:4', 'DOWN@945:18', 'DOWN@1100:18']),
-        (BATTLE, 'wild-ok', 5050, [f'A@{n}:4' for n in range(1020, 4900, 35)]),
-    ):
+    probes = (
+        (GAME_CLEAR, 'clear-ok', 'await clear-ok A'),
+        (AUDIO, 'audio-ok', ''),
+        (JOURNAL, 'journal-ok', 'wait ready_field 1\nkey X\nwait ready_field-menu 1\nkey B'),
+        (CAMERA, 'camera-ok', ''),
+        (DAYCARE, 'daycare-ok', ''),
+        (MENU, 'menu-ok', 'wait question 1\nkey A\nwait question 1\nkey B'),
+        (STORAGE, 'pc-ok', 'wait pc 1\nmash field B 8'),
+        (TRADE, 'trade-ok', ''),
+        (MART, 'mart-ok', 'wait shop_list 1\nkey A\nwait shop_qty 1\nkey A\n'
+              'wait shop_confirm 1\nkey A\n' + 'wait shop_message 1\nkey A\n' * 2 +
+              'wait shop_list 1\nkey B\n'
+              'wait ready_bag_list 1\nkey A\nwait bag_confirm 1\nkey A\nmash field B 8'),
+        (SHOP, 'shop-ok', 'wait question 1\nkey A\nwait ready_party_pick 1\nkey A'),
+        (INPUT, 'input-ok', 'wait ready_name_length_0 1\nkey A\nwait name_length_1 1\nkey START\nmash field A 15'),
+        (TERRAIN, 'terrain-ok', 'await interact\nkey A'),
+        (BATTLE, 'wild-ok', 'await wild-ok A'),
+    )
+    unknown = set(args.case or ()) - {marker for _, marker, _ in probes}
+    if unknown:
+        parser.error(f"Unknown probes: {sorted(unknown)}")
+    for source, marker, steps in probes:
+        if args.case and marker not in args.case:
+            continue
         with tempfile.TemporaryDirectory(prefix='eidos-lua-') as folder:
             root = Path(folder)
             profile = root / 'profile'
             (profile / 'saves').mkdir(parents=True)
             shutil.copyfile(args.save, profile / 'saves/pokeblack.sav')
             (profile / 'settings.ini').write_text('[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n')
-            mod = make_mod(root, source=source, dependencies=["actors", "battle-kit", "scenario-kit"])
+            script = root / 'steps'
+            if not steps.startswith('await ' + marker):
+                steps += f'\nawait {marker}'
+            script.write_text(f'mash field A 35\n{steps}\nquit\n')
+            source = source.replace(marker, 'test:' + marker)
+            mod = make_mod(root, source=source, dependencies=["actors", "battle-kit", "scenario-kit", "shop-kit"])
             cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
                    '--window', '--windowed', '--layout', 'one',
-                   '--mod', f"{ACTORS};{MODS / 'battle-kit'};{SCENARIO_KIT};{mod}", '--volume', '0', '--frames', str(frames)]
-            for key in [f'A@{n}:4' for n in range(40, 531, 35)] + keys:
-                cmd.extend(['--press', key])
-            run = subprocess.run(cmd, cwd=root, env=game_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                   '--mod', f"{ACTORS};{MODS / 'battle-kit'};{MODS / 'shop-kit'};{SCENARIO_KIT};{mod}", '--volume', '0']
+            run = subprocess.run(cmd, cwd=root, env=game_env(EIDOS_UI_SCRIPT=str(script)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, errors='replace', timeout=120)
             if run.returncode or 'Lua error |' in run.stdout or run.stdout.count(marker) != 1:
                 raise RuntimeError(f'{marker} failed\n{run.stdout[-3000:]}')

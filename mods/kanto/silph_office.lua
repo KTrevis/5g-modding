@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Movement = require("mods.actors.movement")
 local Patrol = require("mods.actors.patrol")
 local partnerReward = require("partner_reward")
@@ -19,13 +20,10 @@ local waiting = P.define("silph.rival", {
 local function panel() return World.block(22, 7, (waiting())) end
 seventh:onInteract(22, 7, function() Q.say("Your rival is waiting by the table.") end, waiting)
 actors.onEnter(SEVENTH, panel)
-local function growlithe(level) return {58, level, 18, 44, 52, 36} end
-local function gyarados(level) return {130, level, 22, 44, 82, 56} end
-local function exeggcute(level) return {102, level, 34, 140, 95, 73} end
 local teams = {
-    {exeggcute(38), gyarados(35), {6, 40, 66, 53, 163, 17}},
-    {growlithe(38), exeggcute(35), {9, 40, 67, 55, 44, 130}},
-    {gyarados(38), growlithe(35), {3, 40, 65, 75, 73, 77}},
+    {{102,38,34,93,78,77,79}, {130,35,22,44,82,43,239}, {6,40,66,108,184,53,17}},
+    {{58,38,18,316,36,172,270}, {102,35,34,73,93,78,77}, {9,40,67,55,44,229,182}},
+    {{130,38,22,44,82,43,239}, {58,35,18,43,316,36,172}, {3,40,65,77,79,75,230}},
 }
 
 local function rival(actor)
@@ -40,8 +38,8 @@ local function rival(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local team = teams[state.starterChoice1g]
-    local won = Trainer.fight(seventh:npc(info.object), name, 103, {
-        {18, 37, 51, 17, 28, 98}, team[1], team[2], {65, 35, 28, 60, 50, 105}, team[3],
+    local won = Trainer.fight(seventh:npc(info.object), name, classes.blue, {
+        {18,37,51,98,18,17,297}, team[1], team[2], {65,35,28,115,105,248,347}, team[3],
     })
     restoreMusic()
     if not won then return end
@@ -55,7 +53,7 @@ local function rival(actor)
     panel()
     actors.leave(actor, path, "warp")
 end
-actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite = 202,
+actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite = 12548,
     when = waiting, talk = rival}
 seventh:onStep(function(e)
     if not waiting() or e.z ~= 5 or e.x < 17 or e.x > 19 then return end
@@ -81,10 +79,7 @@ local function boss(actor)
     if not info or not occupied() then return end
     Q.say("Giovanni: You again! I was just explaining to the president how useful his new Poké Ball could be.")
     Q.say("Giovanni: I won't let you ruin another deal!")
-    if not Trainer.fight(office:npc(info.object), "Giovanni", 22, {
-        {33, 37, 38, 31, 30, 40}, {115, 35, 48, 4, 44, 99},
-        {111, 37, 69, 30, 23, 31}, {31, 41, 38, 34, 40, 24},
-    }) then return end
+    if not Trainer.fight(office:npc(info.object), "Giovanni", classes.giovanni, {{33,37,38,40,30,270,31}, {115,35,48,39,252,5,99}, {111,37,69,23,31,184,350}, {31,41,38,39,24,40,34}}) then return end
     state.beatSilphBoss = true
     Q.say("Giovanni: The deal is off. All units, leave Silph Co.! We still have business elsewhere.")
     local M, p = Patrol.Move, Q.player:position()
@@ -111,7 +106,7 @@ local function boss(actor)
     end)
     Q.say("The building is quiet again. The president is waiting by his desk.")
 end
-actors.place {zone = OFFICE, id = "silph-boss", x = 13, z = 11, dir = 1, sprite = 185,
+actors.place {zone = OFFICE, id = "silph-boss", x = 13, z = 11, dir = 1, sprite = 12556,
     when = occupied, talk = boss}
 office:onStep(function(e)
     if not occupied() or e.z ~= 14 or (e.x ~= 12 and e.x ~= 13) then return end

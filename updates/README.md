@@ -5,6 +5,25 @@ choisir le jeu, le [relais Metaxy](../metaxy/DEPLOIEMENT.md) ou une préparation
 locale. Espace coche ou décoche un mod. Vérifier le récapitulatif avant
 de confirmer. Les deux services utilisent le même VPS.
 
+## Launcher release notes
+
+Before publishing the game, use the [Kanto changelog skill](../.agents/skills/kanto-changelog/SKILL.md)
+to compare the planned release with the live version. Write the notes in English.
+Run `./deploy changelog` to verify the public manifest with the channel key and
+show the release version, mod commit, selected mods and notes. This command is read-only.
+
+To add a page manually, run `python3 updates/changelog.py` with one to three
+quoted English sentences of up to 56 characters each. With no arguments the
+command validates and prints the [history](changelog.json). Keep this file
+in Git. An empty list clears the launcher notes on the next game update.
+Manual deployments use the file directly. Reports-only updates preserve the live notes.
+
+The launcher shows the latest page after sync and before play. Players can
+browse up to five pages by mouse, touch or keyboard. The installed signed
+manifest also supplies notes offline. The launcher hides the panel when
+there are no notes. Windows, macOS, Linux and Android need a launcher build
+with this feature. Later notes ship through `./deploy game`.
+
 ## Première publication
 
 1. Sur le poste macOS ou Linux, installer Python 3.11 ou plus récent, pip et
@@ -54,8 +73,9 @@ OpenSSH. Le CLI respecte tout réglage existant de `SSH_ASKPASS` ou
 
 Les cinq plateformes lisent le même manifeste signé (format 3, API 7).
 Le client Rust vérifie la signature avant de sélectionner ses paquets.
-Seul Windows installe `engine` et `windows_ui`. macOS et Linux choisissent
-leur application dans `desktop`. Les mods et les maps sont communs.
+Windows utilise `engine`, `windows_ui`, `windows_bootstrap` et `windows_assets`.
+macOS et Linux choisissent leur application dans `desktop`. Android utilise
+`android`. Les mods et les maps sont communs.
 
 ### Compatibilité du moteur
 
@@ -65,17 +85,122 @@ compilé. Incrémenter ce nombre pour une nouvelle capacité native. Augmenter
 commencent à 1. Le numéro de build mobile reste indépendant.
 
 Le manifeste signé contient `min_engine`. Un client trop ancien garde son
-contenu installé et inscrit le motif dans `tools/update.log`. Sur Mac et Linux,
+contenu installé et inscrit le motif dans `tools/update.log`. Sur Mac, Linux et Android,
 le client cherche d’abord une application à jour. Windows installe le moteur
 et le contenu dans la même transaction. Si le moteur Windows conservé sur
 le serveur est trop ancien, la publication exige de le reconstruire.
 Distribuer les applications mobiles compatibles avant de relever le minimum.
 
+### Ajouter un jeu Nintendo DS obligatoire
+
+Both initial imports are required. Select Black or White (EN, FR, DE, IT, ES) and Japanese HeartGold (IPKJ).
+[roms.json](roms.json) liste les jeux **supplémentaires**. La liste est vide
+par défaut. Elle ne contient aucune option pour ignorer un jeu.
+
+Distribuer le moteur 4 et son lanceur sur Windows, Android, macOS et Linux
+avant de publier la première exigence. Sur Windows, laisser le lanceur se
+remplacer à la fermeture puis relancer le jeu. Les anciens programmes de
+démarrage ne savent pas demander une troisième ROM.
+
+1. Lire une copie locale de référence avec le script ci-dessous. Le nom
+   `demo` est un identifiant stable, en minuscules sans espaces. Le dernier
+   argument indique au joueur le titre, la région et la version à choisir.
+
+   ```sh
+   python3 updates/roms.py --add /chemin/jeu.nds demo "Jeu de démonstration - Europe"
+   ```
+
+2. Vérifier la nouvelle entrée dans [roms.json](roms.json). Seuls le titre,
+   l’identifiant, le code de jeu, la taille et les empreintes SHA-256 sont
+   enregistrés. Pour changer la version acceptée, remplacer l’entrée avec
+   le résultat de la commande sans `--add`.
+3. Dans [recipes.json](generators/recipes.json), utiliser une entrée comme
+   `rom/demo/42` pour lire le fichier NitroFS numéro 42. Le numéro désigne
+   le fichier dans la FAT du jeu, pas un membre interne de NARC. La ROM
+   est obligatoire même si aucun générateur ne la lit encore.
+4. Publier avec `./deploy game`. Le serveur reçoit le manifeste signé et
+   les programmes. Garder les ROM et les extractions hors du dépôt.
+
+Le client vérifie une ROM complète de 512 Mio au maximum. Il conserve les
+fichiers NitroFS par numéro dans `roms/<sha256>.nitro`. Il vérifie ce cache
+au démarrage. Changer les fichiers utilisés par les programmes ne nécessite
+pas un nouvel import. Une modification de la ROM exigée ou un cache corrompu
+déclenche une nouvelle demande. En mode sans fenêtre, fournir un chemin
+local avec `KANTO_ROM_DEMO` pour l’identifiant `demo`.
+
+Le joueur doit fournir chaque ROM avant de pouvoir lancer le jeu. Annuler
+ferme le lanceur. La dernière exigence signée reçue est conservée dans
+`tools/required-release.json` pendant l’attente, y compris hors connexion.
+Un client qui n’a jamais reçu la publication ne peut pas la connaître.
+Pour retirer une exigence, supprimer aussi les recettes qui utilisent cet
+identifiant et publier une nouvelle révision. Le cache local reste intact.
+
+### Génération des ressources sur le client
+
+Kanto exige désormais le moteur 5. Distribuer une première fois les applications
+compatibles pour Windows, macOS, Linux et Android. Ensuite, `./deploy game`
+compile les programmes de [generators](generators/) avec le SDK WASI d’Eidos.
+L’archive `maps` signée contient les modules WebAssembly, les paramètres et les
+illustrations originales GLB et PNG. Cette commande ne lance aucun convertisseur
+HeartGold. Elle continue à publier les cartes Kenon et les autres fichiers
+créés par les auteurs du mod.
+
+Pour changer les emplacements vides de la pochette, modifier
+[holes.c](generators/holes.c) pour la carte à un écran ou
+[plate.c](generators/plate.c) pour la plaque DS. Publier avec `./deploy game`.
+Le client régénère les silhouettes à partir du maillage ou des tuiles.
+Il conserve les fichiers dont les entrées, le programme et la taille limite
+sont inchangés. Les anciens fichiers de développement dans `mods/kanto`
+restent utilisables avec le lanceur local.
+
+- [recipes.json](generators/recipes.json) lists operations in dependency order.
+  Inputs come from the package (`art/`), the IPKJ NitroFS
+  cache (`raw/`), Black or White (`black/data/`), the HGSS library (`library/`),
+  Kanto (`base/`) or previous operations (`generated/`).
+  Une opération peut produire une ressource de taille variable. Le champ
+  facultatif `sha256` impose une empreinte de sortie. Il est obligatoire
+  pour la table Lua du diplôme, générée par [diploma.c](generators/diploma.c)
+  à partir de l’archive locale de Noir `a/2/0/1`.
+- [groups.json](generators/groups.json) associe les neuf familles de
+  conversion à leurs programmes. Pour modifier un membre existant à taille
+  constante, sélectionner son programme et déclarer son chemin dans
+  [outputs.json](generators/outputs.json) avec la valeur `null` ou son SHA-256.
+  Le programme reçoit les archives locales concaténées puis le correctif
+  embarqué, vide pour une copie. Les autres membres gardent leurs empreintes
+  d’origine. Le client réutilise les groupes sans sortie demandée.
+  Les trois tables Lua du casino sont toujours générées et vérifiées par
+  empreinte dans `mods/kanto/generated/`. Les fichiers du même nom dans le
+  dépôt assurent la compatibilité avec le lancement local et la transition
+  entre deux versions du lanceur Windows.
+- Chaque programme exporte `generate(input, size, output, capacity)` et
+  renvoie le nombre d’octets produits. Chaque entrée commence par sa longueur
+  sur 32 bits en petit-boutiste et se termine sur un multiple de quatre octets.
+  Le moteur interdit les imports WASI, limite la mémoire linéaire à 64 Mio
+  et impose un budget d’exécution. Une erreur annule la mise à jour avant
+  le remplacement des fichiers.
+- A program is a C file or a Rust library. The [champion](generators/champion/)
+  folder builds the Champion's room with Kenon's own code
+  ([champion.rs](../kenon/core/src/champion.rs)). Install its target with
+  `rustup target add wasm32-unknown-unknown`. Its allocator starts after the
+  output buffer because the client writes the inputs from `__heap_base`. After
+  a change, run `./kenon-map sync`, then copy the hashes from `kenon-map.json`
+  to `recipes.json`. The tests reject any difference between Kenon, the plan
+  and the program.
+- Le cache se trouve dans `tools/generated` et son index dans
+  `tools/generation.json`. Le jeu charge les correctifs explicites de modèles
+  en dernier. Les sources ROM et les sauvegardes ne sont jamais des destinations.
+
+Le socle d’import natif conserve ses deux recettes de référence. Les scripts
+Python qui les fabriquent et le compilateur de cartes Kenon restent des outils
+de développement. Une modification de ces scripts ne devient pas automatiquement
+un programme WebAssembly. Pour changer le résultat à distance, implémenter la
+transformation dans un programme de génération.
+
 ### Pokémon accompagnateurs
 
 Le mod `followers` est coché par défaut pour une nouvelle sélection. Si le
 lanceur a mémorisé une sélection, cocher `followers` dans **Mods**.
-`better-shinies` reste facultatif. Le paquet signé inclut les PNG déclarés
+L'option Better Shinies de QoL personnalise les couleurs après redémarrage. Le paquet signé inclut les PNG déclarés
 dans la table overworld, les crédits et les licences. Les sources de travail
 et les aperçus locaux restent exclus.
 
@@ -85,17 +210,30 @@ Pour une migration, distribuer d’abord les clients de génération 2 avec
 `followers` décoché, puis activer le mod. Les joueurs encore sur la génération
 1 après cette activation devront installer le nouveau client manuellement.
 
-### Publier une application de bureau
+### Classes de dresseurs ajoutées
 
-Pour publier les trois cibles
-de bureau et le contenu commun en une opération, utiliser cette commande.
+Le mod `kanto` déclare ses dresseurs dans `trainer_classes.txt` et exige le
+moteur 5 pour les emblèmes des classes Rocket. Un client plus ancien garde son contenu installé.
+
+### Publier les applications à distance
+
+Les builds Kanto Windows, macOS, Linux et Android intègrent systématiquement
+la mise à jour signée, GlitchTip et le choix de confidentialité du joueur.
+Le build vérifie le canal de mise à jour, la configuration GlitchTip et la
+présence du code correspondant dans les binaires. Les réglages du manifeste
+signé et le consentement du joueur restent prioritaires pour les envois.
+
+Pour les clients Android de test, choisir une des commandes suivantes.
 
 ```sh
-./deploy game --platform all
+./deploy game --platform all --android-debug
+./deploy game --platform android --android-debug
+./deploy game --platform windows --platform macos --platform linux
 ```
 
-Avec **Game**, `all` désigne Windows, macOS et Linux. Répéter `--platform`
-pour une sélection, par exemple `--platform macos --platform linux`.
+Avec **Game**, `all` désigne Windows, macOS, Linux et Android. Un certificat
+de distribution Android exige de retirer `--android-debug` et de configurer
+le keystore. La commande locale `build` reste distincte de la publication.
 Omettre une plateforme conserve sa dernière version sur le serveur.
 `./deploy game` seul actualise le contenu. Les maps restent dans une seule archive.
 `--windows-engine` reste un alias pour `--platform windows`.
@@ -148,7 +286,23 @@ en cas d’échec. Une archive en attente corrompue est téléchargée à nouvea
 paquet corrigé avec une empreinte différente pour éviter une boucle d’essais.
 Le retour automatique du lanceur s’arrête quand `kanto_launch` rend la main
 après sélection de **Play** ou fermeture normale. Il ne couvre pas le jeu
-lancé ensuite. Conserver cette interface et sa signature C. Le programme de démarrage `eidos.exe` reste fixe.
+lancé ensuite. Conserver cette interface et sa signature C.
+
+### Programme de démarrage Windows
+
+Pour migrer un ancien client, fermer le jeu et remplacer une fois `eidos.exe`
+à la racine par celui du nouveau ZIP. Conserver le répertoire `tools`, le
+profil et les imports. Les nouveaux ZIP intègrent déjà cette capacité.
+
+`./deploy game --platform windows` publie également le programme de démarrage,
+les banques audio ajoutées par les mods et les réglages par défaut. Les
+fichiers issus des ROM et les réglages personnels restent locaux.
+Le programme garde le verrou de lancement pendant le remplacement. Une copie
+du programme actuel attend sa fermeture, vérifie le manifeste signé et
+`tools/bootstrap-next.zip`, puis remplace `eidos.exe`. En cas de problème,
+consulter `tools/bootstrap.log`. Pour restaurer le programme précédent,
+fermer le jeu et recopier `tools/bootstrap-previous.exe` à la racine sous
+le nom `eidos.exe`.
 
 ### Maps
 
@@ -164,7 +318,7 @@ Les fichiers convertis depuis HeartGold (listes `heartgold.sha256` et
 de modifier les ressources déjà importées. Les mods peuvent référencer les
 ressources de la bibliothèque sans changer le client. Ajouter un format de
 conversion ou changer le moteur demande encore une nouvelle version.
-Une map retirée du paquet reste sur disque. Un correctif retiré cesse de
+Une map retirée du paquet reste sur disque, sauf les anciennes copies connues qui masquaient le contenu de Noir. Un correctif retiré cesse de
 s’appliquer.
 
 ### Modifier un modèle HeartGold déjà importé
@@ -268,27 +422,45 @@ défaut est `~/.config/kanto-deploy/build`. Les autres worktrees disposent de so
   Ubuntu 22.04. Il faut glibc 2.35 ou plus récent pour jouer. Rendre le fichier
   exécutable avec `chmod +x`, puis l’ouvrir. SDL3 et les outils téléchargés
   restent dans le volume Docker `eidos-linux-cache`.
-- Android ARM64 produit un APK de débogage dans
-  `eidos/android/app/build/outputs/apk/debug/` du dépôt.
+- Android ARM64 produit un APK signé dans
+  `eidos/android/app/build/outputs/apk/debug/` ou `release/` selon la clé.
 - iOS ARM64 produit `ios/eidos.app` dans le dossier de build. Signer pour installer.
 
-### Mises à jour Android et iOS
+### Android ARM64
 
-Le serveur distribue le contenu commun. Pour une évolution native, choisir un
-numéro de build supérieur au dernier distribué (1 à 9999). Exemple pour une
-installation initiale Android de code 300.
+Installer une fois le client qui sait traiter les mises à jour signées
+(build 301 ou ultérieur). `./deploy build --platform android` utilise le
+keystore configuré ou la clé locale de débogage pour les tests. Une publication
+avec cette dernière demande explicitement `--android-debug`. Les APK de test
+ne conviennent pas à la distribution publique.
 
-```sh
-./deploy build --platform android --platform ios --mobile-build 301
-```
+Le numéro progresse automatiquement à partir de 302. Le dernier numéro et
+les empreintes des certificats de test et de distribution sont conservés dans
+`android-build.json` sous `KANTO_DEPLOY_HOME` pour tous les worktrees de cette
+machine. Sur un autre poste, utiliser `--mobile-build N` avec un numéro supérieur
+à ceux déjà distribués. Conserver la même clé de signature. Un build local
+n’envoie rien au VPS.
 
-Le numéro devient le `versionCode` Android et le `CFBundleVersion` iOS.
-Android produit alors un APK release sous `eidos/android/app/build/outputs/apk/release/`.
-Configurer `EIDOS_KEYSTORE`, `EIDOS_KEYSTORE_PASSWORD`, `EIDOS_KEY_ALIAS` et,
-si nécessaire, `EIDOS_KEY_PASSWORD`. Sans clé, l’APK reste non signé.
-Conserver la même identité de signature pour mettre à jour une installation.
-Signer l’application iOS avec le profil de distribution approprié.
-Distribuer par le canal habituel de la plateforme. Le CLI ne publie rien sur les stores.
+Au lancement, le client vérifie le manifeste, le certificat annoncé et le
+numéro de version avant le téléchargement. Il vérifie ensuite la taille et
+le SHA-256 de l’archive, le nom du paquet, le numéro et le certificat de
+l’APK. Seul cet APK privé est accessible en lecture par l’installateur.
+Android demande la confirmation du joueur et peut lui proposer d’autoriser
+cette source. Si le joueur annule, le client garde le jeu installé et
+réutilise l’archive vérifiée à la prochaine synchronisation. Consulter
+`tools/android-update.log` en cas d’échec. La publication refuse un changement
+de certificat ou un numéro inférieur ou égal au numéro publié.
+
+Pour une distribution signée, configurer `EIDOS_KEYSTORE`,
+`EIDOS_KEYSTORE_PASSWORD`, `EIDOS_KEY_ALIAS` et, si nécessaire,
+`EIDOS_KEY_PASSWORD`. Le CLI vérifie l’APK avec les outils du SDK Android.
+Il ne publie rien sur les stores.
+
+### iOS
+
+Le build local `./deploy build --platform ios --mobile-build 301` renseigne
+`CFBundleVersion`. Signer l’application avec le profil de distribution
+approprié et utiliser le canal habituel de la plateforme.
 
 ### Écrans du lanceur
 
@@ -301,13 +473,13 @@ du build.
 
 ### Première installation sur macOS, Linux, Android et iOS
 
-Ouvrir Eidos et sélectionner deux fichiers `.nds` décompressés, dans l’ordre
-souhaité. Utiliser Noir en anglais (USA/Europe - IRBO) et HeartGold en japonais
-(Japan - IPKJ). Sur téléphone, choisir des fichiers locaux dans le sélecteur
-du système. Un import réussi persiste même si le second est annulé. Quand
-les deux imports sont terminés, attendre la vérification des mises à jour
-puis sélectionner **Play**. Le premier lancement fonctionne hors ligne avec
-les mods signés intégrés à l’application.
+Open Eidos and select two uncompressed `.nds` files in either order.
+Use Black or White in English, French, German, Italian or Spanish,
+plus Japanese HeartGold (IPKJ).
+On mobile, select local files in the system picker. Cancelling the second
+import preserves the first. After both imports and the update check, select
+**Play**. The launcher dims and displays **Loading...** during startup.
+The first launch works offline with the signed mods bundled in the app.
 
 Chaque appareil importe ses propres ressources. Sur Mac, le dossier Kanto
 se trouve dans le répertoire de préférences SDL d’Eidos, sous Linux dans
@@ -315,6 +487,31 @@ se trouve dans le répertoire de préférences SDL d’Eidos, sous Linux dans
 Sur iOS, le dossier Kanto se trouve dans les
 Documents de l’application. Sur Android, Eidos utilise `Documents/eidos/Kanto`
 si le stockage partagé est accessible, sinon son dossier privé.
+
+### Mods officiels et personnels
+
+Dans le dossier Kanto du joueur, le lanceur installe les mods officiels dans
+`.mods/`. Le dossier `mods/` accueille les ajouts personnels. Par exemple,
+décompresser un mod de confiance dans `mods/mon-mod/` avec son fichier
+`eidos_mod.json`, puis relancer le jeu. Sur Android avec accès partagé,
+le chemin est `Documents/eidos/Kanto/mods/mon-mod/`. Les mods locaux peuvent
+exécuter du code. Ils ne sont pas signés par le serveur.
+
+Au démarrage, le lanceur ajoute les dossiers personnels par ordre de nom
+en respectant les dépendances. Les dossiers cachés et les liens symboliques
+sont ignorés. Pour désactiver un mod, déplacer son dossier hors de `mods/`.
+En cas de conflit de dossier ou d'identifiant, la version officielle reste
+prioritaire. Consulter `tools/personal-mods.log` pour les doublons, les
+dépendances manquantes et les limites du lanceur.
+
+La première migration déplace les fichiers suivis par l'ancien manifeste
+signé, y compris les modifications faites directement dans un mod officiel.
+Elle conserve les fichiers personnels supplémentaires et ne remplace pas
+un fichier déjà installé dans `.mods/`. Les mises à jour suivantes ne
+suppriment que les fichiers gérés dans `.mods/` et les caches du lanceur.
+Le profil et ses sauvegardes restent séparés. Le dépôt et les archives
+signées gardent leurs chemins `mods/` pour les anciens clients. Cette
+séparation nécessite une mise à jour du lanceur.
 
 ### Bibliothèque HeartGold des cinq clients Kanto
 
@@ -341,7 +538,7 @@ modifiée ou un fichier manquant ou de taille incorrecte déclenche la
 reconstruction depuis le cache. Supprimer le marqueur `HGSS/.complete`
 pour forcer la reconstruction.
 
-Eidos charge Kanto, puis HGSS, puis les correctifs actifs. Consulter les guides
+Eidos charge Kanto, puis HGSS, les ressources générées et les correctifs actifs. Consulter les guides
 des [sprites et portraits](../assets/heartgold/sprite_library.md),
 [modèles, textures et animations](../assets/heartgold/nitro3d.md) et
 [sons](../assets/heartgold/audio_library.md). Les identifiants sont propres
@@ -350,7 +547,7 @@ des [sprites et portraits](../assets/heartgold/sprite_library.md),
 Les deux manifestes de Kanto restent vérifiés séparément. Si une sortie
 manque ou change, le client la reconstruit avec les recettes installées
 et les sources locales vérifiées. Les cinq plateformes appliquent le même
-correctif embarqué. Les nouvelles conversions demandent toujours un client à jour.
+correctif embarqué. Le moteur 3 peut ensuite générer des variantes avec les programmes signés.
 L’indexation d’une ressource ne lui attribue pas automatiquement un ID de jeu.
 
 Le lanceur vérifie l’index et les empreintes des fichiers sources HGSS.
@@ -365,13 +562,13 @@ fichiers du cache avant de produire un correctif BSDiff local. L’application
 lit la table des fichiers de la ROM HeartGold vérifiée, extrait la bibliothèque
 puis applique le correctif aux archives NitroFS locales concernées. Les fichiers SDAT inchangés sont référencés
 par position et longueur. Les deux manifestes servent à vérifier les sorties.
-Le jeu utilise l’extracteur C d’Eidos pour Noir.
+Eidos extracts Black or White with its C installer.
 
 Le fichier de build `onboarding.zip` contient ce correctif, les images du
 lanceur, les ressources du mod et une version signée des scripts. Il est lié
 au client natif. Aucun transfert de dossier depuis un PC ni installation de
 Python sur l’appareil n’est nécessaire. Les ROM et le cache restent locaux.
-Pour modifier les recettes d’import, reconstruire les applications.
+Pour modifier le socle d’import initial, reconstruire les applications.
 Pour modifier le Lua ou nos maps, choisir **Game**.
 
 ### Vérifier la bibliothèque hors ligne
@@ -390,6 +587,14 @@ work=$(mktemp -d)
 "$python_hg" updates/hgss_library.py "$work/hgss.zip"
 python3 -m zipfile -c "$work/onboarding.zip" "$work/recipe.zip" "$work/hgss.zip"
 KANTO_BUNDLE="$work/onboarding.zip" cargo test --locked --manifest-path updates/core/Cargo.toml --features onboarding
+```
+
+To simulate a client update, copy the public manifest, its archives and
+`channel.json` into one folder. Run this test with a Python that has
+`cryptography`.
+
+```sh
+KANTO_PUBLISHED="$published" KANTO_BUNDLE="$work/onboarding.zip" cargo test --locked --manifest-path updates/core/Cargo.toml --features onboarding published_client -- --ignored
 ```
 
 ### Vérifier le client Mac ou Linux
@@ -421,14 +626,14 @@ restent disponibles pour les téléchargements en cours. Leur nettoyage est manu
   pour **Game** et **Local build**, même si la connexion échoue. Valider avec Entrée après avoir sélectionné au
   moins un mod et toutes ses dépendances. La sélection remplace la précédente.
 - Pour une nouvelle fonction native, publier les cibles de bureau concernées
-  avec `./deploy game --platform …`. Redistribuer les applications mobiles.
+  avec `./deploy game --platform …`. Redistribuer séparément l’application iOS.
 - Le contenu commun comprend les maps, les scripts Lua hors tests et types, les manifestes
   des mods et les tables texte à la racine et sous `eidos/tables`. Vérifier les fichiers
   texte avant publication. Le script exclut les ROM, les archives extraites,
   les banques de sons et les sauvegardes. Le thème du lanceur Windows voyage
   dans son propre paquet signé.
-- Sous Windows, remplacer le ZIP pour modifier le petit exécutable de démarrage
-  ou les ressources binaires qui ne figurent dans aucun paquet signé.
+- Sous Windows, publier aussi `--platform windows` pour actualiser le programme
+  de démarrage, les banques audio et les réglages par défaut.
   Le lanceur, les extracteurs et les recettes suivent la DLL.
 
 Le client vérifie la signature Ed25519 du manifeste puis la taille et le SHA-256
@@ -458,7 +663,7 @@ lancement, il synchronise uniquement `relay` et `relay_port` dans la section
 ./deploy relay joueur@vps
 ./deploy game \
   --client ~/Downloads/Kanto-Windows-x64.zip
-./deploy game --mod masuda-ditto
+./deploy game --mod navdex
 ```
 
 Utiliser `-p` pour changer le port SSH et `--port` pour changer celui du
@@ -478,7 +683,7 @@ export KANTO_DEPLOY_HOME="$(mktemp -d)"
 export KANTO_PUBLIC="$KANTO_DEPLOY_HOME/public"
 docker compose -p kanto-local -f updates/compose.yaml up -d --wait
 curl -fsS http://127.0.0.1:8080/health
-./deploy build --mod masuda-ditto
+./deploy build --mod navdex
 PYTHONPATH="$(echo "$KANTO_DEPLOY_HOME"/cache/python-*-2)" python3 updates/test_release.py
 docker compose -p kanto-local -f updates/compose.yaml down
 ```
@@ -489,9 +694,13 @@ ce PC et régler `KANTO_LISTEN` sur l’interface voulue avant de démarrer Comp
 
 ## Kanto playtest reports
 
-For self-hosted GlitchTip, set `KANTO_GLITCHTIP_DSN` to the project's
-public HTTPS DSN at build time. It takes precedence over the cloud DSN.
-Only that exact self-hosted DSN is allowed. The dashboard can stay private.
+Every Kanto client built with `./deploy` requires the public project DSN.
+Put one unquoted `KANTO_GLITCHTIP_DSN=https://PUBLIC_KEY@glitchtip.nikev.fr/1`
+line in `~/.config/kanto-deploy/glitchtip.env` (or under `KANTO_DEPLOY_HOME`).
+An explicit environment variable takes priority. A missing or invalid value
+stops native builds, including the Windows bootstrap. Content-only publication
+does not need a DSN. The build never reads dashboard credentials.
+
 For Kanto, use the dashboard at `https://glitchtip.nikev.fr/` and the build
 DSN `https://PUBLIC_KEY@glitchtip.nikev.fr/1`. Set
 `GLITCHTIP_DOMAIN=https://glitchtip.nikev.fr` and leave `BASE_PATH` unset.
@@ -502,17 +711,28 @@ access logs and forwarded client IPs, and enable IP scrubbing at both
 organization and project level.
 Do not use the SSH tunnel's loopback URL in a distributed client.
 
-For Sentry Cloud, create an organization in the EU region, or use an existing EU
-organization. Create a Native project for Kanto. In **Project Settings →
-Security & Privacy**, enable **Prevent Storing of IP Addresses** before
-distributing a client. Keep data scrubbing enabled. Copy the public HTTPS DSN
-from **Project Settings → Client Keys (DSN)**. No API token is required.
+### Change automatic reports remotely
 
-Set `KANTO_SENTRY_DSN` in the environment of the local client build. The
-cloud option accepts only HTTPS project DSNs under `*.ingest.de.sentry.io`.
-An absent or invalid DSN disables reporting. Rebuild and redistribute the
-clients once, including the Windows bootstrap. Mod updates cannot deliver
-these native changes. Reconfigure and rebuild to change the DSN.
+Rebuild and redistribute clients once, including mobile apps and the Windows
+bootstrap. Edit [reports.json](reports.json) and run `./deploy reports`.
+This signs a new revision of the live manifest without publishing local game
+content or restarting the server. Each `./deploy game` publication also
+includes these settings. Clients use the latest installed settings offline.
+Older manifests use the original full report. A change takes effect after
+the next successful sync, including for previously queued records.
+
+- `enabled` controls collection and upload. When disabled, pending records
+  remain local until reporting resumes.
+- `lua` and `freeze` include Lua errors and freezes. Set both to false for
+  native faults and traps only. The sender discards excluded events.
+- `location` includes the map, coordinates and current quest. History can
+  also identify maps, so set `history` to 0 to omit that information.
+- `context` includes game state, source revisions and history.
+- `history` keeps the last 0 to 50 events in both copies of the history.
+
+The settings filter outgoing data. They cannot change consent, redirect
+uploads, execute code or collect new fields. New native capture logic and
+DSN changes require a new client build.
 
 ### Player controls and data
 

@@ -87,6 +87,8 @@ typedef struct BwModManifest {
     char          *settings;       /* the settings declaration, or NULL */
     char          *json;           /* checked JSON, NULL for legacy mods */
     char          *preferences;    /* optional per-profile settings */
+    int            skip_normal_speed; /* menu choice at load time */
+    char          *legacy_text;       /* original TXT for live change detection */
     char          *lua_entry;         /* optional Lua entry file */
     char          *ui_text;        /* `ui_text = <file>`: the interface's words
                                     * in the mod's language, or NULL
@@ -107,6 +109,8 @@ typedef struct BwModManifest {
                                     * stays the one the namespace comes from */
     char          *description_local;  /* `description.<lang>`, or NULL */
 } BwModManifest;
+
+void bw_mod_manifest_unapply(const BwModManifest *manifest);
 
 #ifdef __cplusplus
 }

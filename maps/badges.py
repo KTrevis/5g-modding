@@ -89,17 +89,17 @@ def leader_faces(archive=ROOT.parent/"mods/kanto/a/1/8/0"):
     sys.path.insert(0, str(ROOT.parent/"aletheia/tools/assets"))
     from narc import decompress_lz11
     textures, palettes = bytearray(), bytearray()
-    for member, center in [(4,64), (6,48), (8,78), (9,55),
-                           (7,84), (11,70), (12,50), (10,65)]:
+    for member, center in [(44,64), (46,48), (48,78), (50,55),
+                           (52,84), (54,70), (56,50), (58,65)]:
         tiles = decompress_lz11((archive/str(member)).read_bytes())[48:]
-        palette = (archive/str(member+22)).read_bytes()[40:72]
+        palette = (archive/str(member+1)).read_bytes()[40:72]
         if len(tiles) < 4096 or len(palette) != 32:
             raise ValueError(f"Invalid VS portrait {member}")
         # Both card layouts use this 48x48 face inside a 64x64 texture.
         def sample(x, y):
             if not (8 <= x < 56 and 8 <= y < 56):
                 return 0
-            x, y = center + x - 32, y - 8 + (10 if member == 10 else 0)
+            x, y = center + x - 32, y - 8 + (10 if member == 58 else 0)
             offset = 32*(16*(y//8)+x//8)+4*(y%8)+(x%8)//2
             return (tiles[offset] >> (4*(x%2))) & 15
         textures.extend(sample(x,y) | sample(x+1,y)<<4 for y in range(64) for x in range(0,64,2))

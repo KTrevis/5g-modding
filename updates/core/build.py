@@ -5,6 +5,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -12,6 +13,10 @@ HERE = Path(__file__).resolve().parent
 
 def build(target, output, compiler=None, archiver=None, zig=None, deployment_target=None, bundle=None):
     env = os.environ.copy()
+    if "windows" in target:
+        sys.path.insert(0, str(HERE.parent))
+        from client_config import deploy_home, glitchtip_dsn
+        env["KANTO_GLITCHTIP_DSN"] = glitchtip_dsn(deploy_home())
     suffix = target.replace("-", "_")
     cache = Path(env.get("CARGO_TARGET_DIR", output.parent / "cargo")).resolve()
     cache.mkdir(parents=True, exist_ok=True)

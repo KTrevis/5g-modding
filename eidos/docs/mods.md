@@ -80,6 +80,12 @@ the data layer uses the folder defaults.
 - Legacy TXT manifests still accept `key = value` lines. Their Lua
   metadata includes the name and namespace. A string-valued `settings`
   continues to name a settings declaration file.
+- A settings file can declare boolean switches for individual defaults
+  (`preset.<key>`, for example `preset.run_mode`) and `normalSpeedScreens`.
+  They apply on startup and default to enabled when absent.
+- Boolean options named `lua.<name>` in a settings file appear in
+  `Mod.Settings.<name>` at startup. Use letters, digits and underscores
+  for the name. The menu stores these options in the mod's settings.ini.
 
 | Key | Value | Default |
 |---|---|---|

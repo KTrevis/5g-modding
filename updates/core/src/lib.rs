@@ -1,12 +1,20 @@
 //! Shared installer. Windows uses a separate bootstrap. Desktop bundles update in place.
+mod android;
+mod art;
+mod bootstrap;
 #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
 mod desktop;
+mod generators;
+mod groups;
 mod launcher;
 mod library;
+mod mod_folders;
 mod models;
+use mod_folders::disk;
 #[cfg(feature = "onboarding")]
 mod onboarding;
 mod reports;
+mod roms;
 #[cfg(feature = "onboarding")]
 use models::{number, patch};
 
@@ -72,16 +80,66 @@ struct Release {
     version: String,
     #[serde(default)]
     mods_git: String,
+    #[serde(default)]
+    changelog: Vec<Note>,
     revision: u64,
+    #[serde(default)]
+    reports: reports::Policy,
     relay_port: Option<u16>,
+    #[serde(default)]
+    roms: Vec<roms::Rom>,
     mods: Vec<String>,
     packages: BTreeMap<String, Package>,
     maps: Option<Package>,
     windows_ui: Option<Package>,
+    windows_bootstrap: Option<Package>,
+    windows_assets: Option<Package>,
+    android: Option<android::Android>,
     #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
     #[serde(default)]
     desktop: BTreeMap<String, desktop::App>,
 }
+#[derive(Deserialize)]
+struct Note {
+    date: String,
+    changes: Vec<String>,
+}
+
+// Recreate the display cache from the selected signed release, even offline.
+// Never fail a game launch because an optional display cache is unwritable.
+fn launcher_notes(root: &Path, notes: &[Note]) {
+    let path = root.join("tools/changelog.txt");
+    let mut text = String::new();
+    for note in notes.iter().take(5) {
+        let date = note.date.as_bytes();
+        if date.len() != 10
+            || !date.iter().enumerate().all(|(i, b)| match i {
+                4 | 7 => *b == b'-',
+                _ => b.is_ascii_digit(),
+            })
+            || !(1..=3).contains(&note.changes.len())
+            || note
+                .changes
+                .iter()
+                .any(|s| !(1..=56).contains(&s.chars().count()) || s.chars().any(char::is_control))
+        {
+            continue;
+        }
+        let d = &note.date;
+        text.push_str(&format!("{}/{}/{}\n", &d[8..], &d[5..7], &d[..4]));
+        for change in &note.changes {
+            text.push_str(change);
+            text.push('\n');
+        }
+        text.push('\n');
+    }
+    if text.is_empty() {
+        let _ = fs::remove_file(path);
+    } else if fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
+        let _ = fs::write(path, text);
+    }
+}
+
 #[derive(Deserialize)]
 struct Package {
     engine_version: Option<u32>,
@@ -138,6 +196,12 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
         data.format == 3 && data.platform == "all" && data.api == 7 && data.min_engine > 0,
         "unsupported release"
     );
+    roms::validate(&data.roms)?;
+    ensure!(
+        data.roms.is_empty() || data.min_engine >= 4,
+        "additional ROMs require engine 4"
+    );
+    ensure!(data.reports.history <= 50, "invalid report history");
     let windows = data.packages.contains_key("engine");
     ensure!(
         !data.mods.is_empty() && data.relay_port != Some(0),
@@ -157,6 +221,43 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
         ids.into_iter().eq(data.packages.keys().map(String::as_str)),
         "incomplete release"
     );
+    if let Some(app) = &data.android {
+        app.validate()?;
+    }
+    if let Some(pkg) = &data.windows_bootstrap {
+        ensure!(
+            windows
+                && pkg.files == ["eidos.exe"]
+                && (1..=LIMIT).contains(&pkg.size)
+                && hex::decode(&pkg.sha256)?.len() == 32,
+            "invalid Windows bootstrap"
+        );
+    }
+    if let Some(pkg) = &data.windows_assets {
+        let mut seen = BTreeSet::new();
+        ensure!(
+            windows
+                && (1..=LIMIT).contains(&pkg.size)
+                && hex::decode(&pkg.sha256)?.len() == 32
+                && pkg.files.iter().all(|p| {
+                    safe(p)
+                        && seen.insert(p.to_ascii_lowercase())
+                        && (p
+                            .strip_prefix("mods/kanto/wb_sound_data.sdat/")
+                            .is_some_and(|s| {
+                                !s.contains('/')
+                                    && (s == "sdat.txt"
+                                        || [".swar", ".sseq", ".sbnk"]
+                                            .iter()
+                                            .any(|e| s.ends_with(e)))
+                            })
+                            || p.strip_prefix("mods/")
+                                .and_then(|s| s.strip_suffix("/profile-defaults.ini"))
+                                .is_some_and(|id| !id.contains('/')))
+                }),
+            "invalid Windows resources"
+        );
+    }
     if let Some(pkg) = &data.windows_ui {
         ensure!(
             windows
@@ -211,6 +312,8 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
     if !native {
         data.packages.remove("engine");
         data.windows_ui = None;
+        data.windows_bootstrap = None;
+        data.windows_assets = None;
     }
     Ok(data)
 }
@@ -257,7 +360,7 @@ fn stage_package(stage: &Path, pkg: &Package, bytes: Vec<u8>) -> Result<()> {
             file.name() == path && file.size() <= remaining,
             "unexpected ZIP entry"
         );
-        let dest = stage.join(installed_path(path));
+        let dest = disk(stage, installed_path(path));
         fs::create_dir_all(dest.parent().unwrap())?;
         let n = std::io::copy(&mut file.take(remaining + 1), &mut fs::File::create(dest)?)?;
         remaining = remaining.checked_sub(n).context("oversize archive")?;
@@ -289,8 +392,11 @@ use onboarding::imported;
 fn checked(root: &Path, path: &str) -> Result<()> {
     ensure!(
         path == STATE
+            || path == "tools/generation.json"
+            || path.starts_with("tools/generated/")
             || path.starts_with("mods/")
             || WINDOWS.contains(&path)
+            || path == bootstrap::PENDING
             || path == launcher::PENDING
             || launcher::FILES.contains(&path),
         "unexpected update path"
@@ -300,6 +406,17 @@ fn checked(root: &Path, path: &str) -> Result<()> {
 
 fn check_path(root: &Path, path: &str) -> Result<()> {
     ensure!(safe(path), "unsafe path");
+    if let Some(rel) = path.strip_prefix("mods/") {
+        ensure!(
+            !root.join(".mods").is_symlink(),
+            "linked official mod folder"
+        );
+        return check_components(&root.join(".mods"), rel);
+    }
+    check_components(root, path)
+}
+
+fn check_components(root: &Path, path: &str) -> Result<()> {
     let mut p = root.to_path_buf();
     for part in path.split('/') {
         p.push(part);
@@ -322,7 +439,14 @@ fn recover_at(root: &Path, work: &Path) -> Result<()> {
         let entries: BTreeMap<String, bool> = serde_json::from_slice(&fs::read(&journal)?)?;
         for (path, existed) in entries {
             checked(root, &path)?;
-            let dest = root.join(&path);
+            let dest = if !work.join("private").exists() && !root.join(mod_folders::MARKER).exists()
+            {
+                // Finish a transaction interrupted in the old layout before migrating.
+                check_components(root, &path)?;
+                root.join(&path)
+            } else {
+                disk(root, &path)
+            };
             if existed {
                 fs::copy(work.join("old").join(path), dest)?;
             } else if dest.exists() {
@@ -345,6 +469,7 @@ fn install(
     updating: impl FnOnce(),
     mut fetch: impl FnMut(&Package) -> Result<Vec<u8>>,
 ) -> Result<()> {
+    roms::require(root, &next.roms)?;
     let work = root.join("tools/.pending");
     let stage = work.join("new");
     fs::create_dir_all(stage.join("tools"))?;
@@ -374,35 +499,57 @@ fn install(
             .and_then(|r| r.maps.as_ref())
             .is_none_or(|old| old.sha256 != p.sha256)
     });
+    let bootstrap = next.windows_bootstrap.as_ref().filter(|p| {
+        current
+            .and_then(|r| r.windows_bootstrap.as_ref())
+            .is_none_or(|old| old.sha256 != p.sha256)
+            || launcher::pending_corrupt(root, bootstrap::PENDING, p)
+    });
+    let assets = next.windows_assets.as_ref().filter(|p| {
+        current
+            .and_then(|r| r.windows_assets.as_ref())
+            .is_none_or(|old| old.sha256 != p.sha256)
+    });
     let ui = next.windows_ui.as_ref().filter(|p| {
         current
             .and_then(|r| r.windows_ui.as_ref())
             .is_none_or(|old| old.sha256 != p.sha256)
-            || launcher::pending_corrupt(root, p)
+            || launcher::pending_corrupt(root, launcher::PENDING, p)
     });
     // A revision alone does not change installed content.
     if maps.is_some()
         || ui.is_some()
+        || bootstrap.is_some()
+        || assets.is_some()
         || !downloads.is_empty()
         || changes.len() > 1
         || current.is_some_and(|old| old.mods != next.mods)
     {
         updating();
     }
-    if let Some(pkg) = ui {
-        // The current launcher holds both DLLs open. Commit only the signed
-        // archive now. The bootstrap re-verifies it before loading either DLL.
-        let bytes = fetch(pkg)?;
-        validate_package(pkg, &bytes)?;
-        fs::write(stage.join(launcher::PENDING), bytes)?;
-        changes.insert(launcher::PENDING);
+    for (pkg, path) in [(ui, launcher::PENDING), (bootstrap, bootstrap::PENDING)] {
+        if let Some(pkg) = pkg {
+            let bytes = fetch(pkg)?;
+            validate_package(pkg, &bytes)?;
+            fs::write(stage.join(path), bytes)?;
+            changes.insert(path);
+        }
+    }
+    if let Some(pkg) = assets {
+        stage_package(&stage, pkg, fetch(pkg)?)?;
+        let imported = imported(root)?;
+        for name in &pkg.files {
+            if !imported.contains(name) {
+                changes.insert(name);
+            }
+        }
     }
     for p in downloads {
         stage_package(&stage, p, fetch(p)?)?;
         changes.extend(p.files.iter().map(|path| installed_path(path)));
     }
     if let Some(old) = current.and_then(|r| r.maps.as_ref()) {
-        for name in models::patches(old) {
+        for name in models::patches(old).chain(generators::pack(old)?) {
             if next.maps.as_ref().is_none_or(|p| !p.files.contains(name)) {
                 changes.insert(name);
             }
@@ -416,12 +563,34 @@ fn install(
         // recipes of a newer client, and this client still needs its copy.
         for path in &p.files {
             if !imported.contains(path)
-                && fs::read(root.join(path)).ok() != Some(fs::read(stage.join(path))?)
+                && fs::read(disk(root, path)).ok() != Some(fs::read(disk(&stage, path))?)
             {
                 changes.insert(path);
             }
         }
     }
+    let mut generated = Vec::new();
+    if let Some(pkg) = &next.maps {
+        if generators::pack(pkg)?.is_some() {
+            generated = generators::prepare(
+                root,
+                &stage,
+                if maps.is_some() { &stage } else { root },
+                pkg,
+                &next.roms,
+            )?;
+            // During a Windows upgrade the old bootstrap launches the game
+            // once before replacing itself. Keep Lua fallbacks in the mod ZIP
+            // for that launch, but never overwrite valid generated modules.
+            changes.retain(|path| {
+                *path != "mods/kanto/diploma_art.lua"
+                    && !path
+                        .strip_prefix("mods/kanto/generated/")
+                        .is_some_and(groups::casino)
+            });
+        }
+    }
+    changes.extend(generated.iter().map(String::as_str));
     fs::write(stage.join(STATE), raw)?;
     replace_files(root, &work, changes)?;
     fs::remove_file(work.join("journal"))?;
@@ -438,7 +607,7 @@ fn replace_files<'a>(
     let mut entries = BTreeMap::new();
     for path in changes {
         checked(root, path)?;
-        let dest = root.join(path);
+        let dest = disk(root, path);
         if dest.exists() {
             let backup = work.join("old").join(path);
             fs::create_dir_all(backup.parent().unwrap())?;
@@ -446,11 +615,12 @@ fn replace_files<'a>(
         }
         entries.insert(path, dest.exists());
     }
+    fs::write(work.join("private"), b"1")?;
     fs::write(work.join("draft"), serde_json::to_vec(&entries)?)?;
     fs::rename(work.join("draft"), work.join("journal"))?;
     for (path, existed) in entries {
-        let dest = root.join(path);
-        let source = stage.join(path);
+        let dest = disk(root, path);
+        let source = disk(&stage, path);
         if source.exists() {
             fs::create_dir_all(dest.parent().unwrap())?;
             fs::rename(source, dest)?;
@@ -476,12 +646,18 @@ fn sync(
     } else {
         None
     };
+    let waiting = roms::waiting(root, &key, native)?;
     let url = channel.url.trim_end_matches('/');
     let agent = ureq::AgentBuilder::new().redirects(0).build();
-    let attempt = || -> Result<Option<Release>> {
+    let mut saving_requirements = false;
+    let mut attempt = || -> Result<Option<Release>> {
         let raw = get(&agent, &format!("{url}/manifest.json"), 2 << 20, 4)?;
         let next = verify(&raw, &key, native)?;
-        if current.as_ref().is_some_and(|r| r.revision > next.revision) {
+        if current
+            .iter()
+            .chain(waiting.iter())
+            .any(|r| r.revision > next.revision)
+        {
             return Ok(None);
         }
         // A new engine can be required to interpret the accompanying maps.
@@ -490,12 +666,30 @@ fn sync(
         if desktop::refresh(root, channel, &next, _baseline, updating)? {
             return Ok(None);
         }
+        #[cfg(target_os = "android")]
+        {
+            // A declined or unavailable installer must not block compatible mods.
+            let log = root.join("tools/android-update.log");
+            match android::refresh(channel, &next, updating) {
+                Ok(()) => {
+                    let _ = fs::remove_file(log);
+                }
+                Err(err) => {
+                    let _ = fs::write(log, format!("{err:#}"));
+                }
+            }
+        }
         compatible(&next, native)?;
         if current
             .as_ref()
             .is_some_and(|r| r.revision == next.revision)
         {
             return Ok(None);
+        }
+        if !next.roms.is_empty() {
+            saving_requirements = true;
+            roms::remember(root, &raw).context("cannot save required ROM list")?;
+            saving_requirements = false;
         }
         install(root, current.as_ref(), &next, &raw, updating, |p| {
             get(
@@ -505,10 +699,11 @@ fn sync(
                 30 + p.size / 50_000,
             )
         })?;
+        roms::clear(root);
         Ok(Some(next))
     };
     let log = root.join("tools/update.log");
-    match attempt() {
+    let selected = match attempt() {
         Ok(next) => {
             let _ = fs::remove_file(log);
             next.or(current).context("no installed version")
@@ -516,9 +711,21 @@ fn sync(
         Err(e) => {
             recover(root)?;
             fs::write(log, format!("{e:#}"))?;
+            if saving_requirements || e.is::<roms::Missing>() {
+                return Err(e);
+            }
             current.ok_or(e)
         }
+    }?;
+    if let Some(pending) = roms::waiting(root, &key, native)? {
+        if pending.revision > selected.revision {
+            roms::require(root, &pending.roms)?;
+        } else {
+            roms::clear(root);
+        }
     }
+    roms::require(root, &selected.roms)?;
+    Ok(selected)
 }
 
 fn relay(root: &Path, config: &Channel, data: &Release) -> Result<()> {
@@ -590,6 +797,9 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
     let channel: Channel = serde_json::from_slice(config)?;
     fs::create_dir_all(root.join("tools"))?;
     fs::create_dir_all(root.join("profile"))?;
+    recover_at(root, &root.join("tools/.generation"))?;
+    recover(root)?;
+    mod_folders::prepare(root, &channel, native)?;
     library::prepare(root)?;
     #[cfg(feature = "onboarding")]
     let _baseline = onboarding::seed(root, &channel)?;
@@ -602,15 +812,17 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
         &data.version,
         data.revision,
         &data.mods_git,
+        data.reports,
     );
     relay(root, &channel, &data)?;
+    launcher_notes(root, &data.changelog);
     mod_paths(root, &data)
 }
 
 fn mod_paths(root: &Path, data: &Release) -> Result<String> {
     let mut paths = Vec::new();
     for name in &data.mods {
-        let path = root.join("mods").join(name);
+        let path = root.join(".mods").join(name);
         let path = path.to_str().context("invalid mod folder")?;
         ensure!(!path.contains(';'), "invalid folder separator");
         paths.push(path.to_owned());
@@ -622,16 +834,18 @@ fn mod_paths(root: &Path, data: &Release) -> Result<String> {
                 paths.push(library.to_str().context("invalid HGSS folder")?.to_owned());
             }
             if let Some(pkg) = &data.maps {
+                generators::mount(root, pkg, &data.roms, &mut paths)?;
                 if let Some(layer) = models::prepare(root, root, pkg, true)? {
                     paths.push(layer.to_str().context("invalid model folder")?.to_owned());
                 }
             }
         }
     }
+    mod_folders::append(root, data, &mut paths);
     Ok(paths.join(";"))
 }
 
-/// Returns zero and a semicolon-separated mod list, or one and an error.
+/// Returns zero and the mod list, one for an error, or three for a required import.
 /// # Safety
 /// root and channel are UTF-8 C strings; out must have capacity writable bytes.
 /// If supplied, updating and context must remain valid until this synchronous call returns.
@@ -669,7 +883,11 @@ pub unsafe extern "C" fn kanto_sync(
     });
     let (rc, text) = match result {
         Ok(Ok(value)) if value.len() < capacity => (0, value),
-        Ok(Err(err)) => (1, format!("{err:#}")),
+        Ok(Err(err)) => match err.downcast::<roms::Missing>() {
+            Ok(request) if request.0.len() < capacity => (3, request.0),
+            Ok(_) => (1, "ROM request too long".to_owned()),
+            Err(err) => (1, format!("{err:#}")),
+        },
         _ => (1, "Could not initialize Kanto".to_owned()),
     };
     let len = text.len().min(capacity - 1);
@@ -714,6 +932,89 @@ mod tests {
     }
 
     #[test]
+    fn migrate_official_mods_once_and_load_personal_dependencies() -> Result<()> {
+        let temp = tempdir()?;
+        let root = temp.path();
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let channel = Channel {
+            key: hex::encode(key.public_key().as_ref()),
+            url: "http://localhost".into(),
+        };
+        let raw = serde_json::to_vec(&signed(
+            &key,
+            json!({
+                "format":3,"api":7,"min_engine":1,"platform":"all","revision":1,
+                "mods":["demo"],"packages":{"demo":{"size":1,"sha256":"ad".repeat(32),
+                "files":["mods/demo/eidos_mod.json","mods/demo/main.lua"]}}
+            }),
+        ))?;
+        let release = verify(&raw, key.public_key().as_ref(), false)?;
+        let write = |name: &str, data: &str| -> Result<()> {
+            let path = root.join(name);
+            fs::create_dir_all(path.parent().unwrap())?;
+            fs::write(path, data)?;
+            Ok(())
+        };
+        write("mods/demo/eidos_mod.json", r#"{"id":"demo"}"#)?;
+        write("mods/demo/custom.lua", "personal")?;
+        write(".mods/demo/main.lua", "already migrated")?;
+        write("mods/demo/main.lua", "local edit")?;
+        write("mods/other/eidos_mod.json", r#"{"id":"DEMO"}"#)?;
+        write(
+            "mods/a/eidos_mod.json",
+            r#"{"id":"a","dependencies":["b","demo"]}"#,
+        )?;
+        write("mods/b/eidos_mod.json", r#"{"id":"b","api":7}"#)?;
+        write(
+            "mods/c/eidos_mod.json",
+            r#"{"id":"c","dependencies":["missing"]}"#,
+        )?;
+        write("mods/broken/eidos_mod.json", "{")?;
+        write("mods/.disabled/eidos_mod.json", r#"{"id":"hidden"}"#)?;
+        write(STATE, "invalid")?;
+        assert!(mod_folders::prepare(root, &channel, false).is_err());
+        assert!(root.join("mods/demo/eidos_mod.json").exists());
+        fs::write(root.join(STATE), raw)?;
+        mod_folders::prepare(root, &channel, false)?;
+        assert!(!root.join("mods/demo/eidos_mod.json").exists());
+        assert!(root.join(".mods/demo/eidos_mod.json").exists());
+        assert_eq!(
+            fs::read(root.join(".mods/demo/main.lua"))?,
+            b"already migrated"
+        );
+        assert_eq!(fs::read(root.join("mods/demo/custom.lua"))?, b"personal");
+        write("mods/demo/eidos_mod.json", r#"{"id":"mine"}"#)?;
+        mod_folders::prepare(root, &channel, false)?;
+        assert!(root.join("mods/demo/eidos_mod.json").exists());
+        let paths = mod_paths(root, &release)?;
+        assert_eq!(
+            paths.split(';').map(Path::new).collect::<Vec<_>>(),
+            [
+                root.join(".mods/demo"),
+                root.join("mods/b"),
+                root.join("mods/a")
+            ]
+        );
+        let log = fs::read_to_string(root.join("tools/personal-mods.log"))?;
+        for name in ["other:", "c:", "broken:", "demo:"] {
+            assert!(log.contains(name), "{log}");
+        }
+        let work = root.join("tools/.pending");
+        fs::create_dir_all(work.join("new/.mods/demo"))?;
+        fs::write(work.join("new/.mods/demo/main.lua"), "updated")?;
+        replace_files(root, &work, ["mods/demo/main.lua"])?;
+        assert_eq!(fs::read(root.join(".mods/demo/main.lua"))?, b"updated");
+        recover(root)?;
+        assert_eq!(
+            fs::read(root.join(".mods/demo/main.lua"))?,
+            b"already migrated"
+        );
+        assert_eq!(fs::read(root.join("mods/demo/main.lua"))?, b"local edit");
+        assert_eq!(mod_paths(root, &release)?, paths);
+        Ok(())
+    }
+
+    #[test]
     fn signed_content_only_and_corruption() -> Result<()> {
         let temp = tempdir()?;
         let root = temp.path();
@@ -729,12 +1030,29 @@ mod tests {
         let content = json!({"platform":"all","format":3,"api":7,"min_engine":1,"revision":42,
             "mods":["demo"],"packages":{"demo":{"files":[path,module],"size":bytes.len(),
             "sha256":hex::encode(digest::digest(&digest::SHA256,&bytes))}}});
+        let mut configured = content.clone();
+        configured["reports"] = serde_json::from_str(include_str!("../../reports.json"))?;
+        configured["reports"]["history"] = json!(3);
+        let mut update = signed(&key, configured.clone());
+        let read = |value: &serde_json::Value| {
+            verify(
+                &serde_json::to_vec(value).unwrap(),
+                key.public_key().as_ref(),
+                false,
+            )
+        };
+        assert_eq!(read(&update)?.reports.history, 3);
+        update["release"]["reports"]["history"] = json!(4);
+        assert!(read(&update).is_err());
+        configured["reports"]["history"] = json!(51);
+        assert!(read(&signed(&key, configured)).is_err());
+
         let outer = signed(&key, content);
         let raw = serde_json::to_vec(&outer)?;
         let data = verify(&raw, key.public_key().as_ref(), false)?;
         assert!(verify(&raw, &[0; 32], false).is_err());
         assert!(install(root, None, &data, &raw, || {}, |_| Ok(vec![0; bytes.len()])).is_err());
-        assert!(!root.join(path).exists());
+        assert!(!disk(root, path).exists());
         recover(root)?;
         let mut notified = false;
         install(
@@ -746,8 +1064,8 @@ mod tests {
             |_| Ok(bytes.clone()),
         )?;
         assert!(notified);
-        assert_eq!(fs::read(root.join(path))?, b"{}");
-        assert_eq!(fs::read(root.join(module))?, b"\0asm\x01\0\0\0");
+        assert_eq!(fs::read(disk(root, path))?, b"{}");
+        assert_eq!(fs::read(disk(root, module))?, b"\0asm\x01\0\0\0");
         assert!(!root.join("game.exe").exists());
         recover(root)?;
         install(
@@ -758,6 +1076,43 @@ mod tests {
             || panic!("spurious update"),
             |_| panic!("unnecessary download"),
         )?;
+        recover(root)?;
+        // An unpublished mod disappears from the launch list. Only paths
+        // owned by its previous package are removed, including local edits.
+        let mut old = verify(&raw, key.public_key().as_ref(), false)?;
+        let retired = ".mods/retired/eidos_mod.json";
+        let extra = ".mods/retired/local.lua";
+        let personal = "mods/personal/eidos_mod.json";
+        for name in [retired, extra, personal] {
+            let file = root.join(name);
+            fs::create_dir_all(file.parent().unwrap())?;
+            fs::write(file, b"local")?;
+        }
+        old.mods.push("retired".into());
+        old.packages.insert(
+            "retired".into(),
+            Package {
+                engine_version: None,
+                size: 1,
+                sha256: "00".repeat(32),
+                files: vec![retired[1..].into()],
+            },
+        );
+        install(
+            root,
+            Some(&old),
+            &data,
+            &raw,
+            || {},
+            |_| panic!("unexpected fetch"),
+        )?;
+        assert!(!root.join(retired).exists());
+        assert_eq!(fs::read(root.join(extra))?, b"local");
+        assert_eq!(fs::read(root.join(personal))?, b"local");
+        assert_eq!(
+            mod_paths(root, &data)?,
+            root.join(".mods/demo").to_string_lossy()
+        );
         Ok(())
     }
 
@@ -811,21 +1166,21 @@ mod tests {
                 .clone())
         };
         fs::create_dir_all(root.join("tools/scenario/heartgold"))?;
-        fs::create_dir_all(root.join("mods/kanto/a/0/0/8"))?;
+        fs::create_dir_all(root.join(".mods/kanto/a/0/0/8"))?;
         fs::write(
             root.join("tools/scenario/heartgold/packs.sha256"),
             "00  a/0/0/8/2\n",
         )?;
-        fs::write(root.join(rom), "converted")?;
+        fs::write(disk(root, rom), "converted")?;
         install(root, None, &first, b"1", || {}, fetch)?;
         recover(root)?;
-        assert_eq!(fs::read(root.join(map))?, b"one");
+        assert_eq!(fs::read(disk(root, map))?, b"one");
 
         // A corrupt map package leaves the previous release in place.
         let corrupt = |_: &Package| Ok(vec![0]);
         assert!(install(root, Some(&first), &next, b"2", || {}, corrupt).is_err());
         recover(root)?;
-        assert_eq!(fs::read(root.join(map))?, b"one");
+        assert_eq!(fs::read(disk(root, map))?, b"one");
 
         let mut count = 0;
         install(
@@ -841,9 +1196,9 @@ mod tests {
         )?;
         recover(root)?;
         assert_eq!(count, 1);
-        assert_eq!(fs::read(root.join(map))?, b"two");
-        assert_eq!(fs::read(root.join(rom))?, b"converted");
-        assert_eq!(fs::read(root.join(gone))?, b"kept");
+        assert_eq!(fs::read(disk(root, map))?, b"two");
+        assert_eq!(fs::read(disk(root, rom))?, b"converted");
+        assert_eq!(fs::read(disk(root, gone))?, b"kept");
         Ok(())
     }
 
@@ -854,7 +1209,7 @@ mod tests {
         let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
         let hash = |bytes: &[u8]| hex::encode(digest::digest(&digest::SHA256, bytes));
         let member = "a/2/2/9/34";
-        let base = root.join("mods/kanto").join(member);
+        let base = root.join(".mods/kanto").join(member);
         let output = root.join("tools/hgss-models").join(member);
         fs::create_dir_all(base.parent().unwrap())?;
         fs::create_dir_all(root.join("tools"))?;
@@ -934,11 +1289,11 @@ mod tests {
             |_| Ok(bytes2.clone()),
         )?;
         recover(root)?;
-        assert!(!root.join(&first.maps.as_ref().unwrap().files[1]).exists());
+        assert!(!disk(root, &first.maps.as_ref().unwrap().files[1]).exists());
         mod_paths(root, &second)?;
         assert_eq!(fs::read(&output)?, b"wood");
 
-        let path = root.join(&second.maps.as_ref().unwrap().files[1]);
+        let path = disk(root, &second.maps.as_ref().unwrap().files[1]);
         let valid = fs::read(&path)?;
         fs::write(&path, b"tampered")?;
         assert!(mod_paths(root, &second).is_err());
@@ -971,6 +1326,7 @@ mod tests {
                 &key,
                 json!({
                     "format":3, "api":7, "min_engine":min_engine, "platform":"all",
+                    "changelog":[{"date":"2026-12-28","changes":[format!("Release {revision}")]}],
                     "revision":revision, "mods":["demo"], "packages":{"demo":{
                         "files":["mods/demo/eidos_mod.json"], "size":1, "sha256":"00".repeat(32)
                     }}
@@ -1000,6 +1356,11 @@ mod tests {
         let active = sync(root, &channel, false, &|| panic!("unexpected install"), 1)?;
         worker.join().unwrap();
         assert_eq!(active.revision, 1);
+        let cache = root.join("tools/changelog.txt");
+        launcher_notes(root, &active.changelog);
+        assert_eq!(fs::read_to_string(&cache)?, "28/12/2026\nRelease 1\n\n");
+        launcher_notes(root, &[]);
+        assert!(!cache.exists());
         assert_eq!(fs::read(root.join(STATE))?, old);
         assert!(
             fs::read_to_string(root.join("tools/update.log"))?.contains("Update the application")

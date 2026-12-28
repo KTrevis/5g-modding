@@ -21,7 +21,7 @@ local function move(dx, dz)
 end
 local function spawn(spec)
     local n = tonumber(spec.id:match("^towerRocket(%d+)$"))
-    if n then assert(spec.sprite == (n == 2 and 112 or 109)) end
+    if n then assert(spec.sprite == (n == 2 and 12551 or 12550)) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z, sprite = spec.sprite}
     for _, other in pairs(actors) do
@@ -82,7 +82,7 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(name == "Grunt" and class == (currentParty[1] == 26 and 77 or 39))
+            assert(name == "Grunt" and class == (currentParty[1] == 26 and 121 or 120))
             local size = assert(({[26]=1,[33]=2,[34]=3,[42]=4})[row])
             assert(#currentParty == size + 1)
             for i = 1, size do

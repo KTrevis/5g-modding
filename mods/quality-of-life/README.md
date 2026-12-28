@@ -1,6 +1,16 @@
 # Quality of Life
 
-Eidos reads [profile-defaults.ini](profile-defaults.ini) from active mods when it selects the mod list at startup or restart. The preset selects Plasma, toggles running with B, skips battle model preparation and uses hold for 2× fast-forward.
+Open **Settings → QoL** from the title screen. All switches except Infinite Rare Candy start on. Restart the game to apply changes.
+
+- **Masuda Ditto** gives up to five extra shiny rolls when either parent is a Ditto from another Trainer. Different languages still grant the usual bonus when this switch is off. The bonuses never stack.
+- **Better Shinies** applies [350 custom shiny palettes](../better-shinies/README.md) to battles and matching followers. On by default. Restart after changing it. It does not affect shiny odds.
+- **Infinite Rare Candy** gives you one reusable Rare Candy (ID 677) per save when you regain control in the field. Look in Medicine. Switching it off prevents new grants and keeps existing items. Giving it to a Pokémon or discarding it does not grant another.
+- **Normal menu speed** pauses fast-forward in menus and choice prompts.
+- **Toggle running** makes B toggle running when no preference is saved.
+
+## Profile defaults
+
+Eidos reads [profile-defaults.ini](profile-defaults.ini) from active mods when it selects the mod list at startup or restart. Plasma is the default until you choose a theme in Layout. QoL skips preparing 3D battle maps at startup unless you saved another choice. The first battle in each area may take longer to load. Eidos already defaults to holding the fast-forward key for 2× speed. Change both under Controls.
 
 Player choices in the profile or settings screen take priority. For a setting with no saved choice, the last mod with a valid value wins. Saving unrelated settings leaves these defaults out of the profile. Removing a preset restores the Eidos defaults for those settings on the next launch.
 

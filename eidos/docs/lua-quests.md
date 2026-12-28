@@ -359,6 +359,15 @@ file. Show the victory text only when `received` is true. When `granted`
 is false, let the player retry the handoff. A repeat visit with the badge
 already earned returns `true, false` and skips the animation.
 
+The reward is the game's own badge cut-in: the badge turns in 3D, the case
+opens and the badge drops into its place. A region needs nothing more than
+its `<id>.badges` file. `Q.reward({badge=slot}, title, caption, jingle)` in a
+region with badges plays it too. The engine reads the case model from the
+player's own ROM at each cut-in and replaces the hollows, the badges in place
+and the turning badge in memory (`sdk/badge_cutin.c`). No model of the game
+is stored in a mod or in the import cache. Each player character keeps the
+colour of their case. If the cut-in cannot start, the older showcase plays.
+
 Assign one stable power of two to each town, or keep array order stable
 to use the default bits. Each map has its own mask. IDs use lowercase ASCII
 letters, digits, underscores and hyphens. IDs and display names occupy at

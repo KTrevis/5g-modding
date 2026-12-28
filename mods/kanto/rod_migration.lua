@@ -4,6 +4,6 @@ local Q, items = require("mods.scenario-kit.quest"), require("items")
 local upgrade = require("mods.adventure.upgrade_gift")
 
 Q.onReady(function()
-    upgrade(Q.data.gotOldRod, 445, items.oldRod)
-    upgrade(Q.data.gotGoodRod, 446, items.goodRod)
+    upgrade(Q.data.gotOldRod, nil, items.oldRod)
+    upgrade(Q.data.gotGoodRod, nil, items.goodRod)
 end)

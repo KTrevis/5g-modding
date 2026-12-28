@@ -49,23 +49,21 @@ local function trainer(index, kind, name, x, z, dir, range, party, before, after
 end
 
 local researcher, gentleman, girl = {73,52}, {44,76}, {31,49}
-local voltorb, poliwag = {100,20,43,49,33,103}, {60,22,11,55,95,3}
-local grimer, meowth, clefairy = {88,22,1,124,1,50}, {52,24,53,44,6,103}, {35,22,56,1,47,3}
-trainer(1, researcher, "Vic", 32,12, 3,3, {voltorb,{109,20,26,123,33,108},voltorb,{81,20,42,84,48,33}},
+trainer(1, researcher, "Vic", 32,12, 3,3, {{100,20,43,49,103,33,268}, {109,20,26,124,123,33,139}, {100,20,43,49,103,33,268}, {81,20,42,49,48,84,33}},
     "My detector keeps buzzing. Can we run a quick test?", "It was picking up Magnemite the whole time!")
-trainer(2, gentleman, "Cyril", 37,20, 0,4, {poliwag,poliwag,{61,22,11,55,95,3}},
+trainer(2, gentleman, "Cyril", 37,20, 0,4, {{60,22,11,145,95,55,3}, {60,22,11,145,95,55,3}, {61,22,11,145,95,55,3}},
     "Which way do the spirals turn? Take a good look!", "You spotted the one that turns the other way.")
-trainer(3, researcher, "Emil", 73,15, 0,4, {grimer,{89,22,1,124,1,50},grimer},
+trainer(3, researcher, "Emil", 73,15, 0,4, {{88,22,1,106,50,124,107}, {89,22,1,106,50,124,107}, {88,22,1,106,50,124,107}},
     "I took three samples from a drain. All three wriggled away!", "I think we owe the city a new drain.")
-trainer(4, girl, "Iris", 61,10, 2,3, {{29,23,38,40,24,10},{30,23,38,40,24,10}},
+trainer(4, girl, "Iris", 61,10, 2,3, {{29,23,38,24,40,44,270}, {30,23,38,39,24,40,44}},
     "These two can hear footsteps over the ridge.", "They heard you coming before I did!")
-trainer(5, researcher, "Otis", 61,11, 3,3, {{109,26,26,123,33,108}},
+trainer(5, researcher, "Otis", 61,11, 3,3, {{109,26,26,124,108,123,120}},
     "Which way is the wind blowing? This matters!", "Keep Koffing out of the tunnel. Lesson learned.")
-trainer(6, girl, "Nell", 61,12, 2,3, {meowth,meowth,meowth},
+trainer(6, girl, "Nell", 61,12, 2,3, {{52,24,53,10,45,44,6}, {52,24,53,10,45,44,6}, {52,24,53,10,45,44,6}},
     "Three hungry mouths and only one tin of food!", "Maybe I can buy a few more tins in Celadon.")
-trainer(7, girl, "Faye", 61,13, 3,3, {{16,19,51,16,98,28},{19,19,50,98,44,39},{32,19,38,40,24,64},{52,19,53,44,6,103},{25,19,9,84,86,98}},
+trainer(7, girl, "Faye", 61,13, 3,3, {{16,19,51,28,16,98,18}, {19,19,50,33,39,98,158}, {32,19,38,64,116,24,40}, {52,19,53,10,45,44,6}, {25,19,9,39,86,98,104}},
     "My friends each picked a partner for me. Ready to meet them?", "Five partners, five different ways to make me smile.")
-trainer(8, gentleman, "Roy", 81,20, 1,3, {{58,24,22,52,44,46},{37,24,18,52,98,39}},
+trainer(8, gentleman, "Roy", 81,20, 1,3, {{58,24,22,46,52,43,316}, {37,24,18,46,98,261,109}},
     "Two warm tails are all I need to camp out here.", "We keep well away from the dry grass.")
-trainer(9, girl, "Lily", 86,16, 2,4, {clefairy,clefairy},
+trainer(9, girl, "Lily", 86,16, 2,4, {{35,22,56,47,3,266,107}, {35,22,56,47,3,266,107}},
     "My Clefairy found each other under a full moon.", "Take the path above the fence for the tunnel.")

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kanto changelog"
+  short_description: "Prepare English release notes for the Kanto launcher"
+  default_prompt: "Use $kanto-changelog to write English release notes for the next Kanto deployment."

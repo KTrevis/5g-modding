@@ -68,6 +68,7 @@ int bw_fs_open_id(void *file, u32 file_id);
 int bw_fs_open_rel(void *file, const char *rel);   /* see sdk/port.h */
 int bw_fs_open_memory(void *file, const void *data, u32 size);
 u32 bw_fs_size(void *file);
+u32 bw_area_record_count(void);
 
 /*
  * Archives that are open (mod API v6; docs/mods.md, "Members in memory").

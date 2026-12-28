@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "lua": true,
+  "freeze": true,
+  "location": true,
+  "context": true,
+  "history": 50
+}

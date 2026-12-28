@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from build import ROOT, build, catalog
+from build import QOL, ROOT, build, catalog
 
 
 class CatalogTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             release = Path(folder) / "release.wasm"
             build((ROOT / "palettes.json").read_text(), release)
-            self.assertEqual(release.read_bytes(), (ROOT / "mod.wasm").read_bytes())
+            self.assertEqual(release.read_bytes(), (QOL / "mod.wasm").read_bytes())
             # Every species copies the next one, including a cycle back to 1.
             full = Path(folder) / "full.wasm"
             build(json.dumps([

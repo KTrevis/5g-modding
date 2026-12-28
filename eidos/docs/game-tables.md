@@ -53,6 +53,20 @@ Inches and tenths of a pound are rounded to the nearest.
     move.572 = 469        # Crafty Shield's lines from Quick Guard's
     item.630 = 17         # item 630's lines from the Potion's
 
+## reusable_items.txt
+
+Keep an item after using it on a Pokémon from the Bag. Each row gives
+the item ID and a flag (zero consumes it, nonzero keeps it). Missing
+IDs use normal consumption. For example, Quality of Life copies Rare Candy's
+record from `a/0/2/4/50` to member 677, sets `limit.items` to 677 and adds
+this line to `eidos/tables/reusable_items.txt`:
+
+    677 = 1
+
+The party screen applies the usual eligibility checks and effects.
+Giving the item to a Pokémon still moves it out of the Bag. The flag
+does not affect battle use, selling, discarding or script removals.
+
 ## item_icons.txt
 
 Maps each item's bag icon to its tile member and palette member in a/0/2/5.
@@ -185,6 +199,19 @@ keeps only the base machines. eidos stores each custom TM the player has
 in a file of the mod that adds it, beside the save
 (`saves/mods/<mod folder>.bag/`), written with each game save. With the
 mod off, the save's bag shows only the base machines.
+
+## Additional machine and trade rules
+
+Declare these files in the manifest's `tables` list. They add rules without
+replacing any member of `a/0/1/6` or `a/0/1/9`.
+
+- `extra_tm extra_tm.txt` maps species to a 27-bit mask. Bit 0 grants
+  TM96 and bit 26 grants TM122. A zero bit leaves the original rule in force.
+- `trade_items trade_items.txt` enables an added item with a line such as
+  `675 = 1`. The item follows the species' trade rows (methods 5, 6 and 7).
+  Method 6 checks the held item. A paired trade needs no partner when using
+  the item. The result is an item evolution. The mod handles consumption
+  of any required held item after the evolution succeeds.
 
 ## shops.txt
 
@@ -400,6 +427,49 @@ video keep form 0.
 
 Hall of Fame entries and Musical photos do not hold forms 32 and higher
 yet: such a member can show the wrong form there.
+
+## trainer_classes.txt
+
+Adds trainer classes after the game's 105 (0 to 104). A mod's own trainers
+get their own picture, versus screen and class name, and the game's keep
+theirs. Never draw over a trainer of the game.
+
+    105 = 10 vs     # behaves as class 10, with a versus picture
+    119 = 7         # behaves as class 7
+    120 = 39 logo   # behaves as class 39, with an emblem of its own
+
+The left side is a class from 105 to 255, the right side the game's class it
+behaves as: battle music, kind of versus screen, gender. The pictures and the
+names are members and lines past the end of the game's files. For class
+105 + n:
+
+| File | Content |
+|---|---|
+| `a/0/7/2/<760 + 8n>` to `<767 + 8n>` | battle picture, eight members in the order of the game's sets |
+| `a/1/8/0/<44 + 2n>`, `<45 + 2n>` | versus picture and its palette, with `vs`, or the emblem and its palette, with `logo` |
+| `a/0/0/2/191.msg`, line `105 + n` | class name |
+| `a/0/0/2/176.msg`, line `105 + n` | name on the versus screen, with `vs` |
+
+`logo` is for a class that behaves as one of Team Plasma's (39 and 77). Its
+battles open with the same cut-in, with its own emblem in place of the shield:
+a 128 x 128 picture of 16 colours, tiled and not compressed. Lightning takes
+the hue of its most vivid colour. The engine draws it on a copy in memory
+(`sdk/logo_cutin.c`), and the game's grunts keep their shield.
+
+Without `vs`, the class shows the versus screen of the class it behaves as.
+Pass the number to `Game.StartTrainerDuel` or `Game.DefineTrainer`. A trainer
+record (a/0/9/2) keeps a class of the game. `sdk/trainer_class.c` reads the
+table.
+
+For a scripted fight that needs an existing introduction, use
+`Game.CopyTrainer("Blue", 91, {1,2,3,4,4}, {[17]="Hit!", [1]="I lost!"})`.
+It copies the trainer and selected party slots after the last record in
+`a/0/9/2` and `a/0/9/3`. It appends the name to bank 190, the speech to
+bank 189 and the corresponding pairs and offset to `a/0/9/0` and `a/0/9/1`.
+The optional fifth argument overrides the source class for music and intro.
+The optional sixth argument selects the trainer ID for Pokémon personality
+generation. It defaults to the source ID. Pass the new class to
+`Game.StartTrainerDuel` for the displayed trainer and versus pictures.
 
 ## wild_forms.txt
 

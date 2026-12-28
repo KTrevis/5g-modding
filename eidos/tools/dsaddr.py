@@ -1812,6 +1812,53 @@ def main(argv=None) -> int:
             source = gamecut.add_returns(source, gamecut.returns_table())
             # mwcc's hand-written va_start/va_arg (gamecut.fix_va_macros)
             source = gamecut.fix_va_macros(source)
+            if spath.endswith("/arm9/zonedata.c"):
+                source = "extern unsigned bw_area_record_count(void);\n" + source
+                source = _need(source, "if (record >= 282)",
+                               "if (record >= 282 && record >= bw_area_record_count())")
+            if spath.endswith("/arm9/poke_tool.c"):
+                source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
+                # A mod may grant extra TMs. Preserve native compatibility and
+                # support existing mods that supply their own personal records.
+                check = "if (species == 0x28A) {\n        result = 0;\n    } else if (POKE_TOOL_GetPersonalParam(species, form, tmIndex"
+                source = _need(source, check, check.replace("} else if (POKE", """} else if (tmIndex >= 101 && tmIndex < 128 &&
+               (bw_mod_table_overlay("extra_tm", species, 0) & (1u << (tmIndex - 101)))) {
+        result = 1;
+    } else if (POKE"""))
+            if spath.endswith("/arm9/shinka_check.c"):
+                source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
+                # Added trade items use the source's native trade targets.
+                # The existing mon.evolve event still checks and consumes held items.
+                block = "case 2:\n    case 3:\n        for (i = 0; i < 7; i++) {"
+                source = _need(source, block, """case 2:
+    case 3:
+        if (arg > 626 && arg <= 65535 && bw_mod_table_overlay("trade_items", (int)arg, 0) == 1) {
+            for (i = 0; i < 7; i++) {
+                row = &rows[i];
+                if (row->method == 5 || row->method == 7 ||
+                    (row->method == 6 && row->param == heldItem)) {
+                    *methodOut = 8;
+                    result = row->species;
+                    break;
+                }
+            }
+            break;
+        }
+        for (i = 0; i < 7; i++) {""")
+            if spath.endswith("/arm9/tr_tool.c"):
+                # Read the appended record and party first. Only the personality
+                # calculation and finalization need the original trainer ID.
+                source = "extern unsigned bw_trainer_seed_id(unsigned);\n" + source
+                read = "TPOKE_DATA_ReadParty(trid, tp);"
+                source = _need(source, read, read + "\n    trid = bw_trainer_seed_id(trid);")
+            if spath.endswith("/ov091/pokelist.c"):
+                # Guard party use (including move selection and evolution).
+                # Leave SetHeldItem's transfer and other bag operations alone.
+                source = "extern int bw_item_reusable(unsigned);\n" + source
+                for space in ("", " "):
+                    use = f"POKELIST_RemoveBagItem(work,{space}work->arg->itemId);"
+                    source = _need(source, use,
+                        "if (!bw_item_reusable(work->arg->itemId)) { " + use + " }")
             if spath.endswith("/ov070/itemmenu.c"):
                 source = "extern int bw_field_item_use(unsigned);\n" + source
                 source = _need(source, "if (work->currentPocket != 4)\n                GAME_BEACON_SetItemUse(work->selectedItemId);",

@@ -13,8 +13,12 @@ import time
 import zipfile
 from pathlib import Path
 
-from manifest import STATE, encode, verify
+from client_config import deploy_home, glitchtip_dsn, verify_client
+from manifest import STATE, encode, validate_reports, verify
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+import changelog
+import generators
+import roms
 from native import imported_files, maps, theme
 import model_patches
 
@@ -105,6 +109,10 @@ def sources(folder):
     imported = imported_files() if folder.name == "kanto" else set()
     for p in files:
         name = f"mods/{folder.name}/{p.relative_to(folder).as_posix()}"
+        if name == "mods/kanto/diploma_art.lua":
+            # A pre-v3 Windows bootstrap can run this mod once during migration.
+            result[name] = b"return {}\n"
+            continue
         if name in imported:
             continue
         if p.resolve() != p or not p.is_file():
@@ -164,16 +172,24 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
     data = {
         "format": 3,
-        "min_engine": max(engine["minimum"], 2 if "followers" in mods else 1),
+        "min_engine": max(engine["minimum"], 5 if "kanto" in mods else 2 if "followers" in mods else 1),
         "platform": "all",
         "api": 7,
         "version": version,
         "revision": revision,
         "mods_git": revision_for("mods") if root == ROOT else "unknown",
+        "changelog": changelog.read(),
+        "reports": validate_reports(json.loads((HERE / "reports.json").read_bytes())),
         "relay_port": relay_port,
         "mods": mods,
         "packages": packages,
     }
+    required = roms.validate(json.loads(roms.CONFIG.read_bytes()))
+    if required:
+        if engine["current"] < 4:
+            raise ValueError("Additional ROMs require engine 4")
+        data["roms"] = required
+        data["min_engine"] = max(4, data["min_engine"])
     if host:
         ui = {name: path.read_bytes() for path, name in theme(public.parent)}
         for name in ("launcher.dll", "SDL3.dll"):
@@ -182,6 +198,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     files = {name: path.read_bytes() for path, name in maps(mods)}
     if "kanto" in mods:
         files.update(model_patches.package_files(root))
+        files.update(generators.package_files(required))
     if files:
         # The client rejects the whole release for one bad path.
         taken = {path.lower() for pkg in packages.values() for path in pkg["files"]}
@@ -194,6 +211,56 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         data["maps"] = package(public, files)
     write_manifest(public, key, data)
     return data
+
+
+def android_package(public, version, debug):
+    """Check the artifact itself, including its cryptographic signature."""
+    android = runpy.run_path(str(ROOT / "eidos/android/build.py"))
+    tools = Path(android["android_sdk"]()) / "build-tools"
+    versions = [d for d in tools.iterdir() if re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", d.name)
+                and (d / "aapt").is_file() and (d / "apksigner").is_file()]
+    if not versions:
+        raise ValueError("Install Android SDK build-tools")
+    sdk = max(versions, key=lambda d: tuple(map(int, d.name.split("."))))
+    kind = "debug" if debug else "release"
+    apk = ROOT / f"eidos/android/app/build/outputs/apk/{kind}/app-{kind}.apk"
+    if not apk.is_file() or apk.stat().st_size > 128 << 20:
+        raise ValueError("Missing or oversize signed Android APK")
+    identity = subprocess.check_output([sdk / "aapt", "dump", "badging", apk], text=True)
+    if (not identity.startswith(f"package: name='org.projectholon.eidos' versionCode='{version}' ")
+            or "android.permission.REQUEST_INSTALL_PACKAGES" not in identity
+            or ("application-debuggable" in identity) != debug):
+        raise ValueError("Wrong Android package, version, build type or missing updater")
+    signature = subprocess.check_output(
+        [sdk / "apksigner", "verify", "--print-certs", apk], text=True,
+        env=dict(os.environ, JAVA_HOME=android["java_home"]()))
+    certs = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]{64})$", signature, re.M)
+    if len(certs) != 1:
+        raise ValueError("Expected one APK signer")
+    with zipfile.ZipFile(apk) as archive:
+        binary = archive.read("lib/arm64-v8a/libmain.so")
+        verify_client(binary, "android", glitchtip_dsn(deploy_home()))
+        if b"offerKantoUpdate" not in binary or not any(
+            b"offerKantoUpdate" in archive.read(name) for name in archive.namelist() if name.endswith(".dex")
+        ):
+            raise ValueError("Missing Android installer bridge")
+    result = {"version": version, "certificate": certs[0]}
+    if public is not None:
+        result.update(package(public, {"Kanto.apk": apk.read_bytes()}))
+    return result
+
+
+def windows_packages(public, cache, mods):
+    from native import resources
+    exe = windows_tools(cache).read_bytes()
+    if not exe.startswith(b"MZ"):
+        raise ValueError("Invalid Windows bootstrap")
+    result = {"windows_bootstrap": package(public, {"eidos.exe": exe})}
+    extra = {name: path.read_bytes() for path, name in resources(mods)
+             if name.startswith("mods/kanto/wb_sound_data.sdat/") or name.endswith("/profile-defaults.ini")}
+    if extra:
+        result["windows_assets"] = package(public, extra)
+    return result
 
 
 def desktop_package(public, platform, path, revision):
@@ -264,6 +331,7 @@ def windows_tools(cache):
         ],
         check=True,
     )
+    verify_client(bootstrap.read_bytes(), "windows", glitchtip_dsn(deploy_home()))
     return bootstrap
 
 
@@ -280,7 +348,7 @@ def client_zip(host, dest, public, key, url, cache):
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
             write_runtime(out, host, cache, release["mods"])
             for component, pkg in release["packages"].items():
-                prefix = "Kanto/tools/" if component == "engine" else "Kanto/"
+                prefix = "Kanto/tools/" if component == "engine" else "Kanto/."
                 with zipfile.ZipFile(public / (pkg["sha256"] + ".zip")) as archive:
                     for path in pkg["files"]:
                         out.writestr(prefix + path, archive.read(path))
@@ -290,11 +358,12 @@ def client_zip(host, dest, public, key, url, cache):
                     out.writestr("Kanto/" + path, archive.read(path))
             # A fresh Windows ZIP already records this version as installed.
             if maps_pkg := release.get("maps"):
-                patches = [n for n in maps_pkg["files"] if n.startswith(model_patches.PREFIX)]
+                patches = [n for n in maps_pkg["files"] if n.startswith((model_patches.PREFIX, generators.PREFIX))]
                 if patches:
                     with zipfile.ZipFile(public / (maps_pkg["sha256"] + ".zip")) as archive:
                         for path in patches:
-                            out.writestr("Kanto/" + path, archive.read(path))
+                            out.writestr("Kanto/." + path, archive.read(path))
+            out.writestr("Kanto/tools/private-mods-v1", b"1")
             out.write(bootstrap, "Kanto/eidos.exe")
             out.writestr("Kanto/tools/channel.json", encode(config))
             out.writestr("Kanto/" + STATE, raw)

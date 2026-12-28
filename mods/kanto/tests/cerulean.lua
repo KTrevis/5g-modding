@@ -20,8 +20,8 @@ local function move(dx, dz)
     return function(n) assert(n > 0) return {dx * n, dz * n} end
 end
 local function spawn(spec)
-    if spec.id == "cerulean-guide" then assert(spec.sprite == 135) end
-    if spec.id == "cerulean-thief" then assert(spec.sprite == 109) end
+    if spec.id == "cerulean-guide" then assert(spec.sprite == 12554) end
+    if spec.id == "cerulean-thief" then assert(spec.sprite == 12550) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z, dir = spec.dir}
     for _, other in pairs(actors) do actor.object = math.max(actor.object, other.object + 1) end
@@ -92,28 +92,28 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
             local theme = ({Luis = 2154, Diana = 2153})[name]
-            assert(music == (class == 103 and 1087 or theme or 1018))
-            if name == "Grunt" then assert(class == 39) end
+            assert(music == (class == 117 and 1087 or theme or 1018))
+            if name == "Grunt" then assert(class == 120) end
             assert(not battle)
-            local key = class == 103 and "Rival" or name
+            local key = class == 117 and "Rival" or name
             if key == "Rival" and name == "Blue" then
                 assert(row == 90)
             elseif name == "Misty" then
-                assert(row == 12 and class == 11)
+                assert(row == 12 and class == 106)
             else
                 assert(row == ({26,33,34,42})[#teams[key]])
             end
             if key == "Rival" then
                 local rival = actors["cerulean-rival"]
                 assert(rival.x == pos.x and rival.z == pos.z - 1 and rival.dir == 1)
-                assert(name == (state.rivalName or "Blue") and class == 103)
+                assert(name == (state.rivalName or "Blue") and class == 117)
             end
             starts[key] = (starts[key] or 0) + 1
             for index, mon in ipairs(teams[key]) do
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] and e.form == 0 and e.item == 0)
-                if name == "Misty" and index == 2 then assert(e.move3 == 61) end
+                if name == "Misty" and index == 2 then assert(e.move4 == 352) end
             end
             battle = row
             return true

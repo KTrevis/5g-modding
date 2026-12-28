@@ -28,6 +28,11 @@ class HeartGold(unittest.TestCase):
             (generated / ".complete.json").write_text(json.dumps(names))
             old = sha256(b"old").hexdigest()
             (root / "legacy.sha256").write_text(f"{old}  legacy\n{old}  edited\n")
+            obsolete = root / "mods/kanto"
+            obsolete.mkdir(parents=True)
+            (obsolete / "old").write_bytes(b"old")
+            (obsolete / "mine").write_bytes(b"custom")
+            (root / "obsolete.sha256").write_text(f"{old}  old\n{old}  mine\n{old}  absent\n")
             for name in names:
                 (generated / name).write_bytes(b"new")
                 (root / name).write_bytes(b"custom" if name == "edited" else b"old")
@@ -37,6 +42,8 @@ class HeartGold(unittest.TestCase):
                 self.assertEqual((root / "legacy").read_bytes(), b"new")
                 self.assertEqual((root / "edited").read_bytes(), b"custom")
                 self.assertEqual((root / "unrelated").read_bytes(), b"old")
+                self.assertFalse((obsolete / "old").exists())
+                self.assertEqual((obsolete / "mine").read_bytes(), b"custom")
                 report = root / "preserved.txt"
                 self.assertEqual(report.read_text().splitlines(), ["edited", "unrelated"])
                 (root / "edited").unlink()
@@ -76,8 +83,8 @@ class HeartGold(unittest.TestCase):
                                        if p.stem not in external])
         with (HG / "portraits.tsv").open() as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
-        for kind, members in [("battle", [56, 88, 152, 160, 168, 176, 184, 312, 424, 608, 624, 640, 744, 752]),
-                              ("vs", [2, 4, 6, 7, 8, 9, 10, 11, 12, 17, 18])]:
+        for kind, members in [("battle", [*range(760, 824, 8), 832, 848, 856, 872, 880, 888]),
+                              ("vs", [*range(44, 60, 2), 62, 66, 68])]:
             self.assertCountEqual([int(r["target"]) for r in rows if r["kind"] == kind], members)
         for row in rows:
             self.assertEqual(len(row["indices"]), 16)
@@ -86,8 +93,13 @@ class HeartGold(unittest.TestCase):
 
     def test_pack_hashes_match_published_maps(self):
         files = json.loads((ROOT / "mods/kanto/kenon-map.json").read_text())["files"]
+        jobs = json.loads((ROOT / "updates/generators/recipes.json").read_text()).values()
+        generated = {job["output"]: job["sha256"] for job in jobs if job["output"].startswith("a/")}
         for line in (HG / "packs.sha256").read_text().splitlines():
             expected, name = line.split("  ")
+            if name not in generated:
+                self.assertEqual(expected, files["mod/" + name], name)
+        for name, expected in generated.items():
             self.assertEqual(expected, files["mod/" + name], name)
 
     def test_local_player_outputs(self):
@@ -101,7 +113,7 @@ class HeartGold(unittest.TestCase):
                 self.assertNotIn(name, entries)
                 self.assertEqual(sha256((cache / name).read_bytes()).hexdigest(), expected, name)
                 entries[name] = expected
-        self.assertEqual(len(entries), 625)
+        self.assertEqual(len(entries), 708)
         for external in ("a/0/4/9/779", "a/0/4/9/780"):
             self.assertNotIn(external, entries)
         if (ROOT / ".git").exists():
@@ -115,7 +127,7 @@ class HeartGold(unittest.TestCase):
             data = json.loads((ROOT / "maps/plans" / f"{plan}.json").read_text())
             bikes = [npc for npc in data["npcs"] if npc.get("sheet") == "bike.png"]
             self.assertEqual(len(bikes), count)
-            self.assertEqual({npc["sprite"] for npc in bikes}, {196})
+            self.assertEqual({npc["sprite"] for npc in bikes}, {12547})
 
     @unittest.skipUnless(os.getenv("HEARTGOLD_JP"), "set HEARTGOLD_JP to a local IPKJ dump")
     def test_rebuild(self):

@@ -178,6 +178,7 @@ static int access_call(lua_State *L)
     case LUA_ATTACH_BATTLE:
     case LUA_BATTLE_TURN:
     case LUA_WILD_BATTLE:
+    case LUA_COPY_TRAINER:
     case LUA_DEFINE_TRAINER:
     case LUA_TRAINER_DUEL:
         return bw_bind_battle(L, b, id);
@@ -402,6 +403,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"StarterOpen", LUA_STARTER_OPEN, -1}, {"StarterResult", LUA_STARTER_RESULT, -1},
         {"WildBattle", LUA_WILD_BATTLE, -1}, {"BattleTurn", LUA_BATTLE_TURN, -1},
         {"AttachBattle", LUA_ATTACH_BATTLE, -1},
+        {"CopyTrainer", LUA_COPY_TRAINER, -1},
         {"DefineTrainer", LUA_DEFINE_TRAINER, -1},
         {"TrainerDuel", LUA_TRAINER_DUEL, -1}, {"HealParty", LUA_HEAL_PARTY, -1},
         {"SetWaterCurrent", LUA_WATER_CURRENT, -1},

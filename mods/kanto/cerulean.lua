@@ -1,4 +1,5 @@
 local Gym = require("mods.gym-kit.gym")
+local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
 local region = require("region")
 local registry = require("mods.regions.registry")
@@ -11,15 +12,13 @@ local city, gym = Q.map(458), Q.map(464)
 local misty, junior, swimmer = gym:npc(0), gym:npc(1), gym:npc(2)
 local CASCADE = 1
 
+misty:visibleWhen(require("vs_seeker").home(2))
 actors.onTalk(misty, Gym.leader {
     id = "beatMisty", badge = CASCADE, region = region, receiveBadge = registry.receiveBadge,
     retire = {"beatCeruleanJunior", "beatCeruleanSwimmer"},
     challenge = function()
         Q.say("Misty: See how still the pool looks? My team can turn it into a whirlpool in seconds!")
-        return Trainer.fight(misty, "Misty", 11, {
-            {120, 18, 30, 33, 55},       -- Staryu
-            {121, 21, 30, 33, 55, 61},   -- Starmie
-        })
+        return Trainer.fight(misty, "Misty", classes.misty, {{120,18,30,33,106,105,352}, {121,21,30,129,105,229,352}})
     end,
     victory = function() Q.say("Misty: You kept your footing through all that! I owe you a Badge.") end,
     retry = "Misty: Come back for your Cascade Badge in a moment.",
@@ -28,11 +27,11 @@ actors.onTalk(misty, Gym.leader {
         Q.say("Misty: Once you have HM01, a Pokémon that can learn Cut can use it outside battle, too.")
     end,
     prize = {
-        flag = "gotTM11", item = items.tm11, title = "TM11", caption = "BubbleBeam", jingle = items.keyItemJingle,
+        flag = "gotTM11", item = items.tm11, title = "TM11", caption = "Water Pulse", jingle = items.keyItemJingle,
         full = "Misty: Make room in your Bag. I'll keep your TM safe.",
     },
     after = function()
-        Q.say("Misty: BubbleBeam can slow your opponent down. That's how Starmie gets the next hit in!")
+        Q.say("Misty: Water Pulse can confuse your opponent. Even a strong swimmer can lose its bearings!")
     end,
 })
 
@@ -42,15 +41,15 @@ local function gymTrainer(npc, flag, z, dir, sight, name, class, party, before, 
         fieldText = true, before = before, after = after}
 end
 
-gymTrainer(junior, "beatCeruleanJunior", 7, 3, 4, "Diana", 3, {{118, 19, 33, 64, 39, 48}},
+gymTrainer(junior, "beatCeruleanJunior", 7, 3, 4, "Diana", 3, {{118,19,33,39,346,48,30}},
     "Diana: My Goldeen can hear your steps on the boards. Ready?",
     "Diana: Misty trains here long after everyone else has gone home.")
 -- Luis swims beside the walkway. He sees one tile, so he never climbs out.
 gymTrainer(swimmer, "beatCeruleanSwimmer", 13, 2, 1, "Luis", 84,
-    {{116, 16, 33, 145, 108}, {90, 16, 75, 33, 110}},
+    {{116,16,33,145,108,43}, {90,16,75,33,110,333,48}},
     "Luis: One more lap? No, let's have a battle instead!",
     "Luis: You made it past me. Watch out for Starmie!")
-actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 135, dir = 2,
+actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 12554, dir = 2,
     talk = function()
         Q.say(state.beatMisty and "That Cascade Badge looks good on you!"
             or "Misty trains Water types. Grass and Electric moves will give you an edge.")
@@ -82,7 +81,7 @@ local function challengeRival(actor)
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    local won = Trainer.fight(city:npc(pos.object), name, 103, {
+    local won = Trainer.fight(city:npc(pos.object), name, classes.blue, {
         {17,17,51,33,28,16,98}, {63,16,28,100},
         {19,15,50,33,39,98},
         rivalStarter[state.starterChoice1g],
@@ -95,7 +94,7 @@ local function challengeRival(actor)
     Q.say("Field Journal unlocked! Ask witnesses to see your notes.")
     actors.leave(actor, {p.x == 167 and M.right(1) or M.left(1), M.down(10)})
 end
-actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 202, dir = 1,
+actors.place {id = "cerulean-rival", zone = 458, x = 168, z = 64, sprite = 12548, dir = 1,
     when = function() return not state.beatCeruleanRival end, talk = challengeRival}
 
 -- The officer only leaves the doorway after Bill successfully gives the ticket.
@@ -121,9 +120,7 @@ local function challengeThief(actor)
     if not pos or state.gotTM28 then return end
     if not state.beatCeruleanThief then
         Q.say("Rocket: What hole? I was just passing through! You didn't see a thing!")
-        if not Trainer.fight(city:npc(pos.object), "Grunt", rocket.male[2], {
-            {66, 17, 62, 2, 67, 43}, {96, 17, 15, 1, 95, 93},
-        }, {id = "cerulean-thief"}) then return end
+        if not Trainer.fight(city:npc(pos.object), "Grunt", rocket.male[2], {{66,17,62,67,43,116,2}, {96,17,15,95,50,93,29}}, {id = "cerulean-thief"}) then return end
         state.beatCeruleanThief = true
         Q.say("Rocket: All right, I stole it. Take it back!")
     end

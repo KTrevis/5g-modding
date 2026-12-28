@@ -58,19 +58,32 @@ OPTIONAL_PACKS = {"mod/a/0/1/3", "mod/a/0/6/0/0", "mod/a/0/6/9/29"}
 OPTIONAL_PACKS.update(f"mod/a/1/0/8/{i}" for i in range(282, 282 + 1024))
 # Grass tables follow the 112 native records, at most one per zone.
 OPTIONAL_PACKS.update(f"mod/a/1/2/6/{i}" for i in range(112, 112 + 1024))
+for area in (282, 283, 284):
+    OPTIONAL_PACKS.add(f"mod/a/0/1/4/{area}")
+    OPTIONAL_PACKS.update(f"mod/a/{arc}/{area - 210}" for arc in ("2/2/9", "1/7/6"))
+# Old published projects may still own these packs. Remove only exact matches.
 for area in (94, 130, 138):
     OPTIONAL_PACKS.update(f"mod/a/0/1/4/{area + season}" for season in range(4))
     OPTIONAL_PACKS.update(f"mod/a/{arc}/{(area - 2) // 4}" for arc in ("2/2/9", "1/7/6"))
 
 
 def heartgold_packs(manifest, hashes):
-    """Keep the converter's explicit file list and use the fresh compiler output."""
+    """Keep the converter's explicit file list and use the fresh compiler output.
+
+    A pack extended by a WebAssembly generator keeps its distributed version.
+    """
+    recipes = manifest.parents[2] / "updates/generators/recipes.json"
+    jobs = json.loads(recipes.read_text()).values() if recipes.exists() else []
+    generated = {job["output"] for job in jobs}
     lines = []
     for line in manifest.read_text().splitlines():
         _, name = line.split("  ")
         key = "mod/" + name
         if key not in hashes:
             raise ValueError(f"Missing HeartGold pack: {name}")
+        if name in generated:
+            lines.append(line + "\n")
+            continue
         lines.append(f"{hashes[key]}  {name}\n")
     return "".join(lines)
 

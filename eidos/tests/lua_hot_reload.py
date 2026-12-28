@@ -1,6 +1,7 @@
 """Run an opt-in Pokemon Black smoke test on a copy of a zone 391 save and temporary Lua probes."""
 import argparse
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -41,27 +42,30 @@ end
 """ % checks + source
 
     replace(patrol, original + """
+local acquired
 Mod.OnFrame(function(t)
-    if t == 850 then assert(Patrol.ControlNPC('guide', 0)) end
-    if t == 1000 then
+    if not acquired then
+        if not Mod.Game.FieldReady() or not Patrol.GetNPC('patrol-1') then return end
+        acquired = assert(Patrol.ControlNPC('guide', 0))
+        print("test:patrol-ready")
+    else
         assert(Patrol.GetNPC('guide') and Patrol.GetNPC('patrol-1'))
-        print('old-patrol-alive')
+        print('old-patrol-alive', t)
     end
 end)
 Mod.OnLoad(function(reason) print('patrol-load', reason) end)
 Mod.OnUnload(function(reason) print('patrol-unload', reason) end)
 """)
     replace(clock, probe(clock.read_text(),
-                         "if t == 1000 or t == 1200 then print('clock', t, Mod.Session.ticks, Mod.Game.Zone()) end"))
+                         "assert(t == Mod.Session.ticks); print('clock', t, Mod.Session.ticks, Mod.Game.Zone())"))
     cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
            "--mod", f"{ACTORS};{temp / 'session-clock'};{temp / 'patrol'}", "--volume", "0",
-           "--frames", "1320", "--screenshot", "910,1060,1250", "--screenshot-dir", temp]
-    env = os.environ.copy()
+           "--window", "--windowed", "--layout", "one", "--screenshot-dir", temp]
+    script = temp / "steps"
+    env = dict(os.environ, EIDOS_UI_SCRIPT=str(script), EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1")
+    steps = "mash field A 35\nawait patrol-ready\n"
     if args.console:
-        script = temp / "console.txt"
-        script.write_text("""wait field 10
-frames 225
-pckey F1
+        steps += """pckey F1
 type Mod.Session
 pckey Return
 type #Mod.Loaded['mods.actors.patrol'].ListNPCs()
@@ -79,38 +83,35 @@ type 41+1
 pckey Return
 shot console
 pckey Escape
-frames 130
-pckey F1
-shot rejected
-pckey Escape
-play
-""")
-        env.update(EIDOS_UI_SCRIPT=str(script), EIDOS_LUA_TRACE="1",
-                   BAD_SYNTAX="local =", LOOP="while true do end")
-    if args.window or args.console:
-        cmd.extend(["--window", "--windowed", "--layout", "one"])
-    for frame in range(40, 531, 35):
-        cmd.extend(["--press", f"A@{frame}:4"])
+"""
+        env.update(EIDOS_LUA_TRACE="1", BAD_SYNTAX="local =", LOOP="while true do end")
+    steps += "shot ready\nawait rejected\n"
+    if args.console:
+        steps += "pckey F1\nshot rejected\npckey Escape\n"
+    script.write_text(steps + "shot alive\nawait recovered\nshot final\nquit\n")
     log = temp / "game.log"
     with log.open("wb") as stream:
         game = subprocess.Popen(cmd, env=env, cwd=temp, stdout=stream, stderr=subprocess.STDOUT)
         try:
-            def checkpoint(frame):
+            def checkpoint(name):
                 deadline = time.monotonic() + 60
-                while not (temp / f"eidos_boot_frame{frame}.png").exists():
+                while not (temp / f"{name}.bmp").exists():
                     if game.poll() is not None or time.monotonic() > deadline:
-                        raise RuntimeError(f"Missed frame {frame}")
+                        raise RuntimeError(f"Expected {name}.bmp, exit={game.poll()}, log={log.read_text(errors='replace')[-900:]}")
                     time.sleep(0.005)
 
-            checkpoint(910)
-            replace(patrol, "local M = require('mods.actors.patrol').Move\nM.loop({M.down(3)})")
-            checkpoint(1060)
+            checkpoint("ready")
+            replace(patrol, "local M = require('mods.actors.patrol').Move\nprint('test:rejected'); M.loop({M.down(3)})")
+            checkpoint("alive")
             replace(patrol, original + """
+local done
 Mod.OnFrame(function(t)
-    if t == 1200 then
+    if not done and Patrol.GetNPC("patrol-1") then
+        done = true
         assert(Patrol.ControlNPC('guide', 0):Stop())
         assert(Patrol.GetNPC('patrol-1'):Inspect().object == 0x8000)
         print('npc-reacquired')
+        print('test:recovered')
     end
 end)
 Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
@@ -137,12 +138,18 @@ Mod.OnLoad(function(reason) print('patrol-recovered', reason) end)
         if "! 1   F1" in output.split("patrol-recovered\treload")[-1]:
             raise RuntimeError("Alert still visible after recovery")
         output = "\n".join(line for line in output.splitlines() if not line.startswith("Lua UI: label"))
-    expected = ["npc-reacquired", "patrol-load\tload", "main.lua:2: Loop ends at offset (0, 3)", "old-patrol-alive", "clock\t1000\t1000\t391",
-                "patrol-recovered\treload", "patrol-unload\treload", "clock\t1200\t1200\t391"]
+    expected = ["npc-reacquired", "patrol-load\tload", "main.lua:2: Loop ends at offset (0, 3)",
+                "patrol-recovered\treload", "patrol-unload\treload"]
+    rejected, error, rest = output.partition("Lua error |")
+    alive, recovery, recovered = rest.partition("patrol-recovered\treload")
+    assert error and recovery and "old-patrol-alive" in alive
+    for phase in (alive, recovered):
+        ticks = re.findall(r"^clock\t(\d+)\t(\d+)\t391$", phase, re.M)
+        assert ticks and all(frame == count for frame, count in ticks), phase[-800:]
     for marker in expected:
         if output.count(marker) != 1:
             raise RuntimeError(f"Expected one occurrence of {marker!r}")
-    if output.count("Lua error |") != 1 or not (temp / "eidos_boot_frame1250.png").stat().st_size:
+    if output.count("Lua error |") != 1 or not (temp / "final.bmp").stat().st_size:
         raise RuntimeError("Unexpected Lua errors or missing final capture")
 
 

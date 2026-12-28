@@ -1,13 +1,15 @@
 local Q, actors, items = require("mods.scenario-kit.quest"), require("actors"), require("items")
 
 -- Visible balls and hidden tiles share the same one-time inventory change.
-return function(zone, flag, x, z, item, label, options)
+return function(zone, flag, x, z, reward, defaultLabel, options)
     local opts = options or {}
     local function available()
         return not Q.data[flag] and (not opts.when or opts.when())
     end
     local function take(actor)
         if not available() then return end
+        local item, label = reward, defaultLabel
+        if type(reward) == "function" then item, label = reward() end
         if not (opts.key and Q.player:hasItem(item)) and not Q.player:receiveItem(item) then
             return Q.say(opts.full or "Your Bag is full.")
         end

@@ -23,10 +23,16 @@ class Atlas(unittest.TestCase):
             self.assertLessEqual(path.stat().st_size, 110_600, path.name)
 
     def test_kanto_ground_ignores_the_season(self):
-        # FireRed has no winter: the four seasonal slots hold the same pack.
-        for area in (94, 130, 138):
-            packs = {(MOD / "a/0/1/4" / str(area + season)).read_bytes() for season in range(4)}
-            self.assertEqual(len(packs), 1, area)
+        # Records after 209 are non-seasonal. Each has one building pack.
+        records = (MOD / "a/0/1/3").read_bytes()
+        original = (ROOT / "extract/black/raw/a/0/1/3").read_bytes()
+        self.assertEqual(records[:2820], original)
+        self.assertEqual(len(records), 2850)
+        for area in range(282, 285):
+            self.assertEqual(struct.unpack_from("<H", records, area * 10 + 2)[0], area)
+            self.assertTrue((MOD / f"a/0/1/4/{area}").is_file())
+            for arc in ("1/7/6", "2/2/9"):
+                self.assertTrue((MOD / f"a/{arc}/{area - 210}").is_file())
 
     def test_trainer_tower_common_rooms(self):
         for name in ("lobby", "roof", "elevator"):

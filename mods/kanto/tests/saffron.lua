@@ -22,7 +22,7 @@ function bag:Remove(id)
 end
 local tiles, pos, battle, result, whiteouts, count = {}, {}, nil, 0, 0, 0
 local expected = {
-    Aaron = {31,56,56,57}, Mike = {32,66,67}, Hideki = {36,57},
+    Aaron = {36,57}, Mike = {31,56,56,57}, Hideki = {32,66,67},
     Hitoshi = {31,66,56,57}, Koichi = {37,106,107},
 }
 local function spawn(spec)
@@ -96,6 +96,7 @@ fields.beatSilphBoss, fields.leagueChampion = "boolean", "boolean"
 for k,v in pairs(require("exploration_fields")) do fields[k] = v end
 Q.state {fields = fields}
 require("saffron")
+require = nil -- The engine only allows it at load time.
 Q.register()
 local function finish()
     for _ = 1, 120 do
@@ -130,7 +131,7 @@ local function reload()
 end
 enter(473)
 assert(tiles["48,12"] and tiles["17,26"] and tiles["38,26"])
-assert(actors["saffron-gym"].sprite == 109 and not actors["saffron-fan"])
+assert(actors["saffron-gym"].sprite == 12550 and not actors["saffron-fan"])
 state.beatSilphBoss = true
 reload()
 assert(not tiles["48,12"] and not tiles["17,26"] and not tiles["38,26"])

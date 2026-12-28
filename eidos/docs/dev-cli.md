@@ -8,17 +8,13 @@ A hidden session still needs SDL, a desktop and a GPU. It starts silently.
 Only the optional local scenario runner needs a `lua` executable (5.4 or newer).
 
 ```sh
-./eidosctl start
-./eidosctl mods list
-./eidosctl --mod kanto-lab wait 'Mod.Game.GetPlayer().position ~= nil'
-./eidosctl pause
-./eidosctl --mod kanto-lab player get
-./eidosctl step 30
-./eidosctl --mod kanto-lab npc list
-./eidosctl show
-./eidosctl resume
-./eidosctl hide
-./eidosctl stop
+id=$(./eidosctl start | jq -er '.result.id') || exit 1
+trap './eidosctl --session "$id" stop' EXIT
+./eidosctl --session "$id" mods list
+./eidosctl --session "$id" --mod kanto-lab wait 'Mod.Game.FieldReady()' || exit 1
+./eidosctl --session "$id" pause
+./eidosctl --session "$id" --mod kanto-lab player get
+./eidosctl --session "$id" --mod kanto-lab npc list
 ```
 
 ## Select a session
@@ -116,7 +112,7 @@ stop battles started by a native script of the original game.
   Failure exits nonzero and includes `error` and `timeout`. Put `--timeout 60`
   before a command to override the default 30 seconds. A timeout does not undo writes.
 - `start` waits for the bridge. Use `wait` with a read-only Lua expression for
-  game readiness. Polling does not advance a paused game. `step N` advances N
+  game readiness. On timeout, check the expression and last result in the error. Polling does not advance a paused game. `step N` advances N
   mod ticks and leaves the game paused. `status` gives the tick, PID and window state.
 - `--mod NAME` selects a namespace, display name or slot. The default is the
   first live Lua mod. Actor IDs belong to that mod.
@@ -162,12 +158,14 @@ party record outside battle without registering a catch. `party set` writes
 hp, level, item or friendship directly. A level write does not adjust experience.
 Use `party add` for a new member with matching stats. `party heal` restores HP.
 `party deposit SLOT [BOX]` and `party withdraw BOX SLOT` use the SDK's queued
-transfers. Advance the game before checking their effects.
+transfers. Wait for the destination slot to contain the transferred member.
 
 Create checkpoints on a quiet field. The game advances to finish a native save,
 including the mods' save callbacks. Each named snapshot contains the disposable
 `pokeblack.sav` and every [SDK state file](mod-state.md) for that save under
-`saves/mods/<namespace>/pokeblack.bin`. The selection includes disabled mods.
+`saves/mods/<namespace>/pokeblack.bin`. For a campaign this is relative to its separate save folder, for example
+`saves/campaign-kanto/mods/<namespace>/pokeblack.bin`. Saving and restoring
+leave the source slot intact. The selection includes disabled mods.
 `--mod` selects the Lua context for the readiness check only.
 
 Restore stages the whole snapshot before replacing the files while paused.
@@ -212,6 +210,16 @@ Drive one session and look at it. No restart is needed between two looks.
 paused game it advances by the hold plus 2 ticks and stays paused. These are
 the game's buttons, not the keys of the PC keyboard. `screenshot` works while
 paused. It overwrites the file.
+
+For a scripted conversation, use the native input state after the approach.
+`prompt` returns `message` (ready for A or B), `question` (the open menu ticket or zero), and `ending` (Hall of Fame input).
+`prompt wait` waits for any of these on a running game. Check the ticket before answering a choice.
+Use `native_prompt` to check the native field arrow, choice list or starter selection.
+
+```sh
+./eidosctl --session "$id" prompt wait || exit 1
+./eidosctl --session "$id" key A
+```
 
 ### Test saves
 
@@ -268,7 +276,6 @@ Dev.Pause()
 Dev.Checkpoint("before")
 Dev.Call("player", "money", 1234)
 assert(Dev.Eval("return Mod.Game.GetPlayer().money") == 1234)
-Dev.Step(30)
 Dev.Restore("before")
 Dev.Resume()
 Dev.Call("wait", 'Mod.Game.GetPlayer().position ~= nil')
