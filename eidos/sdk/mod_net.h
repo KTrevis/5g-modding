@@ -302,6 +302,7 @@ int  bw_mod_net_control_port(void);
 
 /* How many tools are connected to the external control. */
 int  bw_mod_net_control_clients(void);
+int  bw_mod_net_pending(void);
 
 /*
  * The frame tick: the port's frame hook calls this once a frame, and the

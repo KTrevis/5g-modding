@@ -471,6 +471,12 @@ static void typed_step(const NameState *s, u32 frame, int space_tx, int space_ty
     g_type_next = frame + 6;
 }
 
+int ui_name_ready(int length)
+{
+    NameState s;
+    return name_read(&s) && !s.busy && s.len == length;
+}
+
 static void name_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     NameState s;

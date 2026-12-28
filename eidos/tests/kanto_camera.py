@@ -14,15 +14,22 @@ WALK = """
 local warped = false
 Mod.OnFrame(function(t)
     local G = Mod.Game
-    if not warped and t >= 780 and G.FieldReady() then
+    if not warped and G.FieldReady() and not Q.active() then
         warped = true
         Q.data.metChen, Q.data.starterChoice1g, Q.data.blueBattleCompleted = true, 1, true
         assert(G.Warp(428, 46, 270, 1))
-    elseif t == 2100 or t == 2160 then
-        local p = G.GetPlayer().position
-        assert(G.Zone() == 428 and p.z == 270)
-        assert(p.x == (t == 2100 and 46 or 49))
-        print("camera-position-ok", t)
+    elseif warped and G.Zone() == 428 and G.FieldReady() then
+        local p = assert(G.GetPlayer().position)
+        assert(p.z == 270)
+        if warped == true then
+            assert(p.x == 46)
+            print("test:camera-position-ok-start")
+            warped = "walking"
+        elseif warped == "walking" and p.x >= 49 then
+            assert(p.x == 49)
+            print("test:camera-position-ok-end")
+            warped = "done"
+        end
     end
 end)
 """
@@ -47,12 +54,14 @@ def main():
         with (mod / 'main.lua').open('a', encoding='utf-8') as entry:
             entry.write(WALK)
         # Skip the initial turn. Capture consecutive frames during the walk.
-        frames = range(2112, 2141)
-        env = os.environ.copy()
+        frames = range(12, 41)
+        script = work / "steps"
+        script.write_text("mash field A 35\nawait camera-position-ok-start\n"
+                          "rec walk 41\nkey RIGHT 68\nawait camera-position-ok-end\nquit\n")
+        env = dict(os.environ, EIDOS_UI_SCRIPT=str(script))
         env.pop('EIDOS_FAST_FORWARD', None)
         run = subprocess.run([
-            './play-test', '--mods', kanto_mods(mod), '--resolution', '1', '--press', 'RIGHT@2100:68',
-            '--frames', '2170', '--screenshot-dir', work, '--screenshot', ','.join(map(str, frames)),
+            './play-test', '--mods', kanto_mods(mod), '--resolution', '1', '--screenshot-dir', work,
         ], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, errors='replace', timeout=420)
         if run.returncode or 'Lua error' in run.stdout or run.stdout.count('camera-position-ok') != 2:
@@ -60,7 +69,7 @@ def main():
         previous = None
         repeated = []
         for t in frames:
-            current = scenery(work / f'eidos_boot_frame{t}_window.bmp')
+            current = scenery(work / f'walk_{t:04d}.bmp')
             if current == previous:
                 repeated.append(t)
             previous = current

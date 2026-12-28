@@ -31,10 +31,17 @@ static const char *module_string(u32 address)
     return s;
 }
 
+static void script_marker(const char *text)
+{
+    char *marker = host_ptr(w2c_game_dev_marker(&g_game), 80);
+    if (marker) snprintf(marker, 80, "%s", text);
+}
+
 void w2c_eidos_lua_init(struct w2c_eidos *e, u32 offset)
 {
     (void)e;
     scratch = offset;
+    if (getenv("EIDOS_UI_SCRIPT")) bw_lua_test_marker = script_marker;
     lua_ui_register();
 }
 

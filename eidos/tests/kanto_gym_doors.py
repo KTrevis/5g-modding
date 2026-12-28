@@ -14,9 +14,10 @@ def check(args, city, x, z, gym, unlock):
         with (mod / 'main.lua').open('a', encoding='utf-8') as lua:
             lua.write(f"""
 local G, state = Mod.Game, Q.data
+local attempted
 local stage, unlocked = 0, {str(bool(unlock)).lower()}
 Mod.OnFrame(function(t)
-    if stage == 0 and t >= 780 and G.FieldReady() and not Q.active() then
+    if stage == 0 and G.FieldReady() and not Q.active() then
         state.metChen, state.starterChoice1g, state.blueBattleCompleted = true, 1, true
         state.chenParcel = "delivered"
         assert(G.Warp(428, 46, 270, 1))
@@ -25,12 +26,20 @@ Mod.OnFrame(function(t)
         {unlock}
         assert(G.Warp({city}, {x-1}, {z}, 3))
         stage = 2
-    elseif t == 2220 then
+    elseif stage == 2 and G.Zone() == {city} and G.FieldReady() then
+        if G.GetPlayer().position.x == {x-1} then G.HoldDirections(3) return end
         local p = G.GetPlayer().position
         assert(G.Zone() == {city} and p.x == {x} and p.z == {z} and not Q.active())
-    elseif t == 2280 and not unlocked then
-        assert(G.Zone() == {city} and not Q.active())
-    elseif t == 2650 then
+        stage, attempted = 3, t
+    elseif stage == 3 then
+        -- Exercise a sustained attempt to cross the locked tile.
+        if not unlocked then assert(G.Zone() == {city} and not Q.active()) end
+        if t - attempted <= 30 then G.HoldDirections(0) return end
+        stage = 4
+        print("test:attempted")
+    elseif stage == 4 and ((unlocked and G.Zone() == {gym} and G.FieldReady())
+                          or (not unlocked and Q.active())) then
+        stage = 5
         if unlocked then
             assert(G.Zone() == {gym}, "unexpected zone " .. G.Zone())
         else
@@ -38,15 +47,12 @@ Mod.OnFrame(function(t)
             assert(G.Zone() == {city} and p.x == {x} and p.z == {z})
             assert(Q.active() == "tile:{city}:{x}:{z-1}")
         end
-        print("gym-door-ok")
+        print("test:gym-door-ok")
     end
 end)
 """)
-        cmd, env = window(args, work, 2680)
-        for t in range(40, 1650, 35):
-            cmd.extend(['--press', f'A@{t}:4'])
-        for key in ['RIGHT@2160:6', 'UP@2225:30', 'A@2290:5']:
-            cmd.extend(['--press', key])
+        steps = "await attempted\n" + ("" if unlock else "key A\n") + "await gym-door-ok\nquit"
+        cmd, env = window(args, work, steps=steps)
         result = subprocess.run(cmd, cwd=work, env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, errors='replace', timeout=180)
         if result.returncode or 'Lua error' in result.stdout or 'gym-door-ok' not in result.stdout:

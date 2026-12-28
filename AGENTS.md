@@ -57,6 +57,8 @@
 
 # Eidos tests
 
+- Wait for an observable event or state, never a fixed delay. Fail on timeout with the expected and observed state. Apply this to disposable capture scripts and delegated tasks too.
+
 - Do not play through battles to test them. The battle engine is known to work. For a battle, the only thing to check is that the team holds the right Pokémon. Compare the species, levels, abilities, moves and items in the data with the intended team, then stop. Include this rule in delegated tasks.
 - Use `./play-test` for automated tests and captures. Use `./play-test --mods "$mods"` for custom mod paths or `./eidosctl start` for a controlled session. Reserve `./play` for interactive play. For direct binary launches, export `EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1` before launch. Only show a window when the user requests it. Include this rule in delegated tasks.
 - Run all in-game tests and captures in single-screen mode (`--window --layout one`). Include this rule in delegated tasks.
