@@ -5,7 +5,7 @@ local Trainer = require("trainer")
 local Q = require("mods.scenario-kit.quest")
 local state, gym, actors = Q.data, Q.map(438), require("actors")
 local items = require("items")
-local EARTH, TM27 = 7, 658 -- TM119 internally, Fissure
+local EARTH = 7
 
 -- Retire the plan's five placeholders, including the one on the leader's rug.
 for i = 0, 4 do gym:npc(i):visibleWhen(function() return false end) end
@@ -43,22 +43,19 @@ local function trainer(n, name, x, z, dir, range, sprite, class, party, before, 
         before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatGiovanniGym"}
 end
 
-local function horn(level) return {111,level,31,30,23,350} end
-local function choke(level) return {67,level,62,2,69,279} end
-local function chop(level) return {66,level,62,2,69,116} end
 trainer(1, "Yuji", 12,10,1,4,73,52, {{28,38,8,163,129,28,40}, {75,38,69,350,222,300,111}, {95,38,69,225,201,88,20}, {75,38,69,350,222,205,111}, {105,38,69,155,29,43,45}},
     "Listen to the floor. Can you tell where they'll surface?", "That is a lot of ground to cover.")
-trainer(2, "Atsushi", 11,14,0,4,61,57, {chop(40),choke(40)},
+trainer(2, "Atsushi", 11,14,0,4,61,57, {{66,40,62,279,233,66,238,item=241}, {67,40,62,69,193,279,233,item=241}},
     "I train on moving tiles. Try keeping your balance!", "You planted your feet just in time.")
-trainer(3, "Jason", 10,10,1,4,36,24, {horn(43)},
+trainer(3, "Jason", 10,10,1,4,36,24, {{111,43,31,184,350,32,36}},
     "One straight run is all we need!", "Turning is still a work in progress.")
-trainer(4, "Kiyo", 3,11,2,2,61,57, {choke(43)},
+trainer(4, "Kiyo", 3,11,2,2,61,57, {{67,43,62,193,279,233,66,item=241}},
     "A gold tile makes a fine sparring mat.", "Take the narrow path along the wall.")
 trainer(5, "Samuel", 13,6,3,3,73,52, {{28,37,8,163,129,28,40}, {28,37,8,163,129,28,40}, {111,38,31,36,350,31,184}, {33,39,38,31,30,40,24}, {34,39,38,37,24,40,116}},
     "My partner can hear your footsteps through the stone.", "That horn can drill through solid rock.")
-trainer(6, "Takashi", 10,4,2,3,61,57, {choke(38),chop(38),choke(38)},
+trainer(6, "Takashi", 10,4,2,3,61,57, {{67,38,62,69,193,279,233,item=241}, {66,38,62,193,279,233,66,item=241}, {67,38,62,69,193,279,233,item=241}},
     "Think you can push past all three of us?", "The leader trains alone these days.")
-trainer(7, "Cole", 3,20,3,3,36,24, {{24,39,22,44,137,51},{128,39,22,36,23,99}},
+trainer(7, "Cole", 3,20,3,3,36,24, {{24,39,22,44,137,103,51}, {128,39,22,184,228,207,156}},
     "A coil and a charge. Which comes first?", "Arbok sets the pace for Tauros.")
 trainer(8, "Warren", 6,8,2,3,73,52, {{105,37,69,155,29,43,45}, {105,37,69,155,29,43,45}, {111,38,31,36,350,31,184}, {30,39,38,154,44,40,24}, {31,39,38,34,44,40,24}},
     "Those scuffs on the walls are from my team.", "Leave room for the tail when you dodge!")
@@ -92,11 +89,19 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
             if actors.leave(actor, path) then state.giovanniLeft = true end
             return
         end
-        if not Q.player:hasItem(TM27) and not Q.player:receiveItem(TM27) then
+        -- Older saves could already have picked up Earthquake at Silph Co.
+        local legacy = Q.player:hasItem(items.tm26)
+        local tm = legacy and items.tm27 or items.tm26
+        if not Q.player:hasItem(tm) and not Q.player:receiveItem(tm) then
             return Q.say("Giovanni: Make room in your Bag. I'll hold on to your TM.")
         end
         state.gotTM27 = true
-        Q.reward(TM27, "TM27", "Fissure", items.keyItemJingle)
-        Q.say("You received TM27, Fissure!")
-        Q.say("Giovanni: Fissure can end a battle in one hit. Against a higher level, it always fails.")
+        if legacy then
+            Q.reward(tm, "TM27", "Fissure", items.keyItemJingle)
+            Q.say("You received TM27, Fissure!")
+        else
+            Q.reward(tm, "TM26", "Earthquake", items.keyItemJingle)
+            Q.say("You received TM26, Earthquake!")
+            Q.say("Giovanni: Earthquake hits everyone around you. Choose your partner carefully in a Double Battle.")
+        end
     end}

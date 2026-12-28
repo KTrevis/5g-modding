@@ -10,31 +10,38 @@ local names, actors, M = require("intro"), require("actors"), Patrol.Move
 
 -- Player's choice in Pallet Town. Each row gives the last three opponents.
 local teams = {
-    {{103,59,34,202,121,79,113},
-        {130,61,22,56,82,44,37},
-        {6,63,66,126,332,163,83}},
-    {{59,59,22,245,53,46,44},
-        {103,61,34,202,121,79,113},
-        {9,63,67,56,240,130,44}},
-    {{130,59,22,56,82,44,37},
-        {59,61,22,245,53,46,44},
-        {3,63,65,76,235,241,74}},
+    {{103,59,34,202,121,79,113}, {130,61,22,56,82,44,37}, {6,63,66,126,332,163,83,item=158}},
+    {{59,59,22,245,53,46,44}, {103,61,34,202,121,79,113}, {9,63,67,56,240,130,44,item=158}},
+    {{130,59,22,56,82,44,37}, {59,61,22,245,53,46,44}, {3,63,65,76,235,241,74,item=158}},
 }
-local lead = {{18,59,51,332,297,28,18},
+local lead = {
+    {18,59,51,332,297,28,18},
     {65,57,28,94,248,105,115},
-    {112,59,31,36,89,317,184}}
+    {112,59,31,36,89,317,184},
+}
+
+local rematches = {
+    {{103,73,34,202,94,79,113}, {130,73,22,56,349,89,63}, {6,75,66,126,337,332,89,item=158}},
+    {{59,73,22,245,315,332,231}, {103,73,34,202,94,79,113}, {9,75,67,56,58,89,240,item=158}},
+    {{130,73,22,56,349,89,63}, {59,73,22,245,315,332,231}, {3,75,65,76,188,89,241,item=158}},
+}
+local rematchLead = {
+    {214,72,68,224,89,68,317},
+    {65,73,28,94,247,347,115},
+    {248,72,45,242,89,85,332},
+}
 
 -- Blue's six-slot VS intro has a fixed name. Preserve custom names on old saves.
 local function row() return names.rival() == "Blue" and 591 or 434 end
 Mod.On("battle.trainer_mon", function(e)
     if Q.active() ~= "maitre" or e.trainer_id ~= row() then return end
-    local mon = lead[e.index + 1] or teams[state.starterChoice1g][e.index - 2]
+    local veteran = state.leagueChampion and state.seviiComplete
+    local first, last = veteran and rematchLead or lead, veteran and rematches or teams
+    local mon = first[e.index + 1] or last[state.starterChoice1g][e.index - 2]
     if not mon then return end
     e.species, e.level, e.ability = mon[1], mon[2], mon[3]
-    local veteran = state.leagueChampion and state.seviiComplete
-    if veteran then e.level = e.level + 10 end
-    e.form, e.item = 0, veteran and 158 or 0
-    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], veteran and 182 or mon[7] or 0
+    e.form, e.item = 0, mon.item or 0
+    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], mon[7] or 0
 end)
 
 local function pause(frames)

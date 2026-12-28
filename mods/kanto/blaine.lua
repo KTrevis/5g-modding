@@ -33,12 +33,6 @@ end
 gym:onInteract(12, 28, plaque)
 gym:onInteract(18, 28, plaque)
 
-local function growlithe(lv) return {58, lv, 18, 44, 52, 36} end
-local function vulpix(lv) return {37, lv, 18, 52, 98, 109} end
-local function ponyta(lv) return {77, lv, 50, 52, 23, 39} end
-local function rapidash(lv) return {78, lv, 50, 83, 23, 36} end
-local function ninetales(lv) return {38, lv, 18, 52, 98, 83} end
-
 -- Trainer zero is an optional challenger. Each other Trainer controls one gate.
 local function station(i, name, party, before, after, question, answer)
     local flag, gate = "beatCinnabarTrainer" .. i, "cinnabarGate" .. i
@@ -76,24 +70,24 @@ local function station(i, name, party, before, after, question, answer)
         end}
 end
 
-station(0, "Avery", {vulpix(36), vulpix(36), ninetales(36)},
-    "Can you count all those tails before they move?", "Fifteen? Try again. Each Vulpix has six!")
-station(1, "Quinn", {growlithe(36), vulpix(36), ninetales(36)},
+station(0, "Avery", {{77,34,50,52,23,83,36}, {4,34,66,232,108,184,53}, {37,34,18,109,286,53,219}, {58,34,22,43,316,36,172}},
+    "Can you keep track of four Fire types?", "Even my Ponyta has trouble keeping up!")
+station(1, "Quinn", {{58,36,18,43,316,36,172}, {37,36,18,109,286,53,219}, {38,36,18,52,98,109,219}},
     "I used to pick locks. Now I set the questions.", "That first one takes two steps.",
     "Can a Caterpie eventually become a Butterfree?", 1)
-station(2, "Erik", {ponyta(34), {4, 34, 66, 52, 10, 43}, vulpix(34), growlithe(34)},
+station(2, "Erik", {{37,36,18,109,286,53,219}, {37,36,18,109,286,53,219}, {38,36,18,52,98,109,219}},
     "My team keeps the lab warm all winter.", "Eight Badges fit in a Kanto case.",
     "Does Kanto issue nine different Gym Badges?", 2)
-station(3, "Ramon", {ponyta(41)},
+station(3, "Ramon", {{77,41,50,23,83,36,97}},
     "See those hoofprints? That's my starting line!", "Two evolutions take Poliwag to Poliwrath.",
     "Does Poliwag evolve three times to reach Poliwrath?", 2)
-station(4, "Derek", {rapidash(41)},
+station(4, "Derek", {{78,41,50,83,36,97,31}},
     "My stopwatch broke trying to time Rapidash.", "Ground types can shrug off a Thunderbolt.",
     "Can Thunderbolt hit an ordinary Diglett?", 2)
-station(5, "Dusty", {vulpix(37), growlithe(37)},
+station(5, "Dusty", {{37,37,18,286,53,219,288}, {58,37,18,316,36,172,270}},
     "Two flames never flicker quite the same way.", "How you train makes a difference.",
     "Can two Vulpix at the same level have different stats?", 1)
-station(6, "Zac", {growlithe(37), vulpix(37)},
+station(6, "Zac", {{58,37,18,316,36,172,270}, {37,37,18,286,53,219,288}},
     "Blaine let me write the last question.", "He made me cross out my invented move.",
     "Is Tombstoner a real Pokémon move?", 2)
 
@@ -101,9 +95,7 @@ actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 106, t
     if not state.beatBlaine then
         Q.say("Blaine: Six clicks! I can tell when a challenger is coming without looking up.")
         Q.say("Blaine: One last question. What burns hotter than a volcano? Show me your answer!")
-        if not Trainer.fight(gym:npc(actor:Inspect().object), "Blaine", 54, {
-            growlithe(42), ponyta(40), rapidash(42), {59, 47, 22, 126, 36, 44},
-        }) then return end
+        if not Trainer.fight(gym:npc(actor:Inspect().object), "Blaine", 54, {{58,42,18,44,46,36,126}, {77,40,50,23,340,83,126}, {78,42,50,23,340,83,126}, {59,47,22,44,46,36,126}}) then return end
         state.beatBlaine = true
         Q.say("Blaine: Ha! That look in your eyes when Arcanine came out. There's my answer!")
     end

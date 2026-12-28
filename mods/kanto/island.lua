@@ -152,18 +152,7 @@ trade(732, "islandSailor", 74, 11, 7, 77, "Ponyta", 86, "Seel", "May", 50732, "S
 
 -- Route 21 starts at (32,288). Fishermen talk on shore. Swimmers also
 -- challenge passing surfers in the direction of their initial pose.
-local sets = {
-    [8]={67,55,44,110}, [61]={11,55,95,34}, [72]={29,51,48,35}, [73]={29,61,51,35},
-    [90]={75,55,48,110}, [91]={75,62,48,110}, [117]={38,55,108,239},
-    [118]={33,64,48,30}, [119]={33,31,48,30}, [120]={35,55,105,129},
-    [121]={35,61,105,129}, [129]={33,150,33},
-}
-local function trainer(i, name, x, z, dir, range, level, species, before, after)
-    local party = {}
-    for _, id in ipairs(species) do
-        local set = sets[id]
-        party[#party + 1] = {id, level, set[1], set[2], set[3], set[4]}
-    end
+local function trainer(i, name, x, z, dir, range, party, before, after)
     x, z = x + 32, z + 288
     Trainer.place {zone = 725, id = "beatRoute21Trainer" .. i,
         x = x, z = z, dir = dir, sight = range, sprite = range == 0 and 63 or 40,
@@ -171,23 +160,23 @@ local function trainer(i, name, x, z, dir, range, level, species, before, after)
         before = before, after = after}
 end
 
-trainer(1,"Reed",8,24,2,0,28,{119,118,119,119},
+trainer(1,"Reed",8,24,2,0,{{119,28,33,346,48,30,175}, {118,28,33,346,48,30,175}, {119,28,33,346,48,30,175}, {119,28,33,346,48,30,175}},
     "Count the horns sticking out of my net!", "Four horns. Three of them poked holes in it.")
-trainer(2,"Cal",11,27,1,0,27,{129,129,129,129,129,129},
+trainer(2,"Cal",11,27,1,0,{{129,27,33,150,33}, {129,27,33,150,33}, {129,27,33,150,33}, {129,27,33,150,33}, {129,27,33,150,33}, {129,27,33,150,33}},
     "Six bites on one line! What are the odds?", "I should try a different bait.")
-trainer(3,"Bram",16,31,0,4,33,{117,73},
+trainer(3,"Bram",16,31,0,4,{{117,33,38,108,43,55,239}, {73,33,29,132,51,61,35}},
     "The current turned me around. Race you to the next rock!", "Which way is north again?")
-trainer(4,"Gus",18,30,3,4,31,{72,72,73},
+trainer(4,"Gus",18,30,3,4,{{72,31,29,51,48,35}, {72,31,29,51,48,35}, {73,31,29,61,51,35}},
     "Left my bike ashore. My team wanted a swim.", "Try tying a sidecar to a Tentacruel!")
-trainer(5,"Lou",22,63,1,4,37,{121},
+trainer(5,"Lou",22,63,1,4,{{121,37,35,229,105,129,109}},
     "I follow the red light on my partner's back.", "It shines even on the seabed.")
-trainer(6,"Dell",11,71,3,4,33,{120,8},
+trainer(6,"Dell",11,71,3,4,{{120,33,35,293,129,61,107}, {8,33,67,55,44,229,182}},
     "I've been practising my turns. Watch!", "My Wartortle spins faster with its ears tucked in.")
-trainer(7,"Kit",21,71,2,3,32,{61,72,117},
+trainer(7,"Kit",21,71,2,3,{{61,32,11,95,55,3,240}, {72,32,29,132,51,61,35}, {117,32,38,108,43,55,239}},
     "Can you hear that whistle underwater?", "That's how I call my team.")
-trainer(8,"Nico",18,56,2,0,31,{90,91},
+trainer(8,"Nico",18,56,2,0,{{90,31,75,333,48,62,182}, {91,31,75,110,48,62,182}},
     "I thought I'd hooked a treasure chest.", "It snapped shut on my thumb!")
-trainer(9,"Hal",24,57,3,0,33,{119,118},
+trainer(9,"Hal",24,57,3,0,{{119,33,33,48,30,175,31}, {118,33,33,48,30,175,31}},
     "Look at the ripples. Something big is coming!", "Oh. That was your wake.")
 
 resident(728, "island-battler", 26, 4, 8, function()

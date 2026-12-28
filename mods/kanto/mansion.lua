@@ -141,15 +141,15 @@ local function trainer(index, zone, x, z, role, name, party, before, after)
         name = name, class = role[2], party = party,
         before = before, after = after}
 end
-trainer(1, hall, 15, 13, scientist, "Ames", {{101,29,43,49,33,103},{110,29,26,124,33,108}},
+trainer(1, hall, 15, 13, scientist, "Ames", {{101,29,43,103,49,209,120}, {110,29,26,123,120,124,108}},
     "Hold still! I'm measuring the charge in the walls.", "All the statues share one circuit.")
-trainer(2, library, 8, 14, burglar, "Kit", {{4,34,66,52,10,43},{5,34,66,53,163,43}},
+trainer(2, library, 8, 14, burglar, "Kit", {{4,34,66,232,108,184,53}, {5,34,66,232,108,184,53}},
     "I found these books first!", "The shelves are full of field notes. No treasure here.")
-trainer(3, attic, 8, 11, burglar, "Rook", {{38,38,18,53,98,109}},
+trainer(3, attic, 8, 11, burglar, "Rook", {{38,38,18,52,98,109,219}},
     "Keep your voice down! The floor is paper thin.", "The wide gap goes all the way down to the service stairs.")
-trainer(4, attic, 21, 14, scientist, "Ives", {{81,33,42,84,49,48},{82,33,42,209,49,48},{100,33,43,49,33,103}},
+trainer(4, attic, 21, 14, scientist, "Ives", {{81,33,42,49,86,209,199}, {82,33,42,48,49,86,209}, {100,33,43,49,209,120,205}},
     "Did you trip the alarm?", "The narrow gap drops you back in the library.")
-trainer(5, lab, 12, 22, burglar, "Ashby", {{58,34,22,44,52,46},{77,34,50,52,23,39}},
+trainer(5, lab, 12, 22, burglar, "Ashby", {{58,34,22,43,316,36,172}, {77,34,50,52,23,83,36}},
     "Hands off my haul!", "Try the statue between the two shutters.")
-trainer(6, lab, 21, 12, scientist, "Lin", {{81,34,42,84,49,48},{101,34,43,209,49,103}},
+trainer(6, lab, 21, 12, scientist, "Lin", {{81,34,42,49,86,209,199}, {101,34,43,49,209,120,205}},
     "Who let you into the specimen room?", "We kept the Gym key in the southeast vault.")

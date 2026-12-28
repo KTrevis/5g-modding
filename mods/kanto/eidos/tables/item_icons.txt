@@ -1,7 +1,7 @@
 # Oak's Parcel uses the original Parcel (459) icon.
 627 = 415 416
-# Bide uses the Normal-type TM icon (Return).
-628 = 397 402
+# Rock Tomb uses the Rock-type TM icon (Rock Slide).
+628 = 397 412
 629 = 359 360
 630 = 397 402
 631 = 397 402
