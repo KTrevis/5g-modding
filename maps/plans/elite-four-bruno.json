@@ -9,8 +9,7 @@
     {"at": [6, 3], "kind": "door", "to": [758, 0], "width": 1}
   ],
   "props": [],
-  "actor_sheets": {"205": "elite-four-bruno.png"},
-  "replace_sprites": [205],
+  "actor_sheets": {"12563": "elite-four-bruno.png"},
   "room": {
     "league_land": 292,
     "invisible_walls": [[6, 3], [2, 9], [10, 9], [2, 14], [10, 14]],

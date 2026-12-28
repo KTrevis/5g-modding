@@ -4,10 +4,11 @@ local startRivalMusic = require("rival_music")
 local state, player = Q.data, Q.player
 local npcs, names = require("npcs"), require("intro")
 local oak, blue = npcs.oak, npcs.blue
-local TRAINER, CLASS = 53, require("classes").blue
+local copy, CLASS = require("trainer_rows"), require("classes").blue
 -- The VS title is fixed in bank 176. Keep a custom name on legacy saves.
 local function trainerRow()
-    return names.rival() == "Blue" and TRAINER or 1
+    local name = names.rival()
+    return copy(name == "Blue" and 53 or 1, name)
 end
 local DOWN, LEFT, RIGHT = 1, 2, 3
 local rival = require("starter")
@@ -79,7 +80,7 @@ Q.define {
         -- The entrance and exit share the same tiles.
         step = function(e) return e.z == 11 and e.x >= 6 and e.x <= 8 and e.dir == DOWN end,
     },
-    objectives = {{id = "duel", kind = "scene", text = "Battle your rival", trainer = TRAINER, npc = blue}},
+    objectives = {{id = "duel", kind = "scene", text = "Battle your rival", npc = blue}},
     read = function() return state.blueBattleCompleted and "REWARDED" or nil end,
     write = function() state.blueBattleCompleted = true end,
 }

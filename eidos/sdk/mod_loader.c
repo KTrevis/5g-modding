@@ -1212,6 +1212,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_BATTLE_TURN:
     case LUA_ATTACH_BATTLE:
     case LUA_WILD_BATTLE:
+    case LUA_COPY_TRAINER:
     case LUA_DEFINE_TRAINER:
     case LUA_TRAINER_DUEL:
         return bw_service_battle(m->slot, m->root, id, r, bytes);

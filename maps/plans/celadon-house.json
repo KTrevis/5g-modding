@@ -12,7 +12,7 @@
     "carpet": "km217_045",
     "tiled_carpet": true
   },
-  "npcs": [{"sprite": 109, "at": [10, 7]}],
+  "npcs": [{"sprite": 12550, "at": [10, 7]}],
   "props": [
     {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
     {"model": 32775, "at": [3.0, 3.5], "bounds": [2, 3, 2, 1]},

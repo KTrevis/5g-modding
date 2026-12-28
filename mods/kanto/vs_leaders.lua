@@ -5,7 +5,7 @@
 local classes = require("classes")
 return {
     {name = "Brock", beaten = "beatBrock", face = 4, hue = 0xb08c48,
-        zone = 456, place = "Mt. Moon - B1F", x = 50, z = 15, dir = 1, sprite = 146, class = classes.brock,
+        zone = 456, place = "Mt. Moon - B1F", x = 50, z = 15, dir = 1, sprite = 12545, class = classes.brock,
         before = "You made it! No Gym rules this time. My team kicks up a sandstorm, and it never stops!",
         defeat = "Even the sandstorm couldn't wear you down!",
         lost = "Now that's rock hard defense! Let me patch up your Pokémon. Try again whenever you're ready!",
@@ -20,7 +20,7 @@ return {
             {464, 80, 116, 444, 89, 224, 398, item = 275}, -- Rhyperior, Focus Sash
         }},
     {name = "Misty", beaten = "beatMisty", face = 6, hue = 0x3084e8,
-        zone = 469, place = "Route 25 - Cape", x = 232, z = 34, dir = 1, sprite = 194, class = classes.misty,
+        zone = 469, place = "Route 25 - Cape", x = 232, z = 34, dir = 1, sprite = 12546, class = classes.misty,
         before = "Misty: No pool walls out here, so I'm bringing the rain! Try to keep up!",
         defeat = "Misty: You swam right through my storm!",
         lost = "Misty: Swept away, huh? I'll dry off your Pokémon. Dive back in whenever you're ready!",
@@ -35,7 +35,7 @@ return {
             {121, 80, 30, 56, 87, 58, 94, item = 270},    -- Starmie, Life Orb
         }},
     {name = "Lt. Surge", beaten = "beatSurge", face = 8, hue = 0xecb820,
-        zone = 511, place = "Power Plant", x = 21, z = 27, dir = 1, sprite = 145, class = classes.surge, double = true,
+        zone = 511, place = "Power Plant", x = 21, z = 27, dir = 1, sprite = 12544, class = classes.surge, double = true,
         before = "Lt. Surge: Ten-hut, Champion! Full power today, so I'm sending out two at a time!",
         defeat = "Lt. Surge: You blew every fuse I've got!",
         lost = "Lt. Surge: Lights out, kid! Let me recharge your Pokémon. Come back for another jolt!",
@@ -50,7 +50,7 @@ return {
             {26, 80, 31, 344, 252, 411, 231, item = 275}, -- Raichu, Lightning Rod, Focus Sash
         }},
     {name = "Erika", beaten = "beatErika", face = 9, hue = 0x48b058,
-        zone = 442, place = "Viridian Forest", x = 20, z = 18, dir = 1, sprite = 142, class = classes.erika,
+        zone = 442, place = "Viridian Forest", x = 20, z = 18, dir = 1, sprite = 12555, class = classes.erika,
         before = "Erika: What a lovely clearing. My Pokémon grow so fast under a bright sun. Shall we begin?",
         defeat = "Erika: Even my brightest flowers must rest.",
         lost = "Erika: Oh my, did you doze off? Your Pokémon are rested now. Please visit us again.",
@@ -65,7 +65,7 @@ return {
             {45, 80, 34, 76, 188, 236, 78, item = 275},   -- Vileplume, Chlorophyll, Focus Sash
         }},
     {name = "Koga", beaten = "beatKoga", face = 7, hue = 0xa050c0,
-        zone = 530, place = "Route 14", x = 204, z = 373, dir = 1, sprite = 151, class = classes.koga,
+        zone = 530, place = "Route 14", x = 204, z = 373, dir = 1, sprite = 12562, class = classes.koga,
         before = "Koga: Fwahahaha! You walked right past my traps. The poison is already at work!",
         defeat = "Koga: Hmph! You found the way through my smoke.",
         lost = "Koga: The poison was too swift. Here is the antidote. Return when your eyes are sharper.",
@@ -80,7 +80,7 @@ return {
             {169, 80, 39, 413, 440, 369, 269, item = 158}, -- Crobat, Inner Focus, Sitrus Berry
         }},
     {name = "Sabrina", beaten = "beatSabrina", face = 11, hue = 0xe85890,
-        zone = 508, place = "Pokémon Tower - 7F", x = 14, z = 10, dir = 1, sprite = 107, class = classes.sabrina,
+        zone = 508, place = "Pokémon Tower - 7F", x = 14, z = 10, dir = 1, sprite = 12558, class = classes.sabrina,
         before = "Sabrina: I foresaw you climbing these stairs. Here, the slow strike first. Let me bend the room!",
         defeat = "Sabrina: My vision never showed me this...",
         lost = "Sabrina: It ended as I foresaw. Your Pokémon are well again. The next vision is still unclear.",
@@ -95,7 +95,7 @@ return {
             {65, 80, 98, 94, 411, 247, 347, item = 270},  -- Alakazam, Magic Guard, Life Orb
         }},
     {name = "Blaine", beaten = "beatBlaine", face = 12, hue = 0xe45430,
-        zone = 735, place = "Pokémon Mansion - 1F", x = 14, z = 23, dir = 1, sprite = 106, class = classes.blaine,
+        zone = 735, place = "Pokémon Mansion - 1F", x = 14, z = 23, dir = 1, sprite = 12557, class = classes.blaine,
         before = "Blaine: Pop quiz! What's hotter than my Gym? This old mansion, once my team gets started!",
         defeat = "Blaine: Correct answer! I'm burned out!",
         lost = "Blaine: Wrong answer! Let me cool down your Pokémon. You may retake the quiz anytime!",
@@ -110,7 +110,7 @@ return {
             {59, 80, 22, 394, 245, 370, 528, item = 270}, -- Arcanine, Intimidate, Life Orb
         }},
     {name = "Giovanni", beaten = "beatGiovanniGym", face = 10, hue = 0x966c40, last = true,
-        zone = 765, place = "Cerulean Cave - Basement", x = 20, z = 6, dir = 1, sprite = 185, class = classes.giovanni,
+        zone = 765, place = "Cerulean Cave - Basement", x = 20, z = 6, dir = 1, sprite = 12556, class = classes.giovanni,
         before = "Giovanni: Seven Leaders fell, and the trail led me here. No Rocket business today. Only strength!",
         defeat = "Giovanni: Magnificent! I have nothing left to teach you.",
         lost = "Giovanni: Is that all a Champion can do? Your Pokémon are healed. Stand up and try again!",

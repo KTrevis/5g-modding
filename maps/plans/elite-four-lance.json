@@ -11,8 +11,7 @@
   "props": [
     {"model": 53466, "at": [16, 16], "bounds": [16, 16, 1, 1], "passable": true}
   ],
-  "actor_sheets": {"207": "elite-four-lance.png"},
-  "replace_sprites": [207],
+  "actor_sheets": {"12564": "elite-four-lance.png"},
   "room": {
     "league_land": 293,
     "invisible_walls": [[6, 3]],

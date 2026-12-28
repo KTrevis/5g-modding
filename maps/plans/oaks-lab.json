@@ -14,8 +14,8 @@
     {"at": [6, 12], "width": 3, "kind": "exit", "to": [428, 2]}
   ],
   "npcs": [
-    {"sprite": 203, "sheet": "prof-oak.png", "at": [7, 3]},
-    {"sprite": 202, "sheet": "rival-blue.png", "at": [6, 4]},
+    {"sprite": 12549, "sheet": "prof-oak.png", "at": [7, 3]},
+    {"sprite": 12548, "sheet": "rival-blue.png", "at": [6, 4]},
     {"sprite": 154, "at": [3, 10]},
     {"sprite": 73, "at": [4, 11]},
     {"sprite": 73, "at": [12, 10]}

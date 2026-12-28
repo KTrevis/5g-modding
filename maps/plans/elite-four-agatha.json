@@ -9,8 +9,7 @@
     {"at": [6, 3], "kind": "door", "to": [759, 0], "width": 1}
   ],
   "props": [],
-  "actor_sheets": {"114": "elite-four-agatha.png"},
-  "replace_sprites": [114],
+  "actor_sheets": {"12560": "elite-four-agatha.png"},
   "room": {
     "league_land": 294,
     "invisible_walls": [[6, 3]],

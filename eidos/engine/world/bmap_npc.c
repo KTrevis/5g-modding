@@ -40,6 +40,7 @@
 
 #include "bmap_npc.h"
 #include "port.h"
+#include "ow_sprites.h"
 #include "types.h"
 
 /* map/npc_model.c: a model file placed into a built scene. */
@@ -119,6 +120,10 @@ static unsigned param_index(unsigned code)
     }
     if (code >= 0x2000u && code < 0x200Au) {
         return (code - 0x1CEBu) & 0xFFFFu;
+    }
+    if (code >= BW_OW_MOD_CODE_FIRST && code <= BW_OW_MOD_CODE_LAST) {
+        unsigned row = bw_ow_mod_row(code);
+        if (row != 0xFFFFFFFFu) return row;
     }
     return 0xAu;
 }

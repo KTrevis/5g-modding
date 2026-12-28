@@ -53,18 +53,102 @@ static u8 *trainer_member(const char *path, u32 index, u32 extra, u32 *size)
     return buf;
 }
 
-static u8 *trainer_line(u32 bank, u32 index, const char *text, u32 limit, u32 *size)
+static u8 *trainer_lines(u32 bank, u32 index, const char **text, u32 count, u32 limit, u32 *size)
 {
     u32 len;
     u8 *base = trainer_member("a/0/0/2", bank, 0, &len), *built = NULL;
     if (!base) return NULL;
-    u16 units[128];
-    BwMsgLine line = { index, units, bw_mod_message_encode(text, units, limit) };
-    BwMsgLines lines = { &line, 1, 1 };
+    /* Refuse inconsistent archives instead of overwriting an existing line. */
+    if (len < 4 || (u32)(base[2] | base[3] << 8) != index) goto done;
+    u16 units[4][128];
+    BwMsgLine entries[4];
+    for (u32 i = 0; i < count; i++) {
+        u32 n = bw_mod_message_encode(text[i], units[i], limit);
+        if (!n) goto done;
+        entries[i] = (BwMsgLine){index+i, units[i], n};
+    }
+    BwMsgLines lines = { entries, count, count };
     const BwMsgLines *mods[] = { &lines };
-    if (line.len) bw_msg_merge(base, len, mods, 1, &built, size);
+    bw_msg_merge(base, len, mods, 1, &built, size);
+done:
     free(base);
     return built;
+}
+
+static int append_trainer(const char *root, const char *name, const u8 record[20],
+                          const void *party, u32 party_size, const char *lines[4], u16 seed, const BwLuaTrainer *t)
+{
+    BwArcFile arc;
+    if (bw_arc_open(&arc, "a/0/9/2")) return 0;
+    u32 id = arc.count;
+    bw_arc_close(&arc);
+    if (id < 1 || id >= BW_TRAINER_CAP || bw_arc_open(&arc, "a/0/9/3")) return 0;
+    u32 parties = arc.count;
+    bw_arc_close(&arc);
+    if (id != parties) return 0;
+
+    /* Each (trainer, kind) pair has one line at the same ordinal in bank 189. */
+    u32 pos = 0, size = 0, names_size = 0, speech_size = 0, count = 0;
+    u8 *offsets = trainer_member("a/0/9/1", 0, 2, &size);
+    u8 *pairs = trainer_member("a/0/9/0", 0, 16, &pos);
+    u8 *names = NULL, *speech = NULL;
+    const char *text[4];
+    int result = 0;
+    if (!offsets || !pairs || size != id*2 || pos%4 || pos > 65535-16) goto done;
+    offsets[size] = (u8)pos;
+    offsets[size+1] = (u8)(pos >> 8);
+    for (u32 i = 0; i < 4; i++) {
+        if (!lines[i] || !*lines[i]) continue;
+        u8 *pair = pairs + pos + count*4;
+        pair[0] = (u8)id;
+        pair[1] = (u8)(id >> 8);
+        pair[2] = bw_trainer_speech_kinds[i];
+        pair[3] = 0;
+        text[count++] = lines[i];
+    }
+    names = trainer_lines(190, id, &name, 1, 15, &names_size);
+    speech = trainer_lines(189, pos/4, text, count, 127, &speech_size);
+    if (!names || !speech) goto done;
+    const BwVfsMember members[] = {
+        {"a/0/0/2", 190, names, names_size},
+        {"a/0/0/2", 189, speech, speech_size},
+        {"a/0/9/0", 0, pairs, pos+4*count},
+        {"a/0/9/1", 0, offsets, size+2},
+        {"a/0/9/3", id, party, party_size},
+        {"a/0/9/2", id, record, 20},
+    };
+    u32 trained = 0;
+    for (u32 i = 0; t && i < t->count; i++) {
+        if (!t->training[i].enabled) continue;
+        if (t->training[i].nature > 24 || t->training[i].shiny > 1) goto done;
+        for (u32 j = 0; j < 6; j++) if (t->training[i].ivs[j] > 31) goto done;
+        trained++;
+    }
+    if (!bw_trmons_reserve(trained)) goto done;
+    if (bw_vfs_mem_set_many(root, members, sizeof members / sizeof members[0])) goto done;
+    bw_trainer_set_seed_id(id, seed);
+    for (u32 i = 0; t && i < t->count; i++) {
+        if (!t->training[i].enabled) continue;
+        BwTrMon m = {.trainer = id, .slot = i, .nature = t->training[i].nature,
+            .friendship = t->training[i].friendship, .shiny = t->training[i].shiny,
+            .has = BW_TRMON_HAS_IVS | BW_TRMON_HAS_EVS | BW_TRMON_HAS_NATURE |
+                   BW_TRMON_HAS_FRIENDSHIP | BW_TRMON_HAS_SHINY};
+        memcpy(m.ivs, t->training[i].ivs, sizeof m.ivs);
+        memcpy(m.evs, t->training[i].evs, sizeof m.evs);
+        bw_trmons_set(m);
+    }
+    bw_vfs_flush_path("a/0/0/2");
+    bw_vfs_flush_path("a/0/9/0");
+    bw_vfs_flush_path("a/0/9/1");
+    bw_vfs_flush_path("a/0/9/2");
+    bw_vfs_flush_path("a/0/9/3");
+    result = (int)id;
+done:
+    free(offsets);
+    free(pairs);
+    free(names);
+    free(speech);
+    return result;
 }
 
 static int lua_define_trainer(const char *root, const BwLuaTrainer *t, s64 format)
@@ -87,70 +171,44 @@ static int lua_define_trainer(const char *root, const BwLuaTrainer *t, s64 forma
             party[i][4+k] = mon[k+2];
         }
     }
-    BwArcFile arc;
-    if (bw_arc_open(&arc, "a/0/9/2")) return 0;
-    u32 id = arc.count;
-    bw_arc_close(&arc);
-    if (id < 1 || id >= 1300 || bw_arc_open(&arc, "a/0/9/3")) return 0;
-    u32 parties = arc.count;
-    bw_arc_close(&arc);
-    if (id != parties) return 0;
+    if (!t->defeat[0]) return 0;
+    const char *lines[] = {NULL, NULL, NULL, t->defeat};
+    return append_trainer(root, t->name, record, party, t->count*sizeof(party[0]), lines, 0, t);
+}
 
-    /* Native trainer speech uses byte offsets into (trainer, kind) pairs.
-     * Each pair's ordinal is its line in bank 189. Preserve all old rows. */
-    u32 pos = 0, size = 0, names_size = 0, speech_size = 0;
-    u8 *offsets = trainer_member("a/0/9/1", 0, 2, &size);
-    u8 *pairs = trainer_member("a/0/9/0", 0, 4, &pos);
-    u8 *names = NULL, *speech = NULL;
+static int lua_copy_trainer(const char *root, const BwLuaTrainerCopy *t)
+{
+    if (!root || !*root || !t->source || !t->count || t->count > 6 ||
+        !t->name[0] || t->name[sizeof(t->name)-1] || !t->lines[3][0]) return 0;
+    const char *lines[4];
+    for (u32 i = 0; i < 4; i++) {
+        if (t->lines[i][sizeof(t->lines[i])-1]) return 0;
+        lines[i] = t->lines[i];
+    }
+    u32 size;
+    u8 *record = trainer_member("a/0/9/2", t->source, 0, &size);
+    u8 *source = NULL, party[6*18];
     int result = 0;
-    if (!offsets || !pairs || size != id*2 || pos%4 || pos > 65531) goto done;
-    offsets[size] = (u8)pos;
-    offsets[size+1] = (u8)(pos >> 8);
-    pairs[pos] = (u8)id;
-    pairs[pos+1] = (u8)(id >> 8);
-    pairs[pos+2] = 1; /* defeat */
-    pairs[pos+3] = 0;
-    names = trainer_line(190, id, t->name, 15, &names_size);
-    speech = trainer_line(189, pos/4, t->defeat, 127, &speech_size);
-    if (!names || !speech) goto done;
-    const BwVfsMember members[] = {
-        {"a/0/0/2", 190, names, names_size},
-        {"a/0/0/2", 189, speech, speech_size},
-        {"a/0/9/0", 0, pairs, pos+4},
-        {"a/0/9/1", 0, offsets, size+2},
-        {"a/0/9/3", id, party, t->count*sizeof(party[0])},
-        {"a/0/9/2", id, record, sizeof record},
-    };
-    u32 trained = 0;
+    if (!record || size != 20 || record[0] > 3 || record[2] > 1 ||
+        record[2] >= t->count || record[3] > 6) goto done;
+    if (t->type) record[1] = t->type;
+    if (!bw_trainer_class_valid(record[1])) goto done;
+    /* Copy whole slots so difficulty, ability flags, held items and move
+     * layout survive even when a scene supplies its own battle.trainer_mon. */
+    const u32 stride[] = {8, 16, 10, 18};
+    u32 width = stride[record[0]];
+    source = trainer_member("a/0/9/3", t->source, 0, &size);
+    if (!source || size != width * record[3]) goto done;
     for (u32 i = 0; i < t->count; i++) {
-        if (!t->training[i].enabled) continue;
-        if (t->training[i].nature > 24 || t->training[i].shiny > 1) goto done;
-        for (u32 j = 0; j < 6; j++) if (t->training[i].ivs[j] > 31) goto done;
-        trained++;
+        if (!t->slots[i] || t->slots[i] > record[3]) goto done;
+        memcpy(party + i*width, source + (t->slots[i]-1)*width, width);
     }
-    if (!bw_trmons_reserve(trained)) goto done;
-    if (bw_vfs_mem_set_many(root, members, sizeof members / sizeof members[0])) goto done;
-    for (u32 i = 0; i < t->count; i++) {
-        if (!t->training[i].enabled) continue;
-        BwTrMon m = {.trainer = id, .slot = i, .nature = t->training[i].nature,
-            .friendship = t->training[i].friendship, .shiny = t->training[i].shiny,
-            .has = BW_TRMON_HAS_IVS | BW_TRMON_HAS_EVS | BW_TRMON_HAS_NATURE |
-                   BW_TRMON_HAS_FRIENDSHIP | BW_TRMON_HAS_SHINY};
-        memcpy(m.ivs, t->training[i].ivs, sizeof m.ivs);
-        memcpy(m.evs, t->training[i].evs, sizeof m.evs);
-        bw_trmons_set(m);
-    }
-    bw_vfs_flush_path("a/0/0/2");
-    bw_vfs_flush_path("a/0/9/0");
-    bw_vfs_flush_path("a/0/9/1");
-    bw_vfs_flush_path("a/0/9/2");
-    bw_vfs_flush_path("a/0/9/3");
-    result = (int)id;
+    record[3] = t->count;
+    result = append_trainer(root, t->name, record, party, width*t->count, lines,
+                            t->seed ? t->seed : t->source, NULL);
 done:
-    free(offsets);
-    free(pairs);
-    free(names);
-    free(speech);
+    free(source);
+    free(record);
     return result;
 }
 
@@ -191,6 +249,13 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
                                            (u64)r->args[1] >> WILD_FORM << WILD_FORM);
         }
         if (r->result && bw_battle.active) bw_battle.owner = slot + 1u;
+        return 1;
+    }
+    case LUA_COPY_TRAINER: {
+        BwLuaTrainerCopy trainer;
+        if (!bytes || r->args[0] != sizeof trainer) return 0;
+        memcpy(&trainer, bytes, sizeof trainer);
+        r->result = lua_copy_trainer(root, &trainer);
         return 1;
     }
     case LUA_DEFINE_TRAINER: {

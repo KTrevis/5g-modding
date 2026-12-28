@@ -236,7 +236,7 @@ assert(not actors.bill and state.billStage == "machine")
 assert(transfers == 1 and not focused and light == "")
 failPod = false
 pc(0)
-assert(state.billStage == "human" and actors.bill.sprite == 118 and actors.bill.x == 9 and actors.bill.z == 8)
+assert(state.billStage == "human" and actors.bill.sprite == 12552 and actors.bill.x == 9 and actors.bill.z == 8)
 pc(0)
 assert(messages[#messages]:find("Bill is waiting"))
 assert(transfers == 2 and not focused and light == "")

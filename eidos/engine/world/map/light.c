@@ -60,7 +60,7 @@ int bmap_area_record(Ctx *c, unsigned area, unsigned *texset, int *indoor, unsig
     unsigned index = (area >= 2u && area < 0xD2u) ? area + (unsigned)(c->season & 3) : area;
     Buf f = bb_of(&c->area_file);
 
-    if (index >= AREA_RECORDS) {
+    if (index >= f.n / 10u) {
         index = 0;
     }
     if ((size_t)(index + 1u) * 10u > f.n) {

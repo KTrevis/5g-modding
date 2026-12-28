@@ -17,25 +17,17 @@ local on,party={},{}
 Mod={On=function(name,f) on[name]=f end,Game={EVOLVE_LEVEL=0,EVOLVE_ITEM=1,
     GetParty=function() return party end,GetPartyMember=function(i) return party[i] end}}
 dofile("mods/kanto/link_cable.lua")
--- The row the engine finds for the cable in the shipped evolution data.
-local function use(slot)
-    local mon=party[slot]
-    local data=read("a/0/1/9/"..mon.species)
-    assert(#data==42)
-    for i=1,42,6 do
-        local method,param,to=string.unpack("<I2I2I2",data,i)
-        if method==8 and param==cable then
-            local e={from=mon.species,to=to,method=1,mon={slot=slot-1}}
-            return on["mon.evolve"](e)~=true and e.to
-        end
-    end
-    error("no cable row for "..mon.species)
+assert(read("trade_items.txt"):match("\n"..cable.." = 1\n"))
+-- Native trade targets are checked against the archive by test_black_content.
+local function use(slot,to)
+    local e={from=party[slot].species,to=to,method=1,mon={slot=slot-1}}
+    return on["mon.evolve"](e)~=true and e.to
 end
 local function evolve(mon,to) mon.species=to on["dex.register"]({species=to}) end
 
 for from,to in pairs({[64]=65,[67]=68,[75]=76,[93]=94,[525]=526,[533]=534,[588]=589,[616]=617}) do
     party={{species=from,item=5,personality=1}}
-    assert(use(1)==to,from)
+    assert(use(1,to)==to,from)
     evolve(party[1],to)
     assert(party[1].item==5)
 end
@@ -44,8 +36,8 @@ for _,row in ipairs({{61,221,186},{79,221,199},{95,233,208},{112,321,464},{117,2
     {356,325,477},{366,226,367},{366,227,368}}) do
     local from,item,to=table.unpack(row)
     party={{species=from,item=0,personality=1},{species=from,item=item,personality=2}}
-    assert(not use(1),from)
-    assert(use(2)==to,from)
+    assert(not use(1,to),from)
+    assert(use(2,to)==to,from)
     on["dex.register"]({species=to}) -- a wild one, before evolving
     assert(party[2].item==item)
     evolve(party[2],to)

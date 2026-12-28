@@ -4,6 +4,11 @@ local registered, scene, listener = {}, "trainer"
 local Q = {active = function() return scene end}
 local G = {
     OUTCOME_WIN = 0,
+    CopyTrainer = function(name, source, slots, lines)
+        assert(#slots == (source == 11 and 2 or 1) and lines[1])
+        if source == 11 then assert(name == "Brock" and lines[17] and lines[19]) end
+        return 700 + source
+    end,
     PartyCount = function() return 1 end,
     DefineTrainer = function(name, class, party, line, ai, rate)
         local id = 616 + #registered
@@ -24,7 +29,8 @@ local npc = {}
 local chosen
 function npc:battle(row, name, class)
     chosen = row
-    if row < 616 then return 0 end
+    assert(row >= 616)
+    if row >= 700 then return 0 end
     local entry = registered[row - 615]
     assert(name == entry.name and class == entry.class)
     for i, mon in ipairs(entry.party) do
@@ -49,8 +55,8 @@ assert(registered[1].ai == 1 and registered[1].rate == 4 and registered[1].line 
 assert(fight(npc, "Calvin", 2, team, b) and chosen == 617)
 assert(registered[2].ai == 0 and registered[2].rate == 12 and registered[2].line == b.after)
 assert(fight(npc, "Calvin", 2, team, a) and chosen == 616 and #registered == 2)
-assert(fight(npc, "Brock", 105, {team[1],team[1]}) and chosen == 11)
+assert(fight(npc, "Brock", 105, {team[1],team[1]}) and chosen == 711)
 G.DefineTrainer = nil
 won, spoke = fight(npc, "Calvin", 2, team, a)
-assert(won and not spoke and chosen == 26)
+assert(won and not spoke and chosen == 726)
 print("Trainer profiles: identity, fourth move, intro, AI, prize, text and fallback OK")

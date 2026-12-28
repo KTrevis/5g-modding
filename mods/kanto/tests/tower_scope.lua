@@ -27,7 +27,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         GetNPC = function(id) return actors[id] end,
         SpawnNPC = function(spec)
-            assert(spec.zone == 473 and spec.sprite == 109 and spec.z == 38)
+            assert(spec.zone == 473 and spec.sprite == 12550 and spec.z == 38)
             local actor = {object = 0x8000, x = spec.x, IsValid = yes}
             function actor:Inspect() return self end
             actors[spec.id] = actor

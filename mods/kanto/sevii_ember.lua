@@ -120,7 +120,7 @@ local function rival(actor)
     actors.leave(actor, {M.right(2), M.down(1)}, "fade")
     restore()
 end
-actors.place {zone=813, id="ember-rival", sprite=202, x=16, z=39, dir=3, when=rivalWaiting, talk=rival}
+actors.place {zone=813, id="ember-rival", sprite=12548, x=16, z=39, dir=3, when=rivalWaiting, talk=rival}
 Q.map(813):onStep(function(e)
     if e.z == 42 and e.x >= 17 and e.x <= 19 and rivalWaiting() then
         local actor = Patrol.GetNPC("ember-rival")
@@ -202,14 +202,14 @@ end
 local function member(id, sprite, x, z, dir)
     actors.place {zone=886, id=id, sprite=sprite, x=x, z=z, dir=dir, when=raid, talk=poachers}
 end
-member("ice-lorelei", 113, 15,20,0)
+member("ice-lorelei", 12559, 15,20,0)
 member("ice-one", rocket[1], 14,17,1)
 member("ice-two", rocket[1], 16,17,1)
 member("ice-three", rocket[1], 17,18,1)
 Q.map(886):onStep(function(e)
     if raid() and e.z == 24 and e.x >= 14 and e.x <= 16 then Q.run("ice-raid", poachers) end
 end)
-actors.place {zone=849, id="ice-home", sprite=113, x=4, z=8, dir=2,
+actors.place {zone=849, id="ice-home", sprite=12559, x=4, z=8, dir=2,
     when=function() return stage() >= 4 and stage() < 7 end,
     talk=function()
         Q.say("Lorelei: My first Pokémon came from Icefall Cave. Every time I come home I visit the same little pool.")

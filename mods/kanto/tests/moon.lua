@@ -22,7 +22,7 @@ function bag:Add(id)
 end
 local function spawn(spec)
     local grunt = tonumber(spec.id:match("^moonRocket(%d+)$"))
-    if grunt then assert(spec.sprite == (grunt % 2 == 0 and 112 or 109)) end
+    if grunt then assert(spec.sprite == (grunt % 2 == 0 and 12551 or 12550)) end
     assert(zone == spec.zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
     for _, current in pairs(actors) do

@@ -18,11 +18,11 @@ local function caseReady()
     Q.say("You'll need a Coin Case. Ask the man eating noodles at the Celadon restaurant.")
 end
 
-guest("regular", 129, 7, 10, 2, "Keep your voice down. They say Team Rocket runs this place.")
+guest("regular", 12561, 7, 10, 2, "Keep your voice down. They say Team Rocket runs this place.")
 guest("dealer", 52, 12, 8, 2, "Games can be scary. I sat down for one round, and now it's dark outside!")
 guest("fan", 45, 4, 9, 3, "My grandson says these are old-fashioned. Wait till he sees three sevens!")
 guest("worker", 53, 17, 9, 2, "I used to think I could predict the reels. Each spin is a new chance.")
-guest("visitor", 135, 14, 11, 3, function()
+guest("visitor", 12554, 14, 11, 3, function()
     Q.say(state.beatErika and "Those rare Pokémon next door cost so many coins. What's your secret, champ?"
         or "Hey, champ in the making! Erika trains Grass types. A Fire or Flying move will help!")
 end)

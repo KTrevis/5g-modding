@@ -24,7 +24,7 @@ gym:onStep(function(e)
     if stop then Q.run("viridianArrow", function() Q.player:spinTo(stop[1], stop[2]) end) end
 end)
 
-actors.place {id = "viridianGuide", zone = 438, x = 18, z = 19, sprite = 135, dir = 1,
+actors.place {id = "viridianGuide", zone = 438, x = 18, z = 19, sprite = 12554, dir = 1,
     talk = function()
         if state.beatGiovanniGym then return Q.say("Eight Badges! Take the road west to the League gates.") end
         Q.say("The arrows carry you to a gold tile. Try the lower left arrow to get behind the first wall.")
@@ -64,7 +64,7 @@ trainer(7, "Cole", 3,20,3,3,36,24, {{24,39,22,44,137,51},{128,39,22,36,23,99}},
 trainer(8, "Warren", 6,8,2,3,73,52, {{105,37,69,155,29,43,45}, {105,37,69,155,29,43,45}, {111,38,31,36,350,31,184}, {30,39,38,154,44,40,24}, {31,39,38,34,44,40,24}},
     "Those scuffs on the walls are from my team.", "Leave room for the tail when you dodge!")
 
-actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 185,
+actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 12556,
     when = function() return not state.giovanniLeft end,
     talk = function(actor)
         if not state.beatGiovanniGym then

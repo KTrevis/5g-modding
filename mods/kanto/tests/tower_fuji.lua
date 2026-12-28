@@ -21,7 +21,7 @@ local function move(dx, dz)
 end
 local function spawn(spec)
     local n = tonumber(spec.id:match("^towerRocket(%d+)$"))
-    if n then assert(spec.sprite == (n == 2 and 112 or 109)) end
+    if n then assert(spec.sprite == (n == 2 and 12551 or 12550)) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z, sprite = spec.sprite}
     for _, other in pairs(actors) do

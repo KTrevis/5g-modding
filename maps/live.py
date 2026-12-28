@@ -58,6 +58,10 @@ OPTIONAL_PACKS = {"mod/a/0/1/3", "mod/a/0/6/0/0", "mod/a/0/6/9/29"}
 OPTIONAL_PACKS.update(f"mod/a/1/0/8/{i}" for i in range(282, 282 + 1024))
 # Grass tables follow the 112 native records, at most one per zone.
 OPTIONAL_PACKS.update(f"mod/a/1/2/6/{i}" for i in range(112, 112 + 1024))
+for area in (282, 283, 284):
+    OPTIONAL_PACKS.add(f"mod/a/0/1/4/{area}")
+    OPTIONAL_PACKS.update(f"mod/a/{arc}/{area - 210}" for arc in ("2/2/9", "1/7/6"))
+# Old published projects may still own these packs. Remove only exact matches.
 for area in (94, 130, 138):
     OPTIONAL_PACKS.update(f"mod/a/0/1/4/{area + season}" for season in range(4))
     OPTIONAL_PACKS.update(f"mod/a/{arc}/{(area - 2) // 4}" for arc in ("2/2/9", "1/7/6"))

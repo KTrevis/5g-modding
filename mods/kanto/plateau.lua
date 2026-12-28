@@ -51,7 +51,7 @@ hall:onInteract(3, 9, shop)
 staff("challenger", 31, 9, 12, function()
     Q.say("I saved my last Revive for the Champion. Next time I'll use it when I need it.")
 end)
-staff("guide", 135, 8, 6, function()
+staff("guide", 12554, 8, 6, function()
     Q.say("Once you go through that door, there's no turning back. Beat the Elite Four in a row to face the Champion.")
 end)
 

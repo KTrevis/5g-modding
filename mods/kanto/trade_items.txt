@@ -1,0 +1,2 @@
+# Use the species' original trade evolutions.
+675 = 1

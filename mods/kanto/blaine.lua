@@ -21,7 +21,7 @@ Q.map(726):onInteract(55, 394, function()
     Q.say("The Gym is locked. The keyhole bears the same crest as the old mansion.")
 end, gymLocked)
 
-actors.place {id = "cinnabarGuide", zone = 739, sprite = 135, x = 18, z = 27, dir = 1,
+actors.place {id = "cinnabarGuide", zone = 739, sprite = 12554, x = 18, z = 27, dir = 1,
     talk = function()
         if state.beatBlaine then return Q.say("I could hear Blaine laughing all the way down here!") end
         Q.say("Check the terminal beside each gate. Get the answer right and you can skip a battle.")
@@ -98,7 +98,7 @@ station(6, "Zac", {growlithe(37), vulpix(37)},
     "Blaine let me write the last question.", "He made me cross out my invented move.",
     "Is Tombstoner a real Pokémon move?", 2)
 
-actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 106,
+actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 12557,
     when = require("vs_seeker").home(7), talk = function(actor)
     if not state.beatBlaine then
         Q.say("Blaine: Six clicks! I can tell when a challenger is coming without looking up.")

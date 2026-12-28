@@ -308,6 +308,11 @@ function game.DefineTrainer(name, class, party, defeat, ai, rate, double)
     if row and row > 0 then return row end
     return nil, "unavailable"
 end
+function game.CopyTrainer(name, source, slots, lines, class, seed)
+    local row = sdk.CopyTrainer(name, source, slots, lines, class, seed)
+    if row and row > 0 then return row end
+    return nil, "unavailable"
+end
 function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
 function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end
 function game.GivePokedex() return sdk.GivePokedex() == 1 end
