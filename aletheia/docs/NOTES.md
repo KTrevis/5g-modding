@@ -1,5 +1,8 @@
 # Technical notes
 
+For earlier matching attempts, run `git ls-tree -r --name-only dd281bfed5 -- aletheia/docs/notes`
+from the repository root. Read a note with `git show dd281bfed5:<path>`.
+
 Function-level matching (compiling C and comparing it with the original
 bytes) is written up separately in `docs/MATCHING.md`. Compiler traps that
 keep recurring are collected in `docs/COMPILER_NOTES.md`. `src/` *is* part of

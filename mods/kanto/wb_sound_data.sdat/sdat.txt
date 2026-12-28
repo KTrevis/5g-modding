@@ -24,7 +24,7 @@ seq RESERVED_2092 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
 # 2093 - Professor Oak on Route 1
 seq HG_1067 = hgss/1067.sseq bank=OAKS_LAB_BANK volume=100 cpr=30 ppr=64 player=0
 
-# Game Corner (scenario/casino/import_hg.py)
+# Game Corner (assets/casino/import_hg.py)
 wavarc JOHTO_SLOTS_WAV = johto-slots.swar
 bank JOHTO_SLOTS_BANK = johto-slots.sbnk wavarc=JOHTO_SLOTS_WAV
 wavarc JOHTO_GAME_WAV = johto-game.swar
@@ -61,7 +61,7 @@ seq PARTY_RESTORED = party-restored.sseq bank=PARTY_RESTORED_BANK volume=110 pla
 # 2111 - HeartGold SEQ_GS_OHKIDO_RABO (1103), bank and wave archive 700
 seq GS_OHKIDO_RABO = oaks-lab.sseq bank=OAKS_LAB_BANK volume=89 player=0
 
-# HeartGold field music (scenario/music/hgss.csv), starting at 2112
+# HeartGold field music (assets/music/hgss.csv), starting at 2112
 wavarc HG_W711 = hgss/711.swar
 bank HG_B711 = hgss/711.sbnk wavarc=OAKS_LAB_WAV,HG_W711
 seq HG_1038 = hgss/1038.sseq bank=HG_B711 volume=62 cpr=30 ppr=64 player=0

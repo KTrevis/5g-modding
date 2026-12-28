@@ -443,10 +443,3 @@ Move the pin when the port is verified against a new aletheia revision. Edit
 date and the subject above, and rebuild. `tools/pinned_checkout.py` reads the
 same name, so run it once for the new revision to make the clean copy.
 Nothing else reads the pin.
-
-This file is about the aletheia revision and the build's reproducibility.
-`docs/archive/status.md` is the port's own status and is a separate document.
-
-Note: this file is named `docs/aletheia-pin.md`, not `docs/STATUS.md`.
-`docs/` is case-insensitive on Windows, so a `docs/STATUS.md` is the same
-file as the port's `docs/archive/status.md`; the two cannot both exist.

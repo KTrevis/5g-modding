@@ -10,7 +10,7 @@ use std::sync::Mutex;
 static IMPORT: Mutex<()> = Mutex::new(());
 const FILES: &str = concat!(
     include_str!("heartgold.sha256"),
-    include_str!("../../../../scenario/heartgold/packs.sha256")
+    include_str!("../../../../assets/heartgold/packs.sha256")
 );
 
 fn entries() -> impl Iterator<Item = (&'static str, &'static str)> {
@@ -144,7 +144,7 @@ pub fn prepare(
         if kanto {
             let files = pending(
                 &root,
-                include_str!("../../../../scenario/heartgold/legacy.sha256"),
+                include_str!("../../../../assets/heartgold/legacy.sha256"),
             );
             if files.is_empty() {
                 continue;

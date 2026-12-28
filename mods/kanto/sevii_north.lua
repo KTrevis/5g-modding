@@ -1,4 +1,4 @@
--- Mt. Ember, Four Island and the Seven Island trail (scenario/sevii-islands.md).
+-- Mt. Ember, Four Island and the Seven Island trail.
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local Patrol, healParty = require("mods.actors.patrol"), require("heal_party")
 local actors, Trainer = require("actors"), require("trainer")

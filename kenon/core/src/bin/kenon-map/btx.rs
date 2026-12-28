@@ -393,7 +393,7 @@ impl Pack {
             MALL => self.mall(),
             LIFT => self.lift(),
             LIFT_FRAME => {
-                let bytes = rom_asset!("scenario/models/hgss/silph/39.nsbtx");
+                let bytes = rom_asset!("assets/models/hgss/silph/39.nsbtx");
                 let bank = Tex0::parse(&bytes[20..]).ok_or("Missing Silph textures")?;
                 let i = bank.textures.iter().position(|t| t.name == "ele_ent").ok_or("Missing lift frame")?;
                 let j = bank.palette_index(i).ok_or("Missing lift frame palette")?;
@@ -882,6 +882,14 @@ impl Pack {
             }
         }
         Ok(false)
+    }
+
+    pub fn hgss_terrain(&mut self, set: &Tex0, slot: usize, id: &str) -> Result<()> {
+        self.texture(set, slot, id)?;
+        if let Some(palette) = set.standalone_palette(slot) {
+            self.colors.insert(format!("{id}_pl"), palette);
+        }
+        Ok(())
     }
 
     pub fn texture(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {

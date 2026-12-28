@@ -2458,6 +2458,18 @@ int bw_lua_field_ready(void)
     return bw_scene_field() != NULL;
 }
 
+#ifdef __wasm__
+/* Private desktop controller. Never dereference the player during a field
+ * transition. Pack zone and the same two cells that Lua PlayerPos reads. */
+__attribute__((export_name("dev_walk_position")))
+u64 dev_walk_position(void)
+{
+    s16 x, y, z;
+    if (!bw_scene_field() || state_player_pos(&x, &y, &z)) return 0;
+    return (1ull << 48) | ((u64)(u16)state_zone() << 32) | ((u32)(u16)x << 16) | (u16)z;
+}
+#endif
+
 extern void *ov021_FIELDMAP_GetFld3dCi(void *) __attribute__((weak));
 extern void *ov021_FLD3D_CI_StartPartyMemberSequence(void *, void *, int) __attribute__((weak));
 

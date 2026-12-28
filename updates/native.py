@@ -16,7 +16,7 @@ def imported_files():
         "mods/kanto/" + line.split("  ", 1)[1]
         for manifest in (
             EIDOS / "launcher/src-tauri/src/heartgold.sha256",
-            ROOT / "scenario/heartgold/packs.sha256",
+            ROOT / "assets/heartgold/packs.sha256",
         )
         for line in manifest.read_text().splitlines()
     }
@@ -57,7 +57,7 @@ def rom_tables(extract):
         dest.write_text(gendata.render(data, words=not name.startswith("h16_"), halves=name.startswith("h16_")))
 
 
-def clients(platforms, channel, out):
+def clients(platforms, channel, out, *, mobile_build=None):
     if not platforms:
         return
     if sys.platform != "darwin" and set(platforms) & {"macos", "ios"}:
@@ -93,7 +93,12 @@ def clients(platforms, channel, out):
         ]
         if platform == "ios":
             args.append("--device")
-        subprocess.run(args, cwd=ROOT, env=env, check=True)
+        target_env = env
+        if mobile_build and platform in ("android", "ios"):
+            target_env = dict(env, KANTO_MOBILE_BUILD=str(mobile_build))
+            if platform == "android":
+                args.append("--release")
+        subprocess.run(args, cwd=ROOT, env=target_env, check=True)
 
 
 def resources(mods):
@@ -152,21 +157,28 @@ def theme(home):
         yield folder / name, "tools/ui/" + name
 
 
+def import_recipes(archive, tmp):
+    """Build identical offline converters for the launcher DLL and native apps."""
+    import zipfile
+
+    sys.path.insert(0, str(ROOT / "assets/heartgold"))
+    import cache as assets
+    for script, name in (("rom_patch.py", "recipe.zip"), ("hgss_library.py", "hgss.zip")):
+        path = Path(tmp) / name
+        subprocess.run([assets.python(), Path(__file__).with_name(script), path], check=True)
+        archive.write(path, name, zipfile.ZIP_STORED)
+
+
 def bundle(channel, out, public, release):
     """Embed a signed offline baseline and a source-dependent IPKJ patch."""
     import tempfile
     import zipfile
 
-    here = Path(__file__).resolve().parent
-    sys.path.insert(0, str(ROOT / "scenario/heartgold"))
-    import cache as assets
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
-        recipe = Path(tmp) / "recipe.zip"
-        subprocess.run([assets.python(), here / "rom_patch.py", recipe], check=True)
         target = Path(tmp) / "onboarding.zip"
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-            z.write(recipe, "recipe.zip", zipfile.ZIP_STORED)
+            import_recipes(z, tmp)
             z.write(public / "manifest.json", "manifest.json")
             for name in release["mods"]:
                 digest = release["packages"][name]["sha256"]

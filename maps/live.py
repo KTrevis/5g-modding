@@ -96,7 +96,7 @@ def publish(stage, project):
         raise ValueError(f"Symbolic link in project: {mod}")
     mod.mkdir(parents=True, exist_ok=True)
     manifest = (mod if mod.parent != project else project) / marker
-    packs = Path("scenario/heartgold/packs.sha256")
+    packs = Path("assets/heartgold/packs.sha256")
 
     def destination(f):
         if f == marker:

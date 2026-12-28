@@ -524,6 +524,16 @@ impl Tex0<'_> {
             .to_vec();
         Some(RawTexture { params, data })
     }
+    /// IPKJ palette dictionaries can have overlapping ranges. A texture
+    /// exported alone still needs the colours after the next palette start.
+    pub fn standalone_palette(&self, slot: usize) -> Option<RawPalette> {
+        let i = self.palette_index(slot)?;
+        let mut out = self.raw_palette(i)?;
+        let start = self.palettes[i].offset;
+        let end = (start + 2 * self.textures[slot].format.colors()).min(self.pal.len());
+        out.data = self.pal.get(start..end)?.to_vec();
+        Some(out)
+    }
     pub fn raw_palette(&self, i: usize) -> Option<RawPalette> {
         let p = self.palettes.get(i)?;
         let end = self
