@@ -31,10 +31,33 @@ function actors.onEnter(zone, callback)
     table.insert(zones[zone], callback)
 end
 
-local speak = require("mods.actors.speaker")
+-- Only direct conversations turn the speaker. Sight triggers and cutscenes
+-- keep their own choreography. Native NPCs use quest controls, spawned NPCs
+-- already have an actor handle and must not be acquired a second time.
 function actors.onTalk(npc, talk, when, actor)
+    local function inspect()
+        if actor then return actor:Inspect() end
+        return npc:position()
+    end
+    local function face(dir)
+        if actor then return actor:Face(dir) end
+        return npc:face(dir)
+    end
     npc:onTalk(function()
-        return speak(actor or npc, talk, actor)
+        local before = inspect()
+        if not before or before.dir == nil then return talk(actor) end
+        local p = Q.player:position()
+        if not p or not p.x or not p.z then return talk(actor) end
+        local x, z, original = before.x, before.z, before.dir
+        local dir
+        if p.x == x and p.z ~= z then dir = p.z < z and 0 or 1
+        elseif p.z == z and p.x ~= x then dir = p.x < x and 2 or 3 end
+        if not dir or dir == original or not face(dir) then return talk(actor) end
+        talk(actor)
+        local after = inspect()
+        if after and after.x == x and after.z == z and after.dir == dir and not after.moving then
+            face(original)
+        end
     end, when)
 end
 

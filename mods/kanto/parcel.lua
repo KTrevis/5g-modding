@@ -123,6 +123,8 @@ Q.define {
     missing = {"Oak: I haven't received my order yet. Make room in your Bag and come back!"},
     incomplete = {"Oak: Route 1 leads to Viridian City. You'll find a Poké Mart in the Pokémon Center."},
     beforeTurnIn = function()
+        local pos = player:position()
+        if pos then oak:face(pos.x < 7 and 2 or pos.x > 7 and 3 or 1) end
         Q.say("Oak: Oh, " .. names.player() .. "! How is my old Pokémon?")
         Q.say("Well, it seems to like you a lot. You must be talented as a Pokémon trainer!")
         Q.say("What? You have something for me?")

@@ -1,4 +1,3 @@
-local speak = require("mods.actors.speaker")
 local tradeGift = require("trade_gift")
 local World = require("mods.world-kit.world")
 local Trainer = require("trainer")
@@ -66,12 +65,10 @@ local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour
     if zone == 710 or zone == 712 then
         map:npc(0):visibleWhen(function() return false end)
     end
-    local guard = "saffron-gate-" .. zone
-    local function stop() speak(guard, check) end
-    actors.place {id = guard, zone = zone, sprite = 72,
+    actors.place {id = "saffron-gate-" .. zone, zone = zone, sprite = 72,
         x = guardX, z = guardZ, dir = direction, talk = check}
     for lane = 0, width - 1 do
-        map:onInteract(x + lane * math.abs(dz), z + lane * math.abs(dx), stop, closed)
+        map:onInteract(x + lane * math.abs(dz), z + lane * math.abs(dx), check, closed)
     end
     map:onStep(function(e)
         if not closed() then return end
@@ -79,7 +76,7 @@ local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour
         if dx == 0 and v == 0 and u >= 0 and u < width
             or dz == 0 and u == 0 and v >= 0 and v < width then
             Q.run("saffron-gate", function()
-                stop()
+                check()
                 if closed() then Q.player:walkTo(e.x - dx, e.z - dz) end
             end)
         end

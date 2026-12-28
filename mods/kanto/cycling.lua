@@ -1,4 +1,3 @@
-local speak = require("mods.actors.speaker")
 local World = require("mods.world-kit.world")
 local Trainer = require("trainer")
 local Q = require("mods.scenario-kit.quest")
@@ -117,16 +116,14 @@ local function gate(zone, first, last)
     else
         actors.place {zone = zone, id = "cycling-guard", sprite = 72, x = 7, z = 9, dir = 1, talk = check}
     end
-    local guard = zone == 543 and map:npc(0) or "cycling-guard"
-    local function stop() speak(guard, check) end
-    for z = first, last do map:onInteract(5, z, stop, closed) end
+    for z = first, last do map:onInteract(5, z, check, closed) end
     map:onStep(function(e)
         if e.x ~= 6 or e.z < first or e.z > last then return end
         if west then
             west = false
             barrier()
         elseif closed() then
-            Q.run("cycling-check", stop)
+            Q.run("cycling-check", check)
         end
     end)
 end
