@@ -904,7 +904,7 @@ static void run_jobs(void)
             snprintf(dir, sizeof dir, "%s/jobs/j%d", A.work, i);
             cache_dir(j->state, shots, sizeof shots);
             make_dirs(shots);
-            snprintf(last, sizeof last, "frames 10\nshot d%02d\nframes 4\nquit", j->device);
+            snprintf(last, sizeof last, "wait ready_* 1\nshot d%02d\nquit", j->device);
             j->proc = start_game(j->state, j->device, dir, last, shots, NULL);
             j->started = SDL_GetTicks();
         }
@@ -1800,7 +1800,7 @@ static int batch_run(int all_devices)
                             snprintf(dir, sizeof dir, "%s/jobs/b%d", A.work, i);
                             snprintf(shots, sizeof shots, "%s/shots", dir);
                             make_dirs(shots);
-                            snprintf(tail, sizeof tail, "frames 10\nshot s%04d\nframes 4\nquit", last);
+                            snprintf(tail, sizeof tail, "wait ready_* 1\nshot s%04d\nquit", last);
                             j->device = next_d;
                             j->proc = start_game(last, next_d, dir, tail, shots, NULL);
                             j->started = SDL_GetTicks();

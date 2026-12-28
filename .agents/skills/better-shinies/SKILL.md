@@ -49,10 +49,9 @@ Faire deux passes visuelles et corriger les résultats faibles avant présentati
 2. Revoir les versions corrigées de face et de dos. Vérifier les aplats de dos, les couleurs partagées et les ombres inversées. Tester les cas sensibles en combat dans Eidos. Utiliser le mod isolé et une capture dans le dossier du lot.
 
 ```sh
-EIDOS_DEBUG_PARTY=387s:35 EIDOS_DEBUG_BATTLE="wild 389s 35" \
-  ./play-test --mods "$PWD/$lot/mod" --window --layout one \
-  --press A@1295:4 --press A@1350:4 --press A@1420:4 \
-  --frames 1810 --screenshot 1800 --screenshot-dir "$PWD/$lot"
+printf 'mash field A 35\nwait battle_map 1\nshot preview\nquit\n' > "$lot/steps"
+EIDOS_UI_SCRIPT="$PWD/$lot/steps" EIDOS_DEBUG_PARTY=387s:35 EIDOS_DEBUG_BATTLE="wild 389s 35" \
+  ./play-test --mods "$PWD/$lot/mod" --window --layout one --screenshot-dir "$PWD/$lot"
 ```
 
 Inspecter la capture. Inverser les espèces si nécessaire. Distinguer les contrôles de l’atelier des combats réellement observés.

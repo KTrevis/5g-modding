@@ -17,8 +17,17 @@ local function at(zone, x, z, dir)
     assert(pos.x == x and pos.z == z, "unexpected position "..pos.x..","..pos.z)
     if dir then assert(G.GetPlayerFacing() == dir, "unexpected facing") end
 end
-Mod.OnFrame(function(t)
-    if t == 900 then
+local phase, held = "start", 0
+local function press(dir)
+    G.HoldDirections(dir)
+    held = held + 1
+end
+Mod.OnFrame(function()
+    if not G.FieldReady() then return end
+    local pos = G.GetPlayer().position
+    if not pos then return end
+    if phase == "start" then
+        phase = "grid"
         at(391, 5, 5)
         for _,id in ipairs({427, 65534}) do
             local ok, reason = G.Warp(id, 4, 5, 2)
@@ -28,29 +37,44 @@ Mod.OnFrame(function(t)
         assert(not ok and reason == "destination")
         assert(G.Warp(391, 2, 5, 2, 0))
         assert(not G.Warp(391, 4, 5, 2))
-    elseif t == 1200 then
+    elseif phase == "grid" and pos.x == 2 then
+        phase = "blocked"
         at(391, 2, 5, 2)
         print("warp-grid-ok")
-    elseif t == 1350 then
+    elseif phase == "blocked" or phase == "default" then
+        -- Exercise exactly ten LEFT inputs against each blocked tile.
+        if held < 10 then press(2); return end
+        held = 0
+        if G.GetPlayerFacing() ~= 2 then return end
+        if phase == "default" then
+            at(391, 2, 5, 2)
+            print("warp-collision-ok")
+            assert(G.Warp(393, 4, 5, 3))
+            phase = "zone"
+            return
+        end
+        phase = "open"
         -- (1,5) has a native blocked flag. The first LEFT must fail.
         at(391, 2, 5, 2)
         assert(G.SetTileCollision(1, 5, "open"))
-    elseif t == 1500 then
+    elseif phase == "open" then
+        if pos.x == 2 then press(2); return end
         at(391, 1, 5, 2)
-    elseif t == 1650 then
+        phase = "return"
+    elseif phase == "return" then
+        if pos.x == 1 then press(3); return end
         at(391, 2, 5, 3)
         assert(G.SetTileCollision(1, 5, "default"))
-    elseif t == 1800 then
-        at(391, 2, 5, 2)
-        print("warp-collision-ok")
-        assert(G.Warp(393, 4, 5, 3))
-    elseif t == 2120 then
+        phase, held = "default", 0
+    elseif phase == "zone" and G.Zone() == 393 then
+        phase = "kanto"
         at(393, 4, 5, 3)
         print("warp-zone-ok")
         assert(G.Warp(473, 32, 52, 2))
-    elseif t == 2440 then
+    elseif phase == "kanto" and G.Zone() == 473 then
+        phase = "done"
         at(473, 32, 52, 2)
-        print("warp-kanto-ok")
+        print("test:warp-kanto-ok")
     end
 end)
 """
@@ -72,12 +96,10 @@ def main():
         shutil.copytree(ROOT / 'mods/kanto', kanto)
         cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
                '--window', '--windowed', '--layout', 'one',
-               '--mod', f'{mod};{kanto_mods(kanto)}', '--volume', '0', '--frames', '2470']
-        for frame in range(40, 531, 35):
-            cmd.extend(['--press', f'A@{frame}:4'])
-        for key in ('LEFT@1250:10', 'LEFT@1400:10', 'RIGHT@1550:10', 'LEFT@1700:10'):
-            cmd.extend(['--press', key])
-        env = game_env()
+               '--mod', f'{mod};{kanto_mods(kanto)}', '--volume', '0']
+        script = root / 'steps'
+        script.write_text("mash field A 35\nawait warp-kanto-ok\nquit\n")
+        env = game_env(EIDOS_UI_SCRIPT=str(script))
         env.pop('EIDOS_DEBUG_WARP', None)
         run = subprocess.run(cmd, env=env, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, errors='replace', timeout=120)

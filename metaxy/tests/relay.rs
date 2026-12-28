@@ -1,5 +1,8 @@
 //! Integration tests over real TCP on ephemeral ports.
 
+mod support;
+use support::wait_state;
+
 use metaxy::{Config, Server};
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -454,7 +457,7 @@ async fn rejoin_over_a_live_connection_closes_the_old_one_without_x() {
 
 #[tokio::test]
 async fn sessions_are_forgotten_after_the_expiry() {
-    let (_s, a) = start(Config {
+    let (server, a) = start(Config {
         session_expiry_ms: 600,
         ..cfg()
     })
@@ -463,14 +466,14 @@ async fn sessions_are_forgotten_after_the_expiry() {
     drop(j);
     h.expect('X', "2").await;
     drop(h);
-    sleep(Duration::from_millis(200)).await;
+    wait_state("host disconnected", 0, || server.connection_count()).await;
     // still in memory: the host can return
     let mut h = Client::join_raw(a, TOK1, &code, "Host").await;
     h.expect('W', "1 Host").await;
     h.expect_none().await;
     drop(h);
     // forgotten after the expiry
-    sleep(Duration::from_millis(2200)).await;
+    wait_state("session expired", 0, || server.session_count()).await;
     let mut c = Client::join_raw(a, TOK1, &code, "Host").await;
     c.expect_error(&format!("unknown-code no session has code {code}"))
         .await;
@@ -1027,19 +1030,28 @@ async fn secret_session(a: SocketAddr) {
         )
         .await;
     }
-    sleep(Duration::from_millis(300)).await;
-    while let Got::Frame(..) = j.read(Duration::from_millis(100)).await {}
+
     // refusals and a removal
     let mut c = Client::join_raw(a, TOK3, "ZZZZZZ", "Nobody").await;
     c.expect_error("unknown-code no session has code ZZZZZZ")
         .await;
     h.send('Q', b"2").await;
-    j.expect('E', "removed by the host").await;
+    // The removal follows all accepted D frames on this connection.
+    let mut received = 0;
+    loop {
+        match j.read(Duration::from_secs(3)).await {
+            Got::Frame('D', _) if received < 30 => received += 1,
+            Got::Frame('E', reason) => {
+                assert_eq!(reason, b"removed by the host");
+                break;
+            }
+            other => panic!("expected removal after {received} messages, got {other:?}"),
+        }
+    }
     h.expect('X', "2").await;
     let _ = code;
     h.send('B', b"").await;
     h.expect_closed().await;
-    sleep(Duration::from_millis(100)).await;
 }
 
 #[tokio::test]
@@ -1137,12 +1149,12 @@ async fn refusals_and_closes_are_logged_with_their_cause() {
     // handshake timeout
     let mut c = Client::connect(a).await;
     c.expect_closed().await;
-    sleep(Duration::from_millis(700)).await;
+    let mut h = _h;
+    h.expect_closed().await;
     // connection rate: four were used in this window
     let mut c = Client::connect(a).await;
     c.expect_closed().await;
     s.shutdown().await;
-    sleep(Duration::from_millis(100)).await;
     let t = log.text();
     for want in [
         "cause=\"idle timeout (",
