@@ -3,7 +3,7 @@
 ## Seventh wave in Eidos
 
 - The [city and dojo](saffron-city.md), [11 levels](silph.md) and [gym](saffron-gym.md) each have their own plug. The [Lavender Town module](../mods/kanto/tower_scope.lua) controls the four entrances. The three secondary slabs are triggered before testing the slab collision. The mod also blocks their approach tiles. The drink of the posts and the rescue of Mr. Fuji remain independent.
-- The [Office](../mods/kanto/silph_office.lua) uses line 91 for Blue, or 575 for a custom name. In 487 the rival watches the passage in (19, 5). His victory over the player leaves the slab closed. After his defeat, he joins the slab and disappears. The native employee in (17, 8) gives Lapras at level 15, including after liberation. A shipment to the PC counts as a successful donation.
+- Dans [le bureau du 7e étage](silph.md#combat-trio-du-7e-étage), Red et Blue affrontent Ariane, Amos et Lambda avec le joueur. Une défaite laisse le panneau fermé. Après la victoire, l’employé en (20, 5) donne Lokhlass au niveau 25, même après la libération. Un envoi au PC compte comme un don réussi.
 - In 491, entering the office by the south triggers the duel. Line 13 of the mod takes back the graphics of line 24 with four opponents. The victory removes the grunts and opens the gym. The president in (14, 9) gives the Master Ball in a separate dialogue. The gift remains available if the Bag is full.
 - The Card Key is the duplicate 645 of the map 475. The TM36, 46, 31, 09 and 03 match the 646 to 650 objects and the 108 to 112 machines. TM26 and 29, the Poké Doll and the Master Ball use native objects. The [office tests](../mods/kanto/tests/silph_office.lua) cover the three teams, defeats, reloads and unique gifts.
 - A defeat refers to [last visited centre](mewtwo.md), even if this Center is in another city.
@@ -33,7 +33,7 @@ English text in `text/SilphCo7F.asm` → [`_SilphCo7FRivalWaitedHereText`](maps/
 
 ## Gen V checks
 
-The [Saffron City map](../maps/README.md#saffron-city) points out four entrances to hall 481, open card doors and decorative NPCs. Check the four accesses before and after Fuji. Test the slabs, elevator and persistence of each door. Control a defeat against the rival or Giovanni, the return after backup, saturated storage at the dojo and a full bag at the president. Dojo 476 should not assign the badge of the gym 477.
+The [Saffron City map](../maps/README.md#saffron-city) points out four entrances to hall 481, open card doors and decorative NPCs. Check the four accesses before and after Fuji. Test the slabs, elevator and persistence of each door. Control a defeat against Team Rocket or Giovanni, the return after backup, saturated storage at the dojo and a full bag at the president. Dojo 476 should not assign the badge of the gym 477.
 
 ## Gen I reference sheets
 

@@ -24,8 +24,15 @@ extern BwBattleProfile bw_battle_profile;
 /* A ball is resolved before the optional escape. The client can resolve
  * a command immediately or wait for the owner to supply the turn. */
 typedef struct { int ball, escape; } BwScriptedTurn;
+/* Each temporary partner brings one Pokemon and four single-target moves. */
+typedef struct { unsigned short species, level, moves[4]; } BwRivalMon;
+/* Two partners and up to three opposing names, in portrait order. */
+typedef struct { char label[5][33]; } BwVsNames;
+typedef struct { char name[49]; BwRivalMon allies[2]; BwVsNames vs; } BwRivalDuel;
 typedef struct {
-    int rivalTriple; /* Standalone three-on-three prototype only. */
+    int rivalTriple, vsFrame, vsHold;
+    BwVsNames vs;
+    BwRivalMon allies[2]; /* zero for the standalone demo, which supplies its own party */
     /* Projected release points in particle coordinates, by near lane. */
     struct { int x, y, frames; } throwHand[3];
     int active, stock, choice, ready, delay, body, throwFrame, reacting;

@@ -148,6 +148,7 @@
  */
 #ifdef EIDOS_FIELD_SCENES
 #include "battle_profile.h"
+enum { FAR_LEAD = 9, FAR_LEFT = 11, FAR_RIGHT = 13, EXECUTIVE_CLASS = 12 };
 #endif
 #include "btlv_mcss_shared_types.h"
 
@@ -461,6 +462,22 @@ void BTLV_MCSS_Update(BtlvMcssWork *work)
         }
     }
 #ifdef EIDOS_FIELD_SCENES
+    /* The opposing trio shares the lead's intro motion and fade. */
+    if (bw_battle.rivalTriple && BTLV_MCSS_IsSpriteLoaded(work, FAR_LEAD)) {
+        int lead = BTLV_MCSS_FindSpriteIndex(work, FAR_LEAD);
+        struct McssWork *boss = (struct McssWork *)work->sprites[lead].mcss;
+        int gap = (gBtlvMcssSlotPosTriple[4].x - gBtlvMcssSlotPosTriple[0].x) / 3;
+        for (int side = FAR_LEFT; side <= FAR_RIGHT; side += 2) {
+            int idx = BTLV_MCSS_FindSpriteIndex(work, side);
+            if (idx < 0) continue;
+            BtlvMcssVec v;
+            MCSS_GetPosition(boss, (u32 *)&v);
+            v.x += side == FAR_LEFT ? -gap : gap;
+            MCSS_SetPosition((struct McssWork *)work->sprites[idx].mcss, (u32 *)&v);
+            MCSS_SetAlpha((struct McssWork *)work->sprites[idx].mcss, MCSS_GetAlpha(boss));
+            BTLV_MCSS_SetVanishMode(work, side, MCSS_GetVanishFlag(boss) != 0);
+        }
+    }
     /* The triple intro drives only the lead trainer. Follow its entry and
      * exit tween with the two partners. */
     if (bw_battle.rivalTriple && BTLV_MCSS_IsSpriteLoaded(work, BW_NEAR_TRAINER)) {
@@ -668,6 +685,12 @@ void BTLV_MCSS_AddTrainer(BtlvMcssWork *work, u32 trainer, int pos)
         work->sprites[i].pos = pos;
         BTLV_MCSS_MakeAddWorkFromTrainer(trainer, &addWork, pos);
 #ifdef EIDOS_FIELD_SCENES
+        /* Reuse the lead's animation with an independent texture and palette. */
+        if (bw_battle.rivalTriple && trainer == EXECUTIVE_CLASS && (pos == FAR_LEFT || pos == FAR_RIGHT)) {
+            int base = 8 * (pos == FAR_LEFT ? 13 : 14);
+            addWork.textureMember = base + 1;
+            addWork.paletteMember = base + 7;
+        }
         /* Apply demonstration outfits only to the near trainer. */
         if (pos == BW_NEAR_TRAINER && bw_battle_profile.instructor) {
             if (bw_battle_profile.instructorRig) {
@@ -685,6 +708,9 @@ void BTLV_MCSS_AddTrainer(BtlvMcssWork *work, u32 trainer, int pos)
         if (bw_battle.rivalTriple && pos == BW_NEAR_TRAINER) {
             BTLV_MCSS_AddTrainer(work, 7, 10);
             BTLV_MCSS_AddTrainer(work, 8, 12);
+        } else if (bw_battle.rivalTriple && pos == FAR_LEAD && trainer == EXECUTIVE_CLASS) {
+            BTLV_MCSS_AddTrainer(work, trainer, FAR_LEFT);
+            BTLV_MCSS_AddTrainer(work, trainer, FAR_RIGHT);
         }
 #endif
     }
@@ -695,8 +721,8 @@ void BTLV_MCSS_RemoveSprite(BtlvMcssWork *work, int pos)
     int idx = BTLV_MCSS_FindSpriteIndex(work, pos);
 
 #ifdef EIDOS_FIELD_SCENES
-    if (bw_battle.rivalTriple && pos == BW_NEAR_TRAINER) {
-        for (int side = 10; side <= 12; side += 2)
+    if (bw_battle.rivalTriple && (pos == BW_NEAR_TRAINER || pos == FAR_LEAD)) {
+        for (int side = pos + 2; side <= pos + 4; side += 2)
             if (BTLV_MCSS_IsSpriteLoaded(work, side)) BTLV_MCSS_RemoveSprite(work, side);
     }
 #endif

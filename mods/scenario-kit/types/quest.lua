@@ -90,8 +90,9 @@ function NPC:say(text) end
 ---@param name string 1..48 UTF-8 bytes.
 ---@param class? integer 1..104 or zero for the original.
 ---@param music? integer Override the battle music for this duel.
+---@param rivals? { [integer]: integer[], names?: string[] } Temporary allies and optional VS names for a triple.
 ---@return integer outcome Compare with Mod.Game.OUTCOME_WIN.
-function NPC:battle(trainer, name, class, music) end
+function NPC:battle(trainer, name, class, music, rivals) end
 
 ---@class EidosQuestMap
 ---@field trackSource? fun():string?

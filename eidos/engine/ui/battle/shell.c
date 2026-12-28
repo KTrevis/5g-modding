@@ -300,9 +300,10 @@ void bt_shell_draw(EidosUiCtx *c, const Bt *b, const Shell *s, const char *promp
             poke = bt_gauge_poke(b, s->own_vp[i], poke);
         }
         bt_mon_view(poke, &m);
-        if (bw_battle.rivalTriple) {
-            if (m.species == 3) strcpy(m.name, "Red");
-            if (m.species == 9) strcpy(m.name, "Blue");
+        if (bw_battle.rivalTriple && poke) {
+            /* The party ID, unlike the species or field position, tracks ownership. */
+            if (poke[0x19] == 0) strcpy(m.name, "Red");
+            if (poke[0x19] == 2) strcpy(m.name, "Blue");
         }
         if (gs > 0) {
             m.hp = gv.hp;

@@ -455,8 +455,9 @@ function Mod.Game.DefineTrainer(name, class, party, defeat, ai, rate, double) en
 ---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
 ---@param class? integer Trainer class 1..104. Zero or nil retains the original.
 ---@param music? integer Battle sequence ID (native BGM or appended player 0). Defaults to the trainer theme.
+---@param rivals? { [integer]: integer[], names?: string[] } Two allies as {species, level, move1, move2, move3, move4}. Optional VS names in Red, Blue order, then three foes from left to right.
 ---@return boolean queued False if busy, no party, or an invalid trainer row.
-function Mod.Game.StartTrainerDuel(id, name, class, music) end
+function Mod.Game.StartTrainerDuel(id, name, class, music, rivals) end
 
 ---@return boolean healed True if the party could be restored on the idle field.
 function Mod.Game.HealParty() end

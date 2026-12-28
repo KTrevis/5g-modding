@@ -1,1 +1,4 @@
 0x3100 = sprites/rival-red.png like 0x0D
+0x3101 = sprites/rocket-ariana.png like 0x0D
+0x3102 = sprites/rocket-archer.png like 0x0D
+0x3103 = sprites/rocket-petrel.png like 0x0D

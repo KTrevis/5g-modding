@@ -8,12 +8,22 @@ local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
 local function yes() return true end
+local music = 1018
 local function spawn(spec)
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000 + #actors, x = spec.x, z = spec.z, dir = spec.dir}
     actors[spec.id] = actor
     actors[#actors + 1] = actor
     function actor:Play(steps)
+        if spec.id == "tower-red" then
+            assert(music == 2157 and not state.redTowerMemorial)
+            assert(#steps == 1 and steps[1][3] == 1 and steps[1][2] == 0)
+            self.x = self.x + steps[1][1]
+            assert((self.x == 13 or self.x == 14) and self.z == 11)
+            assert(self.x ~= pos.x or self.z ~= pos.z)
+            self.state = "done"
+            return true
+        end
         assert(spec.sprite == 202 and state.beatTowerRival)
         for _, vector in ipairs(steps) do
             for _ = 1, vector[3] do
@@ -31,7 +41,6 @@ local function spawn(spec)
     function actor:Despawn() actors[spec.id] = nil return true end
     return actor
 end
-local music = 1018
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -42,7 +51,7 @@ Mod = {
     Game = {
         FieldMusic = function() return music end,
         ChangeMusic = function(id) music = id return true end,
-        Move = {right = function(n) return {1,0,n} end, down = function(n) return {0,1,n} end,
+        Move = {left = function(n) return {-1,0,n} end, right = function(n) return {1,0,n} end, down = function(n) return {0,1,n} end,
             sequence = function(s) return s end},
         Zone = function() return zone end, FieldReady = yes,
         HoldDirections = function(dir) facing = dir or facing end,
@@ -80,7 +89,9 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
-Q.state{fields = {rivalName = "string", starterChoice1g = "number", beatTowerRival = "boolean"}}
+local fields = require("rivals_fields")
+fields.starterChoice1g, fields.rescuedFuji = "number", "boolean"
+Q.state{fields = fields}
 require("tower_entry")
 Q.register()
 
@@ -121,7 +132,36 @@ enter(502)
 for _, who in ipairs({"host", "woman", "man", "girl", "channeler"}) do talk("tower-" .. who) end
 enter(503)
 talk("tower-scope-hint")
-assert(messages == 6 and duels == 0)
+assert(messages == 7 and duels == 0)
+assert(actors["tower-red"] and not actors["tower-keepsake"])
+step(16, 11)
+assert(not state.redTowerMemorial)
+step(15, 11)
+assert(state.redTowerMemorial and not state.beatTowerRival and duels == 0)
+assert(actors["tower-red"].x == 13 and actors["tower-keepsake"].x == 14)
+assert(messages == 10)
+step(14, 12)
+assert(messages == 10)
+talk("tower-keepsake")
+assert(messages == 12 and actors["tower-keepsake"])
+reload()
+assert(state.redTowerMemorial and actors["tower-keepsake"])
+enter(502)
+pos = {x = 9, z = 11}
+talk("tower-girl")
+assert(messages == 14 and actors["tower-girl"].dir == 3)
+state.rescuedFuji = true
+enter(503)
+assert(not actors["tower-red"] and actors["tower-keepsake"])
+state.redTowerMemorial = nil
+enter(503)
+step(15, 11)
+assert(not actors["tower-red"] and not actors["tower-keepsake"] and not state.redTowerMemorial)
+state.rescuedFuji = nil
+enter(503)
+pos = {x = 13, z = 12}
+talk("tower-red")
+assert(state.redTowerMemorial and actors["tower-keepsake"] and duels == 0)
 for i = 1, 3 do
     state.starterChoice1g, state.rivalName, state.beatTowerRival = i, i == 1 and "Rudy" or nil, nil
     outcome = 1
@@ -144,4 +184,4 @@ enter(503)
 pos = {x = 20, z = 9}
 talk("tower-rival")
 assert(state.starterChoice1g == 2 and state.beatTowerRival)
-print("Tower lobby, Scope hint, rival parties, retry, exits and reload OK")
+print("Tower lobby, Growlithe memorial, Scope hint, rival parties, retry, exits and reload OK")

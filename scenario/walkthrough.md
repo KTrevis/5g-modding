@@ -94,7 +94,7 @@ The [mod](../mods/kanto/main.lua) covers the twelve waves up to the Cerulean Cav
 
 ### Sixth wave
 
-- [Entrance of the Tower](tower-entrance.md) — Blue can be faced before Celdon City. The three teams of five Pokémon depend on the starter.
+- [Entrance of the Tower](tower-entrance.md) — Blue can be faced before Celadon City. Before rescuing Mr. Fuji, visit Red by the graves on 2F and return to the girl downstairs.
 - [Floors 3F to 6F](tower-floors.md) — Thirteen exorcists, eight objects and four 5F care tiles.
 - [Spectres and stairs](lavender.md#sixth-wave-in-eidos) — The Silph Scope of the den reveals Marowak. Only victory frees the passage.
 - [Mr. Fuji](tower-fuji.md) — After the three grunts, the return to the refuge moves the guard of the Silph. Talking to Mr. Fuji gives the Poké Flute (644). The flute will serve on Routes 12 and 16.
@@ -103,7 +103,7 @@ The [mod](../mods/kanto/main.lua) covers the twelve waves up to the Cerulean Cav
 
 - [Saffron City and dojo](saffron-city.md) — Mr. Psy's dojo and donation are accessible during the occupation. The choice of Kicklee or Tygnon is final after a successful donation.
 - [Silph](silph.md) — The rescue of Mr. Fuji opens all four accesses. The Card Key of the 5F opens the floor controls. The route to the Presidency passes through two slabs, to the 3F and then to the 7F.
-- [Blue and Giovanni](saffron.md#seventh-wave-in-eidos) — The 7F duel gives access to the last wing. Victory at the 11F frees the city. Lapras and the Master Ball are two separate gifts.
+- [Red, Blue and Giovanni](silph.md) — Team up with Red and Blue against Ariana, Archer and Petrel in a Triple Battle on 7F. Defeat Giovanni alone on 11F to free the city. Lapras and the Master Ball are two separate gifts.
 - [Saffron City Gym](saffron-gym.md) — The transporters drive to Sabrina, the Marais Badge and the TM46. The Copier exchanges a Doll Poké for the TM31.
 
 ### Eighth wave

@@ -12,8 +12,8 @@ déclarée dans [source.py](source.py) est acceptée. Noir et Blanc conservent
 leur import habituel. Le lancement direct du moteur contourne cette étape.
 
 Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
-Il ne conserve pas la ROM. Le lanceur vérifie les [536 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
-et les [91 sorties Kenon](packs.sha256)
+Il ne conserve pas la ROM. Le lanceur vérifie les [548 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
+et les [92 sorties Kenon](packs.sha256)
 avant de publier le cache dans `launcher/heartgold-ipkj-v1` sous le répertoire
 des données Eidos. Il installe les fichiers manquants dans le mod.
 Même si le profil est complet, il remplace les anciennes copies du dépôt
@@ -200,7 +200,7 @@ Le [compilateur](packs.py) lit les plans du dépôt et utilise la ROM Noir ou
 Blanc choisie dans Eidos. Pour le développement, `DATA` indique cette ROM ou
 son extraction. Le binaire Kenon lit les modèles et les textures produits
 par la conversion dans `KENON_ROM_ASSETS`. Sans cette variable il consulte
-le worktree. Les 91 sorties du [manifeste](packs.sha256) comprennent 54 blocs
+le worktree. Les 92 sorties du [manifeste](packs.sha256) comprennent 54 blocs
 de carte, 12 banques saisonnières, 3 packs de bâtiments, leurs 3 banques de
 textures et 19 sprites. Les emplacements 779 et 780 restent réservés aux
 créations externes de PurpleZaffre. Le sprite 764 utilise la planche IPKJ

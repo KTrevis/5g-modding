@@ -296,7 +296,7 @@
 "    if row and row > 0 then return row end\n"
 "    return nil, \"unavailable\"\n"
 "end\n"
-"function game.StartTrainerDuel(id, name, class, music) return sdk.TrainerDuel(id, name, class, music) == 1 end\n"
+"function game.StartTrainerDuel(id, name, class, music, rivals) return sdk.TrainerDuel(id, name, class, music, rivals) == 1 end\n"
 "function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end\n"
 "function game.GivePokedex() return sdk.GivePokedex() == 1 end\n"
 "function game.HealParty() return sdk.HealParty() == 1 end\n"

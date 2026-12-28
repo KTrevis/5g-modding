@@ -70,7 +70,7 @@ static void battle(void)
 /* Stop at the native encounter creator. One trainer controls both sides
  * of the opposing party in a double battle, just as in the field script. */
 struct GameSystem { u8 pad[32]; void *field; };
-struct GameEvent { u64 work[8]; };
+struct GameEvent { u64 work[40]; };
 struct GameData;
 struct FieldMap;
 struct Party;
@@ -100,7 +100,7 @@ struct GameEvent *ov010_EVENT_BATTLE_CreateEncounterTask(struct GameSystem *s, s
                                                         int format, int ally, int id, int second, int options)
 {
     CHECK(s == gs && map == gs->field && !ally && options == 1);
-    CHECK(format == calls && id == calls + 1 && second == (format ? id : 0));
+    CHECK(format == calls && id == (format == 1 ? 2 : 1) && second == (format == 1 ? id : 0));
     ++calls;
     return NULL;
 }
@@ -112,7 +112,7 @@ static void trainer_duel(void)
         'N','A','R','C', 0xfe,0xff,0,1, 120,0,0,0, 16,0,2,0,
         'B','T','A','F', 36,0,0,0, 3,0,0,0,
         [32]=20, [36]=20, [40]=40, [44]=40, [48]=60,
-        [52]='G','M','I','F',68,0,0,0, [83]=1, [102]=1, [103]=2
+        [52]='G','M','I','F',68,0,0,0, [83]=3, [102]=1, [103]=2
     };
     FILE *f = fopen("a/0/9/2", "wb");
     CHECK(f && fwrite(records, 1, sizeof records, f) == sizeof records && !fclose(f));
@@ -130,6 +130,17 @@ static void trainer_duel(void)
     ready = 2;
     CHECK(bw_lua_trainer_duel(2, "Pair", 0, 0) && current == &request);
     CHECK(run(current, &step, request.work) && calls == 2);
+    current = NULL;
+    BwRivalDuel trio = {.name = "Grunt", .allies = {{3,37,{345,188,202,36}}, {9,37,{352,58,44,401}}}};
+    BwLuaRequest r = {.args = {sizeof trio, 1, 39}};
+    ready = 0;
+    CHECK(bw_service_battle(0, ".", LUA_TRAINER_DUEL, &r, (char *)&trio) && !r.result && !current);
+    ready = 1;
+    trio.vs.label[4][32] = 1;
+    CHECK(!bw_service_battle(0, ".", LUA_TRAINER_DUEL, &r, (char *)&trio) && !current);
+    trio.vs.label[4][32] = 0;
+    CHECK(bw_service_battle(0, ".", LUA_TRAINER_DUEL, &r, (char *)&trio) && r.result && current == &request);
+    CHECK(run(current, &step, request.work) && calls == 3);
 }
 
 int main(void)

@@ -159,6 +159,8 @@ def verify(out):
                         if p.is_file() and p.name not in {"door_pc_op.nsbca", "door_pc_cl.nsbca"})
     expected.update(p.relative_to(ROOT) for p in (ROOT / ROOM.parent).glob("hg_*.png"))
     expected.add(Path("mods/kanto/kanto.leaders"))
+    expected.update(Path("mods/kanto/sprites") / name for name in (
+        "rival-red.png", "rocket-ariana.png", "rocket-archer.png", "rocket-petrel.png"))
     expected.update([SOUND / "sdat.txt", Path("scenario/music/hgss.csv"), Path("maps/plans/bike.png")])
     expected.update(SOUND.parent / f"slot_{part}.lua" for part in ("panel", "tiles", "painter"))
     with (HERE / "sprites.tsv").open() as stream:

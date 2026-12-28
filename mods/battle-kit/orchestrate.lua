@@ -56,11 +56,11 @@ local function orchestrate(S)
         return false
     end
 
-    function combat.trainer(trainer, name, class, music)
+    function combat.trainer(trainer, name, class, music, rivals)
         local scene = S.running()
         -- No outcome: the campaign records neither a win nor a loss.
         if S.exploring then return nil end
-        while not G.StartTrainerDuel(trainer, name, class, music) do pause("start battle") end
+        while not G.StartTrainerDuel(trainer, name, class, music, rivals) do pause("start battle") end
         scene.trainer = trainer
         while not scene.outcome do pause("battle " .. trainer, nil, true) end
         local outcome = scene.outcome

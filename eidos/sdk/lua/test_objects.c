@@ -3,6 +3,7 @@
 #include "map_regions.h"
 #include "access.h"
 #include "reward.h"
+#include "battle_profile.h"
 #include <stddef.h>
 #include "mod_loader.h"
 #include <stdio.h>
@@ -385,7 +386,14 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     }
     case LUA_TRAINER_DUEL:
-        if (r->args[1] == 491) {
+        if (r->args[1] == 34) {
+            BwRivalDuel duel;
+            CHECK(r->args[0] == sizeof duel && r->args[2] == 39);
+            memcpy(&duel, bytes, sizeof duel);
+            CHECK(!strcmp(duel.name, "Grunt") && duel.allies[0].species == 3 && duel.allies[1].species == 9);
+            CHECK(!strcmp(duel.vs.label[1], "Rudy") && !strcmp(duel.vs.label[4], "Petrel"));
+            CHECK(duel.allies[0].level == 37 && duel.allies[1].moves[3] == 401);
+        } else if (r->args[1] == 491) {
             CHECK(r->args[0] == 4 && !strcmp(bytes, "Red"));
             CHECK(r->args[2] == 100 && r->args[3] == 2158);
         } else {
@@ -598,6 +606,7 @@ int main(void)
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4) == 616)\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43,training={ivs={1,2,3,4,5,31},evs={255,0,0,0,0,0},nature=17,friendship=201,shiny=true}},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
+          "  assert(Game.StartTrainerDuel(34,'Grunt',39,nil,{{3,37,345,188,202,36},{9,37,352,58,44,401},names={'Red','Rudy','Ariana','Archer','Petrel'}}))\n"
           "  assert(Game.StartTrainerDuel(491,'Red',100,2158))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"

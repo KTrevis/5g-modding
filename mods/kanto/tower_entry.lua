@@ -1,5 +1,6 @@
 local Patrol = require("mods.actors.patrol")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local kit = require("mods.cutscene-kit.cutscene")
 local startRivalMusic = require("rival_music")
 local state, M = Q.data, Patrol.Move
 local actors, Trainer = require("actors"), require("trainer")
@@ -24,12 +25,62 @@ actors.place {zone=LOBBY, id="tower-woman", x=18, z=9, dir=0, sprite=26,
     end}
 visitor(LOBBY, "tower-man", 11, 15, 1, 25,
     "I came to say a prayer for Clefairy. I thought I was all cried out...")
-visitor(LOBBY, "tower-girl", 10, 11, 3, 14,
-    "Growlithe used to wait for me at the door. I still look for him when I come home.")
+actors.place {zone = LOBBY, id = "tower-girl", x = 10, z = 11, dir = 3, sprite = 14,
+    talk = function()
+        if state.redTowerMemorial then
+            Q.say("He left it there? Thank you for telling me.")
+            return Q.say("Growlithe used to bring me that ball whenever he wanted to go for a walk.")
+        end
+        Q.say("Growlithe used to wait for me at the door. I still look for him when I come home.")
+        if not state.rescuedFuji then
+            Q.say("I asked the boy in the red cap to take something upstairs for me. I couldn't go up there.")
+        end
+    end}
 visitor(LOBBY, "tower-channeler", 21, 10, 2, 184,
     "I'm a Channeler. Some of the spirits upstairs are stirring up trouble.")
 visitor(UPPER, "tower-scope-hint", 7, 10, 3, 184,
     "Even we Channelers can't tell who's haunting this tower. A Silph Scope could reveal their true forms.")
+
+-- The girl downstairs entrusted Red with Growlithe's ball. It stays here
+-- after Fuji returns home and can never be taken as a field item.
+local function inscription()
+    Q.say("The Poké Ball is covered in tiny tooth marks.")
+    Q.say("Growlithe's name is on the tag.")
+end
+local placeBall = actors.place {zone = UPPER, id = "tower-keepsake", x = 14, z = 11, dir = 1, sprite = 110,
+    when = function() return state.redTowerMemorial end, talk = inscription}
+
+local function memorial(red)
+    if state.redTowerMemorial then return Q.say("Red: ...") end
+    local p = Q.player:position()
+    if not p then return end
+    -- A save can resume on the tile where the offering will appear.
+    if p.x == 14 and p.z == 11 and not Q.player:walkTo(14, 12) then return end
+    local restore = startRivalMusic("red")
+    red:Face(3)
+    kit.wait(30)
+    if Q.walk(red, {M.right(1)}) then
+        red:Face(0)
+        Q.say("Red: ...")
+        if Q.walk(red, {M.left(1)}) then
+            red:Face(3)
+            state.redTowerMemorial = true
+            placeBall()
+            kit.wait(45)
+            inscription()
+        end
+    end
+    restore()
+end
+
+actors.place {zone = UPPER, id = "tower-red", x = 13, z = 11, dir = 0, sprite = require("rival_sprites").red.sprite,
+    when = function() return not state.rescuedFuji end, talk = memorial}
+Q.map(UPPER):onStep(function(e)
+    if state.redTowerMemorial or state.rescuedFuji then return end
+    if not (e.x == 15 and e.z == 11 or e.z == 12 and e.x >= 13 and e.x <= 15) then return end
+    local red = Patrol.GetNPC("tower-red")
+    if red then Q.run("tower-memorial", function() memorial(red) end) end
+end)
 
 -- Party order follows the player's choice in Pallet Town.
 local function growlithe(level) return {58, level, 18, 44, 52, 46} end

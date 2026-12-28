@@ -9,63 +9,111 @@ local Trainer, silph, items = require("trainer"), require("silph"), require("ite
 local SEVENTH, OFFICE = 487, 491
 local seventh, office = Q.map(SEVENTH), Q.map(OFFICE)
 
--- The panel beyond the rival leads to the isolated west corridor on 11F.
+-- The original rival victory still unlocks the panel and Lapras on old saves.
 local P = require("mods.progression-kit.progression")
 local waiting = P.define("silph.rival", {
-    P.flag(state, "beatSilphRival", "Rival battle still available", false),
+    P.flag(state, "beatSilphRival", "Panel still guarded by Team Rocket", false),
     P.flag(state, "beatSilphBoss", "Before defeating Giovanni", false),
 })
--- A directional warp fires before collision on the pad itself.
 local function panel() return World.block(22, 7, (waiting())) end
-seventh:onInteract(22, 7, function() Q.say("Your rival is waiting by the table.") end, waiting)
+seventh:onInteract(22, 7, function() Q.say("Team Rocket is guarding the warp panel.") end, waiting)
 actors.onEnter(SEVENTH, panel)
-local function growlithe(level) return {58, level, 18, 44, 52, 36} end
-local function gyarados(level) return {130, level, 22, 44, 82, 56} end
-local function exeggcute(level) return {102, level, 34, 140, 95, 73} end
-local teams = {
-    {exeggcute(38), gyarados(35), {6, 40, 66, 53, 163, 17}},
-    {growlithe(38), exeggcute(35), {9, 40, 67, 55, 44, 130}},
-    {gyarados(38), growlithe(35), {3, 40, 65, 75, 73, 77}},
-}
 
-local function rival(actor)
-    local info = actor:Inspect()
-    if not info or not waiting() then return end
+-- Red took the remaining starter. Each ally brings one fully evolved partner.
+local venusaur = {3, 37, 345, 188, 202, 36}
+local charizard = {6, 37, 53, 403, 337, 163}
+local blastoise = {9, 37, 352, 58, 44, 401}
+local partners = {{blastoise, charizard}, {venusaur, blastoise}, {charizard, venusaur}}
+local squad = {
+    {110, 35, 26, 124, 108, 351, 372}, -- Weezing
+    {229, 38, 18, 53, 555, 44, 123},   -- Houndoom
+    {24, 35, 22, 242, 305, 137, 44},   -- Arbok
+}
+local looks = require("rival_sprites")
+local function hasBattler()
+    for _, mon in ipairs(G.GetParty()) do
+        if mon.isEgg == 0 and mon.hp > 0 then return true end
+    end
+    return false
+end
+
+local function defend()
+    if not waiting() then return end
+    local blue, red = Patrol.GetNPC("silph-rival"), Patrol.GetNPC("silph-red")
+    local guard = Patrol.GetNPC("silph-archer")
+    local ariana, petrel = Patrol.GetNPC("silph-ariana"), Patrol.GetNPC("silph-petrel")
+    local info = guard and guard:Inspect()
+    if not blue or not red or not ariana or not petrel or not info then return end
     local name = state.rivalName or "Blue"
-    local restoreMusic = startRivalMusic()
-    Q.say(name .. ": I knew you'd get here! Team Rocket's looking for the president.")
-    Q.say(name .. ": Before you rush in, show me how far you've come since Lavender!")
-    while not teams[state.starterChoice1g] do
+    if not hasBattler() then
+        Q.say(name .. ": You need a Pokémon that can battle!")
+        return
+    end
+    local restore = startRivalMusic()
+    blue:Face(0)
+    Q.say(name .. ": Over here! That panel leads straight to the president.")
+    blue:Face(1)
+    guard:Face(0)
+    ariana:Face(0)
+    petrel:Face(0)
+    Q.say("Archer: Giovanni gave us one order. Nobody gets through.")
+    Q.say("Ariana: I'll take the one in red.")
+    Q.say("Petrel: Then the loud one's mine!")
+    red:Face(3)
+    Q.say("Red: ...")
+    blue:Face(2)
+    Q.say(name .. ": Oh, I get it! Three of us. Three Poké Balls on Gramps' table...")
+    local p = Q.player:position()
+    if p.z == 5 then
+        Q.player:walkTo(18, 5)
+        Q.player:walkTo(18, 6)
+    end
+    Q.say(name .. ": Take the middle! Red and I have your back!")
+    blue:Face(1)
+    red:Face(1)
+    while not partners[state.starterChoice1g] do
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    local team = teams[state.starterChoice1g]
-    local won = Trainer.fight(seventh:npc(info.object), name, 103, {
-        {18, 37, 51, 17, 28, 98}, team[1], team[2], {65, 35, 28, 60, 50, 105}, team[3],
-    })
-    restoreMusic()
+    local pair = partners[state.starterChoice1g]
+    local won = Trainer.fight(seventh:npc(info.object), "Executives", 12, squad,
+        {id = "silph-executives", ai = 7, moneyRate = 12, defeat = "All three of us... defeated?",
+         rivals = {pair[1], pair[2], names = {"Red", name, "Ariana", "Archer", "Petrel"}}})
+    restore()
     if not won then return end
     state.beatSilphRival = true
-    Q.say(name .. ": All right, the next panel is yours. I'm off to the Pokémon League!")
-    local M = Patrol.Move
-    local player = Q.player:position()
-    local path = player and player.x == 19 and player.z == 7
-        and {M.left(1), M.down(2), M.right(3)}
-        or {M.down(2), M.right(2)}
     panel()
-    actors.leave(actor, path, "warp")
+    local M = Patrol.Move
+    Q.say("Archer: Ariana! Petrel! Fall back!")
+    actors.leave(petrel, {M.right(2)}, "warp")
+    actors.leave(guard, {M.right(3)}, "warp")
+    actors.leave(ariana, {M.right(4)}, "warp")
+    blue:Face(2)
+    red:Face(3)
+    Q.say(name .. ": Heh. You two almost kept up with me! Go on. We'll get everyone out.")
+    actors.leave(blue, {M.up(2), M.right(2)}, "warp")
+    Q.say("Red: ...!")
+    actors.leave(red, {M.up(2), M.right(4)}, "warp")
+    -- The allies can finish the battle after the player's last Pokemon faints.
+    -- Keep their win, but never leave a party with no usable member on the field.
+    if not hasBattler() and G.Whiteout() ~= 0 then Q.player:heal() end
 end
-actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 0, sprite = 202,
-    when = waiting, talk = rival}
+actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 1, sprite = looks.blue.sprite,
+    when = waiting, talk = defend}
+actors.place {zone = SEVENTH, id = "silph-red", x = 17, z = 6, dir = 1, sprite = looks.red.sprite,
+    when = waiting, talk = defend}
+actors.place {zone = SEVENTH, id = "silph-ariana", x = 17, z = 8, dir = 0, sprite = 0x3101,
+    when = waiting, talk = defend}
+actors.place {zone = SEVENTH, id = "silph-archer", x = 18, z = 8, dir = 0, sprite = 0x3102,
+    when = waiting, talk = defend}
+actors.place {zone = SEVENTH, id = "silph-petrel", x = 19, z = 8, dir = 0, sprite = 0x3103,
+    when = waiting, talk = defend}
 seventh:onStep(function(e)
-    if not waiting() or e.z ~= 5 or e.x < 17 or e.x > 19 then return end
-    local actor = Patrol.GetNPC("silph-rival")
-    if actor then Q.run("silph-rival", function() rival(actor) end) end
+    if waiting() and e.z == 5 and e.x >= 17 and e.x <= 19 then Q.run("silph-rival", defend) end
 end)
 
--- A native employee leaves the last dynamic slot available for Blue.
 actors.onTalk(seventh:npc(0), function()
-    if waiting() then Q.say("Your friend has been waiting for you by that panel.") return end
+    if waiting() then Q.say("Please stop those three!") return end
     if state.gotLapras then Q.say("Lapras loves to carry people across the sea. Take good care of it!") return end
     if Q.ask("I've kept Lapras safe here. Will you take it somewhere it can swim freely?") ~= 1 then return end
     local destination = G.GivePokemon(131, 25)

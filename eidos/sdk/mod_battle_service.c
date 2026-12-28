@@ -1,10 +1,17 @@
 #include "battle_profile.h"
 #include "mod_scene.h"
+#include <stdio.h>
 
 BwBattleState bw_battle;
 BwBattleProfile bw_battle_profile;
 
 static int named_duel;
+
+void bw_trio_choice(int id, int slot, int species, int move, int target)
+{
+    fprintf(stderr, "trio: %s slot=%d species=%d move=%d target=%d\n",
+            id == 1 ? "player" : id == 0 ? "Red" : "Blue", slot, species, move, target);
+}
 
 int bw_duel_named_opponent(int client)
 {
@@ -153,6 +160,8 @@ done:
     return result;
 }
 
+static int queue_duel(u16 id, const char *name, u8 type, u16 music, const BwRivalDuel *team);
+
 int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {
@@ -200,6 +209,21 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
         return 1;
     }
     case LUA_TRAINER_DUEL:
+        if (bytes && r->args[0] == sizeof(BwRivalDuel)) {
+            BwRivalDuel duel;
+            memcpy(&duel, bytes, sizeof duel);
+            if (!duel.name[0] || duel.name[48] || r->args[1] < 1 || r->args[1] > 65535) return 0;
+            for (int i = 0; i < 2; i++) {
+                const BwRivalMon *m = &duel.allies[i];
+                if (!m->species || m->species > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
+                    !m->level || m->level > 100) return 0;
+                for (int j = 0; j < 4; j++)
+                    if (!m->moves[j] || m->moves[j] > bw_limit_get(BW_PORT_LIMIT_MOVE_LAST)) return 0;
+            }
+            for (int i = 0; i < 5; i++) if (duel.vs.label[i][32]) return 0;
+            r->result = queue_duel(r->args[1], duel.name, r->args[2], r->args[3], &duel);
+            return 1;
+        }
         if (!bytes || r->args[0] < 2 || r->args[0] > 49 || bytes[r->args[0] - 1] ||
             r->args[1] < 1 || r->args[1] > 65535) return 0;
         r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2], (u16)r->args[3]);
@@ -417,25 +441,36 @@ static u16 duel_music(u16 seq)
 
 /* Start on the game's next turn so battle.start and battle.trainer_mon
  * can call the Lua mod that requested the battle without re-entering it. */
-struct DuelRequest { u16 id, music; u8 type, format; char name[49]; };
+struct DuelRequest { u16 id, music; u8 type, format; char name[49]; BwRivalMon allies[2]; BwVsNames vs; };
 
 static int run_duel(struct GameEvent *parent, int *step, void *work)
 {
+    const struct DuelRequest *duel = work;
     if (*step) {
+        if (duel->format == 2) {
+            bw_battle.rivalTriple = bw_battle.vsFrame = bw_battle.vsHold = 0;
+            bw_battle.vs = (BwVsNames){0};
+            memset(bw_battle.allies, 0, sizeof bw_battle.allies);
+        }
         named_duel = 0;
         return 1;
     }
-    const struct DuelRequest *duel = work;
     struct GameSystem *gs = GAME_EVENT_GetGameSystem(parent);
     /* Encounter option 1 skips whiteout. Without a parent field script,
      * BattleTask must also run its own fade-in after reopening the field. */
     struct GameEvent *ev = ov010_EVENT_BATTLE_CreateEncounterTask(
-        gs, GAMESYSTEM_GetFieldMap(gs), duel->format, 0, duel->id, duel->format ? duel->id : 0, 1);
+        gs, GAMESYSTEM_GetFieldMap(gs), duel->format, 0, duel->id, duel->format == 1 ? duel->id : 0, 1);
     if (!ev) return 1;
     struct DuelTask { void *system, *data, *setup, *procData, *procSetup; u32 scripted; };
     struct DuelTask *task = GAME_EVENT_GetWork(ev);
     task->scripted = 0;
     bw_lua_trainer_setup(task->setup, duel->name, duel->type, duel->music);
+    if (duel->format == 2) {
+        memcpy(bw_battle.allies, duel->allies, sizeof duel->allies);
+        bw_battle.vs = duel->vs;
+        bw_battle.vsFrame = bw_battle.vsHold = 0;
+        bw_battle.rivalTriple = 1;
+    }
     named_duel = 1;
     GAME_EVENT_CallEvent(parent, ev);
     *step = 1;
@@ -443,6 +478,11 @@ static int run_duel(struct GameEvent *parent, int *step, void *work)
 }
 
 int bw_lua_trainer_duel(u16 id, const char *name, u8 type, u16 music)
+{
+    return queue_duel(id, name, type, music, NULL);
+}
+
+static int queue_duel(u16 id, const char *name, u8 type, u16 music, const BwRivalDuel *team)
 {
     struct GameSystem *gs = bw_scene_field();
     if (!gs || !bw_mod_state_table()->party_count() || !ov010_EVENT_BATTLE_CreateEncounterTask ||
@@ -454,7 +494,11 @@ int bw_lua_trainer_duel(u16 id, const char *name, u8 type, u16 music)
                 row[2] <= 1 && row[3] > row[2] && row[3] <= 6;
     bw_arc_close(&arc);
     if (!valid) return 0;
-    if (row[2]) {
+    if (team) {
+        struct Party *party = bw_scene_party();
+        if (row[2] || row[3] != 3 || !party || !POKEPARTY_GetBattleReadyCount ||
+            !POKEPARTY_GetBattleReadyCount(party)) return 0;
+    } else if (row[2]) {
         struct Party *party = bw_scene_party();
         if (!party || !POKEPARTY_GetBattleReadyCount || POKEPARTY_GetBattleReadyCount(party) < 2) return 0;
     }
@@ -464,7 +508,11 @@ int bw_lua_trainer_duel(u16 id, const char *name, u8 type, u16 music)
     struct DuelRequest *duel = GAME_EVENT_GetWork(ev);
     duel->id = id;
     duel->music = duel_music(music);
-    duel->format = row[2];
+    duel->format = team ? 2 : row[2];
+    if (team) {
+        memcpy(duel->allies, team->allies, sizeof duel->allies);
+        duel->vs = team->vs;
+    }
     duel->type = type;
     memcpy(duel->name, name, strlen(name) + 1);
     GAMESYSTEM_SetEvent(gs, ev);

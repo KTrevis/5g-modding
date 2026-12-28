@@ -5,6 +5,7 @@
 ---@field moneyRate? integer Native prize coefficient (0..255).
 ---@field native? boolean Use the campaign's fixed row selector for special introductions.
 ---@field fieldText? boolean Speak the authored line on the field after the battle.
+---@field rivals? { [integer]: integer[], names?: string[] } Two allies, each {species, level, move1, move2, move3, move4}. Optional VS names for Red, Blue and the three foes.
 ---@field double? boolean Single opposing trainer in a double battle.
 ---@field defeat? string In-battle defeat line.
 ---@field after? string Alternate defeat line.

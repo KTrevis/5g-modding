@@ -250,7 +250,7 @@ local function build(config)
         assert(custom or config.resolve, "Provide a trainer id or a native row selector")
         local row = custom and record(spec, name, class, party) or config.resolve(name, class, party)
         duel = {scene = Q.active(), row = row, party = party}
-        local result = npc:battle(row, name, class, spec and spec.music)
+        local result = npc:battle(row, name, class, spec and spec.music, spec and spec.rivals)
         duel = nil
         if result == G.OUTCOME_WIN then
             return true, custom and not spec.fieldText and (spec.defeat or spec.after) ~= nil

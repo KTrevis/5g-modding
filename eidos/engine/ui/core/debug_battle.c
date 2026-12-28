@@ -346,12 +346,6 @@ extern void BTL_SETUP_SetupTrainerTriple(void *, void *, const struct BoSituatio
 extern void *BTL_SETUP_GetParty(void *, int) __attribute__((weak));
 extern void bw_lua_trainer_setup(void *, const char *, u8, u16) __attribute__((weak));
 
-void bw_trio_choice(int id, int slot, int species, int move, int target)
-{
-    fprintf(stderr, "trio: %s slot=%d species=%d move=%d target=%d\n",
-            id == 1 ? "player" : id == 0 ? "Red" : "Blue", slot, species, move, target);
-}
-
 /* No save or field party is loaded in battle-only mode. Give each trainer
  * one Pokemon, no bench, and only single-target moves for this demo. */
 static void rival_triple(void *bs, void *gd, const struct BoSituation *sit)
