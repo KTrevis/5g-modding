@@ -1,9 +1,9 @@
 627 = A parcel to deliver to Prof. Oak\nat his lab in Pallet Town.
-628 = The user endures attacks for two turns, then strikes back with double the damage.
+628 = The user hurls boulders at the target, lowering its Speed.
 629 = A boarding pass for the S.S. Anne in Vermilion City.
 630 = The user punches the target with a powerful fist.
 631 = The target is blown away and replaced by another Pokémon.
-632 = A spray of bubbles hits the target and may lower its Speed.
+632 = A pulse of water strikes the target and may confuse it.
 633 = The user squirts water at the target.
 634 = The target takes damage equal to the user's level.
 635 = A weak electric charge paralyzes the target.
@@ -18,7 +18,7 @@
 644 = A flute whose clear melody wakes sleeping Pokémon.
 645 = An employee access card that opens the locked doors at Silph Co.
 646 = The user explodes, damaging all nearby Pokémon and fainting in the process.
-647 = A psychic wave strikes the target. Its power varies with each use.
+647 = The user focuses its mind to raise its Sp. Atk and Sp. Def.
 648 = The user copies the last move the target used until the user switches out.
 649 = The user charges into the target and takes some damage in return.
 650 = A vigorous dance sharply raises the user’s Attack.

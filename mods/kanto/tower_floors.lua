@@ -9,8 +9,8 @@ local MEDIUM, PSYCHIC = 184, 36
 local function channeler(zone, index, name, x, z, dir, range, level, species, count, before, after)
     local party = {}
     for i = 1, count do
-        -- Levitate, Night Shade, Lick, Confuse Ray.
-        party[i] = {species, level, 26, 101, 122, 109}
+        -- Levitate, Spite, Curse, Night Shade, Confuse Ray.
+        party[i] = {species, level, 26, 180, 174, 101, 109}
     end
     Trainer.place {id = "beatChanneler" .. index, zone = zone, sprite = MEDIUM,
         x = x, z = z, dir = dir, sight = range, name = name, class = PSYCHIC, party = party,

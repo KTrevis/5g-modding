@@ -508,7 +508,7 @@ static int mod_string(lua_State *L)
 }
 
 /* Recheck every directory below the mod root, including on hot reload. */
-static u64 read_source(const Source *file, char *bytes, size_t *size)
+static int read_local(const Source *file, char *bytes, size_t capacity, size_t *size)
 {
     const char *path = file->path;
     char dir[1200];
@@ -535,10 +535,29 @@ static u64 read_source(const Source *file, char *bytes, size_t *size)
 #endif
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
-    *size = fread(bytes, 1, MAX_BYTES + 1, f);
+    *size = fread(bytes, 1, capacity, f);
     int failed = ferror(f);
     fclose(f);
-    if (failed || !*size || *size > MAX_BYTES) return 0;
+    return !failed && *size && *size < capacity;
+}
+
+int bw_lua_read_asset(const char *root, const char *path, char *bytes, size_t capacity, size_t *size)
+{
+    if (strpbrk(path, ":\\")) return 0;
+    for (const char *part = path; part; ) {
+        const char *slash = strchr(part, '/');
+        size_t n = slash ? (size_t)(slash - part) : strlen(part);
+        if (!n || part[0] == '.' || part[n-1] == '.' || part[n-1] == ' ') return 0;
+        part = slash ? slash + 1 : NULL;
+    }
+    Source file = {.root_len = strlen(root)};
+    int n = snprintf(file.path, sizeof file.path, "%s/%s", root, path);
+    return n > 0 && (size_t)n < sizeof file.path && read_local(&file, bytes, capacity, size);
+}
+
+static u64 read_source(const Source *file, char *bytes, size_t *size)
+{
+    if (!read_local(file, bytes, MAX_BYTES + 1, size)) return 0;
     u64 hash = 14695981039346656037ULL;
     for (size_t i = 0; i < *size; ++i) hash = (hash ^ (u8)bytes[i]) * 1099511628211ULL;
     return hash;
@@ -1073,7 +1092,7 @@ static int initialize(lua_State *L)
     lua_pushcclosure(L, console_print, 1);
     lua_setglobal(L, "print");
     lua_newtable(L);
-    if (attach) i->context = attach(L);
+    if (attach) i->context = attach(L, i->mod->root);
     lua_newtable(L);
     lua_pushlightuserdata(L, i);
     lua_pushvalue(L, -2);
@@ -1178,6 +1197,26 @@ static int reload(Slot *slot, const BwModLua *mod)
     return 1;
 }
 
+/* A removed mod directory is handled by the slower manifest poll. Keep
+ * reporting missing scripts when the mod itself is still installed. */
+static int missing_watched_root(const Source *file)
+{
+    const char *folder = getenv("EIDOS_WATCH_MODS");
+    if (!folder || !*folder) return 0;
+    size_t n = strlen(folder);
+    if (file->root_len <= n || file->root_len >= sizeof file->path ||
+        strncmp(file->path, folder, n) || file->path[n] != '/') return 0;
+    char root[sizeof file->path];
+    memcpy(root, file->path, file->root_len);
+    root[file->root_len] = 0;
+#ifdef _WIN32
+    return GetFileAttributesA(root) == INVALID_FILE_ATTRIBUTES;
+#else
+    struct stat st;
+    return stat(root, &st) != 0;
+#endif
+}
+
 static int changed(Watch *watch)
 {
     if (!watch->count) return 1;
@@ -1186,7 +1225,8 @@ static int changed(Watch *watch)
     for (int j = 0; j < watch->count && j < POLL_FILES; ++j) {
         Source *s = &watch->files[watch->cursor++];
         if (watch->cursor == watch->count) watch->cursor = 0;
-        if (read_source(s, bytes, &size) != s->digest) return 1;
+        u64 digest = read_source(s, bytes, &size);
+        if (digest != s->digest && (digest || !missing_watched_root(s))) return 1;
     }
     return 0;
 }

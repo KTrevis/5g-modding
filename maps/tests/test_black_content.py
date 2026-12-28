@@ -84,7 +84,7 @@ class BlackContent(unittest.TestCase):
         self.assertIn("extra_tm extra_tm.txt", manifest["tables"])
         self.assertIn("trade_items trade_items.txt", manifest["tables"])
         self.assertEqual(hashlib.sha256((kanto / "extra_tm.txt").read_bytes()).hexdigest(),
-                         "d88846f44858afcc966a92886e764b7a7cabbbea28ff5786e0d722207bace535")
+                         "0ffdd26619967a7945f6508553e7236bd450ea761a31d33ffdfa96c8482d0401")
         trades = [(i, item, to) for i, record in enumerate(members(BLACK / "a/0/1/9"))
                   for method, item, to in struct.iter_unpack("<HHH", record) if method in (5, 6, 7)]
         self.assertEqual(len(trades), 22)
@@ -183,7 +183,7 @@ class BlackContent(unittest.TestCase):
                         continue
                     key, value = map(int, line.partition("#")[0].split("="))
                     if table == "extra_tm":
-                        self.assertTrue(0 < key <= 151 and 0 < value < (1 << 27), line)
+                        self.assertTrue(0 < key <= 386 and 0 < value < (1 << 27), line)
                     elif table == "trade_items":
                         self.assertEqual((key, value), (675, 1))
                     elif table == "kanto_shortcuts":

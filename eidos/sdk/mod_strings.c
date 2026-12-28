@@ -446,6 +446,19 @@ typedef struct StrBind {
 static StrBind *g_binds;           /* on the heap, as the tables */
 static u32      g_bind_count;
 
+void bw_mod_strings_unbind(const char *root)
+{
+    bw_shared_lock();
+    for (u32 i = 0; i < g_bind_count; ++i) {
+        if (!strcmp(g_binds[i].root, root)) {
+            g_binds[i] = g_binds[--g_bind_count];
+            break;
+        }
+    }
+    ++g_epoch;
+    bw_shared_unlock();
+}
+
 void bw_mod_strings_bind(const char *ns, const char *root)
 {
     u32 i;

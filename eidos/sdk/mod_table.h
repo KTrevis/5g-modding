@@ -100,6 +100,8 @@ u16 bw_fishing_take_rod(void);
 /* The services table's table_get: the same, for the mod that is calling. */
 int bw_mod_table_get_calling(const char *name, s32 key, s32 *out);
 
+void bw_mod_table_remove_for(const char *ns);
+
 /* Drop every table: at power-on and when the mod list changes. */
 void bw_mod_table_reset(void);
 

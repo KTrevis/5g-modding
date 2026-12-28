@@ -16,48 +16,43 @@ local function trainer(index, zone, kind, name, x, z, dir, range, party, before,
 end
 
 local biker, tough, keeper = {62,72}, {61,57}, {30,50}
-local machop, mankey = {66,29,62,2,43,67}, {56,29,72,2,10,154}
-local machoke, primeape = {67,29,62,2,67,69}, {57,29,72,2,154,10}
-local grimer, weezing = {88,26,1,124,1,50}, {110,28,26,123,33,108}
-local koffing, voltorb = {109,25,26,123,33,108}, {100,29,43,49,33,103}
-local spearow = {21,26,51,64,43,31}
-trainer(1, north, biker, "Kip", 39,42, 2,3, {{88,29,1,124,1,50},{109,29,26,123,33,108}},
+trainer(1, north, biker, "Kip", 39,42, 2,3, {{88,29,1,103,107,124,50}, {109,29,26,108,124,123,33}},
     "Hold up! Can you tell which tire smells funny?", "Oh. Grimer got into my saddlebag again.")
-trainer(2, north, tough, "Finn", 36,44, 3,4, {{66,28,62,2,43,67},{56,28,72,2,10,154},{66,28,62,2,43,67}},
+trainer(2, north, tough, "Finn", 36,44, 3,4, {{66,28,62,2,69,193,279}, {56,28,72,2,154,116,69}, {66,28,62,2,69,193,279}},
     "My crew can lift a bike with one finger!", "Putting it down gently is harder.")
-trainer(3, north, tough, "Dale", 33,43, 0,2, {mankey,machop},
+trainer(3, north, tough, "Dale", 33,43, 0,2, {{56,29,72,2,154,116,69}, {66,29,62,2,69,193,279}},
     "You got past that sleeping giant?", "I tried ringing my bell for an hour.")
-trainer(4, north, biker, "Rudy", 31,42, 2,3, {{110,33,26,123,33,108}},
+trainer(4, north, biker, "Rudy", 31,42, 2,3, {{110,33,26,120,124,108,114}},
     "My partner runs on fumes!", "Best stay upwind of us.")
 trainer(5, north, tough, "Gene", 28,41, 3,3, {{56,29,72,2,154,116,69}, {66,29,62,2,69,193,279}},
     "Last one up the hill carries the bikes!", "Machop likes that part best.")
 trainer(6, north, biker, "Walt", 25,43, 3,4, {{110,28,26,108,124,123,33}, {109,28,26,108,124,123,33}, {110,28,26,108,124,123,33}},
     "I found a shortcut through a drain.", "Now my whole gang smells like a drain!")
-trainer(7, slope, tough, "Leon", 33,19, 2,4, {mankey,primeape},
+trainer(7, slope, tough, "Leon", 33,19, 2,4, {{56,29,72,2,154,116,69}, {57,29,72,154,116,69,99}},
     "Race you to the next bend!", "My Primeape hates coming second.")
 trainer(8, slope, tough, "Glen", 32,16, 3,3, {{66,29,62,2,69,193,279}, {68,29,62,2,69,193,279}},
     "We train with the wind against us.", "Now for the ride back up!")
-trainer(9, slope, biker, "Clay", 30,18, 0,4, {weezing,{109,28,26,123,33,108},weezing},
+trainer(9, slope, biker, "Clay", 30,18, 0,4, {{110,28,26,108,124,123,33}, {109,28,26,108,124,123,33}, {110,28,26,108,124,123,33}},
     "Did you see that cloud behind me?", "No rain today. Just Weezing.")
-trainer(10, slope, biker, "Lyle", 27,32, 2,3, {{89,33,1,124,1,50}},
+trainer(10, slope, biker, "Lyle", 27,32, 2,3, {{89,33,1,50,124,107,103}},
     "See that slick on the road?", "I'll get a mop.")
-trainer(11, slope, biker, "Oren", 39,34, 3,4, {voltorb,voltorb},
+trainer(11, slope, biker, "Oren", 39,34, 3,4, {{100,29,43,209,49,103,268}, {100,29,43,209,49,103,268}},
     "Those red lights aren't reflectors!", "They spark every time I brake.")
-trainer(12, slope, tough, "Hank", 41,58, 2,2, {{67,33,62,2,67,69}},
+trainer(12, slope, tough, "Hank", 41,58, 2,2, {{67,33,62,69,193,279,233}},
     "My chain snapped. Want a battle while I wait?", "Machoke just tied the ends together!")
 trainer(13, slope, tough, "Bert", 24,68, 3,3, {{56,26,72,2,154,116,69}, {56,26,72,2,154,116,69}, {68,26,62,2,69,193,279}, {66,26,62,2,69,193,279}},
     "Four training partners. Pick a lane!", "We take turns leading the pack.")
-trainer(14, slope, tough, "Cody", 39,98, 3,4, {primeape,machoke},
+trainer(14, slope, tough, "Cody", 39,98, 3,4, {{57,29,72,154,116,69,99}, {67,29,62,2,69,193,279}},
     "My partners keep racing each other.", "At least we all made it here together.")
-trainer(15, slope, biker, "Joel", 27,98, 2,3, {{110,29,26,123,33,108},{89,29,1,124,1,50}},
+trainer(15, slope, biker, "Joel", 27,98, 2,3, {{110,29,26,124,108,123,33}, {89,29,1,103,107,124,50}},
     "Hear the sea below us?", "I come down here to listen to the waves.")
-trainer(16, slope, biker, "Rex", 32,119, 1,3, {koffing,{110,25,26,123,33,108},koffing,koffing,{110,25,26,123,33,108}},
+trainer(16, slope, biker, "Rex", 32,119, 1,3, {{109,25,26,108,124,123,33}, {110,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {110,25,26,108,124,120,33}},
     "One last sprint before the bend!", "Stay on the road. It turns east for Fuchsia.")
-trainer(17, south, keeper, "Noel", 42,23, 3,4, {{21,29,51,64,43,31},{22,29,51,64,31,43}},
+trainer(17, south, keeper, "Noel", 42,23, 3,4, {{21,29,51,43,31,228,332}, {22,29,51,45,43,31,228}},
     "I can spot a Spearow from a mile away!", "Fearow spotted you first.")
-trainer(18, south, keeper, "Evan", 46,26, 2,4, {{85,34,50,31,64,45}},
+trainer(18, south, keeper, "Evan", 46,26, 2,4, {{85,34,50,228,31,161,99}},
     "Can a bird outrun a bike?", "Dodrio would rather run than fly.")
-trainer(19, south, keeper, "Ivo", 48,24, 2,4, {spearow,spearow,{22,26,51,64,31,43},spearow},
+trainer(19, south, keeper, "Ivo", 48,24, 2,4, {{21,26,51,43,31,228,332}, {21,26,51,43,31,228,332}, {22,26,51,45,43,31,228}, {21,26,51,43,31,228,332}},
     "Listen for the leader of my flock.", "One low call and three high ones. Hear it?")
 
 -- The tree, like the other Kanto shortcuts, stays cut in this save.

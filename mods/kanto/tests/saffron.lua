@@ -22,7 +22,7 @@ function bag:Remove(id)
 end
 local tiles, pos, battle, result, whiteouts, count = {}, {}, nil, 0, 0, 0
 local expected = {
-    Aaron = {31,56,56,57}, Mike = {32,66,67}, Hideki = {36,57},
+    Aaron = {36,57}, Mike = {31,56,56,57}, Hideki = {32,66,67},
     Hitoshi = {31,66,56,57}, Koichi = {37,106,107},
 }
 local function spawn(spec)

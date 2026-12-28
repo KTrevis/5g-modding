@@ -40,7 +40,7 @@ local function rescue(lady)
         Q.say("Selphy: That sound again! I know someone's behind me. Persian, protect me!")
         local info = lady:Inspect()
         if not info or not Trainer.fight(Q.map(915):npc(info.object),"Selphy",3,
-            {{53,49,7,163,185,44},{53,49,101,252,163,44}}, {id="selphyRescue"}) then return end
+            {{53,49,7,6,44,269,259,item=92}, {53,49,7,6,10,259,269,item=92}}, {id="selphyRescue"}) then return end
         s.selphyStage = 1
         Q.say("Selphy: Oh! You're here to help. I've walked past that rock six times. Please take me home.")
     end

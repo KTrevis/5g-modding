@@ -108,6 +108,8 @@ typedef struct G3dLook {
     u32 n_glows;
     LookGlow glows[LOOK_GLOWS];
     const LookPoly *polys;      /* one a polygon of the snapshot */
+    const u8 *tex_kind;         /* a battle: one a texture of its map: 1 water, + (LookGlow + 1) * 2 */
+    u32 n_tex_kind;
 } G3dLook;
 
 #endif

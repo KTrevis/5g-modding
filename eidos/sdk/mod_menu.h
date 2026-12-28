@@ -118,6 +118,11 @@ void bw_mod_menu_start(void);
  * for every frame.
  */
 void bw_mod_menu_open(void);
+void bw_mod_menu_editing(int active);
+int bw_mod_menu_is_editing(void);
+void bw_mod_menu_removed(const char *root);
+int bw_mod_menu_can_discover(const char *root);
+void bw_mod_menu_discovered(const char *root);
 
 /*
  * The installed mods folder: EIDOS_MODS_DIR, or "mods" beside the save

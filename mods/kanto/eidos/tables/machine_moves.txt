@@ -1,18 +1,18 @@
-# Kanto TM34 (Bide). Keep Unova TM34 intact.
-TM96 = 117
+# Kanto TM34 (Rock Tomb). Keep Unova TM34 intact.
+TM96 = 317
 TM97 = 5
 TM98 = 18
-TM99 = 61
+TM99 = 352
 TM100 = 55
 TM101 = 69
 TM102 = 86
 TM103 = 100
-TM104 = 72
+TM104 = 202
 TM105 = 68
 TM106 = 157
 TM107 = 161
 TM108 = 120
-TM109 = 149
+TM109 = 347
 TM110 = 102
 TM111 = 36
 TM112 = 14

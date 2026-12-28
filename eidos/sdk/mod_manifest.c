@@ -851,6 +851,7 @@ void bw_mod_manifest_free(void *manifest)
         free(m->state);
         free(m->settings);
         free(m->ui_text);
+        free(m->legacy_text);
         free(m->lua_entry);
         free(m->json);
         free(m->preferences);
@@ -1671,6 +1672,8 @@ int bw_mod_manifest_parse_dir(void *manifest, const char *root, const char *dir_
     }
     bw_mod_manifest_init(m, name);
     if (bw_mod_file_open(&file, root) < 0) return -1;
+    /* The legacy parser splits lines in place. Keep the original for comparison. */
+    if (!file.object.s && file.data) m->legacy_text = dup_str(file.data);
     result = parse_fields(m, &file);
     if (!result && file.object.s) {
         m->json = file.data;
@@ -1727,6 +1730,16 @@ const void *bw_mod_manifest_applied_at(u32 i)
         return NULL;
     }
     return g_applied[i];
+}
+
+void bw_mod_manifest_unapply(const BwModManifest *manifest)
+{
+    for (u32 i = 0; i < g_applied_count; ++i) {
+        if (g_applied[i] != manifest) continue;
+        --g_applied_count;
+        memmove(g_applied + i, g_applied + i + 1, (g_applied_count - i) * sizeof *g_applied);
+        break;
+    }
 }
 
 /* Forget the applied manifests: the port's reset. */
