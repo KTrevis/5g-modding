@@ -11,12 +11,10 @@ local function bench(name, loops, fn)
     print(("%-25s median %8.2f us   p95 %8.2f us"):format(name, times[11], times[20]))
 end
 
-local hooks, update, build, snapshot = {}, nil, nil, nil
+local hooks, update = {}
 Mod = {
     On = function(event, fn) hooks[event] = fn end,
     HasLibrary = function() return false end,
-    OnPauseBuild = function(fn) build = fn end,
-    Published = function() return {{data=snapshot}} end,
     Field = {Register=function() end, OnActorUpdate=function(fn) update = fn end},
     Game = {
         Zone=function() return 391 end,
@@ -56,7 +54,6 @@ for _, count in ipairs({8, 32, 64}) do
 end
 
 local codec = require("mods.scenario-kit.entries")
-require("mods.quest-journal.main")
 for _, count in ipairs({4, 100, 322}) do
     local quests = {}
     for i = 1, count do
@@ -64,7 +61,7 @@ for _, count in ipairs({4, 100, 322}) do
             status="ACTIVE", startZone=391, objectives={
                 {id="fish", kind="catch", text="Catch a fish", current=1, total=3}}}
     end
-    snapshot = codec.encode(quests)
-    assert(build():find("Research "..count, 1, true))
-    bench("journal / "..count.." quests", math.ceil(350 / count), build)
+    local function roundtrip() return codec.decode(codec.encode(quests)) end
+    assert(roundtrip()[count].title == "Research "..count)
+    bench("quest codec / "..count, math.ceil(350 / count), roundtrip)
 end

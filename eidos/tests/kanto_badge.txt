@@ -1,0 +1,8 @@
+mash name_entry A 18
+frames 35
+type Red
+frames 24
+pckey Return
+frames 15
+mash field A 20
+play

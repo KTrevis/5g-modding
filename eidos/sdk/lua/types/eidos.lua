@@ -86,6 +86,7 @@
 ---@field sight fun(id: integer, range: integer, dir?: EidosDirection): integer?, string? Distance in tiles within range 1..255.
 ---@field spin fun(dir: EidosDirection) Hold direction for the current tick.
 ---@field playerIdle fun(): boolean
+---@field setMapRoamers fun(markers: {zone:integer,species:integer}[]): boolean Replace this campaign’s roaming icons on regional maps (up to 16).
 ---@field mapMarkers fun(key: string): {zone:integer,x:integer,y:integer}[] Read a regional map index in file order.
 ---@field setMapRegions fun(regions: EidosMapRegion[]): boolean Publish a complete snapshot. An empty list clears it.
 ---@field regionState fun(index: integer, visits?: integer): integer? Read a zero-based region's badge flags. Optionally replace its visit flags.
@@ -93,7 +94,7 @@
 ---@field selectParty fun(start: integer): integer Pass 1 to open the picker or 0 to poll.
 ---@field catalog fun(stock: string): integer Open a packed list of up to 40 entries.
 ---@field dexPage fun(species: integer, tick: integer): integer
----@field startBattle fun(species: integer, level: integer, profile?: EidosBattleProfile, music?: integer): integer
+---@field startBattle fun(species: integer, level: integer, profile?: EidosBattleProfile, music?: integer, traits?: EidosWildTraits): integer
 ---@field attachBattle fun(profile: EidosBattleProfile): integer Attach to the current native cast.
 ---@field battleTurn fun(choice?: integer, result?: EidosBattleResult): integer? Poll without arguments or reply to a pending command.
 

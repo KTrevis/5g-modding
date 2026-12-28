@@ -37,7 +37,7 @@ local function aide(zone, x, flag, threshold, item, name, subtitle, tip, dir)
     end}
 end
 aide(441, 4, "gotFlash", 10, 397, "TM70", "Flash",
-    "Teach Flash to a Pokémon. With the Boulder Badge, you can light up Rock Tunnel.", 3)
+    "Keep it in your Bag. With the Boulder Badge, a Pokémon that can learn Flash will light up Rock Tunnel.", 3)
 aide(523, 5, "gotItemfinder", 30, 471, "Dowsing MCHN", "Route 11",
     "The Dowsing MCHN helps you look for hidden items. Try the ground by the west entrance to this gate.")
 
@@ -93,7 +93,7 @@ actors.place {id = "diglett-south", zone = 642, sprite = 67, x = 14, z = 16, dir
     Q.say("Diglett dug all the way to Route 2. Take the ladder and follow the tunnel northwest.")
 end}
 actors.place {id = "diglett-north", zone = 640, sprite = 69, x = 14, z = 16, dir = 1, talk = function()
-    Q.say("I got lost in the dark in Rock Tunnel. The aide south of here can help with Flash. Bring a Pokémon that knows Cut.")
+    Q.say("I got lost in the dark in Rock Tunnel. The aide south of here can help with Flash. Bring HM01 and a Pokémon that can learn Cut.")
 end}
 road:onInteract(167, 271, function() Q.say("Route 11 - Vermilion City to the west. Route 12 to the east.") end)
 road:onInteract(173, 271, function() Q.say("Diglett's Cave - Underground passage to Route 2.") end)

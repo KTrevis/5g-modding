@@ -63,13 +63,15 @@ int bw_egg_menu_label(int id, u16 *units, int cap)
 {
     const char *en = id == BW_EGG_CMD_RESTORE ? "RESTORE" : id == BW_EGG_CMD_MORE ? "MORE"
                      : id == BW_EGG_CMD_CONFIRM ? "CONFIRM" : NULL;
-    const unsigned char *s;
+
+    return en != NULL ? bw_egg_menu_units(ui_tr != NULL ? ui_tr(en) : en, units, cap) : 0;
+}
+
+int bw_egg_menu_units(const char *words, u16 *units, int cap)
+{
+    const unsigned char *s = (const unsigned char *)words;
     int n = 0;
 
-    if (en == NULL) {
-        return 0;
-    }
-    s = (const unsigned char *)(ui_tr != NULL ? ui_tr(en) : en);
     while (*s != 0 && n + 1 < cap) {
         u32 c = *s++;
 

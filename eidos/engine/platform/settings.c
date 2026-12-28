@@ -128,6 +128,8 @@ static const EidosOption k_options[EIDOS_OPT_COUNT] = {
       0, k_hold_modes, "", 0, NULL },
     { "Extras", "effect_colours", "Effect colours", EIDOS_OPTKIND_CHOICE, 0, 1,
       1, 1, k_offon, "", 0, NULL },
+    { "Extras", "move_matchups", "Move matchups", EIDOS_OPTKIND_CHOICE, 0, 1,
+      1, 1, k_offon, "", 0, NULL },
 #ifdef EIDOS_PS4
     { "Display", "antialiasing", "3D anti-aliasing", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
       0, k_aa, "", 0, NULL },

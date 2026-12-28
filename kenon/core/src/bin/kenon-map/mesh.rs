@@ -4408,6 +4408,23 @@ fn wrap_block(
             let distance = [0u32, 14, 35, 463, 102][level];
             out.extend((distance << 16).to_le_bytes());
         }
+        let encounter_floor = !solid
+            && plan.floor_encounters
+            && (matches!(terrain, CaveFloor | CavePlateau | CaveSwitch | Grass | PathTile)
+                // Scripted shafts keep the floor's encounter flag. Native
+                // fall warps must transfer the player before any encounter.
+                || (terrain == CavePit && !plan.warps.iter().any(|warp| {
+                    warp.kind == events::Kind::Fall && warp.at == [base_x + i % 32, base_z + row]
+                })));
+        // Black picks phenomena from the tile kind: a cave floor raises dust
+        // and a bridge deck shows the shadow of a flying Pokemon.
+        let kind = if encounter_floor && plan.spot_encounters.is_some() && terrain != CavePit {
+            10
+        } else if !solid && plan.bridge_shadows && matches!(terrain, BridgeTile | BridgeEw) {
+            0x20
+        } else {
+            kind
+        };
         out.extend(kind.to_le_bytes());
         // Keep the walking flood fill blocked even when Surf is allowed.
         out.extend(
@@ -4417,14 +4434,7 @@ fn wrap_block(
                 [1, 0]
             } else if kind == 4 {
                 [36, 0]
-            } else if plan.floor_encounters
-                && (matches!(terrain, CaveFloor | CavePlateau | CaveSwitch | Grass | PathTile)
-                    // Scripted shafts keep the floor's encounter flag. Native
-                    // fall warps must transfer the player before any encounter.
-                    || (terrain == CavePit && !plan.warps.iter().any(|warp| {
-                        warp.kind == events::Kind::Fall && warp.at == [base_x + i % 32, base_z + row]
-                    })))
-            {
+            } else if encounter_floor {
                 [132, 0] // normal walkable floor plus the native encounter bit
             } else if plan
                 .neutral_grass

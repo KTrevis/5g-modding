@@ -15,23 +15,45 @@ import import_hg
 from import_hgss import export_music
 
 
+class Library(source.Extracted):
+    """Verified portable cache with member IDs from the bundled NitroFS index."""
+    def __init__(self, path, index):
+        super().__init__(path)
+        self.members = {item["path"]: item["members"] for item in index if "members" in item}
+
+    def member(self, archive, member):
+        offset, size = self.members[archive][member]
+        with (self.path / archive).open("rb") as stream:
+            stream.seek(offset)
+            data = stream.read(size)
+        if len(data) != size:
+            raise ValueError(f"Truncated {archive} member {member}")
+        return data
+
+
 def extract(path, out, black, compiler):
-    if not path.is_file() or path.stat().st_size != 134217728:
-        raise SystemExit(2)
-    try:
-        rom = source.load(path)
-    except ValueError:
-        raise SystemExit(2) from None
+    if isinstance(path, Library):
+        rom = path
+    else:
+        if not path.is_file() or path.stat().st_size != 134217728:
+            raise SystemExit(2)
+        try:
+            rom = source.load(path)
+        except ValueError:
+            raise SystemExit(2) from None
 
     @lru_cache(None)
     def files(name):
-        return list(map(bytes, ndspy.narc.NARC(rom.getFileByName(name)).files))
+        data = rom.getFileByName(name)
+        if isinstance(rom, Library):
+            return [data[start:start+size] for start, size in rom.members[name]]
+        return list(map(bytes, ndspy.narc.NARC(data).files))
 
     with TemporaryDirectory() as tmp:
         work = Path(tmp)
         rebuild.models(files, work)
         rebuild.sprites(files, work)
-        packs.compile_maps(work, out, compiler, black)
+        packs.compile_maps(work, out, compiler, black, rom.path if isinstance(rom, Library) else None)
 
     for filename, data in portraits.generate(files):
         target = out / filename.relative_to("mods/kanto")

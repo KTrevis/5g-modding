@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE if getattr(sys, "frozen", False) else HERE.parents[1]
 
 
-def compile_maps(work, dest, compiler, black):
+def compile_maps(work, dest, compiler, black, raw=None):
     # The input directory is private. Never load plans from an installed mod.
     with TemporaryDirectory() as tmp:
         output = Path(tmp) / "compiled"
@@ -21,8 +21,11 @@ def compile_maps(work, dest, compiler, black):
             shutil.copyfile(plan, plans / plan.name)
         for sheet in (work / "maps/plans").glob("*.png"):
             shutil.copyfile(sheet, plans / sheet.name)
+        env = dict(os.environ, DATA=str(black), KENON_ROM_ASSETS=str(work))
+        if raw is not None:
+            env["KENON_HGSS_RAW"] = str(raw)
         proc = subprocess.run([compiler, "rom-compile", plans, output],
-                              env=dict(os.environ, DATA=str(black), KENON_ROM_ASSETS=str(work)),
+                              env=env,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         if proc.returncode:

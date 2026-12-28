@@ -1,4 +1,4 @@
-# Cherche VS et légendaire itinérant
+# Cherche VS et légendaires itinérants
 
 [Parcours](walkthrough.md) · [Îles Sevii](sevii.md)
 
@@ -13,19 +13,13 @@ Le Cherche VS de la campagne conserve son identifiant 674. Il utilise les ressou
 
 Les [équipes](../mods/kanto/rematch_teams.lua) suivent les dresseurs de cette campagne. Les niveaux minimaux sont 20 à Carmin, 28 après la visite de Céladopole, 36 après celle de Parmanie, 50 après la Ligue et 60 après la connexion avec Hoenn. Les Pokémon peuvent évoluer, apprendre de nouvelles attaques et recevoir un équipier supplémentaire.
 
-## Trouver le légendaire
+## Trouver les trois légendaires
 
-Rapporter le Saphir à Ciléo. Le premier partenaire détermine le légendaire de niveau 50 qui parcourt Kanto.
+Rapporter le Saphir à Ciléo. Raikou, Entei et Suicune parcourent alors Kanto au niveau 50, quel que soit le premier partenaire. Leurs icônes indiquent leur route actuelle sur la carte de Kanto. Le trait blanc relie chaque icône à sa route. Une capture ou un K.O. retire cette icône.
 
-| Premier partenaire | Légendaire |
-| --- | --- |
-| Bulbizarre | Entei |
-| Salamèche | Suicune |
-| Carapuce | Raikou |
+Chaque [légendaire](../mods/kanto/sevii_roamer.lua) se déplace indépendamment entre les routes 1 à 25 aux changements de zone extérieure. Une fois sur seize, il change de secteur. Dans les hautes herbes ou en utilisant Surf sur une route occupée, une rencontre simple sur quatre fait apparaître un légendaire. Si plusieurs partagent la route, chacun a la même chance d’être choisi.
 
-Le [légendaire](../mods/kanto/sevii_roamer.lua) se déplace entre les routes 1 à 25 aux changements de zone extérieure. Il suit les liaisons de Rouge Feu et Vert Feuille. Une fois sur seize, il change de secteur. Dans les hautes herbes ou en utilisant Surf sur sa route, une rencontre simple sur quatre le fait apparaître.
-
-Le légendaire tente de fuir. Après une fuite, il change de route. Il conserve son identité, sa nature, ses IV, ses PV et son statut, même après sauvegarde. Une capture ou un K.O. termine la traque.
+Après une fuite, seul le légendaire rencontré change de route. Il conserve son identité, sa nature, ses IV, ses PV et son statut après sauvegarde. Une capture ou un K.O. termine sa traque. Les anciennes sauvegardes conservent la progression du premier légendaire et débloquent les deux autres.
 
 ## Vérification
 

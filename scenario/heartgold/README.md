@@ -37,18 +37,15 @@ appartient au mod.
 
 Ouvrir `eidos.exe` dans le dossier décompressé. Choisir les deux ROM .nds non compressées
 dans l’ordre souhaité. Noir anglais (IRBO) fournit les données de base.
-Si on sélectionne HeartGold japonais (IPKJ) en premier, le lanceur vérifie
-la ROM et garde son chemin en mémoire jusqu’à l’import de Noir. Annuler
-un sélecteur ramène au lanceur. Une fois les deux imports terminés,
-l’accueil affiche le bouton **Play** à chaque ouverture. Les sauvegardes restent dans
-`profile/saves`. Les erreurs du convertisseur sont consignées dans
-`profile/import.log`.
+HeartGold japonais (IPKJ) peut être importé en premier. Chaque import
+réussi persiste. Annuler un sélecteur ramène au lanceur. Une fois les deux
+imports terminés, l’accueil affiche **Play**. Les sauvegardes restent dans
+`profile/saves`.
 
-Pour cette variante uniquement, configurer la cible CMake `eidos/host` avec
-`-DEIDOS_KANTO_PORTABLE=ON -DEIDOS_LUA_BRIDGE=ON -DEIDOS_HOST_WINDOWED=ON`.
-Placer [prepare.py](windows/prepare.py) dans `tools/` avec le Python embarqué,
-les deux extracteurs et les recettes. Le moteur ouvre les sélecteurs natifs,
-attend la fin de la conversion et charge les mods dans le même processus.
+Construire avec `./deploy build --platform windows`. La DLL utilise le même
+extracteur C et le même convertisseur Rust que les autres plateformes.
+Le joueur n’a besoin ni de Python ni de Kenon. Pour mettre à jour la DLL,
+suivre le [guide de publication](../../updates/README.md).
 
 Pour générer les écrans du lanceur, utiliser Node avec `@resvg/resvg-js`
 2.6.2 et les polices Barlow latines en TTF (`barlow500.ttf` à

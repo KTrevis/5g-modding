@@ -12,8 +12,8 @@ package.loaded.actors = {place = function(spec)
     count = count + 1
 end}
 require("center_visitors")
-assert(count == 35)
-for zone, expected in pairs({[439]=3,[447]=4,[453]=2,[463]=4,[547]=4,[510]=2,
+assert(count == 36)
+for zone, expected in pairs({[439]=3,[447]=4,[453]=3,[463]=4,[547]=4,[510]=2,
     [497]=4,[596]=2,[492]=4,[625]=4,[727]=2}) do
     assert(zones[zone] == expected)
 end
@@ -34,5 +34,5 @@ state.rescuedFuji = true
 assert(talk("lavender-shopper"):find("Nugget"))
 package.loaded["mods.scenario-kit.quest"].ask = function() return 0 end
 require("early_visitors")
-assert(count == 46 and zones[437] == 1 and zones[501] == 2 and zones[439] == 4 and zones[447] == 8 and zones[463] == 6 and zones[547] == 5)
+assert(count == 47 and zones[437] == 1 and zones[501] == 2 and zones[439] == 4 and zones[447] == 8 and zones[463] == 6 and zones[547] == 5)
 for id in pairs(visitors) do talk(id) end

@@ -17,6 +17,7 @@
 ---@field run fun(name:string, script:fun(), source?:string):boolean
 ---@field active fun():string?
 ---@field exploring? boolean Development only. True while eidosctl explore refuses battles.
+---@field skipWild? boolean Suppress random encounters only in a development session.
 ---@field explore? ExploreCommand
 ---@field cancel fun()
 ---@field onEnd fun(callback:fun()) Register non-yielding cleanup for the running scene.

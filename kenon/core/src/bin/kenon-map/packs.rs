@@ -103,6 +103,11 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
             pack.generated(id)?;
             continue;
         }
+        if let Some((index, slot)) = nitro3d::terrain(id) {
+            let bank = nitro3d::bank(index).ok_or("Missing IPKJ terrain bank")?;
+            pack.hgss_terrain(&set(bank)?, slot, id)?;
+            continue;
+        }
         let (index, slot) = maprender::ground_slot(id).ok_or("Invalid texture ID")?;
         let bytes = b.member(Member { arc: 14, index })?;
         let src = set(&bytes)?;
@@ -353,6 +358,11 @@ const LIFT_DOWN: u16 = 0xe001;
 
 // HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
+    // Preserve Kanto's edited facades and hand-tuned variants.
+    curated(code).or_else(|| nitro3d::prop(code))
+}
+
+fn curated(code: u16) -> Option<&'static [u8]> {
     macro_rules! catalog {
         ($folder:literal, $base:literal, $($member:literal),+ $(,)?) => {
             match code.checked_sub($base)? {
@@ -388,6 +398,7 @@ pub fn hgss(code: u16) -> Option<&'static [u8]> {
 
 #[derive(Default)]
 struct Buildings {
+    clips: BTreeMap<u16, Vec<u16>>,
     entries: Vec<(Vec<u8>, Vec<u8>)>,
     ids: BTreeMap<(u16, usize, u16, bool, Shape), u16>,
     textures: Pack,
@@ -488,7 +499,15 @@ impl Buildings {
             }
         }
         // Black stores looping clips relative to the animation header.
+        let override_clips;
         let clips: &[&[u8]] = match code {
+            _ if self.clips.contains_key(&code) => {
+                if hgss_door_motion(code).is_some() {
+                    return Err("Cannot replace door motion with looping clips".into());
+                }
+                override_clips = nitro3d::clips(&self.clips[&code])?;
+                &override_clips
+            }
             53447 => &[
                 rom_asset!("scenario/models/hgss/vermilion/192.nsbta"),
                 rom_asset!("scenario/models/hgss/vermilion/193.nsbtp"),
@@ -860,7 +879,7 @@ pub fn prepare(
                     || props::unpack_model(m.model).is_some()
             }) || p
                 .textures()
-                .any(|s| btx::is_generated(s) || maprender::ground_slot(s).is_some())
+                .any(|s| btx::is_generated(s) || nitro3d::terrain(s).is_some() || maprender::ground_slot(s).is_some())
         });
         if !custom {
             continue;
@@ -899,7 +918,7 @@ pub fn prepare(
             .iter()
             .filter(|p| !p.cycling_road)
             .flat_map(|p| p.textures().filter(move |id| !p.hgss_interior() || *id == btx::TOWER))
-            .filter(|id| btx::is_generated(*id) || maprender::ground_slot(id).is_some())
+            .filter(|id| btx::is_generated(*id) || nitro3d::terrain(id).is_some() || maprender::ground_slot(id).is_some())
             .collect();
         let mut models: BTreeSet<_> = group
             .iter()
@@ -972,6 +991,13 @@ pub fn prepare(
             res.files.push((14, i, spring.clone()));
         }
         let mut buildings = Buildings::for_area(area);
+        for plan in group {
+            for (&code, clips) in &plan.hgss_animations {
+                if buildings.clips.insert(code, clips.clone()).is_some_and(|old| old != *clips) {
+                    return Err(format!("Conflicting clips for model {code} in area {area}").into());
+                }
+            }
+        }
         // The field uses entry 21 as its default for this placement table.
         for (code, static_pose, shape) in std::iter::once((21, false, Shape::Native)).chain(models) {
             let id = if depot(code) {
@@ -1259,6 +1285,51 @@ impl Resources {
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "requires the local IPKJ extraction"]
+    fn nitro3d_portable_library() -> Result<()> {
+        let mut count = 0;
+        for code in (0xc000..0xc000+340).chain(0xd000..0xd000+222) {
+            let Some(data) = hgss(code) else {
+                assert!(matches!(code, 49423 | 53286 | 53375 | 53461), "{code}");
+                continue;
+            };
+            let mut buildings = Buildings::default();
+            buildings.add_hgss(code, data).map_err(|e| format!("prop {code}: {e}"))?;
+            buildings.encode()?;
+            buildings.textures.encode()?;
+            count += 1;
+        }
+        assert_eq!(count, 558);
+        assert!(hgss(0xc000 + 340).is_none());
+        assert!(hgss(0xd000 + 222).is_none());
+        assert!(nitro3d::bank(106).is_none());
+        assert!(nitro3d::terrain("hg0_1").is_none());
+        let mut textures = 0;
+        for index in 0..106 {
+            let src = set(nitro3d::bank(index).unwrap())?;
+            for slot in 0..src.textures.len() {
+                let key = format!("hg{index:03}_{slot:03}");
+                let mut pack = Pack::default();
+                pack.hgss_terrain(&src, slot, &key)?;
+                let preview = nitro3d::preview(&key).ok_or_else(|| format!("Invalid {key}"))?;
+                let output = pack.encode()?;
+                assert!(set(&output)?.decode(0).unwrap().pixels == preview.pixels, "{key}");
+                textures += 1;
+            }
+        }
+        assert_eq!(textures, 3658);
+        assert!(nitro3d::clips(&[192, 192]).is_err());
+        assert!(nitro3d::clips(&[65535]).is_err());
+        let mut animated = Buildings::default();
+        animated.clips.insert(53447, vec![192, 193, 194]);
+        animated.add_hgss(53447, hgss(53447).unwrap())?;
+        let mut reference = Buildings::default();
+        reference.add_hgss(53447, hgss(53447).unwrap())?;
+        assert_eq!(animated.encode()?, reference.encode()?);
+        Ok(())
+    }
+
+    #[test]
     fn vermilion_fences_loop_surface_pattern_and_joint_clips() -> Result<()> {
         let mut buildings = Buildings::default();
         for code in [53447, 53448] {
@@ -1317,7 +1388,7 @@ mod tests {
         for area in [94, 138] {
             let mut buildings = Buildings::for_area(area);
             for code in (0xd000..0xd100).chain([POKEDEX_MODEL, LIFT_DOWN]) {
-                if let Some(data) = hgss(code) {
+                if let Some(data) = curated(code) {
                     let id = buildings.add_hgss(code, data)?;
                     assert!(!buildings.link_room_slots.iter().any(|entry| entry.2 == id));
                 }
@@ -1481,6 +1552,51 @@ mod tests {
         assert_eq!(doors["to_h01"], "ko_door1");
         assert_eq!(doors["to_h02"], "ko_door1");
         assert_eq!(doors["to_gym"], "gym_door");
+        Ok(())
+    }
+
+    #[test]
+    fn attached_doors_open_on_a_recess() -> Result<()> {
+        // Look north through the middle of each closed door, at three heights.
+        let mut checked = 0;
+        for member in [42, 215, 217, 219, 243, 245, 250, 251, 255, 256, 257, 258, 276, 280, 284, 292, 294, 297, 299, 300, 313, 314, 315, 317, 318, 1280] {
+            let mut buildings = Buildings::default();
+            let code = 0xc000 + member;
+            let id = buildings.add_hgss(code, hgss(code).unwrap())?;
+            let models = buildings.encode()?;
+            let (slot, _, file) = props::model_files(&models).find(|r| r.1 == id).unwrap();
+            let def = &models[offset(&models, slot)?..];
+            let word = |at: usize| i16::from_le_bytes([def[at], def[at + 1]]);
+            let shift = [word(6), word(8), word(10)].map(f32::from);
+            let (_, _, door) = props::model_files(&models).find(|r| r.1 == word(4) as u16).unwrap();
+            let triangles = |file: &[u8], shift: [f32; 3]| {
+                let m = nsbmd::parse(file).unwrap();
+                m.draws.iter().filter(|d| m.materials[d.material].alpha == 31).flat_map(|d| {
+                    m.shapes[d.shape].iter().map(|t| t.map(|v| {
+                        let p = m.nodes[d.node].apply(v.pos.map(|c| c * m.pos_scale));
+                        [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]]
+                    }))
+                }).collect::<Vec<_>>()
+            };
+            let leaf = triangles(door, shift);
+            let span = |k: usize| leaf.iter().flatten().map(|p| p[k])
+                .fold([f32::MAX, f32::MIN], |[a, b], v| [a.min(v), b.max(v)]);
+            let ([x0, x1], [y0, y1], [z0, _]) = (span(0), span(1), span(2));
+            let x = (x0 + x1) / 2. + 0.37;
+            for part in [0.15, 0.3, 0.5] {
+                let y = y0 + (y1 - y0) * part;
+                let depth = triangles(file, [0.; 3]).iter().filter_map(|[a, b, c]| {
+                    let area = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+                    let l = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / area;
+                    let n = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / area;
+                    (area.abs() > 1e-5 && l >= 0. && n >= 0. && l + n <= 1.)
+                        .then(|| l * a[2] + n * b[2] + (1. - l - n) * c[2])
+                }).fold(f32::MIN, f32::max);
+                assert!(z0 - depth > 5., "{member}: wall {depth} behind door {z0}");
+            }
+            checked += 1;
+        }
+        assert_eq!(checked, 26);
         Ok(())
     }
 

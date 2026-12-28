@@ -139,11 +139,14 @@ static int access_call(lua_State *L)
     char *bytes = NULL;
     if (!b->live && id != LUA_MON_REF && id != LUA_MON_GET &&
         id != LUA_POSITION && id != LUA_PLAYER_NAME && id != LUA_PLAYER_SEX &&
-        id != LUA_SEASONLESS) /* static data, registered as the mod loads */
+        id != LUA_SEASONLESS && id != LUA_MOVE_REMINDER) /* static data, registered as the mod loads */
         return luaL_error(L, "modify the game from a callback");
     switch (id) {
     case LUA_PLAY_CRY:
     case LUA_FIELD_OVERLAY:
+    case LUA_FIELD_PANEL:
+    case LUA_WILD_TABLE:
+    case LUA_WILD_SPOT:
     case LUA_CLOCK_HOUR:
     case LUA_LOOK:
     case LUA_LOOK_SHOWN:
@@ -164,6 +167,7 @@ static int access_call(lua_State *L)
     case LUA_FIELD_READY:
         return bw_bind_field(L, b, id);
     case LUA_REGION_STATE:
+    case LUA_MAP_ROAMERS:
     case LUA_MAP_MARKERS:
     case LUA_MAP_REGIONS:
     case LUA_DEX_REGIONS:
@@ -194,6 +198,13 @@ static int access_call(lua_State *L)
     case LUA_SELECT_PARTY:
         r.args[0] = checked(L, 1, 1, 0);
         break;
+    case LUA_REPEL: /* no item reads the steps left */
+        r.args[0] = lua_isnoneornil(L, 1) ? 0 : checked(L, 1, 16, 0);
+        break;
+    case LUA_MOVE_REMINDER:
+        luaL_checktype(L, 1, LUA_TBOOLEAN);
+        r.args[0] = lua_toboolean(L, 1);
+        break;
     case LUA_CATALOG: {
         size_t n;
         const char *stock = luaL_checklstring(L, 1, &n);
@@ -203,6 +214,11 @@ static int access_call(lua_State *L)
         bytes = text;
         break;
     }
+    case LUA_ABILITY_LABEL:
+        r.args[2] = checked(L, 2, 8, 0);
+        r.args[3] = checked(L, 3, 2, 0);
+        /* fall through */
+    case LUA_PLACE_NAME:
     case LUA_SEEN_SPECIES_NAME:
     case LUA_MOVE_LABEL:
     case LUA_ITEM_LABEL:
@@ -362,7 +378,8 @@ static int access_call(lua_State *L)
             lua_pushinteger(L, units[j]);
             lua_seti(L, -2, j + 1);
         }
-    } else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL || id == LUA_SEEN_SPECIES_NAME) lua_pushlstring(L, text, (size_t)r.result);
+    } else if (id == LUA_ITEM_LABEL || id == LUA_MOVE_LABEL || id == LUA_SEEN_SPECIES_NAME ||
+               id == LUA_ABILITY_LABEL || id == LUA_PLACE_NAME) lua_pushlstring(L, text, (size_t)r.result);
     else lua_pushinteger(L, r.result);
     return 1;
 }
@@ -375,6 +392,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"DaycareDeposit", LUA_DAYCARE_DEPOSIT, -1},
         {"DaycareWithdraw", LUA_DAYCARE_WITHDRAW, -1},
         {"SelectParty", LUA_SELECT_PARTY, -1},
+        {"Repel", LUA_REPEL, -1}, {"MoveReminder", LUA_MOVE_REMINDER, -1},
         {"PlayerSex", LUA_PLAYER_SEX, -1}, {"DexSighting", LUA_DEX_SIGHTING, -1},
         {"Catalog", LUA_CATALOG, -1}, {"DexPage", LUA_DEX_PAGE, -1},
         {"SeenSpeciesName", LUA_SEEN_SPECIES_NAME, -1},
@@ -392,11 +410,14 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"StartFieldMoveCutIn", LUA_FIELD_MOVE_CUTIN, -1},
         {"FieldReady", LUA_FIELD_READY, -1}, {"GivePokedex", LUA_GIVE_POKEDEX, -1},
         {"RegionState", LUA_REGION_STATE, -1},
+        {"SetMapRoamers", LUA_MAP_ROAMERS, -1},
         {"MapMarkers", LUA_MAP_MARKERS, -1},
         {"SetMapRegions", LUA_MAP_REGIONS, -1},
         {"SetPokedexRegions", LUA_DEX_REGIONS, -1},
         {"DisableSeasons", LUA_SEASONLESS, -1},
-        {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
+        {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"FieldPanel", LUA_FIELD_PANEL, -1},
+        {"WildTable", LUA_WILD_TABLE, -1}, {"WildSpot", LUA_WILD_SPOT, -1},
+        {"AbilityLabel", LUA_ABILITY_LABEL, -1}, {"PlaceName", LUA_PLACE_NAME, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
         {"PixelScreen", LUA_PIXEL_SCREEN, -1}, {"ClockHour", LUA_CLOCK_HOUR, -1}, {"SetLook", LUA_LOOK, -1}, {"LookShown", LUA_LOOK_SHOWN, -1},
         {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},

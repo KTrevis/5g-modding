@@ -89,6 +89,7 @@ Mod = {
         ShowReward = function(id)
             if type(id) == "table" then assert(id.badge == 4) return true end
             assert((id == items.tm06 and state.gotTM06) or (id == items.goodRod and state.gotGoodRod)) return true end,
+        GetParty = function() return {} end,
         BadgeHas = function(id) return id == 4 and badge or permits[id] or 0 end,
         BadgeSet = function(id)
             assert(id == 4 and badge == 0)
@@ -229,7 +230,7 @@ assert(state.gotGoodRod and bag[items.goodRod] == 1)
 zone = 621
 enter()
 local function known(move, value)
-    local e = {move = move, known = value}
+    local e = {slot = 0, site = 0, move = move, known = value}
     emit("move.known", e)
     return e.known
 end
