@@ -1,5 +1,5 @@
 /*
- * patches: src/game/ov021/fld3d_ci.c FLD3D_CI_DrawEffect
+ * patches: src/game/ov021/fld3d_ci.c FLD3D_CI_DrawEffect FLD3D_CI_StartSequence FLD3D_CI_SetupEffectUnit
  *
  * The field cut-ins (FLD3D_CI) in the wide one-screen view.
  *
@@ -36,9 +36,23 @@
  * Every cut-in is drawn between g3d_hw_signs(1) and (0): a picture over the
  * field, which the field's lighting and blur leave alone (docs/look.md).
  *
+ * A region's badge case (sdk/badge_cutin.c) is larger than the game's, and
+ * the maps that mods make leave little of the field heap. Its cut-in has a
+ * heap of its own: FLD3D_CI_StartSequence does not ask the field's for room,
+ * and FLD3D_CI_SetupEffectUnit names that heap while the models load.
+ *
  * symbols:
+ *   GFL_HEAP_GetAllocatableSize  0x0203038C  arm
+ *   GAME_EVENT_Create  0x020122C0  thumb
+ *   GAME_EVENT_GetWork  0x020124E8  thumb
+ *   G3D_UTIL_AddUnit  0x02047E88  arm
+ *   MTX_Identity33_  0x0207ADC4  arm
+ *   _G3dSystem  0x02146A5C  data
+ *   d_021DA7F4     0x021DA7F4  data  ov021  a4
  *   NNS_G3dGeFlushBuffer  0x0206DB80  arm
  *   G3D_CAMERA_Reset  0x02048AD0  arm
+ *   NNS_G3dGlbLightVector  0x0206AA3C  arm
+ *   NNS_G3dGlbLightColor  0x0206AA78  arm
  *   G3D_UTIL_GetUnitObjIdx  0x020489F4  arm
  *   G3D_UTIL_GetUnitObjCount  0x02048A00  arm
  *   G3D_UTIL_GetObject  0x02048A18  arm
@@ -86,9 +100,16 @@ typedef struct Fld3dCi {
     u16 waitDelay[2];               /* 0x60 */
     u16 started;                    /* 0x64 */
     u16 sequenceId;                 /* 0x66 */
+    u8 other[0xC0];                 /* 0x68 */
+    void *extraTask;                /* 0x128 */
+    void *finishStep;               /* 0x12C */
+    u32 finishState;                /* 0x130 */
+    u16 frame;                      /* 0x134 */
+    u16 cueIndex;                   /* 0x136 */
 } Fld3dCi;
 
 typedef char Fld3dCi_SizeCheck[sizeof(void *) != 4 || __builtin_offsetof(Fld3dCi, sequenceId) == 0x66 ? 1 : -1];
+typedef char Fld3dCi_WholeCheck[sizeof(void *) != 4 || sizeof(Fld3dCi) == 0x138 ? 1 : -1];
 
 enum {
     CI_SEQ_CAVE = 0x15,             /* wild encounter on plain ground */
@@ -928,8 +949,73 @@ static void wide_seq_10(Fld3dCi *ci)
     }
 }
 
+/* A region's badge has one plain colour a face, so it is lit to show its
+ * relief as it turns (sdk/badge_cutin.c). The game's own models take no
+ * light here, and the end of the cut-in sets the field's lights again. */
+extern int bw_badge_cutin_active(void);
+void NNS_G3dGlbLightVector(int light, short x, short y, short z);
+void NNS_G3dGlbLightColor(int light, u32 color);
+
+static void badge_lights(void)
+{
+    if (!bw_badge_cutin_active())
+        return;
+    NNS_G3dGlbLightVector(0, 1500, -2300, -3040);
+    NNS_G3dGlbLightColor(0, 0x7FFF);
+    NNS_G3dGlbLightVector(1, -3000, 1200, -2500);
+    NNS_G3dGlbLightColor(1, 0x318C);
+}
+
+struct GameEvent;
+struct G3dSystemWork { u8 allocator[0x18]; u16 heapId; };
+extern struct { struct G3dSystemWork *work; } _G3dSystem;
+extern u32 d_021DA7F4[];
+u32 GFL_HEAP_GetAllocatableSize(u32 heapId);
+struct GameEvent *GAME_EVENT_Create(void *gameSystem, struct GameEvent *parent, void *main, u32 workSize);
+void *GAME_EVENT_GetWork(struct GameEvent *event);
+u16 G3D_UTIL_AddUnit(void *units, const void *setup);
+void MTX_Identity33_(int *m);
+int FLD3D_CI_EventMain(struct GameEvent *event, int *state, void *work);
+void FLD3D_CI_InitEventWork(Fld3dCi *ci, void *work);
+
+void *FLD3D_CI_StartSequence(void *gameSystem, Fld3dCi *ci, int sequenceId)
+{
+    enum { FIELD_HEAP = 0x15, EVENT_WORK = 0x40 };
+    struct GameEvent *event;
+
+    if (!bw_badge_cutin_active() && GFL_HEAP_GetAllocatableSize(FIELD_HEAP) < d_021DA7F4[sequenceId])
+        return 0;
+    ci->started = 0;
+    ci->finishState = 0;
+    ci->frame = 0;
+    ci->cueIndex = 0;
+    ci->sequenceId = (u16)sequenceId;
+    ci->extraTask = 0;
+    ci->finishStep = 0;
+    ci->cameraSelect = 0;
+    event = GAME_EVENT_Create(gameSystem, 0, (void *)FLD3D_CI_EventMain, EVENT_WORK);
+    FLD3D_CI_InitEventWork(ci, GAME_EVENT_GetWork(event));
+    return event;
+}
+
+int FLD3D_CI_SetupEffectUnit(Fld3dCi *ci, const void *setup)
+{
+    enum { BADGE_HEAP = 0xA0 };             /* BW_BADGE_CUTIN_HEAP */
+    u16 heap = _G3dSystem.work->heapId;
+
+    if (bw_badge_cutin_active())
+        _G3dSystem.work->heapId = BADGE_HEAP;
+    ci->effectUnit = G3D_UTIL_AddUnit(ci->gfxUnits, setup);
+    _G3dSystem.work->heapId = heap;
+    ci->status.scale.x = ci->status.scale.y = ci->status.scale.z = 1 << 12;
+    MTX_Identity33_(ci->status.rotate);
+    ci->status.trans.x = ci->status.trans.y = ci->status.trans.z = 0;
+    return 0;
+}
+
 void FLD3D_CI_DrawEffect(Fld3dCi *ci)
 {
+    badge_lights();
     if (ci->cameraSelect == 0)
         G3D_CAMERA_Reset(ci->cameraPersp);
     else

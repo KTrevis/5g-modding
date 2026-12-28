@@ -49,6 +49,11 @@ int  bw_trmons_apply(u32 trainer, u32 slot, struct PokemonParam *mon);
 int  bw_trmons_parse_line(const char *line, char *why, int why_size);
 void bw_trmons_clear(void);
 
+/* Copied rows keep the source personality seed in TR_TOOL_BuildParty. */
+enum { BW_TRAINER_CAP = 1300 };
+void bw_trainer_set_seed_id(u32 trainer, u16 seed);
+u32 bw_trainer_seed_id(u32 trainer);
+
 typedef struct BwTrMon {
     u16 trainer;
     u8  slot;

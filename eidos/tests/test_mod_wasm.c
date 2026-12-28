@@ -56,6 +56,7 @@
 #include "mod_loader.h"
 #include "mod_wasm.h"
 #include "save.h"
+#include "port.h"
 #include "types.h"
 #include "vfs.h"
 
@@ -727,6 +728,37 @@ int main(void)
         }
         bw_mod_loader_stop_all();
         bw_clear_mods();
+    }
+
+    if (getenv("EIDOS_TEST_BLACK") && getenv("EIDOS_TEST_SHINIES")) {
+        const char *path = "a/0/0/4";
+        u32 size, active_size, restored_size, changes = 0;
+        u8 *base, *active, *restored;
+        bw_set_data_root(getenv("EIDOS_TEST_BLACK"));
+        base = bw_vfs_archive_copy(path, &size);
+        BW_REQUIRE("Black battle sprites", base != NULL);
+        bw_set_mod_root(getenv("EIDOS_TEST_SHINIES"));
+        BW_REQUIRE("load Better Shinies", bw_mod_loader_load_all() == 1);
+        active = bw_vfs_archive_copy(path, &active_size);
+        BW_REQUIRE("read modified palettes", active != NULL);
+        for (u32 species = 1; species <= 649; ++species) {
+            const u8 *a, *b;
+            u32 na, nb, index = species * 20 + 19;
+            BW_REQUIRE("native shiny", !bw_narc_member(base, size, index, &a, &na));
+            BW_REQUIRE("mod shiny", !bw_narc_member(active, active_size, index, &b, &nb));
+            if (na != nb || memcmp(a, b, na)) ++changes;
+        }
+        BW_CHECK_EQ("custom shiny palettes", changes, 350);
+        free(active);
+        bw_mod_loader_stop_all();
+        BW_CHECK_EQ("no palette remains in memory", bw_vfs_mem_bytes(bw_mod_root_at(0)), 0);
+        bw_clear_mods();
+        restored = bw_vfs_archive_copy(path, &restored_size);
+        BW_CHECK_EQ("entire original archive restored", restored && size == restored_size &&
+                    memcmp(base, restored, size) == 0, 1);
+        printf("Better Shinies: %u palettes changed, original archive checked after unload\n", changes);
+        free(restored);
+        free(base);
     }
 
     clean_tree();

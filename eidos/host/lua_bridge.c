@@ -31,10 +31,17 @@ static const char *module_string(u32 address)
     return s;
 }
 
+static void script_marker(const char *text)
+{
+    char *marker = host_ptr(w2c_game_dev_marker(&g_game), 80);
+    if (marker) snprintf(marker, 80, "%s", text);
+}
+
 void w2c_eidos_lua_init(struct w2c_eidos *e, u32 offset)
 {
     (void)e;
     scratch = offset;
+    if (getenv("EIDOS_UI_SCRIPT")) bw_lua_test_marker = script_marker;
     lua_ui_register();
 }
 
@@ -167,7 +174,20 @@ const UiImage *ui_app_icon(int id)
 
 void ui_image(EidosUiCtx *c, int x, int y, const UiImage *image, int k)
 {
-    LuaPaint cmd = {.x=x, .y=y, .icon=(int)(image-icons), .scale=k};
+    LuaPaint cmd = {.x=x, .y=y, .scale=k};
+    if (image->rgba) {
+        if (image->w <= 0 || image->w > LUA_IMAGE_SIDE || image->h <= 0 || image->h > LUA_IMAGE_SIDE) return;
+        cmd.w = image->w;
+        cmd.h = image->h;
+        size_t bytes = (size_t)cmd.w * cmd.h * 4;
+        u32 addr = w2c_game_lua_command(&g_game, LUA_RGBA_BUFFER);
+        void *dst = addr ? host_ptr(addr, bytes) : NULL;
+        if (!dst) return;
+        memcpy(dst, image->rgba, bytes);
+        send_command(LUA_RGBA, &cmd, c);
+        return;
+    }
+    cmd.icon = (int)(image-icons);
     send_command(LUA_IMAGE, &cmd, c);
 }
 
@@ -247,7 +267,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     } else if (((id == LUA_PLAY_SE || id == LUA_CHANGE_MUSIC) && r->args[3]) ||
         id == LUA_RECORD_BOARD || id == LUA_RADIAL_LIGHT || id == LUA_FIELD_OVERLAY || id == LUA_FIELD_PANEL || id == LUA_LOOK || id == LUA_CATALOG || id == LUA_PIXEL_SCREEN || id == LUA_MON_RENAME || id == LUA_MON_TRADE ||
         id == LUA_MAP_ROAMERS || id == LUA_MAP_REGIONS || id == LUA_DEX_REGIONS || id == LUA_SEASONLESS || id == LUA_PAUSE_VIEW || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK ||
-        id == LUA_TEXT_INPUT || id == LUA_CHOOSE || id == LUA_TRAINER_DUEL || id == LUA_DEFINE_TRAINER) {
+        id == LUA_TEXT_INPUT || id == LUA_CHOOSE || id == LUA_TRAINER_DUEL || id == LUA_DEFINE_TRAINER || id == LUA_COPY_TRAINER) {
         u32 limit = id == LUA_PAUSE_VIEW || id == LUA_PIXEL_SCREEN ? LUA_TRANSFER_LIMIT : LUA_STORAGE_LIMIT;
         char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), limit);
         if (!buf || (u64)r->args[0] > limit) return 0;

@@ -2,6 +2,7 @@
 ---@field id? string Stable identity of an in-memory trainer record.
 ---@field ai? integer Basic AI flags (0..7).
 ---@field moneyRate? integer Native prize coefficient (0..255).
+---@field intro? integer Native trainer class that picks the versus screen and music when they differ from the displayed class.
 ---@field native? boolean Use the campaign's fixed row selector for special introductions.
 ---@field fieldText? boolean Speak the authored line on the field after the battle.
 ---@field double? boolean Single opposing trainer in a double battle.
@@ -50,7 +51,7 @@
 ---@field place? fun(spec:table):function? Campaign actor placement with facing and talk.
 ---@field classes? table<integer,integer[]> Native AI and prize coefficient by trainer class.
 ---@field defaults? integer[] Default AI and prize coefficient.
----@field resolve? fun(name:string, class:integer, party:integer[][]):integer Fixed native row for a story duel.
+---@field resolve? fun(name:string, class:integer, party:integer[][]):integer Campaign row for a story duel.
 ---@field defeat? string Default defeat line.
 ---@field empty? string No Pokémon in the party.
 ---@field needTwo? string Fewer than two party members able to battle.

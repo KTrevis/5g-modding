@@ -13,6 +13,8 @@ typedef struct {
     char key[96], value[1024];
 } BwModFile;
 
+/* 1 changed, 0 unchanged, -1 unreadable, -2 removed. */
+int bw_mod_file_changed(const char *root, const char *json, const char *text);
 int bw_mod_file_open(BwModFile *file, const char *root);
 int bw_mod_file_next(BwModFile *file, const char **key, const char **value);
 void bw_mod_file_close(BwModFile *file);

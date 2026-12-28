@@ -9,6 +9,7 @@
   "tables/item_handlers.txt": "0.2.8",
   "tables/trainer_mons.txt": "0.2.8",
   "tables/icon_palette.txt": "0.2.8",
+  "tables/reusable_items.txt": "0.3.0",
   "tables/item_icons.txt": "0.2.8",
   "tables/machine_moves.txt": "0.2.8",
   "tables/machine_items.txt": "0.2.8",
@@ -182,6 +183,8 @@
   "rules battle action": "0.3.0",
   "rules battle_value": "0.3.0",
   "tables/overworld.txt": "0.3.0",
+  "tables/trainer_classes.txt": "0.3.0",
+  "tables/hgss_portraits.txt": "0.3.0",
   "a/0/4/8 codes": "0.3.0"
  }
 }

@@ -104,18 +104,20 @@ def prepare(rom):
               ROOT / "kenon/core/src/bin/kenon-map/hgss/room/extract.py",
               ROOT / "mods/kanto/wb_sound_data.sdat/sdat.txt"]
     if DATA.exists():
-        inputs.append(HERE / "packs.sha256")  # Distinguish standalone HGSS extraction.
+        # Distinguish standalone HGSS extraction.
+        inputs += [HERE / "packs.sha256", ROOT / "updates/generators/recipes.json"]
     generated = CACHE / ("kanto-" + digest(inputs))
 
     def reconstruct(stage):
         exe = python()
         subprocess.run([exe, HERE / "rebuild.py", raw, "--output", stage], check=True)
         if DATA.exists():
-            from packs import compile_maps
+            from packs import compile_maps, generated_outputs
             kenon = ROOT / "kenon"
             subprocess.run(["cargo", "build", "--quiet", "--locked", "--release", "--target-dir",
                             kenon / "target", "-p", "kenon-core", "--bin", "kenon-map"], cwd=kenon, check=True)
-            compile_maps(stage, stage / "mods/kanto", kenon / "target/release/kenon-map", DATA)
+            compile_maps(stage, stage / "mods/kanto", kenon / "target/release/kenon-map", DATA,
+                         generated=generated_outputs())
         subprocess.run([exe, HERE / "library.py", raw,
                         stage / "assets/models/hgss/heartgold-jp.zip"], check=True)
 
@@ -135,10 +137,13 @@ def install(generated):
         legacy[name] = checksum
     new = {}
     preserved = []
-    for name in json.loads((generated / ".complete.json").read_text()):
+    names = json.loads((generated / ".complete.json").read_text())
+    # Local play shows the generators' outputs over the imported packs.
+    overlay = {"mods/kanto/" + n.removeprefix("generated/"): n for n in names if n.startswith("generated/")}
+    for name in sorted({n for n in names if not n.startswith("generated/")} | set(overlay)):
         if name in {"mods/kanto/wb_sound_data.sdat/sdat.txt", "assets/music/hgss.csv"}:
             continue
-        src, dest = generated / name, ROOT / name
+        src, dest = generated / overlay.get(name, name), ROOT / name
         if not dest.resolve().is_relative_to(ROOT) or dest.is_symlink():
             raise ValueError(f"Chemin de sortie non valide : {dest}")
         previous = old.get(name)
@@ -160,6 +165,12 @@ def install(generated):
                 copy.replace(dest)
         new[name] = dict(version=generated.name, sha256=expected,
                          mtime=dest.stat().st_mtime_ns, size=dest.stat().st_size)
+    # Earlier recipes replaced trainers of Black. These copies would stay active.
+    for line in (HERE / "obsolete.sha256").read_text().splitlines():
+        checksum, name = line.split("  ", 1)
+        dest = ROOT / "mods/kanto" / name
+        if dest.is_file() and not dest.is_symlink() and hashlib.sha256(dest.read_bytes()).hexdigest() == checksum:
+            dest.unlink()
     if preserved:
         report = LOCAL / "preserved.txt"
         if not report.exists() or report.read_text().splitlines() != preserved:

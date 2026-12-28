@@ -3,6 +3,9 @@
 //! upgrades but sends something else first, one that says nothing, and a
 //! room-status page.
 
+mod support;
+use support::wait_state;
+
 use base64::Engine;
 use metaxy::world::client::{Client, Got};
 use metaxy::{Config, Server};
@@ -350,7 +353,7 @@ async fn limits_and_states() {
     // links per address
     let mut cfg = bcfg();
     cfg.bridge_per_ip = 2;
-    let (_s, a) = start(cfg).await;
+    let (server, a) = start(cfg).await;
     let mut held = Vec::new();
     for _ in 0..2 {
         let mut c = link(&a, &format!("ws://127.0.0.1:{port}")).await;
@@ -361,7 +364,7 @@ async fn limits_and_states() {
     error(&mut c, "busy").await;
     // a closed link frees its place
     drop(held.pop());
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    wait_state("one remaining link", 1, || server.connection_count()).await;
     let mut c = link(&a, &format!("ws://127.0.0.1:{port}")).await;
     assert_eq!(frame(&mut c, 'L').await, "ok");
     // T before L, L twice, I with a link, a message over the limit
@@ -377,7 +380,7 @@ async fn limits_and_states() {
     .unwrap();
     error(&mut c, "bad-state L after linking").await;
     drop(held);
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    wait_state("all links closed", 0, || server.connection_count()).await;
     let mut c = link(&a, &format!("ws://127.0.0.1:{port}")).await;
     assert_eq!(frame(&mut c, 'L').await, "ok");
     c.send('T', b"huge").await.unwrap();

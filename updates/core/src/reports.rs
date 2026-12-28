@@ -21,7 +21,32 @@ const DSN: &str = match GLITCHTIP {
         None => "",
     },
 };
-static WORKER: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Policy {
+    enabled: bool,
+    lua: bool,
+    freeze: bool,
+    location: bool,
+    context: bool,
+    pub history: usize,
+}
+
+// Older signed manifests predate remote controls.
+impl Default for Policy {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            lua: true,
+            freeze: true,
+            location: true,
+            context: true,
+            history: 50,
+        }
+    }
+}
+
+static WORKER: Mutex<Option<std::thread::JoinHandle<Policy>>> = Mutex::new(None);
 
 fn endpoint(dsn: &str) -> Result<Url> {
     checked_endpoint(dsn, GLITCHTIP)
@@ -67,9 +92,9 @@ fn checked_endpoint(dsn: &str, configured: Option<&str>) -> Result<Url> {
     Ok(url)
 }
 
-pub fn start(profile: &Path, version: &str, revision: u64, mods_git: &str) {
+pub fn start(profile: &Path, version: &str, revision: u64, mods_git: &str, settings: Policy) {
     let config = profile.join("report-build");
-    if endpoint(DSN).is_err() {
+    if !settings.enabled || endpoint(DSN).is_err() {
         let _ = fs::remove_file(config);
         return;
     }
@@ -87,7 +112,8 @@ pub fn start(profile: &Path, version: &str, revision: u64, mods_git: &str) {
         *worker = std::thread::Builder::new()
             .name("reports".into())
             .spawn(move || {
-                let _ = drain(&dir, DSN);
+                let _ = drain(&dir, DSN, settings);
+                settings
             })
             .ok();
     }
@@ -99,9 +125,10 @@ pub extern "C" fn kanto_reports_finish() {
     let _ = std::panic::catch_unwind(|| {
         if let Ok(mut worker) = WORKER.lock() {
             if let Some(w) = worker.take() {
-                let _ = w.join();
+                if let Ok(settings) = w.join() {
+                    let _ = drain(Path::new("profile/reports"), DSN, settings);
+                }
             }
-            let _ = drain(Path::new("profile/reports"), DSN);
         }
     });
 }
@@ -192,7 +219,7 @@ fn event_name(code: u32, value: u32) -> Result<&'static str> {
 }
 
 // Older clients wrote only the position. Never forward a raw context string.
-fn add_context(event: &mut serde_json::Value, context: &str) -> Result<()> {
+fn add_context(event: &mut serde_json::Value, context: &str, limit: usize) -> Result<()> {
     let fields = context.split('|').collect::<Vec<_>>();
     let [git, mods, scene, script, flags, state, history] = fields.as_slice() else {
         anyhow::bail!("invalid context")
@@ -242,13 +269,17 @@ fn add_context(event: &mut serde_json::Value, context: &str) -> Result<()> {
     event["extra"]["game"] = json!({"scene":scene, "script":script, "quest_phases":flags,
         "field_ready":*ready==1,"battle":*battle==1,"turn":turn,"last_opcode":opcode,
         "last_script_pc":pc,"frame":frame});
+    if limit == 0 {
+        return Ok(());
+    }
+    trail.drain(..trail.len().saturating_sub(limit));
     // Retain a copy for servers that discard the breadcrumbs interface.
     event["extra"]["history"] = json!(trail);
     event["breadcrumbs"] = json!({"values":trail});
     Ok(())
 }
 
-fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
+fn envelope(raw: &[u8], id: &str, consent: &str, settings: Policy) -> Result<Vec<u8>> {
     let mut fields = raw.splitn(10, |b| *b == b'\n');
     let mut next = || -> Result<&str> {
         Ok(std::str::from_utf8(
@@ -273,6 +304,11 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
     ensure!(safe(release) && safe(build) && safe(platform) && safe(kind));
     ensure!(
         matches!(kind, "lua" | "freeze") || kind.starts_with("trap-") || kind.starts_with("fault-")
+    );
+    ensure!(
+        settings.enabled
+            && (kind != "lua" || settings.lua)
+            && (kind != "freeze" || settings.freeze)
     );
     let (location, context) = location
         .split_once('|')
@@ -318,11 +354,17 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
             .join(" "),
     };
     let mut event = json!({"event_id":id,"platform":"native","environment":"playtest",
-        "release":format!("kanto@{release}"),"tags":{"kind":kind,"build":build,"platform":platform,"zone":zone.to_string()},
+        "release":format!("kanto@{release}"),"tags":{"kind":kind,"build":build,"platform":platform},
         "level":"error","message":kind,
-        "fingerprint":["kanto",kind,group],"extra":{"map":zone,"x":x,"y":y,"z":z,"quest":quest,"trace":trace}});
-    if let Some(context) = context {
-        add_context(&mut event, context)?;
+        "fingerprint":["kanto",kind,group],"extra":{"trace":trace}});
+    if settings.location {
+        event["tags"]["zone"] = json!(zone.to_string());
+        event["extra"] = json!({"map":zone,"x":x,"y":y,"z":z,"quest":quest,"trace":trace});
+    } else if kind == "freeze" {
+        event["fingerprint"] = json!(["kanto", kind]);
+    }
+    if let Some(context) = context.filter(|_| settings.context) {
+        add_context(&mut event, context, settings.history)?;
     }
     if !frames.is_empty() {
         event["exception"] = json!({"values":[{"type":kind,"value":kind,"stacktrace":{"frames":frames.iter().rev().collect::<Vec<_>>()}}]});
@@ -336,7 +378,7 @@ fn envelope(raw: &[u8], id: &str, consent: &str) -> Result<Vec<u8>> {
     Ok(body)
 }
 
-fn drain(dir: &Path, dsn: &str) -> Result<()> {
+fn drain(dir: &Path, dsn: &str, settings: Policy) -> Result<()> {
     let url = endpoint(dsn)?;
     let policy = dir.join("consent");
     let consent = fs::read_to_string(&policy)?;
@@ -381,7 +423,7 @@ fn drain(dir: &Path, dsn: &str) -> Result<()> {
         let id = hex::encode(
             &digest(&SHA256, path.file_name().unwrap().as_encoded_bytes()).as_ref()[..16],
         );
-        let Ok(body) = envelope(&raw, &id, &consent) else {
+        let Ok(body) = envelope(&raw, &id, &consent, settings) else {
             fs::remove_file(path)?;
             continue;
         };
@@ -470,7 +512,7 @@ mod tests {
             dir.join("3.evt"),
             manual.replace("\n\n\n", "\n\nPrivate note\n"),
         )?;
-        drain(dir, "http://abc@127.0.0.1:0/42")?;
+        drain(dir, "http://abc@127.0.0.1:0/42", Policy::default())?;
         assert!(!fs::read_dir(dir)?
             .flatten()
             .any(|entry| entry.path().extension().is_some_and(|ext| ext == "evt")));
@@ -484,27 +526,27 @@ mod tests {
         let file = dir.join("1.evt");
         fs::write(&file, SAMPLE)?;
         let (dsn, received) = server("503 Unavailable");
-        assert!(drain(dir, &dsn).is_err());
+        assert!(drain(dir, &dsn, Policy::default()).is_err());
         fs::write(dir.join("consent"), "no")?;
-        assert!(drain(dir, &dsn).is_err());
+        assert!(drain(dir, &dsn, Policy::default()).is_err());
         fs::write(dir.join("consent"), YES)?;
-        assert!(drain(dir, "http://abc@127.0.0.1:0/42").is_err());
-        drain(dir, &dsn)?;
+        assert!(drain(dir, "http://abc@127.0.0.1:0/42", Policy::default()).is_err());
+        drain(dir, &dsn, Policy::default())?;
         let original = received.join().unwrap();
         assert!(file.exists());
         let (dsn, received) = server("429 Too Many Requests\r\nRetry-After: 65");
-        drain(dir, &dsn)?;
+        drain(dir, &dsn, Policy::default())?;
         assert_eq!(received.join().unwrap(), original);
-        drain(dir, &dsn)?; // No listener. The persisted cooldown must prevent a request.
+        drain(dir, &dsn, Policy::default())?; // No listener. The persisted cooldown must prevent a request.
         assert!(file.exists());
         fs::remove_file(dir.join("retry"))?;
         let (dsn, received) = server("200 OK\r\nX-Sentry-Rate-Limits: 90:error:organization, 10::");
-        drain(dir, &dsn)?;
+        drain(dir, &dsn, Policy::default())?;
         assert_eq!(received.join().unwrap(), original);
         assert!(!file.exists());
         assert!(fs::read_to_string(dir.join("retry"))?.parse::<u64>()? >= now() + 88);
         fs::remove_file(dir.join("retry"))?;
-        drain(dir, &dsn)?;
+        drain(dir, &dsn, Policy::default())?;
         Ok(())
     }
 
@@ -546,7 +588,7 @@ mod tests {
     fn diagnostic_context_is_bounded_and_typed() -> Result<()> {
         let context = "unknown|unknown|lab|test.lua:7|012|1,1,2,3,4,50|0:204:0,49:113:2";
         let record = SAMPLE.replace("parcel\n", &format!("parcel|{context}\n"));
-        let bytes = envelope(record.as_bytes(), "a", YES)?;
+        let bytes = envelope(record.as_bytes(), "a", YES, Policy::default())?;
         let event: serde_json::Value =
             serde_json::from_slice(bytes.split(|c| *c == 10).nth(2).unwrap())?;
         assert_eq!(event["extra"]["game"]["script"], "test.lua:7");
@@ -560,8 +602,42 @@ mod tests {
             record.replace("0:204:0,", &"0:204:0,".repeat(50)),
             record.replace("unknown", "bad-revision"),
         ] {
-            assert!(envelope(bad.as_bytes(), "a", YES).is_err());
+            assert!(envelope(bad.as_bytes(), "a", YES, Policy::default()).is_err());
         }
+        Ok(())
+    }
+
+    #[test]
+    fn report_controls_apply_to_queued_events() -> Result<()> {
+        let record = SAMPLE.replace(
+            "parcel\n",
+            "parcel|unknown|unknown|lab|test.lua:7|012|1,1,2,3,4,50|0:204:0,49:113:2\n",
+        );
+        let mut policy: Policy = serde_json::from_str(include_str!("../../reports.json"))?;
+        let render = |policy| -> Result<serde_json::Value> {
+            let bytes = envelope(record.as_bytes(), "a", YES, policy)?;
+            Ok(serde_json::from_slice(
+                bytes.split(|c| *c == 10).nth(2).unwrap(),
+            )?)
+        };
+        policy.history = 1;
+        let event = render(policy)?;
+        assert_eq!(event["extra"]["history"].as_array().unwrap().len(), 1);
+        assert_eq!(event["breadcrumbs"]["values"][0]["message"], "battle.turn");
+        policy.history = 0;
+        policy.location = false;
+        let event = render(policy)?;
+        assert!(event.get("breadcrumbs").is_none());
+        assert!(event["extra"].get("history").is_none());
+        assert!(event["tags"].get("zone").is_none());
+        assert!(event["extra"].get("quest").is_none());
+        policy.context = false;
+        assert!(render(policy)?["extra"].get("game").is_none());
+        policy.lua = false;
+        assert!(render(policy).is_err());
+        policy.lua = true;
+        policy.enabled = false;
+        assert!(render(policy).is_err());
         Ok(())
     }
 
@@ -582,11 +658,11 @@ mod tests {
             format!("{SAMPLE}ROM"),
             SAMPLE.replace("\n\n", "\nAlice\n"),
         ] {
-            assert!(envelope(v.as_bytes(), "a", YES).is_err());
+            assert!(envelope(v.as_bytes(), "a", YES, Policy::default()).is_err());
         }
-        assert!(envelope(SAMPLE.as_bytes(), "a", "other").is_err());
+        assert!(envelope(SAMPLE.as_bytes(), "a", "other", Policy::default()).is_err());
         let parse = |s: &str| -> Result<serde_json::Value> {
-            let b = envelope(s.as_bytes(), "a", YES)?;
+            let b = envelope(s.as_bytes(), "a", YES, Policy::default())?;
             Ok(serde_json::from_slice(
                 b.split(|c| *c == 10).nth(2).unwrap(),
             )?)
@@ -617,7 +693,7 @@ mod tests {
         ensure!(n > 0);
         for _ in 0..n {
             let (dsn, received) = server("200 OK\r\nX-Sentry-Rate-Limits: 1::");
-            drain(dir, &dsn)?;
+            drain(dir, &dsn, Policy::default())?;
             ensure!(dir.join("retry").exists());
             fs::remove_file(dir.join("retry"))?;
             let body = received.join().unwrap();

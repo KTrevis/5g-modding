@@ -2,6 +2,24 @@
 
 Declare `actors` to use [Patrol](patrol.lua). The optional [placement](placement.lua) and [movement](movement.lua) helpers also use `scenario-kit`. Each campaign keeps its own actor pool.
 
+## Dialogue
+
+Use `placement.place` or `placement.onTalk` for direct conversations. Pass the
+same speaker helper to `Q.register(speak)` to cover quest interactions.
+
+For a step, a counter or a change of speaker, name the character who addresses
+the player. Pass a spawned actor ID, an actor handle or a native quest NPC.
+The helper returns the callback's results and restores the pose unless a
+movement, a scripted turn or a despawn changed it.
+
+```lua
+local speak = require("mods.actors.speaker")
+speak("guide", Q.say, "Follow me!")
+local answer = speak(map:npc(0), Q.ask, "Ready?")
+```
+
+Leave scenery and exchanges between characters under the scene's control.
+
 ## Escorts
 
 Start an escort in a running scene. The leader uses relative steps. The player follows an explicit list of absolute field coordinates, which can run beside the leader or around a fence. The campaign owns the path, dialogue and destination.

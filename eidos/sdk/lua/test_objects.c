@@ -368,6 +368,17 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         CHECK(r->args[2] == 0 && r->args[3] == (r->args[1] == 1 ? 1143 : 0));
         r->result = r->args[1] == 100;
         return 1;
+    case LUA_COPY_TRAINER: {
+        BwLuaTrainerCopy t;
+        CHECK(r->args[0] == sizeof t);
+        memcpy(&t, bytes, sizeof t);
+        CHECK(!strcmp(t.name, "Blue") && t.source == 91 && !t.type && t.count == 5);
+        CHECK(t.slots[3] == 4 && t.slots[4] == 4);
+        CHECK(!strcmp(t.lines[0], "Hit!") && !*t.lines[1] && !strcmp(t.lines[2], "Wait!"));
+        CHECK(!strcmp(t.lines[3], "Enough!"));
+        r->result = 618;
+        return 1;
+    }
     case LUA_DEFINE_TRAINER: {
         BwLuaTrainer t;
         CHECK(r->args[0] == sizeof t);
@@ -587,6 +598,7 @@ int main(void)
           "  assert(Game.DexSighting(143) and not Game.DexSighting(0))\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43},{10,7,19,33}},'Enough!',1,4) == 616)\n"
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43,training={ivs={1,2,3,4,5,31},evs={255,0,0,0,0,0},nature=17,friendship=201,shiny=true}},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
+          "  assert(Game.CopyTrainer('Blue',91,{1,2,3,4,4},{[17]='Hit!',[20]='Wait!',[1]='Enough!'}) == 618)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"
@@ -940,6 +952,8 @@ int main(void)
     CHECK(bw_lua_event(LUA_TILE_INTERACT, &tile.h));
     bw_lua_tick();
     CHECK(!bw_lua_error(0));
+    CHECK(!bw_lua_eval(0, "Mod.Game.CopyTrainer('Blue',91,{1},{[17]='No defeat'})"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.CopyTrainer('Blue',91,{1},{string.rep('x',257)})"));
     CHECK(!bw_lua_eval(0, "Mod.Game.DefineTrainer('Calvin',2,{{21,14,51,64}},'Enough!',1,4,true)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.SetLook(0,'abcdefgz',45) and Mod.Game.SetLook(2,'',0)==false)"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.LookShown()==true)"));

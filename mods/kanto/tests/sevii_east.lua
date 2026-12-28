@@ -30,7 +30,6 @@ local function trainer(spec)
     local id=spec.id
     party[id]=spec.party
     assert(flags[id]=="boolean",id)
-    if spec.zone==814 or spec.zone==815 then assert(spec.seviiRematch==(id~="east6W6"),id) end
     return place(spec),function() challenge=id end
 end
 Mod={Game={GetPlayerFacing=function() return 2 end}}

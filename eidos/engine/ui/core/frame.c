@@ -431,16 +431,8 @@ static int field_panel_live(void)
 
 static void panel_mon(EidosUiCtx *c, const PanelItem *o)
 {
-    const UiImage *icon = ui_mon_icon((u16)o->id, (u8)(o->a & 63), 0);
-    if (!icon) return;
-    if (!(o->a & 128)) {
-        ui_image(c, o->x, o->y, icon, 1);
-        return;
-    }
     /* An unknown species keeps its outline only. */
-    for (int y = 0; y < icon->h; y++)
-        for (int x = 0; x < icon->w; x++)
-            if (icon->rgba[(y*icon->w + x)*4 + 3] > 127) ui_pixel(c, o->x+x, o->y+y, o->color, 255);
+    ui_panel_image(c, o->x, o->y, ui_mon_icon((u16)o->id, (u8)(o->a & 63), 0), 1, o->a & 128, o->color);
 }
 
 static void panel_types(EidosUiCtx *c, const PanelItem *o)
@@ -473,7 +465,7 @@ static void panel_key(EidosUiCtx *c, const PanelItem *o)
     if (o->id < 12 && (eidos_ui_hit(r) & EIDOS_UI_CLICK)) field_panel.keys |= 1 << o->id;
 }
 
-static void draw_field_panel(EidosUiCtx *c)
+static void draw_field_panel(EidosUiCtx *c, EidosUiView *view)
 {
     if (!field_panel_live()) return;
     const u8 *p = field_panel.bytes, *end = p + field_panel.len;
@@ -501,6 +493,14 @@ static void draw_field_panel(EidosUiCtx *c)
             break;
         }
         case PANEL_LINE: ui_line(c, o.x, o.y, o.w, o.h, o.color, o.a); break;
+        case PANEL_SHADE: ui_panel_shade(c, o.x, o.y, o.w, o.h, o.color, o.color2, o.a); break;
+        case PANEL_ITEM: ui_panel_image(c, o.x, o.y, ui_item_icon((u16)o.id), 1, o.a & 128, o.color); break;
+        case PANEL_BADGE: ui_panel_image(c, o.x, o.y, ui_region_badge(o.id, 1), 1, o.a & 128, o.color); break;
+        case PANEL_PICTURE:
+            ui_panel_image(c, o.x, o.y, ui_panel_picture(o.text, o.id, (int)o.color, o.w, o.h),
+                           ui_clamp(o.a & 7, 1, 4), o.a & 128, o.color2);
+            break;
+        case PANEL_BLUR: view->blur = 1; break;
         }
     }
     if (field_panel.take == BW_KEY_GAME) field_panel.wheel += g_ui_wheel;
@@ -1066,7 +1066,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
 #ifdef EIDOS_LUA_UI
         if (view->mode == EIDOS_VIEW_WORLD) {
             draw_field_overlay(&g_ui_ctx);
-            draw_field_panel(&g_ui_ctx);
+            draw_field_panel(&g_ui_ctx, view);
         }
         lua_ui_draw_mods(&g_ui_ctx);
 #endif

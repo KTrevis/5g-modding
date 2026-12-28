@@ -16,7 +16,7 @@ function bag:Add(id)
 end
 local function spawn(spec)
     assert(spec.zone == zone and not actors[spec.id])
-    if spec.id == "erika" then assert(spec.sprite == 142) end
+    if spec.id == "erika" then assert(spec.sprite == 12555) end
     local actor = {sprite = spec.sprite, object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do
         assert(other.x ~= spec.x or other.z ~= spec.z)
@@ -73,7 +73,7 @@ Mod = {
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
-                assert(e.move1 and e.ability and (name ~= "Erika" or class == 21))
+                assert(e.move1 and e.ability and (name ~= "Erika" or class == 108))
             end
             battle = row
             return true
@@ -137,7 +137,7 @@ reload()
 assert(state.cutCeladonGym and not actors[tree])
 zone = 576
 enter()
-assert(actors["celadon-guide"].sprite == 135)
+assert(actors["celadon-guide"].sprite == 12554)
 talk("celadon-guide")
 step(7,45)
 step(7,44)

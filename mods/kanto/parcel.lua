@@ -79,7 +79,7 @@ local function handover()
     Q.say("You delivered Oak's Parcel.")
     Q.say("Oak: Ah! This is the custom Poké Ball I ordered! Thank you!")
     local rival = names.rival()
-    local blue = Patrol.SpawnNPC({id = "dexRival", zone = 433, sprite = 202, x = 6, z = 11, dir = 0})
+    local blue = Patrol.SpawnNPC({id = "dexRival", zone = 433, sprite = 12548, x = 6, z = 11, dir = 0})
     Q.say(rival .. ": Gramps!")
     if blue then Q.walk(blue, {move.up(7)}, 600) end
     Q.say(rival .. ": What did you call me for?")
@@ -123,8 +123,6 @@ Q.define {
     missing = {"Oak: I haven't received my order yet. Make room in your Bag and come back!"},
     incomplete = {"Oak: Route 1 leads to Viridian City. You'll find a Poké Mart in the Pokémon Center."},
     beforeTurnIn = function()
-        local pos = player:position()
-        if pos then oak:face(pos.x < 7 and 2 or pos.x > 7 and 3 or 1) end
         Q.say("Oak: Oh, " .. names.player() .. "! How is my old Pokémon?")
         Q.say("Well, it seems to like you a lot. You must be talented as a Pokémon trainer!")
         Q.say("What? You have something for me?")
@@ -158,7 +156,7 @@ Q.onReady(function()
 end)
 
 -- The quest owns the conversation until the handover is complete.
-local caught = require("kanto_caught")
+local caught, Challenge = require("kanto_caught"), require("oak_challenge")
 -- One appraisal for each ten-species bracket, including 150 and 151.
 local ratings = {
     "Start by looking in the tall grass on Route 1.",
@@ -179,6 +177,7 @@ local ratings = {
     "You've completed my dream! What a magnificent Pokédex!",
 }
 actors.onTalk(oak, function()
+    if Challenge.talk(oak) then return end
     local count = caught()
     if not count then return Q.say("Oak: Let me check your Pokédex again in a moment.") end
     if count < 2 and not state.oakBalls then

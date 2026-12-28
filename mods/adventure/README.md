@@ -12,7 +12,7 @@ For trainers, use [Trainer Kit](../trainer-kit/README.md). Each Adventure module
 - `require("mods.adventure.rods")(spec)` registers Bag items, Y shortcuts, archive members and the slot picker.
 - `require("mods.adventure.safari")(rules, ballsField, menu, warn)` returns a battle handler for grass and fishing. It checks free storage, tracks the ball counter in the current save and delegates each turn to the supplied rules.
 - `require("mods.adventure.safari_rules")` provides `new`, `cost`, `throw`, `flees` and `resolve` for the original Safari catch rates and encounter moods. Override `cost(action)` to change how many balls a turn consumes. Return a nonnegative integer. The handler sends the updated save counter to the battle HUD.
-- `require("mods.adventure.upgrade_gift")(received, oldId, newId)` restores or upgrades a unique gift after loading a save. Only call this for a recorded gift.
+- `require("mods.adventure.upgrade_gift")(received, oldId, newId)` restores or upgrades a unique gift after loading a save. Only call this for a recorded gift. Pass nil for oldId to keep all original items.
 
 Kanto owns the prompts, badge requirements, rod IDs, encounter tables, entry fee, steps and Safari Balls. The engine still executes field moves, fishing commands and battle animations.
 
@@ -88,7 +88,7 @@ local refresh = roamers.register {
 }
 ```
 
-Call `refresh()` when the story changes eligibility. Loading a save, entering an outdoor zone and ending a roaming battle update the icons automatically. A fleeing Pokémon keeps its HP, status, IVs, nature and personality. A capture or knockout retires its slot. Keep slot order stable across releases.
+Call `refresh()` when the story changes eligibility. Loading a save, entering an outdoor zone and ending a roaming battle update the icons automatically. A fleeing Pokémon keeps its HP, status, IVs, nature and personality. A knocked out Pokémon returns on another route as a new individual with full HP. Only a capture retires its slot. Loading an older save restores a slot retired by a knockout if the Pokédex has no capture of that species. Keep slot order stable across releases.
 
 - `links` and `aliases` refer to one-based indices in `zones`. Use `aliases={[904]=2}` for another map of route 2. Include both halves and any cities that should trigger movement in `outdoor`.
 - `encounter` and `jump` are denominators. Defaults are 4 and 16. A shared route gets one roll, then a uniform choice among its occupants. The optional `accept(event)` replaces the grass and Surf filter.

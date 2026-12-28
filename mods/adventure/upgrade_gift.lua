@@ -7,7 +7,7 @@ local function upgradeGift(received, old, new)
     if not Q.player:hasItem(new) and not bag:Add(new, 1) then return end
     -- A failed removal is safe: the next load sees the copy and only retries
     -- the removal. Never remove the old rod until ownership is confirmed.
-    if Q.player:hasItem(new) and Q.player:hasItem(old) then bag:Remove(old, 1) end
+    if old and Q.player:hasItem(new) and Q.player:hasItem(old) then bag:Remove(old, 1) end
 end
 
 return upgradeGift --[[@as UpgradeGift]]

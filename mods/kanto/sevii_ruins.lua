@@ -106,27 +106,27 @@ local function bug(i, name, x, z, sprite, class, party, hello, after)
     Trainer.place {zone=888, id="patternTrainer"..i, x=x, z=z, dir=1, sight=2,
         sprite=sprite, class=class, name=name, party=party, before=hello, after=after}
 end
-bug(1,"Bethany",48,15,35,18,{{113,50,30,3,135,47}},
+bug(1,"Bethany",48,15,35,18,{{113,50,30,47,121,111,113}},
     "I packed a whole basket of eggs for this hike.", "Chansey likes to share hers with tired travelers.")
-bug(2,"Allison",10,5,35,18,{{35,48,56,3,47,107},{35,48,56,118,60,107},{36,48,56,3,60,115}},
+bug(2,"Allison",10,5,35,18,{{35,48,56,322,236,113,309}, {35,48,56,322,236,113,309}, {36,48,56,47,3,107,118}},
     "Watch the pattern of their steps.", "The biggest one leads the dance.")
-bug(3,"Garret",51,6,11,2,{{214,49,62,31,280,30}},
+bug(3,"Garret",51,6,11,2,{{214,49,62,280,68,36,179}},
     "I found a champion on this very tree!", "That horn can lift a whole log!")
-bug(4,"Jonah",12,13,11,2,{{193,45,3,17,48,49},{15,45,68,41,31,97},{193,46,3,17,48,49},{15,47,68,41,31,97}},
+bug(4,"Jonah",12,13,11,2,{{193,45,3,197,253,17,48}, {15,45,68,228,42,97,283}, {193,46,3,197,253,17,48}, {15,47,68,228,42,97,283}},
     "Get ready for a whole swarm!", "I can tell them apart by the pitch of their buzz.")
-bug(5,"Vance",37,23,11,2,{{48,48,14,93,79,141},{49,48,19,60,78,16}},
+bug(5,"Vance",37,23,11,2,{{48,48,14,78,60,79,94}, {49,48,19,78,16,60,79}},
     "I followed a trail of sparkling dust.", "It leads right back to this clearing.")
-bug(6,"Nash",32,5,11,2,{{70,47,34,75,35,79},{70,47,34,51,75,78},{71,49,34,75,51,79}},
+bug(6,"Nash",32,5,11,2,{{70,47,34,78,51,230,75}, {70,47,34,78,51,230,75}, {71,49,34,22,79,230,75}},
     "Those leaves have teeth. Want to see?", "Nobody ever asks for a closer look.")
-bug(7,"Cordell",52,20,11,2,{{83,48,51,163,17,14},{83,48,51,31,17,28}},
+bug(7,"Cordell",52,20,11,2,{{83,48,51,14,97,163,206}, {83,48,51,14,97,163,206}},
     "I sent them out for firewood.", "Both came back with leeks.")
-bug(8,"Dalia",8,21,15,3,{{187,46,34,33,78,73},{187,47,34,33,79,73},{188,47,34,72,78,73},{188,48,34,72,79,73}},
+bug(8,"Dalia",8,21,15,3,{{187,46,34,79,73,178,72}, {187,47,34,79,73,178,72}, {188,47,34,79,73,178,72}, {188,48,34,79,73,178,72}},
     "One gust and my team will take off!", "I always carry a net on windy days.")
-bug(9,"Joana",39,6,15,3,{{209,49,22,44,184,29}},
+bug(9,"Joana",39,6,15,3,{{209,49,22,122,46,99,36}},
     "Don't let that scowl scare you.", "She just wants someone to play with.")
-bug(10,"Riley",6,9,11,2,{{127,49,52,11,116,69},{214,50,62,31,280,30}},
+bug(10,"Riley",6,9,11,2,{{127,49,52,280,12,66,14}, {214,50,62,280,68,36,179}},
     "Which is stronger, pincers or a horn?", "I think we'll call it a draw.")
-bug(11,"Marcy",19,23,15,3,{{46,48,27,147,163,71},{46,48,27,78,163,71},{47,49,27,147,163,71}},
+bug(11,"Marcy",19,23,15,3,{{46,48,27,147,163,74,202}, {46,48,27,147,163,74,202}, {47,49,27,141,147,163,74}},
     "I collect mushrooms in the shade.", "These are already spoken for.")
-bug(12,"Layton",30,19,64,74,{{28,48,8,163,28,91},{95,48,69,88,20,103},{28,48,8,89,163,14}},
+bug(12,"Layton",30,19,64,74,{{28,48,8,40,163,129,154}, {95,48,69,225,201,21,231}, {28,48,8,40,163,129,154}},
     "Look at all these bare patches!", "I wonder what tunnels run beneath them.")

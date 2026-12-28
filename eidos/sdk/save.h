@@ -35,6 +35,10 @@ void bw_set_save_dir(const char *path);
 /* The folder in use ("" when there is none).  Never NULL.                 */
 const char *bw_save_dir(void);
 
+/* The installed mods and their menu belong to the profile across campaigns. */
+const char *bw_save_profile_dir(void);
+void bw_save_set_campaign(const char *dir);
+
 /* `<save dir>/<name>` into `out`.  0 on success, -1 with no folder or no room. */
 int bw_save_path(char *out, size_t out_size, const char *name);
 

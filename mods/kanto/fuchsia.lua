@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Gym = require("mods.gym-kit.gym")
 local Patrol = require("mods.actors.patrol")
 local playFlute = require("poke_flute")
@@ -75,7 +76,7 @@ local function snorlax(zone, x, z, flag, sprite, extraTiles)
 end
 -- The wide sprite is anchored at the southwest corner. The actor owns
 -- that cell and the three other cells share its collision and interaction.
-snorlax(524, 268, 258, "clearedRoute12Snorlax", 123, {{269, 258}, {268, 257}, {269, 257}})
+snorlax(524, 268, 258, "clearedRoute12Snorlax", 12566, {{269, 258}, {268, 257}, {269, 257}})
 snorlax(536, 53, 203, "clearedRoute16Snorlax", 4240, {})
 
 actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 63, talk = function()
@@ -89,7 +90,7 @@ actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 63
     Q.say("You received the Good Rod!")
 end}
 
-actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 135, talk = function()
+actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 12554, talk = function()
     if state.beatKoga then return Q.say("You saw through Koga's tricks!") end
     Q.say("Invisible walls divide the room. Keep right, then follow the back wall to the left.")
     Q.say("Koga relies on poison. Bring Antidotes and try a Psychic attack!")
@@ -108,33 +109,26 @@ local function trainer(i, x, z, dir, range, name, party, before, after)
         name = name, class = tamer and 24 or 32, party = party,
         before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatKoga"}
 end
-local function drowzee(level) return {96, level, 15, 93, 95, 29} end
-local function hypno(level) return {97, level, 15, 60, 95, 29} end
-local function kadabra(level) return {64, level, 28, 60, 105, 115} end
-local function arbok(level) return {24, level, 22, 44, 137, 51} end
-local function sandslash(level) return {28, level, 8, 163, 28, 91} end
-trainer(1, 14, 18, 1, 2, "Nate", {hypno(38)},
+trainer(1, 14, 18, 1, 2, "Nate", {{96,34,15,29,139,96,94}, {64,34,28,115,105,248,272}},
     "Follow the pendulum with your eyes.", "You kept your eyes on the battle.")
-trainer(2, 4, 9, 2, 2, "Kirk", {drowzee(31), drowzee(31), kadabra(31), drowzee(31)},
+trainer(2, 4, 9, 2, 2, "Kirk", {{96,31,15,29,139,96,94}, {96,31,15,29,139,96,94}, {64,31,28,60,115,105,248}, {96,31,15,29,139,96,94}},
     "Guess which ball holds my Kadabra!", "It's the third one. Every time.")
-trainer(3, 16, 13, 2, 3, "Harry", {drowzee(34), kadabra(34)},
+trainer(3, 16, 13, 2, 3, "Harry", {{96,34,15,29,139,96,94}, {97,34,15,93,29,139,96}},
     "You found the gap. Can you get past me?", "Koga is just a few steps away.")
-trainer(4, 15, 6, 1, 2, "Phil", {sandslash(34), arbok(34)},
+trainer(4, 15, 6, 1, 2, "Phil", {{28,34,8,28,40,163,129}, {24,34,22,40,44,137,103}},
     "My partners track you by scent.", "Glass walls can't hide your trail.")
-trainer(5, 6, 8, 2, 2, "Edgar", {arbok(33), sandslash(33), arbok(33)},
+trainer(5, 6, 8, 2, 2, "Edgar", {{24,33,22,40,44,137,103}, {28,33,8,28,40,163,129}, {24,33,22,40,44,137,103}},
     "Arbok can feel your footsteps.", "Even I have to tiptoe around it.")
-trainer(6, 4, 18, 1, 2, "Kayden", {drowzee(34), hypno(34)},
+trainer(6, 4, 18, 1, 2, "Kayden", {{97,38,15,29,139,96,94}},
     "One wrong turn and you're in a battle!", "Try the far right side.")
 
-actors.place {zone = 621, id = "koga", sprite = 151, x = 9, z = 14, dir = 1,
+actors.place {zone = 621, id = "koga", sprite = 12562, x = 9, z = 14, dir = 1,
+    when = require("vs_seeker").home(5),
     talk = Gym.leader {
         id = "beatKoga", badge = SOUL, region = region, receiveBadge = registry.receiveBadge,
         challenge = function(actor)
             Q.say("Koga: You found your way through my walls. Now try to see through the smoke!")
-            return Trainer.fight(gym:npc(actor:Inspect().object), "Koga", 19, {
-                {109, 37, 26, 124, 108, 120}, {89, 39, 1, 124, 107, 50},
-                {109, 37, 26, 124, 108, 120}, {110, 43, 26, 92, 124, 120},
-            })
+            return Trainer.fight(gym:npc(actor:Inspect().object), "Koga", classes.koga, {{109,37,26,120,124,108,92}, {89,39,1,107,124,151,92}, {109,37,26,120,124,108,92}, {110,43,26,33,124,108,92}})
         end,
         victory = function()
             Q.say("Koga: You struck before the poison could take hold. You have earned my respect.")

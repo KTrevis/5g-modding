@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Movement = require("mods.actors.movement")
 local Gym = require("mods.gym-kit.gym")
 local Patrol = require("mods.actors.patrol")
@@ -6,6 +7,7 @@ local region = require("region")
 local registry = require("mods.regions.registry")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
+local Seeker = require("vs_seeker")
 local Trainer, items = require("trainer"), require("items")
 local city, gym = Q.map(443), Q.map(446)
 local brock, trainer = gym:npc(0), gym:npc(1)
@@ -18,16 +20,14 @@ actors.place {id = "museumTree", zone = 443, sprite = moves.cutTreeSprite, x = 4
         if moves.cut() and actor:Despawn() then state.museumTreeCut = true end
     end}
 
+brock:visibleWhen(Seeker.home(1))
 actors.onTalk(brock, Gym.leader {
     id = "beatBrock", badge = BOULDER, region = region, receiveBadge = registry.receiveBadge,
     retire = {"beatPewterTrainer"},
     challenge = function()
         Q.say("I'm Brock! I'm Pewter's Gym Leader! I believe in rock hard defense and determination!")
         Q.say("That's why my Pokémon are all the rock-type! Do you still want to challenge me? Fine then! Show me your best!")
-        return Trainer.fight(brock, "Brock", 104, {
-            {74, 12, 69, 33, 111}, -- Geodude, Tackle / Defense Curl
-            {95, 14, 69, 33, 103, 117}, -- Onix, Tackle / Screech / Bide
-        })
+        return Trainer.fight(brock, "Brock", classes.brock, {{74,12,69,33,111}, {95,14,69,33,20,317}})
     end,
     victory = function()
         Q.say("I took you for granted. As proof of your victory, here's the Boulder Badge!")
@@ -38,12 +38,12 @@ actors.onTalk(brock, Gym.leader {
         Q.say("That's an official Pokémon League Badge! Its bearer's Pokémon become more powerful!")
     end,
     prize = {
-        flag = "gotTM34", item = items.tm34, title = "TM34", caption = "Bide", jingle = items.keyItemJingle,
+        flag = "gotTM34", item = items.tm34, title = "TM34", caption = "Rock Tomb", jingle = items.keyItemJingle,
         full = "You don't have room for this!",
         before = function() Q.say("Wait! Take this with you!") end,
         received = function()
-            Q.say("A TM contains a technique that can be taught to Pokémon! TM34 contains Bide!")
-            Q.say("Your Pokémon will absorb damage in battle then pay it back double!")
+            Q.say("A TM contains a technique that can be taught to Pokémon! TM34 contains Rock Tomb!")
+            Q.say("It drops rocks on the target and lowers its Speed!")
         end,
     },
     after = function()
@@ -60,7 +60,7 @@ Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "be
     fieldText = true, defeat = "Darn! Light years isn't time! It measures distance!",
     after = "You're pretty hot, but not as hot as Brock!"}
 
-actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 135, dir = 2,
+actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 12554, dir = 2,
     talk = function()
         if state.beatBrock then
             Q.say("Just as I thought! You're Pokémon champ material!")

@@ -1,30 +1,32 @@
--- Only narrative duels select fixed native rows for their VS introductions.
+local classes = require("classes")
+local copy = require("trainer_rows")
+-- Narrative duels select a profile for their VS introductions.
 local rowsBySize = {26, 33, 34, 42, 575, 434}
--- Each leader uses an exclusive intro and a fixed native party size.
+-- Each leader uses an exclusive intro and a fixed party size.
 local leaderRows = {
-    [78] = {row = 228, size = 5}, -- Lorelei
-    [79] = {row = 229, size = 5}, -- Bruno
-    [80] = {row = 230, size = 5}, -- Agatha
-    [81] = {row = 231, size = 5}, -- Lance
-    [104] = {row = 11, size = 2}, -- Brock
-    [11] = {row = 12, size = 2},  -- Misty
-    [19] = {row = 21, size = 4}, -- Koga
-    [20] = {row = 22, size = 3},  -- Lt. Surge
-    [21] = {row = 23, size = 3},  -- Erika
-    [23] = {row = 25, size = 4}, -- Sabrina
-    [54] = {row = 131, size = 4}, -- Blaine
-    [22] = {row = 24, size = 3},  -- Giovanni
+    [classes.lorelei] = {row = 228, size = 5},
+    [classes.bruno] = {row = 229, size = 5},
+    [classes.agatha] = {row = 230, size = 5},
+    [classes.lance] = {row = 231, size = 5},
+    [classes.brock] = {row = 11, size = 2},
+    [classes.misty] = {row = 12, size = 2},
+    [classes.koga] = {row = 21, size = 4},
+    [classes.surge] = {row = 22, size = 3},
+    [classes.erika] = {row = 23, size = 3},
+    [classes.sabrina] = {row = 25, size = 4},
+    [classes.blaine] = {row = 131, size = 4},
+    [classes.giovanni] = {row = 24, size = 3},
 }
 local function resolve(name, class, party)
     local leader = leaderRows[class]
     local row
-    if class == 103 and name == "Blue" and #party == 4 then
+    if class == classes.blue and name == "Blue" and #party == 4 then
         row = 90 -- Same VS portrait as the lab duel, with four party slots.
-    elseif class == 103 and name == "Blue" and #party == 5 then
+    elseif class == classes.blue and name == "Blue" and #party == 5 then
         row = 91 -- Dedicated Tower duel with one extra party slot.
-    elseif class == 22 and #party == 5 then
+    elseif class == classes.giovanni and #party == 5 then
         row = rowsBySize[5] -- Viridian Gym
-    elseif class == 22 and #party == 4 then
+    elseif class == classes.giovanni and #party == 4 then
         row = 13 -- Silph Co. uses Giovanni’s intro with a fourth party slot.
     elseif leader then
         assert(#party == leader.size, "Wrong party size for this leader introduction")
@@ -32,7 +34,7 @@ local function resolve(name, class, party)
     else
         row = assert(rowsBySize[#party], "Unsupported Kanto trainer party size")
     end
-    return row
+    return copy(row, name)
 end
 
 local trainer = require("mods.trainer-kit.trainer")({
@@ -44,4 +46,4 @@ local trainer = require("mods.trainer-kit.trainer")({
     onTalk = function(...) return require("actors").onTalk(...) end,
     place = function(spec) return require("actors").place(spec) end,
 })
-return require("rematches").install(trainer)
+return trainer

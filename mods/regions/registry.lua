@@ -90,7 +90,7 @@ function registry.receiveBadge(region, slot)
     G.BadgeSet(slot)
     if G.BadgeHas(slot) ~= 1 then return false, false end
     if Q.data then registry.SyncRegionBadges(Q.data) end
-    Q.reward({badge=slot}, name .. " Badge", region.name, 1302)
+    Q.reward({badge=slot}, name .. " Badge", region.name, 1306)
     return true, true
 end
 

@@ -127,13 +127,17 @@ def request(cmd, arg="", *, sock=None):
     return response["result"]
 
 
-def wait(check):
+def wait(check, expected="condition", matches=bool):
+    result = "no reply"
     while time.monotonic() < deadline:
-        result = check()
-        if result:
+        try:
+            result = check()
+        except TimeoutError:
+            break
+        if matches(result):
             return result
         time.sleep(0.03)
-    raise TimeoutError("condition not reached")
+    raise TimeoutError(f"expected {expected}, last observed {result!r}")
 
 
 def start(args):
@@ -274,6 +278,15 @@ def disposable_save():
     save = profiles[0]
     if save.is_symlink() or save.parent.is_symlink() or save.parent.parent.is_symlink() or not save.is_file():
         raise ValueError("unsafe disposable save")
+    # A disposable profile starts with just the demo. Only an enabled
+    # campaign can have created a separate set of slots in this session.
+    campaigns = list(save.parent.glob("campaign-*"))
+    if campaigns:
+        if len(campaigns) != 1 or campaigns[0].is_symlink():
+            raise ValueError("unsafe or ambiguous campaign directory")
+        save = campaigns[0] / save.name
+        if save.is_symlink() or not save.is_file():
+            raise ValueError("unsafe campaign save")
     return save
 
 
@@ -503,6 +516,8 @@ def execute(args):
         elif p:
             raise ValueError("start [--visible]")
         return start(args)
+    if cmd == "prompt" and p == ["wait"]:
+        return wait(lambda: request("prompt"), "an interactive prompt", lambda s: any(s.values()))
     if cmd == "checkpoint":
         return checkpoint(p, args.mod)
     if cmd == "save":
@@ -515,7 +530,7 @@ def execute(args):
         if status["frame"] != end or not status["paused"]:
             raise RuntimeError("step interrupted")
         return status
-    if cmd in ("pause", "resume", "show", "hide", "stop", "events", "logs"):
+    if cmd in ("pause", "resume", "show", "hide", "stop", "events", "logs", "prompt", "native_prompt"):
         if p:
             raise ValueError("unexpected arguments")
         result = request(cmd)
@@ -543,7 +558,7 @@ def execute(args):
         if len(p) != 1:
             raise ValueError("expected one Lua chunk, path or condition")
         if cmd == "wait":
-            return wait(lambda: lua(slot, "return " + p[0]))
+            return wait(lambda: lua(slot, "return " + p[0]), p[0])
         return lua(slot, Path(p[0]).read_text() if cmd == "run" else p[0])
     commands = lua_commands()
     if cmd not in commands:
@@ -567,7 +582,7 @@ if __name__ == "__main__":
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--visible", action="store_true", help="show window on start")
     parser.add_argument("command", help="sessions, start, stop, status, show, hide, pause, resume, step, "
-                        "checkpoint, save, key, walk, screenshot, mods, logs, errors, events, eval, run, scenario, wait, " +
+                        "checkpoint, save, prompt, native_prompt, key, walk, screenshot, mods, logs, errors, events, eval, run, scenario, wait, " +
                         ", ".join(sorted(lua_commands())))
     parser.add_argument("params", nargs=argparse.REMAINDER)
     args = parser.parse_args()

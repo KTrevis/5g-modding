@@ -88,7 +88,8 @@ def test(root):
                 shutil.rmtree(f"/tmp/eidos-{os.getuid()}-{other_key}", ignore_errors=True)
         # Automation must use its own save even when ./play supports persistent profiles.
         assert not (root / "profiles/play").exists()
-        assert len(list(session.glob("active/eidos-mods.*/saves/pokeblack.sav"))) == 1
+        [original_save] = session.glob("active/eidos-mods.*/saves/pokeblack.sav")
+        original_bytes = original_save.read_bytes()
         mods = cli("mods", "list")
         assert {m["namespace"] for m in mods if m["live"]} == {"patrol", "session_clock", "kanto-lab"}
         # Actor IDs are local to the mod. Kanto may be the first loaded slot.
@@ -106,7 +107,18 @@ def test(root):
         assert cli("key", "l+r", "3")["frame"] == tick + 5
         cli("key", "Q", fail=True)
         cli("key", "A", "0", fail=True)
-        assert cli("--timeout", "0.5", "wait", "false", fail=True)["timeout"]
+        timeout = cli("--timeout", "0.5", "wait", "false", fail=True)
+        assert timeout["timeout"] and "expected false" in timeout["error"] and "observed" in timeout["error"], timeout
+        assert cli("native_prompt") is False
+        assert cli("prompt") == {"message": False, "question": 0, "ending": False}
+        assert cli("eval", 'return Mod.Game.ShowMessage("Ready?")')
+        cli("resume")
+        assert cli("prompt", "wait") == {"message": True, "question": 0, "ending": False}
+        cli("pause")
+        cli("key", "A")
+        cli("resume")
+        cli("wait", "Mod.Game.FieldReady()")
+        cli("pause")
         scenario = root / "test.lua"
         scenario.write_text("local t = Dev.Pause()\nassert(Dev.Step(2).frame == t+2)\n"
                             "assert(Dev.Eval([[return 123]]) == 123)")
@@ -204,7 +216,9 @@ def test(root):
         clock("Mod.Session.progress = 3")
         cli("checkpoint", "create", "base")
         assert cli("checkpoint", "list") == ["base"]
-        saves = next(session.glob("active/eidos-mods.*/saves"))
+        saves = original_save.parent / "campaign-kanto"
+        assert (saves / "pokeblack.sav").read_bytes() != original_bytes
+        assert original_save.read_bytes() == original_bytes
         sidecar = saves / "mods/patrol/pokeblack.bin"
         assert not sidecar.exists()
         cli("player", "money", "5678")
@@ -232,6 +246,7 @@ def test(root):
         assert quest("get", "parcel")["status"] == "AVAILABLE"
         assert not sidecar.exists() and not cli("eval", "return Mod.Storage.Load()")
         assert unrelated.read_bytes() == b"untouched"
+        assert original_save.read_bytes() == original_bytes
         assert cli("player", "money") == 1234
         cli("checkpoint", "restore", "later")
         assert kanto("return Mod.Session.starterChoice1g") == 3
@@ -241,6 +256,7 @@ def test(root):
         assert cli("eval", "return Mod.Game.BadgeHas(0)") == 1
         assert cli("eval", "return Mod.Storage.Load()") == "second"
         assert unrelated.read_bytes() == b"untouched"
+        assert original_save.read_bytes() == original_bytes
         cli("checkpoint", "restore", "base")
         assert cli("player", "money") == 1234
         assert cli("party", "list")[-1]["hp"] == 5
@@ -271,7 +287,7 @@ def test(root):
         assert cli("player", "get")["zone"] == 391
         assert kanto("return Mod.Game.Warp(442,47,59,0)")
         cli("wait", "Mod.Game.Zone()==442 and Mod.Game.FieldReady()")
-        cli("step", "90")
+        cli("pause")
 
         def explore(*args, fail=False):
             return cli("--mod", "kanto-lab", "explore", *args, fail=fail)
@@ -284,7 +300,9 @@ def test(root):
             local Q = Mod.Loaded["mods.scenario-kit.quest"]
             exploreProbe={duel=Q.map(442):npc(1):battle(1,"Probe",1)==nil, wild=Q.wildBattle(16,3)==nil}
         end)''')
-        cli("step", "5")
+        cli("resume")
+        cli("--mod", "kanto-lab", "wait", "exploreProbe ~= nil and Mod.Game.FieldReady()")
+        cli("pause")
         assert kanto("return exploreProbe") == {"duel": True, "wild": True}
         assert kanto("return Mod.Game.FieldReady()")
         assert explore("off") == {"exploring": False}
@@ -319,7 +337,8 @@ def test(root):
             x, z = map_x // 16, map_z // 16
             assert cli("eval", f"return tp({zone})") is True
             cli("wait", f"Mod.Game.GetPlayer().zone == {zone} and Mod.Game.GetPlayer().position ~= nil")
-            cli("step", "120")
+            cli("wait", "Mod.Game.FieldReady()")
+            cli("pause")
             player = cli("player", "get")
             assert player["zone"] == zone
             assert (player["position"]["x"], player["position"]["z"]) == (x, z)

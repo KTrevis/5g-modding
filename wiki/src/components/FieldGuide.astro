@@ -9,6 +9,7 @@ const links = [
   ['pokedex', 'Pokédex', 'dex', '/pokedex/'],
   ['navdex', 'NavDex', 'nav', '/navdex/'],
   ['phenomena', 'Phenomena', 'spark', '/phenomena/'],
+  ['legendary-pokemon', 'Legendary Pokémon', 'spark', '/legendary-pokemon/'],
   ['trading', 'Online Trading', 'trade', '/trading/'],
   ['quality-of-life', 'Quality of Life', 'guide', '/quality-of-life/'],
 ] as const;
@@ -47,7 +48,7 @@ const locations = zones.map(({ name, slug }) => [name, slug]);
 </div>
 <div class="drawer"></div>
 <nav class="quick" aria-label="Shortcuts">
-  {links.map(([id, label, icon, href]) => (
+  {links.filter(([id]) => id !== 'legendary-pokemon').map(([id, label, icon, href]) => (
     <a href={href} class:list={['sideLink', { active: category === id }]}>
       <Icon name={icon} />
       {id === 'quality-of-life' ? 'QoL' : id === 'trading' ? 'Trade' : label}

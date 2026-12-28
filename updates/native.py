@@ -1,18 +1,23 @@
 """One Eidos module per local build, shared by every requested host."""
 
 import hashlib
+import json
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+from client_config import deploy_home, glitchtip_dsn, verify_client
+
 ROOT = Path(__file__).resolve().parents[1]
 EIDOS = ROOT / "eidos"
 
 
 def imported_files():
-    return {
+    """ROM outputs rebuilt by the player's import or by its generators."""
+    jobs = json.loads((ROOT / "updates/generators/recipes.json").read_text()).values()
+    return {"mods/kanto/" + job["output"] for job in jobs if job["output"].startswith("a/")} | {
         "mods/kanto/" + line.split("  ", 1)[1]
         for manifest in (
             EIDOS / "launcher/src-tauri/src/heartgold.sha256",
@@ -57,7 +62,7 @@ def rom_tables(extract):
         dest.write_text(gendata.render(data, words=not name.startswith("h16_"), halves=name.startswith("h16_")))
 
 
-def clients(platforms, channel, out, *, mobile_build=None):
+def clients(platforms, channel, out, *, mobile_build=None, android_version=None, android_debug=False):
     if not platforms:
         return
     if sys.platform != "darwin" and set(platforms) & {"macos", "ios"}:
@@ -94,9 +99,10 @@ def clients(platforms, channel, out, *, mobile_build=None):
         if platform == "ios":
             args.append("--device")
         target_env = env
-        if mobile_build and platform in ("android", "ios"):
-            target_env = dict(env, KANTO_MOBILE_BUILD=str(mobile_build))
-            if platform == "android":
+        version = (android_version or mobile_build) if platform == "android" else mobile_build
+        if version and platform in ("android", "ios"):
+            target_env = dict(env, KANTO_MOBILE_BUILD=str(version))
+            if platform == "android" and not android_debug:
                 args.append("--release")
         subprocess.run(args, cwd=ROOT, env=target_env, check=True)
 
@@ -126,10 +132,10 @@ def resources(mods):
             "--",
             "mods/kanto/a",
             "mods/kanto/*.rgba",
-            "mods/kanto/kanto.badgecase",
-            "mods/kanto/kanto.badges",
             "mods/kanto/kanto.dex",
             "mods/*/profile-defaults.ini",
+            "mods/quality-of-life/a/0/0/2/*.msg",
+            "mods/quality-of-life/a/0/2/4/677",
         ],
         cwd=ROOT,
         text=True,
@@ -259,6 +265,7 @@ def mac_app(host):
             subprocess.run(["install_name_tool", "-id", new, dest], check=True)
             subprocess.run(["install_name_tool", "-change", linked, new, binary], check=True)
             subprocess.run(["codesign", "--force", "--sign", "-", dest], check=True)
+        verify_client(binary.read_bytes(), "macos", glitchtip_dsn(deploy_home()))
         subprocess.run(["codesign", "--force", "--sign", "-", stage], check=True)
         subprocess.run(["codesign", "--verify", "--deep", "--strict", stage], check=True)
         if app.exists():

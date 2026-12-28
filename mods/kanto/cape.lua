@@ -6,22 +6,6 @@ local state, player, M = Q.data, Q.player, Patrol.Move
 local actors, items = require("actors"), require("items")
 local bridge, cape, cottage = Q.map(468), Q.map(469), Q.map(470)
 
-local moves = {
-    [10] = {19, 33, 81}, [13] = {19, 40, 81}, [16] = {51, 16, 28, 98},
-    [19] = {50, 33, 39, 98}, [21] = {51, 64, 45, 43}, [23] = {22, 35, 43, 40},
-    [27] = {8, 10, 28, 40}, [29] = {38, 45, 33, 10}, [32] = {38, 43, 33, 30},
-    [41] = {39, 141, 48, 44}, [43] = {34, 71, 77}, [56] = {72, 10, 67, 2},
-    [66] = {62, 2, 67, 43}, [74] = {69, 33, 111}, [79] = {12, 93, 50, 29},
-    [95] = {69, 33, 103, 88},
-}
-local function team(level, ...)
-    local party = {}
-    for i, species in ipairs({...}) do
-        party[i] = {species, level, table.unpack(moves[species])}
-    end
-    return party
-end
-
 local function watches(e, x, z, dir, range)
     if dir == 0 then return e.x == x and e.z < z and e.z >= z - range end
     if dir == 1 then return e.x == x and e.z > z and e.z <= z + range end
@@ -46,9 +30,9 @@ trainer(24, 3, 169, 48, 2, 2, 11, 2, "Timmy", {{27,14,8,10,111,28}, {23,14,22,35
     "Third in line! My partners love a sandy battle.", "I should have asked for the fifth spot!")
 trainer(24, 4, 167, 45, 3, 2, 15, 3, "Reli", {{32,16,38,43,64,116,24}, {29,16,38,45,10,39,24}},
     "I'm fourth! My team trains with Ali's every morning.", "Only one trainer stands between you and the prize now.")
-trainer(24, 5, 169, 42, 2, 2, 30, 50, "Ethan", team(18, 56),
+trainer(24, 5, 169, 42, 2, 2, 30, 50, "Ethan", {{56,18,72,43,67,2,154}},
     "Last match! My Mankey has been itching for a fight.", "You beat all five of us! Go claim your prize.")
-trainer(24, 6, 162, 44, 0, 4, 30, 50, "Shane", team(14, 19, 23),
+trainer(24, 6, 162, 44, 0, 4, 30, 50, "Shane", {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
     "I came here to train where the crowd can't see me.", "Someday I'll be up there on the bridge.")
 
 local function recruit(actor, onBridge)
@@ -67,7 +51,7 @@ local function recruit(actor, onBridge)
     state.gotNugget = true
     Q.reward(items.nugget, "Nugget", "Nugget Bridge")
     Q.say("How about a job with Team Rocket? No? Then let's see how you do against me!")
-    if Trainer.fight(bridge:npc(info.object), "Grunt", rocket.male[2], team(15, 23, 41), {id = "bridge-rocket"}) then
+    if Trainer.fight(bridge:npc(info.object), "Grunt", rocket.male[2], {{23,15,22,35,43,40,44}, {41,15,39,141,310,48}}, {id = "bridge-rocket"}) then
         state.beatBridgeRocket = true
         Q.say("You could run your own crew with a team like that!")
     end
@@ -83,23 +67,23 @@ bridge:onStep(function(e)
 end)
 
 -- The routes meet at x = 192. Sight lines stop at the bushes.
-trainer(25, 1, 199, 25, 1, 2, 11, 2, "Joey", team(15, 19, 21),
+trainer(25, 1, 199, 25, 1, 2, 11, 2, "Joey", {{19,15,50,33,39,98,158}, {21,15,51,64,45,43,31}},
     "My dad took me up Mt. Moon. We trained the whole way!", "I still need to practice with Spearow.")
-trainer(25, 2, 203, 27, 0, 2, 11, 2, "Dan", team(17, 79),
+trainer(25, 2, 203, 27, 0, 2, 11, 2, "Dan", {{79,17,12,33,45,55,93}},
     "My Slowpoke takes a while to warm up.", "I think it's only just noticed you!")
-trainer(25, 3, 209, 27, 1, 3, 30, 50, "Flint", team(14, 19, 23),
+trainer(25, 3, 209, 27, 1, 3, 30, 50, "Flint", {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
     "This stretch of the cape is my training ground!", "There's a shortcut through the bushes if you can use Cut.")
-trainer(25, 4, 203, 31, 3, 3, 15, 3, "Kelsey", team(15, 32, 29),
+trainer(25, 4, 203, 31, 3, 3, 15, 3, "Kelsey", {{32,15,38,43,64,116,24}, {29,15,38,45,10,39,24}},
     "My two Nidoran do everything together.", "Even their naps start at the same time!")
-trainer(25, 5, 217, 27, 2, 4, 11, 2, "Chad", team(14, 23, 27),
+trainer(25, 5, 217, 27, 2, 4, 11, 2, "Chad", {{23,14,22,35,43,40,44}, {27,14,8,10,111,28}},
     "I had a feeling someone would come this way.", "I didn't see that loss coming, though.")
-trainer(25, 6, 223, 28, 1, 3, 15, 3, "Haley", team(13, 43, 16, 43),
+trainer(25, 6, 223, 28, 1, 3, 15, 3, "Haley", {{43,13,34,71,230}, {16,13,51,33,28,16,98}, {43,13,34,71,230}},
     "Have you met Bill? He knows all about rare Pokémon.", "His cottage is just up ahead.")
-trainer(25, 7, 192, 27, 3, 3, 64, 74, "Franklin", team(15, 66, 74),
+trainer(25, 7, 192, 27, 3, 3, 64, 74, "Franklin", {{66,15,62,67,43,116,2}, {74,15,69,33,111,300,88}},
     "A long hike calls for a short battle!", "I'm taking a breather here.")
-trainer(25, 8, 208, 32, 0, 3, 64, 74, "Nob", team(13, 74, 74, 66, 74),
+trainer(25, 8, 208, 32, 0, 3, 64, 74, "Nob", {{74,13,69,33,111,300,88}, {74,13,69,33,111,300,88}, {66,13,62,67,43,116,2}, {74,13,69,33,111,300,88}},
     "Guess how many Geodude I brought down from the mountain!", "Three! The fourth rock was just a rock.")
-trainer(25, 9, 198, 30, 3, 2, 64, 74, "Wayne", team(17, 95),
+trainer(25, 9, 198, 30, 3, 2, 64, 74, "Wayne", {{95,17,69,33,103,20,88}},
     "My Onix can find its way through any maze.", "Good thing it knows the way home!")
 
 local groundItem = require("pickup")
@@ -155,7 +139,7 @@ end
 local function placeBill(x, z, transformed)
     local bill = Patrol.GetNPC("bill")
     if not bill then
-        bill = Patrol.SpawnNPC {id = "bill", zone = 470, sprite = transformed and 4132 or 118,
+        bill = Patrol.SpawnNPC {id = "bill", zone = 470, sprite = transformed and 4132 or 12552,
             x = x, z = z, dir = 1}
     end
     if not bill then return nil end

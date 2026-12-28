@@ -23,28 +23,28 @@ local function grunt(zone, id, pair, x, z, dir, party, before, after)
         when=occupied, stationary=true, sight=2, name="Grunt", party=party, before=before, after=after}
 end
 grunt(814, "meadowWest", rocket.male, 87,69,3,
-    {{19,48,50,98,162,242},{88,48,1,124,92,107},{89,48,60,188,34,151}},
+    {{19,48,50,116,228,162,283}, {88,48,1,107,103,151,188}, {89,48,60,107,103,151,188}},
     "This meadow belongs to our delivery crew!", "Our cargo comes from Four Island.")
 grunt(814, "meadowSouth", rocket.male, 88,73,0,
-    {{109,49,26,124,108,33},{110,49,26,188,53,92}},
+    {{109,49,26,262,114,108,124}, {110,49,26,114,108,124,120}},
     "We'll signal the ship with a smoke plume!", "Looks like the wind changed.")
 grunt(814, "meadowEast", rocket.female, 90,72,2,
-    {{23,48,22,44,137,51},{44,48,34,71,79,51},{44,48,34,80,78,51}},
+    {{23,48,22,254,256,255,114}, {44,48,34,79,51,236,80}, {44,48,34,79,51,236,80}},
     "The boss pays me to keep tourists out.", "I'd quit, but he still owes me for last month.")
 grunt(967, "depotHounds", rocket.female, 6,5,3,
-    {{228,49,48,53,44,46},{228,49,18,242,52,123}},
+    {{228,49,48,316,185,53,242}, {228,49,18,316,185,53,242}},
     "My hounds can pick out a stranger by scent.", "How am I going to feed all these Pokémon?")
 grunt(967, "depotLifters", rocket.male, 15,11,1,
-    {{66,48,62,2,43,69},{66,48,62,67,116,279},{67,48,62,280,69,89}},
+    {{66,48,62,233,66,238,184}, {66,48,62,233,66,238,184}, {67,48,62,279,233,66,238}},
     "We lift crates all day. Want to try us?", "Those cages weigh a ton.")
 grunt(967, "depotSleep", rocket.male, 17,15,3,
-    {{97,49,15,95,138,29},{97,49,15,60,50,94}},
+    {{97,49,15,96,94,244,207}, {97,49,15,96,94,244,207}},
     "One little nap and you'll wake up on the mainland.", "I could use a nap myself.")
 
 -- The console occupies the easternmost tile. Leave the aisle beside it free.
 Trainer.place {zone=967, id="depotSwitch", sprite=rocket.female[1], class=rocket.female[2],
     x=26, z=16, dir=1, stationary=true, sight=3, when=occupied, name="Admin",
-    party={{89,52,60,188,151,34},{24,53,22,242,137,51},{45,54,34,80,79,92}},
+    party={{89,52,60,188,103,107,317}, {24,53,22,188,44,89,231}, {45,54,34,188,202,79,78}},
     before="You've made it this far. Let's see how you handle my best team.",
     defeat="I owe you a fair shot at our leader.", after="The two arrows by the east wall are yours to use.",
     onVictory=function()
@@ -73,7 +73,7 @@ local function chief(actor)
     if not s.depotSwitch then return Q.say("The floor manager hasn't cleared you. Find her beside the switch.") end
     Q.say("No one leaves with our shipment! I answer to Giovanni alone.")
     if not duel(actor, "Admin", rocket.male[2], "depotChief",
-        {{42,53,39,44,109,17},{110,54,26,188,53,92},{229,55,18,53,242,46}}) then return end
+        {{42,53,39,109,188,314,247}, {110,54,26,188,85,153,247}, {229,55,18,53,242,231,247}}) then return end
     Q.say("That Earth Badge... Giovanni gave it to you himself? Then the order to disband really did come from him.")
     Q.say("Open the cages. We're leaving. I'll find Giovanni and get Team Rocket back together someday.")
     s.depotClear = true
@@ -100,8 +100,7 @@ actors.place {zone=967, id="depotGideon", sprite=73, x=27, z=4, dir=2,
         if not s.seviiGideonWon then
             Q.say("Gideon: They left without paying me! At least I still have the Sapphire. You'll have to fight me for it.")
             if not duel(actor, "Gideon", 52, "depotGideon",
-                {{100,46,9,209,129,103},{101,46,43,85,113,129},{81,46,42,84,86,49},
-                {82,46,42,85,86,161},{137,46,36,161,105,94}}) then return end
+                {{100,46,9,129,103,209,49}, {101,46,43,209,49,103,268}, {81,46,42,103,129,209,86}, {82,46,42,161,209,86,49}, {137,46,36,161,160,105,60}}) then return end
             s.seviiGideonWon = true
         end
         Q.say("Gideon: All right. Take it. I can't afford another fight.")
@@ -307,7 +306,7 @@ local function rival(actor)
     actor:Despawn()
     restore()
 end
-actors.place {zone=858,id="blueSix",sprite=202,x=7,z=14,dir=0,when=rivalHere,talk=rival}
+actors.place {zone=858,id="blueSix",sprite=12548,x=7,z=14,dir=0,when=rivalHere,talk=rival}
 Q.map(858):onIdle(function()
     if not rivalHere() then return end
     local actor,p = Patrol.GetNPC("blueSix"),Q.player:position()

@@ -25,9 +25,8 @@ The following directories are selected independently at launch.
 | [cinematics](cinematics/README.md) | Optional opening track, orbit release and roof camera settings. |
 | [ui-kit](../eidos/docs/lua-pause.md) | Pause pages, lists, detail styles and icon palettes. |
 | [navdex](navdex/README.md) | Key Item for searching local wild Pokémon and tracking species rewards. |
-| [masuda-ditto](masuda-ditto/README.md) | A Ditto from another trainer grants the Masuda bonus even for parents of the same language. |
 | [report-privacy](report-privacy/README.md) | Privacy settings for automatic error reports in Kanto clients. |
-| [quality-of-life](quality-of-life/README.md) | Optional control and display defaults, plus normal speed in menus. Saved choices take precedence. |
+| [quality-of-life](quality-of-life/README.md) | Individual switches for Masuda Ditto, Infinite Rare Candy, menu speed and running. Defaults to Plasma and skips battle map preparation. |
 
 Each library uses `"library": "lua"` and loads before its consumers. It runs
 inside the importing mod. Kanto keeps its own `kanto-lab` save namespace.
@@ -95,6 +94,17 @@ Run `./play` from the repository root on macOS. The launcher loads every
 directory in `mods/`. Keep test data outside this directory. See the
 [launcher options](../README.md#run-locally) for profiles and saves.
 
+During play, Eidos checks `mods/` every 30 frames for Lua mods and source
+libraries. It pauses these checks while settings are open. Adding a mod or
+editing `eidos_mod.json` or `eidos_mod.txt` loads the new version once the
+manifest, entry file and required dependencies are available. Removing a
+directory or its manifest for two consecutive checks stops the mod. Required
+dependents stop with it and return when their dependencies are available.
+Unrelated Lua sessions keep running. Use a hidden staging directory and rename
+it when copying several files. Explicit selections with `./play-test --mods`
+do not watch the repository by default. Run `python3 eidos/tests/lua_discovery.py`
+to test this behavior with an isolated directory.
+
 Run the Lua tests from the repository root with Lua 5.4 or newer.
 
 ```sh
@@ -106,4 +116,4 @@ python3 -m unittest discover -s maps
 
 [Better Shinies](better-shinies/README.md) customizes 350 shiny palettes across Kanto, Johto and Hoenn.
 The [offline editor](better-shinies/README.md#complete-offline-comparison) can preview additional species. The included WebAssembly
-module loads automatically with `./play`.
+module loads with Quality of Life. Toggle Better Shinies under QoL and restart to apply.

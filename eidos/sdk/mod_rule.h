@@ -51,6 +51,8 @@ int bw_mod_rule_bind_manifest(const char *root, const char *dir_name,
  */
 int bw_mod_rule_run(u32 kind, BwEvent *event);
 
+void bw_mod_rule_remove_for(const char *ns);
+
 /* Drop every rule: the state at start-up and at a reset. */
 void bw_mod_rule_reset(void);
 void bw_mod_rule_save_changed(void);    /* the save in force changed: the cells are read again */

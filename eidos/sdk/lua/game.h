@@ -45,7 +45,7 @@ enum {
     LUA_SEASONLESS = -99, LUA_CLOCK_HOUR = -100, LUA_LOOK = -101, LUA_LOOK_SHOWN = -102,
     LUA_REPEL = -103, LUA_MOVE_REMINDER = -104,
     LUA_WILD_TABLE = -108, LUA_WILD_SPOT = -109, LUA_ABILITY_LABEL = -105, LUA_PLACE_NAME = -106,
-    LUA_FIELD_PANEL = -107, LUA_MAP_ROAMERS = -110,
+    LUA_FIELD_PANEL = -107, LUA_MAP_ROAMERS = -110, LUA_COPY_TRAINER = -111,
     LUA_TEXT_CAP = 513
 };
 enum {
@@ -64,6 +64,12 @@ typedef struct {
     char name[49], defeat[257];
 } BwLuaTrainer;
 typedef struct {
+    u16 source, seed;
+    u8 type, count, slots[6];
+    char name[49], lines[4][257]; /* speech kinds 17, 19, 20, 1 */
+} BwLuaTrainerCopy;
+static const u8 bw_trainer_speech_kinds[] = {17, 19, 20, 1};
+typedef struct {
     char title[48], subtitle[48];
     struct {
         char label[32], value[24], status[24];
@@ -77,7 +83,8 @@ typedef struct {
 /* One element of a field panel (Mod.Game.FieldPanel), 22 bytes then `len`
  * bytes of text. Positions are pixels of the interface canvas. */
 enum { PANEL_FILL, PANEL_BOX, PANEL_TEXT, PANEL_MON, PANEL_TYPES, PANEL_KEY, PANEL_HIT, PANEL_BALL,
-       PANEL_LINE, PANEL_OPS };
+       PANEL_LINE, PANEL_SHADE, PANEL_ITEM, PANEL_BADGE, PANEL_PICTURE, PANEL_BLUR,
+       PANEL_OPS };
 enum { WILD_TABLE_SIZE = 232 }; /* EncountData, field_encount_types.h */
 enum { PANEL_HEADER = 22, PANEL_LIMIT = 32768 };
 /* What a wild battle asks beyond its species, packed in args[1] after the

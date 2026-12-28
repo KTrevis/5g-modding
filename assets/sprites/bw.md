@@ -10,7 +10,7 @@
 - The 799 records are divided into 759 2D sprite codes, 10 3D model codes and 30 codes without direct drawing. Several codes share a single file. The 764 members of the resource archive are referenced.
 - Codes 0 to 222 include humans, objects and certain Pokémon. Codes 4096 to 4661 cover the first 493 species and their variants. Codes 8192 to 8201 refer to six 3D models. The 16 codes 162 to 177 are event variables. Do not consider the 30 entries without a drawing as free.
 - Black's 428 event files report 2,257 locations. Kanto's 395 compiled zones contain 202 placements across 56 zones. These accounts include objects and conditional characters. They exclude Lua's dynamic creations.
-- The six modifications to the field table are Lt. Surge (145, member 764), Brock (146, member 765), Misty (194, member 766), the bike (196, member 767), Blue (202, member 768) and Oak (203, member 769). The six textures are present in the mod. The [compiler](../../kenon/core/src/bin/kenon-map/packs.rs) built them from the sprite sheets.
+- [Kanto](kanto.csv) adds 23 field codes (12544–12566) and textures (764–786) after Black’s own entries.
 
 See [the field inventory](bw.csv) for placement counts per code and [the map inventory](maps-bw.csv) for placement order.
 
@@ -27,8 +27,8 @@ Read [Gen I placement](gen1.csv) before choosing an equivalent. For example, `SP
 | Sprite Gen I | Investments | Candidate field codes | Reason | Range |
 | --- | ---: | --- | --- | --- |
 | `SPRITE_RED` | 2 | 1 | analogy | Adversary of the Colosseum and the Troc Centre. Black's hero remains distinct from Red. |
-| `SPRITE_BLUE` | 8 | 202 | mod | The loaded sprite comes from the mod. |
-| `SPRITE_OAK` | 5 | 203 | mod | Professor of the laboratory and guide of the introduction. |
+| `SPRITE_BLUE` | 8 | 12548 | mod | The loaded sprite comes from the mod. |
+| `SPRITE_OAK` | 5 | 12549 | mod | Professor of the laboratory and guide of the introduction. |
 | `SPRITE_YOUNGSTER` | 51 | 11 | class | For a younger child, see 153. |
 | `SPRITE_MONSTER` | 15 | 4126, 4129, 4130, 4149, 4151, 4159, 4163, 4164, 4176, 4177, 4201, 4212, 4247 | Species | Identify the Pokémon with the scene. Bill transformed and the copier's plush require a separate choice. |
 | `SPRITE_COOLTRAINER_F` | 55 | 31, 15, 16 | class | 31 for Ace Trainer, 15 for Lass, 16 for a schoolgirl. Check the Jr. Trainers. |
@@ -74,7 +74,7 @@ Read [Gen I placement](gen1.csv) before choosing an equivalent. For example, `SP
 | `SPRITE_FISHER` | 18 | 63 | class | Fisherman. |
 | `SPRITE_KOGA` | 1 | — | absent | The 182 is a masked ninja of Gen V. |
 | `SPRITE_GUARD` | 17 | 72, 68 | class | Policeman or guard in green uniform. |
-| `SPRITE_MOM` | 1 | 147 | mod | Mother already placed in zone 430. Appearance of the character of Black. |
+| `SPRITE_MOM` | 1 | 12565 | mod | Mother already placed in zone 430. Appearance of the character of Black. |
 | `SPRITE_BALDING_GUY` | 4 | 25, 28 | analogy | Adult bald or elderly artist. |
 | `SPRITE_LITTLE_BOY` | 4 | 8, 153 | analogy | Little boy. |
 | `SPRITE_GAMEBOY_KID` | 4 | 10, 12 | analogy | Boy in blue or school. Console not confirmed. |

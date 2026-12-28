@@ -25,7 +25,7 @@ local function move(dx, dz)
     return function(n) return {dx * n, dz * n} end
 end
 local function spawn(spec)
-    if spec.id == "gym-guide" then assert(spec.sprite == 135) end
+    if spec.id == "gym-guide" then assert(spec.sprite == 12554) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do actor.object = math.max(actor.object, other.object + 1) end
@@ -103,7 +103,7 @@ Mod = {
             local key = name
             if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
             if name == "Brock" then
-                assert(row == 11 and class == 104)
+                assert(row == 11 and class == 105)
             elseif name == "Jr. Trainer" then
                 assert(row == 616 and class == 2) -- Youngster, field sprite 11.
             else
@@ -114,7 +114,7 @@ Mod = {
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
-                if name == "Brock" and index == 2 then assert(e.move3 == 117) end
+                if name == "Brock" and index == 2 then assert(e.move3 == 317) end
             end
             battle = row
             return true
@@ -272,6 +272,7 @@ talk(0)
 reload()
 talk(0)
 assert(starts["Brock"] == 2 and awards == 1 and state.gotTM34 and bag[628] == 1)
+assert(not state.vsSeeker and not bag[674])
 local other = {trainer_id = 11, index = 0}
 emit("battle.trainer_mon", other)
 assert(not other.species)

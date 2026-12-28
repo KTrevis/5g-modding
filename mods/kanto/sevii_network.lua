@@ -1,3 +1,5 @@
+local speak = require("mods.actors.speaker")
+local releaseRoamer = require("sevii_roamer")
 local keys = require("sevii_items")
 -- See CinnabarIsland and OneIsland_PokemonCenter_1F.
 -- Trip 1 carries Bill's Meteorite and the Tri-Pass. Trip 2 is the return
@@ -10,6 +12,7 @@ local Movement, M = require("mods.actors.movement"), Patrol.Move
 local fx, scene = require("mods.visual-effects.field"), require("mods.scenario-kit.scene")
 local BLACK = string.pack("<i2i2I2I2>I3B", -256, 0, 896, 216, 0, 255)
 local kit = require("mods.cutscene-kit.cutscene")
+local Seeker = require("vs_seeker")
 local s, retry = Q.data, require("scene_retry")(16)
 local function trip() return s.seviiTrip or 0 end
 local function network() return s.seviiNetwork or 0 end
@@ -109,7 +112,7 @@ local legs = {
     World.warp {zone=cinnabar.zone,x=cinnabar.x,z=cinnabar.gangway-1,dir=0,retry=retry,
         accepted=function() s.seviiSailing, s.seviiTrip, s.seviiFarewell = nil, 3, true end},
 }
-local cabin = {zone=828,id="sevii-bill-cabin",sprite=118,x=4,z=4,dir=2}
+local cabin = {zone=828,id="sevii-bill-cabin",sprite=12552,x=4,z=4,dir=2}
 cabin.when = function()
     cabin.x = s.seviiSailing == 2 and 6 or 4
     return sailing()
@@ -153,7 +156,7 @@ local function toFerry(bill, steps, waypoints, headStart)
         Movement.escort {actor=bill, optional=true, steps=steps, waypoints=waypoints,
             headStart=headStart, timeout=900}
     end
-    Q.say("Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!")
+    speak(bill, Q.say, "Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!")
     aboard(bill, cinnabar, -1)
 end
 -- From the Gym, around the Pokémon Center and down to the harbor.
@@ -181,7 +184,7 @@ local function toDoor(bill)
     if p and p.x > 9 then table.insert(path, 1, {9,p.z}) end -- a seat blocks x=10
     lead(bill, steps, path, 56)
 end
-actors.place {zone=727,id="island-pilot",sprite=118,x=9,z=15,dir=1,when=waiting,talk=toDoor}
+actors.place {zone=727,id="island-pilot",sprite=12552,x=9,z=15,dir=1,when=waiting,talk=toDoor}
 
 local function farewell()
     local bill, p = Patrol.GetNPC("sevii-bill-home"), Q.player:position()
@@ -198,7 +201,7 @@ local function farewell()
     if bill then actors.leave(bill, {M.up(1), M.left(14)}) end
 end
 -- Bill walks up from the ferry with the player and takes his leave in town.
-local home = {zone=726,id="sevii-bill-home",sprite=118,x=48,z=408,dir=1,talk=farewell}
+local home = {zone=726,id="sevii-bill-home",sprite=12552,x=48,z=408,dir=1,talk=farewell}
 home.when = function()
     home.z = onPier(cinnabar) and cinnabar.gangway-3 or 408
     return s.seviiFarewell
@@ -211,7 +214,7 @@ local function toPier()
     if onPier(cinnabar) then return toFerry(bill) end
     toFerry(bill, {M.down(3)}, {{48,411}}, 8)
 end
-local shore = {zone=726,id="sevii-bill-shore",sprite=118,x=47,z=408,dir=1,talk=toPier}
+local shore = {zone=726,id="sevii-bill-shore",sprite=12552,x=47,z=408,dir=1,talk=toPier}
 shore.when = function()
     shore.z = onPier(cinnabar) and cinnabar.gangway-2 or 408
     return s.seviiSailing == 1
@@ -221,7 +224,7 @@ stage(726, "sevii-embark", "sevii-bill-shore", function() return s.seviiSailing 
 
 -- After the Gym, Bill comes up the road from beyond the screen. On any other
 -- visit he is already waiting outside.
-local outside, exiting = {zone=726,id="sevii-bill-outside",sprite=118}, false
+local outside, exiting = {zone=726,id="sevii-bill-outside",sprite=12552}, false
 outside.when = function()
     if exiting then outside.x, outside.z, outside.dir = 52, 404, 0
     else outside.x, outside.z, outside.dir = 53, 395, 3 end
@@ -270,7 +273,7 @@ local function fromPier()
 end
 -- Bill's two posts here lie further apart than the island's actor window.
 -- Register him halfway and choose his tile when he appears.
-local guide = {zone=810,id="sevii-bill-pier",sprite=118,x=20,z=145,dir=1,talk=landing}
+local guide = {zone=810,id="sevii-bill-pier",sprite=12552,x=20,z=145,dir=1,talk=landing}
 guide.when = function()
     guide.z = onPier(one,-1) and one.gangway-3 or 144
     return fromPier()
@@ -284,7 +287,7 @@ local function toBoat()
     lead(bill, {M.down(2), M.left(1), M.down(one.gangway-140)},
         {{22,139},{20,139},{20,one.gangway-1},{20,one.gangway}}, 8)
 end
-local back = {zone=810,id="sevii-bill-return",sprite=118,x=21,z=145,dir=1,talk=toBoat}
+local back = {zone=810,id="sevii-bill-return",sprite=12552,x=21,z=145,dir=1,talk=toBoat}
 back.when = function()
     if onPier(one) then back.x, back.z = 21, one.gangway-2 else back.x, back.z = 22, 137 end
     return s.seviiSailing == 2
@@ -311,7 +314,7 @@ local function commission()
     Q.say("Celio: Bill! I can't believe you came out here.")
     Q.say("Bill: Celio, this is " .. name() .. (s.leagueChampion and ", the reigning Pokémon Champ!" or ", a rising contender for the Pokémon League!"))
     Q.say("Celio: Our PCs still can't link with yours in Kanto.")
-    Q.say("Bill: Let me take a look. " .. name() .. ", could you deliver this Meteorite to the owner of the Game Corner on Two Island?")
+    speak("sevii-bill", Q.say, "Bill: Let me take a look. " .. name() .. ", could you deliver this Meteorite to the owner of the Game Corner on Two Island?")
     if not Q.player:hasItem(items.meteorite) then
         if not keys.give(items.meteorite) then return end
         keys.show(items.meteorite)
@@ -319,13 +322,13 @@ local function commission()
     if not keys.give(items.triPass) then return end
     s.seviiTrip, s.seviiArrival = 1, nil
     keys.show(items.triPass)
-    Q.say("Celio: Take this Tri-Pass. It lets you travel by ferry between One, Two and Three Island.")
+    speak("sevii-celio", Q.say, "Celio: Take this Tri-Pass. It lets you travel by ferry between One, Two and Three Island.")
     mapPage()
-    Q.say("Bill: I'll catch you later! Say hi to the guy for me!")
+    speak("sevii-bill", Q.say, "Bill: I'll catch you later! Say hi to the guy for me!")
 end
 local function returnHome()
-    Q.say("Bill: We got the PCs working! Ready to head back to Cinnabar?")
-    Q.say("Celio: I'm sorry I kept Bill so long. Come visit again when you have time!")
+    speak("sevii-bill", Q.say, "Bill: We got the PCs working! Ready to head back to Cinnabar?")
+    speak("sevii-celio", Q.say, "Celio: I'm sorry I kept Bill so long. Come visit again when you have time!")
     s.seviiSailing = 2
     -- Bill rounds the player to the south, then both leave by the front door.
     local p = Q.player:position()
@@ -416,7 +419,7 @@ local function celio(actor)
         if not keys.exchange({items.sapphire}) then return end
         -- Commit with the hand-over: an interrupted scene leaves the link made.
         s.seviiNetwork, s.seviiComplete, s.seviiLinkedNow = 7, true, true
-        require("sevii_roamer")()
+        releaseRoamer()
         Q.say("You handed the Sapphire to Celio.")
         Q.say("Celio: So this is the gem that forms a pair with the Ruby... " .. name() .. ", I know it wasn't easy to get. Thank you so much!")
         Q.say("Celio: Now it's my turn to work for you! Please give me a little time.")
@@ -431,8 +434,10 @@ local function celio(actor)
             powerOn()
         end)
         Q.say("Celio: " .. name() .. ", I did it! I've managed to link up with Trainers in the Hoenn region! Finally, the Network Machine is fully operational!")
-        return Q.say("Celio: I owe it all to you! Thanks to you, my dream came true...")
+        Q.say("Celio: I owe it all to you! Thanks to you, my dream came true...")
+        return Seeker.fromCelio()
     elseif stage == 7 then
+        if Seeker.fromCelio() then return end
         if s.seviiLinkedNow then return Q.say("Celio: I... I'm not crying. Thank you for everything!") end
         return Q.say("Celio: Did you know Bill's first Pokémon was an Abra? He's loved every kind of Pokémon ever since.")
     end
@@ -440,7 +445,7 @@ local function celio(actor)
 end
 actors.place {zone=829,id="sevii-celio",sprite=73,x=3,z=12,dir=3,talk=celio}
 -- On the first visit Bill has just walked in ahead of the player.
-local guest = {zone=829,id="sevii-bill",sprite=118,x=3,z=13,dir=0,talk=bill}
+local guest = {zone=829,id="sevii-bill",sprite=12552,x=3,z=13,dir=0,talk=bill}
 guest.when = function()
     if s.seviiArrival then guest.x, guest.z = 7, 16 else guest.x, guest.z = 3, 13 end
     return s.seviiArrival or (trip()==1 or trip()==2) and not s.seviiSailing

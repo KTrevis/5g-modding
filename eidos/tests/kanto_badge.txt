@@ -1,8 +1,7 @@
 mash name_entry A 18
-frames 35
+wait ready_name_length_0 1
 type Red
-frames 24
+wait name_length_3 1
 pckey Return
-frames 15
 mash field A 20
 play

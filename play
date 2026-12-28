@@ -10,6 +10,7 @@ case "${1:-}" in
         fi
         ;;
 esac
+export EIDOS_WATCH_MODS="$PWD/mods"
 mods=
 for dir in "$PWD"/mods/*; do
     # Eidos also accepts data-only mods without a manifest.

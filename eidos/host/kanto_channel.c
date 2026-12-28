@@ -3,6 +3,9 @@
 #include "kanto_update.h"
 #include "kanto_channel.h"
 #include <stdlib.h>
+#ifdef SDL_PLATFORM_ANDROID
+static int android_update(const char *cert, int version);
+#endif
 
 static int error(const char *text)
 {
@@ -10,6 +13,19 @@ static int error(const char *text)
     if (!getenv("EIDOS_WINDOW_HIDDEN"))
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Kanto", text, NULL);
     return 1;
+}
+
+static KantoUI ui;
+
+/* The game has its own video reference by the time it requests a window.
+ * Mobile hosts must release the launcher window before creating another. */
+void kanto_release_window(void)
+{
+    if (!ui.window) return;
+    SDL_DestroyRenderer(ui.renderer);
+    SDL_DestroyWindow(ui.window);
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    ui.window = NULL;
 }
 
 int kanto_channel_start(int *argc, char ***argv)
@@ -26,7 +42,6 @@ int kanto_channel_start(int *argc, char ***argv)
     }
     if (!root || !SDL_CreateDirectory(root)) return error(SDL_GetError());
     if (kanto_import(root, 1, NULL, mods, sizeof mods)) return error(mods);
-    KantoUI ui = {0};
     bool visible = !getenv("EIDOS_WINDOW_HIDDEN");
     if (visible && !kanto_open_at(&ui, root)) {
         kanto_close(&ui);
@@ -39,11 +54,15 @@ int kanto_channel_start(int *argc, char ***argv)
     }
     ui.ready = true;
     status = kanto_refresh(visible ? &ui : NULL, kanto_sync, root, kanto_channel, mods, sizeof mods);
+#ifdef SDL_PLATFORM_ANDROID
+    if (visible && !status && !ui.closing) android_update(NULL, -1);
+#endif
     if (visible && !status && !ui.closing) {
         ui.busy = 0;
         while (!ui.closing && kanto_frame(&ui) != PLAY) SDL_Delay(24);
+        if (!ui.closing) kanto_loading(&ui);
     }
-    if (visible) kanto_close(&ui);
+    if (visible && (ui.closing || status)) kanto_close(&ui);
     if (ui.closing) return 2;
     if (status) return error(mods);
 
@@ -62,3 +81,43 @@ int kanto_channel_start(int *argc, char ***argv)
     *argv = args;
     return 0;
 }
+
+#ifdef SDL_PLATFORM_ANDROID
+#include <jni.h>
+
+const char *kanto_android_dir(void)
+{
+    return SDL_GetAndroidInternalStoragePath();
+}
+
+/* Called by the sync worker. Java posts only the installer prompt to the UI thread. */
+static int android_update(const char *cert, int version)
+{
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jobject activity = SDL_GetAndroidActivity();
+    if (!env || !activity) return 0;
+    jclass cls = (*env)->GetObjectClass(env, activity);
+    int result = 0;
+    if (version < 0) {
+        jmethodID method = (*env)->GetMethodID(env, cls, "offerKantoUpdate", "()V");
+        if (method) (*env)->CallVoidMethod(env, activity, method);
+    } else {
+        jmethodID method = (*env)->GetMethodID(env, cls, "kantoUpdate", "(Ljava/lang/String;I)I");
+        if (method) {
+            jstring key = cert ? (*env)->NewStringUTF(env, cert) : NULL;
+            if (!cert || key) result = (*env)->CallIntMethod(env, activity, method, key, version);
+            if (key) (*env)->DeleteLocalRef(env, key);
+        }
+    }
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        result = 0;
+    }
+    (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteLocalRef(env, activity);
+    return result;
+}
+
+int kanto_android_build(const char *cert) { return android_update(cert, 0); }
+int kanto_android_offer(int version) { return android_update(NULL, version); }
+#endif

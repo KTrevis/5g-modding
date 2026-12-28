@@ -297,6 +297,12 @@ static int menu_match(void)
     return 0;
 }
 
+int ui_field_menu_ready(void)
+{
+    FieldNow f;
+    return field_now(&f) && f.mode == 1 && f.panel && rd32(f.panel, 0x0C) == 3 && f.sstate == 0;
+}
+
 static int g_menu_frame_open;
 static int g_menu_primed;           /* this opening chose its first entry   */
 static int g_menu_last_slot = -1;   /* the entry the cursor was on last      */

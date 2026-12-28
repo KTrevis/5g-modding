@@ -54,8 +54,21 @@ static const char *const k_natures[25] = {
 static BwTrMon *g_lines;
 static u32 g_count, g_cap;
 
+static u16 g_seeds[BW_TRAINER_CAP];
+
+void bw_trainer_set_seed_id(u32 trainer, u16 seed)
+{
+    if (trainer < BW_TRAINER_CAP) g_seeds[trainer] = seed;
+}
+
+u32 bw_trainer_seed_id(u32 trainer)
+{
+    return trainer < BW_TRAINER_CAP && g_seeds[trainer] ? g_seeds[trainer] : trainer;
+}
+
 void bw_trmons_clear(void)
 {
+    memset(g_seeds, 0, sizeof g_seeds);
     free(g_lines);
     g_lines = NULL;
     g_count = g_cap = 0;

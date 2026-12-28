@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
 local Trainer = require("trainer")
 local rocket = require("rocket")
@@ -133,7 +134,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         Q.say(before)
         local profile = n ~= 13 and {id = flag} or nil
         if not Trainer.fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt",
-            n == 13 and 22 or grunt[2], party, profile) then return end
+            n == 13 and classes.giovanni or grunt[2], party, profile) then return end
         -- Battles rebuild the field props without firing a zone entry.
         if n == 1 then
             hideStairs()
@@ -159,44 +160,36 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
             Q.say("Both lights go out. The office is open!")
         end
     end
-    actors.place {zone = zone, id = flag, sprite = n == 13 and 185 or grunt[1],
+    actors.place {zone = zone, id = flag, sprite = n == 13 and 12556 or grunt[1],
         x = x, z = z, dir = dir, talk = challenge, when = present}
     Trainer.watch(map, flag, x, z, dir, distance, challenge, function() return not present() end, false, grunt[1])
 end
 
-local function rat(l) return {19,l,50,98,44,39} end
-local function fang(l) return {20,l,50,98,158,44} end
-local function bat(l) return {41,l,39,44,48,17} end
-local function gas(l) return {109,l,26,124,108,33} end
-local function sludge(l) return {88,l,1,124,50,1} end
-local chop, dream = {66,21,62,67,116,2}, {96,21,15,93,95,1}
-local snake, sand = {23,23,22,44,35,137}, {27,23,8,10,28,210}
-
-trainer(1,casino,9,4,1,0,{fang(20),bat(20)},
+trainer(1,casino,9,4,1,0,{{20,20,50,39,98,158,184}, {41,20,39,141,310,48,44}},
     "Back off! That poster is worth more than this whole casino.", "You win. Leave that poster alone!")
-trainer(2,b1,15,9,3,3,{dream,chop},
+trainer(2,b1,15,9,3,3,{{96,21,15,50,93,29,139}, {66,21,62,43,116,2,69}},
     "You followed the wire down here?", "The lift is down the east hall.")
-trainer(3,b1,6,16,3,2,{fang(21),fang(21)},
+trainer(3,b1,6,16,3,2,{{20,21,50,39,98,158,184}, {20,21,50,39,98,158,184}},
     "Two sets of teeth, one intruder!", "No more chewing through the cables.")
-trainer(4,b1,16,17,0,3,{sludge(20),gas(20),gas(20)},
+trainer(4,b1,16,17,0,3,{{88,20,1,107,124,50,106}, {109,20,26,123,33,139}, {109,20,26,123,33,139}},
     "Nobody comes near our stock!", "That smell stays on your clothes.")
-trainer(5,b1,24,28,2,2,{rat(19),fang(19),fang(19),rat(19)},
+trainer(5,b1,24,28,2,2,{{19,19,50,33,39,98,158}, {20,19,50,33,39,98,158}, {20,19,50,33,39,98,158}, {19,19,50,33,39,98,158}},
     "Show me your pass!", "The lift key works on every floor.")
-trainer(6,b1,15,28,2,2,{sludge(22),gas(22)},
+trainer(6,b1,15,28,2,2,{{88,22,1,107,124,50,106}, {109,22,26,124,123,33,139}},
     "How did you get behind the storage room?", "Those stairs take you back to the belts.")
-trainer(7,b2,21,8,3,3,{bat(17),gas(17),sludge(17),bat(17),fang(17)},
+trainer(7,b2,21,8,3,3,{{41,17,39,44,310,48,141}, {109,17,26,123,33,139}, {88,17,1,124,50,106,1}, {41,17,39,44,310,48,141}, {20,17,50,158,98,39,33}},
     "Five scouts have you surrounded!", "The gold squares stop the belts.")
-trainer(8,b3,18,10,3,3,{rat(20),fang(20),{96,20,15,93,95,1}},
+trainer(8,b3,18,10,3,3,{{19,20,50,39,98,158,116}, {20,20,50,39,98,158,184}, {96,20,15,95,50,93,29}},
     "This is a restricted work area.", "Take the passage west to reach the belts.")
-trainer(9,b3,15,24,3,2,{chop,chop},
+trainer(9,b3,15,24,3,2,{{66,21,62,43,116,2,69}, {66,21,62,43,116,2,69}},
     "We haul all the machines down here.", "The mechanic is down one more floor.")
-trainer(10,b4,12,8,1,3,{gas(21),bat(21)},
+trainer(10,b4,12,8,1,3,{{109,21,26,33,123,120,124}, {41,21,39,310,48,44,17}},
     "You want the key? Then face my team!", "I had it a moment ago. Let me check my pockets.")
-trainer(11,b4,18,16,3,2,{sand,snake,{28,23,8,163,28,210}},
+trainer(11,b4,18,16,3,2,{{27,23,8,111,28,40,163}, {23,23,22,43,40,44,137}, {28,23,8,10,111,28,40}},
     "My switch keeps the office sealed.", "My half of the lock is off.")
-trainer(12,b4,21,15,2,2,{snake,sand,{24,23,22,44,35,137}},
+trainer(12,b4,21,15,2,2,{{23,23,22,43,40,44,137}, {27,23,8,111,28,40,163}, {24,23,22,43,40,44,137}},
     "Nobody gets a meeting without my say!", "I've released my switch.")
-trainer(13,b4,21,11,1,0,{{95,25,69,88,20,99},{111,24,31,23,30,39},{115,29,48,44,4,99}},
+trainer(13,b4,21,11,1,0,{{95,25,69,20,88,106,99}, {111,24,31,39,23,31,184}, {115,29,48,44,39,252,5}},
     "Giovanni: I built this place to keep our research private. Let's see what you can do.",
     "Giovanni: Take the Scope. You may find it useful in Lavender Town.")
 

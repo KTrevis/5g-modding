@@ -26,7 +26,7 @@ class LibraryTests(unittest.TestCase):
             (root / "extract").symlink_to(ROOT / "extract", target_is_directory=True)
             folder = root / "assets/heartgold"
             folder.mkdir(parents=True)
-            member = "a/2/2/9/34"
+            member = "a/2/2/9/74"
             original = (root / "extract/heartgold/kanto/mods/kanto" / member).read_bytes()
             digest = hashlib.sha256(original)
             (folder / "packs.sha256").write_text(f"{digest.hexdigest()}  {member}\n")

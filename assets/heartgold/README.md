@@ -12,7 +12,7 @@ déclarée dans [source.py](source.py) est acceptée. Noir et Blanc conservent
 leur import habituel. Le lancement direct du moteur contourne cette étape.
 
 Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
-Il ne conserve pas la ROM. Le lanceur vérifie les [532 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
+Il ne conserve pas la ROM. Le lanceur vérifie les [620 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
 et les [93 sorties Kenon](packs.sha256)
 avant de publier le cache dans `launcher/heartgold-ipkj-v1` sous le répertoire
 des données Eidos. Il installe les fichiers manquants dans le mod.
@@ -35,12 +35,10 @@ appartient au mod.
 
 ### Version portable de Kanto pour Windows
 
-Ouvrir `eidos.exe` dans le dossier décompressé. Choisir les deux ROM .nds non compressées
-dans l’ordre souhaité. Noir anglais (IRBO) fournit les données de base.
-HeartGold japonais (IPKJ) peut être importé en premier. Chaque import
-réussi persiste. Annuler un sélecteur ramène au lanceur. Une fois les deux
-imports terminés, l’accueil affiche **Play**. Les sauvegardes restent dans
-`profile/saves`.
+Open `eidos.exe` in the extracted folder. Select two uncompressed `.nds`
+files in either order. Use Black or White (EN, FR, DE, IT, ES) and Japanese
+HeartGold (IPKJ). Cancelling the picker preserves completed imports.
+Select **Play** once both imports finish. Saves stay in `profile/saves`.
 
 Construire avec `./deploy build --platform windows`. La DLL utilise le même
 extracteur C et le même convertisseur Rust que les autres plateformes.
@@ -118,11 +116,11 @@ Elle utilise les scripts du dépôt, les tables ci-dessous, les correctifs et le
 manifeste texte du mod. Elle ne lit ni le ZIP de modèles ni les PNG de référence
 pour produire les sorties.
 
-## 822 sorties directes vérifiées
+## 913 sorties directes vérifiées
 
 | Nombre | Ressources | Reproduction |
 | ---: | --- | --- |
-| 149 | Modèles, textures et animations inchangés | Extraction directe aux positions de [models.tsv](models.tsv). |
+| 151 | Modèles, textures et animations inchangés | Extraction directe aux positions de [models.tsv](models.tsv). |
 | 36 | Façades et portes retouchées | Correctifs binaires appliqués aux originaux japonais. |
 | 9 | Route 17 | Découpage des blocs 176 à 179 en moitiés est et ouest, adaptation du relief et de l’eau, sélection des textures de la banque 16. [Scripts](../models/hgss/cycling/) |
 | 18 | Rues | [Découpes et corrections de palette](streets/recipes.json) des textures de `a/0/4/4`. |
@@ -131,7 +129,7 @@ pour produire les sorties.
 | 14 | Planches de PNJ | [Membres et décalages](sprites.tsv) de `a/0/8/1`. Conversion de la palette et réorganisation des 12 poses. Le capitaine remonte de 1 px, le client du casino se décale de 2 px à droite et de 1 px vers le haut, Peter de 1 px à gauche. Comparaison RGBA hors couleur des pixels transparents. |
 | 5 | Planches particulières de PNJ | Pierre, Ondine, Blue, Chen et Major Bob. [Formats et ordre des poses](walking.py) |
 | 1 | Vélo de décor | Texture rouge `c_bike01` du modèle `cycle_bike01`, membre 83 de `a/1/4/8`. |
-| 42 | 14 portraits de combat | Petite image, texture et palette par personnage. |
+| 130 | 15 portraits de combat | Huit membres par personnage, sauf les images externes de Lorelei et Agatha (cinq membres d’animation chacune). |
 | 22 | 11 bandeaux VS | Image et palette par personnage. |
 | 440 | Bibliothèque sonore | 362 séquences et leurs banques et échantillons. [Catalogue](../music/hgss.csv) |
 | 3 | Laboratoire de Chen | Doubles de la séquence 1103, de la banque 700 et des échantillons 700. |
@@ -161,8 +159,15 @@ des planches composites. Les portraits et bandeaux sont générés séparément.
   Les portraits proviennent de `a/0/5/8` et les bandeaux de `a/1/0/9`.
   [Le convertisseur](portraits.py) recompose les cellules, inverse les deux
   blocs du bandeau de Giovanni et duplique la texture retournée de Blue.
-  La vérification compare les 61 membres de Noir après décompression LZ11
+  La vérification compare les membres après décompression LZ11
   des images. L’encodage compressé peut différer.
+- Les portraits et bandeaux ont leurs propres numéros, après les 760 membres de
+  `a/0/7/2` et les 44 de `a/1/8/0`. Ne jamais remplacer ceux de Noir. Le mod
+  les associe à ses [classes de dresseurs](../../eidos/docs/game-tables.md#trainer_classestxt).
+  [obsolete.sha256](obsolete.sha256) liste les copies que les anciennes versions
+  plaçaient sur les dresseurs de Noir. `./game-assets` et le lanceur les retirent.
+- Le portrait de Chen vient des membres 10 et 11 de `a/1/2/0`, son dessin dans
+  l’introduction. Les pixels sont conservés et l’animation l’affiche à 66 %.
 - Les créations externes de Lorelei et Agatha restent intactes, y compris
   les portraits et bandeaux. Voir les [crédits et conditions](../sprites/README.md#elite-four).
 - Le [vélo d’Azuria](../../maps/plans/bike.png) reprend la texture intégrée au
@@ -212,7 +217,12 @@ Comparer les fichiers dans `SORTIE/mod`, puis publier avec `./kenon-map sync`.
 Les commandes `sync`, `watch` et `dev` actualisent les empreintes de
 `packs.sha256` à chaque publication de Kanto. Si un fichier déclaré manque,
 la publication s’arrête. Versionner `packs.sha256` avec `kenon-map.json`.
-Ajouter toute nouvelle sortie HGSS au manifeste et à `.gitignore`.
+The manifest describes the base that players have already imported. A new or
+changed HGSS resource goes through a [WebAssembly program](../../updates/README.md#génération-des-ressources-sur-le-client)
+and `.gitignore`. Publishing then keeps the distributed hash in `packs.sha256`.
+The Champion's room works this way, with block `a/0/0/8/1560` and bank
+`a/0/1/4/284`. `./game-assets prepare` installs these versions for local play
+and keeps the base in the cache.
 Les retouches du joueur sont conservées.
 
 Les [index historiques de sprites](../sprites/hgss/README.md) conservent

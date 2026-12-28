@@ -24,6 +24,7 @@ void bw_battle_service_reset(void)
 
 #ifdef EIDOS_LUA
 #include "bw_limits.h"
+#include "trainer_class.h"
 #include "trainer_mons.h"
 #include "mod_domains.h"
 #include "mod_message.h"
@@ -52,76 +53,72 @@ static u8 *trainer_member(const char *path, u32 index, u32 extra, u32 *size)
     return buf;
 }
 
-static u8 *trainer_line(u32 bank, u32 index, const char *text, u32 limit, u32 *size)
+static u8 *trainer_lines(u32 bank, u32 index, const char **text, u32 count, u32 limit, u32 *size)
 {
     u32 len;
     u8 *base = trainer_member("a/0/0/2", bank, 0, &len), *built = NULL;
     if (!base) return NULL;
-    u16 units[128];
-    BwMsgLine line = { index, units, bw_mod_message_encode(text, units, limit) };
-    BwMsgLines lines = { &line, 1, 1 };
+    /* Refuse inconsistent archives instead of overwriting an existing line. */
+    if (len < 4 || (u32)(base[2] | base[3] << 8) != index) goto done;
+    u16 units[4][128];
+    BwMsgLine entries[4];
+    for (u32 i = 0; i < count; i++) {
+        u32 n = bw_mod_message_encode(text[i], units[i], limit);
+        if (!n) goto done;
+        entries[i] = (BwMsgLine){index+i, units[i], n};
+    }
+    BwMsgLines lines = { entries, count, count };
     const BwMsgLines *mods[] = { &lines };
-    if (line.len) bw_msg_merge(base, len, mods, 1, &built, size);
+    bw_msg_merge(base, len, mods, 1, &built, size);
+done:
     free(base);
     return built;
 }
 
-static int lua_define_trainer(const char *root, const BwLuaTrainer *t, s64 format)
+static int append_trainer(const char *root, const char *name, const u8 record[20],
+                          const void *party, u32 party_size, const char *lines[4], u16 seed, const BwLuaTrainer *t)
 {
-    if ((u64)format > 1 || (format && t->count < 2) || !root || !*root || !t->count || t->count > 6 || !t->type || t->type > 104 ||
-        t->name[sizeof(t->name)-1] || t->defeat[sizeof(t->defeat)-1] || t->ai > 7)
-        return 0;
-    /* TR_TOOL_BuildParty type 1, with four move slots. Keep ability IDs
-     * in the Lua battle event, the native field encodes slots instead. */
-    u8 record[20] = {1, t->type, (u8)format, t->count, [12] = t->ai, [17] = t->rate};
-    u16 party[6][8] = {{0}};
-    for (u32 i = 0; i < t->count; i++) {
-        const u16 *mon = t->party[i];
-        if (!mon[0] || mon[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
-            !mon[1] || mon[1] > 100 || !mon[2]) return 0;
-        party[i][1] = mon[1];
-        party[i][2] = mon[0];
-        for (u32 k = 0; k < 4; k++) {
-            if (mon[k+2] > bw_limit_get(BW_PORT_LIMIT_MOVE_LAST)) return 0;
-            party[i][4+k] = mon[k+2];
-        }
-    }
     BwArcFile arc;
     if (bw_arc_open(&arc, "a/0/9/2")) return 0;
     u32 id = arc.count;
     bw_arc_close(&arc);
-    if (id < 1 || id >= 1300 || bw_arc_open(&arc, "a/0/9/3")) return 0;
+    if (id < 1 || id >= BW_TRAINER_CAP || bw_arc_open(&arc, "a/0/9/3")) return 0;
     u32 parties = arc.count;
     bw_arc_close(&arc);
     if (id != parties) return 0;
 
-    /* Native trainer speech uses byte offsets into (trainer, kind) pairs.
-     * Each pair's ordinal is its line in bank 189. Preserve all old rows. */
-    u32 pos = 0, size = 0, names_size = 0, speech_size = 0;
+    /* Each (trainer, kind) pair has one line at the same ordinal in bank 189. */
+    u32 pos = 0, size = 0, names_size = 0, speech_size = 0, count = 0;
     u8 *offsets = trainer_member("a/0/9/1", 0, 2, &size);
-    u8 *pairs = trainer_member("a/0/9/0", 0, 4, &pos);
+    u8 *pairs = trainer_member("a/0/9/0", 0, 16, &pos);
     u8 *names = NULL, *speech = NULL;
+    const char *text[4];
     int result = 0;
-    if (!offsets || !pairs || size != id*2 || pos%4 || pos > 65531) goto done;
+    if (!offsets || !pairs || size != id*2 || pos%4 || pos > 65535-16) goto done;
     offsets[size] = (u8)pos;
     offsets[size+1] = (u8)(pos >> 8);
-    pairs[pos] = (u8)id;
-    pairs[pos+1] = (u8)(id >> 8);
-    pairs[pos+2] = 1; /* defeat */
-    pairs[pos+3] = 0;
-    names = trainer_line(190, id, t->name, 15, &names_size);
-    speech = trainer_line(189, pos/4, t->defeat, 127, &speech_size);
+    for (u32 i = 0; i < 4; i++) {
+        if (!lines[i] || !*lines[i]) continue;
+        u8 *pair = pairs + pos + count*4;
+        pair[0] = (u8)id;
+        pair[1] = (u8)(id >> 8);
+        pair[2] = bw_trainer_speech_kinds[i];
+        pair[3] = 0;
+        text[count++] = lines[i];
+    }
+    names = trainer_lines(190, id, &name, 1, 15, &names_size);
+    speech = trainer_lines(189, pos/4, text, count, 127, &speech_size);
     if (!names || !speech) goto done;
     const BwVfsMember members[] = {
         {"a/0/0/2", 190, names, names_size},
         {"a/0/0/2", 189, speech, speech_size},
-        {"a/0/9/0", 0, pairs, pos+4},
+        {"a/0/9/0", 0, pairs, pos+4*count},
         {"a/0/9/1", 0, offsets, size+2},
-        {"a/0/9/3", id, party, t->count*sizeof(party[0])},
-        {"a/0/9/2", id, record, sizeof record},
+        {"a/0/9/3", id, party, party_size},
+        {"a/0/9/2", id, record, 20},
     };
     u32 trained = 0;
-    for (u32 i = 0; i < t->count; i++) {
+    for (u32 i = 0; t && i < t->count; i++) {
         if (!t->training[i].enabled) continue;
         if (t->training[i].nature > 24 || t->training[i].shiny > 1) goto done;
         for (u32 j = 0; j < 6; j++) if (t->training[i].ivs[j] > 31) goto done;
@@ -129,7 +126,8 @@ static int lua_define_trainer(const char *root, const BwLuaTrainer *t, s64 forma
     }
     if (!bw_trmons_reserve(trained)) goto done;
     if (bw_vfs_mem_set_many(root, members, sizeof members / sizeof members[0])) goto done;
-    for (u32 i = 0; i < t->count; i++) {
+    bw_trainer_set_seed_id(id, seed);
+    for (u32 i = 0; t && i < t->count; i++) {
         if (!t->training[i].enabled) continue;
         BwTrMon m = {.trainer = id, .slot = i, .nature = t->training[i].nature,
             .friendship = t->training[i].friendship, .shiny = t->training[i].shiny,
@@ -150,6 +148,67 @@ done:
     free(pairs);
     free(names);
     free(speech);
+    return result;
+}
+
+static int lua_define_trainer(const char *root, const BwLuaTrainer *t, s64 format)
+{
+    if ((u64)format > 1 || (format && t->count < 2) || !root || !*root || !t->count || t->count > 6 || !t->type || !bw_trainer_class_valid(t->type) ||
+        t->name[sizeof(t->name)-1] || t->defeat[sizeof(t->defeat)-1] || t->ai > 7)
+        return 0;
+    /* TR_TOOL_BuildParty type 1, with four move slots. Keep ability IDs
+     * in the Lua battle event, the native field encodes slots instead. */
+    u8 record[20] = {1, t->type, (u8)format, t->count, [12] = t->ai, [17] = t->rate};
+    u16 party[6][8] = {{0}};
+    for (u32 i = 0; i < t->count; i++) {
+        const u16 *mon = t->party[i];
+        if (!mon[0] || mon[0] > bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST) ||
+            !mon[1] || mon[1] > 100 || !mon[2]) return 0;
+        party[i][1] = mon[1];
+        party[i][2] = mon[0];
+        for (u32 k = 0; k < 4; k++) {
+            if (mon[k+2] > bw_limit_get(BW_PORT_LIMIT_MOVE_LAST)) return 0;
+            party[i][4+k] = mon[k+2];
+        }
+    }
+    if (!t->defeat[0]) return 0;
+    const char *lines[] = {NULL, NULL, NULL, t->defeat};
+    return append_trainer(root, t->name, record, party, t->count*sizeof(party[0]), lines, 0, t);
+}
+
+static int lua_copy_trainer(const char *root, const BwLuaTrainerCopy *t)
+{
+    if (!root || !*root || !t->source || !t->count || t->count > 6 ||
+        !t->name[0] || t->name[sizeof(t->name)-1] || !t->lines[3][0]) return 0;
+    const char *lines[4];
+    for (u32 i = 0; i < 4; i++) {
+        if (t->lines[i][sizeof(t->lines[i])-1]) return 0;
+        lines[i] = t->lines[i];
+    }
+    u32 size;
+    u8 *record = trainer_member("a/0/9/2", t->source, 0, &size);
+    u8 *source = NULL, party[6*18];
+    int result = 0;
+    if (!record || size != 20 || record[0] > 3 || record[2] > 1 ||
+        record[2] >= t->count || record[3] > 6) goto done;
+    if (t->type) record[1] = t->type;
+    if (!bw_trainer_class_valid(record[1])) goto done;
+    /* Copy whole slots so difficulty, ability flags, held items and move
+     * layout survive even when a scene supplies its own battle.trainer_mon. */
+    const u32 stride[] = {8, 16, 10, 18};
+    u32 width = stride[record[0]];
+    source = trainer_member("a/0/9/3", t->source, 0, &size);
+    if (!source || size != width * record[3]) goto done;
+    for (u32 i = 0; i < t->count; i++) {
+        if (!t->slots[i] || t->slots[i] > record[3]) goto done;
+        memcpy(party + i*width, source + (t->slots[i]-1)*width, width);
+    }
+    record[3] = t->count;
+    result = append_trainer(root, t->name, record, party, width*t->count, lines,
+                            t->seed ? t->seed : t->source, NULL);
+done:
+    free(source);
+    free(record);
     return result;
 }
 
@@ -192,6 +251,13 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
         if (r->result && bw_battle.active) bw_battle.owner = slot + 1u;
         return 1;
     }
+    case LUA_COPY_TRAINER: {
+        BwLuaTrainerCopy trainer;
+        if (!bytes || r->args[0] != sizeof trainer) return 0;
+        memcpy(&trainer, bytes, sizeof trainer);
+        r->result = lua_copy_trainer(root, &trainer);
+        return 1;
+    }
     case LUA_DEFINE_TRAINER: {
         BwLuaTrainer trainer;
         if (!bytes || r->args[0] != sizeof trainer) return 0;
@@ -201,7 +267,7 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
     }
     case LUA_TRAINER_DUEL:
         if (!bytes || r->args[0] < 2 || r->args[0] > 49 || bytes[r->args[0] - 1] ||
-            r->args[1] < 1 || r->args[1] > 65535) return 0;
+            r->args[1] < 1 || r->args[1] > 65535 || !bw_trainer_class_valid((u8)r->args[2])) return 0;
         r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2]);
         return 1;
     default: return 0;
@@ -401,6 +467,7 @@ static int run_duel(struct GameEvent *parent, int *step, void *work)
 {
     if (*step) {
         named_duel = 0;
+        bw_trainer_class_versus(0);
         return 1;
     }
     const struct DuelRequest *duel = work;
@@ -415,6 +482,7 @@ static int run_duel(struct GameEvent *parent, int *step, void *work)
     task->scripted = 0;
     bw_lua_trainer_name(task->setup, duel->name, duel->type);
     named_duel = 1;
+    bw_trainer_class_versus(duel->type);
     GAME_EVENT_CallEvent(parent, ev);
     *step = 1;
     return 0;
@@ -442,7 +510,7 @@ int bw_lua_trainer_duel(u16 id, const char *name, u8 type)
     struct DuelRequest *duel = GAME_EVENT_GetWork(ev);
     duel->id = id;
     duel->format = row[2];
-    duel->type = type;
+    duel->type = type ? type : row[1];
     memcpy(duel->name, name, strlen(name) + 1);
     GAMESYSTEM_SetEvent(gs, ev);
     return 1;

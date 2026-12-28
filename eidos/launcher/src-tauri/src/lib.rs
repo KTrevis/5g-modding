@@ -477,7 +477,7 @@ fn tidy_saves(app: State<App>) -> R<Vec<String>> {
         if app.is_running(&p.name) {
             continue;
         }
-        let note = oldsaves::tidy(&v.exe, &app.layout.profile(&p.name).join("saves"))?;
+        let note = oldsaves::tidy(&v.exe, &saves::folder(&app.layout.profile(&p.name)))?;
         if !note.is_empty() {
             notes.push(note);
         }
@@ -549,7 +549,7 @@ fn open_folder(app: State<App>, what: String, profile: Option<String>) -> R<()> 
         ("root", _) => app.layout.root.clone(),
         ("profile", Some(p)) => profile_dir(&app, &p)?,
         ("mods", Some(p)) => profile_dir(&app, &p)?.join("mods"),
-        ("saves", Some(p)) => profile_dir(&app, &p)?.join("saves"),
+        ("saves", Some(p)) => saves::folder(&profile_dir(&app, &p)?),
         _ => return Err("Unknown folder.".into()),
     };
     std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -670,7 +670,7 @@ fn place_names(path: &Path) -> Option<Arc<Vec<String>>> {
 /// ROM of the save's game in the library.
 #[tauri::command]
 async fn saves(app: State<'_, App>, profile: String) -> R<Vec<saves::SaveView>> {
-    let dir = profile_dir(&app, &profile)?.join("saves");
+    let dir = saves::folder(&profile_dir(&app, &profile)?);
     let mut list = saves::list(&dir);
     for s in &mut list {
         let place = roms_of(&app, s.game, language_letter(s.language))
@@ -687,7 +687,7 @@ async fn saves(app: State<'_, App>, profile: String) -> R<Vec<saves::SaveView>> 
 #[tauri::command]
 fn set_current_save(app: State<App>, profile: String, slot: u32) -> R<()> {
     app.refuse_if_running(&profile)?;
-    saves::set_current(&profile_dir(&app, &profile)?.join("saves"), slot)
+    saves::set_current(&saves::folder(&profile_dir(&app, &profile)?), slot)
 }
 
 /// A species' battle sprite from a ROM of the game, cut to the square

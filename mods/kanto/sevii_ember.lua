@@ -58,9 +58,9 @@ local function guard(id, x, z, dir, party, before, after)
             vanish({Patrol.GetNPC("emberBones"), Patrol.GetNPC("emberClaws")})
         end}
 end
-guard("emberBones", 41, 25, 3, {{104,37,69,125,155,29},{105,37,69,125,155,116}},
+guard("emberBones", 41, 25, 3, {{104,37,69,155,99,206,37}, {105,37,69,43,116,155,99}},
     "I'll keep you out of this tunnel!", "That stone is more trouble than it's worth.")
-guard("emberClaws", 42, 26, 2, {{19,35,50,98,44},{20,35,50,158,98,44},{27,35,8,210,28},{28,35,8,163,28,40}},
+guard("emberClaws", 42, 26, 2, {{19,35,50,158,116,228,162}, {20,35,50,98,158,184,228}, {27,35,8,28,40,163,129}, {28,35,8,28,40,163,129}},
     "You heard the password. Now we have to stop you!", "I knew we should have written it down.")
 
 actors.place {zone=880, id="ember-boulder", sprite=206, x=14, z=17, dir=1,
@@ -120,7 +120,7 @@ local function rival(actor)
     actors.leave(actor, {M.right(2), M.down(1)}, "fade")
     restore()
 end
-actors.place {zone=813, id="ember-rival", sprite=202, x=16, z=39, dir=3, when=rivalWaiting, talk=rival}
+actors.place {zone=813, id="ember-rival", sprite=12548, x=16, z=39, dir=3, when=rivalWaiting, talk=rival}
 Q.map(813):onStep(function(e)
     if e.z == 42 and e.x >= 17 and e.x <= 19 and rivalWaiting() then
         local actor = Patrol.GetNPC("ember-rival")
@@ -175,7 +175,7 @@ local function poachers()
     Q.waitForWalk(three)
     olga:Face(0)
     Q.say("Grunt: You're getting tangled in the wrong net!")
-    if not fight(three, 886, "ice-poacher", {{41,38,39,44,17,48},{41,38,39,141,109,17},{42,38,39,44,17,109}},
+    if not fight(three, 886, "ice-poacher", {{41,38,39,17,109,314,212}, {41,38,39,17,109,314,212}, {42,38,39,44,17,109,314}},
         "All right! I'll drop the net!") then return end
     Q.say("Lorelei: Where were you taking these Pokémon?")
     Q.say("Grunt: ...")
@@ -202,14 +202,14 @@ end
 local function member(id, sprite, x, z, dir)
     actors.place {zone=886, id=id, sprite=sprite, x=x, z=z, dir=dir, when=raid, talk=poachers}
 end
-member("ice-lorelei", 113, 15,20,0)
+member("ice-lorelei", 12559, 15,20,0)
 member("ice-one", rocket[1], 14,17,1)
 member("ice-two", rocket[1], 16,17,1)
 member("ice-three", rocket[1], 17,18,1)
 Q.map(886):onStep(function(e)
     if raid() and e.z == 24 and e.x >= 14 and e.x <= 16 then Q.run("ice-raid", poachers) end
 end)
-actors.place {zone=849, id="ice-home", sprite=113, x=4, z=8, dir=2,
+actors.place {zone=849, id="ice-home", sprite=12559, x=4, z=8, dir=2,
     when=function() return stage() >= 4 and stage() < 7 end,
     talk=function()
         Q.say("Lorelei: My first Pokémon came from Icefall Cave. Every time I come home I visit the same little pool.")

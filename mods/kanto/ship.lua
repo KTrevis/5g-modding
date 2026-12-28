@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
@@ -45,9 +46,9 @@ Q.map(DOCK):onStep(function(e)
 end)
 
 local starters = {
-    {5, 20, 66, 10, 52, 43},    -- Charmeleon
-    {8, 20, 67, 33, 55, 44},    -- Wartortle
-    {2, 20, 65, 33, 73, 22},    -- Ivysaur
+    {5,20,66,45,52,232,108},
+    {8,20,67,145,110,55,44},
+    {2,20,65,73,22,77,79},
 }
 
 local function challenge(actor)
@@ -68,8 +69,8 @@ local function challenge(actor)
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, 103, {
-        {17, 19, 51, 16, 28, 98}, {20, 16, 50, 33, 98, 44}, {64, 18, 28, 93, 50, 100},
+    local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, classes.blue, {
+        {17,19,51,33,28,16,98}, {20,16,50,33,39,98,158}, {64,18,28,100,134,93,50},
         starters[state.starterChoice1g],
     })
     restoreMusic()
@@ -79,7 +80,7 @@ local function challenge(actor)
     Q.say(name .. ": I'm getting back on dry land before they cast off!")
     actors.leave(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(12)})
 end
-actors.place {id = "ship-rival", zone = UPPER, x = 33, z = 5, sprite = 202, dir = 1,
+actors.place {id = "ship-rival", zone = UPPER, x = 33, z = 5, sprite = 12548, dir = 1,
     when = function() return not state.beatShipRival end, talk = challenge}
 Q.map(UPPER):onStep(function(e)
     if e.z == 9 and e.x >= 32 and e.x <= 34 and not state.beatShipRival then
@@ -125,7 +126,7 @@ local function captain(actor)
     Q.say("Captain: We're sailing as soon as you step ashore. Take one last look around before you go.")
     actor:Face(0)
 end
-actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite = 119, noTurn = true, talk = captain}
+actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite = 12553, noTurn = true, talk = captain}
 
 -- The Sevii ferry shares this dock. Only the S.S. Anne gangway closes.
 local retry = require("scene_retry")(30)

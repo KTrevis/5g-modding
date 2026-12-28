@@ -1410,8 +1410,8 @@
       "name": "EVENT_MAPCHANGE_CheckSeasonChange",
       "region": "ov020",
       "events": [],
-      "prototype": null,
-      "signature": null,
+      "prototype": "void EVENT_MAPCHANGE_CheckSeasonChange(void *)",
+      "signature": "void (void *)",
       "aletheia_name": "EVENT_MAPCHANGE_CheckSeasonChange",
       "aliases": []
     },
@@ -1452,8 +1452,8 @@
       "name": "EVENT_MAPCHANGE_UpdateFieldStateForZone",
       "region": "ov020",
       "events": [],
-      "prototype": null,
-      "signature": null,
+      "prototype": "void EVENT_MAPCHANGE_UpdateFieldStateForZone(void *, unsigned short)",
+      "signature": "void (void *, unsigned short)",
       "aletheia_name": "EVENT_MAPCHANGE_UpdateFieldStateForZone",
       "aliases": []
     },

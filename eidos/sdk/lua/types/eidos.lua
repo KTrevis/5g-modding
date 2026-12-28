@@ -188,18 +188,38 @@ function Mod.OnFrame(callback) end
 ---@field alignItems? 'flex-start'|'center'|'flex-end'|'stretch'
 ---@field flexWrap? 'nowrap'|'wrap'
 
+---@class EidosImage
+
+---@class EidosAssets
+Mod.Assets = {}
+
+---Decode a mod-relative PNG, up to 256x256 pixels and 512 KiB. Raises on failure.
+---Available with the UI extension. Keep and reuse the image across frames.
+---@param path string Relative path using / and ending in .png
+---@return EidosImage
+function Mod.Assets.loadImage(path) end
+
 ---@class EidosFrame
 ---@field SetStyle fun(self: EidosFrame, style: EidosStyle)
+---@field SetPosition fun(self: EidosFrame, x: integer, y: integer) Absolute position in parent pixels, -8192 to 8192 per axis.
+---@field SetVisible fun(self: EidosFrame, visible: boolean) Hidden frames take no layout space.
 
 ---@class EidosText: EidosFrame
 ---@field SetText fun(self: EidosText, text: string)
 
 ---@class EidosTexture: EidosFrame
----@field SetTexture fun(self: EidosTexture, path: 'game://ui/icons/bag'|'game://ui/icons/back')
+---@field SetTexture fun(self: EidosTexture, path: EidosImage|'game://ui/icons/bag'|'game://ui/icons/back')
 
 ---@class EidosUI
 ---@field Parent EidosFrame
 Mod.UI = {}
+
+---Create a persistent texture at its original size. Call once per widget.
+---@param image EidosImage
+---@param x integer Pixels from the safe area's left edge, -8192 to 8192.
+---@param y integer Pixels from the safe area's top edge, -8192 to 8192.
+---@return EidosTexture
+function Mod.UI.drawImage(image, x, y) end
 
 ---@overload fun(kind: 'Text', name: nil, parent: EidosFrame): EidosText
 ---@overload fun(kind: 'Texture', name: nil, parent: EidosFrame): EidosTexture

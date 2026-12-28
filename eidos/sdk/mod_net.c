@@ -3874,6 +3874,17 @@ int bw_mod_net_control_port(void)
     return g_control_port;
 }
 
+/* Observe the reader without dispatching handlers on the game thread. */
+int bw_mod_net_pending(void)
+{
+    int pending;
+    net_init();
+    bw_mutex_lock(g_lock);
+    pending = g_q_in.len != 0;
+    bw_mutex_unlock(g_lock);
+    return pending;
+}
+
 int bw_mod_net_control_clients(void)
 {
     int n;

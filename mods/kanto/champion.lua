@@ -10,31 +10,42 @@ local names, actors, M = require("intro"), require("actors"), Patrol.Move
 
 -- Player's choice in Pallet Town. Each row gives the last three opponents.
 local teams = {
-    {{103,59,34,202,121,79,113},
-        {130,61,22,56,82,44,37},
-        {6,63,66,126,332,163,83}},
-    {{59,59,22,245,53,46,44},
-        {103,61,34,202,121,79,113},
-        {9,63,67,56,240,130,44}},
-    {{130,59,22,56,82,44,37},
-        {59,61,22,245,53,46,44},
-        {3,63,65,76,235,241,74}},
+    {{103,59,34,202,121,79,113}, {130,61,22,56,82,44,37}, {6,63,66,126,332,163,83,item=158}},
+    {{59,59,22,245,53,46,44}, {103,61,34,202,121,79,113}, {9,63,67,56,240,130,44,item=158}},
+    {{130,59,22,56,82,44,37}, {59,61,22,245,53,46,44}, {3,63,65,76,235,241,74,item=158}},
 }
-local lead = {{18,59,51,332,297,28,18},
+local lead = {
+    {18,59,51,332,297,28,18},
     {65,57,28,94,248,105,115},
-    {112,59,31,36,89,317,184}}
+    {112,59,31,36,89,317,184},
+}
+
+local rematches = {
+    {{103,73,34,202,94,79,113}, {130,73,22,56,349,89,63}, {6,75,66,126,337,332,89,item=158}},
+    {{59,73,22,245,315,332,231}, {103,73,34,202,94,79,113}, {9,75,67,56,58,89,240,item=158}},
+    {{130,73,22,56,349,89,63}, {59,73,22,245,315,332,231}, {3,75,65,76,188,89,241,item=158}},
+}
+local rematchLead = {
+    {214,72,68,224,89,68,317},
+    {65,73,28,94,247,347,115},
+    {248,72,45,242,89,85,332},
+}
 
 -- Blue's six-slot VS intro has a fixed name. Preserve custom names on old saves.
-local function row() return names.rival() == "Blue" and 591 or 434 end
+local copy, CLASS = require("trainer_rows"), require("classes").blue
+local function row()
+    local name = names.rival()
+    return copy(name == "Blue" and 591 or 434, name)
+end
 Mod.On("battle.trainer_mon", function(e)
     if Q.active() ~= "maitre" or e.trainer_id ~= row() then return end
-    local mon = lead[e.index + 1] or teams[state.starterChoice1g][e.index - 2]
+    local veteran = state.leagueChampion and state.seviiComplete
+    local first, last = veteran and rematchLead or lead, veteran and rematches or teams
+    local mon = first[e.index + 1] or last[state.starterChoice1g][e.index - 2]
     if not mon then return end
     e.species, e.level, e.ability = mon[1], mon[2], mon[3]
-    local veteran = state.leagueChampion and state.seviiComplete
-    if veteran then e.level = e.level + 10 end
-    e.form, e.item = 0, veteran and 158 or 0
-    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], veteran and 182 or mon[7] or 0
+    e.form, e.item = 0, mon.item or 0
+    e.move1, e.move2, e.move3, e.move4 = mon[4], mon[5], mon[6], mon[7] or 0
 end)
 
 local function pause(frames)
@@ -69,7 +80,7 @@ local function duel(rival)
     end
     local info = rival:Inspect()
     if not info then restoreMusic() return false end
-    local result = room:npc(info.object):battle(row(), name, 103)
+    local result = room:npc(info.object):battle(row(), name, CLASS)
     restoreMusic()
     if result == G.OUTCOME_WIN then
         if not league.winFinal() then return false end
@@ -84,7 +95,7 @@ local function duel(rival)
 end
 
 local function escort(rival)
-    local oak = retry(Patrol.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 203, x = 7, z = 16, dir = 0})
+    local oak = retry(Patrol.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 12549, x = 5, z = 17, dir = 0})
     if not oak then return false end
     if not Q.walk(oak, {M.up(6)}) then return end
     oak:Face(3)
@@ -103,22 +114,20 @@ local function escort(rival)
     rival:Face(1)
     face(2)
     Q.say("Oak: " .. names.player() .. ", you know you didn't win alone. That bond you share with your Pokémon is what won you the title! Come with me.")
-    if not Movement.escort {
-        actor = oak, steps = {M.up(6), M.right(1)}, headStart = 24,
-        waypoints = {{7, 10}, {7, 5}},
-    } then return end
-    oak:Face(0)
-    pause(10)
-    if oak:OpenDoor() then
-        pause(20)
-        if not Q.walk(oak, {M.up(1)}) then return false end
-        pause(16)
-    end
+    -- The arch has no door model. Open its tile until Oak has walked through.
+    if not retry(G.SetTileCollision, 6, 3, "open") then return false end
+    local left = Movement.escort {
+        actor = oak, steps = {M.up(6), M.right(1), M.up(2)}, headStart = 24,
+        waypoints = {{5, 11}, {5, 6}},
+    }
+    retry(G.SetTileCollision, 6, 3, "default")
+    if not left then return end
     oak:Despawn()
-    return player:walkTo(8, 5) and player:walkTo(8, 3)
+    pause(16)
+    return player:walkTo(6, 5) and player:walkTo(6, 3)
 end
 
-actors.place {id = "maitre-rival", zone = 760, sprite = 202, x = 8, z = 9, dir = 1}
+actors.place {id = "maitre-rival", zone = 760, sprite = 12548, x = 6, z = 10, dir = 1}
 local pending
 local function start()
     Q.run("maitre", function()
@@ -127,7 +136,7 @@ local function start()
             return plateau.defeat()
         end
         local rival = retry(Patrol.GetNPC, "maitre-rival")
-        if rival and player:walkTo(8, 10) then
+        if rival and player:walkTo(6, 11) then
             if league.finished() or duel(rival) then
                 if escort(rival) then return end
                 local oak = Patrol.GetNPC("maitre-oak")

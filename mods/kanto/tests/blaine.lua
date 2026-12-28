@@ -18,7 +18,7 @@ function bag:Add(id)
 end
 local function spawn(spec)
     assert(spec.zone == zone and not actors[spec.id])
-    if spec.id == "blaine" then assert(spec.sprite == 106) end
+    if spec.id == "blaine" then assert(spec.sprite == 12557) end
     local actor = {sprite = spec.sprite, object = 0x8000, x = spec.x, z = spec.z}
     for _, other in pairs(actors) do
         assert(other.x ~= spec.x or other.z ~= spec.z)
@@ -33,8 +33,8 @@ local function spawn(spec)
     return actor
 end
 local teams = {
-    Avery = {{37,36},{37,36},{38,36}}, Quinn = {{58,36},{37,36},{38,36}},
-    Erik = {{77,34},{4,34},{37,34},{58,34}}, Ramon = {{77,41}}, Derek = {{78,41}},
+    Avery = {{77,34},{4,34},{37,34},{58,34}}, Quinn = {{58,36},{37,36},{38,36}},
+    Erik = {{37,36},{37,36},{38,36}}, Ramon = {{77,41}}, Derek = {{78,41}},
     Dusty = {{37,37},{58,37}}, Zac = {{58,37},{37,37}},
     Blaine = {{58,42},{77,40},{78,42},{59,47}},
 }
@@ -94,7 +94,7 @@ Mod = {
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
-                assert(e.move1 and e.ability and (name ~= "Blaine" or class == 54))
+                assert(e.move1 and e.ability and (name ~= "Blaine" or class == 111))
             end
             battle = row
             return true

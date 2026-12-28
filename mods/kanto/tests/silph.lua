@@ -70,7 +70,7 @@ Mod = {
         StartTrainerDuel = function(row, name, class)
             assert(not battle and name ~= "")
             local sprite = actors["silphTrainer" .. expected].sprite
-            assert(class == ({[109]=39, [112]=77, [73]=52, [54]=32})[sprite])
+            assert(class == ({[12550]=120, [12551]=121, [73]=52, [54]=32})[sprite])
             local count = sizes[expected]
             assert(row == ({26,33,34,42,575})[count])
             for i = 0, count do
@@ -206,10 +206,14 @@ local function take(zoneId, flag, item)
     reload()
     assert(state[flag] and not actors[flag] and bag[item] == 1)
 end
-local expectedItem = {25,27,29,78,items.tm09,46,items.cardKey,45,60,49,items.tm03,items.tm26,50,48}
+local expectedItem = {25,27,29,78,items.tm09,46,items.cardKey,45,60,49,items.tm03,items.tm27,50,48}
 for i, floor in ipairs({3,4,4,4,5,5,5,6,6,7,7,10,10,10}) do
     if i ~= 7 then take(480 + floor, "silphItem" .. i, expectedItem[i]) end
 end
+-- A player who got Fissure from Giovanni before the swap can still get Earthquake.
+state.silphItem12 = false
+take(490, "silphItem12", items.tm26)
+assert(bag[items.tm27] == 1)
 for _, tile in ipairs({{485,30,4,40},{489,14,15,24}}) do
     enter(tile[1])
     local event = {zone = zone, x = tile[2], z = tile[3]}

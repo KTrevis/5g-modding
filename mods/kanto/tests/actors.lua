@@ -54,7 +54,38 @@ actors.onTalk(npc, function(a) a.valid = false end, nil, actor)
 npc.talk()
 assert(turns == 1)
 actor.valid = true
-for _, sprite in ipairs({108, 110, 123, 181, 196, 206, 4240}) do
+-- Remote, diagonal and nested speakers. The turn lasts across a yield,
+-- preserves the answer and never overrides subsequent scene movement.
+local speak = require("mods.actors.speaker")
+for _, case in ipairs({
+    {7, 5, 4, 5, 1, 3},    -- Route 6
+    {6, 9, 7, 9, 1, 2},    -- Route 16
+    {6, 4, 8, 4, 1, 2},    -- Route 18
+    {21, 20, 21, 21, 3, 0}, -- Miguel
+    {4, 13, 3, 13, 0, 3},  -- Bill
+    {124, 67, 121, 66, 2, 3}, -- Mack
+    {10, 9, 8, 12, 1, 0},  -- Trainer Tower
+    {4, 13, 3, 12, 1, 1},  -- Celio already faces the player
+}) do
+    local x, z, ax, az, original, expected = table.unpack(case)
+    player.x, player.z, actor.x, actor.z, actor.dir = x, z, ax, az, original
+    local scene = coroutine.create(function()
+        local a, b = speak("speaker", function(value)
+            assert(actor.dir == expected)
+            coroutine.yield()
+            return nil, value
+        end, 2)
+        assert(a == nil and b == 2)
+    end)
+    assert(coroutine.resume(scene))
+    assert(actor.dir == expected)
+    assert(coroutine.resume(scene))
+    assert(coroutine.status(scene) == "dead" and actor.dir == original)
+end
+actor.valid = false
+assert(speak(actor, function() return true end))
+actor.valid = true
+for _, sprite in ipairs({108, 110, 12566, 181, 12547, 206, 4240}) do
     actor.dir, turns = 0, 0
     actors.place {zone = sprite, sprite = sprite, id = "fixed", talk = function(a) assert(a == actor) end}
     enter()

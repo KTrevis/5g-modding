@@ -20,6 +20,10 @@ fn read(zip: &mut Archive, name: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+pub(super) fn conversion_recipe() -> Result<Vec<u8>> {
+    read(&mut Archive::new(Cursor::new(BUNDLE))?, "recipe.zip")
+}
+
 pub(super) fn library_recipe() -> Result<Vec<u8>> {
     read(&mut Archive::new(Cursor::new(BUNDLE))?, "hgss.zip")
 }
@@ -30,7 +34,7 @@ fn hash(data: &[u8]) -> String {
 
 fn put(root: &Path, path: &str, data: &[u8]) -> Result<()> {
     check_path(root, path)?;
-    let dest = root.join(path);
+    let dest = disk(root, path);
     fs::create_dir_all(dest.parent().unwrap())?;
     let tmp = root.join("tools/import.tmp");
     if tmp.is_symlink() {
@@ -203,19 +207,19 @@ pub(super) fn imported(_: &Path) -> Result<BTreeSet<String>> {
     Ok(names.map(|name| format!("mods/kanto/{name}")).collect())
 }
 
-fn gold(root: &Path, path: Option<&Path>) -> Result<i32> {
+fn gold(root: &Path, path: Option<&str>) -> Result<i32> {
     let bytes = read(&mut Archive::new(Cursor::new(BUNDLE))?, "recipe.zip")?;
     let (mut zip, recipe) = recipe(&bytes)?;
     let complete = || {
         recipe.files.iter().all(|(name, (_, _, _, expected))| {
-            fs::read(root.join("mods/kanto").join(name))
+            fs::read(root.join(".mods/kanto").join(name))
                 .is_ok_and(|bytes| hash(&bytes) == *expected)
         })
     };
     let index = read(&mut zip, "files.json")?;
     let files: Vec<Entry> = serde_json::from_slice(&index)?;
     if let Some(path) = path {
-        let mut file = fs::File::open(path)?;
+        let mut file = roms::open_rom(path)?;
         let mut sha = digest::Context::new(&digest::SHA256);
         let mut buf = vec![0; 256 * 1024];
         let mut size = 0;
@@ -280,14 +284,15 @@ unsafe extern "C" fn kanto_import(
             let mut bundle = Archive::new(Cursor::new(BUNDLE))?;
             for name in [
                 "tools/hgss.zip",
+                "tools/recipe.zip",
                 "tools/heartgold.sha256",
                 "tools/scenario/heartgold/packs.sha256",
             ] {
                 check_path(root, name)?;
                 let bytes = read(
                     &mut bundle,
-                    if name == "tools/hgss.zip" {
-                        "hgss.zip"
+                    if name.ends_with(".zip") {
+                        &name[6..]
                     } else {
                         name
                     },
@@ -306,7 +311,7 @@ unsafe extern "C" fn kanto_import(
             if rom.is_null() {
                 None
             } else {
-                Some(Path::new(CStr::from_ptr(rom).to_str()?))
+                Some(CStr::from_ptr(rom).to_str()?)
             },
         )
     });
@@ -395,7 +400,7 @@ mod tests {
             for line in list.lines() {
                 let (digest, name) = line.split_once("  ").unwrap();
                 assert_eq!(
-                    hash(&fs::read(root.join("mods/kanto").join(name))?),
+                    hash(&fs::read(root.join(".mods/kanto").join(name))?),
                     digest,
                     "{name}"
                 );
@@ -403,7 +408,7 @@ mod tests {
             }
         }
         assert_eq!(recipe.files.len(), count);
-        let target = root.join("mods/kanto/kanto.leaders");
+        let target = root.join(".mods/kanto/kanto.leaders");
         let expected = fs::read(&target)?;
         fs::write(&target, b"broken")?;
         assert_eq!(gold(root, None)?, 0);

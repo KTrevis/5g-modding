@@ -49,6 +49,7 @@ size_t bw_mod_strings_fill(const char *line, const char *const *values, u32 coun
 
 /* The loader: the mod with namespace `ns` is at `root`, so a rule or a
  * code mod that names only its namespace reads that root's files. */
+void bw_mod_strings_unbind(const char *root);
 void bw_mod_strings_bind(const char *ns, const char *root);
 const char *bw_mod_strings_root(const char *ns);
 

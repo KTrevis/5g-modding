@@ -284,7 +284,7 @@ local function publish()
     Mod.Publish("quests", entries.encode(Q.journal()))
 end
 
-function Q.register()
+function Q.register(withSpeaker)
     assert(not built, "quest registry closed")
     local visiting, done, npcs = {}, {}, {}
     local function visit(d)
@@ -337,7 +337,10 @@ function Q.register()
     for npc, candidates in pairs(npcs) do
         local old, guard, selected = npc.talk, npc.when, nil
         npc:onTalk(function()
-            assert(selected, "missing quest interaction")()
+            assert(selected, "missing quest interaction")
+            -- Existing talk bindings already handle their own facing.
+            if withSpeaker and selected ~= old then return withSpeaker(npc, selected) end
+            return selected()
         end, function()
             selected = interaction(npc, candidates)
             if not selected and old and (not guard or guard()) then selected = old end

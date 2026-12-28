@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "ow_sprites.h"
+#include "mod_menu.h"
 #include "png.h"
 #include "port.h"
 #include "vfs.h"
@@ -684,6 +685,7 @@ static void read_colours(void)
         const char *root = bw_mod_root_at(m);
         char path[1200], text[512];
         if (!root || strlen(root) + 48 >= sizeof path) continue;
+        if (!bw_mod_menu_feature_enabled(root, "betterShinies")) continue;
         snprintf(path, sizeof path, "%s/eidos/tables/overworld-colours.txt", root);
         FILE *file = fopen(path, "r");
         if (!file) continue;

@@ -11,7 +11,7 @@ Trainer.place {
 }
 ```
 
-A party row contains the species, level, ability ID and one to four moves. The kit registers a temporary native record once per ID. The active battle supplies the exact ability and moves. Use `ai` (0..7) and `moneyRate` (0..255) to override the class defaults. The game pays prize money.
+A party row contains the species, level, ability ID and one to four moves. The kit registers a temporary native record once per ID. The active battle supplies the exact ability and moves. Use `ai` (0..7) and `moneyRate` (0..255) to override the class defaults. Use `intro` when another native class holds the versus screen and music. The game pays prize money.
 
 - A zero or omitted `sight` enables manual challenges only. A positive value also watches the facing lane. The actor checks visibility and approaches before a fight. Set `stationary = true` only for an unobstructed lane where the actor should stay in place.
 - To make trainers look around, pass `looks = {lin = {dirs={1,2}, sight=2}}` to the builder. Directions are 0 up, 1 down, 2 left and 3 right. The trainer turns every 32 to 128 field ticks and only notices the player in its current direction. Turning can reveal a player who stands still. Running within range draws attention. Walking and cycling do not. Set `spin = true` to follow the list in order every 48 ticks.
@@ -22,7 +22,7 @@ A party row contains the species, level, ability ID and one to four moves. The k
 - A win sets the declared boolean. A first-win `reward` stays pending until its receipt is recorded. `onVictory(rematch)` runs after each win. A loss or draw calls `onDefeat()` or the default whiteout handler. Use `fieldText = true` to deliver the defeat line on the field.
 - Automatic challenges stop after victory. A later conversation can start a rematch when `rematch()` returns true. Supply `rematchParty` to use a separate roster. The optional `leader` save key retires the trainer when set. `when()` controls presence.
 
-Story scripts can call `Trainer.watch` with a custom challenge or `Trainer.fight(npc, name, class, party, profile)` inside an active scene. A profile with an ID creates a custom record. An omitted ID or `native = true` selects an existing row through the campaign's `resolve` callback. Use fixed rows for special introductions. [Kanto](../kanto/trainer.lua) supplies its own row selection, class defaults and placement hooks.
+Story scripts can call `Trainer.watch` with a custom challenge or `Trainer.fight(npc, name, class, party, profile)` inside an active scene. A profile with an ID creates a custom record. An omitted ID or `native = true` calls the campaign's `resolve` callback. Use `Game.CopyTrainer` to keep a special introduction and give the duel its own record and speech. [Kanto](../kanto/trainer.lua) supplies its own row selection, class defaults and placement hooks.
 
 See [the public types](api.luals) and [the standalone test](tests/trainer.lua) and the [look-around](tests/looks.lua) and [walking](tests/walks.lua) tests.
 

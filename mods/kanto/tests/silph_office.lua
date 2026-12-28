@@ -92,7 +92,7 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or 1018))
+            assert(music == (class == 117 and 1087 or 1018))
             assert(row == currentParty.row and class == currentParty.class and name == currentParty.name)
             for i, mon in ipairs(currentParty) do
                 local e = {trainer_id = row, index = i - 1}
@@ -157,7 +157,7 @@ end
 for i, group in ipairs({{102,130,6}, {58,102,9}, {130,58,3}}) do
     state.starterChoice1g, state.rivalName = i, i == 2 and "Rudy" or nil
     state.beatSilphRival = nil
-    currentParty = {row = i == 2 and 575 or 91, class = 103, name = state.rivalName or "Blue",
+    currentParty = {row = i == 2 and 575 or 91, class = 117, name = state.rivalName or "Blue",
         {18,37}, {group[1],38}, {group[2],35}, {65,35}, {group[3],40}}
     enter(487)
     talk(0)
@@ -180,7 +180,7 @@ assert(not state.gotLapras and gifts == 0)
 enter(491)
 talk(0)
 assert(not state.gotMasterBall)
-currentParty = {row = 13, class = 22, name = "Giovanni", {33,37}, {115,35}, {111,37}, {31,41}}
+currentParty = {row = 13, class = 112, name = "Giovanni", {33,37}, {115,35}, {111,37}, {31,41}}
 outcome = 1
 step(12,14)
 assert(not state.beatSilphBoss and released == 0 and whiteouts == 4)

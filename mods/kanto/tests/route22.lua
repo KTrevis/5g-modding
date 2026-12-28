@@ -80,9 +80,9 @@ Mod = {
         end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or 1018))
+            assert(music == (class == 117 and 1087 or 1018))
             assert(row == (#expected == 2 and 33 or 434))
-            assert(class == 103 and name == (state.rivalName or "Blue"))
+            assert(class == 117 and name == (state.rivalName or "Blue"))
             local a = actors["route22-rival"]
             if position.x == 25 then assert(a.x == 24 and a.z == position.z)
             else assert(a.x == 19 and a.z == 176) end
