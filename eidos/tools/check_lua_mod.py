@@ -55,6 +55,12 @@ def stage(root, target, staged):
         dest = target / path.relative_to(root)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
+    for path in root.rglob("*.png"):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 512 * 1024:
+            continue
+        dest = target / path.relative_to(root)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
     for path in root.glob("strings*.txt"):
         if path.is_file() and not path.is_symlink():
             shutil.copyfile(path, target / path.name)

@@ -98,7 +98,7 @@ int bw_png_read(const u8 *data, size_t n, BwPng *out, char *err, size_t err_len)
             return fail(err, err_len, "the file ends early");
         }
         if (memcmp(type, "IHDR", 4) == 0) {
-            if (len != 13) {
+            if (pos != 8 || len != 13) {
                 free(idat);
                 return fail(err, err_len, "a bad header");
             }

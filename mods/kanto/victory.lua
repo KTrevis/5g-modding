@@ -110,20 +110,6 @@ pickup(6,752,27,24,55,"a Guard Spec.")
 pickup(7,753,5,23,29,"a Max Revive")
 pickup(8,753,25,24,391,"TM64 (Explosion)")
 
-local moves = {
-    [2]={65,75,77,73}, [5]={66,53,163,43}, [6]={66,53,17,163}, [8]={67,57,44,55},
-    [9]={67,57,44,130}, [38]={18,53,98,109}, [47]={27,163,147,71}, [53]={7,163,44,103},
-    [55]={13,57,93,154}, [59]={22,53,44,36}, [64]={39,94,105,50}, [66]={62,2,69,67},
-    [67]={62,2,69,67}, [69]={34,75,79,22}, [70]={34,75,78,51}, [71]={34,75,79,51},
-    [73]={29,57,51,48}, [87]={47,62,57,29}, [91]={75,62,48,131}, [96]={15,93,95,29},
-    [97]={15,94,95,29}, [99]={52,152,11,43}, [103]={34,93,121,78}, [108]={20,122,23,48},
-    [113]={30,3,121,135}, [122]={43,94,115,113}, [131]={11,57,58,47},
-}
-local function team(level,...)
-    local party = {}
-    for _, id in ipairs({...}) do party[#party+1] = {id,level,table.unpack(moves[id])} end
-    return party
-end
 local man, woman, belt, nerd = {30,50}, {31,49}, {46,51}, {73,52}
 local function trainer(i, zone, x, z, dir, range, kind, name, party, before, after)
     Trainer.place {zone = zone, id = "victoryTrainer" .. i,
@@ -135,15 +121,15 @@ trainer(1,751,13,16,3,2,woman,"Lina",{{53,42,7,154,103,185,6}, {77,42,50,97,36,8
     "Hear those claws on the stone? We're ready.", "Persian heard you before I did.")
 trainer(2,751,17,7,2,4,man,"Roy",{{20,42,50,162,228,184,98}, {2,42,65,75,79,230,235}, {8,42,67,55,44,229,39}, {5,42,66,53,163,108,184}, {6,42,66,53,17,108,184}},
     "My first partner brought four friends.", "We grew up on the same little road.")
-trainer(3,752,11,18,1,3,belt,"Bo",team(43,67,66,67),
+trainer(3,752,11,18,1,3,belt,"Bo",{{67,43,62,193,279,233,66,item=241}, {66,43,62,233,66,238,184,item=241}, {67,43,62,193,279,233,66,item=241}},
     "I train by moving rocks. How do you train?", "Try pushing south along the groove.")
-trainer(4,752,6,11,3,3,nerd,"Pip",team(41,96,97,64,64),
+trainer(4,752,6,11,3,3,nerd,"Pip",{{96,41,15,96,94,244,207}, {97,41,15,29,139,96,94}, {64,41,39,105,248,272,94}, {64,41,39,105,248,272,94}},
     "Watch the pendulum swing!", "I nearly fell asleep myself.")
-trainer(5,752,13,5,2,3,man,"Len",team(44,53,55),
+trainer(5,752,13,5,2,3,man,"Len",{{53,44,7,6,185,103,154}, {55,44,13,93,103,244,154}},
     "My partners disagree about water.", "They agree on a good battle.")
-trainer(6,752,27,9,2,2,nerd,"Hugo",team(40,5,131,108),
+trainer(6,752,27,9,2,2,nerd,"Hugo",{{5,40,66,232,108,184,53}, {131,40,11,109,195,58,240}, {108,40,20,23,35,50,21}},
     "My thermometer just melted!", "Follow the heat around the east rim.")
-trainer(7,752,23,23,3,3,nerd,"Dex",team(48,122),
+trainer(7,752,23,23,3,3,nerd,"Dex",{{122,48,43,94,272,3,227}},
     "One more invisible wall for you!", "That was my last trick. Good luck out there.")
 trainer(8,753,12,22,2,4,man,"Max",{{103,42,34,121,93,78,79}, {28,42,8,154,129,40,28}, {91,42,75,131,191,62,48}, {101,42,43,209,49,103,113}, {59,42,22,172,46,44,36}},
     "Five partners, five different climates.", "We take turns picking the campsite.")

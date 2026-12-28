@@ -167,7 +167,20 @@ const UiImage *ui_app_icon(int id)
 
 void ui_image(EidosUiCtx *c, int x, int y, const UiImage *image, int k)
 {
-    LuaPaint cmd = {.x=x, .y=y, .icon=(int)(image-icons), .scale=k};
+    LuaPaint cmd = {.x=x, .y=y, .scale=k};
+    if (image->rgba) {
+        if (image->w <= 0 || image->w > LUA_IMAGE_SIDE || image->h <= 0 || image->h > LUA_IMAGE_SIDE) return;
+        cmd.w = image->w;
+        cmd.h = image->h;
+        size_t bytes = (size_t)cmd.w * cmd.h * 4;
+        u32 addr = w2c_game_lua_command(&g_game, LUA_RGBA_BUFFER);
+        void *dst = addr ? host_ptr(addr, bytes) : NULL;
+        if (!dst) return;
+        memcpy(dst, image->rgba, bytes);
+        send_command(LUA_RGBA, &cmd, c);
+        return;
+    }
+    cmd.icon = (int)(image-icons);
     send_command(LUA_IMAGE, &cmd, c);
 }
 

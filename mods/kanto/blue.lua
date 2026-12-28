@@ -19,6 +19,7 @@ Mod.On("battle.trainer_mon", function(e)
     if Q.active() ~= "blue" or e.trainer_id ~= trainerRow() then return end
     local mon = rival()
     e.species, e.level, e.ability = mon.id, 5, mon.ability
+    e.form, e.item = 0, 0
     e.move1, e.move2, e.move3, e.move4 = mon.moves[1], mon.moves[2], 0, 0
 end)
 

@@ -118,6 +118,7 @@ static void cursor_skip_heading(int d);
 
 void eidos_sui_enter(void)
 {
+    bw_mod_menu_editing(1);
     Row *rows = g_sui.rows;
     int rowcap = g_sui.rowcap;
 
@@ -164,6 +165,7 @@ void eidos_sui_enter(void)
 
 void eidos_sui_leave(void)
 {
+    bw_mod_menu_editing(0);
     eidos_pkb_close();
     bw_mod_menu_clear_secrets();
     if (g_sui_q.restart) {

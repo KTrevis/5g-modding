@@ -135,6 +135,9 @@ static const char *k_fs3 =
     "uniform float u_zover;\n"
     "uniform float u_zref;\n"
     "uniform vec4 u_sfog;\n"
+    "#ifndef LOOK\n"
+    "layout(location = 2) out vec4 o_more;\n"      /* (GlFb.sign of a battle; no target there otherwise) */
+    "#endif\n"
     /* a texture read from the display capture (G3dSnapTex.cap): its texels
      * come from the wide picture of the field (eidos_gl_wide_take), where a
      * texel past the capture's edges is the window's side */
@@ -209,6 +212,8 @@ static const char *k_fs3 =
     "    o_sign = vec4(is_sign() ? a : 0.0, 0.0, 0.0, a);\n"
     "#else\n"
     "    o = vec4(mix(vec3(col) / 255.0, u_sfog.rgb, u_sfog.a) * a, a);\n"
+    "    /* (a Pokemon or a trainer: its texels a pixel, for its rim; what else covers the water's light) */\n"
+    "    o_more = vec4(u_zover > 0.0 && u_tex == 1 ? length(dFdx(v_st)) / 16.0 * a : 0.0, 0.0, 0.0, a);\n"
     "#endif\n"
     "    o_id = uint(u_id);\n"
     "#ifndef OWN_DEPTH_ONLY\n"
@@ -512,6 +517,9 @@ static const char *k_fsb =
     "        float a = t.a * u_alpha * smoothstep(0.01, 0.12, e);\n"
     "        if (a < 0.004) { discard; }\n"
     "        o = vec4(v_rgb * t.rgb * a, a);\n"
+    "#ifdef LOOK\n"
+    "        o_more = vec4(0.0, 0.0, 0.0, a);\n"
+    "#endif\n"
     "        return;\n"
     "    }\n"
     "    if (u_first_tree < u_nclr && v_tag > 0.5) {\n"
@@ -644,6 +652,9 @@ static const char *k_fsb =
     "        c.rgb = mix(c.rgb, u_fogc.rgb, f);\n"
     "    }\n"
     "    o = vec4(c.rgb * a, a);\n"
+    "#ifdef LOOK\n"
+    "    o_more = vec4(u_kind != 0 ? more(u_tex == 1 ? texture(u_texture, v_st).rgb : vec3(1.0)) * a : vec3(0.0), a);\n"
+    "#endif\n"
     "}\n";
 
 /* An array of triangles, drawn.  vitaGL draws arrays through one shared list of 16-bit indices, 0xC000 long (its
@@ -657,6 +668,8 @@ typedef struct Gl3dBackdrop {
     GLuint prog_sun;            /* the sun's shadow map (backdrop_shadow) */
     GLint u_lift;
     GLint u_fog2;
+    GLint u_map, u_kind, u_glow;    /* ... with the look's part (backdrop_look; -1 without) */
+    const G3dSnapshot *lit;     /* the frame's snapshot, when it is a battle with a look */
     GLint u_r[4], u_pivot, u_bb, u_eye, u_foc, u_fog, u_fogc, u_tex, u_texture, u_alpha, u_cut, u_cut_hi;
     GLint u_leaf, u_only, u_tint;
     GLint u_front, u_poke, u_npoke, u_grass, u_uv0, u_uv1, u_clr, u_nclr, u_first_tree, u_sky, u_skyu, u_skyv;
@@ -1031,7 +1044,30 @@ static void backdrop_locs(EidosGl *g)
     g_bd.u_skyu = g->glGetUniformLocation(g_bd.prog, "u_skyu");
     g_bd.u_skyv = g->glGetUniformLocation(g_bd.prog, "u_skyv");
     g_bd.u_mid = g->glGetUniformLocation(g_bd.prog, "u_mid");
+    g_bd.u_map = g->glGetUniformLocation(g_bd.prog, "u_map");
+    g_bd.u_kind = g->glGetUniformLocation(g_bd.prog, "u_kind");
+    g_bd.u_glow = g->glGetUniformLocation(g_bd.prog, "u_glow");
 }
+
+#if !defined(__vita__)
+/* The map's program made again with the look's part, once this GPU is known to draw looks. */
+static void backdrop_look(EidosGl *g)
+{
+    const char *fs = g_bd.prog != 0 && !g_bd.es2 ? eidos_look_map_fragment(k_fsb) : NULL;
+    const GLuint prog = fs != NULL ? eidos_gl_compile_program(g, k_vsb, fs) : 0;
+
+    if (prog != 0) {
+        g->glDeleteProgram(g_bd.prog);
+        g_bd.prog = prog;
+        backdrop_locs(g);
+        /* (two kinds of sampler on one unit are an error, in a frame without a look too) */
+        g->glUseProgram(prog);
+        g->glUniform1i(g->glGetUniformLocation(prog, "u_shadow"), 5);
+        g->glUniform1i(g->glGetUniformLocation(prog, "u_noise"), 6);
+        g->glUseProgram(0);
+    }
+}
+#endif
 
 /* es2: the program for a frame with `n` clearance entries, in use, its locations in g_bd.  With none it is the
  * map's own, else the clearance program with the shortest loop that holds them: the same pixels as the longest
@@ -1367,14 +1403,14 @@ static int backdrop_upload(EidosGl *g, const BmapScene *sc, unsigned gen, unsign
 enum {
     BD_SENT_CULL = 1 << 0, BD_SENT_TEX = 1 << 1, BD_SENT_TEX_ON = 1 << 2, BD_SENT_BB = 1 << 3,
     BD_SENT_GRASS = 1 << 4, BD_SENT_PIVOT = 1 << 5, BD_SENT_LIFT = 1 << 6, BD_SENT_ALPHA = 1 << 7,
-    BD_SENT_CUT = 1 << 8, BD_SENT_CUT_HI = 1 << 9
+    BD_SENT_CUT = 1 << 8, BD_SENT_CUT_HI = 1 << 9, BD_SENT_KIND = 1 << 10
 };
 
 typedef struct BdSent {
     unsigned have;
     int cull;           /* 0 off, 1 back, 2 front */
     GLuint tex;
-    GLint tex_on, bb, grass;
+    GLint tex_on, bb, grass, kind;
     float pivot[3], lift, alpha, cut, cut_hi;
     /* The draw held back (0 none, 1 vertices, 2 indices): the next draw with
      * the same state whose range starts where this one ends joins it.  One
@@ -1739,6 +1775,13 @@ static void backdrop_draw(EidosGl *g, const G3dBackdrop *b, int what)
         g->glUniform4fv(g_bd.u_fog2, 1, fk2);
         g->glUniform4fv(g_bd.u_fogc, 1, fc);
     }
+    if (g_bd.u_kind >= 0) {
+        g->glUniform1i(g_bd.u_kind, 0);
+        if (g_bd.lit != NULL) {
+            eidos_look_uniforms(g, g_bd.prog, g_bd.lit);
+            g->glUniform4fv(g_bd.u_map, 3, &g_bd.lit->look.to_map[0][0]);
+        }
+    }
     g->glActiveTexture(GL_TEXTURE0);
     g->glUniform1i(g_bd.u_texture, 0);
     glDisable(GL_STENCIL_TEST);
@@ -1836,6 +1879,16 @@ static void backdrop_draw(EidosGl *g, const G3dBackdrop *b, int what)
                 g->glUniform3fv(g_bd.u_uv1, 1, step.uv + 3);
                 uv_set = d->uvanim != 0;
             }
+            if (g_bd.lit != NULL && g_bd.u_kind >= 0) {
+                const G3dLook *k = &g_bd.lit->look;
+                const GLint kind = step.tex >= 0 && (u32)d->tex < k->n_tex_kind ? k->tex_kind[d->tex] : 0;
+
+                if (kind >= 2 && (!(sent.have & BD_SENT_KIND) || sent.kind != kind)) {
+                    bd_flush(&sent);
+                    g->glUniform4fv(g_bd.u_glow, 2, (const GLfloat *)&k->glows[kind / 2 - 1]);
+                }
+                bd_send_1i(g, &sent, BD_SENT_KIND, g_bd.u_kind, &sent.kind, kind);
+            }
             bd_send_1i(g, &sent, BD_SENT_BB, g_bd.u_bb, &sent.bb, step.billboard);
             bd_send_1i(g, &sent, BD_SENT_GRASS, g_bd.u_grass, &sent.grass, d->grass);
             if (!(sent.have & BD_SENT_PIVOT) || memcmp(sent.pivot, d->pivot, sizeof sent.pivot) != 0) {
@@ -1909,7 +1962,8 @@ static void backdrop_shadow(EidosGl *g, const G3dSnapshot *s)
     float rows[3][4];
     unsigned i;
 
-    if (sc == NULL || g_bd.es2 || g_bd.scene != sc || g_bd.gen != s->backdrop.scene_gen) {
+    if (sc == NULL || g_bd.es2 || sc->nv == 0 ||
+        ((g_bd.scene != sc || g_bd.gen != s->backdrop.scene_gen) && !backdrop_upload(g, sc, s->backdrop.scene_gen, 0))) {
         return;
     }
     if (!asked) {
@@ -2034,6 +2088,7 @@ static int look_on(EidosGl *g, const G3dSnapshot *s)
 
         g_look_asked = 1;
         p3d_take(g, &g_p3[2], fs != NULL ? eidos_gl_compile_program(g, eidos_look_vertex(), fs) : 0);
+        backdrop_look(g);
     }
     if (g_p3[2].prog != 0) {
         g3d_hw_look_waiting = 0;
@@ -2221,6 +2276,7 @@ void eidos_gl3d_destroy(EidosGl *g)
             g->glDeleteRenderbuffers(1, &f->ms_color);
             g->glDeleteRenderbuffers(1, &f->ms_depth);
             g->glDeleteRenderbuffers(1, &f->ms_id);
+            g->glDeleteRenderbuffers(1, &f->ms_more);
         }
     }
     if (g->vbo3 != 0) {
@@ -2341,12 +2397,12 @@ static int fbo_resize(EidosGl *g, GlFb *f, int w, int h, int hdr)
         g->glGenFramebuffers(1, &f->post_fbo);
     }
     glBindTexture(GL_TEXTURE_2D, f->color);
-    glTexImage2D(GL_TEXTURE_2D, 0, hdr ? 0x881A /* GL_RGBA16F */ : GL_RGBA8, w, h, 0, GL_RGBA,
-                 hdr ? 0x140B /* GL_HALF_FLOAT */ : GL_UNSIGNED_BYTE, NULL);
+    glTexImage2D(GL_TEXTURE_2D, 0, hdr == 1 ? 0x881A /* GL_RGBA16F */ : GL_RGBA8, w, h, 0, GL_RGBA,
+                 hdr == 1 ? 0x140B /* GL_HALF_FLOAT */ : GL_UNSIGNED_BYTE, NULL);
     tex_params(GL_LINEAR);
     glBindTexture(GL_TEXTURE_2D, f->color2);
-    glTexImage2D(GL_TEXTURE_2D, 0, hdr ? 0x881A : GL_RGBA8, w, h, 0, GL_RGBA,
-                 hdr ? 0x140B : GL_UNSIGNED_BYTE, NULL);
+    glTexImage2D(GL_TEXTURE_2D, 0, hdr == 1 ? 0x881A : GL_RGBA8, w, h, 0, GL_RGBA,
+                 hdr == 1 ? 0x140B : GL_UNSIGNED_BYTE, NULL);
     tex_params(GL_LINEAR);
     glBindTexture(GL_TEXTURE_2D, f->pid);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, w, h, 0, GL_RED_INTEGER,
@@ -2361,7 +2417,8 @@ static int fbo_resize(EidosGl *g, GlFb *f, int w, int h, int hdr)
             glGenTextures(1, &f->sign);
         }
         glBindTexture(GL_TEXTURE_2D, f->sign);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, w, h, 0, GL_RED, GL_UNSIGNED_BYTE, NULL);
+        glTexImage2D(GL_TEXTURE_2D, 0, hdr == 1 ? GL_R8 : 0x881A, w, h, 0, hdr == 1 ? GL_RED : GL_RGBA,
+                     hdr == 1 ? GL_UNSIGNED_BYTE : 0x140B, NULL);
         tex_params(GL_LINEAR);
     }
     f->hdr = hdr;
@@ -2483,7 +2540,7 @@ static void fog_pass(EidosGl *g, GlFb *f, const G3dSnapshot *s)
 #define MSAA_SAMPLES 4
 #define MSAA_MAX_PIXELS (2048 * 1536)
 
-static int msaa_target(EidosGl *g, GlFb *f, int w, int h)
+static int msaa_target(EidosGl *g, GlFb *f, int w, int h, int hdr)
 {
     /* the ID buffer is an integer target: a driver whose integer formats
      * take fewer samples (macOS: GL_MAX_INTEGER_SAMPLES is 1) rejects its
@@ -2509,8 +2566,9 @@ static int msaa_target(EidosGl *g, GlFb *f, int w, int h)
         g->glGenRenderbuffers(1, &f->ms_color);
         g->glGenRenderbuffers(1, &f->ms_depth);
         g->glGenRenderbuffers(1, &f->ms_id);
+        g->glGenRenderbuffers(1, &f->ms_more);
     }
-    fresh = f->ms_w != w || f->ms_h != h;
+    fresh = f->ms_w != w || f->ms_h != h || f->ms_hdr != hdr;
     if (fresh) {
         g->glBindRenderbuffer(GL_RENDERBUFFER, f->ms_color);
         g->glRenderbufferStorageMultisample(GL_RENDERBUFFER, MSAA_SAMPLES, GL_RGBA8, w, h);
@@ -2525,12 +2583,18 @@ static int msaa_target(EidosGl *g, GlFb *f, int w, int h)
         g->glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_RENDERBUFFER, f->ms_id);
         g->glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, f->ms_depth);
         {
-            static const GLenum both[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
+            static const GLenum all[3] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT0 + 2 };
 
-            g->glDrawBuffers(2, both);
+            if (hdr) {
+                g->glBindRenderbuffer(GL_RENDERBUFFER, f->ms_more);
+                g->glRenderbufferStorageMultisample(GL_RENDERBUFFER, MSAA_SAMPLES, 0x881A /* GL_RGBA16F */, w, h);
+            }
+            g->glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + 2, GL_RENDERBUFFER, hdr ? f->ms_more : 0);
+            g->glDrawBuffers(hdr ? 3 : 2, all);
         }
         f->ms_w = w;
         f->ms_h = h;
+        f->ms_hdr = hdr;
     }
     g->glBindFramebuffer(GL_FRAMEBUFFER, f->ms_fbo);
     /* asked when the storage is made, not every frame: the answer does not
@@ -2963,7 +3027,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
     int prev_depth_eq = -1, prev_mask = -1;
     GLfloat toon[96];
     unsigned long long t_up, t_dr;
-    int use_ms, edges, fog, backdrop, range, look = 0;
+    int use_ms, edges, fog, backdrop, range, look = 0, lit = 0;
     double cdepth;
 
     if (g == NULL || !g->have3d || s == NULL || w < 1 || h < 1) {
@@ -2980,8 +3044,10 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 #endif
 #if !defined(__vita__)
     look = look_on(g, s);
+    lit = backdrop && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g);
+    g_bd.lit = lit ? s : NULL;
 #endif
-    if (fbo_resize(g, fb, w, h, look) != 0) {
+    if (fbo_resize(g, fb, w, h, lit ? 2 : look) != 0) {
         return -1;
     }
 
@@ -3187,7 +3253,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
             !(gpu_env(GPU_ENV_EDGE) != NULL && gpu_env(GPU_ENV_EDGE)[0] == '0');
     fog = (s->disp3dcnt & 0x80u) != 0 && g->pfog != 0;
     use_ms = !look && g->integer_samples >= MSAA_SAMPLES &&
-             (s->disp3dcnt & 0x10u) != 0 && msaa_target(g, fb, w, h);
+             (s->disp3dcnt & 0x10u) != 0 && msaa_target(g, fb, w, h, lit);
     if (!use_ms) {
         g->glBindFramebuffer(GL_FRAMEBUFFER, fb->fbo);
     }
@@ -3390,7 +3456,8 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
          * targets do not average), which the passes below read */
         static const GLenum c0[1] = { GL_COLOR_ATTACHMENT0 };
         static const GLenum c1[1] = { GL_COLOR_ATTACHMENT1 };
-        static const GLenum both[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
+        static const GLenum both[3] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT0 + 2 };
+        static const GLenum more[3] = { GL_NONE, GL_NONE, GL_COLOR_ATTACHMENT0 + 2 };
 
         gpu_slow("3D (OpenGL): polygons drawn", &t_gs);
         g->glBindFramebuffer(GL_READ_FRAMEBUFFER, fb->ms_fbo);
@@ -3405,8 +3472,13 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
             g->glBlitFramebuffer(0, 0, w, h, 0, 0, w, h,
                                  GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
         }
+        if (lit) {
+            glReadBuffer(GL_COLOR_ATTACHMENT0 + 2);
+            g->glDrawBuffers(3, more);
+            g->glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        }
         glReadBuffer(GL_COLOR_ATTACHMENT0);
-        g->glDrawBuffers(2, both);
+        g->glDrawBuffers(lit ? 3 : 2, both);
         gpu_slow("3D (OpenGL): the many-sample picture resolved", &t_gs);
     }
     if (edges) {
@@ -3495,8 +3567,14 @@ static int render_smooth(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int 
 
 static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 {
-    const int r = render_smooth(g, fb, s, w, h);
+    int r;
 
+#if !defined(__vita__)
+    if (g != NULL && s != NULL && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g)) {
+        backdrop_shadow(g, s);          /* (before the map, whose water asks it) */
+    }
+#endif
+    r = render_smooth(g, fb, s, w, h);
 #if !defined(__vita__)
     /* (not the DS-size picture: the game can show it again in a battle, which would colour it twice) */
     if (r == 0 && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g)) {
@@ -3509,9 +3587,9 @@ static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int
 
         from.depth = deep->depth;
         from.pid = deep->pid;
+        from.sign = deep->sign;
         from.w = deep->w;
         from.h = deep->h;
-        backdrop_shadow(g, s);
         eidos_look_finish(g, &from, fb, w, h, s, 0);
         t = fb->color;
         fb->color = fb->color2;

@@ -9,19 +9,6 @@ local puzzle = kit.bind(Q)
 
 -- Route 20 belongs to two independent matrices, one on each side of the caves.
 local origins = {[740]={64,384}, [741]={0,416}, [747]={64,384}}
-local sets = {
-    [17]={51,17,98,28}, [22]={51,31,119,43}, [60]={11,55,95,3}, [61]={11,55,95,34},
-    [72]={29,51,48,35}, [73]={29,51,61,35}, [86]={47,29,62,156}, [90]={75,55,48,110},
-    [91]={75,62,48,131}, [116]={33,55,108,43}, [117]={38,61,108,43}, [118]={33,64,48,30},
-    [119]={33,64,48,31}, [120]={30,55,105,129},
-}
-local function team(level, ...)
-    local party = {}
-    for _, species in ipairs({...}) do
-        party[#party+1] = {species, level, table.unpack(sets[species])}
-    end
-    return party
-end
 local man, woman, keeper = {40,84}, {41,85}, {30,50}
 local function trainer(zone, index, kind, name, x, z, dir, range, party, before, after)
     x, z = x + origins[zone][1], z + origins[zone][2]
@@ -31,45 +18,45 @@ local function trainer(zone, index, kind, name, x, z, dir, range, party, before,
         before = before, after = after}
 end
 
-trainer(740,1,man,"Reed",25,12,3,4,team(30,72,90),
+trainer(740,1,man,"Reed",25,12,3,4,{{72,30,29,132,51,61,35}, {90,30,75,333,48,62,182}},
     "First one to the reef wins! Ready?", "I should have said which reef.")
-trainer(740,2,man,"Finn",34,14,2,3,team(29,118,116,120),
+trainer(740,2,man,"Finn",34,14,2,3,{{118,29,33,48,30,175,31}, {116,29,33,108,43,55,239}, {120,29,30,105,293,129,61}},
     "I found a star in broad daylight.", "Staryu still glows under all that water.")
-trainer(740,3,man,"Cal",32,19,2,4,team(30,60,61),
+trainer(740,3,man,"Cal",32,19,2,4,{{60,30,11,95,55,3,240}, {61,30,11,95,55,3,240}},
     "See those spirals under the waves?", "I count the turns to steady my breathing.")
-trainer(740,4,man,"Hal",23,24,3,4,team(27,116,72,72,118),
+trainer(740,4,man,"Hal",23,24,3,4,{{116,27,33,145,108,43,55}, {72,27,29,48,132,51,61}, {72,27,29,48,132,51,61}, {118,27,33,346,48,30,175}},
     "That's my cap floating away!", "Keep it if it washes up on Cinnabar.")
-trainer(740,5,man,"Noel",36,29,2,4,team(29,118,90,119),
+trainer(740,5,man,"Noel",36,29,2,4,{{118,29,33,48,30,175,31}, {90,29,75,333,48,62,182}, {119,29,33,48,30,175,31}},
     "Watch my wake. Something's gaining on me!", "Seaking could tow me all the way home.")
-trainer(740,6,man,"Ian",27,32,2,3,team(30,116,116),
+trainer(740,6,man,"Ian",27,32,2,3,{{116,30,33,108,43,55,239}, {116,30,33,108,43,55,239}},
     "Can you tell these twins apart?", "One always aims for my goggles.")
-trainer(740,7,woman,"Pearl",21,42,3,4,team(27,60,118,119,118,60),
+trainer(740,7,woman,"Pearl",21,42,3,4,{{60,27,11,95,55,3,240}, {118,27,33,346,48,30,175}, {119,27,33,346,48,30,175}, {118,27,33,346,48,30,175}, {60,27,11,95,55,3,240}},
     "We swim in formation. Count us in!", "The little ones set the pace.")
-trainer(740,8,woman,"Coral",30,46,2,4,team(30,118,119),
+trainer(740,8,woman,"Coral",30,46,2,4,{{118,30,33,48,30,175,31}, {119,30,33,48,30,175,31}},
     "I followed a flash of gold out here.", "All fins and scales. No treasure today.")
-trainer(740,9,man,"Ari",32,50,3,3,team(27,72,72,120,116,73),
+trainer(740,9,man,"Ari",32,50,3,3,{{72,27,29,48,132,51,61}, {72,27,29,48,132,51,61}, {120,27,30,229,105,293,129}, {116,27,33,145,108,43,55}, {73,27,29,48,132,51,61}},
     "Mind the tentacles below us!", "Turn west here for the Seafoam Islands.")
-trainer(740,10,woman,"Liv",17,47,3,3,team(29,120,120,120),
+trainer(740,10,woman,"Liv",17,47,3,3,{{120,29,30,105,293,129,61}, {120,29,30,105,293,129,61}, {120,29,30,105,293,129,61}},
     "Three stars make a fine compass.", "Unless they all swim away!")
-trainer(741,11,man,"Ray",54,13,2,4,team(31,90,91),
+trainer(741,11,man,"Ray",54,13,2,4,{{90,31,75,333,48,62,182}, {91,31,75,110,48,62,182}},
     "Hear that snap over the surf?", "Cloyster just cracked another shell.")
-trainer(741,12,woman,"Fern",28,16,2,4,team(30,117,116,117),
+trainer(741,12,woman,"Fern",28,16,2,4,{{117,30,38,108,43,55,239}, {116,30,33,108,43,55,239}, {117,30,38,108,43,55,239}},
     "The tide brought in a family of dragons.", "They like the cold water near the caves.")
-trainer(747,13,woman,"May",42,11,2,4,team(35,119),
+trainer(747,13,woman,"May",42,11,2,4,{{119,35,33,48,30,175,31}},
     "I can see the lab roof from here!", "It vanishes in the trough of every wave.")
-trainer(741,14,woman,"Jo",20,18,3,3,team(30,72,116,86),
+trainer(741,14,woman,"Jo",20,18,3,3,{{72,30,29,132,51,61,35}, {116,30,33,108,43,55,239}, {86,30,47,45,196,62,156}},
     "Feel that chill? Race me to shore!", "I heard the rapids go quiet when the second boulder fell in.")
-trainer(747,15,man,"Otis",32,17,3,4,team(35,120),
+trainer(747,15,man,"Otis",32,17,3,4,{{120,35,30,293,129,61,107}},
     "I only brought one partner.", "One is plenty for a long swim.")
-trainer(741,16,man,"Gus",43,18,3,4,team(28,116,116,117,116),
+trainer(741,16,man,"Gus",43,18,3,4,{{116,28,33,145,108,43,55}, {116,28,33,145,108,43,55}, {117,28,38,145,108,43,55}, {116,28,33,145,108,43,55}},
     "How far can you swim against the tide?", "I let it carry me back to the beach.")
-trainer(747,17,keeper,"Kit",39,14,2,3,team(30,22,22,17),
+trainer(747,17,keeper,"Kit",39,14,2,3,{{22,30,51,45,43,31,228}, {22,30,51,45,43,31,228}, {17,30,51,16,98,18,17}},
     "My scouts spotted a blue tail in the mist!", "They came back with frost on their wings.")
-trainer(747,18,woman,"Bea",24,10,3,3,team(30,90,90,91),
+trainer(747,18,woman,"Bea",24,10,3,3,{{90,30,75,333,48,62,182}, {90,30,75,333,48,62,182}, {91,30,75,110,48,62,182}},
     "I dive for shells at low tide.", "These three came up on their own.")
-trainer(747,19,woman,"Lou",22,18,2,4,team(31,118,119),
+trainer(747,19,woman,"Lou",22,18,2,4,{{118,31,33,48,30,175,31}, {119,31,33,48,30,175,31}},
     "I train between the islands.", "Look west for the red roof of the Pokémon Center.")
-trainer(747,20,woman,"Iris",10,12,3,4,team(31,60,119),
+trainer(747,20,woman,"Iris",10,12,3,4,{{60,31,11,55,3,240,34}, {119,31,33,48,30,175,31}},
     "Last sprint before Cinnabar!", "I can almost smell the hot springs.")
 
 local upper = kit.group(state, {"foamWest", "foamEast"}, 3)

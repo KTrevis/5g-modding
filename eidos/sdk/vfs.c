@@ -405,6 +405,16 @@ static void read_manifest(BwMod *m)
     bw_mod_file_close(&file);
 }
 
+void bw_remove_mod_root(u32 index)
+{
+    if (index >= g_mod_count) return;
+    free_mod(&g_mods[index]);
+    --g_mod_count;
+    memmove(g_mods + index, g_mods + index + 1, (g_mod_count - index) * sizeof *g_mods);
+    bw_vfs_flush();
+    layer_cache_drop();
+}
+
 void bw_clear_mods(void)
 {
     u32 i;

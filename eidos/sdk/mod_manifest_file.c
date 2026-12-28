@@ -25,6 +25,21 @@ static int read_manifest_file(BwModFile *f, const char *root, const char *name)
     return 1;
 }
 
+int bw_mod_file_changed(const char *root, const char *json, const char *text)
+{
+    BwModFile file = {0};
+    int rc = read_manifest_file(&file, root, BW_MOD_JSON);
+    const char *previous = json;
+    if (!rc) {
+        rc = read_manifest_file(&file, root, BW_MOD_TXT);
+        previous = text;
+    }
+    if (rc <= 0) return rc ? -1 : -2;
+    int changed = !previous || strcmp(previous, file.data) != 0;
+    bw_mod_file_close(&file);
+    return changed;
+}
+
 static int is_integer_field(const char *k)
 {
     return !strcmp(k, "api") || !strcmp(k, "order") || !strcmp(k, "multiplayer") ||

@@ -90,11 +90,13 @@ typedef struct GlFb {
     GLuint pid;                   /* R8UI: 0x80 | polygon ID of an opaque pixel,
                                      else the clear plane's ID (edge marking) */
     GLuint post_fbo, color2;      /* the edge-marking pass writes here      */
-    GLuint sign;                  /* R8, with a look: how much of the pixel is a sign (look.h LOOK_SIGN) */
+    GLuint sign;                  /* R8, with a look: how much of the pixel is a sign (look.h LOOK_SIGN).  A battle's
+                                     (hdr 2) is RGBA16F: the light its water and glowing textures add, linear, or,
+                                     where a Pokemon or a trainer is, red: its texels a pixel */
     int w, h;
-    int hdr;                      /* the colours are half floats (a look, plat_gl_look.c) */
-    GLuint ms_fbo, ms_color, ms_depth, ms_id;   /* the multisampled target (anti-aliasing) */
-    int ms_w, ms_h;
+    int hdr;                      /* 1: the colours are half floats (a look, plat_gl_look.c); 2: a battle with one */
+    GLuint ms_fbo, ms_color, ms_depth, ms_id, ms_more;   /* the multisampled target (anti-aliasing) */
+    int ms_w, ms_h, ms_hdr;
 } GlFb;
 
 struct EidosGl {

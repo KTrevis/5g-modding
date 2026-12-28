@@ -1734,30 +1734,22 @@ static int write_choices(BwModMenuMod *m)
 /* The model                                                           */
 /* ------------------------------------------------------------------ */
 
+static void free_row(BwModMenuMod *m)
+{
+    for (u32 o = 0; o < m->option_count; o++) {
+        free(m->options[o].choices);
+        free(m->options[o].help);
+        free(m->options[o].yaml);
+    }
+    free(m->options);
+    free(m->modes);
+    free(m->tabs);
+}
+
 /* Release the model. */
 static void model_free(void)
 {
-    u32 i;
-
-    for (i = 0; i < g_count; i++) {
-        u32 o;
-
-        for (o = 0; o < g_mods[i].option_count; o++) {
-            free(g_mods[i].options[o].choices);
-            free(g_mods[i].options[o].help);
-            free(g_mods[i].options[o].yaml);
-        }
-        free(g_mods[i].options);
-        g_mods[i].options = NULL;
-        g_mods[i].option_count = 0;
-        g_mods[i].option_cap = 0;
-        free(g_mods[i].modes);
-        g_mods[i].modes = NULL;
-        g_mods[i].mode_count = 0;
-        free(g_mods[i].tabs);
-        g_mods[i].tabs = NULL;
-        g_mods[i].tab_count = 0;
-    }
+    for (u32 i = 0; i < g_count; i++) free_row(&g_mods[i]);
     g_count = 0;
     g_built = 0;
     g_orphan_count = 0;
@@ -2214,6 +2206,45 @@ void bw_mod_menu_reset(void)
 {
     model_free();
     g_namespace[0] = '\0';
+}
+
+/* The settings UI retains row indices until it closes. */
+static int editing;
+void bw_mod_menu_editing(int active) { editing = active; }
+int bw_mod_menu_is_editing(void) { return editing; }
+
+void bw_mod_menu_removed(const char *root)
+{
+    BwModMenuMod *m = model_find_root(root);
+    if (!m) return;
+    u32 pos = (u32)(m - g_mods);
+    free_row(m);
+    --g_count;
+    memmove(m, m + 1, (g_count - pos) * sizeof *m);
+    for (u32 i = pos; i < g_count; ++i) g_mods[i].base_pos = i;
+}
+
+/* Keep pending switches and row indices intact during live discovery. */
+int bw_mod_menu_can_discover(const char *root)
+{
+    BwModMenuMod *m = model_find_root(root);
+    return m ? m->enabled && !m->running : g_count < BW_MOD_MENU_MAX;
+}
+
+void bw_mod_menu_discovered(const char *root)
+{
+    if (!g_built) return;  /* The first open will read the live list. */
+    BwModMenuMod *m = model_find_root(root);
+    if (!m) {
+        m = model_add();
+        if (!m) return;
+        copy_str(m->root, sizeof m->root, root);
+        m->base_pos = g_count - 1;
+        m->player_pos = -1;
+        read_manifest(m);
+        read_settings(m);
+    }
+    m->present = m->enabled = m->running = 1;
 }
 
 void bw_mod_menu_open(void)

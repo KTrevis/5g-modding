@@ -39,6 +39,8 @@ void lua_ui_draw_mods(EidosUiCtx *ctx)
 __attribute__((export_name("lua_command")))
 const char *lua_command(int kind)
 {
+    static u8 rgba[LUA_IMAGE_SIDE * LUA_IMAGE_SIDE * 4];
+    if (kind == LUA_RGBA_BUFFER) return (const char *)rgba;
     if (kind == LUA_STRING) return bw_mod_strings_get(cmd.root, cmd.text);
     if (kind == LUA_MEASURE) {
         cmd.w = ui_text_w(cmd.text, cmd.font);
@@ -52,6 +54,11 @@ const char *lua_command(int kind)
         ui_panel(&c, cmd.x, cmd.y, cmd.w, cmd.h, 0, 4, cmd.color, cmd.shadow, cmd.scale);
     if (kind == LUA_LABEL)
         ui_text(&c, cmd.x, cmd.y, cmd.text, cmd.color, cmd.shadow, cmd.font, cmd.scale);
+    if (kind == LUA_RGBA && cmd.w > 0 && cmd.w <= LUA_IMAGE_SIDE &&
+        cmd.h > 0 && cmd.h <= LUA_IMAGE_SIDE) {
+        UiImage image = {cmd.w, cmd.h, rgba};
+        ui_image(&c, cmd.x, cmd.y, &image, cmd.scale);
+    }
     if (kind == LUA_IMAGE) {
         const UiImage *image = ui_app_icon(cmd.icon);
         if (image) ui_image(&c, cmd.x, cmd.y, image, cmd.scale);
