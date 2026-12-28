@@ -95,6 +95,17 @@ Run `./play` from the repository root on macOS. The launcher loads every
 directory in `mods/`. Keep test data outside this directory. See the
 [launcher options](../README.md#run-locally) for profiles and saves.
 
+During play, Eidos checks `mods/` every 30 frames for Lua mods and source
+libraries. It pauses these checks while settings are open. Adding a mod or
+editing `eidos_mod.json` or `eidos_mod.txt` loads the new version once the
+manifest, entry file and required dependencies are available. Removing a
+directory or its manifest for two consecutive checks stops the mod. Required
+dependents stop with it and return when their dependencies are available.
+Unrelated Lua sessions keep running. Use a hidden staging directory and rename
+it when copying several files. Explicit selections with `./play-test --mods`
+do not watch the repository by default. Run `python3 eidos/tests/lua_discovery.py`
+to test this behavior with an isolated directory.
+
 Run the Lua tests from the repository root with Lua 5.4 or newer.
 
 ```sh

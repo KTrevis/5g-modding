@@ -1178,6 +1178,26 @@ static int reload(Slot *slot, const BwModLua *mod)
     return 1;
 }
 
+/* A removed mod directory is handled by the slower manifest poll. Keep
+ * reporting missing scripts when the mod itself is still installed. */
+static int missing_watched_root(const Source *file)
+{
+    const char *folder = getenv("EIDOS_WATCH_MODS");
+    if (!folder || !*folder) return 0;
+    size_t n = strlen(folder);
+    if (file->root_len <= n || file->root_len >= sizeof file->path ||
+        strncmp(file->path, folder, n) || file->path[n] != '/') return 0;
+    char root[sizeof file->path];
+    memcpy(root, file->path, file->root_len);
+    root[file->root_len] = 0;
+#ifdef _WIN32
+    return GetFileAttributesA(root) == INVALID_FILE_ATTRIBUTES;
+#else
+    struct stat st;
+    return stat(root, &st) != 0;
+#endif
+}
+
 static int changed(Watch *watch)
 {
     if (!watch->count) return 1;
@@ -1186,7 +1206,8 @@ static int changed(Watch *watch)
     for (int j = 0; j < watch->count && j < POLL_FILES; ++j) {
         Source *s = &watch->files[watch->cursor++];
         if (watch->cursor == watch->count) watch->cursor = 0;
-        if (read_source(s, bytes, &size) != s->digest) return 1;
+        u64 digest = read_source(s, bytes, &size);
+        if (digest != s->digest && (digest || !missing_watched_root(s))) return 1;
     }
     return 0;
 }
