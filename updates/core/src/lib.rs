@@ -78,6 +78,8 @@ struct Release {
     version: String,
     #[serde(default)]
     mods_git: String,
+    #[serde(default)]
+    changelog: Vec<Note>,
     revision: u64,
     #[serde(default)]
     reports: reports::Policy,
@@ -95,6 +97,47 @@ struct Release {
     #[serde(default)]
     desktop: BTreeMap<String, desktop::App>,
 }
+#[derive(Deserialize)]
+struct Note {
+    date: String,
+    changes: Vec<String>,
+}
+
+// Recreate the display cache from the selected signed release, even offline.
+// Never fail a game launch because an optional display cache is unwritable.
+fn launcher_notes(root: &Path, notes: &[Note]) {
+    let path = root.join("tools/changelog.txt");
+    let mut text = String::new();
+    for note in notes.iter().take(5) {
+        let date = note.date.as_bytes();
+        if date.len() != 10
+            || !date.iter().enumerate().all(|(i, b)| match i {
+                4 | 7 => *b == b'-',
+                _ => b.is_ascii_digit(),
+            })
+            || !(1..=3).contains(&note.changes.len())
+            || note
+                .changes
+                .iter()
+                .any(|s| !(1..=56).contains(&s.chars().count()) || s.chars().any(char::is_control))
+        {
+            continue;
+        }
+        let d = &note.date;
+        text.push_str(&format!("{}/{}/{}\n", &d[8..], &d[5..7], &d[..4]));
+        for change in &note.changes {
+            text.push_str(change);
+            text.push('\n');
+        }
+        text.push('\n');
+    }
+    if text.is_empty() {
+        let _ = fs::remove_file(path);
+    } else if fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
+        let _ = fs::write(path, text);
+    }
+}
+
 #[derive(Deserialize)]
 struct Package {
     engine_version: Option<u32>,
@@ -749,6 +792,7 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
         data.reports,
     );
     relay(root, &channel, &data)?;
+    launcher_notes(root, &data.changelog);
     mod_paths(root, &data)
 }
 
@@ -1138,6 +1182,7 @@ mod tests {
                 &key,
                 json!({
                     "format":3, "api":7, "min_engine":min_engine, "platform":"all",
+                    "changelog":[{"date":"2026-12-28","changes":[format!("Édition {revision}")]}],
                     "revision":revision, "mods":["demo"], "packages":{"demo":{
                         "files":["mods/demo/eidos_mod.json"], "size":1, "sha256":"00".repeat(32)
                     }}
@@ -1167,6 +1212,11 @@ mod tests {
         let active = sync(root, &channel, false, &|| panic!("unexpected install"), 1)?;
         worker.join().unwrap();
         assert_eq!(active.revision, 1);
+        let cache = root.join("tools/changelog.txt");
+        launcher_notes(root, &active.changelog);
+        assert_eq!(fs::read_to_string(&cache)?, "28/12/2026\nÉdition 1\n\n");
+        launcher_notes(root, &[]);
+        assert!(!cache.exists());
         assert_eq!(fs::read(root.join(STATE))?, old);
         assert!(
             fs::read_to_string(root.join("tools/update.log"))?.contains("Update the application")

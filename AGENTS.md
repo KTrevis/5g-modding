@@ -46,6 +46,10 @@
 - Set the view in `eidos/engine/world/battle_spots.tsv` and regenerate the built-in table with `python3 eidos/tools/battle_spots.py inc`.
 - Check the introduction and command view in Eidos. Keep both combatants visible and avoid foreground obstacles and exposed map edges.
 
+# Kanto releases
+
+- Before publishing a game release with `./deploy game` or the interactive Game action, use the [kanto-changelog skill](.agents/skills/kanto-changelog/SKILL.md) to review the published version and prepare player-facing notes. Skip local builds, reports-only updates and relay deployments.
+
 # YouTube
 
 - Pour envoyer, programmer ou lister une vidéo ou un Short, suivre le [skill youtube-upload](.agents/skills/youtube-upload/SKILL.md). Ne pas écrire un autre script Playwright.

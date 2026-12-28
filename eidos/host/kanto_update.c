@@ -61,6 +61,7 @@ int kanto_refresh(KantoUI *ui, KantoSync *sync, const char *root, const char *ch
 {
     for (;;) {
         int status = check_release(ui, sync, root, channel, mods, capacity);
+        if (!status && ui) kanto_notes(ui, root);
         if (status != KANTO_NEEDS_ROM) return status;
         status = kanto_require_rom(ui, root, mods, capacity);
         if (status) return status;

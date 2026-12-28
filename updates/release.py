@@ -16,6 +16,7 @@ from pathlib import Path
 from client_config import deploy_home, glitchtip_dsn, verify_client
 from manifest import STATE, encode, validate_reports, verify
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+import changelog
 import generators
 import roms
 from native import imported_files, maps, theme
@@ -177,6 +178,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         "version": version,
         "revision": revision,
         "mods_git": revision_for("mods") if root == ROOT else "unknown",
+        "changelog": changelog.read(),
         "reports": validate_reports(json.loads((HERE / "reports.json").read_bytes())),
         "relay_port": relay_port,
         "mods": mods,
