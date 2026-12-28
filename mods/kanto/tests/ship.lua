@@ -133,7 +133,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or encounterTheme or 1018))
+            assert(music == (class == 117 and 1087 or encounterTheme or 1018))
             if expected then
                 assert(not battle and row == ({26,33,34})[#expected - 1])
                 for i = 2, #expected do
@@ -144,7 +144,7 @@ Mod = {
                 battle = row
                 return true
             end
-            assert(not battle and row == (name == "Blue" and 90 or 42) and name == (state.rivalName or "Blue") and class == 103)
+            assert(not battle and row == (name == "Blue" and 90 or 42) and name == (state.rivalName or "Blue") and class == 117)
             local rival = actors["ship-rival"]
             assert(rival.x == pos.x and rival.z == pos.z - 1 and rival.dir == 1)
             duels = duels + 1

@@ -254,7 +254,7 @@ assert(bag[items.potion] == 2 and not actors.moonPotion1 and not actors.moonPoti
 enter(456)
 enter(457)
 for i = 1, 4 do
-    expectedGruntClass = i % 2 == 0 and 77 or 39
+    expectedGruntClass = i % 2 == 0 and 121 or 120
     talk("moonRocket" .. i)
 end
 talk("moonHpUp")

@@ -57,9 +57,9 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or 1018))
+            assert(music == (class == 117 and 1087 or 1018))
             assert(not battle and row == (name == "Blue" and 91 or 575))
-            assert(name == (state.rivalName or "Blue") and class == 103)
+            assert(name == (state.rivalName or "Blue") and class == 117)
             local rival = actors["tower-rival"]
             assert(rival.dir == (pos.x == 20 and 3 or 1) and facing == rival.dir - 1)
             duels = duels + 1

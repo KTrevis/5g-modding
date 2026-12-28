@@ -62,7 +62,7 @@ solo(735, "mansionScout", 11, 2, "Jack", 8,19, {{23,33,22,44,137,103,51}, {23,33
     "Did you hear that click? Someone's playing with the switches!", "Now which doors did I leave open?")
 
 -- Both partners stay together. The second uses the same victory flag and
--- challenge callback, so speaking to either one also honors rematches.
+-- challenge callback, so either one can start it.
 local function pair(zone, id, x, z, left, right, class, name, party, hello, reply, after)
     local _, challenge = Trainer.place {id=id, zone=zone, x=x, z=z, dir=1, sight=2, stationary=true,
         sprite=left, class=class, name=name, double=true, party=party, before=hello, after=after}

@@ -100,7 +100,7 @@ Mod = {
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            if name == "Grunt" then assert(class == 39) end
+            if name == "Grunt" then assert(class == 120) end
             local size = assert(({[26]=1,[33]=2,[34]=3,[42]=4})[row])
             assert(#currentParty == size + 1)
             for i = 1, size do

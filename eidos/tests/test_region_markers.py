@@ -59,6 +59,7 @@ int bw_data_path(char *path, size_t n, const char *file)
 u32 bw_data_generation(void) { return generation; }
 /* These archive paths are independent of the standalone map assets. */
 const char *bw_region_badge_key(void) { abort(); }
+u8 *bw_badge_cutin_archive(const char *rel, u32 *size) { (void)rel; (void)size; return NULL; }
 int eidos_ui_active(void) { abort(); }
 u8 *bw_vfs_archive_copy(const char *rel, u32 *size)
 {

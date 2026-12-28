@@ -240,6 +240,15 @@ function Mod.Game.FieldOverlay(data, passive) end
 ---@field color? integer RGB fill of the cap.
 ---@field edge? integer RGB edge of the cap.
 
+---@class (exact) EidosPanelPicture
+---@field archive string Numbered archive, for example 'a/1/8/0'.
+---@field member integer Character member, or a model or texture file when columns is omitted.
+---@field palette? integer Palette member for characters. The first row of 16 colors is used.
+---@field columns? integer Width in 8-pixel tiles, 1..32. Supply it with rows for 4-bit characters.
+---@field rows? integer Height in tiles.
+---@field scale? integer 1..4, default 1.
+---@field silhouette? integer RGB fill that hides the picture and keeps its outline.
+
 ---@class EidosPanelInput
 ---@field buttons integer Held button mask, including keys clicked with the pointer.
 ---@field hit? integer Last region clicked.
@@ -260,6 +269,11 @@ function Mod.Game.FieldOverlay(data, passive) end
 ---@field hit fun(self: EidosFieldPanel, id: integer, x: number, y: number, w: number, h: number) Click region 1..65535.
 ---@field ball fun(self: EidosFieldPanel, x: number, y: number)
 ---@field line fun(self: EidosFieldPanel, x: number, y: number, x2: number, y2: number, color: integer, alpha?: integer)
+---@field shade fun(self: EidosFieldPanel, x: number, y: number, w: number, h: number, top: integer, bottom: integer, light?: integer) Vertical color ramp. A light of 1..255 adds leaning bands of white.
+---@field item fun(self: EidosFieldPanel, x: number, y: number, item: integer, silhouette?: integer) 32x32 Bag icon.
+---@field badge fun(self: EidosFieldPanel, x: number, y: number, slot: integer, silhouette?: integer) Badge 0..7 of the active region, 24x24.
+---@field picture fun(self: EidosFieldPanel, x: number, y: number, spec: EidosPanelPicture) Picture from the game's data, replaced members included. Nothing is drawn if it is missing.
+---@field blur fun(self: EidosFieldPanel) Blur and dim the world behind this window.
 ---@field show fun(self: EidosFieldPanel, take?: boolean|EidosPanelKey[]): EidosPanelInput? Draw once. Every key is kept from the game by default, none with true, or only those listed.
 
 ---@return EidosFieldPanel
@@ -438,7 +452,7 @@ function Mod.Game.PlaceName(zone) end
 ---Add an in-memory trainer record. Cache its ID for this session only.
 ---Set the exact ability ID in battle.trainer_mon. The native party format uses ability slots.
 ---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
----@param class integer Trainer class 1..104.
+---@param class integer Trainer class 1..104, or one the mod adds (docs/game-tables.md, trainer_classes.txt).
 ---@param party EidosTrainerMember[]|integer[][] 1..6 rows of species, level, reserved ability ID, move1, move2?, move3?, move4?
 ---@param defeat string In-battle loss line, 1..256 bytes, rendered up to 127 characters.
 ---@param ai integer Combination of basic AI flags 0..7.
@@ -452,7 +466,7 @@ function Mod.Game.DefineTrainer(name, class, party, defeat, ai, rate, double) en
 ---Losing returns to the field without a blackout. Heal fainted parties there.
 ---@param id integer Existing single or double battle trainer row, starting at 1.
 ---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
----@param class? integer Trainer class 1..104. Zero or nil retains the original.
+---@param class? integer Trainer class 1..104, or one the mod adds (docs/game-tables.md, trainer_classes.txt). Zero or nil retains the original.
 ---@return boolean queued False if busy, no party, or an invalid trainer row.
 function Mod.Game.StartTrainerDuel(id, name, class) end
 

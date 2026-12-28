@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
 local Trainer = require("trainer")
 local rocket = require("rocket")
@@ -133,7 +134,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         Q.say(before)
         local profile = n ~= 13 and {id = flag} or nil
         if not Trainer.fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt",
-            n == 13 and 22 or grunt[2], party, profile) then return end
+            n == 13 and classes.giovanni or grunt[2], party, profile) then return end
         -- Battles rebuild the field props without firing a zone entry.
         if n == 1 then
             hideStairs()

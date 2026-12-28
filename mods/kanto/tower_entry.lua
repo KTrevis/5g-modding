@@ -1,4 +1,5 @@
 local Patrol = require("mods.actors.patrol")
+local classes = require("classes")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
 local state, M = Q.data, Patrol.Move
@@ -71,7 +72,7 @@ local function challenge(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local team = teams[state.starterChoice1g]
-    local won = Trainer.fight(Q.map(UPPER):npc(info.object), name, 103, {
+    local won = Trainer.fight(Q.map(UPPER):npc(info.object), name, classes.blue, {
         {17, 25, 51, 16, 28, 98}, team[1], team[2], {64, 20, 28, 93, 50, 100}, team[3],
     })
     restoreMusic()

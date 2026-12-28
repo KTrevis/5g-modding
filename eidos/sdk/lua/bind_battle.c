@@ -238,7 +238,6 @@ int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
         r.args[1] = checked(L, 1, 16, 0);
         if (!lua_isnoneornil(L, 3)) {
             r.args[2] = checked(L, 3, 8, 0);
-            luaL_argcheck(L, r.args[2] <= 104, 3, "invalid trainer class");
         }
         break;
     }

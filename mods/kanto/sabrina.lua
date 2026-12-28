@@ -1,4 +1,5 @@
 local Gym = require("mods.gym-kit.gym")
+local classes = require("classes")
 local region = require("region")
 local registry = require("mods.regions.registry")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -51,12 +52,13 @@ trainer(7, 0, 5, "Preston", 35, {slowbro(38)},
     "Slowbro and I can battle without saying a word.", "We have a lot to talk about now.")
 
 local leader = gym:npc(4)
+leader:visibleWhen(require("vs_seeker").home(6))
 actors.onTalk(leader, Gym.leader {
     id = "beatSabrina", badge = MARSH, region = region, receiveBadge = registry.receiveBadge,
     challenge = function()
         Q.say("Sabrina: I saw you arrive in this room before you even stepped on the first pad.")
         Q.say("Sabrina: But when I tried to see who would win, the vision went dark. Show me why.")
-        return Trainer.fight(leader, "Sabrina", 23, {
+        return Trainer.fight(leader, "Sabrina", classes.sabrina, {
             kadabra(38), mime(37), {49, 38, 19, 60, 16, 78}, {65, 43, 28, 94, 149, 105},
         })
     end,

@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Movement = require("mods.actors.movement")
 local Patrol = require("mods.actors.patrol")
 local partnerReward = require("partner_reward")
@@ -40,7 +41,7 @@ local function rival(actor)
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
     local team = teams[state.starterChoice1g]
-    local won = Trainer.fight(seventh:npc(info.object), name, 103, {
+    local won = Trainer.fight(seventh:npc(info.object), name, classes.blue, {
         {18, 37, 51, 17, 28, 98}, team[1], team[2], {65, 35, 28, 60, 50, 105}, team[3],
     })
     restoreMusic()
@@ -81,7 +82,7 @@ local function boss(actor)
     if not info or not occupied() then return end
     Q.say("Giovanni: You again! I was just explaining to the president how useful his new Poké Ball could be.")
     Q.say("Giovanni: I won't let you ruin another deal!")
-    if not Trainer.fight(office:npc(info.object), "Giovanni", 22, {
+    if not Trainer.fight(office:npc(info.object), "Giovanni", classes.giovanni, {
         {33, 37, 38, 31, 30, 40}, {115, 35, 48, 4, 44, 99},
         {111, 37, 69, 30, 23, 31}, {31, 41, 38, 34, 40, 24},
     }) then return end

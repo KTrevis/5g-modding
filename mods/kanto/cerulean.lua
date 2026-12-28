@@ -1,4 +1,5 @@
 local Gym = require("mods.gym-kit.gym")
+local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
 local region = require("region")
 local registry = require("mods.regions.registry")
@@ -11,12 +12,13 @@ local city, gym = Q.map(458), Q.map(464)
 local misty, junior, swimmer = gym:npc(0), gym:npc(1), gym:npc(2)
 local CASCADE = 1
 
+misty:visibleWhen(require("vs_seeker").home(2))
 actors.onTalk(misty, Gym.leader {
     id = "beatMisty", badge = CASCADE, region = region, receiveBadge = registry.receiveBadge,
     retire = {"beatCeruleanJunior", "beatCeruleanSwimmer"},
     challenge = function()
         Q.say("Misty: See how still the pool looks? My team can turn it into a whirlpool in seconds!")
-        return Trainer.fight(misty, "Misty", 11, {
+        return Trainer.fight(misty, "Misty", classes.misty, {
             {120, 18, 30, 33, 55},       -- Staryu
             {121, 21, 30, 33, 55, 61},   -- Starmie
         })
@@ -82,7 +84,7 @@ local function challengeRival(actor)
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    local won = Trainer.fight(city:npc(pos.object), name, 103, {
+    local won = Trainer.fight(city:npc(pos.object), name, classes.blue, {
         {17,17,51,33,28,16,98}, {63,16,28,100},
         {19,15,50,33,39,98},
         rivalStarter[state.starterChoice1g],

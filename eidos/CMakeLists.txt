@@ -563,6 +563,9 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/tcbl.c          # the port's helper over tcbl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs.c           # data root, mod list, path resolution
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/region_assets.c # regional archive skins and portrait assets
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/trainer_class.c # trainer classes that mods add
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/badge_mesh.c    # a region's badge meshes
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/badge_cutin.c   # the game's badge cut-in with a region's badges
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs_narc.c      # member-level NARC overrides, the merged archive
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs_msg.c       # text bank line files (`<bank>.msg`)
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs_sdat.c      # the sound archive append merge
@@ -1291,6 +1294,7 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_multiplayer.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/regions.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/badges.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/panel_art.c      # pictures of a mod's window
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/tracker.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/touchpad.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/ds_map.c         # a DS screen's map from the game's data
@@ -2268,7 +2272,7 @@ add_test(NAME test_hires COMMAND test_hires)
 # The FS shim, the overlay registry and member-level mod overrides:
 # synthetic checks always, and the real-data half when the data root's
 # parent holds the extract's tables.
-foreach(t test_fs test_overlay test_vfs_members)
+foreach(t test_fs test_overlay test_vfs_members test_badge_cutin test_trainer_class)
     add_executable(${t} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${t}.c)
     target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(${t} PRIVATE eidos)

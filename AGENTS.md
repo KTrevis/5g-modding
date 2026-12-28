@@ -1,9 +1,18 @@
+# Black's original content
+
+- Never overwrite any content of Black: text, dialogue, trainers, parties, pictures, items, maps, scripts, sounds or tables. The original must stay intact while a mod is active. Add a new slot after the game's own and point the mod to it. If the engine has no room, extend the engine.
+- Before replacing a numbered file or a text line, check that its number is past the end of the game's own. Include this rule in delegated tasks.
+
 # Game items
 
 - Check whether the base game or a mod created the item.
 - Edit mod-created items directly. Keep their existing IDs, including when translating their names or descriptions.
 - Never edit a base-game item, including its name, description, icon or properties. If it needs changes, copy it to a free ID and edit only the copy.
 - When copying a base-game item, verify that the original is unchanged and that the affected scripts use the new ID.
+
+# Trainer pictures
+
+- Never replace a trainer picture, versus banner or class name of Black. Give each new trainer a class of its own in `mods/kanto/eidos/tables/trainer_classes.txt` and [classes.lua](mods/kanto/classes.lua). Its pictures and names use the numbers after the game's. See [the table's format](eidos/docs/game-tables.md#trainer_classestxt).
 
 # Dialogue
 
@@ -44,6 +53,7 @@
 
 # Eidos tests
 
+- Do not play through battles to test them. The battle engine is known to work. For a battle, the only thing to check is that the team holds the right Pokémon. Compare the species, levels, abilities, moves and items in the data with the intended team, then stop. Include this rule in delegated tasks.
 - Use `./play-test` for automated tests and captures. Use `./play-test --mods "$mods"` for custom mod paths or `./eidosctl start` for a controlled session. Reserve `./play` for interactive play. For direct binary launches, export `EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1` before launch. Only show a window when the user requests it. Include this rule in delegated tasks.
 - Run all in-game tests and captures in single-screen mode (`--window --layout one`). Include this rule in delegated tasks.
 - Use dual-screen mode only when the user explicitly requests it.
@@ -60,6 +70,6 @@
 - Limit the main edit for each wave to 30 minutes. Prioritize story progression, rewards and important battles. Cut repetitive battles and test variants before speeding up dialogue.
 - Keep full mission recordings separately for verification.
 - Include these instructions in every delegated task that creates or fixes a scene. Each agent must record their work in Eidos before finishing the task.
-- Record the final version of each scene from its trigger through its visible outcome. Show movement, dialogue and any battles and rewards.
+- Record the final version of each scene from its trigger through its visible outcome. Show movement, dialogue and rewards. Skip the battles themselves.
 - Save the MP4 in a dedicated mission directory under `build-atlas/<wave>/<mission>/`. Verify playback and link to the video in the report.
 - Report any sped-up passages, test states and unrecorded scenes. If recording fails, explain the blocker.

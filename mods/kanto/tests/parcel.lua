@@ -180,7 +180,7 @@ Mod = {
         AddPartyMember = function(id, level) assert(id == 4 and level == 5) return true end,
         StartTrainerDuel = function(row, name, class)
             assert(labMusic == 1087)
-            assert(name == (state.rivalName or "Blue") and class == 103)
+            assert(name == (state.rivalName or "Blue") and class == 117)
             assert(row == (name == "Blue" and 53 or 1))
             local e = {trainer_id = row}
             emit("battle.trainer_mon", e)

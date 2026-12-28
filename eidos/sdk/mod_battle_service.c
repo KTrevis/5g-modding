@@ -24,6 +24,7 @@ void bw_battle_service_reset(void)
 
 #ifdef EIDOS_LUA
 #include "bw_limits.h"
+#include "trainer_class.h"
 #include "trainer_mons.h"
 #include "mod_domains.h"
 #include "mod_message.h"
@@ -68,7 +69,7 @@ static u8 *trainer_line(u32 bank, u32 index, const char *text, u32 limit, u32 *s
 
 static int lua_define_trainer(const char *root, const BwLuaTrainer *t, s64 format)
 {
-    if ((u64)format > 1 || (format && t->count < 2) || !root || !*root || !t->count || t->count > 6 || !t->type || t->type > 104 ||
+    if ((u64)format > 1 || (format && t->count < 2) || !root || !*root || !t->count || t->count > 6 || !t->type || !bw_trainer_class_valid(t->type) ||
         t->name[sizeof(t->name)-1] || t->defeat[sizeof(t->defeat)-1] || t->ai > 7)
         return 0;
     /* TR_TOOL_BuildParty type 1, with four move slots. Keep ability IDs
@@ -201,7 +202,7 @@ int bw_service_battle(u32 slot, const char *root, int id, BwLuaRequest *r, char 
     }
     case LUA_TRAINER_DUEL:
         if (!bytes || r->args[0] < 2 || r->args[0] > 49 || bytes[r->args[0] - 1] ||
-            r->args[1] < 1 || r->args[1] > 65535) return 0;
+            r->args[1] < 1 || r->args[1] > 65535 || !bw_trainer_class_valid((u8)r->args[2])) return 0;
         r->result = bw_lua_trainer_duel((u16)r->args[1], bytes, (u8)r->args[2]);
         return 1;
     default: return 0;
@@ -401,6 +402,7 @@ static int run_duel(struct GameEvent *parent, int *step, void *work)
 {
     if (*step) {
         named_duel = 0;
+        bw_trainer_class_versus(0);
         return 1;
     }
     const struct DuelRequest *duel = work;
@@ -415,6 +417,7 @@ static int run_duel(struct GameEvent *parent, int *step, void *work)
     task->scripted = 0;
     bw_lua_trainer_name(task->setup, duel->name, duel->type);
     named_duel = 1;
+    bw_trainer_class_versus(duel->type);
     GAME_EVENT_CallEvent(parent, ev);
     *step = 1;
     return 0;
@@ -442,7 +445,7 @@ int bw_lua_trainer_duel(u16 id, const char *name, u8 type)
     struct DuelRequest *duel = GAME_EVENT_GetWork(ev);
     duel->id = id;
     duel->format = row[2];
-    duel->type = type;
+    duel->type = type ? type : row[1];
     memcpy(duel->name, name, strlen(name) + 1);
     GAMESYSTEM_SetEvent(gs, ev);
     return 1;

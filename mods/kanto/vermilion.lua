@@ -1,4 +1,5 @@
 local cutscene = require("mods.cutscene-kit.cutscene")
+local classes = require("classes")
 local onEnd = require("mods.scenario-kit.scene").onEnd
 local region = require("region")
 local registry = require("mods.regions.registry")
@@ -136,11 +137,12 @@ trainer("beatVermilionGentleman", 11, 11, 2, 3, 44, "Hugh", 76, {pikachu(23)},
     "Hugh: A wrong guess rewires the whole grid. Even the first switch moves!")
 
 local surge = gym:npc(0)
+surge:visibleWhen(require("vs_seeker").home(3))
 actors.onTalk(surge, function()
     if not open() then status() return end
     if not state.beatSurge then
         Q.say("Lt. Surge: You cut the power to my Gym. Now let's see you stop my Raichu!")
-        if not Trainer.fight(surge, "Lt. Surge", 20, {
+        if not Trainer.fight(surge, "Lt. Surge", classes.surge, {
             voltorb(21), pikachu(18), {26, 24, 9, 85, 98, 45},
         }) then return end
         state.beatSurge = true

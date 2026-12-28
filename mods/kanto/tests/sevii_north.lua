@@ -39,7 +39,7 @@ end
 package.loaded.actors={place=place,onEnter=function(zone,fn) assert(zone==816) entry=fn end}
 package.loaded.trainer={
     place=function(spec)
-        assert(spec.sight==2 and spec.seviiRematch and #spec.party>0)
+        assert(spec.sight==2 and #spec.party>0)
         teams[spec.id]=spec
         return place(spec),function() challenge=spec.id end
     end,watch=function() end,

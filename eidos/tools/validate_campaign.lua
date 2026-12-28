@@ -76,7 +76,7 @@ return function(fields, geography, limits)
         report.field(spec.id, "boolean", spec.id)
         if spec.leader then report.field(spec.leader, "boolean", spec.id) end
         if spec.reward then report.field(spec.rewardFlag, "boolean", spec.id) end
-        integer(spec.class, 1, 104, spec.id .. " class")
+        integer(spec.class, 1, 255, spec.id .. " class")
         team(spec.party, spec.double, spec.id, limits)
         if spec.rematchParty then team(spec.rematchParty, spec.double, spec.id .. " rematch", limits) end
         report.teams = report.teams + (spec.rematchParty and 2 or 1)

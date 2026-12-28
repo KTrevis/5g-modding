@@ -395,6 +395,7 @@
 ---@field run fun(name:string, script:fun(), source?:string):boolean
 ---@field active fun():string?
 ---@field exploring? boolean Development only. True while eidosctl explore refuses battles.
+---@field skipWild? boolean Suppress random encounters only in a development session.
 ---@field explore? ExploreCommand
 ---@field cancel fun()
 ---@field onEnd fun(callback:fun()) Register non-yielding cleanup for the running scene.
@@ -469,6 +470,7 @@
 ---@field id? string Stable identity of an in-memory trainer record.
 ---@field ai? integer Basic AI flags (0..7).
 ---@field moneyRate? integer Native prize coefficient (0..255).
+---@field intro? integer Native trainer class that picks the versus screen and music when they differ from the displayed class.
 ---@field native? boolean Use the campaign's fixed row selector for special introductions.
 ---@field fieldText? boolean Speak the authored line on the field after the battle.
 ---@field double? boolean Single opposing trainer in a double battle.

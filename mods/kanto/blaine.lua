@@ -1,4 +1,5 @@
 local slidingGate = require("sliding_gate")
+local classes = require("classes")
 local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
 local region = require("region")
@@ -97,11 +98,12 @@ station(6, "Zac", {growlithe(37), vulpix(37)},
     "Blaine let me write the last question.", "He made me cross out my invented move.",
     "Is Tombstoner a real Pokémon move?", 2)
 
-actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 106, talk = function(actor)
+actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 106,
+    when = require("vs_seeker").home(7), talk = function(actor)
     if not state.beatBlaine then
         Q.say("Blaine: Six clicks! I can tell when a challenger is coming without looking up.")
         Q.say("Blaine: One last question. What burns hotter than a volcano? Show me your answer!")
-        if not Trainer.fight(gym:npc(actor:Inspect().object), "Blaine", 54, {
+        if not Trainer.fight(gym:npc(actor:Inspect().object), "Blaine", classes.blaine, {
             growlithe(42), ponyta(40), rapidash(42), {59, 47, 22, 126, 36, 44},
         }) then return end
         state.beatBlaine = true
