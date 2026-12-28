@@ -16,9 +16,9 @@ def prepare(args, work):
     return mod
 
 
-def window(args, work, frames, *, record=False):
+def window(args, work, *, record=False, steps="play"):
     script = work / 'ui.txt'
-    script.write_text(f'frames {frames + 600}\n')
+    script.write_text('mash field A 35\n' + steps + '\n')
     env = game_env(EIDOS_UI_THEME='bw', EIDOS_UI_SCRIPT=str(script))
     env.pop('EIDOS_DEBUG_WARP', None)
     if record:
@@ -26,6 +26,27 @@ def window(args, work, frames, *, record=False):
     else:
         env['EIDOS_FAST_FORWARD'] = 'max'
     cmd = [args.game.resolve(), '--profile-dir', work / 'profile', '--data-root', args.data.resolve(),
-           '--mod', kanto_mods(work / 'kanto'), '--frames', str(frames), '--volume', '0',
+           '--mod', kanto_mods(work / 'kanto'), '--volume', '0',
            '--window', '--windowed', '--layout', 'one', '--resolution', '1']
     return cmd, env
+
+
+def fly_steps(button, x, y, *, confirm=False):
+    """Select Fly, change region and confirm the selected town."""
+    extra = "key A\nwait ready_field-menu 1\n" if confirm else ""
+    return f"""wait ready_field 1
+key X
+wait ready_field-menu 1
+{extra}key A
+wait ready_party_pick 1
+key A
+wait ready_party_menu 1
+key DOWN
+key A
+wait ready_townmap 1
+key {button}
+wait ready_townmap 1
+tap {x} {y} 4
+wait town_selected 1
+tap {x} {y} 4
+"""
