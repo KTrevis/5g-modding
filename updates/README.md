@@ -139,7 +139,7 @@ identifiant et publier une nouvelle révision. Le cache local reste intact.
 
 ### Génération des ressources sur le client
 
-Kanto exige désormais le moteur 4. Distribuer une première fois les applications
+Kanto exige désormais le moteur 5. Distribuer une première fois les applications
 compatibles pour Windows, macOS, Linux et Android. Ensuite, `./deploy game`
 compile les programmes de [generators](generators/) avec le SDK WASI d’Eidos.
 L’archive `maps` signée contient les modules WebAssembly, les paramètres et les
@@ -207,7 +207,7 @@ Pour une migration, distribuer d’abord les clients de génération 2 avec
 ### Classes de dresseurs ajoutées
 
 Le mod `kanto` déclare ses dresseurs dans `trainer_classes.txt` et exige le
-moteur 4 avec les générateurs. Un client plus ancien garde son contenu installé.
+moteur 5 pour les emblèmes des classes Rocket. Un client plus ancien garde son contenu installé.
 
 ### Publier les applications à distance
 
@@ -481,6 +481,31 @@ se trouve dans le répertoire de préférences SDL d’Eidos, sous Linux dans
 Sur iOS, le dossier Kanto se trouve dans les
 Documents de l’application. Sur Android, Eidos utilise `Documents/eidos/Kanto`
 si le stockage partagé est accessible, sinon son dossier privé.
+
+### Mods officiels et personnels
+
+Dans le dossier Kanto du joueur, le lanceur installe les mods officiels dans
+`.mods/`. Le dossier `mods/` accueille les ajouts personnels. Par exemple,
+décompresser un mod de confiance dans `mods/mon-mod/` avec son fichier
+`eidos_mod.json`, puis relancer le jeu. Sur Android avec accès partagé,
+le chemin est `Documents/eidos/Kanto/mods/mon-mod/`. Les mods locaux peuvent
+exécuter du code. Ils ne sont pas signés par le serveur.
+
+Au démarrage, le lanceur ajoute les dossiers personnels par ordre de nom
+en respectant les dépendances. Les dossiers cachés et les liens symboliques
+sont ignorés. Pour désactiver un mod, déplacer son dossier hors de `mods/`.
+En cas de conflit de dossier ou d'identifiant, la version officielle reste
+prioritaire. Consulter `tools/personal-mods.log` pour les doublons, les
+dépendances manquantes et les limites du lanceur.
+
+La première migration déplace les fichiers suivis par l'ancien manifeste
+signé, y compris les modifications faites directement dans un mod officiel.
+Elle conserve les fichiers personnels supplémentaires et ne remplace pas
+un fichier déjà installé dans `.mods/`. Les mises à jour suivantes ne
+suppriment que les fichiers gérés dans `.mods/` et les caches du lanceur.
+Le profil et ses sauvegardes restent séparés. Le dépôt et les archives
+signées gardent leurs chemins `mods/` pour les anciens clients. Cette
+séparation nécessite une mise à jour du lanceur.
 
 ### Bibliothèque HeartGold des cinq clients Kanto
 

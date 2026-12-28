@@ -29,7 +29,7 @@ def smoke(app, black, gold):
                 env={**env, **roms}, cwd=temp, capture_output=True, timeout=180,
             )
             logs = result.stdout + result.stderr
-            if result.returncode or b"ran after 650 frames" not in logs or b"/mods/kanto" not in logs:
+            if result.returncode or b"ran after 650 frames" not in logs or b"/.mods/kanto" not in logs:
                 raise RuntimeError(logs.decode(errors="replace")[-2000:])
 
         start(KANTO_BLACK_ROM=str(black.resolve()), HEARTGOLD_JP=str(gold.resolve()))
@@ -40,7 +40,7 @@ def smoke(app, black, gold):
                          ROOT / "eidos/launcher/src-tauri/src/heartgold.sha256"):
             for line in manifest.read_text().splitlines():
                 digest, name = line.split("  ")
-                path = root / "mods/kanto" / name
+                path = root / ".mods/kanto" / name
                 assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
                 files[path] = path.stat().st_mtime_ns
         library = root / "heartgold/ipkj-v1"
@@ -59,7 +59,7 @@ def smoke(app, black, gold):
         start()
         assert all(path.stat().st_mtime_ns == stamp for path, stamp in files.items())
         print("Restart without ROMs OK")
-        target = root / "mods/kanto/kanto.leaders"
+        target = root / ".mods/kanto/kanto.leaders"
         expected = target.read_bytes()
         target.unlink()
         sprite.unlink()
