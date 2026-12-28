@@ -16,6 +16,10 @@ const SEA: f32 = -3.4;
 /// Deck tiles covered by one route tile along the ground, and in height.
 const SCALE: f32 = 0.75;
 const RISE: f32 = 0.85;
+/// The road stands higher than in HeartGold, so that a liner seems to fit
+/// below. Three tiers of cliff.
+const LIFT: f32 = 3. * TIER;
+const TIER: f32 = 1.05;
 /// The ship faces the route a little from the south.
 const YAW: f32 = 0.2;
 /// The whole crossing, from Route 16 to Route 18.
@@ -56,9 +60,9 @@ fn turned(along: f32, y: f32, across: f32) -> [f32; 3] {
 
 /// Route tiles to tiles around the centre of the deck.
 fn seen([x, y, z]: [f32; 3]) -> [f32; 3] {
-    // The piers stop short of the bed once the route is flattened.
-    let y = if y < -3.3 { -4.2 } else { y };
-    turned((MIDDLE - z) * SCALE, (y + 3.8) * RISE + SEA, (x - EDGE) * SCALE)
+    // The few piers of the route end under the road. Taller ones replace them.
+    let y = y.max(-1.1);
+    turned((MIDDLE - z) * SCALE, (y + 3.8) * RISE + SEA + LIFT, (x - EDGE) * SCALE)
 }
 
 fn away(slot: &str, t: &Triangle) -> bool {
@@ -186,7 +190,6 @@ impl Scene {
 
     /// A wooded headland: cliffs of the route, then rows of trees up the slope.
     fn land(&mut self, [a, b]: [f32; 2], z: f32, tiers: usize, rows: usize, inset: [f32; 2]) {
-        const TIER: f32 = 1.05;
         const TREES: f32 = 1.9;
         let top = SEA + tiers as f32 * TIER;
         for i in 0..tiers {
@@ -219,9 +222,9 @@ impl Scene {
 
     fn shores(&mut self) {
         // Route 16 receives the north end, Route 18 the south end. Both decks
-        // meet the land at the third tier.
-        self.land([41., SIDE], -92., 3, 4, [1.2, 0.]);
-        self.land([-SIDE, -42.], -80., 3, 4, [0., 1.2]);
+        // meet the land at the sixth tier.
+        self.land([41., SIDE], -92., 6, 3, [1.2, 0.]);
+        self.land([-SIDE, -42.], -80., 6, 3, [0., 1.2]);
         // The coast comes closer towards Celadon and Fuchsia.
         self.land([47., SIDE], -84., 2, 3, [1.6, 0.]);
         self.land([-SIDE, -47.], -74., 2, 3, [0., 1.6]);
@@ -231,6 +234,7 @@ impl Scene {
     fn town(&mut self) {
         for (i, (x, wide, high)) in [(57., 3., 6.6), (60.5, 2.2, 8.2), (63., 3.6, 7.2), (67.4, 2., 9.6), (70., 3., 7.8), (74., 2.4, 6.8)]
             .into_iter().enumerate() {
+            let high = high + LIFT;
             let z = -106. - i as f32 * 0.1;
             self.card(HILLS, [x, x + wide], [SEA, SEA + high], z, [10.5, 17.5, 0., 0.], [[0.86, 0.9, 1.], [0.72, 0.8, 0.94]][i % 2]);
             for k in 0..4 {
@@ -451,21 +455,30 @@ fn build() -> Result<Vec<u8>> {
             }));
         }
     }
-    // Piers down to the water, one for every other arch. The route only draws
-    // the few that stand beside its lanes.
-    for z in (0..19).map(|i| ROWS.start + 4.5 + 6. * i as f32) {
-        let [south, north] = [z + 0.8, z - 0.8].map(|z| (MIDDLE - z) * SCALE);
-        let [low, high] = [SEA, SEA + 2.7];
+    // Tall piers down to the water, with a wide passage for ships in the
+    // middle. The route only draws the few that stand beside its lanes.
+    for z in [-48., -36., -24., -12., 12., 24., 36., 48.].map(|z| MIDDLE + z) {
+        let [south, north] = [z + 1.1, z - 1.1].map(|z| (MIDDLE - z) * SCALE);
+        let [low, high] = [SEA, SEA + 2.4 + LIFT];
         for across in [-0.4, -13. * SCALE] {
             scene.quad(PILLAR, [turned(south, low, across), turned(north, low, across), turned(north, high, across), turned(south, high, across)],
                 [[2., 30.], [14., 30.], [14., 2.], [2., 2.]], [0.72, 0.76, 0.86]);
         }
     }
 
+    // At eye level only the side of the road shows. One girder closes the
+    // gaps between its slabs, from shore to shore.
+    let ends = [ROWS.end + 0.5, ROWS.start - 0.5].map(|z| (MIDDLE - z) * SCALE);
+    for (low, high, v, tint) in [(2.3, 2.95, [30., 18.], [0.7, 0.74, 0.84]), (2.95, 3.25, [6., 2.], [0.95, 0.97, 1.])] {
+        let [low, high] = [low, high].map(|y| SEA + LIFT + y);
+        let [a, b] = ends;
+        scene.quad(BEAM, [turned(a, low, 0.15), turned(b, low, 0.15), turned(b, high, 0.15), turned(a, high, 0.15)],
+            [[0., v[0]], [(b - a) * 16., v[0]], [(b - a) * 16., v[1]], [0., v[1]]], tint);
+    }
     // The road lights, between the arches on the side of the bay.
     for z in (0..38).map(|i| ROWS.start + 2. + 3. * i as f32) {
-        let [x, _, back] = turned((MIDDLE - z) * SCALE, 0., 0.1);
-        scene.light([x - 0.17, SEA + 3.35, back], 0.34, DECK);
+        let [x, _, back] = turned((MIDDLE - z) * SCALE, 0., 0.2);
+        scene.light([x - 0.17, SEA + 3.35 + LIFT, back], 0.34, DECK);
     }
 
     let mut lists = vec![vec![0; 4]; slots.shapes.len()];
