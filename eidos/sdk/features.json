@@ -182,6 +182,8 @@
   "rules battle action": "0.3.0",
   "rules battle_value": "0.3.0",
   "tables/overworld.txt": "0.3.0",
+  "tables/trainer_classes.txt": "0.3.0",
+  "tables/hgss_portraits.txt": "0.3.0",
   "a/0/4/8 codes": "0.3.0"
  }
 }
