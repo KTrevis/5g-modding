@@ -56,5 +56,25 @@
     "output": "diploma_art.lua",
     "limit": 131072,
     "sha256": "d4b1c6d4501572486ff5a5c708cd84731cb1c312e73a85a6866f22ea39f9e07d"
+  },
+  "champion_room": {
+    "module": "champion",
+    "inputs": [
+      "raw/a/0/6/5"
+    ],
+    "output": "a/0/0/8/1560",
+    "limit": 110600,
+    "sha256": "b918d46989cdebe330b5d8b01bcf116e64a41259f2d9991c6f16e66671172b29"
+  },
+  "champion_bank": {
+    "module": "champion",
+    "inputs": [
+      "base/a/0/1/4/284",
+      "raw/a/0/4/4",
+      "black/data/a/0/1/4"
+    ],
+    "output": "a/0/1/4/284",
+    "limit": 262144,
+    "sha256": "0520bd573f3b54b7f6e6b9cb975af7cd59743fbf38ac2477a6bb405624411d7f"
   }
 }

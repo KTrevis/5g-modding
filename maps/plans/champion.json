@@ -3,24 +3,23 @@
   "music": 2145,
   "chunks": [1560],
   "name": "Pokémon League - Champion",
-  "spawn": [8, 18],
+  "spawn": [6, 19],
   "warps": [
-    {"at": [8, 19], "kind": "exit", "to": [759, 1], "width": 1},
-    {"at": [8, 3], "kind": "door", "to": [761, 0], "width": 1}
+    {"at": [6, 20], "kind": "exit", "to": [759, 1], "width": 1},
+    {"at": [6, 3], "kind": "door", "to": [761, 0], "width": 1}
   ],
-  "props": [
-    {"model": 40985, "at": [8.97, 2.7], "bounds": [8, 3, 1, 1]}
-  ],
+  "props": [],
   "room": {
-    "bounds": [2, 3, 13, 17],
-    "wall": "km214_065",
-    "floor": "km244_040king",
-    "cutouts": [[2, 14, 5, 6], [10, 14, 5, 6], [2, 3, 2, 2], [13, 3, 2, 2]],
-    "floor_regions": [{"bounds": [7, 14, 3, 6], "texture": "km244_040king"}, {"bounds": [8, 3, 1, 3], "texture": "km244_040king"}, {"bounds": [4, 5, 9, 1], "texture": "km244_040king"}, {"bounds": [4, 13, 9, 1], "texture": "km244_040king"}],
-    "rug": [5, 6, 7, 7],
-    "full_carpet": true,
-    "carpet": "km244_040king",
-    "partitions": {"bounds": [[3, 6, 1, 1], [3, 12, 1, 1], [13, 6, 1, 1], [13, 12, 1, 1]], "pillars": true, "side": "km244_040king", "trim": "km244_040king", "cap": "km244_040king"},
-    "stepped_walls": true
+    "league_land": 295,
+    "invisible_walls": [[6, 3]],
+    "bounds": [2, 3, 9, 18],
+    "wall": "gof_kabe1",
+    "floor": "gof_f01",
+    "cutouts": [
+      [2, 3, 4, 2], [7, 3, 4, 2],
+      [2, 6, 3, 2], [8, 6, 3, 2],
+      [2, 13, 3, 8], [8, 13, 3, 8],
+      [5, 20, 1, 1], [7, 20, 1, 1]
+    ]
   }
 }

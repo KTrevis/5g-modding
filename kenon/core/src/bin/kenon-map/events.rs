@@ -542,8 +542,6 @@ fn a_cave_exit_shows_daylight() {
                     39847 => (0., 0.46),
                     4 | 5 => (-0.5, 1.25),
                     6 => (0., 1.),
-                    // The Champion room aligns the moving leaf with the aisle.
-                    40985 if plan.zone == 760 => (-0.47, 0.8),
                     // Land 303 has a recessed north wall at z = 2.5.
                     40985 if plan.silph_lobby() => (-0.46875, -0.125),
                     40985 => (0., 0.8),

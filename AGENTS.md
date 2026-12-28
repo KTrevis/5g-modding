@@ -35,6 +35,7 @@
 - Run `./game-assets catalog` to attach or build the shared offline catalogs. Search both with `./game-assets catalog --find cycle_bike`. Inspect the returned `preview` paths and [catalog guide](assets/heartgold/README.md).
 - Each game has `extract/{black,heartgold}/catalog/index.html`, `index.json`, numbered sheets and individual PNGs. Use the archive and member in `sources`. A contact sheet number is not a game ID. Confirm that a proposed HGSS ID is registered in Kenon before using it.
 - Treat the shared cache as read-only. Track recipes and patches. Never force-add ignored ROM outputs.
+- Any new or changed resource derived from a ROM and shipped to players must be produced by a WebAssembly generator in `updates/generators`. Never rely on a change to Kenon or the native import recipe alone. Include this rule in delegated tasks.
 
 # Kanto sprites
 
