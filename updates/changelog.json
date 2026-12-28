@@ -2,6 +2,14 @@
   {
     "date": "2026-12-28",
     "changes": [
+      "Android uses original lighting with no HD-2D option.",
+      "Android now accepts Black or White in five languages.",
+      "Explore the redesigned Champion's room."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
       "Android can now import Black and HeartGold ROMs."
     ]
   }

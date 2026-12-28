@@ -198,6 +198,10 @@ if(IOS)
     target_link_libraries(eidos PRIVATE "-framework UIKit" "-framework UniformTypeIdentifiers")
 endif()
 if(ANDROID)
+    option(EIDOS_ANDROID_HD2D "Offer HD-2D lighting on Android" ON)
+    if(NOT EIDOS_ANDROID_HD2D)
+        set_property(SOURCE main.c APPEND PROPERTY COMPILE_DEFINITIONS EIDOS_ANDROID_NO_HD2D)
+    endif()
     # 16 KB pages (Android 15 and later devices): the NDK aligns the LOAD
     # segments for them with ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES, which
     # android/build.py passes; SDL3's library is linked the same way

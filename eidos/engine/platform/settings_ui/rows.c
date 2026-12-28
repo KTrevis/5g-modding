@@ -171,12 +171,14 @@ void sui_build_rows(void)
         return;
     }
     switch (g_sui.tab) {
-    case 0:
+    case 0: {
+        const char *look_es = getenv("EIDOS_LOOK_ES");
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_MODE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_PIXEL_SCALE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_RESOLUTION, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_OUTLINES, 0);
-        if (eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT) == EIDOS_LAYOUT_ONE) {
+        if ((look_es == NULL || look_es[0] == '1') &&
+            eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT) == EIDOS_LAYOUT_ONE) {
             sui_add_row(ROW_OPTION, EIDOS_OPT_LOOK, 0);
         }
 #ifdef EIDOS_PS4
@@ -187,6 +189,7 @@ void sui_build_rows(void)
         sui_add_row(ROW_OPTION, EIDOS_OPT_RENDERER, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_VSYNC, 0);
         break;
+    }
     case 1:
         sui_add_row(ROW_OPTION, EIDOS_OPT_LAYOUT_ARRANGEMENT, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_LAYOUT_SWAP, 0);

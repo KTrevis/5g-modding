@@ -65,6 +65,12 @@ the texture glows, casts light or ripples. Polygons of one texture that face the
 and a half, or two and a half for a light that reaches five tiles.
 A lamp stays known for ten seconds after it leaves the frame. The 24 lights nearest the player are drawn.
 
+## Android comparison build
+
+Set `EIDOS_ANDROID_HD2D=OFF` when running `./deploy build --platform android`
+to force original lighting and hide **Display > Lighting**. This leaves saved
+preferences intact. Omit the variable to build with HD-2D support again.
+
 ## Find a texture's name
 
 Run with `EIDOS_LOOK_DUMP=<folder>` and visit a place that has a look, or start a battle there. Each texture is written once as
