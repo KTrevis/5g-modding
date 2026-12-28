@@ -503,7 +503,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_follower_install_and_removal(self):
         self.assertIn("followers", release.DEFAULT_MODS)
-        signed = release.build(None, self.public, self.key, ["followers", "better-shinies"])
+        signed = release.build(None, self.public, self.key, ["followers", "quality-of-life"])
         self.assertGreaterEqual(signed["min_engine"], 2)
         installed = client.update(self.root)
         self.assertEqual(installed["revision"], signed["revision"])
@@ -514,11 +514,11 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(expected, {p.relative_to(folder).as_posix() for p in (folder / "sprites").iterdir()})
         for name in expected | {"credits.tsv", "license_history/LICENSE.PMDCollab_1.md"}:
             self.assertEqual((folder / name).read_bytes(), (release.ROOT / "mods/followers" / name).read_bytes())
-        colours = self.root / "mods/better-shinies/eidos/tables/overworld-colours.txt"
+        colours = self.root / "mods/quality-of-life/eidos/tables/overworld-colours.txt"
         self.assertEqual(len(colours.read_text().splitlines()), 350)
         self.assertFalse((folder / "import_sprites.py").exists())
-        release.build(None, self.public, self.key, ["better-shinies"])
-        self.assertEqual(client.update(self.root)["mods"], ["better-shinies"])
+        release.build(None, self.public, self.key, ["quality-of-life"])
+        self.assertEqual(client.update(self.root)["mods"], ["quality-of-life"])
         self.assertFalse(any((folder / "sprites").iterdir()))
         self.assertTrue(colours.exists())
 
@@ -538,9 +538,9 @@ class UpdateTests(unittest.TestCase):
         data = release.build(None, self.public, self.key, mods)
         self.assertEqual(set(data["packages"]), set(mods))
         self.assertEqual(client.update(self.root)["mods"], mods)
-        module = "mods/better-shinies/mod.wasm"
+        module = "mods/quality-of-life/mod.wasm"
         self.assertEqual((self.root / module).read_bytes(), (release.ROOT / module).read_bytes())
-        self.assertFalse((self.root / "mods/better-shinies/palettes.json").exists())
+        self.assertFalse((self.root / "mods/quality-of-life/palettes.json").exists())
 
     @patch.dict(os.environ, KANTO_GLITCHTIP_DSN="https://abc123@glitchtip.nikev.fr/1")
     def test_windows_local_build_skips_previous_zip_and_ssh(self):

@@ -93,7 +93,7 @@ def main():
         mod = out / "mod"
         mod.mkdir(exist_ok=True)
         build(json.dumps(rules), mod / "mod.wasm")
-        shutil.copy(ROOT / "eidos_mod.json", mod)
+        shutil.copy(ROOT / "preview-manifest.json", mod / "eidos_mod.json")
 
 
 if __name__ == "__main__":
