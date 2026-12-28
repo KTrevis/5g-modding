@@ -297,6 +297,7 @@ dependencies = [
  "anyhow",
  "flate2",
  "hex",
+ "libc",
  "ring",
  "serde",
  "serde_json",

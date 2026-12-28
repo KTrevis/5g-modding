@@ -105,6 +105,24 @@ function Mod.Game.StartFieldMoveCutIn(slot) end
 ---@return boolean success
 function Mod.Game.DisableSeasons(zones) end
 
+---Read the current Repel's remaining steps. The save stores them.
+---@return integer? steps 0 without an active Repel, or nil without a loaded game.
+function Mod.Game.RepelSteps() end
+
+---Take one Repel from the Bag and start it without opening the Bag.
+---Return false for another item, an empty stock or while a Repel is active.
+---@param item 76|77|79 Super Repel, Max Repel or Repel.
+---@return boolean success
+function Mod.Game.UseRepel(item) end
+
+---Add REMEMBER to the field menu's party list. It opens the native move
+---relearner for free and returns to the list. The entry is hidden for Eggs,
+---members with nothing to relearn and menus that already hold eight entries.
+---Call it while the mod loads or from a callback. Any mod can enable it.
+---@param enabled boolean
+---@return boolean success
+function Mod.Game.SetMoveReminder(enabled) end
+
 ---Register regional Fly destinations for the current outdoor zone.
 ---Consume TakeFlyRequest only for the script picker or missing map data.
 ---@param enabled boolean
@@ -193,7 +211,7 @@ function Mod.Game.RecordBoard(title, subtitle, rows, headings) end
 function Mod.Game.PixelScreen(width, height, data) end
 
 ---Play a sound effect on the idle field.
----@param seq integer Native effect ID 1350..2074 or an appended sequence on players 1..5.
+---@param seq integer|string Qualified SDAT name or native effect ID 1350..2074 or an appended sequence on players 1..5.
 ---@return boolean requested False when unavailable or invalid.
 function Mod.Game.PlaySound(seq) end
 
@@ -209,6 +227,44 @@ function Mod.Game.PlayCry(species) end
 ---@param passive? boolean Leave game controls active for ambient effects.
 function Mod.Game.FieldOverlay(data, passive) end
 
+---@alias EidosPanelKey 'A'|'B'|'X'|'Y'|'L'|'R'|'LR'|'Select'|'Start'|'Up'|'Down'|'Left'|'Right'
+
+---@class (exact) EidosPanelText
+---@field align? 'left'|'center'|'right'
+---@field width? integer Longest width in pixels. Longer text ends with an ellipsis.
+---@field shadow? integer RGB, default 0x424242.
+
+---@class (exact) EidosPanelCap
+---@field width? integer Click area, default the key and its label.
+---@field height? integer
+---@field color? integer RGB fill of the cap.
+---@field edge? integer RGB edge of the cap.
+
+---@class EidosPanelInput
+---@field buttons integer Held button mask, including keys clicked with the pointer.
+---@field hit? integer Last region clicked.
+---@field width integer Usable canvas width. Positions are DS-sized pixels.
+---@field height integer Usable canvas height, at least 270.
+---@field top integer Pixels covered by the system at the top.
+---@field wheel integer Above 0 when scrolled up, below 0 when scrolled down.
+
+---One frame of a window drawn over the live map, with the game's font, icons and theme.
+---Add elements from back to front, then call show. Colors are RGB integers.
+---@class EidosFieldPanel
+---@field fill fun(self: EidosFieldPanel, x: number, y: number, w: number, h: number, color: integer, alpha?: integer)
+---@field box fun(self: EidosFieldPanel, x: number, y: number, w: number, h: number, color: integer, edge: integer, corner?: integer, alpha?: integer) Bevelled panel.
+---@field text fun(self: EidosFieldPanel, x: number, y: number, text: string, color: integer, spec?: EidosPanelText) At most 255 bytes, in the standard font.
+---@field pokemon fun(self: EidosFieldPanel, x: number, y: number, species: integer, form?: integer, silhouette?: integer) 32x32 icon. A silhouette color hides an unknown species.
+---@field types fun(self: EidosFieldPanel, x: number, y: number, species: integer, form?: integer)
+---@field key fun(self: EidosFieldPanel, x: number, y: number, key: EidosPanelKey, label?: string, spec?: EidosPanelCap) Name of the bound key or pad button. A click presses it.
+---@field hit fun(self: EidosFieldPanel, id: integer, x: number, y: number, w: number, h: number) Click region 1..65535.
+---@field ball fun(self: EidosFieldPanel, x: number, y: number)
+---@field line fun(self: EidosFieldPanel, x: number, y: number, x2: number, y2: number, color: integer, alpha?: integer)
+---@field show fun(self: EidosFieldPanel, take?: boolean|EidosPanelKey[]): EidosPanelInput? Draw once. Every key is kept from the game by default, none with true, or only those listed.
+
+---@return EidosFieldPanel
+function Mod.Game.FieldPanel() end
+
 ---Hour of the clock that lights the field, in the player's local time.
 ---@return integer? hour 0..23. Nil if unavailable.
 function Mod.Game.ClockHour() end
@@ -221,7 +277,7 @@ function Mod.Game.FieldMusic() end
 function Mod.Game.MusicBusy() end
 
 ---Change field music. Does not override a pending transition or a suspended track.
----@param seq integer Existing music sequence ID (1000..1299 or an appended sequence on player 0).
+---@param seq integer|string Qualified SDAT name or existing music sequence ID (1000..1299 or an appended sequence on player 0).
 ---@param fadeOut? integer Frames 0..65535, default 6.
 ---@param fadeIn? integer Frames 0..65535, default 6.
 ---@return boolean queued False if busy, invalid or unavailable.
@@ -299,7 +355,75 @@ function Mod.Game.TakeStarterChoice() end
 ---@param level integer Opponent level, 1..100.
 ---@return boolean queued False if above the species limit, busy, unavailable or no party member can battle.
 ---@param music? integer Native BGM sequence (1000..1299) for this encounter only.
-function Mod.Game.StartWildBattle(species, level, music) end
+---@param traits? EidosWildTraits Drawn in advance. Anything left out keeps the game's own roll.
+function Mod.Game.StartWildBattle(species, level, music, traits) end
+
+---@class (exact) EidosWildTraits
+---@field form? integer Form 0..255. 31 picks any of the species' forms, as in an encounter table.
+---@field ability? 1|2|3 First, second or hidden ability. Falls back to the first if the species has no such ability.
+---@field ivs? integer[] Six values 0..31 in HP, Atk, Def, Sp. Atk, Sp. Def, Speed order.
+---@field shiny? boolean True forces a shiny. False or nil keeps the game's own roll.
+
+---@alias EidosWildMethod 'grass'|'darkGrass'|'surf'|'fishing'|'floor'
+
+---@class EidosWildSlot
+---@field species integer
+---@field form integer Form 0..30. 31 means a random form.
+---@field minLevel integer
+---@field maxLevel integer
+---@field share integer Percentage of the encounters of this kind.
+
+---@class EidosWildKind
+---@field rate integer Encounter rate of the zone for this kind, above 0.
+---@field slots EidosWildSlot[] In table order. A species may fill several slots.
+
+---@class EidosWildEncounters
+---@field grass? EidosWildKind Grass and cave floors.
+---@field darkGrass? EidosWildKind
+---@field shakingGrass? EidosWildKind Rustling grass and dust clouds.
+---@field surf? EidosWildKind
+---@field ripple? EidosWildKind
+---@field fishing? EidosWildKind
+---@field fishingRipple? EidosWildKind
+
+---Read the wild table in use on the idle field, with the season and every mod applied.
+---@param rod? integer Item ID of a rod with its own tables. Omit for the zone's table.
+---@return EidosWildEncounters? encounters Nil on a busy field or in a zone without a table.
+function Mod.Game.WildEncounters(rod) end
+
+---Start the game's rustling effect on a random tile the player can walk or surf to.
+---Only one spot exists at a time. It never touches the game's own rustling grass.
+---@param method EidosWildMethod Fishing picks a water tile next to the reachable shore, floor any dry tile.
+---@param nearest? integer Fewest steps to the tile, 1..12, default 3.
+---@param farthest? integer Most steps to the tile, 1..12, default 8.
+---@param roll? integer Selects the tile. Omit for a random one.
+---@return integer? x Nil if no tile fits, the field is busy or another mod owns the spot.
+---@return integer? z
+---@return integer? sound The game's own rustle for Mod.Game.PlaySound, 0 when unknown.
+function Mod.Game.StartWildSpot(method, nearest, farthest, roll) end
+
+---@return boolean active False once the map has closed or the spot was stopped.
+---@return number? x The tile's place in the window: 0 at the left, 1 at the right, beyond when out of view.
+---@return number? y 0 at the top, 1 at the bottom.
+function Mod.Game.WildSpotActive() end
+
+---Remove this mod's spot, if any.
+function Mod.Game.StopWildSpot() end
+
+---Tell grass from bare ground around the player, as the grass table serves both.
+---@return "grass"|"floor"|nil ground Nil if no encounter tile is within 12 steps.
+function Mod.Game.WildGround() end
+
+---@param species integer
+---@param form integer
+---@param slot 1|2|3 First, second or hidden ability.
+---@return string? name Localized name, nil if the species has no such ability.
+function Mod.Game.SpeciesAbility(species, form, slot) end
+
+---Localized name of a zone, as shown on arrival.
+---@param zone integer
+---@return string? name
+function Mod.Game.PlaceName(zone) end
 
 ---@class EidosTrainerTraining
 ---@field ivs integer[] Six values 0..31 in HP, Atk, Def, Sp. Atk, Sp. Def, Speed order.

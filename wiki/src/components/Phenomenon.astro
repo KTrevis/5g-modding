@@ -1,0 +1,27 @@
+---
+interface Props {
+  image: string;
+  alt: string;
+  x: number;
+  y: number;
+}
+const {image, alt, x, y} = Astro.props;
+const src = '/phenomena/' + image + '.webp';
+---
+<a href={src} class="spot">
+  <img {src} {alt} width="2048" height="1152" loading="lazy" />
+  <span aria-hidden="true" style={{left:x+'%',top:y+'%'}}></span>
+</a>
+<style>
+  .spot {display:block;position:relative}
+  img {display:block}
+  span {
+    position:absolute;
+    width:8%;
+    aspect-ratio:1;
+    transform: translate(-50%,-50%);
+    border:2px solid #ffdc65;
+    border-radius:50%;
+    box-shadow:0 0 0 1px #17191d99, inset 0 0 0 1px #17191d99;
+  }
+</style>

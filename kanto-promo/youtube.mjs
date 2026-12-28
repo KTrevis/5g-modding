@@ -33,7 +33,7 @@ const french = (date, month) =>
 
 // Manifeste : un objet ou un tableau {file, title, description} avec soit
 // "date" (programmation), soit "visibility" : private, unlisted ou public. La
-// date porte le décalage de Paris, par exemple 2027-01-11T17:45+01:00.
+// date porte le décalage de Paris, par exemple 2027-01-11T00:00+01:00.
 // "replaces" : id de l'ancienne version, qui peut porter le même titre.
 function load(path) {
   const items = [JSON.parse(readFileSync(path))].flat();

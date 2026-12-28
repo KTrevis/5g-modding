@@ -40,7 +40,7 @@ def cells(raw, wide, reverse):
     return image
 
 
-def graphics(indices, width, height, linear=False):
+def graphics(indices, width, height, linear=False, *, encode=lz11.compress):
     pixels = (indices[::2] | (indices[1::2] << 4)).tobytes()
     small = width == 80
     size = 48 + len(pixels) + (0 if small else 16)
@@ -50,7 +50,7 @@ def graphics(indices, width, height, linear=False):
                          8224 if small else 32 + len(pixels), height // 8, width // 8,
                          3, 0, int(linear), len(pixels), 24)
     tail = b"" if small else struct.pack("<4sIIHH", b"SOPC", 16, 0, width // 8, width // 8)
-    return lz11.compress(header + pixels + tail)
+    return encode(header + pixels + tail)
 
 
 def palette(raw, lookup, delta, wide):

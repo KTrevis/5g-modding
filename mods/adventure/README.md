@@ -1,10 +1,12 @@
 # Adventure
 
-For trainers, use [Trainer Kit](../trainer-kit/README.md). Each Adventure module loads independently. Declare `adventure` as a dependency. Import only the modules the campaign uses. The encounter picker, checkpoints, rod registry, fishing picker, Safari rules and ticket counters work without Scenario Kit. Field moves, step encounters, gift upgrades and Safari battles use `scenario-kit`. Add `battle-kit` to start or attach battles.
+For trainers, use [Trainer Kit](../trainer-kit/README.md). Each Adventure module loads independently. Declare `adventure` as a dependency. Import only the modules the campaign uses. The encounter picker, checkpoints, rod registry, fishing picker, Safari rules and ticket counters work without Scenario Kit. Field moves, the Repel prompt, step encounters, gift upgrades and Safari battles use `scenario-kit`. Add `battle-kit` to start or attach battles.
 
-- `require("mods.adventure.field_moves")(region, awaitField)` registers a move permission check. The region supplies `contains(zone)` and a table of move IDs to zero-based badge indices in `permits[move].badge`. Use `moves.user(move, slot)` for party selection and `moves.use(mon, slot, name, prompt, onStart)` to play a cut-in. Supply a bounded retry function for the return to the field.
+- `require("mods.adventure.field_moves")(region, awaitField)` registers a move permission check. The region supplies `contains(zone)` and `permits[move]`, with an optional zero-based `badge` and an optional machine `item`. With that item in the Bag, a party member that can learn the move from a TM or HM can use it without knowing it. A member that learned the move goes first. Use `moves.user(move, slot)` for party selection and `moves.use(mon, slot, name, prompt, onStart)` to play a cut-in. Supply a bounded retry function for the return to the field.
+- `require("mods.adventure.repel")()` asks to use another Repel when one wears off. It offers the same kind first, then another kind in the Bag, and stays quiet with none left. It uses `scenario-kit`.
 - `require("mods.adventure.encounters")(slots, limits)` draws one species and level from a table with cumulative thresholds. The last threshold is the roll maximum.
-- `require("mods.adventure.step_encounters")(spec)` counts eligible steps on one map. Set `minimum` for the grace period and `rate` and `scale` for the chance per step. Entry and a successful roll reset the counter. Return true from `override()` to handle a scripted event before rolling a species. The campaign supplies the tables and `battle(species, level)`.
+- `require("mods.adventure.step_encounters")(spec)` counts eligible steps on one map. Set `minimum` for the grace period and `rate` and `scale` for the chance per step. Entry and a successful roll reset the counter. Return true from `override()` to handle a scripted event before rolling a species. The campaign supplies the tables and `battle(species, level, profile, music, traits)`. The list also reaches search devices; set `known()` to hide it at first.
+- `require("mods.adventure.searches")` lets a device such as [NavDex](../navdex/README.md) search encounters that a campaign rolls in Lua. Declare them with `list`, refresh with `publish`, skip random rolls while `active()` and start the battle returned by `take(zone)`.
 - `require("mods.adventure.safari_visit")(state, stepsField, ballsField)` tracks a ticket in two campaign fields. Include `shop-kit` for this module. It uses the shared money wallet and transaction rollback. `admit(price, steps, balls, enter)` refunds a failed warp. `step()` consumes a step. `expired()` identifies an unfinished exit after a save reload. Call `clear()` once the player is back at the gate.
 - `require("mods.adventure.checkpoints")(sites, fallback)` registers visit and recovery destinations.
 - `require("mods.adventure.rods")(spec)` registers Bag items, Y shortcuts, archive members and the slot picker.
@@ -68,3 +70,28 @@ only when the new campaign instance loads successfully.
 `resolve(action, remaining, caught, flee)` returns a ball item (0 to skip capture, 1..16 for standard Balls) and an escape side (0 continue, 1 player leaves, 2 opponent leaves). A successful capture ends the turn before escape. Adventure uses item 5 on a throw and ends a visit after the last failed throw.
 
 The campaign passes a [Battle Kit](../battle-kit/README.md) menu factory to the handler. Adventure supplies the save counter and catch result. The [campaign profile](../kanto/battles.lua) provides commands, labels and animation timing. Both grass and fishing use a new profile for every encounter.
+
+## Roaming Pokémon
+
+Declare dependencies on `adventure`, `scenario-kit` and `regions`. Publish a regional map with a marker for each zone in the graph. Use stable zone IDs and a unique species per save slot. Register one graph per campaign after installing the quest state.
+
+```lua
+local roamers = require("mods.adventure.roamers")
+-- Merge these into the campaign's flat save schema before Q.state.
+local fields = roamers.fields("lake", 1)
+-- After Q.state, install the graph and its battle handlers.
+local refresh = roamers.register {
+    prefix="lake", pokemon={{species=481, level=50}},
+    zones={901,902,903}, links={{2},{1,3},{2}},
+    enabled=function(s) return s.lakeOpen end,
+    encounter=2, jump=16,
+}
+```
+
+Call `refresh()` when the story changes eligibility. Loading a save, entering an outdoor zone and ending a roaming battle update the icons automatically. A fleeing Pokémon keeps its HP, status, IVs, nature and personality. A capture or knockout retires its slot. Keep slot order stable across releases.
+
+- `links` and `aliases` refer to one-based indices in `zones`. Use `aliases={[904]=2}` for another map of route 2. Include both halves and any cities that should trigger movement in `outdoor`.
+- `encounter` and `jump` are denominators. Defaults are 4 and 16. A shared route gets one roll, then a uniform choice among its occupants. The optional `accept(event)` replaces the grass and Surf filter.
+- `visible(state, species)` can hide individual icons. Use `Mod.Field.setMapRoamers({{zone=901,species=481}})` directly only for a campaign that manages its own roaming logic. This replaces the campaign's full list of up to 16 icons. An empty list clears them.
+
+See [Kanto](../kanto/sevii_roamer.lua) for a starter-dependent migration and a split route.

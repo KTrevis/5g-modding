@@ -8,7 +8,12 @@
  * bw_egg_menu).  They are entries of the game's menu, so the keys, the
  * stylus, the mouse and the one-screen list (engine/ui/party/) take
  * them as they take the others.  A normal Egg and any other Bad Egg keep
- * their menu.  The rest is the game's function.
+ * their menu.
+ *
+ * The field menu's list also takes the port's own commands before QUIT
+ * (sdk/party_commands.h): Fly for a member a mod lets fly untaught, and
+ * REMEMBER.  The menu holds eight entries, so one that would push the game's
+ * own out is left out.  The rest is the game's function.
  *
  * symbols:
  *   POKE_TOOL_GetPartyValue         0x02017E1C  thumb
@@ -73,7 +78,14 @@ extern int bw_egg_menu_page(u16 *ids, u16 *species, int cap);
 extern int bw_egg_menu_offered(const void *mon);
 extern int bw_egg_menu_label(int id, u16 *units, int cap);
 
+/* sdk/party_commands.c */
+extern int bw_party_commands_fly(void *mon);
+extern int bw_party_commands_remember(const void *mon);
+extern int bw_party_commands_label(int id, u16 *units, int cap);
+
 #define EGG_RESTORE 0x60
+#define PARTY_REMEMBER 0x70             /* sdk/party_commands.h */
+#define PARTY_FLY      0x71
 #define ITEM_END    16
 #define CMD_CANCEL  6
 
@@ -85,6 +97,13 @@ static void append(PlistMenu *menu, int id)
     }
 }
 
+/* An entry of the port's, when the `after` entries of the game's still to come fit behind it. */
+static void append_extra(PlistMenu *menu, int id, int after)
+{
+    if (menu->count + 1 + after <= MENU_MAX)
+        append(menu, id);
+}
+
 static struct Strbuf *egg_label(struct PokelistWork *work, PlistMenu *menu, int id, u16 species)
 {
     u16 units[32];
@@ -94,7 +113,7 @@ static struct Strbuf *egg_label(struct PokelistWork *work, PlistMenu *menu, int 
     if (species != 0) {
         return MSGDATA_AllocString(gSpeciesNameBank, species);
     }
-    n = bw_egg_menu_label(id, units, 32);
+    n = id >= PARTY_REMEMBER ? bw_party_commands_label(id, units, 32) : bw_egg_menu_label(id, units, 32);
     if (n <= 0) {
         return PLIST_MENU_CreateCommandLabel(work, menu, id);
     }
@@ -123,6 +142,8 @@ void PLIST_MENU_BuildCommandList(struct PokelistWork *work, PlistMenu *menu, int
                     if (POKELIST_GetFieldMoveMenuIndex(WORK_MON(work), j))
                         append(menu, j + 16);
                 }
+                if (WORK_MODE(work) == 0 && bw_party_commands_fly(WORK_MON(work)))
+                    append_extra(menu, PARTY_FLY, n - i - 1);
                 break;
             case 2:
                 for (j = 0; j < 4; j++) {
@@ -140,6 +161,8 @@ void PLIST_MENU_BuildCommandList(struct PokelistWork *work, PlistMenu *menu, int
             case CMD_CANCEL:
                 if (WORK_MODE(work) == 0 && bw_egg_menu_offered(WORK_MON(work)))
                     append(menu, EGG_RESTORE);
+                if (WORK_MODE(work) == 0 && bw_party_commands_remember(WORK_MON(work)))
+                    append_extra(menu, PARTY_REMEMBER, 1);
                 append(menu, CMD_CANCEL);
                 break;
             default:
@@ -153,7 +176,7 @@ void PLIST_MENU_BuildCommandList(struct PokelistWork *work, PlistMenu *menu, int
         menu->entries[i].label = menu->ids[i] >= EGG_RESTORE || species[i] != 0
                                      ? egg_label(work, menu, menu->ids[i], species[i])
                                      : PLIST_MENU_CreateCommandLabel(work, menu, menu->ids[i]);
-        if (menu->ids[i] >= 16 && menu->ids[i] <= 19 && WORK_MODE(work) != 5)
+        if (((menu->ids[i] >= 16 && menu->ids[i] <= 19) || menu->ids[i] == PARTY_FLY) && WORK_MODE(work) != 5)
             menu->entries[i].color = 0x35e0;
         else
             menu->entries[i].color = 0x39e0;

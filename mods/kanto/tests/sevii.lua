@@ -118,6 +118,7 @@ package.loaded["mods.scenario-kit.quest"] = {
 package.loaded.trainer = {fight=function() return ok end}
 package.loaded.heal_party = function() end
 package.loaded["mods.shop-kit.shop"] = function() return {counter=function() return function() end end} end
+package.loaded.sevii_roamer=function() assert(s.seviiNetwork==7) end
 local network=require("sevii_network")
 require("sevii")
 local function talk(id, ...)

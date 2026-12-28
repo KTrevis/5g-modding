@@ -69,6 +69,16 @@ const u8 *bw_lua_radial_light(int out[5])
     return ramp;
 }
 
+/* Any loaded mod turns the entry on (sdk/party_commands.c). */
+int bw_lua_move_reminder(void)
+{
+    for (u32 i = 0; i < BW_MOD_LOADER_MAX; ++i) {
+        const BwFieldService *m = bw_mod_field_at(i);
+        if (m && m->move_reminder) return 1;
+    }
+    return 0;
+}
+
 int bw_service_field(BwFieldService *m, const char *root, int id, BwLuaRequest *r, char *bytes)
 {
     switch (id) {

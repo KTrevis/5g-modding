@@ -40,6 +40,13 @@ Mod = {
         Zone = function() return zone end,
         GetParty = function() return party end,
         GetPartyMember = function(slot) return party[slot] end,
+        -- Species 58 learns Cut and Fly from machines, 25 by level-up only.
+        SpeciesLearns = function(species, form, move, level)
+            assert(form == 0 and level == 0)
+            if species == 58 and (move == 15 or move == 19) then return 2 end
+            if species == 25 and move == 148 then return 1 end
+            return species == 1 and 4 or species == 0 and -1 or 0
+        end,
         BadgeHas = function(i) return flags[i] or 0 end,
         FieldReady = function() return not busy end,
         StartFieldMoveCutIn = function(slot)
@@ -79,25 +86,50 @@ ready()
 assert(#maps == 1 and maps[1].id == "kanto" and not maps[1].travel)
 assert(not entries[389] and not entries[28], "Unova visits must not unlock travel")
 local tick = idle[428]
-local function known(move, site, value)
-    local e = {move=move, site=site, known=value}
+local function known(move, site, value, slot)
+    local e = {slot=slot or 0, move=move, site=site, known=value}
     hooks["move.known"](e)
     return e.known
 end
+local machines = {[15]=420, [19]=421, [57]=422, [70]=423, [148]=397, [249]=619}
 for site = 0, 2 do
     for move, badge in pairs({[15]=1, [19]=2, [57]=4, [70]=3, [148]=0, [249]=5}) do
-        local item = ({[15]=items.hm01,[19]=items.hm02,[57]=items.hm03,[70]=items.hm04})[move]
         assert(known(move, site, 1) == 0)
         flags[badge] = 1
-        if item then
-            assert(known(move, site, 1) == 1)
-            bag[item] = true
-        end
         assert(known(move, site, 1) == 1 and known(move, site, 0) == 0)
-        flags[badge] = nil
-        if item then bag[item] = nil end
+        bag[machines[move]] = true
+        assert(known(move, site, 1) == 1 and known(move, site, 0) == 0)
+        flags[badge], bag[machines[move]] = nil, nil
     end
 end
+
+-- A machine in the Bag lets compatible members use the move untaught.
+local function member(species, move, egg)
+    return {species=species, form=0, isEgg=egg or 0, move1=move or 33, move2=0, move3=0, move4=0}
+end
+party = {member(58, 15, 1), member(0), member(1), member(58), member(58)}
+flags[1], bag[420] = 1, nil
+assert(not moves.user(15) and known(15, 0, 0, 3) == 0)
+bag[420], flags[1] = true, nil
+assert(select(2, moves.user(15)) == "badge" and known(15, 2, 0, 3) == 0)
+flags[1] = 1
+assert(select(2, moves.user(15)) == 4)
+assert(moves.user(15, 5) == party[5] and not moves.user(15, 1) and not moves.user(15, 3))
+for site = 0, 1 do
+    for slot = 0, 4 do assert(known(15, site, 0, slot) == (slot == 3 and 1 or 0)) end
+end
+for slot = 0, 4 do assert(known(15, 2, 0, slot) == (slot >= 3 and 1 or 0)) end
+party[5].move4 = 15 -- The member that learned Cut goes first.
+assert(select(2, moves.user(15)) == 5 and known(15, 0, 0, 3) == 0)
+party, flags[0], bag[397] = {member(25)}, 1, true
+assert(select(2, moves.flashUser()) == 1)
+zone = 9
+assert(known(15, 2, 0, 0) == 0 and known(15, 0, 1, 0) == 1)
+-- Waterfall needs no badge in Kanto.
+zone, party = 883, {member(1, 127)}
+assert(select(2, moves.user(127)) == 1)
+zone, party, flags[0], bag[397], flags[1], bag[420] = 428, {}, nil, nil, nil, nil
+
 for _, id in ipairs({890, 967}) do
     zone = id
     assert(known(19, 2, 1) == 0)
@@ -107,7 +139,7 @@ assert(known(19, 2, 1) == 1)
 zone = 9
 assert(known(19, 2, 1) == 1)
 zone, flags[1], bag[items.hm01] = 428, 1, true
-party = {{isEgg=1, move1=15}, {isEgg=0, move2=15, move3=19, Name=function() return "Buddy" end}}
+party = {{species=1, form=0, isEgg=1, move1=15}, {species=1, form=0, isEgg=0, move2=15, move3=19, Name=function() return "Buddy" end}}
 answer = 2
 assert(not moves.cut() and starts == 0)
 answer, accept = 1, false

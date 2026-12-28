@@ -259,6 +259,17 @@ typedef struct ModMessageWork {
     u16            units[BW_MOD_TEXT_LAID_OUT_MAX + 1u];
 } ModMessageWork;
 
+/* A queued question is not yet interactive. Expose its ticket only while
+ * the native field menu polls for input, for the private desktop bridge. */
+static u32 active_question;
+#ifdef __wasm__
+__attribute__((export_name("dev_question")))
+u32 dev_question(void)
+{
+    return active_question;
+}
+#endif
+
 /* ------------------------------------------------------------------ */
 /* The event                                                            */
 /* ------------------------------------------------------------------ */
@@ -374,6 +385,7 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
         break;
     case MOD_MESSAGE_SEQ_ASK: {
         int answer;
+        active_question = work->ticket;
         if (bw_mod_message_choice(work->ticket)) {
             answer = FIELD_MSGBG_MenuFuncMain(work->menu);
             if (answer == -1) break;
@@ -383,6 +395,7 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
             if (answer == MOD_MESSAGE_ASK_OPEN) break;
             answer = answer == MOD_MESSAGE_ASK_YES;
         }
+        active_question = 0;
         FIELD_MSGBG_DeleteMenuFunc(work->menu);
         work->menu = NULL;
         bw_mod_text_answer(work->ticket, answer);
@@ -400,6 +413,7 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
         break;
     case MOD_MESSAGE_SEQ_CLOSE:
     default:
+        active_question = 0;
         if (work->plainWin != NULL) {
             FIELD_MSGBG_DeletePlainWin(work->plainWin);
         }

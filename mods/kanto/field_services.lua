@@ -19,3 +19,6 @@ require("mods.adventure.rods")({
     weights = assert(Mod.ReadTable("kanto_weights")),
     pick = require("mods.adventure.fishing"),
 })
+
+require("mods.adventure.repel")()
+Mod.Game.SetMoveReminder(true)

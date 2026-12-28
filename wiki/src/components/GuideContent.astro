@@ -1,0 +1,145 @@
+---
+import Icon from './Icon.astro';
+import Sprite from './Sprite.astro';
+import { zones, pokedex } from '../content/locations.json';
+
+const { entry } = Astro.locals.starlightRoute;
+const [category, key] = entry.id.split('/');
+const zone = category === 'locations' && zones.find((z) => z.slug === key);
+const mon = category === 'pokedex' && pokedex.find((p) => p.id === Number(key));
+const number = '#' + String(key).padStart(3, '0');
+const methods = zone ? zone.tables.length : 0;
+const count = zone && new Set(zone.tables.flatMap((t) => t.entries.map((e) => e.id))).size;
+---
+
+{zone ? (
+  <>
+    <div class="crumb">
+      <a href="/">Locations</a>
+      <b>/</b>
+      {zone.name}
+    </div>
+    <div class="hero">
+      <h1 id="_top">{zone.name}</h1>
+      <div class="h">
+        <Icon name="pin" />
+        {count} species / {methods} {methods === 1 ? 'method' : 'methods'}
+      </div>
+    </div>
+    <div class="method" role="group" aria-label="Encounter method">
+      {zone.tables.map(({ label, anchor }, i) => (
+        <button aria-controls={anchor} aria-pressed={i === 0} class:list={{ sel: i === 0 }}>
+          {label}
+        </button>
+      ))}
+    </div>
+    {zone.tables.map(({ label, anchor, entries }, i) => (
+      <section id={anchor} aria-label={label} hidden={i !== 0}>
+        <div class="row heading">
+          <div>Pokémon</div>
+          <div>Level</div>
+          <div class="rate">Chance</div>
+        </div>
+        {entries.map(({ id, levels, share }) => (
+          <a class="entry row" href={'/pokedex/' + id + '/'}>
+            <div class="item">
+              <Sprite id={id} />
+              {pokedex.find((p) => p.id === id)!.name}
+            </div>
+            <span>{levels}</span>
+            <span class="rate">{share}%</span>
+            <Icon name="next" />
+          </a>
+        ))}
+      </section>
+    ))}
+  </>
+) : mon ? (
+  <>
+    <div class="crumb">
+      <a href="/pokedex/">Pokédex</a>
+      <b>/</b>
+      {number}
+    </div>
+    <div class="hero species">
+      <h1 id="_top">{mon.name}</h1>
+      <div class="h">
+        <Icon name="dex" />
+        {number} / Kanto
+      </div>
+      <Sprite id={mon.id} art />
+    </div>
+    <h2>Wild encounters</h2>
+    <div class="move">
+      {mon.encounters.length ? (
+        <>
+          <div class="row heading">
+            <div>Location</div>
+            <div>Level</div>
+            <div class="rate">Chance</div>
+          </div>
+          {mon.encounters.map((row) => (
+            <a class="entry row" href={'/locations/' + row.slug + '/#' + row.anchor}>
+              <div class="item">
+                <div>
+                  {row.name}
+                  <small>{row.label}</small>
+                </div>
+              </div>
+              <span>{row.levels}</span>
+              <span class="rate">{row.share}%</span>
+              <Icon name="next" />
+            </a>
+          ))}
+        </>
+      ) : (
+        'No random wild encounters recorded. This index excludes gifts and scripted battles.'
+      )}
+    </div>
+  </>
+) : entry.id === 'pokedex' ? (
+  <slot />
+) : !entry.id ? (
+  <>
+    <div class="hero">
+      <h1 id="_top">Locations</h1>
+      <div class="h">
+        <Icon name="pin" />
+        {zones.length} locations
+      </div>
+    </div>
+    <div class="places">
+      {zones.map((z) => (
+        <a class="entry h" href={'/locations/' + z.slug + '/'}>
+          <Icon name="pin" />
+          {z.name}
+        </a>
+      ))}
+    </div>
+  </>
+) : (
+  <article>
+    <h1 id="_top">{entry.data.title}</h1>
+    <slot />
+  </article>
+)}
+<script>
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.method button'));
+  function selectMethod() {
+    const current =
+      tabs.find((tab) => tab.getAttribute('aria-controls') === location.hash.slice(1)) ?? tabs[0];
+    for (const tab of tabs) {
+      const selected = tab === current;
+      tab.classList.toggle('sel', selected);
+      tab.setAttribute('aria-pressed', String(selected));
+      document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !selected;
+    }
+  }
+  for (const tab of tabs)
+    tab.onclick = () => {
+      history.replaceState(history.state, '', '#' + tab.getAttribute('aria-controls'));
+      selectMethod();
+    };
+  selectMethod();
+  window.addEventListener('hashchange', selectMethod);
+</script>

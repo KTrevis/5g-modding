@@ -43,6 +43,7 @@ Mod = {
         GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
+        GetParty = function() return {} end,
         BadgeHas = function(i) assert(i == 4) return badge end,
     },
 }
@@ -107,7 +108,7 @@ reload()
 assert(not actors.caveGuard)
 
 local function surf(known)
-    local e = {move = 57, known = known}
+    local e = {slot = 0, site = 0, move = 57, known = known}
     emit("move.known", e)
     return e.known
 end

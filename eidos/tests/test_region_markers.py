@@ -19,6 +19,36 @@ static BwMapRegion region = {
     },
 };
 
+static BwMapRoamer pins[] = {{100,1},{100,2},{100,3},{888,4}};
+static int visible;
+const BwMapRoamer *bw_map_roamers(int *count) { *count = visible; return pins; }
+const UiImage *ui_mon_icon(u16 species, u8 form, int frame)
+{
+    static u8 color[4][32*32*4];
+    static UiImage icons[4];
+    assert(species < 4 && !form && !frame);
+    color[species][4*(16*32+16)] = species;
+    color[species][4*(16*32+16)+3] = 255;
+    icons[species] = (UiImage){32,32,color[species]};
+    return &icons[species];
+}
+static int drawn;
+void ui_image(EidosUiCtx *c, int x, int y, const UiImage *im, int k)
+{
+    assert(k == 1 && im->w == 32 && im->h == 32);
+    assert(x >= 0 && y >= 0 && x+32 <= c->canvas->w && y+32 <= c->canvas->h);
+    ++drawn;
+    c->canvas->rgba[4*((y+16)*c->canvas->w+x+16)] = im->rgba[4*(16*32+16)];
+}
+void ui_fill(EidosUiCtx *c,int x,int y,int w,int h,u32 rgb,int a)
+{
+    (void)c; (void)x; (void)y; (void)w; (void)h; (void)rgb;
+    assert(a > 0 && a < 255);
+}
+void ui_line(EidosUiCtx *c,int x,int y,int x1,int y1,u32 rgb,int a)
+{
+    (void)c; (void)x; (void)y; (void)x1; (void)y1; (void)rgb; (void)a;
+}
 static u32 generation = 1;
 static int index_reads;
 int bw_data_path(char *path, size_t n, const char *file)
@@ -67,6 +97,27 @@ int main(void)
     region.towns[0][3] = 0;
     assert(!ui_region_landing(100, 103, &x, &y));
     assert(ui_region_rows(100, rows) == 3 && !rows[0][12]);
+    visible = 4;
+    const u8 *pixels = ui_region_pixels();
+    int found[256] = {0};
+    for (int i = 0; i < 256*168; ++i) ++found[pixels[4*i]];
+    assert(found[1] && found[2] && found[3]);
+    /* HD uses the clean map plus one native-sized draw per pin. */
+    const UiImage *clean = ui_region_map();
+    for (int i = 0; i < 256*168*4; ++i) assert(!clean->rgba[i]);
+    u8 canvas_pixels[192*126*4] = {0};
+    EidosUiCanvas canvas = {192,126,1,canvas_pixels,0};
+    EidosUiCtx ctx = {.canvas=&canvas, .clip={0,0,192,126}};
+    drawn = 0;
+    ui_region_roamers(&ctx, &region, ctx.clip, 4096, 0, 0);
+    assert(drawn == 3);
+    ui_region_roamers(&ctx, &region, ctx.clip, 8192, 0, 0);
+    assert(drawn == 3); /* outside the zoomed viewport */
+    ui_region_roamers(&ctx, &region, ctx.clip, 8192, -120, -90);
+    assert(drawn == 6);
+    visible = 0;
+    pixels = ui_region_pixels();
+    for (int i = 0; i < 256*168*4; ++i) assert(!pixels[i]);
     assert(index_reads == 1);
     assert(bw_region_labels("missing", &labels) == 0);
     assert(ui_region_rows(101, NULL) == 1 && index_reads == 2);

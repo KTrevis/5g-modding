@@ -25,7 +25,7 @@ actors.onTalk(misty, Gym.leader {
     retry = "Misty: Come back for your Cascade Badge in a moment.",
     earned = function()
         Q.say(G.GetPlayer().name .. " received the Cascade Badge!")
-        Q.say("Misty: Once you teach a Pokémon Cut, you can use it outside battle, too.")
+        Q.say("Misty: Once you have HM01, a Pokémon that can learn Cut can use it outside battle, too.")
     end,
     prize = {
         flag = "gotTM11", item = items.tm11, title = "TM11", caption = "BubbleBeam", jingle = items.keyItemJingle,

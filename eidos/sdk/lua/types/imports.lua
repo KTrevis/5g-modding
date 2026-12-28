@@ -29,7 +29,7 @@
 -- adventure
 ---@class AdventureFieldMoves
 ---@field canUseFieldMove fun(move: integer): boolean, string? Check regional permissions.
----@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a party member or explain why none qualifies.
+---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a member that learned the move, else a compatible one if the machine is in the Bag. Return the member and its one-based slot, or nil and a reason.
 ---@field use fun(mon: EidosPokemon, slot: integer, name: string, prompt: string, onStart?: fun(): boolean): boolean Confirm and play the field move.
 
 ---@class SafariState
@@ -40,14 +40,17 @@
 ---@field turns integer
 ---@field mood 'watching'|'eating'|'angry'
 
----@alias SafariBattle fun(species: integer, level: integer, onReturn?: fun(outcome: integer?)): integer|boolean|nil
+---@alias SafariBattle fun(species: integer, level: integer, onReturn?: fun(outcome: integer?), traits?: EidosWildTraits): integer|boolean|nil
 
 ---Roll once against cumulative encounter thresholds. Return species and level.
 ---@alias RollEncounter fun(slots: integer[][], limits: integer[]): integer, integer
 
 ---@class FieldMoveRegion
 ---@field contains fun(zone: integer): boolean
----@field permits table<integer, {badge: integer}>
+---@field permits table<integer, {badge: integer?, item: integer?}> Zero-based badge and the machine item that replaces learning the move.
+
+---Ask to use another Repel each time one wears off on the field. Call once.
+---@alias RegisterRepel fun()
 
 ---Bind move permissions and animation timing to this campaign.
 ---@alias BuildFieldMoves fun(region: FieldMoveRegion, awaitField: function): AdventureFieldMoves
@@ -106,16 +109,40 @@
 ---@field limits integer[] Cumulative slot thresholds.
 ---@field eligible fun(event:table):boolean
 ---@field override? fun():boolean Handle a scripted encounter in place of a random one.
----@field battle fun(species:integer, level:integer)
+---@field known? fun():boolean Hide the list from search devices until this returns true.
+---@field battle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits)
 
 ---@alias InstallStepEncounters fun(spec:AdventureStepEncounters)
+
+---@class AdventureRoamerConfig
+---@field prefix string Stable save key prefix.
+---@field zones integer[] Canonical zone IDs in route order.
+---@field links integer[][] Adjacent route indices, one list per route.
+---@field aliases? table<integer,integer> Extra zone ID to route index.
+---@field outdoor? integer[] Zones triggering movement. Defaults to zones.
+---@field pokemon {species:integer|fun(state:table):integer,level:integer}[] Stable save order, distinct species.
+---@field enabled? fun(state:table):boolean
+---@field visible? fun(state:table,species:integer):boolean
+---@field encounter? integer One encounter in this many eligible rolls. Default 4.
+---@field jump? integer One long jump in this many moves. Default 16.
+---@field accept? fun(event:table):boolean Replace the grass and Surf filter.
+
+---@class AdventureRoamers
+---@field fields fun(prefix:string,count:integer):table<string,string> Flat save declarations.
+---@field register fun(config:AdventureRoamerConfig):fun() Install once per campaign. Call the returned function after an unlock or visibility change.
+
+---@class AdventureSearches
+---@field list fun(zone:integer, method:EidosWildMethod, slots:integer[][], limits:integer[], known?:fun():boolean) Declare a zone's encounters.
+---@field publish fun() Refresh the lists. Call it when a zone opens.
+---@field active fun():boolean A search is running here: hold the random rolls.
+---@field take fun(zone:integer):integer?, integer?, EidosWildTraits? Species, level and traits of a Pokémon that was reached. Each one is returned once.
 
 -- battle-kit
 ---@alias BattleKit BattleKitAPI
 
 ---@class BattleOrchestration
 ---@field trainer fun(trainer:integer, name:string, class?:integer):integer
----@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer):integer|true|nil
+---@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits):integer|true|nil
 ---@field attachBattle fun(profile:EidosBattleProfile, onReturn?:fun(outcome:integer?)):boolean
 ---@alias BattleOrchestrate fun(scheduler:table):BattleOrchestration
 
@@ -476,7 +503,15 @@
 ---@field onReward? fun() Show the receipt after a successful grant.
 ---@field onVictory? fun(rematch:boolean) After every win.
 
+---@class TrainerLook
+---@field dirs? integer[] Directions the trainer can face. Defaults to all four.
+---@field walk? string Closed round from the post, for example "R3 D2 L3 U2".
+---@field area? string[] Tiles open to wandering, one string per row. H marks the post, o an open tile.
+---@field sight? integer Maximum range while looking around. The placement's own range still applies.
+---@field spin? boolean Follow the list in order at a fixed pace instead of picking at random.
+
 ---@class TrainerKitOptions
+---@field looks? table<string,TrainerLook> Trainers that look around or walk, by trainer ID.
 ---@field onSight? fun(sprite:integer?, class?:integer):function? Start an automatic encounter and optionally return its cleanup.
 ---@field onTalk? fun(npc:EidosQuestNPC, callback:function, when?:function) Bind native interactions.
 ---@field place? fun(spec:table):function? Campaign actor placement with facing and talk.

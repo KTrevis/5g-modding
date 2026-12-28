@@ -472,21 +472,40 @@ int bw_fishing_pick_slot(u16 rod, u16 zone, u32 roll)
 
 /* Codes are explicit so changing encounter tables or adding a rod does
  * not change registered items in existing saves. 255 is the list cancel ID. */
-u32 bw_fishing_shortcut_item(u32 code)
+static u32 shortcut_item(const char *shortcuts, const char *codes, u32 code)
 {
     if (code <= 25 || code >= 255) return 0;
     int item, reverse;
-    int owner = export_owner("rod_shortcuts", code, &item);
+    int owner = export_owner(shortcuts, code, &item);
     if (!owner || item <= 0 || item > 65535 || item == 447 ||
-        export_owner("rod_codes", item, &reverse) != owner || reverse != (int)code) return 0;
+        export_owner(codes, item, &reverse) != owner || reverse != (int)code) return 0;
     return item;
 }
 
-u32 bw_fishing_shortcut_code(u32 item)
+u32 bw_fishing_shortcut_item(u32 code)
+{
+    return shortcut_item("rod_shortcuts", "rod_codes", code);
+}
+
+/* A key item its mod handles with Mod.OnFieldItem. */
+u32 bw_field_shortcut_item(u32 code)
+{
+    return bw_fishing_shortcut_item(code) ? 0 : shortcut_item("item_shortcuts", "item_codes", code);
+}
+
+/* Every registered item a mod added: its name in the list. */
+u32 bw_mod_shortcut_item(u32 code)
+{
+    u32 rod = bw_fishing_shortcut_item(code);
+    return rod ? rod : bw_field_shortcut_item(code);
+}
+
+u32 bw_mod_shortcut_code(u32 item)
 {
     int code;
-    return item && item <= 65535 && bw_mod_table_export("rod_codes", item, &code) &&
-           bw_fishing_shortcut_item(code) == item ? (u32)code : 25;
+    return item && item <= 65535 &&
+           (bw_mod_table_export("rod_codes", item, &code) || bw_mod_table_export("item_codes", item, &code)) &&
+           bw_mod_shortcut_item(code) == item ? (u32)code : 25;
 }
 
 void bw_fishing_select(u32 item)

@@ -125,6 +125,10 @@ typedef struct {
 int  bw_sdat_parse_decl(const char *text, BwSdatDecl *out, char *err, size_t err_size);
 void bw_sdat_decl_free(BwSdatDecl *decl);
 
+/* Apply complete `seq NAME = - bank=LOCAL_BANK ...` settings atomically.
+ * Keeps file names, declaration order and the original audio intact. */
+int bw_sdat_configure(BwSdatDecl *base, const char *text, char *err, size_t en);
+
 /*
  * Merge `count` mods' additions into the archive image `base`.  On success
  * returns 0 and stores a malloc'ed image in *out (release with free) and its

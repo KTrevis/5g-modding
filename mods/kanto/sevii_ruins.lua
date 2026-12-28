@@ -3,35 +3,6 @@ local actors, Trainer, moves = require("actors"), require("trainer"), require("f
 local fx, M = require("mods.visual-effects.field"), require("mods.actors.patrol").Move
 local s = Q.data
 
-local function contest()
-    local found = false
-    for _, mon in ipairs(G.GetParty()) do
-        if mon.isEgg == 0 and mon.species == 214 then found = true break end
-    end
-    if not found then return Q.say("I study the horns of Heracross. Bring one in from Pattern Bush and I'll measure it!") end
-    if Q.ask("May I measure your Heracross? Every new record earns a Nest Ball.") ~= 1 then return end
-    local mon = Q.choosePokemon("Which Pokémon?", function(m)
-        if m.isEgg == 0 then return m:Name() .. " Lv. " .. m.level end
-    end)
-    if not mon then return end
-    if mon.species ~= 214 then return Q.say("I need a Heracross. Look for that huge forked horn!") end
-    local size = 1200 + (mon.personality ~ (mon.personality >> 16)) % 601
-    local record = s.heracrossRecord or 0
-    Q.say("From its feet to the tip of its horn... " .. size .. " mm!")
-    if size == record then return Q.say("That's an exact match for my record!") end
-    if size < record then return Q.say("My record is " .. record .. " mm. This one falls just short.") end
-    if not Q.player:receiveItem(8) then return Q.say("No room for a Nest Ball? Bring it back when you have space.") end
-    s.heracrossRecord = size
-    Q.say("A new record! I'll put it on the chart.")
-    Q.reward(8, "Nest Ball", "Heracross contest")
-end
-actors.place {zone=862, id="heracross-judge", sprite=26, x=4, z=8, dir=1, talk=contest}
-local function chart()
-    Q.say(s.heracrossRecord and "Largest Heracross: " .. s.heracrossRecord .. " mm." or "A blank chart for measuring Heracross.")
-end
-Q.map(862):onInteract(9,2,chart)
-Q.map(861):onInteract(9,2,chart) -- The town keeps a copy of the latest record.
-
 local function quake()
     local p = Q.player:position()
     local function strike(t)
@@ -140,7 +111,7 @@ bug(1,"Bethany",48,15,35,18,{{113,50,30,3,135,47}},
 bug(2,"Allison",10,5,35,18,{{35,48,56,3,47,107},{35,48,56,118,60,107},{36,48,56,3,60,115}},
     "Watch the pattern of their steps.", "The biggest one leads the dance.")
 bug(3,"Garret",51,6,11,2,{{214,49,62,31,280,30}},
-    "I found a champion on this very tree!", "The judge on Water Path measures Heracross.")
+    "I found a champion on this very tree!", "That horn can lift a whole log!")
 bug(4,"Jonah",12,13,11,2,{{193,45,3,17,48,49},{15,45,68,41,31,97},{193,46,3,17,48,49},{15,47,68,41,31,97}},
     "Get ready for a whole swarm!", "I can tell them apart by the pitch of their buzz.")
 bug(5,"Vance",37,23,11,2,{{48,48,14,93,79,141},{49,48,19,60,78,16}},

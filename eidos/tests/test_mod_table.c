@@ -80,7 +80,7 @@ int main(void)
     BW_CHECK_EQ("no campaign fallback", bw_checkpoint_id(0), 0);
     BW_CHECK_EQ("no campaign visit", bw_checkpoint_id(439), 0);
     BW_CHECK_EQ("unresolved checkpoint", bw_checkpoint_read(0x8000 | 439, NULL, NULL, NULL, NULL), 0);
-    BW_CHECK_EQ("native empty shortcut", bw_fishing_shortcut_code(665), 25);
+    BW_CHECK_EQ("native empty shortcut", bw_mod_shortcut_code(665), 25);
     BW_CHECK_EQ("unregistered shortcut", bw_fishing_shortcut_item(26), 0);
     BW_CHECK_EQ("no alternate rods", bw_fishing_is_rod(665), 0);
     BW_CHECK_EQ("no alternate encounters", bw_fishing_member(665, 428), -1);
@@ -90,7 +90,7 @@ int main(void)
 
     printf("reset\n");
     bw_mod_table_reset();
-    BW_CHECK_EQ("reset clears shortcuts", bw_fishing_shortcut_code(665), 25);
+    BW_CHECK_EQ("reset clears shortcuts", bw_mod_shortcut_code(665), 25);
     BW_CHECK_EQ("reset clears pending rod", bw_fishing_take_rod(), 447);
     BW_CHECK_EQ("reset removes Centers", bw_checkpoint_id(439), 0);
     BW_CHECK_EQ("the reset drops every table",

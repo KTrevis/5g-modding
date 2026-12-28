@@ -20,7 +20,7 @@ end
 function moves.cut(prompt, hint)
     local mon, slot = check(15, hint or "A Pokémon can use Cut to clear the way.",
         "You'll need the Cascade Badge from Cerulean to use Cut here.",
-        "Teach Cut to a Pokémon with HM01, then bring it here.")
+        "You'll need HM01 and a Pokémon that can learn Cut.")
     ---@cast slot integer
     return mon and moves.use(mon, slot, "Cut", prompt or "Use Cut?")
 end
@@ -28,7 +28,7 @@ end
 function moves.strength(prompt, hint, badgeHint, partyHint)
     local mon, slot = check(70, hint or "This boulder needs Strength.",
         badgeHint or "You need the Rainbow Badge to use Strength.",
-        partyHint or "Bring a Pokémon that knows Strength.")
+        partyHint or "You'll need HM04 and a Pokémon that can learn Strength.")
     ---@cast slot integer
     return mon and moves.use(mon, slot, "Strength", prompt)
 end

@@ -91,6 +91,7 @@
 #include "mod_v6.h"
 #include "mod_v7.h"
 #include "bw_limits.h"
+#include "type_chart.h"
 #include "mod_context.h"
 #include "overlay.h"
 #include "port.h"
@@ -433,6 +434,33 @@ void bw_mod_state_set_game_data(void *game_data)
 void *bw_mod_state_game_data(void)
 {
     return g_game_data;
+}
+
+/* The Pokedex as the battle began: the species its own Pokemon add when they
+ * come out are not known yet (engine/ui/battle/effect.c). */
+extern u32 ZUKAN_SAVE_IsSeen(struct ZukanSave *, u16) __attribute__((weak));
+static struct GameData *live_game_data(void);
+static u8 g_battle_seen[2048 / 8];
+
+void bw_mod_state_keep_seen(void)
+{
+    struct ZukanSave *dex = NULL;
+    u32 i, last = bw_limit_get(BW_PORT_LIMIT_SPECIES_LAST);
+
+    memset(g_battle_seen, 0, sizeof g_battle_seen);
+    if (g_game_data != NULL && ZUKAN_SAVE_GetFromGameData != NULL && ZUKAN_SAVE_IsSeen != NULL) {
+        dex = ZUKAN_SAVE_GetFromGameData(live_game_data());
+    }
+    for (i = 1; dex != NULL && i <= last && i < sizeof g_battle_seen * 8u; i++) {
+        if (ZUKAN_SAVE_IsSeen(dex, (u16)i) == 1u) {
+            g_battle_seen[i >> 3] |= (u8)(1u << (i & 7u));
+        }
+    }
+}
+
+int bw_battle_species_known(u32 species)
+{
+    return species < sizeof g_battle_seen * 8u && (g_battle_seen[species >> 3] >> (species & 7u) & 1u) != 0;
 }
 
 /* Bind the battle's main object (a struct BtlMain *), or NULL when the
@@ -1900,6 +1928,24 @@ static s32 state_type_effect(u32 atk, u32 def1, u32 def2)
     return (a >= 0 && a <= 5) ? quarters[a] : -1;
 }
 
+/* The game's class of a type against a pair (0 none, 1 a quarter, 2 a half, 3 neutral, 4 twice, 5 four times), with
+ * the types mods add; -1 outside a battle. */
+int bw_battle_type_class(u32 atk, u32 def1, u32 def2)
+{
+    const u32 count = bw_type_count();
+    int a;
+
+    if (ov093_BTL_CALC_GetTypeAffinity == NULL || ov093_BTL_CALC_CombineTypeAffinity == NULL || atk >= count
+        || def1 >= count || !bw_overlay_is_loaded(93u)) {
+        return -1;
+    }
+    a = ov093_BTL_CALC_GetTypeAffinity((int)atk, (int)def1);
+    if (def2 != def1 && def2 < count) {
+        a = ov093_BTL_CALC_CombineTypeAffinity(a, ov093_BTL_CALC_GetTypeAffinity((int)atk, (int)def2));
+    }
+    return a >= 0 && a <= 5 ? a : -1;
+}
+
 static s32 state_battle_weather(void)
 {
     if (g_battle_wild < 0) {
@@ -2062,6 +2108,32 @@ static s32 state_species_learns(u16 species, u16 form, u16 move, u8 level)
         }
     }
     return how | (s32)k->how[move];
+}
+
+/* A member with a level-up move at or below its level that it does not know:
+ * the list WAZA_OSHIE_CreateMoveList makes for the relearner is not empty. */
+int bw_mod_state_can_relearn(const void *mon)
+{
+    struct PokemonParam *pp = (struct PokemonParam *)mon;
+    const LearnKept *k;
+    u32 level, i, j;
+
+    if (pp == NULL || POKE_TOOL_GetPartyValue == NULL || POKE_TOOL_GetPartyValue(pp, 0x4C, 0) != 0u) {
+        return 0;
+    }
+    level = POKE_TOOL_GetPartyValue(pp, 0x9E, 0);
+    k = learn_of((u16)POKE_TOOL_GetPartyValue(pp, 0x05, 0), (u16)POKE_TOOL_GetPartyValue(pp, 0x6F, 0));
+    for (i = 0; k != NULL && i + 1u < BW_LEARNSET_BYTES / 2u && k->levelup[i] != 0xFFFFu; i += 2u) {
+        if (k->levelup[i + 1u] > level) {
+            continue;
+        }
+        for (j = 0; j < 4u && POKE_TOOL_GetPartyValue(pp, 0x36u + j, 0) != k->levelup[i]; j++) {
+        }
+        if (j == 4u) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static u32 state_play_seconds(void)
@@ -2299,6 +2371,48 @@ int bw_scene_player_active(void)
     return bw_scene_can_warp() && !g_battle_main;
 }
 
+/* The Repel's steps: a counter of the save's (move_pokemon_save.c). */
+extern void *MOVE_POKEMON_SAVE_GetBlock(void *saveControl) __attribute__((weak));
+extern void MOVE_POKEMON_SAVE_SetCooldown(void *save, u8 steps) __attribute__((weak));
+#define REPEL_STEPS_AT 0x31
+
+static u8 *repel_save(void)
+{
+    void *save;
+
+    if (g_game_data == NULL || GAME_DATA_GetSaveControl == NULL || MOVE_POKEMON_SAVE_GetBlock == NULL) {
+        return NULL;
+    }
+    save = GAME_DATA_GetSaveControl(live_game_data());
+    return save != NULL ? (u8 *)MOVE_POKEMON_SAVE_GetBlock(save) : NULL;
+}
+
+int bw_lua_repel_steps(void)
+{
+    const u8 *save = repel_save();
+
+    return save != NULL ? save[REPEL_STEPS_AT] : -1;
+}
+
+/* As ITEMMENU_UseRepel (ov070): one leaves the Bag and its steps start, unless
+ * a Repel still works. */
+int bw_lua_use_repel(u16 item)
+{
+    u8 *save = repel_save();
+    u32 steps;
+
+    if (save == NULL || save[REPEL_STEPS_AT] != 0 || (item != 0x4C && item != 0x4D && item != 0x4F)
+        || MOVE_POKEMON_SAVE_SetCooldown == NULL || FILE_UTIL_GetItemParam == NULL) {
+        return 0;
+    }
+    steps = FILE_UTIL_GetItemParam(item, 2, BW_STATE_BAG_HEAP);
+    if (steps == 0 || steps > 0xFFu || !bw_lua_item_remove(item, 1)) {
+        return 0;
+    }
+    MOVE_POKEMON_SAVE_SetCooldown(save, (u8)steps);
+    return 1;
+}
+
 struct GameSystem *bw_scene_field(void)
 {
     if (!bw_scene_can_warp() || !GAMESYSTEM_GetFieldMap ||
@@ -2343,6 +2457,18 @@ int bw_lua_field_ready(void)
 {
     return bw_scene_field() != NULL;
 }
+
+#ifdef __wasm__
+/* Private desktop controller. Never dereference the player during a field
+ * transition. Pack zone and the same two cells that Lua PlayerPos reads. */
+__attribute__((export_name("dev_walk_position")))
+u64 dev_walk_position(void)
+{
+    s16 x, y, z;
+    if (!bw_scene_field() || state_player_pos(&x, &y, &z)) return 0;
+    return (1ull << 48) | ((u64)(u16)state_zone() << 32) | ((u32)(u16)x << 16) | (u16)z;
+}
+#endif
 
 extern void *ov021_FIELDMAP_GetFld3dCi(void *) __attribute__((weak));
 extern void *ov021_FLD3D_CI_StartPartyMemberSequence(void *, void *, int) __attribute__((weak));

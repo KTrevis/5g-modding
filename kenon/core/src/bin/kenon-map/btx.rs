@@ -884,6 +884,14 @@ impl Pack {
         Ok(false)
     }
 
+    pub fn hgss_terrain(&mut self, set: &Tex0, slot: usize, id: &str) -> Result<()> {
+        self.texture(set, slot, id)?;
+        if let Some(palette) = set.standalone_palette(slot) {
+            self.colors.insert(format!("{id}_pl"), palette);
+        }
+        Ok(())
+    }
+
     pub fn texture(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {
         let t = set.raw_texture(i).ok_or("Missing texture")?;
         if self

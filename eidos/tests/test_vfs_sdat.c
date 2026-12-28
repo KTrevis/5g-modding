@@ -292,6 +292,17 @@ static int test_parse(void)
     BW_CHECK_EQ("default volume", d.entries[3].volume, 127);
     BW_CHECK_EQ("default cpr", d.entries[3].cpr, 64);
     BW_CHECK_EQ("default player", d.entries[3].player, 0);
+    BW_CHECK_EQ("bad bank cancels all", bw_sdat_configure(&d,
+        "seq s1 = - bank=b1 volume=1\nseq s2 = - bank=nope", err, sizeof(err)), -1);
+    BW_CHECK_EQ("unchanged", d.entries[2].volume, 100);
+    BW_CHECK_EQ("no file override", bw_sdat_configure(&d,
+        "seq s1 = other.sseq bank=b1", err, sizeof(err)), -1);
+    BW_CHECK_EQ("override", bw_sdat_configure(&d,
+        "seq s1 = - bank=b1 volume=52 player=4", err, sizeof(err)), 0);
+    BW_CHECK_EQ("same file", strcmp(d.entries[2].file, "s1.sseq"), 0);
+    BW_CHECK_EQ("changed bank", strcmp(d.entries[2].refs[0], "b1"), 0);
+    BW_CHECK_EQ("changed volume", d.entries[2].volume, 52);
+    BW_CHECK_EQ("changed player", d.entries[2].player, 4);
     bw_sdat_decl_free(&d);
 
     BW_CHECK_EQ("dup name", bw_sdat_parse_decl("wavarc a = a\nwavarc a = b\n", &d, err, sizeof(err)), -1);

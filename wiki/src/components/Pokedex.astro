@@ -1,0 +1,50 @@
+---
+import Icon from './Icon.astro';
+import Sprite from './Sprite.astro';
+import { pokedex } from '../content/locations.json';
+---
+
+<div class="hero">
+  <h1 id="_top">Pokédex</h1>
+  <div class="h">
+    <Icon name="dex" />
+    {pokedex.length} Pokémon
+  </div>
+</div>
+<div class="dex-filter" data-pagefind-ignore>
+  <input
+    type="search"
+    aria-label="Filter Pokémon by name or number"
+    placeholder="Name or Pokédex number"
+  />
+  <div class="dex">
+    {pokedex.map(({ id, name }) => (
+      <a href={'/pokedex/' + id + '/'}>
+        <small>#{String(id).padStart(3, '0')}</small>
+        <Sprite id={id} lazy />
+        {name}
+      </a>
+    ))}
+  </div>
+  <p role="status" hidden>
+    No matching Pokémon.
+  </p>
+</div>
+<script>
+  const search = document.querySelector<HTMLInputElement>('.dex-filter input')!;
+  const cards = document.querySelectorAll<HTMLAnchorElement>('.dex-filter a');
+  const empty = document.querySelector<HTMLElement>('.dex-filter [role="status"]')!;
+  const normalize = (text: string) => text.toLowerCase().replace(/[\s.#’']/g, '');
+
+  function filter() {
+    const query = normalize(search.value);
+    let matches = 0;
+    for (const card of cards) {
+      card.hidden = !normalize(card.textContent ?? '').includes(query);
+      if (!card.hidden) matches++;
+    }
+    empty.hidden = matches > 0;
+  }
+  search.addEventListener('input', filter);
+  window.addEventListener('pageshow', filter);
+</script>

@@ -9,3 +9,6 @@ local wild, sight = refused()
 assert(wild == true and sight == true)
 assert(not pcall(explore, {"maybe"}) and not pcall(explore, {"on", "off"}) and S.exploring)
 assert(explore({"off"}).exploring == false and not refused())
+S.skipWild = true
+wild, sight = refused()
+assert(wild and not sight and not S.exploring)
