@@ -2,6 +2,12 @@
   {
     "date": "2026-12-28",
     "changes": [
+      "HD-2D is back on Android under Display > Lighting."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
       "Android now resets the display after you tap Play."
     ]
   },
