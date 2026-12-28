@@ -1,3 +1,8 @@
+# Repository language
+
+- Write new repository text in English, including documentation, comments, interface text, release notes, and Git commit subjects and bodies. Keep chat replies in the user's language.
+- Preserve proper names, original game data and intentional localization resources.
+
 # Black's original content
 
 - Never overwrite any content of Black: text, dialogue, trainers, parties, pictures, items, maps, scripts, sounds or tables. The original must stay intact while a mod is active. Add a new slot after the game's own and point the mod to it. If the engine has no room, extend the engine.
@@ -48,7 +53,7 @@
 
 # Kanto releases
 
-- Before publishing a game release with `./deploy game` or the interactive Game action, use the [kanto-changelog skill](.agents/skills/kanto-changelog/SKILL.md) to review the published version and prepare player-facing notes. Skip local builds, reports-only updates and relay deployments.
+- Before publishing a game release with `./deploy game` or the interactive Game action, use the [kanto-changelog skill](.agents/skills/kanto-changelog/SKILL.md) to review the published version and prepare player-facing notes in English. Skip local builds, reports-only updates and relay deployments.
 
 # YouTube
 

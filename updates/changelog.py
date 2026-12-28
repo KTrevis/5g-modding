@@ -25,7 +25,7 @@ def validate(history):
             if (not isinstance(line, str) or not 1 <= len(line) <= 56
                     or line.strip() != line or not line.isprintable()
                     or any(ord(c) > 255 and c not in "œŒ" for c in line)):
-                raise ValueError(f"Use 1–56 printable French characters per change: {line!r}")
+                raise ValueError(f"Use 1–56 printable characters supported by the launcher per change: {line!r}")
     return history
 
 
@@ -40,7 +40,7 @@ def prepend(history, changes, date):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("changes", nargs="*", help="One quoted sentence per change")
+    parser.add_argument("changes", nargs="*", help="One quoted English sentence per change")
     parser.add_argument("--date", default=datetime.date.today().isoformat())
     args = parser.parse_args()
     history = read()

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Changelog Kanto"
-  short_description: "Préparer les notes de mise à jour du lanceur Kanto"
-  default_prompt: "Utilise $kanto-changelog pour rédiger les nouveautés du prochain déploiement."
+  display_name: "Kanto changelog"
+  short_description: "Prepare English release notes for the Kanto launcher"
+  default_prompt: "Use $kanto-changelog to write English release notes for the next Kanto deployment."

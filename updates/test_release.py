@@ -67,11 +67,15 @@ class UpdateTests(unittest.TestCase):
 
     def test_launcher_changelog(self):
         import changelog
+        with patch.object(changelog, "read", return_value=[]):
+            release.build(None, self.public, self.key, ["navdex"])
+        empty = (self.public / "manifest.json").read_bytes()
+        self.assertEqual(release.verify(empty, self.key.public_key())["changelog"], [])
         history = []
         for day in range(1, 8):
-            history = changelog.prepend(history, [f"Édition {day}"], f"2026-12-0{day}")
+            history = changelog.prepend(history, [f"Release {day}"], f"2026-12-0{day}")
         self.assertEqual(len(history), 5)
-        self.assertEqual(changelog.prepend(history, ["Édition 7"], "2026-12-07"), history)
+        self.assertEqual(changelog.prepend(history, ["Release 7"], "2026-12-07"), history)
         for lines in ([], ["a"] * 4, ["x" * 57], ["a\nb"], ["🔥"], [""]):
             with self.assertRaises(ValueError):
                 changelog.prepend(history, lines, "2026-12-08")
@@ -87,7 +91,7 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(query(self.root)["changelog"], history)
         from cryptography.exceptions import InvalidSignature
         with self.assertRaises(InvalidSignature):
-            release.verify(raw.replace(b"dition 7", b"dition 8"), self.key.public_key())
+            release.verify(raw.replace(b"Release 7", b"Release 8"), self.key.public_key())
 
     def test_glitchtip_build_config(self):
         name = "KANTO_GLITCHTIP_DSN"
