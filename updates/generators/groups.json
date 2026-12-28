@@ -1,0 +1,11 @@
+{
+  "graphics": "convert",
+  "trainers": "convert",
+  "casino": "convert",
+  "sound": "convert",
+  "sdat": "convert",
+  "models": "convert",
+  "sprites": "convert",
+  "audio": "convert",
+  "metadata": "convert"
+}

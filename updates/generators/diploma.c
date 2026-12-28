@@ -1,0 +1,176 @@
+// Rebuild the certificate and the reduced reward icon from Black's NARC.
+#include "input.h"
+static u32 paper[192][256], felt[192][256], star[24][24], icon[48][64];
+static u32 colors[82], queue[196*45];
+static u8 ink[192][256];
+static int count;
+static u8 *dst;
+static u32 used, limit;
+
+static u32 word(const u8 *p) {
+    u32 value;
+    memcpy(&value,p,4);
+    return value;
+}
+
+static u32 pixel(const u8 *art, const u8 *pal, int tile, int i, int bank) {
+    int c=(art[48+tile*32+i/2]>>(4*(i&1)))&15;
+    if (!c) return 0;
+    int offset=40+32*bank+2*c;
+    int rgb=pal[offset]+256*pal[offset+1];
+    // Reserve zero for transparency.
+    return 0x1000000 | ((rgb&31)*255/31<<16) | (((rgb>>5)&31)*255/31<<8) | ((rgb>>10)&31)*255/31;
+}
+
+static int stamp(void) {
+    int left=24,right=0,top=24,bottom=0,stars=0;
+    for (int y=0;y<24;y++) for (int x=0;x<24;x++) if (star[y][x]) {
+        if (x<left) left=x;
+        if (x>right) right=x;
+        if (y<top) top=y;
+        if (y>bottom) bottom=y;
+    }
+    for (int y=75;y<120;y++) for (int x=30;x<226;x++)
+        ink[y][x]=paper[y][x] && (paper[y][x]&255)<110;
+    for (int y=75;y<120;y++) for (int x=30;x<226;x++) if (ink[y][x]) {
+        int a=x,b=y,c=x,d=y,n=1;
+        queue[0]=256*y+x;
+        ink[y][x]=0;
+        for (int i=0;i<n;i++) {
+            int u=queue[i]%256,v=queue[i]/256;
+            if (u<a) a=u;
+            if (u>c) c=u;
+            if (v<b) b=v;
+            if (v>d) d=v;
+            for (int j=v-1;j<=v+1;j++) for (int k=u-1;k<=u+1;k++) if (ink[j][k]) {
+                ink[j][k]=0;
+                queue[n++]=256*j+k;
+            }
+        }
+        if (n<=20) continue;
+        stars++;
+        int dx=(a+c-left-right)/2,dy=(b+d-top-bottom)/2;
+        for (int j=0;j<24;j++) for (int k=0;k<24;k++)
+            if (star[j][k]) paper[dy+j][dx+k]=star[j][k];
+    }
+    return stars==7;
+}
+
+static int add(u32 rgb) {
+    if (!rgb) return 1;
+    int i=0;
+    while (i<count && colors[i]<rgb) i++;
+    if (i<count && colors[i]==rgb) return 1;
+    if (count>=81) return 0;
+    for (int k=count;k>i;k--) colors[k]=colors[k-1];
+    colors[i]=rgb;
+    count++;
+    return 1;
+}
+
+static u32 reduce(int x,int y) {
+    int n=0,sum[3]={0};
+    for (int j=y;j<y+4;j++) for (int i=x;i<x+4;i++) {
+        u32 rgb=paper[j][i];
+        if (!rgb) continue;
+        n++;
+        for (int k=0;k<3;k++) sum[k]+=(rgb>>(16-8*k))&255;
+    }
+    if (n<8) return 0;
+    double best=200000;
+    u32 match=0;
+    for (int i=0;i<count;i++) {
+        double score=0;
+        for (int k=0;k<3;k++) {
+            double diff=((colors[i]>>(16-8*k))&255)-(double)sum[k]/n;
+            score+=diff*diff;
+        }
+        if (score<best) { best=score; match=colors[i]; }
+    }
+    return match;
+}
+
+static void put(u8 c) {
+    if (used<limit) dst[used]=c;
+    used++;
+}
+
+static void text(const char *s) { while (*s) put(*s++); }
+
+static int code(int i) {
+    int c=35+i;
+    if (c>=48) c+=10;
+    if (c>=92) c++;
+    return c;
+}
+
+static void row(const u32 *r,int width) {
+    put('"');
+    for (int x=0;x<width;) {
+        int i=0,n=1;
+        while (i<count && colors[i]!=r[x]) i++;
+        put(i==count?'!':code(i));
+        while (x+n<width && r[x+n]==r[x]) n++;
+        if (n>=100) put('0'+n/100);
+        if (n>=10) put('0'+n/10%10);
+        if (n>1) put('0'+n%10);
+        x+=n;
+    }
+    text("\",\n");
+}
+
+int generate(const u8 *p,u32 size,u8 *out,u32 cap) {
+    u32 n;
+    const u8 *data=take(&p,p+size,&n),*f[6];
+    if (!data || n<92 || memcmp(data,"NARC",4) || word(data+24)!=8) return 0;
+    u32 at=word(data+20);
+    if (at>n-24) return 0;
+    at+=16;
+    u32 names=word(data+at+4);
+    if (names>n-at-8) return 0;
+    at+=names+8;
+    u32 len[6];
+    for (int i=0;i<6;i++) {
+        u32 a=word(data+28+8*i),b=word(data+32+8*i);
+        if (a>b || b>n-at) return 0;
+        f[i]=data+at+a;
+        len[i]=b-a;
+    }
+    if (len[0]<552 || len[1]<72 || len[2]<48 || len[3]<336 || len[4]<1572 || len[5]<1572) return 0;
+    for (int layer=0;layer<2;layer++) for (int i=0;i<768;i++) {
+        const u8 *cell=f[4+layer]+36+2*i;
+        u32 v=cell[0]+256*cell[1];
+        if (48+32*((v&1023)+1)>len[2]) return 0;
+        for (int k=0;k<64;k++) {
+            int x=i%32*8+((k&7)^((v&1024)?7:0));
+            int y=i/32*8+((k>>3)^((v&2048)?7:0));
+            (layer?felt:paper)[y][x]=pixel(f[2],f[0],v&1023,k,v>>12);
+        }
+    }
+    int order[]={0,1,3,4,2,5,6,7,8};
+    for (int i=0;i<9;i++) for (int k=0;k<64;k++)
+        star[order[i]/3*8+k/8][order[i]%3*8+k%8]=pixel(f[3],f[1],i,k,0);
+    if (!stamp()) return 0;
+    for (int y=0;y<192;y++) for (int x=0;x<256;x++) if (!add(paper[y][x])) return 0;
+    for (int y=0;y<48;y++) for (int x=0;x<64;x++) icon[y][x]=reduce(4*x,4*y);
+    for (int y=0;y<192;y++) for (int x=0;x<128;x++)
+        if (felt[y][x]!=felt[y][x+128] || !add(felt[y][x])) return 0;
+    dst=out;
+    limit=cap;
+    text("-- Generated by assets/diploma/import_bw.py from the award certificate in Black.\n"
+         "-- Rows hold a color code followed by its run length. ! is transparent.\n"
+         "return {\ncolors = {\n");
+    for (int i=0;i<count;i++) {
+        text("[\""); put(code(i)); text("\"]=0x");
+        for (int j=20;j>=0;j-=4) put("0123456789abcdef"[(colors[i]>>j)&15]);
+        text(",\n");
+    }
+    text("},\npaper = {\n");
+    for (int y=0;y<192;y++) row(paper[y],256);
+    text("},\nicon = {\n");
+    for (int y=0;y<48;y++) row(icon[y],64);
+    text("},\nfelt = {\n");
+    for (int y=0;y<216;y++) row(felt[y<96?y:y-24],128);
+    text("}}\n");
+    return used<=cap?used:0;
+}

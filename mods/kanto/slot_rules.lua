@@ -1,1 +1,1 @@
-return require("mods.casino-kit.rules")(require("slot_tiles"), {"Chikorita", "Cyndaquil", "Totodile"})
+return require("mods.casino-kit.rules")(require("generated.slot_tiles"), {"Chikorita", "Cyndaquil", "Totodile"})

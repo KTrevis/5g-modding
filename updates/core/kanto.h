@@ -7,6 +7,11 @@ typedef int KantoSync(const char *root, const char *channel, char *out, size_t c
                       KantoUpdating updating, void *context);
 /* A null channel is reserved for the Windows bootstrap while the game is stopped. */
 KantoSync kanto_sync;
+/* Status 3 requests a mandatory ROM. out contains label, ID and JSON
+ * separated by newlines. Retry sync after a successful local import. */
+enum { KANTO_NEEDS_ROM = 3 };
+int kanto_extra_import(const char *root, const char *path, const char *request,
+                       char *error, size_t capacity);
 
 /* Call with running.lock held, before loading the Windows launcher.
  * Return -1 on failed recovery, 0 to use installed UI, 1 for a trial load. */

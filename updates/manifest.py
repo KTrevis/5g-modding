@@ -1,6 +1,8 @@
 """Validation of the single signed release used by every client."""
 import json
 import re
+import changelog
+import roms
 
 ENGINE = ("game.exe", "SDL3.dll")
 TOOLS_ENGINE = tuple("tools/" + name for name in ENGINE)
@@ -22,17 +24,26 @@ def validate_reports(config):
     return config
 
 
-def verify(raw, key):
+def verify(raw, key, *, previous=False):
     envelope = json.loads(raw)
     data = envelope["release"]
     key.verify(bytes.fromhex(envelope["signature"]), encode(data))
+    # Only the publisher can read the original mods-only channel. Never
+    # inherit native packages from an older format or relax client checks.
+    if previous and data["format"] == 2 and set(data) == {
+        "api", "format", "mods", "packages", "platform", "relay_port", "revision", "version"
+    } and "engine" not in data["packages"]:
+        data = dict(data, format=3, min_engine=1)
     if data["format"] != 3 or data["platform"] != "all" or data["api"] != 7:
         raise ValueError("Unsupported release")
+    changelog.validate(data.get("changelog", []))
     if "reports" in data:
         validate_reports(data["reports"])
     minimum = data["min_engine"]
     if type(minimum) is not int or not 1 <= minimum <= 0xffffffff:
         raise ValueError("Invalid minimum engine version")
+    if roms.validate(data.get("roms", [])) and minimum < 4:
+        raise ValueError("Additional ROMs require engine 4")
     native = {"engine"} if "engine" in data["packages"] else set()
     if native and data["packages"]["engine"]["engine_version"] < minimum:
         raise ValueError("Rebuild Windows with the required engine version")

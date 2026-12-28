@@ -52,6 +52,43 @@ class UpdateTests(unittest.TestCase):
         self.raw = self.manifest(2)
         (self.public / "manifest.json").write_bytes(self.raw)
 
+    def test_previous_mods_only_channel(self):
+        data = release.build(None, self.public, self.key, ["navdex"])
+        legacy = {k: data[k] for k in ("api", "mods", "packages", "platform", "relay_port", "revision", "version")}
+        legacy["format"] = 2
+        def sign():
+            return client.encode({"release": legacy, "signature": self.key.sign(client.encode(legacy)).hex()})
+        with self.assertRaises(ValueError):
+            release.verify(sign(), self.key.public_key())
+        self.assertEqual(release.verify(sign(), self.key.public_key(), previous=True)["mods"], ["navdex"])
+        legacy["android"] = {}
+        with self.assertRaises(ValueError):
+            release.verify(sign(), self.key.public_key(), previous=True)
+
+    def test_launcher_changelog(self):
+        import changelog
+        history = []
+        for day in range(1, 8):
+            history = changelog.prepend(history, [f"Édition {day}"], f"2026-12-0{day}")
+        self.assertEqual(len(history), 5)
+        self.assertEqual(changelog.prepend(history, ["Édition 7"], "2026-12-07"), history)
+        for lines in ([], ["a"] * 4, ["x" * 57], ["a\nb"], ["🔥"], [""]):
+            with self.assertRaises(ValueError):
+                changelog.prepend(history, lines, "2026-12-08")
+        with patch.object(changelog, "read", return_value=history):
+            release.build(None, self.public, self.key, ["navdex"])
+        raw = (self.public / "manifest.json").read_bytes()
+        self.assertEqual(release.verify(raw, self.key.public_key())["changelog"], history)
+        query = runpy.run_path(str(release.ROOT / "deploy"))["published_notes"]
+        self.write("channel.json", client.encode({
+            "key": self.key.public_key().public_bytes_raw().hex(), "url": "https://example.test"
+        }))
+        with patch.dict(query.__globals__, urlopen=Mock(return_value=io.BytesIO(raw))):
+            self.assertEqual(query(self.root)["changelog"], history)
+        from cryptography.exceptions import InvalidSignature
+        with self.assertRaises(InvalidSignature):
+            release.verify(raw.replace(b"dition 7", b"dition 8"), self.key.public_key())
+
     def test_glitchtip_build_config(self):
         name = "KANTO_GLITCHTIP_DSN"
         dsn = "https://abc123@glitchtip.nikev.fr/1"
@@ -789,6 +826,74 @@ class UpdateTests(unittest.TestCase):
             list(model_patches.package_files(self.root))
         cfg.unlink()
         self.assertFalse(list(model_patches.package_files(self.root)))
+
+    def test_required_rom_descriptor_and_release(self):
+        import hashlib
+        import roms
+        import struct
+        import subprocess
+
+        data = bytearray(1024)
+        data[12:16] = b"TEST"
+        struct.pack_into("<II", data, 72, 512, 8)
+        struct.pack_into("<II", data, 512, 700, 705)
+        data[700:705] = b"local"
+        path = self.root / "demo.nds"
+        path.write_bytes(data)
+        script = self.root / "roms.py"
+        shutil.copyfile(roms.__file__, script)
+        config = self.root / "roms.json"
+        config.write_text("[]")
+        subprocess.run([sys.executable, script, path, "demo", "Demo", "--add"], check=True, capture_output=True)
+        record, = json.loads(config.read_bytes())
+        self.assertEqual(record["sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(record["cache_sha256"], hashlib.sha256(struct.pack("<II",1,5)+b"local").hexdigest())
+        with patch.object(roms, "CONFIG", config):
+            signed = release.build(None, self.public, self.key, ["actors"])
+            self.assertEqual(signed["min_engine"], 4)
+            self.assertEqual(signed["roms"], [record])
+            self.assertNotIn(str(path), str(signed))
+            self.assertFalse(any(name.endswith(".nds") for name in signed["packages"]["actors"]["files"]))
+        for invalid in ([record, record], [dict(record, optional=True)], [dict(record, id="../profile")]):
+            with self.assertRaises(ValueError):
+                roms.validate(invalid)
+        struct.pack_into("<I", data, 516, 2000)
+        path.write_bytes(data)
+        with self.assertRaises(ValueError):
+            roms.describe(path, "demo", "Demo")
+
+    def test_signed_generators_ship_code_and_art_only(self):
+        import hashlib
+        import generators
+
+        data = release.build(None, self.public, self.key)
+        self.assertGreaterEqual(data["min_engine"], 4)
+        pkg = data["maps"]
+        with zipfile.ZipFile(self.public / (pkg["sha256"] + ".zip")) as maps:
+            name, = [n for n in maps.namelist() if n.startswith(generators.PREFIX)]
+            raw = maps.read(name)
+            self.assertEqual(name, generators.PREFIX + hashlib.sha256(raw).hexdigest())
+            self.assertNotIn("mods/kanto/kanto.badges", maps.namelist())
+            self.assertNotIn("mods/kanto/kanto.badgecase", maps.namelist())
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            jobs = json.loads(archive.read("recipes.json"))
+            groups = json.loads(archive.read("groups.json"))
+            self.assertEqual(len(groups), 9)
+            modules = set(groups.values()) | {job["module"] for job in jobs}
+            for module in modules:
+                self.assertEqual(archive.read(module + ".wasm")[:4], b"\0asm")
+            self.assertEqual(set(archive.namelist()),
+                             {"groups.json", "outputs.json", "recipes.json"}
+                             | {module + ".wasm" for module in modules}
+                             | {name + ext for name in generators.BADGES for ext in (".png", ".glb")})
+        mod = data["packages"]["kanto"]
+        with zipfile.ZipFile(self.public / (mod["sha256"] + ".zip")) as archive:
+            self.assertEqual(archive.read("mods/kanto/diploma_art.lua"), b"return {}\n")
+            for name in ("slot_panel", "slot_tiles", "slot_painter"):
+                self.assertNotIn(f"mods/kanto/{name}.lua", archive.namelist())
+                fallback = archive.read(f"mods/kanto/generated/{name}.lua")
+                self.assertLess(len(fallback), 200)
+                self.assertIn(f'return require("{name}")'.encode(), fallback)
 
     def test_maps_are_signed_beside_the_mods(self):
         data = release.build(None, self.public, self.key)

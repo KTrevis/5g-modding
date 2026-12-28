@@ -16,6 +16,9 @@ from pathlib import Path
 from client_config import deploy_home, glitchtip_dsn, verify_client
 from manifest import STATE, encode, validate_reports, verify
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+import changelog
+import generators
+import roms
 from native import imported_files, maps, theme
 import model_patches
 
@@ -106,6 +109,10 @@ def sources(folder):
     imported = imported_files() if folder.name == "kanto" else set()
     for p in files:
         name = f"mods/{folder.name}/{p.relative_to(folder).as_posix()}"
+        if name == "mods/kanto/diploma_art.lua":
+            # A pre-v3 Windows bootstrap can run this mod once during migration.
+            result[name] = b"return {}\n"
+            continue
         if name in imported:
             continue
         if p.resolve() != p or not p.is_file():
@@ -165,17 +172,24 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
     data = {
         "format": 3,
-        "min_engine": max(engine["minimum"], 2 if "followers" in mods else 1),
+        "min_engine": max(engine["minimum"], 4 if "kanto" in mods else 2 if "followers" in mods else 1),
         "platform": "all",
         "api": 7,
         "version": version,
         "revision": revision,
         "mods_git": revision_for("mods") if root == ROOT else "unknown",
+        "changelog": changelog.read(),
         "reports": validate_reports(json.loads((HERE / "reports.json").read_bytes())),
         "relay_port": relay_port,
         "mods": mods,
         "packages": packages,
     }
+    required = roms.validate(json.loads(roms.CONFIG.read_bytes()))
+    if required:
+        if engine["current"] < 4:
+            raise ValueError("Additional ROMs require engine 4")
+        data["roms"] = required
+        data["min_engine"] = max(4, data["min_engine"])
     if host:
         ui = {name: path.read_bytes() for path, name in theme(public.parent)}
         for name in ("launcher.dll", "SDL3.dll"):
@@ -184,6 +198,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     files = {name: path.read_bytes() for path, name in maps(mods)}
     if "kanto" in mods:
         files.update(model_patches.package_files(root))
+        files.update(generators.package_files(required))
     if files:
         # The client rejects the whole release for one bad path.
         taken = {path.lower() for pkg in packages.values() for path in pkg["files"]}
@@ -343,7 +358,7 @@ def client_zip(host, dest, public, key, url, cache):
                     out.writestr("Kanto/" + path, archive.read(path))
             # A fresh Windows ZIP already records this version as installed.
             if maps_pkg := release.get("maps"):
-                patches = [n for n in maps_pkg["files"] if n.startswith(model_patches.PREFIX)]
+                patches = [n for n in maps_pkg["files"] if n.startswith((model_patches.PREFIX, generators.PREFIX))]
                 if patches:
                     with zipfile.ZipFile(public / (maps_pkg["sha256"] + ".zip")) as archive:
                         for path in patches:
