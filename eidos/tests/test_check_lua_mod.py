@@ -1,4 +1,5 @@
 """Integration checks for the Lua mod validator. Requires uv, LuaLS and lua_ui_preview."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -39,6 +40,23 @@ class CheckLuaMod(unittest.TestCase):
         else:
             self.assertNotEqual(result.returncode, 0, output)
             self.assertIn(expected, output)
+
+    def test_png_widget(self):
+        assets = self.mod / "assets"
+        assets.mkdir()
+        (assets / "icon.png").write_bytes(base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR4nGP4z8DwHwgZAA/5Av4tR4H0AAAAAElFTkSuQmCC"))
+        self.entry.write_text("""
+local assets, ui = Mod.Assets, Mod.UI
+local image = assets.loadImage("assets/icon.png")
+local icon = ui.drawImage(image, 12, 8)
+icon:SetPosition(20, 10)
+icon:SetVisible(true)
+icon:SetTexture(image)
+""")
+        self.check_mod()
+        self.entry.write_text('Mod.UI.drawImage("icon.png", 0, 0)')
+        self.check_mod("param-type-mismatch")
 
     def test_dependency(self):
         self.manifest(dependencies=["support"])

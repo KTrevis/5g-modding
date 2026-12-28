@@ -45,7 +45,7 @@ dependencies, or errors during SDK initialization and cleanup.
 
 The checker uses the [JSON schema](../../docs/eidos_mod.schema.json), the
 [LuaLS definitions](../../sdk/lua/types) and the real loader. It stages
-temporary copies of the manifest, top-level Lua files and string catalogs.
+temporary copies of the manifest, Lua files, PNG assets and string catalogs.
 It evaluates the entry and required modules with default settings, including
 event registration and route validation. The checker executes trusted Lua
 code. It does not run frames or test game data, map geometry, profile overrides
@@ -428,6 +428,35 @@ end
   dimensions. Contents clip to the box.
 - SetTexture accepts `game://ui/icons/bag` or `game://ui/icons/back`.
   The host resolves these at draw time. Missing images draw nothing.
+
+### Mod PNG images
+
+With the UI extension, put a PNG in the mod directory and load it once.
+Coordinates are canvas pixels relative to the safe area's top left.
+
+```lua
+local assets, ui = Mod.Assets, Mod.UI
+if ui then
+    local image = assets.loadImage("assets/emblem.png")
+    local badge = ui.drawImage(image, 12, 8)
+    badge:SetPosition(24, 16)
+    badge:SetVisible(true)
+end
+```
+
+- Use a relative path with forward slashes and a lowercase `.png` suffix.
+  Hidden components, parent traversal and symlinks below the root are refused.
+  Missing, invalid and oversized files raise a Lua error.
+- Use non-interlaced RGB or RGBA (8 bits per channel) or indexed PNG
+  (1, 2, 4 or 8 bits). Each side is limited to 256 pixels and the file to 512 KiB.
+- Each call decodes a new image. Reuse it across widgets. Reload the mod
+  after editing a PNG. Only Lua source changes trigger automatic reload.
+- `drawImage` creates a persistent Texture at native size. Move it with
+  `SetPosition(x, y)` (each axis from -8192 to 8192), or hide it with
+  `SetVisible(false)`. Hidden widgets take no layout space. The tree allows
+  512 widgets including the root. Avoid creating widgets on every frame.
+- For a layout-managed Texture, call `texture:SetTexture(image)` and
+  set the widget dimensions. The widget retains the image until replaced.
 
 ## Zone scripts
 
