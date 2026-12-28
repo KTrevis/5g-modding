@@ -72,12 +72,18 @@ static DWORD WINAPI helper(LPVOID arg)
         EnumWindows(find_dialog, (LPARAM)&dlg);
     }
     if (dlg == NULL) {
-        return 1;
+        fprintf(stderr, "expected visible file dialog, none found\n");
+        ExitProcess(1); /* the main thread may still be in the modal call */
     }
-    Sleep(300);                         /* let it finish laying out */
     if (g_mode == 1) {
-        HWND e = name_box(dlg);
-        if (e == NULL) {
+        HWND e = NULL;
+        for (; tries < 200; tries++) {
+            e = name_box(dlg);
+            if (e && IsWindowVisible(e) && IsWindowEnabled(e)) break;
+            Sleep(100);
+        }
+        if (tries == 200) {
+            fprintf(stderr, "expected editable file name, dialog %p, box %p\n", (void *)dlg, (void *)e);
             PostMessageW(dlg, WM_CLOSE, 0, 0);
             return 1;
         }
