@@ -22,7 +22,7 @@ static int SDLCALL refresh(void *context)
     return result;
 }
 
-int kanto_refresh(KantoUI *ui, KantoSync *sync, const char *root, const char *channel,
+static int check_release(KantoUI *ui, KantoSync *sync, const char *root, const char *channel,
                   char *mods, size_t capacity)
 {
     if (!ui) return sync(root, channel, mods, capacity, NULL, NULL);
@@ -54,4 +54,15 @@ int kanto_refresh(KantoUI *ui, KantoSync *sync, const char *root, const char *ch
     ui->busy = 0;
     ui->ready = ready;
     return ui->closing ? 2 : status;
+}
+
+int kanto_refresh(KantoUI *ui, KantoSync *sync, const char *root, const char *channel,
+                  char *mods, size_t capacity)
+{
+    for (;;) {
+        int status = check_release(ui, sync, root, channel, mods, capacity);
+        if (status != KANTO_NEEDS_ROM) return status;
+        status = kanto_require_rom(ui, root, mods, capacity);
+        if (status) return status;
+    }
 }

@@ -49,6 +49,13 @@ int kanto_prepare(int *argc, char ***argv)
     if (!SetCurrentDirectoryW(path) ||
         (!CreateDirectoryW(L"profile", NULL) && GetLastError() != ERROR_ALREADY_EXISTS))
         return fail(L"Extract the ZIP to a writable folder.");
+    /* Windows keeps the previous import DLL locked until this process
+       exits. Do not mix its old trainer slots with the new game. */
+    if (GetFileAttributesW(L"tools\\launcher-next.zip") != INVALID_FILE_ATTRIBUTES) {
+        MessageBoxW(NULL, L"Restart Kanto to finish updating the launcher and game files.",
+                    L"Kanto", MB_ICONINFORMATION);
+        return 2;
+    }
     _putenv_s("EIDOS_HOME", ".");
     /* The game keeps its argument vector until process exit. */
     const int count = sizeof(defaults) / sizeof(defaults[0]);

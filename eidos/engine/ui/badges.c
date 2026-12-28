@@ -77,10 +77,13 @@ static int load(const char *key)
 {
     if (!bw_badge_load(key, faces, first)) return 0;
     u8 data[BW_LEADER_BYTES];
+    u8 holes[BW_REGION_BADGES][ICON*ICON*4];
+    int custom = bw_region_load_asset(key, "holes", &holes[0][0], sizeof holes);
     decode_faces(&regional_faces, bw_region_load_faces(key, data) ? data : NULL);
     for (int i=0;i<BW_REGION_BADGES;++i) {
         render(i,ICON,0,0,pixels[i][1]);
-        for (int j=0;j<ICON*ICON;++j) {
+        if (custom) memcpy(pixels[i][0],holes[i],sizeof holes[i]);
+        else for (int j=0;j<ICON*ICON;++j) {
             u8 *p=pixels[i][0]+j*4;
             p[0]=16; p[1]=64; p[2]=50; p[3]=pixels[i][1][j*4+3];
         }
