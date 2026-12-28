@@ -9,7 +9,7 @@ from PIL import Image
 from preview import ROOT, catalog, open_archive, palette, pose
 
 OUT = ROOT.parents[1] / "build-atlas/shinies/followers"
-TABLE = ROOT / "eidos/tables/overworld-colours.txt"
+TABLE = ROOT.parent / "quality-of-life" / "eidos/tables/overworld-colours.txt"
 
 
 def pack(rgb):
