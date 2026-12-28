@@ -98,7 +98,7 @@ void kanto_notes(KantoUI *ui, const char *root)
             if (!s) break;
             SDL_FillSurfaceRect(s, NULL, 0xf008162b);
             SDL_FillSurfaceRect(s, &(SDL_Rect){0,0,6,380}, 0xff80e1ff);
-            notes_text(s, &font, 34, 24, "Nouveautés", 0xff80e1ff);
+            notes_text(s, &font, 34, 24, "What's new", 0xff80e1ff);
             notes_text(s, &font, 264, 24, date, 0xffc7d7e8);
             SDL_FillSurfaceRect(s, &(SDL_Rect){34,76,900,2}, 0xff31465e);
             int y = 98;

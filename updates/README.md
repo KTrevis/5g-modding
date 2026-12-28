@@ -5,26 +5,24 @@ choisir le jeu, le [relais Metaxy](../metaxy/DEPLOIEMENT.md) ou une préparation
 locale. Espace coche ou décoche un mod. Vérifier le récapitulatif avant
 de confirmer. Les deux services utilisent le même VPS.
 
-## Nouveautés du lanceur
+## Launcher release notes
 
-Avant une publication du jeu, le [skill kanto-changelog](../.agents/skills/kanto-changelog/SKILL.md)
-aide l'agent à comparer les sources avec la version publique et à rédiger
-les notes en français. `./deploy changelog` vérifie la signature avec la clé
-publique du canal configuré et affiche la version, le commit des mods, la
-sélection de mods et les notes. Cette commande ne publie rien.
+Before publishing the game, use the [Kanto changelog skill](../.agents/skills/kanto-changelog/SKILL.md)
+to compare the planned release with the live version. Write the notes in English.
+Run `./deploy changelog` to verify the public manifest with the channel key and
+show the release version, mod commit, selected mods and notes. This command is read-only.
 
-Pour préparer les notes manuellement, lancer `python3 updates/changelog.py`
-avec une à trois phrases entre guillemets, de 56 caractères maximum chacune.
-Sans argument, la commande valide et affiche [l'historique](changelog.json).
-Conserver ce fichier dans Git. Une publication manuelle reprend son contenu
-sans appeler de modèle. Une mise à jour des rapports seuls laisse les notes intactes.
+To add a page manually, run `python3 updates/changelog.py` with one to three
+quoted English sentences of up to 56 characters each. With no arguments the
+command validates and prints the [history](changelog.json). Keep this file
+in Git. An empty list clears the launcher notes on the next game update.
+Manual deployments use the file directly. Reports-only updates preserve the live notes.
 
-Le lanceur affiche la dernière page après synchronisation et avant de jouer.
-Les flèches permettent de parcourir les cinq dernières pages à la souris,
-au toucher ou au clavier. Les notes viennent du manifeste signé installé,
-y compris hors connexion. Un ancien manifeste sans notes conserve l'accueil
-classique. Distribuer une première fois le nouveau lanceur sur Windows,
-macOS, Linux et Android. Les notes suivantes passent par `./deploy game`.
+The launcher shows the latest page after sync and before play. Players can
+browse up to five pages by mouse, touch or keyboard. The installed signed
+manifest also supplies notes offline. The launcher hides the panel when
+there are no notes. Windows, macOS, Linux and Android need a launcher build
+with this feature. Later notes ship through `./deploy game`.
 
 ## Première publication
 

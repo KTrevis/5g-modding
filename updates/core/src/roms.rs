@@ -177,7 +177,7 @@ fn copy_nitro(rom: &mut fs::File, r: &Rom, out: &mut impl Write) -> Result<()> {
 }
 
 #[cfg(target_os = "android")]
-fn open(path: &str) -> Result<fs::File> {
+pub(super) fn open_rom(path: &str) -> Result<fs::File> {
     use std::os::fd::{FromRawFd, RawFd};
     if let Some(fd) = path.strip_prefix("/proc/self/fd/") {
         let fd: RawFd = fd.parse()?;
@@ -187,18 +187,21 @@ fn open(path: &str) -> Result<fs::File> {
         if copy < 0 {
             return Err(std::io::Error::last_os_error().into());
         }
-        return Ok(unsafe { fs::File::from_raw_fd(copy) });
+        let mut file = unsafe { fs::File::from_raw_fd(copy) };
+        // Duplicates share the picker’s file offset. Start each import at byte zero.
+        file.rewind()?;
+        return Ok(file);
     }
     Ok(fs::File::open(path)?)
 }
 #[cfg(not(target_os = "android"))]
-fn open(path: &str) -> Result<fs::File> {
+pub(super) fn open_rom(path: &str) -> Result<fs::File> {
     Ok(fs::File::open(path)?)
 }
 
 pub(super) fn import(root: &Path, path: &str, r: &Rom) -> Result<()> {
     validate(std::slice::from_ref(r))?;
-    let mut file = open(path)?;
+    let mut file = open_rom(path)?;
     ensure!(
         file.metadata()?.len() == r.size,
         "Select the original {} ({}) ROM.",
