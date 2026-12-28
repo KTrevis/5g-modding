@@ -1851,6 +1851,14 @@ def main(argv=None) -> int:
                 source = "extern unsigned bw_trainer_seed_id(unsigned);\n" + source
                 read = "TPOKE_DATA_ReadParty(trid, tp);"
                 source = _need(source, read, read + "\n    trid = bw_trainer_seed_id(trid);")
+            if spath.endswith("/ov091/pokelist.c"):
+                # Guard party use (including move selection and evolution).
+                # Leave SetHeldItem's transfer and other bag operations alone.
+                source = "extern int bw_item_reusable(unsigned);\n" + source
+                for space in ("", " "):
+                    use = f"POKELIST_RemoveBagItem(work,{space}work->arg->itemId);"
+                    source = _need(source, use,
+                        "if (!bw_item_reusable(work->arg->itemId)) { " + use + " }")
             if spath.endswith("/ov070/itemmenu.c"):
                 source = "extern int bw_field_item_use(unsigned);\n" + source
                 source = _need(source, "if (work->currentPocket != 4)\n                GAME_BEACON_SetItemUse(work->selectedItemId);",

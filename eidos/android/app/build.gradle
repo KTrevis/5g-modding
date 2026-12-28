@@ -80,3 +80,9 @@ android {
         abortOnError = false
     }
 }
+
+// Vanilla Eidos never requests package installation.
+if (project.findProperty("eidos.kanto") == "true") {
+    android.sourceSets.debug.manifest.srcFile 'src/kanto/AndroidManifest.xml'
+    android.sourceSets.release.manifest.srcFile 'src/kanto/AndroidManifest.xml'
+}

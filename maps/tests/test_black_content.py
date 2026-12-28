@@ -110,8 +110,8 @@ class BlackContent(unittest.TestCase):
                     self.assertGreaterEqual(int(key[2:]), 96, where)
                     if path.stem == "machine_items":
                         self.assertGreaterEqual(int(line.split("=")[1].split()[0]), items, where)
-                elif path.stem in ("item_icons", "trainer_classes"):
-                    self.assertGreaterEqual(int(key.split("=")[0]), items if path.stem == "item_icons" else classes, where)
+                elif path.stem in ("item_icons", "reusable_items", "trainer_classes"):
+                    self.assertGreaterEqual(int(key.split("=")[0]), classes if path.stem == "trainer_classes" else items, where)
                 elif path.stem == "overworld":
                     self.assertIn(int(key.split("=")[0], 0), range(0x3000, 0x3f00), where)
                 elif path.stem == "overworld-colours":
