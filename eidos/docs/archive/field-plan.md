@@ -359,7 +359,7 @@ F1, F2, F4, F6 and F8 need a build. F7 does not.
 ## Sources
 
 - `docs/overlays.md`, `cmake/overlays.cmake`, `tools/ovlink.py`,
-  `sdk/overlay.c`, `sdk/overlay_image.c`, `docs/archive/status.md`,
+  `sdk/overlay.c`, `sdk/overlay_image.c`,
   `docs/archive/title-closure.md`, `docs/boot.md`.
 - `docs/mod-coop.md`, `docs/mod-events.md`, `docs/mod-payloads.md`,
   `docs/mod-services.md`, `docs/modding.md`,

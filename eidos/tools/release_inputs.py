@@ -29,7 +29,7 @@ WORKFLOW = os.path.join(ROOT, ".github", "workflows", "release.yml")
 
 # Not an input of any build.
 NEVER = (
-    "docs/", "progress/", "research_notes/", "reports/", "launcher/",
+    "docs/", "progress/", "reports/", "launcher/",
     ".github/", "android/", "ios/", "vita/",
     "README.md", "CHANGELOG.md", "claims.json", ".gitignore",
     "tools/release_notes.py", "tools/discord_release.py",

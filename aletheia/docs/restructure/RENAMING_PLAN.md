@@ -16,7 +16,7 @@ Inside a file, the order is fixed:
    views; plain names; a shared header per region when several files use the
    object. The lane decides the groups and names; tools/structunify.py only
    executes those decisions and checks them; small files are edited by hand.
-3. Remove the stand-ins (docs/restructure/CLEANUP_BRIEF.md item 5).
+3. Remove the stand-ins (see [the source census](STANDINS.md)).
 4. Name the functions last, because the struct and field names are the best
    evidence for what a function does.
 
