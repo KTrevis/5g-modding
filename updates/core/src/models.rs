@@ -72,7 +72,7 @@ fn build(root: &Path, from: &Path, name: &str) -> Result<(String, Vec<u8>)> {
         .rsplit_once('.')
         .context("invalid model patch name")?;
     check_path(from, name)?;
-    let delta = fs::read(from.join(name))?;
+    let delta = fs::read(disk(from, name))?;
     ensure!(
         hex::encode(digest::digest(&digest::SHA256, &delta)) == expected,
         "corrupt model patch {member}"
@@ -104,7 +104,8 @@ fn build(root: &Path, from: &Path, name: &str) -> Result<(String, Vec<u8>)> {
         format!("mods/kanto/{member}")
     };
     check_path(root, &base)?;
-    let original = fs::read(root.join(base)).with_context(|| format!("missing model {member}"))?;
+    let original =
+        fs::read(disk(root, &base)).with_context(|| format!("missing model {member}"))?;
     ensure!(
         digest::digest(&digest::SHA256, &original).as_ref() == &delta[..32],
         "incompatible HeartGold import for {member}"
@@ -170,8 +171,8 @@ mod tests {
         let mut add = |name: &str, data: &[u8]| -> Result<()> {
             let hash = hex::encode(digest::digest(&digest::SHA256, data));
             let path = format!("{PREFIX}{name}.{hash}");
-            fs::create_dir_all(root.join(&path).parent().unwrap())?;
-            fs::write(root.join(&path), data)?;
+            fs::create_dir_all(disk(root, &path).parent().unwrap())?;
+            fs::write(disk(root, &path), data)?;
             pkg.files.push(path);
             Ok(())
         };

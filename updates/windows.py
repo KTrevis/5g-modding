@@ -98,7 +98,7 @@ def engine(cache, build):
 
 def write_runtime(out, host, cache, mods):
     for path, name in resources(mods):
-        out.write(path, "Kanto/" + name)
+        out.write(path, "Kanto/." + name)
     out.write(EIDOS / "LICENSE", "Kanto/licenses/Eidos")
     out.write(ROOT / "kenon/LICENSE", "Kanto/licenses/Kenon")
     out.write(host / "_deps/yoga-src/LICENSE", "Kanto/licenses/Yoga")
