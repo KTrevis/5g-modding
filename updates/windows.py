@@ -8,6 +8,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from client_config import verify_client
 from native import EIDOS, ROOT, import_recipes, resources
 
 TARGET = "x86_64-pc-windows-gnu"
@@ -91,6 +92,7 @@ def engine(cache, build):
         env=env,
     )
     subprocess.run(["cmake", "--build", host, "--parallel", "3", "--target", "eidos"], check=True, env=env)
+    verify_client((host / "eidos.exe").read_bytes(), "windows-game")
     return host
 
 

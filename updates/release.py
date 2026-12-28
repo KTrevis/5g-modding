@@ -13,7 +13,8 @@ import time
 import zipfile
 from pathlib import Path
 
-from manifest import STATE, encode, verify
+from client_config import deploy_home, glitchtip_dsn, verify_client
+from manifest import STATE, encode, validate_reports, verify
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from native import imported_files, maps, theme
 import model_patches
@@ -170,6 +171,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         "version": version,
         "revision": revision,
         "mods_git": revision_for("mods") if root == ROOT else "unknown",
+        "reports": validate_reports(json.loads((HERE / "reports.json").read_bytes())),
         "relay_port": relay_port,
         "mods": mods,
         "packages": packages,
@@ -194,6 +196,56 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         data["maps"] = package(public, files)
     write_manifest(public, key, data)
     return data
+
+
+def android_package(public, version, debug):
+    """Check the artifact itself, including its cryptographic signature."""
+    android = runpy.run_path(str(ROOT / "eidos/android/build.py"))
+    tools = Path(android["android_sdk"]()) / "build-tools"
+    versions = [d for d in tools.iterdir() if re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", d.name)
+                and (d / "aapt").is_file() and (d / "apksigner").is_file()]
+    if not versions:
+        raise ValueError("Install Android SDK build-tools")
+    sdk = max(versions, key=lambda d: tuple(map(int, d.name.split("."))))
+    kind = "debug" if debug else "release"
+    apk = ROOT / f"eidos/android/app/build/outputs/apk/{kind}/app-{kind}.apk"
+    if not apk.is_file() or apk.stat().st_size > 128 << 20:
+        raise ValueError("Missing or oversize signed Android APK")
+    identity = subprocess.check_output([sdk / "aapt", "dump", "badging", apk], text=True)
+    if (not identity.startswith(f"package: name='org.projectholon.eidos' versionCode='{version}' ")
+            or "android.permission.REQUEST_INSTALL_PACKAGES" not in identity
+            or ("application-debuggable" in identity) != debug):
+        raise ValueError("Wrong Android package, version, build type or missing updater")
+    signature = subprocess.check_output(
+        [sdk / "apksigner", "verify", "--print-certs", apk], text=True,
+        env=dict(os.environ, JAVA_HOME=android["java_home"]()))
+    certs = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]{64})$", signature, re.M)
+    if len(certs) != 1:
+        raise ValueError("Expected one APK signer")
+    with zipfile.ZipFile(apk) as archive:
+        binary = archive.read("lib/arm64-v8a/libmain.so")
+        verify_client(binary, "android", glitchtip_dsn(deploy_home()))
+        if b"offerKantoUpdate" not in binary or not any(
+            b"offerKantoUpdate" in archive.read(name) for name in archive.namelist() if name.endswith(".dex")
+        ):
+            raise ValueError("Missing Android installer bridge")
+    result = {"version": version, "certificate": certs[0]}
+    if public is not None:
+        result.update(package(public, {"Kanto.apk": apk.read_bytes()}))
+    return result
+
+
+def windows_packages(public, cache, mods):
+    from native import resources
+    exe = windows_tools(cache).read_bytes()
+    if not exe.startswith(b"MZ"):
+        raise ValueError("Invalid Windows bootstrap")
+    result = {"windows_bootstrap": package(public, {"eidos.exe": exe})}
+    extra = {name: path.read_bytes() for path, name in resources(mods)
+             if name.startswith("mods/kanto/wb_sound_data.sdat/") or name.endswith("/profile-defaults.ini")}
+    if extra:
+        result["windows_assets"] = package(public, extra)
+    return result
 
 
 def desktop_package(public, platform, path, revision):
@@ -264,6 +316,7 @@ def windows_tools(cache):
         ],
         check=True,
     )
+    verify_client(bootstrap.read_bytes(), "windows", glitchtip_dsn(deploy_home()))
     return bootstrap
 
 
