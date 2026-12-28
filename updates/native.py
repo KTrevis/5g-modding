@@ -129,8 +129,6 @@ def resources(mods):
             "--",
             "mods/kanto/a",
             "mods/kanto/*.rgba",
-            "mods/kanto/kanto.badgecase",
-            "mods/kanto/kanto.badges",
             "mods/kanto/kanto.dex",
             "mods/*/profile-defaults.ini",
             "mods/quality-of-life/a/0/0/2/*.msg",

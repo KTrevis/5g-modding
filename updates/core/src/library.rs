@@ -5,10 +5,10 @@ const CACHE: &str = "heartgold/ipkj-v1";
 pub(super) const LAYER: &str = "heartgold/ipkj-v1/HGSS";
 
 #[derive(Deserialize)]
-struct Group {
-    inputs: Vec<(String, String)>,
-    blob: Option<String>,
-    files: Vec<(String, usize, usize, String)>,
+pub(super) struct Group {
+    pub(super) inputs: Vec<(String, String)>,
+    pub(super) blob: Option<String>,
+    pub(super) files: Vec<(String, usize, usize, String)>,
 }
 
 fn hash(data: &[u8]) -> String {

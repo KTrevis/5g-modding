@@ -191,7 +191,7 @@ def publish(remote, public, release, key, listen, console):
     )
     expected = "none"
     if previous:
-        old = verify(previous, key.public_key())
+        old = verify(previous, key.public_key(), previous=True)
         if old["revision"] >= release["revision"]:
             raise ValueError("Stale revision. Check the local clock.")
         expected = hashlib.sha256(previous).hexdigest()
@@ -282,6 +282,25 @@ def dependencies():
         )
         (folder / ".ready").touch()
     sys.path.insert(0, str(folder))
+
+
+def published_notes(home, url=None):
+    """Read the actual public release. A local build can overwrite public/."""
+    from client_config import check_channel
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from manifest import verify
+
+    path = home / "channel.json"
+    check_channel(path)
+    channel = json.loads(path.read_bytes())
+    key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(channel["key"]))
+    with urlopen((url or channel["url"]).rstrip("/") + "/manifest.json", timeout=10) as response:
+        try:
+            data = verify(response.read(2 << 20), key, previous=True)
+        except InvalidSignature:
+            raise ValueError("Invalid public release signature") from None
+    return {name: data.get(name) for name in ("version", "mods_git", "mods", "changelog")}
 
 
 def saved_settings(home):
@@ -407,7 +426,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     legacy = Path(sys.argv[0]).name == "deploy-metaxy"
     if not legacy:
-        parser.add_argument("action", nargs="?", choices=["relay", "game", "build", "reports"])
+        parser.add_argument("action", nargs="?", choices=["relay", "game", "build", "reports", "changelog"])
     parser.add_argument("target", nargs="?", help="user@host or SSH alias")
     parser.add_argument("-p", "--ssh-port", type=int, help="VPS SSH port")
     parser.add_argument("--port", type=int, help="relay port (4141) or HTTP port (8080)")
@@ -443,6 +462,9 @@ def main():
 
 def run_deployment(parser, args, legacy):
     dependencies()
+    if not legacy and args.action == "changelog":
+        print(json.dumps(published_notes(HOME, args.url), indent=2, ensure_ascii=False))
+        return
     import questionary as q
     from cryptography.exceptions import InvalidSignature
     from release import (
@@ -713,6 +735,10 @@ def run_deployment(parser, args, legacy):
         console.print(
             f"[green]✓[/]  {release['version']} - {len(release['packages']) + sum(k in release for k in ('maps', 'windows_ui', 'windows_bootstrap', 'windows_assets', 'android')) + len(release.get('desktop', {}))} signed components   [dim]{public}[/]"
         )
+        if release.get("changelog"):
+            latest = release["changelog"][0]
+            console.print(Panel(Text("\n".join("• " + line for line in latest["changes"])),
+                                title="Changelog · " + latest["date"], expand=False))
         if args.client:
             with console.status("Building the Windows client..."):
                 client_zip(windows_host, args.client.expanduser(), public, key, url, CACHE)

@@ -25,9 +25,11 @@ require("actors").place {zone = 593, id = "celadon-designer", x = 4, z = 12, dir
             Q.say("You caught " .. count .. " different Kanto species! When I designed this game, I wondered who'd make it this far.")
             Q.say("Congratulations, " .. name .. "! Here's your diploma.")
             local title = "Kanto Pokédex Diploma"
-            Q.reward(diploma(), title, name .. "  -  " .. count .. " species", items.keyItemJingle)
-            if G.PixelScreen and certificate.show({title = title, name = name, lines = {"For completing the Kanto Pokédex",
-                count .. " species caught"}, signature = "Celadon Design Team"}, Q.data.oakBeaten) then return end
+            if art.colors then
+                Q.reward(diploma(), title, name .. "  -  " .. count .. " species", items.keyItemJingle)
+                if G.PixelScreen and certificate.show({title = title, name = name, lines = {"For completing the Kanto Pokédex",
+                    count .. " species caught"}, signature = "Celadon Design Team"}, Q.data.oakBeaten) then return end
+            end
             Q.say(title .. "\nAwarded to " .. name .. " for collecting " .. count .. " species. Signed by the Celadon design team.")
         end
     end}

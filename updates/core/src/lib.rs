@@ -1,14 +1,18 @@
 //! Shared installer. Windows uses a separate bootstrap. Desktop bundles update in place.
 mod android;
+mod art;
 mod bootstrap;
 #[cfg(all(feature = "onboarding", any(target_os = "macos", target_os = "linux")))]
 mod desktop;
+mod generators;
+mod groups;
 mod launcher;
 mod library;
 mod models;
 #[cfg(feature = "onboarding")]
 mod onboarding;
 mod reports;
+mod roms;
 #[cfg(feature = "onboarding")]
 use models::{number, patch};
 
@@ -74,10 +78,14 @@ struct Release {
     version: String,
     #[serde(default)]
     mods_git: String,
+    #[serde(default)]
+    changelog: Vec<Note>,
     revision: u64,
     #[serde(default)]
     reports: reports::Policy,
     relay_port: Option<u16>,
+    #[serde(default)]
+    roms: Vec<roms::Rom>,
     mods: Vec<String>,
     packages: BTreeMap<String, Package>,
     maps: Option<Package>,
@@ -89,6 +97,47 @@ struct Release {
     #[serde(default)]
     desktop: BTreeMap<String, desktop::App>,
 }
+#[derive(Deserialize)]
+struct Note {
+    date: String,
+    changes: Vec<String>,
+}
+
+// Recreate the display cache from the selected signed release, even offline.
+// Never fail a game launch because an optional display cache is unwritable.
+fn launcher_notes(root: &Path, notes: &[Note]) {
+    let path = root.join("tools/changelog.txt");
+    let mut text = String::new();
+    for note in notes.iter().take(5) {
+        let date = note.date.as_bytes();
+        if date.len() != 10
+            || !date.iter().enumerate().all(|(i, b)| match i {
+                4 | 7 => *b == b'-',
+                _ => b.is_ascii_digit(),
+            })
+            || !(1..=3).contains(&note.changes.len())
+            || note
+                .changes
+                .iter()
+                .any(|s| !(1..=56).contains(&s.chars().count()) || s.chars().any(char::is_control))
+        {
+            continue;
+        }
+        let d = &note.date;
+        text.push_str(&format!("{}/{}/{}\n", &d[8..], &d[5..7], &d[..4]));
+        for change in &note.changes {
+            text.push_str(change);
+            text.push('\n');
+        }
+        text.push('\n');
+    }
+    if text.is_empty() {
+        let _ = fs::remove_file(path);
+    } else if fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
+        let _ = fs::write(path, text);
+    }
+}
+
 #[derive(Deserialize)]
 struct Package {
     engine_version: Option<u32>,
@@ -144,6 +193,11 @@ fn verify(raw: &[u8], key: &[u8], native: bool) -> Result<Release> {
     ensure!(
         data.format == 3 && data.platform == "all" && data.api == 7 && data.min_engine > 0,
         "unsupported release"
+    );
+    roms::validate(&data.roms)?;
+    ensure!(
+        data.roms.is_empty() || data.min_engine >= 4,
+        "additional ROMs require engine 4"
     );
     ensure!(data.reports.history <= 50, "invalid report history");
     let windows = data.packages.contains_key("engine");
@@ -336,6 +390,8 @@ use onboarding::imported;
 fn checked(root: &Path, path: &str) -> Result<()> {
     ensure!(
         path == STATE
+            || path == "tools/generation.json"
+            || path.starts_with("tools/generated/")
             || path.starts_with("mods/")
             || WINDOWS.contains(&path)
             || path == bootstrap::PENDING
@@ -393,6 +449,7 @@ fn install(
     updating: impl FnOnce(),
     mut fetch: impl FnMut(&Package) -> Result<Vec<u8>>,
 ) -> Result<()> {
+    roms::require(root, &next.roms)?;
     let work = root.join("tools/.pending");
     let stage = work.join("new");
     fs::create_dir_all(stage.join("tools"))?;
@@ -472,7 +529,7 @@ fn install(
         changes.extend(p.files.iter().map(|path| installed_path(path)));
     }
     if let Some(old) = current.and_then(|r| r.maps.as_ref()) {
-        for name in models::patches(old) {
+        for name in models::patches(old).chain(generators::pack(old)?) {
             if next.maps.as_ref().is_none_or(|p| !p.files.contains(name)) {
                 changes.insert(name);
             }
@@ -492,6 +549,28 @@ fn install(
             }
         }
     }
+    let mut generated = Vec::new();
+    if let Some(pkg) = &next.maps {
+        if generators::pack(pkg)?.is_some() {
+            generated = generators::prepare(
+                root,
+                &stage,
+                if maps.is_some() { &stage } else { root },
+                pkg,
+                &next.roms,
+            )?;
+            // During a Windows upgrade the old bootstrap launches the game
+            // once before replacing itself. Keep Lua fallbacks in the mod ZIP
+            // for that launch, but never overwrite valid generated modules.
+            changes.retain(|path| {
+                *path != "mods/kanto/diploma_art.lua"
+                    && !path
+                        .strip_prefix("mods/kanto/generated/")
+                        .is_some_and(groups::casino)
+            });
+        }
+    }
+    changes.extend(generated.iter().map(String::as_str));
     fs::write(stage.join(STATE), raw)?;
     replace_files(root, &work, changes)?;
     fs::remove_file(work.join("journal"))?;
@@ -546,12 +625,18 @@ fn sync(
     } else {
         None
     };
+    let waiting = roms::waiting(root, &key, native)?;
     let url = channel.url.trim_end_matches('/');
     let agent = ureq::AgentBuilder::new().redirects(0).build();
-    let attempt = || -> Result<Option<Release>> {
+    let mut saving_requirements = false;
+    let mut attempt = || -> Result<Option<Release>> {
         let raw = get(&agent, &format!("{url}/manifest.json"), 2 << 20, 4)?;
         let next = verify(&raw, &key, native)?;
-        if current.as_ref().is_some_and(|r| r.revision > next.revision) {
+        if current
+            .iter()
+            .chain(waiting.iter())
+            .any(|r| r.revision > next.revision)
+        {
             return Ok(None);
         }
         // A new engine can be required to interpret the accompanying maps.
@@ -580,6 +665,11 @@ fn sync(
         {
             return Ok(None);
         }
+        if !next.roms.is_empty() {
+            saving_requirements = true;
+            roms::remember(root, &raw).context("cannot save required ROM list")?;
+            saving_requirements = false;
+        }
         install(root, current.as_ref(), &next, &raw, updating, |p| {
             get(
                 &agent,
@@ -588,10 +678,11 @@ fn sync(
                 30 + p.size / 50_000,
             )
         })?;
+        roms::clear(root);
         Ok(Some(next))
     };
     let log = root.join("tools/update.log");
-    match attempt() {
+    let selected = match attempt() {
         Ok(next) => {
             let _ = fs::remove_file(log);
             next.or(current).context("no installed version")
@@ -599,9 +690,21 @@ fn sync(
         Err(e) => {
             recover(root)?;
             fs::write(log, format!("{e:#}"))?;
+            if saving_requirements || e.is::<roms::Missing>() {
+                return Err(e);
+            }
             current.ok_or(e)
         }
+    }?;
+    if let Some(pending) = roms::waiting(root, &key, native)? {
+        if pending.revision > selected.revision {
+            roms::require(root, &pending.roms)?;
+        } else {
+            roms::clear(root);
+        }
     }
+    roms::require(root, &selected.roms)?;
+    Ok(selected)
 }
 
 fn relay(root: &Path, config: &Channel, data: &Release) -> Result<()> {
@@ -673,6 +776,7 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
     let channel: Channel = serde_json::from_slice(config)?;
     fs::create_dir_all(root.join("tools"))?;
     fs::create_dir_all(root.join("profile"))?;
+    recover_at(root, &root.join("tools/.generation"))?;
     library::prepare(root)?;
     #[cfg(feature = "onboarding")]
     let _baseline = onboarding::seed(root, &channel)?;
@@ -688,6 +792,7 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
         data.reports,
     );
     relay(root, &channel, &data)?;
+    launcher_notes(root, &data.changelog);
     mod_paths(root, &data)
 }
 
@@ -706,6 +811,7 @@ fn mod_paths(root: &Path, data: &Release) -> Result<String> {
                 paths.push(library.to_str().context("invalid HGSS folder")?.to_owned());
             }
             if let Some(pkg) = &data.maps {
+                generators::mount(root, pkg, &data.roms, &mut paths)?;
                 if let Some(layer) = models::prepare(root, root, pkg, true)? {
                     paths.push(layer.to_str().context("invalid model folder")?.to_owned());
                 }
@@ -715,7 +821,7 @@ fn mod_paths(root: &Path, data: &Release) -> Result<String> {
     Ok(paths.join(";"))
 }
 
-/// Returns zero and a semicolon-separated mod list, or one and an error.
+/// Returns zero and the mod list, one for an error, or three for a required import.
 /// # Safety
 /// root and channel are UTF-8 C strings; out must have capacity writable bytes.
 /// If supplied, updating and context must remain valid until this synchronous call returns.
@@ -753,7 +859,11 @@ pub unsafe extern "C" fn kanto_sync(
     });
     let (rc, text) = match result {
         Ok(Ok(value)) if value.len() < capacity => (0, value),
-        Ok(Err(err)) => (1, format!("{err:#}")),
+        Ok(Err(err)) => match err.downcast::<roms::Missing>() {
+            Ok(request) if request.0.len() < capacity => (3, request.0),
+            Ok(_) => (1, "ROM request too long".to_owned()),
+            Err(err) => (1, format!("{err:#}")),
+        },
         _ => (1, "Could not initialize Kanto".to_owned()),
     };
     let len = text.len().min(capacity - 1);
@@ -1072,6 +1182,7 @@ mod tests {
                 &key,
                 json!({
                     "format":3, "api":7, "min_engine":min_engine, "platform":"all",
+                    "changelog":[{"date":"2026-12-28","changes":[format!("Édition {revision}")]}],
                     "revision":revision, "mods":["demo"], "packages":{"demo":{
                         "files":["mods/demo/eidos_mod.json"], "size":1, "sha256":"00".repeat(32)
                     }}
@@ -1101,6 +1212,11 @@ mod tests {
         let active = sync(root, &channel, false, &|| panic!("unexpected install"), 1)?;
         worker.join().unwrap();
         assert_eq!(active.revision, 1);
+        let cache = root.join("tools/changelog.txt");
+        launcher_notes(root, &active.changelog);
+        assert_eq!(fs::read_to_string(&cache)?, "28/12/2026\nÉdition 1\n\n");
+        launcher_notes(root, &[]);
+        assert!(!cache.exists());
         assert_eq!(fs::read(root.join(STATE))?, old);
         assert!(
             fs::read_to_string(root.join("tools/update.log"))?.contains("Update the application")
