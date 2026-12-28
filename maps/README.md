@@ -86,8 +86,8 @@ The common matrix places Pewter City in [0, 0], Route 2 in [32, 64], Viridian Ci
 
 - The [HeartGold League models](../assets/models/hgss/README.md) provide the central marks and gates. Lorelei uses land 291 with ice spires. Bruno uses land 292 with the Saffron dojo floor, ropes and four punching bags. Agatha uses land 294 with tombstones and turquoise flames. Lance uses land 293 with the lava model 218 at [16, 16], ribs and a dragon skull.
 - The trainer stands on the center of the original Poké Ball at [6, 10] or [6, 11] for Bruno. The south entrance is at [6, 20]. Rows 7 and 6 rise to the north landing. The campaign unlocks [6, 4] after victory.
-- In [Master's room](plans/champion.json), the medallion of seven tiles carries a crown. The four pillars support crystals. At [Hall of Fame](plans/hall-of-fame.json), six golden lanterns frame the mosaic of five tiles and the terminal. The pillars use the grips of the old statues.
-- The `km244_040king` and `km254_056hof` identifiers keep the prefix of the old soils. The compiler sorts the groups by soil name before distributing the models between the lots. Keeping these prefixes avoids renumbering the other interiors.
+- [Master's room](plans/champion.json) keeps the Elite Four walkway of land 291 in white marble and silver. The four pairs of columns come from HeartGold's Champion (land 295). The pool is Black's pond texture 101 of bank 98. The compiler value `"league_land": 295` selects this mix. The rival stands on the mark at [6, 10]. At [Hall of Fame](plans/hall-of-fame.json), six golden lanterns frame the mosaic of five tiles and the terminal. The pillars use the grips of the old statues.
+- The `km254_056hof` identifier keeps the prefix of the old soil. The compiler sorts the groups by soil name before distributing the models between the lots. Keeping this prefix avoids renumbering the other interiors.
 
 ### Route 3
 
