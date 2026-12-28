@@ -2825,6 +2825,28 @@ void eidos_platform_present_n(EidosPlatform *p, const u8 *top,
     eidos_platform_present_nn(p, top, n, bottom, n);
 }
 
+/* The frames shown in the last half second, as frames a second (the setting Display > FPS counter). */
+static int g_fps;
+
+int eidos_platform_fps(void)
+{
+    return g_fps;
+}
+
+static void fps_frame(const EidosPlatform *p)
+{
+    static unsigned long long since;
+    static unsigned n;
+    const unsigned long long now = eidos_platform_now_ns(p);
+
+    n++;
+    if (since == 0 || now - since >= 500000000u) {
+        g_fps = since == 0 ? 0 : (int)((n * 1000000000ull + (now - since) / 2u) / (now - since));
+        since = now;
+        n = 0;
+    }
+}
+
 void eidos_platform_present_nn(EidosPlatform *p, const u8 *top, int n_top,
                                const u8 *bottom, int n_bottom)
 {
@@ -2836,6 +2858,7 @@ void eidos_platform_present_nn(EidosPlatform *p, const u8 *top, int n_top,
     if (p == NULL) {
         return;
     }
+    fps_frame(p);
     src[0] = top;
     src[1] = bottom;
     nn[0] = n_top;
