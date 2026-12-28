@@ -324,10 +324,6 @@ static void set_safe(const EidosUiFrame *in)
     g_ui_ctx.bar_top = -1;
 }
 
-#ifdef EIDOS_PS4
-int eidos_ps4_fps(void);     /* engine/platform/plat_sdlgpu.c */
-
-#endif
 #ifdef EIDOS_LUA_UI
 #include "lua/game.h"
 
@@ -1242,14 +1238,15 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
      * with the frame's steady parts on the second canvas when the canvas
      * has the game's text scale */
     ui_steady_over(in, &g_ui_canvas);
-#ifdef EIDOS_PS4
     if (eidos_settings_get(EIDOS_OPT_FPS) != 0) {
         char t[16];
+        int w, x;
 
-        snprintf(t, sizeof t, "%d FPS", eidos_ps4_fps());
-        ui_fill(&g_ui_ctx, 0, 0, ui_text_w(t, UI_FONT_SMALL) + 6, 13, UI_RAW(0x000000u), 170);
-        ui_text(&g_ui_ctx, 3, ui_text_y(13, UI_FONT_SMALL), t, UI_WHITE, UI_EDGE, UI_FONT_SMALL, 1);
+        snprintf(t, sizeof t, "%d FPS", eidos_platform_fps());
+        w = ui_text_w(t, UI_FONT_LARGE) + 8;
+        x = g_ui_canvas.w - g_ui_ctx.safe_r - w;
+        ui_fill(&g_ui_ctx, x, g_ui_ctx.safe_t, w, 18, UI_RAW(0x000000u), 170);
+        ui_text(&g_ui_ctx, x + 4, g_ui_ctx.safe_t + ui_text_y(18, UI_FONT_LARGE), t, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
     }
-#endif
     *canvas = &g_ui_canvas;
 }
