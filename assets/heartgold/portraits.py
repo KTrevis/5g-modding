@@ -124,6 +124,21 @@ def oak(files):
             7: palette(bank[11], range(16), ",".join("0" * 16), False)}
 
 
+# The emblem that opens a battle against Team Rocket: classes 120 and 121.
+ROCKET_LOGO = (74, 76)
+
+
+def rocket_logo(files):
+    """The large R of the encounter effect of HGSS, 128 x 128, with its own palette."""
+    bank = files("a/1/0/9")
+    raw = np.frombuffer(bank[153], np.uint8, 8192, 48)
+    quarters = np.stack((raw & 15, raw >> 4), axis=1).reshape(4, 8, 8, 8, 8).transpose(0, 1, 3, 2, 4)
+    top, bottom = (np.hstack(pair.reshape(2, 64, 64)) for pair in (quarters[:2], quarters[2:]))
+    image = tiled(np.vstack([top, bottom]))
+    return (graphics(image, 128, 128, encode=bytes),
+            palette(bank[3], range(16), ",".join("0" * 16), True))
+
+
 def bust(path):
     """Convert a 96 × 64 drawing of up to 15 colors. Return a VS image and its palette."""
     from PIL import Image
@@ -144,6 +159,9 @@ def bust(path):
 def generate(files):
     for offset, data in oak(files).items():
         yield BATTLE / str(OAK + offset), data
+    for target in ROCKET_LOGO:
+        for offset, data in enumerate(rocket_logo(files)):
+            yield VS / str(target + offset), data
     for target in EXTERNAL:
         for offset, data in rig().items():
             yield BATTLE / str(target + offset), data

@@ -27,7 +27,7 @@ int main(void)
 {
     static const char table[] =
         "# classes\n105 = 10 vs   # leader\n119 = 7\n"
-        "104 = 7\n256 = 7\n120 = 105\n121 = 7 other\n122 = 7 vs more\n";
+        "104 = 7\n256 = 7\n120 = 105\n121 = 7 other\n122 = 7 vs more\n123 = 39 logo\n";
     const BwNameRow row = {1, 2, 24, 10, 1}, plain = {1, 2, 24, 10, 0};
     const BwNameRow *own;
 
@@ -45,7 +45,7 @@ int main(void)
     BW_CHECK(bw_trainer_class_valid(105));
     BW_CHECK(bw_trainer_class_valid(119));
     for (u32 id = 120; id <= 256; id++)
-        BW_CHECK(!bw_trainer_class_valid(id));
+        BW_CHECK_EQ("declared", bw_trainer_class_valid(id), id == 123);
 
     BW_CHECK_EQ("first member", POKEGRA_GetTrainerCgrArcIndex(105, 0), 760);
     BW_CHECK_EQ("palette", POKEGRA_GetTrainerPalArcIndex(119, 0), 879);
@@ -63,6 +63,15 @@ int main(void)
     BW_CHECK(bw_trainer_class_row(&row) == &row);
     bw_trainer_class_versus(10);
     BW_CHECK(bw_trainer_class_row(&row) == &row);
+
+    BW_CHECK_EQ("no emblem", bw_trainer_class_logo(), 0);
+    bw_trainer_class_versus(105);
+    BW_CHECK_EQ("a picture is no emblem", bw_trainer_class_logo(), 0);
+    bw_trainer_class_versus(123);
+    BW_CHECK_EQ("emblem", bw_trainer_class_logo(), 80);
+    BW_CHECK(bw_trainer_class_row(&row) == &row);
+    bw_trainer_class_versus(0);
+    BW_CHECK_EQ("the duel is over", bw_trainer_class_logo(), 0);
 
     printf("%d checks, %d failures\n", bw_checks, bw_failures);
     return bw_failures != 0;

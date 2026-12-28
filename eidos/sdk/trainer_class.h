@@ -20,6 +20,9 @@ int bw_trainer_class_valid(u32 trainer_class);
 /* The class shown by the versus cut-in of the duel that starts, 0 when it ends. */
 void bw_trainer_class_versus(u32 trainer_class);
 
+/* The first of the two members of a/1/8/0 with that class's emblem, 0 when it has none. */
+u32 bw_trainer_class_logo(void);
+
 /* `row`, or the added class's own picture and name in its layout. */
 const BwNameRow *bw_trainer_class_row(const BwNameRow *row);
 
