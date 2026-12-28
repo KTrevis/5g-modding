@@ -9,6 +9,7 @@
   "tables/item_handlers.txt": "0.2.8",
   "tables/trainer_mons.txt": "0.2.8",
   "tables/icon_palette.txt": "0.2.8",
+  "tables/reusable_items.txt": "0.3.0",
   "tables/item_icons.txt": "0.2.8",
   "tables/machine_moves.txt": "0.2.8",
   "tables/machine_items.txt": "0.2.8",

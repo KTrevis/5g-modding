@@ -937,7 +937,7 @@ static void loader_speed_screens(const BwModManifest *m)
 {
     BwJson root, list, key, value;
     const char *cursor = NULL;
-    if (!m->json || bw_json_parse(m->json, strlen(m->json), &root) ||
+    if (m->skip_normal_speed || !m->json || bw_json_parse(m->json, strlen(m->json), &root) ||
         !bw_json_member(root, "normalSpeedScreens", &list)) return;
     while (bw_json_next(list, &cursor, &key, &value)) {
         char name[64];
@@ -965,7 +965,6 @@ static int loader_keep_manifest(void *manifest)
         return -1;
     }
     g_applied[g_applied_count++] = manifest;
-    loader_speed_screens(manifest);
     return 0;
 }
 
@@ -1487,6 +1486,11 @@ static int loader_load(u32 index, const char *root, const char *dir_name)
     memset(m, 0, sizeof(*m));
     m->slot = (u32)slot;
     m->manifest = manifest;
+    if (discovered) bw_mod_menu_discovered(root);
+    /* Keep this choice when unloading another mod rebuilds the screen list. */
+    ((BwModManifest *)manifest)->skip_normal_speed =
+        !bw_mod_menu_feature_enabled(root, "normalSpeedScreens");
+    loader_speed_screens(manifest);
     name = bw_mod_manifest_name(manifest);
     ns = bw_mod_manifest_state(manifest);
     code = bw_mod_manifest_code(manifest);
@@ -1590,7 +1594,8 @@ static int loader_load(u32 index, const char *root, const char *dir_name)
         if (n > 0 && (size_t)n < sizeof m->lua_path) {
             m->lua_generation = ++g_lua_generation;
             BwModManifest *mf = manifest;
-            int len = bw_mod_file_read_for(m->ns, "settings.json", NULL, 0, NULL);
+            if (mf->settings) mf->preferences = bw_mod_menu_lua_settings(root);
+            int len = mf->settings ? 0 : bw_mod_file_read_for(m->ns, "settings.json", NULL, 0, NULL);
             if (len > 0 && len <= 65536) {
                 u32 got = 0;
                 char *buf = malloc((size_t)len + 1);
@@ -1964,7 +1969,6 @@ static int discover_lua(void *ctx, const char *name)
         if (bw_plat_path_kind(marker) == BW_PATH_FILE) return 0;
     }
     if (bw_mod_menu_can_discover(root) && loader_load(count, root, name)) {
-        bw_mod_menu_discovered(root);
         fprintf(stderr, "eidos: added Lua mod %s\n", name);
     }
     return 0;

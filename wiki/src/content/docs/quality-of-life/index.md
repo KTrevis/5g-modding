@@ -3,6 +3,12 @@ title: Quality of Life
 description: Field moves, Repel renewal, training, evolution and shiny breeding.
 ---
 
+Open **Settings → QoL** from the title screen to configure Masuda Ditto, Infinite Rare Candy, normal menu speed and running. Plasma is the default theme. Change it in **Layout**. Use **Controls** to change fast-forward mode and speed. Restart the game to apply changes. Saved control and display choices take priority.
+
+## Infinite Rare Candy
+
+Enable **Infinite Rare Candy** and restart. You receive one in **Medicine** when you can move freely. It raises a Pokémon’s level by one per use and stays in the bag. Each save receives it once. Turning the option off keeps the candy you already have.
+
 ## Field moves
 
 You can use HMs without teaching them to your Pokémon.

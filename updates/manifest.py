@@ -13,12 +13,23 @@ def encode(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
 
 
+def validate_reports(config):
+    flags = {"enabled", "lua", "freeze", "location", "context"}
+    if (not isinstance(config, dict) or set(config) != flags | {"history"}
+            or any(type(config[k]) is not bool for k in flags)
+            or type(config["history"]) is not int or not 0 <= config["history"] <= 50):
+        raise ValueError("Invalid crash report settings")
+    return config
+
+
 def verify(raw, key):
     envelope = json.loads(raw)
     data = envelope["release"]
     key.verify(bytes.fromhex(envelope["signature"]), encode(data))
     if data["format"] != 3 or data["platform"] != "all" or data["api"] != 7:
         raise ValueError("Unsupported release")
+    if "reports" in data:
+        validate_reports(data["reports"])
     minimum = data["min_engine"]
     if type(minimum) is not int or not 1 <= minimum <= 0xffffffff:
         raise ValueError("Invalid minimum engine version")
@@ -32,6 +43,27 @@ def verify(raw, key):
             raise ValueError("Invalid mod id")
     if set(data["packages"]) != native.union(data["mods"]):
         raise ValueError("Incomplete release")
+    for field in ("android", "windows_bootstrap", "windows_assets"):
+        if field not in data:
+            continue
+        pkg = data[field]
+        if (type(pkg["size"]) is not int or not 0 < pkg["size"] <= MAX_PACKAGE
+                or not re.fullmatch("[a-f0-9]{64}", pkg["sha256"])):
+            raise ValueError("Invalid application package")
+        if field == "android":
+            if (pkg["files"] != ["Kanto.apk"] or type(pkg["version"]) is not int
+                    or not 1 <= pkg["version"] <= 2_100_000_000
+                    or not re.fullmatch("[a-f0-9]{64}", pkg["certificate"])):
+                raise ValueError("Invalid Android package")
+        elif not native:
+            raise ValueError("Missing Windows engine")
+        elif field == "windows_bootstrap" and pkg["files"] != ["eidos.exe"]:
+            raise ValueError("Invalid bootstrap")
+        elif field == "windows_assets":
+            files = pkg["files"]
+            if (not files or len(set(p.lower() for p in files)) != len(files)
+                    or any(not re.fullmatch(r"mods/([a-z0-9_-]+/profile-defaults[.]ini|kanto/wb_sound_data[.]sdat/(sdat[.]txt|[a-zA-Z0-9_-]+[.](swar|sbnk|sseq)))", p) for p in files)):
+                raise ValueError("Invalid Windows resources")
     if "windows_ui" in data:
         ui = data["windows_ui"]
         if (not native or ui["files"] != WINDOWS_UI or not 0 < ui["size"] <= MAX_PACKAGE

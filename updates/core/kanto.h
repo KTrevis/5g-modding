@@ -10,6 +10,7 @@ KantoSync kanto_sync;
 
 /* Call with running.lock held, before loading the Windows launcher.
  * Return -1 on failed recovery, 0 to use installed UI, 1 for a trial load. */
+int kanto_bootstrap_apply(void);
 int kanto_launcher_activate(void);
 int kanto_launcher_finish(int loaded);
 

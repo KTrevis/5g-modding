@@ -544,6 +544,7 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
         /* One mod, chosen on the command line: the player's own list
          * (the menu's record) is neither read nor changed. */
         bw_set_mod_root(g_boot_only_mod);
+        bw_mod_menu_start_explicit();
     } else {
         bw_mod_menu_start();
     }
