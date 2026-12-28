@@ -780,6 +780,15 @@ static void ending_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
 }
 
+#ifdef __wasm__
+__attribute__((export_name("dev_ending")))
+#endif
+int ui_ending_prompt(void)
+{
+    const u8 *hw = (const u8 *)app_work(180);
+    return hw && rd32(hw, HOF_STATE) == 8 && rd32(hw, HOF_STEP) >= 8 && !rd32(hw, 0x9198);
+}
+
 static void ending_reset(void)
 {
 }

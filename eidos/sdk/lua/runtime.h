@@ -10,6 +10,7 @@ void bw_lua_extension(BwLuaAttach attach, void (*detach)(void *));
 void *bw_lua_context(u32 slot);
 void bw_lua_sync(u32 frame);
 void bw_lua_tick(void);
+extern void (*bw_lua_test_marker)(const char *text);
 void bw_lua_stop(u32 slot);
 
 /* Owned by the runtime until the next successful reload or unload. */

@@ -249,6 +249,12 @@ static void dispatch(char *cmd)
             steps = (unsigned)n;
         }
         append("%u", frame + steps);
+    } else if (!strcmp(cmd, "prompt")) {
+        append("{\"message\":%s,\"question\":%u,\"ending\":%s}",
+               w2c_game_dev_message(&g_game) ? "true" : "false", w2c_game_dev_question(&g_game),
+               w2c_game_dev_ending(&g_game) ? "true" : "false");
+    } else if (!strcmp(cmd, "native_prompt")) {
+        append("%s", w2c_game_dev_native_prompt(&g_game) ? "true" : "false");
     } else if (!strcmp(cmd, "question")) {
         append("%u", w2c_game_dev_question(&g_game));
     } else if (!strcmp(cmd, "walk")) {

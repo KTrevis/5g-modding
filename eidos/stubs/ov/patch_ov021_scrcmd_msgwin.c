@@ -143,6 +143,7 @@ extern void FIELD_MSGBG_ClearPlainWin(FieldPlainWin *plainWin);
 extern void FIELD_MSGBG_PlainWinPrintStream(FieldPlainWin *plainWin, u32 x, u16 y,
                                             Strbuf *str);
 extern u32  FIELD_MSGBG_PlainWinMain(FieldPlainWin *plainWin);
+extern int  FIELD_MSGBG_GetPlainWinStreamState(FieldPlainWin *plainWin);
 extern void FIELD_MSGBG_PlainWinDrawCursor(FieldPlainWin *plainWin);
 
 /* The field's yes/no menu (src/game/ov021/field_msgbg.c). */
@@ -262,6 +263,14 @@ typedef struct ModMessageWork {
 /* A queued question is not yet interactive. Expose its ticket only while
  * the native field menu polls for input, for the private desktop bridge. */
 static u32 active_question;
+static int active_message;
+#ifdef __wasm__
+__attribute__((export_name("dev_message")))
+#endif
+int dev_message(void)
+{
+    return active_message;
+}
 #ifdef __wasm__
 __attribute__((export_name("dev_question")))
 u32 dev_question(void)
@@ -362,9 +371,13 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
         break;
     case MOD_MESSAGE_SEQ_PRINT:
         if (FIELD_MSGBG_PlainWinMain(work->plainWin) == 1) {
+            active_message = 0;
             /* a question stays on the screen and its menu opens */
             work->wait = (u8)MOD_MESSAGE_ASK_WAIT;
             *seq = work->ticket != 0u ? MOD_MESSAGE_SEQ_ASK_WAIT : MOD_MESSAGE_SEQ_KEY;
+        } else {
+            /* The printer also waits for input between pages. */
+            active_message = FIELD_MSGBG_GetPlainWinStreamState(work->plainWin) == 1;
         }
         break;
     case MOD_MESSAGE_SEQ_ASK_WAIT:
@@ -404,7 +417,9 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
         break;
     }
     case MOD_MESSAGE_SEQ_KEY:
+        active_message = 1;
         if (KEY_GetTrg() & MOD_MESSAGE_KEYS) {
+            active_message = 0;
             GFL_USE_PlaySeDefaultVolume(MOD_MESSAGE_SE_NEXT);
             *seq = MOD_MESSAGE_SEQ_OPEN;
             break;
@@ -413,6 +428,7 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
         break;
     case MOD_MESSAGE_SEQ_CLOSE:
     default:
+        active_message = 0;
         active_question = 0;
         if (work->plainWin != NULL) {
             FIELD_MSGBG_DeletePlainWin(work->plainWin);
