@@ -477,7 +477,10 @@ static int text_add(char **buf, size_t *len, size_t *cap, const char *text)
 /* The port's own record of the player's list: <save dir>/mods.ini. */
 static int record_path(char *out, size_t size)
 {
-    return bw_save_path(out, size, BW_MOD_MENU_RECORD);
+    const char *dir = bw_save_profile_dir();
+    int n = snprintf(out, size, "%s/%s", dir, BW_MOD_MENU_RECORD);
+
+    return *dir && n >= 0 && (size_t)n < size ? 0 : -1;
 }
 
 /* The folder the mods' own folders live in: <save dir>/mods. */
@@ -1897,7 +1900,7 @@ int bw_mod_menu_installed_folder(char *out, size_t size)
         k = snprintf(out, size, "%s", env);
         return (k < 0 || (size_t)k >= size) ? -1 : 0;
     }
-    save = bw_save_dir();
+    save = bw_save_profile_dir();
     if (save == NULL || save[0] == '\0') {
         return -1;
     }

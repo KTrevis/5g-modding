@@ -1,7 +1,8 @@
 local classes = require("classes")
--- Only narrative duels select fixed native rows for their VS introductions.
+local copy = require("trainer_rows")
+-- Narrative duels select a profile for their VS introductions.
 local rowsBySize = {26, 33, 34, 42, 575, 434}
--- Each leader uses an exclusive intro and a fixed native party size.
+-- Each leader uses an exclusive intro and a fixed party size.
 local leaderRows = {
     [classes.lorelei] = {row = 228, size = 5},
     [classes.bruno] = {row = 229, size = 5},
@@ -33,7 +34,7 @@ local function resolve(name, class, party)
     else
         row = assert(rowsBySize[#party], "Unsupported Kanto trainer party size")
     end
-    return row
+    return copy(row, name)
 end
 
 local trainer = require("mods.trainer-kit.trainer")({

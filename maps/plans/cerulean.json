@@ -3,7 +3,7 @@
   "ripple_fishing": [[60, 12, 20], [54, 12, 20], [61, 25, 30], [147, 15, 25], [130, 20, 30]],
   "fishing_encounters": {"rate": 43, "slots": [[54, 15, 15], [118, 15, 15], [98, 15, 15], [54, 15, 15], [118, 15, 15]], "weights": [34, 33, 33, 0, 0]},
   "rod_encounters": {"665": {"rate": 100, "slots": [[129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5]]}, "666": {"rate": 33, "slots": [[118, 10, 10], [60, 10, 10], [118, 10, 10], [60, 10, 10], [118, 10, 10]], "weights": [50, 50, 0, 0, 0]}},
-  "actor_sheets": {"109": "rocket-male.png"},
+  "actor_sheets": {"12550": "rocket-male.png"},
   "zone": 458,
   "details": [
     {"texture": "km154_091", "density": 0.015},
@@ -363,7 +363,7 @@
         24
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -371,7 +371,7 @@
         25
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     },
     {
       "at": [
@@ -379,7 +379,7 @@
         26
       ],
       "sheet": "bike.png",
-      "sprite": 196
+      "sprite": 12547
     }
   ],
   "scenery": [{"bounds": [12, 32, 6, 8], "terrain": "forest"}],

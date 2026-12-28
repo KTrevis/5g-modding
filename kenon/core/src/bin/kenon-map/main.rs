@@ -432,9 +432,6 @@ struct Plan {
     // Looping animation members from a/1/0/6, keyed by HGSS prop code.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     hgss_animations: BTreeMap<u16, Vec<u16>>,
-    // Opt in per zone before reusing a native sprite code.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    replace_sprites: Vec<u16>,
     #[serde(default, deserialize_with = "tile::rows")]
     rows: Vec<Row>,
     props: Vec<Building>,
@@ -1393,7 +1390,6 @@ impl Plan {
             npcs: vec![],
             actor_sheets: BTreeMap::new(),
             hgss_animations: BTreeMap::new(),
-            replace_sprites: Vec::new(),
             name: "Village".into(),
             spawn: [16, 16],
             surfable_water: false,
@@ -1789,7 +1785,7 @@ impl Plan {
                     let [a, b, w, d] = p.bounds;
                     !p.passable && (a..a + w).contains(&x) && (b..b + d).contains(&z)
                 });
-            if n.sprite >= 799
+            if (n.sprite >= 799 && !packs::added_sprite(n.sprite))
                 || x >= stride
                 || z >= height
                 || !(0.0..32768.0).contains(&n.elevation)

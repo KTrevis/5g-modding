@@ -1,5 +1,6 @@
 """Check Kanto NPCs and Bide on a temporary copy of the zone 391 demo save."""
 import argparse
+import hashlib
 from pathlib import Path
 import struct
 import subprocess
@@ -13,22 +14,45 @@ from battle_spots import narc
 
 
 def check_trainer_text(data):
-    # Trainer IDs used by trainer.lua, blue.lua and champion.lua.
-    trainers = {26, 33, 34, 42, 575, 434, 11, 12, 21, 22, 23, 24, 25, 131,
-                228, 229, 230, 231, 13, 1, 53, 90, 91, 591}
-    # Each record's position in the native table is its message ID in bank 189.
-    rows = struct.iter_unpack('<HH', narc(data / 'a/0/9/0')[0])
-    needed = {i: (trainer, kind) for i, (trainer, kind) in enumerate(rows)
-              if trainer in trainers and kind in (1, 17, 19, 20)}
-    assert {t for t, kind in needed.values() if kind == 1} == trainers
-    bank = ROOT / 'mods/kanto/a/0/0/2/189.msg'
-    messages = set()
-    for line in bank.read_text(encoding='utf-8').splitlines():
-        key, text = line.split('=', 1)
-        assert text.strip() and int(key) not in messages, line
-        messages.add(int(key))
-    assert needed.keys() == messages, f'Check Kanto trainer messages {needed.keys() ^ messages}'
-    print(f'kanto-trainer-text-ok ({len(trainers)} trainers, {len(messages)} messages)')
+    # Rebuild the profiles from the unmodified ROM. Pin the pre-migration
+    # records, parties and all 63 speech triggers and strings without shipping them.
+    trainers = sorted([26, 33, 34, 42, 575, 434, 11, 12, 21, 22, 23, 24, 25, 131,
+                       228, 229, 230, 231, 13, 1, 53, 90, 91, 591])
+    records, parties = (narc(data / f'a/0/9/{i}') for i in (2, 3))
+    pairs = list(struct.iter_unpack('<HH', narc(data / 'a/0/9/0')[0]))
+    result = subprocess.run(['lua', '-', *map(str, trainers)], input="""
+        Mod = {Game = {CopyTrainer = function(name, source, slots, lines, intro, seed)
+            print(seed, source, table.concat(slots, ","), intro or 0)
+            for _, kind in ipairs({17,19,20,1}) do
+                if lines[kind] then print(kind, lines[kind]) end
+            end
+            return 616
+        end}}
+        local copy = dofile("trainer_rows.lua")
+        for _, key in ipairs(arg) do assert(copy(tonumber(key), "Test") == 616) end
+    """, text=True, capture_output=True, check=True, cwd=ROOT / 'mods/kanto')
+    rows = iter(result.stdout.splitlines())
+    digest = hashlib.sha256()
+    for key in trainers:
+        seed, source, slots, intro = next(rows).split()
+        assert int(seed) == key
+        record = bytearray(records[int(source)])
+        party = parties[int(source)]
+        width = (8, 16, 10, 18)[record[0]]
+        slots = list(map(int, slots.split(',')))
+        assert all(1 <= i <= record[3] for i in slots)
+        record[1], record[3] = int(intro) or record[1], len(slots)
+        digest.update(record)
+        for i in slots:
+            digest.update(party[(i-1)*width:i*width])
+        for trainer, kind in pairs:
+            if trainer == key and kind in (17, 19, 20, 1):
+                actual, text = next(rows).split('\t')
+                assert int(actual) == kind and text
+                digest.update(bytes([kind]) + text.encode() + b'\0')
+    assert not list(rows)
+    assert digest.hexdigest() == "29f9925e2f1e4492ba2a48a452277f4bc068841cd92966aa6b899b58c7f5113c"
+    print("kanto-trainer-text-ok (24 profiles, 63 messages)")
 
 
 # Append to a disposable copy so we can inspect the mod's own actor handles.

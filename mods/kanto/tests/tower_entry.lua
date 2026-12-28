@@ -14,7 +14,7 @@ local function spawn(spec)
     actors[spec.id] = actor
     actors[#actors + 1] = actor
     function actor:Play(steps)
-        assert(spec.sprite == 202 and state.beatTowerRival)
+        assert(spec.sprite == 12548 and state.beatTowerRival)
         for _, vector in ipairs(steps) do
             for _ = 1, vector[3] do
                 self.x, self.z = self.x + vector[1], self.z + vector[2]

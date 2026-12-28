@@ -78,7 +78,7 @@ local function challenge(actor)
     actors.leave(actor, steps, late and p.x < 23 and "fade" or nil)
 end
 
-actors.place {id = "route22-rival", zone = 748, x = 19, z = 176, sprite = 202, dir = 3,
+actors.place {id = "route22-rival", zone = 748, x = 19, z = 176, sprite = 12548, dir = 3,
     when = waiting, talk = challenge}
 route:onStep(function(e)
     if e.x ~= 25 or (e.z ~= 176 and e.z ~= 177) or not waiting() then return end

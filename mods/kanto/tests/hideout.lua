@@ -18,9 +18,9 @@ function bag:Add(id)
 end
 local function spawn(spec)
     local grunt = tonumber(spec.id:match("^hideoutRocket(%d+)$"))
-    if grunt then assert(spec.sprite == (grunt % 2 == 0 and 112 or 109)) end
+    if grunt then assert(spec.sprite == (grunt % 2 == 0 and 12551 or 12550)) end
     assert(zone == spec.zone and not actors[spec.id])
-    if spec.id == "beatHideoutBoss" then assert(spec.sprite == 185) end
+    if spec.id == "beatHideoutBoss" then assert(spec.sprite == 12556) end
     slot = slot + 1
     for _, a in pairs(actors) do
         assert(a.x ~= spec.x or a.z ~= spec.z)

@@ -79,7 +79,7 @@ local function handover()
     Q.say("You delivered Oak's Parcel.")
     Q.say("Oak: Ah! This is the custom Poké Ball I ordered! Thank you!")
     local rival = names.rival()
-    local blue = Patrol.SpawnNPC({id = "dexRival", zone = 433, sprite = 202, x = 6, z = 11, dir = 0})
+    local blue = Patrol.SpawnNPC({id = "dexRival", zone = 433, sprite = 12548, x = 6, z = 11, dir = 0})
     Q.say(rival .. ": Gramps!")
     if blue then Q.walk(blue, {move.up(7)}, 600) end
     Q.say(rival .. ": What did you call me for?")

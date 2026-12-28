@@ -45,7 +45,7 @@ package.loaded.actors = {place = function(spec)
 end}
 require("casino")
 local desk, exchange = tiles[584][5*32+4], tiles[585][5*32+6]
-assert(guests["casino-regular"].sprite == 129 and not tiles[584][5*32+9])
+assert(guests["casino-regular"].sprite == 12561 and not tiles[584][5*32+9])
 for _,z in ipairs({8,9,10,11}) do
     for _,x in ipairs({5,6,10,11,15,16}) do tiles[584][z*32+x]() end
 end

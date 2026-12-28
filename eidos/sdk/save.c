@@ -30,7 +30,19 @@ void bw_set_save_dir(const char *path)
     g_save.set = 1;
 }
 
+static char campaign[BW_SAVE_PATH_MAX];
+
+void bw_save_set_campaign(const char *dir)
+{
+    snprintf(campaign, sizeof campaign, "%s", dir);
+}
+
 const char *bw_save_dir(void)
+{
+    return *campaign ? campaign : bw_save_profile_dir();
+}
+
+const char *bw_save_profile_dir(void)
 {
     const char *env;
 

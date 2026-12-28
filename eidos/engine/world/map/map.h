@@ -28,7 +28,6 @@
 #define NEAR_REACH  640.0f   /* cells beyond this are far (BmapDraw.far, no ground index) */
 #define MAX_STEP    64.0f    /* ground higher than this above the lowest is a roof */
 #define NO_CHUNK    0xFFFFFFFFu
-#define AREA_RECORDS 282
 
 /* ------------------------------------------------------------------ */
 /* Bytes                                                               */

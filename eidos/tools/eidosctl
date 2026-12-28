@@ -274,6 +274,15 @@ def disposable_save():
     save = profiles[0]
     if save.is_symlink() or save.parent.is_symlink() or save.parent.parent.is_symlink() or not save.is_file():
         raise ValueError("unsafe disposable save")
+    # A disposable profile starts with just the demo. Only an enabled
+    # campaign can have created a separate set of slots in this session.
+    campaigns = list(save.parent.glob("campaign-*"))
+    if campaigns:
+        if len(campaigns) != 1 or campaigns[0].is_symlink():
+            raise ValueError("unsafe or ambiguous campaign directory")
+        save = campaigns[0] / save.name
+        if save.is_symlink() or not save.is_file():
+            raise ValueError("unsafe campaign save")
     return save
 
 

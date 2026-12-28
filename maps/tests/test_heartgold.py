@@ -108,7 +108,7 @@ class HeartGold(unittest.TestCase):
                 self.assertNotIn(name, entries)
                 self.assertEqual(sha256((cache / name).read_bytes()).hexdigest(), expected, name)
                 entries[name] = expected
-        self.assertEqual(len(entries), 713)
+        self.assertEqual(len(entries), 704)
         for external in ("a/0/4/9/779", "a/0/4/9/780"):
             self.assertNotIn(external, entries)
         if (ROOT / ".git").exists():
@@ -122,7 +122,7 @@ class HeartGold(unittest.TestCase):
             data = json.loads((ROOT / "maps/plans" / f"{plan}.json").read_text())
             bikes = [npc for npc in data["npcs"] if npc.get("sheet") == "bike.png"]
             self.assertEqual(len(bikes), count)
-            self.assertEqual({npc["sprite"] for npc in bikes}, {196})
+            self.assertEqual({npc["sprite"] for npc in bikes}, {12547})
 
     @unittest.skipUnless(os.getenv("HEARTGOLD_JP"), "set HEARTGOLD_JP to a local IPKJ dump")
     def test_rebuild(self):

@@ -4,8 +4,7 @@
   "chunks": [1440],
   "name": "Cinnabar Island Gym",
   "spawn": [15, 28],
-  "replace_sprites": [106],
-  "actor_sheets": {"106": "blaine.png"},
+  "actor_sheets": {"12557": "blaine.png"},
   "room": {
     "bounds": [10, 1, 11, 29],
     "floor": "km217_034",

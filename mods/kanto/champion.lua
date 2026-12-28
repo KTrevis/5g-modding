@@ -25,8 +25,11 @@ local lead = {{18,59,51,332,297,28,18},
     {112,59,31,36,89,317,184}}
 
 -- Blue's six-slot VS intro has a fixed name. Preserve custom names on old saves.
-local CLASS = require("classes").blue
-local function row() return names.rival() == "Blue" and 591 or 434 end
+local copy, CLASS = require("trainer_rows"), require("classes").blue
+local function row()
+    local name = names.rival()
+    return copy(name == "Blue" and 591 or 434, name)
+end
 Mod.On("battle.trainer_mon", function(e)
     if Q.active() ~= "maitre" or e.trainer_id ~= row() then return end
     local mon = lead[e.index + 1] or teams[state.starterChoice1g][e.index - 2]
@@ -85,7 +88,7 @@ local function duel(rival)
 end
 
 local function escort(rival)
-    local oak = retry(Patrol.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 203, x = 7, z = 16, dir = 0})
+    local oak = retry(Patrol.SpawnNPC, {id = "maitre-oak", zone = 760, sprite = 12549, x = 7, z = 16, dir = 0})
     if not oak then return false end
     if not Q.walk(oak, {M.up(6)}) then return end
     oak:Face(3)
@@ -119,7 +122,7 @@ local function escort(rival)
     return player:walkTo(8, 5) and player:walkTo(8, 3)
 end
 
-actors.place {id = "maitre-rival", zone = 760, sprite = 202, x = 8, z = 9, dir = 1}
+actors.place {id = "maitre-rival", zone = 760, sprite = 12548, x = 8, z = 9, dir = 1}
 local pending
 local function start()
     Q.run("maitre", function()

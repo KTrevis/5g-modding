@@ -153,7 +153,7 @@ end)
 -- The outdoor maps share world coordinates. Route 1 starts at the north
 -- edge of town (z=256). Its first tall grass is at z=243 in both lanes.
 local function guide(zone, x, z, dir, nextZone)
-    local spec = {id = "guide", zone = zone, nextZone = nextZone, sprite = 203, x = x, z = z, dir = dir}
+    local spec = {id = "guide", zone = zone, nextZone = nextZone, sprite = 12549, x = x, z = z, dir = dir}
     for _ = 1, 90 do
         local actor, why = Patrol.SpawnNPC(spec)
         if why ~= "busy" then return actor end

@@ -1,5 +1,5 @@
 {
-  "actor_sheets": {"109": "rocket-male.png", "112": "rocket-female.png"},
+  "actor_sheets": {"12550": "rocket-male.png", "12551": "rocket-female.png"},
   "zone": 489,
   "music": 2113,
   "chunks": [741, 755],

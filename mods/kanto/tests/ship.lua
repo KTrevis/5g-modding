@@ -26,7 +26,7 @@ local function move(dx, dz)
     return function(n) assert(n > 0) return {dx * n, dz * n} end
 end
 local function spawn(spec)
-    if spec.id == "ship-captain" then assert(spec.sprite == 119) end
+    if spec.id == "ship-captain" then assert(spec.sprite == 12553) end
     assert(spec.zone == zone and not actors[spec.id])
     local actor = {object = 0x8000 + spec.z * 64 + spec.x, x = spec.x, z = spec.z, dir = spec.dir, sprite = spec.sprite}
     actors[spec.id] = actor

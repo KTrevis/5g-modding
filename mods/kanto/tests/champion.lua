@@ -43,6 +43,11 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        CopyTrainer = function(name, source, slots, lines, intro, seed)
+            assert(source == (name == "Blue" and 591 or 434) and seed == source)
+            assert(lines[1] and not intro and #slots == 6)
+            return 616 + source
+        end,
         FieldMusic = function() return music end,
         ChangeMusic = function(id) music = id return true end,
         Move = {right = step(1,0), up = step(0,-1), down = step(0,1), sequence = function(s) return s end},
@@ -69,7 +74,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
             assert(music == (class == 117 and 1087 or 1018))
-            assert(row == (name == "Blue" and 591 or 434))
+            assert(row == 616 + (name == "Blue" and 591 or 434))
             assert(class == 117 and name == (state.rivalName or "Blue"))
             assert(player.x == 8 and player.z == 10 and player.dir == 0)
             for i, species in ipairs(expected) do
