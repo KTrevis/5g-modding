@@ -160,6 +160,12 @@ def install(generated):
                 copy.replace(dest)
         new[name] = dict(version=generated.name, sha256=expected,
                          mtime=dest.stat().st_mtime_ns, size=dest.stat().st_size)
+    # Earlier recipes replaced trainers of Black. These copies would stay active.
+    for line in (HERE / "obsolete.sha256").read_text().splitlines():
+        checksum, name = line.split("  ", 1)
+        dest = ROOT / "mods/kanto" / name
+        if dest.is_file() and not dest.is_symlink() and hashlib.sha256(dest.read_bytes()).hexdigest() == checksum:
+            dest.unlink()
     if preserved:
         report = LOCAL / "preserved.txt"
         if not report.exists() or report.read_text().splitlines() != preserved:

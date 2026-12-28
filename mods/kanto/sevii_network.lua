@@ -10,6 +10,7 @@ local Movement, M = require("mods.actors.movement"), Patrol.Move
 local fx, scene = require("mods.visual-effects.field"), require("mods.scenario-kit.scene")
 local BLACK = string.pack("<i2i2I2I2>I3B", -256, 0, 896, 216, 0, 255)
 local kit = require("mods.cutscene-kit.cutscene")
+local Seeker = require("vs_seeker")
 local s, retry = Q.data, require("scene_retry")(16)
 local function trip() return s.seviiTrip or 0 end
 local function network() return s.seviiNetwork or 0 end
@@ -431,8 +432,10 @@ local function celio(actor)
             powerOn()
         end)
         Q.say("Celio: " .. name() .. ", I did it! I've managed to link up with Trainers in the Hoenn region! Finally, the Network Machine is fully operational!")
-        return Q.say("Celio: I owe it all to you! Thanks to you, my dream came true...")
+        Q.say("Celio: I owe it all to you! Thanks to you, my dream came true...")
+        return Seeker.fromCelio()
     elseif stage == 7 then
+        if Seeker.fromCelio() then return end
         if s.seviiLinkedNow then return Q.say("Celio: I... I'm not crying. Thank you for everything!") end
         return Q.say("Celio: Did you know Bill's first Pokémon was an Abra? He's loved every kind of Pokémon ever since.")
     end

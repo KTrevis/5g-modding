@@ -35,6 +35,8 @@
 #include "../game_mem.h"
 #include "../game_state.h"
 #include "../kit.h"
+#include "../badges.h"
+#include "../panel_art.h"
 #include "../popup.h"
 #include "../theme.h"
 #include "../ui_lang.h"

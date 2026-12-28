@@ -22,7 +22,7 @@ local function quiet() return s.seviiTrip~=1 or (s.lostelleStage or 0)>=3 end
 local woman, man, belt, girl, crush = {41,85},{40,84},{46,51},{31,49},{47,64}
 local function rival(zone,name,x,z,kind,team,before,after,when,partner,dir,swims,sight)
     local id="west-"..name:lower()
-    local _,battle=Trainer.place {zone=zone,id=id,x=x,z=z,dir=dir or 1,sight=sight or 2,stationary=not swims,seviiRematch=true,
+    local _,battle=Trainer.place {zone=zone,id=id,x=x,z=z,dir=dir or 1,sight=sight or 2,stationary=not swims,
         name=partner and name.." & "..partner.name or name,class=kind[2],sprite=kind[1],
         party=team,double=partner~=nil,before=before,after=after,when=when}
     if partner then

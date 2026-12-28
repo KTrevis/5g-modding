@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
@@ -68,7 +69,7 @@ local function challenge(actor)
         state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
             {"Bulbasaur", "Charmander", "Squirtle"})
     end
-    local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, 103, {
+    local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, classes.blue, {
         {17, 19, 51, 16, 28, 98}, {20, 16, 50, 33, 98, 44}, {64, 18, 28, 93, 50, 100},
         starters[state.starterChoice1g],
     })

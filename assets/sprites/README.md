@@ -12,6 +12,11 @@
 - The **Skidmarc25** GIFs provided by the user for [Lorelei](elite-four-vs/lorelei_generation_4_style_sprite_by_skidmarc25_dmp00lh.gif) and [Agatha](elite-four-vs/agatha_generation_4_style_sprite_by_skidmarc25_dmozzmd.gif) provide VS busts and foot positions. Unspecified redistribution conditions. The last image of each GIF is used, at scale 1 for Agatha and after removal of the pixel doubling for Lorelei. Combat cells measure 80 × 80 and busts 96 × 64.
 - The busts of Bruno and Lance come directly from the HGSS 27185 board supplied by the user, extracted by MufasaKong. Their cells of 96 × 64 pixels start in (195,264) and (389,264). The game displays them without enlargement. The portraits on foot remain independent.
 
+## Professor Oak
+
+- The [versus bust](oak-vs/oak.png) was generated with OpenAI image generation (Codex) for this project, then thinned and retouched by hand. No third-party artwork. `python3 assets/heartgold/portraits.py` converts it into members 70 and 71 of `a/1/8/0`.
+- The battle portrait comes from the HeartGold introduction (`a/1/2/0`, members 10 and 11). It is converted from the local ROM.
+
 ## HGSS resources available in the repository
 
 The [ROM gallery](hgss/README.md) replaces the 80 field sheets and 193 combat poses. The historical CSV indexes and credits remain available. The identifiers in its catalogue are independent of the `hgss.csv` placement correspondence.

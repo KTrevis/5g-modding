@@ -66,7 +66,7 @@ end,strength=function() return strong end,use=function() return answer==1 end}
 package.loaded["mods.visual-effects.field"] = {run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
 package.loaded.rival_music = function() return function() end end
 package.loaded.trainer = {fight=function(id,_,class,partySpec,profile)
-    assert(class==39 and profile.defeat and #partySpec==({emberBones=2,emberClaws=4,["ice-three"]=3})[id])
+    assert(class==120 and profile.defeat and #partySpec==({emberBones=2,emberClaws=4,["ice-three"]=3})[id])
     count=count+1
     return win
 end,place=function(spec) trainers[spec.id]=spec end}

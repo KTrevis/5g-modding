@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
 local Q = require("mods.scenario-kit.quest")
 local startRivalMusic = require("rival_music")
@@ -49,7 +50,7 @@ local function challenge(actor)
         {18,47,51,297,17,16,98}, {111,45,31,36,32,350,31}, team[1], team[2],
         {65,47,28,94,347,248,50}, team[3],
     } or {{16,9,51,33,28}, starters[state.starterChoice1g]}
-    local won = Trainer.fight(route:npc(info.object), name, 103, party)
+    local won = Trainer.fight(route:npc(info.object), name, classes.blue, party)
     restoreMusic()
     if not won then return end
     state[late and "beatRoute22Final" or "beatRoute22Early"] = true

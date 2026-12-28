@@ -50,7 +50,7 @@ Mod = {
         Warp = function(z,x,y,d) assert(z==755 and x==16 and y==13 and d==0) warp=z return true end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(row == zone - 528 and class == zone - 678 and state.leagueStage == zone - 755)
+            assert(row == zone - 528 and class == zone - 643 and state.leagueStage == zone - 755)
             starts = starts + 1
             for index, mon in ipairs(teams[name]) do
                 local e = {trainer_id = row, index = index - 1}

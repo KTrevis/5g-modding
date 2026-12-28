@@ -705,6 +705,9 @@ static void mark_capture(G3dSnapTex *t, u32 tp)
 /* Field sheets beyond the emulated banks use paired virtual IDs. */
 extern int eidos_field_image_read(u32, u32, u8 *, u32, u8 *) __attribute__((weak));
 
+/* The regional badge case's textures, read from its model (sdk/badge_cutin.c). */
+extern int bw_badge_cutin_texture(u32, u32, u8 *, u32, u8 *, u32) __attribute__((weak));
+
 static int decode_vram_texture(G3dTexture *out, u32 tp, u32 pltt, u32 key_tex,
                                u32 key_pal, u64 *hash_out)
 {
@@ -722,10 +725,12 @@ static int decode_vram_texture(G3dTexture *out, u32 tp, u32 pltt, u32 key_tex,
     if (texel == NULL) {
         return -1;
     }
-    u8 field_palette[32];
+    u8 field_palette[512];
     int field = fmt == G3D_TEXFMT_PAL16 && (pltt & 0x1FFFu) >= 0x1F00u &&
                 eidos_field_image_read &&
                 eidos_field_image_read(tp & 0xFFFFu, pltt & 0x1FFFu, texel, bytes, field_palette);
+    if (!field && (fmt == G3D_TEXFMT_PAL16 || fmt == G3D_TEXFMT_PAL256) && bw_badge_cutin_texture)
+        field = bw_badge_cutin_texture(tp & 0xFFFFu, pltt & 0x1FFFu, texel, bytes, field_palette, pbytes);
     if (fmt == G3D_TEXFMT_COMP) {
         u32 blocks = (w / 4u) * (h / 4u);
         u32 iaddr = 0x20000u + ((addr & 0x1FFFFu) >> 1) +

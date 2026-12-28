@@ -96,9 +96,9 @@ Mod = {
         StartTrainerDuel = function(row, name, class)
             local team = teams[expected]
             if expected == 13 then
-                assert(row == 24 and name == "Giovanni" and class == 22)
+                assert(row == 24 and name == "Giovanni" and class == 112)
             else
-                assert(row == ({26,33,34,42,575})[#team - 1] and name == "Grunt" and class == (expected % 2 == 0 and 77 or 39))
+                assert(row == ({26,33,34,42,575})[#team - 1] and name == "Grunt" and class == (expected % 2 == 0 and 121 or 120))
             end
             for i = 2, #team do
                 local e = {trainer_id = row, index = i - 2}

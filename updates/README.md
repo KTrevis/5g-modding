@@ -85,6 +85,11 @@ Pour une migration, distribuer d’abord les clients de génération 2 avec
 `followers` décoché, puis activer le mod. Les joueurs encore sur la génération
 1 après cette activation devront installer le nouveau client manuellement.
 
+### Classes de dresseurs ajoutées
+
+Le mod `kanto` déclare ses dresseurs dans `trainer_classes.txt` et exige le
+moteur 3. Un client plus ancien garde son contenu installé.
+
 ### Publier une application de bureau
 
 Pour publier les trois cibles

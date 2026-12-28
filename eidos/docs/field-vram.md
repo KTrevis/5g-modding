@@ -50,6 +50,15 @@ the game maps at the same place comes first. The encounter effects do this
 with bank D, so sprites in the spare memory can show wrong textures during
 the battle transition.
 
+## The badge case
+
+The case of a region's badge cut-in has about 140 KiB of textures, more than
+a town leaves free. They never enter the texture memory. Their palette IDs
+are 0x1800 to 0x1EFF, past the physical banks and before the followers', and
+the renderer reads both texels and colours from the model
+(`bw_badge_cutin_texture` in `sdk/badge_cutin.c`). The model itself loads in
+a heap of its own, in the 16 MiB the port maps as main memory.
+
 ## Limits
 
 - The emulated texture address space remains 512 KiB. Extra field images use host memory.

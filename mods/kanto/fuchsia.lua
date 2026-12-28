@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Gym = require("mods.gym-kit.gym")
 local Patrol = require("mods.actors.patrol")
 local playFlute = require("poke_flute")
@@ -127,11 +128,12 @@ trainer(6, 4, 18, 1, 2, "Kayden", {drowzee(34), hypno(34)},
     "One wrong turn and you're in a battle!", "Try the far right side.")
 
 actors.place {zone = 621, id = "koga", sprite = 151, x = 9, z = 14, dir = 1,
+    when = require("vs_seeker").home(5),
     talk = Gym.leader {
         id = "beatKoga", badge = SOUL, region = region, receiveBadge = registry.receiveBadge,
         challenge = function(actor)
             Q.say("Koga: You found your way through my walls. Now try to see through the smoke!")
-            return Trainer.fight(gym:npc(actor:Inspect().object), "Koga", 19, {
+            return Trainer.fight(gym:npc(actor:Inspect().object), "Koga", classes.koga, {
                 {109, 37, 26, 124, 108, 120}, {89, 39, 1, 124, 107, 50},
                 {109, 37, 26, 124, 108, 120}, {110, 43, 26, 92, 124, 120},
             })

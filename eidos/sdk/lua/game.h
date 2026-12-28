@@ -77,7 +77,8 @@ typedef struct {
 /* One element of a field panel (Mod.Game.FieldPanel), 22 bytes then `len`
  * bytes of text. Positions are pixels of the interface canvas. */
 enum { PANEL_FILL, PANEL_BOX, PANEL_TEXT, PANEL_MON, PANEL_TYPES, PANEL_KEY, PANEL_HIT, PANEL_BALL,
-       PANEL_LINE, PANEL_OPS };
+       PANEL_LINE, PANEL_SHADE, PANEL_ITEM, PANEL_BADGE, PANEL_PICTURE, PANEL_BLUR,
+       PANEL_OPS };
 enum { WILD_TABLE_SIZE = 232 }; /* EncountData, field_encount_types.h */
 enum { PANEL_HEADER = 22, PANEL_LIMIT = 32768 };
 /* What a wild battle asks beyond its species, packed in args[1] after the

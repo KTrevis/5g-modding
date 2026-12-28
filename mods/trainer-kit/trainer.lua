@@ -228,7 +228,7 @@ local function build(config)
         if rows[spec.id] then return rows[spec.id] end
         local defaults = config.classes and config.classes[class] or config.defaults or {1, 8}
         local text = not spec.fieldText and (spec.defeat or spec.after)
-        local row = G.DefineTrainer(name, class, party, text or config.defeat or "Well played!",
+        local row = G.DefineTrainer(name, spec.intro or class, party, text or config.defeat or "Well played!",
             spec.ai or defaults[1], spec.moneyRate or defaults[2], spec.double)
         rows[spec.id] = assert(row, "Cannot register trainer " .. spec.id)
         return row

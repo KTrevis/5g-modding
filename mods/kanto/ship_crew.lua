@@ -1,6 +1,6 @@
 local Trainer = require("trainer")
 local gentleman, boy, lass = {44,76}, {11,2}, {15,3}
-local fisher, sailor = {63,29}, {75,7}
+local fisher, sailor = {63,29}, {75,require("classes").sailor}
 -- Species, ability and attacks. Use the same Black classes as Vermilion Gym.
 local moves = {
     [16]={51,16,28,98}, [19]={50,33,98,44}, [25]={9,84,98,86},

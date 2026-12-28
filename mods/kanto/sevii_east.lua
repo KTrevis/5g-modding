@@ -76,7 +76,7 @@ local painter,lady,breeder,psychic = {28,33},{17,42},{35,18},{184,36}
 local function fight(group,n,name,x,z,kind,party,before,after,when,dir)
     local register = group:sub(1,1)=="5" and five or six
     local spec = {name=name,x=x,z=z,dir=dir or 1,sprite=kind[1],class=kind[2],party=party,
-        sight=2,seviiRematch=not when,stationary=kind~=swimmer and kind~=diver,before=before,after=after,when=when}
+        sight=2,stationary=kind~=swimmer and kind~=diver,before=before,after=after,when=when}
     register(group,n,spec,Trainer.place)
 end
 fight("5N",1,"Damian",95,15,painter,team(235,50),"Hold still! I'm painting your battle stance.","I never knew a pose could change so fast.")
@@ -110,7 +110,7 @@ fight("6W",7,"Jaclyn",31,97,psychic,team(177,48,80,48,64,49),"I saw you coming i
 local function pair(group,n,x,z,name,kind,other,party)
     local id = "east"..group..n
     local challenge = six(group,n,{name=name,x=x,z=z,dir=1,sprite=kind[1],class=kind[2],party=party,
-        double=true,seviiRematch=true,sight=2,stationary=true,before="Two of us, two of yours. Ready?",after="We need to practice our timing."},Trainer.place)
+        double=true,sight=2,stationary=true,before="Two of us, two of yours. Ready?",after="We need to practice our timing."},Trainer.place)
     local function talk(actor) challenge(actor,"We always battle together!") end
     six(group,n+1,{sprite=other,x=x+1,z=z,dir=1,talk=talk})
     Trainer.watch(Q.map(815), "east"..group..(n+1),x+1,z,1,2,talk,function() return s[id] end,true,other)

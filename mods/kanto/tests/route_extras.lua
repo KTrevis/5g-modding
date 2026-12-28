@@ -109,40 +109,4 @@ for id, kind in pairs(fields) do
     end
 end
 assert(solos == 5 and pairsTested == 8 and definitions == 13 and whiteouts == 8)
--- Either lane starts the same encounter. Once won, only a deliberate
--- conversation with a charged VS Seeker can start it again.
-local pendingUse, idle
-G.Zone=function() return 495 end
-Q.player.position=function() return {x=209,z=183} end
-Q.onReady=function() end
-map.onIdle=function(_,f) idle=f end
-map.onEnter=function() end
-map.onStep=function() end
-Mod.OnFieldItem=function(f) pendingUse=f end
-G.PlaySound=function() end
-require("rematches").register()
-function actor:Inspect() return {object=7,x=209,z=182,dir=1} end
-function actor:Alert() end
-function actor:Face() end
-math.random=function() return 100 end
-G.GetNPC = function(id) if specs[id] then return actor end end
-for _, id in ipairs({"pair8", "pair8-partner"}) do
-    local other = id == "pair8" and "pair8-partner" or "pair8"
-    local function stepInFront(target)
-        local spec = specs[target]
-        for _, step in ipairs(steps) do step({x=spec.x, z=spec.z+1}) end
-    end
-    local before = battleCount
-    state.pair8, state.vsSeeker, state.seekerSteps = nil, true, 0
-    stepInFront(id)
-    stepInFront(other)
-    assert(state.pair8 and battleCount == before + 1)
-    talk(other)
-    assert(battleCount == before + 1 and pendingUse({item=674}))
-    idle()
-    talk(other)
-    talk(id)
-    assert(state.seekerSteps == 100 and battleCount == before + 2)
-end
-assert(state.returnWins == 2)
 print("Route encounters: 5 singles, 8 shared doubles, 2 aide rewards and 6 residents OK")

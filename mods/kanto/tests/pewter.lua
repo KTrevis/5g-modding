@@ -103,7 +103,7 @@ Mod = {
             local key = name
             if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
             if name == "Brock" then
-                assert(row == 11 and class == 104)
+                assert(row == 11 and class == 105)
             elseif name == "Jr. Trainer" then
                 assert(row == 616 and class == 2) -- Youngster, field sprite 11.
             else
@@ -272,6 +272,7 @@ talk(0)
 reload()
 talk(0)
 assert(starts["Brock"] == 2 and awards == 1 and state.gotTM34 and bag[628] == 1)
+assert(not state.vsSeeker and not bag[674])
 local other = {trainer_id = 11, index = 0}
 emit("battle.trainer_mon", other)
 assert(not other.species)

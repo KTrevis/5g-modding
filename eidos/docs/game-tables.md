@@ -401,6 +401,32 @@ video keep form 0.
 Hall of Fame entries and Musical photos do not hold forms 32 and higher
 yet: such a member can show the wrong form there.
 
+## trainer_classes.txt
+
+Adds trainer classes after the game's 105 (0 to 104). A mod's own trainers
+get their own picture, versus screen and class name, and the game's keep
+theirs. Never draw over a trainer of the game.
+
+    105 = 10 vs     # behaves as class 10, with a versus picture
+    119 = 7         # behaves as class 7
+
+The left side is a class from 105 to 255, the right side the game's class it
+behaves as: battle music, kind of versus screen, gender. The pictures and the
+names are members and lines past the end of the game's files. For class
+105 + n:
+
+| File | Content |
+|---|---|
+| `a/0/7/2/<760 + 8n>` to `<767 + 8n>` | battle picture, eight members in the order of the game's sets |
+| `a/1/8/0/<44 + 2n>`, `<45 + 2n>` | versus picture and its palette, with `vs` |
+| `a/0/0/2/191.msg`, line `105 + n` | class name |
+| `a/0/0/2/176.msg`, line `105 + n` | name on the versus screen, with `vs` |
+
+Without `vs`, the class shows the versus screen of the class it behaves as.
+Pass the number to `Game.StartTrainerDuel` or `Game.DefineTrainer`. A trainer
+record (a/0/9/2) keeps a class of the game. `sdk/trainer_class.c` reads the
+table.
+
 ## wild_forms.txt
 
 Sets the form of a wild encounter slot.

@@ -1,4 +1,5 @@
 local Patrol = require("mods.actors.patrol")
+local classes = require("classes")
 local region = require("region")
 local registry = require("mods.regions.registry")
 local Trainer = require("trainer")
@@ -69,7 +70,7 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 18
         if not state.beatGiovanniGym then
             Q.say("Giovanni: So you found my hideout again! I was going to rebuild Team Rocket right here in this Gym.")
             Q.say("Giovanni: This time I won't hold back. Face Giovanni, the greatest Trainer of all!")
-            if not Trainer.fight(gym:npc(actor:Inspect().object), "Giovanni", 22, {
+            if not Trainer.fight(gym:npc(actor:Inspect().object), "Giovanni", classes.giovanni, {
                 {111,45,31,36,350,184,89},
                 {51,42,8,163,328,189,89},
                 {31,44,38,34,24,40,89},

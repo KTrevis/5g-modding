@@ -1,4 +1,5 @@
 local World = require("mods.world-kit.world")
+local classes = require("classes")
 local Movement = require("mods.actors.movement")
 local Gym = require("mods.gym-kit.gym")
 local Patrol = require("mods.actors.patrol")
@@ -6,6 +7,7 @@ local region = require("region")
 local registry = require("mods.regions.registry")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
+local Seeker = require("vs_seeker")
 local Trainer, items = require("trainer"), require("items")
 local city, gym = Q.map(443), Q.map(446)
 local brock, trainer = gym:npc(0), gym:npc(1)
@@ -18,13 +20,14 @@ actors.place {id = "museumTree", zone = 443, sprite = moves.cutTreeSprite, x = 4
         if moves.cut() and actor:Despawn() then state.museumTreeCut = true end
     end}
 
+brock:visibleWhen(Seeker.home(1))
 actors.onTalk(brock, Gym.leader {
     id = "beatBrock", badge = BOULDER, region = region, receiveBadge = registry.receiveBadge,
     retire = {"beatPewterTrainer"},
     challenge = function()
         Q.say("I'm Brock! I'm Pewter's Gym Leader! I believe in rock hard defense and determination!")
         Q.say("That's why my Pokémon are all the rock-type! Do you still want to challenge me? Fine then! Show me your best!")
-        return Trainer.fight(brock, "Brock", 104, {
+        return Trainer.fight(brock, "Brock", classes.brock, {
             {74, 12, 69, 33, 111}, -- Geodude, Tackle / Defense Curl
             {95, 14, 69, 33, 103, 117}, -- Onix, Tackle / Screech / Bide
         })

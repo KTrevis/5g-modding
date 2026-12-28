@@ -265,6 +265,14 @@ src/game/arm9/poke_tool.c	POKE_TOOL_SetPartyValueRaw	7db33ce3ca70
 src/game/arm9/poke_tool_ext.c	POKE_TOOL_CalcGraphicIndex	da6870c03a28
 src/game/arm9/poke_tool_ext.c	POKE_TOOL_CalcIconPalette	e91c472fe161
 src/game/arm9/pokegra.c	POKEGRA_CalcArcIndex	a5314e00c059
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerAnmArcIndex	391b756f2dca
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerCbrArcIndex	332b504dbaf3
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerCelArcIndex	bcb68c082e3b
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerCgrArcIndex	c7f4fd3ad3a0
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerMAnmArcIndex	278ec869f279
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerMCelArcIndex	486d091defc0
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerNcecArcIndex	1ac17562f51f
+src/game/arm9/pokegra.c	POKEGRA_GetTrainerPalArcIndex	486ef38243a6
 src/game/arm9/pxi_fifo.c	PXI_InitFifo	acbd09a4a6d9
 src/game/arm9/pxi_fifo.c	PXIi_HandlerRecvFifoNotEmpty	e3ecfaf0ff12
 src/game/arm9/strbuf.c	STRBUF_GetEosChar	33e334074f70
@@ -280,6 +288,8 @@ src/game/arm9/tcbl.c	TCBL_InitTaskLinks	14cd32e4707f
 src/game/arm9/tcbl.c	TCBL_Main	55a207d92cf3
 src/game/arm9/tcbl.c	TCBL_PopFreeTask	caadb6c08094
 src/game/arm9/tcbl.c	TCBL_PushFreeTask	8d6d06a3ef04
+src/game/arm9/tpoke_data.c	TPOKE_DATA_FindTrainerType	74cd2dec4121
+src/game/arm9/tpoke_data.c	TPOKE_DATA_GetGenderValue	5186954e9209
 src/game/arm9/ui.c	UI_SetKeepAwakeFlags	4d2c6ca898ce
 src/game/arm9/vm.c	VM_Control	78b969dd56cf
 src/game/arm9/wm_icon.c	GFL_NET_WM_ICON_ClearOam	23eeb57a691c
@@ -337,6 +347,8 @@ src/game/ov021/fieldmap.c	FIELDMAP_AddZoneNpcs	61940005de77
 src/game/ov021/fieldmap.c	FIELDMAP_ProcMain	447b8488ffc5
 src/game/ov021/fieldmap.c	FIELDMAP_SetupMapperParam	f51378275442
 src/game/ov021/fld3d_ci.c	FLD3D_CI_DrawEffect	bce5f4167f5f
+src/game/ov021/fld3d_ci.c	FLD3D_CI_SetupEffectUnit	5830cf0b54fe
+src/game/ov021/fld3d_ci.c	FLD3D_CI_StartSequence	330946a373e3
 src/game/ov021/fld_wipe_3dobj.c	SCRCMD_StartFld3dCiByTable	cf21d3f8e216
 src/game/ov021/fldmmdl_blact.c	FLDMMDL_BLACT_AddRes	599ec32b5c68
 src/game/ov021/fldmmdl_blact.c	FLDMMDL_BLACT_AddVramSlot	2958c18d522b
@@ -361,6 +373,7 @@ src/game/ov070/itemmenu.c	ITEMMENU_DrawMoveInfo	1b644e16b9d8
 src/game/ov070/itemmenu.c	ITEMMENU_FreeGraphics	61a9bf245f17
 src/game/ov070/itemmenu.c	ITEMMENU_PrintMoveInfoText	402fc12921c6
 src/game/ov070/itemmenu.c	ITEMMENU_SetMoveTypeIconsVisible	d9d3b2a57fb8
+src/game/ov074/fld3d_ci_name.c	FLD3D_CI_GetNameRow	04b879d54953
 src/game/ov076/enceff_model_scene.c	ENCEFF_UpdateModelScene	044f93a5c496
 src/game/ov077/enceff_cell_grid.c	ENCEFF_DrawCellGrid	0ba85f21b57a
 src/game/ov077/enceff_cell_grid.c	ENCEFF_StartCellGrid	71c41b9848ff

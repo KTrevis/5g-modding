@@ -1,4 +1,5 @@
 local Gym = require("mods.gym-kit.gym")
+local classes = require("classes")
 local region = require("region")
 local registry = require("mods.regions.registry")
 local Trainer = require("trainer")
@@ -56,13 +57,14 @@ local function explainMegaDrain()
 end
 
 actors.place {id = "erika", zone = GYM, x = 7, z = 4, dir = 1, sprite = 142,
+    when = require("vs_seeker").home(4),
     talk = Gym.leader {
         id = "beatErika", badge = RAINBOW, region = region, receiveBadge = registry.receiveBadge,
         challenge = function(actor)
             local info = actor:Inspect()
             if not info then return end
             Q.say("Erika: Welcome to my garden. Can you hear the leaves stirring? My team knows a challenger is here.")
-            return Trainer.fight(gym:npc(info.object), "Erika", 21, {
+            return Trainer.fight(gym:npc(info.object), "Erika", classes.erika, {
                 {71, 29, 34, 75, 35, 77}, {114, 24, 34, 20, 72, 78}, {45, 29, 34, 72, 80, 79},
             })
         end,

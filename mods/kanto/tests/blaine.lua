@@ -94,7 +94,7 @@ Mod = {
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
-                assert(e.move1 and e.ability and (name ~= "Blaine" or class == 54))
+                assert(e.move1 and e.ability and (name ~= "Blaine" or class == 111))
             end
             battle = row
             return true

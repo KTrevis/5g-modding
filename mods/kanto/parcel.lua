@@ -158,7 +158,7 @@ Q.onReady(function()
 end)
 
 -- The quest owns the conversation until the handover is complete.
-local caught = require("kanto_caught")
+local caught, Challenge = require("kanto_caught"), require("oak_challenge")
 -- One appraisal for each ten-species bracket, including 150 and 151.
 local ratings = {
     "Start by looking in the tall grass on Route 1.",
@@ -179,6 +179,7 @@ local ratings = {
     "You've completed my dream! What a magnificent Pokédex!",
 }
 actors.onTalk(oak, function()
+    if Challenge.talk(oak) then return end
     local count = caught()
     if not count then return Q.say("Oak: Let me check your Pokédex again in a moment.") end
     if count < 2 and not state.oakBalls then

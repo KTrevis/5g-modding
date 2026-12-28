@@ -69,7 +69,7 @@ local function duel(rival)
     end
     local info = rival:Inspect()
     if not info then restoreMusic() return false end
-    local result = room:npc(info.object):battle(row(), name, 103)
+    local result = room:npc(info.object):battle(row(), name, require("classes").blue)
     restoreMusic()
     if result == G.OUTCOME_WIN then
         if not league.winFinal() then return false end

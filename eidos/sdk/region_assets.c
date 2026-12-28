@@ -145,8 +145,18 @@ done:
  * Keep patched copies transient so the native archive never inherits a skin. */
 extern const char *bw_region_badge_key(void) __attribute__((weak));
 extern int eidos_ui_active(void) __attribute__((weak));
+extern u8 *bw_badge_cutin_archive(const char *rel, u32 *size) __attribute__((weak));
 int bw_region_archive_acquire(const char *rel, const u8 **data, u32 *size, u32 *handle)
 {
+    u8 *cutin = bw_badge_cutin_archive ? bw_badge_cutin_archive(rel, size) : NULL;
+    if (cutin) {
+        *handle = bw_vfs_adopt(rel, cutin, *size, 1);
+        *data = cutin;
+        if (*handle) return 1;
+        free(cutin);
+        *data = NULL;
+        *size = 0;
+    }
     if (strcmp(rel, "a/0/4/0")) return 0;
     /* The one-screen card selects its own resources per page. */
     if (eidos_ui_active && eidos_ui_active()) return 0;

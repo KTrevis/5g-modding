@@ -1,0 +1,20 @@
+# Class = class of Black it behaves as (battle music, kind of versus screen).
+# `vs` marks a class with its own versus picture. Names: a/0/0/2/191.msg, and
+# 176.msg for the versus screen. Pictures: a/0/7/2 and a/1/8/0.
+105 = 10 vs     # Brock
+106 = 11 vs     # Misty
+107 = 20 vs     # Lt. Surge
+108 = 21 vs     # Erika
+109 = 19 vs     # Koga
+110 = 23 vs     # Sabrina
+111 = 54 vs     # Blaine
+112 = 22 vs     # Giovanni
+113 = 78 vs     # Lorelei
+114 = 79 vs     # Bruno
+115 = 80 vs     # Agatha
+116 = 81 vs     # Lance
+117 = 103 vs    # Blue
+118 = 89 vs     # Professor Oak
+119 = 7         # Sailor
+120 = 39        # Team Rocket
+121 = 77        # Team Rocket

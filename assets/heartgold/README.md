@@ -12,7 +12,7 @@ déclarée dans [source.py](source.py) est acceptée. Noir et Blanc conservent
 leur import habituel. Le lancement direct du moteur contourne cette étape.
 
 Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
-Il ne conserve pas la ROM. Le lanceur vérifie les [532 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
+Il ne conserve pas la ROM. Le lanceur vérifie les [620 fichiers directs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
 et les [93 sorties Kenon](packs.sha256)
 avant de publier le cache dans `launcher/heartgold-ipkj-v1` sous le répertoire
 des données Eidos. Il installe les fichiers manquants dans le mod.
@@ -118,7 +118,7 @@ Elle utilise les scripts du dépôt, les tables ci-dessous, les correctifs et le
 manifeste texte du mod. Elle ne lit ni le ZIP de modèles ni les PNG de référence
 pour produire les sorties.
 
-## 822 sorties directes vérifiées
+## 911 sorties directes vérifiées
 
 | Nombre | Ressources | Reproduction |
 | ---: | --- | --- |
@@ -131,7 +131,7 @@ pour produire les sorties.
 | 14 | Planches de PNJ | [Membres et décalages](sprites.tsv) de `a/0/8/1`. Conversion de la palette et réorganisation des 12 poses. Le capitaine remonte de 1 px, le client du casino se décale de 2 px à droite et de 1 px vers le haut, Peter de 1 px à gauche. Comparaison RGBA hors couleur des pixels transparents. |
 | 5 | Planches particulières de PNJ | Pierre, Ondine, Blue, Chen et Major Bob. [Formats et ordre des poses](walking.py) |
 | 1 | Vélo de décor | Texture rouge `c_bike01` du modèle `cycle_bike01`, membre 83 de `a/1/4/8`. |
-| 42 | 14 portraits de combat | Petite image, texture et palette par personnage. |
+| 130 | 15 portraits de combat | Huit membres par personnage, sauf les images externes de Lorelei et Agatha (cinq membres d’animation chacune). |
 | 22 | 11 bandeaux VS | Image et palette par personnage. |
 | 440 | Bibliothèque sonore | 362 séquences et leurs banques et échantillons. [Catalogue](../music/hgss.csv) |
 | 3 | Laboratoire de Chen | Doubles de la séquence 1103, de la banque 700 et des échantillons 700. |
@@ -161,8 +161,15 @@ des planches composites. Les portraits et bandeaux sont générés séparément.
   Les portraits proviennent de `a/0/5/8` et les bandeaux de `a/1/0/9`.
   [Le convertisseur](portraits.py) recompose les cellules, inverse les deux
   blocs du bandeau de Giovanni et duplique la texture retournée de Blue.
-  La vérification compare les 61 membres de Noir après décompression LZ11
+  La vérification compare les membres après décompression LZ11
   des images. L’encodage compressé peut différer.
+- Les portraits et bandeaux ont leurs propres numéros, après les 760 membres de
+  `a/0/7/2` et les 44 de `a/1/8/0`. Ne jamais remplacer ceux de Noir. Le mod
+  les associe à ses [classes de dresseurs](../../eidos/docs/game-tables.md#trainer_classestxt).
+  [obsolete.sha256](obsolete.sha256) liste les copies que les anciennes versions
+  plaçaient sur les dresseurs de Noir. `./game-assets` et le lanceur les retirent.
+- Le portrait de Chen vient des membres 10 et 11 de `a/1/2/0`, son dessin dans
+  l’introduction. Les pixels sont conservés et l’animation l’affiche à 66 %.
 - Les créations externes de Lorelei et Agatha restent intactes, y compris
   les portraits et bandeaux. Voir les [crédits et conditions](../sprites/README.md#elite-four).
 - Le [vélo d’Azuria](../../maps/plans/bike.png) reprend la texture intégrée au

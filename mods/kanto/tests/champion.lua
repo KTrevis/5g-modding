@@ -68,9 +68,9 @@ Mod = {
         end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 103 and 1087 or 1018))
+            assert(music == (class == 117 and 1087 or 1018))
             assert(row == (name == "Blue" and 591 or 434))
-            assert(class == 103 and name == (state.rivalName or "Blue"))
+            assert(class == 117 and name == (state.rivalName or "Blue"))
             assert(player.x == 8 and player.z == 10 and player.dir == 0)
             for i, species in ipairs(expected) do
                 local e = {trainer_id = row, index = i - 1}

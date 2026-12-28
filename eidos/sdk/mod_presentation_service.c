@@ -1,10 +1,13 @@
 #ifdef EIDOS_LUA
+#include "badge_cutin.h"
 #include "bw_limits.h"
+#include "dsmem.h"
 #include "input.h"
 #include "lua/reward.h"
 #include "mod_domains.h"
 #include "mod_message.h"
 #include "mod_scene.h"
+#include "mod_state.h"
 #include "move_anims.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -138,10 +141,14 @@ int bw_service_presentation(BwPresentationService *m, const char *ns, int id, Bw
 static BwReward reward;
 static struct GameEvent *reward_event;
 static u32 reward_start, reward_serial;
+/* A regional badge plays the game's own cut-in instead of the showcase. */
+static enum { CUTIN_NONE, CUTIN_READY, CUTIN_PLAYS, CUTIN_DONE } reward_cutin;
 
 void bw_reward_reset(void)
 {
     reward_event = NULL;
+    reward_cutin = CUTIN_NONE;
+    bw_badge_cutin_end();
 }
 
 struct FieldSoundSystem;
@@ -247,10 +254,63 @@ static int reward_sound(int *step)
 
 /* The renderer and jingle start together. Keep the final card visible
  * until the field music has resumed, even for a longer jingle. */
+struct FieldMap;
+extern const char *bw_region_badge_key(void) __attribute__((weak));
+extern int bw_region_badges(int) __attribute__((weak));
+extern u32 GFL_HEAP_IsHeapValid(u32) __attribute__((weak));
+extern void GFL_HEAP_RegisterBlockHeap(void *, u32, u32) __attribute__((weak));
+extern void GFL_HEAP_DeleteChecked(u32) __attribute__((weak));
+extern void *ov021_FIELDMAP_GetFld3dCi(struct FieldMap *) __attribute__((weak));
+extern struct GameEvent *ov021_FLD3D_CI_StartSequence(struct GameSystem *, void *, int) __attribute__((weak));
+
+/* The case takes about 230 KB, more than a mod's map leaves in the field's heap. The game keeps to the 4 MB of a
+ * DS: the port has the 16 MB of a DSi, and nothing uses this part. */
+static int badge_heap(int make)
+{
+    enum { ROOM_AT = 0x02800000, ROOM = 0x80000 };
+    void *room = bw_ds_try_ptr(ROOM_AT);
+    int valid = GFL_HEAP_IsHeapValid(BW_BADGE_CUTIN_HEAP) != 0;
+    if (!make) {
+        if (valid) GFL_HEAP_DeleteChecked(BW_BADGE_CUTIN_HEAP);
+        return 1;
+    }
+    if (!room || !bw_ds_try_ptr(ROOM_AT + ROOM - 4) || valid) return 0;
+    GFL_HEAP_RegisterBlockHeap(room, ROOM, BW_BADGE_CUTIN_HEAP);
+    return 1;
+}
+
+static struct GameEvent *badge_cutin(struct GameEvent *parent)
+{
+    const char *key = bw_region_badge_key ? bw_region_badge_key() : NULL;
+    if (!key || !bw_region_badges || !GAME_EVENT_CallEvent || !GAME_EVENT_GetGameSystem || !GAME_DATA_GetMyStatus ||
+        !MYSTATUS_GetSex || !GFL_HEAP_IsHeapValid || !GFL_HEAP_RegisterBlockHeap || !GFL_HEAP_DeleteChecked || !ov021_FIELDMAP_GetFld3dCi ||
+        !ov021_FLD3D_CI_StartSequence) return NULL;
+    struct GameSystem *gs = GAME_EVENT_GetGameSystem(parent);
+    void *ci = ov021_FIELDMAP_GetFld3dCi(GAMESYSTEM_GetFieldMap(gs));
+    int owned = bw_region_badges(-1), female = MYSTATUS_GetSex(GAME_DATA_GetMyStatus(bw_mod_state_game_data())) == 1;
+    int sequence = ci && owned >= 0 ? bw_badge_cutin_begin(key, reward.id, (u32)owned, female) : -1;
+    struct GameEvent *ev = sequence >= 0 && badge_heap(1) ? ov021_FLD3D_CI_StartSequence(gs, ci, sequence) : NULL;
+    if (!ev) bw_badge_cutin_end();
+    return ev;
+}
+
 static int run_reward(struct GameEvent *ev, int *step, void *work)
 {
-    (void)ev;
     (void)work;
+    if (reward_cutin == CUTIN_READY) {
+        /* The badge's music begins under the white flash, as in the game's scripts. */
+        if (reward_sound(step) && !*step) return 0;
+        struct GameEvent *cutin = badge_cutin(ev);
+        reward_start = bw_input_frame_number();
+        reward_cutin = cutin ? CUTIN_PLAYS : CUTIN_NONE;
+        if (cutin) GAME_EVENT_CallEvent(ev, cutin);
+        return 0;
+    }
+    if (reward_cutin == CUTIN_PLAYS) {
+        bw_badge_cutin_end();
+        badge_heap(0);
+        reward_cutin = CUTIN_DONE;
+    }
     if (reward_sound(step) || bw_input_frame_number() - reward_start < 180u) return 0;
     reward_event = NULL;
     return 1;
@@ -258,7 +318,7 @@ static int run_reward(struct GameEvent *ev, int *step, void *work)
 
 const BwReward *bw_lua_reward_current(void *event, u32 *frame, u32 *serial)
 {
-    if (!reward_event || event != reward_event) return NULL;
+    if (!reward_event || event != reward_event || reward_cutin) return NULL;
     *frame = bw_input_frame_number() - reward_start;
     *serial = reward_serial;
     return &reward;
@@ -269,6 +329,13 @@ const BwReward *bw_active_badge(u32 *frame)
     u32 serial;
     if (!reward_event || reward.kind != REWARD_BADGE) return NULL;
     return bw_lua_reward_current(reward_event, frame, &serial);
+}
+
+/* The name a region gave its last badge, for the card over the message. */
+const char *bw_badge_card_title(int badge)
+{
+    const char *key = bw_region_badge_key ? bw_region_badge_key() : NULL;
+    return key && reward.kind == REWARD_BADGE && reward.id == badge ? reward.title : NULL;
 }
 
 int bw_lua_show_reward(const char *data, size_t size)
@@ -300,6 +367,7 @@ int bw_lua_show_reward(const char *data, size_t size)
     }
     reward_event = GAME_EVENT_Create(gs, NULL, run_reward, 4);
     if (!reward_event) return 0;
+    reward_cutin = reward.kind == REWARD_BADGE ? CUTIN_READY : CUTIN_NONE;
     reward_start = bw_input_frame_number();
     reward_serial++;
     GAMESYSTEM_SetEvent(gs, reward_event);

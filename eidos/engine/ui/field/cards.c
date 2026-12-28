@@ -89,8 +89,8 @@ static void item_card_make(void *arg)
 
 /*
  * The badges: their cut-in (ov021 FLD3D_CI sequence 2 for the Trio Badge,
- * 4 to 10 for the Basic to the Legend Badge; 45 plays the Bolt Badge's
- * again) is the game's own, shown live as its other cut-ins are
+ * 4 to 10 for the Basic to the Legend Badge; 42 to 49 the same for the
+ * heroine, whose case has another colour) is the game's own, shown live as its other cut-ins are
  * (field_cutin_other): the badge case opens and the badge goes into its slot.
  * Once it ends, a card with the badge as the badge case draws it
  * (ui_badge_image), its name from the Trainer Card's texts (a/0/0/2 bank
@@ -101,14 +101,18 @@ static int g_badge_card;            /* 1 + the badge whose card stands      */
 static int g_badge_card_text;       /* its message has been up              */
 static u32 g_badge_card_age;
 
+extern const char *bw_badge_card_title(int badge) WEAK;
+extern int bw_badge_of_sequence(int seq) WEAK;
+
 static int badge_of_sequence(int seq)
 {
-    return seq == 2 ? 0 : (seq >= 4 && seq <= 10) ? seq - 3 : seq == 45 ? 3 : -1;
+    return bw_badge_of_sequence != NULL ? bw_badge_of_sequence(seq) : -1;
 }
 
 static void badge_name(int badge, char *out, int cap)
 {
-    const char *t = ui_game_text(2, 187, 88u + 3u * (u32)badge);
+    const char *own = bw_badge_card_title != NULL ? bw_badge_card_title(badge) : NULL;
+    const char *t = own != NULL ? own : ui_game_text(2, 187, 88u + 3u * (u32)badge);
     int n = 0;
 
     while (t != NULL && t[n] != '\0' && t[n] != '\n' && t[n] != '\r' && n < cap - 1) {

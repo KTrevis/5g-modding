@@ -44,7 +44,7 @@ local function duel(key,i,x,z,dir,name,sprite,class,party,before,after,partner)
     local id="north-"..key..i
     local when=active(key)
     local refresh,challenge=Trainer.place {zone=key=="m" and 870 or 816,id=id,x=x,z=z,dir=dir,
-        sight=2,stationary=true,seviiRematch=true,when=when,sprite=sprite,class=class,name=name,
+        sight=2,stationary=true,when=when,sprite=sprite,class=class,name=name,
         double=partner~=nil,party=party,before=before,after=after}
     if key~="m" then groups[key][i]=refresh end
     if not partner then return end
