@@ -11,6 +11,8 @@ int eidos_look_ready(EidosGl *g);
  * NULL when it does not fit. */
 const char *eidos_look_vertex(void);
 const char *eidos_look_fragment(const char *fs3);
+/* The source of a battle map's program with the light of its water and glowing textures (k_fsb with LOOK), or NULL. */
+const char *eidos_look_map_fragment(const char *fsb);
 /* The look's uniforms for the program in use, and the sun's shadows on texture unit 5. */
 void eidos_look_uniforms(EidosGl *g, GLuint prog, const G3dSnapshot *s);
 /* The polygons' normals and kinds as vertex attribute 4 of the bound vertex array, one a vertex in the order the
@@ -21,7 +23,8 @@ int eidos_look_vertices(EidosGl *g, const G3dSnapshot *s);
 void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s);
 /* The camera's finish: `src` (sw x sh, light in half floats, its depth) to `dst`'s colour at w x h.  plain: the
  * colours alone, for the DS-size picture.  With G3dLook.battle `src` is a picture drawn without a look: it takes the
- * light here first, from its depth, and its `pid` tells the game's own sprites from the map. */
+ * light here first, from its depth, its `pid` tells the game's own sprites from the map, and its `sign` holds what
+ * the map and the sprites said of themselves (GlFb.sign). */
 void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, const G3dSnapshot *s, int plain);
 /* The size to draw the polygons at for a picture of w x h: up to twice as large, less where the GPU has not the time.
  * The time is measured between eidos_look_time(g, 1) and eidos_look_time(g, 0). */

@@ -111,28 +111,67 @@
     "    return e.x * e.y;\n" \
     "}\n"
 
+/* What the field's polygons (k_look_glsl), a battle's map (k_map_glsl) and its picture (k_fs_light) share, so that a
+ * place looks the same in the three. */
+#define GLSL_SHADE \
+    "uniform vec4 u_li[48];\n" \
+    "float sun_at(vec3 p) {\n"         /* 1 in the sun .. 0 in a shadow */ \
+    "    if (u_k[13].y < 0.5) { return 1.0; }\n" \
+    "    vec3 s = sunspace(p);\n" \
+    "    float r = u_k[12].w * 0.5 * u_k[13].z, a = 0.0;\n" \
+    /* the corners first: where they agree there is no edge between them */ \
+    "    a = texture(u_shadow, vec3(s.xy + vec2(-r, -r), s.z)) + texture(u_shadow, vec3(s.xy + vec2(r, -r), s.z))\n" \
+    "      + texture(u_shadow, vec3(s.xy + vec2(-r, r), s.z)) + texture(u_shadow, vec3(s.xy + vec2(r, r), s.z));\n" \
+    "    if (a <= 0.0 || a >= 4.0) { return mix(1.0, a / 4.0, inside(s.xy)); }\n" \
+    "    a += texture(u_shadow, vec3(s.xy + vec2(-r, 0.0), s.z)) + texture(u_shadow, vec3(s.xy + vec2(r, 0.0), s.z))\n" \
+    "       + texture(u_shadow, vec3(s.xy + vec2(0.0, -r), s.z)) + texture(u_shadow, vec3(s.xy + vec2(0.0, r), s.z))\n" \
+    "       + texture(u_shadow, s);\n" \
+    "    return mix(1.0, a / 9.0, inside(s.xy));\n" \
+    "}\n" \
+    "float sun_seen(vec3 p, vec3 off) {\n" \
+    "    return mix(1.0, sun_at(p + off + SUN * 1.5), u_k[4].w) * cookie(p);\n" \
+    "}\n" \
+    "float lamp_at(float d2, float r) {\n" \
+    "    float a = 1.0 - d2 / (r * r);\n" \
+    "    return a * a / (1.0 + 3.0 * d2 / (r * r));\n" \
+    "}\n" \
+    /* the ripples of the water: which way it faces */ \
+    "vec3 ripple(vec3 p) {\n" \
+    "    vec2 q = floor(p.xz) / 7.0;\n" \
+    "    return normalize(vec3(noise(q + TIME * 0.5) - 0.5, 1.6, noise(q.yx - TIME * 0.4 + 7.0) - 0.5));\n" \
+    "}\n" \
+    /* a lamp in them: back the view thrown back by the water, l the way to the lamp */ \
+    "float glint(vec3 back, vec3 l, float d, float a) {\n" \
+    "    return a * pow(max(dot(back, l / max(d, 1.0)), 0.0), 40.0) * 3.0;\n" \
+    "}\n" \
+    /* the light on the water: the sun's sparks, the lamps' glints and the sky at a low angle */ \
+    "float sparks(vec3 p) {\n" \
+    "    return smoothstep(0.86, 0.98, noise(floor(p.xz * 0.5) * 0.9 + vec2(TIME * 0.9, -TIME * 0.6)))\n" \
+    "         * smoothstep(0.35, 0.8, noise(p.xz / 34.0 + TIME * 0.11)) * 2.2;\n" \
+    "}\n" \
+    "vec3 water_light(vec3 view, vec3 wn, vec3 spark, vec3 glints) {\n" \
+    /* (seen from no lower than the field's camera: a battle's would turn all the water the sky's colour) */ \
+    "    float fres = pow(1.0 - max(dot(-normalize(vec3(view.x, min(view.y, -0.6), view.z)), wn), 0.0), 3.0);\n" \
+    "    return u_k[9].w * (spark + glints * u_k[8].w + u_k[6].xyz * fres * 0.5);\n" \
+    "}\n" \
+    /* the light of a glowing texture: a LookGlow's two vectors */ \
+    "vec3 glow_light(vec3 tex, vec4 from, vec4 emit) {\n" \
+    "    float m = from.w <= 0.0 ? 1.0 : 1.0 - smoothstep(from.w * 0.8, from.w, distance(tex, from.rgb));\n" \
+    "    return emit.rgb * mix(vec3(0.35 + 0.9 * luma(tex)), lin(tex) * 1.6, emit.w) * m * u_k[9].x;\n" \
+    "}\n" \
+    /* the texels on the outline of a person, on the side the sun comes from (e) */ \
+    "vec3 rim_light(vec3 alb, vec3 sun, vec3 lamps, float e) {\n" \
+    "    return (alb * 0.7 + 0.12) * (sun * 0.8 + lamps) * e * u_k[9].z;\n" \
+    "}\n"
+
 static const char k_look_glsl[] =
     "in vec4 v_clip;\n"
     "flat in vec4 v_look;\n"
     "flat in float v_lights;\n"
     "layout(location = 2) out vec4 o_sign;\n"
     "bool is_sign() { return (int(v_look.w + 0.5) & 4) != 0; }\n"
-    GLSL_COMMON GLSL_SUN
-    "uniform vec4 u_li[48];\n"
+    GLSL_COMMON GLSL_SUN GLSL_SHADE
     "uniform vec4 u_gl[128];\n"
-    "float sunlight(vec3 p, vec3 n) {\n"
-    "    if (u_k[13].y < 0.5) { return 1.0; }\n"
-    "    vec3 s = sunspace(p + n * 1.2 + SUN * 1.5);\n"
-    "    float r = u_k[12].w * 0.5 * u_k[13].z, a = 0.0;\n"
-    /* the corners first: where they agree there is no edge between them */
-    "    a = texture(u_shadow, vec3(s.xy + vec2(-r, -r), s.z)) + texture(u_shadow, vec3(s.xy + vec2(r, -r), s.z))\n"
-    "      + texture(u_shadow, vec3(s.xy + vec2(-r, r), s.z)) + texture(u_shadow, vec3(s.xy + vec2(r, r), s.z));\n"
-    "    if (a <= 0.0 || a >= 4.0) { return mix(1.0, a / 4.0, inside(s.xy)); }\n"
-    "    a += texture(u_shadow, vec3(s.xy + vec2(-r, 0.0), s.z)) + texture(u_shadow, vec3(s.xy + vec2(r, 0.0), s.z))\n"
-    "       + texture(u_shadow, vec3(s.xy + vec2(0.0, -r), s.z)) + texture(u_shadow, vec3(s.xy + vec2(0.0, r), s.z))\n"
-    "       + texture(u_shadow, s);\n"
-    "    return mix(1.0, a / 9.0, inside(s.xy));\n"
-    "}\n"
     "bool solid(vec2 st) {\n"
     "    int x = wrapc(int(floor(st.x / 16.0)), u_texsize.x, u_wrap.x, u_wrap.z);\n"
     "    int y = wrapc(int(floor(st.y / 16.0)), u_texsize.y, u_wrap.y, u_wrap.w);\n"
@@ -151,16 +190,11 @@ static const char k_look_glsl[] =
     "    vec3 alb = textured ? lin(tex * mix(vec3(1.0), clamp(shade / max(u_k[12].xyz, vec3(0.2)), 0.0, 1.0), 0.6)) : base;\n"
     "    vec3 amb = mix(u_k[7].xyz, u_k[6].xyz, sprite ? 0.8 : n.y * 0.5 + 0.5);\n"
     "    float facing = sprite ? 1.0 : mix(1.0, clamp(dot(n, SUN) / max(SUN.y, 0.25), 0.0, 1.3), u_k[5].w);\n"
-    "    float seen = mix(1.0, sunlight(p, sprite ? vec3(0.0, 1.0, 0.0) : n), u_k[4].w) * cookie(p);\n"
+    "    float seen = sun_seen(p, (sprite ? vec3(0.0, 1.0, 0.0) : n) * 1.2);\n"
     /* (people stay easy to see in the shade) */
     "    vec3 sun = SUNCOL * (sprite ? mix(seen, 1.0, 0.3) : seen);\n"
     "    vec3 lamps = vec3(0.0), glints = vec3(0.0);\n"
-    "    vec3 wn = vec3(0.0, 1.0, 0.0);\n"
-    "    if (water) {\n"
-    "        vec2 q = floor(p.xz) / 7.0;\n"
-    "        wn = normalize(vec3(noise(q + TIME * 0.5) - 0.5, 1.6, noise(q.yx - TIME * 0.4 + 7.0) - 0.5));\n"
-    "    }\n"
-    "    vec3 back = reflect(view, wn);\n"
+    "    vec3 wn = water ? ripple(p) : vec3(0.0, 1.0, 0.0), back = reflect(view, wn);\n"
     "    vec2 edge = vec2(0.0);\n"
     "    vec3 dx = dFdx(p), dy = dFdy(p);\n"
     "    vec2 sx = dFdx(v_st), sy = dFdy(v_st);\n"
@@ -170,33 +204,22 @@ static const char k_look_glsl[] =
     "        vec3 l = u_li[i * 2].xyz - p;\n"
     "        float r = u_li[i * 2].w, d2 = dot(l, l);\n"
     "        if (d2 >= r * r) { continue; }\n"
-    "        float d = sqrt(d2), a = 1.0 - d2 / (r * r);\n"
-    "        a = a * a / (1.0 + 3.0 * d2 / (r * r));\n"
+    "        float d = sqrt(d2), a = lamp_at(d2, r);\n"
     "        float f = sprite ? 0.55 : clamp(dot(n, l / max(d, 1.0)) * 0.75 + 0.35, 0.0, 1.0);\n"
     "        lamps += u_li[i * 2 + 1].xyz * a * f;\n"
-    "        if (water) { glints += u_li[i * 2 + 1].xyz * a * pow(max(dot(back, l / max(d, 1.0)), 0.0), 40.0) * 3.0; }\n"
+    "        if (water) { glints += u_li[i * 2 + 1].xyz * glint(back, l, d, a); }\n"
     "    }\n"
     "    lamps *= u_k[8].w;\n"
     "    vec3 light = base * (amb + sun * facing) + alb * lamps;\n"
-    /* the texels on the outline of a person, on the side the sun comes from */
     "    if (sprite && textured && u_k[9].z > 0.0) {\n"
     "        vec2 to = vec2(dot(SUN, u_k[1].xyz), dot(SUN, u_k[2].xyz));\n"
     "        vec2 px = vec2(length(sx), length(sy));\n"
     "        vec2 st1 = v_st + sx / max(px.x, 0.001) * 16.0 * sign(to.x), st2 = v_st + sy / max(px.y, 0.001) * 16.0;\n"
     "        float e = (solid(st1) ? 0.0 : 0.6) + (solid(st2) ? 0.0 : 1.0);\n"
-    "        light += (alb * 0.7 + 0.12) * (sun * 0.8 + lamps) * e * u_k[9].z;\n"
+    "        light += rim_light(alb, sun, lamps, e);\n"
     "    }\n"
-    "    if (water) {\n"
-    "        float spark = smoothstep(0.86, 0.98, noise(floor(p.xz * 0.5) * 0.9 + vec2(TIME * 0.9, -TIME * 0.6)))\n"
-    "                    * smoothstep(0.35, 0.8, noise(p.xz / 34.0 + TIME * 0.11)) * 2.2;\n"
-    "        float fres = pow(1.0 - max(dot(-view, wn), 0.0), 3.0);\n"
-    "        light += u_k[9].w * (sun * spark + glints * u_k[8].w + u_k[6].xyz * fres * 0.5);\n"
-    "    }\n"
-    "    if (gi >= 0) {\n"
-    "        vec4 from = u_gl[gi * 2], emit = u_gl[gi * 2 + 1];\n"
-    "        float m = from.w <= 0.0 ? 1.0 : 1.0 - smoothstep(from.w * 0.8, from.w, distance(tex, from.rgb));\n"
-    "        light += emit.rgb * mix(vec3(0.35 + 0.9 * luma(tex)), lin(tex) * 1.6, emit.w) * m * u_k[9].x;\n"
-    "    }\n"
+    "    if (water) { light += water_light(view, wn, sun * sparks(p), glints); }\n"
+    "    if (gi >= 0) { light += glow_light(tex, u_gl[gi * 2], u_gl[gi * 2 + 1]); }\n"
     "    float far = max(clip.w - FOCUS, 0.0) / 16.0;\n"
     "    float fog = 1.0 - exp(-u_k[10].w * far);\n"
     "    if (u_k[11].x > 0.0) {\n"
@@ -210,6 +233,32 @@ static const char k_look_glsl[] =
     "    fog *= smoothstep(0.0, 0.03, max(own.r, max(own.g, own.b)));\n"
     "    light = mix(light, u_k[10].xyz + lamps * 0.25, clamp(fog, 0.0, 1.0));\n"
     "    return enc(light);\n"
+    "}\n";
+
+/* The part of a battle's map (plat_gl3d.c k_fsb, with LOOK): the light its water and its glowing textures add, at
+ * their own place, which the finished picture's depth does not have (the water writes none). */
+static const char k_map_glsl[] =
+    "layout(location = 2) out vec4 o_more;\n"
+    GLSL_COMMON GLSL_SUN GLSL_SHADE
+    "uniform vec4 u_map[3];\n"         /* a battle point's place in the field */
+    "uniform int u_kind;\n"            /* G3dLook.tex_kind: 1 water, 2 glows */
+    "uniform vec4 u_glow[2];\n"
+    "vec3 more(vec3 tex) {\n"
+    "    vec3 light = u_kind >= 2 ? glow_light(tex, u_glow[0], u_glow[1]) : vec3(0.0);\n"
+    "    if ((u_kind & 1) == 0) { return light; }\n"
+    "    vec4 q = vec4(v_pos, 1.0);\n"
+    "    vec3 p = vec3(dot(u_map[0], q), dot(u_map[1], q), dot(u_map[2], q)), view = normalize(p - EYE);\n"
+    "    vec3 wn = ripple(p), back = reflect(view, wn), glints = vec3(0.0);\n"
+    "    int lamps = u_k[8].w > 0.0 ? int(u_k[11].w) : 0;\n"
+    "    for (int i = 0; i < lamps; i++) {\n"
+    "        vec3 l = u_li[i * 2].xyz - p;\n"
+    "        float r = u_li[i * 2].w, d2 = dot(l, l);\n"
+    "        if (d2 < r * r) { glints += u_li[i * 2 + 1].xyz * glint(back, l, sqrt(d2), lamp_at(d2, r)); }\n"
+    "    }\n"
+    /* (most of the water has no spark: its shadow is not asked) */
+    "    float spark = sparks(p);\n"
+    "    vec3 lit = spark > 0.0 ? SUNCOL * sun_seen(p, vec3(0.0, 1.2, 0.0)) * spark : vec3(0.0);\n"
+    "    return light + water_light(view, wn, lit, glints);\n"
     "}\n";
 
 static const char k_vs_look[] =
@@ -505,20 +554,16 @@ static const char k_fs_light[] =
     "#version 330 core\n"
     "in vec2 uv;\n"
     "out vec4 o;\n"
-    GLSL_COMMON GLSL_SUN GLSL_DEPTH
-    "uniform vec4 u_li[48];\n"
+    GLSL_COMMON GLSL_SUN GLSL_SHADE GLSL_DEPTH
     "uniform sampler2D u_src;\n"
     "uniform usampler2D u_pid;\n"
+    "uniform sampler2D u_more;\n"      /* GlFb.sign of a battle */
     "uniform vec2 u_px;\n"             /* a pixel of the depth */
     "vec3 at(vec2 v) { return EYE + ray(v * 2.0 - 1.0) * depth(v); }\n"
-    "float sunlight(vec3 p) {\n"
-    "    if (u_k[13].y < 0.5) { return 1.0; }\n"
-    "    vec3 s = sunspace(p);\n"
-    "    float r = u_k[12].w * 0.5 * u_k[13].z, a = 0.0;\n"
-    "    for (int y = -1; y <= 1; y++) {\n"
-    "        for (int x = -1; x <= 1; x++) { a += texture(u_shadow, vec3(s.xy + vec2(x, y) * r, s.z)); }\n"
-    "    }\n"
-    "    return mix(1.0, a / 9.0, inside(s.xy));\n"
+    /* the sprite at distance w goes on there */
+    "bool own_at(vec2 v, float w) {\n"
+    "    return texelFetch(u_pid, clamp(ivec2(v / u_px), ivec2(0), textureSize(u_pid, 0) - 1), 0).r >= 128u\n"
+    "        && depth(v) < w * 1.05;\n"
     "}\n"
     "void main() {\n"
     "    vec4 src = texture(u_src, uv);\n"
@@ -528,39 +573,47 @@ static const char k_fs_light[] =
     "    if (w <= 0.0) { o = src; return; }\n"
     "    vec3 p = at(v), view = normalize(p - EYE);\n"
     "    bool sprite = texelFetch(u_pid, ivec2(v / u_px), 0).r >= 128u;\n"
+    "    vec4 more = texture(u_more, sprite ? v : uv);\n"
+    /* a Pokemon or a trainer: the pixels its texels measure (a move's effect has none) */
+    "    float texel = sprite && more.r > 0.0 ? 1.0 / more.r : 0.0;\n"
     "    vec3 a = at(v + vec2(u_px.x, 0.0)) - p, b = p - at(v - vec2(u_px.x, 0.0));\n"
     "    vec3 c = at(v + vec2(0.0, u_px.y)) - p, d = p - at(v - vec2(0.0, u_px.y));\n"
     "    vec3 n = cross(dot(a, a) < dot(b, b) ? a : b, dot(c, c) < dot(d, d) ? c : d);\n"
     "    n = dot(n, n) > 0.0 ? normalize(n) : vec3(0.0, 1.0, 0.0);\n"
     "    if (dot(n, view) > 0.0) { n = -n; }\n"
-    /* the hour's colour, which the map's vertices carry, goes as far as the look says; the sprites have none */
+    /* the hour's colour, which the map's vertices carry, goes as far as the look says; the sprites have none, as the
+       field's people */
     "    vec3 hour = max(u_k[12].xyz, vec3(0.2));\n"
     "    vec3 own = sprite ? src.rgb : src.rgb * mix(vec3(luma(hour)), hour, u_k[6].w) / hour;\n"
     "    vec3 base = lin(own), alb = sprite ? base : lin(src.rgb / mix(vec3(1.0), hour, 0.4));\n"
     "    vec3 amb = mix(u_k[7].xyz, u_k[6].xyz, sprite ? 0.8 : n.y * 0.5 + 0.5);\n"
     "    float facing = sprite ? 1.0 : mix(1.0, clamp(dot(n, SUN) / max(SUN.y, 0.25), 0.0, 1.3), u_k[5].w);\n"
-    "    vec3 off = sprite ? vec3(0.0, 1.2, 0.0) - view * 6.0 : n * 1.2;\n"
-    "    float seen = mix(1.0, sunlight(p + off + SUN * 1.5), u_k[4].w) * cookie(p);\n"
-    /* (the Pokemon stay easy to see in the shade) */
-    "    vec3 sun = SUNCOL * (sprite ? mix(seen, 1.0, 0.5) : seen), lamps = vec3(0.0);\n"
+    "    float seen = sun_seen(p, sprite ? vec3(0.0, 1.2, 0.0) - view * 6.0 : n * 1.2);\n"
+    "    vec3 sun = SUNCOL * (sprite ? mix(seen, 1.0, 0.3) : seen), lamps = vec3(0.0);\n"
     "    for (int i = 0; i < int(u_k[11].w); i++) {\n"
     "        vec3 l = u_li[i * 2].xyz - p;\n"
     "        float r = u_li[i * 2].w, d2 = dot(l, l);\n"
     "        if (d2 >= r * r) { continue; }\n"
-    "        float q = 1.0 - d2 / (r * r);\n"
-    "        q = q * q / (1.0 + 3.0 * d2 / (r * r));\n"
-    "        lamps += u_li[i * 2 + 1].xyz * q\n"
+    "        lamps += u_li[i * 2 + 1].xyz * lamp_at(d2, r)\n"
     "               * (sprite ? 0.55 : clamp(dot(n, l / max(sqrt(d2), 1.0)) * 0.75 + 0.35, 0.0, 1.0));\n"
     "    }\n"
     "    lamps *= u_k[8].w;\n"
     "    vec3 light = base * (amb + sun * facing) + alb * lamps;\n"
+    "    if (!sprite) { light += more.rgb; }\n"
+    "    if (texel > 0.0 && u_k[9].z > 0.0) {\n"
+    "        vec2 to = vec2(dot(SUN, u_k[1].xyz), dot(SUN, u_k[2].xyz));\n"
+    "        light += rim_light(alb, sun, lamps, (own_at(v + vec2(sign(to.x) * texel, 0.0) * u_px, w) ? 0.0 : 0.6)\n"
+    "                                          + (own_at(v + vec2(0.0, texel) * u_px, w) ? 0.0 : 1.0));\n"
+    "    }\n"
+    /* (so much larger than the field's people, a white Pokemon would shine like a lamp) */
+    "    if (sprite) { light *= min(1.0, (u_k[18].y + 0.2) / max(max(light.r, max(light.g, light.b)), 0.001)); }\n"
     "    float fog = 1.0 - exp(-u_k[10].w * max(w - FOCUS, 0.0) / 16.0);\n"
     "    if (u_k[11].x > 0.0) {\n"
     "        vec2 q = p.xz / 88.0;\n"
     "        float bank = smoothstep(0.30, 0.75, fbm(q + vec2(TIME * 0.035, TIME * 0.012)))\n"
     "                   * (0.55 + 0.45 * noise(q * 3.0 - vec2(TIME * 0.06, 0.0)));\n"
     "        float h = max(p.y - GROUND, 0.0) / u_k[11].y;\n"
-    "        fog = 1.0 - (1.0 - fog) * (1.0 - u_k[11].x * bank * exp(-h * h * 2.0) * (sprite ? 0.4 : 1.0));\n"
+    "        fog = 1.0 - (1.0 - fog) * (1.0 - u_k[11].x * bank * exp(-h * h * 2.0));\n"
     "    }\n"
     "    fog *= smoothstep(0.0, 0.03, max(own.r, max(own.g, own.b)));\n"
     "    light = mix(light, u_k[10].xyz + lamps * 0.25, clamp(fog, 0.0, 1.0));\n"
@@ -777,8 +830,8 @@ int eidos_look_ready(EidosGl *g)
 {
     static const char *const fs[P_COUNT] = { k_fs_shadow, k_fs_air, k_fs_smooth, k_fs_half, k_fs_blur, k_fs_down,
                                              k_fs_up, k_fs_final, k_fs_light, k_fs_deep };
-    static const char *const names[] = { "u_src", "u_dep", "u_air", "u_blur", "u_bloom", "u_shadow", "u_texture", "u_noise", "u_sign", "u_pid" };
-    static const int units[] = { 0, 1, 2, 3, 4, 5, 0, 6, 7, 2 };
+    static const char *const names[] = { "u_src", "u_dep", "u_air", "u_blur", "u_bloom", "u_shadow", "u_texture", "u_noise", "u_sign", "u_pid", "u_more" };
+    static const int units[] = { 0, 1, 2, 3, 4, 5, 0, 6, 7, 2, 7 };
     unsigned i, j;
 
     if (S.state != 0) {
@@ -900,18 +953,31 @@ const char *eidos_look_vertex(void)
     return k_vs_look;
 }
 
-const char *eidos_look_fragment(const char *fs3)
+/* `fs` with `part` put before its main(), and `say` after its version line. */
+static const char *with_part(char *text, size_t cap, const char *fs, const char *say, const char *part)
 {
-    static char text[40000];
-    const char *body = strchr(fs3, '\n') + 1, *head = strstr(fs3, "void main() {");
+    const char *body = strchr(fs, '\n') + 1, *head = strstr(fs, "void main() {");
     int n;
 
     if (head == NULL) {
         return NULL;
     }
-    n = snprintf(text, sizeof text, "%.*s#define OWN_DEPTH_ONLY 1\n#define LOOK 1\n%.*s%s%s", (int)(body - fs3), fs3,
-                 (int)(head - body), body, k_look_glsl, head);
-    return n > 0 && n < (int)sizeof text ? text : NULL;
+    n = snprintf(text, cap, "%.*s%s%.*s%s%s", (int)(body - fs), fs, say, (int)(head - body), body, part, head);
+    return n > 0 && n < (int)cap ? text : NULL;
+}
+
+const char *eidos_look_fragment(const char *fs3)
+{
+    static char text[40000];
+
+    return with_part(text, sizeof text, fs3, "#define OWN_DEPTH_ONLY 1\n#define LOOK 1\n", k_look_glsl);
+}
+
+const char *eidos_look_map_fragment(const char *fsb)
+{
+    static char text[40000];
+
+    return with_part(text, sizeof text, fsb, "#define LOOK 1\n", k_map_glsl);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1148,7 +1214,7 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     const int hw = (w + 1) / 2, hh = (h + 1) / 2;
     static const GLenum one[1] = { GL_COLOR_ATTACHMENT0 };
     const int battle = s->look.battle != 0;
-    /* the air's size: half the picture, a quarter in a battle, which takes long enough to draw as it is */
+    /* the air's size: half the picture, a quarter in a battle: soft either way, and half took a third of the frames */
     const int part = battle ? 4 : 2, aw = (w + part - 1) / part, ah = (h + part - 1) / part;
     GLuint color = src->color, sign = src->sign;
     int i, steps = 0;
@@ -1171,6 +1237,7 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
             g->glClearBufferfv(GL_COLOR, 0, zero);
             bind(g, 6, S.noise);
             bind(g, 5, S.shadow_tex);
+            bind(g, 7, src->sign);
             bind(g, 2, src->pid);
             bind(g, 1, src->depth);
             bind(g, 0, src->color);

@@ -180,19 +180,19 @@ void eidos_look_release(u32 slot)
 }
 
 /* A texture's name: FNV-1a over its size and texels, the same on every machine. */
-static u32 texture_key(const G3dSnapTex *t)
+static u32 texture_key(const u8 *rgba, u32 w, u32 hgt)
 {
-    u32 h = 2166136261u, i, n = t->w * t->h * 4u;
+    u32 h = 2166136261u, i, n = w * hgt * 4u;
 
-    h = (h ^ t->w) * 16777619u;
-    h = (h ^ t->h) * 16777619u;
+    h = (h ^ w) * 16777619u;
+    h = (h ^ hgt) * 16777619u;
     for (i = 0; i < n; i++) {
-        h = (h ^ t->rgba[i]) * 16777619u;
+        h = (h ^ rgba[i]) * 16777619u;
     }
     return h;
 }
 
-static void dump(const G3dSnapTex *t, u32 key, const float at[3])
+static void dump(const u8 *rgba, u32 w, u32 h, u32 key, const float at[3])
 {
     const char *dir = getenv("EIDOS_LOOK_DUMP");
     char name[512];
@@ -207,35 +207,40 @@ static void dump(const G3dSnapTex *t, u32 key, const float at[3])
         return;
     }
     fprintf(f, "P7\n# zone %d at %.0f %.0f %.0f\nWIDTH %u\nHEIGHT %u\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n",
-            L.zone, (double)at[0], (double)at[1], (double)at[2], (unsigned)t->w, (unsigned)t->h);
-    fwrite(t->rgba, 4, (size_t)t->w * t->h, f);
+            L.zone, (double)at[0], (double)at[1], (double)at[2], (unsigned)w, (unsigned)h);
+    fwrite(rgba, 4, (size_t)w * h, f);
     fclose(f);
+}
+
+static s32 rule_named(u32 key)
+{
+    u32 i;
+
+    for (i = 0; i < L.n_rules; i++) {
+        if (L.rules[i].key == key) {
+            return (s32)i;
+        }
+    }
+    return -1;
 }
 
 /* The rule of a texture, or -1. */
 static s32 rule_of(const G3dSnapTex *t, const float at[3])
 {
     Known *k = &g_known[(u32)(t->content ^ (t->content >> 32)) * 2654435761u >> 21];
-    u32 i;
 
     if (t->content == 0 || t->rgba == NULL) {
         return -1;
     }
     if (k->content != t->content) {
         k->content = t->content;
-        k->key = texture_key(t);
+        k->key = texture_key(t->rgba, t->w, t->h);
         k->gen = L.rules_gen - 1u;
-        dump(t, k->key, at);
+        dump(t->rgba, t->w, t->h, k->key, at);
     }
     if (k->gen != L.rules_gen) {
         k->gen = L.rules_gen;
-        k->rule = -1;
-        for (i = 0; i < L.n_rules; i++) {
-            if (L.rules[i].key == k->key) {
-                k->rule = (s32)i;
-                break;
-            }
-        }
+        k->rule = rule_named(k->key);
     }
     return k->rule;
 }
@@ -409,6 +414,26 @@ static void lights(G3dLook *k, u32 now, u32 passed)
     }
 }
 
+static int glows(const TexRule *r)
+{
+    return r->emit[0] + r->emit[1] + r->emit[2] > 0.0f;
+}
+
+/* One more glow of the frame: its place in the list, -1 when it is full. */
+static int glow_add(G3dLook *k, const TexRule *r)
+{
+    LookGlow *g = &k->glows[k->n_glows];
+
+    if (k->n_glows == LOOK_GLOWS) {
+        return -1;
+    }
+    memcpy(g->from, r->from, sizeof g->from);
+    g->range = r->range;
+    memcpy(g->emit, r->emit, sizeof g->emit);
+    g->keep = r->keep;
+    return (int)k->n_glows++;
+}
+
 static void polygons(G3dSnapshot *s, const EidosFieldCam *cam, u32 now)
 {
     G3dLook *k = &s->look;
@@ -495,15 +520,9 @@ static void polygons(G3dSnapshot *s, const EidosFieldCam *cam, u32 now)
             if (r->kind == LOOK_WATER) {
                 code |= LOOK_WATER;
             }
-            if (r->emit[0] + r->emit[1] + r->emit[2] > 0.0f) {
-                if (slot_of[rule] < 0 && k->n_glows < LOOK_GLOWS) {
-                    LookGlow *g = &k->glows[k->n_glows];
-
-                    memcpy(g->from, r->from, sizeof g->from);
-                    g->range = r->range;
-                    memcpy(g->emit, r->emit, sizeof g->emit);
-                    g->keep = r->keep;
-                    slot_of[rule] = (s16)k->n_glows++;
+            if (glows(r)) {
+                if (slot_of[rule] < 0) {
+                    slot_of[rule] = (s16)glow_add(k, r);
                 }
                 if (slot_of[rule] >= 0) {
                     code |= (slot_of[rule] + 1) * LOOK_GLOW;
@@ -570,6 +589,94 @@ static void params(LookParams *p, u32 now)
     }
 }
 
+/* The rules of a battle map's textures, found by the same names as the field's: the map is built from the same
+ * pictures. */
+static struct {
+    s32 *rule;                  /* one a texture */
+    u8 *kind;                   /* G3dLook.tex_kind */
+    u32 n, cap, scene_gen, rules_gen;
+    const BmapScene *scene;
+} B;
+
+static void battle_rules(const BmapScene *sc, const float at[3])
+{
+    u32 i;
+
+    B.n = 0;
+    if (sc->nt > B.cap) {
+        s32 *r = (s32 *)realloc(B.rule, sc->nt * sizeof *r);
+        u8 *k = (u8 *)realloc(B.kind, sc->nt);
+
+        B.rule = r != NULL ? r : B.rule;
+        B.kind = k != NULL ? k : B.kind;
+        if (r == NULL || k == NULL) {
+            return;
+        }
+        B.cap = sc->nt;
+    }
+    for (i = 0; i < sc->nt; i++) {
+        const BmapTexture *t = &sc->t[i];
+
+        B.rule[i] = -1;
+        if (t->rgba != NULL && L.n_rules != 0) {
+            const u32 key = texture_key(t->rgba, (u32)t->w, (u32)t->h);
+
+            B.rule[i] = rule_named(key);
+            dump(t->rgba, (u32)t->w, (u32)t->h, key, at);
+        }
+    }
+    B.n = sc->nt;
+}
+
+/* The lamps of a battle's map: it shows more of the place than the field did. */
+static void battle_lamps(const G3dLook *k, const BmapScene *sc, u32 now)
+{
+    u32 i, j, c, m, known = L.n_found;
+
+    for (i = 0; i < sc->nd; i++) {
+        const BmapDraw *d = &sc->d[i];
+        const TexRule *r = d->tex >= 0 && (u32)d->tex < B.n && B.rule[d->tex] >= 0 ? &L.rules[B.rule[d->tex]] : NULL;
+
+        if (r == NULL || !glows(r) || r->radius <= 0.0f || d->mount) {
+            continue;
+        }
+        for (j = 0; j + 3u <= d->count; j += 3u) {
+            float v[3][3], a[3], b[3], n[3], mid[3], l, facing = 0.0f;
+
+            for (c = 0; c < 3; c++) {
+                const BmapVertex *q = &sc->v[d->first + j + c];
+
+                for (m = 0; m < 3; m++) {
+                    const float *row = k->to_map[m];
+
+                    v[c][m] = row[0] * q->x + row[1] * q->y + row[2] * q->z + row[3];
+                }
+            }
+            for (m = 0; m < 3; m++) {
+                a[m] = v[1][m] - v[0][m];
+                b[m] = v[2][m] - v[0][m];
+                mid[m] = (v[0][m] + v[1][m] + v[2][m]) / 3.0f;
+            }
+            cross(a, b, n);
+            l = 0.5f * sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            if (l <= 0.0f) {
+                continue;
+            }
+            norm(n);
+            for (m = 0; m < 3; m++) {
+                facing += n[m] * (k->eye[m] - mid[m]);
+            }
+            for (m = 0; m < 3 && facing < 0.0f; m++) {
+                n[m] = -n[m];
+            }
+            found_add(r->key, r, mid, n, l, now);
+        }
+    }
+    for (i = known; i < L.n_found; i++) {
+        L.found[i].level = 1.0f;        /* (they were there before the picture) */
+    }
+}
+
 /* A battle on the real map has the light of the place it is fought in.  Its map is another mesh, scaled and turned
  * under the battle's camera: that camera is given in the field's own coordinates, so the sun's patches, the lamps the
  * field found and the mist lie where they do there.  The renderer lights the finished picture from its depth. */
@@ -624,16 +731,23 @@ static void battle(G3dSnapshot *s, u32 now)
     memcpy(k->light, L.light, sizeof k->light);
     params(&k->p, now);
     norm(k->p.sunDir);
-    /* The Pokemon are brighter than the place in the dark: with more bloom than by day a white one shines like a lamp. */
-    if (k->p.bloom[0] > 0.5f) {
-        k->p.bloom[0] = 0.5f;
-    }
-    if (k->p.bloomThreshold[0] < 0.8f) {
-        k->p.bloomThreshold[0] = 0.8f;
-    }
     for (i = 0; i < L.n_found; i++) {
         L.found[i].seen = now - 1u;     /* (known for as long as the battle lasts) */
     }
+    if (B.scene != sc || B.scene_gen != b->scene_gen || B.rules_gen != L.rules_gen) {
+        B.scene = sc;
+        B.scene_gen = b->scene_gen;
+        B.rules_gen = L.rules_gen;
+        battle_rules(sc, k->target);
+        battle_lamps(k, sc, now);
+    }
+    for (i = 0; i < B.n; i++) {
+        const TexRule *r = B.rule[i] >= 0 ? &L.rules[B.rule[i]] : NULL;
+
+        B.kind[i] = r == NULL ? 0u : (u8)((r->kind == LOOK_WATER ? 1 : 0) + (glows(r) ? (glow_add(k, r) + 1) * 2 : 0));
+    }
+    k->tex_kind = B.kind;
+    k->n_tex_kind = B.n;
     lights(k, now, 0);
     if (k->p.playerRadius[0] > 0.0f) {
         /* the light the player carries */
