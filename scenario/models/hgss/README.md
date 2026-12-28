@@ -19,8 +19,8 @@ HeartGold land member 118 places the four facades and seven streetlights. The Ke
 
 | Member | Kenon ID | Role | Adaptation in the working copy |
 | --- | --- | --- | --- |
-| 315 | 49467 | East house | Side walls extended under the eaves, door 94 |
-| 316 | 49468 | North house | Walls extended under the roof, lower trim recessed and windows moved apart for a central door 94 flush with the facade (Z = 16) |
+| 315 | 49467 | East and north houses | Side walls extended under the eaves, door 94 |
+| 316 | 49468 | Unused, no doorway in HGSS | Walls extended under the roof, lower trim recessed and windows moved apart for a central door 94 flush with the facade (Z = 16) |
 | 317 | 49469 | Trainers’ School | 62.5% scale with door 94, rear flowers moved 64 source units toward the building |
 | 318 | 49470 | Gym | Native scale with door 16 |
 | 329 | 49481 | Streetlight | Original model, placed three tiles above ground to match its high origin |
