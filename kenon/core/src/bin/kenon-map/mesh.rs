@@ -1083,6 +1083,17 @@ impl Mesh {
         Ok(())
     }
 
+    /// The dark opening behind a door leaf, one tile along `[dx, dz]`.
+    fn doorway(&mut self, [x, z]: [f32; 2], [dx, dz]: [f32; 2]) {
+        let point = |u: f32, h: f32| [x + dx * u, h, z + dz * u];
+        self.quad(
+            BACKDROP,
+            [point(0.06, 0.), point(0.94, 0.), point(0.94, 1.5625), point(0.06, 1.5625)],
+            12.,
+            12.,
+        );
+    }
+
     fn wall_step(&mut self, material: &str, x: f32, from: usize, to: usize) {
         for row in from.min(to)..from.max(to) {
             let z = row as f32 - WALL_INSET;
@@ -3586,7 +3597,33 @@ fn block_with(
     if model.pos_scale != 64. || model.nodes != [nsbmd::Affine::IDENTITY] {
         return Err("Unsupported model scale or transform".into());
     }
-    let mut mesh = if let Some(r) = &plan.room {
+    let mut mesh = if let Some(deck) = plan.props.iter().find(|p| plan.shape(p) == packs::Shape::Promenade) {
+        // The liner supplies the deck. Plan rows describe foot collisions only.
+        let mut sea = Mesh::default();
+        // One animated sea up to the horizon of the panorama. A second water
+        // beyond the block would show its edge in the battle light.
+        let (y, side) = (deck.elevation, panorama::SIDE);
+        for left in [16.5 - side, 16.5] {
+            for near in (0..10).map(|i| 48. - 16. * i as f32) {
+                let far = (near - 16.).max(16. + panorama::HORIZON);
+                let u = left.rem_euclid(2.) * 16.;
+                let v = far.rem_euclid(2.) * 16.;
+                sea.0.entry("sea_mizu1".into()).or_default().push((
+                    [[left, y, near], [left + side, y, near], [left + side, y, far], [left, y, far]],
+                    [[u, v + (near - far) * 16.], [u + side * 16., v + (near - far) * 16.], [u + side * 16., v], [u, v]],
+                ));
+            }
+        }
+        promenade(&mut sea);
+        // The encoder stops 32 tiles from the centre. Shrink the mesh here
+        // and give the scale back to the finished model.
+        for [x, h, z] in sea.0.values_mut().flatten().flat_map(|(points, _)| points) {
+            *x = 16. + (*x - 16.) / PROMENADE_SCALE;
+            *h /= PROMENADE_SCALE;
+            *z = 16. + (*z - 16.) / PROMENADE_SCALE;
+        }
+        sea
+    } else if let Some(r) = &plan.room {
         let mut m = Mesh::default();
         let [x, z, width, _] = r.bounds.map(|v| v as f32);
         // A black surround hides the outdoor clear colour beyond the room.
@@ -3827,6 +3864,28 @@ fn block_with(
             }
             if !cutout(r.bounds[0] + r.bounds[2] - 1, r.bounds[1] + row) {
                 m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
+            }
+        }
+        // An open leaf has to show the way out, not the panelling behind it.
+        for door in plan.props.iter().filter(|p| {
+            matches!(p.model, 39847 | 40985) && !p.passable && !p.static_pose
+        }) {
+            let [a, b, _, _] = door.bounds;
+            if plan.side_door([a, b]) {
+                let [x, z] = [a as f32, b as f32 + 1.];
+                m.doorway([x + 0.02, z], [0., -1.]);
+                // The leaf swings past the wall. Keep it out of the void beside the room.
+                m.quad(
+                    BACKDROP,
+                    [[x - 1.25, 0., z], [x - 0.02, 0., z], [x - 0.02, 3.25, z], [x - 1.25, 3.25, z]],
+                    12.,
+                    12.,
+                );
+            } else if door.rotation() == 0.
+                && r.back_row(a) == Some(b)
+                && btx::league_sheet(&r.floor).is_none()
+            {
+                m.doorway([a as f32, b as f32 - WALL_INSET + 0.02], [1., 0.]);
             }
         }
         for item in &r.decor {
@@ -4351,6 +4410,9 @@ fn block_with(
         }
         body.extend(u32::try_from(sliding.len())?.to_le_bytes());
         body.extend(b"SLID");
+    }
+    if plan.props.iter().any(|p| plan.shape(p) == packs::Shape::Promenade) {
+        nsbmd::set_rigid_scale(&mut body, (64. * PROMENADE_SCALE) as u16).ok_or("Invalid sea scale")?;
     }
     let block = wrap_block(&body, plan, rows, blocked, [first, start], index)?;
     if block.len() > BLOCK_BYTES {
@@ -5914,4 +5976,48 @@ fn a_road_stops_at_the_foot_of_a_fence() {
     assert_eq!(span("grass01ax"), (10., 10.5));
     assert_eq!(span("michi01b"), (10.5, 11.));
     assert!(!turf(&rows, 10, 10, true));
+}
+
+const PROMENADE_SCALE: f32 = 4.;
+
+fn promenade(m: &mut Mesh) {
+    // The distance itself is a model of its own, in panorama.rs.
+    let sky = "km_rail";
+    // The planks of the bow lie a little below the feet.
+    const DECK: f32 = -0.14;
+    // Follow the turn of the bow around the walkable deck.
+    for sign in [-1., 1.] {
+        let points: [(f32, f32); 5] = [
+            (0., 13.2),
+            (0.95, 13.8),
+            (5.6, 19.55),
+            (8.75, 25.),
+            (9.65, 30.),
+        ];
+        for pair in points.windows(2) {
+            let [(x, z), (u, w)] = [pair[0], pair[1]];
+            let (x, u) = (16.5 + sign * x, 16.5 + sign * u);
+            let mut rail = |a, b, c, d, y, h, shade: usize| {
+                let uv = [2., 4. + 8. * shade as f32];
+                m.0.entry(sky.into()).or_default().push((
+                    [[a, y, b], [c, y, d], [c, y + h, d], [a, y + h, b]],
+                    [uv; 4],
+                ));
+            };
+            for i in 0..(w - z).ceil() as usize {
+                let t = i as f32 / (w - z).ceil();
+                let (a, b) = (x + t * (u - x), z + t * (w - z));
+                rail(a - 0.045, b, a + 0.045, b, DECK, 0.74 - DECK, 3);
+            }
+            let (x, z, u, w) = if sign < 0. {
+                (u, w, x, z)
+            } else {
+                (x, z, u, w)
+            };
+            // A sill ties the posts to the planks.
+            rail(x, z, u, w, DECK, 0.07, 7);
+            rail(x, z, u, w, 0.28, 0.055, 3);
+            rail(x, z, u, w, 0.68, 0.1, 7);
+        }
+    }
 }

@@ -26,6 +26,9 @@ def extension(path, index, old, new):
     # Zone headers are one member. All 427 original records must survive.
     if path == "kanto/a/0/1/2":
         return new.startswith(old) and len(new) % 48 == 0
+    # Field cameras form a flat array of 44-byte records.
+    if path == "kanto/a/0/6/0":
+        return new.startswith(old) and len(new) % 44 == 0
     # The character table stores its count first. Only the count and tail may grow.
     if path == "kanto/a/0/4/8" and index == 0:
         codes = [row[0] for row in struct.iter_unpack("<H26x", new[4:])]

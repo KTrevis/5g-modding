@@ -4,6 +4,14 @@
 
 **A PNG of 80 × 80 pixels alone is not enough for combat.** Kenon accepts these dimensions for the small front board. The combat engine reads a different texture of 256 × 128 pixels with its palette and animation data. The controlled player keeps the native Gen V resources.
 
+## Silph Co. executives
+
+Kanto uses class 12 for the three Rocket executives. The [converter](../heartgold/portraits.py) preserves the original 80 × 80 poses and palettes. Archer uses HeartGold cell 580 (96, 97 and 103 in `a/0/7/2`). Ariana uses cell 570 (105 and 111) and Petrel uses cell 590 (113 and 119). Kanto reserves the front textures and palettes of classes 13 and 14 for the two partners. The [battle renderer](../../aletheia/src/game/ov094/btlv_mcss.c) loads them into positions 11 and 13 and follows position 9 during the entrance and exit.
+
+The VS portrait uses cells 235, 231 and 223 (5 and 27 in `a/1/8/0`). Each image has a single 16-colour palette. The field uses three separate walking sprites (175, 176 and 244 in HeartGold's `a/0/8/1`).
+
+In partner encounters, the [cut-in](../../aletheia/src/game/ov021/fld3d_ci.c) reads the current player portrait (slot 0 or 1) and the two rival portraits (slots 2 and 3) into a temporary texture. The stored player assets stay unchanged. The field UI draws the saved player name and the labels supplied in `rivals.names`. The first two names identify Red and Blue. The optional next three identify the opposing portraits from left to right. Omitting them keeps the native opponent label.
+
 ## Local control
 
 The survey covers the 760 members of the Black English `a/0/7/2` front archive, IRBO version. The headers were read in memory after decompression with [narc.py](../../aletheia/tools/assets/narc.py). The 95 groups have the same dimensions.

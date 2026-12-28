@@ -36,8 +36,9 @@ function Mod.Game.FocusCamera(x, z, frames) end
 ---@param z number Current matrix row, 0..32767.
 ---@param toX number Destination column, 0..32767.
 ---@param toZ number Destination row, 0..32767.
+---@param elevation? number Local height in tiles at 1/256 precision, -127.996 to 127.996. Use to distinguish stacked models.
 ---@return boolean moved False if busy, unavailable, missing or ambiguous.
-function Mod.Game.MoveProp(x, z, toX, toZ) end
+function Mod.Game.MoveProp(x, z, toX, toZ, elevation) end
 
 ---Release this mod's focus. Normal player tracking resumes on the next camera update.
 ---@return boolean released False when another mod owns the camera.
@@ -479,8 +480,10 @@ function Mod.Game.CopyTrainer(name, source, slots, lines, class, seed) end
 ---@param id integer Existing single or double battle trainer row, starting at 1.
 ---@param name string Display name, 1..48 bytes, rendered up to 15 characters.
 ---@param class? integer Trainer class 1..104, or one the mod adds (docs/game-tables.md, trainer_classes.txt). Zero or nil retains the original.
+---@param music? integer Battle sequence ID (native BGM or appended player 0). Defaults to the trainer theme.
+---@param rivals? { [integer]: integer[], names?: string[] } Two allies as {species, level, move1, move2, move3, move4}. Optional VS names in Red, Blue order, then three foes from left to right.
 ---@return boolean queued False if busy, no party, or an invalid trainer row.
-function Mod.Game.StartTrainerDuel(id, name, class) end
+function Mod.Game.StartTrainerDuel(id, name, class, music, rivals) end
 
 ---@return boolean healed True if the party could be restored on the idle field.
 function Mod.Game.HealParty() end

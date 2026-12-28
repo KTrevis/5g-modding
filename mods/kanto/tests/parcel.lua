@@ -10,6 +10,7 @@ local partyCount, partyMenu, shoes, wirelessClub = 0, 0, 0, 0
 local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, oak, guide, aide, reserved, exitPos
+local labPlayer, starterBalls, red
 local labMusic, fadeTicks = 2111, 0
 local warnings, alerts = 0, 0
 local function labActor(x, z)
@@ -18,7 +19,7 @@ local function labActor(x, z)
         for _, step in ipairs(steps) do
             for _ = 1, step.count do
                 self.x, self.z = self.x + step.dx, self.z + step.dz
-                assert(self.z ~= 11 or self.x ~= lane)
+                assert(self == red or self.z ~= 11 or self.x ~= lane)
                 local other = self == oak and rival or oak
                 assert(self.x ~= other.x or self.z ~= other.z)
             end
@@ -29,6 +30,11 @@ local function labActor(x, z)
     function actor:Face(dir) self.dir = dir end
     function actor:Stop() end
     function actor:Despawn()
+        if self == red then
+            assert(self.x == 7 and self.z == 11 and #starterBalls == 3)
+            red = nil
+            return
+        end
         assert(self == rival and zone == 433 and state.blueBattleCompleted and not fighting)
         if self.z == 12 then
             assert(self.z == 12 and self.x >= 6 and self.x <= 8)
@@ -87,7 +93,10 @@ end
 local function enter(id)
     local previous = zone
     zone = id
-    if id == 433 then rival, oak = labActor(6, 4), labActor(7, 3) end
+    if id == 433 then
+        rival, oak = labActor(6, 4), labActor(7, 3)
+        labPlayer, starterBalls = {x = 7, z = 11}, {}
+    end
     if id == 439 then centerPos = {x = 7, z = 19} end
     emit("route.change", {zone = id, prev_zone = previous})
 end
@@ -116,7 +125,18 @@ Mod = {
             return 616 + source
         end,
         SetMoveReminder = function() end, RepelSteps = function() end,
-        MoveProp = function(x, z, toX, toZ)
+        MoveProp = function(x, z, toX, toZ, height)
+            if z == 5.5 then
+                assert(zone == 433 and toX == x and toZ == 64 and height == 0.6)
+                assert(x == 9.5 + #starterBalls)
+                if require("mods.scenario-kit.quest").active() == "starter" then
+                    if x == 9.5 then assert(labPlayer.x == 8 and labPlayer.z == 5)
+                    elseif x == 10.5 then assert(rival.x == 10 and rival.z == 4 and rival.dir == 1)
+                    else assert(red.x == 12 and red.z == 5 and red.dir == 2) end
+                end
+                table.insert(starterBalls, x)
+                return true
+            end
             assert(zone == 433 and state.chenParcel == "delivered")
             assert((x == 7 or x == 8) and z == 2.5 and toX == x and toZ == 64)
             hiddenDevices[x] = true
@@ -128,7 +148,7 @@ Mod = {
         ChangeMusic = function(id, fadeOut, fadeIn)
             if zone == 433 then
                 assert(not fighting and fadeOut == 4 and fadeIn == 0)
-                assert(id == (labMusic == 2111 and 1087 or 2111))
+                assert(labMusic == 2111 and (id == 1087 or id == 2157) or labMusic ~= 2111 and id == 2111)
                 if fadeTicks > 0 then fadeTicks = fadeTicks - 1 return false end
                 labMusic = id
                 return true
@@ -215,6 +235,12 @@ Mod = {
         end,
         SpawnNPC = function(spec)
             assert(spec.zone == zone)
+            if spec.id == "starterRed" then
+                assert(zone == 433 and spec.sprite == 0x3100 and spec.x == 7 and spec.z == 11)
+                assert(not red and #starterBalls == 2)
+                red = labActor(spec.x, spec.z)
+                return red
+            end
             if zone == 433 then
                 assert(spec.sprite == 12548 and state.chenParcel == "delivered" and not rival)
             else assert(spec.sprite == 12549) end
@@ -261,6 +287,11 @@ Mod = {
                 exitPos = {zone = 433, x = lane, z = 10}
                 return
             end
+            if zone == 433 and require("mods.scenario-kit.quest").active() == "starter" then
+                if dir == 0 then labPlayer.z = labPlayer.z - 1
+                else assert(dir == 3) labPlayer.x = labPlayer.x + 1 end
+                return
+            end
             if zone == 439 then
                 if dir == 0 then centerPos.z = centerPos.z - 1
                 else assert(dir == 3) centerPos.x = centerPos.x + 1 end
@@ -287,11 +318,18 @@ Mod = {
         end,
         GetPlayer = function()
             if exitPos then return {position = exitPos} end
+            if zone == 433 and require("mods.scenario-kit.quest").active() == "starter" then
+                return {position = labPlayer}
+            end
             if zone == 428 or zone == 429 then return {position = outside} end
             if zone == 439 then return {position = centerPos} end
             return {position = require("mods.scenario-kit.quest").active() == "blue" and {x = lane, z = 11} or {x = 7, z = 4}}
         end,
         ShowMessage = function(text)
+            if text == "Red: ..." then assert(red and #starterBalls == 3 and labMusic == 2157) end
+            if text:find("Not much of a talker", 1, true) then
+                assert(labMusic == 2111 and not red and messages[#messages] == "Red: ...")
+            end
             if text:find("Take these with you!", 1, true) then assert(not next(hiddenDevices)) end
             if text:find("To make a complete guide", 1, true) then assert(hiddenDevices[7] and hiddenDevices[8]) end
             assert(ready)
@@ -383,6 +421,8 @@ for choice = 1, 3 do
         local parcel = state.chenParcel
         reload()
         assert(state.metChen and state.starterChoice1g == choice)
+        assert(require("starter")().id == ({4, 7, 1})[choice])
+        assert(require("starter")("red").id == ({7, 1, 4})[choice])
         assert(state.blueBattleCompleted == (stage >= 2) and state.chenParcel == parcel)
     end
 end
@@ -451,6 +491,8 @@ for run, outcome in ipairs({0, 1, 0}) do
     enter(433)
     assert(partyMenu == 0)
     finishReward("Charmander")
+    assert(#starterBalls == 3 and not red and rival.x == 6 and rival.z == 4)
+    assert(messages[#messages - 1]:find("Not much of a talker", 1, true))
     assert(partyMenu == 1)
     assert(state.starterChoice1g == 2)
     assert(require("mods.scenario-kit.quest").status("parcel") == "LOCKED" and #require("mods.scenario-kit.quest").journal() == 3)
@@ -608,7 +650,9 @@ for run, outcome in ipairs({0, 1, 0}) do
     emit("player.step", exit)
     assert(not emit("menu.open"))
     hiddenDevices = {}
+    starterBalls = {}
     entries[433]()
+    assert(#starterBalls == 3)
     assert(hiddenDevices[7] and hiddenDevices[8])
     local entry = require("mods.scenario-kit.quest").journal()[4]
     assert(entry.status == "REWARDED" and entry.objectives[1].current == 1)

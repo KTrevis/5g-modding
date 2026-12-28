@@ -97,7 +97,7 @@ def prepare(rom):
     link(raw, LOCAL / "heartgold/raw")
     if DATA.is_dir():
         link(DATA, LOCAL / "black/raw")
-    inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "walking.py", "streets.py", "packs.py")]
+    inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "sprite_library.py", "walking.py", "streets.py", "packs.py")]
     inputs += [*HERE.glob("*.tsv"), *HERE.glob("patches/*"), *HERE.glob("streets/*"),
               ROOT / "maps/badges.py", HERE / "requirements.txt", HERE.parent / "casino/import_hg.py",
               HERE.parent / "music/import_hgss.py", *HERE.parent.glob("models/hgss/cycling/*.py"),

@@ -592,7 +592,7 @@ void field_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         view->stretch = encounter_effect() && !g3d_hw_wide_capture();
         if (field_cutin_other(&f)) {
             /* a cut-in as the battle starts (the VS banner) */
-            field_cutin_view(view, &f, cw, ch);
+            field_cutin_view(c, view, &f, cw, ch);
         }
         return;
     }
@@ -691,7 +691,7 @@ void field_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         view->hold_world = 1;
     } else if (field_cutin_other(&f)) {
         /* another cut-in (a VS banner) */
-        field_cutin_view(view, &f, cw, ch);
+        field_cutin_view(c, view, &f, cw, ch);
     }
     choosing = !plain_field() && field_choices(c, in, &f);
     if (g_field_shortcut_open || field_shortcut_any(&f)) {

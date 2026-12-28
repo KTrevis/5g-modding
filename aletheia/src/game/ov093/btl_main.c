@@ -704,12 +704,42 @@ void BTL_MAIN_SetupOwnClient(struct BtlMain *main, struct BattleSetupParam *setu
     }
 }
 
+#ifdef EIDOS_FIELD_SCENES
+#include "battle_profile.h"
+
+/* Keep the field party intact. Only the two client copies see the allies.
+ * Poke IDs remain stable across lane shifts, with the player at ID 1. */
+static void init_rival_party(struct BtlMain *main, struct Party *original)
+{
+    struct Party *team = main->tempParty;
+    struct MyStatus *status = GAME_DATA_GetMyStatus(main->setup->gameData);
+    POKEPARTY_Init(team);
+    for (int i = 0; i < 2; i++) {
+        const BwRivalMon *m = &bw_battle.allies[i];
+        struct PokemonParam *ally = POKE_TOOL_Create(m->species, m->level, MYSTATUS_GetId(status), main->heapId);
+        /* AI allies are not trades. Do not apply the player's badge cap. */
+        POKE_TOOL_SetPartyValue(ally, 0x8e, (uptr)MYSTATUS_GetName(status));
+        POKE_TOOL_SetPartyValue(ally, 0x9a, MYSTATUS_GetSex(status));
+        for (int j = 0; j < 4; j++) POKE_TOOL_SetMoveSlot(ally, m->moves[j], j);
+        POKEPARTY_Add(team, ally);
+        GFL_HEAP_Free(ally);
+        if (!i) POKEPARTY_Add(team, POKEPARTY_GetMember(original, POKEPARTY_FindFirstBattleReady(original)));
+    }
+    BTL_MAIN_SetClientParty(main, 0, team);
+}
+#endif
+
 void BTL_MAIN_InitClientParties(struct BtlMain *main, struct BattleSetupParam *setup)
 {
     int firstSrc, secondSrc, thirdSrc, fourthSrc;
 
     firstSrc = BTL_MAIN_GetRelativeClientIndex(main->ownClientId, 0);
     secondSrc = BTL_MAIN_GetRelativeClientIndex(main->ownClientId, 1);
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_battle.rivalTriple && bw_battle.allies[0].species)
+        init_rival_party(main, setup->party[firstSrc]);
+    else
+#endif
     BTL_MAIN_SetClientParty(main, 0, setup->party[firstSrc]);
     BTL_MAIN_SetClientParty(main, 1, setup->party[secondSrc]);
     thirdSrc = BTL_MAIN_GetRelativeClientIndex(main->ownClientId, 2);
@@ -3469,6 +3499,19 @@ void BTL_MAIN_WriteBackResults(struct BtlMain *main)
         party = BTL_SIDE_GetParty(&main->sides[1], (u8)main->ownClientId);
         if (main->setup->competitor == 1 && BTL_CALC_IsBossTrainer((u16)(u32)BTL_MAIN_GetTrainerType(main, 1)))
             NATSUKI_CalcParty(party, BTL_MAIN_GetFieldSituation(main)->zoneId, (u16)((main->heapId & 0x7fff) | 0x8000));
+#ifdef EIDOS_FIELD_SCENES
+        if (bw_battle.rivalTriple && bw_battle.allies[0].species) {
+            /* WriteBackPartyOrdered restored ID order. Merge only the player's
+             * Pokemon into the original team before normal item processing. */
+            struct Party *original = main->setup->party[0];
+            u32 lead = POKEPARTY_FindFirstBattleReady(original);
+            u8 entered = main->setup->resultFlags[1];
+            POKEPARTY_Copy(original, main->tempParty);
+            POKEPARTY_SetMember(main->tempParty, lead, POKEPARTY_GetMember(party, 1));
+            party = main->tempParty;
+            for (u32 j = 0; j < 6; j++) main->setup->resultFlags[j] = j == lead ? entered : 0;
+        }
+#endif
         if (main->setup->competitor == 1) {
             n = POKEPARTY_GetCount(party);
             for (i0 = 0; i0 < n; i0++) {

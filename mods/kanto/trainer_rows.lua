@@ -104,6 +104,12 @@ local profiles = {
     [434] = {source = 434, slots = {1, 2, 3, 4, 5, 6}, lines = {
         [1] = "I gave it everything I had!",
     }},
+    -- Red. Copy a native record that holds four Pokémon, basic AI and no item.
+    [491] = {source = 89, slots = {1, 2, 3, 4}, intro = 100, lines = {
+        [17] = "...!",
+        [20] = "...!",
+        [1] = "...",
+    }},
     [575] = {source = 575, slots = {1, 2, 3, 4, 5}, lines = {
         [1] = "That's quite a team!",
     }},

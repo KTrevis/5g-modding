@@ -223,7 +223,20 @@ static int move_prop(struct GameSystem *gs, BwLuaRequest *r)
     int count = 0;
     struct BuildModelEntry **entries = ov021_FIELD_BUILDMODEL_CollectEntriesInRect(man, rect, 0, &count);
     if (!entries) return ACTOR_BUSY;
-    struct BuildModelEntry *entry = count == 1 ? entries[0] : NULL;
+    /* Stacked props can share a pivot. Match the map's local elevation
+     * within half a 1/256-tile step and still reject ambiguous requests. */
+    int height = (u32)r->args[3] >> 16;
+    int y = (height - 32768) * 256;
+    struct BuildModelEntry *entry = NULL;
+    for (int i = 0; i < count; ++i) {
+        struct LuaPlacement *p = entries[i]->instance;
+        if (height && (!p || p->y < y - 128 || p->y > y + 128)) continue;
+        if (entry) {
+            entry = NULL;
+            break;
+        }
+        entry = entries[i];
+    }
     GFL_HEAP_Free(entries);
     if (!entry || !entry->visible || !entry->instance) return ACTOR_BLOCKED;
     int pos[3];

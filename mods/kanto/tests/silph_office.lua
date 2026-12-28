@@ -35,7 +35,8 @@ local function spawn(spec)
                 assert(self.x ~= pos.x or self.z ~= pos.z)
             end
         end
-        if spec.id == "silph-rival" then assert(self.x == 21 and self.z == 8)
+        if spec.id == "silph-rival" or spec.id == "silph-red" then assert(self.x == 21 and self.z == 4)
+        elseif spec.sprite and spec.sprite >= 0x3101 and spec.sprite <= 0x3103 then assert(self.x == 21 and self.z == 8)
         elseif spec.id == "silphTrainer29" then assert(self.x == 20 and self.z == 4)
         else assert(self.x == 9 and self.z == 6) end
         self.state = "done"
@@ -47,7 +48,8 @@ local function spawn(spec)
     function actor:Despawn() actors[spec.id] = nil return true end
     return actor
 end
-local currentParty
+local currentParty, faintOnWin
+local lead = {isEgg = 0, hp = 100}
 local music = 1018
 Mod = {
     Session = state, DeferReload = function() end,
@@ -64,7 +66,13 @@ Mod = {
         Zone = function() return zone end, FieldReady = yes,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = {x = pos.x, z = pos.z}} end,
-        HoldDirections = yes,
+        HoldDirections = function(dir)
+            if dir then
+                local step = ({[0]={0,-1},{0,1},{-1,0},{1,0}})[dir]
+                pos.x, pos.z = pos.x + step[1], pos.z + step[2]
+            end
+            return true
+        end,
         SetTileBlocked = function(x, z, value)
             assert(x == 22 and z == 7)
             blocked = value
@@ -73,6 +81,7 @@ Mod = {
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         PartyCount = function() return 1 end,
+        GetParty = function() return {lead} end,
         ShowMessage = yes,
         ShowReward = function(id, title, caption, jingle)
             if type(id) == "table" then
@@ -91,8 +100,21 @@ Mod = {
         end,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
-        StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 117 and 1087 or 1018))
+        DefineTrainer = function(name, class, party, defeat, ai, rate)
+            assert(name == "Executives" and class == 123 and #party == 3)
+            assert(ai == 7 and rate == 12 and #defeat > 0)
+            return 616
+        end,
+        StartTrainerDuel = function(row, name, class, _, allies)
+            if class == 123 then
+                assert(music == 1087 and pos.x == 18 and pos.z == 6)
+                assert(actors["silph-red"].dir == 1 and actors["silph-rival"].dir == 1)
+                assert(table.concat(allies.names, "/") == "Red/" .. (state.rivalName or "Blue") .. "/Ariana/Archer/Petrel")
+                assert(#allies == 2 and allies[1][1] == currentParty.red and allies[2][1] == currentParty.blue)
+                for _, mon in ipairs(allies) do assert(#mon == 6 and mon[2] == 37) end
+            else
+                assert(music == 1018 and not allies)
+            end
             assert(row == currentParty.row and class == currentParty.class and name == currentParty.name)
             for i, mon in ipairs(currentParty) do
                 local e = {trainer_id = row, index = i - 1}
@@ -123,6 +145,7 @@ local function finish()
     for _ = 1, 200 do
         tick()
         if battle then
+            if faintOnWin and outcome == 0 then lead.hp = 0 end
             emit("battle.end", {trainer_id = {battle}, outcome = outcome})
             battle = nil
         end
@@ -154,21 +177,34 @@ local function step(x, z)
     emit("player.step", {zone = zone, x = x, z = z})
     finish()
 end
-for i, group in ipairs({{102,130,6}, {58,102,9}, {130,58,3}}) do
+for i, group in ipairs({{9,6}, {3,9}, {6,3}}) do
     state.starterChoice1g, state.rivalName = i, i == 2 and "Rudy" or nil
     state.beatSilphRival = nil
-    currentParty = {row = i == 2 and 575 or 91, class = 117, name = state.rivalName or "Blue",
-        {18,37}, {group[1],38}, {group[2],35}, {65,35}, {group[3],40}}
+    currentParty = {row = 616, class = 123, name = "Executives", red = group[1], blue = group[2],
+        {110,35}, {229,38}, {24,35}}
     enter(487)
+    for n, id in ipairs({"silph-ariana", "silph-archer", "silph-petrel"}) do
+        local a = actors[id]
+        assert(a.x == 16+n and a.z == 8 and a.sprite == 0x3100+n)
+    end
     talk(0)
     assert(blocked and gifts == 0)
+    lead.hp = 0
+    step(16+i,5)
+    assert(blocked and not state.beatSilphRival and whiteouts == i-1)
+    lead.hp = 100
+    step(20,5)
     outcome = 1
-    step(19,5)
+    step(16+i,5)
     assert(blocked and not state.beatSilphRival and whiteouts == i)
     reload()
     outcome = 0
-    step(19,5)
-    assert(state.beatSilphRival and not actors["silph-rival"] and not blocked)
+    faintOnWin = i == 3
+    step(16+i,5)
+    assert(whiteouts == i + (faintOnWin and 1 or 0))
+    faintOnWin, lead.hp = false, 100
+    assert(state.beatSilphRival and not actors["silph-rival"] and not actors["silph-red"] and not blocked)
+    assert(not actors["silph-archer"] and not actors["silph-petrel"] and not actors["silph-ariana"])
     reload()
     assert(not actors["silph-rival"] and not blocked)
 end
@@ -183,7 +219,7 @@ assert(not state.gotMasterBall)
 currentParty = {row = 13, class = 112, name = "Giovanni", {33,37}, {115,35}, {111,37}, {31,41}}
 outcome = 1
 step(12,14)
-assert(not state.beatSilphBoss and released == 0 and whiteouts == 4)
+assert(not state.beatSilphBoss and released == 0 and whiteouts == 5)
 reload()
 outcome = 0
 spawn {zone = 491, id = "silphTrainer29", x = 23, z = 12}
@@ -208,4 +244,4 @@ reload()
 talk(0)
 assert(gifts == 1 and state.gotLapras)
 assert(table.concat(presented, ",") == "Lapras")
-print("Silph rival variants, panel, boss, liberation, Lapras, Master Ball, retries and reloads OK")
+print("Silph triple variants, panel, boss, liberation, Lapras, Master Ball, retries and reloads OK")

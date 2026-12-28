@@ -83,7 +83,7 @@ class HeartGold(unittest.TestCase):
                                        if p.stem not in external])
         with (HG / "portraits.tsv").open() as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
-        for kind, members in [("battle", [*range(760, 824, 8), 832, 848, 856, 872, 880, 888]),
+        for kind, members in [("battle", [*range(760, 824, 8), 832, 848, 856, 872, 880, 888, 896]),
                               ("vs", [*range(44, 60, 2), 62, 66, 68])]:
             self.assertCountEqual([int(r["target"]) for r in rows if r["kind"] == kind], members)
         for row in rows:
@@ -108,7 +108,11 @@ class HeartGold(unittest.TestCase):
                 self.assertNotIn(name, entries)
                 self.assertEqual(sha256((cache / name).read_bytes()).hexdigest(), expected, name)
                 entries[name] = expected
-        self.assertEqual(len(entries), 704)
+        self.assertEqual(len(entries), 737)
+        for asset in ("a/0/7/2/896", "a/0/7/2/903", "a/0/7/2/904", "a/0/7/2/912", "a/0/7/2/920",
+                      "a/1/8/0/80", "a/1/8/0/81", "sprites/rival-red.png",
+                      "sprites/rocket-ariana.png", "sprites/rocket-archer.png", "sprites/rocket-petrel.png"):
+            self.assertIn(asset, entries)
         for external in ("a/0/4/9/779", "a/0/4/9/780"):
             self.assertNotIn(external, entries)
         if (ROOT / ".git").exists():

@@ -158,7 +158,7 @@ int bw_lua_open_pc(void);
 int bw_lua_starter(u32 owner, int open);
 int bw_lua_attach_battle(const struct BwBattleProfile *profile);
 int bw_lua_wild_battle(u16 species, u8 level, u16 music, const struct BwBattleProfile *profile, u64 traits);
-int bw_lua_trainer_duel(u16 id, const char *name, u8 type);
+int bw_lua_trainer_duel(u16 id, const char *name, u8 type, u16 music);
 int bw_lua_game_clear(void);
 int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in);
 int bw_lua_field_move_cutin(u32 slot);
