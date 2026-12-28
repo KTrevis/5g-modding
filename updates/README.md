@@ -501,7 +501,7 @@ lancement, il synchronise uniquement `relay` et `relay_port` dans la section
 ./deploy relay joueur@vps
 ./deploy game \
   --client ~/Downloads/Kanto-Windows-x64.zip
-./deploy game --mod masuda-ditto
+./deploy game --mod navdex
 ```
 
 Utiliser `-p` pour changer le port SSH et `--port` pour changer celui du
@@ -521,7 +521,7 @@ export KANTO_DEPLOY_HOME="$(mktemp -d)"
 export KANTO_PUBLIC="$KANTO_DEPLOY_HOME/public"
 docker compose -p kanto-local -f updates/compose.yaml up -d --wait
 curl -fsS http://127.0.0.1:8080/health
-./deploy build --mod masuda-ditto
+./deploy build --mod navdex
 PYTHONPATH="$(echo "$KANTO_DEPLOY_HOME"/cache/python-*-2)" python3 updates/test_release.py
 docker compose -p kanto-local -f updates/compose.yaml down
 ```

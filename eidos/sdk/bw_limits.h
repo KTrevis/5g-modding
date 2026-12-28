@@ -26,6 +26,9 @@
 extern "C" {
 #endif
 
+/* Keep the item after use on the party screen. */
+int bw_item_reusable(unsigned item);
+
 /* The ids: the same numbers as aletheia's enum BwLimitId. */
 enum {
     BW_PORT_LIMIT_ITEM_LAST = 0,

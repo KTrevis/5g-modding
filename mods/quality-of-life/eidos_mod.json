@@ -2,8 +2,12 @@
   "$schema": "../../eidos/docs/eidos_mod.schema.json",
   "id": "quality-of-life",
   "name": "Quality of Life",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "state": "quality-of-life",
+  "settings": "settings.txt",
+  "lua": "main.lua",
   "api": 7,
+  "limit.items": 677,
   "normalSpeedScreens": [
     "@choice",
     "bag",
