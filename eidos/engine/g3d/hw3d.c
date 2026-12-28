@@ -702,6 +702,9 @@ static void mark_capture(G3dSnapTex *t, u32 tp)
     t->cap_y = (s16)((rel / 2u) / cw);
 }
 
+/* Field sheets beyond the emulated banks use paired virtual IDs. */
+extern int eidos_field_image_read(u32, u32, u8 *, u32, u8 *) __attribute__((weak));
+
 static int decode_vram_texture(G3dTexture *out, u32 tp, u32 pltt, u32 key_tex,
                                u32 key_pal, u64 *hash_out)
 {
@@ -719,6 +722,10 @@ static int decode_vram_texture(G3dTexture *out, u32 tp, u32 pltt, u32 key_tex,
     if (texel == NULL) {
         return -1;
     }
+    u8 field_palette[32];
+    int field = fmt == G3D_TEXFMT_PAL16 && (pltt & 0x1FFFu) >= 0x1F00u &&
+                eidos_field_image_read &&
+                eidos_field_image_read(tp & 0xFFFFu, pltt & 0x1FFFu, texel, bytes, field_palette);
     if (fmt == G3D_TEXFMT_COMP) {
         u32 blocks = (w / 4u) * (h / 4u);
         u32 iaddr = 0x20000u + ((addr & 0x1FFFFu) >> 1) +
@@ -726,7 +733,7 @@ static int decode_vram_texture(G3dTexture *out, u32 tp, u32 pltt, u32 key_tex,
         copy_slot(BW_VSLOT_TEX, TEX_SPACE, addr, texel, blocks * 4u);
         copy_slot(BW_VSLOT_TEX, TEX_SPACE, iaddr, texel + blocks * 4u,
                   blocks * 2u);
-    } else {
+    } else if (!field) {
         copy_slot(BW_VSLOT_TEX, TEX_SPACE, addr, texel, bytes);
     }
     if (pbytes > 0) {
@@ -742,7 +749,8 @@ static int decode_vram_texture(G3dTexture *out, u32 tp, u32 pltt, u32 key_tex,
             free(texel);
             return -1;
         }
-        copy_slot(BW_VSLOT_TEXPAL, PAL_SPACE, poff, pal, pbytes);
+        if (field) memcpy(pal, field_palette, pbytes);
+        else copy_slot(BW_VSLOT_TEXPAL, PAL_SPACE, poff, pal, pbytes);
     }
     /* what the decode depends on: the bytes and the format bits, and the
      * player's look (a picture of the player is recoloured when decoded) */

@@ -6,6 +6,29 @@ WebAssembly module automatically. No sprite files are shipped.
 The mod only overrides palette data in memory. It never writes to the
 save or the extracted game data.
 
+## Shiny followers
+
+All 350 custom battle palettes also have a field colour map. Ship
+`eidos/tables/overworld-colours.txt` alongside the module. Eidos uses it
+when the Followers mod supplies the corresponding shiny sprites. Disabling
+Better Shinies restores the original SpriteCollab colours.
+
+Each key in `follower-slots.json` is a species number. Inside each map,
+keys are the shiny follower's original BGR555 colours in hexadecimal.
+Values are battle palette slots 1–15. Unmapped colours keep their original
+value. A shared field colour affects every pixel using it across all poses.
+
+After changing a battle palette or slot map, regenerate the table and review
+the offline page with Pillow and the local Black archive available.
+
+    python3 mods/better-shinies/followers.py
+    python3 mods/better-shinies/followers.py --check
+
+Open `build-atlas/shinies/followers/index.html` locally. Its preview zoom
+and transparent padding crop do not affect the game. Keep this page local
+because it embeds battle sprites. The review list stays in browser storage
+when available. Copy it or download the text file before moving the page.
+
 ## Add a species
 
 Edit [palettes.json](palettes.json). Give each base species one entry.

@@ -365,6 +365,38 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(data["mods"], mods)
         self.assertNotIn("cinematics", data["packages"])
 
+    def test_follower_install_and_removal(self):
+        self.assertIn("followers", release.DEFAULT_MODS)
+        signed = release.build(None, self.public, self.key, ["followers", "better-shinies"])
+        self.assertGreaterEqual(signed["min_engine"], 2)
+        installed = client.update(self.root)
+        self.assertEqual(installed["revision"], signed["revision"])
+        folder = self.root / "mods/followers"
+        table = (folder / "eidos/tables/overworld.txt").read_text().splitlines()
+        expected = {line.split()[2] for line in table}
+        self.assertEqual(len(expected), 1271)
+        self.assertEqual(expected, {p.relative_to(folder).as_posix() for p in (folder / "sprites").iterdir()})
+        for name in expected | {"credits.tsv", "license_history/LICENSE.PMDCollab_1.md"}:
+            self.assertEqual((folder / name).read_bytes(), (release.ROOT / "mods/followers" / name).read_bytes())
+        colours = self.root / "mods/better-shinies/eidos/tables/overworld-colours.txt"
+        self.assertEqual(len(colours.read_text().splitlines()), 350)
+        self.assertFalse((folder / "import_sprites.py").exists())
+        release.build(None, self.public, self.key, ["better-shinies"])
+        self.assertEqual(client.update(self.root)["mods"], ["better-shinies"])
+        self.assertFalse(any((folder / "sprites").iterdir()))
+        self.assertTrue(colours.exists())
+
+    def test_follower_assets_reject_invalid_sources(self):
+        folder = self.root / "mods/followers"
+        table = b"0x3801 = sprites/0001-normal.png like 180 follower 1 normal"
+        with self.assertRaisesRegex(ValueError, "Invalid follower sprite"):
+            dict(release.follower_assets(folder, table.replace(b"sprites/", b"../")))
+        with self.assertRaisesRegex(ValueError, "Missing follower"):
+            dict(release.follower_assets(folder, table))
+        self.write("mods/followers/sprites/0001-normal.png", b"not an image")
+        with self.assertRaisesRegex(ValueError, "Invalid follower PNG"):
+            dict(release.follower_assets(folder, table))
+
     def test_all_mods(self):
         mods = list(release.mod_catalog())
         data = release.build(None, self.public, self.key, mods)
