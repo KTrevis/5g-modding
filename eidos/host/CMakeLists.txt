@@ -421,7 +421,7 @@ if(EIDOS_KANTO_PORTABLE)
     target_sources(eidos PRIVATE kanto_win.c)
     target_include_directories(eidos PRIVATE "${_kanto_core}")
     # Separate SDL instance so the updater can replace the game's SDL3.dll.
-    add_library(kanto_launcher SHARED kanto_win.c kanto_ui.c kanto_update.c kanto_import.c
+    add_library(kanto_launcher SHARED kanto_win.c kanto_ui.c kanto_notes.c kanto_update.c kanto_import.c
         ${_root}/install/picker.c ${_root}/install/ndsrom.c ${_root}/install/blz.c
         ${_root}/install/sha1.c ${_root}/install/fsutil.c)
     set_target_properties(kanto_launcher PROPERTIES PREFIX "" OUTPUT_NAME "launcher")
