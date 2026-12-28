@@ -190,6 +190,7 @@ static const char k_es_head[] =
     "precision highp float;\n"
     "precision highp int;\n"
     "precision highp sampler2D;\n"
+    "precision highp sampler2DShadow;\n"
     "precision highp usampler2D;\n"
     "precision highp isampler2D;\n";
 
