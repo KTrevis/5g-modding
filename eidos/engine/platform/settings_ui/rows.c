@@ -180,10 +180,10 @@ void sui_build_rows(void)
         if ((look_es == NULL || look_es[0] == '1') &&
             eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT) == EIDOS_LAYOUT_ONE) {
             sui_add_row(ROW_OPTION, EIDOS_OPT_LOOK, 0);
+            sui_add_row(ROW_OPTION, EIDOS_OPT_FPS, 0);
         }
 #ifdef EIDOS_PS4
         sui_add_row(ROW_OPTION, EIDOS_OPT_AA, 0);
-        sui_add_row(ROW_OPTION, EIDOS_OPT_FPS, 0);
 #endif
         sui_add_row(ROW_OPTION, EIDOS_OPT_GPU_2D, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_RENDERER, 0);

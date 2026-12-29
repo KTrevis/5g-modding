@@ -40,8 +40,12 @@ in [its README](../../mods/visual-effects/README.md).
 
 ## Size and speed
 
-On desktop, the field with a look is drawn at 1, 1.25, 1.5 times or twice the window's size, then reduced.
-It starts at 1.25. The aim is 90 frames a second with the pacing off (`EIDOS_NOWAIT=1 EIDOS_FPS=1`), so 60 keeps
+The opaque polygons are drawn twice: first their depth alone (`eidos_look_depth`), then lit, so that only what is
+seen is lit. In a cave this is most of the work saved, and the picture is the same to the pixel. The air and the
+depth of field are worked out at a quarter of the window's size.
+
+On desktop, the field renders at 0.75, 1, 1.25, 1.5 or 2 times the window dimensions.
+It starts at 1. The aim is 90 frames a second with the pacing off (`EIDOS_NOWAIT=1 EIDOS_FPS=1`), so 60 keeps
 a margin. Measure that way: a paced GPU slows its clock and its times mean little.
 `eidos_look_time` measures the GPU's time and the time between frames. When frames come late with a busy GPU,
 or the GPU takes over 12.5 ms, twice in a row, the size goes one step down until the game restarts. Under

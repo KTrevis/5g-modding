@@ -134,8 +134,8 @@ holds the move steps (their frames then count from when it opens), and
 | `EIDOS_NO_CLOUDS=1` | Outdoor battles have no cloud layer (`docs/battle-backdrop.md`). For comparing. |
 | `EIDOS_LOOK=0` | The field keeps its original light, whatever the setting and the mods say (`docs/look.md`). For comparing. |
 | `EIDOS_LOOK_DUMP=<folder>` | Writes each texture the field draws under a look, once, as `<KEY>.pam` (`sdk/field_look.c`). The key is what `look.texture` names. |
-| `EIDOS_LOOK_LOG=1` | Prints, about each second, the time the GPU takes for the field with its look, the time between frames and the size it is drawn at (0: the window's, 1: 1.25 times, 2: 1.5 times, 3: twice). |
-| `EIDOS_LOOK_SIZE=0` to `3` | Keeps the field with its look at that size of `EIDOS_LOOK_LOG`, whatever the GPU takes. |
+| `EIDOS_LOOK_LOG=1` | Prints, about each second, the time the GPU takes for the field with its look, the time between frames and the size it is drawn at (0: 0.75 times the window's, 1: the window's, 2: 1.25 times, 3: 1.5 times, 4: twice). |
+| `EIDOS_LOOK_SIZE=0` to `4` | Keeps the field with its look at that size of `EIDOS_LOOK_LOG`, whatever the GPU takes. |
 | `BMAP_MODEL_LOG=1` (or `all`) | Logs each building model the battle map places near the player (`all`: the far ones too), with its place and whether it is remade. |
 | `BMAP_PLACE_LOG=1` | Logs the battle map's placement: timings of its stages, the live objects, the bodies stood on the floor. |
 | `EIDOS_NO_CAMCLEAR=1`, `EIDOS_CUT_OBJECTS=1` | Real-map battles: nothing is left out round the camera, and the rule before 0.2.8 (placed objects cut by the camera's clearance as the map's own walls are, not kept whole). |

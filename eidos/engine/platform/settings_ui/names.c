@@ -60,8 +60,8 @@ const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
 #ifdef EIDOS_PS4
     [EIDOS_OPT_AA]                  = { "Auto: not in real-map battles.",
                                         "Always makes those slower." },
-    [EIDOS_OPT_FPS]                 = { "The frames shown each second.", "" },
 #endif
+    [EIDOS_OPT_FPS]                 = { "The frames shown each second.", "" },
     [EIDOS_OPT_FAST_MODE]           = { "", "" },
     [EIDOS_OPT_RUN_MODE]            = { "", "" },
     [EIDOS_OPT_FAST_SPEED]          = { "", "" },
@@ -94,8 +94,8 @@ const char *const k_sui_option_labels[EIDOS_OPT_COUNT] = {
     [EIDOS_OPT_OUTLINES]            = "3D outlines",
 #ifdef EIDOS_PS4
     [EIDOS_OPT_AA]                  = "3D anti-aliasing",
-    [EIDOS_OPT_FPS]                 = "FPS counter",
 #endif
+    [EIDOS_OPT_FPS]                 = "FPS counter",
     [EIDOS_OPT_TRANSITIONS]         = "Map transitions",
     [EIDOS_OPT_GPU_2D]              = "GPU drawing",
     [EIDOS_OPT_RENDERER]            = "Renderer",
@@ -189,9 +189,9 @@ static const ValueName k_value_names[] = {
     { EIDOS_OPT_AA,                  0, "Auto" },
     { EIDOS_OPT_AA,                  1, "Always" },
     { EIDOS_OPT_AA,                  2, "Never" },
+#endif
     { EIDOS_OPT_FPS,                 0, "Off" },
     { EIDOS_OPT_FPS,                 1, "On" },
-#endif
     { EIDOS_OPT_OUTLINES,            0, "Off" },
     { EIDOS_OPT_OUTLINES,            1, "Thin" },
     { EIDOS_OPT_TRANSITIONS,         0, "Original" },
