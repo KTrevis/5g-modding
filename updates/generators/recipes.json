@@ -83,5 +83,54 @@
     "output": "a/0/1/4/284",
     "limit": 262144,
     "sha256": "0520bd573f3b54b7f6e6b9cb975af7cd59743fbf38ac2477a6bb405624411d7f"
+  },
+  "station_hall": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5"
+    ],
+    "output": "a/0/0/8/2289",
+    "limit": 32768,
+    "sha256": "7066d87a7fb80bd4a99709be495739898a91f37e7184c51d260104bc59c8bf9b"
+  },
+  "station_platform": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5",
+      "raw/a/2/3/3"
+    ],
+    "output": "a/0/0/8/2290",
+    "limit": 110592,
+    "sha256": "3a1ec561405f820d9336682d26517aef3d7351b9129fc5cfc1c88f1b0bc0f41b"
+  },
+  "station_bank": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/4/4",
+      "raw/a/2/3/3"
+    ],
+    "output": "a/0/1/4/290",
+    "limit": 65536,
+    "sha256": "5bebf43f77c19c65557eec4b675d823764906f6a03b7c6b60eaa21ee01e4310d"
+  },
+  "station_furniture": {
+    "module": "station",
+    "inputs": [
+      "base/a/2/2/9/79",
+      "raw/a/1/4/8"
+    ],
+    "output": "a/2/2/9/80",
+    "limit": 16384,
+    "sha256": "29b81c226e3a90f17901844f66e26e9389c6679a48f9efc80e6ea1535f50f837"
+  },
+  "station_furniture_bank": {
+    "module": "station",
+    "inputs": [
+      "base/a/1/7/6/79",
+      "raw/a/1/4/8"
+    ],
+    "output": "a/1/7/6/80",
+    "limit": 8192,
+    "sha256": "a5c530989b83fc8e61b5dee03095595673c5ee27eadd5de607880095ffec030d"
   }
 }
