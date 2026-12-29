@@ -611,7 +611,10 @@ src/game/ov194/namein_graphic_main.c	NAMEIN_GRAPHIC_Main	7971a3a91956
 src/game/ov198/b_plist_draw.c	B_PLIST_DRAW_CreateActors	01eb5a8bdf6e
 src/game/ov198/b_plist_draw.c	B_PLIST_DRAW_DeleteActors	8b39eef127f8
 src/game/ov203/demo3d_engine.c	DEMO3D_ENGINE_SetClipPlanes	6d3eb8ded891
+src/game/ov204/intro_cmd.c	INTRO_CMD_CmdAddSlot	6389720f6304
 src/game/ov204/intro_cmd.c	INTRO_CMD_GetScenarioRow	a58625f44374
+src/game/ov204/intro_g3d.c	INTRO_G3D_SetSlotAlpha	00361b55c7dd
+src/game/ov204/intro_graphic.c	INTRO_GRAPHIC_CmdLoadPalette	46161cb4103e
 src/game/ov206/zukan_info.c	ZUKAN_INFO_CreateIconActors	e0fc60a91ab4
 src/game/ov206/zukan_info.c	ZUKAN_INFO_CreateWindows	e50f9deee435
 src/game/ov206/zukan_info.c	ZUKAN_INFO_DeleteIconActors	f968cba67b1d

@@ -130,6 +130,7 @@
 
 #include "types.h"
 #include "mod_avatar.h"
+#include "overlay.h"
 
 /* ------------------------------------------------------------------ */
 /* The game's own types                                                */
@@ -309,7 +310,7 @@ BW_PORT_STATIC_ASSERT(header_pos_y,
 
 /* How many avatars the port holds at once.  A session has a handful of
  * other players and the pool has 64 records. */
-#define BW_MOD_AVATAR_MAX 16
+#define BW_MOD_AVATAR_MAX 32
 
 /*
  * The first object's id the port gives its avatars.  The game's own ids
@@ -714,6 +715,11 @@ static void update_animation(BwModAvatar *a, struct Mmdl *mmdl, int moved)
         if (a->acmd_base == base && a->acmd_dir == a->dir) {
             return;      /* the avatar already stands this way */
         }
+    }
+    /* Door transitions unload ov021 before deleting the old models.
+     * Keep the cached command unchanged until the lookup is available. */
+    if (!bw_overlay_is_loaded(21)) {
+        return;
     }
     code = (u16)FLDMMDL_ACMD_ConvertCodeByDir((int)a->dir, (int)base);
     FLDMMDL_SetAcmd(mmdl, code);

@@ -1,4 +1,5 @@
 {
+  "actor_sheets": {"12571": "sailor.png"},
   "fishing_encounters": {"rate": 33, "slots": [[98, 15, 15], [90, 15, 15], [98, 15, 15], [90, 15, 15], [98, 15, 15]], "weights": [50, 50, 0, 0, 0]},
   "rod_encounters": {"665": {"rate": 100, "slots": [[129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5], [129, 5, 5]]}, "666": {"rate": 33, "slots": [[118, 10, 10], [60, 10, 10], [118, 10, 10], [60, 10, 10], [118, 10, 10]], "weights": [50, 50, 0, 0, 0]}},
   "zone": 650,
@@ -17,7 +18,7 @@
     {"model": 32798, "at": [69.5, 15.5], "bounds": [69, 15, 1, 1], "passable": true},
     {"model": 32798, "at": [70.5, 15.5], "bounds": [70, 15, 1, 1], "passable": true},
     {"model": 34090, "at": [66.5, 15.0], "bounds": [65, 14, 3, 2], "passable": true},
-    {"model": 43680, "at": [42.0, 30.65], "bounds": [35, 27, 14, 8], "rotation": 120, "passable": true},
+    {"model": 46879, "at": [44.0, 31.7], "bounds": [32, 27, 29, 10], "rotation": 90, "elevation": -0.375, "passable": true},
     {"model": 43680, "at": [68.0, 41.65], "bounds": [61, 38, 14, 6], "rotation": 120, "passable": true}
   ],
   "warps": [

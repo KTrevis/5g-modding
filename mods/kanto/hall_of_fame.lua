@@ -3,7 +3,7 @@ local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, hall = Q.data, Q.map(761)
 local league = require("league")
 local oak = hall:npc(0)
-local toHall = World.warp {zone=755, x=16, z=13, dir=0}
+local toHall = World.warp {zone=755, x=6, z=21, dir=0}
 local returnHome = World.warp {
     zone=428, x=44, z=261, dir=1, retry=require("scene_retry")(60),
     accepted=function() state.leagueReturn = nil end,

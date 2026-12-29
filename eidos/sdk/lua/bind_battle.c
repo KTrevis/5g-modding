@@ -275,6 +275,45 @@ int bw_bind_battle(lua_State *L, BwLuaBindings *b, int id)
         if (!lua_isnoneornil(L, 3)) {
             r.args[2] = checked(L, 3, 8, 0);
         }
+        if (!lua_isnoneornil(L, 4)) r.args[3] = checked(L, 4, 16, 0);
+        if (!lua_isnoneornil(L, 5)) {
+            BwRivalDuel duel = {0};
+            memcpy(duel.name, name, len + 1);
+            luaL_checktype(L, 5, LUA_TTABLE);
+            luaL_argcheck(L, lua_rawlen(L, 5) == 2, 5, "expected Red and Blue");
+            for (int i = 0; i < 2; ++i) {
+                lua_rawgeti(L, 5, i + 1);
+                luaL_checktype(L, -1, LUA_TTABLE);
+                luaL_argcheck(L, lua_rawlen(L, -1) == 6, 5, "expected species, level and four moves");
+                for (int j = 0; j < 6; ++j) {
+                    lua_rawgeti(L, -1, j + 1);
+                    u16 value = checked(L, -1, 16, 0);
+                    luaL_argcheck(L, value && (j != 1 || value <= 100), 5, "invalid partner");
+                    if (!j) duel.allies[i].species = value;
+                    else if (j == 1) duel.allies[i].level = value;
+                    else duel.allies[i].moves[j-2] = value;
+                    lua_pop(L, 1);
+                }
+                lua_pop(L, 1);
+            }
+            lua_getfield(L, 5, "names");
+            if (!lua_isnil(L, -1)) {
+                luaL_checktype(L, -1, LUA_TTABLE);
+                size_t count = lua_rawlen(L, -1);
+                luaL_argcheck(L, count == 2 || count == 5, 5, "expected two partners and optionally three opponents");
+                for (size_t i = 0; i < count; ++i) {
+                    lua_rawgeti(L, -1, i + 1);
+                    size_t n;
+                    const char *label = luaL_checklstring(L, -1, &n);
+                    luaL_argcheck(L, n && n < sizeof duel.vs.label[i] && !memchr(label, 0, n), 5, "invalid VS name");
+                    memcpy(duel.vs.label[i], label, n);
+                    lua_pop(L, 1);
+                }
+            }
+            lua_pop(L, 1);
+            memcpy(text, &duel, sizeof duel);
+            r.args[0] = sizeof duel;
+        }
         break;
     }
     default: return luaL_error(L, "unknown service");

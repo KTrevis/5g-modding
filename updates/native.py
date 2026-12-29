@@ -133,6 +133,9 @@ def resources(mods):
             "mods/kanto/a",
             "mods/kanto/*.rgba",
             "mods/kanto/kanto.dex",
+            "mods/kanto/sprites/flight-wings.png",
+            "mods/kanto/sprites/burrow.png",
+            "mods/kanto/sprites/pond-splash.png",
             "mods/*/profile-defaults.ini",
             "mods/quality-of-life/a/0/0/2/*.msg",
             "mods/quality-of-life/a/0/2/4/677",
@@ -159,8 +162,9 @@ def theme(home):
     builtin = Path(__file__).with_name("ui")
     private = home / "ui"
     for name in ("buttons.png", "setup.png", "home.png"):
-        folder = private if name != "buttons.png" and (private / name).is_file() else builtin
-        yield folder / name, "tools/ui/" + name
+        # Legacy private setup.png has only two columns and incompatible hit targets.
+        custom = private / ("setup-pairs.png" if name == "setup.png" else name)
+        yield (custom if name != "buttons.png" and custom.is_file() else builtin / name), "tools/ui/" + name
 
 
 def import_recipes(archive, tmp):
@@ -209,7 +213,7 @@ def mac_app(host):
     import tempfile
 
     version = re.search(r"project\(eidos VERSION ([0-9.]+)", (EIDOS / "CMakeLists.txt").read_text())[1]
-    app = host.parent / "Eidos.app"
+    app = host.parent / "K5.app"
     with tempfile.TemporaryDirectory(dir=host.parent) as tmp:
         stage = Path(tmp) / app.name
         contents = stage / "Contents"
@@ -224,7 +228,7 @@ def mac_app(host):
         shutil.copy2(host / "_deps/yoga-src/LICENSE", resources / "Yoga.txt")
         shutil.copy2(host / "_deps/lua54-src/doc/readme.html", resources / "Lua.html")
         info = dict(CFBundleExecutable="eidos", CFBundleIconFile="icon.icns",
-                    CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="Eidos",
+                    CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="K5",
                     CFBundlePackageType="APPL", CFBundleShortVersionString=version,
                     CFBundleVersion=version, NSHighResolutionCapable=True)
         info.update(plistlib.loads((EIDOS / "host/switch2.plist").read_bytes()))

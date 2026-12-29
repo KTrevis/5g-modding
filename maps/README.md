@@ -79,8 +79,37 @@ The common matrix places Pewter City in [0, 0], Route 2 in [32, 64], Viridian Ci
 - [Route 22](../mods/kanto/route22.lua) (748) starts at [0, 160] in matrix 255. The League gate at [6, 11] leads to the Boulder Badge checkpoint (749) before [Route 23](../mods/kanto/route23.lua) (750).
 - On Route 23, pass the other seven controls and cross the river with Surf. Enter [Victory Road](../mods/kanto/victory.lua) (751 to 753) at [9, 30]. The upper exit returns to Route 23 at [22, 30].
 - To the north, [Indigo Plateau](../mods/kanto/league.lua) (754) and Route 23 share the matrix 577. Their origins are [0, 0] and [0, 32]. Cross the pass on foot. The door in [16, 11] leads to the hall (755). The staircase gives access to the communication room (762).
+- The [Indigo hall](plans/indigo-plateau-hall.json) uses HeartGold land 241 with its three landings and texture bank 26. The stairs climb three levels per flight. The upstairs door to Lorelei uses HeartGold’s sliding panels (53311). The four isolated areas in zone 755 are behind the counters. The two downstairs counters serve the player from row 21.
 - The north gate of the hall leads to [Elite Four](../mods/kanto/elite_four.lua) (756 to 759).After Lorelei, Bruno, Agatha and Lance, face [Master](../mods/kanto/champion.lua) (760). Follow Oak at [Hall of Fame](../mods/kanto/hall_of_fame.lua) (761).
 - **Backup of the old map without scenario** — Route 1 and Pallet Town are 32 tiles further west. Several identifiers between 725 and 765 now designate different places. Before updating, backup in a house whose card and identifier remain unchanged.
+
+#### Route 28 and Mt. Silver
+
+Route 28 and Mt. Silver use HeartGold's own ground models, with their relief and banks. Texture banks 10, 80, 96 and 102 become new packs. Black provides the plants, the water and the Pokémon Center building.
+
+- The west door of the [Route 22 Gate](plans/route-22-gate.json) (749) leads to [Route 28](plans/route-28.json) (969) and its [house](plans/route-28-house.json) (980). A guard blocks the door until the player is Champion. Route 28 and the [foot of the mountain](plans/mt-silver.json) (968) share matrix 795 without a fade.
+- The [Pokémon Center](plans/mt-silver-center.json) (978) and its [upper floor](plans/mt-silver-center-upper-floor.json) (979) follow the Gen V layout.
+- The caves are [1F](plans/mt-silver-1f.json) (970), [2F](plans/mt-silver-2f.json) (975), [3F](plans/mt-silver-3f.json) (976), the [East Chamber](plans/mt-silver-belt-chamber.json) (973) and the [North Chamber](plans/mt-silver-waterfall-chamber.json) (974). The [lower](plans/mt-silver-lower-mountainside.json) (972) and [upper](plans/mt-silver-upper-mountainside.json) (971) mountainsides link them outdoors.
+- 3F opens on the [summit](plans/mt-silver-summit.json) (977). Tile [30, 11] at the top of the stairs is Red's place in HeartGold. After the Hall of Fame, [Red](../scenario/mt-silver.md) waits there until the player defeats him.
+- [mt_silver.lua](../mods/kanto/mt_silver.lua) and its [field objects](../mods/kanto/mt_silver_fields.lua) hold the guard, signs, items and rocks. Strength opens the rock walls that HeartGold climbs with Rock Climb, for the current visit.
+- HeartGold archive `a/0/3/7` supplies the nine ground tables. Morning and day match. From 20:00 to 03:59, the Lua handler switches the differing slots to the night species. Eidos keeps the rolled index because identical daytime slots can diverge at night. Only Route 28, the foot and 1F have accessible water for Surf and the three rods.
+- Cameron visits the foot on Wednesday and 1F on Thursday. The photo sequence does not save an album entry. The retired idol on Route 28 teaches Steel Wing once because Black uses TM47 for a different move. Moltres remains at Mt. Ember in this campaign.
+
+`hgss_land` places original ground models under a plan. The rows then only describe collisions, grass and water.
+
+| Field | Meaning |
+| --- | --- |
+| `bank` | HGSS texture bank |
+| `models` | One land member of `a/0/6/5` per block, in the order of `chunks` |
+| `planes` | Walking heights in tiles: `bounds` `[x, z, width, depth]`, `height` and, for a flight, the side it climbs to in `up` |
+| `plates` | Flat ground added past a block's edge |
+
+- Every walkable tile needs one plane. Two planes cannot overlap. `mat_north`, `mat_south`, `mat_east` and `mat_west` warps start on contact, as at an HGSS cave mouth.
+- [hgss_land.py](hgss_land.py) wrote these plans from a local extraction. Edit the plans afterward. A new place needs its entry in `PLACES` and its files in [models.tsv](../assets/heartgold/models.tsv).
+- The compiler replaces HeartGold's flat trees, tall grass, flowers, fence, ponds and cave lakes with Black's on the same tiles (`PLANTS` in [land.rs](../kenon/core/src/bin/kenon-map/land.rs)). Banks 10 and 102 also take the green of Black's meadow. Bank 96 uses the snowy trees and grass of Icirrus City. Its flat rocks become solid ones in Black's grey rock, under a cap of snow. The waterfalls stay HeartGold's.
+- HeartGold also starts wild encounters on 15 bare tiles beside the ponds of Route 28 and Mt. Silver. The plans make them plain ground.
+- HGSS clears caves to black. The compiler closes bank 80 blocks with black faces so that Black's sky stays hidden.
+- The summit repeats HeartGold's panorama on both sides because Eidos shows a wider view.
 
 #### Elite Four decors
 
@@ -157,8 +186,10 @@ Pewter, Cerulean, Vermilion, Lavender, Celadon, Fuchsia and Saffron use [indexed
 
 - [Saffron City](plans/saffron.json) (473) follows the rectangular streets of HeartGold and SoulSilver. In the offline atlas, tile (0, 0) begins at pixel (19968, 3040). Each tile measures 16 pixels. The camera faces north. In Eidos, the `tilt` rectangle uses tile boundaries (left, top, right, bottom). It raises the camera over the street behind Silph and blends back to the default pitch over four tiles. It leaves the controls unchanged. The four existing gatehouses lead to Routes 5, 8, 6 and 7.
 - The [Silph lobby](plans/saffron-silph-1.json) (481) keeps its four connections. Enter from the south at (28, 37), the north at (28, 29), the west at (24, 33) or the east at (33, 33). The extra entrances preserve the existing shortcuts through the building. Only the main entrance has a visible door on the exterior HGSS model. The lobby uses the four cardinal directions, with a mat at each threshold. The two short staircases connect the sunken rotunda to the upper gallery.
-- The northwest station houses the Trainers Club (478). The dojo (476) and Gym (477) face south at the northeast plaza. The [Saffron City scenario](../mods/kanto/saffron.lua) frees the Gym after victory over Giovanni.
+- The [Trainers Club](plans/saffron-club.json) (478) is next to the Pokémon Center at (18, 50). Its door keeps warp 4 so that existing saves inside the club return to its new address. The dojo (476) and Gym (477) face south at the northeast plaza. The [Saffron City scenario](../mods/kanto/saffron.lua) frees the Gym after victory over Giovanni.
 - Copycat's house (474 and 475) is on the block north of Silph. The east house (479) keeps the former shop site, beside the northeast house (480). The Pokémon Center (492) provides healing and shopping. Mr. Psychic's house (493) stands at the southeast end of the same block.
+- Enter [Saffron Station](plans/saffron-station.json) (981) at (10, 16). Walk north through the gates, then west to the stairs. The hall uses HeartGold land 301. The [platform](plans/saffron-platform.json) (982) uses the glazed Goldenrod platform (land 264) to match the reference. Visitors can see the parked train while the line is under construction.
+- The platform camera takes the boarding tile as its focus. Approaching that tile turns the view along the tracks. Walking away returns the camera to its normal angle. The controls stay aligned with the map.
 - Silph Co. (481 to 491) keeps eleven levels. The HeartGold lobby occupies block 733. Its former extension 747 remains sealed to preserve the archive indices. Floors 2 to 9 occupy two Gen V blocks each. The furniture and bearings are suitable for Gen V models. The twenty controls of the [Silph](../mods/kanto/silph.lua) use safety cones. Each control remains open after use of the Card Key.
 - At the bottom of each level, walk to the right to climb the stairs and to the left to descend. Face the [elevator doors](plans/saffron-silph-elevator.json) and walk north. Choose a floor when the menu opens. Leave through the central south doorway.
 - The 17 pairs of teleporters connect the isolated rooms. Border the slabs on the free side. In the west wing of the 6th floor, walk down to reach the 10th floor. Walk up to return.
@@ -171,6 +202,10 @@ Pewter, Cerulean, Vermilion, Lavender, Celadon, Fuchsia and Saffron use [indexed
 - The addition of these roads moves Cerulean City and Route 4 East of 64 tiles south in matrix 281. Before updating an old save, backup into an interior to avoid resuming in the wrong place.
 
 ### Mt. Moon
+
+- Walk south from [15, 30] or [33, 21] on 1F to reach [Mt. Moon Square](plans/mt-moon-square.json) (983). Both exits stay before the fossil choice. The [gift shop](plans/mt-moon-shop.json) (984) opens from 10:00 to 17:59.
+- The [square script](../mods/kanto/moon_square.lua) uses local time. Approach the south stairs between Monday 20:00 and Tuesday 03:59 to see the Clefairy. Leaving the square removes the reflection and any unclaimed Moon Stone. A save on the square preserves them until the event ends.
+- The flower beds on either side of the pond can trigger a wild Clefable after the League. The pond itself is decorative. The six tiles behind the shop counter are reserved for the clerk.
 
 - From the Pokémon Center of Route 4, enters the cave on the right. At [ground floor](plans/mt-moon.json) (455), walk on the northwest scale from any free neighbouring tile. The other two descents lead to additional rooms.
 - At [First basement](plans/mt-moon-b1f.json) (456), follow the gallery south and then east. At [second basement](plans/mt-moon-b2f.json) (457), bypass the central massif east and then south. Go north-west. The last gallery of the first basement leads to Route 4 East.
@@ -212,7 +247,7 @@ The five doors take the same building back to the south.
 - To trace walls, add `partitions` in `room` as in [Gym](plans/viridian-gym.json). The rectangles of `bounds` use the local coordinates `[x, z, largeur, profondeur]`. The rectangles can overlap to form angles. The compiler blocks the covered tiles and only draws exposed faces. The textures `side`, `trim` and `cap` dress the facade, border and top. Set `partitions.tall` to `true` for two-tile walls with a half-tile setback on exposed south faces. The collision footprint stays unchanged. Use `partitions.railings` for single-column runs of low rails. Leave a gap in the bounds for each crossing.
 
 - To create a piece, uses `room` in place of `rows` in a plane without external connection. The rooms can occupy one block, two blocks side by side or four blocks in square. Each pair [x, z] of `room.rubble` Place a blocker rock. `bounds` and `rug` give the rectangles of the floor and carpet in the format `[x, z, largeur, profondeur]`. The walls follow the north, west and east edges of the ground. The south side remains open for the camera. The back wall is located 0.625 tiles behind the first row to leave the character visible. The furniture in this row can occupy this space by keeping their collisions. `floor`, `wall` and `carpet` means the floor, wall and carpet. For a room without carpet, omit together `rug` and `carpet`.
-- Place a north-facing room exit on the first floor row in its column. Kenon aligns the cabin door (39847), standard door (40985) and elevator (53311 for HeartGold, 33709 for Black) with the back wall. Keep the collision and warp on the floor. Use `stepped_walls` with `cutouts` to join recessed sections, as on the [Trainer Tower roof](plans/sevii-tower-roof.json).
+- Place a north-facing room exit on the first floor row in its column. Kenon aligns the cabin door (39847), standard door (40985) and elevator (53311 for HeartGold, 33709 for Black) with the back wall. Keep the collision and warp on the floor. Kenon draws a dark opening behind the leaf. For a cabin door on the west wall, use `"rotation": 90` on the first floor column with a `door_east` warp, as on the [S.S. Anne’s third floor](plans/ss-anne-3f.json). Use `stepped_walls` with `cutouts` to join recessed sections, as on the [Trainer Tower roof](plans/sevii-tower-roof.json).
 - Use `room.decor` for small objects on furniture. Each entry has a `kind` and an `at` tile in local coordinates. The furniture supplies collisions. Keep Lua interactions aligned with the visible object. For a two-tile [vending machine](plans/celadon-store-6.json), use the native model and register both tiles.
 - Place `{"kind": "books", "at": [14, 7]}` on a standard partition or table 53342. The compiler sets the stack height from the support and uses Black’s two desk book textures, as in the [Pewter Museum](plans/pewter-museum.json).
 - Use HGSS beds (53265) and televisions (53267). Leave the wall clear where there is no Black clock. Do not place 53264. Face a horizontal Black PC desk (32786) south with rotation 270. For stacked books, use `room.decor` with `{"kind": "books", "at": [x, z]}` on a table or counter. Use `floor_books` for a blocking stack on the floor. Keep open books separate.
@@ -233,6 +268,7 @@ The five doors take the same building back to the south.
 ## Change the region
 
 - `mods/kanto/new-game.txt` contains the number of the starting area. Field `spawn` of its plan sets the coordinates. Deletes this file to find the original departure.
+- `mods/kanto/new-game-professor.txt` makes Professor Oak open a new game, then introduce Red and Blue. See [its format](../eidos/docs/game-tables.md#new-game-professortxt). His speech is in [44.msg](../mods/kanto/a/0/0/2/44.msg).
 - `mods/kanto/new-game-flyover.txt` gives the starting area, the exterior area and three X/Z pairs relative to the exterior spawn. Keep each offset between −31 and 31 tiles. The optional [Cinematics mod](../mods/cinematics/README.md) blends these anchors over several shots and controls the zoom, angles and fades. Without either file the game skips the flyover.
 - `mods/kanto/kanto.txt` contains one line per marker, in format `zone x y name`. The coordinates are in pixels from the upper left corner of the bottom of 256 × 168 pixels.
 - The native card reads the descriptions in [185.msg](../mods/kanto/a/0/0/2/185.msg). Use the zone number as the text identifier for Kanto. Entries 0 to 106 remain reserved for Unova.
@@ -343,7 +379,7 @@ Field line extract and object example placed using two different batches.
 
 - Global texture references refer to a fixed variant. Local names like `michi_isi` keep their seasonal variants. The `./kenon-map textures` command lists local names. With a new folder in argument, it exports their board. The `./kenon-map catalog` command lists local models.
 - The LTC builds the four lots of land and the table of models in the format of the game. The linked areas without transition share these lots. The models retain their sub-models, including doors. The model identifiers visible in the compiled project are local and can change to the compilation.
-- The compiler appends three non-seasonal areas (282, 283 and 284). Their building packs use members 72, 73 and 74. The batches are limited to 255 entries per dictionary and 127 models, including 96 import locations and their submodels. The materials remain limited per block of 32 × 32.
+- The compiler appends four non-seasonal areas (282 to 285). Their building packs use members 72 to 75. Area 285 holds the Indigo hall and its own palettes. The batches are limited to 255 entries per dictionary and 127 models, including 96 import locations and their submodels. The materials remain limited per block of 32 × 32.
 - Kanto and the Sevii Islands stay in spring. Each added area uses one spring texture pack and the Kanto region sets `seasons = false` for the weather, battles and season sign ([regions](../mods/regions/README.md#seasons)).
 - The field loader reserves 110,600 bytes per land block. The compiler rejects a larger block because it would corrupt memory in the game. Simplify the block if you reach this limit.
 - Launch `./kenon-map check maps/plans` on the complete project before publishing. Checks the result in Kenon and in play. External PNGs are not supported.
@@ -405,6 +441,16 @@ Run `./kenon-map sync` after editing the plans. Kenon shares identical alternate
 ### Door alignment
 
 The centre of the passage tile [x, z] is [x + 0.5; z + 0.5]. The pivot of the building depends on the model. For houses 4 and 5, places the pivot at x + 1 and z - 0.75. The door is a half tile to the left of the pivoted. For a south-facing gate 41639, uses x - 0.5 and z - 2.5. Checks the threshold in play before and after the passage. Test `kanto_doors_match_the_visible_thresholds` controls the positions of the already calibrated models.
+
+## Outdoor camera audit
+
+Run `./game-assets prepare` first. Use `python3 maps/audit_void.py` to list candidate viewpoints as JSON lines. The scan follows open tiles from spawns and warp points in each shared matrix. It checks adjacent empty chunks within 11 tiles horizontally, 7 north and 6 south. The default sample keeps a maximum exposure per chunk, direction and travel mode. Zones without a candidate get a northern control point with an empty `edges` object. Add `--all` for every candidate tile or repeat `--zone 429` with other IDs to limit the scan.
+
+With Pillow installed, run `python3 maps/audit_void.py --zone 429 --capture build-atlas/edges`. It starts a hidden single-screen Eidos session, warps to each sample and writes PNGs and `results.jsonl`. A row includes local and matrix coordinates. The scan flags purple background connected to the screen edge covering at least 0.2% of the view below the HUD. Run `python3 maps/audit_void.py --image screenshot.png` on an existing capture. A null result indicates a possible transition mask.
+
+The projection estimates a wide phone view. Trees and scenery beyond the map can hide a gap. Review captures for purple scenery. The scan excludes rooms, caves and retired ferry maps, ignores story requirements and does not simulate Surf activation or one-way movement.
+
+The single-screen GPU renderer extends the outdoor scenery in `eidos/sdk/field_margins.inc`. When adding a map, select its terrain in `margin_kind`. The renderer reads installed campaign textures and projects the scenery behind the loaded blocks. It adds no collision, warp or grid data. Keep the tree dimensions in sync with Kenon's `Mesh::tree`. Run `python3 -m unittest maps.tests.test_audit_void` to check coverage and the detector.
 
 ## Kanto Publishing Controls
 

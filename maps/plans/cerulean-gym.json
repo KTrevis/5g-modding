@@ -274,7 +274,7 @@
         10,
         13
       ],
-      "sprite": 40, "dir": 2
+      "sprite": 12577, "sheet": "swimmer-m.png", "dir": 2
     }
   ]
 }

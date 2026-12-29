@@ -1565,7 +1565,7 @@ static void build_snapshot(u32 d3, u32 cc, u32 cd, const G3dTarget *t,
     s->unsupported &= ~g_gpu_features;
     memset(&s->backdrop, 0, sizeof(s->backdrop));
     if (g_backdrop_hook != NULL) {
-        g_backdrop_hook(&s->backdrop);
+        g_backdrop_hook(s);
     }
     if (g_snapshot_hook != NULL) {
         g_snapshot_hook(s);
@@ -1748,12 +1748,21 @@ static void render_frame(void)
             }
         }
     }
-    field_motion(&g_hw.geom);
     if (g_snap_on) {
         unsigned long long ts = eidos_prof_begin();
 
         build_snapshot(d3, cc, cd, t, unsup);
         eidos_prof_end(EIDOS_PROF_SNAP, ts);
+    }
+    /* Include backdrop quads when interpolating the field. The first
+     * vertices retain the original order for the software rasteriser. */
+    if (g_snap_on && g_snap_valid) {
+        G3dGeom field = g_hw.geom;
+        field.verts = g_snap.verts;
+        field.n_verts = g_snap.n_verts;
+        field_motion(&field);
+    } else {
+        field_motion(&g_hw.geom);
     }
     if (g_skip_raster && g_snap_on && g_snap_valid
         && g_snap.unsupported == 0u) {

@@ -58,7 +58,7 @@ Mod = {
         SetCustomFly = function(value)
             local towns, visited = maps[1].towns, maps[1].visited
             enabled = value
-            assert(#towns == 11 and visited == 3)
+            assert(#towns == 12 and visited == 3)
             local points, seen = {}, {}
             for line in io.lines("mods/kanto/kanto.txt") do
                 local id, x, y = line:match("^(%d+) (%d+) (%d+) ")

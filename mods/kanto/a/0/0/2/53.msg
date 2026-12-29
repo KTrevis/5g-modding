@@ -45,3 +45,4 @@
 673 = An event ticket for the Seagallop ferry to Birth Island. Show it at Vermilion Harbor.
 674 = A device that arranges rematches with Gym Leaders you have beaten. They bring stronger teams.
 675 = A cable that lets a Pokémon evolve as if it had been traded. Some must also hold a certain item.
+678 = Stationery with a big pink heart. A souvenir from the shop at Mt. Moon Square.

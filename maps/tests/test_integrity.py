@@ -27,12 +27,24 @@ class Atlas(unittest.TestCase):
         records = (MOD / "a/0/1/3").read_bytes()
         original = (ROOT / "extract/black/raw/a/0/1/3").read_bytes()
         self.assertEqual(records[:2820], original)
-        self.assertEqual(len(records), 2850)
-        for area in range(282, 285):
+        self.assertEqual(len(records), 2930)
+        for area in range(282, 293):
             self.assertEqual(struct.unpack_from("<H", records, area * 10 + 2)[0], area)
             self.assertTrue((MOD / f"a/0/1/4/{area}").is_file())
             for arc in ("1/7/6", "2/2/9"):
                 self.assertTrue((MOD / f"a/{arc}/{area - 210}").is_file())
+
+    def test_moon_square(self):
+        cave, square, shop = [json.loads((MAPS / f"plans/mt-moon{suffix}.json").read_text())
+                              for suffix in ("", "-square", "-shop")]
+        self.assertEqual([w["to"] for w in square["warps"]], [[455,4], [455,5], [984,0]])
+        self.assertEqual([w["to"] for w in cave["warps"][4:]], [[983,0], [983,1]])
+        self.assertEqual(shop["warps"][0]["to"], [983,2])
+        # These mods load after Kanto. A duplicate slot silently changes the item in the shop.
+        for other in ("navdex", "quality-of-life"):
+            self.assertFalse((ROOT / "mods" / other / "a/0/2/4/678").exists())
+            self.assertNotIn("678 =", (ROOT / "mods" / other / "a/0/0/2/54.msg").read_text())
+        self.assertIn("678 = Heart Mail", (MOD / "a/0/0/2/54.msg").read_text())
 
     def test_trainer_tower_common_rooms(self):
         for name in ("lobby", "roof", "elevator"):
@@ -260,9 +272,12 @@ class Atlas(unittest.TestCase):
                 with self.subTest(zone=zone, actor=name, kind=kind):
                     self.assertEqual(cells.get((x,z), (None,))[0], zone, (name,x,z))
                     self.assertFalse(cells[x,z][2] & 1, (name,x,z,"solid"))
-                    if name == "indigo-clerk":
-                        # The shopkeeper serves players across the counter at (3,9).
-                        self.assertIn((4,9), seen)
+                    if name in ("indigo-clerk", "indigo-nurse", "moon-clerk"):
+                        counters = {"indigo-clerk": (755,15,19), "indigo-nurse": (755,6,19),
+                                    "moon-clerk": (984,5,5)}
+                        self.assertEqual((zone,x,z), counters[name])
+                        self.assertTrue(cells[x,z+1][2] & 1)
+                        self.assertIn((x,z+2), seen)
                     elif name in ("prize-items", "prize-clerk", "prize-machines"):
                         # Only the player side of the prize desk is accessible.
                         column = {"prize-items": 5, "prize-clerk": 6, "prize-machines": 7}[name]

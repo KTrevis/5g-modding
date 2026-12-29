@@ -1,6 +1,6 @@
 local Trainer = require("trainer")
 local gentleman, boy, lass = {44,76}, {11,2}, {15,3}
-local fisher, sailor = {63,29}, {75,require("classes").sailor}
+local fisher, sailor = {12574,29}, {12571,require("classes").sailor}
 local function trainer(index, zone, x, z, dir, kind, name, party, before, after)
     local flag = "shipTrainer" .. index
     Trainer.place {id = flag, zone = zone, x = x, z = z, dir = dir, sprite = kind[1],
@@ -36,7 +36,7 @@ trainer(13,665,3,6,3,sailor,"Phillip",{{66,20,62,43,116,2,69}},
     "Machop and I just finished loading the cargo!", "That was quite a workout.")
 trainer(14,665,7,7,2,fisher,"Barny",{{72,17,29,40,48,132}, {120,17,30,106,55,229,105}, {90,17,75,33,110,333,48}},
     "Quiet! You'll scare off the fish!", "The best catches come to those who wait.")
-trainer(15,675,6,8,3,sailor,"Trevor",{{66,17,62,67,43,116,2}, {72,17,29,40,48,132}},
+trainer(15,675,20,18,1,sailor,"Trevor",{{66,17,62,67,43,116,2}, {72,17,29,40,48,132}},
     "Got your sea legs yet?", "Keep your eyes on the horizon. That helps.")
-trainer(16,675,13,10,2,sailor,"Edmond",{{66,18,62,67,43,116,2}, {90,18,75,33,110,333,48}},
+trainer(16,675,12,20,0,sailor,"Edmond",{{66,18,62,67,43,116,2}, {90,18,75,33,110,333,48}},
     "Nothing beats a battle in the sea breeze!", "The captain's still in his cabin. Even he gets seasick.")

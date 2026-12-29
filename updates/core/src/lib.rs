@@ -631,6 +631,19 @@ fn replace_files<'a>(
     Ok(())
 }
 
+// An older Windows updater commits the outer release before replacing itself.
+// Only unwrap network responses. Installed state still describes the files
+// actually on disk, even when it contains a second signed release.
+fn remote_manifest(raw: &[u8]) -> Result<&[u8]> {
+    #[derive(Deserialize)]
+    struct Response<'a> {
+        #[serde(borrow)]
+        engine6: Option<&'a RawValue>,
+    }
+    let response: Response = serde_json::from_slice(raw)?;
+    Ok(response.engine6.map_or(raw, |v| v.get().as_bytes()))
+}
+
 fn sync(
     root: &Path,
     channel: &Channel,
@@ -652,7 +665,8 @@ fn sync(
     let mut saving_requirements = false;
     let mut attempt = || -> Result<Option<Release>> {
         let raw = get(&agent, &format!("{url}/manifest.json"), 2 << 20, 4)?;
-        let next = verify(&raw, &key, native)?;
+        let raw = remote_manifest(&raw)?;
+        let next = verify(raw, &key, native)?;
         if current
             .iter()
             .chain(waiting.iter())
@@ -688,10 +702,10 @@ fn sync(
         }
         if !next.roms.is_empty() {
             saving_requirements = true;
-            roms::remember(root, &raw).context("cannot save required ROM list")?;
+            roms::remember(root, raw).context("cannot save required ROM list")?;
             saving_requirements = false;
         }
-        install(root, current.as_ref(), &next, &raw, updating, |p| {
+        install(root, current.as_ref(), &next, raw, updating, |p| {
             get(
                 &agent,
                 &format!("{url}/{}.zip", p.sha256),

@@ -128,7 +128,7 @@ local function attach(id, op, key, dir, x, z, nextZone)
     local status, token, object, facing, gx, gy, gz = game.Actor(op, key, dir, nextZone and nextZone + 1 or 0, x, z)
     if status ~= OK then return nil, reasons[status] end
     local a = {id=id, token=token, object=object, x=gx, y=gy, z=gz, dir=facing,
-               kind=op == SPAWN and "avatar" or "native", zone=game.Zone(), sprite=key, nextZone=nextZone}
+               kind=op == "decoration" and "decoration" or op == SPAWN and "avatar" or "native", zone=game.Zone(), sprite=key, nextZone=nextZone}
     actors[id] = a
     local ref = {}
     a.ref = ref
@@ -157,6 +157,12 @@ local function attach(id, op, key, dir, x, z, nextZone)
         if err then return false, err end
         err = request(a, ALERT, a.dir, false, a.x, a.z)
         return not err or err == "moving", err
+    end
+    -- Visual offsets in 1/256 tiles for non-solid scenery.
+    function ref:Pose(direction, dx, dy, dz, animate)
+        if actors[id] ~= a then return false, "stale" end
+        local status = game.PoseDecoration(token, direction, dx, dy, dz, animate)
+        return status == OK, reasons[status]
     end
     function ref:Face(direction)
         local err = request(a, FACE, integer(direction, 0, 3, "direction"))
@@ -207,6 +213,10 @@ local function attach(id, op, key, dir, x, z, nextZone)
         local err = request(a, OPEN_DOOR)
         return not err, err
     end
+    function ref:ExitDoor()
+        local err = request(a, OPEN_DOOR, 0, true)
+        return not err, err
+    end
     function ref:Teleport(tx, tz)
         local err = request(a, TELEPORT, a.dir, false, integer(tx, 0, 32767, "x"), integer(tz, 0, 32767, "z"))
         if not err then a.route, a.paused, a.result = nil, false, nil end
@@ -246,8 +256,9 @@ end
 function Patrol.SpawnNPC(spec)
     local zone, sprite, x, z = validate(spec)
     if zone ~= game.Zone() then return nil, "zone" end
+    if spec.decoration and not game.PoseDecoration then return nil, "unavailable" end
     if spec.nextZone ~= nil then integer(spec.nextZone, 0, 65535, "nextZone") end
-    return attach(spec.id, SPAWN, sprite, integer(spec.dir or 1, 0, 3, "direction"), x, z, spec.nextZone)
+    return attach(spec.id, spec.decoration and "decoration" or SPAWN, sprite, integer(spec.dir or 1, 0, 3, "direction"), x, z, spec.nextZone)
 end
 
 function Patrol.RestoreNPC(bytes)

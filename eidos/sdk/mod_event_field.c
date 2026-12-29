@@ -549,7 +549,8 @@ typedef struct BwPortEncountMon {
     u8  hiddenAbility;  /* 0x07 */
     u8  reserved08[8];  /* 0x08 */
     u8  forcedGender;   /* 0x10 */
-    u8  reserved11[3];  /* 0x11 */
+    u8  slotPlusOne;     /* Eidos: zero when the roll is unknown */
+    u8  reserved12[2];  /* 0x12 */
 } BwPortEncountMon;
 
 BW_PORT_STATIC_ASSERT(encount_mon_species, offsetof(BwPortEncountMon, species) == 0x00u);
@@ -734,13 +735,8 @@ static u8 encounter_method(int encountType)
 /*
  * The slot of the encounter table the game rolled.
  *
- * The game rolls a slot of the table it loaded and keeps neither the
- * index nor the slot in the wild Pokemon it builds, so the port finds the
- * slot again by the species and the level it rolled: the slot whose
- * species is the one the encounter got and whose level range holds the
- * level it got.  A table that holds the species twice gives the first of
- * the two; a level the high level bias raised above the slot's range
- * leaves the slot at 0.
+ * The roll retains the exact slot even when several slots have the same
+ * species and level. Fall back to the first match for unmarked records.
  */
 static u8 encounter_slot(const BwPortEncountData *data,
                          const BwPortEncountParam *param,
@@ -777,6 +773,9 @@ static u8 encounter_slot(const BwPortEncountData *data,
         /* The swarm: its species comes from the save's own entry, not
          * from a table of the zone. */
         return 0u;
+    }
+    if (mons[0].slotPlusOne && mons[0].slotPlusOne <= count) {
+        return mons[0].slotPlusOne - 1u;
     }
     for (i = 0; i < count; i++) {
         if (table[i].species == mons[0].species &&
@@ -1220,12 +1219,26 @@ static void apply_menu_build(const BwEventPayload *in, BwEventCall *call)
  */
 #define BW_PORT_MENU_BUTTON_SAVE 5
 
+/* FIELD_MENU_LoadGraphics uploads the 28,864-byte background before the
+ * menu allocates its actors. In dense cities the field heap can be too
+ * fragmented. Use the still-empty menu heap for that synchronous load. */
+extern u32 GFL_HEAP_GetAllocatableSize(u32 heapId) __attribute__((weak));
+static void menu_scratch(const BwEventPayload *in, BwEventCall *call)
+{
+    (void)in;
+    if (call->a[0] == 0x70 && call->a[1] == 0x15 && GFL_HEAP_GetAllocatableSize &&
+        GFL_HEAP_GetAllocatableSize(0x15) < 0x8000 && GFL_HEAP_GetAllocatableSize(0x70) >= 0x8000) {
+        call->a[1] = 0x70;
+    }
+}
+
 static void apply_menu_save(const BwEventPayload *in, BwEventCall *call)
 {
     BwPortFieldMenu *menu = (BwPortFieldMenu *)(uintptr_t)call->ret;
     u32 i;
 
     (void)in;
+    if (menu && menu->heapId == 0x70 && menu->subHeapId == 0x70) menu->subHeapId = 0x15;
     if (menu == NULL || !bw_mp_hide_save()) {
         return;
     }
@@ -1698,6 +1711,9 @@ static const BwEventBinding g_field_rows[] = {
 
     { BW_MOD_REGION_OVL(10), 0x0215FCE0u, BW_EVENT_MENU_OPEN, BW_EVENT_BEFORE,
       BW_SCOPE_ANY, 0u, 0u, build_menu_open, NULL, refuse_menu_open, NULL },
+
+    { BW_MOD_REGION_OVL(21), 0x021A836Cu, BW_EVENT_PORT, BW_EVENT_BEFORE,
+      BW_SCOPE_ANY, 0u, 0u, NULL, menu_scratch, NULL, NULL },
 
     { BW_MOD_REGION_OVL(21), 0x021A836Cu, BW_EVENT_MENU_BUILD, BW_EVENT_AFTER,
       BW_SCOPE_ANY, 0u, 0u, build_menu_build, apply_menu_build, NULL, NULL },

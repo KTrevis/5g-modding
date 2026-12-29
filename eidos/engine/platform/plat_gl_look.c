@@ -363,6 +363,7 @@ static const char k_vs_quad[] =
     "float depth(vec2 at) {\n"          /* the distance along the view; 0: nothing drawn */ \
     "    float d = texture(u_dep, at).r;\n" \
     "    if (d >= 0.99999) { return 0.0; }\n" \
+    "    if (u_k[22].w > 0.0 && d > 0.9995) { return 0.0625 / (1.0 - d); }\n" \
     "    float n = u_k[20].w, f = u_k[21].w;\n" \
     "    return 2.0 * f * n / ((f + n) - (2.0 * d - 1.0) * (f - n));\n" \
     "}\n"
@@ -1025,6 +1026,11 @@ static float dot3(const float *a, const float *b)
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
+static int backdrop(const G3dSnapTex *tex)
+{
+    return (tex->content & ~255ull) == G3D_MARGIN_TEXTURE;
+}
+
 /* The numbers of the frame as the programs read them (GLSL_COMMON's names). */
 static void pack(const G3dSnapshot *s)
 {
@@ -1059,6 +1065,8 @@ static void pack(const G3dSnapshot *s)
     F(20, p->contrast[0], p->saturation[0], p->vignette[0], l->znear);
     V(21, p->gain, l->zfar);
     V(22, p->lift, 0.0f);
+    if (s->n_tex && backdrop(&s->tex[s->n_tex - 1]))
+        k[22][3] = 1.0f;
     /* the sun's own view: across, up, and towards it; moved by whole texels, so the edges do not crawl */
     u[0] = p->sunDir[2];
     u[1] = 0.0f;
@@ -1174,7 +1182,7 @@ void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s)
     while ((kind = gpu_runs_next(&runs)) != GPU_RUNS_END) {
         const GpuRun *d = &runs.run;
 
-        if (kind != GPU_RUNS_DRAW || d->a5 < 31) {
+        if (kind != GPU_RUNS_DRAW || d->a5 < 31 || (d->textured && backdrop(&s->tex[d->slot]))) {
             continue;                   /* (what is see-through throws no shadow: the painted ones are) */
         }
         if (tex != d->textured) {

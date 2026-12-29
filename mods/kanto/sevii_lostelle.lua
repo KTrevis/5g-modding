@@ -188,7 +188,7 @@ end
 local function present() return visit() and stage() < CLEAR end
 local spots = {{121,66}, {118,66}, {124,66}, {121,65}, {118,65}, {124,65}, {125,66}}
 for i, pos in ipairs(spots) do
-    place(812, "lostelle-bike-" .. i, 62, pos[1], pos[2], 2, present, function()
+    place(812, "lostelle-bike-" .. i, 12573, pos[1], pos[2], 2, present, function()
         if i == 7 then return Q.say("See that road? It belongs to the Kanto Riders now!") end
         if stage() == 0 then return Q.say("We're waiting for our boss. One of our guys took the wrong ferry.") end
         challenge()

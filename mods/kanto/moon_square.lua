@@ -1,0 +1,166 @@
+local Q, G = require("mods.scenario-kit.quest"), Mod.Game
+local actors, Patrol = require("actors"), require("mods.actors.patrol")
+local speak = require("mods.actors.speaker")
+local Shop = require("mods.shop-kit.shop")(Q)
+local World = require("mods.world-kit.world")
+local items, state = require("items"), Q.data
+local square, shop = 983, 984
+local map = Q.map(square)
+
+local function open()
+    local hour = G.ClockHour()
+    return hour and hour >= 10 and hour < 18
+end
+local function notice()
+    Q.say("Mt. Moon Gift Shop - Open daily from 10 a.m. to 6 p.m.")
+end
+map:onInteract(22, 10, notice)
+-- Block the actual transition so the doorstep stays walkable after closing.
+local doorX, doorZ = 18, 10
+local blocked
+local function door()
+    local closed = not open()
+    if closed == blocked then return end
+    if not World.block(doorX, doorZ, closed) then return false end
+    blocked = closed
+end
+actors.onEnter(square, function() blocked = nil return door() end)
+map:onIdle(door)
+map:onInteract(doorX, doorZ, notice, function() return not open() end)
+local counter = Shop.counter{
+    prompt = "Welcome! What would you like to take home?",
+    offers = {
+        {item=30, label="Fresh Water", price=200},
+        {item=32, label="Lemonade", price=350},
+        {item=31, label="Soda Pop", price=300},
+        {item=items.heartMail, label="Heart Mail", price=50},
+        {item=79, label="Repel", price=350},
+        {item=items.pokeDoll, label="Poké Doll", price=1000},
+    },
+    success = "Thank you! Have a safe trip down the mountain.",
+    funds = "You don't have enough money.", failed = "Your Bag is full.",
+}
+local function browse()
+    if open() then counter() else notice() end
+end
+actors.place{zone=shop, id="moon-clerk", sprite=77, x=5, z=5, dir=1, talk=browse}
+Q.map(shop):onInteract(5, 6, function() speak("moon-clerk", browse) end)
+actors.place{zone=shop, id="moon-hiker", sprite=64, x=9, z=7, dir=2, talk=function()
+    if state.leagueChampion then
+        Q.say("I saw a Clefable in the flowers by the pond. Just for a second, before it slipped away!")
+    else
+        Q.say("On Monday nights, I hear little feet tapping by the pond. It starts at eight, like clockwork.")
+    end
+end}
+require("pickup")(square, "squareMaxRevive", 35, 9, 29, "a Max Revive", {hidden=true})
+
+-- Count the hours after midnight as part of Monday's visit.
+local function monday()
+    local hour, day = G.ClockHour(), G.ClockWeekday()
+    if not hour or not G.ClockDay then return end
+    if day == 1 and hour >= 20 then return G.ClockDay() end
+    if day == 2 and hour < 4 then return G.ClockDay() - 1 end
+end
+local function available()
+    local night = monday()
+    return night and night > (state.squareMonday or 0)
+end
+local function currentVisit()
+    return state.squareReflection and state.squareMonday and monday() == state.squareMonday
+end
+local function takeStone(actor)
+    if not state.squareStone or not currentVisit() then return end
+    if not Q.player:receiveItem(81) then return Q.say("Your Bag is full.") end
+    state.squareStone = nil
+    actor:Despawn()
+    Q.say("You found a Moon Stone!")
+    Q.reward(81, "Moon Stone", "Left by the Clefairy")
+end
+local refreshStone = actors.place{zone=square, id="moon-gift", sprite=110, x=8, z=11, dir=1,
+    when=function() return state.squareStone and currentVisit() end, talk=takeStone}
+local shining
+local function refresh()
+    if state.squareReflection and not currentVisit() then
+        state.squareStone, state.squareReflection = nil, nil
+        refreshStone()
+    end
+    local visible = not not (available() or currentVisit())
+    if shining == visible then return end
+    if visible then
+        if not G.MoveProp(9.5, 30, 9.5, 8.75) then return false end
+    else
+        if not G.MoveProp(9.5, 8.75, 9.5, 30) then return false end
+    end
+    shining = visible
+    if not visible then state.squareStone, state.squareReflection = nil, nil end
+    return refreshStone()
+end
+actors.onEnter(square, function() shining = true return refresh() end)
+map:onIdle(refresh)
+Mod.On("route.change", function(e)
+    if e.prev_zone == square and e.zone ~= square then
+        state.squareStone, state.squareReflection = nil, nil
+    end
+end)
+
+-- Two pairs circle opposite corners of the shore. The other two keep watch
+-- at the side stairways. Each path returns to its own starting point.
+local M = Patrol.Move
+local cast = {
+    {7,11,3}, {8,12,0}, {10,12,0}, {11,11,2}, {6,9,1}, {12,9,1},
+}
+local function dance()
+    local night = monday()
+    if not available() then return end
+    local steps = {
+        {M.right(1), M.down(1), M.left(1), M.up(1)},
+        {M.left(1), M.up(1), M.right(1), M.down(1)},
+        {M.right(1), M.up(1), M.left(1), M.down(1)},
+        {M.left(1), M.down(1), M.right(1), M.up(1)},
+    }
+    local escape = {
+        {M.run(2,1), M.run(0,2), M.run(2,3)},
+        {M.run(2,2), M.run(0,3), M.run(2,3)},
+        {M.run(3,2), M.run(0,3), M.run(3,3)},
+        {M.run(3,1), M.run(0,2), M.run(3,3)},
+        {M.run(2,3)}, {M.run(3,3)},
+    }
+    local group = {}
+    local function clear()
+        for _, actor in ipairs(group) do actor:Despawn() end
+    end
+    if not Q.player:walkTo(9,15) then return end
+    for i, pos in ipairs(cast) do
+        local actor = Patrol.SpawnNPC{id="square-clefairy-"..i, sprite=4132, zone=square,
+            x=pos[1], z=pos[2], dir=pos[3]}
+        if not actor then return clear() end
+        group[i] = actor
+    end
+    G.PlayCry(35)
+    if not Q.player:walkTo(9,13) then return clear() end
+    for _ = 1, 3 do
+        for i, path in ipairs(steps) do group[i]:Play(M.sequence(path)) end
+        for i = 1, 4 do Q.waitForWalk(group[i]) end
+        G.PlayCry(35)
+    end
+    for _, actor in ipairs(group) do actor:Face(1) end
+    group[2]:Alert()
+    Q.say("Clefairy: Pi… Pi?!")
+    for i, path in ipairs(escape) do group[i]:Play(M.sequence(path)) end
+    for _, actor in ipairs(group) do Q.waitForWalk(actor) actor:Despawn() end
+    state.squareMonday, state.squareReflection, state.squareStone = night, true, true
+    refreshStone()
+    Q.say("The Clefairy left something by the pond!")
+end
+
+map:onStep(function(e)
+    if Q.active() then return end
+    if available() then
+        if e.z == 15 and e.x >= 8 and e.x <= 10 then Q.run("moon-dance", dance) end
+        return
+    end
+    if state.leagueChampion and not state.squareStone and (e.x == 4 or e.x == 14)
+        and e.z >= 5 and e.z <= 13 and G.RepelSteps() == 0 and math.random(100) == 1 then
+        Q.run("moon-clefable", function() Q.wildBattle(36, 42) end)
+    end
+end)

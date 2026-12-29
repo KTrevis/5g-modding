@@ -24,8 +24,10 @@ def validate_reports(config):
     return config
 
 
-def verify(raw, key, *, previous=False):
+def verify(raw, key, *, previous=False, legacy=False):
     envelope = json.loads(raw)
+    if not legacy and "engine6" in envelope:
+        envelope = envelope["engine6"]
     data = envelope["release"]
     key.verify(bytes.fromhex(envelope["signature"]), encode(data))
     # Only the publisher can read the original mods-only channel. Never

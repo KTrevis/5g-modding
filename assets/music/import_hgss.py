@@ -25,8 +25,8 @@ def extract(path):
 
 def export_music(rom, archive, catalog):
     library = archive / "hgss"
-    if rom.idCode != b"IPKJ":
-        raise ValueError("Expected Japanese HeartGold (IPKJ)")
+    if rom.idCode not in (b"IPKJ", b"IPGJ"):
+        raise ValueError("Expected Japanese HeartGold or SoulSilver")
     data = rom.getFileByName("data/sound/gs_sound_data.sdat")
     sound = ndspy.soundArchive.SDAT(data)
     info, _, fat = struct.unpack_from("<III", data, 24)

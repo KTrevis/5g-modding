@@ -215,7 +215,7 @@ end
 resident(848,"local",44,10,8,"Lorelei was a regular here long before she joined the Elite Four.",nil,2)
 resident(848,"camper",11,10,5,"I packed for a tropical island. Nobody warned me about Icefall Cave!")
 resident(866,"nature",15,10,8,"My two Pokémon are the same species. One loves a crowd and the other hides behind me.",nil,2)
-resident(866,"angler",63,10,5,"The fish here don't bite like the ones back home. Try a different rod.")
+resident(866,"angler",12574,10,5,"The fish here don't bite like the ones back home. Try a different rod.")
 resident(866,"supplies",64,7,4,"Repels, Potions and a partner that knows Surf. I'm ready for the ruins!")
 resident(846,"rare",30,3,12,"A rare Ice Pokémon lives in the cave. Please leave enough for the next generation.",nil,3)
 resident(846,"eggs",26,11,12,"The Day Care couple once found an Egg between two Pokémon. They still talk about it.",nil,2)
@@ -233,7 +233,7 @@ local World=require("mods.world-kit.world")
 local boarding=require("ferry_boarding")
 for _,island in ipairs({4,7}) do
     local board,zone,x,z=boarding(island+1,-1)
-    resident(zone,"sailor"..island,67,x,z,function()
+    resident(zone,"sailor"..island,12571,x,z,function()
         if (s.seviiNetwork or 0)<3 then return Q.say("Please show a Rainbow Pass to board here.") end
         if Q.ask("Board the ferry? Choose your destination on deck.")~=1 then return end
         if not board() then Q.say("The gangway is busy. Try again at the end of the pier.") end

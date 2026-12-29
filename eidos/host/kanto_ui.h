@@ -1,7 +1,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 
-enum { CHECK, PICK_BLACK, PICK_GOLD, PLAY, CLOSE };
+enum { CHECK, PICK_BLACK, PICK_GOLD, PICK_SEQUEL, PLAY, CLOSE };
 typedef struct {
     SDL_Window *window;
     SDL_Renderer *renderer;
@@ -9,7 +9,7 @@ typedef struct {
     SDL_Texture *notes[5];
     int pages, page, heights[5];
     int focus, busy;
-    bool black, gold, queued, ready, closing, updating, loading;
+    bool black, gold, sequel, ready, closing, updating, loading;
 } KantoUI;
 
 bool kanto_open(KantoUI *ui);

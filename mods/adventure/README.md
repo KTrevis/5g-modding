@@ -92,6 +92,7 @@ Call `refresh()` when the story changes eligibility. Loading a save, entering an
 
 - `links` and `aliases` refer to one-based indices in `zones`. Use `aliases={[904]=2}` for another map of route 2. Include both halves and any cities that should trigger movement in `outdoor`.
 - `encounter` and `jump` are denominators. Defaults are 4 and 16. A shared route gets one roll, then a uniform choice among its occupants. The optional `accept(event)` replaces the grass and Surf filter.
+- `enabled(state, species)` controls movement, encounters and icons for each species independently. A Pokémon with its own `prefix` needs separate `Route`, `Done` and `Identity` fields under that prefix. All slots share the graph’s route history.
 - `visible(state, species)` can hide individual icons. Use `Mod.Field.setMapRoamers({{zone=901,species=481}})` directly only for a campaign that manages its own roaming logic. This replaces the campaign's full list of up to 16 icons. An empty list clears them.
 
 See [Kanto](../kanto/sevii_roamer.lua) for a starter-dependent migration and a split route.

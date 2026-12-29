@@ -16,7 +16,7 @@
     {"at": [5, 9], "kind": "exit", "to": [428, 1]}
   ],
   "npcs": [
-    {"sprite": 35, "at": [11, 7]}
+    {"sprite": 12569, "sheet": "daisy.png", "at": [11, 7]}
   ],
   "props": [
     {"model": 32769, "passable": true, "at": [5.5, 9.5], "bounds": [4, 9, 3, 1]},

@@ -120,8 +120,8 @@
 ---@field links integer[][] Adjacent route indices, one list per route.
 ---@field aliases? table<integer,integer> Extra zone ID to route index.
 ---@field outdoor? integer[] Zones triggering movement. Defaults to zones.
----@field pokemon {species:integer|fun(state:table):integer,level:integer}[] Stable save order, distinct species.
----@field enabled? fun(state:table):boolean
+---@field pokemon {species:integer|fun(state:table):integer,level:integer,prefix?:string}[] Stable save order, distinct species.
+---@field enabled? fun(state:table,species:integer):boolean
 ---@field visible? fun(state:table,species:integer):boolean
 ---@field encounter? integer One encounter in this many eligible rolls. Default 4.
 ---@field jump? integer One long jump in this many moves. Default 16.
@@ -141,7 +141,7 @@
 ---@alias BattleKit BattleKitAPI
 
 ---@class BattleOrchestration
----@field trainer fun(trainer:integer, name:string, class?:integer):integer
+---@field trainer fun(trainer:integer, name:string, class?:integer, music?:integer, rivals?:{ [integer]: integer[], names?: string[] }):integer
 ---@field wildBattle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits):integer|true|nil
 ---@field attachBattle fun(profile:EidosBattleProfile, onReturn?:fun(outcome:integer?)):boolean
 ---@alias BattleOrchestrate fun(scheduler:table):BattleOrchestration
@@ -469,10 +469,12 @@
 ---@class TrainerProfile
 ---@field id? string Stable identity of an in-memory trainer record.
 ---@field ai? integer Basic AI flags (0..7).
+---@field music? integer Override the battle music for this duel.
 ---@field moneyRate? integer Native prize coefficient (0..255).
 ---@field intro? integer Native trainer class that picks the versus screen and music when they differ from the displayed class.
 ---@field native? boolean Use the campaign's fixed row selector for special introductions.
 ---@field fieldText? boolean Speak the authored line on the field after the battle.
+---@field rivals? { [integer]: integer[], names?: string[] } Two allies, each {species, level, move1, move2, move3, move4}. Optional VS names for Red, Blue and the three foes.
 ---@field double? boolean Single opposing trainer in a double battle.
 ---@field defeat? string In-battle defeat line.
 ---@field after? string Alternate defeat line.

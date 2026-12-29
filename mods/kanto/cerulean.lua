@@ -50,7 +50,7 @@ gymTrainer(swimmer, "beatCeruleanSwimmer", 13, 2, 1, "Luis", 84,
     {{116,16,33,145,108,43}, {90,16,75,33,110,333,48}},
     "Luis: One more lap? No, let's have a battle instead!",
     "Luis: You made it past me. Watch out for Starmie!")
-actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 12554, dir = 2,
+actors.place {id = "cerulean-guide", zone = 464, x = 10, z = 16, sprite = 82, dir = 2,
     talk = function()
         Q.say(state.beatMisty and "That Cascade Badge looks good on you!"
             or "Misty trains Water types. Grass and Electric moves will give you an edge.")

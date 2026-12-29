@@ -230,6 +230,8 @@ static void project(const Cam *c, const float p[3], float kx, float ky, float sx
     out[2] = (fr + n) / (fr - n) * zf - 2.0f * fr * n / (fr - n);
 }
 
+#include "field_margins.inc"
+
 /* How far the clouds have drifted this moment, in picture widths (0 to 1): the battle's real clock
  * (engine/world/bmap.h bmap_sky_uv).  EIDOS_ANIM_HOLD stands it still, as it does the battle's. */
 static double drift(void)
@@ -253,7 +255,7 @@ static double drift(void)
 }
 
 /* sdk/battle_view.c's snapshot hook: the frame being built gets the layer when the field drew it. */
-void eidos_field_clouds_frame(void)
+void eidos_field_clouds_frame(const G3dSnapshot *s)
 {
     static unsigned traced;
     const float rep = (float)CLOUD_TEX * CLOUD_CELL;     /* map units a picture */
@@ -276,6 +278,13 @@ void eidos_field_clouds_frame(void)
     if (g_fm == NULL || eidos_ui_enabled == NULL || !eidos_ui_enabled() || ov021_FIELDMAP_GetZoneId == NULL) {
         return;
     }
+    zone = ov021_FIELDMAP_GetZoneId(g_fm);
+    int kind = margin_kind(zone);
+    if (kind >= 0 && bw_mod_loader_root_of("kanto-lab") && eidos_field_camera(g_fm, &c)) {
+        if (kind == SUMMIT || kind == BAY) extend_panorama(s, kind);
+        field_margin(&c, kind);
+        return;
+    }
     {
         const char *off = getenv("EIDOS_FIELD_CLOUDS");
 
@@ -283,7 +292,6 @@ void eidos_field_clouds_frame(void)
             return;
         }
     }
-    zone = ov021_FIELDMAP_GetZoneId(g_fm);
     slot = sea_of(zone, &y);
     if (slot < 0) {
         return;

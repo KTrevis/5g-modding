@@ -38,7 +38,7 @@ def encoded(image):
 
 
 def field_sheets(data, species, slots, colors):
-    """Match the eight HGSS poses and the two palettes consumed by Eidos."""
+    """Match the eight field poses and the two palettes consumed by Eidos."""
     start, end = struct.unpack_from("<II", data, 4 * (species - 1))
     side = {4160: 32, 16448: 64}[end-start]
     pixels = bytes(v for b in data[start:end-64] for v in (b & 15, b >> 4))
@@ -49,12 +49,12 @@ def field_sheets(data, species, slots, colors):
     for index, slot in sorted(slots.items(), key=lambda pair: int(pair[0])):
         j = int(index)
         if not 1 <= j <= 15 or j not in used or not 1 <= slot <= 15:
-            raise ValueError(f"{species}: invalid HGSS slot {j} or battle slot {slot}")
+            raise ValueError(f"{species}: invalid field slot {j} or battle slot {slot}")
         if colors[slot] != shiny[j]:
             custom[j] = colors[slot]
             changes.append(f"{j:02X}={custom[j]:04X}")
     if not changes:
-        raise ValueError(f"{species}: no visible HGSS change")
+        raise ValueError(f"{species}: no visible field change")
     return changes, (pixels, side, normal, shiny, custom)
 
 

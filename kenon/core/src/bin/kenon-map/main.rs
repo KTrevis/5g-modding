@@ -17,9 +17,11 @@ mod assets;
 mod btx;
 mod details;
 mod events;
+mod land;
 mod mesh;
 mod nitro3d;
 mod packs;
+mod panorama;
 mod relief;
 mod scenery;
 mod textures;
@@ -46,10 +48,10 @@ use tile::{
     Terrain::{
         Blocked, BowNorth, BowSouth, Bridge as BridgeTile, BridgeEw, Cave, CaveFloor,
         CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
-        CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, FlowerHedge, Flowers, ForestTree, Grass,
+        CaveWall, Cliff, CliffEntrance, Climb, Deckhouse, EastLedge, Fence, FlowerHedge, Flowers, ForestTree, Grass,
         Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
-        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
-        Water, WestLedge,
+        Plateau, PlateauEdge, SeaRock, Shrub, Snow, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
+        Water, Waterfall, WestLedge,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -79,6 +81,7 @@ DATA = An .nds ROM or extracted Eidos data. See maps/README.md.";
 #[serde(rename_all = "snake_case")]
 enum FieldCamera {
     Orbit([usize; 2]),
+    Platform([usize; 2]),
     Tilt([usize; 4]),
 }
 
@@ -93,6 +96,7 @@ impl FieldCamera {
                 .ok_or("Camera target out of bounds")?)
         };
         let (tag, cx, cz, right, bottom) = match *self {
+            Self::Platform([cx, cz]) => (*b"PLAT", cx, cz, 0, 0),
             Self::Orbit([cx, cz]) => (*b"ORBT", cx, cz, 0, 0),
             Self::Tilt([left, top, right, bottom]) => {
                 if left >= right || top >= bottom {
@@ -416,6 +420,9 @@ struct Plan {
     // Overrides for the levels solved from `stairs` cells.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     relief: Option<relief::Spec>,
+    // Ground models taken from HeartGold instead of generated terrain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    hgss_land: Option<land::Land>,
     #[serde(skip)]
     ground: Option<relief::Relief>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -555,10 +562,6 @@ struct Decor {
 enum DecorKind {
     Books,
     FloorBooks,
-    Journal,
-    Letter,
-    List,
-    Doll,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -568,6 +571,8 @@ struct Room {
     pewter_gym: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     league_land: Option<usize>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    league_entrance: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     saffron_gym: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -693,9 +698,13 @@ impl Plan {
         let original = [draw_x, y, p.draw_z()];
         let Some(room) = &self.room else { return original };
         // The Rocket basements have a second rear edge after a void.
-        if p.model == 53311 && p.rotation() == 0. {
+        if p.model == 53311 && p.rotation() == 0. && !self.league_entrance() {
             let wall = if self.silph_lobby() { 2.5 } else { z as f32 - mesh::WALL_INSET };
             return [p.at[0], y, wall + 0.125];
+        }
+        if self.side_door([x, z]) && p.model == 39847 {
+            // The same leaf turned a quarter, its hinge to the north.
+            return [x as f32 + 0.03125, y, z as f32 - 0.0625];
         }
         if self.hgss_interior() || p.rotation() != 0. || room.back_row(x) != Some(z) {
             return original;
@@ -710,6 +719,14 @@ impl Plan {
             53253 | 53254 => [p.at[0], y, wall + 0.1875],
             _ => original,
         }
+    }
+
+    /// Whether a cabin door hangs on the west wall of the room at this tile.
+    fn side_door(&self, at: [usize; 2]) -> bool {
+        self.room.as_ref().is_some_and(|room| room.bounds[0] == at[0])
+            && self.props.iter().any(|p| {
+                p.model == 39847 && p.rotation() == 90. && p.bounds == [at[0], at[1], 1, 1]
+            })
     }
 
     fn width(&self) -> usize {
@@ -758,7 +775,11 @@ impl Plan {
     // rotation written in the plan keeps the native picture.
     fn shape(&self, p: &Building) -> packs::Shape {
         let [x, z, _, _] = p.bounds;
-        if p.side_stair() {
+        if self.zone == 650 && p.model == 46879 {
+            packs::Shape::Moored
+        } else if self.zone == 675 && p.model == 46879 {
+            packs::Shape::Promenade
+        } else if p.side_stair() {
             packs::Shape::Narrow
         } else if FLAT_ROCKS.contains(&p.model)
             && p.rotation.is_none()
@@ -812,6 +833,7 @@ impl Plan {
             .flatten()
             .filter_map(Cell::texture)
             .chain(self.details.iter().map(|d| d.texture.as_str()))
+            .chain(self.props.iter().any(|m| self.shape(m) == packs::Shape::Promenade).then_some("km_rail"))
             .chain(self.rows.iter().flatten()
                 .any(|c| matches!(c.texture(), Some("hg_ve_sand" | "hg_sa_walk")))
                 .then_some(btx::LAWN_EDGE))
@@ -969,10 +991,7 @@ impl Plan {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
                     .chain(r.carpet.as_deref())
-                    .chain(r.decor.iter().flat_map(|item| match item.kind {
-                        DecorKind::Books | DecorKind::FloorBooks => &mesh::BOOKS[..],
-                        _ => &[btx::DECOR][..],
-                    }).copied())
+                    .chain(r.decor.iter().flat_map(|_| mesh::BOOKS))
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
                     .chain(r.arcade.iter().filter(|f| matches!(f, Arcade::Poster(_))).map(|_| "hg_i_gamead"))
@@ -998,6 +1017,8 @@ impl Plan {
                             .flat_map(|p| [p.side.as_str(), p.trim.as_str(), p.cap.as_str()]),
                     )
             }))
+            // An HGSS ground brings its whole texture set along.
+            .filter(|_| self.hgss_land.is_none())
     }
 
     fn expand_room(&mut self) -> Result<()> {
@@ -1061,6 +1082,16 @@ impl Plan {
         self.rows = vec![vec![Cell::Auto(Blocked); stride]; height];
         for row in &mut self.rows[z..z + h] {
             row[x..x + w].fill(Cell::Auto(Grass));
+        }
+        if r.league_entrance {
+            if self.zone != 755 || r.bounds != [1, 7, 21, 19] || self.chunks.len() != 1 {
+                return Err("Invalid HeartGold League lobby".into());
+            }
+            for (start, left, right) in [(11, 10, 13), (17, 10, 13), (21, 1, 3)] {
+                for row in &mut self.rows[start..start + 3] {
+                    row[left..right].fill(Cell::Auto(StairsNorth));
+                }
+            }
         }
         if let Some(land) = r.league_land {
             if !(291..=mesh::CHAMPION).contains(&land) || r.bounds != [2, 3, 9, 18] || self.chunks.len() != 1 {
@@ -1258,24 +1289,9 @@ impl Plan {
         for item in &r.decor {
             use DecorKind::*;
             let [a, b] = item.at;
-            let supported = if matches!(item.kind, FloorBooks) {
-                a < stride && b < height && self.rows[b][a].terrain() != Blocked
-            } else if matches!(item.kind, Books) {
-                r.book_height(item.at, &self.props).is_some()
-            } else {
-                self.props.iter().any(|prop| {
-                    let [left, back, width, depth] = prop.bounds;
-                    match item.kind {
-                        Doll => matches!(prop.model, 32779 | 53265) && [a, b] == [left, back + 1],
-                        _ => {
-                            prop.model == 32787
-                                && a >= left
-                                && a < left + width
-                                && b >= back
-                                && b < back + depth
-                        }
-                    }
-                })
+            let supported = match item.kind {
+                FloorBooks => a < stride && b < height && self.rows[b][a].terrain() != Blocked,
+                Books => r.book_height(item.at, &self.props).is_some(),
             };
             if !supported || !positions.insert(item.at) {
                 return Err(format!("Missing support or overlapping decor at ({a}, {b})").into());
@@ -1366,6 +1382,7 @@ impl Plan {
             double_gate: None,
             north_flights: vec![],
             relief: None,
+            hgss_land: None,
             ground: None,
             zone: ZONE,
             chunks: vec![CHUNK],
@@ -1425,13 +1442,17 @@ impl Plan {
         self.room.as_ref().is_some_and(|room| room.celadon_gym)
     }
 
+    fn league_entrance(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.league_entrance)
+    }
+
     fn league_land(&self) -> Option<usize> {
         self.room.as_ref()?.league_land
     }
 
     fn hgss_interior(&self) -> bool {
         self.hgss_elevator() || self.pewter_gym() || self.saffron_gym() || self.silph_lobby() || self.name_rater()
-            || self.celadon_gym() || self.league_land().is_some()
+            || self.league_entrance() || self.celadon_gym() || self.league_land().is_some()
     }
 
     /// Ground height at the centre of a tile, once the relief is solved.
@@ -1443,6 +1464,17 @@ impl Plan {
     }
 
     fn tile_height(&self, x: usize, z: usize) -> usize {
+        if self.league_entrance() {
+            // Land 241: two central flights and a lower landing west of the infirmary.
+            return match z {
+                0..=10 => 6,
+                11..=13 if (10..13).contains(&x) => 16 - z,
+                11..=16 => 3,
+                17..=23 if x <= 2 => (23 - z).min(3),
+                17..=19 if (10..13).contains(&x) => 19 - z,
+                _ => 0,
+            };
+        }
         if self.league_land().is_some() {
             return 8usize.saturating_sub(z + 1).min(2);
         }
@@ -1501,6 +1533,7 @@ impl Plan {
             return Err("North stairs conflict with height maps".into());
         }
         scenery::validate(self)?;
+        land::validate(self)?;
         if self.cycling_road && (self.zone != 539 || self.width() != 64 || self.rows.len() != 128) {
             return Err("Cycling Road needs the four paired HeartGold blocks".into());
         }
@@ -1558,14 +1591,14 @@ impl Plan {
         if let Some(camera) = &self.camera {
             camera.area(0, 0)?;
             let [x, z] = match *camera {
-                FieldCamera::Orbit(center) => center,
+                FieldCamera::Orbit(center) | FieldCamera::Platform(center) => center,
                 FieldCamera::Tilt([_, _, right, bottom]) => [right - 1, bottom - 1],
             };
             if z >= self.rows.len() || x >= self.width() {
                 return Err("Camera target outside the map".into());
             }
-            if self.room.is_some() || self.pokemon_center {
-                return Err("Custom cameras require outdoor maps".into());
+            if self.pokemon_center || (self.room.is_some() && !matches!(camera, FieldCamera::Platform(_))) {
+                return Err("Unsupported camera for this interior".into());
             }
         }
         if self.name.is_empty()
@@ -1625,10 +1658,11 @@ impl Plan {
                 }
                 match tile.terrain() {
                     BridgeEw | Grass | BridgeTile | PathTile | Flowers | TallGrass | CaveFloor
-                    | Plateau | Stairs | StairsNorth | CavePlateau | CaveSwitch | CavePit => {}
+                    | Plateau | Stairs | StairsNorth | CavePlateau | CaveSwitch | CavePit | Snow
+                    | Climb => {}
                     Water if self.surfable => {}
                     LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
-                    | Deckhouse | Water | Fence | Hedge | FlowerHedge | Shrub | WestLedge | EastLedge | Cliff
+                    | Deckhouse | Water | Waterfall | Fence | Hedge | FlowerHedge | Shrub | WestLedge | EastLedge | Cliff
                     | UpperCliff | Terrace | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
                     | LadderDown | CaveLadderDown | CaveLadderUp | Blocked | PlateauEdge
                     | Ledge | PathLedge => mark(x, z)?,
@@ -1716,6 +1750,10 @@ impl Plan {
             } else {
                 z as f32
             };
+            // A distant view belongs to the nearest block of its map.
+            if p.passable && self.hgss_land.is_some() && x < stride && z < height {
+                continue;
+            }
             if w == 0
                 || d == 0
                 || w > stride
@@ -1792,7 +1830,7 @@ impl Plan {
                 || (n.elevation > 0. && !on_furniture)
                 || (n.elevation == 0.
                     && blocked[z * stride + x]
-                    && !(matches!(n.sprite, 40 | 41) && self.rows[z][x].terrain() == Water))
+                    && !(matches!(n.sprite, 40 | 41 | 12577 | 12578) && self.rows[z][x].terrain() == Water))
                 || n.at == self.spawn
                 || !occupied.insert(n.at)
             {
@@ -1821,6 +1859,10 @@ impl Plan {
         // A southern connection can lead into a separate section of a route.
         if self.south.is_some() {
             stack.extend((0..stride).map(|x| (x, height - 1)));
+        }
+        // Route 28 holds a sector that only Mt. Silver opens onto.
+        if self.hgss_land.is_some() && self.west.is_some() {
+            stack.extend((0..height).map(|z| (0, z)));
         }
         // Separate wings and enclosed gardens can have independent entrances.
         for w in self.warps.iter().filter(|w| w.kind == events::Kind::Exit) {
@@ -1903,6 +1945,12 @@ impl Plan {
                 }
             }
         }
+        for w in &self.warps {
+            let [x, z] = w.at;
+            if w.kind.is_mat() && x < stride && z < height {
+                stack.push((x, z));
+            }
+        }
         // A pad uses a directional field transition without a stairwell in the floor.
         let landing = |w: &events::Warp| {
             let [x, z] = w.at;
@@ -1971,7 +2019,8 @@ impl Plan {
                 return Err("Invalid warp width".into());
             }
             for x in left..left + w.width {
-                let (dx, dz) = w.kind.approach();
+                // A doorstep stays open and can also be entered from its sides.
+                let (dx, dz) = if w.kind.is_mat() { (0, 0) } else { w.kind.approach() };
                 let (a, b) = (
                     x.checked_add_signed(dx).unwrap_or(stride),
                     z.checked_add_signed(dz).unwrap_or(height),
@@ -1980,7 +2029,8 @@ impl Plan {
                     || z >= height
                     || a >= stride
                     || b >= height
-                    || blocked[z * stride + x] == matches!(w.kind, Exit | Ladder | Fall | Landing)
+                    || blocked[z * stride + x]
+                        == matches!(w.kind, Exit | Ladder | Fall | Landing | MatNorth | MatSouth | MatEast | MatWest)
                     || blocked[b * stride + a]
                     || !visited[b * stride + a]
                     || occupied.contains(&[a, b])
@@ -2132,6 +2182,9 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
             }
         }
         plan.expand_room()?;
+        if let Some(land) = &plan.hgss_land {
+            plan.ground = Some(relief::Relief::imported(&plan.rows, &land.planes));
+        }
         let zone = plan.zone;
         if zone < ZONE || zone - ZONE >= 1024 {
             return Err(format!("Invalid zone: {zone}").into());
@@ -2464,12 +2517,25 @@ fn compile(
     let mut next_camera = b.base_archive(108)?.len();
     let mut next_spiral = next_camera + plans.values().filter(|p| p.camera.is_some()).count();
     let mut orbit_setting = 0;
+    let mut bow_setting = None;
+    let mut settings = b.member(Member { arc: 60, index: 0 })?;
+    if plans.values().any(|p| p.props.iter().any(|m| p.shape(m) == packs::Shape::Promenade)) {
+        let slot = settings.len() / 44;
+        if slot == 0 || slot >= 128 || settings.len() % 44 != 0 { return Err("Invalid camera bank".into()); }
+        let mut view = settings[..44].to_vec();
+        bow_setting = Some(slot as u16);
+        view[..4].copy_from_slice(&158i32.to_le_bytes());
+        view[4..8].copy_from_slice(&2430i32.to_le_bytes());
+        view[18..20].copy_from_slice(&3500u16.to_le_bytes());
+        view[24..28].copy_from_slice(&(3000i32 * 4096).to_le_bytes());
+        view[36..40].copy_from_slice(&(22i32 * 4096).to_le_bytes());
+        settings.extend(view);
+    }
     if plans
         .values()
         .any(|plan| matches!(plan.camera, Some(FieldCamera::Orbit(_))))
     {
         // Append one perspective preset. Keep all original camera IDs intact.
-        let mut settings = b.member(Member { arc: 60, index: 0 })?;
         let size = 44;
         if settings.len() % size != 0 || !(1..128).contains(&(settings.len() / size)) {
             return Err("Incompatible camera bank".into());
@@ -2481,6 +2547,8 @@ fn compile(
         record[18..20].copy_from_slice(&2900u16.to_le_bytes()); // 32 degree field of view
         record[36..40].copy_from_slice(&(52i32 * 4096).to_le_bytes());
         settings.extend(record);
+    }
+    if bow_setting.is_some() || orbit_setting != 0 {
         project.write_member(60, 0, &settings)?;
     }
     let template = headers[TEMPLATE * 48..(TEMPLATE + 1) * 48].to_vec();
@@ -2521,7 +2589,16 @@ fn compile(
             project.write_member(126, next_encounter, &row)?;
             next_encounter += 1;
         }
+        if plan.props.iter().any(|m| plan.shape(m) == packs::Shape::Promenade) {
+            let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
+            header[28..30].copy_from_slice(&(flags | (bow_setting.unwrap() << 9)).to_le_bytes());
+        }
         if let Some(camera) = &plan.camera {
+            if matches!(camera, FieldCamera::Platform(_)) {
+                // Use the perspective field preset even when the platform is an interior.
+                let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
+                header[28..30].copy_from_slice(&flags.to_le_bytes());
+            }
             if matches!(camera, FieldCamera::Orbit(_)) {
                 let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
                 header[28..30].copy_from_slice(&(flags | (orbit_setting << 9)).to_le_bytes());
@@ -2612,6 +2689,10 @@ fn compile(
         zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_x":layout.origin_x,"origin_z":layout.origin_z,"debug_warp":warp}));
     }
     write_fishing(plans, &project, &dir.join("mod"), next_encounter)?;
+    if plans.contains_key(&984) {
+        // Heart Mail uses a new ID with Black's Like Mail behavior.
+        project.write_member(24, 678, &b.member(Member { arc: 24, index: 142 })?)?;
+    }
     project.write_member(12, 0, &headers)?;
     project.write_msg_lines(2, 89, &names)?;
     resources.write(&project)?;
@@ -3309,28 +3390,41 @@ mod tests {
     }
 
     #[test]
-    fn room_decor_needs_support_and_an_accessible_tile() {
+    fn mansion_diaries_use_the_open_book_on_each_desk() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
-        for name in [
-            "saffron-copycat-upper-floor",
-            "saffron-house-east",
-            "pokemon-mansion-736",
-            "pokemon-mansion-737",
-            "pokemon-mansion-738",
+        for (zone, count) in [(736, 2), (737, 1), (738, 1)] {
+            let path = root.join(format!("pokemon-mansion-{zone}.json"));
+            let mut plan: Plan = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            plan.expand_room().unwrap();
+            let blocked = plan.validate().unwrap();
+            let books: Vec<_> = plan.props.iter().filter(|p| p.model == 53336).collect();
+            assert_eq!(books.len(), count);
+            for book in books {
+                let [x, z, _, _] = book.bounds;
+                assert!(book.passable && book.elevation > 0.);
+                assert!(plan.props.iter().any(|p| p.model == 32787 && p.bounds == [x-1, z, 3, 1]));
+                assert!(blocked[z * plan.width() + x]);
+                assert!(!blocked[(z + 1) * plan.width() + x]);
+            }
+        }
+    }
+
+    #[test]
+    fn saffron_reading_spots_have_accessible_desks() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
+        for (name, x, z) in [
+            ("saffron-copycat-upper-floor", 4, 3),
+            ("saffron-house-east", 8, 6),
         ] {
             let path = root.join(format!("{name}.json"));
             let mut plan: Plan = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
             plan.expand_room().unwrap();
             let blocked = plan.validate().unwrap();
-            let decor = &plan.room.as_ref().unwrap().decor;
-            assert!(!decor.is_empty());
-            for item in decor {
-                let [x, z] = item.at;
-                assert!(!blocked[(z + 1) * plan.width() + x], "{name} at {x},{z}");
-            }
-            plan.rows.clear();
-            plan.room.as_mut().unwrap().decor[0].at = [0, 0];
-            assert!(plan.expand_room().is_err());
+            assert!(plan.props.iter().any(|p| {
+                p.model == 53336 && p.bounds == [x, z, 1, 1] && p.passable && p.elevation > 0.
+            }));
+            assert!(blocked[z * plan.width() + x]);
+            assert!(!blocked[(z + 1) * plan.width() + x]);
         }
     }
 
@@ -3414,6 +3508,21 @@ mod tests {
             stack.extend([(x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1)]);
         }
         assert_eq!(count, 12);
+    }
+
+    #[test]
+    fn league_lobby_keeps_the_animated_door_and_the_rivals_path_clear() {
+        let mut plan: Plan = serde_json::from_str(include_str!(
+            "../../../../../maps/plans/indigo-plateau-hall.json"
+        )).unwrap();
+        plan.expand_room().unwrap();
+        let blocked = plan.validate().unwrap();
+        assert!(plan.room.as_ref().unwrap().league_entrance);
+        assert!(plan.props.iter().any(|p| {
+            p.model == 53311 && !p.static_pose && p.bounds == [11, 7, 1, 1]
+        }));
+        assert!((8..=18).all(|z| !blocked[z * plan.width() + 12]));
+        assert!((8..=24).all(|z| !blocked[z * plan.width() + 11]));
     }
 
     #[test]
@@ -3662,7 +3771,8 @@ mod tests {
         };
         let approach = |id, w: &events::Warp| {
             let (m, x, z) = point(id, w.at);
-            let (dx, dz) = w.kind.approach();
+            // A mat is entered from any open side, then left on its own tile.
+            let (dx, dz) = if w.kind.is_mat() { (0, 0) } else { w.kind.approach() };
             (m, x + dx as i32, z + dz as i32)
         };
         let mut tiles = HashMap::new();
@@ -3675,7 +3785,9 @@ mod tests {
                     tiles.insert(point(id, [i % width, i / width]), id);
                 }
                 let (m, x, z) = point(id, [i % width, i / width]);
-                if p.surfable_water && p.rows[i / width][i % width].terrain() == Water {
+                if p.surfable_water
+                    && matches!(p.rows[i / width][i % width].terrain(), Water | Waterfall)
+                {
                     sea.insert((m, x, z), id);
                 }
                 let (dx, dz) = match p.rows[i / width][i % width].terrain() {
@@ -3709,7 +3821,7 @@ mod tests {
         // Restrict each search to one itinerary so a detour cannot hide a broken crossing.
         let islands: Vec<_> = [650, 828]
             .into_iter()
-            .chain(plans.keys().copied().filter(|z| *z >= 810 && !(819..=828).contains(z)))
+            .chain(plans.keys().copied().filter(|z| (810..968).contains(z) && !(819..=828).contains(z)))
             .collect();
         let mut errors = vec![];
         for path in [
@@ -3734,6 +3846,9 @@ mod tests {
             &[428, 725, 726, 747, 742, 743, 744, 745, 746, 741, 740, 620],
             &[458, 468, 763, 764, 765],
             &[509, 511],
+            &[
+                748, 749, 969, 980, 968, 970, 971, 972, 973, 974, 975, 976, 977,
+            ],
             islands.as_slice(),
         ] {
             let surf = path.iter().any(|id| plans[id].surfable_water);
@@ -3932,6 +4047,14 @@ mod tests {
         assert!(FieldCamera::Tilt([1, 2, 1, 3]).area(0, 0).is_err());
         assert!(FieldCamera::Tilt([1, 2, 3, 0]).area(0, 0).is_err());
         assert!(camera.area(0, usize::MAX - 4).is_err());
+    }
+
+    #[test]
+    fn platform_focus_moves_with_the_matrix() {
+        let camera = FieldCamera::Platform([14, 12]);
+        let expected = [1i32, 0, 0x54414c50, 46 << 16, 76 << 16, 0, 0];
+        assert_eq!(camera.area(32, 64).unwrap(), expected.map(i32::to_le_bytes).concat());
+        assert!(camera.area(usize::MAX, 0).is_err());
     }
 
     #[test]
